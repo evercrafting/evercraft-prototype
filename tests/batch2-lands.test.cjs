@@ -27,3 +27,21 @@ test("modal land is counted once, transformed land is excluded, and zero copies 
   assert.equal(result.transform.join(), "Transform land");
   assert.equal(result.mdfcNames.join(), "Modal land");
 });
+
+const formattingStart=app.indexOf("function landCompositionText(");
+vm.runInContext(app.slice(formattingStart,app.indexOf("function ze(",formattingStart)),runtime);
+test("recognize only playable land options and format actual quantities",()=>{
+  const result=runtime.kn([
+    {c:{tl:"Creature // Land",layout:"transform",mdfcLand:true,n:"Transform"},q:5},
+    {c:{tl:"Land // Land",layout:"modal_dfc",n:"Both land faces"},q:3},
+    {c:{tl:"Creature // Instant",layout:"modal_dfc",mdfcLand:true,n:"No land faces"},q:2},
+    {c:{tl:"Instant",mdfcLand:true,n:"Legacy optional land"},q:1},
+    {c:{tl:"Enchantment",layout:"modal_dfc",faces:[{tl:"Enchantment"},{tl:"Land"}],n:"Verified back"},q:2},
+  ]);
+  assert.equal(result.lands,3);
+  assert.equal(result.mdfc,3);
+  assert.equal(result.eff,6);
+  assert.equal(result.transform.join(),"Transform");
+  assert.equal(runtime.landCompositionText(result,{compact:true,includeTotal:true}),"3 + 3 MDFCs = 6");
+  assert.equal(runtime.landCompositionText({lands:1,mdfc:1,eff:2}),"1 land + 1 MDFC");
+});

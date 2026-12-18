@@ -67,8 +67,8 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html
    const saved=await session(0);
    try{
      const p=saved.page;
-     const footer=p.locator("#app > main > .evercraft-footer");
-     const notice=p.locator("#app > main > .evercraft-page-notices");
+     const footer=p.locator("#app > main .evercraft-footer");
+     const notice=p.locator("#app > main .evercraft-page-notices");
      const editors=p.getByRole("switch",{name:"Private profile",exact:true});
      await editors.waitFor();
      assert.equal(await editors.isChecked(),true);
@@ -82,14 +82,13 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html
      await confirm.getByRole("button",{name:"Cancel",exact:true}).tap();
      await confirm.waitFor({state:"hidden"});
      await p.goto(base+"#/profile");
-     await footer.waitFor();
-     assert.equal(await footer.getByRole("link",{name:"Legal & Credits"}).getAttribute("href"),"./privacy.html#artwork-credits");
-     assert.equal(await footer.locator(".evercraft-footer-copyright").innerText(),"© 2026 EverCraft");
+     await p.locator("#app > main").waitFor();
+     assert.equal(await footer.count(),0);
      assert.equal(await notice.count(),0);
      await p.goto(base+"#/settings");
-     await footer.waitFor();
+     await p.locator("#app > main").waitFor();
+     assert.equal(await footer.count(),0);
      assert.equal(await notice.count(),0);
-     assert.equal(await footer.locator(".evercraft-footer-copyright").innerText(),"© 2026 EverCraft");
      assert.ok(reads.includes(0),"entered using the real client with a synthetic owner receipt");
      assert.deepEqual(writes,[]);
      console.log(engine===webkit?"WebKit":"Chromium",u.origin,"synthetic owner Profile/Settings compact, editor/confirmation footer absent; no mutation PASS");

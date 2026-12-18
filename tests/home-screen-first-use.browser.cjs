@@ -25,7 +25,7 @@ async function main() {
       await page.goto(installed.href);
       await page.getByRole("heading", { name: "Home", exact: true }).waitFor();
       assert.equal(await page.evaluate(() => localStorage.getItem("evercraft:installed-pilot:v1:session")), null);
-      const starter = page.getByRole("button", { name: "Create your first deck", exact: true });
+      const starter = page.getByRole("button", { name: /^Create a deck\b/i });
       if (process.argv.includes("--baseline")) {
         console.log(device, {
           homeCreateAction: await starter.count(),
@@ -35,9 +35,13 @@ async function main() {
         await page.goto(installed.href + "#/import");
       } else {
         assert.equal(await page.locator("#home-greeting-name").textContent(),"");
-        assert.equal(await page.locator(".resume-l").textContent(),"Sample deck");
+        // Current Home can omit the sample card for empty guest libraries. If a
+        // sample is shown, it must never be called a recently opened saved deck.
+        const sampleLabels=await page.locator(".resume-l").allTextContents();
+        assert(sampleLabels.every(label=>label.trim()==="Sample deck"),JSON.stringify(sampleLabels));
+        await starter.waitFor({state:"visible"});
         await starter.tap();
-        await page.getByRole("button", { name: /Import decklist/ }).tap();
+        await page.getByRole("button", { name: /^Import Deck\b/i }).tap();
       }
       const input = page.getByRole("textbox", { name: "Paste your decklist" });
       const paste = page.getByRole("button", { name: "Paste", exact: true });
@@ -69,7 +73,7 @@ async function main() {
       await page.getByRole("heading", { name: "Home", exact: true }).waitFor();
       assert.equal(await starter.count(), 0, "the first-deck action disappears after saving a deck");
       await page.evaluate(() => { location.hash = "#/decks"; });
-      await page.getByRole("heading", { name: "Your Library" }).waitFor();
+      await page.getByRole("heading", { name: /^(?:Your )?Library$/i }).waitFor();
       await page.evaluate(() => { location.hash = "#/tools"; });
       await page.getByRole("link", { name: /Card Price Scanner/ }).tap();
       await page.getByRole("button", { name: "Open camera" }).tap();

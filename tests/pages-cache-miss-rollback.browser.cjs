@@ -176,7 +176,8 @@ const friendsEntry=html=>html.match(/installed-ui\/(friends[\w-]*\.mjs)\?/)[1];
     const newMissed=await evict(newKey,'viewer-motion[.]mjs$|conversation[.](mjs|css)$|conversation-tools[.]mjs$|-messaging\\.mjs$|-avatar\\.mjs$|/list-avatars|/peer-avatar-share|/group-dm-|/realtime-feed|/dm-|/avatar-view|/conversation-avatar|/catalog-client');
     assert(newMissed.length>=4,'evicted the new Social modules');
     if(extraStyle){
-      const styleMiss=await evict(newKey,extraStyle.replaceAll('.','\\.')+'$');
+      const stylePath=new URL(extraStyle,base).pathname;
+      const styleMiss=await evict(newKey,stylePath.replace(/[.*+?^\${}()|[\]\\]/g,'\\$&')+'$');
       assert.deepEqual(styleMiss,[base+extraStyle]);
       newMissed.push(...styleMiss);
     }

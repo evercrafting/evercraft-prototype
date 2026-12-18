@@ -19,6 +19,10 @@ on:
       - rules-interactions.js
       - rules5.json
       - tests/rules-interactions.test.cjs
+      - .github/workflows/rules-sync.yml
+      - scripts/observe-format-sources.py
+      - tests/format-source-observation.test.py
+      - docs/format-observation-baseline.json
   push:
     branches: [main]
     paths:
@@ -31,6 +35,10 @@ on:
       - rules-interactions.js
       - rules5.json
       - tests/rules-interactions.test.cjs
+      - .github/workflows/rules-sync.yml
+      - scripts/observe-format-sources.py
+      - tests/format-source-observation.test.py
+      - docs/format-observation-baseline.json
 
 permissions:
   contents: read
@@ -48,3 +56,4 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests/rules-interactions.test.cjs tests/shell-assets.test.cjs tests/sw-security.cjs
+      - run: python3 tests/format-source-observation.test.py

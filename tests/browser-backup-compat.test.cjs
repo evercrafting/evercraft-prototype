@@ -76,18 +76,28 @@ test("a transient search result is materialized from a verified legacy printing"
  assert.equal(p.records[0].sid,card.id); assert.equal(p.records[0].oid,"correct");
  assert.deepEqual(calls,[{identifiers:[{set:"cmm",collector_number:"367"}]}]);
 });
-test("bundled cover resolves from exact public card identity and preserves a valid tint",async()=>{
- const code=source.slice(source.indexOf("async function resolveRestoredCover("),source.indexOf("function verifyRestoreDestination("));
- const art="https://cards.scryfall.io/art_crop/example.jpg",requests=[];
+test("the separately saved cover face is verified instead of substituting the decklist edition",async()=>{
+ const code=source.slice(source.indexOf("function backupCoverPrintingId("),source.indexOf("function parseBackupDecks("))+
+   source.slice(source.indexOf("async function resolveRestoredCover("),source.indexOf("function restoreCopyContent("));
+ const coverId="22345678-1234-1234-1234-123456789012";
+ const art=artUrl(coverId,"back")+"?1660000000",requests=[];
  const base={s:"arcane-signet",n:"Arcane Signet",set:"CMM",cn:"367",oid:"correct"};
- const deps={persistedBackupCard:()=>base,nt:s=>s.toLowerCase().replaceAll(' ','-'),ye:"#C9A45C",Ke:row=>row.image_uris,
-  Ee:async url=>{requests.push(url);return {...card,artist:"Artist",image_uris:{art_crop:art}}}};
+ const row={...card,id:coverId,artist:"Front Artist",card_faces:[
+  {image_uris:{art_crop:artUrl(coverId)}},{image_uris:{art_crop:art},artist:"Back Artist"}
+ ]};
+ const deps={URL,persistedBackupCard:()=>base,nt:s=>s.toLowerCase().replaceAll(' ','-'),ye:"#C9A45C",
+  Ee:async url=>{requests.push(url);return row}};
  const call=vm.runInNewContext(code+"\nresolveRestoredCover",deps);
- const result=await call({cover:"arcane-signet",coverColor:"#AABBCC"},{records:[],printings:{}});
- assert.equal(result.art,art);assert.equal(result.col,"#AABBCC");
- assert.deepEqual(requests,["https://api.scryfall.com/cards/cmm/367"]);
- const wrong=vm.runInNewContext(code+"\nresolveRestoredCover",{...deps,Ee:async()=>({...card,oracle_id:"wrong",image_uris:{art_crop:art}})});
- assert.equal(await wrong({cover:"arcane-signet"},{records:[],printings:{}}),null);
+ const backup={cover:"arcane-signet",coverArt:artUrl(coverId,"back"),coverPrintingId:coverId,coverColor:"#AABBCC"};
+ const prepared={records:[],printings:{"arcane-signet":{id:card.id,art:artUrl(card.id)}}};
+ const result=await call(backup,prepared);
+ assert.equal(result.art,art);assert.equal(result.artist,"Back Artist");assert.equal(result.col,"#AABBCC");
+ assert.equal(result.printingId,coverId);assert.equal(prepared.printings["arcane-signet"].id,card.id);
+ assert.deepEqual(requests,["https://api.scryfall.com/cards/"+coverId]);
+ const wrong=vm.runInNewContext(code+"\nresolveRestoredCover",{...deps,Ee:async()=>({...row,oracle_id:"wrong"})});
+ assert.equal(await wrong(backup,prepared),null);
+ assert.equal(await call({...backup,coverArt:"",coverPrintingId:""},prepared),null,"unknown older artwork is not substituted");
+ assert.equal(await call({...backup,coverArt:"https://example.invalid/custom.jpg"},prepared),null);
 });
 const exportCode=source.slice(source.indexOf("const browserRestoreByteLimit="),source.indexOf("function saveBrowserBackup("));
 const historyCode=source.slice(source.indexOf("function readBackupAnalysisHistory("),source.indexOf("function parseBackupDecks("));
@@ -244,7 +254,7 @@ test('restore guard tracks the actual packed library bytes and rejects a newer t
 });
 
 test('restore identity follows the backed-up deck and its verified finish across exports',async()=>{
- const code=source.slice(source.indexOf('async function restoredDeckFingerprint('),source.indexOf('function verifyRestoreDestination('));
+ const code=source.slice(source.indexOf('function restoreCopyContent('),source.indexOf('function verifyRestoreDestination('));
  const fingerprint=vm.runInNewContext(code+'\nrestoredDeckFingerprint',{TextEncoder,crypto:require('node:crypto').webcrypto});
  const {parse,prepare}=harness(), archive=input();
  archive.data.decks.old.cards.plains=10;
@@ -268,11 +278,11 @@ test('restore identity follows the backed-up deck and its verified finish across
 });
 
 test('restore writes the copy and its verified missing cards together, and retries without a duplicate',async()=>{
- const start=source.indexOf('async function restoredDeckFingerprint(');
+ const start=source.indexOf('function restoreCopyContent(');
  const action=source.indexOf('I["restore-backup-deck"]=',start);
  const end=source.indexOf('\n};',action);
  assert(action>start&&end>action);
- const code=source.slice(start,end+3);
+ const code=source.slice(source.indexOf("function backupCoverPrintingId("),source.indexOf("function parseBackupDecks("))+source.slice(start,end+3);
  const archive=input(), nudge={key:"front:"+card.id,x:1,y:0};
  archive.data.decks.old.commanderArtNudge=nudge;
  const {parse,prepare}=harness([{...card,art:artUrl(card.id)}]);
@@ -291,9 +301,9 @@ test('restore writes the copy and its verified missing cards together, and retri
   qt:(card,registry)=>{registry[card.s]=card},
   P:({expected,library})=>{
    assert.equal(expected,storage.snapshot);
-   assert.equal(vmctx.h,initial);
+   assert.equal(library.decks.original.name,"Existing");
    assert.deepEqual(initial.cardDB,{});
-   assert.equal(library.cardDB[missing.s],missing);
+   assert.deepEqual(library.cardDB[missing.s],missing);
    if(storage.fail)return false;
    storage.snapshot=JSON.stringify(library);
    context.lastSavedLibrary=storage.snapshot;
@@ -322,4 +332,16 @@ test('restore writes the copy and its verified missing cards together, and retri
  await restore({index:0},button);
  assert.match(messages.at(-1).detail,/already in your saved decks/);
  assert.equal(Object.keys(JSON.parse(storage.snapshot).decks).length,2);
+ const priorCopyId=Object.keys(saved.decks).find(id=>id!=="original");
+ saved.decks[priorCopyId].cards["arcane-signet"]=2;
+ storage.snapshot=JSON.stringify(saved);
+ context.lastSavedLibrary=storage.snapshot;
+ vmctx.backupDecks=[backup];
+ await restore({index:0},button);
+ assert.match(messages.at(-1),/Private deck copy restored/);
+ const editedAndFresh=JSON.parse(storage.snapshot).decks;
+ assert.equal(Object.keys(editedAndFresh).length,3);
+ assert.equal(editedAndFresh[priorCopyId].cards["arcane-signet"],2,"the edited copy is never overwritten");
+ assert.equal(Object.values(editedAndFresh).find(d=>d.id!==priorCopyId&&d.visibility==="private").cards["arcane-signet"],1);
+
 });

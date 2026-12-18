@@ -1,6 +1,7 @@
 const assert = require("node:assert/strict");
 const { useLocalLibrary } = require("./support/local-home-screen.cjs");
 const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
+const solRing=require("./fixtures/viewer-printings.json").find(card=>card.set==="fic");
 
 async function main() {
   const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8174/";
@@ -8,7 +9,16 @@ async function main() {
   try {
     for (const width of [320, 390]) {
       const context = await browser.newContext({ ...devices["iPhone 13"], viewport: { width, height: 844 }, serviceWorkers: "block" });
-      await context.route(url => url.origin !== new URL(base).origin, route => route.abort());
+      await context.route(url => url.origin !== new URL(base).origin, route => {
+        const url=new URL(route.request().url());
+        // The Commander search is still fully offline. The unrelated short-screen
+        // Add Cards probe exercises a real, deterministic Sol Ring result.
+        if(url.hostname==="api.scryfall.com"&&url.pathname==="/cards/search"&&(/sol ring/i.test(url.searchParams.get("q")||"")||(url.searchParams.get("q")||"").includes("oracleid:"+solRing.oracle_id)))
+          return route.fulfill({json:{object:"list",total_cards:1,has_more:false,data:[solRing]},headers:{"access-control-allow-origin":"*"}});
+        if(url.hostname==="api.scryfall.com"&&[`/cards/${solRing.id}`,`/cards/${solRing.set}/${solRing.collector_number}`].includes(url.pathname))
+          return route.fulfill({json:solRing,headers:{"access-control-allow-origin":"*"}});
+        return route.abort();
+      });
       await useLocalLibrary(context);
       const page = await context.newPage();
       await page.goto(base + "#/decks");
@@ -51,7 +61,11 @@ async function main() {
         const [searchTop,doneTop]=await Promise.all([addSearch.boundingBox(),done.boundingBox()]);
         assert.ok(doneTop.y+doneTop.height<=460);
         await addSearch.fill("Sol Ring");
-        await adder.locator('[data-addpick="sol-ring"] .sr-t').tap();
+        await adder.getByRole("button",{name:"Choose a printing for Sol Ring",exact:true}).tap();
+        const picker=page.getByRole("dialog",{name:"Choose a printing"});
+        await picker.locator('[data-pid="'+solRing.id+'"]').tap();
+        await picker.getByRole("button",{name:"Add printing",exact:true}).tap();
+        await picker.waitFor({state:"detached"});
         await adder.getByText("2 / 100").waitFor();
         assert.deepEqual(await addSearch.boundingBox(),searchTop);
         assert.deepEqual(await done.boundingBox(),doneTop);

@@ -10,7 +10,7 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playw
     const page=await context.newPage();
     const ops=[];let stored={friendRequests:true,directMessages:false},rejectAlerts=false;
     await page.route("**/installed-social/auth/bootstrap.mjs?*",route=>route.fulfill({contentType:"text/javascript",body:`
-      import {createInstalledSettings,addAccountSettingsUI} from './settings.mjs?v=account-settings-session1-profile-polish1-semantic-states1';
+      import {createInstalledSettings,addAccountSettingsUI} from './settings.mjs?v=account-settings-session1-profile-polish1-semantic-states1-success-notice1';
       const state={state:'signed-in',generation:1};
       const account={snapshot:()=>state};
       window.setFixtureAccountState=next=>{
@@ -66,9 +66,11 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playw
     await page.getByText(/Device permission/).waitFor();
     await page.getByRole("switch",{name:/Friend request alerts/}).uncheck();
     await page.getByRole("button",{name:"Save notification preferences"}).click();
-    const confirmed=page.getByText("Saved notification preferences.",{exact:true});
+    const confirmed=page.locator(".toast.ec-notice-compact-success").getByText("Settings saved",{exact:true});
     await confirmed.waitFor();
-    assert.equal(await confirmed.evaluate(el=>[el.dataset.tone,getComputedStyle(el).color].join("|")),"confirmed|rgb(76, 201, 154)");
+    assert.equal(await confirmed.evaluate(el=>getComputedStyle(el).color),"rgb(76, 201, 154)");
+    assert.equal(await confirmed.evaluate(el=>getComputedStyle(el.closest(".toast")).borderTopWidth),"0px");
+    await page.waitForFunction(()=>document.querySelector('[data-account-setting="status"][data-tone="shared-success"]')?.textContent==="Settings saved");
     assert.deepEqual(ops.find(x=>x.action==="settings.saveAlerts").params,{friendRequests:false,directMessages:false});
     const dm=page.getByRole("switch",{name:/Direct message alerts/});
     rejectAlerts=true;
@@ -77,6 +79,7 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playw
     const rejected=page.getByText(/Couldn’t confirm your notification preferences/);
     await rejected.waitFor();
     assert.equal(await rejected.evaluate(el=>el.hasAttribute("data-tone")),false);
+    assert.equal(await confirmed.count(),0);
     assert.notEqual(await rejected.evaluate(el=>getComputedStyle(el).color),"rgb(76, 201, 154)");
     await assert.doesNotReject(async()=>{await page.waitForFunction(()=>!document.querySelector('[data-account-setting="directMessages"]').checked)});
     rejectAlerts=false;

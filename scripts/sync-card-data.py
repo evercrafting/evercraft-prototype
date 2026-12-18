@@ -33,14 +33,31 @@ def search(query):
     url = API + "/cards/search?" + urllib.parse.urlencode({
         "q": query, "unique": "prints", "order": "released", "dir": "desc"
     })
-    visited = set()
+    visited, cards_seen = set(), set()
+    expected_total = None
     while url:
         if url in visited or len(visited) >= 100:
             raise ValueError("Scryfall pagination did not complete")
         visited.add(url)
         page = get_json(url)
-        yield from page["data"]
-        url = page["next_page"] if page["has_more"] else None
+        total, more, rows = page.get("total_cards"), page.get("has_more"), page.get("data")
+        if type(total) is not int or total < 0 or type(more) is not bool or not isinstance(rows, list):
+            raise ValueError("Scryfall search page is malformed")
+        if expected_total is None:
+            expected_total = total
+        if total != expected_total or (more and not rows):
+            raise ValueError("Scryfall search changed or returned a partial page")
+        for row in rows:
+            key = row.get("id") if isinstance(row, dict) else None
+            if not isinstance(key, str) or not key or key in cards_seen:
+                raise ValueError("Scryfall returned a missing or duplicate print ID")
+            cards_seen.add(key)
+            yield row
+        if len(cards_seen) > expected_total or (not more and len(cards_seen) != expected_total):
+            raise ValueError("Scryfall search did not return its full result count")
+        url = page.get("next_page") if more else None
+        if more and (not isinstance(url, str) or not url):
+            raise ValueError("Scryfall search did not supply the next page")
         if url:
             time.sleep(0.15)
 
@@ -81,12 +98,14 @@ def preview_row(card, today):
     }
 
 
-RECENT_DAYS = 30
+PREVIEW_DAYS = 30
+PRINTING_DAYS = 45
 
 
 def card_changes(cards, today):
     previews, printings = {}, {}
-    earliest = today - dt.timedelta(days=RECENT_DAYS - 1)
+    earliest = today - dt.timedelta(days=PRINTING_DAYS - 1)
+    preview_floor = today - dt.timedelta(days=PREVIEW_DAYS - 1)
     for card in cards:
         released = date(card.get("released_at"))
         if (not released or released < earliest or not card.get("oracle_id")
@@ -94,10 +113,15 @@ def card_changes(cards, today):
             continue
         if card.get("reprint"):
             if released <= today:
-                key = card["set"], card["collector_number"]
-                printings[key] = [card["name"], card["oracle_id"], *key, card["released_at"],
-                                  card.get("finishes", []), card.get("promo_types", []), card["scryfall_uri"], card["id"],
-                                  card.get("illustration_id") or (card.get("card_faces") or [{}])[0].get("illustration_id")]
+                exact = card["id"]
+                if exact in printings:
+                    raise ValueError("Repeated exact printing ID")
+                printings[exact] = [card["name"], card["oracle_id"], card["set"], card["collector_number"], card["released_at"],
+                                    card.get("finishes", []), card.get("promo_types", []), card["scryfall_uri"], exact,
+                                    card.get("illustration_id") or (card.get("card_faces") or [{}])[0].get("illustration_id"),
+                                    card.get("lang", "en")]
+            continue
+        if released < preview_floor:
             continue
         if released > today:
             revealed = date((card.get("preview") or {}).get("previewed_at"))
@@ -110,10 +134,24 @@ def card_changes(cards, today):
                 previous["released"], previous["card"]["sid"]):
             previews[oracle] = candidate
     return {
-        "schema": 1, "asOf": today.isoformat(),
+        "schema": 1, "asOf": today.isoformat(), "printingCoverageDays": PRINTING_DAYS,
         "previews": sorted(previews.values(), key=lambda row: row["id"]),
-        "prints": [printings[key] for key in sorted(printings)],
+        "prints": sorted(printings.values(), key=lambda row: (-date(row[4]).toordinal(), row[2], row[3], row[10], row[8])),
     }
+
+
+def validate_retained_printings(feed, previous, today):
+    # Transient provider omissions must not erase previously known entries
+    # still in the supported window. An actual delisting is a review case.
+    floor = today - dt.timedelta(days=PRINTING_DAYS - 1)
+    available = {row[8] for row in feed["prints"]}
+    missing = [
+        row[8] for row in previous.get("prints", [])
+        if len(row) >= 9 and date(row[4]) is not None
+        and floor <= date(row[4]) <= today and row[8] not in available
+    ]
+    if missing:
+        raise ValueError(f"Printing feed omitted {len(missing)} still-eligible published printing(s); retained prior feed")
 
 
 def write_json(path, payload):
@@ -156,10 +194,13 @@ def main():
     if args.fixture:
         cards = json.loads(args.fixture.read_text())
     else:
-        cards = search(f"game:paper date>={today - dt.timedelta(days=RECENT_DAYS - 1)}")
+        cards = search(f"game:paper date>={today - dt.timedelta(days=PRINTING_DAYS - 1)}")
     feed = card_changes(cards, today)
     if not args.fixture and not feed["previews"] and not feed["prints"]:
         raise ValueError("Empty feed. The published copy was not replaced.")
+    previous = args.output / "releases.json"
+    if previous.is_file() and not args.fixture:
+        validate_retained_printings(feed, json.loads(previous.read_text(encoding="utf-8")), today)
     args.output.mkdir(parents=True, exist_ok=True)
     if args.daily:
         refresh_catalog(args.output)
