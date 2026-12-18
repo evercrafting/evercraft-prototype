@@ -5718,13 +5718,13 @@ dialog:is(.discovery-deck-selector,.feedback-review) button.ec-sheet-close{
   --ec-floating-glass:rgb(25 28 31 / 82%);
   inline-size:44px;block-size:44px;min-inline-size:44px;min-block-size:44px;
   box-sizing:border-box;padding:0;border:0;border-radius:50%;
-  background:var(--ec-floating-glass);box-shadow:none;filter:none;color:var(--ec-floating-ink);
+  background:var(--ec-floating-paint,var(--ec-floating-glass));box-shadow:none;filter:none;color:var(--ec-floating-ink);
   align-items:center;justify-items:center;justify-content:center;text-align:center;text-decoration:none;
   -webkit-tap-highlight-color:transparent;
   transition:scale .14s ease-out,background-color .14s ease-out;
 }
 :is(.ec-floating-control,#staging-friends :is(.social-exit,.chat-viewer button[aria-label="Close attachment"],.emoji-head button[aria-label="Close emoji picker"],.chat-reply button[aria-label="Cancel reply"])) > svg {
-  display:block;inline-size:18px;block-size:18px;padding:0;border:0;background:none;
+  display:block;inline-size:var(--ec-floating-glyph,18px);block-size:var(--ec-floating-glyph,18px);padding:0;border:0;background:none;
   color:inherit;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;
 }
 :is(.ec-floating-control,#staging-friends :is(.social-exit,.chat-viewer button[aria-label="Close attachment"],.emoji-head button[aria-label="Close emoji picker"],.chat-reply button[aria-label="Cancel reply"])):focus:not(:focus-visible) {outline:none}
@@ -5732,7 +5732,7 @@ dialog:is(.discovery-deck-selector,.feedback-review) button.ec-sheet-close{
   outline:2px solid var(--ec-input-focus,var(--chrome-accent));outline-offset:2px;
 }
 :is(.ec-floating-control,#staging-friends :is(.social-exit,.chat-viewer button[aria-label="Close attachment"],.emoji-head button[aria-label="Close emoji picker"],.chat-reply button[aria-label="Cancel reply"])):active:not(:disabled) {
-  scale:.94;background-color:rgb(40 44 48 / 88%);
+  scale:.94;background-color:var(--ec-floating-pressed,rgb(40 44 48 / 88%));
 }
 /* Installed Social's versioned views still render text multiplication signs.
    Keep their existing accessible names and callbacks while sharing the icon. */
@@ -5755,6 +5755,19 @@ dialog:is(.discovery-deck-selector,.feedback-review) button.ec-sheet-close{
 
 /* The explicit dots share the existing floating control and never consume
    the card viewer's tap target. Separate rows reserve space in list mode. */
+/* Paint a compact 30px chip without shrinking or moving the 44px hit box. */
+.ec-card-quick-trigger{
+  --ec-floating-paint:transparent;--ec-floating-pressed:transparent;--ec-floating-glyph:15px;
+  position:relative;isolation:isolate;
+}
+.ec-card-quick-trigger::before{
+  content:"";position:absolute;inset:7px;border-radius:50%;
+  background:var(--ec-floating-glass);pointer-events:none;z-index:-1;
+}
+.ec-card-quick-trigger:active:not(:disabled)::before{background:rgb(40 44 48 / 88%)}
+@media (forced-colors:active){
+  .ec-card-quick-trigger::before{border:1px solid ButtonText}
+}
 #listmain .gc > .ec-card-quick-trigger{
   position:absolute;inset:auto 4px 4px auto;z-index:3;
 }

@@ -43,6 +43,20 @@ const fixture={id:"dots",kind:"sample",name:"Card Actions QA",cmd:["gandalf-the-
         const closeAction=actions.getByRole("button",{name:"Close",exact:true});
         const disk=()=>page.evaluate(()=>JSON.parse(localStorage.ec5).decks.dots);
         const closeViewer=async()=>{await viewer.getByRole("button",{name:"Close and return"}).tap();await viewer.waitFor({state:"detached"});await page.waitForURL(/#\/list\/dots$/)};
+        const verifyDot=async control=>{
+          await control.scrollIntoViewIfNeeded();
+          const layout=await control.evaluate(el=>{
+            const rect=el.getBoundingClientRect(),glyph=el.querySelector("svg").getBoundingClientRect();
+            const chip=getComputedStyle(el,"::before");
+            return {width:rect.width,height:rect.height,glyph:glyph.width,
+              chipWidth:rect.width-parseFloat(chip.left)-parseFloat(chip.right),
+              chipColor:chip.backgroundColor,outerColor:getComputedStyle(el).backgroundColor,
+              cornerHit:el.contains(document.elementFromPoint(rect.x+5,rect.y+rect.height/2))};
+          });
+          assert(layout.width>=44&&layout.height>=44,JSON.stringify(layout));
+          assert(layout.chipWidth<=30&&layout.glyph<=15&&layout.outerColor==="rgba(0, 0, 0, 0)"
+            &&layout.chipColor!=="rgba(0, 0, 0, 0)"&&layout.cornerHit,JSON.stringify(layout));
+        };
         await card.evaluate(el=>el.scrollIntoView({block:"center"}));
         const savedScroll=await list.evaluate(el=>el.scrollTop);
         const holdTarget=card.locator("img");
@@ -58,6 +72,7 @@ const fixture={id:"dots",kind:"sample",name:"Card Actions QA",cmd:["gandalf-the-
         const box=await dot.boundingBox();assert(box.width>=44&&box.height>=44);
         assert((await sol.locator(".grid-finish").boundingBox())?.y+16<=box.y,"foil text remains above and clear of the new action");
         assert(await dot.evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}));
+        await verifyDot(dot);
         await dot.tap();await actions.getByRole("heading",{name:"Sol Ring"}).waitFor();
         assert.equal(await viewer.count(),0);
         assert.match(await actions.locator(".ec-card-quick-identity small").innerText(),/#359 · Foil/);
@@ -72,6 +87,7 @@ const fixture={id:"dots",kind:"sample",name:"Card Actions QA",cmd:["gandalf-the-
         const initialViewer=await viewer.elementHandle();
         const initialScroll=await viewer.locator(".v-body").evaluate(el=>el.scrollTop);
         const viewerDot=viewer.getByRole("button",{name:"Card actions for Sol Ring",exact:true});
+        await verifyDot(viewerDot);
         await viewerDot.tap();await actions.getByRole("heading",{name:"Sol Ring"}).waitFor();
         assert.equal(await actions.getByText("Remove from deck",{exact:true}).count(),0,"protection guard follows card to viewer");
         await closeAction.tap();await actions.waitFor({state:"detached"});
@@ -112,16 +128,20 @@ const fixture={id:"dots",kind:"sample",name:"Card Actions QA",cmd:["gandalf-the-
         const layout=page.getByRole("button",{name:"Decklist options",exact:true});
         await layout.tap();await page.getByRole("dialog",{name:"Decklist options"}).getByRole("button",{name:"List",exact:true}).tap();
         await list.locator('xpath=self::*[@data-decklist-layout="list"]').waitFor();
+        await verifyDot(dot);
         await dot.tap();await actions.getByRole("button",{name:"Unprotect card",exact:true}).tap();
         await actions.waitFor({state:"detached"});
         await list.getByRole("button",{name:"Add Cards",exact:true}).tap();
         const adder=page.getByRole("dialog",{name:"Add cards"});
         await adder.getByRole("searchbox").fill("Sol Ring");
         const adderDot=adder.getByRole("button",{name:"Card actions for Sol Ring",exact:true});
+        await verifyDot(adderDot);
         await adderDot.tap();await actions.waitFor();
         assert(await actions.getByRole("button",{name:"Protect card",exact:true}).isVisible(),"Adder resolves same in-deck Oracle card");
         await closeAction.tap();await actions.waitFor({state:"detached"});
         assert(await adderDot.evaluate(el=>el===document.activeElement),"Adder stays mounted and restores row dots");
+        await adder.getByRole("group",{name:"Card result view"}).getByRole("button",{name:"Grid"}).tap();
+        await verifyDot(adderDot);
         assert.deepEqual((await disk()).cards,fixture.cards);
         assert.deepEqual((await disk()).pr,fixture.pr);
         assert.deepEqual(errors,[]);
