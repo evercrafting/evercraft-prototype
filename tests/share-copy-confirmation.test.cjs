@@ -10,14 +10,14 @@ function fixture({write,exec=()=>false}={}){
   const button={focus:()=>events.push("button")};
   const run=runInNewContext(fn+";copyDeckShareLink",{
     navigator:{clipboard:write&&{writeText:write}},document:{execCommand:exec},
-    confirmSuccess:m=>events.push(m),A:m=>events.push(m)
+    confirmSuccess:m=>events.push(m),A:m=>events.push({...m})
   });
   return {events,field,text,modal,run:()=>run(field,button)};
 }
 test("no false confirmation when both clipboard methods decline",async()=>{
   const f=fixture({write:async()=>{throw Error("denied")}});
   await f.run();
-  assert.deepEqual(f.events,["field","select","Select the text and copy it."]);
+  assert.deepEqual(f.events,["field","select",{title:"Select the text and copy it.",tone:"warning"}]);
 });
 test("confirmed platform clipboard and confirmed fallback use shared success",async()=>{
   let actual;
