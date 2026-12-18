@@ -1,13 +1,37 @@
 const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
-const base=process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:3000/";
+const {serveHomeScreen}=require("./support/local-home-screen.cjs");
+let base=process.env.EVERCRAFT_TEST_URL;
+const modalFixture={
+  ...require("./fixtures/card-source-quality.json")[0],
+  id:"66f00000-3471-4369-9d68-b264cc027461",oracle_id:"66f00000-3471-4369-9d68-b264cc027462",
+  object:"card",name:"Test Tactics // Test Camp",type_line:"Instant // Land",layout:"modal_dfc",
+  color_identity:["W"],legalities:{commander:"legal"},games:["paper"],digital:false,lang:"en",
+  released_at:"2026-12-01",set:"tqa",collector_number:"462",finishes:["nonfoil","foil"],
+  prices:{usd:"1",usd_foil:"2"},produced_mana:["W"],cmc:1,
+  card_faces:[{name:"Test Tactics",type_line:"Instant",mana_cost:"{W}",oracle_text:"Gain 1 life."},
+    {name:"Test Camp",type_line:"Land",oracle_text:"{T}: Add {W}."}]
+};
 const modalA="sejiri-shelter-sejiri-glacier";
 const modalB="emeria-s-call-emeria-shattered-skyclave";
 async function run(browser,device){
   const context=await browser.newContext({...devices[device],viewport:{width:320,height:780},serviceWorkers:"block",reducedMotion:"reduce"});
   try{
-    await context.route(url=>url.origin!==new URL(base).origin,route=>route.abort());
+    await context.route(url=>url.origin!==new URL(base).origin,route=>{
+      const url=new URL(route.request().url()),headers={"access-control-allow-origin":"*"};
+      if(url.hostname==="api.scryfall.com"){
+        if(url.pathname==="/cards/search"){
+          const query=url.searchParams.get("q")||"";
+          const data=/test tactics|test camp|66f00000-3471-4369-9d68-b264cc027462/i.test(query)?[modalFixture]:[];
+          return route.fulfill({json:{object:"list",total_cards:data.length,has_more:false,data},headers});
+        }
+        if(url.pathname.endsWith("/"+modalFixture.id)||url.pathname.endsWith("/tqa/462"))
+          return route.fulfill({json:modalFixture,headers});
+      }
+      return route.abort();
+    });
     await context.addInitScript(({modalA,modalB})=>{
+      Object.defineProperty(navigator,"standalone",{configurable:true,value:true});
       window.__EC5_LOCAL_DECK_MODE=true;
       localStorage.setItem("evercraft:installed-pilot:v1:local-use","1");
       if(!localStorage.getItem("ec5")){
@@ -22,11 +46,24 @@ async function run(browser,device){
     const token=page.locator("#sec-Tokens");
     const heading=()=>land.locator(".land-mdfc-summary");
     const count=()=>land.locator(".c").innerText();
-    async function check(ordinary,summary){
+    async function check(ordinary,modal){
+      const total=ordinary+modal;
+      const split=ordinary+(ordinary===1?" land":" lands")+" + "+modal+" MDFC"+(modal===1?"":"s");
+      const arithmetic=ordinary+" + "+modal+" MDFC"+(modal===1?"":"s")+" = "+total;
+      const metrics=page.locator("#decklist-stats > div").filter({has:page.getByText("Effective lands",{exact:true})});
       await land.waitFor();
-      assert.equal(await count(),ordinary);
-      if(summary)assert.equal(await heading().innerText(),summary);
-      else assert.equal(await heading().count(),0);
+      assert.equal(await count(),modal?"("+ordinary+")":String(ordinary));
+      const rail=page.locator('#jump button[data-jump="Land"]');
+      assert.equal(await rail.locator("[data-cnt]").innerText(),modal?arithmetic:String(ordinary));
+      assert.equal(await metrics.locator("dd").first().innerText(),String(total));
+      if(modal){
+        assert.equal(await heading().innerText(),arithmetic);
+        assert.equal(await metrics.locator(".decklist-stat-note").innerText(),split);
+      }else{
+        assert.equal(await heading().count(),0);
+        assert.equal(await metrics.locator(".decklist-stat-note").count(),0);
+      }
+      assert.ok(await rail.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.clientHeight>=44),"Land nav keeps the full count inside its touch target");
       assert.equal(await page.locator("#landnote,#sec-Land .snote,#sec-Tokens .snote").count(),0);
       await token.getByRole("heading",{name:"Tokens",exact:true}).waitFor();
       assert.equal(await token.getByText(/Tokens this deck can create|No card in this deck makes a token/).count(),0);
@@ -40,30 +77,76 @@ async function run(browser,device){
       await page.waitForURL(new RegExp("#/list/"+deck+"$"));
     }
     await page.goto(base+"#/list/mdfc");
-    await check("(36)","38 including MDFCs");
+    await check(36,2);
     if(process.env.EVERCRAFT_LAND_SHORT)return;
     await remove(modalA,"mdfc");
-    await check("(36)","37 including MDFC");
+    await check(36,1);
     await page.locator("#ubundo").tap();
-    await check("(36)","38 including MDFCs");
+    await check(36,2);
     await page.goto(base+"#/list/regular");
-    await check("36",null);
+    await check(36,0);
     await page.goto(base+"#/list/onlymodal");
-    await check("(0)","2 including MDFCs");
+    await check(0,2);
     assert.equal(await page.locator("#sec-Land button.dsec-h").count(),0);
     assert.equal(await page.locator("#sec-Land .gc").count(),0);
     await remove(modalA,"onlymodal");
-    await check("(0)","1 including MDFC");
+    await check(0,1);
     await remove(modalB,"onlymodal");
     await land.waitFor({state:"detached"});
     await page.locator("#ubundo").tap();
-    await check("(0)","1 including MDFC");
+    await check(0,1);
+    // Overview uses the saved list. Analysis readiness shows a pending draft but does not save it.
+    await page.goto(base+"#/deck/mdfc");
+    const overview=page.locator(".overview-key-stats > div").filter({has:page.getByText("Effective lands",{exact:true})});
+    assert.equal(await overview.locator("dd").innerText(),"38");
+    assert.equal(await overview.locator("small").innerText(),"36 lands + 2 MDFCs");
+    await page.goto(base+"#/analysis/onlymodal");
+    const analysis=page.locator(".deck-readiness-lands");
+    await analysis.waitFor();
+    assert.equal((await analysis.locator("dd").allTextContents()).join("|"),"1|0 lands + 1 MDFC");
+    assert.equal(await page.locator(".deck-readiness").getAttribute("data-state"),"draft");
+    assert.equal(await page.evaluate(modal=>JSON.parse(localStorage.ec5).decks.onlymodal.cards[modal],modalA),1);
+    await page.reload();
+    await analysis.waitFor();
+    assert.equal((await analysis.locator("dd").allTextContents()).join("|"),"2|0 lands + 2 MDFCs");
+    await page.goto(base+"#/upgrades/onlymodal");
+    await analysis.waitFor();
+    assert.equal((await analysis.locator("dd").allTextContents()).join("|"),"2|0 lands + 2 MDFCs");
+
+    await page.goto(base+"#/list/onlymodal");
+    await check(0,2);
+    await page.getByRole("button",{name:"Add Cards",exact:true}).tap();
+    const adder=page.getByRole("dialog",{name:"Add cards"});
+    await adder.getByRole("searchbox").fill("Test Tactics");
+    await adder.getByRole("button",{name:"Inspect "+modalFixture.name,exact:true}).tap();
+    const detail=page.locator(".cdsheet");
+    await detail.getByRole("heading",{name:modalFixture.name,exact:true}).waitFor();
+    await detail.locator('[data-cdf="foil"]').tap();
+    await detail.getByRole("button",{name:"Add to Deck",exact:true}).tap();
+    assert.equal(await adder.locator("#adcount").textContent(),"4 / 100");
+    // The three summaries update while the Add Cards sheet is still open.
+    assert.equal(await page.locator("#decklist-stats .decklist-stat-note").first().textContent(),"0 lands + 3 MDFCs");
+    assert.equal(await heading().textContent(),"0 + 3 MDFCs = 3");
+    assert.equal(await page.locator('[data-cnt="Land"]').textContent(),"0 + 3 MDFCs = 3");
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.onlymodal.cards["test-tactics-test-camp"]),undefined);
+    await detail.getByRole("button",{name:"Close card detail"}).tap();
+    await adder.getByRole("button",{name:"Back to decklist"}).tap();
+    await adder.waitFor({state:"detached"});
+    await check(0,3);
+    await page.locator("#ubundo").tap();
+    await check(0,2);
     console.log(device+": 36+2, ordinary only, MDFC only, remove/Undo, clean Tokens heading and 320px fit passed");
   }finally{await context.close()}
 }
 (async()=>{
   const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
-  const browser=await(wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
+  const host=base?null:await serveHomeScreen(()=>process.cwd(),{transform:(name,bytes)=>name==="/index.html"?
+    bytes.toString().replace(/<link\b[^>]*rel="(?:preconnect|dns-prefetch)"[^>]*>/g,""):bytes});
+  if(host)base=host.base;
+  // Deny any external browser request outside the live app origin and
+  // keep proxy traffic entirely on loopback for local-only runs.
+  const proxy=host?{server:"http://127.0.0.1:0",bypass:"127.0.0.1,localhost"}:undefined;
+  const browser=await(wk?webkit.launch({proxy,executablePath:process.env.EC_WEBKIT}):chromium.launch({proxy,executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
   try{for(const d of wk||process.env.EVERCRAFT_LAND_SHORT?["iPhone 13"]:["iPhone 13","Pixel 7"])await run(browser,d);}
-  finally{await browser.close();}
+  finally{await browser.close();await host?.close();}
 })().catch(error=>{console.error(error);process.exitCode=1});
