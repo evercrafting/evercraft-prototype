@@ -63,7 +63,8 @@ const fixture={id:"toast",kind:"sample",name:"Toast QA",cmd:["gandalf-the-white"
         const target=await optional.boundingBox();
         assert(target.width>=44&&target.height>=44);
         await page.locator("#g-dispatch button.open").tap();
-        await viewer.locator('button[data-a="remove"][data-s="dispatch"]').tap();
+        await page.locator(".viewer [data-a=card-quick-open]").click();
+        await page.locator(".deck-card-actions").getByRole("button",{name:"Remove from deck",exact:true}).tap();
         await viewer.waitFor({state:"detached"});
         assert.equal(await page.locator("#g-dispatch").count(),0);
         await undo.tap();
@@ -100,7 +101,8 @@ const fixture={id:"toast",kind:"sample",name:"Toast QA",cmd:["gandalf-the-white"
         await draft.waitFor({state:"hidden"});
         const generic=await metrics("Changes undone","#dock .cap-in");
         await page.locator("#g-dispatch button.open").tap();
-        await viewer.locator('button[data-a="remove"][data-s="dispatch"]').tap();
+        await page.locator(".viewer [data-a=card-quick-open]").click();
+        await page.locator(".deck-card-actions").getByRole("button",{name:"Remove from deck",exact:true}).tap();
         await viewer.waitFor({state:"detached"});
         await draft.locator("#ubsave").tap();
         await metrics("Draft saved.","#dock .cap-in");

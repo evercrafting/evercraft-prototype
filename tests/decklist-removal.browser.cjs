@@ -41,7 +41,8 @@ async function run(browser,device) {
       await viewer.waitFor();
     }
     async function remove(slug,repeated=false){
-      const removeButton=viewer.locator('button[data-a="remove"][data-s="'+slug+'"]');
+      await viewer.locator("[data-a=card-quick-open]").tap();
+      const removeButton=page.locator(".deck-card-actions").getByRole("button",{name:"Remove from deck",exact:true});
       const before=await scroll();
       if(repeated)await removeButton.evaluate(el=>{el.click();el.click()});
       else await removeButton.tap();

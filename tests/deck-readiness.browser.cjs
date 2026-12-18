@@ -86,7 +86,8 @@ const deck=(id,plains,extra={})=>({id,name:"Readiness fixture "+id,kind:"test",c
   await go("upgrades");await page.getByRole("heading",{name:"Recommended upgrades",exact:true}).waitFor();
   await go("list");
   await page.locator("#g-sol-ring button.open").click();
-  await page.locator('[data-a="remove"][data-s="sol-ring"]').click();
+  await page.locator(".viewer [data-a=card-quick-open]").click();
+  await page.locator(".deck-card-actions").getByRole("button",{name:"Remove from deck",exact:true}).click();
   await page.locator(".viewer").waitFor({state:"hidden"});
   await go("upgrades");await state("draft");
   await ready.getByText(/Save your changes in Decklist/).waitFor();

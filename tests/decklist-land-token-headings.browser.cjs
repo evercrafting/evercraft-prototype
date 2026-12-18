@@ -72,7 +72,8 @@ async function run(browser,device){
     async function remove(id,deck){
       await page.locator("#g-"+id+" button.open").tap();
       const viewer=page.getByRole("dialog",{name:"Card viewer"});
-      await viewer.locator('button[data-a="remove"]').tap();
+      await page.locator(".viewer [data-a=card-quick-open]").click();
+      await page.locator(".deck-card-actions").getByRole("button",{name:"Remove from deck",exact:true}).tap();
       await viewer.waitFor({state:"detached"});
       await page.waitForURL(new RegExp("#/list/"+deck+"$"));
     }
