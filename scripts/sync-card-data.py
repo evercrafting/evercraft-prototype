@@ -2,6 +2,7 @@
 import argparse
 import datetime as dt
 import json
+import os
 import re
 import subprocess
 import sys
@@ -206,7 +207,25 @@ def audit_official_printing_coverage(official, feed, today):
     # Literal names are deliberately only a diagnostic. A renamed card, token,
     # different edition or shared release date cannot certify exact recovery.
     literal_names = {(row[4], str(row[0]).strip().casefold()) for row in rows if row[2] == "sld"}
-    report = []
+    report, seen_checked = [], set()
+
+    def append_product(product_key, names, expected, *, official_present):
+        product_id, source_path, released = product_key
+        if expected:
+            missing = sum(k not in exact or len(exact[k]) < 11 or not matches_expected_printing(exact[k], v)
+                          for k, v in expected.items())
+            status = "checked-exacts-missing" if missing else "checked-exacts-complete"
+        else:
+            missing = None
+            status = "contents-known-exacts-unverified"
+        report.append({
+            "id": product_id, "released": released.isoformat(),
+            "source": f"https://magic.wizards.com{source_path}", "status": status,
+            "officialSnapshotPresent": official_present,
+            "listedNames": len(names), "checkedPrintings": len(expected), "missingCheckedPrintings": missing,
+            "literalNamesMatchedOnReleaseDate": sum((released.isoformat(), name.casefold()) in literal_names for name in names),
+        })
+
     for product in official["sl"]:
         if not isinstance(product, dict) or not isinstance(product.get("id"), str):
             continue
@@ -216,25 +235,22 @@ def audit_official_printing_coverage(official, feed, today):
                 or source.scheme != "https" or source.netloc not in {"magic.wizards.com", "www.magic.wizards.com"}
                 or not source.path.startswith("/en/news/")):
             continue
-        expected = checked.get((product["id"], source.path, released), {})
+        product_key = (product["id"], source.path, released)
+        expected = checked.get(product_key, {})
         listed = product.get("listedCards")
         names = {c["n"].strip() for c in listed if isinstance(c, dict)
                  and isinstance(c.get("n"), str) and c["n"].strip()} if isinstance(listed, list) else set()
         if not names and not expected:
             continue
         if expected:
-            missing = sum(k not in exact or len(exact[k]) < 11 or not matches_expected_printing(exact[k], v)
-                          for k, v in expected.items())
-            status = "checked-exacts-missing" if missing else "checked-exacts-complete"
-        else:
-            missing = None
-            status = "contents-known-exacts-unverified"
-        report.append({
-            "id": product["id"], "released": released.isoformat(),
-            "source": f"https://magic.wizards.com{source.path}", "status": status,
-            "listedNames": len(names), "checkedPrintings": len(expected), "missingCheckedPrintings": missing,
-            "literalNamesMatchedOnReleaseDate": sum((released.isoformat(), name.casefold()) in literal_names for name in names),
-        })
+            seen_checked.add(product_key)
+        append_product(product_key, names, expected, official_present=True)
+
+    # Reviewed checklists can survive an incomplete official product snapshot.
+    # Report the missing product row separately from exact card-feed coverage.
+    for product_key, expected in checked.items():
+        if product_key not in seen_checked:
+            append_product(product_key, set(), expected, official_present=False)
     return {"schema": 1, "printingAsOf": feed["asOf"], "products": sorted(report, key=lambda p: (p["released"], p["id"]))}
 
 
@@ -326,7 +342,12 @@ def main():
             parser.error("Audit mode cannot refresh data or use a provider fixture")
         official = json.loads(args.audit_official_products.read_text(encoding="utf-8"))
         feed = json.loads((args.output / "releases.json").read_text(encoding="utf-8"))
-        print(json.dumps(audit_official_printing_coverage(official, feed, today), separators=(",", ":")))
+        report = audit_official_printing_coverage(official, feed, today)
+        omitted = sum(not row["officialSnapshotPresent"] for row in report["products"])
+        if omitted:
+            prefix = "::warning::" if os.environ.get("GITHUB_ACTIONS") == "true" else ""
+            print(f"{prefix}Official product snapshot omitted {omitted} reviewed release(s); see exact printing audit.", file=sys.stderr)
+        print(json.dumps(report, separators=(",", ":")))
         return
     if args.fixture:
         cards = json.loads(args.fixture.read_text())

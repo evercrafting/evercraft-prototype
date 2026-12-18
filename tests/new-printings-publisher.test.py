@@ -143,11 +143,28 @@ class OfficialCoverageAudit(unittest.TestCase):
         self.assertEqual(missing["status"], "contents-known-exacts-unverified")
         self.assertEqual((missing["listedNames"], missing["literalNamesMatchedOnReleaseDate"]), (2,0))
         with_name = dict(provider[0], name="Renamed Card (Exact Art)")
-        diagnostic = sync.audit_official_printing_coverage(
-            {"schema":1,"sl":[self.drop]}, sync.card_changes([with_name],today),today)["products"][0]
+        diagnostic = next(p for p in sync.audit_official_printing_coverage(
+            {"schema":1,"sl":[self.drop]}, sync.card_changes([with_name],today),today)["products"]
+            if p["id"] == self.drop["id"])
         self.assertEqual(diagnostic["literalNamesMatchedOnReleaseDate"],1)
         self.assertEqual(diagnostic["status"],"contents-known-exacts-unverified")
         self.assertIsNone(diagnostic["missingCheckedPrintings"])
+
+    def test_missing_official_product_still_reports_the_missing_exact(self):
+        feed = sync.card_changes(provider[1:], today)
+        report, = sync.audit_official_printing_coverage({"schema": 1, "sl": []}, feed, today)["products"]
+        self.assertEqual((report["id"], report["source"]), (self.doom["id"], self.doom["source"]))
+        self.assertEqual((report["status"], report["checkedPrintings"], report["missingCheckedPrintings"]),
+                         ("checked-exacts-missing", 17, 1))
+        self.assertFalse(report["officialSnapshotPresent"])
+
+    def test_missing_official_product_does_not_label_complete_feed_missing(self):
+        feed = sync.card_changes(provider, today)
+        report, = sync.audit_official_printing_coverage({"schema": 1, "sl": []}, feed, today)["products"]
+        self.assertEqual((report["id"], report["status"], report["checkedPrintings"], report["missingCheckedPrintings"]),
+                         (self.doom["id"], "checked-exacts-complete", 17, 0))
+        self.assertFalse(report["officialSnapshotPresent"])
+        self.assertEqual((report["listedNames"], report["literalNamesMatchedOnReleaseDate"]), (0, 0))
 
     def test_wrong_finish_and_art_are_missing_exact_coverage(self):
         wrong = [{**provider[0],"finishes":["foil"]}, {**provider[1],"illustration_id":provider[0]["illustration_id"]}, *provider[2:]]
@@ -166,23 +183,26 @@ class OfficialCoverageAudit(unittest.TestCase):
             {**self.drop,"source":"https://lookalike.invalid/en/news/example"},
             {**self.drop,"start":(today + dt.timedelta(days=1)).isoformat()},
             {**self.drop,"start":(today - dt.timedelta(days=45)).isoformat()}]}
-        self.assertEqual(sync.audit_official_printing_coverage(invalid,feed,today)["products"],[])
+        with patch.object(sync, "expected_printings", return_value={}):
+            self.assertEqual(sync.audit_official_printing_coverage(invalid,feed,today)["products"],[])
         for bad in ({**feed,"asOf":"invalid"}, {**feed,"prints":[feed["prints"][0]]*2}):
             with self.assertRaises(ValueError):
                 sync.audit_official_printing_coverage(self.official,bad,today)
 
     def test_cli_reads_only_even_if_new_drop_absent(self):
-        out = io.StringIO()
+        out, err = io.StringIO(), io.StringIO()
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
             official, releases = root/"official.json", root/"releases.json"
-            official.write_text(json.dumps(self.official))
+            official.write_text(json.dumps({"schema": 1, "sl": []}))
             releases.write_text(json.dumps(sync.card_changes([],today)))
             before={p.name:p.read_bytes() for p in root.iterdir()}
-            with patch.object(sys, "argv", ["audit", str(root), "--audit-official-products", str(official), "--date", today.isoformat()]), patch("sys.stdout", out), patch.object(sync, "request", side_effect=AssertionError("audit made a request")):
+            with patch.object(sys, "argv", ["audit", str(root), "--audit-official-products", str(official), "--date", today.isoformat()]), patch("sys.stdout", out), patch("sys.stderr", err), patch.dict(os.environ, {"GITHUB_ACTIONS": "true"}), patch.object(sync, "request", side_effect=AssertionError("audit made a request")):
                 sync.main()
             self.assertEqual({p.name:p.read_bytes() for p in root.iterdir()},before)
-            self.assertEqual(len(json.loads(out.getvalue())["products"]),2)
+            report, = json.loads(out.getvalue())["products"]
+            self.assertFalse(report["officialSnapshotPresent"])
+            self.assertIn("::warning::Official product snapshot omitted 1 reviewed release", err.getvalue())
 
 
 @unittest.skipUnless(shutil.which("git") and shutil.which("bash"), "workflow replay needs git and Bash")
@@ -249,7 +269,7 @@ class FailedPublicationAudit(unittest.TestCase):
             report = audit()
             self.assertEqual((report["auditState"], report["publicationOutcome"],
                 report["cardDataRevision"], report["productDataRevision"]), ("retained-last-good", "failure", old, pr))
-            spice = report["products"][0]
+            spice = next(p for p in report["products"] if p["id"] == confirmed["id"])
             self.assertEqual((spice["literalNamesMatchedOnReleaseDate"], spice["listedNames"]), (1, 6))
             self.assertEqual(spice["status"], "contents-known-exacts-unverified")
             self.assertIsNone(spice["missingCheckedPrintings"])
