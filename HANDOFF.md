@@ -1,3 +1,7 @@
+## Installed Help reports the exact app build
+
+The production app pin exceeded the existing Help report bound. This correction retains the app runtime bytes, derives a compact content pin, keeps the diagnostics marker, and enforces the limit in the shell checks. Both mobile browser engines passed exact Help, cache, same-profile update, offline and HTTP 503 recovery, and rollback without changing the saved synthetic deck. Use the existing Pages gate and verify Help on both live origins after deployment.
+
 ## Keep the installed bottom navigation in view (#558)
 
 The standalone shell follows its current visible height. Bottom navigation stays anchored above the safe area without changing regular browser tabs, saved decks, routes, or existing immutable assets. The separate override is pinned in the shell and service worker.
