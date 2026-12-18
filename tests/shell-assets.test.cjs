@@ -56,7 +56,9 @@ test("the worker precaches the exact shell scripts and stylesheet", () => {
 });
 
 test("the installed dock override follows the base stylesheet and is precached once", () => {
-  const addon = "installed-dock-viewport.css?v=1";
+  const addons = [...html.matchAll(/href="(installed-dock-viewport\.css\?v=[1-9]\d*)"/g)];
+  assert.equal(addons.length,1,"exactly one versioned installed dock stylesheet");
+  const addon=addons[0][1];
   const base = html.indexOf('href="styles.css?v=');
   const overlay = html.indexOf('href="' + addon + '"');
   assert(base >= 0 && overlay > base, "load the override after the shared dock");

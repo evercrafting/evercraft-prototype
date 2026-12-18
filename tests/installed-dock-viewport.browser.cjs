@@ -38,12 +38,13 @@ async function main(){
    for(const profile of profiles){
     const ctx=await browser.newContext({...devices[profile],reducedMotion:'reduce',serviceWorkers:'block'});
     await ctx.route(url=>url.origin!==origin,route=>route.abort());
-    await ctx.addInitScript(()=>{
+    await ctx.addInitScript(installed=>{
+     if(installed)Object.defineProperty(navigator,"standalone",{configurable:true,value:true});
      window.__EC5_LOCAL_DECK_MODE=true;
      localStorage.setItem('evercraft:installed-pilot:v1:local-use','1');
      localStorage.setItem('evercraft:move:v1:notice-dismissed',String(Date.now()));
      if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:'Local viewport test'}});
-    });
+    },mode==="installed"&&profile!=="Pixel 7");
     const page=await ctx.newPage();
     try{
      await page.goto(origin+'/'+mode+'/#/signin',{waitUntil:'domcontentloaded'});
@@ -64,13 +65,32 @@ async function main(){
       assert.equal(g.tabs.length,5,label);
       assert(Math.abs(g.viewportBottom-g.dockBottom)<=1,label);
       assert(Math.abs(g.viewportBottom-g.bodyBottom)<=1,label);
-      assert(g.capBottom <= g.viewportBottom-Math.max(10,inset)+1,label);
+      assert(Math.abs(g.dockBottom-g.capBottom-Math.max(10,inset))<=1,label);
       assert(g.width<=g.innerWidth,label);
       assert(g.tabs.every(t=>t.w>=44&&t.h>=44&&t.hit),label);
       return g;
      };
      if(shots){await fs.mkdir(shots,{recursive:true}); await page.screenshot({path:path.join(shots,mode+'-'+profile+'.png')});}
      const g=await assertGeometry();
+     if(mode==="installed"&&profile!=="Pixel 7"){
+      // Model an iOS fixed anchor 48px above the otherwise visible viewport.
+      // Only our correction is in the expression, so the painted bounds really move.
+      const mock=await page.addStyleTag({content:".ios-home-screen #dock { bottom:calc(48px - var(--ec-ios-dock-shift,0px)) !important; }"});
+      const observed=await page.evaluate(()=>Math.round(visualViewport.offsetTop+visualViewport.height-document.querySelector("#dock").getBoundingClientRect().bottom));
+      assert.equal(observed,48,"model must reproduce the raised dock before reconciliation");
+      await page.evaluate(()=>visualViewport.dispatchEvent(new Event("resize")));
+      await page.waitForFunction(()=>document.querySelector("#dock").style.getPropertyValue("--ec-ios-dock-shift")==="48px");
+      await assertGeometry();
+      await page.evaluate(()=>{Object.defineProperty(visualViewport,"scale",{configurable:true,value:4});visualViewport.dispatchEvent(new Event("resize"))});
+      await page.waitForFunction(()=>!document.querySelector("#dock").style.getPropertyValue("--ec-ios-dock-shift"));
+      await page.evaluate(()=>{delete visualViewport.scale;visualViewport.dispatchEvent(new Event("resize"))});
+      await page.waitForFunction(()=>document.querySelector("#dock").style.getPropertyValue("--ec-ios-dock-shift")==="48px");
+      await mock.evaluate(el=>el.remove());
+      await page.evaluate(()=>visualViewport.dispatchEvent(new Event("resize")));
+      await page.waitForFunction(()=>!document.querySelector("#dock").style.getPropertyValue("--ec-ios-dock-shift"));
+      await assertGeometry();
+     }
+
      const nav=route=>page.locator('#dock a[href="#/'+route+'"]');
      await nav('cards').tap(); await page.locator('#cq').waitFor();
      await assertGeometry();

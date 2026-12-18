@@ -13,7 +13,7 @@ const checks = {
   exact: "exact-printing", printingHold: "printing-hold", printingPickerLayout: "printing-picker-layout", deckDestinationViewport: "deck-destination-viewport", exportConfirmation: "export-confirmation", artwork: "decklist-printing-warm", navigation: "card-directory-interruptions", routeVisits: "route-visits", iconography: "premium-iconography", adaptiveGreeting: "adaptive-greeting",
   gestures: "sheet-swipe", analysis: "analysis-snapshot", recommendations: "upgrade-filters",
   scanner: "scanner-confidence", scanDeck: "scan-new-deck", rules: "rules-sources", stack: "stack-touch",
-  accessibility: "home-screen-accessibility", offline: "install-update", viewport: "mobile-viewport",
+  accessibility: "home-screen-accessibility", offline: "install-update", viewport: "mobile-viewport", installedDockViewport: "installed-dock-viewport",
   polish: "local-visual-polish", performance: "home-screen-performance", reliability: "home-screen-reliability",
   network: "home-screen-network", resources: "home-screen-resources", inbox: "release-reminder-preference", inboxCalendar: "release-reminder-calendar",
   artworkRelaunch: "home-art-relaunch", artworkRecovery: "upgrade-art-recovery", upgradeSwipeRecovery: "upgrade-swipe-recovery", enlargedSwipe: "enlarged-card-swipe",

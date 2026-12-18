@@ -13,3 +13,11 @@
     transform: none;
   }
 }
+
+/* Standalone iPhone can expose a visual bottom different from fixed layout.
+   Reconcile Home's dock only when a stable, unobstructed viewport is measured. */
+.ios-home-screen #dock {
+  top:auto;
+  bottom:calc(0px - var(--ec-ios-dock-shift,0px));
+  transform:none;
+}

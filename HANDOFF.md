@@ -1,3 +1,7 @@
+## Keep the installed iPhone Home dock at the visible bottom (#558)
+
+Reconcile Home's native fixed anchor only when the unobstructed, non-zoomed iPhone standalone visual viewport actually measures a gap. Preserve the existing single system safe-area inset, page scroll spacer, normal browser/keyboard/overlay behavior and navigation destinations. A voluntary, local Help diagnostic includes numerical dock geometry to confirm the physical-device cause; it contains no deck or account details. Use isolated layout and rollback proof before publishing; physical Home Screen follow-up is distinct from virtual engines.
+
 ## Keep Card Directory's Add to Deck action reachable in short landscape (#558)
 
 Use the available short-landscape sheet height instead of a second, smaller nested cap. Preserve the native dialog, viewport keyboard behavior, list scroll ownership, warning, and exact-printing draft actions. Test the actual action and Undo in both virtual browser engines; no user deck data.
