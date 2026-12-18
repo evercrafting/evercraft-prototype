@@ -11,6 +11,7 @@ import tls from "node:tls";
 import http from "node:http";
 import crypto from "node:crypto";
 import { createRequire } from "node:module";
+import { readVisualScreen, screenProblems } from "./visual.mjs";
 
 const require = createRequire(import.meta.url);
 const pw = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
@@ -191,16 +192,7 @@ async function browserPass(profile, rehearsal) {
     await page.screenshot({ path: path.join(OUT, file) }).catch(() => {});
     return file;
   };
-  const visual = async () => page.evaluate(() => {
-    const text = (document.body?.innerText || "").trim();
-    const overflow = document.documentElement.scrollWidth - window.innerWidth;
-    const broken = [...document.images].filter((i) => {
-      if (!i.complete || i.naturalWidth !== 0 || !i.getClientRects().length) return false;
-      const r = i.getBoundingClientRect();
-      return r.bottom > 0 && r.top < window.innerHeight && r.width > 8 && r.height > 8;
-    }).map((i) => (i.currentSrc || i.src).split("?")[0].slice(0, 160));
-    return { len: text.length, text: text.replace(/\s+/g, " ").slice(0, 600), overflow, broken, hash: location.hash };
-  });
+  const visual = () => page.evaluate(readVisualScreen);
 
   let loadOk = false;
   try {
@@ -252,12 +244,7 @@ async function browserPass(profile, rehearsal) {
           await page.waitForTimeout(800);
           continue;
         }
-        const problems = [];
-        if (!s.expect.test(v.text)) problems.push(`expected content not found (${s.expect})`);
-        if (v.len < 30) problems.push(`screen nearly blank (${v.len} chars)`);
-        if (v.overflow > 4) problems.push(`horizontal overflow ${v.overflow}px`);
-        if (!v.hash.startsWith(s.hash)) problems.push(`route is ${v.hash || "(none)"}, expected ${s.hash}`);
-        if (v.broken.length) problems.push(`broken visible images: ${v.broken.slice(0, 3).join(", ")}`);
+        const problems = screenProblems(s, v);
         record({ id: `screen:${s.id}`, kind: "app", profile: profile.name, ok: problems.length === 0, detail: problems.join("; ") || `${v.hash} ok, text=${v.len}`, screenshot: file });
       } catch (e) {
         const file = await shot(`${s.id}-error`);
