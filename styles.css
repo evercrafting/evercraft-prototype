@@ -2622,6 +2622,10 @@ body.chrome .list-chrome .decklist-commander-art:has(> img[data-commander-cinema
   backdrop-filter:blur(var(--ec-glass-diffusion)) saturate(var(--ec-glass-saturation));
   box-shadow:0 12px 34px var(--ec-glass-depth),0 2px 9px rgba(0,0,0,.35)
 }
+@media (orientation:landscape) and (max-height:500px) and (max-width:1024px){
+  .magic-screen .magic-reminder-panel{max-height:min(56dvh,410px,var(--magic-reminder-room,410px))}
+  .magic-screen .magic-reminder-panel[data-magic-reminder-above]{top:auto;bottom:calc(100% + 8px)}
+}
 .magic-screen .magic-reminder-panel h2{font-size:17px;letter-spacing:-.015em}
 .magic-screen .magic-reminder-setting{
   column-gap:10px;
