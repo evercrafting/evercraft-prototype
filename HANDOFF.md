@@ -1,3 +1,9 @@
+## Restore full content height in the installed iPhone window (#558)
+
+The installed Home feedback showed two separate symptoms: the navigation floated high, and the whole scroll surface clipped above a blank strip. The app body and primary/contextual dock now follow the stable, visible installed viewport across Home, Library, Cards, Forge and deck pages. Apply the home-indicator safe inset once. Keep the last valid page height through keyboard and pinch states; standard browsers and Android retain their existing viewport path. Help's local diagnostic reports the actual app, content, layout, window and dock bounds without user data.
+
+Verify the independent short-body and raised-fixed-dock cases together in both browser engines, along with orientation, space under the final controls, actual routes, safe-area and touch targets, keyboard and pinch, exact assets, offline and rollback. Physical device verification is separate; do not infer extra pixels from screen height or remove OS safe-area protection.
+
 ## Present Analysis combo flags on demand (#129)
 
 A potential combo flag remains visible in the summary, but its card details open on demand. Use a neutral interaction label instead of claiming a confirmed two-card win. Preserve reviewed setup evidence, partial-coverage language, exact card viewer, deck data, detector, score and bracket.

@@ -2,7 +2,7 @@
    the large viewport includes pixels hidden by system or browser chrome. */
 @media (display-mode: standalone), (display-mode: fullscreen) {
   @supports (height: 100dvh) {
-    :root { --installed-height: 100dvh; }
+    :root { --installed-height: var(--ec-installed-viewport-height, 100dvh); }
   }
 
   /* The fixed dock already owns safe-area and keyboard rules in the shell.
@@ -14,8 +14,14 @@
   }
 }
 
-/* Standalone iPhone can expose a visual bottom different from fixed layout.
-   Reconcile Home's dock only when a stable, unobstructed viewport is measured. */
+/* iOS also reports Home Screen installation through navigator.standalone.
+   Keep the entire scroll viewport within the measured stable CSS window. */
+:root.ios-home-screen {
+  --installed-height:var(--ec-installed-viewport-height,100dvh);
+}
+
+/* A visible tab or deck dock can be anchored differently from the layout.
+   Reconcile the actual fixed edge once, without duplicating the safe inset. */
 .ios-home-screen #dock {
   top:auto;
   bottom:calc(0px - var(--ec-ios-dock-shift,0px));
