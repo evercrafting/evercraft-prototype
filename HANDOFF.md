@@ -304,6 +304,8 @@ A standalone natural-language request to quote one explicit CR reference now ope
 
 ## Detect official format changes without activating policy
 
+Observer reliability follow-up: verified prior Comprehensive Rules and their matching status are retained if retrieval fails; newly verified source observations remain independent and never activate policy. An incomplete official-source check fails the run even if valid retained data or partial observations were preserved. The checked publisher keeps the dedicated main-only GitHub environment and write restrictions on the generated ref. Complete the existing protected review and verify a genuine scheduled receipt on default main; do not dispatch merely to generate evidence.
+
 Existing #492 adds a separate detect-only receipt to the existing official rules-data job. It keeps first-listing evidence pending, including through failed reads and listing rollover. A listing observation is not article verification, identified effective policy or authority to update game or deck behavior. The existing Comprehensive Rules payload and status, cron schedule, exact-head test gate and default branch guards are unchanged. If the format observer errors or exhausts its budget, retain an existing receipt unchanged without updating its freshness, or omit it on the first run; continue existing Comprehensive Rules publication. On the normal registered release path, verify exact-head evidence, automated invocation, the new receipt on the existing generated ref, and unchanged Pages app assets. This is not the completed automatic format acceptance.
 
 ## Keep price details clear of Change printing
