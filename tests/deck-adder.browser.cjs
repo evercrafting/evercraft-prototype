@@ -13,28 +13,32 @@ const row=(n,name,values={})=>({
 });
 const match=row(11,"Aether Test Artifact"), overflow=row(12,"Aether Draft Artifact"), off=row(13,"Aether Off Color",{color_identity:["U"]});
 const upcoming=row(14,"Aether Preview Artifact",{released_at:"2027-04-09",legalities:{commander:"not_legal"}});
-const rows=[match,overflow,off,upcoming];
+const variant=row(15,match.name,{oracle_id:match.oracle_id});
+const extra=row(16,"Aether Extra Artifact");
+const rows=[match,overflow,off,upcoming,variant,extra];
 (async()=>{
   const host=await serveHomeScreen(()=>process.cwd());
-  const browser=await (engine==="webkit"?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
+  const browser=await (engine==="webkit"?webkit.launch({executablePath:process.env.EVERCRAFT_QA_WEBKIT}):chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
   try{
     for (const width of [320,390]){
       const ctx=await browser.newContext({...devices[engine==="webkit"?"iPhone 13":"Pixel 7"],viewport:{width,height:690},serviceWorkers:"block",reducedMotion:"reduce"});
       const cmd="ghoulcaller-gisa";
       await useLocalLibrary(ctx,"QA",{
         decks:{adderfixture:{id:"adderfixture",name:"Test Deck",cmd:[cmd],pr:{},cards:{[cmd]:1,swamp:90,"arcane-signet":1,"cosmos-elixir":1,"horn-of-gondor":1,"idol-of-oblivion":1,"liquimetal-torque":1,"mind-stone":1,"fellwar-stone":1,"thought-vessel":1},
-          status:"draft",runs:[],notes:[],tests:[],newAt:{},visibility:"private"}}
+          status:"draft",runs:[],notes:[],tests:[],newAt:{},visibility:"private"},
+          unrelated:{id:"unrelated",name:"Another Deck",cmd:[cmd],pr:{},cards:{[cmd]:1,swamp:99},status:"ready",runs:[],notes:[],tests:[],newAt:{},visibility:"private"}}
       });
-      await ctx.addInitScript(()=>{
+      await ctx.addInitScript(standalone=>{
         window.EvercraftAccount={localAccess:()=>true};
+        Object.defineProperty(navigator,"standalone",{configurable:true,value:standalone});
         navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException("Fixture denied","NotAllowedError")};
-      });
+      },width===390);
       await ctx.route(url=>url.origin!==new URL(host.base).origin,route=>{
         const url=new URL(route.request().url());
         if(url.hostname==="api.scryfall.com"&&url.pathname==="/cards/search"){
           const query=(url.searchParams.get("q")||"").toLowerCase();
           const oracle=query.match(/oracleid:([\w-]+)/)?.[1];
-          const data=rows.filter(card=>oracle?card.oracle_id===oracle:query.includes(card.name.toLowerCase())||query.includes("aether"));
+          const data=rows.filter(card=>oracle?card.oracle_id===oracle:card!==variant&&(query.includes(card.name.toLowerCase())||query.includes("aether")));
           return route.fulfill({json:{object:"list",total_cards:data.length,has_more:false,data},headers:{"access-control-allow-origin":"*"}});
         }
         if(url.hostname==="api.scryfall.com"){
@@ -65,7 +69,7 @@ const rows=[match,overflow,off,upcoming];
       const prior=await page.evaluate(geometry,null);
       assert(prior.raw>0,"fixture needs a nonzero Decklist scroll position");
       await add.evaluate(el=>el.click());
-      const adder=page.getByRole("dialog",{name:"Add cards"}), search=adder.getByRole("searchbox"), picker=page.locator(".sheet.picker");
+      const adder=page.getByRole("dialog",{name:"Add cards"}), search=adder.getByRole("searchbox");
       await adder.getByText("Test Deck",{exact:true}).waitFor();
       assert.equal(await adder.locator("#adcount").textContent(),"99 / 100");
       const header=adder.locator(".ad-chrome");
@@ -81,8 +85,25 @@ const rows=[match,overflow,off,upcoming];
       await adder.getByRole("button",{name:"Grid",exact:true}).tap();
       await adder.getByRole("button",{name:"Inspect "+match.name,exact:true}).tap();
       await page.locator(".cdsheet").getByRole("heading",{name:match.name,exact:true}).waitFor();
-      await page.locator(".cdsheet").getByRole("button",{name:"Close card detail"}).tap();
+      const detail=page.locator(".cdsheet");
+      const beforeOther=await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.unrelated);
+      const secondary=detail.getByRole("button",{name:"Add to Deck",exact:true});
+      await detail.locator('[data-cdp="'+variant.id+'"]').tap();
+      await detail.locator('[data-cdf="foil"]').tap();
+      assert.equal(await secondary.getAttribute("aria-haspopup"),null,"do not open the global deck selector");
+      await secondary.tap();
+      await detail.locator(".success-toast").getByText("Added to draft",{exact:true}).waitFor();
+      assert.equal(await page.locator(".discovery-deck-selector").count(),0);
+      assert.equal(await adder.locator("#adcount").textContent(),"100 / 100");
+      await secondary.tap();
+      await detail.getByText("Already in this deck",{exact:true}).waitFor();
+      assert.equal(await adder.locator("#adcount").textContent(),"100 / 100");
+      await detail.getByRole("button",{name:"Undo",exact:true}).tap();
+      await detail.getByText("Addition undone",{exact:true}).waitFor();
+      assert.equal(await adder.locator("#adcount").textContent(),"99 / 100");
+      await detail.getByRole("button",{name:"Close card detail"}).tap();
       assert.equal(await search.inputValue(),"Aether");
+      assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.unrelated),beforeOther);
       async function choose(card,finish){
         await adder.getByRole("button",{name:"Choose a printing for "+card.name,exact:true}).tap();
         await page.getByRole("heading",{name:"Choose a printing"}).waitFor();
@@ -101,31 +122,53 @@ const rows=[match,overflow,off,upcoming];
       await page.locator(".adder-printing-status").waitFor();
       assert.equal(await adder.locator("#adcount").textContent(),"99 / 100");
       await page.keyboard.press("Escape");
-      await choose(match,"foil");
-      await page.locator("#pkuse").tap();
-      await picker.waitFor({state:"detached"}).catch(async error=>{
-        console.error({reason:await page.locator(".adder-printing-status").allTextContents(),finish:await page.locator("#pkprev [data-fin][aria-checked=true]").allTextContents(),count:await adder.locator("#adcount").textContent()});
-        throw error;
+      await adder.getByRole("button",{name:"Inspect "+match.name,exact:true}).tap();
+      await detail.locator('[data-cdp="'+variant.id+'"]').tap();
+      await detail.locator('[data-cdf="foil"]').tap();
+      await secondary.tap();
+      const compactNotice=detail.locator(".ec-notice-compact-success");
+      await compactNotice.getByText("Added to draft",{exact:true}).waitFor();
+      const noticePaint=await compactNotice.evaluate(el=>{
+        const style=getComputedStyle(el),box=el.getBoundingClientRect(),undo=el.querySelector("button").getBoundingClientRect();
+        return {border:style.borderWidth,emerald:style.color,inside:box.left>=0&&box.right<=innerWidth,undo:undo.height};
       });
+      assert.equal(noticePaint.border,"0px");
+      assert.equal(noticePaint.emerald,await detail.evaluate(el=>{
+        const sample=document.createElement("span");sample.style.color="var(--ec-state-success)";
+        el.append(sample);const value=getComputedStyle(sample).color;sample.remove();return value;
+      }));
+      assert.equal(noticePaint.inside,true);
+      assert(noticePaint.undo>=44);
+      await detail.getByRole("button",{name:"Close card detail"}).tap();
       await adder.getByText(match.name+" added to draft",{exact:true}).waitFor();
       assert.equal(await adder.locator("#adcount").textContent(),"100 / 100");
       assert.equal(await search.inputValue(),"Aether");
-      await choose(overflow,"nonfoil");
-      const hit=await page.locator("#pkuse").boundingBox();
-      const px=hit.x+hit.width/2,py=hit.y+hit.height/2;
-      await page.touchscreen.tap(px,py);
-      await page.getByText("This makes 101 / 100 cards. Add to the draft?",{exact:true}).waitFor();
-      assert.equal(await adder.locator("#adcount").textContent(),"100 / 100");
-      assert.notEqual(await page.evaluate(({px,py})=>document.elementFromPoint(px,py)?.closest("button")?.textContent.trim(),{px,py}),
-        "Add to draft","the new confirmation must not inherit the previous tap location");
-      await page.touchscreen.tap(px,py);
-      assert.equal(await adder.locator("#adcount").textContent(),"100 / 100","repeat on ordinary action may not confirm a warning");
-      await page.getByRole("button",{name:"Add to draft",exact:true}).tap();
-      await adder.getByText(overflow.name+" added to draft",{exact:true}).waitFor();
-      assert.equal(await adder.locator("#adcount").textContent(),"101 / 100");
+      const countChip=adder.locator("#adcount");
+      assert.equal(await countChip.evaluate(el=>el.classList.contains("warn")),false);
+      await adder.getByRole("button",{name:"Inspect "+overflow.name,exact:true}).tap();
+      await detail.locator('[data-cdp="'+overflow.id+'"]').tap();
+      await detail.locator('[data-cdf="foil"]').tap();
+      await secondary.tap();
+      await detail.locator(".ec-notice-compact-success").getByText("Added to draft",{exact:true}).waitFor();
+      assert.equal(await countChip.textContent(),"101 / 100");
+      assert.equal(await countChip.evaluate(el=>el.classList.contains("warn")),true);
+      assert.equal(await detail.getByRole("button",{name:"Add to draft",exact:true}).count(),0);
+      await detail.getByRole("button",{name:"Undo",exact:true}).tap();
+      await detail.getByText("Addition undone",{exact:true}).waitFor();
+      assert.equal(await countChip.textContent(),"100 / 100");
+      assert.equal(await countChip.evaluate(el=>el.classList.contains("warn")),false);
+      await secondary.tap();
+      assert.equal(await countChip.textContent(),"101 / 100");
+      await detail.getByRole("button",{name:"Close card detail"}).tap();
+      await choose(extra,"nonfoil");
+      await page.locator("#pkuse").tap();
+      await adder.getByText(extra.name+" added to draft",{exact:true}).waitFor();
+      assert.equal(await countChip.textContent(),"102 / 100");
+      assert.equal(await countChip.evaluate(el=>el.classList.contains("warn")),true);
+      assert.equal(await page.getByRole("button",{name:"Add to draft",exact:true}).count(),0);
       await adder.getByRole("button",{name:"Undo",exact:true}).tap();
       await adder.getByText("Addition undone",{exact:true}).waitFor();
-      assert.equal(await adder.locator("#adcount").textContent(),"100 / 100");
+      assert.equal(await countChip.textContent(),"101 / 100");
       assert.deepEqual((await saved()).cards,before.cards);
       assert.deepEqual((await saved()).pr,before.pr);
       await adder.getByRole("button",{name:"Scan into this deck"}).tap();
@@ -143,12 +186,13 @@ const rows=[match,overflow,off,upcoming];
       if(Math.abs(returned.content-prior.content)<.5&&Math.abs(returned.gridStart-prior.gridStart)<.5)
         assert.equal(returned.raw,prior.raw,"identical Decklist layout restores the exact raw scroll");
       await page.locator("#g-aether-test-artifact .open").tap();
-      await page.locator(".viewer #vprint").filter({hasText:"Test catalog · #271 · Foil"}).waitFor();
+      await page.locator(".viewer #vprint").filter({hasText:"Test catalog · #275 · Foil"}).waitFor();
       assert.equal(await page.locator(".viewer #vqty").textContent(),"1 copy");
       assert.deepEqual((await saved()).pr,before.pr);
+      assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.unrelated),beforeOther);
       assert.deepEqual(errors,[]);
       await ctx.close();
-      console.log(engine+" "+width+": Add Cards inspect, live exact draft, denial, confirmation, Undo, and Decklist scroll accepted");
+      console.log(engine+" "+width+": Add Cards inspect, exact draft, denial, 100→101→102 without a cap prompt, Undo, and Decklist scroll accepted");
     }
   }finally{await browser.close();await host.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
