@@ -1,3 +1,7 @@
+## Keep the old address notice out of Card Directory controls (#558)
+
+The legacy move notice intercepted Why it fits on narrow mobile layouts. Temporarily hide it while Card Directory is active using the same rule as Decklist and Help. It returns on Home with its migration link intact. This does not persist a dismissal or touch any deck, account, or data.
+
 ## Keep the exact recommendation explanation open after a layout change (#129)
 
 A same-printing Card Directory rerender no longer closes Why it fits or loses keyboard focus in its summary. Match only the exact printed card and preserve the existing explicit layout control focus. Leaving the category does not carry stale disclosure state to a different card. No scoring, recommendation, deck, or catalog changes.

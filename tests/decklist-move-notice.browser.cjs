@@ -115,6 +115,16 @@ const transferKey="evercraft:move:v1:imported";
       const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
     }),"migration action remains usable on Home without dismissing or moving anything");
     assert.deepEqual(await snapshot(),before);
+    await page.evaluate(()=>location.hash="#/cards");
+    await page.getByRole("heading",{name:"Card Directory",exact:true}).waitFor();
+    assert.equal(await notice.evaluate(n=>getComputedStyle(n).visibility),"hidden","old address notice must not intercept Card Directory result controls");
+    await page.getByRole("tab",{name:"Upcoming Cards",exact:true}).tap();
+    assert.equal(await page.getByRole("tab",{name:"Upcoming Cards",exact:true}).getAttribute("aria-selected"),"true");
+    await page.evaluate(()=>location.hash="#/home");
+    await notice.waitFor({state:"visible"});
+    assert.equal(await entry.getAttribute("href"),"move/");
+    assert.deepEqual(await snapshot(),before);
+
     await page.evaluate(edit=>location.hash=edit,edit);
     await page.locator("#listmain").waitFor();
     await notice.waitFor({state:"hidden"});
