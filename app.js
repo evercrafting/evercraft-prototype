@@ -12623,8 +12623,13 @@ function De(card,decks=discoveryDecks(),{homeReveal=false}={}){
     const snapshot=run.recommendations;
     if(snapshot){
       const fit=Object.hasOwn(snapshot.fits||{},card.s)?snapshot.fits[card.s]:null;
-      if(fit)return card.ci.every(color=>colors.includes(color))?[{...fit,deck,
-        why:fit.why+(card.preview?" Preview. Recheck at release.":""),src:"analysis"}]:[];
+      if(fit){
+        // A saved positive is evidence of fit, not an exemption from the
+        // current deck's exclude-combos preference and reviewed variants.
+        if(!card.ci.every(color=>colors.includes(color))||
+          upgradeComboIssues(deck,deck.cards,{...deck.cards,[card.s]:1},card).length)return [];
+        return [{...fit,deck,why:fit.why+(card.preview?" Preview. Recheck at release.":""),src:"analysis"}];
+      }
       if(homeReveal){
         // Unlike a full catalog browse, Home will only promote a newly
         // published preview when both the saved snapshot and a confirmed

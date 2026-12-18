@@ -1,3 +1,7 @@
+## Respect combo exclusions when displaying saved card fits (#129)
+
+A saved positive on Home and in Card Directory remains a useful result, but it cannot override the current combo preference. Recheck the existing reviewed-combo guard for that exact incoming card and current saved deck before displaying the stored fit, without rewriting the analysis. An explicit opt-out preserves that result, unrelated candidates still display, and Score, Bracket, and saved decks are unchanged. The regression covers the Gravecrawler warning and a reviewed combo with exact Oracle identities.
+
 ## Preserve the retailer SKU without a conflicting language filter (#558)
 
 Exact localized printings no longer inherit an English query filter. Keep the selected finish, validated SKU and verified source URL; preserve appropriate existing retailer parameters. Unknown missing retailer records still use the existing safe fallback, not a different language’s exact product. The Japanese Counterspell STA #78 etched case uses the public exact Scryfall record and retailer SKU 235164. Browser proof verifies the actual outgoing URL; retailer inventory and search rendering are separate, not claimed.
