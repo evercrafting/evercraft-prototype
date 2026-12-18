@@ -2317,7 +2317,11 @@ function releaseCoreModal(dialog,restore=true){
 function sheetGripMarkup(extra="",hint=""){
   return '<div class="ec-pull-row grab'+(extra?" "+extra:"")+'" aria-hidden="true">'+hint+'</div>';
 }
-function le(content,classes,{fromDeckOptions=false,returnFocus=null,gesture=null}={}){
+const sheetDismissHandlers=new WeakMap();
+function usesNotificationsSheetMotion(sheet){
+  return sheet.dataset.sheetMotion==="notifications";
+}
+function le(content,classes,{fromDeckOptions=false,returnFocus=null,gesture=null,motion=null,onDismiss=null}={}){
   const active=document.activeElement;
   const outgoing=fromDeckOptions?document.querySelector(".sheet.deck-options-sheet:not([data-dismissing])"):null;
   const handoff=outgoing?.previousElementSibling?.classList.contains("sheet-bg") ? outgoing : null;
@@ -2329,6 +2333,8 @@ function le(content,classes,{fromDeckOptions=false,returnFocus=null,gesture=null
   if(!handoff){backdrop.className="sheet-bg";backdrop.dataset.a="closesheet";}
   const sheet=document.createElement("div");
   sheet.className="sheet "+(classes||"");
+  if(motion==="notifications")sheet.dataset.sheetMotion=motion;
+  if(onDismiss)sheetDismissHandlers.set(sheet,onDismiss);
   sheet.setAttribute("role","dialog");
   sheet.setAttribute("aria-modal","true");
   // The full-screen scratch builder is deliberately not swipe-to-dismiss.
@@ -2395,8 +2401,9 @@ function K(restore=true,sync=true){
   if(sync)oa();
   syncFloatingNotice();
 }
-function dismissSheet(sheet=document.querySelector(".sheet"),close=K){
+function dismissSheet(sheet=document.querySelector(".sheet"),close=null){
   if(!sheet||sheet.dataset.dismissing)return;
+  close=close||sheetDismissHandlers.get(sheet)||K;
   if(matchMedia("(prefers-reduced-motion: reduce)").matches||!sheet.animate||(sheet.classList.contains("scratch-builder")&&!sheet.classList.contains("new-deck-gesture"))){
     close();
     return;
@@ -2407,8 +2414,8 @@ function dismissSheet(sheet=document.querySelector(".sheet"),close=K){
   xn();
   sheet.inert=true;
   sheet.getAnimations().forEach(animation=>animation.cancel());
-  const inbox=sheet.classList.contains("notification-sheet");
-  const timing=inbox
+  const notificationsMotion=usesNotificationsSheetMotion(sheet);
+  const timing=notificationsMotion
     ?{duration:sheet.classList.contains("sheet-dragging")?320:270,easing:"cubic-bezier(.22,.66,.32,1)",fill:"both"}
     :uiMotion.sheetExit;
   const exit=sheet.animate([{transform:from},{transform:"translateY(100%)"}],timing);
@@ -2419,9 +2426,9 @@ function dismissSheet(sheet=document.querySelector(".sheet"),close=K){
   exit.finished.then(finish,finish);
 }
 I.closesheet=()=>dismissSheet();
-function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,close=K}={}){
+function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,close=null}={}){
   let gesture=null,frame=0,offset=0;
-  const inbox=sheet.classList.contains("notification-sheet");
+  const notificationsMotion=usesNotificationsSheetMotion(sheet);
   const backdrop=sheet.previousElementSibling;
   const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
   let topInset=0;
@@ -2430,7 +2437,7 @@ function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,
     frame=0;
     if(reducedMotion.matches||sheet.dataset.dismissing||!sheet.isConnected)return;
     sheet.style.transform="translate3d(0,"+offset+"px,0)";
-    if(inbox){
+    if(notificationsMotion){
       const progress=Math.min(1,offset/110);
       sheet.style.clipPath=`inset(${topInset*progress}px 0 0 round ${24*progress}px ${24*progress}px 0 0)`;
       backdrop.style.opacity=String(1-.62*progress);
@@ -2444,7 +2451,7 @@ function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,
   }
   function start(point,target){
     if(sheet.dataset.dismissing)return;
-    if((inbox||chromeOnly)&&(!chrome?.contains(target)||target.closest("button,a")))return;
+    if((notificationsMotion||chromeOnly)&&(!chrome?.contains(target)||target.closest("button,a")))return;
     if(chrome?.contains(target)&&target.closest("button,a"))return;
     if(target.closest("input,textarea,select,[contenteditable]"))return;
     gesture={id:point.identifier??point.pointerId,x:point.clientX,y:point.clientY,time:performance.now(),
@@ -2470,7 +2477,7 @@ function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,
           sheet.getAnimations().forEach(animation=>animation.cancel());
         }
       }
-      if(inbox){
+      if(notificationsMotion){
         topInset=parseFloat(getComputedStyle(chrome).paddingTop)||0;
         backdrop.style.transition="none";
       }
@@ -2493,16 +2500,16 @@ function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,
     const dy=point?point.clientY-pull.y:0,dx=point?point.clientX-pull.x:0;
     const speed=dy/Math.max(16,performance.now()-pull.time);
     if(!cancelled&&dy>=Math.abs(dx)*1.2&&(dy>=56||dy>=32&&speed>.45)){
-      if(!inbox)offset=Math.max(0,pull.origin+dy);
+      if(!notificationsMotion)offset=Math.max(0,pull.origin+dy);
       flush();
       dismissSheet(sheet,close);
       return;
     }
     sheet.classList.remove("sheet-dragging");
     flush();
-    sheet.style.transition=reducedMotion.matches?"none":inbox?"transform 270ms cubic-bezier(.2,.75,.25,1), clip-path 270ms cubic-bezier(.2,.75,.25,1)":"transform .2s ease-out";
+    sheet.style.transition=reducedMotion.matches?"none":notificationsMotion?"transform 270ms cubic-bezier(.2,.75,.25,1), clip-path 270ms cubic-bezier(.2,.75,.25,1)":"transform .2s ease-out";
     sheet.style.transform="";
-    if(inbox){
+    if(notificationsMotion){
       sheet.style.clipPath="inset(0px 0 0 round 0px 0px 0px 0px)";
       backdrop.style.transition=reducedMotion.matches?"none":"opacity 270ms ease-out";
       backdrop.style.opacity="";
@@ -2877,7 +2884,7 @@ function openInbox(){
     '<button type="button" data-inbox-filter="all" aria-pressed="true">All</button><button type="button" data-inbox-filter="unread" aria-pressed="false">Unread</button></div>'+
     (accountSocialBeta?'<div data-social-notifications><p role="status" class="mut" hidden></p></div>':"")+
     '<section hidden><h4>Today</h4><ul class="notify-list" data-note-group="today"></ul></section>'+
-    '<section hidden><h4>Earlier</h4><ul class="notify-list" data-note-group="earlier"></ul></section><p class="mut notify-empty" hidden></p></div>',"notification-sheet");
+    '<section hidden><h4>Earlier</h4><ul class="notify-list" data-note-group="earlier"></ul></section><p class="mut notify-empty" hidden></p></div>',"notification-sheet",{motion:"notifications"});
   inboxPanels.set(sheet,{filter:"all",hidden:new Set(),local:new Map(),social:[]});
   for(const control of sheet.querySelectorAll("[data-inbox-filter]"))control.onclick=()=>{
     inboxPanels.get(sheet).filter=control.dataset.inboxFilter;renderInboxLayout(sheet);
@@ -2965,7 +2972,7 @@ function syncSecretLairReminders(){
 }
 window.addEventListener("pageshow",syncSecretLairReminders);
 document.addEventListener("visibilitychange",syncSecretLairReminders);
-function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+"</a>"}function ae(e){var t=e.back?'<a class="ib" data-ec-context-back href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b'+(["ask","stack","scan","upgrades","settings","profileedit"].includes(M.base)?' role="heading" aria-level="1"':'')+'>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+ai():inboxBell()+nc();const mode=primaryHeaderRoutes.has(M.base)?"primary":deckHeaderRoutes.has(M.base)?"deck":"context";return'<header class="bar'+(e.over?" over":"")+'" data-shell-chrome="'+mode+'">'+'<div class="bar-row">'+t+n+a+"</div>"+"</header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["explore","Explore",""],["tools","Forge",m.forge],["cards","Cards",m.cards]],sc=[["deck","Overview",m.over],["list","Decklist",m.grid],["analysis","Analysis",m.bars],["upgrades","Upgrades",m.chart]],ic="EverCraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener noreferrer">Scryfall</a>. EverCraft isn\u2019t produced by or endorsed by Scryfall.',gr=null;function lc(){if(gr)return gr;var e=document.createElement("div");return e.id="dock",e.innerHTML='<div class="ub" id="ub" hidden><div class="ub-in"><div class="unsaved"><b id="ubn"></b><span id="ubc"></span></div><button class="btn sm" id="ubundo" data-a="undo" type="button">Undo</button><button class="btn sm pri" id="ubsave" aria-describedby="ubc" data-a="save" type="button">Save</button></div></div><nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),e}var ri="";function Tn(e){var t=lc(),n=M.base,a=!!et[n],r=explorePrimaryRoute(n),c=exploreDockCurrent(n,M.id),s=a?"d|"+b.id+"|"+n+"|"+Rt(E).art:r?"m|"+c:"none";if(s!==ri||e===2){ri=s;var i=document.getElementById("capin");if(a){var l=Ka();i.innerHTML='<a class="home" href="#/decks" aria-label="Back to Decks"><img id="dockthumb" class="dthumb" src="'+o(Is(F[E.cmd[0]]?As(F[E.cmd[0]]):l.art))+'" alt="" width="26" height="36"></a><span class="sep"></span>'+sc.map(function(v){return'<a href="#/'+v[0]+"/"+b.id+'" class="'+(n===v[0]?"on":"")+'"'+(n===v[0]?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join(""),document.getElementById("capnav").className="cap"}else if(r){i.innerHTML=ac.map(function(v){
+function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+"</a>"}function ae(e){var t=e.back?'<a class="ib" data-ec-context-back href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b'+(["ask","stack","scan","upgrades","settings","profileedit"].includes(M.base)?' role="heading" aria-level="1"':'')+'>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+ai():inboxBell()+nc();const mode=primaryHeaderRoutes.has(M.base)?"primary":deckHeaderRoutes.has(M.base)?"deck":"context";return'<header class="bar'+(e.over?" over":"")+'" data-shell-chrome="'+mode+'">'+'<div class="bar-row">'+t+n+a+"</div>"+"</header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["explore","Explore",""],["tools","Forge",m.forge],["cards","Cards",m.cards]],sc=[["deck","Overview",m.over],["list","Decklist",m.grid],["analysis","Analysis",m.bars],["upgrades","Upgrades",m.chart]],ic="EverCraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener noreferrer">Scryfall</a>. EverCraft isn\u2019t produced by or endorsed by Scryfall.',gr=null;function lc(){if(gr)return gr;var e=document.createElement("div");return e.id="dock",e.innerHTML='<div class="ub" id="ub" hidden><div class="ub-in"><div class="unsaved"><b id="ubn"></b><span id="ubc"></span></div><button class="btn sm" id="ubundo" data-a="undo" type="button">Undo</button><button class="btn sm pri" id="ubsave" aria-describedby="ubc" data-a="save" type="button">Save</button></div></div><nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),e}var ri="";function Tn(e){if(M.base==="import"&&importUnderlay?.screen?.isConnected)return;var t=lc(),n=M.base,a=!!et[n],r=explorePrimaryRoute(n),c=exploreDockCurrent(n,M.id),s=a?"d|"+b.id+"|"+n+"|"+Rt(E).art:r?"m|"+c:"none";if(s!==ri||e===2){ri=s;var i=document.getElementById("capin");if(a){var l=Ka();i.innerHTML='<a class="home" href="#/decks" aria-label="Back to Decks"><img id="dockthumb" class="dthumb" src="'+o(Is(F[E.cmd[0]]?As(F[E.cmd[0]]):l.art))+'" alt="" width="26" height="36"></a><span class="sep"></span>'+sc.map(function(v){return'<a href="#/'+v[0]+"/"+b.id+'" class="'+(n===v[0]?"on":"")+'"'+(n===v[0]?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join(""),document.getElementById("capnav").className="cap"}else if(r){i.innerHTML=ac.map(function(v){
   var current=c===v[0];
   return v[0]==="explore"?'<button type="button" class="explore-toggle'+(current?' on':'')+'" data-a="explore" aria-label="Explore" aria-haspopup="dialog" aria-expanded="'+(explorePanel?.phase==="open")+'"'+(current?' aria-current="page"':'')+'>'+exploreGlyph()+'<span>Explore</span></button>':
     '<a href="#/'+v[0]+'" class="'+(current?"on":"")+'"'+(current?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>";
@@ -5521,8 +5528,14 @@ function syncNewDeckIdentity(generation=window.EvercraftAccount?.snapshot?.()?.g
     K(false);
   }
   resetImportReview("");
-  const field=document.getElementById("ptext");
-  if(field){field.value="";renderImportReview(false)}
+  if(document.querySelector(".sheet.import-route-sheet")){
+    K(false,false);
+    // An account change cannot leave the previous account's mounted Library
+    // or any pasted input underneath the replacement sheet.
+    if(importUnderlay?.screen?.isConnected)importUnderlay.screen.remove();
+    importUnderlay=null;
+    wt.q="";b.q="";
+  }
 }
 function deckCreationDraft(scan){
   syncNewDeckIdentity();
@@ -5566,7 +5579,7 @@ function Nc(){
     '<div id="ndsel"></div>'+(scan?'<button class="btn ec-action ec-action--secondary scratch-scan" id="nd-scan-commander" data-a="scan-commander">'+m.scan+'Scan commander</button>':"")+'<div id="nd-search"><label class="search">'+m.search+
     '<span class="vh">Search commanders</span><input id="ndq" type="search" placeholder="Search commanders" autocomplete="off" autocapitalize="off" spellcheck="false"></label>'+
     '<div id="ndres" class="ad-res inline" aria-live="polite"></div></div></div>'+
-    '<div class="pk-foot scratch-actions"><button class="btn ec-action ec-action--primary" data-a="ndcreate" id="ndgo" disabled>'+(scan?"Start scanning":"Create deck")+'</button></div>',"picker newdeck scratch-builder new-deck-gesture",{gesture:{chromeOnly:true}});
+    '<div class="pk-foot scratch-actions"><button class="btn ec-action ec-action--primary" data-a="ndcreate" id="ndgo" disabled>'+(scan?"Start scanning":"Create deck")+'</button></div>',"picker newdeck scratch-builder new-deck-gesture",{motion:"notifications",gesture:{chromeOnly:true}});
   sheet.setAttribute("aria-labelledby","scratch-title");
   sheet.querySelector("#ndname").value=Z.name;
   Ar();
@@ -5826,8 +5839,7 @@ async function Uc(rows,isCurrent){
 }
 function Yt(){return B.items?ta(B.items,{cmd:B.cmd?[B.cmd]:null}):null}
 function Ti(){
-  return '<main class="screen import-route-sheet" aria-labelledby="import-route-title"><header class="sheet-chrome ec-sheet-chrome">'+sheetGripMarkup()+
-    '<div class="pk-head"><h1 id="import-route-title">Import Deck</h1><button type="button" class="ib ec-sheet-close" data-import-dismiss aria-label="Close Import Deck">'+m.x+'</button></div></header>'+
+  return '<div class="pk-head"><h1 id="import-route-title">Import Deck</h1><button type="button" class="ib ec-sheet-close" data-a="closesheet" aria-label="Close Import Deck">'+m.x+'</button></div>'+
     '<section class="sec import-deck"><div class="import-source box">'+
     '<div class="import-heading"><span class="create-deck-icon" aria-hidden="true">'+m.imp+'</span><div><label for="ptext">Paste your decklist</label>'+
     '<p id="import-help">Use plain text. Add a Commander section or mark your commander with (Commander).</p></div></div>'+
@@ -5836,21 +5848,46 @@ function Ti(){
     '<details class="import-extras"><summary>'+m.next+'<span>Examples and prebuilt decks</span></summary><div class="chips wrap"><button class="chip btnchip" data-a="psample">Try a sample</button>'+
     N.precons.map((deck,index)=>'<button class="chip btnchip" data-precon="'+index+'">'+o(deck.label)+'</button>').join("")+'</div></details>'+
     '<div id="pprev" aria-live="polite">'+ft()+'</div>'+
-    '</section>'+'</main>';
+    '</section>';
 }
-Me.import=function(){
-  const shell=Bt.querySelector(":scope > main.import-route-sheet");
-  if(!shell||shell.hasAttribute("data-bound-import-sheet"))return;
-  shell.setAttribute("data-bound-import-sheet","");
-  const leave=()=>{if(M.base==="import"&&!internalRouteBack())location.hash="#/decks"};
-  const close=shell.querySelector("[data-import-dismiss]");
-  close.addEventListener("click",()=>dismissSheet(shell,leave));
-  close.focus({preventScroll:true});
-  ec(shell,{chrome:shell.querySelector(".sheet-chrome"),chromeOnly:true,close:leave});
-  shell.addEventListener("keydown",event=>{if(event.key==="Escape"&&!event.isComposing&&!event.defaultPrevented){
-    event.preventDefault();event.stopPropagation();dismissSheet(shell,leave);
+let importUnderlay=null;
+function cancelImportWork(){
+  B.request=null;B.pasteRequest=null;B.busy=false;B.openAfterCheck=false;
+}
+function ownsImportInput(input){
+  return !!input?.isConnected&&M.base==="import"&&ju().base==="import"&&
+    !!input.closest(".import-route-sheet:not([data-dismissing])");
+}
+function mountImportRoute(route,previousVisit){
+  if(document.querySelector(".sheet.import-route-sheet"))return;
+  let screen=Bt.querySelector(":scope > main.screen");
+  let from={...M,hash:previousVisit?.hash,visit:previousVisit};
+  if(!screen){
+    // A cold direct link gets the real Library beneath the sheet, not a blank page.
+    M.base="decks";M.id=null;M.q={};
+    H(false);
+    screen=Bt.querySelector(":scope > main.screen");
+    from={...M,hash:"#/decks"};
+  }
+  importUnderlay={from,screen};
+  M.base=route.base;M.id=route.id;M.q=route.q;
+  ct();
+  const sheet=le(Ti(),"import-route-sheet",{motion:"notifications",onDismiss:()=>{
+    cancelImportWork();
+    K();
+    if(M.base!=="import"||ju().base!=="import")return;
+    const parent=routeVisits.get(routeVisit?.parent);
+    // Multiple import aliases can sit next to each other in history, but closing
+    // the sheet must reveal the originating page, not reopen the same sheet.
+    if(parent?.hash===from.hash&&internalRouteBack())return;
+    if(from.visit)updateRouteInPlace(from.hash,{entry:from.visit});
+    else location.replace("#/decks");
   }});
-};
+  const input=sheet.querySelector("#ptext");
+  input.addEventListener("input",()=>{resetImportReview(input.value);renderImportReview(false)});
+  sheet.querySelector('[data-a="closesheet"]').focus({preventScroll:true});
+}
+
 function importCanSave(result){
   return !!result?.cmds.length&&!result.issues.some(issue=>["unresolved","cmdcount","cmdbad","pair"].includes(issue.code));
 }
@@ -5897,8 +5934,8 @@ function resetImportReview(text){
 }
 async function Bn(openAfterCheck=false){
   const input=document.getElementById("ptext");
-  if(B.busy)return;
-  const text=input?input.value:B.text;
+  if(B.busy||!ownsImportInput(input))return;
+  const text=input.value;
   resetImportReview(text);
   B.openAfterCheck=openAfterCheck;
   if(/^https?:\/\/\S+$/i.test(text.trim())){
@@ -5935,12 +5972,12 @@ async function Bn(openAfterCheck=false){
   B.busy=true;
   renderImportReview(false);
   try{
-    const response=await Uc(rows,()=>B.request===request&&M.base==="import");
-    if(B.request!==request)return;
+    const response=await Uc(rows,()=>B.request===request&&ownsImportInput(input));
+    if(B.request!==request||!ownsImportInput(input))return;
     B.items=response.items;
     B.unavailable=response.unavailable;
   }catch(error){
-    if(B.request!==request)return;
+    if(B.request!==request||!ownsImportInput(input))return;
     B.error="Couldn’t check the list. Your text is still here. Try again.";
   }
   if(B.request===request){
@@ -5954,13 +5991,14 @@ function canOpenImportedDeck(){
 }
 function openImportedDeck(){
   const field=document.getElementById("ptext");
+  if(!ownsImportInput(field))return false;
   const id=Gc();
   if(!id)return false;
   const deck=h.decks[id];
   B.busy=true;
   renderImportReview(false);
   preloadImportedDeckArt(deck).catch(()=>{}).then(()=>{
-    if(B.saved!==id||M.base!=="import"||!field?.isConnected)return;
+    if(B.saved!==id||!ownsImportInput(field))return;
     resetImportReview("");
     location.hash="#/list/"+id;
     resolveFloatingNotice("import");
@@ -5978,7 +6016,7 @@ I.ppaste=async function(){
   status.textContent="";
   let text;
   try{text=await navigator.clipboard.readText()}catch{}
-  if(!input.isConnected||B.pasteRequest!==request)return;
+  if(!ownsImportInput(input)||B.pasteRequest!==request)return;
   B.pasteRequest=null;
   if(text?.trim()){
     input.value=text;
@@ -18500,7 +18538,7 @@ window.addEventListener("popstate",event=>{
   // same entry without pushing a duplicate or repainting the covered screen.
   if(pin&&pin.position<routePosition&&routeVisit&&visitHash()!==routeVisit.hash&&!W&&!explorePanel&&
       !document.querySelector(".viewer,.adder,.drawer,#staging-friends[open]")&&
-      document.querySelector(".sheet")){
+      document.querySelector(".sheet")&&!document.querySelector(".sheet.import-route-sheet")){
     const transaction=routeNativeDismiss={returnHash:routeVisit.hash,targetHash:visitHash()};
     event.stopImmediatePropagation();
     if(j?.mode==="commander"&&document.querySelector(".sheet.scratch-builder"))Ba();else K();
@@ -18615,7 +18653,18 @@ function appendEverCraftFooter(root,route){
 }
 // A redraw may preserve an existing scroll position. A route entry already
 // captured the previous screen's offset in Gn and computes its own restore.
-function H(e){if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base);Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base](),appendEverCraftFooter(Bt,M.base)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(hashEvent=false){warmSavedProfileMedia();var e=ju(),t=!1;if(M.base==="import"&&e.base!=="import"){B.request=null;B.pasteRequest=null;B.busy=false;B.openAfterCheck=false}if(M.base==="profileedit"&&e.base!=="profileedit")window.removeEventListener("beforeunload",guardProfileEditorUnload);const visit=beginRouteVisit(e,hashEvent);const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const illustratedReload=!M.base&&performance.getEntriesByType?.("navigation")[0]?.type==="reload";if(primaryEntry)cancelPrimaryEntrance();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var previousReleaseQuery=M.q,releaseChanged=e.base==="new"&&(e.q.release!==previousReleaseQuery?.release||magicScrollKey(e.id,e.q)!==magicScrollKey(e.id,previousReleaseQuery));if((upgradeOverlayReturn&&(e.base!=="upgrades"||e.id!==upgradeOverlayReturn.deck.id))&&(upgradeOverlayReturn=null),M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};wt.q="";wt.limit=deckLibraryBatchSize;b.q=""}M.base&&(M.base!=="new"||!previousReleaseQuery?.release)&&(b.scroll[M.base==="new"?magicScrollKey(M.id,previousReleaseQuery):M.base+(M.id||"")]=visit?.outgoing??re()),M.base=e.base,M.id=e.id,K(false),ct();if(floatingNotice&&floatingNotice.spec.scope!==noticeScope())closeFloatingNotice({restore:false});var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null);
+function H(e){if(M.base==="import")return;if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base);Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base](),appendEverCraftFooter(Bt,M.base)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(hashEvent=false){warmSavedProfileMedia();var e=ju(),t=!1;if(M.base==="import"&&e.base!=="import")cancelImportWork();if(M.base==="profileedit"&&e.base!=="profileedit")window.removeEventListener("beforeunload",guardProfileEditorUnload);const previousVisit=routeVisit;
+const visit=beginRouteVisit(e,hashEvent);
+if(e.base==="import"){mountImportRoute(e,previousVisit);return}
+if(importUnderlay){
+  const {from,screen}=importUnderlay;
+  importUnderlay=null;
+  if(screen?.isConnected&&visitHash()===from.hash){
+    K();M.base=e.base;M.id=e.id;M.q=e.q;
+    restoreRouteOffset(visit?.top??re());syncPrimaryHeaderFrost();Tn(true);return;
+  }
+}
+const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const illustratedReload=!M.base&&performance.getEntriesByType?.("navigation")[0]?.type==="reload";if(primaryEntry)cancelPrimaryEntrance();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var previousReleaseQuery=M.q,releaseChanged=e.base==="new"&&(e.q.release!==previousReleaseQuery?.release||magicScrollKey(e.id,e.q)!==magicScrollKey(e.id,previousReleaseQuery));if((upgradeOverlayReturn&&(e.base!=="upgrades"||e.id!==upgradeOverlayReturn.deck.id))&&(upgradeOverlayReturn=null),M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};wt.q="";wt.limit=deckLibraryBatchSize;b.q=""}M.base&&(M.base!=="new"||!previousReleaseQuery?.release)&&(b.scroll[M.base==="new"?magicScrollKey(M.id,previousReleaseQuery):M.base+(M.id||"")]=visit?.outgoing??re()),M.base=e.base,M.id=e.id,K(false),ct();if(floatingNotice&&floatingNotice.spec.scope!==noticeScope())closeFloatingNotice({restore:false});var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null);
   if(e.base==="play"&&E)syncPlaytestDeck();
   if(visit&&e.base==="new"&&!e.q.release)b.scroll[magicScrollKey(e.id,e.q)]=visit.top;
   if(visit&&e.base==="cards"){
@@ -19206,7 +19255,7 @@ function _u(){var e=document.getElementById("q");if(e)bindDecklistFind(e);var t=
     if(M.id==="commanders")bindCommanderBrowse(a,results);
     else{a.addEventListener("input",function(){Et.q=a.value});bindDirectorySearch(a,results)}
   }
-}var r=document.getElementById("ptext");r&&r.addEventListener("input",function(){resetImportReview(r.value);renderImportReview(false)});var c=document.getElementById("pfbio");if(c){
+}var c=document.getElementById("pfbio");if(c){
   const fitBio=()=>{
     c.style.height="auto";
     c.style.height=Math.min(168,Math.max(64,c.scrollHeight+2))+"px";

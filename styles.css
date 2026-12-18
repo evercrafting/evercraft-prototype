@@ -1614,7 +1614,7 @@ html:has(.adder){overscroll-behavior-x:none}
 html[data-notification-pointer] .notify-bell:focus-visible{outline:none}
 
 .notify-dot{position:absolute;right:7px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--ec-state-info,#80b3e4);box-shadow:0 0 0 2px var(--bg)}
-.sheet.notification-sheet{
+.sheet[data-sheet-motion="notifications"]{
   inset:0;
   max-width:none;
   max-height:none;
@@ -2428,11 +2428,11 @@ body .ec-notice{isolation:isolate;background:none}
     backdrop-filter:var(--shell-surface-filter,var(--shell-surface-budget,blur(14px) saturate(1.08)));
   }
 }
-.sheet-bg:has(+.notification-sheet){
+.sheet-bg:has(+.sheet[data-sheet-motion="notifications"]){
   background:rgba(var(--bg-rgb),.95);
   animation:none;
 }
-.sheet.notification-sheet{
+.sheet[data-sheet-motion="notifications"]{
   --ec-glass-opacity:.82;
   opacity:1;
 }
@@ -4193,7 +4193,7 @@ body:has(>.drawer[data-shell-overlay])>#dock{visibility:hidden}
   touch-action:none;
 }
 .sheet .sheet-chrome.ec-sheet-chrome{padding-block-end:6px;gap:0;min-height:0}
-.sheet.notification-sheet .sheet-chrome.ec-sheet-chrome{padding-block-start:var(--sat);padding-block-end:8px}
+.sheet[data-sheet-motion="notifications"] .sheet-chrome.ec-sheet-chrome{padding-block-start:var(--sat);padding-block-end:8px}
 .ec-pull-row,
 .sheet .sheet-chrome > .ec-pull-row,
 .discovery-selector-chrome > .ec-pull-row {
@@ -4221,7 +4221,7 @@ body:has(>.drawer[data-shell-overlay])>#dock{visibility:hidden}
 .discovery-selector-chrome>.pk-head{
   padding:0 max(14px,env(safe-area-inset-right)) 5px max(14px,env(safe-area-inset-left));
 }
-.sheet:not(.notification-sheet,.sheet-keyboard,.scratch-builder),
+.sheet:not([data-sheet-motion="notifications"],.sheet-keyboard,.scratch-builder),
 .discovery-deck-selector:not(.sheet-keyboard){
   max-height:min(92dvh,calc(100dvh - var(--sat,0px)));
 }
@@ -5566,13 +5566,10 @@ body.has-dock .ec-context-save{--context-dock-height:var(--dockh,80px)}
 .newdeck .create-deck-option .create-deck-icon,
 .scratch-builder .scratch-head .create-deck-icon {width:32px;height:32px;background:none;border:0;color:var(--text)}
 .sheet.scratch-builder.new-deck-gesture {
-  padding:var(--sat,0px) max(12px,env(safe-area-inset-right,0px)) calc(6px + var(--sab,0px)) max(12px,env(safe-area-inset-left,0px));
+  padding:0 max(12px,env(safe-area-inset-right,0px)) calc(6px + var(--sab,0px)) max(12px,env(safe-area-inset-left,0px));
 }
 .scratch-builder.new-deck-gesture .grab {display:block}
-.sheet.scratch-builder.new-deck-gesture[data-shell-overlay] {
-  --ec-glass-opacity:1;
-  --shell-surface-filter:none;
-}
+
 .scratch-builder.new-deck-gesture .sheet-chrome > .scratch-head {
   grid-template-columns:32px minmax(0,1fr) 44px;gap:6px;padding:0 0 4px;
 }
@@ -5610,11 +5607,13 @@ body.has-dock .ec-context-save{--context-dock-height:var(--dockh,80px)}
   }
 }
 
-/* Import keeps its original route and one scroll owner, styled as a dismissible sheet. */
-main.screen.import-route-sheet {padding-top:0;padding-bottom:calc(10px + var(--sab,0px));overscroll-behavior:contain}
-.import-route-sheet>.sheet-chrome {
-  position:sticky;top:0;z-index:2;padding:var(--sat,0px) max(12px,env(safe-area-inset-right,0px)) 4px max(12px,env(safe-area-inset-left,0px));
-  background:var(--bg);margin:0 auto;
+/* The Import hash owns a real sheet; keep Library/Home mounted behind the backdrop. */
+.sheet.import-route-sheet>.sheet-chrome {
+  padding-inline:max(12px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-right,0px));
+}
+.sheet.import-route-sheet>.sheet-scroll {
+  padding:0 0 calc(10px + var(--sab,0px));overscroll-behavior:contain;
+  touch-action:pan-y;
 }
 .import-route-sheet .pk-head {margin-inline:auto;max-width:640px;padding-inline:0}
 .import-route-sheet .pk-head h1 {font-size:1.3rem;letter-spacing:-.025em;margin:0}
