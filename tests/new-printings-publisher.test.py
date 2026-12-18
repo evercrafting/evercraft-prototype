@@ -27,6 +27,9 @@ def page(ids,more,total):
                 next_page="https://api.scryfall.com/cards/search?page=2" if more else None)
 
 class Coverage(unittest.TestCase):
+    def test_publish_job_requires_the_protected_main_ref(self):
+        workflow=Path(".github/workflows/card-data-sync.yml").read_text()
+        self.assertRegex(workflow,r"(?m)^jobs:\n  publish:\n    if: github[.]ref == 'refs/heads/main'\n")
     def test_actual_doomsdrop_is_complete(self):
         result=sync.card_changes(provider,today)["prints"]
         self.assertEqual(len(result),17)

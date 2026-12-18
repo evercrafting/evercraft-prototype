@@ -107,7 +107,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html
      await open(p);
      const save=p.locator('[data-a="pfsave"]');
      const success=async page=>{
-       await page.locator('#profile-save-status[data-tone=success]').getByText('All changes saved.').waitFor();
+       await page.locator('#profile-save-status[data-tone=success]').getByText('Profile updated').waitFor();
        assert.match(page.url(),/#\/profile\/edit$/);
      };
      assert.equal(await save.isDisabled(),true);

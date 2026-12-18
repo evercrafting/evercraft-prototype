@@ -11,7 +11,7 @@ const env={bt:c=>/Land/.test(c.top||""),er:c=>c.back||"",Ce:()=>[],$:s=>pool[s],
   Yo:()=>Object.keys(pool),S:{phase:"play",mdfc:true,expanded:new Set(),lib:["spell","land","land"],bottomed:2},
   crypto:{getRandomValues(array){array[0]=supplied.shift();}}};
 vm.createContext(env);
-vm.runInContext(take("function Mu(range)","function Wo(")+take("function $o(card,countMdfcs)","function Xo("),env);
+vm.runInContext(take("function landOptionKind(","function tr(")+take("function Mu(range)","function Wo(")+take("function $o(card,countMdfcs)","function Xo("),env);
 
 test("land options exclude transform backs and honor the MDFC preference",()=>{
   assert.equal(env.$o(pool.land,true),true);
