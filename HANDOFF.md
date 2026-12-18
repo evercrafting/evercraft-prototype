@@ -1,3 +1,7 @@
+## Keep matched Secret Lair printings linked to the correct deck
+
+Use the exact New Printings match and its existing eligible deck target on Secret Lair release details. The current combined feed’s Arrakis fixture verifies a saved Weathered Wayfarer opens SLD #2921 rather than throwing while rendering the release page. Guest and already-selected printing states stay unmatched; release data, purchase links, reminders and saved deck storage are unchanged. Verify the protected Pages build and its exact app/worker before calling this live.
+
 ## Keep short landscape Settings controls tappable (#558)
 
 The existing address notice yields while a Settings subpage is open on a short landscape viewport, avoiding hidden hit targets for Deck Preferences. The Settings index and Home still show the notice, and visiting Settings does not change its dismissal value. Test both mobile engines and the exact installed Pages release.
