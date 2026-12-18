@@ -1,3 +1,9 @@
+## Use one unboxed close control on dismissible overlays (#558)
+
+The existing Advanced filters, Deck Options/Export, native Add to Deck selector, Universal Card Viewer and enlarged card use the compact ivory X, shared focus ring and minimum 44px touch targets. Only the existing X receives the common style; Back, Cancel, Add, flip, media, and destructive controls keep their original roles and paint. Existing swipe/scroll, focus restoration, content and selection are unchanged.
+
+Verify through the ordinary Home Screen routes using paired Chromium/WebKit, short landscape, desktop, keyboard Escape, viewer/enlarged return, same deck data and exact prior shell rollback. This scoped CSS consolidation does not change or complete every platform gesture.
+
 ## Modernize all three New Deck entry points (#558)
 
 Build from scratch, Scan a deck and Import Deck reuse the Graphite/Ivory controls, centered shared grip and accessible ivory close glyph. Scratch and scan use the existing sheet and nested camera lifecycle. The Import page remains a route-owned, scrollable surface with the same parser, samples, native Back behavior and clipboard safety. Dismissal preserves separate, in-memory drafts for the active identity; changing accounts clears those drafts but not saved decks. No camera frames are retained. The offline starter commander thumbnails are bundled; exact scanned editions never fall back to a different edition.
