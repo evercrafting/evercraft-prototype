@@ -1,3 +1,7 @@
+## Use the shared Graphite Analysis feedback action (#558)
+
+The active Deck Analysis feedback launcher uses the approved Graphite primary control instead of the old ivory class. The real in-app feedback review, content, draft retention and submission boundary are preserved. Regression replays visit the active route without sending feedback and compare the saved deck, assessed score and bracket. Historical plan fallback is untouched. One exact source allowance retired.
+
 ## Use shared actions in the Scanner and Price Check (#558)
 
 The active permission overlay Retry camera and named Price Scanner Save price check now use shared Graphite/Ivory. User gestures, camera permissions/lifecycle, deliberate save, foil and exact-print detection, and separate compact link are unchanged. The existing scanner regression uses the real explicit Add printing confirmation rather than assuming the chosen artwork writes a deck; it checks absence of premature changes, draft feedback and exact saved printing. The legacy confirmation branch with no proven active launcher is left alone.

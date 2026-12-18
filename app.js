@@ -8279,7 +8279,7 @@ I.analysisfeedback=()=>{
     '<label for="analysis-feedback-report">Report preview</label>'+
     '<textarea class="ptext" id="analysis-feedback-report" rows="5" readonly></textarea></details></div>'+
     '<div class="pk-foot analysis-feedback-footer">'+
-    '<button type="button" class="btn pri" id="analysis-feedback-review">Open feedback form</button>'+
+    '<button type="button" class="btn ec-action ec-action--primary" id="analysis-feedback-review">Open feedback form</button>'+
     '<p class="credit" id="analysis-feedback-status" role="status"></p></div>',"analysis-feedback-sheet");
   sheet.setAttribute("aria-labelledby","analysis-feedback-title");
   const topic=sheet.querySelector(".analysis-topic-picker");
