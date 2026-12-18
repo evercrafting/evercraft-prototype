@@ -4905,6 +4905,12 @@ function Ar(){
   const height=Math.round(viewport.height)+"px";
   const offset=Math.round(viewport.offsetTop)+"px";
   for(const panel of document.querySelectorAll(".adder:not(.ad-returning),.scratch-builder")){
+    // A pinch viewport is not a keyboard: keep the whole panel available for panning.
+    if(Math.abs(viewport.scale-1)>=.01){
+      panel.style.removeProperty("--search-height");
+      panel.style.removeProperty("--search-top");
+      continue;
+    }
     if(panel.style.getPropertyValue("--search-height")!==height)panel.style.setProperty("--search-height",height);
     if(panel.style.getPropertyValue("--search-top")!==offset)panel.style.setProperty("--search-top",offset);
   }
