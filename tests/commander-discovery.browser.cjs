@@ -14,7 +14,7 @@ const draws=[
   make("Test Monument","Legendary Artifact","legal","44444444-4444-4444-8444-444444444441","44444444-4444-4444-8444-444444444442")
 ];
 async function verify(base,engine,width){
-  const b=await engine.launch(engine===chromium?{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}:{});
+  const b=await engine.launch(engine===chromium?{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}:{executablePath:process.env.EVERCRAFT_QA_WEBKIT});
   try{
     const ctx=await b.newContext({...devices[engine===chromium?"Pixel 7":"iPhone 13"],viewport:{width,height:844},serviceWorkers:"block",reducedMotion:"reduce"});
     await useLocalLibrary(ctx,"Commander QA",{decks:{testdeck:{id:"testdeck",kind:"built",visibility:"private",status:"draft",name:"Known commander fixture",
@@ -101,10 +101,15 @@ async function verify(base,engine,width){
     await kaalia.waitFor();
     const kaaliaArt=await kaalia.evaluate(async img=>{await img.decode();return [new URL(img.currentSrc).pathname,img.naturalWidth]});
     assert.deepEqual(kaaliaArt,["/img/kaalia-of-the-vast.webp",488],"exact MH3 #290 offline source, not same-name substitute");
+    await kaalia.tap();
+    await feedback.getByText(/Puts a creature from hand directly into combat: Whenever Kaalia(?: of the Vast)? attacks an opponent/).waitFor();
+    assert.match(await feedback.textContent(),/Angel, Demon, or Dragon creature card from your hand/);
+    await feedback.getByRole("button",{name:"Close card detail",exact:true}).tap();
+    await feedback.waitFor({state:"detached"});
     if(process.env.EVERCRAFT_COMMANDER_SHOTS)await page.screenshot({path:process.env.EVERCRAFT_COMMANDER_SHOTS+"/"+engine.name()+"-"+width+"-for-you.png"});
     await page.getByRole("button",{name:"All",exact:true}).tap();
     await search.fill("Test");
-    const tile=page.locator(".commander-cards .directory-card").getByText("Test Scout",{exact:true});
+    const tile=page.locator(".commander-cards").getByText("Test Scout",{exact:true});
     await tile.waitFor();
     assert.ok(queries.some(q=>q.includes("is:commander")&&q.includes("f:commander")));
     assert.equal(await page.getByText("Test Scout Alternate",{exact:true}).count(),0);
@@ -121,7 +126,7 @@ async function verify(base,engine,width){
       await page.getByRole("button",{name:"Advanced filters, 1 active",exact:true}).waitFor();
     };
     await pickEligibility("Pair only");
-    const bg=page.locator(".commander-cards .directory-card").getByText("Test Background",{exact:true});
+    const bg=page.locator(".commander-cards").getByText("Test Background",{exact:true});
     await bg.tap().catch(async error=>{
       console.error("pair-only diagnostics",await search.inputValue(),queries.slice(-4),await page.locator(".commander-results").innerText());throw error;
     });
@@ -155,7 +160,13 @@ async function verify(base,engine,width){
     // A discovery mode switch is ephemeral; restore meaningful routes in the route-visits suite.
     await search.fill("Test");
     await search.fill("Ghoulcaller Gisa");
-    await page.locator(".commander-cards .directory-card").getByText("Ghoulcaller Gisa",{exact:true}).waitFor();
+    await page.locator(".commander-cards").getByText("Ghoulcaller Gisa",{exact:true}).waitFor();
+    await page.locator(".commander-cards").getByText("Ghoulcaller Gisa",{exact:true}).tap();
+    await sheet.getByText(/Converts sacrificed power into tokens:/).waitFor();
+    assert.match(await sheet.textContent(),/Sacrifice another creature: Create X/);
+    assert.match(await sheet.textContent(),/sacrificed creature['’]s power/);
+    await sheet.getByRole("button",{name:"Close card detail",exact:true}).tap();
+    await sheet.waitFor({state:"detached"});
     await search.fill("Page");
     const rows=page.locator(".commander-cards li");
     await page.waitForFunction(()=>document.querySelectorAll(".commander-cards li").length===24);
@@ -184,7 +195,7 @@ async function verify(base,engine,width){
     });
     await pickEligibility("Preview");
     await page.getByRole("button",{name:"New",exact:true}).tap();
-    const preview=page.locator(".commander-cards .directory-card").filter({hasText:"Hela, Mistress of Darkness"}).first();
+    const preview=page.locator(".commander-cards").filter({hasText:"Hela, Mistress of Darkness"}).first();
     await preview.waitFor();
     await preview.tap();
     await sheet.waitFor();

@@ -1,3 +1,7 @@
+## Commander Discovery: recognize two conditional build-around mechanics
+
+In the existing Oracle evidence read, identify activated sacrifice-to-token production that scales with sacrificed power and self-attack triggers that put eligible creatures from hand directly into combat. Each clause contributes one existing evidence axis, not two. Preserve raw prerequisites, exact printing and viewer, used-commander exclusions, usage-feed gates, and all Analyzer/Score/Bracket calculations. Use the existing Commander Discovery Node and dual-engine browser checks before release.
+
 ## Keep cards tappable on short landscape Decklists (#558)
 
 On landscape viewports up to 500px tall, the Decklist title and summary scroll with the card list instead of leaving the full combined header pinned over the results. The normal portrait and taller desktop layouts, card grid, and viewer are unchanged. Run the Decklist short-viewport browser check and verify exact live Pages and rollback after the protected release.
