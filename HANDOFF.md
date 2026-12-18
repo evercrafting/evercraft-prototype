@@ -1,3 +1,7 @@
+## Match the legacy Pages Join action to the app palette (#558)
+
+Only the existing Pages Join button’s presentation changes. Keep the same single explicit link to the sign-in chooser, artwork, route, and accessible focus. The generated branded marketing site has its own publisher and is not changed in this release.
+
 ## Use the shared Graphite action for Open camera (#558)
 
 Forge’s Card Price Scanner now uses the approved shared primary action for Open camera. The existing user gesture, permission recovery and camera lifecycle stay unchanged. The older detached confirmation was not reached through the current scanner entry; its history is not part of this slice. The mobile scanner fixture checks the real entry control alongside denial, retry and exact price confirmation.
