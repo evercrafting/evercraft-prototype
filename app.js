@@ -12755,6 +12755,14 @@ const commanderPotentialRules=[
   ["engine","Repeatable card advantage",/^(?:at the beginning of your (?:upkeep|end step)|whenever (?:you|this creature|one or more [^.]{1,48} you control|an? [^.]{1,42} you control))[^.]{0,145}\b(?:you (?:may )?draw|draw (?:a|one|two|three|that many|x) cards?)\b/i],
   ["engine","Repeatable mana generation",/^(?:\{T\}[^.\n]{0,32}:|whenever (?:you|this creature|an? [^.]{1,42} you control)[^.]{0,90},)[^.]{0,95}\b(?:add (?:\{[WUBRGC]\}|one mana|two mana|an amount of mana)|create (?:a|one|two|three|that many) treasure tokens?)(?=[,.;\s]|$)/i],
   ["engine","Repeatable token production",/^whenever (?:you attack|this creature attacks|you cast [^,]+)[^.]{0,95}\bcreate (?:a|one|two|three|x|that many) [^.]{0,65}\btokens?\b/i],
+  ["engine","Converts sacrificed power into tokens",/^(?:\{[0-9WUBRGC]+\},\s*)+\{T\},\s*sacrifice (?:another|an?) (?:nontoken )?creature:\s*create X [\d*]+\/[\d*]+ [^.:\n]{1,65}\bcreature tokens?, where X is the sacrificed creature['’]s power$/i],
+  ["efficiency","Puts a creature from hand directly into combat",/^whenever ([^,\n]{1,90}) attacks an opponent, you may put (?:an?|one) [^.:\n]{1,95}\bcreature card from your hand onto the battlefield tapped and attacking that opponent$/i,
+    (match,card)=>{
+      const actor=commanderNameKey({n:match[1]}), own=commanderNameKey(card);
+      // Current Oracle may omit a title (e.g. “Kaalia” rather than the printed name).
+      const short=commanderNameKey({n:String(card?.n||"").split(/,| of the /i)[0]});
+      return actor==="this-creature"||!!actor&&(actor===own||actor===short);
+    }],
   ["efficiency","Discounts your spells",/\b(?:spells you cast (?:cost|have)|you may cast [^.]{0,90} without paying)\b[^.]{0,54}\b(?:cost|less|their mana costs?)\b/i],
   ["efficiency","Lets you play spells at flash speed",/^you may cast [^.]{1,92} as though they had flash\b/i],
   ["protect","Has built-in protection",/^(?:ward\b|hexproof\b|indestructible\b|shroud\b|protection from\b)/i],
@@ -12768,8 +12776,12 @@ const commanderPotentialRules=[
 function commanderPotential(card){
   const clauses=commanderOracleText(card).split(/[.\n]+/).map(x=>x.trim()).filter(Boolean);
   const evidence=[];
-  for(const [axis,label,pattern] of commanderPotentialRules){
-    const clause=clauses.find(text=>!/(?:an opponent|each opponent|that player|its controller) (?:may )?(?:draws?|adds?|creates?|returns?)/i.test(text)&&pattern.test(text));
+  for(const [axis,label,pattern,applies] of commanderPotentialRules){
+    const clause=clauses.find(text=>{
+      if(/(?:an opponent|each opponent|that player|its controller) (?:may )?(?:draws?|adds?|creates?|returns?)/i.test(text))return false;
+      const match=pattern.exec(text);
+      return match&&(!applies||applies(match,card));
+    });
     if(clause&&!evidence.some(row=>row.axis===axis))evidence.push({axis,label,clause});
   }
   const axes=new Set(evidence.map(row=>row.axis));
