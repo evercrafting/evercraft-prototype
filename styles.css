@@ -2233,8 +2233,14 @@ body .ec-notice.ec-notice-compact-success {
   --ec-glass-opacity:.87; --ec-glass-edge:transparent;
   border:0; outline:0; border-radius:1.35em; box-shadow:0 5px 18px #0004;
 }
-body .ec-notice-top { z-index:1300; margin-block:0; pointer-events:none }
-body .ec-notice-top.success-toast { color:var(--ec-state-success) }
+body .ec-notice[data-notice-tone=warning] :is(.ec-notice-icon,.ec-notice-title){color:var(--warn)}
+body .ec-notice[data-notice-tone=error] :is(.ec-notice-icon,.ec-notice-title){color:var(--neg)}
+body .ec-notice.success-toast .ec-notice-title{color:var(--ec-state-success)}
+body .ec-notice-compact-success.ec-notice-controls {padding:4px 5px 4px 12px}
+.ec-notice-compact-success.ec-notice-controls .ec-notice-copy{flex:0 1 auto}
+.ec-notice-compact-success .ec-notice-actions{max-inline-size:100%;flex-wrap:wrap}
+.ec-notice-compact-success .ec-notice-actions .btn{background:transparent;border-color:transparent;color:var(--text)}
+.ec-notice-compact-success .ec-notice-actions .btn:focus-visible{outline:2px solid var(--ec-input-focus);outline-offset:-3px}
 .ec-notice-icon { flex:0 0 19px; display:grid; place-items:center; color:var(--ec-state-info) }
 .success-toast .ec-notice-icon { color:var(--ec-state-success) }
 .ec-notice-icon svg,.ec-notice-close svg { width:17px; height:17px }

@@ -118,7 +118,7 @@ const fixture={id:"fixture",name:"Sheet QA deck",kind:"personal",cmd:["gandalf-t
    const [focusBefore,scrollBefore]=await exportSheet.evaluate(sheet=>[
      document.activeElement.dataset.a,sheet.querySelector(".sheet-scroll").scrollTop]);
    await p.evaluate(()=>finishCopy());
-   const toast=p.locator("body > .toast.success-toast.ec-notice-top");
+   const toast=p.locator("body > .toast.success-toast.ec-notice-compact-success");
    const spoken=exportSheet.locator("[data-export-copy-announcement]");
    await toast.waitFor();
    await p.waitForFunction(()=>document.querySelector("[data-export-copy-announcement]").textContent==="Decklist copied");
@@ -131,26 +131,27 @@ const fixture={id:"fixture",name:"Sheet QA deck",kind:"personal",cmd:["gandalf-t
        style.borderTopWidth==="0px"&&style.outlineStyle==="none";
    }),true,"normal-sized short labels use one line and no outline");
    assert.equal(await live.textContent(),"");
-   await p.waitForFunction(()=>Number(getComputedStyle(document.querySelector(".ec-notice-top")).opacity)===1);
+   await p.waitForFunction(()=>Number(getComputedStyle(document.querySelector(".toast.ec-notice-compact-success")).opacity)===1);
    const integration=await toast.evaluate(node=>{
      const b=node.getBoundingClientRect(),sheet=document.querySelector(".deck-export-sheet");
      const prior=node.style.pointerEvents;
      node.style.pointerEvents="auto";
      const hit=node.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
      node.style.pointerEvents=prior;
-     const style=getComputedStyle(node),root=getComputedStyle(document.documentElement);
-     const safeTop=parseFloat(root.getPropertyValue("--sat"))||0;
-     return {top:b.y,safeTop,viewportTop:visualViewport.offsetTop,hit,ink:style.color,
+     const style=getComputedStyle(node),actionBox=sheet.querySelector(".deck-export-actions").getBoundingClientRect();
+     const dock=document.querySelector("#dock .cap-in")?.getBoundingClientRect();
+     const edge=Math.min(actionBox.top,dock?.height>0?dock.top:Infinity);
+     return {gap:edge-b.bottom,center:b.left+b.width/2,viewportCenter:visualViewport.offsetLeft+visualViewport.width/2,hit,ink:style.color,
        icon:getComputedStyle(node.querySelector(".ec-notice-icon")).color,
        action:document.activeElement.dataset.a,scroll:sheet.querySelector(".sheet-scroll").scrollTop,
        reduced:style.animationName==="none",animation:style.animationName,pointer:style.pointerEvents,
        visible:node.offsetWidth>0&&b.bottom<=visualViewport.offsetTop+visualViewport.height};
    });
    assert(integration.hit&&integration.visible,JSON.stringify(integration));
-   assert(Math.abs(integration.top-integration.viewportTop-integration.safeTop-14)<=2,JSON.stringify(integration));
+   assert(Math.abs(integration.gap-14)<=2&&Math.abs(integration.center-integration.viewportCenter)<=1,JSON.stringify(integration));
    assert.equal(integration.ink,integration.icon);
    assert.notEqual(integration.ink,"rgb(246, 245, 242)");
-   assert.equal(integration.pointer,"none");
+   assert.equal(integration.pointer,"auto");
    assert.equal(integration.action,focusBefore);
    assert.equal(integration.scroll,scrollBefore);
    assert.equal(integration.reduced,motion==="reduce");

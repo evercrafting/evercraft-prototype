@@ -1,3 +1,7 @@
+## One shared emerald success notice (#558)
+
+Successful actions use the existing smoked-glass notice as a concise emerald confirmation placed above actual dock and action controls. The export success no longer takes a separate top placement; native overlays use the same surface without disrupting focus. Deck drafting and undo confirm succinctly, including Dispatch restored. Keep truthful failure, warning, Retry and accessible Undo. Documentation and automatically discovered tests ratchet the standard; browser tests cover the actual interaction, position, one line, native top layer, reduced motion, denial and retry.
+
 ## Use the shared consequential action for Import review (#558)
 
 When an exact finish or printing is unavailable, the Import review still requires an explicit decision before applying the named fallback. Its action now uses the shared graphite/ivory consequential treatment rather than the legacy fill. No change to exact printing, price, read or save behavior.
