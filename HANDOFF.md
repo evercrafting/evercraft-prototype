@@ -1,3 +1,7 @@
+## Keep short landscape Settings controls tappable (#558)
+
+The existing address notice yields while a Settings subpage is open on a short landscape viewport, avoiding hidden hit targets for Deck Preferences. The Settings index and Home still show the notice, and visiting Settings does not change its dismissal value. Test both mobile engines and the exact installed Pages release.
+
 ## Commander Discovery: recognize two conditional build-around mechanics
 
 In the existing Oracle evidence read, identify activated sacrifice-to-token production that scales with sacrificed power and self-attack triggers that put eligible creatures from hand directly into combat. Each clause contributes one existing evidence axis, not two. Preserve raw prerequisites, exact printing and viewer, used-commander exclusions, usage-feed gates, and all Analyzer/Score/Bracket calculations. Use the existing Commander Discovery Node and dual-engine browser checks before release.
