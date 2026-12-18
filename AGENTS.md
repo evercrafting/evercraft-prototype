@@ -16,6 +16,11 @@
 - Only emit success after the operation has actually completed. Pending, partial, unavailable, and failed operations must retain accurate messaging and their appropriate neutral, warning, or error states. A completed local action may be confirmed as local; never imply cloud sync or backup unless it occurred. Do not restyle those as success or use a toast to replace necessary consent.
 - Exercise the real interaction in the shared toast regression suite on mobile Chromium and WebKit, including installed layout, narrow widths, bottom controls, reduced motion and a failure case. Include newly migrated success-producing interactions in existing regression coverage and verify the actual published build.
 
+## Floating dismiss and directional controls
+- Apply `ec-floating-control` with the existing rounded SVG to each icon-only close/dismiss X and standalone floating navigation arrow or chevron. Keep a descriptive accessible name, a minimum 44 × 44 CSS px target, a centered 18px ivory glyph and the shared circular smoked-glass paint. Do not add per-feature borders, glow, or press animation. Inline row chevrons, text links, destructive Remove, and field Clear controls are different actions.
+- Preserve placement and visibility, keyboard focus and Escape, safe areas, and the feature's existing swipe/dismiss callbacks. The keyboard-only focus indicator must remain visible, while pointer focus stays unoutlined; respect reduced motion. The existing Social compatibility selectors reuse the same paint without changing signed-in behavior. Do not style archived prototypes as if they were the current shell.
+- Cover current usage in the source guard and verify geometry, hit testing, keyboard, gesture parity and representative live routes in mobile, desktop and installed-style browser modes. Physical device and authenticated claims require actual evidence.
+
 ## Working with multiple coding agents
 
 - Start with the [shared release workflow](docs/RELEASE-WORKFLOW.md). A new chat can resume routine work on an assigned branch without a second approval for editing, local tests, pushing that branch, or opening a review-ready PR, provided access is already granted. Read the current PR and handoff first; do not start a parallel implementation. This does not grant permissions or authorize a live deploy.

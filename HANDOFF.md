@@ -1,3 +1,7 @@
+## Standardize floating dismiss and directional controls (#558)
+
+Current Pages overlays, notices, drawers, Add Cards, lightbox, card navigation and contextual Back share the floating icon control. Installed Social attachment, emoji, reply cancel and back adopt the same paint using existing selectors, with no account or gesture code changes. Audited standalone pages and archived/noindex v2/v3/v4; archives, inline row links, remove/clear controls and text actions stay unchanged. See `AGENTS.md` for the permanent rule and the close control regression for geometry and behavior.
+
 ## Keep the old address notice out of Card Directory controls (#558)
 
 The legacy move notice intercepted Why it fits on narrow mobile layouts. Temporarily hide it while Card Directory is active using the same rule as Decklist and Help. It returns on Home with its migration link intact. This does not persist a dismissal or touch any deck, account, or data.
