@@ -1,3 +1,7 @@
+## Share Profile media sheet controls (#558)
+
+Profile photo, Banner and their existing GIPHY pickers use the shared unboxed ivory close, grip and Graphite controls. Restrict gesture dismissal to the deliberate handle, retain normal content scroll and unfinished profile input, and abort only the pending sheet-owned GIPHY search on exit. Preserve upload/selection, cancellation, saved profile, account scopes, GIPHY attribution and the device-only avatar GIF rule. Transparent material must not show editable controls through the sheet foreground. The Profile regression covers both media types, cancellation, dirty-edit protection and no saved-data writes.
+
 ## Restore the iPhone standalone scroll canvas (#558)
 
 The installed iPhone layout uses the pre-#575 large CSS viewport for content again. #575 replaced it with a dynamic canvas; #595 separately stamped measured visual viewport pixels into that same canvas. Restore the stable canvas and stop writing the measured height into page layout. The floating dock still reconciles its own visual anchor; Android and normal browser paths retain existing sizing. If the large CSS canvas is taller, only the existing in-scroll end reserve grows by the actual CSS unit difference so the final control clears the dock. The content canvas is never clipped for that reserve.

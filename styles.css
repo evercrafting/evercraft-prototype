@@ -5637,3 +5637,10 @@ body.has-dock .ec-context-save{--context-dock-height:var(--dockh,80px)}
 .deck-creation-scanner .sc-top .ec-sheet-close {grid-column:3;grid-row:2}
 .deck-creation-scanner .sc-top b {grid-column:2;grid-row:2;text-align:center;min-width:0;overflow-wrap:anywhere}
 .deck-creation-scanner .sc-top button:not(.ec-sheet-close) {grid-column:1;grid-row:2}
+
+/* Keep the editor's lower controls from reading through a media chooser. */
+.sheet.profile-menu[data-shell-overlay] {
+  --ec-glass-opacity:1;
+  --shell-surface-filter:none;
+}
+.profile-menu .profile-giphy-more[hidden] {display:none}

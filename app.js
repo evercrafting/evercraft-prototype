@@ -18729,15 +18729,15 @@ function showProfileMedia(draft){
 function openProfileMediaMenu(key){
   var banner=key==="banner", label=banner?"banner":"profile photo";
   var exists=dn.profile[key]||dn.profile[key+"GiphyId"];
-  var sheet=le('<div class="profile-menu-head"><h3 id="pf-media-title">'+(banner?"Banner":"Profile photo")+
-    '</h3><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
+  var sheet=le('<div class="pk-head profile-menu-head"><h3 id="pf-media-title">'+(banner?"Banner":"Profile photo")+
+    '</h3><button class="ib ec-sheet-close" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
 
-    '<div class="profile-menu-actions"><button class="btn" data-a="pfmediachoose" data-key="'+key+'">'+m.image+
+    '<div class="profile-menu-actions"><button class="btn ec-action ec-action--secondary" data-a="pfmediachoose" data-key="'+key+'">'+m.image+
     (banner?"Upload image":(exists?"Change photo or GIF":"Choose photo or GIF"))+'</button>'+
-    '<button class="btn" data-a="pfgiphy" data-key="'+key+'">'+ (banner?"Add from GIPHY":"Add from GIPHY (this device only)")+'</button>'+
-    (exists&&banner?'<button class="btn" data-a="pfcropstart">Reposition banner</button>':"")+
+    '<button class="btn ec-action ec-action--secondary" data-a="pfgiphy" data-key="'+key+'">'+ (banner?"Add from GIPHY":"Add from GIPHY (this device only)")+'</button>'+
+    (exists&&banner?'<button class="btn ec-action ec-action--secondary" data-a="pfcropstart">Reposition banner</button>':"")+
     (exists?'<button class="btn neg" data-a="pfmediaremove" data-key="'+key+'">'+(banner?"Remove banner":"Remove from this device")+'</button>':"")+'</div>'+
-    (banner?"":'<div data-profile-avatar-sharing></div>'),"profile-menu");
+    (banner?"":'<div data-profile-avatar-sharing></div>'),"profile-menu",{gesture:{chromeOnly:true}});
   sheet.setAttribute("aria-labelledby","pf-media-title");
   if(!banner){
     const controller=new AbortController();
@@ -18939,19 +18939,25 @@ function profileGiphyPicture(key,id){
 }
 function openProfileGiphy(key){
   var draft=dn,banner=key==="banner";
-  var sheet=le('<div class="profile-menu-head"><h3 id="pf-media-title">'+(banner?"GIPHY banner":"GIPHY profile photo")+
-    '</h3><button class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
+  var sheet=le('<div class="pk-head profile-menu-head"><h3 id="pf-media-title">'+(banner?"GIPHY banner":"GIPHY profile photo")+
+    '</h3><button class="ib ec-sheet-close" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
     '<form class="profile-giphy-search"><label class="fld"><span>Search GIPHY</span><input type="search" name="query" maxlength="100" placeholder="Search GIFs" autocomplete="off"></label>'+
-    '<button class="btn" type="submit">Search</button></form>'+
+    '<button class="btn ec-action ec-action--primary" type="submit">Search</button></form>'+
     '<img class="profile-giphy-brand" src="brand/powered-by-giphy.png" alt="Powered by GIPHY">'+
     '<p class="credit" role="status" hidden></p><div class="profile-giphy-grid"></div>'+
-    '<button class="btn profile-giphy-more" type="button" hidden>Load more</button>',"profile-menu");
+    '<button class="btn profile-giphy-more" type="button" hidden>Load more</button>',"profile-menu",{gesture:{chromeOnly:true}});
   sheet.setAttribute("aria-labelledby","pf-media-title");
   var form=sheet.querySelector("form"),input=form.elements.query,grid=sheet.querySelector(".profile-giphy-grid");
   var status=sheet.querySelector('[role="status"]'),more=sheet.querySelector(".profile-giphy-more");
   var timer,request,selecting=false,offset=0;
   function message(text){status.textContent=text;status.hidden=!text}
-  function current(){return sheet.isConnected&&draft===dn&&draft.preview.isConnected}
+  const lifetime=new AbortController();
+  avatarMenuLifetimes.set(sheet,lifetime);
+  lifetime.signal.addEventListener("abort",()=>{
+    clearTimeout(timer);
+    request?.abort();
+  },{once:true});
+  function current(){return sheet.isConnected&&!sheet.dataset.dismissing&&!lifetime.signal.aborted&&draft===dn&&draft.preview.isConnected}
   function select(item){
     if(selecting||!current())return;
     var media=giphyRendition(item,key);
@@ -18985,6 +18991,7 @@ function openProfileGiphy(key){
     image.src=media.url;
   }
   function search(append){
+    if(!current())return;
     clearTimeout(timer);
     request?.abort();
     var controller=request=new AbortController();
