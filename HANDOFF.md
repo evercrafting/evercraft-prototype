@@ -1,3 +1,7 @@
+## Remove Test Next actions without deleting history (#558)
+
+Decklist and Upgrades no longer expose Save to Test Next, and the old add/bulk-status paths cannot write to the retired feature. Existing saved notes remain visible and read-only, including old status and printing metadata; no migrations or deck writes. Upgrades still offers Apply to draft, and the normal Card Viewer is unaffected.
+
 ## Confirm Feedback only after a verified receipt (#558)
 
 The existing checked response for the same account now produces the shared concise Feedback submitted notice in Help and the Analysis feedback review. Preserve inline errors and legacy shell fallback, attachments, same-request retries, in-flight state, and drafts. Dismiss stale success when a new message begins. No provider or account authorization changes.
