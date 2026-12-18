@@ -4905,16 +4905,6 @@ function fitInstalledWindowBottom(viewport){
   if(!root.classList.contains("ios-home-screen"))return;
   const field=document.activeElement;
   const stable=!!viewport&&Math.abs(viewport.scale-1)<.01&&!field?.matches(sheetTextEntry);
-  if(stable&&Math.abs(viewport.offsetTop)<2){
-    const measured=Math.round(viewport.height);
-    // Keep the page's scroll viewport and the dock in the same visible window.
-    // Never derive extra space from screen height or resize to a keyboard/pinch.
-    if(measured>=200&&Math.abs(measured-root.clientHeight)<=100){
-      const height=measured+"px";
-      if(root.style.getPropertyValue("--ec-installed-viewport-height")!==height)
-        root.style.setProperty("--ec-installed-viewport-height",height);
-    }
-  }
   if(!dock)return;
   const adjusted=Number.parseFloat(dock.style.getPropertyValue("--ec-ios-dock-shift"))||0;
   const reset=()=>{if(adjusted)dock.style.removeProperty("--ec-ios-dock-shift")};

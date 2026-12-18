@@ -1,3 +1,9 @@
+## Restore the iPhone standalone scroll canvas (#558)
+
+The installed iPhone layout uses the pre-#575 large CSS viewport for content again. #575 replaced it with a dynamic canvas; #595 separately stamped measured visual viewport pixels into that same canvas. Restore the stable canvas and stop writing the measured height into page layout. The floating dock still reconciles its own visual anchor; Android and normal browser paths retain existing sizing. If the large CSS canvas is taller, only the existing in-scroll end reserve grows by the actual CSS unit difference so the final control clears the dock. The content canvas is never clipped for that reserve.
+
+The source-equivalent split-viewport bisection runs on both engines and toggles the two old changes independently. Verify paint from the real scroll container, the last Home control, the single safe inset, orientation, keyboard/pinch, exact assets and warm/offline rollback. This change does not prove native iPhone presentation until the affected installed phone is checked.
+
 ## Verify scrolling content below the installed dock (#558)
 
 The Home Screen defect remains open: the scroll surface can visibly end below the floating dock even when every tab is visible and tappable. The installed-window browser suite now samples screenshot pixels while content moves through the real Home scroll surface, and rejects an opaque strip even when geometry and hit tests still pass. This does not model native iPhone composition or change runtime layout. Capture app build, active worker and the last measured Home viewport through local Help diagnostics before changing the shell. Keep physical iPhone confirmation separate from virtual testing.
