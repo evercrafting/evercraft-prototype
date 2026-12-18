@@ -18239,7 +18239,7 @@ I.ptchoosecut=function({n}){
     '<p class="credit">Try '+o(playtestKnownCard(n).n)+' without changing the saved deck.</p>'+
     '<label for="pt-trial-cut">Card to take out</label><select id="pt-trial-cut">'+
     '<option value="">Choose a card</option>'+options.map(out=>'<option value="'+o(out)+'">'+o(F[out].n)+'</option>').join("")+
-    '</select><div class="acts"><button type="button" class="btn pri pt-begin-trial" disabled>Start trial</button></div>',"picker pt-trial-sheet");
+    '</select><div class="acts"><button type="button" class="btn ec-action ec-action--primary pt-begin-trial" disabled>Start trial</button></div>',"picker pt-trial-sheet");
   const select=sheet.querySelector("select"),button=sheet.querySelector(".pt-begin-trial");
   select.addEventListener("change",()=>{button.disabled=!select.value});
   button.addEventListener("click",()=>{

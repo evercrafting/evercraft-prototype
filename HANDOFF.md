@@ -1,3 +1,7 @@
+## Use the shared Start trial confirmation (#558)
+
+Playtest’s existing comparison trial confirmation uses the Graphite/Ivory primary control while preserving disabled state until an eligible replacement is picked. Selection alone does not start gameplay, no real deck is changed, and exact printing remains untouched. The live route test checks disabled/enabled styling and real keyboard confirmation; one guarded legacy hook retired.
+
 ## Preserve an accessible Graphite launch recovery action (#558)
 
 The existing Reload EverCraft recovery button uses shared Graphite/Ivory paint and a 44px touch target even when the main stylesheet is unavailable. Retain the startup watchdog, reload destination, hidden-on-success behavior, fallback purpose and cached saved data. The local recovery fixture deliberately omits app/bootstrap and optionally CSS, then verifies real named reload, retained session, and no writes. One exact source allowance retired; all normal runtime scripts are unchanged.
