@@ -5489,3 +5489,15 @@ body.has-dock .ec-context-save{--context-dock-height:var(--dockh,80px)}
   .exact-printing-picker .sheet-scroll{display:block;overflow-y:auto;overflow-x:hidden}
   .exact-printing-picker .pk-list{overflow:visible}
 }
+
+/* Use the available short landscape sheet height so the deck action stays reachable. */
+@media (orientation:landscape) and (max-height:400px) {
+  .discovery-deck-selector:not(.sheet-keyboard) > .discovery-selector-frame {
+    max-height:min(640px,calc(92dvh - 1px),calc(100dvh - var(--sat,0px) - 1px));
+  }
+  .discovery-selector-frame .search { margin-block:2px 4px }
+  .discovery-selector-frame footer {
+    padding-block:4px max(4px,var(--sab,env(safe-area-inset-bottom,0px)));
+  }
+  .discovery-selector-frame footer p { min-width:0;overflow-wrap:anywhere }
+}

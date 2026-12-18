@@ -1,3 +1,7 @@
+## Keep Card Directory's Add to Deck action reachable in short landscape (#558)
+
+Use the available short-landscape sheet height instead of a second, smaller nested cap. Preserve the native dialog, viewport keyboard behavior, list scroll ownership, warning, and exact-printing draft actions. Test the actual action and Undo in both virtual browser engines; no user deck data.
+
 ## Keep Choose a Printing action buttons visible (#558)
 
 Use the shared Graphite/Ivory actions with a compact safe-area footer, short Add printing wording, and a naturally scrollable picker. Preserve exact existing-print selection, finish, price/cart action and draft-only semantics. Preferred mobile viewport fills the visible screen; on short screens one shared scroll body allows reaching preview, filters and print rows without masking the footer. Verify real entry and rollback with both mobile browser engines and compare the exact public build before calling the change live.
