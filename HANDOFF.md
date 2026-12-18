@@ -1,3 +1,7 @@
+## Keep the installed bottom navigation in view (#558)
+
+The standalone shell follows its current visible height. Bottom navigation stays anchored above the safe area without changing regular browser tabs, saved decks, routes, or existing immutable assets. The separate override is pinned in the shell and service worker.
+
 ## Pages: Shared success notifications
 
 Standard top-level successes (including Export, Profile and verified Account Settings saves) use the content-fitting emerald smoked-glass notice with zero border; expected long or large-font messages can wrap. Local link copying confirms only a successful actual write. Modal placement, safe areas, error/retry notices, saved data, and protected Social behavior are unchanged.
