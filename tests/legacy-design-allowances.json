@@ -9,7 +9,6 @@
   "app.js | legacy-render-hook | <button> data-a=guide-pass btn pri": 1,
   "app.js | legacy-render-hook | <button> data-a=guide-place btn pri": 1,
   "app.js | legacy-render-hook | <button> data-a=keepone btn pri sm": 1,
-  "app.js | legacy-render-hook | <button> data-a=pfcropdone btn grow pri sm": 1,
   "app.js | legacy-render-hook | <button> data-a=planok btn pri sm": 1,
   "app.js | legacy-render-hook | <button> data-a=psave btn pri": 1,
   "app.js | legacy-render-hook | <button> data-a=rask id=raskb btn grow pri": 1,

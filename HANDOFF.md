@@ -1,3 +1,7 @@
+## Use shared controls in the existing Profile crop editor (#558)
+
+The active image editor Done and Reset use shared primary/secondary Graphite controls. Changing crop is still only a local draft until explicit Save. Existing keyboard controls, cropping, focus return, validation, saved bio and reload behavior remain; no account or provider changes. Tests edit a disposable image locally with zero external write requests, and retire one exact legacy render hook.
+
 ## Use the shared Graphite Analysis feedback action (#558)
 
 The active Deck Analysis feedback launcher uses the approved Graphite primary control instead of the old ivory class. The real in-app feedback review, content, draft retention and submission boundary are preserved. Regression replays visit the active route without sending feedback and compare the saved deck, assessed score and bracket. Historical plan fallback is untouched. One exact source allowance retired.
