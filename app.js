@@ -1,6 +1,7 @@
 (function(){"use strict";
 // The report contains fixed event codes and counts only. It never stores payloads.
 const diagnosticCounts=new Map();
+let lastInstalledDockGeometry=null;
 const appBuild=document.currentScript?.src?new URL(document.currentScript.src).searchParams.get("v"):null;
 function recordDiagnostic(code){
   diagnosticCounts.set(code,Math.min(999,(diagnosticCounts.get(code)||0)+1));
@@ -38,6 +39,7 @@ async function revealDiagnosticReport(){
   const build=/^[a-z0-9.-]{1,2048}$/i.test(appBuild||"")?appBuild:"version-unavailable";
   const rows=[...diagnosticCounts].sort().map(([code,count])=>code+": "+count);
   output.value=["EverCraft diagnostics (this session)","App build: "+build,"Active worker: "+worker,
+    ...(lastInstalledDockGeometry?[lastInstalledDockGeometry]:[]),
     ...(rows.length?rows:["No diagnostic events recorded in this session."])].join("\n");
   output.removeAttribute("aria-busy");
 }
@@ -2966,7 +2968,7 @@ function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(
   var current=c===v[0];
   return v[0]==="explore"?'<button type="button" class="explore-toggle'+(current?' on':'')+'" data-a="explore" aria-label="Explore" aria-haspopup="dialog" aria-expanded="'+(explorePanel?.phase==="open")+'"'+(current?' aria-current="page"':'')+'>'+exploreGlyph()+'<span>Explore</span></button>':
     '<a href="#/'+v[0]+'" class="'+(current?"on":"")+'"'+(current?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>";
-}).join(""),document.getElementById("capnav").className="cap tabs"}document.getElementById("capnav").hidden=!(a||r)}var u=a&&E?Dt():0,d=document.getElementById("ub"),show=!!u||M.base==="list"&&b.hist.at(-1)?.t==="remove";if(show){var f=ke();document.getElementById("ubn").textContent=u?u+" unsaved change"+(u>1?"s":""):"No unsaved changes";var y=document.getElementById("ubc");y.textContent=Ut(f),y.className=f===100?"":"neg"}const save=document.getElementById("ubsave");save.disabled=!u;save.classList.toggle("ec-action--consequential",n==="upgrades");d.hidden=!show;document.body.classList.toggle("has-ub",show),document.body.classList.toggle("has-dock",a||r);syncFloatingNotice()}var menuPods=D+'<circle cx="12" cy="6" r="2.3"/><circle cx="5.5" cy="16" r="2.3"/><circle cx="18.5" cy="16" r="2.3"/><path d="m8 12 2-3m6 3-2-3m-5 9h6"/></svg>';
+}).join(""),document.getElementById("capnav").className="cap tabs"}document.getElementById("capnav").hidden=!(a||r)}var u=a&&E?Dt():0,d=document.getElementById("ub"),show=!!u||M.base==="list"&&b.hist.at(-1)?.t==="remove";if(show){var f=ke();document.getElementById("ubn").textContent=u?u+" unsaved change"+(u>1?"s":""):"No unsaved changes";var y=document.getElementById("ubc");y.textContent=Ut(f),y.className=f===100?"":"neg"}const save=document.getElementById("ubsave");save.disabled=!u;save.classList.toggle("ec-action--consequential",n==="upgrades");d.hidden=!show;document.body.classList.toggle("has-ub",show),document.body.classList.toggle("has-dock",a||r);syncFloatingNotice();if(document.documentElement.classList.contains("ios-home-screen"))scheduleSearchViewport()}var menuPods=D+'<circle cx="12" cy="6" r="2.3"/><circle cx="5.5" cy="16" r="2.3"/><circle cx="18.5" cy="16" r="2.3"/><path d="m8 12 2-3m6 3-2-3m-5 9h6"/></svg>';
 // The installed Explore layer is local navigation only. It does not load a
 // catalog or signed-in data until a real destination is selected.
 const exploreRoots=new Set(["home","decks","new","tools","cards"]);
@@ -4890,9 +4892,36 @@ function fitKeyboardSheet(viewport){
   if(input.bottom>bounds.bottom)scroll.scrollTop+=input.bottom-bounds.bottom+8;
   else if(input.top<bounds.top)scroll.scrollTop+=input.top-bounds.top-8;
 }
+function fitInstalledHomeDock(viewport){
+  const root=document.documentElement,dock=document.getElementById("dock");
+  if(!dock||!root.classList.contains("ios-home-screen"))return;
+  const adjusted=Number.parseFloat(dock.style.getPropertyValue("--ec-ios-dock-shift"))||0;
+  const reset=()=>{if(adjusted)dock.style.removeProperty("--ec-ios-dock-shift")};
+  const cap=dock.querySelector(".cap-in"),field=document.activeElement;
+  if(!viewport||Math.abs(viewport.scale-1)>=.01||M.base!=="home"||
+      !document.body.classList.contains("has-dock")||!cap?.getClientRects().length||
+      field?.matches(sheetTextEntry)||document.querySelector("body > .sheet,body > .scanv,body > .viewer")){
+    reset();
+    return;
+  }
+  const rect=dock.getBoundingClientRect();
+  const visibleBottom=viewport.height+viewport.offsetTop;
+  // Remove the correction we own before measuring the native fixed anchor.
+  // Don't infer free space from screen.height or subtract the system inset.
+  const gap=visibleBottom-(rect.bottom-adjusted);
+  const shift=Math.abs(gap)<=100&&Math.abs(gap)>1?Math.round(gap):0;
+  if(shift!==adjusted){
+    if(shift)dock.style.setProperty("--ec-ios-dock-shift",shift+"px");else reset();
+  }
+  const capRect=cap.getBoundingClientRect(),dockRect=dock.getBoundingClientRect();
+  const shownGap=Math.round(visibleBottom-dockRect.bottom),safePadding=Math.round(parseFloat(getComputedStyle(dock).paddingBottom)||0);
+  lastInstalledDockGeometry="Home dock: viewport "+Math.round(visibleBottom)+"px; layout "+root.clientHeight+"px; anchor gap "+shownGap+
+    "px; safe padding "+safePadding+"px; below tabs "+Math.round(visibleBottom-capRect.bottom)+"px.";
+}
 function Ar(){
   const viewport=window.visualViewport;
   fitContextualSave(viewport);
+  fitInstalledHomeDock(viewport);
   if(!viewport)return;
   const root=document.documentElement;
   const field=document.activeElement;
@@ -6356,7 +6385,7 @@ I["settings-clear-art"]=function(){
 };
 function installedFeedbackForm(onPage=false){
   const diagnostics=onPage?'<details class="feedback-disclosure"><summary>Technical diagnostics'+m.next+'</summary>'+
-    '<p>Normal submissions include a Help &amp; Feedback page label and viewport size. The optional report shows build versions and counts for this session, not your decks, sign-in details, or messages. It stays on this device unless you copy it into your feedback.</p>'+
+    '<p>Normal submissions include a Help &amp; Feedback page label and viewport size. The optional report shows build versions, layout measurements and counts for this session, not your decks, sign-in details, or messages. It stays on this device unless you copy it into your feedback.</p>'+
     '<button type="button" class="btn feedback-local-report" data-a="show-diagnostic-report">Show diagnostic report</button>'+
     '<textarea id="diagnostic-report" class="ptext" aria-label="Diagnostic report" rows="6" readonly hidden></textarea></details>':
     '<p class="feedback-sharing-note">This sends the text and screenshots you choose, along with the Help &amp; Feedback page label and viewport size.</p>';
