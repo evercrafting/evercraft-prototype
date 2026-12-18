@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "releases": [
+    {
+      "id": "secret_lair:doomsdrop",
+      "source": "https://magic.wizards.com/en/news/announcements/secret-lair-announces-doomsdrop",
+      "date": "2026-12-16",
+      "printings": [
+        ["d9e74d56-a285-42d0-9c56-b136ad28a3bb","sld","2583","en","8ab98ceb-2ad0-42e8-9f68-88a13e7d8dc3",["nonfoil","foil"]],
+        ["4603aa75-3055-4e62-b205-a0ecf8461196","sld","2584","en","4d111be6-6573-414f-94a4-8aac47a5de47",["nonfoil","foil"]],
+        ["19cd0c16-ade9-4d13-be15-678d24ee45c0","sld","2585","en","ddb7d71a-1887-4bfc-9b8d-ecb3eff17f9b",["nonfoil","foil"]],
+        ["2199881a-e3b2-4a98-8ef0-749d9ce8204e","sld","2586","en","731a3099-73a1-4447-bceb-074ff8f013ee",["nonfoil","foil"]],
+        ["a582a225-07f9-4770-885b-bfa99290c049","sld","2587","en","a20c6c49-e82d-4311-a234-420565a13a14",["nonfoil","foil"]],
+        ["ac677309-846e-4bd8-8263-5d5bcf130083","sld","2588","en","6d4795c8-1e58-464c-a226-d37f2861079f",["nonfoil","foil"]],
+        ["5658704b-0155-4058-83e7-73d77dc245fa","sld","2600","en","0cf26d01-e48e-407e-8523-9ec7915fa98d",["nonfoil","foil"]],
+        ["aa9e7450-d3ca-4289-ad5f-857e74acc0d5","sld","2601","en","88204c52-b1e1-4697-a830-c3153d729c78",["nonfoil","foil"]],
+        ["83cb66df-44c8-4d4d-9625-d958811412d1","sld","2602","en","70459c52-5954-4fea-887e-351acfd47147",["nonfoil","foil"]],
+        ["8e652422-c97f-4b5d-95cc-b84c330da09e","sld","2603","en","59a32b2f-de91-4612-b53a-4cb6666ed7b0",["nonfoil","foil"]],
+        ["caf0ac88-425b-4a3a-ab7e-13394345005a","sld","2604","en","cc12cbac-5f4b-478a-b038-3924d276d336",["nonfoil","foil"]],
+        ["0f9fef7d-7e55-4f94-a5e0-6707ab26835e","sld","2605","en","99065bf0-6537-4987-8e14-7d9da26b5514",["nonfoil","foil"]],
+        ["c89ac5e4-8b53-45f3-9b2d-9a3751e07e48","sld","2606","en","be7ffd03-0fb3-4f4f-b0f2-2bd4b5b190ea",["nonfoil","foil"]],
+        ["dc4b4ac5-aad4-488e-b5e1-7ccc52a936c9","sld","2607","en","a71e4fee-a85c-4fa7-ab6c-9c0dcb98fe91",["nonfoil","foil"]],
+        ["7fd28504-916f-4b9e-8f44-124e3579ee68","sld","2608","en","885d59e0-8b3e-4d36-abe5-d6b687069aae",["nonfoil","foil"]],
+        ["d50d9897-b741-4ac9-ad87-1777ec194260","sld","2609","en","780eb6ac-4ecb-4e9b-bf3f-e024247d6cba",["nonfoil","foil"]],
+        ["c83d68e4-0437-4708-af34-cac961e8266d","sld","2610","en","b205af58-15fd-458f-881e-3a5f4b4cc152",["nonfoil","foil"]]
+      ]
+    }
+  ]
+}
