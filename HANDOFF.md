@@ -1,3 +1,7 @@
+## Restore the Decklist effective land breakdown (#558)
+
+Show the live physical land + land-faced MDFC count on the Decklist metric, Land heading and section jump. Existing Overview, Analysis, and Playtest paths reuse one classification. A front-face land counts once as a physical land; an MDFC spell with a land back contributes one optional land; a nonmodal transformed land back does not. Use live quantities on the draft without changing deck size, saves or the scoring engine.
+
 ## Add the exact printing directly to an active Decklist draft (#558)
 
 A viewer opened from Add Cards inside a Decklist keeps its draft identity and route context. The shared adder validates the selected printing and finish, adds past 100 without a size-only confirmation, and updates the existing draft and amber count with compact Undo feedback. It never silently saves. Discovery viewers still open the destination chooser. Preserve saved decks and concurrent draft changes; cover both mobile engines.
