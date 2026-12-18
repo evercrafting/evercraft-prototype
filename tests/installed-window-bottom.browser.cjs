@@ -32,6 +32,50 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
       assert(g.ww&&g.taps.length>=4&&g.taps.every(Boolean),m);
       return g;
     };
+    const assertContentPaint=async({negative=false}={})=>{
+      // Use the actual Home scroll container, not CSS height assertions or the dock.
+      // Give a normal-flow child two deterministic paint bands for pixel sampling.
+      // This deliberately uses screenshot pixels, not hit testing: a non-interactive
+      // opaque layer can leave pointer hit testing and every geometry check green.
+      const points=await p.evaluate(()=>{
+        const pane=document.querySelector("#app > main.screen"),cap=document.querySelector("#dock .cap-in");
+        const oldScroll=pane.scrollTop,probe=document.createElement("div");
+        probe.dataset.qaScrollPaint="true";probe.setAttribute("aria-hidden","true");
+        probe.style.cssText="height:200vh;min-height:200vh;width:100%;background:repeating-linear-gradient(to bottom,#ec216c 0 16px,#29c985 16px 32px);pointer-events:none";
+        pane.prepend(probe);
+        const docWidth=document.documentElement.clientWidth,edge=innerHeight-5,dockBottom=cap.getBoundingClientRect().bottom;
+        const sample=()=>[Math.floor(docWidth/2),edge];
+        pane.scrollTop+=((edge-probe.getBoundingClientRect().top-8)%32+32)%32;
+        window.qaRestoreScrollPaint=()=>{probe.remove();pane.scrollTop=oldScroll;};
+        return {xy:sample(),dockBottom};
+      });
+      assert(points.xy[1]>points.dockBottom,"probe samples the rendered page below the floating dock");
+      const paint=async()=>{
+        const image=await p.screenshot({scale:"css",animations:"disabled"});
+        return p.evaluate(async({png,xy})=>{
+          const bytes=Uint8Array.from(atob(png),ch=>ch.charCodeAt(0));
+          const bitmap=await createImageBitmap(new Blob([bytes],{type:"image/png"}));
+          const canvas=document.createElement("canvas");canvas.width=1;canvas.height=1;
+          const ctx=canvas.getContext("2d");ctx.drawImage(bitmap,...xy,1,1,0,0,1,1);bitmap.close();
+          return Array.from(ctx.getImageData(0,0,1,1).data);
+        },{png:image.toString("base64"),xy:points.xy});
+      };
+      let mask;
+      try{
+        if(negative)
+          mask=await p.addStyleTag({content:'body::after{content:"";position:fixed;inset:auto 0 0;height:8px;background:#101214;pointer-events:none;z-index:2000}'});
+        const first=await paint();
+        await p.evaluate(()=>{document.querySelector("#app > main.screen").scrollTop+=16;});
+        const next=await paint();
+        assert.notDeepEqual(first,next,"below-dock pixels must change as page content scrolls");
+        const band=([r,g,b])=>r>g*2&&r>85?"red":g>r*2&&g>85?"green":"not painted";
+        assert.deepEqual([band(first),band(next)].sort(),["green","red"],
+          "both painted bands must reach the bottom of the renderable page, including through dock shadows");
+      }finally{
+        if(mask)await mask.evaluate(el=>el.remove());
+        await p.evaluate(()=>window.qaRestoreScrollPaint());
+      }
+    };
     if(installed){
       await p.addStyleTag({content:`
         :root.ios-home-screen {--sab:${inset}px;--installed-height:var(--ec-installed-viewport-height,calc(100dvh - 54px)) !important;}
@@ -49,6 +93,9 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
       await dispatch();
       const awaitFit=()=>p.waitForFunction(()=>document.querySelector("#dock").style.getPropertyValue("--ec-ios-dock-shift")==="48px"&&!!document.documentElement.style.getPropertyValue("--ec-installed-viewport-height"));
       await awaitFit();await valid();
+      await assertContentPaint();
+      // Negative control: bars remain tappable and geometry stays correct, but paint must fail.
+      await assert.rejects(assertContentPaint({negative:true}),/below-dock pixels must change/);
       for(const [url,selector] of [["#/decks","main.decks-screen"],["#/tools","main"],["#/cards","#cq"],["#/list/gisa","#listmain"],["#/home","#home-title"]]){
         await p.evaluate(url=>location.hash=url,url);
         await p.locator(selector).first().waitFor();
