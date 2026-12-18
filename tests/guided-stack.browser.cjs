@@ -7,13 +7,17 @@ const cards=require("./fixtures/viewer-printings.json");
   const host=await serveHomeScreen(()=>process.cwd()),base=host.base;
   const browser=await(wk?webkit.launch({executablePath:process.env.EC_WEBKIT}):chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
   try{
-    for(const width of [320,390]){
+    for(const [width,height,installed] of [[320,568,true],[390,844,false],[667,360,true],[1440,900,false]]){
       const device=wk?"iPhone 13":"Pixel 7";
-      const c=await browser.newContext({...devices[device],viewport:{width,height:844},reducedMotion:"reduce",serviceWorkers:"block"});
+      const c=await browser.newContext({...(width>1000?{}:devices[device]),viewport:{width,height},reducedMotion:"reduce",serviceWorkers:"block"});
+      if(installed)await c.addInitScript(()=>Object.defineProperty(navigator,"standalone",{configurable:true,value:true}));
+      const writes=[];
+      await c.route("**/*",route=>{const req=route.request();if(["GET","HEAD"].includes(req.method()))return route.fallback();writes.push(req.method());return route.abort();});
       await useLocalLibrary(c,"Guided stack QA",{decks:{fixture:{id:"fixture",kind:"personal",name:"Disposable local fixture",cmd:["ghoulcaller-gisa"],cards:{"ghoulcaller-gisa":1,"sol-ring":1,swamp:24},pr:{},status:"draft",runs:[],notes:[],tests:[],newAt:{},visibility:"private",audiences:{discover:false,friends:false,pods:[]}}}});
       await c.addInitScript(()=>{window.EvercraftAccount={localAccess:()=>true}});
       await c.route(u=>u.origin!==new URL(base).origin,route=>{
-        const u=new URL(route.request().url());
+        const req=route.request(),u=new URL(req.url());
+        if(!["GET","HEAD"].includes(req.method())){writes.push(req.method());return route.abort();}
         if(u.pathname==="/cards/search")return route.fulfill({json:{data:cards.filter(card=>u.searchParams.get("q")?.startsWith(card.name+" "))}});
         return route.abort();
       });
@@ -24,14 +28,15 @@ const cards=require("./fixtures/viewer-printings.json");
       const checked=new Set();
       const visual=async(key,action)=>{
         if(!checked.has(key)){
+          await action.scrollIntoViewIfNeeded();
           const m=await action.evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();return {
-            bg:s.backgroundColor,fg:s.color,h:r.height,w:r.width,left:r.left,right:r.right,W:innerWidth,
+            bg:s.backgroundColor,fg:s.color,border:s.borderTopColor,h:r.height,w:r.width,left:r.left,right:r.right,W:innerWidth,
             shared:el.classList.contains("ec-action--primary")
           }});
           console.log(wk?"webkit":"chromium",width,key,JSON.stringify(m));
           if(process.env.EC_GUIDE_STYLE_BASELINE!=="1"){
             assert(m.shared&&m.h>=44&&m.w>=44&&m.left>=0&&m.right<=m.W,JSON.stringify(m));
-            assert.equal(m.bg,"rgb(36, 41, 46)");assert.equal(m.fg,"rgb(243, 239, 231)");
+            assert.equal(m.bg,"rgb(36, 41, 46)");assert.equal(m.fg,"rgb(243, 239, 231)");assert.equal(m.border,"rgb(66, 72, 80)");
           }
           checked.add(key);
         }
@@ -42,8 +47,13 @@ const cards=require("./fixtures/viewer-printings.json");
       const readDecks=()=>p.evaluate(()=>JSON.parse(localStorage.ec5).decks.fixture);
       const saved=await readDecks();
       await p.getByRole("link",{name:"Ask a Rules Question"}).click();
+      await p.locator("#rqq").fill("CR 603.4");
+      await (await visual("ask",btn("Ask"))).click();
+      const cited=p.locator("#rans").getByRole("link",{name:"Wizards Comprehensive Rules",exact:false}).first();
+      await p.getByText("Official rule 603.4",{exact:true}).waitFor();
+      assert.match(await cited.getAttribute("href"),/^https:\/\/(?:magic\.wizards\.com|media\.wizards\.com)\//);
       await p.locator("#rqq").fill("Can I Stifle the tap ability of Sol Ring?");
-      await btn("Ask").click();
+      await (await visual("ask",btn("Ask"))).click();
       await p.getByText("Choose the play for Sol Ring",{exact:true}).click();
       await p.getByText(/activated mana ability resolves immediately \(CR 605.3b\)/).waitFor();
       await btn("Sol Ring · Cast Sol Ring").click();
@@ -71,12 +81,12 @@ const cards=require("./fixtures/viewer-printings.json");
       await p.locator('[data-guide-target="1"]').selectOption("illegal");
       assert(await btn("Record resolution").isDisabled());
       await p.locator('[data-guide-target="1"]').selectOption("legal");
-      await btn("Record resolution").click();
+      await (await visual("resolve",btn("Record resolution"))).click();
       assert.equal((await state()).items.length,1);
       await btn("Checks complete · return priority").click();
       assert.equal((await state()).priority,"You");
       for(let i=0;i<4;i++)await pass();
-      await btn("Record resolution").click();
+      await (await visual("resolve",btn("Record resolution"))).click();
       await btn("Checks complete · return priority").click();
       for(let i=0;i<4;i++)await pass();
       const next=await visual("next",btn("Begin next priority window"));
@@ -85,7 +95,7 @@ const cards=require("./fixtures/viewer-printings.json");
       await btn("Manual mode").click();
       assert.equal((await state()).guided,false);
       assert.deepEqual(await readDecks(),saved,"guided rules play does not modify recorded deck data");
-      assert.deepEqual(errors,[]);await c.close();
+      assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);await c.close();
       console.log((wk?"webkit":"chromium")+" "+width+" passed Ask → explicit spell → guided response, mixed/illegal targets, reload, resolution and empty-stack passes.");
     }
   }finally{await browser.close();await host.close()}
