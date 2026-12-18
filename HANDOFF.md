@@ -1,3 +1,7 @@
+## Use the Notifications dismissal motion for compact deck export (#558)
+
+The read-only Decklist export stays the same compact shape and keeps its one backdrop handoff from Deck options. Its grip now uses the Notifications finger tracking, backdrop reveal, canceled-pull spring and X/drag exit. The full-height clipping stays on full-height sheets only. Text selection, exact printing export, Copy and Share, focus restoration and reduced motion remain intact.
+
 ## Respect combo exclusions when displaying saved card fits (#129)
 
 A saved positive on Home and in Card Directory remains a useful result, but it cannot override the current combo preference. Recheck the existing reviewed-combo guard for that exact incoming card and current saved deck before displaying the stored fit, without rewriting the analysis. An explicit opt-out preserves that result, unrelated candidates still display, and Score, Bracket, and saved decks are unchanged. The regression covers the Gravecrawler warning and a reviewed combo with exact Oracle identities.

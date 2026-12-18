@@ -73,7 +73,7 @@ const fixture={id:"fixture",name:"Sheet QA deck",kind:"personal",cmd:["gandalf-t
     assert.equal(await options.count(),0);
    }
    async function pull(sheet,dy,cancel=false){
-    await sheet.locator(".ec-pull-row").evaluate(async(node,{dy,cancel})=>{
+    return sheet.locator(".ec-pull-row").evaluate(async(node,{dy,cancel})=>{
       const r=node.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
       const send=(type,point,final)=>{
         const touch={identifier:91,clientX:x,clientY:y+point};
@@ -83,8 +83,21 @@ const fixture={id:"fixture",name:"Sheet QA deck",kind:"personal",cmd:["gandalf-t
       };
       send("touchstart",0,false);send("touchmove",dy,false);
       await new Promise(requestAnimationFrame);
+      const scrimOpacity=Number(getComputedStyle(node.closest(".sheet").previousElementSibling).opacity);
       send(cancel?"touchcancel":"touchend",dy,true);
+      return scrimOpacity;
     },{dy,cancel});
+   }
+   async function assertExportScrimSpring(){
+    if(motion==="reduce")return;
+    const duringPull=await pull(exportSheet,35,true);
+    assert(duringPull<.92&&duringPull>.65,"The backdrop must fade with a partial Notifications-style pull; observed "+duringPull);
+    await p.waitForFunction(()=>{
+      const sheet=document.querySelector(".deck-export-sheet");
+      const style=sheet&&getComputedStyle(sheet);
+      return sheet&&!sheet.classList.contains("sheet-dragging")&&style.transform==="none"&&style.clipPath==="none"&&
+        Number(getComputedStyle(sheet.previousElementSibling).opacity)===1;
+    });
    }
    await p.goto(host.base+"#/decks",{waitUntil:"domcontentloaded"});
    if(installed){
@@ -101,6 +114,7 @@ const fixture={id:"fixture",name:"Sheet QA deck",kind:"personal",cmd:["gandalf-t
      await p.evaluate(()=>document.documentElement.style.setProperty("--sat","28px"));
    }
    await openWithoutFocus();await handoff();
+   await assertExportScrimSpring();
    const text=await exportSheet.getByRole("textbox",{name:"Decklist text"}).inputValue();
    assert.equal(text,[
      "Commander",width===390?"1 Gandalf the White (LTR) 442 *F*":"1 Gandalf the White","","Deck",
@@ -212,6 +226,7 @@ const fixture={id:"fixture",name:"Sheet QA deck",kind:"personal",cmd:["gandalf-t
      await options.waitFor({state:"detached"});
      assert(await trigger.evaluate(el=>el===document.activeElement),"closing Options restores the exact unfocused Home opener");
      await openWithoutFocus();await handoff();
+     await assertExportScrimSpring();
      assert.equal(await exportSheet.locator("#extext").inputValue(),text);
      await exportSheet.getByRole("button",{name:"Close",exact:true}).click();
      await exportSheet.waitFor({state:"detached"});

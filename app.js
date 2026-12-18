@@ -2352,7 +2352,7 @@ function sheetGripMarkup(extra="",hint=""){
 }
 const sheetDismissHandlers=new WeakMap();
 function usesNotificationsSheetMotion(sheet){
-  return sheet.dataset.sheetMotion==="notifications";
+  return sheet.dataset.sheetMotion==="notifications"||sheet.dataset.sheetMotion==="notifications-compact";
 }
 function le(content,classes,{fromDeckOptions=false,returnFocus=null,gesture=null,motion=null,onDismiss=null}={}){
   const active=document.activeElement;
@@ -2366,7 +2366,7 @@ function le(content,classes,{fromDeckOptions=false,returnFocus=null,gesture=null
   if(!handoff){backdrop.className="sheet-bg";backdrop.dataset.a="closesheet";}
   const sheet=document.createElement("div");
   sheet.className="sheet "+(classes||"");
-  if(motion==="notifications")sheet.dataset.sheetMotion=motion;
+  if(motion==="notifications"||motion==="notifications-compact")sheet.dataset.sheetMotion=motion;
   if(onDismiss)sheetDismissHandlers.set(sheet,onDismiss);
   sheet.setAttribute("role","dialog");
   sheet.setAttribute("aria-modal","true");
@@ -2462,6 +2462,7 @@ I.closesheet=()=>dismissSheet();
 function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,close=null}={}){
   let gesture=null,frame=0,offset=0;
   const notificationsMotion=usesNotificationsSheetMotion(sheet);
+  const clipFullHeightSheet=sheet.dataset.sheetMotion==="notifications";
   const backdrop=sheet.previousElementSibling;
   const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
   let topInset=0;
@@ -2472,7 +2473,7 @@ function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,
     sheet.style.transform="translate3d(0,"+offset+"px,0)";
     if(notificationsMotion){
       const progress=Math.min(1,offset/110);
-      sheet.style.clipPath=`inset(${topInset*progress}px 0 0 round ${24*progress}px ${24*progress}px 0 0)`;
+      if(clipFullHeightSheet)sheet.style.clipPath=`inset(${topInset*progress}px 0 0 round ${24*progress}px ${24*progress}px 0 0)`;
       backdrop.style.opacity=String(1-.62*progress);
     }
   }
@@ -2543,7 +2544,7 @@ function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,
     sheet.style.transition=reducedMotion.matches?"none":notificationsMotion?"transform 270ms cubic-bezier(.2,.75,.25,1), clip-path 270ms cubic-bezier(.2,.75,.25,1)":"transform .2s ease-out";
     sheet.style.transform="";
     if(notificationsMotion){
-      sheet.style.clipPath="inset(0px 0 0 round 0px 0px 0px 0px)";
+      if(clipFullHeightSheet)sheet.style.clipPath="inset(0px 0 0 round 0px 0px 0px 0px)";
       backdrop.style.transition=reducedMotion.matches?"none":"opacity 270ms ease-out";
       backdrop.style.opacity="";
     }
@@ -6651,7 +6652,7 @@ function Xc(e){var t=["Commander"];return e.cmd.forEach(function(n){var a=ee(n);
     '</textarea><p class="credit">Includes set and collector number.</p><div class="pk-foot"><p class="deck-export-status" role="status" aria-atomic="true"></p>'+
     '<p class="vh" data-export-copy-announcement role="status" aria-atomic="true"></p><div class="deck-export-actions"><button type="button" class="btn" data-a="excopy">Copy</button>'+
     (navigator.share?'<button type="button" class="btn ec-action--primary" data-a="exshare">Share</button>':'')+
-    '</div></div>',"picker deck-export-sheet",{fromDeckOptions:true});
+    '</div></div>',"picker deck-export-sheet",{fromDeckOptions:true,motion:"notifications-compact"});
 }
 const deckExportBusy=new WeakSet(),deckExportFeedback=new WeakMap();
 function setDeckExportFeedback(sheet,text){
