@@ -1,3 +1,7 @@
+## Match Choose a Printing to the shared Graphite controls (#558)
+
+The existing picker uses the current button and selection tokens throughout, keeps the small unboxed X and the shared drag handle, and shows the exact saved printing/finish as static status rather than a fake button. Preserve the alternate finish action, prices, retailer target, draft semantics and one safe-area owner. Physical Home Screen iPhone visual acceptance stays separate from virtual browser tests.
+
 ## Keep the installed iPhone Home dock at the visible bottom (#558)
 
 Reconcile Home's native fixed anchor only when the unobstructed, non-zoomed iPhone standalone visual viewport actually measures a gap. Preserve the existing single system safe-area inset, page scroll spacer, normal browser/keyboard/overlay behavior and navigation destinations. A voluntary, local Help diagnostic includes numerical dock geometry to confirm the physical-device cause; it contains no deck or account details. Use isolated layout and rollback proof before publishing; physical Home Screen follow-up is distinct from virtual engines.
