@@ -154,6 +154,7 @@ export function bindInstalledFeedback(root,client){
     if(form&&(event.type!=='input'||event.target.matches('select,.feedback-description'))){
       submissions.delete(form);
       const status=form.querySelector('[data-feedback-submit-status]');
+      window.EvercraftSuccessNotice?.dismiss(form.querySelector('[data-feedback-success]'));
       status.textContent='';
       delete status.dataset.state;
     }
@@ -167,6 +168,8 @@ export function bindInstalledFeedback(root,client){
     event.preventDefault();
     if(pending)return;
     const button=form.querySelector('button[type="submit"]'), status=form.querySelector('[data-feedback-submit-status]');
+    const success=form.querySelector('[data-feedback-success]');
+    window.EvercraftSuccessNotice?.dismiss(success);
     const description=form.querySelector('.feedback-description');
     const fields=Array.from(form.querySelectorAll('select,textarea,input,button')).filter(field=>!field.disabled);
     pending=true;
@@ -184,8 +187,12 @@ export function bindInstalledFeedback(root,client){
       });
       form.reset();
       submissions.delete(form);
-      status.textContent='Feedback submitted.';
-      status.dataset.state='saved';
+      status.textContent='';
+      delete status.dataset.state;
+      if(form.isConnected&&!window.EvercraftSuccessNotice?.feedbackSubmitted(success)){
+        status.textContent='Feedback submitted.';
+        status.dataset.state='saved';
+      }
     }catch(error){
       status.textContent=error.message||'Couldn’t send feedback. Your draft is still here.';
       status.dataset.state='error';

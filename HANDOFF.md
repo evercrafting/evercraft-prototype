@@ -1,3 +1,7 @@
+## Confirm Feedback only after a verified receipt (#558)
+
+The existing checked response for the same account now produces the shared concise Feedback submitted notice in Help and the Analysis feedback review. Preserve inline errors and legacy shell fallback, attachments, same-request retries, in-flight state, and drafts. Dismiss stale success when a new message begins. No provider or account authorization changes.
+
 ## Use the shared Price check saved notice (#558)
 
 Both existing Scanner surfaces display the same compact notice only after the local price history write succeeds. Keep exact print/finish, previous history, useful error text and retry. The scanner has one accessible announcement without a duplicate visible status.
