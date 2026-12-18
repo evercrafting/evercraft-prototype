@@ -1,3 +1,7 @@
+## Keep Decklist sorting and grouping open when scrolling (#558)
+
+A touch starting on a sort/group choice no longer dismisses these Decklist options. The compact sheet reuses the existing Notifications grip/header dismissal and backdrop motion without changing the action layout, selected preference behavior, data, or focus return.
+
 ## Keep Deck options open when scrolling its action list (#558)
 
 A touch starting on a menu item no longer closes Deck options when the sheet is at the top. The compact menu adopts the existing Notifications pull from its grip/header, with its backdrop reveal, canceled-pull return, and Close button or Escape. Preserve the approved layout, actions, return focus, and single-backdrop handoff to Export.
