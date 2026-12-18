@@ -1,5 +1,8 @@
 ## Use card actions to make or change commanders (#558)
 
+## Card Actions visual polish · December 18
+Compact graphite dots keep the same accessible 44px target, with a 30px visual chip and crown in commander selection. Reuse existing styling and keep saved cards, printings, roles and account behavior unchanged. Mobile Chromium and WebKit 320px installed-style and 390px browser cover layout, exact hit targets and commander flow. The existing route and rollback are unchanged.
+
 The Decklist, Add Cards and card viewer use deliberate More actions rather than hidden press-and-hold actions. In the current editable Decklist, choose a legal commander or compatible pair, review off-color cards, and stage the change without losing cards, custom cover, or exact printings. Add Cards can designate the chosen exact printing and finish. Undo restores the previous draft; only explicit Save persists to the existing device-local library. Unverified identity is a clear blocker. Old analysis is retained and reevaluated through the existing freshness rules. No new account synchronization or unrelated deck writes.
 
 Rules reference: Wizards Comprehensive Rules 903.3 and 702.124, [Edge of Eternities Update Bulletin](https://magic.wizards.com/en/news/announcements/edge-of-eternities-update-bulletin), and [Doctor Who release notes](https://magic.wizards.com/en/news/feature/magic-the-gathering-doctor-who-release-notes). Permanent regression checks cover legal solo and paired commanders, stale previews, explicit Save and reload, Undo, exact Adder foil variants, and invalid saved drafts.
