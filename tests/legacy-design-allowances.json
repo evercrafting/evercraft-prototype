@@ -23,7 +23,6 @@
   "app.js | legacy-render-hook | <button> data-a=stkres btn grow pri": 1,
   "app.js | legacy-render-hook | <button> data-a=stkres btn pri": 1,
   "app.js | legacy-render-hook | <button> data-a=upgrade-apply-reviewed btn ec-action ec-action--consequential pri": 1,
-  "index.html | legacy-action-paint | #evercraft-launch-check button { background: #232a31 }": 1,
   "installed-social/installed-ui/username-setup.mjs | legacy-render-hook | <button> btn pri": 1,
   "styles.css | legacy-action-paint | .btn.pri { background: var(--chrome-accent) }": 2,
   "styles.css | legacy-action-paint | .btn.pri { border-color: var(--chrome-accent) }": 2,
