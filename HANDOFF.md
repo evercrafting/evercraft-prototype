@@ -1,3 +1,7 @@
+## Keep the Release reminders tray clear of the dock (#558)
+
+In short landscapes the existing tray fits the visible space above or below its button so its saved links remain tappable at the tray scroll limit, without manually scrolling the whole feed. Portrait and desktop, saved reminder data and the rest of the app shell stay unchanged. Verify the actual New Releases reminder path and exact installed Pages rollback.
+
 ## Reopen the exact language in recent Price Checks
 
 When the existing paper-printing list omits a saved edition, look it up by its validated Scryfall printing UUID instead of the set and collector number's default language. Keep the original saved finish, provider links and missing-printing warning; do not substitute the English retailer cart for an exact Japanese record. The focused fixture uses published English and Japanese Sol Ring FIC #359. Run normal protected Pages checks and verify exact live assets and a disposable fixture before calling this live.

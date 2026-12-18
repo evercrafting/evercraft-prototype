@@ -13840,6 +13840,63 @@ I["magic-clear-search"]=function(){
   input.dispatchEvent(new Event("input"));
   input.focus({preventScroll:true});
 };
+// Keep the existing tray clear of the fixed dock on short landscape screens.
+const compactMagicReminder=matchMedia("(orientation: landscape) and (max-height: 500px) and (max-width: 1024px)");
+let magicReminderLayoutFrame=0,magicReminderOpening=false;
+function fitMagicReminderPanel(){
+  magicReminderLayoutFrame=0;
+  const opening=magicReminderOpening;
+  magicReminderOpening=false;
+  const manager=Bt.querySelector(".magic-reminder-manager[open]");
+  const panel=manager?.querySelector(".magic-reminder-panel");
+  if(!panel)return;
+  if(!compactMagicReminder.matches){
+    panel.removeAttribute("data-magic-reminder-above");
+    panel.style.removeProperty("--magic-reminder-room");
+    return;
+  }
+  const summary=manager.querySelector("summary"),scroller=manager.closest("main");
+  let trigger=summary.getBoundingClientRect();
+  const box=panel.getBoundingClientRect();
+  const screen=scroller.getBoundingClientRect();
+  const header=Bt.querySelector(":scope > .bar")?.getBoundingClientRect();
+  const dock=document.querySelector("#dock .cap-in");
+  const dockBox=dock?.getBoundingClientRect();
+  const viewport=window.visualViewport;
+  const top=Math.max(screen.top,header?.bottom??0,viewport?.offsetTop??0);
+  let bottom=Math.min(screen.bottom,(viewport?.offsetTop??0)+(viewport?.height??innerHeight));
+  if(dockBox?.height&&getComputedStyle(dock).visibility==="visible"&&dockBox.left<box.right&&dockBox.right>box.left)
+    bottom=Math.min(bottom,dockBox.top);
+  let below=Math.max(0,bottom-trigger.bottom-16),above=Math.max(0,trigger.top-top-16);
+  // If neither side can show a complete row, make only enough room at open.
+  const rowRoom=76;
+  if(opening&&Math.max(above,below)<rowRoom){
+    const shift=Math.min(rowRoom-below,Math.max(0,trigger.top-top-4));
+    if(shift>0){
+      scroller.scrollTop+=Math.ceil(shift);
+      trigger=summary.getBoundingClientRect();
+      below=Math.max(0,bottom-trigger.bottom-16);
+      above=Math.max(0,trigger.top-top-16);
+    }
+  }
+  const opensAbove=below<Math.min(120,panel.scrollHeight)&&above>below;
+  panel.toggleAttribute("data-magic-reminder-above",opensAbove);
+  panel.style.setProperty("--magic-reminder-room",Math.floor(opensAbove?above:below)+"px");
+}
+function scheduleMagicReminderLayout(){
+  if(magicReminderLayoutFrame||!Bt.querySelector(".magic-reminder-manager[open]"))return;
+  magicReminderLayoutFrame=requestAnimationFrame(fitMagicReminderPanel);
+}
+Bt.addEventListener("toggle",event=>{
+  if(!event.target.matches?.(".magic-reminder-manager"))return;
+  magicReminderOpening=event.target.open;
+  scheduleMagicReminderLayout();
+},{capture:true});
+Bt.addEventListener("scroll",event=>{if(event.target.matches?.("main.magic-screen"))scheduleMagicReminderLayout()},{capture:true,passive:true});
+compactMagicReminder.addEventListener("change",scheduleMagicReminderLayout);
+window.addEventListener("resize",scheduleMagicReminderLayout,{passive:true});
+window.visualViewport?.addEventListener("resize",scheduleMagicReminderLayout,{passive:true});
+window.visualViewport?.addEventListener("scroll",scheduleMagicReminderLayout,{passive:true});
 document.addEventListener("pointerdown",event=>{
   const manager=Bt.querySelector(".magic-reminder-manager[open]");
   if(manager&&!manager.contains(event.target))manager.open=false;
