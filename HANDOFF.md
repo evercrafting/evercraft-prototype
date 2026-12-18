@@ -1,3 +1,7 @@
+## Make card holds open a safe compact contextual sheet (#558)
+
+Only the held card surface suppresses native selection, context callouts and drag. A movement, scroll, second contact or cancellation ends the pending hold; a successful hold owns its original release but preserves fresh taps and keyboard activation. Reuse Notifications motion and show the exact card art, printing and finish with only existing scoped actions. Remove is a separated muted-destructive row and edits only the draft. No Test Next, viewer duplicate or retailer shortcut; the full Card Viewer retains normal purchasing access.
+
 ## Remove Test Next actions without deleting history (#558)
 
 Decklist and Upgrades no longer expose Save to Test Next, and the old add/bulk-status paths cannot write to the retired feature. Existing saved notes remain visible and read-only, including old status and printing metadata; no migrations or deck writes. Upgrades still offers Apply to draft, and the normal Card Viewer is unaffected.
