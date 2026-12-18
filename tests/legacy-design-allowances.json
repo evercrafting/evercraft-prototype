@@ -1,6 +1,5 @@
 {
   "app.js | legacy-render-hook | <a> btn pri": 1,
-  "app.js | legacy-render-hook | <button> data-a=bip btn pri": 1,
   "app.js | legacy-render-hook | <button> data-a=confirm-camera-printing id=scan-confirm-printing btn pri": 1,
   "app.js | legacy-render-hook | <button> data-a=decklist-batch-remove btn danger pri": 1,
   "app.js | legacy-render-hook | <button> data-a=deldeckgo btn danger pri": 1,
