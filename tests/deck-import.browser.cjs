@@ -52,7 +52,7 @@ async function main() {
       page.setDefaultTimeout(8000);
       await page.goto(base + "#/decks");
       await page.getByRole("button", { name: "New Deck", exact: true }).tap();
-      await page.getByRole("button", { name: /Import decklist/ }).tap();
+      await page.getByRole("button", { name: /^Import Deck\b/i }).tap();
       const input = page.getByLabel("Paste your decklist", { exact: true });
       assert.equal(await input.evaluate(element => getComputedStyle(element).fontSize), "16px");
       const check = page.getByRole("button", { name: "Import Deck", exact: true });
