@@ -17229,7 +17229,7 @@ function guidedDraft(stack,draft){
     (choice?.kind==="trig"?'<label>Trigger batch<select class="fin1" data-guide-field="tg"><option value="">Individual trigger</option><option value="ordinary"'+(draft.tg==="ordinary"?" selected":"")+'>Same batch: ordinary trigger</option><option value="triggering"'+(draft.tg==="triggering"?" selected":"")+'>Same batch: triggered by another ability triggering</option></select></label>':'')+
     (choice?.kind==="act"||choice?.kind==="trig"?'<label><input type="checkbox" data-guide-field="stackAbility"'+(draft.stackAbility?' checked':'')+'> I checked that this ability uses the stack (CR 605.1a–b).</label>':'')+
     (choice?.back?'<label><input type="checkbox" data-guide-field="castFace"'+(draft.castFace?' checked':'')+'> This face can be cast in this situation.</label>':'')+
-    '<button class="btn pri" data-a="guide-place" data-id="'+o(draft.id)+'">Put on stack</button> <button class="btn" data-a="guide-discard" data-id="'+o(draft.id)+'">Discard entry</button></section>';
+    '<button class="btn ec-action ec-action--primary" data-a="guide-place" data-id="'+o(draft.id)+'">Put on stack</button> <button class="btn" data-a="guide-discard" data-id="'+o(draft.id)+'">Discard entry</button></section>';
 }
 function guidedOutcomeAllowed(stack,resolved){
   const top=stack.items.at(-1);
@@ -17252,8 +17252,8 @@ function guidedStack(stack){
     '<p role="status">'+o(status)+'</p><div class="racts"><button class="btn" data-a="stkfocus">Add by name</button><button class="btn" data-a="scan" data-m="stack">Scan a source</button></div>'+
     (stack.drafts||[]).map(d=>guidedDraft(stack,d)).join("")+
     (stack.pend?'<button class="btn pri" data-a="stkgo">Checks complete · return priority</button>':
-      !ready?'<button class="btn pri" data-a="guide-pass">Pass priority · '+o(stack.priority)+'</button>':
-      !top?'<button class="btn pri" data-a="guide-next">Begin next priority window</button>':'')+
+      !ready?'<button class="btn ec-action ec-action--primary" data-a="guide-pass">Pass priority · '+o(stack.priority)+'</button>':
+      !top?'<button class="btn ec-action ec-action--primary" data-a="guide-next">Begin next priority window</button>':'')+
     (stack.passes?'<button class="btn sm" data-a="guide-restart">Correct pass sequence</button>':'')+
     (top?'<h3>Top of stack</h3><p>'+o(top.txt)+' · '+o(top.ctrl)+'</p>'+stackOracleChecks(top)+targetRows+
       (top.targets?.length?'<p class="credit">Recheck each original target now. An object that left and returned is ordinarily a new object (CR 400.7, 608.2b).</p>':'')+

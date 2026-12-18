@@ -1,13 +1,17 @@
 const assert=require("node:assert/strict");
-const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
-const base=process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8270/";
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
+const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
+const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
 const cards=require("./fixtures/viewer-printings.json");
 (async()=>{
-  const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]});
+  const host=await serveHomeScreen(()=>process.cwd()),base=host.base;
+  const browser=await(wk?webkit.launch({executablePath:process.env.EC_WEBKIT}):chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
   try{
-    for(const device of ["iPhone 13","Pixel 7"]){
-      const c=await browser.newContext({...devices[device],reducedMotion:"reduce",serviceWorkers:"block"});
-      await c.addInitScript(()=>{window.EvercraftAccount={localAccess:()=>true};if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:"QA"}})});
+    for(const width of [320,390]){
+      const device=wk?"iPhone 13":"Pixel 7";
+      const c=await browser.newContext({...devices[device],viewport:{width,height:844},reducedMotion:"reduce",serviceWorkers:"block"});
+      await useLocalLibrary(c,"Guided stack QA",{decks:{fixture:{id:"fixture",kind:"personal",name:"Disposable local fixture",cmd:["ghoulcaller-gisa"],cards:{"ghoulcaller-gisa":1,"sol-ring":1,swamp:24},pr:{},status:"draft",runs:[],notes:[],tests:[],newAt:{},visibility:"private",audiences:{discover:false,friends:false,pods:[]}}}});
+      await c.addInitScript(()=>{window.EvercraftAccount={localAccess:()=>true}});
       await c.route(u=>u.origin!==new URL(base).origin,route=>{
         const u=new URL(route.request().url());
         if(u.pathname==="/cards/search")return route.fulfill({json:{data:cards.filter(card=>u.searchParams.get("q")?.startsWith(card.name+" "))}});
@@ -17,8 +21,26 @@ const cards=require("./fixtures/viewer-printings.json");
       p.on("pageerror",e=>errors.push(e.message));p.setDefaultTimeout(10000);
       const state=()=>p.evaluate(()=>JSON.parse(localStorage.ec5).stack);
       const btn=name=>p.getByRole("button",{name,exact:true});
-      const pass=()=>p.locator('[data-a="guide-pass"]').click();
+      const checked=new Set();
+      const visual=async(key,action)=>{
+        if(!checked.has(key)){
+          const m=await action.evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();return {
+            bg:s.backgroundColor,fg:s.color,h:r.height,w:r.width,left:r.left,right:r.right,W:innerWidth,
+            shared:el.classList.contains("ec-action--primary")
+          }});
+          console.log(wk?"webkit":"chromium",width,key,JSON.stringify(m));
+          if(process.env.EC_GUIDE_STYLE_BASELINE!=="1"){
+            assert(m.shared&&m.h>=44&&m.w>=44&&m.left>=0&&m.right<=m.W,JSON.stringify(m));
+            assert.equal(m.bg,"rgb(36, 41, 46)");assert.equal(m.fg,"rgb(243, 239, 231)");
+          }
+          checked.add(key);
+        }
+        return action;
+      };
+      const pass=async()=>{await (await visual("pass",p.locator('[data-a="guide-pass"]'))).click();};
       await p.goto(base+"#/tools");
+      const readDecks=()=>p.evaluate(()=>JSON.parse(localStorage.ec5).decks.fixture);
+      const saved=await readDecks();
       await p.getByRole("link",{name:"Ask a Rules Question"}).click();
       await p.locator("#rqq").fill("Can I Stifle the tap ability of Sol Ring?");
       await btn("Ask").click();
@@ -27,7 +49,7 @@ const cards=require("./fixtures/viewer-printings.json");
       await btn("Sol Ring · Cast Sol Ring").click();
       await p.locator('[data-guide-field="choice"]').waitFor();
       assert.equal((await state()).items.length,0);
-      await btn("Put on stack").click();
+      await (await visual("place",btn("Put on stack"))).click();
       const first=(await state()).items[0];
       assert.equal(first.kind,"spell");assert.equal(first.ctrl,"You");
       await pass();
@@ -38,7 +60,7 @@ const cards=require("./fixtures/viewer-printings.json");
       await p.locator('[data-guide-field="det"]').fill("Granted ability: tap target creature.");
       await p.locator('[data-guide-field="stackAbility"]').check();
       await p.locator('[data-guide-field="targets"]').fill("Creature A\nCreature B");
-      await btn("Put on stack").click();
+      await (await visual("place",btn("Put on stack"))).click();
       assert.equal((await state()).passes,0);
       assert.equal((await state()).priority,"Opponent 1");
       await p.reload();
@@ -57,11 +79,14 @@ const cards=require("./fixtures/viewer-printings.json");
       await btn("Record resolution").click();
       await btn("Checks complete · return priority").click();
       for(let i=0;i<4;i++)await pass();
-      await btn("Begin next priority window").click();
+      const next=await visual("next",btn("Begin next priority window"));
+      await next.focus();await next.press("Enter");
+      assert.equal((await state()).passes,0);assert.equal((await state()).items.length,0);
       await btn("Manual mode").click();
       assert.equal((await state()).guided,false);
+      assert.deepEqual(await readDecks(),saved,"guided rules play does not modify recorded deck data");
       assert.deepEqual(errors,[]);await c.close();
-      console.log(device+" passed Ask → explicit spell → guided response, mixed/illegal targets, reload, resolution and empty-stack passes.");
+      console.log((wk?"webkit":"chromium")+" "+width+" passed Ask → explicit spell → guided response, mixed/illegal targets, reload, resolution and empty-stack passes.");
     }
-  }finally{await browser.close()}
+  }finally{await browser.close();await host.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
