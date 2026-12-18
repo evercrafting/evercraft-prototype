@@ -1,3 +1,7 @@
+## Reconcile private deck restore (#301)
+
+Restore v1 backups beside existing decks through Settings → Backup & restore. Exact list printing/finish and a separately verifiable cover face remain distinct. An intact retry is blocked; a previously edited restored copy is retained and an explicitly restored copy gets its own private ID. Hash and verify metadata before writing, check the persisted state again, and publish only verified data in one local write. Keep the original deck, active tab guards, shared export close and success behavior, archived history without reactivating playtests, and the existing launch policies through cached fallback. Hardware acceptance is separate; do not use real backups on the isolated preview.
+
 ## Use shared confirmation for a manual Forge Stack add (#558)
 
 After its normal local write succeeds, a manual Add by name emits the compact shared “Added to stack” confirmation. If the write fails, the item remains visible for the current session and a distinct error explains it was not saved. Guided mode and scanner feedback stay separate; no change to resolution, Oracle, privacy or deck behavior.
