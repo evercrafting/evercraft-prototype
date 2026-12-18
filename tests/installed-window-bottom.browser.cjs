@@ -78,7 +78,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
     };
     if(installed){
       await p.addStyleTag({content:`
-        :root.ios-home-screen {--sab:${inset}px;--installed-height:var(--ec-installed-viewport-height,calc(100dvh - 54px)) !important;}
+        :root.ios-home-screen {--sab:${inset}px;}
         :root.ios-home-screen #dock {bottom:calc(48px - var(--ec-ios-dock-shift,0px)) !important;}
       `});
       const before=await p.evaluate(()=>{
@@ -88,10 +88,10 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
         const main=document.querySelector("#app > main.screen"),pane=document.querySelector("#app");
         return {strip:Math.round(v-main.getBoundingClientRect().bottom),app:Math.round(v-pane.getBoundingClientRect().bottom),dock:Math.round(v-dock.getBoundingClientRect().bottom)};
       });
-      assert.deepEqual(before,{strip:54,app:54,dock:48},"fixture recreates the clipped app and separate floating dock");
+      assert.deepEqual(before,{strip:0,app:0,dock:48},"fixture raises the dock without shrinking the scrolling canvas");
       const dispatch=()=>p.evaluate(()=>visualViewport.dispatchEvent(new Event("resize")));
       await dispatch();
-      const awaitFit=()=>p.waitForFunction(()=>document.querySelector("#dock").style.getPropertyValue("--ec-ios-dock-shift")==="48px"&&!!document.documentElement.style.getPropertyValue("--ec-installed-viewport-height"));
+      const awaitFit=()=>p.waitForFunction(()=>document.querySelector("#dock").style.getPropertyValue("--ec-ios-dock-shift")==="48px");
       await awaitFit();await valid();
       await assertContentPaint();
       // Negative control: bars remain tappable and geometry stays correct, but paint must fail.
@@ -107,7 +107,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
         visualViewport.dispatchEvent(new Event("resize"));
       });
       await p.waitForFunction(()=>!document.querySelector("#dock").style.getPropertyValue("--ec-ios-dock-shift"));
-      assert.equal((await bounds()).height,height+"px","pinch must not remeasure the layout");
+      assert.equal((await bounds()).main,height,"pinch must not remeasure the layout");
       await p.evaluate(()=>{delete visualViewport.scale;delete visualViewport.height;visualViewport.dispatchEvent(new Event("resize"))});
       await awaitFit();
       await p.evaluate(()=>location.hash="#/cards");const input=p.locator("#cq");await input.focus();
@@ -116,7 +116,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
         visualViewport.dispatchEvent(new Event("resize"));
       });
       await p.waitForFunction(()=>!document.querySelector("#dock").style.getPropertyValue("--ec-ios-dock-shift"));
-      assert.equal((await bounds()).height,height+"px","keyboard must not shrink the installed layout");
+      assert.equal((await bounds()).main,height,"keyboard must not shrink the installed layout");
       await input.blur();
       await p.evaluate(()=>{delete visualViewport.height;visualViewport.dispatchEvent(new Event("resize"))});
       await awaitFit();await valid();

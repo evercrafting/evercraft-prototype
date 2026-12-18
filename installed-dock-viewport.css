@@ -2,7 +2,7 @@
    the large viewport includes pixels hidden by system or browser chrome. */
 @media (display-mode: standalone), (display-mode: fullscreen) {
   @supports (height: 100dvh) {
-    :root { --installed-height: var(--ec-installed-viewport-height, 100dvh); }
+    :root { --installed-height: 100dvh; }
   }
 
   /* The fixed dock already owns safe-area and keyboard rules in the shell.
@@ -14,10 +14,24 @@
   }
 }
 
-/* iOS also reports Home Screen installation through navigator.standalone.
-   Keep the entire scroll viewport within the measured stable CSS window. */
-:root.ios-home-screen {
-  --installed-height:var(--ec-installed-viewport-height,100dvh);
+/* iOS standalone's page canvas is the stable large CSS viewport. Its
+   visual viewport can be shorter without the page canvas ending there.
+   Use the visual viewport only for floating controls, not the scrollport.
+   Keep the original vh fallback and leave Android's dynamic sizing intact. */
+:root.ios-home-screen { --ec-ios-canvas-height: 100vh; }
+:root.ios-home-screen body.chrome { height: var(--ec-ios-canvas-height); }
+:root.ios-home-screen body.chrome #app {
+  height: var(--ec-ios-canvas-height);
+  max-height: var(--ec-ios-canvas-height);
+}
+@supports (height: 100lvh) {
+  :root.ios-home-screen {
+    --ec-ios-canvas-height: 100lvh;
+    /* Keep the final control above the floating dock if the large canvas
+       outlasts the visible CSS window. This is part of the scrolling
+       gutter, not a fixed layer or a reduction of the browser's canvas. */
+    --ec-installed-scroll-end-reserve: max(0px, calc(var(--ec-ios-canvas-height) - 100dvh));
+  }
 }
 
 /* A visible tab or deck dock can be anchored differently from the layout.

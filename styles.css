@@ -264,8 +264,8 @@
   }
   body.has-dock.chrome main.screen,
   body.has-dock #listmain {
-    padding-bottom: calc(var(--dockh, 80px) + 16px);
-    scroll-padding-bottom: calc(var(--dockh, 80px) + 16px);
+    padding-bottom: calc(var(--dockh, 80px) + 16px + var(--ec-installed-scroll-end-reserve, 0px));
+    scroll-padding-bottom: calc(var(--dockh, 80px) + 16px + var(--ec-installed-scroll-end-reserve, 0px));
   }
   #dock {
     background: transparent;
