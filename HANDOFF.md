@@ -1,3 +1,7 @@
+## Standardize Playtest action styling (#558)
+
+Use existing Graphite/Ivory primary controls for Draw, Keep, Bottom, Next turn, Play to battlefield and Save note. Keep keyboard and touch behavior, mulligan counting and disabled states, existing destructive/secondary controls, note semantics, deck cards and exact printings unchanged. Paired tests exercise the actual workspace on short mobile widths. Retire the seven exact legacy hooks rather than leaving an allowance quota.
+
 ## Unify shared checks in Forge Rules and Stack (#558)
 
 Check Targets, Check intervening if, and Check activated ability use the shared Graphite/Ivory primary action instead of the deprecated context-dependent `.btn.pri` hook. Restore the standard subtle outline without changing the rule calculations, official citations, camera flows, saved stack, labels or routes. Browser checks exercise all three controls in both existing surfaces; remove exactly their retired source guard entries, keeping the rest of the audit open.
