@@ -1,3 +1,9 @@
+## Present Analysis combo flags on demand (#129)
+
+A potential combo flag remains visible in the summary, but its card details open on demand. Use a neutral interaction label instead of claiming a confirmed two-card win. Preserve reviewed setup evidence, partial-coverage language, exact card viewer, deck data, detector, score and bracket.
+
+Exercise no-match, reviewed-only and potential evidence, keyboard and touch disclosure, viewer return, and an exact installed-shell warm update and rollback. This scoped presentation change does not alter recommendations or scoring.
+
 ## Use one unboxed close control on dismissible overlays (#558)
 
 The existing Advanced filters, Deck Options/Export, native Add to Deck selector, Universal Card Viewer and enlarged card use the compact ivory X, shared focus ring and minimum 44px touch targets. Only the existing X receives the common style; Back, Cancel, Add, flip, media, and destructive controls keep their original roles and paint. Existing swipe/scroll, focus restoration, content and selection are unchanged.

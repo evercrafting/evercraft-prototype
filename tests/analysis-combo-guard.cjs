@@ -14,7 +14,7 @@ const start = app.indexOf("function Ld(");
 runInContext(app.slice(start, app.indexOf("function Wi(", start)), vm);
 runInContext(app.slice(app.indexOf("function upgradeDeathDraw("), app.indexOf("function upgradePairEvidence(")), vm);
 runInContext(app.slice(app.indexOf("function upgradeRecursionAbility("), app.indexOf("function upgradeCandidateEvidence(")), vm);
-runInContext(app.slice(app.indexOf("function upgradeBatchCoverageIssues("), app.indexOf("function Ad(")), vm);
+runInContext(app.slice(app.indexOf("function upgradeBatchCoverageIssues("), app.indexOf("function checkedUpgradeDraft(")), vm);
 
 function entries(id) {
   const variant = snapshot.variants.find(combo => combo.id === id);
@@ -88,3 +88,34 @@ assert(match([{ ...zoneCards[0], zone: "E", states: actualExile }, zoneCards[1]]
 assert(!match([{ ...zoneCards[0], zone: "E", states: { exileCardState: "exiled by another effect" } }, zoneCards[1]], zone));
 assert(match([{ ...zoneCards[0], zone: "E", states: {} }, zoneCards[1]], zone),
   "Unknown conditions must leave the potential setup visible");
+
+// The existing analyzed flags are not evidence of guaranteed two-card wins.
+// The UI must distinguish a reviewed setup, a potential flag, and missing coverage.
+const rendererStart=app.indexOf("function analysisComboChecks(");
+const rendererEnd=app.indexOf("\nconst analysisRoleGroups=",rendererStart);
+assert(rendererStart>=0&&rendererEnd>rendererStart);
+vm.m={grid:""};
+vm.o=value=>String(value);
+vm.externalHref=()=> 'href="#"';
+vm.hd=name=>'<button>'+String(name)+'</button>';
+vm.gd=flag=>flag.detail;
+runInContext(app.slice(rendererStart,rendererEnd),vm);
+const reviewedCards=entries("690-3966").map((entry,i)=>card("reviewed-fixture-"+i,entry.card));
+const reviewedDeck={cmd:[],cards:Object.fromEntries(reviewedCards.map(piece=>[piece.s,1]))};
+const reviewedOnly=vm.analysisComboChecks([],false,reviewedDeck);
+assert.match(reviewedOnly,/Known setups to review/);
+assert.match(reviewedOnly,/1 matched/);
+assert.match(reviewedOnly,/Sanguine Bond.*Exquisite Blood|Exquisite Blood.*Sanguine Bond/);
+assert.doesNotMatch(reviewedOnly,/Potential combo details/);
+assert.match(reviewedOnly,/Coverage is partial/);
+const flagged=vm.analysisComboChecks([{cards:["Sol Ring","Ghoulcaller Gisa"],detail:"Example conditional interaction"}],false,reviewedDeck);
+assert.match(flagged,/1 potential combo flagged/);
+assert.match(flagged,/<details class="analysis-disclosure analysis-combo-flag-details"><summary>/);
+assert.match(flagged,/Potential two-card interaction/);
+assert.match(flagged,/Example conditional interaction/);
+assert.match(flagged,/1 matched/);
+assert.doesNotMatch(flagged,/Two-card win/);
+const empty=vm.analysisComboChecks([],true,{cmd:[],cards:{}});
+assert.match(empty,/No known combos detected/);
+assert.doesNotMatch(empty,/Coverage is partial|Potential combo details/);
+console.log("Potential, reviewed-only and empty analysis UI states passed with existing detection unchanged.");
