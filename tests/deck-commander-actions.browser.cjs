@@ -58,18 +58,24 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
       await button.locator('svg[aria-hidden="true"] [data-icon="crown"]').waitFor();
       await button.tap();
     };
-    async function promote(){
-      await more.tap();
+    async function promote(fromCurrent=false){
+      const opener=fromCurrent?page.locator("#g-"+primary).getByRole("button",{name:/Card actions/}):more;
+      await opener.tap();
       const menu=page.locator(".deck-card-actions");
       await crown(menu.getByRole("button",{name:"Change commander",exact:true}));
+      if(fromCurrent){
+        await menu.getByText("Choose a replacement from this deck.").waitFor();
+        assert.equal(await menu.getByRole("button",{name:"Swamp",exact:true}).count(),0);
+        await crown(menu.getByRole("button",{name:"Gandalf the White",exact:true}));
+      }
       await menu.getByText(/Outside the new color identity.*Ghoulcaller Gisa.*Swamp/i).waitFor();
       await menu.getByText(/Moves Ghoulcaller Gisa to the main deck. No cards are removed./).waitFor();
       await crown(menu.getByRole("button",{name:"Make commander",exact:true}));
       await commanders.locator("#g-"+next).waitFor();
       await save.waitFor();
-      assert(await more.evaluate(el=>el===document.activeElement), "Promoted card keeps its corresponding action focus");
+      assert(await opener.evaluate(el=>el===document.activeElement), "Promoted card keeps its corresponding action focus");
     }
-    await promote();
+    await promote(true);
     assert.deepEqual((await saved()).deck,initial.deck,"review and confirmation must not silently save");
     await undo.tap();
     await commanders.locator("#g-"+primary).waitFor();

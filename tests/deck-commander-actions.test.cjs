@@ -73,6 +73,13 @@ for(const [current,incoming] of [
  assert(choose(incoming,"add"),current.n+" should support "+incoming.n);
 }
 b.cmd=["partner","friend"];assert(choose(ids.partner2,"replace-1"));
+assert.equal(deckCommanderAction(ids.partner2,null,null,"partner"),null);
+const targeted=deckCommanderAction(ids.partner2,null,null,"friend").choices;
+assert.deepEqual(targeted.map(row=>row.id),["replace-1"]);
+assert.equal(applyDeckCommanderAction(targeted[0],ids.partner2).ok,true);
+assert.deepEqual(b.cmd,["partner","partner2"]);
+undoDeckCommanderChange(b.hist.pop());
+assert.deepEqual(b.cmd,["partner","friend"]);
 b.cmd=["friend"];assert.equal(choose(ids.partner2,"add"),undefined);
 for(const c of [ids.vehicle,ids.ship,ids.planar]){b.qty[c.s]=1;assert(choose(c,"sole"));}
 for(const c of [ids.ineligible,ids.unprinted,ids.banned,ids.preview]){b.qty[c.s]=1;assert.equal(deckCommanderAction(c),null);}

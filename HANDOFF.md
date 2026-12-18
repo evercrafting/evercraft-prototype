@@ -1,3 +1,7 @@
+## Change commander from the current commander's own Card Actions (#558)
+
+The current commander's More menu now opens the existing Card Actions sheet with eligible replacements already in the draft. A paired deck keeps the other commander and only offers replacements compatible with that specific slot. The existing review warns about off-color cards and blocks unverified color identity; no cards are discarded. Exact printings and finish are unchanged, and Undo reverses the draft-only change. If no replacement is eligible, the sheet points to the existing Add Cards path.
+
 ## Use card actions to make or change commanders (#558)
 
 ## Card Actions visual polish · December 18
