@@ -1,3 +1,7 @@
+## Use shared return-priority and manual Stack actions (#558)
+
+Keep the full label on the existing Stack actions without clipping on narrow screens. Share Graphite/Ivory sizing and style for guided return, manual resolution and manual return. Preserve action semantics, citations and saved decks; the guided-to-manual fixture exercises both transitions.
+
 ## Match the legacy Pages Join action to the app palette (#558)
 
 Only the existing Pages Join button’s presentation changes. Keep the same single explicit link to the sign-in chooser, artwork, route, and accessible focus. The generated branded marketing site has its own publisher and is not changed in this release.

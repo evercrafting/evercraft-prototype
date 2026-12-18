@@ -31,11 +31,12 @@ const cards=require("./fixtures/viewer-printings.json");
           await action.scrollIntoViewIfNeeded();
           const m=await action.evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();return {
             bg:s.backgroundColor,fg:s.color,border:s.borderTopColor,h:r.height,w:r.width,left:r.left,right:r.right,W:innerWidth,
+            stackRight:el.closest(".stk")?.getBoundingClientRect().right??innerWidth,
             shared:el.classList.contains("ec-action--primary")
           }});
           console.log(wk?"webkit":"chromium",width,key,JSON.stringify(m));
           if(process.env.EC_GUIDE_STYLE_BASELINE!=="1"){
-            assert(m.shared&&m.h>=44&&m.w>=44&&m.left>=0&&m.right<=m.W,JSON.stringify(m));
+            assert(m.shared&&m.h>=44&&m.h<=96&&m.w>=44&&m.left>=0&&m.right<=Math.min(m.W,m.stackRight+.015),JSON.stringify(m));
             assert.equal(m.bg,"rgb(36, 41, 46)");assert.equal(m.fg,"rgb(243, 239, 231)");assert.equal(m.border,"rgb(66, 72, 80)");
           }
           checked.add(key);
@@ -83,7 +84,9 @@ const cards=require("./fixtures/viewer-printings.json");
       await p.locator('[data-guide-target="1"]').selectOption("legal");
       await (await visual("resolve",btn("Record resolution"))).click();
       assert.equal((await state()).items.length,1);
-      await btn("Checks complete · return priority").click();
+      const priority=await visual("return",btn("Checks complete · return priority"));
+      assert((await priority.evaluate(e=>e.getBoundingClientRect().right<=e.closest(".stk").getBoundingClientRect().right+.01)),"return control fits inside stack");
+      await priority.click();
       assert.equal((await state()).priority,"You");
       for(let i=0;i<4;i++)await pass();
       await (await visual("resolve",btn("Record resolution"))).click();
@@ -94,6 +97,13 @@ const cards=require("./fixtures/viewer-printings.json");
       assert.equal((await state()).passes,0);assert.equal((await state()).items.length,0);
       await btn("Manual mode").click();
       assert.equal((await state()).guided,false);
+      await p.locator("#rq").fill("Sol Ring");
+      await p.locator("#rres [data-a=rpick]").filter({hasText:"Sol Ring"}).first().click();
+      await (await visual("manual-resolve",btn("Record resolution of Sol Ring"))).click();
+      assert.equal((await state()).items.length,0);
+      assert((await state()).pend);
+      await (await visual("manual-return",btn("Continue to priority"))).click();
+      assert.equal((await state()).pend,null);
       assert.deepEqual(await readDecks(),saved,"guided rules play does not modify recorded deck data");
       assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);await c.close();
       console.log((wk?"webkit":"chromium")+" "+width+" passed Ask → explicit spell → guided response, mixed/illegal targets, reload, resolution and empty-stack passes.");
