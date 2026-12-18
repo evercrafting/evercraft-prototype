@@ -1,0 +1,167 @@
+{
+  "sources": {
+    "en": "https://api.scryfall.com/cards/fic/359",
+    "ja": "https://api.scryfall.com/cards/a05223c0-21f2-464e-9b57-5f12f823deee"
+  },
+  "rows": {
+    "en": {
+      "object": "card",
+      "id": "1abcafa9-0f27-482f-95a9-24520f0106b8",
+      "oracle_id": "6ad8011d-3471-4369-9d68-b264cc027487",
+      "lang": "en",
+      "set": "fic",
+      "set_name": "Final Fantasy Commander",
+      "collector_number": "359",
+      "name": "Sol Ring",
+      "uri": "https://api.scryfall.com/cards/1abcafa9-0f27-482f-95a9-24520f0106b8",
+      "games": [
+        "paper",
+        "mtgo"
+      ],
+      "scryfall_uri": "https://scryfall.com/card/fic/359/sol-ring?utm_source=api",
+      "finishes": [
+        "nonfoil",
+        "foil"
+      ],
+      "prices": {
+        "usd": "1.46",
+        "usd_foil": null,
+        "usd_etched": null,
+        "eur": "1.47",
+        "eur_foil": null,
+        "tix": "0.31"
+      },
+      "tcgplayer_id": 631294,
+      "released_at": "2025-06-13",
+      "image_uris": {
+        "small": "https://cards.scryfall.io/small/front/1/a/1abcafa9-0f27-482f-95a9-24520f0106b8.jpg?1783906235",
+        "normal": "https://cards.scryfall.io/normal/front/1/a/1abcafa9-0f27-482f-95a9-24520f0106b8.jpg?1783906235",
+        "large": "https://cards.scryfall.io/large/front/1/a/1abcafa9-0f27-482f-95a9-24520f0106b8.jpg?1783906235",
+        "png": "https://cards.scryfall.io/png/front/1/a/1abcafa9-0f27-482f-95a9-24520f0106b8.png?1783906235",
+        "art_crop": "https://cards.scryfall.io/art_crop/front/1/a/1abcafa9-0f27-482f-95a9-24520f0106b8.jpg?1783906235",
+        "border_crop": "https://cards.scryfall.io/border_crop/front/1/a/1abcafa9-0f27-482f-95a9-24520f0106b8.jpg?1783906235",
+        "thumb": "https://cards.scryfall.io/thumb/front/1/a/1abcafa9-0f27-482f-95a9-24520f0106b8.webp?1783906235",
+        "grid": "https://cards.scryfall.io/grid/front/1/a/1abcafa9-0f27-482f-95a9-24520f0106b8.webp?1783906235",
+        "display": "https://cards.scryfall.io/display/front/1/a/1abcafa9-0f27-482f-95a9-24520f0106b8.webp?1783906235",
+        "art": "https://cards.scryfall.io/art/front/1/a/1abcafa9-0f27-482f-95a9-24520f0106b8.webp?1783906235",
+        "crop": "https://cards.scryfall.io/crop/front/1/a/1abcafa9-0f27-482f-95a9-24520f0106b8.webp?1783906235",
+        "jpeg": "https://cards.scryfall.io/normal/front/1/a/1abcafa9-0f27-482f-95a9-24520f0106b8.jpg?1783906235"
+      },
+      "layout": "normal",
+      "legalities": {
+        "standard": "not_legal",
+        "future": "not_legal",
+        "historic": "not_legal",
+        "timeless": "not_legal",
+        "gladiator": "not_legal",
+        "pioneer": "not_legal",
+        "modern": "not_legal",
+        "legacy": "banned",
+        "pauper": "not_legal",
+        "vintage": "restricted",
+        "penny": "not_legal",
+        "commander": "legal",
+        "oathbreaker": "banned",
+        "standardbrawl": "not_legal",
+        "brawl": "not_legal",
+        "competitivebrawl": "not_legal",
+        "alchemy": "not_legal",
+        "paupercommander": "not_legal",
+        "duel": "banned",
+        "oldschool": "not_legal",
+        "premodern": "not_legal",
+        "predh": "legal",
+        "tlr": "banned"
+      },
+      "color_identity": [],
+      "mana_cost": "{1}",
+      "cmc": 1.0,
+      "type_line": "Artifact",
+      "oracle_text": "{T}: Add {C}{C}.",
+      "purchase_uris": {
+        "tcgplayer": "https://partner.tcgplayer.com/c/4931599/1830156/21018?subId1=api&u=https%3A%2F%2Fwww.tcgplayer.com%2Fproduct%2F631294%3Fpage%3D1",
+        "cardmarket": "https://www.cardmarket.com/en/Magic/Products?idProduct=824801&referrer=scryfall&utm_campaign=card_prices&utm_medium=text&utm_source=scryfall",
+        "cardhoarder": "https://www.cardhoarder.com/cards/140459?affiliate_id=scryfall&ref=card-profile&utm_campaign=affiliate&utm_medium=card&utm_source=scryfall"
+      }
+    },
+    "ja": {
+      "object": "card",
+      "id": "a05223c0-21f2-464e-9b57-5f12f823deee",
+      "oracle_id": "6ad8011d-3471-4369-9d68-b264cc027487",
+      "lang": "ja",
+      "set": "fic",
+      "set_name": "Final Fantasy Commander",
+      "collector_number": "359",
+      "name": "Sol Ring",
+      "printed_name": "太陽の指輪",
+      "uri": "https://api.scryfall.com/cards/a05223c0-21f2-464e-9b57-5f12f823deee",
+      "games": [
+        "paper"
+      ],
+      "scryfall_uri": "https://scryfall.com/card/fic/359/ja/%E5%A4%AA%E9%99%BD%E3%81%AE%E6%8C%87%E8%BC%AA-(sol-ring)?utm_source=api",
+      "finishes": [
+        "nonfoil",
+        "foil"
+      ],
+      "prices": {
+        "usd": null,
+        "usd_foil": null,
+        "usd_etched": null,
+        "eur": null,
+        "eur_foil": null,
+        "tix": null
+      },
+      "released_at": "2025-06-13",
+      "image_uris": {
+        "small": "https://cards.scryfall.io/small/front/a/0/a05223c0-21f2-464e-9b57-5f12f823deee.jpg?1791275762",
+        "normal": "https://cards.scryfall.io/normal/front/a/0/a05223c0-21f2-464e-9b57-5f12f823deee.jpg?1791275762",
+        "large": "https://cards.scryfall.io/large/front/a/0/a05223c0-21f2-464e-9b57-5f12f823deee.jpg?1791275762",
+        "png": "https://cards.scryfall.io/png/front/a/0/a05223c0-21f2-464e-9b57-5f12f823deee.png?1791275762",
+        "art_crop": "https://cards.scryfall.io/art_crop/front/a/0/a05223c0-21f2-464e-9b57-5f12f823deee.jpg?1791275762",
+        "border_crop": "https://cards.scryfall.io/border_crop/front/a/0/a05223c0-21f2-464e-9b57-5f12f823deee.jpg?1791275762",
+        "thumb": "https://cards.scryfall.io/thumb/front/a/0/a05223c0-21f2-464e-9b57-5f12f823deee.webp?1791275762",
+        "grid": "https://cards.scryfall.io/grid/front/a/0/a05223c0-21f2-464e-9b57-5f12f823deee.webp?1791275762",
+        "display": "https://cards.scryfall.io/display/front/a/0/a05223c0-21f2-464e-9b57-5f12f823deee.webp?1791275762",
+        "art": "https://cards.scryfall.io/art/front/a/0/a05223c0-21f2-464e-9b57-5f12f823deee.webp?1791275762",
+        "crop": "https://cards.scryfall.io/crop/front/a/0/a05223c0-21f2-464e-9b57-5f12f823deee.webp?1791275762",
+        "jpeg": "https://cards.scryfall.io/normal/front/a/0/a05223c0-21f2-464e-9b57-5f12f823deee.jpg?1791275762"
+      },
+      "layout": "normal",
+      "legalities": {
+        "standard": "not_legal",
+        "future": "not_legal",
+        "historic": "not_legal",
+        "timeless": "not_legal",
+        "gladiator": "not_legal",
+        "pioneer": "not_legal",
+        "modern": "not_legal",
+        "legacy": "banned",
+        "pauper": "not_legal",
+        "vintage": "restricted",
+        "penny": "not_legal",
+        "commander": "legal",
+        "oathbreaker": "banned",
+        "standardbrawl": "not_legal",
+        "brawl": "not_legal",
+        "competitivebrawl": "not_legal",
+        "alchemy": "not_legal",
+        "paupercommander": "not_legal",
+        "duel": "banned",
+        "oldschool": "not_legal",
+        "premodern": "not_legal",
+        "predh": "legal",
+        "tlr": "banned"
+      },
+      "color_identity": [],
+      "mana_cost": "{1}",
+      "cmc": 1.0,
+      "type_line": "Artifact",
+      "oracle_text": "{T}: Add {C}{C}.",
+      "purchase_uris": {
+        "tcgplayer": "https://partner.tcgplayer.com/c/4931599/1830156/21018?subId1=api&u=https%3A%2F%2Fwww.tcgplayer.com%2Fsearch%2Fmagic%2Fproduct%3FproductLineName%3Dmagic%26q%3DSol%2BRing%26view%3Dgrid",
+        "cardmarket": "https://www.cardmarket.com/en/Magic/Products/Search?referrer=scryfall&searchString=Sol+Ring&utm_campaign=card_prices&utm_medium=text&utm_source=scryfall",
+        "cardhoarder": "https://www.cardhoarder.com/cards?affiliate_id=scryfall&data%5Bsearch%5D=Sol+Ring&ref=card-profile&utm_campaign=affiliate&utm_medium=card&utm_source=scryfall"
+      }
+    }
+  }
+}

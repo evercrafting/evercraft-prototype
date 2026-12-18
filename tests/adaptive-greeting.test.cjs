@@ -5,8 +5,9 @@ const vm=require("node:vm");
 
 const app=readFileSync("app.js","utf8");
 const source=app.slice(app.indexOf("const homeGreetingGroups="),app.indexOf("function updateHomeGreeting"));
+const adopted=app.slice(app.indexOf("function commanderAdoptedDeck("),app.indexOf("function commanderDeckContext("));
 const key="evercraft:home-greeting:v1";
-function fixture({local=new Map(),session=new Map(),hour=10,roll=.3,index=0,name="",stateName=name?"signed-in":"signed-out",existing=false,disabled=false}={}){
+function fixture({local=new Map(),session=new Map(),hour=10,roll=.3,index=0,name="",stateName=name?"signed-in":"signed-out",existing=false,editedStarter=false,disabled=false}={}){
  const state={hour,roll,index,name,stateName,existing};
  const storage=map=>({
    getItem(k){if(disabled)throw Error("denied");return map.get(k)||null},
@@ -16,8 +17,9 @@ function fixture({local=new Map(),session=new Map(),hour=10,roll=.3,index=0,name
  let pick=0; math.random=()=>pick++===0?state.roll:state.index;
  const ctx=vm.createContext({Math:math,Date:class{getHours(){return state.hour}},
   window:{localStorage:storage(local),sessionStorage:storage(session),EvercraftAccount:{snapshot:()=>({state:state.stateName,name:state.name})}},
-  h:{decks:existing?{d:{kind:"personal"}}:{sample:{kind:"sample"}}}});
- const get=vm.runInContext(source+";({homeGreetingForSession,homeGreetingBand,homeGreetingGroups})",ctx);
+  N:{sample:{plains:2}},deckSaveRecord:value=>!!value&&typeof value==="object"&&!Array.isArray(value),
+  h:{decks:editedStarter?{gandalf:{id:"gandalf",kind:"sample",cards:{plains:3}}}:existing?{d:{kind:"personal"}}:{sample:{kind:"sample"}}}});
+ const get=vm.runInContext(adopted+source+";({homeGreetingForSession,homeGreetingBand,homeGreetingGroups})",ctx);
  return {state,read:()=>JSON.parse(JSON.stringify(get.homeGreetingForSession())),band:get.homeGreetingBand,groups:get.homeGreetingGroups};
 }
 test("55 short composed greetings span all groups and device-time boundaries",()=>{
@@ -76,4 +78,8 @@ test("denied or invalid browser storage does not break the Home caption",()=>{
  assert.equal(f.read().text,"Good evening");
  const corrupt=new Map([[key,'{"__proto__":true}']]);
  assert.equal(fixture({local:corrupt,session:new Map(corrupt)}).read().text,"Welcome to EverCraft");
+});
+
+test("saved starter card edits use the returning guest greeting",()=>{
+ assert.equal(fixture({hour:10,editedStarter:true}).read().text,"Good morning");
 });

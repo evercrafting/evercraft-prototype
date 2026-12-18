@@ -264,8 +264,8 @@
   }
   body.has-dock.chrome main.screen,
   body.has-dock #listmain {
-    padding-bottom: calc(var(--dockh, 80px) + 16px);
-    scroll-padding-bottom: calc(var(--dockh, 80px) + 16px);
+    padding-bottom: calc(var(--dockh, 80px) + 16px + var(--ec-installed-scroll-end-reserve, 0px));
+    scroll-padding-bottom: calc(var(--dockh, 80px) + 16px + var(--ec-installed-scroll-end-reserve, 0px));
   }
   #dock {
     background: transparent;
@@ -675,6 +675,10 @@ body.chrome .cards-surface::before,body.chrome .cards-surface::after{
 
 /* One artwork surface keeps the Decklist title and controls visually connected. */
 #listmain .decklist-head-stack{position:sticky;top:0;z-index:20}
+/* A short landscape viewport needs room for the cards, not a full pinned hero. */
+@media (orientation:landscape) and (max-height:500px){
+  #listmain .decklist-head-stack{position:relative;z-index:auto}
+}
 body.chrome .list-chrome{position:relative;background:var(--bg)}
 .decklist-return{display:none}
 @media(max-width:700px){
@@ -1376,6 +1380,11 @@ details.synergy-candidates{
 .tool-workspace .racts > .btn svg{flex:none}
 .tool-workspace #rcards .hint{margin-bottom:0}
 .tool-workspace .stk-h{flex-wrap:wrap}
+.tool-workspace .stk .stk-action{
+  min-inline-size:0;max-inline-size:100%;white-space:normal;overflow-wrap:anywhere;
+}
+.tool-workspace .stk :is(.next,.fu) > .prow{flex-wrap:wrap}
+.tool-workspace .stk .next .stk-action{flex:1 1 min(100%,14rem)}
 .tool-workspace .tools-credits{max-width:704px}
 
 .tool-workspace-stack #stkap{padding-inline-start:10px}
@@ -1447,7 +1456,7 @@ details.synergy-candidates{
 #ptext{font-size:16px;line-height:1.5;min-height:175px}
 .import-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .import-actions>.btn{min-height:44px}
-.import-actions>.pri{flex:1}
+.import-actions>:is(.pri,.ec-action--consequential){flex:1}
 #import-check{white-space:nowrap}
 #pprev{scroll-margin-top:calc(var(--glass-bar-height) + 12px)}
 .import-status{margin-top:14px;color:var(--soft)}
@@ -1541,6 +1550,7 @@ html:has(.adder){overscroll-behavior-x:none}
 .ad-t h2{font-size:21px;letter-spacing:-.025em;line-height:1.18}
 .adder .ad-t small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:13px}
 .ad-count{flex:none;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--soft);font-size:12px;font-variant-numeric:tabular-nums}
+.ad-count.warn{color:var(--warn)}
 .ad-controls{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:8px}
 .adder .ad-s{margin:0;min-width:0;min-height:46px;padding-inline:12px;gap:9px;background:var(--bg);border-color:var(--line)}
 
@@ -1610,7 +1620,7 @@ html:has(.adder){overscroll-behavior-x:none}
 html[data-notification-pointer] .notify-bell:focus-visible{outline:none}
 
 .notify-dot{position:absolute;right:7px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--ec-state-info,#80b3e4);box-shadow:0 0 0 2px var(--bg)}
-.sheet.notification-sheet{
+.sheet[data-sheet-motion="notifications"]{
   inset:0;
   max-width:none;
   max-height:none;
@@ -2217,13 +2227,30 @@ body .ec-notice.ec-notice-controls { padding-block:5px; padding-inline-end:5px; 
 .ec-notice-controls .ec-notice-copy { flex:1 1 105px }
 body .ec-notice.ec-notice-important { border-color:#e9c68450 }
 body .ec-notice.success-toast { padding:9px 13px; border-radius:999px }
+body .ec-notice.ec-notice-compact-success {
+  inline-size:max-content; max-inline-size:min(430px,calc(100% - var(--notice-start) - var(--notice-end)));
+  gap:8px; padding:8px 12px; color:var(--ec-state-success);
+  --ec-glass-opacity:.87; --ec-glass-edge:transparent;
+  border:0; outline:0; border-radius:1.35em; box-shadow:0 5px 18px #0004;
+}
+body .ec-notice[data-notice-tone=warning] :is(.ec-notice-icon,.ec-notice-title){color:var(--warn)}
+body .ec-notice[data-notice-tone=error] :is(.ec-notice-icon,.ec-notice-title){color:var(--neg)}
+body .ec-notice.success-toast .ec-notice-title{color:var(--ec-state-success)}
+body .ec-notice-compact-success.ec-notice-controls {padding:4px 5px 4px 12px}
+.ec-notice-compact-success.ec-notice-controls .ec-notice-copy{flex:0 1 auto}
+.ec-notice-compact-success .ec-notice-actions{max-inline-size:100%;flex-wrap:wrap}
+.ec-notice-compact-success .ec-notice-actions .btn{background:transparent;border-color:transparent;color:var(--text)}
+.ec-notice-compact-success .ec-notice-open-deck{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding-inline:6px;color:var(--text);text-underline-offset:.18em}
+.ec-notice-compact-success .ec-notice-open-deck:focus-visible{outline:2px solid var(--ec-input-focus);outline-offset:-3px}
+.ec-notice-compact-success .ec-notice-actions .btn:focus-visible{outline:2px solid var(--ec-input-focus);outline-offset:-3px}
 .ec-notice-icon { flex:0 0 19px; display:grid; place-items:center; color:var(--ec-state-info) }
 .success-toast .ec-notice-icon { color:var(--ec-state-success) }
 .ec-notice-icon svg,.ec-notice-close svg { width:17px; height:17px }
 .ec-notice-important .ec-notice-icon { color:#e8c88d }
 .ec-notice-copy { min-width:0 }
-/* Keep the compact artwork-save confirmation intact even at fractional widths. */
-.ec-notice-compact-save .ec-notice-copy { flex:none; white-space:nowrap; overflow-wrap:normal }
+/* Keep short labels at intrinsic width while letting enlarged/long text wrap. */
+.ec-notice-compact-success .ec-notice-copy { flex:0 1 auto; min-inline-size:0; white-space:normal; overflow-wrap:anywhere }
+.ec-notice-compact-success .ec-notice-icon { flex-basis:17px }
 .ec-notice-title { font-weight:640 }
 .ec-notice-title b { font-weight:inherit }
 .ec-notice-detail { display:block; margin-top:2px; color:#d0d3d6; font-size:.8125rem }
@@ -2328,13 +2355,6 @@ body .ec-notice[inert] { pointer-events:none }
 }
 .sheet.picker:has(#pkprev) .pk-foot { padding-top:7px }
 
-/* The close glyph is quiet without shrinking its 44 px target. */
-.viewer .v-top .v-close,.lb .lb-x {
-  width:44px;height:44px;background:#14181b38;border:1px solid #ffffff14;
-  color:#d6d8da;border-radius:16px;display:grid;place-items:center;
-}
-.viewer .v-top .v-close svg,.lb .lb-x svg{width:17px;height:17px}
-.viewer .v-top .v-close:focus-visible,.lb .lb-x:focus-visible{outline:2px solid var(--chrome-accent);outline-offset:2px}
 .v-content,.lb-stage{transform-origin:50% 0}
 .viewer.is-card-pulling .v-content{will-change:transform}
 .viewer[data-artwork-frozen] .slot .hi,.viewer .hi[data-transition-returned]{transition:none}
@@ -2364,21 +2384,21 @@ body .ec-notice[inert] { pointer-events:none }
 }
 /* The shared primary and contextual dock controls never own a filter.
    Keep the same glass tint, radius and blur budget on a paint-only plane. */
-#dock .cap-in{position:relative;isolation:isolate;background:none}
+:is(#dock .cap-in,#dock .ub-in){position:relative;isolation:isolate;background:none}
 body .ec-notice{isolation:isolate;background:none}
-:is(#dock .cap-in,body .ec-notice)::before{
+:is(#dock .cap-in,#dock .ub-in,body .ec-notice)::before{
   content:"";position:absolute;inset:0;z-index:var(--shell-local-material);
   border-radius:inherit;pointer-events:none;
   background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),var(--ec-glass-opacity,var(--ec-glass-tint)));
 }
 @supports ((backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px))){
-  :is(#dock .cap-in,body .ec-notice)::before{
+  :is(#dock .cap-in,#dock .ub-in,body .ec-notice)::before{
     -webkit-backdrop-filter:blur(var(--ec-glass-blur,var(--ec-glass-diffusion))) saturate(var(--ec-glass-saturation))!important;
     backdrop-filter:blur(var(--ec-glass-blur,var(--ec-glass-diffusion))) saturate(var(--ec-glass-saturation))!important;
   }
 }
 @media (prefers-reduced-transparency:reduce){
-  :is(#dock .cap-in,body .ec-notice)::before{
+  :is(#dock .cap-in,#dock .ub-in,body .ec-notice)::before{
     background:var(--bg2);
     -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
   }
@@ -2415,11 +2435,11 @@ body .ec-notice{isolation:isolate;background:none}
     backdrop-filter:var(--shell-surface-filter,var(--shell-surface-budget,blur(14px) saturate(1.08)));
   }
 }
-.sheet-bg:has(+.notification-sheet){
+.sheet-bg:has(+.sheet[data-sheet-motion="notifications"]){
   background:rgba(var(--bg-rgb),.95);
   animation:none;
 }
-.sheet.notification-sheet{
+.sheet[data-sheet-motion="notifications"]{
   --ec-glass-opacity:.82;
   opacity:1;
 }
@@ -2430,10 +2450,15 @@ body .ec-notice{isolation:isolate;background:none}
     backdrop-filter:none!important;
   }
 }
-/* The address move notice sits on the body outside the app focus lock. It must
-   never cover an active confirmation or remain reachable inside a modal. */
+/* The address move notice is outside the app. Suspend it while a modal,
+   Help form, Decklist, or Card Directory needs the same space; do not dismiss it. */
 body:has(> .sheet[aria-modal="true"], > dialog[open], > #explore-layer[aria-modal="true"],
+  > #app > main:is(.help-feedback,.feedback-review,#listmain,.directory-page),
   > #app > .ec-context-save :is(.ec-context-save-bar[data-open],.ec-context-save-status[data-tone=success])) > #ec-move-notice{visibility:hidden}
+/* Short landscape Settings leaves the form controls clear, like other focused surfaces. */
+@media (orientation:landscape) and (max-height:500px){
+  body:has(> #app > main > .settings-subpage) > #ec-move-notice{visibility:hidden}
+}
 /* During pulls and under another overlay, keep the tint but stop resampling.
    The relative DOM order is intentional for both native and custom portals. */
 body>[data-shell-overlay]:has(~[data-shell-overlay]:not(dialog),~dialog[open]),
@@ -2442,14 +2467,14 @@ body>[data-shell-overlay]:has(~[data-shell-overlay]:not(dialog),~dialog[open]),
 .viewer:is(.v-dismissing,.is-card-pulling,.lb-source-fading),
 .sheet .card-detail-panel{--shell-surface-filter:none}
 .drawer{box-shadow:12px 0 32px var(--ec-glass-depth)}
-#dock .cap-in{--ec-glass-opacity:.78;--ec-glass-blur:4px}
+:is(#dock .cap-in,#dock .ub-in){--ec-glass-opacity:.78;--ec-glass-blur:4px}
 body .ec-notice{--ec-glass-opacity:.73;--ec-glass-blur:7px}
 body .ec-notice.ec-notice-important{--ec-glass-edge:#e9c68450}
 .scan-price-result{--ec-glass-opacity:.70}
 .sc-panel:has(.scan-price-result){background:rgba(var(--bg-rgb),.46)}
 /* Smaller radius over scrolling content; never filter the active camera. */
 @media(pointer:coarse){
-  #dock .cap-in{--ec-glass-blur:3px}
+  :is(#dock .cap-in,#dock .ub-in){--ec-glass-blur:3px}
 }
 /* Do not composite competing backdrop filters during interactive pulls. */
 .viewer.v-dismissing .card-detail-panel,.viewer.is-card-pulling .card-detail-panel,
@@ -2603,6 +2628,10 @@ body.chrome .list-chrome .decklist-commander-art:has(> img[data-commander-cinema
   -webkit-backdrop-filter:blur(var(--ec-glass-diffusion)) saturate(var(--ec-glass-saturation));
   backdrop-filter:blur(var(--ec-glass-diffusion)) saturate(var(--ec-glass-saturation));
   box-shadow:0 12px 34px var(--ec-glass-depth),0 2px 9px rgba(0,0,0,.35)
+}
+@media (orientation:landscape) and (max-height:500px) and (max-width:1024px){
+  .magic-screen .magic-reminder-panel{max-height:min(56dvh,410px,var(--magic-reminder-room,410px))}
+  .magic-screen .magic-reminder-panel[data-magic-reminder-above]{top:auto;bottom:calc(100% + 8px)}
 }
 .magic-screen .magic-reminder-panel h2{font-size:17px;letter-spacing:-.015em}
 .magic-screen .magic-reminder-setting{
@@ -3035,9 +3064,51 @@ body.chrome #app>.bar:not(.over)+.primary-five.decks-screen .deck-masthead,
 
 /* Decklist tile actions are contextual; the artwork no longer reserves a toolbar row. */
 #listmain .gc>.gcb{bottom:5px;z-index:2;background:var(--bg)}
-#listmain .gc>.open{-webkit-touch-callout:none;user-select:none}
-.deck-card-actions-list{display:grid;gap:8px;padding:8px 0 2px}
-.deck-card-actions-list .btn{justify-content:flex-start;text-align:left;min-height:44px}
+/* Only interactive card tiles/art suppress native iOS selection and image callouts. */
+#decklist-results .gc,#decklist-results .gc *,
+:is(#pkgrid [data-pid],#cdstrip [data-cdp],#pkprev img,.cdsheet #cdimg img),
+:is(#pkgrid [data-pid],#cdstrip [data-cdp]) * {
+  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
+}
+#decklist-results .gc img,
+:is(#pkgrid [data-pid],#cdstrip [data-cdp]) img {-webkit-user-drag:none}
+.sheet.deck-card-actions[data-sheet-motion="notifications"]{
+  inset:auto 0 0;max-inline-size:min(100%,var(--appw,480px));margin-inline:auto;
+  max-block-size:min(92dvh,calc(100dvh - var(--sat,0px) - 8px));
+  padding-block-end:max(8px,var(--sab,0px));border:1px solid var(--ec-glass-edge);border-block-end:0;
+  border-radius:22px 22px 0 0;--ec-sheet-focus-ring:var(--ec-input-focus);
+}
+.sheet.deck-card-actions[data-sheet-motion="notifications"] .sheet-chrome.ec-sheet-chrome{
+  padding-block:1px 5px;
+  padding-inline:max(12px,env(safe-area-inset-left,0px)) max(8px,env(safe-area-inset-right,0px));
+}
+.sheet.deck-card-actions .sheet-scroll{
+  min-block-size:0;padding-block:0 2px;
+  padding-inline:max(12px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-right,0px));
+}
+.deck-card-actions .ec-card-quick-heading{display:flex;min-width:0;align-items:center;gap:10px}
+.deck-card-actions .ec-card-quick-heading .cardimg{
+  display:block;flex:none;inline-size:32px;block-size:auto;aspect-ratio:488/680;
+  border-radius:3px;object-fit:contain;
+}
+.deck-card-actions .ec-card-quick-identity{min-width:0}
+.deck-card-actions .ec-card-quick-identity h3{font-size:1rem;line-height:1.2}
+.deck-card-actions .ec-card-quick-identity small{font-size:.75rem;line-height:1.25;margin-top:2px}
+.deck-card-actions-list{display:grid;gap:0;padding:2px 0;border-block-start:1px solid var(--ec-glass-edge)}
+.ec-card-quick-action{
+  display:grid;grid-template-columns:18px minmax(0,1fr);align-items:center;gap:10px;
+  min-block-size:var(--ec-control-touch,44px);inline-size:100%;padding:5px 8px;
+  color:var(--text);text-align:start;font-size:.875rem;line-height:1.25;font-weight:550;
+  border-radius:var(--ec-control-radius,12px);overflow-wrap:anywhere;
+}
+.ec-card-quick-action:active{background:var(--ec-control-selected)}
+.ec-card-quick-action:focus-visible{outline:2px solid var(--ec-input-focus);outline-offset:-2px}
+.ec-card-quick-icon svg{inline-size:17px;block-size:17px}
+.ec-card-quick-icon{color:var(--muted)}
+.ec-card-quick-danger-zone{border-block-start:1px solid var(--ec-glass-edge);margin-top:2px;padding-top:2px}
+.ec-card-quick-remove,.ec-card-quick-remove .ec-card-quick-icon{
+  color:color-mix(in srgb,var(--neg) 84%,var(--bg));
+}
 
 .decklist-price-notes span{display:block}
 .decklist-price-notes span+span{margin-top:2px}
@@ -3153,6 +3224,7 @@ body.chrome #app>.bar:not(.over)+.primary-five.decks-screen .deck-masthead,
 #listmain .decklist-clear-find svg{width:15px;height:15px}
 #listmain .trow{gap:6px}
 #listmain .trow>.addbtn{margin-inline-start:0;padding-inline:9px}
+#listmain .trow>.deck-scan-trigger+.addbtn{margin-inline-start:2px}
 #listmain .decklist-jumpbar{
   padding:5px 12px 1px;
   background:var(--ec-card-browse-surface);
@@ -4170,7 +4242,7 @@ body:has(>.drawer[data-shell-overlay])>#dock{visibility:hidden}
   touch-action:none;
 }
 .sheet .sheet-chrome.ec-sheet-chrome{padding-block-end:6px;gap:0;min-height:0}
-.sheet.notification-sheet .sheet-chrome.ec-sheet-chrome{padding-block-start:var(--sat);padding-block-end:8px}
+.sheet[data-sheet-motion="notifications"] .sheet-chrome.ec-sheet-chrome{padding-block-start:var(--sat);padding-block-end:8px}
 .ec-pull-row,
 .sheet .sheet-chrome > .ec-pull-row,
 .discovery-selector-chrome > .ec-pull-row {
@@ -4198,7 +4270,7 @@ body:has(>.drawer[data-shell-overlay])>#dock{visibility:hidden}
 .discovery-selector-chrome>.pk-head{
   padding:0 max(14px,env(safe-area-inset-right)) 5px max(14px,env(safe-area-inset-left));
 }
-.sheet:not(.notification-sheet,.sheet-keyboard,.scratch-builder),
+.sheet:not([data-sheet-motion="notifications"],.sheet-keyboard,.scratch-builder),
 .discovery-deck-selector:not(.sheet-keyboard){
   max-height:min(92dvh,calc(100dvh - var(--sat,0px)));
 }
@@ -4562,7 +4634,7 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
     linear-gradient(180deg,#141415a3 0%,#14141500 calc(112px + var(--sat,0px)),#14141522 69%,#111112de 100%),
     radial-gradient(ellipse 57% 66% at 50% 49%,#15151500 16%,#13131481 70%,#101011ed 100%);
 }
-.lb .lb-x,.lb .lb-flip{background:#1a1a1ce8;border-color:#ffffff25;color:#f3efe7}
+.lb .lb-flip{background:#1a1a1ce8;border-color:#ffffff25;color:#f3efe7}
 @media(prefers-reduced-transparency:reduce){.lb-atmosphere:not([hidden]){opacity:.15}}
 
 /* No filter on the foreground or live page. Haze is painted on the backdrop;
@@ -5179,10 +5251,11 @@ body.has-dock .ec-context-save{--context-dock-height:var(--dockh,80px)}
   transition:opacity var(--context-save-motion) ease,transform var(--context-save-motion) ease;
 }
 .ec-context-save-status[data-tone]{opacity:1;transform:none}
+/* The shared toast paints the confirmation; this is the profile live region. */
 .ec-context-save-status[data-tone=success]{
-  color:var(--ec-state-success);transition-delay:var(--context-save-motion);
+  inline-size:1px;block-size:1px;padding:0;border:0;clip-path:inset(50%);
+  overflow:hidden;white-space:nowrap;pointer-events:none;
 }
-.ec-context-save-status[data-tone=success]::before{content:"✓";margin-inline-end:.45em}
 .ec-context-save-status[data-tone=error]{inset-block-end:calc(100% + 6px)}
 @media(prefers-reduced-motion:reduce){.ec-context-save{--context-save-motion:0ms}}
 .profile-privacy-heading,.settings-hub h2.h3{
@@ -5337,6 +5410,7 @@ body.has-dock .ec-context-save{--context-dock-height:var(--dockh,80px)}
 .settings-budget-options input:checked+span{background:var(--ec-control-selected);color:var(--ec-state-info);box-shadow:inset 0 0 0 1px var(--ec-state-info);font-weight:650}
 .settings-budget-options input:focus-visible+span{outline:2px solid var(--chrome-accent-h);outline-offset:-2px}
 .settings-hub [data-account-setting="status"][data-tone="confirmed"]{color:var(--ec-state-success)}
+.settings-hub [data-account-setting="status"][data-tone="shared-success"]{position:absolute;inline-size:1px;block-size:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .settings-about{text-align:center;padding-block:10px 16px}
 .settings-brand{display:block;width:min(46vw,155px);height:auto;margin:6px auto 12px}
 .settings-about details{text-align:start}
@@ -5432,3 +5506,249 @@ body.has-dock .ec-context-save{--context-dock-height:var(--dockh,80px)}
 }
 .feedback-form .feedback-submit:active{background:var(--ec-control-selected)}
 .feedback-review .feedback-form input[type=file].vh{min-height:0}
+
+/* The exact-printing picker reuses shared actions; its scroll never owns the action bar. */
+.sheet.exact-printing-picker:has(#pkprev){
+  padding:7px max(12px,env(safe-area-inset-right,0px)) calc(8px + var(--sab,0px)) max(12px,env(safe-area-inset-left,0px));
+}
+.exact-printing-picker .sheet-scroll{
+  display:flex;flex-direction:column;min-width:0;overflow:hidden;padding-top:4px;
+}
+.exact-printing-picker .pk-list{
+  flex:1 1 auto;min-width:0;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;margin:8px 0 0;padding:0 0 8px;
+}
+.exact-printing-picker .pk-filter{margin:8px 0 0;padding-inline:0}
+.sheet.exact-printing-picker:has(#pkprev) .pk-foot{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:8px;
+  margin:0;padding:8px 0 0;border:0;background:none;
+}
+.exact-printing-picker .pk-foot .btn{
+  min-width:0;min-height:var(--ec-control-touch,44px);padding:3px 6px;font-size:.875rem;line-height:1.2;white-space:normal;
+}
+.exact-printing-picker .pk-foot .adder-printing-status{
+  grid-column:1/-1;min-width:0;overflow-wrap:anywhere;
+}
+@media(max-width:680px),(max-width:1024px) and (max-height:500px){
+  .sheet.exact-printing-picker:has(#pkprev){
+    height:100dvh;max-height:100dvh;max-width:none;border:0;border-radius:0;padding-top:max(7px,var(--sat,0px));
+  }
+  .exact-printing-picker .sheet-chrome{min-width:0}
+}
+/* Keep all preview, finish, and filtering controls reachable on short screens. */
+@media(max-height:560px){
+  .exact-printing-picker .sheet-scroll{display:block;overflow-y:auto;overflow-x:hidden}
+  .exact-printing-picker .pk-list{overflow:visible}
+}
+
+/* Use the available short landscape sheet height so the deck action stays reachable. */
+@media (orientation:landscape) and (max-height:400px) {
+  .discovery-deck-selector:not(.sheet-keyboard) > .discovery-selector-frame {
+    max-height:min(640px,calc(92dvh - 1px),calc(100dvh - var(--sat,0px) - 1px));
+  }
+  .discovery-selector-frame .search { margin-block:2px 4px }
+  .discovery-selector-frame footer {
+    padding-block:4px max(4px,var(--sab,env(safe-area-inset-bottom,0px)));
+  }
+  .discovery-selector-frame footer p { min-width:0;overflow-wrap:anywhere }
+}
+
+/* Choose a Printing uses the same graphite action and selected tokens as the Directory. */
+.sheet.exact-printing-picker:has(#pkprev) {
+  box-shadow:none;padding-block-end:max(6px,var(--sab,0px));
+}
+.sheet.exact-printing-picker:has(#pkprev) #pkprev {
+  padding:6px 0;margin-block-start:3px;border-color:transparent;background:transparent;box-shadow:none;
+}
+.sheet.exact-printing-picker:has(#pkprev) :is(.pk-filter > button,#pkprev .fin > button) {
+  border-color:var(--ec-glass-edge);background:var(--ec-graphite-action);color:var(--text);
+}
+.sheet.exact-printing-picker:has(#pkprev) :is(.pk-filter > button[aria-pressed="true"],#pkprev .fin > button[aria-checked="true"]) {
+  border-color:transparent;background:var(--ec-control-selected);
+}
+.sheet.exact-printing-picker:has(#pkprev) #pkgrid > button {
+  border-width:1px;border-color:transparent;background:transparent;
+}
+.sheet.exact-printing-picker:has(#pkprev) #pkgrid > button[aria-pressed="true"] {
+  border-color:var(--ec-glass-edge);background:var(--ec-control-selected);
+}
+.sheet.exact-printing-picker:has(#pkprev) > .pk-foot {padding-block-start:5px;border:0;background:transparent}
+.exact-printing-picker :is(.pk-current,#pkuse)[hidden] {display:none}
+.exact-printing-picker .pk-current {
+  min-block-size:var(--ec-control-touch,44px);display:grid;place-items:center;text-align:center;
+  color:var(--text);font-size:.875rem;font-weight:650;min-inline-size:0;overflow-wrap:anywhere;
+}
+.exact-printing-picker .pk-fin-readout {display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--text);min-height:28px}
+.exact-printing-picker :is(.pk-filter > button,#pkprev .fin > button,#pkgrid > button):focus-visible {
+  outline:2px solid var(--chrome-accent);outline-offset:-2px;
+}
+.sheet.exact-printing-picker[data-shell-overlay] {
+  --ec-glass-opacity:1;
+  --shell-surface-filter:none;
+}
+.sheet.exact-printing-picker #pkprev .tcgi {
+  color:var(--text);border-color:var(--ec-glass-edge);background:var(--ec-graphite-action);
+}
+.sheet.exact-printing-picker #pkprev .tcgi:focus-visible {
+  outline:2px solid var(--chrome-accent);outline-offset:-2px;
+}
+
+/* Long dialogs announce their title on entry without painting focus around Close.
+   Real keyboard navigation still gets a visible shared Glacier focus indicator. */
+dialog .ec-dialog-entry-heading:focus{outline:none}
+dialog:is(.discovery-deck-selector,.feedback-review) button.ec-sheet-close{
+  --ec-sheet-focus-ring:var(--ec-input-focus);
+}
+
+/* New Deck keeps one shared header and footer; only the useful content scrolls. */
+.newdeck .create-deck-heading {margin:0;padding:0 0 5px}
+.newdeck .create-deck-options {gap:6px}
+.newdeck .create-deck-option {
+  min-height:58px;gap:9px;padding:6px 8px;border-color:transparent;
+  background:var(--ec-graphite-action);color:var(--text);
+}
+.newdeck .create-deck-option small {color:var(--muted)}
+.newdeck .create-deck-option .create-deck-icon,
+.scratch-builder .scratch-head .create-deck-icon {width:32px;height:32px;background:none;border:0;color:var(--text)}
+.sheet.scratch-builder.new-deck-gesture {
+  padding:0 max(12px,env(safe-area-inset-right,0px)) calc(6px + var(--sab,0px)) max(12px,env(safe-area-inset-left,0px));
+}
+.scratch-builder.new-deck-gesture .grab {display:block}
+
+.scratch-builder.new-deck-gesture .sheet-chrome > .scratch-head {
+  grid-template-columns:32px minmax(0,1fr) 44px;gap:6px;padding:0 0 4px;
+}
+.scratch-builder.new-deck-gesture .scratch-head h3 {min-width:0;margin:0;overflow-wrap:anywhere}
+.scratch-builder.new-deck-gesture .scratch-form {
+  gap:7px;padding:2px 0 0;border:0;background:none;border-radius:0;min-width:0;
+}
+.scratch-builder.new-deck-gesture .scratch-label {margin:0}
+.scratch-builder.new-deck-gesture .ndc {
+  gap:8px;padding:6px 8px;border-color:transparent;background:var(--ec-graphite-action);
+}
+.scratch-builder.new-deck-gesture .sr {min-width:0}
+.scratch-builder.new-deck-gesture .sr-t {min-width:0;overflow-wrap:anywhere}
+.scratch-builder .scratch-art {width:40px;aspect-ratio:146/204;flex:none;overflow:hidden;border-radius:6px}
+.scratch-builder .ndc>.scratch-art {width:52px}
+.scratch-builder .scratch-art :is(img,.img-fallback) {display:block;width:100%;height:100%;object-fit:contain}
+.scratch-builder .scratch-art .img-fallback {
+  background:var(--ec-graphite-action);font-size:8px;line-height:1;overflow-wrap:anywhere
+}
+.scratch-builder .scratch-art .img-fallback small {display:none}
+.scratch-builder.new-deck-gesture .scratch-scan {margin-bottom:2px}
+.scratch-builder.new-deck-gesture .scratch-actions {margin-top:0;padding-top:6px}
+.scratch-builder.new-deck-gesture .scratch-actions .btn {min-height:44px}
+@media(max-width:680px),(max-width:1024px) and (max-height:500px){
+  .sheet.scratch-builder.new-deck-gesture {max-width:none}
+}
+.scratch-builder[data-compact-deck-flow] .sheet-scroll {overflow-y:auto;overscroll-behavior:contain}
+.scratch-builder[data-compact-deck-flow] :is(.scratch-form,#nd-search:not([hidden]),#ndres){
+  flex:none;overflow:visible;
+}
+@media(max-height:400px){
+  .scratch-builder.new-deck-gesture .sheet-scroll {overflow-y:auto;overscroll-behavior:contain}
+  .scratch-builder.new-deck-gesture :is(.scratch-form,#nd-search:not([hidden]),#ndres){
+    flex:none;overflow:visible;
+  }
+}
+
+/* The Import hash owns a real sheet; keep Library/Home mounted behind the backdrop. */
+.sheet.import-route-sheet>.sheet-chrome {
+  padding-inline:max(12px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-right,0px));
+}
+.sheet.import-route-sheet>.sheet-scroll {
+  padding:0 0 calc(10px + var(--sab,0px));overscroll-behavior:contain;
+  touch-action:pan-y;
+}
+.import-route-sheet .pk-head {margin-inline:auto;max-width:640px;padding-inline:0}
+.import-route-sheet .pk-head h1 {font-size:1.3rem;letter-spacing:-.025em;margin:0}
+.import-route-sheet .import-deck {padding-top:3px}
+.import-route-sheet .import-source {padding:0;border:0;background:none;box-shadow:none}
+.import-route-sheet .import-heading {margin:3px 0 8px}
+.import-route-sheet .import-heading label {font-size:1rem}
+.import-route-sheet .import-heading p {margin-top:3px}
+.import-route-sheet .ptext {min-height:110px}
+.import-route-sheet .import-extras {margin:8px 0 10px}
+.import-route-sheet .import-extras summary {list-style:none;display:flex;gap:6px;align-items:center;min-height:44px}
+.import-route-sheet .import-extras summary::-webkit-details-marker {display:none}
+.import-route-sheet .import-extras summary>svg {width:16px;height:16px;flex:none}
+.import-route-sheet .import-extras[open]>summary>svg {transform:rotate(90deg)}
+.import-route-sheet .import-actions {gap:8px}
+.deck-creation-scanner .sc-top {
+  display:grid;grid-template-columns:minmax(0,auto) 1fr 44px;gap:0 6px;
+  padding-top:var(--sat,0px);
+}
+.deck-creation-scanner .sc-top .ec-pull-row {grid-column:1/-1;grid-row:1}
+.deck-creation-scanner .sc-top .ec-sheet-close {grid-column:3;grid-row:2}
+.deck-creation-scanner .sc-top b {grid-column:2;grid-row:2;text-align:center;min-width:0;overflow-wrap:anywhere}
+.deck-creation-scanner .sc-top button:not(.ec-sheet-close) {grid-column:1;grid-row:2}
+
+/* Keep the editor's lower controls from reading through a media chooser. */
+.sheet.profile-menu[data-shell-overlay] {
+  --ec-glass-opacity:1;
+  --shell-surface-filter:none;
+}
+.profile-menu .profile-giphy-more[hidden] {display:none}
+
+/* The draft toolbar and dock share the same paint and stack as siblings;
+   the existing dock observer reserves their combined, content-sized height. */
+#dock .ub{
+  padding-inline:max(12px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-right,0px));
+}
+#dock .ub-in{
+  box-sizing:border-box;min-block-size:58px;max-inline-size:400px;
+  gap:4px;padding:6px 8px 6px 12px;
+  border-radius:var(--ec-control-radius-wide);
+  border-color:var(--ec-glass-edge);
+  box-shadow:0 8px 24px rgba(var(--shadow-rgb),.32);
+}
+#dock .ub .unsaved{line-height:1.25;overflow-wrap:anywhere}
+#dock .ub .unsaved b{font-size:.8125rem}
+#dock .ub .unsaved span{font-size:.75rem}
+#dock .ub .ec-action{
+  flex:none;min-inline-size:var(--ec-control-touch);min-block-size:var(--ec-control-touch);
+  padding:6px 10px;font-size:.8125rem;line-height:1.2;border-radius:var(--ec-control-radius);
+}
+#dock .ub .ec-action--secondary:not(:active){border-color:transparent;background:transparent}
+#dock .ub .ec-action:focus-visible{outline:2px solid var(--ec-input-focus);outline-offset:-3px}
+
+/* Floating dismiss and directional controls. Keep the host feature's
+   placement/visibility, DOM focus, and gestures; only share the control paint. */
+:is(.ec-floating-control,#staging-friends :is(.social-exit,.chat-viewer button[aria-label="Close attachment"],.emoji-head button[aria-label="Close emoji picker"],.chat-reply button[aria-label="Cancel reply"])) {
+  --ec-floating-ink:#f3efe7;
+  --ec-floating-glass:rgb(25 28 31 / 82%);
+  inline-size:44px;block-size:44px;min-inline-size:44px;min-block-size:44px;
+  box-sizing:border-box;padding:0;border:0;border-radius:50%;
+  background:var(--ec-floating-glass);box-shadow:none;filter:none;color:var(--ec-floating-ink);
+  align-items:center;justify-items:center;justify-content:center;text-align:center;text-decoration:none;
+  -webkit-tap-highlight-color:transparent;
+  transition:scale .14s ease-out,background-color .14s ease-out;
+}
+:is(.ec-floating-control,#staging-friends :is(.social-exit,.chat-viewer button[aria-label="Close attachment"],.emoji-head button[aria-label="Close emoji picker"],.chat-reply button[aria-label="Cancel reply"])) > svg {
+  display:block;inline-size:18px;block-size:18px;padding:0;border:0;background:none;
+  color:inherit;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;
+}
+:is(.ec-floating-control,#staging-friends :is(.social-exit,.chat-viewer button[aria-label="Close attachment"],.emoji-head button[aria-label="Close emoji picker"],.chat-reply button[aria-label="Cancel reply"])):focus:not(:focus-visible) {outline:none}
+:is(.ec-floating-control,#staging-friends :is(.social-exit,.chat-viewer button[aria-label="Close attachment"],.emoji-head button[aria-label="Close emoji picker"],.chat-reply button[aria-label="Cancel reply"])):focus-visible {
+  outline:2px solid var(--ec-input-focus,var(--chrome-accent));outline-offset:2px;
+}
+:is(.ec-floating-control,#staging-friends :is(.social-exit,.chat-viewer button[aria-label="Close attachment"],.emoji-head button[aria-label="Close emoji picker"],.chat-reply button[aria-label="Cancel reply"])):active:not(:disabled) {
+  scale:.94;background-color:rgb(40 44 48 / 88%);
+}
+/* Installed Social's versioned views still render text multiplication signs.
+   Keep their existing accessible names and callbacks while sharing the icon. */
+#staging-friends :is(.chat-viewer button[aria-label="Close attachment"],.emoji-head button[aria-label="Close emoji picker"],.chat-reply button[aria-label="Cancel reply"]) {
+  display:inline-grid;align-content:center;font-size:0;line-height:0;
+}
+#staging-friends :is(.chat-viewer button[aria-label="Close attachment"],.emoji-head button[aria-label="Close emoji picker"],.chat-reply button[aria-label="Cancel reply"])::after {
+  content:"";inline-size:18px;block-size:18px;grid-area:1/1;background:currentColor;pointer-events:none;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 6 12 12M18 6 6 18' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+@media (prefers-reduced-motion:reduce){
+  :is(.ec-floating-control,#staging-friends :is(.social-exit,.chat-viewer button[aria-label="Close attachment"],.emoji-head button[aria-label="Close emoji picker"],.chat-reply button[aria-label="Cancel reply"])) {transition:none}
+  :is(.ec-floating-control,#staging-friends :is(.social-exit,.chat-viewer button[aria-label="Close attachment"],.emoji-head button[aria-label="Close emoji picker"],.chat-reply button[aria-label="Cancel reply"])):active:not(:disabled){scale:none}
+}
+@media (forced-colors:active){
+  #staging-friends :is(.chat-viewer button[aria-label="Close attachment"],.emoji-head button[aria-label="Close emoji picker"],.chat-reply button[aria-label="Cancel reply"])::after {
+    forced-color-adjust:none;background:ButtonText;
+  }
+}

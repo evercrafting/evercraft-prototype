@@ -130,5 +130,11 @@ class RulesSyncPublicationTests(unittest.TestCase):
         self.assertEqual(actual, {"rules.json": OLD_RULES, "status.json": "{}", "format-observation.json": "old-format"})
 
 
+class PublishingRef(unittest.TestCase):
+    def test_publish_job_requires_the_protected_main_ref(self):
+        workflow=WORKFLOW.read_text()
+        self.assertRegex(workflow,r"(?m)^jobs:\n  publish:\n    if: github[.]ref == 'refs/heads/main'\n")
+
+
 if __name__ == "__main__":
     unittest.main()

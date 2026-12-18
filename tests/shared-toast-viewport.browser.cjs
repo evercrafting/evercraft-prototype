@@ -5,7 +5,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit",remote=process.env.EVERCRAFT
 (async()=>{
  const site=remote?{base:remote,close:async()=>{}}:await serveHomeScreen(()=>process.cwd());
  const proxy=remote&&process.env.HTTPS_PROXY?{proxy:{server:process.env.HTTPS_PROXY}}:{};
- const browser=await(wk?webkit.launch(proxy):chromium.launch({...proxy,executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
+ const browser=await(wk?webkit.launch({...proxy,executablePath:process.env.EC_WEBKIT}):chromium.launch({...proxy,executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
  try{
   const sizes=[[390,844,34],[320,640,28],[667,320,21],[1280,800,0]];
   for(const [width,height,inset] of sizes){
@@ -27,20 +27,36 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit",remote=process.env.EVERCRAFT
    page.setDefaultTimeout(17000);
    await page.clock.setFixedTime(new Date("2026-12-15T18:00:00Z"));
    await page.goto(site.base+"#/new/sl",{waitUntil:"domcontentloaded"});
-   if(remote)assert((await page.locator('meta[name="evercraft-shell-version"]').getAttribute("content")).endsWith("-toast-anchor1"));
+   if(remote){
+    assert(process.env.EVERCRAFT_EXPECT_SHELL,"require an exact shell version for production toast QA");
+    assert.equal(await page.locator('meta[name="evercraft-shell-version"]').getAttribute("content"),process.env.EVERCRAFT_EXPECT_SHELL);
+   }
    const reminder=page.locator('input[data-alert="secret_lair:doomsdrop"]').first();
    await reminder.check();
    const toast=page.locator(".toast.ec-notice");
    await toast.getByText("Release reminder saved",{exact:true}).waitFor();
    const geometry=await toast.evaluate(n=>{
     const r=n.getBoundingClientRect(),dock=document.querySelector("#dock .cap-in").getBoundingClientRect();
+    const title=n.querySelector(".ec-notice-title"),icon=n.querySelector(".ec-notice-icon");
+    const line=document.createRange();line.selectNodeContents(title);
+    const lines=new Set([...line.getClientRects()].map(box=>Math.round(box.top))).size;
+    const css=getComputedStyle(n),green=css.getPropertyValue("--ec-state-success").trim();
+    const probe=document.createElement("i");probe.style.color=green;n.append(probe);
+    const expected=getComputedStyle(probe).color;probe.remove();
     return {gap:dock.top-r.bottom,above:r.top>=0,left:r.left,right:r.right,
+      centered:Math.abs((r.left+r.right)/2-(visualViewport.offsetLeft+visualViewport.width/2)),
+      lines,ink:getComputedStyle(title).color,icon:getComputedStyle(icon).color,expected,
+      compact:n.classList.contains("ec-notice-compact-success"),border:css.borderTopWidth,
+      noAnimation:css.animationName==="none",check:!!icon.querySelector("svg"),
       blur:getComputedStyle(n).getPropertyValue("--ec-glass-blur").trim(),
       transparent:getComputedStyle(n).backgroundColor,
       dockHit:!!document.elementFromPoint(dock.x+dock.width/2,dock.y+dock.height/2)?.closest("#dock")};
    });
    assert(geometry.gap>=13&&geometry.gap<=15&&geometry.above&&geometry.left>=11&&geometry.right<=width-11,JSON.stringify({width,height,geometry}));
    assert(geometry.dockHit);assert.equal(geometry.blur,"7px");assert.equal(geometry.transparent,"rgba(0, 0, 0, 0)");
+   assert(geometry.centered<=1&&geometry.compact&&geometry.lines===1&&geometry.check&&geometry.noAnimation,JSON.stringify(geometry));
+   assert(geometry.expected&&geometry.ink===geometry.expected&&geometry.icon===geometry.expected,JSON.stringify(geometry));
+   assert.equal(geometry.border,"0px");
    assert(await page.evaluate(()=>JSON.parse(localStorage.ec5).feed.alerts["secret_lair:doomsdrop"]));
    if(width===390){
     await page.setViewportSize({width,height:height-170});
@@ -65,6 +81,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit",remote=process.env.EVERCRAFT
     });
     await page.locator("#ubsave").press("Enter");
     await toast.getByText("Couldn’t save",{exact:true}).waitFor();
+    assert(!(await toast.evaluate(n=>n.classList.contains("success-toast")||n.classList.contains("ec-notice-compact-success"))),"persistence failure is never rendered as a success");
     await toast.locator(".ec-notice-detail").evaluate(n=>{n.textContent="Unsaved test edits remain in this browser. ".repeat(25);});
     await toast.locator(".ec-notice-detail").evaluate(n=>{window.dispatchEvent(new Event("resize"));});
     await toast.locator("xpath=self::*[@data-notice-scrollable]").waitFor();

@@ -9,7 +9,7 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
 (async()=>{
  const image=await fs.readFile(path.join(root,'icon-192.png'));
  const engine=process.argv[2]==='webkit'?webkit:chromium;
- const browser=await engine.launch(engine===webkit?{}:{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
+ const browser=await engine.launch(engine===webkit?{executablePath:process.env.EC_WEBKIT}:{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});
  try{
   for(const width of engine===webkit?[320,390]:[360,412]){
    const device=devices[engine===webkit?'iPhone 13':'Pixel 7'];
@@ -102,7 +102,9 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
     assert.equal(await form.locator('.feedback-previews li').count(),1);
     assert.match(await description.inputValue(),/Synthetic multi-line/);
     await send.tap();
-    await form.getByText('Feedback submitted.',{exact:true}).waitFor();
+    await page.locator('.ec-notice.ec-notice-compact-success').filter({hasText:'Feedback submitted'}).waitFor();
+    await page.waitForFunction(()=>document.querySelector('[data-feedback-success]')?.textContent==='Feedback submitted');
+    assert.equal(await form.locator('[data-feedback-submit-status]').textContent(),'');
     assert.deepEqual(attempts[0],attempts[1],'unchanged retry has identical request and ID');
     assert.deepEqual(attempts[1].shots,[['keep.png','image/png']]);
     assert.deepEqual(Object.keys(attempts[1].context).sort(),['route','viewport']);

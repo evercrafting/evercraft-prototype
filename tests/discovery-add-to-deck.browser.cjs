@@ -18,7 +18,7 @@ function deck(id,cmd,cards){return {id,name:"Twin Deck",cmd:[cmd],cards:{[cmd]:1
 
 (async()=>{
  const server=await serveHomeScreen(()=>process.env.EVERCRAFT_DISCOVERY_BASELINE||process.cwd());
- const browser=await(engine==="webkit"?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
+ const browser=await(engine==="webkit"?webkit.launch({executablePath:process.env.EC_WEBKIT}):chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
  try{
   const context=await browser.newContext({...devices[engine==="webkit"?"iPhone 13":"Pixel 7"],viewport:{width:320,height:760},
     serviceWorkers:"block",reducedMotion:"reduce"});
@@ -148,16 +148,19 @@ function deck(id,cmd,cards){return {id,name:"Twin Deck",cmd:[cmd],cards:{[cmd]:1
   assert.equal(after.full.status,"draft");
   assert.deepEqual(after.full.tests,before.full.tests);
   assert.deepEqual(after.room,before.room);
-  const confirmation=detail.locator(".toast.ec-notice");
+  const confirmation=detail.locator(".toast.ec-notice.success-toast");
   await confirmation.waitFor();
   const contained=await confirmation.evaluate(el=>{
     const r=el.getBoundingClientRect(),host=el.parentElement.getBoundingClientRect();
     const undo=el.querySelector("button"),a=undo.getBoundingClientRect(),link=el.querySelector("a"),b=link.getBoundingClientRect();
     const hits=[document.elementFromPoint(a.x+a.width/2,a.y+a.height/2),document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)];
+    const title=document.createRange();title.selectNodeContents(el.querySelector(".ec-notice-title"));
     return {inBounds:r.top>=Math.max(0,host.top)-1&&r.bottom<=Math.min(visualViewport.height,host.bottom)+1,
-      reachable:undo.contains(hits[0])&&link.contains(hits[1])};
+      reachable:undo.contains(hits[0])&&link.contains(hits[1]),
+      touchSized:[a,b].every(rect=>rect.width>=44&&rect.height>=44),
+      oneLine:new Set([...title.getClientRects()].map(box=>Math.round(box.top))).size<=1};
   });
-  assert.deepEqual(contained,{inBounds:true,reachable:true});
+  assert.deepEqual(contained,{inBounds:true,reachable:true,touchSized:true,oneLine:true});
   await page.getByRole("button",{name:"Undo",exact:true}).tap();
   assert.deepEqual(await stash(),before);
   await launch.tap();

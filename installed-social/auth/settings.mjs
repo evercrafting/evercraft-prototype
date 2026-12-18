@@ -66,7 +66,7 @@ export function addAccountSettingsUI({window,account,settings}){
     };
     const perform=async(button,fn,onSuccess,failure)=>{
       if(!alive()||button.disabled)return;
-      button.disabled=true;tell('Working…');
+      button.disabled=true;window.EvercraftSuccessNotice?.dismiss(status);tell('Working…');
       try{await fn();if(alive())onSuccess()}
       catch{tell(failure)}
       finally{if(alive())button.disabled=false}
@@ -83,7 +83,11 @@ export function addAccountSettingsUI({window,account,settings}){
           if(!alive())throw Error('Account changed');
           verifiedAlerts=persisted;
           if(keys.some(key=>persisted[key]!==desired[key]))throw Error('Settings could not be confirmed');
-        },()=>tell('Saved notification preferences.','confirmed'),'Couldn’t confirm your notification preferences. Check the switches before retrying.');
+        },()=>{
+          if(window.EvercraftSuccessNotice?.settingsSaved(status)){
+            status.dataset.tone='shared-success';
+          }else tell('Saved notification preferences.','confirmed');
+        },'Couldn’t confirm your notification preferences. Check the switches before retrying.');
         if(alive())paintAlerts(verifiedAlerts);
       }finally{
         if(alive())for(const key of keys)alerts[key].disabled=false;

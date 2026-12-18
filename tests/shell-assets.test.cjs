@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const { createHash } = require("node:crypto");
 const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -52,6 +53,18 @@ test("the worker precaches the exact shell scripts and stylesheet", () => {
   const assets=workerAssets(worker);
   checkPins(html, assets);
   assert(!assets.some(asset=>/game-night-coach|ask-caesar/.test(asset)), "Dormant companion assets must not be cached");
+});
+
+test("the installed dock override follows the base stylesheet and is precached once", () => {
+  const addons = [...html.matchAll(/href="(installed-dock-viewport\.css\?v=[1-9]\d*)"/g)];
+  assert.equal(addons.length,1,"exactly one versioned installed dock stylesheet");
+  const addon=addons[0][1];
+  const base = html.indexOf('href="styles.css?v=');
+  const overlay = html.indexOf('href="' + addon + '"');
+  assert(base >= 0 && overlay > base, "load the override after the shared dock");
+  assert.equal(html.split('href="' + addon + '"').length - 1, 1);
+  assert.deepEqual(Array.from(workerAssets(worker).filter(asset => asset.split("?")[0] === addon.split("?")[0])), [addon]);
+  assert(fs.statSync(path.join(root, addon.split("?")[0])).isFile());
 });
 
 test("only the public legal document is pinned in addition to the app shell", () => {
@@ -120,4 +133,16 @@ test("worker identifier fits installed diagnostics", () => {
   const version = worker.match(/var V='([^']+)'/)[1];
   assert.match(version, /^ec[0-9][a-z0-9.-]{0,2047}$/i);
   assert(html.includes('<meta name="evercraft-shell-version" content="' + version + '">'));
+});
+
+test("app identifier fits installed diagnostics and a compact pin identifies the exact runtime", () => {
+  const [app] = classicScripts(html).filter(asset => asset.startsWith("app.js?v="));
+  const id = new URL(app, "https://example.invalid/").searchParams.get("v");
+  assert.match(id, /^[a-z0-9.-]{1,2048}$/i, "the Help report must be able to show the installed app build");
+  if (id.startsWith("5.0.release-")) {
+    const digest = createHash("sha256").update(fs.readFileSync(path.join(root, "app.js"))).digest("hex");
+    assert(id === "5.0.release-" + digest + "-diagnostics1" ||
+      id.startsWith("5.0.release-" + digest + "-diagnostics1-"),
+    "a compact app pin must identify its exact runtime and retain diagnostics coverage");
+  }
 });
