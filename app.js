@@ -5323,7 +5323,7 @@ function qr(){var e=document.getElementById("cdstrip");
   if(!Object.values(h.decks).some(discoveryDeckAllowed))return "";
   const selection=discoverySelection(q);
   if(selection?.card.legal!=="legal"||Xl(selection.card)||!discoveryIdentityKnown(selection.card))return "";
-  return '<button type="button" class="btn pri discovery-add" data-a="cdtargets" aria-haspopup="dialog">'+m.plus+'Add to Deck</button>';
+  return '<button type="button" class="btn ec-action ec-action--primary discovery-add" data-a="cdtargets" aria-haspopup="dialog">'+m.plus+'Add to Deck</button>';
 }
 function discoveryIdentityKnown(card){
   return Array.isArray(card?.ci)&&card.ci.every(color=>["W","U","B","R","G"].includes(color));
@@ -5440,7 +5440,7 @@ I.cdtargets=function(data,button){
     '<button type="button" class="ib" aria-label="Close deck selection" autofocus>'+m.x+'</button></header></div>'+
     '<label class="search">'+m.search+'<span class="vh">Search decks</span><input type="search" placeholder="Search decks" autocomplete="off"></label>'+
     '<div class="discovery-selector-scroll"><div class="discovery-selector-decks" role="group" aria-label="Destination decks"></div></div>'+
-    '<footer><p role="status"></p><button class="btn pri" type="button" disabled>Add to Deck</button></footer></div>';
+    '<footer><p role="status"></p><button class="btn ec-action ec-action--primary" type="button" disabled>Add to Deck</button></footer></div>';
   dialog.querySelector("header small").textContent=selection.card.n+" · "+selection.print.set.toUpperCase()+" #"+selection.print.cn+" · "+Ne[selection.print.finish];
   const close=dialog.querySelector("header button"),search=dialog.querySelector("input"),
     list=dialog.querySelector(".discovery-selector-decks"),submit=dialog.querySelector("footer button"),

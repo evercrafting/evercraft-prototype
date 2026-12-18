@@ -58,7 +58,41 @@ function deck(id,cmd,cards){return {id,name:"Twin Deck",cmd:[cmd],cards:{[cmd]:1
     await detail.getByRole("heading",{name,exact:true}).waitFor();
   }
   async function closeDetail(){await detail.getByRole("button",{name:"Close card detail"}).tap();}
+  async function assertGraphite(button){
+    await button.waitFor();
+    const got=await button.evaluate(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();
+      return {fill:s.backgroundColor,ink:s.color,border:s.borderTopColor,height:r.height,legacy:e.classList.contains("pri")};
+    });
+    assert.deepEqual([got.fill,got.ink,got.border,got.legacy],["rgb(36, 41, 46)","rgb(243, 239, 231)","rgb(66, 72, 80)",false],JSON.stringify(got));
+    assert(got.height>=44,JSON.stringify(got));
+  }
+  // Exercise the Universal Viewer opened by Inspect inside Add Cards,
+  // not just the visually similar Card Directory entry.
+  await page.goto(server.base+"#/list/room");
+  await page.getByRole("button",{name:"Add Cards",exact:true}).tap();
+  const viewerBefore=await stash();
+  const adder=page.getByRole("dialog",{name:"Add cards",exact:true});
+  await adder.getByRole("searchbox").fill("Sol Ring");
+  await adder.getByRole("button",{name:"Inspect Sol Ring",exact:true}).tap();
+  await detail.getByRole("heading",{name:"Sol Ring",exact:true}).waitFor();
+  await detail.locator("#cdstrip [data-cdp]").first().tap();
+  const mountedDetail=await detail.elementHandle();
+  await assertGraphite(launch);
+  await launch.tap();
+  const pending=selector.locator("footer button");
+  assert(await pending.isDisabled());
+  await selector.getByRole("button",{name:/Gandalf the White.*100 \/ 100.*Draft only/}).tap();
+  await assertGraphite(pending);
+  await selector.getByRole("button",{name:"Close deck selection",exact:true}).tap();
+  await selector.waitFor({state:"detached"});
+  assert(await mountedDetail.evaluate(e=>e.isConnected));
+  assert.deepEqual(await stash(),viewerBefore);
+  await closeDetail();await detail.waitFor({state:"detached"});
+  await adder.getByRole("button",{name:"Back to decklist",exact:true}).tap();
+  await adder.waitFor({state:"detached"});
+  await page.goto(server.base+"#/cards");
   await card(sol.name);
+  await assertGraphite(launch);
   await detail.locator("#cdstrip [data-cdp]").first().waitFor();
   await launch.tap();
   const before=await stash(),add=selector.getByRole("button",{name:"Add to Draft",exact:true});
