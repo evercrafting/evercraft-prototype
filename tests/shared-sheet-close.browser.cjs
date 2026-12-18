@@ -9,11 +9,12 @@ async function visual(button){
   const g=await button.evaluate(e=>{
     const r=e.getBoundingClientRect(),s=getComputedStyle(e),i=e.querySelector("svg").getBoundingClientRect();
     return {w:r.width,h:r.height,iw:i.width,ih:i.height,hit:e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),
-      fill:s.backgroundColor,border:s.borderTopColor,shadow:s.boxShadow,ink:s.color,
+      fill:s.backgroundColor,border:s.borderTopWidth,radius:s.borderTopLeftRadius,shadow:s.boxShadow,ink:s.color,
+      dx:Math.abs((i.x+i.width/2)-(r.x+r.width/2)),dy:Math.abs((i.y+i.height/2)-(r.y+r.height/2)),
       visible:r.right<=visualViewport.offsetLeft+visualViewport.width+1&&r.left>=visualViewport.offsetLeft-1};
   });
-  assert(g.w>=44&&g.h>=44&&g.iw===17&&g.ih===17&&g.hit&&g.visible,JSON.stringify(g));
-  assert.equal(g.fill,"rgba(0, 0, 0, 0)");assert.equal(g.border,"rgba(0, 0, 0, 0)");
+  assert(g.w>=44&&g.h>=44&&g.iw===18&&g.ih===18&&g.dx<=1&&g.dy<=1&&g.hit&&g.visible,JSON.stringify(g));
+  assert.equal(g.fill,"rgba(25, 28, 31, 0.82)");assert.equal(g.border,"0px");assert.equal(g.radius,"50%");
   assert.equal(g.shadow,"none");assert.equal(g.ink,"rgb(243, 239, 231)");
 }
 (async()=>{
@@ -76,6 +77,8 @@ async function visual(button){
         await p.getByRole("button",{name:/^Sol Ring.*open card detail/i}).tap();
         const viewer=p.locator(".viewer"),vx=tie(viewer,"Close and return");
         await visual(vx);
+        await visual(tie(viewer,"Previous card"));await visual(tie(viewer,"Next card"));
+        await tie(viewer,"Next card").tap();await tie(viewer,"Previous card").tap();
         await viewer.locator(".slot:not(.side) .slide").first().tap();
         const lightbox=p.locator(".lb"),lx=tie(lightbox,"Close enlarged card");
         await visual(lx);
@@ -83,7 +86,28 @@ async function visual(button){
         await lx.tap();await lightbox.waitFor({state:"detached"});
         await visual(vx);await vx.tap();await viewer.waitFor({state:"detached"});
         assert.deepEqual(await saved(),original);assert.deepEqual(errors,[]);
-        console.log(wk?"webkit":"chromium",width,height,"unboxed close, safe hit boxes, keyboard, all existing destinations and unchanged deck PASS");
+        // Use Social's actual emoji module and its existing tab/Escape callbacks,
+        // in an isolated host with no account service or private messages.
+        if(width===390||width===1440){
+          await p.evaluate(async()=>{
+            const social=document.createElement("div");social.id="staging-friends";document.body.append(social);
+            const {emojiPicker}=await import("./installed-social/installed-ui/emoji-conversation.mjs");
+            window.ecFloatingTestSocial=emojiPicker(social,new AbortController().signal);
+            await window.ecFloatingTestSocial.open(()=>{});
+          });
+          const emoji=tie(p,"Close emoji picker");
+          await emoji.waitFor();
+          const g=await emoji.evaluate(e=>{
+            const r=e.getBoundingClientRect(),s=getComputedStyle(e),glyph=getComputedStyle(e,"::after");
+            return [r.width,r.height,s.backgroundColor,s.borderTopWidth,s.borderTopLeftRadius,glyph.width,glyph.maskImage,
+              e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))];
+          });
+          assert.deepEqual(g.slice(0,6),[44,44,"rgba(25, 28, 31, 0.82)","0px","50%","18px"]);
+          assert(g[6].includes("data:image/svg+xml")&&g[7],JSON.stringify(g));
+          await p.keyboard.press("Escape"); await emoji.waitFor({state:"hidden"});
+          await p.evaluate(()=>window.ecFloatingTestSocial.open(()=>{}));await emoji.tap();await emoji.waitFor({state:"hidden"});
+        }
+        console.log(wk?"webkit":"chromium",width,height,"shared floating glass, directional nav, keyboard and unchanged deck PASS");
       }finally{await ctx.close()}
     }
   }finally{await browser.close();await host.close()}
