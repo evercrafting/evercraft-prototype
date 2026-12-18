@@ -1,3 +1,7 @@
+## Keep Key Synergies concise and expandable (#129)
+
+Show one short interaction summary per Analysis pair. Keep prerequisites and limitations behind the shared native disclosure, distinct for actual known interactions and conditional role pairings. Opening a disclosure is read-only and does not change the assessment, viewing context, art, or selected printing. The existing Key Synergies browser journey now covers the closed, opened, and keyboard states, plus its exact-print viewer. Use the regular Pages release and warm rollback verification.
+
 ## Preserve Add Cards results when zoomed (#558)
 
 Do not resize the fullscreen Add Cards or scratch-deck overlay to a pinch-zoom visual viewport. Scale-one keyboard and toolbar changes still size their existing overlay. Verify real virtual Chromium page zoom and modeled WebKit viewport events with disposable results, unchanged saved deck, and exact Pages rollback.

@@ -7500,18 +7500,18 @@ function deckSynergyEvidence(run,deck){
     if(/\bwhenever (?:another |a |one or more )?(?:nontoken )?creatures?(?: you control)? (?:dies|die)\b/i.test(rules))synergyRoles.deathTrigger.push(row);
   }
   const pairings=[
-    ["Turn sacrifices into value","sacrificeOutlet","deathTrigger","Sacrificing a creature can trigger payoffs when it dies. Check which creatures each payoff counts."],
-    ["Get more tokens","token","doubler","When the doubler’s wording covers the token being made, a single effect can put more bodies on the board."],
-    ["Turn tokens into pressure","token","anthem","Token makers give team-wide buffs more creatures to strengthen."],
-    ["Rebuild after a board wipe","wipe","rebuild","After a wipe resolves, a token maker you can play at instant speed can start rebuilding your board."]
+    ["Turn sacrifices into value","sacrificeOutlet","deathTrigger","Sacrificing a creature can trigger a payoff when it dies.","Check which creatures the payoff counts and whether the sacrifice outlet can use that creature."],
+    ["Get more tokens","token","doubler","A token doubler can help a single effect put more bodies on the board.","The doubler’s wording must cover the token being made."],
+    ["Turn tokens into pressure","token","anthem","Token makers give team-wide buffs more creatures to strengthen.","Check whether the buff applies to the tokens you actually make."],
+    ["Rebuild after a board wipe","wipe","rebuild","A token maker can help rebuild your board after a wipe.","Wait for the wipe to resolve. This pairing depends on being able to play the token maker at instant speed."]
   ].filter(([,left,right])=>synergyRoles[left]?.some(first=>synergyRoles[right]?.some(second=>first.c.s!==second.c.s)));
   // Specific, stable Oracle interactions. General role matches remain explicitly conditional.
   const exactPairings=[
-    ["Turn Zombies into life drain","Ghoulcaller Gisa","Ayara, First of Locthwain","Each black Zombie Gisa creates under your control triggers Ayara: each opponent loses 1 life and you gain 1 life."],
-    ["Keep artifact mana open","Gandalf the White","Sol Ring","Gandalf lets you cast artifact spells as though they had flash. With Gandalf on the battlefield, you can wait until the end step to cast Sol Ring."]
-  ].flatMap(([title,left,right,description])=>{
+    ["Turn Zombies into life drain","Ghoulcaller Gisa","Ayara, First of Locthwain","Each black Zombie Gisa creates under your control triggers Ayara.","Control Ayara as the Zombies enter. Each trigger makes each opponent lose 1 life and you gain 1 life."],
+    ["Keep artifact mana open","Gandalf the White","Sol Ring","Gandalf lets you cast artifact spells as though they had flash.","With Gandalf on the battlefield, you can wait until the end step to cast Sol Ring."]
+  ].flatMap(([title,left,right,description,details])=>{
     const first=rows.find(row=>row.c.n===left),second=rows.find(row=>row.c.n===right);
-    return first&&second?[[title,description,first,second]]:[];
+    return first&&second?[[title,description,details,first,second]]:[];
   });
   const count=role=>Number.isFinite(view.counts[role])?view.counts[role]:roles[role]?.reduce((total,row)=>total+row.q,0)||0;
   const label=role=>analysisRoleLabels[role]||_e[role];
@@ -7531,17 +7531,19 @@ function deckSynergyEvidence(run,deck){
           '<p class="analysis-section-note">This earlier run saved the count, not its card list. Run again to refresh the evidence.</p>':
           cardList(roles[role],"role-"+role))+'</details>').join("")+'</div></details>';
   }).join("");
-  const synergyArticle=(title,description,left,right,conditional=false)=>
+  const synergyArticle=(title,description,details,left,right,conditional=false)=>
     '<article class="analysis-group analysis-synergy"><h3>'+o(title)+'</h3>'+
     '<div class="analysis-synergy-pair">'+analysisArtworkGroup([left],"analysis-synergy",false)+
     '<span class="analysis-synergy-plus" aria-hidden="true">+</span>'+analysisArtworkGroup([right],"analysis-synergy",false)+'</div>'+
-    '<p class="analysis-synergy-reason">'+(conditional?'<strong>Conditional pairing.</strong> ':'')+o(description)+'</p></article>';
+    '<p class="analysis-synergy-reason">'+(conditional?'<strong>Conditional pairing.</strong> ':'')+o(description)+'</p>'+
+    '<details class="analysis-disclosure"><summary aria-label="'+o("Prerequisites and limitations for "+title)+
+    '">Prerequisites and limitations</summary><p>'+o(details)+'</p></details></article>';
   const combos=pairings.length||exactPairings.length?'<section class="sec" id="analysis-synergies"><h2 class="h3" tabindex="-1">Key Synergies</h2>'+
-    '<div class="analysis-synergy-list">'+exactPairings.map(([title,description,left,right])=>
-      synergyArticle(title,description,left,right)).join("")+pairings.slice(0,Math.max(0,3-exactPairings.length)).map(([title,left,right,description])=>{
+    '<div class="analysis-synergy-list">'+exactPairings.map(([title,description,details,left,right])=>
+      synergyArticle(title,description,details,left,right)).join("")+pairings.slice(0,Math.max(0,3-exactPairings.length)).map(([title,left,right,description,details])=>{
       const first=synergyRoles[left].find(row=>synergyRoles[right].some(other=>other.c.s!==row.c.s));
       const second=synergyRoles[right].find(row=>row.c.s!==first.c.s);
-      return synergyArticle(title,description,first,second,true);
+      return synergyArticle(title,description,details,first,second,true);
     }).join("")+'</div></section>':"";
   return {synergies:combos,roles:roleGroups?'<details class="analysis-disclosure" id="analysis-roles"><summary>All card roles</summary>'+roleGroups+'</details>':""};
 }
