@@ -1,3 +1,7 @@
+## Keep Help reachable under the address notice (#558)
+
+The old-address notice temporarily yields on Help & Feedback and the feedback review view so it cannot cover the final control at maximum scroll. Returning to Home restores the notice without changing its existing dismissal storage, content or transfer link. The existing dock regression now also tests the real Help Submit hit target at mobile widths. Keep wider responsive coverage under #558.
+
 ## Installed Help reports the exact app build
 
 The production app pin exceeded the existing Help report bound. This correction retains the app runtime bytes, derives a compact content pin, keeps the diagnostics marker, and enforces the limit in the shell checks. Both mobile browser engines passed exact Help, cache, same-profile update, offline and HTTP 503 recovery, and rollback without changing the saved synthetic deck. Use the existing Pages gate and verify Help on both live origins after deployment.

@@ -2439,9 +2439,10 @@ body .ec-notice{isolation:isolate;background:none}
     backdrop-filter:none!important;
   }
 }
-/* The address move notice sits on the body outside the app focus lock. It must
-   never cover an active confirmation or remain reachable inside a modal. */
+/* The address move notice is outside the app. Suspend it while a modal,
+   confirmation, or Help form needs the same space; do not dismiss it. */
 body:has(> .sheet[aria-modal="true"], > dialog[open], > #explore-layer[aria-modal="true"],
+  > #app > main:is(.help-feedback,.feedback-review),
   > #app > .ec-context-save :is(.ec-context-save-bar[data-open],.ec-context-save-status[data-tone=success])) > #ec-move-notice{visibility:hidden}
 /* During pulls and under another overlay, keep the tint but stop resampling.
    The relative DOM order is intentional for both native and custom portals. */
