@@ -5553,12 +5553,19 @@ body.has-dock .ec-context-save{--context-dock-height:var(--dockh,80px)}
 }
 
 /* Shared sheet close affordance: simple glyph, full touch target. */
-:is(button.ec-sheet-close,.sheet:is(.directory-filter-sheet,.deck-export-sheet,.deck-options-sheet) > .sheet-chrome > .pk-head > button.ib[data-a="closesheet"][aria-label="Close"],dialog.discovery-deck-selector .discovery-selector-chrome > .pk-head > button.ib[aria-label="Close deck selection"],.viewer .v-top > button.v-close[aria-label="Close and return"],.lb > button.lb-x[aria-label="Close enlarged card"]) {
+:is(button.ec-sheet-close,.sheet:is(.directory-filter-sheet,.deck-export-sheet,.deck-options-sheet) > .sheet-chrome > .pk-head > button.ib[data-a="closesheet"][aria-label="Close"],.viewer .v-top > button.v-close[aria-label="Close and return"],.lb > button.lb-x[aria-label="Close enlarged card"]) {
   color:var(--text);background:transparent;border-color:transparent;box-shadow:none;
   min-inline-size:44px;min-block-size:44px;
 }
-:is(button.ec-sheet-close,.sheet:is(.directory-filter-sheet,.deck-export-sheet,.deck-options-sheet) > .sheet-chrome > .pk-head > button.ib[data-a="closesheet"][aria-label="Close"],dialog.discovery-deck-selector .discovery-selector-chrome > .pk-head > button.ib[aria-label="Close deck selection"],.viewer .v-top > button.v-close[aria-label="Close and return"],.lb > button.lb-x[aria-label="Close enlarged card"]) > svg {width:17px;height:17px}
-:is(button.ec-sheet-close,.sheet:is(.directory-filter-sheet,.deck-export-sheet,.deck-options-sheet) > .sheet-chrome > .pk-head > button.ib[data-a="closesheet"][aria-label="Close"],dialog.discovery-deck-selector .discovery-selector-chrome > .pk-head > button.ib[aria-label="Close deck selection"],.viewer .v-top > button.v-close[aria-label="Close and return"],.lb > button.lb-x[aria-label="Close enlarged card"]):focus-visible {outline:2px solid var(--chrome-accent);outline-offset:-3px}
+:is(button.ec-sheet-close,.sheet:is(.directory-filter-sheet,.deck-export-sheet,.deck-options-sheet) > .sheet-chrome > .pk-head > button.ib[data-a="closesheet"][aria-label="Close"],.viewer .v-top > button.v-close[aria-label="Close and return"],.lb > button.lb-x[aria-label="Close enlarged card"]) > svg {width:17px;height:17px}
+:is(button.ec-sheet-close,.sheet:is(.directory-filter-sheet,.deck-export-sheet,.deck-options-sheet) > .sheet-chrome > .pk-head > button.ib[data-a="closesheet"][aria-label="Close"],.viewer .v-top > button.v-close[aria-label="Close and return"],.lb > button.lb-x[aria-label="Close enlarged card"]):focus-visible {outline:2px solid var(--ec-sheet-focus-ring,var(--chrome-accent));outline-offset:-3px}
+
+/* Long dialogs announce their title on entry without painting focus around Close.
+   Real keyboard navigation still gets a visible shared Glacier focus indicator. */
+dialog .ec-dialog-entry-heading:focus{outline:none}
+dialog:is(.discovery-deck-selector,.feedback-review) button.ec-sheet-close{
+  --ec-sheet-focus-ring:var(--ec-input-focus);
+}
 
 /* New Deck keeps one shared header and footer; only the useful content scrolls. */
 .newdeck .create-deck-heading {margin:0;padding:0 0 5px}

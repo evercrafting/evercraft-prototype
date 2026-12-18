@@ -5426,8 +5426,8 @@ I.cdtargets=function(data,button){
   dialog.className="discovery-deck-selector";
   dialog.setAttribute("aria-labelledby","discovery-deck-selector-title");
   dialog.innerHTML='<div class="discovery-selector-frame"><div class="ec-sheet-chrome discovery-selector-chrome">'+sheetGripMarkup()+
-    '<header class="pk-head"><div><h2 id="discovery-deck-selector-title">Add to Deck</h2><small></small></div>'+
-    '<button type="button" class="ib" aria-label="Close deck selection" autofocus>'+m.x+'</button></header></div>'+
+    '<header class="pk-head"><div><h2 id="discovery-deck-selector-title" class="ec-dialog-entry-heading" tabindex="-1" autofocus>Add to Deck</h2><small></small></div>'+
+    '<button type="button" class="ib ec-sheet-close" aria-label="Close deck selection">'+m.x+'</button></header></div>'+
     '<label class="search">'+m.search+'<span class="vh">Search decks</span><input type="search" placeholder="Search decks" autocomplete="off"></label>'+
     '<div class="discovery-selector-scroll"><div class="discovery-selector-decks" role="group" aria-label="Destination decks"></div></div>'+
     '<footer><p role="status"></p><button class="btn ec-action ec-action--primary" type="button" disabled>Add to Deck</button></footer></div>';
@@ -6512,8 +6512,8 @@ function openFeedbackReview(category,description){
   const dialog=document.createElement("dialog");
   dialog.className="feedback-review";
   dialog.setAttribute("aria-labelledby","feedback-review-title");
-  dialog.innerHTML='<header class="pk-head"><h2 id="feedback-review-title">Help &amp; Feedback</h2>'+
-    '<button class="ib" type="button" aria-label="Close" autofocus>'+m.x+'</button></header>'+
+  dialog.innerHTML='<header class="pk-head"><h2 id="feedback-review-title" class="ec-dialog-entry-heading" tabindex="-1" autofocus>Help &amp; Feedback</h2>'+
+    '<button class="ib ec-sheet-close" type="button" aria-label="Close">'+m.x+'</button></header>'+
     '<p class="credit">Review your report, then submit it to EverCraft.</p>'+installedFeedbackForm();
   dialog.querySelector("select").value=category;
   dialog.querySelector("textarea").value=description;
