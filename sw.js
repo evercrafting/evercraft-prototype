@@ -1,5 +1,5 @@
 /* Keep artwork between app-shell releases. */
-var V='ec5.0.username2-gridsearch1-gridkeys1-tone1-reactionfocus1-actionkeys1-conversation1-viewer1-regrab1-paint2-field1-touch1-motion1-emoji1-hold1-chat1-historyeb2dae7485130ec6-diagnostics1-first-use1-update-coherence1-provider-resilience1-cross-system1-printing-hold1-messaging-bundle18-avatar-share1-guest2-history5a07b640768ef929a04a-primary-ready1-overlay-sharp-browse4-primary-stable1-readiness-shell1-foreground-probe1-up-arrow1-status-sampler1-analysis-dashboard2-tools-material1-overview-material1-deck-intelligence1-card-release-viewer1.overview-synergy1.overview-card-credit1-steady-art1-render-pacing1-route-read1-deck-summary-refine1-deck-jump-saved1-composition-breakdown1-directory-control-parity1-decklist-rail2-fit-count1-directory-open1-tools-citadel1-shared-cards1-commander-discovery2-legal-footer1-welcome-brand1-export-sheet2-release-date2-route-visits2-shared-iconography2-adaptive-greeting2-signed-name1-companion-pause1-branded-origin1-tile-captions1-commander-evidence1-reminder-date1-matched-captions1-print-grid1-profile-polish3-move-notice-modal1-profile-save-draft1-photo-editor2-sidebar-chrome1-save-in-place1-compact-controls1-native-scroll1-context-save1-privacy-rows1-profile-hierarchy1-legal-typeset1-lucide-nav1-deck-rail-align1-forge-brand1-analysis-history1-synergy-pairs1-deck-chart-colors1-fit-presentation1-browse-choice1-release-tab-focus1-analysis-bracket1-viewer-market-slot1-client-errors1-rules-artifact2-home-dock-reference1-home-expansion-link1-move-dock1-printings-exact1-doom-storefront1-printing-price-viewer2-explore-chooser2-explore-title1-title-delay1-illustrated1-toast-anchor1-legal-panel1-home-legal1-empty-state1-home-resume-starter1-export-top-toast1-success-pill1-installed-dock1-compact-app-pin1-move-help1-ruleslookup1-decklist-short1-discovery-mechanics1-settings-short1-lair-deck-printing1-adder-zoom1-synergy-disclosure1-recent-exact-price1-reminder-fit1-picker-actions1-destination-short1-installed-anchor1-picker-graphite1-deck-creation1-sheet-close1-combo-details1';
+var V='ec5.0.username2-gridsearch1-gridkeys1-tone1-reactionfocus1-actionkeys1-conversation1-viewer1-regrab1-paint2-field1-touch1-motion1-emoji1-hold1-chat1-historyeb2dae7485130ec6-diagnostics1-first-use1-update-coherence1-provider-resilience1-cross-system1-printing-hold1-messaging-bundle18-avatar-share1-guest2-history5a07b640768ef929a04a-primary-ready1-overlay-sharp-browse4-primary-stable1-readiness-shell1-foreground-probe1-up-arrow1-status-sampler1-analysis-dashboard2-tools-material1-overview-material1-deck-intelligence1-card-release-viewer1.overview-synergy1.overview-card-credit1-steady-art1-render-pacing1-route-read1-deck-summary-refine1-deck-jump-saved1-composition-breakdown1-directory-control-parity1-decklist-rail2-fit-count1-directory-open1-tools-citadel1-shared-cards1-commander-discovery2-legal-footer1-welcome-brand1-export-sheet2-release-date2-route-visits2-shared-iconography2-adaptive-greeting2-signed-name1-companion-pause1-branded-origin1-tile-captions1-commander-evidence1-reminder-date1-matched-captions1-print-grid1-profile-polish3-move-notice-modal1-profile-save-draft1-photo-editor2-sidebar-chrome1-save-in-place1-compact-controls1-native-scroll1-context-save1-privacy-rows1-profile-hierarchy1-legal-typeset1-lucide-nav1-deck-rail-align1-forge-brand1-analysis-history1-synergy-pairs1-deck-chart-colors1-fit-presentation1-browse-choice1-release-tab-focus1-analysis-bracket1-viewer-market-slot1-client-errors1-rules-artifact2-home-dock-reference1-home-expansion-link1-move-dock1-printings-exact1-doom-storefront1-printing-price-viewer2-explore-chooser2-explore-title1-title-delay1-illustrated1-toast-anchor1-legal-panel1-home-legal1-empty-state1-home-resume-starter1-export-top-toast1-success-pill1-installed-dock1-compact-app-pin1-move-help1-ruleslookup1-decklist-short1-discovery-mechanics1-settings-short1-lair-deck-printing1-adder-zoom1-synergy-disclosure1-recent-exact-price1-reminder-fit1-picker-actions1-destination-short1-installed-anchor1-picker-graphite1-deck-creation1-sheet-close1-combo-details1-notifications-motion1';
 var ART='ec5-tile-art-v1';
 // Match the classic script manifest and stylesheet in index.html.
 const SHELL=[
@@ -29,10 +29,10 @@ const SHELL=[
   'rules-interactions.js?v=6',
   'vendor/lz-string-1.5.0.min.js?v=1',
   'commander-framing.js?v=9',
-  'app.js?v=5.0.release-d9f5944b37d41e733b223a90b44634f5a66e2d83ceeb7d1a7729747e1a8fa866-diagnostics1',
+  'app.js?v=5.0.release-b1a69cfebbc9a0d9816a4771e2ee3ddd5c79e7d97777e880f27fbb5b67454dad-diagnostics1',
   'data5.js?v=5.0.mobilepolish18i-headers62-synergy-art',
   'owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art',
-  'styles.css?v=move-notice-dock-20261216-ppv2-explore-chooser2-toast-anchor1-legal-panel1-home-legal1-empty-state1-export-top-toast1-success-pill1-move-help1-decklist-short1-settings-short1-reminder-fit1-picker-actions1-destination-short1-picker-graphite1-deck-creation1-sheet-close1',
+  'styles.css?v=move-notice-dock-20261216-ppv2-explore-chooser2-toast-anchor1-legal-panel1-home-legal1-empty-state1-export-top-toast1-success-pill1-move-help1-decklist-short1-settings-short1-reminder-fit1-picker-actions1-destination-short1-picker-graphite1-deck-creation1-sheet-close1-notifications-motion1',
   'installed-dock-viewport.css?v=2',
   'deck-stat-chips.css',
   'fonts/inter.css',
@@ -120,8 +120,8 @@ const SHELL=[
 ];
 // Generated by scripts/update-shell-integrity.cjs.
 const SHELL_INTEGRITY = {
-  "./": "sha256-hqniIwJQFNzVxTzjhC+Y4PoFDpQ7dukUmnH2AGRbMqg=",
-  "index.html": "sha256-hqniIwJQFNzVxTzjhC+Y4PoFDpQ7dukUmnH2AGRbMqg=",
+  "./": "sha256-ddAjijkwAmSocDovv77gr83UZ3W2ZEQI76YucemKXa8=",
+  "index.html": "sha256-ddAjijkwAmSocDovv77gr83UZ3W2ZEQI76YucemKXa8=",
   "score-lab/analyzer-beta.mjs?v=plan-beta-1": "sha256-N+9qQhZTuwMSU5RT7unJ6Cr33XFl+xLTr50MnjBt0Qk=",
   "privacy.html": "sha256-Clm8CJuk09Mt97F+/HgCmnTqhSmHaf6ttBphFgmXpNw=",
   "status-sampler-v1.css": "sha256-0vTKJIX25cTuh4wzgOEI0qGJX+SflhYXA+k/cJbfi04=",
@@ -146,10 +146,10 @@ const SHELL_INTEGRITY = {
   "rules-interactions.js?v=6": "sha256-cdFTXAofubaLjMqiZi+QWZbv+OwMKta86Q4Bm0xivC0=",
   "vendor/lz-string-1.5.0.min.js?v=1": "sha256-lfTRy/CZ9XFhtmS8BIQm7D35JjeAGkx5EW6DMVqnh+c=",
   "commander-framing.js?v=9": "sha256-XOigi54qV3SBnLL1GQMd69Ni9zYb/i3tBj02gG4jhH8=",
-  "app.js?v=5.0.release-d9f5944b37d41e733b223a90b44634f5a66e2d83ceeb7d1a7729747e1a8fa866-diagnostics1": "sha256-2fWUSzfUHnM7IjqQtEY09aZuLYPO630adyl0fhqPqGY=",
+  "app.js?v=5.0.release-b1a69cfebbc9a0d9816a4771e2ee3ddd5c79e7d97777e880f27fbb5b67454dad-diagnostics1": "sha256-saac/rvJoNmBakdx4u493Vx559l3d+iA8n+7W2dFTa0=",
   "data5.js?v=5.0.mobilepolish18i-headers62-synergy-art": "sha256-F9a1AbO+OHsWt+wmfjqMW/NkPeg+BtoYN7OXU0gGs4o=",
   "owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art": "sha256-MXbTgCh0L+6ugEnkcRK29/i2IaKcxWWUyVO+AoO/wJk=",
-  "styles.css?v=move-notice-dock-20261216-ppv2-explore-chooser2-toast-anchor1-legal-panel1-home-legal1-empty-state1-export-top-toast1-success-pill1-move-help1-decklist-short1-settings-short1-reminder-fit1-picker-actions1-destination-short1-picker-graphite1-deck-creation1-sheet-close1": "sha256-9URHZf0t8LAok+mk1jZyst3OR39tY8sLd6VXEALEITE=",
+  "styles.css?v=move-notice-dock-20261216-ppv2-explore-chooser2-toast-anchor1-legal-panel1-home-legal1-empty-state1-export-top-toast1-success-pill1-move-help1-decklist-short1-settings-short1-reminder-fit1-picker-actions1-destination-short1-picker-graphite1-deck-creation1-sheet-close1-notifications-motion1": "sha256-lDolYD1rVV3lHK4LE7Jxk5gyI+Y0pqR06MYiycSPWWc=",
   "installed-dock-viewport.css?v=2": "sha256-z41RAgFdk0CeSBkC4pteCyQiscPs1iFgXp4kObJeJt8=",
   "deck-stat-chips.css": "sha256-v4nQfmPC1jdFjDi1lS1aTjYzuntBANdI6Dqzr13R010=",
   "fonts/inter.css": "sha256-KzdjziY6EwqncIyTDw8sfIKcQWa4XWAXfpfvObQOGps=",

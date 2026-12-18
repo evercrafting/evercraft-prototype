@@ -1,3 +1,11 @@
+## Reuse Notifications motion for the New Deck sheets (#558)
+
+Build from scratch, Scan a deck setup and Import Deck use the same full-screen presentation preset as Notifications: the pane and immediate scrim open without an extra delayed animation; finger movement rounds the top corners, reveals the page, and fades the scrim. Partial pulls rebound with the same curve, and an X or a committed swipe animates out through the same implementation. Use this preset for applicable full-screen application sheets in the future rather than copying animation values into feature code.
+
+Import retains its deep link, Back, exact parser, draft, and saved-deck flow, but mounts the real sheet over the originating page. Cold links show the actual Library underneath. Leaving the sheet does not lose unfinished input; a change of account clears it and removes the old mount. Native camera/app permission handling, unrelated sheet interactions and Notifications data remain unchanged.
+
+Verification compares the three real entry points against the actual Notifications sheet at the same touch offsets in Chromium and WebKit, including material, safe-area grip, clip, backdrop, rebound, reduced motion and X, then checks route retention, account generation, exact import and scanner behavior, and installed warm/rollback. The supplied iPhone recording is a private visual reference, not a test artifact or physical verification of the new build.
+
 ## Present Analysis combo flags on demand (#129)
 
 A potential combo flag remains visible in the summary, but its card details open on demand. Use a neutral interaction label instead of claiming a confirmed two-card win. Preserve reviewed setup evidence, partial-coverage language, exact card viewer, deck data, detector, score and bracket.
