@@ -1,3 +1,7 @@
+## Keep Choose a Printing action buttons visible (#558)
+
+Use the shared Graphite/Ivory actions with a compact safe-area footer, short Add printing wording, and a naturally scrollable picker. Preserve exact existing-print selection, finish, price/cart action and draft-only semantics. Preferred mobile viewport fills the visible screen; on short screens one shared scroll body allows reaching preview, filters and print rows without masking the footer. Verify real entry and rollback with both mobile browser engines and compare the exact public build before calling the change live.
+
 ## Keep the Release reminders tray clear of the dock (#558)
 
 In short landscapes the existing tray fits the visible space above or below its button so its saved links remain tappable at the tray scroll limit, without manually scrolling the whole feed. Portrait and desktop, saved reminder data and the rest of the app shell stay unchanged. Verify the actual New Releases reminder path and exact installed Pages rollback.
