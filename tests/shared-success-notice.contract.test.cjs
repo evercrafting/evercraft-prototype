@@ -27,9 +27,12 @@ function boot() {
   const sandbox=vm.createContext({
     document:{body,activeElement:body,createElement:()=>new Element(),querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null},
     window:{},M:{base:"list",id:"fixture"},
-    m:{check:"<svg>CHECK</svg>",info:"<svg>INFO</svg>",warn:"<svg>WARN</svg>"},
     requestAnimationFrame:()=>1,cancelAnimationFrame(){},setTimeout:()=>1,clearTimeout(){},
   });
+  const icons=source.indexOf("var D=");
+  const iconsEnd=source.indexOf("},cl=",icons);
+  assert(icons>=0&&iconsEnd>icons,"use the actual shared icon set");
+  vm.runInContext(source.slice(icons,iconsEnd+1)+";",sandbox);
   const a=source.indexOf("const floatingNotices=new Map()");
   const b=source.indexOf("function xn()",a);
   assert(a>=0&&b>a,"test must load the real shared notice");
@@ -46,8 +49,8 @@ test("real shared success uses an emerald check and always takes the normal dock
   assert(toast.classList.contains("success-toast"));
   assert(toast.classList.contains("ec-notice-compact-success"));
   assert(!toast.classList.contains("ec-notice-top"));
-  assert(toast.innerHTML.includes("CHECK"));
-  assert(!toast.innerHTML.includes("INFO"));
+  assert(toast.innerHTML.includes(sandbox.m.check));
+  assert(!toast.innerHTML.includes(sandbox.m.info));
   assert.equal(toast.children[0].children[0].textContent,"Decklist copied");
   assert.equal(toast.children[0].children[0].innerHTML,"","confirmed labels are text, never HTML");
 });
@@ -59,7 +62,7 @@ test("real retry path keeps warning semantics and never looks like success",()=>
   assert(toast.classList.contains("ec-notice-important"));
   assert(!toast.classList.contains("success-toast"));
   assert(!toast.classList.contains("ec-notice-compact-success"));
-  assert(toast.innerHTML.includes("WARN"));
+  assert(toast.innerHTML.includes(sandbox.m.warn));
   assert(toast.children.at(-1).innerHTML.includes("Retry"));
 });
 
@@ -68,5 +71,6 @@ test("normal notice does not get an emerald check merely because the message sou
   sandbox.A("Check again after reconnecting.",false);
   const toast=last();
   assert(!toast.classList.contains("success-toast"));
-  assert(toast.innerHTML.includes("INFO"));
+  assert(sandbox.m.info&&toast.innerHTML.includes(sandbox.m.info));
+  assert(!toast.innerHTML.includes(sandbox.m.check));
 });
