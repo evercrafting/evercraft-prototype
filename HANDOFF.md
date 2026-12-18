@@ -1,3 +1,7 @@
+## Use the shared controls in guided Stack priority (#558)
+
+The three active Guided Stack actions use the canonical shared Graphite/Ivory hooks directly instead of the legacy context override. Keep the same look and behavior, official citations, keyboard/tap flow, correct priority/targets and preserved decks. Retire the three exact legacy source occurrences and run the paired existing guided Stack regression under the canonical harness. No change to rules logic or user data.
+
 ## Use the shared Start trial confirmation (#558)
 
 Playtest’s existing comparison trial confirmation uses the Graphite/Ivory primary control while preserving disabled state until an eligible replacement is picked. Selection alone does not start gameplay, no real deck is changed, and exact printing remains untouched. The live route test checks disabled/enabled styling and real keyboard confirmation; one guarded legacy hook retired.
