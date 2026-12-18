@@ -50,6 +50,27 @@ async function visual(button){
         await p.locator(".directory-card").filter({hasText:"Sol Ring"}).first().tap();
         await tie(p.locator(".cdsheet"),"Add to Deck").tap();
         const selector=p.getByRole("dialog",{name:"Add to Deck",exact:true}),sx=tie(selector,"Close deck selection");
+        await visual(sx);
+        const init=await selector.evaluate(e=>{
+          const x=e.querySelector('button[aria-label="Close deck selection"]'), style=getComputedStyle(x);
+          const title=e.querySelector("#discovery-deck-selector-title"), grip=e.querySelector(".ec-pull-row");
+          const g=grip?.getBoundingClientRect(),p=e.getBoundingClientRect();
+          return {title:document.activeElement===title,outline:style.outlineStyle,width:style.outlineWidth,centered:!!g&&Math.abs((g.left+g.width/2)-(p.left+p.width/2))<2};
+        });
+        console.log(wk?"webkit":"chromium",width,"destination opening",JSON.stringify(init));
+        assert(init.title&&init.outline==="none"&&init.centered,JSON.stringify(init));
+        await p.keyboard.press("Tab");
+        const key=await sx.evaluate(e=>{
+          const s=getComputedStyle(e),probe=document.createElement("span");
+          probe.style.color="var(--ec-input-focus)";e.append(probe);
+          const ink=getComputedStyle(probe).color;probe.remove();
+          return {active:e===document.activeElement, target:document.activeElement?.outerHTML?.slice(0,140),
+            focusVisible:e.matches(":focus-visible"),style:s.outlineStyle,width:s.outlineWidth,color:s.outlineColor,ink};
+        });
+        assert(key.active&&key.focusVisible&&key.style==="solid"&&key.width==="2px"&&key.color===key.ink,JSON.stringify(key));
+        await p.keyboard.press("Escape");await selector.waitFor({state:"detached"});
+        assert(await p.evaluate(()=>document.activeElement.matches(".cdsheet [data-a=cdtargets]")));
+        await tie(p.locator(".cdsheet"),"Add to Deck").tap();
         await visual(sx);await sx.tap();await selector.waitFor({state:"detached"});
         await p.goto(host.base+"#/list/gisa");
         await p.getByRole("button",{name:/^Sol Ring.*open card detail/i}).tap();

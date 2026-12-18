@@ -62,7 +62,15 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
    assert.equal(await review.getByLabel("What should change?").inputValue(),report);
    assert.equal(await review.getByLabel("Category").inputValue(),"data");
    assert.match(p.url(),/#\/analysis\/gandalf$/);
-   await review.getByRole("button",{name:"Close",exact:true}).tap();
+   const close=review.getByRole("button",{name:"Close",exact:true});
+   assert(await review.evaluate(e=>document.activeElement===e.querySelector("h2")&&
+     getComputedStyle(e.querySelector("h2")).outlineStyle==="none"));
+   assert(await close.evaluate(e=>{
+     const s=getComputedStyle(e);
+     return !e.matches(":focus-visible")&&s.backgroundColor==="rgba(0, 0, 0, 0)"&&
+       s.borderTopColor==="rgba(0, 0, 0, 0)"&&e.getBoundingClientRect().height>=44;
+   }));
+   await close.tap();
    await review.waitFor({state:"detached"});
    assert.equal(await notes.inputValue(),"Fixture notes about going wide.");
    await sheet.getByRole("button",{name:"Close",exact:true}).tap();

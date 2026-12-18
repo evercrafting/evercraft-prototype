@@ -1,3 +1,7 @@
+## Keep modal entry focus off the Close glyph (#558)
+
+The Add to Deck destination picker and Analysis feedback review initially focus their accessible heading, not the native dialog’s Close button. The picker keeps its centered grip, and both use a shared unboxed 44px ivory close glyph with a Glacier outline only when keyboard focused. The normal dismissal, draft and save/submit boundaries are unchanged. The broader dialog audit remains open.
+
 ## Standardize the Stack non-resolution action (#558)
 
 Guided and Manual Stack use the shared Graphite/Ivory secondary action for Record without resolving, with the same responsive text wrapping and a 44px hit area. The action still records only the selected top object, keeps priority paused until explicitly returned, and never changes card or deck data. Regression tests cover the actual guided keyboard and manual mobile paths, leaving all resolution and source checks unchanged.
