@@ -1,3 +1,9 @@
+## Restore the original card focus after changing protection (#558)
+
+Protect/Unprotect in the existing Decklist quick sheet closes through the same trigger-restoring path as Escape and Close, without refreshing the Decklist. A failed protection write still rolls back and leaves the sheet and focused action open. Remove still focuses the existing Undo control.
+
+The c89e331b baseline focused the page body after a successful keyboard action in both mobile browser engines. Run `node --test tests/card-quick-protect-focus.test.cjs` and `node tests/card-quick-protect-focus.browser.cjs` in Chromium and WebKit to verify focus, immediate keyboard reopen, scroll, write-failure recovery, and untouched saved cards/printings. Set `EVERCRAFT_QA_INSTALLED_WORKER=1` for the exact worker-controlled check. Physical phone acceptance is separate.
+
 ## Keep Decklist sorting and grouping open when scrolling (#558)
 
 A touch starting on a sort/group choice no longer dismisses these Decklist options. The compact sheet reuses the existing Notifications grip/header dismissal and backdrop motion without changing the action layout, selected preference behavior, data, or focus return.
