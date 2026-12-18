@@ -2448,6 +2448,10 @@ body .ec-notice{isolation:isolate;background:none}
 body:has(> .sheet[aria-modal="true"], > dialog[open], > #explore-layer[aria-modal="true"],
   > #app > main:is(.help-feedback,.feedback-review),
   > #app > .ec-context-save :is(.ec-context-save-bar[data-open],.ec-context-save-status[data-tone=success])) > #ec-move-notice{visibility:hidden}
+/* Short landscape Settings leaves the form controls clear, like other focused surfaces. */
+@media (orientation:landscape) and (max-height:500px){
+  body:has(> #app > main > .settings-subpage) > #ec-move-notice{visibility:hidden}
+}
 /* During pulls and under another overlay, keep the tint but stop resampling.
    The relative DOM order is intentional for both native and custom portals. */
 body>[data-shell-overlay]:has(~[data-shell-overlay]:not(dialog),~dialog[open]),

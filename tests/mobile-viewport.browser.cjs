@@ -73,8 +73,13 @@ async function main() {
         await page.getByText("Trial swaps & notes", { exact: true }).tap();
         assert.equal(await page.locator("#ptnote").evaluate(el => getComputedStyle(el).fontSize), "16px");
         await page.goto(base + "#/settings");
-        const select = page.locator(".settings-hub select").first();
-        assert.equal(await select.evaluate(el => getComputedStyle(el).fontSize), "16px");
+        // Deck Preferences replaced the old native select with a radio group.
+        await page.getByRole("link", { name: /^Deck analysis & recommendations/ }).tap();
+        const budget = page.getByRole("group", { name: "Upgrade budget" });
+        const radio = budget.getByRole("radio", { name: "$20", exact: true });
+        await radio.waitFor();
+        const hitArea = await radio.boundingBox();
+        assert(hitArea.width >= 44 && hitArea.height >= 44, "upgrade budget uses a reachable 44px control");
       }
 
       if (!only || only === "keyboard") {
