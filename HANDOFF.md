@@ -54,6 +54,10 @@ Both mobile browser engines passed artifact and fallback cases. Exact prior/cand
 
 Hold for the ordinary protected release and a real successful scheduled Rules publication on the changed default branch; a GITHUB_TOKEN-produced merge does not start the separate push-triggered publisher. Verify that the public receipt digest matches the actual served rules artifact before claiming live source verification. Do not push the generated ref directly. This is not the December 14 Commander policy activation.
 
+## Exact rule references in Forge
+
+A standalone natural-language request to quote one explicit CR reference now opens its exact text in the verified or saved edition. An interaction that cites a rule still stays in the ordinary reference-and-context flow. No changes to official snapshots, policy, Stack logic or Caesar. Verify the normal Forge Ask flow, exact installed shell and both mobile browser engines before releasing.
+
 ## Detect official format changes without activating policy
 
 Existing #492 adds a separate detect-only receipt to the existing official rules-data job. It keeps first-listing evidence pending, including through failed reads and listing rollover. A listing observation is not article verification, identified effective policy or authority to update game or deck behavior. The existing Comprehensive Rules payload and status, cron schedule, exact-head test gate and default branch guards are unchanged. If the format observer errors or exhausts its budget, retain an existing receipt unchanged without updating its freshness, or omit it on the first run; continue existing Comprehensive Rules publication. On the normal registered release path, verify exact-head evidence, automated invocation, the new receipt on the existing generated ref, and unchanged Pages app assets. This is not the completed automatic format acceptance.

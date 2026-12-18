@@ -14829,6 +14829,13 @@ function vo(e){var t=Q.df[e]||0;return Math.log(1+(Q.N-t+.5)/(t+.5))}function ou
     refreshStackOrderOptions();
   }).catch(()=>{});
 });
+function exactRulesLookup(question){
+  const text=question.trim().toLowerCase();
+  const bare=text.match(/^(?:cr\s+|rule\s+)?(\d{3}(?:\.\d+[a-z]{0,2})?)[?.!]?$/);
+  if(bare)return bare[1];
+  return (text.match(/^(?:what\s+does|can\s+you\s+tell\s+me\s+what)\s+(?:cr\s+|rule\s+)(\d{3}(?:\.\d+[a-z]{0,2})?)\s+say[?.!]?$/)||
+    text.match(/^(?:please\s+)?(?:show\s+(?:me\s+)?|quote\s+|read\s+|what\s+is\s+)(?:cr\s+|rule\s+)(\d{3}(?:\.\d+[a-z]{0,2})?)[?.!]?$/))?.[1];
+}
 function rulesCardEndpoint(card){
   const base="https://api.scryfall.com/cards/";
   if(card.sid)return base+encodeURIComponent(card.sid);
@@ -14877,7 +14884,9 @@ function bo(e){e=String(e).split(/\nExample:/)[0].replace(/\s+/g," ").trim();var
   return Promise.all([loadRulesIndex(),Promise.all(t.map(function(a){return go(a).catch(function(){return null})})),Promise.all(t.map(fetchRulesOracle))]).then(function(a){t=a[2];var r=a[1],s=e.toLowerCase(),i=ns(e),l=[];
 const guides=globalThis.EvercraftRulesInteractions?.guidesFor(e,Q.R)||[];
 const context={guides,snapshot:Q.R,cards:t,missing:t.filter((card,index)=>r[index]===null),fu:ko(e,t),manaQuestion:guides.some(guide=>guide.id==="mana")||/\bmana\b/i.test(e)&&/respond|counter|stack/i.test(e)};
-const number=s.trim().match(/^(?:cr\s+|rule\s+)?(\d{3}(?:\.\d+[a-z]{0,2})?)\??$/)?.[1];
+// Accept an exact reference or a standalone request to read one. Do not turn
+// an interaction that merely cites a rule into a definitive ruling.
+const number=exactRulesLookup(s);
 if(number&&!Q.by[number])return {...context,missingNumber:number};
 if(number&&Q.by[number])return {...context,exact:{n:number,t:Q.by[number].t}};
 const definition=s.trim().replace(/^(?:what is|define)\s+/, "").replace(/\?$/, "");
