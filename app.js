@@ -17863,23 +17863,23 @@ function playtestControls(){
   let hint,actions;
   if(phase==="start"){
     hint=S.deckChanged?"Your deck changed. Draw a new opening hand.":"Draw seven, then keep the hand or try another.";
-    actions='<button class="btn pri" data-a="ptdraw7">'+m.dice+'Draw seven</button>';
+    actions='<button class="btn ec-action ec-action--primary" data-a="ptdraw7">'+m.dice+'Draw seven</button>';
   }else if(phase==="deciding"){
     const keep=Math.max(0,S.hand.length-ln());
     hint=ln()?"Choose from "+S.hand.length+" cards. Put "+ln()+" on the bottom to keep "+keep+"."
       :S.mull?"Free mulligan used. Keep "+keep+" or mulligan to "+Math.max(0,keep-1)+"."
       :"Keep this hand or take your free multiplayer mulligan.";
-    actions='<button class="btn pri" data-a="ptkeep">Keep '+keep+'</button>'+
+    actions='<button class="btn ec-action ec-action--primary" data-a="ptkeep">Keep '+keep+'</button>'+
       (ln()<S.hand.length?'<button class="btn" data-a="ptmull">'+(S.mull?"Mulligan to "+(keep-1):"Free mulligan")+'</button>':"")+
       '<button class="btn" data-a="ptnewhand">Draw new hand</button>';
   }else if(phase==="bottom"){
     const selected=playtestPicks("h").length,required=Math.min(ln(),S.hand.length);
     hint="Select "+required+" "+(required===1?"card":"cards")+" in the order you want to put them on the bottom.";
-    actions='<button class="btn pri" data-a="ptbottom"'+(selected!==required?' disabled':"")+'>Bottom '+selected+' of '+required+'</button>'+
+    actions='<button class="btn ec-action ec-action--primary" data-a="ptbottom"'+(selected!==required?' disabled':"")+'>Bottom '+selected+' of '+required+'</button>'+
       '<button class="btn" data-a="ptback">Go back</button>';
   }else{
     hint=S.openingDraw?"Opening hand kept. Draw when you reach your first draw step.":"Play out your turns at your own pace.";
-    actions=(S.openingDraw?'<button class="btn pri" data-a="ptdraw1">Draw for turn 1</button>':'<button class="btn pri" data-a="ptnext">Next turn · draw</button><button class="btn" data-a="ptdraw1"'+(!S.lib.length?' disabled':"")+'>Draw a card</button>')+
+    actions=(S.openingDraw?'<button class="btn ec-action ec-action--primary" data-a="ptdraw1">Draw for turn 1</button>':'<button class="btn ec-action ec-action--primary" data-a="ptnext">Next turn · draw</button><button class="btn" data-a="ptdraw1"'+(!S.lib.length?' disabled':"")+'>Draw a card</button>')+
       '<div class="pt-life" role="group" aria-label="Adjust life"><button class="btn" data-a="ptlife" data-d="-1" aria-label="Lose 1 life">−</button><button class="btn" data-a="ptlife" data-d="1" aria-label="Gain 1 life">+</button></div>';
   }
   return '<section class="sec pt-top"><div class="pt-console"><div class="pt-console-title"><h2>'+heading+'</h2>'+
@@ -17951,7 +17951,7 @@ function playtestLab(){
     '<section class="sec"><h2 class="h3">Try a swap</h2>'+swaps+choices+'</section>'+
     '<section class="sec"><h2 class="h3">Playtest notes</h2><label class="vh" for="ptnote">Observation</label>'+
     '<textarea id="ptnote" rows="3" placeholder="What happened in this test?">'+o(S.draft||"")+'</textarea>'+
-    '<div class="acts"><button class="btn sm pri" data-a="ptsave">Save note</button></div>'+
+    '<div class="acts"><button class="btn sm ec-action ec-action--primary" data-a="ptsave">Save note</button></div>'+
     (notes.length?'<ul class="ptn">'+notes.map(note=>'<li><small>'+Oe(note.at)+' · Turn '+note.turn+
       (note.mull?' · '+note.mull+' mulligan'+(note.mull===1?"":"s"):"")+(note.trial?' · Trial '+o(note.trial):"")+
       '</small><p>'+o(note.text)+'</p></li>').join("")+'</ul>':"")+'</section></details>';
@@ -17960,7 +17960,7 @@ function playtestLab(){
 function Au(){
   if(S.id!==E.id)Na();
   const active=S.phase==="play";
-  const handActions=active&&playtestPicks("h").length?'<div class="pt-actions"><button class="btn pri" data-a="ptplay">Play to battlefield</button>'+
+  const handActions=active&&playtestPicks("h").length?'<div class="pt-actions"><button class="btn ec-action ec-action--primary" data-a="ptplay">Play to battlefield</button>'+
     '<button class="btn" data-a="ptgy" data-z="h">Discard</button><button class="btn" data-a="enlarge" data-t=".pt-c[data-z=h].on">Enlarge</button></div>':"";
   const boardPicks=playtestPicks("b");
   const boardActions=boardPicks.length?'<div class="pt-actions"><button class="btn" data-a="pttap">'+
