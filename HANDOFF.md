@@ -1,3 +1,7 @@
+## Preserve an accessible Graphite launch recovery action (#558)
+
+The existing Reload EverCraft recovery button uses shared Graphite/Ivory paint and a 44px touch target even when the main stylesheet is unavailable. Retain the startup watchdog, reload destination, hidden-on-success behavior, fallback purpose and cached saved data. The local recovery fixture deliberately omits app/bootstrap and optionally CSS, then verifies real named reload, retained session, and no writes. One exact source allowance retired; all normal runtime scripts are unchanged.
+
 ## Use shared controls in the existing Profile crop editor (#558)
 
 The active image editor Done and Reset use shared primary/secondary Graphite controls. Changing crop is still only a local draft until explicit Save. Existing keyboard controls, cropping, focus return, validation, saved bio and reload behavior remain; no account or provider changes. Tests edit a disposable image locally with zero external write requests, and retire one exact legacy render hook.
