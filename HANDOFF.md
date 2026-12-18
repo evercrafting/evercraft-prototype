@@ -1,3 +1,7 @@
+## Share Graphite controls across Deck Rename, Share and precon review (#558)
+
+Migrate eight existing neutral actions to the approved shared Graphite controls. Preserve exact rename, read-only sharing and precon review/import behavior, keyboard and touch handling. Export controls already render dark and are unchanged. The browser check uses loopback-only clipboard/share capture and disposable local decks; opening or canceling a precon review does not mutate saved data. Remove four migrated legacy keys/counts from the source guard without enlarging allowances.
+
 ## Use shared Advanced Filters buttons in Cards and Commanders (#558)
 
 The shared advanced filter form uses Graphite primary Apply and shared secondary Reset rather than the old light action and opaque blue-gray fill. Keep normal explicit form submit, Escape, pending reset, active settings, keyboard focus, existing close button, catalog results and deck data unchanged. The focused browser suite follows the actual control and checks computed style, touch target and no unexpected mutation. Remove the exact retired legacy render hook from the counted ledger. The worker uses a short unique same-family release pin, so existing saved data and verified warm update/rollback are not affected by an overlong diagnostic stamp.
