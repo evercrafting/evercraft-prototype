@@ -675,6 +675,10 @@ body.chrome .cards-surface::before,body.chrome .cards-surface::after{
 
 /* One artwork surface keeps the Decklist title and controls visually connected. */
 #listmain .decklist-head-stack{position:sticky;top:0;z-index:20}
+/* A short landscape viewport needs room for the cards, not a full pinned hero. */
+@media (orientation:landscape) and (max-height:500px){
+  #listmain .decklist-head-stack{position:relative;z-index:auto}
+}
 body.chrome .list-chrome{position:relative;background:var(--bg)}
 .decklist-return{display:none}
 @media(max-width:700px){

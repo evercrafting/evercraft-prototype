@@ -1,3 +1,7 @@
+## Keep cards tappable on short landscape Decklists (#558)
+
+On landscape viewports up to 500px tall, the Decklist title and summary scroll with the card list instead of leaving the full combined header pinned over the results. The normal portrait and taller desktop layouts, card grid, and viewer are unchanged. Run the Decklist short-viewport browser check and verify exact live Pages and rollback after the protected release.
+
 ## Keep Help reachable under the address notice (#558)
 
 The old-address notice temporarily yields on Help & Feedback and the feedback review view so it cannot cover the final control at maximum scroll. Returning to Home restores the notice without changing its existing dismissal storage, content or transfer link. The existing dock regression now also tests the real Help Submit hit target at mobile widths. Keep wider responsive coverage under #558.
