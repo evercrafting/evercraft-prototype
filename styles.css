@@ -1456,7 +1456,7 @@ details.synergy-candidates{
 #ptext{font-size:16px;line-height:1.5;min-height:175px}
 .import-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .import-actions>.btn{min-height:44px}
-.import-actions>.pri{flex:1}
+.import-actions>:is(.pri,.ec-action--consequential){flex:1}
 #import-check{white-space:nowrap}
 #pprev{scroll-margin-top:calc(var(--glass-bar-height) + 12px)}
 .import-status{margin-top:14px;color:var(--soft)}

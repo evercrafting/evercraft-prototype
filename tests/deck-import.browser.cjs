@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
+const { chromium, webkit, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
 
 function card(name, overrides = {}) {
   return {
@@ -9,22 +9,26 @@ function card(name, overrides = {}) {
   };
 }
 
+const isWebKit = process.env.EVERCRAFT_QA_ENGINE === "webkit";
 const giada = card("Giada, Font of Hope", { type_line: "Legendary Creature — Angel", color_identity: ["W"] });
 const tokenArt = "https://cards.scryfall.io/normal/import-token.png";
 const token = card("Imported Test Token", { id: "import-token", type_line: "Token Artifact", image_uris: { normal: tokenArt } });
 const signet = card("Arcane Signet", { set: "eld", collector_number: "331", finishes: ["nonfoil", "foil"],
   all_parts: [{ id: token.id, name: token.name, type_line: token.type_line, component: "token" }] });
 
+const nonfoilSignet = { ...signet, id: "signet-nonfoil", collector_number: "332", finishes: ["nonfoil"] };
+
 async function main() {
   const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8174/";
-  const browser = await chromium.launch({ executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox"] });
+  const browser = await (isWebKit ? webkit.launch({ executablePath: process.env.EC_WEBKIT }) : chromium.launch({ executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox"] }));
   try {
     for (const width of [320, 390]) {
-      const context = await browser.newContext({ ...devices["iPhone 13"], viewport: { width, height: 844 }, serviceWorkers: "block" });
+      const context = await browser.newContext({ ...devices[isWebKit ? "iPhone 13" : "Pixel 7"], viewport: { width, height: 844 }, serviceWorkers: "block" });
       await context.addInitScript(() => {
         window.EvercraftAccount = { localAccess: () => true };
         if (!localStorage.getItem("ec5")) localStorage.setItem("ec5", JSON.stringify({ session: { name: "QA" } }));
       });
+      await context.addInitScript(() => Object.defineProperty(navigator, "standalone", { configurable: true, value: true }));
       let offline = true;
       let hold;
       let tokenArtRequests = 0;
@@ -39,6 +43,7 @@ async function main() {
           if (ids.some(entry => entry.id === token.id)) data.push(token);
           if (ids.some(entry => entry.name === giada.name)) data.push(giada);
           if (ids.some(entry => entry.set === "eld" && entry.collector_number === "331")) data.push(signet);
+          if (ids.some(entry => entry.set === "eld" && entry.collector_number === "332")) data.push(nonfoilSignet);
           return route.fulfill({ json: { data } });
         }
         if (url.href === tokenArt) {
@@ -93,6 +98,37 @@ async function main() {
       await scanner.getByText("100 / 100 cards saved",{exact:true}).waitFor();
       await scanner.getByRole("button",{name:"Review deck"}).tap();
       await scanner.waitFor({state:"detached"});
+
+      await page.goto(base + "#/import");
+      const warnedList = list.replace("101x", "98x").replace("331 *F*", "332 *F*");
+      const beforeReview = await page.evaluate(() => JSON.parse(localStorage.ec5).decks);
+      await input.fill(warnedList);
+      await check.tap();
+      await page.getByText("1 printing or finish note", { exact: true }).tap();
+      await page.getByText("Arcane Signet · Requested finish unavailable", { exact: true }).waitFor();
+      const confirm = page.locator('button[data-a="psave"]');
+      await confirm.scrollIntoViewIfNeeded();
+      assert.equal(await input.inputValue(), warnedList);
+      assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.ec5).decks), beforeReview, "review must not write");
+      const appearance = await confirm.evaluate(el => {
+        const box = el.getBoundingClientRect(), cs = getComputedStyle(el);
+        return { bg: cs.backgroundColor, edge: cs.borderTopColor, h: box.height, w: box.width,
+          hit: el.contains(document.elementFromPoint(box.x + box.width/2, box.y + box.height/2)) };
+      });
+      assert.equal(appearance.bg, "rgb(52, 65, 60)", JSON.stringify(appearance));
+      assert(appearance.hit && appearance.w >= 44 && appearance.h >= 44, JSON.stringify(appearance));
+      await confirm.tap();
+      await page.waitForURL(/#\/list\/i/);
+      const reviewed = await page.evaluate(() => {
+        const id = location.hash.split("/")[2], decks = JSON.parse(localStorage.ec5).decks;
+        const deck = decks[id];
+        delete decks[id];
+        return { deck, decks };
+      });
+      assert.deepEqual(reviewed.decks, beforeReview, "only the new deck may be written");
+      assert.equal(reviewed.deck.status, "complete");
+      assert.equal(reviewed.deck.pr["arcane-signet"].cn, "332");
+      assert.equal(reviewed.deck.pr["arcane-signet"].finish, "nonfoil");
 
       await page.goto(base + "#/import");
       await input.fill("1 Giada, Font of Hope\n249 Plains");

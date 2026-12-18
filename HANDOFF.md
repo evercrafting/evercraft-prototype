@@ -1,3 +1,7 @@
+## Use the shared consequential action for Import review (#558)
+
+When an exact finish or printing is unavailable, the Import review still requires an explicit decision before applying the named fallback. Its action now uses the shared graphite/ivory consequential treatment rather than the legacy fill. No change to exact printing, price, read or save behavior.
+
 ## Show Deck Overview role counts without an extra tap (#558)
 
 After a current analysis, show the existing role counts without opening a redundant outer disclosure. Keep the existing way to collapse the full group and the individual one-tap evidence details. No eligibility, score or saved-analysis writes are introduced.
