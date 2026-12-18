@@ -52,3 +52,8 @@ Use the shared sheet chrome and grip row for new dismissible sheets. The handle 
 Use the existing shared downward-pull controller for body sheets and (with that dialog's existing close callback) equivalent native deck selectors. Preserve native focus and the top layer; don't invent a secondary scrim or change card gesture thresholds. Feed browsing and card viewers keep their existing return and gesture ownership. Routine primary deck actions use the shared graphite action variant; keep consequential and destructive treatments distinct.
 
 The native deck selector, floating notices, and the local Add Cards header controls inherit the same inactive material rule. A dismissible viewer with active controls tracks the finger with translation without scaling those controls; the enlarged artwork-only stage may still scale.
+
+
+## Floating icon control
+
+Use `ec-floating-control` for independent dismiss X, contextual Back, floating deck return, and viewer previous/next buttons. Keep the existing semantic button or anchor and route callback. Put only the existing rounded icon inside; the component owns the 44 px target, 18 px glyph, smoked circle, press scale, reduced-motion fallback and keyboard focus. It does not own positioning or gesture state. Social's existing versioned close controls share these styles through scoped compatibility selectors. Inline navigation, tab rows, filtering, and remove actions are unaffected.

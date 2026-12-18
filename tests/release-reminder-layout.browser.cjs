@@ -72,6 +72,14 @@ const gargantos=require("../feed5.json").previews.find(row=>row.card.n==="Gargan
    const active=details.getByRole("button",{name:"Reminder Set",exact:true});
    assert.equal(await active.getAttribute("aria-pressed"),"true");
    assert.equal(await active.evaluate(el=>document.activeElement===el),true);
+   const toast=page.locator(".toast.ec-notice",{hasText:"Release reminder saved"});
+   await toast.waitFor();
+   const clear=await toast.evaluate(el=>{
+     const t=el.getBoundingClientRect(),close=document.querySelector(".cdsheet [aria-label='Close card detail']");
+     const b=close.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);
+     return {inside:t.top>=0&&t.bottom<=visualViewport.height,hit:close.contains(hit)};
+   });
+   assert.deepEqual(clear,{inside:true,hit:true},"A modal toast must not clip or block its close action");
    assert.equal((await details.locator("#cdset").textContent()).split(" · ")[0],exactPrint.split(" · ")[0]);
    assert.equal(await details.locator("#cdprice").textContent(),exactPrice);
    assert.equal(await details.locator("#card-release-info input").count(),0);

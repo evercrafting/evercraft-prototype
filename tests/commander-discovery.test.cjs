@@ -120,3 +120,35 @@ test("An explicitly confirmed plan stays a preference even before recalculation"
   assert(!context.themes.has("Spells"));
   env.h.decks={};
 });
+
+test("sacrificed power and self-attack deployment get one specific Oracle signal each",()=>{
+  const gisa={...basic,n:"Ghoulcaller Gisa",s:"gisa",oid:"gisa",mv:5,ot:"{B}, {T}, Sacrifice another creature: Create X 2/2 black Zombie creature tokens, where X is the sacrificed creature's power."};
+  const kaalia={...basic,n:"Kaalia of the Vast",s:"kaalia",oid:"kaalia",mv:4,ot:"Flying\nWhenever Kaalia of the Vast attacks an opponent, you may put an Angel, Demon, or Dragon creature card from your hand onto the battlefield tapped and attacking that opponent."};
+  const gandalf={...basic,n:"Gandalf the White",s:"gandalf",oid:"gandalf",mv:5,ot:"Flash\nYou may cast legendary spells and artifact spells as though they had flash.\nIf a legendary permanent or an artifact entering or leaving the battlefield causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time."};
+  const evidence=card=>Array.from(env.commanderPotential(card).evidence,row=>row.axis+":"+row.label);
+  assert.deepEqual(evidence(gisa),["engine:Converts sacrificed power into tokens"]);
+  assert.deepEqual(evidence(kaalia),["efficiency:Puts a creature from hand directly into combat"]);
+  const publicOracle=require("../oracle-decks.json");
+  for(const reference of [gisa,kaalia,gandalf]){
+    const actual=publicOracle.find(card=>card.name===reference.n);
+    assert(actual,reference.n+" has an existing public Oracle fixture");
+    assert.deepEqual(evidence({...reference,ot:actual.oracle_text}),evidence(reference),reference.n);
+  }
+  assert.deepEqual(evidence({...kaalia,n:"Name Independent",ot:kaalia.ot.replace("Kaalia of the Vast attacks","this creature attacks")}),evidence(kaalia));
+  assert.deepEqual(evidence({...gisa,n:"Name Independent"}),evidence(gisa));
+  assert.deepEqual(evidence(gandalf),["efficiency:Lets you play spells at flash speed","scale:Payoff scales with board or resources"]);
+  assert.equal(env.commanderPotential(kaalia).high,false,"one ability cannot assign High Potential");
+  assert.equal(env.commanderPotential(gisa).high,false,"one ability cannot assign High Potential");
+  assert.equal(env.commanderPotential(gandalf).high,true);
+  const used={...context,used:new Set(env.commanderIdentityKeys(gisa))};
+  assert.equal(env.commanderBrowseRows([gisa],{context:used,sort:"all"}).length,0);
+  assert.equal(env.commanderBrowseRows([gisa],{context:used,sort:"all",excludeUsed:false}).length,1);
+  for(const noSignal of [
+    {...gisa,ot:"Destroy target Zombie creature."},
+    {...gisa,ot:gisa.ot.replace("Create X","An opponent creates X")},
+    {...gisa,ot:gisa.ot.replace("power.","toughness.")},
+    {...kaalia,ot:kaalia.ot.replace("Kaalia of the Vast attacks","another creature attacks")},
+    {...kaalia,ot:kaalia.ot.replace("your hand","your graveyard")},
+    {...kaalia,ot:kaalia.ot.replace("you may put","that opponent may put")}
+  ])assert.equal(evidence(noSignal).length,0,noSignal.ot);
+});

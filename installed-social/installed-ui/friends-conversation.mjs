@@ -1,12 +1,12 @@
-import {mountPresenceLifecycle} from './presence-lifecycle.mjs?v=presence-push1';
-import {mountPeerPresence, mountOwnPresence} from './presence-controls.mjs?v=presence-push1';
+import {mountPresenceLifecycle} from './presence-lifecycle.mjs?v=presence-checked1';
+import {mountPeerPresence, mountOwnPresence} from './presence-controls.mjs?v=presence-checked1';
 import {chatTools,plainBody,waitForRetry} from './conversation-tools.mjs';
 import { mountDmWallpaper } from './dm-wallpaper-messaging.mjs';
 import { installUsernameSetup, usernameHandle } from './username-setup.mjs?v=username-lowercase1';
 import { observeAccountProfile, commitVerifiedSocialProfile } from './profile-account-avatar.mjs?v=profile-polish1-save-draft1-photo-editor2-privacy-rows1';
 import { friendInviteLink, formatFriendCode, parseFriendInvite, scanFriendCamera } from './friend-invite.mjs';
 import { conversationPreview, privateThreadMemory, timeLabel } from './message-interaction-messaging.mjs';
-import { pagesClient } from '../pages-client-avatar.mjs?v=presence-push1';
+import { pagesClient } from '../pages-client-avatar.mjs?v=presence-checked1';
 import { installedSocialTransport, targetCoverage } from './installed-transport.mjs';
 import { mountSharedWallpaper } from './dm-shared-wallpaper.mjs';
 import { mountDmMediaPicker } from './dm-media-picker.mjs';

@@ -15,7 +15,7 @@ export function mountPeerPresence({host,peer,source,session}){
  const detach=source.subscribe(peer,value=>{
    clear();
    if(!host.isConnected||doc.hidden||!session.isCurrent()||!value?.allowed||
-      value.peer!==peer||!mode(value.status)||value.status==='invisible'||value.expiresAt<=Date.now())return;
+      value.peer!==peer.toLowerCase()||!mode(value.status)||value.status==='invisible'||value.expiresAt<=Date.now())return;
    badge=el(doc,'span',marks[value.status],host,{class:'ec-peer-presence','data-state':value.status,role:'img','aria-label':labels[value.status]});
    timer=setTimeout(clear,value.expiresAt-Date.now());
  });
@@ -38,19 +38,22 @@ export function mountOwnPresence({document:doc,statusSource}){
     'data-ec-presence-trigger':'','aria-label':'Set your status','aria-haspopup':'dialog'});
   const active=()=>button.isConnected&&!session.signal.aborted&&session.isCurrent();
   mounted={host,own,button};
-  let available=false, generation=0, openSheet;
-  mounted.detach=source.subscribeAvailability(on=>{
+  let available=false, openSheet;
+  const detachAvailable=source.subscribeAvailability(on=>{
     available=on;
-    const exact=++generation;
     button.textContent='○';delete button.dataset.state;button.disabled=!on;
     if(!on){
       if(openSheet?.isConnected)openSheet.querySelector('[data-a="closesheet"]')?.click();
       return;
     }
-    void source.readSelf().then(value=>{
-      if(exact===generation&&active()&&available&&mode(value)){button.textContent=marks[value];button.dataset.state=value;}
-    });
   });
+  const detachSelf=source.subscribeSelf(value=>{
+    if(!active()||!available)return;
+    const state=value?.effective;
+    button.textContent=mode(state)?marks[state]:'○';
+    if(mode(state))button.dataset.state=state;else delete button.dataset.state;
+  });
+  mounted.detach=()=>{detachAvailable();detachSelf();};
   session.signal.addEventListener('abort',()=>{mounted?.button===button&&mounted.detach?.();button.remove();},{once:true});
   button.addEventListener('click',async()=>{
     if(!active()||!available)return;
@@ -65,7 +68,7 @@ export function mountOwnPresence({document:doc,statusSource}){
     const close=()=>sheet.querySelector('[data-a="closesheet"]')?.click();
     session.signal.addEventListener('abort',()=>{if(sheet.isConnected)close();},{once:true});
     issue.textContent='Loading status…';
-    const current=await source.readSelf();
+    const current=(await source.readSelf())?.state;
     if(!live())return;
     if(!mode(current)){issue.textContent='Status unavailable. Try again.';return;}
     issue.textContent='';
@@ -79,9 +82,10 @@ export function mountOwnPresence({document:doc,statusSource}){
       row.addEventListener('click',async()=>{
         if(!live()||row.disabled)return;
         rows.forEach(r=>r.disabled=true);
-        const saved=await source.setSelf(value)==='saved'&&await source.readSelf()===value;
+        const updated=await source.setSelf(value)==='saved'&&await source.readSelf();
+        const saved=updated?.state===value;
         if(!live())return;
-        if(saved){button.textContent=marks[value];button.dataset.state=value;close();}
+        if(saved){button.textContent=marks[updated.effective];button.dataset.state=updated.effective;close();}
         else{issue.textContent='Couldn’t confirm the change. Try again.';rows.forEach(r=>r.disabled=false);}
       });
     }
@@ -90,6 +94,7 @@ export function mountOwnPresence({document:doc,statusSource}){
  }
  const observer=new MutationObserver(refresh);
  observer.observe(doc.body,{childList:true,subtree:true});
- doc.defaultView.addEventListener('evercraft:account-changed',refresh);
+ doc.defaultView.addEventListener('evercraft:account-changed',()=>queueMicrotask(refresh));
  refresh();
 }
+

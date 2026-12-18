@@ -2,13 +2,14 @@ const assert=require("node:assert/strict"), path=require("node:path");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
+const width=+(process.env.EC_TRIAL_VIEWPORT||320);
 const printing=require("./fixtures/viewer-printings.json").find(x=>x.name==="Phyrexian Altar");
 const exact={id:printing.id,set:printing.set,cn:printing.collector_number,lang:printing.lang||"en",finish:"foil"};
 (async()=>{
-  const browser=await (engine==="webkit"?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
+  const browser=await (engine==="webkit"?webkit.launch({executablePath:process.env.EC_WEBKIT}):chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
   const server=await serveHomeScreen(()=>process.cwd());
   try{
-    const context=await browser.newContext({...devices[engine==="webkit"?"iPhone 13":"Pixel 7"],viewport:{width:320,height:844},serviceWorkers:"block",reducedMotion:"reduce"});
+    const context=await browser.newContext({...devices[engine==="webkit"?"iPhone 13":"Pixel 7"],viewport:{width,height:844},serviceWorkers:"block",reducedMotion:"reduce"});
     await useLocalLibrary(context,"Playtest QA");
     const plainsOracle="bc71ebf6-2056-41f7-be35-b2e5c34afa99";
     const original={id:"1fed32ce-59df-4bbd-b117-c1ba764bec17",set:"qa1",cn:"20",lang:"en",finish:"nonfoil"};
@@ -55,9 +56,29 @@ const exact={id:printing.id,set:printing.set,cn:printing.collector_number,lang:p
     async function begin(){
       await choose.tap();
       assert.equal(await cut.locator('option[value="sol-ring"],option[value="gandalf-the-white"]').count(),0);
-      assert(await page.getByRole("button",{name:"Start trial"}).isDisabled());
+      const start=page.getByRole("button",{name:"Start trial",exact:true});
+      const style=()=>start.evaluate(button=>{
+        const css=getComputedStyle(button),r=button.getBoundingClientRect();
+        return {bg:css.backgroundColor,fg:css.color,h:r.height,w:r.width,left:r.left,right:r.right,max:innerWidth,
+          disabled:button.disabled,shared:button.classList.contains("ec-action--primary")};
+      });
+      assert(await start.isDisabled());
+      const before=await style();
+      assert.equal(before.disabled,true);
+      const prior=seen;
       await cut.selectOption("plains");
-      await page.getByRole("button",{name:"Start trial"}).tap();
+      assert(await start.isEnabled());
+      const after=await style();
+      assert.equal(seen,prior,"selecting a cut does not start a comparison or lookup");
+      assert.equal(after.disabled,false);
+      if(process.env.EC_TRIAL_STYLE_BASELINE!=="1"){
+        for(const m of [before,after]){
+          assert(m.shared&&m.h>=44&&m.w>=44&&m.left>=0&&m.right<=m.max,JSON.stringify(m));
+          assert.equal(m.bg,"rgb(36, 41, 46)");assert.equal(m.fg,"rgb(243, 239, 231)");
+        }
+      }
+      console.log("Start trial",JSON.stringify({before,after}));
+      await start.focus();await start.press("Enter");
     }
     await begin();
     await page.locator(".ec-notice-title").filter({hasText: /Couldn’t verify that printing/}).waitFor().catch(async e=>{console.log("seen",seen,"errors",errors,(await page.locator("body").innerText()).slice(-900));throw e;});
@@ -135,6 +156,6 @@ const exact={id:printing.id,set:printing.set,cn:printing.collector_number,lang:p
     }),mixedBefore,"every trial path leaves both saved originals and Test Next unchanged");
 
     assert.deepEqual(errors,[]);
-    console.log(engine+" 320: explicit eligible cut, blocked protected paired trial, exact-print rejection/retry/foil, temporary hand and unchanged saved deck PASS");
+    console.log(engine+" "+width+": explicit eligible cut, blocked protected paired trial, exact-print rejection/retry/foil, temporary hand and unchanged saved deck PASS");
   }finally{await browser.close();await server.close();}
 })().catch(error=>{console.error(error);process.exitCode=1});

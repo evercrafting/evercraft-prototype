@@ -244,8 +244,8 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
     },
     ...(enablePresence===true&&{presence:{
       ticket:async signal=>(await signedPresence('ticket',{},signal))?.ticket,
-      readPeers:signal=>signedPresence('peers',{},signal),
-      readSelf:async signal=>(await signedPresence('state',{},signal))?.state,
+      readPeers:signal=>signedPresence('peers',{checked:true},signal),
+      readSelf:signal=>signedPresence('state',{},signal),
       setSelf:async (state,signal)=>(await signedPresence('state',{state},signal))?.confirmed===true,
       openSocket(protocol){
         const url=new URL('/account/social/presence',api);

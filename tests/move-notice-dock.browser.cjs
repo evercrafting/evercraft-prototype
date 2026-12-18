@@ -66,6 +66,21 @@ const owner='40000000-0000-4000-8000-000000000001',friend='40000000-0000-4000-80
     await nav('home').tap();
     assert.equal(await current(),'#/home');
     assert(await notice.isVisible());
+    const dismissalKey='evercraft:move:v1:notice-dismissed';
+    const priorDismissal=await page.evaluate(key=>localStorage.getItem(key),dismissalKey);
+    await page.evaluate(()=>location.hash='#/help');
+    await view().filter({has:page.getByRole('button',{name:'Submit feedback',exact:true})}).waitFor();
+    await notice.waitFor({state:'hidden'});
+    const submit=page.getByRole('button',{name:'Submit feedback',exact:true});
+    await submit.scrollIntoViewIfNeeded();
+    assert(await submit.evaluate(el=>{
+      const r=el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    }), 'The migration notice must not cover Help’s submit control');
+    await page.evaluate(()=>location.hash='#/home');
+    await notice.waitFor();
+    assert.equal(await page.evaluate(key=>localStorage.getItem(key),dismissalKey),priorDismissal);
+
     const destination=notice.getByRole('link',{name:legacy?'Move my decks':'Bring my decks'});
     assert.equal(await destination.getAttribute('href'),'move/');
     const transfer=await destination.boundingBox();

@@ -1,5 +1,5 @@
 /* Keep artwork between app-shell releases. */
-var V='ec5.0.username2-gridsearch1-gridkeys1-tone1-reactionfocus1-actionkeys1-conversation1-viewer1-regrab1-paint2-field1-touch1-motion1-emoji1-hold1-chat1-historyeb2dae7485130ec6-diagnostics1-first-use1-update-coherence1-provider-resilience1-cross-system1-printing-hold1-messaging-bundle18-avatar-share1-guest2-history5a07b640768ef929a04a-primary-ready1-overlay-sharp-browse4-primary-stable1-readiness-shell1-foreground-probe1-up-arrow1-status-sampler1-analysis-dashboard2-tools-material1-overview-material1-deck-intelligence1-card-release-viewer1.overview-synergy1.overview-card-credit1-steady-art1-render-pacing1-route-read1-deck-summary-refine1-deck-jump-saved1-composition-breakdown1-directory-control-parity1-decklist-rail2-fit-count1-directory-open1-tools-citadel1-shared-cards1-commander-discovery2-legal-footer1-welcome-brand1-export-sheet2-release-date2-route-visits2-shared-iconography2-adaptive-greeting2-signed-name1-companion-pause1-branded-origin1-tile-captions1-commander-evidence1-reminder-date1-matched-captions1-print-grid1-profile-polish3-move-notice-modal1-profile-save-draft1-photo-editor2-sidebar-chrome1-save-in-place1-compact-controls1-native-scroll1-context-save1-privacy-rows1-profile-hierarchy1-legal-typeset1-lucide-nav1-deck-rail-align1-forge-brand1-analysis-history1-synergy-pairs1-deck-chart-colors1-fit-presentation1-browse-choice1-release-tab-focus1-analysis-bracket1-viewer-market-slot1-client-errors1-rules-artifact2-home-dock-reference1-home-expansion-link1-move-dock1-printings-exact1-doom-storefront1-printing-price-viewer2-presence-push1';
+var V='ec5.0.release-e685900a28a5-deck-viewer-return2-draft-toolbar1-context-adder2-mdfc-breakdown1-decklist-notice1-overview-role-counts1-import-review1-shared-success2-deck-success1-scan-success1-feedback-success1-remove-test-next1-card-quick-sheet1-rec-state1-directory-notice1-floating-control1-stack-success1-retailer-locale1-fit-policy1-export-motion1-deck-options-motion1-presence-checked1';
 var ART='ec5-tile-art-v1';
 // Match the classic script manifest and stylesheet in index.html.
 const SHELL=[
@@ -8,13 +8,13 @@ const SHELL=[
   'index.html',
   'privacy.html',
   'status-sampler-v1.css',
-  'installed-social/auth/bootstrap.mjs?v=phone-signin2-profile-polish1-semantic-states1',
-  'installed-social/auth/settings.mjs?v=account-settings-session1-profile-polish1-semantic-states1',
+  'installed-social/auth/bootstrap.mjs?v=phone-signin2-profile-polish1-semantic-states1-success-notice1-feedback-success1',
+  'installed-social/auth/settings.mjs?v=account-settings-session1-profile-polish1-semantic-states1-success-notice1',
   'installed-social/auth/app-account.mjs?v=phone-signin1-profile-polish1',
   'installed-social/pages-client.mjs?v=account-entry1',
   'installed-social/pages-client.mjs?v=social-session-recovery1',
   'installed-social/device-renewal.mjs',
-  'installed-social/feedback-form.mjs?v=installed-feedback3-support-polish1',
+  'installed-social/feedback-form.mjs?v=installed-feedback3-support-polish1-verified-success1',
   'installed-social/installed-ui/friends.css?v=profile-layout1-composer-focus1-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-density1-social-return1-search-fields1-directory-search-skin1-original-search1',
   'installed-social/installed-ui/friends.mjs?v=profile-confirm2-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-verified-handle1-home-launch1-social-return1-drawer-back1',
   'installed-social/installed-ui/dm-wallpaper.mjs?v=dm-wallpaper1',
@@ -29,10 +29,11 @@ const SHELL=[
   'rules-interactions.js?v=6',
   'vendor/lz-string-1.5.0.min.js?v=1',
   'commander-framing.js?v=9',
-  'app.js?v=5.0.manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-profile-gif-warm1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-camera-reopen1-menu-focus1-drawer-back1-camera-pending1-shell-perf1-interactions1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-shell-assets1-security1-handoff1-art-recovery1-library-capacity1-recommendation-cache1-diagnostics1-first-use1-update-coherence1-provider-resilience1-cross-system1-printing-hold1-guest1-library-possessive1-card-pricing1-synergy-art1-deck-market-cover1-stable1-commander-framing6-source-recovery1-deck-save-rebase1-deck-new-badge1-deck-save-label1-deck-removal1-land-token-headings1-floating-notices1-card-panel1-adaptive-art1-scan-price2-viewer-close1-clean-art2-shared-glass1-in-place-title1-viewer-shared2-full-cover3-close-handoff1-notice-center1-discovery-editorial1-discovery-refinement1-product-editorial1-directory-presentation1-new-releases1-compact-directory-prices1-release-visual-finish1-directory-recommendations1-analyzer-dashboard1-deck-context1-directory-finish1-exact-card-art1-dpr-rails1-release-actions1-card-detail-deck-selector1-lair-announcement-recovery1-directory-title-motion1-wind-viewer-return4-decklist-controls1-deck-adder1-search-fields1-analyzer-polish1-overview-playtest-auto1-home-cinematic1-directory-search-skin1-approved-three-art2-final-five-3x2-1-upper-crystal4-library-stable-search1-commander-discovery2-deck-graphite1-primary-type-motion1-compass-explore2-directory-numeric1-upgrades-workspace1-directory-final1-new-releases-editorial1-upgrades-browser-controls1-upgrades-direction1-primary-entry1-sidebar-layer1-explore-steady1-sidebar-appearance1-primary-ready1-overlay-sharp-browse4-primary-stable1-readiness-shell1-foreground-probe1-analysis-dashboard2-tools-material1-overview-material1-deck-intelligence1-card-release-viewer1.overview-synergy1.overview-card-credit1-steady-art1-render-pacing1-route-read1-deck-summary-refine1-deck-jump-saved1-composition-breakdown1-decklist-rail2-fit-count1-tools-citadel1-shared-cards1-commander-discovery2-legal-footer1-welcome-brand1-export-sheet2-release-date2-route-visits2-shared-iconography2-adaptive-greeting2-signed-name1-companion-pause1-tile-captions1-commander-evidence1-reminder-date1-matched-captions1-profile-polish3-profile-save-draft1-photo-editor2-sidebar-chrome1-save-in-place1-compact-controls1-context-save1-privacy-rows1-profile-hierarchy1-legal-typeset1-lucide-nav1-forge-brand1-analysis-history1-synergy-pairs1-fit-presentation1-release-tab-focus1-analysis-bracket1-rules-artifact2-home-dock-reference1-home-expansion-link1-printings-exact1-doom-storefront1-ppv2-presence-push1',
+  'app.js?v=5.0.release-41c5a03787f4ba66653c162e5b0d42123214eed11c97b2de1ad1f2eb739067d0-diagnostics1-draft-toolbar1-context-adder2-mdfc-breakdown1-overview-role-counts1-import-review1-shared-success2-deck-success1-scan-success1-feedback-success1-remove-test-next1-card-quick-sheet1-rec-state1-floating-control1-stack-success1-retailer-locale1-fit-policy1-export-motion1-deck-options-motion1',
   'data5.js?v=5.0.mobilepolish18i-headers62-synergy-art',
   'owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art',
-  'styles.css?v=move-notice-dock-20261216-ppv2-presence-push1',
+  'styles.css?v=move-notice-dock-20261216-ppv2-explore-chooser2-toast-anchor1-legal-panel1-home-legal1-empty-state1-export-top-toast1-success-pill1-move-help1-decklist-short1-settings-short1-reminder-fit1-picker-actions1-destination-short1-picker-graphite1-deck-creation1-sheet-close1-notifications-motion1-ios-canvas1-profile-media1-stack-actions1-dialog-close1-draft-toolbar1-context-adder2-decklist-notice1-import-review1-shared-success1-deck-success1-card-quick-sheet1-directory-notice1-floating-control1-presence-checked1',
+  'installed-dock-viewport.css?v=4',
   'deck-stat-chips.css',
   'fonts/inter.css',
   'fonts/InterVariable-latin.woff2',
@@ -45,6 +46,7 @@ const SHELL=[
   'img/home-citadel.webp',
   'img/primary-3x2/mountain-kingdom-888.webp',
   'img/primary-3x2/voyager-888.webp',
+  'img/primary-3x2/uncharted-seas-888.webp',
   'img/primary-3x2/forgotten-realm-888.webp',
   'img/primary-3x2/golden-athenaeum-888.webp',
   'img/primary-3x2/dwarven-citadel-888.webp',
@@ -62,9 +64,10 @@ const SHELL=[
   'installed-social/installed-ui/group-dm-release.mjs?v=messaging2',
   'installed-social/installed-ui/friends-messaging.mjs?v=messaging8',
   'installed-social/pages-client-avatar.mjs',
-  'installed-social/pages-client-avatar.mjs?v=presence-push1',
-  'installed-social/installed-ui/presence-lifecycle.mjs?v=presence-push1',
-  'installed-social/installed-ui/presence-controls.mjs?v=presence-push1',
+  'installed-social/pages-client-avatar.mjs?v=presence-checked1',
+  'installed-social/installed-ui/presence-lifecycle.mjs?v=presence-checked1',
+  'installed-social/installed-ui/presence-checked-observer.mjs?v=presence-checked1',
+  'installed-social/installed-ui/presence-controls.mjs?v=presence-checked1',
   'installed-social/installed-ui/friends-avatar.mjs?v=avatar1',
   'installed-social/installed-ui/dm-shared-wallpaper.css',
   'installed-social/installed-ui/dm-shared-wallpaper.mjs',
@@ -104,7 +107,7 @@ const SHELL=[
   'installed-social/installed-ui/action-shade.mjs',
   'installed-social/installed-ui/viewer-motion.mjs',
   'installed-social/installed-ui/conversation-tools.mjs',
-  'installed-social/installed-ui/friends-conversation.mjs?v=conversation1-profile-polish1-save-draft1-photo-editor2-context-save1-privacy-rows1-presence-push1',
+  'installed-social/installed-ui/friends-conversation.mjs?v=conversation1-profile-polish1-save-draft1-photo-editor2-context-save1-privacy-rows1-presence-checked1',
   'installed-social/installed-ui/group-conversation.mjs',
   'installed-social/installed-ui/emoji-conversation.mjs',
   'installed-social/installed-ui/touch.css?v=search-fields1-original-search1',
@@ -121,18 +124,18 @@ const SHELL=[
 ];
 // Generated by scripts/update-shell-integrity.cjs.
 const SHELL_INTEGRITY = {
-  "./": "sha256-XUHzSzGfSfDBFmJVHBeofqRfraF/npf8f5X6wcH6tLM=",
-  "index.html": "sha256-XUHzSzGfSfDBFmJVHBeofqRfraF/npf8f5X6wcH6tLM=",
+  "./": "sha256-nebMeUgA52LrTDXKyK9e03UxReK6t6I3liFWeDV0PXQ=",
+  "index.html": "sha256-nebMeUgA52LrTDXKyK9e03UxReK6t6I3liFWeDV0PXQ=",
   "score-lab/analyzer-beta.mjs?v=plan-beta-1": "sha256-N+9qQhZTuwMSU5RT7unJ6Cr33XFl+xLTr50MnjBt0Qk=",
   "privacy.html": "sha256-Clm8CJuk09Mt97F+/HgCmnTqhSmHaf6ttBphFgmXpNw=",
   "status-sampler-v1.css": "sha256-0vTKJIX25cTuh4wzgOEI0qGJX+SflhYXA+k/cJbfi04=",
-  "installed-social/auth/bootstrap.mjs?v=phone-signin2-profile-polish1-semantic-states1": "sha256-z8MNLq0ro2RAHW3GxtMv18+cA/2BBFXC6eY+82IFDEA=",
-  "installed-social/auth/settings.mjs?v=account-settings-session1-profile-polish1-semantic-states1": "sha256-fkItS35KeOlNUDZAHB4mrnTYRJdcBXOqfZXgrqY0vhk=",
+  "installed-social/auth/bootstrap.mjs?v=phone-signin2-profile-polish1-semantic-states1-success-notice1-feedback-success1": "sha256-FNIfH01/wmEQ2bq1LQzwVvkv4YeO4+1LIsddC5fyf/I=",
+  "installed-social/auth/settings.mjs?v=account-settings-session1-profile-polish1-semantic-states1-success-notice1": "sha256-G75W4GiqSMYQE6u1gQcfVyVUm9oXV7lA9jfgGUW9Iqk=",
   "installed-social/auth/app-account.mjs?v=phone-signin1-profile-polish1": "sha256-RI2LCkDyZTggX4wcy2V2SrGCuumGKlyqK6Z6R4cFAHQ=",
   "installed-social/pages-client.mjs?v=account-entry1": "sha256-+IT/7Zc8WeoHoHaAFH7BgqKHbONBuxGyRW1krXmbZaQ=",
   "installed-social/pages-client.mjs?v=social-session-recovery1": "sha256-+IT/7Zc8WeoHoHaAFH7BgqKHbONBuxGyRW1krXmbZaQ=",
   "installed-social/device-renewal.mjs": "sha256-MCyy619cUwKyefI8dI9owj9tcnxcs8MrYYKRbwr0+YE=",
-  "installed-social/feedback-form.mjs?v=installed-feedback3-support-polish1": "sha256-Y41x5WamsBL4wtybprl3TL99lvIrKI41PF6cnerh4EM=",
+  "installed-social/feedback-form.mjs?v=installed-feedback3-support-polish1-verified-success1": "sha256-DwgTNdAUGMjbwuHxHB3HdQSDglHjJdBshrwDE3pwfHw=",
   "installed-social/installed-ui/friends.css?v=profile-layout1-composer-focus1-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-density1-social-return1-search-fields1-directory-search-skin1-original-search1": "sha256-vLm1m9LSfO6WvQwV1Uq5fDUkGHi3eslxsYhCKnKQ9xA=",
   "installed-social/installed-ui/friends.mjs?v=profile-confirm2-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-verified-handle1-home-launch1-social-return1-drawer-back1": "sha256-UQgqv9y+HJcUP3lijL/Xg+MY90aWgK1qMIOrnoS/T6Q=",
   "installed-social/installed-ui/dm-wallpaper.mjs?v=dm-wallpaper1": "sha256-+74fyRyrrNHC8ZoN3OH0MqqB+MJFzU6tHPuKbJaIC1M=",
@@ -147,10 +150,11 @@ const SHELL_INTEGRITY = {
   "rules-interactions.js?v=6": "sha256-cdFTXAofubaLjMqiZi+QWZbv+OwMKta86Q4Bm0xivC0=",
   "vendor/lz-string-1.5.0.min.js?v=1": "sha256-lfTRy/CZ9XFhtmS8BIQm7D35JjeAGkx5EW6DMVqnh+c=",
   "commander-framing.js?v=9": "sha256-XOigi54qV3SBnLL1GQMd69Ni9zYb/i3tBj02gG4jhH8=",
-  "app.js?v=5.0.manual-recommendations1-analyzer-beta1-save1-import-art1-upgrade-art1-guided-stack1-rules-slang1-import-art-late1-public-invite1-fresh-share1-invite-copy1-invite-label1-native-share1-profile-gif-warm1-overview-cover-warm1-decklist-printing-warm1-commander-header-warm1-recent-price-link1-tcg-viewer1-camera-reopen1-menu-focus1-drawer-back1-camera-pending1-shell-perf1-interactions1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-shell-assets1-security1-handoff1-art-recovery1-library-capacity1-recommendation-cache1-diagnostics1-first-use1-update-coherence1-provider-resilience1-cross-system1-printing-hold1-guest1-library-possessive1-card-pricing1-synergy-art1-deck-market-cover1-stable1-commander-framing6-source-recovery1-deck-save-rebase1-deck-new-badge1-deck-save-label1-deck-removal1-land-token-headings1-floating-notices1-card-panel1-adaptive-art1-scan-price2-viewer-close1-clean-art2-shared-glass1-in-place-title1-viewer-shared2-full-cover3-close-handoff1-notice-center1-discovery-editorial1-discovery-refinement1-product-editorial1-directory-presentation1-new-releases1-compact-directory-prices1-release-visual-finish1-directory-recommendations1-analyzer-dashboard1-deck-context1-directory-finish1-exact-card-art1-dpr-rails1-release-actions1-card-detail-deck-selector1-lair-announcement-recovery1-directory-title-motion1-wind-viewer-return4-decklist-controls1-deck-adder1-search-fields1-analyzer-polish1-overview-playtest-auto1-home-cinematic1-directory-search-skin1-approved-three-art2-final-five-3x2-1-upper-crystal4-library-stable-search1-commander-discovery2-deck-graphite1-primary-type-motion1-compass-explore2-directory-numeric1-upgrades-workspace1-directory-final1-new-releases-editorial1-upgrades-browser-controls1-upgrades-direction1-primary-entry1-sidebar-layer1-explore-steady1-sidebar-appearance1-primary-ready1-overlay-sharp-browse4-primary-stable1-readiness-shell1-foreground-probe1-analysis-dashboard2-tools-material1-overview-material1-deck-intelligence1-card-release-viewer1.overview-synergy1.overview-card-credit1-steady-art1-render-pacing1-route-read1-deck-summary-refine1-deck-jump-saved1-composition-breakdown1-decklist-rail2-fit-count1-tools-citadel1-shared-cards1-commander-discovery2-legal-footer1-welcome-brand1-export-sheet2-release-date2-route-visits2-shared-iconography2-adaptive-greeting2-signed-name1-companion-pause1-tile-captions1-commander-evidence1-reminder-date1-matched-captions1-profile-polish3-profile-save-draft1-photo-editor2-sidebar-chrome1-save-in-place1-compact-controls1-context-save1-privacy-rows1-profile-hierarchy1-legal-typeset1-lucide-nav1-forge-brand1-analysis-history1-synergy-pairs1-fit-presentation1-release-tab-focus1-analysis-bracket1-rules-artifact2-home-dock-reference1-home-expansion-link1-printings-exact1-doom-storefront1-ppv2-presence-push1": "sha256-KpGPh+Xgbo2tfRqj7d994WEM9lCtQ+HBPaZX33C960Y=",
+  "app.js?v=5.0.release-41c5a03787f4ba66653c162e5b0d42123214eed11c97b2de1ad1f2eb739067d0-diagnostics1-draft-toolbar1-context-adder2-mdfc-breakdown1-overview-role-counts1-import-review1-shared-success2-deck-success1-scan-success1-feedback-success1-remove-test-next1-card-quick-sheet1-rec-state1-floating-control1-stack-success1-retailer-locale1-fit-policy1-export-motion1-deck-options-motion1": "sha256-QcWgN4f0umZlPBYuWw1CEjIU7tEcl7LeGtHy63OQZ9A=",
   "data5.js?v=5.0.mobilepolish18i-headers62-synergy-art": "sha256-F9a1AbO+OHsWt+wmfjqMW/NkPeg+BtoYN7OXU0gGs4o=",
   "owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art": "sha256-MXbTgCh0L+6ugEnkcRK29/i2IaKcxWWUyVO+AoO/wJk=",
-  "styles.css?v=move-notice-dock-20261216-ppv2-presence-push1": "sha256-1rEU6wQ+hGAz4rbRengEy5YFJewP75pmM0Hmrlp4FXc=",
+  "styles.css?v=move-notice-dock-20261216-ppv2-explore-chooser2-toast-anchor1-legal-panel1-home-legal1-empty-state1-export-top-toast1-success-pill1-move-help1-decklist-short1-settings-short1-reminder-fit1-picker-actions1-destination-short1-picker-graphite1-deck-creation1-sheet-close1-notifications-motion1-ios-canvas1-profile-media1-stack-actions1-dialog-close1-draft-toolbar1-context-adder2-decklist-notice1-import-review1-shared-success1-deck-success1-card-quick-sheet1-directory-notice1-floating-control1-presence-checked1": "sha256-blcC0tJNmhPNe5NeBHt+64Uk0I6rqUeU1GVJyYC0IyI=",
+  "installed-dock-viewport.css?v=4": "sha256-FmQYmGTN49xjRFg0EoV46iFiqZkMnH7Y+6HgK/r+zkE=",
   "deck-stat-chips.css": "sha256-v4nQfmPC1jdFjDi1lS1aTjYzuntBANdI6Dqzr13R010=",
   "fonts/inter.css": "sha256-KzdjziY6EwqncIyTDw8sfIKcQWa4XWAXfpfvObQOGps=",
   "upgrade-thumbnails.js?v=1": "sha256-q/g3Uvhtgb4/4nPAqGoFFbTf7J6KULV308gAj5gaZFQ=",
@@ -159,10 +163,11 @@ const SHELL_INTEGRITY = {
   "installed-social/pages-client-messaging.mjs": "sha256-rl7EUam8KVjLocOpaPFu8H7LDcA+X41xw/aq23JeEjE=",
   "installed-social/installed-ui/group-dm-release.mjs?v=messaging2": "sha256-dyZggE30J0znHecpAbyA8e3nDQn/uQx4wyLbj26mfiU=",
   "installed-social/installed-ui/friends-messaging.mjs?v=messaging8": "sha256-0oiCbvZ73DEySntwRSmThxTBPZF30WvtAeMHWmPxTQs=",
-  "installed-social/pages-client-avatar.mjs": "sha256-7D1uqdv2nIIJNOqHvkxA0rAMYpsWbTeZ30jWixB8/gI=",
-  "installed-social/pages-client-avatar.mjs?v=presence-push1": "sha256-7D1uqdv2nIIJNOqHvkxA0rAMYpsWbTeZ30jWixB8/gI=",
-  "installed-social/installed-ui/presence-lifecycle.mjs?v=presence-push1": "sha256-5kjK+ZNx7w9No9KGSSuq2+WVqC4bKkGz8SeZDL/cf5Q=",
-  "installed-social/installed-ui/presence-controls.mjs?v=presence-push1": "sha256-hO8DGCFLFBan4oi1qxTodyiihsWdBltSFhPc+cAW+2k=",
+  "installed-social/pages-client-avatar.mjs": "sha256-F6N/SPvXG+7VIwobK08TWxCl4iZ7kafd9s4JAXfQjoE=",
+  "installed-social/pages-client-avatar.mjs?v=presence-checked1": "sha256-F6N/SPvXG+7VIwobK08TWxCl4iZ7kafd9s4JAXfQjoE=",
+  "installed-social/installed-ui/presence-lifecycle.mjs?v=presence-checked1": "sha256-g1oib7tsNuWdav0RGviHpt4S8GcQGm/bC9+aBG+RjYQ=",
+  "installed-social/installed-ui/presence-checked-observer.mjs?v=presence-checked1": "sha256-Ry8+vwNSwtEr6/1n1AfQSFXm1Kii7ot8mUvVPe+8kgs=",
+  "installed-social/installed-ui/presence-controls.mjs?v=presence-checked1": "sha256-pg45pkqaIZmSgouiD0OoloofCN3DZDGtf79fhrM4aNQ=",
   "installed-social/installed-ui/friends-avatar.mjs?v=avatar1": "sha256-HtNi6gzqEr69fFvzFti7C2wFZP784HYaLHLgkuxTF7g=",
   "installed-social/installed-ui/dm-shared-wallpaper.css": "sha256-8AUWiSkWh7qP42EOCnvlvEbYaR8rBfhbdKAOxRWFRvQ=",
   "installed-social/installed-ui/dm-shared-wallpaper.mjs": "sha256-W8keNLjnXXV1Ezva5C3RKoTG+Pyk+r7NhTHVrDBgFls=",
@@ -202,7 +207,7 @@ const SHELL_INTEGRITY = {
   "installed-social/installed-ui/action-shade.mjs": "sha256-8417r57OKdlQ0Brhu8QjOMAudUmcr3Qc2XF9WmHrDbk=",
   "installed-social/installed-ui/viewer-motion.mjs": "sha256-SUJlSA9g/X2n30+pOu/1KABgDc2yKqnLz7Pfq8GmFeE=",
   "installed-social/installed-ui/conversation-tools.mjs": "sha256-wM8wpaUTgo2iIPl9viMw/2kuoiTnkGcJgMvNzeX5QS8=",
-  "installed-social/installed-ui/friends-conversation.mjs?v=conversation1-profile-polish1-save-draft1-photo-editor2-context-save1-privacy-rows1-presence-push1": "sha256-ASTPwszrcv9rsiIq02R5CraL7j/O0FtgWPZOrms+I84=",
+  "installed-social/installed-ui/friends-conversation.mjs?v=conversation1-profile-polish1-save-draft1-photo-editor2-context-save1-privacy-rows1-presence-checked1": "sha256-gQJXpAadNfqMJSxoCkgxpqYFvi6TiPn8H1V6mFM8704=",
   "installed-social/installed-ui/group-conversation.mjs": "sha256-JllA1TcNxmckUM8fliW1olFFCgpbLLoIbLpSDE4u7iE=",
   "installed-social/installed-ui/emoji-conversation.mjs": "sha256-QcpNIFqPhC1aYcTL1MQKvxnyIlHbKCbohpotwUd8A18=",
   "installed-social/installed-ui/touch.css?v=search-fields1-original-search1": "sha256-9piVLHL8Cbxzt0bPVe/HQlNfFlvocW7AhbDE/9ZY7SM=",
@@ -485,6 +490,21 @@ self.addEventListener('fetch', function (event) {
   var ocrAsset=/\/vendor\/tesseract\/(?:[a-z.-]+\.js|eng\.traineddata\.gz)$/.test(url.pathname);
   const recommendationAsset=/\/upgrade-catalog-[0-5]\.bin$/.test(url.pathname);
   const scopedStatic = url.pathname.slice(new URL(self.registration.scope).pathname.length)+url.search;
+  // Keep Explore and restored New Releases artwork in this versioned shell
+  // rather than accepting the former swapped assets from a warm art cache.
+  // The 888 rendition remains an offline precache; larger ones are lazy.
+  if (/^img\/primary-3x2\/(?:voyager|uncharted-seas)-(888|1290|1674)\.webp$/.test(scopedStatic)) {
+    const result = caches.open(V).then(async cache => {
+      const hit = await cache.match(request);
+      if (hit) return {response: hit};
+      const response = await fetch(request,{cache:"reload"});
+      const persist = canCachePublicResponse(response) ? cache.put(request,response.clone()) : undefined;
+      return {response,persist};
+    });
+    event.respondWith(result.then(entry => entry.response));
+    event.waitUntil(result.then(entry => entry.persist).catch(() => {}));
+    return;
+  }
   const pinnedModule = url.pathname.endsWith(".mjs") && SHELL.includes(scopedStatic);
   if (!pinnedModule && !ocrAsset && !recommendationAsset && !/\.(js|css|woff2|svg|png|webp|gif|json)$/.test(url.pathname)) return;
   var result = caches.open(ocrAsset ? OCR : localArt && !SHELL.includes(url.pathname.slice(new URL(self.registration.scope).pathname.length)) ? ART : V).then(async function (cache) {

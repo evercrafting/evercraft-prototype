@@ -1,7 +1,7 @@
 const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
-const {localDenyProxy,stripNetworkHints}=require("./support/local-deny-proxy.cjs");
+const {localDenyProxy,stripNetworkHints}=require("./support/profile-deny-proxy.cjs");
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd(),{transform:(name,bytes)=>name==="/index.html"?stripNetworkHints(bytes.toString()):bytes});
@@ -30,9 +30,8 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
   assert.ok(numbers.src&&/dwarven-citadel-(?:888|1290|1674)\.webp$/.test(numbers.src),JSON.stringify(numbers));
   assert.ok(numbers.colors.every(([gradient,height])=>gradient==="none"&&height>=44));
   const footer=hub.locator(".evercraft-footer");
-  assert.equal(await footer.count(),1);
-  assert.equal(await footer.getByRole("link",{name:"Legal & Credits"}).getAttribute("href"),"./privacy.html#artwork-credits");
-  assert.match(await hub.locator(".evercraft-page-notices").innerText(),/unofficial Fan Content/);
+  assert.equal(await footer.count(),0);
+  assert.equal(await hub.locator(".evercraft-page-notices").count(),0);
   if(process.env.EVERCRAFT_TOOLS_SHOTS&&width===390)await p.screenshot({path:process.env.EVERCRAFT_TOOLS_SHOTS+"/"+(wk?"webkit":"chromium")+".png"});
   for(const [label,path,selector] of [
    ["Card Price Scanner","scan","#scango"],
@@ -50,7 +49,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
    await p.locator(selector).waitFor();
    const focusRow=p.locator(".tool-workspace");
    assert.equal(await focusRow.evaluate(el=>el.scrollWidth-el.clientWidth),0);
-   assert.equal(await focusRow.locator(".evercraft-footer").count(),path==="scan"?0:1);
+   assert.equal(await focusRow.locator(".evercraft-footer").count(),0);
    if(path==="scan")await focusRow.locator(".scanner-source").getByRole("link",{name:"Scryfall"}).waitFor();
    await open();
   }

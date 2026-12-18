@@ -78,12 +78,23 @@ async function geometryCase(browser,engine,base,width,mode){
       const el=document.querySelector(selector);
       return [getComputedStyle(el).opacity,el.hasAttribute("data-primary-entry-pending")];
     }));
-    assert.deepEqual(prime,[["0",true],["0.9",true]],"First held paint must already use the exact cue starts, not flash full-strength text");
+    assert.deepEqual(prime,[["0",true],["0",true]],"First held paint must already use the exact cue starts, not flash full-strength text");
     const first=await stableBoxes(page);
     assert(first[0][1]<30&&first[2][1]<200,"Auth/recovery status must not shove the mounted app down");
-    assert.equal(await page.locator("#home-greeting-name").evaluate(e=>e.textContent),"Launch Fixture");
+    assert.equal(await page.locator("#home-greeting-name").evaluate(e=>e.textContent),"","An installed local deck fixture is not a signed-in account");
     assert.equal(await page.locator("img.primary-artwork-image").evaluate(e=>e.naturalWidth),0);
     assert.equal(await page.locator("#evercraft-launch-check").evaluate(e=>getComputedStyle(e).position),"fixed");
+    if(mode==="stalled"){
+      await page.waitForFunction(()=>[...document.querySelectorAll("#home-title,#greet")].every(e=>
+        !e.hasAttribute("data-primary-entry-pending")&&getComputedStyle(e).opacity==="1"));
+      assert.equal(await revealCount(page),0,"A missed readiness deadline must show the readable title without motion");
+      assert.deepEqual(await stableBoxes(page),first,"Readiness fallback must not shift the banner, title or cover");
+      for(const gate of Object.values(gates))gate.release();
+      await page.locator("img.primary-artwork-image").evaluate(img=>img.decode());
+      assert.equal(await revealCount(page),0,"Late artwork must not start a postponed animation");
+      console.log(engine.name(),width,"stalled artwork/font release static readable heading, with no late animation");
+      return;
+    }
     if(mode==="interrupted"){
       const cards=page.getByRole("link",{name:"Cards",exact:true});
       await cards.tap();
@@ -118,7 +129,7 @@ async function geometryCase(browser,engine,base,width,mode){
     const motion=await page.evaluate(()=>window.qaMotion);
     assert(motion.every(e=>e.art>0&&e.cover>0&&e.font&&!e.hidden&&e.top<innerHeightFixture&&e.authPaint==="none"),
       JSON.stringify(motion));
-    assert.equal(motion.find(e=>e.id==="home-title").first.transform,"translateY(5px)");
+    assert.equal(motion.find(e=>e.id==="home-title").first.transform,"translateY(7px)");
     const animated=motion.find(e=>e.id==="greet");
     assert.equal(animated.duration,1500);
     assert.equal(animated.easing,"cubic-bezier(.32,0,.32,1)");
@@ -128,7 +139,7 @@ async function geometryCase(browser,engine,base,width,mode){
       {opacity:1,transform:"translate(0,0)"}
     ]);
     assert.equal(animated.before,"0","Greeting must not be visible just before the zero-opacity first keyframe");
-    assert.equal(motion.find(e=>e.id==="home-title").before,"0.9");
+    assert.equal(motion.find(e=>e.id==="home-title").before,"0");
     assert.equal(await page.locator("[data-primary-entry-pending]").count(),0,"First pose released to the animation in one step");
     const samples=await page.locator("#greet").evaluate(async node=>{
       const animation=node.getAnimations().find(a=>a.id==="evercraft-text-reveal");
@@ -220,7 +231,7 @@ async function installedCase(browser,engine){
       if(process.env.ENGINE&&process.env.ENGINE!==engine.name())continue;
       const browser=await engine.launch(engine===chromium?{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"]}:{});
       try{
-        for(const [width,mode] of [[320,"cold"],[390,"cold"],[430,"hidden"],[390,"interrupted"],[390,"missing"]])
+        for(const [width,mode] of [[320,"cold"],[390,"cold"],[430,"hidden"],[390,"interrupted"],[390,"missing"],[390,"stalled"]])
           await geometryCase(browser,engine,host.base,width,mode);
         await installedCase(browser,engine);
       }finally{await browser.close()}

@@ -1,3 +1,287 @@
+## Preserve checked Status Indicators client behind the off switch
+
+The existing owner avatar, friend and conversation badge code now uses the checked presence response supported by the current broker. Only a matching socket proof extends a peer badge; legacy or malformed frames, disconnects, sign-out, expiry and changed access clear the old projection. The selected preference is separate from effective Idle. The client stays off until the separately protected native two-account acceptance, privacy and cleanup are verified. No broader Social change.
+
+## Keep Deck options open when scrolling its action list (#558)
+
+A touch starting on a menu item no longer closes Deck options when the sheet is at the top. The compact menu adopts the existing Notifications pull from its grip/header, with its backdrop reveal, canceled-pull return, and Close button or Escape. Preserve the approved layout, actions, return focus, and single-backdrop handoff to Export.
+
+## Use the Notifications dismissal motion for compact deck export (#558)
+
+The read-only Decklist export stays the same compact shape and keeps its one backdrop handoff from Deck options. Its grip now uses the Notifications finger tracking, backdrop reveal, canceled-pull spring and X/drag exit. The full-height clipping stays on full-height sheets only. Text selection, exact printing export, Copy and Share, focus restoration and reduced motion remain intact.
+
+## Respect combo exclusions when displaying saved card fits (#129)
+
+A saved positive on Home and in Card Directory remains a useful result, but it cannot override the current combo preference. Recheck the existing reviewed-combo guard for that exact incoming card and current saved deck before displaying the stored fit, without rewriting the analysis. An explicit opt-out preserves that result, unrelated candidates still display, and Score, Bracket, and saved decks are unchanged. The regression covers the Gravecrawler warning and a reviewed combo with exact Oracle identities.
+
+## Preserve the retailer SKU without a conflicting language filter (#558)
+
+Exact localized printings no longer inherit an English query filter. Keep the selected finish, validated SKU and verified source URL; preserve appropriate existing retailer parameters. Unknown missing retailer records still use the existing safe fallback, not a different language’s exact product. The Japanese Counterspell STA #78 etched case uses the public exact Scryfall record and retailer SKU 235164. Browser proof verifies the actual outgoing URL; retailer inventory and search rendering are separate, not claimed.
+
+## Use shared confirmation for a manual Forge Stack add (#558)
+
+After its normal local write succeeds, a manual Add by name emits the compact shared “Added to stack” confirmation. If the write fails, the item remains visible for the current session and a distinct error explains it was not saved. Guided mode and scanner feedback stay separate; no change to resolution, Oracle, privacy or deck behavior.
+
+## Standardize floating dismiss and directional controls (#558)
+
+Current Pages overlays, notices, drawers, Add Cards, lightbox, card navigation and contextual Back share the floating icon control. Installed Social attachment, emoji, reply cancel and back adopt the same paint using existing selectors, with no account or gesture code changes. Audited standalone pages and archived/noindex v2/v3/v4; archives, inline row links, remove/clear controls and text actions stay unchanged. See `AGENTS.md` for the permanent rule and the close control regression for geometry and behavior.
+
+## Keep the old address notice out of Card Directory controls (#558)
+
+The legacy move notice intercepted Why it fits on narrow mobile layouts. Temporarily hide it while Card Directory is active using the same rule as Decklist and Help. It returns on Home with its migration link intact. This does not persist a dismissal or touch any deck, account, or data.
+
+## Keep the exact recommendation explanation open after a layout change (#129)
+
+A same-printing Card Directory rerender no longer closes Why it fits or loses keyboard focus in its summary. Match only the exact printed card and preserve the existing explicit layout control focus. Leaving the category does not carry stale disclosure state to a different card. No scoring, recommendation, deck, or catalog changes.
+
+## Make card holds open a safe compact contextual sheet (#558)
+
+Only the held card surface suppresses native selection, context callouts and drag. A movement, scroll, second contact or cancellation ends the pending hold; a successful hold owns its original release but preserves fresh taps and keyboard activation. Reuse Notifications motion and show the exact card art, printing and finish with only existing scoped actions. Remove is a separated muted-destructive row and edits only the draft. No Test Next, viewer duplicate or retailer shortcut; the full Card Viewer retains normal purchasing access.
+
+## Remove Test Next actions without deleting history (#558)
+
+Decklist and Upgrades no longer expose Save to Test Next, and the old add/bulk-status paths cannot write to the retired feature. Existing saved notes remain visible and read-only, including old status and printing metadata; no migrations or deck writes. Upgrades still offers Apply to draft, and the normal Card Viewer is unaffected.
+
+## Confirm Feedback only after a verified receipt (#558)
+
+The existing checked response for the same account now produces the shared concise Feedback submitted notice in Help and the Analysis feedback review. Preserve inline errors and legacy shell fallback, attachments, same-request retries, in-flight state, and drafts. Dismiss stale success when a new message begins. No provider or account authorization changes.
+
+## Use the shared Price check saved notice (#558)
+
+Both existing Scanner surfaces display the same compact notice only after the local price history write succeeds. Keep exact print/finish, previous history, useful error text and retry. The scanner has one accessible announcement without a duplicate visible status.
+
+## Use concise shared confirmations for deck operations (#558)
+
+After checked persistence, deck creation, naming, and global Add show the shared success. Within a draft, exact-print additions and updates label the completed local change without implying it was saved. Keep visible draft protection, exact print and finish, Undo, and Open Decklist. Protect link controls with a 44px target, keep neutrality and warnings for unavailable/pending/failed operations.
+
+## One shared emerald success notice (#558)
+
+Successful actions use the existing smoked-glass notice as a concise emerald confirmation placed above actual dock and action controls. The export success no longer takes a separate top placement; native overlays use the same surface without disrupting focus. Deck drafting and undo confirm succinctly, including Dispatch restored. Keep truthful failure, warning, Retry and accessible Undo. Documentation and automatically discovered tests ratchet the standard; browser tests cover the actual interaction, position, one line, native top layer, reduced motion, denial and retry.
+
+## Use the shared consequential action for Import review (#558)
+
+When an exact finish or printing is unavailable, the Import review still requires an explicit decision before applying the named fallback. Its action now uses the shared graphite/ivory consequential treatment rather than the legacy fill. No change to exact printing, price, read or save behavior.
+
+## Show Deck Overview role counts without an extra tap (#558)
+
+After a current analysis, show the existing role counts without opening a redundant outer disclosure. Keep the existing way to collapse the full group and the individual one-tap evidence details. No eligibility, score or saved-analysis writes are introduced.
+
+## Keep the older address notice out of Decklist editing (#558)
+
+The global migration notice covered the last token even at maximum scroll on both the previous scroll fix and new toolbar. Extend existing route-scoped CSS visibility to the Decklist: never dismiss or change migration state, and keep the same Home notice and action. Verify all nine sample points on the last token, including with an unsaved draft, before and after navigating Home.
+
+## Restore the Decklist effective land breakdown (#558)
+
+Show the live physical land + land-faced MDFC count on the Decklist metric, Land heading and section jump. Existing Overview, Analysis, and Playtest paths reuse one classification. A front-face land counts once as a physical land; an MDFC spell with a land back contributes one optional land; a nonmodal transformed land back does not. Use live quantities on the draft without changing deck size, saves or the scoring engine.
+
+## Add the exact printing directly to an active Decklist draft (#558)
+
+A viewer opened from Add Cards inside a Decklist keeps its draft identity and route context. The shared adder validates the selected printing and finish, adds past 100 without a size-only confirmation, and updates the existing draft and amber count with compact Undo feedback. It never silently saves. Discovery viewers still open the destination chooser. Preserve saved decks and concurrent draft changes; cover both mobile engines.
+
+## Compact Decklist draft controls (#558)
+
+Use the floating dock material for the draft controls, a 58px normal mobile bar, an 8px dock gap and accessible 44px actions. Keep change count, amber deck-count warnings, Undo and Save; the in-scroll end reserve keeps the final card and token reachable. No draft persistence or save rules change. Covered at 320, 390, 412 and desktop widths.
+
+## Preserve the Decklist viewport after closing a card viewer (#558)
+
+The owner reproduced an iPhone jump after the Decklist visibly restored. Keep restoration on the mounted Decklist and original card, discard duplicate generic scroll writes during dismissal, and use a bounded correction for a late offset write on the same list. New input, navigation, or another sheet takes control immediately. Keep keyboard focus behavior and every existing saved/draft card state intact. The browser fixture covers stale focus, a delayed offset, swipe, X, Back, selector dismissal and horizontal browsing; physical iPhone confirmation stays open.
+
+## Keep modal entry focus off the Close glyph (#558)
+
+The Add to Deck destination picker and Analysis feedback review initially focus their accessible heading, not the native dialog’s Close button. The picker keeps its centered grip, and both use a shared unboxed 44px ivory close glyph with a Glacier outline only when keyboard focused. The normal dismissal, draft and save/submit boundaries are unchanged. The broader dialog audit remains open.
+
+## Standardize the Stack non-resolution action (#558)
+
+Guided and Manual Stack use the shared Graphite/Ivory secondary action for Record without resolving, with the same responsive text wrapping and a 44px hit area. The action still records only the selected top object, keeps priority paused until explicitly returned, and never changes card or deck data. Regression tests cover the actual guided keyboard and manual mobile paths, leaving all resolution and source checks unchanged.
+
+## Use shared return-priority and manual Stack actions (#558)
+
+Keep the full label on the existing Stack actions without clipping on narrow screens. Share Graphite/Ivory sizing and style for guided return, manual resolution and manual return. Preserve action semantics, citations and saved decks; the guided-to-manual fixture exercises both transitions.
+
+## Match the legacy Pages Join action to the app palette (#558)
+
+Only the existing Pages Join button’s presentation changes. Keep the same single explicit link to the sign-in chooser, artwork, route, and accessible focus. The generated branded marketing site has its own publisher and is not changed in this release.
+
+## Use the shared Graphite action for Open camera (#558)
+
+Forge’s Card Price Scanner now uses the approved shared primary action for Open camera. The existing user gesture, permission recovery and camera lifecycle stay unchanged. The older detached confirmation was not reached through the current scanner entry; its history is not part of this slice. The mobile scanner fixture checks the real entry control alongside denial, retry and exact price confirmation.
+
+## Use the shared controls in guided Stack priority (#558)
+
+The three active Guided Stack actions use the canonical shared Graphite/Ivory hooks directly instead of the legacy context override. Keep the same look and behavior, official citations, keyboard/tap flow, correct priority/targets and preserved decks. Retire the three exact legacy source occurrences and run the paired existing guided Stack regression under the canonical harness. No change to rules logic or user data.
+
+## Use the shared Start trial confirmation (#558)
+
+Playtest’s existing comparison trial confirmation uses the Graphite/Ivory primary control while preserving disabled state until an eligible replacement is picked. Selection alone does not start gameplay, no real deck is changed, and exact printing remains untouched. The live route test checks disabled/enabled styling and real keyboard confirmation; one guarded legacy hook retired.
+
+## Preserve an accessible Graphite launch recovery action (#558)
+
+The existing Reload EverCraft recovery button uses shared Graphite/Ivory paint and a 44px touch target even when the main stylesheet is unavailable. Retain the startup watchdog, reload destination, hidden-on-success behavior, fallback purpose and cached saved data. The local recovery fixture deliberately omits app/bootstrap and optionally CSS, then verifies real named reload, retained session, and no writes. One exact source allowance retired; all normal runtime scripts are unchanged.
+
+## Use shared controls in the existing Profile crop editor (#558)
+
+The active image editor Done and Reset use shared primary/secondary Graphite controls. Changing crop is still only a local draft until explicit Save. Existing keyboard controls, cropping, focus return, validation, saved bio and reload behavior remain; no account or provider changes. Tests edit a disposable image locally with zero external write requests, and retire one exact legacy render hook.
+
+## Use the shared Graphite Analysis feedback action (#558)
+
+The active Deck Analysis feedback launcher uses the approved Graphite primary control instead of the old ivory class. The real in-app feedback review, content, draft retention and submission boundary are preserved. Regression replays visit the active route without sending feedback and compare the saved deck, assessed score and bracket. Historical plan fallback is untouched. One exact source allowance retired.
+
+## Use shared actions in the Scanner and Price Check (#558)
+
+The active permission overlay Retry camera and named Price Scanner Save price check now use shared Graphite/Ivory. User gestures, camera permissions/lifecycle, deliberate save, foil and exact-print detection, and separate compact link are unchanged. The existing scanner regression uses the real explicit Add printing confirmation rather than assuming the chosen artwork writes a deck; it checks absence of premature changes, draft feedback and exact saved printing. The legacy confirmation branch with no proven active launcher is left alone.
+
+## Standardize Playtest action styling (#558)
+
+Use existing Graphite/Ivory primary controls for Draw, Keep, Bottom, Next turn, Play to battlefield and Save note. Keep keyboard and touch behavior, mulligan counting and disabled states, existing destructive/secondary controls, note semantics, deck cards and exact printings unchanged. Paired tests exercise the actual workspace on short mobile widths. Retire the seven exact legacy hooks rather than leaving an allowance quota.
+
+## Unify shared checks in Forge Rules and Stack (#558)
+
+Check Targets, Check intervening if, and Check activated ability use the shared Graphite/Ivory primary action instead of the deprecated context-dependent `.btn.pri` hook. Restore the standard subtle outline without changing the rule calculations, official citations, camera flows, saved stack, labels or routes. Browser checks exercise all three controls in both existing surfaces; remove exactly their retired source guard entries, keeping the rest of the audit open.
+
+## Share Graphite controls across Deck Rename, Share and precon review (#558)
+
+Migrate eight existing neutral actions to the approved shared Graphite controls. Preserve exact rename, read-only sharing and precon review/import behavior, keyboard and touch handling. Export controls already render dark and are unchanged. The browser check uses loopback-only clipboard/share capture and disposable local decks; opening or canceling a precon review does not mutate saved data. Remove four migrated legacy keys/counts from the source guard without enlarging allowances.
+
+## Use shared Advanced Filters buttons in Cards and Commanders (#558)
+
+The shared advanced filter form uses Graphite primary Apply and shared secondary Reset rather than the old light action and opaque blue-gray fill. Keep normal explicit form submit, Escape, pending reset, active settings, keyboard focus, existing close button, catalog results and deck data unchanged. The focused browser suite follows the actual control and checks computed style, touch target and no unexpected mutation. Remove the exact retired legacy render hook from the counted ledger. The worker uses a short unique same-family release pin, so existing saved data and verified warm update/rollback are not affected by an overlong diagnostic stamp.
+
+## Share Profile media sheet controls (#558)
+
+Profile photo, Banner and their existing GIPHY pickers use the shared unboxed ivory close, grip and Graphite controls. Restrict gesture dismissal to the deliberate handle, retain normal content scroll and unfinished profile input, and abort only the pending sheet-owned GIPHY search on exit. Preserve upload/selection, cancellation, saved profile, account scopes, GIPHY attribution and the device-only avatar GIF rule. Transparent material must not show editable controls through the sheet foreground. The Profile regression covers both media types, cancellation, dirty-edit protection and no saved-data writes.
+
+## Restore the iPhone standalone scroll canvas (#558)
+
+The installed iPhone layout uses the pre-#575 large CSS viewport for content again. #575 replaced it with a dynamic canvas; #595 separately stamped measured visual viewport pixels into that same canvas. Restore the stable canvas and stop writing the measured height into page layout. The floating dock still reconciles its own visual anchor; Android and normal browser paths retain existing sizing. If the large CSS canvas is taller, only the existing in-scroll end reserve grows by the actual CSS unit difference so the final control clears the dock. The content canvas is never clipped for that reserve.
+
+The source-equivalent split-viewport bisection runs on both engines and toggles the two old changes independently. Verify paint from the real scroll container, the last Home control, the single safe inset, orientation, keyboard/pinch, exact assets and warm/offline rollback. This change does not prove native iPhone presentation until the affected installed phone is checked.
+
+## Verify scrolling content below the installed dock (#558)
+
+The Home Screen defect remains open: the scroll surface can visibly end below the floating dock even when every tab is visible and tappable. The installed-window browser suite now samples screenshot pixels while content moves through the real Home scroll surface, and rejects an opaque strip even when geometry and hit tests still pass. This does not model native iPhone composition or change runtime layout. Capture app build, active worker and the last measured Home viewport through local Help diagnostics before changing the shell. Keep physical iPhone confirmation separate from virtual testing.
+
+## Remove the legacy white Add to Deck actions (#558)
+
+The Universal Card Viewer detail and its destination sheet use the existing Graphite/Ivory primary action, not the legacy white button class. The same shared action is used from Cards and New Releases. Keep the current eligibility, exact printing/finish confirmation, selected deck, disabled state, swipe and Undo logic intact.
+
+The permanent destination regression now enters the Viewer from Add Cards → Inspect, selects a verified printing, compares the actual computed action styles before and after opening the destination sheet, and checks close/focus and unchanged deck contents. It still covers the Card Directory entry, exact foil and draft/Undo, short installed landscape and desktop. This is an independent clean-up slice, not completion of the platform audit.
+
+## Reuse Notifications motion for the New Deck sheets (#558)
+
+Build from scratch, Scan a deck setup and Import Deck use the same full-screen presentation preset as Notifications: the pane and immediate scrim open without an extra delayed animation; finger movement rounds the top corners, reveals the page, and fades the scrim. Partial pulls rebound with the same curve, and an X or a committed swipe animates out through the same implementation. Use this preset for applicable full-screen application sheets in the future rather than copying animation values into feature code.
+
+Import retains its deep link, Back, exact parser, draft, and saved-deck flow, but mounts the real sheet over the originating page. Cold links show the actual Library underneath. Leaving the sheet does not lose unfinished input; a change of account clears it and removes the old mount. Native camera/app permission handling, unrelated sheet interactions and Notifications data remain unchanged.
+
+Verification compares the three real entry points against the actual Notifications sheet at the same touch offsets in Chromium and WebKit, including material, safe-area grip, clip, backdrop, rebound, reduced motion and X, then checks route retention, account generation, exact import and scanner behavior, and installed warm/rollback. The supplied iPhone recording is a private visual reference, not a test artifact or physical verification of the new build.
+
+## Restore full content height in the installed iPhone window (#558)
+
+The installed Home feedback showed two separate symptoms: the navigation floated high, and the whole scroll surface clipped above a blank strip. The app body and primary/contextual dock now follow the stable, visible installed viewport across Home, Library, Cards, Forge and deck pages. Apply the home-indicator safe inset once. Keep the last valid page height through keyboard and pinch states; standard browsers and Android retain their existing viewport path. Help's local diagnostic reports the actual app, content, layout, window and dock bounds without user data.
+
+Verify the independent short-body and raised-fixed-dock cases together in both browser engines, along with orientation, space under the final controls, actual routes, safe-area and touch targets, keyboard and pinch, exact assets, offline and rollback. Physical device verification is separate; do not infer extra pixels from screen height or remove OS safe-area protection.
+
+## Present Analysis combo flags on demand (#129)
+
+A potential combo flag remains visible in the summary, but its card details open on demand. Use a neutral interaction label instead of claiming a confirmed two-card win. Preserve reviewed setup evidence, partial-coverage language, exact card viewer, deck data, detector, score and bracket.
+
+Exercise no-match, reviewed-only and potential evidence, keyboard and touch disclosure, viewer return, and an exact installed-shell warm update and rollback. This scoped presentation change does not alter recommendations or scoring.
+
+## Use one unboxed close control on dismissible overlays (#558)
+
+The existing Advanced filters, Deck Options/Export, native Add to Deck selector, Universal Card Viewer and enlarged card use the compact ivory X, shared focus ring and minimum 44px touch targets. Only the existing X receives the common style; Back, Cancel, Add, flip, media, and destructive controls keep their original roles and paint. Existing swipe/scroll, focus restoration, content and selection are unchanged.
+
+Verify through the ordinary Home Screen routes using paired Chromium/WebKit, short landscape, desktop, keyboard Escape, viewer/enlarged return, same deck data and exact prior shell rollback. This scoped CSS consolidation does not change or complete every platform gesture.
+
+## Modernize all three New Deck entry points (#558)
+
+Build from scratch, Scan a deck and Import Deck reuse the Graphite/Ivory controls, centered shared grip and accessible ivory close glyph. Scratch and scan use the existing sheet and nested camera lifecycle. The Import page remains a route-owned, scrollable surface with the same parser, samples, native Back behavior and clipboard safety. Dismissal preserves separate, in-memory drafts for the active identity; changing accounts clears those drafts but not saved decks. No camera frames are retained. The offline starter commander thumbnails are bundled; exact scanned editions never fall back to a different edition.
+
+Acceptance: verify each mode through the actual New Deck chooser on paired mobile browsers, short portrait/landscape and desktop; ensure dismissal is limited to intended chrome, drafts survive returning, artwork and footer render correctly, scanner shutdown/duplicates and exact import still pass, and the service worker upgrades/rolls back without losing a saved deck. This is a narrow #558 slice; universal sheet adoption and physical-device confirmation remain separate.
+
+## Match Choose a Printing to the shared Graphite controls (#558)
+
+The existing picker uses the current button and selection tokens throughout, keeps the small unboxed X and the shared drag handle, and shows the exact saved printing/finish as static status rather than a fake button. Preserve the alternate finish action, prices, retailer target, draft semantics and one safe-area owner. Physical Home Screen iPhone visual acceptance stays separate from virtual browser tests.
+
+## Keep the installed iPhone Home dock at the visible bottom (#558)
+
+Reconcile Home's native fixed anchor only when the unobstructed, non-zoomed iPhone standalone visual viewport actually measures a gap. Preserve the existing single system safe-area inset, page scroll spacer, normal browser/keyboard/overlay behavior and navigation destinations. A voluntary, local Help diagnostic includes numerical dock geometry to confirm the physical-device cause; it contains no deck or account details. Use isolated layout and rollback proof before publishing; physical Home Screen follow-up is distinct from virtual engines.
+
+## Keep Card Directory's Add to Deck action reachable in short landscape (#558)
+
+Use the available short-landscape sheet height instead of a second, smaller nested cap. Preserve the native dialog, viewport keyboard behavior, list scroll ownership, warning, and exact-printing draft actions. Test the actual action and Undo in both virtual browser engines; no user deck data.
+
+## Keep Choose a Printing action buttons visible (#558)
+
+Use the shared Graphite/Ivory actions with a compact safe-area footer, short Add printing wording, and a naturally scrollable picker. Preserve exact existing-print selection, finish, price/cart action and draft-only semantics. Preferred mobile viewport fills the visible screen; on short screens one shared scroll body allows reaching preview, filters and print rows without masking the footer. Verify real entry and rollback with both mobile browser engines and compare the exact public build before calling the change live.
+
+## Keep the Release reminders tray clear of the dock (#558)
+
+In short landscapes the existing tray fits the visible space above or below its button so its saved links remain tappable at the tray scroll limit, without manually scrolling the whole feed. Portrait and desktop, saved reminder data and the rest of the app shell stay unchanged. Verify the actual New Releases reminder path and exact installed Pages rollback.
+
+## Reopen the exact language in recent Price Checks
+
+When the existing paper-printing list omits a saved edition, look it up by its validated Scryfall printing UUID instead of the set and collector number's default language. Keep the original saved finish, provider links and missing-printing warning; do not substitute the English retailer cart for an exact Japanese record. The focused fixture uses published English and Japanese Sol Ring FIC #359. Run normal protected Pages checks and verify exact live assets and a disposable fixture before calling this live.
+
+## Keep Key Synergies concise and expandable (#129)
+
+Show one short interaction summary per Analysis pair. Keep prerequisites and limitations behind the shared native disclosure, distinct for actual known interactions and conditional role pairings. Opening a disclosure is read-only and does not change the assessment, viewing context, art, or selected printing. The existing Key Synergies browser journey now covers the closed, opened, and keyboard states, plus its exact-print viewer. Use the regular Pages release and warm rollback verification.
+
+## Preserve Add Cards results when zoomed (#558)
+
+Do not resize the fullscreen Add Cards or scratch-deck overlay to a pinch-zoom visual viewport. Scale-one keyboard and toolbar changes still size their existing overlay. Verify real virtual Chromium page zoom and modeled WebKit viewport events with disposable results, unchanged saved deck, and exact Pages rollback.
+
+## Keep matched Secret Lair printings linked to the correct deck
+
+Use the exact New Printings match and its existing eligible deck target on Secret Lair release details. The current combined feed’s Arrakis fixture verifies a saved Weathered Wayfarer opens SLD #2921 rather than throwing while rendering the release page. Guest and already-selected printing states stay unmatched; release data, purchase links, reminders and saved deck storage are unchanged. Verify the protected Pages build and its exact app/worker before calling this live.
+
+## Keep short landscape Settings controls tappable (#558)
+
+The existing address notice yields while a Settings subpage is open on a short landscape viewport, avoiding hidden hit targets for Deck Preferences. The Settings index and Home still show the notice, and visiting Settings does not change its dismissal value. Test both mobile engines and the exact installed Pages release.
+
+## Commander Discovery: recognize two conditional build-around mechanics
+
+In the existing Oracle evidence read, identify activated sacrifice-to-token production that scales with sacrificed power and self-attack triggers that put eligible creatures from hand directly into combat. Each clause contributes one existing evidence axis, not two. Preserve raw prerequisites, exact printing and viewer, used-commander exclusions, usage-feed gates, and all Analyzer/Score/Bracket calculations. Use the existing Commander Discovery Node and dual-engine browser checks before release.
+
+## Keep cards tappable on short landscape Decklists (#558)
+
+On landscape viewports up to 500px tall, the Decklist title and summary scroll with the card list instead of leaving the full combined header pinned over the results. The normal portrait and taller desktop layouts, card grid, and viewer are unchanged. Run the Decklist short-viewport browser check and verify exact live Pages and rollback after the protected release.
+
+## Keep Help reachable under the address notice (#558)
+
+The old-address notice temporarily yields on Help & Feedback and the feedback review view so it cannot cover the final control at maximum scroll. Returning to Home restores the notice without changing its existing dismissal storage, content or transfer link. The existing dock regression now also tests the real Help Submit hit target at mobile widths. Keep wider responsive coverage under #558.
+
+## Installed Help reports the exact app build
+
+The production app pin exceeded the existing Help report bound. This correction retains the app runtime bytes, derives a compact content pin, keeps the diagnostics marker, and enforces the limit in the shell checks. Both mobile browser engines passed exact Help, cache, same-profile update, offline and HTTP 503 recovery, and rollback without changing the saved synthetic deck. Use the existing Pages gate and verify Help on both live origins after deployment.
+
+## Keep the installed bottom navigation in view (#558)
+
+The standalone shell follows its current visible height. Bottom navigation stays anchored above the safe area without changing regular browser tabs, saved decks, routes, or existing immutable assets. The separate override is pinned in the shell and service worker.
+
+## Pages: Shared success notifications
+
+Standard top-level successes (including Export, Profile and verified Account Settings saves) use the content-fitting emerald smoked-glass notice with zero border; expected long or large-font messages can wrap. Local link copying confirms only a successful actual write. Modal placement, safe areas, error/retry notices, saved data, and protected Social behavior are unchanged.
+
+## Unify ordinary copy and save confirmations
+
+Short success messages share a content-fit emerald pill, subtle glass edge and the same dismissal timing. Export retains the top safe-area placement; other ordinary confirmations keep the measured dock or sheet placement. The profile continues to announce verified saves and show failures inline. The local deck-share copy action confirms only an accepted clipboard write; a denied clipboard leaves the link selected for manual copying. Actionable notices and errors retain their existing controls and styles. Verify both mobile engines and exact warm-shell upgrade before the protected Pages release.
+
+## Restore green Export Decklist copy feedback
+
+After a successful clipboard write, the Export sheet uses the shared emerald notice at the top of the visual safe area, above the sheet and backdrop, without changing focus, scroll or Share. It refreshes the existing success timing on repeated Copy and announces within the active export dialog. Failure retains the existing selectable text and inline guidance.
+
+## Polish the first-deck Home state
+
+Use opt-in shared graphite empty-state styles for Home’s guest and authenticated zero-deck view and the Library no-match message. Home keeps its existing Create and Import actions and saved-deck condition. The source audit covered Library and deck search, Card Directory and printing errors, New Releases, recommendations/Upgrades/Synergies, reminders and notifications, commander picker, and Playtest. Leave inline loading/errors, live-region reminders, modal guidance, and specialized game-zone placeholders on their purpose-built styles; do not recolor global buttons. See `docs/EMPTY-STATES.md` for the reuse contract and acceptance matrix. Verify exact Pages assets and service worker, then the real guest and disposable signed-in Home (web and installed app), before calling it live.
+
+### Keep a saved starter on Home
+
+Home and its guest greeting use the existing saved-list comparison for legacy starter decks. Changed saved card quantities count; opening or analyzing an unchanged sample does not. Test and showcase decks remain excluded. No data migration, tag change, account change or layout change.
+
+## Explore: The Uncharted Seas artwork
+
+The approved pirate ship and kraken replace only the three existing Explore WebP renditions. The exact approved composition is resized without cropping. Header layout, typography, controls, route, preload selection, and other primary artwork are unchanged. The compact Explore asset remains installed-shell precache; larger sizes cache on demand in the versioned shell, not the shared art cache. Verify the branded Pages and legacy Home Screen origins, the exact worker and responsive rendering before calling this live. The previous Pages revision and saved data remain the rollback reference.
+
 ## Keep the address notice clear of bottom navigation
 
 Where the app dock is visible, position the existing address notice above the measured dock and safe area. On other screens retain the current safe-area offset. No change to the notice text, transfer URL, dismissal, data, or sign-in.
@@ -18,7 +302,13 @@ Both mobile browser engines passed artifact and fallback cases. Exact prior/cand
 
 Hold for the ordinary protected release and a real successful scheduled Rules publication on the changed default branch; a GITHUB_TOKEN-produced merge does not start the separate push-triggered publisher. Verify that the public receipt digest matches the actual served rules artifact before claiming live source verification. Do not push the generated ref directly. This is not the December 14 Commander policy activation.
 
+## Exact rule references in Forge
+
+A standalone natural-language request to quote one explicit CR reference now opens its exact text in the verified or saved edition. An interaction that cites a rule still stays in the ordinary reference-and-context flow. No changes to official snapshots, policy, Stack logic or Caesar. Verify the normal Forge Ask flow, exact installed shell and both mobile browser engines before releasing.
+
 ## Detect official format changes without activating policy
+
+Observer reliability follow-up: verified prior Comprehensive Rules and their matching status are retained if retrieval fails; newly verified source observations remain independent and never activate policy. An incomplete official-source check fails the run even if valid retained data or partial observations were preserved. The checked publisher keeps the dedicated main-only GitHub environment and write restrictions on the generated ref. Complete the existing protected review and verify a genuine scheduled receipt on default main; do not dispatch merely to generate evidence.
 
 Existing #492 adds a separate detect-only receipt to the existing official rules-data job. It keeps first-listing evidence pending, including through failed reads and listing rollover. A listing observation is not article verification, identified effective policy or authority to update game or deck behavior. The existing Comprehensive Rules payload and status, cron schedule, exact-head test gate and default branch guards are unchanged. If the format observer errors or exhausts its budget, retain an existing receipt unchanged without updating its freshness, or omit it on the first run; continue existing Comprehensive Rules publication. On the normal registered release path, verify exact-head evidence, automated invocation, the new receipt on the existing generated ref, and unchanged Pages app assets. This is not the completed automatic format acceptance.
 
@@ -2719,6 +3009,8 @@ The post-#519 candidate also preserves the existing branded and legacy address s
 
 ## Complete New Printings coverage
 
+Publisher hardening follow-up: a reviewed Doomsdrop checklist catches first-time omissions and recovers missing exact Scryfall IDs in one bounded lookup. If the provider's pagination changes mid-scan, restart once from page one after a brief delay. Only a fully counted, duplicate-free scan reaches the feed; an incomplete retry writes nothing and retains the previous publication. The publisher and independent observer run only from protected main, including for manual dispatch. Protect the generated ref through the provider before release; the workflow condition does not replace write restrictions. Keep exact scheduled publisher and daily 12:51 UTC observer receipts separate. No price or deck changes.
+
 Default Cards → New Printings and expanded New Releases show released exact paper printings from the full 45-day window. Fits my decks is optional and excludes editions already selected by that deck. Exact Scryfall IDs and languages survive the publisher, client merge, and viewer. The publisher verifies pagination and won't replace a complete feed with a partial scan; the client keeps the last verified snapshot and retries a stale refresh without affecting saved decks. Doomsdrop's 17 official printings reconciled against Scryfall, with both finishes retained. No estimated price is filled in for an unavailable market price.
 
 Focused tests: `node --test tests/doomsdrop-coverage.test.cjs`, `python3 tests/new-printings-publisher.test.py` and `node tests/doomsdrop-coverage.browser.cjs` in both engines. Verify publisher run, exact asset/worker and consumer readback in production; don't call the release complete from fixtures alone.
@@ -2727,6 +3019,20 @@ Focused tests: `node --test tests/doomsdrop-coverage.test.cjs`, `python3 tests/n
 
 The existing Doomsdrop promo image, heading and credited source link open the official US collection, verified by the store's own “View all Doomsdrop” navigation. It lists Bound by Fate, Squirrel Girl and The Will of Doom in both finishes. Retain the sale announcement link, existing incoming notification deep link, reminder ID and delivery behavior. No stock, pricing, checkout or provider publication change. Mobile Chromium and WebKit confirmed all three destinations, preserved reminder selection and no midnight alert with an untimed fixture; exact shell integrity passed. Verify the public Pages build and actual reminder after the usual protected release.
 
-## Existing Status Indicators client, gated
+## Put Uncharted Seas on the Explore chooser
+The approved ship and kraken appear when the existing Explore button opens the navigation chooser, not on the New Releases destination. New Releases uses all three exact original Voyager renditions. No routes, account behavior, destinations, or other artwork change. The shared shell precaches a compact responsive rendition and keeps both asset families in its current versioned cache so installs cannot keep the swapped hero. Browser and cache tests cover both destinations, both entry points, keyboard dismissal, normal and virtual-installed layouts, and exact bytes. Verify the two production origins after protected Pages publication.
 
-Keep this feature disabled until the protected server deployment and authenticated QA are verified. The existing own-avatar status badge opens the standard four-choice sheet without changing photo editing. The candidate uses the existing installed-device session and one-use socket admission, never periodic presence reads. A healthy socket does not extend an expired friendship projection unless the authoritative invalidation contract is explicitly verified. Preserve the current Profile privacy and photo-sharing behavior.
+## Animate only the Explore chooser title
+Keep the approved header, chooser geometry and menu interactions unchanged. The title fades in and travels up 7px over 600ms on each opening, including reversal of a dismissal. Reduced-motion uses the normal static title. Verify touch, keyboard, warm installs, the original New Releases art, and both production addresses after the protected Pages release.
+
+## Shared illustrated header title motion
+Explore and every illustrated primary header use one reduced-motion-aware title entrance: 90ms art lead followed by the established 600ms fade and 7px rise. A normal primary artwork caption uses its existing h1; Library explicitly marks only its Library title segment. The original Home welcome animation is shared by Home, the Library display name, and the New Releases kicker. Existing/future illustrated captions designate only their intended secondary text with data-illustrated-subtitle; captions without one add no text. Card Directory and Commander Discovery are distinct page destinations using the existing Directory banner and text. Re-entry at the top can animate once, while restored scroll, refresh, subdivision filters, and redraw do not replay the title. Original artwork, subtitles, controls and navigation stay unchanged.
+
+## Anchor app toasts to real interactive surfaces
+A single toast renderer measures the visible dock, context controls or sheet against the current viewport. Keep a 14 px clearance, preserve the existing glass and gestures, and let long messages scroll without covering controls. Actual release reminder, save/Retry, card detail and Discovery Undo flows are in the browser regression suite. The pure geometry cases run in the existing protected release comparator.
+
+## Match the approved shared Legal & Credits card
+The existing app footers use one rounded graphite panel, two compact attribution paragraphs where applicable, a divider, the left EverCraft wordmark, right Legal & Credits link, and smaller copyright. Pricing, local storage, and product notices remain scoped to their existing routes. The scanner attribution, Legal & Credits destination, mobile dock, and saved data are unchanged. Verify the shared footer on both engines and the exact prior-to-candidate cached-shell upgrade and rollback before publishing.
+
+## Keep the full in-app disclaimer on Home
+Blend the approved text and attribution into Home, drop the duplicate footers elsewhere and keep Legal & Credits in the main menu and at the existing URL, including offline. Preserve individual artwork, artist/copyright and Scryfall scanner credit; existing price context remains on the card interfaces and Legal page. No other UI surface, data, or hosted terms change.
