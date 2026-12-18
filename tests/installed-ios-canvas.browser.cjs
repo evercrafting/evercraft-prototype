@@ -81,7 +81,7 @@ async function shot(page,xy){
      // Also exercise the converse: an oversized large viewport must not
      // make the last normal control unreachable. Dock and safe-area rules
      // remain independent of the scroll surface.
-     await page.addStyleTag({content:":root.ios-home-screen {--installed-height:calc(100lvh + 54px);--ec-installed-scroll-end-reserve:max(0px,calc(var(--installed-height) - 100lvh))}"});
+     await page.addStyleTag({content:":root.ios-home-screen {--ec-ios-canvas-height:calc(100lvh + 54px);--ec-installed-scroll-end-reserve:max(0px,calc(var(--ec-ios-canvas-height) - 100lvh))}"});
      await page.evaluate(()=>{
        delete visualViewport.height;
        document.querySelector("#app > main.screen").scrollTop=1e9;
