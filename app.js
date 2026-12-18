@@ -14629,7 +14629,9 @@ function au(){
   const matches=Qr({forDecks:true});
   const groups=secretLairBrowseGroups(visibleSecretDrops());
   function render(item,index){
-    var list=item.cards?.length?item.cards:item.listedCards||[], match=matches.find(row=>row.sl===item);
+    const list=item.cards?.length?item.cards:item.listedCards||[];
+    const match=matches.find(row=>row.sl===item);
+    const target=match?.targets.values().next().value;
     var status=secretLairReleaseStatus(item);
     var reminder=releaseReminder(item,item.start,true);
     var title=item.title.replace(/^Secret Lair x /,"");
@@ -14648,7 +14650,8 @@ function au(){
       (item.saleNote?'<p>'+o(item.saleNote)+'</p>':"")+
       (/^https:\/\/(?:www\.)?magic\.wizards\.com\/en\/news\//.test(item.updateSource||"")?releaseSource(item.updateSource,"Official sale update"):"")+
       (list.length?'<ul class="release-cardlist">'+list.map(card=>'<li>'+o(card.listed||card.n)+(card.new?'<small>New to Magic</small>':"")+'</li>').join("")+'</ul>':"")+
-      (match?'<p class="match">'+m.spark+"New printing of "+o(match.card.n)+' in your deck. <a class="link" href="#/list/'+o(match.deck.id)+"/c/"+o(match.card.s)+'?print=1">See printings</a></p>':"");
+      (target?'<p class="match">'+m.spark+"New printing of "+o(target.card.n)+' in your deck. <a class="link" href="'+
+        o(newPrintingDeckLink(match,target))+'">See printings</a></p>':"");
     return releaseCard(item,index,"sl",title,item.superdrop,meta,status,
       secretLairOfficialLink(item)+releaseProductActions(
         releaseDetails(item,item.packSummary?"Pack and sale details":list.length?list.length+" cards · Details":"Details",details),reminder||""));
