@@ -11,7 +11,6 @@
   "app.js | legacy-render-hook | <button> data-a=rules-trigger-order btn pri": 1,
   "app.js | legacy-render-hook | <button> data-a=save btn pri sm": 1,
   "app.js | legacy-render-hook | <button> data-a=save id=ubsave btn pri sm": 1,
-  "app.js | legacy-render-hook | <button> data-a=scan id=scango btn pri": 1,
   "app.js | legacy-render-hook | <button> data-a=stkgo btn pri": 1,
   "app.js | legacy-render-hook | <button> data-a=stkgo btn pri sm": 1,
   "app.js | legacy-render-hook | <button> data-a=stkres btn grow pri": 1,

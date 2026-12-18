@@ -166,6 +166,7 @@ cards.push(cat,treasure,ox);
     assert.equal(m.bg,"rgb(36, 41, 46)");
     assert.equal(m.fg,"rgb(243, 239, 231)");
   }
+  await scannerActionStyle(start,"Open camera");
   async function verifyNamedPriceActions(){
     await p.goto((process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8270/")+"#/scan");
     const scanStartsBeforeSearch=await p.evaluate(()=>window.cameraStarts);

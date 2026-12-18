@@ -1,3 +1,7 @@
+## Use the shared Graphite action for Open camera (#558)
+
+Forge’s Card Price Scanner now uses the approved shared primary action for Open camera. The existing user gesture, permission recovery and camera lifecycle stay unchanged. The older detached confirmation was not reached through the current scanner entry; its history is not part of this slice. The mobile scanner fixture checks the real entry control alongside denial, retry and exact price confirmation.
+
 ## Use the shared controls in guided Stack priority (#558)
 
 The three active Guided Stack actions use the canonical shared Graphite/Ivory hooks directly instead of the legacy context override. Keep the same look and behavior, official citations, keyboard/tap flow, correct priority/targets and preserved decks. Retire the three exact legacy source occurrences and run the paired existing guided Stack regression under the canonical harness. No change to rules logic or user data.
