@@ -26,18 +26,18 @@ const cards=require("./fixtures/viewer-printings.json");
       const state=()=>p.evaluate(()=>JSON.parse(localStorage.ec5).stack);
       const btn=name=>p.getByRole("button",{name,exact:true});
       const checked=new Set();
-      const visual=async(key,action)=>{
+      const visual=async(key,action,secondary=false)=>{
         if(!checked.has(key)){
           await action.scrollIntoViewIfNeeded();
           const m=await action.evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();return {
             bg:s.backgroundColor,fg:s.color,border:s.borderTopColor,h:r.height,w:r.width,left:r.left,right:r.right,W:innerWidth,
             stackRight:el.closest(".stk")?.getBoundingClientRect().right??innerWidth,
-            shared:el.classList.contains("ec-action--primary")
+            shared:el.classList.contains("ec-action--primary"),secondary:el.classList.contains("ec-action--secondary")
           }});
           console.log(wk?"webkit":"chromium",width,key,JSON.stringify(m));
           if(process.env.EC_GUIDE_STYLE_BASELINE!=="1"){
-            assert(m.shared&&m.h>=44&&m.h<=96&&m.w>=44&&m.left>=0&&m.right<=Math.min(m.W,m.stackRight+.015),JSON.stringify(m));
-            assert.equal(m.bg,"rgb(36, 41, 46)");assert.equal(m.fg,"rgb(243, 239, 231)");assert.equal(m.border,"rgb(66, 72, 80)");
+            assert((secondary?m.secondary:m.shared)&&m.h>=44&&m.h<=96&&m.w>=44&&m.left>=0&&m.right<=Math.min(m.W,m.stackRight+.015),JSON.stringify(m));
+            assert.equal(m.bg,"rgb(36, 41, 46)");assert.equal(m.fg,"rgb(243, 239, 231)");if(!secondary)assert.equal(m.border,"rgb(66, 72, 80)");
           }
           checked.add(key);
         }
@@ -89,7 +89,11 @@ const cards=require("./fixtures/viewer-printings.json");
       await priority.click();
       assert.equal((await state()).priority,"You");
       for(let i=0;i<4;i++)await pass();
-      await (await visual("resolve",btn("Record resolution"))).click();
+      const without=await visual("guided-without",btn("Record without resolving"),true);
+      await without.focus();
+      await without.press("Enter");
+      assert.equal((await state()).items.length,0);
+      assert.match((await state()).log.at(-1).t,/without resolving/i);
       await btn("Checks complete · return priority").click();
       for(let i=0;i<4;i++)await pass();
       const next=await visual("next",btn("Begin next priority window"));
@@ -103,6 +107,13 @@ const cards=require("./fixtures/viewer-printings.json");
       assert.equal((await state()).items.length,0);
       assert((await state()).pend);
       await (await visual("manual-return",btn("Continue to priority"))).click();
+      assert.equal((await state()).pend,null);
+      await p.locator("#rq").fill("Sol Ring");
+      await p.locator("#rres [data-a=rpick]").filter({hasText:"Sol Ring"}).first().click();
+      await (await visual("manual-without",btn("Record without resolving"),true)).click();
+      assert.equal((await state()).items.length,0);
+      assert.match((await state()).log.at(-1).t,/without resolving/i);
+      await btn("Continue to priority").click();
       assert.equal((await state()).pend,null);
       assert.deepEqual(await readDecks(),saved,"guided rules play does not modify recorded deck data");
       assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);await c.close();
