@@ -1,3 +1,7 @@
+## Preserve the Decklist viewport after closing a card viewer (#558)
+
+The owner reproduced an iPhone jump after the Decklist visibly restored. Keep restoration on the mounted Decklist and original card, discard duplicate generic scroll writes during dismissal, and use a bounded correction for a late offset write on the same list. New input, navigation, or another sheet takes control immediately. Keep keyboard focus behavior and every existing saved/draft card state intact. The browser fixture covers stale focus, a delayed offset, swipe, X, Back, selector dismissal and horizontal browsing; physical iPhone confirmation stays open.
+
 ## Keep modal entry focus off the Close glyph (#558)
 
 The Add to Deck destination picker and Analysis feedback review initially focus their accessible heading, not the native dialog’s Close button. The picker keeps its centered grip, and both use a shared unboxed 44px ivory close glyph with a Glacier outline only when keyboard focused. The normal dismissal, draft and save/submit boundaries are unchanged. The broader dialog audit remains open.
