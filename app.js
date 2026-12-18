@@ -6759,8 +6759,10 @@ function overviewRoleMarkup(run,deck){
     const count=view.counts[key];
     if(!Number.isFinite(count))return "";
     const rows=view.savedEngineRoles[key];
+    const unavailable=view.unmatchedEngineRoles.has(key);
     return '<details class="overview-role-metric"><summary><b class="n">'+count+'</b> '+o(label)+'</summary>'+
-      (rows?.length?analysisEvidenceCards(rows,"overview-role-"+key):'<p class="credit">'+
+      (unavailable?'<p class="credit">'+o(analysisUnmatchedRoleEvidence)+'</p>':"")+
+      (rows?.length?analysisEvidenceCards(rows,"overview-role-"+key):unavailable?"":'<p class="credit">'+
       (count&& !rows?"Card-level evidence was not saved with this run. Analyze again to refresh.":"No cards identified in this role.")+'</p>')+'</details>';
   }).join("")+'</div><p class="credit">Roles can overlap. Card flow can include effects that put lands into hand.</p></details>';
 }
@@ -7705,6 +7707,7 @@ const analysisRoleGroups=[
 ];
 const analysisRoleLabels={sacrificeOutlet:"Sacrifice outlets",deathTrigger:"Death-trigger payoffs",tutor:"Card search (tutor)",wipe:"Board wipes",wipe1:"One-sided wipes",recursion:"Graveyard recovery",rebuild:"Rebuild at instant speed",anthem:"Team boosts (anthem)"};
 const analysisEvidenceViews=new WeakMap();
+const analysisUnmatchedRoleEvidence="Saved card evidence is incomplete. Reanalyze to refresh the breakdown.";
 function analysisEvidenceView(run,deck){
   const cached=analysisEvidenceViews.get(run);
   if(cached?.deck===deck)return cached;
@@ -7717,13 +7720,15 @@ function analysisEvidenceView(run,deck){
   const engineRoles=run.engine?.roleCardNames;
   const counts=run.engine?.roleCounts||{};
   const byName=new Map(rows.map(row=>[row.c.n.toLowerCase(),row]));
-  const savedEngineRoles={};
+  const savedEngineRoles={},unmatchedEngineRoles=new Set();
   if(engineRoles)for(const [role,names] of Object.entries(engineRoles)){
     if(!Object.hasOwn(counts,role)||!Array.isArray(names))continue;
-    savedEngineRoles[role]=[...new Set(names)].map(name=>byName.get(String(name).toLowerCase())).filter(Boolean);
+    const resolved=[...new Set(names)].map(name=>byName.get(String(name).toLowerCase()));
+    savedEngineRoles[role]=resolved.filter(Boolean);
+    if(counts[role]>0&&(!resolved.length||resolved.some(row=>!row)))unmatchedEngineRoles.add(role);
     roles[role]=savedEngineRoles[role];
   }
-  const view={deck,roles,rows,counts,savedEngineRoles};
+  const view={deck,roles,rows,counts,savedEngineRoles,unmatchedEngineRoles};
   analysisEvidenceViews.set(run,view);
   return view;
 }
@@ -7804,6 +7809,7 @@ function deckSynergyEvidence(run,deck){
         '</span><span class="analysis-count">'+count(role)+(count(role)===1?' card':' cards')+'</span></summary>'+
         (Number.isFinite(view.counts[role])&&!Object.hasOwn(view.savedEngineRoles,role)?
           '<p class="analysis-section-note">This earlier run saved the count, not its card list. Run again to refresh the evidence.</p>':
+          (view.unmatchedEngineRoles.has(role)?'<p class="analysis-section-note">'+o(analysisUnmatchedRoleEvidence)+'</p>':"")+
           cardList(roles[role],"role-"+role))+'</details>').join("")+'</div></details>';
   }).join("");
   const synergyArticle=(title,description,details,left,right,conditional=false)=>
@@ -8524,7 +8530,8 @@ function compositionSheetBody(metric,id,prime){
         analysisArtworkGroup(group.rows,"composition-"+id,false,warmCount);
     }).join("")+'</div>':
     '<p class="analysis-section-note">'+o(metric.empty)+'</p>';
-  return '<div class="composition-explainer"><b>'+o(count)+'</b><p>'+o(metric.explanation)+'</p></div>'+groupControl+
+  return '<div class="composition-explainer"><b>'+o(count)+'</b><p>'+o(metric.explanation)+'</p></div>'+
+    (metric.coverage?'<p class="analysis-section-note">'+o(metric.coverage)+'</p>':"")+groupControl+
     (metric.note?'<p class="analysis-section-note">'+o(metric.note)+'</p>':"");
 }
 function rememberCompositionViewer(button){
@@ -8597,10 +8604,13 @@ function analysisSnapshotEvidence(run,deck){
     const repeatedSlugs=new Set(repeated.map(row=>row.c.s));
     const otherDraw=rows.filter(row=>!repeatedSlugs.has(row.c.s));
     const splitDraw=key==="draw"&&verified&&rows.length;
+    const unavailable=view.unmatchedEngineRoles.has(key);
     return {label,count,explanation:compositionExplanations[index],
       groups:splitDraw?[{label:"Identified repeatable draw",rows:repeated},{label:"Other card flow",rows:otherDraw}]:[{rows}],
+      coverage:unavailable&&rows.length?analysisUnmatchedRoleEvidence:"",
       note:splitDraw?"Other card flow includes one-shot effects, unverified engines and some cards that put lands into hand.":"",
-      empty:key&&!verified&&count!=="0"?"This earlier run saved the count, not its card list. Run again to refresh the evidence.":
+      empty:unavailable?analysisUnmatchedRoleEvidence:
+        key&&!verified&&count!=="0"?"This earlier run saved the count, not its card list. Run again to refresh the evidence.":
         key?"No cards identified in this role.":"No examples were captured for this run."};
   });
   compositionWorkspace.metrics.push(...metrics);
