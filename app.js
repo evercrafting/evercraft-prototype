@@ -4175,6 +4175,7 @@ function storeDeckName(deck,name) {
 I.renamesave=function(data){
   const deck=h.decks[data.id],input=document.getElementById("renamein"),name=input?.value.trim();
   if(!deck)return;
+  const changed=name!==deck.name;
   if(!name||!storeDeckName(deck,name)){
     input?.focus();
     A(name?"Couldn’t save this deck name. Try again.":"Enter a deck name.",false);
@@ -4182,7 +4183,7 @@ I.renamesave=function(data){
   }
   K();
   refreshRenamedDeck(deck);
-  confirmSuccess("Deck renamed");
+  if(changed)confirmSuccess("Deck renamed");
 };
 function decklistRenameTitle(deck){
   return '<h1 class="decklist-title"><span class="decklist-rename">'+
@@ -4239,12 +4240,14 @@ I["rename-inline"]=function(data,trigger,event){
   function save(){
     if(finished||composing)return;
     const name=title.textContent.replace(/[\r\n]+/g," ").trim();
+    const changed=name!==deck.name;
     if(!name||Array.from(name).length>80||!storeDeckName(deck,name)){
       title.setAttribute("aria-invalid","true");
       announce(!name?"Enter a deck name.":Array.from(name).length>80?"Use 80 characters or fewer.":"Couldn’t save this deck name. Try again.");
       focusTitle();return;
     }
     finish(name,{focus:true});
+    if(changed)confirmSuccess("Deck renamed");
   }
   function insertPlain(text){
     const value=text.replace(/[\r\n\t]+/g," ");
@@ -5045,7 +5048,11 @@ function applyAdderPrinting(confirmAction=null,detail=null){
   if(confirmed){picker.adderApproval=null;confirmAction.node.disabled=true;}
   const result=Oc(s,sel,fin,confirmed);
   if(result.added){
-    if(!detail){K();return;}
+    if(!detail){
+      K();
+      confirmSuccess("Added to draft");
+      return;
+    }
     use.parentElement.querySelector(".adder-printing-status")?.remove();
     const undo=He.lastAdd;
     A({title:"Added to draft",container:detail,compactUndo:true,undo:()=>{
@@ -5547,13 +5554,12 @@ I.cdtargets=function(data,button){
     if(result.reason){live.textContent=result.reason;return;}
     discoveryRecentDeck=result.after.id;
     dialog.close();
-    const detailText=result.after.status==="draft"?"Saved as a draft · "+br(result.after)+" / 100":"";
-    A({title:selection.card.n+" added to "+result.after.name,detail:detailText,container:detail,
+    A({title:result.after.status==="draft"?"Added to draft":"Card added",container:detail,compactUndo:true,
       link:"#/list/"+encodeURIComponent(result.after.id),
       undo:()=>{
         try{undoDiscoveryAddition(result);A({title:"Addition undone",container:detail},false,true);}
         catch(error){A({title:"Couldn’t undo the addition",container:detail,detail:error?.name==="DeckEditConflict"?error.message:"Saved decks weren’t changed."},false);}
-      }},true);
+      }},true,true);
   });
   draw();
   mountShellOverlay(dialog);
@@ -5723,10 +5729,18 @@ function zc(){
   Z={};
   K();
   const route="#/list/"+id;
+  confirmDeckDestinationSuccess(id,"Deck created");
   if(deck.scanBuild)window.addEventListener("hashchange",()=>{
     if(location.hash===route&&E?.id===id)ds("deck");
   },{once:true});
   location.hash=route;
+}
+function confirmDeckDestinationSuccess(id,label){
+  // The notice belongs to the destination, not the disappearing setup sheet.
+  const destination="#/list/"+id;
+  window.addEventListener("hashchange",()=>{
+    if(location.hash===destination&&M.base==="list"&&E?.id===id)confirmSuccess(label);
+  },{once:true});
 }
 var B={text:"",rows:null,items:null,missing:[],busy:!1,saved:null,cmd:null,run:null,draft:null},xi=`Commander
 1 Adeline, Resplendent Cathar
@@ -6050,9 +6064,9 @@ function openImportedDeck(){
   preloadImportedDeckArt(deck).catch(()=>{}).then(()=>{
     if(B.saved!==id||!ownsImportInput(field))return;
     resetImportReview("");
-    location.hash="#/list/"+id;
     resolveFloatingNotice("import");
-  confirmSuccess(deck.status==="draft"?"Draft imported":"Deck imported");
+    confirmDeckDestinationSuccess(id,deck.status==="draft"?"Draft imported":"Deck imported");
+    location.hash="#/list/"+id;
   });
   return true;
 }
@@ -11196,7 +11210,7 @@ function wa(e,t){var n=document.getElementById("pkprev");if(n){var a,r=e.n,s;if(
   if(E.cmd[0]===card.s)refreshDecklistCommanderArt();
   Tn();
 }
-function Fd(){var e=$(O.s),t=O.sel;if(t){if(O.adder){applyAdderPrinting();return}if(!O.mine){var n=te[e.s]||Wt(t);K(),mr(n,{pr:Wr(t,O.fin)});return}var a=b.pr[e.s]||null;b.hist.push({t:"pr",s:e.s,prev:a}),b.pr[e.s]=Wr(t,O.fin),K(),M.base==="list"?refreshDeckPrinting(e):On(e.s,!0),Jt(),L.back=false,zr(),Xt(),_d()}}var Ca=null;function _d(){var e=Ca;if(Ca=null,!(!e||M.base!=="list"||document.querySelector(".viewer"))){var t=document.getElementById("g-"+e.s);if(!t){ve(e.y);return}var n=t.getBoundingClientRect().top-e.top;Math.abs(n)>.5&&Vn(n);var a=getComputedStyle(document.documentElement).getPropertyValue("--chrome-accent").trim();t.animate([{boxShadow:"0 0 0 3px "+a},{boxShadow:"0 0 0 0 transparent"}],{duration:1100,easing:"ease-out"})}}document.addEventListener("load",function(e){var t=e.target;t.tagName==="IMG"&&t.parentNode&&t.parentNode.classList&&t.parentNode.classList.contains("pim")&&t.classList.add("on")},!0);var W=null,Xe=null,Ea=0;function no(e){if(!e)return e;if(/^https:\/\/cards\.scryfall\.io\/(small|normal)\//.test(e))return e.replace(/\/(small|normal)\//,"/large/");if(/^https:\/\/api\.scryfall\.com\/cards\//.test(e)&&/format=image/.test(e))return/version=/.test(e)?e.replace(/version=(?!png\b)[a-z_]+/,"version=large"):e+"&version=large";var t=e.match(/^(.*\/)?img\/(?:t\/)?([a-z0-9-]+?)(-back)?(-lg)?\.webp(.*)$/);return t?(t[1]||"")+"img/"+t[2]+(t[3]||"")+"-lg.webp":e}var cardArtObserver=typeof IntersectionObserver==="function"?new IntersectionObserver(function(entries){
+function Fd(){var e=$(O.s),t=O.sel;if(t){if(O.adder){applyAdderPrinting();return}if(!O.mine){var n=te[e.s]||Wt(t);K(),mr(n,{pr:Wr(t,O.fin)});return}var a=b.pr[e.s]||null;b.hist.push({t:"pr",s:e.s,prev:a}),b.pr[e.s]=Wr(t,O.fin),K(),M.base==="list"?refreshDeckPrinting(e):On(e.s,!0),Jt(),L.back=false,zr(),Xt(),_d(),confirmSuccess("Printing updated in draft")}}var Ca=null;function _d(){var e=Ca;if(Ca=null,!(!e||M.base!=="list"||document.querySelector(".viewer"))){var t=document.getElementById("g-"+e.s);if(!t){ve(e.y);return}var n=t.getBoundingClientRect().top-e.top;Math.abs(n)>.5&&Vn(n);var a=getComputedStyle(document.documentElement).getPropertyValue("--chrome-accent").trim();t.animate([{boxShadow:"0 0 0 3px "+a},{boxShadow:"0 0 0 0 transparent"}],{duration:1100,easing:"ease-out"})}}document.addEventListener("load",function(e){var t=e.target;t.tagName==="IMG"&&t.parentNode&&t.parentNode.classList&&t.parentNode.classList.contains("pim")&&t.classList.add("on")},!0);var W=null,Xe=null,Ea=0;function no(e){if(!e)return e;if(/^https:\/\/cards\.scryfall\.io\/(small|normal)\//.test(e))return e.replace(/\/(small|normal)\//,"/large/");if(/^https:\/\/api\.scryfall\.com\/cards\//.test(e)&&/format=image/.test(e))return/version=/.test(e)?e.replace(/version=(?!png\b)[a-z_]+/,"version=large"):e+"&version=large";var t=e.match(/^(.*\/)?img\/(?:t\/)?([a-z0-9-]+?)(-back)?(-lg)?\.webp(.*)$/);return t?(t[1]||"")+"img/"+t[2]+(t[3]||"")+"-lg.webp":e}var cardArtObserver=typeof IntersectionObserver==="function"?new IntersectionObserver(function(entries){
   entries.forEach(function(entry){
     if(!entry.isIntersecting)return;
     cardArtObserver.unobserve(entry.target);
