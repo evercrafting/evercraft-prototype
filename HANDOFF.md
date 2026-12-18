@@ -1,3 +1,7 @@
+## Keep Deck options open when scrolling its action list (#558)
+
+A touch starting on a menu item no longer closes Deck options when the sheet is at the top. The compact menu adopts the existing Notifications pull from its grip/header, with its backdrop reveal, canceled-pull return, and Close button or Escape. Preserve the approved layout, actions, return focus, and single-backdrop handoff to Export.
+
 ## Use the Notifications dismissal motion for compact deck export (#558)
 
 The read-only Decklist export stays the same compact shape and keeps its one backdrop handoff from Deck options. Its grip now uses the Notifications finger tracking, backdrop reveal, canceled-pull spring and X/drag exit. The full-height clipping stays on full-height sheets only. Text selection, exact printing export, Copy and Share, focus restoration and reduced motion remain intact.

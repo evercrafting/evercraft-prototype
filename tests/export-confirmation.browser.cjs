@@ -72,8 +72,8 @@ const fixture={id:"fixture",name:"Sheet QA deck",kind:"personal",cmd:["gandalf-t
     assert.deepEqual(await p.evaluate(()=>deckSheetStates.at(-1)),[1,1,true]);
     assert.equal(await options.count(),0);
    }
-   async function pull(sheet,dy,cancel=false){
-    return sheet.locator(".ec-pull-row").evaluate(async(node,{dy,cancel})=>{
+   async function pull(sheet,dy,cancel=false,target=".ec-pull-row"){
+    return sheet.locator(target).first().evaluate(async(node,{dy,cancel})=>{
       const r=node.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
       const send=(type,point,final)=>{
         const touch={identifier:91,clientX:x,clientY:y+point};
@@ -113,7 +113,13 @@ const fixture={id:"fixture",name:"Sheet QA deck",kind:"personal",cmd:["gandalf-t
      assert.equal(actual,expected,"installed worker must be the exact released build");
      await p.evaluate(()=>document.documentElement.style.setProperty("--sat","28px"));
    }
-   await openWithoutFocus();await handoff();
+   await openWithoutFocus();
+   if(motion!=="reduce"){
+    await pull(options,104,false,".dmore .printbtn");
+    assert.equal(await options.getAttribute("data-dismissing"),null,"a swipe starting on a menu item must not dismiss the sheet");
+    await options.waitFor();
+   }
+   await handoff();
    await assertExportScrimSpring();
    const text=await exportSheet.getByRole("textbox",{name:"Decklist text"}).inputValue();
    assert.equal(text,[
