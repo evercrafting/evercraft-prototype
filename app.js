@@ -4900,15 +4900,28 @@ function fitKeyboardSheet(viewport){
   if(input.bottom>bounds.bottom)scroll.scrollTop+=input.bottom-bounds.bottom+8;
   else if(input.top<bounds.top)scroll.scrollTop+=input.top-bounds.top-8;
 }
-function fitInstalledHomeDock(viewport){
+function fitInstalledWindowBottom(viewport){
   const root=document.documentElement,dock=document.getElementById("dock");
-  if(!dock||!root.classList.contains("ios-home-screen"))return;
+  if(!root.classList.contains("ios-home-screen"))return;
+  const field=document.activeElement;
+  const stable=!!viewport&&Math.abs(viewport.scale-1)<.01&&!field?.matches(sheetTextEntry);
+  if(stable&&Math.abs(viewport.offsetTop)<2){
+    const measured=Math.round(viewport.height);
+    // Keep the page's scroll viewport and the dock in the same visible window.
+    // Never derive extra space from screen height or resize to a keyboard/pinch.
+    if(measured>=200&&Math.abs(measured-root.clientHeight)<=100){
+      const height=measured+"px";
+      if(root.style.getPropertyValue("--ec-installed-viewport-height")!==height)
+        root.style.setProperty("--ec-installed-viewport-height",height);
+    }
+  }
+  if(!dock)return;
   const adjusted=Number.parseFloat(dock.style.getPropertyValue("--ec-ios-dock-shift"))||0;
   const reset=()=>{if(adjusted)dock.style.removeProperty("--ec-ios-dock-shift")};
-  const cap=dock.querySelector(".cap-in"),field=document.activeElement;
-  if(!viewport||Math.abs(viewport.scale-1)>=.01||M.base!=="home"||
+  const cap=dock.querySelector(".cap-in");
+  if(!stable||
       !document.body.classList.contains("has-dock")||!cap?.getClientRects().length||
-      field?.matches(sheetTextEntry)||document.querySelector("body > .sheet,body > .scanv,body > .viewer")){
+      document.querySelector("body > .sheet,body > .scanv,body > .viewer,body > .drawer,body > #explore-layer[aria-modal],body > dialog[open]")){
     reset();
     return;
   }
@@ -4923,13 +4936,17 @@ function fitInstalledHomeDock(viewport){
   }
   const capRect=cap.getBoundingClientRect(),dockRect=dock.getBoundingClientRect();
   const shownGap=Math.round(visibleBottom-dockRect.bottom),safePadding=Math.round(parseFloat(getComputedStyle(dock).paddingBottom)||0);
-  lastInstalledDockGeometry="Home dock: viewport "+Math.round(visibleBottom)+"px; layout "+root.clientHeight+"px; anchor gap "+shownGap+
+  const label=({home:"Home",decks:"Library",cards:"Card Directory",tools:"Forge"})[M.base]||"Installed";
+  const app=document.getElementById("app"),main=app?.querySelector(":scope > main.screen");
+  const bottom=el=>Math.round(el?.getBoundingClientRect().bottom||0);
+  lastInstalledDockGeometry=label+" dock: viewport "+Math.round(visibleBottom)+"px; layout "+root.clientHeight+"px; window "+innerHeight+
+    "px; app "+bottom(app)+"px; content "+bottom(main)+"px; anchor gap "+shownGap+
     "px; safe padding "+safePadding+"px; below tabs "+Math.round(visibleBottom-capRect.bottom)+"px.";
 }
 function Ar(){
   const viewport=window.visualViewport;
   fitContextualSave(viewport);
-  fitInstalledHomeDock(viewport);
+  fitInstalledWindowBottom(viewport);
   if(!viewport)return;
   const root=document.documentElement;
   const field=document.activeElement;
