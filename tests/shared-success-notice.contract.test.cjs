@@ -50,7 +50,7 @@ test("real shared success uses an emerald check and always takes the normal dock
   assert(toast.classList.contains("ec-notice-compact-success"));
   assert(!toast.classList.contains("ec-notice-top"));
   assert(toast.innerHTML.includes(sandbox.m.check));
-  assert(!toast.innerHTML.includes(sandbox.m.info));
+  assert(!toast.innerHTML.includes(sandbox.m.noticeInfo));
   assert.equal(toast.children[0].children[0].textContent,"Decklist copied");
   assert.equal(toast.children[0].children[0].innerHTML,"","confirmed labels are text, never HTML");
 });
@@ -71,6 +71,6 @@ test("normal notice does not get an emerald check merely because the message sou
   sandbox.A("Check again after reconnecting.",false);
   const toast=last();
   assert(!toast.classList.contains("success-toast"));
-  assert(sandbox.m.info&&toast.innerHTML.includes(sandbox.m.info));
+  assert(sandbox.m.noticeInfo&&toast.innerHTML.includes(sandbox.m.noticeInfo));
   assert(!toast.innerHTML.includes(sandbox.m.check));
 });
