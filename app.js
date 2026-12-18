@@ -15202,7 +15202,7 @@ function manaAbilityPanel(){
     interactionSelect("ri-mana-target","Does it require a target?",choices)+
     interactionSelect("ri-mana-loyalty","Is it a loyalty ability?",choices)+
     interactionSelect("ri-mana-library","Does its cost or effect move any card to or from a library?",choices)+
-    '<button class="btn pri" data-a="rules-mana-check">Check activated ability</button><div id="ri-mana-answer" aria-live="polite"></div></details>';
+    '<button class="btn ec-action ec-action--primary" data-a="rules-mana-check">Check activated ability</button><div id="ri-mana-answer" aria-live="polite"></div></details>';
 }
 function targetCheckPanel(){
   return '<details class="ans rules-target-check"><summary>Will it pass the target check?</summary>'+
@@ -15210,7 +15210,7 @@ function targetCheckPanel(){
     interactionSelect("ri-target-kind","Stack object",[["instant-sorcery-ability","Instant, sorcery, or ability"],["permanent","Permanent spell"]])+
     '<label for="ri-target-total">Total targets</label><input class="fin1" id="ri-target-total" type="number" min="1" step="1" inputmode="numeric">'+
     '<label for="ri-target-legal">Targets still legal</label><input class="fin1" id="ri-target-legal" type="number" min="0" step="1" inputmode="numeric">'+
-    '<button class="btn pri" data-a="rules-target-check">Check targets</button><div id="ri-target-answer" aria-live="polite"></div></details>';
+    '<button class="btn ec-action ec-action--primary" data-a="rules-target-check">Check targets</button><div id="ri-target-answer" aria-live="polite"></div></details>';
 }
 function interveningIfPanel(){
   const states=[["true","True"],["false","False"]];
@@ -15218,7 +15218,7 @@ function interveningIfPanel(){
     '<p class="credit">For abilities written “When / Whenever / At [event], if [condition], [effect].” Check that specific condition at both points.</p>'+
     interactionSelect("ri-if-event","Condition when the event happened",states)+
     interactionSelect("ri-if-resolution","Condition as the ability would resolve",states)+
-    '<button class="btn pri" data-a="rules-if-check">Check intervening if</button><div id="ri-if-answer" aria-live="polite"></div></details>';
+    '<button class="btn ec-action ec-action--primary" data-a="rules-if-check">Check intervening if</button><div id="ri-if-answer" aria-live="polite"></div></details>';
 }
 function stackTargetPanel(){return '<section class="sec tool-form" id="rule-interactions">'+targetCheckPanel()+interveningIfPanel()+manaAbilityPanel()+'</section>'}
 function interactionAnswer(answer,snapshot){

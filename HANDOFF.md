@@ -1,3 +1,7 @@
+## Unify shared checks in Forge Rules and Stack (#558)
+
+Check Targets, Check intervening if, and Check activated ability use the shared Graphite/Ivory primary action instead of the deprecated context-dependent `.btn.pri` hook. Restore the standard subtle outline without changing the rule calculations, official citations, camera flows, saved stack, labels or routes. Browser checks exercise all three controls in both existing surfaces; remove exactly their retired source guard entries, keeping the rest of the audit open.
+
 ## Share Graphite controls across Deck Rename, Share and precon review (#558)
 
 Migrate eight existing neutral actions to the approved shared Graphite controls. Preserve exact rename, read-only sharing and precon review/import behavior, keyboard and touch handling. Export controls already render dark and are unchanged. The browser check uses loopback-only clipboard/share capture and disposable local decks; opening or canceling a precon review does not mutate saved data. Remove four migrated legacy keys/counts from the source guard without enlarging allowances.
