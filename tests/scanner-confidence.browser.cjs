@@ -141,6 +141,7 @@ cards.push(cat,treasure,ox);
     }
     if(q==="oracleid:"+offer.oracle_id+" game:paper")
      return r.fulfill({json:{data:[offer,{...offer,id:"97ee5329-353d-4524-bae9-000000000005",set:"snc",collector_number:"51",prices:{usd:"1.25"}}]}});
+    if(/sol ring/i.test(q))return r.fulfill({json:{data:[pricedRing()]}});
     if(q!=="oracleid:"+ring.oracle_id+" game:paper")return r.fulfill({json:{data:[]}});
     return r.fulfill({json:{data:[pricedRing(),{...ring,id:"97ee5329-353d-4524-bae9-000000000014",
       set:"2x2",collector_number:"421",image_uris:{normal:otherImage,small:otherImage},prices:{usd:"4.23",usd_foil:"8.50"}}]}});
@@ -153,6 +154,42 @@ cards.push(cat,treasure,ox);
   await p.waitForFunction(()=>window.readerStarts===1);
   assert.equal(await p.evaluate(()=>window.cameraStarts||0),0,"direct scanner entry warms the reader before opening the camera");
   const start=p.getByRole("button",{name:"Open camera"});
+  async function scannerActionStyle(button,label){
+    const m=await button.evaluate(el=>{
+      const r=el.getBoundingClientRect(),s=getComputedStyle(el);
+      return {shared:el.classList.contains("ec-action--primary"),bg:s.backgroundColor,fg:s.color,h:r.height,w:r.width,
+        left:r.left,right:r.right,viewport:innerWidth};
+    });
+    console.log(label,JSON.stringify(m));
+    if(process.env.EC_SCANNER_ACTION_BASELINE==="1")return;
+    assert(m.shared&&m.h>=44&&m.w>=44&&m.left>=0&&m.right<=m.viewport,JSON.stringify(m));
+    assert.equal(m.bg,"rgb(36, 41, 46)");
+    assert.equal(m.fg,"rgb(243, 239, 231)");
+  }
+  async function verifyNamedPriceActions(){
+    await p.goto((process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8270/")+"#/scan");
+    const scanStartsBeforeSearch=await p.evaluate(()=>window.cameraStarts);
+    const savedPriceBeforeSearch=await p.evaluate(()=>JSON.parse(localStorage.ec5).priceChecks);
+    await p.getByPlaceholder("Search a card name").fill("Sol Ring");
+    await p.locator("#rres").getByRole("button",{name:/Sol Ring/}).first().tap();
+    const detail=p.locator(".cd");
+    await detail.locator("#cdstrip button").filter({hasText:"2X2 #421"}).tap();
+    await detail.getByRole("radio",{name:/^Foil/}).tap();
+    const save=detail.getByRole("button",{name:"Save price check",exact:true});
+    assert.equal(await save.isEnabled(),true);
+    await scannerActionStyle(save,"Save exact price check");
+    assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.ec5).priceChecks),savedPriceBeforeSearch,
+      "choosing an exact printing and finish does not silently save the price check");
+    await save.focus();await save.press("Enter");
+    const history=await p.evaluate(()=>JSON.parse(localStorage.ec5).priceChecks);
+    assert.equal(history[0].id,"97ee5329-353d-4524-bae9-000000000014");
+    assert.equal(history[0].set,"2x2");
+    assert.equal(history[0].cn,"421");
+    assert.equal(history[0].finish,"foil");
+    const duplicate=history.filter(row=>row.id===history[0].id&&row.finish==="foil");
+    assert.equal(duplicate.length,1,"saving the same exact printing and finish does not duplicate it");
+    assert.equal(await p.evaluate(()=>window.cameraStarts),scanStartsBeforeSearch,"price search does not start a camera");
+  }
   await p.evaluate(()=>window.mainUnavailable=true);
   await start.tap();
   await p.getByText(/main back camera isn’t available/).waitFor();
@@ -203,6 +240,7 @@ cards.push(cat,treasure,ox);
   assert.equal(await recovery.getByLabel("Take a card photo").getAttribute("capture"),"environment");
   const bounds=await recovery.locator(".sc-panel").boundingBox();
   assert(bounds.y<p.viewportSize().height/2&&bounds.y+bounds.height>p.viewportSize().height/2);
+  await scannerActionStyle(p.getByRole("button",{name:"Retry camera",exact:true}),"Permission retry");
   await recovery.evaluate(el=>el.dataset.retryCheck="same");
   await p.evaluate(()=>{window.denyCamera=false;window.scanReads=[{text:"Sol Ring",confidence:98}]});
   await p.getByRole("button",{name:"Retry camera"}).tap();
@@ -215,6 +253,7 @@ cards.push(cat,treasure,ox);
   await p.getByText(/camera disconnected/).waitFor();
   assert.equal(await p.evaluate(()=>window.testTrack.readyState),"ended");
   await p.getByRole("button",{name:"Close scanner"}).tap();
+  if(process.env.EC_SCANNER_ACTIONS_ONLY==="1"){await verifyNamedPriceActions();assert.deepEqual(errors,[]);return}
   await p.evaluate(()=>{window.denyCamera=false;window.scanReads=[{text:"Sol Ring",confidence:98}]});
   const framing=()=>p.locator(".sc-surface").evaluate(preview=>{
     const rect=element=>{const {x,y,width,height}=element.getBoundingClientRect();return [x,y,width,height]};
@@ -575,6 +614,7 @@ cards.push(cat,treasure,ox);
   await p.locator("#rup").setInputFiles("img/sol-ring.webp");
   await p.locator(".scan-price-result").getByText("Cat Soldier",{exact:true}).waitFor();
   await p.locator(".scan-price-result").getByText("$0.38",{exact:true}).waitFor();
+  await p.getByRole("button",{name:"Close scanner"}).tap();
   await p.goto((process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8270/")+"#/tools/ask");
   await p.getByRole("button",{name:"Scan Card",exact:true}).tap();
   await p.locator("#scvid").evaluate(video=>new Promise(resolve=>{
@@ -619,7 +659,17 @@ cards.push(cat,treasure,ox);
   await overlay.getByRole("button",{name:"Change printing",exact:true}).tap();
   await overlay.getByRole("button",{name:"2X2 #421",exact:true}).tap();
   await overlay.waitFor({state:"detached"});
+  const confirmPrinting=p.getByRole("button",{name:"Add printing",exact:true});
+  await confirmPrinting.waitFor();
+  assert.equal(await adder.locator("#adcount").innerText(),initialCount,
+    "choosing scanner artwork opens confirmation without silently mutating a deck");
+  await confirmPrinting.tap();
+  await confirmPrinting.waitFor({state:"detached"});
   assert.equal(await adder.locator("#adcount").innerText(),"2 / 100");
+  await adder.locator("#ad-feedback").getByRole("status").getByText("Sol Ring added to draft",{exact:true}).waitFor();
+  const adderSearch=adder.getByRole("searchbox",{name:"Search cards"});
+  await adderSearch.fill("Sol");
+  await adderSearch.fill("");
   await adder.getByRole("heading",{name:"Added this session"}).waitFor();
   await adder.getByText("Sol Ring",{exact:true}).waitFor();
   await adder.getByRole("button",{name:"Back to decklist"}).tap();
@@ -629,6 +679,7 @@ cards.push(cat,treasure,ox);
   const savedPrinting=await p.evaluate(id=>JSON.parse(localStorage.ec5).decks[id].pr["sol-ring"],deckId);
   assert.equal(savedPrinting.set,"2x2");
   assert.equal(savedPrinting.cn,"421");
+  await verifyNamedPriceActions();
   console.log("Rules and three-item Stack camera confirmation, spell default, priority, and photo pricing passed.");
   console.log("Camera denial and retry, automatic matched price, continuous camera, fuzzy review, alternative finish pricing, and camera release passed.");
  }finally{await browser.close()}

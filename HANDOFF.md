@@ -1,3 +1,7 @@
+## Use shared actions in the Scanner and Price Check (#558)
+
+The active permission overlay Retry camera and named Price Scanner Save price check now use shared Graphite/Ivory. User gestures, camera permissions/lifecycle, deliberate save, foil and exact-print detection, and separate compact link are unchanged. The existing scanner regression uses the real explicit Add printing confirmation rather than assuming the chosen artwork writes a deck; it checks absence of premature changes, draft feedback and exact saved printing. The legacy confirmation branch with no proven active launcher is left alone.
+
 ## Standardize Playtest action styling (#558)
 
 Use existing Graphite/Ivory primary controls for Draw, Keep, Bottom, Next turn, Play to battlefield and Save note. Keep keyboard and touch behavior, mulligan counting and disabled states, existing destructive/secondary controls, note semantics, deck cards and exact printings unchanged. Paired tests exercise the actual workspace on short mobile widths. Retire the seven exact legacy hooks rather than leaving an allowance quota.
