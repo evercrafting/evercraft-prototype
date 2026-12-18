@@ -1784,6 +1784,11 @@ window.EvercraftSuccessNotice=Object.freeze({
       return confirmSuccess("Settings saved",{announcer});
     return false;
   },
+  feedbackSubmitted(announcer){
+    if(announcer?.isConnected&&announcer.matches('[data-feedback-success]'))
+      return confirmSuccess("Feedback submitted",{announcer});
+    return false;
+  },
   dismiss(announcer){
     if(announcer&&floatingNotice?.spec.announcer===announcer)closeFloatingNotice({restore:true});
   }
@@ -6587,6 +6592,7 @@ function installedFeedbackForm(onPage=false){
     '<ul class="feedback-previews" aria-label="Attached screenshots" hidden></ul>'+
     '<p class="feedback-attachment-status" role="status"></p></div>'+diagnostics+
     '<p class="feedback-status" data-feedback-submit-status role="status"></p>'+
+    '<span class="vh" data-feedback-success role="status" aria-atomic="true"></span>'+
     '<button type="submit" class="btn feedback-submit">'+(onPage?'Submit feedback':'Submit')+'</button></form>';
 }
 function openFeedbackReview(category,description){
