@@ -1,3 +1,7 @@
+## Show Deck Overview role counts without an extra tap (#558)
+
+After a current analysis, show the existing role counts without opening a redundant outer disclosure. Keep the existing way to collapse the full group and the individual one-tap evidence details. No eligibility, score or saved-analysis writes are introduced.
+
 ## Keep the older address notice out of Decklist editing (#558)
 
 The global migration notice covered the last token even at maximum scroll on both the previous scroll fix and new toolbar. Extend existing route-scoped CSS visibility to the Decklist: never dismiss or change migration state, and keep the same Home notice and action. Verify all nine sample points on the last token, including with an unsaved draft, before and after navigating Home.

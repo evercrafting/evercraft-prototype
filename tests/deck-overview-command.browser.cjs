@@ -10,7 +10,7 @@ const noExternalHints = (name, bytes) => name === "/index.html"
 
 (async () => {
   const useWebKit = process.env.EVERCRAFT_QA_ENGINE === "webkit";
-  const browser = await (useWebKit ? webkit.launch() : chromium.launch({
+  const browser = await (useWebKit ? webkit.launch({ executablePath: process.env.EC_WEBKIT }) : chromium.launch({
     executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox"]
   }));
   const server = await serveHomeScreen(() => process.cwd(), {transform:noExternalHints});
@@ -22,6 +22,9 @@ const noExternalHints = (name, bytes) => name === "/index.html"
     });
     await useLocalLibrary(context, "Deck Overview QA");
     await context.addInitScript(() => Object.defineProperty(navigator, "globalPrivacyControl", { value: true }));
+    if (process.env.EVERCRAFT_OVERVIEW_INSTALLED === "1") {
+      await context.addInitScript(() => Object.defineProperty(navigator, "standalone", { configurable: true, value: true }));
+    }
     await context.route(url => url.origin !== new URL(server.base).origin, route => route.abort());
     const page = await context.newPage();
     page.setDefaultTimeout(60000);
@@ -62,15 +65,25 @@ const noExternalHints = (name, bytes) => name === "/index.html"
     await page.locator("#analysis-completion").getByText("Analysis ready").waitFor();
     await overview();
     await layout.getByRole("link", { name: "View analysis", exact: true }).waitFor();
-    const roles = layout.getByText("Card roles", { exact: true });
-    await roles.tap();
-    const draw = layout.locator(".overview-role-metric").filter({ hasText: "Card flow" });
+    const roles = layout.locator(".overview-role-disclosure");
+    const rowsByRole = roles.locator(".overview-role-metric>summary");
+    const draw = roles.locator(".overview-role-metric").filter({ hasText: "Card flow" });
+    assert.equal(await roles.evaluate(node => node.open), true, "role counts must be available without opening a second disclosure");
+    assert.equal(await rowsByRole.count(), 6);
+    assert.equal(await rowsByRole.filter({ visible: true }).count(), 6);
+    assert.equal(await draw.evaluate(node => node.open), false, "only role counts are visible until the member wants card evidence");
     const saved = await page.evaluate(() => JSON.parse(localStorage.ec5).decks.gisa.runs.filter(run => run.manual).at(-1));
     assert.equal(Number(await draw.locator("summary b").innerText()), saved.engine.roleCounts.draw);
     await draw.locator("summary").tap();
     const rows=draw.locator("button[data-card]");
     await rows.first().waitFor();
     assert.equal(await rows.count(), saved.engine.roleCardNames.draw.length);
+    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.ec5).decks.gisa.runs.filter(run => run.manual).at(-1)), saved,
+      "reading card roles must never change the saved analysis");
+    await roles.locator(":scope>summary").tap();
+    assert.equal(await roles.evaluate(node => node.open), false, "overview can still be condensed");
+    await roles.locator(":scope>summary").tap();
+    assert.equal(await draw.evaluate(node => node.open), true, "condensing the overview retains individually open evidence");
     const group=draw.locator(".analysis-artwork-group");
     assert.ok(await group.locator(".directory-grid").count());
     await group.getByRole("button",{name:"List view",exact:true}).tap();
