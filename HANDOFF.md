@@ -1,3 +1,19 @@
+## Keep Deck options open when scrolling its action list (#558)
+
+A touch starting on a menu item no longer closes Deck options when the sheet is at the top. The compact menu adopts the existing Notifications pull from its grip/header, with its backdrop reveal, canceled-pull return, and Close button or Escape. Preserve the approved layout, actions, return focus, and single-backdrop handoff to Export.
+
+## Use the Notifications dismissal motion for compact deck export (#558)
+
+The read-only Decklist export stays the same compact shape and keeps its one backdrop handoff from Deck options. Its grip now uses the Notifications finger tracking, backdrop reveal, canceled-pull spring and X/drag exit. The full-height clipping stays on full-height sheets only. Text selection, exact printing export, Copy and Share, focus restoration and reduced motion remain intact.
+
+## Respect combo exclusions when displaying saved card fits (#129)
+
+A saved positive on Home and in Card Directory remains a useful result, but it cannot override the current combo preference. Recheck the existing reviewed-combo guard for that exact incoming card and current saved deck before displaying the stored fit, without rewriting the analysis. An explicit opt-out preserves that result, unrelated candidates still display, and Score, Bracket, and saved decks are unchanged. The regression covers the Gravecrawler warning and a reviewed combo with exact Oracle identities.
+
+## Preserve the retailer SKU without a conflicting language filter (#558)
+
+Exact localized printings no longer inherit an English query filter. Keep the selected finish, validated SKU and verified source URL; preserve appropriate existing retailer parameters. Unknown missing retailer records still use the existing safe fallback, not a different language’s exact product. The Japanese Counterspell STA #78 etched case uses the public exact Scryfall record and retailer SKU 235164. Browser proof verifies the actual outgoing URL; retailer inventory and search rendering are separate, not claimed.
+
 ## Use shared confirmation for a manual Forge Stack add (#558)
 
 After its normal local write succeeds, a manual Add by name emits the compact shared “Added to stack” confirmation. If the write fails, the item remains visible for the current session and a distinct error explains it was not saved. Guided mode and scanner feedback stay separate; no change to resolution, Oracle, privacy or deck behavior.
@@ -288,7 +304,7 @@ A standalone natural-language request to quote one explicit CR reference now ope
 
 ## Detect official format changes without activating policy
 
-Observer reliability follow-up: verified prior Comprehensive Rules and their matching status are retained if retrieval fails; newly verified source observations remain independent and never activate policy. An incomplete official-source check now fails the run even if valid retained data or partial observations were preserved. The reconciled publisher and observer behavior still requires the existing protected review and one genuine scheduled verified receipt on the default branch. The write-bearing publisher job only runs from protected main, including when dispatched manually. The job condition does not replace provider write restrictions on the generated ref. Do not dispatch merely to generate evidence.
+Observer reliability follow-up: verified prior Comprehensive Rules and their matching status are retained if retrieval fails; newly verified source observations remain independent and never activate policy. An incomplete official-source check fails the run even if valid retained data or partial observations were preserved. The checked publisher keeps the dedicated main-only GitHub environment and write restrictions on the generated ref. Complete the existing protected review and verify a genuine scheduled receipt on default main; do not dispatch merely to generate evidence.
 
 Existing #492 adds a separate detect-only receipt to the existing official rules-data job. It keeps first-listing evidence pending, including through failed reads and listing rollover. A listing observation is not article verification, identified effective policy or authority to update game or deck behavior. The existing Comprehensive Rules payload and status, cron schedule, exact-head test gate and default branch guards are unchanged. If the format observer errors or exhausts its budget, retain an existing receipt unchanged without updating its freshness, or omit it on the first run; continue existing Comprehensive Rules publication. On the normal registered release path, verify exact-head evidence, automated invocation, the new receipt on the existing generated ref, and unchanged Pages app assets. This is not the completed automatic format acceptance.
 
