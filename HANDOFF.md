@@ -1,3 +1,7 @@
+## Compact Decklist draft controls (#558)
+
+Use the floating dock material for the draft controls, a 58px normal mobile bar, an 8px dock gap and accessible 44px actions. Keep change count, amber deck-count warnings, Undo and Save; the in-scroll end reserve keeps the final card and token reachable. No draft persistence or save rules change. Covered at 320, 390, 412 and desktop widths.
+
 ## Preserve the Decklist viewport after closing a card viewer (#558)
 
 The owner reproduced an iPhone jump after the Decklist visibly restored. Keep restoration on the mounted Decklist and original card, discard duplicate generic scroll writes during dismissal, and use a bounded correction for a late offset write on the same list. New input, navigation, or another sheet takes control immediately. Keep keyboard focus behavior and every existing saved/draft card state intact. The browser fixture covers stale focus, a delayed offset, swipe, X, Back, selector dismissal and horizontal browsing; physical iPhone confirmation stays open.

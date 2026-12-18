@@ -2382,21 +2382,21 @@ body .ec-notice[inert] { pointer-events:none }
 }
 /* The shared primary and contextual dock controls never own a filter.
    Keep the same glass tint, radius and blur budget on a paint-only plane. */
-#dock .cap-in{position:relative;isolation:isolate;background:none}
+:is(#dock .cap-in,#dock .ub-in){position:relative;isolation:isolate;background:none}
 body .ec-notice{isolation:isolate;background:none}
-:is(#dock .cap-in,body .ec-notice)::before{
+:is(#dock .cap-in,#dock .ub-in,body .ec-notice)::before{
   content:"";position:absolute;inset:0;z-index:var(--shell-local-material);
   border-radius:inherit;pointer-events:none;
   background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),var(--ec-glass-opacity,var(--ec-glass-tint)));
 }
 @supports ((backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px))){
-  :is(#dock .cap-in,body .ec-notice)::before{
+  :is(#dock .cap-in,#dock .ub-in,body .ec-notice)::before{
     -webkit-backdrop-filter:blur(var(--ec-glass-blur,var(--ec-glass-diffusion))) saturate(var(--ec-glass-saturation))!important;
     backdrop-filter:blur(var(--ec-glass-blur,var(--ec-glass-diffusion))) saturate(var(--ec-glass-saturation))!important;
   }
 }
 @media (prefers-reduced-transparency:reduce){
-  :is(#dock .cap-in,body .ec-notice)::before{
+  :is(#dock .cap-in,#dock .ub-in,body .ec-notice)::before{
     background:var(--bg2);
     -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
   }
@@ -2465,14 +2465,14 @@ body>[data-shell-overlay]:has(~[data-shell-overlay]:not(dialog),~dialog[open]),
 .viewer:is(.v-dismissing,.is-card-pulling,.lb-source-fading),
 .sheet .card-detail-panel{--shell-surface-filter:none}
 .drawer{box-shadow:12px 0 32px var(--ec-glass-depth)}
-#dock .cap-in{--ec-glass-opacity:.78;--ec-glass-blur:4px}
+:is(#dock .cap-in,#dock .ub-in){--ec-glass-opacity:.78;--ec-glass-blur:4px}
 body .ec-notice{--ec-glass-opacity:.73;--ec-glass-blur:7px}
 body .ec-notice.ec-notice-important{--ec-glass-edge:#e9c68450}
 .scan-price-result{--ec-glass-opacity:.70}
 .sc-panel:has(.scan-price-result){background:rgba(var(--bg-rgb),.46)}
 /* Smaller radius over scrolling content; never filter the active camera. */
 @media(pointer:coarse){
-  #dock .cap-in{--ec-glass-blur:3px}
+  :is(#dock .cap-in,#dock .ub-in){--ec-glass-blur:3px}
 }
 /* Do not composite competing backdrop filters during interactive pulls. */
 .viewer.v-dismissing .card-detail-panel,.viewer.is-card-pulling .card-detail-panel,
@@ -5656,3 +5656,25 @@ dialog:is(.discovery-deck-selector,.feedback-review) button.ec-sheet-close{
   --shell-surface-filter:none;
 }
 .profile-menu .profile-giphy-more[hidden] {display:none}
+
+/* The draft toolbar and dock share the same paint and stack as siblings;
+   the existing dock observer reserves their combined, content-sized height. */
+#dock .ub{
+  padding-inline:max(12px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-right,0px));
+}
+#dock .ub-in{
+  box-sizing:border-box;min-block-size:58px;max-inline-size:400px;
+  gap:4px;padding:6px 8px 6px 12px;
+  border-radius:var(--ec-control-radius-wide);
+  border-color:var(--ec-glass-edge);
+  box-shadow:0 8px 24px rgba(var(--shadow-rgb),.32);
+}
+#dock .ub .unsaved{line-height:1.25;overflow-wrap:anywhere}
+#dock .ub .unsaved b{font-size:.8125rem}
+#dock .ub .unsaved span{font-size:.75rem}
+#dock .ub .ec-action{
+  flex:none;min-inline-size:var(--ec-control-touch);min-block-size:var(--ec-control-touch);
+  padding:6px 10px;font-size:.8125rem;line-height:1.2;border-radius:var(--ec-control-radius);
+}
+#dock .ub .ec-action--secondary:not(:active){border-color:transparent;background:transparent}
+#dock .ub .ec-action:focus-visible{outline:2px solid var(--ec-input-focus);outline-offset:-3px}

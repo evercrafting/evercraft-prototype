@@ -10,7 +10,6 @@
   "app.js | legacy-render-hook | <button> data-a=rules-gandalf-trigger btn pri": 1,
   "app.js | legacy-render-hook | <button> data-a=rules-trigger-order btn pri": 1,
   "app.js | legacy-render-hook | <button> data-a=save btn pri sm": 1,
-  "app.js | legacy-render-hook | <button> data-a=save id=ubsave btn pri sm": 1,
   "app.js | legacy-render-hook | <button> data-a=upgrade-apply-reviewed btn ec-action ec-action--consequential pri": 1,
   "installed-social/installed-ui/username-setup.mjs | legacy-render-hook | <button> btn pri": 1,
   "styles.css | legacy-action-paint | .btn.pri { background: var(--chrome-accent) }": 2,
