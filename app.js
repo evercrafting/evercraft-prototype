@@ -6712,7 +6712,7 @@ function overviewActions(deck){
 function overviewRoleMarkup(run,deck){
   const view=analysisEvidenceView(run,deck);
   const entries=[["Ramp","ramp"],["Card flow","draw"],["Targeted answers","removal"],["Board wipes","wipe"],["Protection","protection"],["Disruption","stax"]];
-  return '<details class="overview-role-disclosure"><summary>Card roles</summary><div class="overview-role-grid">'+entries.map(([label,key])=>{
+  return '<details class="overview-role-disclosure" open><summary>Card roles</summary><div class="overview-role-grid">'+entries.map(([label,key])=>{
     const count=view.counts[key];
     if(!Number.isFinite(count))return "";
     const rows=view.savedEngineRoles[key];
