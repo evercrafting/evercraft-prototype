@@ -1,3 +1,7 @@
+## Use the shared Price check saved notice (#558)
+
+Both existing Scanner surfaces display the same compact notice only after the local price history write succeeds. Keep exact print/finish, previous history, useful error text and retry. The scanner has one accessible announcement without a duplicate visible status.
+
 ## Use concise shared confirmations for deck operations (#558)
 
 After checked persistence, deck creation, naming, and global Add show the shared success. Within a draft, exact-print additions and updates label the completed local change without implying it was saved. Keep visible draft protection, exact print and finish, Undo, and Open Decklist. Protect link controls with a 44px target, keep neutrality and warnings for unavailable/pending/failed operations.

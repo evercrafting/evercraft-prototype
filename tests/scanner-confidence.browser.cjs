@@ -167,6 +167,14 @@ cards.push(cat,treasure,ox);
     assert.equal(m.fg,"rgb(243, 239, 231)");
   }
   await scannerActionStyle(start,"Open camera");
+  async function verifySavedPriceNotice(announcer){
+    const shared=p.locator(".ec-notice.ec-notice-compact-success").filter({hasText:"Price check saved"});
+    await shared.waitFor();
+    await p.waitForFunction(id=>document.querySelector(id)?.textContent==="Price check saved",announcer);
+    assert.equal(await shared.count(),1,"one shared success toast per confirmed save");
+    assert.equal(await p.getByText("Saved to recent price checks.",{exact:true}).count(),0,"no duplicate inline success");
+    assert.equal(await shared.getAttribute("aria-hidden"),"true","modal-safe success is announced only once");
+  }
   async function verifyNamedPriceActions(){
     await p.goto((process.env.EVERCRAFT_TEST_URL||"http://127.0.0.1:8270/")+"#/scan");
     const scanStartsBeforeSearch=await p.evaluate(()=>window.cameraStarts);
@@ -182,6 +190,7 @@ cards.push(cat,treasure,ox);
     assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.ec5).priceChecks),savedPriceBeforeSearch,
       "choosing an exact printing and finish does not silently save the price check");
     await save.focus();await save.press("Enter");
+    await verifySavedPriceNotice("#scan-price-success");
     const history=await p.evaluate(()=>JSON.parse(localStorage.ec5).priceChecks);
     assert.equal(history[0].id,"97ee5329-353d-4524-bae9-000000000014");
     assert.equal(history[0].set,"2x2");
@@ -344,8 +353,35 @@ cards.push(cat,treasure,ox);
   await p.getByRole("button",{name:"Foil · $8.50",exact:true}).waitFor();
   await p.getByRole("button",{name:"Foil · $8.50",exact:true}).tap();
   assert.match(await price.innerText(),/2X2 #421 · Foil[\s\S]*\$8\.50/);
-  await p.getByRole("button",{name:"Save price check"}).tap();
-  await p.getByText("Saved to recent price checks.").waitFor();
+  const priceBeforeSave=await p.evaluate(()=>JSON.parse(localStorage.ec5).priceChecks);
+  const savePrice=p.getByRole("button",{name:"Save price check"});
+  // Fail the critical persistence call only; an existing saved price check and
+  // the selected scan finish must remain intact after the unsuccessful attempt.
+  await p.evaluate(()=>{
+    const original=Storage.prototype.setItem;
+    window.restorePriceSave=()=>{Storage.prototype.setItem=original};
+    Storage.prototype.setItem=function(key,value){
+      if(key==="ec5")throw new DOMException("Synthetic local quota failure","QuotaExceededError");
+      return original.call(this,key,value);
+    };
+  });
+  await savePrice.tap();
+  await p.getByText("Price check couldn’t be saved.",{exact:true}).waitFor();
+  assert.equal(await p.locator(".ec-notice.ec-notice-compact-success").count(),0);
+  assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.ec5).priceChecks),priceBeforeSave);
+  await p.evaluate(()=>window.restorePriceSave());
+  await savePrice.tap();
+  await verifySavedPriceNotice("#sc-price-success");
+  assert.equal(await p.getByText("Price check couldn’t be saved.",{exact:true}).count(),0);
+  const scannedPrice=await p.evaluate(()=>JSON.parse(localStorage.ec5).priceChecks[0]);
+  assert.deepEqual([scannedPrice.set,scannedPrice.cn,scannedPrice.finish],["2x2","421","foil"]);
+  if(process.env.EC_SCANNER_NOTICE_ONLY==="1"){
+    await p.getByRole("button",{name:"Close scanner"}).tap();
+    assert.equal(await p.evaluate(()=>window.testTrack.readyState),"ended");
+    await verifyNamedPriceActions();
+    assert.deepEqual(errors,[]);
+    return;
+  }
   await p.evaluate(()=>window.scanReads=[{text:"Eternal Witness",confidence:98},{text:"Eternal Witness",confidence:97}]);
   await p.getByText("Eternal Witness",{exact:true}).waitFor();
   await p.getByText("Estimated price · edition may vary",{exact:true}).waitFor();
