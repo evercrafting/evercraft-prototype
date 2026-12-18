@@ -1,3 +1,7 @@
+## Reopen the exact language in recent Price Checks
+
+When the existing paper-printing list omits a saved edition, look it up by its validated Scryfall printing UUID instead of the set and collector number's default language. Keep the original saved finish, provider links and missing-printing warning; do not substitute the English retailer cart for an exact Japanese record. The focused fixture uses published English and Japanese Sol Ring FIC #359. Run normal protected Pages checks and verify exact live assets and a disposable fixture before calling this live.
+
 ## Keep Key Synergies concise and expandable (#129)
 
 Show one short interaction summary per Analysis pair. Keep prerequisites and limitations behind the shared native disclosure, distinct for actual known interactions and conditional role pairings. Opening a disclosure is read-only and does not change the assessment, viewing context, art, or selected printing. The existing Key Synergies browser journey now covers the closed, opened, and keyboard states, plus its exact-print viewer. Use the regular Pages release and warm rollback verification.
