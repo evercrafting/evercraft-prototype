@@ -1,3 +1,7 @@
+## Standardize the Stack non-resolution action (#558)
+
+Guided and Manual Stack use the shared Graphite/Ivory secondary action for Record without resolving, with the same responsive text wrapping and a 44px hit area. The action still records only the selected top object, keeps priority paused until explicitly returned, and never changes card or deck data. Regression tests cover the actual guided keyboard and manual mobile paths, leaving all resolution and source checks unchanged.
+
 ## Use shared return-priority and manual Stack actions (#558)
 
 Keep the full label on the existing Stack actions without clipping on narrow screens. Share Graphite/Ivory sizing and style for guided return, manual resolution and manual return. Preserve action semantics, citations and saved decks; the guided-to-manual fixture exercises both transitions.
