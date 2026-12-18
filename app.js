@@ -13625,8 +13625,18 @@ function directoryReplaceResults(root,markup,append=false){
       Qa(root); return;
     }
   }
+  const whySelector=".directory-rec-why[data-rec-printing]";
+  const opened=new Set([...root.querySelectorAll(whySelector+"[open]")].map(why=>why.dataset.recPrinting).filter(Boolean));
+  const focusedPrinting=active?.matches("summary")?active.closest(whySelector)?.dataset.recPrinting:null;
   root.innerHTML=markup;
+  let replacementSummary=null;
+  for(const why of root.querySelectorAll(whySelector)){
+    const printing=why.dataset.recPrinting;
+    if(opened.has(printing))why.open=true;
+    if(focusedPrinting&&focusedPrinting===printing)replacementSummary=why.querySelector("summary");
+  }
   if(key)[...root.querySelectorAll("[data-a]")].find(button=>button.dataset.a===key&&button.dataset.v===value)?.focus({preventScroll:true});
+  else replacementSummary?.focus({preventScroll:true});
   Qa(root);
 }
 function directoryPrintingArtwork(row){
@@ -13738,7 +13748,7 @@ function directoryRecommendation(card,key,image,matches){
   const drawback=alreadyExplained?"":strategy.limit;
   return '<li class="directory-rec">'+details+'<div class="directory-rec-fit"><p class="directory-rec-decks">'+
     'Worth testing in <b>'+o(lead)+'</b>'+(extra?' · +'+extra+' more':'')+'</p><p>'+o(summary)+'</p>'+
-    '<small class="directory-rec-note">A fit to test, not a verified upgrade.</small></div><details class="directory-rec-why"><summary>Why it fits '+m.next+
+    '<small class="directory-rec-note">A fit to test, not a verified upgrade.</small></div><details class="directory-rec-why" data-rec-printing="'+o(key)+'"><summary>Why it fits '+m.next+
     '</summary>'+(drawback?'<p class="directory-rec-tradeoff"><b>Trade-off:</b> '+o(drawback)+'</p>':"")+
     directoryFitRows(matches,card,summary)+'</details></li>';
 }

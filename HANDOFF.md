@@ -1,3 +1,7 @@
+## Keep the exact recommendation explanation open after a layout change (#129)
+
+A same-printing Card Directory rerender no longer closes Why it fits or loses keyboard focus in its summary. Match only the exact printed card and preserve the existing explicit layout control focus. Leaving the category does not carry stale disclosure state to a different card. No scoring, recommendation, deck, or catalog changes.
+
 ## Make card holds open a safe compact contextual sheet (#558)
 
 Only the held card surface suppresses native selection, context callouts and drag. A movement, scroll, second contact or cancellation ends the pending hold; a successful hold owns its original release but preserves fresh taps and keyboard activation. Reuse Notifications motion and show the exact card art, printing and finish with only existing scoped actions. Remove is a separated muted-destructive row and edits only the draft. No Test Next, viewer duplicate or retailer shortcut; the full Card Viewer retains normal purchasing access.
