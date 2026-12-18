@@ -1380,6 +1380,11 @@ details.synergy-candidates{
 .tool-workspace .racts > .btn svg{flex:none}
 .tool-workspace #rcards .hint{margin-bottom:0}
 .tool-workspace .stk-h{flex-wrap:wrap}
+.tool-workspace .stk .stk-action{
+  min-inline-size:0;max-inline-size:100%;white-space:normal;overflow-wrap:anywhere;
+}
+.tool-workspace .stk :is(.next,.fu) > .prow{flex-wrap:wrap}
+.tool-workspace .stk .next .stk-action{flex:1 1 min(100%,14rem)}
 .tool-workspace .tools-credits{max-width:704px}
 
 .tool-workspace-stack #stkap{padding-inline-start:10px}
