@@ -1,3 +1,7 @@
+## Preserve checked Status Indicators client behind the off switch
+
+The existing owner avatar, friend and conversation badge code now uses the checked presence response supported by the current broker. Only a matching socket proof extends a peer badge; legacy or malformed frames, disconnects, sign-out, expiry and changed access clear the old projection. The selected preference is separate from effective Idle. The client stays off until the separately protected native two-account acceptance, privacy and cleanup are verified. No broader Social change.
+
 ## Keep Deck options open when scrolling its action list (#558)
 
 A touch starting on a menu item no longer closes Deck options when the sheet is at the top. The compact menu adopts the existing Notifications pull from its grip/header, with its backdrop reveal, canceled-pull return, and Close button or Escape. Preserve the approved layout, actions, return focus, and single-backdrop handoff to Export.

@@ -5752,3 +5752,12 @@ dialog:is(.discovery-deck-selector,.feedback-review) button.ec-sheet-close{
     forced-color-adjust:none;background:ButtonText;
   }
 }
+
+.ec-own-presence{position:absolute;right:0;bottom:0;width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--line,#3e454e);border-radius:50%;background:#24292e;color:#e9e5dc;z-index:2}
+.ec-own-presence:has(~ .portrait-mark),.portrait-mark ~ .ec-own-presence{right:auto;left:0}
+.ec-status-option{display:grid!important;grid-template-columns:1.25rem 1fr 1rem;align-items:center;text-align:left;min-height:44px}
+.ec-status-selected{color:#9edaf1}
+.ec-status-option [data-state="online"],.ec-own-presence[data-state="online"],.ec-peer-presence[data-state="online"]{color:#4cc99a}
+.ec-status-option [data-state="idle"],.ec-own-presence[data-state="idle"],.ec-peer-presence[data-state="idle"]{color:#e6bb72}
+.ec-status-option [data-state="dnd"],.ec-own-presence[data-state="dnd"],.ec-peer-presence[data-state="dnd"]{color:#e79892}
+.ec-peer-presence{font-size:.85em;padding-inline:.3em}
