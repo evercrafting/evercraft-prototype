@@ -3071,9 +3071,51 @@ body.chrome #app>.bar:not(.over)+.primary-five.decks-screen .deck-masthead,
 
 /* Decklist tile actions are contextual; the artwork no longer reserves a toolbar row. */
 #listmain .gc>.gcb{bottom:5px;z-index:2;background:var(--bg)}
-#listmain .gc>.open{-webkit-touch-callout:none;user-select:none}
-.deck-card-actions-list{display:grid;gap:8px;padding:8px 0 2px}
-.deck-card-actions-list .btn{justify-content:flex-start;text-align:left;min-height:44px}
+/* Only interactive card tiles/art suppress native iOS selection and image callouts. */
+#decklist-results .gc,#decklist-results .gc *,
+:is(#pkgrid [data-pid],#cdstrip [data-cdp],#pkprev img,.cdsheet #cdimg img),
+:is(#pkgrid [data-pid],#cdstrip [data-cdp]) * {
+  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
+}
+#decklist-results .gc img,
+:is(#pkgrid [data-pid],#cdstrip [data-cdp]) img {-webkit-user-drag:none}
+.sheet.deck-card-actions[data-sheet-motion="notifications"]{
+  inset:auto 0 0;max-inline-size:min(100%,var(--appw,480px));margin-inline:auto;
+  max-block-size:min(92dvh,calc(100dvh - var(--sat,0px) - 8px));
+  padding-block-end:max(8px,var(--sab,0px));border:1px solid var(--ec-glass-edge);border-block-end:0;
+  border-radius:22px 22px 0 0;--ec-sheet-focus-ring:var(--ec-input-focus);
+}
+.sheet.deck-card-actions[data-sheet-motion="notifications"] .sheet-chrome.ec-sheet-chrome{
+  padding-block:1px 5px;
+  padding-inline:max(12px,env(safe-area-inset-left,0px)) max(8px,env(safe-area-inset-right,0px));
+}
+.sheet.deck-card-actions .sheet-scroll{
+  min-block-size:0;padding-block:0 2px;
+  padding-inline:max(12px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-right,0px));
+}
+.deck-card-actions .ec-card-quick-heading{display:flex;min-width:0;align-items:center;gap:10px}
+.deck-card-actions .ec-card-quick-heading .cardimg{
+  display:block;flex:none;inline-size:32px;block-size:auto;aspect-ratio:488/680;
+  border-radius:3px;object-fit:contain;
+}
+.deck-card-actions .ec-card-quick-identity{min-width:0}
+.deck-card-actions .ec-card-quick-identity h3{font-size:1rem;line-height:1.2}
+.deck-card-actions .ec-card-quick-identity small{font-size:.75rem;line-height:1.25;margin-top:2px}
+.deck-card-actions-list{display:grid;gap:0;padding:2px 0;border-block-start:1px solid var(--ec-glass-edge)}
+.ec-card-quick-action{
+  display:grid;grid-template-columns:18px minmax(0,1fr);align-items:center;gap:10px;
+  min-block-size:var(--ec-control-touch,44px);inline-size:100%;padding:5px 8px;
+  color:var(--text);text-align:start;font-size:.875rem;line-height:1.25;font-weight:550;
+  border-radius:var(--ec-control-radius,12px);overflow-wrap:anywhere;
+}
+.ec-card-quick-action:active{background:var(--ec-control-selected)}
+.ec-card-quick-action:focus-visible{outline:2px solid var(--ec-input-focus);outline-offset:-2px}
+.ec-card-quick-icon svg{inline-size:17px;block-size:17px}
+.ec-card-quick-icon{color:var(--muted)}
+.ec-card-quick-danger-zone{border-block-start:1px solid var(--ec-glass-edge);margin-top:2px;padding-top:2px}
+.ec-card-quick-remove,.ec-card-quick-remove .ec-card-quick-icon{
+  color:color-mix(in srgb,var(--neg) 84%,var(--bg));
+}
 
 .decklist-price-notes span{display:block}
 .decklist-price-notes span+span{margin-top:2px}
