@@ -3339,6 +3339,43 @@ function deckCoverSource(deck,art=Rt(deck).art){
   }
   return art||"";
 }
+// EC-L02/03 (#109): only pre-existing, verified first-party art-only sources
+// may be used on these decorative surfaces. An exact ID is not a rights grant.
+const reviewedCommanderArt=new Map([
+  ["bbd9aba4-6db6-417b-8515-5617f0acdc9b",Object.freeze({
+    slug:"ghoulcaller-gisa",artist:"Karla Ortiz",rights:"© Wizards of the Coast LLC",
+    source:"https://cards.scryfall.io/art_crop/front/b/b/bbd9aba4-6db6-417b-8515-5617f0acdc9b.jpg"
+  })]
+]);
+function reviewedCommanderIllustration(card,printing){
+  const id=printing?.id||(!printing&&card?.sid),art=reviewedCommanderArt.get(id);
+  if(!art||card?.s!==art.slug||card.lang&&card.lang!=="en")return null;
+  // Do not reinterpret a saved back face or alternative source as this front.
+  if(printing?.art&&printing.art!==art.source&&
+    !(printing.art.startsWith(art.source+"?")&&/^\d{1,15}$/.test(printing.art.slice(art.source.length+1))))return null;
+  return art;
+}
+function deckCommanderCoverPresentation(deck){
+  // Preserve user selections in storage. Neither a custom cover nor selectable
+  // fallback from another printing becomes a decorative source automatically.
+  if(!deckUsesAutomaticCover(deck))return null;
+  const slug=deck.cmd?.[0],art=reviewedCommanderIllustration(ee(slug),deck.pr?.[slug]);
+  if(!art)return null;
+  const exact=deckCoverSource(deck);
+  return exact===art.source||exact?.startsWith(art.source+"?")?{...art,source:exact}:null;
+}
+function commanderRightsCredit(art,classes=""){
+  return art?'<span class="commander-rights-credit '+classes+'" data-commander-rights>Art by '+o(art.artist)+
+    ' · '+o(art.rights)+'</span>':"";
+}
+function commanderIllustrationTile(card,printing,id=""){
+  const art=reviewedCommanderIllustration(card,printing);
+  const key=art&&window.ECCommanderFraming?.artKey(art.source);
+  const blank='<span class="commander-art-placeholder" aria-hidden="true"'+(key?' hidden':'')+'><b>'+o(card.n)+'</b><small>Illustration unavailable</small></span>';
+  return {art,markup:'<span class="commander-art-tile">'+
+    (key?'<img'+(id?' id="'+id+'"':'')+' src="'+o(art.source)+'" alt="" width="488" height="680" data-commander-frame="'+o(key)+
+      '" data-commander-surface="thumbnail" data-commander-rights-image loading="lazy">':"")+blank+'</span>'};
+}
 function deckCanFrameCover(deck){
   return deck.kind!=="showcase"&&(deckUsesAutomaticCover(deck)||!!deck.cover?.art);
 }
@@ -3512,6 +3549,12 @@ function bindCommanderCoverFraming(root){
       else{commanderFrameJobs.add(img);scheduleCommanderFrameJobs();}
     };
     const retryDisplay=()=>{
+      if(img.hasAttribute("data-commander-rights-image")){
+        const placeholder=img.nextElementSibling;
+        if(placeholder)placeholder.hidden=false;
+        img.remove();
+        return;
+      }
       const framing=window.ECCommanderFraming,key=img.dataset.commanderFrame;
       if(framing.rotation(key)){
         const source=We(key.split(":")[1],"art_crop");
@@ -3553,7 +3596,7 @@ function Mn(){
     if(latest===undefined||(h.decks[id].opened||0)>(h.decks[latest].opened||0))latest=id;
   }
   return latest;
-}function ca(e,t){t=t||{};var n=Rt(e),cover=deckTileCoverSource(e,n.art),priority=t.lead?"high":t.priority||"",a=qs(e),r=ue(e),s=Ht(e),valuation=deckCoverState(e),i=valuation.count,l=h.pins.indexOf(e.id)>-1,c=e.kind!=="showcase"&&!valuation.complete,u=e.kind==="showcase"?[e.cmdName||""]:Ae(e),d=e.kind==="showcase"?e.ci:Ft((e.cmd||[]).map(ee).filter(Boolean)),f=e.kind==="showcase"?"":"#/deck/"+e.id,p=r&&s!=="invalid"?r.bracket:"\u2014",y=r&&s!=="invalid"?r.score.toFixed(1):"\u2014",v=r&&r.from==="sample"||!r&&e.kind!=="showcase",g=c?'<span class="chip draft"><b class="n">'+i+"</b> / 100 \xB7 Draft</span>":(s==="current"&&r?'<span class="chip"><b class="n">'+p+'</b> Bracket</span><span class="chip"><b class="n">'+y+'</b> EverCraft Score</span>':"")+(valuation.complete?deckCoverPriceChip(e):'<span class="chip"><b class="n">'+i+"</b> cards</span>");return'<div class="dtile'+(t.lead?" live":"")+(t.resume?" home-resume-tile":"")+(t.library?" library-cover":"")+'" style="'+Ja({col:a})+'" id="dt-'+o(e.id)+'">'+(f?'<a class="dt-hit" href="'+f+'" aria-label="Open '+o(e.name)+'"></a>':'<button class="dt-hit" data-a="other" aria-label="Open '+o(e.name)+'"></button>')+(cover?'<div class="deck-tile-art" aria-hidden="true"><img class="bg" src="'+o(cover)+'" alt="" width="626" height="457"'+deckCoverFrameAttributes(e,cover)+(t.library?' decoding="async"':"")+(priority?' loading="eager" fetchpriority="'+priority+'"':' loading="lazy"')+"></div>":"")+'<div class="sh"></div>'+((t.resume||t.library)?"":'<div class="dt-card">'+(fc(e,priority)||(cover?'<img class="cardimg" src="'+o(cover)+'" alt="'+o(u.join(" + "))+'" width="488" height="680" loading="'+(t.lead?"eager":"lazy")+'">':""))+'</div>')+'<div class="dt-txt">'+deckCommanderLabel(u,d)+"<h2>"+o(e.name)+'</h2><div class="dt-meta">'+g+'</div></div>'+(n.artist||n.cover?'<p class="dt-cr">'+(n.artist?"Art by "+o(n.artist):"")+(n.cover?(n.artist?" \xB7 deck cover":"Deck cover"):"")+'</p>':"")+'<div class="dt-flags">'+(t.lastOpened?'<span class="lo-tag">Last opened</span>':"")+(l?'<span class="pin-tag" aria-label="Pinned">'+m.pin+"</span>":"")+'</div><button class="dt-more ib" data-dmore="'+o(e.id)+'" aria-label="More for '+o(e.name)+'">'+m.more+"</button></div>"}function pc(e,opener){var t=h.decks[e],n=h.pins.indexOf(e)>-1,a=t.kind!=="showcase";le('<div class="pk-head"><div><h3>'+o(t.name)+'</h3><small>Deck options</small></div><button type="button" class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><div class="dmore"><button class="printbtn" data-a="pin" data-id="'+o(e)+'">'+m.pin+"<span><b>"+(n?"Unpin":"Pin to top")+"</b><small>"+(n?"Returns to its sorted place":"Keeps it at the top of Decks")+"</small></span></button>"+(a?'<a class="printbtn" href="#/deck/'+o(e)+'">'+m.over+"<span><b>Open deck</b><small>Overview</small></span>"+m.next+'</a><button class="printbtn" data-a="export" data-id="'+o(e)+'">'+m.share+'<span><b>Export decklist</b><small>Export as plain text</small></span></button><button class="printbtn" data-a="rename" data-id="'+o(e)+'">'+m.pencil+'<span><b>Rename deck</b><small>Updates the name everywhere this deck appears</small></span></button><button class="printbtn" data-a="sharedeck" data-id="'+o(e)+'">'+m.link+'<span><b>Share deck</b><small>Create a read-only link</small></span></button><button class="printbtn" data-a="vis" data-id="'+o(e)+'">'+m.eye+"<span><b>Visibility</b><small>"+o(kc(t))+'</small></span></button><div class="menu-div" role="separator"></div><button class="printbtn danger" data-a="deldeck" data-id="'+o(e)+'">'+m.trash+"<span><b>Delete deck</b><small>Removes it everywhere and revokes its links</small></span></button>":"")+"</div>","deck-options-sheet",{returnFocus:opener,motion:"notifications-compact"})}
+}function ca(e,t){t=t||{};var n=Rt(e),art=deckCommanderCoverPresentation(e),cover=art?.source,priority=t.lead?"high":t.priority||"",a=qs(e),r=ue(e),s=Ht(e),valuation=deckCoverState(e),i=valuation.count,l=h.pins.indexOf(e.id)>-1,c=e.kind!=="showcase"&&!valuation.complete,u=e.kind==="showcase"?[e.cmdName||""]:Ae(e),d=e.kind==="showcase"?e.ci:Ft((e.cmd||[]).map(ee).filter(Boolean)),f=e.kind==="showcase"?"":"#/deck/"+e.id,p=r&&s!=="invalid"?r.bracket:"\u2014",y=r&&s!=="invalid"?r.score.toFixed(1):"\u2014",v=r&&r.from==="sample"||!r&&e.kind!=="showcase",g=c?'<span class="chip draft"><b class="n">'+i+"</b> / 100 \xB7 Draft</span>":(s==="current"&&r?'<span class="chip"><b class="n">'+p+'</b> Bracket</span><span class="chip"><b class="n">'+y+'</b> EverCraft Score</span>':"")+(valuation.complete?deckCoverPriceChip(e):'<span class="chip"><b class="n">'+i+"</b> cards</span>");return'<div class="dtile'+(t.lead?" live":"")+(t.resume?" home-resume-tile":"")+(t.library?" library-cover":"")+'" style="'+Ja({col:a})+'" id="dt-'+o(e.id)+'">'+(f?'<a class="dt-hit" href="'+f+'" aria-label="Open '+o(e.name)+'"></a>':'<button class="dt-hit" data-a="other" aria-label="Open '+o(e.name)+'"></button>')+(cover?'<div class="deck-tile-art" aria-hidden="true"><img class="bg" src="'+o(cover)+'" alt="" width="626" height="457"'+deckCoverFrameAttributes(e,cover)+(t.library?' decoding="async"':"")+(priority?' loading="eager" fetchpriority="'+priority+'"':' loading="lazy"')+"></div>":"")+'<div class="sh"></div>'+'<div class="dt-txt">'+deckCommanderLabel(u,d)+"<h2>"+o(e.name)+'</h2><div class="dt-meta">'+g+'</div></div>'+(art?'<p class="dt-cr">'+commanderRightsCredit(art)+'</p>':"")+'<div class="dt-flags">'+(t.lastOpened?'<span class="lo-tag">Last opened</span>':"")+(l?'<span class="pin-tag" aria-label="Pinned">'+m.pin+"</span>":"")+'</div><button class="dt-more ib" data-dmore="'+o(e.id)+'" aria-label="More for '+o(e.name)+'">'+m.more+"</button></div>"}function pc(e,opener){var t=h.decks[e],n=h.pins.indexOf(e)>-1,a=t.kind!=="showcase";le('<div class="pk-head"><div><h3>'+o(t.name)+'</h3><small>Deck options</small></div><button type="button" class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><div class="dmore"><button class="printbtn" data-a="pin" data-id="'+o(e)+'">'+m.pin+"<span><b>"+(n?"Unpin":"Pin to top")+"</b><small>"+(n?"Returns to its sorted place":"Keeps it at the top of Decks")+"</small></span></button>"+(a?'<a class="printbtn" href="#/deck/'+o(e)+'">'+m.over+"<span><b>Open deck</b><small>Overview</small></span>"+m.next+'</a><button class="printbtn" data-a="export" data-id="'+o(e)+'">'+m.share+'<span><b>Export decklist</b><small>Export as plain text</small></span></button><button class="printbtn" data-a="rename" data-id="'+o(e)+'">'+m.pencil+'<span><b>Rename deck</b><small>Updates the name everywhere this deck appears</small></span></button><button class="printbtn" data-a="sharedeck" data-id="'+o(e)+'">'+m.link+'<span><b>Share deck</b><small>Create a read-only link</small></span></button><button class="printbtn" data-a="vis" data-id="'+o(e)+'">'+m.eye+"<span><b>Visibility</b><small>"+o(kc(t))+'</small></span></button><div class="menu-div" role="separator"></div><button class="printbtn danger" data-a="deldeck" data-id="'+o(e)+'">'+m.trash+"<span><b>Delete deck</b><small>Removes it everywhere and revokes its links</small></span></button>":"")+"</div>","deck-options-sheet",{returnFocus:opener,motion:"notifications-compact"})}
 /* Home greeting copy is local and deliberately short. Keep IDs append-only
    within each group so a stored selection remains valid after an update. */
 const homeGreetingGroups={
@@ -3826,7 +3869,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)finishPrima
 window.addEventListener("pagehide",()=>{cancelPrimaryEntrance();finishPrimaryMotionOnHide()});
 textMotionPreference.addEventListener("change",event=>{if(event.matches)cancelPrimaryEntrance()});
 function renderRecentDeck(deck) {
-  var cover = deckTileCoverSource(deck);
+  var art = deckCommanderCoverPresentation(deck), cover = art?.source;
   var showcase = deck.kind === "showcase";
   var commander = showcase ? [deck.cmdName||""] : Ae(deck);
   var colors = showcase ? deck.ci : Ft((deck.cmd || []).map(ee).filter(Boolean));
@@ -3836,7 +3879,7 @@ function renderRecentDeck(deck) {
   return '<'+tag+' class="row-deck recent-deck" id="recent-'+o(deck.id)+'">'+
     '<span class="recent-deck-art">'+(cover?'<img src="'+o(cover)+'" alt="" width="100" height="68" loading="lazy" decoding="async"'+
       deckCoverFrameAttributes(deck,cover,"thumbnail-box")+'>':'<span class="recent-deck-placeholder" aria-hidden="true">'+m.grid+'</span>')+'</span>'+
-    '<div class="recent-deck-name"><b>'+o(deck.name)+'</b>'+deckCommanderLabel(commander,colors,true)+
+    '<div class="recent-deck-name"><b>'+o(deck.name)+'</b>'+deckCommanderLabel(commander,colors,true)+commanderRightsCredit(art)+
     (when?'<time class="when" datetime="'+o(new Date(deck.opened).toISOString())+'">'+o(when)+'</time>':"")+'</div><span class="recent-deck-next" aria-hidden="true">'+m.next+'</span>'+
     (showcase ? '</button>' : '</a>');
 }
@@ -3979,19 +4022,7 @@ function sendLaunchArtToWorker(){
   }
 }
 function rememberLaunchArt(decks){
-  const tiles={};
-  const urls=[];
-  for(const deck of decks){
-    const slug=deck.cmd?.[0];
-    const cover=deckTileCoverSource(deck);
-    const card=deckTileImage(deckCommanderImage(deck),false,slug);
-    tiles[deck.id]={key:window.EC5TileArtKey?.(deck,h.cardDB[slug]),cover,card};
-    urls.push(cover,card);
-  }
-  try {
-    const manifest=JSON.stringify(tiles);
-    if(localStorage.getItem("evercraft.launch-tiles.v1")!==manifest)localStorage.setItem("evercraft.launch-tiles.v1",manifest);
-  } catch(error) {}
+  const urls=decks.map(deck=>deckCommanderCoverPresentation(deck)?.source).filter(Boolean);
   const avatar=Bt.querySelector(".nav-avatar img");
   urls.push(avatar?.currentSrc||avatar?.src);
   const images=[...new Set(urls.filter(url=>url&&!url.startsWith("data:")&&!url.startsWith("blob:")))];
@@ -4016,10 +4047,7 @@ function warmLibraryArtwork(route){
   const visible=[...candidates].slice(0,limit);
   rememberLaunchArt(visible);
   if(restricted)return;
-  const images=visible.slice(0,6).flatMap(deck=>[
-    deckTileCoverSource(deck),
-    deckTileImage(deckCommanderImage(deck),false,deck.cmd?.[0])
-  ]);
+  const images=visible.slice(0,6).map(deck=>deckCommanderCoverPresentation(deck)?.source).filter(Boolean);
   const key=images.join("|");
   if(key===libraryWarmupKey)return;
   if(route!=="home")Zn(images);
@@ -4029,7 +4057,7 @@ function warmLibraryArtwork(route){
     if(route==="home")Zn(images);
     // Library may use a bundled tile, but Overview paints the exact original.
     // Give only the latest deck's distinct original a head start in the idle queue.
-    const lead=recent[0], original=lead&&deckCoverSource(lead);
+    const lead=recent[0], original=lead&&deckCommanderCoverPresentation(lead)?.source;
     if(original&&original!==deckTileImage(original,true,lead.cmd?.[0]))Zn([original]);
     recent.filter(deck=>deck.kind!=="showcase").slice(0,2).forEach((deck,index)=>{
       warmDeckRecommendations(deck,index===0);
@@ -4047,7 +4075,7 @@ document.addEventListener("pointerdown",event=>{
   if(primaryBanners[route])prewarmPrimaryBanner(route);
   const deck=h.decks[id];
   if(deck&&route==="deck"){
-    const cover=deckCoverSource(deck);
+    const cover=deckCommanderCoverPresentation(deck)?.source;
     Zn([cover,deckCommanderImage(deck)],true);
   }
 },{passive:true});
@@ -6828,17 +6856,18 @@ async function runDeckExportAction(button,share){
     if(error?.name!=="AbortError")setDeckExportFeedback(sheet,"Sharing couldn’t open. You can still copy the decklist.");
   }finally{deckExportBusy.delete(sheet);}
 }
-function Qc(e){var t={W:"white",U:"blue",B:"black",R:"red",G:"green"};return e.length?e.length===1?"Mono-"+t[e[0]]:e.map(function(n){return t[n]}).join("-"):"Colorless"}function ed(e){return un(e.length?e.map(function(t){return"{"+t+"}"}).join(""):"{C}")}function Li(){var e=de(E.cards);return e.ok?$e(E.cards):null}function jr(e,t,compact,tag="div"){return'<'+tag+' class="lands" id="'+t+'"><b class="n">'+e.eff+"</b> effective lands<small>"+o(compact?landCompositionText(e):na(e))+"</small>"+(e.transform.length?'<small class="mut">Not counted: '+o(e.transform.map(function(n){return n.split(" // ")[0]}).join(", "))+" (transform into lands, so they count as spells)</small>":"")+(e.tapped?'<small class="mut">'+e.tapped+" enter tapped"+(e.cond?", "+e.cond+" only sometimes":"")+"</small>":"")+"</"+tag+">"}function Vt(){var e=Ht(),t=de(E.cards),n=ue(),a=Dt(),r=ot.running?'<a class="btn glassbtn" href="#/analysis/'+b.id+'" id="ovan"><span class="dot"></span>Analyzing\u2026</a>':e==="invalid"?'<button class="btn glassbtn" id="ovan" disabled aria-describedby="anfix">'+m.bars+"Analyze deck</button>":e==="none"?'<button class="btn glassbtn" data-a="analyze" id="ovan">'+m.bars+"Analyze deck</button>":e==="stale"?'<button class="btn glassbtn stale" data-a="analyze" id="ovan">'+m.warn+(n?.engine?.scoreEvidence?.version!==currentScoreModel?"Reanalyze with updated model":"Deck changed \xB7 Reanalyze")+"</button>":'<button class="btn glassbtn" data-a="analyze" data-go="1" id="ovan">'+m.bars+"Analyze deck</button>",s=e==="invalid"?'<p class="fixmsg" id="anfix" role="status">'+o(t.fix)+(t.issues[0].detail?"<small>"+o(t.issues[0].detail)+"</small>":"")+(n?"<small>Previous analysis from "+Oe(n.at)+" is kept.</small>":"")+"</p>":'<p class="astl '+e+(ot.running?" run":"")+'" id="astl">'+(ot.running?"Analyzing \xB7 previous results stay available":e==="none"?"Exactly 100 and Commander-legal \xB7 ready to analyze":e==="stale"?n?.engine?.scoreEvidence?.version!==currentScoreModel?"Score model updated · earlier analysis kept":gameChangerCatalogChanged(n)?"Game Changers list updated · Reanalyze":"Saved edits since "+Oe(n.at):"Analysis current \xB7 "+Oe(n.at))+"</p>";if(M.base==="deck"&&e==="current"&&!ot.running)r=Number.isFinite(n?.score)?"":'<a class="btn glassbtn" id="ovan" href="#/analysis/'+o(E.id)+'">'+m.chart+'View analysis</a>';return'<div id="anbox" class="anbox">'+r+s+(a?'<p class="credit">Analysis reads the saved list. Save your '+a+" pending change"+(a>1?"s":"")+" first.</p>":"")+"</div>"}function td(){var e=E,t=F[Kn],n=Ka(),cover=deckCoverSource(e,n.art),a=ue(),r=Ht(),s=r==="current"?ia():null,i=kn(Ve(b.base)),l=ar(Ve(b.base)),c=e.cmd.map(function(y){return F[y]}).filter(Boolean),u=Ft(c),d=Ai(b.base),f=s?commanderPlanPresentation(s,a).name:null,p=a&&r==="current";return ae({back:"#/decks",backLabel:"Decks",title:"",right:'<button type="button" class="ib" data-a="cover" aria-label="Choose deck artwork" title="Choose deck artwork">'+m.image+"</button>"})+'<main class="screen deck-overview"><section class="lay" style="'+Ja(n)+'">'+(cover?'<div class="lay-art'+(n.cover?'':' lay-art-commander')+'" aria-hidden="true"><img id="heroart" src="'+o(cover)+'" alt="" width="626" height="457" fetchpriority="high"'+deckCoverFrameAttributes(e,cover,"overview")+'></div>':"")+'<div class="lay-glow" aria-hidden="true"></div><div class="lay-in"><div class="lay-head">'+overviewCommanderEntry(c,n,e)+'</div><p class="eyebrow dc">Commander \xB7 '+Qc(u)+" "+ed(u)+"</p>"+decklistRenameTitle(e)+(f?'<p class="by">'+o(f)+'</p>':"")+'<div class="chips overview-facts" aria-label="Saved deck statistics"><span class="chip"><b class="n" id="ov-total">'+d+"</b> / 100 "+(r!=="invalid"?'<span class="pos">'+m.check+"legal</span>":'<span class="neg">not yet</span>')+'</span><span class="chip gcchip"><b class="n">'+(p&&a.engine?analyzedGameChangers(e).length:Ve(b.base,e).filter(row=>isDeckGameChanger(row.c,e)).length)+'</b> Game Changers</span>'+infiniteComboBadge(e)+overviewMarketMarkup(e)+"</div>"+overviewMarketNote(e)+overviewActions(e)+(p&&Number.isFinite(a?.score)?'<div class="duo overview-ratings"><a class="glass sc" href="#/analysis/'+e.id+'" aria-label="View analysis"><div class="k score-wordmark">'+scoreWordmark()+'</div><div class="row">'+overviewScoreDial(a.score)+'</div></a>'+(p?'<a class="glass br" href="#/analysis/'+e.id+'?section=bracket"><div class="k">Commander Bracket</div><div class="row"><span class="bn n" id="ovbracket">'+(p?a.bracket:"\u2014")+'</span><span class="brs"><span class="why">Why this bracket?</span></span></div></a>':"")+'</div>':"")+Vt()+overviewQuickView(e,i,l,d,a,p)+"</div></section>"+
+function Qc(e){var t={W:"white",U:"blue",B:"black",R:"red",G:"green"};return e.length?e.length===1?"Mono-"+t[e[0]]:e.map(function(n){return t[n]}).join("-"):"Colorless"}function ed(e){return un(e.length?e.map(function(t){return"{"+t+"}"}).join(""):"{C}")}function Li(){var e=de(E.cards);return e.ok?$e(E.cards):null}function jr(e,t,compact,tag="div"){return'<'+tag+' class="lands" id="'+t+'"><b class="n">'+e.eff+"</b> effective lands<small>"+o(compact?landCompositionText(e):na(e))+"</small>"+(e.transform.length?'<small class="mut">Not counted: '+o(e.transform.map(function(n){return n.split(" // ")[0]}).join(", "))+" (transform into lands, so they count as spells)</small>":"")+(e.tapped?'<small class="mut">'+e.tapped+" enter tapped"+(e.cond?", "+e.cond+" only sometimes":"")+"</small>":"")+"</"+tag+">"}function Vt(){var e=Ht(),t=de(E.cards),n=ue(),a=Dt(),r=ot.running?'<a class="btn glassbtn" href="#/analysis/'+b.id+'" id="ovan"><span class="dot"></span>Analyzing\u2026</a>':e==="invalid"?'<button class="btn glassbtn" id="ovan" disabled aria-describedby="anfix">'+m.bars+"Analyze deck</button>":e==="none"?'<button class="btn glassbtn" data-a="analyze" id="ovan">'+m.bars+"Analyze deck</button>":e==="stale"?'<button class="btn glassbtn stale" data-a="analyze" id="ovan">'+m.warn+(n?.engine?.scoreEvidence?.version!==currentScoreModel?"Reanalyze with updated model":"Deck changed \xB7 Reanalyze")+"</button>":'<button class="btn glassbtn" data-a="analyze" data-go="1" id="ovan">'+m.bars+"Analyze deck</button>",s=e==="invalid"?'<p class="fixmsg" id="anfix" role="status">'+o(t.fix)+(t.issues[0].detail?"<small>"+o(t.issues[0].detail)+"</small>":"")+(n?"<small>Previous analysis from "+Oe(n.at)+" is kept.</small>":"")+"</p>":'<p class="astl '+e+(ot.running?" run":"")+'" id="astl">'+(ot.running?"Analyzing \xB7 previous results stay available":e==="none"?"Exactly 100 and Commander-legal \xB7 ready to analyze":e==="stale"?n?.engine?.scoreEvidence?.version!==currentScoreModel?"Score model updated · earlier analysis kept":gameChangerCatalogChanged(n)?"Game Changers list updated · Reanalyze":"Saved edits since "+Oe(n.at):"Analysis current \xB7 "+Oe(n.at))+"</p>";if(M.base==="deck"&&e==="current"&&!ot.running)r=Number.isFinite(n?.score)?"":'<a class="btn glassbtn" id="ovan" href="#/analysis/'+o(E.id)+'">'+m.chart+'View analysis</a>';return'<div id="anbox" class="anbox">'+r+s+(a?'<p class="credit">Analysis reads the saved list. Save your '+a+" pending change"+(a>1?"s":"")+" first.</p>":"")+"</div>"}function td(){var e=E,t=F[Kn],n=Ka(),art=deckCommanderCoverPresentation(e),cover=art?.source,a=ue(),r=Ht(),s=r==="current"?ia():null,i=kn(Ve(b.base)),l=ar(Ve(b.base)),c=e.cmd.map(function(y){return F[y]}).filter(Boolean),u=Ft(c),d=Ai(b.base),f=s?commanderPlanPresentation(s,a).name:null,p=a&&r==="current";return ae({back:"#/decks",backLabel:"Decks",title:"",right:'<button type="button" class="ib" data-a="cover" aria-label="Choose deck artwork" title="Choose deck artwork">'+m.image+"</button>"})+'<main class="screen deck-overview"><section class="lay" style="'+Ja(n)+'">'+(cover?'<div class="lay-art'+(n.cover?'':' lay-art-commander')+'" aria-hidden="true"><img id="heroart" src="'+o(cover)+'" alt="" width="626" height="457" fetchpriority="high"'+deckCoverFrameAttributes(e,cover,"overview")+'></div>':"")+'<div class="lay-glow" aria-hidden="true"></div><div class="lay-in"><div class="lay-head">'+overviewCommanderEntry(c,art,e)+'</div><p class="eyebrow dc">Commander \xB7 '+Qc(u)+" "+ed(u)+"</p>"+decklistRenameTitle(e)+(f?'<p class="by">'+o(f)+'</p>':"")+'<div class="chips overview-facts" aria-label="Saved deck statistics"><span class="chip"><b class="n" id="ov-total">'+d+"</b> / 100 "+(r!=="invalid"?'<span class="pos">'+m.check+"legal</span>":'<span class="neg">not yet</span>')+'</span><span class="chip gcchip"><b class="n">'+(p&&a.engine?analyzedGameChangers(e).length:Ve(b.base,e).filter(row=>isDeckGameChanger(row.c,e)).length)+'</b> Game Changers</span>'+infiniteComboBadge(e)+overviewMarketMarkup(e)+"</div>"+overviewMarketNote(e)+overviewActions(e)+(p&&Number.isFinite(a?.score)?'<div class="duo overview-ratings"><a class="glass sc" href="#/analysis/'+e.id+'" aria-label="View analysis"><div class="k score-wordmark">'+scoreWordmark()+'</div><div class="row">'+overviewScoreDial(a.score)+'</div></a>'+(p?'<a class="glass br" href="#/analysis/'+e.id+'?section=bracket"><div class="k">Commander Bracket</div><div class="row"><span class="bn n" id="ovbracket">'+(p?a.bracket:"\u2014")+'</span><span class="brs"><span class="why">Why this bracket?</span></span></div></a>':"")+'</div>':"")+Vt()+overviewQuickView(e,i,l,d,a,p)+"</div></section>"+
     '<div class="overview-details">'+overviewImprovement(e,a,p)+cd()+id()+"</div>"+"</main>";
 }
 function overviewCommanderEntry(commanders,cover,deck){
   return '<div class="overview-commander-cards" aria-label="Command zone">'+commanders.map((card,index)=>{
     const changer=isDeckGameChanger(card,deck);
-    const thumbnail=be(card,{eager:true,saved:true});
-    return '<button type="button" class="lay-card'+(index?' second':'')+'" data-card="'+o(card.s)+'" aria-label="Open '+o(card.n)+(changer?', Game Changer':'')+'">'+
-      (index?thumbnail:thumbnail.replace('<img ','<img id="herocard" '))+(changer?gameChangerBadge():"")+'</button>';
+    const thumbnail=commanderIllustrationTile(card,deck.pr?.[card.s],index?"":"herocard");
+    return '<div class="overview-commander-art-entry"><button type="button" class="lay-card'+(index?' second':'')+'" data-card="'+o(card.s)+'" aria-label="Open '+o(card.n)+(changer?', Game Changer':'')+'">'+
+      thumbnail.markup+(changer?gameChangerBadge():"")+'</button>'+
+      (thumbnail.art!==cover&&thumbnail.art?.source!==cover?.source?commanderRightsCredit(thumbnail.art):"")+'</div>';
   }).join("")+'</div>'+
-    (cover.artist?'<span class="overview-art-credit" id="herocredit">Art by '+o(cover.artist)+'</span>':"");
+    (cover?'<span id="herocredit" class="overview-art-credit">'+commanderRightsCredit(cover)+'</span>':"");
 }
 function deckInfiniteCombos(deck){
   return EvercraftComboCheck.matchComboVariants(comboDeckEntries(deck,deck.cards));
@@ -7014,7 +7043,7 @@ function deckGridFinish(card){
   const finish=hn(card);
   return finish==="foil"||finish==="etched"?Ne[finish]:"";
 }
-function Oi(e,t){var n=b.qty[e.s]||0,r=Sn(e),s=Fe(e),i=n>s,gameChanger=isDeckGameChanger(e,E);return'<div class="gc'+(n===0?" out":"")+'" id="g-'+e.s+'"><button class="open" data-card="'+e.s+'" aria-keyshortcuts="Shift+F10" aria-label="'+o(e.n)+(n>1?", "+n+" copies"+(i?", more than Commander allows":""):"")+(gameChanger?", Game Changer":"")+', open card detail">'+be(e,{thumb:1,deckTile:true})+'<span class="decklist-row-copy"><b>'+o(e.n)+'</b><small>'+
+function Oi(e,t){var n=b.qty[e.s]||0,r=Sn(e),s=Fe(e),i=n>s,gameChanger=isDeckGameChanger(e,E),thumb=t==="Commander"?commanderIllustrationTile(e,deckTilePrinting(e,E)):null;return'<div class="gc'+(n===0?" out":"")+'" id="g-'+e.s+'"><button class="open" data-card="'+e.s+'" aria-keyshortcuts="Shift+F10" aria-label="'+o(e.n)+(n>1?", "+n+" copies"+(i?", more than Commander allows":""):"")+(gameChanger?", Game Changer":"")+', open card detail">'+(thumb?thumb.markup:be(e,{thumb:1,deckTile:true}))+'<span class="decklist-row-copy"><b>'+o(e.n)+'</b><small>'+
  decklistRowMetadata(e,n)+"</small></span></button>"+(n>0?cardQuickTrigger(e,"decklist"):"")+(n>1?'<span class="qb n'+(i?" bad":"")+'"'+(i?' title="'+o(e.n)+" has "+n+" copies. Keep "+(s===1?"one":s)+'."':"")+">"+(i?m.warn:"")+n+"\xD7</span>":"")+(r.length?'<span class="flag" title="'+o(r.join(". "))+'">'+(e.legal==="banned"?"Banned":fr(e)?"Not legal":"Off-color")+"</span>":"")+deckNewCardBadge(e.s,n)+(gameChanger?'<span class="gcb" title="Game Changer" aria-hidden="true">GC</span>':"")+'<span class="grid-finish"'+(deckGridFinish(e)?'':' hidden')+'>'+o(deckGridFinish(e))+'</span></div>'}
 function decklistRowMetadata(card,count){
   const printing=Va(card);
@@ -7354,7 +7383,7 @@ function qi(section,staticHeading=false){
   return title+summary+(staticHeading?"":m.down);
 }
 function decklistCommanderArt(){
-  return E?deckCoverSource(E):"";
+  return E?deckCommanderCoverPresentation(E)?.source||"":"";
 }
 function decklistCommanderImage(deck,source){
   return source?'<img src="'+o(source)+'" alt="" fetchpriority="high" decoding="async"'+
@@ -7364,8 +7393,10 @@ function refreshDecklistCommanderArt(){
   const layer=document.querySelector(".decklist-commander-art");
   if(!layer)return;
   const source=decklistCommanderArt();
-  if(layer.querySelector(":scope > img")?.getAttribute("src")===source)return;
+  if((layer.querySelector(":scope > img")?.getAttribute("src")||"")===source)return;
   layer.innerHTML=decklistCommanderImage(E,source);
+  const credit=document.querySelector("#decklist-cover-rights");
+  if(credit)credit.innerHTML=commanderRightsCredit(deckCommanderCoverPresentation(E));
   bindCommanderCoverFraming(layer);
 }
 function decklistSearchResults(sections=pa(),empty=true){
@@ -7380,7 +7411,9 @@ function decklistSearchResults(sections=pa(),empty=true){
       '<button class="dsec-h" data-sec="'+section+'" aria-expanded="'+!closed+'">'+qi(section)+'</button>';
     return '<section class="dsec'+(closed?" closed":"")+'" id="sec-'+section+'">'+
       '<div class="dsec-hr">'+heading+'</div>'+
-      '<div class="grid">'+matches.map(card=>Oi(card,section)).join("")+'</div></section>';
+      '<div class="grid">'+matches.map(card=>Oi(card,section)).join("")+'</div>'+
+      (section==="Commander"?matches.map(card=>reviewedCommanderIllustration(card,deckTilePrinting(card,E))).filter(Boolean)
+        .filter((art,index,all)=>all.indexOf(art)===index).map(art=>commanderRightsCredit(art,"decklist-command-zone-credit")).join(""):"")+'</section>';
   }).join("");
   return results||(empty&&query?'<p class="empty">No card in this deck matches “'+o(b.q)+'”.</p>':"");
 }
@@ -7588,7 +7621,7 @@ function toggleAllDecklistSections(close){
 }
 I["decklist-expand-all"]=()=>toggleAllDecklistSections(false);
 I["decklist-collapse-all"]=()=>toggleAllDecklistSections(true);
-function ud(){var n=pa(),r=ke(),s=de(b.qty),art=decklistCommanderArt();return'<main class="screen" id="listmain" data-decklist-layout="'+decklistLayout()+'"><div class="decklist-head-stack" id="decklist-head-stack"><div class="list-chrome" id="listchrome"><div class="decklist-commander-art" aria-hidden="true">'+decklistCommanderImage(E,art)+'</div>'+ae({back:"#/deck/"+b.id,backLabel:"Overview",title:"Decklist"})+'<div class="tools"><div class="decklist-summary">'+decklistRenameTitle(E)+'<dl id="decklist-stats" class="decklist-stats">'+Pi()+'</dl></div><div class="trow">'+decklistFind()+'<button class="btn deck-scan-trigger" type="button" data-a="scan-deck" aria-label="Scan cards" title="Scan cards">'+m.scan+'</button><button class="btn sm addbtn ec-action ec-action--primary" data-a="adder">'+m.plus+'Add Cards</button></div></div></div>'+decklistCategoryControls(n)+'</div>'+(r!==100||!s.ok?'<div class="vstrip" id="vstrip">'+ji()+"</div>":"")+'<div class="decklist-browse"><div id="decklist-results" style="display:contents">'+decklistSearchResults(n)+'</div>'+Ho()+'</div>'+(r<20?'<div class="emptydeck"><p>'+(r===1?"Just the commander so far.":r+" cards so far.")+" Tap <b>+ Add Cards</b> and keep typing names; search stays open.</p></div>":"")+'</main>'}function decklistIssueText(issue){
+function ud(){var n=pa(),r=ke(),s=de(b.qty),art=decklistCommanderArt();return'<main class="screen" id="listmain" data-decklist-layout="'+decklistLayout()+'"><div class="decklist-head-stack" id="decklist-head-stack"><div class="list-chrome" id="listchrome"><div class="decklist-commander-art" aria-hidden="true">'+decklistCommanderImage(E,art)+'</div>'+ae({back:"#/deck/"+b.id,backLabel:"Overview",title:"Decklist"})+'<div class="tools"><div class="decklist-summary">'+decklistRenameTitle(E)+'<div id="decklist-cover-rights">'+commanderRightsCredit(deckCommanderCoverPresentation(E))+'</div><dl id="decklist-stats" class="decklist-stats">'+Pi()+'</dl></div><div class="trow">'+decklistFind()+'<button class="btn deck-scan-trigger" type="button" data-a="scan-deck" aria-label="Scan cards" title="Scan cards">'+m.scan+'</button><button class="btn sm addbtn ec-action ec-action--primary" data-a="adder">'+m.plus+'Add Cards</button></div></div></div>'+decklistCategoryControls(n)+'</div>'+(r!==100||!s.ok?'<div class="vstrip" id="vstrip">'+ji()+"</div>":"")+'<div class="decklist-browse"><div id="decklist-results" style="display:contents">'+decklistSearchResults(n)+'</div>'+Ho()+'</div>'+(r<20?'<div class="emptydeck"><p>'+(r===1?"Just the commander so far.":r+" cards so far.")+" Tap <b>+ Add Cards</b> and keep typing names; search stays open.</p></div>":"")+'</main>'}function decklistIssueText(issue){
   if(issue.code!=="count")return issue.msg;
   const difference=Math.abs(issue.count-100);
   return (issue.count>100?"Remove ":"Add ")+El(difference)+" to analyze this deck.";
@@ -19187,7 +19220,7 @@ const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const i
   if(et[e.base]){
     if(!(e.base==="analysis"&&ot.entryDeck===e.id)){
       if(e.base!=="upgrades")warmDeckRecommendations(E,true);
-      Zn([deckCoverSource(E)],true);
+      Zn([deckCommanderCoverPresentation(E)?.source],true);
       warmDeckArt(E,e.base==="list"?100:24);
     }
   }
