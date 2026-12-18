@@ -1,3 +1,9 @@
+## Modernize all three New Deck entry points (#558)
+
+Build from scratch, Scan a deck and Import Deck reuse the Graphite/Ivory controls, centered shared grip and accessible ivory close glyph. Scratch and scan use the existing sheet and nested camera lifecycle. The Import page remains a route-owned, scrollable surface with the same parser, samples, native Back behavior and clipboard safety. Dismissal preserves separate, in-memory drafts for the active identity; changing accounts clears those drafts but not saved decks. No camera frames are retained. The offline starter commander thumbnails are bundled; exact scanned editions never fall back to a different edition.
+
+Acceptance: verify each mode through the actual New Deck chooser on paired mobile browsers, short portrait/landscape and desktop; ensure dismissal is limited to intended chrome, drafts survive returning, artwork and footer render correctly, scanner shutdown/duplicates and exact import still pass, and the service worker upgrades/rolls back without losing a saved deck. This is a narrow #558 slice; universal sheet adoption and physical-device confirmation remain separate.
+
 ## Match Choose a Printing to the shared Graphite controls (#558)
 
 The existing picker uses the current button and selection tokens throughout, keeps the small unboxed X and the shared drag handle, and shows the exact saved printing/finish as static status rather than a fake button. Preserve the alternate finish action, prices, retailer target, draft semantics and one safe-area owner. Physical Home Screen iPhone visual acceptance stays separate from virtual browser tests.
