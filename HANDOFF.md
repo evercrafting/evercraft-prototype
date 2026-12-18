@@ -1,3 +1,9 @@
+## Use card actions to make or change commanders (#558)
+
+The Decklist, Add Cards and card viewer use deliberate More actions rather than hidden press-and-hold actions. In the current editable Decklist, choose a legal commander or compatible pair, review off-color cards, and stage the change without losing cards, custom cover, or exact printings. Add Cards can designate the chosen exact printing and finish. Undo restores the previous draft; only explicit Save persists to the existing device-local library. Unverified identity is a clear blocker. Old analysis is retained and reevaluated through the existing freshness rules. No new account synchronization or unrelated deck writes.
+
+Rules reference: Wizards Comprehensive Rules 903.3 and 702.124, [Edge of Eternities Update Bulletin](https://magic.wizards.com/en/news/announcements/edge-of-eternities-update-bulletin), and [Doctor Who release notes](https://magic.wizards.com/en/news/feature/magic-the-gathering-doctor-who-release-notes). Permanent regression checks cover legal solo and paired commanders, stale previews, explicit Save and reload, Undo, exact Adder foil variants, and invalid saved drafts.
+
 ## Distinguish incomplete saved role evidence from an empty role (#129)
 
 Keep each saved role total and every exact card the report can still match. If a saved card cannot be matched, Composition, All card roles and Deck Overview explain that the saved evidence is incomplete and suggest reanalysis; they do not call a positive role empty. No score, bracket, catalog, saved analysis or deck changes. The disposable browser fixture checks partial and wholly unavailable evidence, an unaffected complete role, and exact saved-deck readback.

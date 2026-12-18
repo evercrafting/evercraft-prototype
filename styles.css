@@ -5752,3 +5752,33 @@ dialog:is(.discovery-deck-selector,.feedback-review) button.ec-sheet-close{
     forced-color-adjust:none;background:ButtonText;
   }
 }
+
+/* The explicit dots share the existing floating control and never consume
+   the card viewer's tap target. Separate rows reserve space in list mode. */
+#listmain .gc > .ec-card-quick-trigger{
+  position:absolute;inset:auto 4px 4px auto;z-index:3;
+}
+#listmain[data-decklist-layout=grid] .decklist-browse .grid-finish:not([hidden]){
+  inset-block-end:52px;
+}
+#listmain[data-decklist-layout=list] .gc > .ec-card-quick-trigger{
+  inset-block-start:50%;inset-block-end:auto;translate:0 -50%;
+}
+.adder .ad-result{position:relative}
+.adder .ad-result .ec-card-quick-trigger{flex:none}
+.adder[data-ad-layout=grid] .ad-result .ec-card-quick-trigger{
+  position:absolute;inset:4px 4px auto auto;z-index:2;
+}
+/* A print/commander review keeps the same paint plane and lock. The next
+   sibling's picker classes must not restart or lighten the scrim. */
+.sheet-bg[data-card-action-handoff]{
+  animation:none;
+}
+.exact-printing-picker .ec-picker-commander{grid-column:1/-1}
+.exact-printing-picker .ec-picker-commander[hidden]{display:none}
+.deck-card-actions .ec-card-quick-review,.deck-card-actions .ec-card-quick-message,
+.deck-card-actions .ec-card-quick-facts p{
+  margin:3px 8px 6px;font-size:.8125rem;overflow-wrap:anywhere;
+}
+.deck-card-actions .ec-card-quick-message{color:var(--neg)}
+.deck-card-actions .ec-card-quick-facts{border-block-start:1px solid var(--ec-glass-edge);padding-top:5px}

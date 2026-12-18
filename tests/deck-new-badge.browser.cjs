@@ -54,7 +54,8 @@ async function run(browser,device,plains,status) {
     const view=page.getByRole("dialog",{name:"Card viewer"});
     await page.locator("#g-sol-ring button.open").tap();
     // Newly added saved cards stop displaying NEW as soon as they are pending removal.
-    await view.locator('button[data-a="remove"]').tap();
+    await page.locator(".viewer [data-a=card-quick-open]").click();
+    await page.locator(".deck-card-actions").getByRole("button",{name:"Remove from deck",exact:true}).tap();
     await view.waitFor({state:"detached"});
     await page.waitForURL(/#\/list\/kaalia$/);
     await saved.waitFor({state:"detached"});
