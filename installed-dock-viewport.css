@@ -1,0 +1,15 @@
+/* Keep the installed scroll surfaces inside the current window, even when
+   the large viewport includes pixels hidden by system or browser chrome. */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  @supports (height: 100dvh) {
+    :root { --installed-height: 100dvh; }
+  }
+
+  /* The fixed dock already owns safe-area and keyboard rules in the shell.
+     Restore its bottom anchor instead of positioning it with a height. */
+  #dock {
+    top: auto;
+    bottom: 0;
+    transform: none;
+  }
+}

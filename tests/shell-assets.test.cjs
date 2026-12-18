@@ -54,6 +54,16 @@ test("the worker precaches the exact shell scripts and stylesheet", () => {
   assert(!assets.some(asset=>/game-night-coach|ask-caesar/.test(asset)), "Dormant companion assets must not be cached");
 });
 
+test("the installed dock override follows the base stylesheet and is precached once", () => {
+  const addon = "installed-dock-viewport.css?v=1";
+  const base = html.indexOf('href="styles.css?v=');
+  const overlay = html.indexOf('href="' + addon + '"');
+  assert(base >= 0 && overlay > base, "load the override after the shared dock");
+  assert.equal(html.split('href="' + addon + '"').length - 1, 1);
+  assert.deepEqual(Array.from(workerAssets(worker).filter(asset => asset.split("?")[0] === addon.split("?")[0])), [addon]);
+  assert(fs.statSync(path.join(root, addon.split("?")[0])).isFile());
+});
+
 test("only the public legal document is pinned in addition to the app shell", () => {
   const docs = Array.from(workerAssets(worker).filter(asset => /\.html(?:\?|$)/.test(asset)));
   assert.deepEqual(docs, ["index.html", "privacy.html"]);
