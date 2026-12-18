@@ -2240,6 +2240,8 @@ body .ec-notice-compact-success.ec-notice-controls {padding:4px 5px 4px 12px}
 .ec-notice-compact-success.ec-notice-controls .ec-notice-copy{flex:0 1 auto}
 .ec-notice-compact-success .ec-notice-actions{max-inline-size:100%;flex-wrap:wrap}
 .ec-notice-compact-success .ec-notice-actions .btn{background:transparent;border-color:transparent;color:var(--text)}
+.ec-notice-compact-success .ec-notice-open-deck{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding-inline:6px;color:var(--text);text-underline-offset:.18em}
+.ec-notice-compact-success .ec-notice-open-deck:focus-visible{outline:2px solid var(--ec-input-focus);outline-offset:-3px}
 .ec-notice-compact-success .ec-notice-actions .btn:focus-visible{outline:2px solid var(--ec-input-focus);outline-offset:-3px}
 .ec-notice-icon { flex:0 0 19px; display:grid; place-items:center; color:var(--ec-state-info) }
 .success-toast .ec-notice-icon { color:var(--ec-state-success) }

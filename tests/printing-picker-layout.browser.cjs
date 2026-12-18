@@ -116,6 +116,8 @@ const selected=editions.at(-1),deckName="Ghoulcaller Gisa Endless Horde Legendar
       await picker.getByRole("button",{name:"Add printing",exact:true}).tap();
       await picker.waitFor({state:"detached"});
       await adder.getByText(match.name+" added to draft",{exact:true}).waitFor();
+      await page.locator(".toast.ec-notice-compact-success").getByText("Added to draft",{exact:true}).waitFor();
+      assert.equal(await adder.locator("#ad-feedback").getByRole("button",{name:"Undo",exact:true}).count(),1);
       assert.equal(await adder.locator("#adcount").textContent(),"100 / 100");
       assert.deepEqual(await saved(),before,"draft addition must not mutate the stored deck");
       assert.deepEqual(errors,[]);
