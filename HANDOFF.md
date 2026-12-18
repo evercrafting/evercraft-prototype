@@ -1,3 +1,7 @@
+## Use shared Advanced Filters buttons in Cards and Commanders (#558)
+
+The shared advanced filter form uses Graphite primary Apply and shared secondary Reset rather than the old light action and opaque blue-gray fill. Keep normal explicit form submit, Escape, pending reset, active settings, keyboard focus, existing close button, catalog results and deck data unchanged. The focused browser suite follows the actual control and checks computed style, touch target and no unexpected mutation. Remove the exact retired legacy render hook from the counted ledger. The worker uses a short unique same-family release pin, so existing saved data and verified warm update/rollback are not affected by an overlong diagnostic stamp.
+
 ## Share Profile media sheet controls (#558)
 
 Profile photo, Banner and their existing GIPHY pickers use the shared unboxed ivory close, grip and Graphite controls. Restrict gesture dismissal to the deliberate handle, retain normal content scroll and unfinished profile input, and abort only the pending sheet-owned GIPHY search on exit. Preserve upload/selection, cancellation, saved profile, account scopes, GIPHY attribution and the device-only avatar GIF rule. Transparent material must not show editable controls through the sheet foreground. The Profile regression covers both media types, cancellation, dirty-edit protection and no saved-data writes.
