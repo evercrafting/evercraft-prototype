@@ -1,3 +1,7 @@
+## Preserve Add Cards results when zoomed (#558)
+
+Do not resize the fullscreen Add Cards or scratch-deck overlay to a pinch-zoom visual viewport. Scale-one keyboard and toolbar changes still size their existing overlay. Verify real virtual Chromium page zoom and modeled WebKit viewport events with disposable results, unchanged saved deck, and exact Pages rollback.
+
 ## Keep matched Secret Lair printings linked to the correct deck
 
 Use the exact New Printings match and its existing eligible deck target on Secret Lair release details. The current combined feed’s Arrakis fixture verifies a saved Weathered Wayfarer opens SLD #2921 rather than throwing while rendering the release page. Guest and already-selected printing states stay unmatched; release data, purchase links, reminders and saved deck storage are unchanged. Verify the protected Pages build and its exact app/worker before calling this live.
