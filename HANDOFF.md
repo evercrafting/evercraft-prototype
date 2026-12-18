@@ -1,3 +1,19 @@
+## Keep Deck options open when scrolling its action list (#558)
+
+A touch starting on a menu item no longer closes Deck options when the sheet is at the top. The compact menu adopts the existing Notifications pull from its grip/header, with its backdrop reveal, canceled-pull return, and Close button or Escape. Preserve the approved layout, actions, return focus, and single-backdrop handoff to Export.
+
+## Use the Notifications dismissal motion for compact deck export (#558)
+
+The read-only Decklist export stays the same compact shape and keeps its one backdrop handoff from Deck options. Its grip now uses the Notifications finger tracking, backdrop reveal, canceled-pull spring and X/drag exit. The full-height clipping stays on full-height sheets only. Text selection, exact printing export, Copy and Share, focus restoration and reduced motion remain intact.
+
+## Respect combo exclusions when displaying saved card fits (#129)
+
+A saved positive on Home and in Card Directory remains a useful result, but it cannot override the current combo preference. Recheck the existing reviewed-combo guard for that exact incoming card and current saved deck before displaying the stored fit, without rewriting the analysis. An explicit opt-out preserves that result, unrelated candidates still display, and Score, Bracket, and saved decks are unchanged. The regression covers the Gravecrawler warning and a reviewed combo with exact Oracle identities.
+
+## Preserve the retailer SKU without a conflicting language filter (#558)
+
+Exact localized printings no longer inherit an English query filter. Keep the selected finish, validated SKU and verified source URL; preserve appropriate existing retailer parameters. Unknown missing retailer records still use the existing safe fallback, not a different language’s exact product. The Japanese Counterspell STA #78 etched case uses the public exact Scryfall record and retailer SKU 235164. Browser proof verifies the actual outgoing URL; retailer inventory and search rendering are separate, not claimed.
+
 ## Use shared confirmation for a manual Forge Stack add (#558)
 
 After its normal local write succeeds, a manual Add by name emits the compact shared “Added to stack” confirmation. If the write fails, the item remains visible for the current session and a distinct error explains it was not saved. Guided mode and scanner feedback stay separate; no change to resolution, Oracle, privacy or deck behavior.
@@ -2987,7 +3003,7 @@ The post-#519 candidate also preserves the existing branded and legacy address s
 
 ## Complete New Printings coverage
 
-Publisher hardening follow-up: a reviewed Doomsdrop checklist catches first-time omissions and recovers missing exact Scryfall IDs in one bounded lookup. Incomplete coverage preserves the previous publication. The publisher and independent observer run only from protected main, including for manual dispatch. Protect the generated ref through the provider before release; the workflow condition does not replace write restrictions. Keep exact scheduled publisher and daily 12:51 UTC observer receipts separate. No price or deck changes.
+Publisher hardening follow-up: a reviewed Doomsdrop checklist catches first-time omissions and recovers missing exact Scryfall IDs in one bounded lookup. If the provider's pagination changes mid-scan, restart once from page one after a brief delay. Only a fully counted, duplicate-free scan reaches the feed; an incomplete retry writes nothing and retains the previous publication. The publisher and independent observer run only from protected main, including for manual dispatch. Protect the generated ref through the provider before release; the workflow condition does not replace write restrictions. Keep exact scheduled publisher and daily 12:51 UTC observer receipts separate. No price or deck changes.
 
 Default Cards → New Printings and expanded New Releases show released exact paper printings from the full 45-day window. Fits my decks is optional and excludes editions already selected by that deck. Exact Scryfall IDs and languages survive the publisher, client merge, and viewer. The publisher verifies pagination and won't replace a complete feed with a partial scan; the client keeps the last verified snapshot and retries a stale refresh without affecting saved decks. Doomsdrop's 17 official printings reconciled against Scryfall, with both finishes retained. No estimated price is filled in for an unavailable market price.
 

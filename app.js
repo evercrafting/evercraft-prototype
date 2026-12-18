@@ -359,8 +359,13 @@ var Ne={nonfoil:"Non-foil",foil:"Foil",etched:"Etched"};function Va(e){var t=ge(
   if(!product&&!fallback)return null;
   const fin=finish==="foil"||finish==="etched"?"Foil":"Normal";
   const url=new URL(product?"https://www.tcgplayer.com/product/"+product:fallback);
+  const lang=String(card.lang||(!printing?e.lang:"")||"").toLowerCase();
+  const localized=!!lang&&lang!=="en";
+  // The exact retailer SKU already identifies this localized printing.
+  // Do not force its listing results through a conflicting English filter.
+  if(localized&&/^english$/i.test(url.searchParams.get("Language")||""))url.searchParams.delete("Language");
   if(!url.searchParams.has("Printing")){
-    url.searchParams.set("Language","English");
+    if(!localized&&!url.searchParams.has("Language"))url.searchParams.set("Language","English");
     url.searchParams.set("Printing",fin);
   }
   return{url:url.href,id:product,label:(card.set||"").toUpperCase()+" #"+card.cn,fin};
@@ -2347,7 +2352,7 @@ function sheetGripMarkup(extra="",hint=""){
 }
 const sheetDismissHandlers=new WeakMap();
 function usesNotificationsSheetMotion(sheet){
-  return sheet.dataset.sheetMotion==="notifications";
+  return sheet.dataset.sheetMotion==="notifications"||sheet.dataset.sheetMotion==="notifications-compact";
 }
 function le(content,classes,{fromDeckOptions=false,returnFocus=null,gesture=null,motion=null,onDismiss=null}={}){
   const active=document.activeElement;
@@ -2361,7 +2366,7 @@ function le(content,classes,{fromDeckOptions=false,returnFocus=null,gesture=null
   if(!handoff){backdrop.className="sheet-bg";backdrop.dataset.a="closesheet";}
   const sheet=document.createElement("div");
   sheet.className="sheet "+(classes||"");
-  if(motion==="notifications")sheet.dataset.sheetMotion=motion;
+  if(motion==="notifications"||motion==="notifications-compact")sheet.dataset.sheetMotion=motion;
   if(onDismiss)sheetDismissHandlers.set(sheet,onDismiss);
   sheet.setAttribute("role","dialog");
   sheet.setAttribute("aria-modal","true");
@@ -2457,6 +2462,7 @@ I.closesheet=()=>dismissSheet();
 function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,close=null}={}){
   let gesture=null,frame=0,offset=0;
   const notificationsMotion=usesNotificationsSheetMotion(sheet);
+  const clipFullHeightSheet=sheet.dataset.sheetMotion==="notifications";
   const backdrop=sheet.previousElementSibling;
   const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
   let topInset=0;
@@ -2467,7 +2473,7 @@ function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,
     sheet.style.transform="translate3d(0,"+offset+"px,0)";
     if(notificationsMotion){
       const progress=Math.min(1,offset/110);
-      sheet.style.clipPath=`inset(${topInset*progress}px 0 0 round ${24*progress}px ${24*progress}px 0 0)`;
+      if(clipFullHeightSheet)sheet.style.clipPath=`inset(${topInset*progress}px 0 0 round ${24*progress}px ${24*progress}px 0 0)`;
       backdrop.style.opacity=String(1-.62*progress);
     }
   }
@@ -2538,7 +2544,7 @@ function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,
     sheet.style.transition=reducedMotion.matches?"none":notificationsMotion?"transform 270ms cubic-bezier(.2,.75,.25,1), clip-path 270ms cubic-bezier(.2,.75,.25,1)":"transform .2s ease-out";
     sheet.style.transform="";
     if(notificationsMotion){
-      sheet.style.clipPath="inset(0px 0 0 round 0px 0px 0px 0px)";
+      if(clipFullHeightSheet)sheet.style.clipPath="inset(0px 0 0 round 0px 0px 0px 0px)";
       backdrop.style.transition=reducedMotion.matches?"none":"opacity 270ms ease-out";
       backdrop.style.opacity="";
     }
@@ -3533,7 +3539,7 @@ function Mn(){
     if(latest===undefined||(h.decks[id].opened||0)>(h.decks[latest].opened||0))latest=id;
   }
   return latest;
-}function ca(e,t){t=t||{};var n=Rt(e),cover=deckTileCoverSource(e,n.art),priority=t.lead?"high":t.priority||"",a=qs(e),r=ue(e),s=Ht(e),valuation=deckCoverState(e),i=valuation.count,l=h.pins.indexOf(e.id)>-1,c=e.kind!=="showcase"&&!valuation.complete,u=e.kind==="showcase"?[e.cmdName||""]:Ae(e),d=e.kind==="showcase"?e.ci:Ft((e.cmd||[]).map(ee).filter(Boolean)),f=e.kind==="showcase"?"":"#/deck/"+e.id,p=r&&s!=="invalid"?r.bracket:"\u2014",y=r&&s!=="invalid"?r.score.toFixed(1):"\u2014",v=r&&r.from==="sample"||!r&&e.kind!=="showcase",g=c?'<span class="chip draft"><b class="n">'+i+"</b> / 100 \xB7 Draft</span>":(s==="current"&&r?'<span class="chip"><b class="n">'+p+'</b> Bracket</span><span class="chip"><b class="n">'+y+'</b> EverCraft Score</span>':"")+(valuation.complete?deckCoverPriceChip(e):'<span class="chip"><b class="n">'+i+"</b> cards</span>");return'<div class="dtile'+(t.lead?" live":"")+(t.resume?" home-resume-tile":"")+(t.library?" library-cover":"")+'" style="'+Ja({col:a})+'" id="dt-'+o(e.id)+'">'+(f?'<a class="dt-hit" href="'+f+'" aria-label="Open '+o(e.name)+'"></a>':'<button class="dt-hit" data-a="other" aria-label="Open '+o(e.name)+'"></button>')+(cover?'<div class="deck-tile-art" aria-hidden="true"><img class="bg" src="'+o(cover)+'" alt="" width="626" height="457"'+deckCoverFrameAttributes(e,cover)+(t.library?' decoding="async"':"")+(priority?' loading="eager" fetchpriority="'+priority+'"':' loading="lazy"')+"></div>":"")+'<div class="sh"></div>'+((t.resume||t.library)?"":'<div class="dt-card">'+(fc(e,priority)||(cover?'<img class="cardimg" src="'+o(cover)+'" alt="'+o(u.join(" + "))+'" width="488" height="680" loading="'+(t.lead?"eager":"lazy")+'">':""))+'</div>')+'<div class="dt-txt">'+deckCommanderLabel(u,d)+"<h2>"+o(e.name)+'</h2><div class="dt-meta">'+g+'</div></div>'+(n.artist||n.cover?'<p class="dt-cr">'+(n.artist?"Art by "+o(n.artist):"")+(n.cover?(n.artist?" \xB7 deck cover":"Deck cover"):"")+'</p>':"")+'<div class="dt-flags">'+(t.lastOpened?'<span class="lo-tag">Last opened</span>':"")+(l?'<span class="pin-tag" aria-label="Pinned">'+m.pin+"</span>":"")+'</div><button class="dt-more ib" data-dmore="'+o(e.id)+'" aria-label="More for '+o(e.name)+'">'+m.more+"</button></div>"}function pc(e,opener){var t=h.decks[e],n=h.pins.indexOf(e)>-1,a=t.kind!=="showcase";le('<div class="pk-head"><div><h3>'+o(t.name)+'</h3><small>Deck options</small></div><button type="button" class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><div class="dmore"><button class="printbtn" data-a="pin" data-id="'+o(e)+'">'+m.pin+"<span><b>"+(n?"Unpin":"Pin to top")+"</b><small>"+(n?"Returns to its sorted place":"Keeps it at the top of Decks")+"</small></span></button>"+(a?'<a class="printbtn" href="#/deck/'+o(e)+'">'+m.over+"<span><b>Open deck</b><small>Overview</small></span>"+m.next+'</a><button class="printbtn" data-a="export" data-id="'+o(e)+'">'+m.share+'<span><b>Export decklist</b><small>Export as plain text</small></span></button><button class="printbtn" data-a="rename" data-id="'+o(e)+'">'+m.pencil+'<span><b>Rename deck</b><small>Updates the name everywhere this deck appears</small></span></button><button class="printbtn" data-a="sharedeck" data-id="'+o(e)+'">'+m.link+'<span><b>Share deck</b><small>Create a read-only link</small></span></button><button class="printbtn" data-a="vis" data-id="'+o(e)+'">'+m.eye+"<span><b>Visibility</b><small>"+o(kc(t))+'</small></span></button><div class="menu-div" role="separator"></div><button class="printbtn danger" data-a="deldeck" data-id="'+o(e)+'">'+m.trash+"<span><b>Delete deck</b><small>Removes it everywhere and revokes its links</small></span></button>":"")+"</div>","deck-options-sheet",{returnFocus:opener})}
+}function ca(e,t){t=t||{};var n=Rt(e),cover=deckTileCoverSource(e,n.art),priority=t.lead?"high":t.priority||"",a=qs(e),r=ue(e),s=Ht(e),valuation=deckCoverState(e),i=valuation.count,l=h.pins.indexOf(e.id)>-1,c=e.kind!=="showcase"&&!valuation.complete,u=e.kind==="showcase"?[e.cmdName||""]:Ae(e),d=e.kind==="showcase"?e.ci:Ft((e.cmd||[]).map(ee).filter(Boolean)),f=e.kind==="showcase"?"":"#/deck/"+e.id,p=r&&s!=="invalid"?r.bracket:"\u2014",y=r&&s!=="invalid"?r.score.toFixed(1):"\u2014",v=r&&r.from==="sample"||!r&&e.kind!=="showcase",g=c?'<span class="chip draft"><b class="n">'+i+"</b> / 100 \xB7 Draft</span>":(s==="current"&&r?'<span class="chip"><b class="n">'+p+'</b> Bracket</span><span class="chip"><b class="n">'+y+'</b> EverCraft Score</span>':"")+(valuation.complete?deckCoverPriceChip(e):'<span class="chip"><b class="n">'+i+"</b> cards</span>");return'<div class="dtile'+(t.lead?" live":"")+(t.resume?" home-resume-tile":"")+(t.library?" library-cover":"")+'" style="'+Ja({col:a})+'" id="dt-'+o(e.id)+'">'+(f?'<a class="dt-hit" href="'+f+'" aria-label="Open '+o(e.name)+'"></a>':'<button class="dt-hit" data-a="other" aria-label="Open '+o(e.name)+'"></button>')+(cover?'<div class="deck-tile-art" aria-hidden="true"><img class="bg" src="'+o(cover)+'" alt="" width="626" height="457"'+deckCoverFrameAttributes(e,cover)+(t.library?' decoding="async"':"")+(priority?' loading="eager" fetchpriority="'+priority+'"':' loading="lazy"')+"></div>":"")+'<div class="sh"></div>'+((t.resume||t.library)?"":'<div class="dt-card">'+(fc(e,priority)||(cover?'<img class="cardimg" src="'+o(cover)+'" alt="'+o(u.join(" + "))+'" width="488" height="680" loading="'+(t.lead?"eager":"lazy")+'">':""))+'</div>')+'<div class="dt-txt">'+deckCommanderLabel(u,d)+"<h2>"+o(e.name)+'</h2><div class="dt-meta">'+g+'</div></div>'+(n.artist||n.cover?'<p class="dt-cr">'+(n.artist?"Art by "+o(n.artist):"")+(n.cover?(n.artist?" \xB7 deck cover":"Deck cover"):"")+'</p>':"")+'<div class="dt-flags">'+(t.lastOpened?'<span class="lo-tag">Last opened</span>':"")+(l?'<span class="pin-tag" aria-label="Pinned">'+m.pin+"</span>":"")+'</div><button class="dt-more ib" data-dmore="'+o(e.id)+'" aria-label="More for '+o(e.name)+'">'+m.more+"</button></div>"}function pc(e,opener){var t=h.decks[e],n=h.pins.indexOf(e)>-1,a=t.kind!=="showcase";le('<div class="pk-head"><div><h3>'+o(t.name)+'</h3><small>Deck options</small></div><button type="button" class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><div class="dmore"><button class="printbtn" data-a="pin" data-id="'+o(e)+'">'+m.pin+"<span><b>"+(n?"Unpin":"Pin to top")+"</b><small>"+(n?"Returns to its sorted place":"Keeps it at the top of Decks")+"</small></span></button>"+(a?'<a class="printbtn" href="#/deck/'+o(e)+'">'+m.over+"<span><b>Open deck</b><small>Overview</small></span>"+m.next+'</a><button class="printbtn" data-a="export" data-id="'+o(e)+'">'+m.share+'<span><b>Export decklist</b><small>Export as plain text</small></span></button><button class="printbtn" data-a="rename" data-id="'+o(e)+'">'+m.pencil+'<span><b>Rename deck</b><small>Updates the name everywhere this deck appears</small></span></button><button class="printbtn" data-a="sharedeck" data-id="'+o(e)+'">'+m.link+'<span><b>Share deck</b><small>Create a read-only link</small></span></button><button class="printbtn" data-a="vis" data-id="'+o(e)+'">'+m.eye+"<span><b>Visibility</b><small>"+o(kc(t))+'</small></span></button><div class="menu-div" role="separator"></div><button class="printbtn danger" data-a="deldeck" data-id="'+o(e)+'">'+m.trash+"<span><b>Delete deck</b><small>Removes it everywhere and revokes its links</small></span></button>":"")+"</div>","deck-options-sheet",{returnFocus:opener,motion:"notifications-compact"})}
 /* Home greeting copy is local and deliberately short. Keep IDs append-only
    within each group so a stored selection remains valid after an update. */
 const homeGreetingGroups={
@@ -6646,7 +6652,7 @@ function Xc(e){var t=["Commander"];return e.cmd.forEach(function(n){var a=ee(n);
     '</textarea><p class="credit">Includes set and collector number.</p><div class="pk-foot"><p class="deck-export-status" role="status" aria-atomic="true"></p>'+
     '<p class="vh" data-export-copy-announcement role="status" aria-atomic="true"></p><div class="deck-export-actions"><button type="button" class="btn" data-a="excopy">Copy</button>'+
     (navigator.share?'<button type="button" class="btn ec-action--primary" data-a="exshare">Share</button>':'')+
-    '</div></div>',"picker deck-export-sheet",{fromDeckOptions:true});
+    '</div></div>',"picker deck-export-sheet",{fromDeckOptions:true,motion:"notifications-compact"});
 }
 const deckExportBusy=new WeakSet(),deckExportFeedback=new WeakMap();
 function setDeckExportFeedback(sheet,text){
@@ -12618,8 +12624,13 @@ function De(card,decks=discoveryDecks(),{homeReveal=false}={}){
     const snapshot=run.recommendations;
     if(snapshot){
       const fit=Object.hasOwn(snapshot.fits||{},card.s)?snapshot.fits[card.s]:null;
-      if(fit)return card.ci.every(color=>colors.includes(color))?[{...fit,deck,
-        why:fit.why+(card.preview?" Preview. Recheck at release.":""),src:"analysis"}]:[];
+      if(fit){
+        // A saved positive is evidence of fit, not an exemption from the
+        // current deck's exclude-combos preference and reviewed variants.
+        if(!card.ci.every(color=>colors.includes(color))||
+          upgradeComboIssues(deck,deck.cards,{...deck.cards,[card.s]:1},card).length)return [];
+        return [{...fit,deck,why:fit.why+(card.preview?" Preview. Recheck at release.":""),src:"analysis"}];
+      }
       if(homeReveal){
         // Unlike a full catalog browse, Home will only promote a newly
         // published preview when both the saved snapshot and a confirmed

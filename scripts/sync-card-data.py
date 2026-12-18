@@ -32,7 +32,23 @@ def get_json(url):
         return json.load(response)
 
 
+class SearchWindowChanged(ValueError):
+    """The provider changed a paginated result while it was being read."""
+
+
 def search(query):
+    # A newly published printing can change the count between pages. Retry
+    # one complete scan, from page one, without exposing the failed rows.
+    try:
+        accepted = list(_search_pages(query))
+    except SearchWindowChanged:
+        print("Scryfall pagination changed; restarting at page one", file=sys.stderr)
+        time.sleep(2)
+        accepted = list(_search_pages(query))
+    yield from accepted
+
+
+def _search_pages(query):
     url = API + "/cards/search?" + urllib.parse.urlencode({
         "q": query, "unique": "prints", "order": "released", "dir": "desc"
     })
@@ -49,7 +65,7 @@ def search(query):
         if expected_total is None:
             expected_total = total
         if total != expected_total or (more and not rows):
-            raise ValueError("Scryfall search changed or returned a partial page")
+            raise SearchWindowChanged("Scryfall search changed or returned a partial page")
         for row in rows:
             key = row.get("id") if isinstance(row, dict) else None
             if not isinstance(key, str) or not key or key in cards_seen:

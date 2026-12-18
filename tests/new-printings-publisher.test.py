@@ -47,11 +47,42 @@ class Coverage(unittest.TestCase):
     def test_search_rejects_partial_duplicate_or_bad_total(self):
         with patch.object(sync,"get_json",side_effect=[page(["a"],True,2),page(["b"],False,2)]):
             self.assertEqual([r["id"] for r in sync.search("fixture")],["a","b"])
-        for pages in ([page(["a"],False,2)],[page(["a"],True,2),page(["a"],False,2)],
-                      [page(["a"],True,2),page(["b"],False,3)]):
-            with patch.object(sync,"get_json",side_effect=pages):
+        for pages in ([page(["a"],False,2)],[page(["a"],True,2),page(["a"],False,2)]):
+            with patch.object(sync,"get_json",side_effect=pages) as get, patch.object(sync.time,"sleep"):
                 with self.assertRaises(ValueError):
                     list(sync.search("fixture"))
+            self.assertEqual(get.call_count, len(pages))
+        changing = [page(["a"],True,2),page(["b"],False,3)]
+        with patch.object(sync,"get_json",side_effect=changing * 2) as get, patch.object(sync.time,"sleep"):
+            with self.assertRaisesRegex(ValueError,"partial page"):
+                list(sync.search("fixture"))
+        self.assertEqual(get.call_count, 4)
+    def test_changed_pagination_restarts_from_first_page_without_carrying_rows(self):
+        initial = [page(["obsolete"], True, 2), page(["inconsistent"], False, 3)]
+        stable = [page(["exact-a"], True, 2), page(["exact-b"], False, 2)]
+        with patch.object(sync, "get_json", side_effect=initial + stable) as get, patch.object(sync.time, "sleep") as sleep:
+            self.assertEqual([row["id"] for row in sync.search("fixture")], ["exact-a", "exact-b"])
+        self.assertEqual(get.call_count, 4)
+        self.assertEqual(get.call_args_list[0], get.call_args_list[2])
+        self.assertEqual(get.call_args_list[1], get.call_args_list[3])
+        self.assertTrue(any(call.args[0] >= 1 for call in sleep.call_args_list))
+
+    def test_unstable_retry_raises_before_exposing_any_rows(self):
+        attempt = [page(["partial"], True, 2), page([], True, 2)]
+        with patch.object(sync, "get_json", side_effect=attempt * 2) as get, patch.object(sync.time, "sleep"):
+            with self.assertRaisesRegex(ValueError, "partial page"):
+                next(sync.search("fixture"))
+        self.assertEqual(get.call_count, 4)
+
+    def test_exhausted_pagination_retry_cannot_write_a_generation(self):
+        unstable = [page(["partial"], True, 2), page([], True, 2)]
+        with patch.object(sync, "get_json", side_effect=unstable * 2), \
+             patch.object(sync, "write_json") as write, patch.object(sync.time, "sleep"), \
+             patch.object(sys, "argv", ["sync", "unused-publish", "--date", today.isoformat()]):
+            with self.assertRaisesRegex(ValueError, "partial page"):
+                sync.main()
+            write.assert_not_called()
+
     def test_previous_in_window_cannot_disappear_but_age_out_is_valid(self):
         prior=sync.card_changes([card(0,43),card(1,44)],today)
         tomorrow=today+dt.timedelta(days=1)
