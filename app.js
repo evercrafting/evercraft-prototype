@@ -6936,7 +6936,7 @@ I["deck-card-protect"]=function({s}){
     A("Couldn’t save card protection.",false);
     return;
   }
-  K(false,false);
+  K(true,false);
   confirmSuccess(was?"Card unprotected":"Card protected");
 };
 I["deck-card-remove"]=function({s}){
