@@ -5088,7 +5088,7 @@ function deckCommanderCandidate(card,printing,finish){
     F[slug]?.n?.toLowerCase()===selection.card.n.toLowerCase())))return null;
   return {...selection,source:"adder",adder};
 }
-function deckCommanderAction(card,printing,finish){
+function deckCommanderAction(card,printing,finish,replace){
   const selected=deckCommanderCandidate(card,printing,finish);
   if(!selected)return null;
   const candidate=selected.card,id=candidate.s,previous=deckDraftCommanderIds().slice();
@@ -5112,8 +5112,18 @@ function deckCommanderAction(card,printing,finish){
     const moved=previous.filter(slug=>!next.includes(slug)).map(slug=>cardFor(slug)?.n||slug);
     const detail=moved.length?"Moves "+moved.join(" and ")+" to the main deck. No cards are removed.":"No cards are removed.";
     const choice=Object.freeze({id:key,label,detail,offColor:Object.freeze(offColor.sort()),unverified:Object.freeze(unverified.sort())});
-    deckCommanderChoices.set(choice,{deck:E,selected,next,cmd:previous,qty:{...b.qty},prints:{...b.pr}});
+    deckCommanderChoices.set(choice,{deck:E,selected,next,replace,cmd:previous,qty:{...b.qty},prints:{...b.pr}});
     choices.push(choice);
+  }
+  if(replace!==undefined){
+    const slot=previous.indexOf(replace);
+    if(slot<0||b.qty[replace]!==1)return null;
+    if(previous.length===1){
+      if(yt(candidate))add("sole","Make commander",[id]);
+    }else if(previous.length===2&&b.qty[previous[1-slot]]===1){
+      add("replace-"+slot,"Replace "+(cardFor(replace)?.n||"commander"),previous.map((slug,index)=>index===slot?id:slug));
+    }
+    return choices.length?{label:"Change commander",choices}:null;
   }
   if(previous.length===1&&b.qty[previous[0]]===1)add("add","Add as co-commander",[previous[0],id]);
   if(previous.length===2)for(let slot=0;slot<2;slot++){
@@ -5144,7 +5154,7 @@ function applyDeckCommanderAction(choice,card,printing,finish){
   const current=deckCommanderCandidate(card,printing,finish);
   if(!current||current.card.s!==intent.selected.card.s||current.source!==intent.selected.source||
     current.adder!==intent.selected.adder||!deckSaveEqual(current.print,intent.selected.print))return message;
-  const fresh=deckCommanderAction(card,printing,finish)?.choices.find(option=>option.id===choice.id);
+  const fresh=deckCommanderAction(card,printing,finish,intent.replace)?.choices.find(option=>option.id===choice.id);
   if(!fresh||!deckSaveEqual(fresh,choice))return message;
   if(fresh.unverified.length)return {ok:false,reason:"Verify the listed cards’ color identity before changing commander. Your draft is unchanged."};
   deckCommanderChoices.delete(choice);
@@ -7074,7 +7084,8 @@ function openCardQuickActions(trigger,surface,slug){
     cardQuickAction("Remove from deck",m.trash,"remove",true):null;
   const plan=ctx.writable&&typeof deckCommanderAction==="function"?
     deckCommanderAction(ctx.card,ctx.printing,ctx.finish):null;
-  if(plan?.choices?.length)actions.push(cardQuickAction(plan.label,m.crown,"commander"));
+  if(ctx.writable&&ctx.commander&&M.base==="list")actions.push(cardQuickAction("Change commander",m.crown,"replace-commander"));
+  else if(plan?.choices?.length)actions.push(cardQuickAction(plan.label,m.crown,"commander"));
   if(ctx.inDeck||surface==="adder")actions.push(cardQuickAction("Change printing or finish",m.layers,"printing"));
   if(ctx.inDeck&&!ctx.commander)actions.push(cardQuickAction(ctx.protectedCard?"Unprotect card":"Protect card",
     ctx.protectedCard?m.check:m.lock,"protection"));
@@ -7109,6 +7120,22 @@ const content='<p class="ec-card-quick-review">Review the change. Cards stay in 
   const next=cardQuickActionSheet(ctx,rows,null,content);
   cardQuickSessions.set(next,{ctx,choices:plan.choices});
 }
+function openCurrentCommanderChooser(ctx){
+  const options=[];
+  for(const slug of Object.keys(b.qty)){
+    const card=F[slug];
+    if(!card||b.qty[slug]!==1||cardQuickCommander(slug))continue;
+    const printing=ge(card),finish=hn(card);
+    const plan=deckCommanderAction(card,printing,finish,ctx.card.s);
+    if(plan)options.push({card,printing,finish,plan});
+  }
+  options.sort((a,b)=>a.card.n.localeCompare(b.card.n));
+  const description=options.length?"Choose a replacement from this deck.":"There are no eligible replacements in this deck. Use Add Cards in Decklist to find one.";
+  const content='<p class="ec-card-quick-review">'+description+'</p>';
+  const rows=options.map((option,index)=>cardQuickAction(option.card.n,m.crown,"replacement-"+index));
+  const next=cardQuickActionSheet(ctx,rows,null,content);
+  cardQuickSessions.set(next,{ctx,replacements:options});
+}
 I["card-quick-picker"]=function(_data,button){
   const old=button?.closest(".exact-printing-picker"),adder=document.querySelector(".adder"),deck=E,picker=O;
   const live=adder&&old?.isConnected&&picker.adder&&picker.sel&&picker.fin&&He.deck===deck&&He.route===location.hash;
@@ -7127,7 +7154,7 @@ I["card-quick-picker"]=function(_data,button){
 I["card-quick-run"]=function({quickKey},button){
   const sheet=button?.closest(".deck-card-actions"),session=cardQuickSessions.get(sheet);
   if(!session?.ctx.valid()||sheet.hasAttribute("data-dismissing"))return;
-  const {ctx,plan,choices}=session,slug=ctx.card.s;
+  const {ctx,plan,choices,replacements}=session,slug=ctx.card.s;
   const inDeck=ctx.inDeck&&F[slug]===ctx.card&&(b.qty[slug]||0)>0;
   if(quickKey==="printing"&&(inDeck||ctx.surface==="adder")){
     if(ctx.surface==="decklist"){const tile=document.getElementById("g-"+slug);if(tile)Ca={s:slug,y:re(),top:tile.getBoundingClientRect().top};}
@@ -7139,6 +7166,15 @@ I["card-quick-run"]=function({quickKey},button){
     if(ctx.surface==="viewer")K(false,false);
     if(M.base==="list")removeDecklistCard(slug);
     else{K(true,false);pr(slug,0,"Card removed");}
+  }else if(quickKey==="replace-commander"&&inDeck&&cardQuickCommander(slug)&&M.base==="list"){
+    openCurrentCommanderChooser(ctx);
+  }else if(/^replacement-\d+$/.test(quickKey||"")&&replacements){
+    const selection=replacements[Number(quickKey.slice(12))];
+    if(!selection||!inDeck||!cardQuickCommander(slug))return;
+    const {card,printing,finish}=selection;
+    const replacementPlan=deckCommanderAction(card,printing,finish,slug);
+    if(!replacementPlan)return;
+    openCardCommanderReview({...ctx,card,printing,finish,focusSlug:slug},replacementPlan);
   }else if(quickKey==="commander"&&plan?.choices?.length){
     openCardCommanderReview(ctx,plan);
   }else if(/^confirm-\d+$/.test(quickKey||"")&&choices){
@@ -7157,7 +7193,7 @@ I["card-quick-run"]=function({quickKey},button){
     if(ctx.trigger&&!ctx.trigger.isConnected&&E===ctx.deck&&location.hash===ctx.route){
       const target=ctx.surface==="viewer"?document.querySelector(".viewer [data-a=card-quick-open]"):
         ctx.surface==="adder"?[...document.querySelectorAll(".adder [data-adder-row]")].find(row=>row.dataset.adderRow===ctx.slug)?.querySelector(".ec-card-quick-trigger"):
-        document.getElementById("g-"+slug)?.querySelector(ctx.trigger.classList.contains("open")?".open":".ec-card-quick-trigger");
+        document.getElementById("g-"+(ctx.focusSlug||slug))?.querySelector(ctx.trigger.classList.contains("open")?".open":".ec-card-quick-trigger");
       if(target&&!target.closest("[inert]"))target.focus({preventScroll:true});
     }
     confirmSuccess("Commander updated in draft");
