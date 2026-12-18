@@ -1,3 +1,7 @@
+## Add the exact printing directly to an active Decklist draft (#558)
+
+A viewer opened from Add Cards inside a Decklist keeps its draft identity and route context. The shared adder validates the selected printing and finish, adds past 100 without a size-only confirmation, and updates the existing draft and amber count with compact Undo feedback. It never silently saves. Discovery viewers still open the destination chooser. Preserve saved decks and concurrent draft changes; cover both mobile engines.
+
 ## Compact Decklist draft controls (#558)
 
 Use the floating dock material for the draft controls, a 58px normal mobile bar, an 8px dock gap and accessible 44px actions. Keep change count, amber deck-count warnings, Undo and Save; the in-scroll end reserve keeps the final card and token reachable. No draft persistence or save rules change. Covered at 320, 390, 412 and desktop widths.
