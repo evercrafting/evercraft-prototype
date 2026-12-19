@@ -40,8 +40,15 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playw
     assert.equal(await budget.evaluate(el=>getComputedStyle(el.nextElementSibling).color),"rgb(128, 179, 228)");
     assert.equal(await page.getByText("Reset sample data",{exact:true}).count(),0);
     assert.equal(await page.locator('[data-a="reset"],[data-a="resetgo"]').count(),0);
-    await page.goto(base+"#/settings/recovery");
+    await page.goto(base+"#/settings");
+    await page.getByRole("link",{name:/^Backup & restore/}).click();
     await page.getByRole("button",{name:/Download saved data/}).waitFor();
+    await page.getByRole("button",{name:/Download one deck for restore/}).waitFor();
+    const fileChooser=page.waitForEvent("filechooser");
+    await page.getByRole("button",{name:/Restore a private deck copy/}).click();
+    const fileInput=(await fileChooser).element();
+    assert.equal(await fileInput.getAttribute("id"),"browser-backup-file");
+    assert.equal(await fileInput.getAttribute("accept"),".json,application/json");
     await page.goto(base+"#/settings/account");
     await page.getByText("Google, Discord",{exact:true}).waitFor();
     const management=page.getByText("Connected sign-ins",{exact:true});
