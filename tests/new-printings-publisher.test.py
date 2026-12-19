@@ -1,5 +1,6 @@
 from pathlib import Path
 import datetime as dt
+from contextlib import redirect_stderr
 import importlib.util
 import json
 import io
@@ -74,14 +75,142 @@ class Coverage(unittest.TestCase):
                 next(sync.search("fixture"))
         self.assertEqual(get.call_count, 4)
 
+    def test_changed_and_empty_pages_report_distinct_redacted_metadata(self):
+        first = sync.SearchPage(page(["must-not-log-first-id"], True, 2))
+        first.cache_age_seconds = 21600
+        changed = sync.SearchPage(page(["must-not-log-second-id"], False, 3))
+        changed.cache_age_seconds = 54576
+        empty = sync.SearchPage(page([], True, 2))
+        empty.cache_age_seconds = None
+        log = io.StringIO()
+        with patch.object(sync, "get_json", side_effect=[first, changed, first, empty]), \
+             patch.object(sync.time, "sleep"), redirect_stderr(log):
+            with self.assertRaisesRegex(ValueError, "nonterminal_empty; page=2 expected_total=2 actual_total=2 page_count=0 has_more=true first_age_s=21600 page_age_s=None") as err:
+                next(sync.search("do-not-log-query"))
+        self.assertIn("total_changed; page=2 expected_total=2 actual_total=3 page_count=1 has_more=false first_age_s=21600 page_age_s=54576", log.getvalue())
+        for secret in ("must-not-log", "do-not-log-query"):
+            self.assertNotIn(secret, log.getvalue() + str(err.exception))
+
+    def test_search_cache_age_is_response_metadata_only_and_bounded(self):
+        for header, expected in (("54576", 54576), ("", None), ("99999999", None), ("example; untrusted", None)):
+            response = io.StringIO(json.dumps({**page(["a"], False, 1), "cache_age_seconds": "provider-body-value"}))
+            response.headers = {"Age": header}
+            with patch.object(sync, "request", return_value=response):
+                result = sync.get_json(sync.API + "/cards/search")
+            self.assertEqual(result.cache_age_seconds, expected)
+
     def test_exhausted_pagination_retry_cannot_write_a_generation(self):
-        unstable = [page(["partial"], True, 2), page([], True, 2)]
-        with patch.object(sync, "get_json", side_effect=unstable * 2), \
+        unstable = [{**page([], True, 2), "data": [card(0, 44)]}, page([], True, 2)]
+        with patch.object(sync, "get_json", side_effect=unstable * 3), \
              patch.object(sync, "write_json") as write, patch.object(sync.time, "sleep"), \
              patch.object(sys, "argv", ["sync", "unused-publish", "--date", today.isoformat()]):
             with self.assertRaisesRegex(ValueError, "partial page"):
                 sync.main()
             write.assert_not_called()
+
+    def test_changed_global_search_recovers_only_complete_disjoint_windows(self):
+        def result(*cards):
+            return {**page([], False, len(cards)), "data": list(cards)}
+
+        unstable = [page(["discarded"], True, 2), page(["different-page"], False, 3)]
+        oldest, midpoint = card(0, 44), card(1, 22)
+        newer, newest = card(2, 21), card(3, 0)
+        far_future = card(4, -450, reprint=False)
+        with patch.object(sync, "get_json", side_effect=unstable * 2 +
+                         [result(oldest, midpoint), result(newer, newest), result(far_future)]) as get, \
+             patch.object(sync.time, "sleep") as sleep:
+            rows = list(sync.search("game:paper date>=2026-11-02", recovery_day=today))
+        self.assertEqual(rows, [oldest, midpoint, newer, newest, far_future])
+        queries = [sync.urllib.parse.parse_qs(sync.urllib.parse.urlsplit(c.args[0]).query)["q"][0]
+                   for c in get.call_args_list[-3:]]
+        self.assertEqual(queries, ["game:paper date>=2026-11-02 date<=2026-11-24",
+                                  "game:paper date>=2026-11-25 date<=2026-12-16",
+                                  "game:paper date>2026-12-16"])
+        self.assertEqual(sum(c.args == (0.15,) for c in sleep.call_args_list), get.call_count - 1)
+        self.assertEqual(sync.card_changes(rows[:-1], today)["prints"],
+                         sync.card_changes([oldest, midpoint, newer, newest], today)["prints"])
+
+    def test_recovery_rejects_cross_window_id_and_out_of_window_data_before_any_yield(self):
+        def result(c):
+            return {**page([], False, 1), "data": [c]}
+
+        unstable = [page(["discarded"], True, 2), page(["different-page"], False, 3)]
+        valid = card(0, 22)
+        for second, message in [
+            (card(0, 21), "repeated an exact printing"),
+            (card(1, 22), "outside its date window"),
+        ]:
+            with patch.object(sync, "get_json", side_effect=unstable * 2 +
+                             [result(valid), result(second)]) as get, patch.object(sync.time, "sleep"):
+                with self.assertRaisesRegex(ValueError, message):
+                    next(sync.search("fixture", recovery_day=today))
+            self.assertEqual(get.call_count, 6)
+
+    def test_only_confirmed_provider_page_one_no_matches_may_be_empty(self):
+        no_matches = {"object":"error", "status":404, "code":"not_found",
+                      "details":"Your query didn’t match any cards."}
+
+        def failure(payload):
+            return sync.urllib.error.HTTPError("https://api.scryfall.com/cards/search", 404,
+                                              "Not Found", {}, io.BytesIO(json.dumps(payload).encode()))
+
+        for payload, expected in [
+            (no_matches, True),
+            ({**no_matches, "warnings":["syntax warning"]}, False),
+            ({**no_matches, "details":"Not Found"}, False),
+        ]:
+            with patch.object(sync, "get_json", side_effect=failure(payload)):
+                scan = sync._search_pages("fixture", sync.SearchBudget(), allow_initial_empty=True)
+                if expected:
+                    self.assertEqual(list(scan), [])
+                else:
+                    with self.assertRaises(sync.urllib.error.HTTPError):
+                        list(scan)
+        with patch.object(sync, "get_json", side_effect=[page(["a"], True, 2), failure(no_matches)]), \
+             patch.object(sync.time, "sleep"):
+            with self.assertRaises(sync.urllib.error.HTTPError):
+                list(sync._search_pages("fixture", sync.SearchBudget(), allow_initial_empty=True))
+
+    def test_spent_budget_stops_the_fallback_before_more_requests(self):
+        unstable = [page(["discarded"], True, 2), page([], True, 2)]
+        with patch.object(sync, "get_json", side_effect=unstable * 2) as get, \
+             patch.object(sync.SearchBudget, "MAX_REQUESTS", 4), patch.object(sync.time, "sleep"):
+            with self.assertRaisesRegex(ValueError, "bounded request budget"):
+                next(sync.search("fixture", recovery_day=today))
+        self.assertEqual(get.call_count, 4)
+
+    def test_recovers_missing_preview_only_from_the_current_exact_source(self):
+        preview = card(0, -60, reprint=False, set_name="Fixture",
+                       type_line="Sorcery", color_identity=["B"],
+                       preview={"previewed_at": today.isoformat()})
+        previous = sync.card_changes([{**preview, "oracle_text": "Stale cached text"}], today)
+        current = sync.card_changes([], today)
+        with patch.object(sync, "request", return_value=io.StringIO(json.dumps({
+            "object":"list", "data":[{**preview, "oracle_text": "Verified current text"}],
+            "not_found":[]
+        }))) as lookup, patch.object(sync.time, "sleep"):
+            sync.reconcile_retained_previews(current, previous, today)
+        self.assertEqual(current["previews"][0]["card"]["ot"], "Verified current text")
+        self.assertEqual(json.loads(lookup.call_args.kwargs["body"]), {"identifiers":[{"id":preview["id"]}]})
+        self.assertEqual(previous["previews"][0]["card"]["ot"], "Stale cached text")
+        with patch.object(sync, "request") as lookup:
+            sync.reconcile_retained_previews(current, previous, today)
+            sync.reconcile_retained_previews(sync.card_changes([], today), previous, today + dt.timedelta(days=91))
+            lookup.assert_not_called()
+
+    def test_recovered_preview_cannot_replace_oracle_identity_or_missing_eligibility(self):
+        preview = card(0, -60, reprint=False, set_name="Fixture",
+                       type_line="Sorcery", color_identity=["B"],
+                       preview={"previewed_at": today.isoformat()})
+        previous = sync.card_changes([preview], today)
+        for exact_card in ({**preview, "oracle_id":"different-oracle"}, {**preview, "reprint":True}):
+            current = sync.card_changes([], today)
+            with patch.object(sync, "request", return_value=io.StringIO(json.dumps({
+                "object":"list", "data":[exact_card], "not_found":[]
+            }))), patch.object(sync.time, "sleep"):
+                with self.assertRaisesRegex(ValueError, "failed exact eligibility or identity; retained prior feed"):
+                    sync.reconcile_retained_previews(current, previous, today)
+            self.assertFalse(current["previews"])
 
     def test_previous_in_window_cannot_disappear_but_age_out_is_valid(self):
         prior=sync.card_changes([card(0,43),card(1,44)],today)
