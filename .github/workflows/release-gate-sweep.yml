@@ -7,6 +7,10 @@ on:
     - cron: '*/5 * * * *'
   push:
     branches: [main]
+  workflow_run:
+    workflows: [Release production verification]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 permissions: {}
 concurrency:
@@ -20,6 +24,7 @@ jobs:
       contents: read
       pull-requests: read
       statuses: read
+    if: vars.EVERCRAFT_RELEASES_ENABLED == 'true'
     steps:
       - name: Dispatch the gate where a head has no result or an opted-in branch is behind main
         env:
@@ -28,10 +33,25 @@ jobs:
         run: |
           set -euo pipefail
           main=$(gh api "repos/$R/git/ref/heads/main" --jq .object.sha)
+          export MAIN_SHORT="${main:0:12}"
+          verified=$(gh api "repos/$R/commits/$main/status" --jq '[.statuses[] | select(.context == "evercraft/production-verify" and .state == "success" and .creator.login == "github-actions[bot]" and (.description | startswith("live build serves " + env.MAIN_SHORT + " (") and endswith(" origin/file checks verified)")))][0].state // "none"')
+          active_json=$(gh run list -R "$R" --workflow release-gate.yml --limit 100 --json status,displayTitle)
           gh api "repos/$R/pulls?state=open&base=main&per_page=100" \
-            --jq '.[] | select(.head.repo.full_name == env.R and .number != 504 and (.head.ref | startswith("qa/") | not)) | select(.draft == false or .user.id == 368116457) | "\(.number) \(.head.sha) \((.auto_merge != null) or (.user.id == 368116457) or (.head.ref | startswith("release/rollback-")))"' |
-          while read -r n sha opted; do
-            st=$(gh api "repos/$R/commits/$sha/status" --jq '[.statuses[] | select(.context == "evercraft/release-gate")][0].state // "none"')
+            --jq '.[] | select(.head.repo.full_name == env.R and .number != 504 and (.head.ref | startswith("qa/") | not)) | select(.draft == false) | "\(.number) \(.head.sha) \(.head.ref) \((.auto_merge != null) or (.user.id == 368116457) or (.head.ref | startswith("release/rollback-")))"' |
+          while read -r n sha branch opted; do
+            if [[ "$opted" != true ]]; then continue; fi
+            active=$(jq -r --arg id "Release gate #$n" --arg branch "Release gate #$branch" '[.[] | select(.status != "completed" and (.displayTitle == $id or .displayTitle == $branch))] | length' <<< "$active_json")
+            if [[ "$active" != 0 ]]; then echo "#$n already has an active release gate"; continue; fi
+            status=$(gh api "repos/$R/commits/$sha/status" --jq '[.statuses[] | select(.context == "evercraft/release-gate")][0] // {}')
+            st=$(jq -r '.state // "none"' <<< "$status")
+            reason=$(jq -r '.description // ""' <<< "$status")
+            # The previous verification completion is the wake-up, not repeated
+            # runs while it is pending. The gate still rechecks trusted receipts.
+            if [[ "$st" == pending && ( "$reason" == 'awaiting production verification of '* || "$reason" == 'global production hold: '* || "$reason" == 'main moved before merge; '* ) && "$verified" == success ]]; then
+              echo "dispatching gate for #$n after exact prior production verification"
+              gh workflow run release-gate.yml -R "$R" --ref main -f pr="$n"
+              continue
+            fi
             if [ "$st" = none ]; then
               echo "dispatching gate for #$n at $sha (no result)"
               gh workflow run release-gate.yml -R "$R" --ref main -f pr="$n"

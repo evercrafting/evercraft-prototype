@@ -34,6 +34,7 @@ const routeJson=(route,data)=>route.fulfill({json:data,headers:{"Access-Control-
    name==="/data/commander-artwork.json"?priorBytes:
    name==="/app.js"?Buffer.from(bytes.toString("utf8").replace(sri(exactBootstrapBytes),sri(priorBytes))):
    name==="/index.html"?stripNetworkHints(bytes.toString("utf8")):bytes});
+ deny.allowLoopback(shell.base);
  try{
   const ctx=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],viewport:{width:390,height:844},serviceWorkers:"block",reducedMotion:"reduce"});
   await ctx.addInitScript(()=>Object.defineProperty(navigator,"standalone",{value:true}));
