@@ -9,6 +9,7 @@ on:
       - '.github/workflows/release-verify.yml'
       - '.github/workflows/release-gate-candidate-proof.yml'
       - 'tests/release-unit-gate.test.mjs'
+      - 'tests/installed-shell-recovery.browser.cjs'
       - 'tests/release-gate-integration.test.mjs'
       - 'tests/prior-release.test.mjs'
       - 'tests/production-file-plan.test.mjs'
@@ -58,3 +59,54 @@ jobs:
         env:
           BASELINE_SHA: ${{ github.event.pull_request.base.sha }}
         run: node .github/release/readback.mjs
+
+  browser-rollback-proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: baseline
+          fetch-depth: 20
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pin distinct prior artifact without any deployment
+        run: |
+          set -euo pipefail
+          baseline=$(git -C baseline rev-parse HEAD)
+          current_worker=$(git -C baseline rev-parse "$baseline:sw.js")
+          prior=''
+          while read -r rev; do
+            if [[ "$(git -C baseline rev-parse "$rev:sw.js")" != "$current_worker" ]]; then prior="$rev"; break; fi
+          done < <(git -C baseline rev-list --max-count=20 HEAD)
+          test -n "$prior"
+          git -C baseline worktree add --detach "$RUNNER_TEMP/ec-prior" "$prior"
+          echo "Prior artifact $prior; baseline $baseline"
+      - name: Install pinned browser
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/recovery-browser" --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/recovery-browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Reject corrupted shell, promote corrected artifact, restore exact earlier artifact
+        working-directory: candidate
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/recovery-browser/node_modules/playwright"
+          export EC_RECOVERY_PRIOR_ROOT="$RUNNER_TEMP/ec-prior"
+          export EC_RECOVERY_NEXT_ROOT="$GITHUB_WORKSPACE/baseline"
+          node tests/installed-shell-recovery.browser.cjs
