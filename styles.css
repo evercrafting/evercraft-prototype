@@ -3062,8 +3062,6 @@ body.chrome #app>.bar:not(.over)+.primary-five.decks-screen .deck-masthead,
 .analysis-screen .analysis-feedback-prompt-action{padding-block:2px}
 .analysis-screen .analysis-feedback-prompt-action strong{font-size:.8rem}
 
-/* Decklist tile actions are contextual; the artwork no longer reserves a toolbar row. */
-#listmain .gc>.gcb{bottom:5px;z-index:2;background:var(--bg)}
 /* Only interactive card tiles/art suppress native iOS selection and image callouts. */
 #decklist-results .gc,#decklist-results .gc *,
 :is(#pkgrid [data-pid],#cdstrip [data-cdp],#pkprev img,.cdsheet #cdimg img),
@@ -4845,16 +4843,6 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 #listmain[data-decklist-layout=grid] .decklist-browse .gc>.qb{
   left:auto;right:auto;inset-block-start:var(--ec-card-grid-badge-inset);inset-inline-end:var(--ec-card-grid-badge-inset);
 }
-#listmain[data-decklist-layout=grid] .decklist-browse .gc>.gcb{
-  top:auto;left:auto;inset-block-end:var(--ec-card-grid-badge-inset);inset-inline-start:var(--ec-card-grid-badge-inset);
-}
-#listmain .grid-finish{display:none}
-#listmain[data-decklist-layout=grid] .decklist-browse .grid-finish:not([hidden]){
-  position:absolute;display:block;pointer-events:none;
-  inset-block-end:var(--ec-card-grid-badge-inset);inset-inline-end:var(--ec-card-grid-badge-inset);
-  border:1px solid var(--ec-glass-edge);border-radius:5px;
-  padding:1px 4px;background:var(--bg);color:var(--text);font-size:.62rem;line-height:1.2;
-}
 .directory-grid .directory-card-name{
   block-size:2.5em;min-block-size:2.5em;line-height:1.25;overflow:hidden;
 }
@@ -5774,9 +5762,6 @@ dialog:is(.discovery-deck-selector,.feedback-review) button.ec-sheet-close{
 #listmain .gc > .ec-card-quick-trigger{
   position:absolute;inset:auto 4px 4px auto;z-index:3;
 }
-#listmain[data-decklist-layout=grid] .decklist-browse .grid-finish:not([hidden]){
-  inset-block-end:52px;
-}
 #listmain[data-decklist-layout=list] .gc > .ec-card-quick-trigger{
   inset-block-start:50%;inset-block-end:auto;translate:0 -50%;
 }
@@ -5825,3 +5810,46 @@ dialog:is(.discovery-deck-selector,.feedback-review) button.ec-sheet-close{
 .deck-cover-card-fallback .deck-cover-full-card{display:block;width:100%;height:100%;max-height:100%;min-height:0;object-fit:contain;filter:none}
 .recent-deck-art > .deck-cover-card-fallback{position:absolute;inset:0;display:block;pointer-events:none}
 .recent-deck-art > .deck-cover-card-fallback > .recent-deck-placeholder{display:grid;width:100%;height:100%}
+
+/* Shared display-only status rail; never position a status over printed art. */
+.ec-card-grid-indicators{--card-status-gold:#cdb98c;display:flex;align-items:center;justify-content:flex-start;gap:4px;min-width:0;min-height:20px}
+.ec-card-grid-indicators[hidden],.ec-card-grid-indicators > [hidden]{display:none!important}
+.ec-card-grid-gc{display:inline-grid;place-items:center;min-height:16px;padding:0 4px;border:1px solid #cdb98c45;border-radius:4px;
+  background:#cdb98c0d;color:var(--card-status-gold);font-size:9px;line-height:1;font-weight:680;letter-spacing:.065em;white-space:nowrap}
+.ec-card-print-sparkle{display:inline-grid;place-items:center;width:16px;height:18px;color:#bfc3db}
+.ec-print-sparkle-center{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
+.ec-print-sparkle-glint{stroke:#bc9cce;stroke-width:1.25;stroke-linecap:round}
+.ec-card-print-sparkle[data-card-grid-finish="etched"] .ec-print-sparkle-glint{stroke:#d4be9f}
+.ec-card-grid-indicators-grid-only{display:none}
+#listmain[data-decklist-layout=grid] #decklist-results .gc{display:grid;grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:auto 44px;align-content:start}
+#listmain[data-decklist-layout=grid] #decklist-results .gc>.open{grid-column:1/-1;grid-row:1}
+#listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators{grid-column:1;grid-row:2;align-self:center;padding-inline-start:1px}
+#listmain[data-decklist-layout=grid] #decklist-results .gc>.ec-card-quick-trigger{
+  position:relative;inset:auto;grid-column:2;grid-row:2;justify-self:end;align-self:start;--ec-floating-glyph:13px
+}
+#listmain[data-decklist-layout=grid] #decklist-results .grid:has(>.gc>.newtag)>.gc{padding-block-start:19px}
+#listmain[data-decklist-layout=grid] #decklist-results .grid .gc>.newtag{
+  top:0;left:0;right:auto;bottom:auto;z-index:2;position:absolute
+}
+#listmain[data-decklist-layout=grid] #decklist-results .grid .gc>.flag{top:20px}
+#listmain[data-decklist-layout=grid] #decklist-results .grid .gc>.qb{top:20px}
+#listmain[data-decklist-layout=list] .gc>.deck-card-indicators{display:none}
+.adder[data-ad-layout=grid] .ad-result{grid-template-columns:minmax(44px,1fr) minmax(44px,1fr)}
+.adder[data-ad-layout=grid] .ad-result>.ad-inspect{grid-column:1/-1;grid-row:1}
+.adder[data-ad-layout=grid] .ad-result>.ad-result-add{grid-column:1;grid-row:2;justify-self:start}
+.adder[data-ad-layout=grid] .ad-result>.ec-card-quick-trigger{
+  position:relative;inset:auto;grid-column:2;grid-row:2;justify-self:end;align-self:end;--ec-floating-glyph:13px
+}
+.adder[data-ad-layout=grid] .adder-card-indicators{display:flex;justify-self:start}
+#listmain[data-decklist-layout=grid] .gc>.ec-card-quick-trigger::before,
+.adder[data-ad-layout=grid] .ad-result>.ec-card-quick-trigger::before{inset:10px}
+.lay-card .overview-card-indicators{margin-block-start:4px}
+.directory-card-indicators{align-self:start}
+@media (forced-colors:active){
+  .ec-card-grid-gc{color:CanvasText;border-color:CanvasText}
+  .ec-card-print-sparkle,.ec-print-sparkle-glint{color:CanvasText;stroke:CanvasText}
+}
+
+@media(max-width:318px){
+  .adder[data-ad-layout=grid] .srl{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

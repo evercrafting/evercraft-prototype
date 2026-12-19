@@ -986,8 +986,19 @@ function isDeckGameChanger(card,deck){
   var name=nt(card.n);
   return analyzedGameChangers(deck).some(match=>nt(match)===name);
 }
-function gameChangerBadge(){
-  return '<span class="gcb2" title="Game Changer" aria-label="Game Changer">GC</span>';
+function cardGridFinishMarkup(finish){
+  if(finish!=="foil"&&finish!=="etched")return "";
+  return '<span class="ec-card-print-sparkle" title="'+o(Ne[finish])+'" data-card-grid-finish="'+finish+'">'+
+    '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" focusable="false"><path class="ec-print-sparkle-center" d="M10 2.6 11.85 8.15 17.4 10 11.85 11.85 10 17.4 8.15 11.85 2.6 10 8.15 8.15Z"/><path class="ec-print-sparkle-glint" d="M15.5 2v5m-2.5-2.5h5"/></svg>'+
+    '<span class="vh">'+o(Ne[finish])+'</span></span>';
+}
+function cardGridIndicators(gameChanger,finish,{layout="",gridOnly=false,retainFinish=false}={}){
+  const sparkle=cardGridFinishMarkup(finish);
+  if(!gameChanger&&!sparkle&&!retainFinish)return "";
+  return '<span class="ec-card-grid-indicators'+(layout?' '+layout:'')+(gridOnly?' ec-card-grid-indicators-grid-only':'')+
+    '"'+(!gameChanger&&!sparkle?' hidden':'')+'>'+
+    (gameChanger?'<span class="ec-card-grid-gc" title="Game Changer"><span aria-hidden="true">GC</span><span class="vh">Game Changer</span></span>':'')+
+    (retainFinish?'<span class="grid-finish"'+(!sparkle?' hidden':'')+'>'+sparkle+'</span>':sparkle)+'</span>';
 }
 function kaaliaPayloadEvidence(card,deck,rule){
   if(!deck.cmd.includes("kaalia-of-the-vast"))return "";
@@ -5126,7 +5137,7 @@ function ua(){
 }
 function adderResult(card){
   const flags=Ic(card,"add").filter(([k])=>k.startsWith("cmdleg")||k==="bad"), name=o(card.n), slug=o(card.s);
-  return '<li data-adder-row="'+slug+'"><div class="sr ad-result"><button type="button" class="ad-inspect" data-a="adderinspect" data-s="'+slug+'" aria-label="Inspect '+name+'"><img src="'+o(searchCardThumbnail(card))+'" alt="" width="146" height="204" loading="lazy" decoding="async"><span class="sr-t"><b>'+name+'</b><small>'+o(card.tl)+' '+un(card.mc)+'</small><span class="flags">'+flags.map(([k,v])=>'<em class="'+k+'">'+o(v)+'</em>').join("")+'</span><small class="ad-membership">'+o(adderMembership(card))+'</small></span></button>'+cardQuickTrigger(card,"adder")+'<button type="button" class="ad-result-add" data-addpick="'+slug+'" aria-label="Choose a printing for '+name+'">'+m.plus+'</button></div></li>';
+  return '<li data-adder-row="'+slug+'"><div class="sr ad-result"><button type="button" class="ad-inspect" data-a="adderinspect" data-s="'+slug+'" aria-label="Inspect '+name+'"><img src="'+o(searchCardThumbnail(card))+'" alt="" width="146" height="204" loading="lazy" decoding="async"><span class="sr-t"><b>'+name+'</b><small>'+o(card.tl)+' '+un(card.mc)+'</small><span class="flags">'+flags.map(([k,v])=>'<em class="'+k+'">'+o(v)+'</em>').join("")+'</span><small class="ad-membership">'+o(adderMembership(card))+'</small></span>'+cardGridIndicators(isDeckGameChanger(card,E),card.fin?.length===1?card.fin[0]:null,{layout:"adder-card-indicators",gridOnly:true})+'</button>'+cardQuickTrigger(card,"adder")+'<button type="button" class="ad-result-add" data-addpick="'+slug+'" aria-label="Choose a printing for '+name+'">'+m.plus+'</button></div></li>';
 }
 function adderMembership(card){
   const count=Object.entries(b.qty).reduce((sum,[slug,n])=>sum+((slug===card.s||card.oid&&ee(slug)?.oid===card.oid)?n:0),0);
@@ -6929,7 +6940,7 @@ function overviewCommanderEntry(commanders,cover,deck){
     const preview=exactDeckCardPreview(card,printing);
     return '<button type="button" class="lay-card'+(index?' second':'')+'" data-card="'+o(card.s)+'" aria-label="Open '+o(card.n)+(changer?', Game Changer':'')+'">'+
       (preview?be(card,{source:preview.source,pri:!index,deckTile:true}):'<span class="commander-art-placeholder">'+o(card.n)+'</span>')+
-      (changer?gameChangerBadge():"")+'</button>';
+      cardGridIndicators(changer,printing?.finish||card.fin?.[0],{layout:"overview-card-indicators"})+'</button>';
   }).join("")+'</div>'+
     (cover?'<span id="herocredit" class="overview-art-credit">'+commanderRightsCredit(cover)+'</span>':"");
 }
@@ -7150,12 +7161,8 @@ function cd(){
       '</b><p>'+o(note.why)+'</p><small class="mut">'+o(status)+'</small></div></li>';
   }).join("")+'</ul></section>';
 }
-function deckGridFinish(card){
-  const finish=hn(card);
-  return finish==="foil"||finish==="etched"?Ne[finish]:"";
-}
 function Oi(e,t){var n=b.qty[e.s]||0,r=Sn(e),s=Fe(e),i=n>s,gameChanger=isDeckGameChanger(e,E);return'<div class="gc'+(n===0?" out":"")+'" id="g-'+e.s+'"><button class="open" data-card="'+e.s+'" aria-keyshortcuts="Shift+F10" aria-label="'+o(e.n)+(n>1?", "+n+" copies"+(i?", more than Commander allows":""):"")+(gameChanger?", Game Changer":"")+', open card detail">'+be(e,{thumb:1,deckTile:true})+'<span class="decklist-row-copy"><b>'+o(e.n)+'</b><small>'+
- decklistRowMetadata(e,n)+"</small></span></button>"+(n>0?cardQuickTrigger(e,"decklist"):"")+(n>1?'<span class="qb n'+(i?" bad":"")+'"'+(i?' title="'+o(e.n)+" has "+n+" copies. Keep "+(s===1?"one":s)+'."':"")+">"+(i?m.warn:"")+n+"\xD7</span>":"")+(r.length?'<span class="flag" title="'+o(r.join(". "))+'">'+(e.legal==="banned"?"Banned":fr(e)?"Not legal":"Off-color")+"</span>":"")+deckNewCardBadge(e.s,n)+(gameChanger?'<span class="gcb" title="Game Changer" aria-hidden="true">GC</span>':"")+'<span class="grid-finish"'+(deckGridFinish(e)?'':' hidden')+'>'+o(deckGridFinish(e))+'</span></div>'}
+ decklistRowMetadata(e,n)+"</small></span></button>"+(n>0?cardQuickTrigger(e,"decklist"):"")+(n>1?'<span class="qb n'+(i?" bad":"")+'"'+(i?' title="'+o(e.n)+" has "+n+" copies. Keep "+(s===1?"one":s)+'."':"")+">"+(i?m.warn:"")+n+"\xD7</span>":"")+(r.length?'<span class="flag" title="'+o(r.join(". "))+'">'+(e.legal==="banned"?"Banned":fr(e)?"Not legal":"Off-color")+"</span>":"")+deckNewCardBadge(e.s,n) +cardGridIndicators(gameChanger,hn(e),{layout:"deck-card-indicators",retainFinish:true})+'</div>'}
 function decklistRowMetadata(card,count){
   const printing=Va(card);
   return [count+"×",printing,hn(card)==="nonfoil"?Ne.nonfoil:""].filter(Boolean).map(o).join(" · ");
@@ -11639,9 +11646,11 @@ function wa(e,t){var n=document.getElementById("pkprev");if(n){var a,r=e.n,s;if(
   var url=Te(card);
   const finish=button?.parentElement.querySelector(".grid-finish");
   if(finish){
-    const label=deckGridFinish(card);
-    finish.textContent=label;
-    finish.hidden=!label;
+    const sparkle=cardGridFinishMarkup(hn(card));
+    finish.innerHTML=sparkle;
+    finish.hidden=!sparkle;
+    const indicators=finish.closest(".ec-card-grid-indicators");
+    if(indicators)indicators.hidden=!sparkle&&!indicators.querySelector(".ec-card-grid-gc");
   }
   const metadata=button?.querySelector(".decklist-row-copy small");
   if(metadata)metadata.innerHTML=decklistRowMetadata(card,b.qty[card.s]||0);
@@ -14117,6 +14126,10 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
   if(recommended)return directoryRecommendation(exact,key,image,matches);
   const title='<b>'+o(exact.n)+'</b>';
   const finish=directoryTileFinish(exact,!!printing);
+  // A browse preview with several available finishes has no selected finish.
+  const shownFinish=!exact.preview&&exact.fin?.length===1?exact.fin[0]:null;
+  const iconFinish=/^(foil|etched)$/.test(shownFinish||"");
+  const gridIndicators=!list?cardGridIndicators(isDeckGameChanger(exact,null),shownFinish,{layout:"directory-card-indicators"}):"";
   const lang=directoryMetadataText(exact.lang);
   const language=/^[a-z]{2,3}$/i.test(lang)&&lang.toLowerCase()!=="en"?lang.toUpperCase():"";
   const date=!magicPreview&&exact.preview?directoryReleaseLabel(exact.released):"";
@@ -14129,7 +14142,7 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
   const commanderNote=commanderRow?directoryCommanderNote(commanderRow):"";
   const fit=commanderNote?'<small class="directory-commander-note">'+o(commanderNote)+'</small>':
     match?'<span class="card-fit-line"><em class="fits1">Could fit '+o(match.deck.name.split(/[:,]/)[0])+'</em>'+(matches.length>1?'<span class="card-fit-count">+'+(matches.length-1)+' more</span>':"")+'</span>':"";
-  const printMeta=[(printing||magicPreview||magicMatch||commanderRow)&&set&&collector&&set+" #"+collector,!exact.preview&&finish,language].filter(Boolean).join(" · ");
+  const printMeta=[(printing||magicPreview||magicMatch||commanderRow)&&set&&collector&&set+" #"+collector,!exact.preview&&!iconFinish&&finish===Ne.nonfoil&&finish,language].filter(Boolean).join(" · ");
   const printLabel=printMeta?'<small class="directory-print-id">'+o(printMeta)+'</small>':"";
   const printDetails=printLabel+(released?'<small class="directory-print-id">Released '+o(released)+'</small>':"");
   const caption=list?'<span class="fr-t">'+title+'<small>'+o(edition)+(edition?' · ':"")+o(directoryLegalityText(exact))+'</small>'+(subtitle?'<small>'+o(subtitle)+'</small>':"")+(synergy?'<small class="up-browse-summary">'+o(synergy.oracle)+'</small>':"")+fit+
@@ -14139,7 +14152,7 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
     synergy?synergyBrowsePrice(exact):livePriceMarkup(exact,null,exact.fin?.[0],{directory:true}))+'</span>';
   const attr=synergy?'data-card="'+o(exact.s)+'" data-ctx="synergy" data-synergy-name="'+o(synergy.name)+
     '" aria-label="Open '+o(synergy.name)+'"':commanderRow?'data-a="commander-discover-detail" data-key="'+o(key)+'"':'data-cxpick="'+o(exact.s)+'" '+(magicPreview||magicMatch||magicLinked?'data-magic-preview-exact':magicPrinting?'data-magic-printing-exact':'data-directory-exact')+'="'+o(key)+'"';
-  const body='<span class="directory-card-art">'+image+'</span>'+caption+price;
+  const body='<span class="directory-card-art">'+image+'</span>'+gridIndicators+caption+price;
   const action='<button type="button" class="directory-card frow" '+attr+'>'+body+'</button>';
   return '<li class="fitem-row'+(magicPrinting?" printing-row":"")+'"'+((magicPreview||magicMatch||magicLinked)&&exact.feedId?' data-release-id="'+o(exact.feedId)+'" tabindex="-1"':"")+'>'+action+'</li>';
 }

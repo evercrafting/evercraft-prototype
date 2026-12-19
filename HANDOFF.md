@@ -1,3 +1,6 @@
+## Shared card grid indicators (#558)
+Use one finish and Game Changer presentation across applicable decks, the Overview command zone, directory-family grids and Add Cards. Put the indicator cluster and existing 44px actions below card images; retain NEW in a title-safe top-left gutter, and preserve exact finish wording in details/list metadata. No card data, original proceeds, thumbnails, printing selections, or quick-menu behavior changes.
+
 ## Restore complete cards after the commander illustration regression (#558)
 PR #649 applied a decorative artwork allowlist to interactive Commander cards and offered no full-card fallback on deck covers. Restore intact exact-printing card images to the Decklist and the Overview command zone. Home/Library try reviewed artwork, then display the same printing's unmodified full card with no crops. Overview/Decklist backgrounds use reviewed art only; the usable full cards remain visible. Fix the same saved-cover renderer and chooser mismatch without opening up unverified standalone artwork. Preserve all existing print, finish, commander and draft data. Title layout fix #651 remains intact.
 
