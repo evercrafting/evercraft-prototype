@@ -82,12 +82,18 @@ async function verify(device,engine,options){
  await page.locator('.profile-portrait').waitFor();
  await page.waitForFunction(()=>window.EvercraftAccount?.snapshot?.()?.state==='signed-in');
  await noStatus();
- await page.evaluate(()=>location.hash='#/account-friends');
+ // The regular router consumes raw hash changes before the Social listener;
+ // use the shipped drawer click and tab handlers rather than synthetic deep links.
  const social=page.locator('#staging-friends');
- await social.getByText('Rowan Gale',{exact:true}).first().waitFor();
+ await page.evaluate(()=>location.hash='#/home');
+ await page.getByRole('button',{name:/^Notifications/}).first().waitFor();
+ await page.locator('.bar [data-a="drawer"]').first().tap();
+ await page.locator('.drawer [data-staging-social="friends"]').tap();
+ try {await social.getByRole('button',{name:'Rowan Gale',exact:true}).waitFor();}
+ catch(e){console.error({hash:new URL(page.url()).hash,dialog:await social.evaluate(x=>({open:x.open,text:x.innerText.slice(0,2000)})),calls:calls.map(x=>x.action),exceptions});throw e;}
  assert(calls.some(p=>p.action==='friends.read'),'Fixture genuinely populated friends');
  await noStatus();
- await page.evaluate(()=>location.hash='#/account-messages');
+ await social.locator('button[data-view="messages"]').tap();
  await social.locator('.social-conversation-row').filter({hasText:'Rowan Gale'}).waitFor();
  assert(calls.some(p=>p.action==='messages.list'),'Fixture genuinely populated messages');
  await noStatus();
