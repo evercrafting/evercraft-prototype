@@ -40,3 +40,50 @@ jobs:
           export EVERCRAFT_QA_CHROMIUM="$(command -v google-chrome)"
           node tests/installed-social-full-screen.browser.cjs
           EVERCRAFT_SIGNIN_DEVICE="$EVERCRAFT_SOCIAL_DEVICE" node tests/installed-signout-brand.browser.cjs
+
+  product-regression:
+    # This is part of std-mobile in the existing release gate, not a separate approval.
+    # The candidate is tested without write permissions, accounts or production credentials.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: ['chromium', 'webkit']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned browser test tooling
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/product-browser" --no-audit --no-fund playwright@1.56.1
+          if [ "$ENGINE" = webkit ]; then
+            "$RUNNER_TEMP/product-browser/node_modules/.bin/playwright" install --with-deps webkit
+          else
+            command -v google-chrome
+          fi
+      - name: Execute critical product regressions on the exact candidate
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/product-browser/node_modules/playwright"
+          export EVERCRAFT_QA_CHROMIUM="$(command -v google-chrome)"
+          export EC_ART_TEST_WIDTH=390
+          node tests/commander-reviewed-art.browser.cjs
+          node tests/commander-artwork-catalog.browser.cjs
+          node tests/card-grid-indicators.browser.cjs
+          node tests/deck-commander-actions.browser.cjs
+          node tests/installed-window-bottom.browser.cjs
+          node tests/shared-sheet-close.browser.cjs
+          node tests/deck-hero-name-width.browser.cjs
+          if [ "$EVERCRAFT_QA_ENGINE" = chromium ]; then
+            EC_DESKTOP=1 node tests/card-grid-indicators.browser.cjs
+          fi
