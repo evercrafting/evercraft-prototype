@@ -64,18 +64,15 @@ jobs:
         run: |
           set -euo pipefail
           npm install --prefix "$RUNNER_TEMP/product-browser" --no-audit --no-fund playwright@1.56.1
-          if [ "$ENGINE" = webkit ]; then
-            "$RUNNER_TEMP/product-browser/node_modules/.bin/playwright" install --with-deps webkit
-          else
-            command -v google-chrome
-          fi
+          "$RUNNER_TEMP/product-browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
       - name: Execute critical product regressions on the exact candidate
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/product-browser/node_modules/playwright"
-          export EVERCRAFT_QA_CHROMIUM="$(command -v google-chrome)"
+          # Use the browser revision shipped for pinned Playwright, not a drifting runner Chrome.
+          unset EVERCRAFT_QA_CHROMIUM EC_WEBKIT WEBKIT_BIN EVERCRAFT_QA_WEBKIT || true
           export EC_ART_TEST_WIDTH=390
           node tests/commander-reviewed-art.browser.cjs
           node tests/commander-artwork-catalog.browser.cjs
