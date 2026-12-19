@@ -1,0 +1,51 @@
+# One-shot recovery acceptance only. No deployment, secrets, or production requests.
+name: Combined recovery browser acceptance
+on:
+  push:
+    branches: [pipeline/recovery-combined-browser-ce0d383e]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+        test: [backup, notifications]
+    env:
+      EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+      EVERCRAFT_NOTIFY_ENGINE: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ce0d383e980c7600fb2a55a26e2f55676bbd615e
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact combined source
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "ce0d383e980c7600fb2a55a26e2f55676bbd615e"
+          test "$(git rev-parse HEAD^{tree})" = "f5ea1354957b77494eb94941a8b8da83b4a60b1f"
+          test -z "$(git status --porcelain)"
+      - name: Install pinned existing test runner
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/recovery-browser" --no-audit --no-fund playwright@1.56.1
+          echo "EVERCRAFT_PLAYWRIGHT=$RUNNER_TEMP/recovery-browser/node_modules/playwright" >> "$GITHUB_ENV"
+          if [[ "$EVERCRAFT_QA_ENGINE" == webkit ]]; then
+            "$RUNNER_TEMP/recovery-browser/node_modules/.bin/playwright" install --with-deps webkit
+          else
+            chrome="$(command -v google-chrome)"
+            test -x "$chrome"
+            echo "EVERCRAFT_QA_CHROMIUM=$chrome" >> "$GITHUB_ENV"
+          fi
+      - name: Synthetic private deck file restore
+        if: matrix.test == 'backup'
+        run: node tests/browser-backup-native-fixture.browser.cjs
+      - name: Synthetic notifications gesture journey
+        if: matrix.test == 'notifications'
+        run: node tests/notifications-center.browser.cjs
