@@ -5796,13 +5796,6 @@ dialog:is(.discovery-deck-selector,.feedback-review) button.ec-sheet-close{
 .dtile > .deck-cover-unavailable svg{width:24px;height:24px}
 .deck-cover-unavailable[hidden]{display:none}
 
-/* A cover fallback is the complete printed card, never a cropped backdrop. */
-.deck-cover-card-fallback[hidden],.deck-cover-card-fallback > [hidden]{display:none!important}
-.dtile > .deck-cover-card-fallback{position:absolute;inset:7% 18% 30%;z-index:0;display:grid;place-items:center;pointer-events:none}
-.dtile > .deck-cover-card-fallback > .deck-cover-unavailable{display:grid;justify-items:center;gap:8px;color:var(--muted);font-size:.75rem}
-.deck-cover-card-fallback .deck-cover-full-card{display:block;width:100%;height:100%;max-height:100%;min-height:0;object-fit:contain;filter:none}
-.recent-deck-art > .deck-cover-card-fallback{position:absolute;inset:0;display:block;pointer-events:none}
-.recent-deck-art > .deck-cover-card-fallback > .recent-deck-placeholder{display:grid;width:100%;height:100%}
 
 /* Shared display-only status rail; never position a status over printed art. */
 .ec-card-grid-indicators{--card-status-gold:#cdb98c;display:flex;align-items:center;justify-content:flex-start;gap:4px;min-width:0;min-height:20px}
@@ -5856,3 +5849,19 @@ dialog:is(.discovery-deck-selector,.feedback-review) button.ec-sheet-close{
 @media(max-width:318px){
   .adder[data-ad-layout=grid] .srl{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Shared presentation fallback, made from existing graphite and deck colors.
+   Never use a full card scan as a decorative hero or cover. */
+:is(.deck-tile-art,.lay-art,.decklist-commander-art,.recent-deck-art,.discovery-deck-thumb).deck-artwork-backdrop{
+  background:
+    radial-gradient(ellipse at 65% 10%,rgba(var(--deck-rgb,120,130,141),.32),transparent 68%),
+    radial-gradient(ellipse at 25% 82%,rgba(var(--deck-rgb,120,130,141),.15),transparent 72%),
+    linear-gradient(155deg,var(--panel),var(--bg) 92%);
+}
+.deck-tile-art.deck-artwork-backdrop:not(:has(> img:not([data-deck-art-failed]))){min-height:100%}
+.lay-art.deck-artwork-backdrop:not(:has(> img:not([data-deck-art-failed]))){height:min(62cqw,330px)}
+img[data-deck-art-failed]{visibility:hidden}
+.dtile:not(:has(img[data-deck-decoration]:not([data-deck-art-failed]))) .dt-cr,
+.recent-deck:has(img[data-deck-art-failed]) .recent-deck-name [data-commander-rights],
+.list-chrome:has(img[data-deck-art-failed]) #decklist-cover-rights,
+.lay:has(img[data-deck-art-failed]) #herocredit{visibility:hidden}
