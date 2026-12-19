@@ -3333,27 +3333,27 @@ function deckUsesAutomaticCover(deck){
 // may be used on these decorative surfaces. An exact ID is not a rights grant.
 const reviewedCommanderArt=new Map([
   ["bbd9aba4-6db6-417b-8515-5617f0acdc9b",Object.freeze({
-    slug:"ghoulcaller-gisa",artist:"Karla Ortiz",rights:"© Wizards of the Coast LLC",
+    slug:"ghoulcaller-gisa",oracleId:"0dd894cb-1968-471c-af08-ea7ec5ce8428",artist:"Karla Ortiz",rights:"© Wizards of the Coast LLC",
     source:"https://cards.scryfall.io/art_crop/front/b/b/bbd9aba4-6db6-417b-8515-5617f0acdc9b.jpg"
   })],
   ["909e62fa-4585-495e-812b-5df56af24610",Object.freeze({
-    slug:"ghoulcaller-gisa",artist:"Miguel Mercado",rights:"© Wizards of the Coast LLC",
+    slug:"ghoulcaller-gisa",oracleId:"0dd894cb-1968-471c-af08-ea7ec5ce8428",artist:"Miguel Mercado",rights:"© Wizards of the Coast LLC",
     source:"https://cards.scryfall.io/art_crop/front/9/0/909e62fa-4585-495e-812b-5df56af24610.jpg"
   })],
   ["bae077bd-fc8d-44d7-8c75-8dc8699c168e",Object.freeze({
-    slug:"giada-font-of-hope",artist:"Eric Deschamps",rights:"© Wizards of the Coast LLC",
+    slug:"giada-font-of-hope",oracleId:"48e6d3d8-2f27-4017-acdd-40bce8cdbc02",artist:"Eric Deschamps",rights:"© Wizards of the Coast LLC",
     source:"https://cards.scryfall.io/art/front/b/a/bae077bd-fc8d-44d7-8c75-8dc8699c168e.webp"
   })],
   ["18092f68-b96e-4084-9eba-b240d2195d81",Object.freeze({
-    slug:"adeline-resplendent-cathar",artist:"Bryan Sola",rights:"© Wizards of the Coast LLC",
+    slug:"adeline-resplendent-cathar",oracleId:"38515f89-348b-4cf3-b7bd-1f6fe4ce2fba",artist:"Bryan Sola",rights:"© Wizards of the Coast LLC",
     source:"https://cards.scryfall.io/art/front/1/8/18092f68-b96e-4084-9eba-b240d2195d81.webp"
   })],
   ["a0cc9eaf-c8d9-4da2-8fd8-8d423a02a3a8",Object.freeze({
-    slug:"kaalia-of-the-vast",artist:"Michael Komarck",rights:"© Wizards of the Coast LLC",
+    slug:"kaalia-of-the-vast",oracleId:"cb8d80c9-ed58-4f2d-aa8c-c383370c7f1a",artist:"Michael Komarck",rights:"© Wizards of the Coast LLC",
     source:"https://cards.scryfall.io/art/front/a/0/a0cc9eaf-c8d9-4da2-8fd8-8d423a02a3a8.webp"
   })],
   ["ee0d41b3-42ce-4645-96c9-baab109033ef",Object.freeze({
-    slug:"skithiryx-the-blight-dragon",artist:"Kekai Kotaki",rights:"© Wizards of the Coast LLC",
+    slug:"skithiryx-the-blight-dragon",oracleId:"daf6c421-e7f7-4fc6-967c-65f4ab96fcfd",artist:"Kekai Kotaki",rights:"© Wizards of the Coast LLC",
     source:"https://cards.scryfall.io/art/front/e/e/ee0d41b3-42ce-4645-96c9-baab109033ef.webp"
   })]
 ]);
@@ -3375,14 +3375,36 @@ const reviewedIdenticalCommanderPrints=new Map([
   // Gisa (Ortiz), illustration 3bf559f0-8cfa-48a1-973c-7a8f3c67d4b0.
   ["44d7906e-8a89-4644-acb5-46fbe97ab39f","bbd9aba4-6db6-417b-8515-5617f0acdc9b"],
   ["5219ed86-eb4e-43f5-9c75-f3b24abe42a5","bbd9aba4-6db6-417b-8515-5617f0acdc9b"],
-  ["0bcba8d3-725b-49f9-8281-eafac15208c5","bbd9aba4-6db6-417b-8515-5617f0acdc9b"]
+  ["0bcba8d3-725b-49f9-8281-eafac15208c5","bbd9aba4-6db6-417b-8515-5617f0acdc9b"],
+  // Michael Komarck; 3525ad2c-4be9-4e94-8f42-297667a38d2e; verified paper fronts only.
+  ["93f6631f-f3a6-4d3c-8618-4b4ab4e82483","a0cc9eaf-c8d9-4da2-8fd8-8d423a02a3a8"], // 2X2/235
+  ["5c509c36-43a8-454e-80fc-321f41981049","a0cc9eaf-c8d9-4da2-8fd8-8d423a02a3a8"], // CMA/180
+  ["576a670d-4efd-498b-8c53-eda6e18868a4","a0cc9eaf-c8d9-4da2-8fd8-8d423a02a3a8"], // 2X2/511
+  ["23ac8d69-dd92-43b2-b42b-a0ca97105f0e","a0cc9eaf-c8d9-4da2-8fd8-8d423a02a3a8"], // CM1/9
+  // Eric Deschamps; 4f88c62c-17fd-4e15-a51a-2d93ef2109d5; verified paper fronts only.
+  ["8ced9f9b-2d20-41ed-90ff-5b37959a0b3b","bae077bd-fc8d-44d7-8c75-8dc8699c168e"], // PSNC/14P
+  ["1e1113c6-1fbf-4242-8908-cbf2d8585661","bae077bd-fc8d-44d7-8c75-8dc8699c168e"], // PSNC/14S
+  // Kekai Kotaki; 71c6560f-0c3f-4272-80b1-66c8a6117290; verified paper fronts only.
+  ["28b3bba9-4140-4a01-a270-8da5aaab1b59","ee0d41b3-42ce-4645-96c9-baab109033ef"], // MUL/147Z
+  // Karla Ortiz; 3bf559f0-8cfa-48a1-973c-7a8f3c67d4b0; verified paper fronts only.
+  ["be470fff-5feb-407d-a917-150f8d741e2d","bbd9aba4-6db6-417b-8515-5617f0acdc9b"], // PLST/CMM-161
+  // Bryan Sola; 16897819-930c-47ba-acab-6a07940f077d; verified paper fronts only.
+  ["1de30c12-2011-495a-be25-f7a46b23e142","18092f68-b96e-4084-9eba-b240d2195d81"], // TDC/108
+  ["dd95d377-a61e-4b62-a883-ed491c48da15","18092f68-b96e-4084-9eba-b240d2195d81"], // MOC/167
+  ["0b883558-b550-4654-ad1e-dc363b88dc6e","18092f68-b96e-4084-9eba-b240d2195d81"], // PLST/MID-1
+  ["b615facd-6276-4896-bdf6-e5c006f55c5f","18092f68-b96e-4084-9eba-b240d2195d81"], // PMID/1P
+  ["eb9dc996-a3d6-4b7c-82e4-d210fe35686f","18092f68-b96e-4084-9eba-b240d2195d81"], // PMID/1S
 ]);
 function reviewedCommanderIllustration(card,printing){
   const rawId=printing?.id||(!printing&&card?.sid);
   const id=typeof rawId==="string"?rawId.toLowerCase():null;
   const sourceId=reviewedIdenticalCommanderPrints.get(id)||id;
   const art=reviewedCommanderArt.get(sourceId);
-  if(!art||card?.s!==art.slug||card.lang&&card.lang!=="en")return null;
+  const oracle=card?.oid||card?.oracle_id;
+  const face=printing?.face;
+  if(!art||card?.s!==art.slug||(oracle&&oracle!==art.oracleId)||
+    (card.lang&&card.lang!=="en")||(printing?.lang&&printing.lang!=="en")||
+    (face!=null&&face!==0&&face!=="front"))return null;
   // If the stored rendition is present, it must still identify the selected
   // front printing, not a back face or a different hand-entered URL.
   const selectedSource=sourceId===id?art:{source:We(id,"art_crop")};
