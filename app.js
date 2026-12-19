@@ -350,7 +350,7 @@ function warmDeckArt(deck,count){
     return useThumb&&responsiveCardTile(card,url)?Is(url):url;
   });
   Zn([...new Set(urls)]);
-  if(deck===E)Zn([...new Set(cards.slice(0,9).map(card=>Te(card,true,deck)))]);
+  // Full-size print assets load on explicit Viewer intent, not before paint.
 }
 var Ne={nonfoil:"Non-foil",foil:"Foil",etched:"Etched"};function Va(e){var t=ge(e);return t?t.set_name+" \xB7 #"+t.cn+(t.finish!=="nonfoil"?" \xB7 "+Ne[t.finish]:""):(e.setName||e.set)+" \xB7 #"+e.cn+(e.fin&&e.fin[0]&&e.fin[0]!=="nonfoil"?" \xB7 "+Ne[e.fin[0]]:"")}function hn(e){var t=ge(e);return t?t.finish:e.fin&&e.fin[0]||"nonfoil"}function hl(e,t){
   const printing=t||ge(e);
@@ -384,7 +384,12 @@ function $a(card,printing,id){
   const label=exact?"View this printing on TCGplayer":"Search TCGplayer for "+name;
   return '<a class="tcgi" '+(id?'id="'+id+'" ':"")+'href="'+o(url)+'" target="_blank" rel="noopener noreferrer" data-tcg="'+o(exact?.id||"")+'" title="'+o(label)+'" aria-label="'+o(label)+'">'+m.tcg+"</a>";
 }
-function vl(e,t,n,a,r,s){return'<div class="prc"><span class="prc-r">'+$a(e,t,r)+(n===false?Ss(null,!1,a):livePriceMarkup(e,t||ge(e),a==="vprice"?hn(e):null,{tag:"b",id:a,split:a==="vprice"}))+"</span>"+(s?"<small>"+s+"</small>":"")+"</div>"}function Rt(e){if(e=e||E,!e)return{art:"",artist:"",col:ye};if(e.kind==="showcase")return{art:e.art,artist:e.artist,col:e.col};var t=e.cover;if(t)return{art:t.art,artist:t.artist,col:t.col,cover:!0,label:t.n};var n=e.cmd[0],a=e.pr[n];if(a){var r=(N.cmdPrints||{})[a.id];return{art:a.art||r&&r.art,artist:a.artist,col:r&&r.col||a.col||e.col||N.colors[n]||ye}}if(n==="gandalf-the-white")return{art:"img/gandalf-the-white-art.webp",artist:N.gcArtist,col:N.colors[n]||e.col||ye};if(n==="kaalia-of-the-vast")return{art:e.art||"img/kaalia-of-the-vast-art.webp",artist:e.artist||(N.other["Kaalia of the Vast"]||{}).artist,col:e.col||N.colors[n]||ye};if(n==="ghoulcaller-gisa")return{art:e.art||"img/ghoulcaller-gisa-art.webp",artist:e.artist||(N.other["Ghoulcaller Gisa"]||{}).artist,col:e.col||N.colors[n]||ye};if(e.art)return{art:e.art,artist:e.artist,col:e.col||N.colors[n]||ye};var s=ee(n);return{art:s&&s.remote?s.remote.art:"",artist:s?s.artist:"",col:e.col||N.colors[n]||ye}}function Ka(){var e=Rt(E);return{art:e.art,artist:e.artist,col:e.col||ye,cover:e.cover,label:e.label}}function qs(e){var t=Rt(e);return(!t.col||t.col===ye)&&t.art&&!e._colReq&&e.kind!=="showcase"&&(e._colReq=1,Ds(deckTileImage(t.art,true,e.cmd?.[0])).then(function(n){if(h.decks[e.id]!==e||Rt(e).art!==t.art){delete e._colReq;return}e.col=n;P();var tile=document.getElementById("dt-"+e.id);if(tile)tile.style.cssText=Ja({col:n});var dot=M.base==="home"&&e.id===Mn()&&document.querySelector(".resume-l i");if(dot)dot.style.background=n})),t.col||ye}function gl(e){return[1,3,5].map(function(t){return parseInt(e.substr(t,2),16)}).join(",")}function bl(e){return"#"+[1,3,5].map(function(t){var n=parseInt(e.substr(t,2),16);return n=Math.round(n+(255-n)*.5),("0"+n.toString(16)).slice(-2)}).join("")}function Ja(e){return"--deck:"+e.col+";--deck-rgb:"+gl(e.col)+";--deck-ink:"+bl(e.col)}function Jn(e,t,n,a){e=Math.max(0,Math.min(100,Number(e)||0));var r=t/2,s=(t-n)/2,i=n,l='<svg class="ring-svg" width="'+t+'" height="'+t+'" viewBox="0 0 '+t+" "+t+'" aria-hidden="true"><circle cx="'+r+'" cy="'+r+'" r="'+s+'" fill="none" stroke="#333d47" stroke-width="'+i+'"/>';function c(oe){return[parseInt(oe.slice(1,3),16),parseInt(oe.slice(3,5),16),parseInt(oe.slice(5,7),16)]}function u(oe,Be,It){return It=Math.max(0,Math.min(1,It)),"rgb("+oe.map(function(_a,Wn){return Math.round(_a+(Be[Wn]-_a)*It)}).join(",")+")"}var d=c("#B81A79"),f=c("#F452A2"),p=c("#FF9BC7");function y(oe){return oe<=.58?u(d,f,oe/.58):u(f,p,(oe-.58)/.42)}function v(oe){var Be=oe*2*Math.PI;return[r+s*Math.sin(Be),r-s*Math.cos(Be)]}var g="";if(e>0)for(var w=Math.max(8,Math.round(e*.72)),k=.55/w*(e/100),C=0;C<w;C++){var x=C/w,T=(C+1)/w,z=Math.max(0,x*e/100-(C>0?k:0)),J=Math.min(e/100,T*e/100+(C<w-1?k:0)),fe=v(z),pe=v(J),Pe=J-z>.5?1:0,ht=C===0||C===w-1?"round":"butt";g+='<path d="M '+fe[0].toFixed(3)+" "+fe[1].toFixed(3)+" A "+s+" "+s+" 0 "+Pe+" 1 "+pe[0].toFixed(3)+" "+pe[1].toFixed(3)+'" fill="none" stroke="'+y((x+T)/2)+'" stroke-width="'+i+'" stroke-linecap="'+ht+'"/>'}return'<span class="ring'+(e<=0?" empty":"")+'" style="--sz:'+t+"px;--sw:"+i+"px;width:"+t+"px;height:"+t+'px" aria-hidden="true">'+l+g+"</svg></span>"}function yl(e,t,n){e/=255,t/=255,n/=255;var a=Math.max(e,t,n),r=Math.min(e,t,n),s=(a+r)/2,i=0,l=0;if(a!==r){var c=a-r;l=s>.5?c/(2-a-r):c/(a+r),i=a===e?(t-n)/c+(t<n?6:0):a===t?(n-e)/c+2:(e-t)/c+4,i/=6}return[i,s,l]}function kl(e,t,n){function a(i,l,c){return c<0&&(c+=1),c>1&&(c-=1),c<1/6?i+(l-i)*6*c:c<.5?l:c<2/3?i+(l-i)*(2/3-c)*6:i}var r=t<.5?t*(1+n):t+n-t*n,s=2*t-r;return"#"+[a(s,r,e+1/3),a(s,r,e),a(s,r,e-1/3)].map(function(i){return("0"+Math.round(i*255).toString(16)).slice(-2)}).join("").toUpperCase()}function Ds(e){return new Promise(function(t){var n=new Image;n.crossOrigin="anonymous",n.onload=function(){try{var a=60,r=44,s=document.createElement("canvas");s.width=a,s.height=r;var i=s.getContext("2d");i.drawImage(n,0,0,a,r);for(var l=i.getImageData(0,0,a,r).data,c={},u=0;u<l.length;u+=4){var d=(l[u]>>5)+"-"+(l[u+1]>>5)+"-"+(l[u+2]>>5),f=c[d]||(c[d]=[0,0,0,0]);f[0]+=l[u],f[1]+=l[u+1],f[2]+=l[u+2],f[3]++}var p=null,y=a*r;for(var v in c){var g=c[v];if(!(g[3]/y<.02)){var w=yl(g[0]/g[3],g[1]/g[3],g[2]/g[3]),k=Math.sqrt(g[3]/y)*w[2]*w[2]*(w[1]>.15&&w[1]<.85?1:.2);(!p||k>p[0])&&(p=[k,w])}}t(p?kl(p[1][0],.62,Math.min(Math.max(p[1][2],.45),.72)):ye)}catch(C){t(ye)}},n.onerror=function(){t(ye)},n.src=e})}function Xn(e){[].forEach.call((e||document).querySelectorAll(".fit[data-fit]"),function(t){t.style.fontSize="";for(var n=+t.dataset.fit,a=parseFloat(getComputedStyle(t).fontSize),r=0;t.getBoundingClientRect().width>n&&a>9&&r++<40;)a-=.5,t.style.fontSize=a+"px"})}document.fonts&&document.fonts.ready&&document.fonts.ready.then(function(){Xn()});var I={},st={},Me={},Ye={},Xa=[],vn=0,js=4,gn=null;var readyArtwork=new Map();
+function vl(e,t,n,a,r,s){return'<div class="prc"><span class="prc-r">'+$a(e,t,r)+(n===false?Ss(null,!1,a):livePriceMarkup(e,t||ge(e),a==="vprice"?hn(e):null,{tag:"b",id:a,split:a==="vprice"}))+"</span>"+(s?"<small>"+s+"</small>":"")+"</div>"}function Rt(e){if(e=e||E,!e)return{art:"",artist:"",col:ye};if(e.kind==="showcase")return{art:e.art,artist:e.artist,col:e.col};var t=e.cover;if(t)return{art:t.art,artist:t.artist,col:t.col,cover:!0,label:t.n};var n=e.cmd[0],a=e.pr[n];if(a){var r=(N.cmdPrints||{})[a.id];return{art:a.art||r&&r.art,artist:a.artist,col:r&&r.col||a.col||e.col||N.colors[n]||ye}}if(n==="gandalf-the-white")return{art:"img/gandalf-the-white-art.webp",artist:N.gcArtist,col:N.colors[n]||e.col||ye};if(n==="kaalia-of-the-vast")return{art:e.art||"img/kaalia-of-the-vast-art.webp",artist:e.artist||(N.other["Kaalia of the Vast"]||{}).artist,col:e.col||N.colors[n]||ye};if(n==="ghoulcaller-gisa")return{art:e.art||"img/ghoulcaller-gisa-art.webp",artist:e.artist||(N.other["Ghoulcaller Gisa"]||{}).artist,col:e.col||N.colors[n]||ye};if(e.art)return{art:e.art,artist:e.artist,col:e.col||N.colors[n]||ye};var s=ee(n);return{art:s&&s.remote?s.remote.art:"",artist:s?s.artist:"",col:e.col||N.colors[n]||ye}}function Ka(){var e=Rt(E);return{art:e.art,artist:e.artist,col:e.col||ye,cover:e.cover,label:e.label}}function qs(deck){
+  // Keep an existing saved palette. Never fetch a print just to paint a fallback,
+  // and never write deck state because an image rendered.
+  const known=Rt(deck).col;
+  return /^#[a-f0-9]{6}$/i.test(known||"")?known:ye;
+}function gl(e){return[1,3,5].map(function(t){return parseInt(e.substr(t,2),16)}).join(",")}function bl(e){return"#"+[1,3,5].map(function(t){var n=parseInt(e.substr(t,2),16);return n=Math.round(n+(255-n)*.5),("0"+n.toString(16)).slice(-2)}).join("")}function Ja(e){return"--deck:"+e.col+";--deck-rgb:"+gl(e.col)+";--deck-ink:"+bl(e.col)}function Jn(e,t,n,a){e=Math.max(0,Math.min(100,Number(e)||0));var r=t/2,s=(t-n)/2,i=n,l='<svg class="ring-svg" width="'+t+'" height="'+t+'" viewBox="0 0 '+t+" "+t+'" aria-hidden="true"><circle cx="'+r+'" cy="'+r+'" r="'+s+'" fill="none" stroke="#333d47" stroke-width="'+i+'"/>';function c(oe){return[parseInt(oe.slice(1,3),16),parseInt(oe.slice(3,5),16),parseInt(oe.slice(5,7),16)]}function u(oe,Be,It){return It=Math.max(0,Math.min(1,It)),"rgb("+oe.map(function(_a,Wn){return Math.round(_a+(Be[Wn]-_a)*It)}).join(",")+")"}var d=c("#B81A79"),f=c("#F452A2"),p=c("#FF9BC7");function y(oe){return oe<=.58?u(d,f,oe/.58):u(f,p,(oe-.58)/.42)}function v(oe){var Be=oe*2*Math.PI;return[r+s*Math.sin(Be),r-s*Math.cos(Be)]}var g="";if(e>0)for(var w=Math.max(8,Math.round(e*.72)),k=.55/w*(e/100),C=0;C<w;C++){var x=C/w,T=(C+1)/w,z=Math.max(0,x*e/100-(C>0?k:0)),J=Math.min(e/100,T*e/100+(C<w-1?k:0)),fe=v(z),pe=v(J),Pe=J-z>.5?1:0,ht=C===0||C===w-1?"round":"butt";g+='<path d="M '+fe[0].toFixed(3)+" "+fe[1].toFixed(3)+" A "+s+" "+s+" 0 "+Pe+" 1 "+pe[0].toFixed(3)+" "+pe[1].toFixed(3)+'" fill="none" stroke="'+y((x+T)/2)+'" stroke-width="'+i+'" stroke-linecap="'+ht+'"/>'}return'<span class="ring'+(e<=0?" empty":"")+'" style="--sz:'+t+"px;--sw:"+i+"px;width:"+t+"px;height:"+t+'px" aria-hidden="true">'+l+g+"</svg></span>"}function yl(e,t,n){e/=255,t/=255,n/=255;var a=Math.max(e,t,n),r=Math.min(e,t,n),s=(a+r)/2,i=0,l=0;if(a!==r){var c=a-r;l=s>.5?c/(2-a-r):c/(a+r),i=a===e?(t-n)/c+(t<n?6:0):a===t?(n-e)/c+2:(e-t)/c+4,i/=6}return[i,s,l]}function kl(e,t,n){function a(i,l,c){return c<0&&(c+=1),c>1&&(c-=1),c<1/6?i+(l-i)*6*c:c<.5?l:c<2/3?i+(l-i)*(2/3-c)*6:i}var r=t<.5?t*(1+n):t+n-t*n,s=2*t-r;return"#"+[a(s,r,e+1/3),a(s,r,e),a(s,r,e-1/3)].map(function(i){return("0"+Math.round(i*255).toString(16)).slice(-2)}).join("").toUpperCase()}function Xn(e){[].forEach.call((e||document).querySelectorAll(".fit[data-fit]"),function(t){t.style.fontSize="";for(var n=+t.dataset.fit,a=parseFloat(getComputedStyle(t).fontSize),r=0;t.getBoundingClientRect().width>n&&a>9&&r++<40;)a-=.5,t.style.fontSize=a+"px"})}document.fonts&&document.fonts.ready&&document.fonts.ready.then(function(){Xn()});var I={},st={},Me={},Ye={},Xa=[],vn=0,js=4,gn=null;var readyArtwork=new Map();
 const recoveredPrintingArt=new Map(),printingArtRecovery=new Map();
 // Select by actual physical pixel demand. Small sources are only suitable
 // for compact controls, never as the default for a larger card surface.
@@ -461,8 +466,7 @@ function preloadImportedDeckArt(deck){
     const current=image(card);
     return bn(current,true).catch(()=>recoverPrintingArtwork(current,deck.pr?.[card.s]?.id||card.sid));
   });
-  // The rest can warm progressively without delaying the import or saturating the connection.
-  Zn([...new Set(cards.slice(9).map(image))]);
+  // Offscreen cards start through the Decklist's lazy image elements, not the import request queue.
   return new Promise(resolve=>{
     const deadline=setTimeout(resolve,900);
     Promise.allSettled(visible).then(()=>{clearTimeout(deadline);resolve()});
@@ -3325,31 +3329,6 @@ function ct(){var e=document.querySelector(".drawer");document.querySelectorAll(
 function deckUsesAutomaticCover(deck){
   return deck.kind!=="showcase"&&!deck.cover;
 }
-function deckCoverSource(deck,art=Rt(deck).art){
-  if(!deckUsesAutomaticCover(deck))return art||"";
-  const commander=deck.cmd?.[0],printing=deck.pr?.[commander];
-  if(exactArtworkPrinting(printing?.id)){
-    const id=printing.id.toLowerCase(),identity=source=>window.ECCommanderFraming?.artKey(source)?.split(":")[1];
-    const illustration=window.ECCommanderFraming?.sameIllustrationSource(id);
-    if(illustration)return illustration;
-    const original=window.EC5FullCommanderIllustration?.(id)||(N.cmdPrints||{})[id]?.art;
-    // These bundled exact originals are full art-only provider renditions, not tile crops.
-    if(identity(printing.art)===id&&printing.art.includes("/art/"))return printing.art;
-    if(original)return original;
-    // Only accept an image from the exact printing's art-only source. Never use
-    // the full card scan, the previous printing, or the generated tile artwork.
-    if(identity(printing.art)===id)return printing.art;
-    if(identity(art)===id)return art;
-    return We(id,"art_crop");
-  }
-  const known=ee(commander),framing=window.ECCommanderFraming;
-  const sharedIllustration=framing?.sameIllustrationSource(framing.artKey(art)?.split(":")[1]||(!art?known?.sid:null));
-  if(sharedIllustration)return sharedIllustration;
-  if(!art){
-    if(exactArtworkPrinting(known?.sid))return We(known.sid,"art_crop");
-  }
-  return art||"";
-}
 // EC-L02/03 (#109): only pre-existing, verified first-party art-only sources
 // may be used on these decorative surfaces. An exact ID is not a rights grant.
 const reviewedCommanderArt=new Map([
@@ -3360,13 +3339,29 @@ const reviewedCommanderArt=new Map([
   ["909e62fa-4585-495e-812b-5df56af24610",Object.freeze({
     slug:"ghoulcaller-gisa",artist:"Miguel Mercado",rights:"© Wizards of the Coast LLC",
     source:"https://cards.scryfall.io/art_crop/front/9/0/909e62fa-4585-495e-812b-5df56af24610.jpg"
+  })],
+  ["bae077bd-fc8d-44d7-8c75-8dc8699c168e",Object.freeze({
+    slug:"giada-font-of-hope",artist:"Eric Deschamps",rights:"© Wizards of the Coast LLC",
+    source:"https://cards.scryfall.io/art/front/b/a/bae077bd-fc8d-44d7-8c75-8dc8699c168e.webp"
+  })],
+  ["18092f68-b96e-4084-9eba-b240d2195d81",Object.freeze({
+    slug:"adeline-resplendent-cathar",artist:"Bryan Sola",rights:"© Wizards of the Coast LLC",
+    source:"https://cards.scryfall.io/art/front/1/8/18092f68-b96e-4084-9eba-b240d2195d81.webp"
+  })],
+  ["a0cc9eaf-c8d9-4da2-8fd8-8d423a02a3a8",Object.freeze({
+    slug:"kaalia-of-the-vast",artist:"Michael Komarck",rights:"© Wizards of the Coast LLC",
+    source:"https://cards.scryfall.io/art/front/a/0/a0cc9eaf-c8d9-4da2-8fd8-8d423a02a3a8.webp"
+  })],
+  ["ee0d41b3-42ce-4645-96c9-baab109033ef",Object.freeze({
+    slug:"skithiryx-the-blight-dragon",artist:"Kekai Kotaki",rights:"© Wizards of the Coast LLC",
+    source:"https://cards.scryfall.io/art/front/e/e/ee0d41b3-42ce-4645-96c9-baab109033ef.webp"
   })]
 ]);
 function reviewedCoverSource(source,art){
   if(typeof source!=="string"||!art)return false;
   const [path,stamp,...tail]=source.split("?");
-  return (path===art.source||path===art.source.replace("/art_crop/","/art/"))&&
-    !tail.length&&(stamp===undefined||/^\d{1,15}$/.test(stamp));
+  const rendition=uri=>uri.replace("/art_crop/","/art/").replace(/\.(?:jpg|webp)$/,".art-rendition");
+  return rendition(path)===rendition(art.source)&&!tail.length&&(stamp===undefined||/^\d{1,15}$/.test(stamp));
 }
 function reviewedCommanderIllustration(card,printing){
   const id=printing?.id||(!printing&&card?.sid),art=reviewedCommanderArt.get(typeof id==="string"?id.toLowerCase():null);
@@ -3375,24 +3370,20 @@ function reviewedCommanderIllustration(card,printing){
   return !printing?.art||reviewedCoverSource(printing.art,art)?art:null;
 }
 function deckCommanderCoverPresentation(deck){
-  if(deck.kind==="showcase")return null;
-  if(deck.cover){
-    // Restore only the selected, reviewed asset. Never reinterpret a different
-    // saved card or rewrite legacy covers that remain unavailable.
-    for(const art of reviewedCommanderArt.values())
-      if((!deck.cover.s||deck.cover.s===art.slug)&&reviewedCoverSource(deck.cover.art,art))return art;
-    return null;
-  }
-  const slug=deck.cmd?.[0];
-  return reviewedCommanderIllustration(ee(slug),deck.pr?.[slug]);
-}
-function deckCoverUnavailable(hidden=false){
-  return '<span class="deck-cover-unavailable"'+(hidden?' hidden':'')+'>'+
-    '<span aria-hidden="true">'+m.grid+'</span>Cover art unavailable</span>';
+  if(!deck||deck.kind==="showcase")return null;
+  const slug=deck.cmd?.[0],card=ee(slug);
+  if(deck.cover)for(const art of reviewedCommanderArt.values())
+    if((!deck.cover.s||deck.cover.s===art.slug)&&reviewedCoverSource(deck.cover.art,art))return art;
+  const exact=reviewedCommanderIllustration(card,deck.pr?.[slug]);
+  if(exact)return exact;
+  // An alternate reviewed illustration is cosmetic only. Never substitute a
+  // different printing in the Viewer or mutate the saved deck or cover.
+  for(const art of reviewedCommanderArt.values())if(art.slug===slug)return {...art,alternate:true};
+  return null;
 }
 function commanderRightsCredit(art,classes=""){
   return art?'<span class="commander-rights-credit '+classes+'" data-commander-rights>Art by '+o(art.artist)+
-    ' · '+o(art.rights)+'</span>':"";
+    ' · '+o(art.rights)+(art.alternate?' · Alternate illustration':"")+'</span>':"";
 }
 function exactDeckCardPreview(card,printing){
   if(!card)return null;
@@ -3408,29 +3399,37 @@ function exactDeckCardPreview(card,printing){
   const local=Te(card,false,null,null);
   return /^img\/[a-z0-9-]+\.webp$/i.test(local)?{source:local,retry:""}:null;
 }
-function renderCoverCardFallback(deck,hidden,small=false){
-  const slug=deck.cmd?.[0],card=ee(slug),printing=deck.pr?.[slug];
-  const preview=exactDeckCardPreview(card,printing);
-  return '<span class="deck-cover-card-fallback'+(small?' is-small':'')+'"'+(hidden?' hidden':'')+'>'+
-    (preview?'<img class="deck-cover-full-card" '+(hidden?'data-cover-src':'src')+'="'+o(preview.source)+'"'+
-      (preview.retry?' data-cover-retry="'+o(preview.retry)+'"':'')+' alt="" width="488" height="680" loading="lazy" decoding="async">':'')+
-    (small?'<span class="recent-deck-placeholder" aria-hidden="true"'+(preview?' hidden':'')+'>'+m.grid+'</span>':deckCoverUnavailable(!!preview))+'</span>';
+function decorativeDeckImage(deck,art,surface,{priority=false,full=false}={}){
+  const layer=surface==="overview"?"lay-art deck-artwork-backdrop":
+    surface==="decklist"?"decklist-commander-art deck-artwork-backdrop":
+    surface==="recent"?"recent-deck-art deck-artwork-backdrop":"deck-tile-art deck-artwork-backdrop";
+  const thumb=surface==="recent", frame=thumb?"thumbnail-box":surface;
+  const open=thumb?"span":"div";
+  return '<'+open+' class="'+layer+'" aria-hidden="true"'+(thumb?' style="'+Ja({col:qs(deck)})+'"':"")+'>'+
+    (art?'<img'+(surface==="overview"?' id="heroart"':"")+(surface==="tile"?' class="bg"':"")+
+      ' data-commander-rights-image data-deck-decoration src="'+o(art.source)+'" alt="" width="'+(thumb?100:626)+'" height="'+(thumb?68:457)+'"'+
+      deckCoverFrameAttributes(deck,art.source,frame)+' decoding="async"'+
+      (priority?' loading="eager" fetchpriority="high"':full?' loading="eager"':' loading="lazy"')+'>':"")+
+    '</'+open+'>';
 }
-function bindCoverCardFallback(root){
-  for(const img of root.querySelectorAll("img.deck-cover-full-card[src]")){
-    if(img.dataset.coverBound)continue;
-    img.dataset.coverBound="1";
-    const failed=()=>{
-      if(img.dataset.coverRetry&&img.dataset.coverRetry!==img.getAttribute("src")){
-        const retry=img.dataset.coverRetry;delete img.dataset.coverRetry;img.src=retry;return;
-      }
-      if(img.nextElementSibling)img.nextElementSibling.hidden=false;
-      img.remove();
-    };
-    img.addEventListener("error",failed);
-    if(img.complete&&!img.naturalWidth)failed();
-  }
+function retryDecorativeDeckImage(img){
+  if(!img.isConnected||img.dataset.deckRetried||!img.dataset.deckDecorationSource||navigator.onLine===false)return false;
+  const source=img.dataset.deckDecorationSource;
+  if(!/^https:\/\/cards\.scryfall\.io\/(?:art_crop|art)\/front\/[a-f0-9]\/[a-f0-9]\/[a-f0-9-]{36}\.(?:jpg|webp)$/i.test(source))return false;
+  img.dataset.deckRetried="1";
+  img.loading="eager";
+  img.src=source+"?ec_art_retry=1";
+  return true;
 }
+function resumeDecorativeDeckImages(){
+  if(document.hidden||navigator.onLine===false)return;
+  const visible=[...document.querySelectorAll("img[data-deck-art-failed]:not([data-deck-retried])")].filter(img=>{
+    const box=img.getBoundingClientRect();return box.width>0&&box.top<innerHeight+120&&box.bottom>0;
+  });
+  visible.slice(0,4).forEach(retryDecorativeDeckImage);
+}
+window.addEventListener("online",resumeDecorativeDeckImages);
+document.addEventListener("visibilitychange",resumeDecorativeDeckImages);
 function commanderIllustrationTile(card,printing,id=""){
   const art=reviewedCommanderIllustration(card,printing);
   const key=art&&window.ECCommanderFraming?.artKey(art.source);
@@ -3441,10 +3440,6 @@ function commanderIllustrationTile(card,printing,id=""){
 }
 function deckCanFrameCover(deck){
   return deck.kind!=="showcase"&&(deckUsesAutomaticCover(deck)||!!deck.cover?.art);
-}
-function deckTileCoverSource(deck,art=Rt(deck).art){
-  const source=deckCoverSource(deck,art);
-  return deckCanFrameCover(deck)?source:deckTileImage(source,true,deck.cmd?.[0]);
 }
 function cinematicCoverRatio(img,surface){
   const [width,height]=commanderArtSize(img);
@@ -3574,7 +3569,6 @@ function scheduleCommanderFrameJobs(){
   else setTimeout(runCommanderFrameJobs,60);
 }
 function bindCommanderCoverFraming(root){
-  bindCoverCardFallback(root);
   if(!window.ECCommanderFraming)return;
   if(!commanderFrameObserver&&globalThis.IntersectionObserver){
     commanderFrameObserver=new IntersectionObserver(entries=>{
@@ -3602,8 +3596,10 @@ function bindCommanderCoverFraming(root){
   for(const img of root.querySelectorAll("img[data-commander-frame]")){
     if(boundCommanderFrames.has(img))continue;
     boundCommanderFrames.add(img);
+    if(img.hasAttribute("data-deck-decoration"))img.dataset.deckDecorationSource=img.getAttribute("src");
     const ready=()=>{
       if(!img.isConnected||!img.naturalWidth)return;
+      if(img.hasAttribute("data-deck-decoration"))delete img.dataset.deckArtFailed;
       const key=img.dataset.commanderFrame;
       const frame=window.ECCommanderFraming.explicitFrame(key)||cachedCommanderFrames.get(key);
       if(frame){finishCommanderFrame(img,frame);return;}
@@ -3614,20 +3610,14 @@ function bindCommanderCoverFraming(root){
     };
     const retryDisplay=()=>{
       if(img.hasAttribute("data-commander-rights-image")){
-        const layer=img.parentElement;
-        const tile=layer?.closest(".dtile,.recent-deck,.list-chrome,.lay");
         const nearby=img.nextElementSibling;
-        const fallback=nearby?.classList.contains("deck-cover-card-fallback")?nearby:
-          (layer?.classList.contains("deck-tile-art")?layer.nextElementSibling:null);
-        const credit=tile?.querySelector(".dt-cr,.recent-deck-name [data-commander-rights],#herocredit,#decklist-cover-rights [data-commander-rights]");
-        credit?.remove();
-        if(fallback?.classList.contains("deck-cover-card-fallback")){
-          fallback.hidden=false;
-          const full=fallback.querySelector("img[data-cover-src]");
-          if(full){full.src=full.dataset.coverSrc;delete full.dataset.coverSrc;bindCoverCardFallback(fallback);}
-        }else if(nearby?.classList.contains("commander-art-placeholder"))nearby.hidden=false;
-        img.remove();
-        if(layer?.classList.contains("deck-tile-art")||layer?.classList.contains("lay-art"))layer.remove();
+        if(img.hasAttribute("data-deck-decoration")){
+          img.dataset.deckArtFailed="1";
+          if(navigator.onLine!==false)retryDecorativeDeckImage(img);
+        }else{
+          if(nearby?.classList.contains("commander-art-placeholder"))nearby.hidden=false;
+          img.remove();
+        }
         return;
       }
       const framing=window.ECCommanderFraming,key=img.dataset.commanderFrame;
@@ -3671,7 +3661,7 @@ function Mn(){
     if(latest===undefined||(h.decks[id].opened||0)>(h.decks[latest].opened||0))latest=id;
   }
   return latest;
-}function ca(e,t){t=t||{};var n=Rt(e),art=deckCommanderCoverPresentation(e),cover=art?.source,priority=t.lead?"high":t.priority||"",a=qs(e),r=ue(e),s=Ht(e),valuation=deckCoverState(e),i=valuation.count,l=h.pins.indexOf(e.id)>-1,c=e.kind!=="showcase"&&!valuation.complete,u=e.kind==="showcase"?[e.cmdName||""]:Ae(e),d=e.kind==="showcase"?e.ci:Ft((e.cmd||[]).map(ee).filter(Boolean)),f=e.kind==="showcase"?"":"#/deck/"+e.id,p=r&&s!=="invalid"?r.bracket:"\u2014",y=r&&s!=="invalid"?r.score.toFixed(1):"\u2014",v=r&&r.from==="sample"||!r&&e.kind!=="showcase",g=c?'<span class="chip draft"><b class="n">'+i+"</b> / 100 \xB7 Draft</span>":(s==="current"&&r?'<span class="chip"><b class="n">'+p+'</b> Bracket</span><span class="chip"><b class="n">'+y+'</b> EverCraft Score</span>':"")+(valuation.complete?deckCoverPriceChip(e):'<span class="chip"><b class="n">'+i+"</b> cards</span>");return'<div class="dtile'+(t.lead?" live":"")+(t.resume?" home-resume-tile":"")+(t.library?" library-cover":"")+'" style="'+Ja({col:a})+'" id="dt-'+o(e.id)+'">'+(f?'<a class="dt-hit" href="'+f+'" aria-label="Open '+o(e.name)+'"></a>':'<button class="dt-hit" data-a="other" aria-label="Open '+o(e.name)+'"></button>')+(cover?'<div class="deck-tile-art"><img class="bg" data-commander-rights-image src="'+o(cover)+'" alt="" width="626" height="457"'+deckCoverFrameAttributes(e,cover)+(t.library?' decoding="async"':"")+(priority?' loading="eager" fetchpriority="'+priority+'"':' loading="lazy"')+"></div>"+renderCoverCardFallback(e,true):renderCoverCardFallback(e,false))+'<div class="sh"></div>'+'<div class="dt-txt">'+deckCommanderLabel(u,d)+"<h2>"+o(e.name)+'</h2><div class="dt-meta">'+g+'</div></div>'+(art?'<p class="dt-cr">'+commanderRightsCredit(art)+'</p>':"")+'<div class="dt-flags">'+(t.lastOpened?'<span class="lo-tag">Last opened</span>':"")+(l?'<span class="pin-tag" aria-label="Pinned">'+m.pin+"</span>":"")+'</div><button class="dt-more ib" data-dmore="'+o(e.id)+'" aria-label="More for '+o(e.name)+'">'+m.more+"</button></div>"}function pc(e,opener){var t=h.decks[e],n=h.pins.indexOf(e)>-1,a=t.kind!=="showcase";le('<div class="pk-head"><div><h3>'+o(t.name)+'</h3><small>Deck options</small></div><button type="button" class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><div class="dmore"><button class="printbtn" data-a="pin" data-id="'+o(e)+'">'+m.pin+"<span><b>"+(n?"Unpin":"Pin to top")+"</b><small>"+(n?"Returns to its sorted place":"Keeps it at the top of Decks")+"</small></span></button>"+(a?'<a class="printbtn" href="#/deck/'+o(e)+'">'+m.over+"<span><b>Open deck</b><small>Overview</small></span>"+m.next+'</a><button class="printbtn" data-a="export" data-id="'+o(e)+'">'+m.share+'<span><b>Export decklist</b><small>Export as plain text</small></span></button><button class="printbtn" data-a="rename" data-id="'+o(e)+'">'+m.pencil+'<span><b>Rename deck</b><small>Updates the name everywhere this deck appears</small></span></button><button class="printbtn" data-a="sharedeck" data-id="'+o(e)+'">'+m.link+'<span><b>Share deck</b><small>Create a read-only link</small></span></button><button class="printbtn" data-a="vis" data-id="'+o(e)+'">'+m.eye+"<span><b>Visibility</b><small>"+o(kc(t))+'</small></span></button><div class="menu-div" role="separator"></div><button class="printbtn danger" data-a="deldeck" data-id="'+o(e)+'">'+m.trash+"<span><b>Delete deck</b><small>Removes it everywhere and revokes its links</small></span></button>":"")+"</div>","deck-options-sheet",{returnFocus:opener,motion:"notifications-compact"})}
+}function ca(e,t){t=t||{};var n=Rt(e),art=deckCommanderCoverPresentation(e),cover=art?.source,priority=t.lead?"high":t.priority||"",a=qs(e),r=ue(e),s=Ht(e),valuation=deckCoverState(e),i=valuation.count,l=h.pins.indexOf(e.id)>-1,c=e.kind!=="showcase"&&!valuation.complete,u=e.kind==="showcase"?[e.cmdName||""]:Ae(e),d=e.kind==="showcase"?e.ci:Ft((e.cmd||[]).map(ee).filter(Boolean)),f=e.kind==="showcase"?"":"#/deck/"+e.id,p=r&&s!=="invalid"?r.bracket:"\u2014",y=r&&s!=="invalid"?r.score.toFixed(1):"\u2014",v=r&&r.from==="sample"||!r&&e.kind!=="showcase",g=c?'<span class="chip draft"><b class="n">'+i+"</b> / 100 \xB7 Draft</span>":(s==="current"&&r?'<span class="chip"><b class="n">'+p+'</b> Bracket</span><span class="chip"><b class="n">'+y+'</b> EverCraft Score</span>':"")+(valuation.complete?deckCoverPriceChip(e):'<span class="chip"><b class="n">'+i+"</b> cards</span>");return'<div class="dtile'+(t.lead?" live":"")+(t.resume?" home-resume-tile":"")+(t.library?" library-cover":"")+'" style="'+Ja({col:a})+'" id="dt-'+o(e.id)+'">'+(f?'<a class="dt-hit" href="'+f+'" aria-label="Open '+o(e.name)+'"></a>':'<button class="dt-hit" data-a="other" aria-label="Open '+o(e.name)+'"></button>')+decorativeDeckImage(e,art,"tile",{priority:t.lead||priority==="high"})+'<div class="sh"></div>'+'<div class="dt-txt">'+deckCommanderLabel(u,d)+"<h2>"+o(e.name)+'</h2><div class="dt-meta">'+g+'</div></div>'+(art?'<p class="dt-cr">'+commanderRightsCredit(art)+'</p>':"")+'<div class="dt-flags">'+(t.lastOpened?'<span class="lo-tag">Last opened</span>':"")+(l?'<span class="pin-tag" aria-label="Pinned">'+m.pin+"</span>":"")+'</div><button class="dt-more ib" data-dmore="'+o(e.id)+'" aria-label="More for '+o(e.name)+'">'+m.more+"</button></div>"}function pc(e,opener){var t=h.decks[e],n=h.pins.indexOf(e)>-1,a=t.kind!=="showcase";le('<div class="pk-head"><div><h3>'+o(t.name)+'</h3><small>Deck options</small></div><button type="button" class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><div class="dmore"><button class="printbtn" data-a="pin" data-id="'+o(e)+'">'+m.pin+"<span><b>"+(n?"Unpin":"Pin to top")+"</b><small>"+(n?"Returns to its sorted place":"Keeps it at the top of Decks")+"</small></span></button>"+(a?'<a class="printbtn" href="#/deck/'+o(e)+'">'+m.over+"<span><b>Open deck</b><small>Overview</small></span>"+m.next+'</a><button class="printbtn" data-a="export" data-id="'+o(e)+'">'+m.share+'<span><b>Export decklist</b><small>Export as plain text</small></span></button><button class="printbtn" data-a="rename" data-id="'+o(e)+'">'+m.pencil+'<span><b>Rename deck</b><small>Updates the name everywhere this deck appears</small></span></button><button class="printbtn" data-a="sharedeck" data-id="'+o(e)+'">'+m.link+'<span><b>Share deck</b><small>Create a read-only link</small></span></button><button class="printbtn" data-a="vis" data-id="'+o(e)+'">'+m.eye+"<span><b>Visibility</b><small>"+o(kc(t))+'</small></span></button><div class="menu-div" role="separator"></div><button class="printbtn danger" data-a="deldeck" data-id="'+o(e)+'">'+m.trash+"<span><b>Delete deck</b><small>Removes it everywhere and revokes its links</small></span></button>":"")+"</div>","deck-options-sheet",{returnFocus:opener,motion:"notifications-compact"})}
 /* Home greeting copy is local and deliberately short. Keep IDs append-only
    within each group so a stored selection remains valid after an update. */
 const homeGreetingGroups={
@@ -3952,8 +3942,7 @@ function renderRecentDeck(deck) {
   var elapsed = deck.opened ? Math.max(0, (Date.now()-deck.opened)/60000) : null;
   var when = elapsed === null ? "" : elapsed < 1 ? "Just now" : elapsed < 60 ? Math.floor(elapsed)+" m ago" : elapsed < 1440 ? Math.floor(elapsed/60)+" h ago" : Math.floor(elapsed/1440)+" d ago";
   return '<'+tag+' class="row-deck recent-deck" id="recent-'+o(deck.id)+'">'+
-    '<span class="recent-deck-art">'+(cover?'<img src="'+o(cover)+'" alt="" width="100" height="68" loading="lazy" decoding="async" data-commander-rights-image'+
-      deckCoverFrameAttributes(deck,cover,"thumbnail-box")+'>'+renderCoverCardFallback(deck,true,true):renderCoverCardFallback(deck,false,true))+'</span>'+
+    decorativeDeckImage(deck,art,"recent")+
     '<div class="recent-deck-name"><b>'+o(deck.name)+'</b>'+deckCommanderLabel(commander,colors,true)+commanderRightsCredit(art)+
     (when?'<time class="when" datetime="'+o(new Date(deck.opened).toISOString())+'">'+o(when)+'</time>':"")+'</div><span class="recent-deck-next" aria-hidden="true">'+m.next+'</span>'+
     (showcase ? '</button>' : '</a>');
@@ -4134,10 +4123,7 @@ function warmLibraryArtwork(route){
     // Give only the latest deck's distinct original a head start in the idle queue.
     const lead=recent[0], original=lead&&deckCommanderCoverPresentation(lead)?.source;
     if(original&&original!==deckTileImage(original,true,lead.cmd?.[0]))Zn([original]);
-    recent.filter(deck=>deck.kind!=="showcase").slice(0,2).forEach((deck,index)=>{
-      warmDeckRecommendations(deck,index===0);
-      warmDeckArt(deck,index===0?12:6);
-    });
+    recent.filter(deck=>deck.kind!=="showcase").slice(0,2).forEach((deck,index)=>warmDeckRecommendations(deck,index===0));
   };
   if(window.requestIdleCallback)requestIdleCallback(warmNext,{timeout:600});
   else setTimeout(warmNext,140);
@@ -5639,9 +5625,7 @@ function discoveryDeckAllowed(deck){return !!deck&&deck.kind!=="showcase";}
 function discoveryDeckHasDraft(id){return b.id===id?!!Dt():Object.hasOwn(Ua,id);}
 function discoveryDeckCommanderArt(deck){
   if(!Array.isArray(deck.cmd)||!deck.cmd.length||!deckSaveRecord(deck.pr))return "";
-  const source=deckCoverSource(deck)||deckCommanderImage(deck);
-  return source?'<span class="discovery-deck-thumb"><img src="'+o(source)+'" alt="" width="48" height="48" loading="lazy" decoding="async"'+
-    deckCoverFrameAttributes(deck,source,"tile")+'></span>':"";
+  return '<span class="discovery-deck-thumb deck-artwork-backdrop" aria-hidden="true" style="'+Ja({col:qs(deck)})+'"></span>';
 }
 function deckAdditionEligibility(deck,card,print){
   const reject=reason=>({reason});
@@ -6931,7 +6915,7 @@ async function runDeckExportAction(button,share){
     if(error?.name!=="AbortError")setDeckExportFeedback(sheet,"Sharing couldn’t open. You can still copy the decklist.");
   }finally{deckExportBusy.delete(sheet);}
 }
-function Qc(e){var t={W:"white",U:"blue",B:"black",R:"red",G:"green"};return e.length?e.length===1?"Mono-"+t[e[0]]:e.map(function(n){return t[n]}).join("-"):"Colorless"}function ed(e){return un(e.length?e.map(function(t){return"{"+t+"}"}).join(""):"{C}")}function Li(){var e=de(E.cards);return e.ok?$e(E.cards):null}function jr(e,t,compact,tag="div"){return'<'+tag+' class="lands" id="'+t+'"><b class="n">'+e.eff+"</b> effective lands<small>"+o(compact?landCompositionText(e):na(e))+"</small>"+(e.transform.length?'<small class="mut">Not counted: '+o(e.transform.map(function(n){return n.split(" // ")[0]}).join(", "))+" (transform into lands, so they count as spells)</small>":"")+(e.tapped?'<small class="mut">'+e.tapped+" enter tapped"+(e.cond?", "+e.cond+" only sometimes":"")+"</small>":"")+"</"+tag+">"}function Vt(){var e=Ht(),t=de(E.cards),n=ue(),a=Dt(),r=ot.running?'<a class="btn glassbtn" href="#/analysis/'+b.id+'" id="ovan"><span class="dot"></span>Analyzing\u2026</a>':e==="invalid"?'<button class="btn glassbtn" id="ovan" disabled aria-describedby="anfix">'+m.bars+"Analyze deck</button>":e==="none"?'<button class="btn glassbtn" data-a="analyze" id="ovan">'+m.bars+"Analyze deck</button>":e==="stale"?'<button class="btn glassbtn stale" data-a="analyze" id="ovan">'+m.warn+(n?.engine?.scoreEvidence?.version!==currentScoreModel?"Reanalyze with updated model":"Deck changed \xB7 Reanalyze")+"</button>":'<button class="btn glassbtn" data-a="analyze" data-go="1" id="ovan">'+m.bars+"Analyze deck</button>",s=e==="invalid"?'<p class="fixmsg" id="anfix" role="status">'+o(t.fix)+(t.issues[0].detail?"<small>"+o(t.issues[0].detail)+"</small>":"")+(n?"<small>Previous analysis from "+Oe(n.at)+" is kept.</small>":"")+"</p>":'<p class="astl '+e+(ot.running?" run":"")+'" id="astl">'+(ot.running?"Analyzing \xB7 previous results stay available":e==="none"?"Exactly 100 and Commander-legal \xB7 ready to analyze":e==="stale"?n?.engine?.scoreEvidence?.version!==currentScoreModel?"Score model updated · earlier analysis kept":gameChangerCatalogChanged(n)?"Game Changers list updated · Reanalyze":"Saved edits since "+Oe(n.at):"Analysis current \xB7 "+Oe(n.at))+"</p>";if(M.base==="deck"&&e==="current"&&!ot.running)r=Number.isFinite(n?.score)?"":'<a class="btn glassbtn" id="ovan" href="#/analysis/'+o(E.id)+'">'+m.chart+'View analysis</a>';return'<div id="anbox" class="anbox">'+r+s+(a?'<p class="credit">Analysis reads the saved list. Save your '+a+" pending change"+(a>1?"s":"")+" first.</p>":"")+"</div>"}function td(){var e=E,t=F[Kn],n=Ka(),art=deckCommanderCoverPresentation(e),cover=art?.source,a=ue(),r=Ht(),s=r==="current"?ia():null,i=kn(Ve(b.base)),l=ar(Ve(b.base)),c=e.cmd.map(function(y){return F[y]}).filter(Boolean),u=Ft(c),d=Ai(b.base),f=s?commanderPlanPresentation(s,a).name:null,p=a&&r==="current";return ae({back:"#/decks",backLabel:"Decks",title:"",right:'<button type="button" class="ib" data-a="cover" aria-label="Choose deck artwork" title="Choose deck artwork">'+m.image+"</button>"})+'<main class="screen deck-overview"><section class="lay" style="'+Ja(n)+'">'+(cover?'<div class="lay-art'+(n.cover?'':' lay-art-commander')+'" aria-hidden="true"><img id="heroart" data-commander-rights-image src="'+o(cover)+'" alt="" width="626" height="457" fetchpriority="high"'+deckCoverFrameAttributes(e,cover,"overview")+'></div>':"")+'<div class="lay-glow" aria-hidden="true"></div><div class="lay-in"><div class="lay-head">'+overviewCommanderEntry(c,art,e)+'</div><p class="eyebrow dc">Commander \xB7 '+Qc(u)+" "+ed(u)+"</p>"+decklistRenameTitle(e)+(f?'<p class="by">'+o(f)+'</p>':"")+'<div class="chips overview-facts" aria-label="Saved deck statistics"><span class="chip"><b class="n" id="ov-total">'+d+"</b> / 100 "+(r!=="invalid"?'<span class="pos">'+m.check+"legal</span>":'<span class="neg">not yet</span>')+'</span><span class="chip gcchip"><b class="n">'+(p&&a.engine?analyzedGameChangers(e).length:Ve(b.base,e).filter(row=>isDeckGameChanger(row.c,e)).length)+'</b> Game Changers</span>'+infiniteComboBadge(e)+overviewMarketMarkup(e)+"</div>"+overviewMarketNote(e)+overviewActions(e)+(p&&Number.isFinite(a?.score)?'<div class="duo overview-ratings"><a class="glass sc" href="#/analysis/'+e.id+'" aria-label="View analysis"><div class="k score-wordmark">'+scoreWordmark()+'</div><div class="row">'+overviewScoreDial(a.score)+'</div></a>'+(p?'<a class="glass br" href="#/analysis/'+e.id+'?section=bracket"><div class="k">Commander Bracket</div><div class="row"><span class="bn n" id="ovbracket">'+(p?a.bracket:"\u2014")+'</span><span class="brs"><span class="why">Why this bracket?</span></span></div></a>':"")+'</div>':"")+Vt()+overviewQuickView(e,i,l,d,a,p)+"</div></section>"+
+function Qc(e){var t={W:"white",U:"blue",B:"black",R:"red",G:"green"};return e.length?e.length===1?"Mono-"+t[e[0]]:e.map(function(n){return t[n]}).join("-"):"Colorless"}function ed(e){return un(e.length?e.map(function(t){return"{"+t+"}"}).join(""):"{C}")}function Li(){var e=de(E.cards);return e.ok?$e(E.cards):null}function jr(e,t,compact,tag="div"){return'<'+tag+' class="lands" id="'+t+'"><b class="n">'+e.eff+"</b> effective lands<small>"+o(compact?landCompositionText(e):na(e))+"</small>"+(e.transform.length?'<small class="mut">Not counted: '+o(e.transform.map(function(n){return n.split(" // ")[0]}).join(", "))+" (transform into lands, so they count as spells)</small>":"")+(e.tapped?'<small class="mut">'+e.tapped+" enter tapped"+(e.cond?", "+e.cond+" only sometimes":"")+"</small>":"")+"</"+tag+">"}function Vt(){var e=Ht(),t=de(E.cards),n=ue(),a=Dt(),r=ot.running?'<a class="btn glassbtn" href="#/analysis/'+b.id+'" id="ovan"><span class="dot"></span>Analyzing\u2026</a>':e==="invalid"?'<button class="btn glassbtn" id="ovan" disabled aria-describedby="anfix">'+m.bars+"Analyze deck</button>":e==="none"?'<button class="btn glassbtn" data-a="analyze" id="ovan">'+m.bars+"Analyze deck</button>":e==="stale"?'<button class="btn glassbtn stale" data-a="analyze" id="ovan">'+m.warn+(n?.engine?.scoreEvidence?.version!==currentScoreModel?"Reanalyze with updated model":"Deck changed \xB7 Reanalyze")+"</button>":'<button class="btn glassbtn" data-a="analyze" data-go="1" id="ovan">'+m.bars+"Analyze deck</button>",s=e==="invalid"?'<p class="fixmsg" id="anfix" role="status">'+o(t.fix)+(t.issues[0].detail?"<small>"+o(t.issues[0].detail)+"</small>":"")+(n?"<small>Previous analysis from "+Oe(n.at)+" is kept.</small>":"")+"</p>":'<p class="astl '+e+(ot.running?" run":"")+'" id="astl">'+(ot.running?"Analyzing \xB7 previous results stay available":e==="none"?"Exactly 100 and Commander-legal \xB7 ready to analyze":e==="stale"?n?.engine?.scoreEvidence?.version!==currentScoreModel?"Score model updated · earlier analysis kept":gameChangerCatalogChanged(n)?"Game Changers list updated · Reanalyze":"Saved edits since "+Oe(n.at):"Analysis current \xB7 "+Oe(n.at))+"</p>";if(M.base==="deck"&&e==="current"&&!ot.running)r=Number.isFinite(n?.score)?"":'<a class="btn glassbtn" id="ovan" href="#/analysis/'+o(E.id)+'">'+m.chart+'View analysis</a>';return'<div id="anbox" class="anbox">'+r+s+(a?'<p class="credit">Analysis reads the saved list. Save your '+a+" pending change"+(a>1?"s":"")+" first.</p>":"")+"</div>"}function td(){var e=E,t=F[Kn],n=Ka(),art=deckCommanderCoverPresentation(e),cover=art?.source,a=ue(),r=Ht(),s=r==="current"?ia():null,i=kn(Ve(b.base)),l=ar(Ve(b.base)),c=e.cmd.map(function(y){return F[y]}).filter(Boolean),u=Ft(c),d=Ai(b.base),f=s?commanderPlanPresentation(s,a).name:null,p=a&&r==="current";return ae({back:"#/decks",backLabel:"Decks",title:"",right:'<button type="button" class="ib" data-a="cover" aria-label="Choose deck artwork" title="Choose deck artwork">'+m.image+"</button>"})+'<main class="screen deck-overview"><section class="lay" style="'+Ja(n)+'">'+decorativeDeckImage(e,art,"overview",{priority:true})+'<div class="lay-glow" aria-hidden="true"></div><div class="lay-in"><div class="lay-head">'+overviewCommanderEntry(c,art,e)+'</div><p class="eyebrow dc">Commander \xB7 '+Qc(u)+" "+ed(u)+"</p>"+decklistRenameTitle(e)+(f?'<p class="by">'+o(f)+'</p>':"")+'<div class="chips overview-facts" aria-label="Saved deck statistics"><span class="chip"><b class="n" id="ov-total">'+d+"</b> / 100 "+(r!=="invalid"?'<span class="pos">'+m.check+"legal</span>":'<span class="neg">not yet</span>')+'</span><span class="chip gcchip"><b class="n">'+(p&&a.engine?analyzedGameChangers(e).length:Ve(b.base,e).filter(row=>isDeckGameChanger(row.c,e)).length)+'</b> Game Changers</span>'+infiniteComboBadge(e)+overviewMarketMarkup(e)+"</div>"+overviewMarketNote(e)+overviewActions(e)+(p&&Number.isFinite(a?.score)?'<div class="duo overview-ratings"><a class="glass sc" href="#/analysis/'+e.id+'" aria-label="View analysis"><div class="k score-wordmark">'+scoreWordmark()+'</div><div class="row">'+overviewScoreDial(a.score)+'</div></a>'+(p?'<a class="glass br" href="#/analysis/'+e.id+'?section=bracket"><div class="k">Commander Bracket</div><div class="row"><span class="bn n" id="ovbracket">'+(p?a.bracket:"\u2014")+'</span><span class="brs"><span class="why">Why this bracket?</span></span></div></a>':"")+'</div>':"")+Vt()+overviewQuickView(e,i,l,d,a,p)+"</div></section>"+
     '<div class="overview-details">'+overviewImprovement(e,a,p)+cd()+id()+"</div>"+"</main>";
 }
 function overviewCommanderEntry(commanders,cover,deck){
@@ -7504,21 +7488,18 @@ function qi(section,staticHeading=false){
   return title+summary+(staticHeading?"":m.down);
 }
 function decklistCommanderArt(){
-  return E?deckCommanderCoverPresentation(E)?.source||"":"";
-}
-function decklistCommanderImage(deck,source){
-  return source?'<img data-commander-rights-image src="'+o(source)+'" alt="" fetchpriority="high" decoding="async"'+
-    deckCoverFrameAttributes(deck,source,"decklist")+'>':"";
+  return E?deckCommanderCoverPresentation(E):null;
 }
 function refreshDecklistCommanderArt(){
   const layer=document.querySelector(".decklist-commander-art");
   if(!layer)return;
-  const source=decklistCommanderArt();
-  if((layer.querySelector(":scope > img")?.getAttribute("src")||"")===source)return;
-  layer.innerHTML=decklistCommanderImage(E,source);
+  const art=decklistCommanderArt();
+  if((layer.querySelector(":scope > img")?.dataset.deckDecorationSource||"")===(art?.source||""))return;
+  layer.outerHTML=decorativeDeckImage(E,art,"decklist",{priority:true});
   const credit=document.querySelector("#decklist-cover-rights");
-  if(credit)credit.innerHTML=commanderRightsCredit(deckCommanderCoverPresentation(E));
-  bindCommanderCoverFraming(layer);
+  if(credit)credit.innerHTML=commanderRightsCredit(art);
+  const next=document.querySelector(".decklist-commander-art");
+  if(next)bindCommanderCoverFraming(next);
 }
 function decklistSearchResults(sections=pa(),empty=true){
   const query=b.q.trim().toLowerCase();
@@ -7740,7 +7721,7 @@ function toggleAllDecklistSections(close){
 }
 I["decklist-expand-all"]=()=>toggleAllDecklistSections(false);
 I["decklist-collapse-all"]=()=>toggleAllDecklistSections(true);
-function ud(){var n=pa(),r=ke(),s=de(b.qty),art=decklistCommanderArt();return'<main class="screen" id="listmain" data-decklist-layout="'+decklistLayout()+'"><div class="decklist-head-stack" id="decklist-head-stack"><div class="list-chrome" id="listchrome"><div class="decklist-commander-art" aria-hidden="true">'+decklistCommanderImage(E,art)+'</div>'+ae({back:"#/deck/"+b.id,backLabel:"Overview",title:"Decklist"})+'<div class="tools"><div class="decklist-summary">'+decklistRenameTitle(E)+'<div id="decklist-cover-rights">'+commanderRightsCredit(deckCommanderCoverPresentation(E))+'</div><dl id="decklist-stats" class="decklist-stats">'+Pi()+'</dl></div><div class="trow">'+decklistFind()+'<button class="btn deck-scan-trigger" type="button" data-a="scan-deck" aria-label="Scan cards" title="Scan cards">'+m.scan+'</button><button class="btn sm addbtn ec-action ec-action--primary" data-a="adder">'+m.plus+'Add Cards</button></div></div></div>'+decklistCategoryControls(n)+'</div>'+(r!==100||!s.ok?'<div class="vstrip" id="vstrip">'+ji()+"</div>":"")+'<div class="decklist-browse"><div id="decklist-results" style="display:contents">'+decklistSearchResults(n)+'</div>'+Ho()+'</div>'+(r<20?'<div class="emptydeck"><p>'+(r===1?"Just the commander so far.":r+" cards so far.")+" Tap <b>+ Add Cards</b> and keep typing names; search stays open.</p></div>":"")+'</main>'}function decklistIssueText(issue){
+function ud(){var n=pa(),r=ke(),s=de(b.qty),art=decklistCommanderArt();return'<main class="screen" id="listmain" data-decklist-layout="'+decklistLayout()+'"><div class="decklist-head-stack" id="decklist-head-stack"><div class="list-chrome" id="listchrome">'+decorativeDeckImage(E,art,"decklist",{priority:true})+' '+ae({back:"#/deck/"+b.id,backLabel:"Overview",title:"Decklist"})+'<div class="tools"><div class="decklist-summary">'+decklistRenameTitle(E)+'<div id="decklist-cover-rights">'+commanderRightsCredit(deckCommanderCoverPresentation(E))+'</div><dl id="decklist-stats" class="decklist-stats">'+Pi()+'</dl></div><div class="trow">'+decklistFind()+'<button class="btn deck-scan-trigger" type="button" data-a="scan-deck" aria-label="Scan cards" title="Scan cards">'+m.scan+'</button><button class="btn sm addbtn ec-action ec-action--primary" data-a="adder">'+m.plus+'Add Cards</button></div></div></div>'+decklistCategoryControls(n)+'</div>'+(r!==100||!s.ok?'<div class="vstrip" id="vstrip">'+ji()+"</div>":"")+'<div class="decklist-browse"><div id="decklist-results" style="display:contents">'+decklistSearchResults(n)+'</div>'+Ho()+'</div>'+(r<20?'<div class="emptydeck"><p>'+(r===1?"Just the commander so far.":r+" cards so far.")+" Tap <b>+ Add Cards</b> and keep typing names; search stays open.</p></div>":"")+'</main>'}function decklistIssueText(issue){
   if(issue.code!=="count")return issue.msg;
   const difference=Math.abs(issue.count-100);
   return (issue.count>100?"Remove ":"Add ")+El(difference)+" to analyze this deck.";
@@ -19346,7 +19327,7 @@ const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const i
     if(!(e.base==="analysis"&&ot.entryDeck===e.id)){
       if(e.base!=="upgrades")warmDeckRecommendations(E,true);
       Zn([deckCommanderCoverPresentation(E)?.source],true);
-      warmDeckArt(E,e.base==="list"?100:24);
+      warmDeckArt(E,e.base==="list"?12:4);
     }
   }
   else if(e.base==="home")warmLibraryArtwork(e.base);
