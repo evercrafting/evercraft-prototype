@@ -1,3 +1,6 @@
+## Restore complete cards after the commander illustration regression (#558)
+PR #649 applied a decorative artwork allowlist to interactive Commander cards and offered no full-card fallback on deck covers. Restore intact exact-printing card images to the Decklist and the Overview command zone. Home/Library try reviewed artwork, then display the same printing's unmodified full card with no crops. Overview/Decklist backgrounds use reviewed art only; the usable full cards remain visible. Fix the same saved-cover renderer and chooser mismatch without opening up unverified standalone artwork. Preserve all existing print, finish, commander and draft data. Title layout fix #651 remains intact.
+
 ## Deck hero name typing (#558)
 Use the available Overview title row when editing, so the fixed Save control no longer steals width from the text as characters are typed. Keep the same title node, spelling, typography, explicit save, and long-name wrapping. Mobile WebKit and Chromium acceptance types the reported example one key at a time.
 
