@@ -1,3 +1,6 @@
+## Shared card grid indicators (#558)
+Use one finish and Game Changer presentation across applicable decks, the Overview command zone, directory-family grids and Add Cards. Put the indicator cluster and existing 44px actions below card images; retain NEW in a title-safe top-left gutter, and preserve exact finish wording in details/list metadata. No card data, original proceeds, thumbnails, printing selections, or quick-menu behavior changes.
+
 ## Automatic installed shell adoption
 The prior shell registered on launch and rechecked only on reconnect. Controlled navigation always returned the current worker’s verified snapshot while the next worker waited for the last old window to exit. Keep atomic integrity and cache boundaries. Add foreground/reconnect discovery and a guarded single-window handshake: only the complete waiting release, only at a quiet Home/Library view, never on a dirty deck or active dialog. Unknown/multiple clients and legacy upgrading clients use normal waiting. A window that becomes busy during handoff still receives its prior verified JS/CSS until safe to reload. Reload once per target; keep same account, deck and art caches.
 
