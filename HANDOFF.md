@@ -1,3 +1,6 @@
+## Strict selected commander illustration
+Home, Library, Recent Decks, Overview and Decklist resolve the primary commander using the exact current printing (including the active deck draft). Only reviewed exact fronts or individually verified Scryfall print IDs with the same illustration can use the already reviewed art asset; no automatic substitution, unrelated saved cover override or raw stored source. Unavailable and failed matches show a labeled graphite backdrop, while complete playable cards, finishes and saved decks are untouched. Saved legacy cover data is not erased. Use the fixture matrix and the existing rights register before adding any identity links.
+
 ## Recover approved commander artwork after reconnect
 An already failed visible decorative image gets one additional revalidation only after the app observes a real offline-to-online transition (deferred until foreground if needed). Both retry URLs coalesce to the same worker request and update only the canonical successfully loaded image. A failed retry leaves the neutral fallback and exact playable cards intact. No visibility retries after the immediate attempt, timers, or cache clearing.
 
@@ -5,7 +8,7 @@ An already failed visible decorative image gets one additional revalidation only
 Increase only the visible circle (20→24 CSS px) and ivory glyph (12→14 CSS px) on the existing Decklist and Add Cards grid dots. Position, touch target, grid spacing, card/status presentation and actions remain unchanged.
 
 ## Shared commander decoration and artwork delivery
-Owner superseded miniature full-card cover fallback. Overview, Decklist hero background, Home Last Opened/Recent, Library and deck destination now share a decorative art-only renderer. Prefer exact reviewed full illustration, then a separately attributed approved alternate of the same commander, then a local graphite color backdrop. Full playable cards remain intact on Decklist, Overview command zone, printing selectors and Card Viewer. Saved selection is never mutated. Limit eager requests to visible essentials; share existing worker image cache and deduplicate launch warming with visible image traffic. Only the recognized public decoration may use a bounded revalidation request, preserving existing card and art caches.
+Owner superseded miniature full-card cover fallback. Overview, Decklist hero background, Home Last Opened/Recent, Library and deck destination now share a decorative art-only renderer. Prefer exact reviewed illustration or a verified identical illustration; otherwise use a labeled graphite backdrop. Full playable cards remain intact on Decklist, Overview command zone, printing selectors and Card Viewer. Saved selection is never mutated. Limit eager requests to visible essentials; share existing worker image cache and deduplicate launch warming with visible image traffic. Only the recognized public decoration may use a bounded revalidation request, preserving existing card and art caches.
 
 
 ## Compact card actions and title-safe Decklist counts (#558)
