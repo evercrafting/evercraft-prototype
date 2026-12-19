@@ -1,3 +1,6 @@
+## Recover approved commander artwork after reconnect
+An already failed visible decorative image gets one additional revalidation only after the app observes a real offline-to-online transition (deferred until foreground if needed). Both retry URLs coalesce to the same worker request and update only the canonical successfully loaded image. A failed retry leaves the neutral fallback and exact playable cards intact. No visibility retries after the immediate attempt, timers, or cache clearing.
+
 ## Card grid dots legibility (#558)
 Increase only the visible circle (20→24 CSS px) and ivory glyph (12→14 CSS px) on the existing Decklist and Add Cards grid dots. Position, touch target, grid spacing, card/status presentation and actions remain unchanged.
 
