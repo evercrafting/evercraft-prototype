@@ -7,7 +7,6 @@ The manifest digest is a separate trusted receipt required for extraction.
 import argparse
 import hashlib
 import json
-import os
 from pathlib import Path, PurePosixPath
 import re
 import shutil
@@ -17,11 +16,22 @@ import tempfile
 
 HEX40 = re.compile(r"[0-9a-f]{40}\Z")
 HEX64 = re.compile(r"[0-9a-f]{64}\Z")
-REQUIRED = {
+COMMON = {
     "index.html", "app.js", "sw.js", "manifest.webmanifest", "styles.css",
-    "installed-dock-viewport.css", "data/commander-artwork.json",
-    "data/commander-artwork-rights.json",
+    "installed-dock-viewport.css",
 }
+CURRENT = COMMON | {"data/commander-artwork.json", "data/commander-artwork-rights.json"}
+
+
+def required(role):
+    # A historical rollback must preserve the complete tree of that exact
+    # revision, even if it predates a subsequently introduced runtime asset.
+    # Only the distinct prior-artifact lane may use the historical minimum.
+    if role == "candidate":
+        return CURRENT
+    if role == "prior":
+        return COMMON
+    raise ValueError("invalid artifact role")
 CHUNK = 1024 * 1024
 
 
@@ -45,7 +55,7 @@ def digest(path):
     return h.hexdigest()
 
 
-def inventory(repo, sha):
+def inventory(repo, sha, role):
     if not HEX40.fullmatch(sha):
         raise ValueError("a complete pinned commit SHA is required")
     if git(repo, "rev-parse", "--verify", sha + "^{commit}").decode().strip() != sha:
@@ -64,8 +74,9 @@ def inventory(repo, sha):
         if name in files:
             raise ValueError("duplicate git entry: " + name)
         files[name] = {"blob": blob, "mode": mode}
-    if not REQUIRED <= files.keys():
-        raise ValueError("missing required runtime assets: " + ", ".join(sorted(REQUIRED-files.keys())))
+    minimum = required(role)
+    if not minimum <= files.keys():
+        raise ValueError("missing required runtime assets: " + ", ".join(sorted(minimum-files.keys())))
     return tree, files
 
 
@@ -123,19 +134,19 @@ def inspect(archive, entries, destination=None):
     return result
 
 
-def pack(repo, sha, out):
-    tree, entries = inventory(repo, sha)
+def pack(repo, sha, out, role):
+    tree, entries = inventory(repo, sha, role)
     out.mkdir(parents=True, exist_ok=False)
     try:
         archive = out / "artifact.tar"
         subprocess.run(["git", "-C", str(repo), "archive", "--format=tar", "-o", str(archive.resolve()), sha],
                        check=True)
         checked = inspect(archive, entries)
-        manifest = {"schema": 1, "commit": sha, "tree": tree,
+        manifest = {"schema": 1, "role": role, "commit": sha, "tree": tree,
                     "archive_sha256": digest(archive), "files": checked}
         manifest_file = out / "manifest.json"
         manifest_file.write_text(json.dumps(manifest, sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8")
-        return {"commit": sha, "tree": tree, "files": len(checked),
+        return {"commit": sha, "role": role, "tree": tree, "files": len(checked),
                 "archive_sha256": manifest["archive_sha256"],
                 "manifest_sha256": digest(manifest_file)}
     except BaseException:
@@ -143,18 +154,18 @@ def pack(repo, sha, out):
         raise
 
 
-def unpack(bundle, expected_commit, expected_manifest, destination):
+def unpack(bundle, expected_commit, expected_manifest, destination, role):
     if not HEX40.fullmatch(expected_commit) or not HEX64.fullmatch(expected_manifest):
         raise ValueError("exact commit and separately pinned manifest SHA-256 required")
     manifest_file = bundle / "manifest.json"
     if digest(manifest_file) != expected_manifest:
         raise ValueError("manifest digest mismatch")
     manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
-    if (manifest.get("schema") != 1 or manifest.get("commit") != expected_commit
+    if (manifest.get("schema") != 1 or manifest.get("role") != role or manifest.get("commit") != expected_commit
             or not HEX40.fullmatch(manifest.get("tree", ""))):
         raise ValueError("manifest does not identify expected exact commit")
     entries = manifest["files"]
-    if not isinstance(entries, dict) or not REQUIRED <= entries.keys():
+    if not isinstance(entries, dict) or not required(role) <= entries.keys():
         raise ValueError("missing required artifact entries")
     for path, entry in entries.items():
         checked_path(path)
@@ -177,7 +188,7 @@ def unpack(bundle, expected_commit, expected_manifest, destination):
     except BaseException:
         shutil.rmtree(temp)
         raise
-    return {"commit": expected_commit, "tree": manifest["tree"], "files": len(entries),
+    return {"commit": expected_commit, "role": role, "tree": manifest["tree"], "files": len(entries),
             "archive_sha256": manifest["archive_sha256"], "manifest_sha256": expected_manifest}
 
 
@@ -188,16 +199,18 @@ def main():
     p.add_argument("repo", type=Path)
     p.add_argument("commit")
     p.add_argument("out", type=Path)
+    p.add_argument("--role", choices=("prior", "candidate"), default="candidate")
     u = sub.add_parser("unpack")
     u.add_argument("bundle", type=Path)
     u.add_argument("commit")
     u.add_argument("manifest_sha256")
     u.add_argument("destination", type=Path)
+    u.add_argument("--role", choices=("prior", "candidate"), default="candidate")
     args = parser.parse_args()
     if args.operation == "pack":
-        result = pack(args.repo, args.commit, args.out)
+        result = pack(args.repo, args.commit, args.out, args.role)
     else:
-        result = unpack(args.bundle, args.commit, args.manifest_sha256, args.destination)
+        result = unpack(args.bundle, args.commit, args.manifest_sha256, args.destination, args.role)
     print(json.dumps(result, sort_keys=True))
 
 

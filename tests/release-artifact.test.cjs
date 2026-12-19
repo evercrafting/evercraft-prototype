@@ -66,3 +66,15 @@ test('missing runtime asset, symlink, export omission, non-pinned ref fail close
   const f=setup(t),r=run(['pack',f.repo,'HEAD',join(f.root,'bundle')]);assert.equal(r.status,1,r.text);
   assert.match(r.text,/complete pinned commit/);
 });
+
+test('historical artifact can lack later-introduced catalog, but cannot pass as a current candidate',t=>{
+  const f=setup(t,{missing:'data/commander-artwork.json'});
+  const rejected=run(['pack',f.repo,f.sha,join(f.root,'candidate')]);assert.equal(rejected.status,1,rejected.text);
+  const bundle=join(f.root,'prior');
+  const packed=run(['pack',f.repo,f.sha,bundle,'--role','prior']);assert.equal(packed.status,0,packed.text);
+  const {manifest_sha256}=JSON.parse(packed.stdout);
+  const wrongRole=run(['unpack',bundle,f.sha,manifest_sha256,join(f.root,'candidate-out')]);
+  assert.equal(wrongRole.status,1,wrongRole.text);
+  const correct=run(['unpack',bundle,f.sha,manifest_sha256,join(f.root,'prior-out'),'--role','prior']);
+  assert.equal(correct.status,0,correct.text);
+});

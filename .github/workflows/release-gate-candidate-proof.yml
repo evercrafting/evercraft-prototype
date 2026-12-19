@@ -100,12 +100,12 @@ jobs:
           done < <(git -C baseline rev-list --max-count=20 HEAD)
           test -n "$prior"
           echo "Prior artifact $prior; candidate $candidate"
-          python3 candidate/.github/release/artifact.py pack baseline "$prior" "$RUNNER_TEMP/ec-prior-package" > "$RUNNER_TEMP/ec-prior-receipt.json"
+          python3 candidate/.github/release/artifact.py pack baseline "$prior" "$RUNNER_TEMP/ec-prior-package" --role prior > "$RUNNER_TEMP/ec-prior-receipt.json"
           python3 candidate/.github/release/artifact.py pack candidate "$candidate" "$RUNNER_TEMP/ec-next-package" > "$RUNNER_TEMP/ec-next-receipt.json"
           cat "$RUNNER_TEMP/ec-prior-receipt.json" "$RUNNER_TEMP/ec-next-receipt.json"
           prior_manifest=$(jq -er .manifest_sha256 "$RUNNER_TEMP/ec-prior-receipt.json")
           candidate_manifest=$(jq -er .manifest_sha256 "$RUNNER_TEMP/ec-next-receipt.json")
-          python3 candidate/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-prior-package" "$prior" "$prior_manifest" "$RUNNER_TEMP/ec-prior"
+          python3 candidate/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-prior-package" "$prior" "$prior_manifest" "$RUNNER_TEMP/ec-prior" --role prior
           python3 candidate/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-next-package" "$candidate" "$candidate_manifest" "$RUNNER_TEMP/ec-next"
       - name: Install pinned browser
         env:
