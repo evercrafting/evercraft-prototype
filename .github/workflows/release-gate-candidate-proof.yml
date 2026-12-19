@@ -9,6 +9,7 @@ on:
       - '.github/workflows/release-verify.yml'
       - '.github/workflows/release-gate-candidate-proof.yml'
       - 'tests/release-unit-gate.test.mjs'
+      - 'tests/release-artifact.test.cjs'
       - 'tests/installed-shell-recovery.browser.cjs'
       - 'tests/release-gate-integration.test.mjs'
       - 'tests/prior-release.test.mjs'
@@ -38,7 +39,7 @@ jobs:
         with:
           node-version: 22
       - name: Reject known-bad gate fixtures and accept the good fixture
-        run: node --test candidate/tests/release-unit-gate.test.mjs candidate/tests/release-gate-integration.test.mjs candidate/tests/prior-release.test.mjs candidate/tests/production-file-plan.test.mjs candidate/tests/production-asset-verification.test.mjs
+        run: node --test candidate/tests/release-unit-gate.test.mjs candidate/tests/release-artifact.test.cjs candidate/tests/release-gate-integration.test.mjs candidate/tests/prior-release.test.mjs candidate/tests/production-file-plan.test.mjs candidate/tests/production-asset-verification.test.mjs
       - name: Run all candidate unit suites against the pinned base inventory
         run: |
           set -o pipefail
@@ -82,18 +83,30 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Pin distinct prior artifact without any deployment
+      - name: Package and verify two immutable exact artifacts without deployment
+        env:
+          EXPECTED_CANDIDATE: ${{ github.event.pull_request.head.sha }}
+          EXPECTED_BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
           baseline=$(git -C baseline rev-parse HEAD)
-          current_worker=$(git -C baseline rev-parse "$baseline:sw.js")
+          candidate=$(git -C candidate rev-parse HEAD)
+          test "$baseline" = "$EXPECTED_BASE"
+          test "$candidate" = "$EXPECTED_CANDIDATE"
+          current_worker=$(git -C candidate rev-parse "$candidate:sw.js")
           prior=''
           while read -r rev; do
             if [[ "$(git -C baseline rev-parse "$rev:sw.js")" != "$current_worker" ]]; then prior="$rev"; break; fi
           done < <(git -C baseline rev-list --max-count=20 HEAD)
           test -n "$prior"
-          git -C baseline worktree add --detach "$RUNNER_TEMP/ec-prior" "$prior"
-          echo "Prior artifact $prior; baseline $baseline"
+          echo "Prior artifact $prior; candidate $candidate"
+          python3 candidate/.github/release/artifact.py pack baseline "$prior" "$RUNNER_TEMP/ec-prior-package" > "$RUNNER_TEMP/ec-prior-receipt.json"
+          python3 candidate/.github/release/artifact.py pack candidate "$candidate" "$RUNNER_TEMP/ec-next-package" > "$RUNNER_TEMP/ec-next-receipt.json"
+          cat "$RUNNER_TEMP/ec-prior-receipt.json" "$RUNNER_TEMP/ec-next-receipt.json"
+          prior_manifest=$(jq -er .manifest_sha256 "$RUNNER_TEMP/ec-prior-receipt.json")
+          candidate_manifest=$(jq -er .manifest_sha256 "$RUNNER_TEMP/ec-next-receipt.json")
+          python3 candidate/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-prior-package" "$prior" "$prior_manifest" "$RUNNER_TEMP/ec-prior"
+          python3 candidate/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-next-package" "$candidate" "$candidate_manifest" "$RUNNER_TEMP/ec-next"
       - name: Install pinned browser
         env:
           ENGINE: ${{ matrix.engine }}
@@ -108,5 +121,5 @@ jobs:
           set -euo pipefail
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/recovery-browser/node_modules/playwright"
           export EC_RECOVERY_PRIOR_ROOT="$RUNNER_TEMP/ec-prior"
-          export EC_RECOVERY_NEXT_ROOT="$GITHUB_WORKSPACE/baseline"
+          export EC_RECOVERY_NEXT_ROOT="$RUNNER_TEMP/ec-next"
           node tests/installed-shell-recovery.browser.cjs
