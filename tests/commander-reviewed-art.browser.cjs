@@ -1,6 +1,7 @@
 const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
+const {localDenyProxy,stripNetworkHints}=require("./support/profile-deny-proxy.cjs");
 const gisa="ghoulcaller-gisa",gandalf="gandalf-the-white",id="bbd9aba4-6db6-417b-8515-5617f0acdc9b";
 const uri=(kind,id)=>"https://cards.scryfall.io/"+kind+"/front/"+id[0]+"/"+id[1]+"/"+id+".jpg";
 const approved=uri("art_crop",id),crossover="61741337-1f9d-42f2-8e79-c7bae436ec59";
@@ -52,9 +53,11 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
 
 (async()=>{
  const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
- const browser=await(wk?webkit.launch({executablePath:process.env.EC_WEBKIT}):
-  chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox","--disable-dev-shm-usage","--disable-gpu"]}));
- const shell=await serveHomeScreen(()=>process.cwd());
+ const deny=await localDenyProxy();
+ const proxy={...deny.proxy,bypass:"127.0.0.1,localhost"};
+ const browser=await(wk?webkit.launch({proxy,executablePath:process.env.EC_WEBKIT}):
+  chromium.launch({proxy,executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox","--disable-dev-shm-usage","--disable-gpu"]}));
+ const shell=await serveHomeScreen(()=>process.cwd(),{transform:(name,bytes)=>name==="/index.html"?stripNetworkHints(bytes.toString("utf8")):bytes});
  try{
   const width=Number(process.env.EC_ART_TEST_WIDTH||390);
   const ctx=await browser.newContext({...(width<600?devices[wk?"iPhone 13":"Pixel 7"]:{}),viewport:{width,height:844},hasTouch:true,serviceWorkers:"block",reducedMotion:"reduce"});
@@ -133,7 +136,7 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
    const tile=p.locator("#dt-"+key);
    await tile.scrollIntoViewIfNeeded();
    await paintedFallback(tile.locator(".deck-artwork-backdrop"));
-   await tile.getByText("Matching commander artwork unavailable",{exact:true}).waitFor();
+   await tile.getByText(/^Matching commander artwork (unavailable|has not been approved)$/).waitFor();
    assert.equal(await tile.locator("[data-commander-rights]").count(),0);
   }
   for(const [key,source,artist] of [["same-gisa",approved,"Karla Ortiz"],["same-kaalia",safeKaalia,"Michael Komarck"],
@@ -221,6 +224,7 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
   await goto("home");
   await changed(p.getByRole("region",{name:"Last Opened"}).locator("#dt-reviewed"));
   await goto("deck/recentqa");
+  await p.locator(".deck-overview .decklist-title-text").filter({hasText:/^recentqa$/}).waitFor();
   await goto("home");
   await changed(p.locator("#recent-reviewed"));
   assert.equal(await p.evaluate(()=>window.__strictArtSwitchToken),"same-shell");
@@ -313,5 +317,5 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
   await goto("list/reviewed");
   assert.equal(await p.locator("#sec-Commander .open img").getAttribute("src"),uri("normal",id));
   console.log(wk?"WebKit":"Chromium","reviewed cover, all adjacent credits, exact full-card Viewer, rights-neutral fallback and saved selections PASS");
- }finally{await browser.close();await shell.close()}
+ }finally{await browser.close();await shell.close();await deny.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

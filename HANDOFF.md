@@ -1,3 +1,6 @@
+## Universal Commander Artwork catalog
+A source-validated catalog now resolves exact commander printings to reviewed text-free front art and attribution without runtime printing lists. The bundled Default Cards snapshot counted 12,158 eligible paper printings and 6,087 illustration IDs: 6 approved exact, 19 approved identical, 6 explicit holds, 91 missing identity/front evidence, and 12,036 unreviewed. Counts describe this provider scope, not blanket art rights or all language editions. Shared covers and original playable cards stay separate. Pinned packaged rights/catalog, fixed protected source, exact cover validation and last-good caching remain fail-closed. The existing protected daily card-data job now carries the artwork manifest within its staged catalog directory; record the first actual unattended publication separately from the bundled live acceptance. See docs/UNIVERSAL-COMMANDER-ARTWORK.md.
+
 ## Verified reprint illustration links
 The focused commander artwork audit completed the thirteen missing verified identical-front links. The existing six reviewed image URLs and credits are unchanged; no new promo or serialized image is served. Wrong face, unknown or licensed art still shows labeled fallback, and the selected playable printing, finish, and saved cover stay unchanged. See [coverage evidence](docs/COMMANDER-ARTWORK-COVERAGE.md).
 

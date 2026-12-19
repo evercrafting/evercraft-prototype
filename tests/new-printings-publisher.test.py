@@ -1,5 +1,7 @@
 from pathlib import Path
 import datetime as dt
+import email.message
+import gzip
 from contextlib import redirect_stderr
 import importlib.util
 import json
@@ -453,6 +455,313 @@ class FailedPublicationAudit(unittest.TestCase):
             self.assertIn("retained-last-good; publisher failure", summary.read_text())
             self.assertIn("unavailable; publisher failure", summary.read_text())
             self.assertIn("::warning::Printing coverage audit unavailable", observe)
+
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import build_commander_artwork as art
+TODAY = dt.date(2026, 12, 18)
+NOW = dt.datetime(2026, 12, 18, 23, tzinfo=dt.timezone.utc)
+UPDATED = dt.datetime(2026, 12, 18, 22, 6, 38, 470000, tzinfo=dt.timezone.utc)
+KEYTIME = "20261218220638"
+
+def art_identifier(i):
+    return f"{i:08x}-0000-4000-8000-{i:012x}"
+
+def art_rendition(printing, segment="art_crop", kind="jpg"):
+    return f"https://cards.scryfall.io/{segment}/front/{printing[0]}/{printing[1]}/{printing}.{kind}"
+
+def art_card(i, oracle=100, illustration=200, **changes):
+    printing = art_identifier(i)
+    return dict(object="card", id=printing, name="Gisa Test", oracle_id=art_identifier(oracle),
+                illustration_id=art_identifier(illustration), artist="Fixture Artist",
+                image_uris={"art_crop": art_rendition(printing) + "?1789752353"},
+                games=["paper"], digital=False, layout="normal",
+                legalities={"commander": "legal"}, released_at=TODAY.isoformat(),
+                type_line="Legendary Creature — Human", set="tst", lang="en") | changes
+
+def art_approval(i=1, oracle=100, illustration=200, name="gisa-test"):
+    printing = art_identifier(i)
+    return dict(sourcePrintId=printing, oracleId=art_identifier(oracle), face="front",
+                illustrationId=art_identifier(illustration), artist="Fixture Artist",
+                credit="Art by Fixture Artist", copyright="© Wizards of the Coast LLC",
+                sourceUrl=art_rendition(printing, "art", "webp"),
+                sourceRecordUrl=f"https://api.scryfall.com/cards/{printing}",
+                publisherEvidenceUrl="https://magic.wizards.com/en/news/feature/fixture",
+                scope="existing-public-cover-approved", sha256="7" * 64,
+                contentType="image/webp", clean=True, commanderSlug=name)
+
+def art_registry(*more, held=()):
+    return dict(schemaVersion=1, reviewedAssets=[art_approval(), *more], heldExamples=list(held),
+                heldSetCodes=[])
+
+def bulk_metadata():
+    return dict(object="bulk_data", type="default_cards", updated_at=UPDATED.isoformat(),
+                jsonl_download_uri=f"https://data.scryfall.io/default-cards/default-cards-{KEYTIME}.jsonl.gz")
+
+def art_build(rows, policy=None, **kwargs):
+    return json.loads(art.compile_manifest(iter(rows), policy or art_registry(), UPDATED, TODAY,
+                                           minimum_rows=1, minimum_eligible=1, **kwargs))
+
+def art_gzip(cards):
+    return gzip.compress(b"".join(json.dumps(c).encode() + b"\n" for c in cards))
+
+class Compiler(unittest.TestCase):
+    def test_exact_identical_nonenglish_holds_and_unreviewed_counts(self):
+        real = art_card(1)
+        identical = art_card(2)
+        localized = art_card(3, lang="ja")
+        held = art_card(4)
+        unknown = art_card(5, illustration=201)
+        missing = art_card(6, image_uris={})
+        digital = art_card(7, games=["arena"], digital=True)
+        later = art_card(8, released_at="2027-12-18")
+        policy = art_registry(held=[{"printingId": held["id"], "reason":"Artwork permission not established"}])
+        manifest = art_build([real, identical, localized, held, unknown, missing, digital, later], policy)
+        key = art.asset_key(real["oracle_id"], real["illustration_id"])
+        self.assertEqual(manifest["printings"], {c["id"]: key for c in (real, identical, localized)})
+        self.assertEqual(set(manifest["assets"][key]), art.ASSET_FIELDS)
+        self.assertEqual(manifest["assets"][key]["url"], policy["reviewedAssets"][0]["sourceUrl"])
+        self.assertEqual(manifest["unavailable"], {held["id"]:"held", missing["id"]:"missing"})
+        self.assertEqual(manifest["coverage"], dict(eligiblePrintings=6, uniqueIllustrations=2,
+                                                   approvedExact=1, approvedIdentical=2, held=1,
+                                                   missing=1, unreviewed=1))
+
+    def test_same_artist_different_oracle_or_illustration_is_not_an_alias(self):
+        manifest = art_build([art_card(1), art_card(2, oracle=111), art_card(3, illustration=222)])
+        self.assertEqual(list(manifest["printings"]), [art_identifier(1)])
+        self.assertEqual(manifest["coverage"]["unreviewed"], 2)
+
+    def test_unapproved_back_face_never_becomes_cover(self):
+        back = dict(art_card(2), illustration_id=art_identifier(200))
+        first = dict(art_card(2), illustration_id=art_identifier(299))
+        outer = art_card(2, card_faces=[first, back], layout="transform")
+        manifest = art_build([art_card(1), outer])
+        self.assertNotIn(outer["id"], manifest["printings"])
+        wrong = art_card(1, card_faces=[dict(art_card(1), illustration_id=art_identifier(299)), art_card(1)], layout="transform")
+        with self.assertRaisesRegex(art.ArtworkSourceError, "no longer matches"):
+            art_build([wrong])
+
+    def test_exact_evidence_loss_and_wrong_provider_rendition_fail_closed(self):
+        for rows, message in [
+            ([art_card(2)], "incomplete"),
+            ([art_card(1, artist="Different Artist")], "no longer matches"),
+            ([art_card(1, image_uris={"art_crop":art_rendition(art_identifier(2))})], "mismatches exact identity/front"),
+            ([art_card(1, image_uris={})], "missing or mismatches exact identity/front"),
+            ([art_card(1), art_card(1)], "Duplicate"),
+        ]:
+            with self.subTest(message=message), self.assertRaisesRegex(art.ArtworkSourceError, message):
+                art_build(rows)
+
+    def test_provider_can_omit_oracle_identity_without_making_an_alias(self):
+        manifest = art_build([art_card(1), art_card(2, oracle_id=None)])
+        self.assertNotIn(art_identifier(2), manifest["printings"])
+        self.assertEqual(manifest["unavailable"][art_identifier(2)], "missing")
+        with self.assertRaisesRegex(art.ArtworkSourceError, "missing or mismatches exact identity/front"):
+            art_build([art_card(1, oracle_id=None)])
+
+    def test_missing_provider_evidence_stays_in_the_denominator(self):
+        diagnostics = {}
+        manifest = art_build([art_card(1), art_card(2, lang=None, set="not a set"),
+                          art_card(3, image_uris={"art_crop":art_rendition(art_identifier(5))}),
+                          art_card(4, oracle_id=None)], diagnostics=diagnostics)
+        self.assertEqual(manifest["coverage"]["eligiblePrintings"], 4)
+        self.assertEqual(manifest["coverage"]["missing"], 3)
+        self.assertEqual(manifest["unavailable"], {art_identifier(i):"missing" for i in (2,3,4)})
+        self.assertEqual(diagnostics, {"sourceRows":4,"unusableEvidence":{
+            "front":1, "language":1, "oracle":1, "set":1}})
+
+    def test_prior_reviewed_alias_may_not_disappear_or_change(self):
+        previous = art_build([art_card(1), art_card(2)])
+        self.assertEqual(art_build([art_card(1), art_card(2)], prior=[previous]), previous)
+        for rows in ([art_card(1)], [art_card(1), art_card(2, illustration=201)]):
+            with self.assertRaisesRegex(art.ArtworkSourceError, "binding missing or changed"):
+                art_build(rows, prior=[previous])
+
+    def test_declining_roster_cannot_silently_replace_manifest(self):
+        previous = art_build([art_card(1), art_card(2, illustration=299)])
+        with self.assertRaisesRegex(art.ArtworkSourceError, "provider eligibility decreased"):
+            art_build([art_card(1)], prior=[previous])
+
+    def test_invalid_registry_and_ambient_url_are_rejected(self):
+        for changes in ({"clean":False}, {"publisherEvidenceUrl":"https://evil.invalid/file"},
+                        {"sourceUrl":art_rendition(art_identifier(2))}, {"sha256":"unverified"},
+                        {"face":"back"}):
+            policy = art_registry()
+            policy["reviewedAssets"][0].update(changes)
+            with self.assertRaisesRegex(art.ArtworkSourceError, "Invalid approved"):
+                art_build([art_card(1)], policy)
+
+    def test_eligible_matches_command_zone_roles_and_paper_legality(self):
+        vehicle = art_card(9, type_line="Legendary Artifact — Vehicle", power="3", toughness="3")
+        background = art_card(10, type_line="Legendary Enchantment — Background")
+        granted = art_card(11, type_line="Legendary Planeswalker", oracle_text="Fixture can be your commander.")
+        for row in (vehicle, background, granted):
+            self.assertTrue(art.eligible(row, TODAY))
+        for row in (dict(vehicle, power=None), dict(background, legalities={"commander":"banned"}),
+                    dict(granted, oracle_text="(Fixture can be your commander.)")):
+            self.assertFalse(art.eligible(row, TODAY))
+
+    def test_bounded_stream_and_corrupt_corpus_fail_closed(self):
+        payload = art_gzip([art_card(1), art_card(2)])
+        self.assertEqual([r["id"] for r in art.iter_jsonl(io.BytesIO(payload), content_length=len(payload))],
+                         [art_identifier(1), art_identifier(2)])
+        for encoded, length, message in [
+            (payload[:-5], None, "Truncated"),
+            (payload, len(payload) + 1, "byte count"),
+            (gzip.compress(b'{"id":1}'), None, "Incomplete artwork source line"),
+            (gzip.compress(b'{bad json}\n'), None, "Malformed artwork source JSONL"),
+        ]:
+            with self.assertRaisesRegex(art.ArtworkSourceError, message):
+                list(art.iter_jsonl(io.BytesIO(encoded), content_length=length))
+        with patch.object(art, "MAX_COMPRESSED_BYTES", len(payload) - 1):
+            with self.assertRaisesRegex(art.ArtworkSourceError, "Oversized compressed"):
+                list(art.iter_jsonl(io.BytesIO(payload)))
+
+    def test_only_current_exact_provider_artwork_bulk_is_accepted(self):
+        meta = bulk_metadata()
+        self.assertEqual(art.source_bulk(meta, NOW), (meta["jsonl_download_uri"], UPDATED))
+        for changes in ({"type":"all_cards"}, {"updated_at":"2026-12-01T22:00:00+00:00"},
+                        {"jsonl_download_uri":meta["jsonl_download_uri"] + "?unverified=1"}):
+            with self.assertRaises(art.ArtworkSourceError):
+                art.source_bulk(dict(meta, **changes), NOW)
+
+class FakeHTTP(io.BytesIO):
+    status = 200
+    def __init__(self, encoded):
+        super().__init__(encoded)
+        self.headers = email.message.Message()
+        self.headers["Content-Type"] = "application/gzip"
+        self.headers["Content-Length"] = str(len(encoded))
+    def geturl(self):
+        return bulk_metadata()["jsonl_download_uri"]
+
+class Publisher(unittest.TestCase):
+    def test_success_atomic_and_then_failure_keeps_previous_bytes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "data").mkdir()
+            (root / "data/commander-artwork-rights.json").write_text(json.dumps(art_registry()))
+            output = root / "publisher"
+            (output / "catalog").mkdir(parents=True)
+            artwork = output / "catalog" / "commander-artwork.json"
+            original = art.compile_manifest
+            def fixture(*args, **kwargs):
+                return original(*args, **kwargs, minimum_rows=1, minimum_eligible=1)
+            with patch.object(sync, "ROOT", root), patch.object(art, "compile_manifest", fixture), \
+                 patch.object(sync, "load_artwork_metadata", return_value=bulk_metadata()):
+                for body, wanted in [(art_gzip([art_card(1), art_card(2)]), "verified"),
+                                     (art_gzip([art_card(1)]), "retained-last-good"),
+                                     (art_gzip([art_card(1), art_card(2)])[:-3], "retained-last-good")]:
+                    with patch.object(sync, "request_artwork", return_value=FakeHTTP(body)):
+                        self.assertEqual(sync.refresh_commander_artwork(output, TODAY, now=NOW), wanted)
+                    if wanted == "verified":
+                        previous = artwork.read_bytes()
+                    self.assertEqual(artwork.read_bytes(), previous)
+                self.assertEqual(list((output / "catalog").iterdir()), [artwork])
+
+    def test_no_follow_and_redirect_failure_retains_verified_artwork_bytes(self):
+        source = bulk_metadata()["jsonl_download_uri"]
+        target = "https://example.invalid/art.jsonl.gz"
+        req = sync.urllib.request.Request(source)
+        self.assertIsNone(sync.NoArtworkRedirect().redirect_request(req, None, 302, "redirect", {}, target))
+        failure = sync.urllib.error.HTTPError(source, 302, "redirect", {"Location":target}, None)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "data").mkdir()
+            (root / "data/commander-artwork-rights.json").write_text(json.dumps(art_registry()))
+            (root / "catalog").mkdir()
+            old = root / "catalog" / "commander-artwork.json"
+            old.write_text(json.dumps(art_build([art_card(1)])))
+            before = old.read_bytes()
+            with patch.object(sync, "ROOT", root), patch.object(sync, "load_artwork_metadata", return_value=bulk_metadata()), \
+                 patch.object(sync, "request_artwork", side_effect=failure) as requested:
+                self.assertEqual(sync.refresh_commander_artwork(root, TODAY, now=NOW), "retained-last-good")
+            requested.assert_called_once_with(source)
+            self.assertEqual(old.read_bytes(), before)
+
+    def test_malformed_last_good_binding_cannot_abort_independent_card_publication(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "data").mkdir()
+            (root / "data/commander-artwork-rights.json").write_text(json.dumps(art_registry()))
+            previous = art_build([art_card(1)])
+            previous["printings"][art_identifier(1)] = ["invalid-unhashable-binding"]
+            (root / "catalog").mkdir()
+            old = root / "catalog" / "commander-artwork.json"
+            old.write_text(json.dumps(previous))
+            before = old.read_bytes()
+            original = art.compile_manifest
+            def fixture(*args, **kwargs):
+                return original(*args, **kwargs, minimum_rows=1, minimum_eligible=1)
+            with patch.object(sync,"ROOT",root), patch.object(art,"compile_manifest",fixture), \
+                 patch.object(sync,"load_artwork_metadata",return_value=bulk_metadata()), \
+                 patch.object(sync,"request_artwork",return_value=FakeHTTP(art_gzip([art_card(1)]))):
+                self.assertEqual(sync.refresh_commander_artwork(root, TODAY, now=NOW), "retained-last-good")
+            self.assertEqual(old.read_bytes(), before)
+
+    def test_missing_artwork_does_not_create_partial_artifact(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "catalog").mkdir()
+            with patch.object(sync, "ROOT", root), patch.object(sync, "request_artwork") as outgoing:
+                self.assertEqual(sync.refresh_commander_artwork(root, TODAY, now=NOW), "not-published")
+            self.assertFalse((root / "catalog" / "commander-artwork.json").exists())
+            outgoing.assert_not_called()
+
+
+
+    def test_only_exact_hosted_daily_schedule_can_call_artwork(self):
+        workflow = (ROOT / ".github/workflows/card-data-sync.yml").read_text()
+        self.assertIn("SCHEDULE: ${{ github.event.schedule }}", workflow)
+        self.assertIn("EVENT: ${{ github.event_name }}", workflow)
+        self.assertIn("if: github.ref == 'refs/heads/main'", workflow)
+        self.assertIn("add -A -- releases.json catalog.json catalog", workflow)
+        self.assertIn("environment: evercraft-card-data-publisher", workflow)
+        env = {"GITHUB_ACTIONS":"true", "GITHUB_REPOSITORY":"evercrafting/evercraft-prototype",
+               "GITHUB_REF":"refs/heads/main", "GITHUB_EVENT_NAME":"schedule",
+               "EVENT":"schedule", "SCHEDULE":"51 12 * * *"}
+        self.assertTrue(sync.scheduled_commander_artwork(env))
+        for field in env:
+            self.assertFalse(sync.scheduled_commander_artwork({**env, field:"different"}))
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp)
+            current = art_card(1, reprint=True, finishes=["nonfoil"], scryfall_uri="https://scryfall.com/card/test",
+                               collector_number="1", released_at=dt.datetime.now(sync.ZoneInfo("America/Chicago")).date().isoformat())
+            fixture = output / "provider-fixture.json"
+            fixture.write_text(json.dumps([current]), encoding="utf-8")
+            for context, daily, extra, expected in (
+                (env, True, (), 1), (env, False, (), 0),
+                ({**env, "EVENT":"workflow_dispatch"}, True, (), 0),
+                ({}, True, (), 0), (env, True, ("--fixture", str(fixture)), 0),
+                (env, True, ("--date", current["released_at"]), 0),
+            ):
+                argv = ["sync", str(output)] + (["--daily"] if daily else []) + list(extra)
+                with patch.dict(os.environ, context, clear=True), patch.object(sys, "argv", argv), \
+                     patch.object(sync, "search", return_value=[current]), \
+                     patch.object(sync, "reconcile_printing_checklist"), patch.object(sync,"refresh_catalog"), \
+                     patch.object(sync,"refresh_commander_artwork", return_value="retained-last-good") as artwork:
+                    sync.main()
+                self.assertEqual(artwork.call_count, expected)
+                self.assertEqual(json.loads((output/"releases.json").read_text())["prints"][0][8], current["id"])
+
+    def test_revision_pruning_exempts_only_the_exact_regular_artwork_file(self):
+        with tempfile.TemporaryDirectory() as temp:
+            catalog = Path(temp)
+            art_path = catalog / "commander-artwork.json"
+            art_path.write_bytes(b"verified prior bytes")
+            for revision in ("active", "previous", "discard"):
+                (catalog/revision).mkdir()
+                (catalog/revision/"upgrade-catalog-0.bin").write_bytes(b"fixture")
+            sync.prune_catalog_revisions(catalog, "active", "previous")
+            self.assertEqual({p.name for p in catalog.iterdir()},
+                             {"active","previous","commander-artwork.json"})
+            self.assertEqual(art_path.read_bytes(), b"verified prior bytes")
+            unexpected = catalog / "not-the-reviewed-artifact.json"
+            unexpected.write_bytes(b"arbitrary")
+            with self.assertRaises(NotADirectoryError):
+                sync.prune_catalog_revisions(catalog, "active", "previous")
+
 
 
 if __name__=="__main__":
