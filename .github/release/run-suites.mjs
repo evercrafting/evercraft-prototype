@@ -33,12 +33,22 @@ function run(dir,file){
     cwd:resolve(dir),timeout:180000,encoding:'utf8',maxBuffer:8*1024*1024,
     env:{PATH:process.env.PATH,HOME:process.env.HOME,CI:'1'}
   });
-  const passed=Number((r.stdout||'').match(/^# pass\s+(\d+)\s*$/m)?.[1]||0);
-  if(r.status===0&&!r.error&&!r.signal&&passed>0)return true;
+  const fields=['tests','pass','fail','cancelled','skipped','todo'];
+  const summary=Object.fromEntries(fields.map(key=>[key,null]));
+  for(const match of (r.stdout||'').matchAll(/^# (tests|pass|fail|cancelled|skipped|todo)\s+(\d+)\s*$/gm))summary[match[1]]=Number(match[2]);
+  const complete=!r.error&&!r.signal&&Object.values(summary).every(Number.isSafeInteger)&&
+    summary.tests===summary.pass+summary.fail+summary.cancelled+summary.skipped+summary.todo;
+  return {r,summary,complete,ok:complete&&r.status===0&&summary.pass>0&&summary.fail===0&&summary.cancelled===0};
+}
+function reportFailure(file,result){
+  const {r,summary}=result;
   console.error('FAILED',file,'exit='+r.status,'signal='+String(r.signal||'none'),
-    'passed='+passed,r.error?.message||'');
+    'passed='+summary.pass,r.error?.message||'');
   for(const output of [r.stdout,r.stderr])if(output)console.error(output.slice(-16000));
-  return false;
+}
+function sameTestSource(base,head,file){
+  try{return readFileSync(join(resolve(base),'tests',file)).equals(readFileSync(join(resolve(head),'tests',file)));}
+  catch{return false;}
 }
 try{
   if(extra.length)throw Error('expected exactly two pinned checkout paths');
@@ -59,8 +69,30 @@ try{
       continue;
     }
     ordinary++;
-    if(run(headDir,f))console.log('PASS',f);
-    else failed++;
+    const candidate=run(headDir,f);
+    if(!candidate.ok){reportFailure(f,candidate);failed++;continue;}
+    const c=candidate.summary;
+    console.log('COUNTS',f,JSON.stringify(c));
+    // Compare changed suite contents and any partial skip/todo against the
+    // exact baseline. Existing justified skips remain visible; new skips or
+    // reduced test counts cannot be hidden by a single passing test.
+    const inherited=base.includes(f);
+    if(inherited&&(!sameTestSource(baseDir,headDir,f)||c.skipped||c.todo)){
+      const previous=run(baseDir,f);
+      if(!previous.complete){
+        console.error('BASELINE COVERAGE UNAVAILABLE',f);failed++;continue;
+      }
+      const b=previous.summary;
+      console.log('BASE COUNTS',f,JSON.stringify(b));
+      if(c.tests<b.tests||c.skipped>b.skipped||c.todo>b.todo){
+        console.error('COVERAGE REGRESSION',f,'test count decreased or skip/todo increased');
+        failed++;continue;
+      }
+    }else if(!inherited&&(c.skipped||c.todo)){
+      console.error('COVERAGE REGRESSION',f,'new suite includes skipped/todo cases');
+      failed++;continue;
+    }
+    console.log('PASS',f);
   }
   if(!ordinary){console.error('No ordinary unit suites to certify');failed++;}
   const bad=removed.length+failed;

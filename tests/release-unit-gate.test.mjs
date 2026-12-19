@@ -66,3 +66,20 @@ test('separates unchanged private integration inputs, never certifies the skippe
   const removed={...input};delete removed['../installed-social/pages-client-messaging.mjs'];
   const missing=fixture(t,input,removed);assert.equal(missing.status,1,missing.text);
 });
+
+const twoGood="const {test}=require('node:test');test('deck loads',()=>{});test('save integrity',()=>{});";
+const partialSkip="const {test}=require('node:test');test('deck loads',()=>{});test.skip('save integrity',()=>{throw Error('regression')});";
+const partialTodo="const {test}=require('node:test');test('deck loads',()=>{});test.todo('save integrity');";
+test('rejects partial skips and todo added to an otherwise green suite',t=>{
+  for(const changed of [partialSkip,partialTodo]){const r=fixture(t,{'original.test.cjs':twoGood},{'original.test.cjs':changed});assert.equal(r.status,1,r.text);assert.match(r.text,/COVERAGE REGRESSION original\.test\.cjs/);}
+});
+test('rejects a reduction in individual tests in a retained suite',t=>{
+  const r=fixture(t,{'original.test.cjs':twoGood},{'original.test.cjs':good});assert.equal(r.status,1,r.text);assert.match(r.text,/COVERAGE REGRESSION/);
+});
+test('reports an unchanged existing partial skip explicitly',t=>{
+  const r=fixture(t,{'original.test.cjs':partialSkip},{'original.test.cjs':partialSkip});assert.equal(r.status,0,r.text);assert.match(r.text,/"skipped":1/);assert.match(r.text,/BASE COUNTS/);
+});
+test('rejects a new suite with partial skip but allows growing coverage',t=>{
+  const rejected=fixture(t,{'original.test.cjs':good},{'original.test.cjs':good,'new.test.cjs':partialSkip});assert.equal(rejected.status,1,rejected.text);assert.match(rejected.text,/COVERAGE REGRESSION new\.test\.cjs/);
+  const accepted=fixture(t,{'original.test.cjs':good},{'original.test.cjs':twoGood});assert.equal(accepted.status,0,accepted.text);
+});
