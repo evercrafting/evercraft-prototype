@@ -100,12 +100,30 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
      body:'<svg xmlns="http://www.w3.org/2000/svg" width="626" height="457"><rect width="626" height="457" fill="#282e35"/></svg>'});
   });
   const p=await ctx.newPage();p.setDefaultTimeout(14000);
+  // CI failures need an actionable boundary, not just a selector timeout.
+  // This is an isolated loopback page with synthetic public card/deck fixtures.
+  const diagnostics=[];
+  const safePath=raw=>{try{const u=new URL(raw);return u.origin+u.pathname}catch{return "invalid URL"}};
+  p.on("pageerror",err=>diagnostics.push({kind:"pageerror",message:String(err.message).slice(0,240)}));
+  p.on("requestfailed",req=>diagnostics.push({kind:"requestfailed",path:safePath(req.url()),error:req.failure()?.errorText}));
+  p.on("response",res=>{if(res.status()>=400)diagnostics.push({kind:"http",path:safePath(res.url()),status:res.status()})});
   const goto=route=>p.goto(shell.base+"#/"+route,{waitUntil:"domcontentloaded"});
   const credited=async loc=>{
    assert.match(await loc.locator("[data-commander-rights]").first().textContent(),/^Art by Karla Ortiz · © Wizards of the Coast LLC$/);
   };
   const exact=async loc=>{
-   await loc.waitFor();
+   try{await loc.waitFor()}catch(error){
+    const snapshot=await p.evaluate(()=>{
+     const deck=document.querySelector("#dt-reviewed");
+     return {hash:location.hash,title:document.title,deckPresent:!!deck,
+      artPresent:!!deck?.querySelector(".deck-tile-art img"),
+      artFallback:!!deck?.querySelector("[data-deck-cover-fallback],.deck-artwork-backdrop"),
+      screen:document.querySelector("#app")?.innerText?.slice(0,480),
+      storageHasFixture:!!JSON.parse(localStorage.ec5||"{}").decks?.reviewed};
+    }).catch(()=>({unavailable:true}));
+    console.error("ART_QA_BOUNDARY",JSON.stringify({engine:wk?"webkit":"chromium",snapshot,diagnostics:diagnostics.slice(-24)}));
+    throw error;
+   }
    assert.equal(await loc.getAttribute("src"),approved);
    await loc.evaluate(img=>img.decode());
    assert(await loc.evaluate(img=>{
