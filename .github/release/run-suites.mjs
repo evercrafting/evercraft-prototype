@@ -1,23 +1,40 @@
-// Runs every node unit suite (tests/*.test.cjs, tests/*.test.mjs, tests/sw-security.cjs) in the
-// base and head checkouts. Fails on any regression: a suite passing on base that fails on head, or
-// a new suite that fails. Pre-existing base failures are reported, never hidden.
-import {readdirSync,existsSync} from 'node:fs';
+// Trusted unit gate: the base inventory defines the minimum suite set.
+// Never turn an existing red suite, removed suite, missing checkout, or runner error into PASS.
+import {readdirSync} from 'node:fs';
+import {join,resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
-const [baseDir,headDir]=process.argv.slice(2);
-const list=d=>existsSync(d+'/tests')?readdirSync(d+'/tests').filter(f=>/\.test\.(c|m)?js$/.test(f)||f==='sw-security.cjs').sort():[];
-const run=(d,f)=>spawnSync(process.execPath,['--test','tests/'+f],{cwd:d,timeout:180000,encoding:'utf8',
-  env:{PATH:process.env.PATH,HOME:process.env.HOME,CI:'1'}}).status===0;
-const names=[...new Set([...list(baseDir),...list(headDir)])];
-let bad=0;
-for(const f of names){
-  const inHead=existsSync(headDir+'/tests/'+f),inBase=existsSync(baseDir+'/tests/'+f);
-  const h=inHead?run(headDir,f):null,b=inBase?run(baseDir,f):null;
-  let verdict;
-  if(!inHead) verdict='removed';
-  else if(h) verdict='pass';
-  else if(b===false) verdict='known failure on base (not a regression)';
-  else {verdict='REGRESSION';bad++;}
-  console.log(verdict.padEnd(42),f);
+
+const [baseDir,headDir,...extra]=process.argv.slice(2);
+function inventory(dir){
+  if(!dir)throw Error('both pinned checkout paths are required');
+  return readdirSync(join(resolve(dir),'tests'),{withFileTypes:true})
+    .filter(f=>f.isFile()&&(/\.test\.(c|m)?js$/.test(f.name)||f.name==='sw-security.cjs'))
+    .map(f=>f.name).sort();
 }
-console.log(bad?'RESULT FAIL '+bad+' regression(s)':'RESULT PASS '+names.length+' suites');
-process.exit(bad?1:0);
+function run(dir,file){
+  const r=spawnSync(process.execPath,['--test','--test-reporter=tap','tests/'+file],{
+    cwd:resolve(dir),timeout:180000,encoding:'utf8',maxBuffer:8*1024*1024,
+    env:{PATH:process.env.PATH,HOME:process.env.HOME,CI:'1'}
+  });
+  const passed=Number((r.stdout||'').match(/^# pass\s+(\d+)\s*$/m)?.[1]||0);
+  if(r.status===0&&!r.error&&!r.signal&&passed>0)return true;
+  console.error('FAILED',file,'exit='+r.status,'signal='+String(r.signal||'none'),
+    'passed='+passed,r.error?.message||'');
+  for(const output of [r.stdout,r.stderr])if(output)console.error(output.slice(-16000));
+  return false;
+}
+try{
+  if(extra.length)throw Error('expected exactly two pinned checkout paths');
+  const base=inventory(baseDir),head=inventory(headDir);
+  if(!base.length||!head.length)throw Error('empty suite inventory; refusing to certify a missing checkout or suite set');
+  const headSet=new Set(head),removed=base.filter(f=>!headSet.has(f));
+  for(const f of removed)console.error('REMOVED REQUIRED SUITE',f);
+  let failed=0;
+  for(const f of head){
+    if(run(headDir,f))console.log('PASS',f);
+    else failed++;
+  }
+  const bad=removed.length+failed;
+  console.log(bad?'RESULT FAIL '+bad+' missing or failed suite(s)':'RESULT PASS '+head.length+' suites');
+  process.exitCode=bad?1:0;
+}catch(e){console.error('RESULT FAIL: '+e.message);process.exitCode=1;}

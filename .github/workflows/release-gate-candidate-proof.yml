@@ -1,0 +1,36 @@
+name: Release gate candidate proof
+on:
+  pull_request:
+    paths:
+      - '.github/release/run-suites.mjs'
+      - '.github/workflows/release-gate-candidate-proof.yml'
+      - 'tests/release-unit-gate.test.mjs'
+
+# Runs only for proposed changes to the unit gate itself. The trusted release
+# gate remains unchanged until protected integration; this job cannot deploy.
+permissions:
+  contents: read
+jobs:
+  unit-gate-proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Reject known-bad gate fixtures and accept the good fixture
+        run: node --test candidate/tests/release-unit-gate.test.mjs
+      - name: Run all candidate unit suites against the pinned base inventory
+        run: |
+          set -o pipefail
+          node candidate/.github/release/run-suites.mjs base candidate | tee "$RUNNER_TEMP/strict-suites.txt"
