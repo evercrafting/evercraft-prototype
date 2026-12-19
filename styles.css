@@ -3556,7 +3556,10 @@ input[type=search]::-webkit-search-decoration{display:none}
 .deck-overview .fixmsg{background:var(--ec-card-browse-surface);border-color:var(--ec-glass-edge);color:#f0d6aa}
 .deck-overview .overview-opportunity>details>summary{min-height:44px;cursor:pointer;padding:10px 0}
 
-.deck-overview .lay-in .decklist-title{margin:0;min-width:0}
+/* Unlike other hero labels, the flex title needs the available row width.
+   Otherwise the save control takes its fixed 44px from the text's intrinsic width. */
+.deck-overview .lay-in .decklist-title{margin:0;width:100%;min-width:0}
+.deck-overview .is-title-editing .decklist-title-text{flex:1 1 0;white-space:pre-wrap}
 .deck-overview .decklist-rename{display:flex;align-items:center;gap:5px}
 .deck-overview .decklist-title-text{flex:0 1 auto;min-width:0}
 .deck-overview .decklist-rename-slot{display:inline-flex;flex:0 0 44px}
