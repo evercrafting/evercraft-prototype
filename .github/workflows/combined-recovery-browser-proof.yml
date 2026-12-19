@@ -1,14 +1,14 @@
-# One-shot exact combined default-off acceptance; no credentials, deployment or production requests.
-name: Combined recovery default-off status acceptance
+# One-shot combined recovery artifact acceptance only. No deployment, secrets or production requests.
+name: Combined recovery artwork and immutable rollback acceptance
 on:
   push:
     branches: [pipeline/recovery-combined-browser-ce0d383e]
 permissions:
   contents: read
 jobs:
-  browser-status-default-off:
+  browser-rollback-proof:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -16,23 +16,35 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ce0d383e980c7600fb2a55a26e2f55676bbd615e
-          path: candidate
+          ref: 38b2f7a4b069d8c2edf6346d6f292f549cf67a5c
+          path: baseline
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
-          path: proof
+          ref: fbca2c6a55b5da45ad06cea8d8c0b05e7ddf8b2a
+          path: candidate
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify exact combined runtime source
+      - name: Package and verify exact immutable currently live baseline and combined candidate
         run: |
           set -euo pipefail
-          test "$(git -C candidate rev-parse HEAD)" = "ce0d383e980c7600fb2a55a26e2f55676bbd615e"
-          test "$(git -C candidate rev-parse HEAD^{tree})" = "f5ea1354957b77494eb94941a8b8da83b4a60b1f"
+          prior=$(git -C baseline rev-parse HEAD)
+          candidate=$(git -C candidate rev-parse HEAD)
+          test "$prior" = "38b2f7a4b069d8c2edf6346d6f292f549cf67a5c"
+          test "$candidate" = "fbca2c6a55b5da45ad06cea8d8c0b05e7ddf8b2a"
+          test "$(git -C candidate rev-parse HEAD^{tree})" = "bbf9c5be1e6ee511bd0c231a4c64ba54d69bee49"
+          test -z "$(git -C baseline status --porcelain)"
           test -z "$(git -C candidate status --porcelain)"
+          test "$(git -C baseline rev-parse HEAD:sw.js)" != "$(git -C candidate rev-parse HEAD:sw.js)"
+          python3 candidate/.github/release/artifact.py pack baseline "$prior" "$RUNNER_TEMP/ec-prior-package" --role prior > "$RUNNER_TEMP/ec-prior-receipt.json"
+          python3 candidate/.github/release/artifact.py pack candidate "$candidate" "$RUNNER_TEMP/ec-next-package" > "$RUNNER_TEMP/ec-next-receipt.json"
+          cat "$RUNNER_TEMP/ec-prior-receipt.json" "$RUNNER_TEMP/ec-next-receipt.json"
+          prior_manifest=$(jq -er .manifest_sha256 "$RUNNER_TEMP/ec-prior-receipt.json")
+          candidate_manifest=$(jq -er .manifest_sha256 "$RUNNER_TEMP/ec-next-receipt.json")
+          python3 candidate/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-prior-package" "$prior" "$prior_manifest" "$RUNNER_TEMP/ec-prior" --role prior
+          python3 candidate/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-next-package" "$candidate" "$candidate_manifest" "$RUNNER_TEMP/ec-next"
       - name: Install pinned browser
         env:
           ENGINE: ${{ matrix.engine }}
@@ -40,11 +52,24 @@ jobs:
           set -euo pipefail
           npm install --prefix "$RUNNER_TEMP/recovery-browser" --no-audit --no-fund playwright@1.56.1
           "$RUNNER_TEMP/recovery-browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-      - name: Verify synthetic signed-in default-off presence across actual combined app
+      - name: Reject corrupted combined shell, promote verified artifact, restore earlier exact artifact
         working-directory: candidate
         env:
-          EVERCRAFT_NOTIFY_ENGINE: ${{ matrix.engine }}
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/recovery-browser/node_modules/playwright"
-          node ../proof/tests/combined-status-default-off.browser.cjs
+          export EC_RECOVERY_PRIOR_ROOT="$RUNNER_TEMP/ec-prior"
+          export EC_RECOVERY_NEXT_ROOT="$RUNNER_TEMP/ec-next"
+          node tests/installed-shell-recovery.browser.cjs
+      - name: Verify reviewed commander art and catalog on exact changed candidate
+        working-directory: candidate
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/recovery-browser/node_modules/playwright"
+          unset EVERCRAFT_QA_CHROMIUM EC_WEBKIT WEBKIT_BIN EVERCRAFT_QA_WEBKIT || true
+          export EC_ART_TEST_WIDTH=390
+          node tests/commander-reviewed-art.browser.cjs
+          node tests/commander-artwork-catalog.browser.cjs
