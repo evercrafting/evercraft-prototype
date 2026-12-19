@@ -51,7 +51,8 @@ const deck={id:"badge-qa",name:"Badges QA",kind:"built",cmd:["ghoulcaller-gisa"]
   assert(wf.y+wf.height<=wi.y&&wf.x+wf.width<=wi.x+wi.width+1,"legality label fits above complete card");
   assert(Math.abs(i.y-wi.y)<2,"neighboring land tiles keep their artwork aligned");
   assert(b.width>=44&&b.height>=44&&r.y>=b.y+b.height,"separate touch and badge geometry");
-  const painted=await dots.evaluate(el=>getComputedStyle(el,"::before").inset);assert.equal(painted,"12px");
+  const painted=await dots.evaluate(el=>getComputedStyle(el,"::before").inset);assert.equal(painted,"10px");
+  assert.equal(await dots.evaluate(el=>getComputedStyle(el.querySelector("svg")).width),"14px");
   assert.match(await dots.evaluate(el=>getComputedStyle(el,"::before").borderRadius),/50%/);
   await dots.click();const menu=page.locator(".deck-card-actions");await menu.waitFor();
   await menu.getByText(/Ultimate Masters.*#236.*Etched/).waitFor();
@@ -74,6 +75,9 @@ const deck={id:"badge-qa",name:"Badges QA",kind:"built",cmd:["ghoulcaller-gisa"]
     const [aa,ab,add]=await Promise.all([match.locator(".ad-inspect>img").boundingBox(),match.locator(".ec-card-quick-trigger").boundingBox(),match.locator(".ad-result-add").boundingBox()]);
     assert(aa&&ab&&add&&ab.width>=44&&ab.height>=44);
     assert(ab.x>=aa.x+aa.width-45&&ab.y+ab.height<=aa.y+aa.height+1&&aa.y+aa.height-ab.y-ab.height<=4&&add.y>ab.y+ab.height);
+    const adDots=match.locator(".ec-card-quick-trigger");
+    assert.equal(await adDots.evaluate(el=>getComputedStyle(el,"::before").inset),"10px");
+    assert.equal(await adDots.evaluate(el=>getComputedStyle(el.querySelector("svg")).width),"14px");
     assert(await match.locator(".ec-card-grid-gc").isVisible());
   }
   const adderClose=adder.locator('[data-a="closesheet"],[data-a="closeadder"]').first();await adderClose.click();await adder.waitFor({state:"hidden"});
