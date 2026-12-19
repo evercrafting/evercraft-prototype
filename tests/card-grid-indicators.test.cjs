@@ -24,5 +24,6 @@ test("printing refresh uses the same icon generator without changing print state
  assert.match(refresh,/finish\.hidden=!sparkle/);
  assert.match(css,/\.gc>\.open\{grid-column:1\/-1;grid-row:1\}/);
  assert.match(css,/\.gc>\.deck-card-indicators\{grid-column:1;grid-row:2/);
- assert.match(css,/\.gc\{display:grid;grid-template-columns:minmax\(0,1fr\) 44px/);
+ assert.match(css,/\.gc\{display:grid;grid-template-columns:minmax\(0,1fr\);grid-template-rows:auto auto/);
+ assert.match(css,/position:absolute;grid-area:1\/1\/2\/2;inset:auto 0 2px auto/);
 });
