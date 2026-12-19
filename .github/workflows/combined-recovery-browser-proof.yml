@@ -1,14 +1,14 @@
-# One-shot combined recovery artifact acceptance only. No deployment, secrets or production requests.
-name: Combined recovery immutable rollback acceptance
+# One-shot exact combined default-off acceptance; no credentials, deployment or production requests.
+name: Combined recovery default-off status acceptance
 on:
   push:
     branches: [pipeline/recovery-combined-browser-ce0d383e]
 permissions:
   contents: read
 jobs:
-  browser-rollback-proof:
+  browser-status-default-off:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -16,35 +16,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 38b2f7a4b069d8c2edf6346d6f292f549cf67a5c
-          path: baseline
+          ref: ce0d383e980c7600fb2a55a26e2f55676bbd615e
+          path: candidate
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: ce0d383e980c7600fb2a55a26e2f55676bbd615e
-          path: candidate
+          ref: ${{ github.sha }}
+          path: proof
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Package and verify exact immutable currently live baseline and combined candidate
+      - name: Verify exact combined runtime source
         run: |
           set -euo pipefail
-          prior=$(git -C baseline rev-parse HEAD)
-          candidate=$(git -C candidate rev-parse HEAD)
-          test "$prior" = "38b2f7a4b069d8c2edf6346d6f292f549cf67a5c"
-          test "$candidate" = "ce0d383e980c7600fb2a55a26e2f55676bbd615e"
+          test "$(git -C candidate rev-parse HEAD)" = "ce0d383e980c7600fb2a55a26e2f55676bbd615e"
           test "$(git -C candidate rev-parse HEAD^{tree})" = "f5ea1354957b77494eb94941a8b8da83b4a60b1f"
-          test -z "$(git -C baseline status --porcelain)"
           test -z "$(git -C candidate status --porcelain)"
-          test "$(git -C baseline rev-parse HEAD:sw.js)" != "$(git -C candidate rev-parse HEAD:sw.js)"
-          python3 candidate/.github/release/artifact.py pack baseline "$prior" "$RUNNER_TEMP/ec-prior-package" --role prior > "$RUNNER_TEMP/ec-prior-receipt.json"
-          python3 candidate/.github/release/artifact.py pack candidate "$candidate" "$RUNNER_TEMP/ec-next-package" > "$RUNNER_TEMP/ec-next-receipt.json"
-          cat "$RUNNER_TEMP/ec-prior-receipt.json" "$RUNNER_TEMP/ec-next-receipt.json"
-          prior_manifest=$(jq -er .manifest_sha256 "$RUNNER_TEMP/ec-prior-receipt.json")
-          candidate_manifest=$(jq -er .manifest_sha256 "$RUNNER_TEMP/ec-next-receipt.json")
-          python3 candidate/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-prior-package" "$prior" "$prior_manifest" "$RUNNER_TEMP/ec-prior" --role prior
-          python3 candidate/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-next-package" "$candidate" "$candidate_manifest" "$RUNNER_TEMP/ec-next"
       - name: Install pinned browser
         env:
           ENGINE: ${{ matrix.engine }}
@@ -52,13 +40,11 @@ jobs:
           set -euo pipefail
           npm install --prefix "$RUNNER_TEMP/recovery-browser" --no-audit --no-fund playwright@1.56.1
           "$RUNNER_TEMP/recovery-browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-      - name: Reject corrupted combined shell, promote verified artifact, restore earlier exact artifact
+      - name: Verify synthetic signed-in default-off presence across actual combined app
         working-directory: candidate
         env:
-          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+          EVERCRAFT_NOTIFY_ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/recovery-browser/node_modules/playwright"
-          export EC_RECOVERY_PRIOR_ROOT="$RUNNER_TEMP/ec-prior"
-          export EC_RECOVERY_NEXT_ROOT="$RUNNER_TEMP/ec-next"
-          node tests/installed-shell-recovery.browser.cjs
+          node ../proof/tests/combined-status-default-off.browser.cjs
