@@ -74,13 +74,21 @@ jobs:
           # Use the browser revision shipped for pinned Playwright, not a drifting runner Chrome.
           unset EVERCRAFT_QA_CHROMIUM EC_WEBKIT WEBKIT_BIN EVERCRAFT_QA_WEBKIT || true
           export EC_ART_TEST_WIDTH=390
-          node tests/commander-reviewed-art.browser.cjs
-          node tests/commander-artwork-catalog.browser.cjs
-          node tests/card-grid-indicators.browser.cjs
-          node tests/deck-commander-actions.browser.cjs
-          node tests/installed-window-bottom.browser.cjs
-          node tests/shared-sheet-close.browser.cjs
-          node tests/deck-hero-name-width.browser.cjs
+          failed=0
+          for suite in commander-reviewed-art commander-artwork-catalog card-grid-indicators deck-commander-actions installed-window-bottom shared-sheet-close deck-hero-name-width; do
+            if node "tests/$suite.browser.cjs"; then
+              echo "PASS $EVERCRAFT_QA_ENGINE $suite"
+            else
+              echo "::error::FAIL $EVERCRAFT_QA_ENGINE $suite"
+              failed=1
+            fi
+          done
           if [ "$EVERCRAFT_QA_ENGINE" = chromium ]; then
-            EC_DESKTOP=1 node tests/card-grid-indicators.browser.cjs
+            if EC_DESKTOP=1 node tests/card-grid-indicators.browser.cjs; then
+              echo "PASS chromium desktop card-grid-indicators"
+            else
+              echo "::error::FAIL chromium desktop card-grid-indicators"
+              failed=1
+            fi
           fi
+          exit "$failed"
