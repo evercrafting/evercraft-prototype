@@ -29,7 +29,7 @@ async function bundle(){
     if(file==="/app.js"){attempts++;return stale?B.app:release.app}
     return data;
   }});
-  const deny=await localDenyProxy(),profile=await fs.mkdtemp(path.join(os.tmpdir(),"ec-shell-adoption-qa-"));
+  const deny=await localDenyProxy(),profile=await fs.mkdtemp(path.join(process.env.EC_ADOPTION_PROFILE_BASE||os.tmpdir(),"ec-shell-adoption-qa-"));
   const browser=wk?webkit:chromium;
   let ctx;
   const deck={id:"adoption-qa",name:"Persist through cutover",kind:"built",cmd:["ghoulcaller-gisa"],
