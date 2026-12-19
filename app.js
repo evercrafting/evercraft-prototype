@@ -7161,6 +7161,9 @@ function cd(){
       '</b><p>'+o(note.why)+'</p><small class="mut">'+o(status)+'</small></div></li>';
   }).join("")+'</ul></section>';
 }
+function deckGridFinish(card){
+  return cardGridFinishMarkup(hn(card));
+}
 function Oi(e,t){var n=b.qty[e.s]||0,r=Sn(e),s=Fe(e),i=n>s,gameChanger=isDeckGameChanger(e,E);return'<div class="gc'+(n===0?" out":"")+'" id="g-'+e.s+'"><button class="open" data-card="'+e.s+'" aria-keyshortcuts="Shift+F10" aria-label="'+o(e.n)+(n>1?", "+n+" copies"+(i?", more than Commander allows":""):"")+(gameChanger?", Game Changer":"")+', open card detail">'+be(e,{thumb:1,deckTile:true})+'<span class="decklist-row-copy"><b>'+o(e.n)+'</b><small>'+
  decklistRowMetadata(e,n)+"</small></span></button>"+(n>0?cardQuickTrigger(e,"decklist"):"")+(n>1?'<span class="qb n'+(i?" bad":"")+'"'+(i?' title="'+o(e.n)+" has "+n+" copies. Keep "+(s===1?"one":s)+'."':"")+">"+(i?m.warn:"")+n+"\xD7</span>":"")+(r.length?'<span class="flag" title="'+o(r.join(". "))+'">'+(e.legal==="banned"?"Banned":fr(e)?"Not legal":"Off-color")+"</span>":"")+deckNewCardBadge(e.s,n) +cardGridIndicators(gameChanger,hn(e),{layout:"deck-card-indicators",retainFinish:true})+'</div>'}
 function decklistRowMetadata(card,count){
@@ -11646,7 +11649,7 @@ function wa(e,t){var n=document.getElementById("pkprev");if(n){var a,r=e.n,s;if(
   var url=Te(card);
   const finish=button?.parentElement.querySelector(".grid-finish");
   if(finish){
-    const sparkle=cardGridFinishMarkup(hn(card));
+    const sparkle=deckGridFinish(card);
     finish.innerHTML=sparkle;
     finish.hidden=!sparkle;
     const indicators=finish.closest(".ec-card-grid-indicators");

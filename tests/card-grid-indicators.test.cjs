@@ -19,7 +19,8 @@ test("GC and foil share compact paint, exact labels remain accessible",()=>{
 });
 test("printing refresh uses the same icon generator without changing print state",()=>{
  const refresh=app.slice(app.indexOf("function refreshDeckPrinting("),app.indexOf("function refreshDeckPrinting(")+900);
- assert.match(refresh,/cardGridFinishMarkup\(hn\(card\)\)/);
+ assert.match(refresh,/deckGridFinish\(card\)/);
+ assert.match(app,/function deckGridFinish\(card\)\{\s*return cardGridFinishMarkup\(hn\(card\)\)/);
  assert.match(refresh,/finish\.hidden=!sparkle/);
  assert.match(css,/\.gc>\.open\{grid-column:1\/-1;grid-row:1\}/);
  assert.match(css,/\.gc>\.deck-card-indicators\{grid-column:1;grid-row:2/);
