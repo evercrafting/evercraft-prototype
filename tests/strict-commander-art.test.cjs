@@ -5,7 +5,7 @@ const path=require("node:path");
 const vm=require("node:vm");
 
 const source=fs.readFileSync(path.join(__dirname,"..","app.js"),"utf8");
-const block=source.slice(source.indexOf("const reviewedCommanderArt="),source.indexOf("function exactDeckCardPreview("));
+const block=source.slice(source.indexOf("const commanderArtworkPublished="),source.indexOf("function exactDeckCardPreview("));
 const gisa="ghoulcaller-gisa",ortiz="bbd9aba4-6db6-417b-8515-5617f0acdc9b",mercado="909e62fa-4585-495e-812b-5df56af24610";
 const held="779e3944-4342-4151-9963-87e8d41fd2ff",list="44d7906e-8a89-4644-acb5-46fbe97ab39f";
 const url=(id,kind="art_crop",face="front")=>"https://cards.scryfall.io/"+kind+"/"+face+"/"+id[0]+"/"+id[1]+"/"+id+".jpg";
@@ -16,7 +16,12 @@ const context=vm.createContext({
   o:s=>String(s),
   deckTilePrinting:(card,deck)=>deck.draft?.[card.s]||deck.pr?.[card.s]||null
 });
-const art=vm.runInContext(block+"\n({deckCommanderCoverPresentation,commanderCoverCaption})",context);
+const fixture=name=>fs.readFileSync(path.join(__dirname,"..","data",name),"utf8");
+const art=vm.runInContext(block+`\n
+  commanderArtworkRegistry=validateCommanderArtworkRegistry(JSON.parse(${JSON.stringify(fixture("commander-artwork-rights.json"))}));
+  commanderArtworkCatalog=commanderArtworkRegistry&&validateCommanderArtworkCatalog(JSON.parse(${JSON.stringify(fixture("commander-artwork.json"))}),commanderArtworkRegistry,{bundled:true});
+  ({deckCommanderCoverPresentation,commanderCoverCaption, valid:!!commanderArtworkCatalog})`,context);
+assert(art.valid,"the shipped bootstrap and its rights registry must independently reconcile");
 const deck=(id,other={})=>({cmd:[gisa],pr:id?{[gisa]:{id,art:url(id)}}:{},...other});
 
 test("decorative commander art follows the exact printing and ignores different saved covers",()=>{
@@ -34,6 +39,6 @@ test("a verified identical printing resolves the reviewed canonical source but n
   }
   assert.equal(art.deckCommanderCoverPresentation(deck(list,{cmd:["adeline-resplendent-cathar"]})),null);
   assert.equal(art.deckCommanderCoverPresentation(deck(ortiz,{kind:"showcase"})),null);
-  assert.match(art.commanderCoverCaption(null,deck(held)),/data-deck-cover-fallback[^>]*>Matching commander artwork unavailable/);
+  assert.match(art.commanderCoverCaption(null,deck(held)),/data-deck-cover-fallback[^>]*>Matching commander artwork (unavailable|has not been approved)/);
   assert.doesNotMatch(art.commanderCoverCaption(null,deck(held)),/Art by/);
 });

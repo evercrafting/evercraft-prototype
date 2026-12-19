@@ -458,12 +458,112 @@ def refresh_catalog(output):
         subprocess.run([sys.executable, str(ROOT / "scripts/build-upgrade-catalog.py"),
                         str(snapshot), str(catalog)], check=True)
     write_json(manifest, {"schema": 1, "revision": revision})
+    prune_catalog_revisions(catalog.parent, revision, previous)
+
+
+ARTWORK_MANIFEST_NAME = "commander-artwork.json"
+
+
+def prune_catalog_revisions(catalog_root, revision, previous):
     # Keep the previous revision available to clients already downloading it.
-    for directory in catalog.parent.iterdir():
+    for directory in catalog_root.iterdir():
+        if directory.name == ARTWORK_MANIFEST_NAME and directory.is_file() and not directory.is_symlink():
+            continue
         if directory.name not in {revision, previous}:
             for shard in directory.glob("upgrade-catalog-*.bin"):
                 shard.unlink()
             directory.rmdir()
+
+
+def scheduled_commander_artwork(env):
+    # Reuse the exact protected card-data job context; no extra workflow lane
+    # or ordinary/local/manual CLI path may stream this provider catalogue.
+    return (env.get("GITHUB_ACTIONS") == "true"
+            and env.get("GITHUB_REPOSITORY") == "evercrafting/evercraft-prototype"
+            and env.get("GITHUB_REF") == "refs/heads/main"
+            and env.get("GITHUB_EVENT_NAME") == "schedule"
+            and env.get("EVENT") == "schedule"
+            and env.get("SCHEDULE") == "51 12 * * *")
+
+
+class NoArtworkRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def request_artwork(url):
+    """Artwork transport is distinct: never follow an HTTP redirect."""
+    opener = urllib.request.build_opener(NoArtworkRedirect)
+    return opener.open(urllib.request.Request(url, headers=HEADERS), timeout=45)
+
+
+def load_artwork_metadata():
+    url = API + "/bulk-data/default-cards"
+    with request_artwork(url) as response:
+        if response.geturl() != url or response.status != 200:
+            raise ValueError("Unexpected artwork metadata source")
+        raw = response.read(65537)
+    if len(raw) > 65536:
+        raise ValueError("Oversized artwork metadata response")
+    return json.loads(raw)
+
+
+def refresh_commander_artwork(output, today, *, now=None):
+    """One daily stream; artwork failures must not block card publication."""
+    import http.client
+    import zlib
+    from build_commander_artwork import (
+        MAX_COMPRESSED_BYTES, ArtworkSourceError, compile_manifest, iter_jsonl,
+        json_input, require, source_bulk,
+    )
+
+    catalog = output / "catalog"
+    manifest = catalog / ARTWORK_MANIFEST_NAME
+    temporary = catalog / (ARTWORK_MANIFEST_NAME + ".pending")
+    prior_present = manifest.is_file() and not manifest.is_symlink()
+    owns_temporary = False
+    try:
+        require(catalog.is_dir() and not catalog.is_symlink() and not manifest.is_symlink()
+                and not temporary.exists() and not temporary.is_symlink(),
+                "Invalid protected artwork catalog path")
+        registry = json_input(ROOT / "data" / "commander-artwork-rights.json")
+        packaged = ROOT / "data" / "commander-artwork.json"
+        prior = [json_input(path) for path in (packaged, manifest) if path.is_file()]
+        url, updated = source_bulk(
+            load_artwork_metadata(), now or dt.datetime.now(dt.timezone.utc))
+        diagnostics = {}
+        with request_artwork(url) as response:
+            length = response.headers.get("Content-Length") or ""
+            require(response.geturl() == url and response.status == 200
+                    and response.headers.get_content_type() in {"application/gzip", "application/x-gzip", "application/octet-stream"}
+                    and response.headers.get("Content-Encoding", "identity") == "identity"
+                    and re.fullmatch(r"[1-9][0-9]{0,8}", length)
+                    and int(length) <= MAX_COMPRESSED_BYTES, "Invalid artwork download metadata")
+            payload = compile_manifest(iter_jsonl(response, content_length=int(length)),
+                                       registry, updated, today, prior=prior, diagnostics=diagnostics)
+        with temporary.open("xb") as pending:
+            owns_temporary = True
+            pending.write(payload)
+        temporary.replace(manifest)
+        # No private IDs, paths, provider errors or unrelated card contents in logs.
+        counts = json.loads(payload)["coverage"]
+        print("Commander artwork verified: " + json.dumps(counts, separators=(",", ":")))
+        print("Commander artwork source evidence: " + json.dumps(diagnostics, separators=(",", ":")))
+        return "verified"
+    except (ValueError, OSError, http.client.HTTPException, zlib.error, RecursionError) as exc:
+        # Parser error strings are fixed, application-authored diagnostics.
+        detail = str(exc) if isinstance(exc, ArtworkSourceError) else type(exc).__name__
+        state = "retained-last-good" if prior_present else "not-published"
+        level = "::warning::" if os.environ.get("GITHUB_ACTIONS") == "true" else ""
+        print(f"{level}Commander artwork {state}; independent card publication can continue: {detail}",
+              file=sys.stderr)
+        return state
+    finally:
+        try:
+            if owns_temporary:
+                temporary.unlink(missing_ok=True)
+        except OSError:
+            pass
 
 
 def main():
@@ -504,6 +604,8 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     if args.daily:
         refresh_catalog(args.output)
+        if not args.fixture and not args.date and scheduled_commander_artwork(os.environ):
+            refresh_commander_artwork(args.output, today)
     write_json(args.output / "releases.json", feed)
     print(f"Prepared {len(feed['previews'])} card releases and {len(feed['prints'])} new printings")
 
