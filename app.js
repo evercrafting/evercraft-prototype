@@ -11694,8 +11694,9 @@ function Fd(){var e=$(O.s),t=O.sel;if(t){if(O.adder){applyAdderPrinting();return
       const image=entry.target;
       image.loading="eager";
       const nearby=image.currentSrc||image.getAttribute("src");
+      // A nearby tile needs its displayed rendition; only Viewer intent
+      // should warm the distinct full-size print.
       Zn([nearby],true);
-      if(!image.closest("#pkgrid"))Zn([enlargedArtwork(image)]);
     }
   });
 },{rootMargin:"150% 0px"}):null;
