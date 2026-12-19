@@ -8,17 +8,40 @@ const fdc="909e62fa-4585-495e-812b-5df56af24610",wrong="779e3944-4342-4151-9963-
 const secret="20094a0c-ea67-4c62-811a-5225f70d41f4",fca="0b9579d8-bc8f-4d74-bfc1-dcdd42568f79";
 const safeKaalia="https://cards.scryfall.io/art/front/a/0/a0cc9eaf-c8d9-4da2-8fd8-8d423a02a3a8.webp";
 const safeAdeline="https://cards.scryfall.io/art/front/1/8/18092f68-b96e-4084-9eba-b240d2195d81.webp";
+const sameGisa="44d7906e-8a89-4644-acb5-46fbe97ab39f",sameKaalia="4b71d89b-7ba4-406f-8736-ac62b9864f21";
+const sameGiada="d0a98f22-b1ea-4ccb-8782-bf488bcd069b",sameSkithiryx="fb073d70-e289-467a-b754-6a6ee7294e45";
+const giada="bae077bd-fc8d-44d7-8c75-8dc8699c168e",skithiryx="ee0d41b3-42ce-4645-96c9-baab109033ef";
+const approvedWebp=id=>uri("art",id).replace(".jpg",".webp");
+const candidate=p=>({object:"card",name:"Ghoulcaller Gisa",id:p.id,oracle_id:p.oid,set:p.set,set_name:p.set_name,
+ collector_number:p.cn,lang:"en",released_at:"2024-11-15",image_uris:{normal:p.normal,large:p.large,art_crop:p.art},
+ layout:"normal",type_line:"Legendary Creature — Human Wizard",finishes:["nonfoil"],legalities:{commander:"legal"},
+ color_identity:["B"],mana_cost:"{3}{B}{B}",cmc:5,games:["paper"],digital:false,prices:{usd:"1"}});
 const pr=(uuid,set,cn,artist)=>({id:uuid,set,cn,artist,art:uri("art_crop",uuid),normal:uri("normal",uuid),large:uri("large",uuid),finish:"nonfoil"});
 const deck=(id,slug,printing,opened)=>({id,kind:"import",name:id,cmd:[slug],cards:{[slug]:1,swamp:98,"sol-ring":1},
  pr:{[slug]:printing},runs:[],notes:[],tests:[],opened,created:1,edited:1,status:"complete",newAt:{}});
 const reviewed=deck("reviewed",gisa,pr(id,"c14","23","Untrusted stored credit"),Date.now());
 const recent=deck("recentqa",gisa,pr(id,"c14","23","Untrusted stored credit"),Date.now()-1000);
 const unreleased=deck("unreviewed",gisa,pr(wrong,"cc2","2","Other artist"),Date.now()-2000);
+unreleased.pr[gisa].illustration_id="3bf559f0-8cfa-48a1-973c-7a8f3c67d4b0"; // untrusted caller spoof
+unreleased.cover={s:gisa,art:approved,artist:"Karla Ortiz"};
+const strictAliases={
+ "same-gisa":deck("same-gisa",gisa,pr(sameGisa,"cmm","161","Karla Ortiz"),Date.now()-21000),
+ "same-kaalia":deck("same-kaalia","kaalia-of-the-vast",pr(sameKaalia,"cmd","206","Michael Komarck"),Date.now()-22000),
+ "same-giada":deck("same-giada","giada-font-of-hope",pr(sameGiada,"plst","SNC-14","Eric Deschamps"),Date.now()-23000),
+ "same-skithiryx":deck("same-skithiryx","skithiryx-the-blight-dragon",pr(sameSkithiryx,"mul","147","Kekai Kotaki"),Date.now()-24000)
+};
 const foundations=deck("foundations",gisa,{...pr(fdc,"fdc","6","Miguel Mercado"),
  art:uri("art",fdc)+"?1789752353"},Date.now()-2500);
 const secretDeck=deck("secret-cover","kaalia-of-the-vast",pr(secret,"sld","1563","Abigail Larson"),Date.now()-17000);
 const crossoverDeck=deck("crossover-cover","adeline-resplendent-cathar",pr(fca,"fca","1","Existing exact printing"),Date.now()-18000);
 const wrongFace=deck("wrongface",gisa,{...pr(id,"c14","23","Karla Ortiz"),art:approved.replace("/front/","/back/")},Date.now()-5000);
+const heldBrimaz="f54eb705-6326-4bac-bf0e-68d42db7a270",heldBrimazBlight="f0d31ae7-8580-402a-a917-3d626a9e1f49",heldAntiVenom="560384fe-7be0-4b93-a515-2fe687ab2492";
+const namedHeld={
+ "brimaz":deck("brimaz","brimaz-king-of-oreskos",pr(heldBrimaz,"bng","5","Peter Mohrbacher"),Date.now()-25000),
+ "brimaz-blight":deck("brimaz-blight","brimaz-blight-of-oreskos",pr(heldBrimazBlight,"moc","2","Uriah Voth"),Date.now()-26000),
+ "anti-venom":deck("anti-venom","anti-venom-horrifying-healer",pr(heldAntiVenom,"spm","1","Néstor Ossandón Leal"),Date.now()-27000)
+};
+crossoverDeck.name="Hero of the Light";
 const custom=deck("custom",gandalf,pr(crossover,"ltr","442","Kieran Yanner"),Date.now()-4000);
 custom.cards[gisa]=1;
 custom.pr[gisa]=pr(fdc,"fdc","6","untrusted saved artist");
@@ -39,17 +62,29 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
    if(wk)Object.defineProperty(navigator,"standalone",{value:true});
    else{const mm=matchMedia.bind(window);window.matchMedia=q=>q==="(display-mode: standalone)"?{matches:true}:mm(q)}
   },wk);
-  await useLocalLibrary(ctx,"Commander arts QA",{decks:{reviewed,recentqa:recent,unreviewed:unreleased,foundations,held,custom,wrongface:wrongFace,foil,"secret-cover":secretDeck,"crossover-cover":crossoverDeck}});
+  await useLocalLibrary(ctx,"Commander arts QA",{decks:{reviewed,recentqa:recent,unreviewed:unreleased,foundations,held,custom,wrongface:wrongFace,foil,"secret-cover":secretDeck,"crossover-cover":crossoverDeck,...strictAliases,...namedHeld}});
   let broken=false,retryWorks=false,reconnectWorks=false,seen=[];
   await ctx.route(u=>u.origin!==new URL(shell.base).origin,r=>{
    const url=new URL(r.request().url());
+   if(url.hostname==="api.scryfall.com"&&url.pathname==="/cards/search"){
+    const oid=(url.searchParams.get("q")||"").match(/oracleid:([a-f0-9-]+)/i)?.[1];
+    if(oid){
+      const rows=[candidate({...pr(id,"c14","23","Karla Ortiz"),oid,set_name:"Commander 2014"}),
+                  candidate({...pr(fdc,"fdc","6","Miguel Mercado"),oid,set_name:"Foundations Commander"})];
+      return r.fulfill({json:{object:"list",data:rows,has_more:false,total_cards:2},headers:{"Access-Control-Allow-Origin":"*"}});
+    }
+   }
    if(url.hostname!=="cards.scryfall.io")return r.abort();
    seen.push(url.href);
-   if([crossover,wrong,fca,secret].some(blocked=>url.pathname.includes(blocked))&&/\/art(?:_crop)?\//.test(url.pathname)){
+   if([crossover,wrong,fca,secret,heldBrimaz,heldBrimazBlight,heldAntiVenom].some(blocked=>url.pathname.includes(blocked))&&/\/art(?:_crop)?\//.test(url.pathname)){
     console.error("UNREVIEWED_PATH",url.pathname,r.request().frame().url());
    }
    const providerDir=process.env.EC_ART_PROVIDER_DIR;
-   const known=url.href===safeKaalia?"kaalia":url.href===safeAdeline?"adeline":"";
+   const known=url.href===safeKaalia?"kaalia":url.href===safeAdeline?"adeline":
+       url.href===approvedWebp(giada)?"giada":url.href===approvedWebp(skithiryx)?"skithiryx":"";
+   if(!broken&&url.href===approved&&process.env.EC_CURRENT_GISA_ART)return r.fulfill({path:process.env.EC_CURRENT_GISA_ART,contentType:"image/jpeg",headers:{"Access-Control-Allow-Origin":"*","Cache-Control":"no-store"}});
+   if(url.href===uri("art_crop",fdc)&&process.env.EC_FDC_GISA_ART)return r.fulfill({path:process.env.EC_FDC_GISA_ART,contentType:"image/jpeg",headers:{"Access-Control-Allow-Origin":"*","Cache-Control":"no-store"}});
+   if(url.href===approved+"?ec_art_retry=2"&&reconnectWorks&&process.env.EC_CURRENT_GISA_ART)return r.fulfill({path:process.env.EC_CURRENT_GISA_ART,contentType:"image/jpeg",headers:{"Access-Control-Allow-Origin":"*","Cache-Control":"no-store"}});
    if(providerDir&&known)return r.fulfill({path:providerDir+"/"+known+".webp",contentType:"image/webp",headers:{"Access-Control-Allow-Origin":"*"}});
    if(broken&&url.href===approved)return r.fulfill({status:404,headers:{"Access-Control-Allow-Origin":"*","Cache-Control":"no-store"},body:"Missing art"});
    if(url.href===approved+"?ec_art_retry=1"){
@@ -92,15 +127,22 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
   await goto("decks");
   await exact(p.locator("#dt-reviewed .deck-tile-art img"));await credited(p.locator("#dt-reviewed"));
   await paintedFallback(p.locator("#dt-held .deck-artwork-backdrop"));
-  assert.equal(await p.locator("#dt-unreviewed img[data-deck-decoration]").getAttribute("src"),approved);
-  assert.match(await p.locator("#dt-unreviewed [data-commander-rights]").textContent(),/Alternate illustration/);
-  for(const [id,source,artist] of [["secret-cover",safeKaalia,"Michael Komarck"],["crossover-cover",safeAdeline,"Bryan Sola"]]){
-   const cover=p.locator("#dt-"+id+" img[data-deck-decoration]");
-   await cover.scrollIntoViewIfNeeded();
+  assert.equal(await p.locator("#dt-unreviewed img[data-deck-decoration]").count(),0);
+  assert.equal(await p.locator("#dt-unreviewed [data-commander-rights]").count(),0);
+  for(const key of ["unreviewed","secret-cover","crossover-cover","held","brimaz","brimaz-blight","anti-venom"]){
+   const tile=p.locator("#dt-"+key);
+   await tile.scrollIntoViewIfNeeded();
+   await paintedFallback(tile.locator(".deck-artwork-backdrop"));
+   await tile.getByText("Matching commander artwork unavailable",{exact:true}).waitFor();
+   assert.equal(await tile.locator("[data-commander-rights]").count(),0);
+  }
+  for(const [key,source,artist] of [["same-gisa",approved,"Karla Ortiz"],["same-kaalia",safeKaalia,"Michael Komarck"],
+    ["same-giada",approvedWebp(giada),"Eric Deschamps"],["same-skithiryx",approvedWebp(skithiryx),"Kekai Kotaki"]]){
+   const tile=p.locator("#dt-"+key),cover=tile.locator("img[data-deck-decoration]");
+   await tile.scrollIntoViewIfNeeded();
    assert.equal(await cover.getAttribute("src"),source);
-   await p.waitForFunction(id=>{const d=document.querySelector("#dt-"+id+" img[data-deck-decoration]");return d?.complete&&d.naturalWidth>0},id);
-   const credit=await p.locator("#dt-"+id+" [data-commander-rights]").textContent();
-   assert(credit.includes(artist)&&credit.includes("Alternate illustration"));
+   await cover.evaluate(i=>i.decode());
+   assert.match(await tile.locator("[data-commander-rights]").textContent(),new RegExp(artist));
   }
   assert.equal(await p.locator(".deck-cover-full-card,.deck-cover-unavailable").count(),0);
   const restored=p.locator("#dt-foundations .deck-tile-art img");
@@ -140,43 +182,57 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
   assert.equal(await p.locator("#decklist-cover-rights [data-commander-rights]").count(),0);
   await goto("list/wrongface");
   await p.locator(".decklist-title-text").filter({hasText:/^wrongface$/}).waitFor();
-  assert.equal(await p.locator(".decklist-commander-art img").getAttribute("src"),approved);
-  assert.match(await p.locator("#decklist-cover-rights").textContent(),/Alternate illustration/);
+  await paintedFallback(p.locator(".decklist-commander-art"));
+  await p.locator("#decklist-cover-rights [data-deck-cover-fallback]").waitFor();
+  assert.equal(await p.locator("#decklist-cover-rights [data-commander-rights]").count(),0);
   assert.equal(await p.locator("#sec-Commander .open img").getAttribute("src"),uri("normal",id));
   await goto("list/foil");
   await p.locator(".decklist-title-text").filter({hasText:/^foil$/}).waitFor();
   assert.equal(await p.locator("#sec-Commander .open img").getAttribute("src"),uri("normal",id));
   assert.match(await p.locator("#sec-Commander .grid-finish").textContent(),/foil/i);
   await goto("deck/custom");
-  await p.getByRole("button",{name:"Choose deck artwork"}).tap();
+  await paintedFallback(p.locator(".lay-art"));
+  await p.locator("#herocredit [data-deck-cover-fallback]").waitFor();
+  await p.getByRole("button",{name:"Commander artwork",exact:true}).tap();
   const sheet=p.locator(".cover-art-sheet");
-  assert.equal(await sheet.getByRole("button",{name:/Use commander art/}).isDisabled(),true);
-  assert.equal(await sheet.locator("[data-cov]:not([data-cov='ghoulcaller-gisa'])").count(),0);
-  const checked=sheet.locator("[data-cov='ghoulcaller-gisa']");
-  assert.equal(await checked.locator("img").getAttribute("src"),uri("art_crop",fdc));
+  assert.equal(await sheet.getByRole("button",{name:/Clear saved cover/}).isDisabled(),true);
+  assert.equal(await sheet.locator("[data-cov]").count(),0);
   const savedCover=()=>p.evaluate(()=>JSON.parse(localStorage.ec5).decks.custom.cover);
   assert.deepEqual(await savedCover(),custom.cover);
-  await p.evaluate(()=>{
-    const set=Storage.prototype.setItem;
-    Storage.prototype.setItem=function(key,value){
-      if(key==="ec5")throw Error("disposable storage refusal");
-      return set.call(this,key,value);
-    };
-    window.restoreCoverQAStorage=()=>{Storage.prototype.setItem=set};
-  });
-  await checked.tap();
-  await p.locator(".ec-notice-title").filter({hasText:"Couldn’t save the deck cover. Try again."}).waitFor();
-  assert.deepEqual(await savedCover(),custom.cover);
-  assert.equal(await p.getByText("Deck cover updated",{exact:true}).count(),0);
-  await p.evaluate(()=>window.restoreCoverQAStorage());
-  await checked.tap();await sheet.waitFor({state:"hidden"});
-  await p.locator(".ec-notice-title").filter({hasText:"Deck cover updated"}).waitFor();
-  assert.equal(await p.locator(".lay-art img").getAttribute("src"),uri("art_crop",fdc));
+  await goto("list/reviewed");
+  await p.locator("#sec-Commander .ec-card-quick-trigger").tap();
+  await p.getByRole("button",{name:"Change printing or finish",exact:true}).tap();
+  const picker=p.locator(".exact-printing-picker");
+  await picker.locator('[data-pid="'+fdc+'"]').tap().catch(async err=>{console.error(await picker.innerText());throw err});
+  await picker.getByRole("button",{name:/Use this printing/}).tap();
+  await p.waitForFunction(source=>document.querySelector(".decklist-commander-art img")?.getAttribute("src")===source,uri("art_crop",fdc));
+  assert.match(await p.locator("#decklist-cover-rights [data-commander-rights]").textContent(),/Miguel Mercado/);
+  await p.evaluate(()=>window.__strictArtSwitchToken="same-shell");
+  const changed=async (scope,prefix="")=>{
+   const layer=scope.locator(prefix+'img[data-deck-decoration]');
+   await layer.waitFor({state:"attached"});
+   assert.equal(await layer.getAttribute("src"),uri("art_crop",fdc));
+  };
+  await goto("deck/reviewed");
+  await changed(p.locator(".lay-art"));
+  assert.equal(await p.locator(".lay-card img").getAttribute("src"),uri("normal",fdc));
   await goto("decks");
-  assert.equal(await p.locator("#dt-custom .deck-tile-art img").getAttribute("src"),uri("art_crop",fdc));
-  assert.match(await p.locator("#dt-custom [data-commander-rights]").textContent(),/Miguel Mercado/);
-  assert.equal((await savedCover()).art,uri("art_crop",fdc));
+  await changed(p.locator("#dt-reviewed"));
+  await goto("home");
+  await changed(p.getByRole("region",{name:"Last Opened"}).locator("#dt-reviewed"));
+  await goto("deck/recentqa");
+  await goto("home");
+  await changed(p.locator("#recent-reviewed"));
+  assert.equal(await p.evaluate(()=>window.__strictArtSwitchToken),"same-shell");
+  const savedDraftPlate=await p.evaluate(()=>JSON.parse(localStorage.ec5).decks.reviewed.pr);
+  assert.deepEqual(savedDraftPlate,reviewed.pr);
+  await goto("list/reviewed");
+  await p.locator("#ubundo").tap();
+  await p.waitForFunction(source=>document.querySelector(".decklist-commander-art img")?.getAttribute("src")===source,approved);
   const stored=await p.evaluate(()=>JSON.parse(localStorage.ec5).decks);
+  assert.deepEqual(stored.reviewed.pr,reviewed.pr);
+  assert.deepEqual(stored.custom.cover,custom.cover);
+  assert.deepEqual(stored.unreviewed.cover,unreleased.cover);
   assert.deepEqual(stored.held.cover,held.cover);
   assert.deepEqual(stored.held.pr,held.pr);
   assert.deepEqual(stored.wrongface.pr,wrongFace.pr);
@@ -184,7 +240,7 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
   assert.deepEqual(stored.foundations.pr,foundations.pr);
   assert.deepEqual(stored["secret-cover"].pr,secretDeck.pr);
   assert.deepEqual(stored["crossover-cover"].pr,crossoverDeck.pr);
-  for(const blocked of [crossover,wrong,fca,secret]){const unexpected=seen.filter(src=>src.includes(blocked)&&/\/art(?:_crop)?\//.test(src));assert.deepEqual(unexpected,[],"Unreviewed decorative requests");}
+  for(const blocked of [crossover,wrong,fca,secret,heldBrimaz,heldBrimazBlight,heldAntiVenom]){const unexpected=seen.filter(src=>src.includes(blocked)&&/\/art(?:_crop)?\//.test(src));assert.deepEqual(unexpected,[],"Unreviewed decorative requests");}
   await goto("decks");
   await p.getByRole("button",{name:"New Deck"}).tap();
   await p.getByRole("button",{name:/Build from scratch/}).tap();

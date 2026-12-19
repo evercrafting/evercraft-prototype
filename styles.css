@@ -5861,7 +5861,9 @@ dialog:is(.discovery-deck-selector,.feedback-review) button.ec-sheet-close{
 .deck-tile-art.deck-artwork-backdrop:not(:has(> img:not([data-deck-art-failed]))){min-height:100%}
 .lay-art.deck-artwork-backdrop:not(:has(> img:not([data-deck-art-failed]))){height:min(62cqw,330px)}
 img[data-deck-art-failed]{visibility:hidden}
-.dtile:not(:has(img[data-deck-decoration]:not([data-deck-art-failed]))) .dt-cr,
-.recent-deck:has(img[data-deck-art-failed]) .recent-deck-name [data-commander-rights],
-.list-chrome:has(img[data-deck-art-failed]) #decklist-cover-rights,
-.lay:has(img[data-deck-art-failed]) #herocredit{visibility:hidden}
+/* A source failure is a labeled graphite backdrop, not a misleading credit. */
+.commander-cover-status{display:block;color:var(--muted);font-size:.6875rem;line-height:1.35;overflow-wrap:anywhere}
+.commander-cover-status[data-deck-load-status]{display:none}
+:is(.dtile,.recent-deck,.list-chrome,.lay):has(img[data-deck-decoration][data-deck-art-failed]) [data-deck-load-status]{display:block}
+:is(.dtile,.recent-deck,.list-chrome,.lay):has(img[data-deck-decoration][data-deck-art-failed]) [data-commander-rights]{display:none}
+

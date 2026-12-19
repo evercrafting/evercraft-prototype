@@ -39,10 +39,10 @@ const noExternalHints = (name, bytes) => name === "/index.html"
     assert.equal(await layout.locator(".overview-ratings").count(), 0, "No score before a current manual analysis");
     assert.equal(await layout.getByText("Card roles", { exact: true }).count(), 0);
     assert.equal(await layout.locator(".lay-art~.lay-in .cover-btn").count(), 0);
-    const artwork = page.getByRole("button", { name: "Choose deck artwork" });
+    const artwork = page.getByRole("button", { name: "Commander artwork" });
     await artwork.tap();
-    const picker = page.getByRole("dialog").filter({ hasText: "Deck cover" });
-    await picker.getByRole("button", { name: /Use commander art/ }).waitFor();
+    const picker = page.getByRole("dialog").filter({ hasText: "Commander artwork" });
+    await picker.getByText("Follows your selected commander printing", { exact: true }).waitFor();
     await picker.getByRole("button", { name: "Close" }).tap();
     const title = layout.locator(".decklist-title-text");
     const rename = async name => {
