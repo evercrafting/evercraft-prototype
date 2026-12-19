@@ -4,10 +4,19 @@ const fs=require("node:fs");
 const path=require("node:path");
 const vm=require("node:vm");
 const source=fs.readFileSync(path.join(__dirname,"..","app.js"),"utf8");
-const block=source.slice(source.indexOf("const reviewedCommanderArt="),source.indexOf("function decorativeDeckImage("));
+const block=source.slice(source.indexOf("const commanderArtworkPublished="),source.indexOf("function decorativeDeckImage("));
 const artUrl=(id,kind="art_crop",face="front")=>"https://cards.scryfall.io/"+kind+"/"+face+"/"+id[0]+"/"+id[1]+"/"+id+".jpg";
 const cards=new Map();
-const runtime=vm.runInNewContext(block+"\n({reviewedCommanderIllustration,deckCommanderCoverPresentation,commanderCoverCaption,exactDeckCardPreview,reviewedCommanderArt,reviewedIdenticalCommanderPrints})",{
+const fixture=name=>fs.readFileSync(path.join(__dirname,"..","data",name),"utf8");
+const registryText=fixture("commander-artwork-rights.json");
+const catalogText=fixture("commander-artwork.json");
+const registry=JSON.parse(registryText);
+const catalog=JSON.parse(catalogText);
+const runtime=vm.runInNewContext(block+`
+
+  commanderArtworkRegistry=validateCommanderArtworkRegistry(JSON.parse(${JSON.stringify(registryText)}));
+  commanderArtworkCatalog=validateCommanderArtworkCatalog(JSON.parse(${JSON.stringify(catalogText)}),commanderArtworkRegistry,{bundled:true});
+  ({reviewedCommanderIllustration,deckCommanderCoverPresentation,commanderCoverCaption,exactDeckCardPreview,valid:!!commanderArtworkCatalog})`,{
   We:artUrl,ee:slug=>cards.get(slug),o:String,
   exactArtworkPrinting:id=>/^[a-f0-9-]{36}$/i.test(id),
   deckTilePrinting:(card,deck)=>deck.pr?.[card.s]||null
@@ -20,8 +29,11 @@ const reprints=[
   ["adeline-resplendent-cathar","38515f89-348b-4cf3-b7bd-1f6fe4ce2fba","18092f68-b96e-4084-9eba-b240d2195d81","Bryan Sola","16897819-930c-47ba-acab-6a07940f077d",[["tdc/108","1de30c12-2011-495a-be25-f7a46b23e142"],["moc/167","dd95d377-a61e-4b62-a883-ed491c48da15"],["plst/MID-1","0b883558-b550-4654-ad1e-dc363b88dc6e"],["pmid/1p","b615facd-6276-4896-bdf6-e5c006f55c5f"],["pmid/1s","eb9dc996-a3d6-4b7c-82e4-d210fe35686f"]]]
 ];
 test("the coverage remains six reviewed image sources and nineteen explicit same-illustration print records",()=>{
-  assert.equal(runtime.reviewedCommanderArt.size,6);
-  assert.equal(runtime.reviewedIdenticalCommanderPrints.size,19);
+  assert.equal(runtime.valid,true);
+  assert.equal(registry.reviewedAssets.length,6);
+  assert.equal(catalog.coverage.approvedExact,6);
+  assert.equal(catalog.coverage.approvedIdentical,19);
+  assert.equal(Object.keys(catalog.printings).length,25);
 });
 for(const [slug,oid,base,artist,illustration,variants] of reprints){
   const card={s:slug,oid,lang:"en",sid:base};
@@ -29,13 +41,14 @@ for(const [slug,oid,base,artist,illustration,variants] of reprints){
   for(const [name,id] of variants)test(name+" reuses only the existing reviewed illustration and keeps the exact playable printing",()=>{
     const selectedUri=artUrl(id,"art").replace(".jpg",".webp")+"?1783900000";
     const print={id,art:selectedUri,normal:artUrl(id,"normal"),finish:"foil",
-      artist:"Untrusted stored credit",illustration_id:"untrusted"};
+      artist:"Untrusted stored credit",illustration_id:illustration};
     const savedCover={s:slug,art:artUrl(id).replace("cards.scryfall.io","example.test")};
     const deck={cmd:[slug],pr:{[slug]:print},cover:savedCover};
     const snapshot=JSON.stringify(deck);
-    const baseArt=runtime.reviewedCommanderArt.get(base);
+    const baseArt=registry.reviewedAssets.find(row=>row.sourcePrintId===base);
+    assert.equal(catalog.printings[id],oid+":front:"+illustration);
     const result=runtime.deckCommanderCoverPresentation(deck);
-    assert.equal(result.source,baseArt.source);
+    assert.equal(result.source,baseArt.sourceUrl);
     assert.match(result.source,new RegExp(base));
     assert(!result.source.includes(id));
     assert.equal(result.artist,artist);
@@ -51,6 +64,7 @@ for(const [slug,oid,base,artist,illustration,variants] of reprints){
       {...print,art:artUrl(id)+"?ec_art_retry=2"},
       {...print,art:undefined,face:"back"},
       {...print,lang:"ja"},
+      {...print,illustration_id:"untrusted"},
       {...print,id:"de7a150b-1b0d-4928-a2cc-80a4b74fffea",illustration_id:illustration}
     ])assert.equal(runtime.reviewedCommanderIllustration(card,denied),null);
   });
@@ -67,7 +81,7 @@ test("different same-Oracle art, licensed crossover artwork, and missing print I
     const card=cards.get(slug);
     const deck={cmd:[slug],pr:{[slug]:{id,art:artUrl(id)}}};
     assert.equal(runtime.deckCommanderCoverPresentation(deck),null);
-    assert.match(runtime.commanderCoverCaption(null,deck),/Matching commander artwork unavailable/);
+    assert.match(runtime.commanderCoverCaption(null,deck),/Matching commander artwork (unavailable|has not been approved)/);
     assert.equal(runtime.reviewedCommanderIllustration(card,{art:artUrl(card.sid)}),null);
   }
 });
