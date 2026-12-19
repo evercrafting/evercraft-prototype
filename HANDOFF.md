@@ -1,3 +1,6 @@
+## Verified reprint illustration links
+The focused commander artwork audit completed the thirteen missing verified identical-front links. The existing six reviewed image URLs and credits are unchanged; no new promo or serialized image is served. Wrong face, unknown or licensed art still shows labeled fallback, and the selected playable printing, finish, and saved cover stay unchanged. See [coverage evidence](docs/COMMANDER-ARTWORK-COVERAGE.md).
+
 ## Warm full card art on Viewer intent
 Nearby tiles retain their ordinary displayed rendition, lazy/near-viewport warming and Save Data guard. Only actual Viewer arrival (and its existing nearby carousel intent) asks for a distinct large card image; passive scrolling does not. A single cold 390px production Chromium sample before this correction fetched 18 distinct large images with successful HTTP responses before Viewer interaction. Exact selection, full image/finish, preserved saved decks and close-to-scroll behavior remain covered by the focused dual-engine regression.
 
