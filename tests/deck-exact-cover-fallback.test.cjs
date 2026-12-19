@@ -3,7 +3,7 @@ const {readFileSync}=require("node:fs");
 const {runInNewContext}=require("node:vm");
 const {test}=require("node:test");
 const app=readFileSync("app.js","utf8");
-const start=app.indexOf("function exactDeckCardPreview("),end=app.indexOf("function renderCoverCardFallback(",start);
+const start=app.indexOf("function exactDeckCardPreview("),end=app.indexOf("function decorativeDeckImage(",start);
 const id="909e62fa-4585-495e-812b-5df56af24610",other="bbd9aba4-6db6-417b-8515-5617f0acdc9b";
 const src=(i,size="normal")=>"https://cards.scryfall.io/"+size+"/front/"+i[0]+"/"+i[1]+"/"+i+".jpg";
 const preview=runInNewContext(app.slice(start,end)+"; exactDeckCardPreview",{
