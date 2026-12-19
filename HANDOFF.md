@@ -1,3 +1,6 @@
+## Deck hero name typing (#558)
+Use the available Overview title row when editing, so the fixed Save control no longer steals width from the text as characters are typed. Keep the same title node, spelling, typography, explicit save, and long-name wrapping. Mobile WebKit and Chromium acceptance types the reported example one key at a time.
+
 ## Library cover loading correction (#558)
 Restore the exact Foundations Commander Ghoulcaller Gisa front with Miguel Mercado credit after verifying the publisher's Wretched Ranks face entry and provider image. Reviewed legacy rendition aliases resolve to the canonical exact front, and missing or unreviewed cover art now has a labeled, noninteractive fallback. Stored printings, finishes, covers and deck data are unchanged. Crossover assets remain held; the existing Card Viewer stays intact.
 
