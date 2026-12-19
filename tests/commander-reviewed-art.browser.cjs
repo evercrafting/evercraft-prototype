@@ -40,7 +40,7 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
    else{const mm=matchMedia.bind(window);window.matchMedia=q=>q==="(display-mode: standalone)"?{matches:true}:mm(q)}
   },wk);
   await useLocalLibrary(ctx,"Commander arts QA",{decks:{reviewed,recentqa:recent,unreviewed:unreleased,foundations,held,custom,wrongface:wrongFace,foil,"secret-cover":secretDeck,"crossover-cover":crossoverDeck}});
-  let broken=false,retryWorks=false,seen=[];
+  let broken=false,retryWorks=false,reconnectWorks=false,seen=[];
   await ctx.route(u=>u.origin!==new URL(shell.base).origin,r=>{
    const url=new URL(r.request().url());
    if(url.hostname!=="cards.scryfall.io")return r.abort();
@@ -51,12 +51,13 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
    const providerDir=process.env.EC_ART_PROVIDER_DIR;
    const known=url.href===safeKaalia?"kaalia":url.href===safeAdeline?"adeline":"";
    if(providerDir&&known)return r.fulfill({path:providerDir+"/"+known+".webp",contentType:"image/webp",headers:{"Access-Control-Allow-Origin":"*"}});
-   if(broken&&url.href===approved)return r.fulfill({status:404,body:"Missing art"});
+   if(broken&&url.href===approved)return r.fulfill({status:404,headers:{"Access-Control-Allow-Origin":"*","Cache-Control":"no-store"},body:"Missing art"});
    if(url.href===approved+"?ec_art_retry=1"){
-     if(!retryWorks)return r.fulfill({status:503,body:"Unavailable"});
+     if(!retryWorks)return r.fulfill({status:503,headers:{"Access-Control-Allow-Origin":"*","Cache-Control":"no-store"},body:"Unavailable"});
      const path=process.env.EC_CURRENT_GISA_ART;
      if(path)return r.fulfill({path,contentType:"image/jpeg",headers:{"Access-Control-Allow-Origin":"*","Cache-Control":"no-store"}});
    }
+   if(url.href===approved+"?ec_art_retry=2"&&!reconnectWorks)return r.fulfill({status:503,headers:{"Access-Control-Allow-Origin":"*","Cache-Control":"no-store"},body:"Unavailable after reconnect"});
    return r.fulfill({contentType:"image/svg+xml",headers:{"Access-Control-Allow-Origin":"*","Cache-Control":"no-store"},
      body:'<svg xmlns="http://www.w3.org/2000/svg" width="626" height="457"><rect width="626" height="457" fill="#282e35"/></svg>'});
   });
@@ -213,10 +214,46 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
   await credited(p.locator(".lay-head"));
   retryWorks=false;
   await p.reload({waitUntil:"domcontentloaded"});
-  await p.locator(".lay-art img[data-deck-art-failed][data-deck-retried]").waitFor({state:"attached"});
+  await p.locator(".lay-art img[data-deck-art-failed][data-deck-retried]").waitFor({state:"attached"}).catch(async e=>{console.error(await hero.evaluate(i=>[i.src,i.complete,i.naturalWidth,{...i.dataset}]),seen.filter(x=>x.includes(id)).slice(-18));throw e});
   assert.equal(await hero.evaluate(img=>getComputedStyle(img).visibility),"hidden");
   assert(await p.locator(".lay-art").evaluate(el=>getComputedStyle(el).backgroundImage!=="none"));
   assert.equal(await p.locator(".lay-card img").getAttribute("src"),uri("normal",id));
+  const reconnectSource=approved+"?ec_art_retry=2";
+  const retryCount=()=>seen.filter(source=>source===reconnectSource).length;
+  async function reconnect(){
+    await ctx.setOffline(true);
+    await p.waitForFunction(()=>!navigator.onLine);
+    await ctx.setOffline(false);
+    await p.waitForFunction(()=>navigator.onLine);
+  }
+  await p.locator(".lay-art img[data-deck-art-retry-settled]").waitFor({state:"attached"});
+  await p.evaluate(()=>{window.__reconnectProof={hero:document.querySelector(".lay-art img")};window.dispatchEvent(new Event("online"));document.dispatchEvent(new Event("visibilitychange"));});
+  assert.equal(await hero.getAttribute("data-deck-retried"),"1","ordinary callbacks cannot retry when the connection never dropped");
+  assert.equal(retryCount(),0);
+  reconnectWorks=true;
+  await p.evaluate(()=>Object.defineProperty(document,"hidden",{configurable:true,value:true}));
+  await reconnect();
+  assert.equal(await hero.getAttribute("data-deck-retried"),"1","background reconnect waits until the app is visible");
+  await p.evaluate(()=>{delete document.hidden;document.dispatchEvent(new Event("visibilitychange"));});
+  await p.waitForFunction(()=>document.querySelector(".lay-art img[data-deck-retried='2']")?.naturalWidth>0);
+  assert.equal(await hero.getAttribute("src"),reconnectSource);
+  assert.equal(await hero.getAttribute("data-deck-art-failed"),null);
+  assert(await p.evaluate(()=>window.__reconnectProof.hero===document.querySelector(".lay-art img")),"no shell reload or redraw");
+  assert.equal(retryCount(),1);
+  await credited(p.locator(".lay-head"));
+  assert.equal(await p.locator(".lay-card img").getAttribute("src"),uri("normal",id));
+  reconnectWorks=false;
+  await p.reload({waitUntil:"domcontentloaded"});
+  await p.locator(".lay-art img[data-deck-art-retry-settled][data-deck-retried='1']").waitFor({state:"attached"});
+  await reconnect();
+  await p.locator(".lay-art img[data-deck-art-retry-settled][data-deck-retried='2']").waitFor({state:"attached"});
+  assert.equal(await hero.evaluate(img=>getComputedStyle(img).visibility),"hidden");
+  assert(await p.locator(".lay-art").evaluate(el=>getComputedStyle(el).backgroundImage!=="none"));
+  const exhausted=retryCount();
+  await reconnect();
+  await p.evaluate(()=>{window.dispatchEvent(new Event("online"));document.dispatchEvent(new Event("visibilitychange"));});
+  assert.equal(await hero.getAttribute("data-deck-retried"),"2","no retry budget after the second failure");
+  assert.equal(retryCount(),exhausted);
   await goto("list/reviewed");
   assert.equal(await p.locator("#sec-Commander .open img").getAttribute("src"),uri("normal",id));
   console.log(wk?"WebKit":"Chromium","reviewed cover, all adjacent credits, exact full-card Viewer, rights-neutral fallback and saved selections PASS");

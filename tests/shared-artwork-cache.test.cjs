@@ -39,7 +39,8 @@ test("only the exact public art-only retry revalidates; it refreshes one canonic
  const {handlers,requests,stores,open}=harness();
  const canonical=handlers.decorationRetrySource(new URL(series+"?ec_art_retry=1"));
  assert.equal(canonical,series);
- for(const source of [series,series+"?ec_art_retry=1&extra=1",series.replace("/art/","/normal/")+"?ec_art_retry=1",
+ assert.equal(handlers.decorationRetrySource(new URL(series+"?ec_art_retry=2")),series);
+ for(const source of [series,series+"?ec_art_retry=3",series+"?ec_art_retry=2&extra=1",series+"?ec_art_retry=1&extra=1",series.replace("/art/","/normal/")+"?ec_art_retry=1",
    series.replace("cards.scryfall.io","example.test")+"?ec_art_retry=1",
    series.replace("/front/","/back/")+"?ec_art_retry=1"])assert.equal(handlers.decorationRetrySource(new URL(source)),null);
  const older=new Response("old",{headers:{"content-type":"image/webp"}});
@@ -48,6 +49,7 @@ test("only the exact public art-only retry revalidates; it refreshes one canonic
  await job.finished;
  assert.equal(requests[0].init.cache,"reload");
  assert.equal(await stores.get("ec5-launch-art-v1").get(series).text(),"verified-image");
+ assert.deepEqual([...stores.get("ec5-card-art-v1").keys()],[series]);
  await handlers.sharedCardArtworkJob(series,null,true).finished;
  assert.equal(requests.length,1,"immediate second retry reuses the last verified refresh");
 });

@@ -3412,24 +3412,45 @@ function decorativeDeckImage(deck,art,surface,{priority=false,full=false}={}){
       (priority?' loading="eager" fetchpriority="high"':full?' loading="eager"':' loading="lazy"')+'>':"")+
     '</'+open+'>';
 }
-function retryDecorativeDeckImage(img){
-  if(!img.isConnected||img.dataset.deckRetried||!img.dataset.deckDecorationSource||navigator.onLine===false)return false;
+function canRetryDecorativeDeckImage(img,reconnect){
+  return !img.dataset.deckRetried||reconnect&&img.dataset.deckRetried==="1"&&img.dataset.deckArtRetrySettled==="1";
+}
+function retryDecorativeDeckImage(img,reconnect=false){
+  if(!img.isConnected||!canRetryDecorativeDeckImage(img,reconnect)||!img.dataset.deckDecorationSource||navigator.onLine===false)return false;
   const source=img.dataset.deckDecorationSource;
   if(!/^https:\/\/cards\.scryfall\.io\/(?:art_crop|art)\/front\/[a-f0-9]\/[a-f0-9]\/[a-f0-9-]{36}\.(?:jpg|webp)$/i.test(source))return false;
-  img.dataset.deckRetried="1";
+  const attempt=img.dataset.deckRetried==="1"?"2":"1";
+  img.dataset.deckRetried=attempt;
+  delete img.dataset.deckArtRetrySettled;
   img.loading="eager";
-  img.src=source+"?ec_art_retry=1";
+  img.src=source+"?ec_art_retry="+attempt;
   return true;
 }
-function resumeDecorativeDeckImages(){
+function resumeDecorativeDeckImages(reconnect=false){
   if(document.hidden||navigator.onLine===false)return;
-  const visible=[...document.querySelectorAll("img[data-deck-art-failed]:not([data-deck-retried])")].filter(img=>{
+  const visible=[...document.querySelectorAll("img[data-deck-art-failed]")].filter(img=>{
+    if(!canRetryDecorativeDeckImage(img,reconnect))return false;
     const box=img.getBoundingClientRect();return box.width>0&&box.top<innerHeight+120&&box.bottom>0;
   });
-  visible.slice(0,4).forEach(retryDecorativeDeckImage);
+  visible.slice(0,4).forEach(img=>retryDecorativeDeckImage(img,reconnect));
 }
-window.addEventListener("online",resumeDecorativeDeckImages);
-document.addEventListener("visibilitychange",resumeDecorativeDeckImages);
+let deckArtworkWasOffline=navigator.onLine===false,deckArtworkReconnectPending=false;
+function resumeVisibleDecorativeDeckImages(){
+  if(document.hidden||navigator.onLine===false)return;
+  const reconnect=deckArtworkReconnectPending;
+  deckArtworkReconnectPending=false;
+  resumeDecorativeDeckImages(reconnect);
+}
+window.addEventListener("offline",()=>{
+  if(navigator.onLine===false)deckArtworkWasOffline=true;
+});
+window.addEventListener("online",()=>{
+  if(navigator.onLine===false)return;
+  deckArtworkReconnectPending=deckArtworkReconnectPending||deckArtworkWasOffline;
+  deckArtworkWasOffline=false;
+  resumeVisibleDecorativeDeckImages();
+});
+document.addEventListener("visibilitychange",resumeVisibleDecorativeDeckImages);
 function commanderIllustrationTile(card,printing,id=""){
   const art=reviewedCommanderIllustration(card,printing);
   const key=art&&window.ECCommanderFraming?.artKey(art.source);
@@ -3613,6 +3634,7 @@ function bindCommanderCoverFraming(root){
         const nearby=img.nextElementSibling;
         if(img.hasAttribute("data-deck-decoration")){
           img.dataset.deckArtFailed="1";
+          if(img.dataset.deckRetried)img.dataset.deckArtRetrySettled="1";
           if(navigator.onLine!==false)retryDecorativeDeckImage(img);
         }else{
           if(nearby?.classList.contains("commander-art-placeholder"))nearby.hidden=false;
