@@ -50,6 +50,7 @@ async function bundle(){
     let loads=0;
     p.on("domcontentloaded",()=>loads++);
     const count=()=>loads;
+    const press=locator=>desktop?locator.click():locator.tap();
     const wake=async(type="focus")=>{await p.bringToFront();await p.evaluate(type=>window.dispatchEvent(new Event(type)),type)};
     async function until(label,check,timeout=22000){
       const deadline=Date.now()+timeout;
@@ -94,23 +95,23 @@ async function bundle(){
     await exact(A);
     const original=await save(),start=await count();
     await p.evaluate(()=>{location.hash="#/decks"});
-    await p.getByRole("button",{name:"New Deck"}).tap();
-    await p.getByRole("button",{name:/Build from scratch/}).tap();
+    await press(p.getByRole("button",{name:"New Deck"}));
+    await press(p.getByRole("button",{name:/Build from scratch/}));
     await p.locator("#ndname").fill("Unsaved setup must remain");
     await p.waitForTimeout(5300);
     release=B;await wake();
     await waitWorker();
     assert.equal(await count(),start);
     assert.equal(await p.locator("#ndname").inputValue(),"Unsaved setup must remain");
-    await p.locator(".scratch-builder").getByRole("button",{name:"Close",exact:true}).tap();
+    await press(p.locator(".scratch-builder").getByRole("button",{name:"Close",exact:true}));
     await exact(B);
     assert.equal(await count(),start+1);
     assert.deepEqual(await save(),original);
     console.log("PASS first release downloads, held during unsaved setup, then activates on the same open app.");
     await p.evaluate(()=>{location.hash="#/list/adoption-qa"});
     const editedCard=p.locator("#g-sol-ring .ec-card-quick-trigger");
-    await editedCard.tap();
-    await p.getByRole("button",{name:"Remove from deck",exact:true}).tap();
+    await press(editedCard);
+    await press(p.getByRole("button",{name:"Remove from deck",exact:true}));
     await p.locator("#ubsave").waitFor({state:"visible"});
     const another=await ctx.newPage();
     await another.goto(server.base+"#/home",{waitUntil:"domcontentloaded"});
@@ -119,7 +120,7 @@ async function bundle(){
     await waitWorker();
     assert.equal(await count(),start+1);
     assert(await p.locator("#ubsave").isVisible());
-    await p.locator("#ubundo").tap();
+    await press(p.locator("#ubundo"));
     await p.evaluate(()=>{location.hash="#/home"});
     await p.getByRole("heading",{name:"Home",exact:true}).waitFor();
     await p.waitForTimeout(2200);
