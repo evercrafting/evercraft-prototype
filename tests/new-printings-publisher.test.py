@@ -404,7 +404,8 @@ class FailedPublicationAudit(unittest.TestCase):
                 git(client, "push", "origin", f"{revision}:refs/heads/{branch}")
                 return revision
 
-            now = dt.date.today()
+            # Match the publisher's calendar, not the Actions runner's UTC day.
+            now = dt.datetime.now(sync.ZoneInfo("America/Chicago")).date()
             # Five exact canonical prints; one literal title and an ineligible
             # token do not certify a six-name marketing list.
             retained = sync.card_changes([
