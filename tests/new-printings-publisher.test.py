@@ -527,6 +527,43 @@ class Compiler(unittest.TestCase):
                                                    approvedExact=1, approvedIdentical=2, held=1,
                                                    missing=1, unreviewed=1))
 
+    def test_current_art_field_and_legacy_crop_preserve_exact_reviewed_bindings(self):
+        exact = art_card(1)
+        alias = art_card(2)
+        baseline = art_build([exact, alias])
+        for rows in (
+            [dict(exact, image_uris={"art":art_rendition(exact["id"], "art", "webp")}),
+             dict(alias, image_uris={"art":art_rendition(alias["id"], "art", "webp")})],
+            [exact, dict(alias, image_uris={"art":art_rendition(alias["id"], "art", "webp")})],
+            [dict(exact, image_uris={**exact["image_uris"], "art":art_rendition(exact["id"], "art", "webp")}), alias],
+        ):
+            with self.subTest(fields=[list(c["image_uris"]) for c in rows]):
+                self.assertEqual(art_build(rows, prior=[baseline]), baseline)
+
+    def test_inconsistent_art_field_cannot_override_exact_identity_or_hold(self):
+        exact = art_card(1)
+        alias = art_card(2)
+        wrong = art_rendition(art_identifier(9), "art", "webp")
+        for image_uris in (
+            {"art": wrong},
+            {**alias["image_uris"], "art": wrong},
+            {"art": art_rendition(alias["id"], "art", "webp"), "art_crop": wrong},
+            {"art": art_rendition(alias["id"], "art", "webp").replace("/front/", "/back/")},
+            {"art": "https://evil.invalid/image.jpg"},
+        ):
+            with self.subTest(fields=image_uris):
+                manifest = art_build([exact, dict(alias, image_uris=image_uris)])
+                self.assertEqual(manifest["unavailable"][alias["id"]], "missing")
+                self.assertNotIn(alias["id"], manifest["printings"])
+        with self.assertRaisesRegex(art.ArtworkSourceError, "mismatches exact identity/front"):
+            art_build([dict(exact, image_uris={**exact["image_uris"], "art":wrong})])
+        valid = {"art":art_rendition(alias["id"], "art", "webp")}
+        hold = {"printingId":alias["id"],"reason":"Artwork permission not established"}
+        self.assertEqual(art_build([exact, dict(alias, image_uris=valid)], art_registry(held=[hold]))["unavailable"][alias["id"]], "held")
+        unreviewed = art_build([exact, dict(alias, image_uris=valid, illustration_id=art_identifier(299))])
+        self.assertEqual(unreviewed["coverage"]["unreviewed"], 1)
+        self.assertNotIn(alias["id"], unreviewed["printings"])
+
     def test_same_artist_different_oracle_or_illustration_is_not_an_alias(self):
         manifest = art_build([art_card(1), art_card(2, oracle=111), art_card(3, illustration=222)])
         self.assertEqual(list(manifest["printings"]), [art_identifier(1)])
@@ -650,12 +687,19 @@ class Publisher(unittest.TestCase):
                 return original(*args, **kwargs, minimum_rows=1, minimum_eligible=1)
             with patch.object(sync, "ROOT", root), patch.object(art, "compile_manifest", fixture), \
                  patch.object(sync, "load_artwork_metadata", return_value=bulk_metadata()):
+                current = [dict(art_card(i), image_uris={"art":art_rendition(art_identifier(i), "art", "webp")})
+                           for i in (1, 2)]
+                conflicting = dict(current[1], image_uris={**current[1]["image_uris"],
+                    "art_crop":art_rendition(art_identifier(9))})
+                previous = None
                 for body, wanted in [(art_gzip([art_card(1), art_card(2)]), "verified"),
+                                     (art_gzip(current), "verified"),
+                                     (art_gzip([current[0], conflicting]), "retained-last-good"),
                                      (art_gzip([art_card(1)]), "retained-last-good"),
                                      (art_gzip([art_card(1), art_card(2)])[:-3], "retained-last-good")]:
                     with patch.object(sync, "request_artwork", return_value=FakeHTTP(body)):
                         self.assertEqual(sync.refresh_commander_artwork(output, TODAY, now=NOW), wanted)
-                    if wanted == "verified":
+                    if previous is None:
                         previous = artwork.read_bytes()
                     self.assertEqual(artwork.read_bytes(), previous)
                 self.assertEqual(list((output / "catalog").iterdir()), [artwork])
@@ -766,3 +810,4 @@ class Publisher(unittest.TestCase):
 
 if __name__=="__main__":
     unittest.main()
+
