@@ -1,3 +1,6 @@
+## Warm full card art on Viewer intent
+Nearby tiles retain their ordinary displayed rendition, lazy/near-viewport warming and Save Data guard. Only actual Viewer arrival (and its existing nearby carousel intent) asks for a distinct large card image; passive scrolling does not. A single cold 390px production Chromium sample before this correction fetched 18 distinct large images with successful HTTP responses before Viewer interaction. Exact selection, full image/finish, preserved saved decks and close-to-scroll behavior remain covered by the focused dual-engine regression.
+
 ## Strict selected commander illustration
 Home, Library, Recent Decks, Overview and Decklist resolve the primary commander using the exact current printing (including the active deck draft). Only reviewed exact fronts or individually verified Scryfall print IDs with the same illustration can use the already reviewed art asset; no automatic substitution, unrelated saved cover override or raw stored source. Unavailable and failed matches show a labeled graphite backdrop, while complete playable cards, finishes and saved decks are untouched. Saved legacy cover data is not erased. Use the fixture matrix and the existing rights register before adding any identity links.
 
