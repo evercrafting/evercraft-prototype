@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -27,45 +28,134 @@ def request(url, *, body=None):
     return urllib.request.urlopen(urllib.request.Request(url, data=body, headers=headers), timeout=45)
 
 
+class SearchPage(dict):
+    """Provider JSON with separately captured, bounded response metadata."""
+
+
 def get_json(url):
     with request(url) as response:
-        return json.load(response)
+        data = json.load(response)
+        if urllib.parse.urlsplit(url).path == "/cards/search" and isinstance(data, dict):
+            age = response.headers.get("Age", "")
+            page = SearchPage(data)
+            page.cache_age_seconds = int(age) if re.fullmatch(r"[0-9]{1,7}", age) else None
+            return page
+        return data
 
 
 class SearchWindowChanged(ValueError):
     """The provider changed a paginated result while it was being read."""
 
 
-def search(query):
-    # A newly published printing can change the count between pages. Retry
-    # one complete scan, from page one, without exposing the failed rows.
+class SearchBudget:
+    # Page/attempt/shard requests share one cap and pace; no new service.
+    MAX_REQUESTS = 48
+
+    def __init__(self):
+        self.requests = 0
+
+    def before_request(self):
+        if self.requests >= self.MAX_REQUESTS:
+            raise ValueError("Scryfall search exceeded its bounded request budget")
+        if self.requests:
+            time.sleep(0.15)
+        self.requests += 1
+
+
+def search(query, *, recovery_day=None):
+    # Buffer and verify each scan. Never forward rows from an incomplete scan.
+    budget = SearchBudget()
     try:
-        accepted = list(_search_pages(query))
-    except SearchWindowChanged:
-        print("Scryfall pagination changed; restarting at page one", file=sys.stderr)
+        accepted = list(_search_pages(query, budget))
+    except SearchWindowChanged as error:
+        print(f"{error}; restarting at page one", file=sys.stderr)
         time.sleep(2)
-        accepted = list(_search_pages(query))
+        try:
+            accepted = list(_search_pages(query, budget))
+        except SearchWindowChanged as retry_error:
+            if recovery_day is None:
+                raise
+            print(f"{retry_error}; trying three disjoint date windows", file=sys.stderr)
+            accepted = _recover_search_dates(recovery_day, budget)
     yield from accepted
 
 
-def _search_pages(query):
+def _confirmed_no_search_matches(exc):
+    # An empty, internally constructed date shard can legitimately be a
+    # Scryfall 404. Do not interpret CDN/proxy errors, unrecognized messages,
+    # parser warnings or a 404 after page one as empty data.
+    if exc.code != 404:
+        return False
+    with exc:
+        raw = exc.read(8193)
+    if len(raw) > 8192:
+        return False
+    try:
+        body = json.loads(raw)
+    except (ValueError, UnicodeError):
+        return False
+    return (isinstance(body, dict) and body.get("object") == "error"
+            and body.get("code") == "not_found" and body.get("status") == 404
+            and not body.get("warnings") and isinstance(body.get("details"), str)
+            and body["details"].startswith("Your query didn’t match any cards."))
+
+
+def _recover_search_dates(today, budget):
+    floor = today - dt.timedelta(days=PRINTING_DAYS - 1)
+    midpoint = floor + (today - floor) // 2
+    # This is an exact partition of the original lower-bounded query. The
+    # final range has no upper limit, preserving future preview visibility.
+    windows = [(floor, midpoint), (midpoint + dt.timedelta(days=1), today),
+               (today + dt.timedelta(days=1), None)]
+    accepted, seen = [], set()
+    for lower, upper in windows:
+        window = (f"game:paper date>={lower} date<={upper}" if upper
+                  else f"game:paper date>{today}")
+        print(f"Checking Scryfall release window {lower} to {upper or 'open'}", file=sys.stderr)
+        for row in _search_pages(window, budget, allow_initial_empty=True):
+            released = date(row.get("released_at"))
+            if not released or released < lower or (upper is not None and released > upper):
+                raise ValueError("Scryfall returned a printing outside its date window")
+            if row["id"] in seen:
+                raise ValueError("Scryfall repeated an exact printing across date windows")
+            seen.add(row["id"])
+            accepted.append(row)
+    return accepted
+
+
+def _search_pages(query, budget, *, allow_initial_empty=False):
     url = API + "/cards/search?" + urllib.parse.urlencode({
         "q": query, "unique": "prints", "order": "released", "dir": "desc"
     })
     visited, cards_seen = set(), set()
-    expected_total = None
+    expected_total, first_cache_age = None, None
     while url:
         if url in visited or len(visited) >= 100:
             raise ValueError("Scryfall pagination did not complete")
         visited.add(url)
-        page = get_json(url)
+        budget.before_request()
+        try:
+            page = get_json(url)
+        except urllib.error.HTTPError as exc:
+            if not (allow_initial_empty and len(visited) == 1 and _confirmed_no_search_matches(exc)):
+                raise
+            return
         total, more, rows = page.get("total_cards"), page.get("has_more"), page.get("data")
         if type(total) is not int or total < 0 or type(more) is not bool or not isinstance(rows, list):
             raise ValueError("Scryfall search page is malformed")
+        age = getattr(page, "cache_age_seconds", None)
         if expected_total is None:
-            expected_total = total
+            expected_total, first_cache_age = total, age
         if total != expected_total or (more and not rows):
-            raise SearchWindowChanged("Scryfall search changed or returned a partial page")
+            reason = "total_changed" if total != expected_total else "nonterminal_empty"
+            # Only emit validated counts and a bounded Age header. No URL,
+            # query, rows, arbitrary response headers or provider strings.
+            raise SearchWindowChanged(
+                f"Scryfall search changed or returned a partial page: {reason}; "
+                f"page={len(visited)} expected_total={expected_total} actual_total={total} "
+                f"page_count={len(rows)} has_more={str(more).lower()} "
+                f"first_age_s={first_cache_age} page_age_s={age}"
+            )
         for row in rows:
             key = row.get("id") if isinstance(row, dict) else None
             if not isinstance(key, str) or not key or key in cards_seen:
@@ -77,8 +167,6 @@ def _search_pages(query):
         url = page.get("next_page") if more else None
         if more and (not isinstance(url, str) or not url):
             raise ValueError("Scryfall search did not supply the next page")
-        if url:
-            time.sleep(0.15)
 
 
 def date(value):
@@ -270,17 +358,9 @@ def audit_official_printing_coverage(official, feed, today):
     return {"schema": 1, "printingAsOf": feed["asOf"], "products": sorted(report, key=lambda p: (p["released"], p["id"]))}
 
 
-def reconcile_printing_checklist(feed, today):
-    expected = expected_printings(today)
-    if not expected:
-        return
-    current = {row[8]: row for row in feed["prints"]}
-    missing = sorted(exact for exact, key in expected.items()
-                     if exact not in current or not matches_expected_printing(current[exact], key))
-    if not missing:
-        return
+def exact_provider_collection(missing, purpose):
     if len(missing) > MAX_EXACT_RECOVERY:
-        raise ValueError("Printing checklist exceeds bounded exact recovery; retained prior feed")
+        raise ValueError(f"{purpose.capitalize()} exceeds bounded exact recovery; retained prior feed")
     # Read-only exact retrieval; never guess an edition from card name or date.
     time.sleep(0.15)
     body = json.dumps({"identifiers": [{"id": exact} for exact in missing]}).encode()
@@ -291,7 +371,20 @@ def reconcile_printing_checklist(feed, today):
             or result.get("not_found") != [] or result.get("has_more", False) is not False
             or any(not isinstance(card, dict) for card in cards)
             or sorted(str(card.get("id", "")) for card in cards) != missing):
-        raise ValueError("Incomplete exact printing recovery; retained prior feed")
+        raise ValueError(f"Incomplete exact {purpose} recovery; retained prior feed")
+    return cards
+
+
+def reconcile_printing_checklist(feed, today):
+    expected = expected_printings(today)
+    if not expected:
+        return
+    current = {row[8]: row for row in feed["prints"]}
+    missing = sorted(exact for exact, key in expected.items()
+                     if exact not in current or not matches_expected_printing(current[exact], key))
+    if not missing:
+        return
+    cards = exact_provider_collection(missing, "printing")
     recovered = {row[8]: row for row in card_changes(cards, today)["prints"]}
     if any(exact not in recovered or not matches_expected_printing(recovered[exact], expected[exact])
            for exact in missing):
@@ -299,6 +392,35 @@ def reconcile_printing_checklist(feed, today):
     current.update(recovered)
     feed["prints"] = sorted(current.values(), key=printing_order)
     print(f"Recovered {len(recovered)} checked printing(s) by exact Scryfall ID")
+
+
+def reconcile_retained_previews(feed, previous, today):
+    # A verified search can still omit a known preview while its exact current
+    # provider record remains eligible. Re-read only the missing exact IDs,
+    # then use the same oracle grouping and eligibility logic as the publisher.
+    floor = today - dt.timedelta(days=PREVIEW_DAYS - 1)
+    available = {row["id"]: row for row in feed["previews"]}
+    expected = {}
+    for row in previous.get("previews", []):
+        released = date(row.get("released"))
+        if released is None or released < floor or row["id"] in available:
+            continue
+        card = row.get("card") or {}
+        exact, oracle = card.get("sid"), card.get("oid")
+        if (not isinstance(exact, str) or not exact or not isinstance(oracle, str)
+                or not oracle or row["id"] != "preview:" + oracle or exact in expected.values()):
+            raise ValueError("Invalid retained preview identity; retained prior feed")
+        expected[row["id"]] = exact
+    if not expected:
+        return
+    cards = exact_provider_collection(sorted(expected.values()), "preview")
+    recovered = {row["id"]: row for row in card_changes(cards, today)["previews"]}
+    if (set(recovered) != set(expected)
+            or any(recovered[oracle]["card"]["sid"] != exact for oracle, exact in expected.items())):
+        raise ValueError("Recovered preview failed exact eligibility or identity; retained prior feed")
+    available.update(recovered)
+    feed["previews"] = sorted(available.values(), key=lambda row: row["id"])
+    print(f"Recovered {len(recovered)} still-eligible preview(s) by exact Scryfall ID")
 
 
 def validate_retained_printings(feed, previous, today):
@@ -368,7 +490,7 @@ def main():
     if args.fixture:
         cards = json.loads(args.fixture.read_text())
     else:
-        cards = search(f"game:paper date>={today - dt.timedelta(days=PRINTING_DAYS - 1)}")
+        cards = search(f"game:paper date>={today - dt.timedelta(days=PRINTING_DAYS - 1)}", recovery_day=today)
     feed = card_changes(cards, today)
     if not args.fixture:
         reconcile_printing_checklist(feed, today)
@@ -376,7 +498,9 @@ def main():
         raise ValueError("Empty feed. The published copy was not replaced.")
     previous = args.output / "releases.json"
     if previous.is_file() and not args.fixture:
-        validate_retained_printings(feed, json.loads(previous.read_text(encoding="utf-8")), today)
+        retained = json.loads(previous.read_text(encoding="utf-8"))
+        validate_retained_printings(feed, retained, today)
+        reconcile_retained_previews(feed, retained, today)
     args.output.mkdir(parents=True, exist_ok=True)
     if args.daily:
         refresh_catalog(args.output)
