@@ -19353,16 +19353,123 @@ const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const i
     return;
   }
   pendingCardOpen=null;decklistRemovalClosing=false;Gn(true);refreshInboxBell()});function Pu(e){var t=pt();if(!(!t||!t.valid)){var n=(t.feed||[]).concat(t.list).filter(function(r){return r.inC.s===e})[0];if(!n){A("That swap isn\u2019t in this deck\u2019s current upgrades.",!1);return}Y.batch=[n.out.s+">"+n.inC.s],H(!0);var a=document.getElementById("batch");a&&setTimeout(function(){ve(a.getBoundingClientRect().top+re()-80)},30)}}var Lt=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault(),Lt=e}),window.addEventListener("appinstalled",function(){Lt=null,confirmSuccess("EverCraft installed")});function Qo(){return window.matchMedia&&matchMedia("(display-mode: standalone)").matches||navigator.standalone===!0}function Ru(){var e=navigator.userAgent;return/iPhone|iPad|iPod/.test(e)||/Macintosh/.test(e)&&navigator.maxTouchPoints>1?"ios":/Android/.test(e)?"android":"desktop"}function Nu(){ct();var e=Ru(),t=e==="ios"&&!/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent),n=e==="ios"?t?["Tap the <b>\u22EF</b> button in Safari\u2019s toolbar, then <b>Share</b>. (On iOS 18 and earlier, tap <b>Share</b> directly.)","Scroll down and tap <b>Add to Home Screen</b>.","Make sure <b>Open as Web App</b> is on.","Tap <b>Add</b>. Evercraft opens full screen from your Home Screen."]:["Open this page in <b>Safari</b>: other iPhone browsers can\u2019t always add a full-screen web app.","In Safari tap <b>\u22EF</b>, then <b>Share</b> \u2192 <b>Add to Home Screen</b>.","Turn on <b>Open as Web App</b>, then tap <b>Add</b>."]:e==="android"?["Tap <b>Install EverCraft</b> below if it appears.","Otherwise open Chrome\u2019s <b>\u22EE</b> menu and tap <b>Add to Home screen</b>, then <b>Install</b>. (Recent Chrome labels it <b>Install and create shortcut</b>.)","Evercraft opens from its own icon, without the browser bar."]:["In Chrome or Edge, use <b>Install EverCraft</b> below or the install icon in the address bar.","In Safari on a Mac, choose <b>File \u2192 Add to Dock</b>.","Firefox on desktop doesn\u2019t install web apps."];le('<div class="pk-head"><div><h3>Install EverCraft</h3><small>'+(e==="ios"?"iPhone":e==="android"?"Android":"Desktop")+' \xB7 free, no app store needed</small></div><button class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><ol class="isteps">'+n.map(function(a){return"<li>"+a+"</li>"}).join("")+"</ol>"+(Lt?'<button class="btn ec-action ec-action--primary" data-a="bip" style="width:100%;margin-top:12px">'+m.install+"Install EverCraft</button>":"")+'<p class="credit" style="margin-top:10px">Your decks stay in this browser. A Home Screen installation may have separate storage. Keep the original app and back up your decks before switching.</p>',"picker")}if("serviceWorker" in navigator&&location.protocol!=="file:"){
-  const registerShell=()=>navigator.serviceWorker.register("sw.js").catch(()=>recordDiagnostic("update.registration-failed"));
-  let reconnectCheck;
-  window.addEventListener("online",()=>{
-    if(reconnectCheck)return;
-    reconnectCheck=navigator.serviceWorker.getRegistration().then(registration=>registration?.update())
-      .catch(()=>{}).finally(()=>{reconnectCheck=null});
-  });
-  if(document.readyState==="complete")registerShell();
-  else window.addEventListener("load",registerShell,{once:true});
-}function bs(){
+  installEvercraftUpdateLifecycle();
+}function installEvercraftUpdateLifecycle(){
+  const service=navigator.serviceWorker;
+  const pageVersion=document.querySelector('meta[name="evercraft-shell-version"]')?.content;
+  if(!service||!pageVersion)return;
+  const reloadKey="evercraft:shell:last-auto-reload";
+  try{if(sessionStorage.getItem(reloadKey)===pageVersion)sessionStorage.removeItem(reloadKey)}catch{}
+  let registration,registrationTask,networkCheck,lastCheck=-Infinity;
+  let attempt,adoptTimer,reloadTarget,workerSeen;
+  let lastInteraction=performance.now(),activationWaitUntil=0;
+  const seconds=n=>n*1000;
+  const versionOk=v=>typeof v==="string"&&v.length<=2050&&/^ec5\.0\.release-[a-z0-9.-]+$/i.test(v);
+  const quiet=()=>document.visibilityState==="visible"&&document.readyState==="complete"&&navigator.onLine!==false&&
+    (M.base==="home"||M.base==="decks")&&document.documentElement.dataset.evercraftAuth!=="checking"&&
+    !!document.querySelector("#app main")&&!(b?.id&&Dt())&&
+    !document.querySelector("dialog[open],.sheet,.viewer,.drawer,#staging-friends[open]")&&
+    !document.activeElement?.matches?.("input,textarea,select,[contenteditable]")&&
+    performance.now()-lastInteraction>=seconds(1.5);
+  function askVersion(worker){
+    if(!worker)return Promise.resolve(null);
+    return new Promise(resolve=>{
+      const channel=new MessageChannel(),deadline=setTimeout(()=>done(null),seconds(1));
+      const done=version=>{clearTimeout(deadline);channel.port1.close();resolve(versionOk(version)?version:null)};
+      channel.port1.onmessage=e=>done(e.data);
+      try{worker.postMessage({type:"shell-version"},[channel.port2])}catch{done(null)}
+    });
+  }
+  function reconsider(after=0){
+    clearTimeout(adoptTimer);
+    adoptTimer=setTimeout(tryUpdate,after);
+  }
+  function reloadOnce(target){
+    if(!quiet()||target!==reloadTarget||workerSeen!==service.controller)return;
+    // Do not auto-reload when the browser cannot keep a per-tab loop guard.
+    try{
+      if(sessionStorage.getItem(reloadKey)===target)return;
+      sessionStorage.setItem(reloadKey,target);
+    }catch{return}
+    recordDiagnostic("update.reloading-complete-shell");
+    location.reload();
+  }
+  function propose(waiting,from,to){
+    if(attempt||Date.now()<activationWaitUntil)return;
+    const channel=new MessageChannel();
+    const finish=()=>{
+      clearTimeout(deadline);channel.port1.close();attempt=null;
+      activationWaitUntil=Date.now()+seconds(8);
+      if(registration?.waiting||reloadTarget)reconsider(seconds(8));
+    };
+    const deadline=setTimeout(finish,seconds(4));
+    attempt=channel;
+    channel.port1.onmessage=event=>{
+      if(event.data?.type==="shell-update-confirm"&&event.data?.version===to){
+        channel.port1.postMessage({type:"shell-update-decision",ready:quiet()&&registration?.waiting===waiting});
+      }else finish();
+    };
+    try{waiting.postMessage({type:"shell-update-prepare",from,to},[channel.port2])}
+    catch{finish()}
+  }
+  async function tryUpdate(){
+    if(document.hidden)return;
+    const controller=service.controller;
+    if(controller&&controller!==workerSeen){
+      const version=await askVersion(controller);
+      if(controller!==service.controller){reconsider(25);return}
+      if(version){
+        workerSeen=controller;
+        reloadTarget=version!==pageVersion?version:null;
+      }
+    }
+    if(reloadTarget){
+      if(quiet())reloadOnce(reloadTarget);
+      else reconsider(seconds(2));
+      return;
+    }
+    const waiting=registration?.waiting;
+    if(!waiting||!controller)return;
+    if(!quiet()||attempt||Date.now()<activationWaitUntil){reconsider(seconds(3));return}
+    const [from,to]=await Promise.all([askVersion(controller),askVersion(waiting)]);
+    if(from===pageVersion&&to&&to!==from&&quiet()&&registration.waiting===waiting&&service.controller===controller){
+      propose(waiting,from,to);
+    }
+  }
+  function watchInstall(worker){
+    worker?.addEventListener("statechange",()=>{if(worker.state==="installed")reconsider(150)});
+  }
+  function getRegistration(){
+    return registrationTask??=(service.register("sw.js",{updateViaCache:"none"}).then(reg=>{
+      registration=reg;
+      watchInstall(reg.installing);
+      reg.addEventListener("updatefound",()=>watchInstall(reg.installing));
+      return reg;
+    }).catch(()=>{registrationTask=null;recordDiagnostic("update.registration-failed");return null}));
+  }
+  async function onWake(){
+    if(document.hidden||navigator.onLine===false)return;
+    const reg=await getRegistration();
+    if(!reg)return;
+    reconsider(150);
+    if(!reg.active||networkCheck||performance.now()-lastCheck<seconds(5))return;
+    lastCheck=performance.now();
+    networkCheck=reg.update().catch(()=>recordDiagnostic("update.check-failed")).finally(()=>{
+      networkCheck=null;reconsider(150);
+    });
+  }
+  for(const name of ["pointerdown","keydown","touchstart","wheel"])
+    document.addEventListener(name,()=>{lastInteraction=performance.now()},{capture:true,passive:true});
+  window.addEventListener("pageshow",onWake);
+  window.addEventListener("focus",onWake);
+  window.addEventListener("online",onWake);
+  window.addEventListener("hashchange",()=>reconsider(250));
+  document.addEventListener("visibilitychange",onWake);
+  service.addEventListener("controllerchange",()=>{workerSeen=null;reconsider(30)});
+  if(document.readyState==="complete")onWake();
+  else window.addEventListener("load",onWake,{once:true});
+}
+function bs(){
   var header=document.querySelector(".bar");
   if(header)header.classList.toggle("scrolled",re()>4);
 }
