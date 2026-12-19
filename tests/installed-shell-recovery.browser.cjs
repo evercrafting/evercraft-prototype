@@ -99,7 +99,7 @@ async function main(){
         });
       });
     }
-    async function handoff(from,to){
+    async function handoff(from,to,outgoing=null){
       // Actual waiting-worker handshake: single disposable client, explicit
       // readiness confirmation, then fresh navigation for exact new snapshot.
       await page.evaluate(async({from,to})=>{
@@ -115,6 +115,22 @@ async function main(){
         });
       },{from,to});
       await version(to);
+      if(outgoing){
+        const module='installed-social/pages-client-messaging.mjs';
+        const bytes=outgoing.files.get(module);
+        assert(bytes,'prior exact Social module missing from artifact');
+        const observed=await page.evaluate(async module=>{
+          const r=await fetch(module,{cache:'no-cache'});
+          if(!r.ok)throw Error('pinned prior module unavailable');
+          const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await r.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');
+          // The server serves the module path even for new query strings;
+          // the outgoing client may not fetch an unpinned version of it.
+          let denied=false;
+          try{denied=!(await fetch(module+'?ec-recovery-unpinned=1',{cache:'no-cache'})).ok;}catch{denied=true;}
+          return {hash,denied};
+        },module);
+        assert.deepEqual(observed,{hash:sha(bytes),denied:true},'old open client must stay on its exact module snapshot');
+      }
       await page.reload({waitUntil:'domcontentloaded'});
       await version(to);
     }
@@ -128,7 +144,7 @@ async function main(){
     console.log(engine+' corrupted artifact rejected; prior active cache and deck retained');
     bad=false;
     assert.equal(await update(),'installed');
-    await handoff(old.version,next.version);await verify(next);
+    await handoff(old.version,next.version,old);await verify(next);
     console.log(engine+' corrected exact artifact active; disposable deck retained');
     active=old;
     assert.equal(await update(),'installed');
