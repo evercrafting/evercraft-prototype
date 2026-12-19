@@ -3459,9 +3459,6 @@ input[type=search]::-webkit-search-decoration{display:none}
   box-shadow:none;
 }
 #listmain .decklist-browse .gc>.newtag.pend{color:#f0d8ab}
-#listmain[data-decklist-layout=grid] .decklist-browse .gc>.newtag:not(.flag+.newtag){
-  top:max(15px,11%);
-}
 #listmain[data-decklist-layout=list] .decklist-browse .gc>.newtag{
   inset:auto 9px 7px auto;
 }
@@ -4815,7 +4812,6 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
   --ec-card-grid-gutter:var(--list-gutter,12px);
   --ec-card-grid-radius:8px;
   --ec-card-grid-width:690px;
-  --ec-card-grid-badge-inset:5px;
 }
 :is(.ec-card-grid,#listmain[data-decklist-layout=grid] #decklist-results :is(.grid,.tk-grid),
     .directory-results.directory-grid,.adder[data-ad-layout=grid] .ad-res .srl){
@@ -4840,9 +4836,6 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
   object-fit:contain;outline:0;
 }
 .directory-grid .directory-card-art{box-shadow:none}
-#listmain[data-decklist-layout=grid] .decklist-browse .gc>.qb{
-  left:auto;right:auto;inset-block-start:var(--ec-card-grid-badge-inset);inset-inline-end:var(--ec-card-grid-badge-inset);
-}
 .directory-grid .directory-card-name{
   block-size:2.5em;min-block-size:2.5em;line-height:1.25;overflow:hidden;
 }
@@ -5821,28 +5814,38 @@ dialog:is(.discovery-deck-selector,.feedback-review) button.ec-sheet-close{
 .ec-print-sparkle-glint{stroke:#bc9cce;stroke-width:1.25;stroke-linecap:round}
 .ec-card-print-sparkle[data-card-grid-finish="etched"] .ec-print-sparkle-glint{stroke:#d4be9f}
 .ec-card-grid-indicators-grid-only{display:none}
-#listmain[data-decklist-layout=grid] #decklist-results .gc{display:grid;grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:auto 44px;align-content:start}
+#listmain[data-decklist-layout=grid] #decklist-results .gc{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-content:start}
 #listmain[data-decklist-layout=grid] #decklist-results .gc>.open{grid-column:1/-1;grid-row:1}
-#listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators{grid-column:1;grid-row:2;align-self:center;padding-inline-start:1px}
+#listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators{grid-column:1;grid-row:2;align-self:center;padding-inline-start:1px;line-height:1}
 #listmain[data-decklist-layout=grid] #decklist-results .gc>.ec-card-quick-trigger{
-  position:relative;inset:auto;grid-column:2;grid-row:2;justify-self:end;align-self:start;--ec-floating-glyph:13px
+  position:absolute;grid-area:1/1/2/2;inset:auto 0 2px auto;--ec-floating-glyph:12px
 }
-#listmain[data-decklist-layout=grid] #decklist-results .grid:has(>.gc>.newtag)>.gc{padding-block-start:19px}
+/* Align every card in a section, while reserving a second lane only for legality flags. */
+#listmain[data-decklist-layout=grid] #decklist-results .grid:has(>.gc>:is(.newtag,.qb,.flag))>.gc{padding-block-start:19px}
+#listmain[data-decklist-layout=grid] #decklist-results .grid:has(>.gc>.flag)>.gc{padding-block-start:36px}
 #listmain[data-decklist-layout=grid] #decklist-results .grid .gc>.newtag{
-  top:0;left:0;right:auto;bottom:auto;z-index:2;position:absolute
+  inset:0 auto auto 0;z-index:2;position:absolute
 }
-#listmain[data-decklist-layout=grid] #decklist-results .grid .gc>.flag{top:20px}
-#listmain[data-decklist-layout=grid] #decklist-results .grid .gc>.qb{top:20px}
+#listmain[data-decklist-layout=grid] #decklist-results .grid .gc>.qb{
+  inset:0 0 auto auto;height:16px;min-width:0;padding-inline:4px;gap:2px;
+  border-radius:4px;font-size:10px;box-shadow:none
+}
+#listmain[data-decklist-layout=grid] #decklist-results .grid .gc>.qb svg{width:10px;height:10px}
+#listmain[data-decklist-layout=grid] #decklist-results .grid .gc>.flag{
+  inset:17px auto auto 0;height:16px;padding-inline:4px;border-radius:4px;font-size:9px
+}
 #listmain[data-decklist-layout=list] .gc>.deck-card-indicators{display:none}
-.adder[data-ad-layout=grid] .ad-result{grid-template-columns:minmax(44px,1fr) minmax(44px,1fr)}
+.adder[data-ad-layout=grid] .ad-result{grid-template-columns:minmax(0,1fr);container-type:inline-size}
 .adder[data-ad-layout=grid] .ad-result>.ad-inspect{grid-column:1/-1;grid-row:1}
 .adder[data-ad-layout=grid] .ad-result>.ad-result-add{grid-column:1;grid-row:2;justify-self:start}
 .adder[data-ad-layout=grid] .ad-result>.ec-card-quick-trigger{
-  position:relative;inset:auto;grid-column:2;grid-row:2;justify-self:end;align-self:end;--ec-floating-glyph:13px
+  position:absolute;inset:calc(100cqi * 204 / 146 - 46px) 0 auto auto;--ec-floating-glyph:12px
 }
 .adder[data-ad-layout=grid] .adder-card-indicators{display:flex;justify-self:start}
 #listmain[data-decklist-layout=grid] .gc>.ec-card-quick-trigger::before,
-.adder[data-ad-layout=grid] .ad-result>.ec-card-quick-trigger::before{inset:10px}
+.adder[data-ad-layout=grid] .ad-result>.ec-card-quick-trigger::before{inset:12px;background:rgb(30 32 34 / 80%)}
+#listmain[data-decklist-layout=grid] .gc>.ec-card-quick-trigger:active:not(:disabled)::before,
+.adder[data-ad-layout=grid] .ad-result>.ec-card-quick-trigger:active:not(:disabled)::before{background:rgb(40 44 48 / 88%)}
 .lay-card .overview-card-indicators{margin-block-start:4px}
 .directory-card-indicators{align-self:start}
 @media (forced-colors:active){

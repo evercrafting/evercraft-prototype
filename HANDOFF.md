@@ -1,3 +1,6 @@
+## Compact card actions and title-safe Decklist counts (#558)
+The existing quantity badge and excess-copy warning now share the title-safe top gutter with NEW but remain on its trailing edge. An existing legality warning gets a separate compact lane when needed. Cards in each section stay aligned; do not obscure either card face or its attribution. Decklist and Add Cards now place the existing dots in a 20px translucent charcoal circle at the lower-right of the card, with an unchanged 44px hit target and no separate dots row. The left status rail remains out of the art. Existing messages, data, list view, and action handlers are unchanged. Regression coverage asserts geometry for simultaneous NEW, quantity, excess-copy warning and legality labels on narrow and desktop grids.
+
 ## Shared card grid indicators (#558)
 Use one finish and Game Changer presentation across applicable decks, the Overview command zone, directory-family grids and Add Cards. Put the indicator cluster and existing 44px actions below card images; retain NEW in a title-safe top-left gutter, and preserve exact finish wording in details/list metadata. No card data, original proceeds, thumbnails, printing selections, or quick-menu behavior changes.
 
