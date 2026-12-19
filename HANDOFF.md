@@ -1,3 +1,6 @@
+## Library cover loading correction (#558)
+Restore the exact Foundations Commander Ghoulcaller Gisa front with Miguel Mercado credit after verifying the publisher's Wretched Ranks face entry and provider image. Reviewed legacy rendition aliases resolve to the canonical exact front, and missing or unreviewed cover art now has a labeled, noninteractive fallback. Stored printings, finishes, covers and deck data are unchanged. Crossover assets remain held; the existing Card Viewer stays intact.
+
 ## Change commander from the current commander's own Card Actions (#558)
 
 ## Commander artwork and rights evidence · December 18
