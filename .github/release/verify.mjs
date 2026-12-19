@@ -1,5 +1,6 @@
 // Production verification for one main commit on GitHub Pages (legacy build from main).
-import {criticalAssets,checkAsset} from './verify-assets.mjs';
+import {checkAsset} from './verify-assets.mjs';
+import {productionFilePlan} from './production-file-plan.mjs';
 const repo=process.env.GITHUB_REPOSITORY,token=process.env.GH_TOKEN,sha=process.env.SHA;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const api=async(path,opt={})=>{
@@ -23,11 +24,7 @@ async function main(){
   }
   if(!build||build.status!=='built')throw Error('no completed Pages build for '+sha);
   console.log('Pages build '+build.url+' '+build.status+' '+build.updated_at);
-  const c=await api('repos/'+repo+'/commits/'+sha);
-  const changed=(c.files||[]).filter(f=>!/^(\.|tests\/|_)/.test(f.filename)).slice(0,40);
-  const want=new Map();
-  for(const p of criticalAssets)want.set(p,'present');
-  for(const f of changed)want.set(f.filename,f.status==='removed'?'removed':'present');
+  const want=await productionFilePlan({api,repo,sha});
   // A single bounded retry budget for the whole set, rather than ten minutes
   // per file. All requested origins must match the exact candidate.
   const results=[];
@@ -52,6 +49,15 @@ async function main(){
     for(const check of checks)results.push((check.ok?'PASS ':'FAIL ')+kind.padEnd(8)+check.site+path+'  '+check.detail);
   }
   console.log('## Production verification for '+sha+'\n~~~text\n'+results.join('\n')+'\n~~~');
+  // A newer main or Pages build invalidates acceptance even when bytes happen
+  // to match. Verify the exact live revision again immediately before PASS.
+  const finalHead=(await api('repos/'+repo+'/git/ref/heads/main')).object.sha;
+  const finalBuilds=await api('repos/'+repo+'/pages/builds?per_page=10');
+  const finalBuild=finalBuilds.find(x=>x.status==='built');
+  if(finalHead!==sha||finalBuild?.commit!==sha){
+    await status('error','superseded or unmatched live revision; not verified');
+    console.log('superseded or unmatched live revision; no production acceptance');process.exitCode=1;return;
+  }
   const bad=results.filter(r=>r.startsWith('FAIL'));
   if(bad.length){
     // A newer completed build owns its own verification. Do not request a revert

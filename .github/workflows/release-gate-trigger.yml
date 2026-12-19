@@ -4,7 +4,7 @@ name: Release gate trigger
 # PR can only stop the signal; the 5-minute sweep still dispatches the gate.
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, edited]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, edited, labeled, unlabeled, auto_merge_enabled, auto_merge_disabled]
     branches: [main]
 permissions: {}
 jobs:

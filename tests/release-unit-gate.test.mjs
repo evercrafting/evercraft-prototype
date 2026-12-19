@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
-import {join} from 'node:path';
+import {join,dirname} from 'node:path';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
@@ -16,7 +16,9 @@ function fixture(t,base,head){
   for(const [side,files] of Object.entries({base,head})){
     if(files===null)continue;
     mkdirSync(join(root,side,'tests'),{recursive:true});
-    for(const [name,body] of Object.entries(files))writeFileSync(join(root,side,'tests',name),body);
+    for(const [name,body] of Object.entries(files)){
+      const dest=join(root,side,'tests',name);mkdirSync(dirname(dest),{recursive:true});writeFileSync(dest,body);
+    }
   }
   const r=spawnSync(process.execPath,[runner,join(root,'base'),join(root,'head')],{encoding:'utf8',timeout:15000});
   return {status:r.status,text:r.stdout+'\n'+r.stderr};
@@ -49,4 +51,18 @@ test('rejects a missing checkout, an empty suite inventory, and missing argument
 test('rejects an all-skipped suite',t=>{
   const r=fixture(t,{'original.test.cjs':good},{'original.test.cjs':skipped});
   assert.equal(r.status,1,r.text);assert.match(r.text,/passed=0/);
+});
+
+test('separates unchanged private integration inputs, never certifies the skipped contract',t=>{
+  const input={'ordinary.test.cjs':good,'group-dm-full-contract.test.mjs':skipped,
+    '../installed-social/pages-client-messaging.mjs':'client',
+    '../installed-social/device-renewal.mjs':'renewal',
+    '../installed-social/installed-ui/group-dm-transport.mjs':'transport'};
+  const unchanged=fixture(t,input,input);
+  assert.equal(unchanged.status,0,unchanged.text);assert.match(unchanged.text,/1 protected contract NOT RUN/);
+  assert.doesNotMatch(unchanged.text,/PASS group-dm-full-contract/);
+  const changed=fixture(t,input,{...input,'../installed-social/device-renewal.mjs':'different'});
+  assert.equal(changed.status,1,changed.text);assert.match(changed.text,/PROTECTED INTEGRATION REQUIRED/);
+  const removed={...input};delete removed['../installed-social/pages-client-messaging.mjs'];
+  const missing=fixture(t,input,removed);assert.equal(missing.status,1,missing.text);
 });
