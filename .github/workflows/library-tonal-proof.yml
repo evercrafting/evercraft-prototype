@@ -1,68 +1,61 @@
-name: Exact Playtest and deck sheet product proof
+name: Guest entry before and after (preserve provider appearance and auth path)
 on:
   push:
     branches: [qa/visual-consistency-library]
 permissions:
   contents: read
 jobs:
-  controls:
+  guest:
     runs-on: ubuntu-24.04
-    timeout-minutes: 16
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
         engine: [chromium, webkit]
-        surface: [playtest, export]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 36c6ef33257a206165638792ccc00e8447aa3105
+          ref: f79876bfe8b70ea397e5b9cb1cd4af3756d8d257
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install pinned browser
-        env:
+      - env:
           ENGINE: ${{ matrix.engine }}
         run: |
           npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1
           "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-      - name: Exact product source and shared controls
+      - name: Isolated provider fixture, exact guest path and unchanged official provider styles
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-          SURFACE: ${{ matrix.surface }}
+          EVERCRAFT_STARTUP_SCENARIO: installed-signed-out
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "36c6ef33257a206165638792ccc00e8447aa3105"
-          test "$(git rev-parse HEAD^{tree})" = "99886afc5771fd38afbfe9068522b2ecc3667e11"
-          node scripts/update-shell-integrity.cjs --check
-          node --test tests/legacy-design-ratchet.test.cjs tests/shell-assets.test.cjs tests/installed-shell-index-integrity.test.cjs
+          test "$(git rev-parse HEAD)" = "f79876bfe8b70ea397e5b9cb1cd4af3756d8d257"
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          export EC_PLAYTEST_DECK_SHEET_SHOTS="$RUNNER_TEMP/exact-shots"
-          timeout -k 10s 300s node tests/shared-playtest-deck-sheets.browser.cjs
-      - name: Original full route regression (strict isolated loopback)
-        if: always()
-        env:
-          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-          SURFACE: ${{ matrix.surface }}
-        run: |
-          set -euo pipefail
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          if test "$SURFACE" = playtest; then
-            timeout -k 10s 250s node tests/playtest-actions.browser.cjs
-          else
+          if test "$EVERCRAFT_QA_ENGINE" = webkit; then export EVERCRAFT_STARTUP_DEVICE="iPhone 13"; else export EVERCRAFT_STARTUP_DEVICE="Pixel 7"; fi
+          for PREVIEW in before after; do
+            export PREVIEW
+            export INVENTORY_SHOTS="$RUNNER_TEMP/guest/$PREVIEW"
+            mkdir -p "$INVENTORY_SHOTS"
+            if test "$PREVIEW" = after; then
+              node <<'MUTATE'
+          const fs=require("node:fs");let i=fs.readFileSync("index.html","utf8");for(const [a,b] of [["width:100%; min-height:50px; border:1px solid #494c50; border-radius:999px;","width:100%; min-height:50px; border:1px solid transparent; border-radius:999px;"],["color:#fff; background:#24272b;","color:#fff; background:var(--ec-tonal-control,#292a2c);"],[".signin .si-guest:active { background:#292c30; }",".signin .si-guest:active { background:var(--ec-tonal-control-active,#38393b); }"],[".signin .si-guest:focus-visible { outline:2px solid #f3efe7; outline-offset:4px; }",".signin .si-guest:focus-visible { outline:2px solid var(--ec-input-focus,#f3efe7); outline-offset:4px; }"]]){if(i.split(a).length!==2)throw Error("anchor drift: "+a);i=i.replace(a,b)}fs.writeFileSync("index.html",i);
+          MUTATE
+            fi
             node <<'NODE'
-          const fs=require('node:fs');
-          const s=fs.readFileSync('tests/export-confirmation.browser.cjs','utf8');
-          const copy=s.replace('await localDenyProxy()','await localDenyProxy(host.base)').replace('{...deny.proxy,bypass:"127.0.0.1,localhost"}','deny.proxy');
-          if(copy===s)throw Error('Explicit loopback proxy correction did not apply');
-          fs.writeFileSync('tests/export-confirmation.qa.cjs',copy);
+          const fs=require("node:fs");
+          const setup=`const invfs=require("node:fs"),invpath=require("node:path");async function capture(page,label){await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));const size=page.viewportSize();const p=invpath.join(process.env.INVENTORY_SHOTS,label+"-"+size.width+"-"+size.height);await page.screenshot({path:p+".png"});const states=await page.evaluate(()=>[...document.querySelectorAll('button,input,select,textarea,summary,[role=button],[role=tab],a[href]')].filter(e=>{let r=e.getBoundingClientRect();let c=getComputedStyle(e);return r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth&&c.visibility!=="hidden"&&c.display!=="none"}).map(e=>{const c=getComputedStyle(e),r=e.getBoundingClientRect();return {tag:e.tagName,label:(e.getAttribute("aria-label")||e.innerText||e.placeholder||e.title||"").trim().slice(0,100),classes:e.className?.baseVal||e.className,background:c.backgroundColor,border:c.borderTopColor,borderWidth:c.borderTopWidth,radius:c.borderTopLeftRadius,color:c.color,font:c.fontSize,width:r.width,height:r.height,x:r.x,y:r.y}}));invfs.writeFileSync(p+".json",JSON.stringify(states,null,2));}`;
+          
+          let t=fs.readFileSync("tests/auth-cold-start.browser.cjs","utf8");const old=t;t=t.replace("const {chromium,devices}","const {chromium,webkit,devices}").replace("const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']});","const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';const browser=await(wk?webkit.launch():chromium.launch({args:['--no-sandbox']}));").replace("...devices[device],serviceWorkers:'block'","...devices[device],viewport:{width:Number(process.env.WIDTH),height:Number(process.env.HEIGHT)},serviceWorkers:'block'").split("await page.getByRole('button',{name:'Continue with Google'}).waitFor();").join("await page.getByRole('button',{name:'Continue with Google'}).waitFor();await capture(page,'signin-'+scenario);if(process.env.PREVIEW==='after'){const guest=page.getByRole('button',{name:'Continue as guest'});const read=loc=>loc.evaluate(e=>{const c=getComputedStyle(e),r=e.getBoundingClientRect();return {bg:c.backgroundColor,edge:c.borderTopColor,radius:c.borderTopLeftRadius,h:r.height}});assert.deepEqual(await read(guest),{bg:'rgb(41, 42, 44)',edge:'rgba(0, 0, 0, 0)',radius:'999px',h:50});assert.equal((await read(page.getByRole('button',{name:'Continue with Google'}))).bg,'rgb(255, 255, 255)');assert.equal((await read(page.getByRole('button',{name:'Continue with Discord'}))).bg,'rgb(88, 101, 242)');}").replace("await page.getByRole('button',{name:'Retry account check'}).waitFor();","await page.getByRole('button',{name:'Retry account check'}).waitFor();await capture(page,'signin-unavailable');").replace("await ctx.close();","await page.goto(app+'privacy.html#artwork-credits');await page.getByRole('heading',{name:'Legal & Credits',exact:true}).waitFor();await capture(page,'legal');await ctx.close();");if(old===t)throw Error("No auth capture changes");fs.writeFileSync('tests/inventory-auth.qa.cjs',setup+"\n"+t);
           NODE
-            timeout -k 10s 300s node tests/export-confirmation.qa.cjs
-          fi
+            for dim in 320:568 390:844 667:375 1440:900; do
+              WIDTH="${dim%%:*}" HEIGHT="${dim##*:}" timeout -k 10s 120s node tests/inventory-auth.qa.cjs
+            done
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: exact-${{ matrix.engine }}-${{ matrix.surface }}
-          path: ${{ runner.temp }}/exact-shots
+          name: guest-${{ matrix.engine }}
+          path: ${{ runner.temp }}/guest
           if-no-files-found: warn
