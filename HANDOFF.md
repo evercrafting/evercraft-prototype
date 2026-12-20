@@ -1,3 +1,7 @@
+## Account synchronization — canonical deck codec and transaction integration (candidate)
+
+- Existing account-sync draft now has a versioned canonical codec: exact selected printings, partial/empty decks, native notes/confirmed plans/covers/analysis and inactive playtest archives; preserve hosted notes, preferences, organization, role/mark tags, other boards, and canonical versions. Unsupported/oversized content fails without changing device data. 15/15 local Node cases across codec and durable outbox. Real browser IDB proof, authenticated transport and native app lifecycle integration remain required. No shell import, no production activation. Account-sync delivery remains a distinct coordinated owner workstream; #301 manual recovery is not replaced.
+
 ## Account synchronization — isolated device outbox (candidate)
 
 - Owner authorized full automatic account synchronization; canonical hosted account deck store is the target, not a second login or library. Existing local storage and the private backup/restore work remain untouched. This standalone module is not imported by the published shell.

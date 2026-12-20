@@ -18,7 +18,7 @@ function checkedIntent(intent) {
       Object.keys(intent).some(k=>!['kind','snapshot','restoreRevision'].includes(k))) throw Error('Invalid deck change');
   if (intent.kind === 'save') {
     if (!object(intent.snapshot) || typeof intent.snapshot.name !== 'string' || !Array.isArray(intent.snapshot.cards) ||
-        Object.keys(intent.snapshot).some(k=>!['name','cards','notes','prefs','organization','versions'].includes(k)) ||
+        Object.keys(intent.snapshot).some(k=>!['name','cards','notes','prefs','organization','details','versions'].includes(k)) ||
         Object.hasOwn(intent,'restoreRevision') ||
         new TextEncoder().encode(JSON.stringify(intent.snapshot)).length > maxBytes) throw Error('Invalid deck snapshot');
   } else if (intent.kind === 'delete') {
