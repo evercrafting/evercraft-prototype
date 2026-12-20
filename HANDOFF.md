@@ -2,6 +2,12 @@
 
 Reconcile the existing private-copy restore, portable export, archived history, exact selected printings/finish, duplicate and edited-copy protection, and cached launch policy preservation against the live Status Indicators build. All current Status, artwork, catalogue and unrelated changes remain intact. Isolated native restore proof is distinct from production publication; use disposable backups only. Exact candidate browser/rollback checks and physical iPhone Safari, separate QA Home Screen and Android native Files acceptance remain required. Never claim cloud synchronization or overwrite saved decks.
 
+## Status Indicators presentation polish (candidate; existing released functionality retained)
+
+- Based on the enabled #642 release. One compact, font-independent geometry for Online, Idle, Do Not Disturb and Invisible; transparent 44px owner target with a thin matched separator, avatar-anchored peer badges and aligned menu options.
+- Reopen from the current session's confirmed explicit preference without a loading flash; require the unchanged fresh server read and confirmed write/readback. Clear cached display when availability is lost; retain checked peer projection withdrawal, authentication and all persistence/synchronization logic. Name-only roster stays inline; unavailable/unpermitted peers remain unmarked (never expose Invisible).
+- Work branch `work/status-indicator-polish`; local 20 focused control, lifecycle, shell-integrity and worker-security checks PASS. Extend the existing enabled synthetic Chromium/WebKit acceptance to cover geometry, delayed read, automatic Idle vs saved Online, failed read and peer avatar placement. Exact hosted mobile and rollback checks and protected Pages/live readback remain pending; no backend or service changes.
+
 ## Status Indicators — protected frontend release preparation (not published)
 
 - Existing #642 branch: owner authorized Status-only final release after genuine authenticated live backend acceptance passed all 39 checks with verified zero test residue. The current artwork baseline is preserved.
