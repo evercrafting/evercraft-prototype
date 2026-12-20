@@ -1,22 +1,22 @@
-name: Exact populated controls candidate and shared regression proof
+name: Remaining Playtest and deck sheet visual audit
 on:
   push:
     branches: [qa/visual-consistency-library]
 permissions:
   contents: read
 jobs:
-  core:
+  inventory:
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     strategy:
       fail-fast: false
       matrix:
         engine: [chromium, webkit]
-        surface: [printing, owner, notifications, quick, shared]
+        surface: [playtest, export]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: a7fb9dfd5242a3abfe41ff6ec5cbbd350ba775cf
+          ref: 76a554ac202226d07476142ec4be6c48f55b286a
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -31,50 +31,77 @@ jobs:
             sleep 4
           done
           exit 1
-      - name: Exact source and complete existing route behavior
+      - name: Inspect exact current baseline controls with real DOM and screenshots
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-          EVERCRAFT_NOTIFY_ENGINE: ${{ matrix.engine }}
           SURFACE: ${{ matrix.surface }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "a7fb9dfd5242a3abfe41ff6ec5cbbd350ba775cf"
-          test "$(git rev-parse HEAD^{tree})" = "046feddef62e8f5bf429351f614bfab4883a2e44"
-          node scripts/update-shell-integrity.cjs --check
+          test "$(git rev-parse HEAD)" = "76a554ac202226d07476142ec4be6c48f55b286a"
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          export EC_PICKER_SHOTS="$RUNNER_TEMP/exact-shots"
-          export EVERCRAFT_QUICK_SHOTS="$RUNNER_TEMP/exact-shots"
-          export EVERCRAFT_NOTIFY_SHOTS="$RUNNER_TEMP/exact-shots"
-          mkdir -p "$RUNNER_TEMP/exact-shots"
-          case "$SURFACE" in
-            printing) timeout -k 10s 250s node tests/printing-picker-visual.browser.cjs;;
-            owner) EVERCRAFT_QA_SCREENSHOTS=1 timeout -k 10s 250s node tests/owner-profile-layout.browser.cjs "$EVERCRAFT_QA_ENGINE"; cp /tmp/ec-owner-profile-*.png "$RUNNER_TEMP/exact-shots/";;
-            notifications) timeout -k 10s 250s node tests/notifications-center.browser.cjs;;
-            quick) timeout -k 10s 250s node tests/card-quick-sheet.browser.cjs;;
-            shared) node --test tests/legacy-design-ratchet.test.cjs tests/shell-assets.test.cjs tests/installed-shell-index-integrity.test.cjs; timeout -k 10s 220s node tests/shared-sheet-close.browser.cjs; timeout -k 10s 160s node tests/shared-release-controls.browser.cjs;;
-          esac
+          export SHOTS="$RUNNER_TEMP/inventory-shots"
+          mkdir -p "$SHOTS"
+          cat > "$RUNNER_TEMP/inventory.cjs" <<'EC_INVENTORY'
+          const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+          const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT);
+          const {serveHomeScreen,useLocalLibrary}=require(process.cwd()+"/tests/support/local-home-screen.cjs");
+          const {localDenyProxy,stripNetworkHints}=require(process.cwd()+"/tests/support/profile-deny-proxy.cjs");
+          const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit",surface=process.env.SURFACE,root=process.cwd();
+          const out=process.env.SHOTS;
+          (async()=>{
+          const host=await serveHomeScreen(()=>root,{transform:(name,bytes)=>name==="/index.html"?stripNetworkHints(bytes.toString()):bytes});
+          const deny=await localDenyProxy(host.base);
+          const browser=await(wk?webkit.launch({proxy:deny.proxy}):chromium.launch({proxy:deny.proxy,args:["--no-sandbox"]}));
+          try{
+          for(const [width,height] of [[320,568],[390,844],[667,375],[1440,900]]){
+          const ctx=await browser.newContext({...devices[width>=768?(wk?"Desktop Safari":"Desktop Chrome"):(wk?"iPhone 13":"Pixel 7")],viewport:{width,height},reducedMotion:"reduce",serviceWorkers:"block"});
+          try{
+           const deck={id:"fixture",name:"Sheet QA deck",kind:"personal",cmd:["gandalf-the-white"],cards:{"sol-ring":1,"arcane-signet":1,plains:5},visibility:"private",opened:1797266700000,edited:1797266700000,created:1797266700000,status:"complete",runs:[],notes:[],newAt:{}};
+           await useLocalLibrary(ctx,"Visual consistency remaining controls QA",surface==="export"?{decks:{fixture:deck},shares:{fixture:{token:"local-test-link",deckId:"fixture",revoked:false}}}:{});
+           await ctx.route("**/*",r=>{const u=new URL(r.request().url());if(r.request().method()==="GET"&&u.origin===new URL(host.base).origin)return r.continue();if(u.hostname==="cards.scryfall.io")return r.fulfill({path:path.join(root,"img/sol-ring.webp"),contentType:"image/webp"});return r.fulfill({status:404,headers:{"access-control-allow-origin":"*"},json:{object:"error",code:"not_found",details:"Isolated control audit"}})});
+           const p=await ctx.newPage(),errors=[];p.setDefaultTimeout(16000);p.on("pageerror",e=>errors.push(e.message));
+           async function capture(name,selector,target){
+            const scope=p.locator(selector).first();await scope.waitFor();if(target)await p.locator(target).first().scrollIntoViewIfNeeded();
+            await p.evaluate(()=>document.fonts.ready);await p.mouse.move(1,1);
+            const evidence=await scope.evaluate(el=>Array.from(el.querySelectorAll('button,a[href],input,textarea,select,summary,[role=button],.menu-div,.pt-stats,.pt-console,.pt-zone,.pt-extra')).filter(e=>{let r=e.getBoundingClientRect();return r.width>0&&r.height>0}).map(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return {tag:e.tagName,id:e.id,cls:typeof e.className==="string"?e.className:"",label:e.getAttribute("aria-label")||e.textContent.trim().replace(/\s+/g," ").slice(0,70),w:Math.round(r.width*10)/10,h:Math.round(r.height*10)/10,bg:s.backgroundColor,border:s.borderTopColor,bottom:s.borderBottomColor,outline:s.outlineStyle,radius:s.borderRadius,color:s.color,font:s.fontSize,overflow:e.scrollWidth>e.clientWidth+2}}));
+            console.log("CONTROL_AUDIT",JSON.stringify({width,height,name,evidence}));await p.screenshot({path:path.join(out,width+"-"+name+".png"),scale:"css",animations:"disabled"});
+           }
+           if(surface==="playtest"){
+            await p.goto(host.base+"#/play/gandalf");const action=name=>p.getByRole("button",{name,exact:true});await p.getByRole("heading",{name:"Opening hand"}).waitFor();
+            await capture("opening",".pt-workspace");await action("Draw seven").click();
+            await p.waitForFunction(()=>!document.querySelector(".pt-dealing")&&document.querySelectorAll('.pt-c[data-z="h"]').length===7);
+            await capture("mulligan",".pt-workspace");await action("Keep 7").click();await p.getByRole("heading",{name:"Goldfish table"}).waitFor();
+            await capture("goldfish",".pt-workspace");await action("Draw for turn 1").click();await p.waitForFunction(()=>!document.querySelector(".pt-dealing"));
+            await p.locator('.pt-c[data-z="h"]').first().click();await capture("selected-card",".pt-workspace",".pt-actions");await action("Play to battlefield").click();
+            assert.equal(await p.locator('.pt-c[data-z="b"]').count(),1);
+            const tokens=p.locator('[data-playtest-detail="tokens"]');await tokens.locator("summary").click();await capture("tokens",".pt-workspace","#tkq");
+            await p.getByText("Trial swaps & notes",{exact:true}).click();await capture("notes",".pt-workspace","#ptnote");
+           }else{
+            await p.goto(host.base+"#/decks");await p.locator('[data-dmore="fixture"]').first().click();const options=p.locator(".deck-options-sheet");
+            await capture("deck-options",".deck-options-sheet");await options.getByRole("button",{name:/^Export decklist/}).click();
+            await capture("export",".deck-export-sheet");assert.match(await p.getByRole("textbox",{name:"Decklist text"}).inputValue(),/Sol Ring/i);
+            await p.getByRole("button",{name:"Close",exact:true}).click();await p.locator('[data-dmore="fixture"]').first().click();await options.getByRole("button",{name:/^Share deck/}).click();
+            await capture("share",".sheet");assert(await p.locator("#shareurl").isVisible());
+           }
+           assert.deepEqual(errors,[]);
+          }finally{await ctx.close()}
+          }
+          }finally{await browser.close();await deny.close();await host.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          EC_INVENTORY
+          timeout -k 10s 300s node "$RUNNER_TEMP/inventory.cjs"
+      - name: Original functional regression
+        if: always()
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+          SURFACE: ${{ matrix.surface }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
+          if test "$SURFACE" = playtest; then timeout -k 10s 250s node tests/playtest-actions.browser.cjs; else timeout -k 10s 300s node tests/export-confirmation.browser.cjs; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: exact-${{ matrix.engine }}-${{ matrix.surface }}
-          path: ${{ runner.temp }}/exact-shots
+          name: inventory-${{ matrix.engine }}-${{ matrix.surface }}
+          path: ${{ runner.temp }}/inventory-shots
           if-no-files-found: warn
-  analysis:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: a7fb9dfd5242a3abfe41ff6ec5cbbd350ba775cf
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: |
-          npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1
-          "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps chromium webkit
-      - run: |
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          test "$(git rev-parse HEAD)" = "a7fb9dfd5242a3abfe41ff6ec5cbbd350ba775cf"
-          test "$(git rev-parse HEAD^{tree})" = "046feddef62e8f5bf429351f614bfab4883a2e44"
-          timeout -k 10s 220s node tests/analysis-composition-polish.browser.cjs
