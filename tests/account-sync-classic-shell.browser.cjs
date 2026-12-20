@@ -427,6 +427,42 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     await page.locator('#listmain .decklist-title-text').waitFor();
     assert.equal(await page.locator('#listmain .decklist-title-text').textContent(),'Private account cloud fixture');
     assert.equal(await page.locator('#subtotal').textContent(),'3');
+    // Only exact current-document ownership controls can cross the existing
+    // account editor capture guard. Registration itself performs no private
+    // inventory read or mutation; these synthetic controls only count events.
+    await page.evaluate(()=>{
+      const main=document.querySelector('#listmain'),host=document.createElement('div');
+      host.dataset.accountOwnershipHost='';
+      const details=document.createElement('details'),summary=document.createElement('summary');
+      summary.textContent='Fixture collection ownership';summary.dataset.accountOwnershipControl='disclosure';
+      details.append(summary);
+      const control=document.createElement('select');control.dataset.accountOwnershipControl='filter';control.setAttribute('aria-label','Fixture ownership filter');
+      for(const text of ['All','Missing']){const option=document.createElement('option');option.textContent=text;control.append(option);}
+      const refresh=document.createElement('button');refresh.type='button';refresh.dataset.accountOwnershipControl='refresh';refresh.textContent='Fixture refresh ownership';
+      const impostor=document.createElement('button');impostor.type='button';impostor.dataset.accountOwnershipControl='refresh';impostor.textContent='Unregistered refresh ownership';
+      details.append(control,refresh,impostor);host.append(details);main.prepend(host);
+      window.fixtureOwnership={host,details,summary,control,refresh,impostor,changes:0,updates:0};
+      control.addEventListener('change',()=>fixtureOwnership.changes++);
+      refresh.addEventListener('click',()=>fixtureOwnership.updates++);
+      impostor.addEventListener('click',()=>{throw Error('Unregistered ownership control fired');});
+    });
+    const disclosure=page.getByText('Fixture collection ownership',{exact:true});
+    await disclosure.scrollIntoViewIfNeeded();
+    let position=await disclosure.boundingBox();
+    await page.mouse.click(position.x+position.width/2,position.y+position.height/2);
+    assert.equal(await page.evaluate(()=>fixtureOwnership.details.open),false);
+    assert.equal(await page.evaluate(D=>{
+      const x=fixtureOwnership,controls=[x.summary,x.control,x.refresh];
+      if(fixture.mount.registerOwnershipControls({deckId:D,host:x.host,controls:[...controls,x.impostor]}))return false;
+      const revoke=fixture.mount.registerOwnershipControls({deckId:D,host:x.host,controls});
+      window.fixtureOwnershipRevoke=revoke;
+      return typeof revoke==='function';
+    },D),true);
+    await disclosure.click();
+    await page.getByRole('combobox',{name:'Fixture ownership filter'}).selectOption({label:'Missing'});
+    await page.getByRole('button',{name:'Fixture refresh ownership',exact:true}).click();
+    assert.deepEqual(await page.evaluate(()=>({open:fixtureOwnership.details.open,changes:fixtureOwnership.changes,updates:fixtureOwnership.updates})),{open:true,changes:1,updates:1});
+    assert.equal(await page.getByRole('button',{name:'Unregistered refresh ownership',exact:true}).isDisabled(),true);
     const coverage=await page.evaluate(async D=>{
       const read=await fixture.mount.readCanonicalDeck(D);
       if(!read)throw Error('Clean visible classic deck coverage unavailable');
@@ -442,6 +478,10 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.equal(await page.locator('#subtotal').textContent(),'2');
     assert.equal(await page.evaluate(D=>fixture.mount.isCurrentDeckRevision(D,fixtureCoverage.revision,fixtureCoverage.documentToken),D),false);
     assert.equal(await page.evaluate(D=>fixture.mount.readCanonicalDeck(D),D),null);
+    assert.equal(await page.evaluate(D=>{
+      const x=fixtureOwnership;
+      return (!x.host.isConnected||x.host.hidden)&&fixture.mount.registerOwnershipControls({deckId:D,host:x.host,controls:[x.summary]})===null;
+    },D),true);
     // A back/direct navigation cannot silently discard the unsaved draft.
     await page.evaluate(()=>location.hash='#/decks');
     await page.waitForFunction(()=>location.hash.startsWith('#/list/')&&document.querySelector('[data-account-library-message]')?.textContent.includes('Save or undo'));

@@ -125,3 +125,28 @@ test('canonical coverage lease is tied to exact visible clean document and canno
   assert.equal(mount.isCurrentDeckRevision(D,rev,fourth.documentToken),false);
   assert.equal(await mount.readCanonicalDeck(D),null);
 });
+
+test('ownership registration captures current cached document before any coverage read and retires on dirty/republish/scope changes',async()=>{
+  let scope={subject:A,generation:1},document={},dirty=false,reads=0,captured;
+  const entry=makeEntry();entry.canonicalDeck={deck:{id:D},revision:'c'.repeat(64),cards:[]};
+  const view={seal(){},publish(){},withdraw(){},unavailable(){},
+    currentDeck:()=>dirty?null:{document,base:JSON.stringify(entry.projection.deck),pinned:true},
+    registerOwnershipControls(value){captured=value;return ()=>{};}};
+  const shell={snapshot:async()=>({...scope,entries:[structuredClone(entry)]}),isCurrent:()=>true,
+    readCanonicalDeck:async()=>{reads++;return {...scope,...entry.canonicalDeck};}};
+  const mount=createAccountShellMount({account:{syncScope:()=>scope},shell,view});
+  const input={deckId:D,host:{},controls:[{}],document:{foreign:true}};
+  assert.equal(mount.registerOwnershipControls(input),null);
+  assert(await mount.refresh());
+  assert.equal(typeof mount.registerOwnershipControls(input),'function');
+  assert.equal(captured.document,document);assert.notEqual(captured.document,input.document);
+  assert.equal(captured.isCurrent(),true);assert.equal(reads,0);
+  dirty=true;assert.equal(captured.isCurrent(),false);assert.equal(mount.registerOwnershipControls(input),null);
+  dirty=false;document={};assert.equal(captured.isCurrent(),false);
+  assert.equal(typeof mount.registerOwnershipControls(input),'function');
+  assert.equal(captured.isCurrent(),true);
+  await mount.refresh();assert.equal(captured.isCurrent(),false);
+  assert.equal(typeof mount.registerOwnershipControls(input),'function');
+  scope={subject:B,generation:2};assert.equal(captured.isCurrent(),false);
+  assert.equal(mount.registerOwnershipControls(input),null);assert.equal(reads,0);
+});

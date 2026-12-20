@@ -21429,6 +21429,7 @@ function accountEditorControls(node){
     return !!id&&mounted.states.some(row=>row.deckId===id&&row.editable);
   }
   if(editor.phase!=="editing")return false;
+  if(mounted.ownershipControls?.allows(node))return true;
   if(node.closest?.("#ubsave,#ubundo"))return true;
   if(node.matches?.("a[href='#/decks'],a[href='#/list/"+editor.id+"']")||
     node.matches?.("a[href='#/deck/"+editor.id+"']"))return true;
@@ -21450,7 +21451,8 @@ function restrictMountedAccountControls(){
   // Use the real existing controls, but disable unsupported actions until
   // they have an account-specific transaction. Do not re-enable a control
   // disabled by the original legality, picker or undo state.
-  for(const el of document.querySelectorAll("#app button,#app input,#app select,#app textarea,#app a,#app [role=button],#dock button,#dock a,.sheet button,.sheet input,.sheet a,.viewer button")){
+  accountShellDocument?.ownershipControls?.validate();
+  for(const el of document.querySelectorAll("#app button,#app input,#app select,#app textarea,#app a,#app summary,#app [role=button],#dock button,#dock a,.sheet button,.sheet input,.sheet a,.viewer button")){
     const allowed=accountEditorControls(el);
     if("disabled" in el){
       if(!allowed&&!el.disabled){el.dataset.accountSyncDisabled="";el.disabled=true;}
@@ -21668,6 +21670,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
       if(!mounted)return;
       if(!guard()){event.preventDefault();event.stopImmediatePropagation();return;}
       const target=event.target?.closest?.("button,input,select,textarea,a,[role=button]")||
+        (mounted.editor?event.target?.closest?.("summary,label"):null)||
         (mounted.settings==="deck"?event.target?.closest?.("[data-account-preference-panel] label"):mounted.settings==="account"?event.target?.closest?.("[data-account-profile-summary] label"):null);
       // Let native focus navigation move without letting unrelated keyboard
       // shortcuts or pending classic mutation routes execute.
@@ -21698,21 +21701,64 @@ window.EvercraftAccountSyncPorts=Object.freeze({
     };
     let observer;
     const deckDocuments=new WeakMap();
+    function revokeOwnershipControls(registration){
+      if(accountShellDocument?.ownershipControls!==registration)return;
+      accountShellDocument.ownershipControls=null;
+      if(registration.host.isConnected)registration.host.hidden=true;
+    }
+    function currentDeck(id){
+      const mounted=accountShellDocument,editor=mounted?.editor;
+      if(mounted?.state!=="ready"||!guard()||mounted.operation||mounted.settings||
+         editor?.phase!=="editing"||editor.id!==id||mountedAccountRoute()!==id||E?.id!==id||b.id!==id||
+         !Bt.querySelector("#listmain")||Dt()||!editor.base||
+         !deckSaveEqual(b.base,editor.base.cards)||!deckSaveEqual(b.basePr,editor.base.pr)||
+         !deckSaveEqual(b.baseCmd,editor.base.cmd)||!deckSaveEqual(E.cards,editor.base.cards)||
+         !deckSaveEqual(E.pr,editor.base.pr)||!deckSaveEqual(E.cmd,editor.base.cmd))return null;
+      if(!deckDocuments.has(editor))deckDocuments.set(editor,Object.freeze({}));
+      return {document:deckDocuments.get(editor),base:JSON.stringify(editor.base),pinned:editor.pinned};
+    }
+    function registerOwnershipControls({deckId,document:token,host,controls,isCurrent}){
+      const mounted=accountShellDocument,main=Bt.querySelector("#listmain");
+      const hostValid=()=>host instanceof HTMLElement&&host.ownerDocument===document&&host.isConnected&&
+        host!==main&&main?.contains(host)&&host.hasAttribute("data-account-ownership-host")&&
+        !host.closest("a,form,[data-a],[role=button]");
+      const roleOf=node=>node?.getAttribute?.("data-account-ownership-control");
+      const controlValid=node=>{
+        if(!(node instanceof HTMLElement)||!host.contains(node)||!node.isConnected||
+           node.closest("a,form,[data-a],[role=button]")||node.hasAttribute("onclick")||node.hasAttribute("href"))return false;
+        const role=roleOf(node);
+        if(role==="disclosure")return node.tagName==="SUMMARY"&&node.parentElement?.tagName==="DETAILS"&&host.contains(node.parentElement);
+        if(role==="refresh")return node.tagName==="BUTTON"&&node.getAttribute("type")==="button";
+        return ["board","match","filter"].includes(role)&&node.tagName==="SELECT"&&!node.multiple;
+      };
+      if(!mounted||typeof isCurrent!=="function"||!isCurrent()||currentDeck(deckId)?.document!==token||
+         !hostValid()||!Array.isArray(controls)||!controls.length||controls.length>5||
+         !controls.every(controlValid))return null;
+      const roles=controls.map(roleOf);
+      if(new Set(roles).size!==roles.length||!roles.includes("disclosure"))return null;
+      const allowed=new Set(controls);
+      const registration={host,validate(){
+        if(accountShellDocument?.ownershipControls!==registration)return false;
+        if(!isCurrent()||currentDeck(deckId)?.document!==token||!hostValid()){
+          revokeOwnershipControls(registration);return false;
+        }
+        return true;
+      },allows(node){
+        const control=node?.tagName==="LABEL"?node.control:node;
+        return allowed.has(control)&&host.contains(node)&&registration.validate()&&controlValid(control)&&
+          (node===control||node.tagName==="LABEL"&&!node.closest("a,form,[data-a],[role=button]"));
+      }};
+      const previous=mounted.ownershipControls;
+      if(previous&&previous.host!==host)revokeOwnershipControls(previous);
+      mounted.ownershipControls=registration;host.hidden=false;
+      restrictMountedAccountControls();
+      return ()=>{revokeOwnershipControls(registration);restrictMountedAccountControls();};
+    }
     return Object.freeze({
       // Private, read-only coverage fence. The visible classic editor has a
       // distinct lifetime even at the same stored revision; no private
       // metadata or mutable editor reference crosses this port.
-      currentDeck(id){
-        const mounted=accountShellDocument,editor=mounted?.editor;
-        if(mounted?.state!=="ready"||!guard()||mounted.operation||mounted.settings||
-           editor?.phase!=="editing"||editor.id!==id||mountedAccountRoute()!==id||E?.id!==id||b.id!==id||
-           !Bt.querySelector("#listmain")||Dt()||!editor.base||
-           !deckSaveEqual(b.base,editor.base.cards)||!deckSaveEqual(b.basePr,editor.base.pr)||
-           !deckSaveEqual(b.baseCmd,editor.base.cmd)||!deckSaveEqual(E.cards,editor.base.cards)||
-           !deckSaveEqual(E.pr,editor.base.pr)||!deckSaveEqual(E.cmd,editor.base.cmd))return null;
-        if(!deckDocuments.has(editor))deckDocuments.set(editor,Object.freeze({}));
-        return {document:deckDocuments.get(editor),base:JSON.stringify(editor.base),pinned:editor.pinned};
-      },
+      currentDeck,registerOwnershipControls,
       seal(){
         if(accountShellDocument)throw Error("Account document already mounted");
         accountShellDocument={state:"checking",states:[],guard,actions,editor:null,operation:null,message:"",savedMessage:""};
@@ -21755,6 +21801,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
       withdraw(){
         if(!accountShellDocument)return;
         observer?.disconnect();
+        if(accountShellDocument.ownershipControls)revokeOwnershipControls(accountShellDocument.ownershipControls);
         const op=accountShellDocument.operation;
         if(op?.conflict)accountShellDocument.actions.cancelConflict(op.conflict.handle);
         accountShellDocument.state="retired";accountShellDocument.settings=false;accountShellDocument.states=[];accountShellDocument.editor=null;accountShellDocument.operation=null;

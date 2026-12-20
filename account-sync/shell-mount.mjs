@@ -76,6 +76,16 @@ export function createAccountShellMount({account,shell,view}){
        actual.base!==JSON.stringify(entry.projection.deck)||actual.pinned!==entry.projection.pinned)return null;
     return actual.document;
   }
+  // Read-only extension controls may register before their first coverage
+  // read. Capture the actual clean visible document internally; no caller
+  // can manufacture or borrow a newer document token.
+  function registerOwnershipControls({deckId,host,controls}={}){
+    if(!check()||!current()||!idOk(deckId)||typeof view.registerOwnershipControls!=='function')return null;
+    const entry=displayed.get(deckId),document=visibleDeck(deckId,entry),ticket=sequence;
+    if(!document)return null;
+    const isCurrent=()=>ticket===sequence&&visibleDeck(deckId,entry)===document;
+    return view.registerOwnershipControls({deckId,document,host,controls,isCurrent});
+  }
   async function readCanonicalDeck(id,{signal}={}){
     if(!check()||!current()||signal?.aborted||!idOk(id)||typeof shell.readCanonicalDeck!=='function')return null;
     const entry=displayed.get(id),document=visibleDeck(id,entry),ticket=sequence;
@@ -179,5 +189,5 @@ export function createAccountShellMount({account,shell,view}){
   }
   function cancelConflict(handle){return shell.cancelConflict(handle);}
   function close(){withdraw();closed=true;}
-  return {refresh,check,current,readCanonicalDeck,isCurrentDeckRevision,beginEdit,beginCreate,save,rename,pin,remove,listHistory,recover,prepareConflict,confirmConflict,cancelConflict,close,ownsDocument:()=>installed,retired:()=>retired};
+  return {refresh,check,current,readCanonicalDeck,isCurrentDeckRevision,registerOwnershipControls,beginEdit,beginCreate,save,rename,pin,remove,listHistory,recover,prepareConflict,confirmConflict,cancelConflict,close,ownsDocument:()=>installed,retired:()=>retired};
 }
