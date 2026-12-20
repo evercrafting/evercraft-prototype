@@ -6369,7 +6369,10 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
 
 /* Card Directory — original cinematic editorial archive.
    Header art and card primitives follow the primary shared standards. */
-body.chrome #app:has(>main.directory-archive){max-width:min(100%,1120px)}
+body.chrome #app:has(>main.directory-archive),
+body.chrome #app:has(>main.magic-screen.primary-five){max-width:min(100%,1120px)}
+/* New Releases shares the editorial header width; keep the approved feed measure. */
+.magic-screen.primary-five>.cards-surface{max-inline-size:var(--appw);margin-inline:auto}
 .directory-archive{--archive-gutter:clamp(12px,3vw,28px);--archive-gap:clamp(10px,1.5vw,18px)}
 .directory-archive .archive-title h1{font-size:var(--ec-type-page);max-width:26ch}
 body.chrome #app>.bar:not(.over)+main.directory-archive>.directory-surface,

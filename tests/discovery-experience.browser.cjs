@@ -37,16 +37,32 @@ const make=(i)=>({name:"Fixture Token "+String(i).padStart(3,"0"),id:"88888888-8
    page.setDefaultTimeout(30000);
    await page.clock.setFixedTime(new Date("2026-12-20T18:00:00Z"));
    const artByRoute={home:"mountain-kingdom",decks:"golden-athenaeum",cards:"forgotten-realm",new:"voyager",tools:"dwarven-citadel","cards/commanders":"uncharted-seas"};
+   const headerGeometry={};
    for(const [route,art] of Object.entries(artByRoute)){
     await page.goto(site.base+"#/"+route);
     const image=page.locator(".primary-five-banner img");await image.evaluate(i=>i.decode());
     const geometry=await image.evaluate(im=>{
       const box=im.getBoundingClientRect(),header=im.closest(".primary-five-banner"),title=header.querySelector("h1"),text=title.getBoundingClientRect();
-      return {height:box.height,src:im.currentSrc,fit:getComputedStyle(im).objectFit,visible:text.bottom<=box.bottom+1&&text.top>=box.top-1&&text.left>=box.left-1&&text.right<=box.right+1,overflow:document.documentElement.scrollWidth>innerWidth+1};
+      return {width:box.width,left:box.left,height:box.height,captionGutter:text.left-box.left,captionBaseline:box.bottom-text.bottom,position:getComputedStyle(im).objectPosition,gradient:getComputedStyle(header,"::after").backgroundImage,src:im.currentSrc,fit:getComputedStyle(im).objectFit,visible:text.bottom<=box.bottom+1&&text.top>=box.top-1&&text.left>=box.left-1&&text.right<=box.right+1,overflow:document.documentElement.scrollWidth>innerWidth+1};
     });
     const expected=width<650?Math.max(210,Math.min(360,width*.55)):Math.max(280,Math.min(360,width*.31));
     assert(Math.abs(geometry.height-expected)<1.5,JSON.stringify({route,geometry,expected}));assert(geometry.visible&&!geometry.overflow,JSON.stringify({route,geometry}));
     assert.match(geometry.src,new RegExp(art+"-(888|1290|1674)\\.webp$"));assert.equal(geometry.fit,"cover");
+    headerGeometry[route]=geometry;
+    if(route==="new"){
+      const reference=headerGeometry.cards;
+      for(const key of ["width","left","height","captionGutter","captionBaseline"]){
+        assert(Math.abs(geometry[key]-reference[key])<1.5,"New Releases must match Card Directory cinematic "+key+": "+JSON.stringify({geometry,reference}));
+      }
+      assert.equal(geometry.gradient,reference.gradient);
+      assert.equal(geometry.position,reference.position);
+      const feed=await page.locator("main.magic-screen>.cards-surface").evaluate(el=>{
+        const r=el.getBoundingClientRect(),h=el.previousElementSibling.getBoundingClientRect();
+        return {width:r.width,center:(r.left+r.right)/2,headerCenter:(h.left+h.right)/2,top:r.top,bottom:h.bottom};
+      });
+      assert(feed.width<=Math.min(720,geometry.width)+1&&Math.abs(feed.center-feed.headerCenter)<1.5&&feed.top>=feed.bottom-1,
+        "New Releases feed must retain its established measure beneath the shared full-width header: "+JSON.stringify(feed));
+    }
     if(route==="decks"){
       const checkFlow=async()=>{
         const metrics=await page.evaluate(()=>{
