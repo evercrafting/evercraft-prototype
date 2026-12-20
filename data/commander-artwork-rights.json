@@ -25050,40 +25050,6 @@
       "publisherAssetSha256": "693b4a05c8f53047936d86a35a2d10b2a58521503680e3f27952fa625bdbc5f7"
     },
     {
-      "name": "Mu Yanling, Wind Rider",
-      "printing": "dft/399",
-      "sourcePrintId": "7fe19f52-ae23-4a23-800d-f3cf186279f2",
-      "oracleId": "aaafcd69-6295-4d79-8e67-98df0c9bae88",
-      "face": "front",
-      "illustrationId": "dadb1ab3-5039-4270-b9a4-ef7300ec042a",
-      "artist": "D-suzuki",
-      "credit": "Art by D-suzuki",
-      "copyright": "© Wizards of the Coast LLC",
-      "clean": true,
-      "sourceUrl": "https://cards.scryfall.io/art/front/7/f/7fe19f52-ae23-4a23-800d-f3cf186279f2.webp",
-      "sourceRecordUrl": "https://api.scryfall.com/cards/dft/399",
-      "publisherEvidenceUrl": "https://magic.wizards.com/en/products/aetherdrift/card-image-gallery?cigset=DFT",
-      "approvalEvidenceUrl": "https://company.wizards.com/en/legal/fancontentpolicy",
-      "scope": "documented-first-party-cover",
-      "sha256": "4799a06dbaa5c8a66cc2b1ec137173ebe9e362c1cedfd7b13cafd061d572aa63",
-      "contentType": "image/webp",
-      "width": 626,
-      "height": 457,
-      "commanderSlug": "mu-yanling-wind-rider",
-      "publisherAssetUrl": "https://media.wizards.com/2024/dft/jX9KWo03DWpL/en_f845eee0de.png",
-      "publisherEntryId": "6aups86G2t3L2zak8mszco",
-      "publisherCollectorNumber": "399",
-      "publisherArtist": "D-suzuki",
-      "publisherEvidenceKind": "contentful-official-card-image",
-      "publisherAssetContentType": "image/png",
-      "publisherAssetBytes": 373476,
-      "publisherAssetSha256": "7e62326da5c35f6b481955f188554b780cc3b9622d946a17e9c37743b15be0fa",
-      "publisherAssetWidth": 744,
-      "publisherAssetHeight": 1039,
-      "publisherVisualNcc": 0.999363,
-      "publisherArtVisualNcc": 0.72739
-    },
-    {
       "name": "Loot, the Pathfinder",
       "printing": "dft/404",
       "sourcePrintId": "4f5b04ab-4c61-47f5-88e4-c5c2f93edc11",
@@ -71467,6 +71433,20 @@
         "oracleId": "3ef03540-b538-466d-aa3c-da6750117ba4",
         "sha256": "ef66321f81fee9294d753eb5e60a76d05ee9e8b1836e11c4c094799715075238",
         "url": "https://cards.scryfall.io/art/front/f/2/f2d563b1-f03b-4ce3-9de0-05dab257b67c.webp"
+      },
+      "reason": "printed-frame"
+    },
+    {
+      "sourcePrintId": "7fe19f52-ae23-4a23-800d-f3cf186279f2",
+      "printing": "dft/399",
+      "asset": {
+        "artist": "D-suzuki",
+        "credit": "Art by D-suzuki",
+        "face": "front",
+        "illustrationId": "dadb1ab3-5039-4270-b9a4-ef7300ec042a",
+        "oracleId": "aaafcd69-6295-4d79-8e67-98df0c9bae88",
+        "sha256": "4799a06dbaa5c8a66cc2b1ec137173ebe9e362c1cedfd7b13cafd061d572aa63",
+        "url": "https://cards.scryfall.io/art/front/7/f/7fe19f52-ae23-4a23-800d-f3cf186279f2.webp"
       },
       "reason": "printed-frame"
     },
