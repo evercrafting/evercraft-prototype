@@ -1,35 +1,26 @@
-name: Exact shared utilities, compact shell and scan fixture regression
+name: Remaining platform route and overlay visual inventory
 on:
   push:
     branches: [qa/visual-consistency-library]
 permissions:
   contents: read
 jobs:
-  exact:
+  inventory:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {engine: chromium, width: 320, suite: utility}
-          - {engine: chromium, width: 390, suite: utility}
-          - {engine: chromium, width: 1280, suite: utility}
-          - {engine: webkit, width: 320, suite: utility}
-          - {engine: webkit, width: 390, suite: utility}
-          - {engine: webkit, width: 1280, suite: utility}
-          - {engine: chromium, width: 390, suite: library}
-          - {engine: webkit, width: 390, suite: library}
-          - {engine: chromium, width: 390, suite: decklist-motion}
-          - {engine: webkit, width: 390, suite: decklist-motion}
-          - {engine: chromium, width: 390, suite: feedback}
-          - {engine: webkit, width: 390, suite: feedback}
-          - {engine: chromium, width: 390, suite: creation}
-          - {engine: webkit, width: 390, suite: creation}
+        engine: [chromium, webkit]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 6323f5c165f21b447aefb8f1162763e3b609e90b
+          ref: 4540b55ab0bd4547e073cd85a9fc8b62b315e581
+          path: product
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: qa
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -38,82 +29,22 @@ jobs:
         env:
           ENGINE: ${{ matrix.engine }}
         run: |
-          npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1 pngjs@7.0.0
-          "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-      - name: Exact candidate and shell integrity
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "6323f5c165f21b447aefb8f1162763e3b609e90b"
-          test "$(git rev-parse HEAD^{tree})" = "da7c47815ab74ad6c0fa10642ae875cbc099b47a"
-          node scripts/update-shell-integrity.cjs --check
-          node --test tests/legacy-design-ratchet.test.cjs tests/shell-assets.test.cjs
-      - name: Actual shared ordinary utilities and choice controls
-        if: matrix.suite == 'utility'
-        env:
-          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-          EVERCRAFT_QA_WIDTH: ${{ matrix.width }}
-        run: |
-          set -euo pipefail
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          export EC_UTILITY_SHOTS="$RUNNER_TEMP/utility-shots"
-          timeout -k 10s 180s node tests/shared-utility-controls.browser.cjs
-      - name: Existing Library responsive selection, identity and navigation proof
-        if: matrix.suite == 'library'
-        env:
-          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-          EVERCRAFT_QA_WIDTH: ${{ matrix.width }}
-        run: |
-          set -euo pipefail
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          timeout -k 10s 180s node tests/library-responsive.browser.cjs
-      - name: Existing Decklist sheet motion, swipe, sort, focus and deck preservation
-        if: matrix.suite == 'decklist-motion'
-        env:
-          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-        run: |
-          set -euo pipefail
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          timeout -k 10s 300s node tests/decklist-options-motion.browser.cjs
-      - name: Existing feedback real attachment and submission regression with synthetic local account
-        if: matrix.suite == 'feedback'
-        env:
-          ENGINE: ${{ matrix.engine }}
-        run: |
-          set -euo pipefail
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          timeout -k 10s 240s node tests/help-feedback-polish.browser.cjs "$ENGINE"
-      - name: Existing creation journeys with valid rear-camera and closed modal test fixture
-        if: matrix.suite == 'creation'
-        env:
-          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-        run: |
-          set -euo pipefail
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          timeout -k 10s 300s node tests/deck-creation-sheet.browser.cjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: exact-utility-${{ matrix.suite }}-${{ matrix.engine }}-${{ matrix.width }}
-          path: ${{ runner.temp }}/utility-shots
-          if-no-files-found: warn
-  motion-baseline:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: 4540b55ab0bd4547e073cd85a9fc8b62b315e581
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Install pinned Chromium
-        run: |
           npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1
-          "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps chromium
-      - name: Exact published baseline Decklist sheet motion, no changed CSS or test
+          "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Inspect actual remaining local routes and owned overlays, no product changes
+        working-directory: product
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "4540b55ab0bd4547e073cd85a9fc8b62b315e581"
+          cp ../qa/tests/remaining-route-inventory.qa.cjs tests/remaining-route-inventory.qa.cjs
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          EVERCRAFT_QA_ENGINE=chromium timeout -k 10s 300s node tests/decklist-options-motion.browser.cjs
+          export EC_REMAINING_AUDIT_SHOTS="$RUNNER_TEMP/remaining-shots"
+          timeout -k 10s 360s node tests/remaining-route-inventory.qa.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: remaining-route-inventory-${{ matrix.engine }}
+          path: ${{ runner.temp }}/remaining-shots
+          if-no-files-found: warn
