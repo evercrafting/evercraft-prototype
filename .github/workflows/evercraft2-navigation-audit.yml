@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ef235b981235972af992c5eb9e8b3f25cfea0b93
+          ref: 816553a041330f32a2216bd1c886be8aeabd9ee9
           persist-credentials: false
           fetch-depth: 0
       - uses: actions/setup-node@v4
@@ -24,8 +24,8 @@ jobs:
           node-version: '22'
       - name: Verify exact public revision
         run: |
-          test "$(git rev-parse HEAD)" = "ef235b981235972af992c5eb9e8b3f25cfea0b93"
-          test "$(git rev-parse HEAD^{tree})" = "9379b86dc7f7c75805ad9497c4822963d0fea381"
+          test "$(git rev-parse HEAD)" = "816553a041330f32a2216bd1c886be8aeabd9ee9"
+          test "$(git rev-parse HEAD^{tree})" = "cef02741a976af424e4e544f01ccb6753d07f1ea"
           node scripts/update-shell-integrity.cjs --check
       - name: Install pinned browser
         env:
@@ -45,11 +45,10 @@ jobs:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/browser/node_modules/playwright"
-          git show "$GITHUB_SHA:tests/.ec2-release-context-audit.cjs" > tests/.ec2-release-context-audit.cjs
-          node tests/.ec2-release-context-audit.cjs
+          node tests/release-search-route-context.browser.cjs
       - name: Real service worker upgrade, offline navigation and rollback with local disposable deck
         if: ${{ always() && matrix.engine == 'chromium' }}
         run: |
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/browser/node_modules/playwright"
-          git worktree add --detach "$RUNNER_TEMP/previous" 697320bc09beeb1ee518de242a17c84db3692ee6
+          git worktree add --detach "$RUNNER_TEMP/previous" ef235b981235972af992c5eb9e8b3f25cfea0b93
           EVERCRAFT_PREVIOUS_BUILD="$RUNNER_TEMP/previous" node tests/route-visits-install.browser.cjs
