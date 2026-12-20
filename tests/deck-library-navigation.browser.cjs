@@ -12,6 +12,21 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
   const context=await browser.newContext({...profile,viewport:{width,height:width>=768?950:844},reducedMotion:"reduce",serviceWorkers:"block"});
   if(process.env.EVERCRAFT_NAV_INSTALLED==="1")await context.addInitScript(()=>Object.defineProperty(navigator,"standalone",{value:true}));
   await useLocalLibrary(context,"Navigation fixture");
+  // WebKit's request interception may still report a CORS preflight failure
+  // independent of the application. Stub only synthetic cross-origin fetches
+  // before app startup; local requests and pageerror assertions stay real.
+  await context.addInitScript(()=>{
+   const original=window.fetch.bind(window);
+   window.fetch=(input,options)=>{
+    const url=new URL(input instanceof Request?input.url:String(input),location.href);
+    if(/^https?:$/.test(url.protocol)&&url.origin!==location.origin){
+     const signal=options?.signal||(input instanceof Request?input.signal:null);
+     if(signal?.aborted)return Promise.reject(new DOMException("Aborted","AbortError"));
+     return Promise.resolve(new Response("{}",{status:503,headers:{"content-type":"application/json"}}));
+    }
+    return original(input,options);
+   };
+  });
   // A synthetic, deterministic provider outage, not an actual external request.
   // Explicit CORS headers prevent WebKit from reporting the harness abort as
   // an uncaught cross-origin script error.

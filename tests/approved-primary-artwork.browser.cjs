@@ -15,7 +15,7 @@ async function inspect(page,slug,title,width,save){
       pictures:screen.querySelectorAll('.primary-five-banner img').length,source:image.currentSrc,fit:style.objectFit,fx:style.filter,
       position:style.position,above:image.parentNode.previousElementSibling&&image.parentNode.previousElementSibling.className,
       glass:frost?getComputedStyle(frost).backdropFilter:null,glassShown:frost?getComputedStyle(frost).display:null,sharp:[...bar.querySelectorAll('.brand,.ib,.avbtn')].every(e=>getComputedStyle(e).filter==='none'&&getComputedStyle(e).backdropFilter==='none'),
-      credits:q('.tools-credits')&&box(q('.tools-credits')),tiles:q('.tools-grid')&&box(q('.tools-grid')),
+      credits:q('.tools-credits')&&box(q('.tools-credits')),homeCredits:!!q('.evercraft-footer-panel a[href]'),tiles:q('.tools-grid')&&box(q('.tools-grid')),
       tools:[...screen.querySelectorAll('.tools-tile')].map(tile=>{const head=getComputedStyle(tile.querySelector('h2')),body=getComputedStyle(tile.querySelector('p'));return [head.fontSize,head.fontWeight,body.fontSize]})};
   },title);
   assert.equal(b.pictures,1);
@@ -67,13 +67,14 @@ async function inspect(page,slug,title,width,save){
      if(route==='tools')assert(result.tools.length===3&&result.tools.every(([name,weight,copy])=>
        parseFloat(name)>=16&&parseFloat(name)<=17&&Number(weight)===650&&parseFloat(copy)>=13&&parseFloat(copy)<=14),
        "All Tools tiles share the legible name and supporting copy roles");
+     if(route==='home')assert(result.homeCredits,"The approved Home legal and credits footer remains reachable");
      if(route==='tools'&&width>=390){
        assert(result.scroll<=1,'Ordinary Tools fits without a scroll range');
-       assert(result.tiles[4]<=result.screen[4]&&result.credits[4]<=result.screen[4]);
+       assert(result.tiles[4]<=result.screen[4]&&result.credits===null,"Forge tiles fit; the legal/credits footer now lives on Home");
      }
      if(route==='tools'&&width===320){
-       await page.locator('.tools-credits summary').click();
-       assert(await page.locator('#app>main').evaluate(m=>{m.scrollTop=100;return m.scrollTop>0}),'Small windows naturally scroll without disabling content');
+       const reachable=await page.locator(".tools-tile").last().evaluate(el=>{el.scrollIntoView({block:"end"});const rect=el.getBoundingClientRect();return rect.bottom<=document.querySelector("#dock .cap").getBoundingClientRect().top+1});
+       assert(reachable,"Small windows can reach the last Forge tool above the dock");
      }
    }
    if(width===390){
