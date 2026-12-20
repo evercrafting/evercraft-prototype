@@ -20,20 +20,18 @@ async function main() {
     await context.route("**/*", route => {
       const url=new URL(route.request().url());
       if(url.origin===new URL(base).origin)return route.continue();
-      // Use the exact checked-in catalog; do not make WebKit's blocked
-      // cross-origin fallback a failure of the shared fire renderer.
-      if(url.hostname==="raw.githubusercontent.com"&&url.pathname==="/evercrafting/evercraft-prototype/card-data/catalog/commander-artwork.json")
-        return route.fulfill({path:require("node:path").join(process.cwd(),"data/commander-artwork.json"),contentType:"application/json",headers:{"access-control-allow-origin":"*"}});
       return route.fulfill({status:404,headers:{"access-control-allow-origin":"*"}});
     });
     await context.addInitScript(() => {
-      // This rendering test uses the checked-in catalog, not a remote
-      // GitHub CORS request. Redirect only the exact catalog fetch.
+      // The renderer is tested with the real, integrity-checked bundled
+      // catalog. Model the one optional remote refresh as offline before
+      // WebKit starts an external request; the app must catch this rejection.
+      // Do not suppress any application error or other fetch.
       const originalFetch=window.fetch.bind(window);
       window.fetch=(input,options)=>{
         const url=new URL(input instanceof Request?input.url:String(input),location.href);
         if(url.hostname==="raw.githubusercontent.com"&&url.pathname==="/evercrafting/evercraft-prototype/card-data/catalog/commander-artwork.json")
-          return originalFetch(new URL("data/commander-artwork.json",location.href),{...options,credentials:"same-origin"});
+          return Promise.reject(new TypeError("Isolated fixture: remote artwork refresh offline"));
         return originalFetch(input,options);
       };
       window.overviewDraws = 0;
