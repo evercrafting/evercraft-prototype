@@ -16983,6 +16983,14 @@ function bo(e){e=String(e).split(/\nExample:/)[0].replace(/\s+/g," ").trim();var
       return name?.includes(" ")&&question.includes(" "+name+" ");
     }).slice(0,3);
   }
+  // A matching reviewed card-only intent can answer from verified current
+  // Oracle and the official snapshot alone. Don't wait for unrelated
+  // published-ruling requests; cached text only gates this optimization.
+  if(t.length&&resolver?.reviewedCardQuestion(e,t.map(card=>({...card,oracleCached:false})),Q.R)){
+    const cards=await Promise.all(t.map(currentOracle));
+    const reviewed=resolver.reviewedCardQuestion(e,cards,Q.R);
+    if(reviewed&&reviewed.citations.every(n=>Q.by[n]))return {direct:reviewed,snapshot:Q.R,cards,missing:[],sources:reviewed.citations.map(n=>({k:"cr",n,t:Q.by[n].t}))};
+  }
   return Promise.all([loadRulesIndex(),Promise.all(t.map(function(a){return go(a).catch(function(){return null})})),Promise.all(t.map(currentOracle))]).then(function(a){t=a[2];var r=a[1],s=e.toLowerCase(),i=ns(e),l=[];
 const guides=globalThis.EvercraftRulesInteractions?.guidesFor(e,Q.R)||[];
 const context={guides,snapshot:Q.R,cards:t,missing:t.filter((card,index)=>r[index]===null),fu:ko(e,t),manaQuestion:guides.some(guide=>guide.id==="mana")||/\bmana\b/i.test(e)&&/respond|counter|stack/i.test(e)};
@@ -17037,6 +17045,13 @@ async function forgeMentionedNames(question){
   const input=String(question||"").trim(),words=Ie(input).split(" ").filter(Boolean),found=[];
   const exact=index.exact.get(Ie(input));
   if(exact?.size===1)return [...exact];
+  // A reviewed natural-language subject may be a one-word card title.
+  // Resolve the complete subject only if the existing catalog has exactly
+  // one identity. Common words elsewhere are never treated as card names.
+  for(const subject of globalThis.EvercraftRulesInteractions?.reviewedCardSubjects(input)||[]){
+    const match=index.exact.get(Ie(subject));
+    if(match?.size===1&&!found.includes([...match][0]))found.push([...match][0]);
+  }
   for(let i=0;i<words.length&&found.length<5;i++){
     for(let end=Math.min(i+10,words.length);end>i+1;end--){
       const match=index.exact.get(words.slice(i,end).join(" "));
