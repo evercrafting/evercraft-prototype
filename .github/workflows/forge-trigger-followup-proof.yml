@@ -1,0 +1,32 @@
+name: Forge automatic trigger and one-box clarification proof
+on:
+  push:
+    branches: [qa/forge-trigger-followup-proof]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/rules-interactions.test.cjs tests/shell-assets.test.cjs tests/sw-security.cjs tests/legacy-design-ratchet.test.cjs
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/forge-browser" --no-audit --no-fund playwright@1.65.1
+          "$RUNNER_TEMP/forge-browser/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
+      - name: Verify actual automatic-only workspace, exact natural language, and real OCR
+        env:
+          EVERCRAFT_PLAYWRIGHT: ${{ runner.temp }}/forge-browser/node_modules/playwright
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          node tests/forge-integrated-interactions.browser.cjs
+          node tests/forge-real-photo.browser.cjs
