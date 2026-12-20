@@ -1,0 +1,90 @@
+# Read-only acceptance proof of exact already-released public assets. No publish or API mutation.
+name: EverCraft 2.0 New Releases live readback
+on:
+  push:
+    branches: [pipeline/new-releases-live-proof-1ee42a5e]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        origin: ['https://joinevercraft.com/', 'https://evercrafting.github.io/evercraft-prototype/']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1ee42a5e4686b90b6c36a6a8f7b5e2513d716653
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Match normal installed entry and referenced shell bytes
+        env:
+          LIVE: ${{ matrix.origin }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "1ee42a5e4686b90b6c36a6a8f7b5e2513d716653"
+          test "$(git rev-parse HEAD^{tree})" = "5c200253281e64fe68e8a7c48b631a91868e1c0c"
+          node --input-type=module <<'NODE'
+          import assert from "node:assert/strict";
+          import fs from "node:fs";
+          import crypto from "node:crypto";
+          const base=process.env.LIVE;
+          const digest=b=>crypto.createHash("sha256").update(b).digest("hex");
+          async function check(path,url){
+            let response,bytes,actual; const expected=digest(fs.readFileSync(path));
+            for(let i=0;i<4;i++){
+              response=await fetch(new URL(url,base),{redirect:"follow"});
+              bytes=Buffer.from(await response.arrayBuffer());actual=digest(bytes);
+              if(response.status===200&&actual===expected)break;
+              console.log("Normal path retry",i+1,path,response.status,actual,response.headers.get("cf-cache-status"),"age",response.headers.get("age"));
+              if(i<3)await new Promise(r=>setTimeout(r,5000));
+            }
+            assert.equal(response.status,200);
+            console.log(base,path,response.status,actual,expected,response.headers.get("cf-cache-status"));
+            assert.equal(actual,expected,"Normal safe public path must serve the exact released bytes");
+            return bytes.toString();
+          }
+          const html=await check("index.html",base);
+          for(const name of ["app.js","styles.css"]){
+            const token=html.match(/(?:app\.js|styles\.css)\?v=[^"'\s]+/g)?.find(value=>value.startsWith(name+"?v="));
+            assert(token,"Versioned URL must be present");
+            await check(name,token);
+          }
+          await check("sw.js","sw.js");
+          await check("manifest.webmanifest","manifest.webmanifest");
+          NODE
+      - name: Install isolated browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/live-browser" --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/live-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Exercise actual served New Releases on ordinary public paths with synthetic local state only
+        env:
+          LIVE: ${{ matrix.origin }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/live-browser/node_modules/playwright"
+          python - <<'PY'
+          from pathlib import Path
+          s=Path("tests/new-releases-responsive.browser.cjs").read_text()
+          a='const host=await serveHomeScreen(()=>process.cwd()),'
+          assert a in s
+          s=s.replace(a,'const host={base:process.env.LIVE,close:async()=>{}},')
+          a='await ctx.route(url=>url.origin!==new URL(host.base).origin,r=>{'
+          assert a in s
+          s=s.replace(a,'await ctx.route("**/*",r=>{const req=r.request(),url=new URL(req.url()),live=new URL(host.base);if(req.method()==="GET"&&url.origin===live.origin&&url.pathname.startsWith(live.pathname)&&(url.pathname===live.pathname||/\\.(?:html|css|js|mjs|json|webmanifest|webp|png|jpg|svg|woff2|gif|bin)$/i.test(url.pathname)))return r.continue();')
+          Path("tests/.live-new-releases-responsive.cjs").write_text(s)
+          PY
+          mkdir -p "$RUNNER_TEMP/release-live"
+          EVERCRAFT_QA_ENGINE=chromium EVERCRAFT_QA_WIDTH=390 EVERCRAFT_RELEASE_RESPONSIVE_SCREEN="$RUNNER_TEMP/release-live/mobile" node tests/.live-new-releases-responsive.cjs
+          EVERCRAFT_QA_ENGINE=chromium EVERCRAFT_QA_WIDTH=390 EVERCRAFT_NAV_INSTALLED=1 EVERCRAFT_RELEASE_RESPONSIVE_SCREEN="$RUNNER_TEMP/release-live/installed" node tests/.live-new-releases-responsive.cjs
+          rm tests/.live-new-releases-responsive.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-new-releases-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/release-live
+          retention-days: 3
