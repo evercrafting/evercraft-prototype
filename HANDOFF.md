@@ -1,3 +1,8 @@
+## Status Indicators — shared header avatar (owner-authorized follow-up)
+
+- Reuse the existing session-scoped checked own state and glyph to decorate the existing top-right Profile link across its shared header routes. Twelve-pixel mark and thin matched separator; the 44px link, accessible navigation label and routing remain unchanged. Display updates from checked self subscriptions and confirmed status readback, with no new socket, store, endpoint or backend changes. Remove glyphs on session withdrawal/sign-out; noninteractive glyph never opens the chooser.
+- Work branch `work/status-header-indicator`. Extend the enabled synthetic mobile acceptance for header navigation, all four modes, in-place server updates/automatic Idle, all existing dock destinations, profile readback and same socket. Existing peer privacy and rollback regressions retained. Exact tests, protected release and normal public readback required.
+
 ## Status Indicators presentation polish — #676 released; edge-cache pin follow-up
 
 - Exact release `93d36372b706a6719fdc3d731319615aff5d9213` passed 69 local suites, protected gate 50589450043, both exact synthetic mobile engines and immutable artifact rollback 50589431345, official live readback 50589609618, and 10/10 cache-busted public checks. Existing #642 persistence/transport/privacy remain unchanged; peers with no checked visibility remain unmarked.
