@@ -47,6 +47,21 @@ const make=(i)=>({name:"Fixture Token "+String(i).padStart(3,"0"),id:"88888888-8
     const expected=width<650?Math.max(210,Math.min(360,width*.55)):Math.max(280,Math.min(360,width*.31));
     assert(Math.abs(geometry.height-expected)<1.5,JSON.stringify({route,geometry,expected}));assert(geometry.visible&&!geometry.overflow,JSON.stringify({route,geometry}));
     assert.match(geometry.src,new RegExp(art+"-(888|1290|1674)\\.webp$"));assert.equal(geometry.fit,"cover");
+    if(route==="decks"){
+      const checkFlow=async()=>{
+        const metrics=await page.evaluate(()=>{
+          const rect=selector=>document.querySelector(selector)?.getBoundingClientRect();
+          const banner=rect(".primary-five-banner"),toolbar=rect(".deck-masthead"),grid=rect("#dlist"),first=rect("#dlist>.library-cover");
+          return {bannerBottom:banner.bottom,toolbarTop:toolbar.top,toolbarBottom:toolbar.bottom,gridTop:grid.top,firstTop:first?.top};
+        });
+        assert(metrics.toolbarTop>=metrics.bannerBottom-1&&metrics.gridTop>=metrics.toolbarBottom-1&&(!metrics.firstTop||metrics.firstTop>=metrics.toolbarBottom-1),"Library sections must stay in flow: "+JSON.stringify(metrics));
+      };
+      await checkFlow();
+      await page.getByRole("button",{name:"List view",exact:true}).click();
+      await checkFlow();
+      await page.getByRole("button",{name:"Gallery view",exact:true}).click();
+      await checkFlow();
+    }
     if(source)await page.screenshot({path:path.join(source,mode+"-"+width+"-"+route.replace("/","-")+".png")});
    }
    const commanders=page.locator(".directory-page");

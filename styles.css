@@ -6594,7 +6594,15 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
   .home-page:has(>.home-workspace)>.primary-five-banner,
   .decks-screen[data-library-layout]>.primary-five-banner{grid-column:1/-1}
   .home-page>.home-workspace{grid-column:1;align-self:start}
-  .decks-screen[data-library-layout]>.deck-masthead{grid-column:1/-1;padding:0 var(--library-inset) 12px}
+  /* Desktop Library retains its dedicated deck grid, but header and toolbar
+     are ordinary block-flow siblings. A shared full-width banner must never
+     share the old split-layout grid track with the masthead. */
+  .decks-screen[data-library-layout]{display:block}
+  body.chrome #app>.bar:not(.over)+.primary-five.decks-screen[data-library-layout]>.deck-masthead,
+  .primary-five.decks-screen[data-library-layout]>.deck-masthead{
+    margin:0;min-height:0;padding:12px var(--library-inset) 15px;align-self:auto
+  }
+  .decks-screen[data-library-layout]>#dlist{margin:0;padding-top:12px}
 }
 
 /* Discovery is an entry surface; the shared full-card grid, exact artwork,
