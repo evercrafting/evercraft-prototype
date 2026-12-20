@@ -174,13 +174,13 @@ const expected={
   "rows": 51,
   "bindings": 92,
   "coverage": {
-    "approvedExact": 2804,
+    "approvedExact": 2827,
     "approvedIdentical": 4320,
     "eligiblePrintings": 12158,
     "held": 3850,
     "missing": 60,
     "uniqueIllustrations": 6087,
-    "unreviewed": 1124
+    "unreviewed": 1101
   },
   "sets": {
     "a25": 1,

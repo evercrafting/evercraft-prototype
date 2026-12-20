@@ -271,6 +271,78 @@ def exact_archival_gatherer_evidence(review, printed):
                 and type(score) is float and 0.82 <= score <= 1.0)
 
 
+# Secret Lair is a mixed-rights product. These exact original Thalia printings
+# were independently matched to the publisher product article and printed
+# collector/artist, and their untouched provider artwork passed visual review.
+EXACT_ORIGINAL_PRODUCT_ARTICLE = 'https://magic.wizards.com/en/news/announcements/secret-lair-drop-series-thalia-tie-mtg-arena-2020-02-28'
+EXACT_ORIGINAL_PRODUCT_ARTICLE_SHA256 = 'af2d859ef524ab4dded3d3c6d0a0092b8b0620e152d5e73d9be328f72bb9df17'
+EXACT_ORIGINAL_PRODUCT_FIELDS = ('printing', 'name', 'oracleId', 'illustrationId', 'artist', 'publisherAssetUrl', 'publisherAssetSha256', 'sha256')
+EXACT_ORIGINAL_PRODUCT_PRINTS = {
+    'b05031dc-f99c-49d3-9a20-3453587d8dea': ('sld/37', 'Thalia, Guardian of Thraben', '9b7f1d05-707c-4ed3-9f0e-8ced1232c2ee', 'dba2fba7-c1b0-4d41-a5fb-4e79569d017b', 'Magali Villeneuve', 'https://media.wizards.com/2020/sl2/en_ShkkV38GJp.png', '72675060ed1767bd9c625de729c18b047d4fc8e4d7ba2dd963e87c58d6ed0e15', 'bd355fe19bc27166b0adb28c45574c8e832118a2a0e4c3201e5151ebc0fdc007'),
+    '1bbde9d9-1723-4f26-8700-63c459ac80cb': ('sld/38', 'Thalia, Guardian of Thraben', '9b7f1d05-707c-4ed3-9f0e-8ced1232c2ee', '2a7ffff2-044a-485f-81c1-58f76a763ce3', 'Magali Villeneuve', 'https://media.wizards.com/2020/sl2/en_JjLq9V8Q6i.png', '3ab4295867f7c51748d89ca0aab37351a8d9b90e5e4b309510225ea7e089358b', '23e1c580f04d8153df9083679f9bd1e18d35b48b26cb083b0f33cfcdba24f591'),
+    '717de388-0c07-4346-9c7e-7b06b14f1cc1': ('sld/39', 'Thalia, Guardian of Thraben', '9b7f1d05-707c-4ed3-9f0e-8ced1232c2ee', '588074d6-ac02-4dd5-9130-e0d50a8e84e2', 'Johannes Voss', 'https://media.wizards.com/2020/sl2/en_kZZf0Vs6Yy.png', 'b9c47ddc33ec5a5bfa0ba669361e004c37c6af2b022f8b3414a3301edb58e503', '33a352bb21c2352f17cdf94bc017ee9b319d8a1e8916018baeb35642102f1919'),
+    'd67a5aac-dbda-4e5d-ae4a-eb78dec6765b': ('sld/40', 'Thalia, Guardian of Thraben', '9b7f1d05-707c-4ed3-9f0e-8ced1232c2ee', '1bf590d1-e16b-47ba-abdb-764e511d5ae2', 'Johannes Voss', 'https://media.wizards.com/2020/sl2/en_5dU8NON7gs.png', '887be857520226fbcb3d17389f90bc8cab126e9a9458afffe2cbf33b6c0f215d', 'bee2f7f18a6c08e89f9b46a4d468d045d823f590fab3f3603d3b61c79b0747c1'),
+}
+
+
+def exact_original_product_evidence(review, printed):
+    # No generic product or set prefix grants an approval. Even another exact
+    # card from this article needs its own verified, explicitly reviewed identity.
+    pinned = EXACT_ORIGINAL_PRODUCT_PRINTS.get(review.get("sourcePrintId"))
+    return bool(pinned and tuple(review.get(k) for k in EXACT_ORIGINAL_PRODUCT_FIELDS) == pinned
+                and review.get("publisherEvidenceUrl") == EXACT_ORIGINAL_PRODUCT_ARTICLE
+                and review.get("publisherProductArticleSha256") == EXACT_ORIGINAL_PRODUCT_ARTICLE_SHA256
+                and review.get("approvalEvidenceUrl") == "https://company.wizards.com/en/legal/fancontentpolicy"
+                and review.get("publisherEvidenceKind") == "official-gallery-card-image"
+                and exact_publisher_card_evidence(review, printed)
+                and review["publisherVisualNcc"] >= 0.97)
+
+
+# Bounded mixed-product original artwork reviewed via named official product
+# announcement and independently verified exact Gatherer printed identity.
+# Do not register SLD as a first-party archival set.
+EXACT_ORIGINAL_PRODUCT_ARTICLES = {'kaleidoscope-killers': {'url': 'https://magic.wizards.com/en/news/announcements/secret-lair-recap-2019-11-25', 'sha256': '1af5726fd50ebcde55d1d9674973ab6db44d595fad0ffa88d83a61666c8a3854'}, 'year-of-rat': {'url': 'https://magic.wizards.com/en/news/announcements/announcing-secret-lair-drop-series-year-rat-2020-01-16', 'sha256': '874f76a7be172cfbcbc92bd7204d3022657f12ce76b4c2c151de1e302eee2157'}, 'theros-stargazing': {'url': 'https://magic.wizards.com/en/news/announcements/announcing-secret-lair-drop-series-theros-stargazing-2020-02-14', 'sha256': 'f80670948a8177db114a47681b0012fc7be765af8e62fad06e0256df2719ed1f'}}
+EXACT_PRODUCT_GATHERER_FIELDS = ('printing', 'name', 'oracleId', 'illustrationId', 'artist', 'publisherMultiverseId', 'publisherResourceId', 'publisherEvidenceUrl', 'publisherAssetUrl', 'publisherAssetSha256', 'sha256', 'publisherProductArticleKey')
+EXACT_PRODUCT_GATHERER_PRINTS = {
+    '1b3463a8-79f6-4fec-afd6-ad8c412d648c': ('sld/9', 'Reaper King', '70034860-5198-421f-871d-7c1676337b6e', 'dac2fe94-1f36-4bae-994e-e9065978da8d', 'Justine Jones', 479382, 'AA2441122E987BB16C10DA6F0E412FD5BF453E31004BD2C176515A193B2994AB', 'https://gatherer.wizards.com/SLD/en-us/9/reaper-king', 'https://gatherer-static.wizards.com/Cards/medium/AA2441122E987BB16C10DA6F0E412FD5BF453E31004BD2C176515A193B2994AB.webp', '112d0c673da1690ded9819f7a852c17eba84cc09c2ee7742c0bb211c32c4a1bd', '870f70746c29e6a3eeb25d1084d3b72325193244aade6717339e4c04bc6338fc', 'kaleidoscope-killers'),
+    '6fad8ca2-032d-40ee-b3d6-29ab2b59ba86': ('sld/10', 'Sliver Overlord', '762d864b-69bc-43ac-af2f-e18186010169', 'cfd018ae-575f-43f7-a33e-6cd32eb05680', 'Justine Jones', 479383, 'D9B372C039FC5412292D5F4A1FA91AE74F43DE84A2D5EE13E1AEABD3B7894C64', 'https://gatherer.wizards.com/SLD/en-us/10/sliver-overlord', 'https://gatherer-static.wizards.com/Cards/medium/D9B372C039FC5412292D5F4A1FA91AE74F43DE84A2D5EE13E1AEABD3B7894C64.webp', 'a4bb86cfa8904e8bffb07a2c87c65d28613e4182ee8a1838a012efd64ef50d6c', '2c46c9b909da3aa011fc628ffec00ab5c052a63a1d87960cff4ba9426760347d', 'kaleidoscope-killers'),
+    'ea949741-af94-47ae-a577-2953c69ab71d': ('sld/11', 'The Ur-Dragon', '87b22b09-4f6d-4bc5-9cfc-663e4c7c6981', 'dba1211c-b875-4623-ab95-7d52a30b5eaa', 'Justine Jones', 479384, 'EE0D16CE3EE5DE5018903E732232555F8F9CC0CF093800F405D0851198267F1B', 'https://gatherer.wizards.com/SLD/en-us/11/the-ur-dragon', 'https://gatherer-static.wizards.com/Cards/medium/EE0D16CE3EE5DE5018903E732232555F8F9CC0CF093800F405D0851198267F1B.webp', '8aeb8a8aa7c02e7bfe67486778cdda3028915738146326ebdadcfa0cce35722b', '81a43f588c2cb1f49ae0f92ac9f315561d5faa75aed3d728896944dff5dabfcb', 'kaleidoscope-killers'),
+    '16a11a1a-ebdf-495d-9511-33ee22c07521': ('sld/33', 'Ink-Eyes, Servant of Oni', '5d520476-740a-4005-801e-472b24fa6497', '07087227-e6d0-4ac5-91f2-9456934c3ef3', 'JungShan', 479365, '1606159F0667F2A532D95158C50F9648E920AD53FD92721696B7C5406C621ED7', 'https://gatherer.wizards.com/SLD/en-us/33/ink-eyes-servant-of-oni', 'https://gatherer-static.wizards.com/Cards/medium/1606159F0667F2A532D95158C50F9648E920AD53FD92721696B7C5406C621ED7.webp', '85005ec76154cf4503a1b502e6aa6bdb69deeb791edfde5323f7001a648cc163', '3fdac946b773686237111d7c7d0db897331a06c778832bdf406a493b52fdaa42', 'year-of-rat'),
+    'f6365e12-c470-40a2-95b0-827ec4404c38': ('sld/68', 'Heliod, God of the Sun', '4ea488b2-5ba0-4565-b928-570c8e03b926', 'd2fe6e71-79b3-4ce3-9402-39784f532e5c', 'Jason A. Engle', 479497, '6796BCFA5000BB1E573B7C023FB4538B233C6A3C98713B2E484D7F35887887E6', 'https://gatherer.wizards.com/SLD/en-us/68/heliod-god-of-the-sun', 'https://gatherer-static.wizards.com/Cards/medium/6796BCFA5000BB1E573B7C023FB4538B233C6A3C98713B2E484D7F35887887E6.webp', '497e80babed2f9542073ce18d5909f1b83c413f80e21cd711d4a97e71d31c392', 'eb39c145eb212f1cdeb001897b1c02260cc365971f524495b3f57e3158246279', 'theros-stargazing'),
+    '2fe0295f-c731-4e13-9edd-f0e9a9d81769': ('sld/69', 'Karametra, God of Harvests', '984e763c-5a83-4231-8ec4-1be76846479a', '0f276548-dd94-484c-927e-56d12e2d0c93', 'Jason A. Engle', 479498, '0360E116770F9DD5CE3985DB6FED235529562847D9853D9EC3439D73C869CFAE', 'https://gatherer.wizards.com/SLD/en-us/69/karametra-god-of-harvests', 'https://gatherer-static.wizards.com/Cards/medium/0360E116770F9DD5CE3985DB6FED235529562847D9853D9EC3439D73C869CFAE.webp', 'd67c962d9026ff1272710f54bfbf3b5d95cebdb06133781ebeb60c0ebb83c98b', '069bb468d973a6d53530b6fc9bf60c4c584c8551a37b153305a2d24865a436cd', 'theros-stargazing'),
+    '0dc3e4ba-726d-4ec5-be73-c68bc186fb2f': ('sld/70', 'Iroas, God of Victory', '36041cf2-159f-4809-9377-930ac4db545f', 'b964e6df-0da7-4cb1-b35f-0e1220515818', 'Jason A. Engle', 479499, 'A4A6C4934DF3D65BBD7AEDAE3E90A120941D534D31021D77326F4583222FCDFA', 'https://gatherer.wizards.com/SLD/en-us/70/iroas-god-of-victory', 'https://gatherer-static.wizards.com/Cards/medium/A4A6C4934DF3D65BBD7AEDAE3E90A120941D534D31021D77326F4583222FCDFA.webp', 'c2be9e7c96e25593368cd1a527280aadb887856e0727d338a75684270447fcc3', 'a81c531669d40e0bde44b55e0f37fb7d301a91c7ac853343a72218948eb6cc04', 'theros-stargazing'),
+    '84bcfb09-ca60-405b-9603-eb3e4b2a8bd0': ('sld/71', 'Thassa, God of the Sea', '69e5df2f-be1f-4608-a90f-3e2f51e2fea4', '430a9811-cc07-4fed-a312-8ea3dfb4b1d1', 'Jason A. Engle', 479500, '70CA93D5984DD32066EBC642FC82547D648B8933268F621214C72D96CEACF511', 'https://gatherer.wizards.com/SLD/en-us/71/thassa-god-of-the-sea', 'https://gatherer-static.wizards.com/Cards/medium/70CA93D5984DD32066EBC642FC82547D648B8933268F621214C72D96CEACF511.webp', '0466e4431e49495bdc5f013297d6f6abb36f655435f92e20d59455a17a8629b3', '5918b313c88de8d032793bd61958213f40b3bccf07e823985161149aea0ec31d', 'theros-stargazing'),
+    'e549057e-fb55-4752-903c-41355f9a0589': ('sld/72', 'Ephara, God of the Polis', '5968ecb5-5728-429f-9324-0c108820ebe8', 'ba9d788a-df6d-4c22-bbe5-d92e00df0dc8', 'Jason A. Engle', 479501, '3EA4AA8C47DE3DA3EA84C4ECBE648CEDE7286E93506F1FE5345E7C5E26FA22BD', 'https://gatherer.wizards.com/SLD/en-us/72/ephara-god-of-the-polis', 'https://gatherer-static.wizards.com/Cards/medium/3EA4AA8C47DE3DA3EA84C4ECBE648CEDE7286E93506F1FE5345E7C5E26FA22BD.webp', '839565425b7b3f58545850728d9350519efa36329dfb7785aac8729bc9181036', '02b2e5b6899db82116afc8104eccf10d524e58537f738bed2ad86cd5143ee933', 'theros-stargazing'),
+    '9bf153db-742a-42c0-bc8c-5093c1d6e734': ('sld/73', 'Kruphix, God of Horizons', 'b2cefcd6-4b81-479c-86ff-1695b836972c', '9412b507-15b5-48a3-9bad-b1ad9496e9bb', 'Jason A. Engle', 479502, '4049C622EE749D72A866CD3C68D0F24B7604AFFF7ABADF48D9CB32A7204860A6', 'https://gatherer.wizards.com/SLD/en-us/73/kruphix-god-of-horizons', 'https://gatherer-static.wizards.com/Cards/medium/4049C622EE749D72A866CD3C68D0F24B7604AFFF7ABADF48D9CB32A7204860A6.webp', '1d1fd0b66657e7d02ae69d6c4051fb20096b6684038f35b150a9469ed6ee779f', 'd2e5098e0ce851c10f9d797b987572a7bfee913f6bedc9cfac9d42f268c4027b', 'theros-stargazing'),
+    'ac8bdb4c-2d68-4cb4-904f-1649427751dc': ('sld/74', 'Erebos, God of the Dead', '1cfc7b12-a595-492d-81ee-bd100ba7de6a', '581d3e93-5863-4d9f-b7c5-422078a4693d', 'Jason A. Engle', 479503, '2D86A5FCBB6D18227F661838EBA882CED95CFE0D1682E6C023DE0C7EA1CCB879', 'https://gatherer.wizards.com/SLD/en-us/74/erebos-god-of-the-dead', 'https://gatherer-static.wizards.com/Cards/medium/2D86A5FCBB6D18227F661838EBA882CED95CFE0D1682E6C023DE0C7EA1CCB879.webp', '3e63ba3904123b2574d694360257d66a493c62c11ffddefaba2504598a9f6dc4', 'a1334661bd49273d654864af3a1f40fd9c1f3a2c10c49cecd359b75b49dcce5b', 'theros-stargazing'),
+    '73f9e502-23a3-4f1c-af10-e6c48a5262b2': ('sld/75', 'Phenax, God of Deception', '046ccc8a-ec0d-4dc5-b41d-5e8a6d86812a', '2ae38a04-f788-41a9-b962-6cbf810a2de1', 'Jason A. Engle', 479504, 'DD16CD0005EEC2E3A0CC7CB4EF250467F8BB4F7DFFD2C04C58C003C593CFF164', 'https://gatherer.wizards.com/SLD/en-us/75/phenax-god-of-deception', 'https://gatherer-static.wizards.com/Cards/medium/DD16CD0005EEC2E3A0CC7CB4EF250467F8BB4F7DFFD2C04C58C003C593CFF164.webp', '17c705dcc60335fa486b525204071fb98c1eaf031b7de21020020009180b3503', '76ab914aa561a87b8e857eefa53bfbea468bdd38353610c96c62ccd49c0ad515', 'theros-stargazing'),
+    '3380a687-c96b-4e1a-bfd9-3849d085b803': ('sld/76', 'Athreos, God of Passage', 'af206aed-1f58-4f5a-ba42-0e0d1f282940', 'e3100aa4-e29a-46aa-9811-28b4d57dc5be', 'Jason A. Engle', 479505, '51F96A652F1BA0DB0D3592D59E39AB8440C38589D4D48A7BF3FAD66D7C8056CB', 'https://gatherer.wizards.com/SLD/en-us/76/athreos-god-of-passage', 'https://gatherer-static.wizards.com/Cards/medium/51F96A652F1BA0DB0D3592D59E39AB8440C38589D4D48A7BF3FAD66D7C8056CB.webp', 'c639abc33abe264f3addd929e15183fea2fd4f62a165eafdc55902585101470c', '79f07a8601d0ca8aaf68af5f955e70123c7f2d2910e0ce55bf2163b953f3b54a', 'theros-stargazing'),
+    'd2698e2d-16d8-4b76-923f-e18775104de0': ('sld/77', 'Purphoros, God of the Forge', '4fdbbec2-e921-4b63-958d-f9ba1e417197', '1b165d2e-42b2-4627-ad9f-6e20e927306c', 'Jason A. Engle', 479506, 'A9D3436D5B8E5E243C30CD56DC0C054F6EDD9EF4A1F8389BA33ECADEF7272EBA', 'https://gatherer.wizards.com/SLD/en-us/77/purphoros-god-of-the-forge', 'https://gatherer-static.wizards.com/Cards/medium/A9D3436D5B8E5E243C30CD56DC0C054F6EDD9EF4A1F8389BA33ECADEF7272EBA.webp', 'fe82b2b60f88df3188183a3ef4ec53aebe0dfaaaf22fbf44d46b36150d0820b2', '8c404236c7180f381b95f24a248fe310c77eb4a185577b4f5448104616403f3a', 'theros-stargazing'),
+    '2c8df131-c29d-4181-8dc4-815a581b0209': ('sld/78', 'Mogis, God of Slaughter', 'e5912d21-e188-4b9e-8e92-a6e8196353c6', 'f3397294-764f-484e-bc9f-74c91ee9f202', 'Jason A. Engle', 479507, 'A625CD647AB9E7C0A6A88193FB471257359EA7975CB6506FD0289F2746FC68D5', 'https://gatherer.wizards.com/SLD/en-us/78/mogis-god-of-slaughter', 'https://gatherer-static.wizards.com/Cards/medium/A625CD647AB9E7C0A6A88193FB471257359EA7975CB6506FD0289F2746FC68D5.webp', '2eab2ccdb36df8c9e8848eab7cac5e20e70b7ca52cbe2c61c579d561fac27715', '8bd23230d8beb764e4f098ea9bbc251cd282ed8bf10fc0f60cc64a85ad2e9585', 'theros-stargazing'),
+    '93c13445-60e3-43a0-a56a-de91c6442367': ('sld/79', 'Keranos, God of Storms', '2bd6f13a-ae02-426d-8f99-c20c5c08cf55', 'b355d734-963e-4164-b180-a004a82d82e1', 'Jason A. Engle', 479508, 'B6AF8CA1DE2B7266239DB89F4B761C5FA16751F72526E5B0B93D6E4E9C2C9A94', 'https://gatherer.wizards.com/SLD/en-us/79/keranos-god-of-storms', 'https://gatherer-static.wizards.com/Cards/medium/B6AF8CA1DE2B7266239DB89F4B761C5FA16751F72526E5B0B93D6E4E9C2C9A94.webp', 'fcea1ff110f338fec3ea79bf5ee94329842cba440fbc570cbd5a02eab754f52b', '2e49ea55e44b8fd30eb2b016d147f97dd5f9190f6bf399bd80694d7a671e0b6c', 'theros-stargazing'),
+    '51ce5e5d-2be2-4cf1-8011-a3c79bf8a573': ('sld/80', 'Nylea, God of the Hunt', '43674fdf-496f-42dc-8a0a-5c42a7c7d910', 'd0204adc-8124-47f2-aac6-62166cc47995', 'Jason A. Engle', 479509, 'C2567422E3F7E7DA8DF5D5C444ACD6B4CDA45780D20E61EF49AFFF7F8D67D28A', 'https://gatherer.wizards.com/SLD/en-us/80/nylea-god-of-the-hunt', 'https://gatherer-static.wizards.com/Cards/medium/C2567422E3F7E7DA8DF5D5C444ACD6B4CDA45780D20E61EF49AFFF7F8D67D28A.webp', '1e8979f2da90bb9142ec25c893de4c879a4042e7feac640ab40a4c433b4cad9a', '6c6f95833333b29b56d40003ac3a38b243d2b52e3279a8c910234465cee3f5bf', 'theros-stargazing'),
+    'e144aa4d-3ea7-44fb-b1cb-ad51cf84bba2': ('sld/81', 'Xenagos, God of Revels', 'cb15a8dd-57fe-466f-847e-66476b690a1f', '20e72d4e-7e37-41e5-9b48-ae6e5f7d0e6d', 'Jason A. Engle', 479510, 'ECA1E1A88846C2DD500EEF443295F68AFE0B474BD3A511A61DF075FB237861EE', 'https://gatherer.wizards.com/SLD/en-us/81/xenagos-god-of-revels', 'https://gatherer-static.wizards.com/Cards/medium/ECA1E1A88846C2DD500EEF443295F68AFE0B474BD3A511A61DF075FB237861EE.webp', '0ca093f966e594da3a9b764a319b93f06a1d1fa5525e1c71c15215d4c68eec64', '5f3f90c2da86ceae11c549c162837948a1ddd56cd789d376bf809b43db0aec67', 'theros-stargazing'),
+    '109bfa3d-02e0-4395-bd6e-edaad77f25f7': ('sld/82', 'Pharika, God of Affliction', 'b7d05d00-1e69-4d11-bff0-c1ca2026aad6', 'e0e1b0d6-a68b-45ba-b845-052e263e1afe', 'Jason A. Engle', 479511, '2BE0501DC0D8BF1995D80CA7670BEF46D1E7C97AD615A02F380D899EF5E1FDFC', 'https://gatherer.wizards.com/SLD/en-us/82/pharika-god-of-affliction', 'https://gatherer-static.wizards.com/Cards/medium/2BE0501DC0D8BF1995D80CA7670BEF46D1E7C97AD615A02F380D899EF5E1FDFC.webp', '0a65b1cbc953e751fbfe7417252bfb77edfa9dd1c7be3f5fd3b7001d08a6d5f7', 'eb03aae47430d6afdcf73a640e0ca4cdd54402bf07789f034968e1c738595750', 'theros-stargazing'),
+}
+
+
+def exact_original_product_gatherer_evidence(review, printed):
+    pinned = EXACT_PRODUCT_GATHERER_PRINTS.get(review.get("sourcePrintId"))
+    score = review.get("publisherVisualNcc")
+    return bool(pinned and tuple(review.get(k) for k in EXACT_PRODUCT_GATHERER_FIELDS) == pinned
+                and printed == pinned[0] and review.get("publisherEvidenceKind") == "official-gatherer-card-image"
+                and review.get("approvalEvidenceUrl") == "https://company.wizards.com/en/legal/fancontentpolicy"
+                and review.get("publisherProductArticleKey") in EXACT_ORIGINAL_PRODUCT_ARTICLES
+                and type(review.get("publisherAssetBytes")) is int
+                and 0 < review["publisherAssetBytes"] <= 20 * 1024 * 1024
+                and type(review.get("publisherAssetWidth")) is int
+                and type(review.get("publisherAssetHeight")) is int
+                and 100 <= review["publisherAssetWidth"] <= 10_000
+                and 100 <= review["publisherAssetHeight"] <= 10_000
+                and type(score) is float and 0.82 <= score <= 1.0
+                and "exactTreatment" not in review)
+
+
 def batch_publisher_urls(batch):
     """Return the bounded official galleries admitted for one product code."""
     primary = batch.get("publisherEvidenceUrl") if isinstance(batch, dict) else None
@@ -302,6 +374,9 @@ def registry_policy(registry):
                     r"/en/(?:products/[a-z0-9-]+/card-image-gallery|news/card-image-gallery/[a-z0-9-]+)",
                     urllib.parse.urlsplit(url).path) for url in urls),
                 "Invalid documented first-party artwork batch")
+    exact_articles = registry.get("exactOriginalProductArticles", {})
+    require(isinstance(exact_articles, dict) and (not exact_articles or exact_articles == EXACT_ORIGINAL_PRODUCT_ARTICLES),
+            "Invalid exact original product article evidence")
     by_print, assets, held_ids = {}, {}, set()
     for entry in holds:
         require(isinstance(entry, dict) and uid(entry.get("printingId"))
@@ -326,8 +401,17 @@ def registry_policy(registry):
                     and review.get("sourceRecordUrl") == "https://api.scryfall.com/cards/" + printed
                     and review.get("copyright") == "© Wizards of the Coast LLC"
                     and review.get("approvalEvidenceUrl") == "https://company.wizards.com/en/legal/fancontentpolicy")
-        publisher_exact = bool(first_party and exact_publisher_card_evidence(review, printed) or archival)
-        first_party = first_party or archival
+        exact_product = (review.get("scope") == "documented-first-party-exact-product-cover"
+                         and code not in held_sets and exact_original_product_evidence(review, printed)
+                         and review.get("sourceRecordUrl") == "https://api.scryfall.com/cards/" + printed
+                         and review.get("copyright") == "© Wizards of the Coast LLC")
+        product_gatherer = (review.get("scope") == "documented-first-party-exact-product-gatherer-cover"
+                            and code not in held_sets and exact_articles == EXACT_ORIGINAL_PRODUCT_ARTICLES
+                            and exact_original_product_gatherer_evidence(review, printed)
+                            and review.get("sourceRecordUrl") == "https://api.scryfall.com/cards/" + printed
+                            and review.get("copyright") == "© Wizards of the Coast LLC")
+        publisher_exact = bool(first_party and exact_publisher_card_evidence(review, printed) or archival or exact_product or product_gatherer)
+        first_party = first_party or archival or exact_product or product_gatherer
         if review.get("publisherEvidenceKind") in {
                 "contentful-official-card-image", "official-gallery-card-image", "official-gatherer-card-image"}:
             require(publisher_exact, "Invalid exact publisher artwork evidence")
@@ -343,7 +427,7 @@ def registry_policy(registry):
                 and isinstance(digest, str) and SHA256.fullmatch(digest)
                 and mime == ("image/webp" if url.endswith(".webp") else "image/jpeg")
                 and provenance(review.get("sourceRecordUrl"), "api.scryfall.com")
-                and (archival or provenance(review.get("publisherEvidenceUrl"), "magic.wizards.com"))
+                and (archival or product_gatherer or provenance(review.get("publisherEvidenceUrl"), "magic.wizards.com"))
                 and printing not in by_print and printing not in held_ids,
                 "Invalid approved commander artwork evidence")
         treatment = review.get("exactTreatment")
@@ -354,7 +438,7 @@ def registry_policy(registry):
         by_print[printing] = (key, review["commanderSlug"], printed if first_party else None,
                               publisher_exact, treatment,
                               (review["publisherMultiverseId"], review["name"],
-                               ARCHIVAL_GATHERER_SETS[code][1]) if archival else None)
+                               ARCHIVAL_GATHERER_SETS[code][1] if archival else "Secret Lair Drop") if archival or product_gatherer else None)
         assets[key] = {"oracleId": oracle, "face": "front", "illustrationId": illustration,
                        "url": url, "artist": review["artist"], "credit": review["credit"], "sha256": digest}
     return by_print, assets, held_ids, set(held_sets)

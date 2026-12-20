@@ -190,7 +190,7 @@ test("an older fail-closed worker can recover only the immutable digest-pinned p
   }});
   await assert.rejects(tampered.fetchPackage("data/commander-artwork.json?v=new",authority,digest),
     /integrity mismatch/);
-  assert.equal(r.authorityBase,"https://raw.githubusercontent.com/evercrafting/evercraft-prototype/bc672c8e6704c0d74184f9b7533e77fdae2081db/data/");
+  assert.equal(r.authorityBase,"https://raw.githubusercontent.com/evercrafting/evercraft-prototype/59cb292ad3e3e6729f6d50f983e3b04f1ca744ab/data/");
   for(const name of ["commander-artwork-rights","commander-artwork"]){
     const bytes=fs.readFileSync(path.join(__dirname,"..","data",name+".json"));
     const hex=createHash("sha256").update(bytes).digest("hex"),sri=createHash("sha256").update(bytes).digest("base64");

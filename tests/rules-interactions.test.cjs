@@ -351,6 +351,9 @@ test("two-card questions distinguish token replacement from trigger doubling usi
  assert.equal(reviewedCardQuestion("Does the first card double the second card's tokens?",[procession,adeline],snapshot)?.title,a.title);
  assert.equal(reviewedCardQuestion("Does Gandalf the White double Adeline's attack trigger?",[gandalf,adeline],snapshot)?.title,"No — Gandalf does not double Adeline's attack trigger");
  assert.equal(reviewedCardQuestion("How many tokens does Adeline make with Anointed Procession against three opponents?",[procession,adeline],snapshot)?.title,"Adeline creates 6 tokens with Anointed Procession");
+ assert.equal(reviewedCardQuestion("I have Adeline and Anointed Procession. If I attack, how many tokens do I get?",[procession,adeline],snapshot)?.title,"Two attacking tokens per opponent");
+ assert.equal(reviewedCardQuestion("I control Anointed Procession and Adeline, Resplendent Cathar. When I attack, how many tokens do I get with three opponents?",[procession,adeline],snapshot)?.title,"Adeline creates 6 tokens with Anointed Procession");
+ assert.deepEqual(reviewedCardSubjects("I have Adeline and Anointed Procession. If I attack, how many tokens do I get?"),["Adeline","Anointed Procession"]);
  assert.equal(reviewedCardQuestion(q,[procession,{...adeline,oracleCached:true}],snapshot),null);
  assert.equal(reviewedCardQuestion(q,[procession,{...adeline,ot:"Whenever you attack, create two tokens."}],snapshot),null);
  assert.equal(reviewedCardQuestion(q,[procession],snapshot),null);
@@ -391,4 +394,52 @@ test("counter two exact named or scanned cards without guessing game zone or fac
  assert.equal(reviewedCardQuestion(q,[negate],snapshot),null);
  assert.equal(reviewedCardQuestion("Can Negate counter Supreme Verdict?",[negate,{n:"Supreme Verdict",tl:"Sorcery",ot:"This spell can’t be countered.\nDestroy all creatures."}],snapshot)?.title,"No — it cannot be countered");
  assert.equal(reviewedCardQuestion("Can Negate counter Supreme Verdict on the battlefield?",[negate,{n:"Supreme Verdict",tl:"Sorcery",ot:"This spell can’t be countered.\nDestroy all creatures."}],snapshot),null);
+});
+
+test("automatic commander tax count and same-box clarification plus practical commander and summoning rules",()=>{
+ const {directRulesQuestion,clarifyQuestion}=require("../rules-interactions");
+ const by=new Map(snapshot.rules);
+ const first=directRulesQuestion("How much commander tax do I pay?",snapshot);
+ assert.equal(first?.clarify,"commander-tax-count");
+ assert.equal(directRulesQuestion(clarifyQuestion(first.clarify,"twice."),snapshot)?.title,"Add 4 generic mana");
+ assert.equal(directRulesQuestion(clarifyQuestion(first.clarify,"0"),snapshot)?.title,"No commander tax yet");
+ assert.equal(clarifyQuestion(first.clarify,"I cast it twice from hand"),null);
+ assert.equal(clarifyQuestion(first.clarify,"-2"),null);
+ assert.equal(clarifyQuestion(null,"2"),null);
+ const cases=[
+ ["Can I put my commander in the command zone after it is exiled?","Yes — after it enters exile"],
+ ["Can I put my commander in the command zone instead of my hand?","Yes — you may replace the hand or library move"],
+ ["Can I sacrifice a summoning sick creature?","Yes — summoning sickness does not prevent sacrifice"],
+ ["Can I tap a summoning sick creature for convoke?","Yes — summoning-sick creatures can convoke"],
+ ["Can I use a summoning sick creature to crew a vehicle?","Yes — summoning-sick creatures can crew"],
+ ["Can I equip a creature with shroud?","No — ordinary equip targets the creature"]];
+ for(const [q,title] of cases){const a=directRulesQuestion(q,snapshot);assert.equal(a?.title,title,q);assert(a.citations.every(n=>by.has(n)),q)}
+ assert.equal(directRulesQuestion("How much commander tax do I pay after I cast my commander from my hand 2 times?",snapshot),null);
+});
+
+test("scan-only two-card context offers unique verified conditional interaction, never inferred stack",()=>{
+ const {automaticPair}=require("../rules-interactions");
+ const sol={n:"Sol Ring",tl:"Artifact",ot:"{T}: Add {C}{C}."};
+ const counter={n:"Counterspell",tl:"Instant",ot:"Counter target spell."};
+ const a=automaticPair([sol,counter],snapshot);
+ assert.equal(a?.title,"Eligible target — if the spell can be countered");
+ assert.equal(a.automaticPair,true);
+ assert.equal(a.relativeOrder,undefined);
+ assert.equal(automaticPair([sol],snapshot),null);
+ assert.equal(automaticPair([sol,counter,{...counter,n:"Negate",ot:"Counter target noncreature spell."}],snapshot),null);
+ assert.equal(automaticPair([counter,{...counter,n:"Negate",ot:"Counter target noncreature spell."}],snapshot),null);
+ assert.equal(automaticPair([sol,{...counter,oracleCached:true}],snapshot),null);
+ assert.equal(automaticPair([sol,counter],{sha256:"changed"}),null);
+});
+
+test("multi-card scan context surfaces only independently verified conditional pairs",()=>{
+ const {automaticPairs}=require("../rules-interactions");
+ const sol={n:"Sol Ring",tl:"Artifact",ot:"{T}: Add {C}{C}."};
+ const counter={n:"Counterspell",tl:"Instant",ot:"Counter target spell."};
+ const negate={n:"Negate",tl:"Instant",ot:"Counter target noncreature spell."};
+ const pairs=automaticPairs([sol,counter,negate],snapshot);
+ assert.equal(pairs.length,2);
+ assert(pairs.every(p=>p.automaticPair&&!p.relativeOrder&&p.cardSources.length===2));
+ assert.deepEqual(automaticPairs([sol,counter],{sha256:"changed"}),[]);
+ assert.equal(automaticPairs([sol,{...counter,oracleCached:true},negate],snapshot).length,1);
 });

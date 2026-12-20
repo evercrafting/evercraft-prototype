@@ -254,6 +254,13 @@
   // Direct answers for explicitly stated common rules questions. Unlike a
   // keyword hit, these fully matched intents select a reviewed proposition.
   // Explanations are conditional where additional facts could matter.
+  function statedCount(value){
+    const phrase=String(value||"").trim().toLowerCase();
+    const words={zero:0,none:0,never:0,one:1,once:1,two:2,twice:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10};
+    if(Object.prototype.hasOwnProperty.call(words,phrase))return words[phrase];
+    if(!/^\d{1,4}$/.test(phrase))return null;
+    const n=Number(phrase);return Number.isSafeInteger(n)?n:null;
+  }
   function directRulesQuestion(question,snapshot){
     if(!supports(snapshot))return null;
     const q=String(question||"").trim().toLowerCase().replace(/[’‘]/g,"'").replace(/[?.!]+$/,"").replace(/\s+/g," ");
@@ -374,10 +381,43 @@
       title:"Yes — summoning sickness does not prevent blocking",
       detail:"Summoning sickness limits attacking and activating that creature's own abilities with the tap or untap symbol in the cost. An untapped creature can block if it meets the other blocking restrictions, even if it just entered or changed controller.",
       citations:["302.6","509.1"]};
+    const tax=q.match(/^how much commander tax (?:do i pay|is added) (?:after|if) (?:i (?:have )?)?cast (?:my|the) commander from the command zone (zero|one|two|three|four|five|six|seven|eight|nine|ten|once|twice|never|\d{1,4})(?: times?)?$/);
+    if(tax){
+      const prior=statedCount(tax[1]);if(prior!==null)return {
+        title:prior?"Add "+prior*2+" generic mana":"No commander tax yet",
+        detail:"The next cast from the command zone adds "+prior*2+" generic mana because this commander has been cast from that zone "+prior+" time"+(prior===1?"":"s")+" by you this game. This is only the tax component; start with the chosen spell cost and apply other cost increases and reductions normally. Casting from another zone does not add this tax.",
+        citations:["903.8","601.2f"]};
+    }
+    if(/^(?:how much (?:is (?:my |the )?)?commander tax|how much commander tax (?:do i pay|is added)|what is my commander tax)$/.test(q))return {
+      title:"Add 2 generic mana for each previous command-zone cast",
+      detail:"The tax applies when you cast your commander from the command zone. How many times have you already cast this commander from the command zone this game? Reply with the number in the same question box.",
+      clarify:"commander-tax-count",citations:["903.8"]};
     if(/^(?:how does commander tax work|what (?:is|does) commander tax(?: mean)?|does commander tax apply (?:from|when casting from) (?:my |your |the )?hand)$/.test(q))return {
       title:"Commander tax applies to casts from the command zone",
       detail:"A commander cast from the command zone costs an additional two generic mana for each previous time that player cast it from the command zone this game. Casting the commander from hand or another zone does not incur or increase that tax.",
       citations:["903.8"]};
+    if(/^(?:can (?:i|you) (?:put|move) (?:my|your|the) commander (?:back )?(?:in|into|to) the command zone (?:after|if|when) (?:it is exiled|it gets exiled|it goes to exile)|if (?:my|the) commander (?:is|gets) exiled,? can (?:i|you) (?:put|move) it (?:back )?(?:in|into|to) the command zone)$/.test(q))return {
+      title:"Yes — after it enters exile",
+      detail:"If your commander actually enters exile, its owner can move it to the command zone the next time state-based actions are checked, provided it is still there and entered since the previous check. This is a state-based action, not a spell or a replacement of the exile event.",
+      citations:["903.9a","117.5"]};
+    if(/^(?:can (?:i|you) (?:put|move) (?:my|your|the) commander (?:in|into|to) the command zone instead of (?:my |your |the )?(?:hand|library)|if (?:my|the) commander (?:is|gets) bounced,? can (?:i|you) (?:put|move) it (?:in|into|to) the command zone)$/.test(q))return {
+      title:"Yes — you may replace the hand or library move",
+      detail:"If your commander would go to its owner's hand or library, that owner may put it in the command zone instead. Unlike moving a commander from exile or a graveyard, this is a replacement effect and the commander never enters the original destination if the replacement is applied.",
+      citations:["903.9b","614.1a"]};
+    if(/^(?:can (?:i|you|they) sacrifice (?:a |the |my |your )?(?:summoning sick creature|creature with summoning sickness)|does summoning sickness prevent sacrifice)$/.test(q))return {
+      title:"Yes — summoning sickness does not prevent sacrifice",
+      detail:"Summoning sickness restricts attacking and that creature's own activated abilities with tap or untap symbols in their costs. It does not prevent sacrificing a creature you control to a legal effect or cost, unless that specific cost or effect has another restriction.",
+      citations:["302.6","701.21a"]};
+    if(/^(?:can (?:i|you|they) (?:tap|use) (?:a |the |my |your )?(?:summoning sick creature|creature with summoning sickness) (?:for|to pay for|to) (convoke|crew)(?: (?:a |the )?(?:spell|vehicle))?|does summoning sickness prevent (convoke|crew))$/.test(q)){
+      const convoke=q.includes("convoke");
+      return {title:convoke?"Yes — summoning-sick creatures can convoke":"Yes — summoning-sick creatures can crew",
+        detail:convoke?"Convoke lets you tap untapped creatures you control while paying for a spell; this is not an activation of those creatures' own tap-symbol abilities. The chosen creatures must meet convoke's color and other requirements.":"Crew lets you tap other untapped creatures you control as the Vehicle's activation cost. This is not an activation of the tapped creatures' own tap-symbol abilities; meet the required total power and any other restrictions.",
+        citations:convoke?["302.6","702.51a"]:["302.6","702.122a"]};
+    }
+    if(/^(?:can (?:i|you|they) equip (?:a |the |my |your )?(?:creature with shroud|shroud creature)|does shroud prevent equip)$/.test(q))return {
+      title:"No — ordinary equip targets the creature",
+      detail:"Equip targets a creature you control. A creature with shroud cannot be targeted even by its own controller's ability. An effect that attaches Equipment without targeting may still work if it meets its other requirements.",
+      citations:["702.6a","702.18a","115.10a"]};
     if(/^(?:does copying a spell count as casting (?:it|a spell)|do copies of spells trigger cast triggers|does a spell copy trigger (?:when you cast a spell|cast triggers))$/.test(q))return {
       title:"A copied spell was not cast",
       detail:"Copying a spell puts a copy on the stack without casting it, so that copy does not cause a matching cast trigger. If an effect instead instructs you to cast a copy of a card, that is a cast and can trigger appropriate abilities.",
@@ -446,6 +486,8 @@
     if(m)return {kind:m[3].toLowerCase()==="tokens"?"token-double":"attack-trigger",modifier:m[1],source:m[2]};
     m=q.match(/^how many tokens does (.+?) (?:make|create) with (.+?)(?: (?:against|with) (one|two|three|four|five|six|seven|[1-7]) opponents?)?$/i);
     if(m)return {kind:"token-count",modifier:m[2],source:m[1],opponents:m[3]};
+    m=q.match(/^i (?:have|control) (.+?) and (.+?)[,.] ?(?:when|if) i attack[,.]? how many tokens (?:do i (?:get|make|create)|are created)(?: (?:against|with) (one|two|three|four|five|six|seven|[1-7]) opponents?)?$/i);
+    if(m)return {kind:"token-count",modifier:m[1],source:m[2],opponents:m[3],unordered:true};
     return null;
   }
   function reviewedPair(question,cards,snapshot){
@@ -461,7 +503,8 @@
       const alias=cards.filter(card=>card.n?.includes(",")&&card.n.split(",")[0].toLowerCase()===phrase);
       return alias.length===1?alias[0]:null;
     }
-    const modifier=find(intent.modifier),source=find(intent.source);
+    let modifier=find(intent.modifier),source=find(intent.source);
+    if(intent.unordered&&modifier?.n?.toLowerCase()==="adeline, resplendent cathar"&&source?.n?.toLowerCase()==="anointed procession")[modifier,source]=[source,modifier];
     if(!modifier||!source||modifier===source||modifier.oracleCached||source.oracleCached)return null;
     const text=card=>String(card.ot||"").replace(/[’‘]/g,"'").split(/\r?\n/).map(x=>x.trim());
     if(intent.kind==="counter-pair"){
@@ -507,6 +550,29 @@
       title:count?"Adeline creates "+count*2+" tokens with Anointed Procession":"Two attacking tokens per opponent",
       detail:"If you control Anointed Procession when Adeline's attack trigger resolves and would create the tokens under your control, it replaces that token creation with twice as many. "+(count?"With "+count+" opponent"+(count===1?"":"s")+", that is "+count*2+" tokens. ":"One becomes two for each opponent. ")+"They are still tapped and attacking. This is a replacement effect, not a second attack trigger. Other replacement effects or changes to the game state can change the final result.",
       citations:["614.1a","614.5","616.1","111.2","508.4"],cardSources};
+  }
+  // When exactly two cards were scanned/attached without a described play,
+  // surface only a unique reviewed potential interaction, never a stack
+  // order or assertion that either card is currently a spell or permanent.
+  function automaticPair(cards,snapshot){
+    if(!supports(snapshot)||cards.length!==2||cards.some(c=>!c.n||c.oracleCached))return null;
+    const matches=[];
+    for(const [a,b] of [cards,[cards[1],cards[0]]]){
+      for(const question of ["Can "+a.n+" counter "+b.n+"?","Does "+a.n+" double "+b.n+"'s tokens?","Does "+a.n+" double "+b.n+"'s attack trigger?"]){
+        const answer=reviewedPair(question,cards,snapshot);
+        if(answer)matches.push(answer);
+      }
+    }
+    return matches.length===1?{...matches[0],automaticPair:true}:null;
+  }
+  function automaticPairs(cards,snapshot){
+    if(!supports(snapshot)||cards.length<2||cards.length>16)return [];
+    const pairs=[];
+    for(let i=0;i<cards.length;i++)for(let j=i+1;j<cards.length;j++){
+      const answer=automaticPair([cards[i],cards[j]],snapshot);
+      if(answer)pairs.push(answer);
+    }
+    return pairs;
   }
   function reviewedCardQuestion(question,cards,snapshot){
     if(!supports(snapshot)||!cards.length)return null;
@@ -612,6 +678,11 @@
     return [];
   }
   function clarifyQuestion(kind,reply){
+    if(kind==="commander-tax-count"){
+      const input=String(reply||"").trim().toLowerCase().replace(/[.?!]+$/,"").replace(/ times?$/,"");
+      const count=statedCount(input);
+      return count===null?null:"How much commander tax do I pay after I cast my commander from the command zone "+count+" times?";
+    }
     if(kind!=="apnap-turn")return null;
     const phrase=String(reply||"").trim().toLowerCase().replace(/[’‘]/g,"'").replace(/[.?!]+$/,"");
     const own=/^(?:(?:it is|it's|on) )?my turn$/.test(phrase);
@@ -625,7 +696,7 @@
     const name=cards.length===1?String(cards[0].n||"").toLowerCase():"";
     return !!name&&[name,"what does "+name+" do","how does "+name+" work","explain "+name].includes(q);
   }
-  const resolvers = {clarifyQuestion,reviewedCardSubjects,reviewedCardQuestion,cardOverviewIntent,describedSpellEvents,describedSpellNames,describedSpellOrder,directRulesQuestion,guidesFor,targetState,passPriority,triggerOrder, gandalfTriggers, triggerGroups, targetCheck, interveningIf, activatedMana, supports};
+  const resolvers = {automaticPairs,automaticPair,clarifyQuestion,reviewedCardSubjects,reviewedCardQuestion,cardOverviewIntent,describedSpellEvents,describedSpellNames,describedSpellOrder,directRulesQuestion,guidesFor,targetState,passPriority,triggerOrder, gandalfTriggers, triggerGroups, targetCheck, interveningIf, activatedMana, supports};
   if (typeof module === "object" && module.exports) module.exports = resolvers;
   else root.EvercraftRulesInteractions = resolvers;
 })(globalThis);
