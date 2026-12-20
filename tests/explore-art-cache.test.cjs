@@ -79,4 +79,7 @@ test('Commander Discovery gateway uses three responsive renditions and only one 
  const app=readFileSync(join(__dirname,'../app.js'),'utf8');
  assert.match(app,/cards:"forgotten-realm",commanders:"ancient-multiverse-gateway"/);
  assert.match(app,/explore-art" src="img\/primary-3x2\/uncharted-seas-888\.webp"/);
+ const launch=readFileSync(join(__dirname,'../index.html'),'utf8');
+ assert.match(launch,/cards:"forgotten-realm",commanders:"ancient-multiverse-gateway",new:"voyager"/);
+ assert.doesNotMatch(launch,/commanders:"uncharted-seas"/);
 });

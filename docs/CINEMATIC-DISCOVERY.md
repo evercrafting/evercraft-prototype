@@ -44,6 +44,6 @@ compact shared header, stable pending search, page continuation, and grid
 geometry using sanitized fixtures. Inspect actual mobile and desktop captures
 and verify the ordinary production origin after protected release.
 
-## Commander Discovery artwork
+## Commander Discovery artwork (companion, pending final owner review)
 
-The owner-directed Ancient Multiverse Gateway is an original generated illustration refined against approved EverCraft painting references; it replaces only the Commander Discovery destination painting. Preserve the separate Card Directory and Explore modal artwork. Use the existing shared 3:2 responsive WebP renditions, 888px offline shell fallback, header geometry, gradients, prewarming and caption behavior.
+The Ancient Multiverse Gateway is an original generated illustration refined against approved EverCraft painting references. Its exact corrected renditions are staged on the companion branch; it changes only Commander Discovery, preserving the separate Card Directory and Explore paintings. The installed first-paint preload, shared responsive image, 888px offline fallback, gradients, and existing warmup all select the same source. The 1290/1674 renditions load lazily into the current shell. Do not publish earlier painting iterations.

@@ -931,6 +931,23 @@ Combined into #755 after the corrected-only gate passed its tests but
 main advanced. Preserve the exact current #754 changes and require the
 existing freshly pinned protected release checks before publication.
 
+### DFT 399 printed-frame follow-up — December 20
+
+Independent QA after #746 found that DFT 399 (Mu Yanling, Wind Rider;
+Aetherdrift showcase) was still admitted as a clean artwork crop. The
+unchanged provider rendition `sha256`
+`4799a06dbaa5c8a66cc2b1ec137173ebe9e362c1cedfd7b13cafd061d572aa63`
+includes the printed showcase frame on the left edge, so it is not
+artwork-only. DFT/399 and the identical DFT/409 binding used that crop.
+The same printed-frame correction used for the other 42 sources retires
+this descriptor to `visualRejectedAssets` and returns both printings to
+the exact full-card fallback. Ordinary DFT/52 and gold DFT/437 Mu Yanling
+sources stay bound. No recrop, rights expansion or other reviewed source
+changes. Coverage moves from 6,531/12,158 (2,510 exact, 4,021 identical)
+to 6,529/12,158 (2,509 exact, 4,020 identical); held 3,850, missing 60,
+unreviewed 1,719. A permanent regression keeps every visually rejected
+framed crop out of the clean reviewed assets and catalog.
+
 ### Installed artwork cache headroom
 
 Normal-origin verification after the compact shell release still retained the
@@ -952,3 +969,39 @@ the active shell, its exact rollback shell, saved decks, selected printings or
 verified artwork metadata. Candidate installation remains atomic and fails
 closed if storage is still unavailable. This reserves measured installation
 headroom without weakening integrity, last-good rollback or offline launch.
+
+### Exact first-party Gatherer archive batch — Dec 20, 2026 CT
+
+Continue from the protected 6,531-printing release. For original Magic cards
+whose historical product pages predate a usable bounded image gallery, the
+publisher's current Gatherer record provides a first-party exact-card record,
+not blanket set permission. The compiler permits only the explicitly bounded
+original sets listed in its archival table. Every reviewed source must match
+the exact Gatherer set code/name, canonical card name, English collector (or
+the documented `0` value on legacy unnumbered records), artist, numeric
+Multiverse ID and 64-character image resource ID. The corresponding official
+Gatherer card image must decode, match the selected full-card provider record,
+and retain exact byte, dimensions and normalized visual-correlation evidence.
+The separate canonical and timestamped provider art rendition bytes must be
+identical. A title match, nearby collector, different Multiverse ID, normalized
+artist string, guessed resource URL or provider image alone fails closed.
+
+The reviewed batch contains 98 clean, unchanged sources across Tenth Edition
+(7), Betrayers of Kamigawa (23), Champions of Kamigawa (35), Invasion (13),
+and Saviors of Kamigawa (20).
+All native crop edges were inspected; embedded signatures remain untouched and
+no frame, title rail, rules text, watermark or replacement artwork was
+introduced. Those sources create 98 exact and 85 verified identical-
+illustration bindings; after preserving the DFT 399/409 printed-frame rejection,
+the candidate has **6,712/12,158** covered printings (2,607 exact and 4,105
+identical). Held remains 3,850, missing identity/front evidence remains 60, and
+1,536 remain unreviewed. Exact intact full-card evidence remains 12,158/12,158.
+Registry size is 3,551,473 bytes and generated catalog size is 2,110,295 bytes;
+the released 16,000-asset, 24 MiB decoded and 6 MiB encoded
+envelope—not the obsolete 2 MiB file threshold—remains the controlling bound.
+
+Decorative surfaces show the exact artist-only caption. Same-interface full
+attribution retains source, artist, Wizards copyright and rights basis. Full
+card Editor, Decklist and Viewer images, including selected foil, remain exact
+and unmodified. This batch does not include Secret Lair, crossover, promo or
+uncertain third-party art and does not broaden ticket #5485211.

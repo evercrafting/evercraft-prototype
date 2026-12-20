@@ -207,3 +207,188 @@ test("scanned card's simple exact Oracle selects a reviewed answer, not an infer
  }
  for(const item of [result,reviewedCardQuestion("Can this card counter a triggered ability?",[counter],snapshot)])for(const n of item.citations)assert(new Map(snapshot.rules).has(n),n);
 });
+
+test("reviewed everyday table questions: 24 intents, alternate wording and exact citations",()=>{
+ const {directRulesQuestion}=require("../rules-interactions");
+ const cases=[
+  ["Can I block and sac it before damage?","Yes — after blockers, before damage"],
+  ["Can I sacrifice my creature after declaring blockers?","Yes — after blockers, before damage"],
+  ["Does damage go on the stack?","Combat damage does not use the stack"],
+  ["Can I respond to combat damage?","Combat damage does not use the stack"],
+  ["Can I cast an instant after attackers are declared?","Yes — when you receive priority"],
+  ["Can I activate abilities before combat damage?","Yes — when you receive priority"],
+  ["Is a creature still blocked if the blocker dies?","It is still blocked"],
+  ["Does a blocked creature still deal damage if all blockers are removed?","It is still blocked"],
+  ["Can I respond to a creature being sacrificed as a cost?","No — costs are paid before you can respond"],
+  ["Can I interrupt my opponent paying a cost?","No — costs are paid before you can respond"],
+  ["Can I respond while a spell is resolving?","No — wait until resolution finishes"],
+  ["Can I sacrifice an indestructible creature?","Yes — indestructible does not stop sacrifice"],
+  ["Does indestructible prevent sacrifice?","Yes — indestructible does not stop sacrifice"],
+  ["Can deathtouch destroy an indestructible creature?","No — deathtouch does not bypass indestructible"],
+  ["Can I target my own creature with hexproof?","Yes — your own spells can target it"],
+  ["Does hexproof stop board wipes?","Hexproof does not stop nontargeting effects"],
+  ["Can I target my own creature with shroud?","No — shroud also stops your own targeting"],
+  ["Can I respond to ward?","Ward is a triggered ability, not hexproof"],
+  ["Does ward prevent targeting?","Ward is a triggered ability, not hexproof"],
+  ["Do tokens trigger death triggers?","Yes — a token can die"],
+  ["Do tokens die when they are sacrificed?","Yes — a token can die"],
+  ["Can I blink a token?","A token cannot return after leaving the battlefield"],
+  ["Do tokens entering attacking count as attacking for attack triggers?","No — entering attacking is not declaring an attacker"],
+  ["Can a creature block with summoning sickness?","Yes — summoning sickness does not prevent blocking"],
+  ["Does summoning sickness prevent blocking?","Yes — summoning sickness does not prevent blocking"],
+  ["Does commander tax apply from hand?","Commander tax applies to casts from the command zone"],
+  ["Do copies of spells trigger cast triggers?","A copied spell was not cast"],
+  ["Can I respond to an ETB trigger?","Yes, if the ability uses the stack"],
+  ["Can my opponent respond to me playing a land?","Playing a land does not use the stack"],
+  ["Does a spell resolve if only one target remains legal?","One legal target can be enough"],
+  ["How does an intervening if clause work?","An intervening if checks twice"],
+  ["Does blinking a creature remove its counters?","Ordinarily, a blinked permanent loses its old counters"],
+  ["Do counters remain when a permanent phases out?","Phasing is not a zone change"],
+  ["Can a tapped creature block?","Normally, a tapped creature cannot be declared as a blocker"]
+ ];
+ const map=new Map(snapshot.rules);
+ for(const [q,title] of cases){
+  const answer=directRulesQuestion(q,snapshot);
+  assert.equal(answer?.title,title,q);
+  assert(answer.detail.length>40);
+  for(const n of answer.citations)assert(map.get(n),q+" "+n);
+  assert.equal(directRulesQuestion(q,{sha256:"unreviewed"}),null);
+ }
+ for(const q of [
+  "Can I block and sac it before damage if the attacker has first strike and I already took damage?",
+  "Does hexproof stop board wipes? My opponent casts a spell targeting me.",
+  "Can I respond to ward with Counterspell?",
+  "Can I sacrifice an indestructible creature I don't control?",
+  "Do tokens die if Rest in Peace is out?",
+  "How does commander tax work with Derevi?",
+  "Can I copy an ability with this card?",
+  "Does a board wipe kill my commander with indestructible?"
+ ])assert.equal(directRulesQuestion(q,snapshot),null,q);
+});
+
+test("exact named or ordinal attached card answers distinguish spell types, abilities and protection",()=>{
+ const {reviewedCardQuestion,reviewedCardSubjects}=require("../rules-interactions");
+ const make=(n,ot,tl="Instant")=>({n,ot,tl});
+ const cards=[
+   make("Counterspell","Counter target spell."),
+   make("Negate","Counter target noncreature spell."),
+   make("Stifle","Counter target activated or triggered ability."),
+   make("Murder","Destroy target creature."),
+   make("Wrath of God","Destroy all creatures.","Sorcery"),
+   make("Test Exile","Exile target creature."),
+ ];
+ const cases=[
+  ["Can Negate counter a creature spell?","No — that spell type is not an eligible target","Negate"],
+  ["Can I use Negate to counter a noncreature spell?","Yes — it can target that spell type","Negate"],
+  ["Can the second card counter a triggered ability?","No — this card counters spells, not abilities","Negate"],
+  ["Can Stifle counter an activated ability?","Yes — it can target that kind of ability","Stifle"],
+  ["Can Stifle counter a creature spell?","No — this card counters abilities, not spells","Stifle"],
+  ["Does Murder affect an indestructible creature?","It cannot destroy an indestructible creature","Murder"],
+  ["Does Wrath of God work on a hexproof creature?","Hexproof does not prevent this nontargeting effect","Wrath of God"],
+  ["Can Murder target a creature with hexproof?","It depends on who controls the creature","Murder"],
+  ["Can Test Exile destroy an indestructible creature?","Exile bypasses indestructible; it does not destroy","Test Exile"]
+ ];
+ for(const [q,title,name] of cases){
+  let answer=reviewedCardQuestion(q,cards,snapshot);
+  assert.equal(answer?.title,title,q);
+  assert.equal(answer.cardSource.n,name);
+  assert(answer.citations.every(n=>new Map(snapshot.rules).has(n)),q);
+ }
+ assert.deepEqual(reviewedCardSubjects("Can Negate counter a creature spell?"),["Negate"]);
+ assert.deepEqual(reviewedCardSubjects("How does Stifle work?"),["Stifle"]);
+ assert.deepEqual(reviewedCardSubjects("Can I use Murder on an indestructible creature?"),["Murder"]);
+ assert.deepEqual(reviewedCardSubjects("Can this card counter a triggered ability?"),[]);
+ assert.deepEqual(reviewedCardSubjects("Can the first card counter a spell?"),[]);
+ for(const q of ["Can this card counter a spell?","Can the fifth card counter a spell?","Can Negate counter a creature spell if its text is changed?","Does Murder work on both creatures?"])
+  assert.equal(reviewedCardQuestion(q,cards,snapshot),null,q);
+ assert.equal(reviewedCardQuestion("Can Negate counter a creature spell?",cards.map(c=>c.n==="Negate"?{...c,oracleCached:true}:c),snapshot),null);
+ assert.equal(reviewedCardQuestion("Can Negate counter a creature spell?",cards,{sha256:"changed"}),null);
+});
+
+test("natural explicit ordinary APNAP interaction produces conditional top-first order, never guessed turn",()=>{
+ const {directRulesQuestion}=require("../rules-interactions");
+ const a="My trigger and my opponent's trigger happen at the same time on my turn. Which resolves first?";
+ const b="My opponent's trigger and my trigger trigger at the same time on my opponent's turn. What is the stack order?";
+ assert.deepEqual(directRulesQuestion(a,snapshot).relativeOrder,["Opponent's triggered ability","Your triggered ability"]);
+ assert.deepEqual(directRulesQuestion(b,snapshot).relativeOrder,["Your triggered ability","Opponent's triggered ability"]);
+ const c="My trigger and my opponent's trigger happen at the same time. Which resolves first?";
+ assert.equal(directRulesQuestion(c,snapshot).relativeOrder,undefined);
+ assert.equal(directRulesQuestion(c,snapshot).clarify,"apnap-turn");
+ const {clarifyQuestion}=require("../rules-interactions");
+ assert.deepEqual(directRulesQuestion(clarifyQuestion("apnap-turn","It’s my turn."),snapshot).relativeOrder,["Opponent's triggered ability","Your triggered ability"]);
+ assert.deepEqual(directRulesQuestion(clarifyQuestion("apnap-turn","Opponent’s turn"),snapshot).relativeOrder,["Your triggered ability","Opponent's triggered ability"]);
+ assert.equal(clarifyQuestion("apnap-turn","my turn but my trigger causes the other trigger"),null);
+ assert.equal(clarifyQuestion(null,"my turn"),null);
+ assert.equal(directRulesQuestion(a,{sha256:"unreviewed"}),null);
+ assert.equal(directRulesQuestion("My trigger and my opponent's trigger happen at the same time on my turn but one triggers another. Which resolves first?",snapshot),null);
+});
+test("Gandalf and token attack distinctions require exact fresh Oracle and explicit events",()=>{
+ const {reviewedCardQuestion,reviewedCardSubjects}=require("../rules-interactions");
+ const gandalf={n:"Gandalf the White",tl:"Legendary Creature",ot:"Flash\n"+oracle};
+ const adeline={n:"Adeline, Resplendent Cathar",tl:"Legendary Creature",ot:"Whenever you attack, for each opponent, create a 1/1 white Human creature token that’s tapped and attacking that player or a planeswalker they control."};
+ const cards=[gandalf,adeline];
+ const q="Does Gandalf the White double my triggers when an artifact enters?";
+ assert.equal(reviewedCardQuestion(q,cards,snapshot)?.title,"Gandalf adds one qualifying trigger");
+ assert.equal(reviewedCardQuestion("Does Gandalf the White double my opponent's triggers when a legendary creature enters?",cards,snapshot)?.title,"Gandalf adds no trigger for that event");
+ assert.equal(reviewedCardQuestion("Does Gandalf the White double cast triggers?",cards,snapshot)?.title,"No — Gandalf does not double a cast trigger");
+ assert.equal(reviewedCardQuestion("Do tokens from Adeline, Resplendent Cathar trigger attack triggers?",cards,snapshot)?.title,"No — those tokens entered attacking");
+ assert.deepEqual(reviewedCardSubjects(q),["Gandalf the White"]);
+ assert.equal(reviewedCardQuestion(q,[{...gandalf,oracleCached:true}],snapshot),null);
+ assert.equal(reviewedCardQuestion(q,[{...gandalf,ot:oracle.replace("an additional time","two additional times")}],snapshot),null);
+ assert.equal(reviewedCardQuestion("Does Gandalf the White double my triggers when a creature enters?",cards,snapshot),null);
+});
+
+test("two-card questions distinguish token replacement from trigger doubling using both exact live texts",()=>{
+ const {reviewedCardQuestion,reviewedCardSubjects}=require("../rules-interactions");
+ const gandalf={n:"Gandalf the White",tl:"Legendary Creature",ot:oracle};
+ const adeline={n:"Adeline, Resplendent Cathar",tl:"Legendary Creature",ot:"Vigilance\nWhenever you attack, for each opponent, create a 1/1 white Human creature token that’s tapped and attacking that player or a planeswalker they control."};
+ const procession={n:"Anointed Procession",tl:"Enchantment",ot:"If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead."};
+ const q="Does Anointed Procession double Adeline, Resplendent Cathar's tokens?";
+ const a=reviewedCardQuestion(q,[procession,adeline],snapshot);
+ assert.equal(a?.title,"Two attacking tokens per opponent");
+ assert.deepEqual(a.cardSources.map(c=>c.n),[procession.n,adeline.n]);
+ assert.deepEqual(reviewedCardSubjects(q),[procession.n,adeline.n]);
+ assert.equal(reviewedCardQuestion("Does the first card double the second card's tokens?",[procession,adeline],snapshot)?.title,a.title);
+ assert.equal(reviewedCardQuestion("Does Gandalf the White double Adeline's attack trigger?",[gandalf,adeline],snapshot)?.title,"No — Gandalf does not double Adeline's attack trigger");
+ assert.equal(reviewedCardQuestion("How many tokens does Adeline make with Anointed Procession against three opponents?",[procession,adeline],snapshot)?.title,"Adeline creates 6 tokens with Anointed Procession");
+ assert.equal(reviewedCardQuestion(q,[procession,{...adeline,oracleCached:true}],snapshot),null);
+ assert.equal(reviewedCardQuestion(q,[procession,{...adeline,ot:"Whenever you attack, create two tokens."}],snapshot),null);
+ assert.equal(reviewedCardQuestion(q,[procession],snapshot),null);
+ assert.equal(reviewedCardQuestion(q,[procession,adeline],{sha256:"changed"}),null);
+ assert.equal(reviewedCardQuestion("Does Anointed Procession double Adeline's tokens if I don't control Anointed Procession?",[procession,adeline],snapshot),null);
+});
+
+test("direct board wipe protection, exile, equipment and first strike windows are accurately bounded",()=>{
+ const {directRulesQuestion}=require("../rules-interactions");
+ const by=new Map(snapshot.rules);
+ const answers=[
+ ["Does ward stop board wipes?","Ward does not stop a nontargeting board wipe"],
+ ["Can I exile an indestructible creature?","Yes — indestructible does not prevent exile"],
+ ["Does protection from everything stop board wipes?","Protection does not prevent every board wipe"],
+ ["Can I equip a creature at instant speed?","Ordinary equip is sorcery-speed and uses the stack"],
+ ["Can I respond after first strike damage?","Yes — between the two combat damage steps"],
+ ["Can I sacrifice a tapped creature?","Yes — tapping does not prevent sacrifice"]];
+ for(const [q,title] of answers){const a=directRulesQuestion(q,snapshot);assert.equal(a?.title,title,q);assert(a.citations.every(n=>by.has(n)),q)}
+ assert.equal(directRulesQuestion("Can I sacrifice a tapped creature with this specific cost that says untapped?",snapshot),null);
+ assert.equal(directRulesQuestion(answers[0][0],{sha256:"different"}),null);
+});
+
+test("counter two exact named or scanned cards without guessing game zone or face",()=>{
+ const {reviewedCardQuestion,reviewedCardSubjects}=require("../rules-interactions");
+ const negate={n:"Negate",tl:"Instant",ot:"Counter target noncreature spell."};
+ const sol={n:"Sol Ring",tl:"Artifact",ot:"{T}: Add {C}{C}."};
+ const bear={n:"Grizzly Bears",tl:"Creature — Bear",ot:"A test fixture"};
+ const forest={n:"Forest",tl:"Basic Land — Forest",ot:"({T}: Add {G}.)"};
+ const q="Can Negate counter Sol Ring?";
+ assert.deepEqual(reviewedCardSubjects(q),["Negate","Sol Ring"]);
+ assert.equal(reviewedCardQuestion(q,[negate,sol],snapshot)?.title,"Eligible target — if the spell can be countered");
+ assert.equal(reviewedCardQuestion("Can Negate counter Grizzly Bears?",[negate,bear],snapshot)?.title,"No — that spell type is not an eligible target");
+ assert.equal(reviewedCardQuestion("Can Negate counter Sol Ring on the battlefield?",[negate,sol],snapshot)?.title,"No — a permanent on the battlefield is not a spell");
+ assert.equal(reviewedCardQuestion("Can Negate counter Forest?",[negate,forest],snapshot)?.title,"No — playing a land is not casting a spell");
+ assert.equal(reviewedCardQuestion("Can the second card counter the first card?",[sol,negate],snapshot)?.title,"Eligible target — if the spell can be countered");
+ assert.equal(reviewedCardQuestion(q,[negate,{...sol,tl:"Artifact // Land",faces:[{},{}]}],snapshot),null);
+ assert.equal(reviewedCardQuestion(q,[negate,{...sol,oracleCached:true}],snapshot),null);
+ assert.equal(reviewedCardQuestion(q,[negate],snapshot),null);
+ assert.equal(reviewedCardQuestion("Can Negate counter Supreme Verdict?",[negate,{n:"Supreme Verdict",tl:"Sorcery",ot:"This spell can’t be countered.\nDestroy all creatures."}],snapshot)?.title,"No — it cannot be countered");
+ assert.equal(reviewedCardQuestion("Can Negate counter Supreme Verdict on the battlefield?",[negate,{n:"Supreme Verdict",tl:"Sorcery",ot:"This spell can’t be countered.\nDestroy all creatures."}],snapshot),null);
+});

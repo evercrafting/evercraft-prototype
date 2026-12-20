@@ -72,6 +72,7 @@ const corrected={
   "blb/293": "c057f5c751a2988c35dcce3dc5a9eacd1439a8e5c0115be8cd5127dbcb4b6575",
   "blb/294": "2556c7327b813c8d8a02b06d53cc56946b9097a3854259e67eaf6473515d49f8",
   "dft/308": "ef66321f81fee9294d753eb5e60a76d05ee9e8b1836e11c4c094799715075238",
+  "dft/399": "4799a06dbaa5c8a66cc2b1ec137173ebe9e362c1cedfd7b13cafd061d572aa63",
   "drc/1": "83444b72ac8e8450d1f41c6b3696dcd24041e3008758de2c3d0666e1cc0aee43",
   "drc/2": "8822ae5b9a61656a986856c42c31cb26e3766932460417df55dd03430585c5fc",
   "drc/3": "4a35e4604c099b54a1a9d2a102ce95a44a7b6a9546b8e01c1a2c13731d0dbb23",
@@ -128,8 +129,10 @@ const oldBindings={
   "5fea0781-e933-47ef-9414-92c8652a7778": "20f602b3-814f-406c-b7eb-2d1fc98f8cf1:front:d151b62b-6170-499f-9c42-94f5d8fa6b31",
   "6b913e79-a9f6-44d4-bb37-c4f6f66b8151": "8d6f82d9-5c5b-4c41-8857-c0936f2d894c:front:3a54592b-de4e-4216-b95d-9d6b6c354ab0",
   "7782562f-cd13-4770-930c-95ad4263f24d": "cb8d80c9-ed58-4f2d-aa8c-c383370c7f1a:front:6ae47cbf-4dec-423b-acaf-ba8e459b1518",
+  "7fe19f52-ae23-4a23-800d-f3cf186279f2": "aaafcd69-6295-4d79-8e67-98df0c9bae88:front:dadb1ab3-5039-4270-b9a4-ef7300ec042a",
   "79e4242c-a53a-4287-976b-8e545888a1fa": "e7dfe47f-41fc-4071-9ad3-96cd8d9be52e:front:74887f49-96d5-4451-9be5-5d59a4e6e830",
   "7cf9f742-a662-46b3-84e1-1609177d0c8a": "5a9baafb-bffd-4e28-bbe1-b4154cd86bf3:front:40b0715d-10dc-46aa-8b2c-6f9a29c2d730",
+  "8327b4b6-058e-448b-99ca-7d2de52d3b4c": "aaafcd69-6295-4d79-8e67-98df0c9bae88:front:dadb1ab3-5039-4270-b9a4-ef7300ec042a",
   "89b61123-b10f-4bcf-b5f9-1f302f9b22d1": "1f3c3365-7dc8-47e1-b304-2a09aa229292:front:af39ea85-a766-4664-acd8-9bf778013c9a",
   "8a325a92-522b-4f2d-a3dd-2a9eb56d1478": "cbe3a4e7-5dbe-4f58-8ee6-a1762b65acfd:front:342cc563-243c-4af2-bd2e-c7b376171dbf",
   "952cef59-bc7a-48e0-b05a-d9bdd6e05927": "a311daab-40dc-4433-9ed8-feab7c558bbf:front:858d7284-b211-41bc-b595-74ebd961da66",
@@ -169,12 +172,18 @@ test("44 new clean exact archival faces require separately verified matching pub
     assert((batch.publisherEvidenceUrls||[batch.publisherEvidenceUrl]).includes(row.publisherEvidenceUrl));
     assert.equal(catalog.printings[row.sourcePrintId],row.oracleId+":front:"+row.illustrationId);
   }
-  for(const id of Object.keys(unsuitable))assert.equal(catalog.printings[id],undefined);
+  for(const id of Object.keys(unsuitable)){
+    if(id==="8a30fe7c-3c6b-4d05-adb7-9f87df29cd3b"){
+      assert.equal(catalog.printings[id],"a34b7416-cfe3-4a1e-a8c1-a3056b747519:front:2f24da4d-3bdd-4bbc-95bc-4bafbce23f50");
+      assert(registry.reviewedAssets.some(row=>row.printing==="chk/175"&&
+        `${row.oracleId}:front:${row.illustrationId}`===catalog.printings[id]));
+    }else assert.equal(catalog.printings[id],undefined);
+  }
 });
 
-test("42 explicitly corrected framed sources and all 44 former bindings remain intact-card fallback",()=>{
-  assert.equal(registry.visualRejectedAssets.length,42);
-  assert.equal(Object.keys(oldBindings).length,44);
+test("43 explicitly corrected framed sources and all 46 former bindings remain intact-card fallback",()=>{
+  assert.equal(registry.visualRejectedAssets.length,43);
+  assert.equal(Object.keys(oldBindings).length,46);
   for(const row of registry.visualRejectedAssets){
     assert.equal(row.asset.sha256,corrected[row.printing]);
     assert.equal(row.reason,"printed-frame");
@@ -184,5 +193,5 @@ test("42 explicitly corrected framed sources and all 44 former bindings remain i
     assert.equal(oldBindings[row.sourcePrintId],key);
   }
   for(const id of Object.keys(oldBindings))assert.equal(catalog.printings[id],undefined);
-  assert.deepEqual(catalog.coverage,{approvedExact:2510,approvedIdentical:4021,eligiblePrintings:12158,held:3850,missing:60,uniqueIllustrations:6087,unreviewed:1717});
+  assert.deepEqual(catalog.coverage,{approvedExact:2607,approvedIdentical:4105,eligiblePrintings:12158,held:3850,missing:60,uniqueIllustrations:6087,unreviewed:1536});
 });

@@ -865,20 +865,22 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
   padding: 7px 11px;
   text-align: left;
   color: var(--text);
-  border: 1px solid #f0ebe235;
-  border-radius: 13px;
-  background: #1a1f24;
+  border: 1px solid transparent;
 }
 .analysis-bracket-number {
-  width: 34px;
+  min-width: 34px;
   height: 34px;
   flex: none;
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding-inline: 8px;
+  white-space: nowrap;
   border-radius: 9px;
   background: #f8f4eb20;
   color: #f0ebe2;
-  font-size: 19px;
+  font-size: 13px;
   font-weight: 700;
 }
 .analysis-bracket-copy { display: grid; flex: 1; gap: 2px; }
@@ -893,7 +895,7 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
   border-top: 1.5px solid var(--chrome-accent-h);
   transform: rotate(45deg);
 }
-.analysis-bracket:active { background: #2a3038; }
+
 .analysis-summary .analysis-upgrades { display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px; }
 .analysis-summary .analysis-upgrades .btn {
   min-width: 0;
@@ -1630,7 +1632,7 @@ html[data-notification-pointer] .notify-bell:focus-visible{outline:none}
 .notification-sheet .sheet-chrome{
   display:block;
   padding:var(--sat) max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));
-  border-bottom:1px solid var(--line2);
+  border-bottom:1px solid transparent;
   background:transparent;
 }
 .notification-sheet .notify-header{
@@ -1663,14 +1665,13 @@ html[data-notification-pointer] .notify-bell:focus-visible{outline:none}
 }
 .notify-header .notify-header-actions{display:flex;flex:0 0 auto;gap:3px;margin-inline-start:auto}
 .notify-header .notify-header-actions .ib{background:transparent;border-color:transparent}
-.notify-actions{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 11px}
-.notify-actions button{min-height:44px;padding:0 14px;border:1px solid var(--ec-glass-edge);border-radius:999px;color:var(--soft)}
-.notify-actions button[aria-pressed=true]{background:#ffffff20;border-color:transparent}
+.notify-actions{display:flex;flex-wrap:wrap;width:fit-content;max-width:100%;padding:2px;gap:2px;margin:0 0 11px}
+.notify-actions button{min-height:44px;min-inline-size:64px;padding:0 12px;font-size:var(--ec-type-secondary);color:var(--text)}
 .notify-header-actions button:disabled{opacity:.43}
 .notification-sheet :is(button,a):focus-visible{outline:2px solid var(--chrome-accent);outline-offset:-2px}
 .notify-content section h4{margin:10px 0 1px;font-size:.75rem;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
 .notify-list{list-style:none;padding:0;margin:0}
-.notify-row{display:flex;align-items:center;gap:2px;border-bottom:1px solid #ffffff14;touch-action:pan-y}
+.notify-row{display:flex;align-items:center;gap:2px;border-bottom:1px solid transparent;touch-action:pan-y}
 .notify-row:last-child{border-bottom:0}
 .notify-row>a,.notify-row>button:not(.notify-hide){
   display:flex;align-items:center;gap:11px;flex:1;min-width:0;min-height:68px;padding:9px 0;color:var(--text);text-align:left;
@@ -5024,9 +5025,6 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
   margin:0;
   padding:6px 13px;
   gap:7px;
-  border-radius:12px;
-  border-color:var(--ec-glass-edge);
-  background:var(--ec-control-surface);
   color:var(--text);
   font-size:var(--ec-type-secondary);
   line-height:1.2;
@@ -5543,10 +5541,10 @@ body.has-dock .ec-context-save{--context-dock-height:var(--dockh,80px)}
   padding:6px 0;margin-block-start:3px;border-color:transparent;background:transparent;box-shadow:none;
 }
 .sheet.exact-printing-picker:has(#pkprev) :is(.pk-filter > button,#pkprev .fin > button) {
-  border-color:var(--ec-glass-edge);background:var(--ec-graphite-action);color:var(--text);
+  border-color:transparent;background:var(--ec-tonal-control);border-radius:var(--ec-control-radius);color:var(--text);
 }
 .sheet.exact-printing-picker:has(#pkprev) :is(.pk-filter > button[aria-pressed="true"],#pkprev .fin > button[aria-checked="true"]) {
-  border-color:transparent;background:var(--ec-control-selected);
+  border-color:transparent;background:var(--ec-tonal-control-active);
 }
 .sheet.exact-printing-picker:has(#pkprev) #pkgrid > button {
   border-width:1px;border-color:transparent;background:transparent;
@@ -5561,18 +5559,23 @@ body.has-dock .ec-context-save{--context-dock-height:var(--dockh,80px)}
   color:var(--text);font-size:.875rem;font-weight:650;min-inline-size:0;overflow-wrap:anywhere;
 }
 .exact-printing-picker .pk-fin-readout {display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--text);min-height:28px}
-.exact-printing-picker :is(.pk-filter > button,#pkprev .fin > button,#pkgrid > button):focus-visible {
+.exact-printing-picker #pkgrid > button:focus-visible {
   outline:2px solid var(--chrome-accent);outline-offset:-2px;
 }
 .sheet.exact-printing-picker[data-shell-overlay] {
   --ec-glass-opacity:1;
   --shell-surface-filter:none;
 }
-.sheet.exact-printing-picker #pkprev .tcgi {
-  color:var(--text);border-color:var(--ec-glass-edge);background:var(--ec-graphite-action);
+.sheet.exact-printing-picker #pkprev .tcgi,.viewer .tcgi,
+.sheet.exact-printing-picker .pk-foot > button[data-a=closesheet] {
+  color:var(--text);border-color:transparent;background:var(--ec-tonal-control);border-radius:var(--ec-control-radius);box-shadow:none;
 }
-.sheet.exact-printing-picker #pkprev .tcgi:focus-visible {
-  outline:2px solid var(--chrome-accent);outline-offset:-2px;
+.sheet.exact-printing-picker :is(.pk-filter > button,#pkprev .fin > button,#pkprev .tcgi,.pk-foot > button[data-a=closesheet]):focus-visible,.viewer .tcgi:focus-visible {
+  outline:2px solid var(--ec-input-focus);outline-offset:-2px;
+}
+.sheet.exact-printing-picker :is(.pk-filter > button,#pkprev .fin > button,#pkprev .tcgi,.pk-foot > button[data-a=closesheet]):active,.viewer .tcgi:active{background:var(--ec-tonal-control-active)}
+@media(hover:hover){
+  .sheet.exact-printing-picker :is(#pkprev .tcgi,.pk-foot > button[data-a=closesheet]):hover,.viewer .tcgi:hover{background:var(--ec-tonal-control-active)}
 }
 
 /* Long dialogs announce their title on entry without painting focus around Close.
@@ -6710,7 +6713,7 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 :is(.ec-utility-control,.decklist-advanced-entry,.decklist-option-footer>.btn,
     .tool-workspace .racts>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential),
     .feedback-form .feedback-picker,.feedback-form .feedback-local-report,
-    .settings-hub .settings-profile-entry,.drawer .dr-acct),
+    .settings-hub .settings-profile-entry,.drawer .dr-acct,.owner-profile .profile-edit-link,.analysis-screen .analysis-bracket),
 .magic-screen .magic-feed-controls>.cxfit[data-a="printing-fits"],.magic-screen .release-product-actions .magic-bell-face{
   background:var(--ec-tonal-control);
   border-color:transparent;
@@ -6720,7 +6723,7 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 :is(.ec-utility-control,.decklist-advanced-entry,.decklist-option-footer>.btn,
     .tool-workspace .racts>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential),
     .feedback-form .feedback-picker,.feedback-form .feedback-local-report,
-    .settings-hub .settings-profile-entry,.drawer .dr-acct):not(:disabled,[aria-disabled=true],:has(input:disabled)):active,
+    .settings-hub .settings-profile-entry,.drawer .dr-acct,.owner-profile .profile-edit-link,.analysis-screen .analysis-bracket):not(:disabled,[aria-disabled=true],:has(input:disabled)):active,
 .magic-screen .magic-feed-controls>.cxfit[data-a="printing-fits"]:not(:disabled,[aria-disabled=true]):active{
   background:var(--ec-tonal-control-active);
 }
@@ -6736,19 +6739,19 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 /* Equivalent icon/text selection tracks share their paint but retain their
    own layout and native button or radio semantics. */
 :is(.library-layout-switch,.decklist-option-view,.ec-segmented-control,.settings-budget-options),
-.magic-screen .magic-feed-controls>.directory-layout{
+.magic-screen .magic-feed-controls>.directory-layout,.notification-sheet .notify-actions{
   border-color:transparent;
   border-radius:var(--ec-control-radius);
   background:var(--ec-tonal-control);
 }
 :is(.library-layout-switch,.decklist-option-view,.ec-segmented-control)>button,
 :is(.settings-budget-options,.ec-segmented-control) input[type=radio]+span,
-.magic-screen .magic-feed-controls>.directory-layout>button{
+.magic-screen .magic-feed-controls>.directory-layout>button,.notification-sheet .notify-actions>button{
   border:0;border-radius:9px;box-shadow:none;
 }
 :is(.library-layout-switch,.decklist-option-view,.ec-segmented-control)>button[aria-pressed=true],
 :is(.settings-budget-options,.ec-segmented-control) input[type=radio]:checked+span,
-.magic-screen .magic-feed-controls>.directory-layout>button[aria-pressed=true]{
+.magic-screen .magic-feed-controls>.directory-layout>button[aria-pressed=true],.notification-sheet .notify-actions>button[aria-pressed=true]{
   color:var(--text);background:var(--ec-tonal-control-active);
 }
 /* Native invisible radios require a visible focus ring on their painted
@@ -6776,14 +6779,14 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 :is(.ec-utility-control,.decklist-advanced-entry,.decklist-option-footer>.btn,
     .tool-workspace .racts>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential),
     .feedback-form .feedback-picker,.feedback-form .feedback-local-report,
-    .settings-hub .settings-profile-entry,.drawer .dr-acct,
+    .settings-hub .settings-profile-entry,.drawer .dr-acct,.owner-profile .profile-edit-link,.analysis-screen .analysis-bracket,
     .library-layout-switch>button,.decklist-option-view>button,.ec-segmented-control>button,
     .decklist-option-rows button,.help-feedback .feedback-topics summary,.scratch-builder #ndres .sr,
     .settings-hub .settings-row):focus-visible,
 .tool-workspace .racts>.btn.upl:has(input:focus-visible),
 .feedback-form .feedback-attachments:has(input:focus-visible) .feedback-picker,
 .magic-screen .magic-feed-controls>.cxfit[data-a="printing-fits"]:focus-visible,
-.magic-screen .magic-feed-controls>.directory-layout>button:focus-visible,
+.magic-screen .magic-feed-controls>.directory-layout>button:focus-visible,.notification-sheet .notify-actions>button:focus-visible,
 .magic-screen .release-product-actions .release-reminder input:focus-visible+.magic-bell-face{
   outline:2px solid var(--ec-input-focus);outline-offset:-2px;
 }
@@ -6791,11 +6794,11 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
   :is(.ec-utility-control,.decklist-advanced-entry,.decklist-option-footer>.btn,
       .tool-workspace .racts>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential),
       .feedback-form .feedback-picker,.feedback-form .feedback-local-report,
-    .settings-hub .settings-profile-entry,.drawer .dr-acct,
+    .settings-hub .settings-profile-entry,.drawer .dr-acct,.owner-profile .profile-edit-link,.analysis-screen .analysis-bracket,
       .library-layout-switch>button,.decklist-option-view>button,.ec-segmented-control>button,
       .decklist-option-rows button,.help-feedback .feedback-topics summary,.scratch-builder #ndres .sr):not(:disabled,[aria-disabled=true],:has(input:disabled)):hover,
   .magic-screen .magic-feed-controls>.cxfit[data-a="printing-fits"]:hover,
-  .magic-screen .magic-feed-controls>.directory-layout>button:hover,
+  .magic-screen .magic-feed-controls>.directory-layout>button:hover,.notification-sheet .notify-actions>button:hover,
   .magic-screen .release-product-actions .release-reminder input:not(:checked):hover+.magic-bell-face{
     background:var(--ec-tonal-control-active);
   }

@@ -289,23 +289,335 @@
       title:"Yes, if you have priority",
       detail:"Only the top object resolves after everyone passes. Perform state-based actions, put waiting triggers on the stack, and give the active player priority. Other players can act when they receive priority, before the next object resolves.",
       citations:["117.3b","117.4","117.5"]};
+    // Explicit APNAP facts can create a relative stack preview without
+    // inventing the identity of a trigger or treating a scan as a game event.
+    const apnap=q.match(/^(?:my trigger and my opponent's trigger|my opponent's trigger and my trigger|my triggered ability and my opponent's triggered ability|my opponent's triggered ability and my triggered ability) (?:happen|trigger) at the same time(?: on (my|my opponent's) turn)?[,.]? (?:which (?:resolves|goes) first|what is the stack order)$/);
+    if(apnap){
+      const active=apnap[1];
+      if(!active)return {
+        title:"Turn order determines which trigger resolves first",
+        detail:"In a game with individual turns, if both are ordinary triggered abilities waiting for the same priority check, the player earlier in turn order from the active player puts their trigger on first. The other player's trigger goes above it and can resolve first if everyone passes and both remain on the stack. Abilities that trigger because another ability triggered are placed in a second pass. Whose turn is it? Reply in the same question box.",
+        clarify:"apnap-turn",citations:["101.4","603.3b","405.2","117.4"]};
+      const first=active==="my"?"Your triggered ability":"Opponent's triggered ability";
+      const top=active==="my"?"Opponent's triggered ability":"Your triggered ability";
+      return {title:active==="my"?"Your opponent's trigger is above yours":"Your trigger is above your opponent's",
+        detail:first+" is put on the stack first; "+top.toLowerCase()+" goes above it. This is the relative order in a game with individual turns if both are ordinary triggers waiting for the same priority check, the triggers stay on the stack, and all players pass. Abilities that trigger because another ability triggered are placed in a second pass and can change this order.",
+        relativeOrder:[top,first],citations:["101.4","603.3b","405.2","117.4"]};
+    }
+    if(/^(?:i control both triggers and they trigger at the same time[,.]? (?:which resolves first|what is the stack order)|who chooses the order of simultaneous triggers i control|can i choose the order of my simultaneous triggers)$/.test(q))return {
+      title:"You choose the order of your ordinary triggers",
+      detail:"If both abilities are ordinary triggers waiting for the same priority check, you choose how to order them on the stack. The ability you put on top is checked first if all players pass. Triggers that occur because another ability triggered are placed in a separate second pass.",
+      citations:["603.3b","405.2","117.4"]};
+    // Whole-question, reviewed intent matches. Do not interpret fragments of
+    // a card-specific scenario as a verified outcome of that entire scenario.
+    if(/^(?:can (?:i|you|they) (?:sacrifice (?:my|your|a|the) (?:creature|blocker)|sac (?:my|your|a|the) (?:creature|blocker)) (?:after (?:i |you )?(?:block(?:ing)?|declar(?:e|ing) blockers)|before combat damage)|can (?:i|you|they) block (?:with a creature )?and (?:then )?sacrifice (?:it|the blocker)(?: before damage)?|can (?:i|you|they) block and sac(?:rifice)?(?: it)?(?: before damage)?)$/.test(q))return {
+      title:"Yes — after blockers, before damage",
+      detail:"You can activate a legal sacrifice outlet when you receive priority after blockers are declared. The sacrificed creature leaves combat and deals no combat damage. If it was blocking, the attacker is still blocked; without trample it assigns no damage if no blockers remain. Sacrificing requires a cost or effect that allows it.",
+      citations:["509.1h","509.2","117.1b","701.21a","506.4","510.1c","702.19d"]};
+    if(/^(?:can (?:i|you|they) (?:respond to combat damage|cast (?:a |an )?instant between damage assignment and damage)|does combat damage use the stack|does damage go on the stack)$/.test(q))return {
+      title:"Combat damage does not use the stack",
+      detail:"There is a priority window after blockers are declared, before the combat damage step starts. Once combat damage is assigned, it is dealt simultaneously without a response window. If first strike or double strike creates two damage steps, there is a priority window between those steps.",
+      citations:["509.2","510.1","510.2","510.3","510.4"]};
+    if(/^(?:can (?:i|you|they) (?:cast (?:a |an )?instant|activate abilities) (?:after attackers are declared|after declaring attackers|after attackers|after blockers are declared|after declaring blockers|after blockers|before combat damage)|can (?:i|you|they) respond to attackers being declared)$/.test(q))return {
+      title:"Yes — when you receive priority",
+      detail:"Declaring attackers and blockers are turn-based actions, not things you can interrupt. Players can act when they receive priority after attackers are declared and after blockers are declared. Normal timing restrictions still apply.",
+      citations:["508.1","508.2","509.1","509.2","117.1a","117.1b"]};
+    if(/^(?:if (?:i|you) remove (?:the |a )?blocker,? does (?:the |my |your )?attacker deal damage|does (?:a |the )?blocked creature (?:still )?deal damage (?:if|when) (?:the |its |all )?blockers? (?:die|dies|are removed|is removed)|is (?:a |the )?creature still blocked (?:if|when) (?:the |its )?blocker (?:dies|is removed))$/.test(q))return {
+      title:"It is still blocked",
+      detail:"Removing blockers after declaration does not make an attacker unblocked. If no blockers remain and the attacking creature has no trample, it assigns no combat damage. Trample can let the damage go to the attacked player or other applicable object instead.",
+      citations:["509.1h","510.1c","702.19b","702.19d"]};
+    if(/^(?:can (?:i|you|they) respond (?:to|before) (?:a |the )?creature being sacrificed (?:as a cost|to pay a cost)|can (?:i|you|they) (?:respond to|stop) (?:a |the )?sacrifice cost|can (?:i|you|they) (?:respond to|interrupt) (?:someone|my opponent) paying a cost)$/.test(q))return {
+      title:"No — costs are paid before you can respond",
+      detail:"Paying a sacrifice cost is part of casting the spell or activating the ability. Players do not receive priority during that process. You can respond to the spell or nonmana ability on the stack afterward, but countering it does not undo the already paid cost.",
+      citations:["601.2h","601.2i","602.2b","117.3c","701.21a","701.6a"]};
+    if(/^(?:can (?:i|you|they) respond (?:during|while) (?:a |the )?(?:spell|ability) (?:is resolving|resolves)|can (?:i|you|they) interrupt (?:a |the )?(?:spell|ability) while it resolves)$/.test(q))return {
+      title:"No — wait until resolution finishes",
+      detail:"No player has priority while a spell or ability is resolving. Follow the resolving instructions, including any legal choices or specifically permitted mana abilities. State-based actions and waiting triggers are handled before the active player receives priority afterward.",
+      citations:["117.2e","117.3b","117.5"]};
+    if(/^(?:can (?:i|you|they) sacrifice (?:a |an |my |your |the )?indestructible (?:creature|permanent)|does indestructible prevent sacrifice|does sacrifice work on (?:an |a )?indestructible (?:creature|permanent))$/.test(q))return {
+      title:"Yes — indestructible does not stop sacrifice",
+      detail:"Sacrifice is not destruction. If a legal cost or effect directs you to sacrifice a permanent you control, indestructible does not prevent that permanent from moving to the graveyard.",
+      citations:["701.21a","701.8b","702.12b"]};
+    if(/^(?:does deathtouch (?:kill|destroy|work on) (?:an |a )?indestructible creature|can deathtouch (?:kill|destroy) (?:an |a )?indestructible creature)$/.test(q))return {
+      title:"No — deathtouch does not bypass indestructible",
+      detail:"Damage from a source with deathtouch normally causes a creature to be destroyed when state-based actions are checked. Indestructible prevents that destruction. Other effects, such as reducing toughness to zero or sacrifice, are separate.",
+      citations:["702.2b","704.5h","702.12b","704.5f","701.21a"]};
+    if(/^(?:can (?:i|you|they) target (?:my|your) own (?:hexproof creature|creature with hexproof)|does hexproof stop (?:my|your) own spells(?: and abilities)?|can (?:i|you) target (?:my|your) own permanent with hexproof)$/.test(q))return {
+      title:"Yes — your own spells can target it",
+      detail:"Hexproof prevents targeting by opponents' spells and abilities, not your own. Your proposed target must still satisfy every other targeting restriction.",
+      citations:["702.11b","115.1a","608.2b"]};
+    if(/^(?:does hexproof (?:stop|prevent|protect (?:it|creatures) from) (?:board wipes|a board wipe|nontargeting effects)|do board wipes (?:work on|affect) (?:hexproof creatures|creatures with hexproof))$/.test(q))return {
+      title:"Hexproof does not stop nontargeting effects",
+      detail:"Hexproof only prevents certain targeting. An effect that affects all creatures without targeting them can still affect a creature with hexproof. The actual effect and other protections determine whether it is destroyed or otherwise affected.",
+      citations:["702.11b","115.10a"]};
+    if(/^(?:can (?:i|you|they) target (?:my|your) own (?:shroud creature|creature with shroud)|does shroud stop (?:my|your) own spells(?: and abilities)?)$/.test(q))return {
+      title:"No — shroud also stops your own targeting",
+      detail:"A permanent or player with shroud cannot be targeted by spells or abilities, regardless of controller. It may still be affected by an effect that does not target.",
+      citations:["702.18a","115.10a"]};
+    if(/^(?:can (?:i|you|they) respond to ward|does ward use the stack|does ward prevent targeting|is ward (?:the same as|like) hexproof)$/.test(q))return {
+      title:"Ward is a triggered ability, not hexproof",
+      detail:"An opponent may target a permanent with ward if it is otherwise a legal target. Ward then triggers and goes above that spell or ability. Players can respond to the ward trigger. If ward resolves, it counters the original spell or ability unless its controller pays the ward cost.",
+      citations:["702.21a","603.3","405.2","117.4"]};
+    if(/^(?:do tokens (?:still )?(?:die|trigger death triggers|trigger dies abilities) (?:when|if) (?:they are |they get )?(?:sacrificed|destroyed)|do tokens go to the graveyard(?: when they die)?|do tokens trigger (?:death|dies) triggers)$/.test(q))return {
+      title:"Yes — a token can die",
+      detail:"A token that moves from the battlefield to the graveyard dies and can cause matching dies triggers. It ceases to exist at the next state-based action check. If an effect replaces that move with exile instead, it did not die.",
+      citations:["700.4","111.7","704.5d","614.1"]};
+    if(/^(?:can (?:i|you|they) (?:flicker|blink) (?:a |my |your |the )?token|does (?:a |the )?token (?:come back|return) (?:if|when) (?:it is |you )?(?:exiled|flickered|blinked|exile it))$/.test(q))return {
+      title:"A token cannot return after leaving the battlefield",
+      detail:"A token may be exiled by a legal blink effect, but once it has left the battlefield it cannot move to another zone or return. It ceases to exist at the next state-based action check.",
+      citations:["111.7","111.8"]};
+    if(/^(?:do (?:creatures|tokens|creature tokens) (?:that enter|entering|put onto the battlefield) (?:tapped and )?attacking trigger (?:attack triggers|when (?:this|a) creature attacks abilities)|do tokens entering attacking count as attacking for attack triggers|does a creature entering tapped and attacking trigger attack abilities)$/.test(q))return {
+      title:"No — entering attacking is not declaring an attacker",
+      detail:"A creature put onto the battlefield attacking is an attacking creature, but did not attack for trigger events. Its entry may still trigger matching enters-the-battlefield abilities. Its being tapped or attacking does not by itself prevent those entry triggers.",
+      citations:["508.1m","508.4","603.6a"]};
+    if(/^(?:can (?:i|you|they) block with (?:a |my |your |the )?(?:summoning sick creature|creature with summoning sickness)|does summoning sickness prevent blocking|can (?:a |the )?creature block (?:the turn it enters|with summoning sickness))$/.test(q))return {
+      title:"Yes — summoning sickness does not prevent blocking",
+      detail:"Summoning sickness limits attacking and activating that creature's own abilities with the tap or untap symbol in the cost. An untapped creature can block if it meets the other blocking restrictions, even if it just entered or changed controller.",
+      citations:["302.6","509.1"]};
+    if(/^(?:how does commander tax work|what (?:is|does) commander tax(?: mean)?|does commander tax apply (?:from|when casting from) (?:my |your |the )?hand)$/.test(q))return {
+      title:"Commander tax applies to casts from the command zone",
+      detail:"A commander cast from the command zone costs an additional two generic mana for each previous time that player cast it from the command zone this game. Casting the commander from hand or another zone does not incur or increase that tax.",
+      citations:["903.8"]};
+    if(/^(?:does copying a spell count as casting (?:it|a spell)|do copies of spells trigger cast triggers|does a spell copy trigger (?:when you cast a spell|cast triggers))$/.test(q))return {
+      title:"A copied spell was not cast",
+      detail:"Copying a spell puts a copy on the stack without casting it, so that copy does not cause a matching cast trigger. If an effect instead instructs you to cast a copy of a card, that is a cast and can trigger appropriate abilities.",
+      citations:["707.10","707.12","601.2i","603.2"]};
+    if(/^(?:can (?:i|you|they) respond to (?:a |an )?(?:activated|triggered) ability|can (?:i|you|they) respond to (?:an? |the )?(?:etb|enters-the-battlefield) trigger|can (?:i|you|they) counter (?:an? |the )?(?:activated|triggered) ability)$/.test(q))return {
+      title:"Yes, if the ability uses the stack",
+      detail:"Triggered and activated abilities that use the stack can be responded to when you have priority. Countering an ability requires an effect that can counter that kind of ability, not just a spell. Mana abilities that resolve immediately cannot be responded to.",
+      citations:["113.1c","603.3","117.4","701.6a","605.3b","605.4a"]};
+    if(/^(?:can (?:i|you|they|my opponent|an opponent) respond to (?:me |you )?playing (?:a |the )?land|does playing a land use the stack|can (?:i|you|they) counter (?:a |the )?land being played)$/.test(q))return {
+      title:"Playing a land does not use the stack",
+      detail:"Playing a land is a special action, not casting a spell. Players cannot respond to the land play itself. Abilities triggered by that land entering may go onto the stack, and players can act in a later priority window.",
+      citations:["305.1","116.2a","603.3","117.5"]};
+    if(/^(?:does (?:a |the )?(?:spell|ability) (?:still )?resolve if (?:only |at least )?one target (?:is still legal|remains legal|is legal)|what happens if (?:only |at least )?one target (?:is still legal|remains legal|is legal))$/.test(q))return {
+      title:"One legal target can be enough",
+      detail:"If a targeted spell or ability still has at least one legal target, it is not removed merely for illegal targets. It continues its resolution checks and does not affect illegal targets where the effect requires those targets to be legal. Other resolution conditions can still matter.",
+      citations:["608.2b"]};
+    if(/^(?:how does (?:an? |the )?intervening if (?:clause|trigger) work|what (?:is|does) (?:an? |the )?intervening if clause(?: mean)?|when (?:does|is) (?:an? |the )?intervening if (?:condition|clause) (?:check|checked))$/.test(q.replace(/"/g,"")))return {
+      title:"An intervening if checks twice",
+      detail:"For a trigger written When/Whenever/At [event], if [condition], the condition must be true when the event occurs for it to trigger. It must be true again on resolution. An if elsewhere in a card's text does not necessarily have this rule.",
+      citations:["603.4"]};
+    if(/^(?:does (?:blinking|flickering) (?:a |the )?(?:creature|permanent) (?:remove|reset) (?:its |the )?counters|do counters (?:stay|remain) (?:when|if) (?:i|you) (?:blink|flicker) (?:a |the )?(?:creature|permanent))$/.test(q))return {
+      title:"Ordinarily, a blinked permanent loses its old counters",
+      detail:"A permanent that leaves and returns normally becomes a new object. Counters do not follow it between zones. An effect that explicitly causes counters to be placed on or retained by the new object can change what the returned permanent has.",
+      citations:["400.7","122.2"]};
+    if(/^(?:does phasing out (?:a |the )?permanent remove (?:its |the )?counters|do counters (?:stay|remain) (?:when|if) (?:a |the )?permanent phases out|does phasing trigger (?:etb|enters-the-battlefield) triggers?)$/.test(q))return {
+      title:"Phasing is not a zone change",
+      detail:"Phasing out does not move the permanent to another zone; its counters remain. Phasing in or out does not cause zone-change triggers, including enters-the-battlefield triggers.",
+      citations:["702.26b","702.26d"]};
+    if(/^(?:does ward (?:stop|prevent|protect (?:it|creatures) from) (?:board wipes|a board wipe|nontargeting effects)|do board wipes (?:work on|affect) (?:creatures with ward|ward creatures))$/.test(q))return {
+      title:"Ward does not stop a nontargeting board wipe",
+      detail:"Ward triggers only when a permanent becomes the target of an opponent's spell or ability. A wipe that does not target that permanent does not trigger ward. Other protections, restrictions and the actual wording of the wipe can still matter.",
+      citations:["702.21a","115.10a"]};
+    if(/^(?:can (?:i|you|they) exile (?:an |a )?indestructible (?:creature|permanent)|does exile (?:work on|remove) (?:an |a )?indestructible (?:creature|permanent)|does indestructible (?:stop|prevent) exile)$/.test(q))return {
+      title:"Yes — indestructible does not prevent exile",
+      detail:"Indestructible prevents destruction, not exile. An effect that exiles the permanent can work if its targets and other instructions are legal, and no other effect prevents or replaces the exile.",
+      citations:["702.12b","701.13a"]};
+    if(/^(?:does protection from (?:a color|all colors|white|blue|black|red|green|everything) (?:stop|prevent|protect (?:it|creatures) from) (?:a board wipe|board wipes)|do board wipes (?:work on|affect) (?:creatures with protection|creatures with protection from everything))$/.test(q))return {
+      title:"Protection does not prevent every board wipe",
+      detail:"Protection prevents damage from sources with the stated quality and stops matching targeted effects. A wipe that destroys or exiles all creatures without targeting or dealing damage can still affect a creature with protection. Indestructible and other applicable effects are separate.",
+      citations:["702.16b","702.16e","702.16j","115.10a","702.12b"]};
+    if(/^(?:can (?:i|you|they) (?:equip (?:a |the |my |your )?creature|activate equip|use equip) at instant speed|can (?:i|you|they) equip (?:a |the |my |your )?creature in response|can (?:i|you|they) respond to (?:an? |the )?equip ability)$/.test(q))return {
+      title:"Ordinary equip is sorcery-speed and uses the stack",
+      detail:"Equip is an activated ability with a target. Normally you can activate it only when you could cast a sorcery. Once activated, players can respond when they gain priority. Other abilities or explicit timing permissions may attach equipment at different times.",
+      citations:["702.6a","117.4"]};
+    if(/^(?:can (?:i|you|they) (?:respond|cast (?:a |an )?instant|activate (?:an )?ability) between first strike (?:damage )?and (?:regular|normal|second) (?:combat )?damage|can (?:i|you|they) respond after first strike damage)$/.test(q))return {
+      title:"Yes — between the two combat damage steps",
+      detail:"When first strike or double strike creates two combat damage steps, players receive priority after damage in the first step. You can act then, before damage is assigned in the second step, if you have priority and the action is legal. The first damage is already dealt.",
+      citations:["510.3","510.4","702.7b","702.4b"]};
+    if(/^(?:can (?:i|you|they) sacrifice (?:a |the |my |your )?tapped (?:creature|permanent)|does tapping a creature prevent sacrifice)$/.test(q))return {
+      title:"Yes — tapping does not prevent sacrifice",
+      detail:"Sacrificing moves a permanent you control to its owner's graveyard. Being tapped alone does not prevent it. You still need a legal cost or effect permitting sacrifice and must satisfy any specific restrictions.",
+      citations:["701.21a"]};
+    if(/^(?:can (?:a |the )?tapped creature block|can (?:i|you|they) block with (?:a |my |your |the )?tapped creature)$/.test(q))return {
+      title:"Normally, a tapped creature cannot be declared as a blocker",
+      detail:"A creature must be untapped when blockers are declared. If an already declared blocker becomes tapped afterward, tapping alone doesn't remove it from combat. Card effects may explicitly produce a different situation.",
+      citations:["509.1a","506.4"]};
     return null;
   }
+  // A reviewed two-card interaction must match both identities and their
+  // current Oracle text. It never infers control or an unmentioned game event.
+  function pairIntent(question){
+    const q=String(question||"").trim().replace(/[?.!]+$/,"").replace(/[’‘]/g,"'");
+    let m=q.match(/^can (.+?) counter (.+?)(?: (on the stack|on the battlefield))?$/i);
+    if(m&&!/^(?:i|you|they|my opponent|an opponent)$/i.test(m[1])&&!/^(?:(?:an?|the) )?(?:spell|creature spell|noncreature spell|activated ability|triggered ability)$/i.test(m[2]))return {kind:"counter-pair",modifier:m[1],source:m[2],zone:m[3]?.toLowerCase()};
+    m=q.match(/^does (.+?) double (.+?)'s (tokens|attack trigger)$/i);
+    if(m)return {kind:m[3].toLowerCase()==="tokens"?"token-double":"attack-trigger",modifier:m[1],source:m[2]};
+    m=q.match(/^how many tokens does (.+?) (?:make|create) with (.+?)(?: (?:against|with) (one|two|three|four|five|six|seven|[1-7]) opponents?)?$/i);
+    if(m)return {kind:"token-count",modifier:m[2],source:m[1],opponents:m[3]};
+    return null;
+  }
+  function reviewedPair(question,cards,snapshot){
+    const intent=pairIntent(question);if(!intent||!supports(snapshot))return null;
+    function find(subject){
+      const phrase=subject.trim().toLowerCase();
+      const ord=phrase.match(/^the (first|second|third|fourth|fifth) card$/);
+      if(ord)return cards[["first","second","third","fourth","fifth"].indexOf(ord[1])];
+      const exact=cards.filter(card=>card.n?.toLowerCase()===phrase);
+      if(exact.length===1)return exact[0];
+      // A short legendary name is accepted only when its full identity is
+      // already uniquely attached; typed unverified aliases are not guessed.
+      const alias=cards.filter(card=>card.n?.includes(",")&&card.n.split(",")[0].toLowerCase()===phrase);
+      return alias.length===1?alias[0]:null;
+    }
+    const modifier=find(intent.modifier),source=find(intent.source);
+    if(!modifier||!source||modifier===source||modifier.oracleCached||source.oracleCached)return null;
+    const text=card=>String(card.ot||"").replace(/[’‘]/g,"'").split(/\r?\n/).map(x=>x.trim());
+    if(intent.kind==="counter-pair"){
+      if(!/\b(?:Instant|Sorcery)\b/.test(modifier.tl||"")||modifier.faces?.length>1||source.faces?.length>1||/\/\//.test((modifier.tl||"")+(source.tl||"")))return null;
+      const counter=String(modifier.ot||"").trim().match(/^Counter target (?:(noncreature|creature) )?spell\.$/);
+      if(!counter||!source.tl||typeof source.ot!=="string")return null;
+      const cardSources=[modifier,source];
+      if(intent.zone==="on the battlefield"&&/\b(?:Instant|Sorcery)\b/.test(source.tl))return null;
+      if(intent.zone==="on the battlefield")return {
+        title:"No — a permanent on the battlefield is not a spell",
+        detail:modifier.n+" counters a spell on the stack, not "+source.n+" once it is on the battlefield. It cannot counter that permanent or its abilities just because it was cast earlier.",
+        citations:["112.1","110.1","701.6a"],cardSources};
+      if(/\bLand\b/.test(source.tl))return {
+        title:"No — playing a land is not casting a spell",
+        detail:"A land play does not use the stack. "+modifier.n+" cannot counter the land play. A separate ability from a land may use the stack, but this spell counters spells, not abilities.",
+        citations:["305.1","116.2a","701.6a"],cardSources};
+      if(!/\b(?:Artifact|Battle|Creature|Enchantment|Instant|Planeswalker|Sorcery|Kindred)\b/.test(source.tl))return null;
+      const creature=/\bCreature\b/.test(source.tl);
+      const eligible=!counter[1]||counter[1]==="creature"&&creature||counter[1]==="noncreature"&&!creature;
+      if(!eligible)return {
+        title:"No — that spell type is not an eligible target",
+        detail:modifier.n+" requires a "+counter[1]+" spell. "+source.n+" is "+(creature?"a creature":"not a creature")+" on its verified single-face type line. This does not assume any type-changing effects.",
+        citations:["112.1","601.2c","608.2b"],cardSources};
+      if(text(source).includes("This spell can't be countered."))return {
+        title:"No — it cannot be countered",
+        detail:source.n+" has current Oracle text stating that the spell cannot be countered. It may still be a legal target for "+modifier.n+", but the counter instruction cannot counter it while that restriction applies.",
+        citations:["101.2","112.1","701.6a"],cardSources};
+      return {
+        title:"Eligible target — if the spell can be countered",
+        detail:modifier.n+" can target "+source.n+" while it is a spell on the stack, based on the verified single-face Oracle type and counter text. If the target remains legal and the spell can be countered, the counter removes it from the stack without resolving it. Effects changing the type, targets or whether it can be countered can change the result.",
+        citations:["112.1","601.2c","608.2b","701.6a"],cardSources};
+    }
+    const adeline="Whenever you attack, for each opponent, create a 1/1 white Human creature token that's tapped and attacking that player or a planeswalker they control.";
+    if(source.n.toLowerCase()!=="adeline, resplendent cathar"||!text(source).includes(adeline))return null;
+    const cardSources=[modifier,source];
+    if(intent.kind==="attack-trigger"&&modifier.n.toLowerCase()==="gandalf the white"&&text(modifier).includes(gandalfAbility))return {
+      title:"No — Gandalf does not double Adeline's attack trigger",
+      detail:"If you attack while controlling Adeline, her attack ability triggers once before any other applicable effects. Gandalf's ability adds triggers caused by legendary permanents or artifacts entering or leaving the battlefield; declaring attackers is not such an event. Tokens entering attacking can cause separate matching entry triggers.",
+      citations:["603.2","603.2d","508.1m","508.4"],cardSources};
+    if(!["token-double","token-count"].includes(intent.kind)||modifier.n.toLowerCase()!=="anointed procession"||!text(modifier).includes("If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead."))return null;
+    const count=intent.opponents?["one","two","three","four","five","six","seven"].indexOf(intent.opponents.toLowerCase())+1||Number(intent.opponents):null;
+    return {
+      title:count?"Adeline creates "+count*2+" tokens with Anointed Procession":"Two attacking tokens per opponent",
+      detail:"If you control Anointed Procession when Adeline's attack trigger resolves and would create the tokens under your control, it replaces that token creation with twice as many. "+(count?"With "+count+" opponent"+(count===1?"":"s")+", that is "+count*2+" tokens. ":"One becomes two for each opponent. ")+"They are still tapped and attacking. This is a replacement effect, not a second attack trigger. Other replacement effects or changes to the game state can change the final result.",
+      citations:["614.1a","614.5","616.1","111.2","508.4"],cardSources};
+  }
   function reviewedCardQuestion(question,cards,snapshot){
-    if(!supports(snapshot)||!cards.length||cards.some(card=>card.oracleCached))return null;
+    if(!supports(snapshot)||!cards.length)return null;
+    const pair=reviewedPair(question,cards,snapshot);if(pair)return pair;
     const q=String(question||"").trim().toLowerCase().replace(/[?.!]+$/,"").replace(/[’‘]/g,"'");
-    if(cards.length===1){
-      const card=cards[0],name=String(card.n||"").toLowerCase();
-      const subject=q.replaceAll(name,"this card");
-      const mana=String(card.ot||"").split(/\r?\n/).map(line=>line.trim()).filter(line=>/^\{T\}: Add (?:\{[WUBRGC]\})+\.$/.test(line));
+    // An explicit name or unique ordinal selects one attached source.
+    // "This card" alone is not resolved when several cards are attached.
+    const ordinal=q.match(/\bthe (first|second|third|fourth|fifth) card\b/);
+    const ordinalIndex=ordinal?["first","second","third","fourth","fifth"].indexOf(ordinal[1]):-1;
+    const answers=cards.map((card,index)=>{
+      if(card.oracleCached)return null;
+      const name=String(card.n||"").toLowerCase();
+      let subject;
+      if(ordinal&&index===ordinalIndex)subject=q.replace(ordinal[0],"this card");
+      else if(name&&q.includes(name))subject=q.replace(name,"this card");
+      else if(cards.length===1&&!ordinal)subject=q;
+      else return null;
+      const oracle=String(card.ot||"").trim();
+      const mana=oracle.split(/\r?\n/).map(line=>line.trim()).filter(line=>/^\{T\}: Add (?:\{[WUBRGC]\})+\.$/.test(line));
       if(mana.length===1&&/^(?:can (?:i|you|they|my opponent|an opponent) respond (?:to|when) (?:i |you )?(?:tap|tapping) this card(?: for mana)?|does tapping this card for mana use the stack|can (?:i|you|they) counter this card's mana ability)$/.test(subject)){
         return {title:"This mana ability resolves immediately",detail:"The current Oracle ability "+mana[0]+" adds mana, has no target, is not a loyalty ability, and does not require looking at a library. Players cannot respond to its activation. Casting the card itself is a separate action.",citations:["605.1a","605.3b"],cardSource:card};
       }
-      if(String(card.ot||"").trim()==="Counter target spell."&&/^(?:can (?:i|you|they) (?:use|cast) this card to counter (?:a |an )?(?:triggered|activated) ability|can this card counter (?:a |an )?(?:triggered|activated) ability)$/.test(subject)){
-        return {title:"No — this card counters spells, not abilities",detail:"The current Oracle instruction targets a spell. An activated or triggered ability on the stack is not a spell; choose an effect that can target that ability instead.",citations:["112.1","113.1c","115.1a","701.6a"],cardSource:card};
+      if(name==="gandalf the white"&&oracle.split(/\r?\n/).some(line=>line.trim()===gandalfAbility)){
+        const trigger=subject.match(/^does this card (?:double|add) (?:my |a |the |my opponent's )?(?:etb |death |dies )?triggers? (?:when|if) (?:a |an )?(legendary permanent|legendary creature|artifact|artifact creature|nonlegendary nonartifact creature) (enters|leaves|dies)(?: the battlefield)?$/);
+        if(trigger){
+          const other=subject.includes("my opponent's"),qualifies=trigger[1]!=="nonlegendary nonartifact creature";
+          const event=trigger[2]==="enters"?"enter":"leave";
+          const explanation=gandalfTriggers(snapshot,oracle,{event,qualifying:qualifies?"yes":"no",controls:other?"no":"yes"});
+          if(!explanation.error)return {
+            title:!qualifies||other?"Gandalf adds no trigger for that event":"Gandalf adds one qualifying trigger",
+            detail:!qualifies?"If the permanent is neither legendary nor an artifact at the relevant time, Gandalf does not add a trigger.":other?"Gandalf only affects triggered abilities of permanents you control; it does not double your opponent's independently controlled abilities.":"If Gandalf has this ability on the battlefield at the relevant time and that event causes a triggered ability of a permanent you control to trigger, Gandalf makes that ability trigger one additional time. He does not create a trigger if the ability did not trigger in the first place. Other effects can change the final count.",
+            citations:explanation.citations,cardSource:card};
+        }
+        if(/^does this card double (?:my |a |the )?cast triggers$/.test(subject))return {
+          title:"No — Gandalf does not double a cast trigger",
+          detail:"His verified Oracle ability concerns triggered abilities of permanents you control caused by legendary permanents or artifacts entering or leaving the battlefield. Casting a spell is a separate event. If it later enters and causes a qualifying trigger, that entry trigger is a different ability.",
+          citations:["603.2d","601.2i","603.6a"],cardSource:card};
       }
+      if(/\bcreat(?:e|es) [^.]*\btokens? (?:that(?:'s| are| is) )?tapped and attacking\b/i.test(oracle.replace(/[’‘]/g,"'"))&&/^(?:do tokens from this card trigger attack triggers|do tokens created by this card trigger (?:attack triggers|attacks abilities)|does this card's token entering attacking trigger attack triggers)$/.test(subject))return {
+        title:"No — those tokens entered attacking",
+        detail:"If the currently verified instruction creates tokens already attacking, those tokens were not declared as attackers. They do not cause abilities that trigger from declaring an attacker to trigger. They can cause matching enters-the-battlefield triggers.",
+        citations:["508.1m","508.4","603.6a"],cardSource:card};
+      if(!/\b(?:Instant|Sorcery)\b/.test(card.tl||""))return null;
+      const spellCounter=oracle.match(/^Counter target (?:(noncreature|creature) )?spell\.$/);
+      const abilityCounter=oracle.match(/^Counter target (activated or triggered|triggered or activated|activated|triggered) ability\.$/);
+      const requested=subject.match(/^(?:can (?:i|you|they) (?:use|cast) this card to counter|can this card counter) (?:a |an )?(triggered ability|activated ability|noncreature spell|creature spell|spell)$/);
+      if((spellCounter||abilityCounter)&&requested){
+        const kind=requested[1],ability=kind.endsWith("ability");
+        if(spellCounter&&ability)return {title:"No — this card counters spells, not abilities",detail:"The current Oracle instruction targets a spell. An activated or triggered ability on the stack is not a spell; choose an effect that can target that ability instead.",citations:["112.1","113.1c","115.1a","701.6a"],cardSource:card};
+        if(abilityCounter&&!ability)return {title:"No — this card counters abilities, not spells",detail:"Its current Oracle instruction targets "+abilityCounter[1]+" abilities, not spells. A spell on the stack is a different kind of object.",citations:["112.1","113.1c","115.1a","701.6a"],cardSource:card};
+        if(abilityCounter&&ability){
+          const type=kind.split(" ")[0],allowed=abilityCounter[1].includes(type);
+          return {title:allowed?"Yes — it can target that kind of ability":"No — it targets a different kind of ability",detail:allowed?"A legal "+kind+" on the stack can be targeted. If this spell resolves with the target still legal and that ability can be countered, the ability is countered. Mana abilities that resolve immediately are not eligible.":"The current Oracle specifies "+abilityCounter[1]+" abilities, so a "+kind+" is not an eligible target.",citations:["113.1c","115.1a","608.2b","701.6a","605.3b","605.4a"],cardSource:card};
+        }
+        if(spellCounter&&!ability){
+          const restriction=spellCounter[1]||"";
+          if(kind==="spell"&&restriction)return {title:"Only a "+restriction+" spell",detail:"This Oracle instruction requires that target type. A spell of another type is not eligible. The actual target must remain legal and be counterable as this resolves.",citations:["115.1a","608.2b","701.6a"],cardSource:card};
+          const allowed=!restriction||kind===restriction+" spell";
+          return {title:allowed?"Yes — it can target that spell type":"No — that spell type is not an eligible target",detail:allowed?"If the target is legal as this spell resolves and can be countered, it is countered. This applies to a spell on the stack, not a permanent on the battlefield.":"The current Oracle requires a "+restriction+" spell, not a "+kind+".",citations:["112.1","115.1a","608.2b","701.6a","101.2"],cardSource:card};
+        }
+      }
+      const removal=oracle.match(/^(Destroy|Exile) target creature\.$/)||oracle.match(/^(Return) target creature to its owner's hand\.$/);
+      const wipe=oracle==="Destroy all creatures.";
+      if((removal||wipe)&&/^(?:can (?:i|you|they) (?:use|cast) this card (?:on|against) (?:an? )?indestructible creature|does this card (?:affect|work on) (?:an? )?indestructible creature|can this card (?:remove|kill|destroy) (?:an? )?indestructible creature)$/.test(subject)){
+        if(wipe||removal[1]==="Destroy")return {title:"It cannot destroy an indestructible creature",detail:oracle+" Indestructible prevents destruction. Indestructible itself does not make the creature an illegal target of a targeted destroy spell.",citations:["702.12b","701.8a","115.1a","608.2b"],cardSource:card};
+        // Do not equate exile or returning a creature with dying.
+        return {title:removal[1]==="Exile"?"Exile bypasses indestructible; it does not destroy":"Returning to hand bypasses indestructible; it does not destroy",detail:"Indestructible prevents destruction, not this Oracle instruction. If the creature is a legal target when the spell resolves, it can be moved out of the battlefield. That move is not dying.",citations:["702.12b","701.8a","700.4","608.2b"],cardSource:card};
+      }
+      if((removal||wipe)&&/^(?:does this card (?:affect|work on) (?:an? )?(?:creature with hexproof|hexproof creature)|can this card (?:target|affect) (?:an? )?(?:creature with hexproof|hexproof creature))$/.test(subject)){
+        if(wipe)return {title:"Hexproof does not prevent this nontargeting effect",detail:"This exact Oracle text does not target creatures. A creature with hexproof can therefore be affected; indestructible or another protection may still prevent its destruction.",citations:["702.11b","115.10a","702.12b"],cardSource:card};
+        return {title:"It depends on who controls the creature",detail:"This spell targets a creature. Hexproof prevents targeting by opponents' spells or abilities but not by its controller's own spells. The other target restrictions must also be satisfied.",citations:["702.11b","115.1a","608.2b"],cardSource:card};
+      }
+      return null;
+    }).filter(Boolean);
+    return answers.length===1?answers[0]:null;
+  }
+  // A known question slot can hold a one-word card title. The caller must
+  // confirm the entire capture against its unique exact-title catalog.
+  // No arbitrary single-word dictionary matches or fuzzy title invention.
+  function reviewedCardSubjects(question){
+    const pair=pairIntent(question);if(pair)return [pair.modifier,pair.source].filter(name=>name.length<=100&&!/^the (first|second|third|fourth|fifth) card$/i.test(name));
+    const q=String(question||"").trim().replace(/[?.!]+$/,"");
+    const patterns=[
+      /^(?:what does|how does) (.+?) (?:do|work)$/i,
+      /^explain (.+)$/i,
+      /^can (?:i|you|they) (?:use|cast) (.+?) to counter (?:a |an )?(?:triggered ability|activated ability|noncreature spell|creature spell|spell)$/i,
+      /^can (.+?) counter (?:a |an )?(?:triggered ability|activated ability|noncreature spell|creature spell|spell)$/i,
+      /^(?:does|can) (.+?) (?:affect|work on|target|remove|kill|destroy) (?:an? )?(?:indestructible creature|creature with hexproof|hexproof creature)$/i,
+      /^can (?:i|you|they) (?:use|cast) (.+?) (?:on|against) (?:an? )?indestructible creature$/i,
+      /^(?:can (?:i|you|they|my opponent|an opponent) respond (?:to|when) (?:i |you )?(?:tap|tapping)|does tapping) (.+?) for mana(?: use the stack)?$/i,
+      /^can (?:i|you|they) counter (.+?)'s mana ability$/i,
+      /^does (.+?) (?:double|add) (?:my |a |the |my opponent's )?(?:etb |death |dies )?triggers? (?:when|if) (?:a |an )?(?:legendary permanent|legendary creature|artifact|artifact creature|nonlegendary nonartifact creature) (?:enters|leaves|dies)(?: the battlefield)?$/i,
+      /^does (.+?) double (?:my |a |the )?cast triggers$/i,
+      /^do tokens (?:from|created by) (.+?) trigger (?:attack triggers|attacks abilities)$/i
+    ];
+    for(const pattern of patterns){
+      const match=q.match(pattern);
+      if(!match)continue;
+      const name=match[1].trim();
+      if(name.length>100||/^(?:i|you|they|my opponent|an opponent|it|this|that|these|this card|that card|these cards|the scanned cards?|the (?:first|second|third|fourth|fifth) card)$/i.test(name))return [];
+      return [name];
     }
-    return null;
+    return [];
+  }
+  function clarifyQuestion(kind,reply){
+    if(kind!=="apnap-turn")return null;
+    const phrase=String(reply||"").trim().toLowerCase().replace(/[’‘]/g,"'").replace(/[.?!]+$/,"");
+    const own=/^(?:(?:it is|it's|on) )?my turn$/.test(phrase);
+    const other=/^(?:(?:it is|it's|on) )?(?:my )?opponent's turn$/.test(phrase);
+    if(!own&&!other)return null;
+    return "My trigger and my opponent's trigger happen at the same time on "+(own?"my":"my opponent's")+" turn. Which resolves first?";
   }
   function cardOverviewIntent(question,cards=[]){
     const q=String(question||"").trim().toLowerCase().replace(/[?.!]+$/,"");
@@ -313,7 +625,7 @@
     const name=cards.length===1?String(cards[0].n||"").toLowerCase():"";
     return !!name&&[name,"what does "+name+" do","how does "+name+" work","explain "+name].includes(q);
   }
-  const resolvers = {reviewedCardQuestion,cardOverviewIntent,describedSpellEvents,describedSpellNames,describedSpellOrder,directRulesQuestion,guidesFor,targetState,passPriority,triggerOrder, gandalfTriggers, triggerGroups, targetCheck, interveningIf, activatedMana, supports};
+  const resolvers = {clarifyQuestion,reviewedCardSubjects,reviewedCardQuestion,cardOverviewIntent,describedSpellEvents,describedSpellNames,describedSpellOrder,directRulesQuestion,guidesFor,targetState,passPriority,triggerOrder, gandalfTriggers, triggerGroups, targetCheck, interveningIf, activatedMana, supports};
   if (typeof module === "object" && module.exports) module.exports = resolvers;
   else root.EvercraftRulesInteractions = resolvers;
 })(globalThis);

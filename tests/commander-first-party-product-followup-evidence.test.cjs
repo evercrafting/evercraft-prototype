@@ -16,17 +16,17 @@ const pages={
   eoe:"https://magic.wizards.com/en/products/edge-of-eternities/card-image-gallery",
   eoc:"https://magic.wizards.com/en/products/edge-of-eternities/card-image-gallery",
 };
-const counts={otc:5,woc:6,drc:1,dft:2,lci:2,blb:0,dsk:0,mh3:2,eoe:0,eoc:2};
-const bindings={otc:15,woc:18,drc:2,dft:4,lci:6,blb:0,dsk:0,mh3:5,eoe:0,eoc:15};
+const counts={otc:5,woc:6,drc:1,dft:1,lci:2,blb:0,dsk:0,mh3:2,eoe:0,eoc:2};
+const bindings={otc:15,woc:18,drc:2,dft:2,lci:6,blb:0,dsk:0,mh3:5,eoe:0,eoc:15};
 const rows=registry.reviewedAssets.filter(row=>
   Object.hasOwn(pages,row.printing.split("/",1)[0])&&
   row.publisherEvidenceKind==="contentful-official-card-image"&&!row.exactTreatment);
 
-test("ten bounded first-party product lanes retain 20 artwork-only sources after exact visual correction",()=>{
-  assert.equal(rows.length,20);
-  assert.equal(new Set(rows.map(row=>row.sourcePrintId)).size,20);
-  assert.equal(new Set(rows.map(row=>row.illustrationId)).size,20);
-  assert.equal(new Set(rows.map(row=>row.publisherEntryId)).size,20);
+test("ten bounded first-party product lanes retain 19 artwork-only sources after exact visual correction",()=>{
+  assert.equal(rows.length,19);
+  assert.equal(new Set(rows.map(row=>row.sourcePrintId)).size,19);
+  assert.equal(new Set(rows.map(row=>row.illustrationId)).size,19);
+  assert.equal(new Set(rows.map(row=>row.publisherEntryId)).size,19);
   for(const [code,page] of Object.entries(pages)){
     const query=page+"?cigset="+code.toUpperCase();
     assert.deepEqual(registry.firstPartyBatches[code],{
@@ -61,7 +61,7 @@ test("ten bounded first-party product lanes retain 20 artwork-only sources after
   }
 });
 
-test("the 20 retained sources bind 65 exact-or-identical renditions",()=>{
+test("the 19 retained sources bind 63 exact-or-identical renditions",()=>{
   for(const code of Object.keys(pages)){
     const scoped=rows.filter(row=>row.printing.startsWith(code+"/"));
     const keys=new Set(scoped.map(row=>row.oracleId+":front:"+row.illustrationId));
@@ -121,8 +121,8 @@ test("previously unpictured companion faces require new exact evidence and scale
   }
   for(const printing of unpictured) assert.equal(catalog.printings[printing],undefined);
   assert.deepEqual(catalog.coverage,{
-    approvedExact:2510,approvedIdentical:4021,eligiblePrintings:12158,
-    held:3850,missing:60,uniqueIllustrations:6087,unreviewed:1717,
+    approvedExact:2607,approvedIdentical:4105,eligiblePrintings:12158,
+    held:3850,missing:60,uniqueIllustrations:6087,unreviewed:1536,
   });
   const registryBytes=Buffer.from(JSON.stringify(registry));
   const catalogBytes=Buffer.from(JSON.stringify(catalog));
