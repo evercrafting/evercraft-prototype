@@ -1,3 +1,8 @@
+## Commander policy publisher — capture prerequisite (Dec 20)
+
+- Existing protected rules-data schedule gains read-only capture and archival of the actual reviewed official Commander candidate, using verified CR and observation receipts. The first-publication admission path is inert without an independently reviewed protected-main record of the exact scheduled artifact and both deployed compatible consumers. Existing production UI and engine are unchanged. No synthetic receipt or manual/push event can activate a policy.
+- Local publisher replay 10/10 and observer 9/9 pass. This is the prerequisite for the existing integrated Commander runtime candidate #696; it is not a second implementation and does not claim live Commander analysis. Verify the protected gate, actual scheduled candidate artifact and exact consumer releases before any activation.
+
 ## EverCraft 2.0 Social — live exact username discovery (#686 candidate)
 
 - Independent slice from current Home/Library/Status/New Releases/Cards shell: debounced verified exact username matching while typing, explicit QR/code/link lookup, abort and stale-generation protection, no duplicate submit, no automatic friend request. The current protected contract does not provide privacy-reviewed prefix discovery. Preserve existing request and status behavior; no Worker, schema or feature-gate change.
