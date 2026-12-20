@@ -17,6 +17,9 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
     const req=r.request(),cors={"access-control-allow-origin":"*","access-control-allow-methods":"GET, POST, OPTIONS","access-control-allow-headers":req.headers()["access-control-request-headers"]||"content-type, accept"};
     if(!["GET","HEAD","OPTIONS"].includes(req.method()))return r.abort();
     if(new URL(req.url()).origin===new URL(host.base).origin)return r.continue();
+    // This exact bundled Nykthos printing triggered a synthetic 503/CORS race in
+    // WebKit. Exercise the ordinary public read-only data request on live.
+    if(req.method()==="GET"&&req.url()==="https://api.scryfall.com/cards/ths/223/en")return r.continue();
     if(req.method()==="OPTIONS")return r.fulfill({status:204,headers:cors});
     // The optional refresh is unrelated to control geometry. Serve the exact
     // bundled snapshot as a valid no-new-version response, rather than an

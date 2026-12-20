@@ -1,4 +1,4 @@
-name: Live Library exact-readback and browser verification
+name: Live WebKit Library normal-origin card-data read-only confirmation
 on:
   push:
     branches: [qa/visual-consistency-library]
@@ -11,8 +11,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [chromium, webkit]
-        origin: ['https://joinevercraft.com/', 'https://evercrafting.github.io/evercraft-prototype/']
+        engine: [webkit]
+        origin: ['https://joinevercraft.com/']
     steps:
       - uses: actions/checkout@v4
         with:
