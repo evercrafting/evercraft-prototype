@@ -26,12 +26,12 @@ const routeJson=(route,data)=>route.fulfill({json:data,headers:{"Access-Control-
    executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox","--disable-dev-shm-usage","--disable-gpu","--disk-cache-size=1048576"]
  }));
  // Only this loopback fixture simulates an older complete packaged catalog.
- // Check fetch integrity against those real fixture bytes, not against the
+ // Check the explicit response-byte digest against those real fixture bytes, not against the
  // checked-in published bundle that intentionally contains this tested alias.
  const priorBytes=Buffer.from(JSON.stringify(before));
- const sri=bytes=>"sha256-"+createHash("sha256").update(bytes).digest("base64");
+ const digest=bytes=>createHash("sha256").update(bytes).digest("base64");
  const exactAppBytes=fs.readFileSync(path.join(__dirname,"..","app.js"));
- const fixtureAppBytes=Buffer.from(exactAppBytes.toString("utf8").replace(sri(exactBootstrapBytes),sri(priorBytes)));
+ const fixtureAppBytes=Buffer.from(exactAppBytes.toString("utf8").replace(digest(exactBootstrapBytes),digest(priorBytes)));
  const fixtureAppHash=createHash("sha256").update(fixtureAppBytes).digest("hex");
  const fixtureIndexBytes=Buffer.from(stripNetworkHints(fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8")
    .replace(/app\.js\?v=5\.0\.release-[a-f0-9]{64}/g,"app.js?v=5.0.release-"+fixtureAppHash)));
@@ -44,7 +44,7 @@ const routeJson=(route,data)=>route.fulfill({json:data,headers:{"Access-Control-
   await ctx.addInitScript(()=>Object.defineProperty(navigator,"standalone",{value:true}));
   // Production Pages crossed the old 4.5 s absolute deadline before its first
   // byte once the bounded registry grew beyond 2 MiB. Exercise the real cold
-  // bootstrap delay while keeping both integrity-pinned responses unchanged.
+  // bootstrap delay while keeping both digest-pinned responses unchanged.
   let delayedBootstrapRequests=0;
   await ctx.route(url=>url.origin===new URL(shell.base).origin&&
     /^\/data\/commander-artwork(?:-rights)?\.json$/.test(url.pathname),async route=>{
@@ -127,7 +127,7 @@ const routeJson=(route,data)=>route.fulfill({json:data,headers:{"Access-Control-
   assert.equal(await p.getByText("untrusted",{exact:false}).count(),0);
   assert(!seen.some(u=>u.includes("/art_crop/")&&u.includes(alias)),"only the approved identical rendition was requested");
   assert.equal(await originalCard.getAttribute("src"),pr.normal);
-  assert(delayedBootstrapRequests>=2,"both cold integrity-pinned artwork files crossed the retired 4.5 s deadline");
+  assert(delayedBootstrapRequests>=2,"both cold digest-pinned artwork files crossed the retired 4.5 s deadline");
   console.log(wk?"WebKit":"Chromium","published exact alias rendered on existing Decklist without movement; cached good data survives invalid newer response; exact foil and data retained");
  }finally{await browser.close();await shell.close();await deny.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

@@ -3733,51 +3733,65 @@ function setCommanderArtworkCatalog(verified){
   commanderArtworkCatalog=verified;
   refreshLoadedCommanderDecorations();
 }
-function commanderArtworkBoundedRead(response){
+async function commanderArtworkBoundedRead(response,expectedDigest=""){
   const encoded=/\b(?:br|gzip)\b/i.test(response.headers.get("Content-Encoding")||"");
   const advertised=Number(response.headers.get("Content-Length"));
   if(!response.ok||(Number.isFinite(advertised)&&advertised>(encoded?commanderArtworkEncodedLimit:commanderArtworkLimit)))
     return Promise.reject(new Error("Commander artwork data unavailable"));
-  return (async()=>{
-    if(!response.body?.getReader)throw Error("Commander artwork data stream unavailable");
-    const reader=response.body.getReader(),decoder=new TextDecoder("utf-8",{fatal:true});
-    let count=0,text="";
-    try{
-      for(;;){
-        const {value,done}=await reader.read();
-        if(done)break;
-        count+=value.byteLength;
-        if(count>commanderArtworkLimit)throw Error("Commander artwork data is too large");
-        text+=decoder.decode(value,{stream:true});
-      }
-      return JSON.parse(text+decoder.decode());
-    }finally{
-      reader.cancel().catch(()=>{});
+  if(!response.body?.getReader)throw Error("Commander artwork data stream unavailable");
+  const reader=response.body.getReader(),chunks=[];
+  let count=0;
+  try{
+    for(;;){
+      const {value,done}=await reader.read();
+      if(done)break;
+      count+=value.byteLength;
+      if(count>commanderArtworkLimit)throw Error("Commander artwork data is too large");
+      chunks.push(value);
     }
-  })();
+    const bytes=new Uint8Array(count);
+    let offset=0;
+    for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength}
+    if(expectedDigest){
+      const digest=new Uint8Array(await crypto.subtle.digest("SHA-256",bytes));
+      const actual=btoa(String.fromCharCode(...digest));
+      if(actual!==expectedDigest)throw Error("Commander artwork data integrity mismatch");
+    }
+    return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+  }finally{
+    reader.cancel().catch(()=>{});
+  }
 }
-async function fetchCommanderArtworkData(url,remote=false,integrity){
+async function fetchCommanderArtworkData(url,remote=false,digest=""){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),
     remote?commanderArtworkPublisherTimeout:commanderArtworkBootstrapTimeout);
   try{
     const response=await fetch(url,{signal:controller.signal,redirect:"error",credentials:remote?"omit":"same-origin",
-      ...(remote?{mode:"cors",cache:"no-store"}:{}),...(integrity?{integrity}:{})});
+      ...(remote?{mode:"cors",cache:"no-store"}:{})});
     if(remote&&response.url!==commanderArtworkPublished)throw Error("Unexpected commander artwork catalog origin");
-    return await commanderArtworkBoundedRead(response);
+    return await commanderArtworkBoundedRead(response,digest);
   }finally{clearTimeout(timer)}
 }
 let commanderArtworkRegistry, commanderArtworkCatalog, commanderArtworkStartup, commanderArtworkRefresh;
 let commanderArtworkStartupAt=0,commanderArtworkRefreshAt=0,commanderArtworkFallbackReady=false;
 async function loadCommanderArtworkBootstrap(){
-  const [rawRegistry,rawBundle]=await Promise.all([
-    fetchCommanderArtworkData("data/commander-artwork-rights.json?v=commander-art-v1-b85f77e1a21a2381b6408b1e",false,"sha256-uF934aIaI4G2QIseDDEK7MqFJBoIoUIna00iIV/n8HU="),
-    fetchCommanderArtworkData("data/commander-artwork.json?v=commander-art-v1-80454820343c599c073edce5",false,"sha256-gEVIIDQ8WZwHPtzluWYLuFEKaeiamMtOv9iwbSl/oSE=")
-  ]);
+  // Verify the decoded response bytes ourselves instead of relying on Fetch's
+  // optional `integrity` request member. That opaque browser boundary was the
+  // remaining difference between the passing fixture and the large, dynamically
+  // compressed live Pages responses whose canonical bytes matched the pins. Sequential reads also
+  // keep peak bootstrap memory inside one decoded envelope.
+  const rawRegistry=await fetchCommanderArtworkData(
+    "data/commander-artwork-rights.json?v=commander-art-v1-b85f77e1a21a2381b6408b1e",false,
+    "uF934aIaI4G2QIseDDEK7MqFJBoIoUIna00iIV/n8HU=");
+  const rawBundle=await fetchCommanderArtworkData(
+    "data/commander-artwork.json?v=commander-art-v1-80454820343c599c073edce5",false,
+    "gEVIIDQ8WZwHPtzluWYLuFEKaeiamMtOv9iwbSl/oSE=");
   const registry=validateCommanderArtworkRegistry(rawRegistry);
   const bundle=registry&&validateCommanderArtworkCatalog(rawBundle,registry,{bundled:true});
-  if(!bundle)return false;
+  if(!bundle)throw Error(registry?"Commander artwork catalog validation failed":"Commander artwork registry validation failed");
   commanderArtworkRegistry=registry;
   setCommanderArtworkCatalog(bundle);
+  delete document.documentElement.dataset.commanderArtworkBootstrap;
   try{
     // Reuse the existing persistent card-data snapshot store. Cache Storage
     // remains a fallback when browser storage settings block IndexedDB.
@@ -3795,7 +3809,12 @@ async function loadCommanderArtworkBootstrap(){
 function ensureCommanderArtworkCatalog(){
   if(!commanderArtworkRegistry&&!commanderArtworkStartup&&Date.now()-commanderArtworkStartupAt>=60000){
     commanderArtworkStartupAt=Date.now();
-    commanderArtworkStartup=loadCommanderArtworkBootstrap().catch(()=>false)
+    commanderArtworkStartup=loadCommanderArtworkBootstrap().catch(error=>{
+      document.documentElement.dataset.commanderArtworkBootstrap=/integrity/i.test(error?.message)?"integrity":
+        /registry validation/i.test(error?.message)?"registry":/catalog validation/i.test(error?.message)?"catalog":
+        error?.name==="AbortError"?"timeout":"transport";
+      return false;
+    })
       .finally(()=>{commanderArtworkStartup=null;commanderArtworkFallbackReady=true;refreshLoadedCommanderDecorations()});
     void commanderArtworkStartup.then(ok=>{if(ok)ensureCommanderArtworkCatalog()});
     return;

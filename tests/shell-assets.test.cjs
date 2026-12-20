@@ -153,10 +153,12 @@ test("commander artwork registry and bootstrap are exact, versioned shell assets
   for(const file of ["data/commander-artwork-rights.json","data/commander-artwork.json"]){
     const bytes=fs.readFileSync(path.join(root,file));
     const pin=file+"?v=commander-art-v1-"+createHash("sha256").update(bytes).digest("hex").slice(0,24);
-    const hash="sha256-"+createHash("sha256").update(bytes).digest("base64");
+    const digest=createHash("sha256").update(bytes).digest("base64");
+    const hash="sha256-"+digest;
     assert.deepEqual(Array.from(workerAssets(worker).filter(v=>v.split("?")[0]===file)),[pin]);
     assert.equal(integrity[pin],hash);
-    assert(app.includes('fetchCommanderArtworkData("'+pin+'",false,"'+hash+'")'),"the app pins the same authority even before a worker controls startup");
+    assert(app.includes('"'+pin+'"')&&app.includes('"'+digest+'"'),
+      "the app independently pins the same authority even before a worker controls startup");
   }
   assert.match(worker,/const executable=pinnedCommanderArtwork\|\|/,"warm clients keep data policy in their exact shell");
 });
