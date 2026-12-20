@@ -82,7 +82,7 @@ const tonal="rgb(41, 42, 44)",active="rgb(56, 57, 59)",clear="rgba(0, 0, 0, 0)",
     await choices.first().click();await scratch.locator("#ndsel").getByText("Gandalf the White",{exact:true}).waitFor();assert(await commit.isEnabled());
    });
    await scratch.getByRole("button",{name:"Close",exact:true}).click();await scratch.waitFor({state:"detached"});
-   await page.goto(host.base+"#/tools");await page.getByRole("link",{name:/Ask a Rules Question/}).click();
+   await page.goto(host.base+"#/tools");await page.getByRole("link",{name:"Rules & Interactions",exact:true}).click();
    const rules=page.locator(".tool-workspace-ask"),scan=rules.getByRole("button",{name:"Scan Card",exact:true}),upload=rules.locator(".racts label.upl"),ask=rules.getByRole("button",{name:"Ask",exact:true});
    await scan.waitFor();const askBefore=await paint(ask);
    await compare("rules-utility",[scan,upload,ask],async()=>{
