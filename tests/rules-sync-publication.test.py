@@ -23,6 +23,10 @@ case "$1" in
   */refresh-rules.py)
    printf '%s' 'fresh-rules' > "$2"
    [ "$CR_FAIL" != 1 ];;
+  */commander-dec14-capture.py)
+   mkdir -p "$2"
+   printf "%s" fixture > "$2/commander-observation.json"
+   [ "$CAPTURE_FAIL" != 1 ];;
   */rules-sync-status.py)
    printf '%s' 'fresh-status' > "$3"
    [ "$STATUS_FAIL" != 1 ];;
@@ -40,8 +44,8 @@ OLD_STATUS = json.dumps({"sha256": "a" * 64, "effective": "November 6, 2026",
 
 
 class RulesSyncPublicationTests(unittest.TestCase):
-    def exercise(self, *, cr=0, fmt=0, status=0, previous=True, corrupt=False, commander=None):
-        shell = textwrap.dedent(WORKFLOW.read_text().rsplit("        run: |\n", 1)[1])
+    def exercise(self, *, cr=0, fmt=0, status=0, previous=True, corrupt=False, commander=None, event="workflow_dispatch", capture_fail=0, manifest=False):
+        shell = textwrap.dedent(WORKFLOW.read_text().rsplit("        run: |\n", 1)[1].split("\n      - name:",1)[0])
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             checkout, remote, mocks, runner = [root / name for name in ("repo", "remote", "bin", "runner")]
@@ -50,6 +54,9 @@ class RulesSyncPublicationTests(unittest.TestCase):
             stub = mocks / "python3"
             stub.write_text(STUB)
             stub.chmod(0o755)
+            node = mocks / "node"
+            node.write_text('#!/bin/bash\nset -eu\ncase "$1" in\n */commander-dec14-stage-candidate.mjs) printf "%s" fixture > "$2/registry.json"; printf "%s" fixture > "$2/candidate-receipt.json";;\n *) exit 1;;\nesac\n')
+            node.chmod(0o755)
             subprocess.run(["git", "init", "--quiet", "--bare", remote], check=True)
             subprocess.run(["git", "init", "--quiet", "--initial-branch=main", checkout], check=True)
 
@@ -80,6 +87,9 @@ class RulesSyncPublicationTests(unittest.TestCase):
                 (checkout / name).parent.mkdir(parents=True, exist_ok=True)
                 (checkout / name).write_text(value)
             (checkout / "rules5.json").write_text('{"effective":"November 6, 2026"}')
+            if manifest:
+                (checkout / "docs").mkdir(exist_ok=True)
+                (checkout / "docs/commander-first-admission.json").write_text("{}")
             git("add", ".")
             git("commit", "--quiet", "-m", "Prior rules")
             before = git("rev-parse", "HEAD")
@@ -88,15 +98,32 @@ class RulesSyncPublicationTests(unittest.TestCase):
 
             import sys
             env = dict(os.environ, PATH=f"{mocks}{os.pathsep}{os.environ['PATH']}", RUNNER_TEMP=str(runner),
-                       REAL_PYTHON=sys.executable, CR_FAIL=str(cr), FORMAT_FAIL=str(fmt), STATUS_FAIL=str(status))
+                       REAL_PYTHON=sys.executable, CR_FAIL=str(cr), FORMAT_FAIL=str(fmt), STATUS_FAIL=str(status),
+                       GITHUB_EVENT_NAME=event, GITHUB_SHA=before, GITHUB_RUN_ID="123", CAPTURE_FAIL=str(capture_fail))
             run = subprocess.run(["bash", "-c", shell], cwd=checkout, env=env, capture_output=True, text=True)
             ref = git("ls-remote", "origin", "refs/heads/rules-data")
             after = ref.split()[0] if ref else None
             if commander == "valid" and after and after != before:
                 self.assertEqual(git("rev-parse", f"{before}:commander"),
                                  git("rev-parse", f"{after}:commander"))
+            candidate = runner / "commander-candidate"
+            if event == "schedule" and previous and not any((corrupt, commander, cr, fmt, status, capture_fail)):
+                self.assertTrue((candidate / "candidate-receipt.json").exists(), run.stderr)
+                self.assertIn("not activated", run.stdout)
+            else:
+                self.assertFalse(candidate.exists(), run.stderr)
+            if after and commander is None:
+                self.assertNotIn("commander", git("ls-tree", "--name-only", after).splitlines())
             actual = {name: git("show", f"{after}:{name}") for name in old} if after else None
             return run, before, after, actual
+
+    def test_scheduled_capture_without_protected_admission_never_changes_commander(self):
+        for options in ({}, {"capture_fail": 1}, {"manifest": True}, {"fmt": 1}, {"cr": 1}):
+            with self.subTest(options=options):
+                run, _, _, _ = self.exercise(event="schedule", **options)
+                self.assertEqual(run.returncode, 1 if options.get("fmt") or options.get("cr") else 0, run.stderr)
+                if options.get("manifest"):
+                    self.assertIn("No policy is activated", run.stdout)
 
     def test_success_updates_all_artifacts(self):
         run, before, after, actual = self.exercise()

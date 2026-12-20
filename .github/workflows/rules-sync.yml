@@ -11,13 +11,19 @@ on:
       - scripts/refresh-rules.py
       - scripts/rules-sync-status.py
       - scripts/observe-format-sources.py
+      - scripts/commander-policy/**
+      - commander-policy/v1/**
       - tests/format-source-observation.test.py
       - tests/rules-sync-publication.test.py
       - docs/format-observation-baseline.json
+      - docs/commander-first-admission.json
       - rules-interactions.js
 
 permissions:
   contents: read
+  actions: read
+  pull-requests: read
+  statuses: read
 
 concurrency:
   group: evercraft-official-rules
@@ -28,7 +34,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     environment: evercraft-rules-data-publisher
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: Configure dedicated rules-data publisher SSH identity
@@ -52,6 +58,8 @@ jobs:
           python3 tests/format-source-observation.test.py
           python3 tests/rules-sync-publication.test.py
       - name: Validate and publish the rules snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           ref=refs/heads/rules-data
@@ -168,6 +176,54 @@ jobs:
               raise SystemExit("Refusing to re-emit an unverified previous rules pair")
           PY
           fi
+          # Stage the first reviewed Commander candidate only from a genuine
+          # scheduled source check. This is input for the exact two-consumer
+          # compatibility gate, not permission to write a Commander seal.
+          if [ "${GITHUB_EVENT_NAME:-}" = schedule ] && [ -n "$previous" ] &&
+             [ -z "$commander_tree" ] && [ "$observation_verified" -eq 1 ] && [ "$cr_verified" -eq 1 ]; then
+            candidate="$RUNNER_TEMP/commander-candidate"
+            rm -rf "$candidate"
+            if timeout 110s python3 scripts/commander-policy/commander-dec14-capture.py "$candidate" \
+               scripts/commander-policy/commander-announced-20261214.json scripts/commander-policy \
+               scripts/commander-policy/commander-dec14-catalog-identities.json &&
+               node scripts/commander-policy/commander-dec14-stage-candidate.mjs "$candidate" \
+               scripts/commander-policy/commander-observed-20261214.json "$snapshot" "$status" "$format" \
+               "$previous" "$GITHUB_SHA" "$GITHUB_RUN_ID"; then
+              cp "$snapshot" "$candidate/comprehensive.json"
+              cp "$status" "$candidate/comprehensive-status.json"
+              cp "$format" "$candidate/format-observation.json"
+              echo '::notice::Exact reviewed Commander candidate is staged for protected compatibility validation; not activated.'
+              # Only a separately reviewed protected-main record may admit an
+              # earlier successful scheduled artifact. The fresh candidate is
+              # evidence of current source semantics, not its own admission.
+              manifest=docs/commander-first-admission.json
+              if [ -f "$manifest" ]; then
+                admission_metadata="$RUNNER_TEMP/commander-admission-metadata"
+                archived="$RUNNER_TEMP/commander-admission-archive"
+                admitted="$RUNNER_TEMP/commander-admitted"
+                prior_status="$RUNNER_TEMP/previous-commander-cr-status.json"
+                git show "$previous:status.json" > "$prior_status"
+                if timeout 95s python3 scripts/commander-policy/load-commander-admission.py "$manifest" "$admission_metadata" "$archived" &&
+                   candidate_predecessor="$(python3 -c 'import json,sys,re; s=json.load(open(sys.argv[1]))["predecessor"]; assert re.fullmatch("[a-f0-9]{40}",s); print(s)' "$archived/candidate-receipt.json")" &&
+                   git fetch --deepen=40 origin "$previous" &&
+                   git merge-base --is-ancestor "$candidate_predecessor" "$previous" &&
+                   node scripts/commander-policy/commander-first-admission.mjs "$manifest" "$admission_metadata" "$archived" "$candidate" \
+                   scripts/commander-policy/commander-observed-20261214.json "$baseline" "$prior_status" "$snapshot" "$status" "$format" "$previous" "$admitted"; then
+                  commander_tree="$(
+                    for name in comprehensive.json registry.json seal.json; do
+                      printf '100644 blob %s\t%s\n' "$(git hash-object -w "$admitted/$name")" "$name"
+                    done | git mktree
+                  )"
+                  echo '::notice::Exact first Commander publication admitted; immutable ref readback still required.'
+                else
+                  echo '::warning::Commander first-publication admission could not be verified. No policy is activated.'
+                fi
+              fi
+            else
+              rm -rf "$candidate"
+              echo '::warning::Commander candidate could not be verified. Independent Comprehensive Rules and format observation continue.'
+            fi
+          fi
           blob="$(git hash-object -w "$snapshot")"
           status_blob="$(git hash-object -w "$status")"
           tree="$(
@@ -196,3 +252,11 @@ jobs:
             echo "::error::Official format source verification incomplete; see observer warnings and retained receipts."
           fi
           [ "$cr_verified" -eq 1 ] && [ "$observation_verified" -eq 1 ]
+      - name: Preserve exact scheduled Commander candidate for release acceptance
+        if: success() && github.event_name == 'schedule'
+        uses: actions/upload-artifact@v4
+        with:
+          name: commander-reviewed-candidate-${{ github.run_id }}
+          path: ${{ runner.temp }}/commander-candidate/
+          if-no-files-found: ignore
+          retention-days: 7
