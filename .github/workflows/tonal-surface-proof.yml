@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 2ec6ed11d6d31b166545be601874e3ea2048b90e
+          ref: 816d396340da424547fb623923942ab67586ce44
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -31,11 +31,12 @@ jobs:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "2ec6ed11d6d31b166545be601874e3ea2048b90e"
-          test "$(git rev-parse HEAD^{tree})" = "0363bf4e9b7499555a1a35dff4795345cf44caac"
+          test "$(git rev-parse HEAD)" = "816d396340da424547fb623923942ab67586ce44"
+          test "$(git rev-parse HEAD^{tree})" = "103b661f7c0778e43f944fdf0490a5c755e23257"
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/tonal-proof/node_modules/playwright"
           export EVERCRAFT_PNGJS="$RUNNER_TEMP/tonal-proof/node_modules/pngjs"
           export EVERCRAFT_STABILITY_SHOTS="$RUNNER_TEMP/tonal-shots"
+          export EVERCRAFT_QA_SHOTS="$RUNNER_TEMP/tonal-shots"
           mkdir -p "$EVERCRAFT_STABILITY_SHOTS"
           node scripts/update-shell-integrity.cjs --check
           node tests/decklist-search-stability.browser.cjs
