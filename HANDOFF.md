@@ -1,3 +1,12 @@
+## Status Indicators — protected frontend release preparation (not published)
+
+- Existing #642 branch: owner authorized Status-only final release after genuine authenticated live backend acceptance passed all 39 checks with verified zero test residue. The current artwork baseline is preserved.
+- Enabled candidate remains held in draft pending exact installed mobile-browser, shell integrity, security and rollback checks. Group roster reuses only the existing checked friendship projection; membership alone never grants presence.
+- Synthetic browser coverage now examines the branded and legacy install origins, manual modes, peer withdrawal/reconnect, invalid projection, and group roster. Synthetic evidence is not genuine signed-in UI or physical-device acceptance. Publish only via the protected exact Pages release after required tests and verify both served origins and ordinary signed-in behavior.
+
+## Status Indicators checked client (#642) — held
+Reconcile the existing default-off Status Indicators client on the newer product shell (including the protected C20 artwork catalog) without reverting unrelated notification, card-data, artwork, or saved-deck behavior. Six reviewed modules/test remain byte-identical; app and CSS use only the approved status-sheet and badge additions. The shell manifest pins the exact checked modules and updated assets. Focused lifecycle and syntax checks passed; exact current-candidate browser, installed update/rollback, authenticated acceptance and protected production release remain required. The isolated rollback rehearsal caught an outgoing-client Social module cache miss falling through to newer network bytes; reuse the existing recovery handoff guard and permanently exercise old-client pinned bytes, unpinned refusal, and current-client fallback. Do not enable Status or publish from this checkpoint.
+
 ## Commander 2020 artwork · #558 / #664
 Use the dedicated first-party gallery to extend exact standard C20 art from the protected catalog. The shared Ikoria media folder does not authorize Godzilla variants. Twenty canonical sources and eight same-illustration reprints raise coverage to 1,974 / 12,158 while retaining all prior exact bindings and full-card fallbacks. Verify release evidence and unattended publisher separately. See [artwork policy](docs/COMMANDER-ARTWORK-RIGHTS.md).
 
