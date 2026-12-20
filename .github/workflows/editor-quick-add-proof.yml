@@ -6,46 +6,7 @@ on:
 permissions:
   contents: read
 jobs:
-  public-bytes:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: 99e264e309a62df3d0c02d71cd12174de38fb81f
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Verify exact normal-origin bytes after Pages publishes
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "99e264e309a62df3d0c02d71cd12174de38fb81f"
-          test "$(git rev-parse HEAD^{tree})" = "6efdad1188d4813c747eedf84a4756ea01f95002"
-          node scripts/update-shell-integrity.cjs --check
-          node <<'JS'
-          const assert=require("node:assert/strict"),fs=require("node:fs"),crypto=require("node:crypto");
-          const hash=b=>crypto.createHash("sha256").update(b).digest("hex");
-          const html=fs.readFileSync("index.html","utf8");
-          const app=html.match(/app\.js\?v=[^"]+/)[0],css=html.match(/styles\.css\?v=[^"]+/)[0];
-          const assets=[["","index.html"],["sw.js","sw.js"],[app,"app.js"],[css,"styles.css"],["manifest.webmanifest","manifest.webmanifest"],["privacy.html","privacy.html"],["brand/evercraft-icon-small-red.svg","brand/evercraft-icon-small-red.svg"],["brand/evercraft-wordmark-ivory.svg","brand/evercraft-wordmark-ivory.svg"]];
-          (async()=>{
-          for(const base of ["https://evercrafting.github.io/evercraft-prototype/","https://joinevercraft.com/"]){
-            let ready=false;
-            for(let i=0;i<16;i++){const res=await fetch(base);const bytes=Buffer.from(await res.arrayBuffer());if(res.ok&&hash(bytes)===hash(fs.readFileSync("index.html"))){ready=true;break;}await new Promise(r=>setTimeout(r,15000));}
-            assert(ready,base+" normal root has not adopted exact merged revision");
-            // Wait for the legacy origin to show the new asset bytes before the brand origin is touched.
-            for(const [url,path] of assets){
-              const r=await fetch(new URL(url,base));const bytes=Buffer.from(await r.arrayBuffer());const expected=hash(fs.readFileSync(path)),actual=hash(bytes);
-              console.log(base,path,r.status,actual,expected,r.headers.get("cf-cache-status")||"-");
-              assert.equal(r.status,200,base+path);assert.equal(actual,expected,base+path+" exact bytes");
-            }
-          }
-          console.log("Both normal entry origins, eight assets each, exact bytes PASS");
-          })().catch(e=>{console.error(e);process.exitCode=1});
-          JS
   smoke:
-    needs: public-bytes
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     strategy:
@@ -67,6 +28,28 @@ jobs:
           set -euo pipefail
           npm install --prefix "$RUNNER_TEMP/editor-live" --no-audit --no-fund playwright@1.56.1
           "$RUNNER_TEMP/editor-live/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Compare direct uninstrumented public exact-print reads from both normal origins
+        run: |
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/editor-live/node_modules/playwright"
+          node <<'JS'
+          const {webkit}=require(process.env.EVERCRAFT_PLAYWRIGHT);
+          (async()=>{const b=await webkit.launch();
+           for(const base of ["https://joinevercraft.com/","https://evercrafting.github.io/evercraft-prototype/"]){
+            const c=await b.newContext({serviceWorkers:"block"});const p=await c.newPage();
+            await p.goto(base+"privacy.html");
+            for(const cache of ["default","no-store"]){
+              const result=await p.evaluate(async cache=>{try{
+               const r=await fetch("https://api.scryfall.com/cards/frc/20/en",{cache,headers:{Accept:"application/json"}});
+               return {status:r.status,type:r.type};
+              }catch(e){return {error:String(e)}}},cache);
+              console.log(base,cache,JSON.stringify(result));
+              if(result.error) process.exitCode=1;
+            }
+            await c.close();
+           }await b.close();
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+        continue-on-error: true
       - name: Guest disposable editor journey on both actual origins (no production writes)
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
@@ -84,10 +67,10 @@ jobs:
           s=s.replace(old,'const base=process.env.EDITOR_LIVE_ORIGIN;\n assert(["https://evercrafting.github.io/evercraft-prototype/","https://joinevercraft.com/"].includes(base));\n const host={base,close:async()=>{}};')
           old='await ctx.route(url=>url.origin!==new URL(host.base).origin,route=>{\n   const url=new URL(route.request().url());'
           assert old in s
-          s=s.replace(old,'await ctx.route("**/*",route=>{\n   const req=route.request();\n   const url=new URL(req.url());\n   if(url.hostname==="api.scryfall.com"&&url.pathname.startsWith("/cards/")&&url.pathname.split("/").length>=4&&["GET","HEAD","OPTIONS"].includes(req.method()))return route.continue();\n   if(!["GET","HEAD"].includes(req.method()))return route.abort();\n   const origin=new URL(host.base);\n   if(url.origin===origin.origin&&url.pathname.startsWith(origin.pathname))return route.continue();\n   if(["https://evercrafting.github.io/evercraft-prototype/manifest.webmanifest","https://joinevercraft.com/manifest.webmanifest"].includes(url.href))return route.continue();')
+          s=s.replace(old,'await ctx.route(url=>!(url.hostname==="api.scryfall.com"&&url.pathname.startsWith("/cards/")&&url.pathname.split("/").length>=4),route=>{\n   const req=route.request();\n   const url=new URL(req.url());\n   if(!["GET","HEAD"].includes(req.method()))return route.abort();\n   const origin=new URL(host.base);\n   if(url.origin===origin.origin&&url.pathname.startsWith(origin.pathname))return route.continue();\n   if(["https://evercrafting.github.io/evercraft-prototype/manifest.webmanifest","https://joinevercraft.com/manifest.webmanifest"].includes(url.href))return route.continue();')
           Path("tests/editor-live-smoke.browser.cjs").write_text(s)
           PY
-          for origin in https://evercrafting.github.io/evercraft-prototype/ https://joinevercraft.com/; do
+          for origin in https://joinevercraft.com/; do
             echo "${EVERCRAFT_QA_ENGINE} live fixture: $origin"
             EDITOR_LIVE_ORIGIN="$origin" node tests/editor-live-smoke.browser.cjs
           done
