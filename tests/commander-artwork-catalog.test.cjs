@@ -205,13 +205,14 @@ test("a corrected pinned package cannot resurrect earlier framed artwork from th
       return !!approved&&stale===null;
     }
   `,ctx);
-  const stale=structuredClone(rawCatalog);
-  const correction=rawRights.visualRejectedAssets[0];
-  const k=correction.asset.oracleId+":front:"+correction.asset.illustrationId;
-  stale.assets[k]=correction.asset;
-  stale.printings[correction.sourcePrintId]=k;
-  stale.coverage.approvedExact++;stale.coverage.unreviewed--;
-  assert(verify(JSON.stringify(rawRights),JSON.stringify(rawCatalog),JSON.stringify(stale)));
+  for(const correction of rawRights.visualRejectedAssets){
+    const stale=structuredClone(rawCatalog);
+    const k=correction.asset.oracleId+":front:"+correction.asset.illustrationId;
+    stale.assets[k]=correction.asset;
+    stale.printings[correction.sourcePrintId]=k;
+    stale.coverage.approvedExact++;stale.coverage.unreviewed--;
+    assert(verify(JSON.stringify(rawRights),JSON.stringify(rawCatalog),JSON.stringify(stale)),correction.printing);
+  }
 });
 
 test("exact visual binding correction rejects stale color alias while preserving the source",()=>{
