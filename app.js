@@ -9198,6 +9198,16 @@ function jumpToAnalysis(section){
   target.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
 }
 I.analysisbracket=()=>jumpToAnalysis("bracket");
+// Section jumps are in-screen actions, not routes: preserve browser history
+// and the current saved analysis while exposing its existing evidence.
+I["analysis-section"]=(data)=>{if(["analysis-scores","analysis-plan","bracket","analysis-history"].includes(data.section))jumpToAnalysis(data.section);};
+function analysisWorkspaceNavigation(modern,hasHistory){
+  const sections=[...(modern?[["analysis-scores","Performance",m.bars],["analysis-plan","Composition",m.grid]]:[]),["bracket","Bracket",m.book],...(hasHistory?[["analysis-history","History",m.clock||m.bars]]:[])];
+  return '<nav class="analysis-workspace-nav" aria-label="Analysis sections">'+sections.map(([id,label,icon])=>
+    '<button type="button" class="ec-analysis-jump" data-a="analysis-section" data-section="'+id+'">'+icon+'<span>'+label+'</span></button>'
+  ).join("")+'</nav>';
+}
+
 const analysisComponentRoles={
   plan:["token","doubler","payoff","finisher","anthem","drain","altwin"],
   flow:["draw","tutor"],mana:["ramp"],interaction:["removal","counter","protection","wipe","wipe1","stax"],
@@ -9718,7 +9728,8 @@ function yd(){
     '<div class="analysis-meta"><p class="evald">'+run.count+' cards analyzed <span aria-hidden="true">·</span> <span class="when">'+o(Oe(run.at))+'</span></p>'+
     '<div class="analysis-completion" id="analysis-completion" role="status">'+completion+'</div></div>'+
     (a.incomplete?'<p class="analysis-coverage">Card data was incomplete for this run.</p>':"")+'</section>';
-  return header+'<main class="screen analysis-screen">'+hero+
+  return header+'<main class="screen analysis-screen ec2-analysis">'+hero+
+    analysisWorkspaceNavigation(!!a.engine,(deck.runs||[]).some(saved=>saved?.manual===true))+
     (a.engine?analysisInsights(run,a)+analysisSnapshot(a,run,deck,strategy.roles):Ii(a))+strategy.synergies+
     (a.engine?md(a):'<section class="sec"><h2 class="h3">Five parts of the score</h2>'+aa.map(function(l){var c=a.sections[l[0]];return'<div class="psec box"><div class="ph"><b>'+l[1]+'</b><span class="n">'+c.v.toFixed(1)+'<small>/20</small></span></div><div class="pbar"><i style="width:'+c.v*5+'%"></i></div><p>'+o(c.finding)+"</p><details><summary>Evidence</summary>"+wd(a,l[0])+"</details></div>"}).join("")+'</section><section class="sec"><h2 class="h3">Mana</h2>'+jr(a.lands,"anlands")+'<p class="credit">About '+a.rec+" effective lands suits an average mana value of "+a.avg.toFixed(2)+'.</p></section><section class="sec" id="bracket"><h2 class="h3" tabindex="-1">Why Bracket '+a.bracket+'?</h2><ul class="why2">'+a.bwhy.map(function(l){return"<li>"+o(l)+"</li>"}).join("")+a.missing.map(function(l){return'<li class="warn">'+o(l)+" The bracket is marked Incomplete.</li>"}).join("")+"</ul>"+(a.gc.length?'<div class="gcrow">'+a.gc.map(function(l){var c=rt.filter(function(u){return u.n===l})[0];return c?'<button data-card="'+c.s+'" data-ctx="gc" aria-label="Open '+o(l)+'">'+be(c)+'<span class="gccap">GC \xB7 '+o(l.split(",")[0])+"</span></button>":""}).join("")+"</div>":"")+'<p class="credit"><a class="link bracket-guide-link" href="#/guide/brackets">Commander Brackets Guide</a> \xB7 combos from Commander Spellbook, checked '+o(N.combosChecked)+" for the bundled cards.</p></section>")+analysisHistory(deck)+(a.engine?.scoreEvidence?.parts?.length?'<div class="analysis-feedback-slot"><button type="button" class="link analysis-feedback-entry" data-a="analysisfeedback"'+(ot.running||analysisReveal?.id===deck.id?' disabled':"")+'>Give analysis feedback</button></div>':"")+'</main>';
 }

@@ -6505,3 +6505,63 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
   .tools-hub .tools-tile-arrow{grid-column:3;grid-row:1}
   .tools-hub .tools-tile-icon{grid-column:1;grid-row:1;width:46px;height:46px}
 }
+
+
+/* EverCraft 2.0 · analysis workspace. All values/evidence come from the
+   manually saved run. Never restyle or replace the animated score fire. */
+.analysis-screen.ec2-analysis{
+  --ec2-analysis-gap:12px;--ec2-analysis-panel:var(--bg2)
+}
+.ec2-analysis .analysis-workspace-nav{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;
+  margin:0 12px 14px;padding:5px;background:var(--ec2-analysis-panel);
+  border:1px solid var(--line);border-radius:14px
+}
+.ec2-analysis .ec-analysis-jump{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  min-block-size:52px;min-inline-size:0;padding:5px 2px;color:var(--text);
+  background:transparent;border:0;border-radius:9px;font-size:11px;font-weight:630
+}
+.ec2-analysis .ec-analysis-jump svg{height:18px;width:18px;flex:none}
+.ec2-analysis .ec-analysis-jump:is(:hover,:active){background:var(--raise)}
+.ec2-analysis .ec-analysis-jump:focus-visible{outline:2px solid var(--text);outline-offset:-2px}
+.ec2-analysis #analysis-insights{
+  margin:0 12px 14px;padding:12px;background:var(--ec2-analysis-panel);
+  border:1px solid var(--line);border-radius:14px
+}
+.ec2-analysis #analysis-insights .analysis-insight-lines{gap:8px;border:0;padding:0 0 9px}
+.ec2-analysis #analysis-insights .analysis-insight-lines>div{
+  padding:10px;border:1px solid var(--line);background:rgba(var(--bg-rgb),.6);border-radius:10px
+}
+.ec2-analysis #analysis-insights .analysis-insight-lines>div:first-child{border-color:color-mix(in srgb,var(--ec-state-success) 34%,var(--line))}
+.ec2-analysis #analysis-insights .analysis-insight-lines dd{font-weight:670;line-height:1.2}
+.ec2-analysis #analysis-scores .analysis-breakdown .analysis-component-grid{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:start
+}
+.ec2-analysis #analysis-scores .analysis-breakdown .analysis-component{
+  border:1px solid var(--line);background:var(--ec2-analysis-panel);border-radius:12px;overflow:hidden
+}
+.ec2-analysis #analysis-scores .analysis-breakdown .analysis-component[data-signal=strength]{border-color:color-mix(in srgb,var(--ec-state-success) 45%,var(--line))}
+.ec2-analysis #analysis-scores .analysis-breakdown .analysis-component[data-signal=review]{border-color:#8e7650}
+.ec2-analysis #analysis-scores .analysis-component>summary{
+  padding:11px;gap:6px;min-height:66px
+}
+.ec2-analysis #analysis-scores .analysis-component>summary:focus-visible{outline:2px solid var(--text);outline-offset:-3px}
+.ec2-analysis #analysis-scores .analysis-component>summary meter{height:8px}
+.ec2-analysis #analysis-scores .analysis-component>summary strong{font-variant-numeric:tabular-nums}
+.ec2-analysis #analysis-scores .analysis-component-detail{padding:0 11px 11px}
+.ec2-analysis #analysis-scores .analysis-component[open]{grid-column:1/-1}
+.ec2-analysis #analysis-plan .analysis-snapshot-panel{border-radius:12px;background:var(--ec2-analysis-panel)}
+@media(min-width:360px){
+  .ec2-analysis #analysis-scores .analysis-breakdown .analysis-component-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:650px){
+  body.chrome #app:has(>main.ec2-analysis){max-width:min(100%,1120px)}
+  .analysis-screen.ec2-analysis{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start;align-content:start}
+  .analysis-screen.ec2-analysis>*{grid-column:1/-1;min-width:0}
+  .ec2-analysis #analysis-scores{grid-column:1;padding-inline:16px 0}
+  .ec2-analysis #analysis-plan{grid-column:2;padding-inline:0 16px}
+  .ec2-analysis #analysis-insights{margin:0 16px}
+  .ec2-analysis .analysis-workspace-nav{margin:0 16px}
+  .ec2-analysis .ec-analysis-jump{flex-direction:row;gap:7px;font-size:13px;min-height:48px}
+}
