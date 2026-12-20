@@ -169,7 +169,13 @@ test("44 new clean exact archival faces require separately verified matching pub
     assert((batch.publisherEvidenceUrls||[batch.publisherEvidenceUrl]).includes(row.publisherEvidenceUrl));
     assert.equal(catalog.printings[row.sourcePrintId],row.oracleId+":front:"+row.illustrationId);
   }
-  for(const id of Object.keys(unsuitable))assert.equal(catalog.printings[id],undefined);
+  for(const id of Object.keys(unsuitable)){
+    if(id==="8a30fe7c-3c6b-4d05-adb7-9f87df29cd3b"){
+      assert.equal(catalog.printings[id],"a34b7416-cfe3-4a1e-a8c1-a3056b747519:front:2f24da4d-3bdd-4bbc-95bc-4bafbce23f50");
+      assert(registry.reviewedAssets.some(row=>row.printing==="chk/175"&&
+        `${row.oracleId}:front:${row.illustrationId}`===catalog.printings[id]));
+    }else assert.equal(catalog.printings[id],undefined);
+  }
 });
 
 test("42 explicitly corrected framed sources and all 44 former bindings remain intact-card fallback",()=>{
@@ -184,5 +190,5 @@ test("42 explicitly corrected framed sources and all 44 former bindings remain i
     assert.equal(oldBindings[row.sourcePrintId],key);
   }
   for(const id of Object.keys(oldBindings))assert.equal(catalog.printings[id],undefined);
-  assert.deepEqual(catalog.coverage,{approvedExact:2510,approvedIdentical:4021,eligiblePrintings:12158,held:3850,missing:60,uniqueIllustrations:6087,unreviewed:1717});
+  assert.deepEqual(catalog.coverage,{approvedExact:2608,approvedIdentical:4106,eligiblePrintings:12158,held:3850,missing:60,uniqueIllustrations:6087,unreviewed:1534});
 });

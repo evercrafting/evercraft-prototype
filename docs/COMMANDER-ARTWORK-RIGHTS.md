@@ -952,3 +952,38 @@ the active shell, its exact rollback shell, saved decks, selected printings or
 verified artwork metadata. Candidate installation remains atomic and fails
 closed if storage is still unavailable. This reserves measured installation
 headroom without weakening integrity, last-good rollback or offline launch.
+
+### Exact first-party Gatherer archive batch — Dec 20, 2026 CT
+
+Continue from the protected 6,531-printing release. For original Magic cards
+whose historical product pages predate a usable bounded image gallery, the
+publisher's current Gatherer record provides a first-party exact-card record,
+not blanket set permission. The compiler permits only the explicitly bounded
+original sets listed in its archival table. Every reviewed source must match
+the exact Gatherer set code/name, canonical card name, English collector (or
+the documented `0` value on legacy unnumbered records), artist, numeric
+Multiverse ID and 64-character image resource ID. The corresponding official
+Gatherer card image must decode, match the selected full-card provider record,
+and retain exact byte, dimensions and normalized visual-correlation evidence.
+The separate canonical and timestamped provider art rendition bytes must be
+identical. A title match, nearby collector, different Multiverse ID, normalized
+artist string, guessed resource URL or provider image alone fails closed.
+
+The reviewed batch contains 98 clean, unchanged sources across Tenth Edition
+(7), Betrayers of Kamigawa (23), Champions of Kamigawa (35), Invasion (13),
+and Saviors of Kamigawa (20).
+All native crop edges were inspected; embedded signatures remain untouched and
+no frame, title rail, rules text, watermark or replacement artwork was
+introduced. Those sources create 98 exact and 85 verified identical-
+illustration bindings, producing **6,714/12,158** covered printings (2,608
+exact and 4,106 identical). Held remains 3,850, missing identity/front evidence
+remains 60, and 1,534 remain unreviewed. Exact intact full-card evidence remains
+12,158/12,158. Registry size is 3,552,577 bytes and generated catalog size is
+2,110,955 bytes; the released 16,000-asset, 24 MiB decoded and 6 MiB encoded
+envelope—not the obsolete 2 MiB file threshold—remains the controlling bound.
+
+Decorative surfaces show the exact artist-only caption. Same-interface full
+attribution retains source, artist, Wizards copyright and rights basis. Full
+card Editor, Decklist and Viewer images, including selected foil, remain exact
+and unmodified. This batch does not include Secret Lair, crossover, promo or
+uncertain third-party art and does not broaden ticket #5485211.

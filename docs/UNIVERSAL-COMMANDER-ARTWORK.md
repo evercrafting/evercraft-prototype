@@ -21,3 +21,16 @@ Status Indicators and unrelated infrastructure are out of scope.
 ### Measured public snapshot
 
 The complete Default Cards export updated 2026-12-18 22:06:38 UTC contained 120,308 provider rows and 12,158 eligible released paper printings, with 6,087 distinct usable illustration IDs. Six approved exact and 19 approved identical printings matched reviewed assets. Of the rest, 6 are explicitly held, 91 lack usable front or Oracle evidence, and 12,036 remain unreviewed. These are catalog measurements, not a source-wide rights clearance. The compiler streams the provider response, retains just the compact verified mapping/report, and does not deliver bulk rows to browsers.
+
+### Current archival candidate
+
+The Dec 20 2026 immutable Default Cards snapshot contains 120,309 provider rows
+and the same 12,158 eligible printings / 6,087 usable illustration identities.
+The first-party archival Gatherer batch raises the candidate to 6,714 approved
+bindings: 2,608 exact and 4,106 verified identical. The remaining partition is
+3,850 held, 60 missing identity/front evidence and 1,534 unreviewed. All 12,158
+eligible records retain exact intact full-card-front evidence. The registry and
+catalog are 3,552,577 and 2,110,955 decoded bytes respectively, below the
+existing 24 MiB decoded, 6 MiB encoded and 16,000-asset fail-closed bounds.
+Exact source identity, artist-only display credit and same-interface full
+attribution remain independent from full-card rendering and third-party holds.
