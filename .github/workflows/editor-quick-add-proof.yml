@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 464264f7c22051e30ce9aaee63575d3dc0923b2b
+          ref: ad107146cf937383f90c95319a2758130cf194b3
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -32,14 +32,20 @@ jobs:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "464264f7c22051e30ce9aaee63575d3dc0923b2b"
-          test "$(git rev-parse HEAD^{tree})" = "001ae99531e558de479fa1b52823e63233466250"
+          test "$(git rev-parse HEAD)" = "ad107146cf937383f90c95319a2758130cf194b3"
+          test "$(git rev-parse HEAD^{tree})" = "b9136a6bf3e435148351ad80cd5ce1f1c875eefd"
           node scripts/update-shell-integrity.cjs --check
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/card-audit/node_modules/playwright"
           export EVERCRAFT_PNGJS="$RUNNER_TEMP/card-audit/node_modules/pngjs"
           export EVERCRAFT_GRID_SHOTS="$RUNNER_TEMP/grid-captures"
           mkdir -p "$EVERCRAFT_GRID_SHOTS"
-          node tests/shared-card-grid.browser.cjs
+          status=0
+          for width in 320 390 768 1280; do
+            echo "::group::$width CSS px"
+            timeout 110 env EVERCRAFT_QA_WIDTH="$width" node tests/shared-card-grid.browser.cjs || status=1
+            echo '::endgroup::'
+          done
+          exit "$status"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
