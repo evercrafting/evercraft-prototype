@@ -211,7 +211,12 @@ const stripWarmHints=(name,body)=>name!='/index.html'?body:Buffer.from(body.toSt
      await bg.waitFor({state:'detached'});track=false;
      const initiated=await page.evaluate(()=>window.qaExploreFetches.filter(entry=>/exploreReveal|exploreDismiss|exploreMeasure|mountShellOverlay/.test(entry.stack)));
      assert.deepEqual(initiated,[],'No network call originates in the Explore lifecycle');
-     assert.deepEqual(routes.filter(r=>r.origin===origin),[],'Explore does not load shell assets or destination content while open');
+     // Route interception disables the browser HTTP cache, and the fixture
+     // serves no-cache assets. The chooser may request its one responsive
+     // illustration; it must not fetch shell JS/CSS or destination content.
+     const sameOrigin=routes.filter(r=>r.origin===origin);
+     assert(sameOrigin.length<=1&&sameOrigin.every(r=>/^\/img\/primary-3x2\/uncharted-seas-(?:888|1290|1674)\.webp$/.test(r.path)),
+       'Explore only requests its original illustration, at most once: '+JSON.stringify(sameOrigin));
      if(routes.length)console.log(engine,'intercepted unrelated existing preload paths',routes.map(r=>r.path));
    }
    assert.deepEqual(errors,[]);
