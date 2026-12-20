@@ -1,3 +1,8 @@
+## Decklist category rail and effective-land header — owner retest correction
+
+- Resume the existing #730 search and plain-language land-label changes without replacing them. Owner's 10:30/10:33 CT iPhone screenshots show the 101-card changed Gisa deck grouping under “Role unverified” and a duplicate arithmetic note below effective lands. When an analysis is absent, stale or contains no verified role evidence, effective grouping falls back to normal card types, preserving the explicit role preference for later verified analysis and preventing unavailable role selection. Header retains the total and puts the counted MDFCs on the same baseline to the right, never in a separate lower row. Land section retains the previously requested plain-language total, and the category rail remains compact. Preserve all existing calculations, state and exact search behavior. Exact current candidate tests and protected live verification still required.
+- Added standing non-regression requirements in AGENTS.md, consistent with the private backend repository's existing quality rule. No new release gate or workflow.
+
 ## EverCraft 2.0 — universal card grid and steady search (slice 1 candidate)
 
 - Owner's actual iPhone recording showed the inline quick-add list repeatedly collapsing/expanding while typing. Root cause: each input cleared prior cards and rewrote an in-flow, variable-height result panel. Keep a single anchored, viewport-fitted suggestion window; retain matching prior results while pending, guard generations, preserve input focus/caret, clear/empty mode safely, and isolate scroll from the deck. No screenshot or private deck contents committed.

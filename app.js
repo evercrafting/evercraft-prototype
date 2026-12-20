@@ -8109,7 +8109,12 @@ document.addEventListener("keydown",event=>{
 });
 const decklistGroups={type:"Card type",role:"Strategic role",mana:"Mana value",color:"Color",none:"Ungrouped"};
 const decklistSorts={name:"Card name",mana:"Mana value",price:"Price",recent:"Recently added"};
-function decklistGroup(){return Object.hasOwn(decklistGroups,h.prefs.decklistGroup)?h.prefs.decklistGroup:"type"}
+function decklistGroup(){
+  const preferred=Object.hasOwn(decklistGroups,h.prefs.decklistGroup)?h.prefs.decklistGroup:"type";
+  // A stale or unanalysed deck must remain browseable by actual card type.
+  // Keep the preference for a deck with verified current strategic-role evidence.
+  return preferred==="role"&&!decklistScoredRoles()?.size?"type":preferred;
+}
 function decklistSort(){return Object.hasOwn(decklistSorts,h.prefs.decklistSort)?h.prefs.decklistSort:"name"}
 const decklistRoleLabels={ramp:"Ramp",draw:"Draw",removal:"Targeted interaction",wipe:"Board wipes",protection:"Protection",stax:"Disruption",tutor:"Search",token:"Token production",lifegain:"Life gain",recovery:"Recovery evidence",sacrifice:"Sacrifice evidence",finishers:"Win-condition evidence",other:"Other cards",unknown:"Role unverified"};
 const decklistRoleIndex=new WeakMap();
@@ -8139,9 +8144,9 @@ function decklistScoredRoles(){
   decklistRoleIndex.set(names,index);
   return index;
 }
-function decklistItemGroup(card,roles=null){
+function decklistItemGroup(card,roles=null,mode=decklistGroup()){
   if(card.sec==="Commander")return "Commander";
-  switch(decklistGroup()){
+  switch(mode){
     case "role":{
       if(bt(card))return "Land";
       return "role-"+(roles?roles.get(card.n.toLowerCase())||"other":"unknown");
@@ -8162,9 +8167,10 @@ function decklistSectionLabel(section){
     ||(section.startsWith("mv-")?"Mana value "+section.slice(3):section);
 }
 function decklistCards(section){
-  if(decklistGroup()==="type"&&decklistSort()==="name")return jt(section).filter(card=>b.qty[card.s]>0);
-  const roles=decklistGroup()==="role"?decklistScoredRoles():null;
-  const rows=rt.filter(card=>b.qty[card.s]>0&&decklistItemGroup(card,roles)===section);
+  const mode=decklistGroup();
+  if(mode==="type"&&decklistSort()==="name")return jt(section).filter(card=>b.qty[card.s]>0);
+  const roles=mode==="role"?decklistScoredRoles():null;
+  const rows=rt.filter(card=>b.qty[card.s]>0&&decklistItemGroup(card,roles,mode)===section);
   const sort=decklistSort();
   const rank=card=>{
     if(sort==="mana")return Number.isFinite(card.mv)?card.mv:Infinity;
@@ -8180,9 +8186,10 @@ function decklistCards(section){
 }
 function decklistLandStats(){return kn(Ve(b.qty))}
 function pa(){
-  if(decklistGroup()==="type")return fn.filter(section=>decklistCards(section).length||section==="Land"&&decklistLandStats().mdfc);
-  const mode=decklistGroup(),roles=mode==="role"?decklistScoredRoles():null;
-  const active=[...new Set(rt.filter(card=>b.qty[card.s]>0).map(card=>decklistItemGroup(card,roles)))].filter(section=>section!=="Commander"&&section!=="Land");
+  const mode=decklistGroup();
+  if(mode==="type")return fn.filter(section=>decklistCards(section).length||section==="Land"&&decklistLandStats().mdfc);
+  const roles=mode==="role"?decklistScoredRoles():null;
+  const active=[...new Set(rt.filter(card=>b.qty[card.s]>0).map(card=>decklistItemGroup(card,roles,mode)))].filter(section=>section!=="Commander"&&section!=="Land");
   if(mode==="role")active.sort((a,b)=>Object.keys(decklistRoleLabels).indexOf(a.slice(5))-Object.keys(decklistRoleLabels).indexOf(b.slice(5)));
   if(mode==="mana")active.sort((a,b)=>(Number(a.slice(3))||0)-(Number(b.slice(3))||0));
   if(mode==="color")active.sort((a,b)=>["W","U","B","R","G","multi","colorless"].indexOf(a)-["W","U","B","R","G","multi","colorless"].indexOf(b));
@@ -8541,8 +8548,11 @@ function decklistArtworkInformation(){
   return commanderCoverCaption(art,E);
 }
 function decklistOrganizeOptions(values,selected,action){
-  return Object.entries(values).map(([key,label])=>'<button type="button"'+(action==="decklist-layout"?' class="ec-action"':"")+' data-a="'+action+'" data-v="'+key+
-    '" aria-pressed="'+(key===selected)+'">'+o(label)+(key===selected?'<span aria-hidden="true">✓</span>':'')+'</button>').join("");
+  return Object.entries(values).map(([key,label])=>{
+    const unavailable=action==="decklist-set-group"&&key==="role"&&!decklistScoredRoles()?.size;
+    return '<button type="button"'+(action==="decklist-layout"?' class="ec-action"':"")+' data-a="'+action+'" data-v="'+key+
+      '" aria-pressed="'+(key===selected)+'"'+(unavailable?' disabled aria-label="Strategic role — analyze deck first"':"")+'>'+o(unavailable?"Strategic role (analyze first)":label)+(key===selected?'<span aria-hidden="true">✓</span>':'')+'</button>';
+  }).join("");
 }
 I["decklist-organize"]=function(){
   if(M.base!=="list")return;
@@ -8564,6 +8574,7 @@ I["decklist-advanced"]=function(){
 };
 function changeDecklistOrganization(key,value,options){
   if(M.base!=="list"||!Object.hasOwn(options,value))return;
+  if(key==="decklistGroup"&&value==="role"&&!decklistScoredRoles()?.size)return;
   const old=h.prefs[key];
   h.prefs[key]=value;
   if(!P()){
@@ -8618,8 +8629,8 @@ function Pi(){
   var lands=kn(Ve(b.qty));
   const summary=deckMarketSummary(E),notes=deckMarketNotes(summary,{showEstimates:false});
   return '<div><dt>Cards</dt><dd><span id="subtotal" class="'+(count!==100?"neg":"")+'">'+count+'</span><small> / 100</small></dd></div>'+
-    '<div><dt>Effective lands</dt><dd>'+lands.eff+'</dd>'+
-      (lands.mdfc?'<dd class="decklist-stat-note">'+landCompositionText(lands)+'</dd>':"")+'</div>'+
+    '<div><dt>Effective lands</dt><dd class="decklist-land-total"><span class="decklist-effective-count">'+lands.eff+'</span>'+
+      (lands.mdfc?'<small class="decklist-mdfc-inline" aria-label="'+o(landCompositionText(lands))+'">'+lands.mdfc+' '+(lands.mdfc===1?"MDFC":"MDFCs")+'</small>':"")+'</dd></div>'+
     '<div><dt>Est. deck value</dt><dd title="'+o(deckMarketAccessibleLabel(summary))+'">'+o(deckMarketAmount(summary))+'</dd>'+
       (notes.length?'<dd class="decklist-stat-note decklist-price-notes">'+notes.map(line=>'<span>'+o(line)+'</span>').join("")+'</dd>':"")+'</div>';
 }
@@ -8638,7 +8649,7 @@ function syncDecklistLandHeading(results){
 function updateDecklistMembership(slug,scroll=re()){
   const main=document.getElementById("listmain"),results=document.getElementById("decklist-results"),card=F[slug];
   if(!main||!results||!card||M.base!=="list")return;
-  if(decklistGroup()==="role"){Pr(slug,true);return}
+  if(h.prefs.decklistGroup==="role"){Pr(slug,true);return}
   const section=decklistItemGroup(card),beforeScroll=main.scrollTop;
   const id="sec-"+section,tileID="g-"+slug;
   const bounds=main.getBoundingClientRect(),top=bounds.top+decklistHeaderInset();
@@ -8744,7 +8755,7 @@ function removeDecklistCard(slug){
   document.getElementById("ubundo")?.focus({preventScroll:true});
   ua();
 }
-function Pr(e,t){if(!t&&F[e]&&!b.qty[e]){updateDecklistMembership(e);return}if(t){var n=bi();if(H(!0),n){var a=document.getElementById(n.id);if(a){var r=a.getBoundingClientRect().top-n.top;Math.abs(r)>.5&&Vn(r)}}return}var s=document.getElementById("g-"+e);if(s){var i=F[e],l=s.closest(".dsec").id.slice(4),c=document.createElement("div");c.innerHTML=Oi(i,l),s.replaceWith(c.firstChild)}else{Pr(e,!0);return}pa().forEach(function(p){var y=document.querySelector("#sec-"+p+" .dsec-h");y&&(y.innerHTML=qi(p,y.tagName!=="BUTTON"));var v=document.querySelector('[data-cnt="'+p+'"]');v&&decklistUpdateJumpCount(v)});var d=document.getElementById("decklist-stats");d&&(d.innerHTML=Pi());var f=document.getElementById("vstrip");f&&(f.innerHTML=ji()),Tn()}function On(e,t){if(typeof Go=="function"&&setTimeout(Go,0),M.base==="list"&&!t){var n=document.getElementById("g-"+e);Pr(e,!n)}else M.base==="list"?Pr(e,!0):document.querySelector(".viewer")?Tn():H(!0);Xt(),ua()}function Ri(e){var t=document.getElementById("sec-"+e);if(t){var n=t.querySelector(".dsec-h"),a=n.getBoundingClientRect().top,r=document.getElementById("listmain");r&&(r.style.minHeight=Math.max(r.offsetHeight,parseFloat(r.style.minHeight)||0)+"px");var s=!t.classList.contains("closed");t.classList.toggle("closed",s),b.closed[e]=s,n.setAttribute("aria-expanded",!s);var i=n.getBoundingClientRect().top-a;Math.abs(i)>.5&&Vn(i)}}var qn={jump:null,active:null};function rf(){var e=document.querySelector(".tools");return e?e.getBoundingClientRect().bottom:0}const decklistRailDestinations=new WeakMap();
+function Pr(e,t){if(h.prefs.decklistGroup==="role")t=true;if(!t&&F[e]&&!b.qty[e]){updateDecklistMembership(e);return}if(t){var n=bi();if(H(!0),n){var a=document.getElementById(n.id);if(a){var r=a.getBoundingClientRect().top-n.top;Math.abs(r)>.5&&Vn(r)}}return}var s=document.getElementById("g-"+e);if(s){var i=F[e],l=s.closest(".dsec").id.slice(4),c=document.createElement("div");c.innerHTML=Oi(i,l),s.replaceWith(c.firstChild)}else{Pr(e,!0);return}pa().forEach(function(p){var y=document.querySelector("#sec-"+p+" .dsec-h");y&&(y.innerHTML=qi(p,y.tagName!=="BUTTON"));var v=document.querySelector('[data-cnt="'+p+'"]');v&&decklistUpdateJumpCount(v)});var d=document.getElementById("decklist-stats");d&&(d.innerHTML=Pi());var f=document.getElementById("vstrip");f&&(f.innerHTML=ji()),Tn()}function On(e,t){if(typeof Go=="function"&&setTimeout(Go,0),M.base==="list"&&!t){var n=document.getElementById("g-"+e);Pr(e,!n)}else M.base==="list"?Pr(e,!0):document.querySelector(".viewer")?Tn():H(!0);Xt(),ua()}function Ri(e){var t=document.getElementById("sec-"+e);if(t){var n=t.querySelector(".dsec-h"),a=n.getBoundingClientRect().top,r=document.getElementById("listmain");r&&(r.style.minHeight=Math.max(r.offsetHeight,parseFloat(r.style.minHeight)||0)+"px");var s=!t.classList.contains("closed");t.classList.toggle("closed",s),b.closed[e]=s,n.setAttribute("aria-expanded",!s);var i=n.getBoundingClientRect().top-a;Math.abs(i)>.5&&Vn(i)}}var qn={jump:null,active:null};function rf(){var e=document.querySelector(".tools");return e?e.getBoundingClientRect().bottom:0}const decklistRailDestinations=new WeakMap();
 function revealDecklistCategory(rail,active){
   if(!active)return;
   // Scroll only this rail. Use the destination of an in-flight move when

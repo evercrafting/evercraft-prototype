@@ -38,7 +38,7 @@ async function run(browser,device){
         const common={kind:"sample",cmd:["gandalf-the-white"],pr:{},newAt:{},status:"draft",notes:[],tests:[],runs:[],opened:1,created:1,edited:1,target:3};
         const onlymodal={...common,id:"onlymodal",name:"Only spell-faced lands",cards:{"gandalf-the-white":1,[modalA]:1,[modalB]:1}};
         const regular={...common,id:"regular",name:"Regular land",cards:{"gandalf-the-white":1,plains:36}};
-        localStorage.ec5=JSON.stringify({decks:{onlymodal,regular}});
+        localStorage.ec5=JSON.stringify({decks:{onlymodal,regular},prefs:{decklistGroup:"role"}});
       }
     },{modalA,modalB});
     const page=await context.newPage();
@@ -55,14 +55,18 @@ async function run(browser,device){
       assert.equal(await count(),modal?"("+ordinary+")":String(ordinary));
       const rail=page.locator('#jump button[data-jump="Land"]');
       assert.equal(await rail.locator("[data-cnt]").innerText(),String(total));
-      assert.equal(await metrics.locator("dd").first().innerText(),String(total));
+      assert.equal(await metrics.locator(".decklist-effective-count").innerText(),String(total));
+      assert.equal(await page.locator('#jump [data-jump="role-unknown"],#sec-role-unknown').count(),0);
+      if (page.url().endsWith('#/list/onlymodal') && modal > 0) assert.equal(await page.locator('#jump [data-jump="Instant"]').count(),1);
       assert.equal(await rail.getAttribute("aria-label"),"Land ("+ordinary+")"+(modal?" · "+total+" including "+modal+" "+(modal===1?"MDFC":"MDFCs"):""));
       if(modal){
         assert.equal(await heading().innerText(),wording);
-        assert.equal(await metrics.locator(".decklist-stat-note").innerText(),split);
+        assert.equal(await metrics.locator(".decklist-mdfc-inline").innerText(),modal+" "+(modal===1?"MDFC":"MDFCs"));
+        assert.equal(await metrics.locator(".decklist-mdfc-inline").getAttribute("aria-label"),split);
+        assert.ok(await metrics.locator(".decklist-land-total").evaluate(el=>{const a=el.firstElementChild.getBoundingClientRect(),b=el.lastElementChild.getBoundingClientRect();return b.left>=a.right-1&&b.bottom<=a.bottom+1&&el.scrollWidth<=el.clientWidth+1}),"MDFC note sits to the right on the same line");
       }else{
         assert.equal(await heading().count(),0);
-        assert.equal(await metrics.locator(".decklist-stat-note").count(),0);
+        assert.equal(await metrics.locator(".decklist-mdfc-inline").count(),0);
       }
       assert.ok(await rail.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.clientHeight>=44),"Land nav keeps the full count inside its touch target");
       assert.equal(await page.locator("#landnote,#sec-Land .snote,#sec-Tokens .snote").count(),0);
@@ -129,7 +133,7 @@ async function run(browser,device){
     await detail.getByRole("button",{name:"Add to Deck",exact:true}).tap();
     assert.equal(await adder.locator("#adcount").textContent(),"4 / 100");
     // The three summaries update while the Add Cards sheet is still open.
-    assert.equal(await page.locator("#decklist-stats .decklist-stat-note").first().textContent(),"Including 3 MDFCs");
+    assert.equal(await page.locator("#decklist-stats .decklist-mdfc-inline").textContent(),"3 MDFCs");
     assert.equal(await heading().textContent(),"· 3 including MDFCs");
     assert.equal(await page.locator('[data-cnt="Land"]').textContent(),"3");
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.onlymodal.cards["test-tactics-test-camp"]),undefined);

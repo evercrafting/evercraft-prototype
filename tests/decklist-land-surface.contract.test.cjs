@@ -45,7 +45,7 @@ function runActualRenderers(appSource) {
     const header = sandbox.Pi();
     const heading = sandbox.qi("Land", true);
     const jump = sandbox.decklistJumpButtons(["Land"]);
-    assert.match(header, new RegExp("<dt>Effective lands</dt><dd>" + total + "</dd>"));
+    assert.match(header, new RegExp('<dt>Effective lands</dt><dd class="decklist-land-total"><span class="decklist-effective-count">' + total + "</span>"));
     if (!modalCount) {
       assert.doesNotMatch(header, /including|MDFC/i);
       assert.doesNotMatch(heading, /land-mdfc-summary/);
@@ -53,7 +53,7 @@ function runActualRenderers(appSource) {
       return;
     }
     const label = modalCount === 1 ? "MDFC" : "MDFCs";
-    assert(header.includes('class="decklist-stat-note">Including '+modalCount+' '+label+"</dd>"));
+    assert(header.includes('class="decklist-mdfc-inline" aria-label="Including '+modalCount+' '+label+'">'+modalCount+' '+label+"</small></dd>"));
     assert(heading.includes('class="land-mdfc-summary">· '+total+' including '+label+"</span>"));
     assert(jump.includes('data-cnt="Land">'+total+"</span>"));
     assert(jump.includes('aria-label="Land (37) · '+total+' including '+modalCount+' '+label+'"'));
@@ -69,3 +69,16 @@ function runActualRenderers(appSource) {
   check(0);
 }
 test("require exact effective-land counts and plain-language wording on all three Decklist surfaces", () => runActualRenderers(source));
+
+test("use actual card type whenever strategic roles have no current evidence",()=>{
+  const h={prefs:{decklistGroup:"role"}};
+  let roles=null;
+  const sandbox=vm.createContext({h,decklistScoredRoles:()=>roles,decklistGroups:{type:"Card type",role:"Strategic role",mana:"Mana value",color:"Color",none:"Ungrouped"}});
+  vm.runInContext(source.slice(source.indexOf("function decklistGroup("),source.indexOf("function decklistSort(")),sandbox);
+  assert.equal(sandbox.decklistGroup(),"type");
+  roles=new Map();assert.equal(sandbox.decklistGroup(),"type");
+  roles=new Map([["arcane signet","ramp"]]);assert.equal(sandbox.decklistGroup(),"role");
+  roles=null;assert.equal(sandbox.decklistGroup(),"type");
+  assert.equal(h.prefs.decklistGroup,"role","retain explicit preference for current analyzed decks");
+  h.prefs.decklistGroup="color";assert.equal(sandbox.decklistGroup(),"color");
+});
