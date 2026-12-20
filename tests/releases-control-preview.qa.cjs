@@ -39,7 +39,7 @@ const tonal="rgb(41, 42, 44)",active="rgb(56, 57, 59)",clear="rgba(0, 0, 0, 0)",
   assert(!(await measure(screen)).overflow,"release surface does not overflow");
   await keyFocus(fit);await fit.click();await fit.waitFor();
   assert.equal(await fit.getAttribute("aria-pressed"),"true");assert.equal(await p.evaluate(()=>JSON.parse(localStorage.ec5).prefs.printingsFits),true);
-  const selected=await measure(fit);assert.equal(selected.bg,active);assert(!selected.overflow,"checked filter text and icon fit");sameSize(after.fit,selected,"filter stable selected dimensions");
+  await shot("new-printings-selected");const selected=await measure(fit);assert.equal(selected.bg,active);assert(!selected.overflow,"checked filter text and icon fit");sameSize(after.fit,selected,"filter stable selected dimensions");
   const selectedLayout=await measure(layout);sameSize(after.layout,selectedLayout,"selector stable after filter");sameSize(after.heading,await measure(heading),"heading stable after filter");
   await fit.click();assert.equal(await fit.getAttribute("aria-pressed"),"false");
   await list.click();assert.equal(await list.getAttribute("aria-pressed"),"true");assert.equal(await p.evaluate(()=>JSON.parse(localStorage.ec5).prefs.cxLayout),"list");
@@ -51,7 +51,7 @@ const tonal="rgb(41, 42, 44)",active="rgb(56, 57, 59)",clear="rgba(0, 0, 0, 0)",
   await precon.waitFor();const reminder=precon.locator("input[data-alert]"),face=precon.locator(".magic-bell-face"),details=precon.locator(".release-details>summary"),actions=precon.locator(".release-product-actions"),art=precon.locator(".release-art img");
   await reminder.waitFor();await reminder.scrollIntoViewIfNeeded();await art.evaluate(e=>e.decode());await p.mouse.move(1,1);
   const beforeProduct={art:await identity(art),face:await measure(face),actions:await measure(actions),details:await measure(details),card:await measure(precon)};
-  await shot("release-product-before");await patch();await shot("release-product-after");
+  await shot("release-product-before");const preconPatch=await patch();await shot("release-product-after");
   const afterProduct={art:await identity(art),face:await measure(face),actions:await measure(actions),details:await measure(details),card:await measure(precon)};
   assert.deepEqual(afterProduct.art,beforeProduct.art,"approved exact product image/size retained");
   sameSize(beforeProduct.card,afterProduct.card,"product dimensions");sameSize(beforeProduct.face,afterProduct.face,"reminder geometry");
@@ -68,6 +68,12 @@ const tonal="rgb(41, 42, 44)",active="rgb(56, 57, 59)",clear="rgba(0, 0, 0, 0)",
   await shot("release-reminder-panel");await manager.click();
   await reminder.uncheck();assert(!(await reminder.isChecked()));assert.equal(await p.evaluate(id=>!!JSON.parse(localStorage.ec5).feed.alerts[id],id),false);
   console.log("New Release product",JSON.stringify({beforeProduct,afterProduct,checked}));
+  if(preconPatch)await preconPatch.evaluate(n=>n.remove());
+  await p.goto(host.base+"#/home");const home=p.locator(".home-coming.magic-screen .magic-feature"),homeFace=home.locator(".release-product-actions .magic-bell-face"),homeInput=home.locator(".release-product-actions input[data-alert]"),homeArt=home.locator("img").first();await homeFace.waitFor();await homeFace.scrollIntoViewIfNeeded();await homeArt.evaluate(n=>n.decode());await p.mouse.move(1,1);
+  const homeBefore={card:await measure(home),face:await measure(homeFace),art:await identity(homeArt)};await shot("home-reminder-before");await patch();await shot("home-reminder-after");const homeAfter={card:await measure(home),face:await measure(homeFace),art:await identity(homeArt)};
+  sameSize(homeBefore.card,homeAfter.card,"Home existing feature geometry");sameSize(homeBefore.face,homeAfter.face,"Home reminder geometry");assert.deepEqual(homeBefore.art,homeAfter.art,"Home exact artwork retained");assert.equal(homeAfter.face.bg,tonal);assert.equal(homeAfter.face.border,clear);assert(homeAfter.face.h>=44&&!homeAfter.face.overflow);
+  await homeInput.check();assert(await homeInput.isChecked());assert.notEqual((await measure(homeFace)).bg,tonal,"Home semantic checked state");await homeInput.uncheck();assert(!(await homeInput.isChecked()));
+  console.log("Home release reminder",JSON.stringify({homeBefore,homeAfter}));
   assert.deepEqual(errors,[]);console.log((wk?"WebKit":"Chromium")+" PASS "+width);
  }finally{await ctx.close()}
  }finally{await browser.close();await host.close()}
