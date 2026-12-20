@@ -18,11 +18,11 @@ const published="https://raw.githubusercontent.com/evercrafting/evercraft-protot
 const makeDeck=(r,i)=>{
  const [set,cn]=r.printing.split("/"),slug=r.commanderSlug,id=r.sourcePrintId;
  const printing={id,set,cn,lang:"en",finish:"foil",art:r.sourceUrl,artist:r.artist,normal:exact(id),large:exact(id,"large")};
- return {id:"artbatch-"+set,kind:"import",name:"Artwork QA "+set,cmd:[slug],cards:{[slug]:1,forest:98,"sol-ring":1},
+ return {id:"artbatch-"+set+"-"+r.printing.split("/")[1],kind:"import",name:"Artwork QA "+set,cmd:[slug],cards:{[slug]:1,forest:98,"sol-ring":1},
    pr:{[slug]:printing},runs:[],notes:[],tests:[],opened:Date.now()-i*1000,
    created:1,edited:1,status:"complete",newAt:{}};
 };
-const firstSet=sample[0].printing.split("/")[0],firstDeck="artbatch-"+firstSet;
+const [firstSet,firstCollector]=sample[0].printing.split("/"),firstDeck="artbatch-"+firstSet+"-"+firstCollector;
 const cases=[...sample,hero];
 const decks=Object.fromEntries(cases.map((r,i)=>{const d=makeDeck(r,i);return [d.id,d]}));
 const digest=b=>createHash("sha256").update(b).digest("hex");
@@ -77,17 +77,17 @@ const digest=b=>createHash("sha256").update(b).digest("hex");
   await verifyCredit(p.locator("#dt-"+firstDeck+".home-resume-tile"),sample[0]);
   await goto("decks");
   for(const row of sample){
-    const tile=p.locator("#dt-artbatch-"+row.printing.split("/")[0]);
+    const tile=p.locator("#dt-artbatch-"+row.printing.replace("/","-"));
     await p.waitForFunction(({id,source})=>{
       const tile=document.getElementById(id);
       if(!tile||!Array.from(tile.querySelectorAll("img[data-deck-decoration]")).some(i=>i.src===source))return false;
       tile.scrollIntoView({block:"center",behavior:"instant"});
       return true;
-    },{id:"dt-artbatch-"+row.printing.split("/")[0],source:row.sourceUrl});
+    },{id:"dt-artbatch-"+row.printing.replace("/","-"),source:row.sourceUrl});
     await verifyArt(tile.locator("img[data-deck-decoration]"),row);
     await verifyCredit(tile,row);
   }
-  const held=p.locator("#dt-artbatch-fca");
+  const held=p.locator("#dt-artbatch-fca-1");
   await held.locator("img[data-commander-full-card]").waitFor({state:"attached"});
   assert.equal(await held.locator("img[data-commander-full-card]").getAttribute("src"),exact(hero.sourcePrintId));
   assert.equal(await held.locator("[data-commander-rights]").count(),0);
@@ -108,6 +108,6 @@ const digest=b=>createHash("sha256").update(b).digest("hex");
   assert.equal(artRequests.size,sample.length);
   assert.deepEqual(await p.evaluate(id=>JSON.parse(localStorage.ec5).decks[id].pr,firstDeck),decks[firstDeck].pr);
   if(process.env.EC_FIRST_PARTY_SCREENSHOT)await p.screenshot({path:process.env.EC_FIRST_PARTY_SCREENSHOT});
-  console.log((wk?"WebKit":"Chromium")+" "+width+": "+sample.length+" exact first-party sets decoded; credits, Home, Library, Overview, Decklist, untouched foil/full-card and crossover fallback passed.");
+  console.log((wk?"WebKit":"Chromium")+" "+width+": "+sample.length+" exact first-party renditions decoded; credits, Home, Library, Overview, Decklist, untouched foil/full-card and crossover fallback passed.");
  }finally{await browser.close();await shell.close();}
 })().catch(error=>{console.error(error);process.exitCode=1});
