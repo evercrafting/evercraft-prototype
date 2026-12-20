@@ -52,12 +52,17 @@ jobs:
                   let sw=null;
                   try{const r=await navigator.serviceWorker?.getRegistration();sw={controlled:!!navigator.serviceWorker?.controller,active:r?.active?.state??null,waiting:r?.waiting?.state??null,installing:r?.installing?.state??null};}catch{}
                   const vis=e=>!!e&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
-                  return {shell:document.querySelector('meta[name="evercraft-shell-version"]')?.content??null,heading:document.querySelector('main h1')?.textContent??null,paths:[...document.querySelectorAll('.discovery-path')].filter(vis).length,browseAll:vis(document.querySelector('[data-a="cxallcatalog"]')),commanderColors:[...document.querySelectorAll('[data-commander-color]')].filter(vis).length,sw};
+                  return {auth:document.documentElement.dataset.evercraftAuth??null,guestChoice:vis(document.querySelector("[data-evercraft-local]")),shell:document.querySelector('meta[name="evercraft-shell-version"]')?.content??null,heading:document.querySelector('main h1')?.textContent??null,paths:[...document.querySelectorAll('.discovery-path')].filter(vis).length,browseAll:vis(document.querySelector('[data-a="cxallcatalog"]')),commanderColors:[...document.querySelectorAll('[data-commander-color]')].filter(vis).length,sw};
                 });
                 let cards,commanders,error;
                 try{
-                  await page.goto(origin+"#/cards",{waitUntil:"domcontentloaded",timeout:45000});
-                  await page.locator("main h1").waitFor({state:"visible"});
+                  await page.goto(origin+"#/signin?guest=1",{waitUntil:"domcontentloaded",timeout:45000});
+                  const nav=page.getByRole("navigation",{name:"Navigation"});
+                  const guest=page.getByRole("button",{name:"Continue as guest",exact:true});
+                  await Promise.race([nav.waitFor({state:"visible",timeout:25000}),guest.waitFor({state:"visible",timeout:25000})]);
+                  if(await guest.isVisible())await guest.click({timeout:25000});
+                  await nav.getByRole("link",{name:"Cards",exact:true}).click({timeout:25000});
+                  await page.getByRole("heading",{name:"Card Directory",exact:true}).waitFor({state:"visible"});
                   try{await page.locator('[data-a="cxallcatalog"]').waitFor({state:"visible",timeout:10000});}catch{}
                   cards=await read();
                   const link=page.getByRole("navigation",{name:"Discovery mode"}).getByRole("link",{name:"Commanders",exact:true});
@@ -66,7 +71,7 @@ jobs:
                   await page.getByRole("heading",{name:"Commander Discovery",exact:true}).waitFor({state:"visible"});
                   try{await page.locator('[data-commander-color]').first().waitFor({state:"visible",timeout:10000});}catch{}
                   commanders=await read();
-                }catch(e){error=String(e.message).split("\n")[0]}
+                }catch(e){error=String(e.message).split("\n")[0];if(!cards)cards=await read().catch(()=>null);else if(!commanders)commanders=await read().catch(()=>null)}
                 const functional=!!cards&&!!commanders&&cards.heading==="Card Directory"&&cards.paths===10&&cards.browseAll&&commanders.heading==="Commander Discovery"&&commanders.paths===7&&commanders.commanderColors===6;
                 const record={origin,engine,expected,cards,commanders,functional,error};
                 console.log("ADOPTION_RESULT "+JSON.stringify(record));
