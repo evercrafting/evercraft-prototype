@@ -1,0 +1,146 @@
+// Offline account sync queue, isolated from the existing device-local deck
+// library. This module does not send anything until a verified session + an
+// idempotent, revision-aware canonical writer are supplied by the caller.
+const uuid = x => typeof x === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x);
+const rev = x => x === null || (typeof x === 'string' && x.length > 0 && x.length <= 128);
+const object = x => !!x && typeof x === 'object' && !Array.isArray(x);
+const clone = value => structuredClone(value);
+const maxBytes = 2 * 1024 * 1024;
+function sessionEqual(a,b) {return !!a && !!b && a.subject === b.subject && a.generation === b.generation;}
+function checkedSession(value) {
+  if (!uuid(value?.subject) || !Number.isSafeInteger(value.generation) || value.generation < 0) throw Error('Verified account required');
+  return {subject:value.subject,generation:value.generation};
+}
+function checkedIntent(intent) {
+  // Never accept a whole localStorage export. The versioned canonical deck
+  // codec (not this transport) must populate only approved deck fields.
+  if (!object(intent) || !['save','delete','restore'].includes(intent.kind) ||
+      Object.keys(intent).some(k=>!['kind','snapshot','restoreRevision'].includes(k))) throw Error('Invalid deck change');
+  if (intent.kind === 'save') {
+    if (!object(intent.snapshot) || typeof intent.snapshot.name !== 'string' || !Array.isArray(intent.snapshot.cards) ||
+        Object.keys(intent.snapshot).some(k=>!['name','cards','notes','prefs','organization','versions'].includes(k)) ||
+        Object.hasOwn(intent,'restoreRevision') ||
+        new TextEncoder().encode(JSON.stringify(intent.snapshot)).length > maxBytes) throw Error('Invalid deck snapshot');
+  } else if (intent.kind === 'delete') {
+    if (Object.keys(intent).length !== 1) throw Error('Invalid delete intent');
+  } else if (!rev(intent.restoreRevision) || intent.restoreRevision === null || Object.hasOwn(intent,'snapshot')) throw Error('Invalid restore revision');
+  return clone(intent);
+}
+function mutation(id,base,intent) {
+  if (!uuid(id) || !rev(base)) throw Error('Invalid mutation revision');
+  return {id,baseRevision:base,intent};
+}
+function initial(subject,deckId,baseRevision) {
+  return {subject,deckId,revision:baseRevision,pending:null,next:null,conflict:null};
+}
+function validKey(subject,deckId) {
+  if (!uuid(subject) || !uuid(deckId)) throw Error('Invalid account deck key');
+}
+// Real persistent IDB backend. One read/write transaction per deck, safe across
+// tabs. A transaction abort never acknowledges a change to the caller.
+export function openAccountOutbox(indexedDB, name='evercraft-account-sync-v1') {
+  if (!indexedDB || typeof indexedDB.open !== 'function') return Promise.reject(Error('Durable sync storage unavailable'));
+  return new Promise((resolve,reject)=>{
+    const req=indexedDB.open(name,1);
+    req.onupgradeneeded=()=>{req.result.createObjectStore('outbox',{keyPath:['subject','deckId']});};
+    req.onerror=()=>reject(req.error||Error('Cannot open sync storage'));
+    req.onblocked=()=>reject(Error('Sync storage upgrade blocked'));
+    req.onsuccess=()=>{
+      const db=req.result;
+      db.onversionchange=()=>db.close();
+      resolve({
+        close:()=>db.close(),
+        change(subject,deckId,mutate){
+          validKey(subject,deckId);
+          return new Promise((resolve,reject)=>{
+            const tx=db.transaction('outbox','readwrite');
+            const store=tx.objectStore('outbox');
+            let value, failure;
+            tx.oncomplete=()=>resolve(value);
+            tx.onabort=()=>reject(failure||tx.error||Error('Sync storage transaction aborted'));
+            const read=store.get([subject,deckId]);
+            read.onsuccess=()=>{
+              try{
+                const next=mutate(read.result??null);
+                if (!next || next.subject!==subject || next.deckId!==deckId) throw Error('Invalid outbox scope');
+                value=clone(next);
+                store.put(next);
+              }catch(e){failure=e;tx.abort();}
+            };
+          });
+        },
+        read(subject,deckId){
+          validKey(subject,deckId);
+          return new Promise((resolve,reject)=>{
+            const tx=db.transaction('outbox','readonly');
+            const req=tx.objectStore('outbox').get([subject,deckId]);
+            req.onsuccess=()=>resolve(req.result??null);
+            req.onerror=()=>reject(req.error||Error('Cannot read sync storage'));
+          });
+        }
+      });
+    };
+  });
+}
+export function createAccountOutbox({storage,currentSession,send,newId=()=>crypto.randomUUID()}) {
+  function capture(){return checkedSession(currentSession());}
+  function same(s){return sessionEqual(s,currentSession());}
+  function fence(s){if(!same(s))throw Error('Account changed');}
+  async function enqueue(deckId,baseRevision,intent) {
+    const s=capture(); validKey(s.subject,deckId);
+    if(!rev(baseRevision))throw Error('Invalid base revision');
+    const payload=checkedIntent(intent);
+    const record=await storage.change(s.subject,deckId,old=>{
+      fence(s);
+      const row=old??initial(s.subject,deckId,baseRevision);
+      if (row.revision !== baseRevision) throw Error('Deck revision changed; review the latest copy');
+      if (row.conflict) throw Error('Resolve deck conflict before saving');
+      if (row.pending) {
+        if (row.pending.intent.kind === 'delete' || row.next?.kind === 'delete')
+          throw Error('Wait for deletion receipt before restoring');
+        // Once persisted, an in-flight mutation is immutable: retries must use
+        // the same ID and exact payload. A newer edit waits for its receipt.
+        row.next=payload;
+      } else row.pending=mutation(newId(),row.revision,payload);
+      return row;
+    });
+    fence(s);
+    return record;
+  }
+  async function flush(deckId) {
+    const s=capture();validKey(s.subject,deckId);
+    const row=await storage.read(s.subject,deckId);
+    fence(s);
+    if (!row?.pending || row.conflict) return {state:row?.conflict?'conflict':'idle'};
+    const pending=clone(row.pending);
+    // The transport MUST bind its bearer to this captured, verified account
+    // and reject on an account switch before dispatch, including auto-renewal.
+    // No authentication material is persisted here.
+    let receipt;
+    try {receipt=await send({session:s,deckId,mutation:clone(pending),isCurrent:()=>same(s)});}
+    catch(error){return {state:same(s)?'queued':'account-changed'};}
+    if (!same(s)) return {state:'account-changed'};
+    if (!object(receipt) || receipt.mutationId!==pending.id || receipt.deckId!==deckId ||
+        receipt.subject!==s.subject || !rev(receipt.revision) || receipt.revision===null ||
+        !['applied','conflict'].includes(receipt.status)) return {state:'queued'};
+    if (receipt.status==='applied' && receipt.revision===pending.baseRevision) return {state:'queued'};
+    const result=await storage.change(s.subject,deckId,current=>{
+      fence(s);
+      // Another tab may have already acknowledged this exact request.
+      if (current?.pending?.id!==pending.id || current.conflict) return current;
+      if (receipt.status==='conflict') {
+        // Preserve both pending and newer draft; never auto-resurrect a
+        // deleted deck or replace a newer remote revision.
+        current.conflict={revision:receipt.revision};
+      } else {
+        current.revision=receipt.revision;
+        current.pending=current.next?mutation(newId(),receipt.revision,current.next):null;
+        current.next=null;
+      }
+      return current;
+    });
+    if (!same(s))return {state:'account-changed'};
+    return {state:result.conflict?'conflict':result.pending?'queued':'synced',revision:result.revision};
+  }
+  return {enqueue,flush};
+}

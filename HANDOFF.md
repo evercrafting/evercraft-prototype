@@ -1,3 +1,8 @@
+## Account synchronization — isolated device outbox (candidate)
+
+- Owner authorized full automatic account synchronization; canonical hosted account deck store is the target, not a second login or library. Existing local storage and the private backup/restore work remain untouched. This standalone module is not imported by the published shell.
+- Branch `work/account-sync-device-outbox`. Durable per-account/per-deck IndexedDB transactions, immutable mutation IDs/revision bases across retry, queued newer edits, explicit deletion intent, verified session-generation fence and fail-closed receipt validation. Seven focused Node fixture tests pass. Real IndexedDB browser rehearsal added; local Chromium binary absent, so actual browser result is pending CI. Conflict resolution UI, canonical codec, authenticated transport binding, entitlement, migration and server CAS/restore are unfinished. Do not release or activate this slice independently.
+
 ## EverCraft 2.0 — Home workspace (#685, candidate)
  
 - #682 Library is LIVE at 5014071e: protected gate 50593593002, production verification 50593763501, exact normal branded and legacy browser readback 50594193693. Phone compact illustrated list and larger gallery, exact art/credits and retained Library context.
