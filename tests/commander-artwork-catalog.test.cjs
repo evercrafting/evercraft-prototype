@@ -190,5 +190,26 @@ test("an older fail-closed worker can recover only the immutable digest-pinned p
   }});
   await assert.rejects(tampered.fetchPackage("data/commander-artwork.json?v=new",authority,digest),
     /integrity mismatch/);
-  assert.match(r.authorityBase,/\/d3f86e48a24f338f9d91fefc0cb1784465c45628\/data\/$/);
+  assert.match(r.authorityBase,/\/e417b806f443874552ead6fe6592c09682224b6f\/data\/$/);
+});
+
+test("a corrected pinned package cannot resurrect earlier framed artwork from the persistent catalog",()=>{
+  const rawRights=JSON.parse(fs.readFileSync(path.join(__dirname,"../data/commander-artwork-rights.json"),"utf8"));
+  const rawCatalog=JSON.parse(fs.readFileSync(path.join(__dirname,"../data/commander-artwork.json"),"utf8"));
+  const ctx=vm.createContext({TextDecoder,Response,AbortController,setTimeout,clearTimeout,crypto:webcrypto,btoa,We:url});
+  const verify=vm.runInContext(block+`
+    (rightsJson,catalogJson,staleJson)=>{
+      const registry=validateCommanderArtworkRegistry(JSON.parse(rightsJson));
+      const approved=validateCommanderArtworkCatalog(JSON.parse(catalogJson),registry,{bundled:true,now:Date.parse("2026-12-21T00:00:00Z")});
+      const stale=validateCommanderArtworkCatalog(JSON.parse(staleJson),registry,{previous:approved,now:Date.parse("2026-12-21T00:00:00Z")});
+      return !!approved&&stale===null;
+    }
+  `,ctx);
+  const stale=structuredClone(rawCatalog);
+  const correction=rawRights.visualRejectedAssets[0];
+  const k=correction.asset.oracleId+":front:"+correction.asset.illustrationId;
+  stale.assets[k]=correction.asset;
+  stale.printings[correction.sourcePrintId]=k;
+  stale.coverage.approvedExact++;stale.coverage.unreviewed--;
+  assert(verify(JSON.stringify(rawRights),JSON.stringify(rawCatalog),JSON.stringify(stale)));
 });
