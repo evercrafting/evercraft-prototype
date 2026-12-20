@@ -36,10 +36,14 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
        // Mobile WebKit does not support Playwright mouse.wheel. Supply correctly
        // shaped touch events from the screen interior and model the native scroll.
        await main.evaluate(el=>{
-         const touch=(y)=>new Touch({identifier:1,target:el,clientX:175,clientY:y});
-         const dispatch=(type,touches,changed)=>el.dispatchEvent(new TouchEvent(type,{
-           bubbles:true,cancelable:true,touches,targetTouches:touches,changedTouches:changed
-         }));
+         // WebKit's mobile simulator does not expose a constructible Touch.
+         // This isolated fixture supplies the fields a real TouchEvent provides.
+         const touch=y=>({identifier:1,target:el,clientX:175,clientY:y});
+         const dispatch=(type,touches,changed)=>{
+           const event=new Event(type,{bubbles:true,cancelable:true});
+           Object.defineProperties(event,{touches:{value:touches},targetTouches:{value:touches},changedTouches:{value:changed}});
+           el.dispatchEvent(event);
+         };
          const start=touch(550),end=touch(490);
          dispatch("touchstart",[start],[start]);
          dispatch("touchmove",[end],[end]);
