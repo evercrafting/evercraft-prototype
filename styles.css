@@ -6306,6 +6306,8 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
 .settings-copy-diagnostics{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding-inline:10px;color:var(--muted);font-size:13px;border:0;background:none}
 .settings-copy-diagnostics svg{width:16px;height:16px;margin:0}
 #settings-diagnostics:not([hidden]){display:block;width:100%;min-height:5rem;margin-top:8px}
+/* .ptext sets display:block, which overrides the UA [hidden] rule; keep the empty report hidden until the clipboard fallback reveals it. */
+#settings-diagnostics[hidden]{display:none}
 
 /* EverCraft 2.0 · Home. Keep the complete original welcome illustration,
    exact commander cover/credits and existing data-driven shelves. Recompose
