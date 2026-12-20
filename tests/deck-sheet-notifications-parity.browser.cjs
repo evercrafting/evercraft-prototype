@@ -93,14 +93,16 @@ async function duration(surface,via){
     for(const [title,s,newValue] of [["Build from scratch",scratch,"Scratch draft"],["Scan a deck",scan,"Scan draft"],["Import Deck",imp,"Commander\n1 Ghoulcaller Gisa\n\nDeck\n1 Sol Ring"]]){
       await open(title);await s.waitFor();
       assert(await under(),"same original Library element beneath the sheet");
-      const input=s.locator(title==="Import Deck"?"#ptext":"#ndname");
-      await input.fill(newValue);await input.blur();
+      const input=title==="Scan a deck"?null:s.locator(title==="Import Deck"?"#ptext":"#ndname");
+      if(input){await input.fill(newValue);await input.blur()}
+      else assert.equal(await s.locator("#ndname,#ndgo").count(),0);
       assert.deepEqual(await style(s),expectedStyle,"same opening, material and scrim");
       const got=await samples(s);
       assert.deepEqual(got,expected,title+" must use the actual same pull, fade, release, and rebound");
       if(title==="Import Deck")await p.waitForURL("**/#/decks");
       assert(await under());
-      await open(title);await s.waitFor();assert.equal(await input.inputValue(),newValue);
+      await open(title);await s.waitFor();if(input)assert.equal(await input.inputValue(),newValue);
+      else assert.equal(await s.locator("#ndname,#ndgo").count(),0);
       assert.deepEqual(await duration(s,"click"),expectedX,title+" X must use Notifications exit");
       if(title==="Import Deck")await p.waitForURL("**/#/decks");
       assert(await under(),"close must not repaint the revealed Library");
