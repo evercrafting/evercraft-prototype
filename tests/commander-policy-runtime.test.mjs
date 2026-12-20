@@ -193,3 +193,38 @@ test('bracket presentation uses Bracket before the ordinal without changing poli
  }
  assert.equal(label(null,4),'Unavailable');
 });
+
+
+test('import quick analysis never inherits the legacy bracket, GC list or stale cached policy',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
+ const helpers=app.slice(app.indexOf('function quickCommanderAssessment('),app.indexOf('function $e('));
+ let state=null;
+ const {quickCommanderAssessment:quick,quickCommanderPreviewLabel:label}=new Function('currentCommanderRuntime','commanderRuntimeModule',helpers+';return {quickCommanderAssessment,quickCommanderPreviewLabel};')(()=>state,{assessPagesDeck});
+ const old={score:78.7,bracket:4,bwhy:['old threshold'],gc:['old Game Changer'],missing:[]};
+ const snapshots=[[],normal.slice(0,3),[...fast.slice(0,3),...normal.slice(0,3)],fast.slice(0,4)];
+ for(const [i,ids] of snapshots.entries()){
+  const rows=Object.fromEntries((ids.length?ids:["6ad8011d-3471-4369-9d68-b264cc027487"]).map((id,index)=>[String(index),card(id)]));
+  const qty=Object.fromEntries(Object.keys(rows).map(k=>[k,1])),deck={cards:qty,cmd:[]};
+  state=null;let unavailable=quick(old,deck,qty,key=>rows[key]);
+  assert.equal(unavailable.bracket,null);assert.deepEqual(unavailable.gc,[]);assert.equal(unavailable.score,78.7);assert.equal(label(unavailable),'Commander bracket unavailable');
+  state=runtime;const verified=quick(old,deck,qty,key=>rows[key]);
+  assert.equal(verified.bracket,[1,3,4,5][i]);assert.equal(verified.score,78.7);assert.equal(label(verified),'Bracket '+verified.bracket);
+  state=null;assert.equal(label(verified),'Commander bracket unavailable');
+  assert.equal(old.bracket,4);assert.deepEqual(old.gc,['old Game Changer']);
+ }
+ assert.match(app,/quickCommanderAssessment\(s,t,e,key=>/);
+ assert.match(app,/quickCommanderPreviewLabel\(B.run\)/);
+});
+
+test('card viewer legality reflects the verified policy and keeps missing policy separate',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
+ const legal=app.slice(app.indexOf('function commanderLegalFor('),app.indexOf('function currentCommanderPlayProfile('));
+ const badge=app.slice(app.indexOf('function Xs('),app.indexOf('function Zs('));
+ let state=runtime;
+ const {Xs:badgeFor,commanderLegalFor:legalFor}=new Function('currentCommanderRuntime','Xl','Ot',legal+badge+';return {Xs,commanderLegalFor};')(()=>state,()=>null,()=>null);
+ const banned=card(version.cardRestrictions.find(x=>x.kind==='deck-ban').oracleId);
+ assert.equal(badgeFor(banned).t,'Banned');assert.equal(legalFor(banned,'commander'),'banned');
+ const lifted={...card(version.cardBanLifts[0].oracleId),legal:'banned'};
+ assert.equal(badgeFor(lifted).t,'Legal');assert.equal(legalFor(lifted,'commander'),'legal');
+ state=null;assert.equal(badgeFor(lifted).t,'Banned');assert.equal(badgeFor(banned).t,'Legal');
+});
