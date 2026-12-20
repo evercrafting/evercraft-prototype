@@ -211,7 +211,7 @@ const SHELL_INTEGRITY = {
   "installed-social/installed-ui/action-shade.mjs": "sha256-8417r57OKdlQ0Brhu8QjOMAudUmcr3Qc2XF9WmHrDbk=",
   "installed-social/installed-ui/viewer-motion.mjs": "sha256-SUJlSA9g/X2n30+pOu/1KABgDc2yKqnLz7Pfq8GmFeE=",
   "installed-social/installed-ui/conversation-tools.mjs": "sha256-wM8wpaUTgo2iIPl9viMw/2kuoiTnkGcJgMvNzeX5QS8=",
-  "installed-social/installed-ui/friends-conversation.mjs?v=conversation1-profile-polish1-save-draft1-photo-editor2-context-save1-privacy-rows1-presence-checked1-status-enabled1": "sha256-z8wXNjR/cPrd91xzNrRWTnAeRUgtF0sy0auBJrIMQOU=",
+  "installed-social/installed-ui/friends-conversation.mjs?v=conversation1-profile-polish1-save-draft1-photo-editor2-context-save1-privacy-rows1-presence-checked1-status-enabled1": "sha256-yHa1DDv3AGzA6QGDbLJnNUyP0797ejXuvoiKgRRheZk=",
   "installed-social/installed-ui/group-conversation.mjs?v=presence-checked1": "sha256-bqVUi2ZIsS+VfGaRMjkRlzhG0WxbcdOVfdCxlGqX1gI=",
   "installed-social/installed-ui/emoji-conversation.mjs": "sha256-QcpNIFqPhC1aYcTL1MQKvxnyIlHbKCbohpotwUd8A18=",
   "installed-social/installed-ui/touch.css?v=search-fields1-original-search1": "sha256-9piVLHL8Cbxzt0bPVe/HQlNfFlvocW7AhbDE/9ZY7SM=",

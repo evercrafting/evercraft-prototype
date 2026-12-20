@@ -136,8 +136,14 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     return statusSession={generation:a.generation,controller,session,source};
   }
   function showStatus(host,peer){
+    // Header nodes are reused across Social views, so DOM removal alone is not a lifetime boundary.
+    const viewSignal=request?.signal;
+    if(viewSignal?.aborted)return;
     const own=statusSource();
-    if(own?.source)mountPeerPresence({host,peer,...own});
+    if(own?.source){
+      const detach=mountPeerPresence({host,peer,...own});
+      if(typeof detach==='function')viewSignal?.addEventListener('abort',detach,{once:true});
+    }
   }
   if(installedPresenceReleased)mountOwnPresence({document,statusSource});
   observeAccountProfile({api,snapshot:accountSnapshot,extend:shareProfileAvatar});

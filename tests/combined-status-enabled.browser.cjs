@@ -158,7 +158,12 @@ async function verify(device,engine,options){
  projection='valid';await state(social,'online').first().waitFor();
  await page.getByRole('button',{name:'Back to Messages'}).tap();
  await social.getByRole('button',{name:'Group chats',exact:true}).tap();
- try{await social.getByRole('button',{name:'QA group',exact:true}).tap({timeout:12000});}
+ await social.locator('.social-group-pane').waitFor();
+ peerMode='idle';change();
+ await page.waitForTimeout(200);
+ assert.equal(await social.locator('.ec-peer-presence').count(),0,'departed DM peer cannot repaint group list/header');
+ peerMode='online';change();
+ try{await social.locator('.social-group-pane button').filter({hasText:/^QA group$/}).tap({timeout:12000});}
  catch(e){
    console.error('Synthetic group diagnostics',JSON.stringify({dialog:await social.evaluate(x=>({open:x.open,text:x.innerText.slice(0,1500)})),calls:calls.map(x=>x.action).slice(-30),exceptions}));
    throw e;
