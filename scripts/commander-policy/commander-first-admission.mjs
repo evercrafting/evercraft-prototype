@@ -6,6 +6,7 @@ import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {prepareCommanderRulesDataTree,commanderRulesDataPaths} from './commander-rules-data-bundle.mjs';
+import {inspectFormatMonitoring} from '../../commander-policy/v1/format-monitoring-v1.mjs';
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const git=/^[a-f0-9]{40}$/;
 const sha=/^[a-f0-9]{64}$/;
@@ -13,7 +14,7 @@ const need=(ok,reason)=>{if(!ok)throw new Error(reason)};
 const iso=t=>typeof t==='string'&&Number.isFinite(Date.parse(t))&&new Date(t).toISOString()===t;
 const repo='evercrafting/evercraft-prototype';
 const read=(path,max)=>{const b=readFileSync(path);need(b.length>0&&b.length<=max,'Missing or oversized admission input');return b};
-const parse=b=>JSON.parse(b);
+const parse=b=>JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(b));
 const stamp=t=>new Date(t).toISOString();
 export function prepareFirstCommanderAdmission({manifest,candidateRun,candidateArtifact,archiveSha256,archived,fresh,baseline,predecessor,producerRevision,producerRunId,priorComprehensive,priorComprehensiveStatus,currentComprehensive,currentStatus,currentObservation,now}){
  need(iso(now)&&git.test(predecessor)&&git.test(producerRevision)&&/^\d+$/.test(producerRunId),'Expected exact current protected scheduled producer');
@@ -78,7 +79,14 @@ export function prepareFirstCommanderAdmission({manifest,candidateRun,candidateA
    comprehensive:{effectiveLabel:comp.effective,sourceSha256:comp.sha256,artifactSha256:hash(comprehensive),publishedAt:stamp(parse(archived.comprehensiveStatus).checkedAt),
     check:{outcome:'verified',attemptedAt:now,verifiedAt:now,artifactSha256:hash(comprehensive)}}},now};
  need(oldCR.artifactSha256===hash(priorComprehensive),'Current protected CR-only predecessor differs from its status');
- return prepareCommanderRulesDataTree({previousFiles:new Map(),admission});
+ const generation=prepareCommanderRulesDataTree({previousFiles:new Map(),admission});
+ const monitor=inspectFormatMonitoring(observed,parse(commander).sources.filter(s=>s.kind==='format-announcement').map(s=>s.url),now,600000);
+ need(monitor.status==='verified','Current official format monitoring requires review');
+ const seal=parse(generation.files.get(commanderRulesDataPaths.seal));
+ const updated=Buffer.from(JSON.stringify({...seal,proof:{...seal.proof,monitoring:monitor.proof}}));
+ generation.files.set(commanderRulesDataPaths.seal,updated);
+ generation.expectedSealSha256=hash(updated);
+ return generation;
 }
 
 export function readArchivedCandidate(directory){

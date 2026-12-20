@@ -187,6 +187,13 @@ class RulesSyncPublicationTests(unittest.TestCase):
                 self.assertEqual(seal["status"]["commander"]["artifactSha256"],
                     hashlib.sha256(actual["commander/registry.json"].encode()).hexdigest())
 
+    def test_scheduled_renewal_requires_real_producer_and_compatible_clients(self):
+        run, before, after, actual = self.exercise(event="schedule", commander="valid")
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertNotEqual(before, after)
+        self.assertIn("Commander renewal requires source or consumer review", run.stdout)
+        self.assertEqual(actual["commander/registry.json"], '{"versions":[{"id":"synthetic-commander"}]}')
+
     def test_partial_or_corrupt_commander_tree_never_publishes_or_erases_data(self):
         for bundle in ("partial", "corrupt", "extra"):
             with self.subTest(bundle=bundle):

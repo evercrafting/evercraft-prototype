@@ -3,6 +3,7 @@
 // verify its bytes by Git blob identity, and independently check the
 // protected publisher's successful scheduled workflow run.
 import {bindCommanderPublication} from './commander-publication-binding-v1.mjs';
+import {inspectFormatMonitoring,compatibleFormatMonitoring} from './format-monitoring-v1.mjs';
 
 const repo='evercrafting/evercraft-prototype';
 const api='https://api.github.com/repos/'+repo;
@@ -39,7 +40,13 @@ function indexTree(document){
   need(matches.length===1&&f?.type==='blob'&&f.mode==='100644'&&validRevision(f.sha),'invalid-commander-subtree');
   files[key]=f.sha;
  }
- return {sha:root.sha,files};
+ const rootFiles={};
+ for(const [key,path] of [['observation','format-observation.json'],['status','status.json']]){
+  const matches=document.tree.filter(row=>row.path===path);const f=matches[0];
+  need(matches.length===1&&f?.type==='blob'&&f.mode==='100644'&&validRevision(f.sha),'missing-root-rules-receipt');
+  rootFiles[key]=f.sha;
+ }
+ return {sha:root.sha,files,rootFiles};
 }
 export async function resolvePublishedCommanderSource({fetcher=globalThis.fetch,now,signal}={}){
  if(typeof fetcher!=='function'||!instant(now))throw new TypeError('Expected a fetch implementation and current clock');
@@ -104,6 +111,29 @@ export async function resolvePublishedCommanderSource({fetcher=globalThis.fetch,
   need(seal?.schemaVersion===1&&proof?.predecessor===origin.parents[0].sha&&validRevision(proof.producerRevision)&&
        typeof proof.producerRunId==='string'&&/^\d+$/.test(proof.producerRunId)&&sha.test(seal.status?.commander?.artifactSha256??'')&&
        sha.test(seal.status?.comprehensive?.artifactSha256??''),'invalid-publisher-seal');
+  // A later ordinary protected CR/observer refresh may retain the exact
+  // Commander seal. Verify its root receipts independently so a newly
+  // observed rule change cannot keep producing a falsely current verdict.
+  const receipts=Object.fromEntries(await Promise.all([
+   ['observation','format-observation.json',512*1024],['status','status.json',64*1024]
+  ].map(async([key,path,limit])=>{
+   const bytes=await request(raw+'/'+tip+'/'+path,limit,'application/octet-stream');
+   need(await gitBlob(bytes)===current.rootFiles[key],'publication-git-blob-mismatch');
+   return [key,parse(bytes)];
+  })));
+  const registry=parse(data.commander);
+  const accepted=registry.sources.filter(s=>s.kind==='format-announcement').map(s=>s.url).sort();
+  need(Array.isArray(proof.monitoring?.acceptedAnnouncements)&&JSON.stringify(accepted)===JSON.stringify(proof.monitoring.acceptedAnnouncements),
+   'invalid-monitoring-proof');
+  const monitor=inspectFormatMonitoring(receipts.observation,accepted,now);
+  need(monitor.status!=='pending-review','official-policy-review-pending');
+  need(monitor.status==='verified','official-monitoring-unavailable');
+  need(compatibleFormatMonitoring(proof.monitoring,monitor.proof),'official-policy-review-pending');
+  const currentCR=receipts.status,checked=Date.parse(currentCR.checkedAt);
+  need(sha.test(currentCR.artifactSha256??'')&&Number.isFinite(checked)&&checked<=Date.parse(now)&&Date.parse(now)-checked<=24*60*60*1000,
+   'official-monitoring-unavailable');
+  need(currentCR.sha256===seal.status.comprehensive.sourceSha256&&currentCR.effective===seal.status.comprehensive.effectiveLabel,
+   'comprehensive-rules-review-pending');
   const run=await json('/actions/runs/'+proof.producerRunId);
   const commitAt=Date.parse(origin.commit?.committer?.date);
   const start=Date.parse(run.run_started_at),end=Date.parse(run.updated_at),published=Date.parse(seal.status.publishedAt),clock=Date.parse(now);
@@ -119,7 +149,8 @@ export async function resolvePublishedCommanderSource({fetcher=globalThis.fetch,
   const message=error?.message;
   const known=new Set(['incomplete-protected-tree','invalid-commander-subtree','protected-source-unavailable','oversized-protected-source',
    'invalid-protected-ref','invalid-publication-history','changed-commander-publication','publication-git-blob-mismatch',
-   'invalid-publisher-seal','unverified-scheduled-publisher-run']);
+   'invalid-publisher-seal','unverified-scheduled-publisher-run','missing-root-rules-receipt','invalid-monitoring-proof',
+   'official-policy-review-pending','official-monitoring-unavailable','comprehensive-rules-review-pending']);
   return unavailable(known.has(message)?message:'protected-source-unavailable');
  }finally{
   clearTimeout(timer);signal?.removeEventListener('abort',forward);
