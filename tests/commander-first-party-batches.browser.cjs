@@ -106,6 +106,16 @@ const digest=b=>createHash("sha256").update(b).digest("hex");
   assert.equal(await full.getAttribute("src"),exact(sample[0].sourcePrintId));
   assert.match(await p.locator("#sec-Commander .grid-finish").innerText(),/Foil/i);
   await full.evaluate(img=>img.decode());
+  await p.locator("#sec-Commander button.open").first().tap();
+  const viewer=p.getByRole("dialog",{name:"Card viewer"});
+  await viewer.waitFor({state:"visible"});
+  assert(await viewer.locator("img.hi.on").evaluateAll((images,id)=>images.some(img=>
+    img.src.includes(id)&&/\/(?:large|normal)\/front\//.test(img.src)),sample[0].sourcePrintId));
+  assert.equal(await viewer.locator(".card-panel-attribution a").getAttribute("href"),
+    "https://scryfall.com/card/"+sample[0].printing);
+  assert.match(await viewer.locator(".card-panel-attribution").innerText(),new RegExp(sample[0].artist));
+  await p.keyboard.press("Escape");
+  await viewer.waitFor({state:"detached"});
   assert.equal(artRequests.size,sample.length);
   assert.deepEqual(await p.evaluate(id=>JSON.parse(localStorage.ec5).decks[id].pr,firstDeck),decks[firstDeck].pr);
   if(process.env.EC_FIRST_PARTY_SCREENSHOT)await p.screenshot({path:process.env.EC_FIRST_PARTY_SCREENSHOT});
