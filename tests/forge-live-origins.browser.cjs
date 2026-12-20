@@ -93,20 +93,18 @@ const hash=b=>crypto.createHash("sha256").update(b).digest("hex");
     await p.getByText("Two attacking tokens per opponent",{exact:true}).waitFor({timeout:35000});
     while(await p.getByRole("button",{name:/^Remove /}).count())await p.getByRole("button",{name:/^Remove /}).first().click();
     await p.locator("#rqq").fill("");
-    await p.locator("#rup").setInputFiles("img/sol-ring.webp");
-    await p.getByRole("button",{name:"Remove Sol Ring",exact:true}).waitFor({timeout:50000});
-    await p.getByText("Sol Ring",{exact:true}).last().waitFor();
-    // A genuinely printed Counterspell image, not an OCR mock or fake card.
-    const named=await fetch("https://api.scryfall.com/cards/named?exact=Counterspell&set=mh2",{headers:{"Accept":"application/json","User-Agent":"EverCraftQA/1.0"}});
-    assert.equal(named.status,200);
-    const card=await named.json();assert.equal(card.name,"Counterspell");
-    const photo=await fetch(card.image_uris.normal);assert.equal(photo.status,200);
-    await p.locator("#rup").setInputFiles({name:"counterspell.jpg",mimeType:"image/jpeg",buffer:Buffer.from(await photo.arrayBuffer())});
-    await p.getByText("Possible interaction: Eligible target — if the spell can be countered",{exact:true}).waitFor({timeout:60000});
-    assert.equal(await p.getByRole("button",{name:"Remove Counterspell",exact:true}).count(),1);
+    // Two unchanged, genuine full-card images already in the shipped
+    // product. They remove an unrelated third-party image CDN dependency;
+    // recognition and current public Oracle lookups remain genuine.
+    await p.locator("#rup").setInputFiles("img/adeline-resplendent-cathar-lg.webp");
+    await p.getByRole("button",{name:"Remove Adeline, Resplendent Cathar",exact:true}).waitFor({timeout:50000});
+    await p.locator(".forge-card-explanation").waitFor();
+    await p.locator("#rup").setInputFiles("img/anointed-procession-lg.webp");
+    await p.getByText("Possible interaction: Two attacking tokens per opponent",{exact:true}).waitFor({timeout:60000}).catch(async e=>{console.error(origin,"sequential scan",await p.locator("#rans").innerText(),await p.locator(".rchip-n").allTextContents());throw e});
+    assert.equal(await p.getByRole("button",{name:"Remove Anointed Procession",exact:true}).count(),1);
     assert.equal(await p.locator(".rchip").count(),2);
-    assert.equal(await p.getByRole("link",{name:"Current Oracle · Counterspell",exact:true}).count(),1);
-    assert.equal(await p.getByRole("link",{name:"Current Oracle · Sol Ring",exact:true}).count(),1);
+    assert.equal(await p.getByRole("link",{name:"Current Oracle · Anointed Procession",exact:true}).count(),1);
+    assert.equal(await p.getByRole("link",{name:"Current Oracle · Adeline, Resplendent Cathar",exact:true}).count(),1);
     assert.equal(await p.locator(".forge-stack-steps").count(),0);
     console.log(origin,"two genuine printed card uploads automatically surfaced a conditional interaction without manual selection");
     await p.goto(origin+"#/help");
