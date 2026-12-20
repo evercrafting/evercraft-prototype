@@ -99,7 +99,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         const commanderBanner=await banner.boundingBox();
         const commanderHero=await artwork.elementHandle();
         await commanderHero.evaluate(img=>img.decode());
-        const commanderSrc=await commanderHero.evaluate(img=>img.currentSrc);assert.match(commanderSrc,/uncharted-seas-/);
+        const commanderSrc=await commanderHero.evaluate(img=>img.currentSrc);assert.match(commanderSrc,/ancient-multiverse-gateway-/);
         for(const label of ["Build-around","New","All","New","Build-around"]){
           const tab=page.getByRole("button",{name:label,exact:true});
           await tab.tap();

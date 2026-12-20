@@ -55,7 +55,9 @@ test('a newly installed Explore never uses larger stale launch-art or persistent
     assert.equal(await request(1290),'approved artwork');
     assert.equal(await request(1674),'approved artwork');
     assert.equal(await request(1290,'uncharted-seas'),'approved artwork');
-    assert.equal(requests,3);
+    assert.equal(await request(1290,'ancient-multiverse-gateway'),'approved artwork');
+    assert.equal(await request(1290,'ancient-multiverse-gateway'),'approved artwork');
+    assert.equal(requests,4);
     assert(cachesRead.every(name=>name===shellVersion));
   }
 });
@@ -63,4 +65,18 @@ test('a newly installed Explore never uses larger stale launch-art or persistent
 test('New Releases restores each exact pre-Explore Voyager rendition',()=>{
  const originals={888:'425f4b23f480d48786884f9fe3d24bfa845d31b06cffcbd000a51aaaf8f0a255',1290:'58bc2a70ccf03b3a66481460a5121ebc67616650d9f42b08fb1c9cb2b770943a',1674:'ebebb7618e831b457476c66837d5406ba3d3818de33411535bc4ebd55867e91e'};
  for(const [w,d] of Object.entries(originals))assert.equal(createHash('sha256').update(readFileSync(join(__dirname,'../img/primary-3x2/voyager-'+w+'.webp'))).digest('hex'),d);
+});
+
+test('Commander Discovery gateway uses three responsive renditions and only one compact shell preload',()=>{
+ const assets=runInNewContext(source+'\nArray.from(SHELL)',{self:{addEventListener(){}}});
+ assert.deepEqual(Array.from(assets.filter(x=>x.includes('/ancient-multiverse-gateway-'))),['img/primary-3x2/ancient-multiverse-gateway-888.webp']);
+ const digests={888:'602d77aed943cb03b64dc513ad06ed5e67c1441007596d15d83e5946e44d940e',1290:'672a811fa00837589a8ee00606a04f604213233e1409a37e673646dda7bae86c',1674:'303bcee892b4862b1d48207cc9f23156c91e6c1f19cbf82e283cb88b081668b4'};
+ for(const [width,digest] of Object.entries(digests)){
+  const bytes=readFileSync(join(__dirname,'../img/primary-3x2/ancient-multiverse-gateway-'+width+'.webp'));
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),digest);
+  assert(bytes.length<340000,'responsive gateway rendition must remain compact');
+ }
+ const app=readFileSync(join(__dirname,'../app.js'),'utf8');
+ assert.match(app,/cards:"forgotten-realm",commanders:"ancient-multiverse-gateway"/);
+ assert.match(app,/explore-art" src="img\/primary-3x2\/uncharted-seas-888\.webp"/);
 });
