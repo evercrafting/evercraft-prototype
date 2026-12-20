@@ -1,0 +1,87 @@
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const crypto=require("node:crypto");
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
+const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
+const expected=fs.readFileSync("index.html","utf8").match(/<meta name="evercraft-shell-version" content="([^"]+)"/)[1];
+const origins=["https://joinevercraft.com/","https://evercrafting.github.io/evercraft-prototype/"];
+const hash=b=>crypto.createHash("sha256").update(b).digest("hex");
+(async()=>{
+ const browser=await(wk?webkit.launch():chromium.launch({args:["--no-sandbox"],executablePath:process.env.EVERCRAFT_QA_CHROMIUM}));
+ try{
+  for(const origin of origins){
+   for(const asset of ["index.html","app.js","sw.js","rules-interactions.js","styles.css"]){
+    let matched=false;
+    for(let attempt=0;attempt<20;attempt++){
+     const response=await fetch(origin+asset,{cache:"no-store"});
+     if(response.status===200 && hash(Buffer.from(await response.arrayBuffer()))===hash(fs.readFileSync(asset))){matched=true;break}
+     if(attempt<19)await new Promise(r=>setTimeout(r,5000));
+    }
+    assert(matched,"exact live bytes not found: "+origin+asset);
+   }
+   const ctx=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],viewport:{width:390,height:780},serviceWorkers:"allow",reducedMotion:"reduce"});
+   try{
+    const p=await ctx.newPage();p.setDefaultTimeout(30000);p.on("pageerror",e=>console.log("Live pageerror",e.message));
+    await p.goto(origin+"#/tools");
+    const guest=p.getByRole("button",{name:"Continue as guest",exact:true});
+    const entry=p.getByRole("link",{name:"Rules & Interactions",exact:true});
+    await guest.or(entry).first().waitFor();
+    if(await guest.isVisible()){
+     await guest.click();
+     await p.getByRole("link",{name:"Forge",exact:true}).click();
+    }
+    const notice=p.getByRole("button",{name:"Not now",exact:true});
+    if(await notice.isVisible())await notice.click();
+    await entry.click();
+    await p.getByRole("button",{name:"Scan Cards",exact:true}).waitFor();
+    assert.equal(await p.locator("#rqq").count(),1);
+    assert.equal(await p.locator("#rq,#fuin,#rule-interactions,#stkap,.tool-workspace-stack").count(),0);
+    assert.equal(await p.locator('meta[name="evercraft-shell-version"]').getAttribute("content"),expected);
+    await p.locator("#rqq").fill("I cast Sol Ring. My opponent responds with Counterspell targeting Sol Ring. What happens?");
+    await p.getByRole("button",{name:"Ask",exact:true}).click();
+    await p.getByText("Counterspell targets Sol Ring",{exact:true}).waitFor({timeout:35000});
+    assert.deepEqual(await p.locator(".forge-stack-steps strong").allTextContents(),["Counterspell","Sol Ring"]);
+    assert.match(await p.locator(".forge-auto-stack").innerText(),/legal target that can be countered/);
+    assert.equal(await p.getByRole("link",{name:"Wizards Comprehensive Rules"}).count(),1);
+    for(const [question,answer] of [
+     ["Can Negate counter a creature spell?","No — that spell type is not an eligible target"],
+     ["Can I block and sac it before damage?","Yes — after blockers, before damage"]
+    ]){
+     await p.locator("#rqq").fill(question);
+     await p.getByRole("button",{name:"Ask",exact:true}).click();
+     await p.getByText(answer,{exact:true}).waitFor({timeout:35000});
+     assert.equal(await p.getByRole("link",{name:"Wizards Comprehensive Rules"}).count(),1);
+    }
+    await p.locator("#rqq").fill("My trigger and my opponent's trigger happen at the same time. Which resolves first?");
+    await p.getByRole("button",{name:"Ask",exact:true}).click();
+    await p.getByText("Turn order determines which trigger resolves first",{exact:true}).waitFor();
+    assert.equal(await p.locator(".forge-stack-steps").count(),0);
+    await p.locator("#rqq").fill("my turn");
+    await p.getByRole("button",{name:"Ask",exact:true}).click();
+    await p.getByText("Your opponent's trigger is above yours",{exact:true}).waitFor();
+    assert.deepEqual(await p.locator(".forge-stack-steps strong").allTextContents(),["Opponent's triggered ability","Your triggered ability"]);
+    assert.match(await p.locator("#rqq").inputValue(),/on my turn/);
+    assert.equal(await p.locator("#fuin,#rule-interactions").count(),0);
+    await p.getByRole("button",{name:"Ask",exact:true}).click();
+    await p.getByText("Your opponent's trigger is above yours",{exact:true}).waitFor();
+    assert.deepEqual(await p.locator(".forge-stack-steps strong").allTextContents(),["Opponent's triggered ability","Your triggered ability"]);
+    assert.equal(await p.getByRole("link",{name:"Wizards Comprehensive Rules"}).count(),1);
+    await p.goto(origin+"#/help");
+    await p.getByText("Technical diagnostics",{exact:true}).click();
+    await p.getByRole("button",{name:"Show diagnostic report",exact:true}).click();
+    await p.waitForFunction(()=>!document.getElementById("diagnostic-report")?.hasAttribute("aria-busy"));
+    let report=await p.locator("#diagnostic-report").inputValue();
+    if(!report.includes("Active worker: "+expected)){
+     console.log(origin,"waiting for ordinary initial installation",report.split("\n").filter(l=>l.startsWith("Active worker")||l.startsWith("Shell")));
+     await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==="activated",null,{timeout:75000});
+     await p.getByRole("button",{name:"Show diagnostic report",exact:true}).click();
+     await p.waitForFunction(()=>!document.getElementById("diagnostic-report")?.hasAttribute("aria-busy"));
+     report=await p.locator("#diagnostic-report").inputValue();
+    }
+    assert(report.includes("Active worker: "+expected),report.split("\n").filter(l=>l.startsWith("Active worker")).join(""));
+    assert(report.includes("Shell: "+expected));
+    console.log(wk?"WebKit":"Chromium",origin,"exact served assets, ordinary guest/live Forge result, matching active worker and shell PASS",expected);
+   }finally{await ctx.close()}
+  }
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
