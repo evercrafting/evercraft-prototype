@@ -177,6 +177,7 @@ async function verify(device,engine,options){
  assert.equal(await nonfriend.locator('.ec-peer-presence').count(),0,'group membership is not presence permission');
  peerMode=null;change();await friend.locator('.ec-peer-presence').waitFor({state:'hidden'});
  peerMode='online';change();await state(friend,'online').waitFor();
+ await page.getByRole('dialog',{name:'Conversation details',exact:true}).getByRole('button',{name:'Done',exact:true}).tap();
  await page.getByRole('button',{name:'All group chats'}).tap();
  await page.getByRole('button',{name:'Back to Messages'}).tap();
  await page.getByRole('button',{name:'Back to Evercraft'}).tap();
