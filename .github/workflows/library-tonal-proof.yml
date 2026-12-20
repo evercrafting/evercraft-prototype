@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 11780c9d904d6ee7bc766924b2776813cd231de4
+          ref: d2665411b384dfc163997150c6666db165e3b188
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -33,10 +33,10 @@ jobs:
           SURFACE: ${{ matrix.surface }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "11780c9d904d6ee7bc766924b2776813cd231de4"
-          test "$(git rev-parse HEAD^{tree})" = "11592fc2e354f1ce819a6a52a11bec0ea7349309"
+          test "$(git rev-parse HEAD)" = "d2665411b384dfc163997150c6666db165e3b188"
+          test "$(git rev-parse HEAD^{tree})" = "4bf8eb90605afee29dd46e6efe5c8013fd1e84b3"
           node scripts/update-shell-integrity.cjs --check
-          node --test tests/legacy-design-ratchet.test.cjs tests/shell-assets.test.cjs tests/installed-shell-index-integrity.test.cjs tests/discovery-worlds.test.cjs tests/rules-interactions.test.cjs
+          node --test tests/legacy-design-ratchet.test.cjs tests/shell-assets.test.cjs tests/installed-shell-index-integrity.test.cjs tests/discovery-worlds.test.cjs tests/rules-interactions.test.cjs tests/commander-policy-runtime.test.mjs tests/library-null-bracket.test.cjs
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
           export EC_PLAYTEST_DECK_SHEET_SHOTS="$RUNNER_TEMP/exact-shots"
           timeout -k 10s 300s node tests/shared-playtest-deck-sheets.browser.cjs
