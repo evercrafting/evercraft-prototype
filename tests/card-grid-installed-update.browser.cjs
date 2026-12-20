@@ -76,7 +76,18 @@ async function pins(dir){
  }
  async function waitShell(page,expected,ms){
   const end=Date.now()+ms;let seen;
-  do{seen=await loaded(page);if(seen.version===expected.version&&seen.meta===expected.version&&seen.css===expected.css&&seen.digest===expected.hash)return seen;await page.waitForTimeout(500)}while(Date.now()<end);
+  do{
+   try{
+    seen=await loaded(page);
+    if(seen.version===expected.version&&seen.meta===expected.version&&seen.css===expected.css&&seen.digest===expected.hash)return seen;
+   }catch(error){
+    // Controller activation may intentionally trigger the app's ordinary
+    // safe navigation. Continue polling the same retained page only.
+    if(!/Execution context was destroyed|Cannot find context with specified id|navigation/i.test(String(error.message)))throw error;
+    await page.waitForLoadState("domcontentloaded");
+   }
+   await page.waitForTimeout(500);
+  }while(Date.now()<end);
   return seen;
  }
  const matches=(a,b)=>a.version===b.version&&a.meta===b.version&&a.css===b.css&&a.digest===b.hash;
