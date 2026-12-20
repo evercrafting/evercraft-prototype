@@ -42,9 +42,10 @@ const server=http.createServer((req,res)=>{
       let aborted=false;
       try{await storage.change(id(1),id(3),row=>{row.pending=null;throw Error('simulated quota/write failure');});}catch{aborted=true;}
       const unchanged=await storage.read(id(1),id(3));
-      storage.close();return {id:a.pending.id,other:b,aborted,unchanged:unchanged.pending.id};
+      const ids=await storage.deckIds(id(1)),otherIds=await storage.deckIds(id(2));
+      storage.close();return {id:a.pending.id,other:b,aborted,unchanged:unchanged.pending.id,ids,otherIds};
     });
-    assert.deepEqual(observed,{id:seed,other:null,aborted:true,unchanged:seed});
+    assert.deepEqual(observed,{id:seed,other:null,aborted:true,unchanged:seed,ids:['00000000-0000-4000-8000-000000000003'],otherIds:[]});
     const ack=await page.evaluate(async()=>{
       const {openAccountOutbox,createAccountOutbox}=await import('/outbox.mjs');
       const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');

@@ -10,7 +10,8 @@ function fixture(send) {
   const key=(s,d)=>JSON.stringify([s,d]);
   const storage={
     async change(s,d,mutate){const k=key(s,d);const out=mutate(structuredClone(records.get(k)??null));records.set(k,structuredClone(out));return structuredClone(out);},
-    async read(s,d){return structuredClone(records.get(key(s,d))??null);}
+    async read(s,d){return structuredClone(records.get(key(s,d))??null);},
+    async deckIds(s){return [...records.values()].filter(row=>row.subject===s).map(row=>row.deckId);}
   };
   const create=()=>createAccountOutbox({storage,currentSession:()=>session,send,newId:()=>id(n++)});
   return {create,storage,setSession:s=>session=s};
@@ -75,4 +76,21 @@ test('invalid account, stale base and unsupported raw storage inputs are rejecte
   await assert.rejects(x.enqueue(d,'r1',{kind:'save',snapshot:{},localStorage:{token:'no'}}));
   f.setSession(null);await assert.rejects(x.enqueue(d,'r1',intent('guest')));
   await assert.rejects(openAccountOutbox(null));
+});
+
+test('startup and reconnect enumerate only currently verified account pending entries',async()=>{
+  const sent=[];const f=fixture(async input=>{sent.push(input);return applied(input);});
+  const x=f.create();await x.enqueue(d,null,intent('account A'));await x.enqueue(id(4),null,intent('another A deck'));
+  f.setSession({subject:b,generation:2});await x.enqueue(id(5),null,intent('account B'));
+  assert.deepEqual((await x.flushAll()).results.map(r=>r.deckId),[id(5)]);
+  assert.ok((await f.storage.read(a,d)).pending);
+  f.setSession({subject:a,generation:3});
+  assert.deepEqual((await x.flushAll()).results.map(r=>r.deckId),[d,id(4)]);
+  assert.deepEqual(sent.map(i=>i.session.subject),[b,a,a]);
+});
+test('pending deletion cannot become an implicit resurrection',async()=>{
+  const f=fixture(async input=>applied(input));const x=f.create();
+  await x.enqueue(d,'r1',{kind:'delete'});
+  await assert.rejects(x.enqueue(d,'r1',intent('stale save')));
+  assert.equal((await x.flush(d)).state,'synced');
 });

@@ -42,11 +42,16 @@ export function openAccountOutbox(indexedDB, name='evercraft-account-sync-v1') {
   if (!indexedDB || typeof indexedDB.open !== 'function') return Promise.reject(Error('Durable sync storage unavailable'));
   return new Promise((resolve,reject)=>{
     const req=indexedDB.open(name,1);
-    req.onupgradeneeded=()=>{req.result.createObjectStore('outbox',{keyPath:['subject','deckId']});};
+    let blocked=false;
+    req.onupgradeneeded=()=>{
+      const store=req.result.createObjectStore('outbox',{keyPath:['subject','deckId']});
+      store.createIndex('subject','subject',{unique:false});
+    };
     req.onerror=()=>reject(req.error||Error('Cannot open sync storage'));
-    req.onblocked=()=>reject(Error('Sync storage upgrade blocked'));
+    req.onblocked=()=>{blocked=true;reject(Error('Sync storage upgrade blocked'));};
     req.onsuccess=()=>{
       const db=req.result;
+      if(blocked){db.close();return;}
       db.onversionchange=()=>db.close();
       resolve({
         close:()=>db.close(),
@@ -74,8 +79,20 @@ export function openAccountOutbox(indexedDB, name='evercraft-account-sync-v1') {
           return new Promise((resolve,reject)=>{
             const tx=db.transaction('outbox','readonly');
             const req=tx.objectStore('outbox').get([subject,deckId]);
-            req.onsuccess=()=>resolve(req.result??null);
-            req.onerror=()=>reject(req.error||Error('Cannot read sync storage'));
+            tx.oncomplete=()=>resolve(req.result??null);
+            tx.onabort=()=>reject(tx.error||Error('Cannot read sync storage'));
+          });
+        },
+        deckIds(subject){
+          if(!uuid(subject))throw Error('Invalid account key');
+          return new Promise((resolve,reject)=>{
+            const tx=db.transaction('outbox','readonly');
+            const req=tx.objectStore('outbox').index('subject').getAllKeys(subject);
+            tx.oncomplete=()=>{
+              if(!Array.isArray(req.result)||!req.result.every(key=>Array.isArray(key)&&key[0]===subject&&uuid(key[1])))return reject(Error('Invalid outbox keys'));
+              resolve(req.result.map(key=>key[1]));
+            };
+            tx.onabort=()=>reject(tx.error||Error('Cannot list sync storage'));
           });
         }
       });
@@ -142,5 +159,22 @@ export function createAccountOutbox({storage,currentSession,send,newId=()=>crypt
     if (!same(s))return {state:'account-changed'};
     return {state:result.conflict?'conflict':result.pending?'queued':'synced',revision:result.revision};
   }
-  return {enqueue,flush};
+  // On launch, foreground and reconnect, a caller can resume every durable
+  // entry for only the currently verified subject. Keep conflicts and queue
+  // failures visible; another account's pending work is never inspected.
+  async function flushAll() {
+    const s=capture();
+    const ids=await storage.deckIds(s.subject);
+    fence(s);
+    if (!Array.isArray(ids) || ids.some(id=>!uuid(id))) throw Error('Invalid account deck list');
+    const results=[];
+    for (const deckId of new Set(ids)) {
+      if(!same(s))return {state:'account-changed',results:[]};
+      const result=await flush(deckId);
+      if(!same(s))return {state:'account-changed',results:[]};
+      results.push({deckId,...result});
+    }
+    return {state:'checked',results};
+  }
+  return {enqueue,flush,flushAll};
 }
