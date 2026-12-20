@@ -2913,6 +2913,10 @@ function inboxRowsGesture(sheet){
         drag.row.style.transform="translateX("+Math.max(-85,Math.min(0,x))+"px)";
     }
   },{passive:true});
+  // Claim only a recognized single-finger row swipe, never native vertical scrolling.
+  content.addEventListener("touchmove",event=>{
+    if(drag?.active&&event.touches.length===1&&event.cancelable)event.preventDefault();
+  },{passive:false});
   function end(event){
     if(!drag||drag.id!==event.pointerId)return;
     // Moving implicit touch capture off the row button emits a bubbling loss.

@@ -3105,3 +3105,5 @@ The existing app footers use one rounded graphite panel, two compact attribution
 
 ## Keep the full in-app disclaimer on Home
 Blend the approved text and attribution into Home, drop the duplicate footers elsewhere and keep Legal & Credits in the main menu and at the existing URL, including offline. Preserve individual artwork, artist/copyright and Scryfall scanner credit; existing price context remains on the card interfaces and Legal page. No other UI surface, data, or hosted terms change.
+
+The native Pixel gesture revealed that Chromium could withhold the next click before the app received it. Claim only a recognized horizontal single-touch move in the inbox; vertical movement and multi-touch remain browser-owned. Capture transfer, release position, click suppression and ordinary routing are covered by unit, native Chromium and WebKit fixture checks.

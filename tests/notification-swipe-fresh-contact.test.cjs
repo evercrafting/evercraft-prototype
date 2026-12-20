@@ -50,3 +50,19 @@ test("release position and cancel retain the row when the swipe is not completed
     assert.deepEqual(event("click",76,true,{detail:0}),{stopped:false,prevented:false});
   }
 });
+
+test("claim only one active horizontal swipe, never vertical or multi-touch movement",()=>{
+  const {event}=harness();
+  const move=(touches=1,cancelable=true)=>event("touchmove",34,true,{touches:Array(touches),cancelable}).prevented;
+  event("pointerdown");
+  event("pointermove",97,true,{clientY:85});
+  assert.equal(move(),false);
+  event("pointerdown");
+  assert.equal(move(),false);
+  event("pointermove",34);
+  assert.equal(move(),true);
+  assert.equal(move(2),false);
+  assert.equal(move(1,false),false);
+  event("pointerup",25);
+  assert.equal(move(),false);
+});
