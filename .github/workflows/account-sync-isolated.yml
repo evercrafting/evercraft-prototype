@@ -66,11 +66,19 @@ jobs:
       - name: Verify persistent IndexedDB in Chromium and WebKit
         run: |
           export NODE_PATH="$RUNNER_TEMP/account-sync-browser/node_modules"
-          BROWSER=chromium node tests/account-sync-idb.browser.cjs
-          BROWSER=webkit node tests/account-sync-idb.browser.cjs
-          BROWSER=chromium node tests/account-sync-lifecycle.browser.cjs
-          BROWSER=webkit node tests/account-sync-lifecycle.browser.cjs
-          BROWSER=chromium node tests/account-sync-classic-shell.browser.cjs
-          BROWSER=webkit node tests/account-sync-classic-shell.browser.cjs
-          BROWSER=chromium node tests/account-sync-offline-shell.browser.cjs
-          BROWSER=webkit node tests/account-sync-offline-shell.browser.cjs
+          # Preserve evidence from every independent scenario and engine, but
+          # fail the job if even one proof fails. Never short-circuit a later test.
+          status=0
+          for scenario in idb lifecycle classic-shell offline-shell; do
+            for engine in chromium webkit; do
+              echo "::group::${scenario} / ${engine}"
+              if BROWSER="$engine" node "tests/account-sync-$scenario.browser.cjs"; then
+                echo "PASS $scenario / $engine"
+              else
+                echo "::error::FAIL $scenario / $engine"
+                status=1
+              fi
+              echo "::endgroup::"
+            done
+          done
+          exit "$status"

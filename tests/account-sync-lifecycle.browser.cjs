@@ -7,7 +7,7 @@ const {resolve}=require('node:path');
 const {chromium,webkit}=require('playwright');
 const app='https://sync-app.example',broker='https://sync-broker.example';
 const paths=['installed-social/pages-client.mjs','installed-social/device-renewal.mjs','installed-social/auth/app-account.mjs','installed-social/auth/settings.mjs',
-  ...['canonical-codec','account-library','verified-reader','verified-transport','preference-contract','preference-sync','outbox','lifecycle','guest-adoption','shell-library','native-catalog','guest-device-source','guest-consent-ui','installed-backup'].map(n=>'account-sync/'+n+'.mjs')];
+  ...['canonical-codec','account-library','verified-reader','verified-transport','profile-contract','preference-contract','preference-sync','outbox','lifecycle','guest-adoption','shell-library','native-catalog','guest-device-source','guest-consent-ui','installed-backup'].map(n=>'account-sync/'+n+'.mjs')];
 const modules=new Map(paths.map(p=>['/'+p,readFileSync(resolve(__dirname,'../'+p),'utf8')]));
 const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const A=id(1),B=id(2),D=id(3),ts='2026-12-20T09:00:00Z',rev=n=>String(n).repeat(64);
