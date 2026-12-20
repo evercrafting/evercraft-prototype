@@ -34,6 +34,24 @@ const noExternalHints = (name, bytes) => name === "/index.html"
     const layout = page.locator(".deck-overview");
     await overview();
     await layout.getByRole("link", { name: "Edit deck", exact: true }).waitFor();
+    // External artwork is intentionally blocked in this journey. The dock must
+    // keep the same accessible return link and suppress the native error icon.
+    const backToDecks=page.getByRole("link",{name:"Back to Decks",exact:true});
+    const dockCover=backToDecks.locator(".dock-cover");
+    const dockThumb=dockCover.locator("#dockthumb");
+    await dockCover.waitFor();
+    await page.waitForFunction(()=>{const image=document.querySelector("#dockthumb");return image?.complete&&!image.naturalWidth;});
+    assert.equal(await dockThumb.evaluate(node=>getComputedStyle(node).visibility),"hidden");
+    assert.equal(await dockCover.locator(".dock-cover-fallback").evaluate(node=>getComputedStyle(node).visibility),"visible");
+    assert.match(await backToDecks.getAttribute("href"), /#\/decks$/);
+    // Test only: PNG pixel is a synthetic transport fixture, not replacement art.
+    await dockThumb.evaluate(node=>{node.src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg==";});
+    await page.waitForFunction(()=>document.querySelector(".dock-cover")?.hasAttribute("data-ready"));
+    assert.equal(await dockThumb.evaluate(node=>getComputedStyle(node).visibility),"visible");
+    assert.equal(await dockCover.locator(".dock-cover-fallback").evaluate(node=>getComputedStyle(node).visibility),"hidden");
+    await dockThumb.evaluate(node=>{node.src="data:image/png;base64,invalid";});
+    await page.waitForFunction(()=>!document.querySelector(".dock-cover")?.hasAttribute("data-ready"));
+    assert.equal(await dockThumb.evaluate(node=>getComputedStyle(node).visibility),"hidden");
     assert.match(await layout.getByRole("link", { name: "Edit deck", exact: true }).getAttribute("href"), /#\/list\/gisa$/);
     assert.match(await layout.getByRole("link", { name: "Playtest", exact: true }).getAttribute("href"), /#\/play\/gisa$/);
     assert.equal(await layout.locator(".overview-ratings").count(), 0, "No score before a current manual analysis");
