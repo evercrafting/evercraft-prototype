@@ -767,6 +767,94 @@ class Compiler(unittest.TestCase):
                       policy, prior=[dict(previous, printings={
                           **previous["printings"], art_identifier(4):previous["printings"][retained["id"]]})])
 
+    def test_distinct_foil_correction_preserves_source_and_only_retires_reviewed_alias(self):
+        source = art_card(1)
+        alias = art_card(2, set="dft", collector_number="427")
+        ordinary = art_card(3)
+        previous = art_build([source, alias, ordinary])
+        key = previous["printings"][source["id"]]
+        correction = dict(printingId=alias["id"], printing="dft/427", assetKey=key,
+                          sourcePrintId=source["id"], sourceSha256=previous["assets"][key]["sha256"],
+                          selectedArtSha256="8" * 64, selectedArtUrl=art_rendition(alias["id"]),
+                          reason="firstplacefoil-color-treatment")
+        gold = dict(alias, promo_types=["firstplacefoil"])
+        future = art_card(4, promo_types=["firstplacefoil"])
+        policy = dict(art_registry(), visualRejectedBindings=[correction])
+        rows = [source, gold, ordinary, future]
+        result = art_build(rows, policy, prior=[previous])
+        self.assertEqual(result["assets"], previous["assets"])
+        self.assertEqual(result["printings"], {source["id"]: key, ordinary["id"]: key})
+        self.assertEqual(result["coverage"]["unreviewed"], 2)
+        self.assertEqual(result["unavailable"], {})
+        self.assertEqual(art_build(rows, policy, prior=[result, previous]), result)
+        with self.assertRaisesRegex(art.ArtworkSourceError, "binding missing or changed"):
+            art_build(rows, prior=[previous])
+        for bad in (dict(correction, sourceSha256="9" * 64),
+                    dict(correction, selectedArtSha256=correction["sourceSha256"]),
+                    dict(correction, sourcePrintId=ordinary["id"]),
+                    dict(correction, assetKey="different"),
+                    dict(correction, selectedArtUrl=art_rendition(ordinary["id"])),
+                    dict(correction, printingId=source["id"])):
+            with self.assertRaises(art.ArtworkSourceError):
+                art_build(rows, dict(policy, visualRejectedBindings=[bad]), prior=[previous])
+        with self.assertRaisesRegex(art.ArtworkSourceError, "Conflicting visual binding"):
+            art_build(rows, dict(policy, visualRejectedBindings=[correction, correction]), prior=[previous])
+        for changed in (alias, dict(gold, collector_number="428"), dict(gold, illustration_id=art_identifier(999))):
+            with self.assertRaisesRegex(art.ArtworkSourceError, "Corrected binding"):
+                art_build([source, changed, ordinary], policy, prior=[previous])
+        with self.assertRaisesRegex(art.ArtworkSourceError, "roster incomplete"):
+            art_build([source, ordinary], policy, prior=[previous])
+        # A correction is not a blanket waiver for unrelated removed aliases.
+        with self.assertRaisesRegex(art.ArtworkSourceError, "binding missing or changed"):
+            art_build([source, gold, dict(ordinary, illustration_id=art_identifier(998))], policy, prior=[previous])
+
+    def test_reviewed_distinct_treatment_uses_only_exact_printing_key(self):
+        source = art_card(1)
+        ordinary = art_card(3)
+        former_alias = art_card(2, set="dft", collector_number="427")
+        gold = dict(former_alias, promo_types=["firstplacefoil"], image_status="highres_scan",
+                    promo=False, reprint=False)
+        previous = art_build([source, former_alias, ordinary])
+        key = previous["printings"][source["id"]]
+        url = art_rendition(gold["id"])
+        correction = dict(printingId=gold["id"], printing="dft/427", assetKey=key,
+                          sourcePrintId=source["id"], sourceSha256="7" * 64,
+                          selectedArtSha256="8" * 64, selectedArtUrl=url,
+                          reason="firstplacefoil-color-treatment")
+        safe_policy = dict(art_registry(), visualRejectedBindings=[correction])
+        fallback = art_build([source, gold, ordinary], safe_policy, prior=[previous])
+        page = "https://magic.wizards.com/en/products/aetherdrift/card-image-gallery"
+        reviewed_gold = dict(art_approval(2), sourceUrl=url, sha256="8" * 64, contentType="image/jpeg",
+                             printing="dft/427", scope="documented-first-party-cover",
+                             sourceRecordUrl="https://api.scryfall.com/cards/dft/427",
+                             publisherEvidenceUrl=page, publisherCollectorNumber="427",
+                             publisherArtist="Fixture Artist", publisherEvidenceKind="contentful-official-card-image",
+                             publisherEntryId="6eyjKkRLGVDwtoLUCuz9xk", publisherAssetUrl="https://media.wizards.com/dft/test.png",
+                             publisherAssetContentType="image/png", publisherAssetBytes=1100,
+                             publisherAssetWidth=744, publisherAssetHeight=1039, publisherAssetSha256="9" * 64,
+                             exactTreatment="firstplacefoil")
+        policy = dict(safe_policy, reviewedAssets=[art_approval(), reviewed_gold],
+                      firstPartyBatches={"dft":{"publisherEvidenceUrl":page,"basis":"wizards-fan-content-policy"}})
+        rows = [source, gold, ordinary, art_card(4, promo_types=["firstplacefoil"])]
+        result = art_build(rows, policy, prior=[previous, fallback])
+        exact_key = art.exact_treatment_key(gold["oracle_id"], gold["illustration_id"], gold["id"])
+        self.assertEqual(result["printings"], {source["id"]:key,ordinary["id"]:key,gold["id"]:exact_key})
+        self.assertEqual(result["assets"][exact_key]["sha256"], "8" * 64)
+        self.assertEqual(result["assets"][key], previous["assets"][key])
+        self.assertEqual(result["coverage"]["uniqueIllustrations"], 1)
+        self.assertEqual(art_build(rows, policy, prior=[result]), result)
+        for bad in (dict(reviewed_gold, sha256="6" * 64),
+                    dict(reviewed_gold, exactTreatment="unknown"),
+                    dict(reviewed_gold, publisherArtist="Unknown"),
+                    dict(reviewed_gold, scope="existing-public-cover-approved")):
+            with self.assertRaises(art.ArtworkSourceError):
+                art_build(rows, dict(policy, reviewedAssets=[art_approval(), bad]), prior=[previous])
+        with self.assertRaisesRegex(art.ArtworkSourceError, "no longer matches exact"):
+            art_build([source, dict(gold, promo_types=[]), ordinary], policy)
+        wrong_prior = dict(result, printings=dict(result["printings"], **{art_identifier(4): exact_key}))
+        with self.assertRaisesRegex(art.ArtworkSourceError, "binding missing or changed"):
+            art_build(rows, policy, prior=[wrong_prior])
+
     def test_declining_roster_cannot_silently_replace_manifest(self):
         previous = art_build([art_card(1), art_card(2, illustration=299)])
         with self.assertRaisesRegex(art.ArtworkSourceError, "provider eligibility decreased"):

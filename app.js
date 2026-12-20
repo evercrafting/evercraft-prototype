@@ -3323,7 +3323,7 @@ document.addEventListener("visibilitychange",syncSecretLairReminders);
 function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+"</a>"}function ae(e){var t=e.back?'<a class="ib ec-floating-control" data-ec-context-back href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b'+(["ask","stack","scan","upgrades","settings","profileedit"].includes(M.base)?' role="heading" aria-level="1"':'')+'>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+ai():inboxBell()+nc();const mode=primaryHeaderRoutes.has(M.base)?"primary":deckHeaderRoutes.has(M.base)?"deck":"context";return'<header class="bar'+(e.over?" over":"")+'" data-shell-chrome="'+mode+'">'+'<div class="bar-row">'+t+n+a+"</div>"+"</header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["explore","Explore",""],["tools","Forge",m.forge],["cards","Cards",m.cards]],sc=[["deck","Overview",m.over],["list","Decklist",m.grid],["analysis","Analysis",m.bars],["upgrades","Upgrades",m.chart]],ic="EverCraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener noreferrer">Scryfall</a>. EverCraft isn\u2019t produced by or endorsed by Scryfall.',gr=null;function lc(){if(gr)return gr;var e=document.createElement("div");return e.id="dock",e.innerHTML='<div class="ub" id="ub" hidden><div class="ub-in"><div class="unsaved"><b id="ubn"></b><span id="ubc"></span></div><button class="btn ec-action ec-action--secondary" id="ubundo" data-a="undo" type="button">Undo</button><button class="btn ec-action ec-action--primary" id="ubsave" aria-describedby="ubc" data-a="save" type="button">Save</button></div></div><nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),e}var ri="";function Tn(e){if(M.base==="import"&&importUnderlay?.screen?.isConnected)return;var t=lc(),n=M.base,a=!!et[n],r=explorePrimaryRoute(n),c=exploreDockCurrent(n,M.id),s=a?"d|"+b.id+"|"+n+"|"+Rt(E).art:r?"m|"+c:"none";if(s!==ri||e===2){ri=s;var i=document.getElementById("capin");if(a){var l=Ka();i.innerHTML='<a class="home" href="#/decks" aria-label="Back to Decks"><img id="dockthumb" class="dthumb" src="'+o(Is(F[E.cmd[0]]?As(F[E.cmd[0]]):l.art))+'" alt="" width="26" height="36"></a><span class="sep"></span>'+sc.map(function(v){return'<a href="#/'+v[0]+"/"+b.id+'" class="'+(n===v[0]?"on":"")+'"'+(n===v[0]?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join(""),document.getElementById("capnav").className="cap"}else if(r){i.innerHTML=ac.map(function(v){
   var current=c===v[0];
   return v[0]==="explore"?'<button type="button" class="explore-toggle'+(current?' on':'')+'" data-a="explore" aria-label="Explore" aria-haspopup="dialog" aria-expanded="'+(explorePanel?.phase==="open")+'"'+(current?' aria-current="page"':'')+'>'+exploreGlyph()+'<span>Explore</span></button>':
-    '<a href="#/'+v[0]+(v[0]==="cards"?"?view=discover":"")+'" class="'+(current?"on":"")+'"'+(current?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>";
+    '<a href="#/'+v[0]+'" class="'+(current?"on":"")+'"'+(current?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>";
 }).join(""),document.getElementById("capnav").className="cap tabs"}document.getElementById("capnav").hidden=!(a||r)}var u=a&&E?Dt():0,d=document.getElementById("ub"),show=!!u||M.base==="list"&&b.hist.at(-1)?.t==="remove";if(show){var f=ke();document.getElementById("ubn").textContent=u?u+" unsaved change"+(u>1?"s":""):"No unsaved changes";var y=document.getElementById("ubc");y.textContent=Ut(f),y.className=f===100?"":"neg"}const save=document.getElementById("ubsave");save.disabled=!u;save.classList.toggle("ec-action--consequential",n==="upgrades");d.hidden=!show;document.body.classList.toggle("has-ub",show),document.body.classList.toggle("has-dock",a||r);syncFloatingNotice();if(document.documentElement.classList.contains("ios-home-screen"))scheduleSearchViewport()}var menuPods=D+'<circle cx="12" cy="6" r="2.3"/><circle cx="5.5" cy="16" r="2.3"/><circle cx="18.5" cy="16" r="2.3"/><path d="m8 12 2-3m6 3-2-3m-5 9h6"/></svg>';
 // The installed Explore layer is local navigation only. It does not load a
 // catalog or signed-in data until a real destination is selected.
@@ -3623,7 +3623,7 @@ const commanderArtworkPublished="https://raw.githubusercontent.com/evercrafting/
 // page recover when a retained older service worker correctly rejects catalog
 // URLs it did not ship. These are availability mirrors only: the same explicit
 // SHA-256 pins below remain the authority for every byte consumed by the app.
-const commanderArtworkPackageCommit="e417b806f443874552ead6fe6592c09682224b6f";
+const commanderArtworkPackageCommit="87b94fc65e17b53eb4ff883bfa63f362465bb393";
 const commanderArtworkAuthorityBase="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/"+commanderArtworkPackageCommit+"/data/";
 const commanderArtworkCache="ec5-commander-artwork-v1";
 // The current complete Commander roster plus a measured 31% illustration
@@ -3646,6 +3646,7 @@ const commanderArtworkCoverageFields=["eligiblePrintings","uniqueIllustrations",
 const commanderArtworkAssetFields=["oracleId","face","illustrationId","url","artist","credit","sha256"];
 const commanderArtworkObject=x=>!!x&&typeof x==="object"&&!Array.isArray(x)&&Object.getPrototypeOf(x)===Object.prototype;
 function commanderArtworkAssetKey(oracle,illustration){return oracle+":front:"+illustration}
+function commanderArtworkExactTreatmentKey(oracle,illustration,printing){return commanderArtworkAssetKey(oracle,illustration)+":print:"+printing}
 function commanderArtworkRendition(source){
   if(typeof source!=="string")return null;
   const m=source.match(/^https:\/\/cards\.scryfall\.io\/(?:art_crop|art)\/front\/([a-f0-9])\/([a-f0-9])\/([a-f0-9-]{36})\.(?:jpg|webp)$/);
@@ -3654,7 +3655,7 @@ function commanderArtworkRendition(source){
 function validateCommanderArtworkRegistry(raw){
   if(!commanderArtworkObject(raw)||raw.schemaVersion!==1||!Array.isArray(raw.reviewedAssets)||
     !raw.reviewedAssets.length||raw.reviewedAssets.length>commanderArtworkAssetLimit)return null;
-  const assets=new Map(),sources=new Map(),held=new Set(),heldSets=new Set();
+  const assets=new Map(),sources=new Map(),held=new Set(),heldSets=new Set(),rejectedBindings=new Set();
   if((raw.heldExamples!==undefined&&!Array.isArray(raw.heldExamples))||
     (raw.heldSetCodes!==undefined&&!Array.isArray(raw.heldSetCodes)))return null;
   for(const value of raw.heldSetCodes||[]){
@@ -3673,11 +3674,15 @@ function validateCommanderArtworkRegistry(raw){
       typeof row.commanderSlug!=="string"||!/^[a-z0-9-]{1,160}$/.test(row.commanderSlug))return null;
     const sourceSet=commanderArtworkSetCode(row.printing?.split?.("/")[0]);
     if(!sourceSet||heldSets.has(sourceSet))return null;
-    const key=commanderArtworkAssetKey(row.oracleId,row.illustrationId);
+    const exactOnly=row.exactTreatment==="firstplacefoil";
+    if(row.exactTreatment!==undefined&&(!exactOnly||row.scope!=="documented-first-party-cover"||
+      !["contentful-official-card-image","official-gallery-card-image"].includes(row.publisherEvidenceKind)))return null;
+    const key=exactOnly?commanderArtworkExactTreatmentKey(row.oracleId,row.illustrationId,row.sourcePrintId):
+      commanderArtworkAssetKey(row.oracleId,row.illustrationId);
     if(assets.has(key)||sources.has(row.sourcePrintId))return null;
     assets.set(key,Object.freeze({oracleId:row.oracleId,face:"front",illustrationId:row.illustrationId,
       url:row.sourceUrl,source:row.sourceUrl,artist:row.artist,credit:row.credit,rights:row.copyright,
-      sha256:row.sha256,sourcePrintId:row.sourcePrintId,sourceSet,slug:row.commanderSlug}));
+      sha256:row.sha256,sourcePrintId:row.sourcePrintId,sourceSet,slug:row.commanderSlug,exactOnly}));
     sources.set(row.sourcePrintId,key);
   }
   for(const row of raw.heldExamples||[]){
@@ -3686,7 +3691,29 @@ function validateCommanderArtworkRegistry(raw){
     held.add(id);
   }
   for(const id of sources.keys())if(held.has(id))return null;
-  return {assets,sources,held,heldSets};
+  // A printing-specific visual correction must not revoke the valid source
+  // or its other aliases. Reject stale manifests which resurrect the bad binding.
+  const corrections=raw.visualRejectedBindings;
+  if(corrections!==undefined&&(!Array.isArray(corrections)||corrections.length>commanderArtworkAssetLimit))return null;
+  const correctionFields=["printingId","printing","assetKey","sourcePrintId","sourceSha256","selectedArtSha256","selectedArtUrl","reason"];
+  for(const row of corrections||[]){
+    if(!commanderArtworkObject(row)||Object.keys(row).length!==correctionFields.length||
+      !correctionFields.every(field=>Object.hasOwn(row,field))||
+      row.reason!=="firstplacefoil-color-treatment"||!commanderArtworkUUID.test(row.printingId)||
+      !commanderArtworkUUID.test(row.sourcePrintId)||typeof row.printing!=="string"||
+      !/^[a-z0-9]{2,8}\/[0-9]+$/.test(row.printing)||
+      typeof row.sourceSha256!=="string"||!/^[a-f0-9]{64}$/.test(row.sourceSha256)||
+      typeof row.selectedArtSha256!=="string"||!/^[a-f0-9]{64}$/.test(row.selectedArtSha256)||
+      row.selectedArtSha256===row.sourceSha256||commanderArtworkRendition(row.selectedArtUrl)!==row.printingId||
+      rejectedBindings.has(row.printingId)||held.has(row.printingId)||
+      sources.get(row.sourcePrintId)!==row.assetKey||assets.get(row.assetKey)?.sha256!==row.sourceSha256)return null;
+    const ordinary=assets.get(row.assetKey),replacement=assets.get(sources.get(row.printingId));
+    if(replacement&&(!replacement.exactOnly||replacement.oracleId!==ordinary.oracleId||
+      replacement.illustrationId!==ordinary.illustrationId||replacement.artist!==ordinary.artist||
+      replacement.sha256!==row.selectedArtSha256||replacement.source!==row.selectedArtUrl))return null;
+    rejectedBindings.add(row.printingId);
+  }
+  return {assets,sources,held,heldSets,rejectedBindings};
 }
 function commanderArtworkDate(text){
   return typeof text==="string"&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(text)?Date.parse(text):NaN;
@@ -3715,12 +3742,14 @@ function validateCommanderArtworkCatalog(raw,registry,{bundled=false,previous=nu
   for(const [id,key] of Object.entries(raw.printings)){
     const asset=assets.get(key);
     if(!commanderArtworkUUID.test(id)||!asset||registry.held.has(id)||
+      (registry.rejectedBindings.has(id)&&registry.sources.get(id)!==key)||
+      (asset.exactOnly&&asset.sourcePrintId!==id)||
       (registry.sources.has(id)&&registry.sources.get(id)!==key))return null;
     printings.set(id,key);
     if(id===asset.sourcePrintId)exact++;
   }
   if(exact!==registry.sources.size||coverage.approvedExact!==exact||
-    coverage.approvedIdentical!==printings.size-exact||coverage.uniqueIllustrations<assets.size||
+    coverage.approvedIdentical!==printings.size-exact||coverage.uniqueIllustrations<new Set([...assets.values()].map(asset=>asset.illustrationId)).size||
     coverage.uniqueIllustrations>coverage.eligiblePrintings||
     printings.size+coverage.held+coverage.missing+coverage.unreviewed!==coverage.eligiblePrintings)return null;
   if(previous){
@@ -3794,13 +3823,13 @@ async function loadCommanderArtworkBootstrap(){
   // compressed live Pages responses whose canonical bytes matched the pins. Sequential reads also
   // keep peak bootstrap memory inside one decoded envelope.
   const rawRegistry=await fetchCommanderArtworkPackage(
-    "data/commander-artwork-rights.json?v=commander-art-v1-19d2d63b05271d3fd7b5af71",
+    "data/commander-artwork-rights.json?v=commander-art-v1-18e5a1b26272d11106e087ae",
     commanderArtworkAuthorityBase+"commander-artwork-rights.json",
-    "GdLWOwUnHT/Xta9xo+uE7hyLavwO2+D2JtEdgMmSfmg=");
+    "GOWhsmJy0REG4IeuWKfiuWcAym7zAtk3JX6NiC+irfM=");
   const rawBundle=await fetchCommanderArtworkPackage(
-    "data/commander-artwork.json?v=commander-art-v1-373d5454b214e2d0474e4485",
+    "data/commander-artwork.json?v=commander-art-v1-dfc530bfa723d49adbabea1d",
     commanderArtworkAuthorityBase+"commander-artwork.json",
-    "Nz1UVLIU4tBHTkSF1kHweEp02APF8K38QaEg3RGfoso=");
+    "38Uwv6cj1Jrbq+odJCeC5Qjmax+Sc9TDV5ggaSEnr6Q=");
   const registry=validateCommanderArtworkRegistry(rawRegistry);
   const bundle=registry&&validateCommanderArtworkCatalog(rawBundle,registry,{bundled:true});
   if(!bundle)throw Error(registry?"Commander artwork catalog validation failed":"Commander artwork registry validation failed");
@@ -3864,7 +3893,9 @@ function selectedCommanderArtworkPrintId(card,printing){
 function reviewedCommanderIllustration(card,printing){
   const id=selectedCommanderArtworkPrintId(card,printing);
   const binding=commanderArtworkCatalog?.printings.get(id);
+  if(commanderArtworkRegistry?.rejectedBindings?.has(id)&&commanderArtworkRegistry.sources.get(id)!==binding)return null;
   const art=binding&&commanderArtworkCatalog.assets.get(binding);
+  if(art?.exactOnly&&art.sourcePrintId!==id)return null;
   const oracle=card?.oid||card?.oracle_id;
   const localPrintMatches=typeof card?.sid==="string"&&card.sid.toLowerCase()===id;
   // An explicitly selected, separately identified English printing owns the art identity,
@@ -6239,14 +6270,6 @@ function Ir(){
 }var Et={q:""};
 function qc(){
   const commanders=M.id==="commanders",placeholder=commanders?"Find a commander":"Find your next card";
-  if(!commanders&&M.q.view==="discover"&&!history.state?.cardDiscoveryEntry){
-    // Explicit Cards destination entry opens discovery, even for old installs
-    // that persisted Recently Released. Direct browse routes and restoration
-    // continue to use their existing search, filter and scroll state.
-    Et.q="";Et.scroll=0;Et.lim=12;Et.catalogPageState=null;
-    h.prefs.cxView="discover";h.prefs.cxFits=false;setDiscoveryFilterPrefs({});P();
-    history.replaceState({...history.state,cardDiscoveryEntry:true},"");
-  }
   if(commanders&&M.q.view==="for-you"&&!history.state?.commanderForYouEntry){
     commanderBrowse.tab="for-you";commanderBrowse.query="";commanderBrowse.scroll=0;
     // This explicit Home entry opens released leads, not stale Preview/Pair filters.
@@ -14872,18 +14895,16 @@ function bindCommanderBrowse(input,results){
     const category=(items,label)=>items.length?'<section class="commander-release-group"><h3>'+label+'</h3>'+cardList(items)+'</section>':"";
     const isDiscovery=commanderBrowse.tab==="discover"&&!query&&!commanderBrowse.role&&!commanderBrowse.age&&!commanderBrowse.eligibility&&!Object.keys(filters).length;
     if(isDiscovery){
-      const curated=commanderDiscoveryRows(pool,context),recent=curated.recent;
-      const lead=curated.personal.length?curated.personal:curated.buildAround;
-      const heading=curated.personal.length?"Based on your decks":"Start with a build-around";
-      const leadNote=curated.personal.length?"Matches a strategy or creature theme in your saved decks.":"Selected for distinct, supported mechanics in their card text.";
+      const neutral={used:new Set(),mainboard:new Set(),themes:new Set(),tribes:new Set(),colors:new Set()};
+      const curated=commanderDiscoveryRows(pool,neutral),recent=curated.recent,lead=curated.buildAround;
       const shelf=(items,title,note,action,primary=false)=>items.length?'<section class="directory-section"><div class="directory-heading-row'+(primary?' archive-result-heading':'')+'"><h2 class="directory-heading">'+title+'</h2>'+
         (primary?archiveLayout():action?'<button type="button" class="link" data-commander-tab="'+action+'">See all '+m.next+'</button>':"")+'</div>'+
         (note?'<p class="commander-general">'+note+'</p>':"")+cardList(items)+'</section>':"";
       directoryReplaceResults(results,'<div class="discovery-hub commander-world">'+
-        commanderEditorialSpotlight(lead[0],!!curated.personal.length)+
+        commanderEditorialSpotlight(lead[0],false)+
         '<button class="discovery-primary-action" data-commander-tab="all"><span>Browse all commanders</span>'+m.next+'</button>'+
         discoveryColorPaths()+discoveryStrategyPaths(true)+
-        shelf(lead.slice(1),heading,leadNote,null,true)+
+        shelf(lead.slice(1),"Build-around commanders","",null,true)+
         shelf(recent,"New Commanders","","new")+
         '<div class="discovery-destinations"><button class="discovery-destination" data-commander-tab="for-you"><span><b>Build-around commanders</b><small>Explore multiple deckbuilding strengths</small></span>'+m.next+'</button>'+
         '<button class="discovery-destination" data-commander-tab="hidden-gems"><span><b>Focused mechanics</b><small>Find specific build-around engines</small></span>'+m.next+'</button>'+
@@ -15328,22 +15349,22 @@ I["directory-enlarge"]=function(action,button){
 };
 // Discovery entry points are explicit Oracle searches, not popularity rankings.
 const discoveryStrategies=[
-  {name:"Tokens",detail:"Build an army",query:'o:creat o:token',role:"Tokens",art:"mountain-kingdom"},
-  {name:"Sacrifice",detail:"Turn loss into power",query:'o:sacrifice',role:"Sacrifice",art:"eternal-forge"},
-  {name:"Artifacts",detail:"Assemble powerful engines",query:'(t:artifact or o:artifact)',role:"Artifacts",art:"dwarven-citadel"},
-  {name:"Graveyard",detail:"Bring resources back",query:'o:"your graveyard"',role:"Graveyard",art:"forgotten-realm"},
-  {name:"Spells",detail:"Cast and copy magic",query:'(o:"instant" or o:"sorcery")',role:"Spells",art:"golden-athenaeum"},
-  {name:"Combat",detail:"Win through attacks",query:'(o:attacks or o:"combat damage")',role:"Combat",art:"voyager"},
-  {name:"Card draw",detail:"Keep the cards flowing",query:'o:draw o:card',role:"Card draw",art:"uncharted-seas"},
-  {name:"Ramp",detail:"Accelerate your mana",query:'(o:"add {" or o:"land card")',art:"mountain-kingdom"},
-  {name:"Interaction",detail:"Answer opposing threats",query:'(o:"destroy target" or o:"exile target" or o:"counter target")',art:"dwarven-citadel"},
-  {name:"Protection",detail:"Keep your plan alive",query:'(o:hexproof or o:indestructible or o:protection)',art:"golden-athenaeum"}
+  {name:"Tokens",detail:"Build an army",query:'o:creat o:token',role:"Tokens",scene:0},
+  {name:"Sacrifice",detail:"Turn loss into power",query:'o:sacrifice',role:"Sacrifice",scene:1},
+  {name:"Artifacts",detail:"Assemble powerful engines",query:'(t:artifact or o:artifact)',role:"Artifacts",scene:2},
+  {name:"Graveyard",detail:"Bring resources back",query:'o:"your graveyard"',role:"Graveyard",scene:3},
+  {name:"Spells",detail:"Cast and copy magic",query:'(o:"instant" or o:"sorcery")',role:"Spells",scene:4},
+  {name:"Combat",detail:"Win through attacks",query:'(o:attacks or o:"combat damage")',role:"Combat",scene:5},
+  {name:"Card draw",detail:"Keep the cards flowing",query:'o:draw o:card',role:"Card draw",scene:6},
+  {name:"Ramp",detail:"Accelerate your mana",query:'(o:"add {" or o:"land card")',scene:7},
+  {name:"Interaction",detail:"Answer opposing threats",query:'(o:"destroy target" or o:"exile target" or o:"counter target")',scene:8},
+  {name:"Protection",detail:"Keep your plan alive",query:'(o:hexproof or o:indestructible or o:protection)',scene:9}
 ];
 function discoveryStrategyPaths(commanders=false){
   const strategies=discoveryStrategies.filter(item=>!commanders||item.role);
   return '<section class="directory-section discovery-paths" aria-labelledby="discovery-path-title"><h2 id="discovery-path-title" class="directory-heading">Explore by strategy</h2>'+
-    '<div class="discovery-path-grid">'+strategies.map(({name,detail,query,role,art})=>
-      '<button type="button" class="discovery-path" style="--discovery-scene:url(img/primary-3x2/'+art+'-888.webp)" '+(commanders?'data-commander-strategy="'+o(role)+'"':'data-a="cxstrategy" data-v="'+o(query)+'"')+
+    '<div class="discovery-path-grid">'+strategies.map(({name,detail,query,role,scene})=>
+      '<button type="button" class="discovery-path" style="--strategy-x:'+(scene%2*100)+'%;--strategy-y:'+(Math.floor(scene/2)*25)+'%" '+(commanders?'data-commander-strategy="'+o(role)+'"':'data-a="cxstrategy" data-v="'+o(query)+'"')+
       '><span><b>'+o(name)+'</b><small>'+o(detail)+'</small></span>'+m.next+'</button>').join("")+'</div></section>';
 }
 function discoveryColorPaths(){
@@ -15386,25 +15407,20 @@ function directoryDiscovery(){
   const allDecks=discoveryDecks(),decks=directoryFitDecks(allDecks),list=h.prefs.cxLayout==="list";
   const ready=G&&!G.error, recent=ready?lo():[],upcoming=ready?Ma():[];
   const rows=recent.length?recent:upcoming;
-  // Only current, manually analyzed deck evidence enters this shelf.
-  const matches=ready&&decks.length?[...recent.slice(0,48),...upcoming.slice(0,48)].map(card=>({card,matches:De(card,decks)})).filter(row=>row.matches.length)
-    .sort((a,b)=>(b.matches[0].strength==="strong")-(a.matches[0].strength==="strong")||b.matches[0].score-a.matches[0].score).slice(0,2):[];
-  const recommendedKeys=new Set(matches.map(row=>releaseViewerKey(row.card)));
-  const cards=rows.filter(card=>!recommendedKeys.has(releaseViewerKey(card))).slice(0,6);
-  Et.releaseViewer=[...new Map([...cards,...matches.map(row=>row.card)].map(card=>[releaseViewerKey(card),card])).values()];
+  // The shared destination is editorial, not a private-deck recommendation page.
+  const cards=rows.slice(0,6);
+  Et.releaseViewer=cards;
   Et.viewerResults=Et.releaseViewer.map(card=>card.s);
   return '<div id="directory-panel" class="discovery-hub card-world" aria-label="Card discovery">'+
     '<div class="discovery-entry"><button class="discovery-primary-action" data-a="cxallcatalog"><span>Browse all cards</span>'+m.next+'</button></div>'+
     directoryToolbar("discover",allDecks,decks,null)+
-    (matches.length?'<section class="directory-section"><h2 class="directory-heading">Worth testing in your decks</h2><ul class="directory-results directory-recommendations">'+
-      matches.map(({card,matches},index)=>directoryCard(card,true,matches,index,null,true)).join("")+'</ul></section>':"")+
     discoveryStrategyPaths()+
     (cards.length?'<section class="directory-section"><div class="directory-heading-row"><h2 class="directory-heading">'+(recent.length?"Recently Released":"Upcoming Cards")+
       '</h2><button type="button" class="link" data-a="cxv" data-v="'+(recent.length?"released":"upcoming")+'">See all '+m.next+'</button></div>'+
       '<ul class="directory-results '+(list?"directory-list":"directory-grid")+'" data-release-group="directory">'+cards.map((card,i)=>directoryCard(card,list,[],i)).join("")+'</ul></section>':
       !ready?catalogStatus(G?.error?"Release feed unavailable. You can still search cards.":"Checking new releases…",!G):"")+
     discoveryReleaseLinks()+
-    (!decks.length?'<div class="discovery-deck-prompt"><a class="link" href="#/decks">Analyze a saved deck '+m.next+'</a><span> to unlock recommendations based on that deck.</span></div>':"")+'</div>';
+    '</div>';
 }
 function Jd(){
   Et.exactCards??=new Map();
@@ -20406,6 +20422,12 @@ function openPrimaryTab(tab,hash){
     ve(0,{behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
     return true;
   }
+  // The first deliberate Cards visit opens the discovery world. Returning
+  // to a remembered tab keeps the user's existing working view and offset.
+  if(tab==="cards"&&!tabVisits.has(tab)){
+    Et.q="";Et.scroll=0;Et.lim=12;Et.catalogPageState=null;
+    h.prefs.cxView="discover";h.prefs.cxFits=false;h.prefs.cxFilters={};P();
+  }
   const entry=(!reselect&&tabVisits.get(tab))||newRouteVisit(hash,tab);
   return updateRouteInPlace(entry.hash,{entry});
 }
@@ -20508,7 +20530,7 @@ document.addEventListener("click",event=>{
   }else if(link.matches("[data-ec-context-back]")&&routeVisits.get(routeVisit?.parent)?.hash===hash){
     if(internalRouteBack())event.preventDefault();
   }else if((link.closest("#capnav")&&!link.classList.contains("home")&&et[M.base])||
-      link.closest(".directory-discovery-modes")||
+      link.closest(".discovery-route-nav")||
       link.matches("[data-magic-tab]")&&!magicSearch.trim()){
     if(openRouteView(hash))event.preventDefault();
   }

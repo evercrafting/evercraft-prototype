@@ -32,6 +32,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         };
         await page.evaluate(()=>{location.hash="/home"});
         await page.locator('a[href="#/cards"]').first().tap();
+        await page.locator('.discovery-destination[data-v="upcoming"]').tap();
         for(const selector of [".directory-tabs",
           ".directory-tabs [aria-selected=false]"]){
           await noPaint(selector);

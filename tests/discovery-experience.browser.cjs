@@ -62,7 +62,17 @@ const make=(i)=>({name:"Fixture Token "+String(i).padStart(3,"0"),id:"88888888-8
       await page.getByRole("button",{name:"Gallery view",exact:true}).click();
       await checkFlow();
     }
-    if(source)await page.screenshot({path:path.join(source,mode+"-"+width+"-"+route.replace("/","-")+".png")});
+    if(route==="cards"||route==="cards/commanders"){
+     await page.locator(".discovery-path").first().waitFor();
+     await page.evaluate(async()=>{const img=new Image();img.src="img/discovery-strategy-atlas.webp";await img.decode();});
+     const paths=await page.locator(".discovery-path").evaluateAll(nodes=>nodes.map(n=>{const css=getComputedStyle(n,"::before");return {width:n.getBoundingClientRect().width,height:n.getBoundingClientRect().height,scene:css.backgroundPosition,art:css.backgroundImage};}));
+     assert(paths.every(p=>p.art.includes("discovery-strategy-atlas.webp")&&Math.abs(p.width-paths[0].width)<1.5));
+     assert.equal(new Set(paths.map(p=>p.scene)).size,paths.length);
+     assert.equal(await page.getByText("Inspired by your decks",{exact:true}).count(),0);
+     assert.equal(await page.getByText("Worth testing in your decks",{exact:true}).count(),0);
+     if(source){await page.locator(".discovery-path-grid").scrollIntoViewIfNeeded();await page.screenshot({path:path.join(source,mode+"-"+width+"-"+route.replace("/","-")+"-strategy.png")});await page.locator(".directory-hero").scrollIntoViewIfNeeded();}
+   }
+   if(source)await page.screenshot({path:path.join(source,mode+"-"+width+"-"+route.replace("/","-")+".png")});
    }
    const commanders=page.locator(".directory-page");
    await commanders.getByRole("heading",{name:"Explore by strategy"}).waitFor();

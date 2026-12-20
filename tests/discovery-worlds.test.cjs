@@ -18,9 +18,10 @@ test("Every illustrated strategy points to an actual search and a shipped scene"
  assert.equal((cards.match(/data-a="cxstrategy"/g)||[]).length,strategies.length);
  assert.equal((commanders.match(/data-commander-strategy=/g)||[]).length,strategies.filter(s=>s.role).length);
  for(const strategy of strategies){
-  assert(strategy.query.trim());assert(fs.existsSync("img/primary-3x2/"+strategy.art+"-888.webp"));
+  assert(strategy.query.trim());assert(Number.isInteger(strategy.scene)&&strategy.scene>=0&&strategy.scene<10);
   if(strategy.role)assert(source.includes('"'+strategy.role+'":/'));
  }
+ assert.equal(new Set(strategies.map(s=>s.scene)).size,10);assert(fs.existsSync("img/discovery-strategy-atlas.webp"));
  assert.equal((context.discoveryColorPaths().match(/data-commander-color=/g)||[]).length,6);
 });
 test("Spotlight keeps the exact selected printing, real evidence and existing build action",()=>{
