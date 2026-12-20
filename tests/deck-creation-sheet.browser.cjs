@@ -13,7 +13,8 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
     await useLocalLibrary(ctx,"New Deck draft fixture");
     await ctx.addInitScript(standalone=>{
      if(standalone)Object.defineProperty(navigator,"standalone",{configurable:true,value:true});
-     navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException("Fixture camera permission denied","NotAllowedError")};
+     // Simulate denied permission independently of the runner camera hardware list.
+     Object.defineProperty(navigator,"mediaDevices",{configurable:true,value:{enumerateDevices:async()=>[],getUserMedia:async()=>{throw new DOMException("Fixture camera permission denied","NotAllowedError")}}});
     },installed);
     await ctx.route(url=>url.origin!==new URL(host.base).origin,r=>r.abort());
     const p=await ctx.newPage(),errors=[];p.on("pageerror",e=>errors.push(e.message));p.setDefaultTimeout(26000);
