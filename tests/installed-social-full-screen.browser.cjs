@@ -24,12 +24,76 @@ const folder=process.env.EVERCRAFT_SOCIAL_SCREENS;
 const results=[];
 const searchOnly=process.env.EVERCRAFT_SOCIAL_SEARCH_ONLY==='1';
 const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
+// Use the actual shared controller and styles before the full Social journey.
+async function verifyPresenceStartup(ctx){
+ const page=await ctx.newPage();
+ try{
+  await page.setContent('<header class="bar"><a class="avbtn" href="#/profile" aria-label="Profile: Fixture"><span class="nav-avatar"></span></a></header><div class="profile-portrait"></div>');
+  await page.addStyleTag({content:await fs.readFile(path.join(root,'styles.css'),'utf8')});
+  const moduleURL='data:text/javascript;base64,'+(await fs.readFile(path.join(root,'installed-social/installed-ui/presence-controls.mjs'))).toString('base64');
+  await page.evaluate(async url=>{
+   const {mountOwnPresence}=await import(url);
+   const ctrl=new AbortController();
+   let own=null,available=false,self=null;
+   const ready=new Set(),states=new Set();
+   const source={
+    subscribeAvailability(fn){ready.add(fn);fn(available);return ()=>ready.delete(fn);},
+    subscribeSelf(fn){states.add(fn);fn(self);return ()=>states.delete(fn);}
+   };
+   mountOwnPresence({document,statusSource:()=>own});
+   window.presenceFixture={
+    authenticate(){own={source,session:{signal:ctrl.signal,isCurrent:()=>!ctrl.signal.aborted}};
+      window.dispatchEvent(new Event('evercraft:account-changed'));},
+    available(on){available=on;if(!on)self=null;for(const fn of ready)fn(on);if(!on)for(const fn of states)fn(null);},
+    state(mode){self=mode?{state:mode,effective:mode}:null;for(const fn of states)fn(self);},
+    remount(){const link=document.querySelector('.avbtn'),next=link.cloneNode(false);link.replaceWith(next);},
+    signOut(){ctrl.abort();own=null;window.dispatchEvent(new Event('evercraft:account-changed'));}
+   };
+  },moduleURL);
+  const mark=page.locator('.ec-header-presence'),own=page.locator('.ec-own-presence'),glyph=own.locator('.ec-presence-symbol');
+  const invoke=(name,arg)=>page.evaluate(([name,arg])=>window.presenceFixture[name](arg),[name,arg]);
+  async function hidden(){
+   await mark.waitFor({state:'attached'});await own.waitFor({state:'attached'});
+   const frames=await page.evaluate(async()=>{
+    const result=[];
+    for(let i=0;i<3;i++){
+     await new Promise(resolve=>requestAnimationFrame(resolve));
+     result.push([...document.querySelectorAll('.ec-header-presence,.ec-own-presence,.ec-own-presence .ec-presence-symbol')].map(el=>[el.dataset.state??null,getComputedStyle(el).visibility]));
+    }
+    return result;
+   });
+   assert(frames.every(frame=>frame.length===3&&frame.every(([state,visibility])=>state===null&&visibility==='hidden')),
+     'pending presence cannot paint the gray fallback or leave a hit target across frames');
+  }
+  async function shown(mode){
+   await page.waitForFunction(mode=>[...document.querySelectorAll('.ec-header-presence,.ec-own-presence,.ec-own-presence .ec-presence-symbol')].every(el=>el.dataset.state===mode&&getComputedStyle(el).visibility==='visible'),mode);
+   for(const [locator,width] of [[mark,10.5],[glyph,16]]){
+    const box=await locator.evaluate(el=>({w:el.getBoundingClientRect().width,h:el.getBoundingClientRect().height}));
+    assert.equal(box.w,width);assert.equal(box.h,width);
+   }
+   assert.equal(await page.locator('.avbtn').getAttribute('href'),'#/profile');
+  }
+  assert.equal(await mark.count(),0,'no indicator before authentication');
+  await invoke('authenticate');await hidden();
+  await invoke('available',true);await hidden(); // socket admitted, self read still pending
+  await invoke('state','dnd');await shown('dnd');
+  await invoke('remount');await mark.waitFor({state:'attached'});await shown('dnd');
+  await invoke('available',false);await hidden();
+  await invoke('available',true);await hidden();
+  await invoke('state','invisible');await shown('invisible');
+  await invoke('state',null);await hidden(); // failed or not-yet-confirmed read
+  for(const mode of ['online','idle','dnd','invisible']){await invoke('state',mode);await shown(mode);}
+  await invoke('signOut');await mark.waitFor({state:'detached'});await own.waitFor({state:'detached'});
+  console.log('Shared presence startup, pending reconnect, navigation, all confirmed modes and sign-out PASS');
+ }finally{await page.close();}
+}
 (async()=>{
  const browser=await (webkitSearch?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']}));
  try{
   const device=process.env.EVERCRAFT_SOCIAL_DEVICE||'iPhone 13';
   const size=devices[device].viewport;
   const ctx=await browser.newContext({...devices[device],serviceWorkers:'block'});
+  await verifyPresenceStartup(ctx);
   const writes=[],calls=[];const groupId=id(810),groupTitle='Friday commander crew';let groupRows=[{seq:1,author:peers[0].id,body:'Group fixture message',sent_at:sentAt}];let inboxRevision=0,inboxUnread=2;let releaseSend;const sendReady=new Promise(resolve=>{releaseSend=resolve;});let lastMessage,incomingPending=true,outgoingPending=true,ignoreNextProfileWrite=false;
   let delayProfileReads=false,staleProfile,staleReads=0;const arriving=[];
   let allowShareCode;
