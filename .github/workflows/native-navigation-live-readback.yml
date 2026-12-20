@@ -1,5 +1,5 @@
 # Read-only acceptance proof of exact already-released public assets. No publish or API mutation.
-name: EverCraft 2.0 Cards and Commander live readback
+name: EverCraft 2.0 Forge and Explore live readback
 on:
   push:
     branches: [pipeline/native-navigation-live-proof-478dd362]
@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 3ee00823df52ee2fcb853f3b9996d7b3950f8b34
+          ref: 697320bc09beeb1ee518de242a17c84db3692ee6
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -26,8 +26,8 @@ jobs:
           LIVE: ${{ matrix.origin }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "3ee00823df52ee2fcb853f3b9996d7b3950f8b34"
-          test "$(git rev-parse HEAD^{tree})" = "49b909c02c3b1c42080718d3f92165d0862cb7ef"
+          test "$(git rev-parse HEAD)" = "697320bc09beeb1ee518de242a17c84db3692ee6"
+          test "$(git rev-parse HEAD^{tree})" = "c15e68532ef5b4e683d5538be857f1c06f33e049"
           node --input-type=module <<'NODE'
           import assert from "node:assert/strict";
           import fs from "node:fs";
@@ -61,7 +61,7 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/live-browser" --no-audit --no-fund playwright@1.56.1
           "$RUNNER_TEMP/live-browser/node_modules/.bin/playwright" install --with-deps chromium
-      - name: Exercise actual served Card Directory and Commander Discovery with synthetic local fixtures only
+      - name: Exercise actual served Forge and cinematic Explore with synthetic local fixtures only
         env:
           LIVE: ${{ matrix.origin }}
         run: |
@@ -69,22 +69,22 @@ jobs:
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/live-browser/node_modules/playwright"
           python - <<'PY'
           from pathlib import Path
-          s=Path("tests/directory-responsive.browser.cjs").read_text()
+          s=Path("tests/forge-responsive.browser.cjs").read_text()
           a='const host=await serveHomeScreen(()=>process.cwd()),'
           assert a in s
           s=s.replace(a,'const host={base:process.env.LIVE,close:async()=>{}},')
-          a='await ctx.route(url=>url.origin!==new URL(host.base).origin,r=>{'
+          a='await ctx.route(url=>url.origin!==new URL(host.base).origin,r=>r.abort());'
           assert a in s
-          s=s.replace(a,'await ctx.route("**/*",r=>{const req=r.request(),url=new URL(req.url()),live=new URL(host.base);if(req.method()==="GET"&&url.origin===live.origin&&url.pathname.startsWith(live.pathname)&&(url.pathname===live.pathname||/\\.(?:html|css|js|mjs|json|webmanifest|webp|png|jpg|svg|woff2|gif|bin)$/i.test(url.pathname)))return r.continue();')
-          Path("tests/.live-directory-responsive.cjs").write_text(s)
+          s=s.replace(a,'await ctx.route("**/*",r=>{const req=r.request(),url=new URL(req.url()),live=new URL(host.base);if(req.method()==="GET"&&url.origin===live.origin&&url.pathname.startsWith(live.pathname)&&(url.pathname===live.pathname||/\\.(?:html|css|js|mjs|json|webmanifest|webp|png|jpg|svg|woff2|gif|bin)$/i.test(url.pathname)))return r.continue();return r.abort();});')
+          Path("tests/.live-forge-responsive.cjs").write_text(s)
           PY
-          mkdir -p "$RUNNER_TEMP/discovery-live"
-          EVERCRAFT_QA_ENGINE=chromium EVERCRAFT_QA_WIDTH=390 EVERCRAFT_DIRECTORY_SCREEN="$RUNNER_TEMP/discovery-live/mobile" node tests/.live-directory-responsive.cjs
-          EVERCRAFT_QA_ENGINE=chromium EVERCRAFT_QA_WIDTH=390 EVERCRAFT_NAV_INSTALLED=1 EVERCRAFT_DIRECTORY_SCREEN="$RUNNER_TEMP/discovery-live/installed" node tests/.live-directory-responsive.cjs
-          rm tests/.live-directory-responsive.cjs
+          mkdir -p "$RUNNER_TEMP/forge-live"
+          EVERCRAFT_QA_ENGINE=chromium EVERCRAFT_QA_WIDTH=390 EVERCRAFT_FORGE_SCREEN="$RUNNER_TEMP/forge-live/mobile" node tests/.live-forge-responsive.cjs
+          EVERCRAFT_QA_ENGINE=chromium EVERCRAFT_QA_WIDTH=390 EVERCRAFT_NAV_INSTALLED=1 EVERCRAFT_FORGE_SCREEN="$RUNNER_TEMP/forge-live/installed" node tests/.live-forge-responsive.cjs
+          rm tests/.live-forge-responsive.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: live-discovery-${{ strategy.job-index }}
-          path: ${{ runner.temp }}/discovery-live
+          name: live-forge-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/forge-live
           retention-days: 3
