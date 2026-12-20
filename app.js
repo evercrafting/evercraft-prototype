@@ -98,21 +98,52 @@ var D='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="curre
 // user-authored state in the original, backward-readable library key.
 const packedRecommendationEngines=new WeakMap();
 const recommendationArchiveKey="recommendationArchiveLz1";
+const recommendationArchiveAsciiKey="recommendationArchiveLz2";
+function toLatin1Json(text){
+  let out="",last=0;
+  for(let i=0;i<text.length;i++){
+    const code=text.charCodeAt(i);
+    if(code>127){
+      out+=text.slice(last,i)+"\\u"+code.toString(16).padStart(4,"0");
+      last=i+1;
+    }
+  }
+  const ascii=last===0?text:out+text.slice(last);
+  if(typeof TextEncoder==="function"&&typeof TextDecoder==="function"){
+    try{return new TextDecoder("ascii").decode(new TextEncoder().encode(ascii))}catch{}
+  }
+  return ascii;
+}
+function compactHistoricalRun(run){
+  const {evidence,recommendations,upgrades,engine,...summaryRun}=run;
+  if(!engine||typeof engine!=="object")return summaryRun;
+  const {
+    synergyFits,synergyCandidates,upgrades:engineUpgrades,
+    [recommendationArchiveKey]:_a1,[recommendationArchiveAsciiKey]:_a2,
+    ...summaryEngine
+  }=engine;
+  return {...summaryRun,engine:summaryEngine};
+}
 function readRecommendationArchives(library){
   const codec=globalThis.LZString;
   if(!codec)return library;
   for(const deck of Object.values(library.decks||{})){
     for(const run of Array.isArray(deck?.runs)?deck.runs:[]){
       const engine=run?.engine;
-      const archive=engine?.[recommendationArchiveKey];
-      if(typeof archive!=="string")continue;
+      const asciiArchive=engine?.[recommendationArchiveAsciiKey];
+      const utf16Archive=engine?.[recommendationArchiveKey];
+      const format=typeof asciiArchive==="string"?"base64":typeof utf16Archive==="string"?"utf16":null;
+      const archive=format==="base64"?asciiArchive:utf16Archive;
+      if(!format)continue;
       try{
-        const [fits,swaps]=JSON.parse(codec.decompressFromUTF16(archive));
+        const raw=format==="base64"?codec.decompressFromBase64(archive):codec.decompressFromUTF16(archive);
+        const [fits,swaps]=JSON.parse(raw);
         if(!Array.isArray(fits)||!Array.isArray(swaps))continue;
         engine.synergyFits=fits;
         engine.synergyCandidates=swaps;
         delete engine[recommendationArchiveKey];
-        packedRecommendationEngines.set(engine,{fits,swaps,archive});
+        delete engine[recommendationArchiveAsciiKey];
+        packedRecommendationEngines.set(engine,{fits,swaps,[format]:archive,format});
       }catch(error){
         // Do not let a damaged derived cache hide the deck or its saved score.
       }
@@ -120,23 +151,45 @@ function readRecommendationArchives(library){
   }
   return library;
 }
-function librarySnapshot(pack,library=h){
+function librarySnapshot(packOption,library=h){
+  const opts=typeof packOption==="object"&&packOption!==null?packOption:
+    {pack:packOption?"utf16":false,compactHistory:false,asciiSafe:false};
+  const packMode=opts.pack===true?"utf16":opts.pack||false;
+  const compactHistory=opts.compactHistory===true;
+  const asciiSafe=opts.asciiSafe===true;
   const codec=globalThis.LZString;
-  return JSON.stringify(library,function(key,value){
+  const latestManualRuns=new Set();
+  if(compactHistory){
+    for(const deck of Object.values(library?.decks||{})){
+      const runs=Array.isArray(deck?.runs)?deck.runs:[];
+      const latest=runs.findLast(run=>run?.manual===true);
+      if(latest)latestManualRuns.add(latest);
+    }
+  }
+  const serialized=JSON.stringify(library,function(key,value){
+    if(compactHistory&&key==="runs"&&Array.isArray(value)){
+      return value.map(run=>run?.manual===true&&!latestManualRuns.has(run)?compactHistoricalRun(run):run);
+    }
     if(key!=="engine"||this.manual!==true||!value||
        !Array.isArray(value.synergyFits)||!Array.isArray(value.synergyCandidates))return value;
     const {synergyFits:fits,synergyCandidates:swaps,...summary}=value;
     let cached=packedRecommendationEngines.get(value);
-    if(cached?.fits!==fits||cached?.swaps!==swaps){
-      if(!pack||!codec)return value;
+    if(cached?.fits!==fits||cached?.swaps!==swaps)cached=null;
+    const desiredFormat=packMode||(cached?.format||false);
+    if(!desiredFormat)return value;
+    let archive=cached?.[desiredFormat];
+    if(typeof archive!=="string"){
+      if(!packMode||!codec)return value;
       const raw=JSON.stringify([fits,swaps]);
-      const archive=codec.compressToUTF16(raw);
+      archive=desiredFormat==="base64"?codec.compressToBase64(raw):codec.compressToUTF16(raw);
       if(JSON.stringify(archive).length+64>=raw.length)return value;
-      cached={fits,swaps,archive};
+      cached={...(cached||{}),fits,swaps,[desiredFormat]:archive,format:desiredFormat};
       packedRecommendationEngines.set(value,cached);
     }
-    return {...summary,[recommendationArchiveKey]:cached.archive};
+    const archiveField=desiredFormat==="base64"?recommendationArchiveAsciiKey:recommendationArchiveKey;
+    return {...summary,[archiveField]:archive};
   });
+  return asciiSafe?toLatin1Json(serialized):serialized;
 }
 let lastSavedLibrary;
 function dl(){
@@ -258,15 +311,40 @@ function persistLibrary(options) {
     if (error.name !== "QuotaExceededError") throw error;
     // Only reclaim data that can be fetched or rebuilt. The old library stays
     // in place until its replacement has been written successfully.
-    for (const key of ["ec5tok", "evercraft.recommendation-art.v1", "evercraft.launch-tiles.v1",
-      "ec5-game-changers-v1", "ec5-official-products-v1", "ec5-home-releases-v1"]) {
+    for (const key of [
+      "ec5tok",
+      "evercraft.recommendation-art.v1",
+      "evercraft.launch-tiles.v1",
+      "ec5-game-changers-v1",
+      "ec5-official-products-v1",
+      "ec5-home-releases-v1",
+      "evercraft.public-price-quotes.v1",
+      "evercraft.commander-framing.v7",
+      "evercraft.avatar-first-frame.v1",
+      "evercraft.banner-first-frame.v1",
+      "evercraft.giphy-rendition.avatar",
+      "evercraft.giphy-rendition.banner"
+    ]) {
       localStorage.removeItem(key);
     }
     try {
       writeLibrarySnapshot(snapshot,options);
     } catch (retryError) {
-      if (retryError.name !== "QuotaExceededError" || !globalThis.LZString) throw retryError;
-      writeLibrarySnapshot(librarySnapshot(true,options?.library),options);
+      if (retryError.name !== "QuotaExceededError") throw retryError;
+      try {
+        writeLibrarySnapshot(
+          librarySnapshot({pack:globalThis.LZString?"utf16":false,compactHistory:true,asciiSafe:false},options?.library),
+          options
+        );
+      } catch (packedError) {
+        if (packedError.name !== "QuotaExceededError") throw packedError;
+        // WebKit stores any string containing code units > U+00FF at 2 bytes/char,
+        // halving its 5 MB quota. Fall back to Latin-1-safe JSON + Base64 LZString.
+        writeLibrarySnapshot(
+          librarySnapshot({pack:globalThis.LZString?"base64":false,compactHistory:true,asciiSafe:true},options?.library),
+          options
+        );
+      }
     }
   }
 }
@@ -878,10 +956,14 @@ function lr(){
   const replace=last?.manual&&last.from==="engine"&&last.engineCommit===r.engineCommit&&
     last.engine?.scoreEvidence?.version===r.engine?.scoreEvidence?.version&&last.score===r.score&&last.key===r.key;
   e.runs=[...(replace?previous.slice(0,-1):previous),r].slice(-8);
-  if(!P()){
+  try{xs()}
+  catch(saveError){
     e.runs=previous;
+    const failureCode=saveError?.name==="QuotaExceededError"?"save-failed":
+      ["LibraryConflictError","DeckEditConflict"].includes(saveError?.name)?"save-conflict":"save-unavailable";
     const error=new Error("Couldn’t save the analysis on this device.");
     error.name="AnalysisSaveError";
+    error.failureCode=failureCode;
     throw error;
   }
   return r;
@@ -1663,7 +1745,7 @@ function Vl(e,t,registry){t=t||E;var n=[];for(var a in e)if(e[a]){var r=t===E&&F
     var run;
     try{run=cr(deck,gameChangers)}
     catch(error){
-      reportFailure("Couldn’t score this list ("+o(error.message)+").",error.name==="AnalysisSaveError"?"save-failed":"scoring-failed");
+      reportFailure("Couldn’t score this list ("+o(error.message)+").",error.name==="AnalysisSaveError"?(error.failureCode||"save-failed"):"scoring-failed");
       return;
     }
     if(performance.now()-started>=4000)recordDiagnostic("analysis.completed-after-4s");
@@ -4303,7 +4385,7 @@ function vc(){
       recent.slice(0,4).map(renderRecentDeck).join("")+'</section>':decks.length?'<a class="link home-all-decks" href="#/decks">All decks '+m.next+"</a>":"")+'<div id="home-new-cards"></div>'+homeDiscoverCommanders()+'<div id="home-coming-soon"></div>'+(Qo()?"":'<p class="instlink"><button class="link" data-a="install">'+m.install+"Install EverCraft on this phone</button></p>")+"</main>";
 }
 function ef(e){var t=Math.round((X()-(e||0))/6e4);if(t<1)return"now";if(t<60)return t+" min";var n=Math.round(t/60);return n<24?n+" h":Math.round(n/24)+" d"}const deckLibraryBatchSize=24;
-var wt={q:"",sort:"opened",limit:deckLibraryBatchSize};
+var wt={q:"",sort:"opened",limit:deckLibraryBatchSize,layout:""};
 let libraryBrowsingGeneration;
 function syncDeckLibraryIdentity(generation=window.EvercraftAccount?.snapshot?.()?.generation??0){
   if(libraryBrowsingGeneration===undefined){libraryBrowsingGeneration=generation;return}
@@ -4326,6 +4408,36 @@ function gc(){
   if(!numericKey)return decks.sort((a,b)=>a.name.localeCompare(b.name)||(a.created||0)-(b.created||0));
   const values=new Map(decks.map(deck=>[deck,numericKey(deck)]));
   return decks.sort((a,b)=>values.get(b)-values.get(a)||(a.created||0)-(b.created||0));
+}
+// A device-sized default, with an explicit in-session choice. Layout is a
+// presentation preference only: changing it never writes deck data or history.
+function deckLibraryLayout(){
+  return wt.layout|| (matchMedia("(min-width: 650px)").matches?"gallery":"list");
+}
+function deckLibraryLayoutControls(layout){
+  return '<div class="library-layout-switch" role="group" aria-label="Deck library layout">'+
+    [["list","List"],["gallery","Gallery"]].map(([value,label])=>'<button type="button" class="ec-action ec-action--icon" data-a="deck-library-layout" data-v="'+value+'" aria-label="'+label+' view" aria-pressed="'+(layout===value)+'">'+directoryIcon(value==="gallery"?"grid":"list")+'</button>').join("")+'</div>';
+}
+function syncDeckLibraryLayout(){
+  const screen=document.querySelector("main.decks-screen[data-library-layout]");
+  if(!screen)return;
+  const mode=deckLibraryLayout();
+  screen.dataset.libraryLayout=mode;
+  screen.querySelectorAll("[data-a=deck-library-layout]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.v===mode)));
+}
+I["deck-library-layout"]=function({v}){
+  if(v!=="list"&&v!=="gallery")return;
+  wt.layout=v;
+  syncDeckLibraryLayout();
+};
+window.addEventListener("resize",()=>{if(!wt.layout)syncDeckLibraryLayout()},{passive:true});
+function deckLibraryResultCount(rows){
+  const total=rows.decks.length,shown=Math.min(total,wt.limit);
+  return shown===total?total+" deck"+(total===1?"":"s"):shown+" of "+total+" decks";
+}
+function syncDeckLibraryResultCount(rows){
+  const count=document.getElementById("library-results-count");
+  if(count)count.textContent=deckLibraryResultCount(rows);
 }
 function deckLibraryRows(){
   const remaining=new Map(gc().map(deck=>[deck.id,deck]));
@@ -4363,6 +4475,7 @@ function renderDeckLibraryResults(){
     Qa(list);
     bindDeckCoverPrices();
   }
+  syncDeckLibraryResultCount(rows);
   const more=document.getElementById("deck-library-more"),next=deckLibraryMore(rows);
   if(more.innerHTML!==next)more.innerHTML=next;
 }
@@ -4373,6 +4486,7 @@ I["deck-library-more"]=function(){
   const list=document.getElementById("dlist");
   list.insertAdjacentHTML("beforeend",kr(rows,start));
   document.getElementById("deck-library-more").innerHTML=deckLibraryMore(rows);
+  syncDeckLibraryResultCount(rows);
   for(const deck of rows.decks.slice(start,wt.limit))Qa(document.getElementById("dt-"+deck.id));
   bindDeckCoverPrices();
   document.getElementById("dt-"+rows.decks[start].id)?.querySelector(".dt-hit,button")?.focus({preventScroll:true});
@@ -4552,17 +4666,17 @@ document.addEventListener("error",event=>{
 },true);
 function bc(){
   syncDeckLibraryIdentity();
-  const rows=deckLibraryRows();
+  const rows=deckLibraryRows(),layout=deckLibraryLayout();
   var options=[["opened","Last opened"],["name","Name"],["price","Price"],["bracket","Bracket"]];
   const title='<h1 id="deck-library-title" class="deck-library-name primary-banner-caption"><span class="deck-library-display-name" data-illustrated-subtitle>'+o(deckLibraryDisplayName())+'</span> <span class="deck-library-label" data-illustrated-title>Library</span></h1>';
-  return ae({})+'<main class="screen decks-screen primary-five">'+primaryArtwork("decks","library-original-art",title)+'<section class="deck-masthead" aria-labelledby="deck-library-title">'+
+  return ae({})+'<main class="screen decks-screen primary-five" data-library-layout="'+layout+'">'+primaryArtwork("decks","library-original-art",title)+'<section class="deck-masthead" aria-labelledby="deck-library-title">'+
     '<div class="deck-masthead-row"><div class="deck-library-count">Decks <span class="n cnt">'+Object.keys(h.decks).length+'</span></div>'+
     '<button class="btn deck-create" data-a="newdeck">'+m.newd+'<span>New Deck</span></button></div>'+
     '<div class="libtools"><label class="search library-search">'+m.search+
     '<span class="vh">Search decks</span><input id="dq" type="search" placeholder="Search decks" value="'+o(wt.q)+'" autocomplete="off" enterkeyhint="search"></label>'+
     '<label class="sortsel">'+m.sort+'<span class="vh">Sort decks</span><select id="dsort">'+options.map(function(option){
       return '<option value="'+option[0]+'"'+(wt.sort===option[0]?' selected':'')+'>'+option[1]+'</option>';
-    }).join("")+'</select></label></div></section>'+
+    }).join("")+'</select></label></div><div class="library-view-row"><span id="library-results-count" aria-live="polite">'+o(deckLibraryResultCount(rows))+'</span>'+deckLibraryLayoutControls(layout)+'</div></section>'+
     '<div id="dlist">'+kr(rows)+'</div><div id="deck-library-more">'+deckLibraryMore(rows)+'</div>'+'</main>';
 }
 function yc(){h.shares=h.shares||{},h.social=h.social||{},(!h.social.friends||!h.social.friends.length)&&(h.social.friends=[{id:"friend-1",name:"Alex Rivera"}]),(!h.social.pods||!h.social.pods.length)&&(h.social.pods=[{id:"pod-a",name:"Pod A",members:[{id:"mem-a",name:"Sam Chen"}]},{id:"pod-b",name:"Pod B",members:[{id:"mem-b",name:"Riley Cole"}]}]),Object.keys(h.decks).forEach(function(e){qe(h.decks[e])})}function qe(e){return e&&(e.visibility||(e.visibility="private"),e.audiences=e.audiences||{friends:!1,pods:[],discover:!1},Array.isArray(e.audiences.pods)||(e.audiences.pods=[]),e.audiences.discover=!1,e)}function oi(e){return(h.social.pods||[]).filter(function(t){return t.id===e})[0]}function dt(e){return Object.keys(h.shares||{}).map(function(t){return h.shares[t]}).filter(function(t){return t&&t.deckId===e&&!t.revoked})}function An(e){qe(e);var t=e.audiences;return!t.friends&&!t.pods.length&&!t.discover&&!dt(e.id).length}function kc(e){return An(e)?"Private \xB7 Only you can view this deck.":wr(e)}function wr(e){qe(e);var t=[],n=e.audiences,a=dt(e.id).length;return n.friends&&t.push("Friends"),(n.pods||[]).forEach(function(r){var s=oi(r);t.push(s?s.name:r)}),!t.length&&a?"A read-only share link is active. The link is the only way others can view this deck.":t.length?t.join(", ")+" can view this deck."+(a?" A read-only share link is also active.":""):"Private \xB7 Only you can view this deck."}function li(e,t){if(e==="owner")return{role:"owner"};if(e==="friend")return{role:"friend",id:(h.social.friends[0]||{}).id};if(e==="pod-a"||e==="pod-b"){var n=oi(e==="pod-a"?"pod-a":"pod-b");return{role:"pod",podId:n&&n.id,memberId:n&&n.members[0]&&n.members[0].id}}return e==="link"?{role:"link",token:t||(dt(ci())[0]||{}).token}:{role:"stranger"}}function ci(){var e=document.querySelector("[data-share-id]");return e&&e.getAttribute("data-share-id")}function di(e,t){if(!e)return!1;if(qe(e),t=t||{role:"owner"},t.role==="owner")return!0;if(t.role==="link"){var n=t.token&&h.shares[t.token];return!!(n&&n.deckId===e.id&&!n.revoked)}return t.role==="friend"?!!e.audiences.friends:t.role==="pod"?(e.audiences.pods||[]).indexOf(t.podId)>-1:!1}function wc(){var e=new Uint8Array(16);if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(e);else for(var t=0;t<16;t++)e[t]=Math.floor(Math.random()*256);return Array.prototype.map.call(e,function(n){return("0"+n.toString(16)).slice(-2)}).join("")}function Cr(e){return location.origin+location.pathname+"#/s/"+e}function ui(e){var t=wc();return h.shares[t]={token:t,deckId:e,revoked:!1,created:X()},P(),t}function Er(e){Object.keys(h.shares||{}).forEach(function(t){h.shares[t]&&h.shares[t].deckId===e&&(h.shares[t].revoked=!0)}),P()}function fi(e){var t=h.decks[e];t&&(qe(t),t.visibility="private",t.audiences={friends:!1,pods:[],discover:!1},Er(e),P())}async function copyDeckShareLink(field,button){
@@ -4607,6 +4721,7 @@ function refreshRenamedDeck(deck) {
   const rows=deckLibraryRows();
   expected.innerHTML = kr(rows);
   document.getElementById("deck-library-more").innerHTML=deckLibraryMore(rows);
+  syncDeckLibraryResultCount(rows);
   var existing = new Map(Array.from(list.children,function(node){
     return [node.id || node.tagName+":"+node.className,node];
   }));
@@ -9401,6 +9516,8 @@ function deckReadinessMarkup(deck,upgrades=false){
     "input-changed":"The deck changed while analysis was running. Save your edits, then try again.",
     "recommendation-data-unavailable":"Recommendation data couldn’t refresh. Try again when your connection is available.",
     "save-failed":"The analysis couldn’t be saved on this device. Free up browser storage and try again.",
+    "save-conflict":"Your saved decks changed in another tab. Reload and try again.",
+    "save-unavailable":"The analysis couldn’t be saved in this browser. Check storage settings and try again.",
     "dependency-timeout":"The analysis took too long to load. Try again.",
     "dependency-unavailable":"The analysis couldn’t load. Check your connection and try again.",
     "scoring-failed":"This deck couldn’t be analyzed. Try again."

@@ -1,8 +1,19 @@
+## EverCraft 2.0 — responsive Library workspace (candidate)
+- Scope: compact illustrated rows by default on phones and two-/three-column gallery at larger breakpoints, optional accessible layout toggle using existing card DOM, unchanged exact artwork sources/credits and full-card fallbacks, long titles fully visible, search/sort/loaded-page state retained; no persistent deck/data/engine/status changes. Pinned single card fills its own desktop row rather than wasting gallery columns. Fixed dynamic-art scroll anchoring and stable art geometry; no history mutations.
+- Slice 1 #677 is LIVE 2da1c8bf: protected gate 50591832534, production verify 50591984556, both normal-origin read-only exact shell and isolated local-deck live navigation proof 50592209497. Existing Explore full-screen cinematic shortcut menu stays per owner clarification.
+- Exact responsive candidate proof 50592036152 passed both Chromium/WebKit all 10 geometry/density + navigation profiles (320/390/820/1280 + installed-style), 20 screenshots reviewed. Final approved-artwork test exposed already-superseded .tools-credits assertion in old base (Home owns legal/credits; no duplicate in Forge). Correct test to retain actual existing identity/credits check, then re-run exact candidate proof and full protected gate. Real physical handset and signed-in proof are distinct.
+- Canonical plan: docs/EVERCRAFT-2-EXPERIENCE.md; maintain release coordination and avoid overlapping artwork, rules/brackets, recovery and Social/Collections owners.
+
 ## EverCraft 2.0 — navigation slice 1: retain Library context (#677)
 
 - Owner assigned native navigation and comprehensive visual modernization. Keep existing Explore cinematic shortcut overlay (owner clarification), existing identity/art/branding and animated EverCraft Score fire; do not redesign data/rules or reopen deferred Social/Collections. Coordinate with Dot/Magi/recovery through Release Desk #44.
 - Prior exact candidate 9a23cab4 passed the full Chromium/WebKit matrix (320/390/820/1280 and installed-style), old defect reproduced, 10 screenshots reviewed, exact query/order/window/scroll and browser history verified, no production writes. Proof: https://github.com/evercrafting/evercraft-prototype/actions/runs/50590682328. Gate 50591083133 caught concurrency conflict with released header Status #679 and edge pin #678; reconcile from exact a8d6e5d4 tree, preserve everything from both releases. Re-run exact proof and standard protected gate. No live or physical-device PASS claimed yet.
 - Visual slice 2 is separate: Library responsive list/gallery workspace, then each major destination and deck workspace in separately testable releases. Preserve every original art source and credit, existing controls and security.
+
+## Status Indicators — final approved visual refinement
+
+- Owner visually approved #676–679 and requested a final 10–15% header reduction. Shared header mark now 10.5 CSS px (12.5% smaller), 1.25px surface-matched separator, same 44px Profile link and same shared four masks. Profile and peer diameters retain their approved proportions. Status-only sheet uses shared graphite controls, compact 48px action rows, an aligned emerald selected check and visible keyboard focus; no other profile menu or shell changed.
+- CSS-only release; unchanged presence lifecycle, private checked projection, authenticated writes, cached-known menu, persistence and privacy. Extend exact synthetic mobile browser proof to measure header and menu geometry and exercise immediate Online/Idle/DND/withdrawal in Friends, inbox, active DM and permitted group roster. Production receipt follows the protected gate; physical device verification is not implied by browser fixtures.
 
 ## Status Indicators — shared header avatar (owner-authorized follow-up)
 

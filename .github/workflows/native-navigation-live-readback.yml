@@ -1,5 +1,5 @@
 # Read-only acceptance proof of exact already-released public assets. No publish or API mutation.
-name: Native navigation live readback
+name: EverCraft 2.0 Library live readback
 on:
   push:
     branches: [pipeline/native-navigation-live-proof-478dd362]
@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 2da1c8bf9a1c40f0ef0b4f86c1f807c2d6e650f2
+          ref: 5014071e73bdd05d4fb516c72f3c8309de85336f
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -26,8 +26,8 @@ jobs:
           LIVE: ${{ matrix.origin }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "2da1c8bf9a1c40f0ef0b4f86c1f807c2d6e650f2"
-          test "$(git rev-parse HEAD^{tree})" = "0181ba671a78c8349bfda047ed26c1f15a2f452e"
+          test "$(git rev-parse HEAD)" = "5014071e73bdd05d4fb516c72f3c8309de85336f"
+          test "$(git rev-parse HEAD^{tree})" = "f9688b77199345383aad19ea3a510d4ba24ac439"
           node --input-type=module <<'NODE'
           import assert from "node:assert/strict";
           import fs from "node:fs";
@@ -82,4 +82,30 @@ jobs:
           PY
           EVERCRAFT_QA_ENGINE=chromium EVERCRAFT_QA_WIDTH=390 node tests/.live-navigation-proof.cjs
           EVERCRAFT_QA_ENGINE=chromium EVERCRAFT_QA_WIDTH=390 EVERCRAFT_NAV_INSTALLED=1 node tests/.live-navigation-proof.cjs
-          rm tests/.live-navigation-proof.cjs
+          python - <<'PY'
+          from pathlib import Path
+          s=Path("tests/library-responsive.browser.cjs").read_text()
+          a='const host=await serveHomeScreen(()=>process.cwd());'
+          b='const host={base:process.env.LIVE,close:async()=>{}};'
+          assert a in s
+          s=s.replace(a,b)
+          a='await context.route(url=>url.origin!==new URL(host.base).origin,r=>{'
+          b='await context.route("**/*",r=>{'
+          assert a in s
+          s=s.replace(a,b)
+          a='const req=r.request(),cors='
+          b='const request=r.request(),url=new URL(request.url()),live=new URL(host.base);if(request.method()==="GET"&&url.origin===live.origin&&url.pathname.startsWith(live.pathname)&&(url.pathname===live.pathname||/\\.(?:html|css|js|mjs|json|webmanifest|webp|png|jpg|svg|woff2|gif)$/i.test(url.pathname)))return r.continue();const req=request,cors='
+          assert a in s
+          s=s.replace(a,b)
+          Path("tests/.live-library-responsive.cjs").write_text(s)
+          PY
+          mkdir -p "$RUNNER_TEMP/library-live"
+          EVERCRAFT_QA_ENGINE=chromium EVERCRAFT_QA_WIDTH=390 EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN="$RUNNER_TEMP/library-live/mobile" node tests/.live-library-responsive.cjs
+          EVERCRAFT_QA_ENGINE=chromium EVERCRAFT_QA_WIDTH=390 EVERCRAFT_NAV_INSTALLED=1 EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN="$RUNNER_TEMP/library-live/installed" node tests/.live-library-responsive.cjs
+          rm tests/.live-navigation-proof.cjs tests/.live-library-responsive.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-library-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/library-live
+          retention-days: 3
