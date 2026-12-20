@@ -1,0 +1,142 @@
+// Existing installed account identity, verified transport, canonical library
+// and durable outbox. No guest adoption, credentials, or live shell imports.
+// The active shell must opt in only after protected integrated acceptance.
+import {createVerifiedDeckReader} from './verified-reader.mjs';
+import {createAccountLibrary} from './account-library.mjs';
+import {createAccountOutbox} from './outbox.mjs';
+
+const same=(a,b)=>!!a&&!!b&&a.subject===b.subject&&a.generation===b.generation;
+const unavailable=()=>Error('Verified account synchronization unavailable');
+const maxConcurrent=4;
+
+export function createAccountSyncLifecycle({enabled=false,account,client,storage,notify=()=>{},newId=()=>crypto.randomUUID()}){
+  let disposed=false,active=null;
+  // This is deliberately the existing verified account object's scope, not
+  // a copied profile, email, sessionStorage entry or user-selected owner.
+  const currentScope=()=>enabled===true&&!disposed?account.syncScope():null;
+  const reader=createVerifiedDeckReader({enabled,action:(name,params)=>client.action(name,params),currentScope});
+  const library=createAccountLibrary({enabled,storage,reader,currentScope,newId});
+  const queue=createAccountOutbox({storage,currentSession:currentScope,newId,
+    send:enabled===true?client.accountDeckSender({enabled:true,currentScope}):async()=>{throw unavailable();}});
+  function capture(){
+    const s=currentScope();
+    if(!s)throw unavailable();
+    return s;
+  }
+  function fence(s){if(!same(s,currentScope()))throw unavailable();}
+  function report(s,state){
+    if(same(s,currentScope()))notify({...s,state});
+  }
+  // A complete reconciliation is additive except explicit owner tombstones.
+  // Write receipt failures leave durable intent untouched. A missing deck
+  // or partial page is never assumed to be a confirmed deletion.
+  async function reconcile(s){
+    report(s,'checking');
+    let after=null,partial=false;
+    const seen=new Set();
+    try{
+      do{
+        fence(s);
+        const page=await library.refreshDeletedPage(after);
+        fence(s);after=page.next;
+      }while(after!==null);
+      // The immutable pending intent may have one newer edit queued behind
+      // it. Drain both without busy looping on a failed or conflicting write.
+      const first=await queue.flushAll();
+      fence(s);
+      if(first.state!=='checked')throw unavailable();
+      for(const row of first.results){
+        if(row.state==='queued'&&row.revision){
+          fence(s);await queue.flush(row.deckId);fence(s);
+        }
+      }
+      after=null;
+      do{
+        fence(s);
+        const page=await library.refreshPage(after);
+        fence(s);after=page.next;
+        for(const row of page.decks)seen.add(row.deckId);
+        // Fetch full canonical content with bounded concurrency. Even when
+        // a summary is unchanged, a canonical revision may have changed.
+        const rows=page.decks.filter(x=>!['deleted','conflict','queued','delete-pending','recovering'].includes(x.state));
+        for(let i=0;i<rows.length;i+=maxConcurrent){
+          fence(s);
+          const results=await Promise.allSettled(rows.slice(i,i+maxConcurrent).map(x=>library.refreshDeck(x.deckId)));
+          fence(s);
+          if(results.some(r=>r.status==='rejected'||['cached-unavailable','summary-only','unavailable','refresh-needed','synced-awaiting-read'].includes(r.value?.state)))partial=true;
+        }
+      }while(after!==null);
+      const result=await library.listCached();
+      fence(s);
+      // Pending/conflict/partial local copies are intentionally not reported
+      // as synced. This is a checked reconciliation, not a permanent sync
+      // guarantee about other devices that may still be editing.
+      const states=new Set(result.decks.map(x=>x.state));
+      if(result.decks.some(x=>!seen.has(x.deckId)&&['cached','cached-unavailable','summary-only'].includes(x.state)))partial=true;
+      const state=states.has('conflict')?'conflict':
+        ['queued','delete-pending','recovering','refresh-needed','synced-awaiting-read'].some(x=>states.has(x))?'pending':
+        partial||states.has('cached-unavailable')||states.has('summary-only')?'partial':'checked';
+      report(s,state);return {state};
+    }catch{
+      if(!same(s,currentScope()))return {state:'account-changed'};
+      report(s,'unavailable');return {state:'unavailable'};
+    }
+  }
+  function wake({localChange=false}={}){
+    const s=currentScope();
+    if(!s){
+      if(!disposed&&enabled===true)notify({state:'unavailable'});
+      return Promise.resolve({state:'unavailable'});
+    }
+    if(active&&same(active.scope,s)){
+      if(localChange)active.again=true;
+      return active.promise;
+    }
+    const run={scope:s,again:false,promise:null};
+    active=run;
+    run.promise=Promise.resolve().then(async()=>{
+      let result;
+      do{
+        run.again=false;
+        result=await reconcile(s);
+        // Failed connections are retried by reconnect/foreground, not in
+        // a tight loop. A new local write during an active pass can request
+        // one more reconciliation after that pass succeeds.
+      }while(run.again&&same(s,currentScope())&&result.state!=='unavailable'&&result.state!=='account-changed');
+      return result;
+    }).finally(()=>{if(active===run)active=null;});
+    return run.promise;
+  }
+  async function enqueue(deckId,baseRevision,intent){
+    const s=capture();
+    await queue.enqueue(deckId,baseRevision,intent);
+    fence(s);const result=await library.getCached(deckId);fence(s);
+    // Local IDB acknowledgement is independent of network success.
+    // Do not imply a cloud save; callers render the returned queued state.
+    void wake({localChange:true});
+    return result;
+  }
+  return {
+    currentScope,
+    wake,
+    listCached:()=>library.listCached(),
+    getCached:id=>library.getCached(id),
+    listHistory:(id,cursor)=>reader.listHistory(id,cursor),
+    save:(id,revision,snapshot)=>enqueue(id,revision,{kind:'save',snapshot}),
+    remove:(id,revision)=>enqueue(id,revision,{kind:'delete'}),
+    recover:(id,sourceDeckId,restoreRevision)=>enqueue(id,null,{kind:'restore',sourceDeckId,restoreRevision}),
+    dispose(){disposed=true;active=null;}
+  };
+}
+
+// Register only on the actual installed auth lifecycle when the protected
+// integration is enabled. Sign-out/switch delivery masks old account scope
+// immediately; the lifecycle itself fences every pending async continuation.
+export function bindAccountSyncLifecycle({window,document,lifecycle}){
+  const wake=()=>void lifecycle.wake();
+  const foreground=()=>{if(!document.hidden)wake();};
+  const listeners=[[window,'evercraft:account-changed',wake],[window,'pageshow',wake],[window,'online',wake],[document,'visibilitychange',foreground]];
+  for(const [target,type,callback] of listeners)target.addEventListener(type,callback);
+  wake();
+  return ()=>{for(const [target,type,callback] of listeners)target.removeEventListener(type,callback);lifecycle.dispose();};
+}
