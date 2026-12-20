@@ -5,6 +5,36 @@ on:
 permissions:
   contents: read
 jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Compare custom-domain and Pages origin
+        run: |
+          set -euo pipefail
+          stamp="$(date +%s)"
+          echo "DNS custom domain"
+          dig +short joinevercraft.com A
+          dig +short joinevercraft.com AAAA
+          dig +short joinevercraft.com CNAME
+          for url in \
+            "https://joinevercraft.com/?proof=$stamp" \
+            "https://evercrafting.github.io/evercraft-prototype/?proof=$stamp"
+          do
+            echo "URL $url"
+            curl --fail --silent --show-error --location --max-time 30 \
+              -H 'Cache-Control: no-cache, no-store, max-age=0' \
+              -H 'Pragma: no-cache' \
+              --dump-header /tmp/headers \
+              --output /tmp/index "$url"
+            sed -n '1,40p' /tmp/headers
+            printf 'shell='
+            grep -o 'evercraft-shell-version[^>]*' /tmp/index | head -1 || true
+            printf 'discover='
+            grep -o 'directory-tab-discover' /tmp/index | head -1 || true
+            printf 'sha256='
+            sha256sum /tmp/index
+          done
   live:
     strategy:
       fail-fast: false
