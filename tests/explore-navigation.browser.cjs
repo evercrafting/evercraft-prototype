@@ -38,7 +38,7 @@ const stripWarmHints=(name,body)=>name!='/index.html'?body:Buffer.from(body.toSt
    await page.goto(host.base+'#/home',{waitUntil:'domcontentloaded'});
    await opener.waitFor();
    await page.locator('.primary-five-banner img').evaluate(e=>e.decode());
-   assert.deepEqual(await dock.locator('#capin').locator(':scope > a,:scope > button').allTextContents(),['Home','Decks','Explore','Tools','Cards']);
+   assert.deepEqual(await dock.locator('#capin').locator(':scope > a,:scope > button').allTextContents(),['Home','Decks','Explore','Forge','Cards']);
    const dockRect=await dock.locator('#capin').boundingBox();
    assert(dockRect.height<=64);
    const control=await opener.boundingBox(),compass=await opener.locator(".explore-glyph").boundingBox();assert(control.width>=44&&control.height>=44);
