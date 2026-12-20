@@ -100,6 +100,9 @@ const make=(i)=>({name:"Fixture Token "+String(i).padStart(3,"0"),id:"88888888-8
    await hub.locator("[data-a=cxstrategy]").first().click();
    const rows=page.locator("[data-release-group=directory-search] [data-directory-exact]");
    await page.waitForFunction(()=>document.querySelectorAll("[data-release-group=directory-search] [data-directory-exact]").length===24);
+   assert.equal(await page.locator("#cq").inputValue(),"Tokens","Strategy names are visible, not provider syntax");
+   assert.equal(await page.locator("#cq").evaluate(el=>document.activeElement===el),false,"Strategy navigation does not raise the keyboard");
+   assert(requests.some(x=>x.q.includes("o:creat")&&x.q.includes("o:token")));
    const initial=await rows.evaluateAll(nodes=>nodes.map(el=>el.dataset.directoryExact));
    assert.equal(new Set(initial).size,24);
    const search=page.locator("#cq");
