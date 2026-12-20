@@ -1038,6 +1038,7 @@ function lr(){
   if(!recommendationCardMap||!G||G.error)throw new Error("Recommendation data is unavailable. Try again.");
   r.commanderRecommendationTargetKey=commanderRecommendationTarget(e,t.commanderPolicy).key??null;
   r.commanderPlayProfileKey=commanderPlayProfileKey(e);
+  r.commanderRosterKey=currentCommanderRuntime()?commanderRuntimeModule.pagesCommanderPlayRosterKey(e,ee):null;
   const fits={},checkedReveals=[];
   const cards=Ve(e.cards,e).map(row=>row.c);
   const context={deck:e,run:r,cards,colors:Ft(e.cmd.map(ee).filter(Boolean)),
@@ -2895,6 +2896,15 @@ document.addEventListener("keydown",event=>{
 },true);
 function ai(){return'<button class="ib" data-a="drawer" aria-label="Open menu" aria-haspopup="dialog">'+m.menu+"</button>"}Bt.addEventListener("change",event=>{
   const input=event.target,id=input.dataset?.alert;
+  if(input.matches('[data-commander-policy-notices-setting]')){
+    const previous=h.feed.commanderPolicyNoticesEnabled;
+    h.feed.commanderPolicyNoticesEnabled=input.checked;
+    if(!P()){
+      h.feed.commanderPolicyNoticesEnabled=previous;input.checked=previous===true;
+      A({title:"Couldn’t save your notification setting",tone:"error"},false);return;
+    }
+    refreshInboxBell();refreshOpenInbox();return;
+  }
   if(input.matches('[data-release-reminders-setting]')){
     const previous=h.feed.releaseRemindersPaused;
     h.feed.releaseRemindersPaused=!input.checked;
@@ -2938,6 +2948,38 @@ function setMagicReleaseReminder(id,enabled,isLair){
 }
 function inboxCalendarDate(value){
   return typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(releaseDay(value))?value:"";
+}
+const commanderNoticeAssessments=new WeakMap();
+function localCommanderPolicyNotices(){
+  const previous=h.feed.inboxCommanderPolicy||{};
+  const state=currentCommanderRuntime();
+  if(h.feed.commanderPolicyNoticesEnabled!==true||!state||!commanderRuntimeModule)return Object.values(previous);
+  const saved={...previous},receipts=new Set(Object.keys(saved));
+  let changed=false;
+  // This inbox is private to the existing saved library on this device.
+  // Do not scan shared/showcase/example decks or make account-level claims.
+  for(const deck of Object.values(h.decks)){
+    if(!deck||!["built","import","personal"].includes(deck.kind))continue;
+    const run=ue(deck),older=run?.engine?.commanderPolicy;
+    if(!older?.policy||older.policy.versionId===state.policy.versionId||!run.manual||run.incomplete||run.key!==it(deck))continue;
+    if(!de(deck.cards,deck).ok||!run.commanderRosterKey||run.commanderRosterKey!==commanderRuntimeModule.pagesCommanderPlayRosterKey(deck,ee))continue;
+    const cached=commanderNoticeAssessments.get(run);
+    const current=cached?.artifact===state.policy.artifactSha256&&cached.roster===run.commanderRosterKey?cached.current:
+      commanderRuntimeModule.assessPagesNoticePolicy(state,deck,ee,older);
+    if(current?.unresolvedIdentityCount===0)commanderNoticeAssessments.set(run,{artifact:state.policy.artifactSha256,roster:run.commanderRosterKey,current});
+    const notice=commanderRuntimeModule.planCommanderRulesNotice({ownerId:"local-library",verifiedOwnerId:"local-library",
+      deckId:deck.id,rosterUnchanged:true,enabled:true,previous:older,current,receipts});
+    if(!notice)continue;
+    saved[notice.key]={id:"rules:"+notice.key,type:"Rules",title:deck.name,
+      detail:"Official Commander policy changes affect this deck’s bracket checks. Reanalyze; your previous result is retained.",
+      href:"#/analysis/"+encodeURIComponent(deck.id),date:Date.parse(state.policy.lastVerifiedAt)};
+    receipts.add(notice.key);changed=true;
+  }
+  if(changed){
+    h.feed.inboxCommanderPolicy=saved;
+    if(!P()){h.feed.inboxCommanderPolicy=previous;return Object.values(previous)}
+  }
+  return Object.values(saved);
 }
 function inboxItems(){
   const entries=[{id:"news:inbox",type:"News",title:"Notification center is here",detail:"Find release reminders and social updates in one place.",date:Date.UTC(2026,11,3)}];
@@ -2987,6 +3029,7 @@ function inboxItems(){
     const day=legacyDates.get(item.id);
     return day?{...item,calendarDate:day}:item;
   }));
+  entries.push(...localCommanderPolicyNotices());
   return entries.sort((a,b)=>b.date-a.date).map(item=>({...item,unread:!seen[item.id]}));
 }
 // Opt in per browser. This setting is separate from the prototype's saved data.
@@ -3022,12 +3065,25 @@ const inboxPanels=new WeakMap();
 function localReleaseRoute(value){
   return typeof value==="string"&&/^#\/new\/(?:previews|precons|sl)(?:\?|$)/.test(value)?value:"";
 }
+function localInboxRoute(item){
+  if(item?.type==="Rules"&&typeof item.href==="string"){
+    const prefix="#/analysis/";
+    if(item.href.startsWith(prefix)){
+      try{
+        const id=decodeURIComponent(item.href.slice(prefix.length));
+        if(Object.hasOwn(h.decks,id)&&h.decks[id]?.kind!=="showcase"&&item.href===prefix+encodeURIComponent(id))return item.href;
+      }catch(_){}
+    }
+    return "";
+  }
+  return localReleaseRoute(item?.href);
+}
 function inboxTimestamp(date,today){
   if(!Number.isFinite(date)||date<=0)return "";
   return (today?inboxClock:inboxDate).format(date);
 }
 function inboxItemRow(item){
-  const destination=localReleaseRoute(item.href);
+  const destination=localInboxRoute(item);
   const icon=item.type==="Release"?m.layers:item.type==="News"?m.spark:notificationBell;
   return '<li class="notify-row'+(item.unread?" unread":"")+'" data-note-key="'+o("local:"+item.id)+'" data-note-date="'+
     (Number.isFinite(item.date)?item.date:0)+'">'+
@@ -3202,10 +3258,11 @@ function markInboxRead(ids){
 I["open-inbox"]=function(){openInbox();if(!G)Xr();else refreshSharedReleases()};
 I["read-inbox"]=function(action){
   if(!markInboxRead([action.id]))return;
-  const destination=localReleaseRoute(action.href);
+  const item=inboxItems().find(row=>row.id===action.id);
+  const destination=localInboxRoute(item);
   if(!destination){refreshOpenInbox();return}
   K();
-  if(location.hash===destination)focusReleaseCard(M.q.release);
+  if(location.hash===destination&&item.type==="Release")focusReleaseCard(M.q.release);
   else location.hash=destination;
 };
 I["read-all-inbox"]=function(){
@@ -6069,12 +6126,13 @@ function qc(){
     commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";
     history.replaceState({...history.state,commanderForYouEntry:true},"");
   }
-  return ae({})+'<main class="screen cards-page directory-page primary-five">'+primaryArtwork("cards","directory-hero",'<div class="primary-banner-caption"><h1 id="cards-title">Card Directory</h1></div>')+
-    '<div class="sec cards-surface directory-surface"><section class="directory-masthead" aria-labelledby="cards-title">'+commanderBrowseLinks()+
-    '<div class="directory-search"><label class="search big">'+m.search+'<span class="vh">'+o(placeholder)+'</span><input id="cq" type="search" placeholder="'+o(placeholder)+'" value="'+o(commanders?commanderBrowse.query:Et.q)+
+  return ae({})+'<main class="screen cards-page directory-page primary-five directory-archive" data-archive-mode="'+(commanders?"commanders":"cards")+'">'+primaryArtwork("cards","directory-hero",'<div class="primary-banner-caption archive-title"><h1 id="cards-title">'+(commanders?"Commander Discovery":"Card Directory")+'</h1></div>')+
+    '<div class="sec cards-surface directory-surface"><section class="directory-masthead archive-masthead" aria-labelledby="cards-title">'+
+    '<div class="directory-search archive-search"><label class="search big">'+m.search+'<span class="vh">'+o(placeholder)+'</span><input id="cq" type="search" placeholder="'+o(placeholder)+'" value="'+o(commanders?commanderBrowse.query:Et.q)+
     '" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+
-    '<button type="button" class="directory-filter-button" data-a="cxfilter" aria-label="Advanced filters" aria-haspopup="dialog">'+directoryFilterButton()+'</button></div></section>'+
-    '<div id="cres" class="cres"></div></div>'+'</main>';
+    '<button type="button" class="directory-filter-button" data-a="cxfilter" aria-label="Advanced filters" aria-haspopup="dialog">'+directoryFilterButton()+'</button></div>'+
+    commanderBrowseLinks()+'</section>'+
+    '<div id="cres" class="cres archive-content"></div></div>'+'</main>';
 }
 function directoryPreviewNotice(card,feed){
   // Release reminders belong to the exact preview, not a released alternate printing.
@@ -7376,7 +7434,8 @@ function settingsDetail(id){
     '<p class="settings-note">Decks saved here are local to this installation. A deck shared through a link has its own access controls.</p>';
   if(id==="notifications")return settingsGroup("Inbox &amp; reminders",
     row("Notification Inbox","See release reminders and recent alerts","open-inbox",true,"notifications")+
-    settingSwitch("Magic release reminders","In-app reminders on this device. Turning this off keeps saved reminders and past alerts.","data-release-reminders-setting",h.feed.releaseRemindersPaused!==true))+
+    settingSwitch("Magic release reminders","In-app reminders on this device. Turning this off keeps saved reminders and past alerts.","data-release-reminders-setting",h.feed.releaseRemindersPaused!==true)+
+    settingSwitch("Commander policy updates","Notify only when verified official changes affect a saved deck on this device. Past alerts are retained.","data-commander-policy-notices-setting",h.feed.commanderPolicyNoticesEnabled===true))+
     settingsGroup("Device permission",'<p class="settings-note" data-settings-permission>'+settingsPermission()+'</p>')+settingsAccountPanel("notifications");
   if(id==="deck")return settingsDeckPreferences();
   if(id==="experience")return settingsGroup("Appearance &amp; accessibility",'<p class="settings-note">EverCraft uses its dark appearance and respects your device’s reduced-motion setting.</p>')+
@@ -14521,11 +14580,10 @@ function bindCommanderBrowse(input,results){
   if(commanderBrowse.scroll)requestAnimationFrame(()=>screen.isConnected&&(screen.scrollTop=commanderBrowse.scroll));
   screen.addEventListener("scroll",()=>{if(screen.isConnected)commanderBrowse.scroll=screen.scrollTop},{passive:true});
   const tabs={"for-you":"High Potential","hidden-gems":"Hidden Gems",new:"New",all:"All"};
-  const toolbar=()=>'<div class="commander-toolbar"><div class="seg commander-tabs directory-category-rail" role="group" aria-label="Commander browsing">'+
-    Object.entries(tabs).map(([value,label])=>'<button type="button" data-commander-tab="'+value+'" aria-pressed="'+(commanderBrowse.tab===value)+'">'+label+'</button>').join("")+
-    '</div>'+
-    '<div class="directory-layout" role="group" aria-label="Commander layout">'+["list","grid"].map(mode=>'<button type="button" class="ec-action ec-action--icon" data-commander-layout="'+mode+'" aria-pressed="'+((h.prefs.cxLayout==="list"?"list":"grid")===mode)+
-      '" aria-label="'+(mode==="list"?"List view":"Grid view")+'">'+directoryIcon(mode)+'</button>').join("")+'</div></div>';
+  const archiveCategories=()=>'<div class="commander-toolbar archive-category-strip"><div class="seg commander-tabs directory-category-rail" role="group" aria-label="Commander browsing">'+
+    Object.entries(tabs).map(([value,label])=>'<button type="button" data-commander-tab="'+value+'" aria-pressed="'+(commanderBrowse.tab===value)+'">'+label+'</button>').join("")+'</div></div>';
+  const archiveLayout=()=>'<div class="directory-layout" role="group" aria-label="Commander layout">'+["list","grid"].map(mode=>'<button type="button" class="ec-action ec-action--icon" data-commander-layout="'+mode+'" aria-pressed="'+((h.prefs.cxLayout==="list"?"list":"grid")===mode)+
+      '" aria-label="'+(mode==="list"?"List view":"Grid view")+'">'+directoryIcon(mode)+'</button>').join("")+'</div>';
   let lastWarm="";
   const render=(pool,missing=false)=>{
     lastPool=pool;lastMissing=missing;
@@ -14563,8 +14621,8 @@ function bindCommanderBrowse(input,results){
       category(rows.filter(row=>row.eligibility!=="preview"),"Recently released"):cardList(rows)):
       directoryEmpty("No commanders match","Try another name or clear a filter.");
     const stateText=missing?"Catalog unavailable. Showing matches already on this device.":"";
-    directoryReplaceResults(results,toolbar()+'<section class="directory-section commander-results"><h2 class="directory-heading">'+
-      o(query?"Commander search":{new:"New Commanders",all:"All Commanders","for-you":"High Potential","hidden-gems":"Hidden Gems"}[commanderBrowse.tab])+'</h2>'+
+    directoryReplaceResults(results,archiveCategories()+'<section class="directory-section commander-results"><div class="directory-heading-row archive-result-heading"><h2 class="directory-heading">'+
+      o(query?"Commander search":{new:"New Commanders",all:"All Commanders","for-you":"High Potential","hidden-gems":"Hidden Gems"}[commanderBrowse.tab])+'</h2>'+archiveLayout()+'</div>'+
       (stateText?'<p class="credit" role="status">'+stateText+'</p>':"")+
       (!query&&["for-you","hidden-gems"].includes(commanderBrowse.tab)?'<p class="commander-general">'+
         (commanderBrowse.tab==="for-you"?"Commanders with multiple strengths in the catalog results loaded so far.":"Focused build-around options from loaded catalog results, not a measure of popularity.")+'</p>':"")+
@@ -14812,7 +14870,7 @@ function directoryToolbar(view,allDecks,decks,count=null,status=""){
   const list=h.prefs.cxLayout==="list",fits=view==="printings"?!!h.prefs.printingsFits:!!h.prefs.cxFits;
   const hasCount=Number.isInteger(count)&&decks.length>0;
   const fitLabel="Fits my decks"+(hasCount?", "+count+" matching "+(count===1?"card":"cards"):"");
-  return '<div class="directory-toolbar"><div class="seg directory-tabs directory-category-rail" role="tablist" aria-label="Discover">'+
+  return '<div class="directory-toolbar archive-browse-controls"><div class="seg directory-tabs directory-category-rail" role="tablist" aria-label="Discover">'+
     Object.keys(La).map(key=>'<button role="tab" id="directory-tab-'+key+'" aria-controls="directory-panel" tabindex="'+((key===view||view==="search"&&key===(h.prefs.cxView||"released"))?"0":"-1")+
       '" aria-selected="'+(key===view)+'" class="'+(key===view?"on":"")+'" data-a="cxv" data-v="'+key+'">'+La[key]+'</button>').join("")+
     '</div><div class="directory-tools">'+(view==="printings"?printingFitButton():
@@ -20919,6 +20977,7 @@ if(v==="pfmediaremove"){
 if(v==="pfsave"){void saveEditedProfile(t);return}
 if(v==="acc"){var Vu=t.parentNode,$u=Vu.classList.toggle("open");t.setAttribute("aria-expanded",$u);return}if(v==="scoreinfo"){Yl();return}}}),document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(document.querySelector(".drawer")&&!document.querySelector("#staging-friends[open]"))return closeDrawerFromInput();if(document.querySelector(".sheet"))return dismissSheet();if(document.querySelector(".adder"))return dismissAdder();document.querySelector(".viewer")&&document.querySelector(".v-top [data-a=close]").click();return}W||!document.querySelector(".viewer")||document.querySelector(".sheet")||(e.key==="ArrowRight"&&Nn(1),e.key==="ArrowLeft"&&Nn(-1))}),window.addEventListener("resize",function(){document.querySelector(".viewer")&&ba(!1)}),tt&&(window.__ec={ring:Jn,loadEngine:lr,runEngineOn:cr,ENGINE_COMMIT:zt,ENG:V,parseOracleTokens:ir,tkList:on,tkSig:kt,tkEnsure:Ra,loadImg:bn,imgCached:Ps,scryCdn:We,prefetchImgs:Zn,persistSafe:P,canView:di,activeShares:dt,createShare:ui,makePrivate:fi,revokeShares:Er,isPrivate:An,visEnsure:qe,shareUrl:Cr,viewerOf:li,LB:function(){return W},OCR:function(){return Oo},scanNames:os,scanMatch:To,PT:function(){return S},SCN:function(){return j},src:Te,getCard:$,openDeck:vt,PS:B,AD:He,V:L,st:b,SV:h,anState:Ht,lastRun:ue,PK:function(){return O},CD:function(){return q},UP:Y,FEED:function(){return G},fitsFor:De,upFor:pt,deckArt:Rt,total:ke,changes:Dt,validateDeck:ta,by:function(){return F},DK:function(){return E},FAULT:at,cur:M,analyze:$e}),location.hash||history.replaceState(null,"",location.pathname+location.search+"#/home");function lf(){Object.keys(h.decks).forEach(function(e){var t=h.decks[e];if(!(t.kind!=="sample"||t.runs&&t.runs.length)){var n=de(t.cards,t);if(n.ok){var a=$e(t.cards,t);!a||a.valid===!1||(t.runs=t.runs||[],t.runs.push({at:X(),key:it(t),from:"sample",score:a.score,bracket:a.bracket,plan:a.plan,count:n.count,list:Object.assign({},t.cards),incomplete:a.incomplete,swing:null}))}}}),P()}Gn(),markLocalShell(),refreshInboxBell();
 const reconcileCommanderPolicy=()=>refreshCommanderRuntime().then(()=>{
+  refreshInboxBell();refreshOpenInbox();
   if(!document.hidden&&!Dt()&&!ot.running&&["deck","analysis","upgrades","guide","cards","home"].includes(M.base))H(true);
 }).catch(()=>{});
 void reconcileCommanderPolicy();

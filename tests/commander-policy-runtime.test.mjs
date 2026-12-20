@@ -141,3 +141,22 @@ test('installed engine consumes exact saved declarations and supports Battlecrui
  assert.equal(assessPagesDeck(runtime,changed,resolve).intended,null);
  assert.deepEqual(deck.commanderPlayProfile,saved);
 });
+
+test('installed rules inbox uses opt-in and exact roster, deduplicates distinct policy revisions, preserves existing notices',async()=>{
+ const {planCommanderRulesNotice}=await import('../commander-policy/v1/pages-commander-runtime-v1.mjs');
+ const {report}=eq(normal.slice(0,3).map(id=>card(id)),3);
+ const old=structuredClone(report);
+ old.policy={...old.policy,versionId:'old-policy',artifactSha256:'a'.repeat(64)};
+ old.membership.confirmedOracleIds=[];
+ const options={ownerId:'local-library',verifiedOwnerId:'local-library',deckId:'deck',rosterUnchanged:true,enabled:true,
+   previous:old,current:report,receipts:new Set()};
+ const notice=planCommanderRulesNotice(options);assert.ok(notice);
+ assert.equal(planCommanderRulesNotice({...options,enabled:false}),null);
+ assert.equal(planCommanderRulesNotice({...options,rosterUnchanged:false}),null);
+ assert.equal(planCommanderRulesNotice({...options,receipts:new Set([notice.key])}),null);
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
+ assert.match(app,/run\.commanderRosterKey!==commanderRuntimeModule\.pagesCommanderPlayRosterKey\(deck,ee\)/);
+ assert.match(app,/h\.feed\.commanderPolicyNoticesEnabled!==true/);
+ assert.match(app,/h\.feed\.inboxCommanderPolicy=previous/);
+ assert.match(app,/entries\.push\(\.\.\.localCommanderPolicyNotices\(\)\)/);
+});

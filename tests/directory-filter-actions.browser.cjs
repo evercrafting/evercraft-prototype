@@ -30,7 +30,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
         await query.press("Enter");
         const result=page.locator("#directory-panel .directory-results > li").filter({hasText:"Sol Ring"}).first();
         await result.waitFor();
-        const resultText=async()=> (await result.innerText()).split("\n").filter(line=>line!=="Art unavailable");
+        const resultText=async()=> (await result.innerText()).split("\n").filter(line=>line&&line!=="Art unavailable");
         const wanted=await resultText();
         assert(wanted.includes("Sol Ring"),"Wait for the actual search result, not prior browse content");
         const read=()=>page.evaluate(()=>JSON.parse(localStorage.ec5).prefs?.cxFilters||{});

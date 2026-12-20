@@ -4,7 +4,18 @@
 import {resolvePublishedCommanderSource} from './commander-publication-source-v1.mjs';
 import {bindCommanderPublication} from './commander-publication-binding-v1.mjs';
 import {readPagesCommanderRoster} from './pages-commander-roster-v1.mjs';
-import {compareCommanderPolicyReports,resolveCommanderRecommendationTarget,commanderPlayRosterKey,validateCommanderPlayProfile} from './commander-deck-policy-v1.mjs';
+import {compareCommanderPolicyReports,planCommanderRulesNotice,resolveCommanderRecommendationTarget,commanderPlayRosterKey,validateCommanderPlayProfile} from './commander-deck-policy-v1.mjs';
+
+export {planCommanderRulesNotice};
+export function assessPagesNoticePolicy(runtime,deck,resolveCard,previous){
+ if(runtime?.status!=='current'||runtime.reader?.status!=='current'||!previous?.policy)return null;
+ const roster=readPagesCommanderRoster(deck,resolveCard);
+ if(!roster.length)return null;
+ // Reuse prior confirmed facts only for the historical comparison, not
+ // for a current recommendation, saved declaration or user's chosen bracket.
+ const declared={...previous.playPatterns,...(massDenial(deck,resolveCard)?{massLandDenial:true}:{})};
+ return runtime.reader.assessDeck({entries:roster,declared});
+}
 
 const repo='evercrafting/evercraft-prototype';
 const revisionPattern=/^[a-f0-9]{40}$/;

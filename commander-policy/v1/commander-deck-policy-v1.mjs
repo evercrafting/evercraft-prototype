@@ -108,6 +108,32 @@ export function compareCommanderPolicyReports(previous,current){
  catch{return 'unverified-identities'}
 }
 
+/** Rules notifications require distinct effective policy versions, a proven
+ * unchanged own saved roster, identifiable cards, opt-in and a new version
+ * receipt. A changed play declaration alone is not an official policy event. */
+export function planCommanderRulesNotice({ownerId, verifiedOwnerId, deckId, rosterUnchanged, enabled, previous, current, receipts}={}){
+ const valid=id=>typeof id==='string'&&id.length>0&&id.length<=200;
+ const oldVersion=previous?.policy?.versionId,newVersion=current?.policy?.versionId;
+ const digest=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+ if(enabled!==true||rosterUnchanged!==true||!valid(ownerId)||ownerId!==verifiedOwnerId||!valid(deckId)||
+    !valid(oldVersion)||!valid(newVersion)||oldVersion===newVersion||
+    !digest(previous.policy.artifactSha256)||!digest(current.policy.artifactSha256)||
+    !(receipts instanceof Set)||compareCommanderPolicyReports(previous,current)!=='affected')return null;
+ const ownedFacts=report=>JSON.stringify([
+    report.membership.count,[...report.membership.confirmedOracleIds].sort(),
+    Object.entries(report.membership.categoryCounts??{}).sort(([a],[b])=>a.localeCompare(b)),
+    report.namedBans.map(row=>row.role+':'+row.oracleId).sort()]);
+ const patterns=report=>JSON.stringify(Object.entries(report.playPatterns??{}).sort(([a],[b])=>a.localeCompare(b)));
+ // Policy-dependent cap/label/check differences are comparable only when
+ // the same play facts were supplied. Explicit intent is not migrated.
+ const changed=ownedFacts(previous)!==ownedFacts(current)||
+    patterns(previous)===patterns(current)&&compareCommanderPolicyReports(
+      {...previous,intended:null},{...current,intended:null})==='affected';
+ if(!changed)return null;
+ const key=JSON.stringify(['commander-policy-notice-v1',ownerId,deckId,newVersion]);
+ return receipts.has(key)?null:{key,versionId:newVersion,previousVersionId:oldVersion};
+}
+
 /** Stable recommendation preference resolution shared by both engines.
  * Neither a saved ordinal nor a stale version is an authorized target.
  * Without a confirmed explicit target, the assessed minimum is the default. */
