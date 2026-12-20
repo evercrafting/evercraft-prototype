@@ -17025,6 +17025,17 @@ function bo(e){e=String(e).split(/\nExample:/)[0].replace(/\s+/g," ").trim();var
       return name?.includes(" ")&&question.includes(" "+name+" ");
     }).slice(0,3);
   }
+  // A scan alone does not establish a play. Offer only uniquely reviewed
+  // conditional Oracle pairs automatically, without inventing stack order.
+  if(resolver?.cardOverviewIntent(e,t)&&resolver?.automaticPairs(t.map(card=>({...card,oracleCached:false})),Q.R).length){
+    const cards=await Promise.all(t.map(currentOracle));
+    const pairs=resolver.automaticPairs(cards,Q.R).filter(pair=>pair.citations.every(n=>Q.by[n]));
+    if(pairs.length){
+      const shown=pairs.slice(0,3);
+      const citations=[...new Set(shown.flatMap(pair=>pair.citations))];
+      return {...(pairs.length===1?{direct:shown[0]}:{potentialPairs:shown,pairCount:pairs.length}),snapshot:Q.R,cards,missing:[],sources:citations.map(n=>({k:"cr",n,t:Q.by[n].t}))};
+    }
+  }
   // A matching reviewed card-only intent can answer from verified current
   // Oracle and the official snapshot alone. Don't wait for unrelated
   // published-ruling requests; cached text only gates this optimization.
@@ -17090,9 +17101,17 @@ async function forgeMentionedNames(question){
   // A reviewed natural-language subject may be a one-word card title.
   // Resolve the complete subject only if the existing catalog has exactly
   // one identity. Common words elsewhere are never treated as card names.
-  for(const subject of globalThis.EvercraftRulesInteractions?.reviewedCardSubjects(input)||[]){
-    const match=index.exact.get(Ie(subject));
-    if(match?.size===1&&!found.includes([...match][0]))found.push([...match][0]);
+  const subjects=globalThis.EvercraftRulesInteractions?.reviewedCardSubjects(input)||[];
+  for(const subject of subjects){
+    const key=Ie(subject),match=index.exact.get(key);
+    if(match?.size===1){const name=[...match][0];if(!found.includes(name))found.push(name);continue}
+    // In a reviewed two-card question only, an entire unique legendary
+    // first name before the comma can be resolved from the card catalog.
+    // Never fuzzy-match an ambiguous or absent name.
+    if(subjects.length===2&&!match&&key.length>=4){
+      const aliases=[...index.seen].filter(name=>!name.includes(" // ")&&name.includes(",")&&Ie(name.split(",")[0])===key);
+      if(aliases.length===1&&!found.includes(aliases[0]))found.push(aliases[0]);
+    }
   }
   for(let i=0;i<words.length&&found.length<5;i++){
     for(let end=Math.min(i+10,words.length);end>i+1;end--){
@@ -17159,12 +17178,14 @@ function ss(answer){
     '</p><p class="ans-s">'+o(answer.definition.text)+'</p>'+freshness+'</div>'+forgeFollowup();
   if(answer.preview)return forgeStackPreview(answer)+missing+freshness+forgeFollowup();
   if(answer.overview)return '<section class="ans"><p class="ans-k">'+(answer.cards.length===1?o(answer.cards[0].n):'Scanned cards')+'</p>'+answer.cards.map((card,index)=>'<div class="forge-card-explanation">'+(answer.cards.length>1?'<h4>'+o(card.n)+'</h4>':'')+'<p class="credit">'+(card.oracleCached?'Saved card text — current Oracle unavailable':'Current Oracle')+' · '+o(card.tl||"")+'</p><p>'+o(card.ot||"Oracle text unavailable").replace(/\n/g,"<br>")+'</p>'+(card.uri?'<a class="link" '+externalHref(card.uri)+' target="_blank" rel="noopener noreferrer">Card text source</a>':'')+((answer.published?.[index]||[]).length?'<details><summary>Published rulings</summary>'+answer.published[index].map(ruling=>'<p>'+o(ruling.t)+' <small>'+o(ruling.src)+' · '+o(ruling.d)+'</small></p>').join("")+'</details>':'')+'</div>').join("")+'</section>'+missing+freshness+forgeFollowup();
+  if(answer.potentialPairs)return '<section class="ans forge-direct-ruling"><p class="ans-k">Possible interactions</p><p class="credit">Scanning cards does not establish a play or its order.</p>'+answer.potentialPairs.map(pair=>'<div class="forge-card-explanation"><h4>'+o(pair.cardSources.map(card=>card.n).join(" + "))+'</h4><p><strong>'+o(pair.title)+'</strong> '+o(pair.detail)+'</p>'+pair.cardSources.filter(card=>card.uri).map(card=>'<p class="credit"><a class="link" '+externalHref(card.uri)+' target="_blank" rel="noopener noreferrer">Current Oracle · '+o(card.n)+'</a></p>').join("")+'</div>').join("")+(answer.pairCount>answer.potentialPairs.length?'<p class="credit">Showing '+answer.potentialPairs.length+' of '+answer.pairCount+' reviewed pairs. Ask about a specific pair for more.</p>':"")+forgeOfficialSources(answer)+cards+'</section>'+freshness;
   if(answer.direct){
     const order=answer.direct.relativeOrder;
     const stack=Array.isArray(order)&&order.length===2?'<h4 class="h3">Relative stack · top first</h4><ol class="forge-stack-steps">'+order.map((label,index)=>'<li><span>'+(index?"Below":"Next")+'</span><strong>'+o(label)+'</strong><small>Triggered ability</small></li>').join("")+'</ol>':"";
     const cardSources=answer.direct.cardSources||[answer.direct.cardSource].filter(Boolean);
     const oracleLinks=cardSources.filter(card=>card.uri).map(card=>'<a class="link" '+externalHref(card.uri)+' target="_blank" rel="noopener noreferrer">Current Oracle · '+o(card.n)+'</a>').map(link=>cardSources.length>1?'<p class="credit">'+link+'</p>':link).join("");
-    return '<section class="ans forge-direct-ruling"><p class="ans-k">'+o(answer.direct.title)+'</p><p>'+o(answer.direct.detail)+'</p>'+stack+oracleLinks+forgeOfficialSources(answer)+'</section>'+missing+freshness+forgeFollowup();
+    const potential=answer.direct.automaticPair?'<p class="credit">Scanning cards does not establish a play or its order.</p>':"";
+    return '<section class="ans forge-direct-ruling"><p class="ans-k">'+o((answer.direct.automaticPair?"Possible interaction: ":"")+answer.direct.title)+'</p><p>'+o(answer.direct.detail)+'</p>'+potential+stack+oracleLinks+forgeOfficialSources(answer)+(answer.direct.automaticPair?cards:"")+'</section>'+missing+freshness+forgeFollowup();
   }
   const sources=answer.sources||[];
   return '<div class="ans"><p class="ans-k">Interaction not resolved</p>'+
