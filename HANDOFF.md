@@ -1,3 +1,9 @@
+## 2026-12-20 16:42 UTC — preference UI browser fixture route correction (draft only)
+
+- Exact 0d450f4f2eb1505a2c5713cdb0109c2c68310858 run 50651460212 job 156293733056: unit step PASS (99/99); real Chromium and WebKit IDB/lifecycle PASS including preferences. Classic Chromium exercised all visible preference edit/quota/offline/conflict and existing deck/consent paths, then timed out at line 406 because the prior retired document was on Account settings and the test reloaded that hash while waiting for Library. Classic journey not certified; classic WebKit did not run.
+- Correct only the synthetic test's final fresh-document entry to the known Library route on the same origin, preserving existing IndexedDB and guest bytes. Assert verified preference values after this true reload and again withdraw the preference panel after actor replacement. No production code change or gate bypass.
+- Rerun existing isolated browser workflow on exact successor; no production activation. Mirror draft checks passed SQL/RLS but skipped hosted browser/callback; separate full CI was requested without merging.
+
 ## 2026-12-20 — actual installed account Deck Preferences (draft only)
 
 - Previous exact prototype 3d844b8f2a59c81398cccd4e78ecce66818aebf0: 99/99 Node and six actual synthetic Chromium/WebKit browser journeys PASS, run 50649455533/job 156287481578.

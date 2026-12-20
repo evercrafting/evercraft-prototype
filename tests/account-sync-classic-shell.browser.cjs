@@ -402,11 +402,19 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.equal(await page.getByRole('button',{name:'Copy privately',exact:true}).count(),0);
     assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
     await page.evaluate(()=>fixture.close());
-    await page.reload();
+    // The preceding retired document was on Account settings, not Library.
+    // A distinct query navigates to a fresh document at the actual Library
+    // entry route; reloading the previous settings hash cannot satisfy the
+    // Library boot predicate. Keep the same origin and durable IDB.
+    await page.goto(origin+'/?test=preference-withdrawal#/decks');
     await page.waitForFunction(()=>!!window.EvercraftAccountSyncPorts&&!!window.__ec?.persistSafe&&!!document.querySelector('main.decks-screen'),null,{timeout:90000});
     await page.evaluate(connectFixture,fixtureArgs);
     await page.getByRole('link',{name:'Account settings',exact:true}).click();
     await page.getByRole('link',{name:/Deck analysis & recommendations/}).click();await prefSwitch.waitFor();
+    await page.waitForFunction(()=>!document.querySelector('[data-account-pref="noInfinite"]')?.disabled);
+    assert.equal(await prefSwitch.isChecked(),true);
+    assert.equal(await page.locator('[data-account-pref="budget"][value="50"]').isChecked(),true);
+    assert.deepEqual((await page.evaluate(()=>fixture.lifecycle.preferences.readCached())).preferences,{target:3,noInfinite:true,budget:50});
     await page.evaluate(B=>{window.fixtureScope={subject:B,generation:2};window.dispatchEvent(new CustomEvent('evercraft:account-changed',{detail:{generation:2}}));},B);
     await page.getByText('Account changed. Reopen EverCraft to continue.',{exact:true}).waitFor();
     assert.equal(await page.locator('[data-account-preference-panel]').count(),0);
