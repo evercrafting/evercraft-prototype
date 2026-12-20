@@ -244,6 +244,18 @@ async function verify(device,engine,options){
  peerMode='dnd';change();await checkPeer(social,'dnd');
  peerMode=null;change();await social.locator('.ec-peer-presence').waitFor({state:'hidden'});
  peerMode='online';change();await state(social,'online').first().waitFor();
+ // The friend's full Social profile is a separate existing avatar surface.
+ await social.getByRole('button',{name:'Rowan Gale',exact:true}).tap();
+ const peerProfile=social.locator('.social-profile');
+ await peerProfile.waitFor();await checkPeer(peerProfile,'online');
+ for(const v of ['idle','dnd','online']){peerMode=v;change();await checkPeer(peerProfile,v);}
+ peerMode=null;change();await peerProfile.locator('.ec-peer-presence').waitFor({state:'hidden'});
+ peerMode='online';change();await checkPeer(peerProfile,'online');
+ await social.getByRole('button',{name:'Back to Evercraft'}).tap();
+ await social.waitFor({state:'hidden'});
+ // Opening Social from its original drawer restores that drawer on exit.
+ await page.locator('.drawer [data-staging-social="friends"]').tap();
+ await social.getByRole('button',{name:'Rowan Gale',exact:true}).waitFor();
  await social.locator('button[data-view="messages"]').tap();
  await social.locator('.social-conversation-row').filter({hasText:'Rowan Gale'}).waitFor();
  const conversation=social.locator('.social-conversation-row').filter({hasText:'Rowan Gale'});
