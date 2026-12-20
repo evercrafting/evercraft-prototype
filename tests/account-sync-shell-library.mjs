@@ -109,3 +109,16 @@ test('metadata changes and delete share transactional CAS with concurrent writer
   await assert.rejects(other.remove(second.handle),/Local deck changed/);
   assert.equal((await f.lifecycle.getCached(D)).content.name,'winner');
 });
+
+test('canonical ownership read exposes only card coordinates for clean committed rows, never queued drafts at same revision',async()=>{
+  const f=fixture(),entry=(await f.shell.snapshot()).entries[0],read=await f.shell.readCanonicalDeck(D);
+  assert.deepEqual({deck:read.deck,revision:read.revision,cards:read.cards},entry.canonicalDeck);
+  assert.equal(read.cards.length,2);
+  assert.deepEqual(Object.keys(read.cards[0]).sort(),['board','collector_number','deck_id','finish','name','printing_id','qty','set_code']);
+  assert(!JSON.stringify(read).includes('hosted notes'));
+  const edit=await f.shell.beginEdit(D);edit.deck.cards['sol-ring']=3;
+  await f.shell.save(edit.handle,edit.deck);
+  assert.equal((await f.lifecycle.getCached(D)).revision,rev);
+  assert.equal(await f.shell.readCanonicalDeck(D),null);
+  assert(!Object.hasOwn((await f.shell.snapshot()).entries[0],'canonicalDeck'));
+});

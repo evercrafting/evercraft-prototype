@@ -24,6 +24,12 @@ function exactRow(row,verified){
     row.finish!==null&&verified.finish!==row.finish)throw Error('Exact card printing unavailable');
   return verified.slug;
 }
+// Ownership coverage needs only canonical card identity/quantity, never
+// deck notes, roles, archived history, profile or account credentials.
+const coverage=(content,deckId,revision)=>({deck:{id:deckId},revision,cards:content.cards.map(
+  ({deck_id,board,name,qty,printing_id,set_code,collector_number,finish})=>
+    ({deck_id,board,name,qty,printing_id,set_code,collector_number,finish}))});
+const canonicalRevision=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 export function createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck,newId=()=>crypto.randomUUID()}){
   const handles=new WeakMap();
   function capture(){const s=lifecycle.currentScope();if(!s)throw error();return {...s};}
@@ -51,7 +57,8 @@ export function createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck
     }
     fence(s);
     const {content,...visible}=projection;
-    return {deckId:row.deckId,state:row.state,summary:copy(row.summary),projection:visible,editable:editable.has(row.state)};
+    return {deckId:row.deckId,state:row.state,summary:copy(row.summary),projection:visible,editable:editable.has(row.state),
+      ...(row.state==='cached'&&canonicalRevision(row.revision)?{canonicalDeck:coverage(content,row.deckId,row.revision)}:{})};
   }
   // The scoped object is a short-lived rendering result, never guest data.
   // isCurrent must also be used by the caller immediately before DOM publish.
@@ -61,6 +68,13 @@ export function createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck
     const entries=[];
     for(const row of result.decks){const entry=await project(s,row);fence(s);entries.push(entry);}
     return {...s,entries};
+  }
+  async function readCanonicalDeck(deckId,{signal}={}){
+    const s=capture();
+    if(signal?.aborted||!uuid(deckId))return null;
+    const row=await lifecycle.getCached(deckId);inspect(s,row);
+    if(signal?.aborted||row.state!=='cached'||!canonicalRevision(row.revision)||!row.content)return null;
+    return {...s,...coverage(validateCanonicalContent(row.content,deckId),deckId,row.revision)};
   }
   function issue(s,deckId,revision,content,deck,pinned){
     const handle=Object.freeze({deckId});
@@ -143,7 +157,7 @@ export function createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck
     const s=capture(),result=await lifecycle.confirmConflict(handle,'preserve-private-copies');
     fence(s);return result;
   }
-  return {snapshot,isCurrent:value=>same(value,lifecycle.currentScope()),
+  return {snapshot,readCanonicalDeck,isCurrent:value=>same(value,lifecycle.currentScope()),
     prepareConflict,confirmConflict,cancelConflict:handle=>lifecycle.cancelConflict(handle),
     beginEdit,beginCreate,save,rename,pin,remove,recover,listHistory:(...args)=>lifecycle.listHistory(...args)};
 }

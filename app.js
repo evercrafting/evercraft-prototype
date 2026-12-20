@@ -21697,7 +21697,22 @@ window.EvercraftAccountSyncPorts=Object.freeze({
       }
     };
     let observer;
+    const deckDocuments=new WeakMap();
     return Object.freeze({
+      // Private, read-only coverage fence. The visible classic editor has a
+      // distinct lifetime even at the same stored revision; no private
+      // metadata or mutable editor reference crosses this port.
+      currentDeck(id){
+        const mounted=accountShellDocument,editor=mounted?.editor;
+        if(mounted?.state!=="ready"||!guard()||mounted.operation||mounted.settings||
+           editor?.phase!=="editing"||editor.id!==id||mountedAccountRoute()!==id||E?.id!==id||b.id!==id||
+           !Bt.querySelector("#listmain")||Dt()||!editor.base||
+           !deckSaveEqual(b.base,editor.base.cards)||!deckSaveEqual(b.basePr,editor.base.pr)||
+           !deckSaveEqual(b.baseCmd,editor.base.cmd)||!deckSaveEqual(E.cards,editor.base.cards)||
+           !deckSaveEqual(E.pr,editor.base.pr)||!deckSaveEqual(E.cmd,editor.base.cmd))return null;
+        if(!deckDocuments.has(editor))deckDocuments.set(editor,Object.freeze({}));
+        return {document:deckDocuments.get(editor),base:JSON.stringify(editor.base),pinned:editor.pinned};
+      },
       seal(){
         if(accountShellDocument)throw Error("Account document already mounted");
         accountShellDocument={state:"checking",states:[],guard,actions,editor:null,operation:null,message:"",savedMessage:""};

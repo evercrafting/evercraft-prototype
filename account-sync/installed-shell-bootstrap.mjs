@@ -46,6 +46,7 @@ export async function connectInstalledAccountSync({enabled=false,account,client,
       ...catalog,notify:status=>{if(status.state!=='checking')refresh();},notifyPreference:status=>preferencePanel?.notify(status),notifyProfile:status=>profilePanel?.notify(status)});
     const delayedShell={
       snapshot:async()=>(await opened).shell.snapshot(),
+      readCanonicalDeck:async (...args)=>(await opened).shell.readCanonicalDeck(...args),
       isCurrent:value=>binding?.shell.isCurrent(value)===true,
       beginEdit:async id=>(await opened).shell.beginEdit(id),
       beginCreate:async()=>(await opened).shell.beginCreate(),

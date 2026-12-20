@@ -427,10 +427,21 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     await page.locator('#listmain .decklist-title-text').waitFor();
     assert.equal(await page.locator('#listmain .decklist-title-text').textContent(),'Private account cloud fixture');
     assert.equal(await page.locator('#subtotal').textContent(),'3');
+    const coverage=await page.evaluate(async D=>{
+      const read=await fixture.mount.readCanonicalDeck(D);
+      if(!read)throw Error('Clean visible classic deck coverage unavailable');
+      window.fixtureCoverage=read;
+      return {current:fixture.mount.isCurrentDeckRevision(D,read.revision,read.documentToken),
+        cards:read.cards,deck:read.deck};
+    },D);
+    assert.equal(coverage.current,true);assert.equal(coverage.deck.id,D);assert.equal(coverage.cards.length,4);
+    assert(!Object.hasOwn(coverage.cards[0],'tags'));
     await page.getByRole('button',{name:'Card actions for Sol Ring',exact:true}).click();
     await page.getByRole('button',{name:'Remove from deck',exact:true}).click();
     await page.waitForFunction(()=>document.getElementById('ubn')?.textContent==='1 unsaved change');
     assert.equal(await page.locator('#subtotal').textContent(),'2');
+    assert.equal(await page.evaluate(D=>fixture.mount.isCurrentDeckRevision(D,fixtureCoverage.revision,fixtureCoverage.documentToken),D),false);
+    assert.equal(await page.evaluate(D=>fixture.mount.readCanonicalDeck(D),D),null);
     // A back/direct navigation cannot silently discard the unsaved draft.
     await page.evaluate(()=>location.hash='#/decks');
     await page.waitForFunction(()=>location.hash.startsWith('#/list/')&&document.querySelector('[data-account-library-message]')?.textContent.includes('Save or undo'));

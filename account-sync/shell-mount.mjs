@@ -9,7 +9,7 @@ const revOk=rev=>typeof rev==='string'&&/^[a-f0-9]{64}$/.test(rev);
 const expired=()=>Error('Account library changed; reopen EverCraft');
 export function createAccountShellMount({account,shell,view}){
   let scope=null,retired=false,sequence=0,closed=false,installed=false,displayed=new Map();
-  const recoveryHandles=new WeakMap();
+  const recoveryHandles=new WeakMap(),coverageLeases=new WeakMap();
   function current(){return !closed&&!retired&&same(scope,account.syncScope());}
   function withdraw(){
     if(retired)return;
@@ -63,6 +63,40 @@ export function createAccountShellMount({account,shell,view}){
       return false;
     }
   }
+  // A cloud revision alone cannot prove a local visible deck: an unsaved
+  // edit, pending write, new route/editor or replaced publication may share
+  // that revision. One opaque lease per read prevents an older read from
+  // borrowing a newer document's fence. The actual classic view supplies a
+  // synchronous description of its clean editor, not an identity credential.
+  function visibleDeck(id,entry){
+    if(!check()||!current()||!entry?.canonicalDeck||entry.state!=='cached'||
+       !entry.projection||displayed.get(id)!==entry||typeof view.currentDeck!=='function')return null;
+    const actual=view.currentDeck(id);
+    if(!actual||typeof actual.document!=='object'||actual.document===null||
+       actual.base!==JSON.stringify(entry.projection.deck)||actual.pinned!==entry.projection.pinned)return null;
+    return actual.document;
+  }
+  async function readCanonicalDeck(id,{signal}={}){
+    if(!check()||!current()||signal?.aborted||!idOk(id)||typeof shell.readCanonicalDeck!=='function')return null;
+    const entry=displayed.get(id),document=visibleDeck(id,entry),ticket=sequence;
+    if(!document)return null;
+    const canonical=await shell.readCanonicalDeck(id,{signal});
+    if(signal?.aborted||ticket!==sequence||visibleDeck(id,entry)!==document||!same(scope,canonical))return null;
+    const {subject,generation,...snapshot}=canonical;
+    if(!revOk(snapshot.revision)||JSON.stringify(snapshot)!==JSON.stringify(entry.canonicalDeck))return null;
+    const documentToken=Object.freeze({});
+    coverageLeases.set(documentToken,{id,entry,document,ticket,revision:snapshot.revision,signal});
+    return {...copy(snapshot),documentToken};
+  }
+  function isCurrentDeckRevision(id,revision,documentToken){
+    const lease=coverageLeases.get(documentToken);
+    if(!lease)return false;
+    if(lease.id!==id||lease.revision!==revision||lease.signal?.aborted||lease.ticket!==sequence||
+      visibleDeck(id,lease.entry)!==lease.document){
+      coverageLeases.delete(documentToken);return false;
+    }
+    return true;
+  }
   async function beginEdit(id){
     if(!check()||!current()||!displayed.get(id)?.editable)throw expired();
     const entry=displayed.get(id),prior=await shell.beginEdit(id);
@@ -95,6 +129,7 @@ export function createAccountShellMount({account,shell,view}){
     if(!check()||!current()||!record||record.busy)throw expired();
     record.busy=true;
     try{
+      ++sequence; // no old coverage lease may survive a local write attempt
       const result=await shell.recover(record.id,record.revision);
       if(!check()||!current())throw expired();
       recoveryHandles.delete(handle);
@@ -103,24 +138,28 @@ export function createAccountShellMount({account,shell,view}){
   }
   async function rename(handle,name){
     if(!check()||!current())throw expired();
+    ++sequence; // no old coverage lease may survive a local write attempt
     const result=await shell.rename(handle,name);
     if(!check()||!current())throw expired();
     return result;
   }
   async function pin(handle,pinned){
     if(!check()||!current())throw expired();
+    ++sequence; // no old coverage lease may survive a local write attempt
     const result=await shell.pin(handle,pinned);
     if(!check()||!current())throw expired();
     return result;
   }
   async function save(handle,deck,opts){
     if(!check()||!current())throw expired();
+    ++sequence; // no old coverage lease may survive a local write attempt
     const result=await shell.save(handle,deck,opts);
     if(!check()||!current())throw expired();
     return result;
   }
   async function remove(handle){
     if(!check()||!current())throw expired();
+    ++sequence; // no old coverage lease may survive a local write attempt
     const result=await shell.remove(handle);
     if(!check()||!current())throw expired();
     return result;
@@ -133,11 +172,12 @@ export function createAccountShellMount({account,shell,view}){
   }
   async function confirmConflict(handle){
     if(!check()||!current())throw expired();
+    ++sequence; // no old coverage lease may survive a local write attempt
     const result=await shell.confirmConflict(handle);
     if(!check()||!current())throw expired();
     return result;
   }
   function cancelConflict(handle){return shell.cancelConflict(handle);}
   function close(){withdraw();closed=true;}
-  return {refresh,check,current,beginEdit,beginCreate,save,rename,pin,remove,listHistory,recover,prepareConflict,confirmConflict,cancelConflict,close,ownsDocument:()=>installed,retired:()=>retired};
+  return {refresh,check,current,readCanonicalDeck,isCurrentDeckRevision,beginEdit,beginCreate,save,rename,pin,remove,listHistory,recover,prepareConflict,confirmConflict,cancelConflict,close,ownsDocument:()=>installed,retired:()=>retired};
 }

@@ -89,3 +89,39 @@ test('history scopes recovery to verified immutable version handles and fences i
   await assert.rejects(mount.recover(pendingHandle),/Account library changed/);
   assert.equal(calls.length,1);
 });
+
+test('canonical coverage lease is tied to exact visible clean document and cannot borrow a new lease with same revision',async()=>{
+  let scope={subject:A,generation:1},document={},dirty=false,late=null;
+  const rev='c'.repeat(64),projection=makeEntry(),canonical={deck:{id:D},revision:rev,cards:[{deck_id:D,board:'main',name:'Sol Ring',qty:1,printing_id:null,set_code:null,collector_number:null,finish:null}]};
+  projection.canonicalDeck=canonical;
+  const view={seal(){},publish(){},withdraw(){},unavailable(){},
+    currentDeck:()=>dirty?null:{document,base:JSON.stringify(projection.projection.deck),pinned:true}};
+  const shell={snapshot:async()=>({...scope,entries:[structuredClone(projection)]}),isCurrent:()=>true,
+    readCanonicalDeck:async()=>late?late():({...scope,...structuredClone(canonical)})};
+  const mount=createAccountShellMount({account:{syncScope:()=>scope},shell,view});
+  assert.equal(await mount.readCanonicalDeck(D),null);
+  assert(await mount.refresh());
+  const first=await mount.readCanonicalDeck(D);
+  assert.deepEqual(first.cards,canonical.cards);
+  assert.equal(mount.isCurrentDeckRevision(D,rev,first.documentToken),true);
+  assert.equal(mount.isCurrentDeckRevision(D,rev),false);
+  dirty=true;
+  assert.equal(mount.isCurrentDeckRevision(D,rev,first.documentToken),false);
+  assert.equal(await mount.readCanonicalDeck(D),null);
+  dirty=false;document={};
+  const second=await mount.readCanonicalDeck(D);
+  assert.equal(mount.isCurrentDeckRevision(D,rev,first.documentToken),false);
+  assert.equal(mount.isCurrentDeckRevision(D,rev,second.documentToken),true);
+  let resolve;
+  late=()=>new Promise(r=>resolve=r);
+  const inFlight=mount.readCanonicalDeck(D);
+  document={};resolve({...scope,...canonical});
+  assert.equal(await inFlight,null);
+  late=null;
+  const abort=new AbortController(),third=await mount.readCanonicalDeck(D,{signal:abort.signal});abort.abort();
+  assert.equal(mount.isCurrentDeckRevision(D,rev,third.documentToken),false);
+  const fourth=await mount.readCanonicalDeck(D);
+  scope={subject:B,generation:2};
+  assert.equal(mount.isCurrentDeckRevision(D,rev,fourth.documentToken),false);
+  assert.equal(await mount.readCanonicalDeck(D),null);
+});
