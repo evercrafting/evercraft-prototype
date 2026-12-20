@@ -19,6 +19,11 @@ async function pins(dir){
  let dir=previous,ctx,disconnected=false;
  const host=await serveHomeScreen(()=>dir,{connection:()=>disconnected?"offline":"online"}),profile=await fs.mkdtemp(path.join(os.tmpdir(),"ec-frame-adoption-"));
  const browser=wk?webkit:chromium;
+ const exact=require("./fixtures/viewer-printings.json").find(item=>item.name==="Sol Ring");
+ const deck={id:"warm-frame-qa",kind:"built",name:"Warm frame QA",cmd:["ghoulcaller-gisa"],cards:{"ghoulcaller-gisa":1,swamp:98,"sol-ring":1},
+  pr:{"sol-ring":{id:exact.id,set:exact.set,cn:exact.collector_number,normal:exact.image_uris.normal,large:exact.image_uris.large,finish:"foil"}},
+  newAt:{},runs:[],tests:[],notes:[{text:"Retained synthetic deck"}],status:"draft",visibility:"private",opened:1,created:1,edited:1};
+ let firstLaunch=true;
  const snapshot=page=>page.evaluate(()=>{const a=JSON.parse(localStorage.ec5),d=a.decks["warm-frame-qa"];return {name:d.name,cards:d.cards,cmd:d.cmd,pr:d.pr,notes:d.notes,budget:a.prefs.budget}});
  const loaded=async page=>{
   const result=await page.evaluate(async()=>{
@@ -53,7 +58,14 @@ async function pins(dir){
  async function launch(){
   ctx=await browser.launchPersistentContext(profile,{...devices[wk?"iPhone 13":"Pixel 7"],viewport:{width:390,height:844},reducedMotion:"reduce",
    ...(wk?{proxy:{server:"http://127.0.0.1:9",bypass:"127.0.0.1,localhost"}}:{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"]})});
-  await useLocalLibrary(ctx,"Frame update QA");
+  if(firstLaunch){
+   // Seed once, before boot, then never recreate state on later launches.
+   await useLocalLibrary(ctx,"Frame update QA",{decks:{[deck.id]:deck},prefs:{budget:20}});
+   firstLaunch=false;
+  }else await ctx.addInitScript(()=>{
+   window.__EC5_LOCAL_DECK_MODE=true;
+   localStorage.setItem("evercraft:installed-pilot:v1:local-use","1");
+  });
   await ctx.addInitScript(()=>Object.defineProperty(navigator,"standalone",{configurable:true,value:true}));
   await ctx.route(url=>url.origin!==new URL(host.base).origin,route=>route.abort());
   const initial=ctx.pages(),page=await ctx.newPage();
@@ -71,17 +83,7 @@ async function pins(dir){
  try{
   let page=await launch();
   const initial=await waitShell(page,old,50000);assert(matches(initial,old),"prior exact shell/cache "+JSON.stringify({...initial,version:initial.version?.slice(-65),meta:initial.meta?.slice(-65),css:initial.css?.slice(-65)}));
-  const exact=require("./fixtures/viewer-printings.json").find(item=>item.name==="Sol Ring");
-  await page.evaluate(exact=>{
-   const s=JSON.parse(localStorage.ec5)||{};
-   // Set up a disposable legal saved deck independently of whether this
-   // guest's first Home render has persisted the demo catalog.
-   s.decks=s.decks||{};s.prefs=s.prefs||{};
-   const deck={id:"warm-frame-qa",kind:"built",name:"Warm frame QA",cmd:["ghoulcaller-gisa"],cards:{"ghoulcaller-gisa":1,"swamp":98,"sol-ring":1},pr:{},newAt:{},runs:[],tests:[],notes:[{text:"Retained synthetic deck"}],status:"draft",visibility:"private",opened:1,created:1,edited:1};
-   deck.pr["sol-ring"]={id:exact.id,set:exact.set,cn:exact.collector_number,normal:exact.image_uris.normal,large:exact.image_uris.large,finish:"foil"};
-   s.decks[deck.id]=deck;s.prefs.budget=20;localStorage.ec5=JSON.stringify(s);
-  },exact);
-  await page.goto(host.base+"?fixture=warm-frame#/list/warm-frame-qa");
+  await page.goto(host.base+"#/list/warm-frame-qa");
   await page.locator("#g-sol-ring img.cardimg").waitFor();
   const saved=await snapshot(page);
   assert.equal(saved.pr["sol-ring"].id,exact.id);
