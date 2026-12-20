@@ -666,3 +666,36 @@ bindings, exact digest pins, sequential reads and last-good cache controls remai
 unchanged. Artist-only cover captions retain same-interface full attribution;
 selected foil and full-card editor/viewer behavior remain unchanged. No
 third-party or crossover permission scope is expanded.
+
+### Kaldheim and Foundations Jumpstart exact renditions — Dec 20, 2026 CT
+
+This continuation is staged on the exact protected #740 merge, not an independently
+verified production release. The bounded [Kaldheim base gallery](https://magic.wizards.com/en/news/card-image-gallery/kaldheim-card-image-gallery),
+[Kaldheim variant gallery](https://magic.wizards.com/en/news/card-image-gallery/kaldheim-variants),
+and [Foundations Jumpstart filter](https://magic.wizards.com/en/products/foundations/card-image-gallery?cigset=J25)
+provide the exact first-party card-face evidence, not blanket coverage of other
+sets, promos or treatments.
+
+The Kaldheim audit examined 37 uncovered English printings and 36 illustrations.
+Thirty distinct full-card candidates met the conservative byte and normalized
+visual-match checks. Thirty raw crops retain printed framing, including a thin bottom rail on KHM #286
+(Valki, God of Lies) caught by the established 2020–2021 fallback regression
+and full-resolution edge inspection. Six other distinct illustrations lack a
+sufficiently exact card-face match. No Kaldheim art-only source is added.
+All of these remain exact intact full-card fallbacks without altered crops.
+
+All 25 uncovered English Foundations Jumpstart sources matched unique official
+Contentful entries and exact collectors/names, with 0.999566–0.999826 normalized
+full-card correlations. Separate canonical and provider-stamped art bytes match
+all 25 admitted sources, and direct visual inspection confirms no printed
+frame, title, rules text, watermark or unrelated overlay in any admitted crop.
+The two Brothers Yamazaki illustrations remain distinct, and J25 #57 Adeline
+uses Susumu Kuroi's exact illustration rather than a different Adeline print.
+
+The full 120,309-provider-row compiler retains all preceding artwork bindings,
+adds 25 exact sources and one identical rendition, and reaches **6,117/12,158**
+(2,310 exact, 3,807 identical). Held 3,850, missing 60, unreviewed 2,131; exact
+intact full-card evidence remains 12,158/12,158. No rights expansion, synthetic
+artwork, crop alteration, source substitution or user-data changes. Candidate
+registry/catalog and pin integrity require normal protected acceptance and
+both-origin, ordinary-launch live verification in sequence after #740.
