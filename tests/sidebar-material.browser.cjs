@@ -56,7 +56,7 @@ const {localDenyProxy,stripNetworkHints}=require("./support/profile-deny-proxy.c
     assert.deepEqual(parts,[0,0,0],"Logo and close own the fixed top row above the native scrollport");
     const sections=await drawer.locator(".dr-h").allTextContents();
     assert.deepEqual(sections,["Discover","Quick Actions","Resources","Account"]);
-    for(const label of ["Profile","New Releases","Social","New Deck","Import Deck","Ask a Rules Question","Tools",
+    for(const label of ["Profile","New Releases","Social","New Deck","Import Deck","Rules & Interactions","Tools",
       "Commander Brackets Guide","How EverCraft Score Works","Settings","Help & Feedback","Share EverCraft","Sign Out"]){
       assert.equal(await drawer.getByRole("link",{name:label,exact:true}).count()+
         await drawer.getByRole("button",{name:label,exact:true}).count(),1,label+" stays a single destination");

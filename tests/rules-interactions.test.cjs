@@ -101,3 +101,34 @@ test("guided priority wraps in turn order and stops after all consecutive passes
     for(const guide of guides)for(const n of guide.citations)assert(new Map(snapshot.rules).has(n),n);
   }
 });
+
+const {describedSpellNames,describedSpellOrder}=require("../rules-interactions");
+test("explicit spell response automatically reconstructs order without inferring outcome",()=>{
+  const q="I cast Sol Ring, and my opponent casts Counterspell in response. What resolves first?";
+  const cards=[{n:"Sol Ring",tl:"Artifact"},{n:"Counterspell",tl:"Instant"}];
+  assert.deepEqual(describedSpellNames(q),["Sol Ring","Counterspell"]);
+  assert.deepEqual(describedSpellNames("If I cast Sol Ring and my opponent casts Counterspell in response, which spell resolves first?"),["Sol Ring","Counterspell"]);
+  const result=describedSpellOrder(q,cards,snapshot);
+  assert.deepEqual(result.topFirst.map(c=>c.n),["Counterspell","Sol Ring"]);
+  assert.deepEqual(result.citations,["405.2","405.5","117.4","608.1"]);
+  assert.deepEqual(cards.map(c=>c.n),["Sol Ring","Counterspell"]);
+});
+test("automatic stack order fails closed on unknown names, lands, stale rules, ambiguous plays or unknown Oracle",()=>{
+  const q="I cast Sol Ring and my opponent casts Counterspell in response. What resolves first?";
+  const cards=[{n:"Sol Ring",tl:"Artifact"},{n:"Counterspell",tl:"Instant"}];
+  for(const invalid of [
+    [{n:"Other",tl:"Artifact"},cards[1]],
+    [{...cards[0],tl:"Artifact Land"},cards[1]],
+    [{...cards[0],faces:[{},{}]},cards[1]],
+    [cards[0],{...cards[1],oracleCached:true}],
+    [cards[0]],null
+  ])assert.equal(describedSpellOrder(q,invalid,snapshot),null);
+  assert.equal(describedSpellOrder(q,cards,{sha256:"new-edition"}),null);
+  for(const unsupported of [
+    "If Sol Ring and Counterspell trigger at the same time, what resolves first?",
+    "I cast Sol Ring and my opponent casts Counterspell. What resolves first?",
+    "Can I counter an ability?",
+    "I cast Sol Ring and my opponent casts Counterspell in response. What gets countered?",
+    "I cast Sol Ring and my opponent casts Counterspell in response. Then I cast Negate. What resolves first?"
+  ])assert.equal(describedSpellNames(unsupported),null);
+});

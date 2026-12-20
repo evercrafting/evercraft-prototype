@@ -104,7 +104,7 @@ const gauge=["m12 14 4-4","M3.34 19a10 10 0 1 1 17.32 0"];
       await nav("Home").click();
       await page.getByRole("button",{name:"Open menu"}).click();
       const drawer=page.locator(".drawer");
-      for(const [label,count] of [["New Deck",0],["Share EverCraft",3],["Ask a Rules Question",0],["Sign Out",0]]){
+      for(const [label,count] of [["New Deck",0],["Share EverCraft",3],["Rules & Interactions",0],["Sign Out",0]]){
         assert.equal(await drawer.getByText(label,{exact:true}).locator("..").locator("svg.ec-icon").first().locator("circle").count(),count);
       }
       const menu=page.getByRole("button",{name:"Open menu"});

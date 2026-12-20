@@ -23,7 +23,8 @@ const cards=require("./fixtures/viewer-printings.json");
     });
     const p=await ctx.newPage();p.setDefaultTimeout(10000);
     await p.goto(host.base+"#/tools");
-    await p.getByRole("link",{name:"Build the Stack",exact:true}).tap();
+    await p.getByRole("link",{name:"Rules & Interactions",exact:true}).tap();
+    await p.getByRole("link",{name:"Record the stack manually",exact:true}).tap();
     await p.getByRole("button",{name:"Add by name",exact:true}).tap();
     const snapshot=()=>p.evaluate(()=>JSON.parse(localStorage.ec5));
     const add=async name=>{
