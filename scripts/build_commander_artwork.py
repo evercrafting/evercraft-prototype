@@ -42,6 +42,11 @@ ARCHIVAL_GATHERER_SETS = {
     "inv": ("IN", "Invasion", False),
     "mir": ("MI", "Mirage", True),
     "10e": ("10E", "Tenth Edition", False),
+    "cma": ("CMA", "Commander Anthology", False),
+    "dmr": ("DMR", "Dominaria Remastered", False),
+    "mh2": ("MH2", "Modern Horizons 2", False),
+    "rav": ("RAV", "Ravnica: City of Guilds", False),
+    "tsp": ("TSP", "Time Spiral", False),
 }
 
 
