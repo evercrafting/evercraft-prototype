@@ -700,28 +700,88 @@ artwork, crop alteration, source substitution or user-data changes. Candidate
 registry/catalog and pin integrity require normal protected acceptance and
 both-origin, ordinary-launch live verification in sequence after #740.
 
-### Legacy original-product galleries — 65 exact new sources
+### First-party product and Commander follow-up — Dec 20, 2026 CT
 
-Reviewed 90 previously uncovered English printings representing 83 distinct
-Oracle/front/illustration identities across eleven documented first-party product
-galleries and their linked variant pages. Downloaded 119 official candidate
-faces and compared them with canonical/stamped provider bytes and matching
-full-card fronts. Seventy-two identities met the conservative correlation and
-unchanged-source checks; each received direct printed collector/artist and
-full native-resolution outer-edge review. The artist of J22 #79 is printed
-as Kenta Ishikawa and identified by the provider as Ishikawa Kenta.
+Resume from the protected 6,117-printing KHM/J25 checkpoint. This independent
+batch audits the bounded official galleries for
+[Outlaws of Thunder Junction](https://magic.wizards.com/en/products/outlaws-of-thunder-junction/card-image-gallery),
+[Wilds of Eldraine](https://magic.wizards.com/en/products/wilds-of-eldraine/card-image-gallery),
+[Aetherdrift](https://magic.wizards.com/en/products/aetherdrift/card-image-gallery),
+[The Lost Caverns of Ixalan](https://magic.wizards.com/en/products/the-lost-caverns-of-ixalan/card-image-gallery),
+[Bloomburrow](https://magic.wizards.com/en/products/bloomburrow/card-image-gallery),
+[Duskmourn: House of Horror](https://magic.wizards.com/en/products/duskmourn-house-of-horror/card-image-gallery),
+[Modern Horizons 3](https://magic.wizards.com/en/products/modern-horizons-3/card-image-gallery)
+and [Edge of Eternities](https://magic.wizards.com/en/products/edge-of-eternities/card-image-gallery).
+The accepted lanes are OTC, WOC, DRC, DFT, LCI, BLB, DSK, MH3, EOE and EOC.
+Each set admits only its bounded product gallery and exact set filter; a shared
+media directory, product association, collector number or nearby treatment does
+not establish an unpictured printing.
 
-Admit 65 unaltered art-only sources across BRC (4), C16 (9), C17 (16),
-CMR (4), DMC (4), J22 (6), MH2 (5), MOC (1), ORI (5), THB (11).
-Seven visually unsuitable or uncertain crops (CMR #512/#513, DMC #43,
-MH2 #306/#319/#365/#368) retain full-card fallback. Eleven other identities
-lack sufficiently exact or unchanged official-source evidence; retain
-their existing full-card fallback. No new crossover permissions or
-altered/synthetic artwork. Source signatures are retained as painted.
+The audit examined 110 still-uncovered eligible English printings across 79
+distinct illustrations. It resolved 82 exact Wizards Contentful faces and
+admitted 62 distinct clean sources after exact entry, collector, printed front
+name, provider print, Oracle, front, illustration and artist checks: 9 OTC,
+7 WOC, 5 DRC, 3 DFT, 4 LCI, 6 BLB, 6 DSK, 7 MH3, 9 EOE and 6 EOC. Every official
+744×1039 face decoded and matched the exact provider full card; normalized
+full-card correlation was 0.996897–0.999818. Canonical and provider-stamped
+artwork bytes matched 62/62. Direct review found no card title, rules text,
+watermark, copyright overlay or unrelated image in any admitted crop.
 
-The complete 120,309-row catalog compiler preserves all preceding bindings
-and exact full-card evidence (12,158/12,158). The candidate adds 65 exact
-sources and 126 verified identical renditions: **6,308/12,158** (2,375 exact,
-3,933 identical), 3,850 held, 60 missing, 1,940 unreviewed. Require shell
-integrity, protected mobile gate, production verification and ordinary
-branded/legacy origin adoption before any live-completion claim.
+Twenty-eight ONC, BRC and DMC printings across 17 distinct illustrations have no
+collector/name-exact face in the bounded official product records. They remain
+exact full-card fallback. No parent-set image, repeated character, base treatment
+or nearby collector number is substituted for those printings.
+
+The 62 reviewed sources produce 47 further exact Oracle/front/illustration/
+artist links, bringing coverage to **6,226/12,158** (2,372 exact and 3,854
+identical). Held remains 3,850, missing identity/front evidence remains 60, and
+2,022 remain unreviewed. Exact intact full-card evidence remains complete for all
+12,158 eligible printings. The pretty registry is 3,136,657 bytes (2,639,689
+compact; 489,914 gzip) and the generated catalog is 1,948,601 bytes (743,756
+gzip), within the released 16,000-asset, 24 MiB decoded and 6 MiB encoded
+fail-closed envelope. The measured envelope, sequential digest verification,
+monotonic bindings and last-good cache controls remain the bounded scaling
+solution after the superseded 2 MiB registry ceiling. Artist-only cover captions
+retain same-interface full attribution; selected foil and intact full-card
+editor/viewer behavior remain unchanged. No third-party or crossover permission
+scope is expanded.
+
+### Reconciliation, exact printed-frame correction, and archival sources — Dec 20, 2026 CT
+
+Main #745 was merged concurrently with #746. The subsequent native-edge review
+identified actual printed framing/title rails in 42 exact source renditions
+(44 bindings), not discrepancies in the provider/publisher identity. The
+established clean-art standard excludes ornamental printed rails as well as
+titles and rules text. Retire those precise descriptors to the unchanged
+full-card fallback. The rights registry records the complete exact descriptors,
+source print IDs and printed-frame reason in `visualRejectedAssets`. The
+publisher can remove only a byte-identical prior descriptor listed there;
+it rejects mismatched corrections and any reassignment of those old bindings.
+Every other prior asset and binding is unchanged. The new shell pins the
+corrected registry/catalog; the old retained catalog cannot reintroduce a
+descriptor omitted from the new registry. No crop manipulation, rights
+expansion or generic monotonicity waiver.
+
+Reconcile #746's 65 reviewed sources: two already have exact same-illustration
+bindings from #745 (C16/195 Edric via OTC/221 and MH2/416 Titania via EOC/111).
+Retain those existing sources and add 63 previously absent legacy sources.
+Seven framed/uncertain and eleven unmatched legacy identities remain fallback
+except CMR Prossh, now positively matched via A25/214's exact clean rendition.
+
+Additional bounded official galleries: Double Masters (2XM), Masters 25 (A25),
+Iconic Masters (IMA), Phyrexia: All Will Be One Commander (ONC), and Time Spiral
+Remastered (TSR), plus the examined Dominaria Remastered gallery and its
+variants. Reviewed 85 uncovered English printings representing 65 distinct
+identities. Fifty-eight matched official and provider faces; 44 admitted after
+direct collector, artist, canonical/stamped byte and all four crop-edge checks.
+All twelve DMR and two TSR bonus-sheet framed/uncertain crops stay fallback;
+seven other identities lacked sufficiently exact evidence. No substitutions.
+
+The reconciled 120,309-record compilation adds 107 new reviewed sources and
+300 bindings relative to #745, corrects 42 frame-containing sources/44
+bindings, and preserves the 18 clean recovered first-party sources and two
+overlapping previously established identities. **6,482/12,158** approved
+(2,437 exact, 4,045 identical); 3,850 held, 60 missing, 1,766 unreviewed.
+Exact full-card evidence remains complete for all 12,158. The new candidate
+requires protected gate and ordinary-client adoption; mirror #195 tracks
+branded HTML mutation that prevented integrity-pinned worker installation.

@@ -56,8 +56,8 @@ test("MKC sources bind 29 identical renditions without substitution",()=>{
 
 test("MKC expansion preserves full-card evidence and bounded scaling",()=>{
   assert.deepEqual(catalog.coverage,{
-    approvedExact:2375,approvedIdentical:3933,eligiblePrintings:12158,
-    held:3850,missing:60,uniqueIllustrations:6087,unreviewed:1940,
+    approvedExact:2437,approvedIdentical:4045,eligiblePrintings:12158,
+    held:3850,missing:60,uniqueIllustrations:6087,unreviewed:1766,
   });
   assert.equal(catalog.coverage.approvedExact+catalog.coverage.approvedIdentical+
     catalog.coverage.held+catalog.coverage.missing+catalog.coverage.unreviewed,

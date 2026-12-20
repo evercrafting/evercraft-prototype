@@ -8,7 +8,6 @@ const expected=new Set([
   "brc/107",
   "brc/170",
   "c16/133",
-  "c16/195",
   "c16/202",
   "c16/203",
   "c16/205",
@@ -50,7 +49,6 @@ const expected=new Set([
   "mh2/366",
   "mh2/370",
   "mh2/377",
-  "mh2/416",
   "moc/252",
   "ori/23",
   "ori/60",
@@ -82,7 +80,6 @@ const fallback=[
   "fb8bb45f-5f65-4ee4-a64e-d5e8f758d9e9",
   "915a1707-1cda-4121-a3d1-55a7604bbd77",
   "58e1033e-3d7e-451a-8e0f-1ae7f3de925a",
-  "8a6d5e58-f06e-43bb-8e3c-bbf241cc2de6",
   "96fc69e6-5973-4e8e-a8d2-33657924d86a",
   "f5c38dc8-574b-4e53-9b60-8fbb64a29175",
   "b3e685f9-cc0f-4dc6-98dc-4727944de445",
@@ -91,9 +88,9 @@ const fallback=[
 ];
 const rows=registry.reviewedAssets.filter(row=>expected.has(row.printing));
 
-test("legacy product galleries authorize only the 65 exact reviewed sources",()=>{
-  assert.equal(rows.length,65);
-  assert.equal(new Set(rows.map(r=>r.illustrationId)).size,65);
+test("legacy product galleries authorize 63 exact reviewed sources while retaining two established aliases",()=>{
+  assert.equal(rows.length,63);
+  assert.equal(new Set(rows.map(r=>r.illustrationId)).size,63);
   for(const row of rows){
     const [set,collector]=row.printing.split("/");
     const batch=registry.firstPartyBatches[set];
@@ -117,9 +114,18 @@ test("legacy product galleries authorize only the 65 exact reviewed sources",()=
     assert.deepEqual(catalog.assets[key],{oracleId:row.oracleId,face:"front",illustrationId:row.illustrationId,url:row.sourceUrl,artist:row.artist,credit:row.credit,sha256:row.sha256});
   }
 });
-test("65 reviewed sources bind 126 exact same-illustration renditions; uncertain or framed remain fallback",()=>{
+test("63 reviewed sources bind 115 exact same-illustration renditions; uncertain or framed remain fallback",()=>{
   const keys=new Set(rows.map(r=>r.oracleId+":front:"+r.illustrationId));
-  assert.equal(Object.values(catalog.printings).filter(key=>keys.has(key)).length,191);
+  assert.equal(Object.values(catalog.printings).filter(key=>keys.has(key)).length,178);
+  const reconciledAliases={
+    "bab161d9-45d7-48b7-af47-21e3dbae4d85":"eoc/111",
+    "2183cfb3-6bf5-4fbc-b535-a42ba954e8a3":"otc/221",
+    "8a6d5e58-f06e-43bb-8e3c-bbf241cc2de6":"a25/214",
+  };
+  for(const [id,source] of Object.entries(reconciledAliases)){
+    const row=registry.reviewedAssets.find(r=>r.printing===source);assert(row);
+    assert.equal(catalog.printings[id],row.oracleId+":front:"+row.illustrationId);
+  }
   for(const id of fallback) {
     assert.equal(catalog.printings[id],undefined);
     assert(!registry.reviewedAssets.some(row=>row.sourcePrintId===id));
