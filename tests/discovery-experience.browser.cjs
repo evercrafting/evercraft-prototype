@@ -36,7 +36,7 @@ const make=(i)=>({name:"Fixture Token "+String(i).padStart(3,"0"),id:"88888888-8
    const page=await ctx.newPage(),errors=[];page.on("pageerror",error=>errors.push(error.message));
    page.setDefaultTimeout(30000);
    await page.clock.setFixedTime(new Date("2026-12-20T18:00:00Z"));
-   const artByRoute={home:"mountain-kingdom",decks:"golden-athenaeum",cards:"forgotten-realm",new:"voyager",tools:"dwarven-citadel"};
+   const artByRoute={home:"mountain-kingdom",decks:"golden-athenaeum",cards:"forgotten-realm",new:"ancient-multiverse-gateway",tools:"dwarven-citadel"};
    const headerGeometry={};
    for(const [route,art] of Object.entries(artByRoute)){
     await page.goto(site.base+"#/"+route);
