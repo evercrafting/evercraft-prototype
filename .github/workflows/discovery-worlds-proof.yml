@@ -1,14 +1,14 @@
-# Proof-only branch; no write permissions or production deployment.
-name: EverCraft Discovery worlds browser proof
+# Proof-only branch; read-only fresh ordinary production validation. Never deploy.
+name: EverCraft Discovery worlds production adoption proof
 on:
   push:
     branches: [pipeline/ec2-discovery-worlds-proof-42adb64]
 permissions:
   contents: read
 jobs:
-  browser:
+  adoption:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
@@ -16,44 +16,64 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: a83c9d0cbd450b32ca1df421c60f5b99847de431
+          ref: 0ddf0422dc3bd297543f2fa7af8fa9d5705d88ff
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify exact candidate
+      - name: Verify release identity
         run: |
-          test "$(git rev-parse HEAD)" = "a83c9d0cbd450b32ca1df421c60f5b99847de431"
+          test "$(git rev-parse HEAD)" = "0ddf0422dc3bd297543f2fa7af8fa9d5705d88ff"
           test "$(git rev-parse HEAD^{tree})" = "5e85124ac83f0ddea9acf3c17ea4e5411af1d511"
-          test -z "$(git status --porcelain)"
-          node scripts/update-shell-integrity.cjs --check
-          node --check app.js
-          node --test tests/deck-readiness-disclosure.test.cjs tests/discovery-worlds.test.cjs tests/commander-discovery.test.cjs tests/directory-discovery-search.test.cjs tests/directory-currency.test.cjs tests/directory-recommendation-state.test.cjs tests/directory-new-reveal.test.cjs tests/shell-assets.test.cjs tests/sw-security.cjs
       - name: Install pinned browser
         env:
           ENGINE: ${{ matrix.engine }}
         run: |
           npm install --prefix "$RUNNER_TEMP/ec2-browser" --no-audit --no-fund playwright@1.56.1
           "$RUNNER_TEMP/ec2-browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-      - name: Exact discovery and regression proof
+      - name: Fresh production browsing on both ordinary origins
         env:
           ENGINE: ${{ matrix.engine }}
         run: |
-          set -euo pipefail
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/ec2-browser/node_modules/playwright"
-          mkdir -p "$RUNNER_TEMP/ec2-shots"
-          EVERCRAFT_QA_ENGINE="$ENGINE" node tests/browse-control-alignment.browser.cjs "$ENGINE"
-          EVERCRAFT_QA_ENGINE="$ENGINE" node tests/shared-release-controls.browser.cjs "$ENGINE"
-          EVERCRAFT_DISCOVERY_SHOTS="$RUNNER_TEMP/ec2-shots" node tests/discovery-experience.browser.cjs
-          for width in 320 390 1280; do
-            EVERCRAFT_QA_ENGINE="$ENGINE" EVERCRAFT_QA_WIDTH="$width" EVERCRAFT_DIRECTORY_SCREEN="$RUNNER_TEMP/ec2-shots/$ENGINE-$width" node tests/directory-responsive.browser.cjs
-          done
-          node tests/directory-discovery-controls.browser.cjs "$ENGINE"
-          test -z "$(git status --porcelain)"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: discovery-worlds-${{ matrix.engine }}
-          path: ${{ runner.temp }}/ec2-shots
-          if-no-files-found: ignore
-          retention-days: 3
+          node <<'JS'
+          const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT);
+          const engine=process.env.ENGINE;
+          const expected="ec5.0.release-145dec4-discovery-worlds12";
+          (async()=>{
+            const browser=await (engine==="webkit"?webkit.launch():chromium.launch({args:["--no-sandbox"]}));
+            const results=[];
+            try{
+              for(const origin of ["https://evercrafting.github.io/evercraft-prototype/","https://joinevercraft.com/"]){
+                const ctx=await browser.newContext({...devices[engine==="webkit"?"iPhone 13":"Pixel 7"],serviceWorkers:"allow"});
+                const page=await ctx.newPage();
+                page.setDefaultTimeout(16000);
+                const read=async()=>page.evaluate(async()=>{
+                  let sw=null;
+                  try{const r=await navigator.serviceWorker?.getRegistration();sw={controlled:!!navigator.serviceWorker?.controller,active:r?.active?.state??null,waiting:r?.waiting?.state??null,installing:r?.installing?.state??null};}catch{}
+                  const vis=e=>!!e&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
+                  return {shell:document.querySelector('meta[name="evercraft-shell-version"]')?.content??null,heading:document.querySelector('main h1')?.textContent??null,paths:[...document.querySelectorAll('.discovery-path')].filter(vis).length,browseAll:vis(document.querySelector('[data-a="cxallcatalog"]')),commanderColors:[...document.querySelectorAll('[data-commander-color]')].filter(vis).length,sw};
+                });
+                let cards,commanders,error;
+                try{
+                  await page.goto(origin+"#/cards",{waitUntil:"domcontentloaded",timeout:45000});
+                  await page.locator("main h1").waitFor({state:"visible"});
+                  try{await page.locator('[data-a="cxallcatalog"]').waitFor({state:"visible",timeout:10000});}catch{}
+                  cards=await read();
+                  const link=page.getByRole("navigation",{name:"Discovery mode"}).getByRole("link",{name:"Commanders",exact:true});
+                  if(await link.count()===1)await link.click();
+                  else await page.goto(origin+"#/cards/commanders",{waitUntil:"domcontentloaded",timeout:45000});
+                  await page.getByRole("heading",{name:"Commander Discovery",exact:true}).waitFor({state:"visible"});
+                  try{await page.locator('[data-commander-color]').first().waitFor({state:"visible",timeout:10000});}catch{}
+                  commanders=await read();
+                }catch(e){error=String(e.message).split("\n")[0]}
+                const functional=!!cards&&!!commanders&&cards.heading==="Card Directory"&&cards.paths===10&&cards.browseAll&&commanders.heading==="Commander Discovery"&&commanders.paths===7&&commanders.commanderColors===6;
+                const record={origin,engine,expected,cards,commanders,functional,error};
+                console.log("ADOPTION_RESULT "+JSON.stringify(record));
+                results.push(record);
+                await ctx.close();
+              }
+            }finally{await browser.close()}
+            if(results.some(r=>!r.functional))process.exitCode=1;
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
