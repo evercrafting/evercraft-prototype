@@ -321,8 +321,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     }).catch(()=>{});
     void readOverview('profile').catch(()=>{});
   }
-  async function query(view, params = {}) {
-    const signal = request?.signal;
+  async function query(view, params = {}, signal = request?.signal) {
     if (accountSnapshot()?.state === 'signed-out') throw Object.assign(Error('Sign in to Evercraft'), {status:401});
     const value = await api('/api/home-screen/social?' + new URLSearchParams({ view, ...params }), null, signal);
     signal?.throwIfAborted();
@@ -499,26 +498,45 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       const lookupSubmit=node('button','Find',form,{type:'submit',class:'btn',hidden:''});
       lookup.addEventListener('input',()=>{lookupSubmit.hidden=!lookup.value.trim();});
       const match = node('div', null, find, { class:'social-friend-match','aria-live':'polite' });
-      let lookupRevision=0;
-      lookup.addEventListener('input',()=>{
+      // Keep lookup on the existing authorized exact-match service. No prefix
+      // enumeration, speculative code/link searches or friend writes.
+      let lookupRevision=0, lookupTimer, lookupController, lastLookup;
+      const stopLookup=()=>{
+        clearTimeout(lookupTimer);
+        lookupTimer=undefined;
+        lookupController?.abort();
+        lookupController=undefined;
+        lastLookup=undefined;
         lookupRevision++;
         match.replaceChildren();
-      });
-      form.addEventListener('submit', async event => {
-        event.preventDefault();
-        const revision=++lookupRevision;
-        match.replaceChildren();
-        const value = lookup.value.trim();
-        const exactCode = parseFriendInvite(value);
-        const handle = usernameHandle(value);
-        const term = exactCode || (handle && "@"+handle);
-        if (!term) { node('p', 'Enter an Evercraft friend code, link, or username.', match); return; }
+      };
+      viewing.signal.addEventListener('abort',stopLookup,{once:true});
+      const runLookup=async ({automatic=false}={})=>{
+        clearTimeout(lookupTimer);
+        lookupTimer=undefined;
+        const value=lookup.value.trim();
+        const exactCode=parseFriendInvite(value);
+        const handle=usernameHandle(value);
+        const term=exactCode||(handle&&'@'+handle);
+        if(automatic&&(exactCode||!/^@?[a-z0-9_]{3,24}$/i.test(value)))return;
+        if(!term){
+          stopLookup();
+          if(!automatic)node('p','Enter an Evercraft friend code, link, or username.',match);
+          return;
+        }
+        if(lastLookup===term)return; // Enter/Find during a live request must not duplicate it.
+        stopLookup();
+        lastLookup=term;
+        const revision=lookupRevision;
+        const controller=new AbortController();
+        lookupController=controller;
+        const valid=()=>current()&&!controller.signal.aborted&&revision===lookupRevision&&value===lookup.value.trim();
         node('p','Looking…',match);
-        try {
-          const person = await query('find', { q:term });
-          if (!current() || revision!==lookupRevision || value!==lookup.value.trim()) return;
+        try{
+          const person=await query('find',{q:term},controller.signal);
+          if(!valid())return;
           match.replaceChildren();
-          if (person?.id&&person.display_name) {
+          if(person?.id&&person.display_name){
             const card=node('div',null,match,{class:'social-connect-preview'});
             node('span',initials(person.display_name),card,{class:'social-avatar social-avatar-small','aria-hidden':'true'});
             const identity=node('div',null,card);
@@ -526,11 +544,30 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
             if(person.handle)node('span','@'+person.handle,identity,{class:'social-copy'});
             const actions=node('div',null,match,{class:'social-contact-actions'});
             renderActions(person,actions,{code:exactCode||undefined});
-          } else node('p','No match. Check the username, code, or link and try again.',match);
-          if (exactCode && exactCode === pendingInvite()) forgetInvite();
-        } catch {
-          if (current() && revision===lookupRevision) { match.replaceChildren(); node('p','Couldn’t look up this friend. Try again.',match); }
+          }else node('p','No match. Check the username, code, or link and try again.',match);
+          if(exactCode&&exactCode===pendingInvite())forgetInvite();
+        }catch(error){
+          if(valid()){
+            lastLookup=undefined;
+            match.replaceChildren();
+            node('p',error?.status===429?'Too many lookups. Wait a moment and try again.':'Couldn’t look up this friend. Try again.',match);
+          }
         }
+      };
+      const scheduleLookup=()=>{
+        stopLookup();
+        const value=lookup.value.trim();
+        if(/^@?[a-z0-9_]{3,24}$/i.test(value)&&!parseFriendInvite(value))
+          lookupTimer=setTimeout(()=>void runLookup({automatic:true}),650);
+      };
+      lookup.addEventListener('input',event=>{
+        if(event.isComposing){stopLookup();return;}
+        scheduleLookup();
+      });
+      lookup.addEventListener('compositionend',scheduleLookup);
+      form.addEventListener('submit',event=>{
+        event.preventDefault();
+        void runLookup();
       });
       if (socialInvite) { lookup.value = socialInvite; form.requestSubmit(); }
     } else {
