@@ -1,5 +1,5 @@
-# Read-only exact-candidate browser proof. Do not merge this QA branch.
-name: Analysis and recommendation frame proof
+# Read-only proof; never merge the QA branch.
+name: New Printings caption parity
 on:
   push:
     branches: [qa/editor-quick-add-proof]
@@ -8,7 +8,7 @@ permissions:
 jobs:
   geometry:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -16,39 +16,33 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 0e9f9150f99cf4453d08420b0541588c42ec75d2
+          ref: 3014a8b07d2ce15b14ba3eb5723641bc47729a5f
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install pinned browser
+      - name: Install pinned engine
         env:
           ENGINE: ${{ matrix.engine }}
         run: |
-          npm install --prefix "$RUNNER_TEMP/card-audit" --no-audit --no-fund playwright@1.56.1 pngjs@7.0.0
+          npm install --prefix "$RUNNER_TEMP/card-audit" --no-audit --no-fund playwright@1.56.1
           "$RUNNER_TEMP/card-audit/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-      - name: Exact candidate grid and complete-card geometry
+      - name: Exact product printing peer art and captions
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "0e9f9150f99cf4453d08420b0541588c42ec75d2"
-          test "$(git rev-parse HEAD^{tree})" = "2419f45febbfd19f4e602aba4774ac849da9257c"
+          test "$(git rev-parse HEAD)" = "3014a8b07d2ce15b14ba3eb5723641bc47729a5f"
+          test "$(git rev-parse HEAD^{tree})" = "984a9fdff9779121d152fdf1ae2aaa7c4ebd1358"
           node scripts/update-shell-integrity.cjs --check
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/card-audit/node_modules/playwright"
-          export EVERCRAFT_PNGJS="$RUNNER_TEMP/card-audit/node_modules/pngjs"
-          export EVERCRAFT_GRID_SHOTS="$RUNNER_TEMP/grid-captures"
-          mkdir -p "$EVERCRAFT_GRID_SHOTS"
-          status=0
-          for width in 320 390 768 1280; do
-            echo "::group::$width CSS px"
-            timeout 110 env EVERCRAFT_GRID_STAGE=analysis EVERCRAFT_QA_WIDTH="$width" node tests/shared-card-grid.browser.cjs || status=1
-            echo '::endgroup::'
-          done
-          exit "$status"
+          export EC_PRINT_TILE_SHOTS="$RUNNER_TEMP/grid-captures"
+          mkdir -p "$EC_PRINT_TILE_SHOTS"
+          node --test tests/card-grid-indicators.test.cjs
+          node tests/new-printing-tile-audit.browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: card-frame-parity-${{ matrix.engine }}
+          name: new-printing-parity-${{ matrix.engine }}
           path: ${{ runner.temp }}/grid-captures
           if-no-files-found: warn
