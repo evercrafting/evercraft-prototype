@@ -156,3 +156,38 @@ illustration's exact new printing can be admitted automatically by the
 unchanged protected daily publisher. Do not broaden the third-party
 permission boundary. The natural scheduled publication and actual live
 consumer adoption are independent release evidence.
+
+### Commander Masters exact rendition expansion — Dec 20, 2026 CT
+
+Resume from the protected 3,968-printing checkpoint. The official
+[Commander Masters card gallery](https://magic.wizards.com/en/products/commander-masters/card-image-gallery)
+publishes 1,067 card identities through Wizards' Contentful delivery data.
+For an exact CMM reprint or alternate rendition to become a reviewed source,
+the Contentful collector number, front name and artist must all match the
+frozen Scryfall Default Cards record. The official face image must decode and
+retain its publisher URL and digest; the separate canonical and provider-
+stamped Scryfall art rendition bytes must be identical. The compiler admits a
+reviewed reprint only when this exact publisher-entry evidence is complete.
+Missing, malformed, ambiguous or mismatched evidence fails closed and cannot
+be replaced by a title match or a different illustration.
+
+Of 94 distinct eligible CMM illustration candidates outside the released
+catalog, 92 matched one exact official entry. All 92 official 744×1039 PNG
+card faces and unchanged provider art renditions decoded. The art crops were
+visually reviewed as one batch; no card frame, rules text, watermark or other
+integrated overlay was found. Two candidates remain unreviewed because the
+publisher and provider artist strings differ: Tatyova, Benthic Druid CMM 687
+(`Bell Oyino` / `Boell Oyino`) and Daretti, Scrap Savant CMM 531 (`Dan Scott`
+/ `Dan Murayama Scott`). Do not normalize those names without new positive
+exact evidence.
+
+The candidate adds 92 exact reviewed sources and 301 verified
+same-Oracle/front/illustration/artist aliases, producing **4,361/12,158**
+covered printings (1,556 exact and 2,805 identical). Held remains 3,850,
+missing identity/front evidence remains 60, and 3,887 remain unreviewed. The
+registry is 1,804,338 bytes and the generated catalog is 1,374,004 bytes. The
+released bounded scaling envelope independently verifies 16,000 reviewed
+assets, 24 MiB decoded and 6 MiB encoded while preserving streaming limits,
+monotonic prior bindings and last-good retention. Exact full cards and saved
+foil selections remain on interactive card surfaces; the reviewed art is
+decorative only and carries adjacent artist and Wizards copyright credit.

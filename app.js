@@ -3760,8 +3760,8 @@ let commanderArtworkRegistry, commanderArtworkCatalog, commanderArtworkStartup, 
 let commanderArtworkStartupAt=0,commanderArtworkRefreshAt=0,commanderArtworkFallbackReady=false;
 async function loadCommanderArtworkBootstrap(){
   const [rawRegistry,rawBundle]=await Promise.all([
-    fetchCommanderArtworkData("data/commander-artwork-rights.json?v=commander-art-v1-e178518dff435a5391965387",false,"sha256-4XhRjf9DWlORllOH9yVnV9fZ20iOj9KADMm7YHjVi7E="),
-    fetchCommanderArtworkData("data/commander-artwork.json?v=commander-art-v1-1ff39ead3b5c185045077d0b",false,"sha256-H/OerTtcGFBFB30LGW2Ifvf19PqqD91hkfmRNIFVEX4=")
+    fetchCommanderArtworkData("data/commander-artwork-rights.json?v=commander-art-v1-138dc7c2d83e5ad1ffe23383",false,"sha256-E43Hwtg+WtH/4jODDLlNM4ySE81AD0uZfxG3/yDYuOk="),
+    fetchCommanderArtworkData("data/commander-artwork.json?v=commander-art-v1-92111e6804cf651feb9f665e",false,"sha256-khEeaATPZR/rn2ZeycsxnEIi450odVSbsI4QCGSCXAw=")
   ]);
   const registry=validateCommanderArtworkRegistry(rawRegistry);
   const bundle=registry&&validateCommanderArtworkCatalog(rawBundle,registry,{bundled:true});
@@ -7930,7 +7930,7 @@ function openCardQuickActions(trigger,surface,slug){
   if(ctx.inDeck||surface==="adder")actions.push(cardQuickAction("Change printing or finish",m.layers,"printing"));
   if(ctx.inDeck&&!ctx.commander)actions.push(cardQuickAction(ctx.protectedCard?"Unprotect card":"Protect card",
     ctx.protectedCard?m.check:m.lock,"protection"));
-  const artist=ctx.printing?.artist||ctx.card.artist,source=ctx.printing?.scryfall_uri||ctx.printing?.uri||ctx.card.uri;
+  const artist=ctx.printing?.artist||ctx.card.artist,source=selectedPrintingPageSource(ctx.printing,ctx.card.uri);
   // Keep the previously available unclamped name, type, legal and attribution
   // information for non-editable cards without inventing deck mutations.
   const sheet=cardQuickActionSheet(ctx,actions,riskyAction);
@@ -11474,6 +11474,17 @@ I["viewer-full-name"]=(_data,button)=>{
   const card=L.list[L.i];
   if(card&&button?.isConnected)openCardQuickActions(button,"viewer",card.s);
 };
+function selectedPrintingPageSource(printing,fallback=""){
+  const stored=printing?.scryfall_uri||printing?.uri;
+  if(stored)return stored;
+  if(!exactArtworkPrinting(printing?.id))return fallback;
+  const set=String(printing?.set||"").trim().toLowerCase();
+  const number=String(printing?.cn??printing?.collector_number??"").trim();
+  const language=String(printing?.lang||"").trim().toLowerCase();
+  if(!set||!number)return fallback;
+  return "https://scryfall.com/card/"+encodeURIComponent(set)+"/"+encodeURIComponent(number)+
+    (language&&language!=="en"?"/"+encodeURIComponent(language):"");
+}
 function viewerPanelArtwork(card,selected){
   const source=deckTileSource(card,Te(card,false,E,selected),selected).url;
   return responsiveCardTile(card,source)?Is(source):source;
@@ -11576,7 +11587,7 @@ function Xt(){
   setViewerDetailPart(parts,"actions",!["list","deck"].includes(M.base)&&!readOnly&&inDeck&&!commander&&count>0?'<button class="printbtn rm" data-a="remove" data-s="'+card.s+'">'+m.trash+
     '<span><b class="neg">Remove from deck</b><small>'+(count>1?"All "+count+" copies · ":"")+"Undo stays available</small></span></button>":"");
   const artist=selected?.artist||card.artist;
-  const source=selected?.scryfall_uri||selected?.uri||card.uri;
+  const source=selectedPrintingPageSource(selected,card.uri);
   setViewerDetailPart(parts,"credit",'<p class="credit"><span title="'+o(artist||"")+'">'+(artist?'Illustrated by '+o(artist):"")+
     '</span><a class="link" '+externalHref(source,scryfallHosts)+' target="_blank" rel="noopener noreferrer">Scryfall</a></p>');
   const hasExtra=Boolean(parts.duplicate.markup||parts.role.markup||parts.warning.markup);
@@ -12503,7 +12514,7 @@ function wa(e,t){var n=document.getElementById("pkprev");if(n){var a,r=e.n,s;if(
     const isCurrent=!!(O.mine&&t&&t.id===O.cur&&O.fin===hn(e));
     action.disabled=!t||isCurrent;action.hidden=isCurrent;current.hidden=!isCurrent;
     action.textContent=O.mine?"Use this printing":"Add printing";
-  }}}function Wr(e,t){var n=ya(e),back=e.card_faces?.[1]?.image_uris;return{id:e.id,layout:e.layout,reverse:back?{normal:back.normal||back.large,large:back.large||back.normal}:null,set:e.set,set_name:e.set_name,cn:e.collector_number,finish:t,lang:e.lang,usd:Hr(e,t),normal:n.normal,large:n.large||n.normal,small:n.small,art:n.art_crop,artist:e.artist,tcg:e.tcgplayer_id||null,tcgE:e.tcgplayer_etched_id||null,purchase:e.purchase_uris&&e.purchase_uris.tcgplayer||null}}function refreshDeckPrinting(card){
+  }}}function Wr(e,t){var n=ya(e),back=e.card_faces?.[1]?.image_uris;return{id:e.id,layout:e.layout,reverse:back?{normal:back.normal||back.large,large:back.large||back.normal}:null,set:e.set,set_name:e.set_name,cn:e.collector_number,finish:t,lang:e.lang,usd:Hr(e,t),normal:n.normal,large:n.large||n.normal,small:n.small,art:n.art_crop,artist:e.artist,uri:e.scryfall_uri?.split("?")[0]||null,tcg:e.tcgplayer_id||null,tcgE:e.tcgplayer_etched_id||null,purchase:e.purchase_uris&&e.purchase_uris.tcgplayer||null}}function refreshDeckPrinting(card){
   var button=document.getElementById("g-"+card.s)?.querySelector("button.open");
   var url=Te(card);
   const finish=button?.parentElement.querySelector(".grid-finish");
