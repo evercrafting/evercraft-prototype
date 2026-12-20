@@ -163,3 +163,24 @@ test("full-card fallback requires an exact selected print and never trusts a sup
   d.pr[slug]={normal:artUrl(root,"normal")};assert.equal(runtime.exactCommanderFullCard(d,"tile"),null);
   delete d.pr[slug];assert.equal(runtime.exactCommanderFullCard(d,"tile").source,artUrl(root,"normal"));
 });
+
+test("corrected first-place foil selections keep exact complete-card art on every cover surface",()=>{
+  assert.equal(registry.visualRejectedBindings.length,30);
+  for(const row of registry.visualRejectedBindings){
+    const source=registry.reviewedAssets.find(r=>r.sourcePrintId===row.sourcePrintId);
+    const slug=source.commanderSlug;
+    const card={s:slug,sid:source.sourcePrintId,oid:source.oracleId,set:"dft",lang:"en"};
+    cards.set(slug,card);
+    const print={id:row.printingId,set:"dft",lang:"en",finish:"foil",
+      illustration_id:source.illustrationId,normal:artUrl(row.sourcePrintId,"normal")};
+    const deck={cmd:[slug],pr:{[slug]:print}};
+    assert.equal(runtime.deckCommanderCoverPresentation(deck),null,row.printing);
+    for(const surface of ["tile","overview","decklist","recent","discovery"]){
+      assert.equal(runtime.exactCommanderFullCard(deck,surface).source,
+        artUrl(row.printingId,["recent","discovery"].includes(surface)?"small":"normal"),row.printing);
+    }
+    assert.equal(runtime.exactDeckCardPreview(card,print).source,artUrl(row.printingId,"normal"));
+    assert.equal(runtime.reviewedCommanderIllustration(card,{id:row.sourcePrintId,set:"dft"}).source,source.sourceUrl);
+    assert.equal(print.finish,"foil");
+  }
+});

@@ -277,7 +277,36 @@ def visual_rejections(registry, assets, by_print):
     return rejected
 
 
-def prior_bindings(prior, assets, result, coverage, updated, rejected):
+def visual_rejected_bindings(registry, assets, by_print, held_ids):
+    """Reject only a proven mismatched selected printing, not its ordinary art."""
+    entries = registry.get("visualRejectedBindings", [])
+    require(isinstance(entries, list) and len(entries) <= MAX_REVIEWED_ASSETS,
+            "Invalid visual binding corrections")
+    rejected = {}
+    fields = {"printingId", "printing", "assetKey", "sourcePrintId", "sourceSha256",
+              "selectedArtSha256", "selectedArtUrl", "reason"}
+    for row in entries:
+        require(isinstance(row, dict) and set(row) == fields
+                and row["reason"] == "firstplacefoil-color-treatment"
+                and uid(row["printingId"]) and uid(row["sourcePrintId"])
+                and isinstance(row["printing"], str)
+                and re.fullmatch(r"[a-z0-9]{2,8}/[0-9]+", row["printing"])
+                and isinstance(row["assetKey"], str)
+                and isinstance(row["sourceSha256"], str) and SHA256.fullmatch(row["sourceSha256"])
+                and isinstance(row["selectedArtSha256"], str) and SHA256.fullmatch(row["selectedArtSha256"])
+                and row["selectedArtSha256"] != row["sourceSha256"]
+                and scryfall_rendition(row["selectedArtUrl"], row["printingId"]),
+                "Invalid exact visual binding correction")
+        printing, key, source = row["printingId"], row["assetKey"], row["sourcePrintId"]
+        require(printing not in rejected and printing not in by_print and printing not in held_ids
+                and source in by_print and by_print[source][0] == key
+                and assets[key]["sha256"] == row["sourceSha256"],
+                "Conflicting visual binding correction")
+        rejected[printing] = row
+    return rejected
+
+
+def prior_bindings(prior, assets, result, coverage, updated, rejected, rejected_bindings):
     for earlier in prior:
         require(type(earlier.get("schema")) is int and earlier["schema"] == 1,
                 "Invalid previous artwork manifest")
@@ -302,6 +331,13 @@ def prior_bindings(prior, assets, result, coverage, updated, rejected):
                     "Invalid previous artwork binding")
             if key in rejected:
                 require(printing not in result, "Corrected artwork binding was reassigned")
+            elif printing in rejected_bindings:
+                correction = rejected_bindings[printing]
+                require(correction["assetKey"] == key
+                        and earlier_assets[key]["sha256"] == correction["sourceSha256"]
+                        and mappings.get(correction["sourcePrintId"]) == key
+                        and printing not in result,
+                        "Visual binding correction does not match previous reviewed artwork")
             else:
                 require(result.get(printing) == key, "Approved artwork binding missing or changed")
         if source["kind"] == DEFAULT_KIND:
@@ -390,7 +426,8 @@ def compile_manifest(records, registry, updated, day, *, prior=(), minimum_rows=
                      minimum_eligible=MIN_BULK_ELIGIBLE, diagnostics=None):
     by_print, assets, held_ids, held_sets = registry_policy(registry)
     rejected = visual_rejections(registry, assets, by_print)
-    seen, illustrations, checked = set(), set(), set()
+    rejected_bindings = visual_rejected_bindings(registry, assets, by_print, held_ids)
+    seen, illustrations, checked, corrected = set(), set(), set(), set()
     approved, unavailable, counts, gaps = {}, {}, Counter(), Counter()
     full_fronts = 0
     exceptions = Counter()
@@ -449,7 +486,22 @@ def compile_manifest(records, registry, updated, day, *, prior=(), minimum_rows=
                               or (card.get("reprint") is True and review[3])))),
                     "Reviewed source no longer matches exact provider identity or artist")
             checked.add(printing)
-        if descriptor and first.get("artist") == descriptor["artist"]:
+        distinct_treatment = "firstplacefoil" in card.get("promo_types", [])
+        if printing in rejected_bindings:
+            correction = rejected_bindings[printing]
+            renditions = {url.split("?", 1)[0] for field, url in image_uris.items()
+                          if field in ("art", "art_crop")}
+            require(not review and descriptor and distinct_treatment
+                    and correction["assetKey"] == key
+                    and correction["printing"] == f"{set_code}/{card.get('collector_number')}"
+                    and first.get("artist") == descriptor["artist"]
+                    and correction["selectedArtUrl"] in renditions,
+                    "Corrected binding no longer matches exact treatment identity")
+            corrected.add(printing)
+        # The provider shares illustration IDs between ordinary color and gold
+        # first-place foil. Matching artist/illustration is not sufficient for
+        # this explicit treatment. Keep an exact-print full-card fallback.
+        if descriptor and first.get("artist") == descriptor["artist"] and (review or not distinct_treatment):
             approved[printing] = key
             counts["approvedExact" if review else "approvedIdentical"] += 1
         else:
@@ -460,12 +512,13 @@ def compile_manifest(records, registry, updated, day, *, prior=(), minimum_rows=
                            missingFullCardFrontEvidence=counts["eligiblePrintings"] - full_fronts,
                            heldByReason=dict(sorted(exceptions.items())))
     require(len(seen) >= minimum_rows and counts["eligiblePrintings"] >= minimum_eligible
-            and set(by_print) == checked and bool(approved), "Artwork provider roster incomplete; retain last-good")
+            and set(by_print) == checked and set(rejected_bindings) == corrected and bool(approved),
+            "Artwork provider roster incomplete; retain last-good")
     counts["uniqueIllustrations"] = len(illustrations)
     coverage = {k: counts[k] for k in COUNTS}
     require(sum(coverage[k] for k in COUNTS[2:]) == coverage["eligiblePrintings"],
             "Artwork coverage buckets do not partition eligible printings")
-    prior_bindings(prior, assets, approved, coverage, updated, rejected)
+    prior_bindings(prior, assets, approved, coverage, updated, rejected, rejected_bindings)
     payload = {"schema": 1, "source": {"kind": DEFAULT_KIND, "updatedAt": updated.isoformat()},
                "assets": assets, "printings": approved, "coverage": coverage, "unavailable": unavailable}
     data = (json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")

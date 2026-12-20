@@ -3654,7 +3654,7 @@ function commanderArtworkRendition(source){
 function validateCommanderArtworkRegistry(raw){
   if(!commanderArtworkObject(raw)||raw.schemaVersion!==1||!Array.isArray(raw.reviewedAssets)||
     !raw.reviewedAssets.length||raw.reviewedAssets.length>commanderArtworkAssetLimit)return null;
-  const assets=new Map(),sources=new Map(),held=new Set(),heldSets=new Set();
+  const assets=new Map(),sources=new Map(),held=new Set(),heldSets=new Set(),rejectedBindings=new Set();
   if((raw.heldExamples!==undefined&&!Array.isArray(raw.heldExamples))||
     (raw.heldSetCodes!==undefined&&!Array.isArray(raw.heldSetCodes)))return null;
   for(const value of raw.heldSetCodes||[]){
@@ -3686,7 +3686,25 @@ function validateCommanderArtworkRegistry(raw){
     held.add(id);
   }
   for(const id of sources.keys())if(held.has(id))return null;
-  return {assets,sources,held,heldSets};
+  // A printing-specific visual correction must not revoke the valid source
+  // or its other aliases. Reject stale manifests which resurrect the bad binding.
+  const corrections=raw.visualRejectedBindings;
+  if(corrections!==undefined&&(!Array.isArray(corrections)||corrections.length>commanderArtworkAssetLimit))return null;
+  const correctionFields=["printingId","printing","assetKey","sourcePrintId","sourceSha256","selectedArtSha256","selectedArtUrl","reason"];
+  for(const row of corrections||[]){
+    if(!commanderArtworkObject(row)||Object.keys(row).length!==correctionFields.length||
+      !correctionFields.every(field=>Object.hasOwn(row,field))||
+      row.reason!=="firstplacefoil-color-treatment"||!commanderArtworkUUID.test(row.printingId)||
+      !commanderArtworkUUID.test(row.sourcePrintId)||typeof row.printing!=="string"||
+      !/^[a-z0-9]{2,8}\/[0-9]+$/.test(row.printing)||
+      typeof row.sourceSha256!=="string"||!/^[a-f0-9]{64}$/.test(row.sourceSha256)||
+      typeof row.selectedArtSha256!=="string"||!/^[a-f0-9]{64}$/.test(row.selectedArtSha256)||
+      row.selectedArtSha256===row.sourceSha256||commanderArtworkRendition(row.selectedArtUrl)!==row.printingId||
+      rejectedBindings.has(row.printingId)||sources.has(row.printingId)||held.has(row.printingId)||
+      sources.get(row.sourcePrintId)!==row.assetKey||assets.get(row.assetKey)?.sha256!==row.sourceSha256)return null;
+    rejectedBindings.add(row.printingId);
+  }
+  return {assets,sources,held,heldSets,rejectedBindings};
 }
 function commanderArtworkDate(text){
   return typeof text==="string"&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(text)?Date.parse(text):NaN;
@@ -3714,7 +3732,7 @@ function validateCommanderArtworkCatalog(raw,registry,{bundled=false,previous=nu
   let exact=0;
   for(const [id,key] of Object.entries(raw.printings)){
     const asset=assets.get(key);
-    if(!commanderArtworkUUID.test(id)||!asset||registry.held.has(id)||
+    if(!commanderArtworkUUID.test(id)||!asset||registry.held.has(id)||registry.rejectedBindings.has(id)||
       (registry.sources.has(id)&&registry.sources.get(id)!==key))return null;
     printings.set(id,key);
     if(id===asset.sourcePrintId)exact++;
@@ -3863,6 +3881,7 @@ function selectedCommanderArtworkPrintId(card,printing){
 }
 function reviewedCommanderIllustration(card,printing){
   const id=selectedCommanderArtworkPrintId(card,printing);
+  if(commanderArtworkRegistry?.rejectedBindings?.has(id))return null;
   const binding=commanderArtworkCatalog?.printings.get(id);
   const art=binding&&commanderArtworkCatalog.assets.get(binding);
   const oracle=card?.oid||card?.oracle_id;
