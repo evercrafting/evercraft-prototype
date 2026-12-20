@@ -91,6 +91,23 @@ test("partial, old, or conflicting input cannot replace last verified approved a
     assert.equal(r.verifyRights(JSON.stringify(corrupt)),null);
   }
 });
+test("the bounded registry accepts the measured complete-catalog envelope and rejects overflow",()=>{
+  const r=runtime();
+  const uid=n=>n.toString(16).padStart(8,"0")+"-0000-4000-8000-"+n.toString(16).padStart(12,"0");
+  const expanded={schemaVersion:1,heldSetCodes:[],heldExamples:[],
+    reviewedAssets:Array.from({length:16000},(_,index)=>{
+      const id=uid(index+100),illustrationId=uid(index+10100);
+      return {sourcePrintId:id,printing:"tst/"+(index+1),oracleId:oracle,face:"front",
+        illustrationId,artist:"Verified Artist",credit:"Art by Verified Artist",
+        copyright:"© Wizards of the Coast LLC",
+        sourceUrl:"https://cards.scryfall.io/art/front/"+id[0]+"/"+id[1]+"/"+id+".webp",
+        sha256,clean:true,commanderSlug:slug};
+    })};
+  assert(r.verifyRights(JSON.stringify(expanded)));
+  expanded.reviewedAssets.push({...expanded.reviewedAssets[0],sourcePrintId:uid(20101),
+    illustrationId:uid(30101),sourceUrl:"https://cards.scryfall.io/art/front/0/0/"+uid(20101)+".webp"});
+  assert.equal(r.verifyRights(JSON.stringify(expanded)),null);
+});
 test("the production reader rejects oversized responses and off-path redirects",async()=>{
   const calls=[];
   const r=runtime({fetch:(url,options)=>{
@@ -103,6 +120,9 @@ test("the production reader rejects oversized responses and off-path redirects",
   assert.equal(calls[0][1].credentials,"omit");
   assert.equal(calls[0][1].redirect,"error");
   assert.equal(calls[0][1].mode,"cors");
-  await assert.rejects(r.boundedRead(new Response("x",{headers:{"Content-Length":2097153}})),/unavailable/);
-  await assert.rejects(r.boundedRead(new Response("x".repeat(2097153))),/too large/);
+  const aboveOldLimit=" ".repeat(2*1024*1024)+"{}";
+  assert.equal(JSON.stringify(await r.boundedRead(new Response(aboveOldLimit))),"{}");
+  await assert.rejects(r.boundedRead(new Response("x",{headers:{"Content-Length":6291457,"Content-Encoding":"gzip"}})),/unavailable/);
+  await assert.rejects(r.boundedRead(new Response("x",{headers:{"Content-Length":20971521}})),/unavailable/);
+  await assert.rejects(r.boundedRead(new Response("x".repeat(20971521))),/too large/);
 });

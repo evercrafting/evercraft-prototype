@@ -3430,7 +3430,12 @@ function deckUsesAutomaticCover(deck){
 // but cannot grant rights or add a source.
 const commanderArtworkPublished="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/card-data/catalog/commander-artwork.json";
 const commanderArtworkCache="ec5-commander-artwork-v1";
-const commanderArtworkLimit=2*1024*1024;
+// The current complete Commander roster plus a measured 31% illustration
+// reserve projects below 20 MiB decoded. Both public origins transfer the JSON
+// compressed; these remain hard ceilings and preserve last-good on excess.
+const commanderArtworkEncodedLimit=6*1024*1024;
+const commanderArtworkLimit=20*1024*1024;
+const commanderArtworkAssetLimit=16000;
 const commanderArtworkUUID=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const commanderArtworkSetCode=value=>typeof value==="string"&&/^[a-z0-9]{2,12}$/i.test(value)?value.toLowerCase():null;
 const commanderArtworkCoverageFields=["eligiblePrintings","uniqueIllustrations","approvedExact","approvedIdentical","held","missing","unreviewed"];
@@ -3444,7 +3449,7 @@ function commanderArtworkRendition(source){
 }
 function validateCommanderArtworkRegistry(raw){
   if(!commanderArtworkObject(raw)||raw.schemaVersion!==1||!Array.isArray(raw.reviewedAssets)||
-    !raw.reviewedAssets.length||raw.reviewedAssets.length>4096)return null;
+    !raw.reviewedAssets.length||raw.reviewedAssets.length>commanderArtworkAssetLimit)return null;
   const assets=new Map(),sources=new Map(),held=new Set(),heldSets=new Set();
   if((raw.heldExamples!==undefined&&!Array.isArray(raw.heldExamples))||
     (raw.heldSetCodes!==undefined&&!Array.isArray(raw.heldSetCodes)))return null;
@@ -3531,7 +3536,9 @@ function setCommanderArtworkCatalog(verified){
   refreshLoadedCommanderDecorations();
 }
 function commanderArtworkBoundedRead(response){
-  if(!response.ok||Number(response.headers.get("Content-Length"))>commanderArtworkLimit)
+  const encoded=/\b(?:br|gzip)\b/i.test(response.headers.get("Content-Encoding")||"");
+  const advertised=Number(response.headers.get("Content-Length"));
+  if(!response.ok||(Number.isFinite(advertised)&&advertised>(encoded?commanderArtworkEncodedLimit:commanderArtworkLimit)))
     return Promise.reject(new Error("Commander artwork data unavailable"));
   return (async()=>{
     if(!response.body?.getReader)throw Error("Commander artwork data stream unavailable");
@@ -5914,7 +5921,7 @@ function qc(){
     commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";
     history.replaceState({...history.state,commanderForYouEntry:true},"");
   }
-  return ae({})+'<main class="screen cards-page directory-page primary-five ec2-directory" data-directory-mode="'+(commanders?"commanders":"cards")+'">'+primaryArtwork("cards","directory-hero",'<div class="primary-banner-caption"><h1 id="cards-title">'+(commanders?"Commander Discovery":"Card Directory")+'</h1></div>')+
+  return ae({})+'<main class="screen cards-page directory-page primary-five">'+primaryArtwork("cards","directory-hero",'<div class="primary-banner-caption"><h1 id="cards-title">Card Directory</h1></div>')+
     '<div class="sec cards-surface directory-surface"><section class="directory-masthead" aria-labelledby="cards-title">'+commanderBrowseLinks()+
     '<div class="directory-search"><label class="search big">'+m.search+'<span class="vh">'+o(placeholder)+'</span><input id="cq" type="search" placeholder="'+o(placeholder)+'" value="'+o(commanders?commanderBrowse.query:Et.q)+
     '" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+
