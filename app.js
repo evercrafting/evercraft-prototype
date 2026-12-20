@@ -4076,34 +4076,42 @@ function Mn(){
   }
   return latest;
 }function ca(e,t){t=t||{};var n=Rt(e),art=deckCommanderCoverPresentation(e),cover=art?.source,priority=t.lead?"high":t.priority||"",a=qs(e),r=ue(e),s=Ht(e),valuation=deckCoverState(e),i=valuation.count,l=h.pins.indexOf(e.id)>-1,c=e.kind!=="showcase"&&!valuation.complete,u=e.kind==="showcase"?[e.cmdName||""]:Ae(e),d=e.kind==="showcase"?e.ci:Ft((e.cmd||[]).map(ee).filter(Boolean)),f=e.kind==="showcase"?"":"#/deck/"+e.id,p=r&&s!=="invalid"?r.bracket:"\u2014",y=r&&s!=="invalid"?r.score.toFixed(1):"\u2014",v=r&&r.from==="sample"||!r&&e.kind!=="showcase",g=c?'<span class="chip draft"><b class="n">'+i+"</b> / 100 \xB7 Draft</span>":(s==="current"&&r?'<span class="chip"><b class="n">'+p+'</b> Bracket</span><span class="chip"><b class="n">'+y+'</b> EverCraft Score</span>':"")+(valuation.complete?deckCoverPriceChip(e):'<span class="chip"><b class="n">'+i+"</b> cards</span>");return'<div class="dtile'+(t.lead?" live":"")+(t.resume?" home-resume-tile":"")+(t.library?" library-cover":"")+'" style="'+Ja({col:a})+'" id="dt-'+o(e.id)+'">'+(f?'<a class="dt-hit" href="'+f+'" aria-label="Open '+o(e.name)+'"></a>':'<button class="dt-hit" data-a="other" aria-label="Open '+o(e.name)+'"></button>')+decorativeDeckImage(e,art,"tile",{priority:t.lead||priority==="high"})+'<div class="sh"></div>'+'<div class="dt-txt">'+deckCommanderLabel(u,d)+"<h2>"+o(e.name)+'</h2><div class="dt-meta">'+g+'</div></div>'+(u.length&&e.kind!=="showcase"?'<p class="dt-cr" data-commander-cover-caption>'+commanderCoverCaption(art,e)+'</p>':"")+'<div class="dt-flags">'+(t.lastOpened?'<span class="lo-tag">Last opened</span>':"")+(l?'<span class="pin-tag" aria-label="Pinned">'+m.pin+"</span>":"")+'</div><button class="dt-more ib" data-dmore="'+o(e.id)+'" aria-label="More for '+o(e.name)+'">'+m.more+"</button></div>"}function pc(e,opener){var t=h.decks[e],n=h.pins.indexOf(e)>-1,a=t.kind!=="showcase";le('<div class="pk-head"><div><h3>'+o(t.name)+'</h3><small>Deck options</small></div><button type="button" class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><div class="dmore"><button class="printbtn" data-a="pin" data-id="'+o(e)+'">'+m.pin+"<span><b>"+(n?"Unpin":"Pin to top")+"</b><small>"+(n?"Returns to its sorted place":"Keeps it at the top of Decks")+"</small></span></button>"+(a?'<a class="printbtn" href="#/deck/'+o(e)+'">'+m.over+"<span><b>Open deck</b><small>Overview</small></span>"+m.next+'</a><button class="printbtn" data-a="export" data-id="'+o(e)+'">'+m.share+'<span><b>Export decklist</b><small>Export as plain text</small></span></button><button class="printbtn" data-a="rename" data-id="'+o(e)+'">'+m.pencil+'<span><b>Rename deck</b><small>Updates the name everywhere this deck appears</small></span></button><button class="printbtn" data-a="sharedeck" data-id="'+o(e)+'">'+m.link+'<span><b>Share deck</b><small>Create a read-only link</small></span></button><button class="printbtn" data-a="vis" data-id="'+o(e)+'">'+m.eye+"<span><b>Visibility</b><small>"+o(kc(t))+'</small></span></button><div class="menu-div" role="separator"></div><button class="printbtn danger" data-a="deldeck" data-id="'+o(e)+'">'+m.trash+"<span><b>Delete deck</b><small>Removes it everywhere and revokes its links</small></span></button>":"")+"</div>","deck-options-sheet",{returnFocus:opener,motion:"notifications-compact"})}
-/* Home greeting copy is local and deliberately short. Keep IDs append-only
-   within each group so a stored selection remains valid after an update. */
+/* One approved, session-stable salutation. v2 intentionally never reads
+   legacy copy IDs as display text: they previously selected retired phrases. */
 const homeGreetingGroups={
-  morning:["Good morning","Morning at the table","A quiet start","A fresh page","The day is yours","An opening hand","Early at the table","A new draw"],
-  afternoon:["Good afternoon","A little time to brew","Back at the table","Room for a new idea","Between rounds","An open afternoon","Time to tinker","A moment for a deck"],
-  evening:["Good evening","The table is open","An evening to brew","Room for one more game","The night is yours","Back for another round","A quiet evening","The next hand awaits"],
-  late:["Still at the table","After hours","A late-night brew","A quiet turn","One last look","The midnight table","A quiet hour","Late at the table"],
-  first:["Welcome to EverCraft","The table is yours","Make yourself at home","A place to build","Every deck starts here","Your seat is ready"],
-  returning:["Welcome back","Good to see you","Pick up where you left","Back for another game","Your next turn","A familiar table","Ready when you are","Your decks await"],
-  namedMorning:["Morning,","Good morning,"],
-  namedAfternoon:["Afternoon,","Good afternoon,"],
-  namedEvening:["Evening,","Good evening,"],
-  namedLate:["Welcome back,","Good to see you,","After hours,"]
+  morning:["Good morning"],
+  afternoon:["Good afternoon"],
+  evening:["Good evening"],
+  returning:["Welcome back","Good to see you","Great to see you"],
+  first:["Welcome to EverCraft"]
 };
-const homeGreetingKey="evercraft:home-greeting:v1";
+const homeGreetingKey="evercraft:home-greeting:v2";
+const homeGreetingLegacyKeys=["evercraft:home-greeting:v1","evercraft:home-greeting:v1:signed-in"];
 const homeGreetingLine=id=>{
   if(typeof id!=="string"||id.length>40)return "";
   const match=/^([a-zA-Z]+):(\d{1,2})$/.exec(id);
   return match&&Object.hasOwn(homeGreetingGroups,match[1])?homeGreetingGroups[match[1]][Number(match[2])]||"":"";
 };
 const homeGreetingBand=hour=>hour>=5&&hour<12?"morning":hour>=12&&hour<17?"afternoon":hour>=17&&hour<22?"evening":"late";
-const homeNamedGreetingKey=homeGreetingKey+":signed-in";
-let homeGreetingSelected="",homeNamedGreetingSelected="";
+let homeGreetingSelected="";
 function homeGreetingStoreRead(type,key=homeGreetingKey){
   try{return JSON.parse(window[type].getItem(key))}catch{return null}
 }
 function homeGreetingStoreWrite(type,value,key=homeGreetingKey){
   try{window[type].setItem(key,JSON.stringify(value))}catch{}
+}
+function retireHomeGreetingCache(){
+  // Retain only the fact of a prior visit, never the legacy copy or any name.
+  let visited=false;
+  const legacyId=id=>typeof id==="string"&&/^(morning|afternoon|evening|late|first|returning|namedMorning|namedAfternoon|namedEvening|namedLate):[0-7]$/.test(id);
+  for(const type of ["localStorage","sessionStorage"]){
+    for(const key of homeGreetingLegacyKeys){
+      const value=homeGreetingStoreRead(type,key);
+      if(legacyId(value)||(Array.isArray(value)&&value.some(legacyId)))visited=true;
+      try{window[type].removeItem(key)}catch{}
+    }
+  }
+  return visited;
 }
 function homeGreetingDisplayName(){
   // A local profile can still belong to a previous account. Use only the
@@ -4113,20 +4121,26 @@ function homeGreetingDisplayName(){
   const name=account.name.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g," ").trim();
   return name==="Player"?"":Array.from(name).slice(0,80).join("");
 }
-function chooseHomeGreeting(key,groups){
-  const existing=homeGreetingStoreRead("sessionStorage",key);
+function chooseHomeGreeting(){
+  const visited=retireHomeGreetingCache();
+  const existing=homeGreetingStoreRead("sessionStorage");
   if(homeGreetingLine(existing))return existing;
-  const stored=homeGreetingStoreRead("localStorage",key);
-  // Store only three copy IDs across sessions, never names or visit counts.
+  const stored=homeGreetingStoreRead("localStorage");
+  // Store only up to three approved copy IDs, never names or visit counts.
   const recent=Array.isArray(stored)?stored.filter(homeGreetingLine).slice(0,3):[];
-  const band=homeGreetingBand(new Date().getHours());
-  const options=groups(band,recent);
-  const ids=([group,count])=>homeGreetingGroups[group].slice(0,count).map((_,i)=>group+":"+i);
-  const choices=options.flatMap(ids),fresh=choices.filter(id=>!recent.includes(id));
-  const available=fresh.length?fresh:choices;
-  const id=available[Math.floor(Math.random()*available.length)]||"returning:0";
-  homeGreetingStoreWrite("sessionStorage",id,key);
-  homeGreetingStoreWrite("localStorage",[id,...recent].slice(0,3),key);
+  const hasDeck=Object.values(h.decks).some(homeOwnedDeck);
+  const signedIn=window.EvercraftAccount?.snapshot?.()?.state==="signed-in";
+  let id="first:0";
+  if(visited||recent.length||hasDeck||signedIn){
+    const band=homeGreetingBand(new Date().getHours());
+    const neutral=homeGreetingGroups.returning.map((_,i)=>"returning:"+i);
+    const choices=band==="late"?neutral:[band+":0",...neutral];
+    const fresh=choices.filter(candidate=>!recent.includes(candidate));
+    const available=fresh.length?fresh:choices;
+    id=available[Math.floor(Math.random()*available.length)]||"returning:0";
+  }
+  homeGreetingStoreWrite("sessionStorage",id);
+  homeGreetingStoreWrite("localStorage",[id,...recent].slice(0,3));
   return id;
 }
 function homeOwnedDeck(deck){
@@ -4136,20 +4150,9 @@ function homeOwnedDeck(deck){
   return commanderAdoptedDeck(deck);
 }
 function homeGreetingForSession(){
+  homeGreetingSelected||=chooseHomeGreeting();
   const name=homeGreetingDisplayName();
-  if(name){
-    homeNamedGreetingSelected||=chooseHomeGreeting(homeNamedGreetingKey,band=>{
-      const named="named"+band[0].toUpperCase()+band.slice(1);
-      return [[named],["returning",2]];
-    });
-    return {text:homeGreetingLine(homeNamedGreetingSelected).replace(/,?$/,","),name};
-  }
-  homeGreetingSelected||=chooseHomeGreeting(homeGreetingKey,(band,recent)=>{
-    const hasDeck=Object.values(h.decks).some(homeOwnedDeck);
-    const roll=Math.random();
-    return [[!recent.length&&!hasDeck?"first":roll>=.82?"returning":band]];
-  });
-  return {text:homeGreetingLine(homeGreetingSelected).replace(/,$/,""),name:""};
+  return {text:homeGreetingLine(homeGreetingSelected)+(name?",":""),name};
 }
 function updateHomeGreeting(){
   const greeting=document.getElementById("home-greeting-time");

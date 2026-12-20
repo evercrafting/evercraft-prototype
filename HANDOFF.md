@@ -1,3 +1,8 @@
+## Home greeting refinement — EverCraft 2.0
+
+- Existing greeting catalog and verified profile snapshot only: seven approved phrases, local morning/afternoon/evening bands (5/12/17), neutral late night (22–5), first-use guest welcome. One phrase per browsing session; the live verified name can appear or withdraw with account state. Retire both legacy greeting caches without touching deck/account data or storing names. Preserve existing Home art/animation and shell integrity.
+- Exact focused regression and mobile browser results, protected release and live readback recorded on the scoped follow-up PR.
+
 ## EverCraft 2.0 — navigation slice 1: retain Library context (#677)
 
 - Owner assigned native navigation and comprehensive visual modernization. Keep existing Explore cinematic shortcut overlay (owner clarification), existing identity/art/branding and animated EverCraft Score fire; do not redesign data/rules or reopen deferred Social/Collections. Coordinate with Dot/Magi/recovery through Release Desk #44.

@@ -3,7 +3,7 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playw
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const wk=(process.env.EVERCRAFT_QA_ENGINE||process.env.ENGINE)==="webkit";
 const widths=wk?[320,390,1024]:[320,412,1280];
-const key="evercraft:home-greeting:v1";
+const key="evercraft:home-greeting:v2",old="evercraft:home-greeting:v1";
 const longName="מסע <b>forest</b> "+ "𐐀".repeat(60);
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd());
@@ -25,17 +25,18 @@ const longName="מסע <b>forest</b> "+ "𐐀".repeat(60);
     });
     return r.abort();
    });
-   await context.addInitScript(({key,longName})=>{
+   await context.addInitScript(({key,old,longName})=>{
     window.qaAccount={state:"signed-in",name:longName};
     window.EvercraftAccount={localAccess:()=>true,snapshot:()=>window.qaAccount};
     if(!localStorage.getItem("qa-seed")){
-     sessionStorage.setItem(key+":signed-in",JSON.stringify("namedEvening:1"));
-     sessionStorage.setItem(key,JSON.stringify("late:0"));
+     sessionStorage.setItem(old+":signed-in",JSON.stringify("namedLate:2"));
+     sessionStorage.setItem(old,JSON.stringify("late:1"));
+     localStorage.setItem(old,JSON.stringify(["late:1"]));
      localStorage.setItem("qa-seed","done");
     }
-    const getHours=Date.prototype.getHours;
-    Date.prototype.getHours=function(){return window.qaHour??getHours.call(this)};
-   },{key,longName});
+    Math.random=()=>0;
+    Date.prototype.getHours=function(){return window.qaHour??20};
+   },{key,old,longName});
    const page=await context.newPage(),errors=[];
    page.on("pageerror",e=>errors.push(e.message));
    await page.goto(host.base+"#/home",{waitUntil:"domcontentloaded"});
@@ -48,6 +49,7 @@ const longName="מסע <b>forest</b> "+ "𐐀".repeat(60);
    const greeting=await geometry();
    assert.equal(await text(),"Good evening,");
    assert.equal(await glyph.textContent(),longName);
+   assert.equal(await page.evaluate(({old,key})=>[localStorage.getItem(old),sessionStorage.getItem(old),sessionStorage.getItem(old+":signed-in"),JSON.parse(sessionStorage.getItem(key))],{old,key}).then(JSON.stringify),JSON.stringify([null,null,null,"evening:0"]));
    assert.equal(await glyph.locator("b").count(),0);
    assert(await glyph.evaluate(n=>n.scrollWidth>n.clientWidth&&getComputedStyle(n).textOverflow==="ellipsis"));
    assert(await page.locator("#greet").evaluate(n=>n.getAnimations().length===0));
@@ -72,7 +74,7 @@ const longName="מסע <b>forest</b> "+ "𐐀".repeat(60);
    assert.equal(await text(),"Good evening,");
    await account("signed-out",longName);
    await page.locator("#greet").waitFor();
-   assert.equal(await text(),"Still at the table");
+   assert.equal(await text(),"Good evening");
    assert.equal(await glyph.textContent(),"");
    assert.deepEqual(await geometry(),greeting);
    assert.equal(await page.locator(".home-original-art img").getAttribute("src"),art);
