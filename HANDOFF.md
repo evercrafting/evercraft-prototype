@@ -1,3 +1,9 @@
+## EverCraft 2.0 — Cards / Commander Discovery (candidate)
+
+- New Releases #687 LIVE 00da5380, protected gate 50596637803, production 50596850000, both normal-origin readback 50596993736 PASS. Original verified release artwork, countdown, reminder management and progressive grid preserved.
+- Cards and single canonical Commander Discovery: keep original Forgotten Realm cinematic illustration, distinct Cards vs Commanders workspaces, adaptive grids and full-width tablet/desktop; use existing upcoming/current/printing and high-potential/hidden-gem/new/all curated content, no new rankings or claimed popularity. Exact two-engine candidate browser proof 50596508689 PASS all 10 responsive profiles plus original artwork tests. Screenshots reviewed; fixed prior narrow desktop column and clipped tabs. No new analysis policy, data model, or storage changes.
+- Protected release and exact normal both-origin readback required; physical iOS/Android and real signed-in acceptance separate. Forge/Explore and Analysis visual proof branches continue independently.
+
 ## EverCraft 2.0 — New Releases (#687, candidate)
 
 - Home #685 is LIVE 1fba452a1, protected gate 50596063663, production verification 50596232318, exact both-origin ordinary mobile/installed-style synthetic browser proof 50596404766. Previous gate fixture and #683 concurrency conflicts were resolved without overwriting the editor.
