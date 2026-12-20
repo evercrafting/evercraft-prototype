@@ -1,4 +1,4 @@
-name: Exact release controls with reconciled marker and strict-loopback fixture
+name: Exact release controls after deterministic isolated missing-print response
 on:
   push:
     branches: [qa/visual-consistency-library]
@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: e2cbb04a1fa39533cb483820046d2d71a5fc7d09
+          ref: 876d123590270d66221ae128916a1b8a7f607b0b
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -29,8 +29,8 @@ jobs:
       - name: Exact candidate and all shell cache constraints
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "e2cbb04a1fa39533cb483820046d2d71a5fc7d09"
-          test "$(git rev-parse HEAD^{tree})" = "731c42a504ad80a47f85ff601eca6ea9cd419edd"
+          test "$(git rev-parse HEAD)" = "876d123590270d66221ae128916a1b8a7f607b0b"
+          test "$(git rev-parse HEAD^{tree})" = "bbdfaeca8aa699320bcdcfa2ad47a96bf2394694"
           node scripts/update-shell-integrity.cjs --check
           node --test tests/legacy-design-ratchet.test.cjs tests/shell-assets.test.cjs tests/installed-shell-index-integrity.test.cjs tests/installed-shell-cache-bounds.test.cjs
       - name: Real release and Home controls plus existing responsiveness and manager
@@ -53,10 +53,14 @@ jobs:
   short-viewport:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [832dfe22008cdbb71940cacb9c8a89ad30b4b32f, 876d123590270d66221ae128916a1b8a7f607b0b]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: e2cbb04a1fa39533cb483820046d2d71a5fc7d09
+          ref: ${{ matrix.ref }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -65,7 +69,14 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1
           "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps chromium webkit
-      - name: Original short-viewport placement and persistence, corrected loopback-only fixture
+      - uses: actions/checkout@v4
+        with:
+          ref: 876d123590270d66221ae128916a1b8a7f607b0b
+          path: qa-fixture
+          persist-credentials: false
+      - name: Preserve exact original expectations and use identical isolated fixture
         run: |
+          set -euo pipefail
+          cp qa-fixture/tests/release-reminder-short-viewport.browser.cjs tests/release-reminder-short-viewport.browser.cjs
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
           timeout -k 10s 300s node tests/release-reminder-short-viewport.browser.cjs
