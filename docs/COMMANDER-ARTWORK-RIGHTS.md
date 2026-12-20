@@ -191,3 +191,69 @@ assets, 24 MiB decoded and 6 MiB encoded while preserving streaming limits,
 monotonic prior bindings and last-good retention. Exact full cards and saved
 foil selections remain on interactive card surfaces; the reviewed art is
 decorative only and carries adjacent artist and Wizards copyright credit.
+
+### Dominaria United showcase renditions — Dec 20, 2026 CT
+
+Resume from the protected 4,361-printing checkpoint. Wizards publishes the
+separate [Dominaria United variant gallery](https://magic.wizards.com/en/news/card-image-gallery/dominaria-united-variants)
+beside the already-reviewed standard product gallery. A bounded supplemental
+gallery allowlist permits those two exact official pages for `dmu`; it does
+not turn the product code or media directory into blanket evidence. Every new
+review row records the official rendered card asset URL, digest, byte count,
+dimensions, printed collector number and artist, plus the exact Scryfall
+print/Oracle/front/illustration and artist.
+
+The official gallery contains both ordinary and foil showcase card renders.
+Collectors 287–327 are the first exact English showcase sequence and expose
+41 distinct illustrations. All 41 official 265×370 PNG card faces were
+visually reviewed and matched to the exact provider full-card render; normalized
+image correlation was 0.735586–0.860647. The separate canonical and stamped
+626×457 provider art bytes are identical for every source. The art renditions
+were reviewed clean: no frame, rules text, watermark, title or other integrated
+overlay is present. The matching 328–368 printings share the same exact Oracle,
+front, illustration and artist and are linked by the compiler rather than
+duplicating assets.
+
+This batch adds 41 reviewed sources and 41 verified identical-print aliases,
+producing **4,443/12,158** covered printings (1,597 exact and 2,846 identical).
+Held remains 3,850, missing identity/front evidence remains 60, and 3,805
+remain unreviewed. The rights registry is 1,869,174 bytes and the generated
+catalog is 1,401,470 bytes. The former 2 MiB catalog ceiling was already
+replaced by the tested 16,000-asset, 24 MiB decoded and 6 MiB encoded fail-closed
+envelope; this candidate remains far below those bounds and retains monotonic
+last-good controls. DMU 369 is a separately localized Phyrexian-language
+printing, and DMU 435/436 are later reprint treatments without matching exact
+official gallery evidence in this batch; all three remain fallback. No
+third-party or crossover scope changes.
+
+### Phyrexia: All Will Be One variant renditions — Dec 20, 2026 CT
+
+Resume from the protected 4,443-printing checkpoint. Wizards publishes the
+separate [Phyrexia: All Will Be One variant gallery](https://magic.wizards.com/en/news/card-image-gallery/phyrexia-all-will-be-one-variants)
+beside the already-reviewed standard product gallery. The registry admits only
+those two bounded official pages for `one`; a shared set code or media folder
+does not establish exact evidence. Each new review row records the official
+rendered card asset URL, digest, byte count, dimensions, printed collector and
+artist, plus the exact Scryfall print/Oracle/front/illustration and artist.
+
+The review admits 37 distinct exact illustration sources: collectors 298, 299,
+301–303, 305–307, 309, 311–312, 315–324, 330–334, 345–346, 349–350, 354,
+356–357, 406–407 and 415–416. All 37 official 744×1039 PNG faces decoded and
+were visually matched to the exact provider render; normalized image
+correlation was 0.723517–0.983251. The separate canonical and provider-stamped
+626×457 art renditions are byte-identical for every source. Batch visual review
+found no card frame, rules text, watermark, title or other integrated overlay
+in the art crops. Thirty further printings share the exact Oracle, front,
+illustration and artist and therefore bind to the reviewed source without
+duplicating assets.
+
+This candidate adds 37 reviewed sources and 30 verified identical-print links,
+producing **4,510/12,158** covered printings (1,634 exact and 2,876 identical).
+Held remains 3,850, missing identity/front evidence remains 60, and 3,738 remain
+unreviewed. The rights registry is 1,928,114 bytes and the generated catalog is
+1,425,383 bytes. The separately tested 16,000-asset, 24 MiB decoded and 6 MiB
+encoded envelope remains the controlling bound and retains monotonic prior
+bindings and last-good rejection. ONE #10 stays unresolved: no exact English
+render for that printing was found in the bounded official variant gallery, so
+nearby Elesh Norn treatments cannot substitute for it. No crossover or other
+third-party scope changes.
