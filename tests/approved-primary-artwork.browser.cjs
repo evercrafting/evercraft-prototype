@@ -3,7 +3,7 @@ const fs=require('node:fs/promises');
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
 const {PNG}=require(process.env.EVERCRAFT_PNGJS||'pngjs');
 const {serveHomeScreen,useLocalLibrary}=require('./support/local-home-screen.cjs');
-const routes={home:['mountain-kingdom','#home-title'],new:['voyager','.magic-screen #cards-title'],cards:['forgotten-realm','#cards-title'],decks:['golden-athenaeum','#deck-library-title .deck-library-label'],tools:['dwarven-citadel','.tools-hero h1']};
+const routes={home:['mountain-kingdom','#home-title'],new:['ancient-multiverse-gateway','.magic-screen #cards-title'],cards:['forgotten-realm','#cards-title'],decks:['golden-athenaeum','#deck-library-title .deck-library-label'],tools:['dwarven-citadel','.tools-hero h1']};
 async function inspect(page,slug,title,width,save){
   await page.locator('.primary-five-banner img').evaluate(im=>im.decode());
   await page.evaluate(async()=>{await document.fonts.ready;await new Promise(requestAnimationFrame)});
