@@ -38,7 +38,7 @@ async function run(browser,device){
         const common={kind:"sample",cmd:["gandalf-the-white"],pr:{},newAt:{},status:"draft",notes:[],tests:[],runs:[],opened:1,created:1,edited:1,target:3};
         const onlymodal={...common,id:"onlymodal",name:"Only spell-faced lands",cards:{"gandalf-the-white":1,[modalA]:1,[modalB]:1}};
         const regular={...common,id:"regular",name:"Regular land",cards:{"gandalf-the-white":1,plains:36}};
-        localStorage.ec5=JSON.stringify({decks:{onlymodal,regular}});
+        localStorage.ec5=JSON.stringify({decks:{onlymodal,regular},prefs:{decklistGroup:"role"}});
       }
     },{modalA,modalB});
     const page=await context.newPage();
@@ -48,20 +48,30 @@ async function run(browser,device){
     const count=()=>land.locator(".c").innerText();
     async function check(ordinary,modal){
       const total=ordinary+modal;
-      const split=ordinary+(ordinary===1?" land":" lands")+" + "+modal+" MDFC"+(modal===1?"":"s");
-      const arithmetic=ordinary+" + "+modal+" MDFC"+(modal===1?"":"s")+" = "+total;
+      const split="Including "+modal+" "+(modal===1?"MDFC":"MDFCs");
+      const wording="· "+total+" including "+(modal===1?"MDFC":"MDFCs");
       const metrics=page.locator("#decklist-stats > div").filter({has:page.getByText("Effective lands",{exact:true})});
       await land.waitFor();
       assert.equal(await count(),modal?"("+ordinary+")":String(ordinary));
       const rail=page.locator('#jump button[data-jump="Land"]');
-      assert.equal(await rail.locator("[data-cnt]").innerText(),modal?arithmetic:String(ordinary));
-      assert.equal(await metrics.locator("dd").first().innerText(),String(total));
+      assert.equal(await rail.locator("[data-cnt]").innerText(),String(total));
+      assert.equal(await metrics.locator(".decklist-effective-count").innerText(),String(total));
+      assert.equal(await page.locator('#jump [data-jump="role-unknown"],#sec-role-unknown').count(),0);
+      if (page.url().endsWith('#/list/onlymodal') && modal > 0) {
+        // Sejiri is an Instant; Emeria is a Sorcery. After removing Sejiri,
+        // the remaining one-card fixture should only have the Sorcery rail.
+        assert.equal(await page.locator('#jump [data-jump="Instant"]').count(),modal>=2?1:0);
+        assert.equal(await page.locator('#jump [data-jump="Sorcery"]').count(),1);
+      }
+      assert.equal(await rail.getAttribute("aria-label"),"Land ("+ordinary+")"+(modal?" · "+total+" including "+modal+" "+(modal===1?"MDFC":"MDFCs"):""));
       if(modal){
-        assert.equal(await heading().innerText(),arithmetic);
-        assert.equal(await metrics.locator(".decklist-stat-note").innerText(),split);
+        assert.equal(await heading().innerText(),wording);
+        assert.equal(await metrics.locator(".decklist-mdfc-inline").innerText(),modal+" "+(modal===1?"MDFC":"MDFCs"));
+        assert.equal(await metrics.locator(".decklist-mdfc-inline").getAttribute("aria-label"),split);
+        assert.ok(await metrics.locator(".decklist-land-total").evaluate(el=>{const a=el.firstElementChild.getBoundingClientRect(),b=el.lastElementChild.getBoundingClientRect();return b.left>=a.right-1&&b.bottom<=a.bottom+1&&el.scrollWidth<=el.clientWidth+1}),"MDFC note sits to the right on the same line");
       }else{
         assert.equal(await heading().count(),0);
-        assert.equal(await metrics.locator(".decklist-stat-note").count(),0);
+        assert.equal(await metrics.locator(".decklist-mdfc-inline").count(),0);
       }
       assert.ok(await rail.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.clientHeight>=44),"Land nav keeps the full count inside its touch target");
       assert.equal(await page.locator("#landnote,#sec-Land .snote,#sec-Tokens .snote").count(),0);
@@ -79,6 +89,7 @@ async function run(browser,device){
     }
     await page.goto(base+"#/list/mdfc");
     await check(36,2);
+    if(process.env.EVERCRAFT_STABILITY_SHOTS){await land.scrollIntoViewIfNeeded();await page.screenshot({path:require("node:path").join(process.env.EVERCRAFT_STABILITY_SHOTS,"land-"+device.replace(/ /g,"-")+".png")})}
     if(process.env.EVERCRAFT_LAND_SHORT)return;
     await remove(modalA,"mdfc");
     await check(36,1);
@@ -100,19 +111,19 @@ async function run(browser,device){
     await page.goto(base+"#/deck/mdfc");
     const overview=page.locator(".overview-key-stats > div").filter({has:page.getByText("Effective lands",{exact:true})});
     assert.equal(await overview.locator("dd").innerText(),"38");
-    assert.equal(await overview.locator("small").innerText(),"36 lands + 2 MDFCs");
+    assert.equal(await overview.locator("small").innerText(),"Including 2 MDFCs");
     await page.goto(base+"#/analysis/onlymodal");
     const analysis=page.locator(".deck-readiness-lands");
     await analysis.waitFor();
-    assert.equal((await analysis.locator("dd").allTextContents()).join("|"),"1|0 lands + 1 MDFC");
+    assert.equal((await analysis.locator("dd").allTextContents()).join("|"),"1|Including 1 MDFC");
     assert.equal(await page.locator(".deck-readiness").getAttribute("data-state"),"draft");
     assert.equal(await page.evaluate(modal=>JSON.parse(localStorage.ec5).decks.onlymodal.cards[modal],modalA),1);
     await page.reload();
     await analysis.waitFor();
-    assert.equal((await analysis.locator("dd").allTextContents()).join("|"),"2|0 lands + 2 MDFCs");
+    assert.equal((await analysis.locator("dd").allTextContents()).join("|"),"2|Including 2 MDFCs");
     await page.goto(base+"#/upgrades/onlymodal");
     await analysis.waitFor();
-    assert.equal((await analysis.locator("dd").allTextContents()).join("|"),"2|0 lands + 2 MDFCs");
+    assert.equal((await analysis.locator("dd").allTextContents()).join("|"),"2|Including 2 MDFCs");
 
     await page.goto(base+"#/list/onlymodal");
     await check(0,2);
@@ -127,9 +138,9 @@ async function run(browser,device){
     await detail.getByRole("button",{name:"Add to Deck",exact:true}).tap();
     assert.equal(await adder.locator("#adcount").textContent(),"4 / 100");
     // The three summaries update while the Add Cards sheet is still open.
-    assert.equal(await page.locator("#decklist-stats .decklist-stat-note").first().textContent(),"0 lands + 3 MDFCs");
-    assert.equal(await heading().textContent(),"0 + 3 MDFCs = 3");
-    assert.equal(await page.locator('[data-cnt="Land"]').textContent(),"0 + 3 MDFCs = 3");
+    assert.equal(await page.locator("#decklist-stats .decklist-mdfc-inline").textContent(),"3 MDFCs");
+    assert.equal(await heading().textContent(),"· 3 including MDFCs");
+    assert.equal(await page.locator('[data-cnt="Land"]').textContent(),"3");
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.onlymodal.cards["test-tactics-test-camp"]),undefined);
     await detail.getByRole("button",{name:"Close card detail"}).tap();
     await adder.getByRole("button",{name:"Back to decklist"}).tap();
@@ -145,10 +156,9 @@ async function run(browser,device){
   const host=base?null:await serveHomeScreen(()=>process.cwd(),{transform:(name,bytes)=>name==="/index.html"?
     bytes.toString().replace(/<link\b[^>]*rel="(?:preconnect|dns-prefetch)"[^>]*>/g,""):bytes});
   if(host)base=host.base;
-  // Deny any external browser request outside the live app origin and
-  // keep proxy traffic entirely on loopback for local-only runs.
-  const proxy=host?{server:"http://127.0.0.1:0",bypass:"127.0.0.1,localhost"}:undefined;
-  const browser=await(wk?webkit.launch({proxy,executablePath:process.env.EC_WEBKIT}):chromium.launch({proxy,executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
+  // The per-context route denies all unrelated origins. Do not use an
+  // invalid proxy port: Chromium treats that as a failed local connection.
+  const browser=await(wk?webkit.launch({executablePath:process.env.EC_WEBKIT}):chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
   try{for(const d of wk||process.env.EVERCRAFT_LAND_SHORT?["iPhone 13"]:["iPhone 13","Pixel 7"])await run(browser,d);}
   finally{await browser.close();await host?.close();}
 })().catch(error=>{console.error(error);process.exitCode=1});
