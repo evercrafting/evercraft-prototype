@@ -6311,3 +6311,54 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
   .home-page:has(>.home-workspace)>:is(#home-new-cards,#home-coming-soon)>section{margin:0}
   .home-page:has(>.home-workspace)>:is(.instlink,.evercraft-footer-panel,.home-all-decks){grid-column:1/-1}
 }
+
+/* EverCraft 2.0 · New Releases. Existing source data, original page and set
+   illustrations, reminder controls and card viewer stay on their current paths. */
+.magic-release-workspace{--release-inset:clamp(12px,3vw,24px);--release-gap:12px}
+.magic-release-workspace>.cards-surface{padding-inline:var(--release-inset)}
+.magic-release-workspace .magic-toolbar{min-width:0}
+.magic-release-workspace .magic-toolbar .magic-masthead{padding:0;margin:0}
+.magic-release-workspace .magic-toolbar .search{min-height:48px;border-radius:14px}
+.magic-release-workspace .magic-toolbar .cxbar{margin:8px 0 0}
+.magic-release-workspace .magic-toolbar .magic-tabs{padding:3px;gap:3px}
+.magic-release-workspace .magic-toolbar .magic-tabs a{border-radius:10px;min-block-size:44px;white-space:normal;text-align:center;line-height:1.2;padding:4px 6px}
+.magic-release-workspace #cres{min-width:0;padding-top:10px}
+.magic-release-workspace #cres>.magic-feature{margin:0 0 16px;background:var(--bg2);border-radius:16px}
+.magic-release-workspace #cres>.magic-feature .magic-feature-copy{display:grid;align-content:start;gap:5px;padding:12px}
+.magic-release-workspace #cres>.magic-feature .magic-feature-copy h3{font-size:clamp(21px,5.25vw,30px);line-height:1.14;margin:0;font-weight:680;letter-spacing:-.025em}
+.magic-release-workspace #cres>.magic-feature .magic-feature-copy .magic-kicker{font-size:11px;letter-spacing:.06em;color:var(--muted)}
+.magic-release-workspace #cres>.magic-feature .magic-feature-product{min-height:44px;width:fit-content;color:var(--text);font-size:13px}
+.magic-release-workspace #cres>.magic-feature .magic-feature-date{align-items:center;gap:8px;color:var(--text);font-variant-numeric:tabular-nums}
+.magic-release-workspace #cres>.magic-feature .magic-feature-date [data-magic-countdown]:not([hidden]){padding:7px 10px;display:inline-flex;align-items:center;border-radius:999px;border:1px solid color-mix(in srgb,var(--ec-state-success) 36%,transparent);background:color-mix(in srgb,var(--ec-state-success) 9%,transparent);font-size:13px}
+.magic-release-workspace #cres>.magic-feature .magic-feature-date [data-magic-countdown][hidden]{display:none}
+.magic-release-workspace #cres>.magic-feature>.release-product-actions{padding:0 12px 10px;gap:8px;border:0;margin:0}
+.magic-release-workspace #cres :is(.magic-preview-group-heading,.magic-product-group>.vh2,.magic-lair-series>h3){color:var(--text)}
+.magic-release-workspace #cres .magic-preview-heading>.magic-section-title{font-size:var(--ec-type-section);font-weight:var(--ec-type-section-weight);color:var(--text)}
+.magic-release-workspace #cres .magic-preview-group{margin-block:12px 18px}
+.magic-release-workspace #cres .magic-preview-group-heading{gap:7px;margin:0 0 9px}
+.magic-release-workspace #cres .magic-preview-group-heading h3{font-size:15px;font-weight:630}
+.magic-release-workspace #cres :is(.magic-preview-results,.magic-printing-results).directory-grid{gap:12px 10px;max-inline-size:none}
+@media(max-width:359px){
+  .magic-release-workspace #cres :is(.magic-preview-results,.magic-printing-results).directory-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:650px){
+  body.chrome #app:has(>main.magic-release-workspace){max-width:min(100%,1120px)}
+  .magic-release-workspace{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-content:start;align-items:start;gap:16px}
+  .magic-release-workspace>.primary-five-banner{grid-column:1;grid-row:1;width:100%}
+  .magic-release-workspace>.cards-surface{display:contents}
+  .magic-release-workspace>.cards-surface::before,.magic-release-workspace>.cards-surface::after{display:none}
+  .magic-release-workspace .magic-toolbar{grid-column:2;grid-row:1;align-self:stretch;display:grid;align-content:center;position:relative;isolation:isolate;padding:16px var(--release-inset) 16px 10px;overflow:hidden}
+  .magic-release-workspace .magic-toolbar::before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(0deg,var(--bg),transparent 76%),linear-gradient(90deg,rgba(var(--bg-rgb),.78),rgba(var(--bg-rgb),.22)),url("img/magic-eclipse.webp") 86% top/cover no-repeat;pointer-events:none}
+  .magic-release-workspace #cres{grid-column:1/-1;grid-row:2;padding:0 var(--release-inset);width:100%}
+  .magic-release-workspace #cres>.magic-expansion-feature.has-expansion-art{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);grid-template-rows:auto auto;gap:0;align-content:center;align-items:center}
+  .magic-release-workspace #cres>.magic-expansion-feature .magic-expansion-hero{grid-column:1;grid-row:1/3;align-self:stretch;border-inline-end:1px solid var(--line)}
+  .magic-release-workspace #cres>.magic-expansion-feature .magic-expansion-hero img{height:auto;object-fit:contain;aspect-ratio:16/9}
+  .magic-release-workspace #cres>.magic-expansion-feature .magic-feature-copy{grid-column:2;grid-row:1;align-self:end;padding:16px}
+  .magic-release-workspace #cres>.magic-expansion-feature>.release-product-actions{grid-column:2;grid-row:2;align-self:start;padding:0 16px 12px}
+  .magic-release-workspace #cres :is(.magic-preview-results,.magic-printing-results).directory-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 12px}
+  .magic-release-workspace #cres .magic-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+}
+@media(min-width:1000px){
+  .magic-release-workspace #cres :is(.magic-preview-results,.magic-printing-results).directory-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .magic-release-workspace #cres .magic-product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
