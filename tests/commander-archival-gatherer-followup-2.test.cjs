@@ -215,7 +215,7 @@ const frameReceipts=[
     "printing": "lgn/47",
     "rejectedRendition": "https://cards.scryfall.io/art/front/e/3/e3be21c3-9b83-430b-be0a-792de9a680e3.webp",
     "rejectedSha256": "5cac6b23aee0d0dc593fb3929ed196b290f1f38cac4ead2937ff7971ad7368be",
-    "boundCleanKey": null
+    "boundCleanKey": "7bf0e628-06b5-4e12-a526-a2bce08844f2:front:e90195a4-7efd-43c3-8242-712df38e107a"
   },
   {
     "id": "5f7045c1-839b-4cc7-a97d-c098edcd770c",
@@ -285,13 +285,13 @@ const expected={
   "rows": 113,
   "bindings": 235,
   "coverage": {
-    "approvedExact": 2753,
-    "approvedIdentical": 4279,
+    "approvedExact": 2827,
+    "approvedIdentical": 4320,
     "eligiblePrintings": 12158,
     "held": 3850,
     "missing": 60,
     "uniqueIllustrations": 6087,
-    "unreviewed": 1216
+    "unreviewed": 1101
   },
   "sets": {
     "ala": 1,
@@ -349,7 +349,7 @@ const expected={
     "znc": 2
   },
   "digest": "1763ac160ad80bdffb9bece2f533a5677a381f661ad03bccffa36d51dee4040d",
-  "frameAliases": 3
+  "frameAliases": 4
 };
 test("new exact publisher-evidenced originals resolve only their exact printing and identical illustration aliases",()=>{
   const indexed=new Map(registry.reviewedAssets.map(r=>[r.sourcePrintId,r]));
