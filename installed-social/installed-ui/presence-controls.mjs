@@ -34,13 +34,73 @@ export function mountPeerPresence({host,peer,source,session}){
  return done;
 }
 export function mountOwnPresence({document:doc,statusSource}){
- let mounted;
+ let mounted, headerDisplay;
+ // The shared header link remains the existing profile-navigation target.
+ // These passive marks subscribe to the exact same session source as the
+ // profile status chooser, never a second connection or preference store.
+ function paintGlyph(glyph,state){
+   if(mode(state))glyph.dataset.state=state;else delete glyph.dataset.state;
+ }
+ function paintHeader(display,state){
+   if(headerDisplay!==display)return;
+   display.state=mode(state)?state:undefined;
+   for(const [link,glyph] of display.links){
+     paintGlyph(glyph,display.state);
+     if(display.state)link.setAttribute('aria-description','Status: '+labels[display.state]);
+     else link.removeAttribute('aria-description');
+   }
+ }
+ function detachHeaderLink(link,glyph){
+   glyph.remove();link.removeAttribute('aria-description');
+ }
+ function clearHeader(display){
+   if(!display)return;
+   display.detachAvailable?.();display.detachSelf?.();
+   for(const [link,glyph] of display.links)detachHeaderLink(link,glyph);
+   display.links.clear();
+   display.own.session.signal.removeEventListener('abort',display.abort);
+   if(headerDisplay===display)headerDisplay=null;
+ }
+ function syncHeader(own,links){
+   if(headerDisplay?.own!==own){
+     clearHeader(headerDisplay);
+     if(own?.source&&!own.session.signal.aborted){
+       const display={own,links:new Map(),available:false,state:undefined};
+       headerDisplay=display;
+       display.abort=()=>clearHeader(display);
+       own.session.signal.addEventListener('abort',display.abort,{once:true});
+       display.detachAvailable=own.source.subscribeAvailability(on=>{
+         if(headerDisplay!==display)return;
+         display.available=on;
+         if(!on)paintHeader(display,undefined);
+       });
+       display.detachSelf=own.source.subscribeSelf(value=>{
+         if(headerDisplay===display&&display.available&&own.session.isCurrent())paintHeader(display,value?.effective);
+       });
+     }
+   }
+   const display=headerDisplay;
+   if(!display||!own?.session.isCurrent())return;
+   for(const [link,glyph] of display.links){
+     if(!links.includes(link)||!glyph.isConnected||glyph.parentElement!==link){
+       detachHeaderLink(link,glyph);display.links.delete(link);
+     }
+   }
+   for(const link of links)if(!display.links.has(link)){
+     const glyph=el(doc,'span','',link,{class:'ec-presence-symbol ec-header-presence','aria-hidden':'true','data-ec-header-presence':''});
+     display.links.set(link,glyph);
+     paintGlyph(glyph,display.state);
+     if(display.state)link.setAttribute('aria-description','Status: '+labels[display.state]);
+   }
+ }
  function refresh(){
   const host=doc.querySelector('.profile-portrait');
-  const own=host?statusSource():null;
+  const links=[...doc.querySelectorAll('.bar .avbtn[href="#/profile"]')];
+  const own=host||links.length?statusSource():null;
+  syncHeader(own,links);
   if(mounted?.host===host&&mounted.own===own)return;
   mounted?.detach?.();mounted?.button.remove();mounted=null;
-  if(!own?.source||own.session.signal.aborted)return;
+  if(!host||!own?.source||own.session.signal.aborted)return;
   const {session,source}=own;
   const button=el(doc,'button','',host,{type:'button',class:'ec-own-presence',
     'data-ec-presence-trigger':'','aria-label':'Set your status','aria-haspopup':'dialog'});
@@ -49,8 +109,8 @@ export function mountOwnPresence({document:doc,statusSource}){
   mounted={host,own,button};
   let available=false, openSheet, preference;
   const paint=state=>{
-    if(mode(state)){button.dataset.state=state;glyph.dataset.state=state;}
-    else{delete button.dataset.state;delete glyph.dataset.state;}
+    if(mode(state))button.dataset.state=state;else delete button.dataset.state;
+    paintGlyph(glyph,state);
   };
   const detachAvailable=source.subscribeAvailability(on=>{
     available=on;
@@ -101,7 +161,7 @@ export function mountOwnPresence({document:doc,statusSource}){
           const updated=await source.setSelf(value)==='saved'&&await source.readSelf();
           const saved=updated?.state===value;
           if(!live())return;
-          if(saved){preference=updated.state;paint(updated.effective);close();}
+          if(saved){preference=updated.state;paint(updated.effective);if(headerDisplay?.own===own)paintHeader(headerDisplay,updated.effective);close();}
           else{issue.textContent='Couldn’t confirm the change. Try again.';busy=false;rows.forEach(r=>r.disabled=false);}
         });
       }
