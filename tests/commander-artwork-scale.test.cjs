@@ -6,9 +6,15 @@ const {gzipSync}=require("node:zlib");
 
 const root=path.join(__dirname,"..");
 const registry=JSON.parse(fs.readFileSync(path.join(root,"data/commander-artwork-rights.json"),"utf8"));
-const template=registry.reviewedAssets[0];
+const largest=registry.reviewedAssets.reduce((candidate,row)=>
+  JSON.stringify(row).length>JSON.stringify(candidate).length?row:candidate);
+const template={...largest,publisherEntryId:"7FhFTj7NX037sKy6j88aUi",
+  publisherAssetUrl:"https://media.wizards.com/2026/example/product/en_exact-rendition.webp",
+  publisherCollectorNumber:"12345",publisherArtist:largest.artist,
+  publisherEvidenceKind:"contentful-entry",publisherAssetContentType:"image/webp",
+  publisherAssetBytes:999999,publisherAssetSha256:"f".repeat(64)};
 const count=16000;
-const decodedLimit=20*1024*1024,encodedLimit=6*1024*1024;
+const decodedLimit=24*1024*1024,encodedLimit=6*1024*1024;
 const uid=n=>n.toString(16).padStart(8,"0")+"-0000-4000-8000-"+n.toString(16).padStart(12,"0");
 
 test("the bounded transport envelope holds the complete-roster reserve",()=>{
