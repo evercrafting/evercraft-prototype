@@ -1,8 +1,14 @@
 ## EverCraft 2.0 Social — live exact username discovery (#686 candidate)
 
-- Independent slice from current Home/Library/Status/New Releases shell: debounced verified exact username matching while typing, explicit QR/code/link lookup, abort and stale-generation protection, no duplicate submit, no automatic friend request. The current protected contract does not provide privacy-reviewed prefix discovery. Preserve existing request and status behavior; no Worker, schema or feature-gate change.
-- Existing conversation hub and voice work remain in #386; carry discovery and the current released presence into that candidate. Shared pins/text edits remain paired with the existing guarded service candidate; do not enable without protected paired acceptance.
-- Prior exact #685-based candidate: 24/24 local and hosted mobile username onboarding 50596560061 PASS both iPhone 13 and Pixel 7 Chromium profiles. Reconciled #687 shared shell retains the new New Releases code and needs exact-candidate checks. No physical or authenticated acceptance claimed.
+- Independent slice from current Home/Library/Status/New Releases/Cards shell: debounced verified exact username matching while typing, explicit QR/code/link lookup, abort and stale-generation protection, no duplicate submit, no automatic friend request. The current protected contract does not provide privacy-reviewed prefix discovery. Preserve existing request and status behavior; no Worker, schema or feature-gate change.
+- Existing conversation hub and voice work remains in #386; carry discovery and current released presence into that candidate. Shared pins/text edits remain paired with existing guarded service candidate; do not enable without protected paired acceptance.
+- Exact #685 and #687-based candidates passed local 24/24 and hosted iPhone 13/Pixel 7 Chromium journeys (50596560061, 50596957790). Main advanced during release gate evaluation; current #689 shared shell retains Cards and Commander Discovery. Exact candidate/rollback and authenticated live verification remain pending; no physical/production acceptance claimed.
+
+## EverCraft 2.0 — Cards / Commander Discovery (candidate)
+
+- New Releases #687 LIVE 00da5380, protected gate 50596637803, production 50596850000, both normal-origin readback 50596993736 PASS. Original verified release artwork, countdown, reminder management and progressive grid preserved.
+- Cards and single canonical Commander Discovery: keep original Forgotten Realm cinematic illustration, distinct Cards vs Commanders workspaces, adaptive grids and full-width tablet/desktop; use existing upcoming/current/printing and high-potential/hidden-gem/new/all curated content, no new rankings or claimed popularity. Exact two-engine candidate browser proof 50596508689 PASS all 10 responsive profiles plus original artwork tests. Screenshots reviewed; fixed prior narrow desktop column and clipped tabs. No new analysis policy, data model, or storage changes.
+- Protected release and exact normal both-origin readback required; physical iOS/Android and real signed-in acceptance separate. Forge/Explore and Analysis visual proof branches continue independently.
 
 ## EverCraft 2.0 — New Releases (#687, candidate)
 
