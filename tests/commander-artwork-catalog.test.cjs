@@ -190,7 +190,13 @@ test("an older fail-closed worker can recover only the immutable digest-pinned p
   }});
   await assert.rejects(tampered.fetchPackage("data/commander-artwork.json?v=new",authority,digest),
     /integrity mismatch/);
-  assert.match(r.authorityBase,/\/87b94fc65e17b53eb4ff883bfa63f362465bb393\/data\/$/);
+  assert.equal(r.authorityBase,"https://raw.githubusercontent.com/evercrafting/evercraft-prototype/a391f7877110ed3ea3a66563db0f250af1b52d98/data/");
+  for(const name of ["commander-artwork-rights","commander-artwork"]){
+    const bytes=fs.readFileSync(path.join(__dirname,"..","data",name+".json"));
+    const hex=createHash("sha256").update(bytes).digest("hex"),sri=createHash("sha256").update(bytes).digest("base64");
+    assert.ok(code.includes(`data/${name}.json?v=commander-art-v1-${hex.slice(0,24)}`),"local bootstrap URL must pin current package bytes");
+    assert.ok(code.includes(`"${sri}"`),"local and immutable fallback must verify the same exact bytes");
+  }
 });
 
 test("a corrected pinned package cannot resurrect earlier framed artwork from the persistent catalog",()=>{
