@@ -99,6 +99,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
   let friendReturn = null;
   const panelFor = detail => detail?.fromAlert || detail?.panel==='requests' ? 'requests' :
     detail?.panel==='request-settings' ? 'request-settings' :
+    detail?.panel==='blocked' ? 'blocked' :
     detail?.panel==='add' || typeof detail==='string' ? 'add' : null;
   const socialRoute = /^#\/account-(profile|friends|messages|inbox)(?:\/sign-in-failed)?$/;
   const safeRoute = route => /^#\/[\w][^\s]*$/.test(route||'')&&!route.startsWith('#/account-') ? route : '#/home';
@@ -408,6 +409,29 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         sectionIcon(control,action==='accept' ? 'requestCheck' : 'requestClose');
       }
     }
+    if(options.allowBlock && person.relationship!=='self'){
+      const progress=node('span','',parent,{class:'social-action-state',role:'status'});
+      const control=button('Block',parent,async()=>{
+        if(writeBusy||control.disabled)return;
+        const label=person.display_name||'this player';
+        if(!window.confirm('Block '+label+'? This removes the friendship and hides profiles and messages in both directions.'))return;
+        const started=request;
+        writeBusy=true;control.disabled=true;control.setAttribute('aria-busy','true');control.textContent='Blocking…';
+        try{
+          await api('/api/home-screen/social',{operation:'block',peer:person.id,blocked:true},started?.signal);
+          if(request!==started||started?.signal.aborted)return;
+          window.dispatchEvent(new Event('evercraft:social-action-saved'));
+          progress.textContent='Blocked.';
+          await open('friends');
+        }catch(error){
+          if(request!==started||started?.signal.aborted)return;
+          control.disabled=false;control.removeAttribute('aria-busy');control.textContent='Block';
+          progress.textContent=error.status===401?'Sign back in to resume.':error.status===403?'Blocking is unavailable for this account.':'Couldn’t confirm the block. Try again.';
+        }finally{writeBusy=false;}
+      });
+      control.classList.add('social-danger');
+      control.setAttribute('aria-label','Block '+person.display_name);
+    }
   }
   async function showProfile(peer) {
     const profile = peer && !coverage.peerProfile
@@ -425,7 +449,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     node('h3', profile.display_name, identity);
     if (profile.handle) node('p', '@' + profile.handle, identity, { class: 'social-copy' });
     if (profile.bio) node('p', profile.bio, card, { class: 'social-bio' });
-    if (profile.relationship !== 'self') { renderActions(profile, card, { allowRemove: true }); return; }
+    if (profile.relationship !== 'self') { renderActions(profile, card, { allowRemove: true, allowBlock: coverage.blockPrivacy }); return; }
     button('Edit Profile',card,()=>{
       closeSocial();
       location.hash='#/profile/edit';
@@ -773,17 +797,55 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       }
     });
   }
+  async function showBlockedPeople(){
+    const viewing=request;
+    const card=node('section',null,content,{class:'social-card social-friend-group social-blocked-people'});
+    node('h3','Blocked players',card);
+    node('p','Blocked players cannot find your profile, send requests, or open your direct conversation.',card,{class:'social-copy'});
+    const rows=node('div',null,card);
+    const people=await query('blocks');
+    viewing.signal.throwIfAborted();
+    list(Array.isArray(people)?people:[],rows,(person,row)=>{
+      node('span',initials(person.display_name),row,{class:'social-avatar social-avatar-small','aria-hidden':'true'});
+      const identity=node('span',null,row,{class:'social-person'});
+      node('strong',person.display_name,identity);
+      if(person.handle)node('span','@'+person.handle,identity,{class:'chat-handle'});
+      const state=node('span','',row,{class:'social-action-state',role:'status'});
+      const control=button('Unblock',row,async()=>{
+        if(writeBusy||control.disabled)return;
+        writeBusy=true;control.disabled=true;control.setAttribute('aria-busy','true');control.textContent='Unblocking…';
+        try{
+          await api('/api/home-screen/social',{operation:'block',peer:person.peer,blocked:false},viewing.signal);
+          viewing.signal.throwIfAborted();
+          window.dispatchEvent(new Event('evercraft:social-action-saved'));
+          state.textContent='Unblocked. Add them again to reconnect.';
+          const listRoot=row.parentElement;
+          row.remove();
+          if(listRoot&&!listRoot.children.length){
+            listRoot.remove();
+            node('p','No blocked players.',rows,{class:'social-copy'});
+          }
+        }catch(error){
+          if(viewing.signal.aborted)return;
+          control.disabled=false;control.removeAttribute('aria-busy');control.textContent='Unblock';
+          state.textContent=error.status===401?'Sign back in to resume.':'Couldn’t confirm the change. Try again.';
+        }finally{writeBusy=false;}
+      });
+    },'No blocked players.');
+  }
   async function showFriends(detail) {
     const viewing = request;
     const panel = panelFor(detail);
     if(panel==='add')return showAddFriend(detail);
     if(panel==='request-settings')return showFriendRequestSettings();
-    let friendFilter, addButton, requestsButton;
+    if(panel==='blocked')return showBlockedPeople();
+    let friendFilter, addButton, requestsButton, blockedButton;
     if(!panel){
       const links=node('div',null,content,{class:'social-friend-destinations'});
       if(coverage.friendLookup || coverage.friendCode)
         addButton=button('Add a friend',links,()=>openFriendPanel('add',friendFilter));
       requestsButton=button('Requests',links,()=>openFriendPanel('requests',friendFilter));
+      if(coverage.blockPrivacy)blockedButton=button('Blocked',links,()=>openFriendPanel('blocked',friendFilter));
     }
     const people = await readOverview('friends');
     viewing.signal.throwIfAborted();
@@ -885,7 +947,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       });
     }
     if(restored){
-      const target=restored.panel==='add' ? addButton : requestsButton;
+      const target=restored.panel==='add' ? addButton : restored.panel==='blocked' ? blockedButton : requestsButton;
       requestAnimationFrame(()=>{
         if(viewing.signal.aborted || !dialog.open || !target?.isConnected)return;
         scrollbox.scrollTop=restored.y;
@@ -2222,12 +2284,41 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     }else slideOutSocial();
   }
   exitButton.addEventListener('click',exitCurrent);
+  const startsOnControl=target=>target.closest('input,textarea,[contenteditable],button,a,select,[data-actions]');
+  const finishEdgeGesture=start=> {
+    const dx=start.lastX-start.x,dy=start.lastY-start.y;
+    if(dx<72||Math.abs(dy)>dx*.45)return false;
+    edgeTouch=null;
+    exitCurrent();
+    return true;
+  };
+  let edgePointer=null;
+  dialog.addEventListener('pointerdown',event=>{
+    edgePointer=event.pointerType==='touch'&&event.isPrimary&&event.clientX<=24&&!startsOnControl(event.target)?
+      {id:event.pointerId,x:event.clientX,y:event.clientY,lastX:event.clientX,lastY:event.clientY}:null;
+  },{passive:true});
+  dialog.addEventListener('pointermove',event=>{
+    if(edgePointer?.id===event.pointerId){edgePointer.lastX=event.clientX;edgePointer.lastY=event.clientY;}
+  },{passive:true});
+  dialog.addEventListener('pointercancel',event=>{if(edgePointer?.id===event.pointerId)edgePointer=null},{passive:true});
+  dialog.addEventListener('pointerup',event=>{
+    if(edgePointer?.id!==event.pointerId||!dialog.open)return;
+    edgePointer.lastX=event.clientX;edgePointer.lastY=event.clientY;
+    const start=edgePointer;
+    edgePointer=null;
+    finishEdgeGesture(start);
+  },{passive:true});
   let edgeTouch=null;
   dialog.addEventListener('touchstart',event=>{
     const touch=event.touches[0];
     edgeTouch=event.touches.length===1&&touch.clientX<=24&&
-      !event.target.closest('input,textarea,[contenteditable],button,a,select,[data-actions]')?
+      !startsOnControl(event.target)?
       {id:touch.identifier,x:touch.clientX,y:touch.clientY}:null;
+  },{passive:true});
+  dialog.addEventListener('touchmove',event=>{
+    if(!edgeTouch||event.touches.length!==1)return;
+    const touch=Array.from(event.touches).find(touch=>touch.identifier===edgeTouch.id);
+    if(touch){edgeTouch.lastX=touch.clientX;edgeTouch.lastY=touch.clientY;}
   },{passive:true});
   dialog.addEventListener('touchcancel',()=>{edgeTouch=null},{passive:true});
   dialog.addEventListener('touchend',event=>{
@@ -2235,11 +2326,11 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     edgeTouch=null;
     if(!start||event.touches.length||!dialog.open)return;
     const touch=Array.from(event.changedTouches).find(touch=>touch.identifier===start.id);
-    if(!touch)return;
-    const dx=touch.clientX-start.x,dy=touch.clientY-start.y;
-    if(dx<72||Math.abs(dy)>dx*.45)return;
+    const endX=touch?.clientX??start.lastX??start.x;
+    const endY=touch?.clientY??start.lastY??start.y;
+    start.lastX=endX;start.lastY=endY;
+    if(!finishEdgeGesture(start))return;
     if(event.cancelable)event.preventDefault();
-    exitCurrent();
   },{passive:false});
   dialog.addEventListener('cancel',event=>{event.preventDefault();exitCurrent();});
   dialog.addEventListener('close', () => {
