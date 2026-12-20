@@ -16,19 +16,40 @@ async function pins(dir){
  assert.notEqual(old.version,next.version,"A CSS-only release still requires a distinct cached shell");
  assert.notEqual(old.css,next.css,"A CSS-only release requires a distinct stylesheet pin");
  assert.notEqual(old.hash,next.hash);
- let dir=previous,ctx;
- const host=await serveHomeScreen(()=>dir),profile=await fs.mkdtemp(path.join(os.tmpdir(),"ec-frame-adoption-"));
+ let dir=previous,ctx,disconnected=false;
+ const host=await serveHomeScreen(()=>dir,{connection:()=>disconnected?"offline":"online"}),profile=await fs.mkdtemp(path.join(os.tmpdir(),"ec-frame-adoption-"));
  const browser=wk?webkit:chromium;
  const snapshot=page=>page.evaluate(()=>{const a=JSON.parse(localStorage.ec5),d=a.decks["warm-frame-qa"];return {name:d.name,cards:d.cards,cmd:d.cmd,pr:d.pr,notes:d.notes,budget:a.prefs.budget}});
- const loaded=page=>page.evaluate(async()=>{
+ const loaded=async page=>{
+  const result=await page.evaluate(async()=>{
   const reg=await navigator.serviceWorker.getRegistration(),controller=navigator.serviceWorker.controller;
   let version=null;
   if(controller)version=await new Promise(resolve=>{const c=new MessageChannel(),timer=setTimeout(()=>{c.port1.close();resolve(null)},1000);c.port1.onmessage=e=>{clearTimeout(timer);c.port1.close();resolve(e.data)};controller.postMessage({type:"shell-version"},[c.port2])});
   const css=document.querySelector('link[href^="styles.css?v="]')?.getAttribute("href"),meta=document.querySelector('meta[name="evercraft-shell-version"]')?.content;
-  let digest=null;
-  if(version&&css){const cache=await caches.open(version),r=await cache.match(css);if(r){const bytes=await crypto.subtle.digest("SHA-256",await r.arrayBuffer());digest=Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,"0")).join("")}}
-  return {version,meta,css,digest,waiting:reg?.waiting?.state,installing:reg?.installing?.state};
- });
+  let digest=null,cacheEntries=0;
+  if(version&&css){
+    const cache=await caches.open(version),keys=await cache.keys();cacheEntries=keys.length;
+    const href=new URL(css,location.href).href;
+    const key=keys.find(req=>req.url===href);
+    const r=await cache.match(key||href);
+    if(r){const bytes=await crypto.subtle.digest("SHA-256",await r.arrayBuffer());digest=Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,"0")).join("")}
+  }
+  return {version,meta,css,digest,cacheEntries,waiting:reg?.waiting?.state,installing:reg?.installing?.state};
+  });
+  if(result.version&&result.css&&!result.digest){
+    // WebKit's page CacheStorage may not expose the same worker-owned
+    // entries to the window. Verify the exact bytes through its controlling
+    // worker with the loopback server deliberately offline; network cannot
+    // supply the stylesheet. Do not accept a successful online fetch.
+    disconnected=true;
+    try{result.digest=await page.evaluate(async css=>{
+      try{const r=await fetch(new URL(css,location.href),{signal:AbortSignal.timeout(3000),cache:"no-store"});
+        if(!r.ok)return null;const b=await crypto.subtle.digest("SHA-256",await r.arrayBuffer());return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,"0")).join("");
+      }catch{return null}
+    },result.css)}finally{disconnected=false}
+  }
+  return result;
+ };
  async function launch(){
   ctx=await browser.launchPersistentContext(profile,{...devices[wk?"iPhone 13":"Pixel 7"],viewport:{width:390,height:844},reducedMotion:"reduce",
    ...(wk?{proxy:{server:"http://127.0.0.1:9",bypass:"127.0.0.1,localhost"}}:{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"]})});
