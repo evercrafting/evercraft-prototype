@@ -1,3 +1,8 @@
+## 2026-12-20 16:45 UTC — WebKit synthetic catalog CORS correction (draft only)
+
+- Exact c095faaa36b5ac27184edfbbedd10a52b42590be run 50651910422 job 156295147326: 99/99 unit PASS, Chromium and WebKit IDB/lifecycle PASS; complete actual classic Chromium journey PASS including preference UI, offline and quota, review, actual reload and withdrawal. Classic WebKit reached final page-error assertion after all functional assertions, but recorded a rejected cross-origin catalog GET for a bundled guest deck price (fixture abort). Do not count WebKit as PASS.
+- Synthetic catalog now returns its known exact printings for UUID or set/collector/language lookups, or CORS-enabled HTTP 404 for missing GETs rather than an artificial access-control failure. Retains zero page-error assertion; no production source change, no live API access, no fabricated printing. 99/99 local Node PASS and syntax PASS. Isolated browser rerun required.
+
 ## 2026-12-20 16:42 UTC — preference UI browser fixture route correction (draft only)
 
 - Exact 0d450f4f2eb1505a2c5713cdb0109c2c68310858 run 50651460212 job 156293733056: unit step PASS (99/99); real Chromium and WebKit IDB/lifecycle PASS including preferences. Classic Chromium exercised all visible preference edit/quota/offline/conflict and existing deck/consent paths, then timed out at line 406 because the prior retired document was on Account settings and the test reloaded that hash while waiting for Library. Classic journey not certified; classic WebKit did not run.

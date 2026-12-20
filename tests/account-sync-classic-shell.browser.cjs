@@ -25,8 +25,13 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     await ctx.route('**/*',async route=>{
       const url=new URL(route.request().url());
       if(url.origin==='https://api.scryfall.com'&&route.request().method()==='GET'){
-        const exact=printings.find(row=>url.pathname==='/cards/'+row.id);
+        const exact=printings.find(row=>url.pathname==='/cards/'+row.id||url.pathname==='/cards/'+row.set+'/'+row.collector_number||url.pathname==='/cards/'+row.set+'/'+row.collector_number+'/'+row.lang);
         if(exact)return route.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(exact)});
+        // Model an unavailable, CORS-enabled catalog item rather than a
+        // blocked cross-origin request. Fresh guest boot may request bundled
+        // deck prices before the protected account fixture seals the shell.
+        // No made-up printing, live API traffic or ignored page errors.
+        return route.fulfill({status:404,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({object:'error',status:404,code:'not_found',details:'Not in synthetic catalog'})});
       }
       if(url.origin!==origin||route.request().method()!=='GET')return route.abort();
       const file=path.resolve(root,'.'+(url.pathname==='/'?'/index.html':decodeURIComponent(url.pathname)));
