@@ -1,3 +1,7 @@
+## Shared visual consistency — import review, public invitation and guest entry (draft)
+
+- Actual complete route before/after 50690115794 six jobs PASS (Chromium/WebKit import, manual invite, Overview, with preserved exact behavior) and 50690612718 two jobs PASS (signed-out provider fixture, 320/390/667/1440, guest selection, unchanged Google/Discord colors and legacy saved deck). Inspect actual screenshots; neutral ordinary utility states and review material, native 44px disclosure targets and quiet card-role row separators; preserve semantic actions, errors, branding and all other route behavior. The draft stacks on Playtest/deck sheets; retarget only after protected integration and live proof. Exact product tests and gate/live pending.
+
 ## Shared visual consistency — Playtest & deck sheet controls (draft)
 
 - Both Chromium and WebKit before/after actual route previews passed on 320/390/667/1440 in workflow 50688058674. The original Playtest action and deck export/copy/share/motion suites passed using isolated fixture access; no real account or deck mutation. Existing card geometry, selected card outlines, destructive grouping, read-only export preview and share behavior preserved. The draft is stacked on the populated-controls candidate; reconcile exact current main after that candidate releases. Exact product tree d11383d68c98e0be14f14347585486175838a5f8 four jobs PASS 50688751971. Reconciled against protected #760 merge; exact reconciled tests and gate/live remain pending.
