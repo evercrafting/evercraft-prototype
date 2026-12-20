@@ -24,7 +24,7 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
   const page=await context.newPage();page.setDefaultTimeout(18000);
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
   await page.goto(host.base+"#/list/gisa");
-  await page.getByRole("button",{name:"Add Cards",exact:true}).waitFor();
+  await page.getByRole("button",{name:"Decklist options",exact:true}).waitFor();
   await page.evaluate(()=>{
    const state=JSON.parse(localStorage.ec5),template=state.decks.gisa;
    for(let i=0;i<36;i++){
@@ -36,7 +36,7 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
   await page.goto(host.base+"?responsive-fixture#/decks");
   const screen=page.locator("main.decks-screen"),first=page.locator("#dlist .library-cover").first(),search=page.getByRole("searchbox",{name:"Search decks"});
   await first.waitFor();await page.locator(".library-original-art img").evaluate(el=>el.decode());await page.evaluate(()=>document.fonts.ready);
-  const defaultMode=width>=650?"gallery":"list";
+  const defaultMode="gallery";
   assert.equal(await screen.getAttribute("data-library-layout"),defaultMode);
   const initialHistory=await page.evaluate(()=>history.length);
   const firstNode=await first.elementHandle(),artSrc=await first.locator(".deck-tile-art img:not([hidden])").first().getAttribute("src");
@@ -53,14 +53,19 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
     const title=tile.querySelector("h2"),range=document.createRange();range.selectNodeContents(title);const text=range.getBoundingClientRect(),meta=box(tile.querySelector(".dt-meta"));
     const overlap=(x,y)=>x.left<y.right-1&&x.right>y.left+1&&x.top<y.bottom-1&&x.bottom>y.top+1;
     return {columns:getComputedStyle(root.querySelector("#dlist")).gridTemplateColumns.split(" ").length,
-      screenWidth:r.width,titleClamped:getComputedStyle(tile.querySelector("h2")).webkitLineClamp!=="none"&&getComputedStyle(tile.querySelector("h2")).webkitLineClamp!=="",artTitleOverlap:overlap(a,t),menuTitleOverlap:overlap(m,box(tile.querySelector("h2"))),
+      radius:getComputedStyle(tile).borderTopLeftRadius, titleSize:getComputedStyle(title).fontSize, weight:getComputedStyle(title).fontWeight, artWidth:a.width, tileWidth:box(tile).width, artPosition:getComputedStyle(tile.querySelector(".deck-tile-art")).position, color:getComputedStyle(tile.querySelector(".dt-commander")).color, screenWidth:r.width,titleClamped:getComputedStyle(tile.querySelector("h2")).webkitLineClamp!=="none"&&getComputedStyle(tile.querySelector("h2")).webkitLineClamp!=="",artTitleOverlap:overlap(a,t),menuTitleOverlap:overlap(m,box(tile.querySelector("h2"))),
       titleTextVisible:text.bottom<=box(title).bottom+1&&text.top>=box(title).top-1,titleMetaOverlap:overlap(text,meta),
       over:root.scrollWidth>root.clientWidth+1||tile.scrollWidth>tile.clientWidth+1,
       menu:[m.width,m.height],banner:root.querySelector(".library-original-art img").currentSrc};
    });
    assert.equal(geometry.columns,mode==="gallery"?width>=1000?3:width>=650?2:1:width>=1000?2:1);
-   assert(!geometry.over&&!geometry.titleClamped&&!geometry.artTitleOverlap&&!geometry.menuTitleOverlap&&geometry.titleTextVisible&&!geometry.titleMetaOverlap,JSON.stringify(geometry));
+   assert(!geometry.over&&!geometry.titleClamped&&(mode==="gallery"||!geometry.artTitleOverlap)&&!geometry.menuTitleOverlap&&geometry.titleTextVisible&&!geometry.titleMetaOverlap,JSON.stringify(geometry));
    assert(geometry.menu.every(n=>n>=44));
+   assert.equal(geometry.radius,"20px","retain the original cover radius");
+   assert.equal(geometry.titleSize,"19px","retain the approved deck title typography");
+   assert.equal(geometry.weight,"600");
+   if(mode==="gallery")assert(geometry.artWidth>=geometry.tileWidth-2&&geometry.artPosition==="absolute","Gallery uses the original full-bleed art viewport");
+   else assert(geometry.artWidth<geometry.tileWidth*.5&&geometry.artPosition==="relative","List reserves a separate art lane");
    assert.match(geometry.banner,/golden-athenaeum-(888|1290|1674)\.webp$/);
    if(width>=650)assert(geometry.screenWidth>=Math.min(width,1120)-3,"Use available tablet and desktop width");
    if(process.env.EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN)await page.screenshot({path:process.env.EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN+"-"+mode+".png",scale:"css"});

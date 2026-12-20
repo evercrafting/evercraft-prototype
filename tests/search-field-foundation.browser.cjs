@@ -3,6 +3,7 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playw
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const mode=process.env.EVERCRAFT_QA_ENGINE||"chromium";
 const width=Number(process.env.EVERCRAFT_QA_WIDTH||320);
+const editorOnly=process.env.EVERCRAFT_SEARCH_SCOPE==="editor";
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd());
  const browser=await (mode==="webkit"?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
@@ -54,8 +55,8 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||320);
     assert.equal(after.width,before.width);
     assert.deepEqual([after.fill,after.material],[before.fill,before.material],"Normal focus does not alter the surface's optical treatment");
     const skin=[after.fill,after.material,after.border,after.width,after.radius,after.placeholder];
-    assert.deepEqual([after.fill,after.border,after.width,after.radius,after.placeholder],
-      ["rgba(16, 18, 20, 0.76)","rgba(255, 255, 255, 0.13)","1px","14px","rgb(197, 200, 208)"],
+    assert.deepEqual([after.fill,after.border,after.width,after.radius,...(!editorOnly?[after.placeholder]:[])],
+      ["rgba(16, 18, 20, 0.76)","rgba(255, 255, 255, 0.13)","1px","14px",...(!editorOnly?["rgb(197, 200, 208)"]:[])],
       "Historical New Releases skin must match across existing search controls");
     if(!benchmark)benchmark=skin;
     else assert.deepEqual(skin,benchmark,"The installed field reuses New Releases' exact historical painted skin");
@@ -109,6 +110,16 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||320);
     await reshape(0);
     assert.equal((await headerState()).transform,"none","Keyboard dismiss retires its temporary compositor layer");
   }
+  if(editorOnly){
+    await visit("#/cards");
+    const ref=page.locator("#cq");
+    await ref.waitFor();
+    const skin=await draw(ref);
+    benchmark=[skin.fill,skin.material,skin.border,skin.width,skin.radius,skin.placeholder];
+    assert.deepEqual([skin.fill,skin.border,skin.width,skin.radius],
+      ["rgba(16, 18, 20, 0.76)","rgba(255, 255, 255, 0.13)","1px","14px"]);
+    assert.equal(await ref.evaluate(el=>getComputedStyle(el.closest(".search")).getPropertyValue("--ec-search-placeholder").trim()),"#c5c8d0");
+  } else {
   await visit("#/cards");
   const directory=page.locator("#cq");
   await touch(directory,{icon:true});
@@ -132,13 +143,11 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||320);
   const field=page.locator("#dq");
   assert(await field.isEnabled(),"Library search is visible and enabled without expanding a control");
   await touch(field,{icon:true});
-  await visit("#/list/gisa");
-  const find=page.locator("#q");
-  const opener=page.locator('[aria-controls="q"]');
-  if(await opener.count()){
-    await opener.tap();
-    assert(await find.evaluate(el=>el===document.activeElement),"The legacy Decklist opener focuses on the same tap");
   }
+  await visit("#/list/gisa");
+  const find=page.locator("#deck-quick-query");
+  assert.equal(await page.locator("#listmain input[type=search]").count(),1);
+  await page.locator("#deck-search-mode").selectOption("find");
   await touch(find,{});
   await page.keyboard.press("Escape");
   const title=page.locator(".decklist-title-text");
@@ -151,14 +160,14 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||320);
   await page.keyboard.press("Escape");
   assert.equal(await title.innerText(),name,"Cancelling leaves the saved title unchanged");
   assert.equal(await title.getAttribute("contenteditable"),null);
-  await page.getByRole("button",{name:"Add Cards",exact:true}).tap();
+  await page.getByRole("button",{name:"Decklist options",exact:true}).tap();
+    await page.getByRole("button",{name:"Advanced Search",exact:true}).tap();
   await page.getByRole("dialog",{name:"Add cards"}).waitFor();
   await touch(page.locator("#aq"),{icon:true});
   await page.keyboard.press("Escape");
   await page.getByRole("dialog",{name:"Add cards"}).waitFor({state:"detached"});
-  await visit("#/tools/scan");
-  await touch(page.locator("#rq"),{icon:true});
+  if(!editorOnly){await visit("#/tools/scan");await touch(page.locator("#rq"),{icon:true});}
   assert.deepEqual(errors,[]);
-  console.log(mode,width,"Directory, New Releases, Library, Decklist, Add Cards and Price Scanner pointer/keyboard search focus, caret, geometry and activation: PASS");
+  console.log(mode,width,(editorOnly?"Reference skin, Decklist and Add Cards":"Directory, New Releases, Library, Decklist, Add Cards and Price Scanner")+" pointer/keyboard search focus, caret, geometry and activation: PASS");
  }finally{await browser.close();await host.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

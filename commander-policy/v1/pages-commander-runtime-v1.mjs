@@ -4,7 +4,7 @@
 import {resolvePublishedCommanderSource} from './commander-publication-source-v1.mjs';
 import {bindCommanderPublication} from './commander-publication-binding-v1.mjs';
 import {readPagesCommanderRoster} from './pages-commander-roster-v1.mjs';
-import {compareCommanderPolicyReports,resolveCommanderRecommendationTarget} from './commander-deck-policy-v1.mjs';
+import {compareCommanderPolicyReports,resolveCommanderRecommendationTarget,commanderPlayRosterKey,validateCommanderPlayProfile} from './commander-deck-policy-v1.mjs';
 
 const repo='evercrafting/evercraft-prototype';
 const revisionPattern=/^[a-f0-9]{40}$/;
@@ -61,13 +61,29 @@ function massDenial(deck,resolveCard){
  /(?:^|[.\n]\s*)(?:destroy all lands|exile all lands|return all lands to their owners['’] hands)\./i.test(resolveCard(key)?.ot||resolveCard(key)?.oracle_text||''));
 }
 
+export function pagesCommanderPlayRosterKey(deck,resolveCard){
+ const roster=readPagesCommanderRoster(deck,resolveCard);
+ const quantities=Object.entries(deck.cards).filter(([,qty])=>qty>0).map(([,qty])=>qty);
+ return commanderPlayRosterKey(roster.map((row,i)=>({...row,qty:quantities[i]})));
+}
+export function pagesCommanderPlayProfile(runtime,deck,resolveCard,profile=deck?.commanderPlayProfile){
+ if(runtime?.status!=='current'||runtime.reader?.status!=='current')return null;
+ const rosterKey=pagesCommanderPlayRosterKey(deck,resolveCard);
+ return validateCommanderPlayProfile(profile,{versionId:runtime.policy.versionId,rosterKey,brackets:runtime.reader.brackets()});
+}
+function deckDeclared(runtime,deck,resolveCard){
+ const profile=pagesCommanderPlayProfile(runtime,deck,resolveCard);
+ return {intendedBracketId:profile?.intendedBracketId??null,
+  declared:{...profile?.declared,...(massDenial(deck,resolveCard)?{massLandDenial:true}:{})}};
+}
+
 /** Read-only actual Pages roster analysis. A stale reader has no current verdict.
  * Keep the independent legacy score and evidence object untouched. */
 export function assessPagesDeck(runtime,deck,resolveCard){
  if(runtime?.status!=='current'||runtime.reader?.status!=='current')return null;
  const roster=readPagesCommanderRoster(deck,resolveCard);
  if(!roster.length)return null;
- return runtime.reader.assessDeck({entries:roster,declared:massDenial(deck,resolveCard)?{massLandDenial:true}:{}});
+ return runtime.reader.assessDeck({entries:roster,...deckDeclared(runtime,deck,resolveCard)});
 }
 
 export function assessPagesPolicyImpact(runtime,deck,resolveCard,savedReport){
@@ -80,8 +96,8 @@ export function assessPagesReplacement(runtime,before,after,resolveBefore,resolv
  if(!target||target.versionId!==runtime.policy.versionId)return {status:'target-unconfirmed'};
  return runtime.reader.evaluateReplacement({
   before:readPagesCommanderRoster(before,resolveBefore),after:readPagesCommanderRoster(after,resolveAfter),
-  bracketId:target.bracketId,beforeDeclared:massDenial(before,resolveBefore)?{massLandDenial:true}:{},
-  afterDeclared:massDenial(after,resolveAfter)?{massLandDenial:true}:{},
+  bracketId:target.bracketId,beforeDeclared:deckDeclared(runtime,before,resolveBefore).declared,
+  afterDeclared:deckDeclared(runtime,after,resolveAfter).declared,
  });
 }
 
@@ -106,6 +122,8 @@ export function pagesEngineCommanderPolicy(runtime,completeDeck,resolveCard){
  const original=readPagesCommanderRoster(completeDeck,resolveCard);
  const key=rows=>rows.map(row=>row.role+':'+(row.oracleId??'?')).sort().join('|');
  const originalKey=key(original);
+ const originalPlayKey=pagesCommanderPlayRosterKey(completeDeck,resolveCard);
+ const enginePlayKey=entries=>commanderPlayRosterKey(entries.filter(row=>row.board==='main').map(row=>({oracleId:identity(row.card),role:row.commander?'commander':'deck',qty:row.qty??row.count??1})));
  const cache=new Map();
  const patterns=entries=>entries.some(row=>row.board==='main'&&
  /(?:^|[.\n]\s*)(?:destroy all lands|exile all lands|return all lands to their owners['’] hands)\./i.test(row.card.oracle_text||''))?{massLandDenial:true}:{};
@@ -119,9 +137,9 @@ export function pagesEngineCommanderPolicy(runtime,completeDeck,resolveCard){
   bracket: entries=>{
    const rows=roster(entries);
    if(rows.length!==original.length||rows.some(row=>!row.oracleId))return null;
-   const declared=patterns(entries),cacheKey=key(rows)+'|'+JSON.stringify(declared);
+   const declared=patterns(entries),cacheKey=key(rows)+'|'+enginePlayKey(entries)+'|'+JSON.stringify(declared);
    if(cache.has(cacheKey))return cache.get(cacheKey);
-   const assessed=trusted.assessDeck({entries:rows,declared});
+   const assessed=originalPlayKey&&enginePlayKey(entries)===originalPlayKey?report:trusted.assessDeck({entries:rows,declared});
    const minimum=assessed.brackets.find(row=>row.id===assessed.minimumNotRuledOut);
    if(!minimum)return null;
    const reasons=assessed.brackets.flatMap(row=>row.checks.filter(check=>check.status==='not-met')

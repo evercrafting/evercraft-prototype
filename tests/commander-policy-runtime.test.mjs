@@ -108,3 +108,26 @@ test('exact deck-specific impact distinguishes changed facts from a publication 
  assert.equal(assessPagesPolicyImpact(runtime,deck,resolve,null).status,'legacy-unverified');
  assert.deepEqual(earlier,saved);
 });
+test('installed engine consumes exact saved declarations and supports Battlecruiser separately from the rules floor',async()=>{
+ const {pagesCommanderPlayRosterKey,pagesCommanderPlayProfile}=await import('../commander-policy/v1/pages-commander-runtime-v1.mjs');
+ const sol=card('6ad8011d-3471-4369-9d68-b264cc027487','Sol Ring','{T}: Add {C}{C}.');
+ const extra=card(fast[0]);
+ const records={sol,extra},resolve=key=>records[key];
+ const deck={cards:{sol:1},cmd:[]};
+ const rosterKey=pagesCommanderPlayRosterKey(deck,resolve),declared={massLandDenial:false,plannedTwoCardCombo:false,plannedMultipleExtraTurns:false};
+ deck.commanderPlayProfile={versionId:version.id,rosterKey,intendedBracketId:'battlecruiser',declared};
+ const saved=structuredClone(deck.commanderPlayProfile);
+ const report=assessPagesDeck(runtime,deck,resolve);
+ assert.equal(report.minimumNotRuledOut,'exhibition');
+ assert.deepEqual(report.intended,{bracketId:'battlecruiser',status:'no-default-expectation-conflict-found'});
+ assert.deepEqual(pagesCommanderPlayProfile(runtime,deck,resolve),saved);
+ globalThis.EvercraftAnalyzePrefs={scoreOnly:true};const old=Evercraft.analyze([sol],[]);
+ globalThis.EvercraftAnalyzePrefs={scoreOnly:true,commanderPolicy:pagesEngineCommanderPolicy(runtime,deck,resolve)};
+ const actual=Evercraft.analyze([sol],[]);
+ assert.equal(actual.score,old.score);assert.equal(actual.bracket,1);
+ globalThis.EvercraftAnalyzePrefs=null;
+ const changed={...deck,cards:{sol:1,extra:1}};
+ assert.equal(pagesCommanderPlayProfile(runtime,changed,resolve),null);
+ assert.equal(assessPagesDeck(runtime,changed,resolve).intended,null);
+ assert.deepEqual(deck.commanderPlayProfile,saved);
+});

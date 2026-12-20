@@ -10,7 +10,12 @@ from pathlib import Path
 
 DEFAULT_KIND = "scryfall-default-cards"
 BOOTSTRAP_KIND = "verified-exact-print-audit"
-MAX_MANIFEST_BYTES = 2 * 1024 * 1024
+# Projected complete Commander coverage plus a 31% illustration reserve remains
+# below this decoded ceiling.
+# Public delivery is content-encoded; the compiler and browser both enforce
+# the same bound before parsing, and retain the last verified manifest on excess.
+MAX_MANIFEST_BYTES = 24 * 1024 * 1024
+MAX_REVIEWED_ASSETS = 16_000
 MAX_COMPRESSED_BYTES = 128 * 1024 * 1024
 MAX_DECOMPRESSED_BYTES = 2 * 1024 * 1024 * 1024
 MAX_LINE_BYTES = 512 * 1024
@@ -99,7 +104,7 @@ def registry_policy(registry):
     reviews = registry.get("reviewedAssets")
     holds = registry.get("heldExamples", [])
     held_sets = registry.get("heldSetCodes", [])
-    require(isinstance(reviews, list) and 0 < len(reviews) <= 10_000
+    require(isinstance(reviews, list) and 0 < len(reviews) <= MAX_REVIEWED_ASSETS
             and isinstance(holds, list) and isinstance(held_sets, list)
             and all(isinstance(s, str) and re.fullmatch(r"[a-z0-9]{2,8}", s) for s in held_sets)
             and len(set(held_sets)) == len(held_sets), "Invalid artwork review scope")

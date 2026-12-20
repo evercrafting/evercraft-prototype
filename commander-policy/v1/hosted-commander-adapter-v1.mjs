@@ -33,7 +33,7 @@ export function prepareHostedCommanderAdapter(consumer, at) {
  return Object.freeze({
   status:deckPolicy.status,
   brackets:deckPolicy.labels,
-  assessDeck:(deck, declared)=>deckPolicy.assessDeck({entries:hostedRoster(deck),declared}),
+  assessDeck:(deck, declared,intendedBracketId)=>deckPolicy.assessDeck({entries:hostedRoster(deck),declared,intendedBracketId}),
   evaluateReplacement:({before,after,bracketId,beforeDeclared,afterDeclared})=>
    deckPolicy.evaluateReplacement({before:hostedRoster(before),after:hostedRoster(after),bracketId,beforeDeclared,afterDeclared}),
   namedBan:(card,role,providerStatus)=>{

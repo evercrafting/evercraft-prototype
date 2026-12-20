@@ -1,4 +1,5 @@
 const assert=require("node:assert/strict");
+const fs=require("node:fs/promises");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
@@ -17,8 +18,19 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
    const bounds=e=>e.getBoundingClientRect(),art=bounds(root.querySelector(".primary-five-banner")),tools=bounds(root.querySelector(".tools-grid")),tiles=[...root.querySelectorAll(".tools-tile")].map(bounds);
    return {wide:root.clientWidth,over:root.scrollWidth>root.clientWidth+1,side:tools.left>=art.right-1,below:tools.top>=art.bottom-1,readable:tiles.every(r=>r.height>=44&&r.width>=44),last:tiles.at(-1).bottom,dock:bounds(document.querySelector("#dock .cap")).top};
   });
-  assert(!geom.over&&geom.readable,JSON.stringify(geom));if(width>=650)assert(geom.side&&geom.wide>=Math.min(width,1120)-3,JSON.stringify(geom));else assert(geom.below,JSON.stringify(geom));
-  if(width>=390)assert(geom.last<=geom.dock+1,JSON.stringify(geom));
+  assert(!geom.over&&geom.readable,JSON.stringify(geom));
+  // The last approved layout precedes #691. Keep the route/touch regressions
+  // and compare actual rendered local styling to an independently checked-out
+  // historical reference; do not encode the rejected desktop split as a gate.
+  const signatures=async(root,selectors)=>root.evaluate((node,selectors)=>Object.fromEntries(selectors.map(sel=>{
+   const e=node.querySelector(sel),style=getComputedStyle(e),b=e.getBoundingClientRect();
+   const keys=["display","gridTemplateColumns","gridTemplateRows","gap","padding","borderTopWidth","borderTopStyle","borderTopLeftRadius","backgroundColor","color","fontSize","fontWeight","boxShadow"];
+   return [sel,{style:Object.fromEntries(keys.map(k=>[k,style[k]])),size:[Math.round(b.width*10)/10,Math.round(b.height*10)/10]}];
+  })),selectors);
+  const forgeSignature=await signatures(screen,[".primary-five-banner",".tools-grid",".tools-tile",".tools-tile-icon",".tools-tile-copy"]);
+  const visual={forge:forgeSignature,layout:{side:geom.side,below:geom.below}};
+  // Full-height previews need not fit in the first viewport. All utility
+  // links must remain reachable on scroll via the actual navigation journey.
   if(process.env.EVERCRAFT_FORGE_SCREEN)await page.screenshot({path:process.env.EVERCRAFT_FORGE_SCREEN+"-forge.png",scale:"css"});
   for(const [name,route] of [["Card Price Scanner","scan"],["Ask a Rules Question","ask"],["Build the Stack","stack"]]){
    await nav.getByRole("link",{name,exact:true}).click();await page.locator(".tool-workspace-"+route).waitFor();assert.match(page.url(),new RegExp("#/tools/"+route+"$"));await page.goBack();await nav.waitFor();
@@ -27,10 +39,20 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
   assert.equal(await dock.locator("a,button").count(),5);await opener.click();
   const modal=page.getByRole("dialog",{name:"Explore",exact:true});await modal.waitFor();
   assert.equal(await modal.getByRole("link").count(),2);assert.match(await modal.locator(".explore-art").getAttribute("src"),/uncharted-seas-888\.webp$/);
+  // A visible dialog is not equivalent to a decoded cinematic illustration.
+  await modal.locator(".explore-art").evaluate(async img=>{await img.decode();if(!img.naturalWidth)throw new Error("Explore artwork did not decode");});
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   const current=await modal.evaluate(root=>{
    const bounds=e=>e.getBoundingClientRect(),img=bounds(root.querySelector(".explore-header")),exit=bounds(root.querySelector(".explore-exit")),choices=[...root.querySelectorAll(".explore-choice")].map(bounds);
    return {good:choices.every(r=>r.width>=44&&r.height>=44&&r.top>=img.bottom-1&&r.bottom<=exit.top+1),count:choices.length};
-  });assert(current.good&&current.count===2,JSON.stringify(current));if(process.env.EVERCRAFT_FORGE_SCREEN)await page.screenshot({path:process.env.EVERCRAFT_FORGE_SCREEN+"-explore.png",scale:"css"});
+  });assert(current.good&&current.count===2,JSON.stringify(current));
+  visual.explore=await signatures(modal,[".explore-header",".explore-choice",".explore-destination-icon"]);
+  if(process.env.EVERCRAFT_FORGE_RECORD)await fs.writeFile(process.env.EVERCRAFT_FORGE_RECORD,JSON.stringify(visual,null,2));
+  if(process.env.EVERCRAFT_FORGE_REFERENCE){
+   const approved=JSON.parse(await fs.readFile(process.env.EVERCRAFT_FORGE_REFERENCE,"utf8"));
+   assert.deepEqual(visual,approved,"Forge/Explore must match the rendered pre-#691 visual reference under the identical profile");
+  }
+  if(process.env.EVERCRAFT_FORGE_SCREEN)await page.screenshot({path:process.env.EVERCRAFT_FORGE_SCREEN+"-explore.png",scale:"css"});
   await page.keyboard.press("Escape");await modal.waitFor({state:"detached"});assert.match(page.url(),/#\/tools$/);
   assert.deepEqual(errors,[]);console.log(engine,width,"PASS Forge original art and 3 utilities, existing five destinations and cinematic Explore, escape/return and adaptive geometry");
  }finally{await browser.close();await host.close();}

@@ -147,6 +147,7 @@ async function setup(page,base){
     assert(bottom.last<=bottom.dock+1,"Last token row stays available above the floating dock: "+JSON.stringify(bottom));
 
   }
+  await dl.locator("#deck-search-mode").selectOption("find");
   const find=dl.getByRole("searchbox",{name:"Find in Deck"});
   const soul=dl.locator("#g-soul-warden img");
   async function tile(node){
@@ -225,7 +226,8 @@ async function setup(page,base){
   const options=page.getByRole("dialog",{name:"Decklist options"});await options.getByRole("button",{name:"List",exact:true}).tap();
   await page.waitForFunction(()=>document.querySelector("#listmain").dataset.decklistLayout==="list");
   assert.equal(await trigger.locator("img").evaluate(el=>el.getBoundingClientRect().width),48);
-  await dl.getByRole("button",{name:"Add Cards",exact:true}).evaluate(el=>el.click());
+  await dl.getByRole("button",{name:"Decklist options",exact:true}).evaluate(el=>el.click());
+    await page.getByRole("button",{name:"Advanced Search",exact:true}).evaluate(el=>el.click());
   const adder=page.locator(".adder");await adder.waitFor();
   assert.equal(await adder.locator(".ad-res").evaluate(el=>getComputedStyle(el).backgroundColor),metrics.field);
   const input=adder.getByRole("searchbox").first();

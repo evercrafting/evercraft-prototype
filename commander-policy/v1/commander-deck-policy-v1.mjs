@@ -42,7 +42,7 @@ export function prepareCommanderDeckPolicy(consumer, at) {
     });
     return {namedBans:[...bans.values()],unresolvedIdentityCount:missing.size};
   };
-  function assessDeck({entries, declared = {}}) {
+  function assessDeck({entries, declared = {}, intendedBracketId = null}) {
     const roster = inputs(entries);
     if (!current) return {status:freshness, policy:aligned?{...policy}:null, membership:null,
       brackets:[], minimumNotRuledOut:null, namedBans:null, unresolvedIdentityCount:null};
@@ -57,7 +57,9 @@ export function prepareCommanderDeckPolicy(consumer, at) {
       ...info, brackets:assessed.map(({membership,...row})=>row),
       // This is a rule-evidence floor. Exhibition and Battlecruiser can have
       // identical checks, and an unknown pattern can still move the floor.
-      minimumNotRuledOut:assessed.find(row=>row.status!==conflict)?.id??null};
+      minimumNotRuledOut:assessed.find(row=>row.status!==conflict)?.id??null,
+      intended:assessCommanderIntent(assessed,info,intendedBracketId),
+      playPatterns:Object.fromEntries(playPatternKeys.filter(key=>Object.hasOwn(declared,key)).map(key=>[key,declared[key]]))};
   }
   function evaluateReplacement({before,after,bracketId,beforeDeclared,afterDeclared}) {
     const prior=assessDeck({entries:before,declared:beforeDeclared});
@@ -86,14 +88,17 @@ export function prepareCommanderDeckPolicy(consumer, at) {
 export function compareCommanderPolicyReports(previous,current){
  if(current?.status!==ready||!current.policy?.artifactSha256)return 'unavailable';
  if(previous?.status!==ready||!previous.policy?.artifactSha256)return 'legacy-unverified';
- if(previous.policy.artifactSha256===current.policy.artifactSha256)return 'same-policy';
+ if(previous.policy.artifactSha256===current.policy.artifactSha256){
+  return JSON.stringify([previous.intended?.bracketId??null,previous.playPatterns??{}])===
+    JSON.stringify([current.intended?.bracketId??null,current.playPatterns??{}])?'same-policy':'play-profile-changed';
+ }
  if(previous.unresolvedIdentityCount!==0||current.unresolvedIdentityCount!==0||
     previous.membership?.count==null||current.membership?.count==null||
     !Array.isArray(previous.brackets)||!Array.isArray(current.brackets)||
     !Array.isArray(previous.namedBans)||!Array.isArray(current.namedBans))return 'unverified-identities';
  const checks=rows=>rows.map(row=>[row.id,row.status]).sort((a,b)=>a[0].localeCompare(b[0]));
  const projection=report=>({
-  minimum:report.minimumNotRuledOut,count:report.membership.count,
+  minimum:report.minimumNotRuledOut,intended:report.intended??null,count:report.membership.count,
   gameChangers:[...report.membership.confirmedOracleIds].sort(),
   categories:Object.entries(report.membership.categoryCounts??{}).sort(([a],[b])=>a.localeCompare(b)),
   bans:report.namedBans.map(row=>row.oracleId+':'+row.role).sort(),
@@ -117,4 +122,42 @@ export function resolveCommanderRecommendationTarget({versionId,brackets,minimum
  const floor=brackets.findIndex(row=>row.id===minimumId);
  return floor>=0?{status:'analysis-minimum',versionId,bracketId:minimumId,ordinal:floor+1,key:JSON.stringify([versionId,null,minimumId])}
   :{status:'analysis-required',versionId};
+}
+
+// Intent is an explicit, roster-bound declaration; a construction floor alone
+// cannot distinguish Exhibition from Battlecruiser or certify table fit.
+const playPatternKeys=['massLandDenial','plannedTwoCardCombo','plannedMultipleExtraTurns'];
+export function assessCommanderIntent(brackets,info,bracketId){
+ const intended=brackets.find(row=>row.id===bracketId);
+ if(!intended)return null;
+ return {bracketId:intended.id,status:info.namedBans.length||intended.status===conflict?'outside-default-expectations':
+  info.unresolvedIdentityCount||intended.status!==met?'expectations-unconfirmed':'no-default-expectation-conflict-found'};
+}
+
+/** Saved preferences are accepted only for their exact complete roster and
+ * policy version. Boolean false is known; omission means unknown. */
+export function validateCommanderPlayProfile(profile,{versionId,rosterKey,brackets}={}){
+ if(!profile||typeof versionId!=='string'||typeof rosterKey!=='string'||!rosterKey||
+    profile.versionId!==versionId||profile.rosterKey!==rosterKey||!Array.isArray(brackets)||
+    (profile.intendedBracketId!==null&&!brackets.some(row=>row.id===profile.intendedBracketId))||
+    !profile.declared||typeof profile.declared!=='object'||Array.isArray(profile.declared)||
+    Object.keys(profile.declared).some(key=>!playPatternKeys.includes(key)||typeof profile.declared[key]!=='boolean'))return null;
+ const declared=Object.fromEntries(playPatternKeys.filter(key=>Object.hasOwn(profile.declared,key)).map(key=>[key,profile.declared[key]]));
+ return {versionId,rosterKey,intendedBracketId:profile.intendedBracketId,declared};
+}
+
+/** Canonical roster fingerprint for play declarations. Printings, order,
+ * and transport-specific entry IDs do not affect the represented cards. */
+export function commanderPlayRosterKey(rows){
+ if(!Array.isArray(rows)||!rows.length||rows.length>1000)return null;
+ const grouped=new Map();
+ for(const row of rows){
+  if(!row||!allowedRoles.has(row.role)||typeof row.oracleId!=='string'||
+     !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(row.oracleId)||
+     row.oracleId==='00000000-0000-0000-0000-000000000000'||
+     !Number.isSafeInteger(row.qty)||row.qty<1||row.qty>1000)return null;
+  const key=row.role+':'+row.oracleId;
+  grouped.set(key,(grouped.get(key)||0)+row.qty);
+ }
+ return JSON.stringify([...grouped].sort(([a],[b])=>a.localeCompare(b)));
 }

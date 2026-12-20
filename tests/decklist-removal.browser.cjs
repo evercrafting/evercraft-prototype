@@ -112,7 +112,8 @@ async function run(browser,device) {
     assert.equal(disk.cards["arcane-signet"],1);
 
     // A just-added card can be undone even when removing it returns to the saved count.
-    await page.getByRole("button",{name:"Add Cards",exact:true}).tap();
+    await page.getByRole("button",{name:"Decklist options",exact:true}).tap();
+    await page.getByRole("button",{name:"Advanced Search",exact:true}).tap();
     const adder=page.getByRole("dialog",{name:"Add cards"});
     await adder.getByRole("searchbox").fill("Sol Ring");
     await adder.locator('[data-addpick="sol-ring"] .sr-t').tap();
