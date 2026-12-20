@@ -42,11 +42,13 @@ const hash=b=>crypto.createHash("sha256").update(b).digest("hex");
     await p.goto(origin+"#/help");
     await p.getByText("Technical diagnostics",{exact:true}).click();
     await p.getByRole("button",{name:"Show diagnostic report",exact:true}).click();
+    await p.waitForFunction(()=>!document.getElementById("diagnostic-report")?.hasAttribute("aria-busy"));
     let report=await p.locator("#diagnostic-report").inputValue();
     if(!report.includes("Active worker: "+expected)){
      console.log(origin,"waiting for ordinary initial installation",report.split("\n").filter(l=>l.startsWith("Active worker")||l.startsWith("Shell")));
      await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==="activated",null,{timeout:75000});
      await p.getByRole("button",{name:"Show diagnostic report",exact:true}).click();
+     await p.waitForFunction(()=>!document.getElementById("diagnostic-report")?.hasAttribute("aria-busy"));
      report=await p.locator("#diagnostic-report").inputValue();
     }
     assert(report.includes("Active worker: "+expected),report.split("\n").filter(l=>l.startsWith("Active worker")).join(""));
