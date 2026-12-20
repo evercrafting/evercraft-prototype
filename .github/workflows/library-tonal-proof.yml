@@ -1,27 +1,22 @@
-name: Cross-lane current shared Social search skin and keyboard/filter proof
+name: Exact Playtest and deck sheet product proof
 on:
   push:
     branches: [qa/visual-consistency-library]
 permissions:
   contents: read
 jobs:
-  social:
+  controls:
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 16
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - engine: chromium
-            device: Pixel 7
-            mode: search
-          - engine: webkit
-            device: iPhone 13
-            mode: search
+        engine: [chromium, webkit]
+        surface: [playtest, export]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 06e533070f21a6143c819d9d8433cba2e70b4eba
+          ref: 22596b9c4b391960351fc480d6a804f24761b1a8
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -32,38 +27,42 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1
           "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-      - name: Actual installed Social fixture with strict deny-all network and computed visual parity
+      - name: Exact product source and shared controls
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-          EVERCRAFT_SOCIAL_DEVICE: ${{ matrix.device }}
-          MODE: ${{ matrix.mode }}
+          SURFACE: ${{ matrix.surface }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "06e533070f21a6143c819d9d8433cba2e70b4eba"
-          test "$(git rev-parse HEAD^{tree})" = "f1819823dde36cb41a4a86679275e739d08c7205"
+          test "$(git rev-parse HEAD)" = "22596b9c4b391960351fc480d6a804f24761b1a8"
+          test "$(git rev-parse HEAD^{tree})" = "ba3fc8d023011fc88fecd8b3b37d364514ed005d"
+          node scripts/update-shell-integrity.cjs --check
+          node --test tests/legacy-design-ratchet.test.cjs tests/shell-assets.test.cjs tests/installed-shell-index-integrity.test.cjs tests/discovery-worlds.test.cjs tests/rules-interactions.test.cjs tests/commander-policy-runtime.test.mjs tests/library-null-bracket.test.cjs tests/deck-adder-safety.test.cjs tests/deck-commander-actions.test.cjs
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          export EVERCRAFT_SOCIAL_SCREENS="$RUNNER_TEMP/social-shots"
-          mkdir -p "$EVERCRAFT_SOCIAL_SCREENS"
-          if test "$MODE" = search; then export EVERCRAFT_SOCIAL_SEARCH_ONLY=1; fi
-          node <<'NODE'
+          export EC_PLAYTEST_DECK_SHEET_SHOTS="$RUNNER_TEMP/exact-shots"
+          timeout -k 10s 300s node tests/shared-playtest-deck-sheets.browser.cjs
+      - name: Original full route regression (strict isolated loopback)
+        if: always()
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+          SURFACE: ${{ matrix.surface }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
+          if test "$SURFACE" = playtest; then
+            timeout -k 10s 250s node tests/playtest-actions.browser.cjs
+          else
+            node <<'NODE'
           const fs=require('node:fs');
-          let s=fs.readFileSync('tests/installed-social-full-screen.browser.cjs','utf8');
-          const replace=(from,to)=>{if(s.split(from).length!==2)throw Error('Audit adapter mismatch '+from.slice(0,90));s=s.replace(from,to)};
-          replace("const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';","const webkitSearch=process.env.EVERCRAFT_QA_ENGINE==='webkit';");
-          replace("const browser=await (webkitSearch?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']}));","const {localDenyProxy,stripNetworkHints}=require('./support/local-deny-proxy.cjs');const closed=await localDenyProxy();const browser=await (webkitSearch?webkit.launch({proxy:closed.proxy}):chromium.launch({proxy:closed.proxy,executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox','--disable-background-networking']}));");
-          replace("try{return route.fulfill({body:await fs.readFile(target),contentType:types[path.extname(target)]||'application/octet-stream'});}","try{const raw=await fs.readFile(target);return route.fulfill({body:target.endsWith('index.html')?stripNetworkHints(raw.toString()):raw,contentType:types[path.extname(target)]||'application/octet-stream'});}");
-          replace("}finally{await browser.close();}","}finally{await browser.close();await closed.close();}");
-          replace('assert.equal(box.w,width);assert.equal(box.h,width);','assert(Math.abs(box.w-width)<0.001,JSON.stringify({axis:"width",actual:box.w,expected:width}));assert(Math.abs(box.h-width)<0.001,JSON.stringify({axis:"height",actual:box.h,expected:width}));');
-          replace('assert.deepEqual(after.skin,["rgba(16, 18, 20, 0.76)","rgba(255, 255, 255, 0.13)","1px","14px","rgb(197, 200, 208)"],\n      "Social uses the historical search skin on all existing entry points");','console.log("ACTUAL_SOCIAL_SEARCH",JSON.stringify(after));assert.deepEqual(after.skin,["rgb(41, 42, 44)","rgba(0, 0, 0, 0)","1px","14px","rgb(197, 200, 208)"],"Approved shared #739 tonal search skin, transparent stroke and original text");');
-          const capture=`async function captureAudit(page,name){const evidence=await page.evaluate(()=>Array.from(document.querySelectorAll('button,a[href],input,textarea,select,summary,[role=button],[role=tab]')).filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth&&getComputedStyle(e).visibility==='visible'}).map(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return {tag:e.tagName,cls:e.className?.baseVal||e.className||'',label:e.getAttribute('aria-label')||e.getAttribute('placeholder')||e.textContent.trim().slice(0,70),w:Math.round(r.width*10)/10,h:Math.round(r.height*10)/10,bg:s.backgroundColor,border:s.borderColor,radius:s.borderRadius,font:s.fontSize,color:s.color,outline:s.outlineStyle,overflow:e.scrollWidth>e.clientWidth+2}}));console.log('SOCIAL_CONTROL_AUDIT',JSON.stringify({name,evidence}));await page.screenshot({path:path.join(folder,name),animations:'disabled',scale:'css'})}\n`;
-          replace("const results=[];","const results=[];"+capture);
-          s=s.replace(/await page\.screenshot\(\{path:path\.join\(folder,'([^']+)'\)\}\)/g,"await captureAudit(page,'$1')");
-          fs.writeFileSync('tests/social-visual-parity.qa.cjs',s);
+          const s=fs.readFileSync('tests/export-confirmation.browser.cjs','utf8');
+          const copy=s.replace('await localDenyProxy()','await localDenyProxy(host.base)').replace('{...deny.proxy,bypass:"127.0.0.1,localhost"}','deny.proxy');
+          if(copy===s)throw Error('Explicit loopback proxy correction did not apply');
+          fs.writeFileSync('tests/export-confirmation.qa.cjs',copy);
           NODE
-          timeout -k 10s 650s node tests/social-visual-parity.qa.cjs
+            timeout -k 10s 300s node tests/export-confirmation.qa.cjs
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: social-audit-${{ strategy.job-index }}
-          path: ${{ runner.temp }}/social-shots
+          name: exact-${{ matrix.engine }}-${{ matrix.surface }}
+          path: ${{ runner.temp }}/exact-shots
           if-no-files-found: warn
