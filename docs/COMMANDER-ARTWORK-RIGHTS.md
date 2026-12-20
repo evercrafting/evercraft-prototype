@@ -526,6 +526,42 @@ the generated catalog is 1,755,266 bytes, within the released 16,000-asset,
 bindings, last-good cache controls, selected foil and full-card editor/viewer
 behavior remain unchanged. No third-party permission scope is expanded.
 
+### Modern Horizons 3 Commander exact renditions — Dec 20, 2026 CT
+
+Resume from the protected 5,659-printing checkpoint. Wizards publishes the
+bounded [Modern Horizons 3 card gallery](https://magic.wizards.com/en/products/modern-horizons-3/card-image-gallery),
+including the original Modern Horizons 3 Commander cards. The registry admits
+only that exact page for `m3c`. A set code, nearby collector number, shared
+media directory or another treatment is not evidence for an unpictured
+printing. Each candidate must match collector, printed front name, artist,
+Oracle, front and illustration identity to the frozen provider record.
+
+The audit examined 41 eligible printings across 17 distinct illustrations for
+nine Commander names. Nine exact sources passed all identity checks. Their
+official 744×1039 PNG card faces decoded and matched the exact provider full
+card with normalized correlation of 0.999522–0.999654. Their separate
+canonical and provider-stamped 626×457 or 745×460 art renditions are
+byte-identical.
+Visual review found no card frame, rules text, watermark, title or other
+integrated overlay in the admitted art crops.
+
+Eight alternate illustrations fail closed: M3C #9, #11, #13, #16, #137,
+#139, #141 and #142 retain the printed top frame rail in the raw provider art
+crop. They are not trimmed, transformed or replaced with a base illustration.
+Each remains available as its exact intact full-card fallback wherever that
+display is permitted, including its selected finish.
+
+The nine reviewed sources produce 25 further exact Oracle/front/illustration/
+artist links, bringing coverage to **5,693/12,158** (2,089 exact and 3,604
+identical). Held remains 3,850, missing identity/front evidence remains 60,
+and 2,555 remain unreviewed. Exact intact full-card evidence remains complete
+for all 12,158 eligible printings. The rights registry is 2,658,273 bytes and
+the generated catalog is 1,763,236 bytes, within the released 16,000-asset,
+24 MiB decoded and 6 MiB encoded fail-closed envelope. Monotonic prior
+bindings, last-good cache controls, same-interface artist/Wizards credit,
+selected foil and full-card editor/viewer behavior remain unchanged. This
+batch does not expand third-party or crossover permission scope.
+
 ### Innistrad: Crimson Vow renditions — Dec 20, 2026 CT
 
 Resume from the protected 5,522-printing checkpoint. Wizards publishes separate
