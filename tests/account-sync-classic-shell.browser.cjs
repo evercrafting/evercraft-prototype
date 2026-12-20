@@ -139,8 +139,8 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
             if(fixtureProfiles.offline||session.subject!==A)throw Error('synthetic profile offline');
             let receipt=fixtureProfiles.receipts[mutation.id];
             if(!receipt){
-              const applied=mutation.baseRevision===fixtureProfiles.remote[A].revision;
-              receipt={subject:A,mutationId:mutation.id,status:applied?'applied':'conflict',revision:applied?(fixtureProfiles.next++).toString(16).padStart(64,'0'):fixtureProfiles.remote[A].revision};
+              const matched=mutation.baseRevision===fixtureProfiles.remote[A].revision,taken=matched&&mutation.profile.handle==='taken_name',applied=matched&&!taken;
+              receipt={subject:A,mutationId:mutation.id,status:taken?'username_taken':applied?'applied':'conflict',revision:applied?(fixtureProfiles.next++).toString(16).padStart(64,'0'):fixtureProfiles.remote[A].revision};
               fixtureProfiles.receipts[mutation.id]=receipt;
               if(applied)fixtureProfiles.remote[A]={revision:receipt.revision,profile:structuredClone(mutation.profile)};
             }
@@ -245,9 +245,40 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     await page.evaluate(()=>{fixtureProfiles.offline=false;window.dispatchEvent(new Event('online'));});
     await profile.getByText('Account profile checked.',{exact:true}).waitFor();
     assert.equal(await page.evaluate(A=>fixtureProfiles.remote[A].profile.bio,A),'Offline profile fixture');
+    // A terminal username collision must never apply the biography/privacy
+    // partially or retry automatically. Preserve the actual IDB draft.
+    await profile.getByRole('button',{name:'Edit profile',exact:true}).click();
+    await profile.getByLabel('Username',{exact:true}).fill('taken_name');
+    await profile.getByLabel('Biography',{exact:true}).fill('Retained after collision');
+    await profile.getByRole('switch',{name:'Discoverable profile'}).check();
+    await profile.getByRole('button',{name:'Save profile',exact:true}).click();
+    await profile.getByText(/That username is taken. Correct it/).waitFor();
+    assert.deepEqual(await page.evaluate(A=>fixtureProfiles.remote[A].profile,A),{name:'Verified account fixture',handle:'verified_fixture',bio:'Offline profile fixture',theme:'teal',discoverable:false,acceptsRequests:true});
+    const rejected=await page.evaluate(async A=>{
+      const {openAccountProfileStore}=await import('/account-sync/profile-sync.mjs'),db=await openAccountProfileStore(indexedDB);
+      try{return await db.read(A);}finally{db.close();}
+    },A);
+    assert.equal(rejected.conflict.reason,'username_taken');assert.equal(rejected.pending.profile.bio,'Retained after collision');
+    const sends=await page.evaluate(()=>fixtureProfiles.writes.length);
+    await page.evaluate(async()=>{await fixture.lifecycle.profile.wake();await fixture.lifecycle.profile.wake();});
+    assert.equal(await page.evaluate(()=>fixtureProfiles.writes.length),sends);
+    await profile.getByRole('button',{name:'Correct username',exact:true}).click();
+    assert.equal(await profile.getByLabel('Biography',{exact:true}).inputValue(),'Retained after collision');
+    assert.equal(await profile.getByRole('switch',{name:'Discoverable profile'}).isChecked(),true);
+    await profile.getByRole('button',{name:'Save profile',exact:true}).click();
+    await profile.getByText('Choose a different username. Your other edits are retained.',{exact:true}).waitFor();
+    await profile.getByLabel('Username',{exact:true}).fill('corrected_name');
+    await profile.getByRole('button',{name:'Save profile',exact:true}).click();
+    await profile.getByText('Account profile checked.',{exact:true}).waitFor();
+    assert.equal(await page.evaluate(A=>fixtureProfiles.remote[A].profile.handle,A),'corrected_name');
+    assert.equal(await page.evaluate(A=>fixtureProfiles.remote[A].profile.bio,A),'Retained after collision');
+    assert.equal(await page.evaluate(A=>fixtureProfiles.remote[A].profile.discoverable,A),true);
+    assert.notEqual(await page.evaluate(()=>fixtureProfiles.writes.at(-1).id),rejected.pending.id);
     // Restore synthetic fixture for the later fresh-document and identity checks.
     await profile.getByRole('button',{name:'Edit profile',exact:true}).click();
+    await profile.getByLabel('Username',{exact:true}).fill('verified_fixture');
     await profile.getByLabel('Biography',{exact:true}).fill('<b>literal fixture bio</b>');
+    await profile.getByRole('switch',{name:'Discoverable profile'}).uncheck();
     await profile.getByRole('button',{name:'Save profile',exact:true}).click();
     await profile.getByText('Account profile checked.',{exact:true}).waitFor();
 

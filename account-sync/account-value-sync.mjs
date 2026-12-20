@@ -3,7 +3,11 @@ const same=(a,b)=>!!a&&!!b&&a.subject===b.subject&&a.generation===b.generation;
 const exact=(x,keys)=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
 const copy=structuredClone;
 // One owner-row CAS/receipt engine for recommendation preferences and profile.
-export function typedAccountValueStore({field,storeName,validValue,validRead,validReceipt,validRevision,equal,unavailable,changed,invalid=unavailable,resolveLocal=(_old,local,_cloud)=>local}){
+export function typedAccountValueStore({field,storeName,validValue,validRead,validReceipt,validRevision,equal,unavailable,changed,invalid=unavailable,rejection=null,resolveLocal=(_old,local,_cloud)=>local}){
+// Only the profile engine admits a typed terminal rejection. Preferences
+// retain their prior exact record and conflict contract.
+const rejected=row=>!!rejection&&row?.conflict?.reason===rejection.status;
+const validRejection=row=>rejected(row)&&exact(row.conflict,['revision','reason'])&&row.conflict.revision===row.revision&&typeof rejection.key(row.pending[field])==='string';
 const value=(x,write=false)=>{
   if(!validValue(x,write))throw invalid();
   return copy(x);
@@ -15,7 +19,7 @@ function checkedRow(row,subject){
     !validRead({revision:row.revision,[field]:row.confirmed})||typeof row.awaitingRead!=='boolean'||
     !(row.pending===null||exact(row.pending,['id','baseRevision',field])&&uuid(row.pending.id)&&row.pending.baseRevision===row.revision&&validValue(row.pending[field],true))||
     !(row.next===null||row.pending&&validValue(row.next,true))||
-    !(row.conflict===null||row.pending&&exact(row.conflict,['revision'])&&validRevision(row.conflict.revision)&&row.conflict.revision!==row.revision))throw unavailable();
+    !(row.conflict===null||row.pending&&(validRejection(row)||exact(row.conflict,['revision'])&&validRevision(row.conflict.revision)&&row.conflict.revision!==row.revision)))throw unavailable();
   return row;
 }
 function initial(subject,fetched){
@@ -26,8 +30,9 @@ function advance(row,patch){
   return {...row,...patch,sequence:row.sequence+1};
 }
 function view(scope,row){
-  return {...scope,state:!row?'unavailable':row.conflict?'conflict':row.pending?'queued':row.awaitingRead?'synced-awaiting-read':'cached',
-    revision:row?.revision??null,[field]:row?copy(row.next??row.pending?.[field]??row.confirmed):null};
+  return {...scope,state:!row?'unavailable':rejected(row)?'rejected':row.conflict?'conflict':row.pending?'queued':row.awaitingRead?'synced-awaiting-read':'cached',
+    revision:row?.revision??null,[field]:row?copy(row.next??row.pending?.[field]??row.confirmed):null,
+    ...rejected(row)&&{rejectedValue:rejection.key(row.pending[field])}};
 }
 function validateScope(s){return uuid(s?.subject)&&Number.isSafeInteger(s.generation)&&s.generation>=0;}
 
@@ -132,14 +137,22 @@ function sync({enabled=false,currentScope,storage,readValue,send,newId=()=>crypt
   }
   async function beginEdit(){
     const s=capture(),row=await read(s);
-    if(!row||row.conflict)throw unavailable();
+    if(!row||row.conflict&&!rejected(row))throw unavailable();
     return {...view(s,row),handle:issue('edit',s,row)};
   }
   async function save(handle,desiredValue){
     const h=get(handle,'edit'),s=h.scope,desired=value(desiredValue,true);h.busy=true;
     try{
       const row=await change(s,old=>{
-        if(!sameVersion(h.row,old)||!old||old.conflict)throw changed();
+        if(!sameVersion(h.row,old)||!old||old.conflict&&!rejected(old))throw changed();
+        if(rejected(old)){
+          // Only an explicit corrected draft can retire the immutable rejected
+          // request. Reuse its captured revision so intervening cloud edits
+          // still produce CAS conflict instead of being silently overwritten.
+          if(rejection.key(desired)===rejection.key(old.pending[field]))throw rejection.error();
+          const pending=equal(desired,old.confirmed)?null:mutation(old.revision,desired);
+          return advance(old,{pending,next:null,conflict:null,awaitingRead:false});
+        }
         const latest=old.next??old.pending?.[field]??old.confirmed;
         if(equal(latest,desired))return old;
         // The pending ID and payload survive retries; only a later explicit
@@ -163,6 +176,7 @@ function sync({enabled=false,currentScope,storage,readValue,send,newId=()=>crypt
       if(!old?.pending||old.pending.id!==pending.id||old.conflict)return old;
       if(old.pending.baseRevision!==pending.baseRevision||!equal(old.pending[field],pending[field]))throw unavailable();
       if(receipt.status==='conflict')return advance(old,{conflict:{revision:receipt.revision}});
+      if(rejection&&receipt.status===rejection.status)return advance(old,{conflict:{revision:receipt.revision,reason:rejection.status}});
       const next=old.next&&!equal(old.next,pending[field])?mutation(receipt.revision,old.next):null;
       return advance(old,{revision:receipt.revision,confirmed:value(pending[field]),pending:next,next:null,conflict:null,awaitingRead:true});
     });
@@ -175,7 +189,7 @@ function sync({enabled=false,currentScope,storage,readValue,send,newId=()=>crypt
         const before=row.sequence;row=await flush(s,row);
         if(row?.sequence===before)break;
       }
-      if(row?.pending){const state=row.conflict?'conflict':'queued';report(s,row,state);return {state};}
+      if(row?.pending){const state=view(s,row).state;report(s,row,state);return {state};}
       const result=await refresh(s);
       const state=result.accepted?'checked':view(s,result.row).state;
       report(s,result.row,state);return {state};
@@ -194,14 +208,14 @@ function sync({enabled=false,currentScope,storage,readValue,send,newId=()=>crypt
     run.promise=Promise.resolve().then(async()=>{
       let result;
       do{run.again=false;result=await reconcile(s);}
-      while(run.again&&same(s,current())&&!['unavailable','account-changed','conflict'].includes(result.state));
+      while(run.again&&same(s,current())&&!['unavailable','account-changed'].includes(result.state));
       return result;
     }).finally(()=>{if(active===run)active=null;});
     return run.promise;
   }
   async function prepareConflict(){
     const s=capture(),row=await read(s);
-    if(!row?.conflict)throw changed();
+    if(!row?.conflict||rejected(row))throw changed();
     const cloud=await remote(s),rechecked=await read(s);
     if(!sameVersion(row,rechecked))throw changed();
     return {...s,local:value(row.next??row.pending[field]),cloud:copy(cloud[field]),
@@ -217,7 +231,7 @@ function sync({enabled=false,currentScope,storage,readValue,send,newId=()=>crypt
       const cloud=await remote(s);
       if(cloud.revision!==h.cloud.revision||!equal(cloud[field],h.cloud[field]))throw changed();
       const row=await change(s,old=>{
-        if(!old?.conflict||!sameVersion(h.row,old))throw changed();
+        if(!old?.conflict||rejected(old)||!sameVersion(h.row,old))throw changed();
         const local=resolveLocal(old.confirmed,old.next??old.pending[field],cloud[field]);
         const pending=choice==='keep-local'&&!equal(local,cloud[field])?mutation(cloud.revision,local):null;
         return advance(old,{revision:cloud.revision,confirmed:cloud[field],pending,next:null,conflict:null,awaitingRead:false});

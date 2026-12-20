@@ -16,8 +16,8 @@ function fixture(){
     send:async({session,mutation})=>{
       calls.push(structuredClone(mutation));if(offline)throw Error('offline');
       let receipt=receipts.get(mutation.id);
-      if(!receipt){const existing=remote.get(session.subject),applied=existing.revision===mutation.baseRevision;
-        receipt={subject:session.subject,mutationId:mutation.id,status:applied?'applied':'conflict',revision:applied?r(rev++):existing.revision};
+      if(!receipt){const existing=remote.get(session.subject),matched=existing.revision===mutation.baseRevision,taken=matched&&mutation.profile.handle==='taken_name',applied=matched&&!taken;
+        receipt={subject:session.subject,mutationId:mutation.id,status:taken?'username_taken':applied?'applied':'conflict',revision:applied?r(rev++):existing.revision};
         if(applied)remote.set(session.subject,{revision:receipt.revision,profile:structuredClone(mutation.profile)});receipts.set(mutation.id,receipt);
       }
       if(lost){lost=false;throw Error('lost receipt');}return structuredClone(receipt);
@@ -48,5 +48,44 @@ test('quota failure preserves draft and no write; old account handles and late r
   f.quota(true);await assert.rejects(c.save(edit.handle,{...edit.profile,bio:'new'}));assert.equal(f.calls.length,0);
   f.quota(false);let release;f.hold(new Promise(resolve=>release=resolve));const reading=c.wake();await new Promise(resolve=>setImmediate(resolve));f.other();release();assert.equal((await reading).state,'account-changed');
   await assert.rejects(c.save(edit.handle,{...edit.profile,bio:'new'}));assert.equal(f.calls.length,0);
+  await c.wake();assert.equal((await c.readCached()).profile.name,'Other');
+});
+
+test('terminal username receipt is durable across restart, lost response and later local draft; correction uses a fresh CAS ID',async()=>{
+  const f=fixture();let c=f.controller();await c.wake();f.offline(true);
+  const edit=await c.beginEdit();await c.save(edit.handle,{...edit.profile,handle:'taken_name',bio:'pending',discoverable:true});await c.wake();
+  const follow=await c.beginEdit();await c.save(follow.handle,{...follow.profile,bio:'later draft'});await c.wake();
+  const original=structuredClone(f.rows.get(A).pending);
+  f.offline(false);f.lost(true);assert.equal((await c.wake()).state,'unavailable');
+  assert.deepEqual(f.rows.get(A).pending,original);
+  assert.equal((await c.wake()).state,'rejected');
+  assert.deepEqual(f.calls.at(-1),original);assert.deepEqual(f.remote.get(A).profile,initial);
+  const attempts=f.calls.length;
+  c.dispose();c=f.controller();
+  assert.deepEqual((await c.readCached()).profile,{...initial,handle:'taken_name',bio:'later draft',discoverable:true});
+  assert.equal((await c.readCached()).state,'rejected');
+  await c.wake();await c.wake();assert.equal(f.calls.length,attempts);
+  await assert.rejects(c.prepareConflict());
+  const correction=await c.beginEdit(),stale=await c.beginEdit();
+  assert.equal(correction.rejectedValue,'taken_name');
+  await assert.rejects(c.save(correction.handle,correction.profile),/Choose a different username/);
+  f.quota(true);await assert.rejects(c.save(correction.handle,{...correction.profile,handle:'corrected_name'}));
+  assert.equal((await c.readCached()).state,'rejected');f.quota(false);
+  const repaired=await c.save(correction.handle,{...correction.profile,handle:'corrected_name'});
+  assert.equal(repaired.state,'queued');await assert.rejects(c.save(stale.handle,{...stale.profile,handle:'stale_name'}));
+  await c.wake();assert.equal((await c.readCached()).state,'cached');
+  assert.notEqual(f.calls.at(-1).id,original.id);assert.equal(f.calls.at(-1).baseRevision,original.baseRevision);
+  assert.deepEqual(f.remote.get(A).profile,{...initial,handle:'corrected_name',bio:'later draft',discoverable:true});
+});
+test('username correction does not silently rebase a newer cloud profile or cross accounts',async()=>{
+  const f=fixture(),c=f.controller();await c.wake();
+  const edit=await c.beginEdit();await c.save(edit.handle,{...edit.profile,handle:'taken_name',bio:'local'});await c.wake();
+  assert.equal((await c.readCached()).state,'rejected');
+  f.changeCloud({name:'New cloud name',acceptsRequests:false});
+  const correction=await c.beginEdit();await c.save(correction.handle,{...correction.profile,handle:'corrected_name'});await c.wake();
+  assert.equal((await c.readCached()).state,'conflict');
+  const review=await c.prepareConflict();const fixed=await c.confirmConflict(review.handle,'keep-local');await c.wake();
+  assert.deepEqual(fixed.profile,{...initial,handle:'corrected_name',bio:'local',name:'New cloud name',acceptsRequests:false});
+  const last=await c.beginEdit();f.other();await assert.rejects(c.save(last.handle,{...last.profile,bio:'foreign'}));
   await c.wake();assert.equal((await c.readCached()).profile.name,'Other');
 });

@@ -43,6 +43,17 @@ const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    return {deck:rect(document.querySelector("#decklist-jumpbar")),field:rect(field),panel:rect(panel),scroll:main.scrollTop,focus:document.activeElement===field,hidden:panel.hidden,value:field.value,caret:field.selectionStart};
   });
   const shot=async name=>{if(process.env.EVERCRAFT_STABILITY_SHOTS){require("node:fs").mkdirSync(process.env.EVERCRAFT_STABILITY_SHOTS,{recursive:true});await p.screenshot({path:path.join(process.env.EVERCRAFT_STABILITY_SHOTS,engine+"-"+width+"-"+name+".png")})}};
+  const chrome=await p.evaluate(()=>{
+    const style=s=>getComputedStyle(document.querySelector(s));
+    const border=s=>style(s).borderBottomColor;
+    const background=s=>style(s).backgroundColor;
+    const buttons=[...document.querySelectorAll("#jump button")];
+    return {chrome:border("#listchrome"),rail:border("#decklist-jumpbar"),section:style("#listmain .dsec-h").borderTopColor,search:style("#listmain .decklist-find").borderTopColor,scan:style("#listmain .deck-scan-trigger").borderTopColor,
+      canvas:background("#listmain"),masthead:background("#listchrome"),browse:background("#listmain .decklist-browse"),railBg:background("#decklist-jumpbar"),active:buttons.some(b=>b.classList.contains("on")&&getComputedStyle(b,"::after").height==="2px")};
+  });
+  for(const key of ["chrome","rail","section","search","scan"])assert.equal(chrome[key],"rgba(0, 0, 0, 0)",key+" decorative stroke");
+  for(const key of ["masthead","browse","railBg"])assert.equal(chrome[key],chrome.canvas,key+" seamless graphite");
+  assert(chrome.active,"active section remains identifiable");
   const start=await sample();
   const expectStable=(next,anchor,window)=>{
     assert.equal(next.hidden,false);assert.equal(next.focus,true);
@@ -51,7 +62,14 @@ const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   };
   await input.fill("Z");let first=await sample();expectStable(first,start);
   await input.fill("Zypher");await p.getByRole("button",{name:"Preview Zypher Test Artifact",exact:true}).waitFor();
-  let loaded=await sample();expectStable(loaded,start,first.panel);await shot("results");
+  let loaded=await sample();expectStable(loaded,start,first.panel);
+  const paint=await panel.evaluate(el=>{
+    const s=node=>getComputedStyle(node);
+    return {edge:s(el).borderTopColor,header:s(el.querySelector(".deck-quick-status")).borderBottomColor,row:s(el.querySelector("li+li")).borderTopColor,button:s(el.querySelector(".deck-quick-plus")).borderTopColor,fill:s(el).backgroundColor,shadow:s(el).boxShadow};
+  });
+  for(const key of ["edge","header","row","button"])assert.equal(paint[key],"rgba(0, 0, 0, 0)",key+" decorative stroke");
+  assert.equal(paint.fill,"rgb(39, 40, 42)");assert.notEqual(paint.shadow,"none");
+  await shot("results");
   await pause(450);expectStable(await sample(),start,first.panel);
   const rowNode=await p.getByRole("button",{name:"Preview Zypher Test Artifact",exact:true}).elementHandle();
   await input.press("End");await input.press("Space");await input.pressSequentially("T",{delay:10});
@@ -85,7 +103,13 @@ const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   const clipped=await panel.evaluate(el=>({bottom:el.getBoundingClientRect().bottom,hit:!!document.elementFromPoint(el.getBoundingClientRect().left+20,el.getBoundingClientRect().top+45)?.closest("#deck-quick-results")}));
   assert(clipped.bottom<=keyboardBottom&&clipped.hit,JSON.stringify(clipped));
   assert(await input.evaluate(el=>document.activeElement===el));await shot("keyboard");
-  console.log(engine,width,"continuous panel, retained matching row, latest-response wins, empty/clear, unchanged deck and keyboard-sized viewport PASS");
+  await p.goto(host.base+"#/decks");
+  const library=p.locator(".decks-screen"),librarySearch=library.locator(".library-search");
+  await librarySearch.waitFor();
+  assert.deepEqual(await library.evaluate(el=>{const s=getComputedStyle(el);return [s.getPropertyValue("--line").trim(),s.getPropertyValue("--line2").trim(),s.getPropertyValue("--ec-control-border").trim().replace(/\s/g,"")]}),["#333d47","#333d47","rgba(157,168,179,.24)"]);
+  assert.notEqual(await librarySearch.evaluate(el=>getComputedStyle(el).borderTopColor),"rgba(0, 0, 0, 0)","approved Decks search outline remains");
+  await shot("library");
+  console.log(engine,width,"continuous panel, retained matching row, latest-response wins, empty/clear, unchanged deck, keyboard-sized viewport and protected Library outline PASS");
   await ctx.unrouteAll({behavior:"wait"});await ctx.close();
  }}finally{await browser.close();await host.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -35,6 +35,7 @@ export function mountAccountProfile({window,currentScope,client,profile}){
     }
   }
   function status(row){
+    if(row.state==='rejected')return 'That username is taken. Correct it to sync your saved edits. Account privacy changes are not confirmed yet.';
     if(row.state==='conflict')return 'Profile changed on another device. Review both copies before choosing.';
     if(row.state==='queued')return 'Saved on this device; waiting to sync. Account privacy changes are not confirmed yet.';
     if(row.state==='synced-awaiting-read')return 'Saved; checking the cloud copy.';
@@ -48,7 +49,7 @@ export function mountAccountProfile({window,currentScope,client,profile}){
     if(!validProfile(row.profile)){p.status.textContent=status(row);return;}
     values(p.fields,row.profile);p.fields.hidden=false;
     if(profile){
-      p.fields.append(button(row.state==='conflict'?'review':'edit',row.state==='conflict'?'Review profile changes':'Edit profile',true));
+      p.fields.append(button(row.state==='conflict'?'review':'edit',row.state==='conflict'?'Review profile changes':row.state==='rejected'?'Correct username':'Edit profile',true));
     }
     p.status.textContent=profile?status(row):'Profile verified. Editing is unavailable on this device.';
   }
@@ -96,7 +97,7 @@ export function mountAccountProfile({window,currentScope,client,profile}){
       el.dataset.accountProfileInput=key;el.checked=edit.profile[key];p.inputs[key]=el;wrap.append(copy,el);group.append(wrap);
     }
     const actions=create('div','acts');actions.append(button('cancel','Cancel'),button('save','Save profile',true));
-    p.fields.append(group,actions);p.status.textContent='Changes save on this device first and sync when connected.';
+    p.fields.append(group,actions);p.status.textContent=edit.state==='rejected'?'That username is taken. Choose a different username. Your other edits are retained.':'Changes save on this device first and sync when connected.';
   }
   function reviewPanel(p,review){
     clearValues(p);p.fields.hidden=false;
@@ -135,6 +136,7 @@ export function mountAccountProfile({window,currentScope,client,profile}){
         const input=p.inputs;
         const desired={name:input.name.value.trim(),handle:input.handle.value.trim().toLowerCase()||null,bio:input.bio.value.trim(),
           theme:input.theme.value,discoverable:input.discoverable.checked,acceptsRequests:input.acceptsRequests.checked};
+        if(p.edit.state==='rejected'&&desired.handle===p.edit.rejectedValue){p.status.textContent='Choose a different username. Your other edits are retained.';return;}
         if(!validProfile(desired,true)){p.status.textContent='Check your name, username and biography.';return;}
         p.status.textContent='Saving to this device…';
         const result=await profile.save(p.edit.handle,desired);

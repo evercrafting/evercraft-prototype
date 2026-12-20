@@ -17,6 +17,7 @@ export function validProfileRead(data,subject){
 }
 export function validProfileReceipt(answer,subject,mutation){
   return exact(answer,['subject','mutationId','status','revision'])&&answer.subject===subject&&
-    answer.mutationId===mutation.id&&['applied','conflict'].includes(answer.status)&&
-    profileRevision(answer.revision)&&answer.revision!==mutation.baseRevision;
+    answer.mutationId===mutation.id&&profileRevision(answer.revision)&&
+    (answer.status==='username_taken'?typeof mutation.profile?.handle==='string'&&answer.revision===mutation.baseRevision:
+      ['applied','conflict'].includes(answer.status)&&answer.revision!==mutation.baseRevision);
 }

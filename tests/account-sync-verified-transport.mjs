@@ -87,6 +87,11 @@ test('profile CAS sends only the immutable exact revisioned profile and reuses t
   for(const bad of [{...receipt,subject:id(99)},{...receipt,profile},{...receipt,revision:null},{...receipt,revision:mutation.baseRevision}])
     await assert.rejects(fixture({transport:async()=>Response.json(bad)}).send.profile(input));
   assert.deepEqual(await fixture({transport:async()=>Response.json({...receipt,status:'conflict'})}).send.profile(input),{...receipt,status:'conflict'});
+  const rejected={...receipt,status:'username_taken',revision:mutation.baseRevision};
+  assert.deepEqual(await fixture({transport:async()=>Response.json(rejected)}).send.profile(input),rejected);
+  for(const bad of [{...rejected,subject:id(99)},{...rejected,mutationId:id(99)},{...rejected,revision:receipt.revision},{...rejected,owner:id(99)}])
+    await assert.rejects(fixture({transport:async()=>Response.json(bad)}).send.profile(input));
+  await assert.rejects(fixture({transport:async()=>Response.json(rejected)}).send.profile({...input,mutation:{...mutation,profile:{...profile,handle:null}}}));
   let finish;const late=fixture({transport:()=>new Promise(r=>finish=r)});
   const pending=late.send.profile(input);await Promise.resolve();late.switchScope({...scope,generation:3});finish(Response.json(receipt));
   await assert.rejects(pending);
@@ -110,3 +115,4 @@ test('offline shell pins each static account-sync dependency and rejects unknown
   assert.ok(!assets.some(n=>n.includes('/account/decks')||n.includes('/account/social/action')));
   assert.match(source,/request\.method!=='GET'\|\|request\.cache==="no-store"\|\|request\.headers\?\.has\("authorization"\)/);
 });
+

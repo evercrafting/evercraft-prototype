@@ -30,6 +30,7 @@ const engine=typedAccountValueStore({
   field:'profile',storeName:'profiles',validValue:validProfile,
   validRead:data=>validProfileRead({subject:'profile',data},'profile'),
   validReceipt:validProfileReceipt,validRevision:profileRevision,equal,unavailable,changed,
+  rejection:{status:"username_taken",key:profile=>profile.handle,error:()=>Error("Choose a different username")},
   // Explicit conflict review retains only fields deliberately changed in
   // the device draft; unrelated edits on another device stay intact.
   resolveLocal:(before,local,cloud)=>Object.fromEntries(Object.keys(cloud).map(key=>[key,local[key]===before[key]?cloud[key]:local[key]]))
