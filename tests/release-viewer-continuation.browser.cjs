@@ -25,7 +25,9 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
    await link.tap();
    const screen=page.locator(".magic-screen");
    const tiles=screen.locator("[data-magic-preview-exact]");
-   await tiles.first().waitFor();
+   // The prior preview route initially has 8 rows while the expanded route
+   // is being mounted. Wait for its complete initial window, then assert it.
+   await page.waitForFunction(()=>document.querySelectorAll(".magic-screen [data-magic-preview-exact]").length===18);
    assert.equal(await tiles.count(),18);
    const first=await tiles.first().elementHandle();
    const main=await screen.elementHandle();
