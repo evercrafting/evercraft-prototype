@@ -105,7 +105,7 @@ def exact_publisher_card_evidence(review, printed):
     common = (review.get("publisherCollectorNumber") == collector
             and review.get("publisherArtist") == review.get("artist")
             and provenance(review.get("publisherAssetUrl"), "media.wizards.com")
-            and review.get("publisherAssetContentType") in {"image/png", "image/jpeg"}
+            and review.get("publisherAssetContentType") in {"image/png", "image/jpeg", "image/webp"}
             and type(review.get("publisherAssetBytes")) is int
             and 0 < review["publisherAssetBytes"] <= 20 * 1024 * 1024
             and isinstance(review.get("publisherAssetSha256"), str)

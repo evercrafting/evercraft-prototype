@@ -573,6 +573,10 @@ class Compiler(unittest.TestCase):
         policy = dict(art_registry(), reviewedAssets=[review], firstPartyBatches={"cmm": {
             "publisherEvidenceUrl": gallery, "basis": "wizards-fan-content-policy"}})
         self.assertEqual(list(art_build([row], policy)["printings"]), [row["id"]])
+        webp = dict(review, publisherAssetContentType="image/webp",
+                    publisherAssetUrl="https://media.wizards.com/2025/tdm/en_fixture.webp")
+        self.assertEqual(list(art_build([row], dict(policy, reviewedAssets=[webp]))["printings"]),
+                         [row["id"]])
         for field, value in (
             ("publisherEntryId", None), ("publisherCollectorNumber", "686"),
             ("publisherArtist", "Different Artist"), ("publisherAssetUrl", "https://evil.invalid/card.png"),
