@@ -22,29 +22,30 @@ const tonal="rgb(41, 42, 44)",active="rgb(56, 57, 59)",clear="rgba(0, 0, 0, 0)",
   const shot=async name=>{const out=process.env.EC_RELEASE_SHOTS;if(out){fs.mkdirSync(out,{recursive:true});await p.screenshot({path:path.join(out,width+"-"+name+".png"),scale:"css",animations:"disabled"})}};
   const measure=async l=>l.evaluate(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return {bg:s.backgroundColor,border:s.borderTopColor,bottom:s.borderBottomColor,radius:s.borderRadius,w:r.width,h:r.height,x:r.x,y:r.y,outline:[s.outlineStyle,s.outlineWidth,s.outlineColor],overflow:e.scrollWidth>e.clientWidth+1,color:s.color,shadow:s.boxShadow}});
   const identity=async l=>l.evaluate(e=>({src:e.getAttribute("src"),w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height}));
-  const patch=async()=>{if(process.env.EC_RELEASE_PREVIEW_CSS)await p.addStyleTag({path:process.env.EC_RELEASE_PREVIEW_CSS})};
+  const patch=async()=>process.env.EC_RELEASE_PREVIEW_CSS?await p.addStyleTag({path:process.env.EC_RELEASE_PREVIEW_CSS}):null;
   const sameSize=(before,after,name)=>{for(const k of ["w","h"])assert(Math.abs(before[k]-after[k])<=1,name+" stable "+k+" "+JSON.stringify({before,after}))};
   const keyFocus=async (l,display=l)=>{await l.focus();await p.keyboard.press("Shift+Tab");await p.keyboard.press("Tab");assert(await l.evaluate(e=>e===document.activeElement&&e.matches(":focus-visible")),"keyboard focus acquired");assert.deepEqual((await measure(display)).outline,focus);await l.blur()};
   await p.goto(host.base+"#/new/printings");
   const screen=p.locator("main.magic-screen"),printing=screen.locator(".magic-printings"),fit=printing.getByRole("button",{name:"Fits my decks",exact:true}),layout=printing.locator(".directory-layout"),list=printing.getByRole("button",{name:"Printing list view"}),grid=printing.getByRole("button",{name:"Printing grid view"});
   await fit.waitFor();await fit.scrollIntoViewIfNeeded();await p.mouse.move(1,1);await p.evaluate(()=>document.fonts.ready);
-  const prior={fit:await measure(fit),layout:await measure(layout),list:await measure(list),grid:await measure(grid)};
+  const heading=printing.locator(".magic-preview-heading");const prior={heading:await measure(heading),fit:await measure(fit),layout:await measure(layout),list:await measure(list),grid:await measure(grid)};
   const card=printing.locator(".magic-printing-results li").first();await card.waitFor();
   const cardBefore=await measure(card);
-  await shot("new-printings-before");await patch();await shot("new-printings-after");
-  const after={fit:await measure(fit),layout:await measure(layout),list:await measure(list),grid:await measure(grid)};
+  await shot("new-printings-before");const printingPatch=await patch();await shot("new-printings-after");
+  const after={heading:await measure(heading),fit:await measure(fit),layout:await measure(layout),list:await measure(list),grid:await measure(grid)};
   assert.equal(after.fit.bg,tonal);assert.equal(after.fit.border,clear);assert.equal(after.fit.radius,"12px");assert(after.fit.h>=44&&!after.fit.overflow);
-  assert.equal(after.layout.bg,tonal);assert.equal(after.layout.radius,"12px");sameSize(prior.layout,after.layout,"release view control");for(const l of [list,grid]){const m=await measure(l);assert(m.w>=44&&m.h>=44);assert.equal(m.bg,await l.getAttribute("aria-pressed")==="true"?active:clear)}
+  assert.equal(after.layout.bg,tonal);assert.equal(after.layout.radius,"12px");sameSize(prior.heading,after.heading,"release heading does not gain a row");sameSize(prior.layout,after.layout,"release view control");for(const l of [list,grid]){const m=await measure(l);assert(m.w>=44&&m.h>=44);assert.equal(m.bg,await l.getAttribute("aria-pressed")==="true"?active:clear)}
   sameSize(cardBefore,await measure(card),"existing card geometry");
   assert(!(await measure(screen)).overflow,"release surface does not overflow");
   await keyFocus(fit);await fit.click();await fit.waitFor();
   assert.equal(await fit.getAttribute("aria-pressed"),"true");assert.equal(await p.evaluate(()=>JSON.parse(localStorage.ec5).prefs.printingsFits),true);
-  const selected=await measure(fit);assert.equal(selected.bg,active);sameSize(after.fit,selected,"filter stable selected dimensions");
-  const selectedLayout=await measure(layout);sameSize(after.layout,selectedLayout,"selector stable after filter");
+  const selected=await measure(fit);assert.equal(selected.bg,active);assert(!selected.overflow,"checked filter text and icon fit");sameSize(after.fit,selected,"filter stable selected dimensions");
+  const selectedLayout=await measure(layout);sameSize(after.layout,selectedLayout,"selector stable after filter");sameSize(after.heading,await measure(heading),"heading stable after filter");
   await fit.click();assert.equal(await fit.getAttribute("aria-pressed"),"false");
   await list.click();assert.equal(await list.getAttribute("aria-pressed"),"true");assert.equal(await p.evaluate(()=>JSON.parse(localStorage.ec5).prefs.cxLayout),"list");
   await grid.click();assert.equal(await grid.getAttribute("aria-pressed"),"true");assert.equal(await p.evaluate(()=>JSON.parse(localStorage.ec5).prefs.cxLayout),"grid");
   console.log("New Printings",JSON.stringify({prior,after,selected}));
+  if(printingPatch)await printingPatch.evaluate(n=>n.remove());
   await p.goto(host.base+"#/new/precons");
   const precon=p.locator(".precon-release").filter({has:p.getByRole("heading",{name:"Blood in the Water",exact:true})});
   await precon.waitFor();const reminder=precon.locator("input[data-alert]"),face=precon.locator(".magic-bell-face"),details=precon.locator(".release-details>summary"),actions=precon.locator(".release-product-actions"),art=precon.locator(".release-art img");

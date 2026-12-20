@@ -1,11 +1,12 @@
 /* New Releases only: use the proven ordinary utility and view state
    tokens without taking ownership of Directory/cinematic header development. */
 .magic-screen .magic-feed-controls>.cxfit[data-a="printing-fits"]{
-  min-block-size:44px;inline-size:118px;flex:none;
-  padding-inline:8px;gap:5px;justify-content:center;
+  min-block-size:44px;inline-size:108px;flex:none;
+  padding-inline:2px;gap:3px;justify-content:center;font-size:var(--ec-type-secondary);
   border-color:transparent;background:var(--ec-tonal-control);
   border-radius:var(--ec-control-radius);box-shadow:none;
 }
+.magic-screen .magic-feed-controls>.cxfit[data-a="printing-fits"] svg{width:12px;height:12px}
 .magic-screen .magic-feed-controls>.cxfit[data-a="printing-fits"][aria-pressed=true]{
   background:var(--ec-tonal-control-active);color:var(--text);
 }
@@ -38,7 +39,7 @@
 @media(hover:hover){
  .magic-screen .magic-feed-controls>.cxfit[data-a="printing-fits"]:hover,
  .magic-screen .magic-feed-controls>.directory-layout>button:hover,
- .magic-screen .release-product-actions .release-reminder :not(:checked):hover+.magic-bell-face{
+ .magic-screen .release-product-actions .release-reminder input:not(:checked):hover+.magic-bell-face{
    background:var(--ec-tonal-control-active);
  }
 }
