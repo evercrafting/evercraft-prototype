@@ -1,4 +1,4 @@
-name: Remaining Playtest and deck sheet visual audit
+name: Playtest tonal comparison and corrected deck sheet audit
 on:
   push:
     branches: [qa/visual-consistency-library]
@@ -41,7 +41,8 @@ jobs:
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
           export SHOTS="$RUNNER_TEMP/inventory-shots"
           mkdir -p "$SHOTS"
-          cat > "$RUNNER_TEMP/inventory.cjs" <<'EC_INVENTORY'
+          if test "$SURFACE" = playtest; then
+            cat > "$RUNNER_TEMP/inventory.cjs" <<'EC_INVENTORY'
           const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
           const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT);
           const {serveHomeScreen,useLocalLibrary}=require(process.cwd()+"/tests/support/local-home-screen.cjs");
@@ -57,6 +58,70 @@ jobs:
           const ctx=await browser.newContext({...devices[width>=768?(wk?"Desktop Safari":"Desktop Chrome"):(wk?"iPhone 13":"Pixel 7")],viewport:{width,height},reducedMotion:"reduce",serviceWorkers:"block"});
           try{
            const deck={id:"fixture",name:"Sheet QA deck",kind:"personal",cmd:["gandalf-the-white"],cards:{"sol-ring":1,"arcane-signet":1,plains:5},visibility:"private",opened:1797266700000,edited:1797266700000,created:1797266700000,status:"complete",runs:[],notes:[],newAt:{}};
+           await useLocalLibrary(ctx,"Visual consistency remaining controls QA",surface==="export"?{decks:{fixture:deck},shares:{fixture:{token:"local-test-link",deckId:"fixture",revoked:false}}}:{});
+           await ctx.route("**/*",r=>{const u=new URL(r.request().url());if(r.request().method()==="GET"&&u.origin===new URL(host.base).origin)return r.continue();if(u.hostname==="cards.scryfall.io")return r.fulfill({path:path.join(root,"img/sol-ring.webp"),contentType:"image/webp"});return r.fulfill({status:404,headers:{"access-control-allow-origin":"*"},json:{object:"error",code:"not_found",details:"Isolated control audit"}})});
+           const p=await ctx.newPage(),errors=[];p.setDefaultTimeout(16000);p.on("pageerror",e=>errors.push(e.message));
+           let styleTag;
+           const patch=".pt-workspace :is(.pt-console,.pt-zone,.pt-extra){background:var(--ec-card-browse-surface);border-color:var(--ec-tonal-divider)}\n.pt-workspace .pt-stats,.pt-workspace .pt-stats div+div{border-color:var(--ec-tonal-divider)}\n.pt-workspace :is(.pt-console-title,.pt-actions,.pt-life,.pt-commander-meta)>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential,.pri,.danger),\n.pt-workspace .chips.wrap .chip{background:var(--ec-tonal-control);border-color:transparent;border-radius:var(--ec-control-radius);box-shadow:none}\n.pt-workspace :is(.pt-console-title,.pt-actions,.pt-life,.pt-commander-meta)>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential,.pri,.danger):not(:disabled):active,\n.pt-workspace .chips.wrap .chip:not(:disabled):active{background:var(--ec-tonal-control-active)}\n.pt-workspace :is(.pt-console-title,.pt-actions,.pt-life,.pt-commander-meta)>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential,.pri,.danger):focus-visible,\n.pt-workspace .chips.wrap .chip:focus-visible,.pt-workspace #ptnote:focus-visible{outline:2px solid var(--ec-input-focus);outline-offset:-2px}\n.pt-workspace #ptnote{background:var(--ec-field-background);border:var(--ec-field-stroke);border-radius:var(--ec-field-radius)}\n.pt-workspace #ptnote:focus{border-color:transparent}\n@media(hover:hover){\n.pt-workspace :is(.pt-console-title,.pt-actions,.pt-life,.pt-commander-meta)>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential,.pri,.danger):not(:disabled):hover,\n.pt-workspace .chips.wrap .chip:not(:disabled):hover{background:var(--ec-tonal-control-active)}\n}";
+           async function capture(name,selector,target){
+            const scope=p.locator(selector).first();await scope.waitFor();if(target)await p.locator(target).first().scrollIntoViewIfNeeded();
+            await p.evaluate(()=>document.fonts.ready);await p.mouse.move(1,1);
+            if(styleTag)await styleTag.evaluate(e=>e.sheet.disabled=true);
+            const measure=async()=>scope.evaluate(el=>Array.from(el.querySelectorAll('button,a[href],input,textarea,select,summary,[role=button],.menu-div,.pt-stats,.pt-console,.pt-zone,.pt-extra')).filter(e=>{let r=e.getBoundingClientRect();return r.width>0&&r.height>0}).map(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return {tag:e.tagName,id:e.id,cls:typeof e.className==="string"?e.className:"",label:e.getAttribute("aria-label")||e.textContent.trim().replace(/\s+/g," ").slice(0,70),w:Math.round(r.width*10)/10,h:Math.round(r.height*10)/10,bg:s.backgroundColor,border:s.borderTopColor,bottom:s.borderBottomColor,outline:s.outlineStyle,radius:s.borderRadius,color:s.color,font:s.fontSize,overflow:e.scrollWidth>e.clientWidth+2}}));
+            const before=await measure();const cards=await scope.locator(".pt-c").evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return [e.dataset.z,e.querySelector("img")?.getAttribute("src"),r.width,r.height]}));
+            await p.screenshot({path:path.join(out,width+"-"+name+"-before.png"),scale:"css",animations:"disabled"});
+            if(styleTag)await styleTag.evaluate(e=>e.sheet.disabled=false);else styleTag=await p.addStyleTag({content:patch});
+            const after=await measure();assert.deepEqual(after.map(e=>[e.tag,e.id,e.cls,e.w,e.h]),before.map(e=>[e.tag,e.id,e.cls,e.w,e.h]),"no ordinary control geometry changes");
+            assert.deepEqual(await scope.locator(".pt-c").evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return [e.dataset.z,e.querySelector("img")?.getAttribute("src"),r.width,r.height]})),cards,"card art and geometry unchanged");
+            assert(after.filter(e=>e.cls.split(" ").some(c=>["pt-console","pt-zone","pt-extra"].includes(c))).filter(e=>e.tag!=="H2").every(e=>e.bg==="rgb(28, 30, 33)"&&e.border==="rgba(0, 0, 0, 0)"));
+            for(const e of after.filter(e=>e.cls==="btn pt-restart"||e.cls==="chip"||e.id==="ptnote")){assert.equal(e.bg,"rgb(41, 42, 44)");assert.equal(e.border,"rgba(0, 0, 0, 0)");assert.equal(e.radius,"12px");assert(e.h>=44)}
+            for(const e of after.filter(e=>e.cls.includes("ec-action--primary")))assert.equal(e.bg,"rgb(36, 41, 46)");
+            console.log("CONTROL_AUDIT",JSON.stringify({width,height,name,after}));await p.screenshot({path:path.join(out,width+"-"+name+"-after.png"),scale:"css",animations:"disabled"});
+           }
+           if(surface==="playtest"){
+            await p.goto(host.base+"#/play/gandalf");const action=name=>p.getByRole("button",{name,exact:true});await p.getByRole("heading",{name:"Opening hand"}).waitFor();
+            await capture("opening",".pt-workspace");await action("Draw seven").click();
+            await p.waitForFunction(()=>!document.querySelector(".pt-dealing")&&document.querySelectorAll('.pt-c[data-z="h"]').length===7);
+            await capture("mulligan",".pt-workspace");await action("Keep 7").click();await p.getByRole("heading",{name:"Goldfish table"}).waitFor();
+            await capture("goldfish",".pt-workspace");await action("Draw for turn 1").click();await p.waitForFunction(()=>!document.querySelector(".pt-dealing"));
+            await p.locator('.pt-c[data-z="h"]').first().click();await capture("selected-card",".pt-workspace",".pt-actions");await action("Play to battlefield").click();
+            assert.equal(await p.locator('.pt-c[data-z="b"]').count(),1);
+            const tokens=p.locator('[data-playtest-detail="tokens"]');await tokens.locator("summary").click();await capture("tokens",".pt-workspace","#tkq");
+            await p.getByText("Trial swaps & notes",{exact:true}).click();await capture("notes",".pt-workspace","#ptnote");
+            const note=p.getByRole("textbox",{name:"Observation"});await note.focus();await p.keyboard.press("Shift+Tab");await p.keyboard.press("Tab");assert.deepEqual(await note.evaluate(e=>{const s=getComputedStyle(e);return [e===document.activeElement,s.outlineStyle,s.outlineWidth,s.outlineColor]}),[true,"solid","2px","rgb(142, 194, 230)"]);await note.fill("Disposable visual QA observation");await action("Save note").click();await p.getByText("Disposable visual QA observation",{exact:true}).waitFor();
+           }else{
+            await p.goto(host.base+"#/decks");await p.locator('[data-dmore="fixture"]').first().click();const options=p.locator(".deck-options-sheet");
+            await capture("deck-options",".deck-options-sheet");await options.getByRole("button",{name:/^Export decklist/}).click();
+            await capture("export",".deck-export-sheet");assert.match(await p.getByRole("textbox",{name:"Decklist text"}).inputValue(),/Sol Ring/i);
+            await p.getByRole("button",{name:"Close",exact:true}).click();await p.locator('[data-dmore="fixture"]').first().click();await options.getByRole("button",{name:/^Share deck/}).click();
+            await capture("share",".sheet");assert(await p.locator("#shareurl").isVisible());
+           }
+           assert.deepEqual(errors,[]);
+          }finally{await ctx.close()}
+          }
+          }finally{await browser.close();await deny.close();await host.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          EC_INVENTORY
+          else
+            cat > "$RUNNER_TEMP/inventory.cjs" <<'EC_INVENTORY'
+          const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+          const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT);
+          const {serveHomeScreen,useLocalLibrary}=require(process.cwd()+"/tests/support/local-home-screen.cjs");
+          const {localDenyProxy,stripNetworkHints}=require(process.cwd()+"/tests/support/profile-deny-proxy.cjs");
+          const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit",surface=process.env.SURFACE,root=process.cwd();
+          const out=process.env.SHOTS;
+          (async()=>{
+          const host=await serveHomeScreen(()=>root,{transform:(name,bytes)=>name==="/index.html"?stripNetworkHints(bytes.toString()):bytes});
+          const deny=await localDenyProxy(host.base);
+          const browser=await(wk?webkit.launch({proxy:deny.proxy}):chromium.launch({proxy:deny.proxy,args:["--no-sandbox"]}));
+          try{
+          for(const [width,height] of [[320,568],[390,844],[667,375],[1440,900]]){
+          const ctx=await browser.newContext({...devices[width>=768?(wk?"Desktop Safari":"Desktop Chrome"):(wk?"iPhone 13":"Pixel 7")],viewport:{width,height},reducedMotion:"reduce",serviceWorkers:"block"});
+          try{
+           const deck={id:"fixture",name:"Sheet QA deck",kind:"personal",cmd:["gandalf-the-white"],
+            cards:{"sol-ring":1,"arcane-signet":1,plains:5},pr:{"sol-ring":{set:"fic",cn:"44",finish:"foil"},"arcane-signet":{set:"sld",cn:"1492",finish:"etched"}},
+            visibility:"private",opened:1797266700000,edited:1797266700000,created:1797266700000,
+            status:"complete",runs:[],notes:[],newAt:{}};
            await useLocalLibrary(ctx,"Visual consistency remaining controls QA",surface==="export"?{decks:{fixture:deck},shares:{fixture:{token:"local-test-link",deckId:"fixture",revoked:false}}}:{});
            await ctx.route("**/*",r=>{const u=new URL(r.request().url());if(r.request().method()==="GET"&&u.origin===new URL(host.base).origin)return r.continue();if(u.hostname==="cards.scryfall.io")return r.fulfill({path:path.join(root,"img/sol-ring.webp"),contentType:"image/webp"});return r.fulfill({status:404,headers:{"access-control-allow-origin":"*"},json:{object:"error",code:"not_found",details:"Isolated control audit"}})});
            const p=await ctx.newPage(),errors=[];p.setDefaultTimeout(16000);p.on("pageerror",e=>errors.push(e.message));
@@ -77,7 +142,7 @@ jobs:
             const tokens=p.locator('[data-playtest-detail="tokens"]');await tokens.locator("summary").click();await capture("tokens",".pt-workspace","#tkq");
             await p.getByText("Trial swaps & notes",{exact:true}).click();await capture("notes",".pt-workspace","#ptnote");
            }else{
-            await p.goto(host.base+"#/decks");await p.locator('[data-dmore="fixture"]').first().click();const options=p.locator(".deck-options-sheet");
+            await p.goto(host.base+"#/decks");await p.waitForFunction(()=>!!document.querySelector("main.decks-screen"));await p.locator('[data-dmore="fixture"]').first().click();const options=p.locator(".deck-options-sheet");
             await capture("deck-options",".deck-options-sheet");await options.getByRole("button",{name:/^Export decklist/}).click();
             await capture("export",".deck-export-sheet");assert.match(await p.getByRole("textbox",{name:"Decklist text"}).inputValue(),/Sol Ring/i);
             await p.getByRole("button",{name:"Close",exact:true}).click();await p.locator('[data-dmore="fixture"]').first().click();await options.getByRole("button",{name:/^Share deck/}).click();
@@ -89,6 +154,7 @@ jobs:
           }finally{await browser.close();await deny.close();await host.close()}
           })().catch(e=>{console.error(e);process.exitCode=1});
           EC_INVENTORY
+          fi
           timeout -k 10s 300s node "$RUNNER_TEMP/inventory.cjs"
       - name: Original functional regression
         if: always()
@@ -98,7 +164,18 @@ jobs:
         run: |
           set -euo pipefail
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          if test "$SURFACE" = playtest; then timeout -k 10s 250s node tests/playtest-actions.browser.cjs; else timeout -k 10s 300s node tests/export-confirmation.browser.cjs; fi
+          if test "$SURFACE" = playtest; then
+            timeout -k 10s 250s node tests/playtest-actions.browser.cjs
+          else
+            node <<'NODE'
+          const fs=require('node:fs');
+          const s=fs.readFileSync('tests/export-confirmation.browser.cjs','utf8');
+          const copy=s.replace('await localDenyProxy()','await localDenyProxy(host.base)').replace('{...deny.proxy,bypass:"127.0.0.1,localhost"}','deny.proxy');
+          if(copy===s)throw Error('Isolated explicit loopback proxy fixture did not apply');
+          fs.writeFileSync('tests/export-confirmation.qa.cjs',copy);
+          NODE
+            timeout -k 10s 300s node tests/export-confirmation.qa.cjs
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
