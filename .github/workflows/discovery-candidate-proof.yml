@@ -71,7 +71,17 @@ jobs:
                 const context = await browser.newContext({ viewport: { width, height } });
                 try {
                   const page = await context.newPage();
-                  await page.goto("https://joinevercraft.com/#/cards", { waitUntil: "domcontentloaded", timeout: 30000 });
+                  page.on("console", message => console.log(`browser-console[${message.type()}] ${message.text()}`));
+                  page.on("pageerror", error => console.log(`browser-pageerror ${error.stack || error.message}`));
+                  page.on("requestfailed", request => console.log(`browser-requestfailed ${request.url()} ${request.failure()?.errorText || ""}`));
+                  await page.goto(`https://joinevercraft.com/?release=cbdb047-${Date.now()}#/cards`, { waitUntil: "domcontentloaded", timeout: 30000 });
+                  await page.waitForTimeout(8000);
+                  console.log("live-url", page.url());
+                  console.log("live-shell", await page.locator('meta[name="evercraft-shell-version"]').getAttribute("content"));
+                  console.log("live-title", await page.title());
+                  console.log("live-directory-ids", await page.locator('[id*="directory"]').evaluateAll(nodes => nodes.map(node => node.id)));
+                  console.log("live-body", (await page.locator("body").innerText()).slice(0, 3000));
+                  await page.screenshot({ path: join(process.env.SHOTS, `${engine}-${width}-cards-precheck.png`), fullPage: true });
                   await page.locator("#directory-tab-discover").waitFor({ state: "visible", timeout: 30000 });
                   const shell = await page.locator('meta[name="evercraft-shell-version"]').getAttribute("content");
                   assert.match(shell || "", /discovery-hub2/, "custom domain must serve the released discovery shell");
