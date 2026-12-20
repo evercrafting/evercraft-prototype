@@ -28,12 +28,25 @@ const reprints=[
   ["ghoulcaller-gisa","0dd894cb-1968-471c-af08-ea7ec5ce8428","bbd9aba4-6db6-417b-8515-5617f0acdc9b","Karla Ortiz","3bf559f0-8cfa-48a1-973c-7a8f3c67d4b0",[["plst/CMM-161","be470fff-5feb-407d-a917-150f8d741e2d"]]],
   ["adeline-resplendent-cathar","38515f89-348b-4cf3-b7bd-1f6fe4ce2fba","18092f68-b96e-4084-9eba-b240d2195d81","Bryan Sola","16897819-930c-47ba-acab-6a07940f077d",[["tdc/108","1de30c12-2011-495a-be25-f7a46b23e142"],["moc/167","dd95d377-a61e-4b62-a883-ed491c48da15"],["plst/MID-1","0b883558-b550-4654-ad1e-dc363b88dc6e"],["pmid/1p","b615facd-6276-4896-bdf6-e5c006f55c5f"],["pmid/1s","eb9dc996-a3d6-4b7c-82e4-d210fe35686f"]]]
 ];
-test("the coverage remains six reviewed image sources and nineteen explicit same-illustration print records",()=>{
+test("the release catalog matches the pinned rights atoms without treating baseline coverage as a cap",()=>{
   assert.equal(runtime.valid,true);
-  assert.equal(registry.reviewedAssets.length,6);
-  assert.equal(catalog.coverage.approvedExact,6);
-  assert.equal(catalog.coverage.approvedIdentical,19);
-  assert.equal(Object.keys(catalog.printings).length,25);
+  assert.equal(registry.reviewedAssets.filter(r=>r.scope==="existing-public-cover-approved").length,6);
+  assert.equal(catalog.coverage.approvedExact,registry.reviewedAssets.length);
+  assert(catalog.coverage.approvedIdentical>=19);
+  assert.equal(Object.keys(catalog.printings).length,catalog.coverage.approvedExact+catalog.coverage.approvedIdentical);
+  assert(catalog.coverage.approvedExact>6);
+  for(const row of registry.reviewedAssets){
+    const key=row.oracleId+":front:"+row.illustrationId;
+    assert.equal(catalog.printings[row.sourcePrintId],key);
+    assert.equal(catalog.assets[key].artist,row.artist);
+    assert.equal(catalog.assets[key].sha256,row.sha256);
+    if(row.scope!=="documented-first-party-cover")continue;
+    const set=row.printing.split("/")[0];
+    assert.equal(registry.firstPartyBatches[set].publisherEvidenceUrl,row.publisherEvidenceUrl);
+    assert.equal(registry.firstPartyBatches[set].basis,"wizards-fan-content-policy");
+    assert.equal(row.copyright,"© Wizards of the Coast LLC");
+  }
+  for(const row of registry.heldExamples)assert(!catalog.printings[row.printingId]);
 });
 for(const [slug,oid,base,artist,illustration,variants] of reprints){
   const card={s:slug,oid,lang:"en",sid:base};
