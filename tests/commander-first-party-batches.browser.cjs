@@ -7,7 +7,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
 const {stripNetworkHints}=require("./support/profile-deny-proxy.cjs");
 const registry=require("../data/commander-artwork-rights.json");
 const artwork=require("../data/commander-artwork.json");
-const sample=["blb/205","fdn/121","mkm/210","woe/219"].map(printing=>{
+const sample=(process.env.EC_FIRST_PARTY_PRINTINGS||"blb/205,fdn/121,mkm/210,woe/219").split(",").map(printing=>{
  const row=registry.reviewedAssets.find(r=>r.printing===printing);
  assert.equal(row.scope,"documented-first-party-cover");
  assert.equal(row.publisherEvidenceUrl,registry.firstPartyBatches[printing.split("/")[0]].publisherEvidenceUrl);
@@ -23,6 +23,7 @@ const makeDeck=(r,i)=>{
    pr:{[slug]:printing},runs:[],notes:[],tests:[],opened:Date.now()-i*1000,
    created:1,edited:1,status:"complete",newAt:{}};
 };
+const firstSet=sample[0].printing.split("/")[0],firstDeck="artbatch-"+firstSet;
 const cases=[...sample,hero];
 const decks=Object.fromEntries(cases.map((r,i)=>{const d=makeDeck(r,i);return [d.id,d]}));
 const digest=b=>createHash("sha256").update(b).digest("hex");
@@ -72,8 +73,8 @@ const digest=b=>createHash("sha256").update(b).digest("hex");
     assert.equal(await credit.innerText(),"Art by "+row.artist+" · © Wizards of the Coast LLC");
   }
   await goto("home");
-  await verifyArt(p.locator("#dt-artbatch-blb.home-resume-tile .deck-tile-art img"),sample[0]);
-  await verifyCredit(p.locator("#dt-artbatch-blb.home-resume-tile"),sample[0]);
+  await verifyArt(p.locator("#dt-"+firstDeck+".home-resume-tile .deck-tile-art img"),sample[0]);
+  await verifyCredit(p.locator("#dt-"+firstDeck+".home-resume-tile"),sample[0]);
   await goto("decks");
   for(const row of sample){
     const tile=p.locator("#dt-artbatch-"+row.printing.split("/")[0]);
@@ -85,9 +86,9 @@ const digest=b=>createHash("sha256").update(b).digest("hex");
   await held.locator("img[data-commander-full-card]").waitFor({state:"attached"});
   assert.equal(await held.locator("img[data-commander-full-card]").getAttribute("src"),exact(hero.sourcePrintId));
   assert.equal(await held.locator("[data-commander-rights]").count(),0);
-  await goto("deck/artbatch-blb");
+  await goto("deck/"+firstDeck);
   await verifyArt(p.locator(".lay-art img"),sample[0]);
-  await goto("list/artbatch-blb");
+  await goto("list/"+firstDeck);
   await verifyArt(p.locator(".decklist-commander-art img[data-commander-rights-image]"),sample[0]);
   await verifyCredit(p.locator("#decklist-cover-rights"),sample[0]);
   const full=p.locator("#sec-Commander button.open img").first();
@@ -95,8 +96,8 @@ const digest=b=>createHash("sha256").update(b).digest("hex");
   assert.equal(await full.getAttribute("src"),exact(sample[0].sourcePrintId));
   assert.match(await p.locator("#sec-Commander .grid-finish").innerText(),/Foil/i);
   await full.evaluate(img=>img.decode());
-  assert.equal(artRequests.size,4);
-  assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.ec5).decks["artbatch-blb"].pr),decks["artbatch-blb"].pr);
+  assert.equal(artRequests.size,sample.length);
+  assert.deepEqual(await p.evaluate(id=>JSON.parse(localStorage.ec5).decks[id].pr,firstDeck),decks[firstDeck].pr);
   if(process.env.EC_FIRST_PARTY_SCREENSHOT)await p.screenshot({path:process.env.EC_FIRST_PARTY_SCREENSHOT});
   console.log((wk?"WebKit":"Chromium")+" "+width+": four exact first-party sets decoded; credits, Home, Library, Overview, Decklist, untouched foil/full-card and crossover fallback passed.");
  }finally{await browser.close();await shell.close();}
