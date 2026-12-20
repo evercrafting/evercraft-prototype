@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 304215a98b4a013516bc1708d2e65ff626801ff5
+          ref: 55290061bb97f2b4e6ea2399c704b0afd0371058
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -24,8 +24,8 @@ jobs:
       - name: Verify exact candidate
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "304215a98b4a013516bc1708d2e65ff626801ff5"
-          test "$(git rev-parse HEAD^{tree})" = "ed0bc95b65d3d72bd9d3291372e0dc44fe2016e1"
+          test "$(git rev-parse HEAD)" = "55290061bb97f2b4e6ea2399c704b0afd0371058"
+          test "$(git rev-parse HEAD^{tree})" = "c38e61a16af494a39e5ad71b30c9a6e3400547fc"
           test -z "$(git status --porcelain)"
           node scripts/update-shell-integrity.cjs --check
       - name: Install pinned browser
