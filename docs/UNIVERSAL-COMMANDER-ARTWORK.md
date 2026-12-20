@@ -26,11 +26,12 @@ The complete Default Cards export updated 2026-12-18 22:06:38 UTC contained 120,
 
 The Dec 20 2026 immutable Default Cards snapshot contains 120,309 provider rows
 and the same 12,158 eligible printings / 6,087 usable illustration identities.
-The first-party archival Gatherer batch raises the candidate to 6,714 approved
-bindings: 2,608 exact and 4,106 verified identical. The remaining partition is
-3,850 held, 60 missing identity/front evidence and 1,534 unreviewed. All 12,158
+The first-party archival Gatherer batch, after preserving the DFT 399/409
+printed-frame rejection, raises the candidate to 6,712 approved bindings:
+2,607 exact and 4,105 verified identical. The remaining partition is 3,850
+held, 60 missing identity/front evidence and 1,536 unreviewed. All 12,158
 eligible records retain exact intact full-card-front evidence. The registry and
-catalog are 3,552,577 and 2,110,955 decoded bytes respectively, below the
+catalog are 3,551,473 and 2,110,295 decoded bytes respectively, below the
 existing 24 MiB decoded, 6 MiB encoded and 16,000-asset fail-closed bounds.
 Exact source identity, artist-only display credit and same-interface full
 attribution remain independent from full-card rendering and third-party holds.

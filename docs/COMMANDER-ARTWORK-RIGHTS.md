@@ -992,11 +992,12 @@ and Saviors of Kamigawa (20).
 All native crop edges were inspected; embedded signatures remain untouched and
 no frame, title rail, rules text, watermark or replacement artwork was
 introduced. Those sources create 98 exact and 85 verified identical-
-illustration bindings, producing **6,714/12,158** covered printings (2,608
-exact and 4,106 identical). Held remains 3,850, missing identity/front evidence
-remains 60, and 1,534 remain unreviewed. Exact intact full-card evidence remains
-12,158/12,158. Registry size is 3,552,577 bytes and generated catalog size is
-2,110,955 bytes; the released 16,000-asset, 24 MiB decoded and 6 MiB encoded
+illustration bindings; after preserving the DFT 399/409 printed-frame rejection,
+the candidate has **6,712/12,158** covered printings (2,607 exact and 4,105
+identical). Held remains 3,850, missing identity/front evidence remains 60, and
+1,536 remain unreviewed. Exact intact full-card evidence remains 12,158/12,158.
+Registry size is 3,551,473 bytes and generated catalog size is 2,110,295 bytes;
+the released 16,000-asset, 24 MiB decoded and 6 MiB encoded
 envelope—not the obsolete 2 MiB file threshold—remains the controlling bound.
 
 Decorative surfaces show the exact artist-only caption. Same-interface full
