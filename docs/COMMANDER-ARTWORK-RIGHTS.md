@@ -257,3 +257,37 @@ bindings and last-good rejection. ONE #10 stays unresolved: no exact English
 render for that printing was found in the bounded official variant gallery, so
 nearby Elesh Norn treatments cannot substitute for it. No crossover or other
 third-party scope changes.
+
+### March of the Machine Multiverse Legends renditions — Dec 20, 2026 CT
+
+Resume from the protected 4,510-printing checkpoint. Wizards publishes a
+dedicated [Multiverse Legends gallery](https://magic.wizards.com/en/news/card-image-gallery/march-of-the-machine-multiverse-legends)
+separate from the already-reviewed March of the Machine product gallery. The
+registry admits only that bounded official page for `mul`; neither the shared
+MOM media directory nor the product code is blanket evidence. Each new review
+row records the official rendered card asset URL, digest, byte count,
+dimensions, printed collector and artist, plus the exact Scryfall
+print/Oracle/front/illustration and artist.
+
+The review admits 77 distinct exact illustration sources: collectors 1–16,
+18–52, 54–65, 68–69, 72, 76, 79–82, 88, 94, 100, 104, 106 and 116. All 77
+official 646×902 PNG faces decoded and were matched to the exact provider card
+and art render; normalized full-card or art-region image correlation was
+0.726979–0.979466. The separate canonical and provider-stamped 626×457 art
+renditions are byte-identical for every source. Batch visual review found no
+card frame, rules text, watermark, title or other integrated overlay in the art
+crops. One hundred seventy-six further printings share the exact Oracle, front,
+illustration and artist and therefore bind to the reviewed source without
+duplicating assets.
+
+This candidate adds 77 reviewed sources and 176 verified identical-print links,
+producing **4,763/12,158** covered printings (1,711 exact and 3,052 identical).
+Held remains 3,850, missing identity/front evidence remains 60, and 3,485 remain
+unreviewed. The rights registry is 2,050,749 bytes and the generated catalog is
+1,489,018 bytes. The measured 16,000-asset, 24 MiB decoded and 6 MiB encoded
+fail-closed envelope remains the controlling bound beyond the former 2 MiB
+limit, with monotonic prior bindings and last-good rejection unchanged. MUL #53
+and its serialized aliases remain unresolved because the official card credits
+ILLUSTRANESIA while the exact provider records identify Septian Fajrianto; no
+identity equivalence is inferred. No crossover or other third-party scope
+changes.
