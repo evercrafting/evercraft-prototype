@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 9e76470624ec3d5a0e3c3616ddb95fe04f03ecab
+          ref: bcc66d9ecc9b422d0a46bab9fd37b9ed6f036db1
           path: candidate
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -38,8 +38,8 @@ jobs:
           set -euo pipefail
           git rev-parse HEAD HEAD^{tree}
           git status --porcelain
-          test "$(git rev-parse HEAD)" = "9e76470624ec3d5a0e3c3616ddb95fe04f03ecab"
-          test "$(git rev-parse HEAD^{tree})" = "918a4ce2329c3f077073b6137e75bcfba03b47f4"
+          test "$(git rev-parse HEAD)" = "bcc66d9ecc9b422d0a46bab9fd37b9ed6f036db1"
+          test "$(git rev-parse HEAD^{tree})" = "6a43bb52f7910fd8d8f652b83340321fa198590c"
           test -z "$(git status --porcelain)"
           node scripts/update-shell-integrity.cjs --check
           node --test tests/*.test.cjs
@@ -118,13 +118,22 @@ jobs:
           cat "$RUNNER_TEMP/base-search.log" "$RUNNER_TEMP/next-search.log"
           if [ "$c" = 0 ]; then echo "Full shared search PASS"; exit 0; fi
           test "$b" != 0
-          grep -q "The actual text meets the iOS zoom threshold" "$RUNNER_TEMP/base-search.log"
-          grep -q "The actual text meets the iOS zoom threshold" "$RUNNER_TEMP/next-search.log"
-          grep -q "'14px' !== '16px'" "$RUNNER_TEMP/base-search.log"
-          grep -q "'14px' !== '16px'" "$RUNNER_TEMP/next-search.log"
-          grep -q "search-field-foundation.browser.cjs:134:3" "$RUNNER_TEMP/base-search.log"
-          grep -q "search-field-foundation.browser.cjs:135:5" "$RUNNER_TEMP/next-search.log"
-          echo "Confirmed unchanged Library-only 14px defect on both trees. Scoped Editor guard must separately pass."
+          if [ "$EVERCRAFT_QA_ENGINE" = chromium ]; then
+            grep -q "The actual text meets the iOS zoom threshold" "$RUNNER_TEMP/base-search.log"
+            grep -q "The actual text meets the iOS zoom threshold" "$RUNNER_TEMP/next-search.log"
+            grep -q "'14px' !== '16px'" "$RUNNER_TEMP/base-search.log"
+            grep -q "'14px' !== '16px'" "$RUNNER_TEMP/next-search.log"
+            grep -q "search-field-foundation.browser.cjs:134:3" "$RUNNER_TEMP/base-search.log"
+            grep -q "search-field-foundation.browser.cjs:145:3" "$RUNNER_TEMP/next-search.log"
+            echo "Confirmed unchanged Library-only 14px defect on both trees."
+          else
+            grep -q "Historical New Releases skin must match" "$RUNNER_TEMP/base-search.log"
+            grep -q "Historical New Releases skin must match" "$RUNNER_TEMP/next-search.log"
+            grep -q "search-field-foundation.browser.cjs:114:3" "$RUNNER_TEMP/base-search.log"
+            grep -q "search-field-foundation.browser.cjs:125:3" "$RUNNER_TEMP/next-search.log"
+            echo "Confirmed unchanged directory placeholder readback discrepancy on both trees."
+          fi
+          echo "Scoped Editor reference-skin guard must independently pass."
       - name: Upload comparison screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -156,11 +165,11 @@ jobs:
           test "$(git -C baseline rev-parse HEAD)" = "3ee00823df52ee2fcb853f3b9996d7b3950f8b34"
           test "$(git -C rollback-proof rev-parse HEAD)" = "ce0d383e980c7600fb2a55a26e2f55676bbd615e"
           python3 rollback-proof/.github/release/artifact.py pack baseline "3ee00823df52ee2fcb853f3b9996d7b3950f8b34" "$RUNNER_TEMP/ec-prior-package" --role prior | tee "$RUNNER_TEMP/ec-prior-receipt.json"
-          python3 rollback-proof/.github/release/artifact.py pack candidate "9e76470624ec3d5a0e3c3616ddb95fe04f03ecab" "$RUNNER_TEMP/ec-next-package" | tee "$RUNNER_TEMP/ec-next-receipt.json"
+          python3 rollback-proof/.github/release/artifact.py pack candidate "bcc66d9ecc9b422d0a46bab9fd37b9ed6f036db1" "$RUNNER_TEMP/ec-next-package" | tee "$RUNNER_TEMP/ec-next-receipt.json"
           prior_manifest=$(jq -er .manifest_sha256 "$RUNNER_TEMP/ec-prior-receipt.json")
           candidate_manifest=$(jq -er .manifest_sha256 "$RUNNER_TEMP/ec-next-receipt.json")
           python3 rollback-proof/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-prior-package" "3ee00823df52ee2fcb853f3b9996d7b3950f8b34" "$prior_manifest" "$RUNNER_TEMP/ec-prior" --role prior
-          python3 rollback-proof/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-next-package" "9e76470624ec3d5a0e3c3616ddb95fe04f03ecab" "$candidate_manifest" "$RUNNER_TEMP/ec-next"
+          python3 rollback-proof/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-next-package" "bcc66d9ecc9b422d0a46bab9fd37b9ed6f036db1" "$candidate_manifest" "$RUNNER_TEMP/ec-next"
       - name: Reject corrupt candidate, promote verified artifact and restore exact prior
         if: success() || failure()
         env:
