@@ -5455,6 +5455,16 @@ I.cxfilter=function(){
     Et.refresh?.(0);
   });
 };
+function directoryMergeSearchPages(prior,next){
+  const exact=new Map();
+  for(const card of [...prior,...next]){
+    const key=card.oid||card.sid||card.s;
+    // Provider pagination may overlap after a catalog update. The initially
+    // rendered printing and its position remain authoritative for this query.
+    if(key&&!exact.has(key))exact.set(key,card);
+  }
+  return [...exact.values()];
+}
 function directorySearchResults(cards,query,filters,error,limit=24,more=false){
   Et.exactCards??=new Map();
   Et.exactCards.clear();
@@ -5520,6 +5530,8 @@ function bindProgressiveBrowse(root,scroll,advance,onDispose){
 }
 function bindDirectorySearch(input, results){
   let timer,sequence=0,rendered=null,request,limit=24,page=1,loadingMore=false;
+  const saved=Et.catalogPageState;
+  if(saved&&Date.now()-saved.at<5*60*1000){({rendered,limit,page}=saved);}
   const screen=results.closest(".directory-page");
   bindProgressiveBrowse(results,screen,(_tail,manual)=>{
     if(input.value.trim().length>=2||Object.keys(cleanDirectoryFilters(h.prefs.cxFilters)).length){
@@ -5556,6 +5568,7 @@ function bindDirectorySearch(input, results){
       results.classList.remove("busy");
       results.setAttribute("aria-busy","false");
       directoryReplaceResults(results,directorySearchResults(rendered.cards,query,filters,rendered.error,limit,rendered.more),append&&!h.prefs.cxFits);
+      if(!rendered.error)Et.catalogPageState={rendered,limit,page,at:Date.now()};
       if(append)results.querySelector("[data-release-group=directory-search]")?.children[prior]?.querySelector("button")?.focus({preventScroll:true});
       restoreScroll();
     };
@@ -5577,8 +5590,7 @@ function bindDirectorySearch(input, results){
       if(!current())return;
       const more=cards.catalogMore===true;
       cards=cards.map(card=>({...card,legal:card.directoryLegality||card.legal}));
-      const combined=append?[...rendered.cards,...cards]:cards;
-      rendered={signature,cards:[...new Map(combined.map(card=>[card.oid||card.sid||card.s,card])).values()],error:false,more};
+      rendered={signature,cards:directoryMergeSearchPages(append?rendered.cards:[],cards),error:false,more};
       page=nextPage;loadingMore=false;
       cards.forEach(card=>{te[card.s]=card});
       warmSearchCards(cards);
@@ -5606,6 +5618,7 @@ function bindDirectorySearch(input, results){
     const filters=cleanDirectoryFilters(h.prefs.cxFilters);
     const terms=directoryFilterTerms(filters);
     if(query.length<2&&!terms){
+      Et.catalogPageState=null;rendered=null;limit=24;page=1;
       results.classList.remove("busy");
       results.setAttribute("aria-busy","false");
       directoryReplaceResults(results,Br());
@@ -5614,6 +5627,7 @@ function bindDirectorySearch(input, results){
     }
     const term=query.length>=2?query:"";
     const signature=term.toLowerCase()+"/"+terms;
+    if(rendered?.signature!==signature)Et.catalogPageState=null;
     if(delay)timer=setTimeout(()=>search(term,filters,signature,revision),delay);
     else search(term,filters,signature,revision);
   }
@@ -14831,11 +14845,11 @@ function bindCommanderBrowse(input,results){
       const lead=curated.personal.length?curated.personal:curated.buildAround;
       const heading=curated.personal.length?"Based on your decks":"Start with a build-around";
       const leadNote=curated.personal.length?"Matches a strategy or creature theme in your saved decks.":"Selected for distinct, supported mechanics in their card text.";
-      const shelf=(items,title,note,action)=>items.length?'<section class="directory-section"><div class="directory-heading-row"><h2 class="directory-heading">'+title+'</h2>'+
-        (action?'<button type="button" class="link" data-commander-tab="'+action+'">See all '+m.next+'</button>':"")+'</div>'+
+      const shelf=(items,title,note,action,primary=false)=>items.length?'<section class="directory-section"><div class="directory-heading-row'+(primary?' archive-result-heading':'')+'"><h2 class="directory-heading">'+title+'</h2>'+
+        (primary?archiveLayout():action?'<button type="button" class="link" data-commander-tab="'+action+'">See all '+m.next+'</button>':"")+'</div>'+
         (note?'<p class="commander-general">'+note+'</p>':"")+cardList(items)+'</section>':"";
-      directoryReplaceResults(results,archiveCategories()+'<div class="discovery-hub"><div class="directory-heading-row archive-result-heading"><h2 class="directory-heading">Find your next commander</h2>'+archiveLayout()+'</div>'+
-        shelf(lead,heading,leadNote,curated.personal.length?null:"for-you")+discoveryStrategyPaths(true)+
+      directoryReplaceResults(results,archiveCategories()+'<div class="discovery-hub">'+
+        (lead.length?shelf(lead,heading,leadNote,null,true):'<div class="directory-heading-row archive-result-heading"><h2 class="directory-heading">Browse commanders</h2>'+archiveLayout()+'</div>')+discoveryStrategyPaths(true)+
         shelf(recent,"New Commanders","","new")+
         '<div class="discovery-destinations"><button class="discovery-destination" data-commander-tab="hidden-gems"><span><b>Focused mechanics</b><small>Find specific build-around engines</small></span>'+m.next+'</button>'+
         '<button class="discovery-destination" data-commander-tab="all"><span><b>All Commanders</b><small>Search the eligible catalog</small></span>'+m.next+'</button>'+
@@ -15318,12 +15332,11 @@ function directoryDiscovery(){
   return directoryToolbar("discover",allDecks,decks,null)+'<div id="directory-panel" class="discovery-hub" role="tabpanel" aria-labelledby="directory-tab-discover">'+
     (matches.length?'<section class="directory-section"><h2 class="directory-heading">Worth testing in your decks</h2><ul class="directory-results directory-recommendations">'+
       matches.map(({card,matches},index)=>directoryCard(card,true,matches,index,null,true)).join("")+'</ul></section>':"")+
-    discoveryStrategyPaths()+
     (cards.length?'<section class="directory-section"><div class="directory-heading-row"><h2 class="directory-heading">'+(recent.length?"Recently Released":"Upcoming Cards")+
       '</h2><button type="button" class="link" data-a="cxv" data-v="'+(recent.length?"released":"upcoming")+'">See all '+m.next+'</button></div>'+
       '<ul class="directory-results '+(list?"directory-list":"directory-grid")+'" data-release-group="directory">'+cards.map((card,i)=>directoryCard(card,list,[],i)).join("")+'</ul></section>':
       !ready?catalogStatus(G?.error?"Release feed unavailable. You can still search cards.":"Checking new releases…",!G):"")+
-    discoveryReleaseLinks()+
+    discoveryStrategyPaths()+discoveryReleaseLinks()+
     (!decks.length?'<div class="discovery-deck-prompt"><a class="link" href="#/decks">Analyze a saved deck '+m.next+'</a><span> to unlock recommendations based on that deck.</span></div>':"")+'</div>';
 }
 function Jd(){
