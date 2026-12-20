@@ -2,7 +2,7 @@
 // library. This module does not send anything until a verified session + an
 // idempotent, revision-aware canonical writer are supplied by the caller.
 const uuid = x => typeof x === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x);
-const rev = x => x === null || (typeof x === 'string' && x.length > 0 && x.length <= 128);
+const rev = x => x === null || (typeof x === 'string' && /^[a-f0-9]{64}$/.test(x));
 const object = x => !!x && typeof x === 'object' && !Array.isArray(x);
 const clone = value => structuredClone(value);
 const maxBytes = 2 * 1024 * 1024;
@@ -15,15 +15,18 @@ function checkedIntent(intent) {
   // Never accept a whole localStorage export. The versioned canonical deck
   // codec (not this transport) must populate only approved deck fields.
   if (!object(intent) || !['save','delete','restore'].includes(intent.kind) ||
-      Object.keys(intent).some(k=>!['kind','snapshot','restoreRevision'].includes(k))) throw Error('Invalid deck change');
+      Object.keys(intent).some(k=>!['kind','snapshot','sourceDeckId','restoreRevision'].includes(k))) throw Error('Invalid deck change');
   if (intent.kind === 'save') {
     if (!object(intent.snapshot) || typeof intent.snapshot.name !== 'string' || !Array.isArray(intent.snapshot.cards) ||
         Object.keys(intent.snapshot).some(k=>!['name','cards','notes','prefs','organization','details','versions'].includes(k)) ||
-        Object.hasOwn(intent,'restoreRevision') ||
+        Object.keys(intent).length!==2 || Object.keys(intent.snapshot).length!==7 ||
+        !object(intent.snapshot.prefs) || !object(intent.snapshot.organization) || !object(intent.snapshot.details) ||
+        !(intent.snapshot.notes===null || typeof intent.snapshot.notes==='string') ||
+        intent.snapshot.cards.length>500 || !Array.isArray(intent.snapshot.versions) || intent.snapshot.versions.length>200 ||
         new TextEncoder().encode(JSON.stringify(intent.snapshot)).length > maxBytes) throw Error('Invalid deck snapshot');
   } else if (intent.kind === 'delete') {
     if (Object.keys(intent).length !== 1) throw Error('Invalid delete intent');
-  } else if (!rev(intent.restoreRevision) || intent.restoreRevision === null || Object.hasOwn(intent,'snapshot')) throw Error('Invalid restore revision');
+  } else if (Object.keys(intent).length!==3 || !uuid(intent.sourceDeckId) || !rev(intent.restoreRevision) || intent.restoreRevision === null || Object.hasOwn(intent,'snapshot')) throw Error('Invalid restore revision');
   return clone(intent);
 }
 function mutation(id,base,intent) {
@@ -107,13 +110,14 @@ export function createAccountOutbox({storage,currentSession,send,newId=()=>crypt
     const s=capture(); validKey(s.subject,deckId);
     if(!rev(baseRevision))throw Error('Invalid base revision');
     const payload=checkedIntent(intent);
+    if(payload.kind==='restore' && (baseRevision!==null || payload.sourceDeckId===deckId) || payload.kind==='delete' && baseRevision===null) throw Error('Invalid recovery target or deletion revision');
     const record=await storage.change(s.subject,deckId,old=>{
       fence(s);
       const row=old??initial(s.subject,deckId,baseRevision);
       if (row.revision !== baseRevision) throw Error('Deck revision changed; review the latest copy');
       if (row.conflict) throw Error('Resolve deck conflict before saving');
       if (row.pending) {
-        if (row.pending.intent.kind === 'delete' || row.next?.kind === 'delete')
+        if (row.pending.intent.kind === 'restore' || payload.kind === 'restore' || row.pending.intent.kind === 'delete' || row.next?.kind === 'delete')
           throw Error('Wait for deletion receipt before restoring');
         // Once persisted, an in-flight mutation is immutable: retries must use
         // the same ID and exact payload. A newer edit waits for its receipt.

@@ -28,7 +28,7 @@ const server=http.createServer((req,res)=>{
       const storage=await openAccountOutbox(indexedDB);
       const subject=id(1),deckId=id(3);
       const queue=createAccountOutbox({storage,currentSession:()=>({subject,generation:1}),send:async()=>{throw Error('offline');},newId:()=>id(10)});
-      const saved=await queue.enqueue(deckId,'r1',{kind:'save',snapshot:{name:'private fixture',cards:[]}});
+      const saved=await queue.enqueue(deckId,'1'.repeat(64),{kind:'save',snapshot:{name:'private fixture',notes:null,prefs:{},organization:{},details:{},cards:[],versions:[]}});
       if((await queue.flush(deckId)).state!=='queued')throw Error('lost offline save');
       storage.close();return saved.pending.id;
     });
@@ -51,11 +51,11 @@ const server=http.createServer((req,res)=>{
       const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
       const storage=await openAccountOutbox(indexedDB);
       const subject=id(1),deckId=id(3);
-      const queue=createAccountOutbox({storage,currentSession:()=>({subject,generation:1}),send:async input=>({subject,deckId,mutationId:input.mutation.id,status:'applied',revision:'r2'})});
+      const queue=createAccountOutbox({storage,currentSession:()=>({subject,generation:1}),send:async input=>({subject,deckId,mutationId:input.mutation.id,status:'applied',revision:'2'.repeat(64)})});
       const status=await queue.flush(deckId);const row=await storage.read(subject,deckId);storage.close();
       return {status,row};
     });
-    assert.equal(ack.status.state,'synced');assert.equal(ack.row.pending,null);assert.equal(ack.row.revision,'r2');
+    assert.equal(ack.status.state,'synced');assert.equal(ack.row.pending,null);assert.equal(ack.row.revision,'2'.repeat(64));
     console.log('PASS persistent IDB: offline write, reload, second tab, account isolation, transaction rollback, acknowledgement');
   } finally {await browser?.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;server.close();});
