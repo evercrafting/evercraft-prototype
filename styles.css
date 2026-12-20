@@ -3277,23 +3277,21 @@ body.chrome #app>.bar:not(.over)+.primary-five.decks-screen .deck-masthead,
 #listmain .dsec-h svg{width:14px;height:14px;margin-inline-start:auto;flex:none}
 .decklist-option-content{display:grid;gap:10px;padding-bottom:2px}
 .decklist-option-view,.decklist-option-footer{display:flex;flex-wrap:wrap;gap:5px}
-.decklist-option-view{padding:2px;border-radius:11px;background:rgba(var(--bg-rgb),.52);border:1px solid rgba(255,255,255,.12)}
+.decklist-option-view{padding:2px;border:1px solid transparent}
 .decklist-option-view button,.decklist-option-rows button{min-width:0;min-height:44px;border:0;background:none;text-align:start;color:var(--soft);font:inherit;font-size:.87rem;display:flex;align-items:center;gap:5px;padding-inline:8px}
-.decklist-option-view button{flex:1;justify-content:center;border-radius:8px}
-.decklist-option-view button[aria-pressed=true]{background:rgba(255,255,255,.1);color:var(--text)}
+.decklist-option-view button{flex:1;justify-content:center}
 .decklist-option-rows button[aria-pressed=true]{color:var(--text);font-weight:650}
 .decklist-option-content [aria-hidden=true]{color:var(--chrome-accent)}
 .decklist-option-columns{display:grid;grid-template-columns:1fr 1fr;gap:11px}
 .decklist-option-columns h4{margin:0 0 2px;padding-inline:8px;color:var(--muted);font-size:.75rem;font-weight:650}
 .decklist-option-rows{display:grid;align-content:start}
-.decklist-option-rows button{justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.09)}
+.decklist-option-rows button{justify-content:space-between;border-bottom:1px solid transparent}
 .decklist-option-footer .btn{min-height:44px;flex:1 1 auto;font-size:.81rem;padding-inline:7px;white-space:nowrap}
 .sheet.decklist-option-sheet{--ec-glass-opacity:.83}
 .sheet-bg:has(+.decklist-option-sheet){background:rgba(var(--bg-rgb),.72)}
 .decklist-option-sheet .sheet-chrome .pk-head{align-items:center;justify-content:space-between;gap:4px}
 .decklist-option-sheet .pk-head h3{margin:0;font-size:1.2rem}
 .decklist-option-sheet .pk-head .ib{width:44px;height:44px}
-.decklist-option-footer .btn{background:rgba(255,255,255,.055);border-color:rgba(255,255,255,.12)}
 #listmain .decklist-find input{padding:0}
 @media(max-width:350px){
   #listmain .trow>.addbtn{font-size:13px;gap:4px;padding-inline:8px}
@@ -5441,7 +5439,7 @@ body.has-dock .ec-context-save{--context-dock-height:var(--dockh,80px)}
 .help-feedback>.sec{max-width:640px;margin-inline:auto}
 .help-feedback :is(h1,h2){margin:0 0 10px;font-size:var(--ec-type-section);line-height:1.2;font-weight:var(--ec-type-section-weight);letter-spacing:-.017em}
 .help-feedback .feedback-search{min-height:46px;margin:0 0 7px}
-.help-feedback .feedback-topics>details{border-bottom:1px solid var(--ec-glass-edge)}
+.help-feedback .feedback-topics>details{border-bottom:1px solid transparent}
 .help-feedback .feedback-no-results{padding-top:9px;color:var(--muted);font-size:14px}
 .help-feedback .feedback-send{margin-top:24px}
 :is(.help-feedback,.feedback-review) .feedback-form{display:grid;gap:13px;min-width:0}
@@ -5455,8 +5453,8 @@ body.has-dock .ec-context-save{--context-dock-height:var(--dockh,80px)}
 }
 .feedback-form .feedback-picker{
   display:grid;grid-template-columns:20px minmax(0,1fr) 24px;align-items:center;gap:9px;
-  min-height:48px;padding:7px 11px;border:1px solid var(--ec-glass-edge);
-  border-radius:var(--ec-control-radius);background:var(--ec-control-surface);cursor:pointer;
+  min-height:48px;padding:7px 11px;border:1px solid transparent;
+  cursor:pointer;
 }
 .feedback-form .feedback-picker span{min-width:0}
 .feedback-form .feedback-picker svg{width:18px;height:18px}
@@ -6110,13 +6108,12 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
 .decks-screen[data-library-layout]{overflow-anchor:none;--library-inset:12px;--library-gap:10px}
 .library-layout-switch{
   display:flex;align-items:center;gap:2px;flex:none;padding:2px;
-  border-radius:var(--ec-control-radius);background:var(--ec-tonal-control);border:1px solid transparent
+  border:1px solid transparent
 }
 .library-layout-switch>button{
   display:grid;place-items:center;width:44px;height:44px;min-width:44px;
-  padding:0;border:0;border-radius:9px;color:var(--muted);background:transparent;box-shadow:none
+  padding:0;color:var(--muted);background:transparent
 }
-.library-layout-switch>button[aria-pressed=true]{color:var(--text);background:var(--ec-tonal-control-active)}
 .library-layout-switch>button svg{width:18px;height:18px}
 .decks-screen[data-library-layout] .deck-masthead-row{gap:8px}
 .decks-screen[data-library-layout] .library-layout-switch{margin-inline-start:auto}
@@ -6676,14 +6673,12 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 .deck-masthead .sortsel select{min-height:44px}
 /* A selected segment is filled, not outlined. Preserve all existing roles
    and the native field/button focus behavior. */
-.library-layout-switch>button:focus-visible,
 .deck-masthead .deck-create:focus-visible,
 .newdeck .create-deck-option:focus-visible{
   outline:2px solid var(--ec-input-focus);outline-offset:-2px;
 }
 @media(hover:hover){
-  :is(.deck-masthead .deck-create,.newdeck .create-deck-option):hover,
-  .library-layout-switch>button:hover{background:var(--ec-tonal-control-active)}
+  :is(.deck-masthead .deck-create,.newdeck .create-deck-option):hover{background:var(--ec-tonal-control-active)}
 }
 /* Shared ordinary native-field foundation. Uses the same approved graphite
    fill, radius and focus token as search. Keep placeholder/text sizing,
@@ -6716,4 +6711,67 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 }
 :is(.fld input:not([type=search],[type=checkbox],[type=radio],[type=file],[type=hidden]),.fld select,.ptext,.fin1):not(.profile-editor *, .deck-export-sheet *)[aria-invalid=true]{
   border-color:var(--neg);outline-color:var(--neg);
+}
+/* Shared ordinary utility controls. Reuse the approved tonal fill without
+   repurposing semantic primary/secondary/destructive or provider actions.
+   Existing component hooks retain their layout, handlers and native semantics. */
+:is(.ec-utility-control,.decklist-advanced-entry,.decklist-option-footer>.btn,
+    .tool-workspace .racts>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential),
+    .feedback-form .feedback-picker,.feedback-form .feedback-local-report){
+  background:var(--ec-tonal-control);
+  border-color:transparent;
+  border-radius:var(--ec-control-radius);
+  box-shadow:none;
+}
+:is(.ec-utility-control,.decklist-advanced-entry,.decklist-option-footer>.btn,
+    .tool-workspace .racts>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential),
+    .feedback-form .feedback-picker,.feedback-form .feedback-local-report):not(:disabled,[aria-disabled=true],:has(input:disabled)):active{
+  background:var(--ec-tonal-control-active);
+}
+/* The two layout selectors retain their intentional icon-only / text
+   geometry but share track paint, selected fill and focus treatment. */
+:is(.library-layout-switch,.decklist-option-view,.ec-segmented-control){
+  border-color:transparent;
+  border-radius:var(--ec-control-radius);
+  background:var(--ec-tonal-control);
+}
+:is(.library-layout-switch,.decklist-option-view,.ec-segmented-control)>button{
+  border:0;border-radius:9px;box-shadow:none;
+}
+:is(.library-layout-switch,.decklist-option-view,.ec-segmented-control)>button[aria-pressed=true]{
+  color:var(--text);background:var(--ec-tonal-control-active);
+}
+/* Choice rows are separated by their existing touch-target spacing, not
+   permanent rules. Keep the checkmark, disabled state and card art intact. */
+.decklist-option-rows button{
+  border-bottom-color:transparent;
+  border-radius:9px;
+}
+.decklist-option-rows button[aria-pressed=true]{
+  background:var(--ec-tonal-control);
+}
+.help-feedback .feedback-topics>details,
+.scratch-builder #ndres,.scratch-builder #ndres .srl li{
+  border-color:var(--ec-tonal-divider);
+}
+.help-feedback .feedback-topics summary,.scratch-builder #ndres .sr{
+  border-radius:9px;
+}
+:is(.ec-utility-control,.decklist-advanced-entry,.decklist-option-footer>.btn,
+    .tool-workspace .racts>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential),
+    .feedback-form .feedback-picker,.feedback-form .feedback-local-report,
+    .library-layout-switch>button,.decklist-option-view>button,.ec-segmented-control>button,
+    .decklist-option-rows button,.help-feedback .feedback-topics summary,.scratch-builder #ndres .sr):focus-visible,
+.tool-workspace .racts>.btn.upl:has(input:focus-visible),
+.feedback-form .feedback-attachments:has(input:focus-visible) .feedback-picker{
+  outline:2px solid var(--ec-input-focus);outline-offset:-2px;
+}
+@media(hover:hover){
+  :is(.ec-utility-control,.decklist-advanced-entry,.decklist-option-footer>.btn,
+      .tool-workspace .racts>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential),
+      .feedback-form .feedback-picker,.feedback-form .feedback-local-report,
+      .library-layout-switch>button,.decklist-option-view>button,.ec-segmented-control>button,
+      .decklist-option-rows button,.help-feedback .feedback-topics summary,.scratch-builder #ndres .sr):not(:disabled,[aria-disabled=true],:has(input:disabled)):hover{
+    background:var(--ec-tonal-control-active);
+  }
 }
