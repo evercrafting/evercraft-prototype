@@ -4,7 +4,7 @@
 import {resolvePublishedCommanderSource} from './commander-publication-source-v1.mjs';
 import {bindCommanderPublication} from './commander-publication-binding-v1.mjs';
 import {readPagesCommanderRoster} from './pages-commander-roster-v1.mjs';
-import {compareCommanderPolicyReports} from './commander-deck-policy-v1.mjs';
+import {compareCommanderPolicyReports,resolveCommanderRecommendationTarget} from './commander-deck-policy-v1.mjs';
 
 const repo='evercrafting/evercraft-prototype';
 const revisionPattern=/^[a-f0-9]{40}$/;
@@ -90,21 +90,8 @@ export function assessPagesReplacement(runtime,before,after,resolveBefore,resolv
  * changed by the user's recommendation preference. */
 export function resolvePagesCommanderTarget(runtime,deck,report=null){
  if(runtime?.status!=='current'||runtime.reader?.status!=='current')return {status:'unavailable'};
- const versionId=runtime.policy.versionId,selected=deck?.commanderBracketTarget;
- const labels=runtime.reader.brackets();
- if(selected!==undefined&&selected!==null){
-  if(selected.versionId!==versionId||selected.bracketId!==null&&!labels.some(row=>row.id===selected.bracketId))
-   return {status:'target-unconfirmed',versionId};
-  if(selected.bracketId!==null){
-   const ordinal=labels.findIndex(row=>row.id===selected.bracketId)+1;
-   return {status:'confirmed',versionId,bracketId:selected.bracketId,ordinal,key:JSON.stringify([versionId,selected.bracketId])};
-  }
- }else if(Number.isInteger(deck?.target)&&deck.target>=1&&deck.target<=5){
-  return {status:'target-unconfirmed',versionId};
- }
- const floor=report?.brackets.find(row=>row.id===report.minimumNotRuledOut);
- return floor?{status:'analysis-minimum',versionId,bracketId:floor.id,ordinal:floor.ordinal,key:JSON.stringify([versionId,null,floor.id])}
-  :{status:'analysis-required',versionId};
+ return resolveCommanderRecommendationTarget({versionId:runtime.policy.versionId,brackets:runtime.reader.brackets(),
+  minimumId:report?.minimumNotRuledOut,preference:deck?.commanderBracketTarget,legacyOrdinal:deck?.target});
 }
 
 /** Synchronous adapter for the existing Pages score/recommendation engine.

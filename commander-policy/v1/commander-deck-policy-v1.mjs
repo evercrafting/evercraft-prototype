@@ -102,3 +102,19 @@ export function compareCommanderPolicyReports(previous,current){
  try{return JSON.stringify(projection(previous))===JSON.stringify(projection(current))?'unchanged':'affected'}
  catch{return 'unverified-identities'}
 }
+
+/** Stable recommendation preference resolution shared by both engines.
+ * Neither a saved ordinal nor a stale version is an authorized target.
+ * Without a confirmed explicit target, the assessed minimum is the default. */
+export function resolveCommanderRecommendationTarget({versionId,brackets,minimumId,preference,legacyOrdinal}={}){
+ if(typeof versionId!=='string'||!Array.isArray(brackets)||!brackets.length)return {status:'unavailable'};
+ if(preference!==undefined&&preference!==null){
+  if(preference.versionId!==versionId||preference.bracketId!==null&&!brackets.some(row=>row.id===preference.bracketId))
+   return {status:'target-unconfirmed',versionId};
+  if(preference.bracketId!==null)return {status:'confirmed',versionId,bracketId:preference.bracketId,
+   ordinal:brackets.findIndex(row=>row.id===preference.bracketId)+1,key:JSON.stringify([versionId,preference.bracketId])};
+ }else if(Number.isInteger(legacyOrdinal)&&legacyOrdinal>=1&&legacyOrdinal<=5)return {status:'target-unconfirmed',versionId};
+ const floor=brackets.findIndex(row=>row.id===minimumId);
+ return floor>=0?{status:'analysis-minimum',versionId,bracketId:minimumId,ordinal:floor+1,key:JSON.stringify([versionId,null,minimumId])}
+  :{status:'analysis-required',versionId};
+}
