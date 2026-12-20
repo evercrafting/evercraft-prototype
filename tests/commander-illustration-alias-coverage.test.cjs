@@ -36,7 +36,7 @@ test("the release catalog matches the pinned rights atoms without treating basel
   assert.equal(Object.keys(catalog.printings).length,catalog.coverage.approvedExact+catalog.coverage.approvedIdentical);
   assert(catalog.coverage.approvedExact>6);
   for(const row of registry.reviewedAssets){
-    const key=row.oracleId+":front:"+row.illustrationId;
+    const key=row.oracleId+":front:"+row.illustrationId+(row.exactTreatment?":print:"+row.sourcePrintId:"");
     assert.equal(catalog.printings[row.sourcePrintId],key);
     assert.equal(catalog.assets[key].artist,row.artist);
     assert.equal(catalog.assets[key].sha256,row.sha256);
@@ -162,4 +162,25 @@ test("full-card fallback requires an exact selected print and never trusts a sup
   d.pr[slug].oracle_id="wrong";assert.equal(runtime.exactCommanderFullCard(d,"tile"),null);
   d.pr[slug]={normal:artUrl(root,"normal")};assert.equal(runtime.exactCommanderFullCard(d,"tile"),null);
   delete d.pr[slug];assert.equal(runtime.exactCommanderFullCard(d,"tile").source,artUrl(root,"normal"));
+});
+
+test("corrected first-place foil selections use their own exact treatment and keep exact complete-card fallback",()=>{
+  assert.equal(registry.visualRejectedBindings.length,30);
+  for(const row of registry.visualRejectedBindings){
+    const source=registry.reviewedAssets.find(r=>r.sourcePrintId===row.sourcePrintId);
+    const slug=source.commanderSlug;
+    const card={s:slug,sid:source.sourcePrintId,oid:source.oracleId,set:"dft",lang:"en"};
+    cards.set(slug,card);
+    const print={id:row.printingId,set:"dft",lang:"en",finish:"foil",
+      illustration_id:source.illustrationId,normal:artUrl(row.sourcePrintId,"normal")};
+    const deck={cmd:[slug],pr:{[slug]:print}};
+    assert.equal(runtime.deckCommanderCoverPresentation(deck).source,row.selectedArtUrl,row.printing);
+    for(const surface of ["tile","overview","decklist","recent","discovery"]){
+      assert.equal(runtime.exactCommanderFullCard(deck,surface).source,
+        artUrl(row.printingId,["recent","discovery"].includes(surface)?"small":"normal"),row.printing);
+    }
+    assert.equal(runtime.exactDeckCardPreview(card,print).source,artUrl(row.printingId,"normal"));
+    assert.equal(runtime.reviewedCommanderIllustration(card,{id:row.sourcePrintId,set:"dft"}).source,source.sourceUrl);
+    assert.equal(print.finish,"foil");
+  }
 });

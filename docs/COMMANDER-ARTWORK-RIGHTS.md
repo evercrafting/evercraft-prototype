@@ -820,6 +820,117 @@ identifier is emitted. This prevents a separate imminent compatibility
 regression; it is not an asserted explanation for the already observed
 older-worker persistence before that limit was reached.
 
+### Reality Fracture / Secrets of Strixhaven exact-product follow-up — Dec 20, 2026 CT
+
+Begin from protected #746 merge `242e39b3a383bf4c3e9a52dca11e036ac5368d3c`
+with 6,515 approved bindings and production verification 50680386398
+PASS. Both hosted origins returned the exact pinned registry, catalog,
+worker and shell under explicit precache headers. The retained ordinary
+branded browser still reports the older active worker after normal reload;
+this is separately tracked in mirror #195, not claimed solved by the compact
+release identity. No forced cache/storage clearing or integrity weakening.
+
+Inspect 65 outstanding English eligible modern printings (51 distinct
+illustrations) in Reality Fracture (FRA/FRC), Secrets of Strixhaven (SOS/SOC)
+and Mystery Booster 2 (MB2). Exact official Contentful gallery entries
+matched 53 faces, none for MB2. Compare exact collector, printed name and
+artist, full-card treatment, canonical versus stamped provider bytes and
+all four crop edges. Twenty distinct identities fail canonical-stamped or
+exact-match gates; 22 further source crops visibly contain printed rails,
+rounded frames, or uncertain edges. Do not approve those sources.
+Nine clean exact sources survive: FRA/221, /241, /403, /408, /411, /419;
+FRC/4; SOC/7 and /333. Quintorius's planeswalker crop is a different crop
+geometry from the printed card, with exact full-card match and visually
+confirmed clean identical illustration. Six additional English printings
+match the exact oracle, front illustration and artist. Preserve original
+artwork bytes, source and copyright; no crossover rights expansion.
+
+Full 120,309-record compiler preserves all 6,515 protected bindings
+and asset descriptors, adds 15 bindings, and retains exact intact-card front
+evidence for all 12,158. Candidate 6,530 (2,479 exact + 4,051 identical),
+3,850 held, 60 missing and 1,718 unreviewed.
+
+### Exact treatment correction — first-place foil, December 20
+
+The 6,530 candidate above exposed a distinct-printing defect in the prior
+catalog: the provider reports the same illustration identity and artist for
+ordinary DFT and gold first-place foil, even though the art pixels differ.
+Inspect all 30 previously approved first-place foil bindings side by side:
+the exact selected canonical and timestamped renditions agree byte-for-byte
+(30/30); the ordinary comparison rendition matches its pinned reviewed
+source digest (30/30). All selected artwork has visibly changed gold color
+treatment, including the six more subtle showcase variants (mean absolute
+RGB channel difference 10.124–72.861 at matching dimensions). The prior
+ordinary-color source is not the exact selected printing's art treatment.
+
+Retire exactly those 30 aliases, not their 30 valid source assets or any
+unrelated aliases. The new pinned visualRejectedBindings entries record
+selected UUID, collector, exact rendition and SHA-256, former source UUID,
+asset identity and source SHA-256. The compiler requires the exact tagged
+printing, artist, source identity and matching previous binding before
+allowing a specific removal. Unreviewed first-place foil cannot inherit
+ordinary-source art based solely on shared illustration ID; do not change
+other promo types or grant new rights. The runtime rejects any stale
+publisher/persistent catalog that restores a corrected binding and keeps
+the selected intact-card fallback on every cover and full-card viewer.
+The current one-art-per-illustration registry cannot represent both distinct
+treatments as artwork-only without a separately reviewed model extension;
+do not falsely count the gold variants as covered.
+
+Review all 14 outstanding eligible Special Guests printings against exact
+official gallery image records; 13 illustration groups show native printed
+rails/rounded frames in at least one rendition. SPG/93 (ordinary) and
+SPG/103 (gold) share the provider illustration identity but visibly differ;
+neither is admitted. Retain their exact intact fronts; no permission or
+eligibility expansion.
+
+Full 120,309-record compile: nine sources and 15 bindings added, 30 proven
+incorrect aliases retired, exact distinct-printing source assets otherwise
+unchanged. Candidate 6,500/12,158 (2,479 exact, 4,021 identical), 3,850 held,
+60 missing, 1,748 unreviewed. Every eligible printing retains exact intact
+front evidence. The numerical decrease from 6,515 is a correctness fix,
+not reduced eligibility or a new rights hold. Preserve protected main
+6353b1f (including #753 installed index adoption and #750 shared controls),
+then apply the usual immutable authority and exact release gate.
+
+### Exact-only gold treatment source extension — candidate
+
+The preceding correction intentionally removed false aliases before admitting
+any replacement. The existing 30 ordinary sources and all other mappings
+remain intact. Independently obtain the exact official Aetherdrift DFT and
+Special Guests card gallery records for the 32 remaining first-place-foil
+eligible printings. Match collector, name, official artist, Contentful
+record and official card image; compare complete card and actual art bytes.
+31/32 pass exact official identity, canonical/stamped equality and complete
+card NCC (minimum 0.994806). Inspect all four crop edges: the 30 DFT gold
+sources and SPG/103 contain clean art. DFT/525 remains unreviewed over the
+provider's Deathburger versus publisher's DeathBurger credit variance; the
+exact official artist-matching gate is not weakened. SPG/93 remains intact
+fallback and cannot inherit SPG/103's gold treatment.
+
+A treatment-specific reviewed source uses the existing oracle, front face
+and illustration identity plus `:print:<exact-print UUID>` in its asset
+key. The prior descriptor schema and every unaffected key stay intact.
+Only a documented first-party exact publisher review can use the explicit
+firstplacefoil marker; the compiler requires the same exact tag and reviewed
+identity on the provider record. No alias may bind to that exact-print key,
+even if illustration and artist match. The 30 recorded corrections permit
+only the reviewed replacement with the exact selected URL and SHA-256,
+while still refusing the former ordinary alias. The runtime validates
+those same corrections and source-only keys; stale publisher data and
+arbitrary new aliases fail closed. Exact evidence and test assertions
+retain the original art and selected printing for all cover surfaces;
+ordinary printings and Deck Editor/Viewer full cards unchanged.
+
+Full 120,309-row candidate compiler reconciles both the earlier 6,515
+catalog and the corrected 6,500 catalog with no new removals or changed
+existing assets/bindings. Added 31 exact sources; 6,531/12,158 art-only
+bindings (2,510 exact + 4,021 identical), 3,850 held, 60 missing,
+1,717 unreviewed. All 12,158 intact card fronts retain exact evidence.
+Combined into #755 after the corrected-only gate passed its tests but
+main advanced. Preserve the exact current #754 changes and require the
+existing freshly pinned protected release checks before publication.
+
 ### Installed artwork cache headroom
 
 Normal-origin verification after the compact shell release still retained the
