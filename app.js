@@ -17273,10 +17273,12 @@ I.rmode=function(e){R.mode=e.v,H(!0)},I.rdel=function(e){R.cards=R.cards.filter(
   const input=document.getElementById("rqq");
   const output=document.getElementById("rans");
   if(!input||!output)return;
-  const typed=input.value.trim();
-  const cards=[...new Map(R.cards.map(nn).filter(Boolean).concat(forgeFollowupCards).map(card=>[card.s,card])).values()];
-  const question=globalThis.EvercraftRulesInteractions?.clarifyQuestion(forgeClarification,typed)||typed||(cards.length?"What do these cards do?":"");
+  let typed=input.value.trim();
+  const clarified=globalThis.EvercraftRulesInteractions?.clarifyQuestion(forgeClarification,typed);
+  if(clarified){typed=clarified;input.value=clarified}
   forgeClarification=null;
+  const cards=[...new Map(R.cards.map(nn).filter(Boolean).concat(forgeFollowupCards).map(card=>[card.s,card])).values()];
+  const question=typed||(cards.length?"What do these cards do?":"");
   if(!question){clearRulesAnswer();input.focus();return}
   forgeFollowupCards=[];
   const request=++rulesAnswerSequence;
