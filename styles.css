@@ -6375,23 +6375,10 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
 
 
 
-/* Card Directory only — original cinematic editorial archive.
-   The actual catalog controls, exact artwork and state remain shared. */
+/* Card Directory — original cinematic editorial archive.
+   Header art and card primitives follow the primary shared standards. */
 body.chrome #app:has(>main.directory-archive){max-width:min(100%,1120px)}
 .directory-archive{--archive-gutter:clamp(12px,3vw,28px);--archive-gap:clamp(10px,1.5vw,18px)}
-.directory-archive>.primary-five-banner{
-  position:relative;display:block;aspect-ratio:auto;block-size:clamp(210px,55vw,360px);overflow:hidden;
-}
-.directory-archive>.primary-five-banner>img{
-  position:absolute;inset:0;width:100%;height:100%;min-block-size:0;aspect-ratio:auto;object-fit:cover;object-position:50% 46%;
-}
-.directory-archive>.primary-five-banner::after{
-  background:linear-gradient(0deg,var(--bg) 0%,rgba(var(--bg-rgb),.77) 10%,rgba(var(--bg-rgb),.2) 34%,transparent 62%),
-    linear-gradient(90deg,rgba(var(--bg-rgb),.4),transparent 70%);
-}
-.directory-archive>.primary-five-banner>.archive-title{
-  position:absolute;inset:auto 0 0;z-index:2;padding:16px var(--archive-gutter) 18px;text-shadow:0 2px 16px var(--bg);
-}
 .directory-archive .archive-title h1{font-size:var(--ec-type-page);max-width:26ch}
 body.chrome #app>.bar:not(.over)+main.directory-archive>.directory-surface,
 .directory-archive>.directory-surface{padding:0 var(--archive-gutter) 0}
@@ -6480,8 +6467,6 @@ body.chrome #app>.bar:not(.over)+main.directory-archive>.directory-surface,
   .directory-archive .commander-tabs.directory-category-rail>button{font-size:.75rem}
 }
 @media(min-width:650px){
-  .directory-archive>.primary-five-banner{block-size:clamp(280px,31vw,360px)}
-  .directory-archive>.primary-five-banner>.archive-title{padding-bottom:24px}
   .directory-archive .archive-masthead{grid-template-columns:minmax(0,1fr) minmax(220px,32%);align-items:center;gap:20px;padding-bottom:12px}
   .directory-archive .archive-browse-controls{grid-template-columns:minmax(0,1fr) auto;gap:16px}
   .directory-archive .archive-browse-controls .directory-fit-status{grid-column:1/-1}
@@ -6604,6 +6589,78 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
   outline-offset:-2px;
 }
 
+/* Primary cinematic header: preserve each existing approved painting and
+   caption motion; use the approved Directory's compact in-flow ruler. */
+:is(.primary-five>.primary-five-banner,.ec-cinematic-header){
+  --primary-art-gutter:clamp(12px,3vw,28px);
+  position:relative;isolation:isolate;display:block;aspect-ratio:auto;block-size:clamp(210px,55vw,360px);overflow:hidden
+}
+:is(.primary-five>.primary-five-banner,.ec-cinematic-header)>img{
+  position:absolute;inset:0;width:100%;height:100%;min-block-size:0;
+  aspect-ratio:auto;object-fit:cover;object-position:50% 46%
+}
+:is(.primary-five>.primary-five-banner,.ec-cinematic-header)::after{
+  background:linear-gradient(0deg,var(--bg) 0%,rgba(var(--bg-rgb),.77) 10%,rgba(var(--bg-rgb),.2) 34%,transparent 62%),
+    linear-gradient(90deg,rgba(var(--bg-rgb),.4),transparent 70%)
+}
+:is(.primary-five>.primary-five-banner,.ec-cinematic-header)>.primary-banner-caption{
+  position:absolute;inset:auto 0 0;z-index:2;padding:16px var(--primary-art-gutter) 18px;
+  text-shadow:0 2px 16px var(--bg)
+}
+.magic-screen.primary-five>.magic-original-art>.primary-banner-caption{padding-inline-end:70px}
+.magic-screen.primary-five>.magic-original-art:has(>.magic-reminder-manager[open]){overflow:visible}
+@media(min-width:650px){
+  :is(.primary-five>.primary-five-banner,.ec-cinematic-header){block-size:clamp(280px,31vw,360px)}
+  :is(.primary-five>.primary-five-banner,.ec-cinematic-header)>.primary-banner-caption{padding-bottom:24px}
+  .home-page:has(>.home-workspace)>.primary-five-banner,
+  .decks-screen[data-library-layout]>.primary-five-banner{grid-column:1/-1}
+  .home-page>.home-workspace{grid-column:1;align-self:start}
+  /* Desktop Library retains its dedicated deck grid, but header and toolbar
+     are ordinary block-flow siblings. A shared full-width banner must never
+     share the old split-layout grid track with the masthead. */
+  .decks-screen[data-library-layout]{display:block}
+  body.chrome #app>.bar:not(.over)+.primary-five.decks-screen[data-library-layout]>.deck-masthead,
+  .primary-five.decks-screen[data-library-layout]>.deck-masthead{
+    margin:0;min-height:0;padding:12px var(--library-inset) 15px;align-self:auto
+  }
+  .decks-screen[data-library-layout]>#dlist{margin:0;padding-top:12px}
+}
+
+/* Discovery is an entry surface; the shared full-card grid, exact artwork,
+   list mode and action/viewer components retain their established geometry. */
+.directory-archive .directory-tabs.directory-category-rail{grid-template-columns:repeat(4,minmax(0,1fr))}
+.directory-archive .commander-tabs.directory-category-rail{grid-template-columns:repeat(5,minmax(0,1fr))}
+.directory-archive .discovery-hub>.directory-section{margin:0 0 20px}
+.directory-archive .discovery-hub .directory-heading-row{align-items:baseline}
+.directory-archive .discovery-path-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px
+}
+.directory-archive .discovery-path{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  min-width:0;min-height:64px;height:auto;padding:9px 10px;white-space:normal;text-align:start;
+  border-color:var(--line);background:var(--bg2)
+}
+.directory-archive :is(.discovery-path,.discovery-destination)>span{display:grid;gap:3px;min-width:0;flex:1}
+.directory-archive :is(.discovery-path,.discovery-destination) b{font-size:14px;line-height:1.25;font-weight:650;overflow-wrap:anywhere}
+.directory-archive :is(.discovery-path,.discovery-destination) small{font-size:12px;color:var(--muted);line-height:1.25;font-weight:400;white-space:normal;overflow-wrap:anywhere}
+.directory-archive :is(.discovery-path,.discovery-destination)>svg{width:16px;height:16px;color:var(--muted);flex:none}
+.directory-archive .discovery-destinations{margin:0 0 12px}
+.directory-archive .discovery-destination{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;
+  min-height:58px;border-bottom:1px solid var(--line);text-align:start;padding:10px 0
+}
+.directory-archive .discovery-destination:first-child{border-top:1px solid var(--line)}
+.directory-archive .discovery-deck-prompt{font-size:14px;color:var(--muted);line-height:1.5}
+.directory-archive .discovery-deck-prompt .link{min-height:44px}
+.directory-archive .discovery-hub .commander-general{margin-bottom:8px}
+.directory-archive .discovery-hub .directory-recommendations{margin-bottom:0}
+.directory-archive #cres.busy{opacity:1}
+.directory-archive:has(#cres[aria-busy=true]) .archive-search label>svg{
+  opacity:.72;animation:discovery-search-pending .9s ease-in-out infinite alternate
+}
+@keyframes discovery-search-pending{to{opacity:.3}}
+@media(min-width:650px){.directory-archive .discovery-path-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:359px){.directory-archive .commander-tabs.directory-category-rail{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* Approved tonal control families. Reuse these paints for neutral actions;
    they never target deck identity, mana, imagery, presence or full-card frames. */
 :is(.deck-masthead .deck-create,.newdeck .create-deck-option):active{
