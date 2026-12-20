@@ -43,6 +43,7 @@ const longName="מסע <b>forest</b> "+ "𐐀".repeat(60);
    const glyph=page.locator("#home-greeting-name");
    const text=()=>page.locator("#home-greeting-time").textContent();
    await glyph.waitFor();
+   await page.evaluate(()=>document.fonts.ready);
    const geometry=()=>page.evaluate(()=>[".home-original-art","#home-title","#greet","#home-greeting-name",
      ".home-onboarding"].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height]}));
    const art=await page.locator(".home-original-art img").getAttribute("src");
@@ -51,7 +52,14 @@ const longName="מסע <b>forest</b> "+ "𐐀".repeat(60);
    assert.equal(await glyph.textContent(),longName);
    assert.equal(await page.evaluate(({old,key})=>[localStorage.getItem(old),sessionStorage.getItem(old),sessionStorage.getItem(old+":signed-in"),JSON.parse(sessionStorage.getItem(key))],{old,key}).then(JSON.stringify),JSON.stringify([null,null,null,"evening:0"]));
    assert.equal(await glyph.locator("b").count(),0);
-   assert(await glyph.evaluate(n=>n.scrollWidth>n.clientWidth&&getComputedStyle(n).textOverflow==="ellipsis"));
+   const clipping=await glyph.evaluate(n=>{
+    const css=getComputedStyle(n);
+    return {overflow:n.scrollWidth>n.clientWidth,ellipsis:css.textOverflow,hidden:css.overflowX,nowrap:css.whiteSpace};
+   });
+   assert.equal(clipping.ellipsis,"ellipsis");
+   assert.equal(clipping.hidden,"hidden");
+   assert.equal(clipping.nowrap,"nowrap");
+   if(width<1000)assert(clipping.overflow,"The hostile long mobile name must actually exercise clipping");
    assert(await page.locator("#greet").evaluate(n=>n.getAnimations().length===0));
    await page.evaluate(()=>{window.qaHour=8;document.dispatchEvent(new Event("visibilitychange"))});
    assert.equal(await text(),"Good evening,");
