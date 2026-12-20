@@ -18,7 +18,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
    const ctx=await browser.newContext({...devices["iPhone 13"],serviceWorkers:"block",reducedMotion:"reduce"});
    await useLocalLibrary(ctx,"Progressive release QA");
    await ctx.route(url=>url.origin!==new URL(server.base).origin,r=>r.abort());
-   const page=await ctx.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.setDefaultTimeout(12000);
+   const page=await ctx.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.stack||e.message));page.setDefaultTimeout(12000);
    await page.clock.setFixedTime(new Date("2026-12-13T17:00:00Z"));
    await page.goto(server.base+"#/new/previews");
    const link=page.getByRole("link",{name:"See all revealed cards"});
@@ -32,10 +32,8 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
    for(const nextCount of [36,54]){
      await main.evaluate(el=>{el.scrollTop=el.scrollHeight-el.clientHeight-60;});
      await page.waitForTimeout(40);
-     await main.evaluate(el=>{
-       el.dispatchEvent(new Event("touchmove",{bubbles:true}));
-       el.scrollTop+=55;
-     });
+     await page.mouse.move(175,550);
+     await page.mouse.wheel(0,120);
      await page.waitForFunction(total=>document.querySelectorAll("[data-magic-preview-exact]").length===total,nextCount);
      assert.equal(await first.evaluate(el=>el===document.querySelector("[data-magic-preview-exact]")),true);
      const ids=await tiles.evaluateAll(rows=>rows.map(row=>row.dataset.magicPreviewExact));
