@@ -133,3 +133,80 @@ test('classic bootstrap digest, manifest URL and service-worker root/index pins 
   assert.equal(integrity['./'],hash(index));
   assert.equal(integrity['index.html'],hash(index));
 });
+
+const inventoryCommand={type:'put',printing:id(10),finish:'etched',binder:null,quantity:3,group:id(11),condition:'near-mint',note:'Private 🎴'};
+const inventoryInput={session:scope,operation:id(12),version:5,command:inventoryCommand,isCurrent:()=>true};
+const inventoryReceipt={subject:scope.subject,operation:id(12),status:'applied',version:6,replayed:false};
+test('verified inventory uses separate exact scoped envelope and immutable command without new credentials',async()=>{
+ let resume;const calls=[];
+ const f=fixture({verifiedSession:()=>new Promise(r=>resume=r),transport:async(...args)=>{calls.push(args);return Response.json(inventoryReceipt);}});
+ const command=structuredClone(inventoryCommand),pending=f.send.inventory({...inventoryInput,command});
+ command.note='changed during renewal';resume(device);
+ assert.deepEqual(await pending,inventoryReceipt);
+ assert.equal(calls[0][0].href,'https://account.example/account/inventory/mutate');
+ assert.deepEqual(JSON.parse(calls[0][1].body),{subject:scope.subject,operation:id(12),version:5,command:inventoryCommand});
+ assert.equal(calls[0][1].headers.Authorization,'Bearer '+device.access);
+ assert.equal(calls[0][1].credentials,'omit');
+ for(const c of [{...inventoryCommand,owner:id(9)},{...inventoryCommand,oracle:id(9)},{...inventoryCommand,type:'unrecognized'}])
+  await assert.rejects(f.send.inventory({...inventoryInput,command:c}));
+ assert.equal(calls.length,1);
+ await assert.rejects(fixture({enabled:false}).send.inventory(inventoryInput));
+});
+test('inventory receipt exact operation, owner, committed revision and replay; no ambiguous ack or auto retry',async()=>{
+ for(const bad of [{...inventoryReceipt,subject:id(9)},{...inventoryReceipt,operation:id(9)},{...inventoryReceipt,version:5},
+   {...inventoryReceipt,version:7},{...inventoryReceipt,replayed:'true'},{...inventoryReceipt,status:'conflict',version:5},{...inventoryReceipt,secret:'x'}]){
+  await assert.rejects(fixture({transport:async()=>Response.json(bad)}).send.inventory(inventoryInput));
+ }
+ for(const good of [{...inventoryReceipt,replayed:true},{...inventoryReceipt,status:'conflict',version:8}]){
+  assert.deepEqual(await fixture({transport:async()=>Response.json(good)}).send.inventory(inventoryInput),good);
+ }
+ let calls=0;
+ const f=fixture({transport:async()=>{calls++;return Response.json({code:'catalog-unavailable'},{status:503});}});
+ await assert.rejects(f.send.inventory(inventoryInput),{status:503,code:'catalog-unavailable'});assert.equal(calls,1);
+ await assert.rejects(fixture({transport:async()=>Response.json({code:'operation-conflict',private:'note'},{status:409})}).send.inventory(inventoryInput),
+  {status:409,code:'collection-unavailable'});
+ await assert.rejects(fixture({transport:async()=>Response.json({code:'collection-not-empty'},{status:422})}).send.inventory(inventoryInput),
+  {status:422,code:'collection-not-empty'});
+ await assert.rejects(fixture({transport:async()=>Response.json({...inventoryReceipt,extra:'x'.repeat(5000)})}).send.inventory(inventoryInput),{status:502});
+});
+test('inventory scope/device/lifetime fence denies stale success during renewal and after dispatch',async()=>{
+ let resume;const f=fixture({verifiedSession:()=>new Promise(r=>resume=r)});
+ const pending=f.send.inventory(inventoryInput);f.switchScope({...scope,generation:2});resume(device);
+ await assert.rejects(pending);assert.equal(f.calls.length,0);
+ let finish;const late=fixture({transport:()=>new Promise(r=>finish=r)});
+ const ctrl=new AbortController(),sent=late.send.inventory({...inventoryInput,signal:ctrl.signal});
+ await Promise.resolve();ctrl.abort();finish(Response.json(inventoryReceipt));await assert.rejects(sent,{status:401});
+ let respond;const changed=fixture({transport:()=>new Promise(r=>respond=r)});
+ const inFlight=changed.send.inventory(inventoryInput);await Promise.resolve();changed.switchDevice({...device});
+ respond(Response.json(inventoryReceipt));await assert.rejects(inFlight,{status:401});
+});
+test('reviewed file and historical recovery use same verified transport without owner/provider fields',async()=>{
+ const snapshot={format:'evercraft-collection',schema:1,binders:[{id:'b',name:'B'}],cards:[{printing:id(10),finish:'etched',binder:'b',quantity:3}]};
+ const calls=[];const f=fixture({transport:async(...args)=>{calls.push(args);return Response.json(inventoryReceipt);}});
+ for(const command of [{type:'restore-file',snapshot},{type:'restore-history',targetVersion:1}]){
+  assert.deepEqual(await f.send.inventory({...inventoryInput,command}),inventoryReceipt);
+  assert.deepEqual(JSON.parse(calls.at(-1)[1].body).command,command);
+ }
+ for(const bad of [{...snapshot,owner:id(9)},{...snapshot,cards:[{...snapshot.cards[0],language:'ja'}]}]){
+  await assert.rejects(f.send.inventory({...inventoryInput,command:{type:'restore-file',snapshot:bad}}));
+ }
+ assert.equal(calls.length,2);
+});
+
+test('actual renewable Pages client exposes inventory sender through the existing opaque session port',async()=>{
+ const {pagesClient}=await import('../installed-social/pages-client.mjs');
+ const key='evercraft:installed-pilot:v1:session',data=new Map([[key,JSON.stringify({...device,expires:60000})]]);
+ const browser={location:{href:'https://joinevercraft.com/'},localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)}};
+ const calls=[];let delayed;
+ const client=pagesClient({browser,appURL:'https://joinevercraft.com/',brokerURL:'https://account.example/',keys:{},now:()=>100,
+  transport:async(url,init)=>{calls.push([url.href,init]);return new Promise(resolve=>{delayed=resolve;});}});
+ const sender=client.accountDeckSender({enabled:true,currentScope:()=>scope});
+ const pending=sender.inventory(inventoryInput);
+ for(let i=0;i<10&&!delayed;i++)await Promise.resolve();
+ assert.equal(calls.length,1);assert.equal(calls[0][0],'https://account.example/account/inventory/mutate');
+ assert.equal(calls[0][1].headers.Authorization,'Bearer '+device.access);
+ // Local enrolled device is replaced while a valid old response is parked.
+ data.set(key,JSON.stringify({access:'c'.repeat(43),device:'d'.repeat(43),expires:60000}));
+ delayed(Response.json(inventoryReceipt));await assert.rejects(pending,{status:401});
+ assert.equal(calls.length,1);
+});
