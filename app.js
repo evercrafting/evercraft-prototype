@@ -3623,7 +3623,7 @@ const commanderArtworkPublished="https://raw.githubusercontent.com/evercrafting/
 // page recover when a retained older service worker correctly rejects catalog
 // URLs it did not ship. These are availability mirrors only: the same explicit
 // SHA-256 pins below remain the authority for every byte consumed by the app.
-const commanderArtworkPackageCommit="377c0b57387ae5e108c4dc76241b09138f63fcb9";
+const commanderArtworkPackageCommit="a388287fc5dc51e9e33a0903facffb7b74ed14db";
 const commanderArtworkAuthorityBase="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/"+commanderArtworkPackageCommit+"/data/";
 const commanderArtworkCache="ec5-commander-artwork-v1";
 // The current complete Commander roster plus a measured 31% illustration
@@ -3794,13 +3794,13 @@ async function loadCommanderArtworkBootstrap(){
   // compressed live Pages responses whose canonical bytes matched the pins. Sequential reads also
   // keep peak bootstrap memory inside one decoded envelope.
   const rawRegistry=await fetchCommanderArtworkPackage(
-    "data/commander-artwork-rights.json?v=commander-art-v1-aec48a94aba05ed9a425266b",
+    "data/commander-artwork-rights.json?v=commander-art-v1-4e7a0aefb6cb5e51702d4445",
     commanderArtworkAuthorityBase+"commander-artwork-rights.json",
-    "rsSKlKugXtmkJSZrnUbtvLeKhwDCMbMK8kbFbCuhgWk=");
+    "TnoK77bLXlFwLURFYsZU4iUG7Y3+i8qeRVBH8yP5jGM=");
   const rawBundle=await fetchCommanderArtworkPackage(
-    "data/commander-artwork.json?v=commander-art-v1-6f455752110f1727997f0a00",
+    "data/commander-artwork.json?v=commander-art-v1-cd91f349a532ee104125415c",
     commanderArtworkAuthorityBase+"commander-artwork.json",
-    "b0VXUhEPFyeZfwoAOAOq4pJvNRP8Jcs33L74txR1Das=");
+    "zZHzSaUy7hBBJUFcuiUD2cd8QW0BDF0KyApbS+I4lj0=");
   const registry=validateCommanderArtworkRegistry(rawRegistry);
   const bundle=registry&&validateCommanderArtworkCatalog(rawBundle,registry,{bundled:true});
   if(!bundle)throw Error(registry?"Commander artwork catalog validation failed":"Commander artwork registry validation failed");
