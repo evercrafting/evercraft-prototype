@@ -1,4 +1,4 @@
-name: Exact release controls after protected artwork cache headroom
+name: Exact release controls after protected exact Commander art
 on:
   push:
     branches: [qa/visual-consistency-library]
@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 7bc0e595c5c7f49923b7cd1e05211acba0e00a13
+          ref: e6763d5aa4a8d842d754bbcb1efd4cc1fd426933
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -29,8 +29,8 @@ jobs:
       - name: Exact candidate and all shell cache constraints
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "7bc0e595c5c7f49923b7cd1e05211acba0e00a13"
-          test "$(git rev-parse HEAD^{tree})" = "ecfd12b21dbb33a67a1c41bd37e1627c443e1d9d"
+          test "$(git rev-parse HEAD)" = "e6763d5aa4a8d842d754bbcb1efd4cc1fd426933"
+          test "$(git rev-parse HEAD^{tree})" = "3ca2c3c4e4eda89837de60377f03838d8219ae3f"
           node scripts/update-shell-integrity.cjs --check
           node --test tests/legacy-design-ratchet.test.cjs tests/shell-assets.test.cjs tests/installed-shell-index-integrity.test.cjs tests/installed-shell-cache-bounds.test.cjs
       - name: Real release and Home controls plus existing responsiveness and manager
@@ -50,3 +50,35 @@ jobs:
           name: exact-release-${{ matrix.engine }}
           path: ${{ runner.temp }}/exact-release-shots
           if-no-files-found: warn
+  short-viewport:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [832dfe22008cdbb71940cacb9c8a89ad30b4b32f, e6763d5aa4a8d842d754bbcb1efd4cc1fd426933]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install both pinned browsers
+        run: |
+          npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps chromium webkit
+      - name: Correct isolated proxy routing only; preserve every existing assertion
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('tests/release-reminder-short-viewport.browser.cjs')
+          s=p.read_text()
+          assert 'deny=await localDenyProxy();' in s
+          assert "proxy:{...deny.proxy,bypass:'127.0.0.1,localhost'}" in s
+          p.write_text(s.replace('deny=await localDenyProxy();','deny=await localDenyProxy(host.base);').replace("proxy:{...deny.proxy,bypass:'127.0.0.1,localhost'}","proxy:deny.proxy"))
+          PY
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
+          timeout -k 10s 300s node tests/release-reminder-short-viewport.browser.cjs
