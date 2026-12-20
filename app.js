@@ -18931,7 +18931,7 @@ async function scanDeckPhoto(session,file){
       const cards=await queueScanRead(async()=>{
         if(j!==session)return [];
         await Promise.all([os(),cs()]);
-        return j===session?readCardPhoto(source,true,session.mode==="detail",scansIntoDeck(session)):[];
+        return j===session?readCardPhoto(source,true,session.mode==="detail",scansIntoDeck(session),session.mode==="attach"):[];
       });
       if(j!==session)return;
       if(scansIntoDeck(session)&&cards.some(card=>isTokenOnlyScanTitle(card.n))){
@@ -19196,21 +19196,40 @@ function queueScanRead(read){
   pendingScanRead=result.catch(()=>{});
   return result;
 }
-async function readCardPhoto(source,single,allowExtras=false,blockTokens=false){
+async function readCardPhoto(source,single,allowExtras=false,blockTokens=false,autoAttach=false){
   const ratio=source.width/source.height;
   if(single&&ratio>=.57&&ratio<=.84){
-    let unindexed;
-    for(const width of [.74,.48]){
+    let unindexed,reviewCandidate;
+    const widerReads=[];
+    // A long title can cross the original .48 crop while the .74 crop
+    // includes a mana-cost digit. Forge attaches by exact card identity,
+    // not printing: try intermediate title-only crops only when necessary.
+    // Price, deck and commander scanners keep their prior crop behavior.
+    for(const width of autoAttach?[.74,.70,.68,.66,.48]:[.74,.48]){
       const canvas=Mo(source,source.width*.072,source.height*.052,source.width*width,source.height*.051,64);
       const {data}=await recognizeScanFrame(Mt,canvas);
-      const text=Lo(data.text);
-      const options=scanTitleOptions(Ie(text),allowExtras||blockTokens);
-      if(data.confidence>=85&&options?.size===1)return [{n:[...options][0],s:1,raw:text,exactTitle:true,confidence:data.confidence}];
+      const text=Lo(data.text),key=Ie(text);
+      const options=scanTitleOptions(key,allowExtras||blockTokens);
+      if(data.confidence>=85&&options?.size===1){
+        const candidate={n:[...options][0],s:1,raw:text,exactTitle:true,confidence:data.confidence};
+        if(!autoAttach)return [candidate];
+        // Preserve the existing high-confidence complete wide read. For
+        // narrower crops, require agreeing wider text or the same title
+        // followed only by mana-cost digits, not a clipped longer name.
+        const agree=widerReads.some(read=>read.key===key||
+          read.key.startsWith(key+" ")&&/^[0-9 ]+$/.test(read.key.slice(key.length+1)));
+        const conflict=widerReads.some(read=>read.exact&&read.key!==key);
+        if(data.confidence>=92&&(!widerReads.length||agree&&!conflict))return [candidate];
+        if(!reviewCandidate||key.length>Ie(reviewCandidate.raw).length||
+          key===Ie(reviewCandidate.raw)&&candidate.confidence>reviewCandidate.confidence)reviewCandidate=candidate;
+      }
+      if(autoAttach)widerReads.push({key,exact:data.confidence>=85&&options?.size===1});
       if(allowExtras&&data.confidence>=85&&!options&&Ie(text).length>=3&&text.length<=75&&/[a-z]/.test(Ie(text))){
         if(unindexed&&Ie(text)===Ie(unindexed))return [{raw:text,unindexed:true}];
         unindexed=text;
       }
     }
+    if(reviewCandidate)return [{...reviewCandidate,reviewOnly:true}];
   }
   const cards=await wu(source);
   if(cards.length||ratio>=.56)return cards;
