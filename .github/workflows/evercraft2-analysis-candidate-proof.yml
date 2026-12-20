@@ -1,0 +1,61 @@
+# Read-only browser proof; no publication, production credentials or account writes.
+name: EverCraft 2.0 Analysis dashboard candidate proof
+on:
+  push:
+    branches: [pipeline/evercraft2-analysis-proof-c87a2883]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c87a28833a0193d3ff2d83d0c3b09a79ee4e31eb
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "c87a28833a0193d3ff2d83d0c3b09a79ee4e31eb"
+          test "$(git rev-parse HEAD^{tree})" = "8d970c5f19d6b71178851041226ffa3a7b826572"
+          test -z "$(git status --porcelain)"
+          node scripts/update-shell-integrity.cjs --check
+          node --check app.js
+      - name: Install pinned browser
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ec2-browser" --no-audit --no-fund playwright@1.56.1 pngjs@7.0.0
+          "$RUNNER_TEMP/ec2-browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Saved-run analysis, responsive metrics, interaction, no data mutations and score fire
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/ec2-browser/node_modules/playwright"
+          export EVERCRAFT_PNGJS="$RUNNER_TEMP/ec2-browser/node_modules/pngjs"
+          mkdir -p "$RUNNER_TEMP/ec2-shots"
+          for width in 320 390 820 1280; do
+            EVERCRAFT_QA_WIDTH="$width" EVERCRAFT_ANALYSIS_SCREEN="$RUNNER_TEMP/ec2-shots/${EVERCRAFT_QA_ENGINE}-$width" node tests/analysis-responsive.browser.cjs
+          done
+          EVERCRAFT_QA_WIDTH=390 EVERCRAFT_NAV_INSTALLED=1 EVERCRAFT_ANALYSIS_SCREEN="$RUNNER_TEMP/ec2-shots/${EVERCRAFT_QA_ENGINE}-installed" node tests/analysis-responsive.browser.cjs
+          python -m http.server 8174 --bind 127.0.0.1 > "$RUNNER_TEMP/ec2-server.log" 2>&1 &
+          server=$!; trap 'kill "$server" || true' EXIT
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8174/ -o /dev/null && break; sleep 1; done
+          EVERCRAFT_QA_BROWSER="$EVERCRAFT_QA_ENGINE" node tests/overview-score-fire.browser.cjs
+          test -z "$(git status --porcelain)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evercraft2-analysis-${{ matrix.engine }}-screens
+          path: ${{ runner.temp }}/ec2-shots
+          if-no-files-found: ignore
+          retention-days: 3
