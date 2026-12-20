@@ -5,9 +5,12 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
 const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd());
- const browser=await(engine==="webkit"?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
+ let browser;
+ try{browser=await(engine==="webkit"?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));}catch(error){await host.close();throw error;}
  try{
-  const context=await browser.newContext({...devices[engine==="webkit"?"iPhone 13":"Pixel 7"],viewport:{width,height:width>=768?950:844},reducedMotion:"reduce",serviceWorkers:"block"});
+  const profile=width>=1024?{}:devices[engine==="webkit"?"iPhone 13":"Pixel 7"];
+  const context=await browser.newContext({...profile,viewport:{width,height:width>=768?950:844},reducedMotion:"reduce",serviceWorkers:"block"});
+  if(process.env.EVERCRAFT_NAV_INSTALLED==="1")await context.addInitScript(()=>Object.defineProperty(navigator,"standalone",{value:true}));
   await useLocalLibrary(context,"Navigation fixture");
   await context.route(url=>url.origin!==new URL(host.base).origin,r=>r.abort());
   const page=await context.newPage();page.setDefaultTimeout(17000);
@@ -44,6 +47,7 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
    assert.equal(await top(),offset,"Exact Library scroll survives destination switch");
   }
   assert.equal(await historySize(),initial,"Tab and filter changes add no browser history");
+  if(process.env.EVERCRAFT_NAV_SCREEN)await page.screenshot({path:process.env.EVERCRAFT_NAV_SCREEN,scale:"css"});
   // A real new route pushes one entry; native Back/Forward retain the filtered Library.
   const href=await page.locator("#dt-nav-library-20 a.dt-hit").getAttribute("href");
   assert(href);
@@ -59,7 +63,6 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
   await input.fill("Navigation fixture");assert.equal((await tileIds()).length,24);
   assert.equal(await page.evaluate(()=>Object.keys(JSON.parse(localStorage.ec5).decks).filter(id=>id.startsWith("nav-library-")).length),60);
   assert.deepEqual(errors,[]);
-  if(process.env.EVERCRAFT_NAV_SCREEN)await page.screenshot({path:process.env.EVERCRAFT_NAV_SCREEN,scale:"css"});
   console.log(engine,width,"PASS Library query, order, loaded window, exact offset, Back/Forward, no history pollution and unchanged saved decks");
  }finally{await browser.close();await host.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
