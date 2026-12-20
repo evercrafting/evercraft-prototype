@@ -1,3 +1,14 @@
+## EverCraft 2.0 — navigation slice 1: retain Library context (#677)
+
+- Owner assigned native navigation and comprehensive visual modernization. Keep existing Explore cinematic shortcut overlay (owner clarification), existing identity/art/branding and animated EverCraft Score fire; do not redesign data/rules or reopen deferred Social/Collections. Coordinate with Dot/Magi/recovery through Release Desk #44.
+- Prior exact candidate 9a23cab4 passed the full Chromium/WebKit matrix (320/390/820/1280 and installed-style), old defect reproduced, 10 screenshots reviewed, exact query/order/window/scroll and browser history verified, no production writes. Proof: https://github.com/evercrafting/evercraft-prototype/actions/runs/50590682328. Gate 50591083133 caught concurrency conflict with released header Status #679 and edge pin #678; reconcile from exact a8d6e5d4 tree, preserve everything from both releases. Re-run exact proof and standard protected gate. No live or physical-device PASS claimed yet.
+- Visual slice 2 is separate: Library responsive list/gallery workspace, then each major destination and deck workspace in separately testable releases. Preserve every original art source and credit, existing controls and security.
+
+## Status Indicators — final approved visual refinement
+
+- Owner visually approved #676–679 and requested a final 10–15% header reduction. Shared header mark now 10.5 CSS px (12.5% smaller), 1.25px surface-matched separator, same 44px Profile link and same shared four masks. Profile and peer diameters retain their approved proportions. Status-only sheet uses shared graphite controls, compact 48px action rows, an aligned emerald selected check and visible keyboard focus; no other profile menu or shell changed.
+- CSS-only release; unchanged presence lifecycle, private checked projection, authenticated writes, cached-known menu, persistence and privacy. Extend exact synthetic mobile browser proof to measure header and menu geometry and exercise immediate Online/Idle/DND/withdrawal in Friends, inbox, active DM and permitted group roster. Production receipt follows the protected gate; physical device verification is not implied by browser fixtures.
+
 ## Status Indicators — shared header avatar (owner-authorized follow-up)
 
 - Reuse the existing session-scoped checked own state and glyph to decorate the existing top-right Profile link across its shared header routes. Twelve-pixel mark and thin matched separator; the 44px link, accessible navigation label and routing remain unchanged. Display updates from checked self subscriptions and confirmed status readback, with no new socket, store, endpoint or backend changes. Remove glyphs on session withdrawal/sign-out; noninteractive glyph never opens the chooser.
