@@ -3853,8 +3853,26 @@ function deckCommanderCoverPresentation(deck){
   return reviewedCommanderIllustration(card,deckTilePrinting(card,deck));
 }
 function commanderRightsCredit(art,classes=""){
-  return art?'<span class="commander-rights-credit '+classes+'" data-commander-rights>'+o(art.credit)+
-    ' · '+o(art.rights)+'</span>':"";
+  if(!art)return "";
+  const full=art.credit+' · '+art.rights;
+  // Keep the complete attribution attached as metadata and expose it from the
+  // existing artwork-details controls, while visible and accessible caption
+  // text stays the single artist credit requested by the owner. The pinned
+  // registry remains the source of truth for copyright and rights evidence.
+  return '<span class="commander-rights-credit '+classes+'" data-commander-rights data-full-attribution="'+o(full)+
+    '" aria-label="'+o(art.credit)+'">'+o(art.credit)+'</span>';
+}
+function commanderArtworkAttributionBody(art,deck){
+  if(!art||!deck?.cmd?.[0])return "";
+  const card=ee(deck.cmd[0])||{s:deck.cmd[0]};
+  const source=selectedPrintingPageSource(deckTilePrinting(card,deck),card.uri);
+  return '<p class="commander-artwork-attribution-full">'+o(art.credit)+' · '+o(art.rights)+'</p><p>'+
+    (source?'<a class="link" '+externalHref(source,scryfallHosts)+' target="_blank" rel="noopener noreferrer">Exact printing source</a> · ':"")+
+    '<a class="link" href="./privacy.html#artwork-credits">Legal &amp; Credits</a></p>';
+}
+function commanderArtworkDetails(art,deck){
+  const body=commanderArtworkAttributionBody(art,deck);
+  return body?'<details class="commander-artwork-attribution"><summary>Full attribution</summary>'+body+'</details>':"";
 }
 function commanderArtworkFallbackReason(deck){
   const slug=deck?.cmd?.[0];
@@ -7795,7 +7813,7 @@ function Ii(e){var t=E;if(!e)return'<section class="sec flow"><h2 class="h3">Wha
     '<button class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
     (first?'<span class="cover-choice-image"><img src="'+o(first.source)+'" alt="" width="96" height="70"'+
       deckCoverFrameAttributes(d,first.source,"thumbnail-box")+'></span>':'')+
-    '<p class="mut">'+commanderCoverCaption(first,d)+'</p>'+
+    '<p class="mut">'+commanderCoverCaption(first,d)+'</p>'+commanderArtworkDetails(first,d)+
     (d.cover?'<button class="covuse" data-a="covreset"'+(!first?' disabled':'')+'>'+
       '<span><b>Clear saved cover</b><small>Only the selected commander’s illustration is shown now</small></span></button>':""),
     "picker cover-art-sheet");
@@ -8547,6 +8565,10 @@ function decklistArtworkInformation(){
     return '<span class="commander-cover-status">Matching commander artwork couldn’t load</span>';
   return commanderCoverCaption(art,E);
 }
+function decklistArtworkAttribution(){
+  return commanderArtworkAttributionBody(decklistCommanderArt(),E)||
+    '<a class="link" href="./privacy.html#artwork-credits">Legal &amp; credits</a>';
+}
 function decklistOrganizeOptions(values,selected,action){
   return Object.entries(values).map(([key,label])=>{
     const unavailable=action==="decklist-set-group"&&key==="role"&&!decklistScoredRoles()?.size;
@@ -8564,7 +8586,7 @@ I["decklist-organize"]=function(){
     decklistOrganizeOptions(decklistSorts,decklistSort(),"decklist-set-sort")+'</div></div></div>'+
     '<div class="decklist-option-footer"><button type="button" class="btn sm" data-a="decklist-expand-all">Expand all</button><button type="button" class="btn sm" data-a="decklist-collapse-all">Collapse all</button>'+
     (decklistSelected()?'':'<button type="button" class="btn sm" data-a="decklist-select">Select cards</button>')+'</div>'+
-    (E?.cmd?.[0]?'<details class="decklist-credit-panel"><summary>Artwork &amp; credits</summary><p>'+decklistArtworkInformation()+'</p><a class="link" href="./privacy.html#artwork-credits">Legal &amp; credits</a></details>':"")+'</div>',"picker decklist-option-sheet",{motion:"notifications-compact"});
+    (E?.cmd?.[0]?'<details class="decklist-credit-panel"><summary>Artwork &amp; credits</summary><p>'+decklistArtworkInformation()+'</p>'+decklistArtworkAttribution()+'</details>':"")+'</div>',"picker decklist-option-sheet",{motion:"notifications-compact"});
 };
 I["decklist-advanced"]=function(){
   if(M.base!=="list"||!E)return;

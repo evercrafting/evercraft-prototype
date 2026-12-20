@@ -22,7 +22,9 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit',width=Number(process.env.EVE
   assert.match(await banner.getAttribute('src'),/voyager-888\.webp$/);
   const title=await hero.locator('h3').innerText();assert.match(title,/Nauctis: The Sunken Realm/);
   assert.equal(await hero.locator('time').getAttribute('datetime'),'2027-02-05');assert.equal(await hero.locator('[data-magic-countdown]').innerText(),'52 days away');
-  assert.match(await hero.locator('figcaption').innerText(),/MAKORON/);
+  const releaseCredit=await hero.locator('figcaption').innerText();
+  assert.match(releaseCredit,/Illustrated by MAKORON/);
+  assert.doesNotMatch(releaseCredit,/©|Wizards of the Coast/);
   const geometry=await screen.evaluate(root=>{const rect=e=>e.getBoundingClientRect(),banner=rect(root.querySelector('.primary-five-banner')),toolbar=rect(root.querySelector('.magic-masthead')),hero=root.querySelector('.magic-expansion-feature'),art=rect(hero.querySelector('.magic-expansion-hero')),copy=rect(hero.querySelector('.magic-feature-copy'));return {width:root.clientWidth,overflow:root.scrollWidth>root.clientWidth+1,toolbarRight:toolbar.left>=banner.right-1,toolbarBelow:toolbar.top>=banner.bottom-1,artSeparate:copy.left>=art.right-1||copy.top>=art.bottom-1,targets:[...root.querySelectorAll('.magic-tabs a,.magic-masthead label')].map(e=>rect(e).height)};});
   assert(!geometry.overflow&&geometry.artSeparate&&geometry.targets.every(n=>n>=44),JSON.stringify(geometry));
   const signature=async(root,selectors)=>root.evaluate((node,selectors)=>Object.fromEntries(selectors.map(sel=>{

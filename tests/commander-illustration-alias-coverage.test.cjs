@@ -66,7 +66,9 @@ for(const [slug,oid,base,artist,illustration,variants] of reprints){
     assert.match(result.source,new RegExp(base));
     assert(!result.source.includes(id));
     assert.equal(result.artist,artist);
-    assert.match(runtime.commanderCoverCaption(result,deck),/© Wizards of the Coast LLC/);
+    const caption=runtime.commanderCoverCaption(result,deck);
+    assert.match(caption,new RegExp(">Art by "+artist.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"</span>"));
+    assert.match(caption,new RegExp('data-full-attribution="Art by '+artist.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+' · © Wizards of the Coast LLC"'));
     assert.equal(runtime.exactDeckCardPreview(card,print).source,artUrl(id,"normal"));
     assert.equal(print.finish,"foil");
     assert.equal(JSON.stringify(deck),snapshot,"saved cover and selected printing are unchanged");
