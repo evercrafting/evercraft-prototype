@@ -20610,7 +20610,9 @@ function _u(){var e=document.getElementById("q");if(e)bindDecklistFind(e);const 
     var category=Object.hasOwn(fo,route)?route:"previews";
     var detail=magicExpandedRoute(route);
     results.addEventListener("error",function(event){
-      if(event.target.matches(".magic-result-art img"))event.target.closest(".magic-result-art").remove();
+      // Keep the reserved thumbnail box when artwork is unavailable; removing
+      // it changes every subsequent result offset during Back restoration.
+      if(event.target.matches(".magic-result-art img"))event.target.remove();
     },true);
     a.addEventListener("input",function(){
       magicSearch=a.value;
