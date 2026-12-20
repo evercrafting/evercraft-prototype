@@ -1,4 +1,4 @@
-name: Exact shared utilities and selection control regressions
+name: Exact shared utilities, compact shell and scan fixture regression
 on:
   push:
     branches: [qa/visual-consistency-library]
@@ -24,10 +24,12 @@ jobs:
           - {engine: webkit, width: 390, suite: decklist-motion}
           - {engine: chromium, width: 390, suite: feedback}
           - {engine: webkit, width: 390, suite: feedback}
+          - {engine: chromium, width: 390, suite: creation}
+          - {engine: webkit, width: 390, suite: creation}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 586589d147eaf3a1079c6e3664bfde312f101fa1
+          ref: 6323f5c165f21b447aefb8f1162763e3b609e90b
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -41,10 +43,10 @@ jobs:
       - name: Exact candidate and shell integrity
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "586589d147eaf3a1079c6e3664bfde312f101fa1"
-          test "$(git rev-parse HEAD^{tree})" = "2313bc69c772252aa35206393e15826559abf93a"
+          test "$(git rev-parse HEAD)" = "6323f5c165f21b447aefb8f1162763e3b609e90b"
+          test "$(git rev-parse HEAD^{tree})" = "da7c47815ab74ad6c0fa10642ae875cbc099b47a"
           node scripts/update-shell-integrity.cjs --check
-          node --test tests/legacy-design-ratchet.test.cjs
+          node --test tests/legacy-design-ratchet.test.cjs tests/shell-assets.test.cjs
       - name: Actual shared ordinary utilities and choice controls
         if: matrix.suite == 'utility'
         env:
@@ -80,9 +82,38 @@ jobs:
           set -euo pipefail
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
           timeout -k 10s 240s node tests/help-feedback-polish.browser.cjs "$ENGINE"
+      - name: Existing creation journeys with valid rear-camera and closed modal test fixture
+        if: matrix.suite == 'creation'
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
+          timeout -k 10s 300s node tests/deck-creation-sheet.browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: exact-utility-${{ matrix.suite }}-${{ matrix.engine }}-${{ matrix.width }}
           path: ${{ runner.temp }}/utility-shots
           if-no-files-found: warn
+  motion-baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4540b55ab0bd4547e073cd85a9fc8b62b315e581
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Exact published baseline Decklist sheet motion, no changed CSS or test
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "4540b55ab0bd4547e073cd85a9fc8b62b315e581"
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
+          EVERCRAFT_QA_ENGINE=chromium timeout -k 10s 300s node tests/decklist-options-motion.browser.cjs
