@@ -75,34 +75,58 @@ test('preferences use verified owner receipt and strict defaults; no guest or de
 });
 
 import {createVerifiedProfileReader} from '../account-sync/profile-panel.mjs';
-const selfProfile={relationship:'self',id:subject,display_name:'Verified fixture',handle:'verified_fixture',
-  bio:'<img src=x onerror=alert(1)>',discoverable:false,accepts_requests:true,email:'private-provider@example.invalid',token:'never return'};
-test('profile reads require the actual current renewable self identity and project only permitted fields',async()=>{
+import {pagesClient} from '../installed-social/pages-client.mjs';
+const canonicalProfile={name:'Verified fixture',handle:'verified_fixture',
+  bio:'<img src=x onerror=alert(1)>',theme:'teal',discoverable:false,acceptsRequests:true};
+const selfProfile={subject,data:{revision:'c'.repeat(64),profile:canonicalProfile}};
+test('profile reads require renewable self identity, exact revision and only canonical fields',async()=>{
   let current=scope,proof=true,calls=0;
-  const client={verifiedProfile:async()=>{++calls;return {data:[selfProfile],isCurrent:()=>proof};}};
+  const client={verifiedAccountProfile:async()=>{++calls;return {data:selfProfile,isCurrent:()=>proof};}};
   const opts={client,currentScope:()=>current};
   await assert.rejects(createVerifiedProfileReader(opts)());assert.equal(calls,0);
   const read=createVerifiedProfileReader({...opts,enabled:true});
   const result=await read();
-  assert.deepEqual(result.profile,{name:'Verified fixture',handle:'verified_fixture',bio:selfProfile.bio,discoverable:false,acceptsRequests:true});
-  assert.equal(result.isCurrent(),true);assert.deepEqual(Object.keys(result).sort(),['generation','isCurrent','profile','subject']);
+  assert.deepEqual(result.profile,canonicalProfile);
+  assert.equal(result.revision,selfProfile.data.revision);
+  assert.equal(result.isCurrent(),true);assert.deepEqual(Object.keys(result).sort(),['generation','isCurrent','profile','revision','subject']);
+  result.profile.name='local untrusted edit';assert.equal(canonicalProfile.name,'Verified fixture');
   proof=false;assert.equal(result.isCurrent(),false);await assert.rejects(read());
   current=null;await assert.rejects(read());
 });
-test('profile read rejects duplicates, foreign actor, missing proof and malformed fields fail closed',async()=>{
-  for(const data of [[],[selfProfile,selfProfile],[{...selfProfile,id:id(8)}],[{...selfProfile,relationship:'friend'}],
-    [{...selfProfile,display_name:'provider@example.invalid'}],[{...selfProfile,handle:'<script>'}],[{...selfProfile,bio:'x'.repeat(281)}],
-    [{...selfProfile,discoverable:'false'}],[{...selfProfile,accepts_requests:null}]]){
-    const read=createVerifiedProfileReader({enabled:true,currentScope:()=>scope,client:{verifiedProfile:async()=>({data,isCurrent:()=>true})}});
+test('profile read rejects duplicate/legacy, foreign actor, missing proof and malformed fields fail closed',async()=>{
+  for(const data of [null,[],[selfProfile,selfProfile],{...selfProfile,subject:id(8)},{...selfProfile,email:'secret'},
+    {...selfProfile,data:{...selfProfile.data,revision:null}},
+    ...[{name:'provider@example.invalid'},{handle:'<script>'},{bio:'x'.repeat(281)},{discoverable:'false'},
+      {acceptsRequests:null},{theme:'nope'},{email:'private@example.invalid'}].map(p=>({...selfProfile,data:{...selfProfile.data,profile:{...canonicalProfile,...p}}}))]){
+    const read=createVerifiedProfileReader({enabled:true,currentScope:()=>scope,client:{verifiedAccountProfile:async()=>({data,isCurrent:()=>true})}});
     await assert.rejects(read());
   }
-  const read=createVerifiedProfileReader({enabled:true,currentScope:()=>scope,client:{verifiedProfile:async()=>({data:[selfProfile]})}});
+  const read=createVerifiedProfileReader({enabled:true,currentScope:()=>scope,client:{verifiedAccountProfile:async()=>({data:selfProfile})}});
   await assert.rejects(read());
 });
-test('late verified profile response cannot enter a switched account, even for the same subject with a new grant',async()=>{
+test('late canonical profile response cannot enter a switched account, even for the same subject with a new grant',async()=>{
   for(const next of [null,{subject:id(8),generation:2},{subject,generation:2}]){
     let current=scope,finish;
-    const read=createVerifiedProfileReader({enabled:true,currentScope:()=>current,client:{verifiedProfile:()=>new Promise(r=>finish=r)}});
-    const pending=read();current=next;finish({data:[selfProfile],isCurrent:()=>true});await assert.rejects(pending);
+    const read=createVerifiedProfileReader({enabled:true,currentScope:()=>current,client:{verifiedAccountProfile:()=>new Promise(r=>finish=r)}});
+    const pending=read();current=next;finish({data:selfProfile,isCurrent:()=>true});await assert.rejects(pending);
   }
+});
+test('real Pages client canonical profile request carries the existing enrolled proof and drops it on withdrawal',async()=>{
+  const storageKey='evercraft:installed-pilot:v1:session',access='a'.repeat(43),device='b'.repeat(43);
+  const values=new Map([[storageKey,JSON.stringify({access,device,expires:900000})]]);
+  const browser={location:{href:'https://example.test/'},localStorage:{getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)}};
+  const calls=[];
+  const client=pagesClient({browser,appURL:'https://example.test/',brokerURL:'https://broker.test/',keys:{},now:()=>100,
+    transport:async(...args)=>{calls.push(args);return Response.json({data:selfProfile});}});
+  const read=createVerifiedProfileReader({enabled:true,currentScope:()=>scope,client});
+  const result=await read();
+  assert.equal(result.isCurrent(),true);
+  assert.equal(calls[0][0].href,'https://broker.test/account/social/action');
+  assert.deepEqual(JSON.parse(calls[0][1].body),{action:'accountDecks.profile',device});
+  assert.equal(calls[0][1].headers.Authorization,'Bearer '+access);
+  assert.equal(calls[0][1].credentials,'omit');
+  values.set(storageKey,JSON.stringify({access:'c'.repeat(43),device:'d'.repeat(43),expires:900000}));
+  assert.equal(result.isCurrent(),false);
+  values.set(storageKey,JSON.stringify({access:'c'.repeat(43),expires:900000}));
+  await assert.rejects(read());
 });

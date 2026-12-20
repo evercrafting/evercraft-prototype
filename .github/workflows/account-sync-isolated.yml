@@ -11,6 +11,8 @@ on:
       - 'installed-social/auth/settings.mjs'
       - 'installed-social/auth/bootstrap.mjs'
       - 'app.js'
+      - 'index.html'
+      - 'sw.js'
       - 'tests/account-sync-*'
       - '.github/workflows/account-sync-isolated.yml'
 permissions:
@@ -70,3 +72,5 @@ jobs:
           BROWSER=webkit node tests/account-sync-lifecycle.browser.cjs
           BROWSER=chromium node tests/account-sync-classic-shell.browser.cjs
           BROWSER=webkit node tests/account-sync-classic-shell.browser.cjs
+          BROWSER=chromium node tests/account-sync-offline-shell.browser.cjs
+          BROWSER=webkit node tests/account-sync-offline-shell.browser.cjs

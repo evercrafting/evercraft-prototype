@@ -3,6 +3,7 @@
 // supplies the existing pages-client verifiedSession/current-device ports
 // and a live app-account subject/generation fence.
 import {validPreferences,validPreferenceReceipt} from './preference-contract.mjs';
+import {validProfile,profileRevision,validProfileReceipt} from './profile-contract.mjs';
 const id=x=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x);
 const token=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{43}$/.test(x);
 const revision=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
@@ -58,6 +59,15 @@ export function createVerifiedDeckTransport({enabled=false,brokerURL,appOrigin,v
     const {result,verified}=await dispatch({...input,session,mutation:immutable},()=>({subject:session.subject,mutationId:immutable.id,baseRevision:immutable.baseRevision,preferences:immutable.preferences}));
     if(!verified())throw requestError(401);
     if(!validPreferenceReceipt(result,session.subject,immutable))throw requestError(502);
+    return result;
+  };
+  send.profile=async input=>{
+    const {mutation}=input,session={...input.session};
+    const immutable=structuredClone(mutation);
+    if(!immutable||Object.keys(immutable).length!==3||!profileRevision(immutable.baseRevision)||!validProfile(immutable.profile,true))throw requestError(400);
+    const {result,verified}=await dispatch({...input,session,mutation:immutable},()=>({subject:session.subject,mutationId:immutable.id,baseRevision:immutable.baseRevision,profile:immutable.profile}));
+    if(!verified())throw requestError(401);
+    if(!validProfileReceipt(result,session.subject,immutable))throw requestError(502);
     return result;
   };
   return send;

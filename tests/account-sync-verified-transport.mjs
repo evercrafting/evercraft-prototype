@@ -65,3 +65,48 @@ test('preference acknowledgement is fenced on device/account changes; a null con
   const sending=f.send.preferences(request);await Promise.resolve();f.switchScope({...scope,generation:3});
   finish(Response.json(reply));await assert.rejects(sending);
 });
+
+test('profile CAS sends only the immutable exact revisioned profile and reuses the enrolled device proof',async()=>{
+  const profile={name:'Fixture',handle:'fixture',bio:'private',theme:'teal',discoverable:false,acceptsRequests:true};
+  const mutation={id:id(8),baseRevision:'a'.repeat(64),profile};
+  const receipt={subject:scope.subject,mutationId:mutation.id,status:'applied',revision:'b'.repeat(64)};
+  let grant;const calls=[];
+  const f=fixture({verifiedSession:()=>new Promise(r=>grant=r),transport:async(...args)=>{calls.push(args);return Response.json(receipt);}});
+  const sending=f.send.profile({session:scope,mutation,isCurrent:()=>true});
+  mutation.profile.bio='changed during renewal';grant(device);
+  assert.deepEqual(await sending,receipt);
+  assert.deepEqual(JSON.parse(calls[0][1].body),{subject:scope.subject,mutationId:id(8),baseRevision:'a'.repeat(64),profile:{...profile,bio:'private'}});
+  assert.equal(calls[0][1].headers['X-EverCraft-Device'],device.device);
+  const input={session:scope,mutation,isCurrent:()=>true};
+  for(const bad of [{...mutation,baseRevision:null},{...mutation,profile:{...profile,token:'secret'}},
+    {...mutation,profile:{...profile,name:'email@example.invalid'}},{...mutation,profile:{...profile,bio:' trailing'}},
+    {...mutation,profile:{...profile,discoverable:'false'}},{...mutation,extra:true}])
+    await assert.rejects(f.send.profile({...input,mutation:bad}));
+  assert.equal(calls.length,1);
+  await assert.rejects(fixture({enabled:false}).send.profile(input));
+  for(const bad of [{...receipt,subject:id(99)},{...receipt,profile},{...receipt,revision:null},{...receipt,revision:mutation.baseRevision}])
+    await assert.rejects(fixture({transport:async()=>Response.json(bad)}).send.profile(input));
+  assert.deepEqual(await fixture({transport:async()=>Response.json({...receipt,status:'conflict'})}).send.profile(input),{...receipt,status:'conflict'});
+  let finish;const late=fixture({transport:()=>new Promise(r=>finish=r)});
+  const pending=late.send.profile(input);await Promise.resolve();late.switchScope({...scope,generation:3});finish(Response.json(receipt));
+  await assert.rejects(pending);
+});
+
+test('offline shell pins each static account-sync dependency and rejects unknown integrity-pinned modules',async()=>{
+  const {readFile,readdir}=await import('node:fs/promises'),{createHash}=await import('node:crypto'),{runInNewContext}=await import('node:vm');
+  const root=new URL('../',import.meta.url),source=await readFile(new URL('sw.js',root),'utf8');
+  const {assets,integrity}=runInNewContext(source+'\n({assets:Array.from(SHELL),integrity:SHELL_INTEGRITY})',{self:{addEventListener(){}}});
+  const modules=(await readdir(new URL('account-sync/',root))).filter(n=>n.endsWith('.mjs')).map(n=>'account-sync/'+n).sort();
+  assert.deepEqual(Array.from(assets.filter(n=>n.startsWith('account-sync/'))).sort(),modules);
+  for(const pin of [...modules,...assets.filter(n=>n.startsWith('installed-social/pages-client.mjs?'))]){
+    const bytes=await readFile(new URL(pin.split('?')[0],root));
+    assert.equal(integrity[pin],'sha256-'+createHash('sha256').update(bytes).digest('base64'));
+  }
+  assert.match(source,/pinnedAccountSync[^\n]+test\(scopedStatic\)/);
+  assert.match(source,/pinnedCommanderPolicy\|\|pinnedAccountSync\)\&\&!SHELL_INTEGRITY\[scopedStatic\]/);
+  assert.match(source,/pinnedCommanderPolicy\|\|pinnedAccountSync\?\{integrity:SHELL_INTEGRITY\[scopedStatic\]\}/);
+  // Static modules only; no user API responses, identifiers or account bytes
+  // belong in the shell manifest or runtime cache.
+  assert.ok(!assets.some(n=>n.includes('/account/decks')||n.includes('/account/social/action')));
+  assert.match(source,/request\.method!=='GET'\|\|request\.cache==="no-store"\|\|request\.headers\?\.has\("authorization"\)/);
+});

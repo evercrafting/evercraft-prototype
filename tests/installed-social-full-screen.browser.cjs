@@ -165,10 +165,10 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
   });
   assert.deepEqual(headerStyle,{background:'rgb(16, 16, 17)',filter:'none',backdrop:'none'});
   if(!searchOnly){
-  const headerGesture=await ctx.newCDPSession(page);
-  await headerGesture.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:8,y:200}]});
-  for(let x=28;x<=108;x+=20)await headerGesture.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:203}]});
-  await headerGesture.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  const edgePointer={pointerType:'touch',isPrimary:true,pointerId:71,bubbles:true};
+  await screen.dispatchEvent('pointerdown',{...edgePointer,clientX:20,clientY:200});
+  for(let x=40;x<=120;x+=20)await screen.dispatchEvent('pointermove',{...edgePointer,clientX:x,clientY:203});
+  await screen.dispatchEvent('pointerup',{...edgePointer,clientX:120,clientY:203});
   await page.locator('#staging-friends[open]').waitFor({state:'hidden'});
   await page.waitForURL(/#\/home$/);
   await page.locator('.drawer').getByRole('link',{name:'Social',exact:true}).waitFor();

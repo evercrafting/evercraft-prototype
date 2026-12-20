@@ -3634,6 +3634,14 @@ const commanderArtworkCache="ec5-commander-artwork-v1";
 const commanderArtworkEncodedLimit=6*1024*1024;
 const commanderArtworkLimit=24*1024*1024;
 const commanderArtworkAssetLimit=16000;
+// The reviewed registry and binding catalog now exceed the retired 2 MiB
+// envelope. GitHub Pages can spend more than 4.5 seconds waiting for the first
+// byte even when the eventual bounded transfer completes in about five seconds.
+// Keep bootstrap asynchronous and fail-closed, but give the shell-pinned local
+// pair enough time to arrive on a cold mobile connection. The optional remote
+// refresh stays shorter because the bundled last-good catalog is authoritative.
+const commanderArtworkBootstrapTimeout=30000;
+const commanderArtworkPublisherTimeout=15000;
 const commanderArtworkUUID=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const commanderArtworkSetCode=value=>typeof value==="string"&&/^[a-z0-9]{2,12}$/i.test(value)?value.toLowerCase():null;
 const commanderArtworkCoverageFields=["eligiblePrintings","uniqueIllustrations","approvedExact","approvedIdentical","held","missing","unreviewed"];
@@ -3757,7 +3765,8 @@ function commanderArtworkBoundedRead(response){
   })();
 }
 async function fetchCommanderArtworkData(url,remote=false,integrity){
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4500);
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),
+    remote?commanderArtworkPublisherTimeout:commanderArtworkBootstrapTimeout);
   try{
     const response=await fetch(url,{signal:controller.signal,redirect:"error",credentials:remote?"omit":"same-origin",
       ...(remote?{mode:"cors",cache:"no-store"}:{}),...(integrity?{integrity}:{})});
@@ -3769,8 +3778,8 @@ let commanderArtworkRegistry, commanderArtworkCatalog, commanderArtworkStartup, 
 let commanderArtworkStartupAt=0,commanderArtworkRefreshAt=0,commanderArtworkFallbackReady=false;
 async function loadCommanderArtworkBootstrap(){
   const [rawRegistry,rawBundle]=await Promise.all([
-    fetchCommanderArtworkData("data/commander-artwork-rights.json?v=commander-art-v1-5beb3fddb54f2821a7fa14cb",false,"sha256-W+s/3bVPKCGn+hTL2FYFZTRrImG3I58yjlPETEEwIqE="),
-    fetchCommanderArtworkData("data/commander-artwork.json?v=commander-art-v1-4611adefdaa49762cefa0484",false,"sha256-RhGt79qkl2LO+gSEnEFrn4Gb3pObenJcHjby6loOPKE=")
+    fetchCommanderArtworkData("data/commander-artwork-rights.json?v=commander-art-v1-b85f77e1a21a2381b6408b1e",false,"sha256-uF934aIaI4G2QIseDDEK7MqFJBoIoUIna00iIV/n8HU="),
+    fetchCommanderArtworkData("data/commander-artwork.json?v=commander-art-v1-80454820343c599c073edce5",false,"sha256-gEVIIDQ8WZwHPtzluWYLuFEKaeiamMtOv9iwbSl/oSE=")
   ]);
   const registry=validateCommanderArtworkRegistry(rawRegistry);
   const bundle=registry&&validateCommanderArtworkCatalog(rawBundle,registry,{bundled:true});

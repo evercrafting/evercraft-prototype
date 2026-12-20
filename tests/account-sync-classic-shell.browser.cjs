@@ -73,7 +73,8 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     const page=await ctx.newPage();
     const errors=[];page.on('pageerror',e=>errors.push(String(e)));
     await page.goto(origin+'/?test=1#/decks');
-    await page.waitForFunction(()=>!!window.EvercraftAccountSyncPorts&&!!window.__ec?.persistSafe&&!!document.querySelector('main.decks-screen'),null,{timeout:90000});
+    try{await page.waitForFunction(()=>!!window.EvercraftAccountSyncPorts&&!!window.__ec?.persistSafe&&!!document.querySelector('main.decks-screen'),null,{timeout:90000});}
+    catch(error){console.error('Classic fixture boot',await page.evaluate(()=>({hasPorts:!!window.EvercraftAccountSyncPorts,hasPersistence:!!window.__ec?.persistSafe,hasLibrary:!!document.querySelector('main.decks-screen')})),errors);throw error;}
     const guest=await page.evaluate(P=>{
       if(!window.__ec.persistSafe())throw Error('ordinary guest persistence not available');
       const raw=localStorage.getItem('ec5');
@@ -97,12 +98,12 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
         read:async()=>({providers:['google','discord'],friendRequests:true,directMessages:true,canRequestDeletion:false})
       }});
       const client={
-        async verifiedProfile(){
+        async verifiedAccountProfile(){
           const scope=fixtureScope;
           if(!scope)throw Error('no actor');
           if(window.fixtureHoldProfile)await new Promise(resolve=>window.fixtureReleaseProfile=resolve);
-          return {data:[{relationship:'self',id:scope.subject,display_name:scope.subject===A?'Verified account fixture':'Other verified profile',
-            handle:'verified_fixture',bio:'<b>literal fixture bio</b>',discoverable:false,accepts_requests:true,email:'private-provider@example.invalid'}],
+          return {data:{subject:scope.subject,data:{revision:'e'.repeat(64),profile:{name:scope.subject===A?'Verified account fixture':'Other verified profile',
+            handle:'verified_fixture',bio:'<b>literal fixture bio</b>',theme:'teal',discoverable:false,acceptsRequests:true}}},
             isCurrent:()=>fixtureScope?.subject===scope.subject&&fixtureScope?.generation===scope.generation};
         },
         async action(name,params){
@@ -435,7 +436,8 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     // New document, actual settings route. A reviewed consent Must be
     // withdrawn on identity replacement even before a confirmation click.
     await page.reload();
-    await page.waitForFunction(()=>!!window.EvercraftAccountSyncPorts&&!!window.__ec?.persistSafe&&!!document.querySelector('main.decks-screen'),null,{timeout:90000});
+    try{await page.waitForFunction(()=>!!window.EvercraftAccountSyncPorts&&!!window.__ec?.persistSafe&&!!document.querySelector('main.decks-screen'),null,{timeout:90000});}
+    catch(error){console.error('Classic fixture boot',await page.evaluate(()=>({hasPorts:!!window.EvercraftAccountSyncPorts,hasPersistence:!!window.__ec?.persistSafe,hasLibrary:!!document.querySelector('main.decks-screen')})),errors);throw error;}
     await page.evaluate(connectFixture,fixtureArgs);
     await page.getByRole('link',{name:'Account settings',exact:true}).click();
     await reviewDevice();
@@ -457,7 +459,8 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     // entry route; reloading the previous settings hash cannot satisfy the
     // Library boot predicate. Keep the same origin and durable IDB.
     await page.goto(origin+'/?test=preference-withdrawal#/decks');
-    await page.waitForFunction(()=>!!window.EvercraftAccountSyncPorts&&!!window.__ec?.persistSafe&&!!document.querySelector('main.decks-screen'),null,{timeout:90000});
+    try{await page.waitForFunction(()=>!!window.EvercraftAccountSyncPorts&&!!window.__ec?.persistSafe&&!!document.querySelector('main.decks-screen'),null,{timeout:90000});}
+    catch(error){console.error('Classic fixture boot',await page.evaluate(()=>({hasPorts:!!window.EvercraftAccountSyncPorts,hasPersistence:!!window.__ec?.persistSafe,hasLibrary:!!document.querySelector('main.decks-screen')})),errors);throw error;}
     await page.evaluate(connectFixture,fixtureArgs);
     await page.getByRole('link',{name:'Account settings',exact:true}).click();
     await page.getByRole('link',{name:/Deck analysis & recommendations/}).click();await prefSwitch.waitFor();

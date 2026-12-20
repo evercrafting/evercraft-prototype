@@ -1,5 +1,6 @@
 // Reuse the authenticated self-profile endpoint, not the guest profile or
 // Social's legacy write path. The document is already sealed by shell-mount.
+import {validProfileRead} from './profile-contract.mjs';
 const same=(a,b)=>!!a&&!!b&&a.subject===b.subject&&a.generation===b.generation;
 const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(x);
 const unavailable=()=>Error('Verified account profile unavailable');
@@ -8,24 +9,16 @@ export function createVerifiedProfileReader({enabled=false,client,currentScope})
   return async function read(){
     const s=currentScope();
     if(enabled!==true||!uuid(s?.subject)||!Number.isSafeInteger(s.generation)||s.generation<0||
-       typeof client?.verifiedProfile!=='function')throw unavailable();
+       typeof client?.verifiedAccountProfile!=='function')throw unavailable();
     const scope={subject:s.subject,generation:s.generation};
-    const checked=await client.verifiedProfile();
+    const checked=await client.verifiedAccountProfile();
     if(!same(scope,currentScope())||typeof checked?.isCurrent!=='function'||!checked.isCurrent()||
-       !Array.isArray(checked.data))throw unavailable();
-    const rows=checked.data.filter(row=>row?.relationship==='self');
-    const row=rows[0];
-    if(rows.length!==1||typeof row.id!=='string'||row.id.toLowerCase()!==scope.subject||
-       typeof row.display_name!=='string'||!row.display_name.trim()||row.display_name.length>80||row.display_name.includes('@')||
-       !(row.handle===null||row.handle===''||typeof row.handle==='string'&&/^[a-z0-9_]{3,24}$/.test(row.handle))||
-       !(row.bio===null||typeof row.bio==='string'&&row.bio.length<=280)||
-       typeof row.discoverable!=='boolean'||typeof row.accepts_requests!=='boolean')throw unavailable();
-    const profile={name:row.display_name,handle:row.handle||null,bio:row.bio||'',
-      discoverable:row.discoverable,acceptsRequests:row.accepts_requests};
+       !validProfileRead(checked.data,scope.subject))throw unavailable();
+    const {revision,profile}=structuredClone(checked.data.data);
     if(!same(scope,currentScope())||!checked.isCurrent())throw unavailable();
-    // Return only profile fields; never expose email, provider metadata, row
-    // identifiers, keys or tokens. The proof is opaque and checked on paint.
-    return {...scope,profile,isCurrent:()=>same(scope,currentScope())&&checked.isCurrent()};
+    // The exact revision and opaque live-session proof bind future edits
+    // to the actual authoritative self row, not a legacy profile projection.
+    return {...scope,revision,profile,isCurrent:()=>same(scope,currentScope())&&checked.isCurrent()};
   };
 }
 
