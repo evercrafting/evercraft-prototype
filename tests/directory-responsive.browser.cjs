@@ -18,6 +18,15 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit',width=Number(process.env.EVE
   const archive=await screen.evaluate(e=>e.classList.contains('directory-archive'));
   if(process.env.EVERCRAFT_DIRECTORY_VARIANT==='editorial')assert(archive);
   if(archive)assert.equal(await screen.locator('#cq').count(),1);
+  const titleVisible=async()=>{
+    if(!archive)return;
+    const b=await screen.evaluate(root=>{
+      const banner=root.querySelector('.primary-five-banner').getBoundingClientRect(),h=root.querySelector('h1'),r=h.getBoundingClientRect();
+      return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,artTop:banner.top,artBottom:banner.bottom,artLeft:banner.left,artRight:banner.right,text:h.textContent};
+    });
+    assert(b.top>=b.artTop&&b.bottom<=b.artBottom&&b.left>=b.artLeft&&b.right<=b.artRight,JSON.stringify(b));
+  };
+  await titleVisible();
   const banner=screen.locator('.primary-five-banner img');await banner.evaluate(i=>i.decode());assert.match(await banner.getAttribute('src'),/forgotten-realm-888\.webp$/);
   await screen.getByRole('tab',{name:'Upcoming Cards'}).click();
   const grid=screen.locator('.directory-results.directory-grid').first();await grid.waitFor();
@@ -46,7 +55,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit',width=Number(process.env.EVE
   if(process.env.EVERCRAFT_DIRECTORY_SCREEN)await page.screenshot({path:process.env.EVERCRAFT_DIRECTORY_SCREEN+'-cards.png',scale:'css'});
   await screen.getByRole('button',{name:'Advanced filters'}).click();await page.locator('.directory-filter-sheet').waitFor();await page.keyboard.press('Escape');await page.locator('.directory-filter-sheet').waitFor({state:'hidden'});
   const mode=screen.getByRole('navigation',{name:'Discovery mode'});assert.equal(await mode.getByRole('link').count(),2);await mode.getByRole('link',{name:'Commanders'}).click();
-  await screen.getByRole('heading',{name:archive||process.env.EVERCRAFT_DIRECTORY_VARIANT==='before'?'Commander Discovery':'Card Directory',exact:true}).waitFor();assert.match(page.url(),/#\/cards\/commanders/);
+  await screen.getByRole('heading',{name:archive||process.env.EVERCRAFT_DIRECTORY_VARIANT==='before'?'Commander Discovery':'Card Directory',exact:true}).waitFor();assert.match(page.url(),/#\/cards\/commanders/);await titleVisible();
   await screen.locator('.commander-cards [data-key]').first().waitFor();
   const history=await page.evaluate(()=>history.length);await screen.getByRole('button',{name:'Hidden Gems',exact:true}).click();await screen.getByRole('heading',{name:'Hidden Gems',exact:true}).waitFor();
   await screen.getByRole('button',{name:'High Potential',exact:true}).click();await screen.getByRole('heading',{name:'High Potential',exact:true}).waitFor();assert.equal(await page.evaluate(()=>history.length),history);
@@ -64,6 +73,8 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit',width=Number(process.env.EVE
     }));
     for(const control of controlGeometry){assert(control.h>=44&&control.w>=44&&control.left>=-1&&control.right<=width+1,JSON.stringify(control));}
     assert.equal(await screen.locator('#cq').count(),1);
+    const labels=await screen.locator('.commander-tabs').evaluate(el=>[...el.querySelectorAll('button')].map(b=>{const box=b.getBoundingClientRect(),r=document.createRange();r.selectNodeContents(b);return {box:[box.left,box.right],text:[...r.getClientRects()].map(x=>[x.left,x.right])};}));
+    for(const l of labels)for(const x of l.text)assert(x[0]>=l.box[0]-1&&x[1]<=l.box[1]+1,JSON.stringify(l));
   }
   const categoryLast=screen.locator(".commander-tabs").locator("button").last();
   await categoryLast.scrollIntoViewIfNeeded();

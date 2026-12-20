@@ -3431,10 +3431,10 @@ function deckUsesAutomaticCover(deck){
 const commanderArtworkPublished="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/card-data/catalog/commander-artwork.json";
 const commanderArtworkCache="ec5-commander-artwork-v1";
 // The current complete Commander roster plus a measured 31% illustration
-// reserve projects below 20 MiB decoded. Both public origins transfer the JSON
+// reserve projects below 24 MiB decoded. Both public origins transfer the JSON
 // compressed; these remain hard ceilings and preserve last-good on excess.
 const commanderArtworkEncodedLimit=6*1024*1024;
-const commanderArtworkLimit=20*1024*1024;
+const commanderArtworkLimit=24*1024*1024;
 const commanderArtworkAssetLimit=16000;
 const commanderArtworkUUID=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const commanderArtworkSetCode=value=>typeof value==="string"&&/^[a-z0-9]{2,12}$/i.test(value)?value.toLowerCase():null;

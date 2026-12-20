@@ -6340,17 +6340,17 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
 body.chrome #app:has(>main.directory-archive){max-width:min(100%,1120px)}
 .directory-archive{--archive-gutter:clamp(12px,3vw,28px);--archive-gap:clamp(10px,1.5vw,18px)}
 .directory-archive>.primary-five-banner{
-  aspect-ratio:auto;block-size:clamp(210px,55vw,480px);overflow:hidden;
+  position:relative;display:block;aspect-ratio:auto;block-size:clamp(210px,55vw,360px);overflow:hidden;
 }
 .directory-archive>.primary-five-banner>img{
-  width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:50% 46%;
+  position:absolute;inset:0;width:100%;height:100%;min-block-size:0;aspect-ratio:auto;object-fit:cover;object-position:50% 46%;
 }
 .directory-archive>.primary-five-banner::after{
   background:linear-gradient(0deg,var(--bg) 0%,rgba(var(--bg-rgb),.77) 10%,rgba(var(--bg-rgb),.2) 34%,transparent 62%),
     linear-gradient(90deg,rgba(var(--bg-rgb),.4),transparent 70%);
 }
 .directory-archive>.primary-five-banner>.archive-title{
-  padding:16px var(--archive-gutter) 18px;text-shadow:0 2px 16px var(--bg);
+  position:absolute;inset:auto 0 0;z-index:2;padding:16px var(--archive-gutter) 18px;text-shadow:0 2px 16px var(--bg);
 }
 .directory-archive .archive-title h1{font-size:var(--ec-type-page);max-width:26ch}
 body.chrome #app>.bar:not(.over)+main.directory-archive>.directory-surface,
@@ -6371,7 +6371,7 @@ body.chrome #app>.bar:not(.over)+main.directory-archive>.directory-surface,
   background:transparent;color:var(--muted);box-shadow:none;font-weight:600;
 }
 .directory-archive .archive-masthead .directory-discovery-modes>a[aria-current="page"]{
-  color:var(--text);box-shadow:inset 0 -2px 0 var(--chrome-accent);font-weight:700;
+  color:var(--text);box-shadow:inset 0 -2px 0 var(--chrome-accent);font-weight:600;
 }
 .directory-archive .archive-content{padding-top:10px;min-width:0}
 .directory-archive .archive-content :is(.directory-section,.directory-toolbar){max-width:none;width:100%;margin-inline:0}
@@ -6389,13 +6389,15 @@ body.chrome #app>.bar:not(.over)+main.directory-archive>.directory-surface,
 .directory-archive .commander-tabs.directory-category-rail{
   display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible;
 }
-.directory-archive .directory-category-rail>:is(button,a){
-  min-width:0;min-height:44px;padding:5px 2px;border-radius:0;
-  background:transparent;color:var(--muted);box-shadow:none;
+.directory-archive .directory-category-rail>:is(button,a),
+.directory-archive .commander-tabs.directory-category-rail>button{
+  display:grid;grid-template-columns:minmax(0,1fr);min-inline-size:0;min-width:0;min-height:48px;
+  padding:5px 2px;border-radius:0;background:transparent;color:var(--muted);box-shadow:none;
   white-space:normal;overflow-wrap:normal;text-wrap:balance;font-weight:600;
 }
-.directory-archive .directory-category-rail>:is([aria-selected="true"],[aria-pressed="true"]){
-  background:transparent;color:var(--text);box-shadow:inset 0 -2px 0 var(--chrome-accent);font-weight:700;
+.directory-archive .directory-category-rail>:is([aria-selected="true"],[aria-pressed="true"]),
+.directory-archive .commander-tabs.directory-category-rail>button[aria-pressed=true]{
+  background:transparent;color:var(--text);box-shadow:inset 0 -2px 0 var(--chrome-accent);font-weight:600;
 }
 .directory-archive .directory-category-rail>:is(button,a):focus-visible{outline-offset:-3px}
 .directory-archive .directory-tools{margin:0;gap:4px;justify-content:flex-start;min-width:0}
@@ -6427,7 +6429,7 @@ body.chrome #app>.bar:not(.over)+main.directory-archive>.directory-surface,
 }
 .directory-archive .directory-grid .directory-card-art img{width:100%;height:100%;object-fit:contain}
 .directory-archive .directory-grid .directory-card-name{
-  block-size:auto;min-block-size:2.5em;white-space:normal;overflow:visible;
+  block-size:2.5em;min-block-size:2.5em;white-space:normal;overflow:hidden;
   overflow-wrap:anywhere;line-height:1.25;font-weight:650;
 }
 .directory-archive .directory-grid .directory-card-name b{white-space:normal}
@@ -6438,7 +6440,7 @@ body.chrome #app>.bar:not(.over)+main.directory-archive>.directory-surface,
   .directory-archive .commander-tabs.directory-category-rail>button{font-size:.75rem}
 }
 @media(min-width:650px){
-  .directory-archive>.primary-five-banner{block-size:clamp(310px,38vw,480px)}
+  .directory-archive>.primary-five-banner{block-size:clamp(280px,31vw,360px)}
   .directory-archive>.primary-five-banner>.archive-title{padding-bottom:24px}
   .directory-archive .archive-masthead{grid-template-columns:minmax(0,1fr) minmax(220px,32%);align-items:center;gap:20px;padding-bottom:12px}
   .directory-archive .archive-browse-controls{grid-template-columns:minmax(0,1fr) auto;gap:16px}
