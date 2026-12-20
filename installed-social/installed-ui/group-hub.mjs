@@ -2,7 +2,7 @@ import {timeLabel} from './message-interaction-messaging.mjs';
 import {chatTools,plainBody,groupNickname,waitForRetry} from './hub-tools.mjs';
 // Inert candidate. Called only by a verified installed Social capability.
 // Uses the parent's account lifetime and never reads profiles or local media.
-export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friendAvatar,reactionRequest,create=false,initialPeer,friendChoices=[],signal,makeId=()=>crypto.randomUUID(),enabled=false,refreshMs=4000,feed=null,wallpaper=null}={}){
+export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friendAvatar,reactionRequest,create=false,initialPeer,friendChoices=[],signal,makeId=()=>crypto.randomUUID(),enabled=false,refreshMs=4000,feed=null,wallpaper=null,mountPresence=null}={}){
   if(enabled!==true||signal?.aborted)return null;
   if(!api||typeof viewer!=='string')throw TypeError('A verified group session is required.');
   const doc=root.ownerDocument, life=new AbortController();
@@ -459,6 +459,10 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,forwarding,friend
             initials.className='hub-member-photo';initials.setAttribute('aria-hidden','true');
           }
           node('span',line,m.name+(m.id===g.owner?' · Owner':''));
+          // Group membership alone never grants presence visibility.
+          if(m.id!==viewer&&typeof mountPresence==='function'){
+            try{mountPresence(line,m.id);}catch{/* Status cannot break chat. */}
+          }
         }
       };
       if(api.block){

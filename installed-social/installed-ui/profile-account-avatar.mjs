@@ -63,7 +63,9 @@ export function observeAccountProfile({api,snapshot,root=document,app=window,ext
    let handle,privateProfile,accepting;
    target.addEventListener('evercraft:save-profile',event=>{
      const {name,bio}=event.detail;
-     const username=handle?.value.trim().toLowerCase(),discovery=privateProfile? !privateProfile.checked:undefined,requests=accepting?.checked;
+     const username=handle&&handle.value!==handle.defaultValue?handle.value.trim().toLowerCase():undefined;
+     const discovery=privateProfile&&privateProfile.checked!==privateProfile.defaultChecked?!privateProfile.checked:undefined;
+     const requests=accepting&&accepting.checked!==accepting.defaultChecked?accepting.checked:undefined;
      event.detail.save=(async()=>{
        const {data}=await api(selfPath,null,guard.signal);
        if(!live())throw Error('Account changed');
@@ -77,6 +79,21 @@ export function observeAccountProfile({api,snapshot,root=document,app=window,ext
      })();
    },{signal:guard.signal});
 
+   // Mount only in the top avatar dialog, after same-account verification.
+   // Only a new change event from the existing picker can offer friend visibility.
+   if(typeof extend==='function')root.addEventListener('evercraft:profile-avatar-menu',async event=>{
+     const {sheet,signal}=event.detail||{};
+     const host=sheet?.querySelector?.('[data-profile-avatar-sharing]');
+     if(!live()||!host?.isConnected||!sheet.matches('.profile-menu[role="dialog"]')||!signal||signal.aborted)return;
+     const data=await profile;
+     if(!data||!live()||!host.isConnected||signal.aborted||host.childElementCount)return;
+     const lifetime=new AbortController();
+     const abort=()=>lifetime.abort();
+     for(const source of [guard.signal,signal])source.addEventListener('abort',abort,{once:true,signal:lifetime.signal});
+     extend({target:host,data,signal:lifetime.signal,compact:true,picker:root.getElementById('avup'),
+       pickerButton:sheet.querySelector('[data-a="pfmediachoose"]')});
+   },{signal:guard.signal});
+
    const data=await profile;
    if(!live())return;
    if(!data){
@@ -85,7 +102,6 @@ export function observeAccountProfile({api,snapshot,root=document,app=window,ext
    }
    status.textContent='';
    make(target,'h2','Privacy',{class:'profile-privacy-heading'});
-   make(target,'p','Privacy changes are applied when you tap Save.',{class:'mut profile-privacy-hint'});
    usernameField.hidden=false;
    const username=make(usernameField,'label','',{class:'fld'});
    make(username,'span','Username');
@@ -93,20 +109,18 @@ export function observeAccountProfile({api,snapshot,root=document,app=window,ext
    handle.value=handle.defaultValue=(data.handle||'').toLowerCase();
    lowercaseUsernameInput(handle);
    make(usernameField,'p','You can change your username twice every 7 days.',{class:'mut',id:'profile-username-help'});
-   const preference=(caption,checked,hint)=>{
+   const preference=(caption,checked)=>{
      const row=make(target,'label','',{class:'ec-switch-row profile-requests'});
      const checkbox=make(row,'input','',{type:'checkbox',role:'switch','aria-label':caption});
      checkbox.checked=checkbox.defaultChecked=Boolean(checked);
      const copy=make(row,'span','',{class:'profile-preference-copy'});
      make(copy,'span',caption);
-     if(hint)make(copy,'small',hint,{class:'mut'});
      return checkbox;
    };
-   privateProfile=preference('Private profile',!data.discoverable,'Only friends can view your profile. You’ll stay out of search.');
+   privateProfile=preference('Private profile',!data.discoverable);
    privateProfile.setAttribute('data-profile-privacy','discoverable');
-   accepting=preference('Allow friend requests',data.accepts_requests,'Let other players send you friend requests.');
-   // Optional account-backed additions (the messaging bundle's Share with friends control), bound to this render.
-   if(typeof extend==='function')extend({target,data,signal:guard.signal});
+   accepting=preference('Allow friend requests',data.accepts_requests);
+   target.dispatchEvent(new Event("evercraft:profile-fields-ready",{bubbles:true}));
  }
  const observer=typeof MutationObserver==='function'?new MutationObserver(()=>void render()):null;
  const shell=root.getElementById?.('app');

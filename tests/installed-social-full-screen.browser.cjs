@@ -79,7 +79,12 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
       else{assert.equal(packet.peer,incoming.id);assert.equal(packet.verb,'decline');incomingPending=false;}
       data=null;break;
      case 'friends.ownCode':await shareCodeReady;data='AB12CD34EF56';break;
-     case 'friends.find':data=[{id:id(100),display_name:'Invite fixture',relationship:'none'}];break;
+     case 'friends.find':
+      if(packet.q==='@stale_fixture'){
+        await new Promise(resolve=>setTimeout(resolve,1250));
+        data=[{id:id(101),display_name:'Stale fixture',relationship:'none'}];
+      }else data=[{id:id(100),display_name:'Invite fixture',relationship:'none'}];
+      break;
      case 'messages.list':data=peers.map((x,i)=>({peer:x.id,display_name:x.display_name,body:'Fixture message snippet',sent_at:sentAt,mine:i===2,unread_messages:i===1?2:0}));break;
      case 'messages.thread':{
       const rows=Array.from({length:25},(_,i)=>({id:id(300+i),sender:packet.peer,body:'Previously loaded message '+(i+1),sent_at:new Date(time-i*60000).toISOString(),read_at:sentAt}));
@@ -203,13 +208,32 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
   assert.equal(await screen.getByRole('button',{name:'Find',exact:true}).count(),0);
   const friendLookup=screen.getByRole('textbox',{name:'Friend code, link, or @username'});
   if(searchOnly)await assertSearchField(friendLookup,true);
+  // Exercise the actual input path without submitting a request to the user.
+  const lookupCalls=()=>calls.filter(x=>x.action==='friends.find');
+  const beforeLookup=lookupCalls().length;
+  await friendLookup.fill('@ab');
+  await page.waitForTimeout(750);
+  assert.equal(lookupCalls().length,beforeLookup,'incomplete username never queried');
+  await friendLookup.fill('AB12CD34EF56');
+  await page.waitForTimeout(750);
+  assert.equal(lookupCalls().length,beforeLookup,'friend codes require explicit submit');
+  await friendLookup.fill('@stale_fixture');
+  await expectLookup('@stale_fixture');
   await friendLookup.fill('@invite_fixture');
-  await screen.getByRole('button',{name:'Find',exact:true}).click();
   await screen.getByText('Invite fixture',{exact:true}).waitFor();
+  await page.waitForTimeout(1300);
+  assert.equal(await screen.getByText('Stale fixture',{exact:true}).count(),0,'late result cannot replace current match');
+  await screen.getByRole('button',{name:'Find',exact:true}).click();
+  assert.equal(lookupCalls().filter(x=>x.q==='@invite_fixture').length,1,'explicit submit does not duplicate live lookup');
   await screen.getByRole('button',{name:'Send request',exact:true}).waitFor();
   assert.equal(calls.filter(x=>x.action==='friends.change').length,0);
   await friendLookup.fill('');
   await screen.getByText('Invite fixture',{exact:true}).waitFor({state:'hidden'});
+  async function expectLookup(q){
+    const expiry=Date.now()+5000;
+    while(!lookupCalls().some(x=>x.q===q)&&Date.now()<expiry)await page.waitForTimeout(25);
+    assert(lookupCalls().some(x=>x.q===q),'expected a live lookup for '+q);
+  }
   if(searchOnly){
     await screen.getByRole('button',{name:'Back to Friends',exact:true}).tap();
     await tabs.getByRole('button',{name:'Messages'}).tap();
@@ -689,7 +713,10 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
   assert.equal(await username.inputValue(),'updated_profile');
   await page.getByRole('switch',{name:/Private profile/}).check();
   await page.getByRole('switch',{name:'Allow friend requests'}).check();
-  await page.getByRole('button',{name:'Save',exact:true}).click();
+  await page.getByRole('button',{name:'Save changes',exact:true}).click();
+  await page.locator('#profile-save-status[data-tone=success]').getByText('Profile updated').waitFor();
+  assert.match(page.url(),/#\/profile\/edit$/);
+  await page.getByRole('link',{name:'Profile',exact:true}).click();
   await page.waitForURL(url=>url.hash==='#/profile');
   await page.getByText('Updated profile',{exact:true}).waitFor();
   await page.locator('.profile-handle').getByText('@updated_profile',{exact:true}).waitFor();
@@ -723,19 +750,21 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
   assert.equal(await profilePrivacy.isChecked(),false);
   assert.equal(await allowRequests.isChecked(),false);
   ignoreNextProfileWrite=true;
-  await page.getByRole('button',{name:'Save',exact:true}).click();
+  await page.getByRole('button',{name:'Save changes',exact:true}).click();
   await page.locator('#profile-save-status').getByText(/We couldn’t confirm your account settings/).waitFor();
-  assert.equal(await profilePrivacy.isChecked(),true);
-  assert.equal(await allowRequests.isChecked(),true);
+  // Rejected/unconfirmed saves keep the unsaved choice without reporting success.
+  assert.equal(await profilePrivacy.isChecked(),false);
+  assert.equal(await allowRequests.isChecked(),false);
+  assert.equal(who.discoverable,false);
+  assert.equal(who.accepts_requests,true);
+  assert.equal(await page.getByRole('button',{name:'Save changes',exact:true}).isEnabled(),true);
+  assert.equal(await page.getByText('Profile updated',{exact:true}).count(),0);
   assert.match(page.url(),/#\/profile\/edit$/);
-  await profilePrivacy.click();
-  await page.getByRole('dialog',{name:'Make your profile discoverable?'}).getByRole('button',{name:'Continue'}).click();
-  await allowRequests.uncheck();
   delayProfileReads=true;
   const writeCount=calls.filter(packet=>packet.action==='profile.update').length;
-  await page.getByRole('button',{name:'Save',exact:true}).click();
-  await page.waitForURL(url=>url.hash==='#/profile');
-  await page.getByRole('link',{name:'Edit Profile'}).click();
+  await page.getByRole('button',{name:'Save changes',exact:true}).click();
+  await page.locator('#profile-save-status[data-tone=success]').getByText('Profile updated').waitFor();
+  assert.match(page.url(),/#\/profile\/edit$/);
   await profilePrivacy.waitFor();
   assert.equal(await profilePrivacy.isChecked(),false);
   assert.equal(await allowRequests.isChecked(),false);

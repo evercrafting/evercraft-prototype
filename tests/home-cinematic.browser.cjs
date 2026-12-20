@@ -12,7 +12,11 @@ const laterPreview={...authenticDarkhold,id:"preview:"+shaddam.oid,
   set:{code:"sld",name:"Secret Lair Drop",parent_set_code:null},released:"2027-01-20",source:shaddamDrop.source,
   pv:{previewed_at:"2026-12-12",outlet_url:shaddamDrop.source,outlet_is_official:true},
   card:{...authenticDarkhold.card,...shaddam,sid:"",legal:"unknown_until_release"}};
-const now=Date.parse("2026-12-13T17:00:00Z");
+// The real bundled catalog rejects a timestamp more than 48 hours in the
+// future. Keep the simulated release window but do not make its verified
+// artwork registry artificially future-dated; no validator is mocked.
+const artworkBundle=require("../data/commander-artwork.json");
+const now=Math.max(Date.parse("2026-12-13T17:00:00Z"),Date.parse(artworkBundle.source.updatedAt)+3600000);
 const deck=(id,cmd,opened)=>({id,name:"An intentionally long identical title for two decks",cmd:[cmd],
   cards:{[cmd]:1,plains:7},pr:{},newAt:{},runs:[],kind:"personal",status:"draft",visibility:"private",opened});
 async function run(base,engine,width,decks){
@@ -28,6 +32,10 @@ async function run(base,engine,width,decks){
       const tier=url.pathname.split("/")[1];
       if(sourceDir&&url.hostname==="cards.scryfall.io"&&url.pathname.endsWith("/"+print+".jpg")&&["normal","large"].includes(tier))
         return r.fulfill({path:path.join(sourceDir,tier+".jpg"),contentType:"image/jpeg"});
+      // Use the existing Gisa illustration for isolated geometry; preserve
+      // the approved exact printing URL and credit assertion above.
+      if(url.hostname==="cards.scryfall.io"&&/\/(?:art_crop|art)\/front\/b\/b\/bbd9aba4-6db6-417b-8515-5617f0acdc9b\.(?:jpg|webp)$/.test(url.pathname))
+        return r.fulfill({path:path.join(process.cwd(),"img/ghoulcaller-gisa-art.webp"),contentType:"image/webp"});
       return r.abort();
     });
     const page=await ctx.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
@@ -56,11 +64,11 @@ async function run(base,engine,width,decks){
     })));
     if(!decks?.feature){
       assert.equal(await page.locator(".home-resume-tile,.home-recent,.home-fits").count(),0);
-      await page.getByRole("button",{name:"Create a deck",exact:true}).tap();
+      await page.getByRole("button",{name:/^Create a deck\b/i}).tap();
       await page.getByRole("button",{name:/Build from scratch/}).waitFor();
       await page.getByRole("button",{name:"Close New Deck"}).tap();
-      await page.getByRole("button",{name:"Import a deck",exact:true}).tap();
-      await page.locator("main textarea").waitFor();
+      await page.getByRole("button",{name:/^Import a deck\b/i}).tap();
+      await page.getByLabel("Paste your decklist",{exact:true}).waitFor();
       assert.match(page.url(),/#\/import/);
       await page.goBack();
       await page.getByRole("heading",{name:"Home",exact:true}).waitFor();
@@ -79,21 +87,27 @@ async function run(base,engine,width,decks){
       assert.equal(await featured.locator(".dt-card").count(),0);
       assert.match(await featured.locator(".dt-txt").innerText(),/Draft/);
       assert.equal(await featured.locator(".pin-tag").count(),1);
-      await featured.locator(".deck-tile-art img").evaluate(img=>img.decode());
-      assert.match(await featured.locator(".dt-cr").textContent(),/Art by/);
+      const cleanArt=featured.locator(".deck-tile-art img[data-commander-rights-image]:not([hidden])");
+      await cleanArt.waitFor();
+      await cleanArt.evaluate(img=>img.decode());
+      assert.match(await cleanArt.getAttribute("src"),/ghoulcaller-gisa-art\.webp$|bbd9aba4-6db6-417b-8515-5617f0acdc9b\.(?:jpg|webp)$/);
+      assert.match(await featured.locator(".dt-cr").textContent(),/Art by Karla Ortiz/);
       const rows=page.locator(".home-recent .recent-deck");
       assert.deepEqual(await rows.evaluateAll(xs=>xs.map(x=>x.id)),["recent-recent","recent-older"]);
-      assert.equal(await rows.first().locator(".recent-deck-art").evaluate(x=>x.getBoundingClientRect().width)>=82,true);
+      // Unapproved/unavailable clean art intentionally uses a smaller intact
+      // exact full-card fallback. Retain the existing larger clean-art region.
+      const recentArt=await rows.first().locator(".recent-deck-art").evaluate(x=>({width:x.getBoundingClientRect().width,full:!!x.querySelector("img[data-commander-full-card]:not([hidden])")}));
+      assert.ok(recentArt.width>=(recentArt.full?48:82),JSON.stringify(recentArt));
       assert.equal(await rows.first().locator(".when").getAttribute("datetime"),new Date(decks.recent.opened).toISOString());
       assert.match(await page.getByRole("link",{name:"All decks"}).getAttribute("href"),/#\/decks/);
-      assert.equal(await discovery.getByRole("button",{name:/Build a deck with Gandalf/}).count(),0);
+      assert.equal(await discovery.getByRole("button",{name:/Build a deck with Ghoulcaller Gisa/}).count(),0);
       assert.ok(await featured.locator(".dt-cr").isVisible());
       const geometry=await featured.evaluate(el=>{
         const art=el.querySelector(".deck-tile-art").getBoundingClientRect(), copy=el.querySelector(".dt-txt").getBoundingClientRect(),
           title=el.querySelector(".dt-txt h2").getBoundingClientRect(), card=el.getBoundingClientRect();
-        return {gap:copy.top-art.bottom,width:art.width,card:card.width,titleVisible:title.bottom<=card.bottom};
+        return {separated:art.right<=copy.left+1||art.bottom<=copy.top+1,width:art.width,card:card.width,titleVisible:title.bottom<=card.bottom,fit:getComputedStyle(el.querySelector(".deck-tile-art img[data-commander-rights-image]")).objectFit,framed:el.querySelector(".deck-tile-art img[data-commander-rights-image]").dataset.commanderPainted==="1"};
       });
-      assert.ok(geometry.gap>=-1&&geometry.titleVisible&&geometry.width>=geometry.card-3,"one full-width artwork plane followed by visible metadata");
+      assert.ok(geometry.separated&&geometry.titleVisible&&geometry.width>80&&(geometry.fit==="contain"||geometry.fit==="fill"&&geometry.framed),"exact original/approved framed illustration and complete title in distinct regions: "+JSON.stringify(geometry));
       const landing=featured.locator(".deck-tile-art");
       const hit=await landing.evaluate(el=>{
         el.scrollIntoView({block:"center",behavior:"instant"});
@@ -143,8 +157,8 @@ async function run(base,engine,width,decks){
     assert.deepEqual(errors,[]);
     if(decks?.feature){
       const before=await page.locator("main.screen").evaluate(el=>{el.scrollTo(0,160);return el.scrollTop});
-      await page.getByRole("navigation",{name:"Navigation"}).getByRole("link",{name:"Tools",exact:true}).tap();
-      await page.getByRole("heading",{name:"Tools",exact:true}).waitFor();
+      await page.getByRole("navigation",{name:"Navigation"}).getByRole("link",{name:"Forge",exact:true}).tap();
+      await page.getByRole("heading",{name:"Forge",exact:true}).waitFor();
       await page.getByRole("navigation",{name:"Navigation"}).getByRole("link",{name:"Home",exact:true}).tap();
       await page.waitForFunction(value=>Math.abs(document.querySelector("main.screen").scrollTop-value)<=2,before);
       // The deterministic run is from an actual Chromium Analyze of this
@@ -246,10 +260,14 @@ async function run(base,engine,width,decks){
     data.previews.unshift(laterPreview);
     return JSON.stringify(data);
   }});
-  const decks={feature:deck("feature","gandalf-the-white",now-60000),
+  const decks={feature:deck("feature","ghoulcaller-gisa",now-60000),
     recent:deck("recent","kaalia-of-the-vast",now-120000),
     older:deck("older","ghoulcaller-gisa",now-180000),
     ignored:{...deck("ignored","gandalf-the-white",now),kind:"sample"}};
+  // Pin an exact, approved C14 printing. Do not rely on a legacy root
+  // card slug to resolve to a different or unapproved illustration.
+  const approvedId="bbd9aba4-6db6-417b-8515-5617f0acdc9b";
+  decks.feature.pr["ghoulcaller-gisa"]={id:approvedId,set:"c14",cn:"23",artist:"Karla Ortiz",art:"https://cards.scryfall.io/art_crop/front/b/b/"+approvedId+".jpg",normal:"https://cards.scryfall.io/normal/front/b/b/"+approvedId+".jpg",large:"https://cards.scryfall.io/large/front/b/b/"+approvedId+".jpg",finish:"nonfoil"};
   decks.older.cards={"ghoulcaller-gisa":1,swamp:99};
   try{for(const [engine,width] of [[chromium,360],[webkit,390],[webkit,320]]){
     if(process.env.EVERCRAFT_QA_ENGINE&&engine.name()!==process.env.EVERCRAFT_QA_ENGINE)continue;

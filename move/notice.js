@@ -19,7 +19,7 @@
     box.id = "ec-move-notice";
     box.setAttribute("role", "region");
     box.setAttribute("aria-label", "EverCraft address");
-    box.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;max-width:28rem;margin:0 auto;padding:14px 14px 12px;border-radius:12px;background:#181b1f;border:1px solid #2a2f35;border-left:3px solid #d9473b;color:#f3efe7;font:15px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.45)";
+    box.style.cssText = "position:fixed;left:12px;right:12px;bottom:var(--move-notice-bottom,calc(12px + env(safe-area-inset-bottom)));z-index:2147483000;max-width:28rem;margin:0 auto;padding:14px 14px 12px;border-radius:12px;background:#181b1f;border:1px solid #2a2f35;border-left:3px solid #d9473b;color:#f3efe7;font:15px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.45)";
     var p = document.createElement("p"); p.style.cssText = "margin:0 0 10px"; p.textContent = text;
     var row = document.createElement("div"); row.style.cssText = "display:flex;gap:8px";
     var go = document.createElement("a"); go.href = href; go.textContent = action;

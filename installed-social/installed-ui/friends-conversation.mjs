@@ -1,10 +1,12 @@
+import {mountPresenceLifecycle} from './presence-lifecycle.mjs?v=presence-checked1';
+import {mountPeerPresence, mountOwnPresence} from './presence-controls.mjs?v=presence-checked1-status-polish1-header-presence1';
 import {chatTools,plainBody,waitForRetry} from './conversation-tools.mjs';
 import { mountDmWallpaper } from './dm-wallpaper-messaging.mjs';
 import { installUsernameSetup, usernameHandle } from './username-setup.mjs?v=username-lowercase1';
-import { observeAccountProfile, commitVerifiedSocialProfile } from './profile-account-avatar.mjs?v=profile-polish1';
+import { observeAccountProfile, commitVerifiedSocialProfile } from './profile-account-avatar.mjs?v=profile-polish1-save-draft1-photo-editor2-privacy-rows1';
 import { friendInviteLink, formatFriendCode, parseFriendInvite, scanFriendCamera } from './friend-invite.mjs';
 import { conversationPreview, privateThreadMemory, timeLabel } from './message-interaction-messaging.mjs';
-import { pagesClient } from '../pages-client-avatar.mjs';
+import { pagesClient } from '../pages-client-avatar.mjs?v=presence-checked1';
 import { installedSocialTransport, targetCoverage } from './installed-transport.mjs';
 import { mountSharedWallpaper } from './dm-shared-wallpaper.mjs';
 import { mountDmMediaPicker } from './dm-media-picker.mjs';
@@ -12,12 +14,13 @@ import { boundedPrivateBody, privateDmMediaTransport } from './dm-media-transpor
 import { createActivityFeed } from './realtime-feed.mjs';
 import { bindConversationAvatar } from './conversation-avatar.mjs';
 import { bindListAvatars, threadAvatarRevalidator } from './list-avatars.mjs';
-import { mountPeerAvatarShare } from './peer-avatar-share.mjs';
+import { mountPeerAvatarShare } from './peer-avatar-share.mjs?v=photo-editor2';
 import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatarReleased, installedSharedWallpaperReleased } from './group-dm-release.mjs?v=messaging2';
 (() => {
   const appURL = location.origin === 'https://joinevercraft.com' ? 'https://joinevercraft.com/' : 'https://evercrafting.github.io/evercraft-prototype/';
   if (location.origin + location.pathname !== appURL) return;
-  const broker = pagesClient({browser:window,appURL,brokerURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationPath:'/auth/pages-social',enableGroupDm:installedGroupDmReleased,enableDmMedia:installedDmMediaReleased,enablePeerAvatar:installedPeerAvatarReleased,enableSharedWallpaper:installedSharedWallpaperReleased});
+  const installedPresenceReleased=true;
+  const broker = pagesClient({browser:window,appURL,brokerURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationPath:'/auth/pages-social',enablePresence:installedPresenceReleased,enableGroupDm:installedGroupDmReleased,enableDmMedia:installedDmMediaReleased,enablePeerAvatar:installedPeerAvatarReleased,enableSharedWallpaper:installedSharedWallpaperReleased});
   const {api, coverage} = installedSocialTransport({client:broker,coverage:targetCoverage});
   // One realtime wake-up loop per account, shared by every open chat; runs only while a chat is open and visible.
   let sharedFeed;
@@ -117,10 +120,32 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     fetchUploaded:(peer,asset,options)=>fetchPeerAvatar(peer,asset,options.still?'still':'original',options),
   }:null;
   const shareProfileAvatar=listAvatarServices&&typeof broker.avatarShareRequest==='function'
-    ? ({target,data,signal})=>mountPeerAvatarShare({container:target,enabled:true,signal,request:broker.avatarShareRequest,
+    ? ({target,data,signal,compact,picker,pickerButton})=>mountPeerAvatarShare({container:target,enabled:true,signal,compact,picker,pickerButton,request:broker.avatarShareRequest,
         readOwn:({signal})=>fetchPeerAvatar(data.id,undefined,undefined,{signal}),
         ownPhoto:(asset,{signal,still})=>fetchPeerAvatar(data.id,asset,still?'still':'original',{signal})})
     : undefined;
+  let statusSession;
+  function statusSource(){
+    const a=accountSnapshot();
+    if(!installedPresenceReleased||a?.state!=='signed-in')return null;
+    if(statusSession?.generation===a.generation)return statusSession;
+    statusSession?.controller.abort();
+    const controller=new AbortController();
+    const session={signal:controller.signal,isCurrent:()=>accountSnapshot()?.state==='signed-in'&&accountSnapshot()?.generation===a.generation};
+    const source=mountPresenceLifecycle({client:broker,session,document,window});
+    return statusSession={generation:a.generation,controller,session,source};
+  }
+  function showStatus(host,peer){
+    // Header nodes are reused across Social views, so DOM removal alone is not a lifetime boundary.
+    const viewSignal=request?.signal;
+    if(viewSignal?.aborted)return;
+    const own=statusSource();
+    if(own?.source){
+      const detach=mountPeerPresence({host,peer,...own});
+      if(typeof detach==='function')viewSignal?.addEventListener('abort',detach,{once:true});
+    }
+  }
+  if(installedPresenceReleased)mountOwnPresence({document,statusSource});
   observeAccountProfile({api,snapshot:accountSnapshot,extend:shareProfileAvatar});
   const usernameSetup=installUsernameSetup({api,snapshot:accountSnapshot,refresh:()=>window.EvercraftAccount?.getStatus({force:true})});
   let lastAccount = accountSnapshot();
@@ -160,6 +185,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     lastAccount = next;
     messageMemory.check(next);
     if (changed) {
+      statusSession?.controller.abort();statusSession=null;
       clearOverview();
       if(next?.state==='signed-in') warmOverview();
       conversationScroll = 0;
@@ -295,8 +321,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     }).catch(()=>{});
     void readOverview('profile').catch(()=>{});
   }
-  async function query(view, params = {}) {
-    const signal = request?.signal;
+  async function query(view, params = {}, signal = request?.signal) {
     if (accountSnapshot()?.state === 'signed-out') throw Object.assign(Error('Sign in to Evercraft'), {status:401});
     const value = await api('/api/home-screen/social?' + new URLSearchParams({ view, ...params }), null, signal);
     signal?.throwIfAborted();
@@ -388,7 +413,10 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       : await query('profile', peer ? { peer } : {});
     if (!profile) { intro('profile', 'empty', 'No profile details are available here.'); return; }
     const card = node('section', null, content, { class: 'social-card social-profile' });
-    if (peer && profile.relationship === 'friend') friendAvatar(card, profile.id, profile.display_name, 'social-avatar');
+    if (peer && profile.relationship === 'friend') {
+      friendAvatar(card, profile.id, profile.display_name, 'social-avatar');
+      showStatus(card,profile.id);
+    }
     else node('span', initials(profile.display_name), card, { class: 'social-avatar', 'aria-hidden': 'true' });
     const identity = node('div', null, card, { class: 'social-identity' });
     node('p', profile.relationship === 'self' ? 'Your Social profile' : 'Social profile', identity, { class: 'social-kicker' });
@@ -470,26 +498,45 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       const lookupSubmit=node('button','Find',form,{type:'submit',class:'btn',hidden:''});
       lookup.addEventListener('input',()=>{lookupSubmit.hidden=!lookup.value.trim();});
       const match = node('div', null, find, { class:'social-friend-match','aria-live':'polite' });
-      let lookupRevision=0;
-      lookup.addEventListener('input',()=>{
+      // Keep lookup on the existing authorized exact-match service. No prefix
+      // enumeration, speculative code/link searches or friend writes.
+      let lookupRevision=0, lookupTimer, lookupController, lastLookup;
+      const stopLookup=()=>{
+        clearTimeout(lookupTimer);
+        lookupTimer=undefined;
+        lookupController?.abort();
+        lookupController=undefined;
+        lastLookup=undefined;
         lookupRevision++;
         match.replaceChildren();
-      });
-      form.addEventListener('submit', async event => {
-        event.preventDefault();
-        const revision=++lookupRevision;
-        match.replaceChildren();
-        const value = lookup.value.trim();
-        const exactCode = parseFriendInvite(value);
-        const handle = usernameHandle(value);
-        const term = exactCode || (handle && "@"+handle);
-        if (!term) { node('p', 'Enter an Evercraft friend code, link, or username.', match); return; }
+      };
+      viewing.signal.addEventListener('abort',stopLookup,{once:true});
+      const runLookup=async ({automatic=false}={})=>{
+        clearTimeout(lookupTimer);
+        lookupTimer=undefined;
+        const value=lookup.value.trim();
+        const exactCode=parseFriendInvite(value);
+        const handle=usernameHandle(value);
+        const term=exactCode||(handle&&'@'+handle);
+        if(automatic&&(exactCode||!/^@?[a-z0-9_]{3,24}$/i.test(value)))return;
+        if(!term){
+          stopLookup();
+          if(!automatic)node('p','Enter an Evercraft friend code, link, or username.',match);
+          return;
+        }
+        if(lastLookup===term)return; // Enter/Find during a live request must not duplicate it.
+        stopLookup();
+        lastLookup=term;
+        const revision=lookupRevision;
+        const controller=new AbortController();
+        lookupController=controller;
+        const valid=()=>current()&&!controller.signal.aborted&&revision===lookupRevision&&value===lookup.value.trim();
         node('p','Looking…',match);
-        try {
-          const person = await query('find', { q:term });
-          if (!current() || revision!==lookupRevision || value!==lookup.value.trim()) return;
+        try{
+          const person=await query('find',{q:term},controller.signal);
+          if(!valid())return;
           match.replaceChildren();
-          if (person?.id&&person.display_name) {
+          if(person?.id&&person.display_name){
             const card=node('div',null,match,{class:'social-connect-preview'});
             node('span',initials(person.display_name),card,{class:'social-avatar social-avatar-small','aria-hidden':'true'});
             const identity=node('div',null,card);
@@ -497,11 +544,30 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
             if(person.handle)node('span','@'+person.handle,identity,{class:'social-copy'});
             const actions=node('div',null,match,{class:'social-contact-actions'});
             renderActions(person,actions,{code:exactCode||undefined});
-          } else node('p','No match. Check the username, code, or link and try again.',match);
-          if (exactCode && exactCode === pendingInvite()) forgetInvite();
-        } catch {
-          if (current() && revision===lookupRevision) { match.replaceChildren(); node('p','Couldn’t look up this friend. Try again.',match); }
+          }else node('p','No match. Check the username, code, or link and try again.',match);
+          if(exactCode&&exactCode===pendingInvite())forgetInvite();
+        }catch(error){
+          if(valid()){
+            lastLookup=undefined;
+            match.replaceChildren();
+            node('p',error?.status===429?'Too many lookups. Wait a moment and try again.':'Couldn’t look up this friend. Try again.',match);
+          }
         }
+      };
+      const scheduleLookup=()=>{
+        stopLookup();
+        const value=lookup.value.trim();
+        if(/^@?[a-z0-9_]{3,24}$/i.test(value)&&!parseFriendInvite(value))
+          lookupTimer=setTimeout(()=>void runLookup({automatic:true}),650);
+      };
+      lookup.addEventListener('input',event=>{
+        if(event.isComposing){stopLookup();return;}
+        scheduleLookup();
+      });
+      lookup.addEventListener('compositionend',scheduleLookup);
+      form.addEventListener('submit',event=>{
+        event.preventDefault();
+        void runLookup();
       });
       if (socialInvite) { lookup.value = socialInvite; form.requestSubmit(); }
     } else {
@@ -781,7 +847,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         entries.replaceChildren();
         const visible = filter ? members.filter(person=>matchesSearch(filter.value,person.display_name,person.handle)) : members;
         list(visible, entries, (person, row) => {
-          if(state==='friend')friendAvatar(row,person.id,person.display_name,'social-avatar social-avatar-small');
+          if(state==='friend'){friendAvatar(row,person.id,person.display_name,'social-avatar social-avatar-small');showStatus(row,person.id);}
           else node('span', initials(person.display_name), row, { class: 'social-avatar social-avatar-small', 'aria-hidden': 'true' });
           const compactRequest=state==='incoming' || state==='outgoing';
           if(compactRequest)row.classList.add('social-request-row');
@@ -873,7 +939,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     if(!installedGroupDmReleased||typeof broker.groupAction!=='function')return;
     const started=request;
     const [self,people,pane,transport]=await Promise.all([
-      query('profile'),readOverview('friends'),import('./group-conversation.mjs'),import('./group-dm-transport.mjs?v=groups6')
+      query('profile'),readOverview('friends'),import('./group-conversation.mjs?v=presence-checked1'),import('./group-dm-transport.mjs?v=groups6')
     ]);
     started.signal.throwIfAborted();
     if(self?.relationship!=='self'||typeof self.id!=='string'||!Array.isArray(people))throw Object.assign(Error('No verified account'),{status:401});
@@ -888,6 +954,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     pane.mountGroupDmPane(groupRoot,{
       back:exitButton,reactionRequest:broker.action,
       enabled:true,create,heading:title,viewer:self.id,friendChoices,signal:started.signal,feed:accountFeed(),
+      mountPresence:installedPresenceReleased?showStatus:null,
       api:transport.groupDmTransport({enabled:true,action:broker.groupAction}),
       // Shared group wallpaper rides the same release flag as 1:1 shared wallpaper and only exists when the
       // verified broker exposes the bounded wallpaper request (which accepts group paths only with group DMs on).
@@ -962,6 +1029,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
           openThread.classList.add('social-conversation-row');
           openThread.dataset.unread=String(count>0);
           friendAvatar(openThread,thread.peer,thread.display_name,'social-avatar social-inbox-avatar');
+          showStatus(openThread,thread.peer);
           const main = node('span', null, openThread, { class:'social-conversation-label' });
           node('strong', thread.display_name, main);
           node('span', conversationPreview({...thread,body:plainBody(thread.body)}), main, { class:'social-snippet' });
@@ -1353,6 +1421,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         fetchUploaded:(_peer,asset,options)=>privateAvatar(asset,options.still?'still':'original',options),
       });
       node('span',name,title,{class:'social-thread-name'});
+      showStatus(title,peer);
       tools=chatTools({heading:title,name,scroll:scrollbox,signal:started.signal,reactionRequest:broker.action});
       const identity=node('div',null,tools.settings,{class:'chat-identity'});
       selfAvatar(identity,'chat-owner');

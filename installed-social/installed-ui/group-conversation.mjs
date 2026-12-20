@@ -2,7 +2,7 @@ import {timeLabel} from './message-interaction-messaging.mjs';
 import {chatTools,plainBody,groupNickname,waitForRetry} from './conversation-tools.mjs';
 // Inert candidate. Called only by a verified installed Social capability.
 // Uses the parent's account lifetime and never reads profiles or local media.
-export function mountGroupDmPane(root,{api,viewer,heading,back,reactionRequest,create=false,friendChoices=[],signal,makeId=()=>crypto.randomUUID(),enabled=false,refreshMs=4000,feed=null,wallpaper=null}={}){
+export function mountGroupDmPane(root,{api,viewer,heading,back,reactionRequest,create=false,friendChoices=[],signal,makeId=()=>crypto.randomUUID(),enabled=false,refreshMs=4000,feed=null,wallpaper=null,mountPresence=null}={}){
   if(enabled!==true||signal?.aborted)return null;
   if(!api||typeof viewer!=='string')throw TypeError('A verified group session is required.');
   const doc=root.ownerDocument, life=new AbortController();
@@ -256,7 +256,13 @@ export function mountGroupDmPane(root,{api,viewer,heading,back,reactionRequest,c
       const drawMembers=list=>{
         roster.replaceChildren();
         node('h3',roster,'Members · '+list.length);
-        for(const m of list)node('p',roster,m.name+(m.id===g.owner?' · Owner':''));
+        for(const m of list){
+          const row=node('p',roster,m.name+(m.id===g.owner?' · Owner':''));
+          // Reuse only the parent's relationship-checked projection; a group membership is never presence permission.
+          if(m.id!==viewer&&typeof mountPresence==='function'){
+            try{mountPresence(row,m.id);}catch{/* Status cannot break group chat. */}
+          }
+        }
       };
       drawMembers(members);
       tools.toggle.addEventListener('click',async()=>{

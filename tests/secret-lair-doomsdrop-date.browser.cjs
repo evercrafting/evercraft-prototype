@@ -31,7 +31,12 @@ const official=process.env.EVERCRAFT_DOOMSDROP_FIXTURE
   assert.equal(await tile.locator("time").getAttribute("datetime"),"2026-12-16");
   assert.equal(await tile.locator("[data-magic-lair-countdown]").count(),0);
   assert(await tile.getByRole("checkbox",{name:"Remind me at release: Doomsdrop"}).isChecked());
-  assert.equal(await tile.locator('a[href*="#doomsdrop"]').first().getAttribute("href"),release.url);
+  const store="https://secretlair.wizards.com/us/doomsdrop";
+  assert.equal(await tile.locator("h3 a").getAttribute("href"),store);
+  assert.equal(await tile.getByRole("link",{name:"View Doomsdrop on the official Secret Lair store"}).getAttribute("href"),store);
+  assert.equal(await tile.locator(".release-drop-attribution a").getAttribute("href"),store);
+  assert.equal(await tile.locator('a[href*="#doomsdrop"]').count(),0);
+  assert.equal(await tile.locator('a[href="'+source+'"]').count(),1);
   assert.equal(await page.evaluate(k=>!!JSON.parse(localStorage.ec5).feed.inboxReleases?.[k],id),false);
   await ctx.close();
   console.log((wk?"WebKit":"Chromium")+" preserved the exact saved Doomsdrop destination and date with no midnight alert.");
