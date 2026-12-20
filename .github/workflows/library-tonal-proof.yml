@@ -20,7 +20,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: ab25748af0663ef5d9f3c23c98161a17850fb902
+          ref: 84d98c0bf10fc1da5c2ef9a37e622c34a2cff67d
           path: after
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -36,8 +36,8 @@ jobs:
         working-directory: after
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "ab25748af0663ef5d9f3c23c98161a17850fb902"
-          test "$(git rev-parse HEAD^{tree})" = "45d7ba9e7b8fe5b70c4b99e1121e2c8906fb585a"
+          test "$(git rev-parse HEAD)" = "84d98c0bf10fc1da5c2ef9a37e622c34a2cff67d"
+          test "$(git rev-parse HEAD^{tree})" = "2e36475203c50b8617e62ef0e357f65bf8d8b154"
           node scripts/update-shell-integrity.cjs --check
           node --test tests/legacy-design-ratchet.test.cjs
       - name: Before screenshots on exact prior product bytes
