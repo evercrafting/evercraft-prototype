@@ -1666,8 +1666,16 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       }
       const follow=stickToBottom||atLatest();
       const oldY=scrollbox.scrollTop;
+      // A tail-only append must not use a possibly reflowed viewport anchor:
+      // the existing message geometry is unchanged. Keep the exact pixel
+      // position even when an incoming wake-up lands in the same frame as a
+      // touch scroll. Anchor compensation is only for changed history.
+      const appendOnly=next.length>=items.length&&items.every((row,index)=>{
+        const updated=next[index];
+        return ['id','sender','body','sent_at','has_attachment','media_width','media_height'].every(field=>row[field]===updated[field]);
+      });
       const viewportTop=scrollbox.getBoundingClientRect().top;
-      const anchor=!follow&&[...timeline.querySelectorAll('[data-message-id]')]
+      const anchor=!follow&&!appendOnly&&[...timeline.querySelectorAll('[data-message-id]')]
         .find(row=>row.getBoundingClientRect().bottom>viewportTop);
       const top=anchor&&anchor.getBoundingClientRect().top;
       const previous=new Set(items.map(row=>row.id));
@@ -1683,8 +1691,8 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       items=next;
       renderThread({stickToBottom:follow,animateNew:incoming&&follow});
       if(!follow){
-        scrollbox.scrollTop=anchor?.isConnected?scrollbox.scrollTop+anchor.getBoundingClientRect().top-top:oldY;
         if(additions){unseen+=additions;latest.textContent=unseen+(unseen===1?' new message ↓':' new messages ↓');latest.hidden=false;}
+        scrollbox.scrollTop=anchor?.isConnected?scrollbox.scrollTop+anchor.getBoundingClientRect().top-top:oldY;
       }
       markVisibleRead();
     }
