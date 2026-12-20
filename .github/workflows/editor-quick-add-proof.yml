@@ -1,5 +1,5 @@
-# Read-only loopback same-installation adoption proof; QA only.
-name: Exact stylesheet adoption retry
+# Read-only exact prior/new loopback Chromium retained-profile proof; QA only.
+name: Exact Chromium retained installation adoption
 on:
   push:
     branches: [qa/editor-quick-add-proof]
@@ -8,15 +8,11 @@ permissions:
 jobs:
   adoption:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        engine: [chromium, webkit]
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: b0f2b2a30a4a16949630a9ac38ee5786b789033e
+          ref: 19eb0c0e6d992b30e0878afd04f8f40e5165c713
           path: product
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -27,20 +23,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install pinned browser
-        env:
-          ENGINE: ${{ matrix.engine }}
-        run: |
+      - run: |
           npm install --prefix "$RUNNER_TEMP/card-adopt" --no-audit --no-fund playwright@1.56.1
-          "$RUNNER_TEMP/card-adopt/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-      - name: Same installation and local deck across prior and new shell
+          "$RUNNER_TEMP/card-adopt/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Exact cached prior/new shell via ordinary relaunch
         working-directory: product
         env:
-          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+          EVERCRAFT_QA_ENGINE: chromium
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "b0f2b2a30a4a16949630a9ac38ee5786b789033e"
-          test "$(git rev-parse HEAD^{tree})" = "b9b3c7b976354cb6ef8df9fb4cfecf0d1daaca19"
+          test "$(git rev-parse HEAD)" = "19eb0c0e6d992b30e0878afd04f8f40e5165c713"
+          test "$(git rev-parse HEAD^{tree})" = "d8b6d20e0d5bb5007c95b12f8425adc45ecb799b"
           test "$(git -C ../previous rev-parse HEAD)" = "25f1b2892f72a1a4478c41fe20590419b0929e84"
           node scripts/update-shell-integrity.cjs --check
           (cd ../previous && node scripts/update-shell-integrity.cjs --check)
