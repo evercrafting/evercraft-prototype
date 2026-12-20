@@ -248,6 +248,8 @@ const SHELL_INTEGRITY = {
   "installed-social/installed-ui/viewer-motion.mjs": "sha256-SUJlSA9g/X2n30+pOu/1KABgDc2yKqnLz7Pfq8GmFeE=",
   "installed-social/installed-ui/conversation-tools.mjs": "sha256-wM8wpaUTgo2iIPl9viMw/2kuoiTnkGcJgMvNzeX5QS8=",
   "installed-social/installed-ui/friends-conversation.mjs?v=conversation1-profile-polish1-save-draft1-photo-editor2-context-save1-privacy-rows1-presence-checked1-status-enabled1-status-polish1-header-presence1-social-live-lookup1": "sha256-yudyzZbdG5B6LW41lcM0LN1DtVdeW4Xntnk7ynrzHeI=",
+  "installed-social/installed-ui/friends-hub.mjs?v=hub1-current-presence1-live-lookup1-inbox-live1-reader-anchor1-block-privacy3": "sha256-2lY0/U4RzRss61v1LWkx+L8QSS8gyWBwVHYCodAXvF4=",
+  "installed-social/installed-ui/hub.css?v=hub1-current-presence1-inbox-live1-block-privacy1": "sha256-srfX9EdyVLlu4eB0CZmNVeanJVH9mjBeycJhCwTavF8=",
   "installed-social/installed-ui/chat-local.mjs": "sha256-Nr6FFDU6nUIh3UKDY6d6EyxAamTv/Pa3XHB9LUCL8GQ=",
   "installed-social/installed-ui/inbox-refresh.mjs": "sha256-XqUAmW4hozT8ZzkcOs1zaW6RnvdTezxO+1OSiCUuw4A=",
   "installed-social/installed-ui/conversation-info.mjs": "sha256-gazw8e/7ShKiC4daWxjwA5/Cjd/22l/eLJmnazTf0DA=",
@@ -266,9 +268,7 @@ const SHELL_INTEGRITY = {
   "installed-social/installed-ui/friends-motion.mjs?v=motion1": "sha256-Ccq/KJrA7PVIhIq489B+BJyNnMbowR8GXLo7+JP8g+I=",
   "installed-social/installed-ui/group-motion.mjs": "sha256-BKRWS2Z3YM9h1eK4zpox+iI5nqIhkbwV1kAOllZOVCY=",
   "installed-social/installed-ui/group-hold.mjs": "sha256-sPRE/L86tsRO5pnLR/xRPFxxb9A7F1xp3x378k5jZak=",
-  "installed-social/installed-ui/group-dm-pane.css?v=groups6": "sha256-7pugwLDxhvkxXlU1t3VeUXxTuxY6qbxpj2oh3iVIzzs=",
-  "installed-social/installed-ui/friends-hub.mjs?v=hub1-current-presence1-live-lookup1-inbox-live1-reader-anchor1-block-privacy3": "sha256-2lY0/U4RzRss61v1LWkx+L8QSS8gyWBwVHYCodAXvF4=",
-  "installed-social/installed-ui/hub.css?v=hub1-current-presence1-inbox-live1-block-privacy1": "sha256-srfX9EdyVLlu4eB0CZmNVeanJVH9mjBeycJhCwTavF8="
+  "installed-social/installed-ui/group-dm-pane.css?v=groups6": "sha256-7pugwLDxhvkxXlU1t3VeUXxTuxY6qbxpj2oh3iVIzzs="
 };
 var OCR='ec5-ocr-v1';
 var CARD_ART='ec5-card-art-v1', cardRequests=new Map(), cardWrites=0;
