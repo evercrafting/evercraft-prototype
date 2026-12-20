@@ -6,7 +6,7 @@ const {localDenyProxy,stripNetworkHints}=require('./support/profile-deny-proxy.c
 const baseline=process.env.EVERCRAFT_BROWSE_CHOICES_BASELINE==='1';
 const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
 const surfaces=[
- {route:'#/cards',search:'.directory-search',bars:['.directory-discovery-modes','.directory-category-rail']},
+ {route:'#/cards',search:'.directory-search',bars:['.directory-category-rail']},
  {route:'#/new/previews',search:'.magic-masthead .search',bars:['.magic-tabs']},
 ];
 function dimensions(rail){

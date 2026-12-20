@@ -36,7 +36,7 @@ const make=(i)=>({name:"Fixture Token "+String(i).padStart(3,"0"),id:"88888888-8
    const page=await ctx.newPage(),errors=[];page.on("pageerror",error=>errors.push(error.message));
    page.setDefaultTimeout(30000);
    await page.clock.setFixedTime(new Date("2026-12-20T18:00:00Z"));
-   const artByRoute={home:"mountain-kingdom",decks:"golden-athenaeum",cards:"forgotten-realm",new:"voyager",tools:"dwarven-citadel","cards/commanders":"forgotten-realm"};
+   const artByRoute={home:"mountain-kingdom",decks:"golden-athenaeum",cards:"forgotten-realm",new:"voyager",tools:"dwarven-citadel","cards/commanders":"uncharted-seas"};
    for(const [route,art] of Object.entries(artByRoute)){
     await page.goto(site.base+"#/"+route);
     const image=page.locator(".primary-five-banner img");await image.evaluate(i=>i.decode());
@@ -67,7 +67,16 @@ const make=(i)=>({name:"Fixture Token "+String(i).padStart(3,"0"),id:"88888888-8
    const commanders=page.locator(".directory-page");
    await commanders.getByRole("heading",{name:"Explore by strategy"}).waitFor();
    assert.equal(await commanders.getByText("catalog results loaded so far",{exact:false}).count(),0);
-   assert.equal(await commanders.getByRole("navigation",{name:"Discovery mode"}).getByRole("link",{name:"Commanders"}).getAttribute("aria-current"),"page");
+   assert.equal(await commanders.getByRole("navigation",{name:"Discovery mode"}).getByRole("link").count(),1);
+   assert.equal(await commanders.locator(".commander-tabs").count(),0,"no landing tab rail");
+   assert.equal(await commanders.locator("[data-commander-color]").count(),6);
+   const colorRequest=page.waitForRequest(req=>{const q=new URL(req.url()).searchParams.get("q")||"";return q.includes("is:commander")&&q.includes("id>=b")});
+   await commanders.locator("[data-commander-color=B]").click();
+   await colorRequest;
+   await page.waitForFunction(()=>document.querySelector(".commander-tabs [data-commander-tab=all]")?.getAttribute("aria-pressed")==="true");
+   assert(requests.some(x=>x.q.includes("is:commander")&&x.q.includes("id>=b")));
+   await commanders.locator(".commander-tabs [data-commander-tab=discover]").click();
+   await commanders.getByRole("heading",{name:"Explore by strategy"}).waitFor();
    const strategyRequest=page.waitForRequest(req=>{const q=new URL(req.url()).searchParams.get("q")||"";return q.includes("is:commander")&&q.includes("o:token")});
    await commanders.locator("[data-commander-strategy='Tokens']").click();
    await strategyRequest;
@@ -77,6 +86,7 @@ const make=(i)=>({name:"Fixture Token "+String(i).padStart(3,"0"),id:"88888888-8
    await commanders.getByRole("navigation",{name:"Discovery mode"}).getByRole("link",{name:"Cards",exact:true}).click();
    const hub=page.locator(".discovery-hub");
    await hub.getByRole("heading",{name:"Explore by strategy"}).waitFor();
+   assert.equal(await hub.locator(".directory-tabs").count(),0,"Card landing is not a tab list");
    await hub.locator("[data-a=cxstrategy]").first().click();
    const rows=page.locator("[data-release-group=directory-search] [data-directory-exact]");
    await page.waitForFunction(()=>document.querySelectorAll("[data-release-group=directory-search] [data-directory-exact]").length===24);
