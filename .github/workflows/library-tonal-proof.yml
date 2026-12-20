@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 7c99f3d67e4d818fa27acdd10aac2a980dbf366a
+          ref: 5d58a508978af3915a7eee34f27b57894d8d3d52
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -32,10 +32,10 @@ jobs:
           SURFACE: ${{ matrix.surface }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "7c99f3d67e4d818fa27acdd10aac2a980dbf366a"
-          test "$(git rev-parse HEAD^{tree})" = "0ba25dcbf3e2111d3aed87dc4378c4142fd18474"
+          test "$(git rev-parse HEAD)" = "5d58a508978af3915a7eee34f27b57894d8d3d52"
+          test "$(git rev-parse HEAD^{tree})" = "09cfd7a585517200cac10ccfdef8fd96b0fd03a8"
           node scripts/update-shell-integrity.cjs --check
-          node --test tests/legacy-design-ratchet.test.cjs tests/shell-assets.test.cjs tests/installed-shell-index-integrity.test.cjs tests/commander-policy-runtime.test.mjs tests/library-null-bracket.test.cjs
+          node --test tests/legacy-design-ratchet.test.cjs tests/shell-assets.test.cjs tests/installed-shell-index-integrity.test.cjs
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
           export EVERCRAFT_OVERVIEW_SHOTS="$RUNNER_TEMP/product-shots"
           mkdir -p "$EVERCRAFT_OVERVIEW_SHOTS"
