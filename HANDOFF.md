@@ -1,3 +1,15 @@
+## EverCraft 2.0 — Forge and cinematic Explore (candidate)
+
+- Cards / Commander Discovery #689 LIVE 3ee00823, protected gate 50597239566, production 50597397341, both ordinary origins live browser proof 50597570093 PASS. Distinct discovery workspaces; original canonical routes, curated content and artwork.
+- Forge: original dwarven-citadel art and exactly three utilities; compact visual treatment and responsive desktop workspace. Explore remains the original full-screen expandable cinematic shortcut menu, two real links, exact art, compass-origin transitions, no phantom routes, no custom animation replacement. Future authorized links retain existing responsive layout. Candidate proof 50597429556 PASS both engines, 10 responsive profiles and existing 320/390/430 animation, focus, Back/Forward, future link grid, no destination fetch, original primary artwork checks. Only one chooser illustration allowed under cache-disabled browser QA; no other shell/destination fetch. Protected gate and exact live readback next.
+- Visual Analysis and Upgrades separate candidate branches preserve existing score fire/rules/recommendation computation. Further Overview, Decklist, destination history work remains.
+
+## EverCraft 2.0 — Cards / Commander Discovery (candidate)
+
+- New Releases #687 LIVE 00da5380, protected gate 50596637803, production 50596850000, both normal-origin readback 50596993736 PASS. Original verified release artwork, countdown, reminder management and progressive grid preserved.
+- Cards and single canonical Commander Discovery: keep original Forgotten Realm cinematic illustration, distinct Cards vs Commanders workspaces, adaptive grids and full-width tablet/desktop; use existing upcoming/current/printing and high-potential/hidden-gem/new/all curated content, no new rankings or claimed popularity. Exact two-engine candidate browser proof 50596508689 PASS all 10 responsive profiles plus original artwork tests. Screenshots reviewed; fixed prior narrow desktop column and clipped tabs. No new analysis policy, data model, or storage changes.
+- Protected release and exact normal both-origin readback required; physical iOS/Android and real signed-in acceptance separate. Forge/Explore and Analysis visual proof branches continue independently.
+
 ## EverCraft 2.0 — New Releases (#687, candidate)
 
 - Home #685 is LIVE 1fba452a1, protected gate 50596063663, production verification 50596232318, exact both-origin ordinary mobile/installed-style synthetic browser proof 50596404766. Previous gate fixture and #683 concurrency conflicts were resolved without overwriting the editor.
