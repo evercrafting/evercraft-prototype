@@ -3564,8 +3564,8 @@ let commanderArtworkRegistry, commanderArtworkCatalog, commanderArtworkStartup, 
 let commanderArtworkStartupAt=0,commanderArtworkRefreshAt=0,commanderArtworkFallbackReady=false;
 async function loadCommanderArtworkBootstrap(){
   const [rawRegistry,rawBundle]=await Promise.all([
-    fetchCommanderArtworkData("data/commander-artwork-rights.json?v=commander-art-v1-5e8218d1685aedbf07c668ba",false,"sha256-XoIY0Wha7b8Hxmi6hK0ZwNKpK730dhenP1eCFi4e014="),
-    fetchCommanderArtworkData("data/commander-artwork.json?v=commander-art-v1-52bb6870bf48d48a34d7d409",false,"sha256-UrtocL9I1Io019QJo3f9LpA0efh6ZV9tn1+DBKJT8Bk=")
+    fetchCommanderArtworkData("data/commander-artwork-rights.json?v=commander-art-v1-c266a5f32190173421d9dd93",false,"sha256-wmal8yGQFzQh2d2TUZbIdzIUCRgemYeP9fVPZoNb32w="),
+    fetchCommanderArtworkData("data/commander-artwork.json?v=commander-art-v1-d1d062b5623cc1803bfb32ef",false,"sha256-0dBitWI8wYA7+zLvSeVTfInyg37KSuQDgcawcL37M0o=")
   ]);
   const registry=validateCommanderArtworkRegistry(rawRegistry);
   const bundle=registry&&validateCommanderArtworkCatalog(rawBundle,registry,{bundled:true});
