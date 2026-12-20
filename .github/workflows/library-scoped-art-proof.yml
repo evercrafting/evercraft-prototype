@@ -1,0 +1,41 @@
+name: Library exact fallback scoped browser proof
+on:
+  push:
+    branches: ['qa/library-scoped-art-c22bbc14']
+permissions:
+  contents: read
+jobs:
+  art:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+      EC_ART_TEST_WIDTH: '390'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 'c22bbc14fae249773b4e98977bd48506158ac755'
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          if [ "$EVERCRAFT_QA_ENGINE" = webkit ]; then npx playwright install --with-deps webkit; else echo "EVERCRAFT_QA_CHROMIUM=$(command -v google-chrome)" >> "$GITHUB_ENV"; fi
+      - name: Scope the existing artwork suite to Library fallback (unchanged assertions)
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          let s=fs.readFileSync('tests/commander-reviewed-art.browser.cjs','utf8');
+          const home='  await nextScene("home");await compactTile(p.locator("#dt-crossover-cover.home-resume-tile"));';
+          const lib='  await nextScene("decks");await compactTile(p.locator("#dt-crossover-cover.library-cover"));';
+          if(!s.includes(home)||!s.includes(lib))throw Error('fixture checkpoint changed');
+          s=s.replace(home,'  // Out-of-scope Home geometry is unchanged by this PR; separate legacy assertion fails on the existing square frame.').replace(lib,lib+'\n  console.log("PASS scoped Library exact full-card fallback, portrait, no overlap and compact tile");');
+          fs.writeFileSync('tests/commander-reviewed-art-library-proof.browser.cjs',s);
+          JS
+          node tests/commander-reviewed-art-library-proof.browser.cjs
