@@ -124,6 +124,59 @@ const server=http.createServer((req,res)=>{
       storage.close();return {name:row.pending.intent.snapshot.name,next:row.next,copy:!!row.adoptionFingerprint,sharing:Object.hasOwn(row.pending.intent.snapshot,'visibility')};
     },copies[0].deckId);
     assert.deepEqual(only,{name:'Guest copy fixture',next:null,copy:true,sharing:false});
+    // Seed a real revision conflict and a second waiting change, then
+    // race two independent reviewed plans in actual same-origin IDB.
+    const prepareConflict=async(tab,seed)=>tab.evaluate(async seed=>{
+      const {openAccountOutbox,createAccountOutbox}=await import('/outbox.mjs');
+      const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+      const scope={subject:id(1),generation:1},deckId=id(60),revision='9'.repeat(64);
+      const storage=await openAccountOutbox(indexedDB);
+      const ts='2026-12-20T08:00:00Z';
+      const queue=createAccountOutbox({storage,currentSession:()=>scope,
+        send:async i=>({subject:scope.subject,deckId,mutationId:i.mutation.id,status:'conflict',revision}),
+        readConflictDeck:async()=>({...scope,deckId,snapshot:{deck:{id:deckId,name:'remote newer',created_at:ts,updated_at:ts,notes:'cloud',prefs:{},organization:{},account_sync_details:{},visibility:'link',discover:false,friends:false},cards:[],versions:[],revision}})});
+      const intent=name=>({kind:'save',snapshot:{name,notes:'local',prefs:{},organization:{},details:{},cards:[],versions:[]}});
+      if(seed){await queue.enqueue(deckId,'1'.repeat(64),intent('offline first'));await queue.enqueue(deckId,'1'.repeat(64),intent('offline latest'));await queue.flush(deckId);}
+      const before=await storage.read(scope.subject,deckId),plan=await queue.prepareConflict(deckId);
+      window.conflictFixture={storage,queue,plan,scope,deckId,before};
+      return plan.local.map(x=>x.name);
+    },seed);
+    assert.deepEqual(await prepareConflict(page,true),['offline first','offline latest']);
+    assert.deepEqual(await prepareConflict(other,false),['offline first','offline latest']);
+    const rollback=await page.evaluate(async()=>{
+      const {storage,queue,plan,scope,deckId,before}=window.conflictFixture;
+      const original=IDBObjectStore.prototype.put;let puts=0,failed=false;
+      IDBObjectStore.prototype.put=function(row,...rest){
+        if(this.name==='outbox'&&++puts===2)throw new DOMException('quota fixture','QuotaExceededError');
+        return original.call(this,row,...rest);
+      };
+      const count=(await storage.deckIds(scope.subject)).length;
+      try{await queue.confirmConflict(plan.handle,'preserve-private-copies');}catch{failed=true;}
+      finally{IDBObjectStore.prototype.put=original;}
+      return {failed,unchanged:JSON.stringify(await storage.read(scope.subject,deckId))===JSON.stringify(before),
+        sameCount:(await storage.deckIds(scope.subject)).length===count};
+    });
+    assert.deepEqual(rollback,{failed:true,unchanged:true,sameCount:true});
+    const resolveConflict=tab=>tab.evaluate(async()=>{
+      const {queue,plan}=window.conflictFixture;
+      try{return await queue.confirmConflict(plan.handle,'preserve-private-copies');}
+      catch{return {state:'stale-review'};}
+    });
+    const resolutions=await Promise.all([resolveConflict(page),resolveConflict(other)]);
+    assert.deepEqual(resolutions.map(x=>x.state).sort(),['resolved-locally','stale-review']);
+    const winner=resolutions.find(x=>x.state==='resolved-locally');
+    const verified=await other.evaluate(async copies=>{
+      const {storage,scope,deckId}=window.conflictFixture;
+      const original=await storage.read(scope.subject,deckId);
+      const forks=await Promise.all(copies.map(id=>storage.read(scope.subject,id)));
+      return {original:original.cachedSnapshot.deck.name,pending:original.pending,conflict:original.conflict,
+        forks:forks.map(r=>({name:r.pending.intent.snapshot.name,base:r.pending.baseRevision,owner:r.subject})),
+        other:(await storage.deckIds('00000000-0000-4000-8000-000000000002')).length};
+    },winner.copies);
+    assert.deepEqual(verified,{original:'remote newer',pending:null,conflict:null,
+      forks:[{name:'offline first',base:null,owner:'00000000-0000-4000-8000-000000000001'},{name:'offline latest',base:null,owner:'00000000-0000-4000-8000-000000000001'}],other:0});
+    await page.evaluate(()=>window.conflictFixture.storage.close());await other.evaluate(()=>window.conflictFixture.storage.close());
+    console.log('PASS explicit conflict recovery: atomic quota rollback, two-tab CAS, both local edits preserved and cloud unchanged');
     console.log('PASS explicit guest copy: two consenting tabs, one durable private create, no preview writes');
     console.log('PASS persistent IDB: offline write, reload, second tab, account isolation, transaction rollback, acknowledgement and cached library');
   } finally {await browser?.close();server.close();}

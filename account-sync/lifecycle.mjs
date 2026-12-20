@@ -17,7 +17,7 @@ export function createAccountSyncLifecycle({enabled=false,account,client,storage
   const currentScope=()=>enabled===true&&!disposed?account.syncScope():null;
   const reader=createVerifiedDeckReader({enabled,action:(name,params)=>client.action(name,params),currentScope});
   const library=createAccountLibrary({enabled,storage,reader,currentScope,newId});
-  const queue=createAccountOutbox({storage,currentSession:currentScope,newId,
+  const queue=createAccountOutbox({storage,currentSession:currentScope,newId,readConflictDeck:reader.readDeck,
     send:enabled===true?client.accountDeckSender({enabled:true,currentScope}):async()=>{throw unavailable();}});
   function capture(){
     const s=currentScope();
@@ -128,6 +128,12 @@ export function createAccountSyncLifecycle({enabled=false,account,client,storage
         if(!result.existing)void wake({localChange:true});
         return result;
       }}),
+    prepareConflict:deckId=>queue.prepareConflict(deckId),
+    async confirmConflict(handle,choice){
+      const s=capture(),result=await queue.confirmConflict(handle,choice);fence(s);
+      void wake({localChange:true});return result;
+    },
+    cancelConflict:handle=>queue.cancelConflict(handle),
     listCached:()=>library.listCached(),
     getCached:id=>library.getCached(id),
     listHistory:(id,cursor)=>reader.listHistory(id,cursor),

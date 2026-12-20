@@ -44,7 +44,7 @@ export function createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck
       projection.publicCards=Object.fromEntries(publicCards);
     }catch{
       fence(s);
-      return {deckId:row.deckId,state:'catalog-unavailable',sourceState:row.state,
+      return {deckId:row.deckId,state:row.state==='conflict'?'conflict':'catalog-unavailable',sourceState:row.state,
         summary:copy(row.summary),projection:null,editable:false};
     }
     fence(s);
@@ -132,7 +132,17 @@ export function createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck
     const result=await lifecycle.recover(id,sourceDeckId,revision,{expectedContent:null});inspect(s,result);
     return {deckId:id,state:result.state,revision:result.revision};
   }
+  async function prepareConflict(deckId){
+    const s=capture(),result=await lifecycle.prepareConflict(deckId);
+    if(!same(s,lifecycle.currentScope())){lifecycle.cancelConflict(result.handle);throw error();}
+    return result;
+  }
+  async function confirmConflict(handle){
+    const s=capture(),result=await lifecycle.confirmConflict(handle,'preserve-private-copies');
+    fence(s);return result;
+  }
   return {snapshot,isCurrent:value=>same(value,lifecycle.currentScope()),
+    prepareConflict,confirmConflict,cancelConflict:handle=>lifecycle.cancelConflict(handle),
     beginEdit,beginCreate,save,rename,pin,remove,recover,listHistory:(...args)=>lifecycle.listHistory(...args)};
 }
 

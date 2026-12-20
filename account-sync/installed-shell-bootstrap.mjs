@@ -24,6 +24,9 @@ export async function connectInstalledAccountSync({enabled=false,account,client,
     remove:handle=>mount.remove(handle),
     listHistory:(...args)=>mount.listHistory(...args),
     recover:handle=>mount.recover(handle),
+    prepareConflict:id=>mount.prepareConflict(id),
+    confirmConflict:handle=>mount.confirmConflict(handle),
+    cancelConflict:handle=>mount.cancelConflict(handle),
     save:(...args)=>mount.save(...args),
     refresh:()=>mount.refresh()
   });
@@ -48,6 +51,9 @@ export async function connectInstalledAccountSync({enabled=false,account,client,
       pin:async (...args)=>(await opened).shell.pin(...args),
       listHistory:async (...args)=>(await opened).shell.listHistory(...args),
       recover:async (...args)=>(await opened).shell.recover(...args),
+      prepareConflict:async id=>(await opened).shell.prepareConflict(id),
+      confirmConflict:async handle=>(await opened).shell.confirmConflict(handle),
+      cancelConflict:handle=>binding?.shell.cancelConflict(handle),
       save:async (...args)=>(await opened).shell.save(...args),
       remove:async (...args)=>(await opened).shell.remove(...args)
     };

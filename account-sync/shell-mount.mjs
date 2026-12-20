@@ -125,6 +125,19 @@ export function createAccountShellMount({account,shell,view}){
     if(!check()||!current())throw expired();
     return result;
   }
+  async function prepareConflict(id){
+    if(!check()||!current()||displayed.get(id)?.state!=='conflict')throw expired();
+    const result=await shell.prepareConflict(id);
+    if(!check()||!current()){shell.cancelConflict(result.handle);throw expired();}
+    return result;
+  }
+  async function confirmConflict(handle){
+    if(!check()||!current())throw expired();
+    const result=await shell.confirmConflict(handle);
+    if(!check()||!current())throw expired();
+    return result;
+  }
+  function cancelConflict(handle){return shell.cancelConflict(handle);}
   function close(){withdraw();closed=true;}
-  return {refresh,check,current,beginEdit,beginCreate,save,rename,pin,remove,listHistory,recover,close,ownsDocument:()=>installed,retired:()=>retired};
+  return {refresh,check,current,beginEdit,beginCreate,save,rename,pin,remove,listHistory,recover,prepareConflict,confirmConflict,cancelConflict,close,ownsDocument:()=>installed,retired:()=>retired};
 }

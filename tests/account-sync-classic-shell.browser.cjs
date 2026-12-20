@@ -6,7 +6,7 @@ const fs=require('node:fs'),path=require('node:path');
 const {chromium,webkit}=require('playwright');
 const origin='http://localhost:4173',root=path.resolve(__dirname,'..');
 const A='00000000-0000-4000-8000-000000000001',B='00000000-0000-4000-8000-000000000002',D='00000000-0000-4000-8000-000000000003';
-const T='00000000-0000-4000-8000-000000000004';
+const T='00000000-0000-4000-8000-000000000004',C='00000000-0000-4000-8000-000000000005';
 const ts='2026-12-20T09:00:00Z';
 const printId=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const names=['Gandalf the White','Sol Ring','Mana Vault'];
@@ -59,7 +59,8 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
       const saved=JSON.stringify(library);localStorage.setItem('ec5',saved);
       return saved;
     },printId(11));
-    const connectFixture=async ({A,D,T,ts,cards})=>{
+    const connectFixture=async ({A,D,T,C,ts,cards})=>{
+      window.fixtureConflict={visible:false,conflicting:false,revision:'a'.repeat(64),name:'Conflict source fixture'};
       window.fixtureStorageGet=Storage.prototype.getItem;window.fixtureGuestReads=0;
       Storage.prototype.getItem=function(key){if(this===localStorage&&key==='ec5')window.fixtureGuestReads++;return fixtureStorageGet.call(this,key);};
       const {connectInstalledAccountSync}=await import('/account-sync/installed-shell-bootstrap.mjs');
@@ -74,12 +75,13 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
           const deckName=scope.subject===A?'Private account cloud fixture':'Other account cloud fixture';
           const data=name==='accountDecks.deleted'?{tombstones:scope.subject===A?[{deck_id:T,revision:'b'.repeat(64),deleted_at:ts}]:[],next:null}:
             name==='accountDecks.history'&&scope.subject===A&&[D,T].includes(params?.deckId)?{deckId:params.deckId,versions:[{revision:'c'.repeat(64),captured_at:ts,name:params.deckId===T?'Deleted archived fixture':'Earlier private fixture'}],next:null}:
-            name==='accountDecks.list'?{decks:[{id:D,name:deckName,updated_at:ts}],next:null}:
+            name==='accountDecks.list'?{decks:[{id:D,name:deckName,updated_at:ts},...(scope.subject===A&&fixtureConflict.visible?[{id:C,name:fixtureConflict.name,updated_at:ts}]:[])],next:null}:
+            name==='accountDecks.read'&&params?.deckId===C&&scope.subject===A?{deck:{id:C,name:fixtureConflict.name,created_at:ts,updated_at:ts,notes:'cloud conflict note',prefs:{},organization:{},account_sync_details:{},visibility:'link',discover:false,friends:false},cards:[],versions:[],revision:fixtureConflict.revision}:
             name==='accountDecks.read'?{deck:{id:D,name:deckName,created_at:ts,updated_at:ts,notes:'private hosted note',prefs:{budget:50},organization:{folder:'fixture'},account_sync_details:{version:1,native:{notes:[{text:'private native note'}],runs:[{score:60}],tests:[{history:'inactive'}],pinned:true}},visibility:'private',discover:false,friends:false},cards,versions:[],revision:'a'.repeat(64)}:null;
           if(!data)throw Error('unexpected action '+name);
           return {subject:scope.subject,data};
         },
-        accountDeckSender:()=>async()=>{throw Error('synthetic offline write: keep the durable queue')}
+        accountDeckSender:()=>async input=>{if(input.deckId===C&&fixtureConflict.conflicting)return {subject:input.session.subject,deckId:C,mutationId:input.mutation.id,status:'conflict',revision:fixtureConflict.revision};throw Error('synthetic offline write: keep the durable queue')}
       };
       window.fixture=await connectInstalledAccountSync({enabled:true,account:EvercraftAccount,client,window});
       window.fixtureScope={subject:A,generation:1};
@@ -87,7 +89,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
       await fixture.lifecycle.wake();
       await fixture.mount.refresh();
     };
-    const fixtureArgs={A,D,T,ts,cards:[...names.map((name,index)=>card(name,index)),card('Arcane Signet',3,'side')]};
+    const fixtureArgs={A,D,T,C,ts,cards:[...names.map((name,index)=>card(name,index)),card('Arcane Signet',3,'side')]};
     await page.evaluate(connectFixture,fixtureArgs);
     await page.getByRole('heading',{name:'Private account cloud fixture',exact:true}).waitFor({timeout:30000});
     assert.equal(await page.locator('.library-cover').count(),1);
@@ -199,6 +201,48 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
     await page.getByRole('link',{name:'Library',exact:true}).click();
     await page.getByRole('heading',{name:'Private device migration fixture',exact:true}).waitFor();
+    // Genuine local conflict review in the classic library. The fixture
+    // advances the verified cloud revision after two offline edits.
+    await page.evaluate(async C=>{
+      fixtureConflict.visible=true;await fixture.lifecycle.wake();
+      if(!(await fixture.lifecycle.getCached(C)).content)await fixture.lifecycle.wake();
+      const base=await fixture.lifecycle.getCached(C);
+      await fixture.lifecycle.save(C,base.revision,{...base.content,name:'Earlier local conflict fixture'},{expectedContent:base.content});
+      const current=await fixture.lifecycle.getCached(C);
+      await fixture.lifecycle.save(C,current.revision,{...current.content,name:'Latest local conflict fixture'},{expectedContent:current.content});
+      await fixture.lifecycle.wake();
+      fixtureConflict.name='Newer cloud conflict fixture';fixtureConflict.revision='d'.repeat(64);fixtureConflict.conflicting=true;
+      await fixture.lifecycle.wake();await fixture.lifecycle.wake();await fixture.mount.refresh();
+    },C);
+    const reviewConflict=page.getByRole('button',{name:'Review changes for Latest local conflict fixture',exact:true});
+    await reviewConflict.waitFor();await reviewConflict.click();
+    await page.getByText('Cloud copy: Newer cloud conflict fixture · 0 cards',{exact:true}).waitFor();
+    await page.getByText('Earlier local edit: Earlier local conflict fixture · 0 cards',{exact:true}).waitFor();
+    await page.getByText('Latest local edit: Latest local conflict fixture · 0 cards',{exact:true}).waitFor();
+    await page.getByRole('button',{name:'Cancel',exact:true}).click();
+    assert.equal((await page.evaluate(C=>fixture.lifecycle.getCached(C),C)).state,'conflict');
+    await reviewConflict.click();await page.getByRole('button',{name:'Keep private copies',exact:true}).waitFor();
+    await page.evaluate(()=>{
+      window.fixturePut=IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put=function(row,...rest){
+        if(this.name==='outbox'&&row?.pending?.intent?.snapshot?.name==='Latest local conflict fixture')throw new DOMException('Fixture quota','QuotaExceededError');
+        return fixturePut.call(this,row,...rest);
+      };
+    });
+    await page.getByRole('button',{name:'Keep private copies',exact:true}).click();
+    await page.getByText('Couldn’t save to this device. Try again.',{exact:true}).waitFor();
+    const notCopied=await page.evaluate(C=>fixture.lifecycle.listCached().then(x=>x.decks.filter(r=>r.deckId!==C&&r.content?.name.includes('local conflict fixture')).length),C);
+    assert.equal(notCopied,0);assert.equal((await page.evaluate(C=>fixture.lifecycle.getCached(C),C)).state,'conflict');
+    await page.evaluate(()=>{IDBObjectStore.prototype.put=fixturePut;delete window.fixturePut;});
+    await page.getByRole('button',{name:'Keep private copies',exact:true}).click();
+    await page.getByRole('heading',{name:'Newer cloud conflict fixture',exact:true}).waitFor();
+    const resolved=await page.evaluate(C=>fixture.lifecycle.listCached().then(x=>({source:x.decks.find(r=>r.deckId===C),
+      local:x.decks.filter(r=>r.deckId!==C&&r.content?.name.includes('local conflict fixture'))})),C);
+    assert.equal(resolved.source.content.name,'Newer cloud conflict fixture');
+    assert.equal(resolved.source.revision,'d'.repeat(64));
+    assert.deepEqual(resolved.local.map(x=>x.content.name).sort(),['Earlier local conflict fixture','Latest local conflict fixture']);
+    assert(resolved.local.every(x=>x.state==='queued'&&x.revision===null));
+    assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
     // Unsupported deep links remain isolated; the actual Library tile
     // enters the existing Decklist and captures an immutable scoped edit base.
     await page.evaluate(D=>location.hash='#/analysis/'+D,D);
@@ -291,6 +335,6 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
     await page.evaluate(()=>fixture.close());
     assert.deepEqual(errors,[]);
-    console.log(process.env.BROWSER+': real classic Library/Decklist, scoped create/rename/pin/delete/recover and device-copy consent, durable local save, quota retry, stale CAS, hidden data, sealed guest storage and account withdrawal passed');
+    console.log(process.env.BROWSER+': real classic Library/Decklist, scoped create/rename/pin/delete/recover device-copy consent and explicit conflict recovery, durable local save, quota retry, stale CAS, hidden data, sealed guest storage and account withdrawal passed');
   }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1});

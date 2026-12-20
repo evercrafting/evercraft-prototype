@@ -20752,6 +20752,7 @@ function closeAccountOperation(mounted,op){
   if(!accountOperationActive(mounted,op))return;
   K();op.sheet=null;
   if(op.committing)return; // close never cancels a durable transaction
+  if(op.conflict)mounted.actions.cancelConflict(op.conflict.handle);
   mounted.operation=null;void mounted.actions.refresh();
 }
 function accountOperationSheet(mounted,op,title,body){
@@ -20835,10 +20836,31 @@ async function prepareAccountOperation(mounted,op,kind){
     op.loading=false;accountOperationStatus(op,"Deck unavailable or changed. Close and reopen to try again.");restrictMountedAccountControls();
   }
 }
+async function prepareAccountConflict(mounted,op){
+  op.loading=true;
+  accountOperationSheet(mounted,op,"Review conflicting changes",'<p class="mut">Checking the current cloud copy…</p>');
+  try{
+    const plan=await mounted.actions.prepareConflict(op.id);
+    if(!accountOperationActive(mounted,op)){mounted.actions.cancelConflict(plan.handle);return;}
+    op.conflict=plan;op.loading=false;
+    const cloud=plan.cloud.kind==="deleted"?"Deleted in the cloud. The original will stay deleted.":
+      "Cloud copy: "+plan.cloud.name+" · "+plan.cloud.cardCount+" cards";
+    const local=plan.local.map((item,i)=>'<p class="mut">'+(plan.local.length>1?(i===0?"Earlier local edit: ":"Latest local edit: "):"Local change: ")+
+      o(item.kind==="restore"?"Recovery request":item.name+" · "+item.cardCount+" cards")+'</p>').join("");
+    accountOperationSheet(mounted,op,"Review conflicting changes",'<p>'+o(cloud)+'</p>'+local+
+      (plan.cancelsDeletion?'<p class="mut">Your pending deletion will be canceled.</p>':"")+
+      '<p class="mut">'+(plan.local.length?"Keep each local change as a new private deck or recovery request. The cloud copy is not overwritten.":"Keep the verified cloud state. No deck will be overwritten.")+'</p>'+
+      accountOperationButtons(plan.local.length?"Keep private copies":"Keep cloud state"));
+  }catch{
+    if(!accountOperationActive(mounted,op))return;
+    op.loading=false;accountOperationStatus(op,"Couldn’t verify the cloud copy. Your local changes are unchanged. Close and try again.");
+    restrictMountedAccountControls();
+  }
+}
 async function commitAccountOperation(mounted,op){
   if(!accountOperationActive(mounted,op)||op.loading||op.committing)return;
   const kind=op.kind;
-  if(!["create","rename","pin","delete","recover"].includes(kind))return;
+  if(!["create","rename","pin","delete","recover","conflict"].includes(kind))return;
   const input=op.sheet?.querySelector("[data-account-deck-name]");
   const name=input?.value.trim();
   if((kind==="create"||kind==="rename")&&(!name||name.length>300)){
@@ -20853,6 +20875,7 @@ async function commitAccountOperation(mounted,op){
     }else if(kind==="rename")receipt=await mounted.actions.rename(op.edit.handle,name);
     else if(kind==="pin")receipt=await mounted.actions.pin(op.edit.handle,!op.edit.pinned);
     else if(kind==="delete")receipt=await mounted.actions.remove(op.edit.handle);
+    else if(kind==="conflict")receipt=await mounted.actions.confirmConflict(op.conflict.handle);
     else receipt=await mounted.actions.recover(op.version.handle);
   }catch(error){
     if(!accountOperationActive(mounted,op))return;
@@ -20867,11 +20890,13 @@ async function commitAccountOperation(mounted,op){
   mounted.operation=null;K();
   mounted.message=receipt.state==="conflict"?"Saved on this device · cloud conflict needs review":
     kind==="delete"?"Deletion saved on this device · cloud sync pending":
-    kind==="recover"?"Recovery requested · cloud copy pending":"Saved on this device · cloud sync pending";
+    kind==="recover"?"Recovery requested · cloud copy pending":
+    kind==="conflict"?(receipt.copies.length?"Private changes kept on this device · cloud sync pending":"Cloud state kept · pending deletion canceled"):
+    "Saved on this device · cloud sync pending";
   mountedAccountMessage(mounted.message);
   await mounted.actions.refresh();
   if(mounted.guard()&&!mounted.operation&&!mounted.editor){
-    if(kind!=="recover")confirmSuccess(kind==="delete"?"Deletion saved on this device":"Saved on this device");
+    if(kind!=="recover"&&kind!=="conflict")confirmSuccess(kind==="delete"?"Deletion saved on this device":"Saved on this device");
     // Pending recovery has no completed deck yet; no success notice.
   }
 }
@@ -20883,6 +20908,7 @@ function startAccountOperation(mounted,button,kind){
     accountOperationSheet(mounted,op,"New account deck",'<p class="mut">Preparing new deck…</p>');
     void prepareAccountOperation(mounted,op,"create");
   }else if(kind==="options")accountDeckOptions(mounted,op,button.dataset.dmore);
+  else if(kind==="conflict"){op.id=button.dataset.accountConflict;void prepareAccountConflict(mounted,op);}
   else accountDeletedOptions(mounted,op);
 }
 function handleAccountOperation(mounted,button){
@@ -20918,6 +20944,7 @@ function accountEditorControls(node){
   if(!editor){
     if(node.matches?.("[data-a='newdeck'],[data-account-deleted],a[href='#/settings/account']"))return true;
     if(node.matches?.("[data-dmore]"))return mounted.states.some(row=>row.deckId===node.dataset.dmore&&row.editable);
+    if(node.matches?.("[data-account-conflict]"))return mounted.states.some(row=>row.deckId===node.dataset.accountConflict&&row.state==="conflict");
     const link=node.closest?.("a.dt-hit");
     const id=link?.getAttribute("href")?.match(/^#\/deck\/(.+)$/)?.[1];
     return !!id&&mounted.states.some(row=>row.deckId===id&&row.editable);
@@ -21110,6 +21137,12 @@ function renderMountedAccountLibrary(keep=false){
         item.state==="catalog-unavailable"?"Exact card data unavailable":
         item.state==="delete-pending"?"Deletion saved on this device · cloud sync pending":
         item.state==="queued"?"Saved on this device · cloud sync pending":"Sync not yet verified");
+      if(item.state==="conflict"){
+        const button=document.createElement("button");button.type="button";button.className="btn ec-action ec-action--secondary";
+        button.dataset.accountConflict=item.deckId;button.textContent="Review changes";
+        button.setAttribute("aria-label","Review changes for "+(item.summary?.name||"deck"));
+        row.append(document.createTextNode(" "),button);
+      }
       main.append(row);
     }
     restrictMountedAccountControls();
@@ -21171,6 +21204,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
           else if(target.matches("[data-a='newdeck']")){stop();startAccountOperation(mounted,target,"create");}
           else if(target.matches("[data-dmore]")){stop();startAccountOperation(mounted,target,"options");}
           else if(target.matches("[data-account-deleted]")){stop();startAccountOperation(mounted,target,"deleted");}
+          else if(target.matches("[data-account-conflict]")){stop();startAccountOperation(mounted,target,"conflict");}
         }
         return;
       }
@@ -21215,6 +21249,8 @@ window.EvercraftAccountSyncPorts=Object.freeze({
       withdraw(){
         if(!accountShellDocument)return;
         observer?.disconnect();
+        const op=accountShellDocument.operation;
+        if(op?.conflict)accountShellDocument.actions.cancelConflict(op.conflict.handle);
         accountShellDocument.state="retired";accountShellDocument.settings=false;accountShellDocument.states=[];accountShellDocument.editor=null;accountShellDocument.operation=null;
         accountShellDocument.message="";accountShellDocument.savedMessage="";
         clearMountedAccountState();renderMountedAccountLibrary();

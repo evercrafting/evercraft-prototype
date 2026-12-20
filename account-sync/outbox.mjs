@@ -40,8 +40,9 @@ function initial(subject,deckId,baseRevision) {
 function validKey(subject,deckId) {
   if (!uuid(subject) || !uuid(deckId)) throw Error('Invalid account deck key');
 }
-// Real persistent IDB backend. One read/write transaction per deck, safe across
-// tabs. A transaction abort never acknowledges a change to the caller.
+// Real persistent IDB backend. Normal edits use one record; explicit conflict
+// recovery can atomically replace the source and create at most two new copies.
+// A transaction abort never acknowledges a partial change.
 export function openAccountOutbox(indexedDB, name='evercraft-account-sync-v1') {
   if (!indexedDB || typeof indexedDB.open !== 'function') return Promise.reject(Error('Durable sync storage unavailable'));
   return new Promise((resolve,reject)=>{
@@ -78,6 +79,33 @@ export function openAccountOutbox(indexedDB, name='evercraft-account-sync-v1') {
             };
           });
         },
+        changeMany(subject,deckIds,mutate){
+          if(!Array.isArray(deckIds)||deckIds.length<1||deckIds.length>3||
+             new Set(deckIds).size!==deckIds.length)throw Error('Invalid conflict transaction');
+          for(const id of deckIds)validKey(subject,id);
+          return new Promise((resolve,reject)=>{
+            const tx=db.transaction('outbox','readwrite'),store=tx.objectStore('outbox');
+            let value,failure,left=deckIds.length;
+            const rows=new Array(left);
+            tx.oncomplete=()=>resolve(value);
+            tx.onabort=()=>reject(failure||tx.error||Error('Sync storage transaction aborted'));
+            deckIds.forEach((id,i)=>{
+              const read=store.get([subject,id]);
+              read.onsuccess=()=>{
+                rows[i]=read.result??null;
+                if(--left!==0)return;
+                try{
+                  const next=mutate(rows);
+                  if(!Array.isArray(next)||next.length!==deckIds.length||
+                     !next.every((row,j)=>row?.subject===subject&&row.deckId===deckIds[j]))
+                    throw Error('Invalid outbox scope');
+                  value=clone(next);
+                  for(const row of next)store.put(row);
+                }catch(e){failure=e;tx.abort();}
+              };
+            });
+          });
+        },
         read(subject,deckId){
           validKey(subject,deckId);
           return new Promise((resolve,reject)=>{
@@ -103,7 +131,7 @@ export function openAccountOutbox(indexedDB, name='evercraft-account-sync-v1') {
     };
   });
 }
-export function createAccountOutbox({storage,currentSession,send,newId=()=>crypto.randomUUID()}) {
+export function createAccountOutbox({storage,currentSession,send,readConflictDeck,newId=()=>crypto.randomUUID()}) {
   function capture(){return checkedSession(currentSession());}
   function same(s){return sessionEqual(s,currentSession());}
   function fence(s){if(!same(s))throw Error('Account changed');}
@@ -165,6 +193,90 @@ export function createAccountOutbox({storage,currentSession,send,newId=()=>crypt
     });
     fence(s);return {existing,record:row};
   }
+  // Explicit, lossless conflict recovery. Keep the current cloud deck (or
+  // confirmed tombstone) untouched, save every distinct unsent local payload
+  // as a fresh private deck, and acknowledge only one atomic local commit.
+  // No blind rebasing, force overwrite, automatic deletion, or owner input.
+  const conflictPlans=new WeakMap();
+  async function prepareConflict(deckId){
+    const s=capture();validKey(s.subject,deckId);
+    if(typeof storage.changeMany!=='function'||typeof readConflictDeck!=='function')throw Error('Conflict recovery unavailable');
+    const row=await storage.read(s.subject,deckId);fence(s);
+    if(row?.subject!==s.subject||row.deckId!==deckId||!row.conflict||!row.pending||
+       !rev(row.conflict.revision)||row.conflict.revision===null||!uuid(row.pending.id)||!rev(row.pending.baseRevision)||
+       row.pending.baseRevision!==row.revision)throw Error('No current deck conflict');
+    const original=clone(row);
+    const pending=checkedIntent(row.pending.intent,deckId);
+    const waiting=row.next?checkedIntent(row.next,deckId):null;
+    if(waiting?.kind==='restore'||pending.kind==='restore'&&waiting||pending.kind==='delete'&&waiting)
+      throw Error('Invalid pending conflict');
+    const local=[];
+    for(const intent of [pending,waiting].filter(Boolean)){
+      if(intent.kind==='delete')continue;
+      if(!local.some(other=>canonicalContentEqual(other,intent)))local.push(intent);
+    }
+    const remote=await readConflictDeck(deckId);fence(s);
+    if(!sessionEqual(remote,s)||remote.deckId!==deckId)throw Error('Unverified conflict read');
+    const tombstone=original.remoteTombstone;
+    let cloud,source;
+    if(tombstone){
+      if(tombstone.deck_id!==deckId||!rev(tombstone.revision)||tombstone.revision===null||
+         !Number.isFinite(Date.parse(tombstone.deleted_at))||remote.snapshot!==null)throw Error('Cloud deletion not verified');
+      cloud={kind:'deleted',revision:tombstone.revision};
+      source={...original,revision:tombstone.revision};
+    }else{
+      // A null read is not evidence of deletion. No source state is changed.
+      if(!remote.snapshot)throw Error('Cloud copy unavailable; try again when connected');
+      const content=contentFromAccountSnapshot(remote.snapshot,deckId);
+      if(!Number.isFinite(Date.parse(remote.snapshot.deck.updated_at)))throw Error('Invalid cloud copy');
+      cloud={kind:'deck',revision:remote.snapshot.revision,name:content.name,cardCount:content.cards.reduce((n,c)=>n+c.qty,0)};
+      source={...original,revision:remote.snapshot.revision,cachedSnapshot:clone(remote.snapshot),
+        summary:{id:deckId,name:content.name,updated_at:remote.snapshot.deck.updated_at}};
+    }
+    Object.assign(source,{pending:null,next:null,conflict:null,lastApplied:null,readTicket:null,remoteKnown:true,readUnavailable:false});
+    // Preserve history content but use fresh version IDs: the server's
+    // canonical version primary key is globally unique, including across decks.
+    const used=new Set([deckId,original.pending.id]);
+    for(const intent of local)if(intent.kind==='save')for(const version of intent.snapshot.versions)used.add(version.id);
+    for(const version of remote.snapshot?.versions??[])used.add(version.id);
+    function fresh(){const id=newId();if(!uuid(id)||used.has(id))throw Error('Invalid conflict copy ID');used.add(id);return id;}
+    const copies=local.map(intent=>{
+      const id=fresh();
+      let payload=intent;
+      if(intent.kind==='save'){
+        const content=intent.snapshot;
+        payload=checkedIntent({kind:'save',snapshot:{...content,
+          cards:content.cards.map(card=>({...card,deck_id:id})),
+          versions:content.versions.map(version=>({...version,deck_id:id,id:fresh()}))}},id);
+      }else if(intent.sourceDeckId===id)throw Error('Invalid recovery target');
+      return {...initial(s.subject,id,null),pending:mutation(fresh(),null,payload)};
+    });
+    const handle=Object.freeze({});
+    conflictPlans.set(handle,{s,deckId,original,source,copies,busy:false});
+    return {handle,cloud:clone(cloud),local:local.map(intent=>intent.kind==='restore'?{kind:'restore'}:
+      {kind:'save',name:intent.snapshot.name,cardCount:intent.snapshot.cards.reduce((n,c)=>n+c.qty,0)}),
+      cancelsDeletion:pending.kind==='delete'||waiting?.kind==='delete'};
+  }
+  async function confirmConflict(handle,choice){
+    const plan=conflictPlans.get(handle);
+    if(!plan||plan.busy||choice!=='preserve-private-copies')throw Error('Review conflict before confirming');
+    const {s,deckId,original,source,copies}=plan;fence(s);
+    plan.busy=true;
+    try{
+      const committed=await storage.changeMany(s.subject,[deckId,...copies.map(c=>c.deckId)],rows=>{
+        fence(s);
+        if(!canonicalContentEqual(rows[0],original)||rows.slice(1).some(row=>row!==null))
+          throw Error('Conflict changed; review the latest copies');
+        return [clone(source),...clone(copies)];
+      });
+      // Local transaction completion is the only acknowledgement. A
+      // cloud delivery can follow, never a source-deck force overwrite.
+      conflictPlans.delete(handle);
+      fence(s);
+      return {state:'resolved-locally',deckId,copies:committed.slice(1).map(c=>c.deckId)};
+    }finally{plan.busy=false;}
+  }
+  function cancelConflict(handle){const plan=conflictPlans.get(handle);if(plan&&!plan.busy)conflictPlans.delete(handle);}
   async function flush(deckId) {
     const s=capture();validKey(s.subject,deckId);
     const row=await storage.read(s.subject,deckId);
@@ -222,5 +334,5 @@ export function createAccountOutbox({storage,currentSession,send,newId=()=>crypt
     }
     return {state:'checked',results};
   }
-  return {enqueue,enqueueGuestCopy,flush,flushAll};
+  return {enqueue,enqueueGuestCopy,prepareConflict,confirmConflict,cancelConflict,flush,flushAll};
 }
