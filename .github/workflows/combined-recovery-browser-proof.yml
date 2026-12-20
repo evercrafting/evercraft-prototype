@@ -1,0 +1,84 @@
+# Exact synthetic enabled candidate browser/rollback proof; no credentials, deployment or production requests.
+name: Status polish exact browser and rollback acceptance
+on:
+  push:
+    branches: [qa/status-polish-proof]
+permissions:
+  contents: read
+jobs:
+  browser-status-enabled:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3fb98d4ac2ac70446d94998eff83d3451817b987
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: proof
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 5342f024329f6385be8a1049a449a1dff1ea745c
+          path: baseline
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ce0d383e980c7600fb2a55a26e2f55676bbd615e
+          path: rollback-proof
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact combined runtime source
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD)" = "3fb98d4ac2ac70446d94998eff83d3451817b987"
+          test "$(git -C candidate rev-parse HEAD^{tree})" = "3499d0e54cb937d98945ee4dfbe3fb38efeb2ad9"
+          test -z "$(git -C candidate status --porcelain)"
+          (cd candidate && node scripts/update-shell-integrity.cjs --check && node --test tests/presence-controls-polish.test.mjs tests/status-checked-lifecycle.test.mjs tests/status-social-handoff.test.cjs tests/group-dm-transport.test.mjs tests/group-dm-pages-client.test.mjs)
+          test -z "$(git -C candidate status --porcelain)"
+      - name: Install pinned browser
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/recovery-browser" --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/recovery-browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Verify synthetic signed-in enabled Status across actual exact candidate
+        working-directory: candidate
+        env:
+          EVERCRAFT_NOTIFY_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/recovery-browser/node_modules/playwright"
+          node tests/combined-status-enabled.browser.cjs
+      - name: Package and verify exact immutable baseline and Status candidate
+        run: |
+          set -euo pipefail
+          prior=5342f024329f6385be8a1049a449a1dff1ea745c
+          candidate=3fb98d4ac2ac70446d94998eff83d3451817b987
+          test "$(git -C baseline rev-parse HEAD)" = "$prior"
+          test "$(git -C rollback-proof rev-parse HEAD)" = "ce0d383e980c7600fb2a55a26e2f55676bbd615e"
+          python3 rollback-proof/.github/release/artifact.py pack baseline "$prior" "$RUNNER_TEMP/ec-prior-package" --role prior | tee "$RUNNER_TEMP/ec-prior-receipt.json"
+          python3 rollback-proof/.github/release/artifact.py pack candidate "$candidate" "$RUNNER_TEMP/ec-next-package" | tee "$RUNNER_TEMP/ec-next-receipt.json"
+          prior_manifest=$(jq -er .manifest_sha256 "$RUNNER_TEMP/ec-prior-receipt.json")
+          candidate_manifest=$(jq -er .manifest_sha256 "$RUNNER_TEMP/ec-next-receipt.json")
+          python3 rollback-proof/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-prior-package" "$prior" "$prior_manifest" "$RUNNER_TEMP/ec-prior" --role prior
+          python3 rollback-proof/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-next-package" "$candidate" "$candidate_manifest" "$RUNNER_TEMP/ec-next"
+      - name: Reject corrupted Status shell, promote verified artifact, restore exact prior
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/recovery-browser/node_modules/playwright"
+          export EC_RECOVERY_PRIOR_ROOT="$RUNNER_TEMP/ec-prior"
+          export EC_RECOVERY_NEXT_ROOT="$RUNNER_TEMP/ec-next"
+          node rollback-proof/tests/installed-shell-recovery.browser.cjs
