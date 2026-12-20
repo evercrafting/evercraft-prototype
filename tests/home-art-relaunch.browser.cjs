@@ -16,7 +16,7 @@ async function instrument(context){
   await useLocalLibrary(context,"Launch Fixture",{decks:{launch:deck},profile:{name:"Launch Fixture"}});
   await context.addInitScript(()=>{
     Object.defineProperty(navigator,"standalone",{configurable:true,value:true});
-    sessionStorage.setItem("evercraft:home-greeting:v1", JSON.stringify("namedMorning:0"));
+    sessionStorage.setItem("evercraft:home-greeting:v2", JSON.stringify("morning:0"));
     localStorage.setItem("evercraft:installed-pilot:v1:local-use","1");
     window.qaMotion=[];window.qaShifts=[];window.qaLifecycleHidden=false;
     const hidden=Object.getOwnPropertyDescriptor(Document.prototype,"hidden").get;

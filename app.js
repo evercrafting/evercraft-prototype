@@ -4080,34 +4080,42 @@ function Mn(){
   }
   return latest;
 }function ca(e,t){t=t||{};var n=Rt(e),art=deckCommanderCoverPresentation(e),cover=art?.source,priority=t.lead?"high":t.priority||"",a=qs(e),r=ue(e),s=Ht(e),valuation=deckCoverState(e),i=valuation.count,l=h.pins.indexOf(e.id)>-1,c=e.kind!=="showcase"&&!valuation.complete,u=e.kind==="showcase"?[e.cmdName||""]:Ae(e),d=e.kind==="showcase"?e.ci:Ft((e.cmd||[]).map(ee).filter(Boolean)),f=e.kind==="showcase"?"":"#/deck/"+e.id,p=r&&s!=="invalid"?r.bracket:"\u2014",y=r&&s!=="invalid"?r.score.toFixed(1):"\u2014",v=r&&r.from==="sample"||!r&&e.kind!=="showcase",g=c?'<span class="chip draft"><b class="n">'+i+"</b> / 100 \xB7 Draft</span>":(s==="current"&&r?'<span class="chip"><b class="n">'+p+'</b> Bracket</span><span class="chip"><b class="n">'+y+'</b> EverCraft Score</span>':"")+(valuation.complete?deckCoverPriceChip(e):'<span class="chip"><b class="n">'+i+"</b> cards</span>");return'<div class="dtile'+(t.lead?" live":"")+(t.resume?" home-resume-tile":"")+(t.library?" library-cover":"")+'" style="'+Ja({col:a})+'" id="dt-'+o(e.id)+'">'+(f?'<a class="dt-hit" href="'+f+'" aria-label="Open '+o(e.name)+'"></a>':'<button class="dt-hit" data-a="other" aria-label="Open '+o(e.name)+'"></button>')+decorativeDeckImage(e,art,"tile",{priority:t.lead||priority==="high"})+'<div class="sh"></div>'+'<div class="dt-txt">'+deckCommanderLabel(u,d)+"<h2>"+o(e.name)+'</h2><div class="dt-meta">'+g+'</div></div>'+(u.length&&e.kind!=="showcase"?'<p class="dt-cr" data-commander-cover-caption>'+commanderCoverCaption(art,e)+'</p>':"")+'<div class="dt-flags">'+(t.lastOpened?'<span class="lo-tag">Last opened</span>':"")+(l?'<span class="pin-tag" aria-label="Pinned">'+m.pin+"</span>":"")+'</div><button class="dt-more ib" data-dmore="'+o(e.id)+'" aria-label="More for '+o(e.name)+'">'+m.more+"</button></div>"}function pc(e,opener){var t=h.decks[e],n=h.pins.indexOf(e)>-1,a=t.kind!=="showcase";le('<div class="pk-head"><div><h3>'+o(t.name)+'</h3><small>Deck options</small></div><button type="button" class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><div class="dmore"><button class="printbtn" data-a="pin" data-id="'+o(e)+'">'+m.pin+"<span><b>"+(n?"Unpin":"Pin to top")+"</b><small>"+(n?"Returns to its sorted place":"Keeps it at the top of Decks")+"</small></span></button>"+(a?'<a class="printbtn" href="#/deck/'+o(e)+'">'+m.over+"<span><b>Open deck</b><small>Overview</small></span>"+m.next+'</a><button class="printbtn" data-a="export" data-id="'+o(e)+'">'+m.share+'<span><b>Export decklist</b><small>Export as plain text</small></span></button><button class="printbtn" data-a="rename" data-id="'+o(e)+'">'+m.pencil+'<span><b>Rename deck</b><small>Updates the name everywhere this deck appears</small></span></button><button class="printbtn" data-a="sharedeck" data-id="'+o(e)+'">'+m.link+'<span><b>Share deck</b><small>Create a read-only link</small></span></button><button class="printbtn" data-a="vis" data-id="'+o(e)+'">'+m.eye+"<span><b>Visibility</b><small>"+o(kc(t))+'</small></span></button><div class="menu-div" role="separator"></div><button class="printbtn danger" data-a="deldeck" data-id="'+o(e)+'">'+m.trash+"<span><b>Delete deck</b><small>Removes it everywhere and revokes its links</small></span></button>":"")+"</div>","deck-options-sheet",{returnFocus:opener,motion:"notifications-compact"})}
-/* Home greeting copy is local and deliberately short. Keep IDs append-only
-   within each group so a stored selection remains valid after an update. */
+/* One approved, session-stable salutation. v2 intentionally never reads
+   legacy copy IDs as display text: they previously selected retired phrases. */
 const homeGreetingGroups={
-  morning:["Good morning","Morning at the table","A quiet start","A fresh page","The day is yours","An opening hand","Early at the table","A new draw"],
-  afternoon:["Good afternoon","A little time to brew","Back at the table","Room for a new idea","Between rounds","An open afternoon","Time to tinker","A moment for a deck"],
-  evening:["Good evening","The table is open","An evening to brew","Room for one more game","The night is yours","Back for another round","A quiet evening","The next hand awaits"],
-  late:["Still at the table","After hours","A late-night brew","A quiet turn","One last look","The midnight table","A quiet hour","Late at the table"],
-  first:["Welcome to EverCraft","The table is yours","Make yourself at home","A place to build","Every deck starts here","Your seat is ready"],
-  returning:["Welcome back","Good to see you","Pick up where you left","Back for another game","Your next turn","A familiar table","Ready when you are","Your decks await"],
-  namedMorning:["Morning,","Good morning,"],
-  namedAfternoon:["Afternoon,","Good afternoon,"],
-  namedEvening:["Evening,","Good evening,"],
-  namedLate:["Welcome back,","Good to see you,","After hours,"]
+  morning:["Good morning"],
+  afternoon:["Good afternoon"],
+  evening:["Good evening"],
+  returning:["Welcome back","Good to see you","Great to see you"],
+  first:["Welcome to EverCraft"]
 };
-const homeGreetingKey="evercraft:home-greeting:v1";
+const homeGreetingKey="evercraft:home-greeting:v2";
+const homeGreetingLegacyKeys=["evercraft:home-greeting:v1","evercraft:home-greeting:v1:signed-in"];
 const homeGreetingLine=id=>{
   if(typeof id!=="string"||id.length>40)return "";
   const match=/^([a-zA-Z]+):(\d{1,2})$/.exec(id);
   return match&&Object.hasOwn(homeGreetingGroups,match[1])?homeGreetingGroups[match[1]][Number(match[2])]||"":"";
 };
 const homeGreetingBand=hour=>hour>=5&&hour<12?"morning":hour>=12&&hour<17?"afternoon":hour>=17&&hour<22?"evening":"late";
-const homeNamedGreetingKey=homeGreetingKey+":signed-in";
-let homeGreetingSelected="",homeNamedGreetingSelected="";
+let homeGreetingSelected="";
 function homeGreetingStoreRead(type,key=homeGreetingKey){
   try{return JSON.parse(window[type].getItem(key))}catch{return null}
 }
 function homeGreetingStoreWrite(type,value,key=homeGreetingKey){
   try{window[type].setItem(key,JSON.stringify(value))}catch{}
+}
+function retireHomeGreetingCache(){
+  // Retain only the fact of a prior visit, never the legacy copy or any name.
+  let visited=false;
+  const legacyId=id=>typeof id==="string"&&/^(morning|afternoon|evening|late|first|returning|namedMorning|namedAfternoon|namedEvening|namedLate):[0-7]$/.test(id);
+  for(const type of ["localStorage","sessionStorage"]){
+    for(const key of homeGreetingLegacyKeys){
+      const value=homeGreetingStoreRead(type,key);
+      if(legacyId(value)||(Array.isArray(value)&&value.some(legacyId)))visited=true;
+      try{window[type].removeItem(key)}catch{}
+    }
+  }
+  return visited;
 }
 function homeGreetingDisplayName(){
   // A local profile can still belong to a previous account. Use only the
@@ -4117,20 +4125,26 @@ function homeGreetingDisplayName(){
   const name=account.name.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g," ").trim();
   return name==="Player"?"":Array.from(name).slice(0,80).join("");
 }
-function chooseHomeGreeting(key,groups){
-  const existing=homeGreetingStoreRead("sessionStorage",key);
+function chooseHomeGreeting(){
+  const visited=retireHomeGreetingCache();
+  const existing=homeGreetingStoreRead("sessionStorage");
   if(homeGreetingLine(existing))return existing;
-  const stored=homeGreetingStoreRead("localStorage",key);
-  // Store only three copy IDs across sessions, never names or visit counts.
+  const stored=homeGreetingStoreRead("localStorage");
+  // Store only up to three approved copy IDs, never names or visit counts.
   const recent=Array.isArray(stored)?stored.filter(homeGreetingLine).slice(0,3):[];
-  const band=homeGreetingBand(new Date().getHours());
-  const options=groups(band,recent);
-  const ids=([group,count])=>homeGreetingGroups[group].slice(0,count).map((_,i)=>group+":"+i);
-  const choices=options.flatMap(ids),fresh=choices.filter(id=>!recent.includes(id));
-  const available=fresh.length?fresh:choices;
-  const id=available[Math.floor(Math.random()*available.length)]||"returning:0";
-  homeGreetingStoreWrite("sessionStorage",id,key);
-  homeGreetingStoreWrite("localStorage",[id,...recent].slice(0,3),key);
+  const hasDeck=Object.values(h.decks).some(homeOwnedDeck);
+  const signedIn=window.EvercraftAccount?.snapshot?.()?.state==="signed-in";
+  let id="first:0";
+  if(visited||recent.length||hasDeck||signedIn){
+    const band=homeGreetingBand(new Date().getHours());
+    const neutral=homeGreetingGroups.returning.map((_,i)=>"returning:"+i);
+    const choices=band==="late"?neutral:[band+":0",...neutral];
+    const fresh=choices.filter(candidate=>!recent.includes(candidate));
+    const available=fresh.length?fresh:choices;
+    id=available[Math.floor(Math.random()*available.length)]||"returning:0";
+  }
+  homeGreetingStoreWrite("sessionStorage",id);
+  homeGreetingStoreWrite("localStorage",[id,...recent].slice(0,3));
   return id;
 }
 function homeOwnedDeck(deck){
@@ -4140,20 +4154,9 @@ function homeOwnedDeck(deck){
   return commanderAdoptedDeck(deck);
 }
 function homeGreetingForSession(){
+  homeGreetingSelected||=chooseHomeGreeting();
   const name=homeGreetingDisplayName();
-  if(name){
-    homeNamedGreetingSelected||=chooseHomeGreeting(homeNamedGreetingKey,band=>{
-      const named="named"+band[0].toUpperCase()+band.slice(1);
-      return [[named],["returning",2]];
-    });
-    return {text:homeGreetingLine(homeNamedGreetingSelected).replace(/,?$/,","),name};
-  }
-  homeGreetingSelected||=chooseHomeGreeting(homeGreetingKey,(band,recent)=>{
-    const hasDeck=Object.values(h.decks).some(homeOwnedDeck);
-    const roll=Math.random();
-    return [[!recent.length&&!hasDeck?"first":roll>=.82?"returning":band]];
-  });
-  return {text:homeGreetingLine(homeGreetingSelected).replace(/,$/,""),name:""};
+  return {text:homeGreetingLine(homeGreetingSelected)+(name?",":""),name};
 }
 function updateHomeGreeting(){
   const greeting=document.getElementById("home-greeting-time");
@@ -4389,7 +4392,7 @@ function vc(){
       recent.slice(0,4).map(renderRecentDeck).join("")+'</section>':decks.length?'<a class="link home-all-decks" href="#/decks">All decks '+m.next+"</a>":"")+'<div id="home-new-cards"></div>'+homeDiscoverCommanders()+'<div id="home-coming-soon"></div>'+(Qo()?"":'<p class="instlink"><button class="link" data-a="install">'+m.install+"Install EverCraft on this phone</button></p>")+"</main>";
 }
 function ef(e){var t=Math.round((X()-(e||0))/6e4);if(t<1)return"now";if(t<60)return t+" min";var n=Math.round(t/60);return n<24?n+" h":Math.round(n/24)+" d"}const deckLibraryBatchSize=24;
-var wt={q:"",sort:"opened",limit:deckLibraryBatchSize};
+var wt={q:"",sort:"opened",limit:deckLibraryBatchSize,layout:""};
 let libraryBrowsingGeneration;
 function syncDeckLibraryIdentity(generation=window.EvercraftAccount?.snapshot?.()?.generation??0){
   if(libraryBrowsingGeneration===undefined){libraryBrowsingGeneration=generation;return}
@@ -4412,6 +4415,36 @@ function gc(){
   if(!numericKey)return decks.sort((a,b)=>a.name.localeCompare(b.name)||(a.created||0)-(b.created||0));
   const values=new Map(decks.map(deck=>[deck,numericKey(deck)]));
   return decks.sort((a,b)=>values.get(b)-values.get(a)||(a.created||0)-(b.created||0));
+}
+// A device-sized default, with an explicit in-session choice. Layout is a
+// presentation preference only: changing it never writes deck data or history.
+function deckLibraryLayout(){
+  return wt.layout|| (matchMedia("(min-width: 650px)").matches?"gallery":"list");
+}
+function deckLibraryLayoutControls(layout){
+  return '<div class="library-layout-switch" role="group" aria-label="Deck library layout">'+
+    [["list","List"],["gallery","Gallery"]].map(([value,label])=>'<button type="button" class="ec-action ec-action--icon" data-a="deck-library-layout" data-v="'+value+'" aria-label="'+label+' view" aria-pressed="'+(layout===value)+'">'+directoryIcon(value==="gallery"?"grid":"list")+'</button>').join("")+'</div>';
+}
+function syncDeckLibraryLayout(){
+  const screen=document.querySelector("main.decks-screen[data-library-layout]");
+  if(!screen)return;
+  const mode=deckLibraryLayout();
+  screen.dataset.libraryLayout=mode;
+  screen.querySelectorAll("[data-a=deck-library-layout]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.v===mode)));
+}
+I["deck-library-layout"]=function({v}){
+  if(v!=="list"&&v!=="gallery")return;
+  wt.layout=v;
+  syncDeckLibraryLayout();
+};
+window.addEventListener("resize",()=>{if(!wt.layout)syncDeckLibraryLayout()},{passive:true});
+function deckLibraryResultCount(rows){
+  const total=rows.decks.length,shown=Math.min(total,wt.limit);
+  return shown===total?total+" deck"+(total===1?"":"s"):shown+" of "+total+" decks";
+}
+function syncDeckLibraryResultCount(rows){
+  const count=document.getElementById("library-results-count");
+  if(count)count.textContent=deckLibraryResultCount(rows);
 }
 function deckLibraryRows(){
   const remaining=new Map(gc().map(deck=>[deck.id,deck]));
@@ -4449,6 +4482,7 @@ function renderDeckLibraryResults(){
     Qa(list);
     bindDeckCoverPrices();
   }
+  syncDeckLibraryResultCount(rows);
   const more=document.getElementById("deck-library-more"),next=deckLibraryMore(rows);
   if(more.innerHTML!==next)more.innerHTML=next;
 }
@@ -4459,6 +4493,7 @@ I["deck-library-more"]=function(){
   const list=document.getElementById("dlist");
   list.insertAdjacentHTML("beforeend",kr(rows,start));
   document.getElementById("deck-library-more").innerHTML=deckLibraryMore(rows);
+  syncDeckLibraryResultCount(rows);
   for(const deck of rows.decks.slice(start,wt.limit))Qa(document.getElementById("dt-"+deck.id));
   bindDeckCoverPrices();
   document.getElementById("dt-"+rows.decks[start].id)?.querySelector(".dt-hit,button")?.focus({preventScroll:true});
@@ -4638,17 +4673,17 @@ document.addEventListener("error",event=>{
 },true);
 function bc(){
   syncDeckLibraryIdentity();
-  const rows=deckLibraryRows();
+  const rows=deckLibraryRows(),layout=deckLibraryLayout();
   var options=[["opened","Last opened"],["name","Name"],["price","Price"],["bracket","Bracket"]];
   const title='<h1 id="deck-library-title" class="deck-library-name primary-banner-caption"><span class="deck-library-display-name" data-illustrated-subtitle>'+o(deckLibraryDisplayName())+'</span> <span class="deck-library-label" data-illustrated-title>Library</span></h1>';
-  return ae({})+'<main class="screen decks-screen primary-five">'+primaryArtwork("decks","library-original-art",title)+'<section class="deck-masthead" aria-labelledby="deck-library-title">'+
+  return ae({})+'<main class="screen decks-screen primary-five" data-library-layout="'+layout+'">'+primaryArtwork("decks","library-original-art",title)+'<section class="deck-masthead" aria-labelledby="deck-library-title">'+
     '<div class="deck-masthead-row"><div class="deck-library-count">Decks <span class="n cnt">'+Object.keys(h.decks).length+'</span></div>'+
     '<button class="btn deck-create" data-a="newdeck">'+m.newd+'<span>New Deck</span></button></div>'+
     '<div class="libtools"><label class="search library-search">'+m.search+
     '<span class="vh">Search decks</span><input id="dq" type="search" placeholder="Search decks" value="'+o(wt.q)+'" autocomplete="off" enterkeyhint="search"></label>'+
     '<label class="sortsel">'+m.sort+'<span class="vh">Sort decks</span><select id="dsort">'+options.map(function(option){
       return '<option value="'+option[0]+'"'+(wt.sort===option[0]?' selected':'')+'>'+option[1]+'</option>';
-    }).join("")+'</select></label></div></section>'+
+    }).join("")+'</select></label></div><div class="library-view-row"><span id="library-results-count" aria-live="polite">'+o(deckLibraryResultCount(rows))+'</span>'+deckLibraryLayoutControls(layout)+'</div></section>'+
     '<div id="dlist">'+kr(rows)+'</div><div id="deck-library-more">'+deckLibraryMore(rows)+'</div>'+'</main>';
 }
 function yc(){h.shares=h.shares||{},h.social=h.social||{},(!h.social.friends||!h.social.friends.length)&&(h.social.friends=[{id:"friend-1",name:"Alex Rivera"}]),(!h.social.pods||!h.social.pods.length)&&(h.social.pods=[{id:"pod-a",name:"Pod A",members:[{id:"mem-a",name:"Sam Chen"}]},{id:"pod-b",name:"Pod B",members:[{id:"mem-b",name:"Riley Cole"}]}]),Object.keys(h.decks).forEach(function(e){qe(h.decks[e])})}function qe(e){return e&&(e.visibility||(e.visibility="private"),e.audiences=e.audiences||{friends:!1,pods:[],discover:!1},Array.isArray(e.audiences.pods)||(e.audiences.pods=[]),e.audiences.discover=!1,e)}function oi(e){return(h.social.pods||[]).filter(function(t){return t.id===e})[0]}function dt(e){return Object.keys(h.shares||{}).map(function(t){return h.shares[t]}).filter(function(t){return t&&t.deckId===e&&!t.revoked})}function An(e){qe(e);var t=e.audiences;return!t.friends&&!t.pods.length&&!t.discover&&!dt(e.id).length}function kc(e){return An(e)?"Private \xB7 Only you can view this deck.":wr(e)}function wr(e){qe(e);var t=[],n=e.audiences,a=dt(e.id).length;return n.friends&&t.push("Friends"),(n.pods||[]).forEach(function(r){var s=oi(r);t.push(s?s.name:r)}),!t.length&&a?"A read-only share link is active. The link is the only way others can view this deck.":t.length?t.join(", ")+" can view this deck."+(a?" A read-only share link is also active.":""):"Private \xB7 Only you can view this deck."}function li(e,t){if(e==="owner")return{role:"owner"};if(e==="friend")return{role:"friend",id:(h.social.friends[0]||{}).id};if(e==="pod-a"||e==="pod-b"){var n=oi(e==="pod-a"?"pod-a":"pod-b");return{role:"pod",podId:n&&n.id,memberId:n&&n.members[0]&&n.members[0].id}}return e==="link"?{role:"link",token:t||(dt(ci())[0]||{}).token}:{role:"stranger"}}function ci(){var e=document.querySelector("[data-share-id]");return e&&e.getAttribute("data-share-id")}function di(e,t){if(!e)return!1;if(qe(e),t=t||{role:"owner"},t.role==="owner")return!0;if(t.role==="link"){var n=t.token&&h.shares[t.token];return!!(n&&n.deckId===e.id&&!n.revoked)}return t.role==="friend"?!!e.audiences.friends:t.role==="pod"?(e.audiences.pods||[]).indexOf(t.podId)>-1:!1}function wc(){var e=new Uint8Array(16);if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(e);else for(var t=0;t<16;t++)e[t]=Math.floor(Math.random()*256);return Array.prototype.map.call(e,function(n){return("0"+n.toString(16)).slice(-2)}).join("")}function Cr(e){return location.origin+location.pathname+"#/s/"+e}function ui(e){var t=wc();return h.shares[t]={token:t,deckId:e,revoked:!1,created:X()},P(),t}function Er(e){Object.keys(h.shares||{}).forEach(function(t){h.shares[t]&&h.shares[t].deckId===e&&(h.shares[t].revoked=!0)}),P()}function fi(e){var t=h.decks[e];t&&(qe(t),t.visibility="private",t.audiences={friends:!1,pods:[],discover:!1},Er(e),P())}async function copyDeckShareLink(field,button){
@@ -4693,6 +4728,7 @@ function refreshRenamedDeck(deck) {
   const rows=deckLibraryRows();
   expected.innerHTML = kr(rows);
   document.getElementById("deck-library-more").innerHTML=deckLibraryMore(rows);
+  syncDeckLibraryResultCount(rows);
   var existing = new Map(Array.from(list.children,function(node){
     return [node.id || node.tagName+":"+node.className,node];
   }));

@@ -1,3 +1,14 @@
+## Home greeting refinement — EverCraft 2.0
+
+- Existing greeting catalog and verified profile snapshot only: seven approved phrases, local morning/afternoon/evening bands (5/12/17), neutral late night (22–5), first-use guest welcome. One phrase per browsing session; the live verified name can appear or withdraw with account state. Retire both legacy greeting caches without touching deck/account data or storing names. Preserve existing Home art/animation and shell integrity.
+- Exact focused regression and mobile browser results, protected release and live readback recorded on the scoped follow-up PR.
+
+## EverCraft 2.0 — responsive Library workspace (candidate)
+- Scope: compact illustrated rows by default on phones and two-/three-column gallery at larger breakpoints, optional accessible layout toggle using existing card DOM, unchanged exact artwork sources/credits and full-card fallbacks, long titles fully visible, search/sort/loaded-page state retained; no persistent deck/data/engine/status changes. Pinned single card fills its own desktop row rather than wasting gallery columns. Fixed dynamic-art scroll anchoring and stable art geometry; no history mutations.
+- Slice 1 #677 is LIVE 2da1c8bf: protected gate 50591832534, production verify 50591984556, both normal-origin read-only exact shell and isolated local-deck live navigation proof 50592209497. Existing Explore full-screen cinematic shortcut menu stays per owner clarification.
+- Exact responsive candidate proof 50592036152 passed both Chromium/WebKit all 10 geometry/density + navigation profiles (320/390/820/1280 + installed-style), 20 screenshots reviewed. Final approved-artwork test exposed already-superseded .tools-credits assertion in old base (Home owns legal/credits; no duplicate in Forge). Correct test to retain actual existing identity/credits check, then re-run exact candidate proof and full protected gate. Real physical handset and signed-in proof are distinct.
+- Canonical plan: docs/EVERCRAFT-2-EXPERIENCE.md; maintain release coordination and avoid overlapping artwork, rules/brackets, recovery and Social/Collections owners.
+
 ## EverCraft 2.0 — Decklist quick-add and Settings branding (candidate)
 
 - Scope: inline bounded card-name search, exact-printing draft quick-add and shared preview; preserve advanced Add Cards, Find in Deck, scanner, explicit Save, legality, singleton, protection, Undo and existing navigation. Category rail scrolls with header; filter remains a 44px centered target. Keep artist and rights caption visible in compact header information. Settings About shows runtime digest prefix, release date and copy-only sanitized diagnostics. Legal document body is unchanged; Pages privacy uses the current red mark.
@@ -6,6 +17,7 @@
 - Corrected proof 50593332364: quick-add and Settings pass on both engines at 320/390/920, advanced adder and stats pass Chromium. Existing rail test still waiting for navigation on its implicit sample deck. Use a standalone synthetic built-deck fixture (not a stored user deck) and report route/rail DOM if navigation never appears.
 - Proof 50593646163 identifies the concrete category-test root cause: the deny proxy returned HTTP 403 to its own loopback fixture. Permit only the exact fixture origin, GET, HTTP and 127.0.0.1 port; all other requests and CONNECT remain denied. No production code changes in this correction.
 - Proof 50594072459: Chromium all browser/rollback steps pass; WebKit smooth 320px rail passes, reduced-motion 390px test timed out after two synchronous programmatic scroll operations. Preserve smooth in-flight interruption and test a separate instant-scroll gesture after the reduced-motion jump settles. Exact tree guard had a truncated hash; actual verified tree is 2f7b360023f0fbd82741cffa18cb1c11c466ac9b.
+- Exact candidate 47ce0752 (tree 7b444f44220c96ba6a075d650b1bad668e1effb0), proof 50594442759: both Chromium/WebKit passed every step, including category jumps (reduced-motion and smooth), aligned filter, quick-add and Settings, advanced adder, stats and exact rollback. Two concurrent installed releases #682 and #684 moved main; reconcile without overwriting either release, verify the exact new tree, then use protected release gate.
 - Hosted legal, sign-in and header branding is a separate protected hosted change. No legal policy wording or link destination changes in this slice.
 
 ## EverCraft 2.0 — navigation slice 1: retain Library context (#677)
