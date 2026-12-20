@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: b6508f668f33f743c3c8ae1f96b328dc4565a013
+          ref: a7fb9dfd5242a3abfe41ff6ec5cbbd350ba775cf
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -38,8 +38,8 @@ jobs:
           SURFACE: ${{ matrix.surface }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "b6508f668f33f743c3c8ae1f96b328dc4565a013"
-          test "$(git rev-parse HEAD^{tree})" = "d391bfeef31b7afb58f8135ed5793e04283d6dc8"
+          test "$(git rev-parse HEAD)" = "a7fb9dfd5242a3abfe41ff6ec5cbbd350ba775cf"
+          test "$(git rev-parse HEAD^{tree})" = "046feddef62e8f5bf429351f614bfab4883a2e44"
           node scripts/update-shell-integrity.cjs --check
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
           export EC_PICKER_SHOTS="$RUNNER_TEMP/exact-shots"
@@ -65,7 +65,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: b6508f668f33f743c3c8ae1f96b328dc4565a013
+          ref: a7fb9dfd5242a3abfe41ff6ec5cbbd350ba775cf
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -75,4 +75,6 @@ jobs:
           "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps chromium webkit
       - run: |
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
+          test "$(git rev-parse HEAD)" = "a7fb9dfd5242a3abfe41ff6ec5cbbd350ba775cf"
+          test "$(git rev-parse HEAD^{tree})" = "046feddef62e8f5bf429351f614bfab4883a2e44"
           timeout -k 10s 220s node tests/analysis-composition-polish.browser.cjs
