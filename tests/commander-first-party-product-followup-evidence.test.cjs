@@ -16,17 +16,17 @@ const pages={
   eoe:"https://magic.wizards.com/en/products/edge-of-eternities/card-image-gallery",
   eoc:"https://magic.wizards.com/en/products/edge-of-eternities/card-image-gallery",
 };
-const counts={otc:9,woc:7,drc:5,dft:3,lci:4,blb:6,dsk:6,mh3:7,eoe:9,eoc:6};
-const bindings={otc:19,woc:20,drc:6,dft:6,lci:8,blb:6,dsk:6,mh3:10,eoe:9,eoc:19};
+const counts={otc:5,woc:6,drc:1,dft:2,lci:2,blb:0,dsk:0,mh3:2,eoe:0,eoc:2};
+const bindings={otc:15,woc:18,drc:2,dft:4,lci:6,blb:0,dsk:0,mh3:5,eoe:0,eoc:15};
 const rows=registry.reviewedAssets.filter(row=>
   Object.hasOwn(pages,row.printing.split("/",1)[0])&&
   row.publisherEvidenceKind==="contentful-official-card-image");
 
-test("ten bounded first-party product lanes admit 62 new exact illustrations",()=>{
-  assert.equal(rows.length,62);
-  assert.equal(new Set(rows.map(row=>row.sourcePrintId)).size,62);
-  assert.equal(new Set(rows.map(row=>row.illustrationId)).size,62);
-  assert.equal(new Set(rows.map(row=>row.publisherEntryId)).size,62);
+test("ten bounded first-party product lanes retain 20 artwork-only sources after exact visual correction",()=>{
+  assert.equal(rows.length,20);
+  assert.equal(new Set(rows.map(row=>row.sourcePrintId)).size,20);
+  assert.equal(new Set(rows.map(row=>row.illustrationId)).size,20);
+  assert.equal(new Set(rows.map(row=>row.publisherEntryId)).size,20);
   for(const [code,page] of Object.entries(pages)){
     const query=page+"?cigset="+code.toUpperCase();
     assert.deepEqual(registry.firstPartyBatches[code],{
@@ -61,7 +61,7 @@ test("ten bounded first-party product lanes admit 62 new exact illustrations",()
   }
 });
 
-test("the 62 new sources bind 109 exact-or-identical renditions",()=>{
+test("the 20 retained sources bind 65 exact-or-identical renditions",()=>{
   for(const code of Object.keys(pages)){
     const scoped=rows.filter(row=>row.printing.startsWith(code+"/"));
     const keys=new Set(scoped.map(row=>row.oracleId+":front:"+row.illustrationId));
@@ -69,27 +69,60 @@ test("the 62 new sources bind 109 exact-or-identical renditions",()=>{
   }
 });
 
-test("unpictured companion faces stay full-card-only and scale remains fail-closed",()=>{
+test("previously unpictured companion faces require new exact evidence and scale remains fail-closed",()=>{
   const unpictured=[
-    "ab866ec4-dcb4-47ef-8de1-a369986609c0","2b5df03d-2463-468b-b444-d946eeb1c96d",
-    "80c72839-0fa6-4b5f-83b7-6553ebf09bef","fb1d33b2-9082-4043-8e52-a5c2f3a174ba",
-    "923eb713-c955-4e12-8a8f-df3b4b361487","7aa01ab4-26b0-49dc-8514-b3850d355a21",
-    "66d32d60-4e08-49aa-857f-da92dc7c01d0","95bfd968-5671-46ec-8f06-4becd441aa7c",
-    "8bde5feb-e58a-41e4-bdfd-b302bc5b0f87","bf7a75a5-a21a-44e9-9e42-b3496cbbd307",
-    "36db5cb3-b301-4601-9adc-193f682e2c45","348e0927-1d8f-4723-879d-f7e95ac60c27",
-    "6d97fa12-b4c0-49fe-98fd-dc560f43a79c","79afcfb3-7483-491c-87df-f8ce01c37eb0",
-    "54fb3f4c-44fb-4afe-9fab-204ef98995c3","9096ca18-bfc0-4533-b2d4-56035c3d9348",
-    "f6726c12-d484-4ab7-9d5d-2a1561602d3b","82f6a6c6-2755-4a6b-a9f9-06cae30be4e0",
-    "0dce1a0c-66e9-469b-9d74-7b58fdde8ded","2d7373e7-385f-4887-b1c7-af6d422dd70a",
-    "513fd010-db79-4aa4-8186-776fc3e27750","b7505068-484e-4844-b3dd-89c28f18275d",
-    "48e60dff-8ac0-4e70-a7a8-a177e9e6847b","55cc167d-b701-444b-9eb9-f0ee1bdfa762",
-    "ae580392-9fd1-4f51-aa2b-8fdabb177132","78660bdf-0edb-4fd0-a737-1c95f93cced1",
-    "e8efe72d-3c01-4dd6-b3dd-0382ac09dc52","eea2cdad-529a-499f-8be7-53f939153b7e",
+
+
+
+
+
+
+
+
+
+
+"b7505068-484e-4844-b3dd-89c28f18275d",
+"55cc167d-b701-444b-9eb9-f0ee1bdfa762",
+
+
   ];
+  // Newly verified archival and legacy galleries resolve these prior unknown identities.
+  const newlyResolved={
+  "ab866ec4-dcb4-47ef-8de1-a369986609c0": "onc/1",
+  "2b5df03d-2463-468b-b444-d946eeb1c96d": "onc/2",
+  "80c72839-0fa6-4b5f-83b7-6553ebf09bef": "onc/3",
+  "fb1d33b2-9082-4043-8e52-a5c2f3a174ba": "onc/4",
+  "923eb713-c955-4e12-8a8f-df3b4b361487": "onc/25",
+  "7aa01ab4-26b0-49dc-8514-b3850d355a21": "onc/28",
+  "66d32d60-4e08-49aa-857f-da92dc7c01d0": "onc/1",
+  "95bfd968-5671-46ec-8f06-4becd441aa7c": "onc/2",
+  "8bde5feb-e58a-41e4-bdfd-b302bc5b0f87": "onc/25",
+  "bf7a75a5-a21a-44e9-9e42-b3496cbbd307": "onc/1",
+  "36db5cb3-b301-4601-9adc-193f682e2c45": "onc/2",
+  "348e0927-1d8f-4723-879d-f7e95ac60c27": "onc/3",
+  "6d97fa12-b4c0-49fe-98fd-dc560f43a79c": "onc/4",
+  "79afcfb3-7483-491c-87df-f8ce01c37eb0": "onc/28",
+  "54fb3f4c-44fb-4afe-9fab-204ef98995c3": "brc/26",
+  "9096ca18-bfc0-4533-b2d4-56035c3d9348": "brc/26",
+  "f6726c12-d484-4ab7-9d5d-2a1561602d3b": "brc/89",
+  "82f6a6c6-2755-4a6b-a9f9-06cae30be4e0": "brc/107",
+  "0dce1a0c-66e9-469b-9d74-7b58fdde8ded": "c16/133",
+  "2d7373e7-385f-4887-b1c7-af6d422dd70a": "c16/221",
+  "513fd010-db79-4aa4-8186-776fc3e27750": "brc/170",
+  "48e60dff-8ac0-4e70-a7a8-a177e9e6847b": "dmc/48",
+  "ae580392-9fd1-4f51-aa2b-8fdabb177132": "dmc/48",
+  "78660bdf-0edb-4fd0-a737-1c95f93cced1": "dmc/166",
+  "e8efe72d-3c01-4dd6-b3dd-0382ac09dc52": "dmc/169",
+  "eea2cdad-529a-499f-8be7-53f939153b7e": "dmc/171"
+};
+  for(const [id,source] of Object.entries(newlyResolved)){
+    const row=registry.reviewedAssets.find(r=>r.printing===source);assert(row);
+    assert.equal(catalog.printings[id],row.oracleId+":front:"+row.illustrationId);
+  }
   for(const printing of unpictured) assert.equal(catalog.printings[printing],undefined);
   assert.deepEqual(catalog.coverage,{
-    approvedExact:2372,approvedIdentical:3854,eligiblePrintings:12158,
-    held:3850,missing:60,uniqueIllustrations:6087,unreviewed:2022,
+    approvedExact:2470,approvedIdentical:4045,eligiblePrintings:12158,
+    held:3850,missing:60,uniqueIllustrations:6087,unreviewed:1733,
   });
   const registryBytes=Buffer.from(JSON.stringify(registry));
   const catalogBytes=Buffer.from(JSON.stringify(catalog));
