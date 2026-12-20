@@ -36,6 +36,39 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
   await page.goto(host.base+"?responsive-fixture#/decks");
   const screen=page.locator("main.decks-screen"),first=page.locator("#dlist .library-cover").first(),search=page.getByRole("searchbox",{name:"Search decks"});
   await first.waitFor();await page.locator(".library-original-art img").evaluate(el=>el.decode());await page.evaluate(()=>document.fonts.ready);
+  // Shared tonal chrome: actual computed styles, not just source selectors.
+  const controls=await screen.evaluate(root=>{
+   const inspect=el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();return {fill:s.backgroundColor,stroke:s.borderTopColor,shadow:s.boxShadow,w:r.width,h:r.height,top:r.top,bottom:r.bottom}};
+   const sw=root.querySelector(".library-layout-switch"),search=root.querySelector(".library-search"),sort=root.querySelector(".sortsel"),create=root.querySelector(".deck-create"),mast=root.querySelector(".deck-masthead");
+   return {sw:inspect(sw),states:[...sw.querySelectorAll("button")].map(b=>({pressed:b.getAttribute("aria-pressed"),...inspect(b)})),search:inspect(search),sort:inspect(sort),create:inspect(create),mastBorder:getComputedStyle(mast).borderBottomColor,overflow:mast.scrollWidth>mast.clientWidth+1};
+  });
+  const tonal="rgb(41, 42, 44)",active="rgb(56, 57, 59)",clear="rgba(0, 0, 0, 0)";
+  for(const key of ["sw","search","sort","create"]){
+   assert.equal(controls[key].fill,tonal,key+" uses the approved tonal surface");
+   assert.equal(controls[key].stroke,clear,key+" has no decorative outer stroke");
+   assert(controls[key].h>=44,key+" retains its touch target");
+  }
+  assert.equal(controls.mastBorder,clear);
+  assert(!controls.overflow,JSON.stringify(controls));
+  for(const item of controls.states){
+   assert(item.w>=44&&item.h>=44);
+   assert.equal(item.fill,item.pressed==="true"?active:clear);
+   assert.equal(item.shadow,"none");
+  }
+  assert(Math.abs(controls.search.top-controls.sort.top)<=1&&Math.abs(controls.search.bottom-controls.sort.bottom)<=1,"Search and sort align");
+  await page.getByRole("button",{name:"New Deck",exact:true}).click();
+  const newSheet=page.locator(".sheet.newdeck");
+  await newSheet.waitFor();
+  for(const name of ["Build from scratch","Scan a deck","Import Deck"])await newSheet.getByRole("button",{name:new RegExp(name,"i")}).waitFor();
+  const rows=await newSheet.locator(".create-deck-option").evaluateAll(nodes=>nodes.map(el=>{
+   const r=el.getBoundingClientRect(),s=getComputedStyle(el),icon=el.querySelector(".create-deck-icon svg").getBoundingClientRect();
+   return {fill:s.backgroundColor,stroke:s.borderTopColor,w:r.width,h:r.height,x:r.x,icon:[icon.width,icon.height],overflow:el.scrollWidth>el.clientWidth+1};
+  }));
+  assert.equal(rows.length,3);
+  for(const row of rows){assert.equal(row.fill,tonal);assert.equal(row.stroke,clear);assert(row.h>=58&&!row.overflow);assert.deepEqual(row.icon,[18,18]);assert(Math.abs(row.x-rows[0].x)<=1&&Math.abs(row.w-rows[0].w)<=1);}
+  if(process.env.EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN)await page.screenshot({path:process.env.EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN+"-new-deck.png",scale:"css"});
+  await newSheet.getByRole("button",{name:"Close New Deck"}).click();
+  await newSheet.waitFor({state:"hidden"});
   const defaultMode="gallery";
   assert.equal(await screen.getAttribute("data-library-layout"),defaultMode);
   const initialHistory=await page.evaluate(()=>history.length);

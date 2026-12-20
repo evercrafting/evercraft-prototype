@@ -56,10 +56,10 @@ const editorOnly=process.env.EVERCRAFT_SEARCH_SCOPE==="editor";
     assert.deepEqual([after.fill,after.material],[before.fill,before.material],"Normal focus does not alter the surface's optical treatment");
     const skin=[after.fill,after.material,after.border,after.width,after.radius,after.placeholder];
     assert.deepEqual([after.fill,after.border,after.width,after.radius,...(!editorOnly?[after.placeholder]:[])],
-      ["rgba(16, 18, 20, 0.76)","rgba(255, 255, 255, 0.13)","1px","14px",...(!editorOnly?["rgb(197, 200, 208)"]:[])],
-      "Historical New Releases skin must match across existing search controls");
+      ["rgb(41, 42, 44)","rgba(0, 0, 0, 0)","1px","14px",...(!editorOnly?["rgb(197, 200, 208)"]:[])],
+      "Approved tonal skin must match across existing search controls");
     if(!benchmark)benchmark=skin;
-    else assert.deepEqual(skin,benchmark,"The installed field reuses New Releases' exact historical painted skin");
+    else assert.deepEqual(skin,benchmark,"The installed field reuses the exact shared tonal skin");
     assert(Math.abs(after.inputCenter-after.iconCenter)<1,"Search icon and field share a centerline");
     await page.keyboard.type("Sol");
     assert.equal(await input.inputValue(),"Sol");
@@ -117,7 +117,7 @@ const editorOnly=process.env.EVERCRAFT_SEARCH_SCOPE==="editor";
     const skin=await draw(ref);
     benchmark=[skin.fill,skin.material,skin.border,skin.width,skin.radius,skin.placeholder];
     assert.deepEqual([skin.fill,skin.border,skin.width,skin.radius],
-      ["rgba(16, 18, 20, 0.76)","rgba(255, 255, 255, 0.13)","1px","14px"]);
+      ["rgb(41, 42, 44)","rgba(0, 0, 0, 0)","1px","14px"]);
     assert.equal(await ref.evaluate(el=>getComputedStyle(el.closest(".search")).getPropertyValue("--ec-search-placeholder").trim()),"#c5c8d0");
   } else {
   await visit("#/cards");
