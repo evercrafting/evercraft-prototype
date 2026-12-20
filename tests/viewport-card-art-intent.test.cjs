@@ -1,0 +1,40 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const vm=require("node:vm");
+const source=fs.readFileSync(require("node:path").join(__dirname,"..","app.js"),"utf8");
+const from=source.indexOf("var cardArtObserver=");
+const to=source.indexOf("function enlargedArtwork(",from);
+assert(from>=0&&to>from,"extract the executable production observer");
+
+test("only the displayed thumbnail warms on viewport approach, never distinct enlarged artwork",()=>{
+  const observed=[],unobserved=[],queued=[];
+  let onIntersection,rootMargin;
+  class Observer{
+    constructor(fn,options){onIntersection=fn;rootMargin=options.rootMargin;}
+    observe(img){observed.push(img)}
+    unobserve(img){unobserved.push(img)}
+  }
+  const navigator={connection:{saveData:false}};
+  const warm=vm.runInNewContext(source.slice(from,to)+"\n warmVisibleCardArt",{
+    IntersectionObserver:Observer,navigator,
+    Zn:(urls,priority)=>queued.push({urls:[...urls],priority}),
+    enlargedArtwork:()=>{throw Error("full image without Viewer intent")}
+  });
+  const img={isConnected:true,loading:"lazy",currentSrc:"selected-normal.jpg",dataset:{},
+    closest:()=>null,getAttribute:()=>"displayed-small.jpg"};
+  const beforeDecode={...img,currentSrc:"",dataset:{}};
+  const outside={...img,dataset:{}},gone={...img,isConnected:false,dataset:{}};
+  const root={querySelectorAll:()=>[img,beforeDecode,outside,gone]};
+  warm(root);warm(root);
+  assert.deepEqual(observed,[img,beforeDecode,outside,gone],"bind once");
+  assert.equal(rootMargin,"150% 0px","nearby thumbnails retain the existing approach window");
+  onIntersection([{isIntersecting:true,target:img},{isIntersecting:true,target:beforeDecode},
+    {isIntersecting:false,target:outside},{isIntersecting:true,target:gone}]);
+  assert.deepEqual(queued,[{urls:["selected-normal.jpg"],priority:true},{urls:["displayed-small.jpg"],priority:true}]);
+  assert.deepEqual(unobserved,[img,beforeDecode,gone]);
+  assert.equal(img.loading,"eager");
+  assert.equal(outside.loading,"lazy");
+  navigator.connection.saveData=true;
+  warm({querySelectorAll:()=>{throw Error("must skip optional loading while saving data")}});
+});

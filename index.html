@@ -17,7 +17,7 @@
 <meta property="og:image:alt" content="EverCraft, a Commander deck builder for your playgroup">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://joinevercraft.com/invite/social-v2.jpg">
-<meta name="evercraft-shell-version" content="ec5.0.release-e685900a28a5-deck-viewer-return2-draft-toolbar1-context-adder2-mdfc-breakdown1-decklist-notice1-overview-role-counts1-import-review1-shared-success2-deck-success1-scan-success1-feedback-success1-remove-test-next1-card-quick-sheet1-rec-state1-directory-notice1-floating-control1-stack-success1-retailer-locale1-fit-policy1-export-motion1-deck-options-motion1-presence-checked1">
+<meta name="evercraft-shell-version" content="ec5.0.release-e685900a28a5-deck-viewer-return2-draft-toolbar1-context-adder2-mdfc-breakdown1-decklist-notice1-overview-role-counts1-import-review1-shared-success2-deck-success1-scan-success1-feedback-success1-remove-test-next1-card-quick-sheet1-rec-state1-directory-notice1-floating-control1-stack-success1-retailer-locale1-fit-policy1-export-motion1-deck-options-motion1-decklist-options-scroll1-quick-protect-focus1-role-evidence1-card-actions2-compact-dots1-current-commander1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-card-grid-top-rail1-grid-dot-paint2-cover-reconnect1-exact-illustration1-viewer-intent1-verified-reprints1-commander-art-catalog1-notification-contact1-notify-native-touch2-art-exact-fallback2-portrait-layout1-art-firstparty1-edge1-presence-checked1">
 <meta name="theme-color" content="#101214">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -108,7 +108,7 @@
   "rules-interactions.js?v=6",
   "vendor/lz-string-1.5.0.min.js?v=1",
   "commander-framing.js?v=9",
-  "app.js?v=5.0.release-41c5a03787f4ba66653c162e5b0d42123214eed11c97b2de1ad1f2eb739067d0-diagnostics1-draft-toolbar1-context-adder2-mdfc-breakdown1-overview-role-counts1-import-review1-shared-success2-deck-success1-scan-success1-feedback-success1-remove-test-next1-card-quick-sheet1-rec-state1-floating-control1-stack-success1-retailer-locale1-fit-policy1-export-motion1-deck-options-motion1"
+  "app.js?v=5.0.release-d5e1a2009639945f78aaecf5f2fe1991949b8b71d3322f1b53fb1f3ce5d61958-diagnostics1-draft-toolbar1-context-adder2-mdfc-breakdown1-overview-role-counts1-import-review1-shared-success2-deck-success1-scan-success1-feedback-success1-remove-test-next1-card-quick-sheet1-rec-state1-floating-control1-stack-success1-retailer-locale1-fit-policy1-export-motion1-deck-options-motion1-decklist-options-scroll1-quick-protect-focus1-role-evidence1-card-actions2-compact-dots1-current-commander1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-cover-reconnect1-exact-illustration1-viewer-intent1-verified-reprints1-commander-art-catalog1-notification-contact1-edge670-1"
 ]
 </script>
 <script>
@@ -163,58 +163,8 @@ const ec5ClassicScripts = JSON.parse(document.getElementById("ec5-classic-script
     if (priority) link.fetchPriority = priority;
     document.head.appendChild(link);
   }
-  function warmHomeImage(url) {
-    if (!url) return;
-    var image = new Image();
-    image.fetchPriority = "high";
-    image.src = url;
-    image.decode().catch(function () {});
-  }
-  function preloadDeckArts(state) {
-    var decks = Object.values(state.decks || {}).sort(function (a, b) {
-      return (b.opened || 0) - (a.opened || 0);
-    });
-    var isLibrary = location.hash.startsWith("#/decks");
-    var priorityDecks = decks.filter(function(deck){return !["sample","test","showcase"].includes(deck.kind) && Number.isFinite(deck.opened) && deck.opened>0;}).slice(0,1);
-    if (isLibrary) {
-      priorityDecks = (state.pins || []).map(function (id) { return state.decks[id]; })
-        .filter(Boolean).concat(decks);
-      priorityDecks = Array.from(new Set(priorityDecks)).slice(0, 4);
-    }
-    if (!priorityDecks.length && isLibrary) priorityDecks = [{cmd: ["gandalf-the-white"]}];
-
-    var restricted = navigator.connection && navigator.connection.saveData;
-    var launchTiles;
-    try { launchTiles = JSON.parse(localStorage.getItem("evercraft.launch-tiles.v1") || "{}"); }
-    catch (_) { launchTiles = {}; }
-    priorityDecks.slice(0, restricted ? 1 : priorityDecks.length).forEach(function (deck, index) {
-      var slug = deck.cmd && deck.cmd[0];
-      var printing = deck.pr && deck.pr[slug];
-      var imported = state.cardDB && state.cardDB[slug];
-      var remembered = launchTiles?.[deck.id];
-      if (remembered?.key === tileArtKey(deck, imported)) {
-        preload(remembered.cover, "image", index === 0 ? "high" : "low");
-        if (!isLibrary && index === 0) warmHomeImage(remembered.cover);
-        if (isLibrary && (index === 0 || (index < 3 && !restricted))) {
-          preload(remembered.card, "image", index === 0 ? "high" : "low");
-        }
-        return;
-      }
-      var cover = deck.cover ? deck.cover.art : printing ? printing.art : deck.art;
-      if (!cover && !deck.cover && !printing) {
-        cover = imported && imported.remote && imported.remote.art ||
-          (bundledCommanders[slug] ? "img/" + slug + "-art.webp" : "");
-      }
-      var card = printing && printing.normal ||
-        imported && imported.remote && imported.remote.normal ||
-        (bundledCommanders[slug] ? "img/" + slug + ".webp" : "");
-      preload(tileAsset(cover, true, slug), "image", index === 0 ? "high" : "auto");
-      if (!isLibrary && index === 0) warmHomeImage(tileAsset(cover, true, slug));
-      if (isLibrary && (index === 0 || (index === 1 && !restricted))) {
-        preload(tileAsset(card, false, slug), "image", index === 0 ? "high" : "auto");
-      }
-    });
-  }
+  // User-selected cover URLs are decorative. Their reviewed source is chosen
+  // by the renderer, not by the startup preloader or prior cache metadata.
 
   // The public welcome page's explicit guest link is local-only. It never
   // consumes tokens, sends an account request, or changes the verified session.
@@ -244,9 +194,6 @@ const ec5ClassicScripts = JSON.parse(document.getElementById("ec5-classic-script
         } else preload("img/primary-3x2/"+art+"-888.webp","image","high");
         if (primaryRoute === "cards" || primaryRoute === "new") preload("feed5.json?v=zeta-sale-details1", "fetch", "high");
       }
-      if (!location.hash || /^#\/(home|decks)(?:[/?]|$)/.test(location.hash)) {
-        preloadDeckArts(window.EC5ReadInitialLibrary(localStorage.getItem("ec5")));
-      }
       if (/^#\/cards(?:[/?]|$)/.test(location.hash) && !navigator.connection?.saveData) {
         ["2e781bfd-f8cb-4d20-b977-4359f3a21311", "85177bd7-6c50-48da-b692-ae5fe7bd357c", "b233b117-9369-45c1-80c5-cc857386b6be", "1335d293-3dd2-4f13-bd2c-22181f4528ee"].forEach(function (id) {
           preload("img/upcoming/" + id + ".webp", "image", "low");
@@ -262,7 +209,7 @@ const ec5ClassicScripts = JSON.parse(document.getElementById("ec5-classic-script
 </script>
 <link rel="preload" href="fonts/InterVariable-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/inter.css">
-<link rel="stylesheet" href="styles.css?v=move-notice-dock-20261216-ppv2-explore-chooser2-toast-anchor1-legal-panel1-home-legal1-empty-state1-export-top-toast1-success-pill1-move-help1-decklist-short1-settings-short1-reminder-fit1-picker-actions1-destination-short1-picker-graphite1-deck-creation1-sheet-close1-notifications-motion1-ios-canvas1-profile-media1-stack-actions1-dialog-close1-draft-toolbar1-context-adder2-decklist-notice1-import-review1-shared-success1-deck-success1-card-quick-sheet1-directory-notice1-floating-control1-presence-checked1">
+<link rel="stylesheet" href="styles.css?v=move-notice-dock-20261216-ppv2-explore-chooser2-toast-anchor1-legal-panel1-home-legal1-empty-state1-export-top-toast1-success-pill1-move-help1-decklist-short1-settings-short1-reminder-fit1-picker-actions1-destination-short1-picker-graphite1-deck-creation1-sheet-close1-notifications-motion1-ios-canvas1-profile-media1-stack-actions1-dialog-close1-draft-toolbar1-context-adder2-decklist-notice1-import-review1-shared-success1-deck-success1-card-quick-sheet1-directory-notice1-floating-control1-card-actions2-compact-dots1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-card-grid-top-rail1-grid-dot-paint2-exact-illustration1-exact-card-fallback2-portrait-layout1-presence-checked1">
 <link rel="stylesheet" href="installed-dock-viewport.css?v=4">
 <link rel="stylesheet" href="status-sampler-v1.css">
 <link rel="stylesheet" href="deck-stat-chips.css">

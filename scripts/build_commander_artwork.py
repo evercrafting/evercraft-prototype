@@ -1,0 +1,366 @@
+"""Compile a scoped commander cover manifest from a complete provider stream."""
+import datetime as dt
+import gzip
+import json
+import re
+import unicodedata
+import urllib.parse
+from collections import Counter
+from pathlib import Path
+
+DEFAULT_KIND = "scryfall-default-cards"
+BOOTSTRAP_KIND = "verified-exact-print-audit"
+MAX_MANIFEST_BYTES = 2 * 1024 * 1024
+MAX_COMPRESSED_BYTES = 128 * 1024 * 1024
+MAX_DECOMPRESSED_BYTES = 2 * 1024 * 1024 * 1024
+MAX_LINE_BYTES = 512 * 1024
+MAX_SOURCE_ROWS = 300_000
+MIN_BULK_ROWS = 50_000
+MIN_BULK_ELIGIBLE = 8_000
+UUID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+SHA256 = re.compile(r"[0-9a-f]{64}")
+EXTRAS = {"art_series", "token", "double_faced_token", "emblem", "planar", "scheme", "vanguard"}
+COUNTS = ("eligiblePrintings", "uniqueIllustrations", "approvedExact",
+          "approvedIdentical", "held", "missing", "unreviewed")
+ASSET_FIELDS = {"oracleId", "face", "illustrationId", "url", "artist", "credit", "sha256"}
+
+
+class ArtworkSourceError(ValueError):
+    """An incomplete, ambiguous or untrusted artwork input."""
+
+
+def require(condition, label):
+    if not condition:
+        raise ArtworkSourceError(label)
+
+
+def uid(value):
+    return isinstance(value, str) and UUID.fullmatch(value) is not None
+
+
+def label(value):
+    return isinstance(value, str) and 0 < len(value) <= 180 and value == value.strip() and all(ord(c) >= 32 for c in value)
+
+
+def timestamp(value):
+    try:
+        result = dt.datetime.fromisoformat(value)
+        require(result.utcoffset() is not None, "Unzoned artwork source timestamp")
+        return result.astimezone(dt.timezone.utc)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ArtworkSourceError("Invalid artwork source timestamp") from exc
+
+
+def scryfall_rendition(url, printing, *, allow_provider_stamp=False):
+    if not isinstance(url, str) or len(url) > 240 or not uid(printing):
+        return False
+    base, sep, query = url.partition("?")
+    return re.fullmatch(r"https://cards\.scryfall\.io/(?:art|art_crop)/front/"
+                        + f"{printing[0]}/{printing[1]}/{printing}"
+                        + r"\.(?:jpg|webp)", base) is not None and (
+                            not sep or (allow_provider_stamp and bool(re.fullmatch(r"[0-9]{1,15}", query))))
+
+
+def provider_front_evidence(image_uris, printing):
+    """Accept the current art field and the legacy art_crop spelling as identity evidence only."""
+    if not isinstance(image_uris, dict):
+        return False
+    # During a provider schema transition both may appear. An inconsistent
+    # present field is not evidence for the selected printing. The published
+    # rendition remains the original registry URL, not either incoming URL.
+    renditions = [image_uris[key] for key in ("art", "art_crop") if key in image_uris]
+    return bool(renditions) and all(
+        scryfall_rendition(url, printing, allow_provider_stamp=True) for url in renditions)
+
+
+def provenance(url, host):
+    if not isinstance(url, str) or len(url) > 600 or any(ord(c) < 32 for c in url):
+        return False
+    try:
+        p = urllib.parse.urlsplit(url)
+        return p.scheme == "https" and p.netloc == host and bool(p.path and p.path != "/")
+    except ValueError:
+        return False
+
+
+def slug(name):
+    folded = unicodedata.normalize("NFKD", name.split(" // ", 1)[0]).lower()
+    return re.sub(r"[^a-z0-9]+", "-", folded).strip("-")
+
+
+def asset_key(oracle, illustration):
+    return f"{oracle}:front:{illustration}"
+
+
+def registry_policy(registry):
+    require(isinstance(registry, dict) and type(registry.get("schemaVersion")) is int
+            and registry["schemaVersion"] == 1, "Invalid artwork review registry")
+    reviews = registry.get("reviewedAssets")
+    holds = registry.get("heldExamples", [])
+    held_sets = registry.get("heldSetCodes", [])
+    require(isinstance(reviews, list) and 0 < len(reviews) <= 10_000
+            and isinstance(holds, list) and isinstance(held_sets, list)
+            and all(isinstance(s, str) and re.fullmatch(r"[a-z0-9]{2,8}", s) for s in held_sets)
+            and len(set(held_sets)) == len(held_sets), "Invalid artwork review scope")
+    batches = registry.get("firstPartyBatches", {})
+    require(isinstance(batches, dict) and len(batches) <= 100, "Invalid first-party artwork batches")
+    for code, batch in batches.items():
+        require(re.fullmatch(r"[a-z0-9]{2,8}", code) and code not in held_sets
+                and isinstance(batch, dict) and set(batch) == {"publisherEvidenceUrl", "basis"}
+                and batch["basis"] == "wizards-fan-content-policy"
+                and provenance(batch["publisherEvidenceUrl"], "magic.wizards.com")
+                and re.fullmatch(r"/en/products/[a-z0-9-]+/card-image-gallery",
+                                 urllib.parse.urlsplit(batch["publisherEvidenceUrl"]).path),
+                "Invalid documented first-party artwork batch")
+    by_print, assets, held_ids = {}, {}, set()
+    for entry in holds:
+        require(isinstance(entry, dict) and uid(entry.get("printingId"))
+                and label(entry.get("reason")) and entry["printingId"] not in held_ids,
+                "Invalid explicit artwork hold")
+        held_ids.add(entry["printingId"])
+    for review in reviews:
+        require(isinstance(review, dict), "Invalid artwork review")
+        printing = review.get("sourcePrintId")
+        oracle, illustration = review.get("oracleId"), review.get("illustrationId")
+        url, digest = review.get("sourceUrl"), review.get("sha256")
+        printed = review.get("printing")
+        code = printed.split("/", 1)[0] if isinstance(printed, str) else ""
+        batch = batches.get(code)
+        first_party = (review.get("scope") == "documented-first-party-cover" and batch
+                       and isinstance(printed, str) and re.fullmatch(r"[a-z0-9]{2,8}/[0-9]+", printed)
+                       and review.get("publisherEvidenceUrl") == batch["publisherEvidenceUrl"]
+                       and review.get("sourceRecordUrl") == "https://api.scryfall.com/cards/" + printed
+                       and review.get("copyright") == "© Wizards of the Coast LLC")
+        mime = review.get("contentType")
+        require(uid(printing) and uid(oracle) and uid(illustration)
+                and review.get("face") == "front" and review.get("clean") is True
+                and (review.get("scope") == "existing-public-cover-approved" or first_party)
+                and label(review.get("artist")) and label(review.get("credit"))
+                and label(review.get("copyright")) and review["credit"] == "Art by " + review["artist"]
+                and isinstance(review.get("commanderSlug"), str)
+                and re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", review["commanderSlug"])
+                and scryfall_rendition(url, printing)
+                and isinstance(digest, str) and SHA256.fullmatch(digest)
+                and mime == ("image/webp" if url.endswith(".webp") else "image/jpeg")
+                and provenance(review.get("sourceRecordUrl"), "api.scryfall.com")
+                and provenance(review.get("publisherEvidenceUrl"), "magic.wizards.com")
+                and printing not in by_print and printing not in held_ids,
+                "Invalid approved commander artwork evidence")
+        key = asset_key(oracle, illustration)
+        require(key not in assets, "Ambiguous reviewed artwork identity")
+        by_print[printing] = (key, review["commanderSlug"], printed if first_party else None)
+        assets[key] = {"oracleId": oracle, "face": "front", "illustrationId": illustration,
+                       "url": url, "artist": review["artist"], "credit": review["credit"], "sha256": digest}
+    return by_print, assets, held_ids, set(held_sets)
+
+
+def front(card):
+    faces = card.get("card_faces")
+    if faces is None:
+        return card
+    require(isinstance(faces, list) and faces and all(isinstance(f, dict) for f in faces),
+            "Malformed provider faces")
+    return faces[0]
+
+
+def eligible(card, day):
+    games, layout, legality = card.get("games"), card.get("layout"), card.get("legalities")
+    require(isinstance(games, list) and all(isinstance(x, str) for x in games)
+            and isinstance(layout, str) and type(card.get("digital")) is bool
+            and isinstance(legality, dict), "Malformed provider card eligibility")
+    if ("paper" not in games or card["digital"] or layout in EXTRAS
+            or card.get("oversized") is True or legality.get("commander") != "legal"):
+        return False
+    try:
+        released = dt.date.fromisoformat(card.get("released_at"))
+    except (TypeError, ValueError) as exc:
+        raise ArtworkSourceError("Malformed provider release date") from exc
+    if released > day:
+        return False
+    first = front(card)
+    type_line = str(first.get("type_line") or card.get("type_line") or "").split("//", 1)[0]
+    type_words = re.split(r"[—\n]", type_line, maxsplit=1)[0]
+    rules = re.sub(r"\([^)]*\)", "", str(first.get("oracle_text") or card.get("oracle_text") or ""))
+    return bool(re.search(r"\bLegendary\b.*\bCreature\b", type_words, re.I)
+                or re.search(r"\bLegendary\s+Enchantment\b.*\bBackground\b", type_line, re.I)
+                or re.search(r"^[^.\n]{1,120}\bcan be your commander\.", rules, re.I | re.M)
+                or (re.search(r"\bLegendary\b", type_words, re.I)
+                    and ((re.search(r"\b(?:Vehicle|Spacecraft)\b", type_line, re.I)
+                          and isinstance(first.get("power"), str) and isinstance(first.get("toughness"), str))
+                         or (re.search(r"\bPlaneswalker\b", type_words, re.I)
+                             and re.search(r"isn['’]t on the battlefield, it['’]s a[^.]*creature", rules, re.I)))))
+
+
+def json_input(path):
+    with Path(path).open("rb") as stream:
+        raw = stream.read(MAX_MANIFEST_BYTES + 1)
+    require(len(raw) <= MAX_MANIFEST_BYTES, "Oversized artwork manifest input")
+    try:
+        data = json.loads(raw)
+    except (UnicodeError, ValueError, RecursionError) as exc:
+        raise ArtworkSourceError("Malformed artwork manifest input") from exc
+    require(isinstance(data, dict), "Invalid artwork manifest input")
+    return data
+
+
+def prior_bindings(prior, assets, result, coverage, updated):
+    for earlier in prior:
+        require(type(earlier.get("schema")) is int and earlier["schema"] == 1,
+                "Invalid previous artwork manifest")
+        source, earlier_assets, mappings = (earlier.get(k) for k in ("source", "assets", "printings"))
+        require(isinstance(source, dict) and source.get("kind") in (DEFAULT_KIND, BOOTSTRAP_KIND)
+                and isinstance(earlier_assets, dict) and bool(earlier_assets)
+                and isinstance(mappings, dict) and bool(mappings), "Invalid or newer previous artwork manifest")
+        earlier_time = timestamp(source.get("updatedAt"))
+        require(source["kind"] == BOOTSTRAP_KIND or earlier_time <= updated,
+                "Verified artwork bulk source went backwards")
+        require(all(isinstance(value, dict) and set(value) == ASSET_FIELDS and assets.get(key) == value
+                    for key, value in earlier_assets.items()), "A reviewed existing artwork asset changed")
+        require(all(uid(printing) and isinstance(key, str) and key in earlier_assets and result.get(printing) == key
+                    for printing, key in mappings.items()), "Approved artwork binding missing or changed")
+        if source["kind"] == DEFAULT_KIND:
+            previous = earlier.get("coverage")
+            require(isinstance(previous, dict)
+                    and all(type(previous.get(k)) is int and previous[k] >= 0 for k in COUNTS)
+                    and previous["eligiblePrintings"] <= coverage["eligiblePrintings"],
+                    "Artwork provider eligibility decreased; review source before replacement")
+
+
+class TransferLimit:
+    def __init__(self, stream, length=None):
+        self.stream, self.length, self.bytes_read = stream, length, 0
+
+    def read(self, size=-1):
+        require(0 <= size <= 1024 * 1024, "Unbounded artwork stream request")
+        data = self.stream.read(size)
+        self.bytes_read += len(data)
+        require(self.bytes_read <= MAX_COMPRESSED_BYTES, "Oversized compressed artwork source")
+        return data
+
+
+def iter_jsonl(stream, *, content_length=None):
+    compressed = TransferLimit(stream, content_length)
+    total = 0
+    try:
+        with gzip.GzipFile(fileobj=compressed) as decoded:
+            while raw := decoded.readline(MAX_LINE_BYTES + 1):
+                total += len(raw)
+                require(total <= MAX_DECOMPRESSED_BYTES and len(raw) <= MAX_LINE_BYTES,
+                        "Oversized decompressed artwork record or source")
+                require(raw.endswith(b"\n"), "Incomplete artwork source line")
+                try:
+                    yield json.loads(raw)
+                except (UnicodeError, ValueError, RecursionError) as exc:
+                    raise ArtworkSourceError("Malformed artwork source JSONL") from exc
+    except (EOFError, gzip.BadGzipFile) as exc:
+        raise ArtworkSourceError("Truncated or invalid gzip artwork source") from exc
+    require(content_length is None or compressed.bytes_read == content_length,
+            "Artwork source byte count does not match advertised size")
+
+
+def source_bulk(meta, now):
+    require(isinstance(meta, dict) and meta.get("object") == "bulk_data"
+            and meta.get("type") == "default_cards", "Wrong Scryfall artwork bulk object")
+    updated = timestamp(meta.get("updated_at"))
+    require(now - dt.timedelta(days=3) <= updated <= now + dt.timedelta(hours=1),
+            "Stale or impossible Scryfall artwork bulk timestamp")
+    url = meta.get("jsonl_download_uri")
+    expected = f"https://data.scryfall.io/default-cards/default-cards-{updated.strftime('%Y%m%d%H%M%S')}.jsonl.gz"
+    require(url == expected, "Unexpected Scryfall artwork bulk download URL")
+    return url, updated
+
+
+def provider_full_front(card, face, printing):
+    """Evidence of an intact same-print card, never authority for an art crop."""
+    images = face.get("image_uris")
+    if not images and card.get("layout") in {"adventure", "prepare", "flip"}:
+        # These faces share one printed surface; the provider puts images
+        # on the parent. Transforming/DFC faces remain separate.
+        images = card.get("image_uris")
+    if not isinstance(images, dict):
+        return False
+    prefix = rf"https://cards\.scryfall\.io/(?:normal|large|small|png)/front/{printing[0]}/{printing[1]}/{printing}"
+    return any(isinstance(images.get(kind), str) and
+               re.fullmatch(prefix + r"\.(?:jpg|png|webp)(?:\?\d{1,15})?", images[kind])
+               for kind in ("normal", "large", "small", "png"))
+
+
+def compile_manifest(records, registry, updated, day, *, prior=(), minimum_rows=MIN_BULK_ROWS,
+                     minimum_eligible=MIN_BULK_ELIGIBLE, diagnostics=None):
+    by_print, assets, held_ids, held_sets = registry_policy(registry)
+    seen, illustrations, checked = set(), set(), set()
+    approved, unavailable, counts, gaps = {}, {}, Counter(), Counter()
+    full_fronts = 0
+    for card in records:
+        require(isinstance(card, dict) and card.get("object") == "card" and uid(card.get("id")),
+                "Malformed Scryfall bulk card identity")
+        printing = card["id"]
+        require(printing not in seen and len(seen) < MAX_SOURCE_ROWS, "Duplicate or oversized artwork card roster")
+        seen.add(printing)
+        review = by_print.get(printing)
+        if not eligible(card, day):
+            require(not review, "A reviewed source is no longer an eligible printing")
+            continue
+        counts["eligiblePrintings"] += 1
+        first = front(card)
+        full_fronts += provider_full_front(card, first, printing)
+        oracle, illustration = card.get("oracle_id"), first.get("illustration_id")
+        set_code, lang = card.get("set"), card.get("lang")
+        if uid(illustration):
+            illustrations.add(illustration)
+        if printing in held_ids or isinstance(set_code, str) and set_code in held_sets:
+            require(not review, "Reviewed source is subject to an artwork hold")
+            unavailable[printing] = "held"
+            counts["held"] += 1
+            continue
+        image_uris = first.get("image_uris")
+        problems = []
+        if not uid(oracle):
+            problems.append("oracle")
+        if not isinstance(set_code, str) or not re.fullmatch(r"[a-z0-9_-]{1,24}", set_code):
+            problems.append("set")
+        if not isinstance(lang, str) or not re.fullmatch(r"[a-z0-9_-]{2,12}", lang):
+            problems.append("language")
+        if not uid(illustration):
+            problems.append("illustration")
+        if not provider_front_evidence(image_uris, printing):
+            problems.append("front")
+        if problems:
+            require(not review, "Reviewed artwork source is missing or mismatches exact identity/front evidence")
+            gaps.update(problems)
+            unavailable[printing] = "missing"
+            counts["missing"] += 1
+            continue
+        key = asset_key(oracle, illustration)
+        descriptor = assets.get(key)
+        if review:
+            name = first.get("name") or card.get("name")
+            require(review[0] == key and descriptor and lang == "en" and isinstance(name, str)
+                    and slug(name) == review[1] and first.get("artist") == descriptor["artist"]
+                    and (review[2] is None or (review[2] == f"{set_code}/{card.get('collector_number')}"
+                         and card.get("image_status") == "highres_scan"
+                         and card.get("promo") is False and card.get("reprint") is False)),
+                    "Reviewed source no longer matches exact provider identity or artist")
+            checked.add(printing)
+        if descriptor and first.get("artist") == descriptor["artist"]:
+            approved[printing] = key
+            counts["approvedExact" if review else "approvedIdentical"] += 1
+        else:
+            counts["unreviewed"] += 1
+    if diagnostics is not None:
+        diagnostics.update(sourceRows=len(seen), unusableEvidence=dict(sorted(gaps.items())),
+                           exactFullCardFrontEvidence=full_fronts,
+                           missingFullCardFrontEvidence=counts["eligiblePrintings"] - full_fronts)
+    require(len(seen) >= minimum_rows and counts["eligiblePrintings"] >= minimum_eligible
+            and set(by_print) == checked and bool(approved), "Artwork provider roster incomplete; retain last-good")
+    counts["uniqueIllustrations"] = len(illustrations)
+    coverage = {k: counts[k] for k in COUNTS}
+    require(sum(coverage[k] for k in COUNTS[2:]) == coverage["eligiblePrintings"],
+            "Artwork coverage buckets do not partition eligible printings")
+    prior_bindings(prior, assets, approved, coverage, updated)
+    payload = {"schema": 1, "source": {"kind": DEFAULT_KIND, "updatedAt": updated.isoformat()},
+               "assets": assets, "printings": approved, "coverage": coverage, "unavailable": unavailable}
+    data = (json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
+    require(len(data) <= MAX_MANIFEST_BYTES, "Oversized artwork manifest output")
+    return data
+

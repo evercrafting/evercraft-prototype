@@ -55,7 +55,8 @@ const deck={id:"toolbar",kind:"sample",name:"Draft toolbar QA",cmd:["gandalf-the
         const remove=async()=>{
           await press(page.locator("#g-sol-ring .open"));
           const viewer=page.getByRole("dialog",{name:"Card viewer"});
-          await press(viewer.locator('button[data-a="remove"]'));
+          await page.locator(".viewer [data-a=card-quick-open]").click();
+          await page.locator(".deck-card-actions").getByRole("button",{name:"Remove from deck",exact:true}).click();
           await viewer.waitFor({state:"detached"});
           await bar.waitFor();
         };

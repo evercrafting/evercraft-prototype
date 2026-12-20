@@ -4,8 +4,8 @@ const {join}=require("node:path");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const fixtures=[
-  {key:"gisa",name:"Ghoulcaller Gisa",slug:"ghoulcaller-gisa",id:"909e62fa-4585-495e-812b-5df56af24610",artist:"Miguel Mercado",spec:"gisa-art_crop.jpg",head:[.28,.16,.56,.45]},
-  {key:"gisa-karla",name:"Ghoulcaller Gisa (C14)",slug:"ghoulcaller-gisa-karla",id:"bbd9aba4-6db6-417b-8515-5617f0acdc9b",artist:"Karla Ortiz",spec:"gisa-karla-art_crop.jpg",head:[.49,.067,.66,.32]},
+  {key:"gisa",name:"Ghoulcaller Gisa",slug:"ghoulcaller-gisa-other",id:"909e62fa-4585-495e-812b-5df56af24610",artist:"Miguel Mercado",spec:"gisa-art_crop.jpg",head:[.28,.16,.56,.45]},
+  {key:"gisa-karla",name:"Ghoulcaller Gisa (C14)",slug:"ghoulcaller-gisa",id:"bbd9aba4-6db6-417b-8515-5617f0acdc9b",artist:"Karla Ortiz",spec:"gisa-karla-art_crop.jpg",head:[.49,.067,.66,.32]},
   {key:"kaalia",name:"Kaalia of the Vast",slug:"kaalia-of-the-vast",id:"20094a0c-ea67-4c62-811a-5225f70d41f4",artist:"Abigail Larson",spec:"kaalia-art_crop.jpg",local:"img/tiles/kaalia-larson-cover.webp",head:[.65,.22,.88,.56]},
   {key:"venom",name:"Venom, Evil Unleashed",slug:"venom-evil-unleashed",id:"ab3d51a4-40f0-4606-b5f9-2686c12fd54b",artist:"Jesper Ejsing",spec:"venom-art_crop.jpg",head:[.53,.15,.74,.47]},
   {key:"doom",name:"Doctor Doom",slug:"doctor-doom",id:"08b2c1c8-52cd-4c7d-a15a-4703df31dd14",artist:"Leonardo Vincent (Levinky)",spec:"doom-art_crop.jpg"},
@@ -33,7 +33,7 @@ async function main(){
   const server=await serveHomeScreen(()=>process.cwd());
   const web=process.env.EVERCRAFT_QA_ENGINE==="webkit";
   const browser=await (web?webkit.launch({executablePath:process.env.EVERCRAFT_QA_WEBKIT}):
-    chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
+    chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox","--disable-gpu","--disable-dev-shm-usage"]}));
   try{
     const context=await browser.newContext({...devices[process.env.EVERCRAFT_TEST_DEVICE||(web?"iPhone 13":"Pixel 7")],
       ...(viewportOnly?{deviceScaleFactor:1}:{}),serviceWorkers:"block",reducedMotion:"reduce"});
@@ -93,7 +93,7 @@ async function main(){
         const stale="https://cards.scryfall.io/art_crop/front/9/0/909e62fa-4585-495e-812b-5df56af24610.jpg";
         const art=f.key==="gisa"?"https://cards.scryfall.io/art_crop/front/2/0/20094a0c-ea67-4c62-811a-5225f70d41f4.jpg":f.key==="kaalia"?stale:
           "https://cards.scryfall.io/art_crop/front/"+f.id[0]+"/"+f.id[1]+"/"+f.id+".jpg";
-        state.decks[key]={...seed,name:f.name,id:key,kind:"built",status:"draft",opened:now+90000-i,
+        state.decks[key]={...seed,name:f.name,id:key,kind:"built",status:"draft",opened:now+90000+(f.key==="gisa-karla"?1:-i),
           cmd:[f.slug],cards:{[f.slug]:1},pr:{[f.slug]:{id:f.id,set:"qa",cn:"1",finish:"nonfoil",artist:f.artist,art}},runs:[],cover:null};
         state.cardDB={...state.cardDB,[f.slug]:{s:f.slug,n:f.name,tl:"Legendary Creature",artist:f.artist,
           ci:["B"],legal:"legal",sid:f.id,set:"QA",cn:"1",usd:0}};
@@ -107,201 +107,65 @@ async function main(){
       localStorage.ec5=JSON.stringify(state);
       localStorage.removeItem("evercraft.commander-framing.v7");
     },fixtures);
+    const gisa=fixtures.find(f=>f.key==="gisa-karla");
     await page.goto(server.base+"?framing=1#/home");
-    const home=page.locator("#dt-framing-gisa"+tileImage);
-    await home.waitFor();
-    await home.evaluate(img=>img.decode());
-    assert.match(await home.getAttribute("src"),new RegExp(fixtures[0].id));
-    await page.waitForFunction(selector=>!!document.querySelector(selector)?.style.left,"#dt-framing-gisa"+tileImage);
-    const homePos=await home.evaluate(img=>img.style.left);
-    assert(homePos,"the Home cover applies framing after image decode");
-    const coverage=img=>{
-      const p=img.getBoundingClientRect(),c=img.parentElement.getBoundingClientRect(),e=2;
-      const crop=window.ECCommanderFraming.sourceWindow(img.dataset.commanderFrame,img.naturalWidth,img.naturalHeight)||[0,0,1,1];
-      const rotated=window.ECCommanderFraming.rotation(img.dataset.commanderFrame);
-      const aspect=rotated?img.naturalHeight/img.naturalWidth:img.naturalWidth/img.naturalHeight;
-      const filled=p.left+p.width*crop[0]<=c.left+e&&p.left+p.width*crop[2]>=c.right-e&&
-        p.top+p.height*crop[1]<=c.top+e&&p.top+p.height*crop[3]>=c.bottom-e;
-      return filled&&Math.abs(p.width/p.height-aspect)<.03&&getComputedStyle(img).filter==="none";
-
-    };
-    assert(await home.evaluate(coverage));
-    assert.equal(await page.locator(".commander-art-blend").count(),0,"the selected illustration is never cloned");
-    const recent=page.locator("#recent-framing-nahiri img[data-commander-frame]");
-    if(await recent.count()){
-      await recent.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
-      await page.waitForFunction(()=>!!document.querySelector("#recent-framing-nahiri img")?.style.objectFit);
-      assert.match(await recent.getAttribute("src"),new RegExp(fixtures.find(f=>f.key==="nahiri").id));
-    }
-    await page.evaluate(()=>location.hash="#/decks");
-    await page.locator("#dlist").waitFor();
-    const geometry={};
-    for(const f of fixtures.slice(0,-1).filter(f=>!viewportOnly||["gisa","gisa-karla","kaalia","gandalf","doom-promo","sephiroth","nahiri","skith","venom","venom-black","dragon","gitrog"].includes(f.key))){
-      const tile=page.locator("#dt-framing-"+f.key);
-      await tile.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
-      const pic=tile.locator(":scope"+tileImage);
-      await pic.evaluate(img=>img.decode()).catch(()=>{});
-      await page.waitForFunction(selector=>document.querySelector(selector)?.style.objectFit==="fill","#dt-framing-"+f.key+tileImage).catch(async error=>{
-        const image=await pic.evaluate(img=>({src:img.currentSrc||img.src,loaded:img.complete,naturalWidth:img.naturalWidth,frame:img.dataset.commanderFrame,rect:img.getBoundingClientRect().toJSON()}));
-        throw new Error(f.key+" framing did not settle "+JSON.stringify(image),{cause:error});
+    const home=page.locator("#dt-framing-gisa-karla > .deck-tile-art > img.bg");
+    const credit=/Art by Karla Ortiz · © Wizards of the Coast LLC/;
+    const readFrame=async node=>{
+      await node.waitFor({state:"attached"});await node.evaluate(img=>img.decode());
+      const image=await node.elementHandle();
+      await page.waitForFunction(img=>img.dataset.commanderPainted==="1",image);
+      await image.dispose();
+      assert.equal(await node.getAttribute("src"),uri(gisa.id));
+      const shape=await node.evaluate(img=>{
+        const p=img.getBoundingClientRect(),c=img.parentElement.getBoundingClientRect(),eps=2;
+        return {coverage:p.left<=c.left+eps&&p.right>=c.right-eps&&p.top<=c.top+eps&&p.bottom>=c.bottom-eps,
+          noDistortion:Math.abs(p.width/p.height-img.naturalWidth/img.naturalHeight)<.03,
+          filter:getComputedStyle(img).filter,frame:img.dataset.commanderFrame};
       });
-      assert.equal(await tile.locator(".chip.draft").count(),1);
-      assert(await tile.locator(".dt-cr").isVisible(),"credit is visible");
-      assert.match(await tile.locator(".dt-cr").textContent(),new RegExp(f.artist.replace(/[()]/g,"\\$&")));
-      const image=await pic.getAttribute("src");
-      const foreground=await tile.locator(".dt-card img").getAttribute("src");
-      if(f.local)assert.equal(foreground,f.local.replace("-cover","-card"));
-      else assert(foreground.includes(f.id),"the corner card also uses the selected printing: "+f.key+" "+foreground);
-      assert.equal(image,coverUri(f));
-      const fit=await pic.evaluate((img,head)=>{
-        const frame=window.ECCommanderFraming.explicitFrame(img.dataset.commanderFrame);
-        const p=img.getBoundingClientRect(),c=img.parentElement.getBoundingClientRect();
-        const inside=!head||(p.x+head[0]*p.width>=c.left-1&&p.x+head[2]*p.width<=c.right+1&&
-          p.y+head[1]*p.height>=c.top-1&&p.y+head[3]*p.height<=c.bottom+1);
-        return {inside,topSafe:p.top>=c.top-1,x:(p.x+frame.x*p.width-c.x)/c.width,y:(p.y+frame.y*p.height-c.y)/c.height,
-          covers:p.left<=c.left+2&&p.right>=c.right-2&&p.top<=c.top+2&&p.bottom>=c.bottom-2,
-          width:img.style.width,top:img.style.top};
-      },f.head);
-      assert(await pic.evaluate(coverage));
-      assert(fit.x>.06&&fit.x<.96&&fit.y>=0&&fit.y<.88,JSON.stringify([f.key,fit]));
-      geometry[f.key]=fit;
-      if(process.env.EVERCRAFT_FRAME_OUTPUT){
-        mkdirSync(process.env.EVERCRAFT_FRAME_OUTPUT,{recursive:true});
-        await capture(tile,f.key);
-      }
+      assert(shape.coverage&&shape.noDistortion&&shape.filter==="none",JSON.stringify(shape));
+      assert.equal(shape.frame,"front:"+gisa.id);
+    };
+    await readFrame(home);
+    assert.match(await page.locator("#dt-framing-gisa-karla .dt-cr").textContent(),credit);
+    assert.equal(await page.locator(".commander-art-blend").count(),0,"never clone reviewed art for fill");
+    await page.goto(server.base+"#/decks");
+    await page.locator("#dt-framing-gisa-karla").waitFor();
+    await readFrame(page.locator("#dt-framing-gisa-karla > .deck-tile-art > img.bg"));
+    // The former unrestricted visuals remain fixtures, but no longer qualify
+    // for a visible decorative cover: verify the real tile stays navigable.
+    const more=page.getByRole("button",{name:/Show more decks/});
+    while(await more.isVisible())await more.click();
+    for(const f of fixtures.filter(f=>f!==gisa)){
+      const tile=page.locator("#dt-framing-"+f.key);
+      assert.equal(await tile.locator(".deck-tile-art img,.dt-card img").count(),0,f.key+" must not show an unreviewed cover");
+      assert.equal(await tile.getByRole("link",{name:"Open "+f.name,exact:true}).count(),1);
     }
-    async function inspectSurface(route,selector,f){
-      await page.evaluate(hash=>location.hash=hash,route);
-      const img=page.locator(selector);
-      await img.waitFor({state:"attached"});
-      await page.waitForFunction(selector=>document.querySelector(selector)?.style.objectFit==="fill",selector);
-      assert.equal(await img.getAttribute("src"),coverUri(f),"full deck view uses the exact source");
-      assert(await img.evaluate(coverage),"art must fill every viewport edge");
-      const head=await img.evaluate((img,bounds)=>{
-        bounds=window.ECCommanderFraming.explicitFrame(img.dataset.commanderFrame)?.head||bounds;
-        const frame=img.getBoundingClientRect(),target=img.parentElement.getBoundingClientRect();
-        return {top:frame.top+frame.height*bounds[1]-target.top,
-          end:target.bottom-(frame.top+frame.height*bounds[3]),
-          canFitX:(bounds[2]-bounds[0])*frame.width<=target.width,canFitY:(bounds[3]-bounds[1])*frame.height<=target.height,
-          left:frame.left+frame.width*bounds[0]-target.left,
-          right:target.right-(frame.left+frame.width*bounds[2]),
-          transform:getComputedStyle(img).transform};
-      },f.head);
-      assert((!head.canFitY||head.top>=-2&&head.end>=-2)&&(!head.canFitX||head.left>=-2&&head.right>=-2),JSON.stringify({route,head}));
-      if(f.key==="gitrog")assert.notEqual(head.transform,"none");else assert.equal(head.transform,"none");
-      return img;
+    const overview=page.locator("#heroart");
+    await page.goto(server.base+"#/deck/framing-gisa-karla");
+    await readFrame(overview);
+    assert.match(await page.locator("#herocredit").textContent(),credit);
+    if(process.env.EVERCRAFT_FRAME_OUTPUT){
+      mkdirSync(process.env.EVERCRAFT_FRAME_OUTPUT,{recursive:true});
+      await capture(page.locator(".deck-overview > .lay"),"overview-reviewed-gisa");
     }
-    const keySet=["nahiri","doom-promo","gandalf","dragon-wide","gisa","gisa-karla","sephiroth","kaalia","skith","venom","venom-black","gitrog"];
-    for(const f of fixtures.filter(f=>f.head&&(!viewportOnly||keySet.includes(f.key)))){
-      await inspectSurface("#/deck/framing-"+f.key,"#heroart",f);
-      if(!priorGeometry&&["nahiri","doom-promo","gandalf","gisa","gisa-karla","sephiroth","kaalia","skith","venom"].includes(f.key)){
-        const metrics=await page.locator("#heroart").evaluate(img=>{
-          const p=img.getBoundingClientRect(),a=img.parentElement.getBoundingClientRect();
-          const fore=document.querySelector(".lay-in").getBoundingClientRect();
-          return {widthPortion:a.width/p.width,heightPortion:a.height/p.height,overlay:fore.top-a.top,
-            gradient:getComputedStyle(img.parentElement,"::after").backgroundImage,
-            mask:getComputedStyle(img).maskImage};
-        });
-        assert(metrics.widthPortion>=.97&&metrics.heightPortion>=.97,
-          f.key+" holds essentially the full source composition: "+JSON.stringify(metrics));
-        assert(metrics.overlay>0&&metrics.mask==="none"&&metrics.gradient.includes("linear-gradient"),JSON.stringify(metrics));
-      }
-      if(process.env.EVERCRAFT_FRAME_OUTPUT&&["nahiri","doom-promo","gandalf","dragon-wide","gisa","gisa-karla","sephiroth","kaalia","skith","venom","venom-black","gitrog"].includes(f.key))
-        await capture(page.locator(".deck-overview > .lay"),"overview-"+f.key);
-      await inspectSurface("#/list/framing-"+f.key,".decklist-commander-art > img",f);
-      if(process.env.EVERCRAFT_FRAME_OUTPUT&&["nahiri","doom-promo","gandalf","dragon-wide","gisa","gisa-karla","sephiroth","kaalia","skith","venom","venom-black","gitrog"].includes(f.key))
-        await capture(page.locator("#listchrome"),"decklist-"+f.key);
-    }
-    if(viewportOnly){console.log("Exact-art visual matrix passed",JSON.stringify(geometry));return;}
-    const gitrog=fixtures.find(f=>f.key==="gitrog");
-    const cover=page.locator("#heroart");
-    await inspectSurface("#/deck/framing-gitrog","#heroart",gitrog);
-    await page.route(gitrogOriginal,route=>route.abort());
-    await page.goto(server.base+"?offline-art=1#/deck/framing-gitrog");
-    await page.waitForFunction(()=>document.querySelector("#heroart")?.dataset.commanderPainted==="1");
-    assert.equal(await cover.getAttribute("src"),uri(gitrog.id));
-    assert(await cover.evaluate(coverage),"title-free same-print fallback fills");
-    await page.unroute(gitrogOriginal);
-    await page.goto(server.base+"?recovered-art=1#/deck/framing-gitrog");
-    await page.waitForFunction(()=>document.querySelector("#heroart")?.dataset.commanderPainted==="1");
-    assert.equal(await cover.getAttribute("src"),gitrogOriginal);
-    const nahiri=fixtures.find(f=>f.key==="nahiri");
-    await inspectSurface("#/deck/framing-nahiri","#heroart",nahiri);
-    await page.getByRole("button",{name:"Choose deck artwork"}).click();
-    const sheet=page.locator(".cover-art-sheet");
-    await sheet.waitFor();
-    assert.equal(await sheet.getByRole("button",{name:"Adjust framing"}).count(),0);
-    assert.equal(await sheet.getByRole("slider").count(),0);
-    await sheet.getByText("Use commander art",{exact:true}).waitFor();
-    assert(!((await sheet.textContent()).includes("unofficial Fan Content")));
-    await sheet.getByRole("button",{name:"Close",exact:true}).click();
-
-    // A late successful request for another printing may not replace the active one.
-    await page.evaluate(()=>location.hash="#/list/framing-nahiri");
-    const art=page.locator(".decklist-commander-art > img"),swapA="bc3c9437-a7e3-4098-992c-ffc929ee0e6e",swapB=nahiri.id;
-    await art.waitFor({state:"attached"});
-    await page.route(url=>url.href===uri(swapA),async route=>{
-      await new Promise(resolve=>setTimeout(resolve,300));
-      const file=visuals&&join(visuals,"nahiri-alt-art_crop.jpg");
-      await route.fulfill({body:file&&existsSync(file)?readFileSync(file):vector,
-        contentType:file&&existsSync(file)?"image/jpeg":"image/svg+xml",headers:{"Access-Control-Allow-Origin":"*"}}).catch(()=>{});
-    });
-    const pick=async id=>page.evaluate(id=>{
-      const row=window.framingQA.decks()["framing-nahiri"].pr["nahiri-forged-in-fury"];
-      row.id=id; window.framingQA.refresh();
-    },id);
-    await pick(swapA);
-    assert.equal(await art.getAttribute("src"),uri(swapA));
-    await pick(swapB);
-    await page.waitForFunction(id=>document.querySelector(".decklist-commander-art > img")?.src.includes(id)&&
-      document.querySelector(".decklist-commander-art > img").style.objectFit==="fill",swapB);
-    assert.equal(await art.getAttribute("data-commander-crop"),null);
-    assert(await art.evaluate(coverage));
-    const keepCrop=()=>page.evaluate(()=>JSON.parse(localStorage.ec5).decks["framing-saved-legacy"].commanderArtCrops);
-    const previous=await keepCrop();
-    await page.evaluate(()=>location.hash="#/deck/framing-saved-legacy");
-    await page.waitForFunction(()=>document.querySelector("#heroart")?.dataset.commanderPainted==="1");
-    assert.equal(await cover.getAttribute("data-commander-cinematic"),"1");
-    assert.equal(await cover.getAttribute("data-commander-crop"),null);
-    assert.deepEqual(await keepCrop(),previous);
-    assert.deepEqual(previous,[{key:"front:"+fixtures[0].id,x:.12,y:-.075,z:1.25}]);
-    await page.evaluate(()=>location.hash="#/deck/framing-manual");
-    await page.waitForFunction(()=>document.querySelector("#heroart")?.dataset.commanderPainted==="1");
-    assert.equal(await cover.getAttribute("src"),"img/ghoulcaller-gisa-art.webp");
-    assert(await cover.evaluate(coverage));
-    assert.equal(await cover.getAttribute("data-commander-crop"),null);
-    await page.evaluate(()=>location.hash="#/list/framing-manual");
-    await art.waitFor({state:"attached"});
-    assert.equal(await art.getAttribute("src"),"img/ghoulcaller-gisa-art.webp");
-    assert.equal(await art.getAttribute("data-commander-crop"),null);
-    await page.evaluate(()=>location.hash="#/decks");
-    const generic=page.locator("#dt-framing-localtest > .deck-tile-art > img.bg");
-    await generic.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
-    await page.waitForFunction(id=>{
-      const p=document.querySelector("#dt-framing-localtest > .deck-tile-art > img.bg");
-      return p?.style.objectFit==="fill"&&JSON.parse(localStorage.getItem("evercraft.commander-framing.v7")||"[]").some(([key])=>key.includes(id));
-    },fixtures.at(-1).id);
-    const cached=await page.evaluate(()=>localStorage.getItem("evercraft.commander-framing.v7"));
-    console.log("Automatic fallback snapshot:",cached);
-    const manual=page.locator("#dt-framing-manual > .deck-tile-art > img.bg");
-    await manual.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
-    await manual.evaluate(img=>img.decode());
-    assert(await manual.getAttribute("data-commander-frame"));
-    assert.equal(await manual.getAttribute("data-commander-crop"),null);
-    assert(await page.locator("#dt-framing-manual .dt-cr").isVisible());
-    assert.match(await page.locator("#dt-framing-manual .dt-cr").textContent(),/Custom credit/);
-    assert.equal(await manual.getAttribute("src"),"img/ghoulcaller-gisa-art.webp");
-    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.ec5).decks["framing-manual"].cover.zoom),1.17);
-    await page.reload();
-    await generic.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
-    await page.waitForFunction(()=>document.querySelector("#dt-framing-localtest > .deck-tile-art > img.bg")?.style.objectFit==="fill");
-    assert.equal(await page.evaluate(()=>localStorage.getItem("evercraft.commander-framing.v7")),cached);
-    await page.evaluate(()=>location.hash="#/settings");
-    await page.getByRole("link",{name:/Legal & artwork credits/}).click();
-    assert(await page.getByRole("heading",{name:"Legal & artwork credits"}).isVisible());
-    assert(await page.getByRole("link",{name:"Fan Content Policy"}).isVisible());
+    const art=page.locator(".decklist-commander-art > img");
+    await page.goto(server.base+"#/list/framing-gisa-karla");
+    await readFrame(art);
+    assert.match(await page.locator("#decklist-cover-rights").textContent(),credit);
+    if(process.env.EVERCRAFT_FRAME_OUTPUT)await capture(page.locator("#listchrome"),"decklist-reviewed-gisa");
+    const prior=await page.evaluate(()=>JSON.parse(localStorage.ec5).decks);
+    await page.goto(server.base+"#/deck/framing-manual");
+    await page.locator(".decklist-title-text").filter({hasText:"Manual fixture"}).waitFor();
+    assert.equal(await overview.count(),0);
+    await page.goto(server.base+"#/list/framing-saved-legacy");
+    await page.locator(".decklist-title-text").filter({hasText:"Saved legacy crop"}).waitFor();
+    assert.equal(await art.count(),0);
+    const afterward=await page.evaluate(()=>JSON.parse(localStorage.ec5).decks);
+    assert.deepEqual(afterward["framing-manual"].cover,prior["framing-manual"].cover);
+    assert.deepEqual(afterward["framing-saved-legacy"].commanderArtCrops,prior["framing-saved-legacy"].commanderArtCrops);
     assert.deepEqual(errors,[]);
-    console.log("Exact selected printing throughout Home, Decks, Overview and Decklist; protected heads, fixed aspect, automatic-only controls, retained legacy crops, custom cover, drafts and cache reload passed.",JSON.stringify(geometry));
+    console.log("Reviewed exact artwork retains full source geometry and credits on all cover surfaces; legacy and unreviewed choices remain saved without rendering.");
   }finally{await browser.close();await server.close()}
 }
 main().catch(error=>{console.error(error);process.exitCode=1});
