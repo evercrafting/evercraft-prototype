@@ -31,7 +31,7 @@ async function main(){
   const next=snapshot(process.env.EC_RECOVERY_NEXT_ROOT||process.cwd());
   assert.notEqual(old.version,next.version,'need distinct pinned worker revisions');
   let active=old,bad=false,corruptReads=0,server,browser,deny;
-  const fixture=JSON.stringify({decks:{'qa-recovery':{id:'qa-recovery',name:'Disposable recovery deck',cards:{swamp:1},notes:[{text:'preserve this fixture'}],pr:{},cmd:[]}}});
+  const fixture=JSON.stringify({decks:{'qa-recovery':{id:'qa-recovery',name:'Disposable recovery deck',cards:{swamp:1},notes:[{text:'preserve this fixture'}],pr:{},cmd:[]},'qa-private-copy':{id:'qa-private-copy',name:'Disposable private restore',visibility:'private',restoreFingerprint:'synthetic-fingerprint',cards:{'gandalf-the-white':1,'sol-ring':1,plains:30},cmd:['gandalf-the-white'],pr:{'sol-ring':{id:'1abcafa9-0f27-482f-95a9-24520f0106b8',set:'fic',cn:'359',finish:'foil'}},restoredCoverMetadata:{s:'sol-ring',printingId:'22345678-1234-1234-1234-123456789012'},notes:[{text:'retain imported history'}]}}});
   try{
     server=http.createServer((req,res)=>{
       const url=new URL(req.url,'http://127.0.0.1');
