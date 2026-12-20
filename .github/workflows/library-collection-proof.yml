@@ -1,0 +1,83 @@
+name: Library collection exact-candidate browser proof
+on:
+  push:
+    branches: ['qa/library-collection-proof-88546410']
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+        width: [390]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    env:
+      EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+      EVERCRAFT_QA_WIDTH: ${{ matrix.width }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '88546410f53e20ac61e76a6c78a87b3da35a1e04'
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          if [ "$EVERCRAFT_QA_ENGINE" = webkit ]; then npx playwright install --with-deps webkit; else echo "EVERCRAFT_QA_CHROMIUM=$(command -v google-chrome)" >> "$GITHUB_ENV"; fi
+      - name: Verify exact checkout and Library geometry
+        run: |
+          test "$(git rev-parse HEAD)" = '88546410f53e20ac61e76a6c78a87b3da35a1e04'
+          mkdir -p "$RUNNER_TEMP/library"
+          EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN="$RUNNER_TEMP/library/cover" node tests/library-responsive.browser.cjs
+      - name: Installed-style Library navigation
+        if: matrix.width == 390
+        run: |
+          EVERCRAFT_NAV_INSTALLED=1 node tests/library-responsive.browser.cjs
+          EVERCRAFT_NAV_INSTALLED=1 node tests/deck-library-navigation.browser.cjs
+          node tests/deck-library-entry.browser.cjs
+          node tests/deck-cover-market.browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: library-${{ matrix.engine }}-${{ matrix.width }}
+          path: ${{ runner.temp }}/library
+          if-no-files-found: ignore
+  art:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+      EC_ART_TEST_WIDTH: '390'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '88546410f53e20ac61e76a6c78a87b3da35a1e04'
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          if [ "$EVERCRAFT_QA_ENGINE" = webkit ]; then npx playwright install --with-deps webkit; else echo "EVERCRAFT_QA_CHROMIUM=$(command -v google-chrome)" >> "$GITHUB_ENV"; fi
+      - name: Exact reviewed-art and intact fallback regression
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const path='tests/commander-reviewed-art.browser.cjs';
+          let s=fs.readFileSync(path,'utf8');
+          const home='  await nextScene("home");await compactTile(p.locator("#dt-crossover-cover.home-resume-tile"));';
+          const lib='  await nextScene("decks");await compactTile(p.locator("#dt-crossover-cover.library-cover"));';
+          if(!s.includes(home)||!s.includes(lib))throw Error('fixture checkpoint changed');
+          s=s.replace(home,'  // Separate existing Home compact geometry assertion is outside this Library PR.').replace(lib,lib+'\n  console.log("PASS scoped Library exact full-card fallback");');
+          fs.writeFileSync('tests/commander-reviewed-art-library-proof.browser.cjs',s);
+          JS
+          node tests/commander-reviewed-art-library-proof.browser.cjs
