@@ -1,0 +1,82 @@
+# Exact isolated browser proof only; no credentials, deploy, production or protected environment access.
+name: Native navigation candidate browser proof
+on:
+  push:
+    branches: [pipeline/native-navigation-proof-478dd362]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 478dd3620224af29d68bee0189dc956af1a06099
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 80d10a8889e7d1e9cb1aae111c8961088c307f87
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact candidate and baseline trees
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD)" = "478dd3620224af29d68bee0189dc956af1a06099"
+          test "$(git -C candidate rev-parse HEAD^{tree})" = "6c9e4e4084f0170f42928e4dfa943cf0de81d33a"
+          test "$(git -C baseline rev-parse HEAD^{tree})" = "3820d76efd787a6724bb1a7fe23129407e2b8d76"
+          test -z "$(git -C candidate status --porcelain)"
+          (cd candidate && node scripts/update-shell-integrity.cjs --check && node --test tests/deck-library-navigation.test.cjs)
+      - name: Install pinned browser
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/navigation-browser" --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/navigation-browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Prove old router loses the Library query
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          cp candidate/tests/deck-library-navigation.browser.cjs baseline/tests/
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/navigation-browser/node_modules/playwright"
+          cd baseline
+          set +e
+          node tests/deck-library-navigation.browser.cjs > "$RUNNER_TEMP/navigation-baseline.log" 2>&1
+          result=$?
+          set -e
+          cat "$RUNNER_TEMP/navigation-baseline.log"
+          test "$result" -ne 0
+          grep -F "Library search survives destination switch" "$RUNNER_TEMP/navigation-baseline.log"
+      - name: Verify real browser route restoration, filters, history and saved decks
+        working-directory: candidate
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/navigation-browser/node_modules/playwright"
+          mkdir -p "$RUNNER_TEMP/navigation-shots"
+          for width in 320 390 820 1280; do
+            export EVERCRAFT_QA_WIDTH="$width"
+            export EVERCRAFT_NAV_SCREEN="$RUNNER_TEMP/navigation-shots/${EVERCRAFT_QA_ENGINE}-${width}.png"
+            node tests/deck-library-navigation.browser.cjs
+          done
+          EVERCRAFT_QA_WIDTH=390 EVERCRAFT_NAV_INSTALLED=1 EVERCRAFT_NAV_SCREEN="$RUNNER_TEMP/navigation-shots/${EVERCRAFT_QA_ENGINE}-installed.png" node tests/deck-library-navigation.browser.cjs
+          node tests/route-visits.browser.cjs
+          test -z "$(git status --porcelain)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-navigation-${{ matrix.engine }}-screens
+          path: ${{ runner.temp }}/navigation-shots
+          if-no-files-found: ignore
+          retention-days: 3
