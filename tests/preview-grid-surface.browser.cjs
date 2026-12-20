@@ -35,7 +35,13 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
       };
     });
     const after=await measure();
-    assert.equal(after.tiles.length,4,"real Marvel reveal group has a partial second row");
+    assert.equal(after.tiles.length,4,"real Marvel reveal group has four cards");
+    if(width===320){
+      assert.equal(await grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length),2,"narrow screen has two legible columns");
+      assert.equal(await grid.evaluate(el=>getComputedStyle(el).backgroundColor),"rgba(0, 0, 0, 0)");
+      assert.equal(after.tiles[0][1],after.tiles[1][1]);assert.equal(after.tiles[2][1],after.tiles[3][1]);
+      console.log(wk?"WebKit":"Chromium",width,"verified two complete card rows and transparent underlying surface PASS");continue;
+    }
     assert.equal(await grid.evaluate(el=>getComputedStyle(el).backgroundColor),"rgba(0, 0, 0, 0)");
     const screenshot=await grid.screenshot({scale:"css"});
     await grid.evaluate(el=>el.style.setProperty("--ec-card-grid-fill","var(--ec-card-browse-surface)"));
