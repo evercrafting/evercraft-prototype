@@ -17,7 +17,15 @@ async function main() {
     });
     await useLocalLibrary(context, "Overview score QA");
     // Assets are not needed to exercise the renderer and external requests cannot affect the fixture.
-    await context.route("**/*", route => new URL(route.request().url()).origin === new URL(base).origin ? route.continue() : route.fulfill({ status: 404, headers: { "access-control-allow-origin": "*" } }));
+    await context.route("**/*", route => {
+      const url=new URL(route.request().url());
+      if(url.origin===new URL(base).origin)return route.continue();
+      // Use the exact checked-in catalog; do not make WebKit's blocked
+      // cross-origin fallback a failure of the shared fire renderer.
+      if(url.hostname==="raw.githubusercontent.com"&&url.pathname==="/evercrafting/evercraft-prototype/card-data/catalog/commander-artwork.json")
+        return route.fulfill({path:require("node:path").join(process.cwd(),"data/commander-artwork.json"),contentType:"application/json",headers:{"access-control-allow-origin":"*"}});
+      return route.fulfill({status:404,headers:{"access-control-allow-origin":"*"}});
+    });
     await context.addInitScript(() => {
       window.overviewDraws = 0;
       const original = window.WebGLRenderingContext?.prototype.drawArrays;
