@@ -1,0 +1,65 @@
+const assert=require("node:assert/strict");
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
+const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
+const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
+const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
+(async()=>{
+ const host=await serveHomeScreen(()=>process.cwd());
+ const browser=await(engine==="webkit"?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
+ try{
+  const context=await browser.newContext({...devices[engine==="webkit"?"iPhone 13":"Pixel 7"],viewport:{width,height:width>=768?950:844},reducedMotion:"reduce",serviceWorkers:"block"});
+  await useLocalLibrary(context,"Navigation fixture");
+  await context.route(url=>url.origin!==new URL(host.base).origin,r=>r.abort());
+  const page=await context.newPage();page.setDefaultTimeout(17000);
+  const errors=[];page.on("pageerror",e=>errors.push(e.message));
+  await page.goto(host.base+"#/list/gisa");
+  await page.getByRole("button",{name:"Add Cards",exact:true}).waitFor();
+  await page.evaluate(()=>{
+   const data=JSON.parse(localStorage.ec5),template=data.decks.gisa;
+   for(let i=0;i<60;i++){
+    const id="nav-library-"+i;
+    data.decks[id]={...template,id,kind:"custom",name:"Navigation fixture "+String(i).padStart(2,"0"),opened:i+1,created:i+1,runs:[]};
+   }
+   localStorage.ec5=JSON.stringify(data);
+  });
+  await page.goto(host.base+"?navigation-fixture#/decks");
+  const input=page.getByRole("searchbox",{name:"Search decks"});
+  await input.fill("Navigation fixture");
+  await page.locator("#dsort").selectOption("name");
+  await page.getByRole("button",{name:/Show more decks/}).click();
+  const tileIds=()=>page.locator("#dlist .dtile").evaluateAll(tiles=>tiles.map(tile=>tile.id));
+  const expected=await tileIds();assert.equal(expected.length,48);
+  const pane=()=>page.locator("#app > main.screen");
+  const top=()=>pane().evaluate(node=>node.scrollTop);
+  const offset=await pane().evaluate(node=>{node.scrollTop=Math.min(2200,node.scrollHeight-node.clientHeight);return node.scrollTop;});
+  assert(offset>1000);
+  const historySize=()=>page.evaluate(()=>history.length);
+  const initial=await historySize();
+  const dock=async(key)=>{await page.locator('#capnav.tabs a[href="#/'+key+'"]').evaluate(node=>node.click());await page.waitForFunction(key=>location.hash==="#/"+key,key);};
+  for(const key of ["home","cards","tools"]){
+   await dock(key);await dock("decks");
+   assert.equal(await input.inputValue(),"Navigation fixture","Library search survives destination switch");
+   assert.equal(await page.locator("#dsort").inputValue(),"name");
+   assert.deepEqual(await tileIds(),expected,"Previously loaded deck list is restored, not truncated");
+   assert.equal(await top(),offset,"Exact Library scroll survives destination switch");
+  }
+  assert.equal(await historySize(),initial,"Tab and filter changes add no browser history");
+  // A real new route pushes one entry; native Back/Forward retain the filtered Library.
+  const href=await page.locator("#dt-nav-library-20 a.dt-hit").getAttribute("href");
+  assert(href);
+  await page.locator("#dt-nav-library-20 a.dt-hit").evaluate(node=>node.click());
+  await page.waitForFunction(href=>location.hash===href,href);
+  await page.goBack();await input.waitFor();
+  assert.equal(await input.inputValue(),"Navigation fixture");assert.deepEqual(await tileIds(),expected);assert.equal(await top(),offset);
+  await page.goForward();await page.waitForFunction(href=>location.hash===href,href);
+  await page.goBack();await input.waitFor();
+  assert.equal(await top(),offset);
+  // Real filter edits still reset the page window.
+  await input.fill("Navigation fixture 59");assert.equal((await tileIds()).length,1);
+  await input.fill("Navigation fixture");assert.equal((await tileIds()).length,24);
+  assert.equal(await page.evaluate(()=>Object.keys(JSON.parse(localStorage.ec5).decks).filter(id=>id.startsWith("nav-library-")).length),60);
+  assert.deepEqual(errors,[]);
+  if(process.env.EVERCRAFT_NAV_SCREEN)await page.screenshot({path:process.env.EVERCRAFT_NAV_SCREEN,scale:"css"});
+  console.log(engine,width,"PASS Library query, order, loaded window, exact offset, Back/Forward, no history pollution and unchanged saved decks");
+ }finally{await browser.close();await host.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});
