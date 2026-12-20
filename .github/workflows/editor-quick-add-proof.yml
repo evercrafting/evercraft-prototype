@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: c00901dcba6e7d160e0b5361b182f75f051e2dd4
+          ref: 99e264e309a62df3d0c02d71cd12174de38fb81f
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -20,8 +20,8 @@ jobs:
       - name: Verify exact normal-origin bytes after Pages publishes
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "c00901dcba6e7d160e0b5361b182f75f051e2dd4"
-          test "$(git rev-parse HEAD^{tree})" = "83ebed2bd6c5e7a26b4d781eb13e9088dd94536e"
+          test "$(git rev-parse HEAD)" = "99e264e309a62df3d0c02d71cd12174de38fb81f"
+          test "$(git rev-parse HEAD^{tree})" = "6efdad1188d4813c747eedf84a4756ea01f95002"
           node scripts/update-shell-integrity.cjs --check
           node <<'JS'
           const assert=require("node:assert/strict"),fs=require("node:fs"),crypto=require("node:crypto");
@@ -55,7 +55,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: c00901dcba6e7d160e0b5361b182f75f051e2dd4
+          ref: 99e264e309a62df3d0c02d71cd12174de38fb81f
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -72,7 +72,7 @@ jobs:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "c00901dcba6e7d160e0b5361b182f75f051e2dd4"
+          test "$(git rev-parse HEAD)" = "99e264e309a62df3d0c02d71cd12174de38fb81f"
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/editor-live/node_modules/playwright"
           # Reuse the exact tested fixture, injecting only the actual HTTPS host and read-only network gate.
           python3 - <<'PY'
