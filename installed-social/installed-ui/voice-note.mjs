@@ -1,5 +1,6 @@
-// Review module only. No installed entry point imports this until a protected
-// transport is approved. Never persist microphone data in browser storage.
+// Mounted only behind the paired protected voice capability. Never persist
+// microphone data in browser storage.
+import {canonicalVoiceFromBuffer,decodeCanonicalVoice,PCM_TYPE} from './voice-canonical.mjs';
 const maxBytes=2*1024*1024;
 const formats=['audio/mp4','audio/webm;codecs=opus','audio/ogg;codecs=opus'];
 export function voiceFormat(){
@@ -327,16 +328,24 @@ export function mountVoice(root,{signal,send}){
           buffer=await s.context.decodeAudioData(await audio.arrayBuffer());
         }catch{return failed();}
         if(session!==s||!active)return;
-        active=false;
-        clearTimeout(s.finalize);
         try{
           if(buffer.duration<.25||buffer.duration>61)return idle('Record between 1 and 60 seconds');
+          const canonical=await canonicalVoiceFromBuffer(
+            buffer,
+            globalThis.OfflineAudioContext||globalThis.webkitOfflineAudioContext,
+          );
+          if(session!==s||!active)return;
+          active=false;
+          clearTimeout(s.finalize);
+          const decoded=decodeCanonicalVoice(canonical);
+          const preview=s.context.createBuffer(1,decoded.samples.length,decoded.sampleRate);
+          preview.copyToChannel(decoded.samples,0);
           time.remove();
-          voicePlayer(row,s.context,buffer,s.controller.signal);
+          voicePlayer(row,s.context,preview,s.controller.signal);
           const submit=control(row,'Send voice message',async()=>{
             submit.disabled=true;labelControl(submit,'Sending');status.hidden=true;
             try{
-              await send(audio,s.controller.signal);
+              await send(new Blob([canonical],{type:PCM_TYPE}),s.controller.signal);
               if(session===s)idle();
             }catch{
               if(session!==s)return;
@@ -376,3 +385,4 @@ export function mountVoice(root,{signal,send}){
   signal.addEventListener('abort',()=>{clear();row.remove();},{once:true});
   idle();
 }
+
