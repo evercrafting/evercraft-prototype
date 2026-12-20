@@ -16,7 +16,7 @@ const runtime=vm.runInNewContext(block+`
 
   commanderArtworkRegistry=validateCommanderArtworkRegistry(JSON.parse(${JSON.stringify(registryText)}));
   commanderArtworkCatalog=validateCommanderArtworkCatalog(JSON.parse(${JSON.stringify(catalogText)}),commanderArtworkRegistry,{bundled:true});
-  ({reviewedCommanderIllustration,deckCommanderCoverPresentation,commanderCoverCaption,exactDeckCardPreview,valid:!!commanderArtworkCatalog})`,{
+  ({reviewedCommanderIllustration,deckCommanderCoverPresentation,commanderCoverCaption,exactDeckCardPreview,exactCommanderFullCard,valid:!!commanderArtworkCatalog})`,{
   We:artUrl,ee:slug=>cards.get(slug),o:String,
   exactArtworkPrinting:id=>/^[a-f0-9-]{36}$/i.test(id),
   deckTilePrinting:(card,deck)=>deck.pr?.[card.s]||null
@@ -84,4 +84,52 @@ test("different same-Oracle art, licensed crossover artwork, and missing print I
     assert.match(runtime.commanderCoverCaption(null,deck),/Matching commander artwork (unavailable|has not been approved)/);
     assert.equal(runtime.reviewedCommanderIllustration(card,{art:artUrl(card.sid)}),null);
   }
+});
+
+test("a localized catalog base does not suppress a separately selected reviewed English printing",()=>{
+  const [slug,oid,id,,illustration]=reprints[0];
+  const ja="1a73ebbe-ee85-4a05-9400-1dda461d44d5";
+  const localized=Object.freeze({s:slug,oid,sid:ja,lang:"ja",set:"2xm"});
+  const selected=Object.freeze({id,lang:"en",set:"2xm",illustration_id:illustration,
+    art:artUrl(id),normal:artUrl(id,"normal"),finish:"foil"});
+  const snapshot=JSON.stringify([localized,selected]);
+  const art=runtime.reviewedCommanderIllustration(localized,selected);
+  assert.equal(art?.source,registry.reviewedAssets.find(row=>row.sourcePrintId===id).sourceUrl);
+  assert.equal(art.artist,"Michael Komarck");
+  const prior=cards.get(slug);
+  const deck={cmd:[slug],pr:{[slug]:selected}};
+  try{
+    cards.set(slug,localized);
+    assert.equal(runtime.deckCommanderCoverPresentation(deck)?.source,art.source);
+  }finally{cards.set(slug,prior);}
+  assert.equal(runtime.exactDeckCardPreview(localized,selected).source,artUrl(id,"normal"));
+  assert.equal(JSON.stringify([localized,selected]),snapshot);
+  for(const [base,choice] of [
+    [localized,null],
+    [localized,{...selected,id:ja,lang:"ja",art:artUrl(ja)}],
+    [localized,{...selected,lang:"ja"}],
+    [localized,{...selected,lang:undefined}],
+    [{...localized,sid:id},selected],
+    [{...localized,sid:undefined},selected],
+    [{...localized,sid:"invalid"},selected],
+    [{...localized,oid:undefined},selected],
+    [{...localized,oid:"00000000-0000-4000-8000-000000000000"},selected],
+    [localized,{...selected,illustration_id:"wrong"}],
+    [localized,{...selected,oracle_id:"wrong"}],
+    [localized,{...selected,art:artUrl(ja)}],
+    [localized,{...selected,face:"back"}],
+    [localized,{...selected,id:"20094a0c-ea67-4c62-811a-5225f70d41f4",set:"sld",art:undefined}]
+  ])assert.equal(runtime.reviewedCommanderIllustration(base,choice),null);
+});
+
+test("full-card fallback requires an exact selected print and never trusts a supplied image URL",()=>{
+  const slug="gandalf-the-white", root="bbd9aba4-6db6-417b-8515-5617f0acdc9b", selected="44d7906e-8a89-4644-acb5-46fbe97ab39f";
+  cards.set(slug,{s:slug,sid:root,oid:"test-oracle"});
+  const d={cmd:[slug],pr:{[slug]:{id:selected,normal:artUrl(root,"normal"),finish:"foil"}}};
+  assert.equal(runtime.exactCommanderFullCard(d,"tile").source,artUrl(selected,"normal"));
+  assert.equal(runtime.exactCommanderFullCard(d,"recent").source,artUrl(selected,"small"));
+  assert.equal(d.pr[slug].finish,"foil");
+  d.pr[slug].oracle_id="wrong";assert.equal(runtime.exactCommanderFullCard(d,"tile"),null);
+  d.pr[slug]={normal:artUrl(root,"normal")};assert.equal(runtime.exactCommanderFullCard(d,"tile"),null);
+  delete d.pr[slug];assert.equal(runtime.exactCommanderFullCard(d,"tile").source,artUrl(root,"normal"));
 });

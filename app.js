@@ -3474,7 +3474,7 @@ async function fetchCommanderArtworkData(url,remote=false,integrity){
   }finally{clearTimeout(timer)}
 }
 let commanderArtworkRegistry, commanderArtworkCatalog, commanderArtworkStartup, commanderArtworkRefresh;
-let commanderArtworkStartupAt=0,commanderArtworkRefreshAt=0;
+let commanderArtworkStartupAt=0,commanderArtworkRefreshAt=0,commanderArtworkFallbackReady=false;
 async function loadCommanderArtworkBootstrap(){
   const [rawRegistry,rawBundle]=await Promise.all([
     fetchCommanderArtworkData("data/commander-artwork-rights.json?v=commander-art-v1-b7f66f06a4e138e32cf50d90",false,"sha256-t/ZvBqThOOMs9Q2QhH9S4+kL76j1AMDsqFMddyktlCk="),
@@ -3503,7 +3503,7 @@ function ensureCommanderArtworkCatalog(){
   if(!commanderArtworkRegistry&&!commanderArtworkStartup&&Date.now()-commanderArtworkStartupAt>=60000){
     commanderArtworkStartupAt=Date.now();
     commanderArtworkStartup=loadCommanderArtworkBootstrap().catch(()=>false)
-      .finally(()=>{commanderArtworkStartup=null});
+      .finally(()=>{commanderArtworkStartup=null;commanderArtworkFallbackReady=true;refreshLoadedCommanderDecorations()});
     void commanderArtworkStartup.then(ok=>{if(ok)ensureCommanderArtworkCatalog()});
     return;
   }
@@ -3540,6 +3540,10 @@ function reviewedCommanderIllustration(card,printing){
   const art=binding&&commanderArtworkCatalog.assets.get(binding);
   const oracle=card?.oid||card?.oracle_id;
   const localPrintMatches=typeof card?.sid==="string"&&card.sid.toLowerCase()===id;
+  // An explicitly selected, separately identified English printing owns the art identity,
+  // not the language of a different catalog/base printing of the same Oracle card.
+  const separateReviewedEnglish=!!(printing?.lang==="en"&&typeof card?.sid==="string"&&
+    commanderArtworkUUID.test(card.sid.toLowerCase())&&!localPrintMatches&&oracle===art?.oracleId);
   const identityPrinting=printing||(!printing&&localPrintMatches?card:null);
   const photo=identityPrinting?.illustration_id||identityPrinting?.illustrationId;
   const explicitOracle=printing?.oracle_id||printing?.oracleId;
@@ -3552,7 +3556,7 @@ function reviewedCommanderIllustration(card,printing){
     (id===art.sourcePrintId&&(selectedSet||samePrintCardSet)&&(selectedSet||samePrintCardSet)!==art.sourceSet)||
     commanderArtworkRegistry?.heldSets.has(selectedSet||samePrintCardSet)||
     (explicitOracle&&explicitOracle!==art.oracleId)||(photo&&photo!==art.illustrationId)||
-    (card.lang&&card.lang!=="en")||(printing?.lang&&printing.lang!=="en")||
+    (card.lang&&card.lang!=="en"&&!separateReviewedEnglish)||(printing?.lang&&printing.lang!=="en")||
     (face!=null&&face!==0&&face!=="front"))return null;
   const selectedSource=art.sourcePrintId===id?art:{source:We(id,"art_crop")};
   return !printing?.art||reviewedCoverSource(printing.art,selectedSource)?art:null;
@@ -3577,12 +3581,24 @@ function commanderArtworkFallbackReason(deck){
   if(commanderArtworkRegistry?.held.has(id)||commanderArtworkRegistry?.heldSets.has(set))return "held";
   return commanderArtworkCatalog?.unavailable.get(id)||null;
 }
+function exactCommanderFullCard(deck,surface){
+  if(!deck||deck.kind==="showcase"||!deck.cmd?.[0])return null;
+  const card=ee(deck.cmd[0])||{s:deck.cmd[0]};
+  const printing=deckTilePrinting(card,deck),id=selectedCommanderArtworkPrintId(card,printing);
+  // Never infer an explicitly selected printing from the root card or its URL.
+  if(!id)return null;
+  const explicitOracle=printing?.oracleId||printing?.oracle_id,oracle=card.oid||card.oracle_id;
+  if(explicitOracle&&oracle&&explicitOracle!==oracle)return null;
+  // These are the same intact public front renditions used by the Card Viewer.
+  return {source:We(id,["recent","discovery"].includes(surface)?"small":"normal"),retry:We(id,["recent","discovery"].includes(surface)?"normal":"small")};
+}
 function commanderCoverCaption(art,deck){
   if(!deck||deck.kind==="showcase"||!deck.cmd?.[0])return "";
   const reason=art?null:commanderArtworkFallbackReason(deck);
   const unavailable=reason==="held"?"Matching commander artwork has not been approved":"Matching commander artwork unavailable";
-  return commanderRightsCredit(art)+(art?
-    '<span class="commander-cover-status" data-deck-load-status>Matching commander artwork couldn’t load</span>':
+  return commanderRightsCredit(art)+
+    '<span class="commander-cover-status" data-full-card-caption>Selected printing · full card</span>'+
+    (art?'<span class="commander-cover-status" data-deck-load-status>Matching commander artwork couldn’t load</span>':
     '<span class="commander-cover-status" data-deck-cover-fallback>'+unavailable+'</span>');
 }
 function refreshLoadedCommanderDecorations(){
@@ -3595,7 +3611,7 @@ function refreshLoadedCommanderDecorations(){
 function refreshCommanderDecorationLayer(layer,deck){
   const surface=layer.dataset.commanderCoverSurface;
   const art=deckCommanderCoverPresentation(deck);
-  const marker=art?.source||commanderArtworkFallbackReason(deck)||"";
+  const marker=commanderCoverMarker(deck,art,surface);
   if(marker===layer.dataset.commanderCoverPresentation)return;
   const owner=layer.closest(surface==="overview"?".lay":surface==="decklist"?".list-chrome":surface==="recent"?".recent-deck":".dtile");
   const caption=owner?.querySelector("[data-commander-cover-caption]");
@@ -3620,20 +3636,30 @@ function exactDeckCardPreview(card,printing){
   const local=Te(card,false,null,null);
   return /^img\/[a-z0-9-]+\.webp$/i.test(local)?{source:local,retry:""}:null;
 }
+function commanderCoverMarker(deck,art,surface){
+  const full=exactCommanderFullCard(deck,surface);
+  return [art?.source||commanderArtworkFallbackReason(deck)||"",full?.source||"",(commanderArtworkFallbackReady||commanderArtworkRegistry)?"ready":""].join("|");
+}
 function decorativeDeckImage(deck,art,surface,{priority=false,full=false}={}){
   const layer=surface==="overview"?"lay-art deck-artwork-backdrop":
     surface==="decklist"?"decklist-commander-art deck-artwork-backdrop":
-    surface==="recent"?"recent-deck-art deck-artwork-backdrop":"deck-tile-art deck-artwork-backdrop";
-  const thumb=surface==="recent", frame=thumb?"thumbnail-box":surface;
+    surface==="recent"?"recent-deck-art deck-artwork-backdrop":
+    surface==="discovery"?"discovery-deck-thumb deck-artwork-backdrop":"deck-tile-art deck-artwork-backdrop";
+  const thumb=surface==="recent"||surface==="discovery", frame=thumb?"thumbnail-box":surface;
   const open=thumb?"span":"div";
-  const marker=art?.source||commanderArtworkFallbackReason(deck)||"";
+  const marker=commanderCoverMarker(deck,art,surface);
+  const fallback=exactCommanderFullCard(deck,surface);
   return '<'+open+' class="'+layer+'" aria-hidden="true"'+(thumb?' style="'+Ja({col:qs(deck)})+'"':"")+
     (deck.kind!=="showcase"&&deck.cmd?.[0]?' data-commander-cover-deck="'+o(deck.id)+'" data-commander-cover-surface="'+surface+
       '" data-commander-cover-presentation="'+o(marker)+'" data-commander-cover-priority="'+(priority?"1":"0")+'"':"")+'>'+
     (art?'<img'+(surface==="overview"?' id="heroart"':"")+(surface==="tile"?' class="bg"':"")+
       ' data-commander-rights-image data-deck-decoration src="'+o(art.source)+'" alt="" width="'+(thumb?100:626)+'" height="'+(thumb?68:457)+'"'+
+      (fallback?' data-full-card-source="'+o(fallback.source)+'" data-full-card-retry="'+o(fallback.retry)+'"':"")+
       deckCoverFrameAttributes(deck,art.source,frame)+' decoding="async"'+
       (priority?' loading="eager" fetchpriority="high"':full?' loading="eager"':' loading="lazy"')+'>':"")+
+    (!art&&fallback&&(commanderArtworkFallbackReady||commanderArtworkRegistry)?
+      '<img data-commander-full-card data-full-card-retry="'+o(fallback.retry)+'" src="'+o(fallback.source)+
+      '" alt="" width="488" height="680" decoding="async" loading="'+(priority?"eager":"lazy")+'">':"")+
     '</'+open+'>';
 }
 function canRetryDecorativeDeckImage(img,reconnect){
@@ -3664,6 +3690,11 @@ function resumeVisibleDecorativeDeckImages(){
   const reconnect=deckArtworkReconnectPending;
   deckArtworkReconnectPending=false;
   resumeDecorativeDeckImages(reconnect);
+  if(reconnect)for(const img of [...document.querySelectorAll("img[data-commander-full-card][data-full-card-offline]")].slice(0,4)){
+    delete img.dataset.fullCardOffline;
+    img.hidden=false;
+    img.src=img.dataset.fullCardRetry;
+  }
 }
 window.addEventListener("offline",()=>{
   if(navigator.onLine===false)deckArtworkWasOffline=true;
@@ -3817,8 +3848,30 @@ function scheduleCommanderFrameJobs(){
   if(window.requestIdleCallback)requestIdleCallback(runCommanderFrameJobs,{timeout:750});
   else setTimeout(runCommanderFrameJobs,60);
 }
+function bindCommanderFullCardFallback(root){
+  for(const img of root.querySelectorAll("img[data-commander-full-card]")){
+    if(img.dataset.fullCardBound)continue;
+    img.dataset.fullCardBound="1";
+    const loaded=()=>{if(img.naturalWidth)img.dataset.fullCardReady="1";};
+    const failed=()=>{
+      delete img.dataset.fullCardReady;
+      if(!img.dataset.fullCardRetried&&navigator.onLine!==false){
+        img.dataset.fullCardRetried="1";img.src=img.dataset.fullCardRetry;
+      }else{
+        if(navigator.onLine===false&&!img.dataset.fullCardRetried){
+          img.dataset.fullCardOffline="1";img.dataset.fullCardRetried="1";
+        }
+        img.hidden=true;
+      }
+    };
+    img.addEventListener("load",loaded);
+    img.addEventListener("error",failed);
+    if(img.complete&&img.getAttribute("src")){if(img.naturalWidth)loaded();else failed();}
+  }
+}
 function bindCommanderCoverFraming(root){
   if(root.querySelector("[data-commander-cover-deck]"))ensureCommanderArtworkCatalog();
+  bindCommanderFullCardFallback(root);
   if(!window.ECCommanderFraming)return;
   if(!commanderFrameObserver&&globalThis.IntersectionObserver){
     commanderFrameObserver=new IntersectionObserver(entries=>{
@@ -3849,7 +3902,11 @@ function bindCommanderCoverFraming(root){
     if(img.hasAttribute("data-deck-decoration"))img.dataset.deckDecorationSource=img.getAttribute("src");
     const ready=()=>{
       if(!img.isConnected||!img.naturalWidth)return;
-      if(img.hasAttribute("data-deck-decoration"))delete img.dataset.deckArtFailed;
+      if(img.hasAttribute("data-deck-decoration")){
+        delete img.dataset.deckArtFailed;
+        const full=img.nextElementSibling;
+        if(full?.hasAttribute("data-commander-full-card"))full.remove();
+      }
       const key=img.dataset.commanderFrame;
       const frame=window.ECCommanderFraming.explicitFrame(key)||cachedCommanderFrames.get(key);
       if(frame){finishCommanderFrame(img,frame);return;}
@@ -3864,7 +3921,17 @@ function bindCommanderCoverFraming(root){
         if(img.hasAttribute("data-deck-decoration")){
           img.dataset.deckArtFailed="1";
           if(img.dataset.deckRetried)img.dataset.deckArtRetrySettled="1";
-          if(navigator.onLine!==false)retryDecorativeDeckImage(img);
+          if(navigator.onLine===false||!retryDecorativeDeckImage(img)){
+            if(img.dataset.fullCardSource&&!img.nextElementSibling?.hasAttribute("data-commander-full-card")){
+              const full=document.createElement("img");
+              full.setAttribute("data-commander-full-card","");
+              full.dataset.fullCardRetry=img.dataset.fullCardRetry;
+              full.alt="";full.width=488;full.height=680;full.decoding="async";full.loading=img.loading||"lazy";
+              img.after(full);
+              bindCommanderFullCardFallback(img.parentElement);
+              full.src=img.dataset.fullCardSource;
+            }
+          }
         }else{
           if(nearby?.classList.contains("commander-art-placeholder"))nearby.hidden=false;
           img.remove();
@@ -5876,7 +5943,7 @@ function discoveryDeckAllowed(deck){return !!deck&&deck.kind!=="showcase";}
 function discoveryDeckHasDraft(id){return b.id===id?!!Dt():Object.hasOwn(Ua,id);}
 function discoveryDeckCommanderArt(deck){
   if(!Array.isArray(deck.cmd)||!deck.cmd.length||!deckSaveRecord(deck.pr))return "";
-  return '<span class="discovery-deck-thumb deck-artwork-backdrop" aria-hidden="true" style="'+Ja({col:qs(deck)})+'"></span>';
+  return decorativeDeckImage(deck,deckCommanderCoverPresentation(deck),"discovery");
 }
 function deckAdditionEligibility(deck,card,print){
   const reject=reason=>({reason});

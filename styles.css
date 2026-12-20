@@ -5850,8 +5850,7 @@ dialog:is(.discovery-deck-selector,.feedback-review) button.ec-sheet-close{
   .adder[data-ad-layout=grid] .srl{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
-/* Shared presentation fallback, made from existing graphite and deck colors.
-   Never use a full card scan as a decorative hero or cover. */
+/* Neutral background beneath approved art or a contained exact full card. */
 :is(.deck-tile-art,.lay-art,.decklist-commander-art,.recent-deck-art,.discovery-deck-thumb).deck-artwork-backdrop{
   background:
     radial-gradient(ellipse at 65% 10%,rgba(var(--deck-rgb,120,130,141),.32),transparent 68%),
@@ -5867,3 +5866,27 @@ img[data-deck-art-failed]{visibility:hidden}
 :is(.dtile,.recent-deck,.list-chrome,.lay):has(img[data-deck-decoration][data-deck-art-failed]) [data-deck-load-status]{display:block}
 :is(.dtile,.recent-deck,.list-chrome,.lay):has(img[data-deck-decoration][data-deck-art-failed]) [data-commander-rights]{display:none}
 
+
+/* An exact full-card fallback is contained in its own area, never cropped,
+   stretched, veiled by an artwork gradient, or painted behind the title. */
+img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
+.deck-artwork-backdrop:has(>img[data-commander-full-card]:not([hidden])):not(.recent-deck-art,.discovery-deck-thumb,.decklist-commander-art){
+  position:relative;inset:auto;aspect-ratio:auto;height:clamp(112px,40vw,204px);min-height:0;max-height:none;z-index:0;
+  padding:8px;box-sizing:border-box;
+}
+.deck-artwork-backdrop:has(>img[data-commander-full-card]:not([hidden]))::after,
+.dtile:has(> .deck-tile-art > img[data-commander-full-card]:not([hidden]))>.sh{display:none}
+.deck-artwork-backdrop>img[data-commander-full-card]:not([hidden]){
+  position:relative;inset:auto;display:block;width:100%;height:100%;object-fit:contain;object-position:center;mask-image:none;
+  transform:none;filter:none;clip-path:none;margin:0;
+}
+:is(.dtile,.recent-deck,.list-chrome,.lay):has(img[data-commander-full-card][data-full-card-ready]:not([hidden]))
+  [data-full-card-caption]{display:block}
+:is(.dtile,.recent-deck,.list-chrome,.lay):has(img[data-commander-full-card][data-full-card-ready]:not([hidden]))
+  :is([data-deck-cover-fallback],[data-deck-load-status]){display:none}
+
+.decklist-commander-art:has(>img[data-commander-full-card]:not([hidden]))>img[data-commander-full-card]{
+  position:absolute;inset:var(--glass-bar-height,48px) 12px auto auto;width:54px;height:75px;
+}
+.list-chrome:has(img[data-commander-full-card]:not([hidden])) .decklist-summary{padding-inline-end:60px}
+.list-chrome:has(img[data-commander-full-card]:not([hidden]))::after{background:none}

@@ -43,6 +43,9 @@ const namedHeld={
  "anti-venom":deck("anti-venom","anti-venom-horrifying-healer",pr(heldAntiVenom,"spm","1","Néstor Ossandón Leal"),Date.now()-27000)
 };
 crossoverDeck.name="Hero of the Light";
+const missingID="b4a2c10f-c210-4984-9225-4d2eddb69051";
+const missingDeck=deck("missing-exact",gisa,pr(missingID,"qa","1","Synthetic unavailable"),1);
+
 const custom=deck("custom",gandalf,pr(crossover,"ltr","442","Kieran Yanner"),Date.now()-4000);
 custom.cards[gisa]=1;
 custom.pr[gisa]=pr(fdc,"fdc","6","untrusted saved artist");
@@ -65,7 +68,7 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
    if(wk)Object.defineProperty(navigator,"standalone",{value:true});
    else{const mm=matchMedia.bind(window);window.matchMedia=q=>q==="(display-mode: standalone)"?{matches:true}:mm(q)}
   },wk);
-  await useLocalLibrary(ctx,"Commander arts QA",{decks:{reviewed,recentqa:recent,unreviewed:unreleased,foundations,held,custom,wrongface:wrongFace,foil,"secret-cover":secretDeck,"crossover-cover":crossoverDeck,...strictAliases,...namedHeld}});
+  await useLocalLibrary(ctx,"Commander arts QA",{decks:{reviewed,recentqa:recent,unreviewed:unreleased,foundations,held,custom,wrongface:wrongFace,foil,"missing-exact":missingDeck,"secret-cover":secretDeck,"crossover-cover":crossoverDeck,...strictAliases,...namedHeld}});
   let broken=false,retryWorks=false,reconnectWorks=false,seen=[];
   await ctx.route(u=>u.origin!==new URL(shell.base).origin,r=>{
    const url=new URL(r.request().url());
@@ -83,6 +86,11 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
     console.error("UNREVIEWED_PATH",url.pathname,r.request().frame().url());
    }
    const providerDir=process.env.EC_ART_PROVIDER_DIR;
+   if(url.pathname.includes(missingID)&&/\/(?:small|normal)\//.test(url.pathname))
+     return r.fulfill({status:404,headers:{"Cache-Control":"no-store"},body:"Exact card unavailable"});
+   const intact=url.pathname.match(/^\/normal\/front\/[a-f0-9]\/[a-f0-9]\/([a-f0-9-]+\.jpg)$/i)?.[1];
+   if(providerDir&&intact&&[fca,crossover,heldAntiVenom].some(id=>intact===id+".jpg"))
+     return r.fulfill({path:providerDir+"/"+intact,contentType:"image/jpeg",headers:{"Access-Control-Allow-Origin":"*","Cache-Control":"no-store"}});
    const known=url.href===safeKaalia?"kaalia":url.href===safeAdeline?"adeline":
        url.href===approvedWebp(giada)?"giada":url.href===approvedWebp(skithiryx)?"skithiryx":"";
    if(!broken&&url.href===approved&&process.env.EC_CURRENT_GISA_ART)return r.fulfill({path:process.env.EC_CURRENT_GISA_ART,contentType:"image/jpeg",headers:{"Access-Control-Allow-Origin":"*","Cache-Control":"no-store"}});
@@ -120,23 +128,35 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
   const recentRow=p.locator("#recent-recentqa");
   await exact(p.locator("#dt-reviewed .deck-tile-art img"));await credited(p.locator("#dt-reviewed"));
   await exact(recentRow.locator("img[data-commander-rights-image]"));await credited(recentRow);
-  const paintedFallback=async box=>{
+  const paintedFallback=async (box,id)=>{
    await box.waitFor();
-   assert.equal(await box.locator("img").count(),0);
+   assert.equal(await box.locator("img[data-commander-rights-image]").count(),0);
+   if(id){
+     const full=box.locator("img[data-commander-full-card]");
+     await full.scrollIntoViewIfNeeded();
+     await box.locator("img[data-commander-full-card][data-full-card-ready]").waitFor();
+     assert.equal(await full.getAttribute("src"),uri((await box.getAttribute("data-commander-cover-surface"))==="recent"?"small":"normal",id));
+     assert(await full.evaluate(i=>{
+       const c=getComputedStyle(i), b=i.getBoundingClientRect(), p=i.parentElement.getBoundingClientRect();
+       return c.objectFit==="contain"&&c.filter==="none"&&c.clipPath==="none"&&!i.hasAttribute("data-commander-frame")
+         &&b.left>=p.left-1&&b.right<=p.right+1&&b.top>=p.top-1&&b.bottom<=p.bottom+1;
+     }));
+   }
    const paint=await box.evaluate(el=>{const o=getComputedStyle(el);return {background:o.backgroundImage,height:el.getBoundingClientRect().height,style:el.getAttribute("style")}});
    assert(paint.background!=="none"&&paint.height>0,JSON.stringify(paint));
   };
-  await paintedFallback(p.locator("#recent-held .deck-artwork-backdrop"));
+  await paintedFallback(p.locator("#recent-held .deck-artwork-backdrop"),crossover);
   await goto("decks");
   await exact(p.locator("#dt-reviewed .deck-tile-art img"));await credited(p.locator("#dt-reviewed"));
-  await paintedFallback(p.locator("#dt-held .deck-artwork-backdrop"));
+  await paintedFallback(p.locator("#dt-held .deck-artwork-backdrop"),crossover);
   assert.equal(await p.locator("#dt-unreviewed img[data-deck-decoration]").count(),0);
   assert.equal(await p.locator("#dt-unreviewed [data-commander-rights]").count(),0);
   for(const key of ["unreviewed","secret-cover","crossover-cover","held","brimaz","brimaz-blight","anti-venom"]){
    const tile=p.locator("#dt-"+key);
    await tile.scrollIntoViewIfNeeded();
-   await paintedFallback(tile.locator(".deck-artwork-backdrop"));
-   await tile.getByText(/^Matching commander artwork (unavailable|has not been approved)$/).waitFor();
+   const expected={"unreviewed":wrong,"secret-cover":secret,"crossover-cover":fca,held:crossover,brimaz:heldBrimaz,"brimaz-blight":heldBrimazBlight,"anti-venom":heldAntiVenom};
+   await paintedFallback(tile.locator(".deck-artwork-backdrop"),expected[key]);
+   await tile.getByText("Selected printing · full card",{exact:true}).waitFor();
    assert.equal(await tile.locator("[data-commander-rights]").count(),0);
   }
   for(const [key,source,artist] of [["same-gisa",approved,"Karla Ortiz"],["same-kaalia",safeKaalia,"Michael Komarck"],
@@ -147,6 +167,10 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
    await cover.evaluate(i=>i.decode());
    assert.match(await tile.locator("[data-commander-rights]").textContent(),new RegExp(artist));
   }
+  await goto("deck/missing-exact"); await p.locator(".lay-art [data-commander-full-card][hidden]").waitFor({state:"attached"});
+  await p.locator("#herocredit [data-deck-cover-fallback]").waitFor();
+  assert(await p.locator(".lay-art").evaluate(el=>getComputedStyle(el).backgroundImage!=="none"));
+  await goto("decks");
   assert.equal(await p.locator(".deck-cover-full-card,.deck-cover-unavailable").count(),0);
   const restored=p.locator("#dt-foundations .deck-tile-art img");
   assert.equal(await restored.getAttribute("src"),uri("art_crop",fdc));
@@ -181,12 +205,13 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
   await goto("list/held");
   await p.locator(".decklist-title-text").filter({hasText:/^held$/}).waitFor();
   await paintedFallback(p.locator(".decklist-commander-art"));
+  await paintedFallback(p.locator(".decklist-commander-art"),crossover);
   assert.equal(await p.locator("#sec-Commander .open img").getAttribute("src"),uri("normal",crossover));
   assert.equal(await p.locator("#decklist-cover-rights [data-commander-rights]").count(),0);
   await goto("list/wrongface");
   await p.locator(".decklist-title-text").filter({hasText:/^wrongface$/}).waitFor();
   await paintedFallback(p.locator(".decklist-commander-art"));
-  await p.locator("#decklist-cover-rights [data-deck-cover-fallback]").waitFor();
+  await p.locator("#decklist-cover-rights [data-full-card-caption]").waitFor();
   assert.equal(await p.locator("#decklist-cover-rights [data-commander-rights]").count(),0);
   assert.equal(await p.locator("#sec-Commander .open img").getAttribute("src"),uri("normal",id));
   await goto("list/foil");
@@ -194,8 +219,8 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
   assert.equal(await p.locator("#sec-Commander .open img").getAttribute("src"),uri("normal",id));
   assert.match(await p.locator("#sec-Commander .grid-finish").textContent(),/foil/i);
   await goto("deck/custom");
-  await paintedFallback(p.locator(".lay-art"));
-  await p.locator("#herocredit [data-deck-cover-fallback]").waitFor();
+  await paintedFallback(p.locator(".lay-art"),crossover);
+  await p.locator("#herocredit [data-full-card-caption]").waitFor();
   await p.getByRole("button",{name:"Commander artwork",exact:true}).tap();
   const sheet=p.locator(".cover-art-sheet");
   assert.equal(await sheet.getByRole("button",{name:/Clear saved cover/}).isDisabled(),true);
