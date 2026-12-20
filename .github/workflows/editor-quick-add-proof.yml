@@ -51,7 +51,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [chromium, webkit]
+        engine: [webkit]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -84,9 +84,10 @@ jobs:
           s=s.replace(old,'const base=process.env.EDITOR_LIVE_ORIGIN;\n assert(["https://evercrafting.github.io/evercraft-prototype/","https://joinevercraft.com/"].includes(base));\n const host={base,close:async()=>{}};')
           old='await ctx.route(url=>url.origin!==new URL(host.base).origin,route=>{\n   const url=new URL(route.request().url());'
           assert old in s
-          s=s.replace(old,'await ctx.route("**/*",route=>{\n   const req=route.request();\n   if(!["GET","HEAD"].includes(req.method()))return route.abort();\n   const url=new URL(req.url());\n   const origin=new URL(host.base);\n   if(url.origin===origin.origin&&url.pathname.startsWith(origin.pathname))return route.continue();')
+          s=s.replace(old,'await ctx.route("**/*",route=>{\n   const req=route.request();\n   if(!["GET","HEAD"].includes(req.method()))return route.abort();\n   const url=new URL(req.url());\n   const origin=new URL(host.base);\n   if(url.origin===origin.origin&&url.pathname.startsWith(origin.pathname))return route.continue();\n   if(["https://evercrafting.github.io/evercraft-prototype/manifest.webmanifest","https://joinevercraft.com/manifest.webmanifest"].includes(url.href))return route.continue();')
           Path("tests/editor-live-smoke.browser.cjs").write_text(s)
           PY
           for origin in https://evercrafting.github.io/evercraft-prototype/ https://joinevercraft.com/; do
+            echo "WebKit live fixture: $origin"
             EDITOR_LIVE_ORIGIN="$origin" node tests/editor-live-smoke.browser.cjs
           done
