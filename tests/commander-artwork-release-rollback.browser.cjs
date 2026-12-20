@@ -50,7 +50,14 @@ function artifact(root){const worker=fs.readFileSync(path.join(root,"sw.js"),"ut
   }
   await launch();await verify(a);const baseline=await deckState();
   root=candidate;corrupt=true;const start=attempts;await update();
-  const deadline=Date.now()+20000;while(attempts<=start&&Date.now()<deadline)await new Promise(r=>setTimeout(r,100));
+  const deadline=Date.now()+30000;
+  while(attempts<=start&&Date.now()<deadline){
+   // A coincident launch-time update may already be in flight for the old
+   // worker. Request the new version again after it settles, without
+   // accepting a passing result until the corrupt bytes were observed.
+   await new Promise(r=>setTimeout(r,1000));
+   if(attempts<=start)await update();
+  }
   assert(attempts>start,"candidate registry was actually attempted");
   await page.waitForFunction(async()=>{const r=await navigator.serviceWorker.getRegistration();return !r?.installing&&!r?.waiting});
   await verify(a);assert.deepEqual(await deckState(),baseline);console.log("PASS exact prior registry/catalog retained after corrupt candidate");
