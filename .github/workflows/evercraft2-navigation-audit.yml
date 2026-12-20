@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 816553a041330f32a2216bd1c886be8aeabd9ee9
+          ref: c643e932fff93d6ecb9d9e0a8258fc187a8fd1ab
           persist-credentials: false
           fetch-depth: 0
       - uses: actions/setup-node@v4
@@ -24,8 +24,8 @@ jobs:
           node-version: '22'
       - name: Verify exact public revision
         run: |
-          test "$(git rev-parse HEAD)" = "816553a041330f32a2216bd1c886be8aeabd9ee9"
-          test "$(git rev-parse HEAD^{tree})" = "cef02741a976af424e4e544f01ccb6753d07f1ea"
+          test "$(git rev-parse HEAD)" = "c643e932fff93d6ecb9d9e0a8258fc187a8fd1ab"
+          test "$(git rev-parse HEAD^{tree})" = "4f45c17561bdc8f1c9adad1bdf588e67c9d084bf"
           node scripts/update-shell-integrity.cjs --check
       - name: Install pinned browser
         env:
