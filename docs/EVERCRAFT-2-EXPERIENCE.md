@@ -10,6 +10,16 @@ Owner-authorized scope: native navigation + comprehensive presentation overhaul;
 - Shared controls retain accessible names, keyboard focus, tap targets, reduce-motion preferences, consistent sheets/viewers and safe areas. Filters, tab switches and presentation toggles add no navigation history; restore actual context and dirty edits.
 - Do not introduce infrastructure, background catalog fetches, new account data or production credentials.
 
+## Creative direction: a world worth returning to
+
+The owner's reference is the emotion of discovering Toonami late at night as a child: wonder, curiosity, comfort, mystery, excitement and belonging. It is **not** a reference for layout, names, typography, animation, graphics, sound or any other Toonami asset. EverCraft's existing original dark fantasy identity leads.
+
+- Arrival: one strong cinematic composition and a natural welcome establish a sense of place; resume, create and import remain immediate and easy to locate. Do not add forced splash screens, delays, gratuitous lore or synthetic greetings.
+- Discovery: verified art-led releases, varied meaningful card/commander recommendations and the existing Explore shortcut reveal should reward curiosity; never fabricate content, urgency, popularity or personalization. Let the user decide what to explore.
+- Building: keep dark, calm, readable surfaces and exact card art; use clear hierarchy and useful details on demand. Accurate figures, edit controls and save state take precedence over decoration. Analysis and Upgrades should reveal actionable findings rather than resemble reports.
+- Motion: brief, interruptible transitions support orientation and continuity, not spectacle. Preserve the signature score fire and original cinematic transitions; respect reduced motion. Avoid unnecessary effects, reloads, sounds or background network activity.
+- Review every visual candidate with actual mobile and desktop screenshots: artwork intact, no clutter/overflow or obstructed actions, text readable, fast access to main actions, obvious hierarchy and no history/data regressions. Emotion is a creative review criterion; correctness, visual fidelity and usability still require measurable proof. Do not claim users feel a particular emotion merely because tests pass.
+
 ## Release order / acceptance
 
 | Slice | Experience | Required proof |

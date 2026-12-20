@@ -257,6 +257,10 @@ async function run(base,engine,width,decks){
     recent:deck("recent","kaalia-of-the-vast",now-120000),
     older:deck("older","ghoulcaller-gisa",now-180000),
     ignored:{...deck("ignored","gandalf-the-white",now),kind:"sample"}};
+  // Pin an exact, approved C14 printing. Do not rely on a legacy root
+  // card slug to resolve to a different or unapproved illustration.
+  const approvedId="bbd9aba4-6db6-417b-8515-5617f0acdc9b";
+  decks.feature.pr["ghoulcaller-gisa"]={id:approvedId,set:"c14",cn:"23",artist:"Karla Ortiz",art:"https://cards.scryfall.io/art_crop/front/b/b/"+approvedId+".jpg",normal:"https://cards.scryfall.io/normal/front/b/b/"+approvedId+".jpg",large:"https://cards.scryfall.io/large/front/b/b/"+approvedId+".jpg",finish:"nonfoil"};
   decks.older.cards={"ghoulcaller-gisa":1,swamp:99};
   try{for(const [engine,width] of [[chromium,360],[webkit,390],[webkit,320]]){
     if(process.env.EVERCRAFT_QA_ENGINE&&engine.name()!==process.env.EVERCRAFT_QA_ENGINE)continue;
