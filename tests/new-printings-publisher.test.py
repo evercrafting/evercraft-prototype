@@ -740,6 +740,33 @@ class Compiler(unittest.TestCase):
             with self.assertRaisesRegex(art.ArtworkSourceError, "binding missing or changed"):
                 art_build(rows, prior=[previous])
 
+    def test_exact_printed_frame_correction_only_retires_named_prior_descriptor(self):
+        original = art_card(1)
+        alias = art_card(2)
+        retained = art_card(3, illustration=299)
+        rows = [original, alias, retained]
+        good = art_approval(3, illustration=299)
+        previous = art_build(rows, art_registry(good))
+        key = art.asset_key(original["oracle_id"], original["illustration_id"])
+        correction = dict(sourcePrintId=original["id"], printing="cmm/123",
+                          asset=previous["assets"][key], reason="printed-frame")
+        policy = dict(art_registry(), reviewedAssets=[good], visualRejectedAssets=[correction])
+        result = art_build(rows, policy, prior=[previous])
+        self.assertEqual(set(result["printings"]), {retained["id"]})
+        self.assertEqual(result["coverage"]["unreviewed"], 2)
+        self.assertEqual(art_build(rows, policy, prior=[result, previous]), result)
+        with self.assertRaisesRegex(art.ArtworkSourceError, "existing artwork asset changed"):
+            art_build(rows, dict(policy, visualRejectedAssets=[]), prior=[previous])
+        altered = dict(correction, asset=dict(correction["asset"], sha256="8" * 64))
+        with self.assertRaisesRegex(art.ArtworkSourceError, "does not match"):
+            art_build(rows, dict(policy, visualRejectedAssets=[altered]), prior=[previous])
+        with self.assertRaisesRegex(art.ArtworkSourceError, "Conflicting visual"):
+            art_build(rows, dict(art_registry(good), visualRejectedAssets=[correction]), prior=[previous])
+        with self.assertRaisesRegex(art.ArtworkSourceError, "binding missing or changed"):
+            art_build([original, alias, retained, art_card(4, illustration=201)],
+                      policy, prior=[dict(previous, printings={
+                          **previous["printings"], art_identifier(4):previous["printings"][retained["id"]]})])
+
     def test_declining_roster_cannot_silently_replace_manifest(self):
         previous = art_build([art_card(1), art_card(2, illustration=299)])
         with self.assertRaisesRegex(art.ArtworkSourceError, "provider eligibility decreased"):
