@@ -1,3 +1,8 @@
+## Home greeting refinement — EverCraft 2.0
+
+- Existing greeting catalog and verified profile snapshot only: seven approved phrases, local morning/afternoon/evening bands (5/12/17), neutral late night (22–5), first-use guest welcome. One phrase per browsing session; the live verified name can appear or withdraw with account state. Retire both legacy greeting caches without touching deck/account data or storing names. Preserve existing Home art/animation and shell integrity.
+- Exact focused regression and mobile browser results, protected release and live readback recorded on the scoped follow-up PR.
+
 ## EverCraft 2.0 — responsive Library workspace (candidate)
 - Scope: compact illustrated rows by default on phones and two-/three-column gallery at larger breakpoints, optional accessible layout toggle using existing card DOM, unchanged exact artwork sources/credits and full-card fallbacks, long titles fully visible, search/sort/loaded-page state retained; no persistent deck/data/engine/status changes. Pinned single card fills its own desktop row rather than wasting gallery columns. Fixed dynamic-art scroll anchoring and stable art geometry; no history mutations.
 - Slice 1 #677 is LIVE 2da1c8bf: protected gate 50591832534, production verify 50591984556, both normal-origin read-only exact shell and isolated local-deck live navigation proof 50592209497. Existing Explore full-screen cinematic shortcut menu stays per owner clarification.

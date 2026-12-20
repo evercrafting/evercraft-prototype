@@ -12,7 +12,11 @@ const laterPreview={...authenticDarkhold,id:"preview:"+shaddam.oid,
   set:{code:"sld",name:"Secret Lair Drop",parent_set_code:null},released:"2027-01-20",source:shaddamDrop.source,
   pv:{previewed_at:"2026-12-12",outlet_url:shaddamDrop.source,outlet_is_official:true},
   card:{...authenticDarkhold.card,...shaddam,sid:"",legal:"unknown_until_release"}};
-const now=Date.parse("2026-12-13T17:00:00Z");
+// The real bundled catalog rejects a timestamp more than 48 hours in the
+// future. Keep the simulated release window but do not make its verified
+// artwork registry artificially future-dated; no validator is mocked.
+const artworkBundle=require("../data/commander-artwork.json");
+const now=Math.max(Date.parse("2026-12-13T17:00:00Z"),Date.parse(artworkBundle.source.updatedAt)+3600000);
 const deck=(id,cmd,opened)=>({id,name:"An intentionally long identical title for two decks",cmd:[cmd],
   cards:{[cmd]:1,plains:7},pr:{},newAt:{},runs:[],kind:"personal",status:"draft",visibility:"private",opened});
 async function run(base,engine,width,decks){
