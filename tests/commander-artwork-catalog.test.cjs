@@ -3,6 +3,7 @@ const test=require("node:test");
 const fs=require("node:fs");
 const path=require("node:path");
 const vm=require("node:vm");
+const {createHash,webcrypto}=require("node:crypto");
 const code=fs.readFileSync(path.join(__dirname,"..","app.js"),"utf8");
 const block=code.slice(code.indexOf("const commanderArtworkPublished="),code.indexOf("function exactDeckCardPreview("));
 const oracle="0dd894cb-1968-471c-af08-ea7ec5ce8428",first="bbd9aba4-6db6-417b-8515-5617f0acdc9b",second="909e62fa-4585-495e-812b-5df56af24610";
@@ -25,7 +26,7 @@ function data({date="2026-12-18T20:00:00Z",kind="verified-exact-print-audit",pri
 const baseline=data();
 const now=Date.parse("2026-12-19T01:00:00Z");
 function runtime(globals={}){
-  const ctx=vm.createContext({TextDecoder,Response,AbortController,setTimeout,clearTimeout,We:url,...globals});
+  const ctx=vm.createContext({TextDecoder,Response,AbortController,setTimeout,clearTimeout,crypto:webcrypto,btoa,We:url,...globals});
   return vm.runInContext(block+`
     const read=raw=>JSON.parse(raw);
     const rights=validateCommanderArtworkRegistry(read(${JSON.stringify(JSON.stringify(rawRegistry))}));
@@ -126,6 +127,12 @@ test("the production reader rejects oversized responses and off-path redirects",
   await assert.rejects(r.boundedRead(new Response("x",{headers:{"Content-Length":25165825}})),/unavailable/);
   await assert.rejects(r.boundedRead(new Response("x".repeat(25165825))),/too large/);
 });
+test("the bounded reader independently verifies canonical response bytes",async()=>{
+  const r=runtime(),bytes=Buffer.from('{"verified":true,"artist":"Volkan Baǵa"}');
+  const digest=createHash("sha256").update(bytes).digest("base64");
+  assert.equal(JSON.stringify(await r.boundedRead(new Response(bytes),digest)),JSON.stringify({verified:true,artist:"Volkan Baǵa"}));
+  await assert.rejects(r.boundedRead(new Response(bytes),"A".repeat(44)),/integrity mismatch/);
+});
 test("cold shell-pinned artwork data gets a bounded window beyond observed Pages latency",async()=>{
   const waits=[],calls=[];
   const r=runtime({
@@ -142,4 +149,5 @@ test("cold shell-pinned artwork data gets a bounded window beyond observed Pages
   await r.fetchData(r.published,true);
   assert.deepEqual(waits,[30000,15000]);
   assert(calls.every(([,options])=>options.signal instanceof AbortSignal));
+  assert(calls.every(([,options])=>!("integrity" in options)),"browser Fetch SRI is not the integrity authority");
 });
