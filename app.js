@@ -8259,7 +8259,7 @@ function renderDecklistQuickResults(state,result,status){
     return '<li><button type="button" class="deck-quick-preview" data-quick-preview="'+index+'" aria-label="Preview '+o(card.n)+'"><img src="'+o(searchCardThumbnail(card))+'" data-lb data-lbs="'+o(card.s)+'" alt="" width="36" height="50" loading="lazy" decoding="async"><span><b>'+o(card.n)+'</b><small>'+un(card.mc)+'</small>'+
       (count?'<small class="deck-quick-membership">In deck'+(count>1?' ×'+count:'')+'</small>':'')+
       (reason&&(!count||!["Already in this deck","Already in the command zone"].includes(reason))?'<small class="deck-quick-reason">'+o(reason)+'</small>':'')+'</span></button><button type="button" class="deck-quick-plus" data-quick-add="'+index+'" aria-label="'+o((approval?"Confirm addition of ":"Quick add ")+card.n)+'"'+(disabled?' disabled':'')+'>'+ (approval?m.check:m.plus)+'</button></li>';
-  }).join("")+'</ul>':'<p class="deck-quick-empty">'+o(state.message||"Type at least 2 characters.")+'</p>';
+  }).join("")+'</ul>':"";
   // Keep the result pane and existing image nodes mounted when only the query/status changes.
   // A result-size change is contained in this pane, never in the deck scroll owner.
   if(content.ecQuickMarkup!==markup){

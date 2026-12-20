@@ -6473,4 +6473,3 @@ body.chrome #app>.bar:not(.over)+main.directory-archive>.directory-surface,
   overflow-anchor:none;-webkit-overflow-scrolling:touch;
 }
 #listmain .deck-quick-status{min-block-size:32px;box-sizing:border-box;border-bottom:1px solid var(--line)}
-#listmain .deck-quick-empty{padding:12px 9px}

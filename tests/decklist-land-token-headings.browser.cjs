@@ -80,6 +80,7 @@ async function run(browser,device){
     }
     await page.goto(base+"#/list/mdfc");
     await check(36,2);
+    if(process.env.EVERCRAFT_STABILITY_SHOTS){await land.scrollIntoViewIfNeeded();await page.screenshot({path:require("node:path").join(process.env.EVERCRAFT_STABILITY_SHOTS,"land-"+device.replace(/ /g,"-")+".png")})}
     if(process.env.EVERCRAFT_LAND_SHORT)return;
     await remove(modalA,"mdfc");
     await check(36,1);
@@ -146,10 +147,9 @@ async function run(browser,device){
   const host=base?null:await serveHomeScreen(()=>process.cwd(),{transform:(name,bytes)=>name==="/index.html"?
     bytes.toString().replace(/<link\b[^>]*rel="(?:preconnect|dns-prefetch)"[^>]*>/g,""):bytes});
   if(host)base=host.base;
-  // Deny any external browser request outside the live app origin and
-  // keep proxy traffic entirely on loopback for local-only runs.
-  const proxy=host?{server:"http://127.0.0.1:0",bypass:"127.0.0.1,localhost"}:undefined;
-  const browser=await(wk?webkit.launch({proxy,executablePath:process.env.EC_WEBKIT}):chromium.launch({proxy,executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
+  // The per-context route denies all unrelated origins. Do not use an
+  // invalid proxy port: Chromium treats that as a failed local connection.
+  const browser=await(wk?webkit.launch({executablePath:process.env.EC_WEBKIT}):chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
   try{for(const d of wk||process.env.EVERCRAFT_LAND_SHORT?["iPhone 13"]:["iPhone 13","Pixel 7"])await run(browser,d);}
   finally{await browser.close();await host?.close();}
 })().catch(error=>{console.error(error);process.exitCode=1});

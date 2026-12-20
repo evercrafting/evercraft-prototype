@@ -30,7 +30,7 @@ const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
     try{return await route.fulfill({json:{object:"list",total_cards:4,has_more:false,data:cards.filter(card=>card.name.toLowerCase().includes(term))},headers:{"access-control-allow-origin":"*"}})}catch{return}
    }
    if(url.hostname==="api.scryfall.com"&&url.pathname==="/cards/autocomplete")return route.fulfill({json:{object:"catalog",data:[]},headers:{"access-control-allow-origin":"*"}});
-   if(url.hostname==="cards.scryfall.io")return route.fulfill({path:path.join(__dirname,"../img/sol-ring-lg.webp"),contentType:"image/webp"});
+   if(url.hostname==="cards.scryfall.io"){await pause(350);try{return await route.fulfill({path:path.join(__dirname,"../img/sol-ring-lg.webp"),contentType:"image/webp"})}catch{return}}
    return route.abort();
   });
   const p=await ctx.newPage();p.setDefaultTimeout(14000);
@@ -52,6 +52,7 @@ const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   await input.fill("Z");let first=await sample();expectStable(first,start);
   await input.fill("Zypher");await p.getByRole("button",{name:"Preview Zypher Test Artifact",exact:true}).waitFor();
   let loaded=await sample();expectStable(loaded,start,first.panel);await shot("results");
+  await pause(450);expectStable(await sample(),start,first.panel);
   const rowNode=await p.getByRole("button",{name:"Preview Zypher Test Artifact",exact:true}).elementHandle();
   await input.press("End");await input.press("Space");await input.pressSequentially("T",{delay:10});
   let pending=await sample();expectStable(pending,start,first.panel);
@@ -68,9 +69,12 @@ const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   expectStable(await sample(),start,first.panel);
   assert.equal(await p.getByRole("button",{name:"Preview Zypher Test Ring",exact:true}).count(),0,"old response must not replace latest");
   await input.fill("Zypher Nothing");
-  await p.getByText("No matching cards.",{exact:true}).first().waitFor();
+  await p.getByText("No matching cards.",{exact:true}).waitFor();
+  assert.equal(await p.getByText("No matching cards.",{exact:true}).count(),1,"do not duplicate status and empty copy");
   expectStable(await sample(),start,first.panel);await shot("empty");
   await input.fill("Z");expectStable(await sample(),start,first.panel);
+  await input.fill("");await input.pressSequentially("sephi",{delay:12});expectStable(await sample(),start,first.panel);
+  await input.press("Backspace");assert.equal(await input.inputValue(),"seph");expectStable(await sample(),start,first.panel);
   await input.fill("");assert(await panel.isHidden());
   const end=await sample();assert(Math.abs(end.deck.y-start.deck.y)<1&&Math.abs(end.scroll-start.scroll)<1);
   // Simulate a shortened visual viewport without claiming a physical keyboard pass.
