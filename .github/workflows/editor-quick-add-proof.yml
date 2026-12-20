@@ -1,93 +1,150 @@
-# Read-only production receipt on exact merged Pages artifact. Never merge this QA workflow.
-name: Deck editor normal-origin live verification
+# Disposable exact-candidate proof only; never merge this workflow or deploy from it.
+name: Deck editor visual correction exact browser and rollback proof
 on:
   push:
     branches: [qa/editor-quick-add-proof]
 permissions:
   contents: read
 jobs:
-  public-bytes:
+  browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: 77bdba483d5e6c25497309e5b06a6a5ad3049a2d
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Verify exact normal-origin bytes after Pages publishes
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "77bdba483d5e6c25497309e5b06a6a5ad3049a2d"
-          test "$(git rev-parse HEAD^{tree})" = "badc96ecaaff978a35b28fc25407f1388c18ed3d"
-          node scripts/update-shell-integrity.cjs --check
-          node <<'JS'
-          const assert=require("node:assert/strict"),fs=require("node:fs"),crypto=require("node:crypto");
-          const hash=b=>crypto.createHash("sha256").update(b).digest("hex");
-          const html=fs.readFileSync("index.html","utf8");
-          const app=html.match(/app\.js\?v=[^"]+/)[0],css=html.match(/styles\.css\?v=[^"]+/)[0];
-          const assets=[["","index.html"],["sw.js","sw.js"],[app,"app.js"],[css,"styles.css"],["manifest.webmanifest","manifest.webmanifest"],["privacy.html","privacy.html"],["brand/evercraft-icon-small-red.svg","brand/evercraft-icon-small-red.svg"],["brand/evercraft-wordmark-ivory.svg","brand/evercraft-wordmark-ivory.svg"]];
-          (async()=>{
-          for(const base of ["https://evercrafting.github.io/evercraft-prototype/","https://joinevercraft.com/"]){
-            let ready=false;
-            for(let i=0;i<16;i++){const res=await fetch(base);const bytes=Buffer.from(await res.arrayBuffer());if(res.ok&&hash(bytes)===hash(fs.readFileSync("index.html"))){ready=true;break;}await new Promise(r=>setTimeout(r,15000));}
-            assert(ready,base+" normal root has not adopted exact merged revision");
-            // Wait for the legacy origin to show the new asset bytes before the brand origin is touched.
-            for(const [url,path] of assets){
-              const r=await fetch(new URL(url,base));const bytes=Buffer.from(await r.arrayBuffer());const expected=hash(fs.readFileSync(path)),actual=hash(bytes);
-              console.log(base,path,r.status,actual,expected,r.headers.get("cf-cache-status")||"-");
-              assert.equal(r.status,200,base+path);assert.equal(actual,expected,base+path+" exact bytes");
-            }
-          }
-          console.log("Both normal entry origins, eight assets each, exact bytes PASS");
-          })().catch(e=>{console.error(e);process.exitCode=1});
-          JS
-  smoke:
-    needs: public-bytes
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        engine: [webkit]
+        engine: [chromium, webkit]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 77bdba483d5e6c25497309e5b06a6a5ad3049a2d
+          ref: 5d36493f401e50c6da0fb38741b0df65203dc47b
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 00da538034b46aefc4083f2814101c394b537759
+          path: baseline
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ce0d383e980c7600fb2a55a26e2f55676bbd615e
+          path: rollback-proof
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Verify exact candidate and unit suite
+        working-directory: candidate
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD HEAD^{tree}
+          git status --porcelain
+          test "$(git rev-parse HEAD)" = "5d36493f401e50c6da0fb38741b0df65203dc47b"
+          test "$(git rev-parse HEAD^{tree})" = "3d4a1928b4a63c6f3e7ccb41709a635803838e25"
+          test -z "$(git status --porcelain)"
+          node scripts/update-shell-integrity.cjs --check
+          node --test tests/*.test.cjs
       - name: Install pinned browser
+        if: success() || failure()
         env:
           ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
-          npm install --prefix "$RUNNER_TEMP/editor-live" --no-audit --no-fund playwright@1.56.1
-          "$RUNNER_TEMP/editor-live/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-      - name: Guest disposable editor journey on both actual origins (no production writes)
+          npm install --prefix "$RUNNER_TEMP/editor-browser" --no-audit --no-fund playwright@1.56.1 pngjs@7.0.0
+          "$RUNNER_TEMP/editor-browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Capture identical baseline editor fixture before correction
+        working-directory: baseline
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+          EVERCRAFT_QA_BASELINE: '1'
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/editor-browser/node_modules/playwright"
+          export EVERCRAFT_QA_SHOTS="$RUNNER_TEMP/editor-shots"
+          mkdir -p "$EVERCRAFT_QA_SHOTS"
+          cp ../candidate/tests/decklist-quick-add.browser.cjs tests/decklist-quick-add.browser.cjs
+          node tests/decklist-quick-add.browser.cjs
+          git restore tests/decklist-quick-add.browser.cjs
+      - name: Category control regression
+        if: success() || failure()
+        working-directory: candidate
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/editor-browser/node_modules/playwright"
+          node tests/decklist-jump-rail.browser.cjs
+      - name: Exact quick-add and Settings journey
+        if: success() || failure()
+        working-directory: candidate
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/editor-browser/node_modules/playwright"
+          export EVERCRAFT_QA_SHOTS="$RUNNER_TEMP/editor-shots"
+          node tests/decklist-quick-add.browser.cjs
+      - name: Existing advanced adder and category control regressions
+        if: success() || failure()
+        working-directory: candidate
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "77bdba483d5e6c25497309e5b06a6a5ad3049a2d"
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/editor-live/node_modules/playwright"
-          # Reuse the exact tested fixture, injecting only the actual HTTPS host and read-only network gate.
-          python3 - <<'PY'
-          from pathlib import Path
-          p=Path("tests/decklist-quick-add.browser.cjs")
-          s=p.read_text()
-          old="const host=await serveHomeScreen(()=>process.cwd());"
-          assert old in s
-          s=s.replace(old,'const base=process.env.EDITOR_LIVE_ORIGIN;\n assert(["https://evercrafting.github.io/evercraft-prototype/","https://joinevercraft.com/"].includes(base));\n const host={base,close:async()=>{}};')
-          old='await ctx.route(url=>url.origin!==new URL(host.base).origin,route=>{\n   const url=new URL(route.request().url());'
-          assert old in s
-          s=s.replace(old,'await ctx.route("**/*",route=>{\n   const req=route.request();\n   if(!["GET","HEAD"].includes(req.method()))return route.abort();\n   const url=new URL(req.url());\n   const origin=new URL(host.base);\n   if(url.origin===origin.origin&&url.pathname.startsWith(origin.pathname))return route.continue();\n   if(["https://evercrafting.github.io/evercraft-prototype/manifest.webmanifest","https://joinevercraft.com/manifest.webmanifest"].includes(url.href))return route.continue();')
-          Path("tests/editor-live-smoke.browser.cjs").write_text(s)
-          PY
-          for origin in https://evercrafting.github.io/evercraft-prototype/ https://joinevercraft.com/; do
-            echo "WebKit live fixture: $origin"
-            EDITOR_LIVE_ORIGIN="$origin" node tests/editor-live-smoke.browser.cjs
-          done
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/editor-browser/node_modules/playwright"
+          node tests/deck-adder.browser.cjs
+      - name: Origin-safe scanner and existing shared search/grid regressions
+        if: success() || failure()
+        working-directory: candidate
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/editor-browser/node_modules/playwright"
+          export EVERCRAFT_PNGJS="$RUNNER_TEMP/editor-browser/node_modules/pngjs"
+          node tests/deck-editor-origin.browser.cjs
+          node tests/search-field-foundation.browser.cjs
+          node tests/shared-card-grid.browser.cjs
+      - name: Upload comparison screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: editor-comparison-${{ matrix.engine }}
+          path: ${{ runner.temp }}/editor-shots/*.png
+      - name: Decklist stats regression
+        if: success() || failure()
+        working-directory: candidate
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/editor-browser/node_modules/playwright"
+          node tests/decklist-header-stats.browser.cjs
+      - name: Preserve concurrently released Library and Home greeting journeys
+        if: success() || failure()
+        working-directory: candidate
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/editor-browser/node_modules/playwright"
+          node tests/library-responsive.browser.cjs
+          node tests/adaptive-greeting.browser.cjs
+      - name: Package and verify exact immutable prior and candidate
+        if: success() || failure()
+        run: |
+          set -euo pipefail
+          test "$(git -C baseline rev-parse HEAD)" = "00da538034b46aefc4083f2814101c394b537759"
+          test "$(git -C rollback-proof rev-parse HEAD)" = "ce0d383e980c7600fb2a55a26e2f55676bbd615e"
+          python3 rollback-proof/.github/release/artifact.py pack baseline "00da538034b46aefc4083f2814101c394b537759" "$RUNNER_TEMP/ec-prior-package" --role prior | tee "$RUNNER_TEMP/ec-prior-receipt.json"
+          python3 rollback-proof/.github/release/artifact.py pack candidate "5d36493f401e50c6da0fb38741b0df65203dc47b" "$RUNNER_TEMP/ec-next-package" | tee "$RUNNER_TEMP/ec-next-receipt.json"
+          prior_manifest=$(jq -er .manifest_sha256 "$RUNNER_TEMP/ec-prior-receipt.json")
+          candidate_manifest=$(jq -er .manifest_sha256 "$RUNNER_TEMP/ec-next-receipt.json")
+          python3 rollback-proof/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-prior-package" "00da538034b46aefc4083f2814101c394b537759" "$prior_manifest" "$RUNNER_TEMP/ec-prior" --role prior
+          python3 rollback-proof/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-next-package" "5d36493f401e50c6da0fb38741b0df65203dc47b" "$candidate_manifest" "$RUNNER_TEMP/ec-next"
+      - name: Reject corrupt candidate, promote verified artifact and restore exact prior
+        if: success() || failure()
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/editor-browser/node_modules/playwright"
+          export EC_RECOVERY_PRIOR_ROOT="$RUNNER_TEMP/ec-prior"
+          export EC_RECOVERY_NEXT_ROOT="$RUNNER_TEMP/ec-next"
+          node rollback-proof/tests/installed-shell-recovery.browser.cjs
