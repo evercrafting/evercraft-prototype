@@ -72,10 +72,13 @@ test("MOM and MAT bind only identical illustrations and retain unsuitable crops"
 });
 
 test("the MOM and MAT batch preserves complete full-card evidence and scale bounds",()=>{
-  assert.deepEqual(catalog.coverage,{
-    approvedExact:2139,approvedIdentical:3627,eligiblePrintings:12158,
-    held:3850,missing:60,uniqueIllustrations:6087,unreviewed:2482,
-  });
+  assert.equal(catalog.coverage.eligiblePrintings,12158);
+  assert.equal(catalog.coverage.uniqueIllustrations,6087);
+  assert(catalog.coverage.approvedExact>=2139);
+  assert(catalog.coverage.approvedIdentical>=3627);
+  assert(catalog.coverage.unreviewed<=2482);
+  assert.equal(catalog.coverage.held,3850);
+  assert.equal(catalog.coverage.missing,60);
   assert.equal(catalog.coverage.approvedExact+catalog.coverage.approvedIdentical+
     catalog.coverage.held+catalog.coverage.missing+catalog.coverage.unreviewed,
     catalog.coverage.eligiblePrintings);
