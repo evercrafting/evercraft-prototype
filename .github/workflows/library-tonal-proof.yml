@@ -1,0 +1,81 @@
+name: Library tonal controls focused proof
+on:
+  push:
+    branches: [qa/visual-consistency-library]
+permissions:
+  contents: read
+jobs:
+  focused:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 9bb6e78af4012e9693410e2b201306a1b0a79f46
+          path: before
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ab25748af0663ef5d9f3c23c98161a17850fb902
+          path: after
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned browsers
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/library-proof" --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/library-proof/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Exact candidate and shell integrity
+        working-directory: after
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "ab25748af0663ef5d9f3c23c98161a17850fb902"
+          test "$(git rev-parse HEAD^{tree})" = "45d7ba9e7b8fe5b70c4b99e1121e2c8906fb585a"
+          node scripts/update-shell-integrity.cjs --check
+          node --test tests/legacy-design-ratchet.test.cjs
+      - name: Before screenshots on exact prior product bytes
+        working-directory: before
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "9bb6e78af4012e9693410e2b201306a1b0a79f46"
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/library-proof/node_modules/playwright"
+          mkdir -p "$RUNNER_TEMP/library-shots/before"
+          # Add screenshot-only instrumentation to the baseline test, not the baseline app.
+          node <<'NODE'
+          const fs=require("node:fs"),p="tests/library-responsive.browser.cjs";
+          let src=fs.readFileSync(p,"utf8");
+          const anchor='  const defaultMode="gallery";';
+          if(!src.includes(anchor))throw Error("Baseline test anchor missing");
+          fs.writeFileSync(p,src.replace(anchor,'  await page.getByRole("button",{name:"New Deck",exact:true}).click();\n  await page.locator(".sheet.newdeck").waitFor();\n  await page.screenshot({path:process.env.EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN+"-new-deck.png",scale:"css"});\n  await page.getByRole("button",{name:"Close New Deck"}).click();\n  await page.locator(".sheet.newdeck").waitFor({state:"hidden"});\n'+anchor));
+          NODE
+          for width in 320 390 768 1280; do
+            EVERCRAFT_QA_WIDTH="$width" EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN="$RUNNER_TEMP/library-shots/before/$width" node tests/library-responsive.browser.cjs
+          done
+      - name: Candidate responsive, interaction, and new sheet proof
+        working-directory: after
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/library-proof/node_modules/playwright"
+          mkdir -p "$RUNNER_TEMP/library-shots/after"
+          for width in 320 390 768 1280; do
+            EVERCRAFT_QA_WIDTH="$width" EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN="$RUNNER_TEMP/library-shots/after/$width" node tests/library-responsive.browser.cjs
+          done
+          EVERCRAFT_QA_WIDTH=390 node tests/search-field-foundation.browser.cjs
+          EVERCRAFT_STABILITY_SHOTS="$RUNNER_TEMP/library-shots/after" node tests/decklist-search-stability.browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: library-tonal-${{ matrix.engine }}
+          path: ${{ runner.temp }}/library-shots
+          if-no-files-found: warn
