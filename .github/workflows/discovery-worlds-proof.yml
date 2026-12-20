@@ -16,15 +16,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: b69e220f854204cfe2f8e5418fb1618a75620901
+          ref: 732095d0e0bb2c453caa19d45805209b2e4d70a7
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Exact candidate identity and shell
         run: |
-          test "$(git rev-parse HEAD)" = "b69e220f854204cfe2f8e5418fb1618a75620901"
-          test "$(git rev-parse HEAD^{tree})" = "c63964249b95231a7ea21666b6846b49a926389e"
+          test "$(git rev-parse HEAD)" = "732095d0e0bb2c453caa19d45805209b2e4d70a7"
+          test "$(git rev-parse HEAD^{tree})" = "9e82f5715460f7aa27e045e973ea38577db6267d"
           node scripts/update-shell-integrity.cjs --check
           node --check app.js
           node --test tests/discovery-worlds.test.cjs tests/commander-discovery.test.cjs tests/directory-discovery-search.test.cjs tests/shell-assets.test.cjs tests/sw-security.cjs
