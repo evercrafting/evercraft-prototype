@@ -32,3 +32,54 @@ export async function checkAsset({repo,sha,path,kind,attempt=0,fetcher=fetch}){
     }catch{ return {site,ok:false,detail:'request failed or redirected'}; }
   }));
 }
+
+const digest=body=>'sha256-'+createHash('sha256').update(body).digest('base64');
+const validPin=pin=>pin==='./'||(
+  /^[A-Za-z0-9_./-]+(?:\?v=[A-Za-z0-9_.-]+)?$/.test(pin)&&
+  !pin.startsWith('/')&&!pin.includes('//')&&
+  !pin.split('?')[0].split('/').some(part=>part==='.'||part==='..')
+);
+
+// The deployed worker supplies the exact browser request keys. Read the
+// reviewed source, not an untrusted or possibly stale live worker, and do not
+// evaluate JavaScript. Invalid/absent metadata cannot certify production.
+export function ordinaryShellPlan(worker){
+  const source=Buffer.from(worker);
+  const match=source.toString('utf8').match(/\bconst SHELL_INTEGRITY = (\{[\s\S]*?\});/);
+  if(!match)throw Error('candidate has no pinned shell integrity map');
+  const pins=JSON.parse(match[1]);
+  if(!pins||typeof pins!=='object'||Array.isArray(pins))throw Error('invalid shell integrity map');
+  const rows=Object.entries(pins);
+  if(!pins['./']||!pins['index.html']||pins['./']!==pins['index.html']||
+     !rows.some(([key])=>key.startsWith('styles.css?v='))||
+     !rows.some(([key])=>key.startsWith('app.js?v=')))throw Error('critical shell pin missing');
+  for(const [key,value] of rows){
+    if(!validPin(key)||key==='sw.js'||typeof value!=='string'||!/^sha256-[A-Za-z0-9+/]{43}=$/.test(value))
+      throw Error('invalid shell integrity entry');
+  }
+  return new Map([['sw.js',digest(source)],...rows]);
+}
+
+export async function loadOrdinaryShellPlan({repo,sha,fetcher=fetch}){
+  if(repo!=='evercrafting/evercraft-prototype'||!/^[0-9a-f]{40}$/.test(sha))throw Error('missing exact candidate pin');
+  const raw=await fetcher('https://raw.githubusercontent.com/'+repo+'/'+sha+'/sw.js',
+    {redirect:'error',signal:AbortSignal.timeout(15000)});
+  if(raw.status!==200)throw Error('missing pinned worker source');
+  return ordinaryShellPlan(await raw.arrayBuffer());
+}
+
+// The browser installs using the exact query key from SHELL_INTEGRITY. A
+// cache-busting verifier query (or forced revalidation) can hide a stale
+// normal edge response. These requests must retain the actual query/URL.
+export async function checkOrdinaryShellPin({path,expected,fetcher=fetch}){
+  if(!validPin(path)||!/^sha256-[A-Za-z0-9+/]{43}=$/.test(expected))
+    throw Error('invalid ordinary shell check');
+  return Promise.all(sites.map(async site=>{
+    try{
+      const live=await fetcher(new URL(path,site).href,{redirect:'error',signal:AbortSignal.timeout(15000)});
+      const actual=digest(Buffer.from(await live.arrayBuffer()));
+      const ok=live.status===200&&actual===expected;
+      return {site,ok,detail:'HTTP '+live.status+' '+actual+(ok?' = ':' != ')+expected};
+    }catch{return {site,ok:false,detail:'normal request failed or redirected'};}
+  }));
+}

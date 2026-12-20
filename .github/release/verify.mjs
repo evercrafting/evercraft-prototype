@@ -1,5 +1,5 @@
 // Production verification for one main commit on GitHub Pages (legacy build from main).
-import {checkAsset} from './verify-assets.mjs';
+import {sites,checkAsset,loadOrdinaryShellPlan,checkOrdinaryShellPin} from './verify-assets.mjs';
 import {productionFilePlan} from './production-file-plan.mjs';
 const repo=process.env.GITHUB_REPOSITORY,token=process.env.GH_TOKEN,sha=process.env.SHA;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -47,6 +47,40 @@ async function main(){
   }
   for(const {path,kind,checks} of last.values()){
     for(const check of checks)results.push((check.ok?'PASS ':'FAIL ')+kind.padEnd(8)+check.site+path+'  '+check.detail);
+  }
+  // Only test the ordinary cache keys after the candidate's exact source
+  // bytes have reached both origins. Never warm new keys while the origin is
+  // known to be stale. A cache-busted PASS cannot certify an installed shell.
+  if(!results.some(r=>r.startsWith('FAIL'))){
+    const headBeforeOrdinary=(await api('repos/'+repo+'/git/ref/heads/main')).object.sha;
+    const buildsBeforeOrdinary=await api('repos/'+repo+'/pages/builds?per_page=10');
+    if(headBeforeOrdinary!==sha||buildsBeforeOrdinary.find(x=>x.status==='built')?.commit!==sha){
+      await status('error','superseded or unmatched live revision; not verified');
+      console.log('superseded before ordinary cache-key readback');process.exitCode=1;return;
+    }
+    let remaining=[...await loadOrdinaryShellPlan({repo,sha})];
+    const ordinaryDeadline=Date.now()+180000;
+    const ordinaryLast=new Map(remaining.map(([path])=>[path,{
+      path,checks:sites.map(site=>({site,ok:false,detail:'ordinary readback budget exhausted'}))
+    }]));
+    for(let attempt=0;attempt<8&&remaining.length&&Date.now()<ordinaryDeadline;attempt++){
+      const failed=[];
+      for(let i=0;i<remaining.length&&Date.now()<ordinaryDeadline;i+=6){
+        const batch=remaining.slice(i,i+6);
+        const checked=await Promise.all(batch.map(async ([path,expected])=>({
+          path,expected,checks:await checkOrdinaryShellPin({path,expected})
+        })));
+        for(const row of checked){
+          ordinaryLast.set(row.path,row);
+          if(!row.checks.every(check=>check.ok))failed.push([row.path,row.expected]);
+        }
+      }
+      remaining=failed;
+      if(remaining.length&&attempt<7&&Date.now()<ordinaryDeadline)await sleep(Math.min(10000,ordinaryDeadline-Date.now()));
+    }
+    for(const {path,checks} of ordinaryLast.values()){
+      for(const check of checks)results.push((check.ok?'PASS ':'FAIL ')+'ordinary '+check.site+path+'  '+check.detail);
+    }
   }
   console.log('## Production verification for '+sha+'\n~~~text\n'+results.join('\n')+'\n~~~');
   // A newer main or Pages build invalidates acceptance even when bytes happen
