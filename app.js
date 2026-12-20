@@ -19596,9 +19596,29 @@ function skipsDismissRoute(event){
   if(from===transaction.targetHash&&to===transaction.returnHash){routeDismissReturn=null;return true;}
   return false;
 }
+// Native history and layout anchoring can replay a different offset after
+// the Library mounts. Borrow the existing Decklist return-guard pattern for
+// this exact Library visit, without changing native history mode or overlays.
+function guardLibraryRouteReturn(screen,top,route){
+  const scope=new AbortController();
+  const stop=()=>{clearTimeout(deadline);scope.abort()};
+  const deadline=setTimeout(stop,450);
+  const correct=()=>{
+    if(scope.signal.aborted)return;
+    if(!screen.isConnected||location.hash!==route||M.base!=="decks"||
+      document.querySelector(".sheet,.viewer,.adder,.drawer,dialog[open]")){stop();return}
+    if(screen.scrollHeight-screen.clientHeight>=top-1&&Math.abs(screen.scrollTop-top)>1)
+      screen.scrollTo({top,behavior:"instant"});
+  };
+  for(const event of ["pointerdown","touchstart","wheel","keydown"])
+    document.addEventListener(event,stop,{capture:true,passive:true,signal:scope.signal});
+  screen.addEventListener("scroll",correct,{passive:true,signal:scope.signal});
+  requestAnimationFrame(correct);
+}
 function restoreRouteOffset(top){
   ve(top);
   const screen=document.querySelector("#app > main.screen");
+  if(screen&&M.base==="decks"&&top>0)guardLibraryRouteReturn(screen,top,location.hash);
   if(!screen||top<=screen.scrollTop+1)return;
   // Async catalogs can momentarily be shorter than the saved offset. Wait
   // only while it cannot be applied; a real user gesture always wins.

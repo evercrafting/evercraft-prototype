@@ -25,6 +25,7 @@ async function verify(device,engine,options){
  const calls=[],avatars=[],presence=[],sockets=new Set();
  const ticket='A'.repeat(43), snapshot='B'.repeat(42)+'A';
  let mode='online', peerMode='online', projection='valid', denyAdmission=false;
+ let ownEffective=null, holdRead, stateWrites=0, failRead=false;
  const emit=(socket,frame)=>socket.send(JSON.stringify(frame));
  const change=()=>{for(const w of sockets)if(w.ready){emit(w.socket,{kind:'changed',revision:++w.rev});}};
  const disconnect=()=>{for(const w of [...sockets])w.socket.close();sockets.clear();};
@@ -66,8 +67,10 @@ async function verify(device,engine,options){
     return route.fulfill({headers,json:projection==='legacy'?rows:{rows,snapshot}});
    }
    if(endpoint==='state'){
-    if(p.state){assert(['online','idle','dnd','invisible'].includes(p.state));mode=p.state;change();return route.fulfill({headers,json:{confirmed:true}});}
-    return route.fulfill({headers,json:{state:mode,effective:mode}});
+    if(p.state){assert(['online','idle','dnd','invisible'].includes(p.state));stateWrites++;mode=p.state;ownEffective=null;change();return route.fulfill({headers,json:{confirmed:true}});}
+    if(holdRead){const held=holdRead;holdRead=null;await held;}
+    if(failRead){failRead=false;return route.fulfill({status:503,headers,json:{}});}
+    return route.fulfill({headers,json:{state:mode,effective:ownEffective||mode}});
    }
    return route.fulfill({status:404,headers});
   }
@@ -116,22 +119,74 @@ async function verify(device,engine,options){
  const exceptions=[];page.on('pageerror',e=>{exceptions.push(e.message);console.error(e.stack);});
  const own=page.locator('[data-ec-presence-trigger]');
  const state=(container,mode)=>container.locator('.ec-peer-presence[data-state="'+mode+'"]');
+ const shape=locator=>locator.evaluate(el=>{
+   const r=el.getBoundingClientRect(),p=getComputedStyle(el,'::before');
+   return {width:r.width,height:r.height,color:p.backgroundColor,mask:p.maskImage||p.webkitMaskImage};
+ });
+ async function checkPeer(container,value){
+   const badge=state(container,value).first();
+   await badge.waitFor();
+   const metrics=await badge.evaluate(el=>{
+     const a=el.parentElement.querySelector('.social-avatar,.social-header-avatar'),r=el.getBoundingClientRect(),b=a?.getBoundingClientRect();
+     return {wrapped:el.parentElement.classList.contains('ec-presence-avatar'),width:r.width,height:r.height,
+       right:b&&Math.abs(r.right-b.right),bottom:b&&Math.abs(r.bottom-b.bottom)};
+   });
+   assert(metrics.wrapped,'peer badge anchored to actual avatar');
+   assert.equal(metrics.width,12);assert.equal(metrics.height,12);
+   assert(metrics.right<=1&&metrics.bottom<=1,'aligned at lower right of avatar');
+ }
  async function setMode(value,label){
    await own.tap();
    const sheet=page.getByRole('heading',{name:'Set your status'});
    await sheet.waitFor();
    const choices=page.locator('[data-status-options] button');
    await choices.nth(3).waitFor();assert.equal(await choices.count(),4);
+   const icons=await Promise.all(await choices.locator('.ec-presence-symbol').all().then(xs=>xs.map(shape)));
+   assert(icons.every(i=>i.width===18&&i.height===18&&i.mask!=='none'),'menu icons have equal geometry and painted masks');
+   assert.equal(new Set(icons.map(i=>i.mask)).size,4,'distinct icon shapes');
+   const positions=await choices.evaluateAll(rows=>rows.map(r=>({x:r.firstElementChild.getBoundingClientRect().x,h:r.getBoundingClientRect().height})));
+   assert(positions.every(p=>p.x===positions[0].x&&p.h>=44),'aligned selection targets');
    await page.getByRole('button',{name:label,exact:true}).tap();
    await sheet.waitFor({state:'hidden'});
    await page.waitForFunction(v=>document.querySelector('[data-ec-presence-trigger]')?.dataset.state===v,value);
+   const glyph=await shape(own.locator('.ec-presence-symbol'));
+   assert.equal(glyph.width,16);assert.equal(glyph.height,16);
+   const hit=await own.evaluate(el=>{
+     const r=el.getBoundingClientRect(),a=el.parentElement.querySelector('.avatar').getBoundingClientRect(),g=el.firstElementChild.getBoundingClientRect();
+     const s=getComputedStyle(el);
+     return {w:r.width,h:r.height,background:s.backgroundColor,border:s.borderTopWidth,
+       x:g.x-a.x,y:g.y-a.y,hit:document.elementFromPoint(r.left+18,r.top+8)===el};
+   });
+   assert.equal(hit.w,44);assert.equal(hit.h,44);assert.equal(hit.background,'rgba(0, 0, 0, 0)');assert.equal(hit.border,'0px');
+   assert(hit.x>0&&hit.y>0&&hit.hit,'invisible touch area is interactive');
  }
  await page.goto(home+'#/profile',{waitUntil:'domcontentloaded'});
  await page.locator('.profile-portrait').waitFor();
  await page.waitForFunction(()=>window.EvercraftAccount?.snapshot?.()?.state==='signed-in');
  await own.waitFor();
  await page.waitForFunction(()=>document.querySelector('[data-ec-presence-trigger]')?.dataset.state==='online');
- await setMode('idle','Idle');await setMode('dnd','Do Not Disturb');await setMode('invisible','Invisible');await setMode('online','Online');
+ // Automatic Idle paints amber while the saved menu choice remains Online.
+ ownEffective='idle';change();await page.waitForFunction(()=>document.querySelector('[data-ec-presence-trigger]')?.dataset.state==='idle');
+ let unblock;holdRead=new Promise(resolve=>{unblock=resolve;});
+ await own.tap();
+ const menu=page.locator('[data-status-options]');
+ await menu.locator('button').nth(3).waitFor({timeout:2000});
+ assert.equal(await menu.getByRole('button',{name:'Online',exact:true}).getAttribute('aria-pressed'),'true');
+ assert.equal(await page.locator('[data-status-issue]').textContent(),'','known state shows no loading flash');
+ const beforeWrite=stateWrites;
+ await menu.getByRole('button',{name:'Idle',exact:true}).tap();
+ await page.waitForTimeout(100);
+ assert.equal(stateWrites,beforeWrite,'no write before fresh read');
+ unblock();
+ await page.getByRole('heading',{name:'Set your status'}).waitFor({state:'hidden'});
+ await page.waitForFunction(()=>document.querySelector('[data-ec-presence-trigger]')?.dataset.state==='idle');
+ assert.equal(stateWrites,beforeWrite+1);
+ await setMode('dnd','Do Not Disturb');await setMode('invisible','Invisible');await setMode('online','Online');
+ // Reopen with a failed fresh read: visible cache does not authorize changes.
+ await page.waitForTimeout(150);failRead=true;await own.tap();await page.getByText('Status unavailable. Try again.').waitFor();
+ assert(await menu.getByRole('button',{name:'Online',exact:true}).isDisabled());
+ await page.getByRole('button',{name:'Close',exact:true}).tap();
+ await setMode('online','Online');
  const social=page.locator('#staging-friends');
  await page.evaluate(()=>location.hash='#/home');
  await page.getByRole('button',{name:/^Notifications/}).first().waitFor();
@@ -139,16 +194,17 @@ async function verify(device,engine,options){
  await page.locator('.drawer [data-staging-social="friends"]').tap();
  await social.getByRole('button',{name:'Rowan Gale',exact:true}).waitFor();
  assert(calls.some(p=>p.action==='friends.read'));
- await state(social,'online').first().waitFor();
- peerMode='idle';change();await state(social,'idle').first().waitFor();
- peerMode='dnd';change();await state(social,'dnd').first().waitFor();
+ await checkPeer(social,'online');
+ peerMode='idle';change();await checkPeer(social,'idle');
+ peerMode='dnd';change();await checkPeer(social,'dnd');
  peerMode=null;change();await social.locator('.ec-peer-presence').waitFor({state:'hidden'});
  peerMode='online';change();await state(social,'online').first().waitFor();
  await social.locator('button[data-view="messages"]').tap();
  await social.locator('.social-conversation-row').filter({hasText:'Rowan Gale'}).waitFor();
+ await checkPeer(social.locator('.social-conversation-row').filter({hasText:'Rowan Gale'}),'online');
  await social.locator('.social-conversation-row').filter({hasText:'Rowan Gale'}).tap();
  await page.getByText('Authorized test message').waitFor();
- await state(social,'online').first().waitFor();
+ await checkPeer(social,'online');
  peerMode='invisible';change();await social.locator('.ec-peer-presence').waitFor({state:'hidden'});
  assert.equal(await social.locator('.ec-peer-presence[data-state="invisible"]').count(),0);
  peerMode='online';await state(social,'online').first().waitFor();
