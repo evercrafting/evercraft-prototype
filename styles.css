@@ -6454,3 +6454,23 @@ body.chrome #app>.bar:not(.over)+main.directory-archive>.directory-surface,
 @media(min-width:1000px){
   #app .directory-archive #cres .directory-results.directory-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
 }
+
+/* A suggestion window is a single anchored overlay, not another in-flow deck
+   section. Its geometry is independent of query, result count and image loads. */
+#listmain .decklist-quick-add{position:relative}
+#listmain .list-chrome:has(.ec-stable-search-panel:not([hidden])){overflow:visible;z-index:21}
+#listmain .decklist-head-stack:has(.ec-stable-search-panel:not([hidden])){z-index:21}
+#listmain .ec-stable-search-panel:not([hidden]){
+  position:absolute;inset-inline:0;inset-block-start:100%;z-index:2;
+  box-sizing:border-box;display:grid;grid-template-rows:auto minmax(0,1fr);
+  block-size:min(370px,var(--ec-search-panel-height,370px));overflow:hidden;
+  margin-top:5px;border-radius:12px;background:var(--ec-card-browse-surface);
+  box-shadow:0 8px 20px #0007;overflow-anchor:none;
+}
+#listmain .ec-stable-search-panel[hidden]{display:none}
+#listmain .deck-quick-content{
+  min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  overflow-anchor:none;-webkit-overflow-scrolling:touch;
+}
+#listmain .deck-quick-status{min-block-size:32px;box-sizing:border-box;border-bottom:1px solid var(--line)}
+#listmain .deck-quick-empty{padding:12px 9px}

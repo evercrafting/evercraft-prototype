@@ -8221,7 +8221,7 @@ function decklistSearchResults(sections=pa(),empty=true){
 let decklistQuickAddState=null;
 function decklistQuickState(){
   if(decklistQuickAddState?.deck!==E||decklistQuickAddState?.id!==b.id)
-    decklistQuickAddState={deck:E,id:b.id,mode:b.q?"find":"add",query:"",cards:[],message:"",approval:null};
+    decklistQuickAddState={deck:E,id:b.id,mode:b.q?"find":"add",query:"",cards:[],message:"",approval:null,pending:false,open:false};
   return decklistQuickAddState;
 }
 function quickAddCopyCount(card){
@@ -8238,17 +8238,19 @@ function decklistQuickAdd(){
   const state=decklistQuickState(),find=state.mode==="find",value=find?b.q:state.query;
   return '<section class="decklist-quick-add" aria-label="Deck card search"><div class="trow">'+
     '<div class="search decklist-find decklist-unified-search"><label for="deck-quick-query" aria-hidden="true">'+m.search+'</label>'+
-    '<input id="deck-quick-query" type="search" aria-label="'+(find?"Find in Deck":"Quick add cards")+'" placeholder="'+(find?"Find in Deck":"Search cards")+'" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="'+o(value)+'">'+
+    '<input id="deck-quick-query" type="search" aria-label="'+(find?"Find in Deck":"Quick add cards")+'" placeholder="'+(find?"Find in Deck":"Search cards")+'" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-controls="deck-quick-results" value="'+o(value)+'">'+
     '<button type="button" class="decklist-clear-find" aria-label="Clear search"'+(value?"":" hidden")+'>'+m.x+'</button>'+
     '<select id="deck-search-mode" aria-label="Search mode"><option value="add"'+(!find?" selected":"")+'>Add</option><option value="find"'+(find?" selected":"")+'>In deck</option></select></div>'+
     '<button class="btn deck-scan-trigger" type="button" data-a="scan-deck" aria-label="Scan cards" title="Scan cards">'+m.scan+'</button></div>'+
-    '<div id="deck-quick-results" class="deck-quick-results"'+(find||!state.query.trim()?" hidden":"")+'></div><p class="deck-quick-status" id="deck-quick-status" role="status" hidden></p></section>';
+    '<div id="deck-quick-results" class="deck-quick-results ec-stable-search-panel"'+(find||!state.open||!state.query.trim()?" hidden":"")+'><p class="deck-quick-status" id="deck-quick-status" role="status"></p><div class="deck-quick-content"></div></div></section>';
 }
 function renderDecklistQuickResults(state,result,status){
   if(!result?.isConnected||state!==decklistQuickAddState)return;
-  result.hidden=state.mode!=="add"||state.query.trim().length<2;
-  if(result.hidden){result.replaceChildren();return}
-  result.innerHTML=state.cards.length?'<ul>'+state.cards.map((card,index)=>{
+  result.hidden=state.mode!=="add"||!state.open||!state.query.trim();
+  const content=result.querySelector(".deck-quick-content");
+  if(result.hidden)return;
+  result.setAttribute("aria-busy",String(state.pending));
+  const markup=state.cards.length?'<ul>'+state.cards.map((card,index)=>{
     te[card.s]=card;
     const count=quickAddCopyCount(card),selection=quickAddSelection(card);
     const eligibility=selection?deckAdditionEligibility({...deckDraftFields(),cards:b.qty},selection.card,selection.print):{reason:"Choose a verified printing in Advanced search"};
@@ -8256,8 +8258,16 @@ function renderDecklistQuickResults(state,result,status){
     return '<li><button type="button" class="deck-quick-preview" data-quick-preview="'+index+'" aria-label="Preview '+o(card.n)+'"><img src="'+o(searchCardThumbnail(card))+'" data-lb data-lbs="'+o(card.s)+'" alt="" width="36" height="50" loading="lazy" decoding="async"><span><b>'+o(card.n)+'</b><small>'+un(card.mc)+'</small>'+
       (count?'<small class="deck-quick-membership">In deck'+(count>1?' ×'+count:'')+'</small>':'')+
       (reason&&(!count||!["Already in this deck","Already in the command zone"].includes(reason))?'<small class="deck-quick-reason">'+o(reason)+'</small>':'')+'</span></button><button type="button" class="deck-quick-plus" data-quick-add="'+index+'" aria-label="'+o((approval?"Confirm addition of ":"Quick add ")+card.n)+'"'+(disabled?' disabled':'')+'>'+ (approval?m.check:m.plus)+'</button></li>';
-  }).join("")+'</ul>':'<p class="deck-quick-empty">'+o(state.message||"Searching cards…")+'</p>';
-  if(status)status.hidden=!status.textContent;
+  }).join("")+'</ul>':'<p class="deck-quick-empty">'+o(state.message||"Type at least 2 characters.")+'</p>';
+  // Keep the result pane and existing image nodes mounted when only the query/status changes.
+  // A result-size change is contained in this pane, never in the deck scroll owner.
+  if(content.ecQuickMarkup!==markup){
+    const offset=content.scrollTop;
+    content.innerHTML=markup;
+    content.ecQuickMarkup=markup;
+    content.scrollTop=offset;
+  }
+  if(status)status.textContent=state.pending?"Searching cards…":state.message.startsWith("Full catalog unavailable")?state.message:state.cards.length?state.cards.length+" matching card"+(state.cards.length===1?"":"s"):state.message||"Type at least 2 characters.";
 }
 function bindDecklistQuickAdd(input){
   const state=decklistQuickState(),results=document.getElementById("deck-quick-results"),status=document.getElementById("deck-quick-status");
@@ -8269,31 +8279,65 @@ function bindDecklistQuickAdd(input){
     input.placeholder=find?"Find in Deck":"Search cards";
     clear.hidden=!input.value;
   };
-  const render=()=>renderDecklistQuickResults(state,results,status);
+  const owner=input.closest(".decklist-quick-add"),main=input.closest("#listmain");
+  const life=new AbortController(),events={signal:life.signal,passive:true};
+  const viewport=window.visualViewport;
+  let frame=0;
+  const fit=()=>{
+    frame=0;
+    if(!input.isConnected||results.hidden)return;
+    const top=owner.querySelector(".trow").getBoundingClientRect().bottom+5;
+    const bottom=Math.min(main.getBoundingClientRect().bottom,viewport?viewport.offsetTop+viewport.height:innerHeight);
+    // Account for a real visible bottom control without adding a second scroll owner.
+    const dock=document.getElementById("dock");
+    const dockRect=dock?.getBoundingClientRect();
+    const available=dockRect?.height&&dockRect.top>top&&dockRect.top<bottom?dockRect.top:bottom;
+    results.style.setProperty("--ec-search-panel-height",Math.max(0,Math.floor(available-top-8))+"px");
+  };
+  const queueFit=()=>{if(!frame)frame=requestAnimationFrame(fit)};
+  const render=()=>{renderDecklistQuickResults(state,results,status);fit()};
+  const dispose=()=>{life.abort();clearTimeout(timer);request?.abort();cancelAnimationFrame(frame);observer.disconnect()};
+  const observer=new MutationObserver(()=>{if(!input.isConnected)dispose()});
+  observer.observe(Bt,{childList:true});
+  viewport?.addEventListener("resize",queueFit,events);
+  viewport?.addEventListener("scroll",queueFit,events);
+  window.addEventListener("resize",queueFit,events);
+  main.addEventListener("scroll",queueFit,events);
+  const close=()=>{if(state.open){state.open=false;render()}};
+  document.addEventListener("pointerdown",event=>{
+    if(!owner.contains(event.target)&&!event.target.closest(".lb,.sheet,.adder"))close();
+  },{signal:life.signal});
   const search=()=>{
     const query=input.value.trim(),current=++generation;
-    clearTimeout(timer);request?.abort();state.approval=null;state.cards=[];status.textContent="";status.hidden=true;
+    clearTimeout(timer);request?.abort();request=null;state.approval=null;state.pending=false;
     syncField();
-    if(state.mode==="find"){updateDecklistSearch(input);render();return}
-    state.query=input.value;
-    if(query.length<2){render();return}
-    state.cards=localDeckMatches(query).slice(0,6);state.message="Searching cards…";render();
+    if(state.mode==="find"){state.cards=[];state.open=false;updateDecklistSearch(input);render();return}
+    state.query=input.value;state.open=!!query;
+    if(query.length<2){state.cards=[];state.message="Type at least 2 characters.";render();return}
+    const key=importNameKey(query);
+    const same=(a,b)=>a.s===b.s||a.oid&&a.oid===b.oid;
+    const local=localDeckMatches(query);
+    const retained=state.cards.filter(card=>key&&importNameKey(card.n).includes(key));
+    state.cards=Ac(query,[...local,...retained.filter(card=>!local.some(match=>same(match,card)))]).slice(0,6);
+    state.pending=true;state.message="Searching cards…";render();
     timer=setTimeout(async()=>{
       if(!input.isConnected)return;
       const controller=new AbortController();request=controller;
       try{
         const remote=await vi(query,"","edhrec",{signal:controller.signal});
         if(!input.isConnected||generation!==current||state!==decklistQuickAddState)return;
-        const same=(a,b)=>a.s===b.s||a.oid&&a.oid===b.oid;
         const local=state.cards.map(card=>quickAddSelection(card)?card:remote.find(match=>same(card,match))||card);
         const combined=[...local,...remote.filter(card=>!local.some(match=>same(match,card)))];
-        state.cards=Ac(query,combined).slice(0,6);state.message="No matching cards.";render();
+        state.cards=Ac(query,combined).slice(0,6);state.pending=false;state.message="No matching cards.";render();
       }catch{
-        if(input.isConnected&&generation===current&&!controller.signal.aborted){state.message="Full catalog unavailable. Try again when connected.";render()}
-      }
+        if(input.isConnected&&generation===current&&!controller.signal.aborted){state.pending=false;state.message="Full catalog unavailable. Try again when connected.";render()}
+      }finally{if(request===controller)request=null}
     },180);
   };
-  render();
+  if(state.pending&&state.open)search();else render();
+  input.addEventListener("focus",()=>{if(state.mode==="add"&&input.value.trim()){state.open=true;render()}});
+  input.addEventListener("compositionstart",()=>{clearTimeout(timer);request?.abort();++generation});
+  input.addEventListener("compositionend",search);
   mode.addEventListener("change",()=>{
     if(!["add","find"].includes(mode.value)||state.mode===mode.value)return;
     // Clear the old mode before changing the field, restoring the deck's scroll anchor.
@@ -8305,7 +8349,7 @@ function bindDecklistQuickAdd(input){
     input.focus({preventScroll:true});
   });
   clear.addEventListener("click",()=>{input.value="";search();input.focus({preventScroll:true})});
-  input.addEventListener("input",search);
+  input.addEventListener("input",event=>{if(!event.isComposing)search()});
   input.addEventListener("keydown",event=>{
     if(event.isComposing)return;
     if(event.key==="Escape"&&!document.querySelector(".lb,.sheet")){event.preventDefault();input.value="";search();if(state.mode==="find")input.blur()}
@@ -8328,7 +8372,7 @@ function bindDecklistQuickAdd(input){
     const issues=!!E.unresolved?.length||ta(Vl(b.qty,deckDraftFields())).issues.some(issue=>issue.code!=="count");
     const snapshot={qty:{...b.qty},pr:{...b.pr},cmd:[...deckDraftCommanderIds()]};
     if(issues&&!(state.approval?.card===card&&deckSaveEqual(state.approval.snapshot,snapshot))){
-      state.approval={card,snapshot};say("This deck has construction issues. Tap the checkmark to confirm adding to the draft.");render();return;
+      state.approval={card,snapshot};render();say("This deck has construction issues. Tap the checkmark to confirm adding to the draft.");return;
     }
     state.approval=null;
     if(mr({...selection.card,s:eligibility.slug},{silent:true,pr:selection.print})!=="added"){say("Already in this deck.");return}
