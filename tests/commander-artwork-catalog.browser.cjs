@@ -30,10 +30,15 @@ const routeJson=(route,data)=>route.fulfill({json:data,headers:{"Access-Control-
  // checked-in published bundle that intentionally contains this tested alias.
  const priorBytes=Buffer.from(JSON.stringify(before));
  const sri=bytes=>"sha256-"+createHash("sha256").update(bytes).digest("base64");
+ const exactAppBytes=fs.readFileSync(path.join(__dirname,"..","app.js"));
+ const fixtureAppBytes=Buffer.from(exactAppBytes.toString("utf8").replace(sri(exactBootstrapBytes),sri(priorBytes)));
+ const fixtureAppHash=createHash("sha256").update(fixtureAppBytes).digest("hex");
+ const fixtureIndexBytes=Buffer.from(stripNetworkHints(fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8")
+   .replace(/app\.js\?v=5\.0\.release-[a-f0-9]{64}/g,"app.js?v=5.0.release-"+fixtureAppHash)));
  const shell=await serveHomeScreen(()=>process.cwd(),{transform:(name,bytes)=>
    name==="/data/commander-artwork.json"?priorBytes:
-   name==="/app.js"?Buffer.from(bytes.toString("utf8").replace(sri(exactBootstrapBytes),sri(priorBytes))):
-   name==="/index.html"?stripNetworkHints(bytes.toString("utf8")):bytes});
+   name==="/app.js"?fixtureAppBytes:
+   name==="/index.html"?fixtureIndexBytes:bytes});
  try{
   const ctx=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],viewport:{width:390,height:844},serviceWorkers:"block",reducedMotion:"reduce"});
   await ctx.addInitScript(()=>Object.defineProperty(navigator,"standalone",{value:true}));

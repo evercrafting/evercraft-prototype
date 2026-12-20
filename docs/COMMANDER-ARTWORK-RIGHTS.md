@@ -422,3 +422,35 @@ generated catalog is 1,702,631 bytes, within the released 16,000-asset,
 24 MiB decoded and 6 MiB encoded fail-closed envelope. Monotonic prior bindings,
 last-good cache controls and full-card editor/viewer behavior remain unchanged.
 No unpictured release or other third-party permission scope is inferred.
+
+### Kamigawa: Neon Dynasty renditions — Dec 20, 2026 CT
+
+Resume from the protected 5,498-printing checkpoint. Wizards publishes separate
+bounded galleries for the [main set](https://magic.wizards.com/en/news/card-image-gallery/kamigawa-neon-dynasty-card-image-gallery),
+[variants](https://magic.wizards.com/en/news/card-image-gallery/kamigawa-neon-dynasty-variants),
+and [Commander](https://magic.wizards.com/en/news/card-image-gallery/kamigawa-neon-dynasty-commander).
+The registry admits only those exact pages for `neo` and `nec`; product codes or
+other Kamigawa releases are not blanket evidence. Every admitted row records the
+official rendered-card URL, digest, byte count, printed collector and artist
+alongside the exact provider print, Oracle, front, illustration and artist.
+
+The review admits 15 distinct exact illustration sources: 8 NEO and 7 NEC. All
+official faces decoded and were visually compared with the exact provider
+full-card render; normalized correlation is 0.841482–0.978453. Canonical and
+provider-stamped artwork bytes match all 15 source digests. Visual review found
+no card frame, title, rules text, watermark or unrelated overlay in any admitted
+crop. Twenty-two other exact showcase/neon provider artwork crops remain
+full-card only because their raw artwork crops visibly retain frame rails or
+chrome. NEO #513 remains full-card only because none of the bounded galleries
+pictures that distinct Richard Whitters concept-praetor illustration. No crop
+was substituted with a different printing or illustration.
+
+The 15 reviewed sources produce 9 further exact Oracle/front/illustration/
+artist links, bringing coverage to **5,522/12,158** (2,017 exact and 3,505
+identical). Held remains 3,850, missing identity/front evidence remains 60, and
+2,726 remain unreviewed. Exact intact full-card evidence remains complete for
+all 12,158 eligible printings. The rights registry is 2,542,032 bytes and the
+generated catalog is 1,711,907 bytes, within the released 16,000-asset,
+24 MiB decoded and 6 MiB encoded fail-closed envelope. Monotonic prior bindings,
+last-good cache controls and full-card editor/viewer behavior remain unchanged.
+No unpictured release or cosmetically unsuitable artwork-only crop is inferred.
