@@ -1,0 +1,61 @@
+# Read-only browser proof; no publication, production credentials or account writes.
+name: EverCraft 2.0 Deck Overview candidate proof
+on:
+  push:
+    branches: [pipeline/evercraft2-overview-proof-478dd362]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 304215a98b4a013516bc1708d2e65ff626801ff5
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "304215a98b4a013516bc1708d2e65ff626801ff5"
+          test "$(git rev-parse HEAD^{tree})" = "ed0bc95b65d3d72bd9d3291372e0dc44fe2016e1"
+          test -z "$(git status --porcelain)"
+          node scripts/update-shell-integrity.cjs --check
+      - name: Install pinned browser
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ec2-browser" --no-audit --no-fund playwright@1.56.1 pngjs@7.0.0
+          "$RUNNER_TEMP/ec2-browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Deck Overview manual saved score, role evidence, full artwork and responsive geometry
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/ec2-browser/node_modules/playwright"
+          export EVERCRAFT_PNGJS="$RUNNER_TEMP/ec2-browser/node_modules/pngjs"
+          mkdir -p "$RUNNER_TEMP/ec2-shots"
+          for width in 320 390 820 1280; do
+            EVERCRAFT_QA_WIDTH="$width" EVERCRAFT_OVERVIEW_SCREEN="$RUNNER_TEMP/ec2-shots/${EVERCRAFT_QA_ENGINE}-$width" node tests/overview-responsive.browser.cjs
+          done
+          EVERCRAFT_QA_WIDTH=390 EVERCRAFT_NAV_INSTALLED=1 EVERCRAFT_OVERVIEW_SCREEN="$RUNNER_TEMP/ec2-shots/${EVERCRAFT_QA_ENGINE}-installed" node tests/overview-responsive.browser.cjs
+          EVERCRAFT_OVERVIEW_WIDTH=320 EVERCRAFT_OVERVIEW_INSTALLED=1 node tests/deck-overview-command.browser.cjs
+          python -m http.server 8174 --bind 127.0.0.1 > "$RUNNER_TEMP/ec2-server.log" 2>&1 &
+          server=$!; trap 'kill "$server" || true' EXIT
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8174/ -o /dev/null && break; sleep 1; done
+          EVERCRAFT_QA_BROWSER="$EVERCRAFT_QA_ENGINE" node tests/overview-score-fire.browser.cjs
+          test -z "$(git status --porcelain)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evercraft2-overview-${{ matrix.engine }}-screens
+          path: ${{ runner.temp }}/ec2-shots
+          if-no-files-found: ignore
+          retention-days: 3
