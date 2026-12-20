@@ -1,0 +1,58 @@
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const crypto=require("node:crypto");
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
+const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
+const expected=fs.readFileSync("index.html","utf8").match(/<meta name="evercraft-shell-version" content="([^"]+)"/)[1];
+const origins=["https://joinevercraft.com/","https://evercrafting.github.io/evercraft-prototype/"];
+const hash=b=>crypto.createHash("sha256").update(b).digest("hex");
+(async()=>{
+ const browser=await(wk?webkit.launch():chromium.launch({args:["--no-sandbox"],executablePath:process.env.EVERCRAFT_QA_CHROMIUM}));
+ try{
+  for(const origin of origins){
+   for(const asset of ["index.html","app.js","sw.js","rules-interactions.js","styles.css"]){
+    const response=await fetch(origin+asset,{cache:"no-store"});
+    assert.equal(response.status,200,origin+asset);
+    assert.equal(hash(Buffer.from(await response.arrayBuffer())),hash(fs.readFileSync(asset)),origin+asset);
+   }
+   const ctx=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],viewport:{width:390,height:780},serviceWorkers:"allow",reducedMotion:"reduce"});
+   try{
+    const p=await ctx.newPage();p.setDefaultTimeout(30000);p.on("pageerror",e=>console.log("Live pageerror",e.message));
+    await p.goto(origin+"#/tools");
+    const guest=p.getByRole("button",{name:"Continue as guest",exact:true});
+    const entry=p.getByRole("link",{name:"Rules & Interactions",exact:true});
+    await guest.or(entry).first().waitFor();
+    if(await guest.isVisible()){
+     await guest.click();
+     await p.getByRole("link",{name:"Forge",exact:true}).click();
+    }
+    const notice=p.getByRole("button",{name:"Not now",exact:true});
+    if(await notice.isVisible())await notice.click();
+    await entry.click();
+    await p.getByRole("button",{name:"Scan Cards",exact:true}).waitFor();
+    assert.equal(await p.locator("#rqq").count(),1);
+    assert.equal(await p.locator("#rq,#fuin,#rule-interactions,#stkap,.tool-workspace-stack").count(),0);
+    assert.equal(await p.locator('meta[name="evercraft-shell-version"]').getAttribute("content"),expected);
+    await p.locator("#rqq").fill("I cast Sol Ring. My opponent responds with Counterspell targeting Sol Ring. What happens?");
+    await p.getByRole("button",{name:"Ask",exact:true}).click();
+    await p.getByText("Counterspell targets Sol Ring",{exact:true}).waitFor({timeout:35000});
+    assert.deepEqual(await p.locator(".forge-stack-steps strong").allTextContents(),["Counterspell","Sol Ring"]);
+    assert.match(await p.locator(".forge-auto-stack").innerText(),/legal target that can be countered/);
+    assert.equal(await p.getByRole("link",{name:"Wizards Comprehensive Rules"}).count(),1);
+    await p.goto(origin+"#/help");
+    await p.getByText("Technical diagnostics",{exact:true}).click();
+    await p.getByRole("button",{name:"Show diagnostic report",exact:true}).click();
+    let report=await p.locator("#diagnostic-report").inputValue();
+    if(!report.includes("Active worker: "+expected)){
+     console.log(origin,"waiting for ordinary initial installation",report.split("\n").filter(l=>l.startsWith("Active worker")||l.startsWith("Shell")));
+     await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==="activated",null,{timeout:75000});
+     await p.getByRole("button",{name:"Show diagnostic report",exact:true}).click();
+     report=await p.locator("#diagnostic-report").inputValue();
+    }
+    assert(report.includes("Active worker: "+expected),report.split("\n").filter(l=>l.startsWith("Active worker")).join(""));
+    assert(report.includes("Shell: "+expected));
+    console.log(wk?"WebKit":"Chromium",origin,"exact served assets, ordinary guest/live Forge result, matching active worker and shell PASS",expected);
+   }finally{await ctx.close()}
+  }
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
