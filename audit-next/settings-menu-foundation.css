@@ -1,0 +1,47 @@
+/* Ordinary settings entry and native budget selection use the same tonal
+   graphite surface as current utility controls; preserve native radio
+   semantics, switches, privacy/account actions and existing row geometry. */
+.settings-hub .settings-profile-entry,.drawer .dr-acct{
+  background:var(--ec-tonal-control);
+  border-color:transparent;
+  border-radius:var(--ec-control-radius);
+}
+.settings-hub .settings-row+.settings-row,
+.settings-hub .ec-switch-row,
+.settings-account-value+.settings-row{
+  border-block-start-color:var(--ec-tonal-divider);
+}
+.settings-budget-options{
+  background:var(--ec-tonal-control);
+  border-color:transparent;
+  border-radius:var(--ec-control-radius);
+}
+.settings-budget-options span{
+  border-radius:9px;
+  box-shadow:none;
+}
+.settings-budget-options input:checked+span{
+  background:var(--ec-tonal-control-active);
+  color:var(--text);
+  box-shadow:none;
+}
+.settings-budget-options input:focus-visible+span,
+.settings-hub .settings-row:focus-visible,
+.drawer .dr-acct:focus-visible{
+  outline:2px solid var(--ec-input-focus);
+  outline-offset:-2px;
+}
+@media(hover:hover){
+  .settings-budget-options label:hover>span,
+  .settings-hub .settings-profile-entry:hover,
+  .drawer .dr-acct:hover{background:var(--ec-tonal-control-active)}
+}
+.settings-hub .settings-profile-entry:active,.drawer .dr-acct:active{
+  background:var(--ec-tonal-control-active);
+}
+/* The drawer shares the existing smoked material and one scroll owner.
+   Its backing needs the existing dense smoke treatment so text/art behind
+   it stay quiet even where the WebKit blur is not composited. */
+.drawer[data-shell-overlay]{
+  --ec-glass-opacity:.94;
+}
