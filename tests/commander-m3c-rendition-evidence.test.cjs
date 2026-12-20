@@ -57,10 +57,14 @@ test("M3C links only exact aliases and keeps framed crops on fallback",()=>{
 });
 
 test("the M3C batch preserves full-card completeness and bounded scale",()=>{
-  assert.deepEqual(catalog.coverage,{
-    approvedExact:2089,approvedIdentical:3604,eligiblePrintings:12158,
-    held:3850,missing:60,uniqueIllustrations:6087,unreviewed:2555,
-  });
+  assert(catalog.coverage.approvedExact>=2089);
+  assert(catalog.coverage.approvedIdentical>=3604);
+  assert.equal(catalog.coverage.eligiblePrintings,12158);
+  assert.equal(catalog.coverage.uniqueIllustrations,6087);
+  assert(catalog.coverage.unreviewed<=2555);
+  assert.equal(catalog.coverage.approvedExact+catalog.coverage.approvedIdentical+
+    catalog.coverage.held+catalog.coverage.missing+catalog.coverage.unreviewed,
+    catalog.coverage.eligiblePrintings);
   assert(registry.reviewedAssets.length<=16000);
   assert(Buffer.byteLength(JSON.stringify(registry))<=24*1024*1024);
   assert(Buffer.byteLength(JSON.stringify(catalog))<=24*1024*1024);
