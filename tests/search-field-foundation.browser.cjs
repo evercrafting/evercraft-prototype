@@ -128,10 +128,12 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||320);
   await visit("#/new");
   await touch(page.locator("#cq"),{icon:true});
   await checkHeaderWhileTyping(page.locator("#cq"));
-  await visit("#/decks");
-  const field=page.locator("#dq");
-  assert(await field.isEnabled(),"Library search is visible and enabled without expanding a control");
-  await touch(field,{icon:true});
+  if(process.env.EVERCRAFT_SEARCH_SCOPE!=="editor"){
+    await visit("#/decks");
+    const field=page.locator("#dq");
+    assert(await field.isEnabled(),"Library search is visible and enabled without expanding a control");
+    await touch(field,{icon:true});
+  }
   await visit("#/list/gisa");
   const find=page.locator("#deck-quick-query");
   assert.equal(await page.locator("#listmain input[type=search]").count(),1);
@@ -157,6 +159,6 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||320);
   await visit("#/tools/scan");
   await touch(page.locator("#rq"),{icon:true});
   assert.deepEqual(errors,[]);
-  console.log(mode,width,"Directory, New Releases, Library, Decklist, Add Cards and Price Scanner pointer/keyboard search focus, caret, geometry and activation: PASS");
+  console.log(mode,width,"Directory, New Releases, "+(process.env.EVERCRAFT_SEARCH_SCOPE==="editor"?"":"Library, ")+"Decklist, Add Cards and Price Scanner pointer/keyboard search focus, caret, geometry and activation: PASS");
  }finally{await browser.close();await host.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

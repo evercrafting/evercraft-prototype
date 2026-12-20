@@ -6230,7 +6230,11 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
 }
 
 
-/* Editor-only quick-add. Keep the category controls in the normal document flow. */
+/* Editor-only unified search. The artwork retains its source/framing, but the
+   editor uses a shorter masthead so removing controls actually exposes cards. */
+@media(min-width:0) and (max-width:720px){
+  body.chrome #listmain .list-chrome{--masthead-depth:clamp(224px,66vw,280px)}
+}
 #listmain .decklist-head-stack{position:relative;top:auto;z-index:auto;display:block}
 #listmain .decklist-jumpbar{position:relative;top:auto;z-index:auto;padding-block:3px}
 #listmain .decklist-category-tools{grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:44px;align-items:center}

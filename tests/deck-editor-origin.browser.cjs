@@ -22,8 +22,9 @@ const origins=["https://joinevercraft.com/","https://evercrafting.github.io/ever
    const match=origins.find(value=>url.origin===new URL(value).origin&&url.pathname.startsWith(new URL(value).pathname));
    if(!match||route.request().method()!=="GET")return route.abort();
    const relative=url.pathname.slice(new URL(match).pathname.length)+url.search;
-   const response=await route.fetch({url:new URL(relative,host.base).href,maxRedirects:0});
-   return route.fulfill({response,headers:{...response.headers(),"access-control-allow-origin":"*"}});
+   const response=await fetch(new URL(relative,host.base),{redirect:"manual"});
+   const body=Buffer.from(await response.arrayBuffer());
+   return route.fulfill({status:response.status,body,headers:{...Object.fromEntries(response.headers),"access-control-allow-origin":"*"}});
   });
   const page=await ctx.newPage();page.setDefaultTimeout(14000);
   await page.goto(base+"#/list/originqa");
@@ -47,6 +48,7 @@ const origins=["https://joinevercraft.com/","https://evercrafting.github.io/ever
   assert.equal(await page.evaluate(()=>localStorage.ec5),before,"no account/deck data migration or save");
   assert.equal(page.url(),base+"#/list/originqa");
   console.log(engine,base,"correct origin behavior, explicit legacy choice, denial, unchanged storage PASS");
+  await ctx.unrouteAll({behavior:"wait"});
   await ctx.close();
  }}finally{await browser.close();await host.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
