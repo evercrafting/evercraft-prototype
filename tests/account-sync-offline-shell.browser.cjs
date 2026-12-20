@@ -50,11 +50,12 @@ const server=http.createServer((req,res)=>{
     // not the HTTP/module cache, supplies the static offline dependencies.
     await ctx.setOffline(true);
     const imported=await page.evaluate(async()=>{
-      const [{connectInstalledAccountSync},{pagesClient}]=await Promise.all([
+      const [{connectInstalledAccountSync},{pagesClient},{createVerifiedInventoryReader}]=await Promise.all([
         import('/account-sync/installed-shell-bootstrap.mjs'),
-        import('/installed-social/pages-client.mjs?v=social-session-recovery1')
+        import('/installed-social/pages-client.mjs?v=social-session-recovery1'),
+        import('/account-sync/inventory-reader.mjs')
       ]);
-      return typeof connectInstalledAccountSync==='function'&&typeof pagesClient==='function';
+      return typeof connectInstalledAccountSync==='function'&&typeof pagesClient==='function'&&typeof createVerifiedInventoryReader==='function';
     });
     assert.equal(imported,true);
     await ctx.setOffline(false);
