@@ -5737,14 +5737,61 @@ dialog:is(.discovery-deck-selector,.feedback-review) button.ec-sheet-close{
   }
 }
 
-.ec-own-presence{position:absolute;right:0;bottom:0;width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--line,#3e454e);border-radius:50%;background:#24292e;color:#e9e5dc;z-index:2}
-.ec-own-presence:has(~ .portrait-mark),.portrait-mark ~ .ec-own-presence{right:auto;left:0}
-.ec-status-option{display:grid!important;grid-template-columns:1.25rem 1fr 1rem;align-items:center;text-align:left;min-height:44px}
-.ec-status-selected{color:#9edaf1}
-.ec-status-option [data-state="online"],.ec-own-presence[data-state="online"],.ec-peer-presence[data-state="online"]{color:#4cc99a}
-.ec-status-option [data-state="idle"],.ec-own-presence[data-state="idle"],.ec-peer-presence[data-state="idle"]{color:#e6bb72}
-.ec-status-option [data-state="dnd"],.ec-own-presence[data-state="dnd"],.ec-peer-presence[data-state="dnd"]{color:#e79892}
-.ec-peer-presence{font-size:.85em;padding-inline:.3em}
+/* Presence has one glyph geometry, independent of touch area and avatar size.
+   Only the small badge gets a surface-matched separator; no visible button disc. */
+.ec-presence-symbol{
+  --ec-presence-size:16px;--ec-presence-color:#949da6;
+  --ec-presence-mask:radial-gradient(circle closest-side,transparent 70%,#000 73% 98%,transparent 100%);
+  display:inline-grid;place-items:center;flex:none;width:var(--ec-presence-size);
+  height:var(--ec-presence-size);border-radius:50%;vertical-align:middle;pointer-events:none;
+}
+.ec-presence-symbol::before{
+  content:"";width:100%;height:100%;background:var(--ec-presence-color);
+  -webkit-mask:var(--ec-presence-mask) center/100% 100% no-repeat;
+  mask:var(--ec-presence-mask) center/100% 100% no-repeat;
+}
+.ec-presence-symbol[data-state="online"]{
+  --ec-presence-color:var(--pos,#4cc99a);
+  --ec-presence-mask:radial-gradient(circle closest-side,#000 98%,transparent 100%);
+}
+.ec-presence-symbol[data-state="idle"]{
+  --ec-presence-color:#e6bb72;
+  --ec-presence-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M7.1.05a8 8 0 1 0 8.85 8.85A7 7 0 0 1 7.1.05Z'/%3E%3C/svg%3E");
+}
+.ec-presence-symbol[data-state="dnd"]{
+  --ec-presence-color:#dd817e;
+  --ec-presence-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM4.2 6.8a1.2 1.2 0 1 0 0 2.4h7.6a1.2 1.2 0 1 0 0-2.4Z'/%3E%3C/svg%3E");
+}
+.ec-own-presence{
+  position:absolute;right:6px;bottom:0;width:44px;height:44px;display:grid;justify-items:end;
+  align-items:end;padding:0 5px 5px 0;border:0;border-radius:12px;background:transparent;z-index:2;
+  touch-action:manipulation;
+}
+.ec-own-presence .ec-presence-symbol,.ec-presence-avatar>.ec-presence-symbol{
+  background:var(--ec-presence-separator,var(--bg));box-shadow:0 0 0 2px var(--ec-presence-separator,var(--bg));
+}
+.ec-own-presence:focus-visible{outline:2px solid var(--ec-input-focus,var(--chrome-accent));outline-offset:2px}
+.ec-own-presence:focus:not(:focus-visible){outline:none}
+.ec-own-presence:disabled{cursor:default}
+.profile-editor .profile-portrait:has(.ec-own-presence) .portrait-mark{align-items:flex-start}
+.ec-status-option{display:grid!important;grid-template-columns:20px minmax(0,1fr) 20px;gap:12px;align-items:center;text-align:left;min-height:44px}
+.ec-status-option>.ec-presence-symbol{--ec-presence-size:18px;justify-self:center}
+.ec-status-selected{color:var(--pos);justify-self:center;visibility:hidden}
+.ec-status-option[aria-pressed="true"] .ec-status-selected{visibility:visible}
+[data-status-issue]:empty{display:none}
+.ec-peer-presence{--ec-presence-size:12px;margin-inline-start:.3em}
+.ec-presence-avatar{position:relative;display:inline-grid;flex:none;align-self:center;width:max-content}
+.ec-presence-avatar>.ec-peer-presence{position:absolute;right:0;bottom:0;margin:0}
+#staging-friends .ec-presence-avatar{--ec-presence-separator:#1c2127}
+#staging-friends .social-conversation-row .ec-presence-avatar{--ec-presence-separator:#151619}
+#staging-friends .social-conversation-row:is(:hover,:focus-visible) .ec-presence-avatar{--ec-presence-separator:#222731}
+#staging-friends .social-header .ec-presence-avatar{--ec-presence-separator:#171d22}
+#staging-friends .ec-presence-avatar>.social-header-avatar{width:1.9rem}
+#staging-friends[data-thread=true] .ec-presence-avatar>.social-header-avatar{width:1.73rem}
+@media(forced-colors:active){
+  .ec-presence-symbol::before{forced-color-adjust:none;background:CanvasText}
+}
+
 
 /* The explicit dots share the existing floating control and never consume
    the card viewer's tap target. Separate rows reserve space in list mode. */
