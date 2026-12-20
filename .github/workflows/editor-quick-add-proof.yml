@@ -1,14 +1,14 @@
-# Read-only proof; never merge the QA branch.
-name: New Printings caption parity
+# Read-only loopback retained-install adoption proof; QA branch only.
+name: Card frame retained installed shell adoption
 on:
   push:
     branches: [qa/editor-quick-add-proof]
 permissions:
   contents: read
 jobs:
-  geometry:
+  adoption:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -16,33 +16,34 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 3014a8b07d2ce15b14ba3eb5723641bc47729a5f
+          ref: 6f70c2a21478e8ffc3e4d0e3b4c4296fb52adb93
+          path: product
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 25f1b2892f72a1a4478c41fe20590419b0929e84
+          path: previous
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install pinned engine
+      - name: Install pinned browser
         env:
           ENGINE: ${{ matrix.engine }}
         run: |
-          npm install --prefix "$RUNNER_TEMP/card-audit" --no-audit --no-fund playwright@1.56.1
-          "$RUNNER_TEMP/card-audit/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-      - name: Exact product printing peer art and captions
+          npm install --prefix "$RUNNER_TEMP/card-adopt" --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/card-adopt/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Same installation and local deck across exact prior and new shell
+        working-directory: product
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "3014a8b07d2ce15b14ba3eb5723641bc47729a5f"
-          test "$(git rev-parse HEAD^{tree})" = "984a9fdff9779121d152fdf1ae2aaa7c4ebd1358"
+          test "$(git rev-parse HEAD)" = "6f70c2a21478e8ffc3e4d0e3b4c4296fb52adb93"
+          test "$(git rev-parse HEAD^{tree})" = "8a81fae29e60b07c2000bd601e63c5431541baeb"
+          test "$(git -C ../previous rev-parse HEAD)" = "25f1b2892f72a1a4478c41fe20590419b0929e84"
           node scripts/update-shell-integrity.cjs --check
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/card-audit/node_modules/playwright"
-          export EC_PRINT_TILE_SHOTS="$RUNNER_TEMP/grid-captures"
-          mkdir -p "$EC_PRINT_TILE_SHOTS"
-          node --test tests/card-grid-indicators.test.cjs
-          node tests/new-printing-tile-audit.browser.cjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: new-printing-parity-${{ matrix.engine }}
-          path: ${{ runner.temp }}/grid-captures
-          if-no-files-found: warn
+          node ../previous/scripts/update-shell-integrity.cjs --check
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/card-adopt/node_modules/playwright"
+          export EVERCRAFT_PREVIOUS_BUILD="$(realpath ../previous)"
+          node tests/card-grid-installed-update.browser.cjs
