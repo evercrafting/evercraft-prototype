@@ -10305,10 +10305,10 @@ function Td(){
   const selected=upgradeSelection(run).length,basis=Number.isFinite(run?.score)?run.score.toFixed(1):"Unavailable";
   const control=(kind,id,label)=>'<button type="button" id="'+id+'" data-a="upgrade-filter" data-kind="'+kind+
     '" aria-haspopup="dialog"><span class="up-filter-label">'+label+'</span><b>'+o(upgradeFilterLabel(kind))+'</b>'+m.down+'</button>';
-  return header+'<main class="screen upgrades-screen"><section class="sec up-workspace">'+
+  return header+'<main class="screen upgrades-screen ec2-upgrades"><section class="sec up-workspace">'+
     '<div class="up-filter-row">'+control("focus","upgoal","Focus")+control("budget","upbudget","Budget per added card")+'</div>'+
-    '<div class="up-section-heading"><div><h2 id="upgrade-swaps-heading" tabindex="-1">Recommended upgrades</h2><p>Current EverCraft Score: '+basis+
-    ' · Assessed Bracket '+o(run?.bracket??"unavailable")+'</p></div></div>'+
+    '<div class="up-section-heading"><div><h2 id="upgrade-swaps-heading" tabindex="-1">Recommended upgrades</h2></div></div>'+
+    '<dl class="up-analysis-basis" aria-label="Current saved analysis"><div><dt>EverCraft Score</dt><dd>'+basis+'</dd></div><div><dt>Assessed Bracket</dt><dd>'+o(run?.bracket??"unavailable")+'</dd></div></dl>'+
     '<button type="button" class="btn up-batch-indicator" id="upgrade-batch" data-a="upgrade-batch-review" aria-haspopup="dialog"'+(selected?"":" hidden")+
     '><span>Review selected swaps</span><b aria-live="polite">'+selected+'</b>'+m.next+'</button>'+
     (swaps.length?'<div class="up-swaps">'+swaps.map((swap,index)=>va(swap,index,result.base.bracket)).join("")+'</div>':
@@ -10366,10 +10366,12 @@ function va(swap,index,baseBracket){
   const key=upgradeSwapKey(swap),active=upgradeSelection().includes(key),deltaKey=E.id+":"+key;
   priceDeltas.set(deltaKey,swap);
   if(priceDeltas.size>150)priceDeltas.delete(priceDeltas.keys().next().value);
-  return '<article class="pair swap-card up-swap" id="p-'+o(key)+'">'+upgradeCardPair(swap,index<2)+upgradeWhy(swap)+
+  return '<article class="pair swap-card up-swap" id="p-'+o(key)+'">'+
     '<dl class="up-impact"><div><dt>Screening score estimate</dt><dd>'+upgradeScoreImpact(swap.engine?swap.d:null)+'</dd></div>'+
     '<div><dt>Est. value change</dt><dd data-upgrade-compact-delta data-price-delta="'+o(deltaKey)+'">'+o(upgradePriceImpact(Fr(swap)))+'</dd></div>'+
     '<div><dt>Bracket impact</dt><dd>'+o(upgradeBracketLabel(baseBracket,swap.after?.bracket))+'</dd></div></dl>'+
+    upgradeCardPair(swap,index<2)+
+    '<details class="up-swap-evidence"><summary>Why it fits &amp; trade-offs</summary>'+upgradeWhy(swap)+'</details>'+
     '<div class="up-swap-actions"><button class="btn up-secondary up-preview-action ec-action ec-action--secondary" data-a="uppreview" data-p="'+o(key)+'" aria-haspopup="dialog">'+m.eye+'Preview swap</button>'+
     '<button class="btn up-secondary" data-a="upbatch" data-p="'+o(key)+'" aria-label="Select swap: '+o(swap.out.n+" for "+swap.inC.n)+
     '" aria-pressed="'+active+'"><span>'+(active?"Selected":"Select")+'</span></button></div></article>';

@@ -6565,3 +6565,52 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
   .ec2-analysis .analysis-workspace-nav{margin:0 16px}
   .ec2-analysis .ec-analysis-jump{flex-direction:row;gap:7px;font-size:13px;min-height:48px}
 }
+
+
+/* EverCraft 2.0 · recommendation comparisons. The original checked swaps,
+   printing prices, selection and preview/apply transaction stay unchanged. */
+.ec2-upgrades .up-analysis-basis{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0 14px
+}
+.ec2-upgrades .up-analysis-basis>div{
+  padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg2)
+}
+.ec2-upgrades .up-analysis-basis dt{font-size:12px;color:var(--muted);font-weight:550}
+.ec2-upgrades .up-analysis-basis dd{font-size:23px;line-height:1.2;font-weight:680;margin:4px 0 0;font-variant-numeric:tabular-nums}
+.ec2-upgrades .up-swaps{gap:12px;background:none;overflow:visible;border-radius:0;align-items:start}
+.ec2-upgrades .up-swaps>.up-swap{
+  display:grid;gap:10px;padding:10px;margin:0;min-width:0;
+  background:var(--bg2);border:1px solid var(--line);border-radius:16px;overflow:visible
+}
+.ec2-upgrades .up-swaps>.up-swap .up-impact{
+  margin:0;padding:0;gap:4px;border:0;
+}
+.ec2-upgrades .up-swaps>.up-swap .up-impact>div{
+  padding:8px 6px;border-radius:9px;background:rgba(var(--bg-rgb),.8);border:1px solid var(--line)
+}
+.ec2-upgrades .up-swaps>.up-swap .up-impact dt{font-size:10px;line-height:1.2;min-height:2.4em}
+.ec2-upgrades .up-swaps>.up-swap .up-impact dd{font-size:13px;font-weight:640;line-height:1.15;margin-top:3px}
+.ec2-upgrades .up-swaps>.up-swap .up-card-pair{gap:7px}
+.ec2-upgrades .up-swaps>.up-swap .swap-direction{font-size:11px;font-weight:650;letter-spacing:.025em;text-transform:uppercase}
+.ec2-upgrades .up-swaps>.up-swap .swap-remove .swap-direction{color:var(--muted)}
+.ec2-upgrades .up-swaps>.up-swap .swap-add .swap-direction{color:var(--ec-state-success)}
+.ec2-upgrades .up-swaps>.up-swap .swap-side button{border-radius:9px}
+.ec2-upgrades .up-swap-evidence{border-block:1px solid var(--line);padding:0 2px}
+.ec2-upgrades .up-swap-evidence summary{min-height:44px;align-content:center;font-size:13px;font-weight:630;color:var(--text);cursor:pointer}
+.ec2-upgrades .up-swap-evidence summary:focus-visible{outline:2px solid var(--text);outline-offset:-2px}
+.ec2-upgrades .up-swap-evidence .up-swap-reasons{margin:0 0 10px}
+.ec2-upgrades .up-swaps>.up-swap .up-swap-actions{margin-top:0}
+.ec2-upgrades .up-swap-actions .up-preview-action{background:var(--raise)}
+.ec2-upgrades .up-synergy-preview{padding:12px;border:1px solid var(--line);background:var(--bg2);border-radius:16px}
+@media(min-width:650px){
+  body.chrome #app:has(>main.ec2-upgrades){max-width:min(100%,1120px)}
+  .ec2-upgrades .up-workspace{max-width:none;width:100%;padding-inline:clamp(14px,3vw,24px)}
+  .ec2-upgrades .up-swaps{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .ec2-upgrades .up-synergy-preview{margin-top:18px}
+}
+@media(min-width:1000px){
+  .ec2-upgrades .up-swaps{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  .ec2-upgrades .up-swaps>.up-swap{padding:14px}
+  .ec2-upgrades .up-swaps>.up-swap .up-impact dt{font-size:12px}
+  .ec2-upgrades .up-swaps>.up-swap .up-impact dd{font-size:16px}
+}
