@@ -5,7 +5,8 @@ const catalog=require("../data/commander-artwork.json");
 
 const base="https://magic.wizards.com/en/news/card-image-gallery/dominaria-united";
 const variants=base+"-variants";
-const rows=registry.reviewedAssets.filter(row=>row.publisherEvidenceKind==="official-gallery-card-image");
+const rows=registry.reviewedAssets.filter(row=>row.printing.startsWith("dmu/")&&
+  row.publisherEvidenceKind==="official-gallery-card-image");
 
 test("the bounded DMU variant gallery admits only exact reviewed showcase faces",()=>{
   assert.deepEqual(registry.firstPartyBatches.dmu,{
