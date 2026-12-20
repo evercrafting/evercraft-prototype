@@ -5770,6 +5770,13 @@ dialog:is(.discovery-deck-selector,.feedback-review) button.ec-sheet-close{
 .ec-own-presence .ec-presence-symbol,.ec-presence-avatar>.ec-presence-symbol{
   background:var(--ec-presence-separator,var(--bg));box-shadow:0 0 0 2px var(--ec-presence-separator,var(--bg));
 }
+/* Same glyph and checked state; navigation is still the original 44px link. */
+.bar .avbtn:has(>.ec-header-presence){position:relative}
+.bar .avbtn>.ec-header-presence{
+  --ec-presence-size:12px;position:absolute;right:2px;bottom:2px;
+  background:var(--ec-presence-separator,var(--bg));
+  box-shadow:0 0 0 1.5px var(--ec-presence-separator,var(--bg));
+}
 .ec-own-presence:focus-visible{outline:2px solid var(--ec-input-focus,var(--chrome-accent));outline-offset:2px}
 .ec-own-presence:focus:not(:focus-visible){outline:none}
 .ec-own-presence:disabled{cursor:default}
