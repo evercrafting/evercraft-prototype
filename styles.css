@@ -5938,6 +5938,15 @@ dialog:is(.discovery-deck-selector,.feedback-review) button.ec-sheet-close{
 .adder[data-ad-layout=grid] .ad-result>.ec-card-quick-trigger:active:not(:disabled)::before{background:rgb(40 44 48 / 88%)}
 .lay-card .overview-card-indicators{margin-block-start:4px}
 .directory-card-indicators{align-self:start}
+/* Reserve the compact status track on peer printing tiles when any card
+   shows a GC/finish marker. The full-card frame and its fixed gutter stay
+   unchanged; nonfoil titles no longer jump one track above foil titles. */
+.magic-printing-results.directory-grid:has(>li>.directory-card>.directory-card-indicators) > li > .directory-card > .directory-card-art{order:-2}
+.magic-printing-results.directory-grid:has(>li>.directory-card>.directory-card-indicators) > li > .directory-card > .directory-card-indicators{order:-1}
+.magic-printing-results.directory-grid:has(>li>.directory-card>.directory-card-indicators) > li > .directory-card:not(:has(>.directory-card-indicators))::before{
+  content:"";order:-1;flex:none;min-block-size:20px;
+}
+
 @media (forced-colors:active){
   .ec-card-grid-gc{color:CanvasText;border-color:CanvasText}
   .ec-card-print-sparkle,.ec-print-sparkle-glint{color:CanvasText;stroke:CanvasText}
