@@ -486,6 +486,46 @@ generated catalog is 1,731,871 bytes, within the released 16,000-asset,
 last-good cache controls and full-card editor/viewer behavior remain unchanged.
 No unpictured release or cosmetically unsuitable artwork-only crop is inferred.
 
+### Bounded 2020–2021 product and rendition expansion — Dec 20, 2026 CT
+
+Resume from the protected 5,572-printing checkpoint. This batch audits the
+bounded official galleries for [Commander 2020](https://magic.wizards.com/en/news/card-image-gallery/commander-2020-edition),
+[Ikoria](https://magic.wizards.com/en/news/card-image-gallery/ikoria-lair-behemoths)
+and its [variants](https://magic.wizards.com/en/news/card-image-gallery/ikoria-lair-behemoths-variants-2020-04-06),
+[Zendikar Rising](https://magic.wizards.com/en/news/card-image-gallery/zendikar-rising-card-image-gallery)
+and its [variants](https://magic.wizards.com/en/news/card-image-gallery/zendikar-rising-variants),
+[Commander 2021](https://magic.wizards.com/en/news/card-image-gallery/commander-2021-edition-card-image-gallery),
+and [Strixhaven](https://magic.wizards.com/en/news/card-image-gallery/strixhaven-school-of-mages-card-image-gallery)
+plus its [variants](https://magic.wizards.com/en/news/card-image-gallery/strixhaven-school-of-mages-variants).
+Each set keeps its own bounded page allowlist; a shared media directory or
+nearby product code is not evidence for another printing.
+
+The audit matched 73 distinct uncovered illustrations to 125 official face
+assets. Thirty exact clean sources passed collector, printed name, artist,
+Oracle, front and illustration identity: 9 C20, 7 C21, 5 IKO, 6 STX and 3 ZNR.
+All 30 official faces decoded, normalized full-card correlation was
+0.887969–0.982538, and the separate canonical and provider-stamped artwork
+bytes matched 30/30. Batch visual review found no card frame, rules text,
+watermark, title or unrelated overlay in the admitted crops.
+
+Forty-three candidates fail closed. KHM #286 and #299–#332 retain printed
+rails, ornamental corners or a bottom frame rule; IKO #375, #378–#381 and
+#383–#384 retain printed crossover character-name banners. KHM #406 did not
+exact-match the bounded official face. None is cropped, transformed or
+replaced with a nearby rendition. The ZNC and KHC candidates also remain
+unreviewed because the bounded product pages did not provide their exact
+official faces; decklist proximity is not substituted for image evidence.
+
+The 30 reviewed sources produce 57 further exact Oracle/front/illustration/
+artist links, bringing coverage to **5,659/12,158** (2,080 exact and 3,579
+identical). Held remains 3,850, missing identity/front evidence remains 60,
+and 2,589 remain unreviewed. Exact intact full-card evidence remains complete
+for all 12,158 eligible printings. The rights registry is 2,643,865 bytes and
+the generated catalog is 1,755,266 bytes, within the released 16,000-asset,
+24 MiB decoded and 6 MiB encoded fail-closed envelope. Monotonic prior
+bindings, last-good cache controls, selected foil and full-card editor/viewer
+behavior remain unchanged. No third-party permission scope is expanded.
+
 ### Innistrad: Crimson Vow renditions — Dec 20, 2026 CT
 
 Resume from the protected 5,522-printing checkpoint. Wizards publishes separate
