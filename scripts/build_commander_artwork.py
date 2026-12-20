@@ -36,6 +36,9 @@ ASSET_FIELDS = {"oracleId", "face", "illustrationId", "url", "artist", "credit",
 # BIG: Outlaws of Thunder Junction: The Big Score; M15: Magic 2015 Core Set;
 # CM2: Commander Anthology 2018. Their canonical URLs, collector numbers,
 # exact names/artists, multiverse IDs and resource identities were independently verified.
+# Further exact publisher label exceptions: C13 Commander 2013 Edition,
+# CMD Magic: The Gathering-Commander, MM2 Modern Masters 2015 Edition,
+# MM3 Modern Masters 2017 Edition, TSB Time Spiral "Timeshifted".
 ARCHIVAL_GATHERER_SETS = {
     "leg": ("LE", "Legends", True),
     "chk": ("CHK", "Champions of Kamigawa", False),
@@ -105,6 +108,30 @@ ARCHIVAL_GATHERER_SETS = {
     "apc": ("AP", "Apocalypse", False),
     "exo": ("EX", "Exodus", False),
     "m15": ("M15", "Magic 2015", False),
+    "a25": ("A25", "Masters 25", False),
+    "brr": ("BRR", "The Brothers' War Retro Artifacts", False),
+    "cc1": ("CC1", "Commander Collection: Green", False),
+    "cm1": ("CM1", "Commander's Arsenal", False),
+    "ddc": ("DDC", "Duel Decks: Divine vs. Demonic", False),
+    "ddl": ("DDL", "Duel Decks: Heroes vs. Monsters", False),
+    "ddn": ("DDN", "Duel Decks: Speed vs. Cunning", False),
+    "c13": ("C13", "Commander 2013", False),
+    "cmd": ("CMD", "Commander 2011", False),
+    "tsb": ("TSB", "Time Spiral Timeshifted", False),
+    "mm2": ("MM2", "Modern Masters 2015", False),
+    "mm3": ("MM3", "Modern Masters 2017", False),
+    "mmq": ("MM", "Mercadian Masques", False),
+    "nem": ("NE", "Nemesis", False),
+    "ody": ("OD", "Odyssey", False),
+    "ulg": ("GU", "Urza's Legacy", False),
+    "usg": ("UZ", "Urza's Saga", False),
+    "ddq": ("DDQ", "Duel Decks: Blessed vs. Cursed", False),
+    "dds": ("DDS", "Duel Decks: Mind vs. Might", False),
+    "ddu": ("DDU", "Duel Decks: Elves vs. Inventors", False),
+    "drb": ("DRB", "From the Vault: Dragons", False),
+    "pca": ("PCA", "Planechase Anthology", False),
+    "v11": ("V11", "From the Vault: Legends", False),
+    "v16": ("V16", "From the Vault: Lore", False),
 }
 
 
