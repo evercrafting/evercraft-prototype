@@ -1,0 +1,48 @@
+name: Library collection exact-candidate browser proof
+on:
+  push:
+    branches: ['qa/library-collection-proof-fb76bc65']
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+        width: [320, 390, 820, 1280]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    env:
+      EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+      EVERCRAFT_QA_WIDTH: ${{ matrix.width }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 'fb76bc65c89d2fd4ccbce294579b4466903168be'
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          if [ "$EVERCRAFT_QA_ENGINE" = webkit ]; then npx playwright install --with-deps webkit; else echo "EVERCRAFT_QA_CHROMIUM=$(command -v google-chrome)" >> "$GITHUB_ENV"; fi
+      - name: Verify exact checkout and Library geometry
+        run: |
+          test "$(git rev-parse HEAD)" = 'fb76bc65c89d2fd4ccbce294579b4466903168be'
+          mkdir -p "$RUNNER_TEMP/library"
+          EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN="$RUNNER_TEMP/library/cover" node tests/library-responsive.browser.cjs
+      - name: Installed-style Library navigation
+        if: matrix.width == 390
+        run: |
+          EVERCRAFT_NAV_INSTALLED=1 node tests/library-responsive.browser.cjs
+          EVERCRAFT_NAV_INSTALLED=1 node tests/deck-library-navigation.browser.cjs
+          node tests/deck-library-entry.browser.cjs
+          node tests/deck-cover-market.browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: library-${{ matrix.engine }}-${{ matrix.width }}
+          path: ${{ runner.temp }}/library
+          if-no-files-found: ignore
