@@ -3675,7 +3675,8 @@ input[type=search]::-webkit-search-decoration{display:none}
 .home-page .home-commander-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
 .home-page .home-commander-grid li{min-width:0;display:flex;flex-direction:column;align-items:flex-start}
 .home-page .home-commander-grid li>button:first-child{display:grid;gap:5px;width:100%;min-width:0;padding:0;text-align:start;background:none;border:0;color:var(--text)}
-.home-page .home-commander-grid img,.home-page .home-fit-card img{display:block;width:100%;height:auto;aspect-ratio:488/680;border-radius:8px;background:var(--panel)}
+/* These shelves contain complete card scans, not the separate cinematic covers. */
+.home-page .home-commander-grid img,.home-page .home-fit-card img{display:block;width:100%;height:auto;aspect-ratio:var(--ec-card-grid-ratio);border-radius:var(--ec-card-grid-radius);background:var(--panel);object-fit:contain}
 .home-page .home-commander-grid b{font-size:13px;overflow-wrap:anywhere}
 .home-page .home-commander-grid small{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
 .home-page .home-build{margin-top:auto;min-height:44px;text-align:start;font-size:12px}
@@ -4484,6 +4485,7 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 .composition-gallery h4{font-size:.85rem;margin:8px 0}
 .composition-gallery .analysis-card-gallery button{display:grid;align-content:start;gap:4px;width:100%;text-align:start;font-size:.81rem;line-height:1.3}
 .composition-gallery .analysis-card-gallery img{width:100%;height:auto;aspect-ratio:5/7;object-fit:contain}
+:is(.analysis-screen,.deck-overview,.composition-gallery) .analysis-card-gallery.directory-grid img{aspect-ratio:var(--ec-card-grid-ratio);border-radius:var(--ec-card-grid-radius)}
 .composition-gallery .analysis-card-gallery.directory-list button{grid-template-columns:54px 1fr auto;align-items:center;min-block-size:44px;padding-block:6px;border-bottom:1px solid var(--ec-glass-edge)}
 .composition-more-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:#383a3c;border:1px solid #383a3c;border-radius:10px;overflow:hidden}
 
@@ -5924,7 +5926,7 @@ dialog:is(.discovery-deck-selector,.feedback-review) button.ec-sheet-close{
 }
 #listmain[data-decklist-layout=list] .gc>.deck-card-indicators{display:none}
 .adder[data-ad-layout=grid] .ad-result{grid-template-columns:minmax(0,1fr);container-type:inline-size}
-.adder[data-ad-layout=grid] .ad-result>.ad-inspect{grid-column:1/-1;grid-row:1}
+.adder[data-ad-layout=grid] .ad-result>.ad-inspect{grid-column:1/-1;grid-row:1;align-self:start}
 .adder[data-ad-layout=grid] .ad-result>.ad-result-add{grid-column:1;grid-row:2;justify-self:start}
 .adder[data-ad-layout=grid] .ad-result>.ec-card-quick-trigger{
   position:absolute;inset:calc(100cqi * 204 / 146 - 46px) 0 auto auto;--ec-floating-glyph:14px
@@ -5936,6 +5938,15 @@ dialog:is(.discovery-deck-selector,.feedback-review) button.ec-sheet-close{
 .adder[data-ad-layout=grid] .ad-result>.ec-card-quick-trigger:active:not(:disabled)::before{background:rgb(40 44 48 / 88%)}
 .lay-card .overview-card-indicators{margin-block-start:4px}
 .directory-card-indicators{align-self:start}
+/* Reserve the compact status track on peer printing tiles when any card
+   shows a GC/finish marker. The full-card frame and its fixed gutter stay
+   unchanged; nonfoil titles no longer jump one track above foil titles. */
+.magic-printing-results.directory-grid:has(>li>.directory-card>.directory-card-indicators) > li > .directory-card > .directory-card-art{order:-2}
+.magic-printing-results.directory-grid:has(>li>.directory-card>.directory-card-indicators) > li > .directory-card > .directory-card-indicators{order:-1}
+.magic-printing-results.directory-grid:has(>li>.directory-card>.directory-card-indicators) > li > .directory-card:not(:has(>.directory-card-indicators))::before{
+  content:"";order:-1;flex:none;min-block-size:20px;
+}
+
 @media (forced-colors:active){
   .ec-card-grid-gc{color:CanvasText;border-color:CanvasText}
   .ec-card-print-sparkle,.ec-print-sparkle-glint{color:CanvasText;stroke:CanvasText}
