@@ -39,10 +39,11 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
   assert.match(await banner.getAttribute("src"),/mountain-kingdom-888\.webp$/);
   const geometry=await screen.evaluate(root=>{
    const box=e=>e.getBoundingClientRect(),tile=root.querySelector(".home-resume-tile"),art=box(tile.querySelector(".deck-tile-art")),title=box(tile.querySelector("h2")),menu=box(tile.querySelector(".dt-more")),header=box(root.querySelector(".home-original-art")),workspace=box(root.querySelector(".home-workspace"));
+   const range=document.createRange();range.selectNodeContents(tile.querySelector("h2"));const titleText=range.getBoundingClientRect(),meta=box(tile.querySelector(".dt-meta"));
    const overlap=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
-   return {wide:root.clientWidth,overflow:root.scrollWidth>root.clientWidth+1||tile.scrollWidth>tile.clientWidth+1,artTitleOverlap:overlap(art,title),menuTitleOverlap:overlap(menu,title),titleClamped:!["", "none"].includes(getComputedStyle(tile.querySelector("h2")).webkitLineClamp),menu:[menu.width,menu.height],header:header.bottom,workspace:workspace.top,sideBySide:workspace.left>=header.right-1,actionSize:[...root.querySelectorAll(".home-workspace-actions button")].map(el=>box(el).height)};
+   return {wide:root.clientWidth,overflow:root.scrollWidth>root.clientWidth+1||tile.scrollWidth>tile.clientWidth+1,artTitleOverlap:overlap(art,title),menuTitleOverlap:overlap(menu,title),titleTextVisible:titleText.bottom<=title.bottom+1&&titleText.top>=title.top-1,titleMetaOverlap:overlap(titleText,meta),titleClamped:!["", "none"].includes(getComputedStyle(tile.querySelector("h2")).webkitLineClamp),menu:[menu.width,menu.height],header:header.bottom,workspace:workspace.top,sideBySide:workspace.left>=header.right-1,actionSize:[...root.querySelectorAll(".home-workspace-actions button")].map(el=>box(el).height)};
   });
-  assert(!geometry.overflow&&!geometry.artTitleOverlap&&!geometry.menuTitleOverlap&&!geometry.titleClamped,JSON.stringify(geometry));assert(geometry.menu.every(n=>n>=44)&&geometry.actionSize.every(n=>n>=44));
+  assert(!geometry.overflow&&!geometry.artTitleOverlap&&!geometry.menuTitleOverlap&&!geometry.titleClamped&&geometry.titleTextVisible&&!geometry.titleMetaOverlap,JSON.stringify(geometry));assert(geometry.menu.every(n=>n>=44)&&geometry.actionSize.every(n=>n>=44));
   if(width>=650)assert(geometry.wide>=Math.min(width,1120)-3&&geometry.sideBySide);
   else assert(geometry.workspace>=geometry.header-1);
   if(process.env.EVERCRAFT_HOME_RESPONSIVE_SCREEN)await page.screenshot({path:process.env.EVERCRAFT_HOME_RESPONSIVE_SCREEN,scale:"css"});
@@ -50,7 +51,7 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
   await page.getByRole("button",{name:/Build from scratch/}).waitFor();
   await page.getByRole("button",{name:"Close New Deck"}).click();
   await page.getByRole("button",{name:"Import Deck",exact:true}).click();
-  await page.waitForFunction(()=>location.hash.startsWith("#/import"));await page.locator("main textarea").waitFor();
+  await page.waitForFunction(()=>location.hash.startsWith("#/import"));await page.getByLabel("Paste your decklist",{exact:true}).waitFor();
   await page.goBack();await featured.waitFor();
   await featured.getByRole("button",{name:/More for/}).click();
   await page.getByRole("button",{name:/Unpin/}).waitFor();await page.keyboard.press("Escape");
