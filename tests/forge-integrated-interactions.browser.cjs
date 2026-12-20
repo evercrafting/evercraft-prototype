@@ -120,6 +120,16 @@ const cards=[sol,counter,negate];
    await p.locator("#rup").setInputFiles("img/sol-ring.webp");
    await p.getByText("Scanned cards",{exact:true}).waitFor();
    assert.equal(await p.locator(".rchip").count(),3);
+   // An uncertain photo requires only one name confirmation, never a printing picker.
+   await p.getByRole("button",{name:"Remove Negate",exact:true}).click();
+   await p.locator("#rqq").fill("");
+   await p.evaluate(()=>{window.scanReads=[{text:"Negate",confidence:88}]});
+   await p.locator("#rup").setInputFiles("img/sol-ring.webp");
+   await p.getByRole("button",{name:"Negate",exact:true}).click();
+   await p.getByText("Scanned cards",{exact:true}).waitFor();
+   assert.equal(await p.locator(".rchip").count(),3);
+   assert.equal(await p.locator(".scan-print-grid").count(),0);
+   assert.equal(await p.getByText("Choose the artwork on your card").count(),0);
    assert.equal(await p.locator("#rqq").count(),1);
    assert.equal(await p.locator("#fuin").count(),0);
    assert.equal(await p.locator("main").evaluate(el=>el.scrollWidth-el.clientWidth),0);

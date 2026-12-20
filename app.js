@@ -18707,7 +18707,7 @@ function showScanMatches(session,text,matches,confidence,frame,exact){
   session.pendingPrinting=null;
   session.scanReference=scanFrameThumbnail(session.scanFrame);
   presentScanChoices(session,choices,strong?"Confirm the card":"Check these matches");
-  if(session.mode!=="detail"&&(exact||choices.length===1&&["deck","adder","commander"].includes(session.mode))){
+  if(!["detail","attach"].includes(session.mode)&&(exact||choices.length===1&&["deck","adder","commander"].includes(session.mode))){
     const frame=session.scanFrame;
     const match=scanPrintingFromFrame(session,frame,best.n);
     session.pendingPrinting={name:best.n,match};
@@ -18826,7 +18826,7 @@ async function scanDeckPhoto(session,file){
           session.scanChoices=cards;status.textContent="Recognized "+cards[0].n+"…";Bo(cards[0].n);return;
         }
         presentScanChoices(session,cards,"Confirm the card from your photo");
-        if(single&&cards.length===1&&cards[0].s===1){
+        if(session.mode!=="attach"&&single&&cards.length===1&&cards[0].s===1){
           const match=scanPrintingFromFrame(session,session.scanFrame,cards[0].n).catch(()=>null);
           session.pendingPrinting={name:cards[0].n,match};
           const printing=await match;
@@ -18894,6 +18894,11 @@ function pickScannedCard(data,changePrinting=false){
     return;
   }
   if(!session.scanReady||!session.scanChoices?.some(choice=>choice.n===data.n))return;
+  if(session.mode==="attach"){
+    // Rules depends on exact Oracle identity, not finish or printing. If
+    // confidence was insufficient, one title confirmation is all we need.
+    session.readEpoch={};session.replacementRead=null;Bo(data.n);return;
+  }
   if(scansIntoDeck(session)&&mt.tokens.has(Ie(data.n)))changePrinting=false;
   session.readEpoch={};
   session.replacementRead=null;
