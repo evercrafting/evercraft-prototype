@@ -623,3 +623,46 @@ bindings, last-good cache controls, artist-only display captions with
 same-interface full attribution, selected finish and full-card editor/viewer
 behavior remain unchanged. No third-party or crossover permission scope is
 expanded.
+
+### Remastered and original Commander renditions — Dec 20, 2026 CT
+
+Resume from the protected 5,900-printing checkpoint. This batch audits the
+bounded official galleries for [Ravnica Remastered](https://magic.wizards.com/en/products/ravnica-remastered/card-image-gallery),
+[The Lost Caverns of Ixalan](https://magic.wizards.com/en/products/the-lost-caverns-of-ixalan/card-image-gallery),
+[Innistrad Remastered](https://magic.wizards.com/en/products/innistrad-remastered/card-image-gallery),
+[Bloomburrow](https://magic.wizards.com/en/products/bloomburrow/card-image-gallery)
+and [Duskmourn: House of Horror](https://magic.wizards.com/en/products/duskmourn-house-of-horror/card-image-gallery).
+Each set admits only its bounded product gallery and exact set filter. A shared
+media directory, collector number, nearby treatment or decklist is not evidence
+for an unpictured printing.
+
+The audit examined 132 uncovered eligible English printings across 98 distinct
+illustrations and resolved 130 exact Wizards Contentful card faces. Eighty-six
+clean sources passed exact entry, collector, printed front name, provider print,
+Oracle, front, illustration and artist identity: 21 RVR, 15 LCC, 13 INR, 21 BLC
+and 16 DSC. All 86 official faces decoded and matched the exact provider full
+card; normalized full-card correlation was 0.825577–0.999869. The lower BLC
+scores are the exact raised/alternate publisher treatments, also confirmed by
+their collector/name identity and direct artwork comparison. Canonical and
+provider-stamped artwork bytes matched 86/86. Visual review found no card frame,
+title, rules text, watermark or unrelated overlay in any admitted crop.
+
+Twelve distinct illustrations remain exact full-card fallback. LCC #17–#20
+retain prominent treatment rails/corner ornament. INR #481, #482, #485 and
+#489–#491 retain printed movie-poster title or rules text. INR #14b and #157b
+have no exact suffix-matched publisher face in the bounded gallery. None is
+trimmed, transformed or replaced with a base illustration; embedded notices and
+the selected finish remain intact wherever the full card is displayed.
+
+The 86 reviewed sources produce 105 further exact Oracle/front/illustration/
+artist links, bringing coverage to **6,091/12,158** (2,285 exact and 3,806
+identical). Held remains 3,850, missing identity/front evidence remains 60, and
+2,157 remain unreviewed. Exact intact full-card evidence remains complete for all
+12,158 eligible printings. The pretty registry is 2,986,876 bytes (2,513,521
+compact) and the generated catalog is 1,895,092 bytes, within the released
+16,000-asset, 24 MiB decoded and 6 MiB encoded fail-closed envelope. This is the
+measured bounded replacement for the superseded 2 MiB ceiling; monotonic prior
+bindings, exact digest pins, sequential reads and last-good cache controls remain
+unchanged. Artist-only cover captions retain same-interface full attribution;
+selected foil and full-card editor/viewer behavior remain unchanged. No
+third-party or crossover permission scope is expanded.
