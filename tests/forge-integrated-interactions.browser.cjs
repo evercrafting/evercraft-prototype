@@ -6,7 +6,9 @@ const sol=require("./fixtures/viewer-printings.json").find(card=>card.name==="So
 // Synthetic counterspell response; identity is unique within this disposable fixture.
 const counter={...sol,id:"84bb21e3-261f-4d28-9941-ab0d21f9e407",oracle_id:"84bb21e3-261f-4d28-9941-ab0d21f9e408",name:"Counterspell",type_line:"Instant",oracle_text:"Counter target spell.",mana_cost:"{U}{U}",collector_number:"99999"};
 const negate={...counter,id:"84bb21e3-261f-4d28-9941-ab0d21f9e409",oracle_id:"84bb21e3-261f-4d28-9941-ab0d21f9e410",name:"Negate",oracle_text:"Counter target noncreature spell.",collector_number:"99998"};
-const cards=[sol,counter,negate];
+const gandalf={...counter,id:"84bb21e3-261f-4d28-9941-ab0d21f9e411",oracle_id:"84bb21e3-261f-4d28-9941-ab0d21f9e412",name:"Gandalf the White",type_line:"Legendary Creature — Avatar Wizard",oracle_text:"Flash\nIf a legendary permanent or an artifact entering or leaving the battlefield causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.",collector_number:"99997"};
+const adeline={...counter,id:"84bb21e3-261f-4d28-9941-ab0d21f9e413",oracle_id:"84bb21e3-261f-4d28-9941-ab0d21f9e414",name:"Adeline, Resplendent Cathar",type_line:"Legendary Creature — Human Knight",oracle_text:"Vigilance\nWhenever you attack, for each opponent, create a 1/1 white Human creature token that’s tapped and attacking that player or a planeswalker they control.",collector_number:"99996"};
+const cards=[sol,counter,negate,gandalf,adeline];
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd());
  const browser=await(wk?webkit.launch():chromium.launch({args:["--no-sandbox"],executablePath:process.env.EVERCRAFT_QA_CHROMIUM}));
@@ -149,6 +151,35 @@ const cards=[sol,counter,negate];
    await ask("Can I target my own creature with hexproof?");
    await p.getByText("Yes — your own spells can target it",{exact:true}).waitFor();
    assert.equal(rulingReads,beforeRulings);
+   // Explicit natural-language APNAP and one missing fact in the same box.
+   await ask("My trigger and my opponent's trigger happen at the same time on my turn. Which resolves first?");
+   await p.getByText("Your opponent's trigger is above yours",{exact:true}).waitFor();
+   assert.deepEqual(await p.locator(".forge-stack-steps strong").allTextContents(),["Opponent's triggered ability","Your triggered ability"]);
+   await ask("My trigger and my opponent's trigger happen at the same time. Which resolves first?");
+   await p.getByText("Turn order determines which trigger resolves first",{exact:true}).waitFor();
+   assert.equal(await p.locator(".forge-stack-steps").count(),0);
+   await ask("Opponent’s turn");
+   await p.getByText("Your trigger is above your opponent's",{exact:true}).waitFor();
+   assert.deepEqual(await p.locator(".forge-stack-steps strong").allTextContents(),["Your triggered ability","Opponent's triggered ability"]);
+   assert.match(await p.locator("#rqq").inputValue(),/on my opponent's turn/);
+   await p.locator("#raskb").click();
+   await p.getByText("Your trigger is above your opponent's",{exact:true}).waitFor();
+   assert.deepEqual(await p.locator(".forge-stack-steps strong").allTextContents(),["Your triggered ability","Opponent's triggered ability"]);
+   await ask("My trigger and my opponent's trigger happen at the same time. Which resolves first?");
+   await p.getByText("Turn order determines which trigger resolves first",{exact:true}).waitFor();
+   await ask("Can I block and sac it before damage?");
+   await p.getByText("Yes — after blockers, before damage",{exact:true}).waitFor();
+   assert.equal(await p.locator(".forge-stack-steps").count(),0);
+   assert.equal(await p.locator("textarea#rqq").count(),1);
+   assert.equal(await p.locator("#fuin").count(),0);
+   await ask("Does Gandalf the White double my triggers when an artifact enters?");
+   await p.getByText("Gandalf adds one qualifying trigger",{exact:true}).waitFor();
+   assert.equal(await p.getByRole("link",{name:"Current Oracle · Gandalf the White",exact:true}).count(),1);
+   await ask("Do tokens from Adeline, Resplendent Cathar trigger attack triggers?");
+   await p.getByText("No — those tokens entered attacking",{exact:true}).waitFor();
+   assert.equal(await p.getByRole("link",{name:"Current Oracle · Adeline, Resplendent Cathar",exact:true}).count(),1);
+   assert.equal(rulingReads,beforeRulings);
+   assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.ec5).stack),original);
    assert.equal(await p.locator("main").evaluate(el=>el.scrollWidth-el.clientWidth),0);
    assert.deepEqual(errors,[]);
    console.log(wk?"WebKit":"Chromium",width,"easy-mode-only route, automatic camera and photo context, natural response chain, exact Oracle counter condition, direct rules, retained saved stack and question PASS");
