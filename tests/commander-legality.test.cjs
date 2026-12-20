@@ -7,7 +7,8 @@ const source = readFileSync(new URL("../app.js", require("node:url").pathToFileU
 const start = source.indexOf("function we(");
 const end = source.indexOf("var yn=", start);
 assert(start >= 0 && end > start);
-const { ta } = vm.runInNewContext(source.slice(start, end) + ";({ta})");
+const eligibility = source.slice(source.indexOf("function commanderLegalFor"),source.indexOf("function currentCommanderPlayProfile"));
+const { ta } = vm.runInNewContext(eligibility + source.slice(start, end) + ";({ta})",{currentCommanderRuntime:()=>null});
 
 const creature = (n, ot = "", tl = "Legendary Creature — Human") => ({ n, s: n, ot, tl, ci: ["W"], legal: "legal" });
 const plains = creature("Plains", "", "Basic Land — Plains");

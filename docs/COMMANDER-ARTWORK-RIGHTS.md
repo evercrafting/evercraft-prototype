@@ -123,3 +123,473 @@ This adds twenty original sources and eight identical links, preserving all
 earlier mappings. Holds and missing evidence remain 3,850 and 60 respectively;
 6,274 printings are outside verified scope. Registry size 744,241 bytes;
 catalog size 717,306 bytes, each below the existing 2 MiB limit.
+
+### Original product expansion — Dec 20, 2026 CT
+
+Continue the scoped first-party policy with the original paper English
+non-promo, non-reprint, high-resolution printings from these official
+product galleries: Commander 2019, Commander 2021, Commander Masters
+(original named cards only), Commander Legends, Dominaria, Lorwyn Eclipsed,
+Throne of Eldraine, Core Set 2020, Core Set 2021, March of the Machine:
+The Aftermath, Strixhaven: School of Mages, and War of the Spark.
+The exact primary gallery URLs are individually recorded in the registry.
+For the older galleries the exact front name is corroborated by the
+gallery's image label; the modern CMS galleries expose the named card
+entry in the official set gallery. The Commander 2021 gallery shares the
+STX media path; do not infer the set from that path alone. Separate promo,
+showcase, etched, inverted, extended-art, variation and licensed
+treatments were not admitted by this batch.
+
+Against the same 120,309-row Default Cards snapshot, 253 additional
+unique sources matched the selected printing, front, Oracle, illustration
+and artist. All 253 images decoded, the provider-stamped bytes matched the
+exact canonical bytes, and the unchanged renditions were visually
+inspected for framed text and overlays. No image bytes are committed.
+The compiler preserved all 1,974 previous exact bindings and added 684
+verified same-illustration links. The candidate covers **2,911/12,158**
+(949 exact, 1,962 identical); 3,850 held, 60 missing evidence and 5,337
+outside verified scope. The exact full-card front evidence remains
+12,158/12,158. Registry 1,014,703 bytes and catalog 938,927 bytes are
+within the existing 2 MiB guard. Future distinct art still requires
+affirmative provenance and clean unchanged bytes; an existing reviewed
+illustration's exact new printing can be admitted automatically by the
+unchanged protected daily publisher. Do not broaden the third-party
+permission boundary. The natural scheduled publication and actual live
+consumer adoption are independent release evidence.
+
+### Commander Masters exact rendition expansion — Dec 20, 2026 CT
+
+Resume from the protected 3,968-printing checkpoint. The official
+[Commander Masters card gallery](https://magic.wizards.com/en/products/commander-masters/card-image-gallery)
+publishes 1,067 card identities through Wizards' Contentful delivery data.
+For an exact CMM reprint or alternate rendition to become a reviewed source,
+the Contentful collector number, front name and artist must all match the
+frozen Scryfall Default Cards record. The official face image must decode and
+retain its publisher URL and digest; the separate canonical and provider-
+stamped Scryfall art rendition bytes must be identical. The compiler admits a
+reviewed reprint only when this exact publisher-entry evidence is complete.
+Missing, malformed, ambiguous or mismatched evidence fails closed and cannot
+be replaced by a title match or a different illustration.
+
+Of 94 distinct eligible CMM illustration candidates outside the released
+catalog, 92 matched one exact official entry. All 92 official 744×1039 PNG
+card faces and unchanged provider art renditions decoded. The art crops were
+visually reviewed as one batch; no card frame, rules text, watermark or other
+integrated overlay was found. Two candidates remain unreviewed because the
+publisher and provider artist strings differ: Tatyova, Benthic Druid CMM 687
+(`Bell Oyino` / `Boell Oyino`) and Daretti, Scrap Savant CMM 531 (`Dan Scott`
+/ `Dan Murayama Scott`). Do not normalize those names without new positive
+exact evidence.
+
+The candidate adds 92 exact reviewed sources and 301 verified
+same-Oracle/front/illustration/artist aliases, producing **4,361/12,158**
+covered printings (1,556 exact and 2,805 identical). Held remains 3,850,
+missing identity/front evidence remains 60, and 3,887 remain unreviewed. The
+registry is 1,804,338 bytes and the generated catalog is 1,374,004 bytes. The
+released bounded scaling envelope independently verifies 16,000 reviewed
+assets, 24 MiB decoded and 6 MiB encoded while preserving streaming limits,
+monotonic prior bindings and last-good retention. Exact full cards and saved
+foil selections remain on interactive card surfaces; the reviewed art is
+decorative only and carries adjacent artist and Wizards copyright credit.
+
+### Dominaria United showcase renditions — Dec 20, 2026 CT
+
+Resume from the protected 4,361-printing checkpoint. Wizards publishes the
+separate [Dominaria United variant gallery](https://magic.wizards.com/en/news/card-image-gallery/dominaria-united-variants)
+beside the already-reviewed standard product gallery. A bounded supplemental
+gallery allowlist permits those two exact official pages for `dmu`; it does
+not turn the product code or media directory into blanket evidence. Every new
+review row records the official rendered card asset URL, digest, byte count,
+dimensions, printed collector number and artist, plus the exact Scryfall
+print/Oracle/front/illustration and artist.
+
+The official gallery contains both ordinary and foil showcase card renders.
+Collectors 287–327 are the first exact English showcase sequence and expose
+41 distinct illustrations. All 41 official 265×370 PNG card faces were
+visually reviewed and matched to the exact provider full-card render; normalized
+image correlation was 0.735586–0.860647. The separate canonical and stamped
+626×457 provider art bytes are identical for every source. The art renditions
+were reviewed clean: no frame, rules text, watermark, title or other integrated
+overlay is present. The matching 328–368 printings share the same exact Oracle,
+front, illustration and artist and are linked by the compiler rather than
+duplicating assets.
+
+This batch adds 41 reviewed sources and 41 verified identical-print aliases,
+producing **4,443/12,158** covered printings (1,597 exact and 2,846 identical).
+Held remains 3,850, missing identity/front evidence remains 60, and 3,805
+remain unreviewed. The rights registry is 1,869,174 bytes and the generated
+catalog is 1,401,470 bytes. The former 2 MiB catalog ceiling was already
+replaced by the tested 16,000-asset, 24 MiB decoded and 6 MiB encoded fail-closed
+envelope; this candidate remains far below those bounds and retains monotonic
+last-good controls. DMU 369 is a separately localized Phyrexian-language
+printing, and DMU 435/436 are later reprint treatments without matching exact
+official gallery evidence in this batch; all three remain fallback. No
+third-party or crossover scope changes.
+
+### Phyrexia: All Will Be One variant renditions — Dec 20, 2026 CT
+
+Resume from the protected 4,443-printing checkpoint. Wizards publishes the
+separate [Phyrexia: All Will Be One variant gallery](https://magic.wizards.com/en/news/card-image-gallery/phyrexia-all-will-be-one-variants)
+beside the already-reviewed standard product gallery. The registry admits only
+those two bounded official pages for `one`; a shared set code or media folder
+does not establish exact evidence. Each new review row records the official
+rendered card asset URL, digest, byte count, dimensions, printed collector and
+artist, plus the exact Scryfall print/Oracle/front/illustration and artist.
+
+The review admits 37 distinct exact illustration sources: collectors 298, 299,
+301–303, 305–307, 309, 311–312, 315–324, 330–334, 345–346, 349–350, 354,
+356–357, 406–407 and 415–416. All 37 official 744×1039 PNG faces decoded and
+were visually matched to the exact provider render; normalized image
+correlation was 0.723517–0.983251. The separate canonical and provider-stamped
+626×457 art renditions are byte-identical for every source. Batch visual review
+found no card frame, rules text, watermark, title or other integrated overlay
+in the art crops. Thirty further printings share the exact Oracle, front,
+illustration and artist and therefore bind to the reviewed source without
+duplicating assets.
+
+This candidate adds 37 reviewed sources and 30 verified identical-print links,
+producing **4,510/12,158** covered printings (1,634 exact and 2,876 identical).
+Held remains 3,850, missing identity/front evidence remains 60, and 3,738 remain
+unreviewed. The rights registry is 1,928,114 bytes and the generated catalog is
+1,425,383 bytes. The separately tested 16,000-asset, 24 MiB decoded and 6 MiB
+encoded envelope remains the controlling bound and retains monotonic prior
+bindings and last-good rejection. ONE #10 stays unresolved: no exact English
+render for that printing was found in the bounded official variant gallery, so
+nearby Elesh Norn treatments cannot substitute for it. No crossover or other
+third-party scope changes.
+
+### March of the Machine Multiverse Legends renditions — Dec 20, 2026 CT
+
+Resume from the protected 4,510-printing checkpoint. Wizards publishes a
+dedicated [Multiverse Legends gallery](https://magic.wizards.com/en/news/card-image-gallery/march-of-the-machine-multiverse-legends)
+separate from the already-reviewed March of the Machine product gallery. The
+registry admits only that bounded official page for `mul`; neither the shared
+MOM media directory nor the product code is blanket evidence. Each new review
+row records the official rendered card asset URL, digest, byte count,
+dimensions, printed collector and artist, plus the exact Scryfall
+print/Oracle/front/illustration and artist.
+
+The review admits 77 distinct exact illustration sources: collectors 1–16,
+18–52, 54–65, 68–69, 72, 76, 79–82, 88, 94, 100, 104, 106 and 116. All 77
+official 646×902 PNG faces decoded and were matched to the exact provider card
+and art render; normalized full-card or art-region image correlation was
+0.726979–0.979466. The separate canonical and provider-stamped 626×457 art
+renditions are byte-identical for every source. Batch visual review found no
+card frame, rules text, watermark, title or other integrated overlay in the art
+crops. One hundred seventy-six further printings share the exact Oracle, front,
+illustration and artist and therefore bind to the reviewed source without
+duplicating assets.
+
+This candidate adds 77 reviewed sources and 176 verified identical-print links,
+producing **4,763/12,158** covered printings (1,711 exact and 3,052 identical).
+Held remains 3,850, missing identity/front evidence remains 60, and 3,485 remain
+unreviewed. The rights registry is 2,050,749 bytes and the generated catalog is
+1,489,018 bytes. The measured 16,000-asset, 24 MiB decoded and 6 MiB encoded
+fail-closed envelope remains the controlling bound beyond the former 2 MiB
+limit, with monotonic prior bindings and last-good rejection unchanged. MUL #53
+and its serialized aliases remain unresolved because the official card credits
+ILLUSTRANESIA while the exact provider records identify Septian Fajrianto; no
+identity equivalence is inferred. No crossover or other third-party scope
+changes.
+
+### Double Masters 2022 base and variant renditions — Dec 20, 2026 CT
+
+Resume from the protected 4,763-printing checkpoint. Wizards publishes the
+bounded [Double Masters 2022 base gallery](https://magic.wizards.com/en/news/card-image-gallery/double-masters-2022-card-image-gallery)
+and [separate variant gallery](https://magic.wizards.com/en/news/card-image-gallery/double-masters-2022-variant-card-image-gallery).
+The registry admits only those two official pages for `2x2`; the product code
+or shared media directory is not blanket evidence. Each review row records the
+official rendered-card URL, digest, byte count, dimensions, printed collector
+and artist, plus the exact Scryfall print/Oracle/front/illustration and artist.
+
+The review admits 40 distinct exact illustration sources: collectors 2, 3, 18,
+66, 84, 101, 169, 171, 192, 201–203, 207, 216, 221, 229, 236, 248, 254, 270,
+271, 274, 275, 277, 281, 282, 287, 289, 290, 297, 336–338, 376, 377, 379 and
+382–384, 387. All 40 official 265×370 PNG faces decoded and were visually
+matched to the exact provider full-card render; normalized correlation was
+0.846496–0.971236. The separate canonical and provider-stamped artwork bytes
+match every source digest. Visual review of all 40 crops found no card frame,
+rules text, watermark, title or other integrated overlay. One hundred
+twenty-three further printings share the exact Oracle, front, illustration and
+artist and therefore bind to the reviewed source without duplicating assets.
+
+This candidate adds 40 reviewed sources and 123 verified identical-print links,
+producing **4,926/12,158** covered printings (1,751 exact and 3,175 identical).
+Held remains 3,850, missing identity/front evidence remains 60, and 3,322 remain
+unreviewed; exact intact full-card evidence remains complete for all 12,158
+eligible printings. The rights registry is 2,114,885 bytes and the generated
+catalog is 1,525,961 bytes. Crossing the former 2 MiB registry ceiling is
+intentional only because the already released bounded transport replaces it:
+the 16,000-asset projection is 23,463,522 decoded/551,991 gzip bytes for rights
+and 9,488,284/643,714 bytes for the catalog, inside the 24 MiB decoded and 6 MiB
+encoded fail-closed limits. Monotonic prior bindings and last-good rejection
+remain unchanged. No crossover or other third-party scope changes.
+
+### Commander Legends: Battle for Baldur's Gate renditions — Dec 20, 2026 CT
+
+Resume from the protected 4,926-printing checkpoint. Wizards publishes separate
+bounded galleries for the [main set](https://magic.wizards.com/en/news/card-image-gallery/commander-legends-battle-for-baldurs-gate),
+[variants](https://magic.wizards.com/en/news/card-image-gallery/commander-legends-battle-for-baldurs-gate-variants),
+and the [Commander decks](https://magic.wizards.com/en/news/card-image-gallery/commander-legends-battle-for-baldurs-gate-commander-card-image-gallery).
+The registry admits only those three pages for `clb`; neither the product code,
+shared media directory nor the Dungeons & Dragons brand is blanket evidence.
+Every admitted row records the exact official 265×370 rendered-card URL, digest,
+byte count, printed collector and artist alongside the exact Scryfall print,
+Oracle, front, illustration and artist.
+
+The review admits 164 distinct exact illustration sources. All official faces
+decoded and were visually compared with the exact provider full-card render;
+normalized correlation is 0.824815–0.976880. Elminster #362 is the exact same
+collector, face, illustration and Tyler Jacobson credit despite the lower scan
+color correlation and was separately inspected. Canonical and provider-stamped
+artwork bytes match each source digest. Visual review of all 164 artwork crops
+found no card frame, title, rules text, watermark or unrelated overlay. Will
+Kenrith #738 and Rowan Kenrith #805 remain unreviewed because their provider
+artwork crops retain a visible card type line; that chrome is not cropped away
+or misrepresented as clean art.
+
+The 164 reviewed sources produce 183 further exact Oracle/front/illustration/
+artist links, bringing coverage to **5,273/12,158** (1,915 exact and 3,358
+identical). Held remains 3,850, missing identity/front evidence remains 60, and
+2,975 remain unreviewed. Exact intact full-card evidence remains complete for
+all 12,158 eligible printings. The rights registry is 2,377,132 bytes and the
+generated catalog is 1,638,118 bytes, within the released 16,000-asset,
+24 MiB decoded and 6 MiB encoded fail-closed envelope. Monotonic prior bindings,
+last-good cache controls and full-card editor/viewer behavior remain unchanged.
+No crossover or other third-party permission scope is expanded.
+
+### Adventures in the Forgotten Realms renditions — Dec 20, 2026 CT
+
+Resume from the protected 5,273-printing checkpoint. Wizards publishes separate
+bounded galleries for the [main set](https://magic.wizards.com/en/news/card-image-gallery/d-and-d-adventures-in-the-forgotten-realms-card-image-gallery),
+[variants](https://magic.wizards.com/en/news/card-image-gallery/adventures-in-the-forgotten-realms-variants),
+and the [Commander decks](https://magic.wizards.com/en/news/card-image-gallery/adventures-in-the-forgotten-realms-commander).
+The registry admits only those exact pages for `afr` and `afc`; the product
+codes, shared media directory and Dungeons & Dragons brand are not blanket
+evidence. Every admitted row records the official 265×370 rendered-card URL,
+digest, byte count, printed collector and artist alongside the exact provider
+print, Oracle, front, illustration and artist.
+
+The review admits 60 distinct exact illustration sources: 47 AFR and 13 AFC.
+All official faces decoded and were visually compared with the exact provider
+full-card render; normalized correlation is 0.957242–0.989249. Canonical and
+provider-stamped artwork bytes match all 60 source digests. Visual review found
+no card frame, title, rules text, watermark or unrelated overlay in any admitted
+crop. AFR #287, #290, #292, #293, #296 and #298 remain full-card only because
+their provider artwork crops retain a visible strip of the showcase dragon
+frame. Those bytes are neither cropped nor transformed into a false clean-art
+source.
+
+The 60 reviewed sources produce 93 further exact Oracle/front/illustration/
+artist links, bringing coverage to **5,426/12,158** (1,975 exact and 3,451
+identical). Held remains 3,850, missing identity/front evidence remains 60, and
+2,822 remain unreviewed. Exact intact full-card evidence remains complete for
+all 12,158 eligible printings. The rights registry is 2,474,230 bytes and the
+generated catalog is 1,682,285 bytes, within the released 16,000-asset,
+24 MiB decoded and 6 MiB encoded fail-closed envelope. Monotonic prior bindings,
+last-good cache controls and full-card editor/viewer behavior remain unchanged.
+No Dungeons & Dragons or other third-party permission scope is expanded beyond
+the exact first-party publisher gallery evidence recorded for each source.
+
+### Streets of New Capenna renditions — Dec 20, 2026 CT
+
+Resume from the protected 5,426-printing checkpoint. Wizards publishes separate
+bounded galleries for the [main set](https://magic.wizards.com/en/news/card-image-gallery/streets-of-new-capenna),
+[variants](https://magic.wizards.com/en/news/card-image-gallery/streets-of-new-capenna-variants),
+and the [Commander decks](https://magic.wizards.com/en/news/card-image-gallery/streets-of-new-capenna-commander).
+The registry admits only those exact pages for `snc` and `ncc`; product codes or
+other New Capenna releases are not blanket evidence. Every admitted row records
+the official 265×370 rendered-card URL, digest, byte count, printed collector
+and artist alongside the exact provider print, Oracle, front, illustration and
+artist.
+
+The review admits 27 distinct exact illustration sources: 18 SNC and 9 NCC. All
+official faces decoded and were visually compared with the exact provider
+full-card render; normalized correlation is 0.965064–0.983019. Canonical and
+provider-stamped artwork bytes match all 27 source digests. Visual review found
+no card frame, title, rules text, watermark or unrelated overlay in any admitted
+crop. SNC #468 and #469 remain full-card only because the bounded publisher
+galleries do not picture that distinct Richard Whitters concept-praetor
+illustration. The Igor Kieryluk rendition pictured as SNC #346/#446 remains a
+separate exact illustration and is admitted normally.
+
+The 27 reviewed sources produce 45 further exact Oracle/front/illustration/
+artist links, bringing coverage to **5,498/12,158** (2,002 exact and 3,496
+identical). Held remains 3,850, missing identity/front evidence remains 60, and
+2,750 remain unreviewed. Exact intact full-card evidence remains complete for
+all 12,158 eligible printings. The rights registry is 2,517,702 bytes and the
+generated catalog is 1,702,631 bytes, within the released 16,000-asset,
+24 MiB decoded and 6 MiB encoded fail-closed envelope. Monotonic prior bindings,
+last-good cache controls and full-card editor/viewer behavior remain unchanged.
+No unpictured release or other third-party permission scope is inferred.
+
+### Kamigawa: Neon Dynasty renditions — Dec 20, 2026 CT
+
+Resume from the protected 5,498-printing checkpoint. Wizards publishes separate
+bounded galleries for the [main set](https://magic.wizards.com/en/news/card-image-gallery/kamigawa-neon-dynasty-card-image-gallery),
+[variants](https://magic.wizards.com/en/news/card-image-gallery/kamigawa-neon-dynasty-variants),
+and [Commander](https://magic.wizards.com/en/news/card-image-gallery/kamigawa-neon-dynasty-commander).
+The registry admits only those exact pages for `neo` and `nec`; product codes or
+other Kamigawa releases are not blanket evidence. Every admitted row records the
+official rendered-card URL, digest, byte count, printed collector and artist
+alongside the exact provider print, Oracle, front, illustration and artist.
+
+The review admits 15 distinct exact illustration sources: 8 NEO and 7 NEC. All
+official faces decoded and were visually compared with the exact provider
+full-card render; normalized correlation is 0.841482–0.978453. Canonical and
+provider-stamped artwork bytes match all 15 source digests. Visual review found
+no card frame, title, rules text, watermark or unrelated overlay in any admitted
+crop. Twenty-two other exact showcase/neon provider artwork crops remain
+full-card only because their raw artwork crops visibly retain frame rails or
+chrome. NEO #513 remains full-card only because none of the bounded galleries
+pictures that distinct Richard Whitters concept-praetor illustration. No crop
+was substituted with a different printing or illustration.
+
+The 15 reviewed sources produce 9 further exact Oracle/front/illustration/
+artist links, bringing coverage to **5,522/12,158** (2,017 exact and 3,505
+identical). Held remains 3,850, missing identity/front evidence remains 60, and
+2,726 remain unreviewed. Exact intact full-card evidence remains complete for
+all 12,158 eligible printings. The rights registry is 2,542,032 bytes and the
+generated catalog is 1,711,907 bytes, within the released 16,000-asset,
+24 MiB decoded and 6 MiB encoded fail-closed envelope. Monotonic prior bindings,
+last-good cache controls and full-card editor/viewer behavior remain unchanged.
+No unpictured release or cosmetically unsuitable artwork-only crop is inferred.
+
+### Innistrad: Midnight Hunt renditions — Dec 20, 2026 CT
+
+Resume from the protected 5,550-printing checkpoint. Wizards publishes separate
+bounded galleries for the [main set](https://magic.wizards.com/en/news/card-image-gallery/innistrad-midnight-hunt-card-image-gallery),
+[variants](https://magic.wizards.com/en/news/card-image-gallery/innistrad-midnight-hunt-variants),
+and [Commander](https://magic.wizards.com/en/news/card-image-gallery/innistrad-midnight-hunt-commander).
+The registry admits only those exact pages for `mid` and `mic`; product codes or
+other Innistrad releases are not blanket evidence. Every admitted row records
+the official rendered-card URL, digest, byte count, printed collector and artist
+alongside the exact provider print, Oracle, front, illustration and artist.
+
+The review admits 16 distinct exact illustration sources: 14 MID and 2 MIC. All
+official faces decoded and were visually compared with the exact provider
+full-card render; normalized full-card correlation is 0.954901–0.989786.
+Canonical and provider-stamped artwork bytes match all 16 source digests. Visual
+review found no card frame, title, rules text, watermark or unrelated overlay in
+any admitted crop. MID #304, #309 and #311 remain exact full-card only because
+their raw Equinox showcase artwork crops visibly retain colored frame rails and
+corner ornament. No crop was substituted with a different printing or
+illustration.
+
+The 16 reviewed sources produce 6 further exact Oracle/front/illustration/
+artist links, bringing coverage to **5,572/12,158** (2,050 exact and 3,522
+identical). Held remains 3,850, missing identity/front evidence remains 60, and
+2,676 remain unreviewed. Exact intact full-card evidence remains complete for
+all 12,158 eligible printings. The rights registry is 2,595,373 bytes and the
+generated catalog is 1,731,871 bytes, within the released 16,000-asset,
+24 MiB decoded and 6 MiB encoded fail-closed envelope. Monotonic prior bindings,
+last-good cache controls and full-card editor/viewer behavior remain unchanged.
+No unpictured release or cosmetically unsuitable artwork-only crop is inferred.
+
+### Bounded 2020–2021 product and rendition expansion — Dec 20, 2026 CT
+
+Resume from the protected 5,572-printing checkpoint. This batch audits the
+bounded official galleries for [Commander 2020](https://magic.wizards.com/en/news/card-image-gallery/commander-2020-edition),
+[Ikoria](https://magic.wizards.com/en/news/card-image-gallery/ikoria-lair-behemoths)
+and its [variants](https://magic.wizards.com/en/news/card-image-gallery/ikoria-lair-behemoths-variants-2020-04-06),
+[Zendikar Rising](https://magic.wizards.com/en/news/card-image-gallery/zendikar-rising-card-image-gallery)
+and its [variants](https://magic.wizards.com/en/news/card-image-gallery/zendikar-rising-variants),
+[Commander 2021](https://magic.wizards.com/en/news/card-image-gallery/commander-2021-edition-card-image-gallery),
+and [Strixhaven](https://magic.wizards.com/en/news/card-image-gallery/strixhaven-school-of-mages-card-image-gallery)
+plus its [variants](https://magic.wizards.com/en/news/card-image-gallery/strixhaven-school-of-mages-variants).
+Each set keeps its own bounded page allowlist; a shared media directory or
+nearby product code is not evidence for another printing.
+
+The audit matched 73 distinct uncovered illustrations to 125 official face
+assets. Thirty exact clean sources passed collector, printed name, artist,
+Oracle, front and illustration identity: 9 C20, 7 C21, 5 IKO, 6 STX and 3 ZNR.
+All 30 official faces decoded, normalized full-card correlation was
+0.887969–0.982538, and the separate canonical and provider-stamped artwork
+bytes matched 30/30. Batch visual review found no card frame, rules text,
+watermark, title or unrelated overlay in the admitted crops.
+
+Forty-three candidates fail closed. KHM #286 and #299–#332 retain printed
+rails, ornamental corners or a bottom frame rule; IKO #375, #378–#381 and
+#383–#384 retain printed crossover character-name banners. KHM #406 did not
+exact-match the bounded official face. None is cropped, transformed or
+replaced with a nearby rendition. The ZNC and KHC candidates also remain
+unreviewed because the bounded product pages did not provide their exact
+official faces; decklist proximity is not substituted for image evidence.
+
+The 30 reviewed sources produce 57 further exact Oracle/front/illustration/
+artist links, bringing coverage to **5,659/12,158** (2,080 exact and 3,579
+identical). Held remains 3,850, missing identity/front evidence remains 60,
+and 2,589 remain unreviewed. Exact intact full-card evidence remains complete
+for all 12,158 eligible printings. The rights registry is 2,643,865 bytes and
+the generated catalog is 1,755,266 bytes, within the released 16,000-asset,
+24 MiB decoded and 6 MiB encoded fail-closed envelope. Monotonic prior
+bindings, last-good cache controls, selected foil and full-card editor/viewer
+behavior remain unchanged. No third-party permission scope is expanded.
+
+### Modern Horizons 3 Commander exact renditions — Dec 20, 2026 CT
+
+Resume from the protected 5,659-printing checkpoint. Wizards publishes the
+bounded [Modern Horizons 3 card gallery](https://magic.wizards.com/en/products/modern-horizons-3/card-image-gallery),
+including the original Modern Horizons 3 Commander cards. The registry admits
+only that exact page for `m3c`. A set code, nearby collector number, shared
+media directory or another treatment is not evidence for an unpictured
+printing. Each candidate must match collector, printed front name, artist,
+Oracle, front and illustration identity to the frozen provider record.
+
+The audit examined 41 eligible printings across 17 distinct illustrations for
+nine Commander names. Nine exact sources passed all identity checks. Their
+official 744×1039 PNG card faces decoded and matched the exact provider full
+card with normalized correlation of 0.999522–0.999654. Their separate
+canonical and provider-stamped 626×457 or 745×460 art renditions are
+byte-identical.
+Visual review found no card frame, rules text, watermark, title or other
+integrated overlay in the admitted art crops.
+
+Eight alternate illustrations fail closed: M3C #9, #11, #13, #16, #137,
+#139, #141 and #142 retain the printed top frame rail in the raw provider art
+crop. They are not trimmed, transformed or replaced with a base illustration.
+Each remains available as its exact intact full-card fallback wherever that
+display is permitted, including its selected finish.
+
+The nine reviewed sources produce 25 further exact Oracle/front/illustration/
+artist links, bringing coverage to **5,693/12,158** (2,089 exact and 3,604
+identical). Held remains 3,850, missing identity/front evidence remains 60,
+and 2,555 remain unreviewed. Exact intact full-card evidence remains complete
+for all 12,158 eligible printings. The rights registry is 2,658,273 bytes and
+the generated catalog is 1,763,236 bytes, within the released 16,000-asset,
+24 MiB decoded and 6 MiB encoded fail-closed envelope. Monotonic prior
+bindings, last-good cache controls, same-interface artist/Wizards credit,
+selected foil and full-card editor/viewer behavior remain unchanged. This
+batch does not expand third-party or crossover permission scope.
+
+### Innistrad: Crimson Vow renditions — Dec 20, 2026 CT
+
+Resume from the protected 5,522-printing checkpoint. Wizards publishes separate
+bounded galleries for the [main set](https://magic.wizards.com/en/news/card-image-gallery/innistrad-crimson-vow-card-image-gallery),
+[variants](https://magic.wizards.com/en/news/card-image-gallery/innistrad-crimson-vow-variants),
+and [Commander](https://magic.wizards.com/en/news/card-image-gallery/innistrad-crimson-vow-commander).
+The registry admits only those exact pages for `vow` and `voc`; product codes or
+other Innistrad releases are not blanket evidence. Every admitted row records
+the official rendered-card URL, digest, byte count, printed collector and artist
+alongside the exact provider print, Oracle, front, illustration and artist.
+
+The review admits 17 distinct exact illustration sources: 13 VOW and 4 VOC. All
+official faces decoded and were visually compared with the exact provider
+full-card render; normalized correlation is 0.951912–0.983285. Canonical and
+provider-stamped artwork bytes match all 17 source digests. Visual review found
+no card frame, title, rules text, watermark or unrelated overlay in any admitted
+crop. Ten other official-matched Eternal Night/Dracula provider artwork crops
+remain full-card only because their raw crops retain visible gold frame rails,
+corner arcs or printed title banners. VOW #341, #342 and #344 remain full-card
+only because none of the bounded official faces exact-matches those distinct
+showcase illustrations. No crop was substituted with a different printing.
+
+The 17 reviewed sources produce 11 further exact Oracle/front/illustration/
+artist links, bringing coverage to **5,550/12,158** (2,034 exact and 3,516
+identical). Held remains 3,850, missing identity/front evidence remains 60, and
+2,698 remain unreviewed. Exact intact full-card evidence remains complete for
+all 12,158 eligible printings. The rights registry is 2,569,492 bytes and the
+generated catalog is 1,722,487 bytes, within the released 16,000-asset,
+24 MiB decoded and 6 MiB encoded fail-closed envelope. Monotonic prior bindings,
+last-good cache controls and full-card editor/viewer behavior remain unchanged.
+No unpictured release or cosmetically unsuitable artwork-only crop is inferred.

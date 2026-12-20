@@ -42,8 +42,9 @@ test("the release catalog matches the pinned rights atoms without treating basel
     assert.equal(catalog.assets[key].sha256,row.sha256);
     if(row.scope!=="documented-first-party-cover")continue;
     const set=row.printing.split("/")[0];
-    assert.equal(registry.firstPartyBatches[set].publisherEvidenceUrl,row.publisherEvidenceUrl);
-    assert.equal(registry.firstPartyBatches[set].basis,"wizards-fan-content-policy");
+    const batch=registry.firstPartyBatches[set];
+    assert((batch.publisherEvidenceUrls||[batch.publisherEvidenceUrl]).includes(row.publisherEvidenceUrl));
+    assert.equal(batch.basis,"wizards-fan-content-policy");
     assert.equal(row.copyright,"© Wizards of the Coast LLC");
   }
   for(const row of registry.heldExamples)assert(!catalog.printings[row.printingId]);
@@ -65,7 +66,9 @@ for(const [slug,oid,base,artist,illustration,variants] of reprints){
     assert.match(result.source,new RegExp(base));
     assert(!result.source.includes(id));
     assert.equal(result.artist,artist);
-    assert.match(runtime.commanderCoverCaption(result,deck),/© Wizards of the Coast LLC/);
+    const caption=runtime.commanderCoverCaption(result,deck);
+    assert.match(caption,new RegExp(">Art by "+artist.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"</span>"));
+    assert.match(caption,new RegExp('data-full-attribution="Art by '+artist.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+' · © Wizards of the Coast LLC"'));
     assert.equal(runtime.exactDeckCardPreview(card,print).source,artUrl(id,"normal"));
     assert.equal(print.finish,"foil");
     assert.equal(JSON.stringify(deck),snapshot,"saved cover and selected printing are unchanged");

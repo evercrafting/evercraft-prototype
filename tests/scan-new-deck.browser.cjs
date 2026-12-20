@@ -146,17 +146,17 @@ cards.push(pouncer);
     assert.equal(await page.evaluate(()=>window.lastScanTrack.readyState),"ended");
     await page.reload();
     const camera=page.getByRole("button",{name:"Scan cards",exact:true});
-    const add=page.getByRole("button",{name:"Add Cards",exact:true});
+    const search=page.locator(".decklist-unified-search");
     await camera.waitFor();
     assert.equal(await camera.innerText(),"");
     for(const width of [320,390,430]){
       await page.setViewportSize({width,height:844});
-      const cameraBounds=await camera.boundingBox(), addBounds=await add.boundingBox();
+      const cameraBounds=await camera.boundingBox(), searchBounds=await search.boundingBox();
       assert.equal(cameraBounds.width,44);
       assert.equal(cameraBounds.height,44);
-      assert.equal(cameraBounds.y,addBounds.y);
-      assert.ok(addBounds.x-cameraBounds.x-cameraBounds.width>=8);
-      assert.ok(addBounds.x+addBounds.width<=width);
+      assert.equal(cameraBounds.y,searchBounds.y);
+      assert.ok(cameraBounds.x-searchBounds.x-searchBounds.width>=5);
+      assert.ok(cameraBounds.x+cameraBounds.width<=width);
     }
     await page.setViewportSize({width:390,height:844});
     await camera.tap();

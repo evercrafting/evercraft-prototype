@@ -30,10 +30,11 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
   await priceNotes.nth(1).waitFor();
   const priceBounds=await priceNotes.evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()));
   assert(priceBounds.every((box,index)=>!index||box.top>=priceBounds[index-1].bottom-0.5),"Distinct price notes cannot overlap");
+  await main.locator("#deck-search-mode").selectOption("find");
   const toolbar=main.locator(".trow"),find=main.getByRole("searchbox",{name:"Find in Deck"});
   const organize=main.getByRole("button",{name:"Decklist options",exact:true});
   const options=page.getByRole("dialog",{name:"Decklist options"});
-  assert.equal(await toolbar.locator(":scope > *").count(),3);
+  assert.equal(await toolbar.locator(":scope > *").count(),2);
   assert.equal(await main.locator(".decklist-layout-bar,[data-a=decklist-layout]").count(),0);
   const bounds=await toolbar.locator(":scope > *").evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()));
   assert.equal(new Set(bounds.map(box=>Math.round(box.top))).size,1);

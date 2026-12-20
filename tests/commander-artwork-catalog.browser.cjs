@@ -30,10 +30,15 @@ const routeJson=(route,data)=>route.fulfill({json:data,headers:{"Access-Control-
  // checked-in published bundle that intentionally contains this tested alias.
  const priorBytes=Buffer.from(JSON.stringify(before));
  const sri=bytes=>"sha256-"+createHash("sha256").update(bytes).digest("base64");
+ const exactAppBytes=fs.readFileSync(path.join(__dirname,"..","app.js"));
+ const fixtureAppBytes=Buffer.from(exactAppBytes.toString("utf8").replace(sri(exactBootstrapBytes),sri(priorBytes)));
+ const fixtureAppHash=createHash("sha256").update(fixtureAppBytes).digest("hex");
+ const fixtureIndexBytes=Buffer.from(stripNetworkHints(fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8")
+   .replace(/app\.js\?v=5\.0\.release-[a-f0-9]{64}/g,"app.js?v=5.0.release-"+fixtureAppHash)));
  const shell=await serveHomeScreen(()=>process.cwd(),{transform:(name,bytes)=>
    name==="/data/commander-artwork.json"?priorBytes:
-   name==="/app.js"?Buffer.from(bytes.toString("utf8").replace(sri(exactBootstrapBytes),sri(priorBytes))):
-   name==="/index.html"?stripNetworkHints(bytes.toString("utf8")):bytes});
+   name==="/app.js"?fixtureAppBytes:
+   name==="/index.html"?fixtureIndexBytes:bytes});
  try{
   const ctx=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],viewport:{width:390,height:844},serviceWorkers:"block",reducedMotion:"reduce"});
   await ctx.addInitScript(()=>Object.defineProperty(navigator,"standalone",{value:true}));
@@ -80,7 +85,8 @@ const routeJson=(route,data)=>route.fulfill({json:data,headers:{"Access-Control-
   assert.equal(await art.getAttribute("src"),asset.url);
   await art.evaluate(img=>img.decode());
   if(process.env.EC_CURRENT_GISA_ART)assert.equal(await art.evaluate(img=>img.naturalWidth),626);
-  assert.match(await p.locator("#decklist-cover-rights [data-commander-rights]").innerText(),/Karla Ortiz · © Wizards of the Coast LLC/);
+  assert.equal(await p.locator("#decklist-cover-rights [data-commander-rights]").innerText(),"Art by Karla Ortiz");
+  assert.equal(await p.locator("#decklist-cover-rights [data-commander-rights]").getAttribute("data-full-attribution"),"Art by Karla Ortiz · © Wizards of the Coast LLC");
   assert(await p.evaluate(()=>window.qaOriginalNode===document.querySelector("#sec-Commander button.open img")));
   const after=await originalCard.boundingBox();
   assert(rect&&after&&Math.abs(rect.y-after.y)<=1,"catalog completion did not move the current card");
@@ -105,7 +111,9 @@ const routeJson=(route,data)=>route.fulfill({json:data,headers:{"Access-Control-
   assert.equal(await art.getAttribute("src"),asset.url);
   await p.waitForTimeout(600);
   assert(remoteCount>=2,"bad newer publisher reply was exercised");
-  assert.match(await p.locator("#decklist-cover-rights [data-commander-rights]").innerText(),/Karla Ortiz · © Wizards of the Coast LLC/);
+  assert.equal(await p.locator("#decklist-cover-rights [data-commander-rights]").innerText(),"Art by Karla Ortiz");
+  assert.equal(await p.locator("#decklist-cover-rights [data-commander-rights]").getAttribute("aria-label"),"Art by Karla Ortiz");
+  assert.equal(await p.locator("#decklist-cover-rights [data-commander-rights]").getAttribute("data-full-attribution"),"Art by Karla Ortiz · © Wizards of the Coast LLC");
   assert.equal(await p.getByText("untrusted",{exact:false}).count(),0);
   assert(!seen.some(u=>u.includes("/art_crop/")&&u.includes(alias)),"only the approved identical rendition was requested");
   assert.equal(await originalCard.getAttribute("src"),pr.normal);
