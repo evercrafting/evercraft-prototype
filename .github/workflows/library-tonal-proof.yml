@@ -1,4 +1,4 @@
-name: Settings and drawer exact candidate visual and accessibility proof
+name: Settings and drawer exact candidate after Forge integration
 on:
   push:
     branches: [qa/visual-consistency-library]
@@ -16,12 +16,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 6353b1ff7330d3865b7eae00f794c313047c6fbe
+          ref: 89077e116fdd52e33cd05497b646d05ff452e9d5
           path: before
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 1f0094a3fd05f1145a231618c5b8269e75e0b887
+          ref: 27027105c601177381a17ccad3442143d36a5c31
           path: product
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -56,8 +56,8 @@ jobs:
           EVERCRAFT_QA_WIDTH: ${{ matrix.width }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "1f0094a3fd05f1145a231618c5b8269e75e0b887"
-          test "$(git rev-parse HEAD^{tree})" = "ea5eede74834e3c7f54747c682435c15df5de92c"
+          test "$(git rev-parse HEAD)" = "27027105c601177381a17ccad3442143d36a5c31"
+          test "$(git rev-parse HEAD^{tree})" = "5eac41a8b998a191d182ff2e0b2120ab81dba1cc"
           node scripts/update-shell-integrity.cjs --check
           node --test tests/legacy-design-ratchet.test.cjs tests/shell-assets.test.cjs tests/installed-shell-index-integrity.test.cjs
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
@@ -79,7 +79,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 1f0094a3fd05f1145a231618c5b8269e75e0b887
+          ref: 27027105c601177381a17ccad3442143d36a5c31
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -107,4 +107,43 @@ jobs:
         with:
           name: nav-${{ matrix.engine }}
           path: ${{ runner.temp }}/nav-shots
+          if-no-files-found: warn
+
+  sidebar-forge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 27027105c601177381a17ccad3442143d36a5c31
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned browser
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1 pngjs@7.0.0
+          "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Existing sidebar geometry scroll focus and Forge integrated behavior
+        env:
+          ENGINE: ${{ matrix.engine }}
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
+          export EVERCRAFT_PNGJS="$RUNNER_TEMP/visual-proof/node_modules/pngjs"
+          export SHOTS="$RUNNER_TEMP/sidebar-shots"
+          timeout -k 10s 180s node tests/sidebar-material.browser.cjs
+          timeout -k 10s 180s node tests/forge-integrated-interactions.browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sidebar-${{ matrix.engine }}
+          path: ${{ runner.temp }}/sidebar-shots
           if-no-files-found: warn
