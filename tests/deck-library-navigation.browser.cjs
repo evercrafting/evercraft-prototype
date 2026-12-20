@@ -15,9 +15,13 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
   // A synthetic, deterministic provider outage, not an actual external request.
   // Explicit CORS headers prevent WebKit from reporting the harness abort as
   // an uncaught cross-origin script error.
-  await context.route(url=>url.origin!==new URL(host.base).origin,r=>r.fulfill({
-   status:503,contentType:"application/json",headers:{"access-control-allow-origin":"*"},body:"{}"
-  }));
+  await context.route(url=>url.origin!==new URL(host.base).origin,r=>{
+   const request=r.request(),headers=request.headers();
+   const cors={"access-control-allow-origin":"*","access-control-allow-methods":"GET, POST, OPTIONS",
+    "access-control-allow-headers":headers["access-control-request-headers"]||"content-type, accept"};
+   return request.method()==="OPTIONS"?r.fulfill({status:204,headers:cors}):
+    r.fulfill({status:503,contentType:"application/json",headers:cors,body:"{}"});
+  });
   const page=await context.newPage();page.setDefaultTimeout(17000);
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
   await page.goto(host.base+"#/list/gisa");
