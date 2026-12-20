@@ -1,0 +1,58 @@
+# Proof-only branch. Read-only, no release credentials or production access.
+name: EverCraft 2.0 Cards and Commander Discovery candidate proof
+on:
+  push:
+    branches: [pipeline/evercraft2-discovery-proof-478dd362]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8d057b1f86a23968284457832581e514519ff009
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "8d057b1f86a23968284457832581e514519ff009"
+          test "$(git rev-parse HEAD^{tree})" = "7a61ba2c12039e7eb4ff7677c352264ce8557745"
+          test -z "$(git status --porcelain)"
+          node scripts/update-shell-integrity.cjs --check
+          node --check app.js
+      - name: Install pinned browser
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ec2-browser" --no-audit --no-fund playwright@1.56.1 pngjs@7.0.0
+          "$RUNNER_TEMP/ec2-browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Cards and Commander verified artwork, adaptive grids, query and filter history
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/ec2-browser/node_modules/playwright"
+          export EVERCRAFT_PNGJS="$RUNNER_TEMP/ec2-browser/node_modules/pngjs"
+          mkdir -p "$RUNNER_TEMP/ec2-shots"
+          for width in 320 390 820 1280; do
+            EVERCRAFT_QA_WIDTH="$width" EVERCRAFT_DIRECTORY_SCREEN="$RUNNER_TEMP/ec2-shots/${EVERCRAFT_QA_ENGINE}-$width" node tests/directory-responsive.browser.cjs
+          done
+          EVERCRAFT_QA_WIDTH=390 EVERCRAFT_NAV_INSTALLED=1 EVERCRAFT_DIRECTORY_SCREEN="$RUNNER_TEMP/ec2-shots/${EVERCRAFT_QA_ENGINE}-installed" node tests/directory-responsive.browser.cjs
+          ENGINE="$EVERCRAFT_QA_ENGINE" EVERCRAFT_ARTWORK_WIDTHS=390 node tests/approved-primary-artwork.browser.cjs
+          test -z "$(git status --porcelain)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evercraft2-discovery-${{ matrix.engine }}-screens
+          path: ${{ runner.temp }}/ec2-shots
+          if-no-files-found: ignore
+          retention-days: 3
