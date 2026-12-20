@@ -112,6 +112,7 @@ const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   assert.deepEqual(await librarySearch.evaluate(el=>{const s=getComputedStyle(el);return [s.borderTopColor,s.backgroundColor]}),["rgba(0, 0, 0, 0)","rgb(41, 42, 44)"],"Library shares approved tonal search paint");
   await shot("library");
   console.log(engine,width,"continuous panel, retained matching row, latest-response wins, empty/clear, unchanged deck, keyboard-sized viewport and protected deck-cover identity and tonal Library PASS");
-  await ctx.unrouteAll({behavior:"wait"});await ctx.close();
+  // All assertions are complete. Context closure owns cancellation of pending mock routes.
+  await ctx.close();
  }}finally{await browser.close();await host.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
