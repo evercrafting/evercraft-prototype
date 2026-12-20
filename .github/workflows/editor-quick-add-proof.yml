@@ -16,12 +16,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 47ce07522037fc1173ba3e583080f21716c83d3d
+          ref: 92e5661abc973f4d17178b9a45c98ef804efb601
           path: candidate
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: b3ae5e9b597e459aff955ca5c9db7028f6ffce87
+          ref: 2844c0ad95f183cd09d5e4891e133366dfbf5d8b
           path: baseline
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -38,8 +38,8 @@ jobs:
           set -euo pipefail
           git rev-parse HEAD HEAD^{tree}
           git status --porcelain
-          test "$(git rev-parse HEAD)" = "47ce07522037fc1173ba3e583080f21716c83d3d"
-          test "$(git rev-parse HEAD^{tree})" = "7b444f44220c96ba6a075d650b1bad668e1effb0"
+          test "$(git rev-parse HEAD)" = "92e5661abc973f4d17178b9a45c98ef804efb601"
+          test "$(git rev-parse HEAD^{tree})" = "badc96ecaaff978a35b28fc25407f1388c18ed3d"
           test -z "$(git status --porcelain)"
           node scripts/update-shell-integrity.cjs --check
           node --test tests/*.test.cjs
@@ -84,18 +84,28 @@ jobs:
         run: |
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/editor-browser/node_modules/playwright"
           node tests/decklist-header-stats.browser.cjs
+      - name: Preserve concurrently released Library and Home greeting journeys
+        if: success() || failure()
+        working-directory: candidate
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/editor-browser/node_modules/playwright"
+          node tests/library-responsive.browser.cjs
+          node tests/adaptive-greeting.browser.cjs
       - name: Package and verify exact immutable prior and candidate
         if: success() || failure()
         run: |
           set -euo pipefail
-          test "$(git -C baseline rev-parse HEAD)" = "b3ae5e9b597e459aff955ca5c9db7028f6ffce87"
+          test "$(git -C baseline rev-parse HEAD)" = "2844c0ad95f183cd09d5e4891e133366dfbf5d8b"
           test "$(git -C rollback-proof rev-parse HEAD)" = "ce0d383e980c7600fb2a55a26e2f55676bbd615e"
-          python3 rollback-proof/.github/release/artifact.py pack baseline "b3ae5e9b597e459aff955ca5c9db7028f6ffce87" "$RUNNER_TEMP/ec-prior-package" --role prior | tee "$RUNNER_TEMP/ec-prior-receipt.json"
-          python3 rollback-proof/.github/release/artifact.py pack candidate "47ce07522037fc1173ba3e583080f21716c83d3d" "$RUNNER_TEMP/ec-next-package" | tee "$RUNNER_TEMP/ec-next-receipt.json"
+          python3 rollback-proof/.github/release/artifact.py pack baseline "2844c0ad95f183cd09d5e4891e133366dfbf5d8b" "$RUNNER_TEMP/ec-prior-package" --role prior | tee "$RUNNER_TEMP/ec-prior-receipt.json"
+          python3 rollback-proof/.github/release/artifact.py pack candidate "92e5661abc973f4d17178b9a45c98ef804efb601" "$RUNNER_TEMP/ec-next-package" | tee "$RUNNER_TEMP/ec-next-receipt.json"
           prior_manifest=$(jq -er .manifest_sha256 "$RUNNER_TEMP/ec-prior-receipt.json")
           candidate_manifest=$(jq -er .manifest_sha256 "$RUNNER_TEMP/ec-next-receipt.json")
-          python3 rollback-proof/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-prior-package" "b3ae5e9b597e459aff955ca5c9db7028f6ffce87" "$prior_manifest" "$RUNNER_TEMP/ec-prior" --role prior
-          python3 rollback-proof/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-next-package" "47ce07522037fc1173ba3e583080f21716c83d3d" "$candidate_manifest" "$RUNNER_TEMP/ec-next"
+          python3 rollback-proof/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-prior-package" "2844c0ad95f183cd09d5e4891e133366dfbf5d8b" "$prior_manifest" "$RUNNER_TEMP/ec-prior" --role prior
+          python3 rollback-proof/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-next-package" "92e5661abc973f4d17178b9a45c98ef804efb601" "$candidate_manifest" "$RUNNER_TEMP/ec-next"
       - name: Reject corrupt candidate, promote verified artifact and restore exact prior
         if: success() || failure()
         env:
