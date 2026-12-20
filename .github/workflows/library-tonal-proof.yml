@@ -1,159 +1,71 @@
-name: Populated remaining controls actual fixture visual inventory
+name: Exact release controls with reconciled marker and strict-loopback fixture
 on:
   push:
     branches: [qa/visual-consistency-library]
 permissions:
   contents: read
 jobs:
-  inventory:
+  final:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 16
     strategy:
       fail-fast: false
-      max-parallel: 6
       matrix:
-        include:
-          - surface: analysis
-            engine: both
-          - surface: printing
-            engine: chromium
-          - surface: printing
-            engine: webkit
-          - surface: owner
-            engine: chromium
-          - surface: owner
-            engine: webkit
-          - surface: profile
-            engine: chromium
-          - surface: profile
-            engine: webkit
-          - surface: notifications
-            engine: chromium
-          - surface: notifications
-            engine: webkit
-          - surface: quick
-            engine: chromium
-          - surface: quick
-            engine: webkit
-          - surface: upgrades
-            engine: chromium
-          - surface: upgrades
-            engine: webkit
+        engine: [chromium, webkit]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 832dfe22008cdbb71940cacb9c8a89ad30b4b32f
+          ref: e2cbb04a1fa39533cb483820046d2d71a5fc7d09
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install pinned browsers
+      - name: Install pinned browser
         env:
           ENGINE: ${{ matrix.engine }}
         run: |
           npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1
-          if [ "$ENGINE" = both ]; then ENGINE='chromium webkit'; fi
-          "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps $ENGINE
-      - name: Capture existing real fixture screens and preserve their assertions
-        env:
-          SURFACE: ${{ matrix.surface }}
-          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-          EVERCRAFT_NOTIFY_ENGINE: ${{ matrix.engine }}
-          EVERCRAFT_UPGRADES_EXPECT_MISSING: '1'
+          "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Exact candidate and all shell cache constraints
         run: |
           set -euo pipefail
-          export EC_VISUAL_INVENTORY="$RUNNER_TEMP/deep-inventory"
+          test "$(git rev-parse HEAD)" = "e2cbb04a1fa39533cb483820046d2d71a5fc7d09"
+          test "$(git rev-parse HEAD^{tree})" = "731c42a504ad80a47f85ff601eca6ea9cd419edd"
+          node scripts/update-shell-integrity.cjs --check
+          node --test tests/legacy-design-ratchet.test.cjs tests/shell-assets.test.cjs tests/installed-shell-index-integrity.test.cjs tests/installed-shell-cache-bounds.test.cjs
+      - name: Real release and Home controls plus existing responsiveness and manager
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+          EVERCRAFT_QA_WIDTH: '390'
+        run: |
+          set -euo pipefail
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          cat > tests/support/visual-inventory-qa.cjs <<'JS'
-          const fs=require('node:fs/promises'),path=require('node:path');
-          module.exports=async function capture(page,label){
-           const profile=page.context().browser().browserType().name(),vp=page.viewportSize();
-           const dir=process.env.EC_VISUAL_INVENTORY;
-           if(!dir)throw Error('Visual inventory path missing');
-           await fs.mkdir(dir,{recursive:true});
-           const name=label+'-'+profile+'-'+vp.width+'x'+vp.height;
-           const snapshot=await page.evaluate(()=>{
-            const selectors='button, a[href], input, textarea, select, summary, [role=button], [role=tab], [role=radio], [role=switch], [role=checkbox], [role=combobox]';
-            const visible=e=>{let s=getComputedStyle(e),r=e.getBoundingClientRect();return s.visibility==='visible'&&s.display!=='none'&&r.width>0&&r.height>0&&!e.closest('[hidden],[aria-hidden=true]')};
-            return [...document.querySelectorAll(selectors)].filter(visible).map(e=>{
-             const s=getComputedStyle(e),r=e.getBoundingClientRect(),icon=e.querySelector('svg'),ic=icon?.getBoundingClientRect(),label=e.getAttribute('aria-label')||e.getAttribute('title')||e.getAttribute('placeholder')||e.innerText||e.getAttribute('name')||'';
-             return {label:label.trim().replace(/\s+/g,' ').slice(0,90),tag:e.tagName,cls:typeof e.className==='string'?e.className:'',id:e.id,action:e.dataset.a||'',selected:e.getAttribute('aria-pressed')||e.getAttribute('aria-selected')||e.getAttribute('aria-checked'),surface:e.closest('[role=dialog]')?.getAttribute('aria-label')||e.closest('main')?.className||'',box:[r.x,r.y,r.width,r.height].map(Math.round),visible:r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth,background:s.backgroundColor,border:[s.borderTopWidth,s.borderTopColor,s.borderTopStyle],radius:s.borderTopLeftRadius,padding:[s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft],font:s.fontSize,color:s.color,icon:ic?[Math.round(ic.width),Math.round(ic.height)]:null};
-            });
-           });
-           await fs.writeFile(path.join(dir,name+'.json'),JSON.stringify(snapshot,null,2));
-           await page.screenshot({path:path.join(dir,name+'.png'),timeout:15000});
-           console.log('VISUAL INVENTORY',name,snapshot.length,'controls');
-          };
-          JS
-          python3 - <<'PY'
-          from pathlib import Path
-          import os
-          name=os.environ['SURFACE']
-          tests={
-          'analysis': ('analysis-composition-polish.browser.cjs',[
-           ('await grid.waitFor();','await grid.waitFor();await capture(page,"analysis-metrics");'),
-           ('await sheet.waitFor();','await sheet.waitFor();await capture(page,"analysis-breakdown-gallery");'),
-           ('await sheet.getByRole("button",{name:"List view"}).click();','await sheet.getByRole("button",{name:"List view"}).click();await capture(page,"analysis-breakdown-list");'),
-           ('const more=page.getByRole("dialog",{name:"More composition metrics"});','const more=page.getByRole("dialog",{name:"More composition metrics"});await more.waitFor();await capture(page,"analysis-more-metrics");')
-           ]),
-          'printing':('printing-picker-visual.browser.cjs',[
-           ('await current.waitFor();','await current.waitFor();await capture(p,"printing-picker");')
-           ]),
-          'owner':('owner-profile-layout.browser.cjs',[
-           ('await main.getByText("@test_owner",{exact:true}).waitFor();','await main.getByText("@test_owner",{exact:true}).waitFor();await capture(page,"owner-profile");'),
-           ('await page.locator(".profile-edit-preview").waitFor();','await page.locator(".profile-edit-preview").waitFor();await capture(page,"owner-edit-entry");')
-           ]),
-          'profile':('profile-settings-interaction.browser.cjs',[
-           ('const closed=await localDenyProxy();','const closed=await localDenyProxy(host.base);'),
-           ('const proxy={...closed.proxy,bypass:"127.0.0.1,localhost"};','const proxy=closed.proxy;'),
-           ('await privateSwitch.waitFor();','await privateSwitch.waitFor();await capture(page,"profile-settings");'),
-           ('await page.getByRole("dialog",{name:"Banner",exact:true}).waitFor();','await page.getByRole("dialog",{name:"Banner",exact:true}).waitFor();await capture(page,"profile-banner-sheet");'),
-           ('await page.getByRole("dialog",{name:"Discard profile edits?"}).waitFor();','await page.getByRole("dialog",{name:"Discard profile edits?"}).waitFor();await capture(page,"profile-discard");'),
-           ('await page.getByRole("dialog",{name:"Make your profile discoverable?"}).waitFor();','await page.getByRole("dialog",{name:"Make your profile discoverable?"}).waitFor();await capture(page,"profile-privacy-confirm");')
-           ]),
-          'notifications':('notifications-center.browser.cjs',[
-           ("await dm.getByText('7 unread messages').waitFor();","await dm.getByText('7 unread messages').waitFor();await capture(page,'notification-inbox');"),
-           ("await panel.getByText('No unread notifications.').waitFor();","await panel.getByText('No unread notifications.').waitFor();await capture(page,'notification-empty');")
-           ]),
-          'quick':('card-quick-sheet.browser.cjs',[
-           ('if(process.env.EVERCRAFT_QUICK_SHOTS)await page.screenshot','await capture(page,"card-quick-sheet");if(process.env.EVERCRAFT_QUICK_SHOTS)await page.screenshot'),
-           ('await picker.waitFor();','await picker.waitFor();await capture(page,"quick-printing-sheet");')
-           ]),
-          'upgrades':('upgrades-workspace.browser.cjs',[
-           ('console.log("No-art canary: named fallback and no broken image icon PASS");','''console.log("No-art canary: named fallback and no broken image icon PASS");
-              await up.locator("#upgoal").scrollIntoViewIfNeeded();
-              await capture(page,"upgrade-workspace-offline");
-              for(const [button,title] of [["#upgoal","Upgrade focus"],["#upbudget","Card budget"]]){
-                await up.locator(button).click();
-                const sheet=page.getByRole("dialog",{name:title});
-                await sheet.waitFor();await capture(page,title.toLowerCase().replace(/ /g,"-"));
-                await page.keyboard.press("Escape");await sheet.waitFor({state:"detached"});
-              }
-              assert.deepEqual(await saved(),base);
-              console.log("Control-only upgrade audit; no claim of actual provider artwork / full upgrade regression.");''')
-           ])}
-          file,replacements=tests[name]
-          p=Path('tests')/file
-          s=p.read_text()
-          for old,new in replacements:
-           assert old in s, old
-           s=s.replace(old,new,1)
-          p.write_text("const capture=require('./support/visual-inventory-qa.cjs');\n"+s)
-          print(p)
-          PY
-          case "$SURFACE" in
-            analysis) f=analysis-composition-polish;;
-            printing) f=printing-picker-visual;;
-            owner) f=owner-profile-layout;;
-            profile) f=profile-settings-interaction;;
-            notifications) f=notifications-center;;
-            quick) f=card-quick-sheet;;
-            upgrades) f=upgrades-workspace;;
-          esac
-          timeout -k 10s 420s node "tests/$f.browser.cjs" "$EVERCRAFT_QA_ENGINE"
+          export EC_RELEASE_SHOTS="$RUNNER_TEMP/exact-release-shots"
+          timeout -k 10s 160s node tests/shared-release-controls.browser.cjs
+          timeout -k 10s 160s node tests/new-releases-responsive.browser.cjs
+          timeout -k 10s 160s node tests/release-reminder-manager.browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: inventory-${{ matrix.surface }}-${{ matrix.engine }}
-          path: ${{ runner.temp }}/deep-inventory
+          name: exact-release-${{ matrix.engine }}
+          path: ${{ runner.temp }}/exact-release-shots
           if-no-files-found: warn
+  short-viewport:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e2cbb04a1fa39533cb483820046d2d71a5fc7d09
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install both pinned browsers
+        run: |
+          npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps chromium webkit
+      - name: Original short-viewport placement and persistence, corrected loopback-only fixture
+        run: |
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
+          timeout -k 10s 300s node tests/release-reminder-short-viewport.browser.cjs
