@@ -113,6 +113,9 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
   assert.equal(await page.locator("#dlist .library-cover").count(),35);
   assert.equal(await page.evaluate(()=>history.length),initialHistory);
   const last=page.locator("#dlist .library-cover").last();
+  // Real keyboard scroll intent releases the route-return correction guard.
+  // A synthetic programmatic scroll alone is intentionally corrected for 450ms.
+  await page.keyboard.press("End");
   await last.scrollIntoViewIfNeeded();
   await screen.evaluate(el=>el.scrollTop=el.scrollHeight);
   const bounds=await last.evaluate(el=>({bottom:el.getBoundingClientRect().bottom,dock:document.querySelector("#dock .cap").getBoundingClientRect().top}));
