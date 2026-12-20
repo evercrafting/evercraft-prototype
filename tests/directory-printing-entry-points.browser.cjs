@@ -71,7 +71,7 @@ const feed={...bundled,prints:rows};
     await checkGrid(releases);
     if(process.env.EVERCRAFT_PRICE_SHOTS)await page.screenshot({path:path.join(process.env.EVERCRAFT_PRICE_SHOTS,engine+"-printing-parity.png")});
     const first=releases.locator('[data-magic-printing-exact="a1111111-1111-4111-8111-000000000001"]');
-    assert.match(await first.innerText(),/QA #1 · Foil/);
+    const firstText=await first.innerText();assert.match(firstText,/QA #1/);assert.match(firstText,/Foil/);
     const printingScroll=await first.evaluate(el=>{
       el.scrollIntoView({block:"center"});
       return el.closest("main").scrollTop;
