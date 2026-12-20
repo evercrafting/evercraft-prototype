@@ -1,0 +1,58 @@
+# Read-only browser proof; no publication, production credentials or account writes.
+name: EverCraft 2.0 Upgrades comparison candidate proof
+on:
+  push:
+    branches: [pipeline/evercraft2-upgrades-proof-478dd362]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8473fbba5b2f0471123b8884d7ea4de462fcea14
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "8473fbba5b2f0471123b8884d7ea4de462fcea14"
+          test "$(git rev-parse HEAD^{tree})" = "062f913550b16881b0b17d120c0f112909e76dbc"
+          test -z "$(git status --porcelain)"
+          node scripts/update-shell-integrity.cjs --check
+          node --check app.js
+      - name: Install pinned browser
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ec2-browser" --no-audit --no-fund playwright@1.56.1 pngjs@7.0.0
+          "$RUNNER_TEMP/ec2-browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Upgrade comparisons, exact saved analysis basis, progressive evidence and preview
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/ec2-browser/node_modules/playwright"
+          export EVERCRAFT_PNGJS="$RUNNER_TEMP/ec2-browser/node_modules/pngjs"
+          mkdir -p "$RUNNER_TEMP/ec2-shots"
+          for width in 320 390 820 1280; do
+            EVERCRAFT_QA_WIDTH="$width" EVERCRAFT_UPGRADES_RESPONSIVE_SCREEN="$RUNNER_TEMP/ec2-shots/${EVERCRAFT_QA_ENGINE}-$width" node tests/upgrades-responsive.browser.cjs
+          done
+          EVERCRAFT_QA_WIDTH=390 EVERCRAFT_NAV_INSTALLED=1 EVERCRAFT_UPGRADES_RESPONSIVE_SCREEN="$RUNNER_TEMP/ec2-shots/${EVERCRAFT_QA_ENGINE}-installed" node tests/upgrades-responsive.browser.cjs
+          EVERCRAFT_UPGRADES_EXPECT_MISSING=1 EVERCRAFT_QA_WIDTH=390 node tests/upgrades-workspace.browser.cjs
+          test -z "$(git status --porcelain)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evercraft2-upgrades-${{ matrix.engine }}-screens
+          path: ${{ runner.temp }}/ec2-shots
+          if-no-files-found: ignore
+          retention-days: 3
