@@ -1,7 +1,7 @@
 // Regression: prototype #696 saves bracket: null (and engine gcCount: null) on a manual
 // Analyze while the Commander policy is not published. The Library/Home deck tile printed
 // run.bracket directly, so the tile read "null Bracket". The tile must never print a
-// non-integer bracket, must keep showing a saved integer bracket with label-first copy, and
+// non-integer bracket, must show only a current verified bracket with label-first copy, and
 // must not invent a bracket number. #696's policy gating (null bracket while unverified)
 // is intentionally left unchanged.
 const assert = require("node:assert/strict");
@@ -15,10 +15,11 @@ const start = app.indexOf("function ca(e,t){");
 const end = app.indexOf("function pc(", start);
 assert(start >= 0 && end > start, "deck tile renderer ca() is present");
 const tileSource = app.slice(start, end);
+const ordinalSource = app.slice(app.indexOf("function commanderRunNumber("), app.indexOf("function commanderRecommendationTarget("));
 
 const escape = v => String(v).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
 
-function tile(run, { status = "current", complete = true, options = { library: true } } = {}) {
+function tile(run, { status = "current", complete = true, options = { library: true }, verifiedOrdinal = null } = {}) {
   const deck = { id: "gisa", name: "Ghoulcaller Gisa: The Endless Horde", kind: "sample", cmd: ["ghoulcaller-gisa"], cards: {}, runs: run ? [run] : [] };
   const context = {
     Rt: () => ({}),
@@ -26,6 +27,7 @@ function tile(run, { status = "current", complete = true, options = { library: t
     qs: () => "#000",
     ue: () => run,
     Ht: () => status,
+    commanderDisplayReport: () => verifiedOrdinal === null ? null : {minimumNotRuledOut:"verified",brackets:[{id:"verified",ordinal:verifiedOrdinal}]},
     deckCoverState: () => ({ count: 100, complete }),
     Ae: () => ["Ghoulcaller Gisa"],
     Ft: () => [],
@@ -39,7 +41,7 @@ function tile(run, { status = "current", complete = true, options = { library: t
     h: { pins: [] },
     m: { pin: "", more: "" },
   };
-  return runInNewContext(tileSource + "\nca(deck, options)", { ...context, deck, options });
+  return runInNewContext(ordinalSource+tileSource + "\nca(deck, options)", { ...context, deck, options });
 }
 
 const meta = html => (html.match(/<div class="dt-meta">([\s\S]*?)<\/div>/) || [])[1] ?? "";
@@ -63,10 +65,18 @@ test("Library tile omits the bracket pill for undefined or non-integer bracket v
   }
 });
 
-test("Library tile shows the same saved integer bracket with label-first copy", () => {
+test("Library tile shows only a current verified bracket in label-first order", () => {
   for (const bracket of [1, 2, 3, 4, 5]) {
-    const m = meta(tile(manual({ bracket })));
+    const m = meta(tile(manual({ bracket }),{verifiedOrdinal:bracket}));
     assert.match(m, new RegExp('<span class="chip">Bracket <b class="n">' + bracket + '</b></span><span class="chip"><b class="n">78\\.7</b> EverCraft Score</span>'));
+  }
+});
+
+test("unverified historical saved bracket stays out of current Home and Library tiles",()=>{
+  for(const bracket of [1,2,3,4,5]){
+    assert.doesNotMatch(meta(tile(manual({bracket}))),/Bracket/);
+    assert.doesNotMatch(meta(tile(manual({bracket}),{status:"stale",verifiedOrdinal:bracket})),/Bracket/);
+    assert.match(meta(tile(manual({bracket:1}),{verifiedOrdinal:5})),/Bracket <b class="n">5<\/b>/);
   }
 });
 
