@@ -1,0 +1,2502 @@
+[
+  {
+    "set": "fra",
+    "collector_number": "1",
+    "id": "c3ff8dd3-88a8-49dc-a59b-e2748680623c",
+    "name": "Emrakul, the Exigent Doom",
+    "illustration_id": "fb7ded10-a9bf-4600-9770-c942f67ae0fe",
+    "oracle_id": "4421ab7d-6d9b-4edd-b5a0-53a8ed84da6f",
+    "artist": "Cristi Balanescu",
+    "art": "https://cards.scryfall.io/art/front/c/3/c3ff8dd3-88a8-49dc-a59b-e2748680623c.webp?1790829846"
+  },
+  {
+    "set": "fra",
+    "collector_number": "121",
+    "id": "f17d2792-b075-4c47-ad38-e7a7eaee5f8c",
+    "name": "Aerid Konstrari",
+    "illustration_id": "af75b05a-1119-4c21-9ae0-921577a16d48",
+    "oracle_id": "172a8f58-c420-4497-b962-c5853f923667",
+    "artist": "Chris Rahn",
+    "art": "https://cards.scryfall.io/art/front/f/1/f17d2792-b075-4c47-ad38-e7a7eaee5f8c.webp?1788878199"
+  },
+  {
+    "set": "fra",
+    "collector_number": "128",
+    "id": "986f9e98-9d8d-428b-9187-860745cf3269",
+    "name": "Denzilore Fatehold",
+    "illustration_id": "588f6796-1263-4f00-9f3a-07cef9769072",
+    "oracle_id": "0f8de7f0-c61d-415d-b4db-4959374343da",
+    "artist": "Dmitry Burmak",
+    "art": "https://cards.scryfall.io/art/front/9/8/986f9e98-9d8d-428b-9187-860745cf3269.webp?1788878215"
+  },
+  {
+    "set": "fra",
+    "collector_number": "137",
+    "id": "6471b135-33a8-4005-9a07-ebb74e0bf145",
+    "name": "Ingris Stingerquill",
+    "illustration_id": "f202ab9a-bbe6-4370-b0f2-c773dec5e6dc",
+    "oracle_id": "bda098cb-31ec-41a1-a9d7-122877cc69d2",
+    "artist": "Chase Stone",
+    "art": "https://cards.scryfall.io/art/front/6/4/6471b135-33a8-4005-9a07-ebb74e0bf145.webp?1788878212"
+  },
+  {
+    "set": "fra",
+    "collector_number": "168",
+    "id": "c3192390-1518-49fc-8716-f2c7a0384f39",
+    "name": "Codie, Ravenous Codex",
+    "illustration_id": "11fe9aef-1bb8-4a6a-86cf-3b9754aa61f6",
+    "oracle_id": "a17e414c-8de0-47fd-bcbc-540c7fec7642",
+    "artist": "Steve Prescott",
+    "art": "https://cards.scryfall.io/art/front/c/3/c3192390-1518-49fc-8716-f2c7a0384f39.webp?1789646811"
+  },
+  {
+    "set": "fra",
+    "collector_number": "196",
+    "id": "d5cb9810-3c2d-4ae4-b8b6-0155ca3f47ad",
+    "name": "Danitha, Sword of Hope",
+    "illustration_id": "9f2d8ed6-6078-49df-b6aa-08bf06da4bfa",
+    "oracle_id": "f7b754d3-9863-420d-895d-00e70b8b078a",
+    "artist": "Bryan Sola",
+    "art": "https://cards.scryfall.io/art/front/d/5/d5cb9810-3c2d-4ae4-b8b6-0155ca3f47ad.webp?1789127178"
+  },
+  {
+    "set": "fra",
+    "collector_number": "200",
+    "id": "70d8c400-87dc-4f15-808f-e54a95d779fc",
+    "name": "Liliana the Faultless",
+    "illustration_id": "a4f3a1d5-8507-4942-a2a9-f7627358ca5d",
+    "oracle_id": "22c2e66d-a2a1-46db-a70a-dff5ad5d6c14",
+    "artist": "Marta Nael",
+    "art": "https://cards.scryfall.io/art/front/7/0/70d8c400-87dc-4f15-808f-e54a95d779fc.webp?1788329194"
+  },
+  {
+    "set": "fra",
+    "collector_number": "201",
+    "id": "86a3866e-68a8-402c-baf0-1908e98e3995",
+    "name": "Lyra, Archangel of Dawn",
+    "illustration_id": "743c6008-42ed-4a23-aa6c-3dec0ecf1a3e",
+    "oracle_id": "0fca3328-484f-4050-925e-91840710b5d6",
+    "artist": "Victor Adame Minguez",
+    "art": "https://cards.scryfall.io/art/front/8/6/86a3866e-68a8-402c-baf0-1908e98e3995.webp?1789127693"
+  },
+  {
+    "set": "fra",
+    "collector_number": "202",
+    "id": "699874e3-1ccf-4a6c-8371-61040de82d08",
+    "name": "Rescue Girl, First Responder",
+    "illustration_id": "a73bef65-956b-4cbf-b7c9-95b0b37c3a61",
+    "oracle_id": "df6fc0b4-333b-4f6c-804c-ba6c8e29c88e",
+    "artist": "Cristi Balanescu",
+    "art": "https://cards.scryfall.io/art/front/6/9/699874e3-1ccf-4a6c-8371-61040de82d08.webp?1789645598"
+  },
+  {
+    "set": "fra",
+    "collector_number": "203",
+    "id": "07572be0-6610-493c-a21e-14b78e9805c9",
+    "name": "Saheeli, Consul of Oversight",
+    "illustration_id": "bae9e7ce-6c55-4261-844b-6690a996d308",
+    "oracle_id": "dfa95c0e-393d-4b22-9de3-45a7efc0ba14",
+    "artist": "Billy Christian",
+    "art": "https://cards.scryfall.io/art/front/0/7/07572be0-6610-493c-a21e-14b78e9805c9.webp?1789645608"
+  },
+  {
+    "set": "fra",
+    "collector_number": "209",
+    "id": "384f3b7d-8d7f-41bf-bebd-64e8babe7fca",
+    "name": "Yoshimaru, Beloved Companion",
+    "illustration_id": "834063a0-75a8-4898-804f-b8482fc34859",
+    "oracle_id": "c00a0be5-d9a9-4263-a87e-7bf2d128ab3a",
+    "artist": "Brian Valeza",
+    "art": "https://cards.scryfall.io/art/front/3/8/384f3b7d-8d7f-41bf-bebd-64e8babe7fca.webp?1789470881"
+  },
+  {
+    "set": "fra",
+    "collector_number": "211",
+    "id": "8e3a2239-9348-4639-9318-e9e35b2cf86b",
+    "name": "Arni, Humble Scribe",
+    "illustration_id": "5a783d3d-00d2-4951-b8e4-4227263c8b79",
+    "oracle_id": "a680d1ab-99f2-43d0-b289-5fdba4083d03",
+    "artist": "Vincent Christiaens",
+    "art": "https://cards.scryfall.io/art/front/8/e/8e3a2239-9348-4639-9318-e9e35b2cf86b.webp?1789568409"
+  },
+  {
+    "set": "fra",
+    "collector_number": "214",
+    "id": "9c334530-0880-46b5-a358-9603eee3cecf",
+    "name": "Geist of Saint Thalia",
+    "illustration_id": "e20a02b3-c9fc-4f9f-a0b5-1d9393680899",
+    "oracle_id": "ef32a4a9-14e2-4738-b4c2-53ce5e1d2a53",
+    "artist": "Ryan Pancoast",
+    "art": "https://cards.scryfall.io/art/front/9/c/9c334530-0880-46b5-a358-9603eee3cecf.webp?1789128026"
+  },
+  {
+    "set": "fra",
+    "collector_number": "217",
+    "id": "a5183681-447b-4023-91f7-00e9338f4417",
+    "name": "Lyra, Tolarian Archangel",
+    "illustration_id": "69166562-0627-4500-b3ef-c3bad4c30dfe",
+    "oracle_id": "d9060fff-0b65-4b3d-930d-6e36315b802c",
+    "artist": "Victor Adame Minguez",
+    "art": "https://cards.scryfall.io/art/front/a/5/a5183681-447b-4023-91f7-00e9338f4417.webp?1789128032"
+  },
+  {
+    "set": "fra",
+    "collector_number": "218",
+    "id": "b8466593-40fe-4557-89b2-760c1c92087b",
+    "name": "Proft, Consulting Detective",
+    "illustration_id": "e39b2b49-df4c-442a-aa02-d6322451ea4f",
+    "oracle_id": "45473bdb-b96f-4213-a46d-b2dbdf6b5e56",
+    "artist": "Lindsey Look",
+    "art": "https://cards.scryfall.io/art/front/b/8/b8466593-40fe-4557-89b2-760c1c92087b.webp?1789127178"
+  },
+  {
+    "set": "fra",
+    "collector_number": "220",
+    "id": "6d7d8fa7-ce69-4a8c-9af0-55571393a244",
+    "name": "Samut, Tyrant of Naktamun",
+    "illustration_id": "a18cc08c-9019-4607-a347-8e08a3085dbb",
+    "oracle_id": "a275f7ac-7dae-4422-875a-f34f24b6f28a",
+    "artist": "Grzegorz Rutkowski",
+    "art": "https://cards.scryfall.io/art/front/6/d/6d7d8fa7-ce69-4a8c-9af0-55571393a244.webp?1789729644"
+  },
+  {
+    "set": "fra",
+    "collector_number": "222",
+    "id": "a349800f-b634-4e74-a9d9-185df37ad909",
+    "name": "Traxos, Academy Guardian",
+    "illustration_id": "e08059b8-dbc5-42c5-926c-727153b7e195",
+    "oracle_id": "7b9a574f-6d56-421b-8fbd-94da1e6e3ce1",
+    "artist": "Aaron Miller",
+    "art": "https://cards.scryfall.io/art/front/a/3/a349800f-b634-4e74-a9d9-185df37ad909.webp?1789568451"
+  },
+  {
+    "set": "fra",
+    "collector_number": "227",
+    "id": "6489814b-3d10-423e-988c-324740d36748",
+    "name": "Danitha, Spear of Agony",
+    "illustration_id": "37396c61-e865-48da-a4e4-0dd04bd1572a",
+    "oracle_id": "4b5c7f11-75f2-4bad-86cd-f0232861f569",
+    "artist": "Bryan Sola",
+    "art": "https://cards.scryfall.io/art/front/6/4/6489814b-3d10-423e-988c-324740d36748.webp?1789127194"
+  },
+  {
+    "set": "fra",
+    "collector_number": "230",
+    "id": "c985b0d1-25bd-4069-aab7-a566ff27a8f6",
+    "name": "Gideon the Oathless",
+    "illustration_id": "32fd459f-81fd-44cc-a340-0e1bcb42fbbb",
+    "oracle_id": "7afa530f-ea51-4bee-af3b-59b83ea5cb25",
+    "artist": "Manuel Castañón",
+    "art": "https://cards.scryfall.io/art/front/c/9/c985b0d1-25bd-4069-aab7-a566ff27a8f6.webp?1789127990"
+  },
+  {
+    "set": "fra",
+    "collector_number": "231",
+    "id": "1eb25a6c-d6b4-465d-990e-f1ab86b26b69",
+    "name": "Liliana the Repentant",
+    "illustration_id": "001ac18e-ad8e-4b7e-96a7-9dd747cf700e",
+    "oracle_id": "5eb4403f-f199-4f75-a7c6-e76783f9b07d",
+    "artist": "Marta Nael",
+    "art": "https://cards.scryfall.io/art/front/1/e/1eb25a6c-d6b4-465d-990e-f1ab86b26b69.webp?1788329273"
+  },
+  {
+    "set": "fra",
+    "collector_number": "232",
+    "id": "4f6fd2fa-8bc8-4743-bbc8-b56475d64eff",
+    "name": "Loot, the Anomaly",
+    "illustration_id": "e3e7e826-d1c9-46a6-92f4-de97f6b473a4",
+    "oracle_id": "e0142e7d-7b0b-4290-a56c-5fa950fdccf8",
+    "artist": "Filip Burburan",
+    "art": "https://cards.scryfall.io/art/front/4/f/4f6fd2fa-8bc8-4743-bbc8-b56475d64eff.webp?1789568430"
+  },
+  {
+    "set": "fra",
+    "collector_number": "234",
+    "id": "9028d31f-9c41-47e3-885b-6a869bca8178",
+    "name": "Massacre Girl, Most Wanted",
+    "illustration_id": "584c1992-7868-4e50-ae78-416c888e0aa5",
+    "oracle_id": "81f35914-73bf-429f-ba20-32e23ac30159",
+    "artist": "Cristi Balanescu",
+    "art": "https://cards.scryfall.io/art/front/9/0/9028d31f-9c41-47e3-885b-6a869bca8178.webp?1789644882"
+  },
+  {
+    "set": "fra",
+    "collector_number": "235",
+    "id": "d36b0e06-cb82-4c48-bf35-e76f109116f6",
+    "name": "Proft, Sinister Mastermind",
+    "illustration_id": "40d630d3-1ecd-48fa-ab61-8c4da47a02b7",
+    "oracle_id": "a350856c-87f2-4605-999f-4e26aa362a55",
+    "artist": "Lindsey Look",
+    "art": "https://cards.scryfall.io/art/front/d/3/d36b0e06-cb82-4c48-bf35-e76f109116f6.webp?1789127196"
+  },
+  {
+    "set": "fra",
+    "collector_number": "236",
+    "id": "100c3b67-0c92-4224-b5ed-67789c612df7",
+    "name": "Teyo, Diamondblade Mage",
+    "illustration_id": "c8f1c9fd-aa9b-499e-a701-5c59916df38e",
+    "oracle_id": "a3bfbe1a-7831-45bd-9e42-790c28f6054c",
+    "artist": "Anna Steinbauer",
+    "art": "https://cards.scryfall.io/art/front/1/0/100c3b67-0c92-4224-b5ed-67789c612df7.webp?1789470892"
+  },
+  {
+    "set": "fra",
+    "collector_number": "237",
+    "id": "2f47ddf7-35b6-4205-8045-f057914c5f64",
+    "name": "Tinybones, Pocket Nuisance",
+    "illustration_id": "36a7349f-0485-4059-9cf4-840c18e266ca",
+    "oracle_id": "97dcf9fb-3f2f-4aa6-959a-e3c4889c1673",
+    "artist": "Jesper Ejsing",
+    "art": "https://cards.scryfall.io/art/front/2/f/2f47ddf7-35b6-4205-8045-f057914c5f64.webp?1788329294"
+  },
+  {
+    "set": "fra",
+    "collector_number": "240",
+    "id": "9670f754-f41f-45ac-8e8b-025ad2c0f66b",
+    "name": "Winter, Tormented Loner",
+    "illustration_id": "ecaea796-fa46-4ef9-92fb-e265779d1801",
+    "oracle_id": "84eaac2e-74ce-4a16-9faa-409df7c58eb3",
+    "artist": "Aurore Folny",
+    "art": "https://cards.scryfall.io/art/front/9/6/9670f754-f41f-45ac-8e8b-025ad2c0f66b.webp?1789127724"
+  },
+  {
+    "set": "fra",
+    "collector_number": "243",
+    "id": "bd8db649-1dba-457d-8327-e1f1da1aab36",
+    "name": "Arni, Renowned Champion",
+    "illustration_id": "01418a6f-d20e-4fd9-9ed7-1195586c88cc",
+    "oracle_id": "1a929c4f-ae1f-44d9-a0a7-2ca2dc928dee",
+    "artist": "Vincent Christiaens",
+    "art": "https://cards.scryfall.io/art/front/b/d/bd8db649-1dba-457d-8327-e1f1da1aab36.webp?1789557035"
+  },
+  {
+    "set": "fra",
+    "collector_number": "246",
+    "id": "e8c1ce21-b77d-40bf-9ed1-478604e71f5f",
+    "name": "Jiang Yanggu, Alone",
+    "illustration_id": "440b1562-1664-4bd6-b2e0-445671a908b0",
+    "oracle_id": "fa8b3557-b35a-4a68-ab85-cf09683f3bc5",
+    "artist": "Dmitry Burmak",
+    "art": "https://cards.scryfall.io/art/front/e/8/e8c1ce21-b77d-40bf-9ed1-478604e71f5f.webp?1789014416"
+  },
+  {
+    "set": "fra",
+    "collector_number": "247",
+    "id": "08657053-86f9-4c52-abf0-d9cdd443ae3b",
+    "name": "Kiora of Fire and Ashes",
+    "illustration_id": "6af357cb-bd10-42c2-acee-ee96f0c03efe",
+    "oracle_id": "02b41d0e-82e7-4307-8cc4-8175ff78ea1f",
+    "artist": "Chris Rahn",
+    "art": "https://cards.scryfall.io/art/front/0/8/08657053-86f9-4c52-abf0-d9cdd443ae3b.webp?1789127995"
+  },
+  {
+    "set": "fra",
+    "collector_number": "248",
+    "id": "54f64e95-5a97-4d7c-9939-7f33a3165562",
+    "name": "Koth, the Geomancer",
+    "illustration_id": "d2cb754e-401d-498d-a7f5-8007f503869e",
+    "oracle_id": "3b17da84-ae4d-4fc1-a327-85e54e6156c6",
+    "artist": "Kieran Yanner",
+    "art": "https://cards.scryfall.io/art/front/5/4/54f64e95-5a97-4d7c-9939-7f33a3165562.webp?1789470892"
+  },
+  {
+    "set": "fra",
+    "collector_number": "249",
+    "id": "f93da73c-ca8b-438e-8387-6109dac3fc1a",
+    "name": "Marwyn, the Clearcutter",
+    "illustration_id": "7f5a310e-73c9-475a-8a1e-1c468fdcc6a0",
+    "oracle_id": "aff4e43d-cafa-47de-8e39-011f9254a26a",
+    "artist": "Quintin Gleim",
+    "art": "https://cards.scryfall.io/art/front/f/9/f93da73c-ca8b-438e-8387-6109dac3fc1a.webp?1789644549"
+  },
+  {
+    "set": "fra",
+    "collector_number": "250",
+    "id": "dd3faaf4-45ca-4714-8dbe-37102ec131cf",
+    "name": "Pia, Determined Rebuilder",
+    "illustration_id": "3bdce646-4e4c-43a4-9ac4-88817b4eb476",
+    "oracle_id": "a49c0c64-ea87-44f4-9acf-e7181962aeb2",
+    "artist": "Andreas Zafiratos",
+    "art": "https://cards.scryfall.io/art/front/d/d/dd3faaf4-45ca-4714-8dbe-37102ec131cf.webp?1789385851"
+  },
+  {
+    "set": "fra",
+    "collector_number": "251",
+    "id": "ba920f23-f05c-410e-8516-c93abedf1d4d",
+    "name": "Samut, Hazoret's Champion",
+    "illustration_id": "135adb3c-1c2f-4358-bc84-4a31139250a1",
+    "oracle_id": "add02a36-8811-438b-a8e1-f5c8a8146b4e",
+    "artist": "Grzegorz Rutkowski",
+    "art": "https://cards.scryfall.io/art/front/b/a/ba920f23-f05c-410e-8516-c93abedf1d4d.webp?1789729662"
+  },
+  {
+    "set": "fra",
+    "collector_number": "256",
+    "id": "df8713cd-3f4b-43ef-adbd-e37c2617c617",
+    "name": "Winter, Team Player",
+    "illustration_id": "6c305222-0c10-4b80-bf7c-17fa4aa8dc08",
+    "oracle_id": "254f133a-eee5-48b9-b19f-110555e49300",
+    "artist": "Aurore Folny",
+    "art": "https://cards.scryfall.io/art/front/d/f/df8713cd-3f4b-43ef-adbd-e37c2617c617.webp?1789128020"
+  },
+  {
+    "set": "fra",
+    "collector_number": "257",
+    "id": "dad6afc9-8505-4cdd-bf79-e9ba4670f2bb",
+    "name": "Edgar, Moonlit Sovereign",
+    "illustration_id": "885ec7b1-50fe-4625-be59-f01dce622359",
+    "oracle_id": "1917bda6-c0e1-4c80-8009-74c28cf6b8e9",
+    "artist": "Joshua Raphael",
+    "art": "https://cards.scryfall.io/art/front/d/a/dad6afc9-8505-4cdd-bf79-e9ba4670f2bb.webp?1789127966"
+  },
+  {
+    "set": "fra",
+    "collector_number": "258",
+    "id": "28fbb55a-5c9d-45ee-bf42-a84b1048f5d2",
+    "name": "Fblthp, Knows the Way",
+    "illustration_id": "1d12a761-a8e3-4146-854d-447559bae48b",
+    "oracle_id": "48b891b6-3175-4864-bb98-af131098c557",
+    "artist": "Simon Dominic",
+    "art": "https://cards.scryfall.io/art/front/2/8/28fbb55a-5c9d-45ee-bf42-a84b1048f5d2.webp?1789127976"
+  },
+  {
+    "set": "fra",
+    "collector_number": "260",
+    "id": "1d535b5f-c916-4f16-89a7-9477578826d2",
+    "name": "Ghalta the Unstoppable",
+    "illustration_id": "fc0dceec-2e6a-4f3c-823e-b34e40a13b6f",
+    "oracle_id": "8e5ea773-a60b-4502-9db5-ce93fa61cc89",
+    "artist": "Antonio José Manzanedo",
+    "art": "https://cards.scryfall.io/art/front/1/d/1d535b5f-c916-4f16-89a7-9477578826d2.webp?1788878290"
+  },
+  {
+    "set": "fra",
+    "collector_number": "261",
+    "id": "f5a0bb3e-8119-4739-8684-e61d1d607dcb",
+    "name": "Jiang Yanggu, Never Alone",
+    "illustration_id": "9641cb93-6d52-4a35-bdee-be54fbb229cf",
+    "oracle_id": "4ba661d7-1cb8-4fec-bfaa-5f2797235fcf",
+    "artist": "Dmitry Burmak",
+    "art": "https://cards.scryfall.io/art/front/f/5/f5a0bb3e-8119-4739-8684-e61d1d607dcb.webp?1789014406"
+  },
+  {
+    "set": "fra",
+    "collector_number": "263",
+    "id": "90f33f99-7bc5-42e1-815e-bfb4c2b74107",
+    "name": "Marwyn, the Preserver",
+    "illustration_id": "a72f9046-50c7-46f4-a8ab-64315af257a3",
+    "oracle_id": "eb03f6c1-c94f-4f09-b2e9-a55ce5533653",
+    "artist": "Quintin Gleim",
+    "art": "https://cards.scryfall.io/art/front/9/0/90f33f99-7bc5-42e1-815e-bfb4c2b74107.webp?1789644564"
+  },
+  {
+    "set": "fra",
+    "collector_number": "266",
+    "id": "edea6f70-a5a7-475d-b7f2-97933d0f32cf",
+    "name": "Titanbones, Towering Heart",
+    "illustration_id": "b5e48cb8-7752-4b94-bfc2-b2e47d303927",
+    "oracle_id": "510bccb1-61cd-49f1-a54a-80352653d1e3",
+    "artist": "Jesper Ejsing",
+    "art": "https://cards.scryfall.io/art/front/e/d/edea6f70-a5a7-475d-b7f2-97933d0f32cf.webp?1788329375"
+  },
+  {
+    "set": "fra",
+    "collector_number": "270",
+    "id": "7c619fed-2394-4efc-8cdc-6df5f51c1f57",
+    "name": "Edgar, Ancient Bloodlord",
+    "illustration_id": "84808235-5e99-490c-8dca-2041c6d06e00",
+    "oracle_id": "cab2bc93-f38b-4301-ac42-05765615586b",
+    "artist": "Joshua Raphael",
+    "art": "https://cards.scryfall.io/art/front/7/c/7c619fed-2394-4efc-8cdc-6df5f51c1f57.webp?1789127743"
+  },
+  {
+    "set": "fra",
+    "collector_number": "271",
+    "id": "cf7c1534-af41-4991-b3c3-f0a34ae330b5",
+    "name": "Hapatra, the Desert Fang",
+    "illustration_id": "8b74c86a-d216-4642-a05e-cd9f4fc86c92",
+    "oracle_id": "6894345f-52a6-46e4-b278-0783087daee1",
+    "artist": "Jodie Muir",
+    "art": "https://cards.scryfall.io/art/front/c/f/cf7c1534-af41-4991-b3c3-f0a34ae330b5.webp?1789385991"
+  },
+  {
+    "set": "fra",
+    "collector_number": "272",
+    "id": "3abcae65-5b21-4c98-adad-34b8bc76ea3a",
+    "name": "Karn, Gilded Guardian",
+    "illustration_id": "0b6ba4f6-dafe-4b0c-b013-4babe597c97c",
+    "oracle_id": "20b90a18-ff62-4995-b0d6-fbef44dca357",
+    "artist": "Scott M. Fischer",
+    "art": "https://cards.scryfall.io/art/front/3/a/3abcae65-5b21-4c98-adad-34b8bc76ea3a.webp?1789014541"
+  },
+  {
+    "set": "fra",
+    "collector_number": "273",
+    "id": "8151f5f5-e9f6-4fbe-b543-f456ebf22aa5",
+    "name": "Kiora of Salt and Sand",
+    "illustration_id": "0079ca2f-b55d-4456-8228-25725fa45c14",
+    "oracle_id": "e70bb7f8-8098-49c5-929c-68f63cd821c5",
+    "artist": "Chris Rahn",
+    "art": "https://cards.scryfall.io/art/front/8/1/8151f5f5-e9f6-4fbe-b543-f456ebf22aa5.webp?1789127745"
+  },
+  {
+    "set": "fra",
+    "collector_number": "277",
+    "id": "f3869752-eade-4e7a-8dd1-68cafb9e10be",
+    "name": "Vraska, Soul of Stone",
+    "illustration_id": "03868549-26ec-4f12-ac22-d526c47132b9",
+    "oracle_id": "cad63b31-667b-4518-bc49-be4ffb82bc63",
+    "artist": "Kieran Yanner",
+    "art": "https://cards.scryfall.io/art/front/f/3/f3869752-eade-4e7a-8dd1-68cafb9e10be.webp?1789128008"
+  },
+  {
+    "set": "fra",
+    "collector_number": "278",
+    "id": "5c28b012-5efb-488f-a1c1-09e2dddfd6ee",
+    "name": "Vraska, the Cutting Glare",
+    "illustration_id": "911c853d-d5ff-4c4a-bdc9-a37af880ce50",
+    "oracle_id": "580de511-863c-4b7a-9d2e-fcdf6e12d54b",
+    "artist": "Kieran Yanner",
+    "art": "https://cards.scryfall.io/art/front/5/c/5c28b012-5efb-488f-a1c1-09e2dddfd6ee.webp?1789127776"
+  },
+  {
+    "set": "fra",
+    "collector_number": "279",
+    "id": "1ebbbddb-2dc3-4194-b72b-13bcebe2ab89",
+    "name": "Karn, Argent Defender",
+    "illustration_id": "7f97d9bd-54f8-45af-84be-42866bceae01",
+    "oracle_id": "aecc621f-67da-41a7-9d47-05ded302ae35",
+    "artist": "Scott M. Fischer",
+    "art": "https://cards.scryfall.io/art/front/1/e/1ebbbddb-2dc3-4194-b72b-13bcebe2ab89.webp?1788878301"
+  },
+  {
+    "set": "fra",
+    "collector_number": "280",
+    "id": "05102c46-96f8-44a0-a1e6-e388fa5e0841",
+    "name": "Traxos, Scourge Eternal",
+    "illustration_id": "1899f163-ede5-47ee-a7ed-58b8c8a3cd1e",
+    "oracle_id": "acf4abde-4034-4fcf-b531-78c935aecd8c",
+    "artist": "Aaron Miller",
+    "art": "https://cards.scryfall.io/art/front/0/5/05102c46-96f8-44a0-a1e6-e388fa5e0841.webp?1789557046"
+  },
+  {
+    "set": "fra",
+    "collector_number": "293",
+    "id": "9a8ee54c-7b03-42d5-9143-f40c1016a67a",
+    "name": "Liliana the Faultless",
+    "illustration_id": "ad0d2a71-ceda-4831-9929-0b907adce1fe",
+    "oracle_id": "22c2e66d-a2a1-46db-a70a-dff5ad5d6c14",
+    "artist": "Aleksi Briclot",
+    "art": "https://cards.scryfall.io/art/front/9/a/9a8ee54c-7b03-42d5-9143-f40c1016a67a.webp?1788329450"
+  },
+  {
+    "set": "fra",
+    "collector_number": "294",
+    "id": "fc4635a1-1497-4643-b3e5-954808b07a54",
+    "name": "Lyra, Archangel of Dawn",
+    "illustration_id": "a9452c1c-4286-4877-8d14-56d7133ab710",
+    "oracle_id": "0fca3328-484f-4050-925e-91840710b5d6",
+    "artist": "Aaron Miller",
+    "art": "https://cards.scryfall.io/art/front/f/c/fc4635a1-1497-4643-b3e5-954808b07a54.webp?1790135542"
+  },
+  {
+    "set": "fra",
+    "collector_number": "295",
+    "id": "a2249911-fe70-4ad2-bb22-748ce4ac1998",
+    "name": "Teyo, Lightshield Expert",
+    "illustration_id": "26dcb710-2ba6-4818-876c-205de8568385",
+    "oracle_id": "77a9fac6-3c26-4456-9e0b-f5839a3dcae2",
+    "artist": "Fajareka Setiawan",
+    "art": "https://cards.scryfall.io/art/front/a/2/a2249911-fe70-4ad2-bb22-748ce4ac1998.webp?1790135547"
+  },
+  {
+    "set": "fra",
+    "collector_number": "296",
+    "id": "ce080177-aff6-41f2-b76b-c735701e6e98",
+    "name": "Thalia, the Survivor",
+    "illustration_id": "6edc2842-8861-4b82-b7f9-036004055375",
+    "oracle_id": "55ef129e-698e-424f-be3c-3fbba6c2cc3e",
+    "artist": "Luisa J. Preissler",
+    "art": "https://cards.scryfall.io/art/front/c/e/ce080177-aff6-41f2-b76b-c735701e6e98.webp?1790135553"
+  },
+  {
+    "set": "fra",
+    "collector_number": "298",
+    "id": "15139452-04fc-4870-8306-c9a6defba76d",
+    "name": "Fblthp, Impossibly Lost",
+    "illustration_id": "5300f41e-2267-428c-95dc-28446573e729",
+    "oracle_id": "17e7212e-69d8-4014-af98-447baed2cae7",
+    "artist": "Tomek Larek",
+    "art": "https://cards.scryfall.io/art/front/1/5/15139452-04fc-4870-8306-c9a6defba76d.webp?1790135577"
+  },
+  {
+    "set": "fra",
+    "collector_number": "299",
+    "id": "85082e55-cb7e-4fe2-86d5-f8accd48ba2c",
+    "name": "Geist of Saint Thalia",
+    "illustration_id": "fb96160b-7a12-4163-ad01-42183195b6cb",
+    "oracle_id": "ef32a4a9-14e2-4738-b4c2-53ce5e1d2a53",
+    "artist": "Luisa J. Preissler",
+    "art": "https://cards.scryfall.io/art/front/8/5/85082e55-cb7e-4fe2-86d5-f8accd48ba2c.webp?1790135581"
+  },
+  {
+    "set": "fra",
+    "collector_number": "301",
+    "id": "06796f03-18d4-4286-ab77-3cd9aa517090",
+    "name": "Lyra, Tolarian Archangel",
+    "illustration_id": "93afb9eb-5f9d-44e8-afac-3ecc42010b74",
+    "oracle_id": "d9060fff-0b65-4b3d-930d-6e36315b802c",
+    "artist": "Aaron Miller",
+    "art": "https://cards.scryfall.io/art/front/0/6/06796f03-18d4-4286-ab77-3cd9aa517090.webp?1790135594"
+  },
+  {
+    "set": "fra",
+    "collector_number": "302",
+    "id": "7081f960-3476-4acd-8272-600c1e50b560",
+    "name": "Samut, Tyrant of Naktamun",
+    "illustration_id": "bf801153-5ee4-4fe5-a8c0-75bad4cf4460",
+    "oracle_id": "a275f7ac-7dae-4422-875a-f34f24b6f28a",
+    "artist": "Nicholas Elias",
+    "art": "https://cards.scryfall.io/art/front/7/0/7081f960-3476-4acd-8272-600c1e50b560.webp?1790135621"
+  },
+  {
+    "set": "fra",
+    "collector_number": "304",
+    "id": "aace6d83-d30f-4481-9c6f-c5b3e3794dea",
+    "name": "Gideon the Oathless",
+    "illustration_id": "beb4d96a-6947-4647-a941-33c87d21a5f9",
+    "oracle_id": "7afa530f-ea51-4bee-af3b-59b83ea5cb25",
+    "artist": "Lius Lasahido",
+    "art": "https://cards.scryfall.io/art/front/a/a/aace6d83-d30f-4481-9c6f-c5b3e3794dea.webp?1790135626"
+  },
+  {
+    "set": "fra",
+    "collector_number": "305",
+    "id": "ddefddbc-c769-4e53-a9b3-087578ae8bc0",
+    "name": "Liliana the Repentant",
+    "illustration_id": "f39f927b-89b5-4e22-a9ff-e3d43bbe2cbb",
+    "oracle_id": "5eb4403f-f199-4f75-a7c6-e76783f9b07d",
+    "artist": "Aleksi Briclot",
+    "art": "https://cards.scryfall.io/art/front/d/d/ddefddbc-c769-4e53-a9b3-087578ae8bc0.webp?1788329483"
+  },
+  {
+    "set": "fra",
+    "collector_number": "306",
+    "id": "05cb9804-b2db-4de4-8897-7881536630f4",
+    "name": "Teyo, Diamondblade Mage",
+    "illustration_id": "c9731e2c-65af-445f-9927-f543ee24ce9c",
+    "oracle_id": "a3bfbe1a-7831-45bd-9e42-790c28f6054c",
+    "artist": "Fajareka Setiawan",
+    "art": "https://cards.scryfall.io/art/front/0/5/05cb9804-b2db-4de4-8897-7881536630f4.webp?1790135632"
+  },
+  {
+    "set": "fra",
+    "collector_number": "307",
+    "id": "926fadc8-2478-43ba-8e9a-ff608d651056",
+    "name": "Winter, Tormented Loner",
+    "illustration_id": "a76592de-65fe-4acc-bc95-b687c7bee1e5",
+    "oracle_id": "84eaac2e-74ce-4a16-9faa-409df7c58eb3",
+    "artist": "Miranda Meeks",
+    "art": "https://cards.scryfall.io/art/front/9/2/926fadc8-2478-43ba-8e9a-ff608d651056.webp?1790135641"
+  },
+  {
+    "set": "fra",
+    "collector_number": "310",
+    "id": "bc19a007-9de6-4e45-b458-cf7ad621e31f",
+    "name": "Marwyn, the Clearcutter",
+    "illustration_id": "e01d6740-83e4-4a98-9456-3162f1e6185b",
+    "oracle_id": "aff4e43d-cafa-47de-8e39-011f9254a26a",
+    "artist": "Jessica Liu",
+    "art": "https://cards.scryfall.io/art/front/b/c/bc19a007-9de6-4e45-b458-cf7ad621e31f.webp?1790135668"
+  },
+  {
+    "set": "fra",
+    "collector_number": "311",
+    "id": "f909fe3b-c349-4a19-90ad-aa51f8e73b66",
+    "name": "Samut, Hazoret's Champion",
+    "illustration_id": "40baa542-6f85-4627-834c-e080fe9847e5",
+    "oracle_id": "add02a36-8811-438b-a8e1-f5c8a8146b4e",
+    "artist": "Nicholas Elias",
+    "art": "https://cards.scryfall.io/art/front/f/9/f909fe3b-c349-4a19-90ad-aa51f8e73b66.webp?1790135674"
+  },
+  {
+    "set": "fra",
+    "collector_number": "312",
+    "id": "e8d2c13b-d3b5-4f4c-825d-857710c4db76",
+    "name": "Winter, Team Player",
+    "illustration_id": "91629ab5-c650-4f59-83a2-eec6166aeeb0",
+    "oracle_id": "254f133a-eee5-48b9-b19f-110555e49300",
+    "artist": "Miranda Meeks",
+    "art": "https://cards.scryfall.io/art/front/e/8/e8d2c13b-d3b5-4f4c-825d-857710c4db76.webp?1790135682"
+  },
+  {
+    "set": "fra",
+    "collector_number": "313",
+    "id": "0a41d10e-7dad-46fd-bd15-0ea6c89bc0aa",
+    "name": "Fblthp, Knows the Way",
+    "illustration_id": "615cfa94-0ea6-416a-97e2-70e0e9f22a7c",
+    "oracle_id": "48b891b6-3175-4864-bb98-af131098c557",
+    "artist": "Tomek Larek",
+    "art": "https://cards.scryfall.io/art/front/0/a/0a41d10e-7dad-46fd-bd15-0ea6c89bc0aa.webp?1790135687"
+  },
+  {
+    "set": "fra",
+    "collector_number": "315",
+    "id": "447c324a-1e66-44fc-9d6e-5e1bbbd7cc03",
+    "name": "Marwyn, the Preserver",
+    "illustration_id": "9609755e-e91e-484f-b607-1c60e68b7462",
+    "oracle_id": "eb03f6c1-c94f-4f09-b2e9-a55ce5533653",
+    "artist": "Jessica Liu",
+    "art": "https://cards.scryfall.io/art/front/4/4/447c324a-1e66-44fc-9d6e-5e1bbbd7cc03.webp?1790135712"
+  },
+  {
+    "set": "fra",
+    "collector_number": "316",
+    "id": "3c3863a1-7c9f-4884-8915-84d088ce231c",
+    "name": "Karn, Gilded Guardian",
+    "illustration_id": "209ecaec-65c9-4aac-afe5-9a7937df683f",
+    "oracle_id": "20b90a18-ff62-4995-b0d6-fbef44dca357",
+    "artist": "Billy Christian",
+    "art": "https://cards.scryfall.io/art/front/3/c/3c3863a1-7c9f-4884-8915-84d088ce231c.webp?1790135718"
+  },
+  {
+    "set": "fra",
+    "collector_number": "317",
+    "id": "d30c5406-c30f-4c7b-8967-9eff3540f4de",
+    "name": "Tam, the Possibility",
+    "illustration_id": "49091e3b-e262-4aa5-a73c-2d4de23df392",
+    "oracle_id": "c92c7744-0c92-4a36-9ada-4ffca812009e",
+    "artist": "Aleksi Briclot",
+    "art": "https://cards.scryfall.io/art/front/d/3/d30c5406-c30f-4c7b-8967-9eff3540f4de.webp?1790135723"
+  },
+  {
+    "set": "fra",
+    "collector_number": "318",
+    "id": "c4f56034-fab2-4f23-923d-cb5c395a0a87",
+    "name": "Vraska, Soul of Stone",
+    "illustration_id": "6f07ca91-1396-4086-af48-59d83673f9da",
+    "oracle_id": "cad63b31-667b-4518-bc49-be4ffb82bc63",
+    "artist": "Syd Mills",
+    "art": "https://cards.scryfall.io/art/front/c/4/c4f56034-fab2-4f23-923d-cb5c395a0a87.webp?1790135730"
+  },
+  {
+    "set": "fra",
+    "collector_number": "319",
+    "id": "9e80737c-c228-4a69-acd8-c8bb2f6d8bd0",
+    "name": "Vraska, the Cutting Glare",
+    "illustration_id": "c70992a3-a952-4729-ac0a-bd7100ef6887",
+    "oracle_id": "580de511-863c-4b7a-9d2e-fcdf6e12d54b",
+    "artist": "Syd Mills",
+    "art": "https://cards.scryfall.io/art/front/9/e/9e80737c-c228-4a69-acd8-c8bb2f6d8bd0.webp?1790135746"
+  },
+  {
+    "set": "fra",
+    "collector_number": "320",
+    "id": "7deb091c-6fa8-44b5-a580-c0289112b6cb",
+    "name": "Karn, Argent Defender",
+    "illustration_id": "ab3debb7-f10b-4e77-9bbf-27fea67e03d4",
+    "oracle_id": "aecc621f-67da-41a7-9d47-05ded302ae35",
+    "artist": "Billy Christian",
+    "art": "https://cards.scryfall.io/art/front/7/d/7deb091c-6fa8-44b5-a580-c0289112b6cb.webp?1790135751"
+  },
+  {
+    "set": "fra",
+    "collector_number": "347",
+    "id": "66dcd789-d405-4fa6-855f-61064e2e4635",
+    "name": "Aerid Konstrari",
+    "illustration_id": "e6778c3d-7a6c-42f2-9ce3-f7076860066c",
+    "oracle_id": "172a8f58-c420-4497-b962-c5853f923667",
+    "artist": "Julia Vasilyeva",
+    "art": "https://cards.scryfall.io/art/front/6/6/66dcd789-d405-4fa6-855f-61064e2e4635.webp?1790136062"
+  },
+  {
+    "set": "fra",
+    "collector_number": "349",
+    "id": "75a3e059-d681-42f3-8a90-879c84323fe2",
+    "name": "Denzilore Fatehold",
+    "illustration_id": "d9a56163-b873-4767-9517-c371bb4fbb0c",
+    "oracle_id": "0f8de7f0-c61d-415d-b4db-4959374343da",
+    "artist": "Gintas Galvanauskas",
+    "art": "https://cards.scryfall.io/art/front/7/5/75a3e059-d681-42f3-8a90-879c84323fe2.webp?1790136088"
+  },
+  {
+    "set": "fra",
+    "collector_number": "351",
+    "id": "164a17bc-789b-437f-9798-1854b5cd3dda",
+    "name": "Ingris Stingerquill",
+    "illustration_id": "ed6659c1-17c9-47fc-9d08-f08d50ff3dfc",
+    "oracle_id": "bda098cb-31ec-41a1-a9d7-122877cc69d2",
+    "artist": "Ovidio Cartagena",
+    "art": "https://cards.scryfall.io/art/front/1/6/164a17bc-789b-437f-9798-1854b5cd3dda.webp?1790136243"
+  },
+  {
+    "set": "fra",
+    "collector_number": "352",
+    "id": "4d5c27d8-b8c0-4a67-ad6e-3e21ace14e52",
+    "name": "Kwia Vigorbloom",
+    "illustration_id": "fecf14df-e332-4ba3-a604-30c8f3960a76",
+    "oracle_id": "07a28621-e617-46b0-af3e-2efb03b5056a",
+    "artist": "Eglė Mosakaitė",
+    "art": "https://cards.scryfall.io/art/front/4/d/4d5c27d8-b8c0-4a67-ad6e-3e21ace14e52.webp?1790136248"
+  },
+  {
+    "set": "fra",
+    "collector_number": "358",
+    "id": "001d33b2-5e6f-4233-bd03-be85642e76e4",
+    "name": "Uldaros Theorix",
+    "illustration_id": "ab08cd95-87ac-4087-9dc9-188a9553c395",
+    "oracle_id": "020d561b-2e5d-439e-9e6a-318d23e73542",
+    "artist": "Eugene Maslovski",
+    "art": "https://cards.scryfall.io/art/front/0/0/001d33b2-5e6f-4233-bd03-be85642e76e4.webp?1790136298"
+  },
+  {
+    "set": "fra",
+    "collector_number": "403",
+    "id": "c4061059-9fdc-4bc2-b099-a06ddf3869f6",
+    "name": "Emrakul, the Exigent Doom",
+    "illustration_id": "0dcad679-5745-4162-9ab1-81043b6ed04d",
+    "oracle_id": "4421ab7d-6d9b-4edd-b5a0-53a8ed84da6f",
+    "artist": "Ikumi Nakamura",
+    "art": "https://cards.scryfall.io/art/front/c/4/c4061059-9fdc-4bc2-b099-a06ddf3869f6.webp?1790137107"
+  },
+  {
+    "set": "fra",
+    "collector_number": "407",
+    "id": "dc29f777-a9ac-488f-b36a-51b4a4fabe73",
+    "name": "Aerid Konstrari",
+    "illustration_id": "ce02a614-748e-4748-88e3-56cd407036ae",
+    "oracle_id": "172a8f58-c420-4497-b962-c5853f923667",
+    "artist": "NgN",
+    "art": "https://cards.scryfall.io/art/front/d/c/dc29f777-a9ac-488f-b36a-51b4a4fabe73.webp?1790137141"
+  },
+  {
+    "set": "fra",
+    "collector_number": "408",
+    "id": "b770dda5-d248-427b-a393-eecc0b325364",
+    "name": "Denzilore Fatehold",
+    "illustration_id": "aef2d62d-c1b1-42d3-b3fc-96d9d41530e4",
+    "oracle_id": "0f8de7f0-c61d-415d-b4db-4959374343da",
+    "artist": "konomura",
+    "art": "https://cards.scryfall.io/art/front/b/7/b770dda5-d248-427b-a393-eecc0b325364.webp?1790137147"
+  },
+  {
+    "set": "fra",
+    "collector_number": "409",
+    "id": "480c8ceb-41df-4f83-a6b3-f7f8518ff602",
+    "name": "Ingris Stingerquill",
+    "illustration_id": "1f271896-68d3-486d-8d6d-6376f08f7b75",
+    "oracle_id": "bda098cb-31ec-41a1-a9d7-122877cc69d2",
+    "artist": "AKAGI",
+    "art": "https://cards.scryfall.io/art/front/4/8/480c8ceb-41df-4f83-a6b3-f7f8518ff602.webp?1790137162"
+  },
+  {
+    "set": "fra",
+    "collector_number": "410",
+    "id": "081ce1a1-e6a1-40cf-b2ba-eb20d7d56061",
+    "name": "Kwia Vigorbloom",
+    "illustration_id": "e5ceb3ba-ad0e-45a8-bf23-04d8f8446e0c",
+    "oracle_id": "07a28621-e617-46b0-af3e-2efb03b5056a",
+    "artist": "Haru Akasaka",
+    "art": "https://cards.scryfall.io/art/front/0/8/081ce1a1-e6a1-40cf-b2ba-eb20d7d56061.webp?1790137167"
+  },
+  {
+    "set": "fra",
+    "collector_number": "411",
+    "id": "96984957-a126-46cb-a753-1be89f74b9d4",
+    "name": "Uldaros Theorix",
+    "illustration_id": "d0696340-e746-43fe-ad7a-d96d4508e513",
+    "oracle_id": "020d561b-2e5d-439e-9e6a-318d23e73542",
+    "artist": "SUSHIZAWA",
+    "art": "https://cards.scryfall.io/art/front/9/6/96984957-a126-46cb-a753-1be89f74b9d4.webp?1790137193"
+  },
+  {
+    "set": "fra",
+    "collector_number": "412",
+    "id": "19e9f3f3-2a6a-4787-8b8c-2e27ce38fb4c",
+    "name": "Codie, Ravenous Codex",
+    "illustration_id": "7d532b7e-ecf4-4fb0-b550-5ba870123120",
+    "oracle_id": "a17e414c-8de0-47fd-bcbc-540c7fec7642",
+    "artist": "saemon",
+    "art": "https://cards.scryfall.io/art/front/1/9/19e9f3f3-2a6a-4787-8b8c-2e27ce38fb4c.webp?1790137197"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "1",
+    "id": "967e3120-a12b-4051-a8fc-98e9cdd987f8",
+    "name": "Ekthi, Contaminator Priest",
+    "illustration_id": "bfc0cc80-649f-46ee-a8da-3c11c05f6a8c",
+    "oracle_id": "e298a2a4-0e04-4af9-8638-7c01668d97d0",
+    "artist": "Fariba Khamseh",
+    "art": "https://cards.scryfall.io/art/front/9/6/967e3120-a12b-4051-a8fc-98e9cdd987f8.webp?1796744251"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "4",
+    "id": "1eb501cc-0f83-40ca-8987-424bbee5f584",
+    "name": "Seluma, Light of Aysen",
+    "illustration_id": "be47a347-73eb-4533-8877-dbaf08f64e90",
+    "oracle_id": "dbbf6379-01b4-400d-a277-5887e6be1d0f",
+    "artist": "Greg Staples",
+    "art": "https://cards.scryfall.io/art/front/1/e/1eb501cc-0f83-40ca-8987-424bbee5f584.webp?1792739677"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "5",
+    "id": "309a0207-41a3-4038-98c2-fc9badbf671c",
+    "name": "Worzel, the Protector",
+    "illustration_id": "faea799b-8fe6-4beb-8af3-de3aa2696a91",
+    "oracle_id": "15084803-8470-469b-8cd9-154c2341b96d",
+    "artist": "Anna Steinbauer",
+    "art": "https://cards.scryfall.io/art/front/3/0/309a0207-41a3-4038-98c2-fc9badbf671c.webp?1792739700"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "6",
+    "id": "1aea14a7-ef88-4d88-9b9b-a450d3507414",
+    "name": "Yume, Chronicler of Valor",
+    "illustration_id": "6f449a65-e1cf-4683-a639-93fab5f51fcc",
+    "oracle_id": "f6841a6f-7dd3-4976-9891-539189c0e148",
+    "artist": "Hendry Iwanaga",
+    "art": "https://cards.scryfall.io/art/front/1/a/1aea14a7-ef88-4d88-9b9b-a450d3507414.webp?1792739704"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "7",
+    "id": "067f5bb8-eff0-4b6f-8b2a-77c902f6584e",
+    "name": "Dyfed, the Guiding Hand",
+    "illustration_id": "b20390f2-c7ad-4d4a-9a30-d246d307520b",
+    "oracle_id": "ab23a9e4-2d62-4b01-9d52-593de40811b0",
+    "artist": "Alix Branwyn",
+    "art": "https://cards.scryfall.io/art/front/0/6/067f5bb8-eff0-4b6f-8b2a-77c902f6584e.webp?1796744248"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "8",
+    "id": "82f58bb5-5838-4862-a3a3-69c6f05a0cd8",
+    "name": "Flitwing, Lyev Detective",
+    "illustration_id": "ec08da69-805f-4f10-9f5f-3b26320670da",
+    "oracle_id": "e8a9dddd-4527-46cd-8b7e-4f83c5b51e48",
+    "artist": "Dallas Williams",
+    "art": "https://cards.scryfall.io/art/front/8/2/82f58bb5-5838-4862-a3a3-69c6f05a0cd8.webp?1792739723"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "9",
+    "id": "d4133c12-436c-49d2-b1b2-30103d073168",
+    "name": "Grandmother Goby",
+    "illustration_id": "771e38ff-cbb1-4a86-a082-0d8e349f74ab",
+    "oracle_id": "2d29c40a-4e13-4d99-bb5a-e991e385b8c2",
+    "artist": "DiTerlizzi",
+    "art": "https://cards.scryfall.io/art/front/d/4/d4133c12-436c-49d2-b1b2-30103d073168.webp?1796744268"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "11",
+    "id": "7ee28c45-01c4-4f15-83d5-ede29f05a256",
+    "name": "Sash and Waistcoat, Unmen",
+    "illustration_id": "bb0854bb-0066-4124-91de-6c4c9ff95dca",
+    "oracle_id": "2ff470ee-4532-4ded-a684-a2c0d1253fb3",
+    "artist": "Filipe Pagliuso",
+    "art": "https://cards.scryfall.io/art/front/7/e/7ee28c45-01c4-4f15-83d5-ede29f05a256.webp?1796744340"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "13",
+    "id": "17b3e50c-c878-4131-a1ff-250d62699f4f",
+    "name": "Boss Uramon, Shadow's Reach",
+    "illustration_id": "b71ef0dc-51f2-40d5-8939-cb221255a4fa",
+    "oracle_id": "92eeedc6-a331-445f-af56-c91dac69412b",
+    "artist": "Daren Bader",
+    "art": "https://cards.scryfall.io/art/front/1/7/17b3e50c-c878-4131-a1ff-250d62699f4f.webp?1796744229"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "14",
+    "id": "b30b1577-6b04-4ab5-92bc-ab54fdd5a621",
+    "name": "Istvan, Butcher of Eln",
+    "illustration_id": "d98e04f5-7500-40c4-aa8e-0ffdbb206dd4",
+    "oracle_id": "5e277de5-793a-4364-923a-a55b53c0fa85",
+    "artist": "Marius Bota",
+    "art": "https://cards.scryfall.io/art/front/b/3/b30b1577-6b04-4ab5-92bc-ab54fdd5a621.webp?1796744292"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "15",
+    "id": "95a0a609-216b-42e1-83fa-6570c08a4a11",
+    "name": "Kuroki, Thief of Talents",
+    "illustration_id": "2d979516-5764-4c9e-afeb-9a197c819674",
+    "oracle_id": "ce70f16c-ea45-4f1d-aafb-34a5d05d31e7",
+    "artist": "Adam Vehige",
+    "art": "https://cards.scryfall.io/art/front/9/5/95a0a609-216b-42e1-83fa-6570c08a4a11.webp?1792739830"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "17",
+    "id": "ed522096-8db5-4205-b49f-d41230cce4d7",
+    "name": "Olinda the Oblivious",
+    "illustration_id": "1d8205f2-c1b3-448e-b5a5-b16581d108a9",
+    "oracle_id": "6ec8a9b8-233f-4de5-8f4c-3d677fbf2f30",
+    "artist": "Justin Gerard",
+    "art": "https://cards.scryfall.io/art/front/e/d/ed522096-8db5-4205-b49f-d41230cce4d7.webp?1792739857"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "18",
+    "id": "87e0781e-7e69-4914-8387-b34190187401",
+    "name": "Sahir, Visitor in Darkness",
+    "illustration_id": "1f0aeda2-30a5-4a54-bbb1-f5a9fa6a30ef",
+    "oracle_id": "e1a8f5cf-9b59-46c6-8e41-6e44225ec0f4",
+    "artist": "Kai Carpenter",
+    "art": "https://cards.scryfall.io/art/front/8/7/87e0781e-7e69-4914-8387-b34190187401.webp?1792739862"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "20",
+    "id": "02d08142-59a3-48e3-8897-5aeeb803dc4f",
+    "name": "Balefang the Unslayable",
+    "illustration_id": "a84e71a0-3b0d-46a9-9822-8d7e02c01172",
+    "oracle_id": "195d1f2a-0d71-475b-9dd1-0c8efe64ad8f",
+    "artist": "Even Amundsen",
+    "art": "https://cards.scryfall.io/art/front/0/2/02d08142-59a3-48e3-8897-5aeeb803dc4f.webp?1792739871"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "21",
+    "id": "9128e3f8-12c7-412f-be94-0c6cbcbd1ee0",
+    "name": "Chira, All In",
+    "illustration_id": "800d6f4b-5064-4aa7-a447-c8a8d19a4cfd",
+    "oracle_id": "f6552921-f949-4f3c-b75d-718c106d712b",
+    "artist": "Rudy Siswanto",
+    "art": "https://cards.scryfall.io/art/front/9/1/9128e3f8-12c7-412f-be94-0c6cbcbd1ee0.webp?1792739888"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "22",
+    "id": "3c771c10-0b1c-4a03-9d91-83dab069410f",
+    "name": "Dragon's Smile",
+    "illustration_id": "545bdb20-2f08-45c9-b01a-d602e0c3acd9",
+    "oracle_id": "e7611ef9-e5fc-45eb-bc3f-4358a27107fd",
+    "artist": "Justin Sweet",
+    "art": "https://cards.scryfall.io/art/front/3/c/3c771c10-0b1c-4a03-9d91-83dab069410f.webp?1792739893"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "24",
+    "id": "3555172f-2015-450e-bcc1-94c4a2cff194",
+    "name": "Joven and Chandler",
+    "illustration_id": "92c33d48-44eb-4495-8164-69c516a2a334",
+    "oracle_id": "11db8545-eca6-43f5-b9e8-f302acef53a5",
+    "artist": "Douglas Shuler",
+    "art": "https://cards.scryfall.io/art/front/3/5/3555172f-2015-450e-bcc1-94c4a2cff194.webp?1792739904"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "25",
+    "id": "9acfac7e-11c9-4b5b-8cad-03923024d837",
+    "name": "Matoc, Lavamancer",
+    "illustration_id": "3342c46f-ce9f-4b0b-90c7-dc1d4849de0d",
+    "oracle_id": "bbe79ca2-8f05-4f1b-b5d3-84724d3eff3a",
+    "artist": "Filipe Pagliuso",
+    "art": "https://cards.scryfall.io/art/front/9/a/9acfac7e-11c9-4b5b-8cad-03923024d837.webp?1792739922"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "26",
+    "id": "abaa08a6-62aa-4f2f-8be9-5950c2b32dc4",
+    "name": "The Unluckiest Planeswalker",
+    "illustration_id": "bea09478-ed78-44a4-a336-ecbd30e6aae3",
+    "oracle_id": "c7ea2ce7-f684-44a2-94b2-d4aa7353f6fc",
+    "artist": "Kieran Yanner",
+    "art": "https://cards.scryfall.io/art/front/a/b/abaa08a6-62aa-4f2f-8be9-5950c2b32dc4.webp?1792739927"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "27",
+    "id": "838ca991-a2b6-4bd2-8168-31bdb61b55ff",
+    "name": "Autumn Willow, Harmony",
+    "illustration_id": "091b2147-e649-40e7-ad65-6619ddf884fa",
+    "oracle_id": "01f9cfd9-47da-4dbe-a21e-53eccad3864a",
+    "artist": "Margaret Organ-Kean",
+    "art": "https://cards.scryfall.io/art/front/8/3/838ca991-a2b6-4bd2-8168-31bdb61b55ff.webp?1796744210"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "29",
+    "id": "a8862e68-432f-4374-bd33-474d7349a0bf",
+    "name": "Glava, Five-Advents Mage",
+    "illustration_id": "c9eddf41-4c65-4294-b474-963de02fa074",
+    "oracle_id": "94d9a596-96b3-4fd6-b3f9-62920929c668",
+    "artist": "Zack Stella",
+    "art": "https://cards.scryfall.io/art/front/a/8/a8862e68-432f-4374-bd33-474d7349a0bf.webp?1792739960"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "30",
+    "id": "5d5a87cf-a472-4047-b731-6bf7fb7e981c",
+    "name": "Greensleeves",
+    "illustration_id": "39bdafb7-cd46-482a-bf88-a05dc4218897",
+    "oracle_id": "20b90808-0279-46eb-ae51-6990ac679a83",
+    "artist": "Yongjae Choi",
+    "art": "https://cards.scryfall.io/art/front/5/d/5d5a87cf-a472-4047-b731-6bf7fb7e981c.webp?1792739965"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "31",
+    "id": "ac8d307f-5340-4419-95b4-b0ca09f9fd89",
+    "name": "Maular, the Next Evolution",
+    "illustration_id": "df14f3da-774a-4a9f-b5d9-f04b54383ba9",
+    "oracle_id": "214f4e0a-eba7-4a08-86b2-d490d6ae1048",
+    "artist": "Jesper Ejsing",
+    "art": "https://cards.scryfall.io/art/front/a/c/ac8d307f-5340-4419-95b4-b0ca09f9fd89.webp?1792740003"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "33",
+    "id": "85f81500-1b1b-47e7-93a1-db5f6de95e87",
+    "name": "Arzakon",
+    "illustration_id": "defc6772-607c-43de-8e24-661ece3ca08c",
+    "oracle_id": "a95d29b9-c30b-4e63-afcb-dec7ed522c5a",
+    "artist": "Alex Horley-Orlandelli",
+    "art": "https://cards.scryfall.io/art/front/8/5/85f81500-1b1b-47e7-93a1-db5f6de95e87.webp?1792740014"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "34",
+    "id": "16b6c397-6843-4a8c-86c7-9dadaa51a1c9",
+    "name": "Ashaya's Enduring Bond",
+    "illustration_id": "4fc71a34-ceb7-4347-a720-9ca3b1f43916",
+    "oracle_id": "0339d25b-9591-49c0-bf31-4ba749ebd0b0",
+    "artist": "Anato Finnstark",
+    "art": "https://cards.scryfall.io/art/front/1/6/16b6c397-6843-4a8c-86c7-9dadaa51a1c9.webp?1792740019"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "36",
+    "id": "9c8bf856-e7a6-4c58-b001-5ed27c7570ec",
+    "name": "Davvol, Evincar of Rath",
+    "illustration_id": "fc012a83-f0bc-48eb-8b2b-7ee5afc34949",
+    "oracle_id": "e4aca279-b144-4517-acef-d925f4f552e2",
+    "artist": "Jim Pavelec",
+    "art": "https://cards.scryfall.io/art/front/9/c/9c8bf856-e7a6-4c58-b001-5ed27c7570ec.webp?1796744246"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "37",
+    "id": "96a12028-cf12-4d3d-af5f-a161cb2b7d97",
+    "name": "Elda, Conjurer of Spectacle",
+    "illustration_id": "47895aed-9f0d-46c5-b439-dfe773f20164",
+    "oracle_id": "7c39639e-c611-46ee-beda-aef466170ba2",
+    "artist": "Raluca Marinescu",
+    "art": "https://cards.scryfall.io/art/front/9/6/96a12028-cf12-4d3d-af5f-a161cb2b7d97.webp?1792741617"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "38",
+    "id": "afdb5a3e-f689-4d19-a869-1d67f3b72ed5",
+    "name": "Feroz, Ulgrotha's Warden",
+    "illustration_id": "52033692-e408-44b7-9c73-b7323d778762",
+    "oracle_id": "724bcd6b-4deb-49c0-aa0e-1245bb40dd56",
+    "artist": "Andrey Kuzinskiy",
+    "art": "https://cards.scryfall.io/art/front/a/f/afdb5a3e-f689-4d19-a869-1d67f3b72ed5.webp?1792741623"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "39",
+    "id": "9aa1869b-4a5a-4f95-8a45-7a671be1c127",
+    "name": "Grizzlegom, Hurloon Hero",
+    "illustration_id": "c4b4e19c-9ece-4586-8044-6eaaf079fb44",
+    "oracle_id": "3f5db55a-8bae-4e97-86bd-f2a2dacf07a4",
+    "artist": "Mark Zug",
+    "art": "https://cards.scryfall.io/art/front/9/a/9aa1869b-4a5a-4f95-8a45-7a671be1c127.webp?1792741646"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "41",
+    "id": "414c5fd9-e1be-4b82-9aec-85c19ca0f480",
+    "name": "Itazura, Lingering Wick",
+    "illustration_id": "a81b22b1-80ce-48a6-bf4e-f403c6f7c22c",
+    "oracle_id": "55b45ac9-9ce7-4d17-9efb-3c0c51482950",
+    "artist": "Room 8 Studio",
+    "art": "https://cards.scryfall.io/art/front/4/1/414c5fd9-e1be-4b82-9aec-85c19ca0f480.webp?1792741657"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "42",
+    "id": "05c31120-7d4a-42d9-adad-53970fdf566e",
+    "name": "Jandor, Fortuned Traveler",
+    "illustration_id": "c62ae987-df40-4f2e-86c4-c1f6d3b65cff",
+    "oracle_id": "8c05de43-6f9e-46c1-bc01-551a7fc570d0",
+    "artist": "Justin Gerard",
+    "art": "https://cards.scryfall.io/art/front/0/5/05c31120-7d4a-42d9-adad-53970fdf566e.webp?1796744294"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "43",
+    "id": "b2b98671-737d-4d83-9287-60c51d145821",
+    "name": "Lyna, Veil of Vengeance",
+    "illustration_id": "a31e9902-6e1d-489a-808f-6c4406c19270",
+    "oracle_id": "82321fa9-7a95-4c9d-988e-2140eaf1a083",
+    "artist": "Adam Rex",
+    "art": "https://cards.scryfall.io/art/front/b/2/b2b98671-737d-4d83-9287-60c51d145821.webp?1796744297"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "45",
+    "id": "bed6b0c6-6e25-4129-9d11-3e80157ddb42",
+    "name": "Massimo, the Magician",
+    "illustration_id": "f2d1d9f6-74ae-4965-9035-dac067905a02",
+    "oracle_id": "aa27c281-b909-4274-8216-6fd0be78b3c9",
+    "artist": "Jodie Muir",
+    "art": "https://cards.scryfall.io/art/front/b/e/bed6b0c6-6e25-4129-9d11-3e80157ddb42.webp?1796744312"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "46",
+    "id": "99e4f6ac-c998-4ab3-a554-0503b16e936e",
+    "name": "The Muckslinger Gang",
+    "illustration_id": "d6270e12-aae4-4e7e-b602-8b6871de03f3",
+    "oracle_id": "56cacdcf-2f11-4969-9629-446068a15369",
+    "artist": "Andrew Mar",
+    "art": "https://cards.scryfall.io/art/front/9/9/99e4f6ac-c998-4ab3-a554-0503b16e936e.webp?1792741720"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "48",
+    "id": "d77ee4fa-1e10-4668-8666-86d37471a1b6",
+    "name": "Olag and Miau, New Friends",
+    "illustration_id": "16ccc54e-cd0a-4c11-bbb3-48c5c16f5df5",
+    "oracle_id": "d117825e-fb7d-44dc-a17d-71bd610a6078",
+    "artist": "Steve Argyle",
+    "art": "https://cards.scryfall.io/art/front/d/7/d77ee4fa-1e10-4668-8666-86d37471a1b6.webp?1796744317"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "49",
+    "id": "01f1ab6c-446d-4a38-b40d-39ea04f5977d",
+    "name": "Rikala, Homarid King",
+    "illustration_id": "550f044f-2123-46c7-a5b4-4128391013fe",
+    "oracle_id": "45284633-8aab-4078-ae5c-7b0d75efe2f5",
+    "artist": "Christopher Burdett",
+    "art": "https://cards.scryfall.io/art/front/0/1/01f1ab6c-446d-4a38-b40d-39ea04f5977d.webp?1796744337"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "50",
+    "id": "2733a3cf-624a-430c-97c3-1c521c9a4d57",
+    "name": "Selenia, the Cursed Heart",
+    "illustration_id": "c95f9d4f-134f-4afc-99f3-b0958bf22220",
+    "oracle_id": "7126be80-cebc-4868-b39d-8b215410f575",
+    "artist": "Quinton Hoover",
+    "art": "https://cards.scryfall.io/art/front/2/7/2733a3cf-624a-430c-97c3-1c521c9a4d57.webp?1792741761"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "51",
+    "id": "f8724ac3-45f2-4f4e-91c4-04c8d1c4eed5",
+    "name": "Sifa Grent",
+    "illustration_id": "08fa7462-2308-4e29-b385-af8cbb86320b",
+    "oracle_id": "9a3d148c-e1bb-4e7a-a588-00a24041ebf7",
+    "artist": "Alex Horley-Orlandelli",
+    "art": "https://cards.scryfall.io/art/front/f/8/f8724ac3-45f2-4f4e-91c4-04c8d1c4eed5.webp?1796744343"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "52",
+    "id": "d58e9893-c05d-4ab0-93b8-b2754ed24e5d",
+    "name": "Tresserhorn's Lord, Returned",
+    "illustration_id": "bbd121c7-eb7d-498a-8c22-925c68062c6e",
+    "oracle_id": "11cc638c-b1c5-4b73-8eac-00cac6ae32b6",
+    "artist": "Helge C. Balzer",
+    "art": "https://cards.scryfall.io/art/front/d/5/d58e9893-c05d-4ab0-93b8-b2754ed24e5d.webp?1792741790"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "53",
+    "id": "2ac9f9f1-fa80-4f56-8184-dadfe1a81d4c",
+    "name": "Tsagan, Raider Warlord",
+    "illustration_id": "454c4175-58ed-47b7-a705-3f4fac2d0cab",
+    "oracle_id": "3194c964-1693-40b6-b4f2-64fe056e7cd9",
+    "artist": "Brian Valeza",
+    "art": "https://cards.scryfall.io/art/front/2/a/2ac9f9f1-fa80-4f56-8184-dadfe1a81d4c.webp?1796744345"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "54",
+    "id": "caa3e9e4-e1d9-4896-9a66-493e7446aca0",
+    "name": "Uugguu, the Omniplasm",
+    "illustration_id": "16f3d37b-c798-4775-a34c-bcdce29adaa3",
+    "oracle_id": "df9bb1fc-135d-4efb-b143-81950fc95a27",
+    "artist": "Franz Vohwinkel",
+    "art": "https://cards.scryfall.io/art/front/c/a/caa3e9e4-e1d9-4896-9a66-493e7446aca0.webp?1792741800"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "55",
+    "id": "24c9aafe-95d0-47c1-996e-21befbcaa578",
+    "name": "Venser, Visionary Traveler",
+    "illustration_id": "996367be-bc43-4c27-9016-471340e231d8",
+    "oracle_id": "f4a64308-5f24-47c0-83f9-ee16a3b4f143",
+    "artist": "Cristi Balanescu",
+    "art": "https://cards.scryfall.io/art/front/2/4/24c9aafe-95d0-47c1-996e-21befbcaa578.webp?1792741818"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "56",
+    "id": "34390921-6fe4-463a-af1c-2aa5f0bfe82a",
+    "name": "The Weaver King",
+    "illustration_id": "e9eb5d67-9f26-4fd8-bd37-3fbd0148295c",
+    "oracle_id": "ed1a6d06-436b-45c0-979c-7802246eeb9e",
+    "artist": "Justin Sweet",
+    "art": "https://cards.scryfall.io/art/front/3/4/34390921-6fe4-463a-af1c-2aa5f0bfe82a.webp?1792741822"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "58",
+    "id": "c1a428e0-2e96-4c38-9ea5-ae4de39c3bce",
+    "name": "Zagorka, Mother of Sanctum",
+    "illustration_id": "1f5a74bb-7e51-4b43-b0c6-4202f51f1b9f",
+    "oracle_id": "e444c824-6b9c-4b72-8aa9-a86489c47cbe",
+    "artist": "Daren Bader",
+    "art": "https://cards.scryfall.io/art/front/c/1/c1a428e0-2e96-4c38-9ea5-ae4de39c3bce.webp?1792741831"
+  },
+  {
+    "set": "mbc",
+    "collector_number": "60",
+    "id": "a0b51fb8-6e5a-479d-aa3a-17cf603dd05c",
+    "name": "Valko Indorian",
+    "illustration_id": "8db91c31-f76b-48db-beec-1c5e6f5cedc5",
+    "oracle_id": "8023d419-8fd2-4b92-b6ea-f25fd67e6410",
+    "artist": "Paolo Parente",
+    "art": "https://cards.scryfall.io/art/front/a/0/a0b51fb8-6e5a-479d-aa3a-17cf603dd05c.webp?1792741851"
+  },
+  {
+    "set": "khm",
+    "collector_number": "179",
+    "id": "c697548f-925b-405e-970a-4e78067d5c8e",
+    "name": "Jorn, God of Winter // Kaldring, the Rimestaff",
+    "illustration_id": "8fba6022-6daf-487b-bdab-7bccd482609d",
+    "oracle_id": "bd43b485-e42e-4c20-adcb-799b0ce18a59",
+    "artist": "Magali Villeneuve",
+    "art": "https://cards.scryfall.io/art/front/c/6/c697548f-925b-405e-970a-4e78067d5c8e.webp?1783928216"
+  },
+  {
+    "set": "khm",
+    "collector_number": "223",
+    "id": "22fdbe71-abca-4e48-99b2-1cb6b35d930b",
+    "name": "Moritte of the Frost",
+    "illustration_id": "b8898d79-60d5-48b3-a603-674f44f012d4",
+    "oracle_id": "78699161-fc14-4a44-8a15-0f7c08be0343",
+    "artist": "Eric Deschamps",
+    "art": "https://cards.scryfall.io/art/front/2/2/22fdbe71-abca-4e48-99b2-1cb6b35d930b.webp?1783928193"
+  },
+  {
+    "set": "khm",
+    "collector_number": "224",
+    "id": "421376e4-a4ad-427c-bc9c-d315308dcf68",
+    "name": "Narfi, Betrayer King",
+    "illustration_id": "041b63fe-46d8-4b46-b4ed-35634ad4a2ec",
+    "oracle_id": "18beb8eb-6f67-482f-9a7d-282f1e7ecbc1",
+    "artist": "Daarken",
+    "art": "https://cards.scryfall.io/art/front/4/2/421376e4-a4ad-427c-bc9c-d315308dcf68.webp?1783928191"
+  },
+  {
+    "set": "khm",
+    "collector_number": "230",
+    "id": "a7054d48-5ed3-43a1-85e5-9f306b081b4f",
+    "name": "Svella, Ice Shaper",
+    "illustration_id": "eb747dc6-43d5-44c7-89c2-e0f0b861a4a1",
+    "oracle_id": "7fd8a508-335c-4d5a-9916-23bf26dfff38",
+    "artist": "Andrew Mar",
+    "art": "https://cards.scryfall.io/art/front/a/7/a7054d48-5ed3-43a1-85e5-9f306b081b4f.webp?1783928190"
+  },
+  {
+    "set": "dft",
+    "collector_number": "298",
+    "id": "f142d6c1-90f6-49d6-861e-36e9a6fac958",
+    "name": "Valor's Flagship",
+    "illustration_id": "f74c60c9-79c4-4f5e-a6b7-22d860d87358",
+    "oracle_id": "a3023de2-61e7-4f46-aa4a-09d08ee7d939",
+    "artist": "William Tempest",
+    "art": "https://cards.scryfall.io/art/front/f/1/f142d6c1-90f6-49d6-861e-36e9a6fac958.webp?1783907827"
+  },
+  {
+    "set": "dft",
+    "collector_number": "308",
+    "id": "f2d563b1-f03b-4ce3-9de0-05dab257b67c",
+    "name": "The Last Ride",
+    "illustration_id": "8334124b-b796-4985-aa5a-cd1508bc95c3",
+    "oracle_id": "3ef03540-b538-466d-aa3c-da6750117ba4",
+    "artist": "Deathburger",
+    "art": "https://cards.scryfall.io/art/front/f/2/f2d563b1-f03b-4ce3-9de0-05dab257b67c.webp?1783907825"
+  },
+  {
+    "set": "dft",
+    "collector_number": "339",
+    "id": "6c4045e7-6d2c-4ef9-922e-3681fa820c4b",
+    "name": "The Speed Demon",
+    "illustration_id": "6f6f7616-22e9-4f8c-bca6-2bdf1af15a25",
+    "oracle_id": "c9fb22b4-dc22-4291-91f2-89c07cee7569",
+    "artist": "CatDirty",
+    "art": "https://cards.scryfall.io/art/front/6/c/6c4045e7-6d2c-4ef9-922e-3681fa820c4b.webp?1783907814"
+  },
+  {
+    "set": "dft",
+    "collector_number": "347",
+    "id": "e5e6cbde-ce5b-4c25-9a27-715fe7abe4e4",
+    "name": "Hazoret, Godseeker",
+    "illustration_id": "d164baec-e2df-4a8c-afaf-28c26f6278ff",
+    "oracle_id": "6c5d8599-75ca-4479-a02b-1b257b7aea57",
+    "artist": "Massiveface",
+    "art": "https://cards.scryfall.io/art/front/e/5/e5e6cbde-ce5b-4c25-9a27-715fe7abe4e4.webp?1783907812"
+  },
+  {
+    "set": "dft",
+    "collector_number": "350",
+    "id": "3c8a81bf-f63c-40ca-a4da-db68df3f3e1a",
+    "name": "Ketramose, the New Dawn",
+    "illustration_id": "6a03f6e0-08fd-4115-82a3-9beb2f123fde",
+    "oracle_id": "de41ad94-b9d7-4c2b-bfa6-394d18737228",
+    "artist": "Florian Bertmer",
+    "art": "https://cards.scryfall.io/art/front/3/c/3c8a81bf-f63c-40ca-a4da-db68df3f3e1a.webp?1783907811"
+  },
+  {
+    "set": "dft",
+    "collector_number": "354",
+    "id": "43655ecc-af27-494f-bee7-a5542cae9b54",
+    "name": "Sab-Sunen, Luxa Embodied",
+    "illustration_id": "41de959b-9e6a-48c3-94a8-88389e103c9a",
+    "oracle_id": "07e15387-f346-4fa0-b556-d1c52d4acc07",
+    "artist": "Benjamin Ee",
+    "art": "https://cards.scryfall.io/art/front/4/3/43655ecc-af27-494f-bee7-a5542cae9b54.webp?1783907810"
+  },
+  {
+    "set": "dft",
+    "collector_number": "355",
+    "id": "440766a6-5820-4248-ad91-4d946235e136",
+    "name": "Basri, Tomorrow's Champion",
+    "illustration_id": "3781fe73-10d0-439d-a6e7-445fb953a7ec",
+    "oracle_id": "d8e1e9ba-708c-4f54-abc3-817004a2f2ac",
+    "artist": "Justyna Dura",
+    "art": "https://cards.scryfall.io/art/front/4/4/440766a6-5820-4248-ad91-4d946235e136.webp?1783907810"
+  },
+  {
+    "set": "dft",
+    "collector_number": "356",
+    "id": "a7d0d849-d400-43fc-a42a-0eeb27131d1b",
+    "name": "Vnwxt, Verbose Host",
+    "illustration_id": "37b24412-11a9-48a3-9fd8-a8588682b0ef",
+    "oracle_id": "6454c457-a278-431a-9e8d-bfd1a966bdde",
+    "artist": "Chris Seaman",
+    "art": "https://cards.scryfall.io/art/front/a/7/a7d0d849-d400-43fc-a42a-0eeb27131d1b.webp?1783907810"
+  },
+  {
+    "set": "dft",
+    "collector_number": "357",
+    "id": "38a867af-cf5d-4e3d-bba1-361e3cfeca82",
+    "name": "Gonti, Night Minister",
+    "illustration_id": "a5496550-68fa-476b-9b05-e776c9c4a0e2",
+    "oracle_id": "e16f79c1-ffbb-4893-b62a-d4e9d15e2b16",
+    "artist": "Richard Kane Ferguson",
+    "art": "https://cards.scryfall.io/art/front/3/8/38a867af-cf5d-4e3d-bba1-361e3cfeca82.webp?1783907809"
+  },
+  {
+    "set": "dft",
+    "collector_number": "358",
+    "id": "3993ac84-304a-4e42-aa39-b72be30471ea",
+    "name": "Daretti, Rocketeer Engineer",
+    "illustration_id": "a859f2e8-3984-4a3b-8212-08bc55487c1f",
+    "oracle_id": "0eb1d539-6301-46b0-903e-487eda34253f",
+    "artist": "Samuel Perin",
+    "art": "https://cards.scryfall.io/art/front/3/9/3993ac84-304a-4e42-aa39-b72be30471ea.webp?1783907809"
+  },
+  {
+    "set": "dft",
+    "collector_number": "359",
+    "id": "c9b47651-5607-40b0-9e73-ad356b10acc9",
+    "name": "Oviya, Automech Artisan",
+    "illustration_id": "d78f32a6-5c99-4bbe-afee-0bcfce10a072",
+    "oracle_id": "b01649b8-b0b5-4cf6-aea7-291f3407859e",
+    "artist": "Ron Spears",
+    "art": "https://cards.scryfall.io/art/front/c/9/c9b47651-5607-40b0-9e73-ad356b10acc9.webp?1783907810"
+  },
+  {
+    "set": "dft",
+    "collector_number": "360",
+    "id": "e789df76-d658-47a4-9efb-74da6bd8821c",
+    "name": "Aatchik, Emerald Radian",
+    "illustration_id": "6cf48eb1-3621-4cd0-a0ab-78c2ea3db559",
+    "oracle_id": "405c4a7b-dbb3-48a1-9205-7dbe6e2ad363",
+    "artist": "Erica Williams",
+    "art": "https://cards.scryfall.io/art/front/e/7/e789df76-d658-47a4-9efb-74da6bd8821c.webp?1783907808"
+  },
+  {
+    "set": "dft",
+    "collector_number": "361",
+    "id": "a8f0f937-5519-4d38-9fc3-46460669bb86",
+    "name": "Captain Howler, Sea Scourge",
+    "illustration_id": "580efb76-d69c-4b12-95d3-67e48f5ffc05",
+    "oracle_id": "46c99d67-8307-4af0-afd0-377714806614",
+    "artist": "Mark Zug",
+    "art": "https://cards.scryfall.io/art/front/a/8/a8f0f937-5519-4d38-9fc3-46460669bb86.webp?1783907808"
+  },
+  {
+    "set": "dft",
+    "collector_number": "362",
+    "id": "a7bca478-48c0-4c39-95ae-ba8afb207153",
+    "name": "Caradora, Heart of Alacria",
+    "illustration_id": "4da2581e-3f1a-4dba-9818-fdcdd83d23aa",
+    "oracle_id": "a9d60d80-bcef-45e0-8ded-d70bd3c2780f",
+    "artist": "Yuko Shimizu",
+    "art": "https://cards.scryfall.io/art/front/a/7/a7bca478-48c0-4c39-95ae-ba8afb207153.webp?1783907807"
+  },
+  {
+    "set": "dft",
+    "collector_number": "363",
+    "id": "ae0bd239-25ae-496e-9be2-c2d968dc9346",
+    "name": "Far Fortune, End Boss",
+    "illustration_id": "5cd03caf-06f1-4a00-9f31-630066aa590a",
+    "oracle_id": "8b9734c1-7185-40f6-8582-9f87109e3a09",
+    "artist": "Justine Jones",
+    "art": "https://cards.scryfall.io/art/front/a/e/ae0bd239-25ae-496e-9be2-c2d968dc9346.webp?1783907808"
+  },
+  {
+    "set": "dft",
+    "collector_number": "364",
+    "id": "33887384-a2bb-4daf-b932-a4259c93b808",
+    "name": "Kolodin, Triumph Caster",
+    "illustration_id": "5d277496-2867-4e60-8abc-f1d3c0fec019",
+    "oracle_id": "45682055-d02a-450c-a41d-aa67162ff015",
+    "artist": "John Stanko",
+    "art": "https://cards.scryfall.io/art/front/3/3/33887384-a2bb-4daf-b932-a4259c93b808.webp?1783907807"
+  },
+  {
+    "set": "dft",
+    "collector_number": "365",
+    "id": "6f11d7a7-72e9-406e-a701-5c3a556a43e0",
+    "name": "Mendicant Core, Guidelight",
+    "illustration_id": "7d4d9c6f-2870-4bb3-a190-5514f560612f",
+    "oracle_id": "b20d74a4-0e08-4779-972a-499f1a2be15a",
+    "artist": "Dan Mumford",
+    "art": "https://cards.scryfall.io/art/front/6/f/6f11d7a7-72e9-406e-a701-5c3a556a43e0.webp?1783907807"
+  },
+  {
+    "set": "dft",
+    "collector_number": "366",
+    "id": "c56bc66f-12d1-4eae-8de7-2fae34976d6b",
+    "name": "Redshift, Rocketeer Chief",
+    "illustration_id": "f8c70d10-a8a0-4d6b-80e3-875f96eac7f9",
+    "oracle_id": "582c7e54-d64c-4ffb-ae5f-d2752b3ed10b",
+    "artist": "Xavier Ribeiro",
+    "art": "https://cards.scryfall.io/art/front/c/5/c56bc66f-12d1-4eae-8de7-2fae34976d6b.webp?1783907807"
+  },
+  {
+    "set": "dft",
+    "collector_number": "367",
+    "id": "227036a1-7570-4657-9c0a-635dd6d889e9",
+    "name": "Samut, the Driving Force",
+    "illustration_id": "c5246bf6-d3b8-496a-8786-e30a4781faa8",
+    "oracle_id": "ee89c719-5ae8-4316-bfd0-cfe3684b5859",
+    "artist": "Mark Poole",
+    "art": "https://cards.scryfall.io/art/front/2/2/227036a1-7570-4657-9c0a-635dd6d889e9.webp?1783907807"
+  },
+  {
+    "set": "dft",
+    "collector_number": "368",
+    "id": "119a39ce-80f6-48b3-b159-e5d919d3b617",
+    "name": "Sita Varma, Masked Racer",
+    "illustration_id": "1d5bd8d2-6539-4d42-9f9f-8025f62346fc",
+    "oracle_id": "3b9bc41a-a43f-4be7-9452-f61f5ad5b482",
+    "artist": "rk post",
+    "art": "https://cards.scryfall.io/art/front/1/1/119a39ce-80f6-48b3-b159-e5d919d3b617.webp?1783907806"
+  },
+  {
+    "set": "dft",
+    "collector_number": "369",
+    "id": "61aa759b-a940-4071-9373-13e6aef62fe4",
+    "name": "Winter, Cursed Rider",
+    "illustration_id": "8c87d3e2-6644-46dd-9c92-9b7fba2f7201",
+    "oracle_id": "343833c1-19fd-4e8f-b82e-0f20903caaff",
+    "artist": "Ovidio Cartagena",
+    "art": "https://cards.scryfall.io/art/front/6/1/61aa759b-a940-4071-9373-13e6aef62fe4.webp?1783907806"
+  },
+  {
+    "set": "dft",
+    "collector_number": "370",
+    "id": "e1004f64-5052-4b1e-8fd8-eda463fbd9b7",
+    "name": "Zahur, Glory's Past",
+    "illustration_id": "e354da56-470d-4e31-9460-aea3539f023f",
+    "oracle_id": "fb82cd81-0e71-43ab-88f9-b1fa158f5138",
+    "artist": "Alex Stone",
+    "art": "https://cards.scryfall.io/art/front/e/1/e1004f64-5052-4b1e-8fd8-eda463fbd9b7.webp?1783907806"
+  },
+  {
+    "set": "dft",
+    "collector_number": "399",
+    "id": "7fe19f52-ae23-4a23-800d-f3cf186279f2",
+    "name": "Mu Yanling, Wind Rider",
+    "illustration_id": "dadb1ab3-5039-4270-b9a4-ef7300ec042a",
+    "oracle_id": "aaafcd69-6295-4d79-8e67-98df0c9bae88",
+    "artist": "D-suzuki",
+    "art": "https://cards.scryfall.io/art/front/7/f/7fe19f52-ae23-4a23-800d-f3cf186279f2.webp?1783907797"
+  },
+  {
+    "set": "dft",
+    "collector_number": "404",
+    "id": "4f5b04ab-4c61-47f5-88e4-c5c2f93edc11",
+    "name": "Loot, the Pathfinder",
+    "illustration_id": "7b7db3e8-c330-4f5e-9633-95e7a3008805",
+    "oracle_id": "68c7e459-0932-4644-a3c0-9a1eae1db7a3",
+    "artist": "Tetsu Kurosawa",
+    "art": "https://cards.scryfall.io/art/front/4/f/4f5b04ab-4c61-47f5-88e4-c5c2f93edc11.webp?1783907796"
+  },
+  {
+    "set": "dft",
+    "collector_number": "405",
+    "id": "d5a8caa7-714e-4987-8d44-04fbe5a77c6d",
+    "name": "Mimeoplasm, Revered One",
+    "illustration_id": "81cf2a03-2fdc-4637-86d3-60050af8891c",
+    "oracle_id": "2b8c2882-dbca-466a-a0af-dd1d65edfe7c",
+    "artist": "SH11NA",
+    "art": "https://cards.scryfall.io/art/front/d/5/d5a8caa7-714e-4987-8d44-04fbe5a77c6d.webp?1783907796"
+  },
+  {
+    "set": "mkm",
+    "collector_number": "337",
+    "id": "b6297104-b73c-439c-ac0c-b7fac01d49dc",
+    "name": "Delney, Streetwise Lookout",
+    "illustration_id": "60545283-5061-413a-92ec-421ff0cca63a",
+    "oracle_id": "245d0ccf-87b6-460a-8b99-9e2079f2d375",
+    "artist": "Jack Hughes",
+    "art": "https://cards.scryfall.io/art/front/b/6/b6297104-b73c-439c-ac0c-b7fac01d49dc.webp?1783912794"
+  },
+  {
+    "set": "mkm",
+    "collector_number": "344",
+    "id": "1ab741b3-6230-46c3-9c43-8a0d735e9d49",
+    "name": "Massacre Girl, Known Killer",
+    "illustration_id": "34bd17fa-05ad-48ad-8008-8b83f865a356",
+    "oracle_id": "ccb39f4a-2684-4eb7-9066-aad81ae08962",
+    "artist": "Jack Hughes",
+    "art": "https://cards.scryfall.io/art/front/1/a/1ab741b3-6230-46c3-9c43-8a0d735e9d49.webp?1783912792"
+  },
+  {
+    "set": "mkm",
+    "collector_number": "350",
+    "id": "7fe8f3c6-934a-4819-8057-b8c80f2a8696",
+    "name": "Krenko, Baron of Tin Street",
+    "illustration_id": "88e0ae7d-f3ed-4a72-ba52-a283bd66b542",
+    "oracle_id": "91b2520e-85b6-4e1f-88cf-a585feeb8e65",
+    "artist": "Marko Manev",
+    "art": "https://cards.scryfall.io/art/front/7/f/7fe8f3c6-934a-4819-8057-b8c80f2a8696.webp?1783912792"
+  },
+  {
+    "set": "mkm",
+    "collector_number": "352",
+    "id": "6f8bdb03-02d0-4b97-b058-959f1fff9118",
+    "name": "The Pride of Hull Clade",
+    "illustration_id": "4844c2c0-3ca7-4f94-be55-8c58d9616330",
+    "oracle_id": "bbd7b756-bbee-451e-9446-06019791cb36",
+    "artist": "Ivan Shavrin",
+    "art": "https://cards.scryfall.io/art/front/6/f/6f8bdb03-02d0-4b97-b058-959f1fff9118.webp?1783912789"
+  },
+  {
+    "set": "mkm",
+    "collector_number": "354",
+    "id": "7fd2d61c-194a-482b-9c59-6800d6cc3a5b",
+    "name": "Agrus Kos, Spirit of Justice",
+    "illustration_id": "1cdeaa9d-6330-4c00-b121-4de4b0ad5a5a",
+    "oracle_id": "11b7ee78-fca6-4b34-93e4-e60492583d50",
+    "artist": "Cosmin Podar",
+    "art": "https://cards.scryfall.io/art/front/7/f/7fd2d61c-194a-482b-9c59-6800d6cc3a5b.webp?1783912789"
+  },
+  {
+    "set": "mkm",
+    "collector_number": "355",
+    "id": "e528424e-a3b1-4902-b42d-1ba9ac412e73",
+    "name": "Alquist Proft, Master Sleuth",
+    "illustration_id": "653feaca-123d-4766-8730-03d9a9ed3842",
+    "oracle_id": "dd79a994-7dad-49d4-8d8f-62dbedde4a38",
+    "artist": "Peter Diamond",
+    "art": "https://cards.scryfall.io/art/front/e/5/e528424e-a3b1-4902-b42d-1ba9ac412e73.webp?1783912789"
+  },
+  {
+    "set": "mkm",
+    "collector_number": "356",
+    "id": "ba703ed8-3c5e-479f-b7f1-b8070d4f83b7",
+    "name": "Anzrag, the Quake-Mole",
+    "illustration_id": "ed337669-ba17-421a-9e71-a6fa8d1ce01d",
+    "oracle_id": "4adcd967-9ff7-4940-b8b9-0c4215bbcb75",
+    "artist": "Ivan Shavrin",
+    "art": "https://cards.scryfall.io/art/front/b/a/ba703ed8-3c5e-479f-b7f1-b8070d4f83b7.webp?1783912789"
+  },
+  {
+    "set": "mkm",
+    "collector_number": "357",
+    "id": "1c5598d3-b66b-42a2-aa43-d2785c1bfe36",
+    "name": "Aurelia, the Law Above",
+    "illustration_id": "b79ef6e6-7c90-4983-9cfd-21d69182a672",
+    "oracle_id": "2a800427-ff8c-4b3c-baee-85211b70656d",
+    "artist": "Peter Diamond",
+    "art": "https://cards.scryfall.io/art/front/1/c/1c5598d3-b66b-42a2-aa43-d2785c1bfe36.webp?1783912788"
+  },
+  {
+    "set": "mkm",
+    "collector_number": "359",
+    "id": "b01cf59e-b98b-4a8d-8347-07e2c1527330",
+    "name": "Etrata, Deadly Fugitive",
+    "illustration_id": "c35cac7e-5045-40f0-ab36-1b28854f3bb3",
+    "oracle_id": "87957d09-7e22-40fe-8770-ff66d1934a38",
+    "artist": "Ionomycin",
+    "art": "https://cards.scryfall.io/art/front/b/0/b01cf59e-b98b-4a8d-8347-07e2c1527330.webp?1783912787"
+  },
+  {
+    "set": "mkm",
+    "collector_number": "360",
+    "id": "4f05677b-ceec-4774-b22f-ff95cc6c5943",
+    "name": "Ezrim, Agency Chief",
+    "illustration_id": "3e12e7d7-6450-4164-9be1-159a5c0df362",
+    "oracle_id": "ddcd8a0a-7ac3-4400-a16f-8bb5aa50994e",
+    "artist": "Vance Kelly",
+    "art": "https://cards.scryfall.io/art/front/4/f/4f05677b-ceec-4774-b22f-ff95cc6c5943.webp?1783912786"
+  },
+  {
+    "set": "mkm",
+    "collector_number": "362",
+    "id": "34c5f282-9297-4763-a04d-4147e5349953",
+    "name": "Izoni, Center of the Web",
+    "illustration_id": "507d6acc-1ea3-4e07-9a1a-3ec6d7ef3ea1",
+    "oracle_id": "8074afbf-190b-4a24-b939-cc559bdffe38",
+    "artist": "Marko Manev",
+    "art": "https://cards.scryfall.io/art/front/3/4/34c5f282-9297-4763-a04d-4147e5349953.webp?1783912787"
+  },
+  {
+    "set": "mkm",
+    "collector_number": "363",
+    "id": "fc220d51-b545-4414-9f2e-d3bfe53dcbd8",
+    "name": "Judith, Carnage Connoisseur",
+    "illustration_id": "44a9ec42-ea12-45f7-a2a1-5b05b4333c42",
+    "oracle_id": "e86c965b-ac10-4fff-b682-dddd6d9747c6",
+    "artist": "Alex Dos Diaz",
+    "art": "https://cards.scryfall.io/art/front/f/c/fc220d51-b545-4414-9f2e-d3bfe53dcbd8.webp?1783912786"
+  },
+  {
+    "set": "mkm",
+    "collector_number": "365",
+    "id": "2260036c-cc6f-4016-8d8c-4953ce5b22d3",
+    "name": "Kylox, Visionary Inventor",
+    "illustration_id": "90a3c07d-4358-4ce0-8be6-23692c2dbb6d",
+    "oracle_id": "37f6bbb8-2136-4f03-966c-85d72180e71f",
+    "artist": "Tyler Walpole",
+    "art": "https://cards.scryfall.io/art/front/2/2/2260036c-cc6f-4016-8d8c-4953ce5b22d3.webp?1783912786"
+  },
+  {
+    "set": "mkm",
+    "collector_number": "366",
+    "id": "afd1791b-f12f-4e76-8276-cb1905bd2e33",
+    "name": "Lazav, Wearer of Faces",
+    "illustration_id": "56f3ddbc-46a2-4611-8271-47692d612d8f",
+    "oracle_id": "4ec0b64d-c793-47a6-9c26-9ad4d9e9c182",
+    "artist": "Tyler Walpole",
+    "art": "https://cards.scryfall.io/art/front/a/f/afd1791b-f12f-4e76-8276-cb1905bd2e33.webp?1783912786"
+  },
+  {
+    "set": "mkm",
+    "collector_number": "368",
+    "id": "02f2fcaf-97d6-441a-bdde-fb105ffad1c5",
+    "name": "Niv-Mizzet, Guildpact",
+    "illustration_id": "3550da68-dc00-4ac3-a9c5-2ff8006e6435",
+    "oracle_id": "46570366-5e58-40b7-b725-833321a3b7b1",
+    "artist": "Alex Stone",
+    "art": "https://cards.scryfall.io/art/front/0/2/02f2fcaf-97d6-441a-bdde-fb105ffad1c5.webp?1783912785"
+  },
+  {
+    "set": "mkm",
+    "collector_number": "369",
+    "id": "9ea5f435-144e-4466-be0f-781664cfddb7",
+    "name": "Rakdos, Patron of Chaos",
+    "illustration_id": "daffe33f-a5c0-41e4-b3de-d30e07a67160",
+    "oracle_id": "d08ce18a-0fd9-47ac-ad2f-6934b60070f1",
+    "artist": "Ivan Shavrin",
+    "art": "https://cards.scryfall.io/art/front/9/e/9ea5f435-144e-4466-be0f-781664cfddb7.webp?1783912785"
+  },
+  {
+    "set": "mkm",
+    "collector_number": "370",
+    "id": "ba0870d4-b5b8-4fd7-a21b-417f832e0d7e",
+    "name": "Teysa, Opulent Oligarch",
+    "illustration_id": "98602588-42f9-415d-ab1c-ff0a0f50f429",
+    "oracle_id": "d4f5748f-bb0e-4c48-8802-45a7ad5a80a4",
+    "artist": "Jack Hughes",
+    "art": "https://cards.scryfall.io/art/front/b/a/ba0870d4-b5b8-4fd7-a21b-417f832e0d7e.webp?1783912786"
+  },
+  {
+    "set": "mkm",
+    "collector_number": "371",
+    "id": "8acaae58-93b5-4544-84cc-98e134edb738",
+    "name": "Tolsimir, Midnight's Light",
+    "illustration_id": "7adf9956-b841-46a3-96cc-3575b2c6c251",
+    "oracle_id": "0e9c7380-7584-43e6-8c31-5d1bb1685fe0",
+    "artist": "David Robert Hovey",
+    "art": "https://cards.scryfall.io/art/front/8/a/8acaae58-93b5-4544-84cc-98e134edb738.webp?1783912784"
+  },
+  {
+    "set": "mkm",
+    "collector_number": "372",
+    "id": "839ff656-1886-4b31-8d72-dde696258a97",
+    "name": "Trostani, Three Whispers",
+    "illustration_id": "a6a27540-4d98-4b18-aaaa-384a8a7f666d",
+    "oracle_id": "5c90b951-826e-4595-aacc-958904f3f794",
+    "artist": "Ionomycin",
+    "art": "https://cards.scryfall.io/art/front/8/3/839ff656-1886-4b31-8d72-dde696258a97.webp?1783912783"
+  },
+  {
+    "set": "mkm",
+    "collector_number": "373",
+    "id": "4c0df81e-1700-41f0-bede-f3eb594351b6",
+    "name": "Vannifar, Evolved Enigma",
+    "illustration_id": "818971a2-9a09-4f43-837e-4ecda5481c23",
+    "oracle_id": "e8aa0d7d-e5f6-4d66-bdc1-315483e1b256",
+    "artist": "Jack Hughes",
+    "art": "https://cards.scryfall.io/art/front/4/c/4c0df81e-1700-41f0-bede-f3eb594351b6.webp?1783912783"
+  },
+  {
+    "set": "mkm",
+    "collector_number": "375",
+    "id": "2230bda5-42a9-40fa-bda4-1eabab5675f4",
+    "name": "Yarus, Roar of the Old Gods",
+    "illustration_id": "2e66eb29-307c-4412-b4f6-b8f08ae80cb4",
+    "oracle_id": "30fd6171-3e57-4c05-a86b-e1c0479ba236",
+    "artist": "Peter Diamond",
+    "art": "https://cards.scryfall.io/art/front/2/2/2230bda5-42a9-40fa-bda4-1eabab5675f4.webp?1783912781"
+  },
+  {
+    "set": "ecl",
+    "collector_number": "7",
+    "id": "cb7d5bbb-4f68-4e38-8bb0-a95af21b24c8",
+    "name": "Brigid, Clachan's Heart // Brigid, Doun's Mind",
+    "illustration_id": "91075030-24be-4c0c-b87b-bd5bf7bde2f7",
+    "oracle_id": "60fc89a1-cc6f-4a32-84c3-09abf7a4a1df",
+    "artist": "Zoltan Boros",
+    "art": "https://cards.scryfall.io/art/front/c/b/cb7d5bbb-4f68-4e38-8bb0-a95af21b24c8.webp?1783904517"
+  },
+  {
+    "set": "ecl",
+    "collector_number": "13",
+    "id": "b2d9d5ca-7e15-437a-bdfc-5972b42148fe",
+    "name": "Eirdu, Carrier of Dawn // Isilu, Carrier of Twilight",
+    "illustration_id": "3cbe36f0-9789-45cd-9e44-b9458af205f7",
+    "oracle_id": "36af3c2c-49d7-46ea-ab02-c254b332448e",
+    "artist": "Lucas Graciano",
+    "art": "https://cards.scryfall.io/art/front/b/2/b2d9d5ca-7e15-437a-bdfc-5972b42148fe.webp?1783904521"
+  },
+  {
+    "set": "ecl",
+    "collector_number": "76",
+    "id": "70adc870-f0db-4d4b-863b-673c2c258751",
+    "name": "Sygg, Wanderwine Wisdom // Sygg, Wanderbrine Shield",
+    "illustration_id": "0d52277b-7f39-481c-b55e-69140c709e4f",
+    "oracle_id": "9cc91ac5-6f2b-4fc0-b810-cdc92eebe6de",
+    "artist": "Justin Gerard",
+    "art": "https://cards.scryfall.io/art/front/7/0/70adc870-f0db-4d4b-863b-673c2c258751.webp?1783904483"
+  },
+  {
+    "set": "ecl",
+    "collector_number": "124",
+    "id": "7d7faefe-9c0d-45b6-8ea4-5fa666762a2c",
+    "name": "Ashling, Rekindled // Ashling, Rimebound",
+    "illustration_id": "498b8a45-1148-44ea-a9aa-bb13dec59f80",
+    "oracle_id": "31fc5d8b-94bc-4688-8a84-f15800e717a8",
+    "artist": "Ilse Gort",
+    "art": "https://cards.scryfall.io/art/front/7/d/7d7faefe-9c0d-45b6-8ea4-5fa666762a2c.webp?1783904460"
+  },
+  {
+    "set": "ecl",
+    "collector_number": "199",
+    "id": "2094f9b6-ce84-47d9-8819-81db14ba483f",
+    "name": "Trystan, Callous Cultivator // Trystan, Penitent Culler",
+    "illustration_id": "d8c83639-70af-4633-9ada-0196b281f8f8",
+    "oracle_id": "961d1128-a022-480c-918e-16ba0abf844b",
+    "artist": "Annie Stegg",
+    "art": "https://cards.scryfall.io/art/front/2/0/2094f9b6-ce84-47d9-8819-81db14ba483f.webp?1783904424"
+  },
+  {
+    "set": "ecl",
+    "collector_number": "204",
+    "id": "bf708169-a307-494b-b8d8-baae53b2e2f2",
+    "name": "Abigale, Eloquent First-Year",
+    "illustration_id": "25791cc8-0fe0-45ba-83b6-38ef478f4ce6",
+    "oracle_id": "48a773d0-c433-4463-b50f-b6d4604a042c",
+    "artist": "Mark Zug",
+    "art": "https://cards.scryfall.io/art/front/b/f/bf708169-a307-494b-b8d8-baae53b2e2f2.webp?1783904418"
+  },
+  {
+    "set": "ecl",
+    "collector_number": "207",
+    "id": "013cefb7-a059-45c2-81b0-187f35aac4a2",
+    "name": "Bre of Clan Stoutarm",
+    "illustration_id": "7f157648-3040-473b-8733-1580a6ed41c3",
+    "oracle_id": "59384481-3ca0-49dd-b94f-d3680b336f1e",
+    "artist": "Jesper Ejsing",
+    "art": "https://cards.scryfall.io/art/front/0/1/013cefb7-a059-45c2-81b0-187f35aac4a2.webp?1783904415"
+  },
+  {
+    "set": "ecl",
+    "collector_number": "215",
+    "id": "568aa70a-6765-486a-bd37-5d38b16c46de",
+    "name": "Doran, Besieged by Time",
+    "illustration_id": "6b884e09-b506-4047-add5-c010d4e0af03",
+    "oracle_id": "dd35a377-0865-4b25-bd0f-aaead29a9f0e",
+    "artist": "Carl Critchlow",
+    "art": "https://cards.scryfall.io/art/front/5/6/568aa70a-6765-486a-bd37-5d38b16c46de.webp?1783904413"
+  },
+  {
+    "set": "ecl",
+    "collector_number": "229",
+    "id": "dfe7b8bf-c150-4be0-aef4-e8bb6f09787a",
+    "name": "High Perfect Morcant",
+    "illustration_id": "5bb4a437-f1c9-46ec-b7c1-caf9784f32c9",
+    "oracle_id": "dd27c5fa-4355-4e5c-8219-b74cfe209da0",
+    "artist": "Victor Adame Minguez",
+    "art": "https://cards.scryfall.io/art/front/d/f/dfe7b8bf-c150-4be0-aef4-e8bb6f09787a.webp?1783904407"
+  },
+  {
+    "set": "ecl",
+    "collector_number": "231",
+    "id": "c11cb0eb-819e-4905-ad95-e43618d3c81e",
+    "name": "Kirol, Attentive First-Year",
+    "illustration_id": "50f3725c-ceab-4e60-8a7b-831fa15f25b0",
+    "oracle_id": "3a272fa9-5f28-43a4-95de-10cb511f1b43",
+    "artist": "Evyn Fong",
+    "art": "https://cards.scryfall.io/art/front/c/1/c11cb0eb-819e-4905-ad95-e43618d3c81e.webp?1783904407"
+  },
+  {
+    "set": "ecl",
+    "collector_number": "232",
+    "id": "127a30a6-c25a-448a-a242-dc04f273a854",
+    "name": "Lluwen, Imperfect Naturalist",
+    "illustration_id": "cc37dde4-6eaf-475d-93aa-c8453cad3b4c",
+    "oracle_id": "81ff5764-72ce-4b9a-a14f-07413700d935",
+    "artist": "Evyn Fong",
+    "art": "https://cards.scryfall.io/art/front/1/2/127a30a6-c25a-448a-a242-dc04f273a854.webp?1783904408"
+  },
+  {
+    "set": "ecl",
+    "collector_number": "233",
+    "id": "c50f5408-5b5c-41dc-807e-136233403a09",
+    "name": "Maralen, Fae Ascendant",
+    "illustration_id": "e3436948-40ea-4efe-94ac-fba8733cc184",
+    "oracle_id": "114e1d2c-cefc-4e2a-922e-3b2ceed1871d",
+    "artist": "Steve Prescott",
+    "art": "https://cards.scryfall.io/art/front/c/5/c50f5408-5b5c-41dc-807e-136233403a09.webp?1783904406"
+  },
+  {
+    "set": "ecl",
+    "collector_number": "241",
+    "id": "11215561-bbcd-4564-a2e4-a1d77d177a1d",
+    "name": "Sanar, Innovative First-Year",
+    "illustration_id": "717444ea-a7c3-476d-b4bc-058dc3c04b77",
+    "oracle_id": "2676ba6d-e7a7-48cf-9c86-6e2a11f03096",
+    "artist": "Steven Belledin",
+    "art": "https://cards.scryfall.io/art/front/1/1/11215561-bbcd-4564-a2e4-a1d77d177a1d.webp?1783904403"
+  },
+  {
+    "set": "ecl",
+    "collector_number": "245",
+    "id": "6cb0f825-b75b-4f2a-803c-08142ca07e76",
+    "name": "Tam, Mindful First-Year",
+    "illustration_id": "b2218889-8803-4071-b341-ad83154640d0",
+    "oracle_id": "096a878e-cff0-430a-90b5-031ecb9bfe1b",
+    "artist": "Zoltan Boros",
+    "art": "https://cards.scryfall.io/art/front/6/c/6cb0f825-b75b-4f2a-803c-08142ca07e76.webp?1783904402"
+  },
+  {
+    "set": "ecl",
+    "collector_number": "285",
+    "id": "887002ae-794b-427c-9f98-e909b22313d9",
+    "name": "Brigid, Clachan's Heart // Brigid, Doun's Mind",
+    "illustration_id": "2dc35c68-884c-4260-b629-7ea802769aa1",
+    "oracle_id": "60fc89a1-cc6f-4a32-84c3-09abf7a4a1df",
+    "artist": "Jesper Ejsing",
+    "art": "https://cards.scryfall.io/art/front/8/8/887002ae-794b-427c-9f98-e909b22313d9.webp?1783904391"
+  },
+  {
+    "set": "ecl",
+    "collector_number": "286",
+    "id": "ec3c80c4-4935-455c-a14f-a0532b6a41a8",
+    "name": "Eirdu, Carrier of Dawn // Isilu, Carrier of Twilight",
+    "illustration_id": "6d3d26bd-c855-448b-b982-c1fd712d6c24",
+    "oracle_id": "36af3c2c-49d7-46ea-ab02-c254b332448e",
+    "artist": "Omar Rayyan",
+    "art": "https://cards.scryfall.io/art/front/e/c/ec3c80c4-4935-455c-a14f-a0532b6a41a8.webp?1783904389"
+  },
+  {
+    "set": "ecl",
+    "collector_number": "288",
+    "id": "62b5ab41-7a85-49aa-8669-8a09a09d02fa",
+    "name": "Sygg, Wanderwine Wisdom // Sygg, Wanderbrine Shield",
+    "illustration_id": "cbeb4691-a88a-4b5b-b869-c7c82531defb",
+    "oracle_id": "9cc91ac5-6f2b-4fc0-b810-cdc92eebe6de",
+    "artist": "Warren Mahy",
+    "art": "https://cards.scryfall.io/art/front/6/2/62b5ab41-7a85-49aa-8669-8a09a09d02fa.webp?1783904389"
+  },
+  {
+    "set": "ecl",
+    "collector_number": "289",
+    "id": "0f836c3b-d1fb-4b3b-9c14-cc9052be3a94",
+    "name": "Grub, Storied Matriarch // Grub, Notorious Auntie",
+    "illustration_id": "0ee9b6bc-12c6-4b18-a754-d9160e3bdf87",
+    "oracle_id": "180286e4-67fa-44d5-9e90-4a4e99c016a7",
+    "artist": "Zoltan Boros",
+    "art": "https://cards.scryfall.io/art/front/0/f/0f836c3b-d1fb-4b3b-9c14-cc9052be3a94.webp?1783904390"
+  },
+  {
+    "set": "ecl",
+    "collector_number": "290",
+    "id": "7110cae6-b0ed-4495-9f36-751ce25c9538",
+    "name": "Ashling, Rekindled // Ashling, Rimebound",
+    "illustration_id": "77d98f9e-9996-470a-b30e-c6b839d21fa4",
+    "oracle_id": "31fc5d8b-94bc-4688-8a84-f15800e717a8",
+    "artist": "Chuck Lukacs",
+    "art": "https://cards.scryfall.io/art/front/7/1/7110cae6-b0ed-4495-9f36-751ce25c9538.webp?1783904389"
+  },
+  {
+    "set": "ecl",
+    "collector_number": "291",
+    "id": "4086c9a8-f9bf-4359-a67a-9f7b45528ccf",
+    "name": "Trystan, Callous Cultivator // Trystan, Penitent Culler",
+    "illustration_id": "d7cdf370-0535-47b4-802c-b62301c5ca3f",
+    "oracle_id": "961d1128-a022-480c-918e-16ba0abf844b",
+    "artist": "Larry MacDougall",
+    "art": "https://cards.scryfall.io/art/front/4/0/4086c9a8-f9bf-4359-a67a-9f7b45528ccf.webp?1783904391"
+  },
+  {
+    "set": "ecl",
+    "collector_number": "334",
+    "id": "9f0a1644-58bb-4826-9832-0ffc372fac1e",
+    "name": "Doran, Besieged by Time",
+    "illustration_id": "cac5e71b-01ff-4bbb-847a-4c94c8a4653b",
+    "oracle_id": "dd35a377-0865-4b25-bd0f-aaead29a9f0e",
+    "artist": "Serena Malyon",
+    "art": "https://cards.scryfall.io/art/front/9/f/9f0a1644-58bb-4826-9832-0ffc372fac1e.webp?1783904370"
+  },
+  {
+    "set": "vow",
+    "collector_number": "21",
+    "id": "0ef240aa-2a88-4ec4-888a-918466372adb",
+    "name": "Katilda, Dawnhart Martyr // Katilda's Rising Dawn",
+    "illustration_id": "c3172660-2a41-4954-b97a-7e655120f308",
+    "oracle_id": "493b2820-c250-48bd-9f3c-e1b5639ee101",
+    "artist": "Manuel Castañón",
+    "art": "https://cards.scryfall.io/art/front/0/e/0ef240aa-2a88-4ec4-888a-918466372adb.webp?1783924922"
+  },
+  {
+    "set": "vow",
+    "collector_number": "65",
+    "id": "6b4529c3-8edb-4909-b910-806450a39d2e",
+    "name": "Jacob Hauken, Inspector // Hauken's Insight",
+    "illustration_id": "d35fb9ed-e72e-43bf-bad9-0dbb69aa8e50",
+    "oracle_id": "16d2a56a-7181-4ef3-866b-10dd8615d9e9",
+    "artist": "Aurore Folny",
+    "art": "https://cards.scryfall.io/art/front/6/b/6b4529c3-8edb-4909-b910-806450a39d2e.webp?1783924901"
+  },
+  {
+    "set": "vow",
+    "collector_number": "119",
+    "id": "946ca338-5f43-4cff-bd93-1b28449c5fdc",
+    "name": "Henrika Domnathi // Henrika, Infernal Seer",
+    "illustration_id": "9cf1aa41-22eb-4349-956e-5757a2798aaa",
+    "oracle_id": "0c0845c3-f4b5-444e-8f42-da0c7dbf2841",
+    "artist": "Billy Christian",
+    "art": "https://cards.scryfall.io/art/front/9/4/946ca338-5f43-4cff-bd93-1b28449c5fdc.webp?1783924867"
+  },
+  {
+    "set": "vow",
+    "collector_number": "235",
+    "id": "8c927707-abb5-4a9d-ac53-25df182d6e9b",
+    "name": "Dorothea, Vengeful Victim // Dorothea's Retribution",
+    "illustration_id": "8fd26894-b144-4e71-9c4e-9a6d9e665100",
+    "oracle_id": "2cef4171-8151-4ee9-83a7-bcb5116451bf",
+    "artist": "Marta Nael",
+    "art": "https://cards.scryfall.io/art/front/8/c/8c927707-abb5-4a9d-ac53-25df182d6e9b.webp?1783924799"
+  },
+  {
+    "set": "vow",
+    "collector_number": "236",
+    "id": "63ba8eef-b834-4031-b0a1-0f8505d53813",
+    "name": "Edgar, Charmed Groom // Edgar Markov's Coffin",
+    "illustration_id": "05057a6e-7167-4080-b670-4fffa46c22e6",
+    "oracle_id": "96cb97ca-4ce0-4d33-86fb-4db4ce1956be",
+    "artist": "Volkan Baǵa",
+    "art": "https://cards.scryfall.io/art/front/6/3/63ba8eef-b834-4031-b0a1-0f8505d53813.webp?1783924799"
+  },
+  {
+    "set": "vow",
+    "collector_number": "246",
+    "id": "f6c0fca5-b759-4543-95e2-8d712aae5281",
+    "name": "Runo Stromkirk // Krothuss, Lord of the Deep",
+    "illustration_id": "677cc45c-3056-4065-8425-3d36055977cd",
+    "oracle_id": "70d7d1a7-9d39-44ec-a4ea-a70ffa453d23",
+    "artist": "Matt Stewart",
+    "art": "https://cards.scryfall.io/art/front/f/6/f6c0fca5-b759-4543-95e2-8d712aae5281.webp?1783924792"
+  },
+  {
+    "set": "j25",
+    "collector_number": "30",
+    "id": "20ecadef-8aa3-4bca-8744-adbc809083c3",
+    "name": "Brigone, Soldier of Meletis",
+    "illustration_id": "e58c0bce-d462-466d-bac4-2026385da720",
+    "oracle_id": "f328dfb1-0737-478b-bd40-dfcb9a35e5a5",
+    "artist": "Daisuke Tatsuma",
+    "art": "https://cards.scryfall.io/art/front/2/0/20ecadef-8aa3-4bca-8744-adbc809083c3.webp?1783908862"
+  },
+  {
+    "set": "j25",
+    "collector_number": "31",
+    "id": "431258f5-705e-411d-b396-6992bc84d816",
+    "name": "Psemilla, Meletian Poet",
+    "illustration_id": "4eda4750-c6f8-4dbb-b33e-f884e158297e",
+    "oracle_id": "12712419-a2a9-483d-a65a-2b727ae404ae",
+    "artist": "KiKi",
+    "art": "https://cards.scryfall.io/art/front/4/3/431258f5-705e-411d-b396-6992bc84d816.webp?1783908861"
+  },
+  {
+    "set": "j25",
+    "collector_number": "32",
+    "id": "3cf1e9ab-343d-462c-a71e-e12b101aa0b4",
+    "name": "Qala, Ajani's Pridemate",
+    "illustration_id": "74dedb62-79ea-4335-bb49-c76a23179c61",
+    "oracle_id": "1fc1b0d7-7f15-4d00-bc8f-e06489afd425",
+    "artist": "Yoshiya",
+    "art": "https://cards.scryfall.io/art/front/3/c/3cf1e9ab-343d-462c-a71e-e12b101aa0b4.webp?1783908864"
+  },
+  {
+    "set": "j25",
+    "collector_number": "33",
+    "id": "aad65c60-b9e8-4a8f-92e8-3dff63232102",
+    "name": "Thurid, Mare of Destiny",
+    "illustration_id": "a26c3719-4a84-48f8-9cec-1641a41beae2",
+    "oracle_id": "0b96cd7a-2132-4ff2-9666-6e2fbd0a2160",
+    "artist": "Ishikawa Kenta",
+    "art": "https://cards.scryfall.io/art/front/a/a/aad65c60-b9e8-4a8f-92e8-3dff63232102.webp?1783908860"
+  },
+  {
+    "set": "j25",
+    "collector_number": "34",
+    "id": "f239682a-2b81-4f62-a474-60e8db343200",
+    "name": "Urdnan, Dromoka Warrior",
+    "illustration_id": "7f037da2-dcb4-4284-a5f7-dbffb939a169",
+    "oracle_id": "adc1f850-9217-4a90-8e6a-02ed226ef8df",
+    "artist": "Yakotakos",
+    "art": "https://cards.scryfall.io/art/front/f/2/f239682a-2b81-4f62-a474-60e8db343200.webp?1783908860"
+  },
+  {
+    "set": "j25",
+    "collector_number": "35",
+    "id": "8810b817-7349-468b-bcca-ba0843bbc852",
+    "name": "Cynette, Jelly Drover",
+    "illustration_id": "f32089fe-15a9-4729-b7da-d42774b72a90",
+    "oracle_id": "8170ddd6-c054-4851-bdc2-4d319b60ba41",
+    "artist": "Daisuke Tatsuma",
+    "art": "https://cards.scryfall.io/art/front/8/8/8810b817-7349-468b-bcca-ba0843bbc852.webp?1783908859"
+  },
+  {
+    "set": "j25",
+    "collector_number": "37",
+    "id": "7f8a6bfe-6033-4f6b-ab45-6b553f8b51a1",
+    "name": "Plagon, Lord of the Beach",
+    "illustration_id": "06dcb5fe-ef89-4ffd-866d-d3963c29ad5e",
+    "oracle_id": "1c95b7cf-be4d-4961-9073-3e39487492c8",
+    "artist": "GOSSAN",
+    "art": "https://cards.scryfall.io/art/front/7/f/7f8a6bfe-6033-4f6b-ab45-6b553f8b51a1.webp?1783908858"
+  },
+  {
+    "set": "j25",
+    "collector_number": "38",
+    "id": "63e806ee-3c32-48bf-97a1-160a74765e76",
+    "name": "Pol Jamaar, Illusionist",
+    "illustration_id": "d7f3dfd8-378f-40cc-abac-ddf33317cb9a",
+    "oracle_id": "2f200a14-7e5b-4b7c-a283-5cf9abb1f95d",
+    "artist": "Kuregure",
+    "art": "https://cards.scryfall.io/art/front/6/3/63e806ee-3c32-48bf-97a1-160a74765e76.webp?1783908859"
+  },
+  {
+    "set": "j25",
+    "collector_number": "39",
+    "id": "65b815a1-98d8-47b9-8d6b-b30e0a5f087c",
+    "name": "Taeko, the Patient Avalanche",
+    "illustration_id": "21e5a380-c7f1-4ca8-aef7-cd0c3faec595",
+    "oracle_id": "3d3eb043-8ce6-461a-b8bc-67f0ba6cd580",
+    "artist": "GOSSAN",
+    "art": "https://cards.scryfall.io/art/front/6/5/65b815a1-98d8-47b9-8d6b-b30e0a5f087c.webp?1783908859"
+  },
+  {
+    "set": "j25",
+    "collector_number": "41",
+    "id": "f9c9c0be-8c69-45e5-bdcb-e62ddb05e532",
+    "name": "Evereth, Viceroy of Plunder",
+    "illustration_id": "821ad6c5-90a5-41f6-bd50-5eec7cf594bb",
+    "oracle_id": "55b8c81b-f26b-4ae1-94ba-30b19e6a944e",
+    "artist": "Yuichi Murakami",
+    "art": "https://cards.scryfall.io/art/front/f/9/f9c9c0be-8c69-45e5-bdcb-e62ddb05e532.webp?1783908858"
+  },
+  {
+    "set": "j25",
+    "collector_number": "42",
+    "id": "ee5e47c2-7648-4218-b42c-ed9650e12914",
+    "name": "Fumulus, the Infestation",
+    "illustration_id": "ebf83360-5873-40a6-be79-320bb1a019a4",
+    "oracle_id": "c75f8365-71f1-415f-8bbc-9bacb8ddba0b",
+    "artist": "Takotto",
+    "art": "https://cards.scryfall.io/art/front/e/e/ee5e47c2-7648-4218-b42c-ed9650e12914.webp?1783908857"
+  },
+  {
+    "set": "j25",
+    "collector_number": "43",
+    "id": "743f4b46-c04d-4431-9510-bc84726d7fd2",
+    "name": "Nazar, the Velvet Fang",
+    "illustration_id": "70c2952a-6f05-4248-8f23-36785424fba7",
+    "oracle_id": "beeed1c5-2f51-4e40-87b9-9a6f810ee4cb",
+    "artist": "KiKi",
+    "art": "https://cards.scryfall.io/art/front/7/4/743f4b46-c04d-4431-9510-bc84726d7fd2.webp?1783908857"
+  },
+  {
+    "set": "j25",
+    "collector_number": "44",
+    "id": "02cf5079-9da8-470d-8eea-00d6aac68d04",
+    "name": "Ozox, the Clattering King",
+    "illustration_id": "893684aa-03c0-44a1-973f-c3bcce4b3966",
+    "oracle_id": "04e575d1-f843-4330-972f-e77b264073e0",
+    "artist": "Inuchiyo Meimaru",
+    "art": "https://cards.scryfall.io/art/front/0/2/02cf5079-9da8-470d-8eea-00d6aac68d04.webp?1783908856"
+  },
+  {
+    "set": "j25",
+    "collector_number": "46",
+    "id": "295658c4-7ab8-473d-abe1-0b6303b6850f",
+    "name": "Anep, Vizier of Hazoret",
+    "illustration_id": "8e6d62f0-fe26-4842-914c-b274e8d99b69",
+    "oracle_id": "0a73289f-0f0b-4316-be21-8edcbb08bd7c",
+    "artist": "Moopic",
+    "art": "https://cards.scryfall.io/art/front/2/9/295658c4-7ab8-473d-abe1-0b6303b6850f.webp?1783908856"
+  },
+  {
+    "set": "j25",
+    "collector_number": "47",
+    "id": "e793fae6-ca9a-49e7-b90d-fe7e9c72de0d",
+    "name": "Cleon, Merry Champion",
+    "illustration_id": "f4ac0b1a-c162-4d4c-b638-9b3d108c296e",
+    "oracle_id": "5e0e5060-2be0-476b-8108-c8c7cd76942f",
+    "artist": "Mebaru",
+    "art": "https://cards.scryfall.io/art/front/e/7/e793fae6-ca9a-49e7-b90d-fe7e9c72de0d.webp?1783908856"
+  },
+  {
+    "set": "j25",
+    "collector_number": "48",
+    "id": "226fc101-abcc-4ed4-8c0b-3677dc8d8f0a",
+    "name": "General Kreat, the Boltbringer",
+    "illustration_id": "794888ed-01e2-4619-a977-05091de26fa6",
+    "oracle_id": "da1c1c70-c2fa-4ba7-89fe-d9af3fb353b9",
+    "artist": "Takeuchi Moto",
+    "art": "https://cards.scryfall.io/art/front/2/2/226fc101-abcc-4ed4-8c0b-3677dc8d8f0a.webp?1783908856"
+  },
+  {
+    "set": "j25",
+    "collector_number": "49",
+    "id": "c80a88ae-f2f2-426a-88f3-76b5d598c25f",
+    "name": "Gornog, the Red Reaper",
+    "illustration_id": "58cd78c2-068d-438d-a098-f4ceaa8849c9",
+    "oracle_id": "adfd6c2d-a7f8-4f5c-bc31-d65c8150ed49",
+    "artist": "Ishikawa Kenta",
+    "art": "https://cards.scryfall.io/art/front/c/8/c80a88ae-f2f2-426a-88f3-76b5d598c25f.webp?1783908855"
+  },
+  {
+    "set": "j25",
+    "collector_number": "50",
+    "id": "2ba70366-b6ae-423a-a8d8-29d2b8afd939",
+    "name": "Ivora, Insatiable Heir",
+    "illustration_id": "9048a513-1c28-4f30-849c-8ff0d8b98305",
+    "oracle_id": "d847542b-7522-43ec-91b0-f0aba5d7dddd",
+    "artist": "Canata Katana",
+    "art": "https://cards.scryfall.io/art/front/2/b/2ba70366-b6ae-423a-a8d8-29d2b8afd939.webp?1783908854"
+  },
+  {
+    "set": "j25",
+    "collector_number": "51",
+    "id": "01789cb2-a93d-4197-a40a-612423635125",
+    "name": "Braulios of Pheres Band",
+    "illustration_id": "ae43d519-8a9c-47b9-b291-f4ed251d65fb",
+    "oracle_id": "70e247e5-6ca4-458c-9519-d19b400955f6",
+    "artist": "Takeuchi Moto",
+    "art": "https://cards.scryfall.io/art/front/0/1/01789cb2-a93d-4197-a40a-612423635125.webp?1783908856"
+  },
+  {
+    "set": "j25",
+    "collector_number": "52",
+    "id": "5a3dfd71-9ec0-4842-b99d-c1833679f0c5",
+    "name": "Dionus, Elvish Archdruid",
+    "illustration_id": "3b1d5813-f129-4956-bf26-847fe30e6628",
+    "oracle_id": "d5e5cf55-eb9e-4f01-9056-791215411b27",
+    "artist": "BODAX",
+    "art": "https://cards.scryfall.io/art/front/5/a/5a3dfd71-9ec0-4842-b99d-c1833679f0c5.webp?1783908855"
+  },
+  {
+    "set": "j25",
+    "collector_number": "55",
+    "id": "9c442742-902c-49ae-813e-38a21ff8a78f",
+    "name": "Slinza, the Spiked Stampede",
+    "illustration_id": "42b2db01-8ea3-450f-8f8a-ef193f003f3e",
+    "oracle_id": "8bed095d-1538-4c80-b147-3ec308a8acb1",
+    "artist": "Ishikawa Kenta",
+    "art": "https://cards.scryfall.io/art/front/9/c/9c442742-902c-49ae-813e-38a21ff8a78f.webp?1783908854"
+  },
+  {
+    "set": "j25",
+    "collector_number": "56",
+    "id": "1b794170-4ffd-4628-ba5a-b9293bb364dc",
+    "name": "Sutina, Speaker of the Tajuru",
+    "illustration_id": "91636d1b-cb92-4f42-b05a-4bdd04ae0eab",
+    "oracle_id": "91f410c5-4313-462f-8d21-da63988d919f",
+    "artist": "Canata Katana",
+    "art": "https://cards.scryfall.io/art/front/1/b/1b794170-4ffd-4628-ba5a-b9293bb364dc.webp?1783908852"
+  },
+  {
+    "set": "frc",
+    "collector_number": "3",
+    "id": "727511d8-be1a-4c2e-92f6-5cc9d67a2b0c",
+    "name": "Omnath, Locus of the Void",
+    "illustration_id": "a0d63eec-c6d4-49f1-ac12-08bb2d6ea162",
+    "oracle_id": "579225b5-50e2-4891-8871-0bf6dbc07e33",
+    "artist": "Arif Wijaya",
+    "art": "https://cards.scryfall.io/art/front/7/2/727511d8-be1a-4c2e-92f6-5cc9d67a2b0c.webp?1789644395"
+  },
+  {
+    "set": "frc",
+    "collector_number": "4",
+    "id": "b0db02cb-d029-46d5-9df2-dee980047758",
+    "name": "Dack Fayden, Helping Hand",
+    "illustration_id": "9b840c1e-d081-4174-aca3-1b6416a587cc",
+    "oracle_id": "3b21abb0-9a58-4e62-9650-4b04ce2bfb12",
+    "artist": "Josiah \"Jo\" Cameron",
+    "art": "https://cards.scryfall.io/art/front/b/0/b0db02cb-d029-46d5-9df2-dee980047758.webp?1789644199"
+  },
+  {
+    "set": "frc",
+    "collector_number": "5",
+    "id": "a022d35a-9d24-4818-9ff3-a522cfcb178e",
+    "name": "Ob Nixilis, the Ascended",
+    "illustration_id": "ca205c53-13c7-4e5f-ac4a-a6df8b84790f",
+    "oracle_id": "3a49b518-61c8-4dea-8008-c5edf8384581",
+    "artist": "Caroline Gariba",
+    "art": "https://cards.scryfall.io/art/front/a/0/a022d35a-9d24-4818-9ff3-a522cfcb178e.webp?1789644205"
+  },
+  {
+    "set": "frc",
+    "collector_number": "7",
+    "id": "ff65f46b-0f82-49b8-93b9-7ac0243ce941",
+    "name": "Avacyn, Angel of Horror",
+    "illustration_id": "224ad083-80de-490b-88e1-6e8369dc6ea7",
+    "oracle_id": "4af61d45-7114-4eb4-a905-9e03caf87454",
+    "artist": "Pauline Voss",
+    "art": "https://cards.scryfall.io/art/front/f/f/ff65f46b-0f82-49b8-93b9-7ac0243ce941.webp?1789644252"
+  },
+  {
+    "set": "frc",
+    "collector_number": "9",
+    "id": "0de6353b-5c19-40f7-951a-2b600db21846",
+    "name": "Venser, Fervent Forger",
+    "illustration_id": "6caf2e32-1ad0-4c60-9468-b2b6666b38af",
+    "oracle_id": "9b1ae6d8-0cf3-4a67-9241-37f4bc5ddbdd",
+    "artist": "Borja Pindado",
+    "art": "https://cards.scryfall.io/art/front/0/d/0de6353b-5c19-40f7-951a-2b600db21846.webp?1790242646"
+  },
+  {
+    "set": "frc",
+    "collector_number": "10",
+    "id": "0ad0e168-ac5c-4e1b-83f2-0488067a58d7",
+    "name": "Niv-Mizzet, Ghost Counsel",
+    "illustration_id": "4356a2ac-a988-44a8-8db3-40c2897e7e61",
+    "oracle_id": "a5350327-e84c-44b6-8359-87882e521048",
+    "artist": "Brian Valeza",
+    "art": "https://cards.scryfall.io/art/front/0/a/0ad0e168-ac5c-4e1b-83f2-0488067a58d7.webp?1789644348"
+  },
+  {
+    "set": "frc",
+    "collector_number": "11",
+    "id": "0d52b0fd-60a4-4e90-bc4a-3200493779d3",
+    "name": "Tamiyo, Upriser Crowned",
+    "illustration_id": "170b6b00-50e2-4f49-90b8-20b78074ad04",
+    "oracle_id": "8e0f2e26-1e14-422a-aafe-e1da38ab10a3",
+    "artist": "Johannes Voss",
+    "art": "https://cards.scryfall.io/art/front/0/d/0d52b0fd-60a4-4e90-bc4a-3200493779d3.webp?1789644358"
+  },
+  {
+    "set": "frc",
+    "collector_number": "12",
+    "id": "d9e9d9a8-86c2-4e58-b818-466247725259",
+    "name": "The Ur-Sphinx",
+    "illustration_id": "42d8574a-b77b-43c0-a4bd-6e174c3da35e",
+    "oracle_id": "4a3fdb8e-4699-4bd9-84e6-3cc7fea0e1ef",
+    "artist": "Alexandre Honoré",
+    "art": "https://cards.scryfall.io/art/front/d/9/d9e9d9a8-86c2-4e58-b818-466247725259.webp?1789644369"
+  },
+  {
+    "set": "frc",
+    "collector_number": "14",
+    "id": "f4ff6bf9-89a9-4c2a-84a2-d4ceb7168adf",
+    "name": "Ginger, Queen of Sweets",
+    "illustration_id": "de74df36-05e1-4b70-9d0f-d924e4264c68",
+    "oracle_id": "5ea93956-085d-409b-bd95-dd669fa69eeb",
+    "artist": "Arif Wijaya",
+    "art": "https://cards.scryfall.io/art/front/f/4/f4ff6bf9-89a9-4c2a-84a2-d4ceb7168adf.webp?1790343341"
+  },
+  {
+    "set": "frc",
+    "collector_number": "15",
+    "id": "60d05210-c2b1-4248-a470-e0f8123d33f8",
+    "name": "Memnarch, the Warden",
+    "illustration_id": "7c74a3ac-11bf-4259-9152-d58d6d4875da",
+    "oracle_id": "f2630b02-fb48-4167-8a47-8284f7d4c484",
+    "artist": "Gaboleps",
+    "art": "https://cards.scryfall.io/art/front/6/0/60d05210-c2b1-4248-a470-e0f8123d33f8.webp?1789644424"
+  },
+  {
+    "set": "mid",
+    "collector_number": "109",
+    "id": "0f6e668d-2502-4e82-b4c2-ef34c9afa27e",
+    "name": "Jerren, Corrupted Bishop // Ormendahl, the Corrupter",
+    "illustration_id": "7594c125-1522-4b06-9db4-b069225eb8e5",
+    "oracle_id": "20d0df30-013c-47c0-b70b-d628d427d30b",
+    "artist": "Yongjae Choi",
+    "art": "https://cards.scryfall.io/art/front/0/f/0f6e668d-2502-4e82-b4c2-ef34c9afa27e.webp?1783925620"
+  },
+  {
+    "set": "mid",
+    "collector_number": "217",
+    "id": "35cf2d72-931f-47b1-a1b4-916f0383551a",
+    "name": "Dennick, Pious Apprentice // Dennick, Pious Apparition",
+    "illustration_id": "7e42efd5-d676-4847-b513-8ec2e2b752fb",
+    "oracle_id": "45802eb2-6848-416c-95e0-c1c1ea0620d0",
+    "artist": "Chris Rallis",
+    "art": "https://cards.scryfall.io/art/front/3/5/35cf2d72-931f-47b1-a1b4-916f0383551a.webp?1783925570"
+  },
+  {
+    "set": "mid",
+    "collector_number": "233",
+    "id": "788288f6-7944-48f4-91b0-f452e209c9ce",
+    "name": "Ludevic, Necrogenius // Olag, Ludevic's Hubris",
+    "illustration_id": "938b739f-4538-4ac6-b062-86eaec386b76",
+    "oracle_id": "f6f684f6-0c8a-4676-ba4e-d3e064293128",
+    "artist": "Ryan Pancoast",
+    "art": "https://cards.scryfall.io/art/front/7/8/788288f6-7944-48f4-91b0-f452e209c9ce.webp?1783925561"
+  },
+  {
+    "set": "mid",
+    "collector_number": "246",
+    "id": "f953fad3-0cd1-48aa-8ed9-d7d2e293e6e2",
+    "name": "Tovolar, Dire Overlord // Tovolar, the Midnight Scourge",
+    "illustration_id": "cda4953b-7217-4b73-bea0-077a5ae53460",
+    "oracle_id": "45d49831-548a-4a0e-9a18-9f7397913895",
+    "artist": "Chris Rahn",
+    "art": "https://cards.scryfall.io/art/front/f/9/f953fad3-0cd1-48aa-8ed9-d7d2e293e6e2.webp?1783925557"
+  },
+  {
+    "set": "dsk",
+    "collector_number": "351",
+    "id": "42e3837d-0481-42cd-a7da-56b7e5cb1b7e",
+    "name": "The Wandering Rescuer",
+    "illustration_id": "9a87b1cf-6792-4e4c-96e0-c115d8293459",
+    "oracle_id": "b8ef65df-f8e7-44e3-9864-9c127232a2b6",
+    "artist": "Vance Kelly",
+    "art": "https://cards.scryfall.io/art/front/4/2/42e3837d-0481-42cd-a7da-56b7e5cb1b7e.webp?1783909399"
+  },
+  {
+    "set": "dsk",
+    "collector_number": "352",
+    "id": "9ee79357-2488-41a1-8f8c-dfcb77206f8a",
+    "name": "Valgavoth, Terror Eater",
+    "illustration_id": "136ad302-37e5-4219-b7ee-67903aed45ca",
+    "oracle_id": "cae3ec72-436d-4086-9dcb-17b3d92ad5c4",
+    "artist": "Pig Hands",
+    "art": "https://cards.scryfall.io/art/front/9/e/9ee79357-2488-41a1-8f8c-dfcb77206f8a.webp?1783909399"
+  },
+  {
+    "set": "dsk",
+    "collector_number": "353",
+    "id": "1c6f8dd7-6ec8-44b5-8827-192f255c4211",
+    "name": "Tyvar, the Pummeler",
+    "illustration_id": "4d76aaf9-bd89-43c8-9063-9765a68410fb",
+    "oracle_id": "5a242eab-204c-4411-860f-c0f3582a8f38",
+    "artist": "Richard Luong",
+    "art": "https://cards.scryfall.io/art/front/1/c/1c6f8dd7-6ec8-44b5-8827-192f255c4211.webp?1783909399"
+  },
+  {
+    "set": "dsk",
+    "collector_number": "355",
+    "id": "bb6f4e4e-8c3c-4860-bc9e-cbce44bcdc23",
+    "name": "Niko, Light of Hope",
+    "illustration_id": "c1925c95-3e8c-4f4c-9470-beecd205711e",
+    "oracle_id": "f153e369-1d5b-4d8b-a2f6-d93b849cabb5",
+    "artist": "Vance Kelly",
+    "art": "https://cards.scryfall.io/art/front/b/b/bb6f4e4e-8c3c-4860-bc9e-cbce44bcdc23.webp?1783909399"
+  },
+  {
+    "set": "dsk",
+    "collector_number": "356",
+    "id": "cafe5755-88b0-4fee-8596-4232844f60fc",
+    "name": "Toby, Beastie Befriender",
+    "illustration_id": "68b9d4be-1d70-4d34-a590-bd2bd173349b",
+    "oracle_id": "b4c27c89-fa50-4cf0-bf37-039732d16fef",
+    "artist": "Ashley Mackenzie",
+    "art": "https://cards.scryfall.io/art/front/c/a/cafe5755-88b0-4fee-8596-4232844f60fc.webp?1783909398"
+  },
+  {
+    "set": "dsk",
+    "collector_number": "357",
+    "id": "3130a342-3c98-4c69-975b-a958ccddfe37",
+    "name": "The Mindskinner",
+    "illustration_id": "5fe24f60-17ad-4de5-bbac-5cf0a8155135",
+    "oracle_id": "2e3ec514-fc9e-4964-a493-2a6cc9e63630",
+    "artist": "Goñi Montes",
+    "art": "https://cards.scryfall.io/art/front/3/1/3130a342-3c98-4c69-975b-a958ccddfe37.webp?1783909397"
+  },
+  {
+    "set": "dsk",
+    "collector_number": "358",
+    "id": "bf256f95-d184-4ea9-9039-fc64f461d9b3",
+    "name": "Kona, Rescue Beastie",
+    "illustration_id": "f6885173-8a67-44d8-af13-928fb6d4cb03",
+    "oracle_id": "76372327-41ec-4516-abff-3b612e073629",
+    "artist": "Sam Wolfe Connelly",
+    "art": "https://cards.scryfall.io/art/front/b/f/bf256f95-d184-4ea9-9039-fc64f461d9b3.webp?1783909397"
+  },
+  {
+    "set": "dsk",
+    "collector_number": "359",
+    "id": "594df270-02d0-438b-a758-c32d71e8d4ff",
+    "name": "The Jolly Balloon Man",
+    "illustration_id": "5c062d3d-20d6-46c8-9d77-bdff49f5b947",
+    "oracle_id": "82ea519f-0e14-43d3-bf46-a1c5352e9600",
+    "artist": "Richard Luong",
+    "art": "https://cards.scryfall.io/art/front/5/9/594df270-02d0-438b-a758-c32d71e8d4ff.webp?1783909398"
+  },
+  {
+    "set": "dsk",
+    "collector_number": "360",
+    "id": "f6424845-7e9b-4514-93aa-1cf6c45f634c",
+    "name": "Marina Vendrell",
+    "illustration_id": "25347199-739f-42dd-ac57-6722c64f7279",
+    "oracle_id": "5aafc6c3-14f2-45b1-bd5b-c27760d791dd",
+    "artist": "Jack Hughes",
+    "art": "https://cards.scryfall.io/art/front/f/6/f6424845-7e9b-4514-93aa-1cf6c45f634c.webp?1783909398"
+  },
+  {
+    "set": "dsk",
+    "collector_number": "361",
+    "id": "44aa4f0c-7b2b-44cc-a59f-95f276b25898",
+    "name": "Nashi, Searcher in the Dark",
+    "illustration_id": "91fdf3b2-0388-4f9e-8fd6-0ff79885b59f",
+    "oracle_id": "ade8fc6f-efaa-4a24-96d8-99ef5026cd74",
+    "artist": "Ashley Mackenzie",
+    "art": "https://cards.scryfall.io/art/front/4/4/44aa4f0c-7b2b-44cc-a59f-95f276b25898.webp?1783909396"
+  }
+]
