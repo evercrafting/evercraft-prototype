@@ -116,7 +116,8 @@ async function run(browser,device){
 
     await page.goto(base+"#/list/onlymodal");
     await check(0,2);
-    await page.getByRole("button",{name:"Add Cards",exact:true}).tap();
+    await page.getByRole("button",{name:"Decklist options",exact:true}).tap();
+    await page.getByRole("button",{name:"Advanced Search",exact:true}).tap();
     const adder=page.getByRole("dialog",{name:"Add cards"});
     await adder.getByRole("searchbox").fill("Test Tactics");
     await adder.getByRole("button",{name:"Inspect "+modalFixture.name,exact:true}).tap();
