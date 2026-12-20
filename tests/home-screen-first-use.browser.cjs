@@ -63,7 +63,8 @@ async function main() {
       assert(await input.evaluate(element => element === document.activeElement));
       await page.getByRole("button", { name: "Import Deck", exact: true }).tap();
       await page.waitForURL(/#\/list\/i/);
-      await page.getByRole("button", { name: "Add Cards", exact: true }).tap();
+      await page.getByRole("button",{name:"Decklist options",exact:true}).tap();
+    await page.getByRole("button",{name:"Advanced Search",exact:true}).tap();
       const adder=page.getByRole("dialog", { name: "Add cards" });
       await adder.getByRole("searchbox").fill("Swamp");
       await adder.locator('[data-addpick="swamp"]').waitFor();
