@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 22b621e865a50f2a365660dc07523f395e264329
+          ref: 2ec6ed11d6d31b166545be601874e3ea2048b90e
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -31,8 +31,8 @@ jobs:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "22b621e865a50f2a365660dc07523f395e264329"
-          test "$(git rev-parse HEAD^{tree})" = "0c347e0244ad89484d069476aba336899614f24b"
+          test "$(git rev-parse HEAD)" = "2ec6ed11d6d31b166545be601874e3ea2048b90e"
+          test "$(git rev-parse HEAD^{tree})" = "0363bf4e9b7499555a1a35dff4795345cf44caac"
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/tonal-proof/node_modules/playwright"
           export EVERCRAFT_PNGJS="$RUNNER_TEMP/tonal-proof/node_modules/pngjs"
           export EVERCRAFT_STABILITY_SHOTS="$RUNNER_TEMP/tonal-shots"
