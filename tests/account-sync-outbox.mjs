@@ -4,7 +4,7 @@ import {createAccountOutbox,openAccountOutbox} from '../account-sync/outbox.mjs'
 const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const a=id(1),b=id(2),d=id(3);
 const r1='1'.repeat(64),r2='2'.repeat(64),r9='9'.repeat(64);
-const intent=name=>({kind:'save',snapshot:{name,notes:null,prefs:{},organization:{},details:{},versions:[],cards:[{name:'Plains',qty:30}]}});
+const intent=(name,deckId=d)=>({kind:'save',snapshot:{name,notes:null,prefs:{},organization:{},details:{},versions:[],cards:[{deck_id:deckId,board:'main',name:'Plains',qty:30,commander:false,printing_id:null,finish:null,set_code:null,collector_number:null,tags:[],role_add:[],role_remove:[],marks:[]}]}});
 function fixture(send) {
   const records=new Map();let n=10;
   let session={subject:a,generation:1};
@@ -81,8 +81,8 @@ test('invalid account, stale base and unsupported raw storage inputs are rejecte
 
 test('startup and reconnect enumerate only currently verified account pending entries',async()=>{
   const sent=[];const f=fixture(async input=>{sent.push(input);return applied(input);});
-  const x=f.create();await x.enqueue(d,null,intent('account A'));await x.enqueue(id(4),null,intent('another A deck'));
-  f.setSession({subject:b,generation:2});await x.enqueue(id(5),null,intent('account B'));
+  const x=f.create();await x.enqueue(d,null,intent('account A'));await x.enqueue(id(4),null,intent('another A deck',id(4)));
+  f.setSession({subject:b,generation:2});await x.enqueue(id(5),null,intent('account B',id(5)));
   assert.deepEqual((await x.flushAll()).results.map(r=>r.deckId),[id(5)]);
   assert.ok((await f.storage.read(a,d)).pending);
   f.setSession({subject:a,generation:3});

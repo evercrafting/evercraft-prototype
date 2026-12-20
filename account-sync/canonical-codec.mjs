@@ -71,8 +71,8 @@ function canonicalVersion(v,deckId){
     ![v.tier_label,v.craft_label].every(textOrNull))fail('Invalid canonical history');
   return plain(v);
 }
-function validateContent(content,deckId){
-  if(!exact(content,['name','notes','prefs','organization','details','cards','versions'])||
+export function validateCanonicalContent(content,deckId){
+  if(!uuid(deckId)||!exact(content,['name','notes','prefs','organization','details','cards','versions'])||
     typeof content.name!=='string'||!content.name.trim()||content.name.length>300||!textOrNull(content.notes)||
     !record(content.prefs)||!record(content.organization)||!Array.isArray(content.cards)||content.cards.length>500||
     !Array.isArray(content.versions)||content.versions.length>200)fail('Invalid or oversized account deck');
@@ -88,7 +88,7 @@ export function contentFromAccountSnapshot(snapshot,deckId){
   if(!uuid(deckId)||!exact(snapshot,['deck','cards','versions','revision'])||!revision(snapshot.revision)||
     !exact(snapshot.deck,keys)||snapshot.deck.id!==deckId)fail('Invalid account snapshot scope');
   const {name,notes,prefs,organization,account_sync_details}=snapshot.deck;
-  return validateContent({name,notes,prefs,organization,details:account_sync_details,cards:snapshot.cards,versions:snapshot.versions},deckId);
+  return validateCanonicalContent({name,notes,prefs,organization,details:account_sync_details,cards:snapshot.cards,versions:snapshot.versions},deckId);
 }
 // Project only main-board cards into the native editor. Keep a separate exact
 // canonical snapshot for save: side/maybe boards and hosted-only fields must
@@ -177,6 +177,6 @@ export function contentFromNativeDeck({deckId,deck,priorSnapshot=null,resolveCar
     prefs.protected=[...new Set([...(prefs.protected??[]).filter(name=>!previousMain.has(name)&&![...nameBySlug.values()].includes(name)),
       ...deck.protect.map(s=>nameBySlug.get(s))])];
   }
-  return validateContent({name:deck.name,notes:prior.notes,prefs,organization:prior.organization,
+  return validateCanonicalContent({name:deck.name,notes:prior.notes,prefs,organization:prior.organization,
     details:{version:1,native},cards:rows,versions:[...prior.versions,...appendVersions]},deckId);
 }

@@ -1,6 +1,7 @@
 // Offline account sync queue, isolated from the existing device-local deck
 // library. This module does not send anything until a verified session + an
 // idempotent, revision-aware canonical writer are supplied by the caller.
+import {validateCanonicalContent} from './canonical-codec.mjs';
 const uuid = x => typeof x === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x);
 const rev = x => x === null || (typeof x === 'string' && /^[a-f0-9]{64}$/.test(x));
 const object = x => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -11,7 +12,7 @@ function checkedSession(value) {
   if (!uuid(value?.subject) || !Number.isSafeInteger(value.generation) || value.generation < 0) throw Error('Verified account required');
   return {subject:value.subject,generation:value.generation};
 }
-function checkedIntent(intent) {
+function checkedIntent(intent,deckId) {
   // Never accept a whole localStorage export. The versioned canonical deck
   // codec (not this transport) must populate only approved deck fields.
   if (!object(intent) || !['save','delete','restore'].includes(intent.kind) ||
@@ -27,7 +28,7 @@ function checkedIntent(intent) {
   } else if (intent.kind === 'delete') {
     if (Object.keys(intent).length !== 1) throw Error('Invalid delete intent');
   } else if (Object.keys(intent).length!==3 || !uuid(intent.sourceDeckId) || !rev(intent.restoreRevision) || intent.restoreRevision === null || Object.hasOwn(intent,'snapshot')) throw Error('Invalid restore revision');
-  return clone(intent);
+  return intent.kind==='save'?{kind:'save',snapshot:validateCanonicalContent(intent.snapshot,deckId)}:clone(intent);
 }
 function mutation(id,base,intent) {
   if (!uuid(id) || !rev(base)) throw Error('Invalid mutation revision');
@@ -109,13 +110,17 @@ export function createAccountOutbox({storage,currentSession,send,newId=()=>crypt
   async function enqueue(deckId,baseRevision,intent) {
     const s=capture(); validKey(s.subject,deckId);
     if(!rev(baseRevision))throw Error('Invalid base revision');
-    const payload=checkedIntent(intent);
+    const payload=checkedIntent(intent,deckId);
     if(payload.kind==='restore' && (baseRevision!==null || payload.sourceDeckId===deckId) || payload.kind==='delete' && baseRevision===null) throw Error('Invalid recovery target or deletion revision');
     const record=await storage.change(s.subject,deckId,old=>{
       fence(s);
       const row=old??initial(s.subject,deckId,baseRevision);
       if (row.revision !== baseRevision) throw Error('Deck revision changed; review the latest copy');
       if (row.conflict) throw Error('Resolve deck conflict before saving');
+      if (row.lastApplied?.intent?.kind === 'delete' || row.remoteTombstone)
+        throw Error('Deleted account deck must be recovered as a new private copy');
+      if (row.remoteKnown && row.revision === null && !row.pending)
+        throw Error('Read the complete account deck before editing');
       if (row.pending) {
         if (row.pending.intent.kind === 'restore' || payload.kind === 'restore' || row.pending.intent.kind === 'delete' || row.next?.kind === 'delete')
           throw Error('Wait for deletion receipt before restoring');
@@ -154,6 +159,10 @@ export function createAccountOutbox({storage,currentSession,send,newId=()=>crypt
         // deleted deck or replace a newer remote revision.
         current.conflict={revision:receipt.revision};
       } else {
+        // Keep the last accepted intent alongside the receipt until a fresh
+        // canonical snapshot arrives. Otherwise a successful save followed
+        // by loss of connectivity would expose the previous cached content.
+        current.lastApplied={revision:receipt.revision,intent:clone(pending.intent)};
         current.revision=receipt.revision;
         current.pending=current.next?mutation(newId(),receipt.revision,current.next):null;
         current.next=null;

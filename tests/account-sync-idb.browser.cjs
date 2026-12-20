@@ -4,10 +4,10 @@ const {readFileSync}=require('node:fs');
 const {resolve}=require('node:path');
 const assert=require('node:assert/strict');
 const {chromium,webkit}=require('playwright');
-const moduleBytes=readFileSync(resolve(__dirname,'../account-sync/outbox.mjs'));
+const modules=new Map(['outbox','canonical-codec','account-library'].map(name=>['/'+name+'.mjs',readFileSync(resolve(__dirname,'../account-sync/'+name+'.mjs'))]));
 const server=http.createServer((req,res)=>{
   const path=new URL(req.url,'http://127.0.0.1').pathname;
-  if(path==='/outbox.mjs'){res.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-store'});res.end(moduleBytes);}
+  if(modules.has(path)){res.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-store'});res.end(modules.get(path));}
   else if(path==='/'){res.writeHead(200,{'Content-Type':'text/html'});res.end('<!doctype html><title>Isolated account sync IDB</title>');}
   else {res.writeHead(404);res.end();}
 });
@@ -56,6 +56,42 @@ const server=http.createServer((req,res)=>{
       return {status,row};
     });
     assert.equal(ack.status.state,'synced');assert.equal(ack.row.pending,null);assert.equal(ack.row.revision,'2'.repeat(64));
-    console.log('PASS persistent IDB: offline write, reload, second tab, account isolation, transaction rollback, acknowledgement');
+    // This uses the same physical IDB record as the queue; confirm the
+    // durable library survives a closed connection and another tab.
+    await page.evaluate(async()=>{
+      const {openAccountOutbox,createAccountOutbox}=await import('/outbox.mjs');
+      const {createAccountLibrary}=await import('/account-library.mjs');
+      const {contentFromAccountSnapshot}=await import('/canonical-codec.mjs');
+      const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+      const subject=id(1),deckId=id(4),scope={subject,generation:1};
+      const ts='2026-12-20T08:00:00Z';
+      const snapshot={deck:{id:deckId,name:'cloud fixture',created_at:ts,updated_at:ts,notes:'private',prefs:{},organization:{},account_sync_details:{},visibility:'private',discover:false,friends:false},cards:[],versions:[],revision:'1'.repeat(64)};
+      const storage=await openAccountOutbox(indexedDB);
+      const reader={readDeck:async()=>({...scope,deckId,snapshot})};
+      const lib=createAccountLibrary({enabled:true,storage,reader,currentScope:()=>scope});
+      const q=createAccountOutbox({storage,currentSession:()=>scope,send:async input=>({subject,deckId,mutationId:input.mutation.id,status:'applied',revision:'2'.repeat(64)})});
+      const remote=await lib.refreshDeck(deckId);
+      if(remote.content.name!=='cloud fixture')throw Error('failed remote persistence');
+      await q.enqueue(deckId,remote.revision,{kind:'save',snapshot:{...contentFromAccountSnapshot(snapshot,deckId),name:'offline accepted'}});
+      if((await q.flush(deckId)).state!=='synced')throw Error('ack missing');
+      storage.close();
+    });
+    await page.reload();
+    const libProof=await other.evaluate(async()=>{
+      const {openAccountOutbox}=await import('/outbox.mjs');
+      const {createAccountLibrary}=await import('/account-library.mjs');
+      const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+      const storage=await openAccountOutbox(indexedDB);
+      let scope={subject:id(1),generation:1};
+      const lib=createAccountLibrary({enabled:true,storage,currentScope:()=>scope,reader:{readDeck:async()=>({...scope,deckId:id(4),snapshot:null})}});
+      const restored=await lib.getCached(id(4));
+      await lib.refreshDeck(id(4));const unavailable=await lib.getCached(id(4));
+      scope={subject:id(2),generation:2};const other=await lib.listCached();
+      scope=null;let denied=false;try{await lib.getCached(id(4));}catch{denied=true;}
+      storage.close();
+      return {name:restored.content.name,revision:restored.revision,state:restored.state,unavailable:unavailable.content.name,other:other.decks.length,denied};
+    });
+    assert.deepEqual(libProof,{name:'offline accepted',revision:'2'.repeat(64),state:'synced-awaiting-read',unavailable:'offline accepted',other:0,denied:true});
+    console.log('PASS persistent IDB: offline write, reload, second tab, account isolation, transaction rollback, acknowledgement and cached library');
   } finally {await browser?.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;server.close();});
