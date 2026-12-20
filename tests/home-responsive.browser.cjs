@@ -25,7 +25,7 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
   });
   const page=await context.newPage();page.setDefaultTimeout(18000);
   const errors=[];page.on("pageerror",error=>errors.push(error.message));
-  await page.goto(host.base+"#/list/gisa");await page.getByRole("button",{name:"Add Cards",exact:true}).waitFor();
+  await page.goto(host.base+"#/list/gisa");await page.getByRole("button",{name:"Decklist options",exact:true}).waitFor();
   await page.evaluate(()=>{
    const state=JSON.parse(localStorage.ec5),template=state.decks.gisa;
    for(let i=0;i<4;i++){const id="home-responsive-"+i;state.decks[id]={...template,id,kind:"personal",name:i===3?"An exceptionally long commander deck title that must remain completely readable":"Home fixture "+i,opened:Date.now()+i,created:i+1,runs:[]};}

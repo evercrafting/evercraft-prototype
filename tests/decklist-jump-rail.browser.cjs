@@ -40,7 +40,8 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
     throw error;
    });
    assert.equal(await current().getAttribute("data-jump"),"Commander");
-   assert(await p.getByText("Jump to section",{exact:true}).isVisible());
+   assert.equal(await rail.getAttribute("aria-labelledby"),"decklist-jump-label");
+   assert.equal(await p.locator("#decklist-jump-label").textContent(),"Jump to section");
    const measurements=()=>bar.evaluate(node=>{
     const rail=node.querySelector(".jump"),button=node.querySelector(".decklist-options");
     const r=rail.getBoundingClientRect(),b=button.getBoundingClientRect();
@@ -78,7 +79,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
    assert.equal(treatment[0],"rgb(28, 30, 33)");
    assert.equal(treatment[1],"1px");
    assert(!treatment[2]||treatment[2]==="none");
-   assert(parseFloat(treatment[3])>=13);
+   assert(await bar.locator(".decklist-jump-label").evaluate(n=>n.getBoundingClientRect().height<=1),"No extra category label row");
    const groups=await rail.locator("button[data-jump]").evaluateAll(nodes=>nodes.map(n=>n.dataset.jump));
    const artifact=rail.locator('[data-jump="Artifact"]');await press(artifact);
    await p.waitForFunction(()=>window.qaJumps.length>0);
