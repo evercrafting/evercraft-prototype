@@ -8,6 +8,9 @@ const origin='https://evercrafting.github.io',prefix='/evercraft-prototype/',hom
 const worker='https://evercraft-owner-social.evercraft-app.workers.dev';
 const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.woff2':'font/woff2','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp'};
 async function verify(device,engine,options){
+ // Test both supported origins across the two mobile engines; requests remain fully intercepted.
+ const origin=device==='iPhone 13'?'https://joinevercraft.com':'https://evercrafting.github.io';
+ const prefix=device==='iPhone 13'?'/':'/evercraft-prototype/',home=origin+prefix;
  const root=process.cwd(),browser=await engine.launch(options);
  try{
  const ctx=await browser.newContext({...devices[device],serviceWorkers:'block',timezoneId:'UTC'});
