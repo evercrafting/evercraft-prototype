@@ -1,3 +1,7 @@
+## Shared visual consistency — Playtest & deck sheet controls (draft)
+
+- Both Chromium and WebKit before/after actual route previews passed on 320/390/667/1440 in workflow 50688058674. The original Playtest action and deck export/copy/share/motion suites passed using isolated fixture access; no real account or deck mutation. Existing card geometry, selected card outlines, destructive grouping, read-only export preview and share behavior preserved. The draft is stacked on the populated-controls candidate; reconcile exact current main after that candidate releases. Exact product checks and protected release/live verification remain pending.
+
 ## Commander artwork — DFT 399 printed-frame correction (candidate)
 
 - Confirmed production defect on main `76a554ac`: DFT 399 Mu Yanling, Wind Rider Aetherdrift showcase crop `sha256 4799a06dbaa5c8a66cc2b1ec137173ebe9e362c1cedfd7b13cafd061d572aa63` still listed `clean: true` and bound by DFT/399 `7fe19f52` and DFT/409 `8327b4b6`. Native inspection of the served Scryfall crop shows the printed showcase diagonal frame on the left edge. Live Pages `commander-artwork-rights.json` / `commander-artwork.json` matched that main (`18e5a1b2…` / `dfc530bf…`).
