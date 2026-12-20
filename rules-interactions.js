@@ -514,6 +514,38 @@
       title:"Normally, a tapped creature cannot be declared as a blocker",
       detail:"A creature must be untapped when blockers are declared. If an already declared blocker becomes tapped afterward, tapping alone doesn't remove it from combat. Card effects may explicitly produce a different situation.",
       citations:["509.1a","506.4"]};
+    if(/^(?:when can (?:i|you|they) cast (?:an? |my |a )?instants?|can (?:i|you|they) cast (?:an? |my |a )?instants? (?:on someone else's turn|on my opponent's turn|during my opponent's turn|on an opponent's turn))$/.test(q))return {
+      title:"You can cast an instant whenever you have priority",
+      detail:"Normally you can cast an instant from your hand on any player's turn when you have priority, including in response to a spell or ability. Check any card-specific restrictions, alternate permissions and costs.",
+      citations:["117.1a","304.1","101.2"]};
+    if(/^(?:can (?:i|you|they) cast (?:a |my |the )?sorcery (?:in response|on (?:my |an )?opponent's turn|at instant speed)|when can (?:i|you|they) cast (?:a |my |the )?sorcery)$/.test(q))return {
+      title:"Normally, only during your main phase with an empty stack",
+      detail:"A sorcery from your hand normally requires your own main phase, an empty stack, and priority. Flash or a specific instruction can permit different timing; another effect may restrict it.",
+      citations:["307.1","117.1a","702.8a","101.2"]};
+    if(/^(?:does lifelink (?:trigger|use the stack|trigger on damage)|can (?:i|you|they) respond to lifelink|is lifelink a triggered ability)$/.test(q))return {
+      title:"Lifelink is not a triggered ability",
+      detail:"Life is gained as part of the damage being dealt, not in a separate stack object. If damage is prevented or no damage is dealt, that prevented damage does not cause lifelink life gain. A separate ability that triggers on life gain can go on the stack.",
+      citations:["702.15a","702.15b","120.3f","120.8","603.2"]};
+    if(/^(?:when can (?:i|you|they) activate (?:a |my |the )?planeswalker's? (?:loyalty )?abilit(?:y|ies)|can (?:i|you|they) activate (?:a |my |the )?planeswalker's? (?:loyalty )?abilit(?:y|ies) (?:in response|on (?:my |an )?opponent's turn|at instant speed)|can (?:i|you|they) activate (?:a |the )?loyalty ability (?:in response|at instant speed))$/.test(q))return {
+      title:"Ordinarily, loyalty abilities are main-phase actions",
+      detail:"You normally need priority during your main phase with an empty stack, and no loyalty ability of that permanent may already have been activated by any player this turn. An explicit effect can change timing or the number of activations.",
+      citations:["606.2","606.3"]};
+    if(/^(?:can (?:i|you|they) respond to the legend rule|does the legend rule use the stack|can (?:i|you|they) sacrifice (?:a |one )?legendary permanent in response to the legend rule)$/.test(q))return {
+      title:"No — the legend rule does not use the stack",
+      detail:"When you control two or more legendary permanents with the same name, choose one to keep at the next state-based action check. The rest go to their owners' graveyards simultaneously. No player can respond to that check. A legal sacrifice outlet can only be activated at a separate permitted time.",
+      citations:["704.5j","704.3","117.5"]};
+    if(/^(?:can (?:i|you|they) respond to (?:my |an )?opponent drawing (?:a |the )?card (?:for their turn|in their draw step)|can (?:i|you|they) respond to (?:the |my |your )?draw step draw|does (?:the |my |your )?draw for turn use the stack)$/.test(q))return {
+      title:"The regular draw-step draw does not use the stack",
+      detail:"The active player draws their regular card as a turn-based action before receiving priority during their draw step. Players can act when they receive priority afterward, or in the preceding upkeep when they have priority. Abilities that trigger from drawing are separate.",
+      citations:["504.1","504.2","503.1","603.3"]};
+    if(/^(?:if (?:i|you) (?:blink|flicker) (?:my|your|the) commander,? can (?:i|you) (?:put|move) it (?:in|into|to) the command zone|can (?:i|you) (?:put|move) (?:my|your|the) commander (?:in|into|to) the command zone (?:during|while) (?:an? |the )?(?:blink|flicker) (?:spell|effect) resolves)$/.test(q))return {
+      title:"It depends on whether it is still exiled at the next check",
+      detail:"If a resolving effect exiles and immediately returns the commander without an intervening state-based action check, its owner cannot move it to the command zone between those instructions. If the effect leaves it in exile until a later time, the owner may choose the command zone at the next state-based action check while it is still there.",
+      citations:["903.9a","704.3","704.4","117.2e"]};
+    if(/^(?:do (?:i|you|they) get (?:my|your|their) mana back (?:if|when) (?:my|your|their) spell is countered|if (?:my|your) spell is countered,? do (?:i|you) get (?:my|your) mana back|are (?:costs|mana costs) refunded when a spell is countered)$/.test(q))return {
+      title:"No — paid costs are not refunded",
+      detail:"Countering a spell removes it from the stack without resolving its effects. You do not get back the mana or other costs you paid to cast it. An unrelated effect may grant mana or resources separately.",
+      citations:["701.6a","701.6b"]};
     return null;
   }
   // A reviewed two-card interaction must match both identities and their

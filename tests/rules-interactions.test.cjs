@@ -510,3 +510,19 @@ test("basic land intrinsic mana, reviewed complete reminder and companion instru
  assert(!cardOverviewIntent("What does Forest do?",[forest,swords]));
  assert(guidesFor("Does this mana ability use the stack?",snapshot).every(guide=>guide.choices.every(([label,detail])=>!label.includes("artifact spell")&&!detail.includes("artifact spell"))));
 });
+
+test("everyday timing and lifecycle questions state bounded rule facts and abstain from unmodeled card scenarios",()=>{
+ const {directRulesQuestion}=require("../rules-interactions");
+ const cases=[
+  ["Can I cast an instant on my opponent's turn?","You can cast an instant whenever you have priority"],
+  ["Can I cast a sorcery in response?","Normally, only during your main phase with an empty stack"],
+  ["Does lifelink use the stack?","Lifelink is not a triggered ability"],
+  ["Can I activate a planeswalker's loyalty ability at instant speed?","Ordinarily, loyalty abilities are main-phase actions"],
+  ["Can I respond to the legend rule?","No — the legend rule does not use the stack"],
+  ["Does the draw for turn use the stack?","The regular draw-step draw does not use the stack"],
+  ["If I blink my commander, can I move it to the command zone?","It depends on whether it is still exiled at the next check"],
+  ["If my spell is countered, do I get my mana back?","No — paid costs are not refunded"]
+ ];
+ for(const [q,title] of cases){const actual=directRulesQuestion(q,snapshot);assert.equal(actual?.title,title,q);for(const n of actual.citations)assert(snapshot.rules.some(r=>r[0]===n),n)}
+ for(const q of ["Can I cast a sorcery in response with Gandalf the White?","Can I respond to the legend rule with Stifle?","Does Sol Ring trigger lifelink?","Can I activate a planeswalker's loyalty ability with an Oath in play?"])assert.equal(directRulesQuestion(q,snapshot),null,q);
+});

@@ -269,6 +269,22 @@ const cards=[sol,counter,negate,gandalf,adeline,procession,verdict,mondrak,bears
    assert.equal(await p.locator(".forge-card-explanation").count(),1);
    assert.match(await p.locator(".forge-card-explanation").innerText(),/Counter target noncreature spell/);
    assert.deepEqual(await p.locator(".rchip-n").allTextContents(),["Sol Ring","Negate"]);
+   const genericBefore={namedReads,idReads,rulingReads};
+   for(const [q,title] of [
+    ["Can I cast an instant on my opponent's turn?","You can cast an instant whenever you have priority"],
+    ["Can I cast a sorcery in response?","Normally, only during your main phase with an empty stack"],
+    ["Does lifelink use the stack?","Lifelink is not a triggered ability"],
+    ["Can I activate a planeswalker's loyalty ability at instant speed?","Ordinarily, loyalty abilities are main-phase actions"],
+    ["Can I respond to the legend rule?","No — the legend rule does not use the stack"],
+    ["Does the draw for turn use the stack?","The regular draw-step draw does not use the stack"],
+    ["If I blink my commander, can I move it to the command zone?","It depends on whether it is still exiled at the next check"],
+    ["If my spell is countered, do I get my mana back?","No — paid costs are not refunded"]
+   ]){
+    await ask(q);await p.getByText(title,{exact:true}).waitFor();
+    assert.equal(await p.getByRole("link",{name:"Wizards Comprehensive Rules"}).count(),1);
+    assert.equal(await p.locator(".forge-stack-steps").count(),0);
+   }
+   assert.deepEqual({namedReads,idReads,rulingReads},genericBefore);
    assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.ec5).stack),original);
    assert.equal(await p.locator("main").evaluate(el=>el.scrollWidth-el.clientWidth),0);
    assert.deepEqual(errors,[]);
