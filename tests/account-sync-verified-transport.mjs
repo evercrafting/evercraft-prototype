@@ -39,3 +39,29 @@ test('wrong scope/receipt and HTTP failure do not acknowledge or auto-retry',asy
   let attempts=0;const f=fixture({transport:async()=>{attempts++;return new Response(null,{status:429});}});
   await assert.rejects(f.send(input),e=>e.status===429);assert.equal(attempts,1);
 });
+
+test('preferences share the same device transport but use a separate strict envelope',async()=>{
+  const preferences={target:3,noInfinite:false,budget:20};
+  const prefInput={session:scope,mutation:{id:id(8),baseRevision:null,preferences},isCurrent:()=>true};
+  const answer={subject:scope.subject,mutationId:id(8),status:'applied',revision:'3'.repeat(64)};
+  const calls=[];
+  const f=fixture({transport:async(...args)=>{calls.push(args);return Response.json(answer);}});
+  assert.deepEqual(await f.send.preferences(prefInput),answer);
+  assert.equal(calls[0][0].href,'https://account.example/account/decks/mutate');
+  assert.deepEqual(JSON.parse(calls[0][1].body),{subject:scope.subject,mutationId:id(8),baseRevision:null,preferences});
+  assert.equal(calls[0][1].headers['X-EverCraft-Device'],device.device);
+  for(const bad of [{...preferences,owner:'x'},{...preferences,budget:10},{...preferences,target:'3'}])
+    await assert.rejects(f.send.preferences({...prefInput,mutation:{...prefInput.mutation,preferences:bad}}));
+  assert.equal(calls.length,1);
+  await assert.rejects(fixture({enabled:false}).send.preferences(prefInput));
+  for(const invalid of [{...answer,subject:id(99)},{...answer,deckId:id(2)},{...answer,revision:null}])
+    await assert.rejects(fixture({transport:async()=>Response.json(invalid)}).send.preferences(prefInput));
+});
+test('preference acknowledgement is fenced on device/account changes; a null conflict is explicit',async()=>{
+  const request={session:scope,isCurrent:()=>true,mutation:{id:id(8),baseRevision:'a'.repeat(64),preferences:{target:4,noInfinite:true,budget:null}}};
+  const reply={subject:scope.subject,mutationId:id(8),revision:null,status:'conflict'};
+  assert.deepEqual(await fixture({transport:async()=>Response.json(reply)}).send.preferences(request),reply);
+  let finish;const f=fixture({transport:()=>new Promise(resolve=>finish=resolve)});
+  const sending=f.send.preferences(request);await Promise.resolve();f.switchScope({...scope,generation:3});
+  finish(Response.json(reply));await assert.rejects(sending);
+});

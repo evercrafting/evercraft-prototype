@@ -1,3 +1,9 @@
+## 2026-12-20 16:10 UTC — authenticated recommendation preference transport (draft only)
+
+- Prior exact candidate `632157398b9d29498f0db1922ccc258031d430a4` passed 88/88 Node and actual Chromium/WebKit classic Library and device IndexedDB conflict proof (50647414587 / 156281046457).
+- New strict account recommendation preference read and separate mutation envelope reuse the established verified actor/device transport and current-session fences. Defaults are virtual until explicitly written. Target bracket, infinite-combo exclusion and per-card budget only; no device setting, guest profile, provider identity, Social privacy or notification copying. No fake deck ID. Immutable intent/receipt validation and logout/switch races covered. No settings UI/storage changes yet and no ordinary bootstrap activation.
+- Local 91/91 Node PASS. Exact-head CI pending. Next: durable account-specific preference storage/outbox, existing verified profile projection and classic/hosted settings UI, offline/reconnect and authenticated cross-device integration, native Google/Discord linked-account verification and protected release. Preserve release, rollback, and existing consent safeguards.
+
 ## 2026-12-20 16:00 UTC — explicit atomic cross-device conflict recovery (draft only)
 
 - Previous exact candidate `8595c9fb7c5a8e25c0e431ad675a5031487b0e2a` passed 83/83 Node and real Chromium/WebKit classic Account settings consent (50645727448 / 156275770176). This successor stays on existing draft #688, no ordinary account bootstrap activation.

@@ -3,6 +3,7 @@
 // A broker receipt identifies its actual verified actor, even for an empty
 // or unavailable deck. No account identifier is accepted in request params.
 import {contentFromAccountSnapshot} from './canonical-codec.mjs';
+import {validPreferenceRead} from './preference-contract.mjs';
 const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(x);
 const exact=(v,keys)=>!!v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
 const date=x=>typeof x==='string'&&Number.isFinite(Date.parse(x));
@@ -90,5 +91,11 @@ export function createVerifiedDeckReader({enabled=false,action,currentScope}){
     fence(scope);
     return {...scope,...structuredClone(page)};
   }
-  return {listPage,readDeck,listDeleted,listHistory};
+  async function readPreferences(){
+    const scope=capture();
+    const data=await request(scope,'accountDecks.preferences',{});
+    if(!validPreferenceRead(data))throw unavailable();
+    fence(scope);return {...scope,...structuredClone(data)};
+  }
+  return {listPage,readDeck,listDeleted,listHistory,readPreferences};
 }

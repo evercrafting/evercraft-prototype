@@ -60,3 +60,16 @@ test('only verified explicit tombstones enter deletion protocol; history is exac
   await assert.rejects(setup({deckId:deck,versions:[history[1],history[0]],next:null}).reader.listHistory(deck));
   await assert.rejects(setup({deckId:deck,versions:[{...history[0],snapshot:{notes:'secret'}}],next:null}).reader.listHistory(deck));
 });
+
+test('preferences use verified owner receipt and strict defaults; no guest or device settings',async()=>{
+  const data={revision:null,preferences:{target:4,noInfinite:true,budget:null}};
+  const f=setup(data);assert.deepEqual(await f.reader.readPreferences(),{...scope,...data});
+  assert.deepEqual(f.calls,[['accountDecks.preferences',{}]]);
+  const saved={revision:'b'.repeat(64),preferences:{target:2,noInfinite:false,budget:5}};
+  assert.deepEqual(await setup(saved).reader.readPreferences(),{...scope,...saved});
+  for(const bad of [null,{...data,preferences:{...data.preferences,target:3}},{...saved,preferences:{...saved.preferences,device:'x'}},
+    {...saved,preferences:{...saved.preferences,budget:10}},{...saved,revision:'x'}])
+    await assert.rejects(setup(bad).reader.readPreferences());
+  let finish;const a=setup(null,{action:()=>new Promise(r=>finish=r)});
+  const pending=a.reader.readPreferences();a.switchTo({...scope,generation:2});finish({subject,data});await assert.rejects(pending);
+});
