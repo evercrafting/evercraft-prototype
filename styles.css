@@ -6614,3 +6614,46 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
   .ec2-upgrades .up-swaps>.up-swap .up-impact dt{font-size:12px}
   .ec2-upgrades .up-swaps>.up-swap .up-impact dd{font-size:16px}
 }
+
+
+/* EverCraft 2.0 · Deck Overview. The existing commander art, full-card
+   fallback, saved analysis dial, cover picker, card viewer and credits remain. */
+.deck-overview .lay-in{--overview-inset:clamp(12px,3vw,24px)}
+.deck-overview .overview-facts{gap:6px 12px;margin-top:10px}
+.deck-overview .overview-actions{margin-top:12px}
+.deck-overview .overview-snapshot{
+  margin-top:10px;padding:12px;border-radius:15px;background:var(--bg2)
+}
+.deck-overview .overview-snapshot h2{font-size:18px;font-weight:670}
+.deck-overview .overview-snapshot .overview-key-stats{gap:6px}
+.deck-overview .overview-snapshot .overview-key-stats>div{
+  padding:8px 6px;border:1px solid var(--line);border-radius:10px;background:rgba(var(--bg-rgb),.7)
+}
+.deck-overview .overview-key-stats dd{font-size:clamp(19px,5vw,28px);font-weight:670;line-height:1.12}
+.deck-overview .overview-key-stats dt{font-size:11px;font-weight:550}
+.deck-overview .overview-curve-content{border-radius:11px;background:rgba(var(--bg-rgb),.55)}
+.deck-overview .overview-role-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:start}
+.deck-overview .overview-role-grid>.overview-role-metric{
+  border:1px solid var(--line);background:rgba(var(--bg-rgb),.65);border-radius:10px;min-width:0
+}
+.deck-overview .overview-role-grid>.overview-role-metric>summary{padding:8px;min-height:48px}
+.deck-overview .overview-role-grid>.overview-role-metric[open]{grid-column:1/-1}
+.deck-overview .overview-details>.sec{padding-top:14px}
+@media(min-width:650px){
+  body.chrome #app:has(>main.deck-overview){max-width:min(100%,1120px)}
+  .deck-overview .lay:not(:has(.lay-art[data-overview-full-card])) .lay-in{
+    display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);
+    gap:6px 18px;align-items:start;padding-inline:var(--overview-inset)
+  }
+  .deck-overview .lay:not(:has(.lay-art[data-overview-full-card])) .lay-in>*{grid-column:1;min-width:0}
+  .deck-overview .lay:not(:has(.lay-art[data-overview-full-card])) .lay-in>.overview-lower{
+    grid-column:2;grid-row:1/span 10;align-self:start;margin-top:0
+  }
+  .deck-overview .lay:not(:has(.lay-art[data-overview-full-card])) .overview-identity{display:grid;gap:5px;margin-top:8px}
+  .deck-overview .lay:not(:has(.lay-art[data-overview-full-card])) .overview-identity>:is(.eyebrow,.by){margin:0}
+  .deck-overview .lay:not(:has(.lay-art[data-overview-full-card])) .overview-facts{margin-top:2px}
+  .deck-overview .lay:not(:has(.lay-art[data-overview-full-card])) .overview-ratings{margin-top:4px}
+  .deck-overview .overview-details{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:12px;padding-inline:var(--overview-inset,16px)}
+  .deck-overview .overview-details>.sec{padding-inline:8px}
+  .deck-overview .overview-details>.sec:first-child{grid-column:1/-1}
+}
