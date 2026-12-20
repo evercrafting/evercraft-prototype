@@ -1,58 +1,68 @@
-name: Strict Analysis WebKit actual activation scroll diagnostic
+name: Exact Playtest and deck sheet product proof
 on:
   push:
     branches: [qa/visual-consistency-library]
 permissions:
   contents: read
 jobs:
-  observed:
+  controls:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 16
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - surface: baseline
-            ref: efdf7c00e9a62a45cdb656c7b0836652355aa9d5
-          - surface: candidate
-            ref: 145dec4114eb0fdd5ab5b585764eb727d22ad92a
-          - surface: live
-            ref: 145dec4114eb0fdd5ab5b585764eb727d22ad92a
+        engine: [chromium, webkit]
+        surface: [playtest, export]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.ref }}
+          ref: 5012cad23f7bac5d6eec4a5d9c728a3786b61a7c
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: |
-          npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1
-          "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps webkit
-      - name: Strict original assertion including activation and frame telemetry
+      - name: Install pinned browser
         env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Exact product source and shared controls
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
           SURFACE: ${{ matrix.surface }}
-          EVERCRAFT_TEST_URL: https://joinevercraft.com/
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "5012cad23f7bac5d6eec4a5d9c728a3786b61a7c"
+          test "$(git rev-parse HEAD^{tree})" = "9748311e02d7139f59fa0834f99f36fe38b9de5b"
+          node scripts/update-shell-integrity.cjs --check
+          node --test tests/legacy-design-ratchet.test.cjs tests/shell-assets.test.cjs tests/installed-shell-index-integrity.test.cjs tests/discovery-worlds.test.cjs
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
+          export EC_PLAYTEST_DECK_SHEET_SHOTS="$RUNNER_TEMP/exact-shots"
+          timeout -k 10s 300s node tests/shared-playtest-deck-sheets.browser.cjs
+      - name: Original full route regression (strict isolated loopback)
+        if: always()
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+          SURFACE: ${{ matrix.surface }}
         run: |
           set -euo pipefail
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          if test "$SURFACE" = live; then
-            node --input-type=module <<'NODE'
-          import fs from "node:fs";import crypto from "node:crypto";import assert from "node:assert/strict";
-          const h=b=>crypto.createHash("sha256").update(b).digest("hex");
-          for(const p of ["index.html","styles.css","app.js","sw.js"]){const r=await fetch(new URL(p+"?ec_scroll_diagnostic=145dec4114eb0fdd5ab5b585764eb727d22ad92a",process.env.EVERCRAFT_TEST_URL));assert(r.ok);assert.equal(h(Buffer.from(await r.arrayBuffer())),h(fs.readFileSync(p)),p)}
+          if test "$SURFACE" = playtest; then
+            timeout -k 10s 250s node tests/playtest-actions.browser.cjs
+          else
+            node <<'NODE'
+          const fs=require('node:fs');
+          const s=fs.readFileSync('tests/export-confirmation.browser.cjs','utf8');
+          const copy=s.replace('await localDenyProxy()','await localDenyProxy(host.base)').replace('{...deny.proxy,bypass:"127.0.0.1,localhost"}','deny.proxy');
+          if(copy===s)throw Error('Explicit loopback proxy correction did not apply');
+          fs.writeFileSync('tests/export-confirmation.qa.cjs',copy);
           NODE
+            timeout -k 10s 300s node tests/export-confirmation.qa.cjs
           fi
-          node <<'NODE'
-          const fs=require("node:fs");let s=fs.readFileSync("tests/analysis-composition-polish.browser.cjs","utf8");s=s.replace('for(const engine of [chromium,webkit])','for(const engine of [webkit])');
-          if(process.env.SURFACE==="live"){s=s.replace('const host=await serveHomeScreen(()=>process.cwd());','const host={base:process.env.EVERCRAFT_TEST_URL,close:async()=>{}};');const g='await ctx.route(u=>u.origin===new URL(host.base).origin,r=>{const u=new URL(r.request().url()),root=process.cwd(),file=require("node:path").resolve(root,u.pathname.slice(new URL(host.base).pathname.length)||"index.html");return r.request().method()==="GET"&&file.startsWith(root+require("node:path").sep)&&fs.existsSync(file)&&fs.statSync(file).isFile()?r.continue():r.abort()});';s=s.replace('await useLocalLibrary(ctx,"Composition QA");','await useLocalLibrary(ctx,"Composition QA");'+g);s='const fs=require("node:fs");\n'+s}
-          const insert=(a,b)=>{if(s.split(a).length!==2)throw Error("Missing "+a);s=s.replace(a,a+"\n"+b)};
-          insert('const dashboard=page.locator("main.analysis-screen");',`await page.evaluate(()=>{window.ecDiag=[];window.ecSample=phase=>{const e=document.querySelector("main.analysis-screen"),r=e?.querySelector('[data-a="composition-open"][data-metric="1"]');let rect=r?.getBoundingClientRect();window.ecDiag.push({phase,top:e?.scrollTop,sh:e?.scrollHeight,ch:e?.clientHeight,role:rect&&[rect.top,rect.bottom],active:document.activeElement?.className,vh:visualViewport?.height,vtop:visualViewport?.offsetTop});};for(const n of ["pointerdown","click","focusin"]){document.addEventListener(n,e=>{const a=e.target.closest?.('[data-a="composition-open"],[aria-label="Close breakdown"]');if(a)window.ecSample(n+":"+a.getAttribute("data-a")+":"+a.getAttribute("data-metric"))},true)}window.ecSample("pre-measure")});`);
-          insert('const position=await dashboard.evaluate(el=>el.scrollTop);','await page.evaluate(()=>window.ecSample("measured"));');
-          insert('await role.click();','await page.evaluate(()=>window.ecSample("after-role-click"));');
-          s=s.replace('await sheet.waitFor();','await sheet.waitFor();await page.evaluate(()=>window.ecSample("sheet-open"));');
-          
-          insert('await sheet.getByRole("button",{name:"Close breakdown"}).click();', 'await page.evaluate(()=>window.ecSample("after-close"));const observed=await dashboard.evaluate(e=>e.scrollTop);await page.evaluate(async()=>{for(let i=0;i<12;i++){await new Promise(r=>requestAnimationFrame(r));window.ecSample("after-close-frame-"+i)}await new Promise(r=>setTimeout(r,250));window.ecSample("after-close-250ms")});console.log("STRICT_SCROLL_DIAGNOSTIC",JSON.stringify({position,observed,frames:await page.evaluate(()=>window.ecDiag)}));assert.equal(observed,position,"original exact dashboard scroll assertion");');
-          fs.writeFileSync("tests/analysis-scroll-observed.qa.cjs",s);
-          NODE
-          timeout -k 10s 180s node tests/analysis-scroll-observed.qa.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-${{ matrix.engine }}-${{ matrix.surface }}
+          path: ${{ runner.temp }}/exact-shots
+          if-no-files-found: warn
