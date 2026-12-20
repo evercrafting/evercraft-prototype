@@ -1,7 +1,7 @@
 // Regression: prototype #696 saves bracket: null (and engine gcCount: null) on a manual
 // Analyze while the Commander policy is not published. The Library/Home deck tile printed
 // run.bracket directly, so the tile read "null Bracket". The tile must never print a
-// non-integer bracket, must keep showing a saved integer bracket exactly as before, and
+// non-integer bracket, must keep showing a saved integer bracket with label-first copy, and
 // must not invent a bracket number. #696's policy gating (null bracket while unverified)
 // is intentionally left unchanged.
 const assert = require("node:assert/strict");
@@ -63,10 +63,10 @@ test("Library tile omits the bracket pill for undefined or non-integer bracket v
   }
 });
 
-test("Library tile still shows a saved integer bracket exactly as before", () => {
+test("Library tile shows the same saved integer bracket with label-first copy", () => {
   for (const bracket of [1, 2, 3, 4, 5]) {
     const m = meta(tile(manual({ bracket })));
-    assert.match(m, new RegExp('<span class="chip"><b class="n">' + bracket + '</b> Bracket</span><span class="chip"><b class="n">78\\.7</b> EverCraft Score</span>'));
+    assert.match(m, new RegExp('<span class="chip">Bracket <b class="n">' + bracket + '</b></span><span class="chip"><b class="n">78\\.7</b> EverCraft Score</span>'));
   }
 });
 
