@@ -1,3 +1,9 @@
+## EverCraft 2.0 — Decklist quick-add and Settings branding (candidate)
+
+- Scope: inline bounded card-name search, exact-printing draft quick-add and shared preview; preserve advanced Add Cards, Find in Deck, scanner, explicit Save, legality, singleton, protection, Undo and existing navigation. Category rail scrolls with header; filter remains a 44px centered target. Keep artist and rights caption visible in compact header information. Settings About shows runtime digest prefix, release date and copy-only sanitized diagnostics. Legal document body is unchanged; Pages privacy uses the current red mark.
+- Branch `work/deck-editor-quick-add-settings`. Existing navigation owner retains shared navigation and broader presentation; do not modify storage/auth/analysis/artwork or release paths. Local JavaScript syntax, regenerated exact shell pins, and 187 passing of 188 Node tests (one existing skip) at current base. Browser test fixture added to the existing home-screen suite; local launch unavailable (Chromium executable missing), so exact candidate Chromium/WebKit, previous artifact rollback, protected release and public readback are still required. No live completion claimed. Update date metadata if release crosses a CT calendar day.
+- Hosted legal, sign-in and header branding is a separate protected hosted change. No legal policy wording or link destination changes in this slice.
+
 ## EverCraft 2.0 — navigation slice 1: retain Library context (#677)
 
 - Owner assigned native navigation and comprehensive visual modernization. Keep existing Explore cinematic shortcut overlay (owner clarification), existing identity/art/branding and animated EverCraft Score fire; do not redesign data/rules or reopen deferred Social/Collections. Coordinate with Dot/Magi/recovery through Release Desk #44.

@@ -73,22 +73,22 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
    await p.waitForFunction(()=>window.qaJumps.length>0);
    assert.equal((await p.evaluate(()=>window.qaJumps.at(-1)))[1],reduce?"instant":"smooth");
    await p.waitForFunction(()=>{
-    const a=document.getElementById("sec-Artifact").getBoundingClientRect(),r=document.getElementById("decklist-jumpbar").getBoundingClientRect();
-    return Math.abs(a.top-r.bottom)<10&&document.querySelector('#jump [aria-current="true"]')?.dataset.jump==="Artifact";
+    const a=document.getElementById("sec-Artifact").getBoundingClientRect(),r=document.getElementById("listmain").getBoundingClientRect();
+    return Math.abs(a.top-r.top)<10&&document.querySelector('#jump [aria-current="true"]')?.dataset.jump==="Artifact";
    });
    assert.equal(await current().getAttribute("data-jump"),"Artifact");
    const bounds=await bar.evaluate(node=>{
     const edge=node.getBoundingClientRect(),outer=node.closest("main").getBoundingClientRect();
     return [edge.top,edge.bottom,outer.top,outer.bottom];
    });
-   assert(bounds[0]>=bounds[2]-1&&bounds[1]<bounds[3],"jump bar remains accessible during long scroll");
+   assert(bounds[1]<=bounds[2]+1,"top category rail scrolls out of view during long scroll");
    // Several deliberate taps in succession must end at the latest target.
    await rail.evaluate(el=>{
     for(const key of ["Creature","Artifact","Land"])el.querySelector('[data-jump="'+key+'"]').click();
    });
    await p.waitForFunction(()=>{
-    const a=document.getElementById("sec-Land").getBoundingClientRect(),r=document.getElementById("decklist-jumpbar").getBoundingClientRect();
-    return Math.abs(a.top-r.bottom)<10&&document.querySelector('#jump [aria-current="true"]')?.dataset.jump==="Land";
+    const a=document.getElementById("sec-Land").getBoundingClientRect(),r=document.getElementById("listmain").getBoundingClientRect();
+    return Math.abs(a.top-r.top)<10&&document.querySelector('#jump [aria-current="true"]')?.dataset.jump==="Land";
    });
    // Exercise real scroll tracking immediately after interrupting a category jump.
    await list.evaluate(el=>{
@@ -111,12 +111,12 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
    assert(visible[1].trim().length>0,"count stays present");
    assert.equal(await rail.locator('[aria-current="true"]').count(),1);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-   if(width<=700)assert(await bar.evaluate(node=>{
-    const back=node.querySelector("#decklist-return"), options=node.querySelector(".decklist-options");
-    const box=options.getBoundingClientRect();
-    return !back.hidden&&back.getBoundingClientRect().top>=node.getBoundingClientRect().bottom&&
-      document.elementFromPoint(box.left+box.width/2,box.top+box.height/2)?.closest("button")===options;
-   }),"scroll-to-top must not overlap the existing filter controls");
+   await list.evaluate(el=>{el.scrollTop=0});
+   await p.waitForFunction(()=>document.querySelector('#jump [aria-current="true"]')?.dataset.jump==="Commander");
+   assert(await bar.evaluate(node=>{
+    const options=node.querySelector(".decklist-options"),box=options.getBoundingClientRect();
+    return getComputedStyle(node).position==="relative"&&document.elementFromPoint(box.left+box.width/2,box.top+box.height/2)?.closest("button")===options;
+   }),"the top category rail never overlaps the filter");
    await press(bar.getByRole("button",{name:"Decklist options"}));
    const dialog=p.getByRole("dialog");await dialog.getByRole("heading",{name:"Decklist options"}).waitFor();
    await press(dialog.getByRole("group",{name:"Group by"}).getByRole("button",{name:"Mana value",exact:true}));
