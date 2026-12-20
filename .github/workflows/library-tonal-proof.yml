@@ -1,4 +1,4 @@
-name: Exact native fields after scan release and isolated utility preview
+name: Exact scanner fixture correction and native-field adjacent regressions
 on:
   push:
     branches: [qa/visual-consistency-library]
@@ -51,6 +51,14 @@ jobs:
         run: |
           set -euo pipefail
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
+          # QA-only: a known rear-main label reaches the permission-denial branch.
+          node <<'NODE'
+          const fs=require("node:fs"),p="tests/deck-creation-sheet.browser.cjs";
+          let s=fs.readFileSync(p,"utf8");
+          const old='label:"Fixture camera"',expected='label:"Back camera"';
+          if(s.split(old).length!==2)throw Error("unexpected scanner fixture");
+          fs.writeFileSync(p,s.replace(old,expected));
+          NODE
           timeout -k 10s 300s node tests/deck-creation-sheet.browser.cjs
       - name: Exact #748 rename and sharing field paint; preserve established action roles and local-only behavior
         env:
@@ -83,24 +91,17 @@ jobs:
           path: |
             ${{ runner.temp }}/visual-shots
             ${{ runner.temp }}/rename-shots
-          if-no-files-found: warn
-  utility-preview:
+          if-no-files-found: warn  scan-baseline:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
         engine: [chromium, webkit]
-        width: [320, 390, 1280]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 19febf0e8d1a4b500c548e5b311aba201ae6a7f4
-          path: product
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          path: qa
+          ref: fd70533b92540fb7f676bd9169f1df9f14aa72f8
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -111,24 +112,18 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1
           "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-      - name: Isolated before/after ordinary action and selection comparison, no product changes
-        working-directory: product
+      - name: Prove scanner fixture correction on exact released scan baseline, no app changes
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-          EVERCRAFT_QA_WIDTH: ${{ matrix.width }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "19febf0e8d1a4b500c548e5b311aba201ae6a7f4"
-          test "$(git rev-parse HEAD^{tree})" = "c85e6d0c94277cb45f29aadc71923c976383f327"
-          node scripts/update-shell-integrity.cjs --check
-          cp ../qa/tests/shared-utility-proof.qa.cjs tests/shared-utility-proof.qa.cjs
+          test "$(git rev-parse HEAD)" = "fd70533b92540fb7f676bd9169f1df9f14aa72f8"
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          export EC_UTILITY_PREVIEW_CSS="$GITHUB_WORKSPACE/qa/tests/utility-foundation.qa.css"
-          export EC_UTILITY_SHOTS="$RUNNER_TEMP/utility-shots"
-          timeout -k 10s 180s node tests/shared-utility-proof.qa.cjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: utility-compare-${{ matrix.engine }}-${{ matrix.width }}
-          path: ${{ runner.temp }}/utility-shots
-          if-no-files-found: warn
+          node <<'NODE'
+          const fs=require("node:fs"),p="tests/deck-creation-sheet.browser.cjs";
+          let s=fs.readFileSync(p,"utf8");
+          const old='label:"Fixture camera"',expected='label:"Back camera"';
+          if(s.split(old).length!==2)throw Error("unexpected scanner fixture");
+          fs.writeFileSync(p,s.replace(old,expected));
+          NODE
+          timeout -k 10s 300s node tests/deck-creation-sheet.browser.cjs
