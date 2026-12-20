@@ -61,6 +61,18 @@ def scryfall_rendition(url, printing, *, allow_provider_stamp=False):
                             not sep or (allow_provider_stamp and bool(re.fullmatch(r"[0-9]{1,15}", query))))
 
 
+def provider_front_evidence(image_uris, printing):
+    """Accept the current art field and the legacy art_crop spelling as identity evidence only."""
+    if not isinstance(image_uris, dict):
+        return False
+    # During a provider schema transition both may appear. An inconsistent
+    # present field is not evidence for the selected printing. The published
+    # rendition remains the original registry URL, not either incoming URL.
+    renditions = [image_uris[key] for key in ("art", "art_crop") if key in image_uris]
+    return bool(renditions) and all(
+        scryfall_rendition(url, printing, allow_provider_stamp=True) for url in renditions)
+
+
 def provenance(url, host):
     if not isinstance(url, str) or len(url) > 600 or any(ord(c) < 32 for c in url):
         return False
@@ -267,7 +279,6 @@ def compile_manifest(records, registry, updated, day, *, prior=(), minimum_rows=
             counts["held"] += 1
             continue
         image_uris = first.get("image_uris")
-        rendition = image_uris.get("art_crop") if isinstance(image_uris, dict) else None
         problems = []
         if not uid(oracle):
             problems.append("oracle")
@@ -277,7 +288,7 @@ def compile_manifest(records, registry, updated, day, *, prior=(), minimum_rows=
             problems.append("language")
         if not uid(illustration):
             problems.append("illustration")
-        if not scryfall_rendition(rendition, printing, allow_provider_stamp=True):
+        if not provider_front_evidence(image_uris, printing):
             problems.append("front")
         if problems:
             require(not review, "Reviewed artwork source is missing or mismatches exact identity/front evidence")
@@ -312,3 +323,4 @@ def compile_manifest(records, registry, updated, day, *, prior=(), minimum_rows=
     data = (json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
     require(len(data) <= MAX_MANIFEST_BYTES, "Oversized artwork manifest output")
     return data
+
