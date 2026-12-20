@@ -9,7 +9,11 @@ async function serveIsolatedPreview(root){
   const server=http.createServer(async(req,res)=>{
     try{
       const url=new URL(req.url,"http://127.0.0.1");
-      const file=path.resolve(root,"."+decodeURIComponent(url.pathname==="/"?"/index.html":url.pathname));
+      // Mirror Pages' canonical HTML URL behavior, including during precache.
+      const redirects={"/index.html":"/","/privacy.html":"/privacy","/native-qa.html":"/native-qa"};
+      if(req.method==="GET"&&redirects[url.pathname])return res.writeHead(308,{Location:redirects[url.pathname]+url.search,"Cache-Control":"no-cache"}).end();
+      const documents={"/":"/index.html","/privacy":"/privacy.html","/native-qa":"/native-qa.html"};
+      const file=path.resolve(root,"."+decodeURIComponent(documents[url.pathname]||url.pathname));
       if(req.method!=="GET"||!file.startsWith(path.resolve(root)+path.sep))return res.writeHead(404).end();
       const bytes=await fs.readFile(file);
       res.writeHead(200,{"Content-Type":types[path.extname(file)]||"application/octet-stream","Content-Security-Policy":csp,"Cache-Control":"no-cache","X-Robots-Tag":"noindex, nofollow","Referrer-Policy":"no-referrer"}).end(bytes);
@@ -53,13 +57,15 @@ const backup={format:"evercraft-browser-backup",version:1,data:{cards:{},decks:{
         await p.getByText("1 deck couldn’t be restored and isn’t listed.",{exact:true}).waitFor();
         await p.getByRole("button",{name:/^Private restore fixture/}).tap();
       };
-      await p.goto(host.base+"#/settings");
+      await p.goto(host.base+"native-qa");
+      await p.getByRole("link",{name:"Open backup & restore"}).click();
       await p.waitForFunction(()=>navigator.serviceWorker?.controller?.state==="activated",{},{timeout:60000});
       assert.equal(await p.evaluate(async()=>{
         const version=document.querySelector('meta[name="evercraft-shell-version"]').content;
         const cache=await caches.open(version);
-        return !!await cache.match("monitor/client-errors.js?v=1")&&!!await cache.match("index.html");
-      }),true,"controlled exact shell with monitor integrity pin");
+        const index=await cache.match("index.html"),privacy=await cache.match("privacy.html");
+        return !!await cache.match("monitor/client-errors.js?v=1")&&index?.redirected===true&&index.url===location.origin+"/"&&privacy?.redirected===true&&privacy.url===location.origin+"/privacy";
+      }),true,"controlled exact shell with actual canonical redirects and monitor integrity pin");
       await select();
       await p.waitForURL(/#\/deck\/i/);
       const saved=await storage();let rows=privateRows(saved);
@@ -69,6 +75,19 @@ const backup={format:"evercraft-browser-backup",version:1,data:{cards:{},decks:{
       assert.equal(rows[0].restoredCoverMetadata.art,art);
       assert.equal(rows[0].restoredCoverMetadata.printingId,faceId);
       const firstId=rows[0].id;
+      // A real controlled reload, an explicitly canonicalized document URL,
+      // and back navigation from the privacy page must not surface redirected
+      // cache responses to WebKit. The same private copy must remain intact.
+      await p.reload();
+      assert.equal(privateRows(await storage()).length,1);
+      await p.goto(host.base+"index.html#/settings");
+      assert.equal(await p.evaluate(()=>window.__EC5_NATIVE_QA),true);
+      for(const route of ["privacy.html","privacy"]){
+        await p.goto(host.base+route);
+        assert.equal(await p.title(),"Privacy · EverCraft");
+        await p.getByRole("link",{name:"Back to Settings"}).click();
+        assert.equal(privateRows(await storage()).length,1);
+      }
       await p.goto(host.base+"#/settings/recovery");
       const download=async trigger=>{
         const event=p.waitForEvent("download",{timeout:30000});await trigger();
@@ -100,7 +119,7 @@ const backup={format:"evercraft-browser-backup",version:1,data:{cards:{},decks:{
       assert.equal(rows.find(d=>d.id===firstId).cards.plains,31);
       assert.equal(rows.find(d=>d.id!==firstId).cards.plains,30);
       assert.deepEqual(unexpected,[]);
-      console.log(wk?"WebKit":"Chromium",installed?"installed-style":"browser","PASS controlled QA shell, full/portable download, close/reopen, no external requests, private restore, retry and edited copy");
+      console.log(wk?"WebKit":"Chromium",installed?"installed-style":"browser","PASS controlled canonical-redirect QA shell, full/portable download, close/reopen, no external requests, private restore, retry and edited copy");
       await ctx.close();
     }
   }finally{await browser.close();await host.close();}

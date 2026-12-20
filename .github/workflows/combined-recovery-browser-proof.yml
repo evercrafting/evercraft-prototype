@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: af879d381b97ad3f3d74d10bf6489f8674e7d028
+          ref: 94c8fe19884f5c3d08e9ebc02427e0383a41d56c
           path: candidate
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -37,12 +37,12 @@ jobs:
           set -euo pipefail
           test "$(git -C baseline rev-parse HEAD)" = "93d36372b706a6719fdc3d731319615aff5d9213"
           test "$(git -C baseline rev-parse HEAD^{tree})" = "08a12311306cd40f63397fefc3bda6d31339790f"
-          test "$(git -C candidate rev-parse HEAD)" = "af879d381b97ad3f3d74d10bf6489f8674e7d028"
-          test "$(git -C candidate rev-parse HEAD^{tree})" = "0442fbefc0e857c95a62048c388a0de2b5324e69"
+          test "$(git -C candidate rev-parse HEAD)" = "94c8fe19884f5c3d08e9ebc02427e0383a41d56c"
+          test "$(git -C candidate rev-parse HEAD^{tree})" = "725613b48f1c013cdd209e7a7f723bd4ceb181a9"
           python3 proof/.github/release/artifact.py pack baseline "93d36372b706a6719fdc3d731319615aff5d9213" "$RUNNER_TEMP/prior" --role prior | tee "$RUNNER_TEMP/prior.json"
-          python3 proof/.github/release/artifact.py pack candidate "af879d381b97ad3f3d74d10bf6489f8674e7d028" "$RUNNER_TEMP/next" | tee "$RUNNER_TEMP/next.json"
+          python3 proof/.github/release/artifact.py pack candidate "94c8fe19884f5c3d08e9ebc02427e0383a41d56c" "$RUNNER_TEMP/next" | tee "$RUNNER_TEMP/next.json"
           python3 proof/.github/release/artifact.py unpack "$RUNNER_TEMP/prior" "93d36372b706a6719fdc3d731319615aff5d9213" "$(jq -er .manifest_sha256 "$RUNNER_TEMP/prior.json")" "$RUNNER_TEMP/prior-exact" --role prior
-          python3 proof/.github/release/artifact.py unpack "$RUNNER_TEMP/next" "af879d381b97ad3f3d74d10bf6489f8674e7d028" "$(jq -er .manifest_sha256 "$RUNNER_TEMP/next.json")" "$RUNNER_TEMP/next-exact"
+          python3 proof/.github/release/artifact.py unpack "$RUNNER_TEMP/next" "94c8fe19884f5c3d08e9ebc02427e0383a41d56c" "$(jq -er .manifest_sha256 "$RUNNER_TEMP/next.json")" "$RUNNER_TEMP/next-exact"
           test "$(sha256sum "$RUNNER_TEMP/next-exact/app.js" | cut -d' ' -f1)" = "d3df14a6265fc6cdba1bae975749b3afaf9314892cfb0d3d7122f48b15c77f07"
       - name: Install pinned browser
         run: |
@@ -61,7 +61,7 @@ jobs:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
-          python3 proof/tests/native-restore-preview-builder.py "$RUNNER_TEMP/next-exact" "$RUNNER_TEMP/preview" "$RUNNER_TEMP/native-restore-qa.zip" "af879d381b97ad3f3d74d10bf6489f8674e7d028" | tee "$RUNNER_TEMP/native-package-receipt.json"
+          python3 proof/tests/native-restore-preview-builder.py "$RUNNER_TEMP/next-exact" "$RUNNER_TEMP/preview" "$RUNNER_TEMP/native-restore-qa.zip" "94c8fe19884f5c3d08e9ebc02427e0383a41d56c" | tee "$RUNNER_TEMP/native-package-receipt.json"
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/recovery-browser/node_modules/playwright"
           export EC_NATIVE_FIXTURE="$PWD/candidate/tests/fixtures/viewer-printings.json"
           export EC_NATIVE_PREVIEW="$RUNNER_TEMP/preview"
@@ -69,7 +69,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: matrix.engine == 'chromium'
         with:
-          name: isolated-native-restore-af879d38
+          name: isolated-native-restore-94c8fe19
           path: |
             ${{ runner.temp }}/native-restore-qa.zip
             ${{ runner.temp }}/native-package-receipt.json
