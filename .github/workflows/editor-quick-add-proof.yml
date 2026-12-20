@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 22b6437d353abcaee4398b5507714ff4d2894140
+          ref: 47ce07522037fc1173ba3e583080f21716c83d3d
           path: candidate
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -38,8 +38,8 @@ jobs:
           set -euo pipefail
           git rev-parse HEAD HEAD^{tree}
           git status --porcelain
-          test "$(git rev-parse HEAD)" = "22b6437d353abcaee4398b5507714ff4d2894140"
-          test "$(git rev-parse HEAD^{tree})" = "2f7b360023f0fbd82741cffa18cb1c466ac9b"
+          test "$(git rev-parse HEAD)" = "47ce07522037fc1173ba3e583080f21716c83d3d"
+          test "$(git rev-parse HEAD^{tree})" = "7b444f44220c96ba6a075d650b1bad668e1effb0"
           test -z "$(git status --porcelain)"
           node scripts/update-shell-integrity.cjs --check
           node --test tests/*.test.cjs
@@ -91,11 +91,11 @@ jobs:
           test "$(git -C baseline rev-parse HEAD)" = "b3ae5e9b597e459aff955ca5c9db7028f6ffce87"
           test "$(git -C rollback-proof rev-parse HEAD)" = "ce0d383e980c7600fb2a55a26e2f55676bbd615e"
           python3 rollback-proof/.github/release/artifact.py pack baseline "b3ae5e9b597e459aff955ca5c9db7028f6ffce87" "$RUNNER_TEMP/ec-prior-package" --role prior | tee "$RUNNER_TEMP/ec-prior-receipt.json"
-          python3 rollback-proof/.github/release/artifact.py pack candidate "22b6437d353abcaee4398b5507714ff4d2894140" "$RUNNER_TEMP/ec-next-package" | tee "$RUNNER_TEMP/ec-next-receipt.json"
+          python3 rollback-proof/.github/release/artifact.py pack candidate "47ce07522037fc1173ba3e583080f21716c83d3d" "$RUNNER_TEMP/ec-next-package" | tee "$RUNNER_TEMP/ec-next-receipt.json"
           prior_manifest=$(jq -er .manifest_sha256 "$RUNNER_TEMP/ec-prior-receipt.json")
           candidate_manifest=$(jq -er .manifest_sha256 "$RUNNER_TEMP/ec-next-receipt.json")
           python3 rollback-proof/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-prior-package" "b3ae5e9b597e459aff955ca5c9db7028f6ffce87" "$prior_manifest" "$RUNNER_TEMP/ec-prior" --role prior
-          python3 rollback-proof/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-next-package" "22b6437d353abcaee4398b5507714ff4d2894140" "$candidate_manifest" "$RUNNER_TEMP/ec-next"
+          python3 rollback-proof/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-next-package" "47ce07522037fc1173ba3e583080f21716c83d3d" "$candidate_manifest" "$RUNNER_TEMP/ec-next"
       - name: Reject corrupt candidate, promote verified artifact and restore exact prior
         if: success() || failure()
         env:
