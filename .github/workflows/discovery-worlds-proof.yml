@@ -16,15 +16,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ff32b3cf55810f38a24ada4922c118fdfeb50217
+          ref: a83c9d0cbd450b32ca1df421c60f5b99847de431
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Verify exact candidate
         run: |
-          test "$(git rev-parse HEAD)" = "ff32b3cf55810f38a24ada4922c118fdfeb50217"
-          test "$(git rev-parse HEAD^{tree})" = "8069fc15e7dfc35368b0f1c32bf8907e5b8ff16b"
+          test "$(git rev-parse HEAD)" = "a83c9d0cbd450b32ca1df421c60f5b99847de431"
+          test "$(git rev-parse HEAD^{tree})" = "5e85124ac83f0ddea9acf3c17ea4e5411af1d511"
           test -z "$(git status --porcelain)"
           node scripts/update-shell-integrity.cjs --check
           node --check app.js
