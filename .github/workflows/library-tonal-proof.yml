@@ -1,13 +1,13 @@
-name: Settings and drawer exact final proof with corrected isolated sidebar fixture
+name: New Releases ordinary control visual exploration
 on:
   push:
     branches: [qa/visual-consistency-library]
 permissions:
   contents: read
 jobs:
-  settings:
+  release-preview:
     runs-on: ubuntu-24.04
-    timeout-minutes: 14
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
@@ -17,168 +17,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: 89077e116fdd52e33cd05497b646d05ff452e9d5
-          path: before
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: c83436a12be720b873cae17770071e041f6645e5
           path: product
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           path: qa
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Install pinned browser
-        env:
-          ENGINE: ${{ matrix.engine }}
-        run: |
-          npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1 pngjs@7.0.0
-          "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-      - name: Compare prior release to isolated tonal preview
-        working-directory: before
-        env:
-          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-          EVERCRAFT_QA_WIDTH: ${{ matrix.width }}
-        run: |
-          set -euo pipefail
-          cp ../qa/tests/settings-menu-preview.qa.cjs tests/settings-menu-preview.qa.cjs
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          export EC_SETTINGS_PREVIEW_CSS="$PWD/../qa/audit-next/settings-menu-foundation.css"
-          export EC_SETTINGS_SHOTS="$RUNNER_TEMP/settings-shots/before-after"
-          timeout -k 10s 110s node tests/settings-menu-preview.qa.cjs
-      - name: Verify exact candidate source and real route keyboard behavior
-        working-directory: product
-        env:
-          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-          EVERCRAFT_QA_WIDTH: ${{ matrix.width }}
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "c83436a12be720b873cae17770071e041f6645e5"
-          test "$(git rev-parse HEAD^{tree})" = "4719ca3707d4f9cff2539eb46cf3643b9d856172"
-          node scripts/update-shell-integrity.cjs --check
-          node --test tests/legacy-design-ratchet.test.cjs tests/shell-assets.test.cjs tests/installed-shell-index-integrity.test.cjs
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          export EC_SETTINGS_SHOTS="$RUNNER_TEMP/settings-shots/exact-candidate"
-          timeout -k 10s 110s node tests/shared-settings-menu.browser.cjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: settings-menu-${{ matrix.engine }}-${{ matrix.width }}
-          path: ${{ runner.temp }}/settings-shots
-          if-no-files-found: warn
-  existing-navigation:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 16
-    strategy:
-      fail-fast: false
-      matrix:
-        engine: [chromium, webkit]
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: c83436a12be720b873cae17770071e041f6645e5
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Install pinned browser
-        env:
-          ENGINE: ${{ matrix.engine }}
-        run: |
-          npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1 pngjs@7.0.0
-          "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-      - name: Existing upper-navigation crystal checks and shared utility regression
-        env:
-          ENGINE: ${{ matrix.engine }}
-          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-          EVERCRAFT_QA_WIDTH: '390'
-        run: |
-          set -euo pipefail
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          export EVERCRAFT_PNGJS="$RUNNER_TEMP/visual-proof/node_modules/pngjs"
-          export SHOTS="$RUNNER_TEMP/nav-shots"
-          timeout -k 10s 180s node tests/upper-navigation-crystal.browser.cjs
-          timeout -k 10s 150s node tests/shared-utility-controls.browser.cjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: nav-${{ matrix.engine }}
-          path: ${{ runner.temp }}/nav-shots
-          if-no-files-found: warn
-
-
-  sidebar:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    strategy:
-      fail-fast: false
-      matrix:
-        engine: [chromium, webkit]
-        revision: [baseline, candidate]
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ matrix.revision == 'baseline' && '89077e116fdd52e33cd05497b646d05ff452e9d5' || 'c83436a12be720b873cae17770071e041f6645e5' }}
-          path: product
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: c83436a12be720b873cae17770071e041f6645e5
-          path: qa
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Install pinned browser
-        env:
-          ENGINE: ${{ matrix.engine }}
-        run: |
-          npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1 pngjs@7.0.0
-          "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-      - name: Existing sidebar geometry scroll focus and exact material
-        working-directory: product
-        env:
-          ENGINE: ${{ matrix.engine }}
-          REVISION: ${{ matrix.revision }}
-        run: |
-          set -euo pipefail
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          export EVERCRAFT_PNGJS="$RUNNER_TEMP/visual-proof/node_modules/pngjs"
-          export SHOTS="$RUNNER_TEMP/sidebar-shots"
-          if [ "$REVISION" = baseline ]; then
-            cp ../qa/tests/sidebar-material.browser.cjs tests/sidebar-baseline.qa.cjs
-            node - <<'NODE'
-          const fs=require("fs"),p="tests/sidebar-baseline.qa.cjs";
-          let s=fs.readFileSync(p,"utf8");
-          const expected='{opacity:".94",tint:".70",position:"absolute",paint:"rgba(16, 18, 20, 0.94)"}';
-          if(!s.includes(expected))throw Error("missing exact candidate assertion");
-          s=s.replace(expected,'{opacity:"",tint:".70",position:"absolute",paint:"rgba(16, 18, 20, 0.7)"}');
-          fs.writeFileSync(p,s);
-          NODE
-            timeout -k 10s 180s node tests/sidebar-baseline.qa.cjs
-          else
-            timeout -k 10s 180s node tests/sidebar-material.browser.cjs
-          fi
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: sidebar-${{ matrix.engine }}-${{ matrix.revision }}
-          path: ${{ runner.temp }}/sidebar-shots
-          if-no-files-found: warn
-  forge:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    strategy:
-      fail-fast: false
-      matrix:
-        engine: [chromium, webkit]
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: c83436a12be720b873cae17770071e041f6645e5
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -189,9 +32,21 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1
           "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-      - name: Unchanged integrated Forge functionality
+      - name: Before/after actual New Releases filters, selection, reminders, geometry
+        working-directory: product
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+          EVERCRAFT_QA_WIDTH: ${{ matrix.width }}
         run: |
+          set -euo pipefail
+          cp ../qa/tests/releases-control-preview.qa.cjs tests/releases-control-preview.qa.cjs
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          timeout -k 10s 180s node tests/forge-integrated-interactions.browser.cjs
+          export EC_RELEASE_PREVIEW_CSS="$PWD/../qa/audit-next/new-releases-control-foundation.css"
+          export EC_RELEASE_SHOTS="$RUNNER_TEMP/release-shots"
+          timeout -k 10s 160s node tests/releases-control-preview.qa.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: releases-preview-${{ matrix.engine }}-${{ matrix.width }}
+          path: ${{ runner.temp }}/release-shots
+          if-no-files-found: warn
