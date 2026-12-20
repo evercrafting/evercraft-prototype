@@ -27,6 +27,15 @@ async function main() {
       return route.fulfill({status:404,headers:{"access-control-allow-origin":"*"}});
     });
     await context.addInitScript(() => {
+      // This rendering test uses the checked-in catalog, not a remote
+      // GitHub CORS request. Redirect only the exact catalog fetch.
+      const originalFetch=window.fetch.bind(window);
+      window.fetch=(input,options)=>{
+        const url=new URL(input instanceof Request?input.url:String(input),location.href);
+        if(url.hostname==="raw.githubusercontent.com"&&url.pathname==="/evercrafting/evercraft-prototype/card-data/catalog/commander-artwork.json")
+          return originalFetch(new URL("data/commander-artwork.json",location.href),{...options,credentials:"same-origin"});
+        return originalFetch(input,options);
+      };
       window.overviewDraws = 0;
       const original = window.WebGLRenderingContext?.prototype.drawArrays;
       if (original) window.WebGLRenderingContext.prototype.drawArrays = function (...args) {
