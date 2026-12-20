@@ -75,7 +75,7 @@ jobs:
           s=s.replace(a,'const host={base:process.env.LIVE,close:async()=>{}},')
           a='await ctx.route(url=>url.origin!==new URL(host.base).origin,r=>r.abort());'
           assert a in s
-          s=s.replace(a,'await ctx.route("**/*",r=>{const req=r.request(),url=new URL(req.url()),live=new URL(host.base);if(req.method()==="GET"&&url.origin===live.origin&&url.pathname.startsWith(live.pathname)&&(url.pathname===live.pathname||/\\.(?:html|css|js|mjs|json|webmanifest|webp|png|jpg|svg|woff2|gif|bin)$/i.test(url.pathname)))return r.continue();return r.abort();});')
+          s=s.replace(a,'await ctx.route("**/*",r=>{const req=r.request(),url=new URL(req.url()),live=new URL(host.base);if(req.method()==="GET"&&url.origin===live.origin&&url.pathname.startsWith(live.pathname)&&(url.pathname===live.pathname||url.pathname===live.pathname+"vendor/tesseract/eng.traineddata.gz"||/\\.(?:html|css|js|mjs|json|webmanifest|webp|png|jpg|svg|woff2|gif|bin)$/i.test(url.pathname)))return r.continue();return r.abort();});')
           Path("tests/.live-forge-responsive.cjs").write_text(s)
           PY
           mkdir -p "$RUNNER_TEMP/forge-live"
