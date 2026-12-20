@@ -513,13 +513,20 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
   assert.equal(writes.length,0);
 
   await screen.locator('.chat-title').click();
+  const conversationDetails=screen.locator('.chat-sheet[open]');
+  await conversationDetails.getByRole('heading',{name:'Conversation details',exact:true}).waitFor();
+  await conversationDetails.getByRole('button',{name:'More actions',exact:true}).click();
+  await conversationDetails.getByRole('heading',{name:'Actions',exact:true}).waitFor();
   await screen.locator('.chat-settings .social-self-avatar img').waitFor();
   if(motionTest)await page.waitForFunction(()=>{
    const img=document.querySelector('.chat-settings .social-self-avatar img');
    return img?.src.startsWith('data:image/gif;')&&img.currentSrc.startsWith('data:image/png;');
   });
 
-  await screen.locator('.chat-sheet[open]').getByText('Done').click();
+  await conversationDetails.getByRole('button',{name:'Back to details',exact:true}).click();
+  await conversationDetails.getByRole('heading',{name:'Conversation details',exact:true}).waitFor();
+  await conversationDetails.getByRole('button',{name:'Done',exact:true}).click();
+  await conversationDetails.waitFor({state:'hidden'});
   const sendIcon=screen.getByRole('button',{name:'Send',exact:true});
   const originalDraft=await send.inputValue();
   assert.equal((await sendIcon.textContent()).trim(),'');
