@@ -47,14 +47,26 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     const errors=[];page.on('pageerror',e=>errors.push(String(e)));
     await page.goto(origin+'/?test=1#/decks');
     await page.waitForFunction(()=>!!window.EvercraftAccountSyncPorts&&!!window.__ec?.persistSafe&&!!document.querySelector('main.decks-screen'),null,{timeout:90000});
-    const guest=await page.evaluate(()=>{
+    const guest=await page.evaluate(P=>{
       if(!window.__ec.persistSafe())throw Error('ordinary guest persistence not available');
       const raw=localStorage.getItem('ec5');
       if(!raw||!Object.keys(JSON.parse(raw).decks).length)throw Error('missing original library');
-      return raw;
-    });
-    await page.evaluate(async ({A,D,T,ts,cards})=>{
+      const library=JSON.parse(raw),id='guest-copy-fixture';
+      library.decks[id]={id,name:'Private device migration fixture',kind:'built',cmd:[],cards:{'sol-ring':2},
+        pr:{'sol-ring':{id:P,set:'tst',cn:'2',finish:'foil'}},notes:[{text:'private device note'}],protect:['sol-ring'],status:'draft'};
+      library.pins=[...(library.pins??[]),id];
+      library.cardDB={...library.cardDB,'sol-ring':{s:'sol-ring',n:'Sol Ring',sid:P,set:'TST',cn:'2',fin:['nonfoil','foil']}};
+      const saved=JSON.stringify(library);localStorage.setItem('ec5',saved);
+      return saved;
+    },printId(11));
+    const connectFixture=async ({A,D,T,ts,cards})=>{
+      window.fixtureStorageGet=Storage.prototype.getItem;window.fixtureGuestReads=0;
+      Storage.prototype.getItem=function(key){if(this===localStorage&&key==='ec5')window.fixtureGuestReads++;return fixtureStorageGet.call(this,key);};
       const {connectInstalledAccountSync}=await import('/account-sync/installed-shell-bootstrap.mjs');
+      const {addAccountSettingsUI}=await import('/installed-social/auth/settings.mjs');
+      addAccountSettingsUI({window,account:EvercraftAccount,settings:{
+        read:async()=>({providers:['google','discord'],friendRequests:true,directMessages:true,canRequestDeletion:false})
+      }});
       const client={
         async action(name,params){
           const scope=fixtureScope;
@@ -74,12 +86,14 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
       window.dispatchEvent(new CustomEvent('evercraft:account-changed',{detail:{generation:1}}));
       await fixture.lifecycle.wake();
       await fixture.mount.refresh();
-    },{A,D,T,ts,cards:[...names.map((name,index)=>card(name,index)),card('Arcane Signet',3,'side')]});
+    };
+    const fixtureArgs={A,D,T,ts,cards:[...names.map((name,index)=>card(name,index)),card('Arcane Signet',3,'side')]};
+    await page.evaluate(connectFixture,fixtureArgs);
     await page.getByRole('heading',{name:'Private account cloud fixture',exact:true}).waitFor({timeout:30000});
     assert.equal(await page.locator('.library-cover').count(),1);
     assert.equal(await page.getByRole('button',{name:'New Deck'}).isDisabled(),false);
     assert.equal(await page.evaluate(()=>window.__ec.persistSafe()),false);
-    assert.equal(await page.evaluate(()=>localStorage.getItem('ec5')),guest);
+    assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
     // Actual Library creation, metadata and deletion paths use shared
     // sheets, not legacy guest writers. Inject quota before the first
     // create so a retry must reuse the same scoped handle.
@@ -141,7 +155,50 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
       const db=await openAccountOutbox(indexedDB);try{return await db.read(A,id);}finally{db.close();}
     },{A,id:recovered[0].deckId});
     assert.deepEqual(stored.pending.intent,{kind:'restore',sourceDeckId:T,restoreRevision:'c'.repeat(64)});
-    assert.equal(await page.evaluate(()=>localStorage.getItem('ec5')),guest);
+    assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
+    // The actual Account settings route must not enumerate a device deck
+    // on sign-in or navigate/refresh. Original bytes are never mutated.
+    assert.equal(await page.evaluate(()=>fixtureGuestReads),0);
+    await page.getByRole('link',{name:'Account settings',exact:true}).click();
+    await page.getByRole('button',{name:'Review device decks',exact:true}).waitFor();
+    assert.equal(await page.getByText('Private device migration fixture',{exact:true}).count(),0);
+    assert.equal(await page.evaluate(()=>fixtureGuestReads),0);
+    const reviewDevice=async()=>{
+      await page.getByRole('button',{name:'Review device decks',exact:true}).click();
+      const box=page.getByRole('checkbox',{name:'Private device migration fixture',exact:true});
+      await box.waitFor();assert.equal(await box.isChecked(),false);
+      assert.equal(await page.getByRole('button',{name:'Review selected decks',exact:true}).isDisabled(),true);
+      await box.check();
+      await page.getByRole('button',{name:'Review selected decks',exact:true}).click();
+      await page.getByRole('button',{name:'Copy privately',exact:true}).waitFor();
+      assert.equal(await page.getByRole('button',{name:'Copy privately',exact:true}).isDisabled(),true);
+    };
+    await reviewDevice();
+    assert.equal((await page.evaluate(()=>fixture.lifecycle.listCached())).decks.filter(row=>row.content?.name==='Private device migration fixture').length,0);
+    await page.evaluate(()=>fixture.mount.refresh());
+    assert.equal(await page.getByRole('button',{name:'Copy privately',exact:true}).isDisabled(),true);
+    await page.getByRole('link',{name:'Library',exact:true}).click();
+    await page.getByRole('link',{name:'Account settings',exact:true}).click();
+    await page.getByRole('button',{name:'Review device decks',exact:true}).waitFor();
+    assert.equal(await page.getByRole('button',{name:'Copy privately',exact:true}).count(),0);
+    await reviewDevice();
+    const consent=page.getByRole('checkbox',{name:'These decks belong to me. Copy them privately to this signed-in account.',exact:true});
+    await consent.check();
+    await page.getByRole('button',{name:'Copy privately',exact:true}).click();
+    await page.getByText('Private device migration fixture — Saved on this device; waiting to sync',{exact:true}).waitFor();
+    await page.getByText('Your original device decks have not changed.',{exact:true}).waitFor();
+    const copied=(await page.evaluate(()=>fixture.lifecycle.listCached())).decks.filter(row=>row.content?.name==='Private device migration fixture');
+    assert.equal(copied.length,1);assert.equal(copied[0].state,'queued');
+    assert.equal(copied[0].content.cards[0].printing_id,printId(11));assert.equal(copied[0].content.cards[0].finish,'foil');
+    assert.equal(copied[0].content.cards[0].qty,2);assert.deepEqual(copied[0].content.details.native.notes,[{text:'private device note'}]);
+    assert.equal(copied[0].content.details.native.pinned,true);assert.deepEqual(copied[0].content.prefs.protected,['Sol Ring']);
+    await page.getByRole('button',{name:'Done',exact:true}).click();
+    await reviewDevice();await consent.check();await page.getByRole('button',{name:'Copy privately',exact:true}).click();
+    await page.getByText('Private device migration fixture — Already queued for sync',{exact:true}).waitFor();
+    assert.equal((await page.evaluate(()=>fixture.lifecycle.listCached())).decks.filter(row=>row.content?.name==='Private device migration fixture').length,1);
+    assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
+    await page.getByRole('link',{name:'Library',exact:true}).click();
+    await page.getByRole('heading',{name:'Private device migration fixture',exact:true}).waitFor();
     // Unsupported deep links remain isolated; the actual Library tile
     // enters the existing Decklist and captures an immutable scoped edit base.
     await page.evaluate(D=>location.hash='#/analysis/'+D,D);
@@ -189,7 +246,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.deepEqual(saved.content.details.native.tests,[{history:'inactive'}]);
     assert.equal(saved.content.notes,'private hosted note');
     assert.deepEqual(saved.content.organization,{folder:'fixture'});
-    assert.equal(await page.evaluate(()=>localStorage.getItem('ec5')),guest);
+    assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
     // A different local writer advances the canonical content while the
     // actual editor holds its old handle; save must fail CAS, not overwrite.
     await page.getByRole('button',{name:'Card actions for Mana Vault',exact:true}).click();
@@ -214,13 +271,26 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.equal(await page.getByText('Other account cloud fixture',{exact:true}).count(),0);
     assert.equal(await page.locator('#listmain,.deck-card-actions,#dock #capin a').count(),0);
     assert.equal(await page.evaluate(()=>window.__ec.persistSafe()),false);
-    assert.equal(await page.evaluate(()=>localStorage.getItem('ec5')),guest);
+    assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
     // Neither reopening a route nor a late reconciliation reintroduces A/B.
     await page.evaluate(async()=>{location.hash='#/decks';await fixture.lifecycle.wake();assertNoLeak();function assertNoLeak(){if(!fixture.mount.retired())throw Error('document not retired');}});
     assert.equal(await page.locator('.library-cover').count(),0);
-    assert.equal(await page.evaluate(()=>localStorage.getItem('ec5')),guest);
+    assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
+    await page.evaluate(()=>fixture.close());
+    // New document, actual settings route. A reviewed consent Must be
+    // withdrawn on identity replacement even before a confirmation click.
+    await page.reload();
+    await page.waitForFunction(()=>!!window.EvercraftAccountSyncPorts&&!!window.__ec?.persistSafe&&!!document.querySelector('main.decks-screen'),null,{timeout:90000});
+    await page.evaluate(connectFixture,fixtureArgs);
+    await page.getByRole('link',{name:'Account settings',exact:true}).click();
+    await reviewDevice();
+    await page.evaluate(B=>{window.fixtureScope={subject:B,generation:2};window.dispatchEvent(new CustomEvent('evercraft:account-changed',{detail:{generation:2}}));},B);
+    await page.getByText('Account changed. Reopen EverCraft to continue.',{exact:true}).waitFor();
+    assert.equal(await page.locator('[data-account-deck-copy]').count(),0);
+    assert.equal(await page.getByRole('button',{name:'Copy privately',exact:true}).count(),0);
+    assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
     await page.evaluate(()=>fixture.close());
     assert.deepEqual(errors,[]);
-    console.log(process.env.BROWSER+': real classic Library/Decklist, scoped create/rename/pin/delete/recover, durable local save, quota retry, stale CAS, hidden data, sealed guest storage and account withdrawal passed');
+    console.log(process.env.BROWSER+': real classic Library/Decklist, scoped create/rename/pin/delete/recover and device-copy consent, durable local save, quota retry, stale CAS, hidden data, sealed guest storage and account withdrawal passed');
   }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1});

@@ -1,3 +1,9 @@
+## 2026-12-20 15:45 UTC — account sync real installed Account settings consent (draft only)
+
+- Exact previous candidate `4985d04d49bb63adec41ffcb80fcf003daadc40d` passed all 83 Node tests and actual Chromium/WebKit Library/Decklist scoped create/rename/pin/delete/recover, quota retry, stale CAS, hidden data and scope retirement (50639537058, job 156256360963).
+- This successor mounts the existing private-copy guest adoption port in the verified classic document, using the existing Account settings route and Library link. No automatic device storage read or upload, explicit selected/deck-by-deck review and consent, existing originals unchanged, duplicate copy remains idempotent, no account switch fallback. Keep a review intact during account refresh; withdraw/cancel it on navigation or scope retirement. Unsupported settings mutation paths remain fenced; ordinary bootstrap remains dark. Existing native and hosted gates, account privacy and manual backup are unchanged.
+- Syntax and 83/83 local Node PASS; expanded real Chromium/WebKit Account settings browser test pending exact CI. Synthetic account/broker fixture only, no live OAuth or native hardware verification. Next exact CI; remaining conflict handling and native writers, synchronized profile/preferences, authenticated isolated integration, linked Google/Discord identities, native/hosted device acceptance and protected release. Reconcile current main and shared component owners before integrated release.
+
 ## 2026-12-20 14:47 UTC — account sync classic library lifecycle (draft only)
 
 - Previous exact candidate `984412c80639db96e51eca4447509b7c01275bec` passed 80/80 Node and real Chromium/WebKit classic Decklist durable save, quota retry, stale CAS and withdrawal (50633477546).

@@ -7258,8 +7258,9 @@ function settingsDetail(id){
 }
 function Kc(){
   const id=Object.hasOwn(settingsTitles,M.id)?M.id:null;
-  const back=id?"#/settings":resourceParent("#/settings");
-  return ae({back,backLabel:id?"Settings":"Back",title:id?settingsTitles[id]:"Settings"})+
+  const accountLibrary=accountShellDocument?.settings===true&&id==="account";
+  const back=accountLibrary?"#/decks":id?"#/settings":resourceParent("#/settings");
+  return ae({back,backLabel:accountLibrary?"Library":id?"Settings":"Back",title:id?settingsTitles[id]:"Settings"})+
     '<main class="screen"><div class="sec settings-hub'+(id?" settings-subpage":"")+'">'+
     (id?settingsDetail(id):settingsHome())+'</div></main>';
 }
@@ -20913,8 +20914,9 @@ function accountEditorControls(node){
     if(node.matches?.("[data-account-op='close']"))return true;
     return !op.loading&&!op.committing&&!!node.matches?.("[data-account-op],[data-account-deck-name]");
   }
+  if(mounted.settings)return !!node.closest?.("[data-account-deck-copy]")||node.matches?.("a[href='#/decks'],[data-a='signout']")===true;
   if(!editor){
-    if(node.matches?.("[data-a='newdeck'],[data-account-deleted]"))return true;
+    if(node.matches?.("[data-a='newdeck'],[data-account-deleted],a[href='#/settings/account']"))return true;
     if(node.matches?.("[data-dmore]"))return mounted.states.some(row=>row.deckId===node.dataset.dmore&&row.editable);
     const link=node.closest?.("a.dt-hit");
     const id=link?.getAttribute("href")?.match(/^#\/deck\/(.+)$/)?.[1];
@@ -21073,6 +21075,15 @@ function renderMountedAccountLibrary(keep=false){
     mounted.editor=null;resetMountedAccountEditor();
     void mounted.actions.refresh();
   }
+  if(mounted.state==="ready"&&location.hash==="#/settings/account"){
+    // Preserve the review/confirmation DOM across asynchronous cloud refresh.
+    if(!mounted.settings||!Bt.querySelector('#installed-account-settings[data-settings-mode="account"]')){
+      mounted.settings=true;M.base="settings";M.id="account";M.q={};hideMountedAccountDock();
+      renderClassicScreen(false);
+    }
+    restrictMountedAccountControls();return;
+  }
+  mounted.settings=false;
   if(mounted.state==="ready"&&id&&mounted.states.some(row=>row.deckId===id&&row.editable)&&Object.hasOwn(h.decks,id)){
     openMountedAccountEditor(mounted,id);return;
   }
@@ -21084,6 +21095,9 @@ function renderMountedAccountLibrary(keep=false){
     Bt.innerHTML=bc();
     const main=Bt.querySelector("main");
     mountedAccountStatus(main,mounted.message||"Account library");
+    const settingsLink=document.createElement("a");settingsLink.href="#/settings/account";
+    settingsLink.className="btn ec-action ec-action--secondary";settingsLink.textContent="Account settings";
+    main.querySelector(".deck-masthead")?.append(settingsLink);
     if(mounted.states.some(row=>row.state==="deleted")){
       const button=document.createElement("button");button.type="button";button.className="btn ec-action ec-action--secondary";
       button.dataset.accountDeleted="";button.textContent="Deleted decks";
@@ -21190,7 +21204,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
       unavailable(){
         const mounted=accountShellDocument;
         if(mounted?.state==="retired"||!guard())return;
-        if(mounted.operation)return;
+        if(mounted.operation||mounted.settings)return;
         if(mounted.editor){
           if(mounted.editor.phase==="editing")mountedAccountMessage("Cloud refresh unavailable. Your draft is still here.");
           return;
@@ -21201,7 +21215,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
       withdraw(){
         if(!accountShellDocument)return;
         observer?.disconnect();
-        accountShellDocument.state="retired";accountShellDocument.states=[];accountShellDocument.editor=null;accountShellDocument.operation=null;
+        accountShellDocument.state="retired";accountShellDocument.settings=false;accountShellDocument.states=[];accountShellDocument.editor=null;accountShellDocument.operation=null;
         accountShellDocument.message="";accountShellDocument.savedMessage="";
         clearMountedAccountState();renderMountedAccountLibrary();
       }
