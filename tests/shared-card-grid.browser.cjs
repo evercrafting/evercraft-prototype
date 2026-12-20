@@ -187,12 +187,13 @@ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="488" height="680" view
     // confirmed releases; use actual fit markup, not a fabricated match.
     await p.goto(host.base+"#/home");
     const fits=p.locator(".home-fit-grid");
-    if(await fits.count()){
+    const exercisedFits=await fits.count()>0;
+    if(exercisedFits){
       const fcols=await fits.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length);
       await grid(fits,":scope>li",".home-fit-card>img",{minimum:2,columns:fcols,label:"Home recommended cards"});
       if(process.env.EVERCRAFT_GRID_SHOTS)await fits.screenshot({path:path.join(process.env.EVERCRAFT_GRID_SHOTS,(web?"webkit":"chromium")+"-recommendations-"+width+".png")});
     }else console.log("Home recommendations: current fixture produced no multi-card fit shelf; no grid acceptance claimed");
-    console.log((web?"WebKit":"Chromium")+" "+width+"px: "+(process.env.EVERCRAFT_GRID_STAGE==="analysis"?"Analysis and exercised recommendations":"exact source border pixels, fixed loading frame, identical Decklist+Adder dimensions, equal archive peers and intact Home/Analysis cards")+" PASS");
+    console.log((web?"WebKit":"Chromium")+" "+width+"px: "+(process.env.EVERCRAFT_GRID_STAGE==="analysis"?"Analysis role frames":"exact source border pixels, fixed loading frame, identical Decklist+Adder dimensions, equal archive peers and intact Home/Analysis cards")+" PASS; recommended grid "+(exercisedFits?"PASS":"not exercised (no verified fits)"));
    }finally{await ctx.close();}
   }
  }finally{await browser.close();await host.close();}
