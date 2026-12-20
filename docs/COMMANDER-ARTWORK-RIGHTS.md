@@ -455,6 +455,37 @@ generated catalog is 1,711,907 bytes, within the released 16,000-asset,
 last-good cache controls and full-card editor/viewer behavior remain unchanged.
 No unpictured release or cosmetically unsuitable artwork-only crop is inferred.
 
+### Innistrad: Midnight Hunt renditions — Dec 20, 2026 CT
+
+Resume from the protected 5,550-printing checkpoint. Wizards publishes separate
+bounded galleries for the [main set](https://magic.wizards.com/en/news/card-image-gallery/innistrad-midnight-hunt-card-image-gallery),
+[variants](https://magic.wizards.com/en/news/card-image-gallery/innistrad-midnight-hunt-variants),
+and [Commander](https://magic.wizards.com/en/news/card-image-gallery/innistrad-midnight-hunt-commander).
+The registry admits only those exact pages for `mid` and `mic`; product codes or
+other Innistrad releases are not blanket evidence. Every admitted row records
+the official rendered-card URL, digest, byte count, printed collector and artist
+alongside the exact provider print, Oracle, front, illustration and artist.
+
+The review admits 16 distinct exact illustration sources: 14 MID and 2 MIC. All
+official faces decoded and were visually compared with the exact provider
+full-card render; normalized full-card correlation is 0.954901–0.989786.
+Canonical and provider-stamped artwork bytes match all 16 source digests. Visual
+review found no card frame, title, rules text, watermark or unrelated overlay in
+any admitted crop. MID #304, #309 and #311 remain exact full-card only because
+their raw Equinox showcase artwork crops visibly retain colored frame rails and
+corner ornament. No crop was substituted with a different printing or
+illustration.
+
+The 16 reviewed sources produce 6 further exact Oracle/front/illustration/
+artist links, bringing coverage to **5,572/12,158** (2,050 exact and 3,522
+identical). Held remains 3,850, missing identity/front evidence remains 60, and
+2,676 remain unreviewed. Exact intact full-card evidence remains complete for
+all 12,158 eligible printings. The rights registry is 2,595,373 bytes and the
+generated catalog is 1,731,871 bytes, within the released 16,000-asset,
+24 MiB decoded and 6 MiB encoded fail-closed envelope. Monotonic prior bindings,
+last-good cache controls and full-card editor/viewer behavior remain unchanged.
+No unpictured release or cosmetically unsuitable artwork-only crop is inferred.
+
 ### Innistrad: Crimson Vow renditions — Dec 20, 2026 CT
 
 Resume from the protected 5,522-printing checkpoint. Wizards publishes separate
