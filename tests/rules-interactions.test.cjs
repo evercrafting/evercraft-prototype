@@ -443,3 +443,40 @@ test("multi-card scan context surfaces only independently verified conditional p
  assert.deepEqual(automaticPairs([sol,counter],{sha256:"changed"}),[]);
  assert.equal(automaticPairs([sol,{...counter,oracleCached:true},negate],snapshot).length,1);
 });
+
+test("explicit counterspell chains conditionally remove known targets and stop at unmodeled effects",()=>{
+ const cards=[{n:"Sol Ring",tl:"Artifact",ot:"{T}: Add {C}{C}."},{n:"Counterspell",tl:"Instant",ot:"Counter target spell."},{n:"Negate",tl:"Instant",ot:"Counter target noncreature spell."}];
+ const question="I cast Sol Ring. My opponent responds with Counterspell targeting Sol Ring. I respond with Negate targeting Counterspell. What happens next?";
+ let result=describedSpellOrder(question,cards,snapshot);
+ assert.deepEqual(result.chain.map(({kind,spell,target})=>({kind,spell,target})),[
+  {kind:"counter",spell:"Negate",target:"Counterspell"},{kind:"check",spell:"Sol Ring",target:undefined}
+ ]);
+ assert(result.citations.includes("608.2b"));
+ assert.equal(describedSpellOrder(question.replace("targeting Counterspell",""),cards,snapshot).chain,undefined);
+ assert.equal(describedSpellOrder(question,[...cards.slice(0,2),{...cards[2],ot:"Counter target spell unless its controller pays {2}."}],snapshot).chain,undefined);
+ assert.equal(describedSpellOrder(question,[cards[0],{...cards[1],ot:"This spell can’t be countered.\nCounter target spell."},cards[2]],snapshot).chain,undefined);
+ assert.equal(describedSpellOrder(question,[{...cards[0],ot:""},cards[1],cards[2]],snapshot).chain,undefined);
+ const four=[...cards,{n:"Dispel",tl:"Instant",ot:"Counter target instant spell."}];
+ result=describedSpellOrder("I cast Sol Ring. They respond with Counterspell targeting Sol Ring. I respond with Negate targeting Counterspell. They respond with Dispel targeting Negate. What happens?",four,snapshot);
+ assert.deepEqual(result.chain.map(({kind,spell,target})=>({kind,spell,target})),[
+  {kind:"counter",spell:"Dispel",target:"Negate"},{kind:"counter",spell:"Counterspell",target:"Sol Ring"}
+ ]);
+ result=describedSpellOrder("I cast Sol Ring. They respond with Counterspell targeting Sol Ring. I respond with Negate targeting Sol Ring. Walk me through the stack.",cards,snapshot);
+ assert.deepEqual(result.chain.map(({kind,spell,target})=>({kind,spell,target})),[
+  {kind:"counter",spell:"Negate",target:"Sol Ring"},{kind:"illegal",spell:"Counterspell",target:"Sol Ring"}
+ ]);
+});
+
+test("the exact reviewed token replacement wording extends to other verified single-face permanents",()=>{
+ const {reviewedCardQuestion,automaticPair}=require("../rules-interactions");
+ const adeline={n:"Adeline, Resplendent Cathar",tl:"Legendary Creature — Human Knight",ot:"Whenever you attack, for each opponent, create a 1/1 white Human creature token that’s tapped and attacking that player or a planeswalker they control."};
+ const mondrak={n:"Mondrak, Glory Dominus",tl:"Legendary Creature — Phyrexian Horror",ot:"If one or more tokens would be created under your control, twice that many of those tokens are created instead."};
+ const question="How many tokens does Adeline make with Mondrak, Glory Dominus against three opponents?";
+ const answer=reviewedCardQuestion(question,[adeline,mondrak],snapshot);
+ assert.equal(answer?.title,"Adeline creates 6 tokens with Mondrak, Glory Dominus");
+ assert.equal(automaticPair([adeline,mondrak],snapshot)?.title,"Two attacking tokens per opponent");
+ assert.match(answer.detail,/If you control Mondrak, Glory Dominus and it has this ability/);
+ for(const altered of [{...mondrak,oracleCached:true},{...mondrak,tl:"Instant"},{...mondrak,tl:"Creature // Land",faces:[{},{}]},{...mondrak,ot:mondrak.ot.replace("twice","three times")}])assert.equal(reviewedCardQuestion(question,[adeline,altered],snapshot),null);
+ const reversed=reviewedCardQuestion("I control Adeline and Mondrak. If I attack, how many tokens do I get?",[adeline,mondrak],snapshot);
+ assert.equal(reversed?.title,"Two attacking tokens per opponent");
+});

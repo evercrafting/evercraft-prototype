@@ -179,7 +179,7 @@
   // is required for every name; no guessed names, timing, or targets.
   const actor = "(?:i|you|they|(?:(?:my|your|an|the) )?opponent(?: [1-3])?|player [1-4])";
   const verb = "(?:casts?|responds? with)";
-  const questionPattern = "(?:what happens|what resolves first|which spell resolves first|what(?:'s| is) the (?:stack|resolution) order|how does the stack resolve)";
+  const questionPattern = "(?:what happens(?: next)?|what resolves first|which spell resolves first|walk me through the stack|what(?:'s| is) the (?:stack|resolution) order|how does the stack resolve)";
   const responsePrefix = "(?:in response,?\\s*)?";
   const eventHead = new RegExp("^("+responsePrefix+")("+actor+")\\s+("+verb+")\\s+", "i");
   const separator = new RegExp("(?:\\s*[,.;]\\s*|\\s+(?:and then|and|then)\\s+)(?:(?:and then|and|then)\\s+)?(?="+responsePrefix+actor+"\\s+"+verb+"\\s+)", "i");
@@ -244,11 +244,50 @@
     const canTarget=target&&(
       text==="Counter target spell."||
       text==="Counter target noncreature spell."&&!/\bCreature\b/i.test(types(target))||
+      text==="Counter target creature spell."&&/\bCreature\b/i.test(types(target))||
       text==="Counter target instant spell."&&/\bInstant\b/i.test(types(target))||
       text==="Counter target instant or sorcery spell."&&/\b(?:Instant|Sorcery)\b/i.test(types(target)));
     const counter=canTarget?{spell:top.n,target:target.n,oracle:text}:null;
     if(counter)citations.push("608.2b","701.6a","101.2");
-    return {topFirst:cards.slice().reverse(),citations,counter};
+    const chain=conditionalCounterChain(events,cards,normalize,types);
+    if(chain)citations.push("608.2b","701.6a","101.2");
+    return {topFirst:cards.slice().reverse(),citations:[...new Set(citations)],counter,...(chain?{chain}:{})};
+  }
+  // Model only reviewed unconditional counter instructions against explicit
+  // unique spell targets. Stop at the next unmodeled resolution; never infer
+  // spell effects, extra triggers, responses, cost payments, or target changes.
+  function conditionalCounterChain(events,cards,normalize,types){
+    if(cards.length<3||new Set(cards.map(card=>normalize(card.n))).size!==cards.length||
+       cards.some(card=>typeof card.ot!=="string"||!card.ot.trim()))return null;
+    const remaining=cards.map((card,index)=>({card,event:events[index],index}));
+    const removed=new Set(),steps=[];
+    let counters=0;
+    const matchType=(kind,card)=>!kind||
+      kind==="noncreature"&&!/\bCreature\b/i.test(types(card))||
+      kind==="creature"&&/\bCreature\b/i.test(types(card))||
+      kind==="instant"&&/\bInstant\b/i.test(types(card))||
+      kind==="instant or sorcery"&&/\b(?:Instant|Sorcery)\b/i.test(types(card));
+    while(remaining.length){
+      const {card,event,index}=remaining.pop();
+      if(removed.has(index))continue;
+      const instruction=card.ot.trim().match(/^Counter target (?:(noncreature|creature|instant|instant or sorcery) )?spell\.$/);
+      if(!instruction||!event.target){
+        if(!counters)return null;
+        steps.push({kind:"check",spell:card.n});
+        break;
+      }
+      const targets=cards.map((item,i)=>({item,i})).filter(({item,i})=>i<index&&normalize(item.n)===normalize(event.target));
+      if(targets.length!==1)return null;
+      const {item:target,i:targetIndex}=targets[0];
+      if(!matchType(instruction[1],target)||/can[’']t be countered|cannot be countered/i.test(target.ot))return null;
+      if(removed.has(targetIndex)){
+        steps.push({kind:"illegal",spell:card.n,target:target.n,oracle:card.ot});
+      }else{
+        removed.add(targetIndex);counters++;
+        steps.push({kind:"counter",spell:card.n,target:target.n,oracle:card.ot});
+      }
+    }
+    return counters&&steps.length>1?steps:null;
   }
 
   // Direct answers for explicitly stated common rules questions. Unlike a
@@ -504,9 +543,14 @@
       return alias.length===1?alias[0]:null;
     }
     let modifier=find(intent.modifier),source=find(intent.source);
-    if(intent.unordered&&modifier?.n?.toLowerCase()==="adeline, resplendent cathar"&&source?.n?.toLowerCase()==="anointed procession")[modifier,source]=[source,modifier];
     if(!modifier||!source||modifier===source||modifier.oracleCached||source.oracleCached)return null;
     const text=card=>String(card.ot||"").replace(/[’‘]/g,"'").split(/\r?\n/).map(x=>x.trim());
+    const tokenDoubler=card=>!/(?:\b(?:Instant|Sorcery)\b|\/\/)/.test(card.tl||"")&&(!card.faces||card.faces.length<=1)&&
+      /\b(?:Artifact|Creature|Enchantment|Planeswalker|Battle)\b/.test(card.tl||"")&&text(card).some(line=>[
+      "If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead.",
+      "If one or more tokens would be created under your control, twice that many of those tokens are created instead."
+    ].includes(line));
+    if(intent.unordered&&modifier.n.toLowerCase()==="adeline, resplendent cathar"&&tokenDoubler(source))[modifier,source]=[source,modifier];
     if(intent.kind==="counter-pair"){
       if(!/\b(?:Instant|Sorcery)\b/.test(modifier.tl||"")||modifier.faces?.length>1||source.faces?.length>1||/\/\//.test((modifier.tl||"")+(source.tl||"")))return null;
       const counter=String(modifier.ot||"").trim().match(/^Counter target (?:(noncreature|creature) )?spell\.$/);
@@ -544,11 +588,11 @@
       title:"No — Gandalf does not double Adeline's attack trigger",
       detail:"If you attack while controlling Adeline, her attack ability triggers once before any other applicable effects. Gandalf's ability adds triggers caused by legendary permanents or artifacts entering or leaving the battlefield; declaring attackers is not such an event. Tokens entering attacking can cause separate matching entry triggers.",
       citations:["603.2","603.2d","508.1m","508.4"],cardSources};
-    if(!["token-double","token-count"].includes(intent.kind)||modifier.n.toLowerCase()!=="anointed procession"||!text(modifier).includes("If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead."))return null;
+    if(!["token-double","token-count"].includes(intent.kind)||!tokenDoubler(modifier))return null;
     const count=intent.opponents?["one","two","three","four","five","six","seven"].indexOf(intent.opponents.toLowerCase())+1||Number(intent.opponents):null;
     return {
-      title:count?"Adeline creates "+count*2+" tokens with Anointed Procession":"Two attacking tokens per opponent",
-      detail:"If you control Anointed Procession when Adeline's attack trigger resolves and would create the tokens under your control, it replaces that token creation with twice as many. "+(count?"With "+count+" opponent"+(count===1?"":"s")+", that is "+count*2+" tokens. ":"One becomes two for each opponent. ")+"They are still tapped and attacking. This is a replacement effect, not a second attack trigger. Other replacement effects or changes to the game state can change the final result.",
+      title:count?"Adeline creates "+count*2+" tokens with "+modifier.n:"Two attacking tokens per opponent",
+      detail:"If you control "+modifier.n+" and it has this ability when Adeline's attack trigger resolves and would create the tokens under your control, it replaces that token creation with twice as many. "+(count?"With "+count+" opponent"+(count===1?"":"s")+", that is "+count*2+" tokens. ":"One becomes two for each opponent. ")+"They are still tapped and attacking. This is a replacement effect, not a second attack trigger. Other replacement effects or changes to the game state can change the final result.",
       citations:["614.1a","614.5","616.1","111.2","508.4"],cardSources};
   }
   // When exactly two cards were scanned/attached without a described play,
