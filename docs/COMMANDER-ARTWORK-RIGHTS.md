@@ -784,4 +784,38 @@ overlapping previously established identities. **6,482/12,158** approved
 (2,437 exact, 4,045 identical); 3,850 held, 60 missing, 1,766 unreviewed.
 Exact full-card evidence remains complete for all 12,158. The new candidate
 requires protected gate and ordinary-client adoption; mirror #195 tracks
-branded HTML mutation that prevented integrity-pinned worker installation.
+branded navigation-only HTML mutation; subsequent explicit precache-header
+verification on both origins matched all checked pins. Older-client retention
+remains separately observable and has not been attributed to the navigation
+mutation.
+
+### Double Feature exact monochrome follow-up — Dec 20, 2026 CT
+
+The bounded [official Double Feature gallery](https://magic.wizards.com/en/news/card-image-gallery/innistrad-double-feature)
+contains all 34 outstanding eligible English faces. Compare exact printed
+collector and artist, original provider card treatment, unchanged canonical
+and stamped artwork bytes, monochrome composition and all four native crop
+edges. Admit 33 exact clean sources, retaining the original grayscale
+illustration and not substituting a color rendition. DBL/246 Tovolar remains
+an intact selected-full-card fallback: its normalized full-card comparison
+(0.899585) misses the established 0.90 threshold. No threshold change.
+
+Combined with the preceding reconciled package: **6,515/12,158** (2,470
+exact and 4,045 identical), 3,850 held, 60 missing and 1,733 unreviewed.
+The complete 120,309-record compilation preserves every preceding package
+binding and descriptor and retains exact intact full-card front evidence for
+all 12,158 eligible printings.
+
+### Shell version compatibility boundary
+
+The client and worker accept release identifiers at most 2,050 characters.
+Protected #749's concatenated version is 2,016 characters; appending the
+previously planned artwork marker would reach 2,050 exactly and further
+routine releases would exceed the supported handoff/cache recognition
+protocol. Preserve the existing limit, content-integrity pins and safe
+adoption rules. Start a compact release identifier unique to the reconciled
+source/registry/catalog and main shell, keep recent meaningful markers, and
+fail shell generation/checks before any future oversized or malformed
+identifier is emitted. This prevents a separate imminent compatibility
+regression; it is not an asserted explanation for the already observed
+older-worker persistence before that limit was reached.

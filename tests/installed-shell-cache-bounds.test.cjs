@@ -42,7 +42,7 @@ test("install cleanup preserves oldest active shell when newer unmarked waiting 
   assert.equal(removed.includes(active),false);
   assert.equal(removed.includes("ec5-card-art-v1"),false);
   assert.equal(removed.includes("unrelated"),false);
-  assert.deepEqual(removed,newer.slice(0,4));
+  assert.deepEqual(removed,newer);
 });
 
 test("install cleanup preserves active-marked shell even between older rollback and newer waiting caches",async()=>{
@@ -55,7 +55,7 @@ test("install cleanup preserves active-marked shell even between older rollback 
   );
   await context.pruneStoredShellsForInstall();
   assert.equal(removed.includes(active),false);
-  assert.deepEqual(removed,[rollback,waiting[0],waiting[1]]);
+  assert.deepEqual(removed,[rollback,...waiting]);
 });
 
 test("install cleanup preserves handoff-activated shell when active marker is absent",async()=>{
@@ -68,10 +68,10 @@ test("install cleanup preserves handoff-activated shell when active marker is ab
   );
   await context.pruneStoredShellsForInstall();
   assert.equal(removed.includes(active),false);
-  assert.deepEqual(removed,[rollback,waiting[0],waiting[1]]);
+  assert.deepEqual(removed,[rollback,...waiting]);
 });
 
-test("install cleanup bounds prior shells to two when active shell is already newest",async()=>{
+test("install cleanup bounds peak storage to active plus candidate when active shell is newest",async()=>{
   const older=[1,2,3].map(n=>`ec5.0.release-old-${n}`);
   const active="ec5.0.release-active-newest";
   const {context,removed}=fixture(
@@ -80,7 +80,7 @@ test("install cleanup bounds prior shells to two when active shell is already ne
   );
   await context.pruneStoredShellsForInstall();
   assert.equal(removed.includes(active),false);
-  assert.deepEqual(removed,[older[0],older[1]]);
+  assert.deepEqual(removed,older);
 });
 
 test("install cleanup recognizes release and legacy shell caches only",async()=>{
@@ -92,7 +92,7 @@ test("install cleanup recognizes release and legacy shell caches only",async()=>
   assert.equal(context.storedShellName("ec5-mobilepolish18"),true);
   assert.equal(context.storedShellName("ec5-launch-art-v1"),false);
   await context.pruneStoredShellsForInstall();
-  assert.deepEqual(removed,[]);
+  assert.deepEqual(removed,["ec5-mobilepolish18"]);
 });
 
 test("activation marks active shell, keeps exact outgoing rollback shell, and removes every other shell",async()=>{

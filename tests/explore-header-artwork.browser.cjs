@@ -37,8 +37,8 @@ const widths=[
     });
     const asset=new URL(shape.asset);
     assert.match(asset.pathname,new RegExp('/'+file+'-(888|1290|1674)\\.webp$'));
-    assert.equal(shape.fit,'contain');
-    assert(Math.abs(shape.w/shape.h-1.5)<.008);
+    if(file==='uncharted-seas'){assert.equal(shape.fit,'contain');assert(Math.abs(shape.w/shape.h-1.5)<.008);}
+    else{assert.equal(shape.fit,'cover');const expected=viewport.width<650?Math.max(210,Math.min(360,viewport.width*.55)):Math.max(280,Math.min(360,viewport.width*.31));assert(Math.abs(shape.h-expected)<1.5);}
     assert(shape.top>=0&&shape.left>=-1&&shape.left+shape.w<=viewport.width+1);
     const response=await page.request.get(asset.href,{headers:{'cache-control':'no-cache'}});
     assert(response.ok());
