@@ -454,3 +454,35 @@ generated catalog is 1,711,907 bytes, within the released 16,000-asset,
 24 MiB decoded and 6 MiB encoded fail-closed envelope. Monotonic prior bindings,
 last-good cache controls and full-card editor/viewer behavior remain unchanged.
 No unpictured release or cosmetically unsuitable artwork-only crop is inferred.
+
+### Innistrad: Crimson Vow renditions — Dec 20, 2026 CT
+
+Resume from the protected 5,522-printing checkpoint. Wizards publishes separate
+bounded galleries for the [main set](https://magic.wizards.com/en/news/card-image-gallery/innistrad-crimson-vow-card-image-gallery),
+[variants](https://magic.wizards.com/en/news/card-image-gallery/innistrad-crimson-vow-variants),
+and [Commander](https://magic.wizards.com/en/news/card-image-gallery/innistrad-crimson-vow-commander).
+The registry admits only those exact pages for `vow` and `voc`; product codes or
+other Innistrad releases are not blanket evidence. Every admitted row records
+the official rendered-card URL, digest, byte count, printed collector and artist
+alongside the exact provider print, Oracle, front, illustration and artist.
+
+The review admits 17 distinct exact illustration sources: 13 VOW and 4 VOC. All
+official faces decoded and were visually compared with the exact provider
+full-card render; normalized correlation is 0.951912–0.983285. Canonical and
+provider-stamped artwork bytes match all 17 source digests. Visual review found
+no card frame, title, rules text, watermark or unrelated overlay in any admitted
+crop. Ten other official-matched Eternal Night/Dracula provider artwork crops
+remain full-card only because their raw crops retain visible gold frame rails,
+corner arcs or printed title banners. VOW #341, #342 and #344 remain full-card
+only because none of the bounded official faces exact-matches those distinct
+showcase illustrations. No crop was substituted with a different printing.
+
+The 17 reviewed sources produce 11 further exact Oracle/front/illustration/
+artist links, bringing coverage to **5,550/12,158** (2,034 exact and 3,516
+identical). Held remains 3,850, missing identity/front evidence remains 60, and
+2,698 remain unreviewed. Exact intact full-card evidence remains complete for
+all 12,158 eligible printings. The rights registry is 2,569,492 bytes and the
+generated catalog is 1,722,487 bytes, within the released 16,000-asset,
+24 MiB decoded and 6 MiB encoded fail-closed envelope. Monotonic prior bindings,
+last-good cache controls and full-card editor/viewer behavior remain unchanged.
+No unpictured release or cosmetically unsuitable artwork-only crop is inferred.
