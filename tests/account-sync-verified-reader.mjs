@@ -130,3 +130,85 @@ test('real Pages client canonical profile request carries the existing enrolled 
   values.set(storageKey,JSON.stringify({access:'c'.repeat(43),expires:900000}));
   await assert.rejects(read());
 });
+
+import {createVerifiedInventoryReader} from '../account-sync/inventory-reader.mjs';
+const invCard=n=>({rowId:id(100+n),printing:id(1000+n),finish:'etched',binder:'fixture',quantity:3,
+  oracle:id(2000+n),set:'tst',collector:'42a',language:'ja',group:id(3000+n),condition:'lightly-played',note:'Private exact note 🔒'});
+const inventoryPage=(cards,extra={})=>({status:'ok',version:7,binders:[{id:'fixture',name:'Private binder'}],cards,next:null,...extra});
+function setupInventory(pages,{enabled=true,action}={}){
+  let current=scope;const calls=[];
+  const read=createVerifiedInventoryReader({enabled,currentScope:()=>current,client:{action:async(...args)=>{
+    calls.push(args);return action?action(...args):{subject,data:pages[calls.length-1]};
+  }}});
+  return {read,calls,switchTo:s=>current=s};
+}
+test('inventory read returns only a complete owner-scoped version; no cursor IDs or caller owner',async()=>{
+  const cards=Array.from({length:100},(_,i)=>invCard(i+1));
+  const plain={...invCard(101),binder:null};delete plain.group;delete plain.condition;delete plain.note;
+  const f=setupInventory([inventoryPage(cards,{next:id(200)}),inventoryPage([plain],{binders:[]})]);
+  const result=await f.read({expectedScope:scope});
+  assert.deepEqual(f.calls,[['accountDecks.inventoryPage',{}],['accountDecks.inventoryPage',{version:7,after:id(200)}]]);
+  assert.deepEqual(result,{...scope,version:7,binders:[{id:'fixture',name:'Private binder'}],cards:[...cards,plain].map(({rowId,...c})=>c)});
+  assert(!Object.hasOwn(result.cards[0],'rowId'));result.cards[0].note='Changed locally';assert.equal(cards[0].note,'Private exact note 🔒');
+  const empty=setupInventory([inventoryPage([],{version:0,binders:[]})]);
+  assert.deepEqual(await empty.read(),{...scope,version:0,binders:[],cards:[]});
+});
+test('inventory reader never returns a partial snapshot after conflict, incorrect recipient, scope change or abort',async()=>{
+  const first=inventoryPage(Array.from({length:100},(_,i)=>invCard(i+1)),{next:id(200)});
+  const conflict={status:'conflict',version:8,binders:[],cards:[],next:null};
+  await assert.rejects(setupInventory([first,conflict]).read(),{code:'version-conflict'});
+  const other=setupInventory([],{action:async()=>({subject:id(99),data:inventoryPage([],{version:0,binders:[]})})});
+  await assert.rejects(other.read());
+  const off=setupInventory([first],{enabled:false});await assert.rejects(off.read());assert.equal(off.calls.length,0);
+  let finish;const switched=setupInventory([],{action:()=>new Promise(r=>finish=r)});
+  const pending=switched.read();switched.switchTo({...scope,generation:2});finish({subject,data:first});
+  await assert.rejects(pending,{code:'collection-account-changed'});assert.equal(switched.calls.length,1);
+  const controller=new AbortController(),aborted=setupInventory([],{action:()=>new Promise(r=>finish=r)});
+  const waiting=aborted.read({signal:controller.signal});controller.abort();finish({subject,data:first});
+  await assert.rejects(waiting,{code:'collection-account-changed'});
+  const wrong=setupInventory([first]);await assert.rejects(wrong.read({expectedScope:{...scope,generation:2}}));assert.equal(wrong.calls.length,0);
+});
+test('inventory full assembly detects duplicate locations and inconsistent group signatures ACROSS pages',async()=>{
+  const cards=Array.from({length:100},(_,i)=>invCard(i+1)),first=inventoryPage(cards,{next:id(200)});
+  const duplicate={...cards[0],rowId:id(201)};
+  const inconsistent={...cards[0],rowId:id(201),binder:null,note:'Conflicting note'};
+  const badBinder={...invCard(101),binder:'missing'};
+  const repeatedCursor=inventoryPage([invCard(100)],{binders:[]});
+  for(const p of [inventoryPage([duplicate],{binders:[]}),inventoryPage([inconsistent],{binders:[]}),inventoryPage([badBinder],{binders:[]}),
+    repeatedCursor,inventoryPage([invCard(101)],{binders:[],version:8}),inventoryPage([invCard(101)],{binders:[],next:id(201)})]){
+    await assert.rejects(setupInventory([first,p]).read());
+  }
+  // Same group/printing across two distinct binders is legitimate; sum copies,
+  // don't fork/duplicate IDs or collapse distinct physical locations.
+  const second={...cards[0],rowId:id(201),binder:null};
+  const accepted=await setupInventory([first,inventoryPage([second],{binders:[]})]).read();
+  assert.equal(accepted.cards.length,101);assert.equal(accepted.cards.at(-1).group,cards[0].group);
+});
+
+import {createAppAccount} from '../installed-social/auth/app-account.mjs';
+test('inventory reader uses actual enrolled Pages client and live account scope, not a local profile or legacy grant',async()=>{
+  const storageKey='evercraft:installed-pilot:v1:session',access='a'.repeat(43),device='b'.repeat(43);
+  const values=new Map([[storageKey,JSON.stringify({access,device,expires:900000})]]);
+  const storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
+  const browser={location:{href:'https://example.test/'},localStorage:storage};
+  const calls=[];
+  const client=pagesClient({browser,appURL:'https://example.test/',brokerURL:'https://broker.test/',keys:{},now:()=>100,
+    transport:async(url,init)=>{
+      const request=JSON.parse(init.body);calls.push({url:url.href,request,init});
+      if(request.action==='profile.read')return Response.json({data:[{id:subject,relationship:'self',display_name:'QA player',handle:'qa_player'}]});
+      return Response.json({data:{subject,data:inventoryPage([invCard(1)])}});
+    }});
+  const account=createAppAccount({client,storage});
+  await account.getStatus();assert.equal(account.syncScope().subject,subject);
+  const read=createVerifiedInventoryReader({enabled:true,client,currentScope:()=>account.syncScope()});
+  const result=await read();assert.equal(result.cards[0].printing,id(1001));
+  assert.equal(calls[1].url,'https://broker.test/account/social/action');
+  assert.deepEqual(calls[1].request,{action:'accountDecks.inventoryPage',device});
+  assert.equal(calls[1].init.headers.Authorization,'Bearer '+access);assert.equal(calls[1].init.credentials,'omit');
+  // Old visible profile cannot authorize a request with a different or
+  // legacy grant even before the next asynchronous profile refresh.
+  values.set(storageKey,JSON.stringify({access:'c'.repeat(43),expires:900000}));
+  assert.equal(account.syncScope(),null);await assert.rejects(read());assert.equal(calls.length,2);
+  await account.getStatus({force:true});assert.equal(account.syncScope(),null);await assert.rejects(read());
+  assert.equal(calls.length,3);
+});
