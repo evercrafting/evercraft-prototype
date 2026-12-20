@@ -805,6 +805,8 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
   overflow-wrap:anywhere;
 }
 .decklist-stats dd small{color:var(--muted);font-size:.69em;font-weight:550}
+.decklist-stats dd.decklist-land-total{display:flex;align-items:baseline;gap:.25em;white-space:nowrap;overflow-wrap:normal}
+.decklist-stats .decklist-mdfc-inline{white-space:nowrap}
 .decklist-stats dd.decklist-stat-note{margin-top:4px;color:var(--muted);font-size:11px;font-weight:500}
 .list-chrome .trow .search{
   background:rgba(var(--bg-rgb),.72);
@@ -4329,7 +4331,7 @@ body:has(>.drawer[data-shell-overlay])>#dock{visibility:hidden}
 .deck-readiness[data-state=invalid] .deck-readiness-meter span{background:color-mix(in srgb,var(--warn) 78%,var(--muted))}
 .deck-readiness-lands{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:3px 8px;margin:0;color:var(--soft);font-size:.8rem}
 .deck-readiness-lands>div:first-child{display:flex;align-items:center;gap:5px;flex-direction:row-reverse}
-.deck-readiness-lands>div:last-child{color:var(--muted);font-size:.75rem}
+.deck-readiness-lands>div+div{color:var(--muted);font-size:.75rem}
 .deck-readiness-lands dd{margin:0}
 .deck-readiness-resolution{display:grid;gap:7px;border-top:1px solid var(--ec-glass-edge);padding-top:9px;color:var(--muted);font-size:.82rem;line-height:1.45}
 .deck-readiness-issues{list-style:disc;padding-inline-start:1.1rem;display:grid;gap:3px;overflow-wrap:anywhere}
@@ -6454,3 +6456,22 @@ body.chrome #app>.bar:not(.over)+main.directory-archive>.directory-surface,
 @media(min-width:1000px){
   #app .directory-archive #cres .directory-results.directory-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
 }
+
+/* A suggestion window is a single anchored overlay, not another in-flow deck
+   section. Its geometry is independent of query, result count and image loads. */
+#listmain .decklist-quick-add{position:relative}
+#listmain .list-chrome:has(.ec-stable-search-panel:not([hidden])){overflow:visible;z-index:21}
+#listmain .decklist-head-stack:has(.ec-stable-search-panel:not([hidden])){z-index:21}
+#listmain .ec-stable-search-panel:not([hidden]){
+  position:absolute;inset-inline:0;inset-block-start:100%;z-index:2;
+  box-sizing:border-box;display:grid;grid-template-rows:auto minmax(0,1fr);
+  block-size:min(370px,var(--ec-search-panel-height,370px));overflow:hidden;
+  margin-top:5px;border-radius:12px;background:var(--ec-card-browse-surface);
+  box-shadow:0 8px 20px #0007;overflow-anchor:none;
+}
+#listmain .ec-stable-search-panel[hidden]{display:none}
+#listmain .deck-quick-content{
+  min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  overflow-anchor:none;-webkit-overflow-scrolling:touch;
+}
+#listmain .deck-quick-status{min-block-size:32px;box-sizing:border-box;border-bottom:1px solid var(--line)}

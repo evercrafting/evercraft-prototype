@@ -60,7 +60,8 @@ const deck=(id,plains,extra={})=>({id,name:"Readiness fixture "+id,kind:"test",c
    assert.match(await ready.innerText(),/106\s*\/ 100 cards/);
    assert.match(await ready.innerText(),/6 cards over/);
    assert.match(await ready.innerText(),/Remove 6 cards/);
-   assert.match(await ready.innerText(),/105 lands \+ 0 MDFCs/);
+   assert.equal(await ready.locator(".deck-readiness-lands dd").first().innerText(),"105");
+   assert.equal(await ready.locator(".deck-readiness-lands dd").count(),1);
    const edit=ready.getByRole("link",{name:"Edit Decklist"});
    assert.equal(await edit.getAttribute("href"),"#/list/over");
    assert.equal(await edit.innerText(),"Edit Decklist");
@@ -83,7 +84,7 @@ const deck=(id,plains,extra={})=>({id,name:"Readiness fixture "+id,kind:"test",c
    localStorage.ec5=JSON.stringify(saved);
   },policyFixture.versionId);
   await page.reload({waitUntil:"domcontentloaded"});await state("ready");
-  await ready.getByText(/36 lands \+ 2 MDFCs/).waitFor();
+  await ready.getByText(/Including 2 MDFCs/).waitFor();
   assert.equal(await page.locator("#anrating, .up-swaps").count(),0);
   hold=true;
   await ready.getByRole("button",{name:"Analyze deck",exact:true}).click();
