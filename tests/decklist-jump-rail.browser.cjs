@@ -10,7 +10,10 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
  try{
   for(const [profile,width,reduce] of (wk?[["iPhone 13",320,false],["iPhone 13",390,true]]:[["Pixel 7",320,false],["Pixel 7",430,true],["Desktop Chrome",920,false]]).filter(([,width])=>!process.env.QA_WIDTH||width===Number(process.env.QA_WIDTH))){
    const ctx=await browser.newContext({...devices[profile],viewport:{width,height:844},serviceWorkers:"block",reducedMotion:reduce?"reduce":"no-preference"});
-   await useLocalLibrary(ctx,"Deck jump QA");
+   const cmd="ghoulcaller-gisa";
+   const slugs=["carrion-feeder","champion-of-the-perished","crypt-ghast","cryptbreaker","death-baron","grave-titan","jadar-ghoulcaller-of-nephalia","grave-titan","morbid-opportunist","relentless-dead","species-specialist","arcane-signet","cosmos-elixir","horn-of-gondor","idol-of-oblivion","sol-ring","liquimetal-torque","mind-stone","fellwar-stone","thought-vessel","skullclamp","lightning-greaves","mask-of-memory","pearl-medallion","inventors-fair","nykthos-shrine-to-nyx","ancient-tomb","cavern-of-souls","city-of-brass","command-beacon","command-tower","exotic-orchard","hall-of-the-bandit-lord","mana-confluence","plaza-of-heroes","shizo-deaths-storehouse","cabal-coffers","phyrexian-tower","urborg-tomb-of-yawgmoth","swamp"];
+   const cards={...Object.fromEntries(slugs.map(slug=>[slug,1])),[cmd]:1,swamp:62};
+   await useLocalLibrary(ctx,"Deck jump QA",{decks:{railfixture:{id:"railfixture",name:"Category QA",kind:"built",cmd:[cmd],cards,pr:{},status:"draft",runs:[],notes:[],tests:[],newAt:{},visibility:"private"}}});
    await ctx.route(u=>u.origin!==new URL(host.base).origin,r=>r.abort());
    await ctx.addInitScript(()=>{
     const scroll=Element.prototype.scrollTo;
@@ -23,11 +26,19 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
     };
    });
    const p=await ctx.newPage(),errors=[];p.on("pageerror",e=>errors.push(e.message));p.setDefaultTimeout(15000);
-   await p.goto(host.base+"#/list/gisa",{waitUntil:"domcontentloaded"});
+   const response=await p.goto(host.base+"#/list/railfixture",{waitUntil:"domcontentloaded"});
+   assert.equal(response.status(),200,"loopback fixture must load");
+   await p.locator("#listmain").waitFor().catch(async error=>{
+    console.error("Rail fixture route",await p.evaluate(()=>({hash:location.hash,title:document.title,screen:document.querySelector("#app > main")?.className,hasRail:!!document.getElementById("jump")})),errors);
+    throw error;
+   });
    const list=p.locator("#listmain"),rail=p.getByRole("navigation",{name:"Jump to section",exact:true}),bar=p.locator("#decklist-jumpbar");
    const press=locator=>profile==="Desktop Chrome"?locator.click():locator.tap();
    const current=()=>rail.locator('button[aria-current="true"]');
-   await current().waitFor();
+   await current().waitFor().catch(async error=>{
+    console.error("Rail DOM",await p.locator("#jump").evaluate(el=>({tag:el.tagName,role:el.getAttribute("role"),label:el.getAttribute("aria-labelledby"),buttons:[...el.querySelectorAll("button")].map(b=>[b.dataset.jump,b.getAttribute("aria-current")]),visible:el.getBoundingClientRect().width})),errors);
+    throw error;
+   });
    assert.equal(await current().getAttribute("data-jump"),"Commander");
    assert(await p.getByText("Jump to section",{exact:true}).isVisible());
    const measurements=()=>bar.evaluate(node=>{
