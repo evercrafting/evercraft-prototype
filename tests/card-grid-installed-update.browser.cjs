@@ -52,11 +52,18 @@ async function pins(dir){
   const initial=await waitShell(page,old,50000);assert(matches(initial,old),"prior exact shell/cache "+JSON.stringify({...initial,version:initial.version?.slice(-65),meta:initial.meta?.slice(-65),css:initial.css?.slice(-65)}));
   const exact=require("./fixtures/viewer-printings.json").find(item=>item.name==="Sol Ring");
   await page.evaluate(exact=>{
-   const s=JSON.parse(localStorage.ec5),deck={...structuredClone(s.decks.gisa),id:"warm-frame-qa",kind:"built",name:"Warm frame QA",notes:[{text:"Retained synthetic deck"}]};
+   const s=JSON.parse(localStorage.ec5)||{};
+   // Set up a disposable legal saved deck independently of whether this
+   // guest's first Home render has persisted the demo catalog.
+   s.decks=s.decks||{};s.prefs=s.prefs||{};
+   const deck={id:"warm-frame-qa",kind:"built",name:"Warm frame QA",cmd:["ghoulcaller-gisa"],cards:{"ghoulcaller-gisa":1,"swamp":98,"sol-ring":1},pr:{},newAt:{},runs:[],tests:[],notes:[{text:"Retained synthetic deck"}],status:"draft",visibility:"private",opened:1,created:1,edited:1};
    deck.pr["sol-ring"]={id:exact.id,set:exact.set,cn:exact.collector_number,normal:exact.image_uris.normal,large:exact.image_uris.large,finish:"foil"};
    s.decks[deck.id]=deck;s.prefs.budget=20;localStorage.ec5=JSON.stringify(s);
   },exact);
+  await page.goto(host.base+"?fixture=warm-frame#/list/warm-frame-qa");
+  await page.locator("#g-sol-ring img.cardimg").waitFor();
   const saved=await snapshot(page);
+  assert.equal(saved.pr["sol-ring"].id,exact.id);
   await ctx.close();ctx=null;dir=current;
   // Ordinary close and reopen only. No cache/storage clearing, forced update,
   // skipWaiting, CDP activation, or changing the installed origin.
