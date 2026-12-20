@@ -1,46 +1,80 @@
-name: Exact baseline and candidate Analysis WebKit scroll diagnostic
+name: Exact populated controls candidate and shared regression proof
 on:
   push:
     branches: [qa/visual-consistency-library]
 permissions:
   contents: read
 jobs:
-  diagnose:
+  core:
     runs-on: ubuntu-24.04
-    timeout-minutes: 14
+    timeout-minutes: 16
     strategy:
       fail-fast: false
       matrix:
-        ref: [8e657f88704c3557be31823559bb3e712efe6277, 47bb1ecd060c23801d0f087d3ea2d5fb3e3b3d07]
-        repeat: [1, 2, 3]
+        engine: [chromium, webkit]
+        surface: [printing, owner, notifications, quick, shared]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.ref }}
+          ref: f7238d4635faf47dac47821dddeb5b87f5bb6965
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install pinned WebKit
+      - name: Install pinned browser
+        env:
+          ENGINE: ${{ matrix.engine }}
         run: |
           npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1
-          "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps webkit
-      - name: Measure actual scroll across activation, viewer close and restored frames; preserve strict return assertion
+          for attempt in 1 2 3; do
+            if "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps "$ENGINE"; then exit 0; fi
+            sleep 4
+          done
+          exit 1
+      - name: Exact source and complete existing route behavior
         env:
-          REF: ${{ matrix.ref }}
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+          EVERCRAFT_NOTIFY_ENGINE: ${{ matrix.engine }}
+          SURFACE: ${{ matrix.surface }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$REF"
+          test "$(git rev-parse HEAD)" = "f7238d4635faf47dac47821dddeb5b87f5bb6965"
+          test "$(git rev-parse HEAD^{tree})" = "3edef852607f47d8089929037e0da3e94c1caef7"
+          node scripts/update-shell-integrity.cjs --check
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          node <<'NODE'
-          const fs=require("node:fs");
-          let s=fs.readFileSync("tests/analysis-composition-polish.browser.cjs","utf8");
-          const original='assert.equal(await sheet.locator(".sheet-scroll").evaluate(n=>n.scrollTop),offset);';
-          const trace=`const initial=await sheet.locator(".sheet-scroll").evaluate(n=>n.scrollTop);
-          const frames=await sheet.locator(".sheet-scroll").evaluate(async n=>{const read=()=>({t:performance.now(),top:n.scrollTop,client:n.clientHeight,height:n.scrollHeight,focus:document.activeElement?.outerHTML?.slice(0,140),target:[...n.querySelectorAll("button[data-card]")][7]?.getBoundingClientRect().top});const f=[read()];for(let i=0;i<12;i++){await new Promise(requestAnimationFrame);f.push(read())}await new Promise(r=>setTimeout(r,250));f.push(read());return f});
-          console.log("SCROLL_RETURN",JSON.stringify({offset,initial,frames}));assert.equal(initial,offset);`;
-          if(!s.includes(original))throw Error("Original return assertion missing");
-          s=s.replace("for(const engine of [chromium,webkit])","for(const engine of [webkit])").replace(original,trace);
-          fs.writeFileSync("tests/analysis-scroll-diagnostic.qa.cjs",s);
-          NODE
-          timeout -k 10s 200s node tests/analysis-scroll-diagnostic.qa.cjs
+          export EC_PICKER_SHOTS="$RUNNER_TEMP/exact-shots"
+          export EVERCRAFT_QUICK_SHOTS="$RUNNER_TEMP/exact-shots"
+          export EVERCRAFT_NOTIFY_SHOTS="$RUNNER_TEMP/exact-shots"
+          mkdir -p "$RUNNER_TEMP/exact-shots"
+          case "$SURFACE" in
+            printing) timeout -k 10s 250s node tests/printing-picker-visual.browser.cjs;;
+            owner) EVERCRAFT_QA_SCREENSHOTS=1 timeout -k 10s 250s node tests/owner-profile-layout.browser.cjs "$EVERCRAFT_QA_ENGINE"; cp /tmp/ec-owner-profile-*.png "$RUNNER_TEMP/exact-shots/";;
+            notifications) timeout -k 10s 250s node tests/notifications-center.browser.cjs;;
+            quick) timeout -k 10s 250s node tests/card-quick-sheet.browser.cjs;;
+            shared) node --test tests/legacy-design-ratchet.test.cjs tests/shell-assets.test.cjs tests/installed-shell-index-integrity.test.cjs; timeout -k 10s 220s node tests/shared-sheet-close.browser.cjs; timeout -k 10s 160s node tests/shared-release-controls.browser.cjs;;
+          esac
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-${{ matrix.engine }}-${{ matrix.surface }}
+          path: ${{ runner.temp }}/exact-shots
+          if-no-files-found: warn
+  analysis:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f7238d4635faf47dac47821dddeb5b87f5bb6965
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps chromium webkit
+      - run: |
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
+          test "$(git rev-parse HEAD)" = "f7238d4635faf47dac47821dddeb5b87f5bb6965"
+          test "$(git rev-parse HEAD^{tree})" = "3edef852607f47d8089929037e0da3e94c1caef7"
+          timeout -k 10s 220s node tests/analysis-composition-polish.browser.cjs
