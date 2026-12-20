@@ -57,7 +57,12 @@ async function run(browser,device){
       assert.equal(await rail.locator("[data-cnt]").innerText(),String(total));
       assert.equal(await metrics.locator(".decklist-effective-count").innerText(),String(total));
       assert.equal(await page.locator('#jump [data-jump="role-unknown"],#sec-role-unknown').count(),0);
-      if (page.url().endsWith('#/list/onlymodal') && modal > 0) assert.equal(await page.locator('#jump [data-jump="Instant"]').count(),1);
+      if (page.url().endsWith('#/list/onlymodal') && modal > 0) {
+        // Sejiri is an Instant; Emeria is a Sorcery. After removing Sejiri,
+        // the remaining one-card fixture should only have the Sorcery rail.
+        assert.equal(await page.locator('#jump [data-jump="Instant"]').count(),modal>=2?1:0);
+        assert.equal(await page.locator('#jump [data-jump="Sorcery"]').count(),1);
+      }
       assert.equal(await rail.getAttribute("aria-label"),"Land ("+ordinary+")"+(modal?" · "+total+" including "+modal+" "+(modal===1?"MDFC":"MDFCs"):""));
       if(modal){
         assert.equal(await heading().innerText(),wording);
