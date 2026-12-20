@@ -43,7 +43,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ec2-shots"
           EVERCRAFT_DISCOVERY_SHOTS="$RUNNER_TEMP/ec2-shots" node tests/discovery-experience.browser.cjs
           node tests/directory-discovery-controls.browser.cjs "$ENGINE"
-          node tests/commander-discovery.browser.cjs "$ENGINE"
+          EVERCRAFT_QA_ENGINE="$ENGINE" node tests/commander-discovery.browser.cjs
           node tests/explore-navigation.browser.cjs "$ENGINE"
           test -z "$(git status --porcelain)"
       - uses: actions/upload-artifact@v4
