@@ -304,3 +304,36 @@ test("exact named or ordinal attached card answers distinguish spell types, abil
  assert.equal(reviewedCardQuestion("Can Negate counter a creature spell?",cards.map(c=>c.n==="Negate"?{...c,oracleCached:true}:c),snapshot),null);
  assert.equal(reviewedCardQuestion("Can Negate counter a creature spell?",cards,{sha256:"changed"}),null);
 });
+
+test("natural explicit ordinary APNAP interaction produces conditional top-first order, never guessed turn",()=>{
+ const {directRulesQuestion}=require("../rules-interactions");
+ const a="My trigger and my opponent's trigger happen at the same time on my turn. Which resolves first?";
+ const b="My opponent's trigger and my trigger trigger at the same time on my opponent's turn. What is the stack order?";
+ assert.deepEqual(directRulesQuestion(a,snapshot).relativeOrder,["Opponent's triggered ability","Your triggered ability"]);
+ assert.deepEqual(directRulesQuestion(b,snapshot).relativeOrder,["Your triggered ability","Opponent's triggered ability"]);
+ const c="My trigger and my opponent's trigger happen at the same time. Which resolves first?";
+ assert.equal(directRulesQuestion(c,snapshot).relativeOrder,undefined);
+ assert.equal(directRulesQuestion(c,snapshot).clarify,"apnap-turn");
+ const {clarifyQuestion}=require("../rules-interactions");
+ assert.deepEqual(directRulesQuestion(clarifyQuestion("apnap-turn","It’s my turn."),snapshot).relativeOrder,["Opponent's triggered ability","Your triggered ability"]);
+ assert.deepEqual(directRulesQuestion(clarifyQuestion("apnap-turn","Opponent’s turn"),snapshot).relativeOrder,["Your triggered ability","Opponent's triggered ability"]);
+ assert.equal(clarifyQuestion("apnap-turn","my turn but my trigger causes the other trigger"),null);
+ assert.equal(clarifyQuestion(null,"my turn"),null);
+ assert.equal(directRulesQuestion(a,{sha256:"unreviewed"}),null);
+ assert.equal(directRulesQuestion("My trigger and my opponent's trigger happen at the same time on my turn but one triggers another. Which resolves first?",snapshot),null);
+});
+test("Gandalf and token attack distinctions require exact fresh Oracle and explicit events",()=>{
+ const {reviewedCardQuestion,reviewedCardSubjects}=require("../rules-interactions");
+ const gandalf={n:"Gandalf the White",tl:"Legendary Creature",ot:"Flash\n"+oracle};
+ const adeline={n:"Adeline, Resplendent Cathar",tl:"Legendary Creature",ot:"Whenever you attack, for each opponent, create a 1/1 white Human creature token that’s tapped and attacking that player or a planeswalker they control."};
+ const cards=[gandalf,adeline];
+ const q="Does Gandalf the White double my triggers when an artifact enters?";
+ assert.equal(reviewedCardQuestion(q,cards,snapshot)?.title,"Gandalf adds one qualifying trigger");
+ assert.equal(reviewedCardQuestion("Does Gandalf the White double my opponent's triggers when a legendary creature enters?",cards,snapshot)?.title,"Gandalf adds no trigger for that event");
+ assert.equal(reviewedCardQuestion("Does Gandalf the White double cast triggers?",cards,snapshot)?.title,"No — Gandalf does not double a cast trigger");
+ assert.equal(reviewedCardQuestion("Do tokens from Adeline, Resplendent Cathar trigger attack triggers?",cards,snapshot)?.title,"No — those tokens entered attacking");
+ assert.deepEqual(reviewedCardSubjects(q),["Gandalf the White"]);
+ assert.equal(reviewedCardQuestion(q,[{...gandalf,oracleCached:true}],snapshot),null);
+ assert.equal(reviewedCardQuestion(q,[{...gandalf,ot:oracle.replace("an additional time","two additional times")}],snapshot),null);
+ assert.equal(reviewedCardQuestion("Does Gandalf the White double my triggers when a creature enters?",cards,snapshot),null);
+});
