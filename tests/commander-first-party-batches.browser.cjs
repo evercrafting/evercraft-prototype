@@ -9,7 +9,8 @@ const registry=require("../data/commander-artwork-rights.json");
 const sample=(process.env.EC_FIRST_PARTY_PRINTINGS||"blb/205,fdn/121,mkm/210,woe/219").split(",").map(printing=>{
  const row=registry.reviewedAssets.find(r=>r.printing===printing);
  assert.equal(row.scope,"documented-first-party-cover");
- assert.equal(row.publisherEvidenceUrl,registry.firstPartyBatches[printing.split("/")[0]].publisherEvidenceUrl);
+ const batch=registry.firstPartyBatches[printing.split("/")[0]];
+ assert((batch.publisherEvidenceUrls||[batch.publisherEvidenceUrl]).includes(row.publisherEvidenceUrl));
  return row;
 });
 const hero={printing:"fca/1",commanderSlug:"adeline-resplendent-cathar",sourcePrintId:"0b9579d8-bc8f-4d74-bfc1-dcdd42568f79"};
