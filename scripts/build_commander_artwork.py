@@ -33,20 +33,28 @@ ASSET_FIELDS = {"oracleId", "face", "illustrationId", "url", "artist", "credit",
 # gallery or printed collector. This is not a general Gatherer licensing rule.
 ARCHIVAL_GATHERER_SETS = {
     "leg": ("LE", "Legends", True),
+    "ice": ("IA", "Ice Age", True),
     "chk": ("CHK", "Champions of Kamigawa", False),
     "ptk": ("PK", "Portal Three Kingdoms", False),
     "bok": ("BOK", "Betrayers of Kamigawa", False),
     "sok": ("SOK", "Saviors of Kamigawa", False),
     "chr": ("CH", "Chronicles", True),
     "hml": ("HM", "Homelands", True),
+    "all": ("AL", "Alliances", True),
     "inv": ("IN", "Invasion", False),
     "mir": ("MI", "Mirage", True),
+    "wth": ("WL", "Weatherlight", True),
+    "tmp": ("TE", "Tempest", True),
+    "pcy": ("PR", "Prophecy", False),
+    "pls": ("PS", "Planeshift", False),
+    "ody": ("OD", "Odyssey", False),
+    "tor": ("TOR", "Torment", False),
+    "rav": ("RAV", "Ravnica: City of Guilds", False),
+    "tsp": ("TSP", "Time Spiral", False),
     "10e": ("10E", "Tenth Edition", False),
     "cma": ("CMA", "Commander Anthology", False),
     "dmr": ("DMR", "Dominaria Remastered", False),
     "mh2": ("MH2", "Modern Horizons 2", False),
-    "rav": ("RAV", "Ravnica: City of Guilds", False),
-    "tsp": ("TSP", "Time Spiral", False),
 }
 
 
@@ -113,6 +121,13 @@ def slug(name):
     return re.sub(r"[^a-z0-9]+", "-", folded).strip("-")
 
 
+def gatherer_slug(name):
+    """Return Gatherer's exact Unicode-preserving route slug."""
+    value = name.split(" // ", 1)[0].lower().replace("'", "").replace("’", "").replace('"', "")
+    value = re.sub(r"[^\w]+", "-", value, flags=re.UNICODE).strip("-")
+    return urllib.parse.quote(value, safe="-")
+
+
 def asset_key(oracle, illustration):
     return f"{oracle}:front:{illustration}"
 
@@ -150,7 +165,7 @@ def exact_publisher_card_evidence(review, printed):
 
 def exact_archival_gatherer_evidence(review, printed):
     """Exact first-party historical card record, independently of gallery media."""
-    if not isinstance(printed, str) or not re.fullmatch(r"[a-z0-9]{2,8}/[0-9]+", printed):
+    if not isinstance(printed, str) or not re.fullmatch(r"[a-z0-9]{2,8}/[0-9]+(?:★)?", printed):
         return False
     code, collector = printed.split("/")
     scope = ARCHIVAL_GATHERER_SETS.get(code)
@@ -158,19 +173,21 @@ def exact_archival_gatherer_evidence(review, printed):
         return False
     publisher_set, _title, unnumbered = scope
     resource = review.get("publisherResourceId")
-    number = "0" if unnumbered else collector
+    route_variant = review.get("publisherCardNumberVariant")
+    number = route_variant or ("0" if unnumbered else collector)
     multiverse = review.get("publisherMultiverseId")
     name = review.get("name")
-    card_slug = slug(name.replace("'", "").replace("’", "")) if label(name) else None
+    card_slug = gatherer_slug(name) if label(name) else None
     score = review.get("publisherVisualNcc")
     return bool(type(multiverse) is int and 0 < multiverse < 10_000_000
                 and isinstance(resource, str) and re.fullmatch(r"[A-F0-9]{64}", resource)
                 and isinstance(card_slug, str)
-                # Gatherer removes apostrophes, whereas our commander slug replaces
-                # them with a separator. Exact publisher name and multiverse ID are
-                # still separately required, so this is not fuzzy identity matching.
-                and card_slug == slug(name.replace("'", "").replace("’", ""))
-                and re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", card_slug)
+                and (route_variant is None or (not unnumbered
+                     and re.fullmatch(r"[0-9]+[a-z]", route_variant)
+                     and route_variant.startswith(collector.rstrip("★"))))
+                # Gatherer removes apostrophes and preserves encoded diacritics.
+                # Exact publisher name and multiverse ID remain separately required.
+                and card_slug == gatherer_slug(name)
                 and review.get("publisherEvidenceUrl") ==
                     f"https://gatherer.wizards.com/{publisher_set}/en-us/{number}/{card_slug}"
                 and review.get("publisherAssetUrl") ==

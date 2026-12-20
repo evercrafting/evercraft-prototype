@@ -22,11 +22,32 @@ Status Indicators and unrelated infrastructure are out of scope.
 
 The complete Default Cards export updated 2026-12-18 22:06:38 UTC contained 120,308 provider rows and 12,158 eligible released paper printings, with 6,087 distinct usable illustration IDs. Six approved exact and 19 approved identical printings matched reviewed assets. Of the rest, 6 are explicitly held, 91 lack usable front or Oracle evidence, and 12,036 remain unreviewed. These are catalog measurements, not a source-wide rights clearance. The compiler streams the provider response, retains just the compact verified mapping/report, and does not deliver bulk rows to browsers.
 
-### Current archival candidate
+### Next bounded original-Magic archive candidate
+
+The follow-up audit checks the exact 180-source residual lane across 15 original
+Magic sets. 178 sources have positive exact Gatherer card/resource evidence,
+matching artist and Multiverse identity, immutable provider/Gatherer hashes,
+normalized visual correlation and clean native-edge review. Twenty Chronicles
+reprints share the same illustration identity as their Legends originals.
+After reconciling #771's independently reviewed source choices for two
+already-approved illustrations, 156 new canonical sources enter the registry
+and add 216 net bindings beyond #771. The combined candidate reaches
+**7,013/12,158** covered printings: 2,782 exact and 4,231 identical. Held remains
+3,850, missing remains 60 and 1,235 remain unreviewed. Exact intact fronts
+remain 12,158/12,158.
+
+The current official Gatherer `107b` and `74b` Planeshift resources do not
+match the exact `107★` and `74★` provider illustrations. Those two variants
+remain exact full-card fallback; the regular-print artwork is not substituted.
+The 3,824,980-byte registry and 2,221,684-byte catalog stay inside the released
+16,000-asset, 24 MiB decoded and 6 MiB encoded fail-closed envelope. This audit
+does not expand third-party permissions or ticket #5485211.
+
+### Released first archival candidate
 
 The Dec 20 2026 immutable Default Cards snapshot contains 120,309 provider rows
 and the same 12,158 eligible printings / 6,087 usable illustration identities.
-The first-party archival Gatherer batch, after preserving the DFT 399/409
+The first protected first-party archival Gatherer batch, after preserving the DFT 399/409
 printed-frame rejection, raises the candidate to 6,712 approved bindings:
 2,607 exact and 4,105 verified identical. The remaining partition is 3,850
 held, 60 missing identity/front evidence and 1,536 unreviewed. All 12,158

@@ -1006,6 +1006,30 @@ card Editor, Decklist and Viewer images, including selected foil, remain exact
 and unmodified. This batch does not include Secret Lair, crossover, promo or
 uncertain third-party art and does not broaden ticket #5485211.
 
+### Original-Magic residual Gatherer audit — Dec 20, 2026 CT
+
+The next bounded lane audits 180 exact original-Magic sources across Legends,
+Ice Age, Chronicles, Homelands, Alliances, Mirage, Weatherlight, Tempest,
+Portal Three Kingdoms, Prophecy, Planeshift, Odyssey, Torment, Ravnica and Time
+Spiral. 178 sources have positive exact publisher identity and visual evidence.
+Twenty Chronicles records are verified reprints of the same illustration IDs
+as their Legends originals; the original Legends source remains the canonical
+review row and the exact Chronicles printings bind through the verified
+identical-illustration path. Reconciliation preserves #771's already-live
+canonical choice for two overlapping illustrations, so 156 new source rows add
+216 net bindings beyond #771. Combined coverage is **7,013/12,158** (2,782
+exact + 4,231 identical), with 3,850 held, 60 missing and 1,235 unreviewed.
+
+The `107★` Ertai, the Corrupted and `74★` Tahngarth, Talruum Hero records are
+not admitted: their current official Gatherer `107b` / `74b` resources render
+different artwork from the exact provider star printings. Both retain exact
+intact full-card fallback. No nearby regular art is substituted. All admitted
+native art edges were reviewed without removing signatures or notices. The
+evidence digest is `7242ab55caf36f071289b5e955c83fe6de42de0c05bca480a98d83c7023f4e58`;
+registry/catalog decoded sizes are 3,824,980 / 2,221,684 bytes, within the
+existing bounded runtime envelope. This remains original Magic only and does
+not change any external rights hold or ticket #5485211.
+
 ### Additional exact original-Magic Gatherer evidence (Dec 20, 2026)
 
 From 180 examined source candidates, 98 matched exact publisher and provider

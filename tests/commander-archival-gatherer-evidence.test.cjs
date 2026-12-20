@@ -8,25 +8,27 @@ const expected={
   rows:98,
   bindings:183,
   coverage:{
-    approvedExact:2640,
-    approvedIdentical:4157,
+    approvedExact:2782,
+    approvedIdentical:4231,
     eligiblePrintings:12158,
     held:3850,
     missing:60,
     uniqueIllustrations:6087,
-    unreviewed:1451
+    unreviewed:1235
   },
   sets:{"10e":7,bok:23,chk:35,inv:13,sok:20},
   digest:"ea5106836a5e97ba064b2c7c5350886a3c220694fbbfda88394a833bfac1adf1"
 };
+const originalSets=new Set(Object.keys(expected.sets));
 
 function archivalRows(){
   return registry.reviewedAssets
-    .filter(row=>row.scope==="documented-first-party-gatherer-cover"&&Object.hasOwn(expected.sets,row.printing.split("/")[0]))
+    .filter(row=>row.scope==="documented-first-party-gatherer-cover"&&
+      originalSets.has(row.printing.split("/")[0]))
     .sort((a,b)=>a.printing.localeCompare(b.printing,undefined,{numeric:true}));
 }
 
-test("98 exact first-party archival sources retain exact Gatherer identity and immutable artwork bytes",()=>{
+test("the original 98 exact first-party archival sources retain exact Gatherer identity and immutable artwork bytes",()=>{
   const rows=archivalRows();
   assert.equal(rows.length,expected.rows);
   const sets={};
