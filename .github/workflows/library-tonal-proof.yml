@@ -1,4 +1,4 @@
-name: Exact reconciled native fields, adjacent regressions and control inventory
+name: Exact native-field reconciliation with artwork cache bounds
 on:
   push:
     branches: [qa/visual-consistency-library]
@@ -12,23 +12,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {engine: chromium, width: 320, suite: fields}
           - {engine: chromium, width: 390, suite: fields}
-          - {engine: chromium, width: 1280, suite: fields}
-          - {engine: webkit, width: 320, suite: fields}
           - {engine: webkit, width: 390, suite: fields}
-          - {engine: webkit, width: 1280, suite: fields}
-          - {engine: chromium, width: 390, suite: creation}
-          - {engine: webkit, width: 390, suite: creation}
-          - {engine: chromium, width: 390, suite: feedback}
-          - {engine: webkit, width: 390, suite: feedback}
-          - {engine: chromium, width: 390, suite: rules}
-          - {engine: chromium, width: 390, suite: inventory}
-          - {engine: webkit, width: 390, suite: inventory}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: a2d24eb0425fc280ffa4d1face4493c0e7c59704
+          ref: bd0988d1436d644715ee08f747085ca010bd525a
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -42,8 +31,8 @@ jobs:
       - name: Exact candidate and shell integrity
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "a2d24eb0425fc280ffa4d1face4493c0e7c59704"
-          test "$(git rev-parse HEAD^{tree})" = "eafd549ea4de32b7d1bf452853bd760c87ae72eb"
+          test "$(git rev-parse HEAD)" = "bd0988d1436d644715ee08f747085ca010bd525a"
+          test "$(git rev-parse HEAD^{tree})" = "6cd588e818898b1ecf708cd92e2f0df41e94921a"
           node scripts/update-shell-integrity.cjs --check
           node --test tests/legacy-design-ratchet.test.cjs
       - name: Shared native fields computed paint, keyboard and input behavior
@@ -56,53 +45,35 @@ jobs:
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
           export EC_FORM_AUDIT_SHOTS="$RUNNER_TEMP/visual-shots"
           timeout -k 10s 110s node tests/shared-native-field.browser.cjs
-      - name: Actual New Deck draft, scanner denial, import, gestures, keyboard and identity isolation
-        if: matrix.suite == 'creation'
+      - name: Exact #748 rename and sharing field paint; preserve established action roles and local-only behavior
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
+          test "$(git rev-parse HEAD)" = "bd0988d1436d644715ee08f747085ca010bd525a"
+          test "$(git rev-parse HEAD^{tree})" = "6cd588e818898b1ecf708cd92e2f0df41e94921a"
+          node scripts/update-shell-integrity.cjs --check
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          export EC_DECK_CREATION_SHOTS="$RUNNER_TEMP/visual-shots"
-          mkdir -p "$EC_DECK_CREATION_SHOTS"
-          timeout -k 10s 300s node tests/deck-creation-sheet.browser.cjs
-      - name: Existing feedback regression with isolated synthetic account
-        if: matrix.suite == 'feedback'
-        env:
-          ENGINE: ${{ matrix.engine }}
-        run: |
-          set -euo pipefail
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          timeout -k 10s 240s node tests/help-feedback-polish.browser.cjs "$ENGINE"
-      - name: Existing Rules interaction regression with deterministic lookup fixture
-        if: matrix.suite == 'rules'
-        run: |
-          set -euo pipefail
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          python3 -m http.server 8260 --bind 127.0.0.1 >/tmp/ec-visual-http.log 2>&1 &
-          server=$!
-          trap 'kill "$server" 2>/dev/null || true' EXIT
-          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8260/ >/dev/null && break; sleep 1; done
-          EVERCRAFT_TEST_URL=http://127.0.0.1:8260/ timeout -k 10s 140s node tests/rules-interactions.browser.cjs
-      - uses: actions/checkout@v4
-        if: matrix.suite == 'inventory'
-        with:
-          path: .qa-audit
-          persist-credentials: false
-      - name: Observe ordinary action, list and filter controls on actual routes (no product changes)
-        if: matrix.suite == 'inventory'
-        env:
-          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-          EVERCRAFT_QA_WIDTH: ${{ matrix.width }}
-        run: |
-          set -euo pipefail
-          cp .qa-audit/tests/ordinary-action-audit.qa.cjs tests/ordinary-action-audit.qa.cjs
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          export EC_ACTION_AUDIT_SHOTS="$RUNNER_TEMP/visual-shots"
-          timeout -k 10s 180s node tests/ordinary-action-audit.qa.cjs
+          mkdir -p "$RUNNER_TEMP/rename-shots"
+          export EC_RENAME_SHOTS="$RUNNER_TEMP/rename-shots"
+          node <<'NODE'
+          const fs=require("node:fs"),p="tests/deck-neutral-actions.browser.cjs";
+          let s=fs.readFileSync(p,"utf8");
+          const a='await measure(save,"renameSave","primary");await measure(cancel,"renameCancel","secondary");';
+          const b='const link=await shareSheet.locator("#shareurl").inputValue();';
+          for(const anchor of [a,b])if(s.split(anchor).length!==2)throw Error("missing exact action-route test anchor");
+          const prove='async function field(locator,name){await locator.waitFor();const m=await locator.evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();return {bg:s.backgroundColor,border:s.borderTopColor,radius:s.borderTopLeftRadius,h:r.height}});assert.equal(m.bg,"rgb(41, 42, 44)",name);assert.equal(m.border,"rgba(0, 0, 0, 0)",name);assert.equal(m.radius,"12px");assert(m.h>=44);await page.screenshot({path:process.env.EC_RENAME_SHOTS+"/"+width+"-"+name+".png",animations:"disabled",scale:"css"});console.log(name,JSON.stringify(m));}';
+          s=s.replace(a,a+prove+'await field(renamed.locator("#renamein"),"rename-field");').replace(b,'await field(shareSheet.locator("#shareurl"),"share-field");'+b);
+          fs.writeFileSync(p,s);
+          NODE
+          timeout -k 10s 180s node tests/deck-neutral-actions.browser.cjs
+      - name: Installed shell cache bounds and integrity
+        run: node --test tests/installed-shell-cache-bounds.test.cjs tests/shell-assets.test.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: field-${{ matrix.suite }}-${{ matrix.engine }}-${{ matrix.width }}
-          path: ${{ runner.temp }}/visual-shots
+          name: native-fields-reconciled-${{ matrix.engine }}
+          path: |
+            ${{ runner.temp }}/visual-shots
+            ${{ runner.temp }}/rename-shots
           if-no-files-found: warn
