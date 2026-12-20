@@ -593,3 +593,33 @@ generated catalog is 1,722,487 bytes, within the released 16,000-asset,
 24 MiB decoded and 6 MiB encoded fail-closed envelope. Monotonic prior bindings,
 last-good cache controls and full-card editor/viewer behavior remain unchanged.
 No unpictured release or cosmetically unsuitable artwork-only crop is inferred.
+
+### Murders at Karlov Manor Commander exact renditions — Dec 20, 2026 CT
+
+Resume from the protected 5,859-printing checkpoint. Wizards publishes the
+bounded [Murders at Karlov Manor card gallery](https://magic.wizards.com/en/products/murders-at-karlov-manor/card-image-gallery),
+including a distinct `MKC` filter for the original Commander product. The
+registry admits only the base gallery and that exact filter for `mkc`; the
+shared `mkm` media directory, a nearby collector number or another treatment
+does not establish an unpictured printing.
+
+The audit examined 25 uncovered eligible MKC printings across 12 distinct
+illustrations. Twelve exact English sources passed the published Contentful
+entry, collector, printed name, artist, Oracle, front and illustration checks.
+All official 744×1039 PNG faces decoded and matched the corresponding provider
+full card with normalized correlation of 0.999522–0.999719. The separate
+canonical and provider-stamped artwork bytes matched 12/12. Visual review found
+no card frame, title, rules text, watermark or unrelated overlay in any
+admitted artwork crop.
+
+The 12 reviewed sources produce 29 further exact Oracle/front/illustration/
+artist links, bringing coverage to **5,900/12,158** (2,199 exact and 3,701
+identical). Held remains 3,850, missing identity/front evidence remains 60, and
+2,348 remain unreviewed. Exact intact full-card evidence remains complete for
+all 12,158 eligible printings. The rights registry is 2,840,264 bytes and the
+generated catalog is 1,835,335 bytes, within the released 16,000-asset,
+24 MiB decoded and 6 MiB encoded fail-closed envelope. Monotonic prior
+bindings, last-good cache controls, artist-only display captions with
+same-interface full attribution, selected finish and full-card editor/viewer
+behavior remain unchanged. No third-party or crossover permission scope is
+expanded.
