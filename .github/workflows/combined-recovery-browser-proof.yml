@@ -1,5 +1,5 @@
 # Exact synthetic enabled candidate browser/rollback proof; no credentials, deployment or production requests.
-name: Status polish exact browser and rollback acceptance
+name: Status polish edge-pin exact browser and rollback acceptance
 on:
   push:
     branches: [qa/status-polish-proof]
@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: a56ee85d241e5cebc6c1e9737ddb5a3be2ae963c
+          ref: 7d69bff8c9972c52d3295964055d21a99bfdab88
           path: candidate
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -26,7 +26,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 80d10a8889e7d1e9cb1aae111c8961088c307f87
+          ref: 93d36372b706a6719fdc3d731319615aff5d9213
           path: baseline
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -40,8 +40,8 @@ jobs:
       - name: Verify exact combined runtime source
         run: |
           set -euo pipefail
-          test "$(git -C candidate rev-parse HEAD)" = "a56ee85d241e5cebc6c1e9737ddb5a3be2ae963c"
-          test "$(git -C candidate rev-parse HEAD^{tree})" = "08a12311306cd40f63397fefc3bda6d31339790f"
+          test "$(git -C candidate rev-parse HEAD)" = "7d69bff8c9972c52d3295964055d21a99bfdab88"
+          test "$(git -C candidate rev-parse HEAD^{tree})" = "b7e3f9e5169bc535c0a190edf172f36b62fb6aa9"
           test -z "$(git -C candidate status --porcelain)"
           (cd candidate && node scripts/update-shell-integrity.cjs --check && node --test tests/presence-controls-polish.test.mjs tests/status-checked-lifecycle.test.mjs tests/status-social-handoff.test.cjs tests/group-dm-transport.test.mjs tests/group-dm-pages-client.test.mjs)
           test -z "$(git -C candidate status --porcelain)"
@@ -63,8 +63,8 @@ jobs:
       - name: Package and verify exact immutable baseline and Status candidate
         run: |
           set -euo pipefail
-          prior=80d10a8889e7d1e9cb1aae111c8961088c307f87
-          candidate=a56ee85d241e5cebc6c1e9737ddb5a3be2ae963c
+          prior=93d36372b706a6719fdc3d731319615aff5d9213
+          candidate=7d69bff8c9972c52d3295964055d21a99bfdab88
           test "$(git -C baseline rev-parse HEAD)" = "$prior"
           test "$(git -C rollback-proof rev-parse HEAD)" = "ce0d383e980c7600fb2a55a26e2f55676bbd615e"
           python3 rollback-proof/.github/release/artifact.py pack baseline "$prior" "$RUNNER_TEMP/ec-prior-package" --role prior | tee "$RUNNER_TEMP/ec-prior-receipt.json"
