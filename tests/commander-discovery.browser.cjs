@@ -69,7 +69,7 @@ async function verify(base,engine,width){
     await page.waitForURL(url=>url.hash==="#/cards/commanders?view=for-you");
     assert.equal(await page.getByRole("button",{name:"Popular",exact:true}).count(),0);
     assert.equal(await page.getByRole("button",{name:"Trending",exact:true}).count(),0);
-    await page.getByRole("button",{name:"Hidden Gems",exact:true}).waitFor();
+    await page.getByRole("button",{name:"Focused",exact:true}).waitFor();
     const search=page.getByRole("searchbox",{name:"Find a commander"});
     await search.waitFor();
     await page.locator(".commander-cards [data-key]").first().waitFor();
@@ -90,12 +90,12 @@ async function verify(base,engine,width){
     await feedback.waitFor({state:"detached"});
     assert.equal(await page.locator('.commander-cards [data-key="'+hiddenKey+'"]').count(),1);
 
-    await page.getByRole("button",{name:"Hidden Gems",exact:true}).tap();
-    await page.locator(".commander-results").getByRole("heading",{name:"Hidden Gems",exact:true}).waitFor();
+    await page.getByRole("button",{name:"Focused",exact:true}).tap();
+    await page.locator(".commander-results").getByRole("heading",{name:"Focused mechanics",exact:true}).waitFor();
     await page.locator(".commander-cards").getByText("Fixture Relickeeper",{exact:true}).waitFor();
     assert.equal(await page.locator(".commander-cards").getByText("Kaalia of the Vast",{exact:true}).count(),0);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
-    await page.getByRole("button",{name:"High Potential",exact:true}).tap();
+    await page.getByRole("button",{name:"Build-around",exact:true}).tap();
     await search.fill("Kaalia of the Vast");
     const kaalia=page.locator('.commander-cards [data-key="e71c8c39-3fbb-4a42-9cf6-b3224f5a56fc"] img');
     await kaalia.waitFor();
@@ -143,11 +143,12 @@ async function verify(base,engine,width){
     await build.tap();
     await page.getByRole("heading",{name:"Build from scratch"}).waitFor();
     const scratch=page.locator(".scratch-builder");
-    assert.equal(await scratch.locator(".ec-pull-row").count(),0,"Non-swipable deck builder does not inherit dismissible chrome");
+    assert.equal(await scratch.locator(".ec-pull-row").count(),1,"The approved swipe-enabled deck builder retains one grip");
+    assert.equal(await scratch.locator(".ec-pull-row").getAttribute("aria-hidden"),"true");
     assert(await scratch.locator(".scratch-head").evaluate(header=>{
       const title=header.querySelector("h3,h2").getBoundingClientRect(), close=header.querySelector("button").getBoundingClientRect();
       return close.left>title.left&&close.bottom>title.top&&close.top<title.bottom;
-    }),"Scratch title and close stay on the legacy header row");
+    }),"Scratch title and close stay aligned below the shared grip");
     assert.equal(await page.locator(".scratch-builder .ndc b").innerText(),"Test Scout");
     assert.deepEqual(await page.evaluate(()=>Object.keys(JSON.parse(localStorage.ec5).decks).sort()),savedBefore);
     await page.locator(".scratch-builder").getByRole("button",{name:"Close",exact:true}).tap();
