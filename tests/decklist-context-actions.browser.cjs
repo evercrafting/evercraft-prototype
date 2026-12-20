@@ -100,8 +100,9 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
   await page.keyboard.press("Escape");
   await page.locator(".viewer").waitFor({state:"hidden"});
   await card.dispatchEvent("pointerdown",{pointerId:42,pointerType:"touch",isPrimary:true,button:0,clientX:80,clientY:100});
-  await actions.waitFor();
-  await page.keyboard.press("Escape");
+  await page.waitForTimeout(620);
+  assert.equal(await actions.count(),0,"the hidden long-press menu is retired");
+  await card.dispatchEvent("pointerup",{pointerId:42,pointerType:"touch",isPrimary:true,button:0,clientX:80,clientY:100});
   await card.dispatchEvent("pointerdown",{pointerId:52,pointerType:"touch",isPrimary:true,button:0,clientX:80,clientY:100});
   await card.dispatchEvent("pointermove",{pointerId:52,pointerType:"touch",isPrimary:true,clientX:80,clientY:123});
   await page.waitForTimeout(550);
@@ -130,7 +131,7 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
     console.error(await sol.innerText(),await main.getAttribute("data-decklist-layout"),await page.locator(".sheet").count(),errors);
     throw error;
   });
-  await page.getByRole("button",{name:"Undo",exact:true}).tap();
+  await page.locator("#ubundo").tap();
   await sol.focus();await page.keyboard.press("Shift+F10");
   await actions.getByRole("button",{name:"Protect card",exact:true}).tap();
   assert((await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa.protect))?.includes("sol-ring"));
@@ -169,7 +170,7 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
   const unchanged=await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa);
   assert.deepEqual(unchanged.cards,before.cards);
   assert.deepEqual(unchanged.pr,before.pr);
-  await page.getByRole("button",{name:"Undo",exact:true}).tap();
+  await page.locator("#ubundo").tap();
   await main.locator("#g-"+removableId).waitFor();
   await organize.tap();
   await page.getByRole("button",{name:"Strategic role",exact:true}).tap();

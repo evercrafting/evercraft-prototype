@@ -1,0 +1,125 @@
+# Commander artwork rights registry: review and maintenance
+
+Baseline: public prototype Pages main `14c00e23899d03ee0fb6c22fadf8e04a943649ee` ([#663](https://github.com/evercrafting/evercraft-prototype/pull/663)). Scope and acceptance: [#558 audit](https://github.com/evercrafting/evercraft-prototype/issues/558#issuecomment-7858940303). This is existing-use documentation, not a new artwork grant. No private decks were read, and no new underlying images are enabled.
+
+## Decision
+
+- [Wizards Fan Content Policy](https://company.wizards.com/en/legal/fancontentpolicy) permits qualifying free, unofficial fan creations subject to conditions, including keeping notices intact and respecting third-party IP. Its FAQ distinguishes fan creations from verbatim redistribution; [Wizards Terms](https://company.wizards.com/en/legal/terms) also apply. It is not a blanket authorization for all Scryfall assets, standalone art libraries, monetized or gated use, logos or licensed crossovers.
+- [Scryfall API documentation](https://scryfall.com/docs/api), [imagery documentation](https://scryfall.com/docs/api/images) and [terms](https://scryfall.com/docs/terms) govern service/rendition access, not underlying artwork ownership. Keep original card notices intact; art-only presentation carries adjacent artist and copyright attribution. Treat provider `art`/legacy `art_crop` as a candidate rendition, not a permission or a guarantee that text and marks are absent. Search browser could not fetch Scryfall docs in this review; checked the recent directly retrieved primary snapshot, and do not infer an updated grant from it.
+- Exactly six existing, individually reviewed clean fronts continue with the same provider URL/bytes and adjacent credit; the registry fingerprint is from independently captured unchanged bytes (all decoded 626×457). Two Gisa JPEGs were validated against their previously reviewed exact-provider captures; the other four are the prior WebP captures. An identical single-front Scryfall printing relationship may resolve only to those same existing reviewed assets and credits, never its own provider rendition. Public Scryfall records and Wizards official publication document attribution and identity; the cited public PRs document EverCraft's prior scoped usage, not independent authorizations for new assets.
+- A catalog-wide ownership list is not established; see the product-scoped batches below. Adding a new `reviewedAssets` row requires affirmative evidence that this existing public use is covered, official publisher and precise provider provenance, exact selected paper print/Oracle/front/illustration and artist, original unchanged decoded clean rendition with captured hash, visible copyright/credit, and no unresolved third-party scope. No AI reconstruction, removal of text, logos or watermarks, title matching, guessed URLs, same artist alone, or automatic rights adoption. Keep other results distinguishable as missing, held or unreviewed. Provider identity/metadata mismatches and changed byte checks must fail closed; persistent manifests may retain last verified evidence when sync is incomplete, not silently approve new data.
+- Registry content is not a manual printing list. In catalog-time generation, every eligible printing gets its relationship from the existing provider snapshot by exact print, Oracle and face/illustration identity. Negative overrides stay explicit; an unreviewed print can never qualify merely by belonging to a familiar set. At this baseline the six reviewed artwork entries were the only positive allowlist seeds; no new asset, attachment or bulk image is stored here.
+
+## User-reported examples: identification is not selection evidence
+
+| Product evidence | Classification |
+| --- | --- |
+| [Hero of Light FCA 1](https://api.scryfall.com/cards/fca/1), Yoshitaka Amano, [Wizards' named alternate and set](https://magic.wizards.com/en/news/feature/final-fantasy-release-notes) | Known licensed example; exact current installed selection is not inferred from a deck title. Source art is not equivalent to Adeline MID 1. No separate EverCraft use grant found. |
+| [Gandalf the White LTR 442](https://api.scryfall.com/cards/ltr/442), Kieran Yanner, [licensed product](https://magic.wizards.com/en/news/feature/collecting-the-lord-of-the-rings-tales-of-middle-earth), [Middle-earth Enterprises licensing](https://www.middleearth.com/licensing) | Prior public deck list mentioned LTR 442; that is not live installed proof. Product's licensing is not permission for EverCraft standalone art. LTR alternatives don't clear this hold. |
+| [Giada SLD 1586](https://api.scryfall.com/cards/sld/1586), Miguel Mercado, Miku, Font of Pop; [Crypton usage guidance](https://piapro.net/intl/en_for_creators.html) | A character-derivative permission does not grant the right to re-use Wizards' existing commissioned illustration. Hold, not interchangeable with Eric Deschamps Giada. |
+| [MAR 22 Venom](https://api.scryfall.com/cards/mar/22) and [SPM 1 Anti-Venom](https://api.scryfall.com/cards/spm/1), [Wizards' Marvel product](https://magic.wizards.com/en/news/announcements/marvel-legends-teams-up-with-spider-man) | Licensed holds; no affirmative standalone third-party permission identified. A licensed Marvel named reprint is not an approved first-party Skithiryx illustration. |
+| Skithiryx, the Blight Dragon | Reviewed MUL 17 Kekai Kotaki and verified same-art aliases are eligible; Chippy SOM 79/2XM 107/MUL 82 is a different unreviewed illustration family; Abigail Larson SLD 1562 and licensed Venom MAR 22 differ. Reported title does not identify selected edition. |
+| Gisa, the Hellraiser | Separate Oracle ID `696363c9-e8a7-4c65-b65c-4a94891ec43d`, **not** Ghoulcaller Gisa. [OTJ 89](https://api.scryfall.com/cards/otj/89) and POTJ 89p/89s are Chris Rahn `0f595efb-69fc-4493-a2a0-88ae6b23102b`; [OTJ 288](https://api.scryfall.com/cards/otj/288) is Greg Staples `0e515c23-479b-4cb8-8535-a0fd74644525`. [Wizards published an art card](https://magic.wizards.com/en/news/card-image-gallery/outlaws-of-thunder-junction-art-cards), but not evidence for a previously approved unchanged art source in EverCraft. All four unreviewed; no selection inferred. |
+| Kaalia of the Vast | Reviewed 2XM 204 Michael Komarck and verified same-art aliases are eligible. SLD 1563 Abigail Larson has distinct illustrated content and an existing integrated-text concern; the [official drop confirms a new commission](https://magic.wizards.com/en/news/announcements/secret-lair-our-boss-is-on-vacation-superdrop), not a cleared clean rendition. No fallback that substitutes Komarck for any different selected art. |
+
+## Coverage and remaining uncertainty
+
+The public focused audit at the baseline covered 73 exact paper records across nine named Oracle identities: six reviewed exact rendition seeds, nineteen positively verified identical associations (deployed #660 plus #663), sixteen known licensed holds, and thirty-two otherwise distinct/unreviewed. The four newly checked Gisa-the-Hellraiser printings give a spot-check of 77 records across ten identities: **25 eligible associations (6 exact + 19 identical), 16 licensed holds, 36 other distinct/unreviewed** (these include the separate Kaalia integrated-text hold). No expansion is warranted by this evidence. A net-new missing-source count for the complete catalog is **unknown**, not zero.
+
+The earlier exact provider queries counted **12,113** paper Commander-eligible printing results and **6,082** art-unique results with their default exclusion flags; these are denominator observations, not a new comprehensive per-print rights audit. The known deployed 25 associations are ~0.21% of that printing denominator and the six distinct reviewed assets ~0.10% of the art-unique denominator. Do not classify the other 12,088 by subtraction; updated pipeline metrics must use a real exact-print snapshot with explicit coverage, held, missing and unreviewed categories. Baseline bundled Oracle catalog contained 31,606 legal paper records and 3,582 front-aligned legendary-creature type lines, not the exact print or valid commander denominator.
+
+## Catalog-wide source evidence and permission batches · Dec 19, 2026 CT
+
+The existing Scryfall bulk source is the broadest validated exact-print candidate source. The Dec 19 22:06 UTC generation contained 120,309 records; 12,158 eligible commander printings and 6,087 distinct front illustration IDs. Rights and provider evidence are different: the registry currently admits 25 associations from six reviewed originals; 6 are explicitly held, 91 lack sufficient art-front or Oracle evidence, and 12,036 are unreviewed. Of the held and unreviewed records with enough identity/artist data to batch, 12,042 grouped into 6,016 exact Oracle/front/illustration/artist review groups; six of these groups include an explicit hold. A clean art URL, correct set, identical name or credit alone does not clear a group.
+
+Audit the separate intact-card path by exact print ID. A small set of split-on-one-surface adventure, prepare and flip records place their full card image on the parent record; they are not missing playable images just because face-local art evidence is absent. This is source metadata, not a count of downloaded/decoded images or proof of broader rights. Daily publisher diagnostics now state the full-front evidence count without promoting any clean image or changing the manifest schema.
+
+- **Wizards-controlled illustrations:** [Wizards’ Fan Content Policy](https://company.wizards.com/en/legal/fancontentpolicy) is the conditional route for qualifying free, unofficial fan content. Record a scope determination for EverCraft's exact-art cover use (guest access, same interface attribution, no asset-library redistribution, existing display and cache behavior) and verify that each batch is actually Wizards-controlled. For permission outside, or uncertainty about, that policy use the [Wizards Help request form](https://support.wizards.com/hc/en-us/requests/new); no response is not approval.
+- **Crossovers, artist-controlled or uncertain artwork:** cover reuse needs affirmative scope from the relevant rights holder or authorized licensor for the incorporated IP and commissioned art. The named crossover's publisher gallery, card distribution or art-card printing does not by itself extend its licensing to EverCraft. Record one scoped decision per independently cleared batch/illustration; the existing index then maps verified identical printings automatically.
+- **Alternatives:** [official Wizards art-card galleries](https://magic.wizards.com/en/news/card-image-gallery/outlaws-of-thunder-junction-art-cards) and Scryfall provide authoritative identity candidates, not blanket clean-image rights. [WPN marketing asset terms](https://wpn.wizards.com/en/marketing-materials-policy) are purpose-limited; [MTGJSON's software/document license](https://www.mtgjson.com/license/) is not an artwork license. Use intact exact card fronts in the existing permitted presentation when no clean scope is established. Never clip notices, use a different printing, or republish restricted images in an alternate channel.
+
+A future approved expansion must exercise the warm old shell against the new registry/catalog pairing and verify the first real eligible catalog update after authorized publication. Existing serving manifest stability does not prove future additions or clear restricted files.
+
+## First-party product batches under the published policy
+
+Treat the Wizards Fan Content Policy points 1–4 and FAQ on fan pages as the basis for qualifying use of Wizards-controlled art within the free, unofficial deck builder. This is not a new license. No separate written permission is required where that published permission applies. A competitor's disclosed revenue or account model is not evidence of a license. Guest Home and Card Directory were exercised against the live branded shell without payment, installation, or sign-in. Optional retailer links are not a payment/access gate or a grant for commissioned sponsorship. Do not expand any paid, exclusive, or unverified commission model in this release.
+
+The December 19 batch covers released, English, non-reprint, non-promo seeds from [Bloomburrow](https://magic.wizards.com/en/products/bloomburrow/card-image-gallery), [Foundations](https://magic.wizards.com/en/products/foundations/card-image-gallery), [Murders at Karlov Manor](https://magic.wizards.com/en/products/murders-at-karlov-manor/card-image-gallery), and [Wilds of Eldraine](https://magic.wizards.com/en/products/wilds-of-eldraine/card-image-gallery). The official galleries substantiate the original Magic characters and product scope; Scryfall supplies exact print/face/illustration IDs, matching artist and exact unchanged high-resolution renditions. The guild dossier and Calamity field-note designs were excluded as source renditions because the provider crop can still contain framed marks or written annotations. The only additional printings admitted are the same front illustration, exact Oracle and artist, across reprints; a separate artist or illustration remains a fallback. No licensed or artist-owned scope is inferred merely from a gallery or same card title.
+
+Against the Dec 19 provider snapshot (120,309 records, 12,158 eligible), 198 provisional first-party provider image records passed full decode and gallery-name matching. Deduplication of exact illustration families and exclusions left 128 new unique source renditions, all independently matched to the bytes at their shipped CDN path. The catalog now has 134 exact seeds and 210 identical links (344 mappings, +319); held remains 6, missing 91, unreviewed 11,717. Intact exact front evidence remains 12,158/12,158, which is not a count of clean renditions or separate image permissions.
+
+The runtime uses the new integrity-pinned registry and bootstrap together. The protected daily publisher can add new exact printing relationships to these established illustrations, and the old shell rejects the expanded manifest without discarding its prior legitimate fallback. No workflow or access change. Newly introduced illustrations still need a documented rights batch and verified rendition, not blanket consent. For crossovers or other independently owned art, clause 3 requires permission from the relevant copyright holder for the artwork and incorporated IP; the FAQ requires Wizards’ prior written approval only for Wizards use outside its policy. Preserve the exact intact-card fallback where permitted, rather than treating attribution as permission.
+
+### Additional original Magic product batches
+
+Add [Duskmourn](https://magic.wizards.com/en/products/duskmourn-house-of-horror/card-image-gallery), [The Lost Caverns of Ixalan](https://magic.wizards.com/en/products/the-lost-caverns-of-ixalan/card-image-gallery), [Modern Horizons 3](https://magic.wizards.com/en/products/modern-horizons-3/card-image-gallery), and [Outlaws of Thunder Junction](https://magic.wizards.com/en/products/outlaws-of-thunder-junction/card-image-gallery) under the same published policy. The official primary product galleries and Scryfall print metadata are used for positive scope and identity checks; no separately branded collateral or spin-off set is included (for example, Jurassic World inserts do not qualify under the Ixalan batch). Keep the unchanged card front available and never replace a selected illustration with a different variant of that commander.
+
+There were 254 potential source print records; 252 official-name matches decoded from the provider. Excluded 27 source renditions with visibly framed paranormal effects or printed wanted-poster text; do not crop out the text. Duplicate approved illustration families collapse to one asset, not one output printing. The new 171 unchanged canonical provider renditions (DSK 26, LCI 56, MH3 45, OTJ 44) match both stamped and canonical URLs. This adds 393 exact printing mappings (171 sources plus 222 verified aliases). The resulting catalog contains 305 exact sources and 432 compatible aliases, 737 mappings across 12,158 eligible records, with prior holds and missing-identity counts unchanged. Gisa, the Hellraiser OTJ #89 is Chris Rahn’s exact illustration; OTJ #288's different text-containing poster remains fallback. Hero of Light and other separately held crossovers still use intact selected-print cards where permitted.
+
+### Bulk crossover isolation
+
+The daily compiler checks Scryfall’s `universesbeyond` and `godzillaseries`
+printing flags before any same-illustration match. These are exclusion
+signals, not licensing metadata, and absence is not clearance. [Wizards'
+Ikoria product notes](https://magic.wizards.com/en/news/card-preview/collecting-ikoria-2020-04-02)
+identify the Toho treatments in an otherwise original Magic set; Scryfall’s
+IKO #275 is tagged Godzilla but is not returned by its Universes Beyond
+search. Conversely, oval stamps appear on some licensed cards. Neither set
+name, security stamp nor Oracle equality can grant permission. The [Wizards
+Secret Lair announcement](https://magic.wizards.com/en/news/announcements/secret-lair-universes-beyond-update-2021-06-07)
+documents separate mechanically equivalent names/art, which must resolve
+independently. Do not apply a blanket hold to mixed sets (including Secret Lair)
+or to ordinary original artworks with positive evidence merely because some
+variants are licensed.
+
+The source company’s terms, a scoped affirmative source and valid exact
+artwork evidence remain distinct. Use original standard editions from primary
+Wizards product galleries (including the older dedicated gallery format), not
+a promo, crossover insert, treatments page or marketing asset masquerading
+as an original. Recent galleries identify the specific named cards; older
+galleries can match the exact front card name and the originating set path on
+the official card image. Require Scryfall’s separate original paper
+printing/face identifier, exact unchanged decoded art, and a matching artist;
+retain names, attribution, source and digest. Missing or special treatment
+evidence is not a claim that permission was denied. Keep the verified exact
+unaltered-card fallback, with the native notice and attribution visible,
+on surfaces that support it.
+
+Catalog scale snapshot (Scryfall Default Cards updated 2026-12-19 22:06 UTC):
+120,309 provider rows; 12,158 eligible exact paper printings. The 17 additional
+scoped original product galleries added 371 canonical images and 838 exact
+same-illustration links (+1,209). The package now measures 676 exact sources
+and 1,270 identical links (1,946 covered). Of the remainder, 3,850 are held
+(3,844 additional provider-tagged rows plus six previously recorded exact
+holds), 60 lack required illustration/face/Oracle evidence, and 6,302 remain
+outside verified artwork scope. The last group is **not** a declaration of
+third-party ownership or a request for blanket written approval. The complete
+intact-print fallback evidence remains 12,158. Every existing approved link
+was preserved. Registry: 722,983 bytes; catalog: 705,300 bytes; each stays
+below the existing 2 MiB integrity limit before HTTP compression.
+
+Products added: The Brothers’ War, Aetherdrift, Dominaria United, Edge of
+Eternities, Ikoria (standard original prints only), Kaldheim, Modern Horizons
+2, Innistrad: Midnight Hunt, March of the Machine, Kamigawa: Neon Dynasty,
+Phyrexia: All Will Be One, Streets of New Capenna, Secrets of Strixhaven,
+Tarkir: Dragonstorm, Theros Beyond Death, Innistrad: Crimson Vow, and
+Zendikar Rising. Exact gallery URLs and individual verified source metadata
+are in the integrity-pinned registry. Linked reprints must share the same
+Oracle, illustration, front and artist. Do not import a fallback as cover art.
+
+### Commander 2020 (standard originals)
+
+The [dedicated Commander 2020 gallery](https://magic.wizards.com/en/news/card-image-gallery/commander-2020-edition)
+identifies the exact names of the original Commander 2020 cards. Its card
+images share the publisher's Ikoria media directory, so the folder alone is
+not evidence that a printing belongs to either scope. Only the exact named
+original C20 printing, English regular front, Scryfall illustration and
+artist match, and verified unchanged canonical artwork qualify. Do not
+extend this batch to the separate Godzilla variants.
+
+The same measured provider snapshot now has 696 exact sources and 1,278
+verified same-illustration reprints: 1,974 of 12,158 eligible printings.
+This adds twenty original sources and eight identical links, preserving all
+earlier mappings. Holds and missing evidence remain 3,850 and 60 respectively;
+6,274 printings are outside verified scope. Registry size 744,241 bytes;
+catalog size 717,306 bytes, each below the existing 2 MiB limit.

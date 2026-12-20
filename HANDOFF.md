@@ -1,6 +1,113 @@
-## Reconcile private deck restore (#301)
+## Private deck backup & recovery (#301) — current-base candidate, held for release
 
-Restore v1 backups beside existing decks through Settings → Backup & restore. Exact list printing/finish and a separately verifiable cover face remain distinct. An intact retry is blocked; a previously edited restored copy is retained and an explicitly restored copy gets its own private ID. Hash and verify metadata before writing, check the persisted state again, and publish only verified data in one local write. Keep the original deck, active tab guards, shared export close and success behavior, archived history without reactivating playtests, and the existing launch policies through cached fallback. Hardware acceptance is separate; do not use real backups on the isolated preview.
+Reconcile the existing private-copy restore, portable export, archived history, exact selected printings/finish, duplicate and edited-copy protection, and cached launch policy preservation against the live Status Indicators build. All current Status, artwork, catalogue and unrelated changes remain intact. Isolated native restore proof is distinct from production publication; use disposable backups only. Exact candidate browser/rollback checks and physical iPhone Safari, separate QA Home Screen and Android native Files acceptance remain required. Never claim cloud synchronization or overwrite saved decks.
+
+## Status Indicators — protected frontend release preparation (not published)
+
+- Existing #642 branch: owner authorized Status-only final release after genuine authenticated live backend acceptance passed all 39 checks with verified zero test residue. The current artwork baseline is preserved.
+- Enabled candidate remains held in draft pending exact installed mobile-browser, shell integrity, security and rollback checks. Group roster reuses only the existing checked friendship projection; membership alone never grants presence.
+- Synthetic browser coverage now examines the branded and legacy install origins, manual modes, peer withdrawal/reconnect, invalid projection, and group roster. Synthetic evidence is not genuine signed-in UI or physical-device acceptance. Publish only via the protected exact Pages release after required tests and verify both served origins and ordinary signed-in behavior.
+
+## Status Indicators checked client (#642) — held
+Reconcile the existing default-off Status Indicators client on the newer product shell (including the protected C20 artwork catalog) without reverting unrelated notification, card-data, artwork, or saved-deck behavior. Six reviewed modules/test remain byte-identical; app and CSS use only the approved status-sheet and badge additions. The shell manifest pins the exact checked modules and updated assets. Focused lifecycle and syntax checks passed; exact current-candidate browser, installed update/rollback, authenticated acceptance and protected production release remain required. The isolated rollback rehearsal caught an outgoing-client Social module cache miss falling through to newer network bytes; reuse the existing recovery handoff guard and permanently exercise old-client pinned bytes, unpinned refusal, and current-client fallback. Do not enable Status or publish from this checkpoint.
+
+## Commander Brackets reference · #121
+The public reference guide reflects Wizards’ December 14 beta update, with setup pace, exact category caps, and a plain warning that existing analyzer and upgrade checks still apply the earlier policy. This documentation/UI-only correction does not change executable policy, saved decks, historical runs, the watcher, or the inactive #122 integration. Run the reference-guide suite and verify the exact published shell.
+
+## Commander 2020 artwork · #558 / #664
+Use the dedicated first-party gallery to extend exact standard C20 art from the protected catalog. The shared Ikoria media folder does not authorize Godzilla variants. Twenty canonical sources and eight same-illustration reprints raise coverage to 1,974 / 12,158 while retaining all prior exact bindings and full-card fallbacks. Verify release evidence and unattended publisher separately. See [artwork policy](docs/COMMANDER-ARTWORK-RIGHTS.md).
+
+## Catalog-scale commander artwork · #558 / #664
+The existing protected publisher now separates explicit and provider-tagged crossover holds before matching exact front illustrations. Broader documented original-product batches raise the bundled catalog from 737 to 1,946 verified mappings on the same 12,158-printing snapshot. Preserve all prior art, exact intact fallbacks, deck states and cache recovery. See [policy and measured coverage](docs/COMMANDER-ARTWORK-RIGHTS.md). Protected Pages and real consumer verification are recorded on the release PR; the natural daily publisher is independently tracked. No Social or deployment-infrastructure changes.
+
+## Accept a fresh tap after dismissing a notification (#422)
+Preserve the existing notification swipe, suppress only its delayed compatibility click, and admit the next genuine primary contact immediately. Initialize missing saved alerts and tests maps without erasing stored data. This intake reuses the narrow current-main source and permanent regression; matching shell and worker pins have been regenerated. Focused local checks pass; exact browser, protected acceptance, prior-artifact rollback and live verification remain with the existing product release owner. No account, data, permissions or service changes.
+
+## Universal Commander Artwork catalog
+A source-validated catalog now resolves exact commander printings to reviewed text-free front art and attribution without runtime printing lists. The bundled Default Cards snapshot counted 12,158 eligible paper printings and 6,087 illustration IDs: 6 approved exact, 19 approved identical, 6 explicit holds, 91 missing identity/front evidence, and 12,036 unreviewed. Counts describe this provider scope, not blanket art rights or all language editions. Shared covers and original playable cards stay separate. Pinned packaged rights/catalog, fixed protected source, exact cover validation and last-good caching remain fail-closed. The existing protected daily card-data job now carries the artwork manifest within its staged catalog directory; record the first actual unattended publication separately from the bundled live acceptance. See docs/UNIVERSAL-COMMANDER-ARTWORK.md.
+
+## Verified reprint illustration links
+The focused commander artwork audit completed the thirteen missing verified identical-front links. The existing six reviewed image URLs and credits are unchanged; no new promo or serialized image is served. Wrong face, unknown or licensed art still shows labeled fallback, and the selected playable printing, finish, and saved cover stay unchanged. See [coverage evidence](docs/COMMANDER-ARTWORK-COVERAGE.md).
+
+## Warm full card art on Viewer intent
+Nearby tiles retain their ordinary displayed rendition, lazy/near-viewport warming and Save Data guard. Only actual Viewer arrival (and its existing nearby carousel intent) asks for a distinct large card image; passive scrolling does not. A single cold 390px production Chromium sample before this correction fetched 18 distinct large images with successful HTTP responses before Viewer interaction. Exact selection, full image/finish, preserved saved decks and close-to-scroll behavior remain covered by the focused dual-engine regression.
+
+## Strict selected commander illustration
+Home, Library, Recent Decks, Overview and Decklist resolve the primary commander using the exact current printing (including the active deck draft). Only reviewed exact fronts or individually verified Scryfall print IDs with the same illustration can use the already reviewed art asset; no automatic substitution, unrelated saved cover override or raw stored source. Unavailable and failed matches show a labeled graphite backdrop, while complete playable cards, finishes and saved decks are untouched. Saved legacy cover data is not erased. Use the fixture matrix and the existing rights register before adding any identity links.
+
+## Recover approved commander artwork after reconnect
+An already failed visible decorative image gets one additional revalidation only after the app observes a real offline-to-online transition (deferred until foreground if needed). Both retry URLs coalesce to the same worker request and update only the canonical successfully loaded image. A failed retry leaves the neutral fallback and exact playable cards intact. No visibility retries after the immediate attempt, timers, or cache clearing.
+
+## Card grid dots legibility (#558)
+Increase only the visible circle (20→24 CSS px) and ivory glyph (12→14 CSS px) on the existing Decklist and Add Cards grid dots. Position, touch target, grid spacing, card/status presentation and actions remain unchanged.
+
+## Shared commander decoration and artwork delivery
+Owner superseded miniature full-card cover fallback. Overview, Decklist hero background, Home Last Opened/Recent, Library and deck destination now share a decorative art-only renderer. Prefer exact reviewed illustration or a verified identical illustration; otherwise use a labeled graphite backdrop. Full playable cards remain intact on Decklist, Overview command zone, printing selectors and Card Viewer. Saved selection is never mutated. Limit eager requests to visible essentials; share existing worker image cache and deduplicate launch warming with visible image traffic. Only the recognized public decoration may use a bounded revalidation request, preserving existing card and art caches.
+
+
+## Compact card actions and title-safe Decklist counts (#558)
+The existing quantity badge and excess-copy warning now share the title-safe top gutter with NEW but remain on its trailing edge. An existing legality warning gets a separate compact lane when needed. Cards in each section stay aligned; do not obscure either card face or its attribution. Decklist and Add Cards now place the existing dots in a 20px translucent charcoal circle at the lower-right of the card, with an unchanged 44px hit target and no separate dots row. The left status rail remains out of the art. Existing messages, data, list view, and action handlers are unchanged. Regression coverage asserts geometry for simultaneous NEW, quantity, excess-copy warning and legality labels on narrow and desktop grids.
+
+## Shared card grid indicators (#558)
+Use one finish and Game Changer presentation across applicable decks, the Overview command zone, directory-family grids and Add Cards. Put the indicator cluster and existing 44px actions below card images; retain NEW in a title-safe top-left gutter, and preserve exact finish wording in details/list metadata. No card data, original proceeds, thumbnails, printing selections, or quick-menu behavior changes.
+
+## Automatic installed shell adoption
+The prior shell registered on launch and rechecked only on reconnect. Controlled navigation always returned the current worker’s verified snapshot while the next worker waited for the last old window to exit. Keep atomic integrity and cache boundaries. Add foreground/reconnect discovery and a guarded single-window handshake: only the complete waiting release, only at a quiet Home/Library view, never on a dirty deck or active dialog. Unknown/multiple clients and legacy upgrading clients use normal waiting. A window that becomes busy during handoff still receives its prior verified JS/CSS until safe to reload. Reload once per target; keep same account, deck and art caches.
+
+## Restore complete cards after the commander illustration regression (#558)
+PR #649 applied a decorative artwork allowlist to interactive Commander cards and offered no full-card fallback on deck covers. Restore intact exact-printing card images to the Decklist and the Overview command zone. Home/Library try reviewed artwork, then display the same printing's unmodified full card with no crops. Overview/Decklist backgrounds use reviewed art only; the usable full cards remain visible. Fix the same saved-cover renderer and chooser mismatch without opening up unverified standalone artwork. Preserve all existing print, finish, commander and draft data. Title layout fix #651 remains intact.
+
+## Deck hero name typing (#558)
+Use the available Overview title row when editing, so the fixed Save control no longer steals width from the text as characters are typed. Keep the same title node, spelling, typography, explicit save, and long-name wrapping. Mobile WebKit and Chromium acceptance types the reported example one key at a time.
+
+## Library cover loading correction (#558)
+Restore the exact Foundations Commander Ghoulcaller Gisa front with Miguel Mercado credit after verifying the publisher's Wretched Ranks face entry and provider image. Reviewed legacy rendition aliases resolve to the canonical exact front, and missing or unreviewed cover art now has a labeled, noninteractive fallback. Stored printings, finishes, covers and deck data are unchanged. Crossover assets remain held; the existing Card Viewer stays intact.
+
+## Change commander from the current commander's own Card Actions (#558)
+
+## Commander artwork and rights evidence · December 18
+The shared cover/framing path permits the exact Ghoulcaller Gisa Commander 2014 #23 front illustration (Karla Ortiz; source and rights review in mirror #109), preserves adjacent credits and the complete original Card Viewer, and falls back to neutral presentation on missing, unverified or crossover art without changing saved print or custom cover. Remove unaudited launch preloads, not user data. No rights expansion or reconstructed card scans. Conservative presentation is not a universal clearance or a change to the card data/provider route. [Policy evidence](https://github.com/evercrafting/evercraft-mirror/issues/109#issuecomment-7856397425).
+
+The current commander's More menu now opens the existing Card Actions sheet with eligible replacements already in the draft. A paired deck keeps the other commander and only offers replacements compatible with that specific slot. The existing review warns about off-color cards and blocks unverified color identity; no cards are discarded. Exact printings and finish are unchanged, and Undo reverses the draft-only change. If no replacement is eligible, the sheet points to the existing Add Cards path.
+
+## Use card actions to make or change commanders (#558)
+
+## Card Actions visual polish · December 18
+Compact graphite dots keep the same accessible 44px target, with a 30px visual chip and crown in commander selection. Reuse existing styling and keep saved cards, printings, roles and account behavior unchanged. Mobile Chromium and WebKit 320px installed-style and 390px browser cover layout, exact hit targets and commander flow. The existing route and rollback are unchanged.
+
+The Decklist, Add Cards and card viewer use deliberate More actions rather than hidden press-and-hold actions. In the current editable Decklist, choose a legal commander or compatible pair, review off-color cards, and stage the change without losing cards, custom cover, or exact printings. Add Cards can designate the chosen exact printing and finish. Undo restores the previous draft; only explicit Save persists to the existing device-local library. Unverified identity is a clear blocker. Old analysis is retained and reevaluated through the existing freshness rules. No new account synchronization or unrelated deck writes.
+
+Rules reference: Wizards Comprehensive Rules 903.3 and 702.124, [Edge of Eternities Update Bulletin](https://magic.wizards.com/en/news/announcements/edge-of-eternities-update-bulletin), and [Doctor Who release notes](https://magic.wizards.com/en/news/feature/magic-the-gathering-doctor-who-release-notes). Permanent regression checks cover legal solo and paired commanders, stale previews, explicit Save and reload, Undo, exact Adder foil variants, and invalid saved drafts.
+
+## Distinguish incomplete saved role evidence from an empty role (#129)
+
+Keep each saved role total and every exact card the report can still match. If a saved card cannot be matched, Composition, All card roles and Deck Overview explain that the saved evidence is incomplete and suggest reanalysis; they do not call a positive role empty. No score, bracket, catalog, saved analysis or deck changes. The disposable browser fixture checks partial and wholly unavailable evidence, an unaffected complete role, and exact saved-deck readback.
+
+## Restore the original card focus after changing protection (#558)
+
+Protect/Unprotect in the existing Decklist quick sheet closes through the same trigger-restoring path as Escape and Close, without refreshing the Decklist. A failed protection write still rolls back and leaves the sheet and focused action open. Remove still focuses the existing Undo control.
+
+The c89e331b baseline focused the page body after a successful keyboard action in both mobile browser engines. Run `node --test tests/card-quick-protect-focus.test.cjs` and `node tests/card-quick-protect-focus.browser.cjs` in Chromium and WebKit to verify focus, immediate keyboard reopen, scroll, write-failure recovery, and untouched saved cards/printings. Set `EVERCRAFT_QA_INSTALLED_WORKER=1` for the exact worker-controlled check. Physical phone acceptance is separate.
+
+## Keep Decklist sorting and grouping open when scrolling (#558)
+
+A touch starting on a sort/group choice no longer dismisses these Decklist options. The compact sheet reuses the existing Notifications grip/header dismissal and backdrop motion without changing the action layout, selected preference behavior, data, or focus return.
+
+## Keep Deck options open when scrolling its action list (#558)
+
+A touch starting on a menu item no longer closes Deck options when the sheet is at the top. The compact menu adopts the existing Notifications pull from its grip/header, with its backdrop reveal, canceled-pull return, and Close button or Escape. Preserve the approved layout, actions, return focus, and single-backdrop handoff to Export.
+
+## Use the Notifications dismissal motion for compact deck export (#558)
+
+The read-only Decklist export stays the same compact shape and keeps its one backdrop handoff from Deck options. Its grip now uses the Notifications finger tracking, backdrop reveal, canceled-pull spring and X/drag exit. The full-height clipping stays on full-height sheets only. Text selection, exact printing export, Copy and Share, focus restoration and reduced motion remain intact.
+
+## Respect combo exclusions when displaying saved card fits (#129)
+
+A saved positive on Home and in Card Directory remains a useful result, but it cannot override the current combo preference. Recheck the existing reviewed-combo guard for that exact incoming card and current saved deck before displaying the stored fit, without rewriting the analysis. An explicit opt-out preserves that result, unrelated candidates still display, and Score, Bracket, and saved decks are unchanged. The regression covers the Gravecrawler warning and a reviewed combo with exact Oracle identities.
+
+## Preserve the retailer SKU without a conflicting language filter (#558)
+
+Exact localized printings no longer inherit an English query filter. Keep the selected finish, validated SKU and verified source URL; preserve appropriate existing retailer parameters. Unknown missing retailer records still use the existing safe fallback, not a different language’s exact product. The Japanese Counterspell STA #78 etched case uses the public exact Scryfall record and retailer SKU 235164. Browser proof verifies the actual outgoing URL; retailer inventory and search rendering are separate, not claimed.
 
 ## Use shared confirmation for a manual Forge Stack add (#558)
 
@@ -291,6 +398,8 @@ Hold for the ordinary protected release and a real successful scheduled Rules pu
 A standalone natural-language request to quote one explicit CR reference now opens its exact text in the verified or saved edition. An interaction that cites a rule still stays in the ordinary reference-and-context flow. No changes to official snapshots, policy, Stack logic or Caesar. Verify the normal Forge Ask flow, exact installed shell and both mobile browser engines before releasing.
 
 ## Detect official format changes without activating policy
+
+Observer reliability follow-up: verified prior Comprehensive Rules and their matching status are retained if retrieval fails; newly verified source observations remain independent and never activate policy. An incomplete official-source check fails the run even if valid retained data or partial observations were preserved. The checked publisher keeps the dedicated main-only GitHub environment and write restrictions on the generated ref. Complete the existing protected review and verify a genuine scheduled receipt on default main; do not dispatch merely to generate evidence.
 
 Existing #492 adds a separate detect-only receipt to the existing official rules-data job. It keeps first-listing evidence pending, including through failed reads and listing rollover. A listing observation is not article verification, identified effective policy or authority to update game or deck behavior. The existing Comprehensive Rules payload and status, cron schedule, exact-head test gate and default branch guards are unchanged. If the format observer errors or exhausts its budget, retain an existing receipt unchanged without updating its freshness, or omit it on the first run; continue existing Comprehensive Rules publication. On the normal registered release path, verify exact-head evidence, automated invocation, the new receipt on the existing generated ref, and unchanged Pages app assets. This is not the completed automatic format acceptance.
 
@@ -2991,6 +3100,8 @@ The post-#519 candidate also preserves the existing branded and legacy address s
 
 ## Complete New Printings coverage
 
+Publisher hardening follow-up: a reviewed Doomsdrop checklist catches first-time omissions and recovers missing exact Scryfall IDs in one bounded lookup. If the provider's pagination changes mid-scan, restart once from page one after a brief delay. If both broad scans have incompatible pagination, verify disjoint release-date ranges and the open-ended future range within the same request budget. Reconcile omitted prior previews by exact provider printing and Oracle identity and recheck current eligibility. Retain the prior published snapshot if any required range or identity cannot be verified. The publisher and independent observer run only from protected main, including for manual dispatch. Protect the generated ref through the provider before release; the workflow condition does not replace write restrictions. Keep exact scheduled publisher and daily 12:51 UTC observer receipts separate. No price or deck changes.
+
 Default Cards → New Printings and expanded New Releases show released exact paper printings from the full 45-day window. Fits my decks is optional and excludes editions already selected by that deck. Exact Scryfall IDs and languages survive the publisher, client merge, and viewer. The publisher verifies pagination and won't replace a complete feed with a partial scan; the client keeps the last verified snapshot and retries a stale refresh without affecting saved decks. Doomsdrop's 17 official printings reconciled against Scryfall, with both finishes retained. No estimated price is filled in for an unavailable market price.
 
 Focused tests: `node --test tests/doomsdrop-coverage.test.cjs`, `python3 tests/new-printings-publisher.test.py` and `node tests/doomsdrop-coverage.browser.cjs` in both engines. Verify publisher run, exact asset/worker and consumer readback in production; don't call the release complete from fixtures alone.
@@ -3016,3 +3127,13 @@ The existing app footers use one rounded graphite panel, two compact attribution
 
 ## Keep the full in-app disclaimer on Home
 Blend the approved text and attribution into Home, drop the duplicate footers elsewhere and keep Legal & Credits in the main menu and at the existing URL, including offline. Preserve individual artwork, artist/copyright and Scryfall scanner credit; existing price context remains on the card interfaces and Legal page. No other UI surface, data, or hosted terms change.
+
+The native Pixel gesture revealed that Chromium could withhold the next click before the app received it. Claim only a recognized horizontal single-touch move in the inbox; vertical movement and multi-touch remain browser-owned. Capture transfer, release position, click suppression and ordinary routing are covered by unit, native Chromium and WebKit fixture checks.
+
+## Universal commander artwork: verified catalog and exact full-card fallback (#558)
+Reuse the existing catalog provider-field and explicit selected-print corrections from recovery. Decorative surfaces use a reviewed clean illustration for the exact selection, otherwise the exact permitted complete front card, uncropped in a separate area. No other printing or new art-only permission is inferred. If the exact image is unavailable, retain a labeled neutral background. Covers never alter the playable preview, saved commander, finish, framing metadata, or deck data. The reviewed-art scope remains six assets and 25 mappings, not blanket rights for the eligible catalog.
+
+Overview reuses its interactive exact commander card for fallback rather than displaying it twice or leaving a landscape-height blank. The art-only and playable paths remain separate.
+
+## Portrait fallback layout and catalog evidence (#558)
+Home Last Opened, Library, Recent and Overview keep portrait fallbacks beside deck information instead of inside oversized landscape art containers. Keep the original card unobstructed, the exact card actionable on Overview, and the title/controls in the existing shell. Verified against the reported exact FCA 1 public fixture. The existing compiler now distinguishes full-card front evidence on same-surface layouts from stricter artwork-only eligibility. See the current catalog rights batch audit in docs/COMMANDER-ARTWORK-RIGHTS.md before any enlargement of the reviewed registry.

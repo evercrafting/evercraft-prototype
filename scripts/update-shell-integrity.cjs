@@ -24,7 +24,7 @@ assert.match(original, marker);
 const html = pinApp(original).replace(marker, '<meta name="evercraft-shell-version" content="' + version + '">');
 const assets = runInNewContext(source + "\nArray.from(SHELL)", { self: { addEventListener() {} } });
 const entries = { "./": digest(html), "index.html": digest(html) };
-for (const pin of assets.filter(asset => asset === "privacy.html" || /\.(?:m?js|css)(?:\?|$)/.test(asset))) {
+for (const pin of assets.filter(asset => asset === "privacy.html" || /^data\/commander-artwork(?:-rights)?\.json\?v=commander-art-v1-[a-f0-9]{24}$/.test(asset) || /\.(?:m?js|css)(?:\?|$)/.test(asset))) {
   entries[pin] = digest(readFileSync(join(root, pin.split("?")[0])));
 }
 const block = /const SHELL_INTEGRITY = \{[\s\S]*?\};/;

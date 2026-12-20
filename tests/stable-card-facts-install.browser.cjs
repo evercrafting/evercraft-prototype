@@ -80,10 +80,10 @@ async function shell(page,dir){
       await viewer.getByRole("heading",{name:"Sol Ring",exact:true}).waitFor();
       assert.equal(await viewer.locator(".card-viewer-face-slot").count(),candidateExpected?1:0);
       if(candidateExpected){
-        await viewer.getByRole("button",{name:"Read full card name"}).click();
-        const details=page.getByRole("dialog",{name:"Card information"});
+        await viewer.getByRole("button",{name:"Card actions for Sol Ring"}).click();
+        const details=page.getByRole("dialog",{name:"Sol Ring",exact:true});
         await details.getByText("Sol Ring",{exact:true}).waitFor();
-        await details.getByRole("button",{name:"Close card information"}).click();
+        await details.getByRole("button",{name:"Close",exact:true}).click();
       }
       await viewer.getByRole("button",{name:"Close and return"}).evaluate(el=>el.click());
       await viewer.waitFor({state:"detached"});

@@ -4,13 +4,13 @@ const unit=source.slice(source.indexOf('function readBackupAnalysisHistory('),so
 const card={id:"12345678-1234-1234-1234-123456789012",oracle_id:"correct",name:"Arcane Signet",set:"cmm",collector_number:"367",finishes:["nonfoil","foil"]};
 const input=()=>({format:"evercraft-browser-backup",version:1,data:{decks:{old:{name:"Old",cmd:["arcane-signet"],cards:{"arcane-signet":1},pr:{"arcane-signet":{set:"CMM",collector_number:367,finish:"foil"}}}},cards:{}}});
 const artUrl=(id,face="front")=>"https://cards.scryfall.io/art_crop/"+face+"/"+id[0]+"/"+id[1]+"/"+id+".jpg";
-const coverCode=source.slice(source.indexOf("function deckUsesAutomaticCover("),source.indexOf("function deckCoverFrameAttributes("))+
+const coverCode=source.slice(source.indexOf("function deckUsesAutomaticCover("),source.indexOf("// The shell-pinned registry"))+
  source.slice(source.indexOf("function exactArtworkPrinting("),source.indexOf("function upgradeArtworkPrinting("));
 const coverScope={window:{ECCommanderFraming:require("../commander-framing")},N:{cmdPrints:{}},
  Rt:deck=>({art:deck.pr?.[deck.cmd[0]]?.art}),We:id=>artUrl(id)};
 function harness(result=[card]){
  const fetched=[];
- const vmctx={ N:{cards:{"arcane-signet":{n:"Arcane Signet",oid:"correct"},plains:{n:"Plains"}}},h:{cardDB:{}}, nt:s=>s.toLowerCase().replaceAll(' ','-'), ce:{tokens:{},stax:{}}, ee:()=>({n:"Arcane Signet",oid:"correct"}),
+ const vmctx={ URL,N:{cards:{"arcane-signet":{n:"Arcane Signet",oid:"correct"},plains:{n:"Plains"}}},h:{cardDB:{}}, nt:s=>s.toLowerCase().replaceAll(' ','-'), ce:{tokens:{},stax:{}}, ee:()=>({n:"Arcane Signet",oid:"correct"}),
   Ee:async(url,req)=>{assert.equal(url,"https://api.scryfall.com/cards/collection");fetched.push(JSON.parse(req.body));return {data:result}},
   Wr:(row,finish)=>({id:row.id,cn:row.collector_number,finish,...(row.art?{art:row.art}:{})})};
  const f=vm.runInNewContext(coverCode+unit+"\n({parseBackupDecks,prepareRestoredDeck})",{...coverScope,...vmctx});
@@ -76,32 +76,43 @@ test("a transient search result is materialized from a verified legacy printing"
  assert.equal(p.records[0].sid,card.id); assert.equal(p.records[0].oid,"correct");
  assert.deepEqual(calls,[{identifiers:[{set:"cmm",collector_number:"367"}]}]);
 });
-test("the separately saved cover face is verified instead of substituting the decklist edition",async()=>{
+test("restore accepts only exact reviewed commander art, archives all other legacy cover references without network",async()=>{
+ const rules=source.slice(source.indexOf("function reviewedCoverSource("),source.indexOf("function deckCommanderCoverPresentation("));
  const code=source.slice(source.indexOf("function backupCoverPrintingId("),source.indexOf("function parseBackupDecks("))+
-   source.slice(source.indexOf("async function resolveRestoredCover("),source.indexOf("function restoreCopyContent("));
- const coverId="22345678-1234-1234-1234-123456789012";
- const art=artUrl(coverId,"back")+"?1660000000",requests=[];
- const base={s:"arcane-signet",n:"Arcane Signet",set:"CMM",cn:"367",oid:"correct"};
- const row={...card,id:coverId,artist:"Front Artist",card_faces:[
-  {image_uris:{art_crop:artUrl(coverId)}},{image_uris:{art_crop:art},artist:"Back Artist"}
- ]};
- const deps={URL,persistedBackupCard:()=>base,nt:s=>s.toLowerCase().replaceAll(' ','-'),ye:"#C9A45C",
-  Ee:async url=>{requests.push(url);return row}};
- const call=vm.runInNewContext(code+"\nresolveRestoredCover",deps);
- const backup={cover:"arcane-signet",coverArt:artUrl(coverId,"back"),coverPrintingId:coverId,coverColor:"#AABBCC"};
- const prepared={records:[],printings:{"arcane-signet":{id:card.id,art:artUrl(card.id)}}};
- const result=await call(backup,prepared);
- assert.equal(result.art,art);assert.equal(result.artist,"Back Artist");assert.equal(result.col,"#AABBCC");
- assert.equal(result.printingId,coverId);assert.equal(prepared.printings["arcane-signet"].id,card.id);
- assert.deepEqual(requests,["https://api.scryfall.com/cards/"+coverId]);
- const wrong=vm.runInNewContext(code+"\nresolveRestoredCover",{...deps,Ee:async()=>({...row,oracle_id:"wrong"})});
- assert.equal(await wrong(backup,prepared),null);
- assert.equal(await call({...backup,coverArt:"",coverPrintingId:""},prepared),null,"unknown older artwork is not substituted");
- assert.equal(await call({...backup,coverArt:"https://example.invalid/custom.jpg"},prepared),null);
+   rules+source.slice(source.indexOf("function restoredCoverArchive("),source.indexOf("function restoreCopyContent("));
+ const base={s:"arcane-signet",n:"Arcane Signet",sid:card.id,oid:"correct",set:"CMM"};
+ const art={slug:base.s,oracleId:base.oid,sourcePrintId:card.id,sourceSet:"cmm",illustrationId:"verified",source:artUrl(card.id),artist:"Reviewed Artist"};
+ const catalog={printings:new Map([[card.id,"approved"]]),assets:new Map([["approved",art]])};
+ const deps={URL,persistedBackupCard:()=>base,ye:"#C9A45C",We:id=>artUrl(id),
+   commanderArtworkUUID:/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/,
+   commanderArtworkSetCode:value=>typeof value==="string"&&/^[a-z0-9]{2,12}$/i.test(value)?value.toLowerCase():null,
+   commanderArtworkCatalog:catalog,commanderArtworkRegistry:{heldSets:new Set()},
+   Ee:async()=>assert.fail("No decorative-art network request is permitted")};
+ const call=vm.runInNewContext(code+"\n({resolveRestoredCover,restoredCoverArchive})",deps);
+ const backup={cmd:[base.s],cover:base.s,coverArt:artUrl(card.id),coverPrintingId:card.id,coverColor:"#AABBCC"};
+ const prepared={records:[],printings:{[base.s]:{id:card.id,art:artUrl(card.id),finish:"foil"}}};
+ const result=await call.resolveRestoredCover(backup,prepared);
+ assert.equal(result.art,art.source);assert.equal(result.artist,"Reviewed Artist");
+ assert.equal(result.col,"#AABBCC");assert.equal(result.printingId,card.id);
+ for(const legacy of [
+   {...backup,coverArt:artUrl(card.id,"back")},
+   {...backup,coverArt:"https://example.invalid/custom.jpg"},
+   {...backup,coverPrintingId:""},
+   {...backup,coverPrintingId:"22345678-1234-1234-1234-123456789012"},
+   {...backup,cmd:["other"]}
+ ])assert.equal(await call.resolveRestoredCover(legacy,prepared),null);
+ catalog.printings.clear();
+ assert.equal(await call.resolveRestoredCover(backup,prepared),null);
+ const archived=call.restoredCoverArchive(backup);
+ assert.equal(archived.art,backup.coverArt);assert.equal(archived.printingId,card.id);
+ assert.equal(prepared.printings[base.s].finish,"foil");
+ const held={...backup,coverArt:artUrl(card.id,"back")};
+ assert.equal(call.restoredCoverArchive(held).art,held.coverArt);
+ assert.equal(call.restoredCoverArchive({...backup,coverArt:"https://example.invalid/custom.jpg"}).art,undefined);
 });
 const exportCode=source.slice(source.indexOf("const browserRestoreByteLimit="),source.indexOf("function saveBrowserBackup("));
 const historyCode=source.slice(source.indexOf("function readBackupAnalysisHistory("),source.indexOf("function parseBackupDecks("));
-const exportsApi=vm.runInNewContext(coverCode+exportCode+historyCode+"\n({makeBrowserBackup,makePortableDeckBackup,browserBackupBlob,canRestoreBrowserBackup,playtestOutcomeLabel,restoredBackupPlaytests,readBackupCommanderFraming})",{...coverScope,Blob,Oe:()=>"time",o:s=>String(s)});
+const exportsApi=vm.runInNewContext(coverCode+exportCode+historyCode+"\n({makeBrowserBackup,makePortableDeckBackup,browserBackupBlob,canRestoreBrowserBackup,playtestOutcomeLabel,restoredBackupPlaytests,readBackupCommanderFraming})",{...coverScope,URL,Blob,Oe:()=>"time",o:s=>String(s)});
 test("full and portable export share a strict byte budget with the restore picker",()=>{
  const cap=8*1024*1024,{makeBrowserBackup,makePortableDeckBackup,browserBackupBlob,canRestoreBrowserBackup}=exportsApi;
  assert.equal(canRestoreBrowserBackup(new Blob(["a".repeat(cap)])),true);
@@ -295,7 +306,7 @@ test('restore writes the copy and its verified missing cards together, and retri
  const vmctx={h:initial,backupDecks:[backup],backupRead:1,I:{},TextEncoder,crypto:require('node:crypto').webcrypto,
   $n:'ec5',lastSavedLibrary:storage.snapshot,localStorage:{getItem:()=>storage.snapshot},
   prepareRestoredDeck:async()=>({...(await prepare(parse(input()))),records:[missing]}),resolveRestoredCover:async()=>null,
-  readBackupCommanderFraming:exportsApi.readBackupCommanderFraming,deckCoverSource:deck=>deck.pr[deck.cmd[0]].art,
+  readBackupCommanderFraming:exportsApi.readBackupCommanderFraming,
   X:()=>1700000000000,A:message=>messages.push(message),o:value=>value,K:()=>{},clearDeckRecoveryNotice:()=>{},location:{},
   persistedBackupCard:slug=>vmctx.h.cardDB[slug],
   qt:(card,registry)=>{registry[card.s]=card},
@@ -344,4 +355,17 @@ test('restore writes the copy and its verified missing cards together, and retri
  assert.equal(editedAndFresh[priorCopyId].cards["arcane-signet"],2,"the edited copy is never overwritten");
  assert.equal(Object.values(editedAndFresh).find(d=>d.id!==priorCopyId&&d.visibility==="private").cards["arcane-signet"],1);
 
+});
+
+test("archived legacy cover metadata survives portable and full backup without becoming an active cover",()=>{
+ const {makePortableDeckBackup,makeBrowserBackup}=exportsApi;
+ const deck=input().data.decks.old;
+ deck.cover=null;deck.restoredCoverMetadata={s:"arcane-signet",art:artUrl(card.id,"back"),printingId:card.id,col:"#AABBCC"};
+ const state={decks:{old:deck},cardDB:{},pins:[]};
+ const {parse}=harness();
+ for(const out of [makePortableDeckBackup(state,"old","date"),makeBrowserBackup(state,"date")]){
+  const roundTrip=parse(JSON.parse(JSON.stringify(out)));
+  assert.equal(roundTrip.coverPrintingId,card.id);assert.equal(roundTrip.coverArt,artUrl(card.id,"back"));
+ }
+ assert.equal(deck.cover,null);
 });

@@ -229,7 +229,8 @@ async function main() {
     const originalCards = before.list;
     await page.evaluate(() => { location.hash = "#/list/gandalf"; });
     await page.locator('button[data-card="adeline-resplendent-cathar"]').first().click();
-    await page.locator('[data-a="remove"][data-s="adeline-resplendent-cathar"]').click();
+    await page.locator(".viewer [data-a=card-quick-open]").click();
+    await page.locator(".deck-card-actions").getByRole("button",{name:"Remove from deck",exact:true}).click();
     await page.locator('#ubsave').evaluate(button => button.click());
     await page.waitForFunction(() => !JSON.parse(localStorage.getItem("ec5")).decks.gandalf.cards["adeline-resplendent-cathar"]);
     engineMode = "normal";

@@ -10,10 +10,12 @@ on:
     paths:
       - ".github/workflows/card-data-sync.yml"
       - "scripts/sync-card-data.py"
+      - "data/printing-release-checklist.json"
+      - "tests/new-printings-publisher.test.py"
       - "scripts/build-upgrade-catalog.py"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: evercraft-card-data
@@ -21,11 +23,33 @@ concurrency:
 
 jobs:
   publish:
+    if: github.ref == 'refs/heads/main'
+    environment: evercraft-card-data-publisher
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        id: checkout
+      - name: Check exact-printing publisher safeguards
+        run: python3 tests/new-printings-publisher.test.py
+      - name: Configure dedicated card-data publisher SSH identity
+        env:
+          PUBLISHER_SSH_KEY: ${{ secrets.PUBLISHER_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$PUBLISHER_SSH_KEY" ]; then
+            echo "::error::Missing PUBLISHER_SSH_KEY in evercraft-card-data-publisher environment"
+            exit 1
+          fi
+          key_file="$RUNNER_TEMP/publisher_ssh_key"
+          known_hosts="$RUNNER_TEMP/github_known_hosts"
+          install -m 600 /dev/null "$key_file"
+          printf '%s\n' "$PUBLISHER_SSH_KEY" > "$key_file"
+          printf '%s\n' 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$known_hosts"
+          git remote set-url origin "git@github.com:${GITHUB_REPOSITORY}.git"
+          git config --local core.sshCommand "ssh -i $key_file -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$known_hosts"
       - name: Refresh and publish the public data branch
+        id: publisher
         env:
           SCHEDULE: ${{ github.event.schedule }}
           EVENT: ${{ github.event_name }}
@@ -35,6 +59,9 @@ jobs:
           trap 'rm -rf "$publish"' EXIT
           ref=refs/heads/card-data
           previous="$(git ls-remote origin "$ref" | cut -f1)"
+          if [[ "$previous" =~ ^[0-9a-f]{40}$ ]]; then
+            printf 'previous=%s\n' "$previous" >> "$GITHUB_OUTPUT"
+          fi
           if [ -n "$previous" ]; then
             git fetch --depth=1 origin "$previous"
             git archive "$previous" | tar -x -C "$publish"
@@ -48,6 +75,11 @@ jobs:
           git -C "$publish" --git-dir="$GITHUB_WORKSPACE/.git" --work-tree="$publish" add -A -- releases.json catalog.json catalog
           tree="$(git write-tree)"
           if [ -n "$previous" ] && [ "$tree" = "$(git rev-parse "$previous^{tree}")" ]; then
+            [[ "$(git ls-remote origin "$ref" | cut -f1)" == "$previous" ]] || {
+              echo "::error::Unchanged card-data ref no longer matches the verified commit"
+              exit 1
+            }
+            printf 'verified=%s\n' "$previous" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git config user.name 'evercraft-card-sync[bot]'
@@ -56,3 +88,75 @@ jobs:
           if [ -n "$previous" ]; then parents=(-p "$previous"); fi
           commit="$(git commit-tree "$tree" "${parents[@]}" -m 'Refresh Scryfall card data')"
           git push origin "$commit:$ref"
+          [[ "$(git ls-remote origin "$ref" | cut -f1)" == "$commit" ]] || {
+            echo "::error::Published card-data ref did not read back at the exact verified commit"
+            exit 1
+          }
+          printf 'verified=%s\n' "$commit" >> "$GITHUB_OUTPUT"
+      - name: Observe independently announced drops without changing published data
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '51 12 * * *') }}
+        env:
+          PUBLISH_OUTCOME: ${{ steps.publisher.outcome }}
+          PREVIOUS_CARD_REVISION: ${{ steps.publisher.outputs.previous }}
+          VERIFIED_CARD_REVISION: ${{ steps.publisher.outputs.verified }}
+        run: |
+          set -euo pipefail
+          audit="$(mktemp -d)"
+          trap 'rm -rf "$audit"' EXIT
+          card_revision=""
+          product_revision=""
+          unavailable=""
+          for lane in card-data product-data; do
+            if ! revision="$(git ls-remote origin "refs/heads/$lane" | cut -f1)"; then
+              unavailable="$lane ref lookup failed"
+              break
+            fi
+            if [[ ! "$revision" =~ ^[0-9a-f]{40}$ ]]; then
+              unavailable="$lane ref missing"
+              break
+            fi
+            if [[ "$lane" == card-data ]]; then
+              card_revision="$revision"
+              artifact=releases.json
+            else
+              product_revision="$revision"
+              artifact=products.json
+            fi
+            if ! git fetch --depth=1 origin "$revision" >/dev/null; then
+              unavailable="$lane revision unavailable"
+              break
+            fi
+            if ! git show "$revision:$artifact" > "$audit/$artifact"; then
+              unavailable="$lane snapshot unavailable"
+              break
+            fi
+          done
+          if [[ -z "$unavailable" ]] && ! python3 scripts/sync-card-data.py "$audit" --audit-official-products "$audit/products.json" > "$audit/report.json"; then
+            unavailable="source snapshots failed validation"
+          fi
+          if [[ -n "$unavailable" ]]; then
+            echo "::warning::Printing coverage audit unavailable; see the run summary" >&2
+          fi
+          python3 - "$audit/report.json" "$card_revision" "$product_revision" "$unavailable" <<'PY'
+          import json, os, sys
+          from pathlib import Path
+          path, card_ref, product_ref, unavailable = sys.argv[1:]
+          publish = os.environ["PUBLISH_OUTCOME"]
+          previous = os.environ.get("PREVIOUS_CARD_REVISION", "")
+          verified = os.environ.get("VERIFIED_CARD_REVISION", "")
+          coverage_state = ("unavailable" if unavailable else
+              "publisher-succeeded" if publish == "success" and verified and card_ref == verified else
+              "retained-last-good" if publish == "failure" and previous and card_ref == previous else
+              "public-ref-not-confirmed-for-this-run")
+          report = json.loads(Path(path).read_text(encoding="utf-8")) if not unavailable else {}
+          report.update({"auditState": coverage_state, "publicationOutcome": publish,
+                         "cardDataRevision": card_ref or None, "productDataRevision": product_ref or None,
+                         "priorCardDataRevision": previous or None, "verifiedCardDataRevision": verified or None,
+                         "unavailableReason": unavailable or None})
+          print(json.dumps(report, ensure_ascii=False))
+          detail = unavailable or ", ".join(f"{sum(row['status'] == status for row in report['products'])} {status}" for status in (
+              "checked-exacts-complete", "checked-exacts-missing", "contents-known-exacts-unverified"))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              print(f"Printing coverage (read-only): {coverage_state}; publisher {publish}. {detail}", file=summary)
+              print(f"Input refs: card-data {card_ref or 'unavailable'}; product-data {product_ref or 'unavailable'}.", file=summary)
+          PY

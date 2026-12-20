@@ -58,11 +58,11 @@ const cases=ios?[{width:320,height:600},{width:390,height:844,text:24}]:
       visitedDFC ||= isDFC;
       if(n===longName){
         assert(await title.evaluate(el=>el.scrollHeight>el.clientHeight),"fixture actually overflows the two-line slot");
-        await viewer.getByRole("button",{name:"Read full card name"}).click();
-        const sheet=p.getByRole("dialog",{name:"Card information",exact:true});
+        await viewer.getByRole("button",{name:"Card actions for "+longName}).click();
+        const sheet=p.getByRole("dialog",{name:longName,exact:true});
         await sheet.getByText(longName,{exact:true}).waitFor();
         await sheet.getByText(legalType,{exact:false}).waitFor();
-        await sheet.getByRole("button",{name:"Close card information",exact:true}).click();
+        await sheet.getByRole("button",{name:"Close",exact:true}).click();
         await sheet.waitFor({state:"detached"});
         assert.deepEqual(await measure(),initial);
       }

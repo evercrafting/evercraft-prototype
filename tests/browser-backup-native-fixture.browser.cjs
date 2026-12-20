@@ -5,9 +5,6 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
 const present=require("./fixtures/viewer-printings.json").find(c=>c.name==="Sol Ring");
 const faceId="22345678-1234-1234-1234-123456789012";
 const art="https://cards.scryfall.io/art_crop/back/2/2/"+faceId+".jpg";
-const cover={...present,id:faceId,set:"qa",collector_number:"17",image_uris:undefined,
-  card_faces:[{name:"Fixture front",image_uris:{art_crop:art.replace("/back/","/front/")}},
-    {name:"Fixture back",artist:"Fixture artist",image_uris:{art_crop:art}}]};
 const backup={format:"evercraft-browser-backup",version:1,data:{cards:{},decks:{
   unsupported:{name:"Do not import",cmd:[],cards:{plains:1}},
   old:{name:"Private restore fixture",cmd:["gandalf-the-white"],cards:{"gandalf-the-white":1,"sol-ring":1,plains:30},
@@ -29,7 +26,7 @@ const backup={format:"evercraft-browser-backup",version:1,data:{cards:{},decks:{
           const ids=r.request().postDataJSON()?.identifiers;
           return r.fulfill({json:{data:(ids||[]).some(x=>x.id===present.id)?[present]:[]}});
         }
-        if(url.hostname==="api.scryfall.com"&&url.pathname==="/cards/"+faceId)return r.fulfill({json:cover});
+        if(url.pathname.includes(faceId)){unexpected.push(["unreviewed-cover-request",url.hostname]);return r.abort();}
         if(r.request().method()!=="GET")unexpected.push([r.request().method(),url.hostname]);
         return r.abort();
       });
@@ -50,7 +47,9 @@ const backup={format:"evercraft-browser-backup",version:1,data:{cards:{},decks:{
       const saved=await storage();let rows=privateRows(saved);
       assert.equal(rows.length,1);assert.equal(rows[0].visibility,"private");
       assert.equal(rows[0].pr["sol-ring"].id,present.id);assert.equal(rows[0].pr["sol-ring"].finish,"foil");
-      assert.equal(rows[0].cover.art,art);
+      assert.equal(rows[0].cover,null);
+      assert.equal(rows[0].restoredCoverMetadata.art,art);
+      assert.equal(rows[0].restoredCoverMetadata.printingId,faceId);
       const firstId=rows[0].id;
       await select();
       await p.locator(".ec-notice-detail").getByText("A private copy of this backup is already in your saved decks.",{exact:true}).waitFor();
@@ -67,7 +66,7 @@ const backup={format:"evercraft-browser-backup",version:1,data:{cards:{},decks:{
       assert.equal(rows.find(d=>d.id===firstId).cards.plains,31);
       assert.equal(rows.find(d=>d.id!==firstId).cards.plains,30);
       assert.deepEqual(unexpected,[]);
-      console.log(wk?"WebKit":"Chromium",installed?"installed-style":"browser","PASS mixed synthetic restore, exact separate cover, private copies, intact retry and edited copy");
+      console.log(wk?"WebKit":"Chromium",installed?"installed-style":"browser","PASS mixed synthetic restore, archived unreviewed separate cover (no network), private copies, intact retry and edited copy");
       await ctx.close();
     }
   }finally{await browser.close();await host.close();}

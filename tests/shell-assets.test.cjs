@@ -146,3 +146,17 @@ test("app identifier fits installed diagnostics and a compact pin identifies the
     "a compact app pin must identify its exact runtime and retain diagnostics coverage");
   }
 });
+
+test("commander artwork registry and bootstrap are exact, versioned shell assets", () => {
+  const app=fs.readFileSync(path.join(root,"app.js"),"utf8");
+  const integrity=runInNewContext(worker+"\nSHELL_INTEGRITY",{self:{addEventListener(){}}});
+  for(const file of ["data/commander-artwork-rights.json","data/commander-artwork.json"]){
+    const bytes=fs.readFileSync(path.join(root,file));
+    const pin=file+"?v=commander-art-v1-"+createHash("sha256").update(bytes).digest("hex").slice(0,24);
+    const hash="sha256-"+createHash("sha256").update(bytes).digest("base64");
+    assert.deepEqual(Array.from(workerAssets(worker).filter(v=>v.split("?")[0]===file)),[pin]);
+    assert.equal(integrity[pin],hash);
+    assert(app.includes('fetchCommanderArtworkData("'+pin+'",false,"'+hash+'")'),"the app pins the same authority even before a worker controls startup");
+  }
+  assert.match(worker,/const executable=pinnedCommanderArtwork\|\|/,"warm clients keep data policy in their exact shell");
+});

@@ -1,0 +1,109 @@
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const {createHash}=require("node:crypto");
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
+const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
+const {stripNetworkHints}=require("./support/profile-deny-proxy.cjs");
+const registry=require("../data/commander-artwork-rights.json");
+const sample=(process.env.EC_FIRST_PARTY_PRINTINGS||"blb/205,fdn/121,mkm/210,woe/219").split(",").map(printing=>{
+ const row=registry.reviewedAssets.find(r=>r.printing===printing);
+ assert.equal(row.scope,"documented-first-party-cover");
+ assert.equal(row.publisherEvidenceUrl,registry.firstPartyBatches[printing.split("/")[0]].publisherEvidenceUrl);
+ return row;
+});
+const hero={printing:"fca/1",commanderSlug:"adeline-resplendent-cathar",sourcePrintId:"0b9579d8-bc8f-4d74-bfc1-dcdd42568f79"};
+const exact=(id,size="normal")=>"https://cards.scryfall.io/"+size+"/front/"+id[0]+"/"+id[1]+"/"+id+".jpg";
+const published="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/card-data/catalog/commander-artwork.json";
+const makeDeck=(r,i)=>{
+ const [set,cn]=r.printing.split("/"),slug=r.commanderSlug,id=r.sourcePrintId;
+ const printing={id,set,cn,lang:"en",finish:"foil",art:r.sourceUrl,artist:r.artist,normal:exact(id),large:exact(id,"large")};
+ return {id:"artbatch-"+set,kind:"import",name:"Artwork QA "+set,cmd:[slug],cards:{[slug]:1,forest:98,"sol-ring":1},
+   pr:{[slug]:printing},runs:[],notes:[],tests:[],opened:Date.now()-i*1000,
+   created:1,edited:1,status:"complete",newAt:{}};
+};
+const firstSet=sample[0].printing.split("/")[0],firstDeck="artbatch-"+firstSet;
+const cases=[...sample,hero];
+const decks=Object.fromEntries(cases.map((r,i)=>{const d=makeDeck(r,i);return [d.id,d]}));
+const digest=b=>createHash("sha256").update(b).digest("hex");
+(async()=>{
+ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
+ const browser=await(wk?webkit.launch({executablePath:process.env.EC_WEBKIT}):chromium.launch({
+  executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox","--disable-dev-shm-usage","--disable-gpu"]}));
+ const roots=process.env.EC_FIRST_PARTY_PUBLISHED_ROOT||process.cwd();
+ const shell=await serveHomeScreen(()=>roots,{transform:(name,bytes)=>name==="/index.html"?stripNetworkHints(bytes.toString()):bytes});
+ try{
+  const width=Number(process.env.EC_ART_TEST_WIDTH||390);
+  const ctx=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],
+    viewport:{width,height:844},serviceWorkers:"block",reducedMotion:"reduce"});
+  await ctx.addInitScript(()=>Object.defineProperty(navigator,"standalone",{value:true}));
+  const cardDB=Object.fromEntries(sample.map(r=>[r.commanderSlug,{
+    s:r.commanderSlug,sid:r.sourcePrintId,oid:r.oracleId,lang:"en",n:r.name,
+    tl:"Legendary Creature",layout:"normal",mv:3,legal:"legal",ci:[],artist:r.artist,
+    set:r.printing.split("/")[0],cn:r.printing.split("/")[1],remote:exact(r.sourcePrintId)
+  }]));
+  await useLocalLibrary(ctx,"Artwork QA",{decks,cardDB});
+  const assetsDir=process.env.EC_FIRST_PARTY_FIXTURE_DIR;
+  assert(assetsDir,"Provide exact provider captures under img/ and full/.");
+  const approvedByURL=new Map(sample.map(r=>[r.sourceUrl,r]));
+  for(const row of sample)assert.equal(digest(fs.readFileSync(path.join(assetsDir,"img",row.sourcePrintId+".img"))),row.sha256);
+  const artRequests=new Set();
+  await ctx.route(u=>u.origin!==new URL(shell.base).origin,async r=>{
+    const u=r.request().url();
+    if(u===published)return r.abort(); // This smoke test verifies the bundled artwork independently.
+    const a=approvedByURL.get(u);
+    if(a){artRequests.add(u);return r.fulfill({path:path.join(assetsDir,"img",a.sourcePrintId+".img"),contentType:a.contentType});}
+    if(u.startsWith("https://cards.scryfall.io/")){
+      const id=cases.find(c=>u===exact(c.sourcePrintId)||u===exact(c.sourcePrintId,"large")||u===exact(c.sourcePrintId,"small"))?.sourcePrintId;
+      if(id)return r.fulfill({path:path.join(assetsDir,"full",id+".jpg"),contentType:"image/jpeg"});
+    }
+    return r.abort();
+  });
+  const p=await ctx.newPage();p.setDefaultTimeout(16000);
+  const goto=route=>p.goto(shell.base+"#/"+route,{waitUntil:"domcontentloaded"});
+  async function verifyArt(locator,row){
+    locator=locator.and(p.locator('img[src="'+row.sourceUrl+'"]'));
+    await locator.waitFor({state:"attached"});
+    assert.equal(await locator.getAttribute("src"),row.sourceUrl);
+    await p.waitForFunction(src=>Array.from(document.images).some(img=>img.src===src&&img.complete&&img.naturalWidth>0),row.sourceUrl);
+  }
+  async function verifyCredit(locator,row){
+    const credit=locator.locator("[data-commander-rights]").first();
+    await credit.waitFor({state:"visible"});
+    assert.equal(await credit.innerText(),"Art by "+row.artist+" · © Wizards of the Coast LLC");
+  }
+  await goto("home");
+  await verifyArt(p.locator("#dt-"+firstDeck+".home-resume-tile .deck-tile-art img"),sample[0]);
+  await verifyCredit(p.locator("#dt-"+firstDeck+".home-resume-tile"),sample[0]);
+  await goto("decks");
+  for(const row of sample){
+    const tile=p.locator("#dt-artbatch-"+row.printing.split("/")[0]);
+    await p.waitForFunction(({id,source})=>{
+      const tile=document.getElementById(id);
+      if(!tile||!Array.from(tile.querySelectorAll("img[data-deck-decoration]")).some(i=>i.src===source))return false;
+      tile.scrollIntoView({block:"center",behavior:"instant"});
+      return true;
+    },{id:"dt-artbatch-"+row.printing.split("/")[0],source:row.sourceUrl});
+    await verifyArt(tile.locator("img[data-deck-decoration]"),row);
+    await verifyCredit(tile,row);
+  }
+  const held=p.locator("#dt-artbatch-fca");
+  await held.locator("img[data-commander-full-card]").waitFor({state:"attached"});
+  assert.equal(await held.locator("img[data-commander-full-card]").getAttribute("src"),exact(hero.sourcePrintId));
+  assert.equal(await held.locator("[data-commander-rights]").count(),0);
+  await goto("deck/"+firstDeck);
+  await verifyArt(p.locator(".lay-art img"),sample[0]);
+  await goto("list/"+firstDeck);
+  await verifyArt(p.locator(".decklist-commander-art img[data-commander-rights-image]"),sample[0]);
+  await verifyCredit(p.locator("#decklist-cover-rights"),sample[0]);
+  const full=p.locator("#sec-Commander button.open img").first();
+  await full.waitFor({state:"attached"});
+  assert.equal(await full.getAttribute("src"),exact(sample[0].sourcePrintId));
+  assert.match(await p.locator("#sec-Commander .grid-finish").innerText(),/Foil/i);
+  await full.evaluate(img=>img.decode());
+  assert.equal(artRequests.size,sample.length);
+  assert.deepEqual(await p.evaluate(id=>JSON.parse(localStorage.ec5).decks[id].pr,firstDeck),decks[firstDeck].pr);
+  if(process.env.EC_FIRST_PARTY_SCREENSHOT)await p.screenshot({path:process.env.EC_FIRST_PARTY_SCREENSHOT});
+  console.log((wk?"WebKit":"Chromium")+" "+width+": "+sample.length+" exact first-party sets decoded; credits, Home, Library, Overview, Decklist, untouched foil/full-card and crossover fallback passed.");
+ }finally{await browser.close();await shell.close();}
+})().catch(error=>{console.error(error);process.exitCode=1});

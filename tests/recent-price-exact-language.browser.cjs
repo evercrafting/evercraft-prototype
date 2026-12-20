@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const { chromium, webkit, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
 const { serveHomeScreen, useLocalLibrary } = require("./support/local-home-screen.cjs");
 const { rows: { en, ja } } = require("./fixtures/recent-price-bilingual.json");
+const etchedJa = require("./fixtures/retailer-etched-ja.json");
 const wk = process.env.EVERCRAFT_QA_ENGINE === "webkit";
 const artwork = '<svg xmlns="http://www.w3.org/2000/svg" width="146" height="204"></svg>';
 
@@ -12,14 +13,17 @@ const artwork = '<svg xmlns="http://www.w3.org/2000/svg" width="146" height="204
     browser = await (wk ? webkit.launch({executablePath:process.env.EVERCRAFT_QA_WEBKIT}) :
       chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox","--disk-cache-size=8388608"]}));
     const cases = [["foreign exact",ja,"foil",ja],["English exact",en,"nonfoil",en],
-      ["foreign returned wrong edition",ja,"foil",en],["foreign unavailable",ja,"foil",null]];
+      ["foreign returned wrong edition",ja,"foil",en],["foreign unavailable",ja,"foil",null],["Japanese etched retailer",etchedJa,"etched",etchedJa]];
     for (const [name, requested, finish, response] of cases) {
       const ctx = await browser.newContext({...devices[wk ? "iPhone 13" : "Pixel 7"],
         viewport:{width:390,height:844},reducedMotion:"reduce",serviceWorkers:"block"});
       try {
-        const saved = {slug:"sol-ring",name:requested.name,id:requested.id,set:requested.set,
+        const saved = {slug:requested===etchedJa?"counterspell":"sol-ring",name:requested.name,id:requested.id,set:requested.set,
           cn:requested.collector_number,finish};
-        await useLocalLibrary(ctx,"Disposable exact recent price",{priceChecks:[saved]});
+        const localCard=requested===etchedJa?{counterspell:{s:"counterspell",n:etchedJa.name,oid:etchedJa.oracle_id,
+          sid:etchedJa.id,set:etchedJa.set,setName:etchedJa.set_name,cn:etchedJa.collector_number,lang:etchedJa.lang,
+          tl:etchedJa.type_line,mv:etchedJa.cmc,mc:etchedJa.mana_cost,remote:etchedJa.image_uris,fin:etchedJa.finishes}}:{};
+        await useLocalLibrary(ctx,"Disposable exact recent price",{priceChecks:[saved],cardDB:localCard});
         const calls=[];
         let releaseRequest;
         const gate=new Promise(resolve=>{releaseRequest=resolve;});
@@ -45,7 +49,7 @@ const artwork = '<svg xmlns="http://www.w3.org/2000/svg" width="146" height="204
         page.on("pageerror",error=>errors.push(error.message));
         page.setDefaultTimeout(12000);
         await page.goto(server.base+"#/tools/scan",{waitUntil:"domcontentloaded"});
-        await page.locator("#price-history").getByRole("button",{name:/Sol Ring/}).tap();
+        await page.locator("#price-history").getByRole("button",{name:new RegExp(requested.name,"i")}).tap();
         const link=page.locator("#cd-scryfall");
         assert.equal(await link.getAttribute("href"),null,"never expose a different printing while reopening");
         releaseRequest();
@@ -64,7 +68,14 @@ const artwork = '<svg xmlns="http://www.w3.org/2000/svg" width="146" height="204
               "message:",(await page.locator("body").innerText()).split("\n").find(line=>line.includes("Saved printing unavailable")));
               throw error;});
           assert.equal(await page.locator("#cdstrip").locator('[data-cdp="'+response.id+'"]').getAttribute("aria-pressed"),"true");
-          assert.match(await page.locator("#cdfin").innerText(),finish==="foil"?/Foil · FIC #359/:/Non-foil · FIC #359/i);
+          assert.match(await page.locator("#cdfin").innerText(),finish==="etched"?/Etched · STA #78/i:finish==="foil"?/Foil · FIC #359/:/Non-foil · FIC #359/i);
+          if(name==="Japanese etched retailer"){
+            const retailer=new URL(await page.locator("#cdtcg[href]").getAttribute("href"));
+            assert.equal(retailer.hostname,"www.tcgplayer.com");
+            assert.equal(retailer.pathname,"/product/235164");
+            assert.equal(retailer.searchParams.get("Printing"),"Foil");
+            assert.equal(retailer.searchParams.get("Language"),process.env.EC_RETAILER_BASELINE==="1"?"English":null);
+          }
           if(name==="foreign exact")assert.equal(await page.locator("#cdtcg[href]").count(),0,"a Japanese record without a retailer ID must not borrow the English cart");
         }
         assert.deepEqual(calls,["/cards/"+requested.id]);
