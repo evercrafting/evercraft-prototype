@@ -85,7 +85,7 @@ async function main(){
       await go("#/decks");
       await expectText(amount(),"$1,485.70");
       await expectText(amount("otherprint"),"$1,383.70");
-      await page.locator("#dt-unfinished .chip.draft").getByText(/99/).waitFor();
+      await page.locator("#dt-unfinished .library-card-count").getByText("99/100",{exact:true}).waitFor();
       assert.equal(await amount("unfinished").count(),0);
       await go("#/list/partial");
       await value.getByText("Partial total",{exact:true}).waitFor();
@@ -139,7 +139,7 @@ async function main(){
       await dialog.getByRole("button",{name:"Close and return"}).tap();
       await expectText(value.locator("dd").first(),"$1,369.70");
       await go("#/decks");
-      await page.locator("#dt-coverlive .chip.draft").getByText(/99/).waitFor();
+      await page.locator("#dt-coverlive .library-card-count").getByText("99/100",{exact:true}).waitFor();
       assert.equal(await amount().count(),0);
       assert.equal(await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.coverlive.runs.length),0,"valuation does not require analysis");
       assert.deepEqual(errors,[]);

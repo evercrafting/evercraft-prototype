@@ -5,7 +5,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
 const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
 const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
 (async()=>{
- const host=await serveHomeScreen(()=>process.cwd());let browser;
+ const local=await serveHomeScreen(()=>process.cwd());const host={...local,base:process.env.EVERCRAFT_LIBRARY_LIVE_BASE||local.base};let browser;
  try{browser=await(engine==="webkit"?webkit.launch():chromium.launch({args:["--no-sandbox"],executablePath:process.env.EVERCRAFT_QA_CHROMIUM}));}
  catch(error){await host.close();throw error;}
  try{
@@ -35,7 +35,12 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
   });
   await page.goto(host.base+"?responsive-fixture#/decks");
   const screen=page.locator("main.decks-screen"),first=page.locator("#dlist .library-cover").first(),search=page.getByRole("searchbox",{name:"Search decks"});
-  await first.waitFor();await page.locator(".library-original-art img").evaluate(el=>el.decode());await page.evaluate(()=>document.fonts.ready);
+  await first.waitFor();assert.equal(await page.locator(".deck-library-count").count(),0);
+  assert.equal(await page.locator("#library-results-count").count(),1);
+  assert.equal(await page.locator("#library-pinned-heading").innerText(),"Pinned");
+  assert.equal(await page.locator("#library-all-heading").innerText(),"All decks");
+  assert.equal(await first.locator(".library-stat > span").allTextContents().then(x=>x.join("|")),"Cards|Bracket|EverCraft Score|Deck value");
+  await page.locator(".library-original-art img").evaluate(el=>el.decode());await page.evaluate(()=>document.fonts.ready);
   const defaultMode=width>=650?"gallery":"list";
   assert.equal(await screen.getAttribute("data-library-layout"),defaultMode);
   const initialHistory=await page.evaluate(()=>history.length);
@@ -53,14 +58,22 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
     const title=tile.querySelector("h2"),range=document.createRange();range.selectNodeContents(title);const text=range.getBoundingClientRect(),meta=box(tile.querySelector(".dt-meta"));
     const overlap=(x,y)=>x.left<y.right-1&&x.right>y.left+1&&x.top<y.bottom-1&&x.bottom>y.top+1;
     return {columns:getComputedStyle(root.querySelector("#dlist")).gridTemplateColumns.split(" ").length,
-      screenWidth:r.width,titleClamped:getComputedStyle(tile.querySelector("h2")).webkitLineClamp!=="none"&&getComputedStyle(tile.querySelector("h2")).webkitLineClamp!=="",artTitleOverlap:overlap(a,t),menuTitleOverlap:overlap(m,box(tile.querySelector("h2"))),
+      screenWidth:r.width,titleClamped:getComputedStyle(tile.querySelector("h2")).webkitLineClamp!=="none"&&getComputedStyle(tile.querySelector("h2")).webkitLineClamp!=="",artTitleOverlap:overlap(a,t),menuTitleOverlap:overlap(m,box(tile.querySelector("h2"))),menuArtOverlap:overlap(m,a),metaArtOverlap:overlap(meta,a),
       titleTextVisible:text.bottom<=box(title).bottom+1&&text.top>=box(title).top-1,titleMetaOverlap:overlap(text,meta),
       over:root.scrollWidth>root.clientWidth+1||tile.scrollWidth>tile.clientWidth+1,
-      menu:[m.width,m.height],banner:root.querySelector(".library-original-art img").currentSrc};
+      menu:[m.width,m.height],dimensions:[...root.querySelectorAll(".library-cover")].map(c=>{const f=box(c.querySelector(".deck-tile-art"));return [f.width,f.height]}),
+      border:getComputedStyle(tile).borderTopWidth,credit:tile.querySelector(".library-attribution")?.getBoundingClientRect().top,
+      banner:root.querySelector(".library-original-art img").currentSrc};
    });
    assert.equal(geometry.columns,mode==="gallery"?width>=1000?3:width>=650?2:1:width>=1000?2:1);
-   assert(!geometry.over&&!geometry.titleClamped&&!geometry.artTitleOverlap&&!geometry.menuTitleOverlap&&geometry.titleTextVisible&&!geometry.titleMetaOverlap,JSON.stringify(geometry));
+   assert(!geometry.over&&!geometry.titleClamped&&!geometry.artTitleOverlap&&!geometry.menuTitleOverlap&&!geometry.menuArtOverlap&&!geometry.metaArtOverlap&&geometry.titleTextVisible&&!geometry.titleMetaOverlap,JSON.stringify(geometry));
    assert(geometry.menu.every(n=>n>=44));
+   assert.equal(geometry.border,"0px","No decorative tile borders");
+   assert(geometry.dimensions.every(([w,h])=>Math.abs(w-geometry.dimensions[0][0])<=1&&Math.abs(h-geometry.dimensions[0][1])<=1),"Pinned and regular covers have equal artwork dimensions");
+   assert.equal(await first.locator(".library-stat").count(),4);
+   await first.getByRole("button",{name:/More for/}).click();
+   await page.getByText("Deck options",{exact:true}).waitFor();
+   await page.getByRole("button",{name:"Close",exact:true}).last().click();
    assert.match(geometry.banner,/golden-athenaeum-(888|1290|1674)\.webp$/);
    if(width>=650)assert(geometry.screenWidth>=Math.min(width,1120)-3,"Use available tablet and desktop width");
    if(process.env.EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN)await page.screenshot({path:process.env.EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN+"-"+mode+".png",scale:"css"});
