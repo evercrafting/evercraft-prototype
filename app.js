@@ -15500,13 +15500,13 @@ function Qd(route){
   // Keep discovery search when returning from a detail or another page. Explicit
   // product links still show their target, not a stale search-results screen.
   if(location.hash!==lastMagicRoute&&(M.q.release||M.q.set||["releases","printings","lair"].includes(route)||M.q.all==="1")){
-    magicSearch="";magicSearchTab=null;
+    magicSearch="";magicSearchTab=null;magicFeedWindow={key:"",size:18};
   }
   lastMagicRoute=location.hash;
   var tab=Object.hasOwn(fo,route)?route:"previews";
   var detail=magicExpandedRoute(route);
   const caption='<div class="primary-banner-caption"><p class="magic-kicker" data-illustrated-subtitle>WHAT’S NEXT</p><h1 id="cards-title">New Releases</h1></div>'+magicReminderManager();
-  return ae({})+'<main class="screen cards-page magic-screen primary-five magic-release-workspace">'+primaryArtwork("new","magic-original-art",caption)+'<div class="sec cards-surface"><div class="magic-toolbar">'+
+  return ae({})+'<main class="screen cards-page magic-screen primary-five">'+primaryArtwork("new","magic-original-art",caption)+'<div class="sec cards-surface">'+
     '<section class="cards-masthead magic-masthead" aria-labelledby="cards-title">'+
     '<label class="search big">'+m.search+'<span class="vh">Search new releases</span>'+
     '<input id="cq" type="search" placeholder="Search new releases" value="'+o(magicSearch)+'" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label></section>'+
@@ -15515,7 +15515,7 @@ function Qd(route){
         return '<a role="tab" id="magic-tab-'+key+'" aria-controls="cres" tabindex="'+(tab===key?"0":"-1")+
           '" data-magic-tab="'+key+'" href="#/new/'+key+'" class="'+(tab===key?"on":"")+'" aria-selected="'+(tab===key)+'">'+fo[key]+'</a>';
       }).join("")+
-    '</div></div></div><section class="feed cres" id="cres" role="tabpanel" aria-labelledby="magic-tab-'+tab+'" aria-live="polite">'+magicFeed(tab,detail)+'</section></div>'+
+    '</div></div><section class="feed cres" id="cres" role="tabpanel" aria-labelledby="magic-tab-'+tab+'" aria-live="polite">'+magicFeed(tab,detail)+'</section></div>'+
     "</main>";
 }
 const magicPrintingExactCards=new Map();
@@ -19848,6 +19848,9 @@ function workspaceKey(route,hash){
 function rememberRouteView(route,visit,top){
   if(!visit||!route.base)return;
   visit.top=top;
+  // Release search and progressively loaded rows belong to this visit, not
+  // to the explicit product link that may be opened from its results.
+  if(route.base==="new")visit.releaseView={query:magicSearch,tab:magicSearchTab,window:{...magicFeedWindow}};
   const key=workspaceKey(route,visit.hash);
   workspaceViews.delete(key);
   workspaceViews.set(key,top);
@@ -19884,6 +19887,12 @@ function beginRouteVisit(route,hashEvent){
   const top=re();
   rememberRouteView(M,old,top);
   if(known){
+    if(route.base==="new"&&cached.releaseView){
+      magicSearch=cached.releaseView.query;
+      magicSearchTab=cached.releaseView.tab;
+      magicFeedWindow={...cached.releaseView.window};
+      lastMagicRoute=hash; // Qd must not clear a returning detail visit.
+    }
     if(!incoming&&Number.isSafeInteger(pin?.position))routePosition=pin.position;
     setRouteVisit(cached,incoming?.previous??pin?.previous);
     return {top:cached.top,outgoing:top};
@@ -20016,7 +20025,7 @@ window.addEventListener("popstate",event=>{
   if(pin&&routeVisit&&pin.id!==routeVisit.key&&visitHash()===routeVisit.hash&&
       !W&&!explorePanel&&!document.querySelector(".viewer,.adder,.drawer,#staging-friends[open]")){
     const arrival=beginRouteVisit(ju(),true);
-    if(arrival)restoreRouteOffset(arrival.top);
+    if(arrival){if(M.base==="new")H(false);restoreRouteOffset(arrival.top);}
   }
 },true);
 document.addEventListener("click",event=>{
@@ -20171,7 +20180,7 @@ const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const i
     else setTimeout(warm,180);
   }
   Aa();
-  var s=visit?.top??(e.base==="list"&&b.scroll["list"+e.id]||e.base==="new"&&!e.q.release&&b.scroll[magicScrollKey(e.id,e.q)]||e.base==="home"&&b.scroll.home||0);restoreRouteOffset(s);if(primaryEntry&&!illustratedReload&&!e.anchor&&!e.q.release)revealPrimaryDestination(e,s);if(e.anchor){var i=document.getElementById(e.anchor);i&&ve(i.getBoundingClientRect().top+re()-70)}e.base==="upgrades"&&Y.focus&&Pu(Y.focus)  }else if(visit)restoreRouteOffset(visit.top);settleViewerRoute();if(retiringViewer&&location.hash===retiringViewer.from)return;
+  var s=visit?.top??(e.base==="list"&&b.scroll["list"+e.id]||e.base==="new"&&!e.q.release&&b.scroll[magicScrollKey(e.id,e.q)]||e.base==="home"&&b.scroll.home||0);restoreRouteOffset(s);if(primaryEntry&&!illustratedReload&&!e.anchor&&!e.q.release)revealPrimaryDestination(e,s);if(e.anchor){var i=document.getElementById(e.anchor);i&&ve(i.getBoundingClientRect().top+re()-70)}e.base==="upgrades"&&Y.focus&&Pu(Y.focus)  }else if(visit){if(M.base==="new")H(false);restoreRouteOffset(visit.top);}settleViewerRoute();if(retiringViewer&&location.hash===retiringViewer.from)return;
   e.card&&($(e.card)||e.base==="upgrades"&&L.ctx?.synergy?.some(name=>synergyCard(name).s===e.card))&&et[e.base]?(document.querySelector(".viewer")||(b.scroll[M.base]=re()),Ji(M.base,e.card),e.q.print&&!document.querySelector(".sheet")&&setTimeout(function(){if(M.base===e.base&&b.id===e.id&&L.list[L.i]?.s===e.card)Qi(e.card,e.q.set&&e.q.cn?{set:e.q.set,cn:e.q.cn,finish:e.q.finish}:null)},60)):document.querySelector(".viewer")&&Rd()}window.addEventListener("hashchange",function(event){if((event.newURL&&event.newURL!==location.href)||skipsDismissRoute(event)||consumesSharedViewerPop(event))return;  if(M.base==="profileedit"&&ju().base!=="profileedit"&&profileEditorChanges()){
     const destination=location.hash||"#/home";
     routeArrival=null;
@@ -20840,7 +20849,9 @@ function _u(){const quick=document.getElementById("deck-quick-query");if(quick)b
     var category=Object.hasOwn(fo,route)?route:"previews";
     var detail=magicExpandedRoute(route);
     results.addEventListener("error",function(event){
-      if(event.target.matches(".magic-result-art img"))event.target.closest(".magic-result-art").remove();
+      // Keep the reserved thumbnail box when artwork is unavailable; removing
+      // it changes every subsequent result offset during Back restoration.
+      if(event.target.matches(".magic-result-art img"))event.target.remove();
     },true);
     a.addEventListener("input",function(){
       magicSearch=a.value;
