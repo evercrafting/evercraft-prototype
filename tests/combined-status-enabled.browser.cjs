@@ -72,7 +72,7 @@ async function verify(device,engine,options){
    const file=path.resolve(root,u.pathname.slice(prefix.length)||'index.html');
    if(!file.startsWith(root+path.sep))return route.abort();
    try{return route.fulfill({contentType:types[path.extname(file)]||'application/octet-stream',body:await fs.readFile(file)});}
-   catch{return route.fulfill({status:404,body:'Not found'});}
+   catch{if(/\.mjs$/.test(file))console.error('Synthetic module not found:',u.pathname);return route.fulfill({status:404,body:'Not found'});}
   }
   if(u.origin!==worker)return route.abort();
   if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
@@ -155,7 +155,11 @@ async function verify(device,engine,options){
  projection='valid';await state(social,'online').first().waitFor();
  await page.getByRole('button',{name:'Back to Messages'}).tap();
  await social.getByRole('button',{name:'Group chats',exact:true}).tap();
- await social.getByRole('button',{name:'QA group',exact:true}).tap();
+ try{await social.getByRole('button',{name:'QA group',exact:true}).tap({timeout:12000});}
+ catch(e){
+   console.error('Synthetic group diagnostics',JSON.stringify({dialog:await social.evaluate(x=>({open:x.open,text:x.innerText.slice(0,1500)})),calls:calls.map(x=>x.action).slice(-30),exceptions}));
+   throw e;
+ }
  await page.getByText('Group fixture message').waitFor();
  await page.getByRole('button',{name:'Conversation details for QA group'}).tap();
  const roster=page.getByRole('heading',{name:'Members · 3',exact:true}).locator('..');
