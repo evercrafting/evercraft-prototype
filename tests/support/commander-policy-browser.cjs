@@ -56,8 +56,8 @@ async function commanderBrowserFixture(){
   [api+"/commits?sha="+origin+"&path=commander%2Fseal.json&per_page=1",pack(history)],
   [api+"/actions/runs/123",pack(run)],
   [raw+"/"+pages+"/index.html",readFileSync(join(root,"index.html"))],
-  ...Object.entries(files).map(([path,bytes])=>[raw+"/"+origin+"/"+path,bytes])
+  ...Object.entries(files).map(([path,bytes])=>[raw+"/"+origin+"/"+path,Buffer.from(bytes)])
  ]);
- return {registrySha256:commandSha,routes};
+ return {versionId:"commander-2026-12-14",registrySha256:commandSha,routes};
 }
 module.exports={commanderBrowserFixture};

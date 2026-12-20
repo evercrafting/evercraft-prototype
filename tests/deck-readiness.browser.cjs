@@ -68,6 +68,14 @@ const deck=(id,plains,extra={})=>({id,name:"Readiness fixture "+id,kind:"test",c
    assert.equal(await ready.getByRole("link",{name:"Edit Decklist"}).getAttribute("href"),"#/list/singleton");
   }
   await go("upgrades");await state("ready");
+  // Existing sample decks have a legacy numeric target. Confirm a stable
+  // target in the isolated saved library rather than implicitly migrating it.
+  await page.evaluate(versionId=>{
+   const saved=JSON.parse(localStorage.ec5);
+   saved.decks.gisa.commanderBracketTarget={versionId,bracketId:"high-power"};
+   localStorage.ec5=JSON.stringify(saved);
+  },policyFixture.versionId);
+  await page.reload({waitUntil:"domcontentloaded"});await state("ready");
   await ready.getByText(/36 lands \+ 2 MDFCs/).waitFor();
   assert.equal(await page.locator("#anrating, .up-swaps").count(),0);
   hold=true;

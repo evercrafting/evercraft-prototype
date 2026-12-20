@@ -1,3 +1,8 @@
+## Commander Brackets — installed browser regression repair (#696, Dec 20)
+
+- Exact e4243c9 installed gate: score and rules passed; manual Analyze browser failed to see the simulated receipt and storage-pressure browser still assumed pre-policy recommendation volume. The routed publication registry and CR were Uint8Array, not the Buffer/string accepted by Playwright fulfillment. Normalize exact fixture response bytes, keep real runtime admission, seed the sample deck's explicitly versioned recommendation preference, and calibrate actual quota while retaining real generated recommendation payload and archive/history/readback checks. No live admission or application security change.
+- 28/28 focused installed contracts PASS locally, all 11 test transport payloads are supported Buffer bodies. Protected browser retry pending. Hosted exact c42c6a4 CI 50607116741 and shadow 50607116736 PASS.
+
 ## Commander Brackets — integrated installed runtime checkpoint (#696, Dec 20)
 
 - Source-only publisher prerequisite #704 merged at 456f6d65129fef7aae11abea8b1960ec69e705c1 after full exact gate 50605594487, actual rules-refresh 50605833100 and production verification 50605833019 PASS. No Commander activation. Protected scheduled candidate and paired compatibility evidence remain mandatory.
