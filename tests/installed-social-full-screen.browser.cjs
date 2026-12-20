@@ -626,12 +626,24 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
   await page.waitForFunction(()=>window.historyDragFinished,null,{timeout:5000});
   assert.equal((await dock.boundingBox()).y,bottom.y);
   assert.equal(await screen.locator('.chat-actions[open]').count(),0);
+  await box.evaluate(e=>{
+    const trace=[],native=Object.getOwnPropertyDescriptor(Element.prototype,'scrollTop');
+    const state=()=>({top:native.get.call(e),height:e.clientHeight,extent:e.scrollHeight,active:document.activeElement?.tagName,now:Math.round(performance.now())});
+    Object.defineProperty(e,'scrollTop',{configurable:true,get(){return native.get.call(e);},set(v){
+      const before=state();native.set.call(e,v);
+      trace.push({kind:'write',value:v,before,after:state(),stack:new Error().stack.split('\n').slice(2,7).join(' | ')});
+    }});
+    e.addEventListener('scroll',()=>trace.push({kind:'scroll',state:state()}),{passive:true});
+    window.fixtureReadingTrace=trace;
+  });
   const reading=await box.evaluate(e=>{e.scrollTop=Math.round((e.scrollHeight-e.clientHeight)*.26);return e.scrollTop});
   assert(await box.evaluate(e=>e.scrollHeight-e.clientHeight-e.scrollTop)>50);
   arriving.push({id:id(932),sender:peers[23].id,body:'Reply while reading history',sent_at:new Date(time+180000).toISOString()});inboxRevision++;
   const jump=screen.getByRole('button',{name:'1 new message ↓'});
   await jump.waitFor({timeout:12000});
   const afterArrival=await box.evaluate(e=>e.scrollTop);
+  if(Math.abs(afterArrival-reading)>3)console.error('Incoming scroll trace',JSON.stringify(await page.evaluate(()=>window.fixtureReadingTrace)));
+  await box.evaluate(e=>delete e.scrollTop);
   assert(Math.abs(afterArrival-reading)<=3,'incoming reply moved reading position from '+reading+' to '+afterArrival);
   await jump.click();
   await jump.waitFor({state:'hidden'});
