@@ -8,7 +8,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit',width=Number(process.env.EVE
  try{
   const ctx=await browser.newContext({...width<1024?devices[wk?'iPhone 13':'Pixel 7']:{},viewport:{width,height:width>=650?950:844},deviceScaleFactor:1,reducedMotion:'reduce',serviceWorkers:'block'});
   if(process.env.EVERCRAFT_NAV_INSTALLED==='1')await ctx.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true}));
-  await useLocalLibrary(ctx,'Directory responsive QA');
+  await useLocalLibrary(ctx,'Directory responsive QA',{prefs:{cxView:"released"}});
   await ctx.addInitScript(()=>{const orig=window.fetch.bind(window);window.fetch=(input,options)=>{const url=new URL(input instanceof Request?input.url:String(input),location.href);return /^https?:$/.test(url.protocol)&&url.origin!==location.origin?Promise.resolve(new Response('{}',{status:503,headers:{'content-type':'application/json'}})):orig(input,options);};});
   await ctx.route(url=>url.origin!==new URL(host.base).origin,r=>{const id=/([a-f0-9-]{36})\.[a-z]+(?:$|\?)/i.exec(r.request().url())?.[1],file=id&&path.join(process.cwd(),'img/upcoming',id+'.webp');return file&&fs.existsSync(file)?r.fulfill({path:file,contentType:'image/webp'}):r.abort();});
   const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(20000);
@@ -47,15 +47,16 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit',width=Number(process.env.EVE
     const e=node.querySelector(sel),s=getComputedStyle(e),b=e.getBoundingClientRect();
     return [sel,{style:Object.fromEntries(["display","gridTemplateColumns","gap","padding","borderTopWidth","borderTopStyle","borderTopLeftRadius","backgroundColor","color","fontSize","fontWeight","objectFit"].map(k=>[k,s[k]])),size:[Math.round(b.width*10)/10,Math.round(b.height*10)/10]}];
    })),selectors);
-  const visual={cards:await signature(screen,[".primary-five-banner",".directory-masthead",".directory-discovery-modes",".directory-search",".directory-results.directory-grid",".directory-card-art"]),columns};
+  const visual={cards:await signature(screen,[".primary-five-banner",".directory-masthead",".discovery-route-nav",".directory-search",".directory-results.directory-grid",".directory-card-art"]),columns};
   const geometry=await screen.evaluate(root=>{const r=e=>e.getBoundingClientRect(),art=r(root.querySelector('.primary-five-banner')),controls=r(root.querySelector('.directory-masthead')),search=r(root.querySelector('#cq')),filter=r(root.querySelector('.directory-filter-button'));return {width:root.clientWidth,over:root.scrollWidth>root.clientWidth+1,side:controls.left>=art.right-1,below:controls.top>=art.bottom-1,search:search.height,searchTarget:r(root.querySelector('.directory-search label')).height,filter:[filter.width,filter.height]};});
   assert(!geometry.over&&geometry.searchTarget>=44&&geometry.filter.every(n=>n>=44),JSON.stringify(geometry));visual.cardPlacement={side:geometry.side,below:geometry.below};
   // Original category/control layout may scroll horizontally; never equate a
   // newer desktop split or column count with a required behavior.
   if(process.env.EVERCRAFT_DIRECTORY_SCREEN)await page.screenshot({path:process.env.EVERCRAFT_DIRECTORY_SCREEN+'-cards.png',scale:'css'});
   await screen.getByRole('button',{name:'Advanced filters'}).click();await page.locator('.directory-filter-sheet').waitFor();await page.keyboard.press('Escape');await page.locator('.directory-filter-sheet').waitFor({state:'hidden'});
-  const mode=screen.getByRole('navigation',{name:'Discovery mode'});assert.equal(await mode.getByRole('link').count(),2);await mode.getByRole('link',{name:'Commanders'}).click();
+  const mode=screen.getByRole('navigation',{name:'Discovery mode'});assert.equal(await mode.getByRole('link').count(),1);await mode.getByRole('link',{name:'Commanders'}).click();
   await screen.getByRole('heading',{name:archive||process.env.EVERCRAFT_DIRECTORY_VARIANT==='before'?'Commander Discovery':'Card Directory',exact:true}).waitFor();assert.match(page.url(),/#\/cards\/commanders/);await titleVisible();
+  await screen.locator("[data-commander-tab=all]").click();
   await screen.locator('.commander-cards [data-key]').first().waitFor();
   const history=await page.evaluate(()=>history.length);await screen.getByRole('button',{name:'Focused',exact:true}).click();await screen.getByRole('heading',{name:'Focused mechanics',exact:true}).waitFor();
   await screen.getByRole('button',{name:'Build-around',exact:true}).click();await screen.getByRole('heading',{name:'Build-around commanders',exact:true}).waitFor();assert.equal(await page.evaluate(()=>history.length),history);
@@ -68,7 +69,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit',width=Number(process.env.EVE
   assert(commanderGeometry.grid<=commanderGeometry.results+1,JSON.stringify(commanderGeometry));
   if(archive){
     await exactGrid(screen.locator('.commander-cards.directory-grid').first());
-    const controlGeometry=await screen.evaluate(root=>[...root.querySelectorAll('.directory-discovery-modes a,.commander-tabs button,.archive-result-heading .directory-layout button,.directory-filter-button')].map(e=>{
+    const controlGeometry=await screen.evaluate(root=>[...root.querySelectorAll('.discovery-route-nav a,.commander-tabs button,.archive-result-heading .directory-layout button,.directory-filter-button')].map(e=>{
       const r=e.getBoundingClientRect();return {label:e.textContent||e.getAttribute('aria-label'),w:r.width,h:r.height,left:r.left,right:r.right};
     }));
     for(const control of controlGeometry){assert(control.h>=44&&control.w>=44&&control.left>=-1&&control.right<=width+1,JSON.stringify(control));}

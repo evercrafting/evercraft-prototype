@@ -131,6 +131,11 @@ const deck=(id,plains,extra={})=>({id,name:"Readiness fixture "+id,kind:"test",c
   await page.reload({waitUntil:"domcontentloaded"});await state("invalid");
   await ready.getByText("Previous analysis preserved",{exact:true}).click();
   await ready.getByText(/historical.*aren’t current analysis/i).waitFor();
+  // A same-route data refresh redraws the screen. Preserve the native open
+  // disclosure, including its visible historical-data qualification.
+  await page.evaluate(()=>window.dispatchEvent(new Event("online")));
+  await ready.locator("details.deck-readiness-history[open]").waitFor();
+  await ready.getByText(/historical.*aren’t current analysis/i).waitFor();
   await ready.getByText("78.7",{exact:true}).waitFor();
   assert.equal(await page.locator("#anrating, .up-swaps").count(),0);
   assert.deepEqual(await readRun(),run);
