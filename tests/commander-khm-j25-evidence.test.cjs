@@ -101,6 +101,6 @@ test("Kaldheim framed or uncertain sources remain exact full-card fallback",()=>
   for(const id of fallback)assert.equal(catalog.printings[id],undefined);
   assert.equal(catalog.coverage.held,3850);
   assert.equal(catalog.coverage.missing,60);
-  assert.equal(catalog.coverage.approvedExact+catalog.coverage.approvedIdentical,6797);
-  assert.equal(catalog.coverage.unreviewed,1451);
+  assert.equal(catalog.coverage.approvedExact+catalog.coverage.approvedIdentical,7032);
+  assert.equal(catalog.coverage.unreviewed,1216);
 });

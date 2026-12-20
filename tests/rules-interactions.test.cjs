@@ -480,3 +480,33 @@ test("the exact reviewed token replacement wording extends to other verified sin
  const reversed=reviewedCardQuestion("I control Adeline and Mondrak. If I attack, how many tokens do I get?",[adeline,mondrak],snapshot);
  assert.equal(reversed?.title,"Two attacking tokens per opponent");
 });
+
+test("basic land intrinsic mana, reviewed complete reminder and companion instructions, and named overview intent",()=>{
+ const {reviewedCardQuestion,namedCardOverview,cardOverviewIntent,guidesFor}=require("../rules-interactions");
+ const forest={n:"Forest",tl:"Basic Land — Forest",ot:"({T}: Add {G}.)"};
+ for(const question of ["Does tapping Forest for mana use the stack?","Can my opponent respond when I tap Forest for mana?","Can I counter Forest's mana ability?"]){
+   const answer=reviewedCardQuestion(question,[forest],snapshot);
+   assert.equal(answer?.title,"This mana ability resolves immediately");
+   assert(answer.citations.includes("305.6"));
+   assert.match(answer.detail,/special action, not casting a spell/);
+ }
+ assert.equal(reviewedCardQuestion("Does tapping Forest for mana use the stack?",[{...forest,oracleCached:true}],snapshot),null);
+ assert.equal(reviewedCardQuestion("Does tapping Forest for mana use the stack?",[{...forest,ot:"Something else."}],snapshot),null);
+ const stifle={n:"Stifle",tl:"Instant",ot:"Counter target activated or triggered ability. (Mana abilities can't be targeted.)"};
+ const wrath={n:"Wrath of God",tl:"Sorcery",ot:"Destroy all creatures. They can’t be regenerated."};
+ const swords={n:"Swords to Plowshares",tl:"Instant",ot:"Exile target creature. Its controller gains life equal to its power."};
+ const path={n:"Path to Exile",tl:"Instant",ot:"Exile target creature. Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle."};
+ assert.equal(reviewedCardQuestion("Can Stifle counter a triggered ability?",[stifle],snapshot)?.title,"Yes — it can target that kind of ability");
+ assert.equal(reviewedCardQuestion("Can Stifle counter a spell?",[stifle],snapshot)?.title,"No — this card counters abilities, not spells");
+ assert.equal(reviewedCardQuestion("Does Wrath of God work on an indestructible creature?",[wrath],snapshot)?.title,"It cannot destroy an indestructible creature");
+ assert.equal(reviewedCardQuestion("Does Wrath of God work on a hexproof creature?",[wrath],snapshot)?.title,"Hexproof does not prevent this nontargeting effect");
+ for(const card of [swords,path]){
+  assert.equal(reviewedCardQuestion("Does "+card.n+" work on an indestructible creature?",[card],snapshot)?.title,"Exile bypasses indestructible; it does not destroy");
+  assert.equal(reviewedCardQuestion("Can "+card.n+" target a creature with hexproof?",[card],snapshot)?.title,"It depends on who controls the creature");
+  assert.equal(reviewedCardQuestion("Does "+card.n+" work on an indestructible creature?",[{...card,ot:card.ot+" Except if it's blue."}],snapshot),null);
+ }
+ assert(namedCardOverview("What does Forest do?",forest));
+ assert(!namedCardOverview("What do these cards do?",forest));
+ assert(!cardOverviewIntent("What does Forest do?",[forest,swords]));
+ assert(guidesFor("Does this mana ability use the stack?",snapshot).every(guide=>guide.choices.every(([label,detail])=>!label.includes("artifact spell")&&!detail.includes("artifact spell"))));
+});
