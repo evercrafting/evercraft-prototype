@@ -1,21 +1,23 @@
-name: Remaining platform route and overlay visual inventory
+name: Exact baseline and utility candidate fixture regression
 on:
   push:
     branches: [qa/visual-consistency-library]
 permissions:
   contents: read
 jobs:
-  inventory:
+  proof:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
         engine: [chromium, webkit]
+        revision: [4540b55ab0bd4547e073cd85a9fc8b62b315e581, 6323f5c165f21b447aefb8f1162763e3b609e90b]
+        suite: [creation, motion]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 4540b55ab0bd4547e073cd85a9fc8b62b315e581
+          ref: ${{ matrix.revision }}
           path: product
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -31,20 +33,21 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1
           "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-      - name: Inspect actual remaining local routes and owned overlays, no product changes
+      - name: Exact product checkout with test-only fixture or entrance-settling corrections
         working-directory: product
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+          REV: ${{ matrix.revision }}
+          SUITE: ${{ matrix.suite }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "4540b55ab0bd4547e073cd85a9fc8b62b315e581"
-          cp ../qa/tests/remaining-route-inventory.qa.cjs tests/remaining-route-inventory.qa.cjs
+          test "$(git rev-parse HEAD)" = "$REV"
+          node scripts/update-shell-integrity.cjs --check
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          export EC_REMAINING_AUDIT_SHOTS="$RUNNER_TEMP/remaining-shots"
-          timeout -k 10s 360s node tests/remaining-route-inventory.qa.cjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: remaining-route-inventory-${{ matrix.engine }}
-          path: ${{ runner.temp }}/remaining-shots
-          if-no-files-found: warn
+          if [[ "$SUITE" == "creation" ]]; then
+            cp ../qa/tests/deck-creation-sheet-corrected.qa.cjs tests/deck-creation-sheet.browser.cjs
+            timeout -k 10s 320s node tests/deck-creation-sheet.browser.cjs
+          else
+            cp ../qa/tests/decklist-options-motion-corrected.qa.cjs tests/decklist-options-motion.browser.cjs
+            timeout -k 10s 300s node tests/decklist-options-motion.browser.cjs
+          fi
