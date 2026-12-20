@@ -1,5 +1,5 @@
-# Read-only audit; do not merge this QA-only branch.
-name: Remaining full-card surface geometry
+# Read-only exact-candidate browser proof. Do not merge this QA branch.
+name: Analysis and recommendation frame proof
 on:
   push:
     branches: [qa/editor-quick-add-proof]
@@ -8,7 +8,7 @@ permissions:
 jobs:
   geometry:
     runs-on: ubuntu-24.04
-    timeout-minutes: 16
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -16,12 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          path: qa
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: ad107146cf937383f90c95319a2758130cf194b3
-          path: product
+          ref: 0e9f9150f99cf4453d08420b0541588c42ec75d2
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -32,34 +27,28 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/card-audit" --no-audit --no-fund playwright@1.56.1 pngjs@7.0.0
           "$RUNNER_TEMP/card-audit/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-      - name: Actual current printing, preview and picker routes plus indicator regression
-        working-directory: product
+      - name: Exact candidate grid and complete-card geometry
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "ad107146cf937383f90c95319a2758130cf194b3"
-          test "$(git rev-parse HEAD^{tree})" = "b9136a6bf3e435148351ad80cd5ce1f1c875eefd"
+          test "$(git rev-parse HEAD)" = "0e9f9150f99cf4453d08420b0541588c42ec75d2"
+          test "$(git rev-parse HEAD^{tree})" = "2419f45febbfd19f4e602aba4774ac849da9257c"
           node scripts/update-shell-integrity.cjs --check
-          cp ../qa/qa/current-picker.cjs tests/current-picker.browser.cjs
-          cp ../qa/qa/current-new-printings.cjs tests/current-new-printings.browser.cjs
-          cp ../qa/qa/current-preview.cjs tests/current-preview.browser.cjs
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/card-audit/node_modules/playwright"
           export EVERCRAFT_PNGJS="$RUNNER_TEMP/card-audit/node_modules/pngjs"
           export EVERCRAFT_GRID_SHOTS="$RUNNER_TEMP/grid-captures"
-          export EC_PRINT_TILE_SHOTS="$EVERCRAFT_GRID_SHOTS"
-          export EC_PREVIEW_SURFACE_SHOTS="$EVERCRAFT_GRID_SHOTS"
           mkdir -p "$EVERCRAFT_GRID_SHOTS"
           status=0
-          run() { echo "::group::$*"; "$@" || status=1; echo "::endgroup::"; }
-          run timeout 180 node tests/current-picker.browser.cjs
-          run timeout 180 node tests/current-new-printings.browser.cjs
-          run timeout 120 node tests/current-preview.browser.cjs
-          run timeout 180 node tests/card-grid-indicators.browser.cjs
+          for width in 320 390 768 1280; do
+            echo "::group::$width CSS px"
+            timeout 110 env EVERCRAFT_GRID_STAGE=analysis EVERCRAFT_QA_WIDTH="$width" node tests/shared-card-grid.browser.cjs || status=1
+            echo '::endgroup::'
+          done
           exit "$status"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: additional-card-surfaces-${{ matrix.engine }}
+          name: card-frame-parity-${{ matrix.engine }}
           path: ${{ runner.temp }}/grid-captures
           if-no-files-found: warn
