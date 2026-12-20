@@ -2,7 +2,13 @@
 
 - Independent slice from current Home/Library/Status/New Releases/Cards shell: debounced verified exact username matching while typing, explicit QR/code/link lookup, abort and stale-generation protection, no duplicate submit, no automatic friend request. The current protected contract does not provide privacy-reviewed prefix discovery. Preserve existing request and status behavior; no Worker, schema or feature-gate change.
 - Existing conversation hub and voice work remains in #386; carry discovery and current released presence into that candidate. Shared pins/text edits remain paired with existing guarded service candidate; do not enable without protected paired acceptance.
-- Exact #685 and #687-based candidates passed local 24/24 and hosted iPhone 13/Pixel 7 Chromium journeys (50596560061, 50596957790). Main advanced during release gate evaluation; current #689 shared shell retains Cards and Commander Discovery. Exact candidate/rollback and authenticated live verification remain pending; no physical/production acceptance claimed.
+- Exact #685 and #687-based candidates passed local 24/24 and hosted iPhone 13/Pixel 7 Chromium journeys (50596560061, 50596957790). Main advanced during release gate evaluation; current #691 shared shell retains Cards, Commander Discovery, Explore and Forge. Exact candidate/rollback and authenticated live verification remain pending; no physical/production acceptance claimed.
+
+## EverCraft 2.0 — Forge and cinematic Explore (candidate)
+
+- Cards / Commander Discovery #689 LIVE 3ee00823, protected gate 50597239566, production 50597397341, both ordinary origins live browser proof 50597570093 PASS. Distinct discovery workspaces; original canonical routes, curated content and artwork.
+- Forge: original dwarven-citadel art and exactly three utilities; compact visual treatment and responsive desktop workspace. Explore remains the original full-screen expandable cinematic shortcut menu, two real links, exact art, compass-origin transitions, no phantom routes, no custom animation replacement. Future authorized links retain existing responsive layout. Candidate proof 50597429556 PASS both engines, 10 responsive profiles and existing 320/390/430 animation, focus, Back/Forward, future link grid, no destination fetch, original primary artwork checks. Only one chooser illustration allowed under cache-disabled browser QA; no other shell/destination fetch. Protected gate and exact live readback next.
+- Visual Analysis and Upgrades separate candidate branches preserve existing score fire/rules/recommendation computation. Further Overview, Decklist, destination history work remains.
 
 ## EverCraft 2.0 — Cards / Commander Discovery (candidate)
 
