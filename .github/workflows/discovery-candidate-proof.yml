@@ -11,7 +11,7 @@ jobs:
       matrix:
         engine: [chromium, webkit]
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/setup-node@v4
         with:
@@ -30,54 +30,57 @@ jobs:
           mkdir -p "$SHOTS"
           node <<'NODE'
           const assert = require("node:assert/strict");
-          const { mkdirSync } = require("node:fs");
           const { join } = require("node:path");
           const playwright = require(process.env.EVERCRAFT_PLAYWRIGHT);
           const engine = process.env.ENGINE;
-          const launcher = playwright[engine];
-          const widths = [390, 1280];
           (async () => {
-            const browser = await launcher.launch({ headless: true });
-            for (const width of widths) {
-              const height = width === 390 ? 844 : 900;
-              const context = await browser.newContext({ viewport: { width, height } });
-              const page = await context.newPage();
-              await page.goto("https://joinevercraft.com/#/cards", { waitUntil: "networkidle", timeout: 60000 });
-              await page.locator("#directory-tab-discover").waitFor({ state: "visible", timeout: 60000 });
-              const shell = await page.locator('meta[name="evercraft-shell-version"]').getAttribute("content");
-              assert.match(shell || "", /discovery-hub2/, "custom domain must serve the released discovery shell");
-              assert.equal(await page.locator("#cards-title").innerText(), "Card Directory");
-              assert.equal(await page.locator("#directory-tab-discover").getAttribute("aria-selected"), "true");
-              assert.ok(await page.getByPlaceholder("Find your next card").isVisible());
-              const cardHeader = await page.locator(".primary-five-banner").first().boundingBox();
-              assert.ok(cardHeader && cardHeader.height >= 200 && cardHeader.height <= 370);
-              assert.ok((await page.locator("body").evaluate(el => el.scrollWidth <= el.clientWidth + 1)));
-              await page.screenshot({ path: join(process.env.SHOTS, `${engine}-${width}-cards.png`), fullPage: false });
+            const browser = await playwright[engine].launch({ headless: true });
+            try {
+              for (const width of [390, 1280]) {
+                const height = width === 390 ? 844 : 900;
+                const context = await browser.newContext({ viewport: { width, height } });
+                try {
+                  const page = await context.newPage();
+                  await page.goto("https://joinevercraft.com/#/cards", { waitUntil: "domcontentloaded", timeout: 30000 });
+                  await page.locator("#directory-tab-discover").waitFor({ state: "visible", timeout: 30000 });
+                  const shell = await page.locator('meta[name="evercraft-shell-version"]').getAttribute("content");
+                  assert.match(shell || "", /discovery-hub2/, "custom domain must serve the released discovery shell");
+                  assert.equal(await page.locator("#cards-title").innerText(), "Card Directory");
+                  assert.equal(await page.locator("#directory-tab-discover").getAttribute("aria-selected"), "true");
+                  assert.ok(await page.getByPlaceholder("Find your next card").isVisible());
+                  const cardHeader = await page.locator(".primary-five-banner").first().boundingBox();
+                  assert.ok(cardHeader && cardHeader.height >= 200 && cardHeader.height <= 370);
+                  assert.ok(await page.locator("body").evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+                  await page.screenshot({ path: join(process.env.SHOTS, `${engine}-${width}-cards.png`) });
 
-              await page.goto("https://joinevercraft.com/#/cards/commanders", { waitUntil: "networkidle", timeout: 60000 });
-              await page.getByPlaceholder("Find a commander").waitFor({ state: "visible", timeout: 60000 });
-              assert.equal(await page.locator("#cards-title").innerText(), "Commander Discovery");
-              assert.ok(await page.getByText("Explore by strategy", { exact: true }).first().isVisible());
-              assert.ok(await page.getByRole("button", { name: /Tokens Grow a board/ }).isVisible());
-              assert.ok((await page.locator("body").evaluate(el => el.scrollWidth <= el.clientWidth + 1)));
-              await page.screenshot({ path: join(process.env.SHOTS, `${engine}-${width}-commanders.png`), fullPage: false });
+                  await page.goto("https://joinevercraft.com/#/cards/commanders", { waitUntil: "domcontentloaded", timeout: 30000 });
+                  await page.getByPlaceholder("Find a commander").waitFor({ state: "visible", timeout: 30000 });
+                  assert.equal(await page.locator("#cards-title").innerText(), "Commander Discovery");
+                  assert.ok(await page.getByText("Explore by strategy", { exact: true }).first().isVisible());
+                  assert.ok(await page.getByRole("button", { name: /Tokens Grow a board/ }).isVisible());
+                  assert.ok(await page.locator("body").evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+                  await page.screenshot({ path: join(process.env.SHOTS, `${engine}-${width}-commanders.png`) });
 
-              await page.goto("https://joinevercraft.com/#/decks", { waitUntil: "networkidle", timeout: 60000 });
-              await page.locator(".deck-masthead").waitFor({ state: "visible", timeout: 60000 });
-              const banner = await page.locator(".primary-five-banner").first().boundingBox();
-              const toolbar = await page.locator(".deck-masthead").boundingBox();
-              const grid = await page.locator("#dlist").boundingBox();
-              assert.ok(banner && toolbar && grid);
-              assert.ok(banner.y + banner.height <= toolbar.y + 1, "Library header and toolbar must not overlap");
-              assert.ok(toolbar.y + toolbar.height <= grid.y + 1, "Library toolbar and deck grid must not overlap");
-              assert.ok((await page.locator("body").evaluate(el => el.scrollWidth <= el.clientWidth + 1)));
-              await page.screenshot({ path: join(process.env.SHOTS, `${engine}-${width}-decks.png`), fullPage: false });
-              await context.close();
+                  await page.goto("https://joinevercraft.com/#/decks", { waitUntil: "domcontentloaded", timeout: 30000 });
+                  await page.locator(".deck-masthead").waitFor({ state: "visible", timeout: 30000 });
+                  const banner = await page.locator(".primary-five-banner").first().boundingBox();
+                  const toolbar = await page.locator(".deck-masthead").boundingBox();
+                  const grid = await page.locator("#dlist").boundingBox();
+                  assert.ok(banner && toolbar && grid);
+                  assert.ok(banner.y + banner.height <= toolbar.y + 1, "Library header and toolbar must not overlap");
+                  assert.ok(toolbar.y + toolbar.height <= grid.y + 1, "Library toolbar and deck grid must not overlap");
+                  assert.ok(await page.locator("body").evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+                  await page.screenshot({ path: join(process.env.SHOTS, `${engine}-${width}-decks.png`) });
+                } finally {
+                  await context.close();
+                }
+              }
+            } finally {
+              await browser.close();
             }
-            await browser.close();
           })().catch(error => {
             console.error(error);
-            process.exitCode = 1;
+            process.exit(1);
           });
           NODE
       - uses: actions/upload-artifact@v4
