@@ -6579,7 +6579,7 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
 .ec2-upgrades .up-analysis-basis dd{font-size:23px;line-height:1.2;font-weight:680;margin:4px 0 0;font-variant-numeric:tabular-nums}
 .ec2-upgrades .up-swaps{gap:12px;background:none;overflow:visible;border-radius:0;align-items:start}
 .ec2-upgrades .up-swaps>.up-swap{
-  display:grid;gap:10px;padding:10px;margin:0;min-width:0;
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;gap:10px;padding:10px;margin:0;min-width:0;
   background:var(--bg2);border:1px solid var(--line);border-radius:16px;overflow:visible
 }
 .ec2-upgrades .up-swaps>.up-swap .up-impact{
@@ -6590,7 +6590,7 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
 }
 .ec2-upgrades .up-swaps>.up-swap .up-impact dt{font-size:10px;line-height:1.2;min-height:2.4em}
 .ec2-upgrades .up-swaps>.up-swap .up-impact dd{font-size:13px;font-weight:640;line-height:1.15;margin-top:3px}
-.ec2-upgrades .up-swaps>.up-swap .up-card-pair{gap:7px}
+.ec2-upgrades .up-swaps>.up-swap .up-card-pair{grid-column:1;grid-row:auto;padding-top:0;gap:7px}
 .ec2-upgrades .up-swaps>.up-swap .swap-direction{font-size:11px;font-weight:650;letter-spacing:.025em;text-transform:uppercase}
 .ec2-upgrades .up-swaps>.up-swap .swap-remove .swap-direction{color:var(--muted)}
 .ec2-upgrades .up-swaps>.up-swap .swap-add .swap-direction{color:var(--ec-state-success)}
