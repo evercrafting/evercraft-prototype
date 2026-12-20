@@ -97,6 +97,9 @@ var D='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="curre
       :'<i class="ms">'+o(code)+'</i>';
   }).join("")+'</span>';
 }var $n="ec5";
+// A private account document never writes or falls back to the device library.
+let accountShellDocument=null;
+function requireDeviceLibrary(){if(accountShellDocument)throw deckSaveError("LibraryReadError","Account library uses its own durable storage.");}
 // Heavy, generated suggestion lists can exceed Web Storage on a busy library.
 // Pack them losslessly only when required, retaining the engine summary and all
 // user-authored state in the original, backward-readable library key.
@@ -156,6 +159,7 @@ function readRecommendationArchives(library){
   return library;
 }
 function librarySnapshot(packOption,library=h){
+  requireDeviceLibrary();
   const opts=typeof packOption==="object"&&packOption!==null?packOption:
     {pack:packOption?"utf16":false,compactHistory:false,asciiSafe:false};
   const packMode=opts.pack===true?"utf16":opts.pack||false;
@@ -222,10 +226,12 @@ function deckSaveError(name,message){
   return Object.assign(new Error(message),{name});
 }
 function readLibraryForSave(){
+  requireDeviceLibrary();
   try{return localStorage.getItem($n)}
   catch(error){throw deckSaveError("LibraryReadError","Couldn’t read saved decks.")}
 }
 function writeLibrarySnapshot(snapshot, options={}){
+  requireDeviceLibrary();
   const expected=Object.hasOwn(options,"expected")?options.expected:lastSavedLibrary;
   if(lastSavedLibrary===undefined)throw deckSaveError("LibraryReadError","Couldn’t read saved decks.");
   if(readLibraryForSave()!==expected)throw deckSaveError("LibraryConflictError","Saved decks changed before this write.");
@@ -2692,6 +2698,7 @@ function oa(){
   requestAnimationFrame(()=>{if(stillOwnsScroll()){ve(position);Tn(!0)}});
   setTimeout(()=>{if(stillOwnsScroll())Tn(!0)},350);
 }function la(){return !!window.EvercraftAccount?.localAccess()||(!window.EvercraftAccount&&window.__EC5_LOCAL_DECK_MODE===true)}function markLocalShell(){if(la()&&!document.querySelector("#app .signin"))document.documentElement.classList.add("evercraft-shell-ready")}window.addEventListener("evercraft:account-changed",function(event){
+  if(accountShellDocument){renderMountedAccountLibrary();return;}
   syncDeckLibraryIdentity(event.detail?.generation??window.EvercraftAccount?.snapshot?.()?.generation??0);
   syncNewDeckIdentity(event.detail?.generation??window.EvercraftAccount?.snapshot?.()?.generation??0);
   ct();Gn();markLocalShell();
@@ -19896,7 +19903,7 @@ function appendEverCraftFooter(root,route){
 }
 // A redraw may preserve an existing scroll position. A route entry already
 // captured the previous screen's offset in Gn and computes its own restore.
-function H(e){if(M.base==="import")return;if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base);Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base](),appendEverCraftFooter(Bt,M.base)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(hashEvent=false){warmSavedProfileMedia();var e=ju(),t=!1;syncDecklistViewerEntry(e);if(M.base==="import"&&e.base!=="import")cancelImportWork();if(M.base==="profileedit"&&e.base!=="profileedit")window.removeEventListener("beforeunload",guardProfileEditorUnload);const previousVisit=routeVisit;
+function H(e){if(accountShellDocument){renderMountedAccountLibrary();return;}if(M.base==="import")return;if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base);Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base](),appendEverCraftFooter(Bt,M.base)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(hashEvent=false){if(accountShellDocument){renderMountedAccountLibrary();return;}warmSavedProfileMedia();var e=ju(),t=!1;syncDecklistViewerEntry(e);if(M.base==="import"&&e.base!=="import")cancelImportWork();if(M.base==="profileedit"&&e.base!=="profileedit")window.removeEventListener("beforeunload",guardProfileEditorUnload);const previousVisit=routeVisit;
 const visit=beginRouteVisit(e,hashEvent);
 if(e.base==="import"){mountImportRoute(e,previousVisit);return}
 if(importUnderlay){
@@ -20667,4 +20674,125 @@ if(v==="pfmediaremove"){
   return;
 }
 if(v==="pfsave"){void saveEditedProfile(t);return}
-if(v==="acc"){var Vu=t.parentNode,$u=Vu.classList.toggle("open");t.setAttribute("aria-expanded",$u);return}if(v==="scoreinfo"){Yl();return}}}),document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(document.querySelector(".drawer")&&!document.querySelector("#staging-friends[open]"))return closeDrawerFromInput();if(document.querySelector(".sheet"))return dismissSheet();if(document.querySelector(".adder"))return dismissAdder();document.querySelector(".viewer")&&document.querySelector(".v-top [data-a=close]").click();return}W||!document.querySelector(".viewer")||document.querySelector(".sheet")||(e.key==="ArrowRight"&&Nn(1),e.key==="ArrowLeft"&&Nn(-1))}),window.addEventListener("resize",function(){document.querySelector(".viewer")&&ba(!1)}),tt&&(window.__ec={ring:Jn,loadEngine:lr,runEngineOn:cr,ENGINE_COMMIT:zt,ENG:V,parseOracleTokens:ir,tkList:on,tkSig:kt,tkEnsure:Ra,loadImg:bn,imgCached:Ps,scryCdn:We,prefetchImgs:Zn,persistSafe:P,canView:di,activeShares:dt,createShare:ui,makePrivate:fi,revokeShares:Er,isPrivate:An,visEnsure:qe,shareUrl:Cr,viewerOf:li,LB:function(){return W},OCR:function(){return Oo},scanNames:os,scanMatch:To,PT:function(){return S},SCN:function(){return j},src:Te,getCard:$,openDeck:vt,PS:B,AD:He,V:L,st:b,SV:h,anState:Ht,lastRun:ue,PK:function(){return O},CD:function(){return q},UP:Y,FEED:function(){return G},fitsFor:De,upFor:pt,deckArt:Rt,total:ke,changes:Dt,validateDeck:ta,by:function(){return F},DK:function(){return E},FAULT:at,cur:M,analyze:$e}),location.hash||history.replaceState(null,"",location.pathname+location.search+"#/home");function lf(){Object.keys(h.decks).forEach(function(e){var t=h.decks[e];if(!(t.kind!=="sample"||t.runs&&t.runs.length)){var n=de(t.cards,t);if(n.ok){var a=$e(t.cards,t);!a||a.valid===!1||(t.runs=t.runs||[],t.runs.push({at:X(),key:it(t),from:"sample",score:a.score,bracket:a.bracket,plan:a.plan,count:n.count,list:Object.assign({},t.cards),incomplete:a.incomplete,swing:null}))}}}),P()}Gn(),markLocalShell(),refreshInboxBell()})();
+if(v==="acc"){var Vu=t.parentNode,$u=Vu.classList.toggle("open");t.setAttribute("aria-expanded",$u);return}if(v==="scoreinfo"){Yl();return}}}),document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(document.querySelector(".drawer")&&!document.querySelector("#staging-friends[open]"))return closeDrawerFromInput();if(document.querySelector(".sheet"))return dismissSheet();if(document.querySelector(".adder"))return dismissAdder();document.querySelector(".viewer")&&document.querySelector(".v-top [data-a=close]").click();return}W||!document.querySelector(".viewer")||document.querySelector(".sheet")||(e.key==="ArrowRight"&&Nn(1),e.key==="ArrowLeft"&&Nn(-1))}),window.addEventListener("resize",function(){document.querySelector(".viewer")&&ba(!1)}),tt&&(window.__ec={ring:Jn,loadEngine:lr,runEngineOn:cr,ENGINE_COMMIT:zt,ENG:V,parseOracleTokens:ir,tkList:on,tkSig:kt,tkEnsure:Ra,loadImg:bn,imgCached:Ps,scryCdn:We,prefetchImgs:Zn,persistSafe:P,canView:di,activeShares:dt,createShare:ui,makePrivate:fi,revokeShares:Er,isPrivate:An,visEnsure:qe,shareUrl:Cr,viewerOf:li,LB:function(){return W},OCR:function(){return Oo},scanNames:os,scanMatch:To,PT:function(){return S},SCN:function(){return j},src:Te,getCard:$,openDeck:vt,PS:B,AD:He,V:L,st:b,SV:h,anState:Ht,lastRun:ue,PK:function(){return O},CD:function(){return q},UP:Y,FEED:function(){return G},fitsFor:De,upFor:pt,deckArt:Rt,total:ke,changes:Dt,validateDeck:ta,by:function(){return F},DK:function(){return E},FAULT:at,cur:M,analyze:$e}),location.hash||history.replaceState(null,"",location.pathname+location.search+"#/home");function lf(){Object.keys(h.decks).forEach(function(e){var t=h.decks[e];if(!(t.kind!=="sample"||t.runs&&t.runs.length)){var n=de(t.cards,t);if(n.ok){var a=$e(t.cards,t);!a||a.valid===!1||(t.runs=t.runs||[],t.runs.push({at:X(),key:it(t),from:"sample",score:a.score,bracket:a.bracket,plan:a.plan,count:n.count,list:Object.assign({},t.cards),incomplete:a.incomplete,swing:null}))}}}),P()}
+// Account sync integrations are private to the already-verified account
+// lifecycle. This first classic-shell slice is a read-only Library mount;
+// unsupported deck routes remain inaccessible in the isolated candidate.
+// Do not enable the ordinary bootstrap until its durable writers and
+// account settings have integrated acceptance.
+function emptyMountedAccountLibrary(){
+  return {decks:{},pins:[],cardDB:{},prefs:{target:4,noInfinite:true,budget:null},profile:{},feed:{alerts:{},tests:{}},shares:{},social:{}};
+}
+function clearMountedAccountState(){
+  h=emptyMountedAccountLibrary();
+  E=null;Kn="";Ha="";rt=[];F={};Ua={};
+  b={id:null,qty:{},base:{},basePr:{},baseCmd:[],cmd:[],hist:[],pr:{},preview:null,closed:{},scroll:{},q:""};
+  quickAnalysisCache.clear();
+  wt.q="";wt.limit=deckLibraryBatchSize;
+  // Remove old private and device overlays before rendering the next scope.
+  for(const node of document.querySelectorAll(".sheet,.viewer,.drawer,.dr-bg,dialog")){
+    if(node.tagName==="DIALOG"&&node.open)node.close();
+    node.remove();
+  }
+  document.documentElement.style.overflow="";
+  document.body.classList.remove("viewing");
+  Bt.replaceChildren();
+}
+function renderMountedAccountLibrary(){
+  const mounted=accountShellDocument;
+  if(!mounted)return;
+  if(mounted.state!=="retired"&&!mounted.guard())return;
+  M.base="decks";M.id=null;M.q={};
+  // Render the existing Library, never reinterpret an account deck as a
+  // guest editor, share link, import, or unsupported mutation route.
+  if(mounted.state==="ready"){
+    Bt.innerHTML=bc();
+    const main=Bt.querySelector("main");
+    const status=document.createElement("p");status.setAttribute("role","status");
+    status.className="ec-empty-state ec-empty-state--message";
+    status.textContent="Account library · read-only verification";
+    main.prepend(status);
+    for(const item of mounted.states){
+      if(["cached","queued","synced-awaiting-read","deleted","delete-pending"].includes(item.state))continue;
+      const row=document.createElement("p");row.className="ec-empty-state ec-empty-state--message";
+      row.textContent=(item.summary?.name||"Deck")+" — "+(item.state==="conflict"?"Changes need review":item.state==="catalog-unavailable"?"Exact card data unavailable":"Sync not yet verified");
+      main.append(row);
+    }
+    // Retain the real cover renderer and accessible deck names; disable
+    // every classic action until its account-specific transaction exists.
+    for(const el of Bt.querySelectorAll("button,input,select,textarea"))el.disabled=true;
+    for(const el of Bt.querySelectorAll("a")){el.removeAttribute("href");el.setAttribute("aria-disabled","true");}
+  }else{
+    Bt.innerHTML='<main class="screen decks-screen"><h1>Library</h1><p role="status" class="ec-empty-state ec-empty-state--message"></p></main>';
+    Bt.querySelector('[role="status"]').textContent=mounted.state==="retired"?
+      "Account changed. Reopen EverCraft to continue.":mounted.state==="unavailable"?
+      "Account library is unavailable. Your saved device data has not changed.":"Checking your account library…";
+  }
+}
+function classicAccountCatalogCard(key){
+  for(const catalog of [h.cardDB,N.cards,te])if(Object.hasOwn(catalog,key))return structuredClone(catalog[key]);
+  return null;
+}
+function classicAccountCatalogName(name){
+  for(const catalog of [h.cardDB,N.cards,te]){
+    const row=Object.values(catalog).find(card=>card?.n===name);
+    if(row)return structuredClone(row);
+  }
+  return null;
+}
+window.EvercraftAccountSyncPorts=Object.freeze({
+  readBundledCards:()=>structuredClone(N.cards),
+  decodeLibrary:readRecommendationArchives,
+  readCard:classicAccountCatalogCard,
+  findCard:classicAccountCatalogName,
+  async lookupExact({printingId,setCode,collectorNumber}){
+    const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+    const url=typeof printingId==="string"&&uuid.test(printingId)?
+      "https://api.scryfall.com/cards/"+printingId:
+      typeof setCode==="string"&&/^[a-z0-9]{2,12}$/i.test(setCode)&&
+      typeof collectorNumber==="string"&&collectorNumber.length>0&&collectorNumber.length<=64?
+      printingApi(setCode,collectorNumber):null;
+    if(!url)throw Error("Exact card printing unavailable");
+    const raw=await Ee(url);
+    if(!uuid.test(raw?.id||"")||typeof raw.name!=="string"||!Array.isArray(raw.finishes))throw Error("Exact card printing unavailable");
+    return {...Wt(raw),s:classicAccountCatalogName(raw.name)?.s||nt(raw.name),fin:raw.finishes.slice()};
+  },
+  createView(guard){
+    // One account mount per document; no reset/reentry after withdrawal.
+    if(accountShellDocument)throw Error("Account document already mounted");
+    const block=event=>{
+      if(!accountShellDocument)return;
+      guard();
+      if(event.target?.closest?.("#app,.sheet,.viewer,.drawer")){
+        event.preventDefault();event.stopImmediatePropagation();
+      }
+    };
+    return Object.freeze({
+      seal(){
+        if(accountShellDocument)throw Error("Account document already mounted");
+        accountShellDocument={state:"checking",states:[],guard};
+        clearMountedAccountState();
+        for(const type of ["click","submit","input","change","keydown"])
+          window.addEventListener(type,block,{capture:true,passive:false});
+        renderMountedAccountLibrary();
+      },
+      publish(library,states){
+        if(accountShellDocument?.state==="retired"||!guard())return false;
+        h=library;accountShellDocument.states=states;accountShellDocument.state="ready";
+        renderMountedAccountLibrary();return true;
+      },
+      unavailable(){
+        if(accountShellDocument?.state==="retired"||!guard())return;
+        clearMountedAccountState();accountShellDocument.states=[];accountShellDocument.state="unavailable";
+        renderMountedAccountLibrary();
+      },
+      withdraw(){
+        if(!accountShellDocument)return;
+        accountShellDocument.state="retired";accountShellDocument.states=[];
+        clearMountedAccountState();renderMountedAccountLibrary();
+      }
+    });
+  }
+});
+
+Gn(),markLocalShell(),refreshInboxBell()})();

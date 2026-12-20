@@ -1,0 +1,53 @@
+import {createNativeCatalog} from './native-catalog.mjs';
+import {openInstalledShellLibrary} from './shell-library.mjs';
+import {createAccountShellMount} from './shell-mount.mjs';
+
+// The ordinary installed bootstrap does not enable this integration until
+// every route's durable writer has passed protected candidate acceptance.
+// Test callers exercise the exact same composition; no query or storage
+// switch, account ID input, or production credentials are introduced.
+export async function connectInstalledAccountSync({enabled=false,account,client,window,document,indexedDB}){
+  if(enabled!==true)return null;
+  document??=window.document;indexedDB??=window.indexedDB;
+  const ports=window.EvercraftAccountSyncPorts;
+  if(!ports)throw Error('Account library shell is not ready');
+  let mount,binding,closed=false;
+  const check=()=>{if(!closed)mount?.check();};
+  const refresh=()=>{if(!closed&&mount?.check())void mount.refresh();};
+  const catalog=createNativeCatalog(ports);
+  const view=ports.createView(()=>mount?.check()===true);
+  const listeners=[
+    [window,'evercraft:account-changed',refresh],
+    [window,'storage',check],
+    [window,'pageshow',refresh],
+    [document,'visibilitychange',()=>{if(!document.hidden)refresh();}]
+  ];
+  try{
+    // Seal a verified document before awaiting IndexedDB open. An account
+    // change during DB initialization must retire rather than show old data.
+    const opened=openInstalledShellLibrary({enabled:true,account,client,window,document,indexedDB,
+      ...catalog,notify:status=>{if(status.state!=='checking')refresh();}});
+    const delayedShell={
+      snapshot:async()=>(await opened).shell.snapshot(),
+      isCurrent:value=>binding?.shell.isCurrent(value)===true,
+      beginEdit:async id=>(await opened).shell.beginEdit(id),
+      save:async (...args)=>(await opened).shell.save(...args),
+      remove:async (...args)=>(await opened).shell.remove(...args)
+    };
+    mount=createAccountShellMount({account,shell:delayedShell,view});
+    for(const [target,type,handler] of listeners)target.addEventListener(type,handler,true);
+    const initial=mount.refresh();
+    binding=await opened;
+    await initial;
+    if(!mount.retired())await mount.refresh();
+    return {mount,lifecycle:binding.lifecycle,close(){
+      if(closed)return;
+      closed=true;
+      for(const [target,type,handler] of listeners)target.removeEventListener(type,handler,true);
+      mount.close();binding.close();
+    }};
+  }catch(e){
+    for(const [target,type,handler] of listeners)target.removeEventListener(type,handler,true);
+    mount?.close();binding?.close();throw e;
+  }
+}

@@ -33,13 +33,15 @@ export function createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck
       return {deckId:row.deckId,state:row.state,summary:copy(row.summary),projection:null,editable:false};
     let projection=null;
     try{
-      const content=validateCanonicalContent(row.content,row.deckId),keys=new Map();
+      const content=validateCanonicalContent(row.content,row.deckId),keys=new Map(),publicCards=new Map();
       for(const card of content.cards.filter(c=>c.board==='main')){
         fence(s);
         const result=await resolveRow(copy(card));fence(s);
-        keys.set(card.name,exactRow(card,result));
+        const slug=exactRow(card,result);keys.set(card.name,slug);
+        if(result.card){if(result.card.s!==slug||result.card.n!==card.name)throw Error('Invalid public card metadata');publicCards.set(slug,copy(result.card));}
       }
       projection=projectCanonicalContent(content,row.deckId,card=>keys.get(card.name),{revision:row.revision});
+      projection.publicCards=Object.fromEntries(publicCards);
     }catch{
       fence(s);
       return {deckId:row.deckId,state:'catalog-unavailable',sourceState:row.state,

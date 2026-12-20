@@ -9,6 +9,8 @@ on:
       - 'installed-social/pages-client.mjs'
       - 'installed-social/auth/app-account.mjs'
       - 'installed-social/auth/settings.mjs'
+      - 'installed-social/auth/bootstrap.mjs'
+      - 'app.js'
       - 'tests/account-sync-*'
       - '.github/workflows/account-sync-isolated.yml'
 permissions:
@@ -30,7 +32,7 @@ jobs:
       - name: Verify exact head and all isolated account-sync unit tests
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          node --test tests/account-sync-canonical-codec.mjs tests/account-sync-outbox.mjs tests/account-sync-verified-transport.mjs tests/account-sync-verified-reader.mjs tests/account-sync-library.mjs tests/account-sync-lifecycle.mjs tests/account-sync-guest-adoption.mjs tests/account-sync-shell-library.mjs tests/account-sync-native-catalog.mjs tests/installed-social-session-entry.mjs tests/installed-social-renewal.mjs tests/group-dm-pages-client.test.mjs tests/dm-media-session.test.mjs tests/dm-wallpaper-session.test.mjs
+          node --test tests/account-sync-canonical-codec.mjs tests/account-sync-outbox.mjs tests/account-sync-verified-transport.mjs tests/account-sync-verified-reader.mjs tests/account-sync-library.mjs tests/account-sync-lifecycle.mjs tests/account-sync-guest-adoption.mjs tests/account-sync-shell-library.mjs tests/account-sync-native-catalog.mjs tests/account-sync-shell-mount.mjs tests/installed-social-session-entry.mjs tests/installed-social-renewal.mjs tests/group-dm-pages-client.test.mjs tests/dm-media-session.test.mjs tests/dm-wallpaper-session.test.mjs
       - name: Install existing pinned Playwright version for isolated browsers
         run: |
           npm install --prefix "$RUNNER_TEMP/account-sync-browser" --no-audit --no-fund --ignore-scripts playwright@1.65.1
@@ -42,3 +44,5 @@ jobs:
           BROWSER=webkit node tests/account-sync-idb.browser.cjs
           BROWSER=chromium node tests/account-sync-lifecycle.browser.cjs
           BROWSER=webkit node tests/account-sync-lifecycle.browser.cjs
+          BROWSER=chromium node tests/account-sync-classic-shell.browser.cjs
+          BROWSER=webkit node tests/account-sync-classic-shell.browser.cjs

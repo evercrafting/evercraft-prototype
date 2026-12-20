@@ -1,0 +1,88 @@
+// Account-specific shell lifetime. After installing a private projection,
+// this document must never become a guest document again. Old asynchronous
+// classic-shell callbacks can still hold deck references; withdrawing the UI
+// and permanently sealing legacy writes prevents cross-account persistence.
+const same=(a,b)=>!!a&&!!b&&a.subject===b.subject&&a.generation===b.generation;
+const idOk=id=>typeof id==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id);
+const copy=structuredClone;
+const expired=()=>Error('Account library changed; reopen EverCraft');
+export function createAccountShellMount({account,shell,view}){
+  let scope=null,retired=false,sequence=0,closed=false,installed=false,displayed=new Map();
+  function current(){return !closed&&!retired&&same(scope,account.syncScope());}
+  function withdraw(){
+    if(retired)return;
+    retired=true;++sequence;displayed.clear();
+    if(installed)view.withdraw();
+  }
+  // Synchronous verification and clearing at every caller/identity event.
+  // No guest data fallback after a verified private projection.
+  function check(){
+    if(closed||retired)return false;
+    if(installed&&!current()){withdraw();return false;}
+    return true;
+  }
+  function model(snapshot){
+    const decks={},pins=[],cardDB={},states=[],entries=new Map();
+    for(const entry of snapshot.entries){
+      if(!idOk(entry.deckId)||entry.projection&&entry.projection.deck.id!==entry.deckId)throw expired();
+      states.push({deckId:entry.deckId,state:entry.state,summary:copy(entry.summary),editable:entry.editable});
+      if(!entry.projection)continue;
+      const deck=copy(entry.projection.deck);
+      // Derived/native defaults are only for the renderer. The canonical
+      // prior content remains in the editor handle, including hidden boards.
+      decks[entry.deckId]={runs:[],tests:[],notes:[],newAt:{},protect:[],status:'draft',...deck};
+      if(entry.projection.pinned)pins.push(entry.deckId);
+      for(const [slug,card] of Object.entries(entry.projection.publicCards??{})){
+        if(Object.hasOwn(Object.prototype,slug)||card?.s!==slug)throw expired();
+        if(cardDB[slug]&&cardDB[slug].n!==card.n)throw expired();
+        cardDB[slug]=copy(card);
+      }
+      entries.set(entry.deckId,entry);
+    }
+    return {library:{decks,pins,cardDB,prefs:{target:4,noInfinite:true,budget:null},profile:{},feed:{alerts:{},tests:{}},shares:{},social:{}},states,entries};
+  }
+  async function refresh(){
+    if(!check())return false;
+    const verified=account.syncScope();
+    if(!verified)return false;
+    if(!installed){scope={...verified};installed=true;view.seal();}
+    const ticket=++sequence;
+    try{
+      const snapshot=await shell.snapshot();
+      if(!check()||ticket!==sequence||!same(scope,snapshot)||!shell.isCurrent(snapshot))return false;
+      const next=model(snapshot);
+      if(!current()||ticket!==sequence)return false;
+      // The classic adapter may defer a refresh while an editor has a draft.
+      // Keep the exact displayed base until a full replacement was accepted.
+      if(view.publish(next.library,next.states)===false)return false;
+      displayed=next.entries;return true;
+    }catch{
+      if(check()&&ticket===sequence)view.unavailable();
+      return false;
+    }
+  }
+  async function beginEdit(id){
+    if(!check()||!current()||!displayed.get(id)?.editable)throw expired();
+    const entry=displayed.get(id),prior=await shell.beginEdit(id);
+    if(!check()||!current()||displayed.get(id)!==entry)throw expired();
+    // No new edit may silently carry a stale displayed base into a newer
+    // canonical revision. The adapter compares the user-visible deck too.
+    if(JSON.stringify(entry.projection.deck)!==JSON.stringify(prior.deck)||
+       entry.projection.pinned!==prior.pinned)throw Error('Account deck changed; refresh before editing');
+    return prior;
+  }
+  async function save(handle,deck,opts){
+    if(!check()||!current())throw expired();
+    const result=await shell.save(handle,deck,opts);
+    if(!check()||!current())throw expired();
+    return result;
+  }
+  async function remove(handle){
+    if(!check()||!current())throw expired();
+    const result=await shell.remove(handle);
+    if(!check()||!current())throw expired();
+    return result;
+  }
+  function close(){withdraw();closed=true;}
+  return {refresh,check,current,beginEdit,save,remove,close,ownsDocument:()=>installed,retired:()=>retired};
+}
