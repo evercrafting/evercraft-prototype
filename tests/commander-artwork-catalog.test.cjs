@@ -37,7 +37,8 @@ function runtime(globals={}){
       verifyRights(raw) {return validateCommanderArtworkRegistry(read(raw))},
       select(cat,card,printing){commanderArtworkCatalog=cat;return reviewedCommanderIllustration(card,printing)},
       boundedRead:commanderArtworkBoundedRead, fetchData:fetchCommanderArtworkData,
-      published:commanderArtworkPublished})
+      fetchPackage:fetchCommanderArtworkPackage,
+      published:commanderArtworkPublished,authorityBase:commanderArtworkAuthorityBase})
   `,ctx);
 }
 test("the protected publishing path may extend exact identities for already approved fronts",()=>{
@@ -150,4 +151,44 @@ test("cold shell-pinned artwork data gets a bounded window beyond observed Pages
   assert.deepEqual(waits,[30000,15000]);
   assert(calls.every(([,options])=>options.signal instanceof AbortSignal));
   assert(calls.every(([,options])=>!("integrity" in options)),"browser Fetch SRI is not the integrity authority");
+});
+test("an older fail-closed worker can recover only the immutable digest-pinned package",async()=>{
+  const body=Buffer.from('{"verified":true,"artist":"Volkan Baǵa"}');
+  const digest=createHash("sha256").update(body).digest("base64"),calls=[];
+  const authority="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/40d1ad44f542ef1293b656727b9b6c3e7612e215/data/commander-artwork.json";
+  const r=runtime({fetch:(url,options)=>{
+    calls.push([url,options]);
+    if(url.startsWith("data/"))return Promise.reject(new TypeError("retained worker rejected unknown shell pin"));
+    const response=new Response(body);
+    Object.defineProperty(response,"url",{value:url});
+    return Promise.resolve(response);
+  }});
+  assert.equal(JSON.stringify(await r.fetchPackage("data/commander-artwork.json?v=new",authority,digest)),
+    JSON.stringify({verified:true,artist:"Volkan Baǵa"}));
+  assert.equal(calls.length,2);
+  assert.equal(calls[0][1].credentials,"same-origin");
+  assert.equal(calls[1][1].credentials,"omit");
+  assert.equal(calls[1][1].mode,"cors");
+  assert.equal(calls[1][1].cache,"no-store");
+  assert.equal(calls[1][1].redirect,"error");
+  assert(calls.every(([,options])=>!("integrity" in options)));
+
+  const redirected=runtime({fetch:url=>{
+    if(url.startsWith("data/"))return Promise.reject(new TypeError("old worker"));
+    const response=new Response(body);
+    Object.defineProperty(response,"url",{value:"https://example.invalid/catalog.json"});
+    return Promise.resolve(response);
+  }});
+  await assert.rejects(redirected.fetchPackage("data/commander-artwork.json?v=new",authority,digest),
+    /Unexpected commander artwork catalog origin/);
+
+  const tampered=runtime({fetch:url=>{
+    if(url.startsWith("data/"))return Promise.reject(new TypeError("old worker"));
+    const response=new Response('{"verified":false}');
+    Object.defineProperty(response,"url",{value:url});
+    return Promise.resolve(response);
+  }});
+  await assert.rejects(tampered.fetchPackage("data/commander-artwork.json?v=new",authority,digest),
+    /integrity mismatch/);
+  assert.match(r.authorityBase,/\/40d1ad44f542ef1293b656727b9b6c3e7612e215\/data\/$/);
 });

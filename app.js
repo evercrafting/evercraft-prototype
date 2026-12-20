@@ -3619,6 +3619,12 @@ function deckUsesAutomaticCover(deck){
 // those existing assets. Runtime card/saved-print metadata can disprove a link,
 // but cannot grant rights or add a source.
 const commanderArtworkPublished="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/card-data/catalog/commander-artwork.json";
+// An immutable, commit-addressed copy of the exact shell package lets a newer
+// page recover when a retained older service worker correctly rejects catalog
+// URLs it did not ship. These are availability mirrors only: the same explicit
+// SHA-256 pins below remain the authority for every byte consumed by the app.
+const commanderArtworkPackageCommit="40d1ad44f542ef1293b656727b9b6c3e7612e215";
+const commanderArtworkAuthorityBase="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/"+commanderArtworkPackageCommit+"/data/";
 const commanderArtworkCache="ec5-commander-artwork-v1";
 // The current complete Commander roster plus a measured 31% illustration
 // reserve projects below 24 MiB decoded. Both public origins transfer the JSON
@@ -3762,15 +3768,22 @@ async function commanderArtworkBoundedRead(response,expectedDigest=""){
     reader.cancel().catch(()=>{});
   }
 }
-async function fetchCommanderArtworkData(url,remote=false,digest=""){
+async function fetchCommanderArtworkData(url,remote=false,digest="",expectedUrl=""){
+  const crossOrigin=remote===true||remote==="publisher"||remote==="authority";
+  const publisher=remote===true||remote==="publisher";
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),
-    remote?commanderArtworkPublisherTimeout:commanderArtworkBootstrapTimeout);
+    publisher?commanderArtworkPublisherTimeout:commanderArtworkBootstrapTimeout);
   try{
-    const response=await fetch(url,{signal:controller.signal,redirect:"error",credentials:remote?"omit":"same-origin",
-      ...(remote?{mode:"cors",cache:"no-store"}:{})});
-    if(remote&&response.url!==commanderArtworkPublished)throw Error("Unexpected commander artwork catalog origin");
+    const response=await fetch(url,{signal:controller.signal,redirect:"error",credentials:crossOrigin?"omit":"same-origin",
+      ...(crossOrigin?{mode:"cors",cache:"no-store"}:{})});
+    if(crossOrigin&&response.url!==(expectedUrl||(publisher?commanderArtworkPublished:url)))
+      throw Error("Unexpected commander artwork catalog origin");
     return await commanderArtworkBoundedRead(response,digest);
   }finally{clearTimeout(timer)}
+}
+async function fetchCommanderArtworkPackage(localUrl,authorityUrl,digest){
+  try{return await fetchCommanderArtworkData(localUrl,false,digest)}
+  catch(_){return fetchCommanderArtworkData(authorityUrl,"authority",digest,authorityUrl)}
 }
 let commanderArtworkRegistry, commanderArtworkCatalog, commanderArtworkStartup, commanderArtworkRefresh;
 let commanderArtworkStartupAt=0,commanderArtworkRefreshAt=0,commanderArtworkFallbackReady=false;
@@ -3780,11 +3793,13 @@ async function loadCommanderArtworkBootstrap(){
   // remaining difference between the passing fixture and the large, dynamically
   // compressed live Pages responses whose canonical bytes matched the pins. Sequential reads also
   // keep peak bootstrap memory inside one decoded envelope.
-  const rawRegistry=await fetchCommanderArtworkData(
-    "data/commander-artwork-rights.json?v=commander-art-v1-b85f77e1a21a2381b6408b1e",false,
+  const rawRegistry=await fetchCommanderArtworkPackage(
+    "data/commander-artwork-rights.json?v=commander-art-v1-b85f77e1a21a2381b6408b1e",
+    commanderArtworkAuthorityBase+"commander-artwork-rights.json",
     "uF934aIaI4G2QIseDDEK7MqFJBoIoUIna00iIV/n8HU=");
-  const rawBundle=await fetchCommanderArtworkData(
-    "data/commander-artwork.json?v=commander-art-v1-80454820343c599c073edce5",false,
+  const rawBundle=await fetchCommanderArtworkPackage(
+    "data/commander-artwork.json?v=commander-art-v1-80454820343c599c073edce5",
+    commanderArtworkAuthorityBase+"commander-artwork.json",
     "gEVIIDQ8WZwHPtzluWYLuFEKaeiamMtOv9iwbSl/oSE=");
   const registry=validateCommanderArtworkRegistry(rawRegistry);
   const bundle=registry&&validateCommanderArtworkCatalog(rawBundle,registry,{bundled:true});
