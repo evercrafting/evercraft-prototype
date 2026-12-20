@@ -55,7 +55,7 @@ function dimensions(rail){
         assert.ok(item.h>=44&&item.w>=44,'44px full option hit area');
         assert.ok(Math.abs(h-item.h)<.1&&(scale===2||Math.abs(w-item.w)<.1),'options share equal heights and normal-sized widths');
         assert.equal(item.splits,0,'words do not break across lines');
-        assert.ok(Math.min(item.left,item.right,item.top,item.bottom)>=-1,'all label ink inside the hit area');
+        assert.ok(Math.min(item.left,item.right,item.top,item.bottom)>=-1,'all label ink inside the hit area '+JSON.stringify({width,route,scale,rail:s,item}));
         assert.ok(Math.abs(item.left-item.right)<2&&Math.abs(item.top-item.bottom)<3,'the label is optically centered');
         assert.ok(item.scroll<=item.client+1,'option cannot horizontally spill');
        }

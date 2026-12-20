@@ -82,9 +82,9 @@ async function run(browser, profile) {
     await page.evaluate(() => Promise.all(Array.from({ length: 8 }, () => window.reliabilityQA.vi("Concurrent QA"))));
     const concurrentRequests = requests - requestStart;
     for (let cycle = 0; cycle < 30; cycle++) {
-      await navigate("#/tools/stack", "#rq");
+      await navigate("#/tools/ask", "#rqq");
       await page.evaluate(cycle => {
-        const input = document.getElementById("rq");
+        const input = document.getElementById("rqq");
         input.value = "Abandoned " + cycle;
         input.dispatchEvent(new Event("input", { bubbles: true }));
         location.hash = "#/home";

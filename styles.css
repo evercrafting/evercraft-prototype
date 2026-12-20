@@ -6922,3 +6922,22 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
   .directory-archive .discovery-landing-controls .directory-tools{grid-column:1/-1}
 }
 @media(prefers-reduced-motion:reduce){.directory-archive .discovery-path::before{transition:none}}
+
+/* Discovery results retain full hit areas at enlarged text sizes. Keep equal
+   responsive tracks at ordinary sizes; give long words their intrinsic width
+   instead of clipping, breaking words or expanding the page itself. */
+.directory-archive .directory-tabs.directory-category-rail{
+  grid-template-columns:repeat(4,minmax(min-content,1fr));overflow-x:auto;scrollbar-width:none
+}
+.directory-archive .directory-tabs.directory-category-rail>button{
+  grid-template-columns:minmax(min-content,1fr);min-inline-size:min-content
+}
+.directory-archive .commander-tabs.directory-category-rail{
+  grid-template-columns:repeat(5,minmax(min-content,1fr));overflow-x:auto;scrollbar-width:none
+}
+.directory-archive .commander-tabs.directory-category-rail>button{
+  grid-template-columns:minmax(min-content,1fr);min-inline-size:min-content
+}
+@media(max-width:359px){
+  .directory-archive .commander-tabs.directory-category-rail{grid-template-columns:repeat(3,minmax(min-content,1fr))}
+}
