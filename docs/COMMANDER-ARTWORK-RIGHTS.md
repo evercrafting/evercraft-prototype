@@ -123,3 +123,36 @@ This adds twenty original sources and eight identical links, preserving all
 earlier mappings. Holds and missing evidence remain 3,850 and 60 respectively;
 6,274 printings are outside verified scope. Registry size 744,241 bytes;
 catalog size 717,306 bytes, each below the existing 2 MiB limit.
+
+### Original product expansion — Dec 20, 2026 CT
+
+Continue the scoped first-party policy with the original paper English
+non-promo, non-reprint, high-resolution printings from these official
+product galleries: Commander 2019, Commander 2021, Commander Masters
+(original named cards only), Commander Legends, Dominaria, Lorwyn Eclipsed,
+Throne of Eldraine, Core Set 2020, Core Set 2021, March of the Machine:
+The Aftermath, Strixhaven: School of Mages, and War of the Spark.
+The exact primary gallery URLs are individually recorded in the registry.
+For the older galleries the exact front name is corroborated by the
+gallery's image label; the modern CMS galleries expose the named card
+entry in the official set gallery. The Commander 2021 gallery shares the
+STX media path; do not infer the set from that path alone. Separate promo,
+showcase, etched, inverted, extended-art, variation and licensed
+treatments were not admitted by this batch.
+
+Against the same 120,309-row Default Cards snapshot, 253 additional
+unique sources matched the selected printing, front, Oracle, illustration
+and artist. All 253 images decoded, the provider-stamped bytes matched the
+exact canonical bytes, and the unchanged renditions were visually
+inspected for framed text and overlays. No image bytes are committed.
+The compiler preserved all 1,974 previous exact bindings and added 684
+verified same-illustration links. The candidate covers **2,911/12,158**
+(949 exact, 1,962 identical); 3,850 held, 60 missing evidence and 5,337
+outside verified scope. The exact full-card front evidence remains
+12,158/12,158. Registry 1,014,703 bytes and catalog 938,927 bytes are
+within the existing 2 MiB guard. Future distinct art still requires
+affirmative provenance and clean unchanged bytes; an existing reviewed
+illustration's exact new printing can be admitted automatically by the
+unchanged protected daily publisher. Do not broaden the third-party
+permission boundary. The natural scheduled publication and actual live
+consumer adoption are independent release evidence.
