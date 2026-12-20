@@ -172,7 +172,25 @@ test("44 new clean exact archival faces require separately verified matching pub
     assert((batch.publisherEvidenceUrls||[batch.publisherEvidenceUrl]).includes(row.publisherEvidenceUrl));
     assert.equal(catalog.printings[row.sourcePrintId],row.oracleId+":front:"+row.illustrationId);
   }
+  const newArchivalAliases={
+  "11ef4c48-978c-41f5-b347-230433326f7c": "dmr/166",
+  "17188ab9-0fd1-43af-be3b-6e37c55cda9c": "dmr/206",
+  "1c0a3c92-826e-491a-8e80-7861e5b199c2": "dmr/198",
+  "27600b4d-ade5-428a-8eb7-d7c387573a91": "dmr/196",
+  "2f75fe15-5499-4dfe-917d-adfeccd6838a": "dmr/187",
+  "4ef603c2-b09c-40e9-b3ab-fceb4964aafd": "dmr/110",
+  "6b989b3f-2eec-4593-ac39-daa8e9ca0daa": "dmr/200",
+  "7f40d25a-6966-4a5c-83d8-01d37a8379c6": "dmr/12",
+  "a62b7671-efde-40b2-9cb1-76339d614d29": "dmr/133",
+  "e3e5de65-5b64-4a32-8c7c-8a7c84f406a8": "dmr/205"
+};
   for(const id of Object.keys(unsuitable)){
+    if(Object.hasOwn(newArchivalAliases,id)){
+      const source=registry.reviewedAssets.find(row=>row.printing===newArchivalAliases[id]);
+      assert(source&&source.clean&&source.sourcePrintId!==id);
+      assert.equal(catalog.printings[id],source.oracleId+":front:"+source.illustrationId);
+      continue;
+    }
     if(id==="8a30fe7c-3c6b-4d05-adb7-9f87df29cd3b"){
       assert.equal(catalog.printings[id],"a34b7416-cfe3-4a1e-a8c1-a3056b747519:front:2f24da4d-3bdd-4bbc-95bc-4bafbce23f50");
       assert(registry.reviewedAssets.some(row=>row.printing==="chk/175"&&
@@ -193,5 +211,5 @@ test("43 explicitly corrected framed sources and all 46 former bindings remain i
     assert.equal(oldBindings[row.sourcePrintId],key);
   }
   for(const id of Object.keys(oldBindings))assert.equal(catalog.printings[id],undefined);
-  assert.deepEqual(catalog.coverage,{approvedExact:2607,approvedIdentical:4105,eligiblePrintings:12158,held:3850,missing:60,uniqueIllustrations:6087,unreviewed:1536});
+  assert.deepEqual(catalog.coverage,{approvedExact:2640,approvedIdentical:4157,eligiblePrintings:12158,held:3850,missing:60,uniqueIllustrations:6087,unreviewed:1451});
 });

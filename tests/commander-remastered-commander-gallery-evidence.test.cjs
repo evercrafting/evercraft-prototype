@@ -87,8 +87,8 @@ test("unsuitable exact crops remain full-card-only and scale stays fail-closed",
   ];
   for(const printing of rejected) assert.equal(catalog.printings[printing],undefined);
   assert.deepEqual(catalog.coverage,{
-    approvedExact:2607,approvedIdentical:4105,eligiblePrintings:12158,
-    held:3850,missing:60,uniqueIllustrations:6087,unreviewed:1536,
+    approvedExact:2640,approvedIdentical:4157,eligiblePrintings:12158,
+    held:3850,missing:60,uniqueIllustrations:6087,unreviewed:1451,
   });
   assert.equal(catalog.coverage.approvedExact+catalog.coverage.approvedIdentical+
     catalog.coverage.held+catalog.coverage.missing+catalog.coverage.unreviewed,
