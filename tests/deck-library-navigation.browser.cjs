@@ -12,7 +12,12 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
   const context=await browser.newContext({...profile,viewport:{width,height:width>=768?950:844},reducedMotion:"reduce",serviceWorkers:"block"});
   if(process.env.EVERCRAFT_NAV_INSTALLED==="1")await context.addInitScript(()=>Object.defineProperty(navigator,"standalone",{value:true}));
   await useLocalLibrary(context,"Navigation fixture");
-  await context.route(url=>url.origin!==new URL(host.base).origin,r=>r.abort());
+  // A synthetic, deterministic provider outage, not an actual external request.
+  // Explicit CORS headers prevent WebKit from reporting the harness abort as
+  // an uncaught cross-origin script error.
+  await context.route(url=>url.origin!==new URL(host.base).origin,r=>r.fulfill({
+   status:503,contentType:"application/json",headers:{"access-control-allow-origin":"*"},body:"{}"
+  }));
   const page=await context.newPage();page.setDefaultTimeout(17000);
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
   await page.goto(host.base+"#/list/gisa");
@@ -34,13 +39,27 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
   const expected=await tileIds();assert.equal(expected.length,48);
   const pane=()=>page.locator("#app > main.screen");
   const top=()=>pane().evaluate(node=>node.scrollTop);
-  const offset=await pane().evaluate(node=>{node.scrollTop=Math.min(2200,node.scrollHeight-node.clientHeight);return node.scrollTop;});
-  assert(offset>1000);
+  const layoutFrame=()=>page.evaluate(async()=>{await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));});
+  await layoutFrame();
+  await pane().evaluate(node=>{node.scrollTop=Math.min(2200,node.scrollHeight-node.clientHeight);});
+  await layoutFrame();
+  let offset=await top();assert(offset>1000);
   const historySize=()=>page.evaluate(()=>history.length);
   const initial=await historySize();
-  const dock=async(key)=>{await page.locator('#capnav.tabs a[href="#/'+key+'"]').evaluate(node=>node.click());await page.waitForFunction(key=>location.hash==="#/"+key,key);};
+  const dock=async(key)=>{
+   const before=await page.locator('#capnav.tabs a[href="#/'+key+'"]').evaluate(node=>{
+    const top=document.querySelector("#app > main.screen").scrollTop;
+    node.click();
+    return top;
+   });
+   await page.waitForFunction(key=>location.hash==="#/"+key,key);
+   return before;
+  };
   for(const key of ["home","cards","tools"]){
-   await dock(key);await dock("decks");
+   const departure=await dock(key);await dock("decks");
+   await layoutFrame();
+   console.log(JSON.stringify({engine,width,key,offset,departure,restored:await top()}));
+   offset=departure;
    assert.equal(await input.inputValue(),"Navigation fixture","Library search survives destination switch");
    assert.equal(await page.locator("#dsort").inputValue(),"name");
    assert.deepEqual(await tileIds(),expected,"Previously loaded deck list is restored, not truncated");
@@ -51,12 +70,12 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
   // A real new route pushes one entry; native Back/Forward retain the filtered Library.
   const href=await page.locator("#dt-nav-library-20 a.dt-hit").getAttribute("href");
   assert(href);
-  await page.locator("#dt-nav-library-20 a.dt-hit").evaluate(node=>node.click());
+  offset=await page.locator("#dt-nav-library-20 a.dt-hit").evaluate(node=>{const y=document.querySelector("#app > main.screen").scrollTop;node.click();return y;});
   await page.waitForFunction(href=>location.hash===href,href);
-  await page.goBack();await input.waitFor();
+  await page.goBack();await input.waitFor();await layoutFrame();
   assert.equal(await input.inputValue(),"Navigation fixture");assert.deepEqual(await tileIds(),expected);assert.equal(await top(),offset);
   await page.goForward();await page.waitForFunction(href=>location.hash===href,href);
-  await page.goBack();await input.waitFor();
+  await page.goBack();await input.waitFor();await layoutFrame();
   assert.equal(await top(),offset);
   // Real filter edits still reset the page window.
   await input.fill("Navigation fixture 59");assert.equal((await tileIds()).length,1);
