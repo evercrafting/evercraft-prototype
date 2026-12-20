@@ -30,7 +30,7 @@ export function createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck
   async function project(s,row){
     inspect(s,row);
     if(!row.content||hidden.has(row.state)||row.state==='recovering'||row.state==='refresh-needed')
-      return {deckId:row.deckId,state:row.state,summary:copy(row.summary),projection:null,editable:false};
+      return {deckId:row.deckId,state:row.state,summary:copy(row.summary),...(row.recovery?{recovery:copy(row.recovery)}:{}),projection:null,editable:false};
     let projection=null;
     try{
       const content=validateCanonicalContent(row.content,row.deckId),keys=new Map(),publicCards=new Map();
@@ -103,6 +103,23 @@ export function createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck
       return lifecycle.save(data.deckId,data.revision,content,{expectedContent:data.content});
     });
   }
+  // Metadata-only operations operate on the immutable canonical base, not
+  // a renderer projection; no printing re-resolution or history rewrite.
+  function rename(handle,name){
+    return commit(handle,data=>{
+      if(data.content===null)throw Error('Unsaved account deck');
+      const content=validateCanonicalContent({...data.content,name},data.deckId);
+      return lifecycle.save(data.deckId,data.revision,content,{expectedContent:data.content});
+    });
+  }
+  function pin(handle,pinned){
+    return commit(handle,data=>{
+      if(data.content===null||typeof pinned!=='boolean')throw Error('Invalid account pin');
+      const details={version:1,native:{...(data.content.details.native??{}),pinned}};
+      const content=validateCanonicalContent({...data.content,details},data.deckId);
+      return lifecycle.save(data.deckId,data.revision,content,{expectedContent:data.content});
+    });
+  }
   function remove(handle){
     return commit(handle,data=>{
       if(data.content===null)throw Error('Unsaved account deck');
@@ -116,7 +133,7 @@ export function createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck
     return {deckId:id,state:result.state,revision:result.revision};
   }
   return {snapshot,isCurrent:value=>same(value,lifecycle.currentScope()),
-    beginEdit,beginCreate,save,remove,recover,listHistory:(...args)=>lifecycle.listHistory(...args)};
+    beginEdit,beginCreate,save,rename,pin,remove,recover,listHistory:(...args)=>lifecycle.listHistory(...args)};
 }
 
 // Actual installed account/broker/IndexedDB composition. Caller must pass

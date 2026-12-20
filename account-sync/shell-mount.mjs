@@ -5,9 +5,11 @@
 const same=(a,b)=>!!a&&!!b&&a.subject===b.subject&&a.generation===b.generation;
 const idOk=id=>typeof id==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id);
 const copy=structuredClone;
+const revOk=rev=>typeof rev==='string'&&/^[a-f0-9]{64}$/.test(rev);
 const expired=()=>Error('Account library changed; reopen EverCraft');
 export function createAccountShellMount({account,shell,view}){
   let scope=null,retired=false,sequence=0,closed=false,installed=false,displayed=new Map();
+  const recoveryHandles=new WeakMap();
   function current(){return !closed&&!retired&&same(scope,account.syncScope());}
   function withdraw(){
     if(retired)return;
@@ -25,7 +27,8 @@ export function createAccountShellMount({account,shell,view}){
     const decks={},pins=[],cardDB={},states=[],entries=new Map();
     for(const entry of snapshot.entries){
       if(!idOk(entry.deckId)||entry.projection&&entry.projection.deck.id!==entry.deckId)throw expired();
-      states.push({deckId:entry.deckId,state:entry.state,summary:copy(entry.summary),editable:entry.editable});
+      states.push({deckId:entry.deckId,state:entry.state,summary:copy(entry.summary),editable:entry.editable,...(entry.recovery?{recovery:copy(entry.recovery)}:{})});
+      entries.set(entry.deckId,entry);
       if(!entry.projection)continue;
       const deck=copy(entry.projection.deck);
       // Derived/native defaults are only for the renderer. The canonical
@@ -37,7 +40,6 @@ export function createAccountShellMount({account,shell,view}){
         if(cardDB[slug]&&cardDB[slug].n!==card.n)throw expired();
         cardDB[slug]=copy(card);
       }
-      entries.set(entry.deckId,entry);
     }
     return {library:{decks,pins,cardDB,prefs:{target:4,noInfinite:true,budget:null},profile:{},feed:{alerts:{},tests:{}},shares:{},social:{}},states,entries};
   }
@@ -71,6 +73,46 @@ export function createAccountShellMount({account,shell,view}){
        entry.projection.pinned!==prior.pinned)throw Error('Account deck changed; refresh before editing');
     return prior;
   }
+  async function beginCreate(){
+    if(!check()||!current())throw expired();
+    const result=await shell.beginCreate();
+    if(!check()||!current())throw expired();
+    return result;
+  }
+  async function listHistory(id,cursor=null){
+    if(!check()||!current()||!displayed.has(id))throw expired();
+    const result=await shell.listHistory(id,cursor);
+    if(!check()||!current()||!same(scope,result)||result.deckId!==id)throw expired();
+    return {next:copy(result.next),versions:result.versions.map(version=>{
+      if(!revOk(version.revision))throw expired();
+      const handle=Object.freeze({});
+      recoveryHandles.set(handle,{id,revision:version.revision,busy:false});
+      return {name:version.name,captured_at:version.captured_at,handle};
+    })};
+  }
+  async function recover(handle){
+    const record=recoveryHandles.get(handle);
+    if(!check()||!current()||!record||record.busy)throw expired();
+    record.busy=true;
+    try{
+      const result=await shell.recover(record.id,record.revision);
+      if(!check()||!current())throw expired();
+      recoveryHandles.delete(handle);
+      return result;
+    }finally{record.busy=false;}
+  }
+  async function rename(handle,name){
+    if(!check()||!current())throw expired();
+    const result=await shell.rename(handle,name);
+    if(!check()||!current())throw expired();
+    return result;
+  }
+  async function pin(handle,pinned){
+    if(!check()||!current())throw expired();
+    const result=await shell.pin(handle,pinned);
+    if(!check()||!current())throw expired();
+    return result;
+  }
   async function save(handle,deck,opts){
     if(!check()||!current())throw expired();
     const result=await shell.save(handle,deck,opts);
@@ -84,5 +126,5 @@ export function createAccountShellMount({account,shell,view}){
     return result;
   }
   function close(){withdraw();closed=true;}
-  return {refresh,check,current,beginEdit,save,remove,close,ownsDocument:()=>installed,retired:()=>retired};
+  return {refresh,check,current,beginEdit,beginCreate,save,rename,pin,remove,listHistory,recover,close,ownsDocument:()=>installed,retired:()=>retired};
 }

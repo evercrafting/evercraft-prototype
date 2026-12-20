@@ -63,3 +63,29 @@ test('actual bootstrap stays dark without touching account, browser or database 
   const denied=new Proxy({}, {get(){throw Error('unexpected port access');}});
   assert.equal(await connectInstalledAccountSync({window:denied,account:denied,client:denied}),null);
 });
+test('history scopes recovery to verified immutable version handles and fences identity during reads and writes',async()=>{
+  let scope={subject:A,generation:1},late=null;
+  const T=id(8),rev='a'.repeat(64),calls=[];
+  const view={seal(){},publish(){},withdraw(){},unavailable(){}};
+  const shell={snapshot:async()=>({...scope,entries:[makeEntry(),{deckId:T,state:'deleted',projection:null,editable:false}]}),
+    isCurrent:value=>value.subject===scope?.subject&&value.generation===scope?.generation,
+    listHistory:async deckId=>late?late():({...scope,deckId,next:null,versions:[{name:'old',captured_at:'2026-12-20T09:00:00Z',revision:rev}]}),
+    recover:async(...args)=>{calls.push(args);return {deckId:id(9),state:'recovering'};}};
+  const mount=createAccountShellMount({account:{syncScope:()=>scope},shell,view});
+  await assert.rejects(mount.listHistory(T),/Account library changed/);
+  assert(await mount.refresh());
+  await assert.rejects(mount.listHistory(id(7)),/Account library changed/);
+  const {versions}=await mount.listHistory(T);
+  await assert.rejects(mount.recover({}),/Account library changed/);
+  assert.equal((await mount.recover(versions[0].handle)).state,'recovering');
+  assert.deepEqual(calls,[[T,rev]]);
+  await assert.rejects(mount.recover(versions[0].handle),/Account library changed/);
+  const pendingHandle=(await mount.listHistory(D)).versions[0].handle;
+  let release;late=()=>new Promise(r=>release=r);
+  const pending=mount.listHistory(T);
+  scope={subject:B,generation:2};mount.check();
+  release({subject:A,generation:1,deckId:T,next:null,versions:[]});
+  await assert.rejects(pending,/Account library changed/);
+  await assert.rejects(mount.recover(pendingHandle),/Account library changed/);
+  assert.equal(calls.length,1);
+});

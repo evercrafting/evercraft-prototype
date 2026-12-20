@@ -6,6 +6,7 @@ const fs=require('node:fs'),path=require('node:path');
 const {chromium,webkit}=require('playwright');
 const origin='http://localhost:4173',root=path.resolve(__dirname,'..');
 const A='00000000-0000-4000-8000-000000000001',B='00000000-0000-4000-8000-000000000002',D='00000000-0000-4000-8000-000000000003';
+const T='00000000-0000-4000-8000-000000000004';
 const ts='2026-12-20T09:00:00Z';
 const printId=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const names=['Gandalf the White','Sol Ring','Mana Vault'];
@@ -52,14 +53,15 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
       if(!raw||!Object.keys(JSON.parse(raw).decks).length)throw Error('missing original library');
       return raw;
     });
-    await page.evaluate(async ({A,D,ts,cards})=>{
+    await page.evaluate(async ({A,D,T,ts,cards})=>{
       const {connectInstalledAccountSync}=await import('/account-sync/installed-shell-bootstrap.mjs');
       const client={
-        async action(name){
+        async action(name,params){
           const scope=fixtureScope;
           if(!scope)throw Error('no actor');
           const deckName=scope.subject===A?'Private account cloud fixture':'Other account cloud fixture';
-          const data=name==='accountDecks.deleted'?{tombstones:[],next:null}:
+          const data=name==='accountDecks.deleted'?{tombstones:scope.subject===A?[{deck_id:T,revision:'b'.repeat(64),deleted_at:ts}]:[],next:null}:
+            name==='accountDecks.history'&&scope.subject===A&&[D,T].includes(params?.deckId)?{deckId:params.deckId,versions:[{revision:'c'.repeat(64),captured_at:ts,name:params.deckId===T?'Deleted archived fixture':'Earlier private fixture'}],next:null}:
             name==='accountDecks.list'?{decks:[{id:D,name:deckName,updated_at:ts}],next:null}:
             name==='accountDecks.read'?{deck:{id:D,name:deckName,created_at:ts,updated_at:ts,notes:'private hosted note',prefs:{budget:50},organization:{folder:'fixture'},account_sync_details:{version:1,native:{notes:[{text:'private native note'}],runs:[{score:60}],tests:[{history:'inactive'}],pinned:true}},visibility:'private',discover:false,friends:false},cards,versions:[],revision:'a'.repeat(64)}:null;
           if(!data)throw Error('unexpected action '+name);
@@ -72,11 +74,73 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
       window.dispatchEvent(new CustomEvent('evercraft:account-changed',{detail:{generation:1}}));
       await fixture.lifecycle.wake();
       await fixture.mount.refresh();
-    },{A,D,ts,cards:[...names.map((name,index)=>card(name,index)),card('Arcane Signet',3,'side')]});
+    },{A,D,T,ts,cards:[...names.map((name,index)=>card(name,index)),card('Arcane Signet',3,'side')]});
     await page.getByRole('heading',{name:'Private account cloud fixture',exact:true}).waitFor({timeout:30000});
     assert.equal(await page.locator('.library-cover').count(),1);
-    assert.equal(await page.getByRole('button',{name:'New Deck'}).isDisabled(),true);
+    assert.equal(await page.getByRole('button',{name:'New Deck'}).isDisabled(),false);
     assert.equal(await page.evaluate(()=>window.__ec.persistSafe()),false);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('ec5')),guest);
+    // Actual Library creation, metadata and deletion paths use shared
+    // sheets, not legacy guest writers. Inject quota before the first
+    // create so a retry must reuse the same scoped handle.
+    await page.getByRole('button',{name:'New Deck',exact:true}).click();
+    await page.getByRole('heading',{name:'New account deck'}).waitFor();
+    await page.getByLabel('Deck name').fill('Account created fixture');
+    await page.evaluate(()=>{
+      window.fixturePut=IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put=function(row,...rest){
+        if(this.name==='outbox'&&row?.pending?.intent?.kind==='save')throw new DOMException('Fixture quota','QuotaExceededError');
+        return fixturePut.call(this,row,...rest);
+      };
+    });
+    await page.getByRole('button',{name:'Create deck',exact:true}).click();
+    await page.getByText('Couldn’t save to this device. Try again.',{exact:true}).waitFor();
+    assert.equal(await page.getByLabel('Deck name').inputValue(),'Account created fixture');
+    assert.equal((await page.evaluate(()=>fixture.lifecycle.listCached())).decks.filter(row=>row.content?.name==='Account created fixture').length,0);
+    await page.evaluate(()=>{IDBObjectStore.prototype.put=fixturePut;delete window.fixturePut;});
+    await page.getByRole('button',{name:'Create deck',exact:true}).click();
+    await page.getByRole('heading',{name:'Account created fixture',exact:true}).waitFor();
+    const created=(await page.evaluate(()=>fixture.lifecycle.listCached())).decks.find(row=>row.content?.name==='Account created fixture');
+    assert.equal(created.state,'queued');assert.equal(created.content.cards.length,0);
+    await page.getByRole('button',{name:'More for Account created fixture',exact:true}).click();
+    await page.getByRole('button',{name:'Rename deck',exact:true}).click();
+    await page.getByLabel('Deck name').fill('Account renamed fixture');
+    await page.getByRole('button',{name:'Save',exact:true}).click();
+    await page.getByRole('heading',{name:'Account renamed fixture',exact:true}).waitFor();
+    assert.equal((await page.evaluate(id=>fixture.lifecycle.getCached(id),created.deckId)).content.name,'Account renamed fixture');
+    await page.getByRole('button',{name:'More for Account renamed fixture',exact:true}).click();
+    await page.getByRole('button',{name:'Pin to top',exact:true}).click();
+    await page.getByRole('button',{name:'Pin',exact:true}).click();
+    await page.locator('#dt-'+created.deckId+' .pin-tag').waitFor();
+    assert.equal((await page.evaluate(id=>fixture.lifecycle.getCached(id),created.deckId)).content.details.native.pinned,true);
+    await page.getByRole('button',{name:'More for Account renamed fixture',exact:true}).click();
+    await page.getByRole('button',{name:'Delete deck',exact:true}).click();
+    await page.getByRole('heading',{name:'Delete deck?'}).waitFor();
+    await page.getByRole('button',{name:'Cancel',exact:true}).click();
+    await page.getByRole('button',{name:'More for Account renamed fixture',exact:true}).click();
+    await page.getByRole('button',{name:'Delete deck',exact:true}).click();
+    await page.getByRole('heading',{name:'Delete deck?'}).waitFor();
+    await page.getByRole('button',{name:'Delete deck',exact:true}).click();
+    await page.getByRole('heading',{name:'Account renamed fixture',exact:true}).waitFor({state:'detached'});
+    assert.equal((await page.evaluate(id=>fixture.lifecycle.getCached(id),created.deckId)).state,'delete-pending');
+    // A confirmed tombstone yields verified history. Recover to a new UUID
+    // and never claim the offline request has already restored cloud data.
+    await page.getByRole('button',{name:'Deleted decks',exact:true}).click();
+    await page.getByRole('button',{name:/^Deleted deck /}).click();
+    await page.getByRole('button',{name:/^Deleted archived fixture /}).click();
+    await page.getByRole('heading',{name:'Recover private copy?'}).waitFor();
+    await page.getByRole('button',{name:'Recover copy',exact:true}).click();
+    await page.getByText('Deck — Recovery requested · cloud copy pending',{exact:true}).waitFor();
+    const recovered=(await page.evaluate(()=>fixture.lifecycle.listCached())).decks.filter(row=>row.state==='recovering');
+    assert.equal(recovered.length,1);assert.notEqual(recovered[0].deckId,T);assert.notEqual(recovered[0].deckId,D);
+    assert.equal((await page.evaluate(id=>fixture.lifecycle.getCached(id),T)).state,'deleted');
+    // Read only the synthetic test record: immutable new recovery target,
+    // exact owner/source/revision, and no payload taken from guest ec5.
+    const stored=await page.evaluate(async ({A,id})=>{
+      const {openAccountOutbox}=await import('/account-sync/outbox.mjs');
+      const db=await openAccountOutbox(indexedDB);try{return await db.read(A,id);}finally{db.close();}
+    },{A,id:recovered[0].deckId});
+    assert.deepEqual(stored.pending.intent,{kind:'restore',sourceDeckId:T,restoreRevision:'c'.repeat(64)});
     assert.equal(await page.evaluate(()=>localStorage.getItem('ec5')),guest);
     // Unsupported deep links remain isolated; the actual Library tile
     // enters the existing Decklist and captures an immutable scoped edit base.
@@ -157,6 +221,6 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.equal(await page.evaluate(()=>localStorage.getItem('ec5')),guest);
     await page.evaluate(()=>fixture.close());
     assert.deepEqual(errors,[]);
-    console.log(process.env.BROWSER+': real classic Library/Decklist, durable local save, quota retry, stale CAS, hidden data, sealed guest storage and account withdrawal passed');
+    console.log(process.env.BROWSER+': real classic Library/Decklist, scoped create/rename/pin/delete/recover, durable local save, quota retry, stale CAS, hidden data, sealed guest storage and account withdrawal passed');
   }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1});

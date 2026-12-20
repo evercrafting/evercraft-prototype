@@ -87,3 +87,25 @@ test('actual installed composition defaults dark and does not touch browser stor
   const denied=new Proxy({}, {get(){throw Error('unexpected port access');}});
   assert.equal(await openInstalledShellLibrary({account:denied,client:denied,indexedDB:denied,window:denied,document:denied}),null);
 });
+test('rename and pin preserve exact canonical payload without catalog preparation or history mutation',async()=>{
+  const f=fixture(),edit=await f.shell.beginEdit(D),before=(await f.lifecycle.getCached(D)).content;
+  // Metadata saves should not re-resolve or rewrite any printing.
+  f.hold(()=>{throw Error('catalog should not be used for an acquired metadata handle');});
+  await f.shell.rename(edit.handle,'Renamed account deck');
+  const renamed=(await f.lifecycle.getCached(D)).content;
+  assert.deepEqual(renamed,{...before,name:'Renamed account deck'});
+  f.hold(null);
+  const pin=await f.shell.beginEdit(D);
+  f.hold(()=>{throw Error('catalog should not be used for an acquired metadata handle');});
+  await f.shell.pin(pin.handle,false);
+  const pinned=(await f.lifecycle.getCached(D)).content;
+  assert.deepEqual(pinned,{...renamed,details:{version:1,native:{...renamed.details.native,pinned:false}}});
+  await assert.rejects(f.shell.rename(pin.handle,'repeat'),/Reopen/);
+});
+test('metadata changes and delete share transactional CAS with concurrent writer',async()=>{
+  const f=fixture(),first=await f.shell.beginEdit(D),other=f.another(),second=await other.beginEdit(D);
+  await f.shell.rename(first.handle,'winner');
+  await assert.rejects(other.pin(second.handle,false),/Local deck changed/);
+  await assert.rejects(other.remove(second.handle),/Local deck changed/);
+  assert.equal((await f.lifecycle.getCached(D)).content.name,'winner');
+});

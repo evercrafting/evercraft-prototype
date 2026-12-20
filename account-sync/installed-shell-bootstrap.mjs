@@ -17,6 +17,12 @@ export async function connectInstalledAccountSync({enabled=false,account,client,
   const catalog=createNativeCatalog(ports);
   const view=ports.createView(()=>mount?.check()===true,{
     beginEdit:id=>mount.beginEdit(id),
+    beginCreate:()=>mount.beginCreate(),
+    rename:(...args)=>mount.rename(...args),
+    pin:(...args)=>mount.pin(...args),
+    remove:handle=>mount.remove(handle),
+    listHistory:(...args)=>mount.listHistory(...args),
+    recover:handle=>mount.recover(handle),
     save:(...args)=>mount.save(...args),
     refresh:()=>mount.refresh()
   });
@@ -35,6 +41,11 @@ export async function connectInstalledAccountSync({enabled=false,account,client,
       snapshot:async()=>(await opened).shell.snapshot(),
       isCurrent:value=>binding?.shell.isCurrent(value)===true,
       beginEdit:async id=>(await opened).shell.beginEdit(id),
+      beginCreate:async()=>(await opened).shell.beginCreate(),
+      rename:async (...args)=>(await opened).shell.rename(...args),
+      pin:async (...args)=>(await opened).shell.pin(...args),
+      listHistory:async (...args)=>(await opened).shell.listHistory(...args),
+      recover:async (...args)=>(await opened).shell.recover(...args),
       save:async (...args)=>(await opened).shell.save(...args),
       remove:async (...args)=>(await opened).shell.remove(...args)
     };

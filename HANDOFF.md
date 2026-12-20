@@ -1,3 +1,9 @@
+## 2026-12-20 14:47 UTC — account sync classic library lifecycle (draft only)
+
+- Previous exact candidate `984412c80639db96e51eca4447509b7c01275bec` passed 80/80 Node and real Chromium/WebKit classic Decklist durable save, quota retry, stale CAS and withdrawal (50633477546).
+- This successor continues the existing `work/account-sync-device-outbox` draft #688. Classic Library now uses current scoped handles for new deck, rename, pin, explicit delete and history/recovery as a new private copy. Metadata-only changes preserve canonical cards, hidden boards, archives and unknown hosted data by same-transaction CAS. Recovery choices come only from verified scoped history, use single-use handles, never overwrite an existing copy. Local queue acknowledgement and pending deletion/recovery are distinct from cloud completion. Shared existing sheet/buttons and success notice, no legacy guest mutation or ordinary activation. Account withdrawal retires the UI and active operations. Unsupported remaining writers still dark.
+- 83/83 local Node and syntax PASS; expanded real Chromium/WebKit lifecycle regression awaits exact CI. No production migration/activation/release, cache pins, protected configuration, costs or access changes. Next verify exact CI, then remaining native editor writers, active settings/consent/profile/preferences and conflict handling, protected actual authenticated transport and native/hosted acceptance. Preserve existing release and rollback; reconcile current main before any integrated release.
+
 ## 2026-12-20 13:49 UTC — #185 real classic scoped Decklist editor (draft only)
 
 - Existing prototype #688 branch `work/account-sync-device-outbox`, parent `623636ac44bd66395e45bf5785d9bc9cd67ebe03`; mirror #186 remains `a520021e6b14c3700dbe256f5d27de827105123c`. Previous exact candidate passed actual Chromium/WebKit Library mount and 79 Node tests (50627430194).

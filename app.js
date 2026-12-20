@@ -20740,10 +20740,182 @@ function mountedAccountStatus(main,message){
 function accountEditorActive(mounted,editor){
   return accountShellDocument===mounted&&mounted.guard()&&mounted.editor===editor;
 }
+function accountOperationActive(mounted,op){
+  return accountShellDocument===mounted&&mounted.guard()&&mounted.operation===op;
+}
+function accountOperationStatus(op,message){
+  const node=op.sheet?.querySelector("[data-account-operation-status]");
+  if(node)node.textContent=message;
+}
+function closeAccountOperation(mounted,op){
+  if(!accountOperationActive(mounted,op))return;
+  K();op.sheet=null;
+  if(op.committing)return; // close never cancels a durable transaction
+  mounted.operation=null;void mounted.actions.refresh();
+}
+function accountOperationSheet(mounted,op,title,body){
+  if(!accountOperationActive(mounted,op))return;
+  op.sheet=le('<div class="pk-head"><h3>'+o(title)+'</h3><button type="button" class="ec-floating-control ib" data-account-op="close" aria-label="Close">'+m.x+'</button></div>'+body+
+    '<p class="mut" role="status" data-account-operation-status></p>',"deck-options-sheet account-library-operation",
+    {returnFocus:op.opener,motion:"notifications-compact",onDismiss:()=>closeAccountOperation(mounted,op)});
+  restrictMountedAccountControls();
+}
+const accountOperationButtons=(label,danger=false)=>'<div class="acts"><button type="button" class="btn ec-action ec-action--secondary" data-account-op="close">Cancel</button><button type="button" class="btn '+(danger?'danger':'ec-action ec-action--primary')+'" data-account-op="commit">'+label+'</button></div>';
+function accountNameSheet(mounted,op,create){
+  op.kind=create?"create":"rename";
+  accountOperationSheet(mounted,op,create?"New account deck":"Rename deck",
+    '<label class="fld"><span>Deck name</span><input type="text" maxlength="'+(create?80:300)+'" data-account-deck-name value="'+o(create?"":op.edit.deck.name)+'" autocomplete="off"></label>'+
+    accountOperationButtons(create?"Create deck":"Save"));
+}
+function accountDeckOptions(mounted,op,id){
+  const deck=h.decks[id];if(!deck)return;
+  op.kind="options";op.id=id;op.edit=null;
+  const pinned=h.pins.includes(id);
+  accountOperationSheet(mounted,op,deck.name,
+    '<div class="dmore"><button type="button" class="printbtn" data-account-op="rename">'+m.pencil+'<span><b>Rename deck</b></span></button>'+
+    '<button type="button" class="printbtn" data-account-op="pin">'+m.pin+'<span><b>'+(pinned?'Unpin':'Pin to top')+'</b></span></button>'+
+    '<button type="button" class="printbtn" data-account-op="history"><span><b>Recovery history</b></span>'+m.next+'</button>'+
+    '<div class="menu-div" role="separator"></div><button type="button" class="printbtn danger" data-account-op="delete">'+m.trash+'<span><b>Delete deck</b></span></button></div>');
+}
+function accountHistoryDate(value){
+  return value?new Date(value).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"}):"";
+}
+function accountDeletedOptions(mounted,op){
+  op.kind="deleted";
+  const rows=mounted.states.filter(row=>row.state==="deleted");
+  op.deleted=rows.map(row=>row.deckId);
+  accountOperationSheet(mounted,op,"Deleted decks",rows.length?
+    '<div class="dmore">'+rows.map((row,index)=>'<button type="button" class="printbtn" data-account-op="deleted-history" data-index="'+index+'"><span><b>'+o(row.recovery?.name||"Deleted deck")+'</b><small>'+o(accountHistoryDate(row.recovery?.deletedAt)||"View recovery history")+'</small></span>'+m.next+'</button>').join("")+'</div>':
+    '<p class="mut">No confirmed deleted decks to recover.</p>');
+}
+function renderAccountHistory(mounted,op){
+  accountOperationSheet(mounted,op,"Recovery history",
+    '<p class="mut">Restore an earlier version as a new private deck. Your existing deck stays unchanged.</p>'+
+    '<div class="dmore">'+op.versions.map((version,index)=>'<button type="button" class="printbtn" data-account-op="version" data-index="'+index+'"><span><b>'+o(version.name||"Untitled deck")+'</b><small>'+o(accountHistoryDate(version.captured_at))+'</small></span>'+m.next+'</button>').join("")+'</div>'+
+    (op.versions.length?"":'<p class="mut">No saved versions found.</p>')+
+    (op.next?'<button type="button" class="btn" data-account-op="more-history">Load older versions</button>':''));
+}
+async function loadAccountHistory(mounted,op,id,more=false){
+  if(!accountOperationActive(mounted,op)||op.loading||op.committing)return;
+  if(!more){op.id=id;op.versions=[];op.next=null;op.kind="history";}
+  op.loading=true;
+  if(!more)accountOperationSheet(mounted,op,"Recovery history",'<p class="mut">Checking saved cloud versions…</p>');
+  else accountOperationStatus(op,"Checking older versions…");
+  restrictMountedAccountControls();
+  try{
+    const page=await mounted.actions.listHistory(id,op.next);
+    if(!accountOperationActive(mounted,op))return;
+    op.versions.push(...page.versions);op.next=page.next;op.loading=false;
+    renderAccountHistory(mounted,op);
+  }catch{
+    if(!accountOperationActive(mounted,op))return;
+    op.loading=false;
+    if(!more)accountOperationSheet(mounted,op,"Recovery history",'<button type="button" class="btn" data-account-op="history">Try again</button>');
+    accountOperationStatus(op,"Cloud recovery history is unavailable. Reconnect and try again.");
+    restrictMountedAccountControls();
+  }
+}
+async function prepareAccountOperation(mounted,op,kind){
+  if(!accountOperationActive(mounted,op)||op.loading||op.committing)return;
+  op.loading=true;accountOperationStatus(op,"Checking latest deck…");restrictMountedAccountControls();
+  try{
+    op.edit=kind==="create"?await mounted.actions.beginCreate():await mounted.actions.beginEdit(op.id);
+    if(!accountOperationActive(mounted,op))return;
+    op.loading=false;
+    if(kind==="create"||kind==="rename"){accountNameSheet(mounted,op,kind==="create");return;}
+    op.kind=kind;
+    if(kind==="delete"){
+      accountOperationSheet(mounted,op,"Delete deck?",'<p class="mut">Delete <b>'+o(op.edit.deck.name)+'</b> from your account library. Cloud deletion and link revocation are pending until synced; confirmed saved versions may be recovered as private copies.</p>'+accountOperationButtons("Delete deck",true));
+    }else if(kind==="pin"){
+      accountOperationSheet(mounted,op,op.edit.pinned?"Unpin deck?":"Pin deck?",'<p class="mut">'+(op.edit.pinned?'Return this deck to its sorted place.':'Keep this deck at the top of your account library.')+'</p>'+accountOperationButtons(op.edit.pinned?"Unpin":"Pin"));
+    }
+  }catch{
+    if(!accountOperationActive(mounted,op))return;
+    op.loading=false;accountOperationStatus(op,"Deck unavailable or changed. Close and reopen to try again.");restrictMountedAccountControls();
+  }
+}
+async function commitAccountOperation(mounted,op){
+  if(!accountOperationActive(mounted,op)||op.loading||op.committing)return;
+  const kind=op.kind;
+  if(!["create","rename","pin","delete","recover"].includes(kind))return;
+  const input=op.sheet?.querySelector("[data-account-deck-name]");
+  const name=input?.value.trim();
+  if((kind==="create"||kind==="rename")&&(!name||name.length>300)){
+    accountOperationStatus(op,"Enter a deck name.");input?.focus();return;
+  }
+  op.committing=true;accountOperationStatus(op,"Saving to this device…");restrictMountedAccountControls();
+  let receipt;
+  try{
+    if(kind==="create"){
+      const deck={...op.edit.deck,name,created:X(),edited:X()};
+      receipt=await mounted.actions.save(op.edit.handle,deck,{pinned:false});
+    }else if(kind==="rename")receipt=await mounted.actions.rename(op.edit.handle,name);
+    else if(kind==="pin")receipt=await mounted.actions.pin(op.edit.handle,!op.edit.pinned);
+    else if(kind==="delete")receipt=await mounted.actions.remove(op.edit.handle);
+    else receipt=await mounted.actions.recover(op.version.handle);
+  }catch(error){
+    if(!accountOperationActive(mounted,op))return;
+    op.committing=false;
+    const message=/revision changed|local deck changed|conflict|reopen/i.test(String(error?.message))?
+      "Deck changed elsewhere. Close and reopen to review the latest copy.":"Couldn’t save to this device. Try again.";
+    if(op.sheet?.isConnected){accountOperationStatus(op,message);restrictMountedAccountControls();}
+    else{mounted.operation=null;mountedAccountMessage(message);void mounted.actions.refresh();}
+    return;
+  }
+  if(!accountOperationActive(mounted,op))return;
+  mounted.operation=null;K();
+  mounted.message=receipt.state==="conflict"?"Saved on this device · cloud conflict needs review":
+    kind==="delete"?"Deletion saved on this device · cloud sync pending":
+    kind==="recover"?"Recovery requested · cloud copy pending":"Saved on this device · cloud sync pending";
+  mountedAccountMessage(mounted.message);
+  await mounted.actions.refresh();
+  if(mounted.guard()&&!mounted.operation&&!mounted.editor){
+    if(kind!=="recover")confirmSuccess(kind==="delete"?"Deletion saved on this device":"Saved on this device");
+    // Pending recovery has no completed deck yet; no success notice.
+  }
+}
+function startAccountOperation(mounted,button,kind){
+  if(mounted.operation||mounted.editor||!mounted.guard())return;
+  const op={opener:button,sheet:null,kind,loading:false,committing:false,id:null};
+  mounted.operation=op;
+  if(kind==="create"){
+    accountOperationSheet(mounted,op,"New account deck",'<p class="mut">Preparing new deck…</p>');
+    void prepareAccountOperation(mounted,op,"create");
+  }else if(kind==="options")accountDeckOptions(mounted,op,button.dataset.dmore);
+  else accountDeletedOptions(mounted,op);
+}
+function handleAccountOperation(mounted,button){
+  const op=mounted.operation,action=button.dataset.accountOp;
+  if(!op||!accountOperationActive(mounted,op)||!op.sheet?.contains(button))return;
+  if(action==="close"){closeAccountOperation(mounted,op);return;}
+  if(op.loading||op.committing)return;
+  if(["rename","pin","delete"].includes(action)){void prepareAccountOperation(mounted,op,action);return;}
+  if(action==="history"){void loadAccountHistory(mounted,op,op.id);return;}
+  if(action==="more-history"){if(op.next)void loadAccountHistory(mounted,op,op.id,true);return;}
+  if(action==="deleted-history"){
+    const id=op.deleted?.[Number(button.dataset.index)];
+    if(id)void loadAccountHistory(mounted,op,id);return;
+  }
+  if(action==="version"){
+    const version=op.versions?.[Number(button.dataset.index)];if(!version)return;
+    op.version=version;op.kind="recover";
+    accountOperationSheet(mounted,op,"Recover private copy?",'<p class="mut">Create a new private deck from <b>'+o(version.name)+'</b> saved '+o(accountHistoryDate(version.captured_at))+'. This does not replace or republish any deck.</p>'+accountOperationButtons("Recover copy"));
+    return;
+  }
+  if(action==="commit")void commitAccountOperation(mounted,op);
+}
 function accountEditorControls(node){
   const mounted=accountShellDocument,editor=mounted?.editor;
   if(!mounted||mounted.state!=="ready"||!mounted.guard())return false;
+  if(mounted.operation){
+    const op=mounted.operation;
+    if(!op.sheet?.contains(node))return false;
+    if(node.matches?.("[data-account-op='close']"))return true;
+    return !op.loading&&!op.committing&&!!node.matches?.("[data-account-op],[data-account-deck-name]");
+  }
   if(!editor){
+    if(node.matches?.("[data-a='newdeck'],[data-account-deleted]"))return true;
+    if(node.matches?.("[data-dmore]"))return mounted.states.some(row=>row.deckId===node.dataset.dmore&&row.editable);
     const link=node.closest?.("a.dt-hit");
     const id=link?.getAttribute("href")?.match(/^#\/deck\/(.+)$/)?.[1];
     return !!id&&mounted.states.some(row=>row.deckId===id&&row.editable);
@@ -20886,6 +21058,9 @@ function renderMountedAccountLibrary(keep=false){
   if(!mounted)return;
   if(mounted.state!=="retired"&&!mounted.guard())return;
   const id=mountedAccountRoute(),editor=mounted.editor;
+  if(mounted.state==="ready"&&mounted.operation){
+    mountedAccountPath("#/decks");restrictMountedAccountControls();return;
+  }
   if(mounted.state==="ready"&&editor){
     if(id===editor.id||editor.phase==="saving"||editor.phase==="reloading"||editor.phase==="editing"&&Dt()){
       if(id!==editor.id){
@@ -20909,11 +21084,17 @@ function renderMountedAccountLibrary(keep=false){
     Bt.innerHTML=bc();
     const main=Bt.querySelector("main");
     mountedAccountStatus(main,mounted.message||"Account library");
+    if(mounted.states.some(row=>row.state==="deleted")){
+      const button=document.createElement("button");button.type="button";button.className="btn ec-action ec-action--secondary";
+      button.dataset.accountDeleted="";button.textContent="Deleted decks";
+      main.querySelector(".deck-masthead")?.append(button);
+    }
     for(const item of mounted.states){
-      if(["cached","deleted","delete-pending"].includes(item.state))continue;
+      if(["cached","deleted"].includes(item.state))continue;
       const row=document.createElement("p");row.className="ec-empty-state ec-empty-state--message";
-      row.textContent=(item.summary?.name||"Deck")+" — "+(item.state==="conflict"?"Changes need review":
+      row.textContent=(item.summary?.name||"Deck")+" — "+(item.state==="recovering"?"Recovery requested · cloud copy pending":item.state==="conflict"?"Changes need review":
         item.state==="catalog-unavailable"?"Exact card data unavailable":
+        item.state==="delete-pending"?"Deletion saved on this device · cloud sync pending":
         item.state==="queued"?"Saved on this device · cloud sync pending":"Sync not yet verified");
       main.append(row);
     }
@@ -20963,7 +21144,22 @@ window.EvercraftAccountSyncPorts=Object.freeze({
       // Let native focus navigation move without letting unrelated keyboard
       // shortcuts or pending classic mutation routes execute.
       if(event.type==="keydown"&&event.key==="Tab")return;
-      if(event.type!=="submit"&&target&&accountEditorControls(target))return;
+      if(event.type==="keydown"&&event.key==="Escape"&&mounted.operation){
+        event.preventDefault();event.stopImmediatePropagation();closeAccountOperation(mounted,mounted.operation);return;
+      }
+      if(event.type==="keydown"&&event.key==="Enter"&&target?.matches?.("[data-account-deck-name]")&&accountEditorControls(target)){
+        event.preventDefault();event.stopImmediatePropagation();void commitAccountOperation(mounted,mounted.operation);return;
+      }
+      if(event.type!=="submit"&&target&&accountEditorControls(target)){
+        if(event.type==="click"&&!mounted.editor){
+          const stop=()=>{event.preventDefault();event.stopImmediatePropagation();};
+          if(mounted.operation&&target.matches("[data-account-op]")){stop();handleAccountOperation(mounted,target);}
+          else if(target.matches("[data-a='newdeck']")){stop();startAccountOperation(mounted,target,"create");}
+          else if(target.matches("[data-dmore]")){stop();startAccountOperation(mounted,target,"options");}
+          else if(target.matches("[data-account-deleted]")){stop();startAccountOperation(mounted,target,"deleted");}
+        }
+        return;
+      }
       if(event.type==="keydown"&&event.key==="Escape"&&mounted.editor?.phase==="editing"&&document.querySelector(".sheet")){
         event.preventDefault();event.stopImmediatePropagation();K();return;
       }
@@ -20975,7 +21171,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
     return Object.freeze({
       seal(){
         if(accountShellDocument)throw Error("Account document already mounted");
-        accountShellDocument={state:"checking",states:[],guard,actions,editor:null,message:"",savedMessage:""};
+        accountShellDocument={state:"checking",states:[],guard,actions,editor:null,operation:null,message:"",savedMessage:""};
         clearMountedAccountState();
         for(const type of ["click","submit","input","change","keydown"])
           window.addEventListener(type,block,{capture:true,passive:false});
@@ -20986,7 +21182,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
       publish(library,states){
         const mounted=accountShellDocument;
         if(mounted?.state==="retired"||!guard())return false;
-        if(mounted.editor&&mounted.editor.phase!=="reloading")return false;
+        if(mounted.operation||mounted.editor&&mounted.editor.phase!=="reloading")return false;
         if(mounted.editor){mounted.editor=null;resetMountedAccountEditor();}
         h=library;mounted.states=states;mounted.state="ready";
         renderMountedAccountLibrary();return true;
@@ -20994,6 +21190,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
       unavailable(){
         const mounted=accountShellDocument;
         if(mounted?.state==="retired"||!guard())return;
+        if(mounted.operation)return;
         if(mounted.editor){
           if(mounted.editor.phase==="editing")mountedAccountMessage("Cloud refresh unavailable. Your draft is still here.");
           return;
@@ -21004,7 +21201,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
       withdraw(){
         if(!accountShellDocument)return;
         observer?.disconnect();
-        accountShellDocument.state="retired";accountShellDocument.states=[];accountShellDocument.editor=null;
+        accountShellDocument.state="retired";accountShellDocument.states=[];accountShellDocument.editor=null;accountShellDocument.operation=null;
         accountShellDocument.message="";accountShellDocument.savedMessage="";
         clearMountedAccountState();renderMountedAccountLibrary();
       }

@@ -35,7 +35,8 @@ function view(row){
   else if(summarized)state='summary-only';
   const name=intent?.kind==='save'?draft?.name:null;
   const summary=state==='deleted'?null:name?{id:deckId,name,updated_at:summarized?.updated_at??null}:summarized;
-  return {state,revision,summary:clone(summary),content:state==='deleted'?null:clone(draft)};
+  return {state,revision,summary:clone(summary),content:state==='deleted'?null:clone(draft),
+    ...(state==='deleted'?{recovery:{name:summarized?.name??null,deletedAt:row.remoteTombstone?.deleted_at??null}}:{})};
 }
 export function createAccountLibrary({enabled=false,storage,reader,currentScope,newId=()=>crypto.randomUUID()}){
   function capture(){
