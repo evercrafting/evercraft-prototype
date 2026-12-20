@@ -63,8 +63,8 @@ const digest=b=>createHash("sha256").update(b).digest("hex");
   const p=await ctx.newPage();p.setDefaultTimeout(16000);
   const goto=route=>p.goto(shell.base+"#/"+route,{waitUntil:"domcontentloaded"});
   async function verifyArt(locator,row){
+    locator=locator.and(p.locator('img[src="'+row.sourceUrl+'"]'));
     await locator.waitFor({state:"attached"});
-    await p.waitForFunction(src=>Array.from(document.images).some(img=>img.src===src&&img.complete&&img.naturalWidth>0),row.sourceUrl);
     assert.equal(await locator.getAttribute("src"),row.sourceUrl);
     await locator.evaluate(async img=>{await img.decode();if(!img.naturalWidth)throw new Error("Artwork did not decode");});
   }
@@ -79,7 +79,12 @@ const digest=b=>createHash("sha256").update(b).digest("hex");
   await goto("decks");
   for(const row of sample){
     const tile=p.locator("#dt-artbatch-"+row.printing.split("/")[0]);
-    await tile.scrollIntoViewIfNeeded();
+    await p.waitForFunction(({id,source})=>{
+      const tile=document.getElementById(id);
+      if(!tile||!Array.from(tile.querySelectorAll("img[data-deck-decoration]")).some(i=>i.src===source))return false;
+      tile.scrollIntoView({block:"center",behavior:"instant"});
+      return true;
+    },{id:"dt-artbatch-"+row.printing.split("/")[0],source:row.sourceUrl});
     await verifyArt(tile.locator("img[data-deck-decoration]"),row);
     await verifyCredit(tile,row);
   }

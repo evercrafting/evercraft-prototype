@@ -1,3 +1,6 @@
+## Commander 2020 artwork · #558 / #664
+Use the dedicated first-party gallery to extend exact standard C20 art from the protected catalog. The shared Ikoria media folder does not authorize Godzilla variants. Twenty canonical sources and eight same-illustration reprints raise coverage to 1,974 / 12,158 while retaining all prior exact bindings and full-card fallbacks. Verify release evidence and unattended publisher separately. See [artwork policy](docs/COMMANDER-ARTWORK-RIGHTS.md).
+
 ## Catalog-scale commander artwork · #558 / #664
 The existing protected publisher now separates explicit and provider-tagged crossover holds before matching exact front illustrations. Broader documented original-product batches raise the bundled catalog from 737 to 1,946 verified mappings on the same 12,158-printing snapshot. Preserve all prior art, exact intact fallbacks, deck states and cache recovery. See [policy and measured coverage](docs/COMMANDER-ARTWORK-RIGHTS.md). Protected Pages and real consumer verification are recorded on the release PR; the natural daily publisher is independently tracked. No Social or deployment-infrastructure changes.
 
