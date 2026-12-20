@@ -285,6 +285,16 @@ const cards=[sol,counter,negate,gandalf,adeline,procession,verdict,mondrak,bears
     assert.equal(await p.locator(".forge-stack-steps").count(),0);
    }
    assert.deepEqual({namedReads,idReads,rulingReads},genericBefore);
+   // A shell rerender/navigation must preserve the actual current one-box
+   // draft (including an intentionally cleared previous question).
+   await p.locator("#rqq").fill("My next unsent question");
+   await p.getByRole("link",{name:"Forge",exact:true}).first().click();
+   await p.getByRole("link",{name:"Rules & Interactions",exact:true}).click();
+   assert.equal(await p.locator("#rqq").inputValue(),"My next unsent question");
+   await p.locator("#rqq").fill("");
+   await p.getByRole("link",{name:"Forge",exact:true}).first().click();
+   await p.getByRole("link",{name:"Rules & Interactions",exact:true}).click();
+   assert.equal(await p.locator("#rqq").inputValue(),"");
    assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.ec5).stack),original);
    assert.equal(await p.locator("main").evaluate(el=>el.scrollWidth-el.clientWidth),0);
    assert.deepEqual(errors,[]);

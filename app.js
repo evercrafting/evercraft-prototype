@@ -17450,7 +17450,9 @@ function xo(){
   });
   R.cards.forEach(card=>{if(R.open[card])So(card)});
   const question=document.getElementById("rqq");
-  question?.addEventListener("input",clearRulesAnswer);
+  // Keep the single text box authoritative even if the shell rerenders
+  // during a real network-backed scan or while a draft is being typed.
+  question?.addEventListener("input",()=>{R.q=question.value;clearRulesAnswer(true)});
   question?.addEventListener("keydown",event=>{
     if(event.key==="Enter"&&(event.metaKey||event.ctrlKey)){event.preventDefault();I.rask()}
   });
