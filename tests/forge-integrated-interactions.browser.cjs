@@ -98,8 +98,11 @@ const cards=[sol,counter,negate];
    // selection or printing selection for a verified exact rules-card scan.
    while(await p.getByRole("button",{name:/^Remove /}).count())await p.getByRole("button",{name:/^Remove /}).first().click();
    await p.locator("#rqq").fill("");
-   await p.evaluate(()=>{window.scanReads=[{text:"Sol Ring",confidence:98}]});
+   await p.evaluate(()=>{window.scanReads=[{text:"Sol Ring",confidence:71}]});
    await p.getByRole("button",{name:"Scan Cards",exact:true}).click();
+   await p.getByRole("dialog").getByRole("button",{name:"Sol Ring",exact:true}).waitFor();
+   assert.equal(await p.locator(".rchip").count(),0);
+   await p.evaluate(()=>{window.scanReads=[{text:"Sol Ring",confidence:98}]});
    await p.getByText(/Sol Ring attached to the question/).waitFor();
    assert.equal(await p.getByRole("dialog").getByRole("button",{name:"Sol Ring",exact:true}).count(),0);
    await p.evaluate(()=>{window.scanReads=[{text:"Counterspell",confidence:98}]});

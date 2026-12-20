@@ -3623,7 +3623,7 @@ const commanderArtworkPublished="https://raw.githubusercontent.com/evercrafting/
 // page recover when a retained older service worker correctly rejects catalog
 // URLs it did not ship. These are availability mirrors only: the same explicit
 // SHA-256 pins below remain the authority for every byte consumed by the app.
-const commanderArtworkPackageCommit="e417b806f443874552ead6fe6592c09682224b6f";
+const commanderArtworkPackageCommit="87b94fc65e17b53eb4ff883bfa63f362465bb393";
 const commanderArtworkAuthorityBase="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/"+commanderArtworkPackageCommit+"/data/";
 const commanderArtworkCache="ec5-commander-artwork-v1";
 // The current complete Commander roster plus a measured 31% illustration
@@ -3646,6 +3646,7 @@ const commanderArtworkCoverageFields=["eligiblePrintings","uniqueIllustrations",
 const commanderArtworkAssetFields=["oracleId","face","illustrationId","url","artist","credit","sha256"];
 const commanderArtworkObject=x=>!!x&&typeof x==="object"&&!Array.isArray(x)&&Object.getPrototypeOf(x)===Object.prototype;
 function commanderArtworkAssetKey(oracle,illustration){return oracle+":front:"+illustration}
+function commanderArtworkExactTreatmentKey(oracle,illustration,printing){return commanderArtworkAssetKey(oracle,illustration)+":print:"+printing}
 function commanderArtworkRendition(source){
   if(typeof source!=="string")return null;
   const m=source.match(/^https:\/\/cards\.scryfall\.io\/(?:art_crop|art)\/front\/([a-f0-9])\/([a-f0-9])\/([a-f0-9-]{36})\.(?:jpg|webp)$/);
@@ -3654,7 +3655,7 @@ function commanderArtworkRendition(source){
 function validateCommanderArtworkRegistry(raw){
   if(!commanderArtworkObject(raw)||raw.schemaVersion!==1||!Array.isArray(raw.reviewedAssets)||
     !raw.reviewedAssets.length||raw.reviewedAssets.length>commanderArtworkAssetLimit)return null;
-  const assets=new Map(),sources=new Map(),held=new Set(),heldSets=new Set();
+  const assets=new Map(),sources=new Map(),held=new Set(),heldSets=new Set(),rejectedBindings=new Set();
   if((raw.heldExamples!==undefined&&!Array.isArray(raw.heldExamples))||
     (raw.heldSetCodes!==undefined&&!Array.isArray(raw.heldSetCodes)))return null;
   for(const value of raw.heldSetCodes||[]){
@@ -3673,11 +3674,15 @@ function validateCommanderArtworkRegistry(raw){
       typeof row.commanderSlug!=="string"||!/^[a-z0-9-]{1,160}$/.test(row.commanderSlug))return null;
     const sourceSet=commanderArtworkSetCode(row.printing?.split?.("/")[0]);
     if(!sourceSet||heldSets.has(sourceSet))return null;
-    const key=commanderArtworkAssetKey(row.oracleId,row.illustrationId);
+    const exactOnly=row.exactTreatment==="firstplacefoil";
+    if(row.exactTreatment!==undefined&&(!exactOnly||row.scope!=="documented-first-party-cover"||
+      !["contentful-official-card-image","official-gallery-card-image"].includes(row.publisherEvidenceKind)))return null;
+    const key=exactOnly?commanderArtworkExactTreatmentKey(row.oracleId,row.illustrationId,row.sourcePrintId):
+      commanderArtworkAssetKey(row.oracleId,row.illustrationId);
     if(assets.has(key)||sources.has(row.sourcePrintId))return null;
     assets.set(key,Object.freeze({oracleId:row.oracleId,face:"front",illustrationId:row.illustrationId,
       url:row.sourceUrl,source:row.sourceUrl,artist:row.artist,credit:row.credit,rights:row.copyright,
-      sha256:row.sha256,sourcePrintId:row.sourcePrintId,sourceSet,slug:row.commanderSlug}));
+      sha256:row.sha256,sourcePrintId:row.sourcePrintId,sourceSet,slug:row.commanderSlug,exactOnly}));
     sources.set(row.sourcePrintId,key);
   }
   for(const row of raw.heldExamples||[]){
@@ -3686,7 +3691,29 @@ function validateCommanderArtworkRegistry(raw){
     held.add(id);
   }
   for(const id of sources.keys())if(held.has(id))return null;
-  return {assets,sources,held,heldSets};
+  // A printing-specific visual correction must not revoke the valid source
+  // or its other aliases. Reject stale manifests which resurrect the bad binding.
+  const corrections=raw.visualRejectedBindings;
+  if(corrections!==undefined&&(!Array.isArray(corrections)||corrections.length>commanderArtworkAssetLimit))return null;
+  const correctionFields=["printingId","printing","assetKey","sourcePrintId","sourceSha256","selectedArtSha256","selectedArtUrl","reason"];
+  for(const row of corrections||[]){
+    if(!commanderArtworkObject(row)||Object.keys(row).length!==correctionFields.length||
+      !correctionFields.every(field=>Object.hasOwn(row,field))||
+      row.reason!=="firstplacefoil-color-treatment"||!commanderArtworkUUID.test(row.printingId)||
+      !commanderArtworkUUID.test(row.sourcePrintId)||typeof row.printing!=="string"||
+      !/^[a-z0-9]{2,8}\/[0-9]+$/.test(row.printing)||
+      typeof row.sourceSha256!=="string"||!/^[a-f0-9]{64}$/.test(row.sourceSha256)||
+      typeof row.selectedArtSha256!=="string"||!/^[a-f0-9]{64}$/.test(row.selectedArtSha256)||
+      row.selectedArtSha256===row.sourceSha256||commanderArtworkRendition(row.selectedArtUrl)!==row.printingId||
+      rejectedBindings.has(row.printingId)||held.has(row.printingId)||
+      sources.get(row.sourcePrintId)!==row.assetKey||assets.get(row.assetKey)?.sha256!==row.sourceSha256)return null;
+    const ordinary=assets.get(row.assetKey),replacement=assets.get(sources.get(row.printingId));
+    if(replacement&&(!replacement.exactOnly||replacement.oracleId!==ordinary.oracleId||
+      replacement.illustrationId!==ordinary.illustrationId||replacement.artist!==ordinary.artist||
+      replacement.sha256!==row.selectedArtSha256||replacement.source!==row.selectedArtUrl))return null;
+    rejectedBindings.add(row.printingId);
+  }
+  return {assets,sources,held,heldSets,rejectedBindings};
 }
 function commanderArtworkDate(text){
   return typeof text==="string"&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(text)?Date.parse(text):NaN;
@@ -3715,12 +3742,14 @@ function validateCommanderArtworkCatalog(raw,registry,{bundled=false,previous=nu
   for(const [id,key] of Object.entries(raw.printings)){
     const asset=assets.get(key);
     if(!commanderArtworkUUID.test(id)||!asset||registry.held.has(id)||
+      (registry.rejectedBindings.has(id)&&registry.sources.get(id)!==key)||
+      (asset.exactOnly&&asset.sourcePrintId!==id)||
       (registry.sources.has(id)&&registry.sources.get(id)!==key))return null;
     printings.set(id,key);
     if(id===asset.sourcePrintId)exact++;
   }
   if(exact!==registry.sources.size||coverage.approvedExact!==exact||
-    coverage.approvedIdentical!==printings.size-exact||coverage.uniqueIllustrations<assets.size||
+    coverage.approvedIdentical!==printings.size-exact||coverage.uniqueIllustrations<new Set([...assets.values()].map(asset=>asset.illustrationId)).size||
     coverage.uniqueIllustrations>coverage.eligiblePrintings||
     printings.size+coverage.held+coverage.missing+coverage.unreviewed!==coverage.eligiblePrintings)return null;
   if(previous){
@@ -3794,13 +3823,13 @@ async function loadCommanderArtworkBootstrap(){
   // compressed live Pages responses whose canonical bytes matched the pins. Sequential reads also
   // keep peak bootstrap memory inside one decoded envelope.
   const rawRegistry=await fetchCommanderArtworkPackage(
-    "data/commander-artwork-rights.json?v=commander-art-v1-19d2d63b05271d3fd7b5af71",
+    "data/commander-artwork-rights.json?v=commander-art-v1-18e5a1b26272d11106e087ae",
     commanderArtworkAuthorityBase+"commander-artwork-rights.json",
-    "GdLWOwUnHT/Xta9xo+uE7hyLavwO2+D2JtEdgMmSfmg=");
+    "GOWhsmJy0REG4IeuWKfiuWcAym7zAtk3JX6NiC+irfM=");
   const rawBundle=await fetchCommanderArtworkPackage(
-    "data/commander-artwork.json?v=commander-art-v1-373d5454b214e2d0474e4485",
+    "data/commander-artwork.json?v=commander-art-v1-dfc530bfa723d49adbabea1d",
     commanderArtworkAuthorityBase+"commander-artwork.json",
-    "Nz1UVLIU4tBHTkSF1kHweEp02APF8K38QaEg3RGfoso=");
+    "38Uwv6cj1Jrbq+odJCeC5Qjmax+Sc9TDV5ggaSEnr6Q=");
   const registry=validateCommanderArtworkRegistry(rawRegistry);
   const bundle=registry&&validateCommanderArtworkCatalog(rawBundle,registry,{bundled:true});
   if(!bundle)throw Error(registry?"Commander artwork catalog validation failed":"Commander artwork registry validation failed");
@@ -3864,7 +3893,9 @@ function selectedCommanderArtworkPrintId(card,printing){
 function reviewedCommanderIllustration(card,printing){
   const id=selectedCommanderArtworkPrintId(card,printing);
   const binding=commanderArtworkCatalog?.printings.get(id);
+  if(commanderArtworkRegistry?.rejectedBindings?.has(id)&&commanderArtworkRegistry.sources.get(id)!==binding)return null;
   const art=binding&&commanderArtworkCatalog.assets.get(binding);
+  if(art?.exactOnly&&art.sourcePrintId!==id)return null;
   const oracle=card?.oid||card?.oracle_id;
   const localPrintMatches=typeof card?.sid==="string"&&card.sid.toLowerCase()===id;
   // An explicitly selected, separately identified English printing owns the art identity,
@@ -16955,6 +16986,8 @@ function bo(e){e=String(e).split(/\nExample:/)[0].replace(/\s+/g," ").trim();var
   return Promise.all([loadRulesIndex(),Promise.all(t.map(function(a){return go(a).catch(function(){return null})})),Promise.all(t.map(currentOracle))]).then(function(a){t=a[2];var r=a[1],s=e.toLowerCase(),i=ns(e),l=[];
 const guides=globalThis.EvercraftRulesInteractions?.guidesFor(e,Q.R)||[];
 const context={guides,snapshot:Q.R,cards:t,missing:t.filter((card,index)=>r[index]===null),fu:ko(e,t),manaQuestion:guides.some(guide=>guide.id==="mana")||/\bmana\b/i.test(e)&&/respond|counter|stack/i.test(e)};
+const reviewed=resolver?.reviewedCardQuestion(e,t,Q.R);
+if(reviewed&&reviewed.citations.every(n=>Q.by[n]))return {...context,direct:reviewed,sources:reviewed.citations.map(n=>({k:"cr",n,t:Q.by[n].t}))};
 if(t.length&&(resolver?.cardOverviewIntent(e,t)||t.length===1&&forgeCardName(e)===forgeCardName(t[0].n)))return {...context,overview:true,published:r};
 // Accept an exact reference or a standalone request to read one. Do not turn
 // an interaction that merely cites a rule into a definitive ruling.
@@ -17069,7 +17102,7 @@ function ss(answer){
     '</p><p class="ans-s">'+o(answer.definition.text)+'</p>'+freshness+'</div>'+forgeFollowup();
   if(answer.preview)return forgeStackPreview(answer)+missing+freshness+forgeFollowup();
   if(answer.overview)return '<section class="ans"><p class="ans-k">'+(answer.cards.length===1?o(answer.cards[0].n):'Scanned cards')+'</p>'+answer.cards.map((card,index)=>'<div class="forge-card-explanation">'+(answer.cards.length>1?'<h4>'+o(card.n)+'</h4>':'')+'<p class="credit">'+(card.oracleCached?'Saved card text — current Oracle unavailable':'Current Oracle')+' · '+o(card.tl||"")+'</p><p>'+o(card.ot||"Oracle text unavailable").replace(/\n/g,"<br>")+'</p>'+(card.uri?'<a class="link" '+externalHref(card.uri)+' target="_blank" rel="noopener noreferrer">Card text source</a>':'')+((answer.published?.[index]||[]).length?'<details><summary>Published rulings</summary>'+answer.published[index].map(ruling=>'<p>'+o(ruling.t)+' <small>'+o(ruling.src)+' · '+o(ruling.d)+'</small></p>').join("")+'</details>':'')+'</div>').join("")+'</section>'+missing+freshness+forgeFollowup();
-  if(answer.direct)return '<section class="ans forge-direct-ruling"><p class="ans-k">'+o(answer.direct.title)+'</p><p>'+o(answer.direct.detail)+'</p>'+forgeOfficialSources(answer)+'</section>'+missing+freshness+forgeFollowup();
+  if(answer.direct)return '<section class="ans forge-direct-ruling"><p class="ans-k">'+o(answer.direct.title)+'</p><p>'+o(answer.direct.detail)+'</p>'+(answer.direct.cardSource?.uri?'<a class="link" '+externalHref(answer.direct.cardSource.uri)+' target="_blank" rel="noopener noreferrer">Current Oracle · '+o(answer.direct.cardSource.n)+'</a>':'')+forgeOfficialSources(answer)+'</section>'+missing+freshness+forgeFollowup();
   const sources=answer.sources||[];
   return '<div class="ans"><p class="ans-k">Interaction not resolved</p>'+
     '<p>'+ (sources.length?"These references may help. They do not establish the outcome on their own.":"No close reference was found. Try attaching the cards or entering an exact rule number.")+
@@ -18620,6 +18653,16 @@ function showScanMatches(session,text,matches,confidence,frame,exact){
       return;
     }
   }
+  // A later strong exact frame can promote an earlier uncertain suggestion
+  // without requiring the player to tap it. Held-title suppression above
+  // prevents repeated attachments of the same physical card.
+  if(session.mode==="attach"&&exact&&best&&confidence>=92&&Ie(best.n).length>3){
+    session.scanReady=true;session.scanChoices=[best];session.lastScanChoices=best.n;
+    session.scanFrame=frame?rawScanFrame(frame,0,0,frame.width,frame.height):null;
+    session.scanReference=scanFrameThumbnail(session.scanFrame);
+    status.textContent="Recognized "+best.n+"…";result.replaceChildren();
+    Bo(best.n);return;
+  }
   const replacing=session.scanReady&&session.scanChoices?.length;
   if(replacing){
     // A stable, different title can replace a match without dismissing it first.
@@ -18663,12 +18706,6 @@ function showScanMatches(session,text,matches,confidence,frame,exact){
   session.matchedPrinting=null;
   session.pendingPrinting=null;
   session.scanReference=scanFrameThumbnail(session.scanFrame);
-  if(session.mode==="attach"&&strong&&choices.length===1&&confidence>=92&&Ie(best.n).length>3){
-    session.scanChoices=choices;
-    status.textContent="Recognized "+best.n+"…";
-    result.replaceChildren();
-    Bo(best.n);return;
-  }
   presentScanChoices(session,choices,strong?"Confirm the card":"Check these matches");
   if(session.mode!=="detail"&&(exact||choices.length===1&&["deck","adder","commander"].includes(session.mode))){
     const frame=session.scanFrame;

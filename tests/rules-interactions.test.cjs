@@ -192,3 +192,18 @@ test("scanned-card references require explicit unique context and cannot infer p
  assert(cardOverviewIntent("How does Sol Ring work?",[{n:"Sol Ring"}]));
  assert(!cardOverviewIntent("Can I counter Sol Ring?",[{n:"Sol Ring"}]));
 });
+
+test("scanned card's simple exact Oracle selects a reviewed answer, not an inferred ability",()=>{
+ const {reviewedCardQuestion}=require("../rules-interactions");
+ const ring={n:"Sol Ring",tl:"Artifact",ot:"{T}: Add {C}{C}."};
+ const counter={n:"Counterspell",tl:"Instant",ot:"Counter target spell."};
+ const result=reviewedCardQuestion("Can they respond to tapping this card for mana?",[ring],snapshot);
+ assert.equal(result?.title,"This mana ability resolves immediately");
+ assert.equal(reviewedCardQuestion("Can this card counter a triggered ability?",[counter],snapshot)?.title,"No — this card counters spells, not abilities");
+ for(const query of ["Can they respond to tapping this card for mana?","Can this card counter a triggered ability?"]){
+  assert.equal(reviewedCardQuestion(query,[{...ring,oracleCached:true}],snapshot),null);
+  assert.equal(reviewedCardQuestion(query,[ring,counter],snapshot),null);
+  assert.equal(reviewedCardQuestion(query,[ring],{sha256:"unreviewed"}),null);
+ }
+ for(const item of [result,reviewedCardQuestion("Can this card counter a triggered ability?",[counter],snapshot)])for(const n of item.citations)assert(new Map(snapshot.rules).has(n),n);
+});

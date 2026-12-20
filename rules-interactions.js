@@ -291,13 +291,29 @@
       citations:["117.3b","117.4","117.5"]};
     return null;
   }
+  function reviewedCardQuestion(question,cards,snapshot){
+    if(!supports(snapshot)||!cards.length||cards.some(card=>card.oracleCached))return null;
+    const q=String(question||"").trim().toLowerCase().replace(/[?.!]+$/,"").replace(/[’‘]/g,"'");
+    if(cards.length===1){
+      const card=cards[0],name=String(card.n||"").toLowerCase();
+      const subject=q.replaceAll(name,"this card");
+      const mana=String(card.ot||"").split(/\r?\n/).map(line=>line.trim()).filter(line=>/^\{T\}: Add (?:\{[WUBRGC]\})+\.$/.test(line));
+      if(mana.length===1&&/^(?:can (?:i|you|they|my opponent|an opponent) respond (?:to|when) (?:i |you )?(?:tap|tapping) this card(?: for mana)?|does tapping this card for mana use the stack|can (?:i|you|they) counter this card's mana ability)$/.test(subject)){
+        return {title:"This mana ability resolves immediately",detail:"The current Oracle ability "+mana[0]+" adds mana, has no target, is not a loyalty ability, and does not require looking at a library. Players cannot respond to its activation. Casting the card itself is a separate action.",citations:["605.1a","605.3b"],cardSource:card};
+      }
+      if(String(card.ot||"").trim()==="Counter target spell."&&/^(?:can (?:i|you|they) (?:use|cast) this card to counter (?:a |an )?(?:triggered|activated) ability|can this card counter (?:a |an )?(?:triggered|activated) ability)$/.test(subject)){
+        return {title:"No — this card counters spells, not abilities",detail:"The current Oracle instruction targets a spell. An activated or triggered ability on the stack is not a spell; choose an effect that can target that ability instead.",citations:["112.1","113.1c","115.1a","701.6a"],cardSource:card};
+      }
+    }
+    return null;
+  }
   function cardOverviewIntent(question,cards=[]){
     const q=String(question||"").trim().toLowerCase().replace(/[?.!]+$/,"");
     if(/^(?:what (?:does|do) (?:this|that|these|the scanned) (?:card|cards) do|explain (?:this|that|these|the scanned) (?:card|cards)|what are (?:these|the scanned) cards)$/.test(q))return true;
     const name=cards.length===1?String(cards[0].n||"").toLowerCase():"";
     return !!name&&[name,"what does "+name+" do","how does "+name+" work","explain "+name].includes(q);
   }
-  const resolvers = {cardOverviewIntent,describedSpellEvents,describedSpellNames,describedSpellOrder,directRulesQuestion,guidesFor,targetState,passPriority,triggerOrder, gandalfTriggers, triggerGroups, targetCheck, interveningIf, activatedMana, supports};
+  const resolvers = {reviewedCardQuestion,cardOverviewIntent,describedSpellEvents,describedSpellNames,describedSpellOrder,directRulesQuestion,guidesFor,targetState,passPriority,triggerOrder, gandalfTriggers, triggerGroups, targetCheck, interveningIf, activatedMana, supports};
   if (typeof module === "object" && module.exports) module.exports = resolvers;
   else root.EvercraftRulesInteractions = resolvers;
 })(globalThis);
