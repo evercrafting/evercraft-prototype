@@ -29,6 +29,20 @@ COUNTS = ("eligiblePrintings", "uniqueIllustrations", "approvedExact",
           "approvedIdentical", "held", "missing", "unreviewed")
 PROVIDER_CROSSOVER_MARKERS = {"universesbeyond", "godzillaseries"}
 ASSET_FIELDS = {"oracleId", "face", "illustrationId", "url", "artist", "credit", "sha256"}
+# Exact original Magic sets whose published historical record may have no
+# gallery or printed collector. This is not a general Gatherer licensing rule.
+ARCHIVAL_GATHERER_SETS = {
+    "leg": ("LE", "Legends", True),
+    "chk": ("CHK", "Champions of Kamigawa", False),
+    "ptk": ("PK", "Portal Three Kingdoms", False),
+    "bok": ("BOK", "Betrayers of Kamigawa", False),
+    "sok": ("SOK", "Saviors of Kamigawa", False),
+    "chr": ("CH", "Chronicles", True),
+    "hml": ("HM", "Homelands", True),
+    "inv": ("IN", "Invasion", False),
+    "mir": ("MI", "Mirage", True),
+    "10e": ("10E", "Tenth Edition", False),
+}
 
 
 class ArtworkSourceError(ValueError):
@@ -129,6 +143,44 @@ def exact_publisher_card_evidence(review, printed):
     return False
 
 
+def exact_archival_gatherer_evidence(review, printed):
+    """Exact first-party historical card record, independently of gallery media."""
+    if not isinstance(printed, str) or not re.fullmatch(r"[a-z0-9]{2,8}/[0-9]+", printed):
+        return False
+    code, collector = printed.split("/")
+    scope = ARCHIVAL_GATHERER_SETS.get(code)
+    if scope is None:
+        return False
+    publisher_set, _title, unnumbered = scope
+    resource = review.get("publisherResourceId")
+    number = "0" if unnumbered else collector
+    multiverse = review.get("publisherMultiverseId")
+    name = review.get("name")
+    card_slug = slug(name.replace("'", "").replace("’", "")) if label(name) else None
+    score = review.get("publisherVisualNcc")
+    return bool(type(multiverse) is int and 0 < multiverse < 10_000_000
+                and isinstance(resource, str) and re.fullmatch(r"[A-F0-9]{64}", resource)
+                and isinstance(card_slug, str)
+                # Gatherer removes apostrophes, whereas our commander slug replaces
+                # them with a separator. Exact publisher name and multiverse ID are
+                # still separately required, so this is not fuzzy identity matching.
+                and card_slug == slug(name.replace("'", "").replace("’", ""))
+                and re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", card_slug)
+                and review.get("publisherEvidenceUrl") ==
+                    f"https://gatherer.wizards.com/{publisher_set}/en-us/{number}/{card_slug}"
+                and review.get("publisherAssetUrl") ==
+                    f"https://gatherer-static.wizards.com/Cards/medium/{resource}.webp"
+                and type(review.get("publisherAssetBytes")) is int
+                and 0 < review["publisherAssetBytes"] <= 20 * 1024 * 1024
+                and isinstance(review.get("publisherAssetSha256"), str)
+                and SHA256.fullmatch(review["publisherAssetSha256"])
+                and type(review.get("publisherAssetWidth")) is int
+                and type(review.get("publisherAssetHeight")) is int
+                and 100 <= review["publisherAssetWidth"] <= 10_000
+                and 100 <= review["publisherAssetHeight"] <= 10_000
+                and type(score) is float and 0.82 <= score <= 1.0)
+
+
 def batch_publisher_urls(batch):
     """Return the bounded official galleries admitted for one product code."""
     primary = batch.get("publisherEvidenceUrl") if isinstance(batch, dict) else None
@@ -179,9 +231,15 @@ def registry_policy(registry):
                        and review.get("publisherEvidenceUrl") in batch_publisher_urls(batch)
                        and review.get("sourceRecordUrl") == "https://api.scryfall.com/cards/" + printed
                        and review.get("copyright") == "© Wizards of the Coast LLC")
-        publisher_exact = bool(first_party and exact_publisher_card_evidence(review, printed))
+        archival = (review.get("scope") == "documented-first-party-gatherer-cover"
+                    and code not in held_sets and exact_archival_gatherer_evidence(review, printed)
+                    and review.get("sourceRecordUrl") == "https://api.scryfall.com/cards/" + printed
+                    and review.get("copyright") == "© Wizards of the Coast LLC"
+                    and review.get("approvalEvidenceUrl") == "https://company.wizards.com/en/legal/fancontentpolicy")
+        publisher_exact = bool(first_party and exact_publisher_card_evidence(review, printed) or archival)
+        first_party = first_party or archival
         if review.get("publisherEvidenceKind") in {
-                "contentful-official-card-image", "official-gallery-card-image"}:
+                "contentful-official-card-image", "official-gallery-card-image", "official-gatherer-card-image"}:
             require(publisher_exact, "Invalid exact publisher artwork evidence")
         mime = review.get("contentType")
         require(uid(printing) and uid(oracle) and uid(illustration)
@@ -195,16 +253,18 @@ def registry_policy(registry):
                 and isinstance(digest, str) and SHA256.fullmatch(digest)
                 and mime == ("image/webp" if url.endswith(".webp") else "image/jpeg")
                 and provenance(review.get("sourceRecordUrl"), "api.scryfall.com")
-                and provenance(review.get("publisherEvidenceUrl"), "magic.wizards.com")
+                and (archival or provenance(review.get("publisherEvidenceUrl"), "magic.wizards.com"))
                 and printing not in by_print and printing not in held_ids,
                 "Invalid approved commander artwork evidence")
         treatment = review.get("exactTreatment")
-        require("exactTreatment" not in review or (treatment == "firstplacefoil" and publisher_exact),
+        require("exactTreatment" not in review or (treatment == "firstplacefoil" and publisher_exact and not archival),
                 "Treatment-specific source requires exact first-party publisher evidence")
         key = exact_treatment_key(oracle, illustration, printing) if treatment else asset_key(oracle, illustration)
         require(key not in assets, "Ambiguous reviewed artwork identity")
         by_print[printing] = (key, review["commanderSlug"], printed if first_party else None,
-                              publisher_exact, treatment)
+                              publisher_exact, treatment,
+                              (review["publisherMultiverseId"], review["name"],
+                               ARCHIVAL_GATHERER_SETS[code][1]) if archival else None)
         assets[key] = {"oracleId": oracle, "face": "front", "illustrationId": illustration,
                        "url": url, "artist": review["artist"], "credit": review["credit"], "sha256": digest}
     return by_print, assets, held_ids, set(held_sets)
@@ -496,6 +556,10 @@ def compile_manifest(records, registry, updated, day, *, prior=(), minimum_rows=
             name = first.get("name") or card.get("name")
             require(review[0] == key and descriptor and specific == distinct_treatment
                     and lang == "en" and isinstance(name, str)
+                    and (review[5] is None or (name == review[5][1]
+                         and card.get("set_name") == review[5][2]
+                         and isinstance(card.get("multiverse_ids"), list)
+                         and any(type(mid) is int and mid == review[5][0] for mid in card["multiverse_ids"])))
                     and slug(name) == review[1] and first.get("artist") == descriptor["artist"]
                     and (review[2] is None or (review[2] == f"{set_code}/{card.get('collector_number')}"
                          and card.get("image_status") == "highres_scan"
