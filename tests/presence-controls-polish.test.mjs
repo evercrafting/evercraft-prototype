@@ -7,12 +7,14 @@ import {mountOwnPresence,mountPeerPresence} from '../installed-social/installed-
 class Element extends EventTarget{
   constructor(doc,tag){super();this.ownerDocument=doc;this.tagName=tag;this.children=[];this.attrs={};this.dataset={};this.textContent='';this.disabled=false;}
   get isConnected(){return this===this.ownerDocument.body||!!this.parent?.isConnected}
+  get parentElement(){return this.parent}
   get classList(){return {contains:value=>(this.attrs.class||'').split(' ').includes(value)}}
   append(child){child.remove();this.children.push(child);child.parent=this}
   insertBefore(child,next){child.remove();this.children.splice(this.children.indexOf(next),0,child);child.parent=this}
   remove(){if(this.parent){this.parent.children.splice(this.parent.children.indexOf(this),1);this.parent=null}}
   setAttribute(key,v){this.attrs[key]=String(v);if(key.startsWith('data-'))this.dataset[key.slice(5)]=String(v)}
   getAttribute(key){return this.attrs[key]??null}
+  removeAttribute(key){delete this.attrs[key]}
   querySelector(selector){
     const match=e=>selector.includes(':scope')?e.classList.contains('social-avatar')||e.classList.contains('social-header-avatar'):
       selector.startsWith('.')?e.classList.contains(selector.slice(1)):selector==='[data-a="closesheet"]'?e.attrs['data-a']==='closesheet':Object.hasOwn(e.attrs,selector.slice(1,-1));
@@ -26,18 +28,27 @@ class Doc extends EventTarget{
   constructor(){super();this.defaultView=new EventTarget();this.body=new Element(this,'body');this.hidden=false;}
   createElement(tag){return new Element(this,tag)}
   querySelector(sel){return this.body.querySelector(sel)}
+  querySelectorAll(sel){
+    assert.equal(sel,'.bar .avbtn[href="#/profile"]');
+    const matches=[];
+    const walk=node=>{if(node.classList.contains('avbtn')&&node.attrs.href==='#/profile'&&node.parentElement?.classList.contains('bar'))matches.push(node);node.children.forEach(walk)};
+    walk(this.body);return matches;
+  }
 }
 const append=(doc,parent,tag,attrs={})=>{const n=doc.createElement(tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);parent.append(n);return n;};
 const flush=async()=>{for(let i=0;i<12;i++)await Promise.resolve()};
-function fixture(){
-  const doc=new Doc(),portrait=append(doc,doc.body,'div',{class:'profile-portrait'});
+function fixture({withHeader=false,withPortrait=true,notifyOnWrite=true}={}){
+  const doc=new Doc(),portrait=withPortrait?append(doc,doc.body,'div',{class:'profile-portrait'}):null;
+  const link=withHeader?append(doc,append(doc,doc.body,'header',{class:'bar'}),'a',{class:'avbtn',href:'#/profile','aria-label':'Profile: Fixture'}):null;
+  if(link)append(doc,link,'span',{class:'nav-avatar'});
   const controller=new AbortController(),session={signal:controller.signal,isCurrent:()=>!controller.signal.aborted};
-  let self={state:'online',effective:'idle'},availability,notify,hold,next,readCount=0,writes=[];
+  let self={state:'online',effective:'idle'},hold,next,readCount=0,writes=[],availableListeners=new Set(),selfListeners=new Set();
+  const notify=value=>selfListeners.forEach(fn=>fn(value));
   const source={
-    subscribeAvailability(fn){availability=fn;fn(true);return ()=>{}},
-    subscribeSelf(fn){notify=fn;fn(self);return ()=>{}},
+    subscribeAvailability(fn){availableListeners.add(fn);fn(true);return ()=>availableListeners.delete(fn)},
+    subscribeSelf(fn){selfListeners.add(fn);fn(self);return ()=>selfListeners.delete(fn)},
     readSelf(){readCount++;if(hold){const p=hold;hold=null;return p;}return Promise.resolve(self)},
-    setSelf(mode){writes.push(mode);self={state:mode,effective:mode};notify(self);return Promise.resolve('saved')}
+    setSelf(mode){writes.push(mode);self={state:mode,effective:mode};if(notifyOnWrite)notify(self);return Promise.resolve('saved')}
   };
   let sheet,rows,issue;
   doc.addEventListener('evercraft:open-own-status',event=>{
@@ -45,11 +56,11 @@ function fixture(){
     append(doc,sheet,'button',{'data-a':'closesheet'}).addEventListener('click',()=>sheet.remove());
     event.detail.sheet=sheet;
   });
-  mountOwnPresence({document:doc,statusSource:()=>({session,source})});
-  const trigger=portrait.querySelector('.ec-own-presence');
-  return {doc,trigger,writes,controller,get sheet(){return sheet},get rows(){return rows.children},get issue(){return issue.textContent},get readCount(){return readCount},
+  const own={session,source};mountOwnPresence({document:doc,statusSource:()=>own});
+  const trigger=portrait?.querySelector('.ec-own-presence');
+  return {doc,trigger,link,writes,controller,get sheet(){return sheet},get rows(){return rows.children},get issue(){return issue.textContent},get readCount(){return readCount},
     delay(){hold=new Promise(resolve=>next=resolve);return value=>next(value)},
-    change(value){self=value;notify(value)},availability(on){availability(on)}};
+    change(value){self=value;notify(value)},availability(on){availableListeners.forEach(fn=>fn(on))}};
 }
 test('known explicit choice paints immediately, even if effective Idle; still requires a fresh read before a write',async()=>{
   const f=fixture(),done=f.delay();
@@ -82,4 +93,32 @@ test('peer glyph remains outside media slot and is withdrawn for Invisible, expi
     show(...args);assert.equal(host.querySelector('.ec-peer-presence'),null);
   }
   show('idle');assert.equal(host.querySelector('.ec-peer-presence').dataset.state,'idle');detach();assert.equal(host.querySelector('.ec-peer-presence'),null);
+});
+
+test('shared header keeps profile navigation and reflects confirmed own state on every push and write readback',async()=>{
+  const f=fixture({withHeader:true,notifyOnWrite:false});
+  const mark=f.link.querySelector('.ec-header-presence');
+  assert(mark);assert.equal(f.link.getAttribute('href'),'#/profile');
+  assert.equal(f.link.getAttribute('aria-label'),'Profile: Fixture');
+  assert.equal(mark.getAttribute('aria-hidden'),'true');
+  assert.equal(mark.dataset.state,'idle');
+  assert.equal(f.trigger.dataset.state,'idle');
+  for(const state of ['dnd','invisible','online']){
+    f.change({state,effective:state});assert.equal(mark.dataset.state,state);assert.equal(f.trigger.dataset.state,state);
+  }
+  assert.equal(f.link.getAttribute('aria-description'),'Status: Online');
+  f.trigger.click();await flush();f.rows[1].click();await flush();
+  assert.equal(f.writes.at(-1),'idle');assert.equal(f.trigger.dataset.state,'idle');
+  assert.equal(mark.dataset.state,'idle','confirmed readback paints header without waiting for subscriber refresh');
+  f.availability(false);assert.equal(mark.dataset.state,undefined);assert.equal(f.link.getAttribute('aria-description'),null);
+  f.controller.abort();assert.equal(f.link.querySelector('.ec-header-presence'),null);
+  assert.equal(f.link.getAttribute('href'),'#/profile');
+});
+test('header-only screen mounts the same source and updates without a profile portrait',()=>{
+  const f=fixture({withHeader:true,withPortrait:false});
+  assert.equal(f.trigger,undefined);
+  const mark=f.link.querySelector('.ec-header-presence');
+  assert.equal(mark.dataset.state,'idle');
+  f.change({state:'invisible',effective:'invisible'});assert.equal(mark.dataset.state,'invisible');
+  f.controller.abort();assert.equal(f.link.querySelector('.ec-header-presence'),null);
 });
