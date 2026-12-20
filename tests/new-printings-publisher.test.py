@@ -855,6 +855,53 @@ class Compiler(unittest.TestCase):
         with self.assertRaisesRegex(art.ArtworkSourceError, "binding missing or changed"):
             art_build(rows, policy, prior=[wrong_prior])
 
+    def test_exact_archival_gatherer_record_names_multiverse_without_blanket_permission(self):
+        card = art_card(1, set="leg", set_name="Legends", collector_number="271", multiverse_ids=[1694],
+                        image_status="highres_scan", promo=False, reprint=False)
+        resource = "A" * 64
+        gatherer = dict(art_approval(), name="Gisa Test", printing="leg/271",
+                        scope="documented-first-party-gatherer-cover",
+                        sourceRecordUrl="https://api.scryfall.com/cards/leg/271",
+                        approvalEvidenceUrl="https://company.wizards.com/en/legal/fancontentpolicy",
+                        publisherEvidenceUrl="https://gatherer.wizards.com/LE/en-us/0/gisa-test",
+                        publisherMultiverseId=1694, publisherResourceId=resource,
+                        publisherAssetUrl="https://gatherer-static.wizards.com/Cards/medium/"+resource+".webp",
+                        publisherAssetBytes=2200,
+                        publisherAssetSha256="8" * 64, publisherAssetWidth=370,
+                        publisherAssetHeight=515, publisherVisualNcc=0.95)
+        policy = dict(art_registry(), reviewedAssets=[gatherer])
+        result = art_build([card, art_card(2)], policy)
+        self.assertEqual(result["coverage"]["approvedExact"], 1)
+        self.assertEqual(result["coverage"]["approvedIdentical"], 1)
+        self.assertEqual(art_build([card, art_card(2)], policy, prior=[result]), result)
+        for changes in ({"publisherMultiverseId":1695}, {"publisherResourceId":"F"*64},
+                        {"publisherAssetUrl":"https://media.wizards.com/unknown.webp"},
+                        {"artist":"Other"}, {"name":"Other"}, {"publisherVisualNcc":.81},
+                        {"publisherEvidenceUrl":"https://evil.invalid/LE/en-us/0/gisa-test"},
+                        {"approvalEvidenceUrl":None}, {"exactTreatment":"firstplacefoil"}):
+            bad = dict(policy, reviewedAssets=[dict(gatherer, **changes)])
+            with self.subTest(changes=changes), self.assertRaises(art.ArtworkSourceError):
+                art_build([card], bad)
+        # Publisher canonical URL strips possessive punctuation, but exact card
+        # names and multiverse IDs still must match verbatim.
+        possessive = "Gisa's Test"
+        possessive_review = dict(gatherer, name=possessive, commanderSlug="gisa-s-test",
+                                 publisherEvidenceUrl="https://gatherer.wizards.com/LE/en-us/0/gisas-test")
+        possessive_card = dict(card, name=possessive)
+        possessive_policy = dict(policy, reviewedAssets=[possessive_review])
+        self.assertEqual(art_build([possessive_card], possessive_policy)["coverage"]["approvedExact"], 1)
+        with self.assertRaises(art.ArtworkSourceError):
+            art_build([dict(possessive_card, name="Gisas Test")], possessive_policy)
+        with self.assertRaises(art.ArtworkSourceError):
+            art_build([dict(card, multiverse_ids=[999])], policy)
+        with self.assertRaises(art.ArtworkSourceError):
+            art_build([dict(card, set_name="Not Legends")], policy)
+        with self.assertRaises(art.ArtworkSourceError):
+            art_build([dict(card, set="sld")], dict(policy, reviewedAssets=[
+                dict(gatherer, printing="sld/271", sourceRecordUrl="https://api.scryfall.com/cards/sld/271")]))
+        with self.assertRaises(art.ArtworkSourceError):
+            art_build([card], dict(policy, heldSetCodes=["leg"]))
+
     def test_declining_roster_cannot_silently_replace_manifest(self):
         previous = art_build([art_card(1), art_card(2, illustration=299)])
         with self.assertRaisesRegex(art.ArtworkSourceError, "provider eligibility decreased"):
