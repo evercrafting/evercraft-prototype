@@ -1,183 +1,87 @@
-name: Next shared printing choices, owner edit, bracket info and global Notifications before-after preview and fixture diagnostics
+name: Live shared New Releases and Home reminder proof on both normal origins and engines
 on:
   push:
     branches: [qa/visual-consistency-library]
 permissions:
   contents: read
 jobs:
-  inventory:
+  live:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 12
     strategy:
       fail-fast: false
-      max-parallel: 6
       matrix:
-        include:
-          - surface: analysis
-            engine: both
-          - surface: printing
-            engine: chromium
-          - surface: printing
-            engine: webkit
-          - surface: owner
-            engine: chromium
-          - surface: owner
-            engine: webkit
-          - surface: profile
-            engine: chromium
-          - surface: profile
-            engine: webkit
-          - surface: notifications
-            engine: chromium
-          - surface: notifications
-            engine: webkit
-          - surface: quick
-            engine: chromium
-          - surface: quick
-            engine: webkit
-          - surface: upgrades
-            engine: chromium
-          - surface: upgrades
-            engine: webkit
+        engine: [chromium, webkit]
+        origin: ['https://joinevercraft.com/', 'https://evercrafting.github.io/evercraft-prototype/']
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 832dfe22008cdbb71940cacb9c8a89ad30b4b32f
+          ref: de0458956ef707d2a2bde9cc615f6bcba67d6f7a
+          path: product
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: qa
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install pinned browsers (retry transient apt mirror failures)
+      - name: Confirm exact live product bytes on ordinary origin
+        working-directory: product
+        env:
+          ORIGIN: ${{ matrix.origin }}
+          SHA: de0458956ef707d2a2bde9cc615f6bcba67d6f7a
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SHA"
+          test "$(git rev-parse HEAD^{tree})" = "bbdfaeca8aa699320bcdcfa2ad47a96bf2394694"
+          node scripts/update-shell-integrity.cjs --check
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import crypto from "node:crypto";
+          import assert from "node:assert/strict";
+          const origin=process.env.ORIGIN,sha=process.env.SHA;
+          assert(["https://joinevercraft.com/","https://evercrafting.github.io/evercraft-prototype/"].includes(origin));
+          const h=b=>crypto.createHash("sha256").update(b).digest("hex");
+          const paths=["index.html","styles.css","app.js","sw.js","manifest.webmanifest","feed5.json"];
+          const wait=ms=>new Promise(r=>setTimeout(r,ms));
+          let all=false;
+          for(let i=0;i<12;i++){
+            const results=await Promise.all(paths.map(async p=>{
+              try{
+                const res=await fetch(new URL(p+"?ec_visual_verify="+sha+"-"+i,origin),{headers:{"Cache-Control":"no-cache"},signal:AbortSignal.timeout(12000)});
+                const actual=h(Buffer.from(await res.arrayBuffer())),expected=h(fs.readFileSync(p));
+                return {path:p,status:res.status,expected,actual,match:res.ok&&actual===expected};
+              }catch(e){return {path:p,match:false,error:e.message}}
+            }));
+            console.log(origin,"attempt",i+1,JSON.stringify(results));
+            if(results.every(r=>r.match)){all=true;break}
+            await wait(10000);
+          }
+          assert(all,"Ordinary origin did not serve the exact verified merged shell");
+          NODE
+      - name: Install pinned browser
         env:
           ENGINE: ${{ matrix.engine }}
         run: |
           npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1
-          if [ "$ENGINE" = both ]; then ENGINE='chromium webkit'; fi
-          for attempt in 1 2 3; do
-            if "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps $ENGINE; then exit 0; fi
-            sleep 4
-          done
-          exit 1
-      - name: Capture existing real fixture screens and preserve their assertions
+          "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Real served route, isolated local synthetic preference, no production mutations
+        working-directory: product
         env:
-          SURFACE: ${{ matrix.surface }}
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-          EVERCRAFT_NOTIFY_ENGINE: ${{ matrix.engine }}
-          EVERCRAFT_UPGRADES_EXPECT_MISSING: '1'
+          EVERCRAFT_TEST_URL: ${{ matrix.origin }}
+          EVERCRAFT_QA_WIDTH: '390'
         run: |
           set -euo pipefail
-          export EC_VISUAL_INVENTORY="$RUNNER_TEMP/deep-inventory"
+          cp ../qa/tests/shared-release-live.qa.cjs tests/shared-release-live.qa.cjs
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          cat > tests/support/visual-preview-qa.cjs <<'JS'
-          const fs=require('node:fs/promises'),path=require('node:path');
-          async function capture(page,label){
-           const profile=page.context().browser().browserType().name(),vp=page.viewportSize();
-           const dir=process.env.EC_VISUAL_INVENTORY;
-           if(!dir)throw Error('Visual inventory path missing');
-           await fs.mkdir(dir,{recursive:true});
-           const name=label+'-'+profile+'-'+vp.width+'x'+vp.height;
-           const snapshot=await page.evaluate(()=>{
-            const selectors='button, a[href], input, textarea, select, summary, [role=button], [role=tab], [role=radio], [role=switch], [role=checkbox], [role=combobox]';
-            const visible=e=>{let s=getComputedStyle(e),r=e.getBoundingClientRect();return s.visibility==='visible'&&s.display!=='none'&&r.width>0&&r.height>0&&!e.closest('[hidden],[aria-hidden=true]')};
-            return [...document.querySelectorAll(selectors)].filter(visible).map(e=>{
-             const s=getComputedStyle(e),r=e.getBoundingClientRect(),icon=e.querySelector('svg'),ic=icon?.getBoundingClientRect(),label=e.getAttribute('aria-label')||e.getAttribute('title')||e.getAttribute('placeholder')||e.innerText||e.getAttribute('name')||'';
-             return {label:label.trim().replace(/\s+/g,' ').slice(0,90),tag:e.tagName,cls:typeof e.className==='string'?e.className:'',id:e.id,action:e.dataset.a||'',selected:e.getAttribute('aria-pressed')||e.getAttribute('aria-selected')||e.getAttribute('aria-checked'),surface:e.closest('[role=dialog]')?.getAttribute('aria-label')||e.closest('main')?.className||'',box:[r.x,r.y,r.width,r.height].map(Math.round),visible:r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth,background:s.backgroundColor,border:[s.borderTopWidth,s.borderTopColor,s.borderTopStyle],radius:s.borderTopLeftRadius,padding:[s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft],font:s.fontSize,color:s.color,icon:ic?[Math.round(ic.width),Math.round(ic.height)]:null};
-            });
-           });
-           await fs.writeFile(path.join(dir,name+'.json'),JSON.stringify(snapshot,null,2));
-           await page.screenshot({path:path.join(dir,name+'.png'),timeout:15000});
-           console.log('VISUAL INVENTORY',name,snapshot.length,'controls');
-          };
-          
-          const previewCss = "/* Preview only: same existing tonal roles, not a new palette. */\n.owner-profile .profile-edit-link,.analysis-screen .analysis-bracket{\n  background:var(--ec-tonal-control);border-color:transparent;border-radius:var(--ec-control-radius);box-shadow:none;\n}\n.owner-profile .profile-edit-link:active,.analysis-screen .analysis-bracket:active{background:var(--ec-tonal-control-active)}\n.sheet.exact-printing-picker:has(#pkprev) :is(.pk-filter > button,#pkprev .fin > button),\n.sheet.exact-printing-picker:has(#pkprev) .pk-foot > button[data-a=closesheet],\n.sheet.exact-printing-picker #pkprev .tcgi,.viewer .tcgi{\n  background:var(--ec-tonal-control);border-color:transparent;border-radius:var(--ec-control-radius);box-shadow:none;color:var(--text)\n}\n.sheet.exact-printing-picker:has(#pkprev) :is(.pk-filter > button[aria-pressed=true],#pkprev .fin > button[aria-checked=true]){\n  background:var(--ec-tonal-control-active);border-color:transparent;\n}\n.sheet.exact-printing-picker:has(#pkprev) :is(.pk-filter > button,#pkprev .fin > button,.pk-foot > button[data-a=closesheet],#pkprev .tcgi):active,.viewer .tcgi:active{background:var(--ec-tonal-control-active)}\n.notification-sheet .sheet-chrome,.notification-sheet .notify-row{border-bottom-color:transparent}\n.notification-sheet .notify-actions{width:fit-content;max-width:100%;padding:2px;gap:2px;background:var(--ec-tonal-control);border-radius:var(--ec-control-radius);border-color:transparent}\n.notification-sheet .notify-actions>button{border:0;border-radius:9px;min-height:44px;padding-inline:12px;font-size:var(--ec-type-secondary);color:var(--text)}\n.notification-sheet .notify-actions>button[aria-pressed=true]{background:var(--ec-tonal-control-active);color:var(--text)}\n:is(.owner-profile .profile-edit-link,.analysis-screen .analysis-bracket,.sheet.exact-printing-picker .pk-foot > button[data-a=closesheet],.viewer .tcgi):focus-visible{outline:2px solid var(--ec-input-focus);outline-offset:-2px}\n@media(hover:hover){\n :is(.owner-profile .profile-edit-link,.analysis-screen .analysis-bracket,.viewer .tcgi,.sheet.exact-printing-picker .pk-foot > button[data-a=closesheet],.sheet.exact-printing-picker #pkprev .tcgi,.notification-sheet .notify-actions>button):hover{background:var(--ec-tonal-control-active)}\n}\n";
-          module.exports={capture,preview:async function(page,label,controls,protectedSelectors=[]){
-           const observe=()=>page.evaluate(({controls,protectedSelectors})=>{
-            const snapshot=(sel)=>[...document.querySelectorAll(sel)].map(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect(),im=e.matches("img")?e:e.querySelector("img");return {w:r.width,h:r.height,x:r.x,y:r.y,bg:s.backgroundColor,edge:s.borderTopColor,stroke:s.borderTopWidth,radius:s.borderTopLeftRadius,src:im?.getAttribute("src"),pressed:e.getAttribute("aria-pressed"),checked:e.getAttribute("aria-checked"),text:e.textContent.trim().slice(0,80)}});
-            const probe=document.createElement("span");probe.style.cssText="position:absolute;visibility:hidden;background:var(--ec-tonal-control)";document.body.append(probe);const neutral=getComputedStyle(probe).backgroundColor;probe.style.background="var(--ec-tonal-control-active)";const active=getComputedStyle(probe).backgroundColor;probe.remove();
-            return {rows:controls.map(c=>[c,snapshot(c)]),kept:protectedSelectors.map(x=>[x,snapshot(x)]),neutral,active}
-           },{controls,protectedSelectors});
-           const before=await observe();await capture(page,label+"-before");await page.addStyleTag({content:previewCss});
-           await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
-           const after=await observe();await capture(page,label+"-after");
-           const assert=require("node:assert/strict");
-           assert(before.rows.every(([s,rows])=>rows.length>0),JSON.stringify(before.rows));
-           for(const [sel,rows] of after.rows){
-            const old=before.rows.find(x=>x[0]===sel)[1];
-            assert.equal(rows.length,old.length);
-            for(let i=0;i<rows.length;i++){
-              const q=rows[i],p=old[i],selected=q.pressed==="true"||q.checked==="true";
-              assert(q.bg===(selected?after.active:sel.includes("notify-actions>button")?"rgba(0, 0, 0, 0)":after.neutral),JSON.stringify({sel,q,selected,after:after.neutral,active:after.active}));
-              assert(q.stroke==="0px"||q.edge==="rgba(0, 0, 0, 0)",JSON.stringify({sel,q}));
-              assert(q.w>=44&&q.h>=44,JSON.stringify({sel,q}));
-              assert(q.text===p.text&&q.src===p.src&&q.pressed===p.pressed&&q.checked===p.checked,JSON.stringify({sel,p,q}));
-            }
-           }
-           for(const [sel,rows] of after.kept){
-            const prior=before.kept.find(x=>x[0]===sel)[1];
-            assert.deepEqual(rows.map(r=>[r.w,r.h,r.src,r.text,r.bg,r.edge,r.radius]),prior.map(r=>[r.w,r.h,r.src,r.text,r.bg,r.edge,r.radius]),sel);
-           }
-           console.log("PREVIEW invariant",label,JSON.stringify({before:before.rows,after:after.rows}));
-          }};
-          JS
-          python3 - <<'PY'
-          from pathlib import Path
-          import os
-          name=os.environ['SURFACE']
-          tests={
-          'analysis':('analysis-composition-polish.browser.cjs',[
-           ('await grid.waitFor();','await grid.waitFor();await page.locator(".analysis-bracket").scrollIntoViewIfNeeded();await preview(page,"analysis-bracket",[".analysis-bracket"],[".analysis-bracket-number",".analysis-metric"]);')
-           ]),
-          'printing':('printing-picker-visual.browser.cjs',[
-           ('border:s.borderTopColor,svg:','border:s.borderTopWidth,radius:s.borderTopLeftRadius,svg:'),
-           ("background:'rgba(0, 0, 0, 0)',ink:'rgb(243, 239, 231)',border:'rgba(0, 0, 0, 0)',svg:17","background:'rgba(25, 28, 31, 0.82)',ink:'rgb(243, 239, 231)',border:'0px',radius:'50%',svg:18"),
-           ('const selectedStyle=await preview.getByRole','await visualPreview(p,"printing-choices",[".exact-printing-picker #pkprev .fin>button",".exact-printing-picker .pk-filter>button",".exact-printing-picker #pkprev .tcgi",".exact-printing-picker .pk-foot>button[data-a=closesheet]"],[".exact-printing-picker #pkgrid button",".exact-printing-picker #pkgrid img",".exact-printing-picker .pk-current"]);const selectedStyle=await preview.getByRole')
-           ]),
-          'owner':('owner-profile-layout.browser.cjs',[
-           ('await main.getByText("@test_owner",{exact:true}).waitFor();','await main.getByText("@test_owner",{exact:true}).waitFor();await preview(page,"owner-edit",[".owner-profile .profile-edit-link"],[".owner-profile .profile-banner img",".owner-profile .profile-portrait"]);')
-           ]),
-          'notifications':('notifications-center.browser.cjs',[
-           ("assert(pixels.size>1,'animated shared avatar renders multiple frames');","assert(pixels.size>1,'animated shared avatar renders multiple frames');await preview(page,'notification-filters',['.notification-sheet .notify-actions>button'],['.notify-row-icon','.notify-unread-label']);")
-           ]),
-          'quick':('card-quick-sheet.browser.cjs',[
-           ('assert.equal(geom.closeBg,"rgba(0, 0, 0, 0)");','assert.equal(geom.closeBg,"rgba(25, 28, 31, 0.82)");'),
-           ('if(process.env.EVERCRAFT_QUICK_SHOTS)await page.screenshot','await capture(page,"card-quick-sheet");if(process.env.EVERCRAFT_QUICK_SHOTS)await page.screenshot'),
-           ('await picker.waitFor();','await picker.waitFor();await capture(page,"quick-printing-sheet");')
-           ]),
-          'profile':('profile-settings-interaction.browser.cjs',[
-           ('const closed=await localDenyProxy();','const closed=await localDenyProxy(host.base);'),
-           ('const proxy={...closed.proxy,bypass:"127.0.0.1,localhost"};','const proxy=closed.proxy;'),
-           ('await privateSwitch.waitFor();','await privateSwitch.waitFor();await capture(page,"profile-settings");'),
-           ('await page.getByRole("dialog",{name:"Banner",exact:true}).waitFor();','await page.getByRole("dialog",{name:"Banner",exact:true}).waitFor();await page.waitForTimeout(300);await capture(page,"profile-banner-sheet");'),
-           ('assert((await bio.boundingBox()).height>collapsed);','await page.waitForFunction(h=>document.querySelector("#pfbio").getBoundingClientRect().height>h,collapsed,{timeout:1200});assert((await bio.boundingBox()).height>collapsed);'),
-           ('await page.getByRole("dialog",{name:"Discard profile edits?"}).waitFor();','await page.getByRole("dialog",{name:"Discard profile edits?"}).waitFor();await page.waitForTimeout(300);await capture(page,"profile-discard");'),
-           ('await page.getByRole("dialog",{name:"Make your profile discoverable?"}).waitFor();','await page.getByRole("dialog",{name:"Make your profile discoverable?"}).waitFor();await page.waitForTimeout(300);await capture(page,"profile-privacy-confirm");')
-           ]),
-          'upgrades':('upgrades-workspace.browser.cjs',[
-           ('await cards.first().waitFor();','await up.waitFor();await capture(page,"upgrade-empty-or-populated");for(const [button,title] of [["#upgoal","Upgrade focus"],["#upbudget","Card budget"]]){if(await up.locator(button).isVisible()){await up.locator(button).click();const sheet=page.getByRole("dialog",{name:title});await sheet.waitFor();await capture(page,title.toLowerCase().replace(/ /g,"-"));await page.keyboard.press("Escape");await sheet.waitFor({state:"detached"});}}await cards.first().waitFor();')
-           ])}
-          file,replacements=tests[name]
-          p=Path('tests')/file
-          s=p.read_text()
-          for old,new in replacements:
-           assert old in s, old
-           s=s.replace(old,new,1)
-          binding="const {capture,preview:visualPreview}=require('./support/visual-preview-qa.cjs');" if name=='printing' else "const {capture,preview}=require('./support/visual-preview-qa.cjs');"
-          p.write_text(binding+"\n"+s)
-          print(p)
-          PY
-          case "$SURFACE" in
-            analysis) f=analysis-composition-polish;;
-            printing) f=printing-picker-visual;;
-            owner) f=owner-profile-layout;;
-            profile) f=profile-settings-interaction;;
-            notifications) f=notifications-center;;
-            quick) f=card-quick-sheet;;
-            upgrades) f=upgrades-workspace;;
-          esac
-          timeout -k 10s 420s node "tests/$f.browser.cjs" "$EVERCRAFT_QA_ENGINE"
+          mkdir -p "$RUNNER_TEMP/live-shots"
+          export EC_RELEASE_SHOTS="$RUNNER_TEMP/live-shots"
+          timeout -k 10s 170s node tests/shared-release-live.qa.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: inventory-${{ matrix.surface }}-${{ matrix.engine }}
-          path: ${{ runner.temp }}/deep-inventory
+          name: live-${{ matrix.engine }}-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/live-shots
           if-no-files-found: warn
