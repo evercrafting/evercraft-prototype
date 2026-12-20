@@ -154,9 +154,10 @@ async function verify(base,engine,width){
     await page.locator(".scratch-builder").getByRole("button",{name:"Close",exact:true}).tap();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
     if(process.env.EVERCRAFT_COMMANDER_SHOTS)await page.screenshot({path:process.env.EVERCRAFT_COMMANDER_SHOTS+"/"+engine.name()+"-"+width+".png"});
-    await page.getByRole("navigation",{name:"Discovery mode"}).getByRole("link",{name:"Cards",exact:true}).tap();
+    await page.locator("#capnav a[href=\"#/cards\"]").tap();
     await page.getByRole("searchbox",{name:"Find your next card"}).waitFor();
-    await page.getByRole("navigation",{name:"Discovery mode"}).getByRole("link",{name:"Commanders",exact:true}).tap();
+    await page.getByRole("button",{name:"Explore",exact:true}).tap();
+    await page.getByRole("link",{name:"Commander Discovery",exact:true}).tap();
     await search.waitFor();
     // A discovery mode switch is ephemeral; restore meaningful routes in the route-visits suite.
     await search.fill("Test");
