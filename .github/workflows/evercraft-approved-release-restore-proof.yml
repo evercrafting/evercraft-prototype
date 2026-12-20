@@ -1,0 +1,103 @@
+# Read-only approved reference, currently published source, and restoration candidate.
+name: EverCraft approved New Releases restoration proof
+on:
+  push:
+    branches: [pipeline/evercraft-approved-release-restore-e15fff18]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e15fff184748b1c27d8f2eec47f8d637c6908186
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 1fba452a1f25ff4d6e9f6fc7fe422802e679768d
+          path: approved
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 4ff0ab30f9c103bcdde6a9a7f0ff5bbe3ce9dc96
+          path: before
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify source snapshots
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD^{tree})" = "6c2c2c9968355eb4ad81f5fb0894c1ef0e37eb33"
+          test "$(git -C approved rev-parse HEAD)" = "1fba452a1f25ff4d6e9f6fc7fe422802e679768d"
+          test "$(git -C before rev-parse HEAD)" = "4ff0ab30f9c103bcdde6a9a7f0ff5bbe3ce9dc96"
+          cd candidate
+          node scripts/update-shell-integrity.cjs --check
+          node --check tests/new-releases-responsive.browser.cjs
+      - name: Install pinned browser
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund playwright@1.56.1 pngjs@7.0.0
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Compare approved original, deployed restyle, restoration candidate
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/browser/node_modules/playwright"
+          out="$RUNNER_TEMP/restore"; mkdir -p "$out"/{approved,before,candidate}
+          cp candidate/tests/new-releases-responsive.browser.cjs approved/tests/
+          cp candidate/tests/new-releases-responsive.browser.cjs before/tests/
+          for profile in 320 390 820 1280 installed; do
+            export EVERCRAFT_NAV_INSTALLED=0 EVERCRAFT_QA_WIDTH="$profile"
+            if [ "$profile" = installed ]; then export EVERCRAFT_NAV_INSTALLED=1 EVERCRAFT_QA_WIDTH=390; fi
+            for variant in approved before candidate; do
+              export EVERCRAFT_RELEASE_RESPONSIVE_SCREEN="$out/$variant/$profile"
+              export EVERCRAFT_RELEASE_RECORD="$out/$variant/$profile.json"
+              unset EVERCRAFT_RELEASE_REFERENCE
+              if [ "$variant" = candidate ]; then export EVERCRAFT_RELEASE_REFERENCE="$out/approved/$profile.json"; fi
+              (cd "$variant" && node tests/new-releases-responsive.browser.cjs)
+            done
+          done
+          test -z "$(git -C candidate status --porcelain)"
+      - name: Existing route and overlay regression
+        if: always()
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/browser/node_modules/playwright"
+          cd candidate
+          node tests/route-visits.browser.cjs
+      - name: Exact New Releases visit search and Back Forward
+        if: always()
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/browser/node_modules/playwright"
+          cd candidate
+          node tests/release-search-route-context.browser.cjs
+      - name: Real local service worker upgrade and rollback
+        if: ${{ always() && matrix.engine == 'chromium' }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/browser/node_modules/playwright"
+          export EVERCRAFT_PREVIOUS_BUILD="$PWD/before"
+          cd candidate
+          node tests/route-visits-install.browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: approved-release-restore-${{ matrix.engine }}
+          path: ${{ runner.temp }}/restore
+          if-no-files-found: ignore
+          retention-days: 3
