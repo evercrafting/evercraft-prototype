@@ -16,19 +16,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: dc85e4e8661b1db04cf3ff8030e1861a679099d6
+          ref: ff32b3cf55810f38a24ada4922c118fdfeb50217
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Verify exact candidate
         run: |
-          test "$(git rev-parse HEAD)" = "dc85e4e8661b1db04cf3ff8030e1861a679099d6"
-          test "$(git rev-parse HEAD^{tree})" = "880aa68ee8a40552d6b58e3c70a533dca696f53f"
+          test "$(git rev-parse HEAD)" = "ff32b3cf55810f38a24ada4922c118fdfeb50217"
+          test "$(git rev-parse HEAD^{tree})" = "8069fc15e7dfc35368b0f1c32bf8907e5b8ff16b"
           test -z "$(git status --porcelain)"
           node scripts/update-shell-integrity.cjs --check
           node --check app.js
-          node --test tests/discovery-worlds.test.cjs tests/commander-discovery.test.cjs tests/directory-discovery-search.test.cjs tests/directory-currency.test.cjs tests/directory-recommendation-state.test.cjs tests/directory-new-reveal.test.cjs tests/shell-assets.test.cjs tests/sw-security.cjs
+          node --test tests/deck-readiness-disclosure.test.cjs tests/discovery-worlds.test.cjs tests/commander-discovery.test.cjs tests/directory-discovery-search.test.cjs tests/directory-currency.test.cjs tests/directory-recommendation-state.test.cjs tests/directory-new-reveal.test.cjs tests/shell-assets.test.cjs tests/sw-security.cjs
       - name: Install pinned browser
         env:
           ENGINE: ${{ matrix.engine }}
