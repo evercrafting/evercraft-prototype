@@ -36,10 +36,10 @@ const foundations=deck("foundations",gisa,{...pr(fdc,"fdc","6","Miguel Mercado")
 const secretDeck=deck("secret-cover","kaalia-of-the-vast",pr(secret,"sld","1563","Abigail Larson"),Date.now()-17000);
 const crossoverDeck=deck("crossover-cover","adeline-resplendent-cathar",pr(fca,"fca","1","Existing exact printing"),Date.now()-18000);
 const wrongFace=deck("wrongface",gisa,{...pr(id,"c14","23","Karla Ortiz"),art:approved.replace("/front/","/back/")},Date.now()-5000);
-const heldBrimaz="f54eb705-6326-4bac-bf0e-68d42db7a270",heldBrimazBlight="f0d31ae7-8580-402a-a917-3d626a9e1f49",heldAntiVenom="560384fe-7be0-4b93-a515-2fe687ab2492";
+const heldBrimaz="f54eb705-6326-4bac-bf0e-68d42db7a270",reviewedBrimazBlight="f0d31ae7-8580-402a-a917-3d626a9e1f49",heldAntiVenom="560384fe-7be0-4b93-a515-2fe687ab2492";
 const namedHeld={
  "brimaz":deck("brimaz","brimaz-king-of-oreskos",pr(heldBrimaz,"bng","5","Peter Mohrbacher"),Date.now()-25000),
- "brimaz-blight":deck("brimaz-blight","brimaz-blight-of-oreskos",pr(heldBrimazBlight,"moc","2","Uriah Voth"),Date.now()-26000),
+ "brimaz-blight":deck("brimaz-blight","brimaz-blight-of-oreskos",pr(reviewedBrimazBlight,"moc","2","Uriah Voth"),Date.now()-26000),
  "anti-venom":deck("anti-venom","anti-venom-horrifying-healer",pr(heldAntiVenom,"spm","1","Néstor Ossandón Leal"),Date.now()-27000)
 };
 crossoverDeck.name="Hero of the Light";
@@ -82,7 +82,7 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
    }
    if(url.hostname!=="cards.scryfall.io")return r.abort();
    seen.push(url.href);
-   if([crossover,wrong,fca,secret,heldBrimaz,heldBrimazBlight,heldAntiVenom].some(blocked=>url.pathname.includes(blocked))&&/\/art(?:_crop)?\//.test(url.pathname)){
+   if([crossover,wrong,fca,secret,heldBrimaz,heldAntiVenom].some(blocked=>url.pathname.includes(blocked))&&/\/art(?:_crop)?\//.test(url.pathname)){
     console.error("UNREVIEWED_PATH",url.pathname,r.request().frame().url());
    }
    const providerDir=process.env.EC_ART_PROVIDER_DIR;
@@ -151,16 +151,16 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
   await paintedFallback(p.locator("#dt-held .deck-artwork-backdrop"),crossover);
   assert.equal(await p.locator("#dt-unreviewed img[data-deck-decoration]").count(),0);
   assert.equal(await p.locator("#dt-unreviewed [data-commander-rights]").count(),0);
-  for(const key of ["unreviewed","secret-cover","crossover-cover","held","brimaz","brimaz-blight","anti-venom"]){
+  for(const key of ["unreviewed","secret-cover","crossover-cover","held","brimaz","anti-venom"]){
    const tile=p.locator("#dt-"+key);
    await tile.scrollIntoViewIfNeeded();
-   const expected={"unreviewed":wrong,"secret-cover":secret,"crossover-cover":fca,held:crossover,brimaz:heldBrimaz,"brimaz-blight":heldBrimazBlight,"anti-venom":heldAntiVenom};
+   const expected={"unreviewed":wrong,"secret-cover":secret,"crossover-cover":fca,held:crossover,brimaz:heldBrimaz,"anti-venom":heldAntiVenom};
    await paintedFallback(tile.locator(".deck-artwork-backdrop"),expected[key]);
    await tile.getByText("Selected printing · full card",{exact:true}).waitFor();
    assert.equal(await tile.locator("[data-commander-rights]").count(),0);
   }
   for(const [key,source,artist] of [["same-gisa",approved,"Karla Ortiz"],["same-kaalia",safeKaalia,"Michael Komarck"],
-    ["same-giada",approvedWebp(giada),"Eric Deschamps"],["same-skithiryx",approvedWebp(skithiryx),"Kekai Kotaki"]]){
+    ["same-giada",approvedWebp(giada),"Eric Deschamps"],["same-skithiryx",approvedWebp(skithiryx),"Kekai Kotaki"],["brimaz-blight",approvedWebp(reviewedBrimazBlight),"Uriah Voth"]]){
    const tile=p.locator("#dt-"+key),cover=tile.locator("img[data-deck-decoration]");
    await tile.scrollIntoViewIfNeeded();
    assert.equal(await cover.getAttribute("src"),source);
@@ -272,7 +272,7 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
   assert.deepEqual(stored.foundations.pr,foundations.pr);
   assert.deepEqual(stored["secret-cover"].pr,secretDeck.pr);
   assert.deepEqual(stored["crossover-cover"].pr,crossoverDeck.pr);
-  for(const blocked of [crossover,wrong,fca,secret,heldBrimaz,heldBrimazBlight,heldAntiVenom]){const unexpected=seen.filter(src=>src.includes(blocked)&&/\/art(?:_crop)?\//.test(src));assert.deepEqual(unexpected,[],"Unreviewed decorative requests");}
+  for(const blocked of [crossover,wrong,fca,secret,heldBrimaz,heldAntiVenom]){const unexpected=seen.filter(src=>src.includes(blocked)&&/\/art(?:_crop)?\//.test(src));assert.deepEqual(unexpected,[],"Unreviewed decorative requests");}
   await goto("decks");
   await p.getByRole("button",{name:"New Deck"}).tap();
   await p.getByRole("button",{name:/Build from scratch/}).tap();
