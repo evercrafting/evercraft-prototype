@@ -7,6 +7,13 @@
 
 
 
+
+## EverCraft 2.0 Social — live exact username discovery (#686 candidate)
+
+- Independent slice from current Home/Library/Status/New Releases/Cards shell: debounced verified exact username matching while typing, explicit QR/code/link lookup, abort and stale-generation protection, no duplicate submit, no automatic friend request. The current protected contract does not provide privacy-reviewed prefix discovery. Preserve existing request and status behavior; no Worker, schema or feature-gate change.
+- Existing conversation hub and voice work remains in #386; carry discovery and current released presence into that candidate. Shared pins/text edits remain paired with existing guarded service candidate; do not enable without protected paired acceptance.
+- Exact #685 and #687-based candidates passed local 24/24 and hosted iPhone 13/Pixel 7 Chromium journeys (50596560061, 50596957790). Main advanced during release gate evaluation; current #691 shared shell retains Cards, Commander Discovery, Explore and Forge. Exact candidate/rollback and authenticated live verification remain pending; no physical/production acceptance claimed.
+
 ## EverCraft 2.0 — Forge and cinematic Explore (candidate)
 
 - Cards / Commander Discovery #689 LIVE 3ee00823, protected gate 50597239566, production 50597397341, both ordinary origins live browser proof 50597570093 PASS. Distinct discovery workspaces; original canonical routes, curated content and artwork.
