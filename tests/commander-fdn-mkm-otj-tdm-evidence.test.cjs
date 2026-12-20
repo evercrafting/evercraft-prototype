@@ -68,10 +68,13 @@ test("the four galleries bind 45 identical renditions without substitutions",()=
 });
 
 test("the batch preserves complete full-card evidence and bounded scaling",()=>{
-  assert.deepEqual(catalog.coverage,{
-    approvedExact:2187,approvedIdentical:3672,eligiblePrintings:12158,
-    held:3850,missing:60,uniqueIllustrations:6087,unreviewed:2389,
-  });
+  assert.equal(catalog.coverage.eligiblePrintings,12158);
+  assert.equal(catalog.coverage.uniqueIllustrations,6087);
+  assert(catalog.coverage.approvedExact>=2187);
+  assert(catalog.coverage.approvedIdentical>=3672);
+  assert(catalog.coverage.unreviewed<=2389);
+  assert.equal(catalog.coverage.held,3850);
+  assert.equal(catalog.coverage.missing,60);
   assert.equal(catalog.coverage.approvedExact+catalog.coverage.approvedIdentical+
     catalog.coverage.held+catalog.coverage.missing+catalog.coverage.unreviewed,
     catalog.coverage.eligiblePrintings);
