@@ -66,7 +66,7 @@ const cards=[row(11,"Aether Test Artifact"),row(12,"Aether Draft Artifact"),row(
   // Leave fixture edits unsaved; test diagnostics on independent page.
   await page.goto(host.base+"#/settings/about");
   await page.getByText("Version 5.0",{exact:true}).waitFor();
-  assert.match(await page.locator(".settings-build-label").textContent(),/^Build [a-f0-9]{8} · Dec 20, 2026$/);
+  assert.match(await page.locator(".settings-build-label").textContent(),/^Build [a-f0-9]{8} · Dec\s20,\s2026$/);
   await page.getByRole("button",{name:"Copy Diagnostics"}).tap();
   await page.waitForFunction(()=>window.qaClipboard?.includes("Active worker:"));
   const report=await page.evaluate(()=>window.qaClipboard);

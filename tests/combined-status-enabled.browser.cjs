@@ -128,7 +128,9 @@ async function verify(device,engine,options){
  async function checkHeader(value){
    await headerMark.waitFor();
    await page.waitForFunction(v=>document.querySelector('.bar [data-ec-header-presence]')?.dataset.state===v,value);
-   const glyph=await shape(headerMark);assert.equal(glyph.width,12);assert.equal(glyph.height,12);assert.notEqual(glyph.mask,'none');
+   const glyph=await shape(headerMark);assert.equal(glyph.width,10.5);assert.equal(glyph.height,10.5);assert.notEqual(glyph.mask,'none');
+   const separator=await headerMark.evaluate(g=>{const st=getComputedStyle(g);return {paint:st.backgroundColor,shadow:st.boxShadow,bar:getComputedStyle(g.closest('.bar')).getPropertyValue('--bg').trim()};});
+   assert(separator.shadow.includes('1.25px')&&separator.paint!=='rgba(0, 0, 0, 0)'&&separator.bar,'thin nontransparent separator');
    const h=await header.evaluate(link=>{
      const a=link.querySelector('.nav-avatar').getBoundingClientRect(),r=link.getBoundingClientRect(),g=link.querySelector('[data-ec-header-presence]').getBoundingClientRect();
      const hit=document.elementFromPoint(g.x+g.width/2,g.y+g.height/2);
@@ -158,8 +160,14 @@ async function verify(device,engine,options){
    const icons=await Promise.all(await choices.locator('.ec-presence-symbol').all().then(xs=>xs.map(shape)));
    assert(icons.every(i=>i.width===18&&i.height===18&&i.mask!=='none'),'menu icons have equal geometry and painted masks');
    assert.equal(new Set(icons.map(i=>i.mask)).size,4,'distinct icon shapes');
-   const positions=await choices.evaluateAll(rows=>rows.map(r=>({x:r.firstElementChild.getBoundingClientRect().x,h:r.getBoundingClientRect().height})));
-   assert(positions.every(p=>p.x===positions[0].x&&p.h>=44),'aligned selection targets');
+   const positions=await choices.evaluateAll(rows=>rows.map(r=>{
+     const box=r.getBoundingClientRect(),icon=r.firstElementChild.getBoundingClientRect(),check=r.lastElementChild,cs=getComputedStyle(check),st=getComputedStyle(r);
+     return {x:icon.x,h:box.height,center:Math.abs((icon.y+icon.height/2)-(box.y+box.height/2)),selected:r.getAttribute('aria-pressed')==='true',check:cs.visibility,checkWidth:check.getBoundingClientRect().width,paint:st.backgroundColor,border:st.borderTopColor,overflow:r.scrollWidth>r.clientWidth+1};
+   }));
+   assert(positions.every(p=>p.x===positions[0].x&&p.h>=48&&p.center<=1&&p.checkWidth===16&&!p.overflow),'aligned compact selection rows with accessible targets');
+   const selected=positions.filter(p=>p.selected);
+   assert.equal(selected.length,1,'exactly one confirmed selection');
+   assert(selected[0].check==='visible'&&positions.filter(p=>!p.selected).every(p=>p.check==='hidden'&&p.paint!==selected[0].paint),'single quiet selected surface and check');
    await page.getByRole('button',{name:label,exact:true}).tap();
    await sheet.waitFor({state:'hidden'});
    await page.waitForFunction(v=>document.querySelector('[data-ec-presence-trigger]')?.dataset.state===v,value);
@@ -236,12 +244,29 @@ async function verify(device,engine,options){
  peerMode='dnd';change();await checkPeer(social,'dnd');
  peerMode=null;change();await social.locator('.ec-peer-presence').waitFor({state:'hidden'});
  peerMode='online';change();await state(social,'online').first().waitFor();
+ // The friend's full Social profile is a separate existing avatar surface.
+ await social.getByRole('button',{name:'Rowan Gale',exact:true}).tap();
+ const peerProfile=social.locator('.social-profile');
+ await peerProfile.waitFor();await checkPeer(peerProfile,'online');
+ for(const v of ['idle','dnd','online']){peerMode=v;change();await checkPeer(peerProfile,v);}
+ peerMode=null;change();await peerProfile.locator('.ec-peer-presence').waitFor({state:'hidden'});
+ peerMode='online';change();await checkPeer(peerProfile,'online');
+ await social.getByRole('button',{name:'Back to Evercraft'}).tap();
+ await social.waitFor({state:'hidden'});
+ // Opening Social from its original drawer restores that drawer on exit.
+ await page.locator('.drawer [data-staging-social="friends"]').tap();
+ await social.getByRole('button',{name:'Rowan Gale',exact:true}).waitFor();
  await social.locator('button[data-view="messages"]').tap();
  await social.locator('.social-conversation-row').filter({hasText:'Rowan Gale'}).waitFor();
- await checkPeer(social.locator('.social-conversation-row').filter({hasText:'Rowan Gale'}),'online');
- await social.locator('.social-conversation-row').filter({hasText:'Rowan Gale'}).tap();
+ const conversation=social.locator('.social-conversation-row').filter({hasText:'Rowan Gale'});
+ await checkPeer(conversation,'online');
+ for(const v of ['idle','dnd','online']){peerMode=v;change();await checkPeer(conversation,v);}
+ peerMode=null;change();await conversation.locator('.ec-peer-presence').waitFor({state:'hidden'});
+ peerMode='online';change();await checkPeer(conversation,'online');
+ await conversation.tap();
  await page.getByText('Authorized test message').waitFor();
  await checkPeer(social,'online');
+ for(const v of ['idle','dnd','online']){peerMode=v;change();await checkPeer(social,v);}
  peerMode='invisible';change();await social.locator('.ec-peer-presence').waitFor({state:'hidden'});
  assert.equal(await social.locator('.ec-peer-presence[data-state="invisible"]').count(),0);
  peerMode='online';await state(social,'online').first().waitFor();
@@ -268,6 +293,11 @@ async function verify(device,engine,options){
  const friend=roster.locator('p').filter({hasText:'Rowan Gale'}),nonfriend=roster.locator('p').filter({hasText:'Pending sender'});
  await state(friend,'online').waitFor();
  assert.equal(await nonfriend.locator('.ec-peer-presence').count(),0,'group membership is not presence permission');
+ for(const v of ['idle','dnd','online']){
+   peerMode=v;change();const mark=state(friend,v);await mark.waitFor();
+   const glyph=await shape(mark);assert.equal(glyph.width,12);assert.equal(glyph.height,12);assert.notEqual(glyph.mask,'none');
+   assert.equal(await nonfriend.locator('.ec-peer-presence').count(),0,'live group projection preserves permission');
+ }
  peerMode=null;change();await friend.locator('.ec-peer-presence').waitFor({state:'hidden'});
  peerMode='online';change();await state(friend,'online').waitFor();
  await page.getByRole('dialog',{name:'Conversation details',exact:true}).getByRole('button',{name:'Done',exact:true}).tap();

@@ -8107,7 +8107,7 @@ function decklistJumpCount(section,lands){
 }
 function decklistJumpButtons(sections){
   const lands=sections.includes("Land")?decklistLandStats():null;
-  return [...sections,"Tokens"].map(section=>'<button data-jump="'+o(section)+'">'+o(decklistSectionLabel(section))+
+  return [...sections,"Tokens"].map((section,index)=>'<button data-jump="'+o(section)+'" aria-current="'+String(index===0)+'"'+(index===0?' class="on"':"")+'>'+o(decklistSectionLabel(section))+
     ' <span class="n" data-cnt="'+o(section)+'">'+o(decklistJumpCount(section,lands))+'</span></button>').join("");
 }
 let decklistSelection=null;
@@ -8422,9 +8422,9 @@ function revealDecklistCategory(rail,active){
   rail.scrollTo({left:next,behavior:decklistScrollBehavior()});
 }
 function Ni(section){
-  if(qn.active===section)return;
   const rail=document.getElementById("jump");
   if(!rail)return;
+  if(qn.active===section&&rail.querySelector('[aria-current="true"]')?.dataset.jump===section)return;
   qn.active=section;
   const previous=rail.querySelector('[aria-current="true"]');
   const active=[...rail.querySelectorAll("button[data-jump]")].find(button=>button.dataset.jump===section);
@@ -8535,7 +8535,6 @@ function ha(){
   }
   const sections=document.getElementById("decklist-results")?.children;
   if(!main||!sections)return;
-  const rail=document.getElementById("decklist-jumpbar");
   const inset=main.getBoundingClientRect().top+8;
   // Tokens lives after the grouped cards, not inside decklist-results.
   // A short final section may stop below the sticky edge at the bottom.
