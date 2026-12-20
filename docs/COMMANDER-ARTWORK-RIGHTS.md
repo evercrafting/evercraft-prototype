@@ -699,3 +699,49 @@ intact full-card evidence remains 12,158/12,158. No rights expansion, synthetic
 artwork, crop alteration, source substitution or user-data changes. Candidate
 registry/catalog and pin integrity require normal protected acceptance and
 both-origin, ordinary-launch live verification in sequence after #740.
+
+### First-party product and Commander follow-up — Dec 20, 2026 CT
+
+Resume from the protected 6,117-printing KHM/J25 checkpoint. This independent
+batch audits the bounded official galleries for
+[Outlaws of Thunder Junction](https://magic.wizards.com/en/products/outlaws-of-thunder-junction/card-image-gallery),
+[Wilds of Eldraine](https://magic.wizards.com/en/products/wilds-of-eldraine/card-image-gallery),
+[Aetherdrift](https://magic.wizards.com/en/products/aetherdrift/card-image-gallery),
+[The Lost Caverns of Ixalan](https://magic.wizards.com/en/products/the-lost-caverns-of-ixalan/card-image-gallery),
+[Bloomburrow](https://magic.wizards.com/en/products/bloomburrow/card-image-gallery),
+[Duskmourn: House of Horror](https://magic.wizards.com/en/products/duskmourn-house-of-horror/card-image-gallery),
+[Modern Horizons 3](https://magic.wizards.com/en/products/modern-horizons-3/card-image-gallery)
+and [Edge of Eternities](https://magic.wizards.com/en/products/edge-of-eternities/card-image-gallery).
+The accepted lanes are OTC, WOC, DRC, DFT, LCI, BLB, DSK, MH3, EOE and EOC.
+Each set admits only its bounded product gallery and exact set filter; a shared
+media directory, product association, collector number or nearby treatment does
+not establish an unpictured printing.
+
+The audit examined 110 still-uncovered eligible English printings across 79
+distinct illustrations. It resolved 82 exact Wizards Contentful faces and
+admitted 62 distinct clean sources after exact entry, collector, printed front
+name, provider print, Oracle, front, illustration and artist checks: 9 OTC,
+7 WOC, 5 DRC, 3 DFT, 4 LCI, 6 BLB, 6 DSK, 7 MH3, 9 EOE and 6 EOC. Every official
+744×1039 face decoded and matched the exact provider full card; normalized
+full-card correlation was 0.996897–0.999818. Canonical and provider-stamped
+artwork bytes matched 62/62. Direct review found no card title, rules text,
+watermark, copyright overlay or unrelated image in any admitted crop.
+
+Twenty-eight ONC, BRC and DMC printings across 17 distinct illustrations have no
+collector/name-exact face in the bounded official product records. They remain
+exact full-card fallback. No parent-set image, repeated character, base treatment
+or nearby collector number is substituted for those printings.
+
+The 62 reviewed sources produce 47 further exact Oracle/front/illustration/
+artist links, bringing coverage to **6,226/12,158** (2,372 exact and 3,854
+identical). Held remains 3,850, missing identity/front evidence remains 60, and
+2,022 remain unreviewed. Exact intact full-card evidence remains complete for all
+12,158 eligible printings. The pretty registry is 3,136,657 bytes (2,639,689
+compact; 489,914 gzip) and the generated catalog is 1,948,601 bytes (743,756
+gzip), within the released 16,000-asset, 24 MiB decoded and 6 MiB encoded
+fail-closed envelope. The measured envelope, sequential digest verification,
+monotonic bindings and last-good cache controls remain the bounded scaling
+solution after the superseded 2 MiB registry ceiling. Artist-only cover captions
+retain same-interface full attribution; selected foil and intact full-card
+editor/viewer behavior remain unchanged. No third-party or crossover permission
+scope is expanded.
