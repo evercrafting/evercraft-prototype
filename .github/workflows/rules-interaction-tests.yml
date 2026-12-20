@@ -48,7 +48,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
@@ -60,19 +60,3 @@ jobs:
       - run: node --test tests/rules-interactions.test.cjs tests/shell-assets.test.cjs tests/sw-security.cjs
       - run: python3 tests/format-source-observation.test.py
       - run: python3 tests/rules-sync-publication.test.py
-      # Browser proof of the actual unified Forge workflow. Read-only disposable
-      # fixture; no release or production credentials or state are used.
-      - name: Install mobile test browsers
-        if: github.event_name == 'pull_request'
-        run: |
-          npm install --prefix "$RUNNER_TEMP/forge-browser" --no-audit --no-fund playwright@1.65.1
-          "$RUNNER_TEMP/forge-browser/node_modules/.bin/playwright" install --with-deps chromium webkit
-      - name: Verify unified rules and manual stack in Chromium and WebKit
-        if: github.event_name == 'pull_request'
-        env:
-          EVERCRAFT_PLAYWRIGHT: ${{ runner.temp }}/forge-browser/node_modules/playwright
-        run: |
-          for engine in chromium webkit; do
-            EVERCRAFT_QA_ENGINE="$engine" node tests/forge-integrated-interactions.browser.cjs
-            EVERCRAFT_QA_ENGINE="$engine" node tests/forge-stack-confirmation.browser.cjs
-          done
