@@ -35,10 +35,15 @@ jobs:
           const base=process.env.LIVE;
           const digest=b=>crypto.createHash("sha256").update(b).digest("hex");
           async function check(path,url){
-            const response=await fetch(new URL(url,base),{redirect:"follow"});
+            let response,bytes,actual; const expected=digest(fs.readFileSync(path));
+            for(let i=0;i<4;i++){
+              response=await fetch(new URL(url,base),{redirect:"follow"});
+              bytes=Buffer.from(await response.arrayBuffer());actual=digest(bytes);
+              if(response.status===200&&actual===expected)break;
+              console.log("Normal path retry",i+1,path,response.status,actual,response.headers.get("cf-cache-status"),"age",response.headers.get("age"));
+              if(i<3)await new Promise(r=>setTimeout(r,5000));
+            }
             assert.equal(response.status,200);
-            const bytes=Buffer.from(await response.arrayBuffer());
-            const actual=digest(bytes),expected=digest(fs.readFileSync(path));
             console.log(base,path,response.status,actual,expected,response.headers.get("cf-cache-status"));
             assert.equal(actual,expected,"Normal safe public path must serve the exact released bytes");
             return bytes.toString();
@@ -95,6 +100,13 @@ jobs:
           s=s.replace(a,b)
           a='const req=r.request(),cors='
           b='const request=r.request(),url=new URL(request.url()),live=new URL(host.base);if(request.method()==="GET"&&url.origin===live.origin&&url.pathname.startsWith(live.pathname)&&(url.pathname===live.pathname||/\\.(?:html|css|js|mjs|json|webmanifest|webp|png|jpg|svg|woff2|gif)$/i.test(url.pathname)))return r.continue();const req=request,cors='
+          assert a in s
+          s=s.replace(a,b)
+          # A real scroll input cancels the bounded return-scroll guard, as it
+          # does for an actual person. Do not simulate another native replay
+          # with a programmatic scrollTop assignment immediately after return.
+          a='  await last.scrollIntoViewIfNeeded();\n  await screen.evaluate(el=>el.scrollTop=el.scrollHeight);'
+          b='  await page.mouse.move(175,550);await page.mouse.wheel(0,18000);\n  await page.waitForFunction(()=>{const s=document.querySelector("main.decks-screen"),last=s.querySelector("#dlist .library-cover:last-of-type"),dock=document.querySelector("#dock .cap");return s.scrollTop>=s.scrollHeight-s.clientHeight-2&&last.getBoundingClientRect().bottom<=dock.getBoundingClientRect().top+1;},null,{timeout:8000});'
           assert a in s
           s=s.replace(a,b)
           Path("tests/.live-library-responsive.cjs").write_text(s)
