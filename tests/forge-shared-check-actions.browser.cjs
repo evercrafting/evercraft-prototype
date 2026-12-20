@@ -27,8 +27,9 @@ const cases=[
     const page=await ctx.newPage();page.setDefaultTimeout(15000);
     const errors=[];page.on("pageerror",e=>errors.push(e.message));
     await page.goto(host.base+"#/tools");
-    for(const [label,ask] of [["Ask a Rules Question",true],["Build the Stack",false]]){
-     await page.getByRole("link",{name:label}).click();
+    for(const [label,ask] of [["Rules & Interactions",true],["Record the stack manually",false]]){
+     if(!ask)await page.getByRole("link",{name:"Rules & Interactions",exact:true}).click();
+     await page.getByRole("link",{name:label,exact:true}).click();
      const rules=page.locator("#rule-interactions");
      await rules.waitFor();
      if(ask)await rules.getByText("Check a game situation",{exact:true}).click();
@@ -62,6 +63,7 @@ const cases=[
       await rules.getByText(prompt,{exact:true}).click();
      }
      assert.deepEqual(await stack(),original,"rules checks must not mutate the recorded stack");
+     if(!ask)await page.getByRole("link",{name:"Rules & Interactions",exact:true}).click();
      await page.getByRole("link",{name:"Forge",exact:true}).click();
     }
     assert.deepEqual(errors,[]);

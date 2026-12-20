@@ -42,8 +42,8 @@ const {localDenyProxy,stripNetworkHints}=require("./support/profile-deny-proxy.c
     assert.deepEqual(await background(),["hidden",true,true,0]);
     assert.equal(await page.locator(".dr-bg").evaluate(el=>getComputedStyle(el).backgroundColor),"rgba(16, 18, 20, 0.38)");
     const material=await drawer.evaluate(el=>({opacity:getComputedStyle(el).getPropertyValue("--ec-glass-opacity").trim(),
-      tint:getComputedStyle(el).getPropertyValue("--ec-glass-tint").trim(),position:getComputedStyle(el,"::before").position}));
-    assert.deepEqual(material,{opacity:"",tint:".70",position:"absolute"},"Use the original shared smoked-glass tint");
+      tint:getComputedStyle(el).getPropertyValue("--ec-glass-tint").trim(),position:getComputedStyle(el,"::before").position,paint:getComputedStyle(el,"::before").backgroundColor}));
+    assert.deepEqual(material,{opacity:".94",tint:".70",position:"absolute",paint:"rgba(16, 18, 20, 0.94)"},"Keep the shared smoke plane and established dense drawer tint for WebKit contrast");
     const scroller=drawer.locator(".dr-scroll");
     const rail=await scroller.evaluate(el=>({native:getComputedStyle(el).scrollbarWidth||null,
       webkit:getComputedStyle(el,"::-webkit-scrollbar").display}));
@@ -56,7 +56,7 @@ const {localDenyProxy,stripNetworkHints}=require("./support/profile-deny-proxy.c
     assert.deepEqual(parts,[0,0,0],"Logo and close own the fixed top row above the native scrollport");
     const sections=await drawer.locator(".dr-h").allTextContents();
     assert.deepEqual(sections,["Discover","Quick Actions","Resources","Account"]);
-    for(const label of ["Profile","New Releases","Social","New Deck","Import Deck","Ask a Rules Question","Tools",
+    for(const label of ["Profile","New Releases","Social","New Deck","Import Deck","Rules & Interactions","Tools",
       "Commander Brackets Guide","How EverCraft Score Works","Settings","Help & Feedback","Share EverCraft","Sign Out"]){
       assert.equal(await drawer.getByRole("link",{name:label,exact:true}).count()+
         await drawer.getByRole("button",{name:label,exact:true}).count(),1,label+" stays a single destination");

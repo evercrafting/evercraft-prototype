@@ -64,7 +64,7 @@ async function inspect(page,slug,title,width,save){
      if(sharedTypography)assert.deepEqual(result.typography,sharedTypography,"primary headings share size, family and weight");
      else sharedTypography=result.typography;
      console.log(width,route,JSON.stringify(result));
-     if(route==='tools')assert(result.tools.length===3&&result.tools.every(([name,weight,copy])=>
+     if(route==='tools')assert(result.tools.length===2&&result.tools.every(([name,weight,copy])=>
        parseFloat(name)>=16&&parseFloat(name)<=17&&Number(weight)===650&&parseFloat(copy)>=13&&parseFloat(copy)<=14),
        "All Tools tiles share the legible name and supporting copy roles");
      if(route==='home')assert(result.homeCredits,"The approved Home legal and credits footer remains reachable");
@@ -78,7 +78,7 @@ async function inspect(page,slug,title,width,save){
      }
    }
    if(width===390){
-     for(const tool of ['scan','ask','stack']){
+     for(const tool of ['scan','ask']){
        await page.locator('.tools-tile-'+tool).click();
        await page.locator('.tool-workspace-'+tool).waitFor();
        assert.equal(await page.locator('.primary-five-banner').count(),0);
