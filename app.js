@@ -3823,13 +3823,13 @@ async function loadCommanderArtworkBootstrap(){
   // compressed live Pages responses whose canonical bytes matched the pins. Sequential reads also
   // keep peak bootstrap memory inside one decoded envelope.
   const rawRegistry=await fetchCommanderArtworkPackage(
-    "data/commander-artwork-rights.json?v=commander-art-v1-18e5a1b26272d11106e087ae",
+    "data/commander-artwork-rights.json?v=commander-art-v1-65d6c82c7bf8dfbf6da9e93a",
     commanderArtworkAuthorityBase+"commander-artwork-rights.json",
-    "GOWhsmJy0REG4IeuWKfiuWcAym7zAtk3JX6NiC+irfM=");
+    "ZdbILHv4379tqek6V0tvcrvAJNBLv1fzDs0vec82WvM=");
   const rawBundle=await fetchCommanderArtworkPackage(
-    "data/commander-artwork.json?v=commander-art-v1-dfc530bfa723d49adbabea1d",
+    "data/commander-artwork.json?v=commander-art-v1-66032ad29c4c85cd9ae9da51",
     commanderArtworkAuthorityBase+"commander-artwork.json",
-    "38Uwv6cj1Jrbq+odJCeC5Qjmax+Sc9TDV5ggaSEnr6Q=");
+    "ZgMq0pxMhc2a6dpRKmVZZ/QYJAa515fVVi9feiFdryg=");
   const registry=validateCommanderArtworkRegistry(rawRegistry);
   const bundle=registry&&validateCommanderArtworkCatalog(rawBundle,registry,{bundled:true});
   if(!bundle)throw Error(registry?"Commander artwork catalog validation failed":"Commander artwork registry validation failed");
