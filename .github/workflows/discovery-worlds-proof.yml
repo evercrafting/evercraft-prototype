@@ -16,15 +16,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 732095d0e0bb2c453caa19d45805209b2e4d70a7
+          ref: 74f2e328970e2d39175cf573461edf8c4693d7db
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Exact candidate identity and shell
         run: |
-          test "$(git rev-parse HEAD)" = "732095d0e0bb2c453caa19d45805209b2e4d70a7"
-          test "$(git rev-parse HEAD^{tree})" = "9e82f5715460f7aa27e045e973ea38577db6267d"
+          test "$(git rev-parse HEAD)" = "74f2e328970e2d39175cf573461edf8c4693d7db"
+          test "$(git rev-parse HEAD^{tree})" = "ee0254b2402f901e308bb5ad26a2f61c147f7696"
           node scripts/update-shell-integrity.cjs --check
           node --check app.js
           node --test tests/discovery-worlds.test.cjs tests/commander-discovery.test.cjs tests/directory-discovery-search.test.cjs tests/shell-assets.test.cjs tests/sw-security.cjs
@@ -46,6 +46,12 @@ jobs:
           EVERCRAFT_QA_ENGINE="$ENGINE" node tests/commander-discovery.browser.cjs
           node tests/explore-navigation.browser.cjs "$ENGINE"
           test -z "$(git status --porcelain)"
+      - name: Verify exact reviewed artwork actually loads (real CDN, no substitution)
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/ec2-browser/node_modules/playwright"
+          EVERCRAFT_DISCOVERY_SHOTS="$RUNNER_TEMP/ec2-shots" node tests/commander-editorial-art.browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
