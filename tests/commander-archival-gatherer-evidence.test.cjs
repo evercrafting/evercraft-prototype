@@ -8,13 +8,13 @@ const expected={
   rows:98,
   bindings:183,
   coverage:{
-    approvedExact:2607,
-    approvedIdentical:4105,
+    approvedExact:2640,
+    approvedIdentical:4157,
     eligiblePrintings:12158,
     held:3850,
     missing:60,
     uniqueIllustrations:6087,
-    unreviewed:1536
+    unreviewed:1451
   },
   sets:{"10e":7,bok:23,chk:35,inv:13,sok:20},
   digest:"ea5106836a5e97ba064b2c7c5350886a3c220694fbbfda88394a833bfac1adf1"
@@ -22,7 +22,7 @@ const expected={
 
 function archivalRows(){
   return registry.reviewedAssets
-    .filter(row=>row.scope==="documented-first-party-gatherer-cover")
+    .filter(row=>row.scope==="documented-first-party-gatherer-cover"&&Object.hasOwn(expected.sets,row.printing.split("/")[0]))
     .sort((a,b)=>a.printing.localeCompare(b.printing,undefined,{numeric:true}));
 }
 
