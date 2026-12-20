@@ -132,6 +132,23 @@ const cards=[sol,counter,negate];
    assert.equal(await p.getByText("Choose the artwork on your card").count(),0);
    assert.equal(await p.locator("#rqq").count(),1);
    assert.equal(await p.locator("#fuin").count(),0);
+   // Reviewed direct card questions resolve a typed one-word card name,
+   // or an explicit ordinal in the scanned context, without a rulings call.
+   const beforeRulings=rulingReads;
+   await ask("Can the second card counter a triggered ability?");
+   await p.getByText("No — this card counters spells, not abilities",{exact:true}).waitFor();
+   assert.equal(rulingReads,beforeRulings);
+   while(await p.getByRole("button",{name:/^Remove /}).count())await p.getByRole("button",{name:/^Remove /}).first().click();
+   await ask("Can Negate counter a creature spell?");
+   await p.getByText("No — that spell type is not an eligible target",{exact:true}).waitFor();
+   assert.equal(await p.locator(".rchip-n").allTextContents().then(names=>names.join(",")),"Negate");
+   assert.equal(rulingReads,beforeRulings);
+   await ask("Can I block and sac it before damage?");
+   await p.getByText("Yes — after blockers, before damage",{exact:true}).waitFor();
+   assert.equal(rulingReads,beforeRulings);
+   await ask("Can I target my own creature with hexproof?");
+   await p.getByText("Yes — your own spells can target it",{exact:true}).waitFor();
+   assert.equal(rulingReads,beforeRulings);
    assert.equal(await p.locator("main").evaluate(el=>el.scrollWidth-el.clientWidth),0);
    assert.deepEqual(errors,[]);
    console.log(wk?"WebKit":"Chromium",width,"easy-mode-only route, automatic camera and photo context, natural response chain, exact Oracle counter condition, direct rules, retained saved stack and question PASS");
