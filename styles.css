@@ -3735,7 +3735,7 @@ input[type=search]::-webkit-search-decoration{display:none}
 /* One browse destination; preserve the shared search paint and header art. */
 .directory-discovery-modes{display:flex;gap:5px;margin:0 0 9px}
 .directory-discovery-modes a{flex:1;min-height:44px;display:grid;place-items:center}
-.commander-toolbar{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:4px;margin-bottom:12px}
+.commander-toolbar{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:start;gap:4px;margin-bottom:12px}
 .commander-toolbar>[data-commander-layout]{min-height:44px;display:grid;place-items:center}
 .commander-cards .directory-card{width:100%;color:var(--text)}
 .commander-cards small{color:var(--muted);overflow-wrap:anywhere}
@@ -6113,10 +6113,10 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
 }
 .decks-screen[data-library-layout] #dlist>.library-cover>.deck-tile-art>img[hidden]{display:none}
 .decks-screen[data-library-layout] #dlist>.library-cover>.dt-txt{
-  min-width:0;align-self:start;padding:0;margin:0;text-shadow:none;display:grid;gap:3px;z-index:auto;
+  min-width:0;align-self:start;padding:0;margin:0;text-shadow:none;display:grid;grid-template-columns:minmax(0,1fr);gap:3px;z-index:auto;
 }
 .decks-screen[data-library-layout] #dlist>.library-cover .library-tile-heading{
-  display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:4px;
+  display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:start;gap:4px;
 }
 .decks-screen[data-library-layout] #dlist>.library-cover>.dt-txt h2{
   margin:0;padding:0;font-size:17px;font-weight:680;line-height:1.2;letter-spacing:-.018em;
@@ -6147,7 +6147,7 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
   display:contents;
 }
 .decks-screen[data-library-layout] #dlist>.library-cover .dt-flags{
-  position:static;inset:auto;max-width:none;margin:0;display:flex;justify-content:flex-start;
+  position:static;inset:auto;max-width:none;margin:0;display:flex;justify-content:flex-start;grid-column:1;grid-row:auto;
   align-items:center;flex-wrap:wrap;gap:4px 8px;min-height:14px;color:var(--muted);font-size:10px;line-height:1.3;
 }
 .decks-screen[data-library-layout] #dlist>.library-cover .dt-flags .lo-tag{
