@@ -1,0 +1,78 @@
+# Read-only approved reference, currently published source, and restoration candidate.
+name: EverCraft approved Cards Commander restoration proof
+on:
+  push:
+    branches: [pipeline/evercraft-approved-directory-restore-c4f44f10]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c4f44f1003e175198dd53d3592403c3f76df46ed
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 00da538034b46aefc4083f2814101c394b537759
+          path: approved
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: b103b8bc8eeaed6ce282814bb0dd45b48b34d645
+          path: before
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify source snapshots
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD^{tree})" = "9a6b4f64f3221bc62fbb2f1798b6f23fa2d743dd"
+          test "$(git -C approved rev-parse HEAD)" = "00da538034b46aefc4083f2814101c394b537759"
+          test "$(git -C before rev-parse HEAD)" = "b103b8bc8eeaed6ce282814bb0dd45b48b34d645"
+          cd candidate
+          node scripts/update-shell-integrity.cjs --check
+          node --check tests/directory-responsive.browser.cjs
+      - name: Install pinned browser
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund playwright@1.56.1 pngjs@7.0.0
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Compare approved original, deployed restyle, restoration candidate
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/browser/node_modules/playwright"
+          out="$RUNNER_TEMP/restore"; mkdir -p "$out"/{approved,before,candidate}
+          cp candidate/tests/directory-responsive.browser.cjs approved/tests/
+          cp candidate/tests/directory-responsive.browser.cjs before/tests/
+          for profile in 320 390 820 1280 installed; do
+            export EVERCRAFT_NAV_INSTALLED=0 EVERCRAFT_QA_WIDTH="$profile"
+            if [ "$profile" = installed ]; then export EVERCRAFT_NAV_INSTALLED=1 EVERCRAFT_QA_WIDTH=390; fi
+            for variant in approved before candidate; do
+              export EVERCRAFT_DIRECTORY_VARIANT="$variant"
+              export EVERCRAFT_DIRECTORY_SCREEN="$out/$variant/$profile"
+              export EVERCRAFT_DIRECTORY_RECORD="$out/$variant/$profile.json"
+              unset EVERCRAFT_DIRECTORY_REFERENCE
+              if [ "$variant" = candidate ]; then export EVERCRAFT_DIRECTORY_REFERENCE="$out/approved/$profile.json"; fi
+              (cd "$variant" && node tests/directory-responsive.browser.cjs)
+            done
+          done
+          test -z "$(git -C candidate status --porcelain)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: approved-directory-restore-${{ matrix.engine }}
+          path: ${{ runner.temp }}/restore
+          if-no-files-found: ignore
+          retention-days: 3
