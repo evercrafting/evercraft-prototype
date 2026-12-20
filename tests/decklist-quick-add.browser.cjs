@@ -114,16 +114,18 @@ const cards=[row(11,"Aether Test Artifact"),row(12,"Aether Draft Artifact"),row(
   await page.getByRole("button",{name:"Back to decklist"}).tap();
   await page.getByRole("dialog",{name:"Add cards"}).waitFor({state:"detached"});
   // Leave fixture edits unsaved; test diagnostics on independent page.
-  await page.goto(host.base+"#/settings/about");
-  await page.getByText("Version 5.0",{exact:true}).waitFor();
-  assert.match(await page.locator(".settings-build-label").textContent(),/^Build [a-f0-9]{8} · Dec\s20,\s2026$/);
-  await page.getByRole("button",{name:"Copy Diagnostics"}).tap();
-  await page.waitForFunction(()=>window.qaClipboard?.includes("Active worker:"));
-  const report=await page.evaluate(()=>window.qaClipboard);
+  const diagnostics=await ctx.newPage();diagnostics.on("pageerror",e=>errors.push(e.message));
+  await diagnostics.goto(host.base+"#/settings/about");
+  await diagnostics.getByText("Version 5.0",{exact:true}).waitFor();
+  assert.match(await diagnostics.locator(".settings-build-label").textContent(),/^Build [a-f0-9]{8} · Dec\s20,\s2026$/);
+  await diagnostics.getByRole("button",{name:"Copy Diagnostics"}).tap();
+  await diagnostics.waitForFunction(()=>window.qaClipboard?.includes("Active worker:"));
+  const report=await diagnostics.evaluate(()=>window.qaClipboard);
   assert.match(report,/App build: .*diagnostics1/);assert.doesNotMatch(report,/Quick add QA|unrelated|Aether/);
-  await page.goto(host.base+"privacy.html");
-  assert(await page.locator(".legal-brand img[src*='-red.svg']").isVisible());
-  assert(await page.getByRole("heading",{name:"Legal & Credits"}).isVisible());
+  await diagnostics.goto(host.base+"privacy.html");
+  assert(await diagnostics.locator(".legal-brand img[src*='-red.svg']").isVisible());
+  assert(await diagnostics.getByRole("heading",{name:"Legal & Credits"}).isVisible());
+  await diagnostics.close();
   assert.deepEqual(errors,[]);
   console.log(engine,width,"inline search, preview, consecutive draft adds, duplicate/off-color/banned safeguards, filter alignment, nonsticky rail, advanced entry, diagnostics and privacy branding PASS");
   await ctx.close();

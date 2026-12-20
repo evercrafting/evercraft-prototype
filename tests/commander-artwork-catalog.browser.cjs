@@ -6,8 +6,10 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playw
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const {localDenyProxy,stripNetworkHints}=require("./support/profile-deny-proxy.cjs");
 const exactBootstrapBytes=fs.readFileSync(path.join(__dirname,"..","data","commander-artwork.json"));
+const exactRightsBytes=fs.readFileSync(path.join(__dirname,"..","data","commander-artwork-rights.json"));
 const bootstrap=JSON.parse(exactBootstrapBytes);
 const publisher="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/card-data/catalog/commander-artwork.json";
+const authority="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/40d1ad44f542ef1293b656727b9b6c3e7612e215/data/";
 const alias="44d7906e-8a89-4644-acb5-46fbe97ab39f",printing="bbd9aba4-6db6-417b-8515-5617f0acdc9b",gisa="ghoulcaller-gisa";
 const asset=bootstrap.assets[bootstrap.printings[alias]];
 assert(asset?.url.endsWith(printing+".jpg"),"the genuine Commander Masters test alias must identify the reviewed Ortiz illustration");
@@ -43,21 +45,31 @@ const routeJson=(route,data)=>route.fulfill({json:data,headers:{"Access-Control-
   const ctx=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],viewport:{width:390,height:844},serviceWorkers:"block",reducedMotion:"reduce"});
   await ctx.addInitScript(()=>Object.defineProperty(navigator,"standalone",{value:true}));
   // Production Pages crossed the old 4.5 s absolute deadline before its first
-  // byte once the bounded registry grew beyond 2 MiB. Exercise the real cold
-  // bootstrap delay while keeping both digest-pinned responses unchanged.
+  // byte once the bounded registry grew beyond 2 MiB. A retained older worker
+  // then rejected the newer catalog pin. Exercise both conditions: local shell
+  // reads wait beyond the retired deadline and fail, while the immutable
+  // authority supplies the same digest-pinned bytes.
   let delayedBootstrapRequests=0;
   await ctx.route(url=>url.origin===new URL(shell.base).origin&&
     /^\/data\/commander-artwork(?:-rights)?\.json$/.test(url.pathname),async route=>{
       delayedBootstrapRequests++;
       await new Promise(resolve=>setTimeout(resolve,5200));
-      await route.continue();
+      await route.abort("failed");
     });
   await useLocalLibrary(ctx,"Catalog Artwork QA",{decks:{[foilDeck.id]:foilDeck}});
   const seen=[];let remoteState="waiting",startRemote,allowRemote;
   const waiting=new Promise(r=>{startRemote=r}),release=new Promise(r=>{allowRemote=r});
-  let remoteCount=0;
+  let remoteCount=0,authorityCount=0;
   await ctx.route(u=>u.origin!==new URL(shell.base).origin,async r=>{
     const u=r.request().url();
+    if(u===authority+"commander-artwork-rights.json"){
+      authorityCount++;
+      return r.fulfill({body:exactRightsBytes,contentType:"application/json",headers:{"Access-Control-Allow-Origin":"*","Cache-Control":"no-store"}});
+    }
+    if(u===authority+"commander-artwork.json"){
+      authorityCount++;
+      return r.fulfill({body:priorBytes,contentType:"application/json",headers:{"Access-Control-Allow-Origin":"*","Cache-Control":"no-store"}});
+    }
     if(u===publisher){
       remoteCount++;
       if(remoteState==="waiting"){startRemote();await release;return routeJson(r,published);}
@@ -128,6 +140,7 @@ const routeJson=(route,data)=>route.fulfill({json:data,headers:{"Access-Control-
   assert(!seen.some(u=>u.includes("/art_crop/")&&u.includes(alias)),"only the approved identical rendition was requested");
   assert.equal(await originalCard.getAttribute("src"),pr.normal);
   assert(delayedBootstrapRequests>=2,"both cold digest-pinned artwork files crossed the retired 4.5 s deadline");
-  console.log(wk?"WebKit":"Chromium","published exact alias rendered on existing Decklist without movement; cached good data survives invalid newer response; exact foil and data retained");
+  assert(authorityCount>=2,"the immutable authority recovered both package files from a retained worker rejection");
+  console.log(wk?"WebKit":"Chromium","immutable package authority recovered a retained-worker rejection; published exact alias rendered without movement; cached good data survives invalid newer response; exact foil and data retained");
  }finally{await browser.close();await shell.close();await deny.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
