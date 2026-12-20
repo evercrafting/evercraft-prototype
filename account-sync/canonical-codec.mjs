@@ -15,6 +15,11 @@ const keyDenied=new Set(['__proto__','prototype','constructor','access_token','r
 const nativeKeys=['kind','cover','restoredCoverMetadata','commanderArtNudge','commanderArtCrops','coverCrop','coverPosition',
   'notes','ptnotes','tests','restoredPlaytestHistory','runs','restoredAnalysisHistory','plan','planOk',
   'target','tag','created','edited','newAt','protect'];
+// These fields are represented separately, derived from verified cards, or
+// intentionally device-only. Guest copies never inherit old sharing grants.
+// An unrecognized persisted field must NOT be silently discarded.
+const nativeDeviceOrDerivedKeys=['id','name','cards','cmd','pr','status','opened','cmdName','ci','mc','label',
+  'visibility','audiences','scanBuild','restoreFingerprint','unresolved'];
 function fail(message){throw Error(message+'; the device copy must be retained');}
 function plain(value,depth=0){
   if(depth>48)fail('Deck details nested too deeply');
@@ -125,6 +130,10 @@ export function contentFromNativeDeck({deckId,deck,priorSnapshot=null,resolveCar
   if(!uuid(deckId)||!record(deck)||!record(deck.cards)||!Array.isArray(deck.cmd)||
     deck.cmd.length>2||new Set(deck.cmd).size!==deck.cmd.length||!deck.cmd.every(s=>slug(s)&&Object.hasOwn(deck.cards,s)&&deck.cards[s]>0)||
     (deck.pr!=null&&!record(deck.pr))||typeof resolveCard!=='function')fail('Invalid local deck');
+  if(Object.keys(deck).some(k=>!nativeKeys.includes(k)&&!nativeDeviceOrDerivedKeys.includes(k)))
+    fail('Unknown device deck field');
+  if(deck.unresolved!=null&&(!Array.isArray(deck.unresolved)||deck.unresolved.length))
+    fail('Resolve imported card entries before transferring this deck');
   const prior=priorSnapshot?contentFromAccountSnapshot(priorSnapshot,deckId):
     {notes:'',prefs:{},organization:{},details:{},cards:[],versions:[]};
   const existing=new Map(prior.cards.filter(c=>c.board==='main').map(c=>[c.name,c]));

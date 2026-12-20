@@ -4,6 +4,7 @@
 import {createVerifiedDeckReader} from './verified-reader.mjs';
 import {createAccountLibrary} from './account-library.mjs';
 import {createAccountOutbox} from './outbox.mjs';
+import {createGuestAdoption} from './guest-adoption.mjs';
 
 const same=(a,b)=>!!a&&!!b&&a.subject===b.subject&&a.generation===b.generation;
 const unavailable=()=>Error('Verified account synchronization unavailable');
@@ -119,6 +120,14 @@ export function createAccountSyncLifecycle({enabled=false,account,client,storage
   return {
     currentScope,
     wake,
+    // Only a dedicated explicit-consent controller may copy guest decks.
+    // Launch/foreground/sign-in reconciliation has no guest-storage access.
+    guestAdoption:({readGuestDeck,resolveCard})=>createGuestAdoption({currentScope,readGuestDeck,resolveCard,newId,
+      enqueueGuestCopy:async (...args)=>{
+        const result=await queue.enqueueGuestCopy(...args);
+        if(!result.existing)void wake({localChange:true});
+        return result;
+      }}),
     listCached:()=>library.listCached(),
     getCached:id=>library.getCached(id),
     listHistory:(id,cursor)=>reader.listHistory(id,cursor),

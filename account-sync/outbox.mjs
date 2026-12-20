@@ -133,6 +133,26 @@ export function createAccountOutbox({storage,currentSession,send,newId=()=>crypt
     fence(s);
     return record;
   }
+  // Consent-approved guest copies are create-only and idempotent across
+  // tabs. A separate existing canonical row is never overwritten.
+  async function enqueueGuestCopy(deckId,fingerprint,snapshot){
+    const s=capture();validKey(s.subject,deckId);
+    if(typeof fingerprint!=='string'||!rev(fingerprint))throw Error('Invalid guest copy fingerprint');
+    const intent=checkedIntent({kind:'save',snapshot},deckId);
+    let existing=false;
+    const row=await storage.change(s.subject,deckId,old=>{
+      fence(s);
+      if(old){
+        if(old.adoptionFingerprint!==fingerprint)throw Error('A different account deck already uses this ID');
+        existing=true;return old;
+      }
+      const next=initial(s.subject,deckId,null);
+      next.adoptionFingerprint=fingerprint;
+      next.pending=mutation(newId(),null,intent);
+      return next;
+    });
+    fence(s);return {existing,record:row};
+  }
   async function flush(deckId) {
     const s=capture();validKey(s.subject,deckId);
     const row=await storage.read(s.subject,deckId);
@@ -190,5 +210,5 @@ export function createAccountOutbox({storage,currentSession,send,newId=()=>crypt
     }
     return {state:'checked',results};
   }
-  return {enqueue,flush,flushAll};
+  return {enqueue,enqueueGuestCopy,flush,flushAll};
 }

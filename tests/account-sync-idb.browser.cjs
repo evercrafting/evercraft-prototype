@@ -4,7 +4,7 @@ const {readFileSync}=require('node:fs');
 const {resolve}=require('node:path');
 const assert=require('node:assert/strict');
 const {chromium,webkit}=require('playwright');
-const modules=new Map(['outbox','canonical-codec','account-library','verified-reader'].map(name=>['/'+name+'.mjs',readFileSync(resolve(__dirname,'../account-sync/'+name+'.mjs'))]));
+const modules=new Map(['outbox','canonical-codec','account-library','verified-reader','guest-adoption'].map(name=>['/'+name+'.mjs',readFileSync(resolve(__dirname,'../account-sync/'+name+'.mjs'))]));
 const server=http.createServer((req,res)=>{
   const path=new URL(req.url,'http://127.0.0.1').pathname;
   if(modules.has(path)){res.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-store'});res.end(modules.get(path));}
@@ -92,6 +92,39 @@ const server=http.createServer((req,res)=>{
       return {name:restored.content.name,revision:restored.revision,state:restored.state,unavailable:unavailable.content.name,other:other.decks.length,denied};
     });
     assert.deepEqual(libProof,{name:'offline accepted',revision:'2'.repeat(64),state:'synced-awaiting-read',unavailable:'offline accepted',other:0,denied:true});
+    // Both tabs explicitly review the same device deck, then consent at
+    // once. The real IDB transaction admits only one immutable create.
+    const prepareGuest=async tab=>tab.evaluate(async()=>{
+      const {openAccountOutbox,createAccountOutbox}=await import('/outbox.mjs');
+      const {createGuestAdoption}=await import('/guest-adoption.mjs');
+      const subject='00000000-0000-4000-8000-000000000001',scope={subject,generation:1};
+      const storage=await openAccountOutbox(indexedDB);
+      const q=createAccountOutbox({storage,currentSession:()=>scope,send:async()=>{throw Error('offline');}});
+      const controller=createGuestAdoption({currentScope:()=>scope,readGuestDeck:()=>({
+        pinned:true,deck:{id:'guest-fixture',name:'Guest copy fixture',cmd:[],cards:{},pr:{},notes:[],visibility:'link'}
+      }),resolveCard:()=>null,enqueueGuestCopy:q.enqueueGuestCopy});
+      const before=(await storage.deckIds(subject)).length;
+      const preview=await controller.prepare(['guest-fixture']);
+      if((await storage.deckIds(subject)).length!==before)throw Error('guest preview wrote storage');
+      window.guestFixture={storage,controller,preview};
+      return preview;
+    });
+    await Promise.all([prepareGuest(page),prepareGuest(other)]);
+    const consent=tab=>tab.evaluate(async()=>{
+      const {storage,controller,preview}=window.guestFixture;
+      const result=(await controller.confirm({confirmationId:preview.confirmationId,choice:'copy-privately'})).results[0];
+      storage.close();return result;
+    });
+    const copies=await Promise.all([consent(page),consent(other)]);
+    assert.equal(copies[0].deckId,copies[1].deckId);
+    assert.deepEqual(copies.map(x=>x.state).sort(),['already-queued','queued']);
+    const only=await page.evaluate(async deckId=>{
+      const {openAccountOutbox}=await import('/outbox.mjs');const storage=await openAccountOutbox(indexedDB);
+      const row=await storage.read('00000000-0000-4000-8000-000000000001',deckId);
+      storage.close();return {name:row.pending.intent.snapshot.name,next:row.next,copy:!!row.adoptionFingerprint,sharing:Object.hasOwn(row.pending.intent.snapshot,'visibility')};
+    },copies[0].deckId);
+    assert.deepEqual(only,{name:'Guest copy fixture',next:null,copy:true,sharing:false});
+    console.log('PASS explicit guest copy: two consenting tabs, one durable private create, no preview writes');
     console.log('PASS persistent IDB: offline write, reload, second tab, account isolation, transaction rollback, acknowledgement and cached library');
   } finally {await browser?.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;server.close();});
