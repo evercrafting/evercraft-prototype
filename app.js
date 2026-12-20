@@ -7707,7 +7707,7 @@ function openCardQuickActions(trigger,surface,slug){
   if(ctx.inDeck||surface==="adder")actions.push(cardQuickAction("Change printing or finish",m.layers,"printing"));
   if(ctx.inDeck&&!ctx.commander)actions.push(cardQuickAction(ctx.protectedCard?"Unprotect card":"Protect card",
     ctx.protectedCard?m.check:m.lock,"protection"));
-  const artist=ctx.printing?.artist||ctx.card.artist,source=ctx.printing?.scryfall_uri||ctx.printing?.uri||ctx.card.uri;
+  const artist=ctx.printing?.artist||ctx.card.artist,source=selectedPrintingPageSource(ctx.printing,ctx.card.uri);
   // Keep the previously available unclamped name, type, legal and attribution
   // information for non-editable cards without inventing deck mutations.
   const sheet=cardQuickActionSheet(ctx,actions,riskyAction);
@@ -11190,6 +11190,17 @@ I["viewer-full-name"]=(_data,button)=>{
   const card=L.list[L.i];
   if(card&&button?.isConnected)openCardQuickActions(button,"viewer",card.s);
 };
+function selectedPrintingPageSource(printing,fallback=""){
+  const stored=printing?.scryfall_uri||printing?.uri;
+  if(stored)return stored;
+  if(!exactArtworkPrinting(printing?.id))return fallback;
+  const set=String(printing?.set||"").trim().toLowerCase();
+  const number=String(printing?.cn??printing?.collector_number??"").trim();
+  const language=String(printing?.lang||"").trim().toLowerCase();
+  if(!set||!number)return fallback;
+  return "https://scryfall.com/card/"+encodeURIComponent(set)+"/"+encodeURIComponent(number)+
+    (language&&language!=="en"?"/"+encodeURIComponent(language):"");
+}
 function viewerPanelArtwork(card,selected){
   const source=deckTileSource(card,Te(card,false,E,selected),selected).url;
   return responsiveCardTile(card,source)?Is(source):source;
@@ -11292,7 +11303,7 @@ function Xt(){
   setViewerDetailPart(parts,"actions",!["list","deck"].includes(M.base)&&!readOnly&&inDeck&&!commander&&count>0?'<button class="printbtn rm" data-a="remove" data-s="'+card.s+'">'+m.trash+
     '<span><b class="neg">Remove from deck</b><small>'+(count>1?"All "+count+" copies · ":"")+"Undo stays available</small></span></button>":"");
   const artist=selected?.artist||card.artist;
-  const source=selected?.scryfall_uri||selected?.uri||card.uri;
+  const source=selectedPrintingPageSource(selected,card.uri);
   setViewerDetailPart(parts,"credit",'<p class="credit"><span title="'+o(artist||"")+'">'+(artist?'Illustrated by '+o(artist):"")+
     '</span><a class="link" '+externalHref(source,scryfallHosts)+' target="_blank" rel="noopener noreferrer">Scryfall</a></p>');
   const hasExtra=Boolean(parts.duplicate.markup||parts.role.markup||parts.warning.markup);
