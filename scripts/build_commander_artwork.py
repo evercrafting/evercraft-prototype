@@ -14,7 +14,7 @@ BOOTSTRAP_KIND = "verified-exact-print-audit"
 # below this decoded ceiling.
 # Public delivery is content-encoded; the compiler and browser both enforce
 # the same bound before parsing, and retain the last verified manifest on excess.
-MAX_MANIFEST_BYTES = 20 * 1024 * 1024
+MAX_MANIFEST_BYTES = 24 * 1024 * 1024
 MAX_REVIEWED_ASSETS = 16_000
 MAX_COMPRESSED_BYTES = 128 * 1024 * 1024
 MAX_DECOMPRESSED_BYTES = 2 * 1024 * 1024 * 1024

@@ -123,6 +123,6 @@ test("the production reader rejects oversized responses and off-path redirects",
   const aboveOldLimit=" ".repeat(2*1024*1024)+"{}";
   assert.equal(JSON.stringify(await r.boundedRead(new Response(aboveOldLimit))),"{}");
   await assert.rejects(r.boundedRead(new Response("x",{headers:{"Content-Length":6291457,"Content-Encoding":"gzip"}})),/unavailable/);
-  await assert.rejects(r.boundedRead(new Response("x",{headers:{"Content-Length":20971521}})),/unavailable/);
-  await assert.rejects(r.boundedRead(new Response("x".repeat(20971521))),/too large/);
+  await assert.rejects(r.boundedRead(new Response("x",{headers:{"Content-Length":25165825}})),/unavailable/);
+  await assert.rejects(r.boundedRead(new Response("x".repeat(25165825))),/too large/);
 });
