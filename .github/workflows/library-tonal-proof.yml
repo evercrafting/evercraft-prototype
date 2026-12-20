@@ -1,4 +1,4 @@
-name: Exact native-field reconciliation with artwork cache bounds
+name: Exact native fields after scan release and isolated utility preview
 on:
   push:
     branches: [qa/visual-consistency-library]
@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: bd0988d1436d644715ee08f747085ca010bd525a
+          ref: 19febf0e8d1a4b500c548e5b311aba201ae6a7f4
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -31,8 +31,8 @@ jobs:
       - name: Exact candidate and shell integrity
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "bd0988d1436d644715ee08f747085ca010bd525a"
-          test "$(git rev-parse HEAD^{tree})" = "6cd588e818898b1ecf708cd92e2f0df41e94921a"
+          test "$(git rev-parse HEAD)" = "19febf0e8d1a4b500c548e5b311aba201ae6a7f4"
+          test "$(git rev-parse HEAD^{tree})" = "c85e6d0c94277cb45f29aadc71923c976383f327"
           node scripts/update-shell-integrity.cjs --check
           node --test tests/legacy-design-ratchet.test.cjs
       - name: Shared native fields computed paint, keyboard and input behavior
@@ -45,13 +45,20 @@ jobs:
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
           export EC_FORM_AUDIT_SHOTS="$RUNNER_TEMP/visual-shots"
           timeout -k 10s 110s node tests/shared-native-field.browser.cjs
+      - name: Existing new Scan a deck and scratch/import creation regression
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
+          timeout -k 10s 300s node tests/deck-creation-sheet.browser.cjs
       - name: Exact #748 rename and sharing field paint; preserve established action roles and local-only behavior
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "bd0988d1436d644715ee08f747085ca010bd525a"
-          test "$(git rev-parse HEAD^{tree})" = "6cd588e818898b1ecf708cd92e2f0df41e94921a"
+          test "$(git rev-parse HEAD)" = "19febf0e8d1a4b500c548e5b311aba201ae6a7f4"
+          test "$(git rev-parse HEAD^{tree})" = "c85e6d0c94277cb45f29aadc71923c976383f327"
           node scripts/update-shell-integrity.cjs --check
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
           mkdir -p "$RUNNER_TEMP/rename-shots"
@@ -76,4 +83,52 @@ jobs:
           path: |
             ${{ runner.temp }}/visual-shots
             ${{ runner.temp }}/rename-shots
+          if-no-files-found: warn
+  utility-preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+        width: [320, 390, 1280]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 19febf0e8d1a4b500c548e5b311aba201ae6a7f4
+          path: product
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: qa
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned browser
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Isolated before/after ordinary action and selection comparison, no product changes
+        working-directory: product
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+          EVERCRAFT_QA_WIDTH: ${{ matrix.width }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "19febf0e8d1a4b500c548e5b311aba201ae6a7f4"
+          test "$(git rev-parse HEAD^{tree})" = "c85e6d0c94277cb45f29aadc71923c976383f327"
+          node scripts/update-shell-integrity.cjs --check
+          cp ../qa/tests/shared-utility-proof.qa.cjs tests/shared-utility-proof.qa.cjs
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
+          export EC_UTILITY_PREVIEW_CSS="$GITHUB_WORKSPACE/qa/tests/utility-foundation.qa.css"
+          export EC_UTILITY_SHOTS="$RUNNER_TEMP/utility-shots"
+          timeout -k 10s 180s node tests/shared-utility-proof.qa.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: utility-compare-${{ matrix.engine }}-${{ matrix.width }}
+          path: ${{ runner.temp }}/utility-shots
           if-no-files-found: warn

@@ -1,0 +1,63 @@
+/* Shared ordinary utility controls. Reuse the approved tonal fill without
+   repurposing semantic primary/secondary/destructive or provider actions.
+   Existing component hooks retain their layout, handlers and native semantics. */
+:is(.ec-utility-control,.decklist-advanced-entry,.decklist-option-footer>.btn,
+    .tool-workspace .racts>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential),
+    .feedback-form .feedback-picker,.feedback-form .feedback-local-report){
+  background:var(--ec-tonal-control);
+  border-color:transparent;
+  border-radius:var(--ec-control-radius);
+  box-shadow:none;
+}
+:is(.ec-utility-control,.decklist-advanced-entry,.decklist-option-footer>.btn,
+    .tool-workspace .racts>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential),
+    .feedback-form .feedback-picker,.feedback-form .feedback-local-report):not(:disabled,[aria-disabled=true],:has(input:disabled)):active{
+  background:var(--ec-tonal-control-active);
+}
+/* The two layout selectors retain their intentional icon-only / text
+   geometry but share track paint, selected fill and focus treatment. */
+:is(.library-layout-switch,.decklist-option-view,.ec-segmented-control){
+  border-color:transparent;
+  border-radius:var(--ec-control-radius);
+  background:var(--ec-tonal-control);
+}
+:is(.library-layout-switch,.decklist-option-view,.ec-segmented-control)>button{
+  border:0;border-radius:9px;box-shadow:none;
+}
+:is(.library-layout-switch,.decklist-option-view,.ec-segmented-control)>button[aria-pressed=true]{
+  color:var(--text);background:var(--ec-tonal-control-active);
+}
+/* Choice rows are separated by their existing touch-target spacing, not
+   permanent rules. Keep the checkmark, disabled state and card art intact. */
+.decklist-option-rows button{
+  border-bottom-color:transparent;
+  border-radius:9px;
+}
+.decklist-option-rows button[aria-pressed=true]{
+  background:var(--ec-tonal-control);
+}
+.help-feedback .feedback-topics>details,
+.scratch-builder #ndres,.scratch-builder #ndres .srl li{
+  border-color:var(--ec-tonal-divider);
+}
+.help-feedback .feedback-topics summary,.scratch-builder #ndres .sr{
+  border-radius:9px;
+}
+:is(.ec-utility-control,.decklist-advanced-entry,.decklist-option-footer>.btn,
+    .tool-workspace .racts>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential),
+    .feedback-form .feedback-picker,.feedback-form .feedback-local-report,
+    .library-layout-switch>button,.decklist-option-view>button,.ec-segmented-control>button,
+    .decklist-option-rows button,.help-feedback .feedback-topics summary,.scratch-builder #ndres .sr):focus-visible,
+.tool-workspace .racts>.btn.upl:has(input:focus-visible),
+.feedback-form .feedback-attachments:has(input:focus-visible) .feedback-picker{
+  outline:2px solid var(--ec-input-focus);outline-offset:-2px;
+}
+@media(hover:hover){
+  :is(.ec-utility-control,.decklist-advanced-entry,.decklist-option-footer>.btn,
+      .tool-workspace .racts>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential),
+      .feedback-form .feedback-picker,.feedback-form .feedback-local-report,
+      .library-layout-switch>button,.decklist-option-view>button,.ec-segmented-control>button,
+      .decklist-option-rows button,.help-feedback .feedback-topics summary,.scratch-builder #ndres .sr):not(:disabled,[aria-disabled=true],:has(input:disabled)):hover{
+    background:var(--ec-tonal-control-active);
+  }
+}
