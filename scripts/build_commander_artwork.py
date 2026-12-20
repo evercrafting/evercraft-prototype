@@ -102,6 +102,16 @@ def registry_policy(registry):
             and isinstance(holds, list) and isinstance(held_sets, list)
             and all(isinstance(s, str) and re.fullmatch(r"[a-z0-9]{2,8}", s) for s in held_sets)
             and len(set(held_sets)) == len(held_sets), "Invalid artwork review scope")
+    batches = registry.get("firstPartyBatches", {})
+    require(isinstance(batches, dict) and len(batches) <= 100, "Invalid first-party artwork batches")
+    for code, batch in batches.items():
+        require(re.fullmatch(r"[a-z0-9]{2,8}", code) and code not in held_sets
+                and isinstance(batch, dict) and set(batch) == {"publisherEvidenceUrl", "basis"}
+                and batch["basis"] == "wizards-fan-content-policy"
+                and provenance(batch["publisherEvidenceUrl"], "magic.wizards.com")
+                and re.fullmatch(r"/en/products/[a-z0-9-]+/card-image-gallery",
+                                 urllib.parse.urlsplit(batch["publisherEvidenceUrl"]).path),
+                "Invalid documented first-party artwork batch")
     by_print, assets, held_ids = {}, {}, set()
     for entry in holds:
         require(isinstance(entry, dict) and uid(entry.get("printingId"))
@@ -113,10 +123,18 @@ def registry_policy(registry):
         printing = review.get("sourcePrintId")
         oracle, illustration = review.get("oracleId"), review.get("illustrationId")
         url, digest = review.get("sourceUrl"), review.get("sha256")
+        printed = review.get("printing")
+        code = printed.split("/", 1)[0] if isinstance(printed, str) else ""
+        batch = batches.get(code)
+        first_party = (review.get("scope") == "documented-first-party-cover" and batch
+                       and isinstance(printed, str) and re.fullmatch(r"[a-z0-9]{2,8}/[0-9]+", printed)
+                       and review.get("publisherEvidenceUrl") == batch["publisherEvidenceUrl"]
+                       and review.get("sourceRecordUrl") == "https://api.scryfall.com/cards/" + printed
+                       and review.get("copyright") == "© Wizards of the Coast LLC")
         mime = review.get("contentType")
         require(uid(printing) and uid(oracle) and uid(illustration)
                 and review.get("face") == "front" and review.get("clean") is True
-                and review.get("scope") == "existing-public-cover-approved"
+                and (review.get("scope") == "existing-public-cover-approved" or first_party)
                 and label(review.get("artist")) and label(review.get("credit"))
                 and label(review.get("copyright")) and review["credit"] == "Art by " + review["artist"]
                 and isinstance(review.get("commanderSlug"), str)
@@ -130,7 +148,7 @@ def registry_policy(registry):
                 "Invalid approved commander artwork evidence")
         key = asset_key(oracle, illustration)
         require(key not in assets, "Ambiguous reviewed artwork identity")
-        by_print[printing] = (key, review["commanderSlug"])
+        by_print[printing] = (key, review["commanderSlug"], printed if first_party else None)
         assets[key] = {"oracleId": oracle, "face": "front", "illustrationId": illustration,
                        "url": url, "artist": review["artist"], "credit": review["credit"], "sha256": digest}
     return by_print, assets, held_ids, set(held_sets)
@@ -318,7 +336,10 @@ def compile_manifest(records, registry, updated, day, *, prior=(), minimum_rows=
         if review:
             name = first.get("name") or card.get("name")
             require(review[0] == key and descriptor and lang == "en" and isinstance(name, str)
-                    and slug(name) == review[1] and first.get("artist") == descriptor["artist"],
+                    and slug(name) == review[1] and first.get("artist") == descriptor["artist"]
+                    and (review[2] is None or (review[2] == f"{set_code}/{card.get('collector_number')}"
+                         and card.get("image_status") == "highres_scan"
+                         and card.get("promo") is False and card.get("reprint") is False)),
                     "Reviewed source no longer matches exact provider identity or artist")
             checked.add(printing)
         if descriptor and first.get("artist") == descriptor["artist"]:

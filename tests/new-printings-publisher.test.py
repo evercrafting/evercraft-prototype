@@ -527,6 +527,30 @@ class Compiler(unittest.TestCase):
                                                    approvedExact=1, approvedIdentical=2, held=1,
                                                    missing=1, unreviewed=1))
 
+    def test_first_party_scope_must_match_catalog_and_allows_only_identical_reprints(self):
+        gallery = "https://magic.wizards.com/en/products/foundations/card-image-gallery"
+        row = art_card(1, set="fdn", collector_number="122", promo=False,
+                       reprint=False, image_status="highres_scan")
+        review = dict(art_approval(), printing="fdn/122", scope="documented-first-party-cover",
+                      sourceRecordUrl="https://api.scryfall.com/cards/fdn/122",
+                      publisherEvidenceUrl=gallery)
+        policy = dict(art_registry(), reviewedAssets=[review],
+                      heldSetCodes=["fca"], firstPartyBatches={"fdn": {
+                        "publisherEvidenceUrl": gallery, "basis": "wizards-fan-content-policy"}})
+        same = art_card(2, set="fdn", collector_number="409")
+        different = art_card(3, illustration=201, set="fdn")
+        licensed = art_card(4, set="fca")
+        built = art_build([row, same, different, licensed], policy)
+        self.assertEqual(set(built["printings"]), {row["id"], same["id"]})
+        self.assertEqual(built["unavailable"], {licensed["id"]: "held"})
+        for changed in (dict(row, set="blb"), dict(row, promo=True), dict(row, reprint=True),
+                        dict(row, collector_number="123"), dict(row, image_status="placeholder")):
+            with self.assertRaises(art.ArtworkSourceError):
+                art_build([changed], policy)
+        for invalid in (dict(policy, firstPartyBatches={}), dict(policy, heldSetCodes=["fdn"])):
+            with self.assertRaises(art.ArtworkSourceError):
+                art_build([row], invalid)
+
     def test_current_art_field_and_legacy_crop_preserve_exact_reviewed_bindings(self):
         exact = art_card(1)
         alias = art_card(2)
