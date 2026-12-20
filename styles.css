@@ -6229,6 +6229,48 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
   .decks-screen[data-library-layout=list] #dlist>.library-cover:first-child:has(+.vh2){grid-column:1/-1}
 }
 
+
+/* Editor-only quick-add. Keep the category controls in the normal document flow. */
+#listmain .decklist-head-stack{position:relative;top:auto;z-index:auto;display:block}
+#listmain .decklist-jumpbar{position:relative;top:auto;z-index:auto;padding-block:3px}
+#listmain .decklist-category-tools{grid-template-columns:minmax(0,1fr) 44px;align-items:center}
+#listmain .decklist-options{place-self:center;line-height:1;transform:none}
+#listmain .decklist-options svg{display:block;flex:none;margin:0}
+#listmain .decklist-return:not([hidden]){display:none}
+#listmain .decklist-summary{margin-bottom:8px}
+#listmain .decklist-art-information{font-size:10px;color:var(--muted);margin:4px 0 0;line-height:1.3}
+#listmain .decklist-art-information #decklist-cover-rights{padding:0}
+#listmain .decklist-art-information [data-commander-rights]{font-size:10px;line-height:1.35;font-weight:400}
+#listmain .decklist-quick-add{margin:0 0 8px}
+#listmain .decklist-quick-field{min-height:48px;padding-inline:11px;gap:8px;border:1px solid var(--line2);border-radius:12px;background:rgba(var(--bg-rgb),.88)}
+#listmain .decklist-quick-field svg{flex:none;width:20px;height:20px}
+#listmain .decklist-quick-field input{min-width:0;flex:1;font-size:16px}
+#listmain .deck-quick-results:not([hidden]){margin-top:5px;border:1px solid var(--line2);border-radius:12px;background:var(--ec-card-browse-surface);overflow:hidden}
+#listmain .deck-quick-results ul{list-style:none;padding:0;margin:0}
+#listmain .deck-quick-results li{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:6px;padding:5px 8px}
+#listmain .deck-quick-results li+li{border-top:1px solid var(--line)}
+#listmain .deck-quick-preview{display:flex;align-items:center;gap:9px;padding:0;text-align:start;min-width:0;background:none;border:0;color:var(--text)}
+#listmain .deck-quick-preview img{display:block;flex:none;width:36px;height:50px;object-fit:contain;border-radius:3px;background:var(--bg)}
+#listmain .deck-quick-preview>span{min-width:0;display:grid;gap:3px;line-height:1.15}
+#listmain .deck-quick-preview b{font-size:14px;overflow-wrap:anywhere;font-weight:650}
+#listmain .deck-quick-preview small{display:block;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+#listmain .deck-quick-preview .deck-quick-membership{color:var(--pos)}
+#listmain .deck-quick-plus{display:grid;place-items:center;width:44px;height:44px;padding:0;color:var(--text);background:rgba(var(--chrome-accent-rgb),.18);border:1px solid var(--line2);border-radius:10px}
+#listmain .deck-quick-plus:disabled{opacity:.38}
+#listmain .deck-quick-plus svg{width:20px;height:20px}
+#listmain .deck-quick-status,#listmain .deck-quick-empty{font-size:12px;line-height:1.4;color:var(--muted);padding:6px 9px;margin:0}
+#listmain .decklist-find{min-height:44px}
+#listmain .trow>.addbtn{font-size:12px;padding-inline:10px}
+#listmain .trow>.addbtn svg{width:16px;height:16px}
+#listmain .decklist-browse{padding-top:2px}
+.settings-red-brand{display:flex;align-items:center;justify-content:center;gap:8px}
+.settings-red-brand .settings-brand{margin:0;max-width:150px}
+.settings-version{font-size:16px;font-weight:650;margin:8px 0 2px}
+.settings-build-label{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;margin:0 0 8px}
+.settings-copy-diagnostics{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding-inline:10px;color:var(--muted);font-size:13px;border:0;background:none}
+.settings-copy-diagnostics svg{width:16px;height:16px;margin:0}
+#settings-diagnostics:not([hidden]){display:block;width:100%;min-height:5rem;margin-top:8px}
+
 /* EverCraft 2.0 · Home. Keep the complete original welcome illustration,
    exact commander cover/credits and existing data-driven shelves. Recompose
    the information around them into a fast resume workspace. */
@@ -6396,16 +6438,18 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
 .ec2-directory #cres .directory-rec-meta{gap:5px}
 .ec2-directory #cres .directory-rec-fit{margin-top:0;padding:9px 10px;border-radius:10px;background:rgba(var(--bg-rgb),.72)}
 .ec2-directory #cres .directory-rec-why{margin-top:0}
-@media(max-width:359px){
+@media(max-width:480px){
   .ec2-directory[data-directory-mode=commanders] #cres .commander-toolbar{grid-template-columns:minmax(0,1fr)}
   .ec2-directory[data-directory-mode=commanders] #cres .commander-toolbar>.directory-layout{justify-self:end}
+  .ec2-directory[data-directory-mode=commanders] #cres .commander-tabs button{flex:1 0 auto;font-size:clamp(11px,3.1vw,14px);padding-inline:4px}
 }
 @media(min-width:650px){
   body.chrome #app:has(>main.ec2-directory){max-width:min(100%,1120px)}
   .ec2-directory{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-content:start;align-items:start;gap:16px}
   .ec2-directory>.primary-five-banner{width:100%;grid-column:1;grid-row:1}
   .ec2-directory>.directory-surface{display:contents}
-  .ec2-directory .directory-masthead{grid-column:2;grid-row:1;align-self:center;padding:12px var(--directory-inset) 12px 0}
+  .ec2-directory .directory-masthead{grid-column:2;grid-row:1;align-self:center;padding:12px var(--directory-inset) 12px 0;width:100%;max-width:none;margin-inline:0}
+  .ec2-directory #cres :is(.directory-section,.directory-toolbar){max-width:none;width:100%;margin-inline:0}
   .ec2-directory #cres{grid-column:1/-1;grid-row:2;width:100%;padding:0 var(--directory-inset)}
   #app .ec2-directory #cres .directory-results.directory-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 12px;max-inline-size:none}
   .ec2-directory #cres .directory-recommendations{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
