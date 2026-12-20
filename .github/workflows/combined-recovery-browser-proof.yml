@@ -1,12 +1,12 @@
-# One-shot exact combined default-off acceptance; no credentials, deployment or production requests.
-name: Status default-off exact and isolated enabled UI preflight
+# Exact synthetic enabled candidate browser/rollback proof; no credentials, deployment or production requests.
+name: Status exact enabled candidate browser and rollback acceptance
 on:
   push:
     branches: [pipeline/recovery-combined-browser-ce0d383e]
 permissions:
   contents: read
 jobs:
-  browser-status-default-off:
+  browser-status-enabled:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 773384c7faea2a531616fafe25d7f3c213b2818c
+          ref: aea3c44cb852ebf2f1f22f2d83dc8cacf6b23779
           path: candidate
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -40,10 +40,10 @@ jobs:
       - name: Verify exact combined runtime source
         run: |
           set -euo pipefail
-          test "$(git -C candidate rev-parse HEAD)" = "773384c7faea2a531616fafe25d7f3c213b2818c"
-          test "$(git -C candidate rev-parse HEAD^{tree})" = "d54daabcb711aaf1b9a377e0d0f581439a5d6f59"
+          test "$(git -C candidate rev-parse HEAD)" = "aea3c44cb852ebf2f1f22f2d83dc8cacf6b23779"
+          test "$(git -C candidate rev-parse HEAD^{tree})" = "78107fb963f4da70646c6d82179bd6dd60d9630a"
           test -z "$(git -C candidate status --porcelain)"
-          (cd candidate && node scripts/update-shell-integrity.cjs --check && node --test tests/status-checked-lifecycle.test.mjs tests/status-social-handoff.test.cjs)
+          (cd candidate && node scripts/update-shell-integrity.cjs --check && node --test tests/status-checked-lifecycle.test.mjs tests/status-social-handoff.test.cjs tests/group-dm-transport.test.mjs tests/group-dm-pages-client.test.mjs)
           test -z "$(git -C candidate status --porcelain)"
       - name: Install pinned browser
         env:
@@ -52,33 +52,19 @@ jobs:
           set -euo pipefail
           npm install --prefix "$RUNNER_TEMP/recovery-browser" --no-audit --no-fund playwright@1.56.1
           "$RUNNER_TEMP/recovery-browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-      - name: Verify synthetic signed-in default-off presence across actual combined app
+      - name: Verify synthetic signed-in enabled Status across actual exact candidate
         working-directory: candidate
         env:
           EVERCRAFT_NOTIFY_ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/recovery-browser/node_modules/playwright"
-          node ../proof/tests/combined-status-default-off.browser.cjs
-      - name: Isolated synthetic enabled interaction preflight (no committed or live flag change)
-        working-directory: candidate
-        env:
-          EVERCRAFT_NOTIFY_ENGINE: ${{ matrix.engine }}
-        run: |
-          set -euo pipefail
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/recovery-browser/node_modules/playwright"
-          file=installed-social/installed-ui/friends-conversation.mjs
-          grep -Fq 'const installedPresenceReleased=false;' "$file"
-          trap 'git restore -- "$file"' EXIT
-          sed -i 's/const installedPresenceReleased=false;/const installedPresenceReleased=true;/' "$file"
           node tests/combined-status-enabled.browser.cjs
-          git restore -- "$file"
-          test -z "$(git status --porcelain)"
       - name: Package and verify exact immutable baseline and Status candidate
         run: |
           set -euo pipefail
           prior=02f9d0c092bcb7f34538a61dfcdca0867a29a42b
-          candidate=773384c7faea2a531616fafe25d7f3c213b2818c
+          candidate=aea3c44cb852ebf2f1f22f2d83dc8cacf6b23779
           test "$(git -C baseline rev-parse HEAD)" = "$prior"
           test "$(git -C rollback-proof rev-parse HEAD)" = "ce0d383e980c7600fb2a55a26e2f55676bbd615e"
           python3 rollback-proof/.github/release/artifact.py pack baseline "$prior" "$RUNNER_TEMP/ec-prior-package" --role prior | tee "$RUNNER_TEMP/ec-prior-receipt.json"
