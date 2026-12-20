@@ -77364,6 +77364,70 @@
       "publisherVisualNcc": 0.917406,
       "commanderSlug": "pharika-god-of-affliction",
       "publisherProductArticleKey": "theros-stargazing"
+    },
+    {
+      "name": "Arahbo, Roar of the World",
+      "printing": "sld/25",
+      "sourcePrintId": "eda28572-654e-4d43-b88c-cf8c8b0f5eb5",
+      "oracleId": "66944a11-40a1-4f3a-9f83-52324e0edfef",
+      "face": "front",
+      "illustrationId": "fd175300-a861-4443-be5e-ea9038f91809",
+      "artist": "Erica Williams",
+      "credit": "Art by Erica Williams",
+      "copyright": "© Wizards of the Coast LLC",
+      "clean": true,
+      "sourceUrl": "https://cards.scryfall.io/art/front/e/d/eda28572-654e-4d43-b88c-cf8c8b0f5eb5.webp",
+      "sourceRecordUrl": "https://api.scryfall.com/cards/sld/25",
+      "publisherEvidenceUrl": "https://gatherer.wizards.com/SLD/en-us/25/arahbo-roar-of-the-world",
+      "publisherProductArticleKey": "omg-kitties",
+      "approvalEvidenceUrl": "https://company.wizards.com/en/legal/fancontentpolicy",
+      "scope": "documented-first-party-exact-product-gatherer-cover",
+      "sha256": "8075454e0ebf51d8a845807817c2f775ff84f2579b313bb641986f4474759925",
+      "contentType": "image/webp",
+      "width": 626,
+      "height": 457,
+      "publisherEvidenceKind": "official-gatherer-card-image",
+      "publisherMultiverseId": 479388,
+      "publisherResourceId": "BD5D1802AB947B0F19D2501286C44434A819A8487C7EF68578613F19D15BC27F",
+      "publisherAssetUrl": "https://gatherer-static.wizards.com/Cards/medium/BD5D1802AB947B0F19D2501286C44434A819A8487C7EF68578613F19D15BC27F.webp",
+      "publisherAssetBytes": 113288,
+      "publisherAssetWidth": 599,
+      "publisherAssetHeight": 837,
+      "publisherAssetSha256": "1a57f5843417542e9fbf89f8530451120d825b8916347036f9db327dc54ffe1a",
+      "publisherVisualNcc": 0.979935,
+      "commanderSlug": "arahbo-roar-of-the-world"
+    },
+    {
+      "name": "Mirri, Weatherlight Duelist",
+      "printing": "sld/26",
+      "sourcePrintId": "e856be87-6f2b-4846-87f1-53e2c1c71a16",
+      "oracleId": "60bc9cd2-2e03-4889-b1ef-fdab9a9a6d08",
+      "face": "front",
+      "illustrationId": "6a581bce-3643-497e-ab64-b99bd4471fff",
+      "artist": "Andrea Radeck",
+      "credit": "Art by Andrea Radeck",
+      "copyright": "© Wizards of the Coast LLC",
+      "clean": true,
+      "sourceUrl": "https://cards.scryfall.io/art/front/e/8/e856be87-6f2b-4846-87f1-53e2c1c71a16.webp",
+      "sourceRecordUrl": "https://api.scryfall.com/cards/sld/26",
+      "publisherEvidenceUrl": "https://gatherer.wizards.com/SLD/en-us/26/mirri-weatherlight-duelist",
+      "publisherProductArticleKey": "omg-kitties",
+      "approvalEvidenceUrl": "https://company.wizards.com/en/legal/fancontentpolicy",
+      "scope": "documented-first-party-exact-product-gatherer-cover",
+      "sha256": "6cd2b64be06cd5b06191c881385cb7c9b126b3dcf60561f107694843a56029f0",
+      "contentType": "image/webp",
+      "width": 626,
+      "height": 457,
+      "publisherEvidenceKind": "official-gatherer-card-image",
+      "publisherMultiverseId": 479389,
+      "publisherResourceId": "E61257289988FEA95688644C3DE8C3B8FBC7D69E219898534C9C7C530DC60A50",
+      "publisherAssetUrl": "https://gatherer-static.wizards.com/Cards/medium/E61257289988FEA95688644C3DE8C3B8FBC7D69E219898534C9C7C530DC60A50.webp",
+      "publisherAssetBytes": 70910,
+      "publisherAssetWidth": 599,
+      "publisherAssetHeight": 837,
+      "publisherAssetSha256": "ea4cb4070a004c78b2ccedaf9055096a0dccd2af5d01bc927ee71c56062221bd",
+      "publisherVisualNcc": 0.985212,
+      "commanderSlug": "mirri-weatherlight-duelist"
     }
   ],
   "heldExamples": [
@@ -78905,6 +78969,10 @@
     "theros-stargazing": {
       "url": "https://magic.wizards.com/en/news/announcements/announcing-secret-lair-drop-series-theros-stargazing-2020-02-14",
       "sha256": "f80670948a8177db114a47681b0012fc7be765af8e62fad06e0256df2719ed1f"
+    },
+    "omg-kitties": {
+      "url": "https://magic.wizards.com/en/news/announcements/secret-lair-recap-2019-11-25",
+      "sha256": "1af5726fd50ebcde55d1d9674973ab6db44d595fad0ffa88d83a61666c8a3854"
     }
   }
 }

@@ -20,7 +20,7 @@ source_ids = {
     "39": "717de388-0c07-4346-9c7e-7b06b14f1cc1",
     "40": "d67a5aac-dbda-4e5d-ae4a-eb78dec6765b",
 }
-gatherer_ids = {'9': '1b3463a8-79f6-4fec-afd6-ad8c412d648c', '10': '6fad8ca2-032d-40ee-b3d6-29ab2b59ba86', '11': 'ea949741-af94-47ae-a577-2953c69ab71d', '33': '16a11a1a-ebdf-495d-9511-33ee22c07521', '68': 'f6365e12-c470-40a2-95b0-827ec4404c38', '69': '2fe0295f-c731-4e13-9edd-f0e9a9d81769', '70': '0dc3e4ba-726d-4ec5-be73-c68bc186fb2f', '71': '84bcfb09-ca60-405b-9603-eb3e4b2a8bd0', '72': 'e549057e-fb55-4752-903c-41355f9a0589', '73': '9bf153db-742a-42c0-bc8c-5093c1d6e734', '74': 'ac8bdb4c-2d68-4cb4-904f-1649427751dc', '75': '73f9e502-23a3-4f1c-af10-e6c48a5262b2', '76': '3380a687-c96b-4e1a-bfd9-3849d085b803', '77': 'd2698e2d-16d8-4b76-923f-e18775104de0', '78': '2c8df131-c29d-4181-8dc4-815a581b0209', '79': '93c13445-60e3-43a0-a56a-de91c6442367', '80': '51ce5e5d-2be2-4cf1-8011-a3c79bf8a573', '81': 'e144aa4d-3ea7-44fb-b1cb-ad51cf84bba2', '82': '109bfa3d-02e0-4395-bd6e-edaad77f25f7'}
+gatherer_ids = {'9': '1b3463a8-79f6-4fec-afd6-ad8c412d648c', '10': '6fad8ca2-032d-40ee-b3d6-29ab2b59ba86', '11': 'ea949741-af94-47ae-a577-2953c69ab71d', '33': '16a11a1a-ebdf-495d-9511-33ee22c07521', '68': 'f6365e12-c470-40a2-95b0-827ec4404c38', '69': '2fe0295f-c731-4e13-9edd-f0e9a9d81769', '70': '0dc3e4ba-726d-4ec5-be73-c68bc186fb2f', '71': '84bcfb09-ca60-405b-9603-eb3e4b2a8bd0', '72': 'e549057e-fb55-4752-903c-41355f9a0589', '73': '9bf153db-742a-42c0-bc8c-5093c1d6e734', '74': 'ac8bdb4c-2d68-4cb4-904f-1649427751dc', '75': '73f9e502-23a3-4f1c-af10-e6c48a5262b2', '76': '3380a687-c96b-4e1a-bfd9-3849d085b803', '77': 'd2698e2d-16d8-4b76-923f-e18775104de0', '78': '2c8df131-c29d-4181-8dc4-815a581b0209', '79': '93c13445-60e3-43a0-a56a-de91c6442367', '80': '51ce5e5d-2be2-4cf1-8011-a3c79bf8a573', '81': 'e144aa4d-3ea7-44fb-b1cb-ad51cf84bba2', '82': '109bfa3d-02e0-4395-bd6e-edaad77f25f7', '25': 'eda28572-654e-4d43-b88c-cf8c8b0f5eb5', '26': 'e856be87-6f2b-4846-87f1-53e2c1c71a16'}
 rejected = {
     "214": "1aae46bb-15d3-4049-9eae-86c6c5b5dcff",
     "218": "ac2a2178-8e1f-4d64-9711-5b7264632200",
@@ -96,7 +96,7 @@ class ExactProductArtwork(unittest.TestCase):
 
 
     def test_bounded_exact_gatherer_product_identity(self):
-        self.assertEqual(len(gatherer_ids), 19)
+        self.assertEqual(len(gatherer_ids), 21)
         self.assertEqual(registry["exactOriginalProductArticles"], artwork.EXACT_ORIGINAL_PRODUCT_ARTICLES)
         altered_articles = copy.deepcopy(registry["exactOriginalProductArticles"])
         altered_articles["theros-stargazing"]["sha256"] = "0" * 64
