@@ -6543,3 +6543,11 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
   .tools-hub .tools-tile-arrow{grid-column:3;grid-row:1}
   .tools-hub .tools-tile-icon{grid-column:1;grid-row:1;width:46px;height:46px}
 }
+
+/* Deck workspace dock: never expose the browser's broken-image glyph. */
+.cap .dock-cover{display:grid;place-items:center;width:26px;height:36px;flex:none}
+.cap .dock-cover>*{grid-area:1/1}
+.cap .dock-cover .dock-cover-fallback{display:grid;place-items:center;color:var(--nav-icon)}
+.cap .dock-cover .dthumb{visibility:hidden}
+.cap .dock-cover[data-ready] .dthumb{visibility:visible}
+.cap .dock-cover[data-ready] .dock-cover-fallback{visibility:hidden}
