@@ -47,7 +47,7 @@ const cards=require("./fixtures/viewer-printings.json");
       await p.goto(base+"#/tools");
       const readDecks=()=>p.evaluate(()=>JSON.parse(localStorage.ec5).decks.fixture);
       const saved=await readDecks();
-      await p.getByRole("link",{name:"Ask a Rules Question"}).click();
+      await p.getByRole("link",{name:"Rules & Interactions"}).click();
       await p.locator("#rqq").fill("CR 603.4");
       await (await visual("ask",btn("Ask"))).click();
       const cited=p.locator("#rans").getByRole("link",{name:"Wizards Comprehensive Rules",exact:false}).first();

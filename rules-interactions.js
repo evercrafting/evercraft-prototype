@@ -174,7 +174,26 @@
     return true;
   }
 
-  const resolvers = {guidesFor,targetState,passPriority,triggerOrder, gandalfTriggers, triggerGroups, targetCheck, interveningIf, activatedMana, supports};
+  // This is a deliberately bounded reconstruction of two explicitly cast spells.
+  // A response does not prove legal casting, targets, or later game events.
+  // Nothing in this preview mutates the player's saved stack.
+  function describedSpellNames(question){
+    const text=String(question||"").trim().replace(/’/g,"'");
+    const m=text.match(/^(?:if\s+)?(?:i|you|(?:my|your|an|the) opponent) cast(?:s)?\s+([^.!?;\n]{1,100}?)\s*(?:,?\s+(?:and|then|and then)\s+|[.;]\s*)(?:in response,?\s+)?(?:i|you|(?:my|your|an|the) opponent) cast(?:s)?\s+([^.!?;\n]{1,100}?)\s*(?:\s+in response(?:\s+to (?:it|that spell))?)\s*[.!?,]?\s*(?:(?:what|which)(?:\s+spell)?\s+resolves?\s+first|what(?:'s| is)\s+the\s+(?:stack|resolution)\s+order)\s*\??$/i);
+    if(!m)return null;
+    return [m[1].trim(),m[2].trim()];
+  }
+  function describedSpellOrder(question,cards,snapshot){
+    const names=describedSpellNames(question);
+    if(!supports(snapshot)||!names||!Array.isArray(cards)||cards.length!==2)return null;
+    const normalize=name=>String(name||"").trim().toLowerCase().replace(/’/g,"'");
+    if(!cards.every((card,index)=>card&&!card.oracleCached&&normalize(card.n)===normalize(names[index])&&
+      (!card.faces||card.faces.length<=1)&&/\b(?:Instant|Sorcery|Creature|Artifact|Enchantment|Planeswalker|Battle)\b/i.test((card.tl||"").split(" — ")[0])&&
+      !/\bLand\b/i.test((card.tl||"").split(" — ")[0])))return null;
+    return {topFirst:cards.slice().reverse(),citations:["405.2","405.5","117.4","608.1"]};
+  }
+
+  const resolvers = {describedSpellNames,describedSpellOrder,guidesFor,targetState,passPriority,triggerOrder, gandalfTriggers, triggerGroups, targetCheck, interveningIf, activatedMana, supports};
   if (typeof module === "object" && module.exports) module.exports = resolvers;
   else root.EvercraftRulesInteractions = resolvers;
 })(globalThis);
