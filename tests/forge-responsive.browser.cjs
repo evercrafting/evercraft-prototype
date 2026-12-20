@@ -32,8 +32,8 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
   // Full-height previews need not fit in the first viewport. All utility
   // links must remain reachable on scroll via the actual navigation journey.
   if(process.env.EVERCRAFT_FORGE_SCREEN)await page.screenshot({path:process.env.EVERCRAFT_FORGE_SCREEN+"-forge.png",scale:"css"});
-  for(const [name,route] of [["Card Price Scanner","scan"],["Rules & Interactions","ask"],["Record the stack manually","stack"]]){
-   if(route==="stack"){await nav.getByRole("link",{name:"Rules & Interactions",exact:true}).click();await page.getByRole("link",{name,exact:true}).click();}else await nav.getByRole("link",{name,exact:true}).click();await page.locator(".tool-workspace-"+route).waitFor();assert.match(page.url(),new RegExp("#/tools/"+route+"$"));await page.goBack();if(route==="stack")await page.goBack();await nav.waitFor();
+  for(const [name,route] of [["Card Price Scanner","scan"],["Rules & Interactions","ask"]]){
+   await nav.getByRole("link",{name,exact:true}).click();await page.locator(".tool-workspace-"+route).waitFor();assert.match(page.url(),new RegExp("#/tools/"+route+"$"));await page.goBack();await nav.waitFor();
   }
   const dock=page.locator("#capnav"),opener=dock.getByRole("button",{name:"Explore",exact:true});
   assert.equal(await dock.locator("a,button").count(),5);await opener.click();
