@@ -21,6 +21,7 @@ const path=require('node:path');
     await page.route('**/*',r=>{
       if(r.request().url()==='https://local.invalid/')return r.fulfill({contentType:'text/html',body:'<style>body{background:#101010;color:#fff;font:16px system-ui;margin:12px}main{display:flex;align-items:center;gap:4px}</style><main></main>'});
       if(r.request().url()==='https://local.invalid/voice-note.mjs')return r.fulfill({contentType:'application/javascript',path:path.resolve('installed-social/installed-ui/voice-note.mjs')});
+      if(r.request().url()==='https://local.invalid/voice-canonical.mjs')return r.fulfill({contentType:'application/javascript',path:path.resolve('installed-social/installed-ui/voice-canonical.mjs')});
       return r.abort();
     });
     await page.goto('https://local.invalid/');
@@ -354,3 +355,4 @@ const path=require('node:path');
   }
  }
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
