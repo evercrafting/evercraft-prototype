@@ -1,5 +1,5 @@
 # One-shot exact combined default-off acceptance; no credentials, deployment or production requests.
-name: Status exact current-candidate browser and rollback acceptance
+name: Status default-off exact and isolated enabled UI preflight
 on:
   push:
     branches: [pipeline/recovery-combined-browser-ce0d383e]
@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 30fbd60b9aca8cde3fc64002ead8e4dd7b2f94af
+          ref: 773384c7faea2a531616fafe25d7f3c213b2818c
           path: candidate
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -26,7 +26,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 57536595ed4809c85f81a20bc7b4ccd97df17f9b
+          ref: 02f9d0c092bcb7f34538a61dfcdca0867a29a42b
           path: baseline
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -40,8 +40,8 @@ jobs:
       - name: Verify exact combined runtime source
         run: |
           set -euo pipefail
-          test "$(git -C candidate rev-parse HEAD)" = "30fbd60b9aca8cde3fc64002ead8e4dd7b2f94af"
-          test "$(git -C candidate rev-parse HEAD^{tree})" = "de9591b67390c077365f2d7d7f7c315fafe80534"
+          test "$(git -C candidate rev-parse HEAD)" = "773384c7faea2a531616fafe25d7f3c213b2818c"
+          test "$(git -C candidate rev-parse HEAD^{tree})" = "d54daabcb711aaf1b9a377e0d0f581439a5d6f59"
           test -z "$(git -C candidate status --porcelain)"
           (cd candidate && node scripts/update-shell-integrity.cjs --check && node --test tests/status-checked-lifecycle.test.mjs tests/status-social-handoff.test.cjs)
           test -z "$(git -C candidate status --porcelain)"
@@ -60,11 +60,25 @@ jobs:
           set -euo pipefail
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/recovery-browser/node_modules/playwright"
           node ../proof/tests/combined-status-default-off.browser.cjs
+      - name: Isolated synthetic enabled interaction preflight (no committed or live flag change)
+        working-directory: candidate
+        env:
+          EVERCRAFT_NOTIFY_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/recovery-browser/node_modules/playwright"
+          file=installed-social/installed-ui/friends-conversation.mjs
+          grep -Fq 'const installedPresenceReleased=false;' "$file"
+          trap 'git restore -- "$file"' EXIT
+          sed -i 's/const installedPresenceReleased=false;/const installedPresenceReleased=true;/' "$file"
+          node tests/combined-status-enabled.browser.cjs
+          git restore -- "$file"
+          test -z "$(git status --porcelain)"
       - name: Package and verify exact immutable baseline and Status candidate
         run: |
           set -euo pipefail
-          prior=57536595ed4809c85f81a20bc7b4ccd97df17f9b
-          candidate=30fbd60b9aca8cde3fc64002ead8e4dd7b2f94af
+          prior=02f9d0c092bcb7f34538a61dfcdca0867a29a42b
+          candidate=773384c7faea2a531616fafe25d7f3c213b2818c
           test "$(git -C baseline rev-parse HEAD)" = "$prior"
           test "$(git -C rollback-proof rev-parse HEAD)" = "ce0d383e980c7600fb2a55a26e2f55676bbd615e"
           python3 rollback-proof/.github/release/artifact.py pack baseline "$prior" "$RUNNER_TEMP/ec-prior-package" --role prior | tee "$RUNNER_TEMP/ec-prior-receipt.json"
