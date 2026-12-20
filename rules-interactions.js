@@ -406,14 +406,111 @@
       title:"Phasing is not a zone change",
       detail:"Phasing out does not move the permanent to another zone; its counters remain. Phasing in or out does not cause zone-change triggers, including enters-the-battlefield triggers.",
       citations:["702.26b","702.26d"]};
+    if(/^(?:does ward (?:stop|prevent|protect (?:it|creatures) from) (?:board wipes|a board wipe|nontargeting effects)|do board wipes (?:work on|affect) (?:creatures with ward|ward creatures))$/.test(q))return {
+      title:"Ward does not stop a nontargeting board wipe",
+      detail:"Ward triggers only when a permanent becomes the target of an opponent's spell or ability. A wipe that does not target that permanent does not trigger ward. Other protections, restrictions and the actual wording of the wipe can still matter.",
+      citations:["702.21a","115.10a"]};
+    if(/^(?:can (?:i|you|they) exile (?:an |a )?indestructible (?:creature|permanent)|does exile (?:work on|remove) (?:an |a )?indestructible (?:creature|permanent)|does indestructible (?:stop|prevent) exile)$/.test(q))return {
+      title:"Yes — indestructible does not prevent exile",
+      detail:"Indestructible prevents destruction, not exile. An effect that exiles the permanent can work if its targets and other instructions are legal, and no other effect prevents or replaces the exile.",
+      citations:["702.12b","701.13a"]};
+    if(/^(?:does protection from (?:a color|all colors|white|blue|black|red|green|everything) (?:stop|prevent|protect (?:it|creatures) from) (?:a board wipe|board wipes)|do board wipes (?:work on|affect) (?:creatures with protection|creatures with protection from everything))$/.test(q))return {
+      title:"Protection does not prevent every board wipe",
+      detail:"Protection prevents damage from sources with the stated quality and stops matching targeted effects. A wipe that destroys or exiles all creatures without targeting or dealing damage can still affect a creature with protection. Indestructible and other applicable effects are separate.",
+      citations:["702.16b","702.16e","702.16j","115.10a","702.12b"]};
+    if(/^(?:can (?:i|you|they) (?:equip (?:a |the |my |your )?creature|activate equip|use equip) at instant speed|can (?:i|you|they) equip (?:a |the |my |your )?creature in response|can (?:i|you|they) respond to (?:an? |the )?equip ability)$/.test(q))return {
+      title:"Ordinary equip is sorcery-speed and uses the stack",
+      detail:"Equip is an activated ability with a target. Normally you can activate it only when you could cast a sorcery. Once activated, players can respond when they gain priority. Other abilities or explicit timing permissions may attach equipment at different times.",
+      citations:["702.6a","117.4"]};
+    if(/^(?:can (?:i|you|they) (?:respond|cast (?:a |an )?instant|activate (?:an )?ability) between first strike (?:damage )?and (?:regular|normal|second) (?:combat )?damage|can (?:i|you|they) respond after first strike damage)$/.test(q))return {
+      title:"Yes — between the two combat damage steps",
+      detail:"When first strike or double strike creates two combat damage steps, players receive priority after damage in the first step. You can act then, before damage is assigned in the second step, if you have priority and the action is legal. The first damage is already dealt.",
+      citations:["510.3","510.4","702.7b","702.4b"]};
+    if(/^(?:can (?:i|you|they) sacrifice (?:a |the |my |your )?tapped (?:creature|permanent)|does tapping a creature prevent sacrifice)$/.test(q))return {
+      title:"Yes — tapping does not prevent sacrifice",
+      detail:"Sacrificing moves a permanent you control to its owner's graveyard. Being tapped alone does not prevent it. You still need a legal cost or effect permitting sacrifice and must satisfy any specific restrictions.",
+      citations:["701.21a"]};
     if(/^(?:can (?:a |the )?tapped creature block|can (?:i|you|they) block with (?:a |my |your |the )?tapped creature)$/.test(q))return {
       title:"Normally, a tapped creature cannot be declared as a blocker",
       detail:"A creature must be untapped when blockers are declared. If an already declared blocker becomes tapped afterward, tapping alone doesn't remove it from combat. Card effects may explicitly produce a different situation.",
       citations:["509.1a","506.4"]};
     return null;
   }
+  // A reviewed two-card interaction must match both identities and their
+  // current Oracle text. It never infers control or an unmentioned game event.
+  function pairIntent(question){
+    const q=String(question||"").trim().replace(/[?.!]+$/,"").replace(/[’‘]/g,"'");
+    let m=q.match(/^can (.+?) counter (.+?)(?: (on the stack|on the battlefield))?$/i);
+    if(m&&!/^(?:i|you|they|my opponent|an opponent)$/i.test(m[1])&&!/^(?:(?:an?|the) )?(?:spell|creature spell|noncreature spell|activated ability|triggered ability)$/i.test(m[2]))return {kind:"counter-pair",modifier:m[1],source:m[2],zone:m[3]?.toLowerCase()};
+    m=q.match(/^does (.+?) double (.+?)'s (tokens|attack trigger)$/i);
+    if(m)return {kind:m[3].toLowerCase()==="tokens"?"token-double":"attack-trigger",modifier:m[1],source:m[2]};
+    m=q.match(/^how many tokens does (.+?) (?:make|create) with (.+?)(?: (?:against|with) (one|two|three|four|five|six|seven|[1-7]) opponents?)?$/i);
+    if(m)return {kind:"token-count",modifier:m[2],source:m[1],opponents:m[3]};
+    return null;
+  }
+  function reviewedPair(question,cards,snapshot){
+    const intent=pairIntent(question);if(!intent||!supports(snapshot))return null;
+    function find(subject){
+      const phrase=subject.trim().toLowerCase();
+      const ord=phrase.match(/^the (first|second|third|fourth|fifth) card$/);
+      if(ord)return cards[["first","second","third","fourth","fifth"].indexOf(ord[1])];
+      const exact=cards.filter(card=>card.n?.toLowerCase()===phrase);
+      if(exact.length===1)return exact[0];
+      // A short legendary name is accepted only when its full identity is
+      // already uniquely attached; typed unverified aliases are not guessed.
+      const alias=cards.filter(card=>card.n?.includes(",")&&card.n.split(",")[0].toLowerCase()===phrase);
+      return alias.length===1?alias[0]:null;
+    }
+    const modifier=find(intent.modifier),source=find(intent.source);
+    if(!modifier||!source||modifier===source||modifier.oracleCached||source.oracleCached)return null;
+    const text=card=>String(card.ot||"").replace(/[’‘]/g,"'").split(/\r?\n/).map(x=>x.trim());
+    if(intent.kind==="counter-pair"){
+      if(!/\b(?:Instant|Sorcery)\b/.test(modifier.tl||"")||modifier.faces?.length>1||source.faces?.length>1||/\/\//.test((modifier.tl||"")+(source.tl||"")))return null;
+      const counter=String(modifier.ot||"").trim().match(/^Counter target (?:(noncreature|creature) )?spell\.$/);
+      if(!counter||!source.tl||typeof source.ot!=="string")return null;
+      const cardSources=[modifier,source];
+      if(intent.zone==="on the battlefield"&&/\b(?:Instant|Sorcery)\b/.test(source.tl))return null;
+      if(intent.zone==="on the battlefield")return {
+        title:"No — a permanent on the battlefield is not a spell",
+        detail:modifier.n+" counters a spell on the stack, not "+source.n+" once it is on the battlefield. It cannot counter that permanent or its abilities just because it was cast earlier.",
+        citations:["112.1","110.1","701.6a"],cardSources};
+      if(/\bLand\b/.test(source.tl))return {
+        title:"No — playing a land is not casting a spell",
+        detail:"A land play does not use the stack. "+modifier.n+" cannot counter the land play. A separate ability from a land may use the stack, but this spell counters spells, not abilities.",
+        citations:["305.1","116.2a","701.6a"],cardSources};
+      if(!/\b(?:Artifact|Battle|Creature|Enchantment|Instant|Planeswalker|Sorcery|Kindred)\b/.test(source.tl))return null;
+      const creature=/\bCreature\b/.test(source.tl);
+      const eligible=!counter[1]||counter[1]==="creature"&&creature||counter[1]==="noncreature"&&!creature;
+      if(!eligible)return {
+        title:"No — that spell type is not an eligible target",
+        detail:modifier.n+" requires a "+counter[1]+" spell. "+source.n+" is "+(creature?"a creature":"not a creature")+" on its verified single-face type line. This does not assume any type-changing effects.",
+        citations:["112.1","601.2c","608.2b"],cardSources};
+      if(text(source).includes("This spell can't be countered."))return {
+        title:"No — it cannot be countered",
+        detail:source.n+" has current Oracle text stating that the spell cannot be countered. It may still be a legal target for "+modifier.n+", but the counter instruction cannot counter it while that restriction applies.",
+        citations:["101.2","112.1","701.6a"],cardSources};
+      return {
+        title:"Eligible target — if the spell can be countered",
+        detail:modifier.n+" can target "+source.n+" while it is a spell on the stack, based on the verified single-face Oracle type and counter text. If the target remains legal and the spell can be countered, the counter removes it from the stack without resolving it. Effects changing the type, targets or whether it can be countered can change the result.",
+        citations:["112.1","601.2c","608.2b","701.6a"],cardSources};
+    }
+    const adeline="Whenever you attack, for each opponent, create a 1/1 white Human creature token that's tapped and attacking that player or a planeswalker they control.";
+    if(source.n.toLowerCase()!=="adeline, resplendent cathar"||!text(source).includes(adeline))return null;
+    const cardSources=[modifier,source];
+    if(intent.kind==="attack-trigger"&&modifier.n.toLowerCase()==="gandalf the white"&&text(modifier).includes(gandalfAbility))return {
+      title:"No — Gandalf does not double Adeline's attack trigger",
+      detail:"If you attack while controlling Adeline, her attack ability triggers once before any other applicable effects. Gandalf's ability adds triggers caused by legendary permanents or artifacts entering or leaving the battlefield; declaring attackers is not such an event. Tokens entering attacking can cause separate matching entry triggers.",
+      citations:["603.2","603.2d","508.1m","508.4"],cardSources};
+    if(!["token-double","token-count"].includes(intent.kind)||modifier.n.toLowerCase()!=="anointed procession"||!text(modifier).includes("If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead."))return null;
+    const count=intent.opponents?["one","two","three","four","five","six","seven"].indexOf(intent.opponents.toLowerCase())+1||Number(intent.opponents):null;
+    return {
+      title:count?"Adeline creates "+count*2+" tokens with Anointed Procession":"Two attacking tokens per opponent",
+      detail:"If you control Anointed Procession when Adeline's attack trigger resolves and would create the tokens under your control, it replaces that token creation with twice as many. "+(count?"With "+count+" opponent"+(count===1?"":"s")+", that is "+count*2+" tokens. ":"One becomes two for each opponent. ")+"They are still tapped and attacking. This is a replacement effect, not a second attack trigger. Other replacement effects or changes to the game state can change the final result.",
+      citations:["614.1a","614.5","616.1","111.2","508.4"],cardSources};
+  }
   function reviewedCardQuestion(question,cards,snapshot){
     if(!supports(snapshot)||!cards.length)return null;
+    const pair=reviewedPair(question,cards,snapshot);if(pair)return pair;
     const q=String(question||"").trim().toLowerCase().replace(/[?.!]+$/,"").replace(/[’‘]/g,"'");
     // An explicit name or unique ordinal selects one attached source.
     // "This card" alone is not resolved when several cards are attached.
@@ -490,6 +587,7 @@
   // confirm the entire capture against its unique exact-title catalog.
   // No arbitrary single-word dictionary matches or fuzzy title invention.
   function reviewedCardSubjects(question){
+    const pair=pairIntent(question);if(pair)return [pair.modifier,pair.source].filter(name=>name.length<=100&&!/^the (first|second|third|fourth|fifth) card$/i.test(name));
     const q=String(question||"").trim().replace(/[?.!]+$/,"");
     const patterns=[
       /^(?:what does|how does) (.+?) (?:do|work)$/i,

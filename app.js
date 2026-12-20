@@ -17120,7 +17120,9 @@ function ss(answer){
   if(answer.direct){
     const order=answer.direct.relativeOrder;
     const stack=Array.isArray(order)&&order.length===2?'<h4 class="h3">Relative stack · top first</h4><ol class="forge-stack-steps">'+order.map((label,index)=>'<li><span>'+(index?"Below":"Next")+'</span><strong>'+o(label)+'</strong><small>Triggered ability</small></li>').join("")+'</ol>':"";
-    return '<section class="ans forge-direct-ruling"><p class="ans-k">'+o(answer.direct.title)+'</p><p>'+o(answer.direct.detail)+'</p>'+stack+(answer.direct.cardSource?.uri?'<a class="link" '+externalHref(answer.direct.cardSource.uri)+' target="_blank" rel="noopener noreferrer">Current Oracle · '+o(answer.direct.cardSource.n)+'</a>':'')+forgeOfficialSources(answer)+'</section>'+missing+freshness+forgeFollowup();
+    const cardSources=answer.direct.cardSources||[answer.direct.cardSource].filter(Boolean);
+    const oracleLinks=cardSources.filter(card=>card.uri).map(card=>'<a class="link" '+externalHref(card.uri)+' target="_blank" rel="noopener noreferrer">Current Oracle · '+o(card.n)+'</a>').map(link=>cardSources.length>1?'<p class="credit">'+link+'</p>':link).join("");
+    return '<section class="ans forge-direct-ruling"><p class="ans-k">'+o(answer.direct.title)+'</p><p>'+o(answer.direct.detail)+'</p>'+stack+oracleLinks+forgeOfficialSources(answer)+'</section>'+missing+freshness+forgeFollowup();
   }
   const sources=answer.sources||[];
   return '<div class="ans"><p class="ans-k">Interaction not resolved</p>'+

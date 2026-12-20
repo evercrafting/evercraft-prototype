@@ -337,3 +337,58 @@ test("Gandalf and token attack distinctions require exact fresh Oracle and expli
  assert.equal(reviewedCardQuestion(q,[{...gandalf,ot:oracle.replace("an additional time","two additional times")}],snapshot),null);
  assert.equal(reviewedCardQuestion("Does Gandalf the White double my triggers when a creature enters?",cards,snapshot),null);
 });
+
+test("two-card questions distinguish token replacement from trigger doubling using both exact live texts",()=>{
+ const {reviewedCardQuestion,reviewedCardSubjects}=require("../rules-interactions");
+ const gandalf={n:"Gandalf the White",tl:"Legendary Creature",ot:oracle};
+ const adeline={n:"Adeline, Resplendent Cathar",tl:"Legendary Creature",ot:"Vigilance\nWhenever you attack, for each opponent, create a 1/1 white Human creature token that’s tapped and attacking that player or a planeswalker they control."};
+ const procession={n:"Anointed Procession",tl:"Enchantment",ot:"If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead."};
+ const q="Does Anointed Procession double Adeline, Resplendent Cathar's tokens?";
+ const a=reviewedCardQuestion(q,[procession,adeline],snapshot);
+ assert.equal(a?.title,"Two attacking tokens per opponent");
+ assert.deepEqual(a.cardSources.map(c=>c.n),[procession.n,adeline.n]);
+ assert.deepEqual(reviewedCardSubjects(q),[procession.n,adeline.n]);
+ assert.equal(reviewedCardQuestion("Does the first card double the second card's tokens?",[procession,adeline],snapshot)?.title,a.title);
+ assert.equal(reviewedCardQuestion("Does Gandalf the White double Adeline's attack trigger?",[gandalf,adeline],snapshot)?.title,"No — Gandalf does not double Adeline's attack trigger");
+ assert.equal(reviewedCardQuestion("How many tokens does Adeline make with Anointed Procession against three opponents?",[procession,adeline],snapshot)?.title,"Adeline creates 6 tokens with Anointed Procession");
+ assert.equal(reviewedCardQuestion(q,[procession,{...adeline,oracleCached:true}],snapshot),null);
+ assert.equal(reviewedCardQuestion(q,[procession,{...adeline,ot:"Whenever you attack, create two tokens."}],snapshot),null);
+ assert.equal(reviewedCardQuestion(q,[procession],snapshot),null);
+ assert.equal(reviewedCardQuestion(q,[procession,adeline],{sha256:"changed"}),null);
+ assert.equal(reviewedCardQuestion("Does Anointed Procession double Adeline's tokens if I don't control Anointed Procession?",[procession,adeline],snapshot),null);
+});
+
+test("direct board wipe protection, exile, equipment and first strike windows are accurately bounded",()=>{
+ const {directRulesQuestion}=require("../rules-interactions");
+ const by=new Map(snapshot.rules);
+ const answers=[
+ ["Does ward stop board wipes?","Ward does not stop a nontargeting board wipe"],
+ ["Can I exile an indestructible creature?","Yes — indestructible does not prevent exile"],
+ ["Does protection from everything stop board wipes?","Protection does not prevent every board wipe"],
+ ["Can I equip a creature at instant speed?","Ordinary equip is sorcery-speed and uses the stack"],
+ ["Can I respond after first strike damage?","Yes — between the two combat damage steps"],
+ ["Can I sacrifice a tapped creature?","Yes — tapping does not prevent sacrifice"]];
+ for(const [q,title] of answers){const a=directRulesQuestion(q,snapshot);assert.equal(a?.title,title,q);assert(a.citations.every(n=>by.has(n)),q)}
+ assert.equal(directRulesQuestion("Can I sacrifice a tapped creature with this specific cost that says untapped?",snapshot),null);
+ assert.equal(directRulesQuestion(answers[0][0],{sha256:"different"}),null);
+});
+
+test("counter two exact named or scanned cards without guessing game zone or face",()=>{
+ const {reviewedCardQuestion,reviewedCardSubjects}=require("../rules-interactions");
+ const negate={n:"Negate",tl:"Instant",ot:"Counter target noncreature spell."};
+ const sol={n:"Sol Ring",tl:"Artifact",ot:"{T}: Add {C}{C}."};
+ const bear={n:"Grizzly Bears",tl:"Creature — Bear",ot:"A test fixture"};
+ const forest={n:"Forest",tl:"Basic Land — Forest",ot:"({T}: Add {G}.)"};
+ const q="Can Negate counter Sol Ring?";
+ assert.deepEqual(reviewedCardSubjects(q),["Negate","Sol Ring"]);
+ assert.equal(reviewedCardQuestion(q,[negate,sol],snapshot)?.title,"Eligible target — if the spell can be countered");
+ assert.equal(reviewedCardQuestion("Can Negate counter Grizzly Bears?",[negate,bear],snapshot)?.title,"No — that spell type is not an eligible target");
+ assert.equal(reviewedCardQuestion("Can Negate counter Sol Ring on the battlefield?",[negate,sol],snapshot)?.title,"No — a permanent on the battlefield is not a spell");
+ assert.equal(reviewedCardQuestion("Can Negate counter Forest?",[negate,forest],snapshot)?.title,"No — playing a land is not casting a spell");
+ assert.equal(reviewedCardQuestion("Can the second card counter the first card?",[sol,negate],snapshot)?.title,"Eligible target — if the spell can be countered");
+ assert.equal(reviewedCardQuestion(q,[negate,{...sol,tl:"Artifact // Land",faces:[{},{}]}],snapshot),null);
+ assert.equal(reviewedCardQuestion(q,[negate,{...sol,oracleCached:true}],snapshot),null);
+ assert.equal(reviewedCardQuestion(q,[negate],snapshot),null);
+ assert.equal(reviewedCardQuestion("Can Negate counter Supreme Verdict?",[negate,{n:"Supreme Verdict",tl:"Sorcery",ot:"This spell can’t be countered.\nDestroy all creatures."}],snapshot)?.title,"No — it cannot be countered");
+ assert.equal(reviewedCardQuestion("Can Negate counter Supreme Verdict on the battlefield?",[negate,{n:"Supreme Verdict",tl:"Sorcery",ot:"This spell can’t be countered.\nDestroy all creatures."}],snapshot),null);
+});
