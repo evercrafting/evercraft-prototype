@@ -110,6 +110,7 @@ const deck=(id,plains,extra={})=>({id,name:"Readiness fixture "+id,kind:"test",c
   assert.equal(policyReport.brackets.length,5);
   const minimum=policyReport.brackets.find(row=>row.id===policyReport.minimumNotRuledOut);
   assert.equal(await page.locator("#anbracket").innerText(),String(minimum.ordinal));
+  assert.equal((await page.locator(".analysis-bracket-number").innerText()).replace(/\s+/g," ").trim(), "Bracket "+minimum.ordinal);
   assert.equal(run.bracket,minimum.ordinal);
   await go("upgrades");await page.getByRole("heading",{name:"Recommended upgrades",exact:true}).waitFor();
   await go("list");
@@ -130,6 +131,11 @@ const deck=(id,plains,extra={})=>({id,name:"Readiness fixture "+id,kind:"test",c
   });
   await page.reload({waitUntil:"domcontentloaded"});await state("invalid");
   await ready.getByText("Previous analysis preserved",{exact:true}).click();
+  await ready.getByText(/historical.*aren’t current analysis/i).waitFor();
+  // A same-route data refresh redraws the screen. Preserve the native open
+  // disclosure, including its visible historical-data qualification.
+  await page.evaluate(()=>window.dispatchEvent(new Event("online")));
+  await ready.locator("details.deck-readiness-history[open]").waitFor();
   await ready.getByText(/historical.*aren’t current analysis/i).waitFor();
   await ready.getByText("78.7",{exact:true}).waitFor();
   assert.equal(await page.locator("#anrating, .up-swaps").count(),0);

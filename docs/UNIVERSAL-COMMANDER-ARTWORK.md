@@ -35,3 +35,14 @@ catalog are 3,551,473 and 2,110,295 decoded bytes respectively, below the
 existing 24 MiB decoded, 6 MiB encoded and 16,000-asset fail-closed bounds.
 Exact source identity, artist-only display credit and same-interface full
 attribution remain independent from full-card rendering and third-party holds.
+
+## Additional exact Gatherer review (candidate, December 20)
+
+The 6,712 live bindings from #761 are preserved. The new exact-source
+review candidate adds 85 printings (33 sources, 52 exact-illustration aliases)
+to 6,797/12,158 supported (2,640 exact, 4,157 identical). 65 printed-frame
+renditions were rejected; ten have separately verified clean identical art.
+Held: 3,850; missing: 60; unreviewed: 1,451. All 12,158 retain intact
+full-card source evidence. Do not conflate full-card fallback with approved
+artwork-only coverage, or the protected Pages deployment with independent
+retained installed-client adoption.

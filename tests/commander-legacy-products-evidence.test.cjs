@@ -126,9 +126,23 @@ test("63 reviewed sources bind 115 exact same-illustration renditions; uncertain
     const row=registry.reviewedAssets.find(r=>r.printing===source);assert(row);
     assert.equal(catalog.printings[id],row.oracleId+":front:"+row.illustrationId);
   }
+  const newArchivalAliases={
+  "fb8bb45f-5f65-4ee4-a64e-d5e8f758d9e9": "cns/41",
+  "915a1707-1cda-4121-a3d1-55a7604bbd77": "cma/176",
+  "c92aed86-4786-42c5-a599-7b3178eed478": "mh2/365"
+};
   for(const id of fallback) {
-    assert.equal(catalog.printings[id],undefined);
-    assert(!registry.reviewedAssets.some(row=>row.sourcePrintId===id));
+    if(Object.hasOwn(newArchivalAliases,id)){
+      const source=registry.reviewedAssets.find(row=>row.printing===newArchivalAliases[id]);
+      assert(source&&source.clean&&source.scope==="documented-first-party-gatherer-cover");
+      if(id==="c92aed86-4786-42c5-a599-7b3178eed478") {
+        assert.equal(source.sourcePrintId,id);
+        assert.equal(source.printing,"mh2/365");
+        assert(source.publisherVisualNcc>=.82);
+      } else assert.notEqual(source.sourcePrintId,id);
+      assert.equal(catalog.printings[id],source.oracleId+":front:"+source.illustrationId);
+    }else assert.equal(catalog.printings[id],undefined);
+    if(id!=="c92aed86-4786-42c5-a599-7b3178eed478") assert(!registry.reviewedAssets.some(row=>row.sourcePrintId===id));
   }
   assert.equal(catalog.coverage.eligiblePrintings,12158);
   assert.equal(catalog.coverage.held,3850);
