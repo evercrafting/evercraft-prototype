@@ -190,5 +190,5 @@ test("an older fail-closed worker can recover only the immutable digest-pinned p
   }});
   await assert.rejects(tampered.fetchPackage("data/commander-artwork.json?v=new",authority,digest),
     /integrity mismatch/);
-  assert.match(r.authorityBase,/\/a388287fc5dc51e9e33a0903facffb7b74ed14db\/data\/$/);
+  assert.match(r.authorityBase,/\/d3f86e48a24f338f9d91fefc0cb1784465c45628\/data\/$/);
 });
