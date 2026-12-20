@@ -80,7 +80,8 @@ const baseline=process.env.EVERCRAFT_LIBRARY_BASELINE==="1";
   assert(edits.slice(1,6).every(x=>x.same),"Stable result sets retain the exact cover nodes");
   assert.equal(await input.evaluate(el=>el===document.activeElement),true);
   assert.equal(await cover.getAttribute("src"),initialArt);
-  // 2.0 presents the same cover and credit in distinct responsive regions.
+  // Gallery intentionally restores the approved full-bleed illustration and
+  // ink gradient; compact List retains independent art and copy regions.
   // Switch presentation without replacing the actual cover or adding history.
   const originalHistory=await page.evaluate(()=>history.length);
   const originalNode=await cover.elementHandle();
@@ -96,7 +97,7 @@ const baseline=process.env.EVERCRAFT_LIBRARY_BASELINE==="1";
     return {hasThumbnail:!!el.querySelector(".dt-card"),overflow:el.scrollWidth>el.clientWidth,artTitleOverlap:overlaps(art,title),menuWidth:menu.width,menuHeight:menu.height,
      menuTitleOverlap:overlaps(menu,el.querySelector(".dt-txt h2").getBoundingClientRect()),creditInside:credit.bottom<=tile.bottom+1,flagsInside:flags.bottom<=tile.bottom+1};
    });
-   assert(!layout.hasThumbnail&&!layout.overflow&&!layout.artTitleOverlap&&!layout.menuTitleOverlap&&layout.menuWidth>=44&&layout.menuHeight>=44&&layout.creditInside&&layout.flagsInside,JSON.stringify(layout));
+   assert(!layout.hasThumbnail&&!layout.overflow&&(mode==="Gallery"||!layout.artTitleOverlap)&&!layout.menuTitleOverlap&&layout.menuWidth>=44&&layout.menuHeight>=44&&layout.creditInside&&layout.flagsInside,JSON.stringify(layout));
   }
   assert.equal(await page.evaluate(()=>history.length),originalHistory);
   assert.equal(await input.inputValue(),"Library");

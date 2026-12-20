@@ -6088,7 +6088,7 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
   padding:10px var(--library-inset) 0
 }
 .decks-screen[data-library-layout] #dlist>:is(.vh2,.ec-empty-state){grid-column:1/-1}
-.decks-screen[data-library-layout] #dlist>.vh2{margin:0 calc(-1 * var(--library-inset));padding-inline:4px}
+.decks-screen[data-library-layout] #dlist>.vh2{margin:0 calc(-1 * var(--library-inset));padding:10px 4px 8px}
 .decks-screen[data-library-layout] #dlist>.library-cover{width:100%;margin:0;min-width:0}
 .decks-screen[data-library-layout] #dlist>.library-cover .dt-txt h2{
   display:block;white-space:normal;-webkit-line-clamp:unset;-webkit-box-orient:unset;
@@ -6116,46 +6116,60 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
   align-items:start;align-content:center;min-height:0;height:auto;max-height:none;aspect-ratio:auto;
   background:var(--bg2)
 }
-:is(.decks-screen[data-library-layout=list] #dlist>.library-cover,.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live)>.deck-tile-art{
+.decks-screen[data-library-layout=list] #dlist>.library-cover>.deck-tile-art,
+.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live>.deck-tile-art{
   position:relative;inset:auto;grid-area:1/1/4/2;align-self:center;display:grid;place-items:center;
   width:100%;min-width:0;max-width:none;min-height:0;height:auto;max-height:none;
   aspect-ratio:var(--ec-art-ratio,626/457);padding:0;overflow:hidden;border-radius:10px;z-index:0
 }
-:is(.decks-screen[data-library-layout=list] #dlist>.library-cover,.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live)>.deck-tile-art:has(>img[data-commander-full-card]:not([hidden])){
+.decks-screen[data-library-layout=list] #dlist>.library-cover>.deck-tile-art:has(>img[data-commander-full-card]:not([hidden])),
+.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live>.deck-tile-art:has(>img[data-commander-full-card]:not([hidden])){
   aspect-ratio:488/680;max-width:100px;justify-self:center
 }
-:is(.decks-screen[data-library-layout=list] #dlist>.library-cover,.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live)>.deck-tile-art>img:not([hidden]){
+.decks-screen[data-library-layout=list] #dlist>.library-cover>.deck-tile-art>img:not([hidden]),
+.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live>.deck-tile-art>img:not([hidden]){
   position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;object-position:center;
   max-width:100%;max-height:100%;filter:none;mask-image:none;transform:none;margin:0
 }
-:is(.decks-screen[data-library-layout=list] #dlist>.library-cover,.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live)>.deck-tile-art>img[hidden]{display:none}
-:is(.decks-screen[data-library-layout=list] #dlist>.library-cover,.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live)>:is(.sh,.deck-tile-art)::after,
-:is(.decks-screen[data-library-layout=list] #dlist>.library-cover,.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live)>.sh{display:none}
-:is(.decks-screen[data-library-layout=list] #dlist>.library-cover,.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live)>.dt-txt{
+.decks-screen[data-library-layout=list] #dlist>.library-cover>.deck-tile-art>img[hidden],
+.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live>.deck-tile-art>img[hidden]{display:none}
+.decks-screen[data-library-layout=list] #dlist>.library-cover>.deck-tile-art::after,
+.decks-screen[data-library-layout=list] #dlist>.library-cover>.sh,
+.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live>.deck-tile-art::after,
+.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live>.sh{display:none}
+.decks-screen[data-library-layout=list] #dlist>.library-cover>.dt-txt,
+.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live>.dt-txt{
   grid-area:1/2/2/3;min-width:0;align-self:start;padding:0;margin:0;text-shadow:none
 }
-:is(.decks-screen[data-library-layout=list] #dlist>.library-cover,.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live) .dt-txt h2{
+.decks-screen[data-library-layout=list] #dlist>.library-cover .dt-txt h2,
+.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live .dt-txt h2{
   display:block;white-space:normal;-webkit-line-clamp:unset;-webkit-box-orient:unset;overflow:visible;
   height:auto;min-height:0;max-height:none;padding:0;overflow-wrap:anywhere
 }
-:is(.decks-screen[data-library-layout=list] #dlist>.library-cover,.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live) .dt-commander{
+.decks-screen[data-library-layout=list] #dlist>.library-cover .dt-commander,
+.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live .dt-commander{
   min-width:0;max-width:100%;padding:0;flex-wrap:wrap;gap:4px
 }
-:is(.decks-screen[data-library-layout=list] #dlist>.library-cover,.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live) .dt-commander-name{
+.decks-screen[data-library-layout=list] #dlist>.library-cover .dt-commander-name,
+.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live .dt-commander-name{
   min-width:0;white-space:normal;overflow-wrap:anywhere
 }
-:is(.decks-screen[data-library-layout=list] #dlist>.library-cover,.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live) .dt-meta{
+.decks-screen[data-library-layout=list] #dlist>.library-cover .dt-meta,
+.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live .dt-meta{
   min-width:0;padding:0;flex-wrap:wrap
 }
-:is(.decks-screen[data-library-layout=list] #dlist>.library-cover,.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live)>.dt-cr{
+.decks-screen[data-library-layout=list] #dlist>.library-cover>.dt-cr,
+.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live>.dt-cr{
   display:block;grid-area:2/2/3/3;min-width:0;margin:0;padding:0;
   font-size:11px;line-height:1.35;overflow-wrap:anywhere;text-shadow:none
 }
-:is(.decks-screen[data-library-layout=list] #dlist>.library-cover,.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live)>.dt-flags{
+.decks-screen[data-library-layout=list] #dlist>.library-cover>.dt-flags,
+.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live>.dt-flags{
   position:static;grid-area:3/2/4/3;inset:auto;max-width:none;
   justify-content:start;align-self:center;margin:0;padding-inline-end:44px
 }
-:is(.decks-screen[data-library-layout=list] #dlist>.library-cover,.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live)>.dt-more{
+.decks-screen[data-library-layout=list] #dlist>.library-cover>.dt-more,
+.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live>.dt-more{
   position:relative;grid-area:3/2/4/3;inset:auto;justify-self:end;align-self:center;
   min-width:44px;min-height:44px;width:44px;height:44px
 }
@@ -6168,6 +6182,7 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
   .decks-screen[data-library-layout]>.primary-five-banner{align-self:start;width:100%}
   .decks-screen[data-library-layout]>.deck-masthead{align-self:center;padding:16px var(--library-inset) 16px 0}
   .decks-screen[data-library-layout]>:is(#dlist,#deck-library-more){grid-column:1/-1}
+  .decks-screen[data-library-layout] #deck-library-more{padding-bottom:calc(var(--dockh,80px) + 12px)}
   .decks-screen[data-library-layout=gallery] #dlist{grid-template-columns:repeat(2,minmax(0,1fr))}
   .decks-screen[data-library-layout=gallery] #dlist>.library-cover:not(:has(> .deck-tile-art > img[data-commander-full-card]:not([hidden]))){min-height:250px}
 }
@@ -6258,6 +6273,37 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
 #settings-diagnostics:not([hidden]){display:block;width:100%;min-height:5rem;margin-top:8px}
 /* .ptext sets display:block, which overrides the UA [hidden] rule; keep the empty report hidden until the clipboard fallback reveals it. */
 #settings-diagnostics[hidden]{display:none}
+
+/* A compact cinematic resume cover, rather than shrinking the approved
+   image into a database thumbnail. Text sits on the original deep ink fade.
+   Exact full-card fallbacks keep the separate portrait lane defined above. */
+.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live:not(:has(>.deck-tile-art>img[data-commander-full-card]:not([hidden]))){
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(88px,1fr) auto auto;
+  padding:0;gap:0;min-height:228px;aspect-ratio:626/457;align-content:stretch
+}
+.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live:not(:has(>.deck-tile-art>img[data-commander-full-card]:not([hidden])))>.deck-tile-art{
+  position:absolute;inset:0;grid-area:auto;width:100%;height:100%;min-width:100%;max-width:100%;
+  max-height:none;aspect-ratio:auto;border-radius:0;z-index:-2
+}
+.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live:not(:has(>.deck-tile-art>img[data-commander-full-card]:not([hidden])))>.deck-tile-art>img:not([hidden]){
+  object-fit:cover;object-position:60% 22%
+}
+.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live:not(:has(>.deck-tile-art>img[data-commander-full-card]:not([hidden])))>.deck-tile-art::after{
+  content:"";display:block;position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(var(--bg2-rgb),.04),rgba(var(--bg2-rgb),.18) 33%,rgba(var(--bg2-rgb),.78) 76%,var(--bg2)),linear-gradient(90deg,rgba(var(--bg2-rgb),.28),transparent 70%)
+}
+.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live:not(:has(>.deck-tile-art>img[data-commander-full-card]:not([hidden])))>.dt-txt{
+  grid-area:2/1/3/2;align-self:end;padding:0 14px 6px;text-shadow:0 1px 6px var(--bg)
+}
+.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live:not(:has(>.deck-tile-art>img[data-commander-full-card]:not([hidden])))>.dt-cr{
+  grid-area:3/1/4/2;margin:0 14px 13px;color:var(--muted);text-shadow:0 1px 6px var(--bg)
+}
+.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live:not(:has(>.deck-tile-art>img[data-commander-full-card]:not([hidden])))>.dt-flags{
+  position:absolute;grid-area:auto;inset:12px 52px auto auto;max-width:calc(100% - 140px);padding:0;justify-content:flex-end
+}
+.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live:not(:has(>.deck-tile-art>img[data-commander-full-card]:not([hidden])))>.dt-more{
+  position:absolute;grid-area:auto;inset:6px 6px auto auto
+}
 
 /* Home uses the approved heading/shelf styling. Keep the compact resume
    layout, with the original accent, cover border and headline scale above. */
