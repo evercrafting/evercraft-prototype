@@ -606,7 +606,23 @@ class Compiler(unittest.TestCase):
         self.assertEqual(manifest["coverage"]["missing"], 3)
         self.assertEqual(manifest["unavailable"], {art_identifier(i):"missing" for i in (2,3,4)})
         self.assertEqual(diagnostics, {"sourceRows":4,"unusableEvidence":{
-            "front":1, "language":1, "oracle":1, "set":1}})
+            "front":1, "language":1, "oracle":1, "set":1}, "exactFullCardFrontEvidence":0,
+            "missingFullCardFrontEvidence":4})
+
+    def test_shared_card_front_evidence_is_not_art_admission(self):
+        same_print = art_identifier(2)
+        front = dict(name="Gisa Test", type_line="Legendary Creature — Human",
+                     artist="Fixture Artist", illustration_id=art_identifier(200))
+        shared = art_card(2, layout="adventure", card_faces=[front, {"name":"Test spell"}],
+                          image_uris={"normal":art_rendition(same_print, "normal")})
+        self.assertTrue(art.provider_full_front(shared, front, same_print))
+        self.assertFalse(art.provider_full_front(dict(shared, layout="transform"), front, same_print))
+        self.assertFalse(art.provider_full_front(dict(shared, image_uris={"normal":art_rendition(
+            art_identifier(3), "normal")}), front, same_print))
+        diagnostics = {}
+        result = art_build([art_card(1), shared], diagnostics=diagnostics)
+        self.assertEqual(diagnostics["exactFullCardFrontEvidence"], 1)
+        self.assertNotIn(same_print, result["printings"])
 
     def test_prior_reviewed_alias_may_not_disappear_or_change(self):
         previous = art_build([art_card(1), art_card(2)])

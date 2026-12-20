@@ -143,7 +143,7 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
      }));
    }
    const paint=await box.evaluate(el=>{const o=getComputedStyle(el);return {background:o.backgroundImage,height:el.getBoundingClientRect().height,style:el.getAttribute("style")}});
-   assert(paint.background!=="none"&&paint.height>0,JSON.stringify(paint));
+   assert(paint.height>0&&(paint.background!=="none"||await box.locator("img[data-commander-full-card]:visible").count()===1),JSON.stringify(paint));
   };
   await paintedFallback(p.locator("#recent-held .deck-artwork-backdrop"),crossover);
   await goto("decks");
@@ -288,6 +288,44 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
   await goto("deck/"+fresh.id);
   await paintedFallback(p.locator(".lay-art"));
   await p.locator(".lay-card img.cardimg").waitFor();
+
+  // Reported physical iPhone case: exact FCA 1 occupies a portrait slot
+  // beside the deck's identity. It is not the center of an empty landscape.
+  await p.evaluate(()=>{
+    const state=JSON.parse(localStorage.ec5);
+    state.decks["crossover-cover"].opened=Date.now()+50000;
+    localStorage.ec5=JSON.stringify(state);
+  });
+  const nextScene=async hash=>{
+    await p.goto(shell.base+"#/"+hash,{waitUntil:"domcontentloaded"});
+    await p.reload({waitUntil:"domcontentloaded"});
+  };
+  const compactTile=async loc=>{
+    const img=loc.locator("img[data-commander-full-card]");
+    await img.scrollIntoViewIfNeeded();
+    await loc.locator("img[data-full-card-ready]").waitFor();
+    const area=await loc.evaluate(tile=>{
+      const card=tile.querySelector("img[data-commander-full-card]").getBoundingClientRect();
+      const name=tile.querySelector("h2").getBoundingClientRect();
+      const box=tile.getBoundingClientRect();
+      return {w:card.width,h:card.height,edge:card.right,label:name.left,height:box.height};
+    });
+    assert(area.h/area.w>1.3&&area.edge<=area.label+1&&area.height<215,JSON.stringify(area));
+    assert.equal(await img.getAttribute("src"),uri("normal",fca));
+  };
+  await nextScene("home");await compactTile(p.locator("#dt-crossover-cover.home-resume-tile"));
+  await nextScene("decks");await compactTile(p.locator("#dt-crossover-cover.library-cover"));
+  await nextScene("deck/crossover-cover");
+  const heroFull=p.locator(".overview-commander-cards .lay-card:first-child img");
+  await heroFull.waitFor();
+  assert.equal(await heroFull.getAttribute("src"),uri("normal",fca));
+  const heroLayout=await p.locator(".lay").evaluate(lay=>{
+    const card=lay.querySelector(".lay-card img").getBoundingClientRect();
+    const name=lay.querySelector("h1").getBoundingClientRect();
+    return {cardX:card.right,cardTop:card.top,titleX:name.left,titleBottom:name.bottom,cardBottom:card.bottom};
+  });
+  assert(heroLayout.cardX<=heroLayout.titleX+1&&heroLayout.titleBottom<=heroLayout.cardBottom+16&&heroLayout.cardTop<145,JSON.stringify(heroLayout));
+  if(process.env.EC_ART_OBSERVATIONS)await p.screenshot({path:process.env.EC_ART_OBSERVATIONS+"/compact-fca-overview-"+(wk?"webkit":"chromium")+"-"+width+".png"});
 
   broken=true;retryWorks=true;
   await goto("deck/reviewed");await p.getByRole("button",{name:"Open Ghoulcaller Gisa",exact:true}).waitFor();
