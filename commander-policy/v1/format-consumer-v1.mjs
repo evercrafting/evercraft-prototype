@@ -181,11 +181,16 @@ export async function resolveFormatConsumer({published, retained, formatId, now,
     if (!isInstant(at) || at > now) throw new TypeError('Expected a non-future analysis time');
     return selected ? prepareFormatPolicyView(selected.registry,at) : null;
   };
+  const policyHistory = () => selected ? selected.registry.versions.filter(v=>v.effectiveFrom<=now).map(v=>({
+    versionId:v.id,effectiveFrom:v.effectiveFrom,brackets:v.brackets.map(({id,label})=>({id,label})),
+    announcements:selected.registry.sources.filter(source=>v.sourceIds.includes(source.id)&&source.kind==='format-announcement')
+      .map(({url,publishedOn})=>({url,publishedOn}))
+  })).reverse():[];
   return Object.freeze({
     status, latest: coverage ? Object.freeze({
       versionId:coverage.versionId,artifactSha256:selected.artifactSha256,publishedAt:selected.publishedAt,
       lastVerifiedAt:selected.verifiedAt
     }) : null,
-    inspect, inspectGameChangers, assessBracket, inspectNamedBan, catalogUnbanCandidates, catalogBanFilter, versionAt,
+    inspect, inspectGameChangers, assessBracket, inspectNamedBan, catalogUnbanCandidates, catalogBanFilter, versionAt, policyHistory,
   });
 }

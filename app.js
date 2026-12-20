@@ -1031,7 +1031,16 @@ function lr(){
     throw error;
   }).finally(function(){clearTimeout(deadline);V.loading=null});
   return V.loading;
-}function Pl(e,t){return{name:e&&(e.name||e.n)||t&&(t.n||t.name)||"",mana_cost:e&&(e.mana_cost||e.mc)||"",type_line:e&&(e.type_line||e.tl)||t&&(t.tl||t.type_line)||"",oracle_text:e&&(e.oracle_text||e.ot)||""}}function Vs(e){if(!e)return null;var t=e.faces&&e.faces.length?e.faces.map(function(n){return Pl(n,e)}):null;return{name:e.n||e.name,oracle_text:e.ot||e.oracle_text||"",type_line:e.tl||e.type_line||"",mana_cost:e.mc||e.mana_cost||"",cmc:e.mv!=null?e.mv:e.cmc,keywords:e.kw||e.keywords||[],color_identity:e.ci||e.color_identity||[],colors:e.colors||e.ci||[],layout:e.mdfcLand?"modal_dfc":e.layout||"normal",game_changer:!!(e.gc||e.game_changer),oracle_id:e.oid||e.oracle_id,faces:t,legal_commander:typeof e.legal==="string"?e.legal:typeof e.legal_commander==="string"?e.legal_commander:null}}function $s(e,t){t=t||E;var n=[];return Object.keys(e||{}).forEach(function(a){var r=e[a]||0,s=ee(a);if(!(!s||r<=0))for(var i=V.oracle&&(V.oracle[(s.n||"").toLowerCase()]||V.oracle[(s.n||"").split(" // ")[0].toLowerCase()]),l=i?(s.gc||s.game_changer)&&!i.game_changer?{...i,game_changer:true}:i:Vs(s),c=0;c<r;c++)n.push(l)}),n}function Rl(e,t,n,gameChangers){n=n||"engine";var a=de(e.cards,e),r={manual:true,at:X(),key:e.kind==="showcase"?"engine-seed":it(e),inputsKey:analysisInputsKey(e),from:n,score:t.score,bracket:t.bracket,plan:t.plan&&t.plan.label,count:a&&a.count||t.count||0,list:Object.assign({},e.cards||{}),incomplete:!!V.oraclePartial,swing:null,engine:t,engineCommit:t.engineCommit||zt,upgrades:t.upgrades||[],comboFlags:t.comboFlags||[],evidence:recordAnalysisEvidence(e,t),gameChangerCheck:gameChangers?{
+}function Pl(e,t){return{name:e&&(e.name||e.n)||t&&(t.n||t.name)||"",mana_cost:e&&(e.mana_cost||e.mc)||"",type_line:e&&(e.type_line||e.tl)||t&&(t.tl||t.type_line)||"",oracle_text:e&&(e.oracle_text||e.ot)||""}}function Vs(e){if(!e)return null;var t=e.faces&&e.faces.length?e.faces.map(function(n){return Pl(n,e)}):null;return{name:e.n||e.name,oracle_text:e.ot||e.oracle_text||"",type_line:e.tl||e.type_line||"",mana_cost:e.mc||e.mana_cost||"",cmc:e.mv!=null?e.mv:e.cmc,keywords:e.kw||e.keywords||[],color_identity:e.ci||e.color_identity||[],colors:e.colors||e.ci||[],layout:e.mdfcLand?"modal_dfc":e.layout||"normal",game_changer:!!(e.gc||e.game_changer),oracle_id:e.oid||e.oracle_id,faces:t,legal_commander:typeof e.legal==="string"?e.legal:typeof e.legal_commander==="string"?e.legal_commander:null}}function commanderEngineCard(card,oracle){
+  if(!oracle)return Vs(card);
+  const identity=card.oid||card.oracle_id||null;
+  const oracleIdentity=oracle.oracle_id||oracle.oid||null;
+  // The bundled score text lacks Oracle IDs. Keep the identity from the
+  // resolved saved printing, never invent one from its display name.
+  if(identity&&oracleIdentity&&identity!==oracleIdentity)return Vs(card);
+  return {...oracle,...(identity?{oracle_id:identity}:{}),
+    ...((card.gc||card.game_changer)&&!oracle.game_changer?{game_changer:true}:{})};
+}function $s(e,t){t=t||E;var n=[];return Object.keys(e||{}).forEach(function(a){var r=e[a]||0,s=ee(a);if(!(!s||r<=0))for(var i=V.oracle&&(V.oracle[(s.n||"").toLowerCase()]||V.oracle[(s.n||"").split(" // ")[0].toLowerCase()]),l=commanderEngineCard(s,i),c=0;c<r;c++)n.push(l)}),n}function Rl(e,t,n,gameChangers){n=n||"engine";var a=de(e.cards,e),r={manual:true,at:X(),key:e.kind==="showcase"?"engine-seed":it(e),inputsKey:analysisInputsKey(e),from:n,score:t.score,bracket:t.bracket,plan:t.plan&&t.plan.label,count:a&&a.count||t.count||0,list:Object.assign({},e.cards||{}),incomplete:!!V.oraclePartial,swing:null,engine:t,engineCommit:t.engineCommit||zt,upgrades:t.upgrades||[],comboFlags:t.comboFlags||[],evidence:recordAnalysisEvidence(e,t),gameChangerCheck:gameChangers?{
   status:gameChangers.status,checkedAt:gameChangers.catalog?.checkedAt??null,key:gameChangers.catalog?.key??null
 }:null};
   if(r.incomplete)throw new Error("Card data was incomplete. Try Analyze again.");
@@ -7061,6 +7070,13 @@ const referenceScoreParts=[
   ["timing","Timing",12,"Whether the deck can make useful plays early and act when its strategy calls for it."],
   ["resilience","Resilience",10,"Protection, recovery, and redundant ways to keep the plan working after disruption."]
 ];
+function commanderGuidePolicyHistory(){
+  const versions=currentCommanderRuntime()?.reader.policyHistory()||[];
+  if(!versions.length)return "";
+  return '<section class="reference-note"><details><summary>Official policy history</summary><p>EverCraft record dates; saved analyses retain their original policy.</p><ul class="reference-sources">'+
+    versions.map(row=>'<li><b>'+o(row.effectiveFrom.slice(0,10))+' · '+o(row.versionId)+'</b><p>'+o(row.brackets.map(bracket=>bracket.label).join(" · "))+'</p>'+
+      row.announcements.map((source,index)=>'<a class="link" href="'+o(source.url)+'" target="_blank" rel="noopener noreferrer">Wizards announcement '+(index+1)+'</a> ').join("")+'</li>').join("")+'</ul></details></section>';
+}
 function Yc(which){
   const brackets=which==="brackets",title=brackets?"Commander Brackets Guide":"How EverCraft Score Works";
   const tools=brackets
@@ -7068,6 +7084,7 @@ function Yc(which){
       '<div class="reference-brackets">'+(currentCommanderRuntime()?.reader.guide()?.map(row=>[row.label,row.summary,row.checks.map(rule=>rule.summary).join(' ')])||referenceBrackets).map(([name,summary,detail],index)=>
         '<details class="reference-bracket"><summary><span class="reference-badge n">'+(index+1)+'</span><span><strong>'+o(name)+'</strong><small>'+o(summary)+'</small></span><span class="reference-chevron" aria-hidden="true"></span></summary><p>'+o(detail)+'</p></details>').join("")+'</div>'+
       '<section class="reference-note"><h2>Guide and deck analysis</h2><p>'+o(currentCommanderRuntime()?"Guide and analysis use official policy "+currentCommanderRuntime().policy.versionId+".":"December 14, 2026 guide; current analyzer policy is not verified.")+'</p><p>Setup turns describe the expected pace, not a turn restriction. Deck analysis cannot infer the table’s agreement, a player’s intent, or every combo.</p></section>'+
+      commanderGuidePolicyHistory()+
       '<section class="reference-note"><h2>Official Wizards references</h2><ul class="reference-sources"><li><a class="link" href="https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-december-14-2026" target="_blank" rel="noopener noreferrer">December 14, 2026: bracket changes and categorized Game Changers</a></li><li><a class="link" href="https://magic.wizards.com/en/formats/commander" target="_blank" rel="noopener noreferrer">Commander format and legality</a></li></ul></section>'
     :'<p class="reference-intro">EverCraft Score measures how well a saved list supports its own game plan, not how often it will win.</p>'+
       '<div class="reference-total"><div><strong class="n">100</strong> possible points</div><div class="reference-weight-bar" aria-hidden="true">'+

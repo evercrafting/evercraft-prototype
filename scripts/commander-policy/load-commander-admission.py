@@ -40,7 +40,9 @@ def shell(html):
     need(len(meta)==1 and len(pins)==1,"Invalid exact Pages shell identity")
     return meta[0],next(iter(pins))
 
-def verify_live_consumers(consumers):
+def verify_live_consumers(consumers, registry_sha, comprehensive_sha, receipt_sha=None):
+    need(SHA.fullmatch(registry_sha) and SHA.fullmatch(comprehensive_sha), "Invalid candidate compatibility digests")
+
     pages,hosted=consumers["pages"],consumers["hosted"]
     need(GIT.fullmatch(pages["revision"]) and GIT.fullmatch(pages["testedHead"]) and GIT.fullmatch(hosted["revision"]),"Invalid consumer revisions")
     need(isinstance(pages["pullRequest"],int) and pages["pullRequest"]>0 and re.fullmatch(r"\d+",pages["compatibilityRunId"]),"Invalid Pages gate identity")
@@ -49,6 +51,21 @@ def verify_live_consumers(consumers):
     statuses=json.loads(gh("commits/"+pages["testedHead"]+"/status")).get("statuses",[])
     gate=[s for s in statuses if s.get("context")=="evercraft/release-gate"]
     need(len(gate)==1 and gate[0].get("state")=="success" and gate[0].get("target_url","").endswith("/actions/runs/"+pages["compatibilityRunId"]),"Pages exact protected gate did not pass")
+    # The exact mandatory test input must be identical on tested head and
+    # merged shell, not merely an asserted hash in an admission record.
+    for revision in (pages["testedHead"],pages["revision"]):
+        root="https://raw.githubusercontent.com/"+REPO+"/"+revision+"/tests/fixtures/"
+        registry=web(root+"commander-dec14-policy.json",512*1024)
+        receipt_bytes=web(root+"commander-dec14-candidate-receipt.json",64*1024)
+        tested=json.loads(receipt_bytes)
+        need(hashlib.sha256(registry).hexdigest()==registry_sha and
+             tested.get("kind")=="candidate-not-admitted" and
+             tested.get("registrySha256")==registry_sha and tested.get("comprehensiveSha256")==comprehensive_sha and
+             (receipt_sha is None or hashlib.sha256(receipt_bytes).hexdigest()==receipt_sha),
+             "Pages compatibility test did not use the admitted candidate bytes")
+        tested_receipt_sha=hashlib.sha256(receipt_bytes).hexdigest()
+        need(receipt_sha is None or tested_receipt_sha==receipt_sha,"Different candidate test receipt")
+        receipt_sha=tested_receipt_sha
     exact=web("https://raw.githubusercontent.com/"+REPO+"/"+pages["revision"]+"/index.html",512*1024)
     live=web("https://joinevercraft.com/",512*1024)
     need(shell(exact)==shell(live),"Pages deployed shell differs from tested admission")
@@ -58,6 +75,9 @@ def verify_live_consumers(consumers):
     need(SHA.fullmatch(hosted["releaseRecordSha256"]) and re.fullmatch(r"\d+",hosted["compatibilityRunId"]),"Missing exact hosted release receipt")
     version=json.loads(web("https://evercraft.evercraft-app.workers.dev/api/version",64*1024))
     need(version.get("commit")==hosted["revision"],"Hosted deployed consumer differs from approved receipt")
+    need(version.get("commanderCompatibility")=={"registrySha256":registry_sha,
+        "comprehensiveSha256":comprehensive_sha,"candidateReceiptSha256":receipt_sha},
+        "Hosted executing build did not embed the exact protected compatibility inputs")
 
 def load(manifest_path,metadata,archive):
     m=json.loads(manifest_path.read_bytes())
@@ -82,7 +102,12 @@ def load(manifest_path,metadata,archive):
             need(0<row.file_size<=names[row.filename] and not row.is_dir(),"Invalid artifact entry length")
             (archive/row.filename).write_bytes(z.read(row))
     need(hashlib.sha256((archive/"candidate-receipt.json").read_bytes()).hexdigest()==m["candidateReceiptSha256"],"Exact candidate receipt mismatch")
-    verify_live_consumers(m["consumers"])
+    candidate=json.loads((archive/"candidate-receipt.json").read_bytes())
+    registry_sha=hashlib.sha256((archive/"registry.json").read_bytes()).hexdigest()
+    comprehensive_sha=hashlib.sha256((archive/"comprehensive.json").read_bytes()).hexdigest()
+    need(candidate.get("kind")=="candidate-not-admitted" and candidate.get("registrySha256")==registry_sha and
+         candidate.get("comprehensiveSha256")==comprehensive_sha,"Archived compatibility inputs differ")
+    verify_live_consumers(m["consumers"],registry_sha,comprehensive_sha,m["candidateReceiptSha256"])
     (metadata/"run.json").write_bytes(run_bytes)
     (metadata/"artifact.json").write_bytes(artifact_bytes)
     (metadata/"archive-sha256.txt").write_text(digest+"\n")
@@ -115,7 +140,7 @@ def load_renewal(predecessor,prior_dir,metadata,manifest_path):
              record.get("comprehensiveSha256")==status["comprehensive"]["artifactSha256"],
              "Renewal compatibility record does not match exact existing policy and CR")
         consumers=record["consumers"]
-    verify_live_consumers(consumers)
+    verify_live_consumers(consumers,status["commander"]["artifactSha256"],status["comprehensive"]["artifactSha256"])
     metadata.mkdir(parents=True,exist_ok=True)
     (metadata/"origin.json").write_text(json.dumps(origin))
     (metadata/"prior-run.json").write_bytes(run_bytes)

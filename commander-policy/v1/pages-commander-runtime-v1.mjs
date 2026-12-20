@@ -130,9 +130,8 @@ export function pagesEngineCommanderPolicy(runtime,completeDeck,resolveCard){
  const ids=report.membership.confirmedOracleIds;
  const identity=card=>card?.oracle_id??card?.oid??null;
  const roster=entries=>entries.filter(row=>row.board==='main').map(row=>({oracleId:identity(row.card),role:row.commander?'commander':'deck'}));
- const original=readPagesCommanderRoster(completeDeck,resolveCard);
  const key=rows=>rows.map(row=>row.role+':'+(row.oracleId??'?')).sort().join('|');
- const originalKey=key(original);
+
  const originalPlayKey=pagesCommanderPlayRosterKey(completeDeck,resolveCard);
  const enginePlayKey=entries=>commanderPlayRosterKey(entries.filter(row=>row.board==='main').map(row=>({oracleId:identity(row.card),role:row.commander?'commander':'deck',qty:row.qty??row.count??1})));
  const cache=new Map();
@@ -144,10 +143,12 @@ export function pagesEngineCommanderPolicy(runtime,completeDeck,resolveCard){
   report,
   // Use the complete saved roster for the initial result. Proposed swaps
   // must have the same number of identities and command roles before use.
-  compatible:entries=>!report.unresolvedIdentityCount&&key(roster(entries))===originalKey,
+  compatible:entries=>!report.unresolvedIdentityCount&&!!originalPlayKey&&enginePlayKey(entries)===originalPlayKey,
   bracket: entries=>{
    const rows=roster(entries);
-   if(rows.length!==original.length||rows.some(row=>!row.oracleId))return null;
+   if(!enginePlayKey(entries)||rows.some(row=>!row.oracleId))return null;
+   const expectedQty=Object.values(completeDeck.cards).reduce((n,qty)=>n+qty,0);
+   if(entries.filter(row=>row.board==='main').reduce((n,row)=>n+(row.qty??row.count??1),0)!==expectedQty)return null;
    const declared=patterns(entries),cacheKey=key(rows)+'|'+enginePlayKey(entries)+'|'+JSON.stringify(declared);
    if(cache.has(cacheKey))return cache.get(cacheKey);
    const assessed=originalPlayKey&&enginePlayKey(entries)===originalPlayKey?report:trusted.assessDeck({entries:rows,declared});

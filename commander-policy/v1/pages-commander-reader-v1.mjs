@@ -43,6 +43,7 @@ export async function preparePagesCommanderReader({
     versionId:view?.versionId??null,
     lastVerifiedAt:a?.verifiedAt??null,
     brackets:()=>view?.listBrackets()??null,
+    policyHistory:()=>current?consumer.policyHistory():[],
     guide:()=>current?view.listBrackets().map(row=>({...row,checks:view.evaluateRestrictions(new Map(),row.id).results.filter(check=>check.scope==='bracket')})):null,
     supplementCatalog:options=>supplementVerifiedPolicyCatalog({...options,policy:current?consumer:null}),
     card:(oracleId,role,providerStatus)=>{

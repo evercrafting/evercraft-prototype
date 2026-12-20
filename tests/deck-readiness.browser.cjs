@@ -33,7 +33,14 @@ const deck=(id,plains,extra={})=>({id,name:"Readiness fixture "+id,kind:"test",c
    const header=page.locator("main.screen").locator("xpath=preceding-sibling::header[1]");
    assert((await header.innerText()).includes(area==="analysis"?"Analysis":"Upgrades"));
    assert((await header.innerText()).includes("Readiness fixture "+id));
-   assert(await header.evaluate(el=>[el,...el.querySelectorAll("button,a,.bar-title")].every(node=>getComputedStyle(node).filter==="none")));
+   // Runtime policy readiness can refresh the shared header during boot.
+   // Wait for the same unfiltered final chrome instead of sampling mid-render.
+   await page.waitForFunction(()=>{const el=document.querySelector("header:has(+main.screen)");
+     return !!el&&[el,...el.querySelectorAll("button,a,.bar-title")].every(node=>getComputedStyle(node).filter==="none");
+   },null,{timeout:5000}).catch(async error=>{
+     const filters=await header.evaluate(el=>[el,...el.querySelectorAll("button,a,.bar-title")].map(node=>[node.className,getComputedStyle(node).filter]).filter(([,filter])=>filter!=="none"));
+     throw Error("Shared header remains filtered: "+JSON.stringify(filters),{cause:error});
+   });
    assert.equal(await page.locator("#dock").count(),1);
   };
   for(const area of ["analysis","upgrades"]){

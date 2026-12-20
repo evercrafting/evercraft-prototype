@@ -160,3 +160,22 @@ test('installed rules inbox uses opt-in and exact roster, deduplicates distinct 
  assert.match(app,/h\.feed\.inboxCommanderPolicy=previous/);
  assert.match(app,/entries\.push\(\.\.\.localCommanderPolicyNotices\(\)\)/);
 });
+
+test('installed score text fusion retains saved Oracle identities and exact quantities for recommendations',async()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
+ const body=app.match(/function commanderEngineCard\(card,oracle\)\{[^]*?\}function \$s/)[0].replace(/function \$s$/,'');
+ const fuse=new Function('Vs',body+';return commanderEngineCard;')(value=>({...value,oracle_id:value.oid}));
+ const sol=card('6ad8011d-3471-4369-9d68-b264cc027487','Sol Ring','{T}: Add {C}{C}.');
+ const oldOracle={name:sol.name,type_line:sol.type_line,oracle_text:sol.ot};
+ assert.equal(fuse(sol,oldOracle).oracle_id,sol.oid);
+ assert.equal(fuse(sol,{...oldOracle,oracle_id:normal[0]}).oracle_id,sol.oid);
+ assert.equal(oldOracle.oracle_id,undefined);
+ const deck={cards:{one:1,two:2},cmd:[]};
+ const resolver=()=>sol;
+ const adapter=pagesEngineCommanderPolicy(runtime,deck,resolver);
+ const entries=[{board:'main',commander:false,qty:3,card:fuse(sol,oldOracle)}];
+ assert.equal(adapter.compatible(entries),true);
+ assert.equal(adapter.compatible([{...entries[0],qty:2}]),false);
+ assert.equal(adapter.compatible([{...entries[0],card:oldOracle}]),false);
+ assert.ok(adapter.bracket(entries)?.report);
+});

@@ -18,7 +18,8 @@ digest=lambda value:hashlib.sha256(value).hexdigest()
 PAGES="a"*40;HEAD="b"*40;HOSTED="c"*40;ORIGIN="d"*40
 SHELL=b'<meta name="evercraft-shell-version" content="ec-test"><script>["app.js?v=5.0.release-'+b"a"*64+b'-diagnostics1"]</script>'
 NAMES=("registry.json","comprehensive.json","comprehensive-status.json","format-observation.json","candidate-receipt.json","commander-observation.json","ban.html","brackets.html","format.html","restricted.html")
-RECEIPT=pack({"kind":"candidate-not-admitted"})
+REGISTRY=b"fixture"; CR=b"fixture"
+RECEIPT=pack({"kind":"candidate-not-admitted","registrySha256":digest(REGISTRY),"comprehensiveSha256":digest(CR)})
 def archive(extra=False):
     data=io.BytesIO()
     with ZipFile(data,"w") as z:
@@ -29,7 +30,10 @@ def consumers():
     return {"pages":{"revision":PAGES,"testedHead":HEAD,"pullRequest":1,"compatibilityRunId":"100"},
             "hosted":{"revision":HOSTED,"releaseRecordSha256":"f"*64,"compatibilityRunId":"101"}}
 def web(url,_limit):
-    if url.endswith("/api/version"):return pack({"commit":HOSTED})
+    if url.endswith("/api/version"):return pack({"commit":HOSTED,"commanderCompatibility":{"registrySha256":digest(REGISTRY),
+        "comprehensiveSha256":digest(CR),"candidateReceiptSha256":digest(RECEIPT)}})
+    if url.endswith("/commander-dec14-policy.json"):return REGISTRY
+    if url.endswith("/commander-dec14-candidate-receipt.json"):return RECEIPT
     return SHELL
 def routes(data):
     return {"actions/runs/123":pack({"id":123}),"actions/artifacts/124":pack({"size_in_bytes":len(data),"digest":"sha256:"+digest(data)}),
@@ -55,11 +59,13 @@ class AdmissionLoader(unittest.TestCase):
                {"alter":lambda m,r:r.update({"pulls/1":pack({"merged":False})})},
                {"alter":lambda m,r:r.update({"commits/"+HEAD+"/status":pack({"statuses":[]})})},
                {"serve":lambda url,limit:pack({"commit":"0"*40}) if url.endswith("/api/version") else web(url,limit)},
+               {"serve":lambda url,limit:b"wrong fixture" if url.endswith("/commander-dec14-policy.json") else web(url,limit)},
+               {"serve":lambda url,limit:pack({"commit":HOSTED}) if url.endswith("/api/version") else web(url,limit)},
                {"serve":lambda url,limit:SHELL.replace(b"ec-test",b"wrong") if url=="https://joinevercraft.com/" else web(url,limit)}]
         for case in cases:
             with self.subTest(case=case),self.assertRaises(ValueError):self.exercise(**case)
     def test_renewal_uses_prior_immutable_seal_and_existing_receipts(self):
-        prior={"proof":{"producerRunId":"123","consumers":consumers()},"status":{"commander":{"artifactSha256":"1"*64},"comprehensive":{"artifactSha256":"2"*64}}}
+        prior={"proof":{"producerRunId":"123","consumers":consumers()},"status":{"commander":{"artifactSha256":digest(REGISTRY)},"comprehensive":{"artifactSha256":digest(CR)}}}
         raw=pack(prior)
         for changed in (False,True):
             with tempfile.TemporaryDirectory() as tmp:
