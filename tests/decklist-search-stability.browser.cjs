@@ -103,7 +103,13 @@ const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   const clipped=await panel.evaluate(el=>({bottom:el.getBoundingClientRect().bottom,hit:!!document.elementFromPoint(el.getBoundingClientRect().left+20,el.getBoundingClientRect().top+45)?.closest("#deck-quick-results")}));
   assert(clipped.bottom<=keyboardBottom&&clipped.hit,JSON.stringify(clipped));
   assert(await input.evaluate(el=>document.activeElement===el));await shot("keyboard");
-  console.log(engine,width,"continuous panel, retained matching row, latest-response wins, empty/clear, unchanged deck and keyboard-sized viewport PASS");
+  await p.goto(host.base+"#/decks");
+  const library=p.locator(".decks-screen"),librarySearch=library.locator(".library-search");
+  await librarySearch.waitFor();
+  assert.deepEqual(await library.evaluate(el=>{const s=getComputedStyle(el);return [s.getPropertyValue("--line").trim(),s.getPropertyValue("--line2").trim(),s.getPropertyValue("--ec-control-border").trim().replace(/\s/g,"")]}),["#333d47","#333d47","rgba(157,168,179,.24)"]);
+  assert.notEqual(await librarySearch.evaluate(el=>getComputedStyle(el).borderTopColor),"rgba(0, 0, 0, 0)","approved Decks search outline remains");
+  await shot("library");
+  console.log(engine,width,"continuous panel, retained matching row, latest-response wins, empty/clear, unchanged deck, keyboard-sized viewport and protected Library outline PASS");
   await ctx.unrouteAll({behavior:"wait"});await ctx.close();
  }}finally{await browser.close();await host.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

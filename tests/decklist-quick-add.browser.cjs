@@ -106,7 +106,8 @@ const cards=[row(11,"Aether Test Artifact"),row(12,"Aether Draft Artifact"),row(
   await page.getByRole("button",{name:"Decklist options",exact:true}).tap();
   const options=page.getByRole("dialog",{name:"Decklist options"});
   await options.getByText("Artwork & credits",{exact:true}).tap();
-  assert(await options.getByRole("link",{name:"Legal & credits",exact:true}).isVisible());
+  const credits=options.locator('.decklist-credit-panel a[href="./privacy.html#artwork-credits"]');
+  assert(await credits.isVisible());assert.match((await credits.innerText()).trim(),/^Legal & credits$/i);
   assert(await options.locator(".decklist-credit-panel").isVisible());
   await options.getByRole("button",{name:"Advanced Search",exact:true}).tap();
   await page.getByRole("dialog",{name:"Add cards"}).waitFor();
