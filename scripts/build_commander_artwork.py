@@ -98,6 +98,26 @@ def asset_key(oracle, illustration):
     return f"{oracle}:front:{illustration}"
 
 
+def exact_publisher_card_evidence(review, printed):
+    """A publisher card entry that identifies this exact collector/artist pair."""
+    collector = printed.split("/", 1)[1] if isinstance(printed, str) and "/" in printed else None
+    return (isinstance(review.get("publisherEntryId"), str)
+            and re.fullmatch(r"[A-Za-z0-9]{20,24}", review["publisherEntryId"])
+            and review.get("publisherCollectorNumber") == collector
+            and review.get("publisherArtist") == review.get("artist")
+            and review.get("publisherEvidenceKind") == "contentful-official-card-image"
+            and provenance(review.get("publisherAssetUrl"), "media.wizards.com")
+            and review.get("publisherAssetContentType") in {"image/png", "image/jpeg"}
+            and type(review.get("publisherAssetBytes")) is int
+            and 0 < review["publisherAssetBytes"] <= 20 * 1024 * 1024
+            and isinstance(review.get("publisherAssetSha256"), str)
+            and SHA256.fullmatch(review["publisherAssetSha256"])
+            and type(review.get("publisherAssetWidth")) is int
+            and type(review.get("publisherAssetHeight")) is int
+            and 100 <= review["publisherAssetWidth"] <= 10_000
+            and 100 <= review["publisherAssetHeight"] <= 10_000)
+
+
 def registry_policy(registry):
     require(isinstance(registry, dict) and type(registry.get("schemaVersion")) is int
             and registry["schemaVersion"] == 1, "Invalid artwork review registry")
@@ -137,6 +157,9 @@ def registry_policy(registry):
                        and review.get("publisherEvidenceUrl") == batch["publisherEvidenceUrl"]
                        and review.get("sourceRecordUrl") == "https://api.scryfall.com/cards/" + printed
                        and review.get("copyright") == "© Wizards of the Coast LLC")
+        publisher_exact = bool(first_party and exact_publisher_card_evidence(review, printed))
+        if review.get("publisherEvidenceKind") == "contentful-official-card-image":
+            require(publisher_exact, "Invalid exact publisher artwork evidence")
         mime = review.get("contentType")
         require(uid(printing) and uid(oracle) and uid(illustration)
                 and review.get("face") == "front" and review.get("clean") is True
@@ -154,7 +177,8 @@ def registry_policy(registry):
                 "Invalid approved commander artwork evidence")
         key = asset_key(oracle, illustration)
         require(key not in assets, "Ambiguous reviewed artwork identity")
-        by_print[printing] = (key, review["commanderSlug"], printed if first_party else None)
+        by_print[printing] = (key, review["commanderSlug"], printed if first_party else None,
+                              publisher_exact)
         assets[key] = {"oracleId": oracle, "face": "front", "illustrationId": illustration,
                        "url": url, "artist": review["artist"], "credit": review["credit"], "sha256": digest}
     return by_print, assets, held_ids, set(held_sets)
@@ -363,7 +387,9 @@ def compile_manifest(records, registry, updated, day, *, prior=(), minimum_rows=
                     and slug(name) == review[1] and first.get("artist") == descriptor["artist"]
                     and (review[2] is None or (review[2] == f"{set_code}/{card.get('collector_number')}"
                          and card.get("image_status") == "highres_scan"
-                         and card.get("promo") is False and card.get("reprint") is False)),
+                         and card.get("promo") is False
+                         and (card.get("reprint") is False
+                              or (card.get("reprint") is True and review[3])))),
                     "Reviewed source no longer matches exact provider identity or artist")
             checked.add(printing)
         if descriptor and first.get("artist") == descriptor["artist"]:
