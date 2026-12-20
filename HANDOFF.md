@@ -1,3 +1,9 @@
+## EverCraft 2.0 Social — live exact username discovery (candidate)
+
+- Independent slice from current Home/Library/Status shell: debounced verified exact username matching while typing, explicit QR/code/link lookup, abort and stale-generation protection, no duplicate submit, no automatic friend request. The current protected contract does not provide privacy-reviewed prefix discovery. Preserve existing request and status behavior; no Worker, schema or feature-gate change.
+- Existing conversation hub and voice work remains in #386; carry this discovery change into that candidate when reconciling active entry modules. Shared pins/text edits remain paired with the existing guarded service candidate; do not enable without protected paired acceptance.
+- Focused Node checks and shell integrity pass. Browser fixture extends existing mobile test with incomplete/code suppression, late response, clear and duplicate-submit cases. Local Chromium unavailable (missing executable); hosted mobile journey and exact protected/live verification are pending. No physical or authenticated acceptance claimed.
+
 ## EverCraft 2.0 — Home workspace (#685, candidate)
  
 - #682 Library is LIVE at 5014071e: protected gate 50593593002, production verification 50593763501, exact normal branded and legacy browser readback 50594193693. Phone compact illustrated list and larger gallery, exact art/credits and retained Library context.
