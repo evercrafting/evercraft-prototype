@@ -5921,12 +5921,13 @@ function qc(){
     commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";
     history.replaceState({...history.state,commanderForYouEntry:true},"");
   }
-  return ae({})+'<main class="screen cards-page directory-page primary-five">'+primaryArtwork("cards","directory-hero",'<div class="primary-banner-caption"><h1 id="cards-title">Card Directory</h1></div>')+
-    '<div class="sec cards-surface directory-surface"><section class="directory-masthead" aria-labelledby="cards-title">'+commanderBrowseLinks()+
-    '<div class="directory-search"><label class="search big">'+m.search+'<span class="vh">'+o(placeholder)+'</span><input id="cq" type="search" placeholder="'+o(placeholder)+'" value="'+o(commanders?commanderBrowse.query:Et.q)+
+  return ae({})+'<main class="screen cards-page directory-page primary-five directory-archive" data-archive-mode="'+(commanders?"commanders":"cards")+'">'+primaryArtwork("cards","directory-hero",'<div class="primary-banner-caption archive-title"><h1 id="cards-title">'+(commanders?"Commander Discovery":"Card Directory")+'</h1></div>')+
+    '<div class="sec cards-surface directory-surface"><section class="directory-masthead archive-masthead" aria-labelledby="cards-title">'+
+    '<div class="directory-search archive-search"><label class="search big">'+m.search+'<span class="vh">'+o(placeholder)+'</span><input id="cq" type="search" placeholder="'+o(placeholder)+'" value="'+o(commanders?commanderBrowse.query:Et.q)+
     '" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>'+
-    '<button type="button" class="directory-filter-button" data-a="cxfilter" aria-label="Advanced filters" aria-haspopup="dialog">'+directoryFilterButton()+'</button></div></section>'+
-    '<div id="cres" class="cres"></div></div>'+'</main>';
+    '<button type="button" class="directory-filter-button" data-a="cxfilter" aria-label="Advanced filters" aria-haspopup="dialog">'+directoryFilterButton()+'</button></div>'+
+    commanderBrowseLinks()+'</section>'+
+    '<div id="cres" class="cres archive-content"></div></div>'+'</main>';
 }
 function directoryPreviewNotice(card,feed){
   // Release reminders belong to the exact preview, not a released alternate printing.
@@ -14310,11 +14311,10 @@ function bindCommanderBrowse(input,results){
   if(commanderBrowse.scroll)requestAnimationFrame(()=>screen.isConnected&&(screen.scrollTop=commanderBrowse.scroll));
   screen.addEventListener("scroll",()=>{if(screen.isConnected)commanderBrowse.scroll=screen.scrollTop},{passive:true});
   const tabs={"for-you":"High Potential","hidden-gems":"Hidden Gems",new:"New",all:"All"};
-  const toolbar=()=>'<div class="commander-toolbar"><div class="seg commander-tabs directory-category-rail" role="group" aria-label="Commander browsing">'+
-    Object.entries(tabs).map(([value,label])=>'<button type="button" data-commander-tab="'+value+'" aria-pressed="'+(commanderBrowse.tab===value)+'">'+label+'</button>').join("")+
-    '</div>'+
-    '<div class="directory-layout" role="group" aria-label="Commander layout">'+["list","grid"].map(mode=>'<button type="button" class="ec-action ec-action--icon" data-commander-layout="'+mode+'" aria-pressed="'+((h.prefs.cxLayout==="list"?"list":"grid")===mode)+
-      '" aria-label="'+(mode==="list"?"List view":"Grid view")+'">'+directoryIcon(mode)+'</button>').join("")+'</div></div>';
+  const archiveCategories=()=>'<div class="commander-toolbar archive-category-strip"><div class="seg commander-tabs directory-category-rail" role="group" aria-label="Commander browsing">'+
+    Object.entries(tabs).map(([value,label])=>'<button type="button" data-commander-tab="'+value+'" aria-pressed="'+(commanderBrowse.tab===value)+'">'+label+'</button>').join("")+'</div></div>';
+  const archiveLayout=()=>'<div class="directory-layout" role="group" aria-label="Commander layout">'+["list","grid"].map(mode=>'<button type="button" class="ec-action ec-action--icon" data-commander-layout="'+mode+'" aria-pressed="'+((h.prefs.cxLayout==="list"?"list":"grid")===mode)+
+      '" aria-label="'+(mode==="list"?"List view":"Grid view")+'">'+directoryIcon(mode)+'</button>').join("")+'</div>';
   let lastWarm="";
   const render=(pool,missing=false)=>{
     lastPool=pool;lastMissing=missing;
@@ -14352,8 +14352,8 @@ function bindCommanderBrowse(input,results){
       category(rows.filter(row=>row.eligibility!=="preview"),"Recently released"):cardList(rows)):
       directoryEmpty("No commanders match","Try another name or clear a filter.");
     const stateText=missing?"Catalog unavailable. Showing matches already on this device.":"";
-    directoryReplaceResults(results,toolbar()+'<section class="directory-section commander-results"><h2 class="directory-heading">'+
-      o(query?"Commander search":{new:"New Commanders",all:"All Commanders","for-you":"High Potential","hidden-gems":"Hidden Gems"}[commanderBrowse.tab])+'</h2>'+
+    directoryReplaceResults(results,archiveCategories()+'<section class="directory-section commander-results"><div class="directory-heading-row archive-result-heading"><h2 class="directory-heading">'+
+      o(query?"Commander search":{new:"New Commanders",all:"All Commanders","for-you":"High Potential","hidden-gems":"Hidden Gems"}[commanderBrowse.tab])+'</h2>'+archiveLayout()+'</div>'+
       (stateText?'<p class="credit" role="status">'+stateText+'</p>':"")+
       (!query&&["for-you","hidden-gems"].includes(commanderBrowse.tab)?'<p class="commander-general">'+
         (commanderBrowse.tab==="for-you"?"Commanders with multiple strengths in the catalog results loaded so far.":"Focused build-around options from loaded catalog results, not a measure of popularity.")+'</p>':"")+
@@ -14601,7 +14601,7 @@ function directoryToolbar(view,allDecks,decks,count=null,status=""){
   const list=h.prefs.cxLayout==="list",fits=view==="printings"?!!h.prefs.printingsFits:!!h.prefs.cxFits;
   const hasCount=Number.isInteger(count)&&decks.length>0;
   const fitLabel="Fits my decks"+(hasCount?", "+count+" matching "+(count===1?"card":"cards"):"");
-  return '<div class="directory-toolbar"><div class="seg directory-tabs directory-category-rail" role="tablist" aria-label="Discover">'+
+  return '<div class="directory-toolbar archive-browse-controls"><div class="seg directory-tabs directory-category-rail" role="tablist" aria-label="Discover">'+
     Object.keys(La).map(key=>'<button role="tab" id="directory-tab-'+key+'" aria-controls="directory-panel" tabindex="'+((key===view||view==="search"&&key===(h.prefs.cxView||"released"))?"0":"-1")+
       '" aria-selected="'+(key===view)+'" class="'+(key===view?"on":"")+'" data-a="cxv" data-v="'+key+'">'+La[key]+'</button>').join("")+
     '</div><div class="directory-tools">'+(view==="printings"?printingFitButton():

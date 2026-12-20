@@ -30,7 +30,7 @@ const feed={...bundled,prints:rows};
     page.setDefaultTimeout(55000);
     await page.clock.setFixedTime(new Date("2026-12-13T18:00:00Z"));
     const checkGrid=async(list)=>{
-      assert.equal((await list.evaluate(e=>getComputedStyle(e).gridTemplateColumns)).split(" ").length,3);
+      assert.equal((await list.evaluate(e=>getComputedStyle(e).gridTemplateColumns)).split(" ").length,await list.evaluate(e=>e.closest(".directory-archive")?2:3));
       assert.equal(await list.locator(".directory-enlarge").count(),0);
       const art=list.locator("img").first();
       await art.evaluate(el=>el.scrollIntoView({block:"center"}));
@@ -71,7 +71,7 @@ const feed={...bundled,prints:rows};
     await checkGrid(releases);
     if(process.env.EVERCRAFT_PRICE_SHOTS)await page.screenshot({path:path.join(process.env.EVERCRAFT_PRICE_SHOTS,engine+"-printing-parity.png")});
     const first=releases.locator('[data-magic-printing-exact="a1111111-1111-4111-8111-000000000001"]');
-    assert.match(await first.innerText(),/QA #1 · Foil/);
+    const firstText=await first.innerText();assert.match(firstText,/QA #1/);assert.match(firstText,/Foil/);
     const printingScroll=await first.evaluate(el=>{
       el.scrollIntoView({block:"center"});
       return el.closest("main").scrollTop;

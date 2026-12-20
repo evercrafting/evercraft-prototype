@@ -6334,3 +6334,123 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
 }
 
 
+
+/* Card Directory only — original cinematic editorial archive.
+   The actual catalog controls, exact artwork and state remain shared. */
+body.chrome #app:has(>main.directory-archive){max-width:min(100%,1120px)}
+.directory-archive{--archive-gutter:clamp(12px,3vw,28px);--archive-gap:clamp(10px,1.5vw,18px)}
+.directory-archive>.primary-five-banner{
+  position:relative;display:block;aspect-ratio:auto;block-size:clamp(210px,55vw,360px);overflow:hidden;
+}
+.directory-archive>.primary-five-banner>img{
+  position:absolute;inset:0;width:100%;height:100%;min-block-size:0;aspect-ratio:auto;object-fit:cover;object-position:50% 46%;
+}
+.directory-archive>.primary-five-banner::after{
+  background:linear-gradient(0deg,var(--bg) 0%,rgba(var(--bg-rgb),.77) 10%,rgba(var(--bg-rgb),.2) 34%,transparent 62%),
+    linear-gradient(90deg,rgba(var(--bg-rgb),.4),transparent 70%);
+}
+.directory-archive>.primary-five-banner>.archive-title{
+  position:absolute;inset:auto 0 0;z-index:2;padding:16px var(--archive-gutter) 18px;text-shadow:0 2px 16px var(--bg);
+}
+.directory-archive .archive-title h1{font-size:var(--ec-type-page);max-width:26ch}
+body.chrome #app>.bar:not(.over)+main.directory-archive>.directory-surface,
+.directory-archive>.directory-surface{padding:0 var(--archive-gutter) 0}
+.directory-archive .archive-masthead{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:0;
+  max-width:none;width:100%;padding:0 0 8px;border-bottom:1px solid var(--line);
+}
+.directory-archive .archive-search{width:100%;min-height:50px;margin:0;border-radius:var(--ec-control-radius,12px)}
+.directory-archive .archive-search label{min-height:48px}
+.directory-archive .archive-search .directory-filter-button{flex:0 0 48px;min-height:48px}
+.directory-archive .archive-masthead .directory-discovery-modes{
+  padding:0;margin:0;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));
+  max-width:100%;width:100%;
+}
+.directory-archive .archive-masthead .directory-discovery-modes>a{
+  border-radius:0;min-height:44px;padding:4px 10px;
+  background:transparent;color:var(--muted);box-shadow:none;font-weight:600;
+}
+.directory-archive .archive-masthead .directory-discovery-modes>a[aria-current="page"]{
+  color:var(--text);box-shadow:inset 0 -2px 0 var(--chrome-accent);font-weight:600;
+}
+.directory-archive .archive-content{padding-top:10px;min-width:0}
+.directory-archive .archive-content :is(.directory-section,.directory-toolbar){max-width:none;width:100%;margin-inline:0}
+.directory-archive :is(.archive-browse-controls,.archive-category-strip){
+  margin:0 0 10px;padding:0 0 5px;border-bottom:1px solid var(--line);
+}
+.directory-archive .archive-browse-controls{
+  display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:5px;
+}
+.directory-archive .archive-category-strip{display:block}
+.directory-archive .directory-category-rail{
+  display:grid;gap:4px;padding:0;margin:0;min-width:0;overflow:visible;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+}
+.directory-archive .commander-tabs.directory-category-rail{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible;
+}
+.directory-archive .directory-category-rail>:is(button,a),
+.directory-archive .commander-tabs.directory-category-rail>button{
+  display:grid;grid-template-columns:minmax(0,1fr);min-inline-size:0;min-width:0;min-height:48px;
+  padding:5px 2px;border-radius:0;background:transparent;color:var(--muted);box-shadow:none;
+  white-space:normal;overflow-wrap:normal;text-wrap:balance;font-weight:600;
+}
+.directory-archive .directory-category-rail>:is([aria-selected="true"],[aria-pressed="true"]),
+.directory-archive .commander-tabs.directory-category-rail>button[aria-pressed=true]{
+  background:transparent;color:var(--text);box-shadow:inset 0 -2px 0 var(--chrome-accent);font-weight:600;
+}
+.directory-archive .directory-category-rail>:is(button,a):focus-visible{outline-offset:-3px}
+.directory-archive .directory-tools{margin:0;gap:4px;justify-content:flex-start;min-width:0}
+.directory-archive .directory-tools :is(.cxfit,.directory-deck-button){min-height:44px}
+.directory-archive .directory-tools .directory-layout{margin-inline-start:auto}
+.directory-archive :is(.directory-tools,.archive-result-heading) .directory-layout{
+  display:flex;align-items:center;gap:2px;padding:0;background:transparent;flex:none;
+}
+.directory-archive :is(.directory-tools,.archive-result-heading) .directory-layout>button{
+  min-width:44px;min-height:44px;padding:0;display:grid;place-items:center;
+}
+.directory-archive :is(.directory-tools,.archive-result-heading) .directory-layout>button[aria-pressed=true]{
+  background:var(--ec-control-selected);color:var(--text);
+}
+.directory-archive .archive-result-heading{margin:0 0 5px;align-items:center;gap:8px}
+.directory-archive .directory-heading{
+  margin-block:8px 9px;font-size:var(--ec-type-section);font-weight:var(--ec-type-section-weight);
+  letter-spacing:-.023em;
+}
+.directory-archive .archive-result-heading .directory-heading{margin:0;overflow-wrap:anywhere}
+.directory-archive .commander-general{max-width:72ch;margin:0 0 14px;color:var(--muted)}
+#app .directory-archive #cres .directory-results.directory-grid{
+  grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--archive-gap);
+  max-inline-size:none;align-items:start;
+}
+.directory-archive .directory-grid .directory-card-art{
+  width:100%;aspect-ratio:var(--ec-card-grid-ratio);overflow:hidden;
+  background:var(--ec-card-browse-surface,var(--bg2));box-shadow:none;
+}
+.directory-archive .directory-grid .directory-card-art img{width:100%;height:100%;object-fit:contain}
+.directory-archive .directory-grid .directory-card-name{
+  block-size:2.5em;min-block-size:2.5em;white-space:normal;overflow:hidden;
+  overflow-wrap:anywhere;line-height:1.25;font-weight:650;
+}
+.directory-archive .directory-grid .directory-card-name b{white-space:normal}
+.directory-archive .directory-grid .directory-print-id{overflow-wrap:anywhere}
+.directory-archive .directory-card:focus-visible{outline:2px solid var(--chrome-accent);outline-offset:2px}
+@media(max-width:359px){
+  #app .directory-archive #cres .directory-results.directory-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .directory-archive .commander-tabs.directory-category-rail>button{font-size:.75rem}
+}
+@media(min-width:650px){
+  .directory-archive>.primary-five-banner{block-size:clamp(280px,31vw,360px)}
+  .directory-archive>.primary-five-banner>.archive-title{padding-bottom:24px}
+  .directory-archive .archive-masthead{grid-template-columns:minmax(0,1fr) minmax(220px,32%);align-items:center;gap:20px;padding-bottom:12px}
+  .directory-archive .archive-browse-controls{grid-template-columns:minmax(0,1fr) auto;gap:16px}
+  .directory-archive .archive-browse-controls .directory-fit-status{grid-column:1/-1}
+  .directory-archive .directory-tools{justify-content:flex-end}
+  .directory-archive .archive-category-strip .commander-tabs{max-width:610px}
+  .directory-archive .directory-category-rail>button{font-size:.875rem}
+  #app .directory-archive #cres .directory-results.directory-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .directory-archive .directory-recommendations{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:1000px){
+  #app .directory-archive #cres .directory-results.directory-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
