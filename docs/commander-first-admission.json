@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "kind": "first-commander-publication",
+  "candidateRunId": "50626164675",
+  "artifactId": "17366041618",
+  "artifactSha256": "2b6ecf5a69ce605d2670589bf80bad5d33442087d54ddd5633712064fc8e1980",
+  "candidateReceiptSha256": "0bc19d1d8ddf112c3f115e0feea93c9cbbe35b3b5a40266a60dc4957577e9baa",
+  "consumers": {
+    "pages": {
+      "revision": "8405ef71c15204307d06fac441f468dfc9de4ed1",
+      "testedHead": "d7a3d171dcd252b3f13dee1f7ca17c310e37f8fb",
+      "pullRequest": 771,
+      "compatibilityRunId": "50692418500",
+      "outcome": "verified",
+      "compatiblePolicySha256": "13d2963a11b7adc846904dfc658db91055b185daf20588bea078f633b3e7006f",
+      "comprehensiveArtifactSha256": "f982dd5fdef50064fc227f2e0e81faeac88cca572b946f029dfd0ad1894001ae",
+      "verifiedAt": "2026-12-20T23:12:00.000Z"
+    },
+    "hosted": {
+      "revision": "3b3ae0be524d2207647d75045f91fc70ddea453c",
+      "releaseRecordSha256": "e33a92cd9c59cdeb987bc48e3656675ac268e3ccae8436826f69de9765b54c26",
+      "compatibilityRunId": "50691213358",
+      "outcome": "verified",
+      "compatiblePolicySha256": "13d2963a11b7adc846904dfc658db91055b185daf20588bea078f633b3e7006f",
+      "comprehensiveArtifactSha256": "f982dd5fdef50064fc227f2e0e81faeac88cca572b946f029dfd0ad1894001ae",
+      "verifiedAt": "2026-12-20T23:07:37.000Z"
+    }
+  }
+}
