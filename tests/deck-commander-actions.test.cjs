@@ -5,11 +5,12 @@ const extract=(start,end)=>{
   const a=app.indexOf(start),b=app.indexOf(end,a);assert(a>=0&&b>a);return app.slice(a,b);
 };
 const source=[
+  extract("function commanderLegalFor(","function currentCommanderPlayProfile("),
   extract("function Nt(e)","function Fs(e)"),
   extract("function rebaseDeckListDraft(","function xs(options)"),
   extract("const deckCommanderChoices=new WeakMap()","function applyAdderPrinting("),
 ].join("\n");
-const ctx=vm.createContext({assert, isDeepStrictEqual});
+const ctx=vm.createContext({assert, isDeepStrictEqual,currentCommanderRuntime:()=>null});
 vm.runInContext(source+`
 const ids={
   white:{s:"white",n:"Original",oid:"one",tl:"Legendary Creature — Human",ci:["W"]},
