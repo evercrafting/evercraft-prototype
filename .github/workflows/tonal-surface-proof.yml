@@ -1,0 +1,50 @@
+name: Decklist tonal surface proof
+on:
+  push:
+    branches: [qa/tonal-surface-proof]
+permissions:
+  contents: read
+jobs:
+  focused:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 22b621e865a50f2a365660dc07523f395e264329
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned browser
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/tonal-proof" --no-audit --no-fund playwright@1.56.1 pngjs@7.0.0
+          "$RUNNER_TEMP/tonal-proof/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Exact shell and actual seeded deck smoke tests
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "22b621e865a50f2a365660dc07523f395e264329"
+          test "$(git rev-parse HEAD^{tree})" = "0c347e0244ad89484d069476aba336899614f24b"
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/tonal-proof/node_modules/playwright"
+          export EVERCRAFT_PNGJS="$RUNNER_TEMP/tonal-proof/node_modules/pngjs"
+          export EVERCRAFT_STABILITY_SHOTS="$RUNNER_TEMP/tonal-shots"
+          mkdir -p "$EVERCRAFT_STABILITY_SHOTS"
+          node scripts/update-shell-integrity.cjs --check
+          node tests/decklist-search-stability.browser.cjs
+          node tests/decklist-quick-add.browser.cjs
+          node tests/decklist-header-stats.browser.cjs
+          EVERCRAFT_LAND_SHORT=1 node tests/decklist-land-token-headings.browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tonal-proof-${{ matrix.engine }}
+          path: ${{ runner.temp }}/tonal-shots
+          if-no-files-found: warn
