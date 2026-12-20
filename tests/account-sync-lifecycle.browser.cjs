@@ -7,14 +7,17 @@ const {resolve}=require('node:path');
 const {chromium,webkit}=require('playwright');
 const app='https://sync-app.example',broker='https://sync-broker.example';
 const paths=['installed-social/pages-client.mjs','installed-social/device-renewal.mjs','installed-social/auth/app-account.mjs','installed-social/auth/settings.mjs',
-  ...['canonical-codec','account-library','verified-reader','verified-transport','outbox','lifecycle','guest-adoption','shell-library','native-catalog','guest-device-source','guest-consent-ui','installed-backup'].map(n=>'account-sync/'+n+'.mjs')];
+  ...['canonical-codec','account-library','verified-reader','verified-transport','preference-contract','preference-sync','outbox','lifecycle','guest-adoption','shell-library','native-catalog','guest-device-source','guest-consent-ui','installed-backup'].map(n=>'account-sync/'+n+'.mjs')];
 const modules=new Map(paths.map(p=>['/'+p,readFileSync(resolve(__dirname,'../'+p),'utf8')]));
 const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const A=id(1),B=id(2),D=id(3),ts='2026-12-20T09:00:00Z',rev=n=>String(n).repeat(64);
 const token=c=>c.repeat(43),grants={a:{subject:A,access:token('a'),device:token('d'),keyId:'a'},b:{subject:B,access:token('b'),device:token('e'),keyId:'b'},a2:{subject:A,access:token('c'),device:token('f'),keyId:'c'}};
 const snapshot=(name,revision=rev(1))=>({deck:{id:D,name,created_at:ts,updated_at:ts,notes:'private',prefs:{},organization:{},account_sync_details:{},visibility:'private',discover:false,friends:false},cards:[],versions:[],revision});
 const remote=new Map([[A,snapshot('A cloud')],[B,snapshot('B cloud')]]),receipts=new Map(),mutations=[];
-let offline=false,loseReceipt=false;
+const defaultPrefs={target:4,noInfinite:true,budget:null},savedPrefs={target:3,noInfinite:false,budget:20};
+const preferenceCloud=new Map(),preferenceReceipts=new Map(),preferenceMutations=[];
+const preferenceRecord=subject=>preferenceCloud.get(subject)??{revision:null,preferences:defaultPrefs};
+let offline=false,loseReceipt=false,losePreferenceReceipt=false;
 const cors={'access-control-allow-origin':app,'access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'authorization, content-type, x-evercraft-device','cache-control':'no-store'};
 async function routeRequest(route){
   const request=route.request(),url=new URL(request.url());
@@ -34,12 +37,27 @@ async function routeRequest(route){
   if(url.pathname==='/account/social/action'){
     assert.equal(body.device,grant.device);
     if(body.action==='profile.read')return json({data:[{id:grant.subject,relationship:'self',display_name:'Player',handle:'test',email:'same@example.test'}]});
+    if(body.action==='accountDecks.preferences')return json({data:{subject:grant.subject,data:preferenceRecord(grant.subject)}});
     const s=remote.get(grant.subject);
     const data=body.action==='accountDecks.list'?{decks:[{id:D,name:s.deck.name,updated_at:ts}],next:null}:
       body.action==='accountDecks.deleted'?{tombstones:[],next:null}:body.action==='accountDecks.read'&&body.deckId===D?s:null;
     assert(data);return json({data:{subject:grant.subject,data}});
   }
   assert.equal(headers['x-evercraft-device'],grant.device);assert.equal(body.subject,grant.subject);
+  if(Object.hasOwn(body,'preferences')){
+    assert.deepEqual(Object.keys(body).sort(),['baseRevision','mutationId','preferences','subject']);
+    preferenceMutations.push(body);
+    const key=grant.subject+body.mutationId,prior=preferenceRecord(grant.subject);
+    if(!preferenceReceipts.has(key)){
+      const applied=body.baseRevision===prior.revision;
+      const receipt={subject:grant.subject,mutationId:body.mutationId,status:applied?'applied':'conflict',
+        revision:applied?(preferenceReceipts.size+1).toString(16).padStart(64,'0'):prior.revision};
+      preferenceReceipts.set(key,receipt);
+      if(applied)preferenceCloud.set(grant.subject,{revision:receipt.revision,preferences:body.preferences});
+    }
+    if(losePreferenceReceipt){losePreferenceReceipt=false;return route.abort();}
+    return json(preferenceReceipts.get(key));
+  }
   assert.equal(body.deckId,D);mutations.push(body);
   const key=grant.subject+body.mutationId;
   if(!receipts.has(key)){
@@ -82,12 +100,35 @@ async function init(page,grant){
     assert.equal((await init(page,grants.a)).subject,A);
     const loaded=await page.evaluate(async D=>{const l=fixture.lifecycle;return {state:(await l.wake()).state,name:(await l.getCached(D)).content.name};},D);
     assert.deepEqual(loaded,{state:'checked',name:'A cloud'});
+    assert.deepEqual(await page.evaluate(async()=>{
+      const p=fixture.lifecycle.preferences;await p.wake();window.prefEditor=await p.beginEdit();return prefEditor.preferences;
+    }),defaultPrefs);
     // Two real pages share the same IDB but have distinct edit handles.
     const otherTab=await ctx.newPage();await otherTab.goto(app);
     assert.equal((await init(otherTab,grants.a)).subject,A);
-    await otherTab.evaluate(async D=>{window.stale=await fixture.shell.beginEdit(D);},D);
+    await otherTab.evaluate(async D=>{
+      window.stale=await fixture.shell.beginEdit(D);
+      await fixture.lifecycle.preferences.wake();window.stalePref=await fixture.lifecycle.preferences.beginEdit();
+    },D);
     await page.evaluate(async D=>{window.editor=await fixture.shell.beginEdit(D);},D);
     offline=true;
+    const localPrefs=await page.evaluate(async desired=>{
+      const p=fixture.lifecycle.preferences,original=IDBObjectStore.prototype.put;
+      let refused=false;
+      IDBObjectStore.prototype.put=function(row,...rest){
+        if(this.name==='preferences')throw new DOMException('fixture quota','QuotaExceededError');
+        return original.call(this,row,...rest);
+      };
+      try{await p.save(prefEditor.handle,desired);}catch{refused=true;}
+      finally{IDBObjectStore.prototype.put=original;}
+      const before=await p.readCached(),saved=await p.save(prefEditor.handle,desired);await p.wake();
+      return {refused,before:before.preferences,state:saved.state,preferences:saved.preferences};
+    },savedPrefs);
+    assert.deepEqual(localPrefs,{refused:true,before:defaultPrefs,state:'queued',preferences:savedPrefs});
+    assert.equal(await otherTab.evaluate(async()=>{
+      const p=fixture.lifecycle.preferences;
+      try{await p.save(stalePref.handle,{target:5,noInfinite:true,budget:50});return false;}catch{return (await p.readCached()).preferences.target===3;}
+    }),true);
     const pending=await page.evaluate(async ({A,D})=>{
       const {lifecycle:l,storage,shell}=fixture;
       editor.deck.name='offline browser edit';
@@ -111,7 +152,14 @@ async function init(page,grant){
     assert.equal(await page.evaluate(async ({A,D})=>{
       try{await fixture.lifecycle.getCached(D);return false;}catch{return (await fixture.storage.read(A,D)).pending.intent.snapshot.name==='offline browser edit';}
     },{A,D}),true);
-    offline=false;loseReceipt=true;
+    assert.equal(await page.evaluate(async A=>{
+      const p=fixture.lifecycle.preferences;
+      try{await p.readCached();return false;}catch{
+        const {openAccountPreferenceStore}=await import('/account-sync/preference-sync.mjs'),storage=await openAccountPreferenceStore(indexedDB);
+        try{return (await storage.read(A)).pending.preferences.target===3;}finally{storage.close();}
+      }
+    },A),true);
+    offline=false;loseReceipt=true;losePreferenceReceipt=true;
     const retryProof=await page.evaluate(async ({A,D})=>{
       const {account,lifecycle:l,storage}=fixture;
       await account.getStatus({force:true});
@@ -121,8 +169,18 @@ async function init(page,grant){
     },{A,D});
     assert.deepEqual(retryProof,{first:'pending',id:pending.id,second:'checked',name:'offline browser edit',revision:rev(2)});
     assert.equal(mutations.length,2);assert.deepEqual(mutations[0],mutations[1]);assert.equal(receipts.size,1);
+    const prefProof=await page.evaluate(async()=>{
+      const p=fixture.lifecycle.preferences,first=(await p.wake()).state,second=(await p.wake()).state;
+      return {first,second,preferences:(await p.readCached()).preferences};
+    });
+    assert.deepEqual(prefProof,{first:'unavailable',second:'checked',preferences:savedPrefs});
+    assert.equal(preferenceMutations.length,2);assert.deepEqual(preferenceMutations[0],preferenceMutations[1]);
+    assert.equal(preferenceReceipts.size,1);
     const device=await second.newPage();await device.goto(app);assert.equal((await init(device,grants.a2)).subject,A);
     assert.equal(await device.evaluate(async D=>{await fixture.lifecycle.wake();return (await fixture.lifecycle.getCached(D)).content.name;},D),'offline browser edit');
+    assert.deepEqual(await device.evaluate(async()=>{
+      const p=fixture.lifecycle.preferences;await p.wake();return (await p.readCached()).preferences;
+    }),savedPrefs);
     const {subject,...session}=grants.b;
     const switched=await page.evaluate(async ({session,D})=>{
       const {account,lifecycle:l,key}=fixture;
@@ -134,6 +192,13 @@ async function init(page,grant){
       return {denied,immediate,empty,name:(await l.getCached(D)).content.name,subject:account.syncScope().subject};
     },{session,D});
     assert.deepEqual(switched,{denied:true,immediate:null,empty:0,name:'B cloud',subject:B});
+    const switchedPreferences=await page.evaluate(async()=>{
+      const p=fixture.lifecycle.preferences;const before=await p.readCached();await p.wake();
+      return {before:before.preferences,after:(await p.readCached()).preferences};
+    });
+    assert(switchedPreferences.before===null||switchedPreferences.before.target===4);
+    assert.deepEqual(switchedPreferences.after,defaultPrefs);
+    console.log('PASS owner preferences: real IDB quota rollback, stale second-tab rejection, offline reload, identical lost-receipt retry, other device and account isolation');
     // Exercise the actual installed Account settings entry with a real
     // guest ec5 snapshot and a verified account. Only the isolated catalog
     // and broker are synthetic; user controls and IDB are real browser APIs.

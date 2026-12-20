@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {pagesClient} from '../installed-social/pages-client.mjs';
 import {createAppAccount} from '../installed-social/auth/app-account.mjs';
 import {createAccountSyncLifecycle,bindAccountSyncLifecycle} from '../account-sync/lifecycle.mjs';
+import {createAccountPreferenceSync} from '../account-sync/preference-sync.mjs';
 import {contentFromAccountSnapshot} from '../account-sync/canonical-codec.mjs';
 const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const A=id(1),B=id(2),D=id(3),ts='2026-12-20T09:00:00Z';
@@ -149,3 +150,132 @@ test('missing remote row is partial, never an inferred deletion; foreground bind
   doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));assert.equal(wakes,4);
   cleanup();win.dispatchEvent(new Event('pageshow'));assert.equal(wakes,4);assert(disposed);
 });
+
+// Account recommendation preferences share the existing workflow's tested
+// lifecycle entry, without an infrastructure/workflow edit.
+{
+const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const A=id(1),B=id(2),revision=n=>n.toString(16).padStart(64,'0');
+const defaults={target:4,noInfinite:true,budget:null},first={target:3,noInfinite:false,budget:20},latest={target:2,noInfinite:true,budget:50};
+const clone=structuredClone;
+function fixture(){
+  const rows=new Map(),cloud=new Map(),receipts=new Map(),writes=[],reads=[],reports=[];
+  let scope={subject:A,generation:1},offline=false,lost=false,blockedWrite=null,blockedRead=null,invalidReceipt=false,n=20,r=1,quota=false;
+  const storage={
+    async read(subject){return clone(rows.get(subject)??null);},
+    async change(subject,fn){const old=clone(rows.get(subject)??null),next=fn(old);if(quota)throw Error('quota');if(next)rows.set(subject,clone(next));return clone(next);}
+  };
+  const get=subject=>clone(cloud.get(subject)??{revision:null,preferences:defaults});
+  function make(enabled=true){
+    return createAccountPreferenceSync({enabled,currentScope:()=>scope,storage,newId:()=>id(n++),notify:value=>reports.push(value),
+      async readPreferences(){
+        const s=clone(scope);reads.push(s);if(offline)throw Error('offline');
+        const record=get(s.subject);if(blockedRead)await blockedRead();
+        return {...s,...record};
+      },
+      async send(input){
+        const {session,mutation}=input;writes.push(clone({session,mutation}));if(offline)throw Error('offline');
+        const key=session.subject+mutation.id;let receipt=receipts.get(key);
+        if(!receipt){
+          const current=get(session.subject),applied=current.revision===mutation.baseRevision;
+          receipt={subject:session.subject,mutationId:mutation.id,status:applied?'applied':'conflict',revision:applied?revision(r++):current.revision};
+          receipts.set(key,receipt);
+          if(applied)cloud.set(session.subject,{revision:receipt.revision,preferences:clone(mutation.preferences)});
+        }
+        if(blockedWrite)await blockedWrite();
+        if(lost){lost=false;throw Error('receipt lost');}
+        return invalidReceipt?{...receipt,subject:B}:clone(receipt);
+      }
+    });
+  }
+  return {make,rows,cloud,receipts,writes,reads,reports,storage,get,
+    offline:v=>offline=v,lost:()=>lost=true,quota:v=>quota=v,invalidReceipt:v=>invalidReceipt=v,
+    switchTo:s=>scope=s,holdWrite:fn=>blockedWrite=fn,holdRead:fn=>blockedRead=fn,
+    otherEdit:(subject,preferences)=>cloud.set(subject,{revision:revision(r++),preferences:clone(preferences)})};
+}
+const ready=async f=>{const q=f.make();assert.equal((await q.wake()).state,'checked');return q;};
+test('disabled cannot access storage/network, defaults virtual, unknown offline cannot enqueue',async()=>{
+  const f=fixture(),off=f.make(false);
+  assert.equal((await off.wake()).state,'unavailable');await assert.rejects(off.readCached());
+  assert.equal(f.reads.length,0);assert.equal(f.rows.size,0);
+  const q=f.make();f.offline(true);assert.equal((await q.wake()).state,'unavailable');await assert.rejects(q.beginEdit());
+  f.offline(false);assert.equal((await q.wake()).state,'checked');
+  assert.deepEqual((await q.readCached()).preferences,defaults);assert.equal(f.writes.length,0);
+  assert.equal(f.cloud.size,0);
+});
+test('offline local intent persists through reopen and identical receipt retry; newer edit waits',async()=>{
+  const f=fixture();let q=await ready(f);
+  f.offline(true);
+  const edit=await q.beginEdit();assert.equal((await q.save(edit.handle,first)).state,'queued');
+  await q.wake();const pending=clone(f.rows.get(A).pending);
+  const second=await q.beginEdit();assert.deepEqual(second.preferences,first);
+  assert.equal((await q.save(second.handle,latest)).state,'queued');await q.wake();
+  assert.deepEqual(f.rows.get(A).pending,pending);assert.deepEqual(f.rows.get(A).next,latest);
+  q.dispose();q=f.make();assert.deepEqual((await q.readCached()).preferences,latest);
+  f.offline(false);f.lost();assert.equal((await q.wake()).state,'unavailable');
+  assert.deepEqual(f.rows.get(A).pending,pending);assert.deepEqual(f.get(A).preferences,first);
+  assert.equal((await q.wake()).state,'checked');assert.deepEqual(f.get(A).preferences,latest);
+  const sent=f.writes.filter(x=>x.mutation.id===pending.id);assert.deepEqual(sent.at(-1),sent.at(-2));
+  assert.equal(f.receipts.size,2);assert.equal(f.rows.get(A).pending,null);
+});
+test('concurrent tabs cannot overwrite newer local edits at the same cloud revision; quota retry preserves handle',async()=>{
+  const f=fixture(),a=await ready(f),b=f.make();
+  f.offline(true);const one=await a.beginEdit(),two=await b.beginEdit();
+  f.quota(true);await assert.rejects(a.save(one.handle,first),/quota/);assert.equal(f.rows.get(A).pending,null);
+  f.quota(false);await a.save(one.handle,first);
+  await assert.rejects(b.save(two.handle,latest),/changed/);assert.deepEqual((await b.readCached()).preferences,first);
+  await assert.rejects(a.save(one.handle,latest));
+});
+test('a stale remote read cannot erase a concurrent local write or stale account',async()=>{
+  const f=fixture(),a=await ready(f),b=f.make();let release,entered;
+  const started=new Promise(r=>entered=r);f.holdRead(()=>{entered();return new Promise(r=>release=r);});
+  const refresh=a.wake();await started;
+  f.offline(true);const edit=await b.beginEdit();await b.save(edit.handle,latest);
+  release();f.holdRead(null);await refresh;
+  assert.deepEqual((await a.readCached()).preferences,latest);
+  assert(f.rows.get(A).pending);
+  f.switchTo({subject:B,generation:2});assert.equal((await a.readCached()).preferences,null);
+  await assert.rejects(a.save(edit.handle,first));
+  f.offline(false);assert.equal((await a.wake()).state,'checked');assert.deepEqual((await a.readCached()).preferences,defaults);
+  assert.deepEqual(f.rows.get(A).pending.preferences,latest);
+});
+test('receipt lost or account replacement in-flight cannot acknowledge on another scope',async()=>{
+  const f=fixture(),a=await ready(f);f.invalidReceipt(true);
+  const edit=await a.beginEdit();await a.save(edit.handle,first);assert.equal((await a.wake()).state,'unavailable');
+  const original=clone(f.rows.get(A).pending);assert(original);
+  f.invalidReceipt(false);let release,entered;const started=new Promise(r=>entered=r);
+  f.holdWrite(()=>{entered();return new Promise(r=>release=r);});
+  const active=a.wake();await started;f.switchTo({subject:B,generation:2});release();
+  assert.equal((await active).state,'account-changed');assert.deepEqual(f.rows.get(A).pending,original);
+  f.holdWrite(null);await a.wake();assert.deepEqual((await a.readCached()).preferences,defaults);
+  f.switchTo({subject:A,generation:3});await a.wake();assert.equal(f.rows.get(A).pending,null);
+  assert.deepEqual((await a.readCached()).preferences,first);assert.equal(f.receipts.size,1);
+});
+test('explicit conflict review, revalidation and keep-local CAS; no silent overwrite',async()=>{
+  const f=fixture(),a=await ready(f);f.offline(true);
+  const e=await a.beginEdit();await a.save(e.handle,first);await a.wake();
+  f.otherEdit(A,latest);f.offline(false);assert.equal((await a.wake()).state,'conflict');
+  assert.deepEqual(f.get(A).preferences,latest);await assert.rejects(a.beginEdit());
+  const review=await a.prepareConflict();assert.deepEqual(review.local,first);assert.deepEqual(review.cloud,latest);
+  f.otherEdit(A,{...latest,budget:5});await assert.rejects(a.confirmConflict(review.handle,'keep-local'),/changed/);
+  assert.deepEqual(f.rows.get(A).pending.preferences,first);
+  const fresh=await a.prepareConflict(),base=f.get(A).revision;
+  const saved=await a.confirmConflict(fresh.handle,'keep-local');assert.equal(saved.state,'queued');
+  await a.wake();assert.deepEqual(f.get(A).preferences,first);
+  assert.equal(f.writes.at(-1).mutation.baseRevision,base);await assert.rejects(a.confirmConflict(fresh.handle,'keep-local'));
+});
+test('keep-cloud is explicit, local conflict resolution CAS prevents concurrent stale review',async()=>{
+  const f=fixture(),a=await ready(f),b=f.make();
+  f.offline(true);const e=await a.beginEdit();await a.save(e.handle,first);await a.wake();
+  f.otherEdit(A,latest);f.offline(false);assert.equal((await a.wake()).state,'conflict');
+  const one=await a.prepareConflict(),two=await b.prepareConflict(),writes=f.writes.length;
+  const result=await a.confirmConflict(one.handle,'keep-cloud');assert.equal(result.state,'cached');
+  await assert.rejects(b.confirmConflict(two.handle,'keep-local'),/changed/);
+  await a.wake();assert.deepEqual((await a.readCached()).preferences,latest);assert.equal(f.writes.length,writes);
+});
+test('an unexpected virtual default cannot erase a previously confirmed account preference',async()=>{
+  const f=fixture();f.otherEdit(A,first);const a=await ready(f);
+  f.cloud.delete(A);assert.equal((await a.wake()).state,'unavailable');
+  assert.deepEqual((await a.readCached()).preferences,first);
+});
+}

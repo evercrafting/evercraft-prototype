@@ -4,7 +4,7 @@ const {readFileSync}=require('node:fs');
 const {resolve}=require('node:path');
 const assert=require('node:assert/strict');
 const {chromium,webkit}=require('playwright');
-const modules=new Map(['outbox','canonical-codec','account-library','verified-reader','guest-adoption'].map(name=>['/'+name+'.mjs',readFileSync(resolve(__dirname,'../account-sync/'+name+'.mjs'))]));
+const modules=new Map(['outbox','canonical-codec','account-library','verified-reader','guest-adoption','preference-contract','preference-sync'].map(name=>['/'+name+'.mjs',readFileSync(resolve(__dirname,'../account-sync/'+name+'.mjs'))]));
 const server=http.createServer((req,res)=>{
   const path=new URL(req.url,'http://127.0.0.1').pathname;
   if(modules.has(path)){res.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-store'});res.end(modules.get(path));}

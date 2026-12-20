@@ -3,6 +3,7 @@
 // only while the same verified subject and generation remains current.
 import {contentFromNativeDeck,projectCanonicalContent,validateCanonicalContent} from './canonical-codec.mjs';
 import {openAccountOutbox} from './outbox.mjs';
+import {openAccountPreferenceStore} from './preference-sync.mjs';
 import {createAccountSyncLifecycle,bindAccountSyncLifecycle} from './lifecycle.mjs';
 
 const same=(a,b)=>!!a&&!!b&&a.subject===b.subject&&a.generation===b.generation;
@@ -150,13 +151,17 @@ export function createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck
 // explicit protected integration enablement. No live shell is enabled here;
 // the default does not open an account database or register event listeners.
 export async function openInstalledShellLibrary({enabled=false,account,client,window,document,
-  indexedDB,resolveRow,resolveCard,prepareDeck,notify=()=>{},newId=()=>crypto.randomUUID()}){
+  indexedDB,resolveRow,resolveCard,prepareDeck,notify=()=>{},notifyPreference=()=>{},newId=()=>crypto.randomUUID()}){
   if(enabled!==true)return null;
   const storage=await openAccountOutbox(indexedDB);
-  const lifecycle=createAccountSyncLifecycle({enabled:true,account,client,storage,notify,newId});
+  let preferenceStorage=null,lifecycle;
   try{
+    // Failure to open this independent store makes settings unavailable,
+    // not the existing deck library or any guest/local settings.
+    try{preferenceStorage=await openAccountPreferenceStore(indexedDB);}catch{}
+    lifecycle=createAccountSyncLifecycle({enabled:true,account,client,storage,preferenceStorage,notify,notifyPreference,newId});
     const shell=createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck,newId});
     const unbind=bindAccountSyncLifecycle({window,document,lifecycle});
-    return {shell,lifecycle,close(){unbind();storage.close();}};
-  }catch(e){lifecycle.dispose();storage.close();throw e;}
+    return {shell,lifecycle,close(){unbind();preferenceStorage?.close();storage.close();}};
+  }catch(e){lifecycle?.dispose();preferenceStorage?.close();storage.close();throw e;}
 }

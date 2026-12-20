@@ -1,3 +1,10 @@
+## 2026-12-20 16:20 UTC — durable owner recommendation preferences (draft only)
+
+- Previous exact `6272e36a0f0729ac2d41cd18ca4b11c67bd9c1a3`: 91/91 Node PASS, isolated push run 50648626543 / 156284839715 failed at first real browser import because the static synthetic browser fixture did not serve the added preference-contract module. Both fixture mappings now serve it and the new preference sync module. Do not count previous browser run as PASS.
+- New dedicated owner-keyed IndexedDB preference store (existing deck DB untouched), transaction-complete acknowledgement, immutable pending ID + latest waiting edit, stale local handle and scope/generation fences, receipt retry, refresh race protection, explicit cloud/local conflict review with remote revalidation. Reuses existing verified reader and enrolled-device transport; existing protected lifecycle opens/binds/closes it, independently of guest and deck storage. No guest preference read, no unrelated profile/Social/settings writer change or ordinary activation.
+- 99/99 local Node PASS, including the eight new cases in the existing workflow's lifecycle test; updated secure synthetic browser fixture exercises real IndexedDB quota, second-tab rejection, offline reload, lost response, second device and account isolation. Exact-head Chromium/WebKit CI pending. No production release/activation, configuration or credential change.
+- Next: inspect exact browser and mirror disposable SQL proof, wire scoped recommendation settings plus verified account profile into the installed classic view and hosted settings, then authenticated linked-provider, cross-device, native and protected live acceptance.
+
 ## 2026-12-20 16:10 UTC — authenticated recommendation preference transport (draft only)
 
 - Prior exact candidate `632157398b9d29498f0db1922ccc258031d430a4` passed 88/88 Node and actual Chromium/WebKit classic Library and device IndexedDB conflict proof (50647414587 / 156281046457).
