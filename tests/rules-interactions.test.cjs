@@ -132,3 +132,63 @@ test("automatic stack order fails closed on unknown names, lands, stale rules, a
     "I cast Sol Ring and my opponent casts Counterspell in response. Then I cast Negate. What resolves first?"
   ])assert.equal(describedSpellNames(unsupported),null);
 });
+
+test("recognizes natural explicit response chains, preserving exact names and explicit targets",()=>{
+  const {describedSpellEvents}=require("../rules-interactions");
+  const q="I cast Sol Ring. My opponent responds with Counterspell targeting Sol Ring. I respond with Negate targeting Counterspell. What happens?";
+  const events=describedSpellEvents(q);
+  assert.deepEqual(events,[{name:"Sol Ring",target:null},{name:"Counterspell",target:"Sol Ring"},{name:"Negate",target:"Counterspell"}]);
+  assert.deepEqual(describedSpellNames("What resolves first if I cast Sol Ring, opponent responds with Counterspell?"),["Sol Ring","Counterspell"]);
+  assert.deepEqual(describedSpellNames("I cast Gandalf, the White and in response, my opponent casts Counterspell. What happens?"),["Gandalf, the White","Counterspell"]);
+  assert.deepEqual(describedSpellNames("I cast Sol Ring. Opponent responds with Counterspell. I respond with Negate. They respond with Dispel. I respond with Swan Song. How does the stack resolve?"),["Sol Ring","Counterspell","Negate","Dispel","Swan Song"]);
+  assert.equal(describedSpellNames("I cast Sol Ring. Opponent casts Counterspell. I respond with Negate. What happens?"),null);
+  assert.equal(describedSpellNames("I cast Sol Ring and then my opponent may cast Counterspell. What happens?"),null);
+  assert.equal(describedSpellNames("I respond with Sol Ring and they cast Counterspell in response. What happens?"),null);
+  assert.equal(describedSpellNames("I cast Sol Ring. Opponent responds with Counterspell. I respond with Negate. They respond with Dispel. I respond with Swan Song. They respond with Annul. What happens?"),null);
+  const cards=[{n:"Sol Ring",tl:"Artifact"},{n:"Counterspell",tl:"Instant",ot:"Counter target spell."},{n:"Negate",tl:"Instant",ot:"Counter target noncreature spell."}];
+  const result=describedSpellOrder(q,cards,snapshot);
+  assert.deepEqual(result.topFirst.map(card=>card.n),["Negate","Counterspell","Sol Ring"]);
+  assert.deepEqual(result.counter,{spell:"Negate",target:"Counterspell",oracle:"Counter target noncreature spell."});
+  assert(result.citations.includes("701.6a"));
+  assert.equal(describedSpellOrder(q,cards,snapshot).counter.target,"Counterspell");
+  assert.equal(describedSpellOrder(q.replace("targeting Counterspell",""),cards,snapshot).counter,null);
+  assert.equal(describedSpellOrder(q.replace("targeting Counterspell","targeting Unknown"),cards,snapshot).counter,null);
+  assert.equal(describedSpellOrder(q,[cards[0],{...cards[1],tl:"Creature"},cards[2]],snapshot).counter,null);
+  assert.equal(describedSpellOrder(q,[...cards.slice(0,2),{...cards[2],ot:"Counter target spell unless its controller pays {2}."}],snapshot).counter,null);
+  assert.equal(describedSpellOrder(q,[...cards.slice(0,2),{...cards[2],oracleCached:true}],snapshot),null);
+  const duplicate="I cast Counterspell. They respond with Counterspell. I respond with Negate targeting Counterspell. What happens?";
+  assert.equal(describedSpellOrder(duplicate,[cards[1],cards[1],cards[2]],snapshot).counter,null);
+});
+test("common fully specified rules questions get a cited answer while ambiguous and stale cases abstain",()=>{
+  const {directRulesQuestion}=require("../rules-interactions");
+  const pairs=[
+    ["Who gets priority after a spell resolves?","The active player gets priority"],
+    ["Can I respond to an activated mana ability?","Mana abilities resolve immediately"],
+    ["Does removing the source stop its triggered ability on the stack?","Removing the source doesn't remove its ability"],
+    ["What happens if an indestructible creature has zero toughness?","Zero toughness puts the creature in the graveyard"],
+    ["Can I move my commander to the command zone after it dies?","Yes, if it actually went to the graveyard"]
+  ];
+  const rules=new Map(snapshot.rules);
+  for(const [query,title] of pairs){
+    const result=directRulesQuestion(query,snapshot);
+    assert.equal(result?.title,title,query);
+    assert(result.detail.length>25);
+    for(const n of result.citations)assert(rules.has(n),n);
+    assert.equal(directRulesQuestion(query,{sha256:"unreviewed"}),null);
+  }
+  for(const query of ["Who gets priority after I cast a spell?","Can I respond to the Sol Ring spell?","Can I counter the ability?","Does my commander die if it is exiled?","My creature has zero toughness and something is resolving. Can I save it?"]){
+    assert.equal(directRulesQuestion(query,snapshot),null,query);
+  }
+});
+
+test("scanned-card references require explicit unique context and cannot infer play order",()=>{
+ const {describedSpellEvents,cardOverviewIntent}=require("../rules-interactions");
+ const q="I cast the first card and my opponent responds with the second card targeting the first card. What happens?";
+ assert.deepEqual(describedSpellNames(q,["Sol Ring","Counterspell"]),["Sol Ring","Counterspell"]);
+ assert.equal(describedSpellEvents(q,["Sol Ring"]),null);
+ assert.equal(describedSpellEvents("I cast this card and they respond with that card. What happens?",["Sol Ring","Counterspell"]),null);
+ assert.equal(describedSpellEvents("I scanned the first card and the second card. What happens?",["Sol Ring","Counterspell"]),null);
+ assert(cardOverviewIntent("What do these cards do?"));
+ assert(cardOverviewIntent("How does Sol Ring work?",[{n:"Sol Ring"}]));
+ assert(!cardOverviewIntent("Can I counter Sol Ring?",[{n:"Sol Ring"}]));
+});

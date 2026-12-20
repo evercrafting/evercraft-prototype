@@ -16920,7 +16920,30 @@ function go(card){
   return entry.promise;
 }
 function bo(e){e=String(e).split(/\nExample:/)[0].replace(/\s+/g," ").trim();var t=e.match(/^(.+?[.!?])(\s|$)/),n=t?t[1]:e;if(n.length<80||rs(n)){var a=e.match(/^(.+?[.!?]\s.+?[.!?])(\s|$)/);a&&(n=a[1])}return n.length>420?n.slice(0,417).replace(/\s+\S*$/,"")+"\u2026":n}function yo(e){return"CR "+e+" \xB7 Comprehensive Rules, effective "+Q.R.effective}function ko(e,t){var n=e.toLowerCase(),a=t.map(function(r){return r.ot||""}).join(`
-`).toLowerCase();return/order|first|same time|simultaneous|apnap/.test(n)&&(t.length>1||/trigger/.test(n))?{q:"Does the same player control all of these abilities? If not, whose turn is it?",why:"Triggered abilities go on the stack in APNAP order, and each player orders only their own (CR 603.3b), so the answer changes with who controls what."}:/commander/.test(n)&&/cost|tax|cast/.test(n)?{q:"How many times has this commander already been cast from the command zone this game?",why:"Each earlier cast from the command zone adds {2} to the cost (CR 903.8)."}:/\bcounter\b/.test(n)&&!/spell|\+1|-1|ability/.test(n)?{q:"Do you mean countering a spell or ability, or counters placed on a permanent?",why:"\u201CCounter\u201D means different things in CR 701.6 (countering) and CR 122 (counters on objects)."}:/\bcop(y|ies)\b/.test(n)&&!/spell|token|permanent|creature|ability/.test(n)?{q:"Is it a copy of a spell or ability on the stack, or a copy of a permanent?",why:"Copying a spell or ability (CR 707.10) and copying a permanent (CR 707.2) follow different rules."}:/target/.test(a)&&/resolve|fizzle|still|illegal|leave|gone/.test(n)?{q:"What was targeted, and where is that target now?",why:"On resolution, each target is checked again; an illegal target is unaffected (CR 608.2b)."}:/\{x\}/.test(a)&&/how much|how many|value|x\b/.test(n)?{q:"What value was chosen for X when it was cast or activated?",why:"X is chosen as the spell is cast or the ability is activated (CR 107.3, 601.2b)."}:null}function mu(e,t,describedNames=null){
+`).toLowerCase();return/order|first|same time|simultaneous|apnap/.test(n)&&(t.length>1||/trigger/.test(n))?{q:"Does the same player control all of these abilities? If not, whose turn is it?",why:"Triggered abilities go on the stack in APNAP order, and each player orders only their own (CR 603.3b), so the answer changes with who controls what."}:/commander/.test(n)&&/cost|tax|cast/.test(n)?{q:"How many times has this commander already been cast from the command zone this game?",why:"Each earlier cast from the command zone adds {2} to the cost (CR 903.8)."}:/\bcounter\b/.test(n)&&!/spell|\+1|-1|ability/.test(n)?{q:"Do you mean countering a spell or ability, or counters placed on a permanent?",why:"\u201CCounter\u201D means different things in CR 701.6 (countering) and CR 122 (counters on objects)."}:/\bcop(y|ies)\b/.test(n)&&!/spell|token|permanent|creature|ability/.test(n)?{q:"Is it a copy of a spell or ability on the stack, or a copy of a permanent?",why:"Copying a spell or ability (CR 707.10) and copying a permanent (CR 707.2) follow different rules."}:/target/.test(a)&&/resolve|fizzle|still|illegal|leave|gone/.test(n)?{q:"What was targeted, and where is that target now?",why:"On resolution, each target is checked again; an illegal target is unaffected (CR 608.2b)."}:/\{x\}/.test(a)&&/how much|how many|value|x\b/.test(n)?{q:"What value was chosen for X when it was cast or activated?",why:"X is chosen as the spell is cast or the ability is activated (CR 107.3, 601.2b)."}:null}async function mu(e,t,describedNames=null,freshNames=new Set(),contextNames=[]){
+  // The reviewed generic questions and explicit stack order do not need a
+  // rulings search. Reuse a current exact named response only within this
+  // submission; previously attached cards still need a fresh Oracle check.
+  await loadRulesIndex();
+  const resolver=globalThis.EvercraftRulesInteractions;
+  const number=exactRulesLookup(e.toLowerCase());
+  if(number)return {snapshot:Q.R,cards:t,missing:[],...(Q.by[number]?{exact:{n:number,t:Q.by[number].t}}:{missingNumber:number})};
+  const direct=resolver?.directRulesQuestion(e,Q.R);
+  if(direct&&direct.citations.every(n=>Q.by[n]))return {direct,snapshot:Q.R,cards:t,missing:[],sources:direct.citations.map(n=>({k:"cr",n,t:Q.by[n].t}))};
+  const checked=new Map();
+  const currentOracle=card=>{
+    if(checked.has(card.s))return checked.get(card.s);
+    const request=freshNames.has(card.s)&&card.ot&&card.tl&&card.sid&&card.oid?Promise.resolve(card):fetchRulesOracle(card);
+    checked.set(card.s,request);return request;
+  };
+  if(describedNames){
+    const ordered=describedNames.map(name=>t.find(card=>forgeCardName(card.n)===forgeCardName(name)));
+    if(ordered.every(Boolean)){
+      const cards=await Promise.all(ordered.map(currentOracle));
+      const preview=resolver?.describedSpellOrder(e,cards,Q.R,contextNames);
+      if(preview&&preview.citations.every(n=>Q.by[n]))return {preview,snapshot:Q.R,cards:t.map(card=>cards.find(checked=>checked.s===card.s)||card),missing:[],sources:preview.citations.map(n=>({k:"cr",n,t:Q.by[n].t}))};
+    }
+  }
   // Match whole multiword card names only. A word such as “counter” is not a card identification.
   if(!t.length){
     const question=" "+e.toLowerCase().replace(/[^a-z0-9]+/g," ")+" ";
@@ -16929,14 +16952,10 @@ function bo(e){e=String(e).split(/\nExample:/)[0].replace(/\s+/g," ").trim();var
       return name?.includes(" ")&&question.includes(" "+name+" ");
     }).slice(0,3);
   }
-  return Promise.all([loadRulesIndex(),Promise.all(t.map(function(a){return go(a).catch(function(){return null})})),Promise.all(t.map(fetchRulesOracle))]).then(function(a){t=a[2];var r=a[1],s=e.toLowerCase(),i=ns(e),l=[];
+  return Promise.all([loadRulesIndex(),Promise.all(t.map(function(a){return go(a).catch(function(){return null})})),Promise.all(t.map(currentOracle))]).then(function(a){t=a[2];var r=a[1],s=e.toLowerCase(),i=ns(e),l=[];
 const guides=globalThis.EvercraftRulesInteractions?.guidesFor(e,Q.R)||[];
 const context={guides,snapshot:Q.R,cards:t,missing:t.filter((card,index)=>r[index]===null),fu:ko(e,t),manaQuestion:guides.some(guide=>guide.id==="mana")||/\bmana\b/i.test(e)&&/respond|counter|stack/i.test(e)};
-if(describedNames){
-  const ordered=describedNames.map(name=>t.find(card=>forgeCardName(card.n)===forgeCardName(name)));
-  const preview=globalThis.EvercraftRulesInteractions?.describedSpellOrder(e,ordered,Q.R);
-  if(preview&&preview.citations.every(n=>Q.by[n]))return {...context,preview,sources:preview.citations.map(n=>({k:"cr",n,t:Q.by[n].t}))};
-}
+if(t.length&&(resolver?.cardOverviewIntent(e,t)||t.length===1&&forgeCardName(e)===forgeCardName(t[0].n)))return {...context,overview:true,published:r};
 // Accept an exact reference or a standalone request to read one. Do not turn
 // an interaction that merely cites a rule into a definitive ruling.
 const number=exactRulesLookup(s);
@@ -16972,34 +16991,64 @@ I["guide-from-ask"]=({cardIndex,choice})=>{
   P();location.hash="#/tools/stack";
 };
 function questionGuides(answer){
-  return (answer.guides||[]).map(guide=>'<section class="ans"><h4>'+o(guide.question)+'</h4>'+
-    guide.choices.map(([label,detail])=>'<details><summary>'+o(label)+'</summary><p>'+o(detail)+'</p>'+
-      guide.citations.map(n=>'<details><summary>CR '+o(n)+'</summary><p>'+o(Q.by[n]?.t||"")+'</p></details>').join("")+
-      (guide.id==="mana"&&label==="Activating an ability"?'<button class="btn sm" data-a="open-mana-check">Check activated mana criteria</button>':"")+
-      (guide.id==="triggers"?'<button class="btn sm" data-a="open-order-check">Check trigger order</button>':"")+
-      '</details>').join("")+'</section>').join("");
+  const guide=answer.guides?.[0];
+  if(!guide)return "";
+  return '<section class="ans"><p class="ans-k">'+o(guide.question)+'</p>'+
+    guide.choices.map(([label,detail])=>'<p><b>'+o(label)+':</b> '+o(detail)+'</p>').join("")+
+    '<details><summary>Official rules</summary>'+guide.citations.filter(n=>Q.by[n]).map(n=>'<p><b>CR '+o(n)+'</b> '+o(Q.by[n].t)+'</p>').join("")+'</details></section>';
 }
 function forgeCardName(name){return String(name||"").trim().toLowerCase().replace(/’/g,"'")}
+async function forgeMentionedNames(question){
+  const index=await os().catch(()=>null);
+  if(!index)return [];
+  const input=String(question||"").trim(),words=Ie(input).split(" ").filter(Boolean),found=[];
+  const exact=index.exact.get(Ie(input));
+  if(exact?.size===1)return [...exact];
+  for(let i=0;i<words.length&&found.length<5;i++){
+    for(let end=Math.min(i+10,words.length);end>i+1;end--){
+      const match=index.exact.get(words.slice(i,end).join(" "));
+      if(match?.size===1){
+        const name=[...match][0];if(!found.includes(name))found.push(name);
+        i=end-1;break;
+      }
+    }
+  }
+  for(const quote of input.matchAll(/["“]([^"”]{2,100})["”]/g)){
+    if(found.length>=5)break;
+    const match=index.exact.get(Ie(quote[1]));
+    if(match?.size===1&&!found.includes([...match][0]))found.push([...match][0]);
+  }
+  return found;
+}
 async function forgeResolveQuestionCards(question,cards){
-  const describedNames=globalThis.EvercraftRulesInteractions?.describedSpellNames(question);
-  if(!describedNames)return {cards,describedNames:null};
-  const unique=[...new Set(describedNames.map(forgeCardName))];
+  const contextNames=cards.map(card=>card.n);
+  const resolver=globalThis.EvercraftRulesInteractions;
+  const describedNames=resolver?.describedSpellNames(question,contextNames);
+  const freshNames=new Set();
+  const index=await loadRulesIndex();
+  if(resolver?.directRulesQuestion(question,index.R)||exactRulesLookup(question))return {cards,describedNames:null,contextNames,freshNames};
+  const names=describedNames||await forgeMentionedNames(question);
+  const unique=[...new Set(names.map(forgeCardName))];
   const found=await Promise.all(unique.map(async key=>{
     const attached=cards.find(card=>forgeCardName(card.n)===key);
     if(attached)return attached;
-    const name=describedNames.find(value=>forgeCardName(value)===key);
-    return Io(name,AbortSignal.timeout(7000)).catch(()=>null);
+    const name=names.find(value=>forgeCardName(value)===key);
+    return Io(name,AbortSignal.timeout(7000)).then(card=>{freshNames.add(card.s);return card}).catch(()=>null);
   }));
-  return {cards:[...cards,...found.filter(card=>card&&!cards.some(existing=>existing.s===card.s))],describedNames};
+  return {cards:[...cards,...found.filter(card=>card&&!cards.some(existing=>existing.s===card.s))],describedNames,contextNames,freshNames};
 }
 document.addEventListener("keydown",event=>{if(event.target.id==="fuin"&&event.key==="Enter"&&!event.isComposing){event.preventDefault();I.rfu()}});
-function forgeFollowup(){return '<div class="fu"><label class="vh" for="fuin">Follow-up question</label><div class="prow"><input id="fuin" class="fin1" placeholder="Ask a follow-up" autocomplete="off"><button class="btn sm ec-action ec-action--secondary" data-a="rfu">Ask follow-up</button></div></div>'}
+function forgeFollowup(){return ""}
+function forgeOfficialSources(answer){
+  return '<details><summary>Official rules</summary>'+answer.sources.map(source=>'<details><summary>CR '+o(source.n)+'</summary><p>'+o(source.t)+'</p></details>').join("")+'</details>';
+}
 function forgeStackPreview(answer){
-  const top=answer.preview.topFirst[0],bottom=answer.preview.topFirst[1];
-  return '<section class="ans forge-auto-stack"><p class="ans-k">'+o(top.n)+' is on top</p><p>With only the two legally cast spells described, the response is on top. If everyone passes in succession, '+o(top.n)+' is the next spell checked for resolution. '+o(bottom.n)+' can resolve later only if it remains on the stack and players pass again.</p>'+
-    '<h4 class="h3">Stack · top first</h4><ol class="forge-stack-steps">'+answer.preview.topFirst.map((card,index)=>'<li><span>'+ (index===0?'Next':'Below') +'</span><strong>'+o(card.n)+'</strong><small>Spell</small></li>').join("")+'</ol>'+
-    '<p class="credit">This is the order of the described spells, not a prediction of their effects. Targets, additional triggers and responses can change the outcome.</p>'+
-    '<details><summary>Official rules</summary>'+answer.sources.map(source=>'<details><summary>CR '+o(source.n)+'</summary><p>'+o(source.t)+'</p></details>').join("")+'</details></section>';
+  const top=answer.preview.topFirst[0],others=answer.preview.topFirst.slice(1),counter=answer.preview.counter;
+  const explanation=counter?'<p>If '+o(counter.spell)+' resolves with '+o(counter.target)+' as a legal target that can be countered, '+o(counter.target)+' is countered and won’t resolve.</p><p class="credit">Current Oracle — '+o(counter.spell)+': '+o(counter.oracle)+(top.uri?' · <a class="link" '+externalHref(top.uri)+' target="_blank" rel="noopener noreferrer">Card text source</a>':'')+'</p>':"";
+  return '<section class="ans forge-auto-stack"><p class="ans-k">'+(counter?o(counter.spell)+' targets '+o(counter.target):o(top.n)+' is on top')+'</p><p>With only the legally cast spells described, '+o(top.n)+' is the next spell checked for resolution if everyone passes in succession. '+(others.length===1?o(others[0].n)+' can resolve later only if it remains on the stack and players pass again.':'The remaining spells are checked from top to bottom, only if they remain on the stack and players pass again.')+'</p>'+explanation+
+    '<h4 class="h3">Stack · top first</h4><ol class="forge-stack-steps">'+answer.preview.topFirst.map((card,index)=>'<li><span>'+ (index===0?'Next':index===1?'Below':String(index+1)) +'</span><strong>'+o(card.n)+'</strong><small>Spell</small></li>').join("")+'</ol>'+
+    '<p class="credit">'+(counter?'This checks the explicitly targeted spell, not every subsequent effect. Additional triggers and responses can change the outcome.':'This is the order of the described spells, not a prediction of their effects. Targets, additional triggers and responses can change the outcome.')+'</p>'+
+    forgeOfficialSources(answer)+'</section>';
 }
 function ss(answer){
   if(!answer)return "";
@@ -17019,26 +17068,27 @@ function ss(answer){
   if(answer.definition)return '<div class="ans"><p class="ans-k">Official glossary · '+o(answer.definition.name)+
     '</p><p class="ans-s">'+o(answer.definition.text)+'</p>'+freshness+'</div>'+forgeFollowup();
   if(answer.preview)return forgeStackPreview(answer)+missing+freshness+forgeFollowup();
+  if(answer.overview)return '<section class="ans"><p class="ans-k">'+(answer.cards.length===1?o(answer.cards[0].n):'Scanned cards')+'</p>'+answer.cards.map((card,index)=>'<div class="forge-card-explanation">'+(answer.cards.length>1?'<h4>'+o(card.n)+'</h4>':'')+'<p class="credit">'+(card.oracleCached?'Saved card text — current Oracle unavailable':'Current Oracle')+' · '+o(card.tl||"")+'</p><p>'+o(card.ot||"Oracle text unavailable").replace(/\n/g,"<br>")+'</p>'+(card.uri?'<a class="link" '+externalHref(card.uri)+' target="_blank" rel="noopener noreferrer">Card text source</a>':'')+((answer.published?.[index]||[]).length?'<details><summary>Published rulings</summary>'+answer.published[index].map(ruling=>'<p>'+o(ruling.t)+' <small>'+o(ruling.src)+' · '+o(ruling.d)+'</small></p>').join("")+'</details>':'')+'</div>').join("")+'</section>'+missing+freshness+forgeFollowup();
+  if(answer.direct)return '<section class="ans forge-direct-ruling"><p class="ans-k">'+o(answer.direct.title)+'</p><p>'+o(answer.direct.detail)+'</p>'+forgeOfficialSources(answer)+'</section>'+missing+freshness+forgeFollowup();
   const sources=answer.sources||[];
   return '<div class="ans"><p class="ans-k">Interaction not resolved</p>'+
     '<p>'+ (sources.length?"These references may help. They do not establish the outcome on their own.":"No close reference was found. Try attaching the cards or entering an exact rule number.")+
-    '</p>'+(answer.manaQuestion?'<button class="btn sm" data-a="open-mana-check">Check an activated mana ability</button>':"")+questionGuides(answer)+playsFromQuestion(answer)+missing+(answer.guides?.length?"":wo(answer.fu))+cards+(sources.length?'<h4 class="h3">Related references</h4><ol class="srcs">'+sources.map(source=>
+    '</p>'+questionGuides(answer)+missing+(answer.guides?.length?"":wo(answer.fu))+cards+(sources.length?'<h4 class="h3">Related references</h4><ol class="srcs">'+sources.map(source=>
       '<li><details><summary>'+o(hu(source,snapshot))+'</summary><p>'+o(source.t).replace(/\n/g,"<br>")+'</p></details></li>').join("")+'</ol>':"")+freshness+'</div>'+(!answer.fu||answer.guides?.length?forgeFollowup():"");
 }
-function wo(e){return e?'<div class="fu"><p><b>One detail could change this:</b> '+o(e.q)+"</p><small>"+o(e.why)+'</small><div class="prow"><input id="fuin" class="fin1" placeholder="Your answer" autocomplete="off"><button class="btn sm pri" data-a="rfu">Add and re-check</button></div></div>':""}function nn(e){return $(e)||Se[e]||null}function Co(){const manual=M.base==="stack";return '<section class="sec tool-form forge-card-input"><label class="search"><span class="vh">'+(manual?"Find a card to record":"Find a card")+'</span><input id="rq" type="search" placeholder="'+(manual?"Find a card to add to the stack":"Find a card (optional)")+'" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label><div id="rres" class="rres"></div><div class="racts"><button class="btn" data-a="scan" data-m="'+(manual?"stack":"attach")+'">Scan Card</button><label class="btn upl">Upload Photo<input type="file" accept="image/*" id="rup" class="vh"></label></div><div id="rcards">'+(manual?"":_n())+'</div></section>'}
-function forgeQuestionBox(){return '<label class="vh" for="rqq">Your question</label><textarea id="rqq" class="ptext rq" rows="3" placeholder="Describe the play or ask a rules question">'+o(R.q)+'</textarea>'}
+function wo(e){return e?'<div class="fu"><p><b>One detail needed:</b> '+o(e.q)+"</p><small>"+o(e.why)+'</small></div>':""}function nn(e){return $(e)||Se[e]||null}function Co(){
+  return '<section class="sec tool-form forge-card-input"><div class="racts"><button class="btn" data-a="scan" data-m="attach">Scan Cards</button><label class="btn upl">Upload Photo<input type="file" accept="image/*" id="rup" class="vh"></label></div><div id="rcards">'+_n()+'</div></section>';
+}
+function forgeQuestionBox(){return '<label class="vh" for="rqq">Your question</label><textarea id="rqq" class="ptext rq" rows="3" placeholder="Describe the play or ask anything about these cards">'+o(R.q)+'</textarea>'}
 function forgeAnswerBox(){return '<div class="prow"><button class="btn ec-action ec-action--primary grow" data-a="rask" id="raskb">Ask</button></div><div id="rans" aria-live="polite">'+ss(R.ans)+'</div>'}
 function Ia(){
   const card=M.q&&M.q.card;
   if(card&&R.cards.indexOf(card)<0&&nn(card)){R.cards=[card];clearRulesAnswer()}
   R.mode="ask";loadRulesIndex();
-  return ae({back:"#/tools",backLabel:"Forge",title:"Rules & Interactions"})+'<main class="screen rules tool-workspace tool-workspace-ask forge-interactions"><section class="sec forge-question-input">'+forgeQuestionBox()+'</section>'+Co()+'<section class="sec forge-answer" id="rbody">'+forgeAnswerBox()+'</section><section class="sec forge-manual-link"><a class="btn ec-action ec-action--secondary" href="#/tools/stack">Record the stack manually</a></section>'+rulesInteractionPanel()+'</main>';
+  return ae({back:"#/tools",backLabel:"Forge",title:"Rules & Interactions"})+'<main class="screen rules tool-workspace tool-workspace-ask forge-interactions">'+Co()+'<section class="sec forge-question-input">'+forgeQuestionBox()+'</section><section class="sec forge-answer" id="rbody">'+forgeAnswerBox()+'</section></main>';
 }
-function Eo(){
-  R.mode="stack";loadRulesIndex().then(()=>{if(h.stack?.guided&&M.base==="stack")Qe();else refreshStackOrderOptions()}).catch(()=>{});
-  return ae({back:"#/tools/ask",backLabel:"Rules & Interactions",title:"Rules & Interactions",sub:"Manual stack record"})+'<main class="screen rules stack-page tool-workspace tool-workspace-stack forge-interactions">'+Co()+'<section class="sec" id="rbody">'+Da()+'</section><details class="sec tool-form forge-stack-question"'+(R.q?' open':'')+'><summary>Ask about this stack</summary>'+forgeQuestionBox()+forgeAnswerBox()+'</details>'+stackTargetPanel()+'</main>';
-}
-function sf(){return Ia()}st.rules=Ia,st.ask=Ia,st.stack=Eo,st.scan=hi,st.tools=mi;function _n(){return M.base==="stack"?"":R.cards.length?'<div class="rchips">'+R.cards.map(function(e){var t=nn(e);return t?'<span class="rchip"><button type="button" class="rchip-n" data-a="rrul" data-s="'+o(e)+'">'+o(t.n)+'</button><button type="button" class="rchip-x" data-a="rdel" data-s="'+o(e)+'" aria-label="Remove '+o(t.n)+'">Remove</button></span>':""}).join("")+"</div>"+R.cards.map(function(e){return R.open[e]?'<div class="rulings" id="rul-'+o(e)+'"><p class="pstat">Loading rulings from Scryfall\u2026</p></div>':""}).join(""):""}function So(e){var t=nn(e),n=document.getElementById("rul-"+e);!t||!n||go(t).then(function(a){document.getElementById("rul-"+e)&&(n.innerHTML=(a.length?"<ol>"+a.map(function(r){return"<li><p>"+o(r.t)+"</p><small>"+o(r.d)+" \xB7 "+o(r.src)+"</small></li>"}).join("")+"</ol>":'<p class="mut">Scryfall lists no published rulings for this card.</p>')+'<p class="credit">Oracle text: '+o(t.ot||"")+"</p>")}).catch(function(a){n.innerHTML='<p class="fixmsg">Rulings didn\u2019t load ('+o(a.message)+').</p><button class="btn sm" data-a="rrul" data-s="'+o(e)+'" data-retry="1">Retry</button>'})}let rulesAnswerSequence=0,forgeStackAnswerKey=null,forgeFollowupCards=[];
+function Eo(){return Ia()}
+function sf(){return Ia()}st.rules=Ia,st.ask=Ia,st.stack=Eo,st.scan=hi,st.tools=mi;function _n(){return R.cards.length?'<div class="rchips" aria-label="Cards in this question">'+R.cards.map(function(e){var t=nn(e);return t?'<span class="rchip"><span class="rchip-n">'+o(t.n)+'</span><button type="button" class="rchip-x" data-a="rdel" data-s="'+o(e)+'" aria-label="Remove '+o(t.n)+'">Remove</button></span>':""}).join("")+"</div>":""}function So(e){var t=nn(e),n=document.getElementById("rul-"+e);!t||!n||go(t).then(function(a){document.getElementById("rul-"+e)&&(n.innerHTML=(a.length?"<ol>"+a.map(function(r){return"<li><p>"+o(r.t)+"</p><small>"+o(r.d)+" \xB7 "+o(r.src)+"</small></li>"}).join("")+"</ol>":'<p class="mut">Scryfall lists no published rulings for this card.</p>')+'<p class="credit">Oracle text: '+o(t.ot||"")+"</p>")}).catch(function(a){n.innerHTML='<p class="fixmsg">Rulings didn\u2019t load ('+o(a.message)+').</p><button class="btn sm" data-a="rrul" data-s="'+o(e)+'" data-retry="1">Retry</button>'})}let rulesAnswerSequence=0,forgeStackAnswerKey=null,forgeFollowupCards=[];
 function forgeCurrentStackKey(){const stack=je();return JSON.stringify([stack.items,stack.pend,stack.ap,stack.priority,stack.passes])}
 function interactionSelect(id,label,options){
   return '<label class="pstat" for="'+id+'">'+label+'</label><select class="fin1 grow" id="'+id+'"><option value="">Choose</option>'+
@@ -17170,19 +17220,24 @@ I.rmode=function(e){R.mode=e.v,H(!0)},I.rdel=function(e){R.cards=R.cards.filter(
   const input=document.getElementById("rqq");
   const output=document.getElementById("rans");
   if(!input||!output)return;
-  const question=input.value.trim();
+  const typed=input.value.trim();
+  const cards=[...new Map(R.cards.map(nn).filter(Boolean).concat(forgeFollowupCards).map(card=>[card.s,card])).values()];
+  const question=typed||(cards.length?"What do these cards do?":"");
   if(!question){clearRulesAnswer();input.focus();return}
-  const cards=[...new Map([...R.cards,...(M.base==="stack"?je().items.map(item=>item.s):[])].map(nn).filter(Boolean).concat(forgeFollowupCards).map(card=>[card.s,card])).values()];
   forgeFollowupCards=[];
   const request=++rulesAnswerSequence;
   forgeStackAnswerKey=M.base==="stack"?forgeCurrentStackKey():null;
-  const current=()=>request===rulesAnswerSequence&&output.isConnected&&input.value.trim()===question;
-  R.q=question;
+  const current=()=>request===rulesAnswerSequence&&output.isConnected&&input.value.trim()===typed;
+  R.q=typed;
   R.ans=null;
   output.innerHTML='<p class="pstat">Checking the Comprehensive Rules'+(cards.length?" and attached card rulings":"")+'…</p>';
-  forgeResolveQuestionCards(question,cards).then(resolved=>mu(question,resolved.cards,resolved.describedNames)).then(answer=>{
+  forgeResolveQuestionCards(question,cards).then(resolved=>mu(question,resolved.cards,resolved.describedNames,resolved.freshNames,resolved.contextNames)).then(answer=>{
     if(!current())return;
     R.ans=answer;
+    for(const card of answer.cards||[])if(card&&!card.oracleCached&&card.sid&&card.oid){
+      te[card.s]=card;if(!R.cards.includes(card.s))R.cards.push(card.s);
+    }
+    const cardList=document.getElementById("rcards");if(cardList)cardList.innerHTML=_n();
     output.innerHTML=ss(answer);
   }).catch(error=>{
     if(!current())return;
@@ -17190,16 +17245,15 @@ I.rmode=function(e){R.mode=e.v,H(!0)},I.rdel=function(e){R.cards=R.cards.filter(
     R.ans={err:"The rules didn’t load ("+error.message+"). Your question is kept."};
     output.innerHTML=ss(R.ans);
   });
-},I.rfu=function(){var e=document.getElementById("fuin");if(!(!e||!e.value.trim())){forgeFollowupCards=R.ans?.cards||[];R.q=R.q+" \u2014 "+e.value.trim();var t=document.getElementById("rqq");t&&(t.value=R.q),I.rask()}},I.askcard=function(e){K(),R.cards=[e.s],R.ans=null,R.mode="ask",location.hash="#/tools/ask?card="+encodeURIComponent(e.s)};function is(e){te[e.s]=te[e.s]||e,R.cards.indexOf(e.s)<0&&(R.cards.push(e.s),clearRulesAnswer());var t=document.getElementById("rcards");t&&(t.innerHTML=_n())}I.rpick=function(e){var t=te[e.s];if(t){if(M.base==="scan"||j&&(j.mode==="detail"||j.mode==="card")){ut(t.s);return}R.mode==="stack"||M.base==="stack"?fs(t):is(t);var n=document.getElementById("rq");if(n){n.value="";var a=document.getElementById("rres");a&&(a.innerHTML="")}}};function warmToolsScanner(){
+},I.rfu=function(){var e=document.getElementById("fuin");if(!(!e||!e.value.trim())){forgeFollowupCards=R.ans?.cards||[];const follow=e.value.trim(),resolver=globalThis.EvercraftRulesInteractions;R.q=resolver?.describedSpellNames(follow,forgeFollowupCards.map(card=>card.n))||resolver?.cardOverviewIntent(follow)||resolver?.directRulesQuestion(follow,Q?.R)||exactRulesLookup(follow)?follow:R.q+" \u2014 "+follow;var t=document.getElementById("rqq");t&&(t.value=R.q),I.rask()}},I.askcard=function(e){K(),R.cards=[e.s],R.ans=null,R.mode="ask",location.hash="#/tools/ask?card="+encodeURIComponent(e.s)};function is(e){te[e.s]=te[e.s]||e,R.cards.indexOf(e.s)<0&&(R.cards.push(e.s),clearRulesAnswer());var t=document.getElementById("rcards");t&&(t.innerHTML=_n())}I.rpick=function(e){var t=te[e.s];if(t){if(M.base==="scan"||j&&(j.mode==="detail"||j.mode==="card")){ut(t.s);return}R.mode==="stack"||M.base==="stack"?fs(t):is(t);var n=document.getElementById("rq");if(n){n.value="";var a=document.getElementById("rres");a&&(a.innerHTML="")}}};function warmToolsScanner(){
   const connection=navigator.connection;
   if(document.hidden||connection?.saveData||/^(slow-)?2g$/.test(connection?.effectiveType||""))return;
   Promise.all([os(),cs()]).catch(()=>{});
 }
 function xo(){
   const input=document.getElementById("rq"),results=document.getElementById("rres");
-  if(!input||!results)return;
   let timer,revision=0;
-  input.addEventListener("input",()=>{
+  if(input&&results)input.addEventListener("input",()=>{
     clearTimeout(timer);
     const query=input.value.trim(),requested=++revision;
     const current=()=>results.isConnected&&requested===revision&&input.value.trim()===query;
@@ -17836,6 +17890,7 @@ function Ba(refresh=true){
   const cards=document.getElementById("rcards");
   if(cards)cards.innerHTML=_n();
   if(R.mode==="stack"||M.base==="stack")Qe();
+  if(session.mode==="attach"&&session.lastS&&M.base==="ask")I.rask();
 }
 window.addEventListener("hashchange",()=>{if(j&&j.route!==location.hash)Ba(false)});
 window.addEventListener("pagehide",()=>Ba(false));
@@ -17856,11 +17911,11 @@ function leaveScannerForSearch(text){
     }
     return;
   }
-  const input=document.getElementById(mode==="commander"?"ndq":"rq")||document.getElementById("cq");
+  const input=document.getElementById(mode==="commander"?"ndq":"rq")||document.getElementById("rqq")||document.getElementById("cq");
   if(!input)return;
   input.focus();
   if(text){
-    input.value=text;
+    input.value=input.id==="rqq"&&input.value.trim()?input.value.trim()+"\nCard: "+text:text;
     input.dispatchEvent(new Event("input",{bubbles:true}));
   }
 }
@@ -18608,6 +18663,12 @@ function showScanMatches(session,text,matches,confidence,frame,exact){
   session.matchedPrinting=null;
   session.pendingPrinting=null;
   session.scanReference=scanFrameThumbnail(session.scanFrame);
+  if(session.mode==="attach"&&strong&&choices.length===1&&confidence>=92&&Ie(best.n).length>3){
+    session.scanChoices=choices;
+    status.textContent="Recognized "+best.n+"…";
+    result.replaceChildren();
+    Bo(best.n);return;
+  }
   presentScanChoices(session,choices,strong?"Confirm the card":"Check these matches");
   if(session.mode!=="detail"&&(exact||choices.length===1&&["deck","adder","commander"].includes(session.mode))){
     const frame=session.scanFrame;
@@ -18723,6 +18784,9 @@ async function scanDeckPhoto(session,file){
         if(session.mode==="detail"&&cards.length===1&&cards[0].s===1&&!cards[0].reviewOnly){
           await startScanPrice(session,cards[0].n,session.scanFrame);
           return;
+        }
+        if(session.mode==="attach"&&single&&cards.length===1&&cards[0].exactTitle&&cards[0].confidence>=92&&!cards[0].reviewOnly&&Ie(cards[0].n).length>3){
+          session.scanChoices=cards;status.textContent="Recognized "+cards[0].n+"…";Bo(cards[0].n);return;
         }
         presentScanChoices(session,cards,"Confirm the card from your photo");
         if(single&&cards.length===1&&cards[0].s===1){
@@ -18949,7 +19013,7 @@ function Bo(name,printing){
       rejectDeckScan(session,deckTokenMessage,name);
     }else if(nextScanStatus){
       resumeScan(session,nextScanStatus);
-      if(j===session&&session.live&&session.mode!=="deck")
+      if(j===session&&session.live&&!["deck","attach"].includes(session.mode))
         session.el.querySelector("#sccand").innerHTML='<button class="btn sm scan-resume" data-a="scanresume">Scan another card</button>';
     }
   });
@@ -18969,7 +19033,7 @@ async function readCardPhoto(source,single,allowExtras=false,blockTokens=false){
       const {data}=await recognizeScanFrame(Mt,canvas);
       const text=Lo(data.text);
       const options=scanTitleOptions(Ie(text),allowExtras||blockTokens);
-      if(data.confidence>=85&&options?.size===1)return [{n:[...options][0],s:1,raw:text}];
+      if(data.confidence>=85&&options?.size===1)return [{n:[...options][0],s:1,raw:text,exactTitle:true,confidence:data.confidence}];
       if(allowExtras&&data.confidence>=85&&!options&&Ie(text).length>=3&&text.length<=75&&/[a-z]/.test(Ie(text))){
         if(unindexed&&Ie(text)===Ie(unindexed))return [{raw:text,unindexed:true}];
         unindexed=text;
@@ -20221,6 +20285,9 @@ function Bu(){
 function supportedLegacyCompanionRoute(){
   const pieces=location.hash.replace(/^#\/?/,"").split("?")[0].split("/");
   const legacy=value=>/^(?:caesar|ask-caesar|game-night-coach)$/i.test(decodeRoutePart(value||"")||"");
+  if(pieces[0]==="stack"||pieces[0]==="tools"&&pieces[1]==="stack"){
+    history.replaceState(history.state,"","#/tools/ask");return;
+  }
   const next=legacy(pieces[0])?"#/tools":pieces[0]==="tools"&&legacy(pieces[1])?"#/tools":
     pieces[0]==="deck"&&legacy(pieces[2])?"#/deck/"+pieces[1]:"";
   if(next)history.replaceState(history.state,"",next);

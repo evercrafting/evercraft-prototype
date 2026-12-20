@@ -174,26 +174,130 @@
     return true;
   }
 
-  // This is a deliberately bounded reconstruction of two explicitly cast spells.
-  // A response does not prove legal casting, targets, or later game events.
-  // Nothing in this preview mutates the player's saved stack.
-  function describedSpellNames(question){
-    const text=String(question||"").trim().replace(/’/g,"'");
-    const m=text.match(/^(?:if\s+)?(?:i|you|(?:my|your|an|the) opponent) cast(?:s)?\s+([^.!?;\n]{1,100}?)\s*(?:,?\s+(?:and|then|and then)\s+|[.;]\s*)(?:in response,?\s+)?(?:i|you|(?:my|your|an|the) opponent) cast(?:s)?\s+([^.!?;\n]{1,100}?)\s*(?:\s+in response(?:\s+to (?:it|that spell))?)\s*[.!?,]?\s*(?:(?:what|which)(?:\s+spell)?\s+resolves?\s+first|what(?:'s| is)\s+the\s+(?:stack|resolution)\s+order)\s*\??$/i);
-    if(!m)return null;
-    return [m[1].trim(),m[2].trim()];
+  // Reconstruct explicit response chains, not an inferred game state. Every
+  // event after the first must explicitly be a response. Exact Oracle identity
+  // is required for every name; no guessed names, timing, or targets.
+  const actor = "(?:i|you|they|(?:(?:my|your|an|the) )?opponent(?: [1-3])?|player [1-4])";
+  const verb = "(?:casts?|responds? with)";
+  const questionPattern = "(?:what happens|what resolves first|which spell resolves first|what(?:'s| is) the (?:stack|resolution) order|how does the stack resolve)";
+  const responsePrefix = "(?:in response,?\\s*)?";
+  const eventHead = new RegExp("^("+responsePrefix+")("+actor+")\\s+("+verb+")\\s+", "i");
+  const separator = new RegExp("(?:\\s*[,.;]\\s*|\\s+(?:and then|and|then)\\s+)(?:(?:and then|and|then)\\s+)?(?="+responsePrefix+actor+"\\s+"+verb+"\\s+)", "i");
+  const querySuffix = new RegExp("[,.;]?\\s+"+questionPattern+"[?.!]*$", "i");
+  const queryPrefix = new RegExp("^"+questionPattern+"\\s+if\\s+", "i");
+  function describedSpellEvents(question,contextNames=[]){
+    let text=String(question||"").trim().replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/\s+/g," ");
+    if(text.length>900)return null;
+    if(queryPrefix.test(text))text=text.replace(queryPrefix,"").replace(/[?.!]+$/,"");
+    else if(querySuffix.test(text))text=text.replace(querySuffix,"").replace(/^if\s+/i,"");
+    else return null;
+    // Keep a response prefix with its action, not a separate comma-delimited event.
+    text=text.replace(/\bin response,\s*/gi,"in response ");
+    const chunks=text.split(separator);
+    if(chunks.length<2||chunks.length>5)return null;
+    const events=[];
+    const cleanName=value=>{
+      const n=value.trim().replace(/^"([^"]+)"$/,"$1");
+      const reference=n.toLowerCase();
+      const ordinal=reference.match(/^(?:the )?(first|second|third|fourth|fifth) (?:card|one)$/);
+      const numbered=reference.match(/^card ([1-5])$/);
+      const index=ordinal?["first","second","third","fourth","fifth"].indexOf(ordinal[1]):numbered?Number(numbered[1])-1:-1;
+      if(index>=0)return contextNames[index]||null;
+      if(/^(?:this|that|the scanned) (?:card|one|spell)$/.test(reference))return contextNames.length===1?contextNames[0]:null;
+      return n.length>0&&n.length<=100&&!/[.!?;\n"]/.test(n)?n:null;
+    };
+    for(const [index,chunk] of chunks.entries()){
+      const head=chunk.match(eventHead);
+      if(!head)return null;
+      let rest=chunk.slice(head[0].length).trim();
+      const suffix=/\s+in response(?:\s+to (?:it|that spell))?$/i;
+      const response=!!head[1]||/^respond/i.test(head[3])||suffix.test(rest);
+      if((index===0&&response)||(index>0&&!response))return null;
+      rest=rest.replace(suffix,"");
+      const target=rest.match(/^(.+?)\s+targeting\s+(.+)$/i);
+      const name=cleanName(target?target[1]:rest);
+      const targetName=target&&cleanName(target[2]);
+      if(!name||target&&!targetName)return null;
+      events.push({name,target:targetName||null});
+    }
+    return events;
   }
-  function describedSpellOrder(question,cards,snapshot){
-    const names=describedSpellNames(question);
-    if(!supports(snapshot)||!names||!Array.isArray(cards)||cards.length!==2)return null;
-    const normalize=name=>String(name||"").trim().toLowerCase().replace(/’/g,"'");
-    if(!cards.every((card,index)=>card&&!card.oracleCached&&normalize(card.n)===normalize(names[index])&&
-      (!card.faces||card.faces.length<=1)&&/\b(?:Instant|Sorcery|Creature|Artifact|Enchantment|Planeswalker|Battle)\b/i.test((card.tl||"").split(" — ")[0])&&
-      !/\bLand\b/i.test((card.tl||"").split(" — ")[0])))return null;
-    return {topFirst:cards.slice().reverse(),citations:["405.2","405.5","117.4","608.1"]};
+  function describedSpellNames(question,contextNames=[]){
+    return describedSpellEvents(question,contextNames)?.map(event=>event.name)||null;
+  }
+  function describedSpellOrder(question,cards,snapshot,contextNames=[]){
+    const events=describedSpellEvents(question,contextNames);
+    if(!supports(snapshot)||!events||!Array.isArray(cards)||cards.length!==events.length)return null;
+    const normalize=name=>String(name||"").trim().toLowerCase().replace(/[’‘]/g,"'");
+    const types=card=>(card.tl||"").split(" — ")[0];
+    if(!cards.every((card,index)=>card&&!card.oracleCached&&normalize(card.n)===normalize(events[index].name)&&
+      (!card.faces||card.faces.length<=1)&&/\b(?:Instant|Sorcery|Creature|Artifact|Enchantment|Planeswalker|Battle)\b/i.test(types(card))&&
+      !/\bLand\b/i.test(types(card))))return null;
+    const citations=["405.2","405.5","117.4","608.1"];
+    const top=cards[cards.length-1],targetName=events[events.length-1].target;
+    const targets=targetName?cards.slice(0,-1).filter(card=>normalize(card.n)===normalize(targetName)):[];
+    const target=targets.length===1?targets[0]:null;
+    // Only these simple, unconditional counter instructions are reviewed.
+    // Never infer a target, predict the full chain, or ignore effects that
+    // could prevent the counter. Unknown target/Oracle stays order-only.
+    const text=String(top.ot||"").trim();
+    const canTarget=target&&(
+      text==="Counter target spell."||
+      text==="Counter target noncreature spell."&&!/\bCreature\b/i.test(types(target))||
+      text==="Counter target instant spell."&&/\bInstant\b/i.test(types(target))||
+      text==="Counter target instant or sorcery spell."&&/\b(?:Instant|Sorcery)\b/i.test(types(target)));
+    const counter=canTarget?{spell:top.n,target:target.n,oracle:text}:null;
+    if(counter)citations.push("608.2b","701.6a","101.2");
+    return {topFirst:cards.slice().reverse(),citations,counter};
   }
 
-  const resolvers = {describedSpellNames,describedSpellOrder,guidesFor,targetState,passPriority,triggerOrder, gandalfTriggers, triggerGroups, targetCheck, interveningIf, activatedMana, supports};
+  // Direct answers for explicitly stated common rules questions. Unlike a
+  // keyword hit, these fully matched intents select a reviewed proposition.
+  // Explanations are conditional where additional facts could matter.
+  function directRulesQuestion(question,snapshot){
+    if(!supports(snapshot))return null;
+    const q=String(question||"").trim().toLowerCase().replace(/[’‘]/g,"'").replace(/[?.!]+$/,"").replace(/\s+/g," ");
+    if(/^(?:who (?:gets|receives|has) priority after (?:a |the )?(?:(?:nonmana|non-mana) )?(?:spell|ability|spell or ability) resolves|after (?:a |the )?(?:spell|ability|spell or ability) resolves,? who (?:gets|receives|has) priority)$/.test(q))return {
+      title:"The active player gets priority",
+      detail:"After a nonmana spell or ability resolves, perform state-based actions and put waiting triggers on the stack. Then the player whose turn it is gets priority. A mana ability is different: it doesn't start a new priority round.",
+      citations:["117.3b","117.5","605.3b","605.4a"]};
+    if(/^(?:can (?:i|you|they|my opponent|an opponent|players) respond to (?:a |an )?(?:activated )?mana ability|do (?:activated )?mana abilities use the stack)$/.test(q))return {
+      title:"Mana abilities resolve immediately",
+      detail:"A qualifying activated mana ability doesn't use the stack, so no player can respond between activation and resolution. Casting a mana-producing artifact or creature is still casting a spell and can be responded to normally. Confirm that the particular ability meets the mana-ability criteria.",
+      citations:["605.1a","605.3b","605.4a"]};
+    if(/^(?:does (?:destroying|removing|killing) (?:the |its |a )?(?:source|creature) (?:stop|counter|remove) (?:the |its |an )?(?:activated|triggered) ability(?: on the stack)?|if (?:the |its )?source (?:dies|is destroyed|is removed),? does (?:the |its )?(?:activated|triggered) ability still resolve)$/.test(q))return {
+      title:"Removing the source doesn't remove its ability",
+      detail:"Once a triggered or activated ability is on the stack, it exists independently of its source. It can still resolve if its targets and other resolution requirements are satisfied. If the ability wasn't activated or hadn't triggered yet, check the actual event or timing.",
+      citations:["113.7a","608.2b"]};
+    if(/^(?:can (?:i|you|they) (?:respond|save (?:it|the creature)) (?:to|when|if) (?:a |the )?creature (?:has|gets|reaches) (?:0|zero) toughness|what happens (?:if|when) (?:a |an |the )?(?:indestructible )?creature has (?:0|zero) toughness)$/.test(q))return {
+      title:"Zero toughness puts the creature in the graveyard",
+      detail:"When state-based actions are next checked, a creature with toughness zero or less goes to its owner's graveyard, even if it's indestructible. No player can respond to that state-based action. If toughness changes during a resolving effect, finish that effect before checking.",
+      citations:["704.5f","704.3","117.5"]};
+    if(/^(?:does (?:a |my |the )?commander (?:still )?die if (?:i|you|its owner) (?:put|move) (?:it|the commander) (?:in|into|to) the command zone|can (?:i|you) (?:put|move) (?:my |your |a |the )?commander (?:back )?(?:in|into|to) the command zone (?:after|when) it dies)$/.test(q))return {
+      title:"Yes, if it actually went to the graveyard",
+      detail:"A commander that is put into a graveyard from the battlefield dies, so death triggers can trigger. Its owner may move it from the graveyard to the command zone at the next state-based action check if it is still there. An effect replacing the graveyard move changes whether it died.",
+      citations:["700.4","903.9a","704.3"]};
+    if(/^(?:what happens if all (?:the |its )?targets (?:are|become) illegal|does (?:a |the )?(?:spell|ability) resolve if all (?:the |its )?targets (?:are|become) illegal)$/.test(q))return {
+      title:"It doesn't resolve if every target is illegal",
+      detail:"For a targeted instant, sorcery or ability, check its targets at resolution. If all are illegal, remove it from the stack without resolving. If at least one remains legal, continue the other resolution checks and apply the effect where possible.",
+      citations:["608.2b"]};
+    if(/^(?:what order do simultaneous triggers go on the stack|how (?:do|are) simultaneous triggers (?:go on|put on|ordered on) the stack|who orders simultaneous triggered abilities)$/.test(q))return {
+      title:"The active player puts their triggers on first",
+      detail:"Ordinary triggers waiting for the same priority check are placed on the stack by controllers in turn order starting with the active player. Each controller chooses the order of their own triggers. Then place abilities that triggered because another ability triggered in a second pass. The last object put on top is checked first if everyone passes.",
+      citations:["101.4","603.3b","405.2","117.4"]};
+    if(/^(?:can (?:i|you|they) respond after (?:a|the) spell resolves|can (?:i|you|they) respond between spells (?:on the stack|resolving))$/.test(q))return {
+      title:"Yes, if you have priority",
+      detail:"Only the top object resolves after everyone passes. Perform state-based actions, put waiting triggers on the stack, and give the active player priority. Other players can act when they receive priority, before the next object resolves.",
+      citations:["117.3b","117.4","117.5"]};
+    return null;
+  }
+  function cardOverviewIntent(question,cards=[]){
+    const q=String(question||"").trim().toLowerCase().replace(/[?.!]+$/,"");
+    if(/^(?:what (?:does|do) (?:this|that|these|the scanned) (?:card|cards) do|explain (?:this|that|these|the scanned) (?:card|cards)|what are (?:these|the scanned) cards)$/.test(q))return true;
+    const name=cards.length===1?String(cards[0].n||"").toLowerCase():"";
+    return !!name&&[name,"what does "+name+" do","how does "+name+" work","explain "+name].includes(q);
+  }
+  const resolvers = {cardOverviewIntent,describedSpellEvents,describedSpellNames,describedSpellOrder,directRulesQuestion,guidesFor,targetState,passPriority,triggerOrder, gandalfTriggers, triggerGroups, targetCheck, interveningIf, activatedMana, supports};
   if (typeof module === "object" && module.exports) module.exports = resolvers;
   else root.EvercraftRulesInteractions = resolvers;
 })(globalThis);
