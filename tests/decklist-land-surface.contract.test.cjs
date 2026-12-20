@@ -47,15 +47,16 @@ function runActualRenderers(appSource) {
     const jump = sandbox.decklistJumpButtons(["Land"]);
     assert.match(header, new RegExp("<dt>Effective lands</dt><dd>" + total + "</dd>"));
     if (!modalCount) {
-      assert.doesNotMatch(header, /[0-9] lands? \+ [0-9] MDFC/);
+      assert.doesNotMatch(header, /including|MDFC/i);
       assert.doesNotMatch(heading, /land-mdfc-summary/);
       assert.match(jump, /data-cnt="Land">37<\/span>/);
       return;
     }
     const label = modalCount === 1 ? "MDFC" : "MDFCs";
-    assert(header.includes('class="decklist-stat-note">37 lands + '+modalCount+' '+label+"</dd>"));
-    assert(heading.includes('class="land-mdfc-summary">37 + '+modalCount+' '+label+' = '+total+"</span>"));
-    assert(jump.includes('data-cnt="Land">37 + '+modalCount+' '+label+' = '+total+"</span>"));
+    assert(header.includes('class="decklist-stat-note">Including '+modalCount+' '+label+"</dd>"));
+    assert(heading.includes('class="land-mdfc-summary">· '+total+' including '+label+"</span>"));
+    assert(jump.includes('data-cnt="Land">'+total+"</span>"));
+    assert(jump.includes('aria-label="Land (37) · '+total+' including '+modalCount+' '+label+'"'));
   }
   check(2);
   qty.modal += 1;
@@ -67,4 +68,4 @@ function runActualRenderers(appSource) {
   qty.modal = 0;
   check(0);
 }
-test("require exact effective-land arithmetic on all three Decklist surfaces", () => runActualRenderers(source));
+test("require exact effective-land counts and plain-language wording on all three Decklist surfaces", () => runActualRenderers(source));

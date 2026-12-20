@@ -22,7 +22,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
       assert.deepEqual(await layout.locator("dt").allTextContents(),["Cards","Effective lands","Est. deck value"]);
       assert.equal((await layout.locator("#subtotal").textContent()).trim(),"39");
       assert(await layout.locator("#subtotal.neg").isVisible());
-      assert.equal(await layout.getByText("36 lands + 2 MDFCs",{exact:true}).count(),1);
+      assert.equal(await layout.getByText("Including 2 MDFCs",{exact:true}).count(),1);
       const statRows=await layout.evaluate(row=>{
         const style=getComputedStyle(row), boxes=Array.from(row.children).map(col=>{
           const s=getComputedStyle(col),r=col.getBoundingClientRect(),label=col.querySelector("dt").getBoundingClientRect();

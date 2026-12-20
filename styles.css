@@ -4329,7 +4329,7 @@ body:has(>.drawer[data-shell-overlay])>#dock{visibility:hidden}
 .deck-readiness[data-state=invalid] .deck-readiness-meter span{background:color-mix(in srgb,var(--warn) 78%,var(--muted))}
 .deck-readiness-lands{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:3px 8px;margin:0;color:var(--soft);font-size:.8rem}
 .deck-readiness-lands>div:first-child{display:flex;align-items:center;gap:5px;flex-direction:row-reverse}
-.deck-readiness-lands>div:last-child{color:var(--muted);font-size:.75rem}
+.deck-readiness-lands>div+div{color:var(--muted);font-size:.75rem}
 .deck-readiness-lands dd{margin:0}
 .deck-readiness-resolution{display:grid;gap:7px;border-top:1px solid var(--ec-glass-edge);padding-top:9px;color:var(--muted);font-size:.82rem;line-height:1.45}
 .deck-readiness-issues{list-style:disc;padding-inline-start:1.1rem;display:grid;gap:3px;overflow-wrap:anywhere}

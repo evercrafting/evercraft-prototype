@@ -48,16 +48,17 @@ async function run(browser,device){
     const count=()=>land.locator(".c").innerText();
     async function check(ordinary,modal){
       const total=ordinary+modal;
-      const split=ordinary+(ordinary===1?" land":" lands")+" + "+modal+" MDFC"+(modal===1?"":"s");
-      const arithmetic=ordinary+" + "+modal+" MDFC"+(modal===1?"":"s")+" = "+total;
+      const split="Including "+modal+" "+(modal===1?"MDFC":"MDFCs");
+      const wording="· "+total+" including "+(modal===1?"MDFC":"MDFCs");
       const metrics=page.locator("#decklist-stats > div").filter({has:page.getByText("Effective lands",{exact:true})});
       await land.waitFor();
       assert.equal(await count(),modal?"("+ordinary+")":String(ordinary));
       const rail=page.locator('#jump button[data-jump="Land"]');
-      assert.equal(await rail.locator("[data-cnt]").innerText(),modal?arithmetic:String(ordinary));
+      assert.equal(await rail.locator("[data-cnt]").innerText(),String(total));
       assert.equal(await metrics.locator("dd").first().innerText(),String(total));
+      assert.equal(await rail.getAttribute("aria-label"),"Land ("+ordinary+")"+(modal?" · "+total+" including "+modal+" "+(modal===1?"MDFC":"MDFCs"):""));
       if(modal){
-        assert.equal(await heading().innerText(),arithmetic);
+        assert.equal(await heading().innerText(),wording);
         assert.equal(await metrics.locator(".decklist-stat-note").innerText(),split);
       }else{
         assert.equal(await heading().count(),0);
@@ -100,19 +101,19 @@ async function run(browser,device){
     await page.goto(base+"#/deck/mdfc");
     const overview=page.locator(".overview-key-stats > div").filter({has:page.getByText("Effective lands",{exact:true})});
     assert.equal(await overview.locator("dd").innerText(),"38");
-    assert.equal(await overview.locator("small").innerText(),"36 lands + 2 MDFCs");
+    assert.equal(await overview.locator("small").innerText(),"Including 2 MDFCs");
     await page.goto(base+"#/analysis/onlymodal");
     const analysis=page.locator(".deck-readiness-lands");
     await analysis.waitFor();
-    assert.equal((await analysis.locator("dd").allTextContents()).join("|"),"1|0 lands + 1 MDFC");
+    assert.equal((await analysis.locator("dd").allTextContents()).join("|"),"1|Including 1 MDFC");
     assert.equal(await page.locator(".deck-readiness").getAttribute("data-state"),"draft");
     assert.equal(await page.evaluate(modal=>JSON.parse(localStorage.ec5).decks.onlymodal.cards[modal],modalA),1);
     await page.reload();
     await analysis.waitFor();
-    assert.equal((await analysis.locator("dd").allTextContents()).join("|"),"2|0 lands + 2 MDFCs");
+    assert.equal((await analysis.locator("dd").allTextContents()).join("|"),"2|Including 2 MDFCs");
     await page.goto(base+"#/upgrades/onlymodal");
     await analysis.waitFor();
-    assert.equal((await analysis.locator("dd").allTextContents()).join("|"),"2|0 lands + 2 MDFCs");
+    assert.equal((await analysis.locator("dd").allTextContents()).join("|"),"2|Including 2 MDFCs");
 
     await page.goto(base+"#/list/onlymodal");
     await check(0,2);
@@ -127,9 +128,9 @@ async function run(browser,device){
     await detail.getByRole("button",{name:"Add to Deck",exact:true}).tap();
     assert.equal(await adder.locator("#adcount").textContent(),"4 / 100");
     // The three summaries update while the Add Cards sheet is still open.
-    assert.equal(await page.locator("#decklist-stats .decklist-stat-note").first().textContent(),"0 lands + 3 MDFCs");
-    assert.equal(await heading().textContent(),"0 + 3 MDFCs = 3");
-    assert.equal(await page.locator('[data-cnt="Land"]').textContent(),"0 + 3 MDFCs = 3");
+    assert.equal(await page.locator("#decklist-stats .decklist-stat-note").first().textContent(),"Including 3 MDFCs");
+    assert.equal(await heading().textContent(),"· 3 including MDFCs");
+    assert.equal(await page.locator('[data-cnt="Land"]').textContent(),"3");
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.onlymodal.cards["test-tactics-test-camp"]),undefined);
     await detail.getByRole("button",{name:"Close card detail"}).tap();
     await adder.getByRole("button",{name:"Back to decklist"}).tap();
