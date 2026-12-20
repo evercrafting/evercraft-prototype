@@ -1,3 +1,8 @@
+## 2026-12-20 19:35 UTC — exact browser failure evidence / changed-cause correction (draft only)
+
+- 28f20021c6b43e06b45fb51109254eaa4facb0f7 isolated run 50670023474: 110/110 Node PASS, both IDB/lifecycle/offline-worker PASS, Chromium full classic PASS. WebKit classic progressed through username rejection, correction and confirmation, then failed at existing preference quota fixture line 303, Playwright check() requires a checked final state while the intentionally rejected write correctly reverts immediately. Do not count WebKit classic as PASS.
+- Change test interaction to actual click and require exactly one attempted IDB quota-failed write, visible error, unchecked control and unchanged durable preference row. No production code, pins, release settings or other assertion changed; retain all eight browser scenarios. Re-run exact successor. Mirror b2e81f96 exact 50669655450 backend real disposable SQL and 291/291 tests PASS; hosted lite unit/build PASS (not full browser/callback proof). No production.
+ 
 ## 2026-12-20 19:31 UTC — terminal profile username conflict (draft only)
 
 - Exact predecessor 6c387cce3c861027395f552a966d0e716fa1213b isolated job 156346671521/run 50668410624 SUCCESS: 108/108 tests and all 8 actual Chromium/WebKit IDB, lifecycle, classic-shell and offline-worker journeys. Synthetic sign-in, not production OAuth or physical device.

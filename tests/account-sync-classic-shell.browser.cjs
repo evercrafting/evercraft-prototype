@@ -294,14 +294,19 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.equal(await page.locator('[data-pref]').count(),0);
     // Real quota failure must not display or commit a changed value.
     await page.evaluate(()=>{
-      window.fixturePut=IDBObjectStore.prototype.put;
+      window.fixturePut=IDBObjectStore.prototype.put;window.fixturePreferenceQuotaAttempts=0;
       IDBObjectStore.prototype.put=function(row,...rest){
-        if(this.name==='preferences'&&row?.pending)throw new DOMException('Fixture quota','QuotaExceededError');
+        if(this.name==='preferences'&&row?.pending){window.fixturePreferenceQuotaAttempts++;throw new DOMException('Fixture quota','QuotaExceededError');}
         return fixturePut.call(this,row,...rest);
       };
     });
-    await prefSwitch.check();
+    // This click intentionally reverts on quota. Playwright check() asserts
+    // the final state is checked, racing the required rollback in WebKit.
+    // Click the actual control and prove the attempted IDB write, error,
+    // restored control and unchanged durable row instead.
+    await prefSwitch.click();
     await page.getByText('Couldn’t save this preference. Review the current settings and try again.',{exact:true}).waitFor();
+    assert.equal(await page.evaluate(()=>fixturePreferenceQuotaAttempts),1);
     assert.equal(await prefSwitch.isChecked(),false);
     assert.deepEqual((await page.evaluate(()=>fixture.lifecycle.preferences.readCached())).preferences,{target:3,noInfinite:false,budget:20});
     await page.evaluate(()=>{IDBObjectStore.prototype.put=fixturePut;delete window.fixturePut;});
