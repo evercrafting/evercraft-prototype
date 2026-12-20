@@ -26,7 +26,7 @@ function dimensions(rail){
 }
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd(),{transform:(name,bytes)=>name==='/index.html'?stripNetworkHints(bytes.toString()):bytes});
- const deny=await localDenyProxy(),proxy={...deny.proxy,bypass:'127.0.0.1,localhost'};
+ const deny=await localDenyProxy(host.base),proxy={...deny.proxy,bypass:'127.0.0.1,localhost'};
  let browser;
  try{
   browser=await(wk?webkit.launch({proxy,executablePath:process.env.WEBKIT_BIN}):chromium.launch({proxy,executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox','--disable-dev-shm-usage','--renderer-process-limit=1']}));
@@ -40,6 +40,8 @@ function dimensions(rail){
     for(const {route,search,bars} of surfaces){
      await page.goto(host.base+route,{waitUntil:'domcontentloaded'});
      const axis=page.locator(search);await axis.waitFor();
+     if(route==="#/cards")await page.getByRole("tab",{name:"Recently Released",exact:true}).click();
+     await page.locator(bars[0]).waitFor();
      for(const scale of [1,2]){
       if(scale===2)for(const s of bars)await page.locator(s).evaluate((rail,m)=>[...rail.children].forEach(x=>x.style.fontSize=(m*parseFloat(getComputedStyle(x).fontSize))+'px'),scale);
       for(const s of bars){
