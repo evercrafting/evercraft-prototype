@@ -1,7 +1,7 @@
-## Commander policy publisher — capture prerequisite (#704, Dec 20)
+## Commander policy publisher — source and renewal prerequisite (#704, Dec 20)
 
-- Existing protected rules-data schedule captures and archives the actual reviewed official Commander candidate, using verified CR and observation receipts. First-publication admission is inert without an independently reviewed protected-main record of the exact scheduled artifact and both deployed compatible consumers. Production UI and engine are unchanged. No synthetic receipt or manual/push event can activate a policy.
-- Local publisher replay 10/10 and observer 9/9 pass. Prerequisite for integrated Commander runtime #696, not a second implementation or claim of live Commander analysis. Verify the protected gate, actual scheduled artifact and exact consumer releases before activation.
+- The existing protected scheduler captures and archives exact reviewed official Commander candidate evidence. Protected first admission needs prior exact scheduled artifact, both exact verified consumer receipts, fresh sources and real CR-only predecessor ancestry. An unchanged policy is renewed only with the prior immutable producer proof, matching fresh official semantics/CR, and independently checked deployed consumer identities. Any new relevant official announcement, changed semantics, CR or incompatible consumer retains the prior policy without extending its verification clock. No app, engine, served shell, service worker, unrelated configuration or activation record changes.
+- Local 11/11 publisher replay, 9/9 official observer and 3/3 archive/consumer loader tests PASS. Prerequisite for integrated #696, not duplicate work or a live Commander rollout. Owner approved assigned sensitive prerequisite in chat; exact-head protected review and release checks remain mandatory. Actual scheduled artifact, paired acceptance, activation and normal-origin readback remain required.
 
 ## EverCraft 2.0 — Restore approved Home and Library visual identity
 

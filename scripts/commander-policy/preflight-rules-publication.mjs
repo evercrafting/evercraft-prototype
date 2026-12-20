@@ -4,6 +4,7 @@
 // trusted metadata and the same immutable publishing ref before calling.
 import {createHash} from 'node:crypto';
 import {validateFormatRegistry,validateRegistryAppendOnly} from '../../commander-policy/v1/format-registry-v1.mjs';
+import {inspectFormatMonitoring} from '../../commander-policy/v1/format-monitoring-v1.mjs';
 
 const sha=/^[a-f0-9]{64}$/;
 const revision=/^[a-f0-9]{40}$/;
@@ -154,6 +155,8 @@ export function preflightRulesPublication({input, trustedAdmission, trustedPrior
       observedInstant(row.observedAt)<=observedAt,
       'Missing or mismatched official announcement: '+article.url);
  }
+ const monitor=inspectFormatMonitoring(observation,registry.sources.filter(s=>s.kind==='format-announcement').map(s=>s.url),now,24*60*60*1000);
+ need(monitor.status==='verified','Unreviewed or invalid official format observation');
  const verifiedAt=validCheck(expected.check,expected.artifactSha256,now).verifiedAt;
  const compVerifiedAt=validCheck(cr.check,cr.artifactSha256,now).verifiedAt;
  need(verifiedAt>=admission.policyPublishedAt&&compVerifiedAt>=cr.publishedAt&&
@@ -170,7 +173,7 @@ export function preflightRulesPublication({input, trustedAdmission, trustedPrior
    publishedAt:status.publishedAt,verifiedAt},
    proof:{predecessor:prior.publicationRevision, producerRevision:admission.producerRevision,
      producerRunId:admission.producerRunId, observationSha256:admission.observationSha256,
-     consumers:admission.consumers, announcementUrls:articles.map(a=>a.url).sort(),
+     consumers:admission.consumers, monitoring:monitor.proof, announcementUrls:articles.map(a=>a.url).sort(),
      ...(bootstrap?{predecessorKind:'observed-baseline',baselineVersionId:prior.baselineVersionId,
        baselineArtifactSha256:prior.commanderArtifactSha256,priorComprehensiveStatusSha256:prior.comprehensiveStatusSha256}: {})}};
 }

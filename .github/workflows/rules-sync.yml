@@ -15,8 +15,10 @@ on:
       - commander-policy/v1/**
       - tests/format-source-observation.test.py
       - tests/rules-sync-publication.test.py
+      - tests/commander-admission-loader.test.py
       - docs/format-observation-baseline.json
       - docs/commander-first-admission.json
+      - docs/commander-renewal-admission.json
       - rules-interactions.js
 
 permissions:
@@ -57,6 +59,7 @@ jobs:
         run: |
           python3 tests/format-source-observation.test.py
           python3 tests/rules-sync-publication.test.py
+          python3 tests/commander-admission-loader.test.py
       - name: Validate and publish the rules snapshot
         env:
           GH_TOKEN: ${{ github.token }}
@@ -222,6 +225,36 @@ jobs:
             else
               rm -rf "$candidate"
               echo '::warning::Commander candidate could not be verified. Independent Comprehensive Rules and format observation continue.'
+            fi
+          fi
+          # Re-verify unchanged policy without changing its registry bytes or
+          # original publication time. New policy semantics, a changed CR
+          # corpus or an incompatible live consumer are held for review.
+          if [ "${GITHUB_EVENT_NAME:-}" = schedule ] && [ -n "$previous" ] &&
+             [ -n "$commander_tree" ] && git cat-file -e "$previous:commander" 2>/dev/null &&
+             [ "$observation_verified" -eq 1 ] && [ "$cr_verified" -eq 1 ]; then
+            fresh="$RUNNER_TEMP/commander-renewal-evidence"
+            prior="$RUNNER_TEMP/commander-renewal-prior"
+            metadata="$RUNNER_TEMP/commander-renewal-metadata"
+            renewed="$RUNNER_TEMP/commander-renewed"
+            mkdir -p "$prior"
+            for name in comprehensive.json registry.json seal.json; do
+              git show "$previous:commander/$name" > "$prior/$name"
+            done
+            if timeout 110s python3 scripts/commander-policy/commander-dec14-capture.py "$fresh" \
+               scripts/commander-policy/commander-announced-20261214.json scripts/commander-policy \
+               scripts/commander-policy/commander-dec14-catalog-identities.json &&
+               timeout 95s python3 scripts/commander-policy/load-commander-admission.py --renew "$previous" "$prior" "$metadata" docs/commander-renewal-admission.json &&
+               node scripts/commander-policy/commander-policy-renewal.mjs "$prior" "$metadata" "$fresh" \
+               scripts/commander-policy/commander-observed-20261214.json "$snapshot" "$status" "$format" "$previous" "$renewed"; then
+              commander_tree="$(
+                for name in comprehensive.json registry.json seal.json; do
+                  printf '100644 blob %s\t%s\n' "$(git hash-object -w "$renewed/$name")" "$name"
+                done | git mktree
+              )"
+              echo '::notice::Unchanged exact Commander policy re-verified; original publication and registry retained.'
+            else
+              echo '::warning::Commander renewal requires source or consumer review. Last verified policy retained without refreshing its clock.'
             fi
           fi
           blob="$(git hash-object -w "$snapshot")"
