@@ -1,0 +1,57 @@
+name: Library collection ordinary production readback
+on:
+  push:
+    branches: ['qa/library-collection-live-c8273406']
+permissions:
+  contents: read
+jobs:
+  live:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+      EVERCRAFT_QA_WIDTH: 390
+      EVERCRAFT_NAV_INSTALLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 'c8273406f8b28352a94372fd17ee3bfb79d13163'
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          if [ "$EVERCRAFT_QA_ENGINE" = webkit ]; then npx playwright install --with-deps webkit; else echo "EVERCRAFT_QA_CHROMIUM=$(command -v google-chrome)" >> "$GITHUB_ENV"; fi
+      - name: Wait for ordinary exact production shell on both origins
+        run: |
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          const bases=['https://evercrafting.github.io/evercraft-prototype/','https://joinevercraft.com/'];
+          const files=['index.html','app.js','styles.css','sw.js','manifest.webmanifest','data/commander-artwork-rights.json','data/commander-artwork.json'];
+          const hash=x=>createHash('sha256').update(x).digest('hex');
+          const wanted=new Map(files.map(p=>[p,hash(readFileSync(p))]));
+          let ok=false;
+          for(let i=0;i<75&&!ok;i++){
+            const results=await Promise.all(bases.flatMap(base=>['',...files].map(async p=>{
+              try {const response=await fetch(base+p,{signal:AbortSignal.timeout(12000)}),actual=hash(Buffer.from(await response.arrayBuffer())),expected=wanted.get(p||'index.html');
+              return {origin:base,path:p||'/',status:response.status,match:response.ok&&actual===expected,actual:actual.slice(0,12)};
+              } catch(e){return {origin:base,path:p||'/',match:false,error:e.message};}
+            })));
+            ok=results.every(r=>r.match);
+            if(ok||i%5===0) console.log(JSON.stringify({attempt:i,results}));
+            if(!ok) await new Promise(r=>setTimeout(r,10000));
+          }
+          if(!ok) throw Error('Exact ordinary production bytes not matched');
+          console.log('PASS both ordinary production origins serve exact candidate shell, app, CSS, worker, manifest and catalog data');
+          JS
+      - name: Fresh production browsers with synthetic local fixtures
+        run: |
+          EVERCRAFT_LIBRARY_LIVE_BASE=https://evercrafting.github.io/evercraft-prototype/ node tests/library-responsive.browser.cjs
+          EVERCRAFT_LIBRARY_LIVE_BASE=https://joinevercraft.com/ node tests/library-responsive.browser.cjs
