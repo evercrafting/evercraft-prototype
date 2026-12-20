@@ -1,11 +1,41 @@
-name: Decklist tonal surface proof
+# Read-only normal-origin live verification. Never merge this QA branch.
+name: Decklist tonal surfaces exact live proof
 on:
   push:
     branches: [qa/tonal-surface-proof]
 permissions:
   contents: read
 jobs:
-  focused:
+  bytes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 82f60746885268b8fb7f17d9e13833e40cefb3c3
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact production bytes on branded and legacy normal origins
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "82f60746885268b8fb7f17d9e13833e40cefb3c3"
+          test "$(git rev-parse HEAD^{tree})" = "103b661f7c0778e43f944fdf0490a5c755e23257"
+          node scripts/update-shell-integrity.cjs --check
+          node <<'JS'
+          const fs=require("node:fs"),assert=require("node:assert/strict"),crypto=require("node:crypto");
+          const hash=b=>crypto.createHash("sha256").update(b).digest("hex");
+          const html=fs.readFileSync("index.html","utf8"),app=html.match(/app\.js\?v=[^"]+/)[0],css=html.match(/styles\.css\?v=[^"]+/)[0];
+          const paths=[["","index.html"],[app,"app.js"],[css,"styles.css"],["sw.js","sw.js"],["manifest.webmanifest","manifest.webmanifest"]];
+          (async()=>{for(const base of ["https://evercrafting.github.io/evercraft-prototype/","https://joinevercraft.com/"]){
+            let ready=false;for(let i=0;i<12;i++){const r=await fetch(base);if(r.ok&&hash(Buffer.from(await r.arrayBuffer()))===hash(fs.readFileSync("index.html"))){ready=true;break}await new Promise(r=>setTimeout(r,10000))}
+            assert(ready,base+" not exact merged shell");
+            for(const [url,file] of paths){const r=await fetch(new URL(url,base));const actual=hash(Buffer.from(await r.arrayBuffer())),expected=hash(fs.readFileSync(file));assert.equal(r.status,200);assert.equal(actual,expected,base+file);console.log(base,file,actual,"PASS")}
+          }})().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+  live:
+    needs: bytes
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -15,7 +45,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 816d396340da424547fb623923942ab67586ce44
+          ref: 82f60746885268b8fb7f17d9e13833e40cefb3c3
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -26,26 +56,24 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/tonal-proof" --no-audit --no-fund playwright@1.56.1 pngjs@7.0.0
           "$RUNNER_TEMP/tonal-proof/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-      - name: Exact shell and actual seeded deck smoke tests
+      - name: Read-only isolated guest journeys on both actual origins
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "816d396340da424547fb623923942ab67586ce44"
-          test "$(git rev-parse HEAD^{tree})" = "103b661f7c0778e43f944fdf0490a5c755e23257"
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/tonal-proof/node_modules/playwright"
           export EVERCRAFT_PNGJS="$RUNNER_TEMP/tonal-proof/node_modules/pngjs"
-          export EVERCRAFT_STABILITY_SHOTS="$RUNNER_TEMP/tonal-shots"
-          export EVERCRAFT_QA_SHOTS="$RUNNER_TEMP/tonal-shots"
-          mkdir -p "$EVERCRAFT_STABILITY_SHOTS"
-          node scripts/update-shell-integrity.cjs --check
-          node tests/decklist-search-stability.browser.cjs
-          node tests/decklist-quick-add.browser.cjs
-          node tests/decklist-header-stats.browser.cjs
-          EVERCRAFT_LAND_SHORT=1 node tests/decklist-land-token-headings.browser.cjs
+          for origin in https://evercrafting.github.io/evercraft-prototype/ https://joinevercraft.com/; do
+            case "$origin" in *github*) label=legacy;; *) label=branded;; esac
+            export EVERCRAFT_TEST_URL="$origin"
+            export EVERCRAFT_STABILITY_SHOTS="$RUNNER_TEMP/tonal-shots/$label"
+            mkdir -p "$EVERCRAFT_STABILITY_SHOTS"
+            echo "Exact live fixture $origin"
+            node tests/decklist-search-stability.browser.cjs
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: tonal-proof-${{ matrix.engine }}
+          name: tonal-live-${{ matrix.engine }}
           path: ${{ runner.temp }}/tonal-shots
           if-no-files-found: warn
