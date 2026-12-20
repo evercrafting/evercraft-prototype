@@ -10230,7 +10230,7 @@ function deckReadinessMarkup(deck,upgrades=false){
     action='<button type="button" class="btn ec-action deck-readiness-action" data-a="analyze" id="ovan">'+m.bars+
       '<span>'+(failure?"Retry analysis":stale?"Analyze again":"Analyze deck")+'</span></button>';
   }
-  return '<main class="screen analysis-screen deck-readiness-screen"><section class="deck-readiness" data-state="'+mode+'">'+
+  return '<main class="screen analysis-screen deck-readiness-screen"><section class="deck-readiness" data-state="'+mode+'" data-readiness-deck="'+o(deck.id)+'" data-readiness-view="'+(upgrades?"upgrades":"analysis")+'">'+
     '<header class="deck-readiness-intro"><span class="deck-readiness-symbol" aria-hidden="true">'+(upgrades?m.chart:m.bars)+'</span>'+
     '<h1>'+(upgrades?"Discover your next upgrades":"Ready to refine your deck?")+'</h1><p>'+intro+'</p></header>'+
     '<div class="deck-readiness-panel"><div class="deck-readiness-top"><h2>Deck readiness</h2>'+
@@ -10242,9 +10242,9 @@ function deckReadinessMarkup(deck,upgrades=false){
     '<div class="deck-readiness-resolution">'+(message||"")+
     (otherIssues.length?'<ul class="deck-readiness-issues" aria-label="Other validation issues">'+otherIssues.map(issue=>'<li>'+o(concise(issue))+'</li>').join("")+'</ul>':"")+
     action+'</div></div>'+(!upgrades?commanderTargetMarkup(deck):"")+
-    (issueDetails.length?'<details class="deck-readiness-details"><summary>Commander rules &amp; details</summary><ul>'+
+    (issueDetails.length?'<details class="deck-readiness-details" data-readiness-disclosure="rules"><summary>Commander rules &amp; details</summary><ul>'+
       issueDetails.map(issue=>'<li>'+o(issue.detail||issue.msg)+'</li>').join("")+'</ul></details>':"")+
-    (history?'<details class="deck-readiness-details deck-readiness-history"><summary>Previous analysis preserved</summary>'+analysisHistory(deck,true)+'</details>':"")+
+    (history?'<details class="deck-readiness-details deck-readiness-history" data-readiness-disclosure="history"><summary>Previous analysis preserved</summary>'+analysisHistory(deck,true)+'</details>':"")+
     '</section>'+'</main>';
 }
 function yd(){
@@ -20747,7 +20747,19 @@ function appendEverCraftFooter(root,route){
 }
 // A redraw may preserve an existing scroll position. A route entry already
 // captured the previous screen's offset in Gn and computes its own restore.
-function H(e){if(M.base==="import")return;if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base);Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base](),appendEverCraftFooter(Bt,M.base)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(hashEvent=false){warmSavedProfileMedia();var e=ju(),t=!1;syncDecklistViewerEntry(e);if(M.base==="import"&&e.base!=="import")cancelImportWork();if(M.base==="profileedit"&&e.base!=="profileedit")window.removeEventListener("beforeunload",guardProfileEditorUnload);const previousVisit=routeVisit;
+function readinessDisclosureSnapshot(root, route, preserve){
+  if(!preserve||!["analysis","upgrades"].includes(route.base))return null;
+  const readiness=root.querySelector(".deck-readiness");
+  if(!readiness||readiness.dataset.readinessDeck!==route.id||readiness.dataset.readinessView!==route.base)return null;
+  return {deck:route.id,view:route.base,open:[...readiness.querySelectorAll("details[data-readiness-disclosure][open]")].map(details=>details.dataset.readinessDisclosure)};
+}
+function restoreReadinessDisclosures(root, snapshot){
+  if(!snapshot)return;
+  const readiness=root.querySelector(".deck-readiness");
+  if(!readiness||readiness.dataset.readinessDeck!==snapshot.deck||readiness.dataset.readinessView!==snapshot.view)return;
+  for(const details of readiness.querySelectorAll("details[data-readiness-disclosure]"))details.open=snapshot.open.includes(details.dataset.readinessDisclosure);
+}
+function H(e){if(M.base==="import")return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base);Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base](),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(hashEvent=false){warmSavedProfileMedia();var e=ju(),t=!1;syncDecklistViewerEntry(e);if(M.base==="import"&&e.base!=="import")cancelImportWork();if(M.base==="profileedit"&&e.base!=="profileedit")window.removeEventListener("beforeunload",guardProfileEditorUnload);const previousVisit=routeVisit;
 const visit=beginRouteVisit(e,hashEvent);
 if(e.base==="import"){mountImportRoute(e,previousVisit);return}
 if(importUnderlay){
