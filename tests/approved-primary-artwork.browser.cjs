@@ -85,13 +85,17 @@ async function inspect(page,slug,title,width,save){
        await page.goBack(); await page.locator('.tools-grid').waitFor();
      }
      await page.goto(server.base+'#/new',{waitUntil:'domcontentloaded'});
-     const top=await page.locator('#app>.bar .bar-row').evaluate(e=>e.getBoundingClientRect().top);
+     // Wait for the SPA destination and installed safe-area layout rather than
+     // measuring the outgoing Forge header between hash change and mount.
+     await page.locator('.magic-screen').waitFor();
+     await page.waitForFunction(expected=>Math.abs(document.querySelector('#app>.bar .bar-row').getBoundingClientRect().top-expected)<=1,top);
+     const fixedTop=await page.locator('#app>.bar .bar-row').evaluate(e=>e.getBoundingClientRect().top);
      await page.locator('#app>main').evaluate(e=>{e.scrollTop=370});
      const position=await page.locator('#app>main').evaluate(e=>e.scrollTop);
      assert(position>180);
      const art=await page.locator('.primary-five-banner').evaluate(e=>e.getBoundingClientRect().top);
-     assert(art<top,'Art naturally scrolls behind unchanged fixed chrome');
-     assert.equal(await page.locator('#app>.bar .bar-row').evaluate(e=>e.getBoundingClientRect().top),top);
+     assert(art<fixedTop,'Art naturally scrolls behind unchanged fixed chrome');
+     assert.equal(await page.locator('#app>.bar .bar-row').evaluate(e=>e.getBoundingClientRect().top),fixedTop);
      await page.goto(server.base+'#/home');await page.locator('#home-title').waitFor();
      await page.goBack();
      await page.locator('.magic-screen').waitFor();
