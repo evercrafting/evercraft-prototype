@@ -5773,18 +5773,48 @@ dialog:is(.discovery-deck-selector,.feedback-review) button.ec-sheet-close{
 /* Same glyph and checked state; navigation is still the original 44px link. */
 .bar .avbtn:has(>.ec-header-presence){position:relative}
 .bar .avbtn>.ec-header-presence{
-  --ec-presence-size:12px;position:absolute;right:2px;bottom:2px;
+  --ec-presence-size:10.5px;position:absolute;right:2.5px;bottom:2.5px;
   background:var(--ec-presence-separator,var(--bg));
-  box-shadow:0 0 0 1.5px var(--ec-presence-separator,var(--bg));
+  box-shadow:0 0 0 1.25px var(--ec-presence-separator,var(--bg));
 }
 .ec-own-presence:focus-visible{outline:2px solid var(--ec-input-focus,var(--chrome-accent));outline-offset:2px}
 .ec-own-presence:focus:not(:focus-visible){outline:none}
 .ec-own-presence:disabled{cursor:default}
 .profile-editor .profile-portrait:has(.ec-own-presence) .portrait-mark{align-items:flex-start}
-.ec-status-option{display:grid!important;grid-template-columns:20px minmax(0,1fr) 20px;gap:12px;align-items:center;text-align:left;min-height:44px}
+/* Status-only action sheet: shared graphite controls, one quiet selected row,
+   and unchanged dismissal, focus return and checked read/write behavior. */
+.profile-menu [data-status-options]{gap:4px;margin-top:8px}
+.profile-menu [data-status-options]>.ec-status-option{
+  display:grid!important;grid-template-columns:20px minmax(0,1fr) 20px;gap:12px;align-items:center;
+  min-height:48px;padding:0 14px;text-align:left;border:var(--ec-control-stroke) solid transparent;
+  border-radius:var(--ec-control-radius);background:transparent;color:var(--text);font-size:15px;font-weight:600;
+}
+.profile-menu [data-status-options]>.ec-status-option[aria-pressed="true"]{
+  background:var(--ec-control-surface);border-color:var(--ec-control-border);
+}
+@media(hover:hover){
+  .profile-menu [data-status-options]>.ec-status-option:not(:disabled):hover{background:var(--ec-control-surface)}
+}
+.profile-menu [data-status-options]>.ec-status-option:not(:disabled):active{background:var(--ec-control-selected)}
+.profile-menu [data-status-options]>.ec-status-option:focus-visible{
+  outline:2px solid var(--ec-input-focus);outline-offset:-2px;
+}
+.profile-menu [data-status-options]>.ec-status-option:disabled{opacity:.55;cursor:default}
 .ec-status-option>.ec-presence-symbol{--ec-presence-size:18px;justify-self:center}
-.ec-status-selected{color:var(--pos);justify-self:center;visibility:hidden}
+.ec-status-selected{
+  color:var(--pos);justify-self:center;display:block;width:16px;height:16px;font-size:0;
+  background:currentColor;visibility:hidden;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m5 12 4 4L19 6' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m5 12 4 4L19 6' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+}
 .ec-status-option[aria-pressed="true"] .ec-status-selected{visibility:visible}
+@media(prefers-reduced-motion:reduce){
+  .profile-menu [data-status-options]>.ec-status-option{transition:none;transform:none}
+}
+@media(forced-colors:active){
+  .profile-menu [data-status-options]>.ec-status-option[aria-pressed="true"]{border-color:Highlight}
+  .ec-status-selected{forced-color-adjust:none;background:CanvasText}
+}
 [data-status-issue]:empty{display:none}
 .ec-peer-presence{--ec-presence-size:12px;margin-inline-start:.3em}
 .ec-presence-avatar{position:relative;display:inline-grid;flex:none;align-self:center;width:max-content}
