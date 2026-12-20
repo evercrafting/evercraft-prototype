@@ -699,3 +699,29 @@ intact full-card evidence remains 12,158/12,158. No rights expansion, synthetic
 artwork, crop alteration, source substitution or user-data changes. Candidate
 registry/catalog and pin integrity require normal protected acceptance and
 both-origin, ordinary-launch live verification in sequence after #740.
+
+### Legacy original-product galleries — 65 exact new sources
+
+Reviewed 90 previously uncovered English printings representing 83 distinct
+Oracle/front/illustration identities across eleven documented first-party product
+galleries and their linked variant pages. Downloaded 119 official candidate
+faces and compared them with canonical/stamped provider bytes and matching
+full-card fronts. Seventy-two identities met the conservative correlation and
+unchanged-source checks; each received direct printed collector/artist and
+full native-resolution outer-edge review. The artist of J22 #79 is printed
+as Kenta Ishikawa and identified by the provider as Ishikawa Kenta.
+
+Admit 65 unaltered art-only sources across BRC (4), C16 (9), C17 (16),
+CMR (4), DMC (4), J22 (6), MH2 (5), MOC (1), ORI (5), THB (11).
+Seven visually unsuitable or uncertain crops (CMR #512/#513, DMC #43,
+MH2 #306/#319/#365/#368) retain full-card fallback. Eleven other identities
+lack sufficiently exact or unchanged official-source evidence; retain
+their existing full-card fallback. No new crossover permissions or
+altered/synthetic artwork. Source signatures are retained as painted.
+
+The complete 120,309-row catalog compiler preserves all preceding bindings
+and exact full-card evidence (12,158/12,158). The candidate adds 65 exact
+sources and 126 verified identical renditions: **6,308/12,158** (2,375 exact,
+3,933 identical), 3,850 held, 60 missing, 1,940 unreviewed. Require shell
+integrity, protected mobile gate, production verification and ordinary
+branded/legacy origin adoption before any live-completion claim.
