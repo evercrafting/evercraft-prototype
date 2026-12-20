@@ -819,3 +819,25 @@ fail shell generation/checks before any future oversized or malformed
 identifier is emitted. This prevents a separate imminent compatibility
 regression; it is not an asserted explanation for the already observed
 older-worker persistence before that limit was reached.
+
+### Installed artwork cache headroom
+
+Normal-origin verification after the compact shell release still retained the
+older active worker even though both origins served all 142 candidate assets
+and every 121 integrity-pinned response matched. The active shell snapshot is
+13,547,222 decoded bytes. The long-tail card-art cache could independently grow
+to 900 responses, while the protected launch working set already keeps the 36
+most useful images. That combination can consume the storage headroom needed to
+create the next complete shell atomically, especially on constrained installed
+clients.
+
+Bound the evictable long tail to 480 card-art responses and 96 lazy local-art
+responses. Before opening a candidate shell cache, trim only the oldest excess
+entries from those two evictable caches. Where the browser exposes a storage
+estimate, continue in 32-entry batches until at least 20 MiB remains free for
+the measured 13.55 MiB candidate plus Cache Storage overhead and catalog growth.
+Never touch the 36-entry launch set,
+the active shell, its exact rollback shell, saved decks, selected printings or
+verified artwork metadata. Candidate installation remains atomic and fails
+closed if storage is still unavailable. This reserves measured installation
+headroom without weakening integrity, last-good rollback or offline launch.
