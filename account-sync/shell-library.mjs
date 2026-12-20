@@ -1,0 +1,130 @@
+// Native/installed deck editor boundary. This is deliberately not a second
+// guest library or a localStorage adapter. The shell may publish these views
+// only while the same verified subject and generation remains current.
+import {contentFromNativeDeck,projectCanonicalContent,validateCanonicalContent} from './canonical-codec.mjs';
+import {openAccountOutbox} from './outbox.mjs';
+import {createAccountSyncLifecycle,bindAccountSyncLifecycle} from './lifecycle.mjs';
+
+const same=(a,b)=>!!a&&!!b&&a.subject===b.subject&&a.generation===b.generation;
+const copy=structuredClone;
+const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x);
+const editable=new Set(['cached','cached-unavailable','queued','synced-awaiting-read']);
+const hidden=new Set(['deleted','delete-pending']);
+const error=()=>Error('Account library changed; reopen the current account');
+function exactRow(row,verified){
+  // A resolver may never substitute a random printing, finish or card name
+  // for a selected canonical identity. Missing catalog data is recoverable
+  // but not editable; the canonical copy remains intact.
+  if(!verified||typeof verified.slug!=='string'||verified.name!==row.name||
+    row.printing_id!==null&&verified.printingId!==row.printing_id||
+    row.set_code!==null&&verified.setCode!==row.set_code||
+    row.collector_number!==null&&verified.collectorNumber!==row.collector_number||
+    row.finish!==null&&verified.finish!==row.finish)throw Error('Exact card printing unavailable');
+  return verified.slug;
+}
+export function createShellLibrary({lifecycle,resolveRow,resolveCard,newId=()=>crypto.randomUUID()}){
+  const handles=new WeakMap();
+  function capture(){const s=lifecycle.currentScope();if(!s)throw error();return {...s};}
+  function fence(s){if(!same(s,lifecycle.currentScope()))throw error();}
+  function inspect(s,row){fence(s);if(!same(s,row)||!uuid(row.deckId))throw error();}
+  async function project(s,row){
+    inspect(s,row);
+    if(!row.content||hidden.has(row.state)||row.state==='recovering'||row.state==='refresh-needed')
+      return {deckId:row.deckId,state:row.state,summary:copy(row.summary),projection:null,editable:false};
+    let projection=null;
+    try{
+      const content=validateCanonicalContent(row.content,row.deckId),keys=new Map();
+      for(const card of content.cards.filter(c=>c.board==='main')){
+        fence(s);
+        const result=await resolveRow(copy(card));fence(s);
+        keys.set(card.name,exactRow(card,result));
+      }
+      projection=projectCanonicalContent(content,row.deckId,card=>keys.get(card.name),{revision:row.revision});
+    }catch{
+      fence(s);
+      return {deckId:row.deckId,state:'catalog-unavailable',sourceState:row.state,
+        summary:copy(row.summary),projection:null,editable:false};
+    }
+    fence(s);
+    const {content,...visible}=projection;
+    return {deckId:row.deckId,state:row.state,summary:copy(row.summary),projection:visible,editable:editable.has(row.state)};
+  }
+  // The scoped object is a short-lived rendering result, never guest data.
+  // isCurrent must also be used by the caller immediately before DOM publish.
+  async function snapshot(){
+    const s=capture(),result=await lifecycle.listCached();fence(s);
+    if(!same(s,result))throw error();
+    const entries=[];
+    for(const row of result.decks){const entry=await project(s,row);fence(s);entries.push(entry);}
+    return {...s,entries};
+  }
+  function issue(s,deckId,revision,content,deck,pinned){
+    const handle=Object.freeze({deckId});
+    handles.set(handle,{scope:s,deckId,revision,content:copy(content),busy:false});
+    return {handle,deck:copy(deck),pinned};
+  }
+  async function beginEdit(deckId){
+    const s=capture(),row=await lifecycle.getCached(deckId);
+    const entry=await project(s,row);fence(s);
+    if(!entry.editable)throw Error('Account deck is not currently editable');
+    return issue(s,deckId,row.revision,row.content,entry.projection.deck,entry.projection.pinned);
+  }
+  function beginCreate(){
+    const s=capture(),id=newId();
+    if(!uuid(id))throw Error('Invalid account deck ID');
+    return issue(s,id,null,null,{id,kind:'built',name:'',cards:{},cmd:[],pr:{},protect:[]},false);
+  }
+  function get(handle){
+    const data=handles.get(handle);
+    if(!data||data.busy)throw Error('Reopen the account deck before editing');
+    fence(data.scope);return data;
+  }
+  async function commit(handle,operation){
+    const data=get(handle);
+    data.busy=true;
+    try{
+      const result=await operation(data);
+      inspect(data.scope,result);
+      handles.delete(handle);
+      return {deckId:data.deckId,state:result.state,revision:result.revision};
+    }finally{data.busy=false;}
+  }
+  function save(handle,deck,{pinned}={}){
+    return commit(handle,async data=>{
+      if(deck?.id!==data.deckId)throw Error('Account deck identity changed');
+      const content=contentFromNativeDeck({deckId:data.deckId,deck:copy(deck),
+        priorContent:data.content,resolveCard,pinned});
+      fence(data.scope);
+      return lifecycle.save(data.deckId,data.revision,content,{expectedContent:data.content});
+    });
+  }
+  function remove(handle){
+    return commit(handle,data=>{
+      if(data.content===null)throw Error('Unsaved account deck');
+      return lifecycle.remove(data.deckId,data.revision,{expectedContent:data.content});
+    });
+  }
+  async function recover(sourceDeckId,revision){
+    const s=capture(),id=newId();
+    if(!uuid(id)||id===sourceDeckId)throw Error('Invalid recovery target');
+    const result=await lifecycle.recover(id,sourceDeckId,revision,{expectedContent:null});inspect(s,result);
+    return {deckId:id,state:result.state,revision:result.revision};
+  }
+  return {snapshot,isCurrent:value=>same(value,lifecycle.currentScope()),
+    beginEdit,beginCreate,save,remove,recover,listHistory:(...args)=>lifecycle.listHistory(...args)};
+}
+
+// Actual installed account/broker/IndexedDB composition. Caller must pass
+// explicit protected integration enablement. No live shell is enabled here;
+// the default does not open an account database or register event listeners.
+export async function openInstalledShellLibrary({enabled=false,account,client,window,document,
+  indexedDB,resolveRow,resolveCard,notify=()=>{},newId=()=>crypto.randomUUID()}){
+  if(enabled!==true)return null;
+  const storage=await openAccountOutbox(indexedDB);
+  const lifecycle=createAccountSyncLifecycle({enabled:true,account,client,storage,notify,newId});
+  try{
+    const shell=createShellLibrary({lifecycle,resolveRow,resolveCard,newId});
+    const unbind=bindAccountSyncLifecycle({window,document,lifecycle});
+    return {shell,lifecycle,close(){unbind();storage.close();}};
+  }catch(e){lifecycle.dispose();storage.close();throw e;}
+}

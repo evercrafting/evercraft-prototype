@@ -99,7 +99,10 @@ export function contentFromAccountSnapshot(snapshot,deckId){
 // canonical snapshot for save: side/maybe boards and hosted-only fields must
 // survive even if this particular editor cannot display them yet.
 export function projectAccountDeck(snapshot,deckId,resolveSlug){
-  const content=contentFromAccountSnapshot(snapshot,deckId);
+  return projectCanonicalContent(contentFromAccountSnapshot(snapshot,deckId),deckId,resolveSlug,{revision:snapshot.revision});
+}
+export function projectCanonicalContent(value,deckId,resolveSlug,{revision:baseRevision=null}={}){
+  const content=validateCanonicalContent(value,deckId);
   const cards=[],printings=[],commanders=[],protectedSlugs=[];
   for(const row of content.cards.filter(c=>c.board==='main')){
     const key=resolveSlug(row);
@@ -118,15 +121,15 @@ export function projectAccountDeck(snapshot,deckId,resolveSlug){
   // Histories are archived rather than passed off as current analysis or
   // treated as an active playtest. The full original data stays in content.
   const {runs,tests,restoredAnalysisHistory,restoredPlaytestHistory,commanderOrder,pinned,...metadata}=native;
-  return {deck:{...plain(metadata),id:deckId,name:content.name,cards:Object.fromEntries(cards),pr:Object.fromEntries(printings),cmd:[...cmd],protect:[...new Set([...(!Array.isArray(content.prefs.protected)&&Array.isArray(metadata.protect)?metadata.protect.filter(s=>cards.some(([key])=>key===s)):[]),...protectedSlugs])]},
-    content,revision:snapshot.revision,pinned:pinned??false,
+  return {deck:{kind:'built',...plain(metadata),id:deckId,name:content.name,cards:Object.fromEntries(cards),pr:Object.fromEntries(printings),cmd:[...cmd],protect:[...new Set([...(!Array.isArray(content.prefs.protected)&&Array.isArray(metadata.protect)?metadata.protect.filter(s=>cards.some(([key])=>key===s)):[]),...protectedSlugs])]},
+    content,revision:baseRevision,pinned:pinned??false,
     archived:{runs:runs??[],tests:tests??[],restoredAnalysisHistory:restoredAnalysisHistory??[],restoredPlaytestHistory:restoredPlaytestHistory??[]},
     hiddenBoardCount:content.cards.filter(c=>c.board!=='main').length};
 }
 // resolveCard must resolve the exact printing selected by the user, not
 // guess by slug or use a different available printing. Catalog misses block
 // only this upload; the original native deck is never mutated.
-export function contentFromNativeDeck({deckId,deck,priorSnapshot=null,resolveCard,pinned,appendVersions=[]}){
+export function contentFromNativeDeck({deckId,deck,priorSnapshot=null,priorContent=null,resolveCard,pinned,appendVersions=[]}){
   if(!uuid(deckId)||!record(deck)||!record(deck.cards)||!Array.isArray(deck.cmd)||
     deck.cmd.length>2||new Set(deck.cmd).size!==deck.cmd.length||!deck.cmd.every(s=>slug(s)&&Object.hasOwn(deck.cards,s)&&deck.cards[s]>0)||
     (deck.pr!=null&&!record(deck.pr))||typeof resolveCard!=='function')fail('Invalid local deck');
@@ -134,7 +137,8 @@ export function contentFromNativeDeck({deckId,deck,priorSnapshot=null,resolveCar
     fail('Unknown device deck field');
   if(deck.unresolved!=null&&(!Array.isArray(deck.unresolved)||deck.unresolved.length))
     fail('Resolve imported card entries before transferring this deck');
-  const prior=priorSnapshot?contentFromAccountSnapshot(priorSnapshot,deckId):
+  if(priorSnapshot!==null&&priorContent!==null)fail('Ambiguous canonical edit base');
+  const prior=priorContent!==null?validateCanonicalContent(priorContent,deckId):priorSnapshot?contentFromAccountSnapshot(priorSnapshot,deckId):
     {notes:'',prefs:{},organization:{},details:{},cards:[],versions:[]};
   const existing=new Map(prior.cards.filter(c=>c.board==='main').map(c=>[c.name,c]));
   const rows=prior.cards.filter(c=>c.board!=='main');
@@ -188,4 +192,10 @@ export function contentFromNativeDeck({deckId,deck,priorSnapshot=null,resolveCar
   }
   return validateCanonicalContent({name:deck.name,notes:prior.notes,prefs,organization:prior.organization,
     details:{version:1,native},cards:rows,versions:[...prior.versions,...appendVersions]},deckId);
+}
+
+// Compare the complete validated canonical edit base, not just its remote revision.
+export function canonicalContentEqual(a,b){
+  const stable=x=>Array.isArray(x)?'['+x.map(stable).join(',')+']':record(x)?'{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+stable(x[k])).join(',')+'}':JSON.stringify(x);
+  return stable(a)===stable(b);
 }

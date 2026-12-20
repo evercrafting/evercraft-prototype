@@ -1,7 +1,7 @@
 // Offline account sync queue, isolated from the existing device-local deck
 // library. This module does not send anything until a verified session + an
 // idempotent, revision-aware canonical writer are supplied by the caller.
-import {validateCanonicalContent} from './canonical-codec.mjs';
+import {validateCanonicalContent,contentFromAccountSnapshot,canonicalContentEqual} from './canonical-codec.mjs';
 const uuid = x => typeof x === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x);
 const rev = x => x === null || (typeof x === 'string' && /^[a-f0-9]{64}$/.test(x));
 const object = x => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -107,15 +107,27 @@ export function createAccountOutbox({storage,currentSession,send,newId=()=>crypt
   function capture(){return checkedSession(currentSession());}
   function same(s){return sessionEqual(s,currentSession());}
   function fence(s){if(!same(s))throw Error('Account changed');}
-  async function enqueue(deckId,baseRevision,intent) {
+  async function enqueue(deckId,baseRevision,intent,{expectedContent}={}) {
     const s=capture(); validKey(s.subject,deckId);
     if(!rev(baseRevision))throw Error('Invalid base revision');
     const payload=checkedIntent(intent,deckId);
-    if(payload.kind==='restore' && (baseRevision!==null || payload.sourceDeckId===deckId) || payload.kind==='delete' && baseRevision===null) throw Error('Invalid recovery target or deletion revision');
+    if(payload.kind==='restore' && (baseRevision!==null || payload.sourceDeckId===deckId)) throw Error('Invalid recovery target or deletion revision');
+    const expected=expectedContent===undefined||expectedContent===null?expectedContent:validateCanonicalContent(expectedContent,deckId);
     const record=await storage.change(s.subject,deckId,old=>{
       fence(s);
       const row=old??initial(s.subject,deckId,baseRevision);
       if (row.revision !== baseRevision) throw Error('Deck revision changed; review the latest copy');
+      if(expected!==undefined){
+        // Check inside the same IndexedDB transaction as the replacement.
+        // Multiple tabs can share the same server revision while offline.
+        const newest=row.next??row.pending?.intent??row.lastApplied?.intent;
+        const actual=newest?.kind==='save'?validateCanonicalContent(newest.snapshot,deckId):
+          !newest&&row.cachedSnapshot?contentFromAccountSnapshot(row.cachedSnapshot,deckId):null;
+        if((expected===null&&old!==null)||!canonicalContentEqual(expected,actual))
+          throw Error('Local deck changed; reopen the latest copy');
+      }
+      if(payload.kind==='delete'&&baseRevision===null&&row.pending?.intent?.kind!=='save')
+        throw Error('Invalid deletion revision');
       if (row.conflict) throw Error('Resolve deck conflict before saving');
       if (row.lastApplied?.intent?.kind === 'delete' || row.remoteTombstone)
         throw Error('Deleted account deck must be recovered as a new private copy');

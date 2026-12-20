@@ -7,7 +7,7 @@ const {resolve}=require('node:path');
 const {chromium,webkit}=require('playwright');
 const app='https://sync-app.example',broker='https://sync-broker.example';
 const paths=['installed-social/pages-client.mjs','installed-social/device-renewal.mjs','installed-social/auth/app-account.mjs',
-  ...['canonical-codec','account-library','verified-reader','verified-transport','outbox','lifecycle','guest-adoption'].map(n=>'account-sync/'+n+'.mjs')];
+  ...['canonical-codec','account-library','verified-reader','verified-transport','outbox','lifecycle','guest-adoption','shell-library'].map(n=>'account-sync/'+n+'.mjs')];
 const modules=new Map(paths.map(p=>['/'+p,readFileSync(resolve(__dirname,'../'+p),'utf8')]));
 const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const A=id(1),B=id(2),D=id(3),ts='2026-12-20T09:00:00Z',rev=n=>String(n).repeat(64);
@@ -59,12 +59,14 @@ async function init(page,grant){
     const {pagesClient}=await import('/installed-social/pages-client.mjs');
     const {createAppAccount}=await import('/installed-social/auth/app-account.mjs');
     const {openAccountOutbox}=await import('/account-sync/outbox.mjs');
-    const {createAccountSyncLifecycle}=await import('/account-sync/lifecycle.mjs');
+    const {openInstalledShellLibrary}=await import('/account-sync/shell-library.mjs');
     const client=pagesClient({browser:window,appURL:app+'/',brokerURL:broker});
     const account=createAppAccount({client,storage:localStorage});
     const storage=await openAccountOutbox(indexedDB);
-    const lifecycle=createAccountSyncLifecycle({enabled:true,account,client,storage});
-    window.fixture={account,storage,lifecycle,key};
+    const binding=await openInstalledShellLibrary({enabled:true,account,client,window,document,indexedDB,
+      resolveRow:()=>{throw Error('fixture has no card rows');},resolveCard:()=>{throw Error('fixture has no card rows');}});
+    const {lifecycle,shell}=binding;
+    window.fixture={account,storage,lifecycle,shell,binding,key};
     await account.getStatus({force:true});
     return account.syncScope();
   },{session,app,broker});
@@ -80,15 +82,30 @@ async function init(page,grant){
     assert.equal((await init(page,grants.a)).subject,A);
     const loaded=await page.evaluate(async D=>{const l=fixture.lifecycle;return {state:(await l.wake()).state,name:(await l.getCached(D)).content.name};},D);
     assert.deepEqual(loaded,{state:'checked',name:'A cloud'});
+    // Two real pages share the same IDB but have distinct edit handles.
+    const otherTab=await ctx.newPage();await otherTab.goto(app);
+    assert.equal((await init(otherTab,grants.a)).subject,A);
+    await otherTab.evaluate(async D=>{window.stale=await fixture.shell.beginEdit(D);},D);
+    await page.evaluate(async D=>{window.editor=await fixture.shell.beginEdit(D);},D);
     offline=true;
     const pending=await page.evaluate(async ({A,D})=>{
-      const {lifecycle:l,storage}=fixture,deck=await l.getCached(D);
-      const saved=await l.save(D,deck.revision,{...deck.content,name:'offline browser edit'});
+      const {lifecycle:l,storage,shell}=fixture;
+      editor.deck.name='offline browser edit';
+      const saved=await shell.save(editor.handle,editor.deck);
       await l.wake();
       return {state:saved.state,id:(await storage.read(A,D)).pending.id};
     },{A,D});
     assert.equal(pending.state,'queued');
-    await page.evaluate(()=>{fixture.lifecycle.dispose();fixture.storage.close();});
+    const staleReject=await otherTab.evaluate(async D=>{
+      const {shell}=fixture;stale.deck.name='must never overwrite';
+      try{await shell.save(stale.handle,stale.deck);return false;}catch(e){
+        const latest=await shell.snapshot();
+        return /Local deck changed/.test(e.message)&&latest.entries.find(x=>x.deckId===D).projection.deck.name==='offline browser edit';
+      }
+    },D);
+    assert(staleReject);await otherTab.evaluate(()=>{fixture.binding.close();fixture.storage.close();});await otherTab.close();
+
+    await page.evaluate(()=>{fixture.binding.close();fixture.storage.close();});
     await page.reload();
     assert.equal(await init(page),null); // cold offline launch never invents a verified identity
     assert.equal(await page.evaluate(async ({A,D})=>{
@@ -117,6 +134,6 @@ async function init(page,grant){
       return {denied,immediate,empty,name:(await l.getCached(D)).content.name,subject:account.syncScope().subject};
     },{session,D});
     assert.deepEqual(switched,{denied:true,immediate:null,empty:0,name:'B cloud',subject:B});
-    console.log('PASS actual installed account lifecycle: secure synthetic broker, offline/reload/reconnect, identical retry, separate device, immediate account isolation');
+    console.log('PASS actual installed account lifecycle: secure synthetic broker, offline/reload/reconnect, identical retry, separate device, immediate account isolation, exact shell edit, stale second-tab CAS rejection');
   }finally{await browser?.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

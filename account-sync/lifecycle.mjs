@@ -108,9 +108,9 @@ export function createAccountSyncLifecycle({enabled=false,account,client,storage
     }).finally(()=>{if(active===run)active=null;});
     return run.promise;
   }
-  async function enqueue(deckId,baseRevision,intent){
+  async function enqueue(deckId,baseRevision,intent,options){
     const s=capture();
-    await queue.enqueue(deckId,baseRevision,intent);
+    await queue.enqueue(deckId,baseRevision,intent,options);
     fence(s);const result=await library.getCached(deckId);fence(s);
     // Local IDB acknowledgement is independent of network success.
     // Do not imply a cloud save; callers render the returned queued state.
@@ -131,9 +131,9 @@ export function createAccountSyncLifecycle({enabled=false,account,client,storage
     listCached:()=>library.listCached(),
     getCached:id=>library.getCached(id),
     listHistory:(id,cursor)=>reader.listHistory(id,cursor),
-    save:(id,revision,snapshot)=>enqueue(id,revision,{kind:'save',snapshot}),
-    remove:(id,revision)=>enqueue(id,revision,{kind:'delete'}),
-    recover:(id,sourceDeckId,restoreRevision)=>enqueue(id,null,{kind:'restore',sourceDeckId,restoreRevision}),
+    save:(id,revision,snapshot,options)=>enqueue(id,revision,{kind:'save',snapshot},options),
+    remove:(id,revision,options)=>enqueue(id,revision,{kind:'delete'},options),
+    recover:(id,sourceDeckId,restoreRevision,options)=>enqueue(id,null,{kind:'restore',sourceDeckId,restoreRevision},options),
     dispose(){disposed=true;active=null;}
   };
 }
