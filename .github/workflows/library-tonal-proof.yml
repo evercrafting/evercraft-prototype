@@ -1,29 +1,27 @@
-name: Library tonal controls focused proof
+name: Shared field visual audit and New Deck interaction proof
 on:
   push:
     branches: [qa/visual-consistency-library]
 permissions:
   contents: read
 jobs:
-  focused:
+  proof:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         engine: [chromium, webkit]
-        suite: [library, search, decklist]
+        suite: [fields, creation]
     steps:
       - uses: actions/checkout@v4
         with:
           ref: c2b174dc7f7dabb7182c19408b854b92a4f5e364
-          path: after
+          path: product
           persist-credentials: false
       - uses: actions/checkout@v4
-        if: matrix.suite == 'library'
         with:
-          ref: 30c759df3dae6a6de969b04cbbcd6a6484d54e8a
-          path: before
+          path: qa
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -32,73 +30,41 @@ jobs:
         env:
           ENGINE: ${{ matrix.engine }}
         run: |
-          npm install --prefix "$RUNNER_TEMP/library-proof" --no-audit --no-fund playwright@1.56.1 pngjs@7.0.0
-          "$RUNNER_TEMP/library-proof/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-      - name: Exact candidate and shell integrity
-        working-directory: after
+          npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Verify exact product bytes
+        working-directory: product
         run: |
-          set -euo pipefail
           test "$(git rev-parse HEAD)" = "c2b174dc7f7dabb7182c19408b854b92a4f5e364"
           test "$(git rev-parse HEAD^{tree})" = "6e4e597d3e273ecf4f5f4eb87bb23be8047253ce"
           node scripts/update-shell-integrity.cjs --check
-          node --test tests/legacy-design-ratchet.test.cjs
-      - name: Before screenshots on exact prior product bytes
-        if: matrix.suite == 'library'
-        working-directory: before
+      - name: Capture rendered ordinary fields for next audit
+        if: matrix.suite == 'fields'
+        working-directory: product
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "30c759df3dae6a6de969b04cbbcd6a6484d54e8a"
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/library-proof/node_modules/playwright"
-          mkdir -p "$RUNNER_TEMP/library-shots/before"
-          # Use the same deterministic browser fixture and existing geometry tests,
-          # without requiring the new tonal assertions of the baseline product.
-          node <<'NODE'
-          const fs=require("node:fs"),p="tests/library-responsive.browser.cjs";
-          let src=fs.readFileSync("../after/"+p,"utf8");
-          const start=src.indexOf("  // Shared tonal chrome:"),end=src.indexOf('  const defaultMode="gallery";',start);
-          if(start<0||end<start)throw Error("Baseline screenshot instrumentation anchor missing");
-          fs.writeFileSync(p,src.slice(0,start)+'  await page.getByRole("button",{name:"New Deck",exact:true}).click();\n  await page.locator(".sheet.newdeck").waitFor();\n  await page.screenshot({path:process.env.EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN+"-new-deck.png",scale:"css"});\n  await page.getByRole("button",{name:"Close New Deck"}).click();\n  await page.locator(".sheet.newdeck").waitFor({state:"hidden"});\n'+src.slice(end));
-          NODE
-          for width in 320 390 768 1280; do
-            EVERCRAFT_QA_WIDTH="$width" EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN="$RUNNER_TEMP/library-shots/before/$width" timeout 110s node tests/library-responsive.browser.cjs
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
+          export EC_FORM_AUDIT_SHOTS="$RUNNER_TEMP/visual-shots"
+          cp ../qa/tests/shared-field-audit.qa.cjs tests/shared-field-audit.qa.cjs
+          for width in 320 390 1280; do
+            EVERCRAFT_QA_WIDTH="$width" timeout -k 10s 110s node tests/shared-field-audit.qa.cjs
           done
-      - name: Candidate responsive, interaction, and new sheet proof
-        if: matrix.suite == 'library'
-        working-directory: after
+      - name: New Deck routes, draft isolation, gestures, camera denial and close
+        if: matrix.suite == 'creation'
+        working-directory: product
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/library-proof/node_modules/playwright"
-          mkdir -p "$RUNNER_TEMP/library-shots/after"
-          for width in 320 390 768 1280; do
-            EVERCRAFT_QA_WIDTH="$width" EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN="$RUNNER_TEMP/library-shots/after/$width" timeout 110s node tests/library-responsive.browser.cjs
-          done
-      - name: Shared search foundation
-        if: matrix.suite == 'search'
-        working-directory: after
-        env:
-          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-        run: |
-          set -euo pipefail
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/library-proof/node_modules/playwright"
-          mkdir -p "$RUNNER_TEMP/library-shots"
-          EVERCRAFT_QA_WIDTH=390 EVERCRAFT_PNGJS="$RUNNER_TEMP/library-proof/node_modules/pngjs" EVERCRAFT_SEARCH_SCREEN="$RUNNER_TEMP/library-shots/search.png" timeout 150s node tests/search-field-foundation.browser.cjs
-      - name: Exact decklist search and protected cover treatment
-        if: matrix.suite == 'decklist'
-        working-directory: after
-        env:
-          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-        run: |
-          set -euo pipefail
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/library-proof/node_modules/playwright"
-          mkdir -p "$RUNNER_TEMP/library-shots"
-          EVERCRAFT_STABILITY_SHOTS="$RUNNER_TEMP/library-shots" timeout 240s node tests/decklist-search-stability.browser.cjs
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
+          export EC_DECK_CREATION_SHOTS="$RUNNER_TEMP/visual-shots"
+          mkdir -p "$EC_DECK_CREATION_SHOTS"
+          timeout -k 10s 300s node tests/deck-creation-sheet.browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: visual-${{ matrix.suite }}-${{ matrix.engine }}
-          path: ${{ runner.temp }}/library-shots
+          name: audit-${{ matrix.suite }}-${{ matrix.engine }}
+          path: ${{ runner.temp }}/visual-shots
           if-no-files-found: warn
