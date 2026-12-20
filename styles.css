@@ -2644,7 +2644,7 @@ body.chrome .list-chrome .decklist-commander-art:has(> img[data-commander-cinema
 .magic-screen .magic-reminder-panel h4{color:var(--soft);font-size:11px;letter-spacing:.04em;margin:9px 0 3px}
 .magic-screen .magic-reminder-panel ul{display:grid;padding:0}
 .magic-screen .magic-reminder-panel li{
-  list-style:none;display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;border-bottom:1px solid var(--line)
+  list-style:none;display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;border-bottom:1px solid var(--ec-tonal-divider)
 }
 .magic-screen .magic-reminder-panel li a{display:grid;grid-template-columns:minmax(0,1fr) 18px;align-items:center;min-height:48px;padding:5px 0;font-size:13px}
 .magic-screen .magic-reminder-panel li b,.magic-screen .magic-reminder-panel li small{grid-column:1;overflow-wrap:anywhere}
@@ -2881,7 +2881,7 @@ body.chrome #app>.bar:not(.over)+.primary-five.decks-screen .deck-masthead,
 .magic-screen .release-product-actions{
   --release-reminder-width:112px;
   position:relative;min-width:0;min-height:51px;margin:0 12px;
-  padding-block:2px 4px;border-top:1px solid var(--line)
+  padding-block:2px 4px;border-top:1px solid var(--ec-tonal-divider)
 }
 .magic-screen .magic-feature>.release-product-actions{grid-column:1/-1}
 .magic-screen .release-product-actions>.release-details{margin:0;min-width:0;border:0}
@@ -2898,7 +2898,7 @@ body.chrome #app>.bar:not(.over)+.primary-five.decks-screen .deck-masthead,
 }
 .magic-screen .release-product-actions .release-details:not([open])>summary{border-bottom:0}
 .magic-screen .release-product-actions .release-details>summary:focus-visible{
-  outline:2px solid var(--chrome-accent);outline-offset:-2px;border-radius:4px;
+  outline:2px solid var(--ec-input-focus);outline-offset:-2px;border-radius:4px;
 }
 .magic-screen .release-product-actions .release-details>div{overflow-wrap:anywhere}
 
@@ -6710,7 +6710,8 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 :is(.ec-utility-control,.decklist-advanced-entry,.decklist-option-footer>.btn,
     .tool-workspace .racts>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential),
     .feedback-form .feedback-picker,.feedback-form .feedback-local-report,
-    .settings-hub .settings-profile-entry,.drawer .dr-acct){
+    .settings-hub .settings-profile-entry,.drawer .dr-acct),
+.magic-screen .magic-feed-controls>.cxfit[data-a="printing-fits"],.magic-screen .release-product-actions .magic-bell-face{
   background:var(--ec-tonal-control);
   border-color:transparent;
   border-radius:var(--ec-control-radius);
@@ -6719,22 +6720,35 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 :is(.ec-utility-control,.decklist-advanced-entry,.decklist-option-footer>.btn,
     .tool-workspace .racts>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential),
     .feedback-form .feedback-picker,.feedback-form .feedback-local-report,
-    .settings-hub .settings-profile-entry,.drawer .dr-acct):not(:disabled,[aria-disabled=true],:has(input:disabled)):active{
+    .settings-hub .settings-profile-entry,.drawer .dr-acct):not(:disabled,[aria-disabled=true],:has(input:disabled)):active,
+.magic-screen .magic-feed-controls>.cxfit[data-a="printing-fits"]:not(:disabled,[aria-disabled=true]):active{
   background:var(--ec-tonal-control-active);
 }
+/* New Releases fit filter retains one compact width in both states so the
+   heading and cards below do not jump. The check is a state marker, not a
+   new action or icon button. */
+.magic-screen .magic-feed-controls>.cxfit[data-a="printing-fits"]{
+  min-block-size:44px;inline-size:108px;flex:none;
+  padding-inline:2px;gap:3px;justify-content:center;font-size:var(--ec-type-secondary);
+}
+.magic-screen .magic-feed-controls>.cxfit[data-a="printing-fits"] svg{width:12px;height:12px}
+.magic-screen .magic-feed-controls>.cxfit[data-a="printing-fits"][aria-pressed=true]{background:var(--ec-tonal-control-active);color:var(--text)}
 /* Equivalent icon/text selection tracks share their paint but retain their
    own layout and native button or radio semantics. */
-:is(.library-layout-switch,.decklist-option-view,.ec-segmented-control,.settings-budget-options){
+:is(.library-layout-switch,.decklist-option-view,.ec-segmented-control,.settings-budget-options),
+.magic-screen .magic-feed-controls>.directory-layout{
   border-color:transparent;
   border-radius:var(--ec-control-radius);
   background:var(--ec-tonal-control);
 }
 :is(.library-layout-switch,.decklist-option-view,.ec-segmented-control)>button,
-:is(.settings-budget-options,.ec-segmented-control) input[type=radio]+span{
+:is(.settings-budget-options,.ec-segmented-control) input[type=radio]+span,
+.magic-screen .magic-feed-controls>.directory-layout>button{
   border:0;border-radius:9px;box-shadow:none;
 }
 :is(.library-layout-switch,.decklist-option-view,.ec-segmented-control)>button[aria-pressed=true],
-:is(.settings-budget-options,.ec-segmented-control) input[type=radio]:checked+span{
+:is(.settings-budget-options,.ec-segmented-control) input[type=radio]:checked+span,
+.magic-screen .magic-feed-controls>.directory-layout>button[aria-pressed=true]{
   color:var(--text);background:var(--ec-tonal-control-active);
 }
 /* Native invisible radios require a visible focus ring on their painted
@@ -6767,7 +6781,10 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
     .decklist-option-rows button,.help-feedback .feedback-topics summary,.scratch-builder #ndres .sr,
     .settings-hub .settings-row):focus-visible,
 .tool-workspace .racts>.btn.upl:has(input:focus-visible),
-.feedback-form .feedback-attachments:has(input:focus-visible) .feedback-picker{
+.feedback-form .feedback-attachments:has(input:focus-visible) .feedback-picker,
+.magic-screen .magic-feed-controls>.cxfit[data-a="printing-fits"]:focus-visible,
+.magic-screen .magic-feed-controls>.directory-layout>button:focus-visible,
+.magic-screen .release-product-actions .release-reminder input:focus-visible+.magic-bell-face{
   outline:2px solid var(--ec-input-focus);outline-offset:-2px;
 }
 @media(hover:hover){
@@ -6776,7 +6793,10 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
       .feedback-form .feedback-picker,.feedback-form .feedback-local-report,
     .settings-hub .settings-profile-entry,.drawer .dr-acct,
       .library-layout-switch>button,.decklist-option-view>button,.ec-segmented-control>button,
-      .decklist-option-rows button,.help-feedback .feedback-topics summary,.scratch-builder #ndres .sr):not(:disabled,[aria-disabled=true],:has(input:disabled)):hover{
+      .decklist-option-rows button,.help-feedback .feedback-topics summary,.scratch-builder #ndres .sr):not(:disabled,[aria-disabled=true],:has(input:disabled)):hover,
+  .magic-screen .magic-feed-controls>.cxfit[data-a="printing-fits"]:hover,
+  .magic-screen .magic-feed-controls>.directory-layout>button:hover,
+  .magic-screen .release-product-actions .release-reminder input:not(:checked):hover+.magic-bell-face{
     background:var(--ec-tonal-control-active);
   }
 }

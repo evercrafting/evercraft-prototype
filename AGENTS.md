@@ -55,3 +55,5 @@
 - Keep normal shell identifiers within the existing installed-diagnostics bound. When accumulated release suffixes approach it, use a unique compact `ec5.0.release-<base>-<asset-digest>-<scope>` identifier consistently in index and worker and regenerate existing integrity pins; do not relax the verifier or change cache/adoption behavior.
 
 - Native mutually exclusive preference segments use the shared tonal track with native radio semantics and visible focus transferred across arrow-key selection (including WebKit; clear the ring on blur). Preserve semantic switches and existing preference/account behavior. The drawer's shared dense smoked plane and single scrollport must remain independent of entry-control painting.
+
+- Ordinary New Releases filter and view controls use the shared tonal primitives; reserve stable selected-marker space without a heading/grid reflow. Equivalent Home/product reminder control keeps native saved-state semantics; product art, approved card frames, cinematic headers, branding and other workers' Directory implementation remain independent. Verify real responsive and native focus/selection, not just screenshots.
