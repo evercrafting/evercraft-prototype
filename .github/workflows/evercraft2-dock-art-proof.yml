@@ -1,0 +1,67 @@
+# Isolated visual/regression baseline; no publication or production data.
+name: EverCraft 2.0 Deck dock artwork fallback proof
+on:
+  push:
+    branches: [pipeline/evercraft2-dock-art-proof-d51d847d]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d51d847d59e5233f6381e7e70b9281c411eb01ad
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "d51d847d59e5233f6381e7e70b9281c411eb01ad"
+          test "$(git rev-parse HEAD^{tree})" = "de8ad2b85e9678c9fbc93fbb621a0af43e86268d"
+          node scripts/update-shell-integrity.cjs --check
+      - name: Install pinned browser
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund playwright@1.56.1 pngjs@7.0.0
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Overview actual navigation, saved analysis, title, cover, layout and viewer
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/browser/node_modules/playwright"
+          export EVERCRAFT_OVERVIEW_SHOTS="$RUNNER_TEMP/overview"
+          mkdir -p "$EVERCRAFT_OVERVIEW_SHOTS"
+          for width in 320 390 820 1280; do
+            EVERCRAFT_OVERVIEW_WIDTH="$width" node tests/deck-overview-command.browser.cjs
+          done
+          EVERCRAFT_OVERVIEW_WIDTH=390 EVERCRAFT_OVERVIEW_INSTALLED=1 node tests/deck-overview-command.browser.cjs
+      - name: Decklist rail, exact stats and category navigation
+        if: always()
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/browser/node_modules/playwright"
+          export EVERCRAFT_QA_SHOTS="$RUNNER_TEMP/decklist"
+          mkdir -p "$EVERCRAFT_QA_SHOTS"
+          node tests/decklist-jump-rail.browser.cjs
+          node tests/decklist-header-stats.browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deck-workspace-${{ matrix.engine }}
+          path: |
+            ${{ runner.temp }}/overview
+            ${{ runner.temp }}/decklist
+          if-no-files-found: ignore
+          retention-days: 3
