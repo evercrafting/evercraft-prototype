@@ -7188,14 +7188,25 @@ function refreshSettingsPermission(){
 window.addEventListener("pageshow",refreshSettingsPermission);
 document.addEventListener("visibilitychange",refreshSettingsPermission);
 function settingsDeckPreferences(){
-  const prefs=h.prefs;
-  return '<section class="settings-group">'+
-    settingSwitch("Exclude infinite combos","Exclude verified infinite combos from recommendations.",'data-pref="noInfinite"',prefs.noInfinite)+
+  const prefs=h.prefs,account=!!accountShellDocument;
+  // Reuse the same controls and paint. The account route never registers
+  // the device-local data-pref handler; verified values arrive asynchronously.
+  const attr=account?"data-account-pref":"data-pref";
+  const fields=settingSwitch("Exclude infinite combos","Exclude verified infinite combos from recommendations.",attr+'="noInfinite"'+(account?' disabled':''),!account&&prefs.noInfinite)+
     '<fieldset class="settings-budget"><legend>Upgrade budget</legend><p id="settings-budget-detail">Maximum price per recommended card.</p>'+
     '<div class="settings-budget-options">'+[["5","$5"],["20","$20"],["50","$50"],["","Any"]].map(([value,label])=>
-      '<label><input type="radio" name="settings-budget" data-pref="budget" value="'+value+'"'+
-      (String(prefs.budget||"")===value?' checked':'')+' aria-describedby="settings-budget-detail"><span>'+label+'</span></label>').join("")+
-    '</div></fieldset></section>';
+      '<label><input type="radio" name="settings-budget" '+attr+'="budget" value="'+value+'"'+
+      (account?' disabled':String(prefs.budget||"")===value?' checked':'')+' aria-describedby="settings-budget-detail"><span>'+label+'</span></label>').join("")+
+    '</div></fieldset>';
+  if(!account)return '<section class="settings-group">'+fields+'</section>';
+  return '<section class="settings-group" data-account-preference-panel><div data-account-pref-fields hidden>'+fields+'</div>'+
+    '<div data-account-pref-conflict hidden><button class="btn ec-action ec-action--secondary" type="button" data-account-pref-action="review">Review preference changes</button>'+
+    '<div data-account-pref-choices hidden><p class="settings-note"><b>On this device</b></p><p class="settings-note" data-account-pref-detail="local"></p>'+
+    '<p class="settings-note"><b>In your account</b></p><p class="settings-note" data-account-pref-detail="cloud"></p>'+
+    '<div class="acts"><button class="btn ec-action ec-action--secondary" type="button" data-account-pref-action="cancel">Cancel</button>'+
+    '<button class="btn ec-action" type="button" data-account-pref-action="keep-local">Keep device settings</button>'+
+    '<button class="btn ec-action ec-action--primary" type="button" data-account-pref-action="keep-cloud">Keep cloud settings</button></div></div></div>'+
+    '<p class="settings-account-status" role="status" data-account-pref-status>Account preferences unavailable until checked.</p></section>';
 }
 function settingsHome(){
   const row=settingsRow;
@@ -7218,7 +7229,7 @@ function settingsDetail(id){
     const active=window.EvercraftAccount?.snapshot?.().state==="signed-in";
     return settingsGroup("Your account",row("Edit Profile","Manage display name, username and biography","#/profile/edit?from=settings-account",false,"profile")+
       (!active?'<p class="settings-note">Connect an account to see linked sign-ins and account controls. You can still manage saved decks on this device.</p>':""))+
-      settingsAccountPanel("account")+(active?'<button type="button" class="btn ec-action settings-signout" data-a="signout">Sign out</button>':"");
+      (accountShellDocument?settingsGroup("Deck Preferences",row("Deck analysis &amp; recommendations","Infinite combos and per-card upgrade budget","#/settings/deck",false,"deck")):"")+settingsAccountPanel("account")+(active?'<button type="button" class="btn ec-action settings-signout" data-a="signout">Sign out</button>':"");
   }
   if(id==="privacy")return settingsGroup("Your profile",
     row("Edit privacy &amp; sharing","Manage visibility and friend requests, and review available photo-sharing controls","#/profile/edit?from=settings-privacy",false,"privacy")+
@@ -7258,9 +7269,9 @@ function settingsDetail(id){
 }
 function Kc(){
   const id=Object.hasOwn(settingsTitles,M.id)?M.id:null;
-  const accountLibrary=accountShellDocument?.settings===true&&id==="account";
-  const back=accountLibrary?"#/decks":id?"#/settings":resourceParent("#/settings");
-  return ae({back,backLabel:accountLibrary?"Library":id?"Settings":"Back",title:id?settingsTitles[id]:"Settings"})+
+  const accountLibrary=!!accountShellDocument?.settings&&["account","deck"].includes(id);
+  const back=accountLibrary?(id==="deck"?"#/settings/account":"#/decks"):id?"#/settings":resourceParent("#/settings");
+  return ae({back,backLabel:accountLibrary?(id==="deck"?"Account settings":"Library"):id?"Settings":"Back",title:id?settingsTitles[id]:"Settings"})+
     '<main class="screen"><div class="sec settings-hub'+(id?" settings-subpage":"")+'">'+
     (id?settingsDetail(id):settingsHome())+'</div></main>';
 }
@@ -20701,6 +20712,7 @@ function resetMountedAccountEditor(){
 }
 function clearMountedAccountState(){
   h=emptyMountedAccountLibrary();
+  Y.budget=null;jn={};
   resetMountedAccountEditor();
   quickAnalysisCache.clear();
   wt.q="";wt.limit=deckLibraryBatchSize;
@@ -20940,7 +20952,8 @@ function accountEditorControls(node){
     if(node.matches?.("[data-account-op='close']"))return true;
     return !op.loading&&!op.committing&&!!node.matches?.("[data-account-op],[data-account-deck-name]");
   }
-  if(mounted.settings)return !!node.closest?.("[data-account-deck-copy]")||node.matches?.("a[href='#/decks'],[data-a='signout']")===true;
+  if(mounted.settings==="deck")return !!node.closest?.("[data-account-preference-panel]")||node.matches?.("a[href='#/settings/account']")===true;
+  if(mounted.settings==="account")return !!node.closest?.("[data-account-deck-copy]")||node.matches?.("a[href='#/decks'],a[href='#/settings/deck'],[data-a='signout']")===true;
   if(!editor){
     if(node.matches?.("[data-a='newdeck'],[data-account-deleted],a[href='#/settings/account']"))return true;
     if(node.matches?.("[data-dmore]"))return mounted.states.some(row=>row.deckId===node.dataset.dmore&&row.editable);
@@ -21102,10 +21115,11 @@ function renderMountedAccountLibrary(keep=false){
     mounted.editor=null;resetMountedAccountEditor();
     void mounted.actions.refresh();
   }
-  if(mounted.state==="ready"&&location.hash==="#/settings/account"){
+  const settingsRoute=location.hash==="#/settings/account"?"account":location.hash==="#/settings/deck"?"deck":null;
+  if(mounted.state==="ready"&&settingsRoute){
     // Preserve the review/confirmation DOM across asynchronous cloud refresh.
-    if(!mounted.settings||!Bt.querySelector('#installed-account-settings[data-settings-mode="account"]')){
-      mounted.settings=true;M.base="settings";M.id="account";M.q={};hideMountedAccountDock();
+    if(mounted.settings!==settingsRoute||!Bt.querySelector(settingsRoute==="account"?'#installed-account-settings[data-settings-mode="account"]':'[data-account-preference-panel]')){
+      mounted.settings=settingsRoute;M.base="settings";M.id=settingsRoute;M.q={};hideMountedAccountDock();
       renderClassicScreen(false);
     }
     restrictMountedAccountControls();return;
@@ -21187,7 +21201,8 @@ window.EvercraftAccountSyncPorts=Object.freeze({
       const mounted=accountShellDocument;
       if(!mounted)return;
       if(!guard()){event.preventDefault();event.stopImmediatePropagation();return;}
-      const target=event.target?.closest?.("button,input,select,textarea,a,[role=button]");
+      const target=event.target?.closest?.("button,input,select,textarea,a,[role=button]")||
+        (mounted.settings==="deck"?event.target?.closest?.("[data-account-preference-panel] label"):null);
       // Let native focus navigation move without letting unrelated keyboard
       // shortcuts or pending classic mutation routes execute.
       if(event.type==="keydown"&&event.key==="Tab")return;
@@ -21232,8 +21247,18 @@ window.EvercraftAccountSyncPorts=Object.freeze({
         if(mounted?.state==="retired"||!guard())return false;
         if(mounted.operation||mounted.editor&&mounted.editor.phase!=="reloading")return false;
         if(mounted.editor){mounted.editor=null;resetMountedAccountEditor();}
-        h=library;mounted.states=states;mounted.state="ready";
+        h=library;if(mounted.preferences){h.prefs={...mounted.preferences};Y.budget=h.prefs.budget;}mounted.states=states;mounted.state="ready";
         renderMountedAccountLibrary();return true;
+      },
+      publishPreferences(preferences){
+        const mounted=accountShellDocument;
+        if(!mounted||mounted.state==="retired"||!guard())return;
+        // This port is called only after the verified scope and durable row
+        // were checked by the preference controller. Never invoke guest P().
+        if(!preferences||![1,2,3,4,5].includes(preferences.target)||typeof preferences.noInfinite!=="boolean"||![null,5,20,50].includes(preferences.budget))return;
+        const changed=!mounted.preferences||mounted.preferences.target!==preferences.target||mounted.preferences.noInfinite!==preferences.noInfinite||mounted.preferences.budget!==preferences.budget;
+        mounted.preferences={target:preferences.target,noInfinite:preferences.noInfinite,budget:preferences.budget};
+        h.prefs={...mounted.preferences};Y.budget=h.prefs.budget;if(changed)jn={};
       },
       unavailable(){
         const mounted=accountShellDocument;
@@ -21252,7 +21277,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
         const op=accountShellDocument.operation;
         if(op?.conflict)accountShellDocument.actions.cancelConflict(op.conflict.handle);
         accountShellDocument.state="retired";accountShellDocument.settings=false;accountShellDocument.states=[];accountShellDocument.editor=null;accountShellDocument.operation=null;
-        accountShellDocument.message="";accountShellDocument.savedMessage="";
+        accountShellDocument.message="";accountShellDocument.savedMessage="";accountShellDocument.preferences=null;
         clearMountedAccountState();renderMountedAccountLibrary();
       }
     });

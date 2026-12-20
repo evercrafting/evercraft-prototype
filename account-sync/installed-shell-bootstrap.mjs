@@ -2,6 +2,7 @@ import {createNativeCatalog} from './native-catalog.mjs';
 import {openInstalledShellLibrary} from './shell-library.mjs';
 import {createAccountShellMount} from './shell-mount.mjs';
 import {createInstalledBackupPort} from './installed-backup.mjs';
+import {mountAccountPreferences} from './preference-panel.mjs';
 
 // The ordinary installed bootstrap does not enable this integration until
 // every route's durable writer has passed protected candidate acceptance.
@@ -12,7 +13,7 @@ export async function connectInstalledAccountSync({enabled=false,account,client,
   document??=window.document;indexedDB??=window.indexedDB;
   const ports=window.EvercraftAccountSyncPorts;
   if(!ports)throw Error('Account library shell is not ready');
-  let mount,binding,backup,closed=false;
+  let mount,binding,backup,preferencePanel,closed=false;
   const check=()=>{if(!closed)mount?.check();};
   const refresh=()=>{if(!closed&&mount?.check())void mount.refresh();};
   const catalog=createNativeCatalog(ports);
@@ -30,7 +31,7 @@ export async function connectInstalledAccountSync({enabled=false,account,client,
     save:(...args)=>mount.save(...args),
     refresh:()=>mount.refresh()
   });
-  const view={...surface,withdraw(){backup?.close();surface.withdraw();}};
+  const view={...surface,withdraw(){preferencePanel?.close();backup?.close();surface.withdraw();}};
   const listeners=[
     [window,'evercraft:account-changed',refresh],
     [window,'storage',check],
@@ -41,7 +42,7 @@ export async function connectInstalledAccountSync({enabled=false,account,client,
     // Seal a verified document before awaiting IndexedDB open. An account
     // change during DB initialization must retire rather than show old data.
     const opened=openInstalledShellLibrary({enabled:true,account,client,window,document,indexedDB,
-      ...catalog,notify:status=>{if(status.state!=='checking')refresh();}});
+      ...catalog,notify:status=>{if(status.state!=='checking')refresh();},notifyPreference:status=>preferencePanel?.notify(status)});
     const delayedShell={
       snapshot:async()=>(await opened).shell.snapshot(),
       isCurrent:value=>binding?.shell.isCurrent(value)===true,
@@ -69,16 +70,19 @@ export async function connectInstalledAccountSync({enabled=false,account,client,
         storage:{getItem:key=>window.localStorage.getItem(key)},
         decodeLibrary:ports.decodeLibrary,readBundledCards:ports.readBundledCards,lookupExact:ports.lookupExact});
       backup.mount({window,account:{syncScope:()=>mount.current()?account.syncScope():null}});
+      if(binding.lifecycle.preferences&&surface.publishPreferences)
+        preferencePanel=mountAccountPreferences({window,currentScope:()=>mount.current()?account.syncScope():null,
+          preferences:binding.lifecycle.preferences,publish:preferences=>{if(mount.current())surface.publishPreferences(preferences);}});
       await mount.refresh();
     }
     return {mount,lifecycle:binding.lifecycle,close(){
       if(closed)return;
       closed=true;
       for(const [target,type,handler] of listeners)target.removeEventListener(type,handler,true);
-      backup?.close();mount.close();binding.close();
+      preferencePanel?.close();backup?.close();mount.close();binding.close();
     }};
   }catch(e){
     for(const [target,type,handler] of listeners)target.removeEventListener(type,handler,true);
-    backup?.close();mount?.close();binding?.close();throw e;
+    preferencePanel?.close();backup?.close();mount?.close();binding?.close();throw e;
   }
 }

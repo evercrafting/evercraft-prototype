@@ -1,3 +1,10 @@
+## 2026-12-20 — actual installed account Deck Preferences (draft only)
+
+- Previous exact prototype 3d844b8f2a59c81398cccd4e78ecce66818aebf0: 99/99 Node and six actual synthetic Chromium/WebKit browser journeys PASS, run 50649455533/job 156287481578.
+- Reuse the existing Settings → Deck Preferences controls and styling in the verified private document; scoped account-only controls, no guest storage read/write, no guessed or silently reset defaults, preserve stored target, async durable save/queued status, quota failure, explicit conflict comparison and keep-device/cloud choice, handle/account generation fences and removal of old values on scope retirement. Existing account navigation and consent flow preserved. Isolated store unavailable stays unavailable. No ordinary bootstrap activation.
+- Local syntax and 99/99 Node PASS; expanded real classic browser test covers quota, offline edits, exact conflict/choice and scope withdrawal. Exact-head CI pending; no production migration, release, configuration/permission change, or live OAuth/native proof.
+- Next inspect exact browser and hosted security receipts, reconcile current shared main without overwriting other lanes, integrate verified profile/preferences/settings and linked provider account lifecycle, protected authenticated cross-device and physical target acceptance.
+
 ## 2026-12-20 16:20 UTC — durable owner recommendation preferences (draft only)
 
 - Previous exact `6272e36a0f0729ac2d41cd18ca4b11c67bd9c1a3`: 91/91 Node PASS, isolated push run 50648626543 / 156284839715 failed at first real browser import because the static synthetic browser fixture did not serve the added preference-contract module. Both fixture mappings now serve it and the new preference sync module. Do not count previous browser run as PASS.

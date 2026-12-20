@@ -59,7 +59,8 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
       const saved=JSON.stringify(library);localStorage.setItem('ec5',saved);
       return saved;
     },printId(11));
-    const connectFixture=async ({A,D,T,C,ts,cards})=>{
+    const connectFixture=async ({A,D,T,C,ts,cards,prefInitial})=>{
+      window.fixturePrefs={remote:prefInitial??{revision:"1".repeat(64),preferences:{target:3,noInfinite:false,budget:20}},offline:true,writes:[],receipts:{},next:2};
       window.fixtureConflict={visible:false,conflicting:false,revision:'a'.repeat(64),name:'Conflict source fixture'};
       window.fixtureStorageGet=Storage.prototype.getItem;window.fixtureGuestReads=0;
       Storage.prototype.getItem=function(key){if(this===localStorage&&key==='ec5')window.fixtureGuestReads++;return fixtureStorageGet.call(this,key);};
@@ -73,7 +74,8 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
           const scope=fixtureScope;
           if(!scope)throw Error('no actor');
           const deckName=scope.subject===A?'Private account cloud fixture':'Other account cloud fixture';
-          const data=name==='accountDecks.deleted'?{tombstones:scope.subject===A?[{deck_id:T,revision:'b'.repeat(64),deleted_at:ts}]:[],next:null}:
+          const data=name==='accountDecks.preferences'?(scope.subject===A?structuredClone(fixturePrefs.remote):{revision:'f'.repeat(64),preferences:{target:5,noInfinite:true,budget:5}}):
+            name==='accountDecks.deleted'?{tombstones:scope.subject===A?[{deck_id:T,revision:'b'.repeat(64),deleted_at:ts}]:[],next:null}:
             name==='accountDecks.history'&&scope.subject===A&&[D,T].includes(params?.deckId)?{deckId:params.deckId,versions:[{revision:'c'.repeat(64),captured_at:ts,name:params.deckId===T?'Deleted archived fixture':'Earlier private fixture'}],next:null}:
             name==='accountDecks.list'?{decks:[{id:D,name:deckName,updated_at:ts},...(scope.subject===A&&fixtureConflict.visible?[{id:C,name:fixtureConflict.name,updated_at:ts}]:[])],next:null}:
             name==='accountDecks.read'&&params?.deckId===C&&scope.subject===A?{deck:{id:C,name:fixtureConflict.name,created_at:ts,updated_at:ts,notes:'cloud conflict note',prefs:{},organization:{},account_sync_details:{},visibility:'link',discover:false,friends:false},cards:[],versions:[],revision:fixtureConflict.revision}:
@@ -81,7 +83,22 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
           if(!data)throw Error('unexpected action '+name);
           return {subject:scope.subject,data};
         },
-        accountDeckSender:()=>async input=>{if(input.deckId===C&&fixtureConflict.conflicting)return {subject:input.session.subject,deckId:C,mutationId:input.mutation.id,status:'conflict',revision:fixtureConflict.revision};throw Error('synthetic offline write: keep the durable queue')}
+        accountDeckSender:()=>{
+          const sender=async input=>{if(input.deckId===C&&fixtureConflict.conflicting)return {subject:input.session.subject,deckId:C,mutationId:input.mutation.id,status:'conflict',revision:fixtureConflict.revision};throw Error('synthetic offline write: keep the durable queue')};
+          sender.preferences=async ({session,mutation})=>{
+            fixturePrefs.writes.push(structuredClone(mutation));
+            if(fixturePrefs.offline||session.subject!==A)throw Error('synthetic preferences offline');
+            let receipt=fixturePrefs.receipts[mutation.id];
+            if(!receipt){
+              const applied=mutation.baseRevision===fixturePrefs.remote.revision;
+              receipt={subject:A,mutationId:mutation.id,status:applied?'applied':'conflict',revision:applied?(fixturePrefs.next++).toString(16).padStart(64,'0'):fixturePrefs.remote.revision};
+              fixturePrefs.receipts[mutation.id]=receipt;
+              if(applied)fixturePrefs.remote={revision:receipt.revision,preferences:structuredClone(mutation.preferences)};
+            }
+            return structuredClone(receipt);
+          };
+          return sender;
+        }
       };
       window.fixture=await connectInstalledAccountSync({enabled:true,account:EvercraftAccount,client,window});
       window.fixtureScope={subject:A,generation:1};
@@ -165,6 +182,57 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     await page.getByRole('button',{name:'Review device decks',exact:true}).waitFor();
     assert.equal(await page.getByText('Private device migration fixture',{exact:true}).count(),0);
     assert.equal(await page.evaluate(()=>fixtureGuestReads),0);
+    // Verify the actual existing account Deck Preferences controls, not the
+    // guest data-pref path. Preserve the undisplayed target and storage bytes.
+    await page.getByRole('link',{name:/Deck analysis & recommendations/}).click();
+    const prefSwitch=page.getByRole('switch',{name:'Exclude infinite combos'});
+    const budget=page.locator('[data-account-pref="budget"][value="20"]');
+    await prefSwitch.waitFor();await page.waitForFunction(()=>!document.querySelector('[data-account-pref="noInfinite"]')?.disabled);
+    assert.equal(await prefSwitch.isChecked(),false);assert.equal(await budget.isChecked(),true);
+    assert.equal(await page.locator('[data-pref]').count(),0);
+    // Real quota failure must not display or commit a changed value.
+    await page.evaluate(()=>{
+      window.fixturePut=IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put=function(row,...rest){
+        if(this.name==='preferences'&&row?.pending)throw new DOMException('Fixture quota','QuotaExceededError');
+        return fixturePut.call(this,row,...rest);
+      };
+    });
+    await prefSwitch.check();
+    await page.getByText('Couldn’t save this preference. Review the current settings and try again.',{exact:true}).waitFor();
+    assert.equal(await prefSwitch.isChecked(),false);
+    assert.deepEqual((await page.evaluate(()=>fixture.lifecycle.preferences.readCached())).preferences,{target:3,noInfinite:false,budget:20});
+    await page.evaluate(()=>{IDBObjectStore.prototype.put=fixturePut;delete window.fixturePut;});
+    await page.locator('.ec-switch-row').filter({has:prefSwitch}).locator('b').click();
+    await page.getByText('Saved on this device; waiting to sync.',{exact:true}).waitFor();
+    await page.locator('[data-account-pref="budget"][value="50"]').check();
+    await page.waitForFunction(()=>document.querySelector('[data-account-pref="budget"][value="50"]')?.checked&&document.querySelector('[data-account-pref-status]')?.textContent==='Saved on this device; waiting to sync.');
+    assert.deepEqual((await page.evaluate(()=>fixture.lifecycle.preferences.readCached())).preferences,{target:3,noInfinite:true,budget:50});
+    assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
+    // Other device changes the cloud revision. Conflict must display the
+    // two values, allow cancellation, and require a deliberate choice.
+    await page.evaluate(async()=>{
+      fixturePrefs.remote={revision:'e'.repeat(64),preferences:{target:5,noInfinite:false,budget:5}};fixturePrefs.offline=false;
+      await fixture.lifecycle.preferences.wake();await fixture.lifecycle.preferences.wake();
+    });
+    const reviewPrefs=page.getByRole('button',{name:'Review preference changes'});
+    await reviewPrefs.click();
+    await page.getByText('Exclude infinite combos: Yes · Upgrade budget: $50 · Saved target: 3',{exact:true}).waitFor();
+    await page.getByText('Exclude infinite combos: No · Upgrade budget: $5 · Saved target: 5',{exact:true}).waitFor();
+    await page.getByRole('button',{name:'Cancel',exact:true}).click();
+    assert.equal((await page.evaluate(()=>fixture.lifecycle.preferences.readCached())).state,'conflict');
+    await reviewPrefs.click();
+    await page.getByRole('button',{name:'Keep device settings',exact:true}).click();
+    await page.getByText('Cloud preferences checked.',{exact:true}).waitFor();
+    assert.deepEqual(await page.evaluate(()=>fixturePrefs.remote.preferences),{target:3,noInfinite:true,budget:50});
+    fixtureArgs.prefInitial=await page.evaluate(()=>fixturePrefs.remote);
+    assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
+    // Reopening from the same Settings navigation shows the verified value.
+    await page.getByRole('link',{name:'Account settings',exact:true}).click();
+    await page.getByRole('link',{name:/Deck analysis & recommendations/}).click();
+    await prefSwitch.waitFor();assert.equal(await prefSwitch.isChecked(),true);
+    assert.equal(await page.locator('[data-account-pref="budget"][value="50"]').isChecked(),true);
+    await page.getByRole('link',{name:'Account settings',exact:true}).click();
     const reviewDevice=async()=>{
       await page.getByRole('button',{name:'Review device decks',exact:true}).click();
       const box=page.getByRole('checkbox',{name:'Private device migration fixture',exact:true});
@@ -334,7 +402,18 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.equal(await page.getByRole('button',{name:'Copy privately',exact:true}).count(),0);
     assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
     await page.evaluate(()=>fixture.close());
+    await page.reload();
+    await page.waitForFunction(()=>!!window.EvercraftAccountSyncPorts&&!!window.__ec?.persistSafe&&!!document.querySelector('main.decks-screen'),null,{timeout:90000});
+    await page.evaluate(connectFixture,fixtureArgs);
+    await page.getByRole('link',{name:'Account settings',exact:true}).click();
+    await page.getByRole('link',{name:/Deck analysis & recommendations/}).click();await prefSwitch.waitFor();
+    await page.evaluate(B=>{window.fixtureScope={subject:B,generation:2};window.dispatchEvent(new CustomEvent('evercraft:account-changed',{detail:{generation:2}}));},B);
+    await page.getByText('Account changed. Reopen EverCraft to continue.',{exact:true}).waitFor();
+    assert.equal(await page.locator('[data-account-preference-panel]').count(),0);
+    assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
+    await page.evaluate(()=>fixture.close());
     assert.deepEqual(errors,[]);
+    console.log('PASS actual account preference panel: verified controls, quota rollback, durable offline edits, exact conflict review and choice, scoped withdrawal, guest bytes unchanged');
     console.log(process.env.BROWSER+': real classic Library/Decklist, scoped create/rename/pin/delete/recover device-copy consent and explicit conflict recovery, durable local save, quota retry, stale CAS, hidden data, sealed guest storage and account withdrawal passed');
   }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1});
