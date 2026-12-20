@@ -256,7 +256,7 @@ const cards=[sol,counter,negate,gandalf,adeline,procession,verdict,mondrak,bears
    await ask("Does Wrath of God work on an indestructible creature?");
    await p.getByText("It cannot destroy an indestructible creature",{exact:true}).waitFor();
    await ask("Does Swords to Plowshares work on an indestructible creature?");
-   await p.getByText("Exile bypasses indestructible; it does not destroy",{exact:true}).waitFor();
+   await p.getByText("Exile bypasses indestructible; it does not destroy",{exact:true}).waitFor().catch(async e=>{console.error("SWORDS",await p.locator("#rans").innerText(),await p.locator(".rchip-n").allTextContents(),{namedReads,idReads,rulingReads});throw e});
    // Explicitly scanned card context survives an unrelated named overview.
    while(await p.getByRole("button",{name:/^Remove /}).count())await p.getByRole("button",{name:/^Remove /}).first().click();
    await p.locator("#rqq").fill("");
