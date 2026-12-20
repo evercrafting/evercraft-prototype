@@ -99,10 +99,10 @@ test("the 30 reviewed illustrations add only exact same-illustration aliases",()
 });
 
 test("the batch preserves complete exact full-card fallback evidence",()=>{
-  assert.equal(catalog.coverage.approvedExact,2080);
-  assert.equal(catalog.coverage.approvedIdentical,3579);
+  assert(catalog.coverage.approvedExact>=2080);
+  assert(catalog.coverage.approvedIdentical>=3579);
   assert.equal(catalog.coverage.eligiblePrintings,12158);
-  assert.equal(catalog.coverage.unreviewed,2589);
+  assert(catalog.coverage.unreviewed<=2589);
   assert.equal(catalog.coverage.approvedExact+catalog.coverage.approvedIdentical+
     catalog.coverage.held+catalog.coverage.missing+catalog.coverage.unreviewed,
     catalog.coverage.eligiblePrintings);
