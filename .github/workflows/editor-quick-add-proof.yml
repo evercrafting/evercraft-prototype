@@ -1,0 +1,90 @@
+# Disposable exact-candidate proof only; never merge this workflow or deploy from it.
+name: Deck editor exact quick-add and rollback proof
+on:
+  push:
+    branches: [qa/editor-quick-add-proof]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b7f2e7ac87eafd39eb75838de4845f1a95991899
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 7705075bbcbd93eae79ac09aab4097c8a7c476e4
+          path: baseline
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ce0d383e980c7600fb2a55a26e2f55676bbd615e
+          path: rollback-proof
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact candidate and unit suite
+        working-directory: candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "b7f2e7ac87eafd39eb75838de4845f1a95991899"
+          test "$(git rev-parse HEAD^{tree})" = "3b08090651a7ef783bcb5d2c2751e04e64f9671a"
+          test -z "$(git status --porcelain)"
+          node scripts/update-shell-integrity.cjs --check
+          node --test tests/*.test.cjs
+      - name: Install pinned browser
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/editor-browser" --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/editor-browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Exact quick-add and Settings journey
+        working-directory: candidate
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/editor-browser/node_modules/playwright"
+          node tests/decklist-quick-add.browser.cjs
+      - name: Existing advanced adder and category control regressions
+        if: success() || failure()
+        working-directory: candidate
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/editor-browser/node_modules/playwright"
+          node tests/deck-adder.browser.cjs
+          node tests/decklist-jump-rail.browser.cjs
+          node tests/decklist-header-stats.browser.cjs
+      - name: Package and verify exact immutable prior and candidate
+        if: success() || failure()
+        run: |
+          set -euo pipefail
+          test "$(git -C baseline rev-parse HEAD)" = "7705075bbcbd93eae79ac09aab4097c8a7c476e4"
+          test "$(git -C rollback-proof rev-parse HEAD)" = "ce0d383e980c7600fb2a55a26e2f55676bbd615e"
+          python3 rollback-proof/.github/release/artifact.py pack baseline "7705075bbcbd93eae79ac09aab4097c8a7c476e4" "$RUNNER_TEMP/ec-prior-package" --role prior | tee "$RUNNER_TEMP/ec-prior-receipt.json"
+          python3 rollback-proof/.github/release/artifact.py pack candidate "b7f2e7ac87eafd39eb75838de4845f1a95991899" "$RUNNER_TEMP/ec-next-package" | tee "$RUNNER_TEMP/ec-next-receipt.json"
+          prior_manifest=$(jq -er .manifest_sha256 "$RUNNER_TEMP/ec-prior-receipt.json")
+          candidate_manifest=$(jq -er .manifest_sha256 "$RUNNER_TEMP/ec-next-receipt.json")
+          python3 rollback-proof/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-prior-package" "7705075bbcbd93eae79ac09aab4097c8a7c476e4" "$prior_manifest" "$RUNNER_TEMP/ec-prior" --role prior
+          python3 rollback-proof/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-next-package" "b7f2e7ac87eafd39eb75838de4845f1a95991899" "$candidate_manifest" "$RUNNER_TEMP/ec-next"
+      - name: Reject corrupt candidate, promote verified artifact and restore exact prior
+        if: success() || failure()
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/editor-browser/node_modules/playwright"
+          export EC_RECOVERY_PRIOR_ROOT="$RUNNER_TEMP/ec-prior"
+          export EC_RECOVERY_NEXT_ROOT="$RUNNER_TEMP/ec-next"
+          node rollback-proof/tests/installed-shell-recovery.browser.cjs
