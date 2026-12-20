@@ -16,13 +16,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: dc8727b6771628f0240781c020c689414045a670
+          ref: c2b174dc7f7dabb7182c19408b854b92a4f5e364
           path: after
           persist-credentials: false
       - uses: actions/checkout@v4
         if: matrix.suite == 'library'
         with:
-          ref: e602c28ad18766607c8d8ac218ac9fb95e61efdf
+          ref: 30c759df3dae6a6de969b04cbbcd6a6484d54e8a
           path: before
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -32,14 +32,14 @@ jobs:
         env:
           ENGINE: ${{ matrix.engine }}
         run: |
-          npm install --prefix "$RUNNER_TEMP/library-proof" --no-audit --no-fund playwright@1.56.1
+          npm install --prefix "$RUNNER_TEMP/library-proof" --no-audit --no-fund playwright@1.56.1 pngjs@7.0.0
           "$RUNNER_TEMP/library-proof/node_modules/.bin/playwright" install --with-deps "$ENGINE"
       - name: Exact candidate and shell integrity
         working-directory: after
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "dc8727b6771628f0240781c020c689414045a670"
-          test "$(git rev-parse HEAD^{tree})" = "f8970f8b3121d9cace68cc762e898884b1b8fdff"
+          test "$(git rev-parse HEAD)" = "c2b174dc7f7dabb7182c19408b854b92a4f5e364"
+          test "$(git rev-parse HEAD^{tree})" = "6e4e597d3e273ecf4f5f4eb87bb23be8047253ce"
           node scripts/update-shell-integrity.cjs --check
           node --test tests/legacy-design-ratchet.test.cjs
       - name: Before screenshots on exact prior product bytes
@@ -49,7 +49,7 @@ jobs:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "e602c28ad18766607c8d8ac218ac9fb95e61efdf"
+          test "$(git rev-parse HEAD)" = "30c759df3dae6a6de969b04cbbcd6a6484d54e8a"
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/library-proof/node_modules/playwright"
           mkdir -p "$RUNNER_TEMP/library-shots/before"
           # Use the same deterministic browser fixture and existing geometry tests,
@@ -85,7 +85,7 @@ jobs:
           set -euo pipefail
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/library-proof/node_modules/playwright"
           mkdir -p "$RUNNER_TEMP/library-shots"
-          EVERCRAFT_QA_WIDTH=390 EVERCRAFT_SEARCH_SCREEN="$RUNNER_TEMP/library-shots/search.png" timeout 150s node tests/search-field-foundation.browser.cjs
+          EVERCRAFT_QA_WIDTH=390 EVERCRAFT_PNGJS="$RUNNER_TEMP/library-proof/node_modules/pngjs" EVERCRAFT_SEARCH_SCREEN="$RUNNER_TEMP/library-shots/search.png" timeout 150s node tests/search-field-foundation.browser.cjs
       - name: Exact decklist search and protected cover treatment
         if: matrix.suite == 'decklist'
         working-directory: after
