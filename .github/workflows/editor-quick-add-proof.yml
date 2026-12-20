@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: bd5ac6f342977df6d2f0eb2ac3a9a6ed9c54a772
+          ref: 22b6437d353abcaee4398b5507714ff4d2894140
           path: candidate
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -36,8 +36,8 @@ jobs:
         working-directory: candidate
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "bd5ac6f342977df6d2f0eb2ac3a9a6ed9c54a772"
-          test "$(git rev-parse HEAD^{tree})" = "f59f336cf7d1a0fcad8fcb34156bac7906561257"
+          test "$(git rev-parse HEAD)" = "22b6437d353abcaee4398b5507714ff4d2894140"
+          test "$(git rev-parse HEAD^{tree})" = "2f7b360023f0fbd82741cffa18cb1c466ac9b"
           test -z "$(git status --porcelain)"
           node scripts/update-shell-integrity.cjs --check
           node --test tests/*.test.cjs
@@ -48,6 +48,14 @@ jobs:
           set -euo pipefail
           npm install --prefix "$RUNNER_TEMP/editor-browser" --no-audit --no-fund playwright@1.56.1
           "$RUNNER_TEMP/editor-browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Category control regression
+        if: success() || failure()
+        working-directory: candidate
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/editor-browser/node_modules/playwright"
+          node tests/decklist-jump-rail.browser.cjs
       - name: Exact quick-add and Settings journey
         working-directory: candidate
         env:
@@ -64,14 +72,6 @@ jobs:
           set -euo pipefail
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/editor-browser/node_modules/playwright"
           node tests/deck-adder.browser.cjs
-      - name: Category control regression
-        if: success() || failure()
-        working-directory: candidate
-        env:
-          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-        run: |
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/editor-browser/node_modules/playwright"
-          node tests/decklist-jump-rail.browser.cjs
       - name: Decklist stats regression
         if: success() || failure()
         working-directory: candidate
@@ -87,11 +87,11 @@ jobs:
           test "$(git -C baseline rev-parse HEAD)" = "b3ae5e9b597e459aff955ca5c9db7028f6ffce87"
           test "$(git -C rollback-proof rev-parse HEAD)" = "ce0d383e980c7600fb2a55a26e2f55676bbd615e"
           python3 rollback-proof/.github/release/artifact.py pack baseline "b3ae5e9b597e459aff955ca5c9db7028f6ffce87" "$RUNNER_TEMP/ec-prior-package" --role prior | tee "$RUNNER_TEMP/ec-prior-receipt.json"
-          python3 rollback-proof/.github/release/artifact.py pack candidate "bd5ac6f342977df6d2f0eb2ac3a9a6ed9c54a772" "$RUNNER_TEMP/ec-next-package" | tee "$RUNNER_TEMP/ec-next-receipt.json"
+          python3 rollback-proof/.github/release/artifact.py pack candidate "22b6437d353abcaee4398b5507714ff4d2894140" "$RUNNER_TEMP/ec-next-package" | tee "$RUNNER_TEMP/ec-next-receipt.json"
           prior_manifest=$(jq -er .manifest_sha256 "$RUNNER_TEMP/ec-prior-receipt.json")
           candidate_manifest=$(jq -er .manifest_sha256 "$RUNNER_TEMP/ec-next-receipt.json")
           python3 rollback-proof/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-prior-package" "b3ae5e9b597e459aff955ca5c9db7028f6ffce87" "$prior_manifest" "$RUNNER_TEMP/ec-prior" --role prior
-          python3 rollback-proof/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-next-package" "bd5ac6f342977df6d2f0eb2ac3a9a6ed9c54a772" "$candidate_manifest" "$RUNNER_TEMP/ec-next"
+          python3 rollback-proof/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-next-package" "22b6437d353abcaee4398b5507714ff4d2894140" "$candidate_manifest" "$RUNNER_TEMP/ec-next"
       - name: Reject corrupt candidate, promote verified artifact and restore exact prior
         if: success() || failure()
         env:
