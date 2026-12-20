@@ -7,26 +7,28 @@ permissions:
 jobs:
   focused:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         engine: [chromium, webkit]
+        suite: [library, search, decklist]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 9bb6e78af4012e9693410e2b201306a1b0a79f46
-          path: before
+          ref: dc8727b6771628f0240781c020c689414045a670
+          path: after
           persist-credentials: false
       - uses: actions/checkout@v4
+        if: matrix.suite == 'library'
         with:
-          ref: 84d98c0bf10fc1da5c2ef9a37e622c34a2cff67d
-          path: after
+          ref: e602c28ad18766607c8d8ac218ac9fb95e61efdf
+          path: before
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install pinned browsers
+      - name: Install pinned browser
         env:
           ENGINE: ${{ matrix.engine }}
         run: |
@@ -36,31 +38,34 @@ jobs:
         working-directory: after
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "84d98c0bf10fc1da5c2ef9a37e622c34a2cff67d"
-          test "$(git rev-parse HEAD^{tree})" = "2e36475203c50b8617e62ef0e357f65bf8d8b154"
+          test "$(git rev-parse HEAD)" = "dc8727b6771628f0240781c020c689414045a670"
+          test "$(git rev-parse HEAD^{tree})" = "f8970f8b3121d9cace68cc762e898884b1b8fdff"
           node scripts/update-shell-integrity.cjs --check
           node --test tests/legacy-design-ratchet.test.cjs
       - name: Before screenshots on exact prior product bytes
+        if: matrix.suite == 'library'
         working-directory: before
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "9bb6e78af4012e9693410e2b201306a1b0a79f46"
+          test "$(git rev-parse HEAD)" = "e602c28ad18766607c8d8ac218ac9fb95e61efdf"
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/library-proof/node_modules/playwright"
           mkdir -p "$RUNNER_TEMP/library-shots/before"
-          # Add screenshot-only instrumentation to the baseline test, not the baseline app.
+          # Use the same deterministic browser fixture and existing geometry tests,
+          # without requiring the new tonal assertions of the baseline product.
           node <<'NODE'
           const fs=require("node:fs"),p="tests/library-responsive.browser.cjs";
-          let src=fs.readFileSync(p,"utf8");
-          const anchor='  const defaultMode="gallery";';
-          if(!src.includes(anchor))throw Error("Baseline test anchor missing");
-          fs.writeFileSync(p,src.replace(anchor,'  await page.getByRole("button",{name:"New Deck",exact:true}).click();\n  await page.locator(".sheet.newdeck").waitFor();\n  await page.screenshot({path:process.env.EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN+"-new-deck.png",scale:"css"});\n  await page.getByRole("button",{name:"Close New Deck"}).click();\n  await page.locator(".sheet.newdeck").waitFor({state:"hidden"});\n'+anchor));
+          let src=fs.readFileSync("../after/"+p,"utf8");
+          const start=src.indexOf("  // Shared tonal chrome:"),end=src.indexOf('  const defaultMode="gallery";',start);
+          if(start<0||end<start)throw Error("Baseline screenshot instrumentation anchor missing");
+          fs.writeFileSync(p,src.slice(0,start)+'  await page.getByRole("button",{name:"New Deck",exact:true}).click();\n  await page.locator(".sheet.newdeck").waitFor();\n  await page.screenshot({path:process.env.EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN+"-new-deck.png",scale:"css"});\n  await page.getByRole("button",{name:"Close New Deck"}).click();\n  await page.locator(".sheet.newdeck").waitFor({state:"hidden"});\n'+src.slice(end));
           NODE
           for width in 320 390 768 1280; do
-            EVERCRAFT_QA_WIDTH="$width" EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN="$RUNNER_TEMP/library-shots/before/$width" node tests/library-responsive.browser.cjs
+            EVERCRAFT_QA_WIDTH="$width" EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN="$RUNNER_TEMP/library-shots/before/$width" timeout 110s node tests/library-responsive.browser.cjs
           done
       - name: Candidate responsive, interaction, and new sheet proof
+        if: matrix.suite == 'library'
         working-directory: after
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
@@ -69,13 +74,31 @@ jobs:
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/library-proof/node_modules/playwright"
           mkdir -p "$RUNNER_TEMP/library-shots/after"
           for width in 320 390 768 1280; do
-            EVERCRAFT_QA_WIDTH="$width" EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN="$RUNNER_TEMP/library-shots/after/$width" node tests/library-responsive.browser.cjs
+            EVERCRAFT_QA_WIDTH="$width" EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN="$RUNNER_TEMP/library-shots/after/$width" timeout 110s node tests/library-responsive.browser.cjs
           done
-          EVERCRAFT_QA_WIDTH=390 node tests/search-field-foundation.browser.cjs
-          EVERCRAFT_STABILITY_SHOTS="$RUNNER_TEMP/library-shots/after" node tests/decklist-search-stability.browser.cjs
+      - name: Shared search foundation
+        if: matrix.suite == 'search'
+        working-directory: after
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/library-proof/node_modules/playwright"
+          mkdir -p "$RUNNER_TEMP/library-shots"
+          EVERCRAFT_QA_WIDTH=390 EVERCRAFT_SEARCH_SCREEN="$RUNNER_TEMP/library-shots/search.png" timeout 150s node tests/search-field-foundation.browser.cjs
+      - name: Exact decklist search and protected cover treatment
+        if: matrix.suite == 'decklist'
+        working-directory: after
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/library-proof/node_modules/playwright"
+          mkdir -p "$RUNNER_TEMP/library-shots"
+          EVERCRAFT_STABILITY_SHOTS="$RUNNER_TEMP/library-shots" timeout 240s node tests/decklist-search-stability.browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: library-tonal-${{ matrix.engine }}
+          name: visual-${{ matrix.suite }}-${{ matrix.engine }}
           path: ${{ runner.temp }}/library-shots
           if-no-files-found: warn
