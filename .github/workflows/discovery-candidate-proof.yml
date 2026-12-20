@@ -74,7 +74,14 @@ jobs:
                   page.on("console", message => console.log(`browser-console[${message.type()}] ${message.text()}`));
                   page.on("pageerror", error => console.log(`browser-pageerror ${error.stack || error.message}`));
                   page.on("requestfailed", request => console.log(`browser-requestfailed ${request.url()} ${request.failure()?.errorText || ""}`));
-                  await page.goto(`https://joinevercraft.com/?release=cbdb047-${Date.now()}#/cards`, { waitUntil: "domcontentloaded", timeout: 30000 });
+                  const liveCards = `https://joinevercraft.com/?release=cbdb047-${Date.now()}#/cards`;
+                  await page.goto(liveCards, { waitUntil: "domcontentloaded", timeout: 30000 });
+                  const guest = page.getByRole("button", { name: "Continue as guest" });
+                  if(await guest.isVisible({ timeout: 8000 }).catch(() => false)){
+                    await guest.click();
+                    await page.waitForTimeout(500);
+                    await page.goto(liveCards, { waitUntil: "domcontentloaded", timeout: 30000 });
+                  }
                   await page.waitForTimeout(8000);
                   console.log("live-url", page.url());
                   console.log("live-shell", await page.locator('meta[name="evercraft-shell-version"]').getAttribute("content"));
