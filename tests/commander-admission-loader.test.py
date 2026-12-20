@@ -16,7 +16,9 @@ admission=importlib.util.module_from_spec(spec);spec.loader.exec_module(admissio
 pack=lambda value:json.dumps(value).encode()
 digest=lambda value:hashlib.sha256(value).hexdigest()
 PAGES="a"*40;HEAD="b"*40;HOSTED="c"*40;ORIGIN="d"*40
+LATEST="e"*40;LATEST_HEAD="f"*40;REPO=admission.REPO
 SHELL=b'<meta name="evercraft-shell-version" content="ec-test"><script>["app.js?v=5.0.release-'+b"a"*64+b'-diagnostics1"]</script>'
+NEXT_SHELL=SHELL.replace(b"ec-test",b"ec-next").replace(b"a"*64,b"e"*64)
 NAMES=("registry.json","comprehensive.json","comprehensive-status.json","format-observation.json","candidate-receipt.json","commander-observation.json","ban.html","brackets.html","format.html","restricted.html")
 REGISTRY=b"fixture"; CR=b"fixture"
 RECEIPT=pack({"kind":"candidate-not-admitted","registrySha256":digest(REGISTRY),"comprehensiveSha256":digest(CR)})
@@ -36,9 +38,33 @@ def web(url,_limit):
     if url.endswith("/commander-dec14-candidate-receipt.json"):return RECEIPT
     return SHELL
 def routes(data):
-    return {"actions/runs/123":pack({"id":123}),"actions/artifacts/124":pack({"size_in_bytes":len(data),"digest":"sha256:"+digest(data)}),
+    return {"git/ref/heads/main":pack({}),"actions/runs/123":pack({"id":123}),"actions/artifacts/124":pack({"size_in_bytes":len(data),"digest":"sha256:"+digest(data)}),
             "actions/artifacts/124/zip":data,"pulls/1":pack({"merged":True,"merge_commit_sha":PAGES,"head":{"sha":HEAD}}),
             "commits/"+HEAD+"/status":pack({"statuses":[{"context":"evercraft/release-gate","state":"success","target_url":"https://github.com/repo/actions/runs/100"}]})}
+
+def successor_routes(record,api):
+    base={"ref":"main","repo":{"full_name":REPO}}
+    head={"sha":LATEST_HEAD,"repo":{"full_name":REPO}}
+    pr={"number":2,"merged":True,"merged_at":"2026-12-20T02:00:00Z",
+        "merge_commit_sha":LATEST,"base":base,"head":head}
+    def status(context,runid):
+        return pack({"statuses":[{"context":context,"state":"success",
+            "target_url":f"https://github.com/{REPO}/actions/runs/{runid}"}]})
+    def run(runid,path,event,sha):
+        return pack({"id":runid,"path":".github/workflows/"+path,"event":event,"head_branch":"main",
+            "head_sha":sha,"repository":{"full_name":REPO},"head_repository":{"full_name":REPO},
+            "status":"completed","conclusion":"success","updated_at":"2026-12-20T02:05:00Z"})
+    api.update({"git/ref/heads/main":pack({"ref":"refs/heads/main","object":{"sha":LATEST}}),
+        "commits/"+LATEST+"/pulls":pack([pr]),"pulls/2":pack(pr),
+        "commits/"+LATEST_HEAD+"/status":status("evercraft/release-gate",200),
+        "commits/"+LATEST+"/status":status("evercraft/production-verify",201),
+        "actions/runs/200":run(200,"release-gate.yml","workflow_run",PAGES),
+        "actions/runs/201":run(201,"release-verify.yml","push",LATEST)})
+
+def successor_web(url,limit):
+    if url=="https://joinevercraft.com/" or (LATEST in url and url.endswith("/index.html")):
+        return NEXT_SHELL
+    return web(url,limit)
 
 class AdmissionLoader(unittest.TestCase):
     def exercise(self,*,extra=False,alter=None,serve=web):
@@ -51,8 +77,16 @@ class AdmissionLoader(unittest.TestCase):
             with patch.object(admission,"gh",side_effect=lambda path:api[path]),patch.object(admission,"web",side_effect=serve):
                 admission.load(m,root/"metadata",root/"archive")
             self.assertEqual((root/"archive/candidate-receipt.json").read_bytes(),RECEIPT)
+            return json.loads((root/"metadata/consumers.json").read_text())
     def test_exact_archive_and_live_identity(self):
-        self.exercise()
+        self.assertEqual(self.exercise(),consumers())
+    def test_current_compatible_successor(self):
+        receipt=self.exercise(alter=successor_routes,serve=successor_web)
+        self.assertEqual(receipt["hosted"],consumers()["hosted"])
+        self.assertEqual(receipt["pages"],{"revision":LATEST,"testedHead":LATEST_HEAD,"pullRequest":2,
+             "compatibilityRunId":"200","productionVerificationRunId":"201","outcome":"verified",
+             "compatiblePolicySha256":digest(REGISTRY),"comprehensiveArtifactSha256":digest(CR),
+             "verifiedAt":"2026-12-20T02:05:00.000Z"})
     def test_reject_bad_archive_and_live_receipt(self):
         cases=[{"extra":True},{"alter":lambda m,r:m.update(artifactSha256="0"*64)},
                {"alter":lambda m,r:m.update(candidateReceiptSha256="0"*64)},
@@ -64,6 +98,46 @@ class AdmissionLoader(unittest.TestCase):
                {"serve":lambda url,limit:SHELL.replace(b"ec-test",b"wrong") if url=="https://joinevercraft.com/" else web(url,limit)}]
         for case in cases:
             with self.subTest(case=case),self.assertRaises(ValueError):self.exercise(**case)
+    def test_successor_requires_all_protected_evidence(self):
+        def altered(path,transform):
+            def configure(record,api):
+                successor_routes(record,api)
+                api[path]=pack(transform(json.loads(api[path])))
+            return configure
+        def updated(**fields):
+            return lambda row:{**row,**fields}
+        cases=[
+            altered("pulls/1",updated(merged=False)),
+            altered("commits/"+LATEST+"/pulls",lambda rows:rows+rows),
+            altered("pulls/2",updated(head={"sha":LATEST_HEAD,"repo":{"full_name":"wrong/repo"}})),
+            altered("commits/"+LATEST_HEAD+"/status",updated(statuses=[])),
+            altered("commits/"+LATEST+"/status",updated(statuses=[])),
+            altered("actions/runs/200",updated(conclusion="failure")),
+            altered("actions/runs/200",updated(repository={"full_name":"wrong/repo"})),
+            altered("actions/runs/200",updated(path=".github/workflows/other.yml")),
+            altered("actions/runs/201",updated(head_sha=PAGES)),
+            altered("actions/runs/201",updated(event="pull_request")),
+            altered("actions/runs/201",updated(conclusion="cancelled")),
+        ]
+        for configure in cases:
+            with self.subTest(configure=configure),self.assertRaises(ValueError):
+                self.exercise(alter=configure,serve=successor_web)
+        for url_suffix in (LATEST+"/index.html",LATEST_HEAD+"/tests/fixtures/commander-dec14-policy.json",
+                           LATEST+"/tests/fixtures/commander-dec14-candidate-receipt.json","/api/version"):
+            with self.subTest(url_suffix=url_suffix),self.assertRaises(ValueError):
+                self.exercise(alter=successor_routes,serve=lambda url,limit:
+                   (pack({"commit":ORIGIN}) if url_suffix=="/api/version" else SHELL if url_suffix.endswith("index.html") else b"bad fixture")
+                   if url.endswith(url_suffix) else successor_web(url,limit))
+        calls=0
+        def raced(url,limit):
+            nonlocal calls
+            if url=="https://joinevercraft.com/":
+                calls+=1
+                if calls>1:return SHELL
+            return successor_web(url,limit)
+        with self.assertRaisesRegex(ValueError,"changed during compatibility verification"):
+            self.exercise(alter=successor_routes,serve=raced)
+
     def test_renewal_uses_prior_immutable_seal_and_existing_receipts(self):
         prior={"proof":{"producerRunId":"123","consumers":consumers()},"status":{"commander":{"artifactSha256":digest(REGISTRY)},"comprehensive":{"artifactSha256":digest(CR)}}}
         raw=pack(prior)
@@ -79,4 +153,18 @@ class AdmissionLoader(unittest.TestCase):
                     else:
                         admission.load_renewal(ORIGIN,root,root/"meta",root/"missing.json")
                         self.assertEqual(json.loads((root/"meta/consumers.json").read_text()),consumers())
+    def test_renewal_verifies_compatible_pages_successor(self):
+        prior={"proof":{"producerRunId":"123","consumers":consumers()},"status":{"commander":{"artifactSha256":digest(REGISTRY)},"comprehensive":{"artifactSha256":digest(CR)}}}
+        raw=pack(prior)
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/"seal.json").write_bytes(raw)
+            api=routes(archive());successor_routes(None,api)
+            api.update({"git/ref/heads/rules-data":pack({"object":{"sha":ORIGIN}}),
+                "commits?sha="+ORIGIN+"&path=commander%2Fseal.json&per_page=1":pack([{"sha":ORIGIN}]),
+                "contents/commander/seal.json?ref="+ORIGIN:pack({"encoding":"base64","content":base64.b64encode(raw).decode()})})
+            with patch.object(admission,"gh",side_effect=lambda path:api[path]),patch.object(admission,"web",side_effect=successor_web):
+                admission.load_renewal(ORIGIN,root,root/"meta",root/"missing.json")
+            renewed=json.loads((root/"meta/consumers.json").read_text())
+            self.assertEqual(renewed["pages"]["revision"],LATEST)
+            self.assertEqual(renewed["hosted"],consumers()["hosted"])
 if __name__=="__main__":unittest.main()
