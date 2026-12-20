@@ -9,7 +9,7 @@ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="488" height="680" view
  const host=await serveHomeScreen(()=>process.cwd());
  const browser=await(web?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"],ignoreDefaultArgs:["--disable-dev-shm-usage"]}));
  try{
-  for(const width of [320,390,768,1280]){
+  for(const width of process.env.EVERCRAFT_QA_WIDTH?[Number(process.env.EVERCRAFT_QA_WIDTH)]:[320,390,768,1280]){
    const ctx=await browser.newContext({...devices[width>=768?(web?"Desktop Safari":"Desktop Chrome"):(web?"iPhone 13":"Pixel 7")],viewport:{width,height:842},deviceScaleFactor:1,serviceWorkers:"block",reducedMotion:"reduce"});
    try{
     const exact=require("./fixtures/viewer-printings.json").find(item=>item.name==="Sol Ring");
@@ -40,6 +40,7 @@ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="488" height="680" view
     const p=await ctx.newPage();p.setDefaultTimeout(13000);
     await p.goto(host.base+"#/list/gisa");
     await p.locator("#listmain").waitFor();
+    const originalGisa=await p.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa);
     await p.evaluate(exact=>{
       const s=JSON.parse(localStorage.ec5);
       // Ensure the fixture is persisted by app state first, not a live deck.
@@ -154,16 +155,19 @@ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="488" height="680" view
     const edge=[...homePicture.data.subarray((2*homePicture.width+Math.floor(homePicture.width/2))*4,(2*homePicture.width+Math.floor(homePicture.width/2))*4+3)];
     assert(edge.every(value=>value>215),"Home atypical card retains the original top border");
     if(process.env.EVERCRAFT_GRID_SHOTS)await home.screenshot({path:path.join(process.env.EVERCRAFT_GRID_SHOTS,(web?"webkit":"chromium")+"-home-"+width+".png")});
-    await p.evaluate(()=>{
+    await p.evaluate(deck=>{
       const state=JSON.parse(localStorage.ec5);
-      state.decks.gisa.kind="personal";
+      // The selected-printing test added a second Sol Ring to exercise the
+      // quantity badge. Restore the original legal 100-card test deck before
+      // expecting the real analysis action to be available.
+      state.decks.gisa={...deck,kind:"personal"};
       localStorage.ec5=JSON.stringify(state);
-    });
+    },originalGisa);
     // Analysis is computed through the normal UI. Do not seed accepted role
     // evidence or synthesize a recommendation just to populate the screen.
     await p.goto(host.base+"#/analysis/gisa");
     await p.reload();
-    await p.getByRole("button",{name:"Analyze deck",exact:true}).click();
+    await p.getByRole("button",{name:"Analyze deck",exact:true}).or(p.getByRole("button",{name:"Analyze again",exact:true})).click();
     await p.getByRole("status").filter({hasText:"Analysis ready"}).first().waitFor({timeout:45000});
     await p.locator("#analysis-plan .analysis-metrics").first().getByRole("button",{name:/Card draw/}).click();
     const sheet=p.getByRole("dialog",{name:"Card draw",exact:true});
@@ -173,6 +177,15 @@ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="488" height="680" view
     await grid(analysis,":scope>li","button>img",{minimum:2,columns:acols,label:"Analysis role cards"});
     if(process.env.EVERCRAFT_GRID_SHOTS)await sheet.screenshot({path:path.join(process.env.EVERCRAFT_GRID_SHOTS,(web?"webkit":"chromium")+"-analysis-"+width+".png")});
     await sheet.getByRole("button",{name:"Close breakdown"}).click();
+    // Current genuine analysis may generate fits on Home based on available
+    // confirmed releases; use actual fit markup, not a fabricated match.
+    await p.goto(host.base+"#/home");
+    const fits=p.locator(".home-fit-grid");
+    if(await fits.count()){
+      const fcols=await fits.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length);
+      await grid(fits,":scope>li",".home-fit-card>img",{minimum:2,columns:fcols,label:"Home recommended cards"});
+      if(process.env.EVERCRAFT_GRID_SHOTS)await fits.screenshot({path:path.join(process.env.EVERCRAFT_GRID_SHOTS,(web?"webkit":"chromium")+"-recommendations-"+width+".png")});
+    }else console.log("Home recommendations: current fixture produced no multi-card fit shelf; no grid acceptance claimed");
     console.log((web?"WebKit":"Chromium")+" "+width+"px: exact source border pixels, fixed loading frame, identical Decklist+Adder dimensions, equal archive peers and intact Home/Analysis cards PASS");
    }finally{await ctx.close();}
   }
