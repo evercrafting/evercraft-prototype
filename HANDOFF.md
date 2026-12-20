@@ -1,8 +1,14 @@
-## EverCraft 2.0 Social — live exact username discovery (candidate)
+## EverCraft 2.0 Social — live exact username discovery (#686 candidate)
 
-- Independent slice from current Home/Library/Status shell: debounced verified exact username matching while typing, explicit QR/code/link lookup, abort and stale-generation protection, no duplicate submit, no automatic friend request. The current protected contract does not provide privacy-reviewed prefix discovery. Preserve existing request and status behavior; no Worker, schema or feature-gate change.
-- Existing conversation hub and voice work remains in #386; carry this discovery change into that candidate when reconciling active entry modules. Shared pins/text edits remain paired with the existing guarded service candidate; do not enable without protected paired acceptance.
-- Focused Node checks and shell integrity pass. Browser fixture extends existing mobile test with incomplete/code suppression, late response, clear and duplicate-submit cases. Local Chromium unavailable (missing executable); hosted mobile journey and exact protected/live verification are pending. No physical or authenticated acceptance claimed.
+- Independent slice from current Home/Library/Status/New Releases shell: debounced verified exact username matching while typing, explicit QR/code/link lookup, abort and stale-generation protection, no duplicate submit, no automatic friend request. The current protected contract does not provide privacy-reviewed prefix discovery. Preserve existing request and status behavior; no Worker, schema or feature-gate change.
+- Existing conversation hub and voice work remain in #386; carry discovery and the current released presence into that candidate. Shared pins/text edits remain paired with the existing guarded service candidate; do not enable without protected paired acceptance.
+- Prior exact #685-based candidate: 24/24 local and hosted mobile username onboarding 50596560061 PASS both iPhone 13 and Pixel 7 Chromium profiles. Reconciled #687 shared shell retains the new New Releases code and needs exact-candidate checks. No physical or authenticated acceptance claimed.
+
+## EverCraft 2.0 — New Releases (#687, candidate)
+
+- Home #685 is LIVE 1fba452a1, protected gate 50596063663, production verification 50596232318, exact both-origin ordinary mobile/installed-style synthetic browser proof 50596404766. Previous gate fixture and #683 concurrency conflicts were resolved without overwriting the editor.
+- New Releases: original Voyager/verified official expansion artwork and required attribution, compact controls, responsive grid 2/3/4/5 columns, desktop art/info workspace. Existing reminders, dates, preview viewer and filtering behavior retained. Exact app/CSS candidate visual/functional matrix 50596387308 passed both engines, all 10 responsive profiles, progressive unique 18→36→54 rows and List persistence. No production data writes. Protected gate, exact normal live verification remain.
+- Next: canonical Cards and Commander Discovery, refine existing Explore shortcut menu/Forge, Deck Overview, Decklist cross-surface consistency and visual Analysis/Upgrades, without overlapping other assigned workers. Real signed-in physical use remains distinct from synthetic browser checks.
 
 ## EverCraft 2.0 — Home workspace (#685, candidate)
  
