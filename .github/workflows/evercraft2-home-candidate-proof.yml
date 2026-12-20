@@ -1,0 +1,60 @@
+# Proof-only branch. Read-only, no release credentials or production access.
+name: EverCraft 2.0 Home visual candidate proof
+on:
+  push:
+    branches: [pipeline/evercraft2-home-proof-478dd362]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 34b8c798ea8603bd52d97a1c0749d18fdf0a4f04
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "34b8c798ea8603bd52d97a1c0749d18fdf0a4f04"
+          test "$(git rev-parse HEAD^{tree})" = "0600ce417ec45c263de944ecd2413463febc881a"
+          test -z "$(git status --porcelain)"
+          node scripts/update-shell-integrity.cjs --check
+          node --test tests/adaptive-greeting.test.cjs tests/shell-assets.test.cjs tests/deck-library-navigation.test.cjs
+      - name: Install pinned browser
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ec2-browser" --no-audit --no-fund playwright@1.56.1 pngjs@7.0.0
+          "$RUNNER_TEMP/ec2-browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Home responsive and original cinematic interaction
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/ec2-browser/node_modules/playwright"
+          export EVERCRAFT_PNGJS="$RUNNER_TEMP/ec2-browser/node_modules/pngjs"
+          mkdir -p "$RUNNER_TEMP/ec2-shots"
+          for width in 320 390 820 1280; do
+            EVERCRAFT_QA_WIDTH="$width" EVERCRAFT_HOME_RESPONSIVE_SCREEN="$RUNNER_TEMP/ec2-shots/${EVERCRAFT_QA_ENGINE}-$width.png" node tests/home-responsive.browser.cjs
+          done
+          EVERCRAFT_QA_WIDTH=390 EVERCRAFT_NAV_INSTALLED=1 EVERCRAFT_HOME_RESPONSIVE_SCREEN="$RUNNER_TEMP/ec2-shots/${EVERCRAFT_QA_ENGINE}-installed.png" node tests/home-responsive.browser.cjs
+          node tests/home-cinematic.browser.cjs
+          ENGINE="$EVERCRAFT_QA_ENGINE" EVERCRAFT_ARTWORK_WIDTHS=390 node tests/approved-primary-artwork.browser.cjs
+          node tests/route-visits.browser.cjs
+          test -z "$(git status --porcelain)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evercraft2-home-${{ matrix.engine }}-screens
+          path: ${{ runner.temp }}/ec2-shots
+          if-no-files-found: ignore
+          retention-days: 3
