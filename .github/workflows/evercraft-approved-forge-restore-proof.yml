@@ -1,0 +1,78 @@
+# Read-only approved reference, currently published source, and restoration candidate.
+name: EverCraft approved Forge Explore restoration proof
+on:
+  push:
+    branches: [pipeline/evercraft-approved-forge-restore-0ecb14b6]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 0ecb14b6ecdb35c3e5cb3949feb26ac082737ace
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 3ee00823df52ee2fcb853f3b9996d7b3950f8b34
+          path: approved
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 80036a5fd55fa8c0895420b1fab2023bd367ccec
+          path: before
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify source snapshots
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD^{tree})" = "853ed1963093a1016b1a798473c81e85dbb94139"
+          test "$(git -C approved rev-parse HEAD)" = "3ee00823df52ee2fcb853f3b9996d7b3950f8b34"
+          test "$(git -C before rev-parse HEAD)" = "80036a5fd55fa8c0895420b1fab2023bd367ccec"
+          cd candidate
+          node scripts/update-shell-integrity.cjs --check
+          node --check tests/forge-responsive.browser.cjs
+      - name: Install pinned browser
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund playwright@1.56.1 pngjs@7.0.0
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Compare approved original, deployed restyle, restoration candidate
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/browser/node_modules/playwright"
+          out="$RUNNER_TEMP/restore"; mkdir -p "$out"/{approved,before,candidate}
+          cp candidate/tests/forge-responsive.browser.cjs approved/tests/
+          cp candidate/tests/forge-responsive.browser.cjs before/tests/
+          for profile in 320 390 820 1280 installed; do
+            export EVERCRAFT_NAV_INSTALLED=0 EVERCRAFT_QA_WIDTH="$profile"
+            if [ "$profile" = installed ]; then export EVERCRAFT_NAV_INSTALLED=1 EVERCRAFT_QA_WIDTH=390; fi
+            for variant in approved before candidate; do
+              export EVERCRAFT_FORGE_SCREEN="$out/$variant/$profile"
+              export EVERCRAFT_FORGE_RECORD="$out/$variant/$profile.json"
+              unset EVERCRAFT_FORGE_REFERENCE
+              if [ "$variant" = candidate ]; then export EVERCRAFT_FORGE_REFERENCE="$out/approved/$profile.json"; fi
+              (cd "$variant" && node tests/forge-responsive.browser.cjs)
+            done
+          done
+          (cd candidate && ENGINE="$EVERCRAFT_QA_ENGINE" node tests/explore-navigation.browser.cjs)
+          test -z "$(git -C candidate status --porcelain)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: approved-forge-restore-${{ matrix.engine }}
+          path: ${{ runner.temp }}/restore
+          if-no-files-found: ignore
+          retention-days: 3
