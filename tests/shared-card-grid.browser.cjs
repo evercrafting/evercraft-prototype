@@ -53,7 +53,7 @@ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="488" height="680" view
     const list=main.locator("#g-sol-ring").locator("xpath=..");
     const art=p.locator('#g-sol-ring img.cardimg');
     await art.waitFor();
-    async function grid(panel,child,frame,{minimum=4}={}){
+    async function grid(panel,child,frame,{minimum=4,columns=3,adaptive=false}={}){
       const g=await panel.evaluate((root,{child,frame})=>{
         const rows=[...root.querySelectorAll(child)].slice(0,9);
         const css=getComputedStyle(root);
@@ -66,13 +66,13 @@ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="488" height="680" view
               radius:node&&getComputedStyle(node).borderRadius};})
         };
       },{child,frame});
-      assert.equal(g.cols,3);assert.equal(g.gap[0],g.gap[1]);
+      assert.equal(g.cols,columns);if(adaptive)assert.deepEqual(g.gap,[12,16]);else assert.equal(g.gap[0],g.gap[1]);
       assert(g.frames.length>=minimum,JSON.stringify(g));
       const [first]=g.frames;
       assert(g.frames.every(f=>f.rect&&Math.abs(f.rect.w-first.rect.w)<.8&&Math.abs(f.rect.h-first.rect.h)<.8),JSON.stringify(g));
       assert(g.frames.every(f=>f.rect&&Math.abs(f.rect.w/f.rect.h-146/204)<.012&&f.radius==="8px"&&(f.fit==="contain"||f.fit==null)));
       if(g.frames[1])assert(Math.abs(g.frames[1].rect.x-first.rect.x-first.rect.w-g.gap[0])<1,"card frames align horizontally");
-      if(g.children[3])assert(Math.abs(g.children[3].y-g.children[0].y-g.children[0].h-g.gap[1])<1,"row gap is measured between equal card containers");
+      if(g.children[columns])assert(Math.abs(g.children[columns].y-g.children[0].y-g.children[0].h-g.gap[1])<1,"row gap is measured between equal card containers");
       return g;
     }
     const deckGrid=await grid(list,":scope>.gc",".open");
@@ -106,9 +106,14 @@ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="488" height="680" view
     await p.getByRole("tab",{name:"Upcoming Cards"}).tap();
     const directory=p.locator('.directory-grid[data-release-group="directory"]').first();
     await directory.waitFor();
-    const dirGrid=await grid(directory,":scope>li",".directory-card-art");
-    assert.equal(deckGrid.gap[0],addGrid.gap[0]);assert.equal(dirGrid.gap[0],addGrid.gap[0]);
-    for(const other of [addGrid,dirGrid]){
+    // #689 intentionally uses four/five columns and wider gutters on tablets/desktop.
+    // Preserve equal card slots within that grid, while only comparing cross-surface
+    // widths when it shares the three-column mobile layout with the editor.
+    const adaptive=width>=650;
+    const dirGrid=await grid(directory,":scope>li",".directory-card-art",{columns:width>=1000?5:adaptive?4:3,adaptive});
+    assert.equal(deckGrid.gap[0],addGrid.gap[0]);
+    if(!adaptive)assert.equal(dirGrid.gap[0],addGrid.gap[0]);
+    for(const other of adaptive?[addGrid]:[addGrid,dirGrid]){
       const a=deckGrid.frames[0].rect,b=other.frames[0].rect;
       assert(Math.abs(a.w-b.w)<1.2&&Math.abs(a.x-b.x)<1.2,
         "shared card width and outer gutter: "+JSON.stringify([width,a,b]));
