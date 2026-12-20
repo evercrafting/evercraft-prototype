@@ -16,12 +16,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: b7f2e7ac87eafd39eb75838de4845f1a95991899
+          ref: 4bb70a4a7d0af510cfd4984fdda8bd6edba189ac
           path: candidate
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 7705075bbcbd93eae79ac09aab4097c8a7c476e4
+          ref: b3ae5e9b597e459aff955ca5c9db7028f6ffce87
           path: baseline
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -36,8 +36,8 @@ jobs:
         working-directory: candidate
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "b7f2e7ac87eafd39eb75838de4845f1a95991899"
-          test "$(git rev-parse HEAD^{tree})" = "3b08090651a7ef783bcb5d2c2751e04e64f9671a"
+          test "$(git rev-parse HEAD)" = "4bb70a4a7d0af510cfd4984fdda8bd6edba189ac"
+          test "$(git rev-parse HEAD^{tree})" = "4818a43379bb8b458fcc24f9332f7c7d01ab61db"
           test -z "$(git status --porcelain)"
           node scripts/update-shell-integrity.cjs --check
           node --test tests/*.test.cjs
@@ -64,20 +64,34 @@ jobs:
           set -euo pipefail
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/editor-browser/node_modules/playwright"
           node tests/deck-adder.browser.cjs
+      - name: Category control regression
+        if: success() || failure()
+        working-directory: candidate
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/editor-browser/node_modules/playwright"
           node tests/decklist-jump-rail.browser.cjs
+      - name: Decklist stats regression
+        if: success() || failure()
+        working-directory: candidate
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/editor-browser/node_modules/playwright"
           node tests/decklist-header-stats.browser.cjs
       - name: Package and verify exact immutable prior and candidate
         if: success() || failure()
         run: |
           set -euo pipefail
-          test "$(git -C baseline rev-parse HEAD)" = "7705075bbcbd93eae79ac09aab4097c8a7c476e4"
+          test "$(git -C baseline rev-parse HEAD)" = "b3ae5e9b597e459aff955ca5c9db7028f6ffce87"
           test "$(git -C rollback-proof rev-parse HEAD)" = "ce0d383e980c7600fb2a55a26e2f55676bbd615e"
-          python3 rollback-proof/.github/release/artifact.py pack baseline "7705075bbcbd93eae79ac09aab4097c8a7c476e4" "$RUNNER_TEMP/ec-prior-package" --role prior | tee "$RUNNER_TEMP/ec-prior-receipt.json"
-          python3 rollback-proof/.github/release/artifact.py pack candidate "b7f2e7ac87eafd39eb75838de4845f1a95991899" "$RUNNER_TEMP/ec-next-package" | tee "$RUNNER_TEMP/ec-next-receipt.json"
+          python3 rollback-proof/.github/release/artifact.py pack baseline "b3ae5e9b597e459aff955ca5c9db7028f6ffce87" "$RUNNER_TEMP/ec-prior-package" --role prior | tee "$RUNNER_TEMP/ec-prior-receipt.json"
+          python3 rollback-proof/.github/release/artifact.py pack candidate "4bb70a4a7d0af510cfd4984fdda8bd6edba189ac" "$RUNNER_TEMP/ec-next-package" | tee "$RUNNER_TEMP/ec-next-receipt.json"
           prior_manifest=$(jq -er .manifest_sha256 "$RUNNER_TEMP/ec-prior-receipt.json")
           candidate_manifest=$(jq -er .manifest_sha256 "$RUNNER_TEMP/ec-next-receipt.json")
-          python3 rollback-proof/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-prior-package" "7705075bbcbd93eae79ac09aab4097c8a7c476e4" "$prior_manifest" "$RUNNER_TEMP/ec-prior" --role prior
-          python3 rollback-proof/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-next-package" "b7f2e7ac87eafd39eb75838de4845f1a95991899" "$candidate_manifest" "$RUNNER_TEMP/ec-next"
+          python3 rollback-proof/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-prior-package" "b3ae5e9b597e459aff955ca5c9db7028f6ffce87" "$prior_manifest" "$RUNNER_TEMP/ec-prior" --role prior
+          python3 rollback-proof/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-next-package" "4bb70a4a7d0af510cfd4984fdda8bd6edba189ac" "$candidate_manifest" "$RUNNER_TEMP/ec-next"
       - name: Reject corrupt candidate, promote verified artifact and restore exact prior
         if: success() || failure()
         env:
