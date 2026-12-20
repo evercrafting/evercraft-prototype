@@ -1,5 +1,5 @@
-# Read-only geometry baseline on the exact released shell. Do not merge this QA branch.
-name: Shared card geometry current-release audit
+# Read-only exact-candidate browser proof. Do not merge this QA branch.
+name: Shared card frame parity candidate
 on:
   push:
     branches: [qa/editor-quick-add-proof]
@@ -8,7 +8,7 @@ permissions:
 jobs:
   geometry:
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -16,12 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          path: qa
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: ec02209180d6e4a4330c64f681bdd19ff5b9ee56
-          path: product
+          ref: 464264f7c22051e30ce9aaee63575d3dc0923b2b
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -32,54 +27,22 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/card-audit" --no-audit --no-fund playwright@1.56.1 pngjs@7.0.0
           "$RUNNER_TEMP/card-audit/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-      - name: Exact current-base grid, print, preview and discovery geometry
-        working-directory: product
+      - name: Exact candidate grid and complete-card geometry
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "ec02209180d6e4a4330c64f681bdd19ff5b9ee56"
-          test "$(git rev-parse HEAD^{tree})" = "fd7e903248e6e222f68cffa82d6cc26388fc2b9b"
+          test "$(git rev-parse HEAD)" = "464264f7c22051e30ce9aaee63575d3dc0923b2b"
+          test "$(git rev-parse HEAD^{tree})" = "001ae99531e558de479fa1b52823e63233466250"
           node scripts/update-shell-integrity.cjs --check
-          cp ../qa/qa/shared-card-grid-audit.cjs tests/shared-card-grid-audit.browser.cjs
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/card-audit/node_modules/playwright"
           export EVERCRAFT_PNGJS="$RUNNER_TEMP/card-audit/node_modules/pngjs"
           export EVERCRAFT_GRID_SHOTS="$RUNNER_TEMP/grid-captures"
-          export EC_PRINT_TILE_SHOTS="$EVERCRAFT_GRID_SHOTS"
-          export EC_PREVIEW_SURFACE_SHOTS="$EVERCRAFT_GRID_SHOTS"
-          export EVERCRAFT_COMMANDER_SHOTS="$EVERCRAFT_GRID_SHOTS"
           mkdir -p "$EVERCRAFT_GRID_SHOTS"
-          status=0
-          run() { echo "::group::$*"; "$@" || status=1; echo "::endgroup::"; }
-          run timeout 180 node tests/shared-card-grid-audit.browser.cjs
-          run timeout 180 node tests/new-printing-tile-audit.browser.cjs
-          run timeout 120 node tests/preview-grid-surface.browser.cjs
-          run timeout 180 node tests/printing-picker-layout.browser.cjs
-          run timeout 180 node tests/commander-discovery.browser.cjs
-          for width in 320 390 768 1280; do
-            run timeout 120 env EVERCRAFT_QA_WIDTH="$width" EVERCRAFT_DIRECTORY_VARIANT=editorial EVERCRAFT_NAV_INSTALLED=1 node tests/directory-responsive.browser.cjs
-          done
-          run timeout 120 env EVERCRAFT_UPGRADES_EXPECT_MISSING=1 node tests/upgrades-workspace.browser.cjs
-          exit "$status"
+          node tests/shared-card-grid.browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: card-grid-audit-${{ matrix.engine }}
+          name: card-frame-parity-${{ matrix.engine }}
           path: ${{ runner.temp }}/grid-captures
           if-no-files-found: warn
-  analysis:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 9
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ec02209180d6e4a4330c64f681bdd19ff5b9ee56
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: |
-          npm install --prefix "$RUNNER_TEMP/card-audit" --no-audit --no-fund playwright@1.56.1
-          "$RUNNER_TEMP/card-audit/node_modules/.bin/playwright" install --with-deps chromium webkit
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/card-audit/node_modules/playwright"
-          node tests/analysis-composition-polish.browser.cjs
