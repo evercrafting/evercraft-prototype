@@ -1,0 +1,33 @@
+name: Home greeting exact browser proof
+on:
+  push:
+    branches: [qa/home-natural-greetings-d81e98a0]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d81e98a0b56f4e561002b1f9588d26d9f1b9c494
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          test "$(git rev-parse HEAD)" = "d81e98a0b56f4e561002b1f9588d26d9f1b9c494"
+          node scripts/update-shell-integrity.cjs --check
+          npm install --prefix "$RUNNER_TEMP/greeting-browser" --no-audit --no-fund playwright@1.56.1
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/greeting-browser/node_modules/playwright"
+          if [ "${{ matrix.engine }}" = chromium ]; then
+            export EVERCRAFT_QA_CHROMIUM="$(command -v google-chrome)"
+          else
+            "$RUNNER_TEMP/greeting-browser/node_modules/.bin/playwright" install --with-deps webkit
+          fi
+          EVERCRAFT_QA_ENGINE=${{ matrix.engine }} node tests/adaptive-greeting.browser.cjs
