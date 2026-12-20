@@ -22,7 +22,7 @@ function exactRow(row,verified){
     row.finish!==null&&verified.finish!==row.finish)throw Error('Exact card printing unavailable');
   return verified.slug;
 }
-export function createShellLibrary({lifecycle,resolveRow,resolveCard,newId=()=>crypto.randomUUID()}){
+export function createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck,newId=()=>crypto.randomUUID()}){
   const handles=new WeakMap();
   function capture(){const s=lifecycle.currentScope();if(!s)throw error();return {...s};}
   function fence(s){if(!same(s,lifecycle.currentScope()))throw error();}
@@ -92,8 +92,11 @@ export function createShellLibrary({lifecycle,resolveRow,resolveCard,newId=()=>c
   function save(handle,deck,{pinned}={}){
     return commit(handle,async data=>{
       if(deck?.id!==data.deckId)throw Error('Account deck identity changed');
-      const content=contentFromNativeDeck({deckId:data.deckId,deck:copy(deck),
-        priorContent:data.content,resolveCard,pinned});
+      const draft=copy(deck);
+      const resolver=prepareDeck?await prepareDeck(draft):resolveCard;
+      fence(data.scope);
+      const content=contentFromNativeDeck({deckId:data.deckId,deck:draft,
+        priorContent:data.content,resolveCard:resolver,pinned});
       fence(data.scope);
       return lifecycle.save(data.deckId,data.revision,content,{expectedContent:data.content});
     });
@@ -118,12 +121,12 @@ export function createShellLibrary({lifecycle,resolveRow,resolveCard,newId=()=>c
 // explicit protected integration enablement. No live shell is enabled here;
 // the default does not open an account database or register event listeners.
 export async function openInstalledShellLibrary({enabled=false,account,client,window,document,
-  indexedDB,resolveRow,resolveCard,notify=()=>{},newId=()=>crypto.randomUUID()}){
+  indexedDB,resolveRow,resolveCard,prepareDeck,notify=()=>{},newId=()=>crypto.randomUUID()}){
   if(enabled!==true)return null;
   const storage=await openAccountOutbox(indexedDB);
   const lifecycle=createAccountSyncLifecycle({enabled:true,account,client,storage,notify,newId});
   try{
-    const shell=createShellLibrary({lifecycle,resolveRow,resolveCard,newId});
+    const shell=createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck,newId});
     const unbind=bindAccountSyncLifecycle({window,document,lifecycle});
     return {shell,lifecycle,close(){unbind();storage.close();}};
   }catch(e){lifecycle.dispose();storage.close();throw e;}

@@ -14,7 +14,7 @@ const targetId=async(subject,fingerprint)=>{
 };
 function available(){return Error('Guest deck copy requires a verified account and renewed confirmation');}
 
-export function createGuestAdoption({currentScope,readGuestDeck,resolveCard,enqueueGuestCopy,newId=()=>crypto.randomUUID()}){
+export function createGuestAdoption({currentScope,readGuestDeck,resolveCard,prepareDeck:prepareCatalog,enqueueGuestCopy,newId=()=>crypto.randomUUID()}){
   let plan=null,epoch=0,committing=false;
   function capture(){
     const s=currentScope();
@@ -32,7 +32,13 @@ export function createGuestAdoption({currentScope,readGuestDeck,resolveCard,enqu
     // Existing codec owns all deck content. Sharing/token/owner state is never
     // copied from a guest deck; canonical new decks are private. Recent-opened,
     // transient scanner state and manual-backup fingerprint stay device-local.
-    const content=contentFromNativeDeck({deckId:placeholder,deck:source.deck,resolveCard,pinned:source.pinned});
+    const draft=structuredClone(source.deck);
+    const resolver=prepareCatalog?await prepareCatalog(draft,source):resolveCard;fence(scope,version);
+    if(prepareCatalog){
+      const latest=await readGuestDeck(sourceId);fence(scope,version);
+      if(!latest||latest.pinned!==source.pinned||stable(latest.deck)!==stable(draft))throw Error('Device deck changed during review; review it again');
+    }
+    const content=contentFromNativeDeck({deckId:placeholder,deck:draft,resolveCard:resolver,pinned:source.pinned});
     const fingerprint=await hash(['evercraft-guest-content-v1',sourceId,{...content,cards:[...content.cards].sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0)}]);
     const deckId=await targetId(scope.subject,fingerprint);fence(scope,version);
     const payload=validateCanonicalContent({...content,cards:content.cards.map(c=>({...c,deck_id:deckId})),

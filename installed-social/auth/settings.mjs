@@ -18,7 +18,7 @@ export function createInstalledSettings(client){
     },
   });
 }
-export function addAccountSettingsUI({window,account,settings}){
+export function addAccountSettingsUI({window,account,settings,accountBackup}){
   const doc=window.document;
   let panel, generation, dispose=()=>{};
   function mount(force=false){
@@ -122,4 +122,8 @@ export function addAccountSettingsUI({window,account,settings}){
   new window.MutationObserver(()=>mount()).observe(doc.body,{childList:true,subtree:true});
   window.addEventListener('evercraft:account-changed',()=>mount(true));
   mount();
+  // Optional, already verified account-only composition supplied by the
+  // protected sync integration. Ordinary settings are unchanged while dark.
+  accountBackup?.mount({window,account});
 }
+

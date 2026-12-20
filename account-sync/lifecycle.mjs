@@ -122,7 +122,7 @@ export function createAccountSyncLifecycle({enabled=false,account,client,storage
     wake,
     // Only a dedicated explicit-consent controller may copy guest decks.
     // Launch/foreground/sign-in reconciliation has no guest-storage access.
-    guestAdoption:({readGuestDeck,resolveCard})=>createGuestAdoption({currentScope,readGuestDeck,resolveCard,newId,
+    guestAdoption:({readGuestDeck,resolveCard,prepareDeck})=>createGuestAdoption({currentScope,readGuestDeck,resolveCard,prepareDeck,newId,
       enqueueGuestCopy:async (...args)=>{
         const result=await queue.enqueueGuestCopy(...args);
         if(!result.existing)void wake({localChange:true});

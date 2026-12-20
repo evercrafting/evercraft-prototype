@@ -6,8 +6,8 @@ const {readFileSync}=require('node:fs');
 const {resolve}=require('node:path');
 const {chromium,webkit}=require('playwright');
 const app='https://sync-app.example',broker='https://sync-broker.example';
-const paths=['installed-social/pages-client.mjs','installed-social/device-renewal.mjs','installed-social/auth/app-account.mjs',
-  ...['canonical-codec','account-library','verified-reader','verified-transport','outbox','lifecycle','guest-adoption','shell-library'].map(n=>'account-sync/'+n+'.mjs')];
+const paths=['installed-social/pages-client.mjs','installed-social/device-renewal.mjs','installed-social/auth/app-account.mjs','installed-social/auth/settings.mjs',
+  ...['canonical-codec','account-library','verified-reader','verified-transport','outbox','lifecycle','guest-adoption','shell-library','native-catalog','guest-device-source','guest-consent-ui','installed-backup'].map(n=>'account-sync/'+n+'.mjs')];
 const modules=new Map(paths.map(p=>['/'+p,readFileSync(resolve(__dirname,'../'+p),'utf8')]));
 const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const A=id(1),B=id(2),D=id(3),ts='2026-12-20T09:00:00Z',rev=n=>String(n).repeat(64);
@@ -134,6 +134,45 @@ async function init(page,grant){
       return {denied,immediate,empty,name:(await l.getCached(D)).content.name,subject:account.syncScope().subject};
     },{session,D});
     assert.deepEqual(switched,{denied:true,immediate:null,empty:0,name:'B cloud',subject:B});
+    // Exercise the actual installed Account settings entry with a real
+    // guest ec5 snapshot and a verified account. Only the isolated catalog
+    // and broker are synthetic; user controls and IDB are real browser APIs.
+    offline=true;
+    const guest=await page.evaluate(async ({B})=>{
+      const {account,lifecycle,storage}=fixture;
+      const {addAccountSettingsUI}=await import('/installed-social/auth/settings.mjs');
+      const {createInstalledBackupPort}=await import('/account-sync/installed-backup.mjs');
+      const card={s:'sol-ring',n:'Sol Ring',sid:'00000000-0000-4000-8000-000000000020',set:'CMM',cn:'1',fin:['nonfoil']};
+      const deck={id:'guest-deck',kind:'built',name:'Private device fixture',cards:{'sol-ring':1},cmd:[],pr:{},notes:[],runs:[],tests:[]};
+      const original=JSON.stringify({decks:{'guest-deck':deck},pins:['guest-deck'],cardDB:{'sol-ring':card},profile:{private:'must never upload'}});
+      localStorage.setItem('ec5',original);
+      let deviceReads=0;
+      const accountBackup=createInstalledBackupPort({lifecycle,storage:{getItem(k){deviceReads++;return localStorage.getItem(k);}},
+        readBundledCards:()=>({'sol-ring':card}),lookupExact:()=>{throw Error('unexpected remote catalog request');}});
+      document.body.innerHTML='<section data-account-settings-section><div id="installed-account-settings" data-settings-mode="account"><div data-account-setting="controls" hidden><small data-account-setting="providers"></small></div><p data-account-setting="status" role="status"></p></div></section>';
+      window.guestProof={accountBackup,original,reads:()=>deviceReads};
+      addAccountSettingsUI({window,account,accountBackup,settings:{read:async()=>({providers:['google','discord'],friendRequests:true,directMessages:true,canRequestDeletion:false})}});
+      return {before:await storage.deckIds(B),reads:deviceReads};
+    },{B});
+    assert.equal(guest.reads,0);assert.deepEqual(guest.before,[D]);
+    await page.getByRole('button',{name:'Review device decks'}).click();
+    await page.getByRole('checkbox',{name:'Private device fixture'}).check();
+    await page.getByRole('button',{name:'Review selected decks'}).click();
+    await page.getByText('Private device fixture · 1 card',{exact:true}).waitFor();
+    assert(await page.getByRole('button',{name:'Copy privately'}).isDisabled());
+    assert.deepEqual(await page.evaluate(B=>fixture.storage.deckIds(B),B),[D]);
+    await page.getByRole('checkbox',{name:'These decks belong to me. Copy them privately to this signed-in account.'}).check();
+    await page.getByRole('button',{name:'Copy privately'}).click();
+    await page.getByText('Private device fixture — Saved on this device; waiting to sync',{exact:true}).waitFor();
+    const copied=await page.evaluate(async ({B,D})=>{
+      const ids=await fixture.storage.deckIds(B),row=await fixture.storage.read(B,ids.find(x=>x!==D));
+      return {count:ids.length,original:localStorage.getItem('ec5')===guestProof.original,
+        name:row.pending.intent.snapshot.name,printing:row.pending.intent.snapshot.cards[0].printing_id,private:!Object.hasOwn(row.pending.intent.snapshot,'profile')};
+    },{B,D});
+    assert.deepEqual(copied,{count:2,original:true,name:'Private device fixture',printing:'00000000-0000-4000-8000-000000000020',private:true});
+    await page.evaluate(()=>{fixture.account.invalidate();window.dispatchEvent(new Event('evercraft:account-changed'));});
+    assert.equal(await page.locator('[data-account-deck-copy]').count(),0);
+    console.log('PASS installed Account settings consent: no auto-read/write, exact selected private copy, durable queue, unmodified device bytes, withdrawal');
     console.log('PASS actual installed account lifecycle: secure synthetic broker, offline/reload/reconnect, identical retry, separate device, immediate account isolation, exact shell edit, stale second-tab CAS rejection');
   }finally{await browser?.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
