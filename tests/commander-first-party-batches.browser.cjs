@@ -6,7 +6,6 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playw
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const {stripNetworkHints}=require("./support/profile-deny-proxy.cjs");
 const registry=require("../data/commander-artwork-rights.json");
-const artwork=require("../data/commander-artwork.json");
 const sample=(process.env.EC_FIRST_PARTY_PRINTINGS||"blb/205,fdn/121,mkm/210,woe/219").split(",").map(printing=>{
  const row=registry.reviewedAssets.find(r=>r.printing===printing);
  assert.equal(row.scope,"documented-first-party-cover");
@@ -51,7 +50,7 @@ const digest=b=>createHash("sha256").update(b).digest("hex");
   const artRequests=new Set();
   await ctx.route(u=>u.origin!==new URL(shell.base).origin,async r=>{
     const u=r.request().url();
-    if(u===published)return r.fulfill({json:artwork,headers:{"Access-Control-Allow-Origin":"*"}});
+    if(u===published)return r.abort(); // This smoke test verifies the bundled artwork independently.
     const a=approvedByURL.get(u);
     if(a){artRequests.add(u);return r.fulfill({path:path.join(assetsDir,"img",a.sourcePrintId+".img"),contentType:a.contentType});}
     if(u.startsWith("https://cards.scryfall.io/")){
@@ -63,10 +62,10 @@ const digest=b=>createHash("sha256").update(b).digest("hex");
   const p=await ctx.newPage();p.setDefaultTimeout(16000);
   const goto=route=>p.goto(shell.base+"#/"+route,{waitUntil:"domcontentloaded"});
   async function verifyArt(locator,row){
+    locator=locator.and(p.locator('img[src="'+row.sourceUrl+'"]'));
     await locator.waitFor({state:"attached"});
-    await p.waitForFunction(src=>Array.from(document.images).some(img=>img.src===src&&img.complete&&img.naturalWidth>0),row.sourceUrl);
     assert.equal(await locator.getAttribute("src"),row.sourceUrl);
-    await locator.evaluate(async img=>{await img.decode();if(!img.naturalWidth)throw new Error("Artwork did not decode");});
+    await p.waitForFunction(src=>Array.from(document.images).some(img=>img.src===src&&img.complete&&img.naturalWidth>0),row.sourceUrl);
   }
   async function verifyCredit(locator,row){
     const credit=locator.locator("[data-commander-rights]").first();
@@ -79,7 +78,12 @@ const digest=b=>createHash("sha256").update(b).digest("hex");
   await goto("decks");
   for(const row of sample){
     const tile=p.locator("#dt-artbatch-"+row.printing.split("/")[0]);
-    await tile.scrollIntoViewIfNeeded();
+    await p.waitForFunction(({id,source})=>{
+      const tile=document.getElementById(id);
+      if(!tile||!Array.from(tile.querySelectorAll("img[data-deck-decoration]")).some(i=>i.src===source))return false;
+      tile.scrollIntoView({block:"center",behavior:"instant"});
+      return true;
+    },{id:"dt-artbatch-"+row.printing.split("/")[0],source:row.sourceUrl});
     await verifyArt(tile.locator("img[data-deck-decoration]"),row);
     await verifyCredit(tile,row);
   }

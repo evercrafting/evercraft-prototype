@@ -106,3 +106,20 @@ Tarkir: Dragonstorm, Theros Beyond Death, Innistrad: Crimson Vow, and
 Zendikar Rising. Exact gallery URLs and individual verified source metadata
 are in the integrity-pinned registry. Linked reprints must share the same
 Oracle, illustration, front and artist. Do not import a fallback as cover art.
+
+### Commander 2020 (standard originals)
+
+The [dedicated Commander 2020 gallery](https://magic.wizards.com/en/news/card-image-gallery/commander-2020-edition)
+identifies the exact names of the original Commander 2020 cards. Its card
+images share the publisher's Ikoria media directory, so the folder alone is
+not evidence that a printing belongs to either scope. Only the exact named
+original C20 printing, English regular front, Scryfall illustration and
+artist match, and verified unchanged canonical artwork qualify. Do not
+extend this batch to the separate Godzilla variants.
+
+The same measured provider snapshot now has 696 exact sources and 1,278
+verified same-illustration reprints: 1,974 of 12,158 eligible printings.
+This adds twenty original sources and eight identical links, preserving all
+earlier mappings. Holds and missing evidence remain 3,850 and 60 respectively;
+6,274 printings are outside verified scope. Registry size 744,241 bytes;
+catalog size 717,306 bytes, each below the existing 2 MiB limit.
