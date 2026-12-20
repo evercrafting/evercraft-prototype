@@ -90,7 +90,7 @@ jobs:
           # Keep strict pageerror checking and all geometry/interaction assertions intact.
           key='   if(url.hostname==="cards.scryfall.io")'
           assert key in s
-          s=s.replace(key,'   if(url.hostname==="api.scryfall.com"&&/^\\/cards\\/[^/]+\\/[^/]+(?:\\/[^/]+)?$/.test(url.pathname))return route.fulfill({status:404,json:{object:"error",code:"not_found",details:"Not in synthetic card fixture"},headers:{"access-control-allow-origin":"*"}});\\n'+key)
+          s=s.replace(key,'   if(url.hostname==="api.scryfall.com"&&/^\\/cards\\/[^/]+\\/[^/]+(?:\\/[^/]+)?$/.test(url.pathname))return route.fulfill({status:404,json:{object:"error",code:"not_found",details:"Not in synthetic card fixture"},headers:{"access-control-allow-origin":"*"}});\n'+key)
           Path("tests/editor-live-smoke.browser.cjs").write_text(s)
           PY
           for origin in https://evercrafting.github.io/evercraft-prototype/ https://joinevercraft.com/; do
