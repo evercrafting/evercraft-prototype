@@ -1,0 +1,117 @@
+# Read-only scope proof, actual approved baseline vs editorial candidate.
+name: EverCraft editorial Directory comparison
+on:
+  push:
+    branches: [pipeline/editorial-directory-proof-da7b1686]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: da7b1686fe9f5c50fad5afb97c389536cf806842
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 5015aeff7481a907c9306ceabda88badb89307b3
+          path: restored
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify source snapshots
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD^{tree})" = "bad099068aaedb5e50e26bb13d988d56bb5943e9"
+          test "$(git -C restored rev-parse HEAD^{tree})" = "8da86ce68aea9412ee2e409e41cc074435697ffd"
+          cd candidate
+          node scripts/update-shell-integrity.cjs --check
+          node --check app.js
+          node --check tests/directory-responsive.browser.cjs
+      - name: Install pinned browser
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Render exact before and after actual catalog with responsive geometry checks
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/browser/node_modules/playwright"
+          out="$RUNNER_TEMP/editorial"; mkdir -p "$out"/{restored,candidate}
+          cp candidate/tests/directory-responsive.browser.cjs restored/tests/
+          for profile in 320 390 820 1280 installed; do
+            export EVERCRAFT_NAV_INSTALLED=0 EVERCRAFT_QA_WIDTH="$profile"
+            if [ "$profile" = installed ]; then export EVERCRAFT_NAV_INSTALLED=1 EVERCRAFT_QA_WIDTH=390; fi
+            for variant in restored candidate; do
+              export EVERCRAFT_DIRECTORY_SCREEN="$out/$variant/$profile"
+              export EVERCRAFT_DIRECTORY_RECORD="$out/$variant/$profile.json"
+              export EVERCRAFT_DIRECTORY_VARIANT=approved
+              if [ "$variant" = candidate ]; then export EVERCRAFT_DIRECTORY_VARIANT=editorial; fi
+              (cd "$variant" && node tests/directory-responsive.browser.cjs)
+            done
+          done
+      - name: Category, mode, view and filter stability
+        if: always()
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/browser/node_modules/playwright"
+          cd candidate
+          node tests/directory-discovery-controls.browser.cjs "$EVERCRAFT_QA_ENGINE"
+      - name: Diagnostic — pre-existing scratch-builder assertion after full Commander interaction path
+        if: always()
+        continue-on-error: true
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/browser/node_modules/playwright"
+          cd candidate
+          node tests/commander-discovery.browser.cjs
+      - name: Required fit, filter, exact printing and rerender behavior
+        if: always()
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -uo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/browser/node_modules/playwright"
+          cd candidate
+          failed=0
+          for test in directory-filter-actions directory-fit-count directory-printing-entry-points directory-recommendation-rerender; do
+            node "tests/$test.browser.cjs" || failed=1
+          done
+          exit "$failed"
+      - name: Diagnostic — approved baseline scratch-builder and fullscreen assertions
+        if: always()
+        continue-on-error: true
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -uo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/browser/node_modules/playwright"
+          cd restored
+          failed=0
+          for test in commander-discovery directory-fullscreen-return; do
+            echo "BASELINE $test"
+            node "tests/$test.browser.cjs" || failed=1
+          done
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: editorial-directory-${{ matrix.engine }}
+          path: ${{ runner.temp }}/editorial
+          if-no-files-found: ignore
+          retention-days: 3
