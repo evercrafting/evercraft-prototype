@@ -3396,6 +3396,10 @@ body.chrome #app>.bar:not(.over)+.primary-five.decks-screen .deck-masthead,
 :root :is(.search input,.profile-giphy-search input[type=search])::placeholder{
   color:var(--ec-search-placeholder);opacity:1;
 }
+/* Safari exposes its legacy placeholder pseudo-element separately. */
+:root :is(.search input,.profile-giphy-search input[type=search])::-webkit-input-placeholder{
+  color:var(--ec-search-placeholder);opacity:1;
+}
 input[type=search]::-webkit-search-decoration{display:none}
 :root:not([data-ec-input-pointer]) :is(.directory-search,.search:not(.directory-search .search)):has(input:focus-visible){
   outline:2px solid var(--ec-input-focus);outline-offset:2px;

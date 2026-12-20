@@ -26,6 +26,11 @@ const editorOnly=process.env.EVERCRAFT_SEARCH_SCOPE==="editor";
     const w=el.closest(".directory-search")||el.closest(".search");
     const local=el.closest(".search"),icon=local.querySelector("svg");
     const field=getComputedStyle(el),outer=getComputedStyle(w),inner=getComputedStyle(local);
+    const standardPlaceholder=getComputedStyle(el,"::placeholder").color;
+    const webkitPlaceholder=getComputedStyle(el,"::-webkit-input-placeholder").color;
+    // Safari may report the host input color for the standard pseudo. Require
+    // the actual computed color from its supported placeholder pseudo instead.
+    const placeholder=standardPlaceholder===field.color&&webkitPlaceholder!==field.color?webkitPlaceholder:standardPlaceholder;
     const position=node=>{
       const r=node.getBoundingClientRect();
       return [r.x,r.y,r.width,r.height].map(x=>Math.round(x*10)/10);
@@ -33,7 +38,7 @@ const editorOnly=process.env.EVERCRAFT_SEARCH_SCOPE==="editor";
     return {offsets:[position(w),position(el),position(icon)],focus:el===document.activeElement,
       font:field.fontSize,border:outer.borderColor,width:outer.borderWidth,style:outer.outlineStyle,
       fill:outer.backgroundColor,material:outer.backgroundImage,radius:outer.borderRadius,
-      placeholder:getComputedStyle(el,"::placeholder").color,
+      placeholder,
       color:outer.outlineColor,outerWidth:outer.outlineWidth,inner:outline(local!==w?inner:field),
       iconCenter:position(icon)[1]+position(icon)[3]/2,
       inputCenter:position(el)[1]+position(el)[3]/2};
