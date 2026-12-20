@@ -17,11 +17,12 @@ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="488" height="680" view
     await useLocalLibrary(ctx,"Grid geometry QA");
     const origin=new URL(host.base).origin;
     let releaseArt;const imageGate=new Promise(resolve=>releaseArt=resolve);
+    let notifyArt;const imageRequested=new Promise(resolve=>notifyArt=resolve);
     let awaitingArt=false;
     await ctx.route(/^https?:\/\//,async route=>{
       const url=new URL(route.request().url());
       if(url.hostname==="cards.scryfall.io"&&url.pathname.includes(exact.id)){
-        awaitingArt=true;await imageGate;
+        awaitingArt=true;notifyArt();await imageGate;
         return route.fulfill({contentType:"image/svg+xml",body:svg});
       }
       if(url.origin===origin)return route.continue();
@@ -78,6 +79,9 @@ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="488" height="680" view
     assert.equal(await p.locator("#g-sol-ring .grid-finish").textContent(),"Foil");
     assert.equal(await p.locator("#g-sol-ring .qb").innerText(),"2×");
     await art.scrollIntoViewIfNeeded();
+    assert.match(await art.getAttribute("src"),new RegExp(exact.id),"selected exact-print source");
+    await art.evaluate(el=>{el.loading="eager"});
+    let timer;try{await Promise.race([imageRequested,new Promise((_,reject)=>timer=setTimeout(()=>reject(Error("exact-print fixture request was not issued")),8000))])}finally{clearTimeout(timer)}
     const box0=await art.boundingBox();
     assert(awaitingArt,"exact synthetic border fixture has not decoded yet");
     releaseArt();await art.evaluate(el=>el.decode());
