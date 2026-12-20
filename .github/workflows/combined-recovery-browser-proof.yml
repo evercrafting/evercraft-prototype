@@ -1,5 +1,5 @@
 # One-shot exact combined default-off acceptance; no credentials, deployment or production requests.
-name: Combined recovery default-off status acceptance
+name: Status exact current-candidate browser and rollback acceptance
 on:
   push:
     branches: [pipeline/recovery-combined-browser-ce0d383e]
@@ -8,7 +8,7 @@ permissions:
 jobs:
   browser-status-default-off:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 5a8a056b82532409ad820e8bac891034a40cdd80
+          ref: 2113d2c1b1d8bb2e665e8e383d54504203570ad0
           path: candidate
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -24,14 +24,24 @@ jobs:
           ref: ${{ github.sha }}
           path: proof
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 57536595ed4809c85f81a20bc7b4ccd97df17f9b
+          path: baseline
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ce0d383e980c7600fb2a55a26e2f55676bbd615e
+          path: rollback-proof
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Verify exact combined runtime source
         run: |
           set -euo pipefail
-          test "$(git -C candidate rev-parse HEAD)" = "5a8a056b82532409ad820e8bac891034a40cdd80"
-          test "$(git -C candidate rev-parse HEAD^{tree})" = "96754090a1a1745ef783c1360f3e95c0bef619a7"
+          test "$(git -C candidate rev-parse HEAD)" = "2113d2c1b1d8bb2e665e8e383d54504203570ad0"
+          test "$(git -C candidate rev-parse HEAD^{tree})" = "a47bf7176c4a42a633dcdc8b41312b7d38f517d1"
           test -z "$(git -C candidate status --porcelain)"
           (cd candidate && node scripts/update-shell-integrity.cjs --check && node --test tests/status-checked-lifecycle.test.mjs)
           test -z "$(git -C candidate status --porcelain)"
@@ -50,3 +60,25 @@ jobs:
           set -euo pipefail
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/recovery-browser/node_modules/playwright"
           node ../proof/tests/combined-status-default-off.browser.cjs
+      - name: Package and verify exact immutable baseline and Status candidate
+        run: |
+          set -euo pipefail
+          prior=57536595ed4809c85f81a20bc7b4ccd97df17f9b
+          candidate=2113d2c1b1d8bb2e665e8e383d54504203570ad0
+          test "$(git -C baseline rev-parse HEAD)" = "$prior"
+          test "$(git -C rollback-proof rev-parse HEAD)" = "ce0d383e980c7600fb2a55a26e2f55676bbd615e"
+          python3 rollback-proof/.github/release/artifact.py pack baseline "$prior" "$RUNNER_TEMP/ec-prior-package" --role prior | tee "$RUNNER_TEMP/ec-prior-receipt.json"
+          python3 rollback-proof/.github/release/artifact.py pack candidate "$candidate" "$RUNNER_TEMP/ec-next-package" | tee "$RUNNER_TEMP/ec-next-receipt.json"
+          prior_manifest=$(jq -er .manifest_sha256 "$RUNNER_TEMP/ec-prior-receipt.json")
+          candidate_manifest=$(jq -er .manifest_sha256 "$RUNNER_TEMP/ec-next-receipt.json")
+          python3 rollback-proof/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-prior-package" "$prior" "$prior_manifest" "$RUNNER_TEMP/ec-prior" --role prior
+          python3 rollback-proof/.github/release/artifact.py unpack "$RUNNER_TEMP/ec-next-package" "$candidate" "$candidate_manifest" "$RUNNER_TEMP/ec-next"
+      - name: Reject corrupted Status shell, promote verified artifact, restore exact prior
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/recovery-browser/node_modules/playwright"
+          export EC_RECOVERY_PRIOR_ROOT="$RUNNER_TEMP/ec-prior"
+          export EC_RECOVERY_NEXT_ROOT="$RUNNER_TEMP/ec-next"
+          node rollback-proof/tests/installed-shell-recovery.browser.cjs
