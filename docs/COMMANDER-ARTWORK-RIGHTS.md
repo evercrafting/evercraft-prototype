@@ -931,6 +931,23 @@ Combined into #755 after the corrected-only gate passed its tests but
 main advanced. Preserve the exact current #754 changes and require the
 existing freshly pinned protected release checks before publication.
 
+### DFT 399 printed-frame follow-up — December 20
+
+Independent QA after #746 found that DFT 399 (Mu Yanling, Wind Rider;
+Aetherdrift showcase) was still admitted as a clean artwork crop. The
+unchanged provider rendition `sha256`
+`4799a06dbaa5c8a66cc2b1ec137173ebe9e362c1cedfd7b13cafd061d572aa63`
+includes the printed showcase frame on the left edge, so it is not
+artwork-only. DFT/399 and the identical DFT/409 binding used that crop.
+The same printed-frame correction used for the other 42 sources retires
+this descriptor to `visualRejectedAssets` and returns both printings to
+the exact full-card fallback. Ordinary DFT/52 and gold DFT/437 Mu Yanling
+sources stay bound. No recrop, rights expansion or other reviewed source
+changes. Coverage moves from 6,531/12,158 (2,510 exact, 4,021 identical)
+to 6,529/12,158 (2,509 exact, 4,020 identical); held 3,850, missing 60,
+unreviewed 1,719. A permanent regression keeps every visually rejected
+framed crop out of the clean reviewed assets and catalog.
+
 ### Installed artwork cache headroom
 
 Normal-origin verification after the compact shell release still retained the

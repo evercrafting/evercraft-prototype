@@ -190,7 +190,7 @@ test("an older fail-closed worker can recover only the immutable digest-pinned p
   }});
   await assert.rejects(tampered.fetchPackage("data/commander-artwork.json?v=new",authority,digest),
     /integrity mismatch/);
-  assert.equal(r.authorityBase,"https://raw.githubusercontent.com/evercrafting/evercraft-prototype/a391f7877110ed3ea3a66563db0f250af1b52d98/data/");
+  assert.equal(r.authorityBase,"https://raw.githubusercontent.com/evercrafting/evercraft-prototype/29396bbeafe012c365e956e7123a58a31e64cc65/data/");
   for(const name of ["commander-artwork-rights","commander-artwork"]){
     const bytes=fs.readFileSync(path.join(__dirname,"..","data",name+".json"));
     const hex=createHash("sha256").update(bytes).digest("hex"),sri=createHash("sha256").update(bytes).digest("base64");
@@ -211,13 +211,14 @@ test("a corrected pinned package cannot resurrect earlier framed artwork from th
       return !!approved&&stale===null;
     }
   `,ctx);
-  const stale=structuredClone(rawCatalog);
-  const correction=rawRights.visualRejectedAssets[0];
-  const k=correction.asset.oracleId+":front:"+correction.asset.illustrationId;
-  stale.assets[k]=correction.asset;
-  stale.printings[correction.sourcePrintId]=k;
-  stale.coverage.approvedExact++;stale.coverage.unreviewed--;
-  assert(verify(JSON.stringify(rawRights),JSON.stringify(rawCatalog),JSON.stringify(stale)));
+  for(const correction of rawRights.visualRejectedAssets){
+    const stale=structuredClone(rawCatalog);
+    const k=correction.asset.oracleId+":front:"+correction.asset.illustrationId;
+    stale.assets[k]=correction.asset;
+    stale.printings[correction.sourcePrintId]=k;
+    stale.coverage.approvedExact++;stale.coverage.unreviewed--;
+    assert(verify(JSON.stringify(rawRights),JSON.stringify(rawCatalog),JSON.stringify(stale)),correction.printing);
+  }
 });
 
 test("exact visual binding correction rejects stale color alias while preserving the source",()=>{
