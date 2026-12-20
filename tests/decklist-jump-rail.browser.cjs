@@ -5,7 +5,7 @@ const {localDenyProxy}=require("./support/profile-deny-proxy.cjs");
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd());
- const deny=await localDenyProxy(),proxy={...deny.proxy,bypass:"127.0.0.1,localhost"};
+ const deny=await localDenyProxy(host.base),proxy={...deny.proxy,bypass:"127.0.0.1,localhost"};
  const browser=await(wk?webkit.launch({proxy,executablePath:process.env.WEBKIT_BIN}):chromium.launch({proxy,executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox","--disable-dev-shm-usage","--renderer-process-limit=1","--js-flags=--max-old-space-size=384"]}));
  try{
   for(const [profile,width,reduce] of (wk?[["iPhone 13",320,false],["iPhone 13",390,true]]:[["Pixel 7",320,false],["Pixel 7",430,true],["Desktop Chrome",920,false]]).filter(([,width])=>!process.env.QA_WIDTH||width===Number(process.env.QA_WIDTH))){
