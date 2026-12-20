@@ -116,3 +116,20 @@ test('offline shell pins each static account-sync dependency and rejects unknown
   assert.match(source,/request\.method!=='GET'\|\|request\.cache==="no-store"\|\|request\.headers\?\.has\("authorization"\)/);
 });
 
+
+test('classic bootstrap digest, manifest URL and service-worker root/index pins refer to exact bytes',async()=>{
+  const {readFile}=await import('node:fs/promises'),{createHash}=await import('node:crypto'),{runInNewContext}=await import('node:vm');
+  const root=new URL('../',import.meta.url);
+  const index=await readFile(new URL('index.html',root),'utf8');
+  const scriptManifest=JSON.parse(index.match(/<script type="application\/json" id="ec5-classic-scripts">([\s\S]*?)<\/script>/)[1]);
+  const app=scriptManifest.filter(x=>x.startsWith('app.js?v=5.0.release-'));
+  assert.equal(app.length,1);
+  const appBytes=await readFile(new URL('app.js',root));
+  assert.equal(app[0].match(/release-([a-f0-9]{64})-diagnostics1/)[1],createHash('sha256').update(appBytes).digest('hex'));
+  const sw=await readFile(new URL('sw.js',root),'utf8'),{assets,integrity}=runInNewContext(sw+'\n({assets:Array.from(SHELL),integrity:SHELL_INTEGRITY})',{self:{addEventListener(){}}});
+  assert.deepEqual(Array.from(assets.filter(x=>x.startsWith('app.js?v='))),app);
+  const hash=value=>'sha256-'+createHash('sha256').update(value).digest('base64');
+  assert.equal(integrity[app[0]],hash(appBytes));
+  assert.equal(integrity['./'],hash(index));
+  assert.equal(integrity['index.html'],hash(index));
+});
