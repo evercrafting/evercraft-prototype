@@ -1,4 +1,5 @@
 const assert=require("node:assert/strict");
+const path=require("node:path");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const mode=process.env.EVERCRAFT_QA_ENGINE||"chromium", width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
@@ -10,7 +11,14 @@ const baseline=process.env.EVERCRAFT_LIBRARY_BASELINE==="1";
  try {
   const ctx=await browser.newContext({...devices[mode==="webkit"?"iPhone 13":"Pixel 7"],viewport:{width,height:844},reducedMotion:"reduce",serviceWorkers:"block"});
   await useLocalLibrary(ctx,"Library layout fixture");
-  await ctx.route(url=>url.origin!==new URL(host.base).origin,route=>route.abort());
+  // Deterministic geometry fixture, not a catalog-art approval. The separate
+  // navigation fixture exercises the provider outage and exact fallback path.
+  await ctx.route(url=>url.origin!==new URL(host.base).origin,route=>{
+   const request=route.request(),cors={"access-control-allow-origin":"*","access-control-allow-methods":"GET, POST, OPTIONS","access-control-allow-headers":request.headers()["access-control-request-headers"]||"content-type, accept"};
+   if(request.method()==="OPTIONS")return route.fulfill({status:204,headers:cors});
+   if(request.resourceType()==="image"&&request.url().includes("cards.scryfall.io/"))return route.fulfill({status:200,contentType:"image/webp",headers:cors,path:path.join(root,"img/ghoulcaller-gisa-art.webp")});
+   return route.fulfill({status:503,contentType:"application/json",headers:cors,body:"{}"});
+  });
   const page=await ctx.newPage();
   await page.goto(host.base+"#/list/gisa");
   await page.getByRole("button",{name:"Add Cards",exact:true}).waitFor();
@@ -43,7 +51,7 @@ const baseline=process.env.EVERCRAFT_LIBRARY_BASELINE==="1";
   const input=page.getByRole("searchbox",{name:"Search decks"});
   const first=page.locator("#dlist .dtile").first();
   await first.waitFor();
-  const cover=first.locator(".deck-tile-art img"),initialArt=await cover.getAttribute("src");
+  const cover=first.locator(".deck-tile-art img:not([hidden])").first(),initialArt=await cover.getAttribute("src");
   await cover.evaluate(img=>img.decode().catch(()=>{}));
   const enabledBefore=await input.isEnabled();
   if(baseline)await page.getByRole("button",{name:"Search decks",exact:true}).tap();

@@ -6040,6 +6040,7 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
 .decks-screen[data-library-layout]{
   --library-gap:12px;
   --library-inset:clamp(12px,3vw,24px);
+  overflow-anchor:none; /* route visits own the exact restored offset */
 }
 .decks-screen[data-library-layout] .deck-masthead{
   display:grid;align-content:start;gap:10px;padding-inline:var(--library-inset);
@@ -6067,7 +6068,8 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
   display:grid;grid-template-columns:minmax(0,1fr);gap:var(--library-gap);
   padding:0 var(--library-inset);
 }
-.decks-screen[data-library-layout] #dlist>:is(.vh2,.ec-empty-state){grid-column:1/-1;margin:8px 0 0}
+.decks-screen[data-library-layout] #dlist>:is(.vh2,.ec-empty-state){grid-column:1/-1;margin:0}
+.decks-screen[data-library-layout] #dlist>.vh2{padding:6px 4px 0;font-size:14px;letter-spacing:.075em;line-height:1.2}
 .decks-screen[data-library-layout] #deck-library-more{padding:12px var(--library-inset) 0}
 .decks-screen[data-library-layout] #dlist>.library-cover{
   position:relative;display:grid;width:100%;margin:0;
@@ -6096,6 +6098,7 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
   margin:4px 0 6px;padding:0;font-size:clamp(16px,4.3vw,20px);
   font-weight:680;line-height:1.18;letter-spacing:-.018em;
   min-height:0;overflow-wrap:anywhere;
+  display:block;-webkit-line-clamp:unset;-webkit-box-orient:unset;white-space:normal;overflow:visible;text-overflow:clip;
 }
 .decks-screen[data-library-layout] #dlist>.library-cover :is(.dt-commander,.dt-meta){
   padding:0;min-width:0;flex-wrap:wrap;gap:4px;
@@ -6109,7 +6112,7 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
 .decks-screen[data-library-layout] #dlist>.library-cover .dt-meta{margin:4px 0 0}
 .decks-screen[data-library-layout] #dlist>.library-cover>.dt-cr{
   display:block;min-width:0;align-self:start;margin:0;padding:0;
-  font-size:11px;line-height:1.35;text-shadow:none;overflow-wrap:anywhere;
+  font-size:11px;line-height:1.35;min-height:2.7em;text-shadow:none;overflow-wrap:anywhere;
 }
 .decks-screen[data-library-layout] #dlist>.library-cover>.dt-flags{
   position:static;inset:auto;max-width:none;margin:0;
@@ -6126,14 +6129,15 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
   gap:4px 12px;padding:10px;
 }
 .decks-screen[data-library-layout=list] #dlist>.library-cover>.deck-tile-art{
-  grid-column:1;grid-row:1/4;border-radius:10px;align-self:center;
+  grid-column:1;grid-row:1/4;border-radius:10px;align-self:center;aspect-ratio:1;
 }
 .decks-screen[data-library-layout=list] #dlist>.library-cover>.deck-tile-art:has(>img[data-commander-full-card]:not([hidden])){
-  aspect-ratio:488/680;max-height:150px;
+  aspect-ratio:1;max-height:none;
 }
 .decks-screen[data-library-layout=list] #dlist>.library-cover>.dt-txt{
-  grid-column:2;grid-row:1;padding-inline-end:38px;
+  grid-column:2;grid-row:1;padding:0;
 }
+.decks-screen[data-library-layout=list] #dlist>.library-cover .dt-commander{min-height:38px;padding-inline-end:40px}
 .decks-screen[data-library-layout=list] #dlist>.library-cover>.dt-cr{
   grid-column:2;grid-row:2;
 }
@@ -6170,4 +6174,24 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
 @media(min-width:1000px){
   .decks-screen[data-library-layout=gallery] #dlist{grid-template-columns:repeat(3,minmax(0,1fr))}
   .decks-screen[data-library-layout=list] #dlist{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+@media(max-width:360px){
+  .decks-screen[data-library-layout] #dq{font-size:14px}
+}
+/* One pinned deck is featured as a compact wide row, not a mostly empty
+   gallery row. The exact same card/credit/menu nodes are used. */
+@media(min-width:650px){
+  .decks-screen[data-library-layout=gallery] #dlist>.library-cover:first-child:has(+.vh2){
+    grid-column:1/-1;grid-template-columns:clamp(136px,20vw,196px) minmax(0,1fr);
+    grid-template-rows:auto auto auto;gap:4px 14px;padding:12px;
+  }
+  .decks-screen[data-library-layout=gallery] #dlist>.library-cover:first-child:has(+.vh2)>.deck-tile-art{
+    grid-column:1;grid-row:1/4;aspect-ratio:626/457;border-radius:10px;align-self:center;
+  }
+  .decks-screen[data-library-layout=gallery] #dlist>.library-cover:first-child:has(+.vh2)>.dt-txt{
+    grid-column:2;grid-row:1;padding:0 42px 0 0;align-self:end;
+  }
+  .decks-screen[data-library-layout=gallery] #dlist>.library-cover:first-child:has(+.vh2)>.dt-cr{grid-column:2;grid-row:2;padding:0}
+  .decks-screen[data-library-layout=gallery] #dlist>.library-cover:first-child:has(+.vh2)>.dt-flags{grid-column:2;grid-row:3;padding:0}
 }
