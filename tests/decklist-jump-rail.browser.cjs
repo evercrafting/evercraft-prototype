@@ -101,13 +101,25 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
     const a=document.getElementById("sec-Land").getBoundingClientRect(),r=document.getElementById("listmain").getBoundingClientRect();
     return Math.abs(a.top-r.top)<10&&document.querySelector('#jump [aria-current="true"]')?.dataset.jump==="Land";
    });
-   // Exercise real scroll tracking immediately after interrupting a category jump.
-   await list.evaluate(el=>{
+   // A smooth jump can be interrupted in flight. An instant reduced-motion
+   // jump must settle before the next separate user scroll gesture (WebKit
+   // can coalesce two programmatic scroll requests in the same event turn).
+   if(reduce){
+    await rail.locator('[data-jump="Commander"]').evaluate(button=>button.click());
+    await p.waitForFunction(()=>{
+     const section=document.getElementById("sec-Commander"),main=document.getElementById("listmain");
+     return Math.abs(section.getBoundingClientRect().top-main.getBoundingClientRect().top)<10&&document.querySelector('#jump [aria-current="true"]')?.dataset.jump==="Commander";
+    });
+    await list.evaluate(el=>el.scrollTo({top:el.scrollHeight,behavior:"instant"}));
+   }else await list.evaluate(el=>{
     document.querySelector('#jump [data-jump="Commander"]').click();
     el.dispatchEvent(new WheelEvent("wheel",{deltaY:500,bubbles:true}));
     el.scrollTop=el.scrollHeight;
    });
-   await p.waitForFunction(()=>document.querySelector('#jump [aria-current="true"]')?.dataset.jump==="Tokens");
+   await p.waitForFunction(()=>document.querySelector('#jump [aria-current="true"]')?.dataset.jump==="Tokens").catch(async error=>{
+    console.error("Bottom scroll state",await list.evaluate(el=>({top:el.scrollTop,height:el.scrollHeight,viewport:el.clientHeight,active:document.querySelector('#jump [aria-current="true"]')?.dataset.jump,tokens:document.getElementById("sec-Tokens")?.getBoundingClientRect().top,commands:window.qaJumps})));
+    throw error;
+   });
    await p.waitForFunction(()=>{
     const a=document.querySelector('#jump [aria-current="true"]').getBoundingClientRect();
     const r=document.getElementById("jump").getBoundingClientRect();
