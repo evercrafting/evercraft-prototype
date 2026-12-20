@@ -1,56 +1,56 @@
-name: Chromium Decklist width-isolated proof
+name: WebKit deterministic New Deck camera-denial regression
 on:
   push:
     branches: [qa/visual-consistency-library]
 permissions:
   contents: read
 jobs:
-  width:
+  creation:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        width: [320, 390, 768, 1280]
+        ref: [30c759df3dae6a6de969b04cbbcd6a6484d54e8a, c2b174dc7f7dabb7182c19408b854b92a4f5e364]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: c2b174dc7f7dabb7182c19408b854b92a4f5e364
+          ref: ${{ matrix.ref }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install pinned browser
+      - name: Install pinned WebKit
         run: |
           npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1
-          "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps chromium
-      - name: Exact candidate, all existing search and identity assertions at one width
+          "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps webkit
+      - name: Execute complete existing regression with deterministic camera API
         env:
-          WIDTH: ${{ matrix.width }}
-          EVERCRAFT_QA_ENGINE: chromium
+          EVERCRAFT_QA_ENGINE: webkit
+          EXACT_REF: ${{ matrix.ref }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "c2b174dc7f7dabb7182c19408b854b92a4f5e364"
-          test "$(git rev-parse HEAD^{tree})" = "6e4e597d3e273ecf4f5f4eb87bb23be8047253ce"
+          test "$(git rev-parse HEAD)" = "$EXACT_REF"
           node scripts/update-shell-integrity.cjs --check
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          export EVERCRAFT_STABILITY_SHOTS="$RUNNER_TEMP/visual-shots"
-          # Only isolate the existing width loop. No assertions, fixture, or
-          # browser interactions are changed. After all assertions complete,
-          # closing the context owns cancellation of outstanding network routes.
+          export EC_DECK_CREATION_SHOTS="$RUNNER_TEMP/visual-shots"
+          mkdir -p "$EC_DECK_CREATION_SHOTS"
           node <<'NODE'
-          const fs=require("node:fs"),p="tests/decklist-search-stability.browser.cjs";
+          const fs=require("node:fs"),p="tests/deck-creation-sheet.browser.cjs";
           let s=fs.readFileSync(p,"utf8");
-          for(const [a,b] of [["for(const width of [320,390,768,1280])","for(const width of [Number(process.env.WIDTH)])"],["await ctx.unrouteAll({behavior:\"wait\"});await ctx.close();","await ctx.close();"]]){
-            if(s.split(a).length!==2)throw Error("Missing unique width/teardown anchor");
-            s=s.replace(a,b);
-          }
+          const a='navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException("Fixture camera permission denied","NotAllowedError")};';
+          const b='Object.defineProperty(navigator,"mediaDevices",{configurable:true,value:{enumerateDevices:async()=>[],getUserMedia:async()=>{throw new DOMException("Fixture camera permission denied","NotAllowedError")}}});';
+          if(s.split(a).length!==2)throw Error("Camera fixture anchor missing");
+          s=s.replace(a,b);
+          const wait='await camera.getByText("Camera access was blocked.",{exact:true}).waitFor();';
+          if(s.split(wait).length!==2)throw Error("Camera denial assertion missing");
+          s=s.replace(wait,'try{'+wait+'}catch(e){console.error("camera status",await camera.locator("#scst").textContent());await shot("camera-failure");throw e}');
           fs.writeFileSync(p,s);
           NODE
-          timeout -k 10s 95s node tests/decklist-search-stability.browser.cjs
+          timeout -k 10s 300s node tests/deck-creation-sheet.browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: chromium-width-${{ matrix.width }}
+          name: creation-${{ matrix.ref }}
           path: ${{ runner.temp }}/visual-shots
           if-no-files-found: warn
