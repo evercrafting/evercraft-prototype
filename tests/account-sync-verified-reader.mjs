@@ -73,3 +73,36 @@ test('preferences use verified owner receipt and strict defaults; no guest or de
   let finish;const a=setup(null,{action:()=>new Promise(r=>finish=r)});
   const pending=a.reader.readPreferences();a.switchTo({...scope,generation:2});finish({subject,data});await assert.rejects(pending);
 });
+
+import {createVerifiedProfileReader} from '../account-sync/profile-panel.mjs';
+const selfProfile={relationship:'self',id:subject,display_name:'Verified fixture',handle:'verified_fixture',
+  bio:'<img src=x onerror=alert(1)>',discoverable:false,accepts_requests:true,email:'private-provider@example.invalid',token:'never return'};
+test('profile reads require the actual current renewable self identity and project only permitted fields',async()=>{
+  let current=scope,proof=true,calls=0;
+  const client={verifiedProfile:async()=>{++calls;return {data:[selfProfile],isCurrent:()=>proof};}};
+  const opts={client,currentScope:()=>current};
+  await assert.rejects(createVerifiedProfileReader(opts)());assert.equal(calls,0);
+  const read=createVerifiedProfileReader({...opts,enabled:true});
+  const result=await read();
+  assert.deepEqual(result.profile,{name:'Verified fixture',handle:'verified_fixture',bio:selfProfile.bio,discoverable:false,acceptsRequests:true});
+  assert.equal(result.isCurrent(),true);assert.deepEqual(Object.keys(result).sort(),['generation','isCurrent','profile','subject']);
+  proof=false;assert.equal(result.isCurrent(),false);await assert.rejects(read());
+  current=null;await assert.rejects(read());
+});
+test('profile read rejects duplicates, foreign actor, missing proof and malformed fields fail closed',async()=>{
+  for(const data of [[],[selfProfile,selfProfile],[{...selfProfile,id:id(8)}],[{...selfProfile,relationship:'friend'}],
+    [{...selfProfile,display_name:'provider@example.invalid'}],[{...selfProfile,handle:'<script>'}],[{...selfProfile,bio:'x'.repeat(281)}],
+    [{...selfProfile,discoverable:'false'}],[{...selfProfile,accepts_requests:null}]]){
+    const read=createVerifiedProfileReader({enabled:true,currentScope:()=>scope,client:{verifiedProfile:async()=>({data,isCurrent:()=>true})}});
+    await assert.rejects(read());
+  }
+  const read=createVerifiedProfileReader({enabled:true,currentScope:()=>scope,client:{verifiedProfile:async()=>({data:[selfProfile]})}});
+  await assert.rejects(read());
+});
+test('late verified profile response cannot enter a switched account, even for the same subject with a new grant',async()=>{
+  for(const next of [null,{subject:id(8),generation:2},{subject,generation:2}]){
+    let current=scope,finish;
+    const read=createVerifiedProfileReader({enabled:true,currentScope:()=>current,client:{verifiedProfile:()=>new Promise(r=>finish=r)}});
+    const pending=read();current=next;finish({data:[selfProfile],isCurrent:()=>true});await assert.rejects(pending);
+  }
+});

@@ -3,6 +3,7 @@ import {openInstalledShellLibrary} from './shell-library.mjs';
 import {createAccountShellMount} from './shell-mount.mjs';
 import {createInstalledBackupPort} from './installed-backup.mjs';
 import {mountAccountPreferences} from './preference-panel.mjs';
+import {mountAccountProfile} from './profile-panel.mjs';
 
 // The ordinary installed bootstrap does not enable this integration until
 // every route's durable writer has passed protected candidate acceptance.
@@ -13,7 +14,7 @@ export async function connectInstalledAccountSync({enabled=false,account,client,
   document??=window.document;indexedDB??=window.indexedDB;
   const ports=window.EvercraftAccountSyncPorts;
   if(!ports)throw Error('Account library shell is not ready');
-  let mount,binding,backup,preferencePanel,closed=false;
+  let mount,binding,backup,preferencePanel,profilePanel,closed=false;
   const check=()=>{if(!closed)mount?.check();};
   const refresh=()=>{if(!closed&&mount?.check())void mount.refresh();};
   const catalog=createNativeCatalog(ports);
@@ -31,7 +32,7 @@ export async function connectInstalledAccountSync({enabled=false,account,client,
     save:(...args)=>mount.save(...args),
     refresh:()=>mount.refresh()
   });
-  const view={...surface,withdraw(){preferencePanel?.close();backup?.close();surface.withdraw();}};
+  const view={...surface,withdraw(){profilePanel?.close();preferencePanel?.close();backup?.close();surface.withdraw();}};
   const listeners=[
     [window,'evercraft:account-changed',refresh],
     [window,'storage',check],
@@ -73,16 +74,17 @@ export async function connectInstalledAccountSync({enabled=false,account,client,
       if(binding.lifecycle.preferences&&surface.publishPreferences)
         preferencePanel=mountAccountPreferences({window,currentScope:()=>mount.current()?account.syncScope():null,
           preferences:binding.lifecycle.preferences,publish:preferences=>{if(mount.current())surface.publishPreferences(preferences);}});
+      profilePanel=mountAccountProfile({window,currentScope:()=>mount.current()?account.syncScope():null,client});
       await mount.refresh();
     }
     return {mount,lifecycle:binding.lifecycle,close(){
       if(closed)return;
       closed=true;
       for(const [target,type,handler] of listeners)target.removeEventListener(type,handler,true);
-      preferencePanel?.close();backup?.close();mount.close();binding.close();
+      profilePanel?.close();preferencePanel?.close();backup?.close();mount.close();binding.close();
     }};
   }catch(e){
     for(const [target,type,handler] of listeners)target.removeEventListener(type,handler,true);
-    preferencePanel?.close();backup?.close();mount?.close();binding?.close();throw e;
+    profilePanel?.close();preferencePanel?.close();backup?.close();mount?.close();binding?.close();throw e;
   }
 }

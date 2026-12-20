@@ -75,6 +75,14 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
         read:async()=>({providers:['google','discord'],friendRequests:true,directMessages:true,canRequestDeletion:false})
       }});
       const client={
+        async verifiedProfile(){
+          const scope=fixtureScope;
+          if(!scope)throw Error('no actor');
+          if(window.fixtureHoldProfile)await new Promise(resolve=>window.fixtureReleaseProfile=resolve);
+          return {data:[{relationship:'self',id:scope.subject,display_name:scope.subject===A?'Verified account fixture':'Other verified profile',
+            handle:'verified_fixture',bio:'<b>literal fixture bio</b>',discoverable:false,accepts_requests:true,email:'private-provider@example.invalid'}],
+            isCurrent:()=>fixtureScope?.subject===scope.subject&&fixtureScope?.generation===scope.generation};
+        },
         async action(name,params){
           const scope=fixtureScope;
           if(!scope)throw Error('no actor');
@@ -185,6 +193,14 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.equal(await page.evaluate(()=>fixtureGuestReads),0);
     await page.getByRole('link',{name:'Account settings',exact:true}).click();
     await page.getByRole('button',{name:'Review device decks',exact:true}).waitFor();
+    const profile=page.locator('[data-account-profile-summary]');
+    await profile.getByText('Verified account fixture',{exact:true}).waitFor();
+    assert.equal(await profile.getByText('@verified_fixture',{exact:true}).count(),1);
+    assert.equal(await profile.getByText('<b>literal fixture bio</b>',{exact:true}).count(),1);
+    assert.equal(await profile.locator('small b').count(),0);
+    assert.equal(await page.getByText('private-provider@example.invalid',{exact:true}).count(),0);
+    assert.equal(await page.locator('a[href="#/profile/edit?from=settings-account"]').count(),0);
+
     assert.equal(await page.getByText('Private device migration fixture',{exact:true}).count(),0);
     assert.equal(await page.evaluate(()=>fixtureGuestReads),0);
     // Verify the actual existing account Deck Preferences controls, not the
@@ -401,9 +417,16 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     await page.evaluate(connectFixture,fixtureArgs);
     await page.getByRole('link',{name:'Account settings',exact:true}).click();
     await reviewDevice();
-    await page.evaluate(B=>{window.fixtureScope={subject:B,generation:2};window.dispatchEvent(new CustomEvent('evercraft:account-changed',{detail:{generation:2}}));},B);
+    await page.locator('[data-account-profile-summary]').getByText('Verified account fixture',{exact:true}).waitFor();
+    await page.evaluate(()=>{window.fixtureHoldProfile=true;window.dispatchEvent(new Event('online'));});
+    await page.waitForFunction(()=>typeof window.fixtureReleaseProfile==='function');
+    await page.evaluate(B=>{window.fixtureScope={subject:B,generation:2};window.dispatchEvent(new CustomEvent('evercraft:account-changed',{detail:{generation:2}}));window.fixtureReleaseProfile();},B);
     await page.getByText('Account changed. Reopen EverCraft to continue.',{exact:true}).waitFor();
     assert.equal(await page.locator('[data-account-deck-copy]').count(),0);
+    assert.equal(await page.locator('[data-account-profile-summary]').count(),0);
+    assert.equal(await page.getByText('Verified account fixture',{exact:true}).count(),0);
+    assert.equal(await page.getByText('Other verified profile',{exact:true}).count(),0);
+
     assert.equal(await page.getByRole('button',{name:'Copy privately',exact:true}).count(),0);
     assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
     await page.evaluate(()=>fixture.close());
