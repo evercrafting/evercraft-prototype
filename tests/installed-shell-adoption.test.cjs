@@ -22,6 +22,8 @@ function setup({windows=[first],present=true,installed=true,oldPresent=true,full
   self:{registration:{scope,waiting:{state:installed?"installed":"installing"}},clients:{matchAll:async()=>{
     visits++;return busyAfterConfirm&&visits>1?[first,second]:windows;
   }},skipWaiting:async()=>{assert(stored);log.push("activate");activated=true}},
+  controlledReleaseName:value=>typeof value==="string"&&
+    /^ec5\.0\.release-[a-z0-9.-]+$/i.test(value),
   fromAppWindow:c=>c.type==="window"&&new URL(c.url).pathname.startsWith("/evercraft/"), URL, Response, setTimeout,clearTimeout,
  });
  const port={postMessage(message){log.push(message.type);if(message.type==="shell-update-confirm")this.onmessage({data:{type:"shell-update-decision",ready}})},close(){}};

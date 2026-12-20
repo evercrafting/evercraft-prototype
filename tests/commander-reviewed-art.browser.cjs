@@ -110,7 +110,11 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
   const p=await ctx.newPage();p.setDefaultTimeout(14000);
   const goto=route=>p.goto(shell.base+"#/"+route,{waitUntil:"domcontentloaded"});
   const credited=async loc=>{
-   assert.match(await loc.locator("[data-commander-rights]").first().textContent(),/^Art by Karla Ortiz · © Wizards of the Coast LLC$/);
+   const credit=loc.locator("[data-commander-rights]").first();
+   assert.equal(await credit.textContent(),"Art by Karla Ortiz");
+   assert.equal(await credit.getAttribute("title"),null);
+   assert.equal(await credit.getAttribute("aria-label"),"Art by Karla Ortiz");
+   assert.equal(await credit.getAttribute("data-full-attribution"),"Art by Karla Ortiz · © Wizards of the Coast LLC");
   };
   const exact=async loc=>{
    await loc.waitFor();
@@ -175,7 +179,8 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
   const restored=p.locator("#dt-foundations .deck-tile-art img");
   assert.equal(await restored.getAttribute("src"),uri("art_crop",fdc));
   await restored.evaluate(i=>i.decode());
-  assert.match(await p.locator("#dt-foundations [data-commander-rights]").textContent(),/^Art by Miguel Mercado · © Wizards of the Coast LLC$/);
+  assert.equal(await p.locator("#dt-foundations [data-commander-rights]").textContent(),"Art by Miguel Mercado");
+  assert.equal(await p.locator("#dt-foundations [data-commander-rights]").getAttribute("data-full-attribution"),"Art by Miguel Mercado · © Wizards of the Coast LLC");
   await goto("deck/foundations");
   assert.equal(await p.locator(".lay-art img").getAttribute("src"),uri("art_crop",fdc));
   await goto("list/foundations");

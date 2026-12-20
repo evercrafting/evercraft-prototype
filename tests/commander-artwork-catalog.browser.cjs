@@ -85,7 +85,8 @@ const routeJson=(route,data)=>route.fulfill({json:data,headers:{"Access-Control-
   assert.equal(await art.getAttribute("src"),asset.url);
   await art.evaluate(img=>img.decode());
   if(process.env.EC_CURRENT_GISA_ART)assert.equal(await art.evaluate(img=>img.naturalWidth),626);
-  assert.match(await p.locator("#decklist-cover-rights [data-commander-rights]").innerText(),/Karla Ortiz · © Wizards of the Coast LLC/);
+  assert.equal(await p.locator("#decklist-cover-rights [data-commander-rights]").innerText(),"Art by Karla Ortiz");
+  assert.equal(await p.locator("#decklist-cover-rights [data-commander-rights]").getAttribute("data-full-attribution"),"Art by Karla Ortiz · © Wizards of the Coast LLC");
   assert(await p.evaluate(()=>window.qaOriginalNode===document.querySelector("#sec-Commander button.open img")));
   const after=await originalCard.boundingBox();
   assert(rect&&after&&Math.abs(rect.y-after.y)<=1,"catalog completion did not move the current card");
@@ -110,7 +111,9 @@ const routeJson=(route,data)=>route.fulfill({json:data,headers:{"Access-Control-
   assert.equal(await art.getAttribute("src"),asset.url);
   await p.waitForTimeout(600);
   assert(remoteCount>=2,"bad newer publisher reply was exercised");
-  assert.match(await p.locator("#decklist-cover-rights [data-commander-rights]").innerText(),/Karla Ortiz · © Wizards of the Coast LLC/);
+  assert.equal(await p.locator("#decklist-cover-rights [data-commander-rights]").innerText(),"Art by Karla Ortiz");
+  assert.equal(await p.locator("#decklist-cover-rights [data-commander-rights]").getAttribute("aria-label"),"Art by Karla Ortiz");
+  assert.equal(await p.locator("#decklist-cover-rights [data-commander-rights]").getAttribute("data-full-attribution"),"Art by Karla Ortiz · © Wizards of the Coast LLC");
   assert.equal(await p.getByText("untrusted",{exact:false}).count(),0);
   assert(!seen.some(u=>u.includes("/art_crop/")&&u.includes(alias)),"only the approved identical rendition was requested");
   assert.equal(await originalCard.getAttribute("src"),pr.normal);

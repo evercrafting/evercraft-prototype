@@ -110,7 +110,7 @@ async function main(){
     const gisa=fixtures.find(f=>f.key==="gisa-karla");
     await page.goto(server.base+"?framing=1#/home");
     const home=page.locator("#dt-framing-gisa-karla > .deck-tile-art > img.bg");
-    const credit=/Art by Karla Ortiz · © Wizards of the Coast LLC/;
+    const credit=/Art by Karla Ortiz/;
     const readFrame=async node=>{
       await node.waitFor({state:"attached"});await node.evaluate(img=>img.decode());
       const image=await node.elementHandle();
@@ -128,6 +128,7 @@ async function main(){
     };
     await readFrame(home);
     assert.match(await page.locator("#dt-framing-gisa-karla .dt-cr").textContent(),credit);
+    assert.equal(await page.locator("#dt-framing-gisa-karla [data-commander-rights]").getAttribute("data-full-attribution"),"Art by Karla Ortiz · © Wizards of the Coast LLC");
     assert.equal(await page.locator(".commander-art-blend").count(),0,"never clone reviewed art for fill");
     await page.goto(server.base+"#/decks");
     await page.locator("#dt-framing-gisa-karla").waitFor();
