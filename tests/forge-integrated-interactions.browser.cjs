@@ -5,7 +5,8 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
 const sol=require("./fixtures/viewer-printings.json").find(card=>card.name==="Sol Ring");
 // Synthetic counterspell response; identity is unique within this disposable fixture.
 const counter={...sol,id:"84bb21e3-261f-4d28-9941-ab0d21f9e407",oracle_id:"84bb21e3-261f-4d28-9941-ab0d21f9e408",name:"Counterspell",type_line:"Instant",oracle_text:"Counter target spell.",mana_cost:"{U}{U}",collector_number:"99999"};
-const cards=[sol,counter];
+const negate={...counter,id:"84bb21e3-261f-4d28-9941-ab0d21f9e409",oracle_id:"84bb21e3-261f-4d28-9941-ab0d21f9e410",name:"Negate",oracle_text:"Counter target noncreature spell.",collector_number:"99998"};
+const cards=[sol,counter,negate];
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd());
  const browser=await(wk?webkit.launch():chromium.launch({args:["--no-sandbox"],executablePath:process.env.EVERCRAFT_QA_CHROMIUM}));
@@ -13,19 +14,36 @@ const cards=[sol,counter];
  for(const width of [320,390]){
   const ctx=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],viewport:{width,height:760},serviceWorkers:"block",reducedMotion:"reduce"});
   try{
-   const stack={items:[],log:[],ap:"You",players:["You","Opponent 1","Opponent 2","Opponent 3"],pend:null};
+   const stack={items:[{id:"old-saved-record",n:"Saved legacy stack",kind:"spell",ctrl:"You",txt:"Existing record"}],log:[],ap:"You",players:["You","Opponent 1","Opponent 2","Opponent 3"],pend:null};
    await useLocalLibrary(ctx,"Forge interaction fixture",{stack});
-   let failOracle=false;
+   await ctx.addInitScript(()=>{
+    window.scanReads=[];
+    window.Tesseract={createWorker:async()=>({
+     setParameters:async()=>{},recognize:async()=>({data:window.scanReads.shift()||{text:"",confidence:0}}),terminate:async()=>{}
+    })};
+    const camera={enumerateDevices:async()=>[{kind:"videoinput",deviceId:"wide",label:"Back Camera"}]};
+    camera.getUserMedia=async()=>{
+     const canvas=document.createElement("canvas");canvas.width=1280;canvas.height=720;
+     const c=canvas.getContext("2d");let frame=0;const draw=()=>{c.fillStyle="#343434";c.fillRect(0,0,1280,720);c.fillStyle="#fff";c.fillText(String(++frame),40,40)};
+     draw();const stream=canvas.captureStream(15),track=stream.getVideoTracks()[0];
+     track.getSettings=()=>({deviceId:"wide"});window.testTrack=track;
+     const timer=setInterval(()=>{if(track.readyState==="ended")clearInterval(timer);else draw()},50);
+     return stream;
+    };
+    Object.defineProperty(navigator,"mediaDevices",{configurable:true,value:camera});
+   });
+   let failOracle=false,namedReads=0,idReads=0,rulingReads=0;
    await ctx.route(u=>u.origin!==new URL(host.base).origin,route=>{
     const u=new URL(route.request().url());
     if(u.hostname!=="api.scryfall.com")return route.abort();
     if(u.pathname==="/cards/named"){
+      namedReads++;if(failOracle)return route.abort();
       const card=cards.find(c=>u.searchParams.get("exact")?.toLowerCase()===c.name.toLowerCase());
       return card?route.fulfill({json:card}):route.abort();
     }
-    if(u.pathname.endsWith("/rulings"))return route.fulfill({json:{data:[]}});
+    if(u.pathname.endsWith("/rulings")){rulingReads++;return route.fulfill({json:{data:[]}})}
     const card=cards.find(c=>u.pathname==="/cards/"+c.id||u.pathname==="/cards/"+c.set+"/"+c.collector_number);
-    if(card&&!failOracle)return route.fulfill({json:card});
+    if(card&&!failOracle){idReads++;return route.fulfill({json:card})}
     if(u.pathname==="/cards/search")return route.fulfill({json:{data:cards.filter(c=>u.searchParams.get("q")?.startsWith(c.name+" "))}});
     return route.abort();
    });
@@ -34,8 +52,9 @@ const cards=[sol,counter];
    assert.equal(await p.getByRole("navigation",{name:"Forge utilities"}).getByRole("link").count(),2);
    await p.getByRole("link",{name:"Rules & Interactions",exact:true}).click();
    await p.getByRole("heading",{name:"Rules & Interactions",exact:true}).waitFor();
-   await p.getByRole("button",{name:"Scan Card",exact:true}).waitFor();
-   assert.equal(await p.locator("#rqq").count(),1);assert.equal(await p.locator("#rq").count(),1);assert.equal(await p.locator("#rup").count(),1);
+   await p.getByRole("button",{name:"Scan Cards",exact:true}).waitFor();
+   assert(await p.locator("#raskb").evaluate(el=>el.getBoundingClientRect().top>=document.getElementById("rqq").getBoundingClientRect().bottom));
+   assert.equal(await p.locator("#rqq").count(),1);assert.equal(await p.locator("#rq").count(),0);assert.equal(await p.locator("#rup").count(),1);
    const original=await p.evaluate(()=>JSON.parse(localStorage.ec5).stack);
    const ask=async q=>{await p.locator("#rqq").fill(q);await p.locator("#raskb").click()};
    const q="I cast Sol Ring and my opponent casts Counterspell in response. What resolves first?";
@@ -46,22 +65,76 @@ const cards=[sol,counter];
    await p.getByText("Official rules",{exact:true}).click();
    assert.equal(await p.locator(".forge-auto-stack summary").filter({hasText:"CR 405.5"}).count(),1);
    assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.ec5).stack),original);
+   assert.equal(namedReads,2);assert.equal(idReads,0);assert.equal(rulingReads,0);
+   await ask("I cast Sol Ring. My opponent responds with Counterspell targeting Sol Ring. I respond with Negate targeting Counterspell. What happens?");
+   await p.getByText("Negate targets Counterspell",{exact:true}).waitFor();
+   assert.deepEqual(await p.locator(".forge-stack-steps strong").allTextContents(),["Negate","Counterspell","Sol Ring"]);
+   assert.match(await p.locator(".forge-auto-stack").innerText(),/legal target that can be countered/);
+   assert.match(await p.locator(".forge-auto-stack").innerText(),/Current Oracle — Negate/);
+   assert.equal(namedReads,3);assert.equal(idReads,2);assert.equal(rulingReads,0);
+   await ask("Who gets priority after a spell resolves?");
+   await p.getByText("The active player gets priority",{exact:true}).waitFor();
+   assert.equal(namedReads,3);assert.equal(idReads,2);assert.equal(rulingReads,0);
+   assert.equal(await p.locator(".forge-auto-stack").count(),0);
+   assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.ec5).stack),original);
    await p.locator("#rqq").fill("CR 405.5");
    assert.equal(await p.locator(".forge-auto-stack").count(),0);
    await p.locator("#raskb").click();
    await p.getByText("Official rule 405.5",{exact:true}).waitFor();
-   await p.getByRole("link",{name:"Record the stack manually",exact:true}).click();
-   await p.locator(".tool-workspace-stack").waitFor();
+   // The owner's old manual route must resolve to the same easy mode,
+   // never render the old forms, and never overwrite the stored stack.
+   await p.evaluate(()=>{location.hash="#/tools/stack"});
+   await p.waitForURL("**/#/tools/ask");
+   await p.locator(".tool-workspace-ask").waitFor();
+   assert.equal(await p.locator(".tool-workspace-stack,#rule-interactions,#stkap,[data-a='guide-toggle']").count(),0);
+   assert.equal(await p.locator("#rqq").count(),1);
+   assert.equal(await p.getByRole("link",{name:"Record the stack manually"}).count(),0);
    assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.ec5).stack),original);
-   assert.equal(await p.locator("#rq").count(),1);
-   await p.locator(".bar").getByRole("link",{name:"Rules & Interactions",exact:true}).click();
-   assert.equal(await p.locator("#rqq").inputValue(),"CR 405.5");
    failOracle=true;await ask(q);
    await p.getByText("Interaction not resolved",{exact:true}).waitFor();
    assert.equal(await p.locator(".forge-auto-stack").count(),0);
+   failOracle=false;
+   // Clear the disposable typed context, then scan independently. No name
+   // selection or printing selection for a verified exact rules-card scan.
+   while(await p.getByRole("button",{name:/^Remove /}).count())await p.getByRole("button",{name:/^Remove /}).first().click();
+   await p.locator("#rqq").fill("");
+   await p.evaluate(()=>{window.scanReads=[{text:"Sol Ring",confidence:71}]});
+   await p.getByRole("button",{name:"Scan Cards",exact:true}).click();
+   await p.getByRole("dialog").getByRole("button",{name:"Sol Ring",exact:true}).waitFor();
+   assert.equal(await p.locator(".rchip").count(),0);
+   await p.evaluate(()=>{window.scanReads=[{text:"Sol Ring",confidence:98}]});
+   await p.getByText(/Sol Ring attached to the question/).waitFor();
+   assert.equal(await p.getByRole("dialog").getByRole("button",{name:"Sol Ring",exact:true}).count(),0);
+   await p.evaluate(()=>{window.scanReads=[{text:"Counterspell",confidence:98}]});
+   await p.getByText(/Counterspell attached to the question/).waitFor();
+   await p.getByRole("button",{name:"Done",exact:true}).click();
+   await p.getByText("Scanned cards",{exact:true}).waitFor();
+   assert.equal(await p.locator(".rchip").count(),2);
+   await ask("I cast the first card and my opponent responds with the second card targeting the first card. What happens?");
+   await p.getByText("Counterspell targets Sol Ring",{exact:true}).waitFor();
+   assert.deepEqual(await p.locator(".forge-stack-steps strong").allTextContents(),["Counterspell","Sol Ring"]);
+   assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.ec5).stack),original);
+   // A high-confidence isolated card photo automatically joins context.
+   await p.locator("#rqq").fill("");
+   await p.evaluate(()=>{window.scanReads=[{text:"Negate",confidence:98}]});
+   await p.locator("#rup").setInputFiles("img/sol-ring.webp");
+   await p.getByText("Scanned cards",{exact:true}).waitFor();
+   assert.equal(await p.locator(".rchip").count(),3);
+   // An uncertain photo requires only one name confirmation, never a printing picker.
+   await p.getByRole("button",{name:"Remove Negate",exact:true}).click();
+   await p.locator("#rqq").fill("");
+   await p.evaluate(()=>{window.scanReads=[{text:"Negate",confidence:88}]});
+   await p.locator("#rup").setInputFiles("img/sol-ring.webp");
+   await p.getByRole("button",{name:"Negate",exact:true}).click();
+   await p.getByText("Scanned cards",{exact:true}).waitFor();
+   assert.equal(await p.locator(".rchip").count(),3);
+   assert.equal(await p.locator(".scan-print-grid").count(),0);
+   assert.equal(await p.getByText("Choose the artwork on your card").count(),0);
+   assert.equal(await p.locator("#rqq").count(),1);
+   assert.equal(await p.locator("#fuin").count(),0);
    assert.equal(await p.locator("main").evaluate(el=>el.scrollWidth-el.clientWidth),0);
    assert.deepEqual(errors,[]);
-   console.log(wk?"WebKit":"Chromium",width,"unified entry, automatic response order, official citations, unknown Oracle fallback, retained stack and question PASS");
+   console.log(wk?"WebKit":"Chromium",width,"easy-mode-only route, automatic camera and photo context, natural response chain, exact Oracle counter condition, direct rules, retained saved stack and question PASS");
   }finally{await ctx.close()}
  }
  }finally{await browser.close();await host.close()}

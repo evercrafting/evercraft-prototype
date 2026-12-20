@@ -83,7 +83,7 @@ const tonal="rgb(41, 42, 44)",active="rgb(56, 57, 59)",clear="rgba(0, 0, 0, 0)",
    });
    await scratch.getByRole("button",{name:"Close",exact:true}).click();await scratch.waitFor({state:"detached"});
    await page.goto(host.base+"#/tools");await page.getByRole("link",{name:"Rules & Interactions",exact:true}).click();
-   const rules=page.locator(".tool-workspace-ask"),scan=rules.getByRole("button",{name:"Scan Card",exact:true}),upload=rules.locator(".racts label.upl"),ask=rules.getByRole("button",{name:"Ask",exact:true});
+   const rules=page.locator(".tool-workspace-ask"),scan=rules.getByRole("button",{name:"Scan Cards",exact:true}),upload=rules.locator(".racts label.upl"),ask=rules.getByRole("button",{name:"Ask",exact:true});
    await scan.waitFor();const askBefore=await paint(ask);
    await compare("rules-utility",[scan,upload,ask],async()=>{
     await checkUtility(scan,"scan");await checkUtility(upload,"upload");assert.deepEqual(await paint(ask),askBefore,"preserve semantic Ask");
