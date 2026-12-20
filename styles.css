@@ -6840,3 +6840,111 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 .forge-stack-steps li span,.forge-stack-steps li small{color:var(--mut);color:var(--muted);font-size:12px}
 .forge-stack-steps li strong{overflow-wrap:anywhere}
 .forge-interactions .rchip-x{width:auto;min-width:44px;padding-inline:8px;font-size:12px}
+
+/* EverCraft Discovery worlds. Editorial landing only; browse grids and
+   exact-printing detail geometry remain owned by the shared card system. */
+.directory-archive .archive-masthead{border:0;padding-block-end:0;gap:10px}
+.directory-archive .discovery-route-nav{display:flex;min-width:0;align-items:center}
+.directory-archive .discovery-route-nav a{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;
+  background:var(--ec-tonal-control, #232526);border:0;border-radius:var(--ec-control-radius,12px);
+  padding:12px 16px;color:var(--text);font-size:14px;font-weight:650;text-decoration:none;
+}
+.directory-archive[data-archive-mode=commanders] .discovery-route-nav a{justify-content:flex-start}
+.directory-archive[data-archive-mode=commanders] .discovery-route-nav a>svg{transform:rotate(180deg)}
+.directory-archive .discovery-route-nav svg,.directory-archive .discovery-primary-action svg{width:18px;height:18px;flex:none}
+.directory-archive .discovery-hub{display:flex;flex-direction:column;gap:0}
+.directory-archive .discovery-hub>.directory-section{margin:0 0 26px}
+.directory-archive .discovery-hub .directory-heading{font-size:clamp(19px,4.5vw,26px);letter-spacing:-.025em}
+.directory-archive .discovery-entry{margin:0 0 6px}
+.directory-archive .discovery-primary-action{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;
+  border:0;border-radius:var(--ec-control-radius,12px);padding:11px 16px;
+  background:var(--ec-tonal-control-selected,#303234);color:var(--text);text-align:start;
+  font-size:14px;font-weight:650;text-decoration:none;margin:0 0 12px
+}
+.directory-archive .discovery-landing-controls{border:0!important;margin-bottom:16px!important}
+.directory-archive .discovery-landing-controls .directory-tools{justify-content:space-between}
+.directory-archive .discovery-path-grid{gap:10px;grid-auto-rows:1fr}
+.directory-archive .discovery-path{
+  position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;
+  align-items:stretch;justify-content:flex-start;gap:0;min-height:0;aspect-ratio:auto;
+  border:0;border-radius:14px;padding:0;background:#212324;color:#faf6ef;text-align:start;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)
+}
+.directory-archive .discovery-path::before{
+  content:"";display:block;flex:none;width:100%;aspect-ratio:5/3;
+  background-color:#27292c;background-image:url(img/discovery-strategy-atlas.webp);
+  background-size:200% 500%;background-position:var(--strategy-x) var(--strategy-y);
+  background-repeat:no-repeat;transition:filter .18s ease
+}
+.directory-archive .discovery-path>span{gap:4px;flex:1;padding:11px 30px 12px 11px;align-content:start}
+.directory-archive .discovery-path b{font-size:clamp(15px,3vw,21px);font-weight:700;line-height:1.15}
+.directory-archive .discovery-path small{color:#c9c8c6;font-size:12px;line-height:1.3}
+.directory-archive .discovery-path>svg{position:absolute;bottom:15px;right:10px;color:#dedbd5;width:16px;height:16px}
+@media(hover:hover){.directory-archive .discovery-path:hover::before{filter:brightness(1.14)}}
+.directory-archive .discovery-color-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.directory-archive .discovery-color-grid button{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  background:var(--ec-tonal-control,#242627);color:var(--text);border:0;border-radius:12px;
+  min-height:72px;font-size:13px;padding:8px 4px
+}
+.directory-archive .discovery-color-grid svg{width:28px;height:28px;flex:none}
+.directory-archive .discovery-colors .credit{margin:8px 0 0}
+.directory-archive .discovery-spotlight-content{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.16fr);align-items:center;
+  min-height:166px;gap:16px;padding:14px;border-radius:16px;overflow:hidden;
+  background:radial-gradient(ellipse at 10% 15%,#3b4145 0%,#222629 46%,#1c1e20 85%)
+}
+.directory-archive .discovery-spotlight-art{
+  display:block;overflow:hidden;padding:0;border:0;border-radius:8px;background:transparent;
+  aspect-ratio:146/204;width:100%;max-width:200px;justify-self:center
+}
+.directory-archive .discovery-spotlight-art img{display:block;width:100%;height:100%;object-fit:contain}
+.directory-archive .discovery-spotlight-copy{min-width:0;display:flex;flex-direction:column;gap:9px}
+.directory-archive .discovery-spotlight-copy h3{font-size:clamp(18px,5vw,28px);line-height:1.15;margin:0;overflow-wrap:anywhere;letter-spacing:-.025em}
+.directory-archive .discovery-spotlight-copy p{font-size:13px;line-height:1.4;color:var(--muted);margin:0;overflow-wrap:anywhere}
+.directory-archive .discovery-spotlight-actions{display:flex;flex-direction:column;align-items:stretch;gap:4px}
+.directory-archive .discovery-spotlight-actions :is(button,.btn){min-height:44px;white-space:normal}
+.directory-archive .discovery-destinations{display:grid;gap:8px}
+.directory-archive .discovery-destination,.directory-archive .discovery-destination:first-child{
+  border:0;border-radius:12px;background:var(--ec-tonal-control,#232526);padding:12px 14px
+}
+.directory-archive :is(.discovery-path,.discovery-color-grid button,.discovery-primary-action,.discovery-route-nav a,.discovery-spotlight-art):focus-visible{
+  outline:2px solid var(--chrome-accent);outline-offset:2px
+}
+@media(min-width:650px){
+  .directory-archive .discovery-color-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .directory-archive .discovery-spotlight-content{grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:24px;padding:24px}
+  .directory-archive .discovery-spotlight-actions{flex-direction:row;align-items:center;flex-wrap:wrap}
+  .directory-archive .discovery-path-grid{gap:14px}
+  .directory-archive .discovery-primary-action{max-width:100%}
+  .directory-archive .discovery-landing-controls .directory-tools{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){.directory-archive .discovery-path::before{transition:none}}
+
+/* Discovery results retain full hit areas at enlarged text sizes. Keep equal
+   responsive tracks at ordinary sizes; give long words their intrinsic width
+   instead of clipping, breaking words or expanding the page itself. */
+.directory-archive .directory-tabs.directory-category-rail{
+  grid-template-columns:repeat(4,minmax(min-content,1fr));overflow-x:auto;scrollbar-width:none
+}
+.directory-archive .directory-tabs.directory-category-rail>button{
+  grid-template-columns:minmax(min-content,1fr);min-inline-size:min-content
+}
+.directory-archive .commander-tabs.directory-category-rail{
+  grid-template-columns:repeat(5,minmax(min-content,1fr));overflow-x:auto;scrollbar-width:none
+}
+.directory-archive .commander-tabs.directory-category-rail>button{
+  grid-template-columns:minmax(min-content,1fr);min-inline-size:min-content
+}
+@media(max-width:359px){
+  .directory-archive .commander-tabs.directory-category-rail{grid-template-columns:repeat(3,minmax(min-content,1fr))}
+}
+@media(min-width:650px){
+  /* Match the masthead's two-column geometry: search/rail share their left
+     axis; discovery navigation and deck/layout tools share the right axis. */
+  .directory-archive .archive-browse-controls:not(.discovery-landing-controls){
+    grid-template-columns:minmax(0,1fr) minmax(220px,32%);gap:10px
+  }
+}
