@@ -70,7 +70,7 @@ test('New Releases restores each exact pre-Explore Voyager rendition',()=>{
 test('Commander Discovery gateway uses three responsive renditions and only one compact shell preload',()=>{
  const assets=runInNewContext(source+'\nArray.from(SHELL)',{self:{addEventListener(){}}});
  assert.deepEqual(Array.from(assets.filter(x=>x.includes('/ancient-multiverse-gateway-'))),['img/primary-3x2/ancient-multiverse-gateway-888.webp']);
- const digests={888:'8c295ca3bdee89d188ad33ff74ae381c74b30c1593d9aea33e9bd5eee2b20f8d',1290:'381f74a3bd31855497653081b2a74724cd680da3d149bfca4ef01fb7d570b44b',1674:'8e90d80221b98f5b92ef44e897cbc5dabb890aaeac64728b0cd4e9c7765e6557'};
+ const digests={888:'c2402d87980bce647b12bedc99aa32653633fed02b17e36535452d57c8c6504a',1290:'b80ee2b79377e761909fa59befbb4d8f141bff908c1607075f56e4262902c67e',1674:'168fdda59182f9c8b608b51099263dc9e8832f5103d4086de87e34f96874fe06'};
  for(const [width,digest] of Object.entries(digests)){
   const bytes=readFileSync(join(__dirname,'../img/primary-3x2/ancient-multiverse-gateway-'+width+'.webp'));
   assert.equal(createHash('sha256').update(bytes).digest('hex'),digest);
