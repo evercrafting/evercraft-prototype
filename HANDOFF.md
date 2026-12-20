@@ -1,3 +1,8 @@
+## EverCraft 2.0 — Restore approved Home and Library visual identity
+
+- Owner superseded #682 and #685 visual treatments and closed unmerged #692. Baselines: pre-Library b3ae5e9b597e459aff955ca5c9db7028f6ffce87 and pre-Home 77bdba483d5e6c25497309e5b06a6a5ad3049a2d. Preserve the protected Social #386 merge, art rights, latest greeting, bracket/score logic, storage, navigation, search, sort and deck data. Gallery defaults to the original cinematic illustrated covers; List is an optional compact art/identity layout. Compact Last Opened keeps original heading, deck typography, accent, credits and portrait fallback. Keep create/import available but below Last Opened. The layout switch fits the existing toolbar; conditional count reflects filtered or partial results.
+- Working branch `work/home-library-approved-visual-restoration`. Local full Node suite: 273 passing, two pre-existing skips. Historical and candidate mobile captures, scoped responsive interactions, exact shell and protected release verification are required before calling this live. No physical device or account synchronization acceptance claim.
+
 ## Social hub #386 current-base reconciliation (review candidate)
 
 - Carry forward the intact latest Deck Editor #690 and Commander Artwork #697 and Settings #693 shell beside the recovered Social hub and the independently released #686 exact username discovery. The previous exact hub mobile journey 50599569970 passed iPhone 13 and Pixel 7 including live unread invalidations and stationary reading position; 39/39 focused unit cases passed. New reconciliation requires exact current gate and mobile proof.
