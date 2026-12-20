@@ -1,0 +1,59 @@
+# Proof-only branch; no write permissions or production deployment.
+name: EverCraft Discovery worlds browser proof
+on:
+  push:
+    branches: [pipeline/ec2-discovery-worlds-proof-b86669f]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b86669fe122a43e4bebbd028a904a013fac471b0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact candidate
+        run: |
+          test "$(git rev-parse HEAD)" = "b86669fe122a43e4bebbd028a904a013fac471b0"
+          test "$(git rev-parse HEAD^{tree})" = "23c19905cd4a370957aa813b87b87edca8baa123"
+          test -z "$(git status --porcelain)"
+          node scripts/update-shell-integrity.cjs --check
+          node --check app.js
+          node --test tests/discovery-worlds.test.cjs tests/commander-discovery.test.cjs tests/directory-discovery-search.test.cjs tests/directory-currency.test.cjs tests/directory-recommendation-state.test.cjs tests/directory-new-reveal.test.cjs tests/shell-assets.test.cjs tests/sw-security.cjs
+      - name: Install pinned browser
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ec2-browser" --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/ec2-browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Exact discovery and regression proof
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/ec2-browser/node_modules/playwright"
+          mkdir -p "$RUNNER_TEMP/ec2-shots"
+          EVERCRAFT_DISCOVERY_SHOTS="$RUNNER_TEMP/ec2-shots" node tests/discovery-experience.browser.cjs
+          for width in 320 390 1280; do
+            EVERCRAFT_QA_ENGINE="$ENGINE" EVERCRAFT_QA_WIDTH="$width" EVERCRAFT_DIRECTORY_SCREEN="$RUNNER_TEMP/ec2-shots/$ENGINE-$width" node tests/directory-responsive.browser.cjs
+          done
+          node tests/directory-discovery-controls.browser.cjs "$ENGINE"
+          EVERCRAFT_QA_ENGINE="$ENGINE" node tests/browse-control-alignment.browser.cjs "$ENGINE"
+          EVERCRAFT_QA_ENGINE="$ENGINE" node tests/shared-release-controls.browser.cjs "$ENGINE"
+          test -z "$(git status --porcelain)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: discovery-worlds-${{ matrix.engine }}
+          path: ${{ runner.temp }}/ec2-shots
+          if-no-files-found: ignore
+          retention-days: 3
