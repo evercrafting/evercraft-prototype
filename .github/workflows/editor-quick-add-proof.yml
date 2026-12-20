@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: f96299c0f3fbfcfbcfbae7e553a3f15ed1d1133b
+          ref: 6631a05c2acab4d23225fcdd52d538620a5cd8ea
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -32,8 +32,8 @@ jobs:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "f96299c0f3fbfcfbcfbae7e553a3f15ed1d1133b"
-          test "$(git rev-parse HEAD^{tree})" = "6d579fda0867229479a6c2074ae6c1ae577e6c9b"
+          test "$(git rev-parse HEAD)" = "6631a05c2acab4d23225fcdd52d538620a5cd8ea"
+          test "$(git rev-parse HEAD^{tree})" = "ddfc578ecb1e13604118964c507c5d5f49a51d14"
           node scripts/update-shell-integrity.cjs --check
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/editor-proof/node_modules/playwright"
           export EVERCRAFT_PNGJS="$RUNNER_TEMP/editor-proof/node_modules/pngjs"
@@ -41,7 +41,9 @@ jobs:
           mkdir -p "$EVERCRAFT_STABILITY_SHOTS"
           status=0
           node tests/decklist-search-stability.browser.cjs || status=1
-          # Quick add and rail already passed both engines on unchanged feature logic in 50651149633.
+          node tests/decklist-quick-add.browser.cjs || status=1
+          node tests/decklist-header-stats.browser.cjs || status=1
+          node tests/decklist-jump-rail.browser.cjs || status=1
           node tests/decklist-land-token-headings.browser.cjs || status=1
           exit "$status"
       - uses: actions/upload-artifact@v4
