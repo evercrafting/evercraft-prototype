@@ -40,7 +40,7 @@ OLD_STATUS = json.dumps({"sha256": "a" * 64, "effective": "November 6, 2026",
 
 
 class RulesSyncPublicationTests(unittest.TestCase):
-    def exercise(self, *, cr=0, fmt=0, status=0, previous=True, corrupt=False):
+    def exercise(self, *, cr=0, fmt=0, status=0, previous=True, corrupt=False, commander=None):
         shell = textwrap.dedent(WORKFLOW.read_text().rsplit("        run: |\n", 1)[1])
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -62,7 +62,22 @@ class RulesSyncPublicationTests(unittest.TestCase):
             old = {"rules.json": OLD_RULES, "status.json": OLD_STATUS, "format-observation.json": "old-format"}
             if corrupt:
                 old["status.json"] = "{}"
+            if commander is not None:
+                policy = '{"versions":[{"id":"synthetic-commander"}]}'
+                comp = '{"rules":[["100.1","Synthetic"]] }'
+                seal = json.dumps({"schemaVersion": 1, "status": {"schemaVersion": 1,
+                    "commander": {"artifactSha256": hashlib.sha256(policy.encode()).hexdigest()},
+                    "comprehensive": {"artifactSha256": hashlib.sha256(comp.encode()).hexdigest()}}})
+                old.update({"commander/registry.json": policy, "commander/comprehensive.json": comp,
+                            "commander/seal.json": seal})
+                if commander == "partial":
+                    del old["commander/seal.json"]
+                if commander == "corrupt":
+                    old["commander/registry.json"] = "{}"
+                if commander == "extra":
+                    old["commander/unknown.json"] = "{}"
             for name, value in old.items():
+                (checkout / name).parent.mkdir(parents=True, exist_ok=True)
                 (checkout / name).write_text(value)
             (checkout / "rules5.json").write_text('{"effective":"November 6, 2026"}')
             git("add", ".")
@@ -77,6 +92,9 @@ class RulesSyncPublicationTests(unittest.TestCase):
             run = subprocess.run(["bash", "-c", shell], cwd=checkout, env=env, capture_output=True, text=True)
             ref = git("ls-remote", "origin", "refs/heads/rules-data")
             after = ref.split()[0] if ref else None
+            if commander == "valid" and after and after != before:
+                self.assertEqual(git("rev-parse", f"{before}:commander"),
+                                 git("rev-parse", f"{after}:commander"))
             actual = {name: git("show", f"{after}:{name}") for name in old} if after else None
             return run, before, after, actual
 
@@ -128,6 +146,27 @@ class RulesSyncPublicationTests(unittest.TestCase):
         self.assertIn("Refusing to re-emit", run.stderr)
         self.assertEqual(before, after)
         self.assertEqual(actual, {"rules.json": OLD_RULES, "status.json": "{}", "format-observation.json": "old-format"})
+
+
+    def test_independent_rules_refresh_preserves_exact_commander_tree(self):
+        for faults in ({}, {"cr": 1}, {"fmt": 1}):
+            with self.subTest(faults=faults):
+                run, before, after, actual = self.exercise(commander="valid", **faults)
+                self.assertNotEqual(before, after)
+                self.assertEqual(run.returncode, 1 if faults else 0, run.stderr)
+                self.assertEqual(actual["commander/registry.json"], '{"versions":[{"id":"synthetic-commander"}]}')
+                self.assertEqual(actual["commander/comprehensive.json"], '{"rules":[["100.1","Synthetic"]] }')
+                seal = json.loads(actual["commander/seal.json"])
+                self.assertEqual(seal["status"]["commander"]["artifactSha256"],
+                    hashlib.sha256(actual["commander/registry.json"].encode()).hexdigest())
+
+    def test_partial_or_corrupt_commander_tree_never_publishes_or_erases_data(self):
+        for bundle in ("partial", "corrupt", "extra"):
+            with self.subTest(bundle=bundle):
+                run, before, after, actual = self.exercise(commander=bundle)
+                self.assertNotEqual(run.returncode, 0)
+                self.assertIn("invalid Commander publication", run.stderr)
+                self.assertEqual(before, after)
 
 
 class PublishingRef(unittest.TestCase):

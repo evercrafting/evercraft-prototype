@@ -60,11 +60,51 @@ jobs:
           baseline="$RUNNER_TEMP/previous-rules.json"
           parents=()
           previous_format="$RUNNER_TEMP/previous-format-observation.json"
+          commander_tree=""
           if [ -n "$previous" ]; then
             git fetch --depth=1 origin "$previous"
             git show "$previous:rules.json" > "$baseline"
             if git cat-file -e "$previous:format-observation.json"; then
               git show "$previous:format-observation.json" > "$previous_format"
+            fi
+            # Independent CR refreshes must carry any existing Commander
+            # publication as an exact immutable subtree. This does not verify
+            # or refresh its policy clocks, nor create publication authority.
+            if git cat-file -e "$previous:commander" 2>/dev/null; then
+              commander_tree="$(git rev-parse "$previous:commander")"
+              python3 - "$previous" <<'PY_VALIDATE_COMMANDER_TREE'
+          import hashlib, json, subprocess, sys
+          def git(*args):
+              return subprocess.check_output(["git", *args])
+          def require(ok):
+              if not ok:
+                  raise SystemExit("Refusing to drop or re-emit an invalid Commander publication")
+          parent = sys.argv[1]
+          expected = {"commander/seal.json", "commander/registry.json", "commander/comprehensive.json"}
+          tree = {}
+          for item in git("ls-tree", "-r", "-z", parent, "--", "commander").split(b"\0"):
+              if not item:
+                  continue
+              meta, path = item.split(b"\t", 1)
+              mode, kind, oid = meta.decode().split()
+              require(mode == "100644" and kind == "blob")
+              tree[path.decode()] = oid
+          require(set(tree) == expected)
+          limits = {"commander/seal.json": 64*1024, "commander/registry.json": 512*1024,
+                    "commander/comprehensive.json": 5*1024*1024}
+          def read(path):
+              length = int(git("cat-file", "-s", tree[path]))
+              require(0 < length <= limits[path])
+              return git("cat-file", "blob", tree[path])
+          try:
+              seal = json.loads(read("commander/seal.json"))
+              status = seal["status"]
+              require(seal["schemaVersion"] == status["schemaVersion"] == 1)
+              for item, path in (("commander", "commander/registry.json"), ("comprehensive", "commander/comprehensive.json")):
+                  require(hashlib.sha256(read(path)).hexdigest() == status[item]["artifactSha256"])
+          except (KeyError, ValueError, TypeError):
+              require(False)
+          PY_VALIDATE_COMMANDER_TREE
             fi
             parents=(-p "$previous")
           else
@@ -136,12 +176,21 @@ jobs:
                 printf '100644 blob %s\tformat-observation.json\n' "$(git hash-object -w "$format")"
               fi
               printf '100644 blob %s\trules.json\n100644 blob %s\tstatus.json\n' "$blob" "$status_blob"
+              if [ -n "$commander_tree" ]; then
+                printf '040000 tree %s\tcommander\n' "$commander_tree"
+              fi
             } | git mktree
           )"
           git config user.name 'evercraft-rules-sync[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           commit="$(git commit-tree "$tree" "${parents[@]}" -m 'Refresh official Magic rules')"
+          if [ -n "$commander_tree" ]; then
+            [ "$(git rev-parse "$commit:commander")" = "$commander_tree" ]
+          fi
           git push origin "$commit:$ref"
+          # Ref readback binds the exact commit, including the preserved tree.
+          # A subsequent run cannot silently lose these immutable policy bytes.
+          [ "$(git ls-remote origin "$ref" | cut -f1)" = "$commit" ]
           # Preserve independently useful results, but never mark a partial check green.
           if [ "$observation_verified" -ne 1 ]; then
             echo "::error::Official format source verification incomplete; see observer warnings and retained receipts."

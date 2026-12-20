@@ -1,3 +1,8 @@
+## Commander policy publication carrier — working candidate (Dec 20)
+
+- Existing official rules-data publisher now preserves the exact immutable `commander/` subtree through ordinary Comprehensive Rules and format-observer refreshes. It refuses partial, unexpected, or digest-mismatched bundles instead of dropping them. It does not create or activate a Commander policy or refresh Commander verification timestamps.
+- The existing scheduled publisher shell was replayed against isolated local temporary Git remotes: 9/9 publication cases and 9/9 current observer cases pass, including valid whole-subtree preservation, partial and corrupt denial, and exact remote ref readback. No production generated ref changed. Remaining: complete protected first publication and connected installed/hosted runtime acceptance using the same reviewed policy. Preserve the live guide and other independently owned UI work.
+
 ## EverCraft 2.0 Social — live exact username discovery (#686 candidate)
 
 - Independent slice from current Home/Library/Status/New Releases/Cards shell: debounced verified exact username matching while typing, explicit QR/code/link lookup, abort and stale-generation protection, no duplicate submit, no automatic friend request. The current protected contract does not provide privacy-reviewed prefix discovery. Preserve existing request and status behavior; no Worker, schema or feature-gate change.
