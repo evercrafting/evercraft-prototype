@@ -1,81 +1,18 @@
-name: New Releases and Home exact shared control candidate proof
+name: Existing release feed and reminder regressions on exact control candidate
 on:
   push:
     branches: [qa/visual-consistency-library]
 permissions:
   contents: read
 jobs:
-  responsive:
+  release-existing:
     runs-on: ubuntu-24.04
     timeout-minutes: 14
     strategy:
       fail-fast: false
       matrix:
         engine: [chromium, webkit]
-        width: [320, 390, 1280]
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: 476fa5f1feb926916d2139c92da4a8df8d1140f3
-          path: before
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: ba6b7e409e281d17811f9bd7b48361bcfd9bdceb
-          path: product
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          path: qa
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Install pinned browser
-        env:
-          ENGINE: ${{ matrix.engine }}
-        run: |
-          npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1 pngjs@7.0.0
-          "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-      - name: Before after true baseline and Home equivalent reminder
-        working-directory: before
-        env:
-          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-          EVERCRAFT_QA_WIDTH: ${{ matrix.width }}
-        run: |
-          set -euo pipefail
-          cp ../qa/tests/releases-control-preview.qa.cjs tests/releases-control-preview.qa.cjs
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          export EC_RELEASE_PREVIEW_CSS="$PWD/../qa/audit-next/new-releases-control-foundation.css"
-          export EC_RELEASE_SHOTS="$RUNNER_TEMP/release-shots/before-after"
-          timeout -k 10s 160s node tests/releases-control-preview.qa.cjs
-      - name: Exact candidate integrity and real route behavior
-        working-directory: product
-        env:
-          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-          EVERCRAFT_QA_WIDTH: ${{ matrix.width }}
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "ba6b7e409e281d17811f9bd7b48361bcfd9bdceb"
-          test "$(git rev-parse HEAD^{tree})" = "486d26ef624be240436d156160e96432acc56cfd"
-          node scripts/update-shell-integrity.cjs --check
-          node --test tests/legacy-design-ratchet.test.cjs tests/shell-assets.test.cjs tests/installed-shell-index-integrity.test.cjs
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          export EC_RELEASE_SHOTS="$RUNNER_TEMP/release-shots/exact-candidate"
-          timeout -k 10s 160s node tests/shared-release-controls.browser.cjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: releases-exact-${{ matrix.engine }}-${{ matrix.width }}
-          path: ${{ runner.temp }}/release-shots
-          if-no-files-found: warn
-  existing:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 16
-    strategy:
-      fail-fast: false
-      matrix:
-        engine: [chromium, webkit]
+        suite: [responsive, viewer, manager, search]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -88,35 +25,38 @@ jobs:
         env:
           ENGINE: ${{ matrix.engine }}
         run: |
-          npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1 pngjs@7.0.0
+          npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1
           "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-      - name: Existing exact artwork and previous shared control regression
+      - name: Existing release fixture behavior
         env:
-          ENGINE: ${{ matrix.engine }}
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
           EVERCRAFT_QA_WIDTH: '390'
+          SUITE: ${{ matrix.suite }}
         run: |
           set -euo pipefail
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          export EVERCRAFT_PNGJS="$RUNNER_TEMP/visual-proof/node_modules/pngjs"
-          export SHOTS="$RUNNER_TEMP/art-shots"
-          timeout -k 10s 180s node tests/approved-primary-artwork.browser.cjs
-          timeout -k 10s 120s node tests/shared-settings-menu.browser.cjs
-          timeout -k 10s 150s node tests/shared-utility-controls.browser.cjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: approved-art-${{ matrix.engine }}
-          path: ${{ runner.temp }}/art-shots
-          if-no-files-found: warn
-  remaining-fixture-index:
+          case "$SUITE" in
+            responsive) timeout -k 10s 160s node tests/new-releases-responsive.browser.cjs ;;
+            viewer) timeout -k 10s 250s node tests/release-reminder-layout.browser.cjs ;;
+            manager) timeout -k 10s 160s node tests/release-reminder-manager.browser.cjs ;;
+            search) timeout -k 10s 160s node tests/release-search-route-context.browser.cjs ;;
+          esac
+  short-viewport:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ba6b7e409e281d17811f9bd7b48361bcfd9bdceb
           persist-credentials: false
-      - name: Enumerate existing tests for scoped remaining fixture coverage
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install both pinned browsers
         run: |
-          git ls-files tests | grep -E '(social|collection|binder|profile|analysis|upgrad|reminder|notification|picker|printings|release|modal|sheet|filter|sort|decklist|playtest)' || true
+          npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps chromium webkit
+      - name: Original short-viewport reminder placement, click and persistence
+        run: |
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
+          timeout -k 10s 240s node tests/release-reminder-short-viewport.browser.cjs
