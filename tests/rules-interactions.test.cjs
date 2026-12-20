@@ -207,3 +207,100 @@ test("scanned card's simple exact Oracle selects a reviewed answer, not an infer
  }
  for(const item of [result,reviewedCardQuestion("Can this card counter a triggered ability?",[counter],snapshot)])for(const n of item.citations)assert(new Map(snapshot.rules).has(n),n);
 });
+
+test("reviewed everyday table questions: 24 intents, alternate wording and exact citations",()=>{
+ const {directRulesQuestion}=require("../rules-interactions");
+ const cases=[
+  ["Can I block and sac it before damage?","Yes — after blockers, before damage"],
+  ["Can I sacrifice my creature after declaring blockers?","Yes — after blockers, before damage"],
+  ["Does damage go on the stack?","Combat damage does not use the stack"],
+  ["Can I respond to combat damage?","Combat damage does not use the stack"],
+  ["Can I cast an instant after attackers are declared?","Yes — when you receive priority"],
+  ["Can I activate abilities before combat damage?","Yes — when you receive priority"],
+  ["Is a creature still blocked if the blocker dies?","It is still blocked"],
+  ["Does a blocked creature still deal damage if all blockers are removed?","It is still blocked"],
+  ["Can I respond to a creature being sacrificed as a cost?","No — costs are paid before you can respond"],
+  ["Can I interrupt my opponent paying a cost?","No — costs are paid before you can respond"],
+  ["Can I respond while a spell is resolving?","No — wait until resolution finishes"],
+  ["Can I sacrifice an indestructible creature?","Yes — indestructible does not stop sacrifice"],
+  ["Does indestructible prevent sacrifice?","Yes — indestructible does not stop sacrifice"],
+  ["Can deathtouch destroy an indestructible creature?","No — deathtouch does not bypass indestructible"],
+  ["Can I target my own creature with hexproof?","Yes — your own spells can target it"],
+  ["Does hexproof stop board wipes?","Hexproof does not stop nontargeting effects"],
+  ["Can I target my own creature with shroud?","No — shroud also stops your own targeting"],
+  ["Can I respond to ward?","Ward is a triggered ability, not hexproof"],
+  ["Does ward prevent targeting?","Ward is a triggered ability, not hexproof"],
+  ["Do tokens trigger death triggers?","Yes — a token can die"],
+  ["Do tokens die when they are sacrificed?","Yes — a token can die"],
+  ["Can I blink a token?","A token cannot return after leaving the battlefield"],
+  ["Do tokens entering attacking count as attacking for attack triggers?","No — entering attacking is not declaring an attacker"],
+  ["Can a creature block with summoning sickness?","Yes — summoning sickness does not prevent blocking"],
+  ["Does summoning sickness prevent blocking?","Yes — summoning sickness does not prevent blocking"],
+  ["Does commander tax apply from hand?","Commander tax applies to casts from the command zone"],
+  ["Do copies of spells trigger cast triggers?","A copied spell was not cast"],
+  ["Can I respond to an ETB trigger?","Yes, if the ability uses the stack"],
+  ["Can my opponent respond to me playing a land?","Playing a land does not use the stack"],
+  ["Does a spell resolve if only one target remains legal?","One legal target can be enough"],
+  ["How does an intervening if clause work?","An intervening if checks twice"],
+  ["Does blinking a creature remove its counters?","Ordinarily, a blinked permanent loses its old counters"],
+  ["Do counters remain when a permanent phases out?","Phasing is not a zone change"],
+  ["Can a tapped creature block?","Normally, a tapped creature cannot be declared as a blocker"]
+ ];
+ const map=new Map(snapshot.rules);
+ for(const [q,title] of cases){
+  const answer=directRulesQuestion(q,snapshot);
+  assert.equal(answer?.title,title,q);
+  assert(answer.detail.length>40);
+  for(const n of answer.citations)assert(map.get(n),q+" "+n);
+  assert.equal(directRulesQuestion(q,{sha256:"unreviewed"}),null);
+ }
+ for(const q of [
+  "Can I block and sac it before damage if the attacker has first strike and I already took damage?",
+  "Does hexproof stop board wipes? My opponent casts a spell targeting me.",
+  "Can I respond to ward with Counterspell?",
+  "Can I sacrifice an indestructible creature I don't control?",
+  "Do tokens die if Rest in Peace is out?",
+  "How does commander tax work with Derevi?",
+  "Can I copy an ability with this card?",
+  "Does a board wipe kill my commander with indestructible?"
+ ])assert.equal(directRulesQuestion(q,snapshot),null,q);
+});
+
+test("exact named or ordinal attached card answers distinguish spell types, abilities and protection",()=>{
+ const {reviewedCardQuestion,reviewedCardSubjects}=require("../rules-interactions");
+ const make=(n,ot,tl="Instant")=>({n,ot,tl});
+ const cards=[
+   make("Counterspell","Counter target spell."),
+   make("Negate","Counter target noncreature spell."),
+   make("Stifle","Counter target activated or triggered ability."),
+   make("Murder","Destroy target creature."),
+   make("Wrath of God","Destroy all creatures.","Sorcery"),
+   make("Test Exile","Exile target creature."),
+ ];
+ const cases=[
+  ["Can Negate counter a creature spell?","No — that spell type is not an eligible target","Negate"],
+  ["Can I use Negate to counter a noncreature spell?","Yes — it can target that spell type","Negate"],
+  ["Can the second card counter a triggered ability?","No — this card counters spells, not abilities","Negate"],
+  ["Can Stifle counter an activated ability?","Yes — it can target that kind of ability","Stifle"],
+  ["Can Stifle counter a creature spell?","No — this card counters abilities, not spells","Stifle"],
+  ["Does Murder affect an indestructible creature?","It cannot destroy an indestructible creature","Murder"],
+  ["Does Wrath of God work on a hexproof creature?","Hexproof does not prevent this nontargeting effect","Wrath of God"],
+  ["Can Murder target a creature with hexproof?","It depends on who controls the creature","Murder"],
+  ["Can Test Exile destroy an indestructible creature?","Exile bypasses indestructible; it does not destroy","Test Exile"]
+ ];
+ for(const [q,title,name] of cases){
+  let answer=reviewedCardQuestion(q,cards,snapshot);
+  assert.equal(answer?.title,title,q);
+  assert.equal(answer.cardSource.n,name);
+  assert(answer.citations.every(n=>new Map(snapshot.rules).has(n)),q);
+ }
+ assert.deepEqual(reviewedCardSubjects("Can Negate counter a creature spell?"),["Negate"]);
+ assert.deepEqual(reviewedCardSubjects("How does Stifle work?"),["Stifle"]);
+ assert.deepEqual(reviewedCardSubjects("Can I use Murder on an indestructible creature?"),["Murder"]);
+ assert.deepEqual(reviewedCardSubjects("Can this card counter a triggered ability?"),[]);
+ assert.deepEqual(reviewedCardSubjects("Can the first card counter a spell?"),[]);
+ for(const q of ["Can this card counter a spell?","Can the fifth card counter a spell?","Can Negate counter a creature spell if its text is changed?","Does Murder work on both creatures?"])
+  assert.equal(reviewedCardQuestion(q,cards,snapshot),null,q);
+ assert.equal(reviewedCardQuestion("Can Negate counter a creature spell?",cards.map(c=>c.n==="Negate"?{...c,oracleCached:true}:c),snapshot),null);
+ assert.equal(reviewedCardQuestion("Can Negate counter a creature spell?",cards,{sha256:"changed"}),null);
+});
