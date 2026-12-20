@@ -27,11 +27,13 @@ const sol=require("./fixtures/viewer-printings.json").find(card=>card.name==="So
    const confirmation=p.getByRole("button",{name:"Sol Ring",exact:true});
    await direct.or(confirmation).first().waitFor({timeout:45000});
    const automatic=await direct.isVisible();
+   console.log("actual recognition path:",automatic?"automatic":"one title confirmation");
    if(!automatic)await confirmation.click();
    await direct.waitFor();
    assert.equal(await p.locator(".scan-print-grid").count(),0);
    await p.locator("#rans .forge-card-explanation").waitFor();
-   assert.match(await p.locator("#rans").innerText(),/Sol Ring/);
+   assert.match(await p.locator("#rans").innerText(),/Sol Ring/i);
+   assert.match(await p.locator("#rans").innerText(),/\{T\}: Add \{C\}\{C\}\./);
    console.log(wk?"WebKit":"Chromium","REAL bundled Tesseract WebP card image: exact Sol Ring recognized and attached",automatic?"automatically":"after one name confirmation");
    console.log("Answer",await p.locator("#rans").innerText());
   }finally{await ctx.close()}
