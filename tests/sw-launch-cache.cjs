@@ -11,7 +11,7 @@ const networkHtml = '<meta name="evercraft-shell-version" content="'+version+'">
 const cachedHtml = "<body>saved shell</body>";
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
-function navigation({ cached = true, cachedHeaders = {} } = {}) {
+function navigation({ cached = true, cachedHeaders = {}, redirectedUrl, pathname = "", cacheKey = "index.html" } = {}) {
   const handlers = new Map();
   const alarms = new Map();
   let now = 0;
@@ -33,9 +33,12 @@ function navigation({ cached = true, cachedHeaders = {} } = {}) {
     self: { registration: { scope }, addEventListener: (type, fn) => handlers.set(type, fn) },
     location: new URL(scope),
     caches: { async open() { return { async match(key) {
-      return cached && (key === "index.html" || key === scope) ? new Response(cachedHtml, { headers: cachedHeaders }) : undefined;
+      if (!cached || key !== cacheKey) return undefined;
+      const response = new Response(cachedHtml, { headers: cachedHeaders });
+      if (redirectedUrl) Object.defineProperties(response, {redirected: {value:true}, url: {value:redirectedUrl}});
+      return response;
     } }; } },
-    fetch, AbortController, URL, Response,
+    fetch, AbortController, URL, Response, Headers,
     setTimeout(fn, delay) {
       const id = ++nextAlarm;
       alarms.set(id, { at: now + delay, fn });
@@ -47,7 +50,7 @@ function navigation({ cached = true, cachedHeaders = {} } = {}) {
   let result;
   let deliveredAt;
   handlers.get("fetch")({
-    request: { method: "GET", url: scope, mode: "navigate", destination: "document" },
+    request: { method: "GET", url: new URL(pathname, scope).href, mode: "navigate", destination: "document" },
     respondWith(promise) {
       result = Promise.resolve(promise).then(response => {
         deliveredAt = now;
@@ -166,4 +169,45 @@ test("first launch without cache preserves the existing server error or network 
   const offline = navigation({ cached: false });
   offline.fail();
   assert.equal((await offline.response).type, "error");
+});
+
+test("Pages canonical redirect cached shell is safe for Safari manual navigation", async () => {
+  const boot = navigation({ redirectedUrl: scope, cachedHeaders: {
+    "Content-Security-Policy": "script-src 'self'",
+    "Referrer-Policy": "no-referrer",
+    "Content-Encoding": "br", "Content-Length": "100",
+    "Clear-Site-Data": '"storage"'
+  }});
+  await boot.advanceTo(100);
+  const response = await boot.response;
+  assert.equal(response.redirected, false, "manual navigation must not receive a followed redirect");
+  assert.equal(response.headers.get("Content-Security-Policy"), "script-src 'self'");
+  assert.equal(response.headers.get("Referrer-Policy"), "no-referrer");
+  assert.equal(response.headers.get("Content-Encoding"), null);
+  assert.equal(response.headers.get("Content-Length"), null);
+  assert.equal(response.headers.get("Clear-Site-Data"), null);
+  assert.equal(await response.text(), cachedHtml);
+});
+test("canonical privacy document and offline route fallback do not leak followed redirects", async () => {
+  for (const pathname of ["privacy.html","privacy","native-qa"]) {
+    const privacy = pathname.startsWith("privacy");
+    const boot = navigation({pathname, cacheKey:privacy?"privacy.html":"index.html",redirectedUrl:privacy?new URL("privacy",scope).href:scope});
+    if (!privacy) boot.fail();
+    const response = await boot.response;
+    assert.equal(response.redirected, false);
+    assert.equal(await response.text(), cachedHtml);
+  }
+});
+test("unexpected cached redirect is rejected rather than rewritten into a trusted document", async () => {
+  for (const redirectedUrl of ["https://elsewhere.invalid/", new URL("account-social-callback.html",scope).href]) {
+    const boot = navigation({ redirectedUrl });
+    boot.deliver(200);
+    const response = await boot.response;
+    assert.equal(await response.text(), networkHtml);
+  }
+});
+test("unexpected cached redirect cannot become an offline route fallback", async () => {
+  const boot = navigation({pathname:"native-qa",redirectedUrl:"https://elsewhere.invalid/"});
+  boot.fail();
+  assert.equal((await boot.response).type,"error");
 });
