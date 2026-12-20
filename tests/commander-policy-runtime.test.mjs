@@ -71,3 +71,40 @@ test('different installed worker, script or shell cannot inherit verified policy
  assert.equal(exactPagesShellMatches(html,{appBuild,shellVersion,workerVersion:'older'}),false);
  assert.equal(exactPagesShellMatches(html,{appBuild:appBuild+'-different',shellVersion}),false);
 });
+
+test('Legacy preferences cannot become ordinal targets; explicit stable targets constrain recommendations without changing assessment',async()=>{
+ const {resolvePagesCommanderTarget}=await import('../commander-policy/v1/pages-commander-runtime-v1.mjs');
+ const result=eq(normal.slice(0,3).map(id=>card(id)),3);
+ const legacy={...result.deck,target:4};
+ assert.equal(resolvePagesCommanderTarget(runtime,legacy,result.report).status,'target-unconfirmed');
+ assert.equal(pagesEngineCommanderPolicy(runtime,legacy,result.resolve).recommendationsAllowed,false);
+ const preserved={...legacy,commanderBracketTarget:{versionId:'commander-observed-20261214',bracketId:'optimized'}};
+ assert.equal(resolvePagesCommanderTarget(runtime,preserved,result.report).status,'target-unconfirmed');
+ const updated={...legacy,commanderBracketTarget:{versionId:version.id,bracketId:'high-power'}};
+ const selected=pagesEngineCommanderPolicy(runtime,updated,result.resolve);
+ assert.equal(selected.currentFloor,3);assert.equal(selected.recommendationsAllowed,true);
+ assert.equal(selected.recommendationTargetOrdinal,4);
+ const automatic={...legacy,commanderBracketTarget:{versionId:version.id,bracketId:null}};
+ const target=resolvePagesCommanderTarget(runtime,automatic,result.report);
+ assert.equal(target.status,'analysis-minimum');assert.equal(target.ordinal,3);
+ assert.notEqual(target.key,selected.recommendationTargetKey);
+ assert.equal(legacy.target,4);assert.equal(preserved.commanderBracketTarget.bracketId,'optimized');
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
+ assert.match(app,/run\.commanderRecommendationTargetKey===target\.key/);
+ assert.match(app,/last\.commanderRecommendationTargetKey===r\.commanderRecommendationTargetKey/);
+ const freshness=app.match(/function Ht\(e\)\{[^]*?\}function Oe/)[0];
+ assert.doesNotMatch(freshness,/gameChangerCatalogChanged/);
+});
+
+test('exact deck-specific impact distinguishes changed facts from a publication refresh without changing stored history',async()=>{
+ const {assessPagesPolicyImpact}=await import('../commander-policy/v1/pages-commander-runtime-v1.mjs');
+ const {deck,resolve,report}=eq(normal.slice(0,3).map(id=>card(id)),3);
+ const earlier=structuredClone(report);
+ earlier.policy.artifactSha256='a'.repeat(64);earlier.policy.versionId='commander-previous';
+ const saved=structuredClone(earlier);
+ assert.equal(assessPagesPolicyImpact(runtime,deck,resolve,earlier).status,'unchanged');
+ const affected=structuredClone(earlier);affected.membership.confirmedOracleIds=[];
+ assert.equal(assessPagesPolicyImpact(runtime,deck,resolve,affected).status,'affected');
+ assert.equal(assessPagesPolicyImpact(runtime,deck,resolve,null).status,'legacy-unverified');
+ assert.deepEqual(earlier,saved);
+});

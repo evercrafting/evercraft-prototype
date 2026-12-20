@@ -4,6 +4,7 @@
 import {resolvePublishedCommanderSource} from './commander-publication-source-v1.mjs';
 import {bindCommanderPublication} from './commander-publication-binding-v1.mjs';
 import {readPagesCommanderRoster} from './pages-commander-roster-v1.mjs';
+import {compareCommanderPolicyReports} from './commander-deck-policy-v1.mjs';
 
 const repo='evercrafting/evercraft-prototype';
 const revisionPattern=/^[a-f0-9]{40}$/;
@@ -69,6 +70,11 @@ export function assessPagesDeck(runtime,deck,resolveCard){
  return runtime.reader.assessDeck({entries:roster,declared:massDenial(deck,resolveCard)?{massLandDenial:true}:{}});
 }
 
+export function assessPagesPolicyImpact(runtime,deck,resolveCard,savedReport){
+ const current=assessPagesDeck(runtime,deck,resolveCard);
+ return {status:compareCommanderPolicyReports(savedReport,current),current};
+}
+
 export function assessPagesReplacement(runtime,before,after,resolveBefore,resolveAfter,target){
  if(runtime?.status!=='current'||runtime.reader?.status!=='current')return {status:'unavailable'};
  if(!target||target.versionId!==runtime.policy.versionId)return {status:'target-unconfirmed'};
@@ -77,6 +83,28 @@ export function assessPagesReplacement(runtime,before,after,resolveBefore,resolv
   bracketId:target.bracketId,beforeDeclared:massDenial(before,resolveBefore)?{massLandDenial:true}:{},
   afterDeclared:massDenial(after,resolveAfter)?{massLandDenial:true}:{},
  });
+}
+
+/** A legacy ordinal is never a current target. Saved explicit stable IDs
+ * require review if the policy version changes. The analysis floor is not
+ * changed by the user's recommendation preference. */
+export function resolvePagesCommanderTarget(runtime,deck,report=null){
+ if(runtime?.status!=='current'||runtime.reader?.status!=='current')return {status:'unavailable'};
+ const versionId=runtime.policy.versionId,selected=deck?.commanderBracketTarget;
+ const labels=runtime.reader.brackets();
+ if(selected!==undefined&&selected!==null){
+  if(selected.versionId!==versionId||selected.bracketId!==null&&!labels.some(row=>row.id===selected.bracketId))
+   return {status:'target-unconfirmed',versionId};
+  if(selected.bracketId!==null){
+   const ordinal=labels.findIndex(row=>row.id===selected.bracketId)+1;
+   return {status:'confirmed',versionId,bracketId:selected.bracketId,ordinal,key:JSON.stringify([versionId,selected.bracketId])};
+  }
+ }else if(Number.isInteger(deck?.target)&&deck.target>=1&&deck.target<=5){
+  return {status:'target-unconfirmed',versionId};
+ }
+ const floor=report?.brackets.find(row=>row.id===report.minimumNotRuledOut);
+ return floor?{status:'analysis-minimum',versionId,bracketId:floor.id,ordinal:floor.ordinal,key:JSON.stringify([versionId,null,floor.id])}
+  :{status:'analysis-required',versionId};
 }
 
 /** Synchronous adapter for the existing Pages score/recommendation engine.
@@ -95,6 +123,7 @@ export function pagesEngineCommanderPolicy(runtime,completeDeck,resolveCard){
  const patterns=entries=>entries.some(row=>row.board==='main'&&
  /(?:^|[.\n]\s*)(?:destroy all lands|exile all lands|return all lands to their owners['’] hands)\./i.test(row.card.oracle_text||''))?{massLandDenial:true}:{};
  const floor=report.brackets.find(row=>row.id===report.minimumNotRuledOut);
+ const target=resolvePagesCommanderTarget(runtime,completeDeck,report);
  return Object.freeze({
   report,
   // Use the complete saved roster for the initial result. Proposed swaps
@@ -115,6 +144,9 @@ export function pagesEngineCommanderPolicy(runtime,completeDeck,resolveCard){
    return result;
   },
   currentFloor:floor?.ordinal??null,
+  recommendationsAllowed:['confirmed','analysis-minimum'].includes(target.status),
+  recommendationTargetOrdinal:target.ordinal??null,
+  recommendationTargetKey:target.key??null,
   gameChanger:card=>trusted.card(identity(card),'deck',null).gameChanger===true,
   namedLegal:card=>{
    const provider=card.legal_commander;

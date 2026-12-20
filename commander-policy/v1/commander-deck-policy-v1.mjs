@@ -78,3 +78,27 @@ export function prepareCommanderDeckPolicy(consumer, at) {
   }
   return Object.freeze({status:freshness,labels,assessDeck,evaluateReplacement});
 }
+
+/** Compare only deck-specific confirmed outcomes, not artifact/source clocks.
+ * A new publication or a refreshed release receipt is not itself an impact.
+ * Never infer a prior assessment from an unversioned legacy number. The caller
+ * independently proves that the saved roster has not changed. */
+export function compareCommanderPolicyReports(previous,current){
+ if(current?.status!==ready||!current.policy?.artifactSha256)return 'unavailable';
+ if(previous?.status!==ready||!previous.policy?.artifactSha256)return 'legacy-unverified';
+ if(previous.policy.artifactSha256===current.policy.artifactSha256)return 'same-policy';
+ if(previous.unresolvedIdentityCount!==0||current.unresolvedIdentityCount!==0||
+    previous.membership?.count==null||current.membership?.count==null||
+    !Array.isArray(previous.brackets)||!Array.isArray(current.brackets)||
+    !Array.isArray(previous.namedBans)||!Array.isArray(current.namedBans))return 'unverified-identities';
+ const checks=rows=>rows.map(row=>[row.id,row.status]).sort((a,b)=>a[0].localeCompare(b[0]));
+ const projection=report=>({
+  minimum:report.minimumNotRuledOut,count:report.membership.count,
+  gameChangers:[...report.membership.confirmedOracleIds].sort(),
+  categories:Object.entries(report.membership.categoryCounts??{}).sort(([a],[b])=>a.localeCompare(b)),
+  bans:report.namedBans.map(row=>row.oracleId+':'+row.role).sort(),
+  brackets:report.brackets.map(row=>[row.id,row.label,row.ordinal,row.status,checks(row.checks),checks(row.formatChecks)]),
+ });
+ try{return JSON.stringify(projection(previous))===JSON.stringify(projection(current))?'unchanged':'affected'}
+ catch{return 'unverified-identities'}
+}
