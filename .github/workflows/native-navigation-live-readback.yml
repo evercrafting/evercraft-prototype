@@ -1,0 +1,85 @@
+# Read-only acceptance proof of exact already-released public assets. No publish or API mutation.
+name: Native navigation live readback
+on:
+  push:
+    branches: [pipeline/native-navigation-live-proof-478dd362]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        origin: ['https://joinevercraft.com/', 'https://evercrafting.github.io/evercraft-prototype/']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 2da1c8bf9a1c40f0ef0b4f86c1f807c2d6e650f2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Match normal installed entry and referenced shell bytes
+        env:
+          LIVE: ${{ matrix.origin }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "2da1c8bf9a1c40f0ef0b4f86c1f807c2d6e650f2"
+          test "$(git rev-parse HEAD^{tree})" = "0181ba671a78c8349bfda047ed26c1f15a2f452e"
+          node --input-type=module <<'NODE'
+          import assert from "node:assert/strict";
+          import fs from "node:fs";
+          import crypto from "node:crypto";
+          const base=process.env.LIVE;
+          const digest=b=>crypto.createHash("sha256").update(b).digest("hex");
+          async function check(path,url){
+            const response=await fetch(new URL(url,base),{redirect:"follow"});
+            assert.equal(response.status,200);
+            const bytes=Buffer.from(await response.arrayBuffer());
+            const actual=digest(bytes),expected=digest(fs.readFileSync(path));
+            console.log(base,path,response.status,actual,expected,response.headers.get("cf-cache-status"));
+            assert.equal(actual,expected,"Normal safe public path must serve the exact released bytes");
+            return bytes.toString();
+          }
+          const html=await check("index.html",base);
+          for(const name of ["app.js","styles.css"]){
+            const token=html.match(new RegExp(name.replace(".","\\\\.")+"\\\\?v=[^\\\\\"'\\\\s]+"))?.[0];
+            assert(token,"Versioned URL must be present");
+            await check(name,token);
+          }
+          await check("sw.js","sw.js");
+          await check("manifest.webmanifest","manifest.webmanifest");
+          NODE
+      - name: Install isolated browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/live-browser" --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/live-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Test actual served app with synthetic local decks only
+        env:
+          LIVE: ${{ matrix.origin }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/live-browser/node_modules/playwright"
+          # Use the exact shipped fixture, swap only the host and gate every request.
+          python - <<'PY'
+          from pathlib import Path
+          s=Path("tests/deck-library-navigation.browser.cjs").read_text()
+          a='const host=await serveHomeScreen(()=>process.cwd());'
+          b='const host={base:process.env.LIVE,close:async()=>{}};'
+          assert a in s
+          s=s.replace(a,b)
+          a='await context.route(url=>url.origin!==new URL(host.base).origin,r=>{'
+          b='await context.route("**/*",r=>{'
+          assert a in s
+          s=s.replace(a,b)
+          a='const request=r.request(),headers=request.headers();'
+          b='const request=r.request(),headers=request.headers(),url=new URL(request.url()),live=new URL(host.base); if(request.method()==="GET"&&url.origin===live.origin&&url.pathname.startsWith(live.pathname)&&(url.pathname===live.pathname||/\\.(?:html|css|js|mjs|json|webmanifest|webp|png|jpg|svg|woff2|gif)$/i.test(url.pathname)))return r.continue();'
+          assert a in s
+          s=s.replace(a,b)
+          Path("tests/.live-navigation-proof.cjs").write_text(s)
+          PY
+          EVERCRAFT_QA_ENGINE=chromium EVERCRAFT_QA_WIDTH=390 node tests/.live-navigation-proof.cjs
+          EVERCRAFT_QA_ENGINE=chromium EVERCRAFT_QA_WIDTH=390 EVERCRAFT_NAV_INSTALLED=1 node tests/.live-navigation-proof.cjs
+          rm tests/.live-navigation-proof.cjs
