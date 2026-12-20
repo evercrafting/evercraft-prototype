@@ -6685,3 +6685,35 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
   :is(.deck-masthead .deck-create,.newdeck .create-deck-option):hover,
   .library-layout-switch>button:hover{background:var(--ec-tonal-control-active)}
 }
+/* Shared ordinary native-field foundation. Uses the same approved graphite
+   fill, radius and focus token as search. Keep placeholder/text sizing,
+   native selection and semantic invalid states. The approved Profile editor
+   and export preview retain their separate surface treatments. */
+:root{
+  --ec-field-background:var(--ec-tonal-control);
+  --ec-field-stroke:1px solid transparent;
+  --ec-field-radius:var(--ec-control-radius);
+}
+:is(.fld input:not([type=search],[type=checkbox],[type=radio],[type=file],[type=hidden]),.fld select,.ptext,.fin1):not(.profile-editor *, .deck-export-sheet *){
+  background-color:var(--ec-field-background);
+  border:var(--ec-field-stroke);
+  border-radius:var(--ec-field-radius);
+}
+.tool-workspace textarea.rq:not(.profile-editor *, .deck-export-sheet *){
+  background-color:var(--ec-field-background);
+  border:var(--ec-field-stroke);
+}
+:is(select.ptext,select.fin1,.fld select):not(.profile-editor *, .deck-export-sheet *){
+  -webkit-appearance:none;appearance:none;
+  background-image:var(--sel-chevron);background-repeat:no-repeat;
+  background-position:right 10px center;background-size:12px 12px;
+  padding-inline-end:30px;cursor:pointer;
+}
+.feedback-form select.ptext{min-block-size:48px;padding-block:0}
+:is(.fld input:not([type=search],[type=checkbox],[type=radio],[type=file],[type=hidden]),.fld select,.ptext,.fin1,.tool-workspace textarea.rq):not(.profile-editor *, .deck-export-sheet *):focus-visible{
+  outline:2px solid var(--ec-input-focus);
+  outline-offset:-2px;
+}
+:is(.fld input:not([type=search],[type=checkbox],[type=radio],[type=file],[type=hidden]),.fld select,.ptext,.fin1):not(.profile-editor *, .deck-export-sheet *)[aria-invalid=true]{
+  border-color:var(--neg);outline-color:var(--neg);
+}
