@@ -36,12 +36,15 @@ jobs:
         working-directory: candidate
         run: |
           set -euo pipefail
+          git rev-parse HEAD HEAD^{tree}
+          git status --porcelain
           test "$(git rev-parse HEAD)" = "22b6437d353abcaee4398b5507714ff4d2894140"
           test "$(git rev-parse HEAD^{tree})" = "2f7b360023f0fbd82741cffa18cb1c466ac9b"
           test -z "$(git status --porcelain)"
           node scripts/update-shell-integrity.cjs --check
           node --test tests/*.test.cjs
       - name: Install pinned browser
+        if: success() || failure()
         env:
           ENGINE: ${{ matrix.engine }}
         run: |
@@ -57,6 +60,7 @@ jobs:
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/editor-browser/node_modules/playwright"
           node tests/decklist-jump-rail.browser.cjs
       - name: Exact quick-add and Settings journey
+        if: success() || failure()
         working-directory: candidate
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
