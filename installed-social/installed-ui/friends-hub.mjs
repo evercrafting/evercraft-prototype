@@ -1,3 +1,4 @@
+import {watchInbox} from './inbox-refresh.mjs';
 import {mountPresenceLifecycle} from './presence-lifecycle.mjs?v=presence-checked1';
 import {mountPeerPresence, mountOwnPresence} from './presence-controls.mjs?v=presence-checked1-status-polish1-header-presence1';
 import {alertSettings} from './chat-local.mjs';
@@ -101,7 +102,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     detail?.panel==='add' || typeof detail==='string' ? 'add' : null;
   const socialRoute = /^#\/account-(profile|friends|messages|inbox)(?:\/sign-in-failed)?$/;
   const safeRoute = route => /^#\/[\w][^\s]*$/.test(route||'')&&!route.startsWith('#/account-') ? route : '#/home';
-  let conversationScroll = 0, conversationAnchor = null, conversationFilter = '', restoreConversationFocus = false;
+  let conversationScroll = 0, conversationAnchor = null, conversationFilter = '', conversationUnreadOnly=false, restoreConversationFocus = false;
   const messageMemory = privateThreadMemory();
   const accountSnapshot = () => window.EvercraftAccount?.snapshot?.();
   // A friend's (or my own) shared avatar through the authorized broker: friend-only, no-store, bounded bytes.
@@ -191,7 +192,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       if(next?.state==='signed-in') warmOverview();
       conversationScroll = 0;
       conversationAnchor = null;
-      conversationFilter = '';
+      conversationFilter = '';conversationUnreadOnly=false;
       friendReturn = null;
       messageNextView = null;
       messageDrafts.clear();readingPositions.clear();
@@ -1009,7 +1010,15 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         void open('messages',{groups:true,create,focus:true});
       }
       const rows = node('div', null, view);
-      let displayed = [];
+      let displayed = [], unreadOnly=conversationUnreadOnly;
+      const unreadFilter=button('Unread',heading,()=>{
+        conversationUnreadOnly=unreadOnly=!unreadOnly;
+        unreadFilter.setAttribute('aria-pressed',String(unreadOnly));
+        conversationAnchor=null;conversationScroll=scrollbox.scrollTop=0;
+        renderList(displayed);
+      });
+      unreadFilter.classList.add('social-unread-filter');
+      unreadFilter.setAttribute('aria-pressed',String(unreadOnly));
       const startNewMessage=()=>{
         conversationScroll=scrollbox.scrollTop;
         conversationAnchor=null;
@@ -1025,14 +1034,16 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       const renderList = data => {
         displayed = data;
         rows.replaceChildren();
-        const visible = data.filter(thread=>matchesSearch(filter.value,thread.display_name,thread.body));
+        const unreadCount=data.filter(thread=>Number(thread.unread_messages)>0).length;
+        unreadFilter.textContent=unreadCount?'Unread · '+unreadCount:'Unread';
+        const visible = data.filter(thread=>(!unreadOnly||Number(thread.unread_messages)>0)&&matchesSearch(filter.value,thread.display_name,thread.body));
         if (!visible.length) {
           const filtering=!!filter.value.trim();
           const panel = node('section', null, rows, { class:'social-inbox-empty', 'data-state':'empty' });
           sectionIcon(node('span',null,panel,{class:'social-inbox-empty-icon','aria-hidden':'true'}),filtering?'search':'messages');
-          node('h4',filtering ? 'No matching conversations.' : 'No conversations yet.',panel);
-          node('p',filtering ? 'Try another name or phrase.' : 'Start with someone from your Friends list.',panel);
-          if(!filtering)button('Start a conversation',panel,startNewMessage).classList.add('social-inbox-start');
+          node('h4',filtering ? 'No matching conversations.' : unreadOnly?'No unread conversations.':'No conversations yet.',panel);
+          if(filtering||!unreadOnly)node('p',filtering ? 'Try another name or phrase.' : 'Start with someone from your Friends list.',panel);
+          if(!filtering&&!unreadOnly)button('Start a conversation',panel,startNewMessage).classList.add('social-inbox-start');
           return;
         }
         list(visible, rows, (thread,row) => {
@@ -1101,6 +1112,35 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         if (!cached || error.status === 401 || error.status === 403 || !validCache()) throw error;
         status.textContent = 'Offline or unavailable. Showing recent conversations.';
       }
+      // A live inbox reuses the same private event feed as open threads.
+      watchInbox({signal:started.signal,valid:validCache,feed:accountFeed(),
+        read:signal=>query('messages',{},signal),
+        apply:next=>{
+          messageMemory.writeList(auth,next);
+          // Do not reuse an older overview read when reopening this list.
+          overview.get('messages')?.controller.abort();
+          overview.delete('messages');
+          status.textContent='';
+          if(JSON.stringify(displayed)===JSON.stringify(next))return;
+          const y=scrollbox.scrollTop;
+          const old=[...rows.querySelectorAll('[data-social-peer]')];
+          const top=scrollbox.getBoundingClientRect().top;
+          const first=old.find(el=>el.getBoundingClientRect().bottom>top);
+          const anchor=first?{peer:first.dataset.socialPeer,index:old.indexOf(first),top:first.parentElement.getBoundingClientRect().top-top}:null;
+          const focusedPeer=rows.contains(document.activeElement)?document.activeElement.dataset.socialPeer:null;
+          renderList(next);restoreList(y,anchor);
+          if(focusedPeer)[...rows.querySelectorAll('[data-social-peer]')].find(el=>el.dataset.socialPeer===focusedPeer)?.focus({preventScroll:true});
+        },
+        failed:(_,denied)=>{
+          if(!denied){status.textContent='Offline or unavailable. Showing recent conversations.';return;}
+          messageMemory.writeList(auth,undefined);
+          overview.get('messages')?.controller.abort();overview.delete('messages');
+          displayed=[];rows.replaceChildren();filter.disabled=true;unreadFilter.disabled=true;
+          unreadFilter.textContent='Unread';
+          node('p','Conversations are not available to this account.',rows,{role:'status'});
+          button('Retry',rows,()=>void open('messages'));
+        }
+      });
       return;
     }
     const accessDenied=error=>[401,403,404].includes(error?.status);

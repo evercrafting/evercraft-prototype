@@ -30,7 +30,7 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
   const device=process.env.EVERCRAFT_SOCIAL_DEVICE||'iPhone 13';
   const size=devices[device].viewport;
   const ctx=await browser.newContext({...devices[device],serviceWorkers:'block'});
-  const writes=[],calls=[];let releaseSend;const sendReady=new Promise(resolve=>{releaseSend=resolve;});let lastMessage,incomingPending=true,outgoingPending=true,ignoreNextProfileWrite=false;
+  const writes=[],calls=[];let inboxRevision=0,inboxUnread=2;let releaseSend;const sendReady=new Promise(resolve=>{releaseSend=resolve;});let lastMessage,incomingPending=true,outgoingPending=true,ignoreNextProfileWrite=false;
   let delayProfileReads=false,staleProfile,staleReads=0;const arriving=[];
   let allowShareCode;
   const shareCodeReady=new Promise(resolve=>{allowShareCode=resolve;});
@@ -61,6 +61,14 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
     try{return route.fulfill({body:await fs.readFile(target),contentType:types[path.extname(target)]||'application/octet-stream'});}
     catch{return route.fulfill({status:404,body:'Fixture asset not found'});}
    }
+   // The ordinary broker event transport sends opaque invalidations only.
+   if(u.origin===owner&&u.pathname==='/account/social/events'){
+    const headers={'Access-Control-Allow-Origin':new URL(home).origin,'Access-Control-Allow-Methods':'GET,OPTIONS','Access-Control-Allow-Headers':'Authorization','Cache-Control':'private,no-store'};
+    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
+    const cursor=u.searchParams.get('cursor');
+    if(cursor!==null&&cursor===String(inboxRevision))await new Promise(resolve=>setTimeout(resolve,300));
+    try{return await route.fulfill({status:200,headers,json:{cursor:String(inboxRevision),changed:cursor!==null&&cursor!==String(inboxRevision)}});}catch{return;}
+   }
    if(u.origin===owner&&u.pathname==='/account/social/action'){
     const headers={'Access-Control-Allow-Origin':new URL(home).origin,'Access-Control-Allow-Methods':'POST,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type','Cache-Control':'private,no-store'};
     if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
@@ -85,7 +93,7 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
         data=[{id:id(101),display_name:'Stale fixture',relationship:'none'}];
       }else data=[{id:id(100),display_name:'Invite fixture',relationship:'none'}];
       break;
-     case 'messages.list':data=peers.map((x,i)=>({peer:x.id,display_name:x.display_name,body:'Fixture message snippet',sent_at:sentAt,mine:i===2,unread_messages:i===1?2:0}));break;
+     case 'messages.list':data=peers.map((x,i)=>({peer:x.id,display_name:x.display_name,body:'Fixture message snippet',sent_at:sentAt,mine:i===2,unread_messages:i===1?inboxUnread:0}));break;
      case 'messages.thread':{
       const rows=Array.from({length:25},(_,i)=>({id:id(300+i),sender:packet.peer,body:'Previously loaded message '+(i+1),sent_at:new Date(time-i*60000).toISOString(),read_at:sentAt}));
       data=[...arriving.slice().reverse(),...(lastMessage?[lastMessage]:[]),...rows];break;
@@ -448,6 +456,17 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
   const unreadRow=screen.getByRole('button',{name:/Fixture friend 2 .*2 unread/});
   assert.equal(await unreadRow.locator('.social-inbox-unread-dot').isVisible(),true);
   assert.equal(await unreadRow.locator('time').getAttribute('datetime'),sentAt);
+  const unreadFilter=screen.getByRole('button',{name:/^Unread · 1$/});
+  await unreadFilter.click();
+  assert.equal(await unreadFilter.getAttribute('aria-pressed'),'true');
+  assert.equal(await screen.locator('[data-social-peer]').count(),1);
+  inboxUnread=0;inboxRevision++;
+  await screen.getByText('No unread conversations.',{exact:true}).waitFor();
+  inboxUnread=3;inboxRevision++;
+  await screen.getByRole('button',{name:/Fixture friend 2 .*3 unread/}).waitFor();
+  await unreadFilter.click();
+  assert.equal(await unreadFilter.getAttribute('aria-pressed'),'false');
+
   const search=screen.getByRole('searchbox',{name:'Search conversations'});
   await search.fill('friend 24');
   assert.equal(await screen.locator('[data-social-peer]').count(),1);

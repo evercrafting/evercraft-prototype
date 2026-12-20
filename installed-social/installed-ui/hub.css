@@ -276,3 +276,16 @@
     border-radius:12px;text-align:center;background:#eee;color:#161616;font:650 .8rem/22px system-ui
   }
 }
+
+/* Inbox priority: a compact unread filter, using EverCraft's warm accent. */
+#staging-friends .social-inbox-heading{gap:8px;flex-wrap:wrap}
+#staging-friends .social-inbox-heading h3{flex:1;min-width:0}
+#staging-friends .social-inbox-heading .social-unread-filter{
+  min-height:44px;padding:0 12px;white-space:nowrap;
+  border:1px solid #ffffff15;border-radius:12px;background:#1c2023;
+  color:#d1d5d7;font-size:13px;font-weight:600;letter-spacing:normal;text-transform:none;
+}
+#staging-friends .social-inbox-heading .social-unread-filter[aria-pressed=true]{
+  background:#35302a;border-color:#b99a624d;color:#e9d4a9;
+}
+#staging-friends .social-inbox-heading .social-unread-filter:focus-visible{outline:2px solid #dfc18b;outline-offset:2px}
