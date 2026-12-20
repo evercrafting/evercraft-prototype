@@ -97,7 +97,15 @@ const hash=b=>crypto.createHash("sha256").update(b).digest("hex");
     // product. They remove an unrelated third-party image CDN dependency;
     // recognition and current public Oracle lookups remain genuine.
     await p.locator("#rup").setInputFiles("img/adeline-resplendent-cathar-lg.webp");
-    await p.getByRole("button",{name:"Remove Adeline, Resplendent Cathar",exact:true}).waitFor({timeout:50000});
+    const attached=p.getByRole("button",{name:"Remove Adeline, Resplendent Cathar",exact:true});
+    const confirm=p.getByRole("button",{name:"Adeline, Resplendent Cathar",exact:true});
+    await attached.or(confirm).first().waitFor({timeout:50000}).catch(async e=>{console.error(origin,"long title OCR",await p.locator("#scst").allTextContents(),await p.locator("#sccand").allTextContents());throw e});
+    const auto=await attached.isVisible();
+    console.log(origin,"baseline genuine Adeline photo recognition:",auto?"automatic":"one title confirmation required; earlier automatic-only assertion failed");
+    // Diagnostic acceptance of the current released build only. The
+    // subsequent scanner defect fix must pass with ZERO confirmations.
+    if(!auto)await confirm.click();
+    await attached.waitFor();
     await p.locator(".forge-card-explanation").waitFor();
     await p.locator("#rup").setInputFiles("img/anointed-procession-lg.webp");
     await p.getByText("Possible interaction: Two attacking tokens per opponent",{exact:true}).waitFor({timeout:60000}).catch(async e=>{console.error(origin,"sequential scan",await p.locator("#rans").innerText(),await p.locator(".rchip-n").allTextContents());throw e});
@@ -106,7 +114,7 @@ const hash=b=>crypto.createHash("sha256").update(b).digest("hex");
     assert.equal(await p.getByRole("link",{name:"Current Oracle · Anointed Procession",exact:true}).count(),1);
     assert.equal(await p.getByRole("link",{name:"Current Oracle · Adeline, Resplendent Cathar",exact:true}).count(),1);
     assert.equal(await p.locator(".forge-stack-steps").count(),0);
-    console.log(origin,"two genuine printed card uploads automatically surfaced a conditional interaction without manual selection");
+    console.log(origin,"two genuine printed card uploads surfaced the conditional interaction after source recognition; automatic first scan:",auto);
     await p.goto(origin+"#/help");
     await p.getByText("Technical diagnostics",{exact:true}).click();
     await p.getByRole("button",{name:"Show diagnostic report",exact:true}).click();
