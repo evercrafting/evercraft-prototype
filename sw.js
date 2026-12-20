@@ -1,8 +1,22 @@
 /* Keep artwork between app-shell releases. */
-var V='ec5.0.release-e685900a28a5-deck-viewer-return2-draft-toolbar1-context-adder2-mdfc-breakdown1-decklist-notice1-overview-role-counts1-import-review1-shared-success2-deck-success1-scan-success1-feedback-success1-remove-test-next1-card-quick-sheet1-rec-state1-directory-notice1-floating-control1-stack-success1-retailer-locale1-fit-policy1-export-motion1-deck-options-motion1-decklist-options-scroll1-quick-protect-focus1-role-evidence1-card-actions2-compact-dots1-current-commander1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-card-grid-top-rail1-grid-dot-paint2-cover-reconnect1-exact-illustration1-viewer-intent1-verified-reprints1-commander-art-catalog1-notification-contact1-notify-native-touch2-art-exact-fallback2-portrait-layout1-art-firstparty1-edge1-art-firstparty2-art-catalog-scale1-art-catalog-c20-presence-checked1-status-handoff2-status-enabled1-bracket-guide-dec14-status-polish1-edge2-header-presence1-library-context3-analysis-storage-webkit1-status-final2-ec2-library5-home-greetings2-editor-settings3-ec2-home5-ec2-releases4-ec2-directory3-ec2-forge1-social-live-lookup1';
+var V='ec5.0.release-e685900a28a5-deck-viewer-return2-draft-toolbar1-context-adder2-mdfc-breakdown1-decklist-notice1-overview-role-counts1-import-review1-shared-success2-deck-success1-scan-success1-feedback-success1-remove-test-next1-card-quick-sheet1-rec-state1-directory-notice1-floating-control1-stack-success1-retailer-locale1-fit-policy1-export-motion1-deck-options-motion1-decklist-options-scroll1-quick-protect-focus1-role-evidence1-card-actions2-compact-dots1-current-commander1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-card-grid-top-rail1-grid-dot-paint2-cover-reconnect1-exact-illustration1-viewer-intent1-verified-reprints1-commander-art-catalog1-notification-contact1-notify-native-touch2-art-exact-fallback2-portrait-layout1-art-firstparty1-edge1-art-firstparty2-art-catalog-scale1-art-catalog-c20-presence-checked1-status-handoff2-status-enabled1-bracket-guide-dec14-status-polish1-edge2-header-presence1-library-context3-analysis-storage-webkit1-status-final2-ec2-library5-home-greetings2-editor-settings3-ec2-home5-ec2-releases4-ec2-directory3-ec2-forge1-commander-policy1';
 var ART='ec5-tile-art-v1';
 // Match the classic script manifest and stylesheet in index.html.
 const SHELL=[
+  'evercraft-engine.js?v=score-calibration3-role-evidence1-upgrade-forecast1-commander-policy1',
+  'commander-policy/v1/commander-deck-policy-v1.mjs',
+  'commander-policy/v1/commander-publication-binding-v1.mjs',
+  'commander-policy/v1/commander-publication-source-v1.mjs',
+  'commander-policy/v1/format-consumer-v1.mjs',
+  'commander-policy/v1/format-policy-view-v1.mjs',
+  'commander-policy/v1/format-registry-v1.mjs',
+  'commander-policy/v1/hosted-commander-adapter-v1.mjs',
+  'commander-policy/v1/pages-commander-reader-v1.mjs',
+  'commander-policy/v1/pages-commander-roster-v1.mjs',
+  'commander-policy/v1/pages-commander-runtime-v1.mjs',
+  'commander-policy/v1/policy-catalog-supplement-v1.mjs',
+  'commander-policy/v1/rules-publication-status-v1.mjs',
+
   'data/commander-artwork-rights.json?v=commander-art-v1-dcd77aa640f17581d2b20d1f',
   'data/commander-artwork.json?v=commander-art-v1-859796bd24a9222f5fe96f62',
   'score-lab/analyzer-beta.mjs?v=plan-beta-1',
@@ -31,7 +45,7 @@ const SHELL=[
   'rules-interactions.js?v=6',
   'vendor/lz-string-1.5.0.min.js?v=1',
   'commander-framing.js?v=9',
-  'app.js?v=5.0.release-beedb14609ff1c7f7423f3cbc0d1d860dce1efc5cf4c30be592e659c405e25e0-diagnostics1-draft-toolbar1-context-adder2-mdfc-breakdown1-overview-role-counts1-import-review1-shared-success2-deck-success1-scan-success1-feedback-success1-remove-test-next1-card-quick-sheet1-rec-state1-floating-control1-stack-success1-retailer-locale1-fit-policy1-export-motion1-deck-options-motion1-decklist-options-scroll1-quick-protect-focus1-role-evidence1-card-actions2-compact-dots1-current-commander1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-cover-reconnect1-exact-illustration1-viewer-intent1-verified-reprints1-commander-art-catalog1-notification-contact1-edge670-1-library-context3-analysis-storage-webkit1-ec2-library5-ec2-home5-ec2-releases4-ec2-directory3-ec2-forge1',
+  'app.js?v=5.0.release-b983cee791ce4c31ebc30b023ab06df1911ecb31a968e69ba1acf4b625ca0dc0-diagnostics1-draft-toolbar1-context-adder2-mdfc-breakdown1-overview-role-counts1-import-review1-shared-success2-deck-success1-scan-success1-feedback-success1-remove-test-next1-card-quick-sheet1-rec-state1-floating-control1-stack-success1-retailer-locale1-fit-policy1-export-motion1-deck-options-motion1-decklist-options-scroll1-quick-protect-focus1-role-evidence1-card-actions2-compact-dots1-current-commander1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-cover-reconnect1-exact-illustration1-viewer-intent1-verified-reprints1-commander-art-catalog1-notification-contact1-edge670-1-library-context3-analysis-storage-webkit1-ec2-library5-ec2-home5-ec2-releases4-ec2-directory3-ec2-forge1-commander-policy1',
   'data5.js?v=5.0.mobilepolish18i-headers62-synergy-art',
   'owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art',
   'styles.css?v=move-notice-dock-20261216-ppv2-explore-chooser2-toast-anchor1-legal-panel1-home-legal1-empty-state1-export-top-toast1-success-pill1-move-help1-decklist-short1-settings-short1-reminder-fit1-picker-actions1-destination-short1-picker-graphite1-deck-creation1-sheet-close1-notifications-motion1-ios-canvas1-profile-media1-stack-actions1-dialog-close1-draft-toolbar1-context-adder2-decklist-notice1-import-review1-shared-success1-deck-success1-card-quick-sheet1-directory-notice1-floating-control1-card-actions2-compact-dots1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-card-grid-top-rail1-grid-dot-paint2-exact-illustration1-exact-card-fallback2-portrait-layout1-presence-checked1-status-polish1-edge2-header-presence1-status-final2-ec2-library5-editor-settings3-ec2-home5-ec2-releases4-ec2-directory3-ec2-forge1',
@@ -109,7 +123,7 @@ const SHELL=[
   'installed-social/installed-ui/action-shade.mjs',
   'installed-social/installed-ui/viewer-motion.mjs',
   'installed-social/installed-ui/conversation-tools.mjs',
-  'installed-social/installed-ui/friends-conversation.mjs?v=conversation1-profile-polish1-save-draft1-photo-editor2-context-save1-privacy-rows1-presence-checked1-status-enabled1-status-polish1-header-presence1-social-live-lookup1',
+  'installed-social/installed-ui/friends-conversation.mjs?v=conversation1-profile-polish1-save-draft1-photo-editor2-context-save1-privacy-rows1-presence-checked1-status-enabled1-status-polish1-header-presence1',
   'installed-social/installed-ui/group-conversation.mjs?v=presence-checked1',
   'installed-social/installed-ui/emoji-conversation.mjs',
   'installed-social/installed-ui/touch.css?v=search-fields1-original-search1',
@@ -126,8 +140,21 @@ const SHELL=[
 ];
 // Generated by scripts/update-shell-integrity.cjs.
 const SHELL_INTEGRITY = {
-  "./": "sha256-kfGwQMmltBqOzALYsRbJZj7DeZJ1i4+LLVndRi2ei6k=",
-  "index.html": "sha256-kfGwQMmltBqOzALYsRbJZj7DeZJ1i4+LLVndRi2ei6k=",
+  "./": "sha256-LXGEIHdQ/q4dcQzDft4eqduOSLBGxYAvh4zVT4SboQ8=",
+  "index.html": "sha256-LXGEIHdQ/q4dcQzDft4eqduOSLBGxYAvh4zVT4SboQ8=",
+  "evercraft-engine.js?v=score-calibration3-role-evidence1-upgrade-forecast1-commander-policy1": "sha256-OOdt2GvQjktBSIlzhSitvEWPqKFMEoLYSqdFXQGesYw=",
+  "commander-policy/v1/commander-deck-policy-v1.mjs": "sha256-kZBylNqr0w3Eg6SsiVooRF+PtTE75TKAQaVXUWCscuk=",
+  "commander-policy/v1/commander-publication-binding-v1.mjs": "sha256-Gs2w7/PHqpjynaE8rXs20Lsz5aAp2+OwPWC4UQuMt8s=",
+  "commander-policy/v1/commander-publication-source-v1.mjs": "sha256-+UdAeQhwJNN9XDFaWhmSCdp6yzyGtmbca98fyKJWKic=",
+  "commander-policy/v1/format-consumer-v1.mjs": "sha256-XMXkND/HWts+CgwwLAQDwnpPf63p35aBgSsHy4fwDtI=",
+  "commander-policy/v1/format-policy-view-v1.mjs": "sha256-zIkl0lOh6YZIvCYSGIza/o3QYiUBy7c4I6oK4C8ouWA=",
+  "commander-policy/v1/format-registry-v1.mjs": "sha256-hXHB8kurXDTNR2sTujuf7IVPVrSF/IriPBb3QI17U00=",
+  "commander-policy/v1/hosted-commander-adapter-v1.mjs": "sha256-Qpe/dVD1LMW87NFEn2aYP3ZpvWnfQMoBEgqdbppatZ4=",
+  "commander-policy/v1/pages-commander-reader-v1.mjs": "sha256-Jp837VyW8l+CqLci0nMZYso2UFliPW929SrSxqj1dIs=",
+  "commander-policy/v1/pages-commander-roster-v1.mjs": "sha256-B+2tq0lQoCYVBlv8b5I7CGKPo09QSYZP2lAEbVqThgg=",
+  "commander-policy/v1/pages-commander-runtime-v1.mjs": "sha256-6D9q8e+21g1LqtlPESx70uFbh+nj7vpwId9VO+g8fKg=",
+  "commander-policy/v1/policy-catalog-supplement-v1.mjs": "sha256-BVOZnSaF7Px6sKQIta/2z9FTrOUqgn0/8K0LRHuT9ic=",
+  "commander-policy/v1/rules-publication-status-v1.mjs": "sha256-Tum5ol06zgM90ozmarafW9Gt3l1ExH/iVEqfTU7gAug=",
   "data/commander-artwork-rights.json?v=commander-art-v1-dcd77aa640f17581d2b20d1f": "sha256-3Nd6pkDxdYHSsg0f4Wqxlt6Mn4BrHVKCwgo8fWEMnDs=",
   "data/commander-artwork.json?v=commander-art-v1-859796bd24a9222f5fe96f62": "sha256-hZeWvSSpIi9f6W9iBqXdo6Tkehq9ea7GRZUrvQOGTKo=",
   "score-lab/analyzer-beta.mjs?v=plan-beta-1": "sha256-N+9qQhZTuwMSU5RT7unJ6Cr33XFl+xLTr50MnjBt0Qk=",
@@ -154,7 +181,7 @@ const SHELL_INTEGRITY = {
   "rules-interactions.js?v=6": "sha256-cdFTXAofubaLjMqiZi+QWZbv+OwMKta86Q4Bm0xivC0=",
   "vendor/lz-string-1.5.0.min.js?v=1": "sha256-lfTRy/CZ9XFhtmS8BIQm7D35JjeAGkx5EW6DMVqnh+c=",
   "commander-framing.js?v=9": "sha256-XOigi54qV3SBnLL1GQMd69Ni9zYb/i3tBj02gG4jhH8=",
-  "app.js?v=5.0.release-beedb14609ff1c7f7423f3cbc0d1d860dce1efc5cf4c30be592e659c405e25e0-diagnostics1-draft-toolbar1-context-adder2-mdfc-breakdown1-overview-role-counts1-import-review1-shared-success2-deck-success1-scan-success1-feedback-success1-remove-test-next1-card-quick-sheet1-rec-state1-floating-control1-stack-success1-retailer-locale1-fit-policy1-export-motion1-deck-options-motion1-decklist-options-scroll1-quick-protect-focus1-role-evidence1-card-actions2-compact-dots1-current-commander1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-cover-reconnect1-exact-illustration1-viewer-intent1-verified-reprints1-commander-art-catalog1-notification-contact1-edge670-1-library-context3-analysis-storage-webkit1-ec2-library5-ec2-home5-ec2-releases4-ec2-directory3-ec2-forge1": "sha256-vu2xRgn/HH90I/PLwNHYYNzh78XPTDC+WS5lnEBeJeA=",
+  "app.js?v=5.0.release-b983cee791ce4c31ebc30b023ab06df1911ecb31a968e69ba1acf4b625ca0dc0-diagnostics1-draft-toolbar1-context-adder2-mdfc-breakdown1-overview-role-counts1-import-review1-shared-success2-deck-success1-scan-success1-feedback-success1-remove-test-next1-card-quick-sheet1-rec-state1-floating-control1-stack-success1-retailer-locale1-fit-policy1-export-motion1-deck-options-motion1-decklist-options-scroll1-quick-protect-focus1-role-evidence1-card-actions2-compact-dots1-current-commander1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-cover-reconnect1-exact-illustration1-viewer-intent1-verified-reprints1-commander-art-catalog1-notification-contact1-edge670-1-library-context3-analysis-storage-webkit1-ec2-library5-ec2-home5-ec2-releases4-ec2-directory3-ec2-forge1-commander-policy1": "sha256-uYPO55HOTDHrwwsCOrBt8ZEeyzGpaOaboaz0tiXKDcA=",
   "data5.js?v=5.0.mobilepolish18i-headers62-synergy-art": "sha256-F9a1AbO+OHsWt+wmfjqMW/NkPeg+BtoYN7OXU0gGs4o=",
   "owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art": "sha256-MXbTgCh0L+6ugEnkcRK29/i2IaKcxWWUyVO+AoO/wJk=",
   "styles.css?v=move-notice-dock-20261216-ppv2-explore-chooser2-toast-anchor1-legal-panel1-home-legal1-empty-state1-export-top-toast1-success-pill1-move-help1-decklist-short1-settings-short1-reminder-fit1-picker-actions1-destination-short1-picker-graphite1-deck-creation1-sheet-close1-notifications-motion1-ios-canvas1-profile-media1-stack-actions1-dialog-close1-draft-toolbar1-context-adder2-decklist-notice1-import-review1-shared-success1-deck-success1-card-quick-sheet1-directory-notice1-floating-control1-card-actions2-compact-dots1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-card-grid-top-rail1-grid-dot-paint2-exact-illustration1-exact-card-fallback2-portrait-layout1-presence-checked1-status-polish1-edge2-header-presence1-status-final2-ec2-library5-editor-settings3-ec2-home5-ec2-releases4-ec2-directory3-ec2-forge1": "sha256-a8ahYjtNjlDxXpt+GMEUNAluh51vkAQ2fFQCC8ri4v4=",
@@ -211,7 +238,7 @@ const SHELL_INTEGRITY = {
   "installed-social/installed-ui/action-shade.mjs": "sha256-8417r57OKdlQ0Brhu8QjOMAudUmcr3Qc2XF9WmHrDbk=",
   "installed-social/installed-ui/viewer-motion.mjs": "sha256-SUJlSA9g/X2n30+pOu/1KABgDc2yKqnLz7Pfq8GmFeE=",
   "installed-social/installed-ui/conversation-tools.mjs": "sha256-wM8wpaUTgo2iIPl9viMw/2kuoiTnkGcJgMvNzeX5QS8=",
-  "installed-social/installed-ui/friends-conversation.mjs?v=conversation1-profile-polish1-save-draft1-photo-editor2-context-save1-privacy-rows1-presence-checked1-status-enabled1-status-polish1-header-presence1-social-live-lookup1": "sha256-yudyzZbdG5B6LW41lcM0LN1DtVdeW4Xntnk7ynrzHeI=",
+  "installed-social/installed-ui/friends-conversation.mjs?v=conversation1-profile-polish1-save-draft1-photo-editor2-context-save1-privacy-rows1-presence-checked1-status-enabled1-status-polish1-header-presence1": "sha256-hhJBK05iKKwiiBE8uqv8kH9Bh9JLWkFo+oZ8FJKNMv0=",
   "installed-social/installed-ui/group-conversation.mjs?v=presence-checked1": "sha256-bqVUi2ZIsS+VfGaRMjkRlzhG0WxbcdOVfdCxlGqX1gI=",
   "installed-social/installed-ui/emoji-conversation.mjs": "sha256-QcpNIFqPhC1aYcTL1MQKvxnyIlHbKCbohpotwUd8A18=",
   "installed-social/installed-ui/touch.css?v=search-fields1-original-search1": "sha256-9piVLHL8Cbxzt0bPVe/HQlNfFlvocW7AhbDE/9ZY7SM=",
@@ -608,6 +635,7 @@ self.addEventListener('fetch', function (event) {
   const normalAsset=pinnedModule||ocrAsset||recommendationAsset||/\.(js|css|woff2|svg|png|webp|gif|json)$/.test(url.pathname);
   // Artwork policies and the bundled catalog must stay in the client’s exact shell.
   const pinnedCommanderArtwork=/^data\/commander-artwork(?:-rights)?\.json(?:\?|$)/.test(scopedStatic);
+  const pinnedCommanderPolicy=/^commander-policy\/v1\/[^/]+\.mjs$/.test(scopedStatic)||scopedStatic.startsWith("evercraft-engine.js?v=");
   const executable=pinnedCommanderArtwork||request.destination==="script"||request.destination==="style"||request.destination==="font"||/\.(?:m?js|css|woff2)$/.test(url.pathname);
   if(!normalAsset&&!executable)return;
   const result=(async()=>{
@@ -620,8 +648,8 @@ self.addEventListener('fetch', function (event) {
     const cache=await caches.open(ocrAsset ? OCR : localArt && !SHELL.includes(url.pathname.slice(scope.pathname.length)) ? ART : V);
     var hit = localArt&&await launchArtworkHit(request)||await cache.match(request);
     if (hit) return {response: hit};
-    if(pinnedCommanderArtwork&&!SHELL_INTEGRITY[scopedStatic])return {response:Response.error()};
-    var response = await fetch(request,pinnedCommanderArtwork?{integrity:SHELL_INTEGRITY[scopedStatic]}:undefined);
+    if((pinnedCommanderArtwork||pinnedCommanderPolicy)&&!SHELL_INTEGRITY[scopedStatic])return {response:Response.error()};
+    var response = await fetch(request,pinnedCommanderArtwork||pinnedCommanderPolicy?{integrity:SHELL_INTEGRITY[scopedStatic]}:undefined);
     var persist = canCachePublicResponse(response) ? cache.put(request,response.clone()) : undefined;
     return {response: response, persist: persist};
   })();

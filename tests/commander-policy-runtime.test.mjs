@@ -1,0 +1,73 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {runInThisContext} from 'node:vm';
+import {preparePagesCommanderReader} from '../commander-policy/v1/pages-commander-reader-v1.mjs';
+import {pagesEngineCommanderPolicy,assessPagesDeck,assessPagesReplacement,exactPagesShellMatches} from '../commander-policy/v1/pages-commander-runtime-v1.mjs';
+// A synthetic test receipt is NOT a release activation. The genuine Pages
+// engine bundle below consumes the same reviewed registry format as hosted.
+const bytes=readFileSync(new URL('./fixtures/commander-dec14-policy.json',import.meta.url));
+const fixture=JSON.parse(bytes),version=fixture.versions.at(-1);
+const hash=createHash('sha256').update(bytes).digest('hex');
+const instant='2026-12-14T20:00:00.000Z',now='2026-12-14T20:01:00.000Z';
+const reader=await preparePagesCommanderReader({published:{bytes,activation:{
+ formatId:'commander',versionId:version.id,artifactSha256:hash,publishedAt:instant,verifiedAt:instant}},now,maxAgeMs:3600000});
+assert.equal(reader.status,'current');
+const runtime={status:'current',reader,policy:{versionId:version.id,artifactSha256:hash,lastVerifiedAt:instant}};
+const engine=readFileSync(new URL('../evercraft-engine.js',import.meta.url),'utf8');
+runInThisContext(engine+';globalThis.Evercraft=Evercraft;');
+const groups=Object.fromEntries(version.gameChangerCategories.map(row=>[row.id,row.oracleIds]));
+const fast=groups['permanent-fast-mana'];
+const normal=groups.disruption;
+const card=(id,name=String(id),ot='')=>({name,n:name,oid:id,oracle_id:id,ot,oracle_text:ot,layout:'normal',
+ mana_cost:'{2}',cmc:2,type_line:'Artifact',keywords:[],color_identity:[],legal_commander:'legal',legal:'legal'});
+const eq=(rows,floor)=>{
+ const records=Object.fromEntries(rows.map((row,i)=>[String(i),row]));
+ const deck={cards:Object.fromEntries(Object.keys(records).map(k=>[k,1])),cmd:[]};
+ const resolve=key=>records[key];
+ const policy=pagesEngineCommanderPolicy(runtime,deck,resolve);
+ const report=assessPagesDeck(runtime,deck,resolve);
+ assert.equal(report.brackets.length,5);
+ assert.deepEqual(report.brackets.map(r=>r.label),['Exhibition','Battlecruiser','Clash','High-Power','Unlimited']);
+ globalThis.EvercraftAnalyzePrefs={scoreOnly:true};
+ const old=Evercraft.analyze(rows,[]);
+ globalThis.EvercraftAnalyzePrefs={scoreOnly:true,commanderPolicy:policy};
+ const actual=Evercraft.analyze(rows,[]);
+ assert.equal(actual.bracket,floor);
+ assert.equal(actual.score,old.score);
+ assert.deepEqual(actual.roleCounts,old.roleCounts);
+ assert.equal(report.brackets.find(r=>r.id===report.minimumNotRuledOut).ordinal,floor);
+ globalThis.EvercraftAnalyzePrefs=null;
+ return {deck,resolve,report,policy};
+};
+test('actual installed analysis uses one policy, all five bracket labels, exact GC and PFM caps, independent score',()=>{
+ const sol=card('6ad8011d-3471-4369-9d68-b264cc027487','Sol Ring','{T}: Add {C}{C}.');
+ const one=eq([sol],1);
+ assert.equal(one.report.membership.count,0);
+ assert.equal(one.report.brackets[1].checks.some(x=>x.status==='not-met'),false);
+ eq([sol,...normal.slice(0,3).map(id=>card(id))],3);
+ eq([...fast.slice(0,3).map(id=>card(id)),...normal.slice(0,3).map(id=>card(id))],4);
+ eq([...fast.slice(0,4).map(id=>card(id)),...normal.slice(0,2).map(id=>card(id))],5);
+ eq([...fast.slice(0,3).map(id=>card(id)),...normal.slice(0,4).map(id=>card(id))],5);
+ eq([card('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','Armageddon','Destroy all lands.')],5);
+ eq([card('cccccccc-cccc-cccc-cccc-cccccccccccc','Stone Rain','Destroy target land.')],1);
+});
+test('combined replacement rechecks complete roster; stale or incompatible policy never gains authority',()=>{
+ const before=eq(normal.slice(0,3).map(id=>card(id)),3);
+ const changed=Object.fromEntries([...normal.slice(0,2),fast[0]].map((id,i)=>[String(i),card(id)]));
+ const after={cards:before.deck.cards,cmd:[]};
+ const target={versionId:version.id,bracketId:'clash'};
+ assert.equal(assessPagesReplacement(runtime,before.deck,after,before.resolve,k=>changed[k],target).status,'outside-policy');
+ assert.equal(assessPagesReplacement({...runtime,status:'unavailable'},before.deck,after,before.resolve,k=>changed[k],target).status,'unavailable');
+ assert.equal(assessPagesReplacement(runtime,before.deck,after,before.resolve,k=>changed[k],{...target,versionId:'legacy'}).status,'target-unconfirmed');
+ assert.equal(assessPagesDeck({...runtime,status:'unavailable'},before.deck,before.resolve),null);
+ assert.equal(reader.guide().find(r=>r.id==='high-power').checks.some(c=>c.id==='permanent-fast-mana-cap'),true);
+});
+test('different installed worker, script or shell cannot inherit verified policy',()=>{
+ const appBuild='5.0.release-'+'a'.repeat(64)+'-diagnostics1',shellVersion='ec-test';
+ const html='<meta name="evercraft-shell-version" content="'+shellVersion+'"><script>["app.js?v='+appBuild+'"]</script>';
+ assert.equal(exactPagesShellMatches(html,{appBuild,shellVersion}),true);
+ assert.equal(exactPagesShellMatches(html,{appBuild,shellVersion,workerVersion:'older'}),false);
+ assert.equal(exactPagesShellMatches(html,{appBuild:appBuild+'-different',shellVersion}),false);
+});
