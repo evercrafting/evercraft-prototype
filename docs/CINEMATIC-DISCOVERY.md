@@ -1,45 +1,9 @@
-# Primary cinematic header and connected discovery
+# Commander Discovery and community deck experience
+Owner-approved Dec 20, 2026. Supersedes the earlier combined editorial discovery and generated strategy art.
 
-The normal Pages app already has approved destination artwork for Home, Library,
-Cards, Commander Discovery, New Releases and Forge. The compact Card Directory
-header is the common in-flow geometry: a full-width reserved artwork box,
-210–360 CSS px on phone and 280–360 px on larger viewports, centered source
-framing, dark gradient transition, responsive lower-left caption, no additional
-safe-area or scrolling owner. Preserve the existing responsive image files,
-branding, image credit/rights treatment, exact deck covers and caption motion.
-Use the shared `primaryArtwork` component and `ec-cinematic-header` class for an
-artwork-bearing primary destination, not a card viewer or individual deck cover.
-A native Social dialog or a Collections/Binder detail header is not an excuse
-to add a duplicate app header or change sign-in, overlays or persistence.
-
-Social's current installed hub header is independently owned and does not
-contain an approved destination painting in this revision; Collections and
-Digital Binders remain in the corresponding implementation lane. The respective
-owners must reuse this ruler with their existing approved artwork when that
-artwork-bearing route is integrated, retaining their current headers and
-navigation until then. Do not invent, replace or expand artwork rights, or
-force this style into chat/detail views.
-
-The default Cards discovery view offers a bounded, recent, verified deck-fit
-shelf, functional search paths by strategy, recent card selection, and direct
-entry into preview, alternate printing and Commander views. Explicitly saved
-category/layout/filter preferences are preserved. Search uses the existing
-provider query and exact-print viewer, shows 24 results at a time and supports
-manual continuation without discarding settled cards during a pending query.
-Oracle-text queries are exploration paths, not evidence that each hit improves
-a deck. The existing current-analysis recommendation gate remains authoritative.
-
-Commander Discovery derives recommendations from the existing verified
-eligibility, Oracle-mechanic and adopted-deck context. Color identity is a
-ranking tie-breaker, not sufficient evidence of a strategy. Explicit
-dismissals, current deck theme matching, direct catalog search and retained
-build/create flow remain distinct. Build-around and focused mechanics do not
-measure popularity, power or tournament success. Competitive intelligence
-must come from the dedicated verified evidence service; this implementation
-does not invent cEDH data, change official Brackets, or change EverCraft Score.
-
-Run the existing exact-print, browser, responsive, and release suites;
-`tests/discovery-experience.browser.cjs` covers the new strategy paths,
-compact shared header, stable pending search, page continuation, and grid
-geometry using sanitized fixtures. Inspect actual mobile and desktop captures
-and verify the ordinary production origin after protected release.
+- **Cards:** independent Card Directory, restored existing categories, search, advanced filters, exact printing viewer and current manually analyzed-deck recommendations.
+- **Explore → Commander Discovery:** compact primary title, featured reviewed Magic illustration, horizontal illustrated playstyles, mana/color identity, complete commander catalog browsing, exact details and Build deck. Keep existing deep links and independent state. The approved reference is an editorial composition, not the host chat UI. Underlying art is sourced only via the existing reviewed exact-printing catalog; do not mirror or crop full-card files, remove marks, fabricate images, or infer new usage rights. If held, unavailable, or loading use an intact exact-print full card where already permitted, otherwise a neutral unavailable state. Artist and copyright visible on the same interface. No changes to the artwork catalog owner or rights inventory.
+- **Community decks:** real player decks, shared public page and deck-native discussion. No external deck scraping or invented popularity/comments. Reuse stable existing account identity and the owner-scoped library. The older Pages read-only share token is local-only, and must not be presented as server publishing. Existing privacy rules remain unchanged; creating a new deck may have an explicitly displayed public default with Private/Unlisted alternatives. Until the user has selected visibility for the new deck, keep it a private draft. Only explicit owner choice authorizes publication; an opted-in newly created/complete deck auto-indexes, subsequent confirmed saves update its public snapshot. Existing/private/imported/guest decks never auto-publish; owner may publish their chosen completed deck explicitly. Unlisted direct link is not searchable. Unpublish/delete and block visibility enforced at every read/action, including comments, notifications, share previews and saves.
+- Store allowlisted public snapshot (public deck ID, owner public profile reference, name, immutable version/current saved list, exact commander identities/printing/finish, mainboard cards, intended public description). Exclude email, private notes, full backup/sync opaque payload, account tokens, private collection, draft and analysis history. The authoritative current assessment may supply Bracket and EverCraft Score independently only when matching current saved list and verified policy; missing analysis remains unknown. No bracket assigned to a commander. Oracle-derived colors, themes, tribes, legality/completion, price/point-in-time estimates and combo status require source evidence. Discoverability is automatic from confirmed public publication, with cursor pagination, deduplicated deck identity, search and bounded filtering by commander, color identity, strategy, bracket, budget, combo evidence, recent and saves. Curated featured feeds exclude incomplete/invalid lists; no invented metrics. Guest users may browse eligible public content, signed-in users publish, like/save and comment.
+- Public detail: artwork header and creator reference, deck name, actual commander and metadata, real list and assessment when available, Like, Save, Copy to new personal deck, Share, one persistent threaded discussion per public deck. Creator-verified badge from owner identity, timestamps, top/new, replies, comment likes, own edit/delete, report/block, moderation, notification ACL, rate limiting. All actions use existing authenticated service and persist; no local-only mock counters or sample accounts. Copy preserves list/printing into independent owner-private deck; original never changes. Publish chosen owner decks only after explicit visibility confirmation and protected two-account acceptance.
+- Release independently: first visual split (PR #772). Next protected implementation with account-sync owner; stage additive publication projection with ACL and automatic categorization, verify with isolated test accounts: A publishes only selected saved deck, B finds and opens, likes/saves/copies/comments and replies, A updates and then unpublishes/deletes, B cannot retrieve from any route/search/comment/cache/link. Guest may read public content but cannot mutate; unlisted, existing private, blocked, logout/account switching and invalid/stale version negative tests. No widening existing private-deck policies. Real mobile WebKit and Chromium plus ordinary live origin checks required. Release only tested slices.

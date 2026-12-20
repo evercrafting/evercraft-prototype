@@ -868,15 +868,19 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
   border: 1px solid transparent;
 }
 .analysis-bracket-number {
-  width: 34px;
+  min-width: 34px;
   height: 34px;
   flex: none;
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding-inline: 8px;
+  white-space: nowrap;
   border-radius: 9px;
   background: #f8f4eb20;
   color: #f0ebe2;
-  font-size: 19px;
+  font-size: 13px;
   font-weight: 700;
 }
 .analysis-bracket-copy { display: grid; flex: 1; gap: 2px; }
@@ -6365,7 +6369,10 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
 
 /* Card Directory — original cinematic editorial archive.
    Header art and card primitives follow the primary shared standards. */
-body.chrome #app:has(>main.directory-archive){max-width:min(100%,1120px)}
+body.chrome #app:has(>main.directory-archive),
+body.chrome #app:has(>main.magic-screen.primary-five){max-width:min(100%,1120px)}
+/* New Releases shares the editorial header width; keep the approved feed measure. */
+.magic-screen.primary-five>.cards-surface{max-inline-size:var(--appw);margin-inline:auto}
 .directory-archive{--archive-gutter:clamp(12px,3vw,28px);--archive-gap:clamp(10px,1.5vw,18px)}
 .directory-archive .archive-title h1{font-size:var(--ec-type-page);max-width:26ch}
 body.chrome #app>.bar:not(.over)+main.directory-archive>.directory-surface,
@@ -6871,17 +6878,11 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
   border:0;border-radius:14px;padding:0;background:#212324;color:#faf6ef;text-align:start;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)
 }
-.directory-archive .discovery-path::before{
-  content:"";display:block;flex:none;width:100%;aspect-ratio:5/3;
-  background-color:#27292c;background-image:url(img/discovery-strategy-atlas.webp);
-  background-size:200% 500%;background-position:var(--strategy-x) var(--strategy-y);
-  background-repeat:no-repeat;transition:filter .18s ease
-}
 .directory-archive .discovery-path>span{gap:4px;flex:1;padding:11px 30px 12px 11px;align-content:start}
 .directory-archive .discovery-path b{font-size:clamp(15px,3vw,21px);font-weight:700;line-height:1.15}
 .directory-archive .discovery-path small{color:#c9c8c6;font-size:12px;line-height:1.3}
 .directory-archive .discovery-path>svg{position:absolute;bottom:15px;right:10px;color:#dedbd5;width:16px;height:16px}
-@media(hover:hover){.directory-archive .discovery-path:hover::before{filter:brightness(1.14)}}
+
 .directory-archive .discovery-color-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .directory-archive .discovery-color-grid button{
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
@@ -6920,7 +6921,7 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
   .directory-archive .discovery-primary-action{max-width:100%}
   .directory-archive .discovery-landing-controls .directory-tools{grid-column:1/-1}
 }
-@media(prefers-reduced-motion:reduce){.directory-archive .discovery-path::before{transition:none}}
+
 
 /* Discovery results retain full hit areas at enlarged text sizes. Keep equal
    responsive tracks at ordinary sizes; give long words their intrinsic width
@@ -6947,3 +6948,59 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
     grid-template-columns:minmax(0,1fr) minmax(220px,32%);gap:10px
   }
 }
+
+/* Separate Commander Discovery editorial destination. Artwork sources retain
+   their native proportions and all original marks; no generated atlas. */
+.directory-archive[data-archive-mode="commanders"] .commander-editorial-header{
+  width:100%;max-width:1105px;margin:0 auto;padding:18px var(--page-gutter,18px) 12px;
+}
+.commander-editorial-header h1{font-size:clamp(24px,5.5vw,36px);line-height:1.15;letter-spacing:-.035em;margin:0;font-weight:720}
+.directory-archive[data-archive-mode="cards"] .discovery-path{
+  display:flex;flex-direction:row;justify-content:space-between;align-items:center;
+  padding:10px 12px;min-height:64px;background:var(--ec-tonal-control);color:var(--text);box-shadow:none;border-radius:var(--ec-control-radius,12px);gap:8px
+}
+.directory-archive[data-archive-mode="cards"] .discovery-path>span{padding:0;gap:3px}
+.directory-archive[data-archive-mode="cards"] .discovery-path>svg{position:static;color:var(--muted)}
+.directory-archive[data-archive-mode="cards"] .discovery-path b{font-size:14px;font-weight:650}
+.directory-archive .commander-world .discovery-spotlight-content{
+  display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0;
+  border-radius:16px;background:var(--ec-tonal-control,#232526);overflow:hidden
+}
+.directory-archive .commander-world .discovery-spotlight-art{width:100%;max-width:none;aspect-ratio:auto;border-radius:0;display:block}
+.commander-editorial-media{display:flex;flex-direction:column;width:100%;min-width:0;overflow:hidden;border-radius:inherit;text-align:left;background:#1c1e20}
+.commander-editorial-image{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#181a1c;height:auto}
+.commander-editorial-image[data-editorial-kind="full"]{padding:8px;object-fit:contain}
+.commander-editorial-credit{display:block;padding:5px 9px;color:var(--muted,#bcb9b6);font-weight:400;font-size:10px;line-height:1.4;overflow-wrap:anywhere;white-space:normal}
+.commander-editorial-empty{display:grid;place-items:center;aspect-ratio:16/9;padding:10px;color:var(--muted);font-size:12px}
+.directory-archive .commander-world .discovery-spotlight-copy{padding:14px 15px 16px;gap:8px}
+.directory-archive .commander-world .discovery-spotlight-copy h3{font-size:clamp(24px,6vw,38px);line-height:1.12}
+.directory-archive .commander-world .discovery-spotlight-copy p{font-size:14px}
+.directory-archive .commander-world .discovery-spotlight-actions{flex-direction:row;align-items:center;flex-wrap:wrap;gap:12px}
+.directory-archive .commander-world .discovery-path-grid{
+  display:grid;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:clamp(126px,43%,210px);
+  gap:12px;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x proximity;padding:3px 3px 10px;
+  scrollbar-width:thin;align-items:start
+}
+.directory-archive .commander-world .commander-playstyle{
+  display:flex; flex-direction:column;align-items:stretch;gap:9px;padding:0;
+  background:transparent;color:var(--text);box-shadow:none;border-radius:13px;scroll-snap-align:start;overflow:visible;
+  min-width:0;text-align:start
+}
+.directory-archive .commander-world .commander-playstyle>.commander-editorial-media{
+  padding:0;display:flex;flex-direction:column;gap:0;border-radius:12px;flex:none;
+}
+.directory-archive .commander-world .commander-playstyle .commander-editorial-image,
+.directory-archive .commander-world .commander-playstyle .commander-editorial-empty{aspect-ratio:4/5;object-fit:contain}
+.directory-archive .commander-world .commander-playstyle .discovery-path-caption{display:grid;gap:4px;padding:0 2px;min-height:52px;flex:none}
+.directory-archive .commander-world .commander-playstyle .discovery-path-caption b{font-size:16px;line-height:1.2}
+.directory-archive .commander-world .commander-playstyle .discovery-path-caption small{font-size:12px;line-height:1.3;color:var(--muted);overflow-wrap:anywhere}
+.directory-archive .commander-world .discovery-color-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+.directory-archive .commander-world .discovery-color-grid button{background:transparent;min-height:62px;padding:4px 0;font-size:10px}
+.directory-archive .commander-world .discovery-color-grid svg{width:27px;height:27px}
+@media(min-width:650px){
+  .directory-archive .commander-world .discovery-path-grid{grid-auto-columns:clamp(170px,24%,240px)}
+  .directory-archive .commander-world .discovery-spotlight-copy{padding:18px 22px 20px}
+  .directory-archive .commander-world .discovery-color-grid button{font-size:13px}
+}
+
+.directory-archive .commander-world .commander-feature-label{font-size:13px;line-height:1.3;font-weight:500;color:var(--muted);margin:0}

@@ -36,17 +36,33 @@ const make=(i)=>({name:"Fixture Token "+String(i).padStart(3,"0"),id:"88888888-8
    const page=await ctx.newPage(),errors=[];page.on("pageerror",error=>errors.push(error.message));
    page.setDefaultTimeout(30000);
    await page.clock.setFixedTime(new Date("2026-12-20T18:00:00Z"));
-   const artByRoute={home:"mountain-kingdom",decks:"golden-athenaeum",cards:"forgotten-realm",new:"voyager",tools:"dwarven-citadel","cards/commanders":"uncharted-seas"};
+   const artByRoute={home:"mountain-kingdom",decks:"golden-athenaeum",cards:"forgotten-realm",new:"voyager",tools:"dwarven-citadel"};
+   const headerGeometry={};
    for(const [route,art] of Object.entries(artByRoute)){
     await page.goto(site.base+"#/"+route);
     const image=page.locator(".primary-five-banner img");await image.evaluate(i=>i.decode());
     const geometry=await image.evaluate(im=>{
       const box=im.getBoundingClientRect(),header=im.closest(".primary-five-banner"),title=header.querySelector("h1"),text=title.getBoundingClientRect();
-      return {height:box.height,src:im.currentSrc,fit:getComputedStyle(im).objectFit,visible:text.bottom<=box.bottom+1&&text.top>=box.top-1&&text.left>=box.left-1&&text.right<=box.right+1,overflow:document.documentElement.scrollWidth>innerWidth+1};
+      return {width:box.width,left:box.left,height:box.height,captionGutter:text.left-box.left,captionBaseline:box.bottom-text.bottom,position:getComputedStyle(im).objectPosition,gradient:getComputedStyle(header,"::after").backgroundImage,src:im.currentSrc,fit:getComputedStyle(im).objectFit,visible:text.bottom<=box.bottom+1&&text.top>=box.top-1&&text.left>=box.left-1&&text.right<=box.right+1,overflow:document.documentElement.scrollWidth>innerWidth+1};
     });
     const expected=width<650?Math.max(210,Math.min(360,width*.55)):Math.max(280,Math.min(360,width*.31));
     assert(Math.abs(geometry.height-expected)<1.5,JSON.stringify({route,geometry,expected}));assert(geometry.visible&&!geometry.overflow,JSON.stringify({route,geometry}));
     assert.match(geometry.src,new RegExp(art+"-(888|1290|1674)\\.webp$"));assert.equal(geometry.fit,"cover");
+    headerGeometry[route]=geometry;
+    if(route==="new"){
+      const reference=headerGeometry.cards;
+      for(const key of ["width","left","height","captionGutter","captionBaseline"]){
+        assert(Math.abs(geometry[key]-reference[key])<1.5,"New Releases must match Card Directory cinematic "+key+": "+JSON.stringify({geometry,reference}));
+      }
+      assert.equal(geometry.gradient,reference.gradient);
+      assert.equal(geometry.position,reference.position);
+      const feed=await page.locator("main.magic-screen>.cards-surface").evaluate(el=>{
+        const r=el.getBoundingClientRect(),h=el.previousElementSibling.getBoundingClientRect();
+        return {width:r.width,center:(r.left+r.right)/2,headerCenter:(h.left+h.right)/2,top:r.top,bottom:h.bottom};
+      });
+      assert(feed.width<=Math.min(720,geometry.width)+1&&Math.abs(feed.center-feed.headerCenter)<1.5&&feed.top>=feed.bottom-1,
+        "New Releases feed must retain its established measure beneath the shared full-width header: "+JSON.stringify(feed));
+    }
     if(route==="decks"){
       const checkFlow=async()=>{
         const metrics=await page.evaluate(()=>{
@@ -62,22 +78,28 @@ const make=(i)=>({name:"Fixture Token "+String(i).padStart(3,"0"),id:"88888888-8
       await page.getByRole("button",{name:"Gallery view",exact:true}).click();
       await checkFlow();
     }
-    if(route==="cards"||route==="cards/commanders"){
-     await page.locator(".discovery-path").first().waitFor();
-     await page.evaluate(async()=>{const img=new Image();img.src="img/discovery-strategy-atlas.webp";await img.decode();});
-     const paths=await page.locator(".discovery-path").evaluateAll(nodes=>nodes.map(n=>{const css=getComputedStyle(n,"::before");return {width:n.getBoundingClientRect().width,height:n.getBoundingClientRect().height,scene:css.backgroundPosition,art:css.backgroundImage};}));
-     assert(paths.every(p=>p.art.includes("discovery-strategy-atlas.webp")&&Math.abs(p.width-paths[0].width)<1.5&&Math.abs(p.height-paths[0].height)<1.5));
-     assert.equal(new Set(paths.map(p=>p.scene)).size,paths.length);
-     assert.equal(await page.getByText("Inspired by your decks",{exact:true}).count(),0);
-     assert.equal(await page.getByText("Worth testing in your decks",{exact:true}).count(),0);
-     if(source){await page.locator(".discovery-path-grid").scrollIntoViewIfNeeded();await page.screenshot({path:path.join(source,mode+"-"+width+"-"+route.replace("/","-")+"-strategy.png")});await page.locator(".directory-hero").scrollIntoViewIfNeeded();}
-   }
+    if(route==="cards"){
+      await page.locator(".discovery-path").first().waitFor();
+      assert.equal(await page.locator(".directory-tabs").count(),1);
+      assert.equal(await page.locator(".discovery-route-nav").count(),0);
+      assert.equal(await page.locator(".commander-world").count(),0);
+      const paths=await page.locator(".discovery-path").evaluateAll(nodes=>nodes.map(n=>getComputedStyle(n,"::before").backgroundImage));
+      assert(paths.every(p=>p==="none"));
+    }
    if(source)await page.screenshot({path:path.join(source,mode+"-"+width+"-"+route.replace("/","-")+".png")});
    }
+   await page.getByRole("button",{name:"Explore",exact:true}).click();
+   await page.getByRole("link",{name:"Commander Discovery",exact:true}).click();
    const commanders=page.locator(".directory-page");
-   await commanders.getByRole("heading",{name:"Explore by strategy"}).waitFor();
+   await commanders.getByRole("heading",{name:"Discover your playstyle"}).waitFor();
    assert.equal(await commanders.getByText("catalog results loaded so far",{exact:false}).count(),0);
-   assert.equal(await commanders.getByRole("navigation",{name:"Discovery mode"}).getByRole("link").count(),1);
+   assert.equal(await commanders.locator(".discovery-route-nav").count(),0);
+   assert.equal(await commanders.locator(".primary-five-banner").count(),0);
+   assert(await commanders.locator(".discovery-spotlight").count());
+   const editorial=await commanders.locator(".commander-playstyle").evaluateAll(nodes=>nodes.map(n=>({name:n.querySelector("b")?.textContent,art:getComputedStyle(n,"::before").backgroundImage,media:!!n.querySelector(".commander-editorial-media")})));
+   assert(editorial.length===7&&editorial.every(x=>x.name&&x.art==="none"&&x.media));
+   assert.equal(await page.locator("#capnav .explore-toggle").getAttribute("aria-current"),"page");
+   if(source)await page.screenshot({path:path.join(source,mode+"-"+width+"-commander-editorial.png")});
    assert.equal(await commanders.locator(".commander-tabs").count(),0,"no landing tab rail");
    assert.equal(await commanders.locator("[data-commander-color]").count(),6);
    const colorRequest=page.waitForRequest(req=>{const q=new URL(req.url()).searchParams.get("q")||"";return q.includes("is:commander")&&q.includes("id>=b")});
@@ -86,17 +108,18 @@ const make=(i)=>({name:"Fixture Token "+String(i).padStart(3,"0"),id:"88888888-8
    await page.waitForFunction(()=>document.querySelector(".commander-tabs [data-commander-tab=all]")?.getAttribute("aria-pressed")==="true");
    assert(requests.some(x=>x.q.includes("is:commander")&&x.q.includes("id>=b")));
    await commanders.locator(".commander-tabs [data-commander-tab=discover]").click();
-   await commanders.getByRole("heading",{name:"Explore by strategy"}).waitFor();
+   await commanders.getByRole("heading",{name:"Discover your playstyle"}).waitFor();
    const strategyRequest=page.waitForRequest(req=>{const q=new URL(req.url()).searchParams.get("q")||"";return q.includes("is:commander")&&q.includes("o:token")});
    await commanders.locator("[data-commander-strategy='Tokens']").click();
    await strategyRequest;
    await page.waitForFunction(()=>document.querySelector(".commander-tabs [data-commander-tab=all]")?.getAttribute("aria-pressed")==="true");
    await page.waitForFunction(()=>document.querySelector("[data-a=cxfilter]")?.getAttribute("aria-label").includes("1 active"));
    assert(requests.some(x=>x.q.includes("is:commander")&&x.q.includes("o:token")));
-   await commanders.getByRole("navigation",{name:"Discovery mode"}).getByRole("link",{name:"Cards",exact:true}).click();
+   await page.locator("#capnav a[href=\"#/cards\"]").click();
    const hub=page.locator(".discovery-hub");
    await hub.getByRole("heading",{name:"Explore by strategy"}).waitFor();
-   assert.equal(await hub.locator(".directory-tabs").count(),0,"Card landing is not a tab list");
+   assert.equal(await page.locator(".directory-tabs").count(),1,"Standalone Card Directory category rail is restored");
+   assert.equal(await page.locator(".commander-world").count(),0);
    await hub.locator("[data-a=cxstrategy]").first().click();
    const rows=page.locator("[data-release-group=directory-search] [data-directory-exact]");
    await page.waitForFunction(()=>document.querySelectorAll("[data-release-group=directory-search] [data-directory-exact]").length===24);

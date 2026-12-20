@@ -110,6 +110,7 @@ const deck=(id,plains,extra={})=>({id,name:"Readiness fixture "+id,kind:"test",c
   assert.equal(policyReport.brackets.length,5);
   const minimum=policyReport.brackets.find(row=>row.id===policyReport.minimumNotRuledOut);
   assert.equal(await page.locator("#anbracket").innerText(),String(minimum.ordinal));
+  assert.equal((await page.locator(".analysis-bracket-number").innerText()).replace(/\s+/g," ").trim(), "Bracket "+minimum.ordinal);
   assert.equal(run.bracket,minimum.ordinal);
   await go("upgrades");await page.getByRole("heading",{name:"Recommended upgrades",exact:true}).waitFor();
   await go("list");

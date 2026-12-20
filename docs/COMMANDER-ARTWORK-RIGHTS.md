@@ -1005,3 +1005,20 @@ attribution retains source, artist, Wizards copyright and rights basis. Full
 card Editor, Decklist and Viewer images, including selected foil, remain exact
 and unmodified. This batch does not include Secret Lair, crossover, promo or
 uncertain third-party art and does not broaden ticket #5485211.
+
+### Additional exact original-Magic Gatherer evidence (Dec 20, 2026)
+
+From 180 examined source candidates, 98 matched exact publisher and provider
+image evidence; native-size inspection accepted 33 clean sources and rejected
+65 printed-frame renditions. The original-Magic scope table admits only
+verified CMA, DMR, MH2, RAV, and TSP rows. Ten framed printings bind to a
+different, independently reviewed, exact Oracle/illustration/artist-matched
+source; rejected bytes are never delivered as artwork. No crop manipulation,
+inferred artwork, or blanket Gatherer permission is introduced. The pinned
+full-roster replay (120,309 provider records) adds 85 bindings without changing
+any prior approved binding or descriptor. Candidate coverage: 6,797/12,158
+(2,640 exact and 4,157 identical), 3,850 held, 60 missing identity/front
+prerequisites, 1,451 unreviewed. Exact intact full-card evidence: 12,158/12,158.
+All existing explicit visual exclusions are preserved. This is a bounded
+review, not final catalog acceptance. Further source review and retained client
+acceptance remain required.
