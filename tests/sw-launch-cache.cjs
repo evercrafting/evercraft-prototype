@@ -11,7 +11,7 @@ const networkHtml = '<meta name="evercraft-shell-version" content="'+version+'">
 const cachedHtml = "<body>saved shell</body>";
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
-function navigation({ cached = true } = {}) {
+function navigation({ cached = true, cachedHeaders = {} } = {}) {
   const handlers = new Map();
   const alarms = new Map();
   let now = 0;
@@ -33,7 +33,7 @@ function navigation({ cached = true } = {}) {
     self: { registration: { scope }, addEventListener: (type, fn) => handlers.set(type, fn) },
     location: new URL(scope),
     caches: { async open() { return { async match(key) {
-      return cached && (key === "index.html" || key === scope) ? new Response(cachedHtml) : undefined;
+      return cached && (key === "index.html" || key === scope) ? new Response(cachedHtml, { headers: cachedHeaders }) : undefined;
     } }; } },
     fetch, AbortController, URL, Response,
     setTimeout(fn, delay) {
@@ -117,6 +117,35 @@ test("confirmed network failure leaves cached Home and its recovery action", asy
     assert.match(body, /Live site unavailable/);
     assert.equal(boot.deliveredAt, 0);
     assert.equal(boot.aborted, false);
+  }
+});
+
+test("offline Home keeps the cached document policies when adding the recovery notice", async () => {
+  const policies = {
+    "Content-Security-Policy": "script-src 'none'; connect-src 'self'",
+    "Content-Security-Policy-Report-Only": "default-src 'none'",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=()",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+  };
+  for (const fail of [boot => boot.fail(), boot => boot.deliver(503)]) {
+    const boot = navigation({ cachedHeaders: {
+      ...policies,
+      "Cache-Control": "public",
+      "Content-Length": String(cachedHtml.length),
+      "Content-Encoding": "br",
+      "Clear-Site-Data": '"storage"',
+    } });
+    fail(boot);
+    const response = await boot.response;
+    for (const [header, value] of Object.entries(policies)) assert.equal(response.headers.get(header), value);
+    assert.equal(response.headers.get("Cache-Control"), "no-store");
+    assert.equal(response.headers.get("Content-Type"), "text/html; charset=utf-8");
+    for (const header of ["Content-Length", "Content-Encoding", "Clear-Site-Data"]) {
+      assert.equal(response.headers.get(header), null);
+    }
+    assert.match(await response.text(), /Live site unavailable/);
   }
 });
 

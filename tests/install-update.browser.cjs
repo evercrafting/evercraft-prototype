@@ -8,6 +8,14 @@ const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playw
 const foil = require("./fixtures/viewer-printings.json").find(card => card.set === "fic");
 const previous = process.env.EVERCRAFT_PREVIOUS_BUILD;
 const baseline = process.env.EVERCRAFT_BASELINE_BUILD || process.cwd();
+async function openBudgetSettings(page, base) {
+  await page.goto(base + "#/settings");
+  const deckPreferences = page.getByRole("link", { name: /^Deck analysis & recommendations/ });
+  const budget = page.locator('select[data-pref="budget"], input[data-pref="budget"]:checked');
+  await deckPreferences.or(budget).first().waitFor();
+  if (await deckPreferences.isVisible()) await deckPreferences.click();
+  return budget;
+}
 async function main() {
   assert(previous, "Set EVERCRAFT_PREVIOUS_BUILD to the previous checkout");
   let root = previous;
@@ -118,8 +126,12 @@ async function main() {
     await page.goto(base + "#/home");
     await page.getByRole("heading", { name: "Home", exact: true }).waitFor();
     await shell(page, previous);
-    await page.goto(base + "#/settings");
-    await page.locator('[data-pref="budget"]').selectOption("20");
+    const budget = await openBudgetSettings(page, base);
+    if (await budget.evaluate(control => control.tagName === "SELECT")) {
+      await budget.selectOption("20");
+    } else {
+      await page.getByRole("radio", { name: "$20", exact: true }).check();
+    }
     await page.evaluate(card => {
       const state = JSON.parse(localStorage.ec5);
       // Home resumes opened user decks only. Exercise a saved copy and
@@ -188,8 +200,8 @@ async function main() {
     await page.goto(base + "#/analysis/qa-gisa");
     assert.equal(await page.locator("#anrating").innerText(), scoreText);
     await page.getByRole("heading", { name: "Analysis History", exact: true }).waitFor();
-    await page.goto(base + "#/settings");
-    assert.equal(await page.locator('[data-pref="budget"]').inputValue(), "20");
+    const updatedBudget = await openBudgetSettings(page, base);
+    assert.equal(await updatedBudget.inputValue(), "20");
     await page.goto(base + "#/list/qa-gisa");
     await page.getByRole("button", { name: /^Sol Ring.*open card detail/i }).click();
     assert.match(await page.locator("#vprint").innerText(), /#359.*foil/i);
