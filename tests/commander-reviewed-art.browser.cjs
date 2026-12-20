@@ -56,11 +56,11 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
 
 (async()=>{
  const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
- const deny=await localDenyProxy();
+ const shell=await serveHomeScreen(()=>process.cwd(),{transform:(name,bytes)=>name==="/index.html"?stripNetworkHints(bytes.toString("utf8")):bytes});
+ const deny=await localDenyProxy(shell.base);
  const proxy={...deny.proxy,bypass:"127.0.0.1,localhost"};
  const browser=await(wk?webkit.launch({proxy,executablePath:process.env.EC_WEBKIT}):
   chromium.launch({proxy,executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox","--disable-dev-shm-usage","--disable-gpu"]}));
- const shell=await serveHomeScreen(()=>process.cwd(),{transform:(name,bytes)=>name==="/index.html"?stripNetworkHints(bytes.toString("utf8")):bytes});
  try{
   const width=Number(process.env.EC_ART_TEST_WIDTH||390);
   const ctx=await browser.newContext({...(width<600?devices[wk?"iPhone 13":"Pixel 7"]:{}),viewport:{width,height:844},hasTouch:true,serviceWorkers:"block",reducedMotion:"reduce"});

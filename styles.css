@@ -6099,7 +6099,7 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
   position:relative;inset:auto;z-index:0;display:grid;place-items:center;
   width:100%;min-width:0;max-width:none;min-height:0;height:auto;max-height:none;
   aspect-ratio:626/457;padding:0;overflow:hidden;border-radius:0;
-  background:rgba(var(--deck-rgb),.055);
+  background:linear-gradient(145deg,rgba(var(--deck-rgb),.11),rgba(var(--bg-rgb),.2));
 }
 .decks-screen[data-library-layout] #dlist>.library-cover>.deck-tile-art::after{display:none}
 .decks-screen[data-library-layout] #dlist>.library-cover>.deck-tile-art>img{

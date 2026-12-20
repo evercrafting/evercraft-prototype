@@ -80,6 +80,7 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
       over:root.scrollWidth>root.clientWidth+1||tile.scrollWidth>tile.clientWidth+1,
       menu:[m.width,m.height],dimensions:[...root.querySelectorAll(".library-cover")].map(c=>{const f=box(c.querySelector(".deck-tile-art"));return [f.width,f.height]}),
       identityColumns:[...root.querySelectorAll(".library-cover .dt-txt")].map(c=>getComputedStyle(c).gridTemplateColumns.split(" ").length),
+      backgrounds:[...root.querySelectorAll(".library-cover .deck-tile-art")].map(c=>({paint:getComputedStyle(c).backgroundImage,images:[...c.querySelectorAll("img:not([hidden])")].length})),
       border:getComputedStyle(tile).borderTopWidth,credit:tile.querySelector(".library-attribution")?.getBoundingClientRect().top,
       banner:root.querySelector(".library-original-art img").currentSrc};
    });
@@ -90,6 +91,7 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
    assert(geometry.menu.every(n=>n>=44));
    assert.equal(geometry.border,"0px","No decorative tile borders");
    assert(geometry.identityColumns.every(n=>n===1),"Every cover (including full-card fallback) uses the same single identity column");
+   assert(geometry.backgrounds.every(x=>x.images>0||x.paint!=="none"),"Missing image remains an intentional cover surface, never an empty unpainted slot");
    assert(geometry.dimensions.every(([w,h])=>Math.abs(w-geometry.dimensions[0][0])<=1&&Math.abs(h-geometry.dimensions[0][1])<=1),"Pinned and regular covers have equal artwork dimensions");
    assert.equal(await first.locator(".library-stat").count(),4);
    await first.getByRole("button",{name:/More for/}).click();
