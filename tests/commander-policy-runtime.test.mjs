@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {runInThisContext} from 'node:vm';
 import {preparePagesCommanderReader} from '../commander-policy/v1/pages-commander-reader-v1.mjs';
@@ -10,7 +10,17 @@ import {pagesEngineCommanderPolicy,assessPagesDeck,assessPagesReplacement,exactP
 const bytes=readFileSync(new URL('./fixtures/commander-dec14-policy.json',import.meta.url));
 const fixture=JSON.parse(bytes),version=fixture.versions.at(-1);
 const hash=createHash('sha256').update(bytes).digest('hex');
-const instant='2026-12-14T20:00:00.000Z',now='2026-12-14T20:01:00.000Z';
+const instant=version.effectiveFrom,now=new Date(Date.parse(instant)+60000).toISOString();
+const candidatePath=new URL('./fixtures/commander-dec14-candidate-receipt.json',import.meta.url);
+if(existsSync(candidatePath)){
+ const raw=readFileSync(candidatePath),candidate=JSON.parse(raw);
+ assert.equal(candidate.kind,'candidate-not-admitted');
+ assert.equal(candidate.registrySha256,hash);
+ assert.equal(candidate.versionId,version.id);
+ assert.equal(candidate.stagedAt,instant);
+ assert.match(candidate.comprehensiveSha256,/^[a-f0-9]{64}$/);
+ console.log('Exact Commander compatibility test candidate',candidate.registrySha256,candidate.comprehensiveSha256,createHash('sha256').update(raw).digest('hex'));
+}
 const reader=await preparePagesCommanderReader({published:{bytes,activation:{
  formatId:'commander',versionId:version.id,artifactSha256:hash,publishedAt:instant,verifiedAt:instant}},now,maxAgeMs:3600000});
 assert.equal(reader.status,'current');

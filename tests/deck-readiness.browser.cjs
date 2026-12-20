@@ -1,6 +1,7 @@
 const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
+const {commanderBrowserFixture}=require("./support/commander-policy-browser.cjs");
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
 const width=Number(process.env.EVERCRAFT_QA_WIDTH||(wk?320:390));
 const commander="gandalf-the-white";
@@ -12,9 +13,12 @@ const deck=(id,plains,extra={})=>({id,name:"Readiness fixture "+id,kind:"test",c
   const ctx=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],viewport:{width,height:844},serviceWorkers:"block",reducedMotion:"reduce"});
   await useLocalLibrary(ctx,"Readiness QA",{decks:{under:deck("under",98),over:deck("over",105),singleton:deck("singleton",97,{"sol-ring":2})}});
   await ctx.addInitScript(()=>Object.defineProperty(navigator,"globalPrivacyControl",{value:true}));
+  const policyFixture=await commanderBrowserFixture();
   let hold=false,held;
   await ctx.route("**/*",route=>{
    const url=new URL(route.request().url());
+   const policyResponse=policyFixture.routes.get(url.href);
+   if(policyResponse)return route.fulfill({body:policyResponse,contentType:url.pathname.endsWith("/index.html")?"text/html":"application/json",headers:{"access-control-allow-origin":"*"}});
    if(url.origin!==new URL(host.base).origin)return route.abort();
    if(hold&&url.pathname.endsWith("/evercraft-ranks.bin")){held=route;return}
    return route.continue();
@@ -79,10 +83,18 @@ const deck=(id,plains,extra={})=>({id,name:"Readiness fixture "+id,kind:"test",c
   await ready.getByRole("button",{name:"Retry analysis",exact:true}).click();
   await page.waitForURL("**/#/analysis/gisa");await page.locator("#analysis-completion").getByText("Analysis ready").waitFor();
   assert.equal(await page.locator("#anrating").innerText(),"78.7");
-  assert.equal(await page.locator("#anbracket").innerText(),"3");
+  // The fixture exercises the actual protected-ref, seal, source and exact
+  // shell boot contract in this isolated browser; the old ordinal is not
+  // an invariant under the new policy. Score remains exactly unchanged.
   assert.equal(await page.locator(".charred-score-track path").count(),7);
   const readRun=()=>page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa.runs.at(-1));
   const run=await readRun();assert.equal(run.manual,true);
+  assert.equal(run.engine.commanderPolicy?.policy?.artifactSha256,policyFixture.registrySha256,"real installed boot consumes exact simulated publication bytes");
+  const policyReport=run.engine.commanderPolicy;
+  assert.equal(policyReport.brackets.length,5);
+  const minimum=policyReport.brackets.find(row=>row.id===policyReport.minimumNotRuledOut);
+  assert.equal(await page.locator("#anbracket").innerText(),String(minimum.ordinal));
+  assert.equal(run.bracket,minimum.ordinal);
   await go("upgrades");await page.getByRole("heading",{name:"Recommended upgrades",exact:true}).waitFor();
   await go("list");
   await page.locator("#g-sol-ring button.open").click();
