@@ -1,12 +1,57 @@
-# Proof-only branch; read-only fresh ordinary production validation. Never deploy.
-name: EverCraft Discovery worlds production adoption proof
+# Proof-only. Never merge or deploy this branch.
+name: EverCraft corrected gateway and retained Discovery adoption proof
 on:
   push:
     branches: [pipeline/ec2-discovery-worlds-proof-42adb64]
 permissions:
   contents: read
 jobs:
-  adoption:
+  gateway:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 6392b282c1abd131f5b906ae4266358238e79edb
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact candidate identity and focused tests
+        run: |
+          test "$(git rev-parse HEAD)" = "6392b282c1abd131f5b906ae4266358238e79edb"
+          test "$(git rev-parse HEAD^{tree})" = "db5f02f272974e9759575de69fe1c3e706d5733f"
+          node scripts/update-shell-integrity.cjs --check
+          node --check app.js
+          node --test tests/explore-art-cache.test.cjs tests/discovery-worlds.test.cjs tests/commander-discovery.test.cjs tests/directory-discovery-search.test.cjs tests/shell-assets.test.cjs tests/sw-security.cjs
+      - name: Install pinned browser
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ec2-browser" --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/ec2-browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Render corrected art on actual routes and preserve other routes
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/ec2-browser/node_modules/playwright"
+          mkdir -p "$RUNNER_TEMP/ec2-shots"
+          EVERCRAFT_DISCOVERY_SHOTS="$RUNNER_TEMP/ec2-shots" node tests/discovery-experience.browser.cjs
+          node tests/directory-discovery-controls.browser.cjs "$ENGINE"
+          test -z "$(git status --porcelain)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gateway-${{ matrix.engine }}
+          path: ${{ runner.temp }}/ec2-shots
+          if-no-files-found: ignore
+          retention-days: 3
+  retained:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     strategy:
@@ -16,69 +61,89 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 0ddf0422dc3bd297543f2fa7af8fa9d5705d88ff
+          ref: 6392b282c1abd131f5b906ae4266358238e79edb
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 89077e116fdd52e33cd05497b646d05ff452e9d5
+          path: prior
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify release identity
-        run: |
-          test "$(git rev-parse HEAD)" = "0ddf0422dc3bd297543f2fa7af8fa9d5705d88ff"
-          test "$(git rev-parse HEAD^{tree})" = "5e85124ac83f0ddea9acf3c17ea4e5411af1d511"
       - name: Install pinned browser
         env:
           ENGINE: ${{ matrix.engine }}
         run: |
           npm install --prefix "$RUNNER_TEMP/ec2-browser" --no-audit --no-fund playwright@1.56.1
           "$RUNNER_TEMP/ec2-browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-      - name: Fresh production browsing on both ordinary origins
+      - name: Retained exact prior shell updates through the ordinary foreground event
+        working-directory: candidate
         env:
           ENGINE: ${{ matrix.engine }}
         run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "6392b282c1abd131f5b906ae4266358238e79edb"
+          test "$(git rev-parse HEAD^{tree})" = "db5f02f272974e9759575de69fe1c3e706d5733f"
+          test "$(git -C ../prior rev-parse HEAD)" = "89077e116fdd52e33cd05497b646d05ff452e9d5"
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/ec2-browser/node_modules/playwright"
           node <<'JS'
+          const assert=require("node:assert/strict"),fs=require("node:fs/promises"),os=require("node:os"),path=require("node:path");
           const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT);
-          const engine=process.env.ENGINE;
-          const expected="ec5.0.release-145dec4-discovery-worlds12";
+          const {serveHomeScreen,useLocalLibrary}=require("./tests/support/local-home-screen.cjs");
+          const {localDenyProxy}=require("./tests/support/profile-deny-proxy.cjs");
+          const curr=process.cwd(),prior=path.resolve("../prior"),wk=process.env.ENGINE==="webkit";
+          async function pin(dir){const s=await fs.readFile(path.join(dir,"sw.js"),"utf8");return s.match(/var V='([^']+)'/)[1]}
+          const markerDeck={id:"discovery-upgrade-qa",name:"Retained Discovery QA",kind:"built",cmd:["ghoulcaller-gisa"],cards:{"ghoulcaller-gisa":1,swamp:98,"sol-ring":1},notes:[{at:1,text:"Keep this deck note"}],pr:{},newAt:{},runs:[],tests:[],status:"draft",visibility:"private",audiences:{discover:false,friends:false,pods:[]},created:1,edited:1,opened:1};
           (async()=>{
-            const browser=await (engine==="webkit"?webkit.launch():chromium.launch({args:["--no-sandbox"]}));
-            const results=[];
+            let root=prior,disconnected=false,ctx;
+            const old=await pin(prior),next=await pin(curr);
+            const host=await serveHomeScreen(()=>root,{connection:()=>disconnected?"offline":"online"});
+            const deny=await localDenyProxy(),profile=await fs.mkdtemp(path.join(os.tmpdir(),"ec-discovery-retained-"));
+            let loads=0;
             try{
-              for(const origin of ["https://evercrafting.github.io/evercraft-prototype/","https://joinevercraft.com/"]){
-                const ctx=await browser.newContext({...devices[engine==="webkit"?"iPhone 13":"Pixel 7"],serviceWorkers:"allow"});
-                const page=await ctx.newPage();
-                page.setDefaultTimeout(16000);
-                const read=async()=>page.evaluate(async()=>{
-                  let sw=null;
-                  try{const r=await navigator.serviceWorker?.getRegistration();sw={controlled:!!navigator.serviceWorker?.controller,active:r?.active?.state??null,waiting:r?.waiting?.state??null,installing:r?.installing?.state??null};}catch{}
-                  const vis=e=>!!e&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
-                  return {auth:document.documentElement.dataset.evercraftAuth??null,guestChoice:vis(document.querySelector("[data-evercraft-local]")),shell:document.querySelector('meta[name="evercraft-shell-version"]')?.content??null,heading:document.querySelector('main h1')?.textContent??null,paths:[...document.querySelectorAll('.discovery-path')].filter(vis).length,browseAll:vis(document.querySelector('[data-a="cxallcatalog"]')),commanderColors:[...document.querySelectorAll('[data-commander-color]')].filter(vis).length,sw};
-                });
-                let cards,commanders,error;
-                try{
-                  await page.goto(origin+"#/signin?guest=1",{waitUntil:"domcontentloaded",timeout:45000});
-                  const nav=page.getByRole("navigation",{name:"Navigation"});
-                  const guest=page.getByRole("button",{name:"Continue as guest",exact:true});
-                  await Promise.race([nav.waitFor({state:"visible",timeout:25000}),guest.waitFor({state:"visible",timeout:25000})]);
-                  if(await guest.isVisible())await guest.click({timeout:25000});
-                  await nav.getByRole("link",{name:"Cards",exact:true}).click({timeout:25000});
-                  await page.getByRole("heading",{name:"Card Directory",exact:true}).waitFor({state:"visible"});
-                  try{await page.locator('[data-a="cxallcatalog"]').waitFor({state:"visible",timeout:10000});}catch{}
-                  cards=await read();
-                  const link=page.getByRole("navigation",{name:"Discovery mode"}).getByRole("link",{name:"Commanders",exact:true});
-                  if(await link.count()===1)await link.click();
-                  else await page.goto(origin+"#/cards/commanders",{waitUntil:"domcontentloaded",timeout:45000});
-                  await page.getByRole("heading",{name:"Commander Discovery",exact:true}).waitFor({state:"visible"});
-                  try{await page.locator('[data-commander-color]').first().waitFor({state:"visible",timeout:10000});}catch{}
-                  commanders=await read();
-                }catch(e){error=String(e.message).split("\n")[0];if(!cards)cards=await read().catch(()=>null);else if(!commanders)commanders=await read().catch(()=>null)}
-                const functional=!!cards&&!!commanders&&cards.heading==="Card Directory"&&cards.paths===10&&cards.browseAll&&commanders.heading==="Commander Discovery"&&commanders.paths===7&&commanders.commanderColors===6;
-                const record={origin,engine,expected,cards,commanders,functional,error};
-                console.log("ADOPTION_RESULT "+JSON.stringify(record));
-                results.push(record);
-                await ctx.close();
-              }
-            }finally{await browser.close()}
-            if(results.some(r=>!r.functional))process.exitCode=1;
+              const browser=wk?webkit:chromium;
+              ctx=await browser.launchPersistentContext(profile,{...devices[wk?"iPhone 13":"Pixel 7"],viewport:{width:390,height:844},proxy:{...deny.proxy,bypass:"127.0.0.1,localhost"},serviceWorkers:"allow",reducedMotion:"reduce",...(!wk&&{args:["--no-sandbox","--disable-background-networking"]})});
+              await useLocalLibrary(ctx,"Retained Discovery QA",{decks:{[markerDeck.id]:markerDeck},prefs:{cxView:"discover",budget:20}});
+              await ctx.addInitScript(()=>Object.defineProperty(navigator,"standalone",{configurable:true,value:true}));
+              const page=await ctx.newPage();await Promise.all(ctx.pages().filter(p=>p!==page).map(p=>p.close()));
+              page.on("domcontentloaded",()=>loads++);
+              const view=async()=>page.evaluate(async()=>{
+                const r=await navigator.serviceWorker.getRegistration(),c=navigator.serviceWorker.controller;
+                let version=null;
+                if(c){version=await new Promise(resolve=>{const ch=new MessageChannel(),t=setTimeout(()=>{ch.port1.close();resolve(null)},800);ch.port1.onmessage=e=>{clearTimeout(t);ch.port1.close();resolve(e.data)};c.postMessage({type:"shell-version"},[ch.port2])});}
+                return {meta:document.querySelector('meta[name="evercraft-shell-version"]')?.content,version,active:r?.active?.state,waiting:r?.waiting?.state,installing:r?.installing?.state,route:location.hash};
+              });
+              async function waitExact(v,timeout){const end=Date.now()+timeout;let last;while(Date.now()<end){try{last=await view();if(last.meta===v&&last.version===v&&last.active==="activated")return last;}catch(e){if(!/context was destroyed|navigation|cannot find context/i.test(String(e)))throw e;}await new Promise(r=>setTimeout(r,400));}throw Error("Retained shell not adopted "+JSON.stringify(last))}
+              const save=()=>page.evaluate(()=>{const s=JSON.parse(localStorage.ec5),d=s.decks["discovery-upgrade-qa"];return {name:d.name,cmd:d.cmd,cards:d.cards,notes:d.notes,pr:d.pr,budget:s.prefs.budget}});
+              await page.goto(host.base+"#/home",{waitUntil:"domcontentloaded"});
+              await page.getByRole("heading",{name:"Home",exact:true}).waitFor({timeout:25000});await waitExact(old,50000);
+              const before=await save(),beforeLoads=loads;
+              await page.getByRole("navigation",{name:"Navigation"}).getByRole("link",{name:"Cards",exact:true}).click();
+              await page.getByRole("heading",{name:"Card Directory",exact:true}).waitFor();
+              assert.equal(await page.locator('[data-a="cxallcatalog"]').count(),0,"prior released shell must actually lack Discovery Worlds");
+              await page.getByRole("navigation",{name:"Navigation"}).getByRole("link",{name:"Home",exact:true}).click();
+              await page.getByRole("heading",{name:"Home",exact:true}).waitFor();
+              await new Promise(r=>setTimeout(r,5500));root=curr;
+              await page.bringToFront();await page.evaluate(()=>window.dispatchEvent(new Event("online")));
+              const adopted=await waitExact(next,55000);
+              assert.equal(loads,beforeLoads+1,"one safe ordinary app reload, no restart");assert.deepEqual(await save(),before);
+              console.log("RETAINED_ADOPTION "+JSON.stringify({engine:process.env.ENGINE,old,next,adopted,reloads:loads-beforeLoads}));
+              disconnected=true;
+              const compact=await page.evaluate(async()=>{try{const r=await fetch("img/primary-3x2/ancient-multiverse-gateway-888.webp",{cache:"no-store",signal:AbortSignal.timeout(5000)});if(!r.ok)return null;const hash=await crypto.subtle.digest("SHA-256",await r.arrayBuffer());return [...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,"0")).join("")}catch{return null}});
+              assert.equal(compact,"c2402d87980bce647b12bedc99aa32653633fed02b17e36535452d57c8c6504a","offline gateway exact bytes");
+              disconnected=false;
+              await page.getByRole("navigation",{name:"Navigation"}).getByRole("link",{name:"Cards",exact:true}).click();
+              await page.getByRole("heading",{name:"Card Directory",exact:true}).waitFor();
+              await page.locator('[data-a="cxallcatalog"]').waitFor();assert.equal(await page.locator(".discovery-path").count(),10);
+              await page.getByRole("navigation",{name:"Discovery mode"}).getByRole("link",{name:"Commanders",exact:true}).click();
+              await page.getByRole("heading",{name:"Commander Discovery",exact:true}).waitFor();
+              await page.locator("[data-commander-color]").first().waitFor();
+              assert.equal(await page.locator(".discovery-path").count(),7);assert.equal(await page.locator("[data-commander-color]").count(),6);
+              const art=await page.locator(".primary-five-banner img").evaluate(async i=>{await i.decode();return i.currentSrc});assert.match(art,/ancient-multiverse-gateway-/);
+              assert.deepEqual(await save(),before);
+              console.log("RETAINED_DISCOVERY PASS old protected shell -> new exact shell without restart; deck and note intact; offline gateway bytes and both new destinations verified.");
+            }finally{disconnected=false;await ctx?.close();await host.close();await deny.close();await fs.rm(profile,{recursive:true,force:true})}
           })().catch(e=>{console.error(e);process.exitCode=1});
           JS
