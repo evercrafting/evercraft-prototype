@@ -1,3 +1,6 @@
+## Accept a fresh tap after dismissing a notification (#422)
+Preserve the existing notification swipe, suppress only its delayed compatibility click, and admit the next genuine primary contact immediately. Initialize missing saved alerts and tests maps without erasing stored data. This intake reuses the narrow current-main source and permanent regression; matching shell and worker pins have been regenerated. Focused local checks pass; exact browser, protected acceptance, prior-artifact rollback and live verification remain with the existing product release owner. No account, data, permissions or service changes.
+
 ## Universal Commander Artwork catalog
 A source-validated catalog now resolves exact commander printings to reviewed text-free front art and attribution without runtime printing lists. The bundled Default Cards snapshot counted 12,158 eligible paper printings and 6,087 illustration IDs: 6 approved exact, 19 approved identical, 6 explicit holds, 91 missing identity/front evidence, and 12,036 unreviewed. Counts describe this provider scope, not blanket art rights or all language editions. Shared covers and original playable cards stay separate. Pinned packaged rights/catalog, fixed protected source, exact cover validation and last-good caching remain fail-closed. The existing protected daily card-data job now carries the artwork manifest within its staged catalog directory; record the first actual unattended publication separately from the bundled live acceptance. See docs/UNIVERSAL-COMMANDER-ARTWORK.md.
 
@@ -3102,3 +3105,5 @@ The existing app footers use one rounded graphite panel, two compact attribution
 
 ## Keep the full in-app disclaimer on Home
 Blend the approved text and attribution into Home, drop the duplicate footers elsewhere and keep Legal & Credits in the main menu and at the existing URL, including offline. Preserve individual artwork, artist/copyright and Scryfall scanner credit; existing price context remains on the card interfaces and Legal page. No other UI surface, data, or hosted terms change.
+
+The native Pixel gesture revealed that Chromium could withhold the next click before the app received it. Claim only a recognized horizontal single-touch move in the inbox; vertical movement and multi-touch remain browser-owned. Capture transfer, release position, click suppression and ordinary routing are covered by unit, native Chromium and WebKit fixture checks.

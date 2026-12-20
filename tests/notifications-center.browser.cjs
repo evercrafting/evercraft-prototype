@@ -109,11 +109,36 @@ async function verify(device,engine,options){
    return !target.querySelector('button').dispatchEvent(
      new MouseEvent('click',{bubbles:true,cancelable:true,detail:1}));
  };
- assert(await reject.evaluate(touch,[[170,80],[125,81],[75,81]]));
+ const unreadButton=panel.getByRole('button',{name:'Unread',exact:true});
+ let cdp;
+ if(engine===chromium){
+   cdp=await ctx.newCDPSession(page);
+   const r=await reject.locator('button').first().boundingBox();
+   assert(r&&r.width>=145);
+   const x=Math.round(r.x+r.width*.72),y=Math.round(r.y+r.height/2);
+   for(const [type,dx] of [['touchStart',0],['touchMove',-8],['touchMove',-21],['touchMove',-42],['touchMove',-75]]){
+     await cdp.send('Input.dispatchTouchEvent',{type,touchPoints:[{x:x+dx,y,id:1}]});
+   }
+   await reject.evaluate(row=>new Promise((ok,fail)=>{
+     let frames=0;
+     function check(){
+       if(row.style.transform==='translateX(-75px)')return ok();
+       if(++frames>=15)return fail(Error('native swipe did not track the finger: '+row.style.transform));
+       requestAnimationFrame(check);
+     }check();
+   }));
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ }else{
+   assert(await reject.evaluate(touch,[[170,80],[125,81],[75,81]]));
+ }
  await reject.waitFor({state:'hidden'});
  assert.equal(mark().length,0);assert(!calls.some(p=>p.action==='messages.thread'));
- await panel.getByRole('button',{name:'Unread',exact:true}).tap();
- assert.equal(await panel.getByRole('button',{name:'Unread',exact:true}).getAttribute('aria-pressed'),'true');
+ if(cdp){
+   const r=await unreadButton.boundingBox();assert(r);
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:r.x+r.width/2,y:r.y+r.height/2,id:1}]});
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ }else await unreadButton.tap();
+ await page.waitForFunction(()=>document.querySelector('[data-inbox-filter="unread"]')?.getAttribute('aria-pressed')==='true',null,{timeout:650});
  await panel.getByRole('button',{name:'Close notifications'}).tap();
  await panel.waitFor({state:'hidden'});
  await bell.tap({force:true});
