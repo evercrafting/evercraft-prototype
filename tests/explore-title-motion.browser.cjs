@@ -82,7 +82,7 @@ const engine=process.env.ENGINE||'chromium',base=process.env.EVERCRAFT_ART_BASE,
      await modal.waitFor({state:'detached'});
      await p.locator('.primary-five-banner img[src*="'+asset+'"]').waitFor();
    };
-   await select('New Releases','voyager');await open.press('Enter');await modal.waitFor();
+   await select('New Releases','ancient-multiverse-gateway');await open.press('Enter');await modal.waitFor();
    await select('Commander Discovery','forgotten-realm');
    assert(await notice.count()===0||await notice.isVisible());
    console.log('PASS',engine,size.width,reducedMotion,'touch/keyboard, no modal delay/flash, both destinations and notice');

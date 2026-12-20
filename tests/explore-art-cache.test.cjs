@@ -22,7 +22,7 @@ test('only the compact Explore variant is precached; all three reflect the appro
   }
 });
 
-test('a newly installed Explore never uses larger stale launch-art or persistent-art bytes',async()=>{
+test('Explore and New Releases never use stale launch-art or persistent-art bytes',async()=>{
   for(const scope of ['https://example.test/','https://example.test/evercraft-prototype/']){
     const handlers=new Map(), cachesRead=[], stores=new Map();
     let requests=0;
@@ -55,12 +55,35 @@ test('a newly installed Explore never uses larger stale launch-art or persistent
     assert.equal(await request(1290),'approved artwork');
     assert.equal(await request(1674),'approved artwork');
     assert.equal(await request(1290,'uncharted-seas'),'approved artwork');
-    assert.equal(requests,3);
+    assert.equal(await request(1290,'ancient-multiverse-gateway'),'approved artwork');
+    assert.equal(await request(1290,'ancient-multiverse-gateway'),'approved artwork');
+    assert.equal(requests,4);
     assert(cachesRead.every(name=>name===shellVersion));
   }
 });
 
-test('New Releases restores each exact pre-Explore Voyager rendition',()=>{
+test('historic Voyager artwork remains intact for earlier client shells',()=>{
  const originals={888:'425f4b23f480d48786884f9fe3d24bfa845d31b06cffcbd000a51aaaf8f0a255',1290:'58bc2a70ccf03b3a66481460a5121ebc67616650d9f42b08fb1c9cb2b770943a',1674:'ebebb7618e831b457476c66837d5406ba3d3818de33411535bc4ebd55867e91e'};
  for(const [w,d] of Object.entries(originals))assert.equal(createHash('sha256').update(readFileSync(join(__dirname,'../img/primary-3x2/voyager-'+w+'.webp'))).digest('hex'),d);
+});
+
+test('New Releases renders the approved matte Ancient Multiverse Gateway instead of Voyager',()=>{
+ const assets=runInNewContext(source+'\nArray.from(SHELL)',{self:{addEventListener(){}}});
+ assert.deepEqual(Array.from(assets.filter(x=>x.includes('/ancient-multiverse-gateway-'))),['img/primary-3x2/ancient-multiverse-gateway-888.webp']);
+ assert(!Array.from(assets).includes('img/primary-3x2/voyager-888.webp'),'do not preload the superseded New Releases illustration');
+ const digests={888:'c2402d87980bce647b12bedc99aa32653633fed02b17e36535452d57c8c6504a',1290:'b80ee2b79377e761909fa59befbb4d8f141bff908c1607075f56e4262902c67e',1674:'168fdda59182f9c8b608b51099263dc9e8832f5103d4086de87e34f96874fe06'};
+ for(const [width,digest] of Object.entries(digests)){
+  const bytes=readFileSync(join(__dirname,'../img/primary-3x2/ancient-multiverse-gateway-'+width+'.webp'));
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),digest);
+  assert(bytes.length<340000);
+ }
+ const app=readFileSync(join(__dirname,'../app.js'),'utf8');
+ const html=readFileSync(join(__dirname,'../index.html'),'utf8');
+ for(const code of [app,html]){
+  assert.match(code,/new:"ancient-multiverse-gateway"/);
+  assert.match(code,/commanders:"uncharted-seas"/);
+  assert.doesNotMatch(code,/new:"voyager"/);
+ }
+ assert.match(app,/primaryArtwork\("new","magic-original-art",caption\)/);
+ assert.match(app,/explore-art" src="img\/primary-3x2\/uncharted-seas-888\.webp"/);
 });
