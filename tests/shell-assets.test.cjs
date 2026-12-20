@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const { createHash } = require("node:crypto");
 const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -10,7 +11,7 @@ const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const worker = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 const classicOrder = [
   "data5.js", "owner5.js", "upgrade-thumbnails.js",
-  "combo-snapshot.js", "rules-interactions.js", "game-night-coach.js",
+  "combo-snapshot.js", "rules-interactions.js",
   "vendor/lz-string-1.5.0.min.js", "commander-framing.js", "app.js",
 ];
 
@@ -48,17 +49,28 @@ test("classic startup preserves dependency order and pins each script once", () 
   }
 });
 
-test("the installed app and worker fit the diagnostic report without losing release markers", () => {
-  const app = classicScripts(html).find(url => url.startsWith("app.js?v=")).slice("app.js?v=".length);
-  const version = worker.match(/var V='([^']+)'/)[1];
-  assert.match(app, /^[a-z0-9.-]{1,2048}$/i);
-  assert.match(version, /^ec[0-9][a-z0-9.-]{0,2047}$/i);
-  assert(app.includes("-diagnostics1"));
-  assert(version.includes("-update-coherence1"));
+test("the worker precaches the exact shell scripts and stylesheet", () => {
+  const assets=workerAssets(worker);
+  checkPins(html, assets);
+  assert(!assets.some(asset=>/game-night-coach|ask-caesar/.test(asset)), "Dormant companion assets must not be cached");
 });
 
-test("the worker precaches the exact shell scripts and stylesheet", () => {
-  checkPins(html, workerAssets(worker));
+test("the installed dock override follows the base stylesheet and is precached once", () => {
+  const addons = [...html.matchAll(/href="(installed-dock-viewport\.css\?v=[1-9]\d*)"/g)];
+  assert.equal(addons.length,1,"exactly one versioned installed dock stylesheet");
+  const addon=addons[0][1];
+  const base = html.indexOf('href="styles.css?v=');
+  const overlay = html.indexOf('href="' + addon + '"');
+  assert(base >= 0 && overlay > base, "load the override after the shared dock");
+  assert.equal(html.split('href="' + addon + '"').length - 1, 1);
+  assert.deepEqual(Array.from(workerAssets(worker).filter(asset => asset.split("?")[0] === addon.split("?")[0])), [addon]);
+  assert(fs.statSync(path.join(root, addon.split("?")[0])).isFile());
+});
+
+test("only the public legal document is pinned in addition to the app shell", () => {
+  const docs = Array.from(workerAssets(worker).filter(asset => /\.html(?:\?|$)/.test(asset)));
+  assert.deepEqual(docs, ["index.html", "privacy.html"]);
+  assert.match(worker, /"privacy\.html": "sha256-[A-Za-z0-9+/]+=*"/);
 });
 
 test("a stale worker app pin fails the release check", () => {
@@ -113,7 +125,7 @@ test("only primary routes own the page backdrop, and overlays synchronously reti
 
 test("the bell keeps a blue keyboard indicator and no pointer outline", () => {
   const css=fs.readFileSync(path.join(root,"styles.css"),"utf8");
-  assert.match(css,/\.notify-bell:focus-visible\s*\{outline:2px solid #60a5fa/);
+  assert.match(css,/\.notify-bell:focus-visible\s*\{outline:2px solid var\(--ec-state-info\)/);
   assert.match(css,/html\[data-notification-pointer\] \.notify-bell:focus-visible\s*\{outline:none/);
 });
 
@@ -121,4 +133,30 @@ test("worker identifier fits installed diagnostics", () => {
   const version = worker.match(/var V='([^']+)'/)[1];
   assert.match(version, /^ec[0-9][a-z0-9.-]{0,2047}$/i);
   assert(html.includes('<meta name="evercraft-shell-version" content="' + version + '">'));
+});
+
+test("app identifier fits installed diagnostics and a compact pin identifies the exact runtime", () => {
+  const [app] = classicScripts(html).filter(asset => asset.startsWith("app.js?v="));
+  const id = new URL(app, "https://example.invalid/").searchParams.get("v");
+  assert.match(id, /^[a-z0-9.-]{1,2048}$/i, "the Help report must be able to show the installed app build");
+  if (id.startsWith("5.0.release-")) {
+    const digest = createHash("sha256").update(fs.readFileSync(path.join(root, "app.js"))).digest("hex");
+    assert(id === "5.0.release-" + digest + "-diagnostics1" ||
+      id.startsWith("5.0.release-" + digest + "-diagnostics1-"),
+    "a compact app pin must identify its exact runtime and retain diagnostics coverage");
+  }
+});
+
+test("commander artwork registry and bootstrap are exact, versioned shell assets", () => {
+  const app=fs.readFileSync(path.join(root,"app.js"),"utf8");
+  const integrity=runInNewContext(worker+"\nSHELL_INTEGRITY",{self:{addEventListener(){}}});
+  for(const file of ["data/commander-artwork-rights.json","data/commander-artwork.json"]){
+    const bytes=fs.readFileSync(path.join(root,file));
+    const pin=file+"?v=commander-art-v1-"+createHash("sha256").update(bytes).digest("hex").slice(0,24);
+    const hash="sha256-"+createHash("sha256").update(bytes).digest("base64");
+    assert.deepEqual(Array.from(workerAssets(worker).filter(v=>v.split("?")[0]===file)),[pin]);
+    assert.equal(integrity[pin],hash);
+    assert(app.includes('fetchCommanderArtworkData("'+pin+'",false,"'+hash+'")'),"the app pins the same authority even before a worker controls startup");
+  }
+  assert.match(worker,/const executable=pinnedCommanderArtwork\|\|/,"warm clients keep data policy in their exact shell");
 });

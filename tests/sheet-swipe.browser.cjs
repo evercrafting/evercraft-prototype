@@ -55,7 +55,7 @@ async function main() {
     const viewer = page.getByRole("dialog", { name: "Card viewer" });
     const originalPrinting = await viewer.locator("#vprint").innerText();
     const sheet = page.locator(".sheet.picker");
-    const scroller = sheet.locator(".sheet-scroll");
+    const scroller = sheet.locator(".pk-list");
     const edition = sheet.locator('[data-pid="' + printing.id + '"]');
     const finish = sheet.getByRole("radio", { name: /^Non-foil/ }).first();
     const grip = sheet.locator(".grab");
@@ -101,7 +101,7 @@ async function main() {
     await drag(filters, -105, 0);
     await page.waitForFunction(() => document.querySelector(".pk-filter")?.scrollLeft > 0);
     await drag(edition, 0, -160);
-    await page.waitForFunction(() => document.querySelector(".sheet-scroll")?.scrollTop > 40);
+    await page.waitForFunction(() => document.querySelector(".sheet.picker .pk-list")?.scrollTop > 40);
     await drag(grip, 0, 110);
     await closed();
     await open();

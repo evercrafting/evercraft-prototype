@@ -89,9 +89,9 @@ async function main() {
           localStorage.ec5 = JSON.stringify(state);
         });
         await open("#/analysis/gisa");
-        await page.getByText(/Reanalyze with updated model/).waitFor();
+        await page.getByText(/The score model was updated/).waitFor();
         assert.equal(await score.count(),0);
-        await page.getByRole("button",{name:"Reanalyze with updated model"}).click();
+        await page.getByRole("button",{name:"Analyze again"}).click();
         await status("Analysis ready");
         await page.getByText("Earlier analyses", {exact:true}).click();
         await page.getByText(/Earlier score model/).waitFor();
@@ -171,7 +171,8 @@ async function main() {
         assert.equal(await page.locator(".up-synergy-grid li").count(),3);
         const browse=await browseSynergies(page),rows=browse.locator("li");
         assert.equal(await rows.count(),12);
-        await browse.getByRole("button",{name:"Show More",exact:true}).click();
+        const load=browse.getByRole("button",{name:"Load more synergies",exact:true});
+        await load.focus();await load.press("Enter");
         assert.equal(await rows.count(),24);
         await browse.getByRole("searchbox").fill("Fateful Absence");
         assert.doesNotMatch((await rows.allTextContents()).join(" "), /doubles the tokens/i);
@@ -228,7 +229,8 @@ async function main() {
     const originalCards = before.list;
     await page.evaluate(() => { location.hash = "#/list/gandalf"; });
     await page.locator('button[data-card="adeline-resplendent-cathar"]').first().click();
-    await page.locator('[data-a="remove"][data-s="adeline-resplendent-cathar"]').click();
+    await page.locator(".viewer [data-a=card-quick-open]").click();
+    await page.locator(".deck-card-actions").getByRole("button",{name:"Remove from deck",exact:true}).click();
     await page.locator('#ubsave').evaluate(button => button.click());
     await page.waitForFunction(() => !JSON.parse(localStorage.getItem("ec5")).decks.gandalf.cards["adeline-resplendent-cathar"]);
     engineMode = "normal";

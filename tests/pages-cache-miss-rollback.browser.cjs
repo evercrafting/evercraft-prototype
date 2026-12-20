@@ -71,7 +71,17 @@ const friendsEntry=html=>html.match(/installed-ui\/(friends[\w-]*\.mjs)\?/)[1];
   async function launch(){
     // A persistent profile: closing it is a real app close, and the next launch keeps the worker and caches.
     context=await chromium.launchPersistentContext(profile,{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox'],viewport:{width:390,height:844}});
-    await context.route(url=>url.origin!==new URL(base).origin,r=>r.abort());
+    // New Releases displays remote artwork on Home. Keep the isolated
+    // launch deterministic without hiding script, shell or asset failures.
+    await context.route(url=>url.origin!==new URL(base).origin,route=>{
+      const request=route.request(),url=new URL(request.url());
+      // The active worker requests the same image as a credentialless fetch.
+      const artwork=request.resourceType()==='image'||(request.serviceWorker()&&request.resourceType()==='fetch');
+      if(request.method()==='GET'&&artwork&&
+        url.origin==='https://cards.scryfall.io'&&/^\/(normal|large)\/front\/[a-f0-9]\/[a-f0-9]\/[a-f0-9-]+\.jpg$/i.test(url.pathname))
+        return route.fulfill({path:path.join(candidate,'img/ghoulcaller-gisa.webp'),contentType:'image/webp',headers:{'Access-Control-Allow-Origin':new URL(base).origin}});
+      return route.abort();
+    });
     await context.addInitScript(()=>{
       window.EvercraftAccount={localAccess:()=>true,snapshot:()=>({state:'signed-out'})};
       window.__moduleFailures=[];
@@ -80,7 +90,11 @@ const friendsEntry=html=>html.match(/installed-ui\/(friends[\w-]*\.mjs)\?/)[1];
       if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:'Fixture'},
         decks:{fixture:{id:'fixture',name:'Cache miss deck',kind:'sample',cmd:['gandalf-the-white'],cards:{plains:10},pr:{},runs:[],status:'complete',newAt:{},created:1,edited:1,opened:1,visibility:'private'}}});
     });
-    page=context.pages()[0]||await context.newPage();
+    // Chromium can restore the prior route before addInitScript runs.
+    // Navigate a fresh tab in the same saved profile with the fixture installed.
+    const restored=context.pages();
+    page=await context.newPage();
+    for(const tab of restored)await tab.close();
     page.setDefaultTimeout(15000);
     page.on('pageerror',e=>pageErrors.push(e.message));
     await page.goto(base+'#/home');
@@ -159,10 +173,11 @@ const friendsEntry=html=>html.match(/installed-ui\/(friends[\w-]*\.mjs)\?/)[1];
     if(extraStyle)await sameBytes('new install stylesheet',candidate,[base+extraStyle]);
     // 5. Additive rollback, before the rollback worker lands: the new client misses its new modules.
     root=rollback; workerUpdates=false; slowShell=true;
-    const newMissed=await evict(newKey,'-messaging\\.mjs$|-avatar\\.mjs$|/list-avatars|/peer-avatar-share|/group-dm-|/realtime-feed|/dm-|/avatar-view|/conversation-avatar|/catalog-client');
+    const newMissed=await evict(newKey,'viewer-motion[.]mjs$|conversation[.](mjs|css)$|conversation-tools[.]mjs$|-messaging\\.mjs$|-avatar\\.mjs$|/list-avatars|/peer-avatar-share|/group-dm-|/realtime-feed|/dm-|/avatar-view|/conversation-avatar|/catalog-client');
     assert(newMissed.length>=4,'evicted the new Social modules');
     if(extraStyle){
-      const styleMiss=await evict(newKey,extraStyle.replaceAll('.','\\.')+'$');
+      const stylePath=new URL(extraStyle,base).pathname;
+      const styleMiss=await evict(newKey,stylePath.replace(/[.*+?^\${}()|[\]\\]/g,'\\$&')+'$');
       assert.deepEqual(styleMiss,[base+extraStyle]);
       newMissed.push(...styleMiss);
     }

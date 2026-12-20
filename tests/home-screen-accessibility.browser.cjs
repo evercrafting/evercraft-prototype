@@ -43,7 +43,7 @@ async function main() {
     };
 
     await page.goto(base + "#/deck/gisa");
-    const cover = page.getByRole("button", { name: "Choose deck artwork", exact: true });
+    const cover = page.getByRole("button", { name: /^(Commander artwork|Choose deck artwork)$/ });
     await cover.focus();
     await page.keyboard.press("Enter");
     const sheet = page.locator(".sheet");

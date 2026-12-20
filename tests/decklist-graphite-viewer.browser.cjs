@@ -177,7 +177,8 @@ async function setup(page,base){
   await dis.getByRole("heading",{name:"Soul Warden",exact:true}).waitFor();
   const survivor=dl.locator("#g-esper-sentinel img");
   const beforeRemoval=await survivor.evaluate(el=>el.getBoundingClientRect().top);
-  await dis.locator('button[data-a="remove"]').tap();
+  await page.locator(".viewer [data-a=card-quick-open]").click();
+  await page.locator(".deck-card-actions").getByRole("button",{name:"Remove from deck",exact:true}).tap();
   await dis.waitFor({state:"detached"});
   assert.equal(await dl.locator("#subtotal").innerText(),"105");
   assert.equal(await dl.locator("#vfix").innerText(),"Remove 5 cards to analyze this deck.");

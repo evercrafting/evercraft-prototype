@@ -1,6 +1,13 @@
 name: Test Rules interaction checks
 
 on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to test (called by the release gate on the exact PR head)
+        type: string
+        required: false
+        default: ''
   pull_request:
     paths:
       - .github/workflows/rules-interaction-tests.yml
@@ -12,6 +19,11 @@ on:
       - rules-interactions.js
       - rules5.json
       - tests/rules-interactions.test.cjs
+      - .github/workflows/rules-sync.yml
+      - scripts/observe-format-sources.py
+      - tests/format-source-observation.test.py
+      - tests/rules-sync-publication.test.py
+      - docs/format-observation-baseline.json
   push:
     branches: [main]
     paths:
@@ -24,6 +36,11 @@ on:
       - rules-interactions.js
       - rules5.json
       - tests/rules-interactions.test.cjs
+      - .github/workflows/rules-sync.yml
+      - scripts/observe-format-sources.py
+      - tests/format-source-observation.test.py
+      - tests/rules-sync-publication.test.py
+      - docs/format-observation-baseline.json
 
 permissions:
   contents: read
@@ -34,7 +51,12 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: node --test tests/rules-interactions.test.cjs tests/shell-assets.test.cjs tests/sw-security.cjs
+      - run: python3 tests/format-source-observation.test.py
+      - run: python3 tests/rules-sync-publication.test.py

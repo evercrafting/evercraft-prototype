@@ -1,0 +1,108 @@
+const assert=require("node:assert/strict");
+const test=require("node:test");
+const fs=require("node:fs");
+const path=require("node:path");
+const vm=require("node:vm");
+const code=fs.readFileSync(path.join(__dirname,"..","app.js"),"utf8");
+const block=code.slice(code.indexOf("const commanderArtworkPublished="),code.indexOf("function exactDeckCardPreview("));
+const oracle="0dd894cb-1968-471c-af08-ea7ec5ce8428",first="bbd9aba4-6db6-417b-8515-5617f0acdc9b",second="909e62fa-4585-495e-812b-5df56af24610";
+const front1="3bf559f0-8cfa-48a1-973c-7a8f3c67d4b0",front2="0ab0e2d1-7027-4161-be35-8cfb7565c860";
+const alias="44d7906e-8a89-4644-acb5-46fbe97ab39f",held="19cd0c16-ade9-4d13-be15-678d24ee45c0",slug="ghoulcaller-gisa";
+const url=id=>"https://cards.scryfall.io/art_crop/front/"+id[0]+"/"+id[1]+"/"+id+".jpg";
+const key=illustration=>oracle+":front:"+illustration;
+const sha256="0".repeat(64);
+const row=(id,illustrationId,artist)=>({sourcePrintId:id,printing:id===first?"c14/23":"fdc/6",oracleId:oracle,face:"front",illustrationId,artist,credit:"Art by "+artist,copyright:"© Wizards of the Coast LLC",sourceUrl:url(id),sha256,clean:true,commanderSlug:slug});
+const rows=[row(first,front1,"Karla Ortiz"),row(second,front2,"Miguel Mercado")];
+const rawRegistry={schemaVersion:1,reviewedAssets:rows,heldSetCodes:["mar"],heldExamples:[{printingId:held}]};
+const descriptor=r=>({oracleId:r.oracleId,face:r.face,illustrationId:r.illustrationId,url:r.sourceUrl,artist:r.artist,credit:r.credit,sha256:r.sha256});
+const assets=Object.fromEntries(rows.map(r=>[key(r.illustrationId),descriptor(r)]));
+function data({date="2026-12-18T20:00:00Z",kind="verified-exact-print-audit",printings={},coverage={}}={}){
+  return {schema:1,source:{kind,updatedAt:date},assets:structuredClone(assets),
+    printings:{[first]:key(front1),[second]:key(front2),...printings},
+    unavailable:{[held]:"held"},
+    coverage:{eligiblePrintings:3+Object.keys(printings).length,uniqueIllustrations:2,approvedExact:2,approvedIdentical:Object.keys(printings).length,held:1,missing:0,unreviewed:0,...coverage}};
+}
+const baseline=data();
+const now=Date.parse("2026-12-19T01:00:00Z");
+function runtime(globals={}){
+  const ctx=vm.createContext({TextDecoder,Response,AbortController,setTimeout,clearTimeout,We:url,...globals});
+  return vm.runInContext(block+`
+    const read=raw=>JSON.parse(raw);
+    const rights=validateCommanderArtworkRegistry(read(${JSON.stringify(JSON.stringify(rawRegistry))}));
+    commanderArtworkRegistry=rights;
+    const baseline=validateCommanderArtworkCatalog(read(${JSON.stringify(JSON.stringify(baseline))}),rights,{bundled:true,now:${now}});
+    ({ rights,baseline,
+      validate(raw,prior=baseline) {return validateCommanderArtworkCatalog(read(raw),rights,{previous:prior,now:${now}})},
+      verifyRights(raw) {return validateCommanderArtworkRegistry(read(raw))},
+      select(cat,card,printing){commanderArtworkCatalog=cat;return reviewedCommanderIllustration(card,printing)},
+      boundedRead:commanderArtworkBoundedRead, fetchData:fetchCommanderArtworkData,
+      published:commanderArtworkPublished})
+  `,ctx);
+}
+test("the protected publishing path may extend exact identities for already approved fronts",()=>{
+  const r=runtime(),newer=data({kind:"scryfall-default-cards",date:"2026-12-18T22:00:00Z",printings:{[alias]:key(front1)}});
+  assert(r.rights&&r.baseline);
+  const approved=r.validate(JSON.stringify(newer));
+  assert(approved);
+  const sameDayBulk={...newer,source:{kind:"scryfall-default-cards",updatedAt:"2026-12-18T19:30:00Z"}};
+  assert(r.validate(JSON.stringify(sameDayBulk)),"the first genuine bulk feed may be from before the scoped package audit");
+  assert.equal(r.validate(JSON.stringify(sameDayBulk),approved),null,"older bulk feeds cannot displace a verified newer bulk feed");
+  assert.equal(r.select(approved,{s:slug,oid:oracle},{id:alias,art:url(alias)}).source,url(first));
+  assert.equal(r.select(approved,{s:slug},{id:alias,art:url(alias)}).artist,"Karla Ortiz");
+  assert.equal(r.select(approved,{s:"other-commander",oid:oracle},{id:alias}),null);
+  assert.equal(r.select(approved,{s:slug,oid:oracle,sid:alias,set:"CMM"},{id:alias,set:"MOC"}),null);
+  assert.equal(r.select(approved,{s:slug,oid:oracle},{id:alias,set:"MAR"}),null);
+  assert.equal(r.select(approved,{s:slug,oid:oracle},{id:first,set:"MAR"}),null);
+  assert.equal(r.select(approved,{s:slug,oid:oracle},{id:first,set:"c14"}).source,url(first));
+  assert.equal(r.select(approved,{s:slug,oid:"1dd894cb-1968-471c-af08-ea7ec5ce8428"},{id:alias}),null);
+  assert.equal(r.select(approved,{s:slug,oid:oracle},{id:alias,illustration_id:front2}),null);
+  assert.equal(r.select(approved,{s:slug,oid:oracle},{id:alias,face:"back"}),null);
+  assert.equal(r.select(approved,{s:slug,oid:oracle},{id:alias,art:url(second)}),null);
+  assert.equal(r.select(approved,{s:slug,oid:oracle},{id:held,illustration_id:front1}),null);
+  assert.equal(r.select(r.baseline,{s:slug,oid:oracle},{id:alias}),null);
+  assert.equal(r.select(approved,{s:slug,oid:oracle,sid:28},null),null);
+});
+test("partial, old, or conflicting input cannot replace last verified approved artwork",()=>{
+  const r=runtime(),input=data({kind:"scryfall-default-cards",date:"2026-12-18T22:00:00Z",printings:{[alias]:key(front1)}});
+  const checked=r.validate(JSON.stringify(input));
+  const invalid=[
+    x=>delete x.assets[key(front2)],
+    x=>delete x.printings[first],
+    x=>x.assets[key(front1)].face="back",
+    x=>x.assets[key(front1)].artist="spoof",
+    x=>x.assets[key(front1)].sha256="f".repeat(64),
+    x=>x.assets[key(front1)].url=url(second),
+    x=>x.assets[key(front1)].credit="spoof",
+    x=>x.printings[first]=key(front2),
+    x=>x.printings[held]=key(front1),
+    x=>x.printings[alias]=key(front2),
+    x=>x.source.updatedAt="2026-12-18T19:00:00Z",
+    x=>x.source.updatedAt="2027-01-01T00:00:00Z",
+    x=>x.source.kind="verified-exact-print-audit",
+    x=>x.coverage.eligiblePrintings++
+  ];
+  for(const mutate of invalid){
+    const value=structuredClone(input);mutate(value);
+    assert.equal(r.validate(JSON.stringify(value),checked),null,String(mutate));
+    assert.equal(r.select(checked,{s:slug,oid:oracle},{id:alias}).source,url(first));
+  }
+  for(const modify of [x=>x.sourceUrl="https://example.com/image.webp",x=>x.sourceUrl=url(second),x=>x.clean=false,x=>delete x.commanderSlug]){
+    const corrupt=structuredClone(rawRegistry);modify(corrupt.reviewedAssets[0]);
+    assert.equal(r.verifyRights(JSON.stringify(corrupt)),null);
+  }
+});
+test("the production reader rejects oversized responses and off-path redirects",async()=>{
+  const calls=[];
+  const r=runtime({fetch:(url,options)=>{
+    calls.push([url,options]);
+    const response=new Response("{}");
+    Object.defineProperty(response,"url",{value:"https://example.invalid/same-name.json"});
+    return Promise.resolve(response);
+  }});
+  await assert.rejects(r.fetchData(r.published,true),/Unexpected commander artwork catalog origin/);
+  assert.equal(calls[0][1].credentials,"omit");
+  assert.equal(calls[0][1].redirect,"error");
+  assert.equal(calls[0][1].mode,"cors");
+  await assert.rejects(r.boundedRead(new Response("x",{headers:{"Content-Length":2097153}})),/unavailable/);
+  await assert.rejects(r.boundedRead(new Response("x".repeat(2097153))),/too large/);
+});

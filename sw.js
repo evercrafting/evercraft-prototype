@@ -1,19 +1,22 @@
 /* Keep artwork between app-shell releases. */
-var V='ec5.0.username2-bellcapture1-touch1-motion1-emoji1-hold1-chat1-historyeb2dae7485130ec6-diagnostics1-first-use1-update-coherence1-provider-resilience1-cross-system1-printing-hold1-messaging-bundle18-avatar-share1-guest2-history1c75b67113bc80297020-primary-ready1-overlay-sharp-browse4-primary-stable1-readiness-shell1-foreground-probe1-up-arrow1-status-sampler1-analysis-dashboard2-tools-material1-overview-material1-deck-intelligence1-card-release-viewer1.overview-synergy1.overview-card-credit1-steady-art1-render-pacing1-route-read1-deck-summary-refine1-deck-jump-saved1-composition-breakdown1-directory-control-parity1-decklist-rail2-fit-count1';
+var V='ec5.0.release-e685900a28a5-deck-viewer-return2-draft-toolbar1-context-adder2-mdfc-breakdown1-decklist-notice1-overview-role-counts1-import-review1-shared-success2-deck-success1-scan-success1-feedback-success1-remove-test-next1-card-quick-sheet1-rec-state1-directory-notice1-floating-control1-stack-success1-retailer-locale1-fit-policy1-export-motion1-deck-options-motion1-decklist-options-scroll1-quick-protect-focus1-role-evidence1-card-actions2-compact-dots1-current-commander1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-card-grid-top-rail1-grid-dot-paint2-cover-reconnect1-exact-illustration1-viewer-intent1-verified-reprints1-commander-art-catalog1-notification-contact1';
 var ART='ec5-tile-art-v1';
 // Match the classic script manifest and stylesheet in index.html.
 const SHELL=[
+  'data/commander-artwork-rights.json?v=commander-art-v1-b7f66f06a4e138e32cf50d90',
+  'data/commander-artwork.json?v=commander-art-v1-4a06ffca32c6d6b1829499c2',
   'score-lab/analyzer-beta.mjs?v=plan-beta-1',
   './',
   'index.html',
+  'privacy.html',
   'status-sampler-v1.css',
-  'installed-social/auth/bootstrap.mjs?v=phone-signin2',
-  'installed-social/auth/settings.mjs?v=account-settings-session1',
-  'installed-social/auth/app-account.mjs?v=phone-signin1',
+  'installed-social/auth/bootstrap.mjs?v=phone-signin2-profile-polish1-semantic-states1-success-notice1-feedback-success1',
+  'installed-social/auth/settings.mjs?v=account-settings-session1-profile-polish1-semantic-states1-success-notice1',
+  'installed-social/auth/app-account.mjs?v=phone-signin1-profile-polish1',
   'installed-social/pages-client.mjs?v=account-entry1',
   'installed-social/pages-client.mjs?v=social-session-recovery1',
   'installed-social/device-renewal.mjs',
-  'installed-social/feedback-form.mjs?v=installed-feedback3',
+  'installed-social/feedback-form.mjs?v=installed-feedback3-support-polish1-verified-success1',
   'installed-social/installed-ui/friends.css?v=profile-layout1-composer-focus1-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-density1-social-return1-search-fields1-directory-search-skin1-original-search1',
   'installed-social/installed-ui/friends.mjs?v=profile-confirm2-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-verified-handle1-home-launch1-social-return1-drawer-back1',
   'installed-social/installed-ui/dm-wallpaper.mjs?v=dm-wallpaper1',
@@ -26,13 +29,13 @@ const SHELL=[
   'installed-social/social-actions.mjs',
   'combo-snapshot.js?v=3',
   'rules-interactions.js?v=6',
-  'game-night-coach.js?v=5',
   'vendor/lz-string-1.5.0.min.js?v=1',
   'commander-framing.js?v=9',
-  'app.js?v=5.0.bellcapture1-history20b99452afab92a482d482b222159c3941e6d77d06e5ee6ee65926af167d57e4-diagnostics1-first-use1-update-coherence1-provider-resilience1-cross-system1-printing-hold1-guest1-library-possessive1-card-pricing1-synergy-art1-deck-market-cover1-stable1-commander-framing6-source-recovery1-deck-save-rebase1-deck-new-badge1-deck-save-label1-deck-removal1-land-token-headings1-floating-notices1-card-panel1-adaptive-art1-scan-price2-viewer-close1-clean-art2-shared-glass1-in-place-title1-viewer-shared2-full-cover3-close-handoff1-notice-center1-inbox-tap2-discovery-editorial1-discovery-refinement1-product-editorial1-directory-presentation1-new-releases1-compact-directory-prices1-release-visual-finish1-directory-recommendations1-analyzer-dashboard1-deck-context1-directory-finish1-exact-card-art1-dpr-rails1-release-actions1-card-detail-deck-selector1-lair-announcement-recovery1-directory-title-motion1-wind-viewer-return4-decklist-controls1-deck-adder1-search-fields1-analyzer-polish1-overview-playtest-auto1-home-cinematic1-directory-search-skin1-approved-three-art2-final-five-3x2-1-upper-crystal4-library-stable-search1-commander-discovery2-deck-graphite1-primary-type-motion1-compass-explore2-directory-numeric1-upgrades-workspace1-directory-final1-new-releases-editorial1-upgrades-browser-controls1-upgrades-direction1-primary-entry1-sidebar-layer1-explore-steady1-sidebar-appearance1-primary-ready1-overlay-sharp-browse4-primary-stable1-readiness-shell1-foreground-probe1-analysis-dashboard2-tools-material1-overview-material1-deck-intelligence1-card-release-viewer1.overview-synergy1.overview-card-credit1-steady-art1-render-pacing1-route-read1-deck-summary-refine1-deck-jump-saved1-composition-breakdown1-decklist-rail2-fit-count1',
+  'app.js?v=5.0.release-6f5062fa10b756f14554d03ea4cec325255d3e1c2f0e9f837f1626924a15f6bc-diagnostics1-draft-toolbar1-context-adder2-mdfc-breakdown1-overview-role-counts1-import-review1-shared-success2-deck-success1-scan-success1-feedback-success1-remove-test-next1-card-quick-sheet1-rec-state1-floating-control1-stack-success1-retailer-locale1-fit-policy1-export-motion1-deck-options-motion1-decklist-options-scroll1-quick-protect-focus1-role-evidence1-card-actions2-compact-dots1-current-commander1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-cover-reconnect1-exact-illustration1-viewer-intent1-verified-reprints1-commander-art-catalog1-notification-contact1',
   'data5.js?v=5.0.mobilepolish18i-headers62-synergy-art',
   'owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art',
-  'styles.css?v=5.0.in-app-feedback1-caesar-dm1-composer-focus1-guided-stack1-cart-gap1-invite-copy1-tools-center1-menu-focus1-drawer-back1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-printing-hold1-unread-blue1-frame-illustration6-deck-save-rebase1-deck-new-badge1-land-token-headings1-floating-notices1-card-panel1-card-glass2-adaptive-art1-scan-price2-viewer-close1-clean-art2-shared-glass1-in-place-title1-viewer-shared2-full-cover3-close-handoff1-frost-boundary1-notice-center1-cinematic-region1-viewer-ownership1-primary-header-owner1-bell-focus1-sidebar-material1-discovery-editorial1-discovery-refinement1-product-editorial1-directory-presentation1-new-releases1-release-visual-finish1-directory-recommendations1-analyzer-dashboard1-deck-context1-directory-finish1-exact-card-art1-release-actions1-card-detail-deck-selector1-wind-viewer-return4-decklist-controls1-deck-adder1-search-fields1-card-browse-surface1-analyzer-polish1-overview-playtest-auto1-home-cinematic1-directory-search-skin1-approved-three-art2-original-search1-final-five-3x2-1-upper-crystal4-library-stable-search1-commander-discovery2-deck-graphite1-primary-type-motion1-compass-explore2-upgrades-workspace1-directory-final1-new-releases-editorial1-upgrades-browser-controls1-upgrades-direction1-primary-entry1-sidebar-layer1-explore-steady1-sidebar-appearance1-primary-ready1-overlay-sharp-browse4-primary-stable1-readiness-shell1-foreground-probe1-up-arrow1-analysis-dashboard2-tools-material1-overview-material1-card-release-viewer1.overview-card-credit1-steady-art1-deck-summary-refine1-deck-jump-saved1-composition-breakdown1-directory-control-parity1-decklist-rail2-fit-count1',
+  'styles.css?v=move-notice-dock-20261216-ppv2-explore-chooser2-toast-anchor1-legal-panel1-home-legal1-empty-state1-export-top-toast1-success-pill1-move-help1-decklist-short1-settings-short1-reminder-fit1-picker-actions1-destination-short1-picker-graphite1-deck-creation1-sheet-close1-notifications-motion1-ios-canvas1-profile-media1-stack-actions1-dialog-close1-draft-toolbar1-context-adder2-decklist-notice1-import-review1-shared-success1-deck-success1-card-quick-sheet1-directory-notice1-floating-control1-card-actions2-compact-dots1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-card-grid-top-rail1-grid-dot-paint2-exact-illustration1',
+  'installed-dock-viewport.css?v=4',
   'deck-stat-chips.css',
   'fonts/inter.css',
   'fonts/InterVariable-latin.woff2',
@@ -45,17 +48,19 @@ const SHELL=[
   'img/home-citadel.webp',
   'img/primary-3x2/mountain-kingdom-888.webp',
   'img/primary-3x2/voyager-888.webp',
+  'img/primary-3x2/uncharted-seas-888.webp',
   'img/primary-3x2/forgotten-realm-888.webp',
   'img/primary-3x2/golden-athenaeum-888.webp',
-  'img/primary-3x2/eternal-forge-888.webp',
+  'img/primary-3x2/dwarven-citadel-888.webp',
   'img/deck-library.webp',
   'img/cards-masthead.webp',
   'img/magic-eclipse.webp',
-  'img/ask-caesar.webp',
   'feed5.json?v=zeta-sale-details1',
   'printing-art.json?v=1',
   'upgrade-thumbnails.js?v=1',
   'icon-192.png',
+  'move/notice.js?v=2',
+  'monitor/client-errors.js?v=1',
   'apple-touch-icon.png',
   'installed-social/pages-client-messaging.mjs',
   'installed-social/installed-ui/group-dm-release.mjs?v=messaging2',
@@ -73,7 +78,9 @@ const SHELL=[
   'installed-social/installed-ui/avatar-view.mjs',
   'installed-social/installed-ui/list-avatars.mjs',
   'installed-social/installed-ui/peer-avatar-share.mjs',
+  'installed-social/installed-ui/peer-avatar-share.mjs?v=photo-editor2',
   'installed-social/installed-ui/profile-account-avatar.mjs',
+  'installed-social/installed-ui/profile-account-avatar.mjs?v=profile-polish1-save-draft1-photo-editor2-privacy-rows1',
   'installed-social/installed-ui/peer-avatar-share.css',
   'installed-social/installed-ui/catalog-client.mjs',
   'installed-social/installed-ui/group-dm-pane.mjs?v=groups6',
@@ -93,6 +100,14 @@ const SHELL=[
   'installed-social/installed-ui/emoji-tools.mjs',
   'installed-social/installed-ui/friends-emoji.mjs?v=emoji1',
   'installed-social/installed-ui/group-emoji.mjs',
+  'installed-social/installed-ui/conversation.css',
+  'installed-social/installed-ui/reply-preview.mjs',
+  'installed-social/installed-ui/action-shade.mjs',
+  'installed-social/installed-ui/viewer-motion.mjs',
+  'installed-social/installed-ui/conversation-tools.mjs',
+  'installed-social/installed-ui/friends-conversation.mjs?v=conversation1-profile-polish1-save-draft1-photo-editor2-context-save1-privacy-rows1',
+  'installed-social/installed-ui/group-conversation.mjs',
+  'installed-social/installed-ui/emoji-conversation.mjs',
   'installed-social/installed-ui/touch.css?v=search-fields1-original-search1',
   'installed-social/installed-ui/emoji-touch.mjs',
   'installed-social/installed-ui/touch-tools.mjs',
@@ -107,39 +122,44 @@ const SHELL=[
 ];
 // Generated by scripts/update-shell-integrity.cjs.
 const SHELL_INTEGRITY = {
-  "./": "sha256-m92HuPM42GXv3F8z/1a0T11q+SB4OdLQme8V2iFUzJg=",
-  "index.html": "sha256-m92HuPM42GXv3F8z/1a0T11q+SB4OdLQme8V2iFUzJg=",
+  "./": "sha256-+hyKfTZbDnc+eM4hI9+Fl2V3A3zqfpgInNKI3Sl0Ljo=",
+  "index.html": "sha256-+hyKfTZbDnc+eM4hI9+Fl2V3A3zqfpgInNKI3Sl0Ljo=",
+  "data/commander-artwork-rights.json?v=commander-art-v1-b7f66f06a4e138e32cf50d90": "sha256-t/ZvBqThOOMs9Q2QhH9S4+kL76j1AMDsqFMddyktlCk=",
+  "data/commander-artwork.json?v=commander-art-v1-4a06ffca32c6d6b1829499c2": "sha256-Sgb/yjLG1rGClJnCv9iGV9IqhK3pK8J27ABGDgUdsfU=",
   "score-lab/analyzer-beta.mjs?v=plan-beta-1": "sha256-N+9qQhZTuwMSU5RT7unJ6Cr33XFl+xLTr50MnjBt0Qk=",
+  "privacy.html": "sha256-Clm8CJuk09Mt97F+/HgCmnTqhSmHaf6ttBphFgmXpNw=",
   "status-sampler-v1.css": "sha256-0vTKJIX25cTuh4wzgOEI0qGJX+SflhYXA+k/cJbfi04=",
-  "installed-social/auth/bootstrap.mjs?v=phone-signin2": "sha256-gwbld8gP9A8gbWpQMsLkOzPUbUdfGJpYRwWoUaFIERs=",
-  "installed-social/auth/settings.mjs?v=account-settings-session1": "sha256-c/XAJrQlOegOdVHqQkH/p130funfuYNRxLRqX5XyroA=",
-  "installed-social/auth/app-account.mjs?v=phone-signin1": "sha256-xx+dHcOukdyoQy/WoHaVrIJ6r5rEZ2OskUWC5CsmKw0=",
+  "installed-social/auth/bootstrap.mjs?v=phone-signin2-profile-polish1-semantic-states1-success-notice1-feedback-success1": "sha256-FNIfH01/wmEQ2bq1LQzwVvkv4YeO4+1LIsddC5fyf/I=",
+  "installed-social/auth/settings.mjs?v=account-settings-session1-profile-polish1-semantic-states1-success-notice1": "sha256-G75W4GiqSMYQE6u1gQcfVyVUm9oXV7lA9jfgGUW9Iqk=",
+  "installed-social/auth/app-account.mjs?v=phone-signin1-profile-polish1": "sha256-RI2LCkDyZTggX4wcy2V2SrGCuumGKlyqK6Z6R4cFAHQ=",
   "installed-social/pages-client.mjs?v=account-entry1": "sha256-+IT/7Zc8WeoHoHaAFH7BgqKHbONBuxGyRW1krXmbZaQ=",
   "installed-social/pages-client.mjs?v=social-session-recovery1": "sha256-+IT/7Zc8WeoHoHaAFH7BgqKHbONBuxGyRW1krXmbZaQ=",
   "installed-social/device-renewal.mjs": "sha256-MCyy619cUwKyefI8dI9owj9tcnxcs8MrYYKRbwr0+YE=",
-  "installed-social/feedback-form.mjs?v=installed-feedback3": "sha256-T3rO4DTZT+63QiRd4buOZexHjjS5wUPXb3Bpjz9ao88=",
+  "installed-social/feedback-form.mjs?v=installed-feedback3-support-polish1-verified-success1": "sha256-DwgTNdAUGMjbwuHxHB3HdQSDglHjJdBshrwDE3pwfHw=",
   "installed-social/installed-ui/friends.css?v=profile-layout1-composer-focus1-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-density1-social-return1-search-fields1-directory-search-skin1-original-search1": "sha256-vLm1m9LSfO6WvQwV1Uq5fDUkGHi3eslxsYhCKnKQ9xA=",
   "installed-social/installed-ui/friends.mjs?v=profile-confirm2-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-verified-handle1-home-launch1-social-return1-drawer-back1": "sha256-UQgqv9y+HJcUP3lijL/Xg+MY90aWgK1qMIOrnoS/T6Q=",
   "installed-social/installed-ui/dm-wallpaper.mjs?v=dm-wallpaper1": "sha256-+74fyRyrrNHC8ZoN3OH0MqqB+MJFzU6tHPuKbJaIC1M=",
-  "installed-social/installed-ui/profile-account.mjs?v=profile-confirm2": "sha256-EPHEV3evpqe0Vrz6kAthAKmoq+/LpTVClLVLXHvPaWg=",
-  "installed-social/installed-ui/profile-account.mjs?v=profile-confirm2-request-tabs1": "sha256-EPHEV3evpqe0Vrz6kAthAKmoq+/LpTVClLVLXHvPaWg=",
+  "installed-social/installed-ui/profile-account.mjs?v=profile-confirm2": "sha256-SPIj836o/6CVysmBySHqxgLTgVjGKoYyA7UnMExU++Q=",
+  "installed-social/installed-ui/profile-account.mjs?v=profile-confirm2-request-tabs1": "sha256-SPIj836o/6CVysmBySHqxgLTgVjGKoYyA7UnMExU++Q=",
   "installed-social/installed-ui/username-setup.mjs?v=username-lowercase1": "sha256-10cwvKYSLE+7v7U2IHk47ZykaEXiptdMCQHrjhffLSU=",
   "installed-social/installed-ui/installed-transport.mjs": "sha256-QqWfBmWiwc3NCJZQvAhOx+a8uE/Lt60Nwn3dP6tQBj0=",
-  "installed-social/installed-ui/friend-invite.mjs": "sha256-POwjcqfGQm1wn7Apn6vOW8oPmC8D0xSzaxSpVN9EptU=",
+  "installed-social/installed-ui/friend-invite.mjs": "sha256-dl3ZaKwbRGeDQ/ZnSRvW45TJofGu3PhmZkVE4Nfonck=",
   "installed-social/installed-ui/message-interaction.mjs": "sha256-iD8MKqOWijwnnzbSyFGpaBlwdo3MY7ltyV+90guxuZQ=",
   "installed-social/social-actions.mjs": "sha256-8HmG3AKLjs0rjw1eIlQ/3wys9L+1GBdNFYj/FhowRMs=",
   "combo-snapshot.js?v=3": "sha256-met6EhkfewjMxwDQC67OCmymmv37JAMIe83alp123QE=",
   "rules-interactions.js?v=6": "sha256-cdFTXAofubaLjMqiZi+QWZbv+OwMKta86Q4Bm0xivC0=",
-  "game-night-coach.js?v=5": "sha256-kQvVLQC3iuhvdmlV8m9EG86Wk6g2iH84NhthKTq9KVE=",
   "vendor/lz-string-1.5.0.min.js?v=1": "sha256-lfTRy/CZ9XFhtmS8BIQm7D35JjeAGkx5EW6DMVqnh+c=",
   "commander-framing.js?v=9": "sha256-XOigi54qV3SBnLL1GQMd69Ni9zYb/i3tBj02gG4jhH8=",
-  "app.js?v=5.0.bellcapture1-history20b99452afab92a482d482b222159c3941e6d77d06e5ee6ee65926af167d57e4-diagnostics1-first-use1-update-coherence1-provider-resilience1-cross-system1-printing-hold1-guest1-library-possessive1-card-pricing1-synergy-art1-deck-market-cover1-stable1-commander-framing6-source-recovery1-deck-save-rebase1-deck-new-badge1-deck-save-label1-deck-removal1-land-token-headings1-floating-notices1-card-panel1-adaptive-art1-scan-price2-viewer-close1-clean-art2-shared-glass1-in-place-title1-viewer-shared2-full-cover3-close-handoff1-notice-center1-inbox-tap2-discovery-editorial1-discovery-refinement1-product-editorial1-directory-presentation1-new-releases1-compact-directory-prices1-release-visual-finish1-directory-recommendations1-analyzer-dashboard1-deck-context1-directory-finish1-exact-card-art1-dpr-rails1-release-actions1-card-detail-deck-selector1-lair-announcement-recovery1-directory-title-motion1-wind-viewer-return4-decklist-controls1-deck-adder1-search-fields1-analyzer-polish1-overview-playtest-auto1-home-cinematic1-directory-search-skin1-approved-three-art2-final-five-3x2-1-upper-crystal4-library-stable-search1-commander-discovery2-deck-graphite1-primary-type-motion1-compass-explore2-directory-numeric1-upgrades-workspace1-directory-final1-new-releases-editorial1-upgrades-browser-controls1-upgrades-direction1-primary-entry1-sidebar-layer1-explore-steady1-sidebar-appearance1-primary-ready1-overlay-sharp-browse4-primary-stable1-readiness-shell1-foreground-probe1-analysis-dashboard2-tools-material1-overview-material1-deck-intelligence1-card-release-viewer1.overview-synergy1.overview-card-credit1-steady-art1-render-pacing1-route-read1-deck-summary-refine1-deck-jump-saved1-composition-breakdown1-decklist-rail2-fit-count1": "sha256-JjAr/jPtF//f9BEatsvc6LDI7UjAsKvd7YOddeIRGQM=",
+  "app.js?v=5.0.release-6f5062fa10b756f14554d03ea4cec325255d3e1c2f0e9f837f1626924a15f6bc-diagnostics1-draft-toolbar1-context-adder2-mdfc-breakdown1-overview-role-counts1-import-review1-shared-success2-deck-success1-scan-success1-feedback-success1-remove-test-next1-card-quick-sheet1-rec-state1-floating-control1-stack-success1-retailer-locale1-fit-policy1-export-motion1-deck-options-motion1-decklist-options-scroll1-quick-protect-focus1-role-evidence1-card-actions2-compact-dots1-current-commander1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-cover-reconnect1-exact-illustration1-viewer-intent1-verified-reprints1-commander-art-catalog1-notification-contact1": "sha256-b1Bi+hC3VvFFVNA+pM7DJSVdPhwvDp+DfxYmkkoV9rw=",
   "data5.js?v=5.0.mobilepolish18i-headers62-synergy-art": "sha256-F9a1AbO+OHsWt+wmfjqMW/NkPeg+BtoYN7OXU0gGs4o=",
   "owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art": "sha256-MXbTgCh0L+6ugEnkcRK29/i2IaKcxWWUyVO+AoO/wJk=",
-  "styles.css?v=5.0.in-app-feedback1-caesar-dm1-composer-focus1-guided-stack1-cart-gap1-invite-copy1-tools-center1-menu-focus1-drawer-back1-persistence1-mobile-viewport1-visual-polish1-reliability1-network1-resources1-integrity1-scanresume1-a11y1-printing-hold1-unread-blue1-frame-illustration6-deck-save-rebase1-deck-new-badge1-land-token-headings1-floating-notices1-card-panel1-card-glass2-adaptive-art1-scan-price2-viewer-close1-clean-art2-shared-glass1-in-place-title1-viewer-shared2-full-cover3-close-handoff1-frost-boundary1-notice-center1-cinematic-region1-viewer-ownership1-primary-header-owner1-bell-focus1-sidebar-material1-discovery-editorial1-discovery-refinement1-product-editorial1-directory-presentation1-new-releases1-release-visual-finish1-directory-recommendations1-analyzer-dashboard1-deck-context1-directory-finish1-exact-card-art1-release-actions1-card-detail-deck-selector1-wind-viewer-return4-decklist-controls1-deck-adder1-search-fields1-card-browse-surface1-analyzer-polish1-overview-playtest-auto1-home-cinematic1-directory-search-skin1-approved-three-art2-original-search1-final-five-3x2-1-upper-crystal4-library-stable-search1-commander-discovery2-deck-graphite1-primary-type-motion1-compass-explore2-upgrades-workspace1-directory-final1-new-releases-editorial1-upgrades-browser-controls1-upgrades-direction1-primary-entry1-sidebar-layer1-explore-steady1-sidebar-appearance1-primary-ready1-overlay-sharp-browse4-primary-stable1-readiness-shell1-foreground-probe1-up-arrow1-analysis-dashboard2-tools-material1-overview-material1-card-release-viewer1.overview-card-credit1-steady-art1-deck-summary-refine1-deck-jump-saved1-composition-breakdown1-directory-control-parity1-decklist-rail2-fit-count1": "sha256-WPlqw1qtb7cSSwyR50h/4k62MJDW/eSuTn9tvyorbJY=",
+  "styles.css?v=move-notice-dock-20261216-ppv2-explore-chooser2-toast-anchor1-legal-panel1-home-legal1-empty-state1-export-top-toast1-success-pill1-move-help1-decklist-short1-settings-short1-reminder-fit1-picker-actions1-destination-short1-picker-graphite1-deck-creation1-sheet-close1-notifications-motion1-ios-canvas1-profile-media1-stack-actions1-dialog-close1-draft-toolbar1-context-adder2-decklist-notice1-import-review1-shared-success1-deck-success1-card-quick-sheet1-directory-notice1-floating-control1-card-actions2-compact-dots1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-card-grid-top-rail1-grid-dot-paint2-exact-illustration1": "sha256-Ppc/5aL1cEllP6mGElYl5JU6y9BBxOmWLCwAqjkY+SQ=",
+  "installed-dock-viewport.css?v=4": "sha256-FmQYmGTN49xjRFg0EoV46iFiqZkMnH7Y+6HgK/r+zkE=",
   "deck-stat-chips.css": "sha256-v4nQfmPC1jdFjDi1lS1aTjYzuntBANdI6Dqzr13R010=",
   "fonts/inter.css": "sha256-KzdjziY6EwqncIyTDw8sfIKcQWa4XWAXfpfvObQOGps=",
   "upgrade-thumbnails.js?v=1": "sha256-q/g3Uvhtgb4/4nPAqGoFFbTf7J6KULV308gAj5gaZFQ=",
+  "move/notice.js?v=2": "sha256-0WenEU6WlNOaDMV3VU1C0hg+wJKShXmn48XwpOnTkqI=",
+  "monitor/client-errors.js?v=1": "sha256-xCCW6i8lt6+IvNBcHEpZNLZiU2p1GRY12zfSIXUBdz8=",
   "installed-social/pages-client-messaging.mjs": "sha256-rl7EUam8KVjLocOpaPFu8H7LDcA+X41xw/aq23JeEjE=",
   "installed-social/installed-ui/group-dm-release.mjs?v=messaging2": "sha256-dyZggE30J0znHecpAbyA8e3nDQn/uQx4wyLbj26mfiU=",
   "installed-social/installed-ui/friends-messaging.mjs?v=messaging8": "sha256-0oiCbvZ73DEySntwRSmThxTBPZF30WvtAeMHWmPxTQs=",
@@ -155,8 +175,10 @@ const SHELL_INTEGRITY = {
   "installed-social/installed-ui/conversation-avatar.mjs": "sha256-RW+18/7tvUW6WeW0KFIOwwdBaohKakP4cnrSyH13XRU=",
   "installed-social/installed-ui/avatar-view.mjs": "sha256-Cd+otzloKIXZetZULB1E/BlT9io3+DO2+GaZBJDPT3g=",
   "installed-social/installed-ui/list-avatars.mjs": "sha256-V1NfQqNz9B1WaOyjPdmiR2NRoT0siNDDmXj55AVXlqg=",
-  "installed-social/installed-ui/peer-avatar-share.mjs": "sha256-1K00KoUVPsPFyQc3Np921DhaavOE0/kIiUtpntWM7AM=",
-  "installed-social/installed-ui/profile-account-avatar.mjs": "sha256-nhOtFOG6zenj9Hb9wNK+Z+JNTvDu4bVdV02Yo82ytDQ=",
+  "installed-social/installed-ui/peer-avatar-share.mjs": "sha256-8Yvu3OfnjbIhwRSGSD/zMwda9/T0UT5VJlKK3cmR0b4=",
+  "installed-social/installed-ui/peer-avatar-share.mjs?v=photo-editor2": "sha256-8Yvu3OfnjbIhwRSGSD/zMwda9/T0UT5VJlKK3cmR0b4=",
+  "installed-social/installed-ui/profile-account-avatar.mjs": "sha256-0C+ZJFe708+7v+NFFy7iHiUOsstIJxSfIFsYWzSLrjY=",
+  "installed-social/installed-ui/profile-account-avatar.mjs?v=profile-polish1-save-draft1-photo-editor2-privacy-rows1": "sha256-0C+ZJFe708+7v+NFFy7iHiUOsstIJxSfIFsYWzSLrjY=",
   "installed-social/installed-ui/peer-avatar-share.css": "sha256-0qk785GstMKAiILoN8jLN2cX/26U3cBFWPhPa1MRDzY=",
   "installed-social/installed-ui/catalog-client.mjs": "sha256-fkMDJSKO/TSyhTiIFkOfm+CNuNDiZjhJgVGSYVmOscE=",
   "installed-social/installed-ui/group-dm-pane.mjs?v=groups6": "sha256-lkcJY3eEl/0mYWBLUieE9w/j5ndi8aDkLwAimw/Y+og=",
@@ -176,6 +198,14 @@ const SHELL_INTEGRITY = {
   "installed-social/installed-ui/emoji-tools.mjs": "sha256-hUfiV4AtpHy+/gHltX2UgNvqMWONFfDsGgl8etA5V/I=",
   "installed-social/installed-ui/friends-emoji.mjs?v=emoji1": "sha256-4KCjtJ1kRbA3bOJd3DQGKSpwjmMKbHDYE19XWqYkDH0=",
   "installed-social/installed-ui/group-emoji.mjs": "sha256-Hn5D0iSA1mNgV7ps43njBGV3IeZeHbQR1YW/ag8egtM=",
+  "installed-social/installed-ui/conversation.css": "sha256-CoJKgxE0oMoUJS/A5jbrzuHtRBzVCwo8mCh73xvyrTI=",
+  "installed-social/installed-ui/reply-preview.mjs": "sha256-sfnEIfspyKpLfkwsTzvUo8IfQkR2cfDXGHS2n8XRQR0=",
+  "installed-social/installed-ui/action-shade.mjs": "sha256-8417r57OKdlQ0Brhu8QjOMAudUmcr3Qc2XF9WmHrDbk=",
+  "installed-social/installed-ui/viewer-motion.mjs": "sha256-SUJlSA9g/X2n30+pOu/1KABgDc2yKqnLz7Pfq8GmFeE=",
+  "installed-social/installed-ui/conversation-tools.mjs": "sha256-wM8wpaUTgo2iIPl9viMw/2kuoiTnkGcJgMvNzeX5QS8=",
+  "installed-social/installed-ui/friends-conversation.mjs?v=conversation1-profile-polish1-save-draft1-photo-editor2-context-save1-privacy-rows1": "sha256-jP6h2rQeRMLrQT3pk0rK4O8DmEVoFU6gg1NIFS9BlMs=",
+  "installed-social/installed-ui/group-conversation.mjs": "sha256-JllA1TcNxmckUM8fliW1olFFCgpbLLoIbLpSDE4u7iE=",
+  "installed-social/installed-ui/emoji-conversation.mjs": "sha256-QcpNIFqPhC1aYcTL1MQKvxnyIlHbKCbohpotwUd8A18=",
   "installed-social/installed-ui/touch.css?v=search-fields1-original-search1": "sha256-9piVLHL8Cbxzt0bPVe/HQlNfFlvocW7AhbDE/9ZY7SM=",
   "installed-social/installed-ui/emoji-touch.mjs": "sha256-cseQPDSQJJKxa7u8AGQ/KRGtzW2jXBcBINKSXPaJLm4=",
   "installed-social/installed-ui/touch-tools.mjs": "sha256-Gjo1W13hoDbff0lMFOQsSS+U6P0EZbgDcPxvS+BcLl0=",
@@ -199,13 +229,21 @@ function isLaunchArtwork(url) {
     url.origin==='https://cards.scryfall.io'||
     (url.protocol==='https:'&&/^media[0-9]*\.giphy\.com$/.test(url.hostname));
 }
+function isScryfallDecoration(url){
+  return url.origin==="https://cards.scryfall.io"&&
+    /^\/(?:art_crop|art)\/front\/[a-f0-9]\/[a-f0-9]\/[a-f0-9-]{36}\.(?:jpg|webp)$/i.test(url.pathname);
+}
+function decorationRetrySource(url){
+  if(!isScryfallDecoration(url)||!/^\?ec_art_retry=[12]$/.test(url.search))return null;
+  return url.origin+url.pathname;
+}
 async function warmLaunchArtwork(entries) {
   const urls=[];
   for(const entry of entries.slice(0,24)){
     if(typeof entry!=='string'||entry.length>2048)continue;
     try{
       const url=new URL(entry,self.registration.scope);
-      if(isLaunchArtwork(url))urls.push(url.href);
+      if(isLaunchArtwork(url)&&!urls.includes(url.href))urls.push(url.href);
     }catch(error){}
   }
   if(!urls.length)return;
@@ -220,8 +258,14 @@ async function warmLaunchArtwork(entries) {
         response=await store.match(source);
         if(response)break;
       }
-      if(!response)response=await fetch(source,{mode:'cors',credentials:'omit',signal:AbortSignal.timeout?.(8000)});
-      if(response.ok&&response.headers.get('content-type')?.startsWith('image/')){
+      if(!response){
+        const url=new URL(source);
+        if(isScryfallDecoration(url)){
+          const entry=await sharedCardArtworkJob(source,null,false).result;
+          response=entry.response.clone();
+        }else response=await fetch(source,{mode:"cors",credentials:"omit",signal:AbortSignal.timeout?.(8000)});
+      }
+      if(canCachePublicResponse(response)&&response.headers.get("content-type")?.startsWith("image/")){
         const body=await response.blob();
         if(body.size<=2*1024*1024)await cache.put(source,new Response(body,{headers:{'Content-Type':response.headers.get('content-type')}}));
       }
@@ -247,28 +291,60 @@ async function persistCardArtwork(cache, url, response) {
     }
   } catch(error) {}
 }
-async function cardArtwork(request) {
-  var launchHit=await launchArtworkHit(request);
-  if(launchHit)return {response:launchHit};
-
-  var cache;
-  try {
+async function cardArtwork(source,request,refresh){
+  const decoration=isScryfallDecoration(new URL(source));
+  if(!refresh){
+    const launchHit=await launchArtworkHit(source);
+    if(launchHit)return {response:launchHit};
+  }
+  let cache;
+  try{
     cache=await caches.open(CARD_ART);
-    var hit=await cache.match(request);
-    if(hit)return {response:hit};
-  } catch(error) {}
-
-  var response;
-  try {
-    response=await fetch(request.url,{mode:'cors',credentials:'omit'});
-  } catch(error) {
+    if(!refresh){
+      const hit=await cache.match(source);
+      if(hit)return {response:hit};
+    }
+  }catch{}
+  let response;
+  try{
+    response=await fetch(source,{mode:"cors",credentials:"omit",
+      ...(decoration?{signal:AbortSignal.timeout?.(8000)}:{}),
+      ...(refresh?{cache:"reload"}:{})});
+  }catch(error){
+    if(refresh||!request||decoration)throw error;
     return {response:await fetch(request)};
   }
-  var persist;
-  if(cache&&response.ok&&response.headers.get('content-type')?.startsWith('image/')){
-    persist=persistCardArtwork(cache,request.url,response.clone());
+  let persist;
+  if(cache&&canCachePublicResponse(response)&&response.headers.get("content-type")?.startsWith("image/")){
+    const cardCopy=response.clone();
+    if(refresh){
+      const launchCopy=response.clone();
+      persist=Promise.allSettled([persistCardArtwork(cache,source,cardCopy),
+        caches.open(LAUNCH_ART).then(async store=>{
+          if(await store.match(source))await store.put(source,launchCopy);
+        })]);
+    }else persist=persistCardArtwork(cache,source,cardCopy);
   }
   return {response,persist};
+}
+const recentArtworkRefreshes=new Map();
+function sharedCardArtworkJob(source,request,refresh){
+  if(refresh&&(Date.now()-(recentArtworkRefreshes.get(source)||0)<30000))refresh=false;
+  const key=refresh?"retry:"+source:source;
+  let job=cardRequests.get(key);
+  if(!job){
+    const result=cardArtwork(source,request,refresh);
+    const finished=result.then(async entry=>{
+      await entry.persist;
+      if(refresh&&entry.response.ok&&entry.response.headers.get("content-type")?.startsWith("image/")){
+        recentArtworkRefreshes.set(source,Date.now());
+        if(recentArtworkRefreshes.size>48)recentArtworkRefreshes.delete(recentArtworkRefreshes.keys().next().value);
+      }
+    }).catch(()=>{}).finally(()=>cardRequests.delete(key));
+    job={result,finished};
+    cardRequests.set(key,job);
+  }
+  return job;
 }
 async function installShell() {
   const cache=await caches.open(V);
@@ -276,6 +352,7 @@ async function installShell() {
     await cache.addAll(SHELL.map(asset=>new Request(asset,{
       cache:"reload",
       integrity:SHELL_INTEGRITY[asset]||"",
+      credentials:asset==='privacy.html'?'omit':'same-origin',
     })));
   }catch(error){
     await caches.delete(V);
@@ -309,9 +386,58 @@ function canCachePublicResponse(response) {
   return response.ok&&response.status!==206&&!response.redirected&&
     !/(?:^|,)\s*(?:private|no-store)\b/i.test(response.headers.get("cache-control")||"");
 }
+const shellHandoffKey=()=>new URL("__evercraft-shell-handoff",self.registration.scope).href;
+let shellHandoffSnapshot, shellActivationPending=false;
+function controlledReleaseName(value){
+  return typeof value==="string"&&value.length<=2050&&/^ec5\.0\.release-[a-z0-9.-]+$/i.test(value);
+}
+async function shellHandoffVersion(clientId){
+  if(!clientId)return V;
+  if(!shellHandoffSnapshot)shellHandoffSnapshot=caches.open(V).then(cache=>cache.match(shellHandoffKey()))
+    .then(row=>row?.json()).catch(()=>null);
+  const entry=await shellHandoffSnapshot;
+  return entry?.id===clientId&&controlledReleaseName(entry.from)?entry.from:V;
+}
+async function prepareShellActivation(source,port,request){
+  // Scope is checked by the message listener. Legacy/other tabs keep the
+  // worker waiting rather than being forced into a version they cannot guard.
+  if(!port||shellActivationPending||request.to!==V||request.from===V||!controlledReleaseName(request.from))return;
+  shellActivationPending=true;
+  const oneClient=async()=>{
+    const windows=(await self.clients.matchAll({type:"window",includeUncontrolled:true})).filter(fromAppWindow);
+    return windows.length===1&&windows[0].id===source.id;
+  };
+  try{
+    if(self.registration.waiting?.state!=="installed"||!await oneClient()||!await caches.has(request.from))return;
+    if(!(await (await caches.open(request.from)).match("index.html"))?.ok)return;
+    const cache=await caches.open(V);
+    const resources=await Promise.all(SHELL.map(asset=>cache.match(asset)));
+    if(resources.some(response=>!response?.ok))return;
+    const ready=await new Promise(resolve=>{
+      const limit=setTimeout(()=>resolve(false),1800);
+      port.onmessage=e=>{
+        if(e.data?.type!=="shell-update-decision")return;
+        clearTimeout(limit);resolve(e.data.ready===true);
+      };
+      port.postMessage({type:"shell-update-confirm",version:V});
+    });
+    if(!ready||!await oneClient()||self.registration.waiting?.state!=="installed")return;
+    // The window may start interacting during handoff. Keep its old verified
+    // static snapshot pinned until it can reload safely; never use new JS/CSS.
+    const handoff={id:source.id,from:request.from};
+    await cache.put(shellHandoffKey(),new Response(JSON.stringify(handoff),{headers:{"content-type":"application/json"}}));
+    shellHandoffSnapshot=Promise.resolve(handoff);
+    await self.skipWaiting();
+  }finally{
+    shellActivationPending=false;
+    try{port.postMessage({type:"shell-update-finished"});port.close()}catch{}
+  }
+}
 self.addEventListener("message",event=>{
   if(!fromAppWindow(event.source))return;
   if(event.data?.type==="shell-version")event.ports[0]?.postMessage(V);
+  if(event.data?.type==="shell-update-prepare")
+    event.waitUntil(prepareShellActivation(event.source,event.ports[0],event.data).catch(()=>{}));
   if(event.data?.type==="warm-launch-art"&&Array.isArray(event.data.urls)){
     launchWarmup=launchWarmup.then(()=>warmLaunchArtwork(event.data.urls)).catch(()=>{});
     event.waitUntil(launchWarmup);
@@ -353,16 +479,10 @@ self.addEventListener('fetch', function (event) {
   if(request.method!=='GET'||request.cache==="no-store"||request.headers?.has("authorization"))return;
   var exactPrintingImage=url.origin==='https://api.scryfall.com'&&
     /^\/cards\/[^/]+\/[^/]+$/.test(url.pathname)&&url.searchParams.get('format')==='image';
-  if(request.destination==='image'&&(url.origin==='https://cards.scryfall.io'||exactPrintingImage)){
-    var job=cardRequests.get(request.url);
-    if(!job){
-      const result=cardArtwork(request);
-      // Deliver the response as it streams. Keep sharing it until the cache write settles.
-      const finished=result.then(entry=>entry.persist).catch(()=>{}).finally(()=>cardRequests.delete(request.url));
-      job={result,finished};
-      cardRequests.set(request.url,job);
-    }
-    event.respondWith(job.result.then(entry=>entry.response.clone()));
+  if(request.destination==="image"&&(url.origin==="https://cards.scryfall.io"||exactPrintingImage)){
+    const retry=decorationRetrySource(url);
+    const job=sharedCardArtworkJob(retry||request.url,request,!!retry);
+    event.respondWith(job.result.then(entry=>entry.response.clone()).catch(()=>Response.error()));
     event.waitUntil(job.finished);
     return;
   }
@@ -376,6 +496,10 @@ self.addEventListener('fetch', function (event) {
     const isLaunch=url.pathname===scope.pathname||url.pathname===scope.pathname+'index.html';
     if(isLaunch){
       event.respondWith(fastLaunch(request));
+    }else if(url.pathname===new URL('privacy.html',scope).pathname){
+      // Use the matching protected cache instead of serving Home at this URL.
+      const credits=caches.open(V).then(cache=>cache.match('privacy.html')).catch(()=>null);
+      event.respondWith(credits.then(hit=>hit||fetch(request,{cache:'no-cache'})));
     }else{
       event.respondWith(fetch(request,{cache:'no-cache'}).catch(()=>caches.open(V).then(cache=>cache.match('index.html'))));
     }
@@ -451,15 +575,42 @@ self.addEventListener('fetch', function (event) {
   var ocrAsset=/\/vendor\/tesseract\/(?:[a-z.-]+\.js|eng\.traineddata\.gz)$/.test(url.pathname);
   const recommendationAsset=/\/upgrade-catalog-[0-5]\.bin$/.test(url.pathname);
   const scopedStatic = url.pathname.slice(new URL(self.registration.scope).pathname.length)+url.search;
+  // Keep Explore and restored New Releases artwork in this versioned shell
+  // rather than accepting the former swapped assets from a warm art cache.
+  // The 888 rendition remains an offline precache; larger ones are lazy.
+  if (/^img\/primary-3x2\/(?:voyager|uncharted-seas)-(888|1290|1674)\.webp$/.test(scopedStatic)) {
+    const result = caches.open(V).then(async cache => {
+      const hit = await cache.match(request);
+      if (hit) return {response: hit};
+      const response = await fetch(request,{cache:"reload"});
+      const persist = canCachePublicResponse(response) ? cache.put(request,response.clone()) : undefined;
+      return {response,persist};
+    });
+    event.respondWith(result.then(entry => entry.response));
+    event.waitUntil(result.then(entry => entry.persist).catch(() => {}));
+    return;
+  }
   const pinnedModule = url.pathname.endsWith(".mjs") && SHELL.includes(scopedStatic);
-  if (!pinnedModule && !ocrAsset && !recommendationAsset && !/\.(js|css|woff2|svg|png|webp|gif|json)$/.test(url.pathname)) return;
-  var result = caches.open(ocrAsset ? OCR : localArt && !SHELL.includes(url.pathname.slice(new URL(self.registration.scope).pathname.length)) ? ART : V).then(async function (cache) {
+  const normalAsset=pinnedModule||ocrAsset||recommendationAsset||/\.(js|css|woff2|svg|png|webp|gif|json)$/.test(url.pathname);
+  // Artwork policies and the bundled catalog must stay in the client’s exact shell.
+  const pinnedCommanderArtwork=/^data\/commander-artwork(?:-rights)?\.json(?:\?|$)/.test(scopedStatic);
+  const executable=pinnedCommanderArtwork||request.destination==="script"||request.destination==="style"||request.destination==="font"||/\.(?:m?js|css|woff2)$/.test(url.pathname);
+  if(!normalAsset&&!executable)return;
+  const result=(async()=>{
+    const version=executable?await shellHandoffVersion(event.clientId):V;
+    if(version!==V){
+      const previous=await caches.open(version);
+      return {response:await previous.match(request)||Response.error()};
+    }
+    if(!normalAsset)return {response:await fetch(request)};
+    const cache=await caches.open(ocrAsset ? OCR : localArt && !SHELL.includes(url.pathname.slice(scope.pathname.length)) ? ART : V);
     var hit = localArt&&await launchArtworkHit(request)||await cache.match(request);
     if (hit) return {response: hit};
-    var response = await fetch(request);
-    var persist = canCachePublicResponse(response) ? cache.put(request, response.clone()) : undefined;
+    if(pinnedCommanderArtwork&&!SHELL_INTEGRITY[scopedStatic])return {response:Response.error()};
+    var response = await fetch(request,pinnedCommanderArtwork?{integrity:SHELL_INTEGRITY[scopedStatic]}:undefined);
+    var persist = canCachePublicResponse(response) ? cache.put(request,response.clone()) : undefined;
     return {response: response, persist: persist};
-  });
+  })();
   event.respondWith(result.then(entry => entry.response));
   event.waitUntil(result.then(entry => entry.persist).catch(() => {}));
 });

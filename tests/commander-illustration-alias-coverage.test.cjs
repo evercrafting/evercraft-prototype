@@ -1,0 +1,87 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const vm=require("node:vm");
+const source=fs.readFileSync(path.join(__dirname,"..","app.js"),"utf8");
+const block=source.slice(source.indexOf("const commanderArtworkPublished="),source.indexOf("function decorativeDeckImage("));
+const artUrl=(id,kind="art_crop",face="front")=>"https://cards.scryfall.io/"+kind+"/"+face+"/"+id[0]+"/"+id[1]+"/"+id+".jpg";
+const cards=new Map();
+const fixture=name=>fs.readFileSync(path.join(__dirname,"..","data",name),"utf8");
+const registryText=fixture("commander-artwork-rights.json");
+const catalogText=fixture("commander-artwork.json");
+const registry=JSON.parse(registryText);
+const catalog=JSON.parse(catalogText);
+const runtime=vm.runInNewContext(block+`
+
+  commanderArtworkRegistry=validateCommanderArtworkRegistry(JSON.parse(${JSON.stringify(registryText)}));
+  commanderArtworkCatalog=validateCommanderArtworkCatalog(JSON.parse(${JSON.stringify(catalogText)}),commanderArtworkRegistry,{bundled:true});
+  ({reviewedCommanderIllustration,deckCommanderCoverPresentation,commanderCoverCaption,exactDeckCardPreview,valid:!!commanderArtworkCatalog})`,{
+  We:artUrl,ee:slug=>cards.get(slug),o:String,
+  exactArtworkPrinting:id=>/^[a-f0-9-]{36}$/i.test(id),
+  deckTilePrinting:(card,deck)=>deck.pr?.[card.s]||null
+});
+const reprints=[
+  ["kaalia-of-the-vast","cb8d80c9-ed58-4f2d-aa8c-c383370c7f1a","a0cc9eaf-c8d9-4da2-8fd8-8d423a02a3a8","Michael Komarck","3525ad2c-4be9-4e94-8f42-297667a38d2e",[["2x2/235","93f6631f-f3a6-4d3c-8618-4b4ab4e82483"],["cma/180","5c509c36-43a8-454e-80fc-321f41981049"],["2x2/511","576a670d-4efd-498b-8c53-eda6e18868a4"],["cm1/9","23ac8d69-dd92-43b2-b42b-a0ca97105f0e"]]],
+  ["giada-font-of-hope","48e6d3d8-2f27-4017-acdd-40bce8cdbc02","bae077bd-fc8d-44d7-8c75-8dc8699c168e","Eric Deschamps","4f88c62c-17fd-4e15-a51a-2d93ef2109d5",[["psnc/14p","8ced9f9b-2d20-41ed-90ff-5b37959a0b3b"],["psnc/14s","1e1113c6-1fbf-4242-8908-cbf2d8585661"]]],
+  ["skithiryx-the-blight-dragon","daf6c421-e7f7-4fc6-967c-65f4ab96fcfd","ee0d41b3-42ce-4645-96c9-baab109033ef","Kekai Kotaki","71c6560f-0c3f-4272-80b1-66c8a6117290",[["mul/147z","28b3bba9-4140-4a01-a270-8da5aaab1b59"]]],
+  ["ghoulcaller-gisa","0dd894cb-1968-471c-af08-ea7ec5ce8428","bbd9aba4-6db6-417b-8515-5617f0acdc9b","Karla Ortiz","3bf559f0-8cfa-48a1-973c-7a8f3c67d4b0",[["plst/CMM-161","be470fff-5feb-407d-a917-150f8d741e2d"]]],
+  ["adeline-resplendent-cathar","38515f89-348b-4cf3-b7bd-1f6fe4ce2fba","18092f68-b96e-4084-9eba-b240d2195d81","Bryan Sola","16897819-930c-47ba-acab-6a07940f077d",[["tdc/108","1de30c12-2011-495a-be25-f7a46b23e142"],["moc/167","dd95d377-a61e-4b62-a883-ed491c48da15"],["plst/MID-1","0b883558-b550-4654-ad1e-dc363b88dc6e"],["pmid/1p","b615facd-6276-4896-bdf6-e5c006f55c5f"],["pmid/1s","eb9dc996-a3d6-4b7c-82e4-d210fe35686f"]]]
+];
+test("the coverage remains six reviewed image sources and nineteen explicit same-illustration print records",()=>{
+  assert.equal(runtime.valid,true);
+  assert.equal(registry.reviewedAssets.length,6);
+  assert.equal(catalog.coverage.approvedExact,6);
+  assert.equal(catalog.coverage.approvedIdentical,19);
+  assert.equal(Object.keys(catalog.printings).length,25);
+});
+for(const [slug,oid,base,artist,illustration,variants] of reprints){
+  const card={s:slug,oid,lang:"en",sid:base};
+  cards.set(slug,card);
+  for(const [name,id] of variants)test(name+" reuses only the existing reviewed illustration and keeps the exact playable printing",()=>{
+    const selectedUri=artUrl(id,"art").replace(".jpg",".webp")+"?1783900000";
+    const print={id,art:selectedUri,normal:artUrl(id,"normal"),finish:"foil",
+      artist:"Untrusted stored credit",illustration_id:illustration};
+    const savedCover={s:slug,art:artUrl(id).replace("cards.scryfall.io","example.test")};
+    const deck={cmd:[slug],pr:{[slug]:print},cover:savedCover};
+    const snapshot=JSON.stringify(deck);
+    const baseArt=registry.reviewedAssets.find(row=>row.sourcePrintId===base);
+    assert.equal(catalog.printings[id],oid+":front:"+illustration);
+    const result=runtime.deckCommanderCoverPresentation(deck);
+    assert.equal(result.source,baseArt.sourceUrl);
+    assert.match(result.source,new RegExp(base));
+    assert(!result.source.includes(id));
+    assert.equal(result.artist,artist);
+    assert.match(runtime.commanderCoverCaption(result,deck),/© Wizards of the Coast LLC/);
+    assert.equal(runtime.exactDeckCardPreview(card,print).source,artUrl(id,"normal"));
+    assert.equal(print.finish,"foil");
+    assert.equal(JSON.stringify(deck),snapshot,"saved cover and selected printing are unchanged");
+    assert.equal(runtime.reviewedCommanderIllustration({...card,oid:"00000000-0000-4000-8000-000000000000"},print),null);
+    if(slug!=="ghoulcaller-gisa")assert.equal(runtime.reviewedCommanderIllustration(cards.get("ghoulcaller-gisa"),print),null);
+    for(const denied of [
+      {...print,art:artUrl(id,"art_crop","back")},
+      {...print,art:artUrl(base)},
+      {...print,art:artUrl(id)+"?ec_art_retry=2"},
+      {...print,art:undefined,face:"back"},
+      {...print,lang:"ja"},
+      {...print,illustration_id:"untrusted"},
+      {...print,id:"de7a150b-1b0d-4928-a2cc-80a4b74fffea",illustration_id:illustration}
+    ])assert.equal(runtime.reviewedCommanderIllustration(card,denied),null);
+  });
+}
+test("different same-Oracle art, licensed crossover artwork, and missing print IDs remain labeled fallback",()=>{
+  for(const [slug,id] of [
+    ["kaalia-of-the-vast","20094a0c-ea67-4c62-811a-5225f70d41f4"],
+    ["giada-font-of-hope","89e2d714-2070-434a-9a81-276e72594e06"],
+    ["skithiryx-the-blight-dragon","c47d09a5-a6d2-4bc2-bf65-b32e3c897c49"],
+    ["ghoulcaller-gisa","779e3944-4342-4151-9963-87e8d41fd2ff"],
+    ["adeline-resplendent-cathar","0b9579d8-bc8f-4d74-bfc1-dcdd42568f79"],
+    ["adeline-resplendent-cathar","9c5743e9-7fae-483a-b591-496afdd905f2"]
+  ]){
+    const card=cards.get(slug);
+    const deck={cmd:[slug],pr:{[slug]:{id,art:artUrl(id)}}};
+    assert.equal(runtime.deckCommanderCoverPresentation(deck),null);
+    assert.match(runtime.commanderCoverCaption(null,deck),/Matching commander artwork (unavailable|has not been approved)/);
+    assert.equal(runtime.reviewedCommanderIllustration(card,{art:artUrl(card.sid)}),null);
+  }
+});

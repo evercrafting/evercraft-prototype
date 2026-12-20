@@ -97,13 +97,13 @@ async function main() {
       await capture("decklist");
 
       await page.goto(base + "#/deck/gandalf");
-      const cover = page.getByRole("button", { name: "Choose deck artwork", exact: true });
+      const cover = page.getByRole("button", { name: /^(Commander artwork|Choose deck artwork)$/ });
       await cover.waitFor();
       observations.coverHeight = (await cover.boundingBox()).height;
       if (!baseline) assert(observations.coverHeight >= 44);
       await capture("cover");
       await cover.tap();
-      await page.getByRole("heading", { name: /Deck cover|Choose a cover/ }).waitFor();
+      await page.getByRole("heading", { name: /Commander artwork|Deck cover|Choose a cover/ }).waitFor();
       await page.keyboard.press("Escape");
 
       await page.goto(base + "#/list/gandalf");
