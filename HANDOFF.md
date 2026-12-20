@@ -1,3 +1,9 @@
+## Release reliability — exact ordinary Pages verification (#665 candidate)
+
+- The existing production verifier must not certify a stale versioned shell asset just because a cache-busted probe succeeds. Reconcile the already-tested dual-origin/whole-diff byte verification, ordinary pinned shell URL readback and pipeline exit propagation against the current application without touching the runtime shell, authored product changes, storage or release-switch settings.
+- Candidate retains the existing production verification workflow and its read-only public probes, individual release scope and rollback issue path. Reject stale/missing ordinary pins and superseded revisions. Previous combined recovery artifact/coverage rehearsal retained in #665 history; its old blanket-pause/gate changes are not part of this narrow current-base intake.
+- Focused verification/file plan fixtures: 9/9 local PASS; exact current worker ordinary URL inventory 100. Protected candidate checks and exact live verification pending; no physical or account acceptance claim.
+
 ## EverCraft 2.0 — Forge and cinematic Explore (candidate)
 
 - Cards / Commander Discovery #689 LIVE 3ee00823, protected gate 50597239566, production 50597397341, both ordinary origins live browser proof 50597570093 PASS. Distinct discovery workspaces; original canonical routes, curated content and artwork.
