@@ -6294,7 +6294,7 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
 }
 .home-page:has(>.home-workspace) .home-recent>.recent-deck{margin-inline:0;border-radius:13px}
 .home-page:has(>.home-workspace) :is(.home-recent,.home-discover,.home-coming,.home-fits)>.vh2{
-  font-size:var(--ec-type-section);font-weight:var(--ec-type-section-weight);letter-spacing:-.018em;text-transform:none;
+  font-size:var(--ec-type-section);font-weight:var(--ec-type-section-weight);letter-spacing:-.018em;text-transform:none;color:var(--text);padding-top:0;
 }
 .home-page:has(>.home-workspace) :is(#home-new-cards,#home-coming-soon):empty{display:none}
 @media(min-width:650px){

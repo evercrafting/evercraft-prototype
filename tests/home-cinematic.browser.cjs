@@ -28,6 +28,10 @@ async function run(base,engine,width,decks){
       const tier=url.pathname.split("/")[1];
       if(sourceDir&&url.hostname==="cards.scryfall.io"&&url.pathname.endsWith("/"+print+".jpg")&&["normal","large"].includes(tier))
         return r.fulfill({path:path.join(sourceDir,tier+".jpg"),contentType:"image/jpeg"});
+      // Use the existing Gisa illustration for isolated geometry; preserve
+      // the approved exact printing URL and credit assertion above.
+      if(url.hostname==="cards.scryfall.io"&&/\/(?:art_crop|art)\/front\/b\/b\/bbd9aba4-6db6-417b-8515-5617f0acdc9b\.(?:jpg|webp)$/.test(url.pathname))
+        return r.fulfill({path:path.join(process.cwd(),"img/ghoulcaller-gisa-art.webp"),contentType:"image/webp"});
       return r.abort();
     });
     const page=await ctx.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
@@ -60,7 +64,7 @@ async function run(base,engine,width,decks){
       await page.getByRole("button",{name:/Build from scratch/}).waitFor();
       await page.getByRole("button",{name:"Close New Deck"}).tap();
       await page.getByRole("button",{name:"Import a deck",exact:true}).tap();
-      await page.locator("main textarea").waitFor();
+      await page.getByLabel("Paste your decklist",{exact:true}).waitFor();
       assert.match(page.url(),/#\/import/);
       await page.goBack();
       await page.getByRole("heading",{name:"Home",exact:true}).waitFor();
@@ -79,14 +83,17 @@ async function run(base,engine,width,decks){
       assert.equal(await featured.locator(".dt-card").count(),0);
       assert.match(await featured.locator(".dt-txt").innerText(),/Draft/);
       assert.equal(await featured.locator(".pin-tag").count(),1);
-      await featured.locator(".deck-tile-art img").evaluate(img=>img.decode());
-      assert.match(await featured.locator(".dt-cr").textContent(),/Art by/);
+      const cleanArt=featured.locator(".deck-tile-art img[data-commander-rights-image]:not([hidden])");
+      await cleanArt.waitFor();
+      await cleanArt.evaluate(img=>img.decode());
+      assert.match(await cleanArt.getAttribute("src"),/ghoulcaller-gisa-art\.webp$|bbd9aba4-6db6-417b-8515-5617f0acdc9b\.(?:jpg|webp)$/);
+      assert.match(await featured.locator(".dt-cr").textContent(),/Art by Karla Ortiz/);
       const rows=page.locator(".home-recent .recent-deck");
       assert.deepEqual(await rows.evaluateAll(xs=>xs.map(x=>x.id)),["recent-recent","recent-older"]);
       assert.equal(await rows.first().locator(".recent-deck-art").evaluate(x=>x.getBoundingClientRect().width)>=82,true);
       assert.equal(await rows.first().locator(".when").getAttribute("datetime"),new Date(decks.recent.opened).toISOString());
       assert.match(await page.getByRole("link",{name:"All decks"}).getAttribute("href"),/#\/decks/);
-      assert.equal(await discovery.getByRole("button",{name:/Build a deck with Gandalf/}).count(),0);
+      assert.equal(await discovery.getByRole("button",{name:/Build a deck with Ghoulcaller Gisa/}).count(),0);
       assert.ok(await featured.locator(".dt-cr").isVisible());
       const geometry=await featured.evaluate(el=>{
         const art=el.querySelector(".deck-tile-art").getBoundingClientRect(), copy=el.querySelector(".dt-txt").getBoundingClientRect(),
@@ -246,7 +253,7 @@ async function run(base,engine,width,decks){
     data.previews.unshift(laterPreview);
     return JSON.stringify(data);
   }});
-  const decks={feature:deck("feature","gandalf-the-white",now-60000),
+  const decks={feature:deck("feature","ghoulcaller-gisa",now-60000),
     recent:deck("recent","kaalia-of-the-vast",now-120000),
     older:deck("older","ghoulcaller-gisa",now-180000),
     ignored:{...deck("ignored","gandalf-the-white",now),kind:"sample"}};
