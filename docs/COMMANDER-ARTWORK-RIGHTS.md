@@ -291,3 +291,36 @@ and its serialized aliases remain unresolved because the official card credits
 ILLUSTRANESIA while the exact provider records identify Septian Fajrianto; no
 identity equivalence is inferred. No crossover or other third-party scope
 changes.
+
+### Double Masters 2022 base and variant renditions — Dec 20, 2026 CT
+
+Resume from the protected 4,763-printing checkpoint. Wizards publishes the
+bounded [Double Masters 2022 base gallery](https://magic.wizards.com/en/news/card-image-gallery/double-masters-2022-card-image-gallery)
+and [separate variant gallery](https://magic.wizards.com/en/news/card-image-gallery/double-masters-2022-variant-card-image-gallery).
+The registry admits only those two official pages for `2x2`; the product code
+or shared media directory is not blanket evidence. Each review row records the
+official rendered-card URL, digest, byte count, dimensions, printed collector
+and artist, plus the exact Scryfall print/Oracle/front/illustration and artist.
+
+The review admits 40 distinct exact illustration sources: collectors 2, 3, 18,
+66, 84, 101, 169, 171, 192, 201–203, 207, 216, 221, 229, 236, 248, 254, 270,
+271, 274, 275, 277, 281, 282, 287, 289, 290, 297, 336–338, 376, 377, 379 and
+382–384, 387. All 40 official 265×370 PNG faces decoded and were visually
+matched to the exact provider full-card render; normalized correlation was
+0.846496–0.971236. The separate canonical and provider-stamped artwork bytes
+match every source digest. Visual review of all 40 crops found no card frame,
+rules text, watermark, title or other integrated overlay. One hundred
+twenty-three further printings share the exact Oracle, front, illustration and
+artist and therefore bind to the reviewed source without duplicating assets.
+
+This candidate adds 40 reviewed sources and 123 verified identical-print links,
+producing **4,926/12,158** covered printings (1,751 exact and 3,175 identical).
+Held remains 3,850, missing identity/front evidence remains 60, and 3,322 remain
+unreviewed; exact intact full-card evidence remains complete for all 12,158
+eligible printings. The rights registry is 2,114,885 bytes and the generated
+catalog is 1,525,961 bytes. Crossing the former 2 MiB registry ceiling is
+intentional only because the already released bounded transport replaces it:
+the 16,000-asset projection is 23,463,522 decoded/551,991 gzip bytes for rights
+and 9,488,284/643,714 bytes for the catalog, inside the 24 MiB decoded and 6 MiB
+encoded fail-closed limits. Monotonic prior bindings and last-good rejection
+remain unchanged. No crossover or other third-party scope changes.
