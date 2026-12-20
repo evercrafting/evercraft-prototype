@@ -6319,6 +6319,7 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
 .magic-release-workspace .magic-toolbar{min-width:0}
 .magic-release-workspace .magic-toolbar .magic-masthead{padding:0;margin:0}
 .magic-release-workspace .magic-toolbar .search{min-height:48px;border-radius:14px}
+.magic-release-workspace .magic-toolbar .search input{min-height:44px}
 .magic-release-workspace .magic-toolbar .cxbar{margin:8px 0 0}
 .magic-release-workspace .magic-toolbar .magic-tabs{padding:3px;gap:3px}
 .magic-release-workspace .magic-toolbar .magic-tabs a{border-radius:10px;min-block-size:44px;white-space:normal;text-align:center;line-height:1.2;padding:4px 6px}
