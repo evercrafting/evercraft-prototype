@@ -1,18 +1,18 @@
-name: Exact populated controls candidate and shared regression proof
+name: Actual before and after shared import, invitation and Overview utility controls
 on:
   push:
     branches: [qa/visual-consistency-library]
 permissions:
   contents: read
 jobs:
-  core:
+  comparison:
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     strategy:
       fail-fast: false
       matrix:
         engine: [chromium, webkit]
-        surface: [printing, owner, notifications, quick, shared]
+        surface: [import, share, overview]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,60 +21,89 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install pinned browser
-        env:
+      - env:
           ENGINE: ${{ matrix.engine }}
         run: |
           npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1
-          for attempt in 1 2 3; do
-            if "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps "$ENGINE"; then exit 0; fi
-            sleep 4
-          done
-          exit 1
-      - name: Exact source and complete existing route behavior
+          "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Reuse full isolated behavior, screenshot and measure exact baseline and scoped source preview
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-          EVERCRAFT_NOTIFY_ENGINE: ${{ matrix.engine }}
           SURFACE: ${{ matrix.surface }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "f79876bfe8b70ea397e5b9cb1cd4af3756d8d257"
           test "$(git rev-parse HEAD^{tree})" = "7f4ee85861e0b60331abaf96af1ff0f7caf9449d"
-          node scripts/update-shell-integrity.cjs --check
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          export EC_PICKER_SHOTS="$RUNNER_TEMP/exact-shots"
-          export EVERCRAFT_QUICK_SHOTS="$RUNNER_TEMP/exact-shots"
-          export EVERCRAFT_NOTIFY_SHOTS="$RUNNER_TEMP/exact-shots"
-          mkdir -p "$RUNNER_TEMP/exact-shots"
-          case "$SURFACE" in
-            printing) timeout -k 10s 250s node tests/printing-picker-visual.browser.cjs;;
-            owner) EVERCRAFT_QA_SCREENSHOTS=1 timeout -k 10s 250s node tests/owner-profile-layout.browser.cjs "$EVERCRAFT_QA_ENGINE"; cp /tmp/ec-owner-profile-*.png "$RUNNER_TEMP/exact-shots/";;
-            notifications) timeout -k 10s 250s node tests/notifications-center.browser.cjs;;
-            quick) timeout -k 10s 250s node tests/card-quick-sheet.browser.cjs;;
-            shared) node --test tests/legacy-design-ratchet.test.cjs tests/shell-assets.test.cjs tests/installed-shell-index-integrity.test.cjs; timeout -k 10s 220s node tests/shared-sheet-close.browser.cjs; timeout -k 10s 160s node tests/shared-release-controls.browser.cjs;;
-          esac
+          if test "$SURFACE" = import; then
+            python3 -m http.server 8174 --bind 127.0.0.1 > "$RUNNER_TEMP/inventory-http.log" 2>&1 &
+            pid=$!; trap 'kill "$pid" || true' EXIT
+            for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8174/ >/dev/null && break; sleep 1; done
+          fi
+          for PREVIEW in before after; do
+            export PREVIEW
+            export INVENTORY_SHOTS="$RUNNER_TEMP/creation-compare/$PREVIEW"
+            mkdir -p "$INVENTORY_SHOTS"
+            if test "$PREVIEW" = after; then
+              node <<'MUTATE'
+          const fs=require("node:fs");let css=fs.readFileSync("styles.css","utf8");for(const [from,to] of [[".import-review{padding:16px}",".import-review{padding:16px;background:var(--ec-card-browse-surface);border-color:var(--ec-tonal-divider)}"],[".import-review .chips,.import-review details{margin-top:12px}",".import-review .chips{margin-top:12px}\n.import-review details{margin-top:4px}\n.import-review details>summary{min-block-size:44px;padding-block:10px;cursor:pointer;border-radius:var(--ec-control-radius)}"],[".overview-role-metric{border-top:1px solid var(--line)}",".overview-role-metric{border-top:1px solid var(--ec-tonal-divider)}"],[".overview-role-disclosure>summary,.overview-role-metric>summary{cursor:pointer;min-height:44px;display:flex;gap:.35rem;align-items:center}",".overview-role-disclosure>summary,.overview-role-metric>summary{cursor:pointer;min-height:44px;display:flex;gap:.35rem;align-items:center;border-radius:var(--ec-control-radius)}"],[".import-heading{display:flex;align-items:flex-start;gap:12px;margin-bottom:16px}",".import-heading{display:flex;align-items:flex-start;gap:12px;margin-bottom:16px}\n.import-heading .create-deck-icon{background:var(--ec-tonal-control);color:var(--text)}"]]){if(css.split(from).length!==2)throw Error("missing "+from);css=css.replace(from,to)}const g=".settings-hub .settings-profile-entry,.drawer .dr-acct,.owner-profile .profile-edit-link,.analysis-screen .analysis-bracket",e=".settings-hub .settings-profile-entry,.drawer .dr-acct,.owner-profile .profile-edit-link,.analysis-screen .analysis-bracket,\n    .import-review .unres>.btn,.import-review .import-actions>.btn[data-a=pedit],.sheet:has(#evercraft-invite-url) .acts>.btn[data-a=closesheet]",f=".settings-hub .settings-row):focus-visible,",x=".settings-hub .settings-row,.import-review details>summary,.overview-role-disclosure>summary,.overview-role-metric>summary):focus-visible,";if(css.split(g).length!==5||css.split(f).length!==2)throw Error("shared hooks drift");css=css.split(g).join(e).replace(f,x);fs.writeFileSync("styles.css",css);
+          MUTATE
+            fi
+            node <<'NODE'
+          const fs=require("node:fs"),path=require("node:path");
+          const src=process.env.SURFACE;
+          const insert=(text,anchor,extra)=>{const i=text.indexOf(anchor);if(i<0)throw Error("Missing anchor "+anchor);return text.slice(0,i+anchor.length)+"\n"+extra+"\n"+text.slice(i+anchor.length)};
+          const setup=`const invfs=require("node:fs"),invpath=require("node:path");async function capture(page,label){await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));const size=page.viewportSize();const p=invpath.join(process.env.INVENTORY_SHOTS,label+"-"+size.width+"-"+size.height);await page.screenshot({path:p+".png"});const states=await page.evaluate(()=>[...document.querySelectorAll('button,input,select,textarea,summary,[role=button],[role=tab],a[href]')].filter(e=>{let r=e.getBoundingClientRect();let c=getComputedStyle(e);return r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth&&c.visibility!=="hidden"&&c.display!=="none"}).map(e=>{const c=getComputedStyle(e),r=e.getBoundingClientRect();return {tag:e.tagName,label:(e.getAttribute("aria-label")||e.innerText||e.placeholder||e.title||"").trim().slice(0,100),classes:e.className?.baseVal||e.className,background:c.backgroundColor,border:c.borderTopColor,borderWidth:c.borderTopWidth,radius:c.borderTopLeftRadius,color:c.color,font:c.fontSize,width:r.width,height:r.height,x:r.x,y:r.y}}));invfs.writeFileSync(p+".json",JSON.stringify(states,null,2));}`;
+          if(src==="static"){fs.writeFileSync("tests/inventory-route.qa.cjs",setup+`\nconst {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");const {serveHomeScreen}=require("./support/local-home-screen.cjs");(async()=>{const host=await serveHomeScreen(()=>process.cwd());const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";const browser=await(wk?webkit.launch():chromium.launch({args:["--no-sandbox"]}));try{for(const [width,height] of [[320,568],[390,844],[667,375],[1440,900]]){const ctx=await browser.newContext({...(width<1000?devices[wk?"iPhone 13":"Pixel 7"]:{}),viewport:{width,height},serviceWorkers:"block",reducedMotion:"reduce"});await ctx.route(u=>u.origin!==new URL(host.base).origin,r=>r.abort());await ctx.addInitScript(()=>Object.defineProperty(navigator,"standalone",{configurable:true,value:true}));const page=await ctx.newPage();await page.goto(host.base+"#/signin");await page.getByRole("button",{name:"Continue with Google"}).waitFor();await capture(page,"signin");await page.goto(host.base+"privacy.html#artwork-credits");await page.getByRole("heading",{name:"Legal & Credits",exact:true}).waitFor();await capture(page,"legal");await ctx.close()}}finally{await browser.close();await host.close()}})().catch(e=>{console.error(e);process.exitCode=1});`);process.exit(0)}
+          let files={"overview":"deck-overview-command","scratch":"build-from-scratch","import":"deck-import","share":"public-share-brand","guides":"reference-guides"};
+          const f="tests/"+files[src]+".browser.cjs";let t=fs.readFileSync(f,"utf8");
+          if(src==="overview"){
+          t=insert(t,'await layout.getByRole("link", { name: "Edit deck", exact: true }).waitFor();','await capture(page,"overview-top");');
+          t=insert(t,'await picker.getByText("Follows your selected commander printing", { exact: true }).waitFor();','await capture(page,"commander-art-sheet");');
+          t=insert(t,'await layout.getByText(/Spell-front MDFCs are included/).waitFor();','await curve.scrollIntoViewIfNeeded();await capture(page,"overview-curve");');
+          t=insert(t,'await layout.getByRole("link", { name: "View analysis", exact: true }).waitFor();','await capture(page,"overview-analysis");');
+          t=insert(t,'assert.equal(await rowsByRole.filter({ visible: true }).count(), 6);','await roles.scrollIntoViewIfNeeded();await capture(page,"overview-roles");');
+          t=insert(t,'assert.ok(await group.locator(".directory-list").count());','await group.scrollIntoViewIfNeeded();await capture(page,"overview-role-list");');
+          }
+          if(src==="scratch"){
+          t=t.replace('const { chromium, devices }','const { chromium, webkit, devices }').replace('const browser = await chromium.launch({ executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox"] });','const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit"; const browser=await (wk?webkit.launch():chromium.launch({args:["--no-sandbox"]}));').replace('devices["iPhone 13"]','devices[wk?"iPhone 13":"Pixel 7"]');
+          t=insert(t,'assert.equal(await search.evaluate(el => getComputedStyle(el).fontSize), "16px");','await capture(page,"scratch-empty");');
+          t=insert(t,'assert.equal(await search.evaluate(el=>document.activeElement===el),true);','await capture(page,"scratch-results");');
+          t=t.replace('await create.tap();','await capture(page,"scratch-selected");await create.tap();');
+          t=insert(t,'await adder.getByText("2 / 100").waitFor();','await capture(page,"advanced-short");');
+          }
+          if(src==="import"){
+          t=insert(t,'assert.equal(await input.evaluate(element => getComputedStyle(element).fontSize), "16px");','await capture(page,"import-empty");');
+          t=insert(t,'await page.getByText("Card lookup interrupted", { exact: true }).waitFor();','await capture(page,"import-retry");');
+          t=insert(t,'await confirm.scrollIntoViewIfNeeded();','await capture(page,"import-printing-review");');
+          }
+          if(src==="share"){
+          t=insert(t,'assert.equal(await input.inputValue(),join);','await capture(page,"invite-manual");');
+          t=insert(t,'assert.equal(await page.locator(\'link[rel="canonical"]\').getAttribute("href"),join);','await capture(page,"invite-landing");');
+          }
+          if(src==="guides"){
+          t=t.replace('for(const engine of (process.env.EC_REFERENCE_WEBKIT_ONLY==="1"?[webkit]:[chromium,webkit]))','for(const engine of [process.env.EVERCRAFT_QA_ENGINE==="webkit"?webkit:chromium])');
+          t=insert(t,'await page.getByRole("heading",{name:"How EverCraft Score Works"}).waitFor();','await capture(page,"score-guide");');
+          t=insert(t,'await page.getByRole("heading",{name:"Commander Brackets Guide"}).waitFor();','await capture(page,"bracket-guide");');
+          t=insert(t,'await summary.click();assert.equal(await body.isVisible(),true);','if(await summary.innerText().then(t=>t.includes("Clash"))){await summary.scrollIntoViewIfNeeded();await capture(page,"bracket-open");}');
+          }
+          if(process.env.PREVIEW==="after"){
+           if(src==="import")t=insert(t,'await capture(page,"import-printing-review");',`const summaryPaint=await page.locator(".import-review details>summary").evaluateAll(nodes=>nodes.map(e=>({h:e.getBoundingClientRect().height,display:getComputedStyle(e).display})));assert(summaryPaint.length>=2&&summaryPaint.every(e=>e.h>=44),JSON.stringify(summaryPaint));const panel=await page.locator(".import-review").evaluate(e=>({bg:getComputedStyle(e).backgroundColor,edge:getComputedStyle(e).borderColor}));assert.equal(panel.bg,"rgb(28, 30, 33)");assert.equal(panel.edge,"rgba(0, 0, 0, 0)");for(const button of await page.locator(".import-review [data-a=pedit]").all()){const paint=await button.evaluate(e=>({bg:getComputedStyle(e).backgroundColor,edge:getComputedStyle(e).borderColor,h:e.getBoundingClientRect().height}));assert.equal(paint.bg,"rgb(41, 42, 44)");assert.equal(paint.edge,"rgba(0, 0, 0, 0)");assert(paint.h>=44)}`);
+           if(src==="share")t=insert(t,'await capture(page,"invite-manual");',`const done=page.getByRole("button",{name:"Done",exact:true});const paint=await done.evaluate(e=>({bg:getComputedStyle(e).backgroundColor,edge:getComputedStyle(e).borderColor,h:e.getBoundingClientRect().height}));assert.equal(paint.bg,"rgb(41, 42, 44)");assert.equal(paint.edge,"rgba(0, 0, 0, 0)");assert(paint.h>=44);await done.focus();assert.equal(await done.evaluate(e=>document.activeElement===e),true);`);
+           if(src==="overview")t=insert(t,'await capture(page,"overview-roles");',`const p=await layout.locator(".overview-role-metric").evaluateAll(nodes=>nodes.map(e=>({edge:getComputedStyle(e).borderTopColor,h:e.querySelector("summary").getBoundingClientRect().height})));assert(p.length===6&&p.every(e=>e.edge==="rgba(0, 0, 0, 0)"&&e.h>=44),JSON.stringify(p));`);
+          }
+          if(t===fs.readFileSync(f,"utf8"))throw Error("No source capture added");
+          fs.writeFileSync("tests/inventory-route.qa.cjs",setup+"\n"+t);
+          NODE
+            if test "$SURFACE" = overview; then
+              for width in 320 390 1440; do EVERCRAFT_OVERVIEW_WIDTH="$width" timeout -k 10s 220s node tests/inventory-route.qa.cjs; done
+            else
+              timeout -k 10s 250s node tests/inventory-route.qa.cjs
+            fi
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: exact-${{ matrix.engine }}-${{ matrix.surface }}
-          path: ${{ runner.temp }}/exact-shots
+          name: creation-${{ matrix.engine }}-${{ matrix.surface }}
+          path: ${{ runner.temp }}/creation-compare
           if-no-files-found: warn
-  analysis:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: f79876bfe8b70ea397e5b9cb1cd4af3756d8d257
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: |
-          npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1
-          "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps chromium webkit
-      - run: |
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          test "$(git rev-parse HEAD)" = "f79876bfe8b70ea397e5b9cb1cd4af3756d8d257"
-          test "$(git rev-parse HEAD^{tree})" = "7f4ee85861e0b60331abaf96af1ff0f7caf9449d"
-          timeout -k 10s 220s node tests/analysis-composition-polish.browser.cjs
