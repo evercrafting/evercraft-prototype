@@ -1,22 +1,22 @@
-# Read-only production receipt on exact merged Pages artifact. Never merge this QA workflow.
-name: Deck editor normal-origin live verification
+# Read-only exact candidate proof. Do not merge this QA workflow.
+name: Deck editor stationary search and land wording proof
 on:
   push:
     branches: [qa/editor-quick-add-proof]
 permissions:
   contents: read
 jobs:
-  smoke:
+  focused:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 14
     strategy:
       fail-fast: false
       matrix:
-        engine: [webkit]
+        engine: [chromium, webkit]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 99e264e309a62df3d0c02d71cd12174de38fb81f
+          ref: 2a2b74b92da239c807f360611c7b5cd3df318770
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -25,70 +25,29 @@ jobs:
         env:
           ENGINE: ${{ matrix.engine }}
         run: |
-          set -euo pipefail
-          npm install --prefix "$RUNNER_TEMP/editor-live" --no-audit --no-fund playwright@1.56.1
-          "$RUNNER_TEMP/editor-live/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-      - name: Compare direct uninstrumented public exact-print reads from both normal origins
-        run: |
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/editor-live/node_modules/playwright"
-          node <<'JS'
-          const {webkit}=require(process.env.EVERCRAFT_PLAYWRIGHT);
-          (async()=>{const b=await webkit.launch();
-           for(const base of ["https://joinevercraft.com/","https://evercrafting.github.io/evercraft-prototype/"]){
-            const c=await b.newContext({serviceWorkers:"block"});const p=await c.newPage();
-            await p.goto(base+"privacy.html");
-            for(const cache of ["default","no-store"]){
-              const result=await p.evaluate(async cache=>{try{
-               const r=await fetch("https://api.scryfall.com/cards/frc/20/en",{cache,headers:{Accept:"application/json"}});
-               return {status:r.status,type:r.type};
-              }catch(e){return {error:String(e)}}},cache);
-              console.log(base,cache,JSON.stringify(result));
-              if(result.error) process.exitCode=1;
-            }
-            await c.close();
-           }await b.close();
-          })().catch(e=>{console.error(e);process.exitCode=1});
-          JS
-        continue-on-error: true
-      - name: Guest disposable editor journey on both actual origins (no production writes)
+          npm install --prefix "$RUNNER_TEMP/editor-proof" --no-audit --no-fund playwright@1.56.1 pngjs@7.0.0
+          "$RUNNER_TEMP/editor-proof/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Exact shell and focused browser evidence
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "99e264e309a62df3d0c02d71cd12174de38fb81f"
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/editor-live/node_modules/playwright"
-          # Reuse the exact tested fixture, injecting only the actual HTTPS host and read-only network gate.
-          python3 - <<'PY'
-          from pathlib import Path
-          p=Path("tests/decklist-quick-add.browser.cjs")
-          s=p.read_text()
-          old="const host=await serveHomeScreen(()=>process.cwd());"
-          assert old in s
-          s=s.replace(old,'const base=process.env.EDITOR_LIVE_ORIGIN;\n assert(["https://evercrafting.github.io/evercraft-prototype/","https://joinevercraft.com/"].includes(base));\n const host={base,close:async()=>{}};')
-          old='await ctx.route(url=>url.origin!==new URL(host.base).origin,route=>{\n   const url=new URL(route.request().url());'
-          assert old in s
-          s=s.replace(old,'await ctx.route(url=>!(url.hostname==="api.scryfall.com"&&url.pathname.startsWith("/cards/")&&url.pathname.split("/").length>=4),route=>{\n   const req=route.request();\n   const url=new URL(req.url());\n   if(!["GET","HEAD"].includes(req.method()))return route.abort();\n   const origin=new URL(host.base);\n   if(url.origin===origin.origin&&url.pathname.startsWith(origin.pathname))return route.continue();\n   if(["https://evercrafting.github.io/evercraft-prototype/manifest.webmanifest","https://joinevercraft.com/manifest.webmanifest"].includes(url.href))return route.continue();')
-          Path("tests/editor-live-smoke.browser.cjs").write_text(s)
-          PY
-          for origin in https://joinevercraft.com/; do
-            echo "${EVERCRAFT_QA_ENGINE} live fixture: $origin"
-            EDITOR_LIVE_ORIGIN="$origin" node tests/editor-live-smoke.browser.cjs
-          done
-      - name: Camera permission origin and safe legacy transition on actual public shells
+          test "$(git rev-parse HEAD)" = "2a2b74b92da239c807f360611c7b5cd3df318770"
+          test "$(git rev-parse HEAD^{tree})" = "16d04a70a3b7a154d38b13d3ca6eb94d8e347a7f"
+          node scripts/update-shell-integrity.cjs --check
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/editor-proof/node_modules/playwright"
+          export EVERCRAFT_PNGJS="$RUNNER_TEMP/editor-proof/node_modules/pngjs"
+          export EVERCRAFT_STABILITY_SHOTS="$RUNNER_TEMP/editor-shots"
+          mkdir -p "$EVERCRAFT_STABILITY_SHOTS"
+          status=0
+          node tests/decklist-search-stability.browser.cjs || status=1
+          node tests/decklist-quick-add.browser.cjs || status=1
+          node tests/decklist-land-token-headings.browser.cjs || status=1
+          node tests/decklist-jump-rail.browser.cjs || status=1
+          exit "$status"
+      - uses: actions/upload-artifact@v4
         if: always()
-        env:
-          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-        run: |
-          set -euo pipefail
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/editor-live/node_modules/playwright"
-          python3 - <<'PY'
-          from pathlib import Path
-          p=Path("tests/deck-editor-origin.browser.cjs")
-          s=p.read_text()
-          start=s.index('   const relative=url.pathname')
-          end=s.index('\n  });',start)
-          s=s[:start]+'   return route.continue();'+s[end:]
-          # GET only on canonical or legacy origin; fake camera denial and synthetic local deck.
-          Path("tests/editor-origin-live.browser.cjs").write_text(s)
-          PY
-          node tests/editor-origin-live.browser.cjs
+        with:
+          name: editor-stability-${{ matrix.engine }}
+          path: ${{ runner.temp }}/editor-shots
+          if-no-files-found: warn
