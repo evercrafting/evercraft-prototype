@@ -99,13 +99,11 @@ def asset_key(oracle, illustration):
 
 
 def exact_publisher_card_evidence(review, printed):
-    """A publisher card entry that identifies this exact collector/artist pair."""
+    """A publisher card asset that identifies this exact collector/artist pair."""
     collector = printed.split("/", 1)[1] if isinstance(printed, str) and "/" in printed else None
-    return (isinstance(review.get("publisherEntryId"), str)
-            and re.fullmatch(r"[A-Za-z0-9]{20,24}", review["publisherEntryId"])
-            and review.get("publisherCollectorNumber") == collector
+    kind = review.get("publisherEvidenceKind")
+    common = (review.get("publisherCollectorNumber") == collector
             and review.get("publisherArtist") == review.get("artist")
-            and review.get("publisherEvidenceKind") == "contentful-official-card-image"
             and provenance(review.get("publisherAssetUrl"), "media.wizards.com")
             and review.get("publisherAssetContentType") in {"image/png", "image/jpeg"}
             and type(review.get("publisherAssetBytes")) is int
@@ -116,6 +114,19 @@ def exact_publisher_card_evidence(review, printed):
             and type(review.get("publisherAssetHeight")) is int
             and 100 <= review["publisherAssetWidth"] <= 10_000
             and 100 <= review["publisherAssetHeight"] <= 10_000)
+    if kind == "contentful-official-card-image":
+        return bool(common and isinstance(review.get("publisherEntryId"), str)
+                    and re.fullmatch(r"[A-Za-z0-9]{20,24}", review["publisherEntryId"]))
+    if kind == "official-gallery-card-image":
+        score = review.get("publisherVisualNcc")
+        return bool(common and type(score) is float and 0.7 <= score <= 1.0)
+    return False
+
+
+def batch_publisher_urls(batch):
+    """Return the bounded official galleries admitted for one product code."""
+    primary = batch.get("publisherEvidenceUrl") if isinstance(batch, dict) else None
+    return batch.get("publisherEvidenceUrls", [primary]) if isinstance(batch, dict) else []
 
 
 def registry_policy(registry):
@@ -131,12 +142,17 @@ def registry_policy(registry):
     batches = registry.get("firstPartyBatches", {})
     require(isinstance(batches, dict) and len(batches) <= 100, "Invalid first-party artwork batches")
     for code, batch in batches.items():
+        urls = batch_publisher_urls(batch)
         require(re.fullmatch(r"[a-z0-9]{2,8}", code) and code not in held_sets
-                and isinstance(batch, dict) and set(batch) == {"publisherEvidenceUrl", "basis"}
+                and isinstance(batch, dict)
+                and set(batch) in ({"publisherEvidenceUrl", "basis"},
+                                   {"publisherEvidenceUrl", "publisherEvidenceUrls", "basis"})
                 and batch["basis"] == "wizards-fan-content-policy"
-                and provenance(batch["publisherEvidenceUrl"], "magic.wizards.com")
-                and re.fullmatch(r"/en/(?:products/[a-z0-9-]+/card-image-gallery|news/card-image-gallery/[a-z0-9-]+)",
-                                 urllib.parse.urlsplit(batch["publisherEvidenceUrl"]).path),
+                and isinstance(urls, list) and 0 < len(urls) <= 4
+                and urls[0] == batch["publisherEvidenceUrl"] and len(set(urls)) == len(urls)
+                and all(provenance(url, "magic.wizards.com") and re.fullmatch(
+                    r"/en/(?:products/[a-z0-9-]+/card-image-gallery|news/card-image-gallery/[a-z0-9-]+)",
+                    urllib.parse.urlsplit(url).path) for url in urls),
                 "Invalid documented first-party artwork batch")
     by_print, assets, held_ids = {}, {}, set()
     for entry in holds:
@@ -154,11 +170,12 @@ def registry_policy(registry):
         batch = batches.get(code)
         first_party = (review.get("scope") == "documented-first-party-cover" and batch
                        and isinstance(printed, str) and re.fullmatch(r"[a-z0-9]{2,8}/[0-9]+", printed)
-                       and review.get("publisherEvidenceUrl") == batch["publisherEvidenceUrl"]
+                       and review.get("publisherEvidenceUrl") in batch_publisher_urls(batch)
                        and review.get("sourceRecordUrl") == "https://api.scryfall.com/cards/" + printed
                        and review.get("copyright") == "© Wizards of the Coast LLC")
         publisher_exact = bool(first_party and exact_publisher_card_evidence(review, printed))
-        if review.get("publisherEvidenceKind") == "contentful-official-card-image":
+        if review.get("publisherEvidenceKind") in {
+                "contentful-official-card-image", "official-gallery-card-image"}:
             require(publisher_exact, "Invalid exact publisher artwork evidence")
         mime = review.get("contentType")
         require(uid(printing) and uid(oracle) and uid(illustration)

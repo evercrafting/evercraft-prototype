@@ -583,6 +583,40 @@ class Compiler(unittest.TestCase):
             with self.subTest(field=field), self.assertRaises(art.ArtworkSourceError):
                 art_build([row], dict(policy, reviewedAssets=[changed]))
 
+    def test_bounded_supplemental_gallery_requires_exact_card_asset_evidence(self):
+        base_gallery = "https://magic.wizards.com/en/news/card-image-gallery/dominaria-united"
+        variant_gallery = base_gallery + "-variants"
+        row = art_card(1, set="dmu", collector_number="287", promo=False,
+                       reprint=False, image_status="highres_scan")
+        review = dict(art_approval(), printing="dmu/287", scope="documented-first-party-cover",
+                      sourceRecordUrl="https://api.scryfall.com/cards/dmu/287",
+                      publisherEvidenceUrl=variant_gallery,
+                      publisherAssetUrl="https://media.wizards.com/2022/dmu/en_fixture.png",
+                      publisherCollectorNumber="287", publisherArtist="Fixture Artist",
+                      publisherEvidenceKind="official-gallery-card-image",
+                      publisherAssetContentType="image/png", publisherAssetBytes=123456,
+                      publisherAssetSha256="9" * 64, publisherAssetWidth=265,
+                      publisherAssetHeight=370, publisherVisualNcc=0.82)
+        batch = {"publisherEvidenceUrl": base_gallery,
+                 "publisherEvidenceUrls": [base_gallery, variant_gallery],
+                 "basis": "wizards-fan-content-policy"}
+        policy = dict(art_registry(), reviewedAssets=[review], firstPartyBatches={"dmu": batch})
+        self.assertEqual(list(art_build([row], policy)["printings"]), [row["id"]])
+        for field, value in (("publisherEvidenceUrl", base_gallery + "-promos"),
+                             ("publisherCollectorNumber", "328"),
+                             ("publisherArtist", "Different Artist"),
+                             ("publisherVisualNcc", 0.69),
+                             ("publisherVisualNcc", True)):
+            changed = dict(review, **{field: value})
+            with self.subTest(field=field, value=value), self.assertRaises(art.ArtworkSourceError):
+                art_build([row], dict(policy, reviewedAssets=[changed]))
+        for urls in ([variant_gallery, base_gallery],
+                     [base_gallery, variant_gallery, variant_gallery],
+                     [base_gallery] * 5):
+            changed = dict(batch, publisherEvidenceUrls=urls)
+            with self.subTest(urls=urls), self.assertRaises(art.ArtworkSourceError):
+                art_build([row], dict(policy, firstPartyBatches={"dmu": changed}))
+
     def test_current_art_field_and_legacy_crop_preserve_exact_reviewed_bindings(self):
         exact = art_card(1)
         alias = art_card(2)
