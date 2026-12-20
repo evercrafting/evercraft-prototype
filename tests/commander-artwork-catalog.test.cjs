@@ -190,7 +190,7 @@ test("an older fail-closed worker can recover only the immutable digest-pinned p
   }});
   await assert.rejects(tampered.fetchPackage("data/commander-artwork.json?v=new",authority,digest),
     /integrity mismatch/);
-  assert.match(r.authorityBase,/\/16443d0490a7619346f8805dce5a25ed11833bd5\/data\/$/);
+  assert.match(r.authorityBase,/\/e417b806f443874552ead6fe6592c09682224b6f\/data\/$/);
 });
 
 test("a corrected pinned package cannot resurrect earlier framed artwork from the persistent catalog",()=>{
