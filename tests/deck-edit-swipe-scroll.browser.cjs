@@ -104,7 +104,7 @@ const nativeReplay=process.env.EC_DECK_EDIT_REAL_HISTORY_ONLY!=="1";
    // search field to a button. Model the native deferred reveal produced
    // when the app attempts to focus that stale input again after dismissal.
    await p.evaluate(()=>{
-     const list=document.querySelector("#listmain"),search=list.querySelector("#q");
+     const list=document.querySelector("#listmain"),search=list.querySelector("#deck-quick-query");
      search.focus({preventScroll:true});
      window.qaSearchRefocused=0;
      const nativeFocus=search.focus.bind(search);
