@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 8473fbba5b2f0471123b8884d7ea4de462fcea14
+          ref: 2d0413d882256d65203399ebffe510cf62436a5d
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -24,8 +24,8 @@ jobs:
       - name: Verify exact candidate
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "8473fbba5b2f0471123b8884d7ea4de462fcea14"
-          test "$(git rev-parse HEAD^{tree})" = "062f913550b16881b0b17d120c0f112909e76dbc"
+          test "$(git rev-parse HEAD)" = "2d0413d882256d65203399ebffe510cf62436a5d"
+          test "$(git rev-parse HEAD^{tree})" = "e533670613d2ad897ffaadd08e9e702e1d4fe8af"
           test -z "$(git status --porcelain)"
           node scripts/update-shell-integrity.cjs --check
           node --check app.js
