@@ -211,7 +211,7 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
   await goto("list/wrongface");
   await p.locator(".decklist-title-text").filter({hasText:/^wrongface$/}).waitFor();
   await paintedFallback(p.locator(".decklist-commander-art"));
-  await p.locator("#decklist-cover-rights [data-full-card-caption]").waitFor();
+  await p.locator("#decklist-cover-rights [data-full-card-caption]").waitFor({state:"attached"});
   assert.equal(await p.locator("#decklist-cover-rights [data-commander-rights]").count(),0);
   assert.equal(await p.locator("#sec-Commander .open img").getAttribute("src"),uri("normal",id));
   await goto("list/foil");

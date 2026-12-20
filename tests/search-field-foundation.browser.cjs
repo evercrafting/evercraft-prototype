@@ -133,12 +133,9 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||320);
   assert(await field.isEnabled(),"Library search is visible and enabled without expanding a control");
   await touch(field,{icon:true});
   await visit("#/list/gisa");
-  const find=page.locator("#q");
-  const opener=page.locator('[aria-controls="q"]');
-  if(await opener.count()){
-    await opener.tap();
-    assert(await find.evaluate(el=>el===document.activeElement),"The legacy Decklist opener focuses on the same tap");
-  }
+  const find=page.locator("#deck-quick-query");
+  assert.equal(await page.locator("#listmain input[type=search]").count(),1);
+  await page.locator("#deck-search-mode").selectOption("find");
   await touch(find,{});
   await page.keyboard.press("Escape");
   const title=page.locator(".decklist-title-text");
@@ -151,7 +148,8 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||320);
   await page.keyboard.press("Escape");
   assert.equal(await title.innerText(),name,"Cancelling leaves the saved title unchanged");
   assert.equal(await title.getAttribute("contenteditable"),null);
-  await page.getByRole("button",{name:"Add Cards",exact:true}).tap();
+  await page.getByRole("button",{name:"Decklist options",exact:true}).tap();
+    await page.getByRole("button",{name:"Advanced Search",exact:true}).tap();
   await page.getByRole("dialog",{name:"Add cards"}).waitFor();
   await touch(page.locator("#aq"),{icon:true});
   await page.keyboard.press("Escape");

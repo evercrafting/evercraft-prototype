@@ -58,7 +58,7 @@ const rows=[match,overflow,off,upcoming,variant,extra];
       await page.goto(host.base+"#/list/adderfixture");
       const saved=()=>page.evaluate(()=>JSON.parse(localStorage.ec5).decks.adderfixture);
       const before=await saved();
-      const add=page.getByRole("button",{name:"Add Cards",exact:true});
+      const add=page.getByRole("button",{name:"Decklist options",exact:true});
       await add.waitFor();
       const geometry=anchorId=>{
         const main=document.getElementById("listmain");
@@ -72,6 +72,7 @@ const rows=[match,overflow,off,upcoming,variant,extra];
       const prior=await page.evaluate(geometry,null);
       assert(prior.raw>0,"fixture needs a nonzero Decklist scroll position");
       await add.evaluate(el=>el.click());
+      await page.getByRole("button",{name:"Advanced Search",exact:true}).evaluate(el=>el.click());
       const adder=page.getByRole("dialog",{name:"Add cards"}), search=adder.getByRole("searchbox");
       await adder.getByText("Test Deck",{exact:true}).waitFor();
       assert.equal(await adder.locator("#adcount").textContent(),"99 / 100");

@@ -24,7 +24,7 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
   const page=await context.newPage();page.setDefaultTimeout(18000);
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
   await page.goto(host.base+"#/list/gisa");
-  await page.getByRole("button",{name:"Add Cards",exact:true}).waitFor();
+  await page.getByRole("button",{name:"Decklist options",exact:true}).waitFor();
   await page.evaluate(()=>{
    const state=JSON.parse(localStorage.ec5),template=state.decks.gisa;
    for(let i=0;i<36;i++){

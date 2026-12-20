@@ -89,7 +89,8 @@ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="488" height="680" view
     const center=pixel(Math.floor(picture.width/2),Math.round(picture.height*.56));
     assert(border.every(v=>v>215),"white source border is visible, not cropped or repainted");
     assert(center[2]>130&&center[0]<100,"printed interior remains the same image");
-    await p.getByRole("button",{name:"Add Cards",exact:true}).evaluate(el=>el.click());
+    await p.getByRole("button",{name:"Decklist options",exact:true}).evaluate(el=>el.click());
+    await p.getByRole("button",{name:"Advanced Search",exact:true}).evaluate(el=>el.click());
     const add=p.getByRole("dialog",{name:"Add cards"});
     await add.getByRole("searchbox").fill("Arcane");
     await add.getByRole("button",{name:"Inspect Arcane Test F"}).waitFor();
