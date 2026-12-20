@@ -324,3 +324,36 @@ the 16,000-asset projection is 23,463,522 decoded/551,991 gzip bytes for rights
 and 9,488,284/643,714 bytes for the catalog, inside the 24 MiB decoded and 6 MiB
 encoded fail-closed limits. Monotonic prior bindings and last-good rejection
 remain unchanged. No crossover or other third-party scope changes.
+
+### Commander Legends: Battle for Baldur's Gate renditions — Dec 20, 2026 CT
+
+Resume from the protected 4,926-printing checkpoint. Wizards publishes separate
+bounded galleries for the [main set](https://magic.wizards.com/en/news/card-image-gallery/commander-legends-battle-for-baldurs-gate),
+[variants](https://magic.wizards.com/en/news/card-image-gallery/commander-legends-battle-for-baldurs-gate-variants),
+and the [Commander decks](https://magic.wizards.com/en/news/card-image-gallery/commander-legends-battle-for-baldurs-gate-commander-card-image-gallery).
+The registry admits only those three pages for `clb`; neither the product code,
+shared media directory nor the Dungeons & Dragons brand is blanket evidence.
+Every admitted row records the exact official 265×370 rendered-card URL, digest,
+byte count, printed collector and artist alongside the exact Scryfall print,
+Oracle, front, illustration and artist.
+
+The review admits 164 distinct exact illustration sources. All official faces
+decoded and were visually compared with the exact provider full-card render;
+normalized correlation is 0.824815–0.976880. Elminster #362 is the exact same
+collector, face, illustration and Tyler Jacobson credit despite the lower scan
+color correlation and was separately inspected. Canonical and provider-stamped
+artwork bytes match each source digest. Visual review of all 164 artwork crops
+found no card frame, title, rules text, watermark or unrelated overlay. Will
+Kenrith #738 and Rowan Kenrith #805 remain unreviewed because their provider
+artwork crops retain a visible card type line; that chrome is not cropped away
+or misrepresented as clean art.
+
+The 164 reviewed sources produce 183 further exact Oracle/front/illustration/
+artist links, bringing coverage to **5,273/12,158** (1,915 exact and 3,358
+identical). Held remains 3,850, missing identity/front evidence remains 60, and
+2,975 remain unreviewed. Exact intact full-card evidence remains complete for
+all 12,158 eligible printings. The rights registry is 2,377,132 bytes and the
+generated catalog is 1,638,118 bytes, within the released 16,000-asset,
+24 MiB decoded and 6 MiB encoded fail-closed envelope. Monotonic prior bindings,
+last-good cache controls and full-card editor/viewer behavior remain unchanged.
+No crossover or other third-party permission scope is expanded.
