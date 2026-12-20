@@ -39,7 +39,7 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
   assert.equal(await page.locator("#library-results-count").count(),1);
   assert.equal(await page.locator("#library-pinned-heading").textContent(),"Pinned");
   assert.equal(await page.locator("#library-all-heading").textContent(),"All decks");
-  assert.equal(await first.locator(".library-stat > span").allTextContents().then(x=>x.join("|")),"Cards|Bracket|EverCraft Score|Deck value");
+  assert.equal(await first.locator(".library-stat > span:first-child").allTextContents().then(x=>x.join("|")),"Cards|Bracket|EverCraft Score|Deck value");
   await page.locator(".library-original-art img").evaluate(el=>el.decode());await page.evaluate(()=>document.fonts.ready);
   const defaultMode=width>=650?"gallery":"list";
   assert.equal(await screen.getAttribute("data-library-layout"),defaultMode);
@@ -65,6 +65,8 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
       border:getComputedStyle(tile).borderTopWidth,credit:tile.querySelector(".library-attribution")?.getBoundingClientRect().top,
       banner:root.querySelector(".library-original-art img").currentSrc};
    });
+   console.log(JSON.stringify({engine,width,mode,geometry:{...geometry,dimensions:geometry.dimensions.slice(0,3)}}));
+   if(process.env.EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN)await page.screenshot({path:process.env.EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN+"-"+mode+".png",scale:"css"});
    assert.equal(geometry.columns,mode==="gallery"?width>=1000?3:width>=650?2:1:width>=1000?2:1);
    assert(!geometry.over&&!geometry.titleClamped&&!geometry.artTitleOverlap&&!geometry.menuTitleOverlap&&!geometry.menuArtOverlap&&!geometry.metaArtOverlap&&geometry.titleTextVisible&&!geometry.titleMetaOverlap,JSON.stringify(geometry));
    assert(geometry.menu.every(n=>n>=44));
@@ -76,7 +78,6 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
    await page.getByRole("button",{name:"Close",exact:true}).last().click();
    assert.match(geometry.banner,/golden-athenaeum-(888|1290|1674)\.webp$/);
    if(width>=650)assert(geometry.screenWidth>=Math.min(width,1120)-3,"Use available tablet and desktop width");
-   if(process.env.EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN)await page.screenshot({path:process.env.EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN+"-"+mode+".png",scale:"css"});
   }
   await search.fill("Responsive fixture");assert.equal(await page.locator("#dlist .library-cover").count(),24);
   assert.match(await page.locator("#library-results-count").innerText(),/24 of 35/);
