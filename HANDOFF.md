@@ -1,3 +1,9 @@
+## EverCraft 2.0 — Home workspace (#685, candidate)
+ 
+- #682 Library is LIVE at 5014071e: protected gate 50593593002, production verification 50593763501, exact normal branded and legacy browser readback 50594193693. Phone compact illustrated list and larger gallery, exact art/credits and retained Library context.
+- Home candidate reuses existing cinematic art and natural greeting; compact returning-user create/import and resume, existing verified discoveries, safe dock clearance and adaptive layouts. Chromium and WebKit candidate proof 50595190426 passed all responsive profiles and existing Home/artwork tests. Gate 50595461411 identified an outdated unit expectation forbidding returning-user create/import; update to assert exactly one of each and no onboarding. Re-run protected gate and normal both-origin live readback; do not call Home live until verified.
+- Next independently testable slices: New Releases, Cards/Commander Discovery, Forge and existing cinematic Explore shortcut menu, Deck Overview, Decklist, Analysis and Upgrades. See docs/EVERCRAFT-2-EXPERIENCE.md; preserve original artwork, animated EverCraft Score fire, verified data, existing security/release paths. Coordinate with assigned editor, analysis policy/artwork, recovery and Social workers via Release Desk #44.
+
 ## Home greeting refinement — EverCraft 2.0
 
 - Existing greeting catalog and verified profile snapshot only: seven approved phrases, local morning/afternoon/evening bands (5/12/17), neutral late night (22–5), first-use guest welcome. One phrase per browsing session; the live verified name can appear or withdraw with account state. Retire both legacy greeting caches without touching deck/account data or storing names. Preserve existing Home art/animation and shell integrity.
