@@ -7017,3 +7017,11 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 }
 
 .directory-archive .commander-world .commander-feature-label{font-size:13px;line-height:1.3;font-weight:500;color:var(--muted);margin:0}
+
+/* Wide screens retain the featured copy and playstyle rail in the first view,
+   rather than scaling a landscape artwork to the entire desktop page. */
+@media(min-width:900px){
+  .directory-archive .commander-world .discovery-spotlight-content{display:grid;grid-template-columns:minmax(0,58%) minmax(0,1fr);align-items:center}
+  .directory-archive .commander-world .discovery-spotlight-art{align-self:stretch;display:flex;align-items:center;background:#1c1e20}
+  .directory-archive .commander-world .discovery-spotlight-copy{padding:24px 26px;min-width:0}
+}

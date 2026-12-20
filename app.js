@@ -3997,6 +3997,7 @@ function commanderCoverCaption(art,deck){
 }
 function refreshLoadedCommanderDecorations(){
   refreshDiscoveryEditorialArtwork();
+  if(commanderArtworkCatalog)document.getElementById("cres")?.dispatchEvent(new Event("commander-editorial-art-ready"));
   for(const layer of document.querySelectorAll("[data-commander-cover-deck]")){
     const id=layer.dataset.commanderCoverDeck;
     const deck=E?.id===id?E:h.decks[id];
@@ -14991,6 +14992,14 @@ function bindCommanderBrowse(input,results){
   },()=>{clearTimeout(timer);request?.abort()});
   Et.refresh=update;
   results.addEventListener("commander-preferences-change",()=>{if(lastPool){render(lastPool,lastMissing);remember();}});
+  // Cold catalog startup may finish after the first editorial render. Promote
+  // a reviewed eligible illustration only once while an untouched landing is
+  // still at the top; never change the user's selection or browsing position.
+  let editorialPromoted=false;
+  results.addEventListener("commander-editorial-art-ready",()=>{
+    if(editorialPromoted||!lastPool||!results.querySelector(".commander-world")||screen.scrollTop>24||results.contains(document.activeElement)||results.querySelector(".discovery-spotlight [data-editorial-kind=reviewed]"))return;
+    editorialPromoted=true;render(lastPool,lastMissing);
+  });
   input.addEventListener("input",()=>{commanderBrowse.query=input.value;commanderBrowse.scroll=0;screen.scrollTop=0;update(130)});
   results.addEventListener("click",event=>{
     const tab=event.target.closest("[data-commander-tab]"),layout=event.target.closest("[data-commander-layout]"),strategy=event.target.closest("[data-commander-strategy]");

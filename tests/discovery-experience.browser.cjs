@@ -96,6 +96,9 @@ const make=(i)=>({name:"Fixture Token "+String(i).padStart(3,"0"),id:"88888888-8
    assert.equal(await commanders.locator(".discovery-route-nav").count(),0);
    assert.equal(await commanders.locator(".primary-five-banner").count(),0);
    assert(await commanders.locator(".discovery-spotlight").count());
+   const featuredGeometry=await commanders.locator(".discovery-spotlight-content").evaluate(el=>{const b=el.getBoundingClientRect(),art=el.querySelector(".discovery-spotlight-art").getBoundingClientRect(),copy=el.querySelector(".discovery-spotlight-copy").getBoundingClientRect();return {height:b.height,artRight:art.right,copyLeft:copy.left,artBottom:art.bottom,copyTop:copy.top};});
+   if(width>=900){assert(featuredGeometry.height<=420,"Desktop feature remains compact: "+JSON.stringify(featuredGeometry));assert(featuredGeometry.copyLeft>=featuredGeometry.artRight-1,"Desktop feature art and copy sit side by side");}
+   else assert(featuredGeometry.copyTop>=featuredGeometry.artBottom-1,"Mobile feature stacks media over title and action");
    const editorial=await commanders.locator(".commander-playstyle").evaluateAll(nodes=>nodes.map(n=>({name:n.querySelector("b")?.textContent,art:getComputedStyle(n,"::before").backgroundImage,media:!!n.querySelector(".commander-editorial-media")})));
    assert(editorial.length===7&&editorial.every(x=>x.name&&x.art==="none"&&x.media));
    assert.equal(await page.locator("#capnav .explore-toggle").getAttribute("aria-current"),"page");
