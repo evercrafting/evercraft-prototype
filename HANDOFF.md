@@ -1,3 +1,9 @@
+## EverCraft 2.0 — navigation slice 1: retain Library context (#677)
+
+- Owner assigned native navigation and comprehensive visual modernization. Keep existing Explore cinematic shortcut overlay (owner clarification), existing identity/art/branding and animated EverCraft Score fire; do not redesign data/rules or reopen deferred Social/Collections. Coordinate with Dot/Magi/recovery through Release Desk #44.
+- Prior exact candidate 9a23cab4 passed the full Chromium/WebKit matrix (320/390/820/1280 and installed-style), old defect reproduced, 10 screenshots reviewed, exact query/order/window/scroll and browser history verified, no production writes. Proof: https://github.com/evercrafting/evercraft-prototype/actions/runs/50590682328. Gate 50591083133 caught concurrency conflict with released header Status #679 and edge pin #678; reconcile from exact a8d6e5d4 tree, preserve everything from both releases. Re-run exact proof and standard protected gate. No live or physical-device PASS claimed yet.
+- Visual slice 2 is separate: Library responsive list/gallery workspace, then each major destination and deck workspace in separately testable releases. Preserve every original art source and credit, existing controls and security.
+
 ## Status Indicators — shared header avatar (owner-authorized follow-up)
 
 - Reuse the existing session-scoped checked own state and glyph to decorate the existing top-right Profile link across its shared header routes. Twelve-pixel mark and thin matched separator; the 44px link, accessible navigation label and routing remain unchanged. Display updates from checked self subscriptions and confirmed status readback, with no new socket, store, endpoint or backend changes. Remove glyphs on session withdrawal/sign-out; noninteractive glyph never opens the chooser.
