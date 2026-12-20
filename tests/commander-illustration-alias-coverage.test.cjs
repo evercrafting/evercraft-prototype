@@ -91,8 +91,7 @@ test("different same-Oracle art, licensed crossover artwork, and missing print I
     ["giada-font-of-hope","89e2d714-2070-434a-9a81-276e72594e06"],
     ["skithiryx-the-blight-dragon","c47d09a5-a6d2-4bc2-bf65-b32e3c897c49"],
     ["ghoulcaller-gisa","779e3944-4342-4151-9963-87e8d41fd2ff"],
-    ["adeline-resplendent-cathar","0b9579d8-bc8f-4d74-bfc1-dcdd42568f79"],
-    ["adeline-resplendent-cathar","9c5743e9-7fae-483a-b591-496afdd905f2"]
+    ["adeline-resplendent-cathar","0b9579d8-bc8f-4d74-bfc1-dcdd42568f79"]
   ]){
     const card=cards.get(slug);
     const deck={cmd:[slug],pr:{[slug]:{id,art:artUrl(id)}}};
@@ -100,6 +99,21 @@ test("different same-Oracle art, licensed crossover artwork, and missing print I
     assert.match(runtime.commanderCoverCaption(null,deck),/Matching commander artwork (unavailable|has not been approved)/);
     assert.equal(runtime.reviewedCommanderIllustration(card,{art:artUrl(card.sid)}),null);
   }
+});
+
+test("verified Double Feature Adeline uses its exact monochrome artwork, never the ordinary-color alias",()=>{
+  const slug="adeline-resplendent-cathar";
+  const id="9c5743e9-7fae-483a-b591-496afdd905f2";
+  const card=cards.get(slug);
+  const deck={cmd:[slug],pr:{[slug]:{id,art:artUrl(id)}}};
+  const result=runtime.deckCommanderCoverPresentation(deck);
+  assert.equal(result?.sourcePrintId,id);
+  assert.equal(result?.illustrationId,"a9cc5386-b22a-419f-8f60-79d8c3cda965");
+  assert.equal(result?.sha256,"c246249d23d08ed15a97287115a4eceb8668da024b1148044317c1921b9f96be");
+  assert.equal(result?.artist,"Bryan Sola");
+  assert.notEqual(result?.sourcePrintId,card.sid);
+  assert.match(runtime.commanderCoverCaption(result,deck),/Art by Bryan Sola/);
+  assert.equal(runtime.reviewedCommanderIllustration(card,{art:artUrl(id)}),null);
 });
 
 test("a localized catalog base does not suppress a separately selected reviewed English printing",()=>{
