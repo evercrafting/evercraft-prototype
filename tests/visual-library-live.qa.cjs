@@ -15,6 +15,16 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
   // Deterministic geometry-only image fixture. Contents do NOT certify catalog art correctness.
   await context.route("**/*",r=>{
     const req=r.request(),cors={"access-control-allow-origin":"*","access-control-allow-methods":"GET, POST, OPTIONS","access-control-allow-headers":req.headers()["access-control-request-headers"]||"content-type, accept"};
+    const target=new URL(req.url());
+    // Scryfall's public collection POST is a read-only lookup of card
+    // identifiers, not an account or data mutation. This browser has only
+    // synthetic fixture decks. Permit only that exact endpoint/method with
+    // the documented identifiers payload; all other write methods abort.
+    if(req.method()==="POST"&&target.origin==="https://api.scryfall.com"&&target.pathname==="/cards/collection"){
+      const payload=req.postDataJSON();
+      assert(Array.isArray(payload?.identifiers)&&payload.identifiers.length<=75&&Object.keys(payload).length===1,"synthetic card lookup only");
+      return r.continue();
+    }
     if(!["GET","HEAD","OPTIONS"].includes(req.method()))return r.abort();
     if(new URL(req.url()).origin===new URL(host.base).origin)return r.continue();
     // This exact bundled Nykthos printing triggered a synthetic 503/CORS race in
