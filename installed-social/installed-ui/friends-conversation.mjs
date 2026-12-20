@@ -1,5 +1,5 @@
 import {mountPresenceLifecycle} from './presence-lifecycle.mjs?v=presence-checked1';
-import {mountPeerPresence, mountOwnPresence} from './presence-controls.mjs?v=presence-checked1-status-polish1';
+import {mountPeerPresence, mountOwnPresence} from './presence-controls.mjs?v=presence-checked1-status-polish1-header-presence1';
 import {chatTools,plainBody,waitForRetry} from './conversation-tools.mjs';
 import { mountDmWallpaper } from './dm-wallpaper-messaging.mjs';
 import { installUsernameSetup, usernameHandle } from './username-setup.mjs?v=username-lowercase1';
