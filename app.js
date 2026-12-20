@@ -2606,6 +2606,7 @@ function oa(){
   requestAnimationFrame(()=>{if(stillOwnsScroll()){ve(position);Tn(!0)}});
   setTimeout(()=>{if(stillOwnsScroll())Tn(!0)},350);
 }function la(){return !!window.EvercraftAccount?.localAccess()||(!window.EvercraftAccount&&window.__EC5_LOCAL_DECK_MODE===true)}function markLocalShell(){if(la()&&!document.querySelector("#app .signin"))document.documentElement.classList.add("evercraft-shell-ready")}window.addEventListener("evercraft:account-changed",function(event){
+  syncDeckLibraryIdentity(event.detail?.generation??window.EvercraftAccount?.snapshot?.()?.generation??0);
   syncNewDeckIdentity(event.detail?.generation??window.EvercraftAccount?.snapshot?.()?.generation??0);
   ct();Gn();markLocalShell();
   const heading=document.querySelector("#deck-library-title .deck-library-display-name");
@@ -4303,6 +4304,20 @@ function vc(){
 }
 function ef(e){var t=Math.round((X()-(e||0))/6e4);if(t<1)return"now";if(t<60)return t+" min";var n=Math.round(t/60);return n<24?n+" h":Math.round(n/24)+" d"}const deckLibraryBatchSize=24;
 var wt={q:"",sort:"opened",limit:deckLibraryBatchSize};
+let libraryBrowsingGeneration;
+function syncDeckLibraryIdentity(generation=window.EvercraftAccount?.snapshot?.()?.generation??0){
+  if(libraryBrowsingGeneration===undefined){libraryBrowsingGeneration=generation;return}
+  if(generation===libraryBrowsingGeneration)return;
+  libraryBrowsingGeneration=generation;
+  // Search text and the loaded window are session-only and must never
+  // follow a user into another account generation.
+  wt.q="";wt.limit=deckLibraryBatchSize;
+  const field=document.getElementById("dq");
+  if(field?.isConnected&&document.getElementById("dlist")){
+    field.value="";
+    renderDeckLibraryResults();
+  }
+}
 function gc(){
   const query=wt.q.trim().toLowerCase();
   let decks=Object.values(h.decks);
@@ -4536,6 +4551,7 @@ document.addEventListener("error",event=>{
   if(image.matches?.(".primary-five-banner img[srcset]")&&image.currentSrc!==image.src)image.removeAttribute("srcset");
 },true);
 function bc(){
+  syncDeckLibraryIdentity();
   const rows=deckLibraryRows();
   var options=[["opened","Last opened"],["name","Name"],["price","Price"],["bracket","Bracket"]];
   const title='<h1 id="deck-library-title" class="deck-library-name primary-banner-caption"><span class="deck-library-display-name" data-illustrated-subtitle>'+o(deckLibraryDisplayName())+'</span> <span class="deck-library-label" data-illustrated-title>Library</span></h1>';
@@ -19580,9 +19596,29 @@ function skipsDismissRoute(event){
   if(from===transaction.targetHash&&to===transaction.returnHash){routeDismissReturn=null;return true;}
   return false;
 }
+// Native history and layout anchoring can replay a different offset after
+// the Library mounts. Borrow the existing Decklist return-guard pattern for
+// this exact Library visit, without changing native history mode or overlays.
+function guardLibraryRouteReturn(screen,top,route){
+  const scope=new AbortController();
+  const stop=()=>{clearTimeout(deadline);scope.abort()};
+  const deadline=setTimeout(stop,450);
+  const correct=()=>{
+    if(scope.signal.aborted)return;
+    if(!screen.isConnected||location.hash!==route||M.base!=="decks"||
+      document.querySelector(".sheet,.viewer,.adder,.drawer,dialog[open]")){stop();return}
+    if(screen.scrollHeight-screen.clientHeight>=top-1&&Math.abs(screen.scrollTop-top)>1)
+      screen.scrollTo({top,behavior:"instant"});
+  };
+  for(const event of ["pointerdown","touchstart","wheel","keydown"])
+    document.addEventListener(event,stop,{capture:true,passive:true,signal:scope.signal});
+  screen.addEventListener("scroll",correct,{passive:true,signal:scope.signal});
+  requestAnimationFrame(correct);
+}
 function restoreRouteOffset(top){
   ve(top);
   const screen=document.querySelector("#app > main.screen");
+  if(screen&&M.base==="decks"&&top>0)guardLibraryRouteReturn(screen,top,location.hash);
   if(!screen||top<=screen.scrollTop+1)return;
   // Async catalogs can momentarily be shorter than the saved offset. Wait
   // only while it cannot be applied; a real user gesture always wins.
@@ -19625,7 +19661,7 @@ if(importUnderlay){
     restoreRouteOffset(visit?.top??re());syncPrimaryHeaderFrost();Tn(true);return;
   }
 }
-const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const illustratedReload=!M.base&&performance.getEntriesByType?.("navigation")[0]?.type==="reload";if(primaryEntry)cancelPrimaryEntrance();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var previousReleaseQuery=M.q,releaseChanged=e.base==="new"&&(e.q.release!==previousReleaseQuery?.release||magicScrollKey(e.id,e.q)!==magicScrollKey(e.id,previousReleaseQuery));if((upgradeOverlayReturn&&(e.base!=="upgrades"||e.id!==upgradeOverlayReturn.deck.id))&&(upgradeOverlayReturn=null),M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};wt.q="";wt.limit=deckLibraryBatchSize;b.q=""}M.base&&(M.base!=="new"||!previousReleaseQuery?.release)&&(b.scroll[M.base==="new"?magicScrollKey(M.id,previousReleaseQuery):M.base+(M.id||"")]=visit?.outgoing??re()),M.base=e.base,M.id=e.id,K(false),ct();if(floatingNotice&&floatingNotice.spec.scope!==noticeScope())closeFloatingNotice({restore:false});var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null);
+const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const illustratedReload=!M.base&&performance.getEntriesByType?.("navigation")[0]?.type==="reload";if(primaryEntry)cancelPrimaryEntrance();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var previousReleaseQuery=M.q,releaseChanged=e.base==="new"&&(e.q.release!==previousReleaseQuery?.release||magicScrollKey(e.id,e.q)!==magicScrollKey(e.id,previousReleaseQuery));if((upgradeOverlayReturn&&(e.base!=="upgrades"||e.id!==upgradeOverlayReturn.deck.id))&&(upgradeOverlayReturn=null),M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};b.q=""}M.base&&(M.base!=="new"||!previousReleaseQuery?.release)&&(b.scroll[M.base==="new"?magicScrollKey(M.id,previousReleaseQuery):M.base+(M.id||"")]=visit?.outgoing??re()),M.base=e.base,M.id=e.id,K(false),ct();if(floatingNotice&&floatingNotice.spec.scope!==noticeScope())closeFloatingNotice({restore:false});var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null);
   if(e.base==="play"&&E)syncPlaytestDeck();
   if(visit&&e.base==="new"&&!e.q.release)b.scroll[magicScrollKey(e.id,e.q)]=visit.top;
   if(visit&&e.base==="cards"){
