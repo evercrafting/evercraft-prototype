@@ -4379,8 +4379,11 @@ function vc(){
   const welcome=homeGreetingForSession();
   const caption='<div class="hello primary-banner-caption"><p class="eyebrow" id="greet" data-illustrated-subtitle><span id="home-greeting-time">'+o(welcome.text)+'</span> <bdi id="home-greeting-name">'+o(welcome.name)+'</bdi></p><h1 id="home-title">Home</h1></div>';
   return ae({})+'<main class="screen home-page primary-five">'+primaryArtwork("home","home-original-art home-masthead",caption)+
-    (!decks.length?homeDeckEmptyState():"")+
-    (featured?'<section aria-label="Last Opened"><p class="resume-l"><i style="background:'+qs(featured)+'"></i>Last Opened</p>'+ca(featured,{lead:true,resume:true})+'</section>':"")+
+    '<div class="home-workspace">'+(!decks.length?homeDeckEmptyState():
+      '<div class="home-workspace-actions" role="group" aria-label="Deck actions">'+
+      '<button type="button" class="btn ec-action ec-action--secondary" data-a="newdeck">'+m.newd+'<span>New Deck</span></button>'+
+      '<button type="button" class="btn ec-action ec-action--secondary" data-a="import">'+m.imp+'<span>Import Deck</span></button></div>')+
+    (featured?'<section class="home-resume-section" aria-label="Last Opened"><p class="resume-l"><i style="background:'+qs(featured)+'"></i>Last Opened</p>'+ca(featured,{lead:true,resume:true})+'</section>':"")+'</div>'+
     (recent.length?'<section class="home-recent" aria-labelledby="home-recent-title"><h2 id="home-recent-title" class="vh2">Recent Decks <a class="link" href="#/decks">All decks '+m.next+"</a></h2>"+
       recent.slice(0,4).map(renderRecentDeck).join("")+'</section>':decks.length?'<a class="link home-all-decks" href="#/decks">All decks '+m.next+"</a>":"")+'<div id="home-new-cards"></div>'+homeDiscoverCommanders()+'<div id="home-coming-soon"></div>'+(Qo()?"":'<p class="instlink"><button class="link" data-a="install">'+m.install+"Install EverCraft on this phone</button></p>")+"</main>";
 }

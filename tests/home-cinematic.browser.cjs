@@ -91,9 +91,9 @@ async function run(base,engine,width,decks){
       const geometry=await featured.evaluate(el=>{
         const art=el.querySelector(".deck-tile-art").getBoundingClientRect(), copy=el.querySelector(".dt-txt").getBoundingClientRect(),
           title=el.querySelector(".dt-txt h2").getBoundingClientRect(), card=el.getBoundingClientRect();
-        return {gap:copy.top-art.bottom,width:art.width,card:card.width,titleVisible:title.bottom<=card.bottom};
+        return {separated:art.right<=copy.left+1||art.bottom<=copy.top+1,width:art.width,card:card.width,titleVisible:title.bottom<=card.bottom,fit:getComputedStyle(el.querySelector(".deck-tile-art img")).objectFit};
       });
-      assert.ok(geometry.gap>=-1&&geometry.titleVisible&&geometry.width>=geometry.card-3,"one full-width artwork plane followed by visible metadata");
+      assert.ok(geometry.separated&&geometry.titleVisible&&geometry.width>80&&geometry.fit==="contain","exact illustration and complete deck title in distinct responsive regions");
       const landing=featured.locator(".deck-tile-art");
       const hit=await landing.evaluate(el=>{
         el.scrollIntoView({block:"center",behavior:"instant"});
