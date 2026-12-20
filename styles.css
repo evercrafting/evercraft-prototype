@@ -6340,7 +6340,7 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
 .magic-release-workspace #cres .magic-preview-group-heading h3{font-size:15px;font-weight:630}
 .magic-release-workspace #cres :is(.magic-preview-results,.magic-printing-results).directory-grid{gap:12px 10px;max-inline-size:none}
 @media(max-width:359px){
-  .magic-release-workspace #cres :is(.magic-preview-results,.magic-printing-results).directory-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #app .magic-release-workspace #cres .directory-results:is(.magic-preview-results,.magic-printing-results).directory-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(min-width:650px){
   body.chrome #app:has(>main.magic-release-workspace){max-width:min(100%,1120px)}
@@ -6356,10 +6356,10 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
   .magic-release-workspace #cres>.magic-expansion-feature .magic-expansion-hero img{height:auto;object-fit:contain;aspect-ratio:16/9}
   .magic-release-workspace #cres>.magic-expansion-feature .magic-feature-copy{grid-column:2;grid-row:1;align-self:end;padding:16px}
   .magic-release-workspace #cres>.magic-expansion-feature>.release-product-actions{grid-column:2;grid-row:2;align-self:start;padding:0 16px 12px}
-  .magic-release-workspace #cres :is(.magic-preview-results,.magic-printing-results).directory-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 12px}
+  #app .magic-release-workspace #cres .directory-results:is(.magic-preview-results,.magic-printing-results).directory-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 12px}
   .magic-release-workspace #cres .magic-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 }
 @media(min-width:1000px){
-  .magic-release-workspace #cres :is(.magic-preview-results,.magic-printing-results).directory-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+  #app .magic-release-workspace #cres .directory-results:is(.magic-preview-results,.magic-printing-results).directory-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
   .magic-release-workspace #cres .magic-product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }

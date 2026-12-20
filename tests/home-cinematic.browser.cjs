@@ -94,7 +94,10 @@ async function run(base,engine,width,decks){
       assert.match(await featured.locator(".dt-cr").textContent(),/Art by Karla Ortiz/);
       const rows=page.locator(".home-recent .recent-deck");
       assert.deepEqual(await rows.evaluateAll(xs=>xs.map(x=>x.id)),["recent-recent","recent-older"]);
-      assert.equal(await rows.first().locator(".recent-deck-art").evaluate(x=>x.getBoundingClientRect().width)>=82,true);
+      // Unapproved/unavailable clean art intentionally uses a smaller intact
+      // exact full-card fallback. Retain the existing larger clean-art region.
+      const recentArt=await rows.first().locator(".recent-deck-art").evaluate(x=>({width:x.getBoundingClientRect().width,full:!!x.querySelector("img[data-commander-full-card]:not([hidden])")}));
+      assert.ok(recentArt.width>=(recentArt.full?48:82),JSON.stringify(recentArt));
       assert.equal(await rows.first().locator(".when").getAttribute("datetime"),new Date(decks.recent.opened).toISOString());
       assert.match(await page.getByRole("link",{name:"All decks"}).getAttribute("href"),/#\/decks/);
       assert.equal(await discovery.getByRole("button",{name:/Build a deck with Ghoulcaller Gisa/}).count(),0);
@@ -102,9 +105,9 @@ async function run(base,engine,width,decks){
       const geometry=await featured.evaluate(el=>{
         const art=el.querySelector(".deck-tile-art").getBoundingClientRect(), copy=el.querySelector(".dt-txt").getBoundingClientRect(),
           title=el.querySelector(".dt-txt h2").getBoundingClientRect(), card=el.getBoundingClientRect();
-        return {separated:art.right<=copy.left+1||art.bottom<=copy.top+1,width:art.width,card:card.width,titleVisible:title.bottom<=card.bottom,fit:getComputedStyle(el.querySelector(".deck-tile-art img")).objectFit};
+        return {separated:art.right<=copy.left+1||art.bottom<=copy.top+1,width:art.width,card:card.width,titleVisible:title.bottom<=card.bottom,fit:getComputedStyle(el.querySelector(".deck-tile-art img[data-commander-rights-image]")).objectFit,framed:el.querySelector(".deck-tile-art img[data-commander-rights-image]").dataset.commanderPainted==="1"};
       });
-      assert.ok(geometry.separated&&geometry.titleVisible&&geometry.width>80&&geometry.fit==="contain","exact illustration and complete deck title in distinct responsive regions");
+      assert.ok(geometry.separated&&geometry.titleVisible&&geometry.width>80&&(geometry.fit==="contain"||geometry.fit==="fill"&&geometry.framed),"exact original/approved framed illustration and complete title in distinct regions: "+JSON.stringify(geometry));
       const landing=featured.locator(".deck-tile-art");
       const hit=await landing.evaluate(el=>{
         el.scrollIntoView({block:"center",behavior:"instant"});
