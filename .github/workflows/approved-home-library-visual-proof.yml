@@ -1,0 +1,121 @@
+name: Approved EverCraft Home Library mobile reference captures
+on:
+  push:
+    branches: ['qa/home-library-approved-candidate-702-v2']
+permissions:
+  contents: read
+jobs:
+  capture:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: original-home
+            ref: 77bdba483d5e6c25497309e5b06a6a5ad3049a2d
+          - label: candidate
+            ref: 52e79c53b63b0ce917282102011a2a9608541e66
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Capture exact historical production at phone viewport
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          mkdir -p "$RUNNER_TEMP/reference"
+          cat > tests/reference-home-library-qa.cjs <<'JS'
+          const path=require("node:path");
+          const {chromium,devices}=require("playwright");
+          const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
+          (async()=>{
+            const host=await serveHomeScreen(()=>process.cwd());
+            const browser=await chromium.launch({executablePath:process.env.CHROME,args:["--no-sandbox"]});
+            try{
+              const ctx=await browser.newContext({...devices["Pixel 7"],viewport:{width:390,height:844},deviceScaleFactor:1,serviceWorkers:"block",reducedMotion:"reduce"});
+              await useLocalLibrary(ctx,"Collection QA");
+              await ctx.route(u=>u.origin!==new URL(host.base).origin,r=>{
+                const req=r.request(),headers={"access-control-allow-origin":"*","access-control-allow-methods":"GET, POST, OPTIONS","access-control-allow-headers":"*"};
+                if(req.method()==="OPTIONS")return r.fulfill({status:204,headers});
+                if(req.resourceType()==="image"&&req.url().includes("cards.scryfall.io/"))return r.fulfill({status:200,contentType:"image/webp",headers,path:path.join(process.cwd(),"img/ghoulcaller-gisa-art.webp")});
+                return r.fulfill({status:503,contentType:"application/json",headers,body:"{}"});
+              });
+              const p=await ctx.newPage();p.setDefaultTimeout(25000);
+              await p.goto(host.base+"#/list/gisa");await p.waitForFunction(()=>JSON.parse(localStorage.ec5||"{}").decks?.gisa);
+              await p.evaluate(()=>{
+                const s=JSON.parse(localStorage.ec5),g=s.decks.gisa;
+                if(g){
+                  s.decks["collection-reference"]={...g,id:"collection-reference",kind:"custom",name:"Ghoulcaller Gisa: The Endless Horde",opened:Date.now()+10000,created:Date.now()-10000,runs:g.runs||[]};
+                  s.pins=["collection-reference"];localStorage.ec5=JSON.stringify(s);
+                }
+              });
+              const capture=async name=>{
+                await p.evaluate(async()=>{await document.fonts.ready; await Promise.all([...document.querySelectorAll("img")].filter(i=>i.getBoundingClientRect().top<innerHeight+300).map(i=>i.decode().catch(()=>{})));});
+                await p.screenshot({path:process.env.OUT+"/"+name+".png",scale:"css",animations:"disabled"});
+              };
+              await p.goto(host.base+"?reference#/home");await p.locator(".home-page").waitFor();await capture("home-top");
+              const featured=p.locator(".home-resume-tile").first();if(await featured.count()){await featured.scrollIntoViewIfNeeded();await capture("home-deck");}
+              await p.goto(host.base+"#/decks");await p.locator("#dlist .dtile").first().waitFor();await capture("library-top");
+              await p.locator("#dlist .dtile").first().scrollIntoViewIfNeeded();await capture("library-deck");
+              if(await p.getByRole("button",{name:"List view",exact:true}).count()){await p.getByRole("button",{name:"List view",exact:true}).click();await capture("library-list");}
+              console.log("Reference captures rendered");
+            }finally{await browser.close();await host.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+          CHROME=$(command -v google-chrome) OUT="$RUNNER_TEMP/reference" node tests/reference-home-library-qa.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.label }}
+          path: ${{ runner.temp }}/reference
+  responsive:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - engine: chromium
+            width: 390
+          - engine: chromium
+            width: 320
+          - engine: chromium
+            width: 1024
+          - engine: webkit
+            width: 390
+          - engine: webkit
+            width: 820
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 52e79c53b63b0ce917282102011a2a9608541e66
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          if [ "${{ matrix.engine }}" = "webkit" ]; then npx playwright install --with-deps webkit; fi
+      - name: Phone and responsive visual/functional regressions
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+          EVERCRAFT_QA_WIDTH: ${{ matrix.width }}
+          EVERCRAFT_NAV_INSTALLED: '1'
+        run: |
+          mkdir -p "$RUNNER_TEMP/geometry"
+          if [ "$EVERCRAFT_QA_ENGINE" = "chromium" ]; then export EVERCRAFT_QA_CHROMIUM=$(command -v google-chrome); fi
+          node scripts/update-shell-integrity.cjs
+          git diff --exit-code
+          EVERCRAFT_HOME_RESPONSIVE_SCREEN="$RUNNER_TEMP/geometry/home.png" node tests/home-responsive.browser.cjs
+          EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN="$RUNNER_TEMP/geometry/library" node tests/library-responsive.browser.cjs
+          if [ "$EVERCRAFT_QA_WIDTH" = "390" ]; then node tests/deck-library-entry.browser.cjs; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: geometry-${{ matrix.engine }}-${{ matrix.width }}
+          path: ${{ runner.temp }}/geometry
