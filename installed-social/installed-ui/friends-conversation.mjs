@@ -896,7 +896,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     if(!installedGroupDmReleased||typeof broker.groupAction!=='function')return;
     const started=request;
     const [self,people,pane,transport]=await Promise.all([
-      query('profile'),readOverview('friends'),import('./group-conversation.mjs'),import('./group-dm-transport.mjs?v=groups6')
+      query('profile'),readOverview('friends'),import('./group-conversation.mjs?v=presence-checked1'),import('./group-dm-transport.mjs?v=groups6')
     ]);
     started.signal.throwIfAborted();
     if(self?.relationship!=='self'||typeof self.id!=='string'||!Array.isArray(people))throw Object.assign(Error('No verified account'),{status:401});
@@ -911,6 +911,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     pane.mountGroupDmPane(groupRoot,{
       back:exitButton,reactionRequest:broker.action,
       enabled:true,create,heading:title,viewer:self.id,friendChoices,signal:started.signal,feed:accountFeed(),
+      mountPresence:installedPresenceReleased?showStatus:null,
       api:transport.groupDmTransport({enabled:true,action:broker.groupAction}),
       // Shared group wallpaper rides the same release flag as 1:1 shared wallpaper and only exists when the
       // verified broker exposes the bounded wallpaper request (which accepts group paths only with group DMs on).
