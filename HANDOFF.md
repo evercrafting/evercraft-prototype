@@ -1,8 +1,7 @@
-## Status Indicators presentation polish (candidate; existing released functionality retained)
+## Status Indicators presentation polish — #676 released; edge-cache pin follow-up
 
-- Based on the enabled #642 release. One compact, font-independent geometry for Online, Idle, Do Not Disturb and Invisible; transparent 44px owner target with a thin matched separator, avatar-anchored peer badges and aligned menu options.
-- Reopen from the current session's confirmed explicit preference without a loading flash; require the unchanged fresh server read and confirmed write/readback. Clear cached display when availability is lost; retain checked peer projection withdrawal, authentication and all persistence/synchronization logic. Name-only roster stays inline; unavailable/unpermitted peers remain unmarked (never expose Invisible).
-- Work branch `work/status-indicator-polish`; local 20 focused control, lifecycle, shell-integrity and worker-security checks PASS. Extend the existing enabled synthetic Chromium/WebKit acceptance to cover geometry, delayed read, automatic Idle vs saved Online, failed read and peer avatar placement. Exact hosted mobile and rollback checks and protected Pages/live readback remain pending; no backend or service changes.
+- Exact release `93d36372b706a6719fdc3d731319615aff5d9213` passed 69 local suites, protected gate 50589450043, both exact synthetic mobile engines and immutable artifact rollback 50589431345, official live readback 50589609618, and 10/10 cache-busted public checks. Existing #642 persistence/transport/privacy remain unchanged; peers with no checked visibility remain unmarked.
+- Final normal-path readback reproduced one stale branded edge response: the new CSS URL returned the prior stylesheet (`cf-cache-status: HIT`, old digest), while a fresh URL and the legacy origin returned exact released bytes. Publish only a fresh stylesheet cache key and matching shell/worker version/integrity pins. CSS, JS, backend, application behavior and data remain byte-identical to #676. Recheck both exact normal-path public asset URLs after protected release. No infrastructure change or cache deletion.
 
 ## Status Indicators — protected frontend release preparation (not published)
 
