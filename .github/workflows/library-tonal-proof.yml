@@ -1,4 +1,4 @@
-name: Exact utility release regression and corrected baseline motion
+name: Exact utility regression on protected artwork and installed index adoption
 on:
   push:
     branches: [qa/visual-consistency-library]
@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 3c1f1f914b02a297666a8d1780a0f77465ed1f41
+          ref: a4bfacd55bb238b7198fcd923d028e3c7dde8264
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -35,10 +35,10 @@ jobs:
       - name: Exact candidate and shell integrity
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "3c1f1f914b02a297666a8d1780a0f77465ed1f41"
-          test "$(git rev-parse HEAD^{tree})" = "55b7005a36c3942ce942fef1603b773d137652f5"
+          test "$(git rev-parse HEAD)" = "a4bfacd55bb238b7198fcd923d028e3c7dde8264"
+          test "$(git rev-parse HEAD^{tree})" = "0086f44079d903595cb4385a5dd356e2997c9dc5"
           node scripts/update-shell-integrity.cjs --check
-          node --test tests/legacy-design-ratchet.test.cjs tests/shell-assets.test.cjs
+          node --test tests/legacy-design-ratchet.test.cjs tests/shell-assets.test.cjs tests/installed-shell-index-integrity.test.cjs
       - name: Actual utility, new deck creation and Decklist sheet gesture checks
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
