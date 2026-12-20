@@ -2,7 +2,7 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("nod
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit", baseline=process.env.EC_PRINT_TILE_BASELINE;
-const b=require("../feed5.json"), globals={window:{}};
+const feed=require("../feed5.json"), globals={window:{}};
 vm.runInNewContext(fs.readFileSync("data5.js","utf8"),globals);
 const slugs=["ojer-taq-deepest-foundation-temple-of-civilization","sol-ring","gandalf-the-white","arcane-signet","sol-ring","gandalf-the-white","arcane-signet"];
 const rows=slugs.map((slug,i)=>{
@@ -34,7 +34,7 @@ function quote(r){
      const req=r.request(),u=new URL(req.url()),origin=new URL(host.base);
      if(u.origin===origin.origin&&u.pathname.startsWith(origin.pathname)){
        if(!["GET","HEAD"].includes(req.method()))return r.abort();
-       if(u.pathname===new URL("feed5.json",host.base).pathname)return r.fulfill({json:{...b,prints:rows.map(r=>r.line)}});
+       if(u.pathname===new URL("feed5.json",host.base).pathname)return r.fulfill({json:{...feed,prints:rows.map(r=>r.line)}});
        return r.continue();
      }
      // A synthetic Scryfall collection lookup is fulfilled locally below;
