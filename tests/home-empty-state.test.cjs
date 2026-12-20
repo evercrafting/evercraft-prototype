@@ -30,9 +30,15 @@ test('fresh guest or signed-in zero-deck Home uses the same accessible first-use
     assert.doesNotMatch(markup,/class="btn pri"/);
   }
 });
-test('a real saved deck suppresses first-use Home without changing library or new-card controls',()=>{
+test('a real saved deck suppresses first-use Home, keeps compact deck actions and existing browse routes',()=>{
   const markup=home({kept:{id:'kept',kind:'local'}},'QA User');
-  assert.doesNotMatch(markup,/home-onboarding|data-a="(?:newdeck|import)"/);
+  assert.doesNotMatch(markup,/home-onboarding|Start your first deck|class="ec-empty-action"/);
+  assert.match(markup,/class="home-workspace-actions" role="group" aria-label="Deck actions"/);
+  for(const action of ['newdeck','import']){
+    assert.equal((markup.match(new RegExp('data-a="'+action+'"','g'))||[]).length,1);
+  }
+  assert.match(markup,/>New Deck<\/span>/);
+  assert.match(markup,/>Import Deck<\/span>/);
   assert.match(markup,/href="#\/decks">All decks/);
   assert.match(markup,/id="home-new-cards"/);
 });
