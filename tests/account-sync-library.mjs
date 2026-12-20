@@ -115,3 +115,32 @@ test('strict codec rejects wrong-deck children and nested credentials before dur
   const faulty=f.createLibrary({reader:{...f.reader,listPage:async()=>({subject:B,generation:1,decks:[summary()],next:null})}});
   await assert.rejects(faulty.refreshPage());assert.equal(await f.storage.read(A,D),null);
 });
+
+test('remote tombstone removes a clean cached deck, never another account, and cannot be resurrected',async()=>{
+  const f=fixture();const tombstone={deck_id:D,revision:rev(9),deleted_at:ts};
+  const reader={...f.reader,listDeleted:async()=>({subject:A,generation:1,tombstones:[tombstone],next:null})};
+  const a=f.createLibrary({reader});await a.refreshDeck(D);
+  assert.deepEqual(await a.refreshDeletedPage(),{subject:A,generation:1,next:null,count:1});
+  const deleted=await a.getCached(D);assert.equal(deleted.state,'deleted');assert.equal(deleted.revision,rev(9));assert.equal(deleted.content,null);
+  f.setRemote(snap('older still listed'));await a.refreshPage();assert.equal((await a.refreshDeck(D)).state,'deleted');
+  await assert.rejects(f.createQueue().enqueue(D,rev(9),intent('resurrect')));
+  f.setScope({subject:B,generation:2});await assert.rejects(a.refreshDeletedPage());
+  assert.deepEqual((await a.listCached()).decks,[]);
+});
+test('remote tombstone conflicts with pending save and preserves both edits; explicit pending delete awaits actual receipt',async()=>{
+  const tombstone={deck_id:D,revision:rev(9),deleted_at:ts};
+  const f=fixture(),a=f.createLibrary({reader:{...f.reader,listDeleted:async()=>({subject:A,generation:1,tombstones:[tombstone],next:null})}});
+  await a.refreshDeck(D);const q=f.createQueue();await q.enqueue(D,rev(1),intent('first'));await q.enqueue(D,rev(1),intent('latest'));
+  await a.refreshDeletedPage();
+  const row=await f.storage.read(A,D);
+  assert.equal(row.pending.intent.snapshot.name,'first');assert.equal(row.next.snapshot.name,'latest');
+  assert.equal(row.conflict.revision,rev(9));assert.equal(row.revision,rev(1));
+  assert.equal((await a.getCached(D)).content.name,'latest');
+  assert.equal((await q.flush(D)).state,'conflict');assert.equal(f.sendCalls.length,0);
+  const g=fixture(),b=g.createLibrary({reader:{...g.reader,listDeleted:async()=>({subject:A,generation:1,tombstones:[tombstone],next:null})}});
+  await b.refreshDeck(D);const deleteQueue=g.createQueue();await deleteQueue.enqueue(D,rev(1),{kind:'delete'});
+  await b.refreshDeletedPage();assert.equal((await b.getCached(D)).state,'delete-pending');
+  g.setReceipt({revision:rev(8)});assert.equal((await deleteQueue.flush(D)).state,'queued');
+  assert.ok((await g.storage.read(A,D)).pending);
+  g.setReceipt({revision:rev(9)});assert.equal((await deleteQueue.flush(D)).state,'synced');assert.equal((await b.getCached(D)).state,'deleted');
+});

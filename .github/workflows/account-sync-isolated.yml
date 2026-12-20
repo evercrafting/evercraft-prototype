@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   isolated-library:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -30,7 +30,7 @@ jobs:
           node --test tests/account-sync-canonical-codec.mjs tests/account-sync-outbox.mjs tests/account-sync-verified-transport.mjs tests/account-sync-verified-reader.mjs tests/account-sync-library.mjs
       - name: Install existing pinned Playwright version for isolated browsers
         run: |
-          npm install --prefix "$RUNNER_TEMP/account-sync-browser" --no-audit --no-fund --ignore-scripts playwright@1.56.1
+          npm install --prefix "$RUNNER_TEMP/account-sync-browser" --no-audit --no-fund --ignore-scripts playwright@1.65.1
           node "$RUNNER_TEMP/account-sync-browser/node_modules/playwright/cli.js" install --with-deps chromium webkit
       - name: Verify persistent IndexedDB in Chromium and WebKit
         run: |

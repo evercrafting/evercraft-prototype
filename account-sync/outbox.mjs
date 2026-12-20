@@ -154,6 +154,7 @@ export function createAccountOutbox({storage,currentSession,send,newId=()=>crypt
       fence(s);
       // Another tab may have already acknowledged this exact request.
       if (current?.pending?.id!==pending.id || current.conflict) return current;
+      if (current.remoteTombstone && pending.intent.kind==='delete' && receipt.revision!==current.remoteTombstone.revision) return current;
       if (receipt.status==='conflict') {
         // Preserve both pending and newer draft; never auto-resurrect a
         // deleted deck or replace a newer remote revision.

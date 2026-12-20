@@ -8,6 +8,30 @@ const exact=(v,keys)=>!!v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v
 const date=x=>typeof x==='string'&&Number.isFinite(Date.parse(x));
 const same=(a,b)=>!!a&&!!b&&a.subject===b.subject&&a.generation===b.generation;
 const unavailable=()=>Error('Verified account deck data unavailable');
+const revision=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x);
+function utcKey(value){
+  const m=typeof value==='string'&&/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d{1,6}))?(?:Z|\+00:00)$/.exec(value);
+  if(!m||!date(value)||new Date(value).toISOString().slice(0,19)!==m[1])return null;
+  return m[1]+'.'+(m[2]??'').padEnd(6,'0');
+}
+const before=(r,at,rev)=>utcKey(r.captured_at)<utcKey(at)||utcKey(r.captured_at)===utcKey(at)&&r.revision<rev;
+export function validTombstonePage(page,after=null){
+  return exact(page,['tombstones','next'])&&Array.isArray(page.tombstones)&&page.tombstones.length<=50&&
+    page.tombstones.every((r,i)=>exact(r,['deck_id','revision','deleted_at'])&&uuid(r.deck_id)&&revision(r.revision)&&utcKey(r.deleted_at)&&
+      (after===null||r.deck_id>after)&&(!i||r.deck_id>page.tombstones[i-1].deck_id))&&
+    (page.next===null||page.tombstones.length===50&&page.next===page.tombstones.at(-1).deck_id);
+}
+function cursorValid(cursor){return exact(cursor,['beforeAt','beforeRevision'])&&utcKey(cursor.beforeAt)&&revision(cursor.beforeRevision);}
+function validHistoryPage(page,deckId,cursor){
+  return exact(page,['deckId','versions','next'])&&page.deckId===deckId&&Array.isArray(page.versions)&&page.versions.length<=50&&
+    page.versions.every((r,i)=>exact(r,['revision','captured_at','name'])&&revision(r.revision)&&utcKey(r.captured_at)&&
+      typeof r.name==='string'&&r.name.length<=300&&(!cursor||before(r,cursor.beforeAt,cursor.beforeRevision))&&
+      (!i||before(r,page.versions[i-1].captured_at,page.versions[i-1].revision)))&&
+    new Set(page.versions.map(r=>r.revision)).size===page.versions.length&&
+    (page.next===null||page.versions.length===50&&cursorValid(page.next)&&
+      page.next.beforeAt===page.versions.at(-1).captured_at&&page.next.beforeRevision===page.versions.at(-1).revision);
+}
+
 export function createVerifiedDeckReader({enabled=false,action,currentScope}){
   function capture(){
     const scope=currentScope();
@@ -50,5 +74,21 @@ export function createVerifiedDeckReader({enabled=false,action,currentScope}){
     // tombstones remain a separate explicit, revision-aware protocol.
     return {subject:scope.subject,generation:scope.generation,deckId,snapshot:structuredClone(snapshot)};
   }
-  return {listPage,readDeck};
+  async function listDeleted(after=null){
+    if(after!==null&&!uuid(after))throw unavailable();
+    const scope=capture();
+    const page=await request(scope,'accountDecks.deleted',after===null?{}:{after});
+    if(!validTombstonePage(page,after))throw unavailable();
+    fence(scope);
+    return {...scope,...structuredClone(page)};
+  }
+  async function listHistory(deckId,cursor=null){
+    if(!uuid(deckId)||cursor!==null&&!cursorValid(cursor))throw unavailable();
+    const scope=capture();
+    const page=await request(scope,'accountDecks.history',{deckId,...(cursor??{})});
+    if(!validHistoryPage(page,deckId,cursor))throw unavailable();
+    fence(scope);
+    return {...scope,...structuredClone(page)};
+  }
+  return {listPage,readDeck,listDeleted,listHistory};
 }

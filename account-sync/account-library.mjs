@@ -2,6 +2,7 @@
 // transaction. No schema reset, global localStorage export, guest adoption,
 // account credentials or automatic deletion on an incomplete read.
 import {contentFromAccountSnapshot,validateCanonicalContent} from './canonical-codec.mjs';
+import {validTombstonePage} from './verified-reader.mjs';
 const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(x);
 const exact=(x,keys)=>!!x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
 const validDate=x=>typeof x==='string'&&Number.isFinite(Date.parse(x));
@@ -121,5 +122,30 @@ export function createAccountLibrary({enabled=false,storage,reader,currentScope,
     });
     fence(s);return {subject:s.subject,generation:s.generation,deckId,...view(committed)};
   }
-  return {getCached,listCached,refreshPage,refreshDeck};
+  async function refreshDeletedPage(after=null){
+    const s=capture();if(after!==null)key(after);
+    const result=await reader.listDeleted(after);receipt(s,result);
+    const page={tombstones:result.tombstones,next:result.next};
+    if(!validTombstonePage(page,after))throw failure();
+    for(const tombstone of page.tombstones){
+      const id=tombstone.deck_id;fence(s);
+      await storage.change(s.subject,id,old=>{
+        fence(s);assertRow(old,s,id);
+        const row=old??scopeRow(s.subject,id);
+        if(row.remoteTombstone&&row.remoteTombstone.revision!==tombstone.revision||
+          row.lastApplied?.intent?.kind==='delete'&&row.lastApplied.revision!==tombstone.revision)throw failure();
+        row.remoteKnown=true;row.remoteTombstone=clone(tombstone);row.readTicket=null;
+        if(row.pending){
+          // An explicit delete is already queued and must still obtain its
+          // real receipt. Other pending edits conflict with the tombstone;
+          // retain both the old local edit and newer draft for recovery.
+          if(row.pending.intent.kind!=='delete')row.conflict={revision:tombstone.revision};
+        }else if(!row.conflict)row.revision=tombstone.revision;
+        return row;
+      });
+    }
+    fence(s);
+    return {...s,next:page.next,count:page.tombstones.length};
+  }
+  return {getCached,listCached,refreshPage,refreshDeck,refreshDeletedPage};
 }

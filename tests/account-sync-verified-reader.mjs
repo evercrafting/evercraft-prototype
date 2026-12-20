@@ -44,3 +44,19 @@ test('strict pagination, chronological fields and exact full snapshot',async()=>
     {...snapshot,cards:[{name:'bad'}]},{...snapshot,deck:{...snapshot.deck,created_at:'invalid'}}])await assert.rejects(setup(bad).reader.readDeck(deck));
   assert.deepEqual(await setup(null).reader.readDeck(deck),{...scope,deckId:deck,snapshot:null});
 });
+
+test('only verified explicit tombstones enter deletion protocol; history is exact, paged, owner and deck fenced',async()=>{
+  const tombstone={deck_id:deck,revision:'b'.repeat(64),deleted_at:'2026-12-20T08:00:00.123456Z'};
+  const a=setup({tombstones:[tombstone],next:null});
+  assert.deepEqual(await a.reader.listDeleted(),{...scope,tombstones:[tombstone],next:null});
+  assert.deepEqual(a.calls,[['accountDecks.deleted',{}]]);
+  await assert.rejects(setup({tombstones:[{...tombstone,owner_id:subject}],next:null}).reader.listDeleted());
+  const history=[{revision:'a'.repeat(64),captured_at:'2026-12-20T08:00:00.123456Z',name:'first'},{revision:'b'.repeat(64),captured_at:'2026-12-20T08:00:00.123455Z',name:'prior'}];
+  const cursor={beforeAt:'2026-12-20T08:00:00.123457Z',beforeRevision:'c'.repeat(64)};
+  const b=setup({deckId:deck,versions:history,next:null});
+  assert.deepEqual(await b.reader.listHistory(deck,cursor),{...scope,deckId:deck,versions:history,next:null});
+  assert.deepEqual(b.calls,[['accountDecks.history',{deckId:deck,...cursor}]]);
+  await assert.rejects(setup({deckId:id(9),versions:history,next:null}).reader.listHistory(deck));
+  await assert.rejects(setup({deckId:deck,versions:[history[1],history[0]],next:null}).reader.listHistory(deck));
+  await assert.rejects(setup({deckId:deck,versions:[{...history[0],snapshot:{notes:'secret'}}],next:null}).reader.listHistory(deck));
+});

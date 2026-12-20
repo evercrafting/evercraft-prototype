@@ -1,3 +1,7 @@
+## Account synchronization — recovery history and confirmed deletes (candidate)
+
+- Verified owner-only history and tombstone read receipts; exact timestamp cursor preserves microseconds. Device reconciles only explicit confirmed deletion records, retains conflicting pending edits, and never resurrects a deleted ID. 35/35 local Node tests pass. First isolated browser CI passed all 32 predecessor unit cases but failed before launch because older Playwright does not support the newly selected Ubuntu 26.04 runner. Pin supported Ubuntu 24.04 and existing current Playwright version; rerun exact candidate. No browser pass claimed yet. No production activation or shell import.
+
 ## Account synchronization — durable account library (candidate)
 
 - Existing per-account IndexedDB outbox also holds the verified cached canonical library within the same per-deck transaction; no schema reset, second mutable library, or guest storage changes. The last accepted intent remains readable after an acknowledgement if the network drops. Scoped read tickets reject late reads across tabs and never rebase queued/conflicted edits; missing/partial responses do not delete cached decks. Full canonical validation runs before persistence.
