@@ -6945,6 +6945,6 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
   /* Match the masthead's two-column geometry: search/rail share their left
      axis; discovery navigation and deck/layout tools share the right axis. */
   .directory-archive .archive-browse-controls:not(.discovery-landing-controls){
-    grid-template-columns:minmax(0,1fr) minmax(220px,32%);gap:20px
+    grid-template-columns:minmax(0,1fr) minmax(220px,32%);gap:10px
   }
 }
