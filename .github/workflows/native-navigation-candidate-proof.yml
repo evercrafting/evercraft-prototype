@@ -16,12 +16,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 2fb6b0e34ef3f745f34684e2d0af4d1d76be1946
+          ref: e443c60d5d0fa197136cc65c635af49bb848cd4c
           path: candidate
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 80d10a8889e7d1e9cb1aae111c8961088c307f87
+          ref: 93d36372b706a6719fdc3d731319615aff5d9213
           path: baseline
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -30,9 +30,9 @@ jobs:
       - name: Verify exact candidate and baseline trees
         run: |
           set -euo pipefail
-          test "$(git -C candidate rev-parse HEAD)" = "2fb6b0e34ef3f745f34684e2d0af4d1d76be1946"
-          test "$(git -C candidate rev-parse HEAD^{tree})" = "97aecc50be5035777faaa94defc2e24cb1028423"
-          test "$(git -C baseline rev-parse HEAD^{tree})" = "3820d76efd787a6724bb1a7fe23129407e2b8d76"
+          test "$(git -C candidate rev-parse HEAD)" = "e443c60d5d0fa197136cc65c635af49bb848cd4c"
+          test "$(git -C candidate rev-parse HEAD^{tree})" = "e42b0c3d0772a3c74afa803c2524e134676d590a"
+          test "$(git -C baseline rev-parse HEAD^{tree})" = "08a12311306cd40f63397fefc3bda6d31339790f"
           test -z "$(git -C candidate status --porcelain)"
           (cd candidate && node scripts/update-shell-integrity.cjs --check && node --test tests/deck-library-navigation.test.cjs)
       - name: Install pinned browser

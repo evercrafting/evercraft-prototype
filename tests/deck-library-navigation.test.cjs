@@ -38,3 +38,22 @@ test("identity change clears retained private query and window, including mounte
  assert.equal(f.run("wt.q"),"");assert.equal(f.run("wt.limit"),24);assert.equal(f.field.value,"");assert.equal(f.rendered(),1);
  assert.match(source,/evercraft:account-changed[^\n]*\n\s*syncDeckLibraryIdentity\(/);
 });
+
+test("a Library arrival guard corrects delayed native replay but yields to the next input",()=>{
+ const from=source.indexOf("function guardLibraryRouteReturn(");
+ const to=source.indexOf("function restoreRouteOffset(",from);
+ assert(from>=0&&to>from);
+ const screen=new EventTarget(),doc=new EventTarget(),loc={hash:"#/decks"},M={base:"decks"};
+ Object.assign(screen,{isConnected:true,scrollTop:2200,scrollHeight:10000,clientHeight:844,
+  scrollTo:({top})=>screen.scrollTop=top});
+ doc.querySelector=()=>null;
+ let deadline,frame;
+ const ctx=vm.createContext({AbortController,document:doc,location:loc,M,
+  setTimeout:fn=>(deadline=fn,1),clearTimeout:()=>{},requestAnimationFrame:fn=>(frame=fn,1)});
+ vm.runInContext(source.slice(from,to),ctx);
+ ctx.guardLibraryRouteReturn(screen,2200,loc.hash);
+ screen.scrollTop=1588;screen.dispatchEvent(new Event("scroll"));assert.equal(screen.scrollTop,2200);
+ doc.dispatchEvent(new Event("pointerdown"));screen.scrollTop=1600;screen.dispatchEvent(new Event("scroll"));frame();
+ assert.equal(screen.scrollTop,1600,"actual user interaction ends the return guard");
+ deadline();
+});
