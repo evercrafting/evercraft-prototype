@@ -1,3 +1,9 @@
+## 2026-12-20 13:49 UTC — #185 real classic scoped Decklist editor (draft only)
+
+- Existing prototype #688 branch `work/account-sync-device-outbox`, parent `623636ac44bd66395e45bf5785d9bc9cd67ebe03`; mirror #186 remains `a520021e6b14c3700dbe256f5d27de827105123c`. Previous exact candidate passed actual Chromium/WebKit Library mount and 79 Node tests (50627430194).
+- Real mounted Library opens an account-scoped Decklist with edit handle; existing card add/remove/quantity/printing/commander actions, undo and save are bounded by scope/dirty-route guards. Canonical rebase preserves non-editor data and partial printing identity; pending acknowledgement only after durable outbox write; conflict/quota leave draft available; account withdrawal clears rendered data/draft. Ordinary legacy bootstrap remains unactivated. Unsupported account writers remain fail-closed.
+- Local syntax and combined 80/80 Node tests PASS. Expanded actual Chromium/WebKit editor acceptance (quota abort, retry, CAS, private history, account switch) awaits exact remote CI. No production migration, activation, release or user data. Next: exact browser evidence, then remaining account writers/lifecycle/preferences/consent and isolated verified authenticated transport/recovery, linked OAuth and native/hosted live acceptance through protected release. Manual #301 separate. Preserve exact release/rollback and privacy safeguards.
+
 ## 2026-12-20 12:50 UTC — Account Sync #185 classic Library integration (draft only)
 
 - Existing work/account-sync-device-outbox / #688, parent e80e85f742a83f0b5f825252a4903552221c4dc6; mirror #186 unchanged at a520021e6b14c3700dbe256f5d27de827105123c. Continued coordinated account-specific storage lane, not manual restore #301 or Library redesign #129.

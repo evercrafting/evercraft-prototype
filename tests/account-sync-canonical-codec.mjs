@@ -84,3 +84,16 @@ test('unsupported covers and excessively sized data fail rather than drop privat
   const y=snapshot();y.deck.notes='x'.repeat(2*1024*1024);
   assert.throws(()=>contentFromAccountSnapshot(y,deckId),/transfer size/);
 });
+test('quantity-only edit retains verified legacy partial printing metadata rather than filling canonical nulls',()=>{
+  const orig=snapshot();
+  orig.cards[1].printing_id=null;
+  const {deck}=projectAccountDeck(orig,deckId,slug);
+  assert.equal(deck.pr['sol-ring'].id,null);
+  deck.cards['sol-ring']=2;
+  const result=contentFromNativeDeck({deckId,deck,priorSnapshot:orig,resolveCard:catalog});
+  assert.deepEqual(result.cards.find(c=>c.name==='Sol Ring'),{...orig.cards[1],qty:2});
+  // A deliberate different selection still records the exact selected UUID.
+  deck.pr['sol-ring'].id=printingC;
+  const changed=contentFromNativeDeck({deckId,deck,priorSnapshot:orig,resolveCard:catalog});
+  assert.equal(changed.cards.find(c=>c.name==='Sol Ring').printing_id,printingC);
+});

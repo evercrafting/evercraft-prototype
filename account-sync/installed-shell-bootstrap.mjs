@@ -15,7 +15,11 @@ export async function connectInstalledAccountSync({enabled=false,account,client,
   const check=()=>{if(!closed)mount?.check();};
   const refresh=()=>{if(!closed&&mount?.check())void mount.refresh();};
   const catalog=createNativeCatalog(ports);
-  const view=ports.createView(()=>mount?.check()===true);
+  const view=ports.createView(()=>mount?.check()===true,{
+    beginEdit:id=>mount.beginEdit(id),
+    save:(...args)=>mount.save(...args),
+    refresh:()=>mount.refresh()
+  });
   const listeners=[
     [window,'evercraft:account-changed',refresh],
     [window,'storage',check],

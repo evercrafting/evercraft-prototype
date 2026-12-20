@@ -153,7 +153,13 @@ export function contentFromNativeDeck({deckId,deck,priorSnapshot=null,priorConte
     seen.add(verified.name);nameBySlug.set(s,verified.name);
     const old=existing.get(verified.name);
     // No explicit printing selection means retain canonical exact printing.
-    const printing=chosen!==null||!old?verified:{
+    // The projection may expose a legacy partial selection. Verify it,
+    // but a quantity/commander edit must not synthesize a printing UUID or
+    // fill null coordinates that the hosted canonical row never selected.
+    const unchangedSelection=old&&chosen!==null&&
+      (chosen.id??null)===old.printing_id&&(chosen.set??null)===old.set_code&&
+      (chosen.cn??chosen.collector_number??null)===old.collector_number&&chosen.finish===old.finish;
+    const printing=!old||chosen!==null&&!unchangedSelection?verified:{
       printingId:old.printing_id,setCode:old.set_code,collectorNumber:old.collector_number,finish:old.finish
     };
     if(chosen!==null){

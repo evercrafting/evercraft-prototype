@@ -7,6 +7,14 @@ const {chromium,webkit}=require('playwright');
 const origin='http://localhost:4173',root=path.resolve(__dirname,'..');
 const A='00000000-0000-4000-8000-000000000001',B='00000000-0000-4000-8000-000000000002',D='00000000-0000-4000-8000-000000000003';
 const ts='2026-12-20T09:00:00Z';
+const printId=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const names=['Gandalf the White','Sol Ring','Mana Vault'];
+const printings=names.map((name,index)=>({id:printId(10+index),oracle_id:printId(20+index),name,
+  set:'tst',set_name:'Synthetic test printing',collector_number:String(index+1),lang:'en',layout:'normal',
+  type_line:index===0?'Legendary Creature — Avatar Wizard':'Artifact',cmc:index===0?5:1,mana_cost:index===0?'{3}{W}{W}':'{1}',color_identity:index===0?['W']:[],
+  oracle_text:'',keywords:[],finishes:['nonfoil','foil'],legalities:{commander:'legal'},prices:{},image_uris:{},artist:'Fixture',released_at:'2026-01-01'}));
+const card=(name,index,board='main')=>({deck_id:D,board,name,qty:1,commander:index===0,printing_id:printId(10+index),
+  finish:'foil',set_code:'tst',collector_number:String(index+1),tags:['keep'],role_add:['ramp'],role_remove:[],marks:[]});
 const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.jpg':'image/jpeg','.woff2':'font/woff2','.webmanifest':'application/manifest+json'};
 (async()=>{
   const engine=process.env.BROWSER==='webkit'?webkit:chromium;
@@ -15,6 +23,10 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     const ctx=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});
     await ctx.route('**/*',async route=>{
       const url=new URL(route.request().url());
+      if(url.origin==='https://api.scryfall.com'&&route.request().method()==='GET'){
+        const exact=printings.find(row=>url.pathname==='/cards/'+row.id);
+        if(exact)return route.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(exact)});
+      }
       if(url.origin!==origin||route.request().method()!=='GET')return route.abort();
       const file=path.resolve(root,'.'+(url.pathname==='/'?'/index.html':decodeURIComponent(url.pathname)));
       if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404,body:''});
@@ -40,7 +52,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
       if(!raw||!Object.keys(JSON.parse(raw).decks).length)throw Error('missing original library');
       return raw;
     });
-    await page.evaluate(async ({A,D,ts})=>{
+    await page.evaluate(async ({A,D,ts,cards})=>{
       const {connectInstalledAccountSync}=await import('/account-sync/installed-shell-bootstrap.mjs');
       const client={
         async action(name){
@@ -49,27 +61,85 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
           const deckName=scope.subject===A?'Private account cloud fixture':'Other account cloud fixture';
           const data=name==='accountDecks.deleted'?{tombstones:[],next:null}:
             name==='accountDecks.list'?{decks:[{id:D,name:deckName,updated_at:ts}],next:null}:
-            name==='accountDecks.read'?{deck:{id:D,name:deckName,created_at:ts,updated_at:ts,notes:'private',prefs:{},organization:{},account_sync_details:{},visibility:'private',discover:false,friends:false},cards:[],versions:[],revision:'a'.repeat(64)}:null;
+            name==='accountDecks.read'?{deck:{id:D,name:deckName,created_at:ts,updated_at:ts,notes:'private hosted note',prefs:{budget:50},organization:{folder:'fixture'},account_sync_details:{version:1,native:{notes:[{text:'private native note'}],runs:[{score:60}],tests:[{history:'inactive'}],pinned:true}},visibility:'private',discover:false,friends:false},cards,versions:[],revision:'a'.repeat(64)}:null;
           if(!data)throw Error('unexpected action '+name);
           return {subject:scope.subject,data};
         },
-        accountDeckSender:()=>async()=>{throw Error('read-only fixture attempted a write')}
+        accountDeckSender:()=>async()=>{throw Error('synthetic offline write: keep the durable queue')}
       };
       window.fixture=await connectInstalledAccountSync({enabled:true,account:EvercraftAccount,client,window});
       window.fixtureScope={subject:A,generation:1};
       window.dispatchEvent(new CustomEvent('evercraft:account-changed',{detail:{generation:1}}));
       await fixture.lifecycle.wake();
       await fixture.mount.refresh();
-    },{A,D,ts});
+    },{A,D,ts,cards:[...names.map((name,index)=>card(name,index)),card('Arcane Signet',3,'side')]});
     await page.getByRole('heading',{name:'Private account cloud fixture',exact:true}).waitFor({timeout:30000});
     assert.equal(await page.locator('.library-cover').count(),1);
     assert.equal(await page.getByRole('button',{name:'New Deck'}).isDisabled(),true);
     assert.equal(await page.evaluate(()=>window.__ec.persistSafe()),false);
     assert.equal(await page.evaluate(()=>localStorage.getItem('ec5')),guest);
-    // Unsupported direct deep links cannot enter a guest editor.
-    await page.evaluate(D=>location.hash='#/deck/'+D,D);
-    await page.waitForFunction(()=>document.querySelector('main.decks-screen')?.textContent.includes('Private account cloud fixture'));
-    assert.equal(await page.locator('.library-cover').count(),1);
+    // Unsupported deep links remain isolated; the actual Library tile
+    // enters the existing Decklist and captures an immutable scoped edit base.
+    await page.evaluate(D=>location.hash='#/analysis/'+D,D);
+    await page.waitForFunction(()=>location.hash==='#/decks');
+    await page.getByRole('link',{name:'Open Private account cloud fixture',exact:true}).click();
+    await page.locator('#listmain').waitFor({timeout:30000});
+    await page.locator('#listmain .decklist-title-text').waitFor();
+    assert.equal(await page.locator('#listmain .decklist-title-text').textContent(),'Private account cloud fixture');
+    assert.equal(await page.locator('#subtotal').textContent(),'3');
+    await page.getByRole('button',{name:'Card actions for Sol Ring',exact:true}).click();
+    await page.getByRole('button',{name:'Remove from deck',exact:true}).click();
+    await page.waitForFunction(()=>document.getElementById('ubn')?.textContent==='1 unsaved change');
+    assert.equal(await page.locator('#subtotal').textContent(),'2');
+    // A back/direct navigation cannot silently discard the unsaved draft.
+    await page.evaluate(()=>location.hash='#/decks');
+    await page.waitForFunction(()=>location.hash.startsWith('#/list/')&&document.querySelector('[data-account-library-message]')?.textContent.includes('Save or undo'));
+    assert.equal(await page.locator('#subtotal').textContent(),'2');
+    // Cause actual IDB transaction failure for the save (not a fake success).
+    await page.evaluate(()=>{
+      window.fixturePut=IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put=function(row,...rest){
+        if(this.name==='outbox'&&row?.pending?.intent?.kind==='save')throw new DOMException('Fixture quota','QuotaExceededError');
+        return fixturePut.call(this,row,...rest);
+      };
+    });
+    await page.locator('#ubsave').click();
+    await page.getByText('Couldn’t save to this device. Your draft is still here. Try Save again.',{exact:true}).waitFor();
+    assert.equal(await page.locator('#ubn').textContent(),'1 unsaved change');
+    assert.equal(await page.locator('#subtotal').textContent(),'2');
+    const before=await page.evaluate(D=>fixture.lifecycle.getCached(D),D);
+    assert.equal(before.content.cards.filter(x=>x.board==='main').length,3);
+    await page.evaluate(()=>{IDBObjectStore.prototype.put=fixturePut;delete window.fixturePut;});
+    // Retry succeeds LOCALLY while the synthetic broker is offline. The
+    // editor reloads from a durable scoped snapshot rather than guest ec5.
+    await page.locator('#ubsave').click();
+    await page.locator('#listmain').waitFor({timeout:30000});
+    await page.waitForFunction(()=>document.querySelector('[data-account-library-message]')?.textContent.includes('Saved on this device')&&document.getElementById('ub')?.hidden);
+    const saved=await page.evaluate(D=>fixture.lifecycle.getCached(D),D);
+    assert.equal(saved.state,'queued');
+    assert.deepEqual(saved.content.cards.filter(x=>x.board==='main').map(x=>x.name).sort(),['Gandalf the White','Mana Vault']);
+    assert.equal(saved.content.cards.find(x=>x.name==='Gandalf the White').finish,'foil');
+    assert.deepEqual(saved.content.cards.find(x=>x.board==='side'),card('Arcane Signet',3,'side'));
+    assert.deepEqual(saved.content.details.native.notes,[{text:'private native note'}]);
+    assert.deepEqual(saved.content.details.native.runs,[{score:60}]);
+    assert.deepEqual(saved.content.details.native.tests,[{history:'inactive'}]);
+    assert.equal(saved.content.notes,'private hosted note');
+    assert.deepEqual(saved.content.organization,{folder:'fixture'});
+    assert.equal(await page.evaluate(()=>localStorage.getItem('ec5')),guest);
+    // A different local writer advances the canonical content while the
+    // actual editor holds its old handle; save must fail CAS, not overwrite.
+    await page.getByRole('button',{name:'Card actions for Mana Vault',exact:true}).click();
+    await page.getByRole('button',{name:'Remove from deck',exact:true}).click();
+    await page.waitForFunction(()=>document.getElementById('ubn')?.textContent==='1 unsaved change');
+    await page.evaluate(async D=>{
+      const row=await fixture.lifecycle.getCached(D);
+      await fixture.lifecycle.save(D,row.revision,{...row.content,name:'Newer local account copy'},{expectedContent:row.content});
+    },D);
+    await page.locator('#ubsave').click();
+    await page.getByText('Deck changed elsewhere. Your draft is still here. Undo changes and reopen to review the latest copy.',{exact:true}).waitFor();
+    assert.equal(await page.locator('#ubn').textContent(),'1 unsaved change');
+    assert.equal(await page.locator('#subtotal').textContent(),'1');
+    assert.equal((await page.evaluate(D=>fixture.lifecycle.getCached(D),D)).content.name,'Newer local account copy');
     // Identity change synchronously withdraws the old DOM and storage writer.
     await page.evaluate(B=>{
       window.fixtureScope={subject:B,generation:2};
@@ -78,6 +148,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     await page.getByText('Account changed. Reopen EverCraft to continue.',{exact:true}).waitFor();
     assert.equal(await page.getByText('Private account cloud fixture',{exact:true}).count(),0);
     assert.equal(await page.getByText('Other account cloud fixture',{exact:true}).count(),0);
+    assert.equal(await page.locator('#listmain,.deck-card-actions,#dock #capin a').count(),0);
     assert.equal(await page.evaluate(()=>window.__ec.persistSafe()),false);
     assert.equal(await page.evaluate(()=>localStorage.getItem('ec5')),guest);
     // Neither reopening a route nor a late reconciliation reintroduces A/B.
@@ -86,6 +157,6 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.equal(await page.evaluate(()=>localStorage.getItem('ec5')),guest);
     await page.evaluate(()=>fixture.close());
     assert.deepEqual(errors,[]);
-    console.log(process.env.BROWSER+': real classic Library, sealed guest storage, unsupported route guard, account-switch withdrawal passed');
+    console.log(process.env.BROWSER+': real classic Library/Decklist, durable local save, quota retry, stale CAS, hidden data, sealed guest storage and account withdrawal passed');
   }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1});
