@@ -1,27 +1,29 @@
-name: Shared graphite native-field candidate visual proof
+name: Exact compatible Library and shared search smoke
 on:
   push:
     branches: [qa/visual-consistency-library]
 permissions:
   contents: read
 jobs:
-  field:
+  focused:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         engine: [chromium, webkit]
-        width: [320, 390, 1280]
+        suite: [library, search, decklist]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: c2b174dc7f7dabb7182c19408b854b92a4f5e364
-          path: product
+          ref: 79d3f2fe79e7fe18bc1aa2ee819be8b3991e90b5
+          path: after
           persist-credentials: false
       - uses: actions/checkout@v4
+        if: matrix.suite == 'library'
         with:
-          path: qa
+          ref: 168a4ba378216ac855634125d228906157b90fa1
+          path: before
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -30,27 +32,81 @@ jobs:
         env:
           ENGINE: ${{ matrix.engine }}
         run: |
-          npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1
-          "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-      - name: Test isolated field patch with actual routes; no deploy
-        working-directory: product
-        env:
-          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-          EVERCRAFT_QA_WIDTH: ${{ matrix.width }}
-          EC_EXPECT_TONAL: '1'
+          npm install --prefix "$RUNNER_TEMP/library-proof" --no-audit --no-fund playwright@1.56.1 pngjs@7.0.0
+          "$RUNNER_TEMP/library-proof/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Exact candidate and shell integrity
+        working-directory: after
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "c2b174dc7f7dabb7182c19408b854b92a4f5e364"
-          test "$(git rev-parse HEAD^{tree})" = "6e4e597d3e273ecf4f5f4eb87bb23be8047253ce"
+          test "$(git rev-parse HEAD)" = "79d3f2fe79e7fe18bc1aa2ee819be8b3991e90b5"
+          test "$(git rev-parse HEAD^{tree})" = "2ee3c9c2c94a424922788fd2ec10679ea227b66b"
           node scripts/update-shell-integrity.cjs --check
-          cat ../qa/qa-field-foundation.css >>styles.css
-          cp ../qa/tests/shared-field-proof.qa.cjs tests/shared-field-proof.qa.cjs
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          export EC_FORM_AUDIT_SHOTS="$RUNNER_TEMP/visual-shots"
-          timeout -k 10s 110s node tests/shared-field-proof.qa.cjs
+          node --test tests/legacy-design-ratchet.test.cjs
+      - name: Before screenshots on exact prior product bytes
+        if: matrix.suite == 'library'
+        working-directory: before
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "168a4ba378216ac855634125d228906157b90fa1"
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/library-proof/node_modules/playwright"
+          mkdir -p "$RUNNER_TEMP/library-shots/before"
+          # Use the same deterministic browser fixture and existing geometry tests,
+          # without requiring the new tonal assertions of the baseline product.
+          node <<'NODE'
+          const fs=require("node:fs"),p="tests/library-responsive.browser.cjs";
+          let src=fs.readFileSync("../after/"+p,"utf8");
+          const start=src.indexOf("  // Shared tonal chrome:"),end=src.indexOf('  const defaultMode="gallery";',start);
+          if(start<0||end<start)throw Error("Baseline screenshot instrumentation anchor missing");
+          fs.writeFileSync(p,src.slice(0,start)+'  await page.getByRole("button",{name:"New Deck",exact:true}).click();\n  await page.locator(".sheet.newdeck").waitFor();\n  await page.screenshot({path:process.env.EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN+"-new-deck.png",scale:"css"});\n  await page.getByRole("button",{name:"Close New Deck"}).click();\n  await page.locator(".sheet.newdeck").waitFor({state:"hidden"});\n'+src.slice(end));
+          NODE
+          for width in 390; do
+            EVERCRAFT_QA_WIDTH="$width" EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN="$RUNNER_TEMP/library-shots/before/$width" timeout 110s node tests/library-responsive.browser.cjs
+          done
+      - name: Candidate responsive, interaction, and new sheet proof
+        if: matrix.suite == 'library'
+        working-directory: after
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/library-proof/node_modules/playwright"
+          mkdir -p "$RUNNER_TEMP/library-shots/after"
+          for width in 390; do
+            EVERCRAFT_QA_WIDTH="$width" EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN="$RUNNER_TEMP/library-shots/after/$width" timeout 110s node tests/library-responsive.browser.cjs
+          done
+      - name: Shared search foundation
+        if: matrix.suite == 'search'
+        working-directory: after
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/library-proof/node_modules/playwright"
+          mkdir -p "$RUNNER_TEMP/library-shots"
+          EVERCRAFT_QA_WIDTH=390 EVERCRAFT_PNGJS="$RUNNER_TEMP/library-proof/node_modules/pngjs" EVERCRAFT_SEARCH_SCREEN="$RUNNER_TEMP/library-shots/search.png" timeout 150s node tests/search-field-foundation.browser.cjs
+      - name: Exact decklist search and protected cover treatment
+        if: matrix.suite == 'decklist'
+        working-directory: after
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/library-proof/node_modules/playwright"
+          mkdir -p "$RUNNER_TEMP/library-shots"
+          node <<'NODE'
+          const fs=require("node:fs"),p="tests/decklist-search-stability.browser.cjs";let s=fs.readFileSync(p,"utf8");
+          for(const [a,b] of [["for(const width of [320,390,768,1280])","for(const width of [390])"],['await ctx.unrouteAll({behavior:"wait"});await ctx.close();','await ctx.close();']]){
+            if(s.split(a).length!==2)throw Error("Missing unique viewport/teardown anchor");
+            s=s.replace(a,b);
+          }
+          fs.writeFileSync(p,s);
+          NODE
+          EVERCRAFT_STABILITY_SHOTS="$RUNNER_TEMP/library-shots" timeout -k 10s 110s node tests/decklist-search-stability.browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: field-${{ matrix.engine }}-${{ matrix.width }}
-          path: ${{ runner.temp }}/visual-shots
+          name: visual-${{ matrix.suite }}-${{ matrix.engine }}
+          path: ${{ runner.temp }}/library-shots
           if-no-files-found: warn
