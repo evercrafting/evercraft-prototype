@@ -3646,6 +3646,7 @@ const commanderArtworkCoverageFields=["eligiblePrintings","uniqueIllustrations",
 const commanderArtworkAssetFields=["oracleId","face","illustrationId","url","artist","credit","sha256"];
 const commanderArtworkObject=x=>!!x&&typeof x==="object"&&!Array.isArray(x)&&Object.getPrototypeOf(x)===Object.prototype;
 function commanderArtworkAssetKey(oracle,illustration){return oracle+":front:"+illustration}
+function commanderArtworkExactTreatmentKey(oracle,illustration,printing){return commanderArtworkAssetKey(oracle,illustration)+":print:"+printing}
 function commanderArtworkRendition(source){
   if(typeof source!=="string")return null;
   const m=source.match(/^https:\/\/cards\.scryfall\.io\/(?:art_crop|art)\/front\/([a-f0-9])\/([a-f0-9])\/([a-f0-9-]{36})\.(?:jpg|webp)$/);
@@ -3673,11 +3674,15 @@ function validateCommanderArtworkRegistry(raw){
       typeof row.commanderSlug!=="string"||!/^[a-z0-9-]{1,160}$/.test(row.commanderSlug))return null;
     const sourceSet=commanderArtworkSetCode(row.printing?.split?.("/")[0]);
     if(!sourceSet||heldSets.has(sourceSet))return null;
-    const key=commanderArtworkAssetKey(row.oracleId,row.illustrationId);
+    const exactOnly=row.exactTreatment==="firstplacefoil";
+    if(row.exactTreatment!==undefined&&(!exactOnly||row.scope!=="documented-first-party-cover"||
+      !["contentful-official-card-image","official-gallery-card-image"].includes(row.publisherEvidenceKind)))return null;
+    const key=exactOnly?commanderArtworkExactTreatmentKey(row.oracleId,row.illustrationId,row.sourcePrintId):
+      commanderArtworkAssetKey(row.oracleId,row.illustrationId);
     if(assets.has(key)||sources.has(row.sourcePrintId))return null;
     assets.set(key,Object.freeze({oracleId:row.oracleId,face:"front",illustrationId:row.illustrationId,
       url:row.sourceUrl,source:row.sourceUrl,artist:row.artist,credit:row.credit,rights:row.copyright,
-      sha256:row.sha256,sourcePrintId:row.sourcePrintId,sourceSet,slug:row.commanderSlug}));
+      sha256:row.sha256,sourcePrintId:row.sourcePrintId,sourceSet,slug:row.commanderSlug,exactOnly}));
     sources.set(row.sourcePrintId,key);
   }
   for(const row of raw.heldExamples||[]){
@@ -3700,8 +3705,12 @@ function validateCommanderArtworkRegistry(raw){
       typeof row.sourceSha256!=="string"||!/^[a-f0-9]{64}$/.test(row.sourceSha256)||
       typeof row.selectedArtSha256!=="string"||!/^[a-f0-9]{64}$/.test(row.selectedArtSha256)||
       row.selectedArtSha256===row.sourceSha256||commanderArtworkRendition(row.selectedArtUrl)!==row.printingId||
-      rejectedBindings.has(row.printingId)||sources.has(row.printingId)||held.has(row.printingId)||
+      rejectedBindings.has(row.printingId)||held.has(row.printingId)||
       sources.get(row.sourcePrintId)!==row.assetKey||assets.get(row.assetKey)?.sha256!==row.sourceSha256)return null;
+    const ordinary=assets.get(row.assetKey),replacement=assets.get(sources.get(row.printingId));
+    if(replacement&&(!replacement.exactOnly||replacement.oracleId!==ordinary.oracleId||
+      replacement.illustrationId!==ordinary.illustrationId||replacement.artist!==ordinary.artist||
+      replacement.sha256!==row.selectedArtSha256||replacement.source!==row.selectedArtUrl))return null;
     rejectedBindings.add(row.printingId);
   }
   return {assets,sources,held,heldSets,rejectedBindings};
@@ -3732,13 +3741,15 @@ function validateCommanderArtworkCatalog(raw,registry,{bundled=false,previous=nu
   let exact=0;
   for(const [id,key] of Object.entries(raw.printings)){
     const asset=assets.get(key);
-    if(!commanderArtworkUUID.test(id)||!asset||registry.held.has(id)||registry.rejectedBindings.has(id)||
+    if(!commanderArtworkUUID.test(id)||!asset||registry.held.has(id)||
+      (registry.rejectedBindings.has(id)&&registry.sources.get(id)!==key)||
+      (asset.exactOnly&&asset.sourcePrintId!==id)||
       (registry.sources.has(id)&&registry.sources.get(id)!==key))return null;
     printings.set(id,key);
     if(id===asset.sourcePrintId)exact++;
   }
   if(exact!==registry.sources.size||coverage.approvedExact!==exact||
-    coverage.approvedIdentical!==printings.size-exact||coverage.uniqueIllustrations<assets.size||
+    coverage.approvedIdentical!==printings.size-exact||coverage.uniqueIllustrations<new Set([...assets.values()].map(asset=>asset.illustrationId)).size||
     coverage.uniqueIllustrations>coverage.eligiblePrintings||
     printings.size+coverage.held+coverage.missing+coverage.unreviewed!==coverage.eligiblePrintings)return null;
   if(previous){
@@ -3881,9 +3892,10 @@ function selectedCommanderArtworkPrintId(card,printing){
 }
 function reviewedCommanderIllustration(card,printing){
   const id=selectedCommanderArtworkPrintId(card,printing);
-  if(commanderArtworkRegistry?.rejectedBindings?.has(id))return null;
   const binding=commanderArtworkCatalog?.printings.get(id);
+  if(commanderArtworkRegistry?.rejectedBindings?.has(id)&&commanderArtworkRegistry.sources.get(id)!==binding)return null;
   const art=binding&&commanderArtworkCatalog.assets.get(binding);
+  if(art?.exactOnly&&art.sourcePrintId!==id)return null;
   const oracle=card?.oid||card?.oracle_id;
   const localPrintMatches=typeof card?.sid==="string"&&card.sid.toLowerCase()===id;
   // An explicitly selected, separately identified English printing owns the art identity,

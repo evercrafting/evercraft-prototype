@@ -184,5 +184,5 @@ test("42 explicitly corrected framed sources and all 44 former bindings remain i
     assert.equal(oldBindings[row.sourcePrintId],key);
   }
   for(const id of Object.keys(oldBindings))assert.equal(catalog.printings[id],undefined);
-  assert.deepEqual(catalog.coverage,{approvedExact:2479,approvedIdentical:4021,eligiblePrintings:12158,held:3850,missing:60,uniqueIllustrations:6087,unreviewed:1748});
+  assert.deepEqual(catalog.coverage,{approvedExact:2510,approvedIdentical:4021,eligiblePrintings:12158,held:3850,missing:60,uniqueIllustrations:6087,unreviewed:1717});
 });

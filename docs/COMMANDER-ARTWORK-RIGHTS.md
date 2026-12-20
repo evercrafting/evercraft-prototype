@@ -892,3 +892,41 @@ front evidence. The numerical decrease from 6,515 is a correctness fix,
 not reduced eligibility or a new rights hold. Preserve protected main
 6353b1f (including #753 installed index adoption and #750 shared controls),
 then apply the usual immutable authority and exact release gate.
+
+### Exact-only gold treatment source extension — candidate
+
+The preceding correction intentionally removed false aliases before admitting
+any replacement. The existing 30 ordinary sources and all other mappings
+remain intact. Independently obtain the exact official Aetherdrift DFT and
+Special Guests card gallery records for the 32 remaining first-place-foil
+eligible printings. Match collector, name, official artist, Contentful
+record and official card image; compare complete card and actual art bytes.
+31/32 pass exact official identity, canonical/stamped equality and complete
+card NCC (minimum 0.994806). Inspect all four crop edges: the 30 DFT gold
+sources and SPG/103 contain clean art. DFT/525 remains unreviewed over the
+provider's Deathburger versus publisher's DeathBurger credit variance; the
+exact official artist-matching gate is not weakened. SPG/93 remains intact
+fallback and cannot inherit SPG/103's gold treatment.
+
+A treatment-specific reviewed source uses the existing oracle, front face
+and illustration identity plus `:print:<exact-print UUID>` in its asset
+key. The prior descriptor schema and every unaffected key stay intact.
+Only a documented first-party exact publisher review can use the explicit
+firstplacefoil marker; the compiler requires the same exact tag and reviewed
+identity on the provider record. No alias may bind to that exact-print key,
+even if illustration and artist match. The 30 recorded corrections permit
+only the reviewed replacement with the exact selected URL and SHA-256,
+while still refusing the former ordinary alias. The runtime validates
+those same corrections and source-only keys; stale publisher data and
+arbitrary new aliases fail closed. Exact evidence and test assertions
+retain the original art and selected printing for all cover surfaces;
+ordinary printings and Deck Editor/Viewer full cards unchanged.
+
+Full 120,309-row candidate compiler reconciles both the earlier 6,515
+catalog and the corrected 6,500 catalog with no new removals or changed
+existing assets/bindings. Added 31 exact sources; 6,531/12,158 art-only
+bindings (2,510 exact + 4,021 identical), 3,850 held, 60 missing,
+1,717 unreviewed. All 12,158 intact card fronts retain exact evidence.
+Combined into #755 after the corrected-only gate passed its tests but
+main advanced. Preserve the exact current #754 changes and require the
+existing freshly pinned protected release checks before publication.

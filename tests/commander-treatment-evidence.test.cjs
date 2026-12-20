@@ -322,22 +322,29 @@ const specialGuests={
   "5a052dd2-6b5e-4f50-b481-7eee3d63a221": "spg/156",
   "bb2c1b81-36a5-4b4a-b561-5d5fb807c5f4": "spg/157"
 };
-test("only the 30 confirmed first-place foil aliases retire to intact-card fallback",()=>{
+test("only the 30 confirmed first-place foil aliases retire; exact approved gold sources replace them",()=>{
   assert.equal(corrected.length,30);
   assert.deepEqual(registry.visualRejectedBindings,corrected);
   for(const r of corrected){
-    assert.equal(catalog.printings[r.printingId],undefined,r.printing);
+    const key=r.assetKey+":print:"+r.printingId;
+    assert.equal(catalog.printings[r.printingId],key,r.printing);
+    assert.equal(catalog.assets[key].sha256,r.selectedArtSha256,r.printing);
+    assert.equal(catalog.assets[key].url,r.selectedArtUrl,r.printing);
     assert.equal(catalog.unavailable[r.printingId],undefined,r.printing);
     assert.equal(catalog.printings[r.sourcePrintId],r.assetKey,r.printing);
     assert.equal(catalog.assets[r.assetKey].sha256,r.sourceSha256,r.printing);
     assert.notEqual(r.sourceSha256,r.selectedArtSha256,r.printing);
-    assert(!registry.reviewedAssets.some(a=>a.sourcePrintId===r.printingId));
+    assert.equal(registry.reviewedAssets.find(a=>a.sourcePrintId===r.printingId).exactTreatment,"firstplacefoil");
   }
 });
-test("unapproved Special Guests frames and alternate gold color do not alias",()=>{
+test("unapproved Special Guests frames remain unmapped; independently reviewed gold never aliases",()=>{
   assert.equal(Object.keys(specialGuests).length,14);
   for(const [id,printed] of Object.entries(specialGuests)){
-    assert.equal(catalog.printings[id],undefined,printed);
+    if(printed==="spg/103"){
+      const source=registry.reviewedAssets.find(r=>r.sourcePrintId===id);
+      assert.equal(source.exactTreatment,"firstplacefoil");
+      assert.equal(catalog.printings[id],source.oracleId+":front:"+source.illustrationId+":print:"+id);
+    }else assert.equal(catalog.printings[id],undefined,printed);
     assert.equal(catalog.unavailable[id],undefined,printed);
   }
 });

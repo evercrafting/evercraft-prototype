@@ -57,3 +57,5 @@ The native deck selector, floating notices, and the local Add Cards header contr
 ## Floating icon control
 
 Use `ec-floating-control` for independent dismiss X, contextual Back, floating deck return, and viewer previous/next buttons. Keep the existing semantic button or anchor and route callback. Put only the existing rounded icon inside; the component owns the 44 px target, 18 px glyph, smoked circle, press scale, reduced-motion fallback and keyboard focus. It does not own positioning or gesture state. Social's existing versioned close controls share these styles through scoped compatibility selectors. Inline navigation, tab rows, filtering, and remove actions are unaffected.
+
+The global drawer's shared background-only material uses the established dense `.94` smoke tint to maintain legible foreground on WebKit even if blur compositing differs. Profile entry paint uses the ordinary shared tonal utility role. Do not change its single native scrollport, stationary official wordmark, fixed stacking, presence or dock behavior when altering chrome. Confirm actual drawer scroll, navigation and both engines with the Settings/menu route regression.

@@ -98,6 +98,12 @@ def asset_key(oracle, illustration):
     return f"{oracle}:front:{illustration}"
 
 
+def exact_treatment_key(oracle, illustration, printing):
+    # A treatment-specific source belongs to exactly this reviewed printing,
+    # even when the provider reuses its ordinary illustration identifier.
+    return f"{asset_key(oracle, illustration)}:print:{printing}"
+
+
 def exact_publisher_card_evidence(review, printed):
     """A publisher card asset that identifies this exact collector/artist pair."""
     collector = printed.split("/", 1)[1] if isinstance(printed, str) and "/" in printed else None
@@ -192,10 +198,13 @@ def registry_policy(registry):
                 and provenance(review.get("publisherEvidenceUrl"), "magic.wizards.com")
                 and printing not in by_print and printing not in held_ids,
                 "Invalid approved commander artwork evidence")
-        key = asset_key(oracle, illustration)
+        treatment = review.get("exactTreatment")
+        require("exactTreatment" not in review or (treatment == "firstplacefoil" and publisher_exact),
+                "Treatment-specific source requires exact first-party publisher evidence")
+        key = exact_treatment_key(oracle, illustration, printing) if treatment else asset_key(oracle, illustration)
         require(key not in assets, "Ambiguous reviewed artwork identity")
         by_print[printing] = (key, review["commanderSlug"], printed if first_party else None,
-                              publisher_exact)
+                              publisher_exact, treatment)
         assets[key] = {"oracleId": oracle, "face": "front", "illustrationId": illustration,
                        "url": url, "artist": review["artist"], "credit": review["credit"], "sha256": digest}
     return by_print, assets, held_ids, set(held_sets)
@@ -298,11 +307,17 @@ def visual_rejected_bindings(registry, assets, by_print, held_ids):
                 and scryfall_rendition(row["selectedArtUrl"], row["printingId"]),
                 "Invalid exact visual binding correction")
         printing, key, source = row["printingId"], row["assetKey"], row["sourcePrintId"]
-        require(printing not in rejected and printing not in by_print and printing not in held_ids
-                and source in by_print and by_print[source][0] == key
+        replacement = by_print.get(printing)
+        valid_replacement = (replacement is not None and replacement[4] == "firstplacefoil"
+                             and replacement[0] == exact_treatment_key(
+                                 assets[key]["oracleId"], assets[key]["illustrationId"], printing)
+                             and assets[replacement[0]]["sha256"] == row["selectedArtSha256"]
+                             and assets[replacement[0]]["url"] == row["selectedArtUrl"]) if key in assets else False
+        require(printing not in rejected and (replacement is None or valid_replacement)
+                and printing not in held_ids and source in by_print and by_print[source][0] == key
                 and assets[key]["sha256"] == row["sourceSha256"],
                 "Conflicting visual binding correction")
-        rejected[printing] = row
+        rejected[printing] = dict(row, replacementKey=replacement[0] if valid_replacement else None)
     return rejected
 
 
@@ -331,12 +346,11 @@ def prior_bindings(prior, assets, result, coverage, updated, rejected, rejected_
                     "Invalid previous artwork binding")
             if key in rejected:
                 require(printing not in result, "Corrected artwork binding was reassigned")
-            elif printing in rejected_bindings:
+            elif printing in rejected_bindings and key == rejected_bindings[printing]["assetKey"]:
                 correction = rejected_bindings[printing]
-                require(correction["assetKey"] == key
-                        and earlier_assets[key]["sha256"] == correction["sourceSha256"]
+                require(earlier_assets[key]["sha256"] == correction["sourceSha256"]
                         and mappings.get(correction["sourcePrintId"]) == key
-                        and printing not in result,
+                        and result.get(printing) == correction["replacementKey"],
                         "Visual binding correction does not match previous reviewed artwork")
             else:
                 require(result.get(printing) == key, "Approved artwork binding missing or changed")
@@ -473,11 +487,15 @@ def compile_manifest(records, registry, updated, day, *, prior=(), minimum_rows=
             unavailable[printing] = "missing"
             counts["missing"] += 1
             continue
-        key = asset_key(oracle, illustration)
+        base_key = asset_key(oracle, illustration)
+        distinct_treatment = "firstplacefoil" in card.get("promo_types", [])
+        specific = bool(review and review[4] == "firstplacefoil")
+        key = exact_treatment_key(oracle, illustration, printing) if specific else base_key
         descriptor = assets.get(key)
         if review:
             name = first.get("name") or card.get("name")
-            require(review[0] == key and descriptor and lang == "en" and isinstance(name, str)
+            require(review[0] == key and descriptor and specific == distinct_treatment
+                    and lang == "en" and isinstance(name, str)
                     and slug(name) == review[1] and first.get("artist") == descriptor["artist"]
                     and (review[2] is None or (review[2] == f"{set_code}/{card.get('collector_number')}"
                          and card.get("image_status") == "highres_scan"
@@ -486,15 +504,16 @@ def compile_manifest(records, registry, updated, day, *, prior=(), minimum_rows=
                               or (card.get("reprint") is True and review[3])))),
                     "Reviewed source no longer matches exact provider identity or artist")
             checked.add(printing)
-        distinct_treatment = "firstplacefoil" in card.get("promo_types", [])
         if printing in rejected_bindings:
             correction = rejected_bindings[printing]
             renditions = {url.split("?", 1)[0] for field, url in image_uris.items()
                           if field in ("art", "art_crop")}
-            require(not review and descriptor and distinct_treatment
-                    and correction["assetKey"] == key
+            require(distinct_treatment and assets.get(base_key)
+                    and correction["assetKey"] == base_key
+                    and ((not review and correction["replacementKey"] is None)
+                         or (specific and correction["replacementKey"] == key))
                     and correction["printing"] == f"{set_code}/{card.get('collector_number')}"
-                    and first.get("artist") == descriptor["artist"]
+                    and first.get("artist") == assets[base_key]["artist"]
                     and correction["selectedArtUrl"] in renditions,
                     "Corrected binding no longer matches exact treatment identity")
             corrected.add(printing)

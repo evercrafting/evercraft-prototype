@@ -808,6 +808,53 @@ class Compiler(unittest.TestCase):
         with self.assertRaisesRegex(art.ArtworkSourceError, "binding missing or changed"):
             art_build([source, gold, dict(ordinary, illustration_id=art_identifier(998))], policy, prior=[previous])
 
+    def test_reviewed_distinct_treatment_uses_only_exact_printing_key(self):
+        source = art_card(1)
+        ordinary = art_card(3)
+        former_alias = art_card(2, set="dft", collector_number="427")
+        gold = dict(former_alias, promo_types=["firstplacefoil"], image_status="highres_scan",
+                    promo=False, reprint=False)
+        previous = art_build([source, former_alias, ordinary])
+        key = previous["printings"][source["id"]]
+        url = art_rendition(gold["id"])
+        correction = dict(printingId=gold["id"], printing="dft/427", assetKey=key,
+                          sourcePrintId=source["id"], sourceSha256="7" * 64,
+                          selectedArtSha256="8" * 64, selectedArtUrl=url,
+                          reason="firstplacefoil-color-treatment")
+        safe_policy = dict(art_registry(), visualRejectedBindings=[correction])
+        fallback = art_build([source, gold, ordinary], safe_policy, prior=[previous])
+        page = "https://magic.wizards.com/en/products/aetherdrift/card-image-gallery"
+        reviewed_gold = dict(art_approval(2), sourceUrl=url, sha256="8" * 64, contentType="image/jpeg",
+                             printing="dft/427", scope="documented-first-party-cover",
+                             sourceRecordUrl="https://api.scryfall.com/cards/dft/427",
+                             publisherEvidenceUrl=page, publisherCollectorNumber="427",
+                             publisherArtist="Fixture Artist", publisherEvidenceKind="contentful-official-card-image",
+                             publisherEntryId="6eyjKkRLGVDwtoLUCuz9xk", publisherAssetUrl="https://media.wizards.com/dft/test.png",
+                             publisherAssetContentType="image/png", publisherAssetBytes=1100,
+                             publisherAssetWidth=744, publisherAssetHeight=1039, publisherAssetSha256="9" * 64,
+                             exactTreatment="firstplacefoil")
+        policy = dict(safe_policy, reviewedAssets=[art_approval(), reviewed_gold],
+                      firstPartyBatches={"dft":{"publisherEvidenceUrl":page,"basis":"wizards-fan-content-policy"}})
+        rows = [source, gold, ordinary, art_card(4, promo_types=["firstplacefoil"])]
+        result = art_build(rows, policy, prior=[previous, fallback])
+        exact_key = art.exact_treatment_key(gold["oracle_id"], gold["illustration_id"], gold["id"])
+        self.assertEqual(result["printings"], {source["id"]:key,ordinary["id"]:key,gold["id"]:exact_key})
+        self.assertEqual(result["assets"][exact_key]["sha256"], "8" * 64)
+        self.assertEqual(result["assets"][key], previous["assets"][key])
+        self.assertEqual(result["coverage"]["uniqueIllustrations"], 1)
+        self.assertEqual(art_build(rows, policy, prior=[result]), result)
+        for bad in (dict(reviewed_gold, sha256="6" * 64),
+                    dict(reviewed_gold, exactTreatment="unknown"),
+                    dict(reviewed_gold, publisherArtist="Unknown"),
+                    dict(reviewed_gold, scope="existing-public-cover-approved")):
+            with self.assertRaises(art.ArtworkSourceError):
+                art_build(rows, dict(policy, reviewedAssets=[art_approval(), bad]), prior=[previous])
+        with self.assertRaisesRegex(art.ArtworkSourceError, "no longer matches exact"):
+            art_build([source, dict(gold, promo_types=[]), ordinary], policy)
+        wrong_prior = dict(result, printings=dict(result["printings"], **{art_identifier(4): exact_key}))
+        with self.assertRaisesRegex(art.ArtworkSourceError, "binding missing or changed"):
+            art_build(rows, policy, prior=[wrong_prior])
+
     def test_declining_roster_cannot_silently_replace_manifest(self):
         previous = art_build([art_card(1), art_card(2, illustration=299)])
         with self.assertRaisesRegex(art.ArtworkSourceError, "provider eligibility decreased"):
