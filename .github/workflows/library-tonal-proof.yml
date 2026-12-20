@@ -1,23 +1,22 @@
-name: Exact baseline and utility candidate fixture regression
+name: Isolated shared Settings and global menu visual preview
 on:
   push:
     branches: [qa/visual-consistency-library]
 permissions:
   contents: read
 jobs:
-  proof:
+  preview:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
         engine: [chromium, webkit]
-        revision: [4540b55ab0bd4547e073cd85a9fc8b62b315e581, 6323f5c165f21b447aefb8f1162763e3b609e90b]
-        suite: [creation, motion]
+        width: [320, 390, 1280]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.revision }}
+          ref: 6323f5c165f21b447aefb8f1162763e3b609e90b
           path: product
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -33,21 +32,22 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1
           "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-      - name: Exact product checkout with test-only fixture or entrance-settling corrections
+      - name: Actual native Settings preferences and global menu before-after, no product changes
         working-directory: product
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-          REV: ${{ matrix.revision }}
-          SUITE: ${{ matrix.suite }}
+          EVERCRAFT_QA_WIDTH: ${{ matrix.width }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$REV"
-          node scripts/update-shell-integrity.cjs --check
+          test "$(git rev-parse HEAD)" = "6323f5c165f21b447aefb8f1162763e3b609e90b"
+          cp ../qa/tests/settings-menu-preview.qa.cjs tests/settings-menu-preview.qa.cjs
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          if [[ "$SUITE" == "creation" ]]; then
-            cp ../qa/tests/deck-creation-sheet-corrected.qa.cjs tests/deck-creation-sheet.browser.cjs
-            timeout -k 10s 320s node tests/deck-creation-sheet.browser.cjs
-          else
-            cp ../qa/tests/decklist-options-motion-corrected.qa.cjs tests/decklist-options-motion.browser.cjs
-            timeout -k 10s 300s node tests/decklist-options-motion.browser.cjs
-          fi
+          export EC_SETTINGS_PREVIEW_CSS="$GITHUB_WORKSPACE/qa/tests/settings-menu-foundation.qa.css"
+          export EC_SETTINGS_SHOTS="$RUNNER_TEMP/settings-shots"
+          timeout -k 10s 180s node tests/settings-menu-preview.qa.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: settings-menu-preview-${{ matrix.engine }}-${{ matrix.width }}
+          path: ${{ runner.temp }}/settings-shots
+          if-no-files-found: warn
