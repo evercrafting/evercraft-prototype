@@ -14081,7 +14081,7 @@ function feedAlternateThumbnail(card){
 function warmDirectoryThumbnails(view,urgent){
   if(!G||G.error||navigator.connection?.saveData)return;
   if(view==="printings"){
-    Zn([...new Set(Qr().slice(0,8).map(newPrintingRemoteThumbnail))],urgent);
+    Zn([...new Set(Qr().slice(0,8).map(row=>newPrintingRemoteThumbnail(row)))],urgent);
     return;
   }
   const cards=view==="upcoming"?Ma():lo().slice(0,8);
