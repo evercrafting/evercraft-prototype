@@ -17115,15 +17115,24 @@ async function forgeMentionedNames(question){
   const index=await os().catch(()=>null);
   if(!index)return [];
   const input=String(question||"").trim(),words=Ie(input).split(" ").filter(Boolean),found=[];
-  const exact=index.exact.get(Ie(input));
-  if(exact?.size===1)return [...exact];
+  // A literal complete printed title is more specific than a face alias
+  // of a different multi-face card. Keep camera matching unchanged and
+  // abstain if genuinely distinct complete titles normalize identically.
+  const titleMatch=key=>{
+    const matches=index.exact.get(key);
+    if(!matches?.size)return null;
+    const literal=[...matches].filter(name=>Ie(name)===key);
+    return literal.length===1?literal[0]:literal.length===0&&matches.size===1?[...matches][0]:null;
+  };
+  const exact=titleMatch(Ie(input));
+  if(exact)return [exact];
   // A reviewed natural-language subject may be a one-word card title.
   // Resolve the complete subject only if the existing catalog has exactly
   // one identity. Common words elsewhere are never treated as card names.
   const subjects=globalThis.EvercraftRulesInteractions?.reviewedCardSubjects(input)||[];
   for(const subject of subjects){
-    const key=Ie(subject),match=index.exact.get(key);
-    if(match?.size===1){const name=[...match][0];if(!found.includes(name))found.push(name);continue}
+    const key=Ie(subject),match=index.exact.get(key),name=titleMatch(key);
+    if(name){if(!found.includes(name))found.push(name);continue}
     // In a reviewed two-card question only, an entire unique legendary
     // first name before the comma can be resolved from the card catalog.
     // Never fuzzy-match an ambiguous or absent name.
@@ -17134,17 +17143,17 @@ async function forgeMentionedNames(question){
   }
   for(let i=0;i<words.length&&found.length<5;i++){
     for(let end=Math.min(i+10,words.length);end>i+1;end--){
-      const match=index.exact.get(words.slice(i,end).join(" "));
-      if(match?.size===1){
-        const name=[...match][0];if(!found.includes(name))found.push(name);
+      const name=titleMatch(words.slice(i,end).join(" "));
+      if(name){
+        if(!found.includes(name))found.push(name);
         i=end-1;break;
       }
     }
   }
   for(const quote of input.matchAll(/["“]([^"”]{2,100})["”]/g)){
     if(found.length>=5)break;
-    const match=index.exact.get(Ie(quote[1]));
-    if(match?.size===1&&!found.includes([...match][0]))found.push([...match][0]);
+    const name=titleMatch(Ie(quote[1]));
+    if(name&&!found.includes(name))found.push(name);
   }
   return found;
 }
@@ -17156,7 +17165,11 @@ async function forgeResolveQuestionCards(question,cards){
   const index=await loadRulesIndex();
   if(resolver?.directRulesQuestion(question,index.R)||exactRulesLookup(question))return {cards,describedNames:null,contextNames,freshNames};
   const names=describedNames||await forgeMentionedNames(question);
-  const unique=[...new Set(names.map(forgeCardName))];
+  // If an intentionally attached multiface card shares this face name,
+  // don't silently substitute a different standalone card. Let the
+  // existing source-aware fallback handle the unmodeled face instead.
+  const safeNames=names.filter(name=>describedNames||!cards.some(card=>forgeExplicitCards.has(card.s)&&forgeCardName(card.n)!==forgeCardName(name)&&String(card.n).split(" // ").some(face=>forgeCardName(face)===forgeCardName(name))));
+  const unique=[...new Set(safeNames.map(forgeCardName))];
   const found=await Promise.all(unique.map(async key=>{
     const attached=cards.find(card=>forgeCardName(card.n)===key);
     if(attached)return attached;
