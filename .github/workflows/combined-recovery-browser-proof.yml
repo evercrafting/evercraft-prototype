@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 2113d2c1b1d8bb2e665e8e383d54504203570ad0
+          ref: 30fbd60b9aca8cde3fc64002ead8e4dd7b2f94af
           path: candidate
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -40,10 +40,10 @@ jobs:
       - name: Verify exact combined runtime source
         run: |
           set -euo pipefail
-          test "$(git -C candidate rev-parse HEAD)" = "2113d2c1b1d8bb2e665e8e383d54504203570ad0"
-          test "$(git -C candidate rev-parse HEAD^{tree})" = "a47bf7176c4a42a633dcdc8b41312b7d38f517d1"
+          test "$(git -C candidate rev-parse HEAD)" = "30fbd60b9aca8cde3fc64002ead8e4dd7b2f94af"
+          test "$(git -C candidate rev-parse HEAD^{tree})" = "de9591b67390c077365f2d7d7f7c315fafe80534"
           test -z "$(git -C candidate status --porcelain)"
-          (cd candidate && node scripts/update-shell-integrity.cjs --check && node --test tests/status-checked-lifecycle.test.mjs)
+          (cd candidate && node scripts/update-shell-integrity.cjs --check && node --test tests/status-checked-lifecycle.test.mjs tests/status-social-handoff.test.cjs)
           test -z "$(git -C candidate status --porcelain)"
       - name: Install pinned browser
         env:
@@ -64,7 +64,7 @@ jobs:
         run: |
           set -euo pipefail
           prior=57536595ed4809c85f81a20bc7b4ccd97df17f9b
-          candidate=2113d2c1b1d8bb2e665e8e383d54504203570ad0
+          candidate=30fbd60b9aca8cde3fc64002ead8e4dd7b2f94af
           test "$(git -C baseline rev-parse HEAD)" = "$prior"
           test "$(git -C rollback-proof rev-parse HEAD)" = "ce0d383e980c7600fb2a55a26e2f55676bbd615e"
           python3 rollback-proof/.github/release/artifact.py pack baseline "$prior" "$RUNNER_TEMP/ec-prior-package" --role prior | tee "$RUNNER_TEMP/ec-prior-receipt.json"
