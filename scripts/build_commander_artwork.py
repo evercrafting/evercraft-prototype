@@ -22,6 +22,7 @@ SHA256 = re.compile(r"[0-9a-f]{64}")
 EXTRAS = {"art_series", "token", "double_faced_token", "emblem", "planar", "scheme", "vanguard"}
 COUNTS = ("eligiblePrintings", "uniqueIllustrations", "approvedExact",
           "approvedIdentical", "held", "missing", "unreviewed")
+PROVIDER_CROSSOVER_MARKERS = {"universesbeyond", "godzillaseries"}
 ASSET_FIELDS = {"oracleId", "face", "illustrationId", "url", "artist", "credit", "sha256"}
 
 
@@ -109,7 +110,7 @@ def registry_policy(registry):
                 and isinstance(batch, dict) and set(batch) == {"publisherEvidenceUrl", "basis"}
                 and batch["basis"] == "wizards-fan-content-policy"
                 and provenance(batch["publisherEvidenceUrl"], "magic.wizards.com")
-                and re.fullmatch(r"/en/products/[a-z0-9-]+/card-image-gallery",
+                and re.fullmatch(r"/en/(?:products/[a-z0-9-]+/card-image-gallery|news/card-image-gallery/[a-z0-9-]+)",
                                  urllib.parse.urlsplit(batch["publisherEvidenceUrl"]).path),
                 "Invalid documented first-party artwork batch")
     by_print, assets, held_ids = {}, {}, set()
@@ -285,12 +286,28 @@ def provider_full_front(card, face, printing):
                for kind in ("normal", "large", "small", "png"))
 
 
+def artwork_hold_reason(card, printing, set_code, held_ids, held_sets):
+    # The provider tags some licensed variants inside otherwise original Magic
+    # sets. The tag is negative evidence only; its absence never grants rights.
+    if printing in held_ids:
+        return "explicit-print"
+    if isinstance(set_code, str) and set_code in held_sets:
+        return "explicit-set"
+    promo_types = card.get("promo_types", [])
+    require(isinstance(promo_types, list) and all(isinstance(item, str) for item in promo_types),
+            "Malformed provider artwork treatment")
+    if PROVIDER_CROSSOVER_MARKERS.intersection(promo_types):
+        return "provider-crossover-marker"
+    return None
+
+
 def compile_manifest(records, registry, updated, day, *, prior=(), minimum_rows=MIN_BULK_ROWS,
                      minimum_eligible=MIN_BULK_ELIGIBLE, diagnostics=None):
     by_print, assets, held_ids, held_sets = registry_policy(registry)
     seen, illustrations, checked = set(), set(), set()
     approved, unavailable, counts, gaps = {}, {}, Counter(), Counter()
     full_fronts = 0
+    exceptions = Counter()
     for card in records:
         require(isinstance(card, dict) and card.get("object") == "card" and uid(card.get("id")),
                 "Malformed Scryfall bulk card identity")
@@ -308,9 +325,11 @@ def compile_manifest(records, registry, updated, day, *, prior=(), minimum_rows=
         set_code, lang = card.get("set"), card.get("lang")
         if uid(illustration):
             illustrations.add(illustration)
-        if printing in held_ids or isinstance(set_code, str) and set_code in held_sets:
+        hold = artwork_hold_reason(card, printing, set_code, held_ids, held_sets)
+        if hold:
             require(not review, "Reviewed source is subject to an artwork hold")
             unavailable[printing] = "held"
+            exceptions[hold] += 1
             counts["held"] += 1
             continue
         image_uris = first.get("image_uris")
@@ -350,7 +369,8 @@ def compile_manifest(records, registry, updated, day, *, prior=(), minimum_rows=
     if diagnostics is not None:
         diagnostics.update(sourceRows=len(seen), unusableEvidence=dict(sorted(gaps.items())),
                            exactFullCardFrontEvidence=full_fronts,
-                           missingFullCardFrontEvidence=counts["eligiblePrintings"] - full_fronts)
+                           missingFullCardFrontEvidence=counts["eligiblePrintings"] - full_fronts,
+                           heldByReason=dict(sorted(exceptions.items())))
     require(len(seen) >= minimum_rows and counts["eligiblePrintings"] >= minimum_eligible
             and set(by_print) == checked and bool(approved), "Artwork provider roster incomplete; retain last-good")
     counts["uniqueIllustrations"] = len(illustrations)

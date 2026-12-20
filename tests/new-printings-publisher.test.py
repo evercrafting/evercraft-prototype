@@ -547,6 +547,11 @@ class Compiler(unittest.TestCase):
                         dict(row, collector_number="123"), dict(row, image_status="placeholder")):
             with self.assertRaises(art.ArtworkSourceError):
                 art_build([changed], policy)
+        legacy_gallery = "https://magic.wizards.com/en/news/card-image-gallery/foundations"
+        legacy = dict(policy, reviewedAssets=[dict(review, publisherEvidenceUrl=legacy_gallery)],
+                      firstPartyBatches={"fdn":dict(policy["firstPartyBatches"]["fdn"],
+                                                   publisherEvidenceUrl=legacy_gallery)})
+        self.assertEqual(art_build([row, same, different, licensed], legacy), built)
         for invalid in (dict(policy, firstPartyBatches={}), dict(policy, heldSetCodes=["fdn"])):
             with self.assertRaises(art.ArtworkSourceError):
                 art_build([row], invalid)
@@ -631,7 +636,22 @@ class Compiler(unittest.TestCase):
         self.assertEqual(manifest["unavailable"], {art_identifier(i):"missing" for i in (2,3,4)})
         self.assertEqual(diagnostics, {"sourceRows":4,"unusableEvidence":{
             "front":1, "language":1, "oracle":1, "set":1}, "exactFullCardFrontEvidence":0,
-            "missingFullCardFrontEvidence":4})
+            "missingFullCardFrontEvidence":4, "heldByReason":{}})
+
+    def test_provider_crossover_tags_hold_even_a_matching_illustration(self):
+        diagnostics = {}
+        base = art_card(1, set="iko")
+        rows = [base, art_card(2, set="iko", promo_types=["godzillaseries", "buyabox"]),
+                art_card(3, promo_types=["universesbeyond"], security_stamp="oval"),
+                art_card(4, security_stamp="triangle")]
+        result = art_build(rows, diagnostics=diagnostics)
+        self.assertEqual(result["unavailable"], {art_identifier(2):"held", art_identifier(3):"held"})
+        self.assertEqual(list(result["printings"]), [art_identifier(1), art_identifier(4)])
+        self.assertEqual(diagnostics["heldByReason"], {"provider-crossover-marker":2})
+        with self.assertRaisesRegex(art.ArtworkSourceError, "subject to an artwork hold"):
+            art_build([dict(base, promo_types=["universesbeyond"])])
+        with self.assertRaisesRegex(art.ArtworkSourceError, "Malformed provider artwork treatment"):
+            art_build([base, art_card(2, promo_types="universesbeyond")])
 
     def test_shared_card_front_evidence_is_not_art_admission(self):
         same_print = art_identifier(2)

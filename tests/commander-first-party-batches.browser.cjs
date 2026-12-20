@@ -64,6 +64,7 @@ const digest=b=>createHash("sha256").update(b).digest("hex");
   const goto=route=>p.goto(shell.base+"#/"+route,{waitUntil:"domcontentloaded"});
   async function verifyArt(locator,row){
     await locator.waitFor({state:"attached"});
+    await p.waitForFunction(src=>Array.from(document.images).some(img=>img.src===src&&img.complete&&img.naturalWidth>0),row.sourceUrl);
     assert.equal(await locator.getAttribute("src"),row.sourceUrl);
     await locator.evaluate(async img=>{await img.decode();if(!img.naturalWidth)throw new Error("Artwork did not decode");});
   }
@@ -99,6 +100,6 @@ const digest=b=>createHash("sha256").update(b).digest("hex");
   assert.equal(artRequests.size,sample.length);
   assert.deepEqual(await p.evaluate(id=>JSON.parse(localStorage.ec5).decks[id].pr,firstDeck),decks[firstDeck].pr);
   if(process.env.EC_FIRST_PARTY_SCREENSHOT)await p.screenshot({path:process.env.EC_FIRST_PARTY_SCREENSHOT});
-  console.log((wk?"WebKit":"Chromium")+" "+width+": four exact first-party sets decoded; credits, Home, Library, Overview, Decklist, untouched foil/full-card and crossover fallback passed.");
+  console.log((wk?"WebKit":"Chromium")+" "+width+": "+sample.length+" exact first-party sets decoded; credits, Home, Library, Overview, Decklist, untouched foil/full-card and crossover fallback passed.");
  }finally{await browser.close();await shell.close();}
 })().catch(error=>{console.error(error);process.exitCode=1});

@@ -1,3 +1,6 @@
+## Catalog-scale commander artwork · #558 / #664
+The existing protected publisher now separates explicit and provider-tagged crossover holds before matching exact front illustrations. Broader documented original-product batches raise the bundled catalog from 737 to 1,946 verified mappings on the same 12,158-printing snapshot. Preserve all prior art, exact intact fallbacks, deck states and cache recovery. See [policy and measured coverage](docs/COMMANDER-ARTWORK-RIGHTS.md). Protected Pages and real consumer verification are recorded on the release PR; the natural daily publisher is independently tracked. No Social or deployment-infrastructure changes.
+
 ## Accept a fresh tap after dismissing a notification (#422)
 Preserve the existing notification swipe, suppress only its delayed compatibility click, and admit the next genuine primary contact immediately. Initialize missing saved alerts and tests maps without erasing stored data. This intake reuses the narrow current-main source and permanent regression; matching shell and worker pins have been regenerated. Focused local checks pass; exact browser, protected acceptance, prior-artifact rollback and live verification remain with the existing product release owner. No account, data, permissions or service changes.
 

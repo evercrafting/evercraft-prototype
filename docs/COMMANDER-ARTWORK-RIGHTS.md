@@ -55,3 +55,54 @@ The runtime uses the new integrity-pinned registry and bootstrap together. The p
 Add [Duskmourn](https://magic.wizards.com/en/products/duskmourn-house-of-horror/card-image-gallery), [The Lost Caverns of Ixalan](https://magic.wizards.com/en/products/the-lost-caverns-of-ixalan/card-image-gallery), [Modern Horizons 3](https://magic.wizards.com/en/products/modern-horizons-3/card-image-gallery), and [Outlaws of Thunder Junction](https://magic.wizards.com/en/products/outlaws-of-thunder-junction/card-image-gallery) under the same published policy. The official primary product galleries and Scryfall print metadata are used for positive scope and identity checks; no separately branded collateral or spin-off set is included (for example, Jurassic World inserts do not qualify under the Ixalan batch). Keep the unchanged card front available and never replace a selected illustration with a different variant of that commander.
 
 There were 254 potential source print records; 252 official-name matches decoded from the provider. Excluded 27 source renditions with visibly framed paranormal effects or printed wanted-poster text; do not crop out the text. Duplicate approved illustration families collapse to one asset, not one output printing. The new 171 unchanged canonical provider renditions (DSK 26, LCI 56, MH3 45, OTJ 44) match both stamped and canonical URLs. This adds 393 exact printing mappings (171 sources plus 222 verified aliases). The resulting catalog contains 305 exact sources and 432 compatible aliases, 737 mappings across 12,158 eligible records, with prior holds and missing-identity counts unchanged. Gisa, the Hellraiser OTJ #89 is Chris Rahn’s exact illustration; OTJ #288's different text-containing poster remains fallback. Hero of Light and other separately held crossovers still use intact selected-print cards where permitted.
+
+### Bulk crossover isolation
+
+The daily compiler checks Scryfall’s `universesbeyond` and `godzillaseries`
+printing flags before any same-illustration match. These are exclusion
+signals, not licensing metadata, and absence is not clearance. [Wizards'
+Ikoria product notes](https://magic.wizards.com/en/news/card-preview/collecting-ikoria-2020-04-02)
+identify the Toho treatments in an otherwise original Magic set; Scryfall’s
+IKO #275 is tagged Godzilla but is not returned by its Universes Beyond
+search. Conversely, oval stamps appear on some licensed cards. Neither set
+name, security stamp nor Oracle equality can grant permission. The [Wizards
+Secret Lair announcement](https://magic.wizards.com/en/news/announcements/secret-lair-universes-beyond-update-2021-06-07)
+documents separate mechanically equivalent names/art, which must resolve
+independently. Do not apply a blanket hold to mixed sets (including Secret Lair)
+or to ordinary original artworks with positive evidence merely because some
+variants are licensed.
+
+The source company’s terms, a scoped affirmative source and valid exact
+artwork evidence remain distinct. Use original standard editions from primary
+Wizards product galleries (including the older dedicated gallery format), not
+a promo, crossover insert, treatments page or marketing asset masquerading
+as an original. Recent galleries identify the specific named cards; older
+galleries can match the exact front card name and the originating set path on
+the official card image. Require Scryfall’s separate original paper
+printing/face identifier, exact unchanged decoded art, and a matching artist;
+retain names, attribution, source and digest. Missing or special treatment
+evidence is not a claim that permission was denied. Keep the verified exact
+unaltered-card fallback, with the native notice and attribution visible,
+on surfaces that support it.
+
+Catalog scale snapshot (Scryfall Default Cards updated 2026-12-19 22:06 UTC):
+120,309 provider rows; 12,158 eligible exact paper printings. The 17 additional
+scoped original product galleries added 371 canonical images and 838 exact
+same-illustration links (+1,209). The package now measures 676 exact sources
+and 1,270 identical links (1,946 covered). Of the remainder, 3,850 are held
+(3,844 additional provider-tagged rows plus six previously recorded exact
+holds), 60 lack required illustration/face/Oracle evidence, and 6,302 remain
+outside verified artwork scope. The last group is **not** a declaration of
+third-party ownership or a request for blanket written approval. The complete
+intact-print fallback evidence remains 12,158. Every existing approved link
+was preserved. Registry: 722,983 bytes; catalog: 705,300 bytes; each stays
+below the existing 2 MiB integrity limit before HTTP compression.
+
+Products added: The Brothers’ War, Aetherdrift, Dominaria United, Edge of
+Eternities, Ikoria (standard original prints only), Kaldheim, Modern Horizons
+2, Innistrad: Midnight Hunt, March of the Machine, Kamigawa: Neon Dynasty,
+Phyrexia: All Will Be One, Streets of New Capenna, Secrets of Strixhaven,
+Tarkir: Dragonstorm, Theros Beyond Death, Innistrad: Crimson Vow, and
+Zendikar Rising. Exact gallery URLs and individual verified source metadata
+are in the integrity-pinned registry. Linked reprints must share the same
+Oracle, illustration, front and artist. Do not import a fallback as cover art.
