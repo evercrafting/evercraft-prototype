@@ -6127,7 +6127,7 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
 .decks-screen[data-library-layout] #dlist>.library-cover>.dt-txt h2{
   margin:4px 0 6px;padding:0;font-size:clamp(16px,4.3vw,20px);
   font-weight:680;line-height:1.18;letter-spacing:-.018em;
-  min-height:0;overflow-wrap:anywhere;
+  height:auto;min-height:0;max-height:none;overflow-wrap:anywhere;
   display:block;-webkit-line-clamp:unset;-webkit-box-orient:unset;white-space:normal;overflow:visible;text-overflow:clip;
 }
 .decks-screen[data-library-layout] #dlist>.library-cover :is(.dt-commander,.dt-meta){
