@@ -43,7 +43,7 @@ export async function connectInstalledAccountSync({enabled=false,account,client,
     // Seal a verified document before awaiting IndexedDB open. An account
     // change during DB initialization must retire rather than show old data.
     const opened=openInstalledShellLibrary({enabled:true,account,client,window,document,indexedDB,
-      ...catalog,notify:status=>{if(status.state!=='checking')refresh();},notifyPreference:status=>preferencePanel?.notify(status)});
+      ...catalog,notify:status=>{if(status.state!=='checking')refresh();},notifyPreference:status=>preferencePanel?.notify(status),notifyProfile:status=>profilePanel?.notify(status)});
     const delayedShell={
       snapshot:async()=>(await opened).shell.snapshot(),
       isCurrent:value=>binding?.shell.isCurrent(value)===true,
@@ -74,7 +74,7 @@ export async function connectInstalledAccountSync({enabled=false,account,client,
       if(binding.lifecycle.preferences&&surface.publishPreferences)
         preferencePanel=mountAccountPreferences({window,currentScope:()=>mount.current()?account.syncScope():null,
           preferences:binding.lifecycle.preferences,publish:preferences=>{if(mount.current())surface.publishPreferences(preferences);}});
-      profilePanel=mountAccountProfile({window,currentScope:()=>mount.current()?account.syncScope():null,client});
+      profilePanel=mountAccountProfile({window,currentScope:()=>mount.current()?account.syncScope():null,client,profile:binding.lifecycle.profile});
       await mount.refresh();
     }
     return {mount,lifecycle:binding.lifecycle,close(){

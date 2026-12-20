@@ -89,6 +89,8 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     },printId(11));
     const connectFixture=async ({A,D,T,C,ts,cards,prefInitial})=>{
       window.fixturePrefs={remote:prefInitial??{revision:"1".repeat(64),preferences:{target:3,noInfinite:false,budget:20}},offline:true,writes:[],receipts:{},next:2};
+      window.fixtureProfiles={offline:true,writes:[],receipts:{},next:20,remote:{
+        [A]:{revision:'e'.repeat(64),profile:{name:'Verified account fixture',handle:'verified_fixture',bio:'<b>literal fixture bio</b>',theme:'teal',discoverable:false,acceptsRequests:true}}}};
       window.fixtureConflict={visible:false,conflicting:false,revision:'a'.repeat(64),name:'Conflict source fixture'};
       window.fixtureStorageGet=Storage.prototype.getItem;window.fixtureGuestReads=0;
       Storage.prototype.getItem=function(key){if(this===localStorage&&key==='ec5')window.fixtureGuestReads++;return fixtureStorageGet.call(this,key);};
@@ -102,8 +104,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
           const scope=fixtureScope;
           if(!scope)throw Error('no actor');
           if(window.fixtureHoldProfile)await new Promise(resolve=>window.fixtureReleaseProfile=resolve);
-          return {data:{subject:scope.subject,data:{revision:'e'.repeat(64),profile:{name:scope.subject===A?'Verified account fixture':'Other verified profile',
-            handle:'verified_fixture',bio:'<b>literal fixture bio</b>',theme:'teal',discoverable:false,acceptsRequests:true}}},
+          return {data:{subject:scope.subject,data:structuredClone(fixtureProfiles.remote[scope.subject]??{revision:'d'.repeat(64),profile:{name:'Other verified profile',handle:'other_fixture',bio:'',theme:'violet',discoverable:true,acceptsRequests:false}})},
             isCurrent:()=>fixtureScope?.subject===scope.subject&&fixtureScope?.generation===scope.generation};
         },
         async action(name,params){
@@ -130,6 +131,18 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
               receipt={subject:A,mutationId:mutation.id,status:applied?'applied':'conflict',revision:applied?(fixturePrefs.next++).toString(16).padStart(64,'0'):fixturePrefs.remote.revision};
               fixturePrefs.receipts[mutation.id]=receipt;
               if(applied)fixturePrefs.remote={revision:receipt.revision,preferences:structuredClone(mutation.preferences)};
+            }
+            return structuredClone(receipt);
+          };
+          sender.profile=async ({session,mutation})=>{
+            fixtureProfiles.writes.push(structuredClone(mutation));
+            if(fixtureProfiles.offline||session.subject!==A)throw Error('synthetic profile offline');
+            let receipt=fixtureProfiles.receipts[mutation.id];
+            if(!receipt){
+              const applied=mutation.baseRevision===fixtureProfiles.remote[A].revision;
+              receipt={subject:A,mutationId:mutation.id,status:applied?'applied':'conflict',revision:applied?(fixtureProfiles.next++).toString(16).padStart(64,'0'):fixtureProfiles.remote[A].revision};
+              fixtureProfiles.receipts[mutation.id]=receipt;
+              if(applied)fixtureProfiles.remote[A]={revision:receipt.revision,profile:structuredClone(mutation.profile)};
             }
             return structuredClone(receipt);
           };
@@ -223,6 +236,20 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.equal(await profile.locator('small b').count(),0);
     assert.equal(await page.getByText('private-provider@example.invalid',{exact:true}).count(),0);
     assert.equal(await page.locator('a[href="#/profile/edit?from=settings-account"]').count(),0);
+    await profile.getByRole('button',{name:'Edit profile',exact:true}).click();
+    await profile.getByLabel('Biography',{exact:true}).fill('Offline profile fixture');
+    await profile.getByRole('button',{name:'Save profile',exact:true}).click();
+    await profile.getByText('Offline profile fixture',{exact:true}).waitFor();
+    await profile.getByText(/waiting to sync/).waitFor();
+    assert.equal(await page.evaluate(A=>fixtureProfiles.remote[A].profile.bio,A),'<b>literal fixture bio</b>');
+    await page.evaluate(()=>{fixtureProfiles.offline=false;window.dispatchEvent(new Event('online'));});
+    await profile.getByText('Account profile checked.',{exact:true}).waitFor();
+    assert.equal(await page.evaluate(A=>fixtureProfiles.remote[A].profile.bio,A),'Offline profile fixture');
+    // Restore synthetic fixture for the later fresh-document and identity checks.
+    await profile.getByRole('button',{name:'Edit profile',exact:true}).click();
+    await profile.getByLabel('Biography',{exact:true}).fill('<b>literal fixture bio</b>');
+    await profile.getByRole('button',{name:'Save profile',exact:true}).click();
+    await profile.getByText('Account profile checked.',{exact:true}).waitFor();
 
     assert.equal(await page.getByText('Private device migration fixture',{exact:true}).count(),0);
     assert.equal(await page.evaluate(()=>fixtureGuestReads),0);

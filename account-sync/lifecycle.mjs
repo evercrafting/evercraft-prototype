@@ -6,12 +6,13 @@ import {createAccountLibrary} from './account-library.mjs';
 import {createAccountOutbox} from './outbox.mjs';
 import {createGuestAdoption} from './guest-adoption.mjs';
 import {createAccountPreferenceSync} from './preference-sync.mjs';
+import {createAccountProfileSync,createVerifiedProfileReader} from './profile-sync.mjs';
 
 const same=(a,b)=>!!a&&!!b&&a.subject===b.subject&&a.generation===b.generation;
 const unavailable=()=>Error('Verified account synchronization unavailable');
 const maxConcurrent=4;
 
-export function createAccountSyncLifecycle({enabled=false,account,client,storage,preferenceStorage=null,notify=()=>{},notifyPreference=()=>{},newId=()=>crypto.randomUUID()}){
+export function createAccountSyncLifecycle({enabled=false,account,client,storage,preferenceStorage=null,profileStorage=null,notify=()=>{},notifyPreference=()=>{},notifyProfile=()=>{},newId=()=>crypto.randomUUID()}){
   let disposed=false,active=null;
   // This is deliberately the existing verified account object's scope, not
   // a copied profile, email, sessionStorage entry or user-selected owner.
@@ -22,6 +23,10 @@ export function createAccountSyncLifecycle({enabled=false,account,client,storage
   const queue=createAccountOutbox({storage,currentSession:currentScope,newId,readConflictDeck:reader.readDeck,send:sender});
   const preferences=enabled===true&&preferenceStorage&&typeof sender.preferences==='function'?createAccountPreferenceSync({
     enabled:true,currentScope,storage:preferenceStorage,readPreferences:reader.readPreferences,send:sender.preferences,newId,notify:notifyPreference
+  }):null;
+  const profile=enabled===true&&profileStorage&&typeof sender.profile==='function'&&typeof client.verifiedAccountProfile==='function'?createAccountProfileSync({
+    enabled:true,currentScope,storage:profileStorage,readProfile:createVerifiedProfileReader({enabled:true,client,currentScope}),
+    send:sender.profile,newId,notify:notifyProfile
   }):null;
   function capture(){
     const s=currentScope();
@@ -124,7 +129,7 @@ export function createAccountSyncLifecycle({enabled=false,account,client,storage
   return {
     currentScope,
     wake,
-    preferences,
+    preferences,profile,
     // Only a dedicated explicit-consent controller may copy guest decks.
     // Launch/foreground/sign-in reconciliation has no guest-storage access.
     guestAdoption:({readGuestDeck,resolveCard,prepareDeck})=>createGuestAdoption({currentScope,readGuestDeck,resolveCard,prepareDeck,newId,
@@ -145,7 +150,7 @@ export function createAccountSyncLifecycle({enabled=false,account,client,storage
     save:(id,revision,snapshot,options)=>enqueue(id,revision,{kind:'save',snapshot},options),
     remove:(id,revision,options)=>enqueue(id,revision,{kind:'delete'},options),
     recover:(id,sourceDeckId,restoreRevision,options)=>enqueue(id,null,{kind:'restore',sourceDeckId,restoreRevision},options),
-    dispose(){disposed=true;active=null;preferences?.dispose();}
+    dispose(){disposed=true;active=null;preferences?.dispose();profile?.dispose();}
   };
 }
 
@@ -153,7 +158,7 @@ export function createAccountSyncLifecycle({enabled=false,account,client,storage
 // integration is enabled. Sign-out/switch delivery masks old account scope
 // immediately; the lifecycle itself fences every pending async continuation.
 export function bindAccountSyncLifecycle({window,document,lifecycle}){
-  const wake=()=>{void lifecycle.wake();void lifecycle.preferences?.wake();};
+  const wake=()=>{void lifecycle.wake();void lifecycle.preferences?.wake();void lifecycle.profile?.wake();};
   const foreground=()=>{if(!document.hidden)wake();};
   const listeners=[[window,'evercraft:account-changed',wake],[window,'pageshow',wake],[window,'online',wake],[document,'visibilitychange',foreground]];
   for(const [target,type,callback] of listeners)target.addEventListener(type,callback);
