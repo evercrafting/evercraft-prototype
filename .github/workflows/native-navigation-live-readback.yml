@@ -1,5 +1,5 @@
 # Read-only acceptance proof of exact already-released public assets. No publish or API mutation.
-name: EverCraft 2.0 Home live readback
+name: EverCraft 2.0 New Releases live readback
 on:
   push:
     branches: [pipeline/native-navigation-live-proof-478dd362]
@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 1fba452a1f25ff4d6e9f6fc7fe422802e679768d
+          ref: 00da538034b46aefc4083f2814101c394b537759
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -26,8 +26,8 @@ jobs:
           LIVE: ${{ matrix.origin }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "1fba452a1f25ff4d6e9f6fc7fe422802e679768d"
-          test "$(git rev-parse HEAD^{tree})" = "fd1a1bebcc5255f664123967fa1f8f72b4f02fe1"
+          test "$(git rev-parse HEAD)" = "00da538034b46aefc4083f2814101c394b537759"
+          test "$(git rev-parse HEAD^{tree})" = "8541075fe68aeba2df8937eea58e43616a3fdd6e"
           node --input-type=module <<'NODE'
           import assert from "node:assert/strict";
           import fs from "node:fs";
@@ -61,7 +61,7 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/live-browser" --no-audit --no-fund playwright@1.56.1
           "$RUNNER_TEMP/live-browser/node_modules/.bin/playwright" install --with-deps chromium
-      - name: Exercise actual served Home and Explore with synthetic local decks only
+      - name: Exercise actual served New Releases with synthetic local fixtures only
         env:
           LIVE: ${{ matrix.origin }}
         run: |
@@ -69,27 +69,25 @@ jobs:
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/live-browser/node_modules/playwright"
           python - <<'PY'
           from pathlib import Path
-          s=Path("tests/home-responsive.browser.cjs").read_text()
-          a='const host=await serveHomeScreen(()=>process.cwd());'
+          s=Path("tests/new-releases-responsive.browser.cjs").read_text()
+          a='const host=await serveHomeScreen(()=>process.cwd()),'
           assert a in s
-          s=s.replace(a,'const host={base:process.env.LIVE,close:async()=>{}};')
-          a='await context.route(url=>url.origin!==new URL(host.base).origin,r=>{'
+          s=s.replace(a,'const host={base:process.env.LIVE,close:async()=>{}},')
+          a='await ctx.route(url=>url.origin!==new URL(host.base).origin,r=>{'
           assert a in s
-          s=s.replace(a,'await context.route("**/*",r=>{')
-          a='   if(r.request().resourceType()==="image"'
+          s=s.replace(a,'await ctx.route("**/*",r=>{')
+          a='   const id=/'
           assert a in s
-          s=s.replace(a,'   const request=r.request(),url=new URL(request.url()),live=new URL(host.base);if(request.method()==="GET"&&url.origin===live.origin&&url.pathname.startsWith(live.pathname)&&(url.pathname===live.pathname||/\\.(?:html|css|js|mjs|json|webmanifest|webp|png|jpg|svg|woff2|gif|bin)$/i.test(url.pathname)))return r.continue();\n'+a)
-          # Normal public route, no cache-busting query. Synthetic state stays local.
-          s=s.replace('await page.goto(host.base+"?home-responsive#/home");', 'await page.goto(host.base+"#/home");await page.reload();')
-          Path("tests/.live-home-responsive.cjs").write_text(s)
+          s=s.replace(a,'   const req=r.request(),url=new URL(req.url()),live=new URL(host.base);if(req.method()==="GET"&&url.origin===live.origin&&url.pathname.startsWith(live.pathname)&&(url.pathname===live.pathname||/\\.(?:html|css|js|mjs|json|webmanifest|webp|png|jpg|svg|woff2|gif|bin)$/i.test(url.pathname)))return r.continue();\n'+a)
+          Path("tests/.live-releases-responsive.cjs").write_text(s)
           PY
-          mkdir -p "$RUNNER_TEMP/home-live"
-          EVERCRAFT_QA_ENGINE=chromium EVERCRAFT_QA_WIDTH=390 EVERCRAFT_HOME_RESPONSIVE_SCREEN="$RUNNER_TEMP/home-live/mobile.png" node tests/.live-home-responsive.cjs
-          EVERCRAFT_QA_ENGINE=chromium EVERCRAFT_QA_WIDTH=390 EVERCRAFT_NAV_INSTALLED=1 EVERCRAFT_HOME_RESPONSIVE_SCREEN="$RUNNER_TEMP/home-live/installed.png" node tests/.live-home-responsive.cjs
-          rm tests/.live-home-responsive.cjs
+          mkdir -p "$RUNNER_TEMP/release-live"
+          EVERCRAFT_QA_ENGINE=chromium EVERCRAFT_QA_WIDTH=390 EVERCRAFT_RELEASE_RESPONSIVE_SCREEN="$RUNNER_TEMP/release-live/mobile" node tests/.live-releases-responsive.cjs
+          EVERCRAFT_QA_ENGINE=chromium EVERCRAFT_QA_WIDTH=390 EVERCRAFT_NAV_INSTALLED=1 EVERCRAFT_RELEASE_RESPONSIVE_SCREEN="$RUNNER_TEMP/release-live/installed" node tests/.live-releases-responsive.cjs
+          rm tests/.live-releases-responsive.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: live-home-${{ strategy.job-index }}
-          path: ${{ runner.temp }}/home-live
+          name: live-releases-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/release-live
           retention-days: 3
