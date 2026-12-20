@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 478dd3620224af29d68bee0189dc956af1a06099
+          ref: 2fb6b0e34ef3f745f34684e2d0af4d1d76be1946
           path: candidate
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -30,8 +30,8 @@ jobs:
       - name: Verify exact candidate and baseline trees
         run: |
           set -euo pipefail
-          test "$(git -C candidate rev-parse HEAD)" = "478dd3620224af29d68bee0189dc956af1a06099"
-          test "$(git -C candidate rev-parse HEAD^{tree})" = "6c9e4e4084f0170f42928e4dfa943cf0de81d33a"
+          test "$(git -C candidate rev-parse HEAD)" = "2fb6b0e34ef3f745f34684e2d0af4d1d76be1946"
+          test "$(git -C candidate rev-parse HEAD^{tree})" = "97aecc50be5035777faaa94defc2e24cb1028423"
           test "$(git -C baseline rev-parse HEAD^{tree})" = "3820d76efd787a6724bb1a7fe23129407e2b8d76"
           test -z "$(git -C candidate status --porcelain)"
           (cd candidate && node scripts/update-shell-integrity.cjs --check && node --test tests/deck-library-navigation.test.cjs)
