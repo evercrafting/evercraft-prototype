@@ -669,7 +669,8 @@ cards.push(cat,treasure,ox);
   await builder.getByRole("searchbox").fill("Gandalf");
   await builder.getByRole("button",{name:/Gandalf the White/}).tap();
   await builder.getByRole("button",{name:"Create deck"}).tap();
-  await p.getByRole("button",{name:"Add Cards",exact:true}).tap();
+  await p.getByRole("button",{name:"Decklist options",exact:true}).tap();
+    await p.getByRole("button",{name:"Advanced Search",exact:true}).tap();
   const adder=p.getByRole("dialog",{name:"Add cards"});
   const initialCount=await adder.locator("#adcount").innerText();
   await p.evaluate(()=>{window.denyCamera=true;window.scanReads=[{text:"Sol Ring",confidence:98,lines:[

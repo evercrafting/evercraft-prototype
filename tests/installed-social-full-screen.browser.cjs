@@ -30,7 +30,7 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
   const device=process.env.EVERCRAFT_SOCIAL_DEVICE||'iPhone 13';
   const size=devices[device].viewport;
   const ctx=await browser.newContext({...devices[device],serviceWorkers:'block'});
-  const writes=[],calls=[];let releaseSend;const sendReady=new Promise(resolve=>{releaseSend=resolve;});let lastMessage,incomingPending=true,outgoingPending=true,ignoreNextProfileWrite=false;
+  const writes=[],calls=[];const groupId=id(810),groupTitle='Friday commander crew';let groupRows=[{seq:1,author:peers[0].id,body:'Group fixture message',sent_at:sentAt}];let inboxRevision=0,inboxUnread=2;let releaseSend;const sendReady=new Promise(resolve=>{releaseSend=resolve;});let lastMessage,incomingPending=true,outgoingPending=true,ignoreNextProfileWrite=false;
   let delayProfileReads=false,staleProfile,staleReads=0;const arriving=[];
   let allowShareCode;
   const shareCodeReady=new Promise(resolve=>{allowShareCode=resolve;});
@@ -61,6 +61,14 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
     try{return route.fulfill({body:await fs.readFile(target),contentType:types[path.extname(target)]||'application/octet-stream'});}
     catch{return route.fulfill({status:404,body:'Fixture asset not found'});}
    }
+   // The ordinary broker event transport sends opaque invalidations only.
+   if(u.origin===owner&&u.pathname==='/account/social/events'){
+    const headers={'Access-Control-Allow-Origin':new URL(home).origin,'Access-Control-Allow-Methods':'GET,OPTIONS','Access-Control-Allow-Headers':'Authorization','Cache-Control':'private,no-store'};
+    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
+    const cursor=u.searchParams.get('cursor');
+    if(cursor!==null&&cursor===String(inboxRevision))await new Promise(resolve=>setTimeout(resolve,300));
+    try{return await route.fulfill({status:200,headers,json:{cursor:String(inboxRevision),changed:cursor!==null&&cursor!==String(inboxRevision)}});}catch{return;}
+   }
    if(u.origin===owner&&u.pathname==='/account/social/action'){
     const headers={'Access-Control-Allow-Origin':new URL(home).origin,'Access-Control-Allow-Methods':'POST,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type','Cache-Control':'private,no-store'};
     if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
@@ -85,13 +93,20 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
         data=[{id:id(101),display_name:'Stale fixture',relationship:'none'}];
       }else data=[{id:id(100),display_name:'Invite fixture',relationship:'none'}];
       break;
-     case 'messages.list':data=peers.map((x,i)=>({peer:x.id,display_name:x.display_name,body:'Fixture message snippet',sent_at:sentAt,mine:i===2,unread_messages:i===1?2:0}));break;
+     case 'messages.list':data=peers.map((x,i)=>({peer:x.id,display_name:x.display_name,body:'Fixture message snippet',sent_at:sentAt,mine:i===2,unread_messages:i===1?inboxUnread:0}));break;
      case 'messages.thread':{
       const rows=Array.from({length:25},(_,i)=>({id:id(300+i),sender:packet.peer,body:'Previously loaded message '+(i+1),sent_at:new Date(time-i*60000).toISOString(),read_at:sentAt}));
       data=[...arriving.slice().reverse(),...(lastMessage?[lastMessage]:[]),...rows];break;
      }
      case 'messages.send':await sendReady;lastMessage={id:id(901),client_id:packet.id,sender:who.id,body:packet.body,sent_at:new Date(time+60000).toISOString()};data=lastMessage.id;writes.push(packet);break;
      case 'messages.read':data=null;break;
+     case 'group.list':data=[{group_id:groupId,title:groupTitle,owner_id:who.id,unread:0}];break;
+     case 'group.pending':data=[];break;
+     case 'group.members':assert.equal(packet.group_id,groupId);data=[who,peers[0]].map(p=>({user_id:p.id,display_name:p.display_name}));break;
+     case 'group.read':assert.equal(packet.group_id,groupId);data=groupRows.filter(row=>(packet.before===undefined||row.seq<packet.before)&&(packet.from===undefined||row.seq>=packet.from));break;
+     case 'group.mark':assert.equal(packet.group_id,groupId);data=null;break;
+     case 'group.send':assert.equal(packet.group_id,groupId);data=groupRows[0].seq+1;groupRows.unshift({seq:data,author:who.id,body:packet.body,sent_at:sentAt});break;
+
      case 'inbox.read':data=notifications;break;
      case 'inbox.mark':for(const item of notifications)if(!packet.subject||item.subject_id===packet.subject)item.read_at=sentAt;data=null;break;
      default:return route.fulfill({status:400,headers,json:{}});
@@ -448,6 +463,17 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
   const unreadRow=screen.getByRole('button',{name:/Fixture friend 2 .*2 unread/});
   assert.equal(await unreadRow.locator('.social-inbox-unread-dot').isVisible(),true);
   assert.equal(await unreadRow.locator('time').getAttribute('datetime'),sentAt);
+  const unreadFilter=screen.getByRole('button',{name:/^Unread · 1$/});
+  await unreadFilter.click();
+  assert.equal(await unreadFilter.getAttribute('aria-pressed'),'true');
+  assert.equal(await screen.locator('[data-social-peer]').count(),1);
+  inboxUnread=0;inboxRevision++;
+  await screen.getByText('No unread conversations.',{exact:true}).waitFor();
+  inboxUnread=3;inboxRevision++;
+  await screen.getByRole('button',{name:/Fixture friend 2 .*3 unread/}).waitFor();
+  await unreadFilter.click();
+  assert.equal(await unreadFilter.getAttribute('aria-pressed'),'false');
+
   const search=screen.getByRole('searchbox',{name:'Search conversations'});
   await search.fill('friend 24');
   assert.equal(await screen.locator('[data-social-peer]').count(),1);
@@ -513,13 +539,20 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
   assert.equal(writes.length,0);
 
   await screen.locator('.chat-title').click();
+  const conversationDetails=screen.locator('.chat-sheet[open]');
+  await conversationDetails.getByRole('heading',{name:'Conversation details',exact:true}).waitFor();
+  await conversationDetails.getByRole('button',{name:'More actions',exact:true}).click();
+  await conversationDetails.getByRole('heading',{name:'Actions',exact:true}).waitFor();
   await screen.locator('.chat-settings .social-self-avatar img').waitFor();
   if(motionTest)await page.waitForFunction(()=>{
    const img=document.querySelector('.chat-settings .social-self-avatar img');
    return img?.src.startsWith('data:image/gif;')&&img.currentSrc.startsWith('data:image/png;');
   });
 
-  await screen.locator('.chat-sheet[open]').getByText('Done').click();
+  await conversationDetails.getByRole('button',{name:'Back to details',exact:true}).click();
+  await conversationDetails.getByRole('heading',{name:'Conversation details',exact:true}).waitFor();
+  await conversationDetails.getByRole('button',{name:'Done',exact:true}).click();
+  await conversationDetails.waitFor({state:'hidden'});
   const sendIcon=screen.getByRole('button',{name:'Send',exact:true});
   const originalDraft=await send.inputValue();
   assert.equal((await sendIcon.textContent()).trim(),'');
@@ -574,7 +607,7 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
    return edge-bubble.getBoundingClientRect().right<4;
   }),'own bubble aligns to the right edge on mobile');
   await page.evaluate(()=>{window.entryAnimations=0;document.addEventListener('animationstart',e=>{if(e.animationName==='ec-deliver')window.entryAnimations++});});
-  arriving.push({id:id(931),sender:peers[23].id,body:'Reply while at the bottom',sent_at:new Date(time+120000).toISOString()});
+  arriving.push({id:id(931),sender:peers[23].id,body:'Reply while at the bottom',sent_at:new Date(time+120000).toISOString()});inboxRevision++;
   await screen.getByText('Reply while at the bottom',{exact:true}).waitFor({timeout:12000});
   assert(await originalBubble.evaluate(el=>el.isConnected),'existing message bubble must stay mounted');
   if(!motionTest) await page.waitForFunction(()=>window.entryAnimations>0);
@@ -598,14 +631,45 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
   await drag.detach();
   await page.waitForFunction(()=>document.activeElement.tagName!=='TEXTAREA');
   await page.waitForFunction(()=>window.historyDragFinished,null,{timeout:5000});
+  // scrollend can belong to a preceding focus/programmatic scroll, while a
+  // touch fling still has native compositor momentum. Require sustained
+  // stationary frames before setting the separate reading-test position.
+  await box.evaluate(async el=>{
+    let stable=0,previous=el.scrollTop;
+    const deadline=performance.now()+5000;
+    while(stable<12&&performance.now()<deadline){
+      await new Promise(requestAnimationFrame);
+      const next=el.scrollTop;
+      stable=Math.abs(next-previous)<=0.25?stable+1:0;previous=next;
+    }
+    if(stable<12)throw Error('Native touch scroll did not settle');
+  });
   assert.equal((await dock.boundingBox()).y,bottom.y);
   assert.equal(await screen.locator('.chat-actions[open]').count(),0);
+  await box.evaluate(e=>{
+    const trace=[],native=Object.getOwnPropertyDescriptor(Element.prototype,'scrollTop');
+    const state=()=>({top:native.get.call(e),height:e.clientHeight,extent:e.scrollHeight,active:document.activeElement?.tagName,now:Math.round(performance.now())});
+    Object.defineProperty(e,'scrollTop',{configurable:true,get(){return native.get.call(e);},set(v){
+      const before=state();native.set.call(e,v);
+      trace.push({kind:'write',value:v,before,after:state(),stack:new Error().stack.split('\n').slice(2,7).join(' | ')});
+    }});
+    e.addEventListener('scroll',()=>trace.push({kind:'scroll',state:state()}),{passive:true});
+    window.fixtureReadingTrace=trace;
+  });
   const reading=await box.evaluate(e=>{e.scrollTop=Math.round((e.scrollHeight-e.clientHeight)*.26);return e.scrollTop});
   assert(await box.evaluate(e=>e.scrollHeight-e.clientHeight-e.scrollTop)>50);
-  arriving.push({id:id(932),sender:peers[23].id,body:'Reply while reading history',sent_at:new Date(time+180000).toISOString()});
+  await box.evaluate(async (e,expected)=>{
+    for(let i=0;i<8;i++){
+      await new Promise(requestAnimationFrame);
+      if(Math.abs(e.scrollTop-expected)>1)throw Error('Reading position was not stationary before incoming update');
+    }
+  },reading);
+  arriving.push({id:id(932),sender:peers[23].id,body:'Reply while reading history',sent_at:new Date(time+180000).toISOString()});inboxRevision++;
   const jump=screen.getByRole('button',{name:'1 new message ↓'});
   await jump.waitFor({timeout:12000});
   const afterArrival=await box.evaluate(e=>e.scrollTop);
+  if(Math.abs(afterArrival-reading)>3)console.error('Incoming scroll trace',JSON.stringify(await page.evaluate(()=>window.fixtureReadingTrace)));
+  await box.evaluate(e=>delete e.scrollTop);
   assert(Math.abs(afterArrival-reading)<=3,'incoming reply moved reading position from '+reading+' to '+afterArrival);
   await jump.click();
   await jump.waitFor({state:'hidden'});
@@ -781,6 +845,28 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
   await page.getByRole('link',{name:'Decks',exact:true}).first().click();
   await page.waitForURL(url=>url.hash==='#/decks');
   assert.equal(await stored(),deck);
+  // Exercise the actual hub's released group route, draft restoration and one confirmed send.
+  await page.goto(home+'#/home');
+  await navigate();
+  await tabs.getByRole('button',{name:'Messages'}).click();
+  await screen.getByRole('button',{name:'Group chats',exact:true}).click();
+  const groupEntry=screen.getByRole('button',{name:groupTitle,exact:true});
+  await groupEntry.click();
+  await screen.getByText('Group fixture message',{exact:true}).waitFor();
+  const groupComposer=screen.getByRole('textbox',{name:'Message',exact:true});
+  await groupComposer.fill('Draft survives group navigation');
+  await screen.getByRole('button',{name:'All group chats'}).click();
+  await groupEntry.click();
+  await groupComposer.waitFor();
+  assert.equal(await groupComposer.inputValue(),'Draft survives group navigation');
+  await screen.getByRole('button',{name:'Send',exact:true}).click();
+  await screen.getByText('Draft survives group navigation',{exact:true}).waitFor();
+  await page.waitForFunction(()=>document.querySelector('.social-group-log li[data-seq="2"]')?.textContent.includes('Draft survives group navigation'));
+  assert.equal(calls.filter(packet=>packet.action==='group.send').length,1);
+  assert.equal(await groupComposer.inputValue(),'');
+  assert.equal(await stored(),deck);
+  if(folder)await page.screenshot({path:path.join(folder,'social-group-thread.png')});
+  console.log(device+': group navigation, restored draft and confirmed fixture send PASS');
   results.push(device+': local Friends and DM search, delayed invite code, cancel focus, grouped chat, single profile editor and account save; full screen; restored focus; system Back; QR and denied-camera fallback; one DM; list scroll restored; regular bell friend/eligible DM links; stale DM rejected; old Inbox alias; ordinary news preserved; Decks route; original Profile avatar and Giphy banner controls still work.');
  }finally{await browser.close();}
  console.log(results.join('\n'));

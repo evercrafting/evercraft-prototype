@@ -69,7 +69,8 @@ function deck(id,cmd,cards){return {id,name:"Twin Deck",cmd:[cmd],cards:{[cmd]:1
   // Exercise the Universal Viewer opened by Inspect inside Add Cards,
   // not just the visually similar Card Directory entry.
   await page.goto(server.base+"#/list/room");
-  await page.getByRole("button",{name:"Add Cards",exact:true}).tap();
+  await page.getByRole("button",{name:"Decklist options",exact:true}).tap();
+    await page.getByRole("button",{name:"Advanced Search",exact:true}).tap();
   const viewerBefore=await stash();
   const adder=page.getByRole("dialog",{name:"Add cards",exact:true});
   await adder.getByRole("searchbox").fill("Sol Ring");

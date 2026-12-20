@@ -70,7 +70,7 @@ async function main() {
       offline = false;
       await page.getByRole("button", { name: "Retry lookup" }).tap();
       await page.waitForURL(/#\/list\/i/);
-      await page.getByRole("button", { name: "Add Cards", exact: true }).waitFor();
+      await page.getByRole("button",{name:"Decklist options",exact:true}).waitFor();
       await page.locator('[data-token-name="Imported Test Token"] img').waitFor({ state: "attached" });
       await page.waitForFunction(() => performance.getEntriesByName("https://cards.scryfall.io/normal/import-token.png").length);
       assert.ok(tokenArtRequests > 0, "start token art loading without opening or scrolling to Tokens");
@@ -135,7 +135,7 @@ async function main() {
       await check.tap();
       await page.getByRole("button", { name: "Giada, Font of Hope", exact: true }).tap();
       await page.waitForURL(/#\/list\/i/);
-      await page.getByRole("button", { name: "Add Cards", exact: true }).waitFor();
+      await page.getByRole("button",{name:"Decklist options",exact:true}).waitFor();
       const large = await page.evaluate(() => JSON.parse(localStorage.getItem("ec5")).decks[location.hash.split("/")[2]]);
       assert.equal(large.status, "draft");
       assert.equal(Object.values(large.cards).reduce((total, count) => total + count), 250);
