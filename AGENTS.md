@@ -51,3 +51,5 @@
 - Use the shared native-field foundation in [Search, input and controls](docs/SEARCH-INPUT-STANDARD.md) for ordinary labeled text fields, textareas and native selects. Keep native option selection and keyboard focus; check real route geometry and interaction in both engines. Approved profile and deck-export materials are scoped exceptions, not a new default.
 
 - Reuse the shared ordinary utility action and segmented-selector foundation (see [Search, input and controls](docs/SEARCH-INPUT-STANDARD.md)); simple choices use selection/focus and spacing, not repeated decorative rules. Keep established semantic action roles and the exact deck/card/identity/artwork/nav treatments distinct. Native attachment inputs and every view/choice action must remain keyboard accessible and tested on real routes.
+
+- Keep normal shell identifiers within the existing installed-diagnostics bound. When accumulated release suffixes approach it, use a unique compact `ec5.0.release-<base>-<asset-digest>-<scope>` identifier consistently in index and worker and regenerate existing integrity pins; do not relax the verifier or change cache/adoption behavior.
