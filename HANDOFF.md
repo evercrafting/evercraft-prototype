@@ -1,3 +1,9 @@
+## 2026-12-20 17:42 UTC — account-sync browser provisioning correction (draft only)
+
+- Exact 17a5f21f run 50652324457 job 156296440087: 99/99 unit tests passed; pinned Playwright package installed, but OS dependency provisioning spent the entire 15-minute job budget downloading 50 upgrades and 181 new packages from the Ubuntu mirror. Job cancelled during apt; no browser test ran. Not a functional WebKit failure or a browser PASS.
+- Includes prepared owner-profile projection commit 4c2f64b6 (102/102 local Node tests on that commit). Reuse the same pinned Playwright version, install the exact Chromium/WebKit browsers and require actual launches of both. Only install OS packages if the launch probe fails; retry both launches after that and preserve all six real browser journeys, exact-head guard, permissions, workflow budget and no-deploy posture. No production or live auth claim.
+- Next: inspect exact successor CI, reconcile latest shared main and coordinate scoped profile CAS writer; integrated authenticated QA and native/hosted acceptance remain mandatory.
+
 ## 2026-12-20 16:59 UTC — verified installed account profile summary (draft only)
 
 - Reuse `verifiedProfile()` and exact current subject/generation/renewable session proof. Require one self row and valid display name, username, biography and privacy booleans. Only whitelisted fields are projected in memory; no guest profile reads/writes, provider email, arbitrary markup, or new token handling. Recheck opaque proof immediately before paint, withdraw on account change and discard delayed results. Existing sealed Account settings route replaces unsupported legacy guest-first Edit Profile link with verified read-only profile summary; scoped CAS editing remains pending. No changes to Social profile editor or manual restore #301.

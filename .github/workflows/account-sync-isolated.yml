@@ -36,7 +36,31 @@ jobs:
       - name: Install existing pinned Playwright version for isolated browsers
         run: |
           npm install --prefix "$RUNNER_TEMP/account-sync-browser" --no-audit --no-fund --ignore-scripts playwright@1.65.1
-          node "$RUNNER_TEMP/account-sync-browser/node_modules/playwright/cli.js" install --with-deps chromium webkit
+          # Hosted runner images may already include the needed libraries. Avoid
+          # a full apt transaction unless a real launch proves it necessary.
+          export NODE_PATH="$RUNNER_TEMP/account-sync-browser/node_modules"
+          cli="$NODE_PATH/playwright/cli.js"
+          node "$cli" install chromium webkit
+          probe_browsers() {
+            node - <<'NODE'
+          const {chromium, webkit} = require('playwright');
+          (async () => {
+            for (const [name, engine] of Object.entries({chromium, webkit})) {
+              const browser = await engine.launch({headless: true});
+              try {
+                const page = await browser.newPage();
+                await page.setContent('<title>Account browser preflight</title>');
+                if (await page.title() !== 'Account browser preflight') throw Error(name + ' launch failed');
+                console.log(name + ' launch PASS');
+              } finally { await browser.close(); }
+            }
+          })().catch(e => { console.error(e); process.exitCode = 1; });
+          NODE
+          }
+          if ! probe_browsers; then
+            node "$cli" install-deps chromium webkit
+            probe_browsers
+          fi
       - name: Verify persistent IndexedDB in Chromium and WebKit
         run: |
           export NODE_PATH="$RUNNER_TEMP/account-sync-browser/node_modules"
