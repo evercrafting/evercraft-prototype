@@ -64,10 +64,10 @@ async function run(base,engine,width,decks){
     })));
     if(!decks?.feature){
       assert.equal(await page.locator(".home-resume-tile,.home-recent,.home-fits").count(),0);
-      await page.getByRole("button",{name:"Create a deck",exact:true}).tap();
+      await page.getByRole("button",{name:/^Create a deck\b/i}).tap();
       await page.getByRole("button",{name:/Build from scratch/}).waitFor();
       await page.getByRole("button",{name:"Close New Deck"}).tap();
-      await page.getByRole("button",{name:"Import a deck",exact:true}).tap();
+      await page.getByRole("button",{name:/^Import a deck\b/i}).tap();
       await page.getByLabel("Paste your decklist",{exact:true}).waitFor();
       assert.match(page.url(),/#\/import/);
       await page.goBack();
