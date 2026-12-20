@@ -1,0 +1,36 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
+const {serveHomeScreen,useLocalLibrary}=require('./support/local-home-screen.cjs');
+const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit',width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
+(async()=>{
+ const host=await serveHomeScreen(()=>process.cwd()),browser=await(wk?webkit.launch():chromium.launch({args:['--no-sandbox'],executablePath:process.env.EVERCRAFT_QA_CHROMIUM}));
+ try{
+  const ctx=await browser.newContext({...width<1024?devices[wk?'iPhone 13':'Pixel 7']:{},viewport:{width,height:width>=650?950:844},deviceScaleFactor:1,reducedMotion:'reduce',serviceWorkers:'block'});
+  if(process.env.EVERCRAFT_NAV_INSTALLED==='1')await ctx.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true}));
+  await useLocalLibrary(ctx,'Directory responsive QA');
+  await ctx.addInitScript(()=>{const orig=window.fetch.bind(window);window.fetch=(input,options)=>{const url=new URL(input instanceof Request?input.url:String(input),location.href);return /^https?:$/.test(url.protocol)&&url.origin!==location.origin?Promise.resolve(new Response('{}',{status:503,headers:{'content-type':'application/json'}})):orig(input,options);};});
+  await ctx.route(url=>url.origin!==new URL(host.base).origin,r=>{const id=/([a-f0-9-]{36})\.[a-z]+(?:$|\?)/i.exec(r.request().url())?.[1],file=id&&path.join(process.cwd(),'img/upcoming',id+'.webp');return file&&fs.existsSync(file)?r.fulfill({path:file,contentType:'image/webp'}):r.abort();});
+  const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(20000);
+  await page.clock.setFixedTime(new Date('2026-12-20T18:00:00Z'));
+  await page.goto(host.base+'#/cards');
+  const screen=page.locator('.ec2-directory');await screen.getByRole('heading',{name:'Card Directory',exact:true}).waitFor();
+  const banner=screen.locator('.primary-five-banner img');await banner.evaluate(i=>i.decode());assert.match(await banner.getAttribute('src'),/forgotten-realm-888\.webp$/);
+  await screen.getByRole('tab',{name:'Upcoming Cards'}).click();
+  const grid=screen.locator('.directory-results.directory-grid').first();await grid.waitFor();
+  assert.equal(await grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),width<650?3:width<1000?4:5);
+  const geometry=await screen.evaluate(root=>{const r=e=>e.getBoundingClientRect(),art=r(root.querySelector('.primary-five-banner')),controls=r(root.querySelector('.directory-masthead')),search=r(root.querySelector('#cq')),filter=r(root.querySelector('.directory-filter-button'));return {width:root.clientWidth,over:root.scrollWidth>root.clientWidth+1,side:controls.left>=art.right-1,below:controls.top>=art.bottom-1,search:search.height,filter:[filter.width,filter.height]};});
+  assert(!geometry.over&&geometry.search>=44&&geometry.filter.every(n=>n>=44),JSON.stringify(geometry));if(width>=650)assert(geometry.side&&geometry.width>=Math.min(width,1120)-3);else assert(geometry.below);
+  if(process.env.EVERCRAFT_DIRECTORY_SCREEN)await page.screenshot({path:process.env.EVERCRAFT_DIRECTORY_SCREEN+'-cards.png',scale:'css'});
+  await screen.getByRole('button',{name:'Advanced filters'}).click();await page.locator('.directory-filter-sheet').waitFor();await page.keyboard.press('Escape');await page.locator('.directory-filter-sheet').waitFor({state:'hidden'});
+  const mode=screen.getByRole('navigation',{name:'Discovery mode'});assert.equal(await mode.getByRole('link').count(),2);await mode.getByRole('link',{name:'Commanders'}).click();
+  await screen.getByRole('heading',{name:'Commander Discovery',exact:true}).waitFor();assert.match(page.url(),/#\/cards\/commanders/);
+  await screen.locator('.commander-cards [data-key]').first().waitFor();
+  const history=await page.evaluate(()=>history.length);await screen.getByRole('button',{name:'Hidden Gems',exact:true}).click();await screen.getByRole('heading',{name:'Hidden Gems',exact:true}).waitFor();
+  await screen.getByRole('button',{name:'High Potential',exact:true}).click();await screen.getByRole('heading',{name:'High Potential',exact:true}).waitFor();assert.equal(await page.evaluate(()=>history.length),history);
+  const list=screen.getByRole('button',{name:'List view',exact:true});await list.click();await screen.locator('.commander-cards.directory-list').first().waitFor();await screen.getByRole('button',{name:'Grid view',exact:true}).click();await screen.locator('.commander-cards.directory-grid').first().waitFor();assert.equal(await page.evaluate(()=>history.length),history);
+  if(process.env.EVERCRAFT_DIRECTORY_SCREEN)await page.screenshot({path:process.env.EVERCRAFT_DIRECTORY_SCREEN+'-commanders.png',scale:'css'});
+  assert.equal(await screen.getByRole('button',{name:'Popular',exact:true}).count(),0);assert.equal(await screen.getByRole('button',{name:'Trending',exact:true}).count(),0);
+  assert.deepEqual(errors,[]);console.log(wk?'webkit':'chromium',width,'PASS distinct Cards/Commander discovery, exact cinematic image, adaptive grids, filters, curated groups and layout toggles without history entries');
+ }finally{await browser.close();await host.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
