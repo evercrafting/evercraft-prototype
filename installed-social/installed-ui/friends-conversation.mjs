@@ -1,10 +1,12 @@
+import {mountPresenceLifecycle} from './presence-lifecycle.mjs?v=presence-checked1';
+import {mountPeerPresence, mountOwnPresence} from './presence-controls.mjs?v=presence-checked1';
 import {chatTools,plainBody,waitForRetry} from './conversation-tools.mjs';
 import { mountDmWallpaper } from './dm-wallpaper-messaging.mjs';
 import { installUsernameSetup, usernameHandle } from './username-setup.mjs?v=username-lowercase1';
 import { observeAccountProfile, commitVerifiedSocialProfile } from './profile-account-avatar.mjs?v=profile-polish1-save-draft1-photo-editor2-privacy-rows1';
 import { friendInviteLink, formatFriendCode, parseFriendInvite, scanFriendCamera } from './friend-invite.mjs';
 import { conversationPreview, privateThreadMemory, timeLabel } from './message-interaction-messaging.mjs';
-import { pagesClient } from '../pages-client-avatar.mjs';
+import { pagesClient } from '../pages-client-avatar.mjs?v=presence-checked1';
 import { installedSocialTransport, targetCoverage } from './installed-transport.mjs';
 import { mountSharedWallpaper } from './dm-shared-wallpaper.mjs';
 import { mountDmMediaPicker } from './dm-media-picker.mjs';
@@ -17,7 +19,8 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
 (() => {
   const appURL = location.origin === 'https://joinevercraft.com' ? 'https://joinevercraft.com/' : 'https://evercrafting.github.io/evercraft-prototype/';
   if (location.origin + location.pathname !== appURL) return;
-  const broker = pagesClient({browser:window,appURL,brokerURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationPath:'/auth/pages-social',enableGroupDm:installedGroupDmReleased,enableDmMedia:installedDmMediaReleased,enablePeerAvatar:installedPeerAvatarReleased,enableSharedWallpaper:installedSharedWallpaperReleased});
+  const installedPresenceReleased=false;
+  const broker = pagesClient({browser:window,appURL,brokerURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationURL:'https://evercraft-owner-social.evercraft-app.workers.dev',authorizationPath:'/auth/pages-social',enablePresence:installedPresenceReleased,enableGroupDm:installedGroupDmReleased,enableDmMedia:installedDmMediaReleased,enablePeerAvatar:installedPeerAvatarReleased,enableSharedWallpaper:installedSharedWallpaperReleased});
   const {api, coverage} = installedSocialTransport({client:broker,coverage:targetCoverage});
   // One realtime wake-up loop per account, shared by every open chat; runs only while a chat is open and visible.
   let sharedFeed;
@@ -121,6 +124,22 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         readOwn:({signal})=>fetchPeerAvatar(data.id,undefined,undefined,{signal}),
         ownPhoto:(asset,{signal,still})=>fetchPeerAvatar(data.id,asset,still?'still':'original',{signal})})
     : undefined;
+  let statusSession;
+  function statusSource(){
+    const a=accountSnapshot();
+    if(!installedPresenceReleased||a?.state!=='signed-in')return null;
+    if(statusSession?.generation===a.generation)return statusSession;
+    statusSession?.controller.abort();
+    const controller=new AbortController();
+    const session={signal:controller.signal,isCurrent:()=>accountSnapshot()?.state==='signed-in'&&accountSnapshot()?.generation===a.generation};
+    const source=mountPresenceLifecycle({client:broker,session,document,window});
+    return statusSession={generation:a.generation,controller,session,source};
+  }
+  function showStatus(host,peer){
+    const own=statusSource();
+    if(own?.source)mountPeerPresence({host,peer,...own});
+  }
+  if(installedPresenceReleased)mountOwnPresence({document,statusSource});
   observeAccountProfile({api,snapshot:accountSnapshot,extend:shareProfileAvatar});
   const usernameSetup=installUsernameSetup({api,snapshot:accountSnapshot,refresh:()=>window.EvercraftAccount?.getStatus({force:true})});
   let lastAccount = accountSnapshot();
@@ -160,6 +179,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     lastAccount = next;
     messageMemory.check(next);
     if (changed) {
+      statusSession?.controller.abort();statusSession=null;
       clearOverview();
       if(next?.state==='signed-in') warmOverview();
       conversationScroll = 0;
@@ -388,7 +408,10 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       : await query('profile', peer ? { peer } : {});
     if (!profile) { intro('profile', 'empty', 'No profile details are available here.'); return; }
     const card = node('section', null, content, { class: 'social-card social-profile' });
-    if (peer && profile.relationship === 'friend') friendAvatar(card, profile.id, profile.display_name, 'social-avatar');
+    if (peer && profile.relationship === 'friend') {
+      friendAvatar(card, profile.id, profile.display_name, 'social-avatar');
+      showStatus(card,profile.id);
+    }
     else node('span', initials(profile.display_name), card, { class: 'social-avatar', 'aria-hidden': 'true' });
     const identity = node('div', null, card, { class: 'social-identity' });
     node('p', profile.relationship === 'self' ? 'Your Social profile' : 'Social profile', identity, { class: 'social-kicker' });
@@ -781,7 +804,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         entries.replaceChildren();
         const visible = filter ? members.filter(person=>matchesSearch(filter.value,person.display_name,person.handle)) : members;
         list(visible, entries, (person, row) => {
-          if(state==='friend')friendAvatar(row,person.id,person.display_name,'social-avatar social-avatar-small');
+          if(state==='friend'){friendAvatar(row,person.id,person.display_name,'social-avatar social-avatar-small');showStatus(row,person.id);}
           else node('span', initials(person.display_name), row, { class: 'social-avatar social-avatar-small', 'aria-hidden': 'true' });
           const compactRequest=state==='incoming' || state==='outgoing';
           if(compactRequest)row.classList.add('social-request-row');
@@ -962,6 +985,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
           openThread.classList.add('social-conversation-row');
           openThread.dataset.unread=String(count>0);
           friendAvatar(openThread,thread.peer,thread.display_name,'social-avatar social-inbox-avatar');
+          showStatus(openThread,thread.peer);
           const main = node('span', null, openThread, { class:'social-conversation-label' });
           node('strong', thread.display_name, main);
           node('span', conversationPreview({...thread,body:plainBody(thread.body)}), main, { class:'social-snippet' });
@@ -1353,6 +1377,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         fetchUploaded:(_peer,asset,options)=>privateAvatar(asset,options.still?'still':'original',options),
       });
       node('span',name,title,{class:'social-thread-name'});
+      showStatus(title,peer);
       tools=chatTools({heading:title,name,scroll:scrollbox,signal:started.signal,reactionRequest:broker.action});
       const identity=node('div',null,tools.settings,{class:'chat-identity'});
       selfAvatar(identity,'chat-owner');

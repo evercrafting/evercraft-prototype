@@ -19804,6 +19804,16 @@ function showProfileMedia(draft){
   setProfileCropMode(draft,false,false);
   syncProfileSaveControl();
 }
+document.addEventListener("evercraft:open-own-status",event=>{
+  const data=event.detail;
+  if(!data||!data.anchor?.isConnected||!data.anchor.matches(".profile-portrait [data-ec-presence-trigger]"))return;
+  const sheet=le('<div class="profile-menu-head"><h3 id="ec-own-status-title">Set your status</h3>'+
+    '<button type="button" class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><div data-status-options class="profile-menu-actions"></div>'+
+    '<p data-status-issue role="status" class="mut"></p>',"profile-menu",{returnFocus:data.anchor});
+  sheet.setAttribute("aria-labelledby","ec-own-status-title");
+  data.sheet=sheet;
+});
+
 function openProfileMediaMenu(key){
   var banner=key==="banner", label=banner?"banner":"profile photo";
   var exists=dn.profile[key]||dn.profile[key+"GiphyId"];
