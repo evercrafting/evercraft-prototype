@@ -3,15 +3,29 @@
 import base64, hashlib, json, re, shutil, sys, zipfile
 from pathlib import Path
 src, out, zip_path = map(Path, sys.argv[1:4])
+runtime=sys.argv[4]
+assert re.fullmatch(r"[a-f0-9]{40}",runtime)
+source_worker=(src/"sw.js").read_text()
+def integrity(path):return "sha256-"+base64.b64encode(hashlib.sha256(path.read_bytes()).digest()).decode()
+def shell_path(asset):
+    path=asset.split("?",1)[0]
+    return "index.html" if path=="./" else path
+shell={shell_path(p) for p in re.findall(r"\x27([^\x27]+)\x27",source_worker.split("const SHELL=[",1)[1].split("];",1)[0])}
+source_pins=json.loads(source_worker.split("const SHELL_INTEGRITY = ",1)[1].split("};",1)[0]+"}")
+for asset,digest in source_pins.items():
+    assert integrity(src/shell_path(asset))==digest,asset
+omitted={}
 if out.exists() or zip_path.exists(): raise SystemExit("use an empty preview destination")
 out.mkdir()
-public_dirs={"brand","data","fonts","img","installed-social","invite","join","mana","move","score-lab","vendor"}
+public_dirs={"brand","data","fonts","img","installed-social","invite","join","mana","monitor","move","score-lab","vendor"}
 root_ext={".html",".js",".mjs",".css",".json",".bin",".png",".webmanifest",".txt"}
 skip_root={"owner-release-check.html","social-preview.html","social-preview.js","account-social-callback.html"}
 for path in sorted(src.rglob("*")):
     if not path.is_file(): continue
     rel=path.relative_to(src)
     if len(rel.parts)==1 and path.suffix in root_ext and path.name not in skip_root or rel.parts[0] in public_dirs:
+        if rel.parts[0]=="img" and str(rel) not in shell and path.suffix.lower() in {".webp",".jpg",".jpeg",".png",".gif",".mp4",".avif"} and path.stat().st_size>65000:
+            omitted[str(rel)]=hashlib.sha256(path.read_bytes()).hexdigest();continue
         target=out/rel
         target.parent.mkdir(parents=True,exist_ok=True)
         shutil.copyfile(path,target)
@@ -49,14 +63,13 @@ window.fetch=async (input, init) => {
 };
 })();
 </script>""".replace("FIXTURE_JSON",json.dumps(fixture,ensure_ascii=True,separators=(",",":")).replace("<","\\u003c"))
-def integrity(path):return "sha256-"+base64.b64encode(hashlib.sha256(path.read_bytes()).digest()).decode()
 html=out/"index.html"; worker=out/"sw.js"; owner=out/"owner5.js"
 h=html.read_text(); w=worker.read_text()
 old_index=integrity(html); old_owner=integrity(owner)
 version=re.search(r"^var V='([^']+)';",w,re.M).group(1)
 assert h.count(version)==1 and w.count(version)==1 and w.count(old_index)==2 and w.count(old_owner)==1
-h=h.replace(version,version+"-nativeqa1")
-w=w.replace(version,version+"-nativeqa1")
+h=h.replace(version,version+"-nativeqa2")
+w=w.replace(version,version+"-nativeqa2")
 h=re.sub(r'\s*<link rel="(?:preconnect|dns-prefetch)"[^>]*>',"",h)
 assert h.count("<head>")==1
 h=h.replace("<head>",'<head>\n<meta http-equiv="Content-Security-Policy" content="'+policy+'">\n'+bootstrap,1)
@@ -72,11 +85,16 @@ m=json.loads(manifest.read_text());m.update(name="EverCraft Restore QA",short_na
 assert (out/"app.js").read_bytes()==(src/"app.js").read_bytes()
 assert (out/"styles.css").read_bytes()==(src/"styles.css").read_bytes()
 assert integrity(html) in w and integrity(owner) in w
+for asset in shell:
+    assert (out/asset).is_file(),asset
+for asset,digest in json.loads(w.split("const SHELL_INTEGRITY = ",1)[1].split("};",1)[0]+"}").items():
+    assert integrity(out/shell_path(asset))==digest,asset
 assert (out/"owner5.js").read_text()=="window.EC5_OWNER={cards:{},oracle:[]};\n"
 assert not (out/"tests").exists() and not (out/"v2").exists() and not (out/".github").exists()
 files={str(x.relative_to(out)):hashlib.sha256(x.read_bytes()).hexdigest() for x in sorted(out.rglob("*")) if x.is_file()}
-(out/"native-qa-receipt.json").write_text(json.dumps({"runtime":"fbca2c6a55b5da45ad06cea8d8c0b05e7ddf8b2a","purpose":"isolated-preview-only","files":files},sort_keys=True)+"\n")
-with zipfile.ZipFile(zip_path,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
+(out/"native-qa-receipt.json").write_text(json.dumps({"runtime":runtime,"purpose":"isolated-preview-only; not visual/catalog coverage","files":files,"omitted_optional_media":omitted},sort_keys=True)+"\n")
+with zipfile.ZipFile(zip_path,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
     for file in sorted(out.rglob("*")):
         if file.is_file():z.write(file,file.relative_to(out))
-print(json.dumps({"package_sha256":hashlib.sha256(zip_path.read_bytes()).hexdigest(),"preview_files":len(files)+1,"app_sha256":files["app.js"],"worker_sha256":files["sw.js"],"index_sha256":files["index.html"],"owner_sha256":files["owner5.js"]},sort_keys=True))
+assert zip_path.stat().st_size<25*1024*1024,"isolated provider upload limit exceeded"
+print(json.dumps({"runtime":runtime,"omitted_optional_media":len(omitted),"package_sha256":hashlib.sha256(zip_path.read_bytes()).hexdigest(),"preview_files":len(files)+1,"app_sha256":files["app.js"],"worker_sha256":files["sw.js"],"index_sha256":files["index.html"],"owner_sha256":files["owner5.js"]},sort_keys=True))

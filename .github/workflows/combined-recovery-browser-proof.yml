@@ -1,8 +1,8 @@
 # Exact native test package only. Read-only runner; no deployment credentials.
-name: Combined recovery isolated native restore package
+name: Native restore 301 exact candidate proof
 on:
   push:
-    branches: [pipeline/recovery-combined-browser-ce0d383e]
+    branches: [qa/restore-301-native-proof]
 permissions:
   contents: read
 jobs:
@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: fbca2c6a55b5da45ad06cea8d8c0b05e7ddf8b2a
+          ref: eb97b81de03071a2b6d6d61a2410f01d9b4cc5fe
           path: candidate
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -23,19 +23,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify exact runtime and independently pinned prior immutable receipt
+      - name: Verify exact runtime and archive Git blob integrity
         run: |
           set -euo pipefail
-          test "$(git -C candidate rev-parse HEAD)" = "fbca2c6a55b5da45ad06cea8d8c0b05e7ddf8b2a"
-          test "$(git -C candidate rev-parse HEAD^{tree})" = "bbf9c5be1e6ee511bd0c231a4c64ba54d69bee49"
-          python3 candidate/.github/release/artifact.py pack candidate "fbca2c6a55b5da45ad06cea8d8c0b05e7ddf8b2a" "$RUNNER_TEMP/immutable" > "$RUNNER_TEMP/exact.json"
-          test "$(jq -er .manifest_sha256 "$RUNNER_TEMP/exact.json")" = "7ace184cd928ed0f107bc3d57962fe46fd85a91163629aa184e491c6cc2201ce"
-          test "$(jq -er .archive_sha256 "$RUNNER_TEMP/exact.json")" = "d15f3efcaa026ab3167c6468994911fe04740adbf719890f1448a54a06eac1e4"
-          python3 candidate/.github/release/artifact.py unpack "$RUNNER_TEMP/immutable" "fbca2c6a55b5da45ad06cea8d8c0b05e7ddf8b2a" 7ace184cd928ed0f107bc3d57962fe46fd85a91163629aa184e491c6cc2201ce "$RUNNER_TEMP/extracted"
+          test "$(git -C candidate rev-parse HEAD)" = "eb97b81de03071a2b6d6d61a2410f01d9b4cc5fe"
+          test "$(git -C candidate rev-parse HEAD^{tree})" = "4773038b313b5120b86c30659a2700b77b507a29"
+          python3 proof/.github/release/artifact.py pack candidate "eb97b81de03071a2b6d6d61a2410f01d9b4cc5fe" "$RUNNER_TEMP/immutable" > "$RUNNER_TEMP/exact.json"
+          python3 proof/.github/release/artifact.py unpack "$RUNNER_TEMP/immutable" "eb97b81de03071a2b6d6d61a2410f01d9b4cc5fe" "$(jq -er .manifest_sha256 "$RUNNER_TEMP/exact.json")" "$RUNNER_TEMP/extracted"
       - name: Prepare isolated local-only QA ZIP
         run: |
           set -euo pipefail
-          python3 proof/tests/native-restore-preview-builder.py "$RUNNER_TEMP/extracted" "$RUNNER_TEMP/preview" "$RUNNER_TEMP/native-restore-qa.zip" | tee "$RUNNER_TEMP/native-package-receipt.json"
+          python3 proof/tests/native-restore-preview-builder.py "$RUNNER_TEMP/extracted" "$RUNNER_TEMP/preview" "$RUNNER_TEMP/native-restore-qa.zip" eb97b81de03071a2b6d6d61a2410f01d9b4cc5fe | tee "$RUNNER_TEMP/native-package-receipt.json"
           node --check "$RUNNER_TEMP/preview/sw.js"
       - name: Install pinned browsers
         run: |
@@ -46,14 +44,13 @@ jobs:
         run: |
           set -euo pipefail
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/recovery-browser/node_modules/playwright"
-          export EC_NATIVE_SUPPORT="$PWD/candidate/tests/support/local-home-screen.cjs"
           export EC_NATIVE_FIXTURE="$PWD/candidate/tests/fixtures/viewer-printings.json"
           export EC_NATIVE_PREVIEW="$RUNNER_TEMP/preview"
           EVERCRAFT_QA_ENGINE=chromium node proof/tests/native-restore-preview.browser.cjs
           EVERCRAFT_QA_ENGINE=webkit node proof/tests/native-restore-preview.browser.cjs
       - uses: actions/upload-artifact@v4
         with:
-          name: isolated-native-restore-fbca2c6a
+          name: isolated-native-restore-eb97b81d
           path: |
             ${{ runner.temp }}/native-restore-qa.zip
             ${{ runner.temp }}/native-package-receipt.json

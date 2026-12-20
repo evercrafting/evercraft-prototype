@@ -1,6 +1,23 @@
 const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
-const {serveHomeScreen,useLocalLibrary}=require(process.env.EC_NATIVE_SUPPORT);
+const fs=require("node:fs/promises"),path=require("node:path"),http=require("node:http");
+async function serveIsolatedPreview(root){
+  const header=await fs.readFile(path.join(root,"_headers"),"utf8");
+  const csp=header.match(/Content-Security-Policy: (.+)/)[1];
+  assert(csp.includes("connect-src 'self'")&&csp.includes("form-action 'none'"));
+  const types={".html":"text/html",".js":"application/javascript",".mjs":"application/javascript",".css":"text/css",".json":"application/json",".webmanifest":"application/manifest+json",".svg":"image/svg+xml",".png":"image/png",".webp":"image/webp",".jpg":"image/jpeg",".woff2":"font/woff2"};
+  const server=http.createServer(async(req,res)=>{
+    try{
+      const url=new URL(req.url,"http://127.0.0.1");
+      const file=path.resolve(root,"."+decodeURIComponent(url.pathname==="/"?"/index.html":url.pathname));
+      if(req.method!=="GET"||!file.startsWith(path.resolve(root)+path.sep))return res.writeHead(404).end();
+      const bytes=await fs.readFile(file);
+      res.writeHead(200,{"Content-Type":types[path.extname(file)]||"application/octet-stream","Content-Security-Policy":csp,"Cache-Control":"no-cache","X-Robots-Tag":"noindex, nofollow","Referrer-Policy":"no-referrer"}).end(bytes);
+    }catch{if(res.headersSent)res.destroy();else res.writeHead(404).end();}
+  });
+  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+  return {base:"http://127.0.0.1:"+server.address().port+"/",close:()=>new Promise(resolve=>{server.close(resolve);server.closeAllConnections();})};
+}
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
 const present=require(process.env.EC_NATIVE_FIXTURE).find(c=>c.name==="Sol Ring");
 const faceId="22345678-1234-1234-1234-123456789012";
@@ -12,18 +29,18 @@ const backup={format:"evercraft-browser-backup",version:1,data:{cards:{},decks:{
     cover:{s:"sol-ring",printingId:faceId,art,col:"#121212"},notes:[]}
 }}};
 (async()=>{
-  const host=await serveHomeScreen(()=>process.env.EC_NATIVE_PREVIEW);
+  const host=await serveIsolatedPreview(process.env.EC_NATIVE_PREVIEW);
   const browser=await(wk?webkit.launch({executablePath:process.env.EC_WEBKIT}):chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
   try{
     for(const installed of (wk?[false,true]:[false])){
-      const ctx=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],serviceWorkers:"block",reducedMotion:"reduce"});
+      const ctx=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],serviceWorkers:"allow",acceptDownloads:true,reducedMotion:"reduce"});
       // The actual preview bootstrap owns initial local-only state; do not seed it here.
       if(installed)await ctx.addInitScript(()=>Object.defineProperty(navigator,"standalone",{value:true}));
       const unexpected=[];
       await ctx.route(u=>u.origin!==new URL(host.base).origin,async r=>{
         unexpected.push([r.request().method(),new URL(r.request().url()).hostname]);return r.abort();
       });
-      const p=await ctx.newPage();p.setDefaultTimeout(15000);
+      let p=await ctx.newPage();p.setDefaultTimeout(15000);
       const storage=()=>p.evaluate(()=>JSON.parse(localStorage.ec5));
       const privateRows=s=>Object.values(s.decks||{}).filter(d=>d.restoreFingerprint);
       const select=async()=>{
@@ -36,6 +53,13 @@ const backup={format:"evercraft-browser-backup",version:1,data:{cards:{},decks:{
         await p.getByText("1 deck couldn’t be restored and isn’t listed.",{exact:true}).waitFor();
         await p.getByRole("button",{name:/^Private restore fixture/}).tap();
       };
+      await p.goto(host.base+"#/settings");
+      await p.waitForFunction(()=>navigator.serviceWorker?.controller?.state==="activated",{},{timeout:60000});
+      assert.equal(await p.evaluate(async()=>{
+        const version=document.querySelector('meta[name="evercraft-shell-version"]').content;
+        const cache=await caches.open(version);
+        return !!await cache.match("monitor/client-errors.js?v=1")&&!!await cache.match("index.html");
+      }),true,"controlled exact shell with monitor integrity pin");
       await select();
       await p.waitForURL(/#\/deck\/i/);
       const saved=await storage();let rows=privateRows(saved);
@@ -45,6 +69,22 @@ const backup={format:"evercraft-browser-backup",version:1,data:{cards:{},decks:{
       assert.equal(rows[0].restoredCoverMetadata.art,art);
       assert.equal(rows[0].restoredCoverMetadata.printingId,faceId);
       const firstId=rows[0].id;
+      await p.goto(host.base+"#/settings/recovery");
+      const download=async trigger=>{
+        const event=p.waitForEvent("download",{timeout:30000});await trigger();
+        const file=await event;assert.equal(await file.failure(),null);
+        return JSON.parse(await fs.readFile(await file.path(),"utf8"));
+      };
+      const full=await download(()=>p.getByRole("button",{name:/^Download saved data/}).tap());
+      assert.equal(full.format,"evercraft-browser-backup");assert.equal(full.data.decks[firstId].pr["sol-ring"].finish,"foil");assert(!Object.hasOwn(full.data,"session"));
+      await p.getByRole("button",{name:/^Download one deck for restore/}).tap();
+      const portable=await download(()=>p.locator('[data-a="download-portable-deck-backup"]').filter({hasText:"Private restore fixture"}).tap());
+      assert.equal(portable.format,"evercraft-browser-backup");assert.deepEqual(Object.keys(portable.data.decks),[firstId]);assert(!Object.hasOwn(portable.data,"profile"));
+      assert.equal(portable.data.decks[firstId].pr["sol-ring"].id,present.id);
+      assert.equal(portable.data.decks[firstId].pr["sol-ring"].finish,"foil");
+      await p.close();p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(host.base+"#/settings");
+      await p.waitForFunction(()=>navigator.serviceWorker?.controller?.state==="activated",{},{timeout:60000});
+      assert.equal(privateRows(await storage()).length,1,"private restore survived close/reopen");
       await select();
       await p.locator(".ec-notice-detail").getByText("A private copy of this backup is already in your saved decks.",{exact:true}).waitFor();
       assert.equal(privateRows(await storage()).length,1);
@@ -60,7 +100,7 @@ const backup={format:"evercraft-browser-backup",version:1,data:{cards:{},decks:{
       assert.equal(rows.find(d=>d.id===firstId).cards.plains,31);
       assert.equal(rows.find(d=>d.id!==firstId).cards.plains,30);
       assert.deepEqual(unexpected,[]);
-      console.log(wk?"WebKit":"Chromium",installed?"installed-style":"browser","PASS actual QA bootstrap, no external requests, private restore, retry and edited copy");
+      console.log(wk?"WebKit":"Chromium",installed?"installed-style":"browser","PASS controlled QA shell, full/portable download, close/reopen, no external requests, private restore, retry and edited copy");
       await ctx.close();
     }
   }finally{await browser.close();await host.close();}
