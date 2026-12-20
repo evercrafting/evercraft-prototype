@@ -1,3 +1,8 @@
+## EverCraft 2.0 — native navigation cross-surface audit (candidate)
+
+- Exact #686 released base ef235b98 audit 50598803683: Chromium and WebKit existing route journey PASS (36 destination switches, 5 immediate swaps, 32 meaningful visits, exact scroll, overlay-first gestures). Reproduced concrete release search bug: Back restored scroll 1450 but lost all 35 search rows and query. Store release query, selected search category and loaded feed window on the existing bounded in-memory visit, restore on known Back/Forward/tab return; fresh deep links remain distinct. No new history entries or persistent data/account changes. Correct legacy installed-worker test to use existing #/settings/deck budget radio control (old select removed by Settings redesign). Exact two-engine regression and installed worker upgrade/rollback proof pending.
+- #694 Analysis dashboard is independently under protected review; reconcile against latest actual main before release. #690 and #692 owners retain editor/Library; do not duplicate.
+
 ## EverCraft 2.0 Social — live exact username discovery (#686 candidate)
 
 - Independent slice from current Home/Library/Status/New Releases/Cards shell: debounced verified exact username matching while typing, explicit QR/code/link lookup, abort and stale-generation protection, no duplicate submit, no automatic friend request. The current protected contract does not provide privacy-reviewed prefix discovery. Preserve existing request and status behavior; no Worker, schema or feature-gate change.
