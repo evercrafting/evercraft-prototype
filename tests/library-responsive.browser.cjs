@@ -16,6 +16,12 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
   await context.route(url=>url.origin!==new URL(host.base).origin,r=>{
     const req=r.request(),cors={"access-control-allow-origin":"*","access-control-allow-methods":"GET, POST, OPTIONS","access-control-allow-headers":req.headers()["access-control-request-headers"]||"content-type, accept"};
     if(req.method()==="OPTIONS")return r.fulfill({status:204,headers:cors});
+    // The optional refresh is unrelated to control geometry. Serve the exact
+    // bundled snapshot as a valid no-new-version response, rather than an
+    // artificial 503/CORS failure racing a document reload in WebKit.
+    if(req.url()==="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/card-data/catalog/commander-artwork.json"){
+      return r.fulfill({status:200,contentType:"application/json",headers:cors,path:path.join(process.cwd(),"data/commander-artwork.json")});
+    }
     if(req.resourceType()==="image"&&req.url().includes("cards.scryfall.io/")){
       return r.fulfill({status:200,contentType:"image/webp",headers:cors,path:path.join(process.cwd(),"img/ghoulcaller-gisa-art.webp")});
     }
@@ -23,8 +29,16 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
   });
   const page=await context.newPage();page.setDefaultTimeout(18000);
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
+  // Let the first document complete its controlled catalog refresh before
+  // replacing that document. Keep the strict pageerror assertion intact.
+  const publisherResponse=page.waitForResponse(response=>response.url()==="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/card-data/catalog/commander-artwork.json",{timeout:40000});
   await page.goto(host.base+"#/list/gisa");
   await page.getByRole("button",{name:"Decklist options",exact:true}).waitFor();
+  // A decorative Library cover starts the optional publisher refresh even on
+  // shells where Decklist does not request decorative art.
+  await page.goto(host.base+"#/decks");
+  await page.locator("main.decks-screen #dlist .library-cover").first().waitFor();
+  const publisher=await publisherResponse;assert.equal(publisher.status(),200);assert.equal(await publisher.finished(),null);
   await page.evaluate(()=>{
    const state=JSON.parse(localStorage.ec5),template=state.decks.gisa;
    for(let i=0;i<36;i++){
@@ -36,6 +50,39 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
   await page.goto(host.base+"?responsive-fixture#/decks");
   const screen=page.locator("main.decks-screen"),first=page.locator("#dlist .library-cover").first(),search=page.getByRole("searchbox",{name:"Search decks"});
   await first.waitFor();await page.locator(".library-original-art img").evaluate(el=>el.decode());await page.evaluate(()=>document.fonts.ready);
+  // Shared tonal chrome: actual computed styles, not just source selectors.
+  const controls=await screen.evaluate(root=>{
+   const inspect=el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();return {fill:s.backgroundColor,stroke:s.borderTopColor,shadow:s.boxShadow,w:r.width,h:r.height,top:r.top,bottom:r.bottom}};
+   const sw=root.querySelector(".library-layout-switch"),search=root.querySelector(".library-search"),sort=root.querySelector(".sortsel"),create=root.querySelector(".deck-create"),mast=root.querySelector(".deck-masthead");
+   return {sw:inspect(sw),states:[...sw.querySelectorAll("button")].map(b=>({pressed:b.getAttribute("aria-pressed"),...inspect(b)})),search:inspect(search),sort:inspect(sort),create:inspect(create),mastBorder:getComputedStyle(mast).borderBottomColor,overflow:mast.scrollWidth>mast.clientWidth+1};
+  });
+  const tonal="rgb(41, 42, 44)",active="rgb(56, 57, 59)",clear="rgba(0, 0, 0, 0)";
+  for(const key of ["sw","search","sort","create"]){
+   assert.equal(controls[key].fill,tonal,key+" uses the approved tonal surface");
+   assert.equal(controls[key].stroke,clear,key+" has no decorative outer stroke");
+   assert(controls[key].h>=44,key+" retains its touch target");
+  }
+  assert.equal(controls.mastBorder,clear);
+  assert(!controls.overflow,JSON.stringify(controls));
+  for(const item of controls.states){
+   assert(item.w>=44&&item.h>=44);
+   assert.equal(item.fill,item.pressed==="true"?active:clear);
+   assert.equal(item.shadow,"none");
+  }
+  assert(Math.abs(controls.search.top-controls.sort.top)<=1&&Math.abs(controls.search.bottom-controls.sort.bottom)<=1,"Search and sort align");
+  await page.getByRole("button",{name:"New Deck",exact:true}).click();
+  const newSheet=page.locator(".sheet.newdeck");
+  await newSheet.waitFor();
+  for(const name of ["Build from scratch","Scan a deck","Import Deck"])await newSheet.getByRole("button",{name:new RegExp(name,"i")}).waitFor();
+  const rows=await newSheet.locator(".create-deck-option").evaluateAll(nodes=>nodes.map(el=>{
+   const r=el.getBoundingClientRect(),s=getComputedStyle(el),icon=el.querySelector(".create-deck-icon svg").getBoundingClientRect();
+   return {fill:s.backgroundColor,stroke:s.borderTopColor,w:r.width,h:r.height,x:r.x,icon:[icon.width,icon.height],overflow:el.scrollWidth>el.clientWidth+1};
+  }));
+  assert.equal(rows.length,3);
+  for(const row of rows){assert.equal(row.fill,tonal);assert.equal(row.stroke,clear);assert(row.h>=58&&!row.overflow);assert.deepEqual(row.icon,[18,18]);assert(Math.abs(row.x-rows[0].x)<=1&&Math.abs(row.w-rows[0].w)<=1);}
+  if(process.env.EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN)await page.screenshot({path:process.env.EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN+"-new-deck.png",scale:"css"});
+  await newSheet.getByRole("button",{name:"Close New Deck"}).click();
+  await newSheet.waitFor({state:"hidden"});
   const defaultMode="gallery";
   assert.equal(await screen.getAttribute("data-library-layout"),defaultMode);
   const initialHistory=await page.evaluate(()=>history.length);
