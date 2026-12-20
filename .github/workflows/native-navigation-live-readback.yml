@@ -45,7 +45,7 @@ jobs:
           }
           const html=await check("index.html",base);
           for(const name of ["app.js","styles.css"]){
-            const token=html.match(new RegExp(name.replace(".","\\\\.")+"\\\\?v=[^\\\\\"'\\\\s]+"))?.[0];
+            const token=html.match(/(?:app\.js|styles\.css)\?v=[^"'\s]+/g)?.find(value=>value.startsWith(name+"?v="));
             assert(token,"Versioned URL must be present");
             await check(name,token);
           }
