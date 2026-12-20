@@ -84,6 +84,7 @@ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="488" height="680" view
       console.log("GRID",JSON.stringify({label,width,columns,frames:g.frames.length,slot:first.rect,gap:g.gap,grid:g.box}));
       return g;
     }
+    if(process.env.EVERCRAFT_GRID_STAGE!=="analysis"){
     const deckGrid=await grid(list,":scope>.gc",".open",{label:"Decklist art"});
     const decks=main.locator("#decklist-results .grid:has(>.gc)");
     for(let i=0;i<await decks.count();i++){
@@ -155,6 +156,7 @@ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="488" height="680" view
     const edge=[...homePicture.data.subarray((2*homePicture.width+Math.floor(homePicture.width/2))*4,(2*homePicture.width+Math.floor(homePicture.width/2))*4+3)];
     assert(edge.every(value=>value>215),"Home atypical card retains the original top border");
     if(process.env.EVERCRAFT_GRID_SHOTS)await home.screenshot({path:path.join(process.env.EVERCRAFT_GRID_SHOTS,(web?"webkit":"chromium")+"-home-"+width+".png")});
+    }
     await p.evaluate(deck=>{
       const state=JSON.parse(localStorage.ec5);
       // The selected-printing test added a second Sol Ring to exercise the
@@ -172,9 +174,13 @@ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="488" height="680" view
     await p.locator("#analysis-plan .analysis-metrics").first().getByRole("button",{name:/Card draw/}).click();
     const sheet=p.getByRole("dialog",{name:"Card draw",exact:true});
     const analysis=sheet.locator(".analysis-card-gallery.directory-grid");
-    await analysis.waitFor();
-    const acols=await analysis.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length);
-    await grid(analysis,":scope>li","button>img",{minimum:2,columns:acols,label:"Analysis role cards"});
+    await analysis.first().waitFor();
+    assert(await analysis.count()>1,"actual draw groups include the separate role evidence galleries");
+    for(let i=0;i<await analysis.count();i++){
+      const section=analysis.nth(i);
+      const acols=await section.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length);
+      await grid(section,":scope>li","button>img",{minimum:1,columns:acols,label:"Analysis role cards "+(i+1)});
+    }
     if(process.env.EVERCRAFT_GRID_SHOTS)await sheet.screenshot({path:path.join(process.env.EVERCRAFT_GRID_SHOTS,(web?"webkit":"chromium")+"-analysis-"+width+".png")});
     await sheet.getByRole("button",{name:"Close breakdown"}).click();
     // Current genuine analysis may generate fits on Home based on available
@@ -186,7 +192,7 @@ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="488" height="680" view
       await grid(fits,":scope>li",".home-fit-card>img",{minimum:2,columns:fcols,label:"Home recommended cards"});
       if(process.env.EVERCRAFT_GRID_SHOTS)await fits.screenshot({path:path.join(process.env.EVERCRAFT_GRID_SHOTS,(web?"webkit":"chromium")+"-recommendations-"+width+".png")});
     }else console.log("Home recommendations: current fixture produced no multi-card fit shelf; no grid acceptance claimed");
-    console.log((web?"WebKit":"Chromium")+" "+width+"px: exact source border pixels, fixed loading frame, identical Decklist+Adder dimensions, equal archive peers and intact Home/Analysis cards PASS");
+    console.log((web?"WebKit":"Chromium")+" "+width+"px: "+(process.env.EVERCRAFT_GRID_STAGE==="analysis"?"Analysis and exercised recommendations":"exact source border pixels, fixed loading frame, identical Decklist+Adder dimensions, equal archive peers and intact Home/Analysis cards")+" PASS");
    }finally{await ctx.close();}
   }
  }finally{await browser.close();await host.close();}
