@@ -179,3 +179,17 @@ test('installed score text fusion retains saved Oracle identities and exact quan
  assert.equal(adapter.compatible([{...entries[0],card:oldOracle}]),false);
  assert.ok(adapter.bracket(entries)?.report);
 });
+
+test('bracket presentation uses Bracket before the ordinal without changing policy or saved values',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
+ assert.ok(app.includes(`<span class="chip">Bracket <b class="n">'+p+'</b></span>`));
+ assert.ok(app.includes(`(bracketHint===null?'':'Bracket ')+'<span id="anbracket">'+commanderRunNumber(run)`));
+ assert.doesNotMatch(app, /<\/b> Bracket<\/span>/);
+ const source=app.match(/function upgradeBracketLabel\(before,after\)\{[^]*?\n\}/)[0];
+ const label=new Function(source+';return upgradeBracketLabel;')();
+ for(let i=1;i<=5;i++){
+  assert.equal(label(i,i),'Stays at Bracket '+i);
+  assert.equal(label(1,i),i===1?'Stays at Bracket 1':'Bracket 1 → Bracket '+i);
+ }
+ assert.equal(label(null,4),'Unavailable');
+});

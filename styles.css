@@ -868,15 +868,19 @@ body.tint .list-chrome>.bar:not(.over),body.tint .list-chrome>.tools{
   border: 1px solid transparent;
 }
 .analysis-bracket-number {
-  width: 34px;
+  min-width: 34px;
   height: 34px;
   flex: none;
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding-inline: 8px;
+  white-space: nowrap;
   border-radius: 9px;
   background: #f8f4eb20;
   color: #f0ebe2;
-  font-size: 19px;
+  font-size: 13px;
   font-weight: 700;
 }
 .analysis-bracket-copy { display: grid; flex: 1; gap: 2px; }
