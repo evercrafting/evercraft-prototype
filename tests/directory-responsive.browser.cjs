@@ -29,6 +29,13 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit',width=Number(process.env.EVE
   const history=await page.evaluate(()=>history.length);await screen.getByRole('button',{name:'Hidden Gems',exact:true}).click();await screen.getByRole('heading',{name:'Hidden Gems',exact:true}).waitFor();
   await screen.getByRole('button',{name:'High Potential',exact:true}).click();await screen.getByRole('heading',{name:'High Potential',exact:true}).waitFor();assert.equal(await page.evaluate(()=>history.length),history);
   const list=screen.getByRole('button',{name:'List view',exact:true});await list.click();await screen.locator('.commander-cards.directory-list').first().waitFor();await screen.getByRole('button',{name:'Grid view',exact:true}).click();await screen.locator('.commander-cards.directory-grid').first().waitFor();assert.equal(await page.evaluate(()=>history.length),history);
+  const commanderGeometry=await screen.evaluate(root=>{
+    const grid=root.querySelector('.commander-cards.directory-grid'),section=grid.closest('.directory-section'),toolbar=root.querySelector('.commander-tabs');
+    const bounds=e=>e.getBoundingClientRect(),last=toolbar.lastElementChild;
+    return {grid:bounds(grid).width,results:bounds(root.querySelector('#cres')).width,section:section?bounds(section).width:0,clipped:bounds(last).right>bounds(toolbar).right+1};
+  });
+  if(width>=650)assert(commanderGeometry.grid>=commanderGeometry.results-52,JSON.stringify(commanderGeometry));
+  assert(!commanderGeometry.clipped,JSON.stringify(commanderGeometry));
   if(process.env.EVERCRAFT_DIRECTORY_SCREEN)await page.screenshot({path:process.env.EVERCRAFT_DIRECTORY_SCREEN+'-commanders.png',scale:'css'});
   assert.equal(await screen.getByRole('button',{name:'Popular',exact:true}).count(),0);assert.equal(await screen.getByRole('button',{name:'Trending',exact:true}).count(),0);
   assert.deepEqual(errors,[]);console.log(wk?'webkit':'chromium',width,'PASS distinct Cards/Commander discovery, exact cinematic image, adaptive grids, filters, curated groups and layout toggles without history entries');
