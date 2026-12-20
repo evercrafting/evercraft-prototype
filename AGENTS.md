@@ -43,3 +43,7 @@
 - A merge into this repo's `main` can republish Pages, including documentation changes. Keep the install origin, scope, and local data intact. Preserve existing release checks and the prior artifact. Never restore over production or use credentials, account data, or private deck backups here.
 
 - For upper navigation and overlay changes, use the [shared shell paint and mount rules](docs/UPPER-NAVIGATION.md). Keep direct-body overlay/native-dialog ownership, one background-only material and an independent sharp foreground; do not add another scroll, safe-area or keyboard owner for a feature portal.
+
+## Shared tonal control visual standard
+
+- Follow [the shared search/control standard](docs/SEARCH-INPUT-STANDARD.md) and [legacy design ratchet](docs/LEGACY-DESIGN-RATCHET.md). Ordinary control chrome uses the existing tonal graphite surfaces, transparent decorative strokes, filled selection and visible keyboard focus. Preserve deliberate Commander-colored deck outlines and typography, cinematic art, exact full-card frames, Score fire, presence and navigation independently. Reuse current component hooks/tokens; do not invent a new palette or globally reset all borders. Inspect real routes and overlays with both browser engines and preserve active workers' scoped changes.

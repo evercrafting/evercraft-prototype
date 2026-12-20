@@ -24,3 +24,7 @@ scoped to the audited selector and route and noted in the release review, not
 implemented by excluding a path or disabling the check. A difference is reported
 at exact file, selector or render hook plus count. To inspect the candidate
 without changing it, run `node scripts/legacy-design-inventory.cjs`.
+
+## Tonal control migration
+
+The shared tonal tokens established in #739 are the source of truth for ordinary neutral controls. Use `--ec-tonal-control`, `--ec-tonal-control-active`, `--ec-tonal-popover`, and existing control-radius/touch/focus tokens; do not reintroduce blue-gray outlines, redundant rails or legacy `--raise` selected paint. The Library now joins the shared search skin, and its layout switch, sort, New Deck action and three creation rows use the same tonal palette. Keep deliberate deck-cover/Commander identity outlines, focus/validation rings, presence, art and card frame geometry independent. Existing route behavior and shared sheet mounting/gestures remain authoritative. Audit each route and its hidden overlays with computed paint and responsive browser coverage before removing any further legacy rule; do not guess that a raw color is obsolete.
