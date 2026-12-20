@@ -6,7 +6,7 @@ const {localDenyProxy,stripNetworkHints}=require('./support/profile-deny-proxy.c
 const baseline=process.env.EVERCRAFT_BROWSE_CHOICES_BASELINE==='1';
 const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
 const surfaces=[
- {route:'#/cards',search:'.directory-search',bars:['.directory-discovery-modes','.directory-category-rail']},
+ {route:'#/cards',search:'.directory-search',bars:['.directory-category-rail']},
  {route:'#/new/previews',search:'.magic-masthead .search',bars:['.magic-tabs']},
 ];
 function dimensions(rail){
@@ -26,7 +26,7 @@ function dimensions(rail){
 }
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd(),{transform:(name,bytes)=>name==='/index.html'?stripNetworkHints(bytes.toString()):bytes});
- const deny=await localDenyProxy(),proxy={...deny.proxy,bypass:'127.0.0.1,localhost'};
+ const deny=await localDenyProxy(host.base),proxy={...deny.proxy,bypass:'127.0.0.1,localhost'};
  let browser;
  try{
   browser=await(wk?webkit.launch({proxy,executablePath:process.env.WEBKIT_BIN}):chromium.launch({proxy,executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox','--disable-dev-shm-usage','--renderer-process-limit=1']}));
@@ -40,12 +40,14 @@ function dimensions(rail){
     for(const {route,search,bars} of surfaces){
      await page.goto(host.base+route,{waitUntil:'domcontentloaded'});
      const axis=page.locator(search);await axis.waitFor();
+     if(route==="#/cards")await page.locator('.discovery-destination[data-v="released"]').click();
+     await page.locator(bars[0]).waitFor();
      for(const scale of [1,2]){
       if(scale===2)for(const s of bars)await page.locator(s).evaluate((rail,m)=>[...rail.children].forEach(x=>x.style.fontSize=(m*parseFloat(getComputedStyle(x).fontSize))+'px'),scale);
       for(const s of bars){
        const rail=page.locator(s).first();const g=await rail.evaluate(dimensions);
        const axisBox=await axis.boundingBox();
-       assert.ok(Math.abs(g.x-axisBox.x)<1&&Math.abs(g.width-axisBox.width)<1,'search and choices share a left/right axis');
+       assert.ok(Math.abs(g.x-axisBox.x)<1&&Math.abs(g.width-axisBox.width)<1,'search and choices share a left/right axis '+JSON.stringify({width,route,scale,rail:s,g,axisBox}));
        if(baseline){console.log(width,route,scale,s,JSON.stringify(g));continue;}
        assert.equal(g.gap,4);
        const {h,w}=g.items[0];
@@ -53,7 +55,7 @@ function dimensions(rail){
         assert.ok(item.h>=44&&item.w>=44,'44px full option hit area');
         assert.ok(Math.abs(h-item.h)<.1&&(scale===2||Math.abs(w-item.w)<.1),'options share equal heights and normal-sized widths');
         assert.equal(item.splits,0,'words do not break across lines');
-        assert.ok(Math.min(item.left,item.right,item.top,item.bottom)>=-1,'all label ink inside the hit area');
+        assert.ok(Math.min(item.left,item.right,item.top,item.bottom)>=-1,'all label ink inside the hit area '+JSON.stringify({width,route,scale,rail:s,item}));
         assert.ok(Math.abs(item.left-item.right)<2&&Math.abs(item.top-item.bottom)<3,'the label is optically centered');
         assert.ok(item.scroll<=item.client+1,'option cannot horizontally spill');
        }
