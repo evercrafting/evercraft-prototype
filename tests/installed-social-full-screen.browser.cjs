@@ -624,6 +624,19 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
   await drag.detach();
   await page.waitForFunction(()=>document.activeElement.tagName!=='TEXTAREA');
   await page.waitForFunction(()=>window.historyDragFinished,null,{timeout:5000});
+  // scrollend can belong to a preceding focus/programmatic scroll, while a
+  // touch fling still has native compositor momentum. Require sustained
+  // stationary frames before setting the separate reading-test position.
+  await box.evaluate(async el=>{
+    let stable=0,previous=el.scrollTop;
+    const deadline=performance.now()+5000;
+    while(stable<12&&performance.now()<deadline){
+      await new Promise(requestAnimationFrame);
+      const next=el.scrollTop;
+      stable=Math.abs(next-previous)<=0.25?stable+1:0;previous=next;
+    }
+    if(stable<12)throw Error('Native touch scroll did not settle');
+  });
   assert.equal((await dock.boundingBox()).y,bottom.y);
   assert.equal(await screen.locator('.chat-actions[open]').count(),0);
   await box.evaluate(e=>{
@@ -638,6 +651,12 @@ const webkitSearch=searchOnly&&process.env.EVERCRAFT_QA_ENGINE==='webkit';
   });
   const reading=await box.evaluate(e=>{e.scrollTop=Math.round((e.scrollHeight-e.clientHeight)*.26);return e.scrollTop});
   assert(await box.evaluate(e=>e.scrollHeight-e.clientHeight-e.scrollTop)>50);
+  await box.evaluate(async (e,expected)=>{
+    for(let i=0;i<8;i++){
+      await new Promise(requestAnimationFrame);
+      if(Math.abs(e.scrollTop-expected)>1)throw Error('Reading position was not stationary before incoming update');
+    }
+  },reading);
   arriving.push({id:id(932),sender:peers[23].id,body:'Reply while reading history',sent_at:new Date(time+180000).toISOString()});inboxRevision++;
   const jump=screen.getByRole('button',{name:'1 new message ↓'});
   await jump.waitFor({timeout:12000});
