@@ -127,6 +127,7 @@ test("63 reviewed sources bind 115 exact same-illustration renditions; uncertain
     assert.equal(catalog.printings[id],row.oracleId+":front:"+row.illustrationId);
   }
   const newArchivalAliases={
+  "fb8bb45f-5f65-4ee4-a64e-d5e8f758d9e9": "cns/41",
   "915a1707-1cda-4121-a3d1-55a7604bbd77": "cma/176",
   "c92aed86-4786-42c5-a599-7b3178eed478": "mh2/365"
 };
