@@ -126,3 +126,20 @@ test("the production reader rejects oversized responses and off-path redirects",
   await assert.rejects(r.boundedRead(new Response("x",{headers:{"Content-Length":25165825}})),/unavailable/);
   await assert.rejects(r.boundedRead(new Response("x".repeat(25165825))),/too large/);
 });
+test("cold shell-pinned artwork data gets a bounded window beyond observed Pages latency",async()=>{
+  const waits=[],calls=[];
+  const r=runtime({
+    setTimeout:(fn,ms)=>{waits.push(ms);return waits.length},
+    clearTimeout:()=>{},
+    fetch:(url,options)=>{
+      calls.push([url,options]);
+      const response=new Response("{}");
+      Object.defineProperty(response,"url",{value:url});
+      return Promise.resolve(response);
+    }
+  });
+  await r.fetchData("data/commander-artwork.json",false);
+  await r.fetchData(r.published,true);
+  assert.deepEqual(waits,[30000,15000]);
+  assert(calls.every(([,options])=>options.signal instanceof AbortSignal));
+});

@@ -42,6 +42,16 @@ const routeJson=(route,data)=>route.fulfill({json:data,headers:{"Access-Control-
  try{
   const ctx=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],viewport:{width:390,height:844},serviceWorkers:"block",reducedMotion:"reduce"});
   await ctx.addInitScript(()=>Object.defineProperty(navigator,"standalone",{value:true}));
+  // Production Pages crossed the old 4.5 s absolute deadline before its first
+  // byte once the bounded registry grew beyond 2 MiB. Exercise the real cold
+  // bootstrap delay while keeping both integrity-pinned responses unchanged.
+  let delayedBootstrapRequests=0;
+  await ctx.route(url=>url.origin===new URL(shell.base).origin&&
+    /^\/data\/commander-artwork(?:-rights)?\.json$/.test(url.pathname),async route=>{
+      delayedBootstrapRequests++;
+      await new Promise(resolve=>setTimeout(resolve,5200));
+      await route.continue();
+    });
   await useLocalLibrary(ctx,"Catalog Artwork QA",{decks:{[foilDeck.id]:foilDeck}});
   const seen=[];let remoteState="waiting",startRemote,allowRemote;
   const waiting=new Promise(r=>{startRemote=r}),release=new Promise(r=>{allowRemote=r});
@@ -117,6 +127,7 @@ const routeJson=(route,data)=>route.fulfill({json:data,headers:{"Access-Control-
   assert.equal(await p.getByText("untrusted",{exact:false}).count(),0);
   assert(!seen.some(u=>u.includes("/art_crop/")&&u.includes(alias)),"only the approved identical rendition was requested");
   assert.equal(await originalCard.getAttribute("src"),pr.normal);
+  assert(delayedBootstrapRequests>=2,"both cold integrity-pinned artwork files crossed the retired 4.5 s deadline");
   console.log(wk?"WebKit":"Chromium","published exact alias rendered on existing Decklist without movement; cached good data survives invalid newer response; exact foil and data retained");
  }finally{await browser.close();await shell.close();await deny.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
