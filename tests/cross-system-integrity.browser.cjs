@@ -33,7 +33,7 @@ async function main() {
     const page = await context.newPage();
     page.setDefaultTimeout(12000);
     await page.goto(base + "#/list/gisa");
-    await page.getByRole("button",{name:"Add Cards",exact:true}).waitFor();
+    await page.getByRole("button",{name:"Decklist options",exact:true}).waitFor();
     await page.evaluate(() => {
       const state = JSON.parse(localStorage.ec5);
       const sample = state.decks.gisa;

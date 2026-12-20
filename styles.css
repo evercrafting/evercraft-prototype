@@ -6230,21 +6230,37 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
 }
 
 
-/* Editor-only quick-add. Keep the category controls in the normal document flow. */
+/* Editor-only unified search. The artwork retains its source/framing, but the
+   editor uses a shorter masthead so removing controls actually exposes cards. */
+@media(min-width:0) and (max-width:720px){
+  body.chrome #listmain .list-chrome{--masthead-depth:clamp(224px,66vw,280px)}
+}
 #listmain .decklist-head-stack{position:relative;top:auto;z-index:auto;display:block}
 #listmain .decklist-jumpbar{position:relative;top:auto;z-index:auto;padding-block:3px}
-#listmain .decklist-category-tools{grid-template-columns:minmax(0,1fr) 44px;align-items:center}
+#listmain .decklist-category-tools{grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:44px;align-items:center}
+#listmain .decklist-category-tools>.jump,#listmain .decklist-options{grid-row:1}
+#listmain .decklist-category-tools>.jump{gap:12px;padding-inline:3px}
 #listmain .decklist-options{place-self:center;line-height:1;transform:none}
 #listmain .decklist-options svg{display:block;flex:none;margin:0}
 #listmain .decklist-return:not([hidden]){display:none}
 #listmain .decklist-summary{margin-bottom:8px}
-#listmain .decklist-art-information{font-size:10px;color:var(--muted);margin:4px 0 0;line-height:1.3}
-#listmain .decklist-art-information #decklist-cover-rights{padding:0}
-#listmain .decklist-art-information [data-commander-rights]{font-size:10px;line-height:1.35;font-weight:400}
-#listmain .decklist-quick-add{margin:0 0 8px}
-#listmain .decklist-quick-field{min-height:48px;padding-inline:11px;gap:8px;border:1px solid var(--line2);border-radius:12px;background:rgba(var(--bg-rgb),.88)}
-#listmain .decklist-quick-field svg{flex:none;width:20px;height:20px}
-#listmain .decklist-quick-field input{min-width:0;flex:1;font-size:16px}
+#listmain .decklist-quick-add{margin:0}
+#listmain .decklist-quick-add>.trow{margin:0;gap:6px;align-items:center}
+#listmain .decklist-unified-search{height:44px;min-height:44px}
+#listmain .decklist-unified-search input{min-width:0;flex:1;font-size:16px}
+#listmain .decklist-unified-search select{flex:none;max-width:80px;min-height:42px;min-width:66px;margin:0 -2px 0 0;padding:0 2px 0 6px;border:0;border-inline-start:1px solid var(--line2);border-radius:0;background:transparent;color:var(--text);font:600 12px/1 system-ui,sans-serif}
+#listmain .decklist-unified-search select:focus-visible{outline:2px solid var(--chrome-accent);outline-offset:-2px}
+#listmain .decklist-unified-search .decklist-clear-find:not([hidden]){margin-inline-end:0;flex-basis:32px;height:44px}
+#listmain .decklist-unified-search .decklist-clear-find[hidden]{display:none}
+.decklist-option-content>.decklist-advanced-entry{min-height:44px;justify-content:center}
+.decklist-credit-panel{padding:0 8px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+.decklist-credit-panel summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+.decklist-credit-panel summary::after{content:"+";margin-inline-start:auto}
+.decklist-credit-panel[open] summary::after{content:"−"}
+.decklist-credit-panel p{margin:0 0 8px;line-height:1.4}
+.decklist-credit-panel [data-commander-rights]{font-size:13px}
+.decklist-credit-panel .link{display:inline-flex;min-height:44px;align-items:center}
+.scan-origin-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 #listmain .deck-quick-results:not([hidden]){margin-top:5px;border:1px solid var(--line2);border-radius:12px;background:var(--ec-card-browse-surface);overflow:hidden}
 #listmain .deck-quick-results ul{list-style:none;padding:0;margin:0}
 #listmain .deck-quick-results li{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:6px;padding:5px 8px}
@@ -6260,9 +6276,29 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
 #listmain .deck-quick-plus svg{width:20px;height:20px}
 #listmain .deck-quick-status,#listmain .deck-quick-empty{font-size:12px;line-height:1.4;color:var(--muted);padding:6px 9px;margin:0}
 #listmain .decklist-find{min-height:44px}
-#listmain .trow>.addbtn{font-size:12px;padding-inline:10px}
-#listmain .trow>.addbtn svg{width:16px;height:16px}
 #listmain .decklist-browse{padding-top:2px}
+/* The exact scan lives inside a non-replaced slot, independent of intrinsic image
+   dimensions and border treatments. Geometry never depends on a decoded printing. */
+#listmain[data-decklist-layout=grid] #decklist-results .grid{
+  grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;
+}
+#listmain[data-decklist-layout=grid] #decklist-results .gc{
+  min-inline-size:0;inline-size:100%;grid-template-rows:auto 18px;
+  align-self:start;
+}
+#listmain[data-decklist-layout=grid] #decklist-results .gc>.open{
+  position:relative;box-sizing:border-box;min-inline-size:0;min-block-size:0;
+  inline-size:100%;max-inline-size:none;block-size:auto;aspect-ratio:var(--ec-card-grid-ratio);
+  border:0;padding:0;overflow:hidden;border-radius:var(--ec-card-grid-radius);
+}
+#listmain[data-decklist-layout=grid] #decklist-results .gc>.open>:is(.cardimg,.img-fallback){
+  position:absolute;inset:0;box-sizing:border-box;inline-size:100%;block-size:100%;
+  min-inline-size:0;min-block-size:0;max-inline-size:none;max-block-size:none;
+  aspect-ratio:auto;object-fit:contain;object-position:center;border-radius:inherit;
+}
+#listmain[data-decklist-layout=grid] #decklist-results .gc>.ec-card-quick-trigger{
+  position:absolute;grid-area:1/1/2/2;inset:auto 0 2px auto;
+}
 .settings-red-brand{display:flex;align-items:center;justify-content:center;gap:8px}
 .settings-red-brand .settings-brand{margin:0;max-width:150px}
 .settings-version{font-size:16px;font-weight:650;margin:8px 0 2px}

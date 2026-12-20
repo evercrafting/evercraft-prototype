@@ -28,6 +28,50 @@ const cards=[row(11,"Aether Test Artifact"),row(12,"Aether Draft Artifact"),row(
   await page.goto(host.base+"#/list/quickfixture");
   const search=page.getByRole("searchbox",{name:"Quick add cards"}),count=page.locator("#subtotal");
   await search.waitFor();assert.equal(await count.textContent(),"99");
+  const main=page.locator("#listmain");
+  const shot=process.env.EVERCRAFT_QA_SHOTS;
+  if(shot)await page.screenshot({path:shot+"/"+engine+"-"+width+(process.env.EVERCRAFT_QA_BASELINE?"-before":"-after")+".png"});
+  if(process.env.EVERCRAFT_QA_BASELINE){console.log(engine,width,"baseline",await main.locator("input[type=search]").count(),"search fields");await ctx.close();continue}
+  assert.equal(await main.locator("input[type=search]").count(),1);
+  assert.equal(await main.getByRole("button",{name:"Advanced Search",exact:true}).count(),0);
+  assert.equal(await main.locator("#decklist-cover-rights").isVisible(),false);
+  const geometry=()=>main.locator("#decklist-results .gc>.open>.cardimg").evaluateAll(images=>images.map(image=>{
+    const r=image.getBoundingClientRect(),tile=image.parentElement.getBoundingClientRect(),dot=image.closest(".gc").querySelector(".ec-card-quick-trigger").getBoundingClientRect();
+    return {w:r.width,h:r.height,tw:tile.width,th:tile.height,fit:getComputedStyle(image).objectFit,radius:getComputedStyle(image).borderRadius,dx:tile.right-dot.right,dy:tile.bottom-dot.bottom,x:r.x,y:r.y};
+  }));
+  const verifyGeometry=rows=>{
+    assert(rows.length>=4);
+    for(const r of rows){
+      assert(Math.abs(r.w-rows[0].w)<1&&Math.abs(r.h-rows[0].h)<1,JSON.stringify(rows));
+      assert(Math.abs(r.w/r.h-146/204)<.015&&Math.abs(r.w-r.tw)<1&&Math.abs(r.h-r.th)<1);
+      assert.equal(r.fit,"contain");assert.equal(r.radius,rows[0].radius);
+      assert(Math.abs(r.dx-rows[0].dx)<1&&Math.abs(r.dy-rows[0].dy)<1);
+    }
+  };
+  verifyGeometry(await geometry());
+  // Decode distinct intrinsic aspect ratios, then verify independent and identical slots.
+  await main.locator("#decklist-results .gc>.open>.cardimg").evaluateAll(async images=>{
+    for(const [i,img] of images.entries()){
+      const w=[488,480,672,430][i%4],h=[680,640,936,720][i%4];
+      img.removeAttribute("srcset");img.removeAttribute("sizes");
+      img.src="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"><rect width="100%" height="100%" fill="#58646d" /></svg>');
+      await img.decode();
+    }
+  });
+  verifyGeometry(await geometry());
+  await page.reload();await search.waitFor();
+  const mode=main.getByRole("combobox",{name:"Search mode"});
+  assert.equal(await mode.inputValue(),"add");
+  const initialCount=await main.locator("#decklist-results .gc").count();
+  await mode.selectOption("find");
+  const find=main.getByRole("searchbox",{name:"Find in Deck"});
+  await find.fill("Arcane Signet");
+  assert.equal(await main.locator("#decklist-results .gc").count(),1);
+  assert.equal(await main.locator("#g-arcane-signet").count(),1);
+  assert.equal(await main.locator("#deck-quick-results").isVisible(),false);
+  await mode.selectOption("add");
+  assert.equal(await main.locator("#decklist-results .gc").count(),initialCount);
+  assert.equal(await search.inputValue(),"");
   const baseline=await page.evaluate(()=>JSON.parse(localStorage.ec5).decks);
   await search.fill("Aether Test");
   const add=page.getByRole("button",{name:"Quick add Aether Test Artifact",exact:true});
@@ -59,7 +103,12 @@ const cards=[row(11,"Aether Test Artifact"),row(12,"Aether Draft Artifact"),row(
   assert.equal(railPosition,"relative","category rail must scroll away");
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await page.locator("#listmain").evaluate(el=>el.scrollTop=0);
-  await page.getByRole("button",{name:"Add Cards",exact:true}).tap();
+  await page.getByRole("button",{name:"Decklist options",exact:true}).tap();
+  const options=page.getByRole("dialog",{name:"Decklist options"});
+  await options.getByText("Artwork & credits",{exact:true}).tap();
+  assert(await options.getByRole("link",{name:"Legal & credits",exact:true}).isVisible());
+  assert(await options.locator(".decklist-credit-panel").isVisible());
+  await options.getByRole("button",{name:"Advanced Search",exact:true}).tap();
   await page.getByRole("dialog",{name:"Add cards"}).waitFor();
   await page.getByRole("button",{name:"Back to decklist"}).tap();
   await page.getByRole("dialog",{name:"Add cards"}).waitFor({state:"detached"});

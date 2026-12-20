@@ -21,7 +21,7 @@ const baseline=process.env.EVERCRAFT_LIBRARY_BASELINE==="1";
   });
   const page=await ctx.newPage();
   await page.goto(host.base+"#/list/gisa");
-  await page.getByRole("button",{name:"Add Cards",exact:true}).waitFor();
+  await page.getByRole("button",{name:"Decklist options",exact:true}).waitFor();
   await page.evaluate(()=>{
    const data=JSON.parse(localStorage.ec5),fixture=data.decks.gisa;
    for(let i=0;i<48;i++){
