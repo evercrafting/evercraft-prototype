@@ -31,7 +31,10 @@ const rows=[match,overflow,off,upcoming,variant,extra];
       await ctx.addInitScript(standalone=>{
         window.EvercraftAccount={localAccess:()=>true};
         Object.defineProperty(navigator,"standalone",{configurable:true,value:standalone});
-        navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException("Fixture denied","NotAllowedError")};
+        Object.defineProperty(navigator,"mediaDevices",{configurable:true,value:{
+          enumerateDevices:async()=>[],
+          getUserMedia:async()=>{throw new DOMException("Fixture denied","NotAllowedError")}
+        }});
       },width===390);
       await ctx.route(url=>url.origin!==new URL(host.base).origin,route=>{
         const url=new URL(route.request().url());

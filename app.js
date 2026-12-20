@@ -35,13 +35,17 @@ async function revealDiagnosticReport(){
   output.setAttribute("aria-busy","true");
   output.value="Checking build…";
   output.hidden=false;
+  output.value=await diagnosticReportText();
+  output.removeAttribute("aria-busy");
+}
+async function diagnosticReportText(){
   const worker=await activeWorkerDiagnostic();
   const build=/^[a-z0-9.-]{1,2048}$/i.test(appBuild||"")?appBuild:"version-unavailable";
   const rows=[...diagnosticCounts].sort().map(([code,count])=>code+": "+count);
-  output.value=["EverCraft diagnostics (this session)","App build: "+build,"Active worker: "+worker,
+  return ["EverCraft diagnostics (this session)","App build: "+build,"Active worker: "+worker,
+    "Shell: "+(document.querySelector('meta[name="evercraft-shell-version"]')?.content||"version-unavailable"),
     ...(lastInstalledDockGeometry?[lastInstalledDockGeometry]:[]),
     ...(rows.length?rows:["No diagnostic events recorded in this session."])].join("\n");
-  output.removeAttribute("aria-busy");
 }
 const localQaHost=["localhost","127.0.0.1","[::1]"].includes(location.hostname);
 var N=window.EC5,Bt=document.getElementById("app"),tt=localQaHost&&new URLSearchParams(location.search).has("test"),ye="#C9A45C";(function(){var t=window.EC5_OWNER;if(t){if(t.cards)for(var n in t.cards)N.cards[n]||(N.cards[n]=t.cards[n]);N.lists=t.lists||N.lists,N.ownerOracle=t.oracle||[],N._owner=1}})();function decodeRoutePart(value){
@@ -7228,9 +7232,13 @@ function settingsDetail(id){
   if(id==="about"){
     const version=document.querySelector('meta[name="evercraft-shell-version"]')?.content||"";
     const appVersion=version.match(/^ec(\d+\.\d+)/)?.[1]||"";
-    return '<div class="settings-about"><img class="settings-brand" src="brand/evercraft-wordmark-ivory.svg" alt="EverCraft"><p class="settings-note">Independent Commander companion</p>'+
-      (appVersion?'<p class="settings-note">Version '+o(appVersion)+'</p>':"")+
-      (version?'<details class="analysis-credits"><summary>Build information</summary><code>'+o(version)+'</code></details>':"")+'</div>'+
+    const shortBuild=appBuild?.match(/release-([a-f0-9]{8})/i)?.[1]||"unavailable";
+    const releaseDate=document.querySelector('meta[name="evercraft-release-date"]')?.content;
+    return '<div class="settings-about"><div class="settings-red-brand"><img src="brand/evercraft-icon-small-red.svg" width="32" height="32" alt=""><img class="settings-brand" src="brand/evercraft-wordmark-ivory.svg" alt="EverCraft"></div><p class="settings-note">Independent Commander companion</p>'+
+      (appVersion?'<p class="settings-version">Version '+o(appVersion)+'</p>':"")+
+      '<p class="settings-build-label">Build '+o(shortBuild)+(releaseDate?' · '+o(Ot(releaseDate)):'')+'</p>'+
+      '<button type="button" class="settings-copy-diagnostics" data-a="copy-diagnostics">'+m.paste+' Copy Diagnostics</button>'+
+      '<textarea id="settings-diagnostics" class="ptext" aria-label="Diagnostic report to copy" readonly hidden></textarea></div>'+
       settingsGroup("Support &amp; legal",row("Help &amp; Feedback","","#/help",false,"support")+
       row("Privacy policy and artwork credits","","privacy.html",false,"privacy")+
       row("Terms of Use","","https://evercraft.evercraft-app.workers.dev/terms",false,"account"));
@@ -7321,6 +7329,20 @@ function Jc(){
     '<section class="feedback-send" aria-labelledby="feedback-send-title"><h2 id="feedback-send-title">Send feedback</h2>'+installedFeedbackForm(true)+'</section>'+
     '</section>'+'</main>';
 }
+I["copy-diagnostics"]=async function(data,button){
+  if(!button?.isConnected||button.disabled)return;
+  button.disabled=true;
+  const report=await diagnosticReportText();
+  try{
+    if(!navigator.clipboard?.writeText)throw Error("Clipboard unavailable");
+    await navigator.clipboard.writeText(report);
+    confirmSuccess("Diagnostics copied");
+  }catch{
+    const output=document.getElementById("settings-diagnostics");
+    if(output){output.value=report;output.hidden=false;output.focus();output.select()}
+    A("Copy the selected diagnostics manually.",false);
+  }finally{if(button.isConnected)button.disabled=false}
+};
 I["show-diagnostic-report"]=revealDiagnosticReport;
 function exportCommanderLine(card,selected){
   if(!selected?.set||selected.cn==null||selected.cn==="")return "1 "+card.n;
@@ -7960,6 +7982,111 @@ function decklistSearchResults(sections=pa(),empty=true){
   }).join("");
   return results||(empty&&query?'<p class="empty">No card in this deck matches “'+o(b.q)+'”.</p>':"");
 }
+// A bounded editor-local search; the advanced Add Cards picker remains unchanged.
+let decklistQuickAddState=null;
+function decklistQuickState(){
+  if(decklistQuickAddState?.deck!==E||decklistQuickAddState?.id!==b.id)
+    decklistQuickAddState={deck:E,id:b.id,query:"",cards:[],message:"",approval:null};
+  return decklistQuickAddState;
+}
+function quickAddCopyCount(card){
+  return Object.entries(b.qty).reduce((sum,[slug,count])=>{
+    const owned=F[slug]||ee(slug);
+    return sum+(slug===card.s||card.oid&&owned?.oid===card.oid||owned?.n?.toLowerCase()===card.n.toLowerCase()?count:0);
+  },0);
+}
+function quickAddSelection(card){
+  const finish=card.fin?.includes("nonfoil")?"nonfoil":card.fin?.[0];
+  return discoverySelection({c:card,p:null,fin:finish});
+}
+function decklistQuickAdd(){
+  const state=decklistQuickState();
+  return '<section class="decklist-quick-add" aria-label="Quick add cards"><label class="search decklist-quick-field">'+m.search+
+    '<span class="vh">Quick add cards</span><input id="deck-quick-query" type="search" placeholder="Search cards to add" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="'+o(state.query)+'"></label>'+
+    '<div id="deck-quick-results" class="deck-quick-results"'+(!state.query.trim()?' hidden':'')+'></div><p class="deck-quick-status" id="deck-quick-status" role="status" hidden></p></section>';
+}
+function renderDecklistQuickResults(state,result,status){
+  if(!result?.isConnected||state!==decklistQuickAddState)return;
+  result.hidden=state.query.trim().length<2;
+  if(result.hidden){result.replaceChildren();return}
+  result.innerHTML=state.cards.length?'<ul>'+state.cards.map((card,index)=>{
+    te[card.s]=card;
+    const count=quickAddCopyCount(card),selection=quickAddSelection(card);
+    const eligibility=selection?deckAdditionEligibility({...deckDraftFields(),cards:b.qty},selection.card,selection.print):{reason:"Choose a verified printing in Advanced search"};
+    const reason=eligibility.reason,disabled=!!reason,approval=state.approval?.card===card;
+    return '<li><button type="button" class="deck-quick-preview" data-quick-preview="'+index+'" aria-label="Preview '+o(card.n)+'"><img src="'+o(searchCardThumbnail(card))+'" data-lb data-lbs="'+o(card.s)+'" alt="" width="36" height="50" loading="lazy" decoding="async"><span><b>'+o(card.n)+'</b><small>'+un(card.mc)+'</small>'+
+      (count?'<small class="deck-quick-membership">In deck'+(count>1?' ×'+count:'')+'</small>':'')+
+      (reason&&(!count||!["Already in this deck","Already in the command zone"].includes(reason))?'<small class="deck-quick-reason">'+o(reason)+'</small>':'')+'</span></button><button type="button" class="deck-quick-plus" data-quick-add="'+index+'" aria-label="'+o((approval?"Confirm addition of ":"Quick add ")+card.n)+'"'+(disabled?' disabled':'')+'>'+ (approval?m.check:m.plus)+'</button></li>';
+  }).join("")+'</ul>':'<p class="deck-quick-empty">'+o(state.message||"Searching cards…")+'</p>';
+  if(status)status.hidden=!status.textContent;
+}
+function bindDecklistQuickAdd(input){
+  const state=decklistQuickState(),results=document.getElementById("deck-quick-results"),status=document.getElementById("deck-quick-status");
+  let generation=0,timer=0,request=null;
+  const render=()=>renderDecklistQuickResults(state,results,status);
+  const search=()=>{
+    const query=input.value.trim(),current=++generation;
+    clearTimeout(timer);request?.abort();state.query=input.value;state.approval=null;state.cards=[];status.textContent="";status.hidden=true;
+    if(query.length<2){render();return}
+    state.cards=localDeckMatches(query).slice(0,6);state.message="Searching cards…";render();
+    timer=setTimeout(async()=>{
+      if(!input.isConnected)return;
+      const controller=new AbortController();request=controller;
+      try{
+        const remote=await vi(query,"","edhrec",{signal:controller.signal});
+        if(!input.isConnected||generation!==current||state!==decklistQuickAddState)return;
+        const same=(a,b)=>a.s===b.s||a.oid&&a.oid===b.oid;
+        const local=state.cards.map(card=>quickAddSelection(card)?card:remote.find(match=>same(card,match))||card);
+        const combined=[...local,...remote.filter(card=>!local.some(match=>same(match,card)))];
+        state.cards=Ac(query,combined).slice(0,6);state.message="No matching cards.";render();
+      }catch{
+        if(input.isConnected&&generation===current&&!controller.signal.aborted){state.message="Full catalog unavailable. Try again when connected.";render()}
+      }
+    },180);
+  };
+  render();
+  input.addEventListener("input",search);
+  input.addEventListener("keydown",event=>{
+    if(event.isComposing)return;
+    if(event.key==="Escape"&&!document.querySelector(".lb,.sheet")){event.preventDefault();input.value="";search()}
+    if(event.key==="Enter"){event.preventDefault();input.blur()}
+  });
+  results.addEventListener("mousedown",event=>{
+    if(document.activeElement===input&&event.target.closest("[data-quick-add]"))event.preventDefault();
+  });
+  results.addEventListener("click",event=>{
+    const button=event.target.closest("[data-quick-add],[data-quick-preview]");
+    if(!button||state!==decklistQuickAddState||M.base!=="list"||b.id!==state.id||E!==state.deck||!input.isConnected)return;
+    const card=state.cards[Number(button.dataset.quickAdd??button.dataset.quickPreview)];
+    if(!card)return;
+    if(button.hasAttribute("data-quick-preview")){
+      te[card.s]=card;Sa(button.querySelector("img"));return;
+    }
+    const selection=quickAddSelection(card),eligibility=selection&&deckAdditionEligibility({...deckDraftFields(),cards:b.qty},selection.card,selection.print);
+    const say=message=>{status.textContent=message;status.hidden=false;Ct(message)};
+    if(!selection||eligibility.reason){say(eligibility?.reason||"Choose a verified printing in Advanced search.");return}
+    const issues=!!E.unresolved?.length||ta(Vl(b.qty,deckDraftFields())).issues.some(issue=>issue.code!=="count");
+    const snapshot={qty:{...b.qty},pr:{...b.pr},cmd:[...deckDraftCommanderIds()]};
+    if(issues&&!(state.approval?.card===card&&deckSaveEqual(state.approval.snapshot,snapshot))){
+      state.approval={card,snapshot};say("This deck has construction issues. Tap the checkmark to confirm adding to the draft.");render();return;
+    }
+    state.approval=null;
+    if(mr({...selection.card,s:eligibility.slug},{silent:true,pr:selection.print})!=="added"){say("Already in this deck.");return}
+    const nextInput=document.getElementById("deck-quick-query"),nextStatus=document.getElementById("deck-quick-status");
+    if(nextInput&&decklistQuickAddState===state){
+      nextInput.focus({preventScroll:true});
+      nextStatus.textContent=card.n+" added to draft · "+ke()+" / 100";nextStatus.hidden=false;
+      Ct(nextStatus.textContent);
+    }
+    confirmSuccess("Added to draft");
+  });
+  // Existing lightbox tap handling may consume the click before the row handler.
+  results.addEventListener("pointerdown",event=>{
+    const row=event.target.closest("[data-quick-preview]");
+    const card=row&&state.cards[Number(row.dataset.quickPreview)];
+    if(card)te[card.s]=card;
+  },true);
+}
 let decklistSearchAnchor=null;
 function decklistFind(){
   return '<div class="search decklist-find"><label for="q" aria-hidden="true">'+m.search+'</label>'+
@@ -8016,7 +8143,7 @@ function decklistJumpCount(section,lands){
 }
 function decklistJumpButtons(sections){
   const lands=sections.includes("Land")?decklistLandStats():null;
-  return [...sections,"Tokens"].map(section=>'<button data-jump="'+o(section)+'">'+o(decklistSectionLabel(section))+
+  return [...sections,"Tokens"].map((section,index)=>'<button data-jump="'+o(section)+'" aria-current="'+String(index===0)+'"'+(index===0?' class="on"':"")+'>'+o(decklistSectionLabel(section))+
     ' <span class="n" data-cnt="'+o(section)+'">'+o(decklistJumpCount(section,lands))+'</span></button>').join("");
 }
 let decklistSelection=null;
@@ -8164,7 +8291,7 @@ function toggleAllDecklistSections(close){
 }
 I["decklist-expand-all"]=()=>toggleAllDecklistSections(false);
 I["decklist-collapse-all"]=()=>toggleAllDecklistSections(true);
-function ud(){var n=pa(),r=ke(),s=de(b.qty),art=decklistCommanderArt();return'<main class="screen" id="listmain" data-decklist-layout="'+decklistLayout()+'"><div class="decklist-head-stack" id="decklist-head-stack"><div class="list-chrome" id="listchrome">'+decorativeDeckImage(E,art,"decklist",{priority:true})+' '+ae({back:"#/deck/"+b.id,backLabel:"Overview",title:"Decklist"})+'<div class="tools"><div class="decklist-summary">'+decklistRenameTitle(E)+'<div id="decklist-cover-rights" data-commander-cover-caption>'+commanderCoverCaption(art,E)+'</div><dl id="decklist-stats" class="decklist-stats">'+Pi()+'</dl></div><div class="trow">'+decklistFind()+'<button class="btn deck-scan-trigger" type="button" data-a="scan-deck" aria-label="Scan cards" title="Scan cards">'+m.scan+'</button><button class="btn sm addbtn ec-action ec-action--primary" data-a="adder">'+m.plus+'Add Cards</button></div></div></div>'+decklistCategoryControls(n)+'</div>'+(r!==100||!s.ok?'<div class="vstrip" id="vstrip">'+ji()+"</div>":"")+'<div class="decklist-browse"><div id="decklist-results" style="display:contents">'+decklistSearchResults(n)+'</div>'+Ho()+'</div>'+(r<20?'<div class="emptydeck"><p>'+(r===1?"Just the commander so far.":r+" cards so far.")+" Tap <b>+ Add Cards</b> and keep typing names; search stays open.</p></div>":"")+'</main>'}function decklistIssueText(issue){
+function ud(){var n=pa(),r=ke(),s=de(b.qty),art=decklistCommanderArt();return'<main class="screen" id="listmain" data-decklist-layout="'+decklistLayout()+'"><div class="decklist-head-stack" id="decklist-head-stack"><div class="list-chrome" id="listchrome">'+decorativeDeckImage(E,art,"decklist",{priority:true})+' '+ae({back:"#/deck/"+b.id,backLabel:"Overview",title:"Decklist"})+'<div class="tools"><div class="decklist-summary">'+decklistRenameTitle(E)+'<dl id="decklist-stats" class="decklist-stats">'+Pi()+'</dl><div class="decklist-art-information"><div id="decklist-cover-rights" data-commander-cover-caption>'+commanderCoverCaption(art,E)+'</div></div></div>'+decklistQuickAdd()+'<div class="trow">'+decklistFind()+'<button class="btn deck-scan-trigger" type="button" data-a="scan-deck" aria-label="Scan cards" title="Scan cards">'+m.scan+'</button><button class="btn sm addbtn ec-action ec-action--primary" data-a="adder" aria-label="Add Cards" title="Advanced card search">'+m.search+'Advanced</button></div></div></div>'+decklistCategoryControls(n)+'</div>'+(r!==100||!s.ok?'<div class="vstrip" id="vstrip">'+ji()+"</div>":"")+'<div class="decklist-browse"><div id="decklist-results" style="display:contents">'+decklistSearchResults(n)+'</div>'+Ho()+'</div>'+(r<20?'<div class="emptydeck"><p>'+(r===1?"Just the commander so far.":r+" cards so far.")+" Use <b>Quick add</b> to search for cards and add them to this draft.</p></div>":"")+'</main>'}function decklistIssueText(issue){
   if(issue.code!=="count")return issue.msg;
   const difference=Math.abs(issue.count-100);
   return (issue.count>100?"Remove ":"Add ")+El(difference)+" to analyze this deck.";
@@ -8276,7 +8403,7 @@ function updateDecklistMembership(slug,scroll=re()){
   else if(emptyPrompt&&!emptyPrompt.contains(document.activeElement)){
     emptyPrompt.querySelector("p").firstChild.textContent=count===1?"Just the commander so far. ":count+" cards so far. ";
   }else if(!emptyPrompt){
-    document.getElementById("sec-Tokens")?.insertAdjacentHTML("afterend",'<div class="emptydeck"><p>'+(count===1?"Just the commander so far.":count+" cards so far.")+' Tap <b>+ Add Cards</b> and keep typing names; search stays open.</p></div>');
+    document.getElementById("sec-Tokens")?.insertAdjacentHTML("afterend",'<div class="emptydeck"><p>'+(count===1?"Just the commander so far.":count+" cards so far.")+' Use <b>Quick add</b> to search for cards and add them to this draft.</p></div>');
   }
   Tn();
   const nowTile=document.getElementById(tileID);
@@ -8331,9 +8458,9 @@ function revealDecklistCategory(rail,active){
   rail.scrollTo({left:next,behavior:decklistScrollBehavior()});
 }
 function Ni(section){
-  if(qn.active===section)return;
   const rail=document.getElementById("jump");
   if(!rail)return;
+  if(qn.active===section&&rail.querySelector('[aria-current="true"]')?.dataset.jump===section)return;
   qn.active=section;
   const previous=rail.querySelector('[aria-current="true"]');
   const active=[...rail.querySelectorAll("button[data-jump]")].find(button=>button.dataset.jump===section);
@@ -8353,10 +8480,7 @@ function clearDecklistJump(){
   qn.jump=null;
 }
 function decklistHeaderInset(){
-  if(!matchMedia("(max-width:700px)").matches)
-    return document.getElementById("decklist-head-stack")?.offsetHeight||0;
-  const rail=document.getElementById("decklist-jumpbar");
-  return rail?rail.offsetHeight+(parseFloat(getComputedStyle(rail).top)||0):0;
+  return 0; // Category controls scroll away with the editor header.
 }
 function decklistScrollBehavior(){
   return matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth";
@@ -8447,8 +8571,7 @@ function ha(){
   }
   const sections=document.getElementById("decklist-results")?.children;
   if(!main||!sections)return;
-  const rail=document.getElementById("decklist-jumpbar");
-  const inset=(rail?.getBoundingClientRect().bottom??main.getBoundingClientRect().top)+8;
+  const inset=main.getBoundingClientRect().top+8;
   // Tokens lives after the grouped cards, not inside decklist-results.
   // A short final section may stop below the sticky edge at the bottom.
   const atEnd=main.scrollTop>0&&main.scrollHeight-main.clientHeight-main.scrollTop<2;
@@ -20468,7 +20591,7 @@ function bindProfileMedia(preview){
     };
   });
 }
-function _u(){var e=document.getElementById("q");if(e)bindDecklistFind(e);var t=document.getElementById("dq");t&&t.addEventListener("input",function(){wt.q=t.value,renderDeckLibraryResults()});var n=document.getElementById("dsort");n&&n.addEventListener("change",function(){wt.sort=n.value,renderDeckLibraryResults()});var a=document.getElementById("cq");if(a){
+function _u(){var e=document.getElementById("q");if(e)bindDecklistFind(e);const quick=document.getElementById("deck-quick-query");if(quick)bindDecklistQuickAdd(quick);var t=document.getElementById("dq");t&&t.addEventListener("input",function(){wt.q=t.value,renderDeckLibraryResults()});var n=document.getElementById("dsort");n&&n.addEventListener("change",function(){wt.sort=n.value,renderDeckLibraryResults()});var a=document.getElementById("cq");if(a){
   var results=document.getElementById("cres");
   if(M.base==="new"){
     var route=M.id;
