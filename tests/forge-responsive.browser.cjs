@@ -39,6 +39,9 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
   assert.equal(await dock.locator("a,button").count(),5);await opener.click();
   const modal=page.getByRole("dialog",{name:"Explore",exact:true});await modal.waitFor();
   assert.equal(await modal.getByRole("link").count(),2);assert.match(await modal.locator(".explore-art").getAttribute("src"),/uncharted-seas-888\.webp$/);
+  // A visible dialog is not equivalent to a decoded cinematic illustration.
+  await modal.locator(".explore-art").evaluate(async img=>{await img.decode();if(!img.naturalWidth)throw new Error("Explore artwork did not decode");});
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   const current=await modal.evaluate(root=>{
    const bounds=e=>e.getBoundingClientRect(),img=bounds(root.querySelector(".explore-header")),exit=bounds(root.querySelector(".explore-exit")),choices=[...root.querySelectorAll(".explore-choice")].map(bounds);
    return {good:choices.every(r=>r.width>=44&&r.height>=44&&r.top>=img.bottom-1&&r.bottom<=exit.top+1),count:choices.length};
