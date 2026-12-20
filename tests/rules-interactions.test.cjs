@@ -443,3 +443,70 @@ test("multi-card scan context surfaces only independently verified conditional p
  assert.deepEqual(automaticPairs([sol,counter],{sha256:"changed"}),[]);
  assert.equal(automaticPairs([sol,{...counter,oracleCached:true},negate],snapshot).length,1);
 });
+
+test("explicit counterspell chains conditionally remove known targets and stop at unmodeled effects",()=>{
+ const cards=[{n:"Sol Ring",tl:"Artifact",ot:"{T}: Add {C}{C}."},{n:"Counterspell",tl:"Instant",ot:"Counter target spell."},{n:"Negate",tl:"Instant",ot:"Counter target noncreature spell."}];
+ const question="I cast Sol Ring. My opponent responds with Counterspell targeting Sol Ring. I respond with Negate targeting Counterspell. What happens next?";
+ let result=describedSpellOrder(question,cards,snapshot);
+ assert.deepEqual(result.chain.map(({kind,spell,target})=>({kind,spell,target})),[
+  {kind:"counter",spell:"Negate",target:"Counterspell"},{kind:"check",spell:"Sol Ring",target:undefined}
+ ]);
+ assert(result.citations.includes("608.2b"));
+ assert.equal(describedSpellOrder(question.replace("targeting Counterspell",""),cards,snapshot).chain,undefined);
+ assert.equal(describedSpellOrder(question,[...cards.slice(0,2),{...cards[2],ot:"Counter target spell unless its controller pays {2}."}],snapshot).chain,undefined);
+ assert.equal(describedSpellOrder(question,[cards[0],{...cards[1],ot:"This spell can’t be countered.\nCounter target spell."},cards[2]],snapshot).chain,undefined);
+ assert.equal(describedSpellOrder(question,[{...cards[0],ot:""},cards[1],cards[2]],snapshot).chain,undefined);
+ const four=[...cards,{n:"Dispel",tl:"Instant",ot:"Counter target instant spell."}];
+ result=describedSpellOrder("I cast Sol Ring. They respond with Counterspell targeting Sol Ring. I respond with Negate targeting Counterspell. They respond with Dispel targeting Negate. What happens?",four,snapshot);
+ assert.deepEqual(result.chain.map(({kind,spell,target})=>({kind,spell,target})),[
+  {kind:"counter",spell:"Dispel",target:"Negate"},{kind:"counter",spell:"Counterspell",target:"Sol Ring"}
+ ]);
+ result=describedSpellOrder("I cast Sol Ring. They respond with Counterspell targeting Sol Ring. I respond with Negate targeting Sol Ring. Walk me through the stack.",cards,snapshot);
+ assert.deepEqual(result.chain.map(({kind,spell,target})=>({kind,spell,target})),[
+  {kind:"counter",spell:"Negate",target:"Sol Ring"},{kind:"illegal",spell:"Counterspell",target:"Sol Ring"}
+ ]);
+});
+
+test("the exact reviewed token replacement wording extends to other verified single-face permanents",()=>{
+ const {reviewedCardQuestion,automaticPair}=require("../rules-interactions");
+ const adeline={n:"Adeline, Resplendent Cathar",tl:"Legendary Creature — Human Knight",ot:"Whenever you attack, for each opponent, create a 1/1 white Human creature token that’s tapped and attacking that player or a planeswalker they control."};
+ const mondrak={n:"Mondrak, Glory Dominus",tl:"Legendary Creature — Phyrexian Horror",ot:"If one or more tokens would be created under your control, twice that many of those tokens are created instead."};
+ const question="How many tokens does Adeline make with Mondrak, Glory Dominus against three opponents?";
+ const answer=reviewedCardQuestion(question,[adeline,mondrak],snapshot);
+ assert.equal(answer?.title,"Adeline creates 6 tokens with Mondrak, Glory Dominus");
+ assert.equal(automaticPair([adeline,mondrak],snapshot)?.title,"Two attacking tokens per opponent");
+ assert.match(answer.detail,/If you control Mondrak, Glory Dominus and it has this ability/);
+ for(const altered of [{...mondrak,oracleCached:true},{...mondrak,tl:"Instant"},{...mondrak,tl:"Creature // Land",faces:[{},{}]},{...mondrak,ot:mondrak.ot.replace("twice","three times")}])assert.equal(reviewedCardQuestion(question,[adeline,altered],snapshot),null);
+ const reversed=reviewedCardQuestion("I control Adeline and Mondrak. If I attack, how many tokens do I get?",[adeline,mondrak],snapshot);
+ assert.equal(reversed?.title,"Two attacking tokens per opponent");
+});
+
+test("basic land intrinsic mana, reviewed complete reminder and companion instructions, and named overview intent",()=>{
+ const {reviewedCardQuestion,namedCardOverview,cardOverviewIntent,guidesFor}=require("../rules-interactions");
+ const forest={n:"Forest",tl:"Basic Land — Forest",ot:"({T}: Add {G}.)"};
+ for(const question of ["Does tapping Forest for mana use the stack?","Can my opponent respond when I tap Forest for mana?","Can I counter Forest's mana ability?"]){
+   const answer=reviewedCardQuestion(question,[forest],snapshot);
+   assert.equal(answer?.title,"This mana ability resolves immediately");
+   assert(answer.citations.includes("305.6"));
+   assert.match(answer.detail,/special action, not casting a spell/);
+ }
+ assert.equal(reviewedCardQuestion("Does tapping Forest for mana use the stack?",[{...forest,oracleCached:true}],snapshot),null);
+ assert.equal(reviewedCardQuestion("Does tapping Forest for mana use the stack?",[{...forest,ot:"Something else."}],snapshot),null);
+ const stifle={n:"Stifle",tl:"Instant",ot:"Counter target activated or triggered ability. (Mana abilities can't be targeted.)"};
+ const wrath={n:"Wrath of God",tl:"Sorcery",ot:"Destroy all creatures. They can’t be regenerated."};
+ const swords={n:"Swords to Plowshares",tl:"Instant",ot:"Exile target creature. Its controller gains life equal to its power."};
+ const path={n:"Path to Exile",tl:"Instant",ot:"Exile target creature. Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle."};
+ assert.equal(reviewedCardQuestion("Can Stifle counter a triggered ability?",[stifle],snapshot)?.title,"Yes — it can target that kind of ability");
+ assert.equal(reviewedCardQuestion("Can Stifle counter a spell?",[stifle],snapshot)?.title,"No — this card counters abilities, not spells");
+ assert.equal(reviewedCardQuestion("Does Wrath of God work on an indestructible creature?",[wrath],snapshot)?.title,"It cannot destroy an indestructible creature");
+ assert.equal(reviewedCardQuestion("Does Wrath of God work on a hexproof creature?",[wrath],snapshot)?.title,"Hexproof does not prevent this nontargeting effect");
+ for(const card of [swords,path]){
+  assert.equal(reviewedCardQuestion("Does "+card.n+" work on an indestructible creature?",[card],snapshot)?.title,"Exile bypasses indestructible; it does not destroy");
+  assert.equal(reviewedCardQuestion("Can "+card.n+" target a creature with hexproof?",[card],snapshot)?.title,"It depends on who controls the creature");
+  assert.equal(reviewedCardQuestion("Does "+card.n+" work on an indestructible creature?",[{...card,ot:card.ot+" Except if it's blue."}],snapshot),null);
+ }
+ assert(namedCardOverview("What does Forest do?",forest));
+ assert(!namedCardOverview("What do these cards do?",forest));
+ assert(!cardOverviewIntent("What does Forest do?",[forest,swords]));
+ assert(guidesFor("Does this mana ability use the stack?",snapshot).every(guide=>guide.choices.every(([label,detail])=>!label.includes("artifact spell")&&!detail.includes("artifact spell"))));
+});
