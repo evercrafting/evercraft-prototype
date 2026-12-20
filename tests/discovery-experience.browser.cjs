@@ -66,7 +66,7 @@ const make=(i)=>({name:"Fixture Token "+String(i).padStart(3,"0"),id:"88888888-8
      await page.locator(".discovery-path").first().waitFor();
      await page.evaluate(async()=>{const img=new Image();img.src="img/discovery-strategy-atlas.webp";await img.decode();});
      const paths=await page.locator(".discovery-path").evaluateAll(nodes=>nodes.map(n=>{const css=getComputedStyle(n,"::before");return {width:n.getBoundingClientRect().width,height:n.getBoundingClientRect().height,scene:css.backgroundPosition,art:css.backgroundImage};}));
-     assert(paths.every(p=>p.art.includes("discovery-strategy-atlas.webp")&&Math.abs(p.width-paths[0].width)<1.5));
+     assert(paths.every(p=>p.art.includes("discovery-strategy-atlas.webp")&&Math.abs(p.width-paths[0].width)<1.5&&Math.abs(p.height-paths[0].height)<1.5));
      assert.equal(new Set(paths.map(p=>p.scene)).size,paths.length);
      assert.equal(await page.getByText("Inspired by your decks",{exact:true}).count(),0);
      assert.equal(await page.getByText("Worth testing in your decks",{exact:true}).count(),0);

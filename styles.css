@@ -6845,7 +6845,7 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 }
 .directory-archive .discovery-landing-controls{border:0!important;margin-bottom:16px!important}
 .directory-archive .discovery-landing-controls .directory-tools{justify-content:space-between}
-.directory-archive .discovery-path-grid{gap:10px}
+.directory-archive .discovery-path-grid{gap:10px;grid-auto-rows:1fr}
 .directory-archive .discovery-path{
   position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;
   align-items:stretch;justify-content:flex-start;gap:0;min-height:0;aspect-ratio:auto;

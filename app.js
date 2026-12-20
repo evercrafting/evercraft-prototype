@@ -14901,9 +14901,8 @@ function bindCommanderBrowse(input,results){
         (primary?archiveLayout():action?'<button type="button" class="link" data-commander-tab="'+action+'">See all '+m.next+'</button>':"")+'</div>'+
         (note?'<p class="commander-general">'+note+'</p>':"")+cardList(items)+'</section>':"";
       directoryReplaceResults(results,'<div class="discovery-hub commander-world">'+
-        commanderEditorialSpotlight(lead[0],false)+
         '<button class="discovery-primary-action" data-commander-tab="all"><span>Browse all commanders</span>'+m.next+'</button>'+
-        discoveryColorPaths()+discoveryStrategyPaths(true)+
+        discoveryStrategyPaths(true)+discoveryColorPaths()+commanderEditorialSpotlight(lead[0],false)+
         shelf(lead.slice(1),"Build-around commanders","",null,true)+
         shelf(recent,"New Commanders","","new")+
         '<div class="discovery-destinations"><button class="discovery-destination" data-commander-tab="for-you"><span><b>Build-around commanders</b><small>Explore multiple deckbuilding strengths</small></span>'+m.next+'</button>'+
@@ -15350,15 +15349,15 @@ I["directory-enlarge"]=function(action,button){
 // Discovery entry points are explicit Oracle searches, not popularity rankings.
 const discoveryStrategies=[
   {name:"Tokens",detail:"Build an army",query:'o:creat o:token',role:"Tokens",scene:0},
-  {name:"Sacrifice",detail:"Turn loss into power",query:'o:sacrifice',role:"Sacrifice",scene:1},
-  {name:"Artifacts",detail:"Assemble powerful engines",query:'(t:artifact or o:artifact)',role:"Artifacts",scene:2},
-  {name:"Graveyard",detail:"Bring resources back",query:'o:"your graveyard"',role:"Graveyard",scene:3},
-  {name:"Spells",detail:"Cast and copy magic",query:'(o:"instant" or o:"sorcery")',role:"Spells",scene:4},
-  {name:"Combat",detail:"Win through attacks",query:'(o:attacks or o:"combat damage")',role:"Combat",scene:5},
-  {name:"Card draw",detail:"Keep the cards flowing",query:'o:draw o:card',role:"Card draw",scene:6},
-  {name:"Ramp",detail:"Accelerate your mana",query:'(o:"add {" or o:"land card")',scene:7},
-  {name:"Interaction",detail:"Answer opposing threats",query:'(o:"destroy target" or o:"exile target" or o:"counter target")',scene:8},
-  {name:"Protection",detail:"Keep your plan alive",query:'(o:hexproof or o:indestructible or o:protection)',scene:9}
+  {name:"Sacrifice",detail:"Fuel your engines",query:'o:sacrifice',role:"Sacrifice",scene:1},
+  {name:"Artifacts",detail:"Craft engines",query:'(t:artifact or o:artifact)',role:"Artifacts",scene:2},
+  {name:"Graveyard",detail:"Return the lost",query:'o:"your graveyard"',role:"Graveyard",scene:3},
+  {name:"Spells",detail:"Cast and copy",query:'(o:"instant" or o:"sorcery")',role:"Spells",scene:4},
+  {name:"Combat",detail:"Win by attacking",query:'(o:attacks or o:"combat damage")',role:"Combat",scene:5},
+  {name:"Card draw",detail:"Draw more cards",query:'o:draw o:card',role:"Card draw",scene:6},
+  {name:"Ramp",detail:"Accelerate mana",query:'(o:"add {" or o:"land card")',scene:7},
+  {name:"Interaction",detail:"Answer threats",query:'(o:"destroy target" or o:"exile target" or o:"counter target")',scene:8},
+  {name:"Protection",detail:"Protect your plan",query:'(o:hexproof or o:indestructible or o:protection)',scene:9}
 ];
 function discoveryStrategyPaths(commanders=false){
   const strategies=discoveryStrategies.filter(item=>!commanders||item.role);
@@ -16785,8 +16784,9 @@ Me.new=function(){
 };
 function mo(e){var t=new Date(e);return isNaN(t)?e:/T/.test(e)?Oe(t.getTime()).replace(/ /g,"\xA0"):Ot(e)}function ru(e){var t=(e.commanders||[]).slice(0,1),n=["Commander"];t.forEach(function(r){n.push("1 "+r)}),n.push("","Deck");var a=e.list.slice();return t.forEach(function(r){var s=a.findIndex(function(i){return i[1]===r});s>-1&&(a[s]=[a[s][0]-1,r],a[s][0]||a.splice(s,1))}),a.forEach(function(r){n.push(r[0]+" "+r[1])}),n.join(`
 `)}function su(e,t){if(!G||G.error||e.id!=="gandalf")return[];var n=[];return G.fitsG.forEach(function(a){if(!(!a.verified||a.status!=="released"||a.legal!=="legal"||!a.cut)){var r=Se[nt(a.n)],s=nt(a.cut.name),i=ee(s);if(!(!r||!i||!(e.cards[s]>0)||e.cards[r.s])){var l=Object.assign({},e.cards);l[s]-=1,l[s]<=0&&delete l[s],l[r.s]=1;var c=$e(l,e);!c||!c.valid||n.push({out:i,inC:r,d:c.score-t.base.score,after:c,sec:"plan",lowers:c.bracket<t.base.bracket,alts:[],fw:so({s:r.s,n:a.n},{why:a.why,deck:e}),ft:a.cut.why,checked:G.verified_at,strength:a.strength,mscore:a.score,feed:1})}}}),n.sort(function(a,r){return r.mscore-a.mscore||r.d-a.d}),n}function ts(){if(M.base==="cards")Et.refresh?.(0)}
-I.cxv=function(e){
+I.cxv=function(e,button){
   if(!Object.hasOwn(La,e.v))return;
+  const landing=button?.closest(".card-world"),screen=landing?.closest(".directory-page");
   const input=document.getElementById("cq");
   if(input){input.value="";Et.q=""}
   setDiscoveryFilterPrefs({});
@@ -16797,6 +16797,9 @@ I.cxv=function(e){
   Et.lim=12;
   P();
   ts();
+  // Opening a new destination from a long discovery feed is a fresh browse,
+  // not a continuation of its previous scroll offset. Result tabs stay put.
+  if(screen){screen.scrollTop=0;Et.scroll=0;document.getElementById("directory-tab-"+e.v)?.focus({preventScroll:true});}
 },I.cxfits=function(){h.prefs.cxFits=!h.prefs.cxFits;if(h.prefs.cxFits&&(!h.prefs.cxView||h.prefs.cxView==="discover"))h.prefs.cxView="released";Et.lim=12;P();ts()};var R={cards:[],q:"",ans:null,mode:"ask",open:{},busy:0},Q=null,Tt={},ho={};"a an the of to in on at is are be it its this that and or if i my me you your do does can could would will what when how who which with as by for from than then there their they them was were has have had any all not no into onto up out about after before while so just get gets got".split(" ").forEach(function(e){ho[e]=1});function iu(e){return e.length>4&&/ies$/.test(e)?e.slice(0,-3)+"y":e.length>4&&/ing$/.test(e)?e.slice(0,-3):e.length>3&&/ed$/.test(e)||e.length>3&&/es$/.test(e)&&!/ses$/.test(e)?e.slice(0,-2):e.length>3&&/s$/.test(e)&&!/ss$/.test(e)?e.slice(0,-1):e}function ns(e){return String(e).toLowerCase().replace(/[’']/g,"").replace(/\+1\/\+1/g," plusonecounter ").replace(/[^a-z0-9]+/g," ").split(" ").filter(function(t){return t&&!ho[t]}).map(iu)}
 const loadRulesSnapshot=(()=>{
   const rulesSnapshotRoot="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/rules-data/";
