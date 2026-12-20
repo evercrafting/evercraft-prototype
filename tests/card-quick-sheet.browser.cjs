@@ -92,7 +92,7 @@ const base=process.env.EVERCRAFT_TEST_URL;
         assert(geom.r.height<275&&geom.r.bottom===height&&geom.r.left>=0&&geom.r.right<=width,JSON.stringify(geom));
         assert(geom.rows.every(row=>row.box.height>=44&&row.box.width>=44&&row.lines===1&&row.bg==="rgba(0, 0, 0, 0)"));
         assert(geom.rows[2].color!==geom.rows[0].color&&geom.footerRule==="1px");
-        assert.equal(geom.closeBg,"rgba(0, 0, 0, 0)");
+        assert.equal(geom.closeBg,"rgba(25, 28, 31, 0.82)");
         // Transparent browser reset border is visually unboxed.
         assert.equal(geom.closeBorder,"0px");
         assert(geom.close.height>=44&&geom.close.width>=44&&Math.abs(geom.head.left+geom.head.width/2-width/2)<=2);
@@ -120,7 +120,7 @@ const base=process.env.EVERCRAFT_TEST_URL;
         await pull(grip,84);
         await sheet.waitFor({state:"detached"});
         await open(commander);
-        assert.deepEqual(await actions.allTextContents(),["Change printing or finish"],"commander cannot be protected or removed");
+        assert.deepEqual(await actions.allTextContents(),["Change commander","Change printing or finish"],"commander cannot be protected or removed");
         await close.tap();await sheet.waitFor({state:"detached"});
         await open(sol);
         await sheet.getByRole("button",{name:"Change printing or finish"}).tap();
