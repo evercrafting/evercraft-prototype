@@ -20,11 +20,11 @@ async function inspect(page,slug,title,width,save){
   },title);
   assert.equal(b.pictures,1);
   assert.equal(b.above,null,'In-flow art is the first ordinary page element');
-  assert.equal(b.image[2],width); assert(Math.abs(b.image[2]/b.image[3]-1.5)<.002);
+  assert.equal(b.image[2],width); assert(Math.abs(b.image[3]-Math.max(210,Math.min(360,width*.55)))<1.5);
   assert(Math.abs(b.image[1]-b.bar[4])<=1,'Artwork starts immediately after safe-area navigation');
   assert(b.below&&b.below[1]>=b.image[4]-1,'Controls and content begin below the picture');
-  assert(b.title[1]>b.image[1]&&b.image[4]-b.title[4]>=12&&b.image[4]-b.title[4]<=18&&Math.abs(b.title[0]-16)<=1,'The route title sits on the shared lower-left artwork baseline');
-  assert(b.fit==='contain'&&b.fx==='none'&&b.position==='static'&&b.sharp&&(title==='.tools-hero h1'?b.glass===null:b.glass.includes('blur(16px)')&&b.glassShown==='none'));
+  assert(b.title[1]>b.image[1]&&b.image[4]-b.title[4]>=12&&b.image[4]-b.title[4]<=20&&Math.abs(b.title[0]-Math.max(12,Math.min(28,width*.03)))<=1.5,'The route title sits on the shared lower-left artwork baseline');
+  assert(b.fit==='cover'&&b.fx==='none'&&b.position==='absolute'&&b.sharp&&(title==='.tools-hero h1'?b.glass===null:b.glass.includes('blur(16px)')&&b.glassShown==='none'));
   assert.match(b.source,new RegExp('/img/primary-3x2/'+slug+'-(888|1290|1674)\\.webp$'));
   if(save){
     const a=PNG.sync.read(await page.screenshot({path:save,scale:'css'}));const sample=[];

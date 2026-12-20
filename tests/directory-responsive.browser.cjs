@@ -57,8 +57,8 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit',width=Number(process.env.EVE
   const mode=screen.getByRole('navigation',{name:'Discovery mode'});assert.equal(await mode.getByRole('link').count(),2);await mode.getByRole('link',{name:'Commanders'}).click();
   await screen.getByRole('heading',{name:archive||process.env.EVERCRAFT_DIRECTORY_VARIANT==='before'?'Commander Discovery':'Card Directory',exact:true}).waitFor();assert.match(page.url(),/#\/cards\/commanders/);await titleVisible();
   await screen.locator('.commander-cards [data-key]').first().waitFor();
-  const history=await page.evaluate(()=>history.length);await screen.getByRole('button',{name:'Hidden Gems',exact:true}).click();await screen.getByRole('heading',{name:'Hidden Gems',exact:true}).waitFor();
-  await screen.getByRole('button',{name:'High Potential',exact:true}).click();await screen.getByRole('heading',{name:'High Potential',exact:true}).waitFor();assert.equal(await page.evaluate(()=>history.length),history);
+  const history=await page.evaluate(()=>history.length);await screen.getByRole('button',{name:'Focused',exact:true}).click();await screen.getByRole('heading',{name:'Focused mechanics',exact:true}).waitFor();
+  await screen.getByRole('button',{name:'Build-around',exact:true}).click();await screen.getByRole('heading',{name:'Build-around commanders',exact:true}).waitFor();assert.equal(await page.evaluate(()=>history.length),history);
   const list=screen.getByRole('button',{name:'List view',exact:true});await list.click();await screen.locator('.commander-cards.directory-list').first().waitFor();await screen.getByRole('button',{name:'Grid view',exact:true}).click();await screen.locator('.commander-cards.directory-grid').first().waitFor();assert.equal(await page.evaluate(()=>history.length),history);
   const commanderGeometry=await screen.evaluate(root=>{
     const grid=root.querySelector('.commander-cards.directory-grid'),section=grid.closest('.directory-section'),toolbar=root.querySelector('.commander-tabs');

@@ -152,3 +152,22 @@ test("sacrificed power and self-attack deployment get one specific Oracle signal
     {...kaalia,ot:kaalia.ot.replace("you may put","that opponent may put")}
   ])assert.equal(evidence(noSignal).length,0,noSignal.ot);
 });
+
+test("Discovery leads use verified themes before color, and do not claim player popularity",()=>{
+  env.recentlyReleased=(date,days)=>Date.parse(date)>=Date.parse("2026-12-13")-days*86400000;
+  const make=(id,ot,extras={})=>({...basic,n:id,s:id,oid:id,ot,ci:["B"],released:"2024-01-01",...extras});
+  const sameColorOnly=make("Same color only","Ward {2}.");
+  const matches=make("Token engine","Whenever this creature attacks, create a 1/1 creature token. Ward {2}.");
+  const banned=make("Banned","Whenever this creature attacks, create a 1/1 creature token. Ward {2}.",{legal:"banned"});
+  const owned=make("Owned","Whenever this creature attacks, create a 1/1 creature token. Ward {2}.");
+  const newCard=make("New option","Whenever this creature attacks, draw a card. Ward {2}.",{released:"2026-12-01",ci:["W"]});
+  const ctx={used:new Set(["oracle:owned"]),mainboard:new Set(),dismissed:new Set(),themes:new Set(["Tokens"]),colors:new Set(["B"]),tribes:new Set()};
+  const curated=env.commanderDiscoveryRows([sameColorOnly,matches,banned,owned,newCard,{...matches,s:"reprint",n:"Alternate printing"}],ctx);
+  assert.deepEqual(Array.from(curated.personal,row=>row.card.n),["Token engine"]);
+  assert.equal(curated.personal[0].discoveryReason,"Matches your tokens strategy");
+  assert.deepEqual(Array.from(curated.recent,row=>row.card.n),["New option"]);
+  assert(!curated.personal.some(row=>/popular|competitive|bracket/i.test(row.discoveryReason)));
+  const noProfile=env.commanderDiscoveryRows([sameColorOnly,matches],{...ctx,themes:new Set(),colors:new Set()});
+  assert.equal(noProfile.personal.length,0);
+  assert.deepEqual(Array.from(noProfile.buildAround,row=>row.card.n),["Token engine"]);
+});
