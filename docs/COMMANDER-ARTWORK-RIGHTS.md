@@ -745,3 +745,77 @@ solution after the superseded 2 MiB registry ceiling. Artist-only cover captions
 retain same-interface full attribution; selected foil and intact full-card
 editor/viewer behavior remain unchanged. No third-party or crossover permission
 scope is expanded.
+
+### Reconciliation, exact printed-frame correction, and archival sources — Dec 20, 2026 CT
+
+Main #745 was merged concurrently with #746. The subsequent native-edge review
+identified actual printed framing/title rails in 42 exact source renditions
+(44 bindings), not discrepancies in the provider/publisher identity. The
+established clean-art standard excludes ornamental printed rails as well as
+titles and rules text. Retire those precise descriptors to the unchanged
+full-card fallback. The rights registry records the complete exact descriptors,
+source print IDs and printed-frame reason in `visualRejectedAssets`. The
+publisher can remove only a byte-identical prior descriptor listed there;
+it rejects mismatched corrections and any reassignment of those old bindings.
+Every other prior asset and binding is unchanged. The new shell pins the
+corrected registry/catalog; the old retained catalog cannot reintroduce a
+descriptor omitted from the new registry. No crop manipulation, rights
+expansion or generic monotonicity waiver.
+
+Reconcile #746's 65 reviewed sources: two already have exact same-illustration
+bindings from #745 (C16/195 Edric via OTC/221 and MH2/416 Titania via EOC/111).
+Retain those existing sources and add 63 previously absent legacy sources.
+Seven framed/uncertain and eleven unmatched legacy identities remain fallback
+except CMR Prossh, now positively matched via A25/214's exact clean rendition.
+
+Additional bounded official galleries: Double Masters (2XM), Masters 25 (A25),
+Iconic Masters (IMA), Phyrexia: All Will Be One Commander (ONC), and Time Spiral
+Remastered (TSR), plus the examined Dominaria Remastered gallery and its
+variants. Reviewed 85 uncovered English printings representing 65 distinct
+identities. Fifty-eight matched official and provider faces; 44 admitted after
+direct collector, artist, canonical/stamped byte and all four crop-edge checks.
+All twelve DMR and two TSR bonus-sheet framed/uncertain crops stay fallback;
+seven other identities lacked sufficiently exact evidence. No substitutions.
+
+The reconciled 120,309-record compilation adds 107 new reviewed sources and
+300 bindings relative to #745, corrects 42 frame-containing sources/44
+bindings, and preserves the 18 clean recovered first-party sources and two
+overlapping previously established identities. **6,482/12,158** approved
+(2,437 exact, 4,045 identical); 3,850 held, 60 missing, 1,766 unreviewed.
+Exact full-card evidence remains complete for all 12,158. The new candidate
+requires protected gate and ordinary-client adoption; mirror #195 tracks
+branded navigation-only HTML mutation; subsequent explicit precache-header
+verification on both origins matched all checked pins. Older-client retention
+remains separately observable and has not been attributed to the navigation
+mutation.
+
+### Double Feature exact monochrome follow-up — Dec 20, 2026 CT
+
+The bounded [official Double Feature gallery](https://magic.wizards.com/en/news/card-image-gallery/innistrad-double-feature)
+contains all 34 outstanding eligible English faces. Compare exact printed
+collector and artist, original provider card treatment, unchanged canonical
+and stamped artwork bytes, monochrome composition and all four native crop
+edges. Admit 33 exact clean sources, retaining the original grayscale
+illustration and not substituting a color rendition. DBL/246 Tovolar remains
+an intact selected-full-card fallback: its normalized full-card comparison
+(0.899585) misses the established 0.90 threshold. No threshold change.
+
+Combined with the preceding reconciled package: **6,515/12,158** (2,470
+exact and 4,045 identical), 3,850 held, 60 missing and 1,733 unreviewed.
+The complete 120,309-record compilation preserves every preceding package
+binding and descriptor and retains exact intact full-card front evidence for
+all 12,158 eligible printings.
+
+### Shell version compatibility boundary
+
+The client and worker accept release identifiers at most 2,050 characters.
+Protected #749's concatenated version is 2,016 characters; appending the
+previously planned artwork marker would reach 2,050 exactly and further
+routine releases would exceed the supported handoff/cache recognition
+protocol. Preserve the existing limit, content-integrity pins and safe
+adoption rules. Start a compact release identifier unique to the reconciled
+source/registry/catalog and main shell, keep recent meaningful markers, and
+fail shell generation/checks before any future oversized or malformed
+identifier is emitted. This prevents a separate imminent compatibility
+regression; it is not an asserted explanation for the already observed
+older-worker persistence before that limit was reached.
