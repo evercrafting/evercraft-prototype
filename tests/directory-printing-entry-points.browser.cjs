@@ -30,7 +30,7 @@ const feed={...bundled,prints:rows};
     page.setDefaultTimeout(55000);
     await page.clock.setFixedTime(new Date("2026-12-13T18:00:00Z"));
     const checkGrid=async(list)=>{
-      assert.equal((await list.evaluate(e=>getComputedStyle(e).gridTemplateColumns)).split(" ").length,3);
+      assert.equal((await list.evaluate(e=>getComputedStyle(e).gridTemplateColumns)).split(" ").length,2);
       assert.equal(await list.locator(".directory-enlarge").count(),0);
       const art=list.locator("img").first();
       await art.evaluate(el=>el.scrollIntoView({block:"center"}));

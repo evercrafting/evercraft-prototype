@@ -189,9 +189,9 @@ async function verify(base,engine,width){
     await search.clear();
     assert.equal(await page.getByLabel("Commander eligibility",{exact:true}).count(),0,"advanced filters must not be a permanent row");
     await page.waitForFunction(()=>{
-      const bar=document.querySelector(".commander-toolbar");
-      const tabs=bar?.querySelector(".commander-tabs")?.getBoundingClientRect(),view=bar?.querySelector("[data-commander-layout]")?.getBoundingClientRect();
-      return tabs&&view&&Math.abs(tabs.top+tabs.height/2-view.top-view.height/2)<5&&view.height>=44&&view.left>=tabs.right;
+      const bar=document.querySelector(".commander-toolbar"),heading=document.querySelector(".archive-result-heading");
+      const tabs=bar?.querySelector(".commander-tabs")?.getBoundingClientRect(),view=heading?.querySelector("[data-commander-layout]")?.getBoundingClientRect(),label=heading?.querySelector("h2")?.getBoundingClientRect();
+      return tabs&&view&&label&&view.top>=tabs.bottom-1&&view.height>=44&&view.left>=label.right-1&&view.right<=innerWidth+1;
     });
     await pickEligibility("Preview");
     await page.getByRole("button",{name:"New",exact:true}).tap();
