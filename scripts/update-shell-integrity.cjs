@@ -32,6 +32,20 @@ assert.match(source, block);
 const updated = source.replace(block, "const SHELL_INTEGRITY = " + JSON.stringify(entries, null, 2) + ";");
 if (process.argv.includes("--check")) {
   assert.equal(original, html, "The shell version marker and compact app pin must match the release bytes");
+  if (originalWorker !== updated) {
+    const actualLines = originalWorker.split("\n");
+    const expectedLines = updated.split("\n");
+    const differences = [];
+    for (let index = 0; index < Math.max(actualLines.length, expectedLines.length); index += 1) {
+      if (actualLines[index] !== expectedLines[index]) differences.push({
+        line: index + 1,
+        actual: actualLines[index] ?? null,
+        expected: expectedLines[index] ?? null
+      });
+      if (differences.length === 12) break;
+    }
+    console.error("shell-integrity-diff=" + JSON.stringify(differences));
+  }
   assert.equal(originalWorker, updated, "Update shell integrity pins with node scripts/update-shell-integrity.cjs");
 } else {
   if (original !== html) writeFileSync(page, html);

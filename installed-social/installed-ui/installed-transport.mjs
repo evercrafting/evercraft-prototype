@@ -4,7 +4,7 @@ const stages = new Set(['profile','friends','messages','inbox']);
 const origin = 'https://installed-social-adapter.invalid';
 const oldPath = '/api/home-screen/social';
 const peerId = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
-const known = ['peerProfile','friendCode','friendLookup','threadCursor','inboxOffset'];
+const known = ['peerProfile','friendCode','friendLookup','threadCursor','inboxOffset','blockPrivacy'];
 export const existingCoverage = Object.freeze(Object.fromEntries(known.map(k=>[k,false])));
 export const targetCoverage = Object.freeze(Object.fromEntries(known.map(k=>[k,true])));
 const failure = (status, message) => Object.assign(Error(message),{status});
@@ -73,6 +73,9 @@ export function installedSocialTransport({client,coverage=existingCoverage}){
         await call('friends.change',verb==='send'&&code?{verb,code}:{verb,peer},signal);
       }else if(operation==='read-inbox'&&matches(params,['kind','subject'])){
         await call('inbox.mark',params,signal);
+      }else if(operation==='block'&&matches(params,['peer','blocked'])){
+        if(!available.blockPrivacy) return noExtra();
+        await call('friends.block',params,signal);
       }else throw failure(400,'Unknown Social write');
       return {};
     }
@@ -94,6 +97,10 @@ export function installedSocialTransport({client,coverage=existingCoverage}){
       const term=q.q?.trim()||'';
       if(!/^[A-F0-9 -]{12,26}$/i.test(term)&&!/^@?[A-Za-z0-9_]{3,24}$/.test(term)) throw failure(400,'Invalid friend lookup');
       return {data:profile(await call('friends.find',{q:term},signal,true))};
+    }
+    if(q.view==='blocks'&&matches(q,['view'])){
+      if(!available.blockPrivacy) return noExtra();
+      return {data:list(await call('friends.blocks',{},signal))};
     }
     if(q.view==='messages'&&matches(q,['view'])) return {data:list(await call('messages.list',{},signal))};
     if(q.view==='thread'&&matches(q,['view','peer','before','id'])){

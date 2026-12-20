@@ -289,3 +289,12 @@
   background:#35302a;border-color:#b99a624d;color:#e9d4a9;
 }
 #staging-friends .social-inbox-heading .social-unread-filter:focus-visible{outline:2px solid #dfc18b;outline-offset:2px}
+
+/* Social privacy controls: clear, compact and distinct from ordinary friend actions. */
+#staging-friends .social-danger{border-color:rgba(190,74,78,.62);color:#ffd7d2;background:linear-gradient(180deg,rgba(112,35,43,.42),rgba(59,21,28,.42))}
+#staging-friends .social-danger:hover,#staging-friends .social-danger:focus-visible{border-color:#d36a70;background:rgba(118,38,48,.58)}
+#staging-friends .social-blocked-people>p{max-width:42rem}
+#staging-friends .social-blocked-people ul{display:grid;gap:.55rem;margin:.8rem 0 0;padding:0;list-style:none}
+#staging-friends .social-blocked-people li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.7rem;padding:.7rem;border:1px solid rgba(211,190,148,.16);border-radius:14px;background:rgba(8,10,15,.42)}
+#staging-friends .social-blocked-people .social-person{display:grid;min-width:0}
+@media(max-width:520px){#staging-friends .social-blocked-people li{grid-template-columns:auto minmax(0,1fr)}#staging-friends .social-blocked-people li>.btn,#staging-friends .social-blocked-people li>.social-action-state{grid-column:2}}
