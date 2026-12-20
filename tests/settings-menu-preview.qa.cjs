@@ -44,7 +44,7 @@ const preview=process.env.EC_SETTINGS_PREVIEW_CSS,tonal="rgb(41, 42, 44)",active
    await entry.waitFor();
    await compare("settings-hub",[entry,rows],async()=>{
     const p=await inspect(entry);assert.equal(p.bg,tonal);assert.equal(p.border,clear);assert.equal(p.radius,"12px");assert(p.h>=44);
-    for(const row of await rows.all())assert((await inspect(row)).h>=44);
+    for(const row of await rows.all())assert((await inspect(row)).h>=44);for(const row of await settings.locator(".settings-row+.settings-row,.ec-switch-row,.settings-account-value+.settings-row").all())assert.equal((await inspect(row)).border,clear,"ordinary decorative row rules are hidden");
     await entry.focus();await page.keyboard.press("Shift+Tab");await page.keyboard.press("Tab");assert(await entry.evaluate(n=>n.matches(":focus-visible")));assert.deepEqual((await inspect(entry)).outline,["solid","2px","rgb(142, 194, 230)"]);await entry.blur();
    });
    await page.getByRole("link",{name:/Deck analysis & recommendations/}).click();
@@ -52,11 +52,11 @@ const preview=process.env.EC_SETTINGS_PREVIEW_CSS,tonal="rgb(41, 42, 44)",active
    const priorSwitch=await inspect(switchRow);
    await compare("settings-budget",[track,segments,switchRow],async()=>{
     let p=await inspect(track);assert.equal(p.bg,tonal);assert.equal(p.border,clear);assert.equal(p.radius,"12px");
-    assert.deepEqual(await inspect(switchRow),priorSwitch,"existing semantic switch untouched");
+    assert.deepEqual(await inspect(switchRow),priorSwitch,"existing semantic switch untouched");assert.equal((await inspect(page.locator(".ec-switch-row").filter({has:switchRow}))).border,clear,"obsolete divider removed independently");
     for(const r of await radio.all()){let n=r.locator("xpath=following-sibling::span"),m=await inspect(n);assert(m.h>=44&&m.w>0);assert.equal(m.shadow,"none");assert.equal(m.bg,await r.isChecked()?active:clear)}
     await radio.nth(1).check();assert.equal(await radio.nth(1).isChecked(),true);assert.equal(await page.evaluate(()=>String(JSON.parse(localStorage.ec5).prefs.budget)),"20");
-    await radio.nth(1).focus();await page.keyboard.press("Shift+Tab");await page.keyboard.press("Tab");console.log("radio keyboard entry",await radio.nth(1).evaluate(n=>({active:n===document.activeElement,visible:n.matches(":focus-visible"),docActive:document.activeElement.outerHTML.slice(0,200)})));assert(await radio.nth(1).evaluate(n=>n===document.activeElement&&n.matches(":focus-visible")));assert.deepEqual((await inspect(segments.nth(1))).outline,["solid","2px","rgb(142, 194, 230)"]);await page.keyboard.press("ArrowRight");console.log("radio keyboard ArrowRight",await radio.nth(2).evaluate(n=>({active:n===document.activeElement,visible:n.matches(":focus-visible"),docActive:document.activeElement.outerHTML.slice(0,200)})));assert.equal(await radio.nth(2).isChecked(),true);assert.equal(await page.evaluate(()=>String(JSON.parse(localStorage.ec5).prefs.budget)),"50");
-    assert.deepEqual((await inspect(segments.nth(2))).outline,["solid","2px","rgb(142, 194, 230)"]);
+    await radio.nth(1).focus();await page.keyboard.press("Shift+Tab");await page.keyboard.press("Tab");assert(await radio.nth(1).evaluate(n=>n===document.activeElement&&n.matches(":focus-visible")));assert.deepEqual((await inspect(segments.nth(1))).outline,["solid","2px","rgb(142, 194, 230)"]);await page.keyboard.press("ArrowRight");assert.equal(await radio.nth(2).isChecked(),true);assert.equal(await page.evaluate(()=>String(JSON.parse(localStorage.ec5).prefs.budget)),"50");
+    assert(await radio.nth(2).evaluate(n=>n===document.activeElement),"arrow moved native keyboard focus");assert.deepEqual((await inspect(segments.nth(2))).outline,["solid","2px","rgb(142, 194, 230)"]);await radio.nth(2).blur();assert.equal((await inspect(segments.nth(2))).outline[0],"none","selected but never permanently outlined");
    });
    await page.reload();assert(await page.locator(".settings-budget-options").getByRole("radio",{name:"$50",exact:true}).isChecked(),"native preference persists after reloading");
    assert.deepEqual(errors,[]);console.log((wk?"WebKit":"Chromium")+" PASS "+width);
