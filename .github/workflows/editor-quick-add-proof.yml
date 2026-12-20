@@ -1,5 +1,5 @@
-# Read-only loopback retained-install adoption proof; QA branch only.
-name: Card frame retained installed shell adoption
+# Read-only loopback same-installation adoption proof; QA only.
+name: Exact stylesheet adoption retry
 on:
   push:
     branches: [qa/editor-quick-add-proof]
@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 6f70c2a21478e8ffc3e4d0e3b4c4296fb52adb93
+          ref: b0f2b2a30a4a16949630a9ac38ee5786b789033e
           path: product
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -33,17 +33,17 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/card-adopt" --no-audit --no-fund playwright@1.56.1
           "$RUNNER_TEMP/card-adopt/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-      - name: Same installation and local deck across exact prior and new shell
+      - name: Same installation and local deck across prior and new shell
         working-directory: product
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "6f70c2a21478e8ffc3e4d0e3b4c4296fb52adb93"
-          test "$(git rev-parse HEAD^{tree})" = "8a81fae29e60b07c2000bd601e63c5431541baeb"
+          test "$(git rev-parse HEAD)" = "b0f2b2a30a4a16949630a9ac38ee5786b789033e"
+          test "$(git rev-parse HEAD^{tree})" = "b9b3c7b976354cb6ef8df9fb4cfecf0d1daaca19"
           test "$(git -C ../previous rev-parse HEAD)" = "25f1b2892f72a1a4478c41fe20590419b0929e84"
           node scripts/update-shell-integrity.cjs --check
-          node ../previous/scripts/update-shell-integrity.cjs --check
+          (cd ../previous && node scripts/update-shell-integrity.cjs --check)
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/card-adopt/node_modules/playwright"
           export EVERCRAFT_PREVIOUS_BUILD="$(realpath ../previous)"
           node tests/card-grid-installed-update.browser.cjs
