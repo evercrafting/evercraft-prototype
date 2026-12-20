@@ -1,0 +1,52 @@
+name: Discovery exact candidate browser proof
+on:
+  push:
+    branches: [pipeline/ec2-discovery-proof-24b1714]
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 24b1714b5cdbd968ee107e3480e8701a659cded2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install existing browser test runner
+        run: |
+          npm install --prefix "$RUNNER_TEMP/discovery-browser" --no-audit --no-fund playwright@1.56.1 pngjs@7.0.0
+          "$RUNNER_TEMP/discovery-browser/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
+      - name: Exact candidate and affected browser journeys
+        env:
+          ENGINE: ${{ matrix.engine }}
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+          EVERCRAFT_QA_WIDTH: 390
+          EVERCRAFT_DIRECTORY_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/discovery-browser/node_modules/playwright"
+          export EVERCRAFT_PNGJS="$RUNNER_TEMP/discovery-browser/node_modules/pngjs"
+          mkdir -p "$RUNNER_TEMP/discovery-shots"
+          export EVERCRAFT_DISCOVERY_SHOTS="$RUNNER_TEMP/discovery-shots"
+          rc=0
+          node tests/discovery-experience.browser.cjs || rc=1
+          export EVERCRAFT_COMMANDER_SHOTS="$RUNNER_TEMP/discovery-shots"
+          node tests/commander-discovery.browser.cjs || rc=1
+          node tests/directory-discovery-controls.browser.cjs "${{ matrix.engine }}" || rc=1
+          SHOTS="$RUNNER_TEMP/discovery-shots/primary" EVERCRAFT_ARTWORK_WIDTHS=320,390,430 node tests/approved-primary-artwork.browser.cjs || rc=1
+          node scripts/update-shell-integrity.cjs --check || rc=1
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: discovery-${{ matrix.engine }}-24b1714
+          path: ${{ runner.temp }}/discovery-shots/
+          retention-days: 7
