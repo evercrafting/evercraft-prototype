@@ -4096,7 +4096,8 @@ function Mn(){
     '<div class="dt-meta">'+stat("Cards",draft?valuation.count+"/100":valuation.count,"library-card-count")+
     stat("Bracket",current?run.bracket:"—")+stat("EverCraft Score",current?run.score.toFixed(1):"—")+
     '<span class="library-stat library-value"><span>Deck value</span>'+price+'</span></div>'+
-    '<div class="dt-flags">'+(draft?'<span class="library-draft">Draft</span>':"")+
+     '<div class="dt-flags">'+(options.pinned?'<span class="library-pin">Pinned</span>':"")+
+    (draft?'<span class="library-draft">Draft</span>':"")+
     (options.lastOpened?'<span class="lo-tag">Last opened</span>':"")+'</div></div>'+
     (names.length&&!showcase?'<p class="dt-cr library-attribution" data-commander-cover-caption>'+commanderCoverCaption(art,deck)+'</p>':'')+
     '</div>';
@@ -4484,9 +4485,7 @@ function kr(rows=deckLibraryRows(),start=0){
   if(!rows.decks.length)return '<p class="ec-empty-state ec-empty-state--message">No deck matches “'+o(wt.q)+'”.</p>';
   return rows.decks.slice(start,wt.limit).map((deck,offset)=>{
     const index=start+offset;
-    const divider=rows.pinned&&index===0?'<h2 id="library-pinned-heading" class="vh2">Pinned</h2>':
-      rows.pinned&&index===rows.pinned?'<h2 id="library-all-heading" class="vh2">All decks</h2>':"";
-    return divider+ca(deck,{lastOpened:deck.id===rows.latest,library:true,priority:index===0?"high":index<3?"auto":""});
+    return ca(deck,{lastOpened:deck.id===rows.latest,pinned:index<rows.pinned,library:true,priority:index===0?"high":index<3?"auto":""});
   }).join("");
 }
 function deckLibraryMore(rows){

@@ -12,6 +12,21 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
   const context=await browser.newContext({...width<1024?devices[engine==="webkit"?"iPhone 13":"Pixel 7"]:{},viewport:{width,height:width>=650?950:844},deviceScaleFactor:1,reducedMotion:"reduce",serviceWorkers:"block"});
   if(process.env.EVERCRAFT_NAV_INSTALLED==="1")await context.addInitScript(()=>Object.defineProperty(navigator,"standalone",{value:true}));
   await useLocalLibrary(context,"Responsive fixture");
+  // Match the navigation fixture: WebKit may produce an interception-only
+  // CORS rejection on synthetic third-party POSTs. Stub external fetches,
+  // retaining real local/live-origin fetches, images and page-error checks.
+  await context.addInitScript(()=>{
+   const original=window.fetch.bind(window);
+   window.fetch=(input,options)=>{
+    const url=new URL(input instanceof Request?input.url:String(input),location.href);
+    if(/^https?:$/.test(url.protocol)&&url.origin!==location.origin){
+     const signal=options?.signal||(input instanceof Request?input.signal:null);
+     if(signal?.aborted)return Promise.reject(new DOMException("Aborted","AbortError"));
+     return Promise.resolve(new Response("{}",{status:503,headers:{"content-type":"application/json"}}));
+    }
+    return original(input,options);
+   };
+  });
   // Deterministic geometry-only image fixture. Contents do NOT certify catalog art correctness.
   await context.route(url=>url.origin!==new URL(host.base).origin,r=>{
     const req=r.request(),cors={"access-control-allow-origin":"*","access-control-allow-methods":"GET, POST, OPTIONS","access-control-allow-headers":req.headers()["access-control-request-headers"]||"content-type, accept"};
@@ -37,8 +52,10 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
   const screen=page.locator("main.decks-screen"),first=page.locator("#dlist .library-cover").first(),search=page.getByRole("searchbox",{name:"Search decks"});
   await first.waitFor();assert.equal(await page.locator(".deck-library-count").count(),0);
   assert.equal(await page.locator("#library-results-count").count(),1);
-  assert.equal(await page.locator("#library-pinned-heading").textContent(),"Pinned");
-  assert.equal(await page.locator("#library-all-heading").textContent(),"All decks");
+  assert.equal(await first.getAttribute("id"),"dt-responsive-library-0");
+  assert.equal(await first.locator(".library-pin").textContent(),"Pinned");
+  assert.equal(await page.locator("#dlist .library-pin").count(),1);
+  assert.equal(await page.locator("#dlist > .vh2").count(),0,"Pins remain in the contiguous uniform grid");
   assert.equal(await first.locator(".library-stat > span:first-child").allTextContents().then(x=>x.join("|")),"Cards|Bracket|EverCraft Score|Deck value");
   await page.locator(".library-original-art img").evaluate(el=>el.decode());await page.evaluate(()=>document.fonts.ready);
   const defaultMode=width>=650?"gallery":"list";
