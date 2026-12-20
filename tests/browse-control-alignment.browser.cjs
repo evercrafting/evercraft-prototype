@@ -47,7 +47,7 @@ function dimensions(rail){
       for(const s of bars){
        const rail=page.locator(s).first();const g=await rail.evaluate(dimensions);
        const axisBox=await axis.boundingBox();
-       assert.ok(Math.abs(g.x-axisBox.x)<1&&Math.abs(g.width-axisBox.width)<1,'search and choices share a left/right axis');
+       assert.ok(Math.abs(g.x-axisBox.x)<1&&Math.abs(g.width-axisBox.width)<1,'search and choices share a left/right axis '+JSON.stringify({width,route,scale,rail:s,g,axisBox}));
        if(baseline){console.log(width,route,scale,s,JSON.stringify(g));continue;}
        assert.equal(g.gap,4);
        const {h,w}=g.items[0];
