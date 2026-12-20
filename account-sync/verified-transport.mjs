@@ -53,10 +53,10 @@ export function createVerifiedDeckTransport({enabled=false,brokerURL,appOrigin,v
   const api=new URL(brokerURL);
   if(api.protocol!=='https:'||api.href!==api.origin+'/'||api.origin===appOrigin||
      new URL(appOrigin).origin!==appOrigin||!appOrigin.startsWith('https://'))throw Error('Unexpected account sync origin');
-  async function dispatch({session,mutation,isCurrent,signal},makeBody,{inventory=false}={}){
+  async function dispatch({session,mutation,isCurrent,signal},makeBody,{inventory=false,preparation=false}={}){
     const fence=()=>enabled===true&&!signal?.aborted&&typeof isCurrent==='function'&&isCurrent()&&same(session,currentScope());
     if(!fence()||!id(session.subject)||!Number.isSafeInteger(session.generation)||session.generation<0||
-      !id(mutation?.id)||!(inventory?inventoryVersion(mutation.baseRevision):mutation.baseRevision===null||revision(mutation.baseRevision)))throw requestError(401);
+      !preparation&&(!id(mutation?.id)||!(inventory?inventoryVersion(mutation.baseRevision):mutation.baseRevision===null||revision(mutation.baseRevision))))throw requestError(401);
     // No new sign-in path and no access to localStorage. Existing session
     // validation/renewal must finish before capturing the headers.
     const active=await verifiedSession();
@@ -66,20 +66,21 @@ export function createVerifiedDeckTransport({enabled=false,brokerURL,appOrigin,v
     // verifies the actual device grant subject against the request subject.
     if(!fence()||!sameSession(active))throw requestError(401);
     if(inventory&&new TextEncoder().encode(body).length>(mutation.bulk?32*1024*1024+4096:128*1024))throw requestError(413);
-    const response=await transport(new URL(inventory?'/account/inventory/mutate':'/account/decks/mutate',api),{
+    if(preparation&&new TextEncoder().encode(body).length>1024)throw requestError(413);
+    const response=await transport(new URL(preparation?'/account/inventory/prepare':inventory?'/account/inventory/mutate':'/account/decks/mutate',api),{
       method:'POST',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
       headers:{'Authorization':'Bearer '+active.access,'X-EverCraft-Device':active.device,'Content-Type':'application/json'},body,...signal&&{signal}
     });
     if(!fence()||!sameSession(active))throw requestError(401);
     if(!response.ok){
-      if(inventory){
+      if(inventory||preparation){
         let answer=null;try{answer=await boundedInventoryJSON(response);}catch{}
         if(!fence()||!sameSession(active))throw requestError(401);
         throw inventoryError(response.status,answer);
       }
       void response.body?.cancel();throw requestError(response.status);
     }
-    const result=await (inventory?boundedInventoryJSON(response):response.json());
+    const result=await (inventory||preparation?boundedInventoryJSON(response):response.json());
     if(!fence()||!sameSession(active))throw requestError(401);
     return {result,verified:()=>fence()&&sameSession(active)};
   }
@@ -131,6 +132,18 @@ export function createVerifiedDeckTransport({enabled=false,brokerURL,appOrigin,v
     if(!exact(result,['subject','operation','status','version','replayed'])||result.subject!==session.subject||
       result.operation!==operation||!inventoryVersion(result.version)||typeof result.replayed!=='boolean'||
       !(result.status==='applied'?result.version===version+1:result.status==='conflict'&&result.version!==version))throw requestError(502);
+    return result;
+  };
+  // One exact public printing preparation. This receipt is not a mutation
+  // or an outbox acknowledgement. Caller policy may retry the original
+  // immutable operation only after successful preparation; no auto-replay.
+  send.prepareInventory=async input=>{
+    const session={...input.session},printing=input.printing,finish=input.finish;
+    if(!id(printing)||!['nonfoil','foil','etched'].includes(finish))throw requestError(400);
+    const {result,verified}=await dispatch({...input,session},()=>({subject:session.subject,printing,finish}),{preparation:true});
+    if(!verified())throw requestError(401);
+    if(!exact(result,['subject','printing','finish','status'])||result.subject!==session.subject||
+      result.printing!==printing||result.finish!==finish||result.status!=='ready')throw requestError(502);
     return result;
   };
   return send;

@@ -210,3 +210,38 @@ test('actual renewable Pages client exposes inventory sender through the existin
  delayed(Response.json(inventoryReceipt));await assert.rejects(pending,{status:401});
  assert.equal(calls.length,1);
 });
+
+const preparationInput={session:scope,printing:id(10),finish:'etched',isCurrent:()=>true};
+const preparationReceipt={subject:scope.subject,printing:id(10),finish:'etched',status:'ready'};
+test('catalog preparation is a distinct exact enrolled transport, not a mutation or an outbox acknowledgement',async()=>{
+ let grant;const calls=[];
+ const f=fixture({verifiedSession:()=>new Promise(r=>grant=r),transport:async(...args)=>{calls.push(args);return Response.json(preparationReceipt);}});
+ const input={...preparationInput,owner:id(9),proof:{note:'Never sent'}};
+ const pending=f.send.prepareInventory(input);input.printing=id(9);input.finish='foil';grant(device);
+ assert.deepEqual(await pending,preparationReceipt);
+ assert.equal(calls[0][0].href,'https://account.example/account/inventory/prepare');
+ assert.deepEqual(JSON.parse(calls[0][1].body),{subject:scope.subject,printing:id(10),finish:'etched'});
+ assert.equal(calls[0][1].headers.Authorization,'Bearer '+device.access);
+ assert.equal(calls[0][1].credentials,'omit');
+ for(const bad of [{...preparationInput,printing:'https://wrong.invalid'},{...preparationInput,finish:'digital'}])
+  await assert.rejects(f.send.prepareInventory(bad),{status:400});
+ assert.equal(calls.length,1);
+ await assert.rejects(fixture({enabled:false}).send.prepareInventory(preparationInput),{status:401});
+});
+test('catalog preparation does not retry or acknowledge malformed, stale, or withdrawn scope',async()=>{
+ for(const receipt of [{...preparationReceipt,subject:id(9)},{...preparationReceipt,printing:id(9)},
+  {...preparationReceipt,finish:'foil'},{...preparationReceipt,status:'fetch'},{...preparationReceipt,proof:{}}])
+   await assert.rejects(fixture({transport:async()=>Response.json(receipt)}).send.prepareInventory(preparationInput),{status:502});
+ let attempts=0;
+ const unavailable=fixture({transport:async()=>{attempts++;return Response.json({code:'catalog-unavailable'},{status:503});}});
+ await assert.rejects(unavailable.send.prepareInventory(preparationInput),{status:503,code:'catalog-unavailable'});
+ assert.equal(attempts,1);
+ let finish;
+ const f=fixture({transport:()=>new Promise(r=>finish=r)});
+ const pending=f.send.prepareInventory(preparationInput);await Promise.resolve();f.switchDevice({...device});
+ finish(Response.json(preparationReceipt));await assert.rejects(pending,{status:401});
+ let grant;
+ const off=fixture({verifiedSession:()=>new Promise(r=>grant=r)});
+ const queued=off.send.prepareInventory(preparationInput);off.switchScope({...scope,generation:2});grant(device);
+ await assert.rejects(queued,{status:401});assert.equal(off.calls.length,0);
+});
