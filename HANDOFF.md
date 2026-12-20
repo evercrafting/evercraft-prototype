@@ -3110,3 +3110,5 @@ The native Pixel gesture revealed that Chromium could withhold the next click be
 
 ## Universal commander artwork: verified catalog and exact full-card fallback (#558)
 Reuse the existing catalog provider-field and explicit selected-print corrections from recovery. Decorative surfaces use a reviewed clean illustration for the exact selection, otherwise the exact permitted complete front card, uncropped in a separate area. No other printing or new art-only permission is inferred. If the exact image is unavailable, retain a labeled neutral background. Covers never alter the playable preview, saved commander, finish, framing metadata, or deck data. The reviewed-art scope remains six assets and 25 mappings, not blanket rights for the eligible catalog.
+
+Overview reuses its interactive exact commander card for fallback rather than displaying it twice or leaving a landscape-height blank. The art-only and playable paths remain separate.

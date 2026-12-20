@@ -5890,3 +5890,11 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
 }
 .list-chrome:has(img[data-commander-full-card]:not([hidden])) .decklist-summary{padding-inline-end:60px}
 .list-chrome:has(img[data-commander-full-card]:not([hidden]))::after{background:none}
+
+/* Overview already has an interactive exact-card command zone. Use it once
+   when art-only cannot load, and don't reserve a landscape hero above it. */
+.lay:has(.lay-art[data-overview-full-card]){padding-top:calc(var(--sat) + 62px)}
+.lay .lay-art[data-overview-full-card]{height:min(68cqw,320px)}
+.lay:has(.lay-art[data-overview-full-card]):has(.lay-card:first-child img[data-full-card-ready]) [data-full-card-caption]{display:block}
+.lay:has(.lay-art[data-overview-full-card]):has(.lay-card:first-child img[data-full-card-ready])
+  :is([data-deck-cover-fallback],[data-deck-load-status]){display:none}

@@ -86,7 +86,7 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
     console.error("UNREVIEWED_PATH",url.pathname,r.request().frame().url());
    }
    const providerDir=process.env.EC_ART_PROVIDER_DIR;
-   if(url.pathname.includes(missingID)&&/\/(?:small|normal)\//.test(url.pathname))
+   if(url.pathname.includes(missingID)&&/\/(?:small|normal|large|png)\//.test(url.pathname))
      return r.fulfill({status:404,headers:{"Cache-Control":"no-store"},body:"Exact card unavailable"});
    const intact=url.pathname.match(/^\/normal\/front\/[a-f0-9]\/[a-f0-9]\/([a-f0-9-]+\.jpg)$/i)?.[1];
    if(providerDir&&intact&&[fca,crossover,heldAntiVenom].some(id=>intact===id+".jpg"))
@@ -167,7 +167,7 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
    await cover.evaluate(i=>i.decode());
    assert.match(await tile.locator("[data-commander-rights]").textContent(),new RegExp(artist));
   }
-  await goto("deck/missing-exact"); await p.locator(".lay-art [data-commander-full-card][hidden]").waitFor({state:"attached"});
+  await goto("deck/missing-exact"); await p.locator(".lay-art[data-overview-full-card]").waitFor({state:"attached"});
   await p.locator("#herocredit [data-deck-cover-fallback]").waitFor();
   assert(await p.locator(".lay-art").evaluate(el=>getComputedStyle(el).backgroundImage!=="none"));
   await goto("decks");
@@ -219,7 +219,10 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
   assert.equal(await p.locator("#sec-Commander .open img").getAttribute("src"),uri("normal",id));
   assert.match(await p.locator("#sec-Commander .grid-finish").textContent(),/foil/i);
   await goto("deck/custom");
-  await paintedFallback(p.locator(".lay-art"),crossover);
+  await paintedFallback(p.locator(".lay-art"));
+  await p.locator(".lay-art[data-overview-full-card]").waitFor();
+  assert.equal(await p.locator(".lay-art img[data-commander-full-card]").count(),0);
+  assert.equal(await p.locator(".overview-commander-cards .lay-card:first-child img").getAttribute("src"),uri("normal",crossover));
   await p.locator("#herocredit [data-full-card-caption]").waitFor();
   await p.getByRole("button",{name:"Commander artwork",exact:true}).tap();
   const sheet=p.locator(".cover-art-sheet");
