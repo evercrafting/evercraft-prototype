@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: aea3c44cb852ebf2f1f22f2d83dc8cacf6b23779
+          ref: 17724a5dc48568fb02d3a8d96e002f5394f030b7
           path: candidate
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -40,8 +40,8 @@ jobs:
       - name: Verify exact combined runtime source
         run: |
           set -euo pipefail
-          test "$(git -C candidate rev-parse HEAD)" = "aea3c44cb852ebf2f1f22f2d83dc8cacf6b23779"
-          test "$(git -C candidate rev-parse HEAD^{tree})" = "78107fb963f4da70646c6d82179bd6dd60d9630a"
+          test "$(git -C candidate rev-parse HEAD)" = "17724a5dc48568fb02d3a8d96e002f5394f030b7"
+          test "$(git -C candidate rev-parse HEAD^{tree})" = "c47a0f80a3ad2a0e81e300ffcafba072212ab78f"
           test -z "$(git -C candidate status --porcelain)"
           (cd candidate && node scripts/update-shell-integrity.cjs --check && node --test tests/status-checked-lifecycle.test.mjs tests/status-social-handoff.test.cjs tests/group-dm-transport.test.mjs tests/group-dm-pages-client.test.mjs)
           test -z "$(git -C candidate status --porcelain)"
@@ -64,7 +64,7 @@ jobs:
         run: |
           set -euo pipefail
           prior=02f9d0c092bcb7f34538a61dfcdca0867a29a42b
-          candidate=aea3c44cb852ebf2f1f22f2d83dc8cacf6b23779
+          candidate=17724a5dc48568fb02d3a8d96e002f5394f030b7
           test "$(git -C baseline rev-parse HEAD)" = "$prior"
           test "$(git -C rollback-proof rev-parse HEAD)" = "ce0d383e980c7600fb2a55a26e2f55676bbd615e"
           python3 rollback-proof/.github/release/artifact.py pack baseline "$prior" "$RUNNER_TEMP/ec-prior-package" --role prior | tee "$RUNNER_TEMP/ec-prior-receipt.json"
