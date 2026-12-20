@@ -24,14 +24,36 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     const ctx=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});
     await ctx.route('**/*',async route=>{
       const url=new URL(route.request().url());
-      if(url.origin==='https://api.scryfall.com'&&route.request().method()==='GET'){
-        const exact=printings.find(row=>url.pathname==='/cards/'+row.id||url.pathname==='/cards/'+row.set+'/'+row.collector_number||url.pathname==='/cards/'+row.set+'/'+row.collector_number+'/'+row.lang);
-        if(exact)return route.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(exact)});
-        // Model an unavailable, CORS-enabled catalog item rather than a
-        // blocked cross-origin request. Fresh guest boot may request bundled
-        // deck prices before the protected account fixture seals the shell.
-        // No made-up printing, live API traffic or ignored page errors.
-        return route.fulfill({status:404,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({object:'error',status:404,code:'not_found',details:'Not in synthetic catalog'})});
+      if(url.origin==='https://api.scryfall.com'){
+        const method=route.request().method();
+        const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET, POST, OPTIONS',
+          'access-control-allow-headers':'content-type, accept'};
+        const json=(status,value)=>route.fulfill({status,contentType:'application/json',headers,body:JSON.stringify(value)});
+        if(method==='OPTIONS')return route.fulfill({status:204,headers});
+        if(method==='POST'&&url.pathname==='/cards/collection'){
+          // Fresh guest boot can batch print IDs for prices. Model the API's
+          // actual list and not_found contract; never invent a missing card.
+          let body;
+          try{body=route.request().postDataJSON();}catch{}
+          if(!Array.isArray(body?.identifiers)||body.identifiers.length>75||
+            !body.identifiers.every(x=>x&&typeof x==='object'&&!Array.isArray(x)))
+            return json(400,{object:'error',status:400,code:'bad_request'});
+          const data=[],not_found=[];
+          for(const id of body.identifiers){
+            const keys=Object.keys(id);
+            const found=printings.find(row=>keys.length>0&&keys.every(k=>
+              ['id','oracle_id','name','set','collector_number','lang'].includes(k)&&row[k]===id[k]));
+            if(found)data.push(found);else not_found.push(id);
+          }
+          return json(200,{object:'list',data,not_found});
+        }
+        if(method==='GET'){
+          const exact=printings.find(row=>url.pathname==='/cards/'+row.id||url.pathname==='/cards/'+row.set+'/'+row.collector_number||url.pathname==='/cards/'+row.set+'/'+row.collector_number+'/'+row.lang);
+          if(exact)return json(200,exact);
+        }
+        // Realistic CORS-enabled unavailable response, including on WebKit.
+        // Every request remains intercepted, with zero page errors required.
+        return json(404,{object:'error',status:404,code:'not_found',details:'Not in synthetic catalog'});
       }
       if(url.origin!==origin||route.request().method()!=='GET')return route.abort();
       const file=path.resolve(root,'.'+(url.pathname==='/'?'/index.html':decodeURIComponent(url.pathname)));

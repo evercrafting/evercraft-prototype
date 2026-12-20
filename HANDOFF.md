@@ -1,3 +1,8 @@
+## 2026-12-20 17:45 UTC — complete synthetic catalog batch response (draft only)
+
+- Exact b34ac042 run 50658329028 job 156315266231: 102/102 Node tests passed; pinned browser provision and actual launch PASS for both engines (OS fallback needed). Both Chromium and WebKit IDB/lifecycle journeys PASS; full Chromium classic journey PASS including verified self profile and preferences. WebKit reached the final zero-page-error assertion after functional assertions but recorded aborted synthetic POST /cards/collection during normal boot. Do not count as full WebKit PASS.
+- Implement the fixture's batch read contract (CORS preflight and POST, known exact rows only, missing requested identifiers in not_found). Keep all network intercepted, no fabricated printings/no live catalog, zero page-error assertion unchanged, no production code changed. Syntax PASS. Re-run exact browser proof.
+
 ## 2026-12-20 17:42 UTC — account-sync browser provisioning correction (draft only)
 
 - Exact 17a5f21f run 50652324457 job 156296440087: 99/99 unit tests passed; pinned Playwright package installed, but OS dependency provisioning spent the entire 15-minute job budget downloading 50 upgrades and 181 new packages from the Ubuntu mirror. Job cancelled during apt; no browser test ran. Not a functional WebKit failure or a browser PASS.
