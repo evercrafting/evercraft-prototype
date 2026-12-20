@@ -6087,7 +6087,7 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
   padding:0 var(--library-inset);align-items:stretch;
 }
 .decks-screen[data-library-layout] #dlist>:is(.vh2,.ec-empty-state){grid-column:1/-1;margin:0}
-.decks-screen[data-library-layout] #dlist>.vh2{padding:8px 2px 0;font-size:13px;letter-spacing:.055em;line-height:1.2;color:var(--muted)}
+.decks-screen[data-library-layout] #dlist>.vh2{padding:8px 2px 0;font-size:13px;letter-spacing:.025em;line-height:1.2;color:var(--muted);text-transform:none}
 .decks-screen[data-library-layout] #deck-library-more{padding:12px var(--library-inset) 0}
 .decks-screen[data-library-layout] #dlist>.library-cover{
   position:relative;display:grid;width:100%;margin:0;min-width:0;min-height:0;
