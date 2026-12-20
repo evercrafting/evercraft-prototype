@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 3fb98d4ac2ac70446d94998eff83d3451817b987
+          ref: a56ee85d241e5cebc6c1e9737ddb5a3be2ae963c
           path: candidate
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -26,7 +26,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 5342f024329f6385be8a1049a449a1dff1ea745c
+          ref: 80d10a8889e7d1e9cb1aae111c8961088c307f87
           path: baseline
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -40,8 +40,8 @@ jobs:
       - name: Verify exact combined runtime source
         run: |
           set -euo pipefail
-          test "$(git -C candidate rev-parse HEAD)" = "3fb98d4ac2ac70446d94998eff83d3451817b987"
-          test "$(git -C candidate rev-parse HEAD^{tree})" = "3499d0e54cb937d98945ee4dfbe3fb38efeb2ad9"
+          test "$(git -C candidate rev-parse HEAD)" = "a56ee85d241e5cebc6c1e9737ddb5a3be2ae963c"
+          test "$(git -C candidate rev-parse HEAD^{tree})" = "08a12311306cd40f63397fefc3bda6d31339790f"
           test -z "$(git -C candidate status --porcelain)"
           (cd candidate && node scripts/update-shell-integrity.cjs --check && node --test tests/presence-controls-polish.test.mjs tests/status-checked-lifecycle.test.mjs tests/status-social-handoff.test.cjs tests/group-dm-transport.test.mjs tests/group-dm-pages-client.test.mjs)
           test -z "$(git -C candidate status --porcelain)"
@@ -63,8 +63,8 @@ jobs:
       - name: Package and verify exact immutable baseline and Status candidate
         run: |
           set -euo pipefail
-          prior=5342f024329f6385be8a1049a449a1dff1ea745c
-          candidate=3fb98d4ac2ac70446d94998eff83d3451817b987
+          prior=80d10a8889e7d1e9cb1aae111c8961088c307f87
+          candidate=a56ee85d241e5cebc6c1e9737ddb5a3be2ae963c
           test "$(git -C baseline rev-parse HEAD)" = "$prior"
           test "$(git -C rollback-proof rev-parse HEAD)" = "ce0d383e980c7600fb2a55a26e2f55676bbd615e"
           python3 rollback-proof/.github/release/artifact.py pack baseline "$prior" "$RUNNER_TEMP/ec-prior-package" --role prior | tee "$RUNNER_TEMP/ec-prior-receipt.json"

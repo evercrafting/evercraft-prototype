@@ -3,8 +3,8 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playw
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd());
- try{for(const engine of [chromium,webkit]){
-  const browser=await engine.launch(engine===chromium?{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}:{});
+ try{for(const engine of (process.env.EC_REFERENCE_WEBKIT_ONLY==="1"?[webkit]:[chromium,webkit])){
+  const browser=await engine.launch(engine===chromium?{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}:{executablePath:process.env.EC_WEBKIT});
   try{
    const ctx=await browser.newContext({...devices[engine===chromium?"Pixel 7":"iPhone 13"],viewport:{width:engine===chromium?390:320,height:844},serviceWorkers:"block",reducedMotion:"reduce"});
    await useLocalLibrary(ctx,"Resources QA");await ctx.route(u=>u.origin!==new URL(host.base).origin,r=>r.abort());
@@ -24,7 +24,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
    await page.goto(host.base+"#/guide/brackets");
    await page.getByRole("heading",{name:"Commander Brackets Guide"}).waitFor();
    const rows=page.locator(".reference-bracket");
-   assert.deepEqual(await rows.locator("summary strong").allTextContents(),["Exhibition","Core","Upgraded","Optimized","cEDH"]);
+   assert.deepEqual(await rows.locator("summary strong").allTextContents(),["Exhibition","Battlecruiser","Clash","High-Power","Unlimited"]);
    assert.deepEqual(await rows.locator(".reference-badge").allTextContents(),["1","2","3","4","5"]);
    for(const row of await rows.all()){
     const summary=row.locator("summary"),body=row.locator("p");
@@ -33,7 +33,11 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     await summary.focus();await page.keyboard.press("Enter");assert.equal(await body.isVisible(),false);
    }
    const links=await page.locator(".reference-sources a").evaluateAll(rows=>rows.map(x=>new URL(x.href).hostname));
-   assert.deepEqual(links,Array(3).fill("magic.wizards.com"));
+   assert.deepEqual(links,Array(2).fill("magic.wizards.com"));
+   assert.match(await rows.nth(2).locator("p").textContent(),/at most three Game Changers and none from Permanent Fast Mana/);
+   assert.match(await rows.nth(3).locator("p").textContent(),/at most six Game Changers, including up to three Permanent Fast Mana/);
+   assert.match(await page.locator(".reference-note").first().textContent(),/analyzer still uses the earlier bracket policy/);
+   assert.match(await page.locator(".reference-sources a").first().getAttribute("href"),/december-14-2026$/);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    assert.deepEqual(errors,[]);
    console.log(engine.name()+": all five expanding bracket rows and six reference weights matched real analysis "+evidence.version);
