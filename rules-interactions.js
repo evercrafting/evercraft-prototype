@@ -289,6 +289,25 @@
       title:"Yes, if you have priority",
       detail:"Only the top object resolves after everyone passes. Perform state-based actions, put waiting triggers on the stack, and give the active player priority. Other players can act when they receive priority, before the next object resolves.",
       citations:["117.3b","117.4","117.5"]};
+    // Explicit APNAP facts can create a relative stack preview without
+    // inventing the identity of a trigger or treating a scan as a game event.
+    const apnap=q.match(/^(?:my trigger and my opponent's trigger|my opponent's trigger and my trigger|my triggered ability and my opponent's triggered ability|my opponent's triggered ability and my triggered ability) (?:happen|trigger) at the same time(?: on (my|my opponent's) turn)?[,.]? (?:which (?:resolves|goes) first|what is the stack order)$/);
+    if(apnap){
+      const active=apnap[1];
+      if(!active)return {
+        title:"Turn order determines which trigger resolves first",
+        detail:"In a game with individual turns, if both are ordinary triggered abilities waiting for the same priority check, the player earlier in turn order from the active player puts their trigger on first. The other player's trigger goes above it and can resolve first if everyone passes and both remain on the stack. Abilities that trigger because another ability triggered are placed in a second pass. Whose turn is it? Reply in the same question box.",
+        clarify:"apnap-turn",citations:["101.4","603.3b","405.2","117.4"]};
+      const first=active==="my"?"Your triggered ability":"Opponent's triggered ability";
+      const top=active==="my"?"Opponent's triggered ability":"Your triggered ability";
+      return {title:active==="my"?"Your opponent's trigger is above yours":"Your trigger is above your opponent's",
+        detail:first+" is put on the stack first; "+top.toLowerCase()+" goes above it. This is the relative order in a game with individual turns if both are ordinary triggers waiting for the same priority check, the triggers stay on the stack, and all players pass. Abilities that trigger because another ability triggered are placed in a second pass and can change this order.",
+        relativeOrder:[top,first],citations:["101.4","603.3b","405.2","117.4"]};
+    }
+    if(/^(?:i control both triggers and they trigger at the same time[,.]? (?:which resolves first|what is the stack order)|who chooses the order of simultaneous triggers i control|can i choose the order of my simultaneous triggers)$/.test(q))return {
+      title:"You choose the order of your ordinary triggers",
+      detail:"If both abilities are ordinary triggers waiting for the same priority check, you choose how to order them on the stack. The ability you put on top is checked first if all players pass. Triggers that occur because another ability triggered are placed in a separate second pass.",
+      citations:["603.3b","405.2","117.4"]};
     // Whole-question, reviewed intent matches. Do not interpret fragments of
     // a card-specific scenario as a verified outcome of that entire scenario.
     if(/^(?:can (?:i|you|they) (?:sacrifice (?:my|your|a|the) (?:creature|blocker)|sac (?:my|your|a|the) (?:creature|blocker)) (?:after (?:i |you )?(?:block(?:ing)?|declar(?:e|ing) blockers)|before combat damage)|can (?:i|you|they) block (?:with a creature )?and (?:then )?sacrifice (?:it|the blocker)(?: before damage)?|can (?:i|you|they) block and sac(?:rifice)?(?: it)?(?: before damage)?)$/.test(q))return {
@@ -413,6 +432,26 @@
       if(mana.length===1&&/^(?:can (?:i|you|they|my opponent|an opponent) respond (?:to|when) (?:i |you )?(?:tap|tapping) this card(?: for mana)?|does tapping this card for mana use the stack|can (?:i|you|they) counter this card's mana ability)$/.test(subject)){
         return {title:"This mana ability resolves immediately",detail:"The current Oracle ability "+mana[0]+" adds mana, has no target, is not a loyalty ability, and does not require looking at a library. Players cannot respond to its activation. Casting the card itself is a separate action.",citations:["605.1a","605.3b"],cardSource:card};
       }
+      if(name==="gandalf the white"&&oracle.split(/\r?\n/).some(line=>line.trim()===gandalfAbility)){
+        const trigger=subject.match(/^does this card (?:double|add) (?:my |a |the |my opponent's )?(?:etb |death |dies )?triggers? (?:when|if) (?:a |an )?(legendary permanent|legendary creature|artifact|artifact creature|nonlegendary nonartifact creature) (enters|leaves|dies)(?: the battlefield)?$/);
+        if(trigger){
+          const other=subject.includes("my opponent's"),qualifies=trigger[1]!=="nonlegendary nonartifact creature";
+          const event=trigger[2]==="enters"?"enter":"leave";
+          const explanation=gandalfTriggers(snapshot,oracle,{event,qualifying:qualifies?"yes":"no",controls:other?"no":"yes"});
+          if(!explanation.error)return {
+            title:!qualifies||other?"Gandalf adds no trigger for that event":"Gandalf adds one qualifying trigger",
+            detail:!qualifies?"If the permanent is neither legendary nor an artifact at the relevant time, Gandalf does not add a trigger.":other?"Gandalf only affects triggered abilities of permanents you control; it does not double your opponent's independently controlled abilities.":"If Gandalf has this ability on the battlefield at the relevant time and that event causes a triggered ability of a permanent you control to trigger, Gandalf makes that ability trigger one additional time. He does not create a trigger if the ability did not trigger in the first place. Other effects can change the final count.",
+            citations:explanation.citations,cardSource:card};
+        }
+        if(/^does this card double (?:my |a |the )?cast triggers$/.test(subject))return {
+          title:"No — Gandalf does not double a cast trigger",
+          detail:"His verified Oracle ability concerns triggered abilities of permanents you control caused by legendary permanents or artifacts entering or leaving the battlefield. Casting a spell is a separate event. If it later enters and causes a qualifying trigger, that entry trigger is a different ability.",
+          citations:["603.2d","601.2i","603.6a"],cardSource:card};
+      }
+      if(/\bcreat(?:e|es) [^.]*\btokens? (?:that(?:'s| are| is) )?tapped and attacking\b/i.test(oracle.replace(/[’‘]/g,"'"))&&/^(?:do tokens from this card trigger attack triggers|do tokens created by this card trigger (?:attack triggers|attacks abilities)|does this card's token entering attacking trigger attack triggers)$/.test(subject))return {
+        title:"No — those tokens entered attacking",
+        detail:"If the currently verified instruction creates tokens already attacking, those tokens were not declared as attackers. They do not cause abilities that trigger from declaring an attacker to trigger. They can cause matching enters-the-battlefield triggers.",
+        citations:["508.1m","508.4","603.6a"],cardSource:card};
       if(!/\b(?:Instant|Sorcery)\b/.test(card.tl||""))return null;
       const spellCounter=oracle.match(/^Counter target (?:(noncreature|creature) )?spell\.$/);
       const abilityCounter=oracle.match(/^Counter target (activated or triggered|triggered or activated|activated|triggered) ability\.$/);
@@ -460,7 +499,10 @@
       /^(?:does|can) (.+?) (?:affect|work on|target|remove|kill|destroy) (?:an? )?(?:indestructible creature|creature with hexproof|hexproof creature)$/i,
       /^can (?:i|you|they) (?:use|cast) (.+?) (?:on|against) (?:an? )?indestructible creature$/i,
       /^(?:can (?:i|you|they|my opponent|an opponent) respond (?:to|when) (?:i |you )?(?:tap|tapping)|does tapping) (.+?) for mana(?: use the stack)?$/i,
-      /^can (?:i|you|they) counter (.+?)'s mana ability$/i
+      /^can (?:i|you|they) counter (.+?)'s mana ability$/i,
+      /^does (.+?) (?:double|add) (?:my |a |the |my opponent's )?(?:etb |death |dies )?triggers? (?:when|if) (?:a |an )?(?:legendary permanent|legendary creature|artifact|artifact creature|nonlegendary nonartifact creature) (?:enters|leaves|dies)(?: the battlefield)?$/i,
+      /^does (.+?) double (?:my |a |the )?cast triggers$/i,
+      /^do tokens (?:from|created by) (.+?) trigger (?:attack triggers|attacks abilities)$/i
     ];
     for(const pattern of patterns){
       const match=q.match(pattern);
@@ -471,13 +513,21 @@
     }
     return [];
   }
+  function clarifyQuestion(kind,reply){
+    if(kind!=="apnap-turn")return null;
+    const phrase=String(reply||"").trim().toLowerCase().replace(/[’‘]/g,"'").replace(/[.?!]+$/,"");
+    const own=/^(?:(?:it is|it's|on) )?my turn$/.test(phrase);
+    const other=/^(?:(?:it is|it's|on) )?(?:my )?opponent's turn$/.test(phrase);
+    if(!own&&!other)return null;
+    return "My trigger and my opponent's trigger happen at the same time on "+(own?"my":"my opponent's")+" turn. Which resolves first?";
+  }
   function cardOverviewIntent(question,cards=[]){
     const q=String(question||"").trim().toLowerCase().replace(/[?.!]+$/,"");
     if(/^(?:what (?:does|do) (?:this|that|these|the scanned) (?:card|cards) do|explain (?:this|that|these|the scanned) (?:card|cards)|what are (?:these|the scanned) cards)$/.test(q))return true;
     const name=cards.length===1?String(cards[0].n||"").toLowerCase():"";
     return !!name&&[name,"what does "+name+" do","how does "+name+" work","explain "+name].includes(q);
   }
-  const resolvers = {reviewedCardSubjects,reviewedCardQuestion,cardOverviewIntent,describedSpellEvents,describedSpellNames,describedSpellOrder,directRulesQuestion,guidesFor,targetState,passPriority,triggerOrder, gandalfTriggers, triggerGroups, targetCheck, interveningIf, activatedMana, supports};
+  const resolvers = {clarifyQuestion,reviewedCardSubjects,reviewedCardQuestion,cardOverviewIntent,describedSpellEvents,describedSpellNames,describedSpellOrder,directRulesQuestion,guidesFor,targetState,passPriority,triggerOrder, gandalfTriggers, triggerGroups, targetCheck, interveningIf, activatedMana, supports};
   if (typeof module === "object" && module.exports) module.exports = resolvers;
   else root.EvercraftRulesInteractions = resolvers;
 })(globalThis);
