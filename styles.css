@@ -5898,3 +5898,75 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
 .lay:has(.lay-art[data-overview-full-card]):has(.lay-card:first-child img[data-full-card-ready]) [data-full-card-caption]{display:block}
 .lay:has(.lay-art[data-overview-full-card]):has(.lay-card:first-child img[data-full-card-ready])
   :is([data-deck-cover-fallback],[data-deck-load-status]){display:none}
+
+/* A full card is a portrait, not a substitute landscape banner. Within the
+   existing shells, give it a portrait slot and put the deck identity beside it. */
+.dtile:has(> .deck-tile-art > img[data-commander-full-card]:not([hidden])),
+.home-page .dtile.home-resume-tile.live:has(> .deck-tile-art > img[data-commander-full-card]:not([hidden])){
+  --ec-cover-card-width:clamp(70px,21vw,100px);
+  display:grid;grid-template-columns:var(--ec-cover-card-width) minmax(0,1fr);
+  grid-template-rows:auto auto;align-content:center;align-items:center;gap:2px 14px;
+  padding:14px;box-sizing:border-box;min-height:0;height:auto;max-height:none;aspect-ratio:auto;
+  background:var(--ec-card-browse-surface,var(--bg2));
+}
+:is(.dtile,.home-page .dtile.home-resume-tile) > .deck-tile-art:has(> img[data-commander-full-card]:not([hidden])){
+  grid-area:1/1/3/2;width:100%;height:auto;max-height:none;min-height:0;aspect-ratio:488/680;
+  padding:0;background:none;border-radius:8px;z-index:0;
+}
+.dtile:has(> .deck-tile-art > img[data-commander-full-card]:not([hidden])) .dt-txt{
+  grid-area:1/2/2/3;align-self:end;min-width:0;padding:0;margin:0;text-shadow:none;
+}
+:is(.dtile,.home-page .dtile.home-resume-tile):has(> .deck-tile-art > img[data-commander-full-card]:not([hidden])) .dt-txt h2{
+  font-size:clamp(18px,5vw,24px);min-height:0;margin-block:4px;overflow-wrap:anywhere;
+}
+.dtile:has(> .deck-tile-art > img[data-commander-full-card]:not([hidden])) :is(.dt-txt h2,.dt-commander,.dt-meta){
+  padding-inline-end:36px;
+}
+.dtile:has(> .deck-tile-art > img[data-commander-full-card]:not([hidden])) .dt-cr{
+  grid-area:2/2/3/3;align-self:start;margin:3px 0 0;padding-inline-end:36px;
+}
+.dtile:has(> .deck-tile-art > img[data-commander-full-card]:not([hidden])) .dt-more{inset:5px 4px auto auto}
+.dtile:has(> .deck-tile-art > img[data-commander-full-card]:not([hidden])) .dt-flags{
+  position:static;grid-column:2;grid-row:3;justify-content:flex-start;max-width:none;align-self:start;margin-top:3px;
+}
+.home-page .row-deck.recent-deck:has(.recent-deck-art > img[data-commander-full-card]:not([hidden])){
+  grid-template-columns:clamp(48px,14vw,60px) minmax(0,1fr) 15px;gap:12px;
+}
+.home-page .recent-deck-art:has(> img[data-commander-full-card]:not([hidden])){
+  aspect-ratio:488/680;background:none;border-radius:6px;
+}
+.overview-identity{display:contents}
+.deck-overview .lay:has(.lay-art[data-overview-full-card]){padding-top:calc(var(--sat) + 58px)}
+.deck-overview .lay:has(.lay-art[data-overview-full-card]) .lay-in{
+  display:grid;grid-template-columns:clamp(88px,25vw,118px) minmax(0,1fr);
+  gap:6px 14px;align-items:start;
+}
+.deck-overview .lay:has(.lay-art[data-overview-full-card]) .lay-in>*{grid-column:1/-1;min-inline-size:0}
+.deck-overview .lay:has(.lay-art[data-overview-full-card]) .lay-head{
+  grid-area:1/1/2/2;display:grid;gap:4px;justify-content:start;padding:0;margin:0;
+}
+.deck-overview .lay:has(.lay-art[data-overview-full-card]) .overview-identity{
+  display:grid;grid-area:1/2/2/3;gap:6px;align-self:center;min-width:0;
+}
+.deck-overview .lay:has(.lay-art[data-overview-full-card]) .overview-identity>:is(.eyebrow,.decklist-title,.by){margin:0}
+.deck-overview .lay:has(.lay-art[data-overview-full-card]) .overview-identity .decklist-title{
+  font-size:clamp(19px,5.8vw,27px);min-width:0;line-height:1.16;
+}
+.deck-overview .lay:has(.lay-art[data-overview-full-card]) .lay-card{width:100%;max-width:118px;transform:none}
+.deck-overview .lay:has(.lay-art[data-overview-full-card]) .overview-art-credit{
+  min-width:0;max-width:none;margin:0;text-align:start;text-shadow:none;
+}
+.deck-overview .lay:has(.lay-art[data-overview-full-card]):has(.overview-commander-cards>.lay-card:nth-child(2)) .lay-in{grid-template-columns:1fr}
+.deck-overview .lay:has(.lay-art[data-overview-full-card]):has(.overview-commander-cards>.lay-card:nth-child(2)) .lay-in>*{
+  grid-column:1;grid-row:auto;
+}
+.deck-overview .lay:has(.lay-art[data-overview-full-card]) .overview-commander-cards>.lay-card.second{width:clamp(72px,23vw,102px)}
+.decks-screen #dlist>.library-cover:has(> .deck-tile-art > img[data-commander-full-card]:not([hidden])){
+  grid-template-rows:auto auto auto;align-content:center;
+}
+.decks-screen #dlist>.library-cover:has(> .deck-tile-art > img[data-commander-full-card]:not([hidden]))>.dt-txt{
+  grid-row:1;padding:0;text-shadow:none;
+}
+.decks-screen #dlist>.library-cover:has(> .deck-tile-art > img[data-commander-full-card]:not([hidden]))>.dt-cr{
+  grid-row:2;margin:3px 0 0;
+}

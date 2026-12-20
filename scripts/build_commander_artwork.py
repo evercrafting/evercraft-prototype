@@ -252,11 +252,27 @@ def source_bulk(meta, now):
     return url, updated
 
 
+def provider_full_front(card, face, printing):
+    """Evidence of an intact same-print card, never authority for an art crop."""
+    images = face.get("image_uris")
+    if not images and card.get("layout") in {"adventure", "prepare", "flip"}:
+        # These faces share one printed surface; the provider puts images
+        # on the parent. Transforming/DFC faces remain separate.
+        images = card.get("image_uris")
+    if not isinstance(images, dict):
+        return False
+    prefix = rf"https://cards\.scryfall\.io/(?:normal|large|small|png)/front/{printing[0]}/{printing[1]}/{printing}"
+    return any(isinstance(images.get(kind), str) and
+               re.fullmatch(prefix + r"\.(?:jpg|png|webp)(?:\?\d{1,15})?", images[kind])
+               for kind in ("normal", "large", "small", "png"))
+
+
 def compile_manifest(records, registry, updated, day, *, prior=(), minimum_rows=MIN_BULK_ROWS,
                      minimum_eligible=MIN_BULK_ELIGIBLE, diagnostics=None):
     by_print, assets, held_ids, held_sets = registry_policy(registry)
     seen, illustrations, checked = set(), set(), set()
     approved, unavailable, counts, gaps = {}, {}, Counter(), Counter()
+    full_fronts = 0
     for card in records:
         require(isinstance(card, dict) and card.get("object") == "card" and uid(card.get("id")),
                 "Malformed Scryfall bulk card identity")
@@ -269,6 +285,7 @@ def compile_manifest(records, registry, updated, day, *, prior=(), minimum_rows=
             continue
         counts["eligiblePrintings"] += 1
         first = front(card)
+        full_fronts += provider_full_front(card, first, printing)
         oracle, illustration = card.get("oracle_id"), first.get("illustration_id")
         set_code, lang = card.get("set"), card.get("lang")
         if uid(illustration):
@@ -310,7 +327,9 @@ def compile_manifest(records, registry, updated, day, *, prior=(), minimum_rows=
         else:
             counts["unreviewed"] += 1
     if diagnostics is not None:
-        diagnostics.update(sourceRows=len(seen), unusableEvidence=dict(sorted(gaps.items())))
+        diagnostics.update(sourceRows=len(seen), unusableEvidence=dict(sorted(gaps.items())),
+                           exactFullCardFrontEvidence=full_fronts,
+                           missingFullCardFrontEvidence=counts["eligiblePrintings"] - full_fronts)
     require(len(seen) >= minimum_rows and counts["eligiblePrintings"] >= minimum_eligible
             and set(by_print) == checked and bool(approved), "Artwork provider roster incomplete; retain last-good")
     counts["uniqueIllustrations"] = len(illustrations)
