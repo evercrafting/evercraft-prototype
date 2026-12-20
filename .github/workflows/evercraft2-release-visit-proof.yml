@@ -1,0 +1,54 @@
+# Read-only cross-surface navigation audit. No deploy, account or production writes.
+name: EverCraft 2.0 release visit restoration proof
+on:
+  push:
+    branches: [pipeline/evercraft2-release-visit-proof-c643e932]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c643e932fff93d6ecb9d9e0a8258fc187a8fd1ab
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact unreleased candidate
+        run: |
+          test "$(git rev-parse HEAD)" = "c643e932fff93d6ecb9d9e0a8258fc187a8fd1ab"
+          test "$(git rev-parse HEAD^{tree})" = "4f45c17561bdc8f1c9adad1bdf588e67c9d084bf"
+          node scripts/update-shell-integrity.cjs --check
+      - name: Install pinned browser
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Existing route visit, gesture, deep link, history and scroll audit
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/browser/node_modules/playwright"
+          node tests/route-visits.browser.cjs
+      - name: Probe release search visit restoration
+        if: always()
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/browser/node_modules/playwright"
+          node tests/release-search-route-context.browser.cjs
+      - name: Real service worker upgrade, offline navigation and rollback with local disposable deck
+        if: ${{ always() && matrix.engine == 'chromium' }}
+        run: |
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/browser/node_modules/playwright"
+          git worktree add --detach "$RUNNER_TEMP/previous" ef235b981235972af992c5eb9e8b3f25cfea0b93
+          EVERCRAFT_PREVIOUS_BUILD="$RUNNER_TEMP/previous" node tests/route-visits-install.browser.cjs
