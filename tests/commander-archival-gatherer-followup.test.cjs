@@ -3,7 +3,7 @@ const assert=require("node:assert/strict");
 const crypto=require("node:crypto");
 const registry=require("../data/commander-artwork-rights.json");
 const catalog=require("../data/commander-artwork.json");
-const sets={cma:8,dmr:10,mh2:1,rav:7,tsp:7};
+const sets={cma:8,dmr:10,mh2:1,rav:7,tsp:8};
 const frameReceipts=[
   {
     "id": "7f40d25a-6966-4a5c-83d8-01d37a8379c6",
@@ -461,9 +461,9 @@ const frameReceipts=[
     "boundCleanKey": null
   }
 ];
-test("33 additional exact original-Magic source records grant only 85 exact or identical printing bindings",()=>{
+test("34 reconciled exact original-Magic source records grant only 87 exact or identical printing bindings",()=>{
   const rows=registry.reviewedAssets.filter(r=>r.scope==="documented-first-party-gatherer-cover"&&Object.hasOwn(sets,r.printing.split("/")[0]));
-  assert.equal(rows.length,33);
+  assert.equal(rows.length,34);
   const count={}, keys=new Set();
   for(const r of rows){
     const set=r.printing.split("/")[0]; count[set]=(count[set]||0)+1;
@@ -479,9 +479,9 @@ test("33 additional exact original-Magic source records grant only 85 exact or i
     assert.deepEqual(catalog.assets[key],{oracleId:r.oracleId,face:"front",illustrationId:r.illustrationId,url:r.sourceUrl,artist:r.artist,credit:r.credit,sha256:r.sha256});
   }
   assert.deepEqual(count,sets);
-  assert.equal(Object.values(catalog.printings).filter(k=>keys.has(k)).length,85);
+  assert.equal(Object.values(catalog.printings).filter(k=>keys.has(k)).length,87);
   const canonical=rows.map(r=>["printing", "sourcePrintId", "oracleId", "illustrationId", "artist", "sha256", "publisherAssetSha256", "publisherMultiverseId", "publisherResourceId", "publisherEvidenceUrl", "publisherAssetUrl"].map(f=>r[f]));
-  assert.equal(crypto.createHash("sha256").update(JSON.stringify(canonical)).digest("hex"),"9d8868f0094d7b6bef9d542c1266500d5d313f9e337d83b8f6c6665d38a0d437");
+  assert.equal(crypto.createHash("sha256").update(JSON.stringify(canonical)).digest("hex"),"9553d5d6696899f7e81c291afa08636881a8f4bd9a0dc85805ec3b8ca69df3e0");
 });
 test("65 printed-frame renditions are never used as artwork; ten independently clean exact aliases remain permitted",()=>{
   assert.equal(frameReceipts.length,65);
