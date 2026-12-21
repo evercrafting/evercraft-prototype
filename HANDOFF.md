@@ -14,6 +14,17 @@
 
 - Reconciled installed account guards and device storage with the current update flow and Commander policy. Regenerated exact shell, script and worker integrity values. Run isolated offline, browser and account tests before activation. No production changes.
 
+## Rules Intelligence compatibility evidence — work/commander-hosted-successor-evidence (#807)
+
+- #806 merged; production verification 50908761787 PASS. Pages renewal may retain a byte-identical previously verified runtime across exact publisher/monitor-only changes after all substantive protected checks and current/previous production verification. Never skip a failed compatibility check.
+- Native private release evidence is produced in its own protected authority; public publisher only reads closed locked public issue #808, verifies immutable owner-authenticated receipts, exact policy hashes, live revision/build and stable readback. No private repository credential is exposed to the public workflow. Eight public admission test groups and ten private producer/publisher test groups PASS locally. Protected configuration, actual release receipt and both consumers still require live verification. Unknown semantic policy updates remain review-only until the versioned compiler supports the new format.
+
+## Permanent Rules & Format Intelligence review intake — pipeline/rules-intelligence-intake
+
+- Existing hourly protected publisher continues source observation and exact known policy renewal; new semantics still require reviewed compatible candidate. Scope is separate from existing hosted compatibility receipt and protected release owners. No new workflow schedule, token, secret, paid infrastructure, user data or runtime shell changes.
+- Existing public daily monitor reads one immutable protected rules-data ref and uses its existing issues permission to maintain one deduplicated engineering review intake. Unverified registry, stale/failed observation or seal, changed format fingerprints, unreviewed announcements or new CR compatibility requirements are surfaced without altering policy. Unchanged findings do not churn issues.
+- Local Node fixture coverage 7/7 PASS and current protected generated snapshot (observer checked 20:20 UTC Dec 21; Commander seal 04:33 UTC) produces no false finding at 21:13 UTC. Protected PR gate and real scheduled monitor acceptance remain required. No hosted/UI deployment or production claim.
+
 ## Hosted policy verification — work/commander-hosted-renew-203
 
 - Renew the hosted compatibility record for the verified production release with explicit redirect rejection on the pinned Worker. Preserve the installed build and both policy digests. Verify signed-in Analysis after publication.
