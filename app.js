@@ -17032,6 +17032,8 @@ function bo(e){e=String(e).split(/\nExample:/)[0].replace(/\s+/g," ").trim();var
     const ordered=describedNames.map(name=>t.find(card=>forgeCardName(card.n)===forgeCardName(name)));
     if(ordered.every(Boolean)){
       const cards=await Promise.all(ordered.map(currentOracle));
+      const unavailable=cards.filter(card=>card.oracleCached);
+      if(unavailable.length)return {err:"Current Oracle text was unavailable for "+[...new Set(unavailable.map(card=>card.n))].join(", ")+". Your question is kept."};
       const preview=resolver?.describedSpellOrder(e,cards,Q.R,contextNames);
       if(preview&&preview.citations.every(n=>Q.by[n]))return {preview,snapshot:Q.R,cards:t.map(card=>cards.find(checked=>checked.s===card.s)||card),missing:[],sources:preview.citations.map(n=>({k:"cr",n,t:Q.by[n].t}))};
     }
@@ -17141,6 +17143,7 @@ async function forgeMentionedNames(question,catalog=null){
   const titleMatch=key=>forgeCatalogTitle(index,key);
   const exact=titleMatch(Ie(input));
   if(exact)return [exact];
+
   // A reviewed natural-language subject may be a one-word card title.
   // Resolve the complete subject only if the existing catalog has exactly
   // one identity. Common words elsewhere are never treated as card names.
@@ -17180,11 +17183,16 @@ async function forgeResolveQuestionCards(question,cards){
   const index=await loadRulesIndex();
   if(resolver?.directRulesQuestion(question,index.R)||exactRulesLookup(question))return {cards,describedNames:null,contextNames,freshNames};
   const catalog=describedNames?null:await os().catch(()=>null);
-  const listNames=catalog&&resolver?.typedCardList(question,title=>{
+  const resolve=title=>{
     const key=Ie(title);
     return forgeCatalogTitle(catalog,key)||forgeLegendaryPrefix(catalog,key);
-  });
-  const names=describedNames||listNames||await forgeMentionedNames(question,catalog);
+  };
+  const listNames=catalog&&resolver?.typedCardList(question,resolve);
+  const combination=catalog&&resolver?.tokenCombinationIntent(question);
+  const source=combination&&resolve(combination.source);
+  const modifiers=combination&&resolver.typedCardList(combination.modifiers,resolve);
+  const comboNames=source&&modifiers&&!modifiers.includes(source)?[source,...modifiers]:null;
+  const names=describedNames||listNames||comboNames||await forgeMentionedNames(question,catalog);
   // If an intentionally attached multiface card shares this face name,
   // don't silently substitute a different standalone card. Let the
   // existing source-aware fallback handle the unmodeled face instead.
@@ -17199,12 +17207,16 @@ async function forgeResolveQuestionCards(question,cards){
   // Exact standalone named-card overview is about that card, not every
   // card from earlier questions. Keep intentionally scanned cards attached
   // but do not let unrelated context change the named answer.
-  if(listNames){
-    const matches=found.filter(Boolean);
-    // Never allow an unrelated previously attached card or a partial
-    // identification to determine the result of an explicit typed list.
-    if(matches.length!==listNames.length)return {cards:matches,describedNames:null,freshNames,contextNames,listUnavailable:true};
-    return {cards:matches,describedNames:null,contextNames,freshNames,namedList:matches.map(card=>card.s)};
+  if(describedNames){
+    const missing=describedNames.filter(name=>!found.some(card=>card&&forgeCardName(card.n)===forgeCardName(name)));
+    if(missing.length)return {unavailableNames:[...new Set(missing)]};
+  }
+  if(listNames||comboNames){
+    const matches=found.filter(Boolean),expected=listNames||comboNames;
+    // Never allow unrelated previously attached cards or a partial
+    // identification to determine this explicitly named interaction.
+    if(matches.length!==expected.length)return {unavailableNames:expected.filter(name=>!matches.some(card=>forgeCardName(card.n)===forgeCardName(name)))};
+    return {cards:matches,describedNames:null,contextNames,freshNames,...(listNames?{namedList:matches.map(card=>card.s)}:{namedScope:matches.map(card=>card.s)})};
   }
   const matches=found.filter(card=>card&&resolver?.namedCardOverview(question,card));
   if(matches.length===1&&!describedNames)return {cards:matches,describedNames:null,contextNames,freshNames,namedOverview:matches[0].s};
@@ -17263,7 +17275,7 @@ function ss(answer){
 function wo(e){return e?'<div class="fu"><p><b>One detail needed:</b> '+o(e.q)+"</p><small>"+o(e.why)+'</small></div>':""}function nn(e){return $(e)||Se[e]||null}function Co(){
   return '<section class="sec tool-form forge-card-input"><div class="racts"><button class="btn" data-a="scan" data-m="attach">Scan Cards</button><label class="btn upl">Upload Photo<input type="file" accept="image/*" id="rup" class="vh"></label></div><div id="rcards">'+_n()+'</div></section>';
 }
-function forgeQuestionBox(){return '<label class="vh" for="rqq">Your question</label><textarea id="rqq" class="ptext rq" rows="3" placeholder="Describe the play or ask anything about these cards">'+o(R.q)+'</textarea>'}
+function forgeQuestionBox(){return '<label class="vh" for="rqq">Your question</label><textarea id="rqq" class="ptext rq" rows="3" placeholder="Type card names, ask a question, or describe the play">'+o(R.q)+'</textarea>'}
 function forgeAnswerBox(){return '<div class="prow"><button class="btn ec-action ec-action--primary grow" data-a="rask" id="raskb">Ask</button></div><div id="rans" aria-live="polite">'+ss(R.ans)+'</div>'}
 function Ia(){
   const card=M.q&&M.q.card;
@@ -17422,9 +17434,9 @@ I.rmode=function(e){R.mode=e.v,H(!0)},I.rdel=function(e){forgeExplicitCards.dele
   R.q=typed;
   R.ans=null;
   output.innerHTML='<p class="pstat">Checking the Comprehensive Rules'+(cards.length?" and attached card rulings":"")+'…</p>';
-  forgeResolveQuestionCards(question,cards).then(async resolved=>resolved.listUnavailable
-    ?{err:"Couldn’t verify every named card. Your question is kept."}
-    :({...await mu(question,resolved.cards,resolved.describedNames,resolved.freshNames,resolved.contextNames,resolved.namedList),namedOverview:resolved.namedOverview,namedList:resolved.namedList})).then(answer=>{
+  forgeResolveQuestionCards(question,cards).then(async resolved=>resolved.unavailableNames?.length
+    ?{err:"Current card information was unavailable for "+resolved.unavailableNames.join(", ")+". Your question is kept."}
+    :({...await mu(question,resolved.cards,resolved.describedNames,resolved.freshNames,resolved.contextNames,resolved.namedList),namedOverview:resolved.namedOverview,namedList:resolved.namedList,namedScope:resolved.namedScope})).then(answer=>{
     if(!current())return;
     R.ans=answer;
     forgeClarification=answer.direct?.clarify||null;
@@ -17432,8 +17444,8 @@ I.rmode=function(e){R.mode=e.v,H(!0)},I.rdel=function(e){forgeExplicitCards.dele
       forgeStackScenario={question,contextNames:cards.map(card=>card.n)};
     if(answer.overview&&answer.namedOverview&&answer.cards?.[0]?.s===answer.namedOverview&&!answer.cards[0].oracleCached)
       R.cards=R.cards.filter(s=>s===answer.namedOverview||forgeExplicitCards.has(s));
-    if(answer.namedList&&answer.cards?.every(card=>!card.oracleCached))
-      R.cards=R.cards.filter(s=>answer.namedList.includes(s)||forgeExplicitCards.has(s));
+    if((answer.namedList||answer.namedScope&&answer.direct)&&answer.cards?.every(card=>!card.oracleCached))
+      R.cards=R.cards.filter(s=>(answer.namedList||answer.namedScope).includes(s)||forgeExplicitCards.has(s));
     for(const card of answer.cards||[])if(card&&!card.oracleCached&&card.sid&&card.oid){
       te[card.s]=card;if(!R.cards.includes(card.s))R.cards.push(card.s);
     }
