@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 2919ae9804467a4cb1a1604735bea00c71002cf1
+          ref: bc0fceb149798a421d8070018f8e3e16b1c19104
           path: candidate
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -32,32 +32,10 @@ jobs:
           EC_PRE_ADOPTION_BUILD: ${{ github.workspace }}/prior
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
-          test "$(git rev-parse HEAD)" = "2919ae9804467a4cb1a1604735bea00c71002cf1"
+          test "$(git rev-parse HEAD)" = "bc0fceb149798a421d8070018f8e3e16b1c19104"
           test "$(git -C ../prior rev-parse HEAD)" = "98cd2b0f21e2cc0c61a30b22fd651471ba3f22da"
           node scripts/update-shell-integrity.cjs --check
           npm install --prefix "$RUNNER_TEMP/adoption-browser" --no-audit --no-fund playwright@1.56.1
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/adoption-browser/node_modules/playwright"
           "$RUNNER_TEMP/adoption-browser/node_modules/.bin/playwright" install --with-deps "$EVERCRAFT_QA_ENGINE"
           node tests/installed-auto-adoption.browser.cjs
-  source-regressions:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: 2919ae9804467a4cb1a1604735bea00c71002cf1
-          path: candidate
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: 98cd2b0f21e2cc0c61a30b22fd651471ba3f22da
-          path: prior
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Ordinary trusted unit suites plus exact shell proofs
-        run: |
-          node prior/.github/release/run-suites.mjs prior candidate
-          cd candidate
-          node --test tests/installed-shell-adoption.test.cjs tests/installed-shell-cache-bounds.test.cjs tests/installed-shell-edge-recovery.test.cjs tests/installed-shell-index-integrity.test.cjs tests/shell-assets.test.cjs

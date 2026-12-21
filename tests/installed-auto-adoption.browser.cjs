@@ -24,7 +24,7 @@ async function bundle(directory=root){
   const make=await bundle(),A=prior?(await bundle(prior))():make("fixture-a"),B=make("fixture-b"),C=make("fixture-c"),D=make("fixture-d");
   const baseline=process.env.EC_VALIDATE_OLD_WAIT==="1";
   let release=A,stale="",attempts=0,stalePinned=0,canonicalRecovery=0;
-  const server=await serveHomeScreen(()=>baseline?prior:root,{async transform(file,data,url){
+  const server=await serveHomeScreen(()=>prior&&(baseline||release===A)?prior:root,{async transform(file,data,url){
     if(!release)return data;
     if(file==="/index.html")return release.html;
     if(file==="/sw.js")return release.worker;
@@ -54,6 +54,14 @@ async function bundle(directory=root){
     },!desktop);
     const p=await ctx.newPage();await Promise.all(ctx.pages().filter(q=>q!==p).map(q=>q.close()));p.setDefaultTimeout(20000);
     const save=()=>p.evaluate(()=>{const {opened,...saved}=JSON.parse(localStorage.ec5).decks["adoption-qa"];return saved});
+    const diagnostics=[];
+    const track=page=>{
+      page.on("pageerror",error=>diagnostics.push("pageerror:"+error.message.slice(0,200)));
+      page.on("requestfailed",request=>{if(request.url().startsWith(server.base))diagnostics.push("local-failure:"+new URL(request.url()).pathname+":"+request.failure()?.errorText)});
+      page.on("response",response=>{if(response.url().startsWith(server.base)&&response.status()>=400)diagnostics.push("local-http:"+new URL(response.url()).pathname+":"+response.status())});
+      page.on("console",msg=>{if(msg.type()==="error"&&/integrity|service worker|script|exception/i.test(msg.text()))diagnostics.push("console:"+msg.text().slice(0,220))});
+    };
+    track(p);
     let loads=0;
     p.on("domcontentloaded",()=>loads++);
     const count=()=>loads;
@@ -65,30 +73,40 @@ async function bundle(directory=root){
         try{if(await check())return}catch(error){if(!/context was destroyed|navigation/i.test(String(error)))throw error}
         await new Promise(r=>setTimeout(r,180));
       }
-      const hint=await p.evaluate(async()=>({meta:document.querySelector('meta[name="evercraft-shell-version"]')?.content?.split("-").slice(-2).join("-"),
-        active:(await navigator.serviceWorker.getRegistration())?.active?.state,waiting:(await navigator.serviceWorker.getRegistration())?.waiting?.state,
-        route:location.hash,visibility:document.visibilityState,focus:document.activeElement?.tagName,
-        guard:sessionStorage.getItem("evercraft:shell:last-auto-reload")?.split("-").slice(-2).join("-")}));
-      assert.fail(label+" "+JSON.stringify(hint));
+      const hint=await p.evaluate(async()=>{
+        const reg=await navigator.serviceWorker.getRegistration(),ctl=navigator.serviceWorker.controller;
+        const version=ctl&&await new Promise(resolve=>{const c=new MessageChannel(),t=setTimeout(()=>resolve(null),1200);c.port1.onmessage=e=>{clearTimeout(t);c.port1.close();resolve(e.data)};ctl.postMessage({type:"shell-version"},[c.port2])});
+        const cacheNames=await caches.keys(),meta=document.querySelector('meta[name="evercraft-shell-version"]')?.content;
+        const app=[...document.scripts].find(s=>s.src.includes("/app.js"));
+        return {meta,workerVersion:version,active:reg?.active?.state,waiting:reg?.waiting?.state,controller:ctl?.state,
+          route:location.hash,visibility:document.visibilityState,focus:document.activeElement?.tagName,
+          auth:document.documentElement.dataset.evercraftAuth,app:app?.getAttribute("src")?.slice(0,100),appIntegrity:app?.integrity,
+          cacheNames,appCached:meta&&cacheNames.includes(meta)&&!!app&&!!await (await caches.open(meta)).match(app.src),
+          heading:[...document.querySelectorAll("#app h1")].map(h=>h.textContent),guard:sessionStorage.getItem("evercraft:shell:last-auto-reload")};
+      });
+      assert.fail(label+" "+JSON.stringify(hint)+" diagnostics="+JSON.stringify(diagnostics.slice(-15)));
     }
     const waitWorker=()=>until("waiting release",()=>p.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting));
     async function exact(target){
-      await until("exact "+target.version.split("-").slice(-2).join("-"),()=>p.evaluate(async ({version,pin})=>{
-        const ctl=navigator.serviceWorker.controller;
+      await until("exact "+target.version.split("-").slice(-2).join("-"),()=>p.evaluate(async ({version,pin,hash})=>{
+        const ctl=navigator.serviceWorker.controller,expected=new URL(pin,location.href);
         if(!ctl||ctl.state!=="activated"||document.querySelector('meta[name="evercraft-shell-version"]')?.content!==version||
-           ![...document.scripts].some(script=>script.getAttribute("src")===pin))return false;
+           ![...document.scripts].some(script=>script.src===expected.href||script.dataset.evercraftAppPin===expected.searchParams.get("v")))return false;
         const channel=new MessageChannel();
         const active=await new Promise(resolve=>{
           const timeout=setTimeout(()=>{channel.port1.close();resolve(null)},750);
           channel.port1.onmessage=e=>{clearTimeout(timeout);channel.port1.close();resolve(e.data)};
           ctl.postMessage({type:"shell-version"},[channel.port2]);
         });
-        return active===version&&!!await (await caches.open(version)).match(pin);
-      },target),60000);
+        const response=await (await caches.open(version)).match(expected.href);
+        if(active!==version||!response)return false;
+        const actual=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",await response.arrayBuffer())),n=>n.toString(16).padStart(2,"0")).join("");
+        return actual===hash;
+      },{version:target.version,pin:target.pin,hash:createHash("sha256").update(target.app).digest("hex")}),60000);
       await p.waitForLoadState("domcontentloaded");
     }
     await p.goto(server.base+"#/home",{waitUntil:"domcontentloaded"});
-    await p.getByRole("heading",{name:"Home",exact:true}).waitFor();
+    await until("initial actual Home",()=>p.locator("#home-title").isVisible(),45000);
     if(baseline){
       await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==="activated");
       const old=await p.locator('meta[name="evercraft-shell-version"]').getAttribute("content");
@@ -127,7 +145,7 @@ async function bundle(directory=root){
       executablePath:wk?process.env.EC_WEBKIT:process.env.EVERCRAFT_QA_CHROMIUM,proxy:{...deny.proxy,bypass:"127.0.0.1,localhost"},
       serviceWorkers:"allow",reducedMotion:"reduce",...(!wk&&{args:["--no-sandbox","--disable-dev-shm-usage"]})});
     await useLocalLibrary(fresh,"Fresh update QA",{decks:{"adoption-qa":deck}});
-    const freshPage=await fresh.newPage();
+    const freshPage=await fresh.newPage();track(freshPage);
     await freshPage.goto(server.base+"#/home",{waitUntil:"domcontentloaded"});
     await freshPage.getByRole("heading",{name:"Home",exact:true}).waitFor({timeout:45000});
     await freshPage.waitForFunction(version=>document.querySelector('meta[name="evercraft-shell-version"]')?.content===version&&navigator.serviceWorker.controller?.state==="activated",B.version,{timeout:60000});
