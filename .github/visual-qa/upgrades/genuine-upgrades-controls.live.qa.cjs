@@ -12,7 +12,7 @@ const rawPath=new RegExp("^/evercrafting/evercraft-prototype/"+hex+"/(?:commande
 (async()=>{
  const browser=await (wk?webkit.launch():chromium.launch({args:["--no-sandbox"]}));
  try{
- const context=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],viewport:{width,height:844},serviceWorkers:"block",reducedMotion:"reduce"});
+ const profile=width>=920?(wk?"Desktop Safari":"Desktop Chrome"):(wk?"iPhone 13":"Pixel 7");\n const context=await browser.newContext({...devices[profile],viewport:{width,height:width>=920?900:844},serviceWorkers:"block",reducedMotion:"reduce"});
  await useLocalLibrary(context,"Upgrades QA",{prefs:{noInfinite:true,budget:20}});
  await context.route("**/*",r=>{
    const req=r.request(),u=new URL(req.url());

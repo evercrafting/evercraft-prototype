@@ -1,37 +1,66 @@
-name: Exact live narrow Library toolbar over ordinary origins
+name: Genuine policy-attested Upgrades visual parity
 on:
   push:
     branches: [qa/visual-consistency-library]
 permissions:
   contents: read
 jobs:
-  live:
+  upgrades:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         engine: [chromium, webkit]
         origin: ['https://joinevercraft.com/', 'https://evercrafting.github.io/evercraft-prototype/']
+        width: [390, 920]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 573fb0bb95f34b541929d2562c8065a572851390
+          ref: 5943f463ca9be7c96dbcb422d8f8621094c2974d
+          path: product
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: qa
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Confirm exact merged source and shell pins
+      - name: Confirm exact current source, genuine seal and both consumer receipts
+        working-directory: product
+        env:
+          EXPECTED_DIGEST: 13d2963a11b7adc846904dfc658db91055b185daf20588bea078f633b3e7006f
+          EXPECTED_REVISION: 5943f463ca9be7c96dbcb422d8f8621094c2974d
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "573fb0bb95f34b541929d2562c8065a572851390"
-          test "$(git rev-parse HEAD^{tree})" = "82644bf5dea5f5419304a024b5fb0f7c296e176e"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
+          test "$(git rev-parse HEAD^{tree})" = "93457dbfb7845b46e90eba2b670d150de0c1a9d5"
           node scripts/update-shell-integrity.cjs --check
-          node --test tests/legacy-design-ratchet.test.cjs
-      - name: Confirm exact live bytes on ordinary origin
+          node --input-type=module <<'NODE'
+          import assert from "node:assert/strict";
+          const expected=process.env.EXPECTED_DIGEST,revision=process.env.EXPECTED_REVISION;
+          const url="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/rules-data/commander/seal.json?qa="+Date.now();
+          const response=await fetch(url,{headers:{"Cache-Control":"no-cache"},signal:AbortSignal.timeout(15000)});
+          assert(response.ok,"protected public seal unavailable");
+          const seal=await response.json(),proof=seal.proof,commander=seal.status.commander;
+          assert.equal(commander.artifactSha256,expected);
+          assert.equal(commander.check.outcome,"verified");
+          assert.equal(commander.check.artifactSha256,expected);
+          assert.equal(proof.producerRevision,revision);
+          for(const name of ["pages","hosted"]){
+            assert.equal(proof.consumers[name].outcome,"verified",name+" consumer receipt");
+            assert.equal(proof.consumers[name].compatiblePolicySha256,expected,name+" policy digest");
+            assert.match(proof.consumers[name].revision,/^[a-f0-9]{40}$/);
+            assert(Number.isSafeInteger(proof.consumers[name].compatibilityRunId));
+          }
+          console.log("GENUINE_SEAL",JSON.stringify({releaseId:seal.status.releaseId,version:commander.versionId,digest:expected,producer:proof.producerRevision,pages:proof.consumers.pages.revision,hosted:proof.consumers.hosted.revision}));
+          NODE
+      - name: Confirm ordinary origin serves exact current shell bytes
+        working-directory: product
         env:
           ORIGIN: ${{ matrix.origin }}
-          SHA: 573fb0bb95f34b541929d2562c8065a572851390
+          SHA: 5943f463ca9be7c96dbcb422d8f8621094c2974d
         run: |
           set -euo pipefail
           node --input-type=module <<'NODE'
@@ -42,21 +71,18 @@ jobs:
           assert(["https://joinevercraft.com/","https://evercrafting.github.io/evercraft-prototype/"].includes(origin));
           const h=b=>crypto.createHash("sha256").update(b).digest("hex");
           const paths=["index.html","styles.css","app.js","sw.js","manifest.webmanifest","feed5.json","move/notice.js"];
-          const wait=ms=>new Promise(r=>setTimeout(r,ms));
-          let all=false;
+          const wait=ms=>new Promise(r=>setTimeout(r,ms));let all=false;
           for(let i=0;i<12;i++){
             const results=await Promise.all(paths.map(async p=>{
-              try{
-                const res=await fetch(new URL(p+"?ec_visual_verify="+sha+"-"+i,origin),{headers:{"Cache-Control":"no-cache"},signal:AbortSignal.timeout(12000)});
+              try{const res=await fetch(new URL(p+"?ec_visual_verify="+sha+"-"+i,origin),{headers:{"Cache-Control":"no-cache"},signal:AbortSignal.timeout(12000)});
                 const actual=h(Buffer.from(await res.arrayBuffer())),expected=h(fs.readFileSync(p));
                 return {path:p,status:res.status,expected,actual,match:res.ok&&actual===expected};
               }catch(e){return {path:p,match:false,error:e.message}}
             }));
             console.log(origin,"attempt",i+1,JSON.stringify(results));
-            if(results.every(r=>r.match)){all=true;break}
-            await wait(10000);
+            if(results.every(r=>r.match)){all=true;break}await wait(10000);
           }
-          assert(all,"Ordinary origin did not serve exact merged shell");
+          assert(all,"ordinary origin did not serve exact consumer-attested shell");
           NODE
       - name: Install pinned browser
         env:
@@ -64,19 +90,23 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1
           "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-      - name: Actual live narrow Library search and sorting
+      - name: Actual populated Upgrades focus, budget and synergy controls
+        working-directory: product
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
           EVERCRAFT_TEST_URL: ${{ matrix.origin }}
+          EVERCRAFT_QA_WIDTH: ${{ matrix.width }}
+          EVERCRAFT_GENUINE_POLICY_DIGEST: 13d2963a11b7adc846904dfc658db91055b185daf20588bea078f633b3e7006f
+          EVERCRAFT_UPGRADES_SHOTS: ${{ runner.temp }}/upgrades-shots
         run: |
           set -euo pipefail
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
-          export EVERCRAFT_QA_SHOTS="$RUNNER_TEMP/live-shots"
-          mkdir -p "$EVERCRAFT_QA_SHOTS"
-          timeout -k 10s 350s node tests/library-narrow-fit.browser.cjs
+          mkdir -p "$EVERCRAFT_UPGRADES_SHOTS"
+          cp ../qa/.github/visual-qa/upgrades/genuine-upgrades-controls.live.qa.cjs tests/
+          timeout -k 10s 600s node tests/genuine-upgrades-controls.live.qa.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: live-${{ matrix.engine }}-${{ strategy.job-index }}
-          path: ${{ runner.temp }}/live-shots
+          name: upgrades-${{ matrix.engine }}-${{ matrix.width }}-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/upgrades-shots
           if-no-files-found: warn
