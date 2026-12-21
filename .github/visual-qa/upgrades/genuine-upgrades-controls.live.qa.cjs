@@ -38,7 +38,8 @@ const rawPath=new RegExp("^/evercrafting/evercraft-prototype/"+hex+"/(?:commande
  const paint=loc=>loc.evaluateAll(els=>els.map(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();return {text:el.innerText,pressed:el.getAttribute("aria-pressed"),width:r.width,height:r.height,background:s.backgroundColor,edge:s.borderColor,radius:s.borderRadius,color:s.color,focus:s.outlineStyle,overflow:el.scrollWidth>el.clientWidth+1}}));
  const report=async(tag,loc)=>{const m=await paint(loc);console.log(tag,JSON.stringify(m));assert(m.length&&m.every(x=>x.width>0&&x.height>=44&&!x.overflow),tag+" stable inclusive touch targets");return m};
  const state=()=>page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa);
- const dismiss=async()=>{const notice=page.getByRole("region",{name:"EverCraft address"});if(await notice.isVisible()){await notice.getByRole("button",{name:"Not now",exact:true}).tap();await notice.waitFor({state:"detached"});assert(await page.evaluate(()=>Date.now()-Number(localStorage.getItem("evercraft:move:v1:notice-dismissed"))<60000))}};
+ const press=loc=>width>=920?loc.click():loc.tap();
+ const dismiss=async()=>{const notice=page.getByRole("region",{name:"EverCraft address"});if(await notice.isVisible()){await press(notice.getByRole("button",{name:"Not now",exact:true}));await notice.waitFor({state:"detached"});assert(await page.evaluate(()=>Date.now()-Number(localStorage.getItem("evercraft:move:v1:notice-dismissed"))<60000))}};
  try{
   await page.goto(origin+"#/analysis/gisa",{waitUntil:"domcontentloaded"});
   await dismiss();
@@ -47,27 +48,27 @@ const rawPath=new RegExp("^/evercrafting/evercraft-prototype/"+hex+"/(?:commande
   const options=await target.locator("option").evaluateAll(os=>os.map(o=>[o.value,o.textContent]));
   console.log("Current policy bracket targets",JSON.stringify(options));assert.equal(options.length,7);
   assert(options.some(o=>o[0]==="high-power"),"Genuine current high-power bracket");
-  await target.selectOption("high-power");await page.getByRole("button",{name:"Confirm target",exact:true}).tap();
-  await page.getByRole("button",{name:"Analyze deck",exact:true}).tap();
+  await target.selectOption("high-power");await press(page.getByRole("button",{name:"Confirm target",exact:true}));
+  await press(page.getByRole("button",{name:"Analyze deck",exact:true}));
   await page.locator("#analysis-completion").getByText("Analysis ready").waitFor({timeout:120000});
   const before=await state(),run=before.runs.filter(r=>r.manual).at(-1);
   assert.equal(run.engine.commanderPolicy.policy.artifactSha256,expectedDigest,"Actual analysis must be attributed to the independently verified current seal");
   assert(run.commanderRecommendationTargetKey,"Target must be applied to recommendation run");
-  await page.getByRole("link",{name:"Find Upgrades",exact:true}).tap();
+  await press(page.getByRole("link",{name:"Find Upgrades",exact:true}));
   const up=page.locator(".upgrades-screen");await up.locator(".up-filter-row").waitFor();
   assert(await up.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   await report("focus/budget controls",up.locator(".up-filter-row>button"));await shot("workspace");
   for(const [kind,id,label,value] of [["focus","upgoal","Upgrade focus","interact"],["budget","upbudget","Card budget","5"],["focus","upgoal","Upgrade focus","all"],["budget","upbudget","Card budget","20"]]){
-    await up.locator("#"+id).tap();const sheet=page.getByRole("dialog",{name:label,exact:true});await sheet.waitFor();
+    await press(up.locator("#"+id));const sheet=page.getByRole("dialog",{name:label,exact:true});await sheet.waitFor();
     const choices=sheet.locator(".up-choices>button");const m=await report(label,choices);assert.equal(m.filter(x=>x.pressed==="true").length,1);
-    await shot(kind+"-"+value);await sheet.locator('[data-a="upgrade-filter-value"][data-value="'+value+'"]').tap();await sheet.waitFor({state:"detached"});
+    await shot(kind+"-"+value);await press(sheet.locator('[data-a="upgrade-filter-value"][data-value="'+value+'"]'));await sheet.waitFor({state:"detached"});
   }
   assert.match(await up.locator("#upbudget b").innerText(),/\$20/);
-  await up.getByRole("button",{name:/Browse all synergies/}).tap();const browse=page.getByRole("dialog",{name:"Browse all synergies",exact:true});await browse.waitFor();
+  await press(up.getByRole("button",{name:/Browse all synergies/}));const browse=page.getByRole("dialog",{name:"Browse all synergies",exact:true});await browse.waitFor();
   await report("Browse native options",browse.locator(".up-browse-controls select"));
   const views=browse.getByRole("group",{name:"Synergy layout"});await report("Browse layout",views.getByRole("button"));
-  for(const view of ["List view","Grid view"]){await views.getByRole("button",{name:view,exact:true}).tap();assert.equal(await views.getByRole("button",{name:view,exact:true}).getAttribute("aria-pressed"),"true");await shot(view.toLowerCase().replace(" ","-"))}
-  await browse.getByRole("button",{name:"Close",exact:true}).tap();await browse.waitFor({state:"detached"});
+  for(const view of ["List view","Grid view"]){await press(views.getByRole("button",{name:view,exact:true}));assert.equal(await views.getByRole("button",{name:view,exact:true}).getAttribute("aria-pressed"),"true");await shot(view.toLowerCase().replace(" ","-"))}
+  await press(browse.getByRole("button",{name:"Close",exact:true}));await browse.waitFor({state:"detached"});
   const after=await state();assert.deepEqual(after.cards,before.cards);assert.deepEqual(after.runs,before.runs);assert.deepEqual(errors,[]);
   console.log("Genuine policy-attested Upgrades focus/budget/synergy visual and nonmutation journey PASS",expectedDigest,requests);
  }catch(e){console.error("Genuine policy fetches",JSON.stringify(requests));console.error("Page errors",JSON.stringify(errors));await shot("failure");throw e}
