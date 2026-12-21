@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://joinevercraft.com/invite/social-v2.jpg">
 <meta name="evercraft-release-date" content="2026-12-20">
-<meta name="evercraft-shell-version" content="ec5.0.release-98cd2b0-launch-notice1">
+<meta name="evercraft-shell-version" content="ec5.0.release-98cd2b0-adoption1">
 <meta name="theme-color" content="#101214">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -109,7 +109,7 @@
   "rules-interactions.js?v=16",
   "vendor/lz-string-1.5.0.min.js?v=1",
   "commander-framing.js?v=9",
-  "app.js?v=5.0.release-bc7e52a82f3637a796473346c456c90b658712501b42d79af32d07f62e3a2d0c-diagnostics1-draft-toolbar1-context-adder2-mdfc-breakdown1-overview-role-counts1-import-review1-shared-success2-deck-success1-scan-success1-feedback-success1-remove-test-next1-card-quick-sheet1-rec-state1-floating-control1-stack-success1-retailer-locale1-fit-policy1-export-motion1-deck-options-motion1-decklist-options-scroll1-quick-protect-focus1-role-evidence1-card-actions2-compact-dots1-current-commander1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-cover-reconnect1-exact-illustration1-viewer-intent1-verified-reprints1-commander-art-catalog1-notification-contact1-edge670-1-library-context3-analysis-storage-webkit1-ec2-library5-ec2-home5-ec2-releases4-ec2-directory3-ec2-forge1-approved-directory-restore1-approved-releases-restore3-editorial-directory2-approved-releases-restore4-editorial-directory3-commander-policy5-discovery-hub2-bracket-label1-policy-coverage1"
+  "app.js?v=5.0.release-5544180d46c5176511b5c1fa55eabfa90b4fc4f25cfc0e2bf6c1d24a0ad9477e-diagnostics1-adoption1"
 ]
 </script>
 <script>
@@ -436,6 +436,18 @@ ec5ClassicScripts.forEach(function (source) {
   if (source.startsWith("app.js?v=5.0.release-")) {
     const hash = source.match(/release-([a-f0-9]{64})-diagnostics1/)[1];
     script.integrity = "sha256-" + btoa(String.fromCharCode(...hash.match(/../g).map(byte => parseInt(byte, 16))));
+    // A normal first launch can hit stale edge bytes under the release query.
+    // The app is the final classic dependency. Retry the same-origin canonical
+    // file once, with the IDENTICAL integrity requirement and diagnostic pin.
+    script.onerror = function () {
+      script.onerror = null;
+      var recovery = document.createElement("script");
+      recovery.src = source.split("?")[0];
+      recovery.integrity = script.integrity;
+      recovery.dataset.evercraftAppPin = new URL(source, location.href).searchParams.get("v");
+      recovery.async = false;
+      document.body.appendChild(recovery);
+    };
   }
   script.async = false;
   document.body.appendChild(script);
