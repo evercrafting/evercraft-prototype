@@ -4,6 +4,10 @@
 - Scope: retain identical integrity for a single same-origin canonical retry of a failed versioned resource, store only verified bytes under the original cache key; bounded candidate writes, rejected candidate removed only after writes settle; cold HTML classic app load retries identical SRI once. Static document tabs no longer count as app tabs. Multiple app documents must each confirm exact outgoing page and safe state; preserve each old document's exact pin and refuse third-shell eviction while a pinned document remains. Home/Library, idle published destinations and periodic visible wake use existing draft/overlay/focus and reload-loop checks. Legacy extra app documents that cannot respond remain safely deferred. No provider, auth, application data, artwork rights or unrelated changes.
 - Affected exact source tests 31/31 and generated shell check pass locally. Digital retained-client Chromium/WebKit proof on an exact isolated prior/current build, full protected gate and actual both-origin ordinary release/adoption remain required. No physical-device claim.
 
+## Release gate scheduling — work/release-gate-coalesce
+- Keep active gate checks running when a duplicate arrives. Sweep checks active gate titles before dispatch. A race may still queue a second check, which resolves current head and base at startup. No changes to approval policy, required tests, or deployment.
+- Regression: node --test tests/release-gate-scheduling.test.cjs on Linux. Pending protected review and observation of a trigger overlapping a sweep. Revert this scoped change to restore prior scheduling.
+
 ## Shared visual consistency — address migration invitation (draft)
 
 - #782 is fully live at f167c6bbe78c5e348445156bd905656a0636a4c9: protected 50700672555 and production 50700946827 PASS; normal-origin exact bytes, quick-add and stable search 50701027327 all four PASS. Current invitation confirmed real in #768 branded WebKit, actual audit 50701325005 mobile/desktop screenshots and computed unchanged geometry, ordinary real dismissal; initial harness desktop tap and unrelated external Scryfall CORS corrected/isolated in subsequent QA. Migrate only inline old blue-gray and red decorative paint to the shared graphite tokens with standalone-safe fallback, preserve link, native controls, fixed placement, dismissal storage, and add actual browser/source regression. No transaction/backend changes. On concurrent Forge main c6ca643d121fc60e1aab7e351eac0c89922db88a; Scoped exact 50702327622 4/4 PASS using minimal sample fixture and strict native checks; now preserve concurrent artwork release 96d3f92eb44613f8c0070a29971e8de81092eeda with no other bytes changed. Exact reconciled 50702612315 all four PASS. Protected std checks 50702854497 all standard PASS, concurrent Forge main dbd0bfd4516a74611068a25ba3ca75426ae608fc moved before final merge; reconcile exact source/pins preserving all concurrent bytes, fresh exact and live proof pending.
@@ -3585,3 +3589,8 @@ Expanded the automatic-only question box to recognize explicit exact multiple to
 Local 65 relevant logic/shell/integrity/security checks PASS. Exact dual-engine browser proof pending.
 
 Reconciled protected #783 main 96d3f92eb44613f8c0070a29971e8de81092eeda: 7,336 commander artwork bindings and exact registry/catalog/bootstrap preserved; reversing scoped app patch restores exact main. No shared workflow changes.
+
+
+Launch notice #788 — merged scheduling-only baseline 615ae03 into the branch. Unchanged five-path launch fix distinguishes reachable newer HTML from outage, while keeping previously verified bytes. Verify both origins after protected checks. Rollback to 615ae03.
+
+#791 reconciled 365f2f4. Preserves reachable-newer-launch handling, includes per-key prior snapshot diagnostics. Chromium retained client passed on 0fae4a0. Combined proof pending.

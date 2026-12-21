@@ -647,7 +647,17 @@ async function exactLaunchShell(response) {
     return body.includes('<meta name="evercraft-shell-version" content="'+V+'">')?response:null;
   }catch{return null}
 }
+async function pinnedLaunch(response) {
+  if(!response?.ok)return null;
+  try{
+    const digest=await crypto.subtle.digest('SHA-256',await response.clone().arrayBuffer());
+    let binary='';
+    for(const byte of new Uint8Array(digest))binary+=String.fromCharCode(byte);
+    return 'sha256-'+btoa(binary)===SHELL_INTEGRITY['index.html']?response:null;
+  }catch{return null}
+}
 async function repairLaunchShell(cache,response) {
+  if(!await pinnedLaunch(response))return false;
   if(!await exactLaunchShell(response))return false;
   try{
     await Promise.all([
@@ -661,7 +671,11 @@ async function repairLaunchShell(cache,response) {
 // network probe distinguishes confirmed outages from healthy or slow launches.
 async function fastLaunch(request) {
   const controller=new AbortController();
-  const network=fetch(request,{cache:"no-cache",integrity:SHELL_INTEGRITY['index.html'],signal:controller.signal}).catch(()=>null);
+  // Integrity pins decide which bytes may be served or repaired, never whether
+  // the live site is reachable. The probe reads the live response without the
+  // pin so a newer release (HTTP 200 with different bytes) still counts as
+  // available; pinnedLaunch only admits bytes matching this worker's pin.
+  const network=fetch(request,{cache:"no-cache",signal:controller.signal}).catch(()=>null);
   const timedOut=Symbol("cached shell is ready");
   let timer;
   const quick=new Promise(resolve=>{timer=setTimeout(()=>resolve(timedOut),100)});
@@ -673,6 +687,9 @@ async function fastLaunch(request) {
     if(!exact){
       const live=await network;
       if(live&&cache&&await repairLaunchShell(cache,live))return live;
+      // The live site answered successfully; the saved copy is shown only
+      // because it belongs to this worker, not because the site is down.
+      if(live?.ok)return shell;
       return cachedLaunch(shell,live);
     }
     const first=await Promise.race([network,quick]);

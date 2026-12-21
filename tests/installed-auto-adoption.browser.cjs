@@ -117,6 +117,12 @@ async function bundle(directory=root){
       console.log("BASELINE: complete waiting release does not replace the old open app on foreground.");
       return;
     }
+    await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==="activated",null,{timeout:60000});
+    console.log("prior snapshot",await p.evaluate(async({version,pin})=>{
+      const cache=await caches.open(version),keys=await cache.keys(),url=new URL(pin,location.href).href;
+      const app=keys.filter(k=>new URL(k.url).pathname==="/app.js");
+      return {count:keys.length,index:!!await cache.match("index.html"),pinned:!!await cache.match(url),scripts:[...document.scripts].filter(s=>s.src.includes("/app.js")).map(s=>[s.src.length,s.src===url]),app:await Promise.all(app.map(async k=>[k.url.length,k.url===url,k.url.slice(-30),!!await cache.match(k)]))};
+    },{version:A.version,pin:A.pin}));
     await exact(A);
     const original=await save(),start=await count();
     await p.evaluate(()=>{location.hash="#/decks"});
