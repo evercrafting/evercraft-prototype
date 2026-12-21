@@ -3583,3 +3583,6 @@ Expanded the automatic-only question box to recognize explicit exact multiple to
 Local 65 relevant logic/shell/integrity/security checks PASS. Exact dual-engine browser proof pending.
 
 Reconciled protected #783 main 96d3f92eb44613f8c0070a29971e8de81092eeda: 7,336 commander artwork bindings and exact registry/catalog/bootstrap preserved; reversing scoped app patch restores exact main. No shared workflow changes.
+
+
+Launch notice #788 — merged scheduling-only baseline 615ae03 into the branch. Unchanged five-path launch fix distinguishes reachable newer HTML from outage, while keeping previously verified bytes. Verify both origins after protected checks. Rollback to 615ae03.
