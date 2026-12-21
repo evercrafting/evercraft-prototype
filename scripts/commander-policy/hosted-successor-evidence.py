@@ -1,6 +1,7 @@
 """Verify a hosted successor using read-only private release evidence.
 No private data is emitted except the existing public receipt fields.
-A runner must supply a separately authorized read-only evidence credential.
+Run only inside the private release authority with its existing read-only GitHub token.
+The public publisher must never receive that token.
 """
 import base64
 from datetime import datetime, timezone
@@ -129,3 +130,53 @@ def verify_hosted_successor(api, live_version, registry_sha, comprehensive_sha, 
             'compatibilityRunId':run_id,'releaseRunId':run_id,'outcome':'verified',
             'compatiblePolicySha256':registry_sha,'comprehensiveArtifactSha256':comprehensive_sha,
             'verifiedAt':verified.isoformat(timespec='milliseconds').replace('+00:00','Z')}
+
+# Evidence-only producer entry point. The private release authority owns
+# authentication/transport of this envelope. It is not an admission on its own.
+def produce_envelope(api, live_version, registry_sha, comprehensive_sha, receipt_sha, *, now=None):
+    verified=verify_hosted_successor(api, live_version, registry_sha, comprehensive_sha, receipt_sha, now=now)
+    return {"schemaVersion":1,"kind":"hosted-compatibility-evidence",
+            "candidateReceiptSha256":receipt_sha,"receipt":verified}
+
+def private_runner_guard(env):
+    need(env.get("GITHUB_REPOSITORY")==REPO and env.get("GITHUB_REF")=="refs/heads/main"
+         and env.get("GITHUB_EVENT_NAME") in ("workflow_run","workflow_dispatch","schedule")
+         and env.get("GITHUB_ACTIONS")=="true",
+         "Hosted evidence producer requires the existing private protected runner")
+
+def main():
+    import argparse
+    import os
+    import subprocess
+    from urllib.request import Request, build_opener, HTTPRedirectHandler
+    class NoRedirect(HTTPRedirectHandler):
+        def redirect_request(self,*args,**kwargs):
+            raise ValueError("Unexpected hosted version redirect")
+    private_runner_guard(os.environ)
+    parser=argparse.ArgumentParser(description="Emit only sanitized hosted compatibility evidence")
+    parser.add_argument("registry_sha")
+    parser.add_argument("comprehensive_sha")
+    parser.add_argument("receipt_sha")
+    args=parser.parse_args()
+    def api(path):
+        raw=subprocess.check_output(["gh","api","--method","GET","repos/"+REPO+"/"+path],
+                                    timeout=30,stderr=subprocess.DEVNULL)
+        need(0<len(raw)<=2*1024*1024,"Private release metadata exceeds evidence bound")
+        return json.loads(raw)
+    def version():
+        url=LIVE+"/api/version"
+        request=Request(url,headers={"Cache-Control":"no-cache","User-Agent":"EverCraftRulesObserver/1.0","Accept":"application/json"})
+        with build_opener(NoRedirect).open(request,timeout=12) as response:
+            raw=response.read(64*1024+1)
+            need(response.status==200 and response.geturl()==url and 0<len(raw)<=64*1024,
+                 "Hosted version did not verify")
+        return json.loads(raw)
+    print(json.dumps(produce_envelope(api,version,args.registry_sha,args.comprehensive_sha,args.receipt_sha),
+                     sort_keys=True,separators=(",",":")))
+
+if __name__=="__main__":
+    # Do not leak response bodies, private URLs, tokens, or exception traces.
+    try:
+        main()
+    except Exception:
+        raise SystemExit("Hosted compatibility evidence unavailable; publication must remain unchanged") from None
