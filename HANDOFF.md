@@ -3551,3 +3551,11 @@ Protected run 50698795199 exact head 11b252d601c96ec669129b4d309133ae99819a8f AP
 Full reconciled local verification: 424 Node/MJS tests passed (2 existing skips), 97 Python passed including additional exact source pin, malformed CDN/source/collector/illustration rollback guards; 16,000-asset stress and shell integrity PASS.
 
 Main advanced once more to 7b00a0a95564a9e7925a68aaff69057737e41f00; preserved new Forge app and rules changes, regenerated exact shell markers and reran full tests.
+
+## Forge follow-up candidate: type card combinations directly
+
+The ordinary single-box Forge route now accepts a complete, uniquely catalog-resolvable card list (e.g. “I have Adeline and Anointed Procession” or “Sol Ring + Counterspell + Negate”). A complete printed title wins over splitting it on “and”; ambiguous/incomplete partitions do not produce a ruling. The list is checked against current exact Oracle text, and only independently reviewed conditional interactions are displayed. No order or game state is inferred. Unmodeled combinations show card text and invite one specific play description. Previous automatically attached cards cannot change the requested list; deliberately scanned cards remain attached for a later question. No new manual controls, persistence, service, or workflow changes. Existing guided/legacy records remain untouched.
+
+Local 63 focused logic/shell/integrity/security checks PASS; exact dual-engine browser proof and protected release pending.
+
+Reconciled #780 exact main 0fd30f26b344a372f1d8bc92ff646d37bad3adda: commander-art registry, catalog, bootstrap and all other changes preserved; reversing the owned app patch restores exact main app. Owner physical-device testing follows engineering digital mobile and live verification; not a release prerequisite.
