@@ -11,6 +11,7 @@ assert(["https://joinevercraft.com/","https://evercrafting.github.io/evercraft-p
  const rootUrl=new URL(origin),root=process.cwd();
  await ctx.route("**/*",r=>{const req=r.request(),u=new URL(req.url());
   if(req.method()!=="GET")return r.abort();
+  if((u.hostname==="api.scryfall.com"&&u.pathname.startsWith("/cards/"))||u.hostname==="cards.scryfall.io")return r.continue();
   if(rootUrl.hostname==="evercrafting.github.io"&&u.href==="https://joinevercraft.com/manifest.webmanifest")return r.continue();
   if(u.origin!==rootUrl.origin||!u.pathname.startsWith(rootUrl.pathname))return r.abort();
   let name=u.pathname.slice(rootUrl.pathname.length)||"index.html";if(name.endsWith("/"))name+="index.html";
@@ -49,7 +50,7 @@ assert(["https://joinevercraft.com/","https://evercrafting.github.io/evercraft-p
  const focus=await notice.locator("a").evaluate(el=>({focused:document.activeElement===el,outline:getComputedStyle(el).outlineWidth}));
  assert(focus.focused&&focus.outline==="2px",JSON.stringify(focus));
  await shot("focus");
- await notice.getByRole("button",{name:"Not now",exact:true}).tap();await notice.waitFor({state:"detached"});
+ const later=notice.getByRole("button",{name:"Not now",exact:true});if(width>=920)await later.click();else await later.tap();await notice.waitFor({state:"detached"});
  assert(await page.evaluate(()=>Date.now()-Number(localStorage.getItem("evercraft:move:v1:notice-dismissed"))<60000));
  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.ec5).decks),saved);
  await page.reload({waitUntil:"domcontentloaded"});await page.waitForTimeout(3200);assert.equal(await notice.count(),0);
