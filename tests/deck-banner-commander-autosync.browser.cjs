@@ -88,15 +88,19 @@ const deck=(id,cmd,extra={})=>({id,name:id,kind:"built",status:"draft",cmd,cards
       await page.locator(".viewer").waitFor({state:"detached"});
       s=await state();heroIs(s,mercado,"after closing viewer");
       headerOk(s,"after printing change");
-      assert.equal(await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.plain.pr?.["ghoulcaller-gisa"]?.id||null),null,
-        "printing is still an unsaved draft");
+      assert.equal(await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.plain.pr?.["ghoulcaller-gisa"]?.id||null),mercado.pid,
+        "printing auto-saves immediately without a manual Save button");
       if(width===390&&process.env.EVERCRAFT_AUTOSYNC_SHOTS)await page.screenshot({path:process.env.EVERCRAFT_AUTOSYNC_SHOTS+"/"+engine+"-390-changed.png"});
 
-      // Undo restores the previous printing on the card and the hero.
-      await page.locator("#ubundo").tap();
+      // Selecting the original printing restores the previous printing on the card and the hero.
+      await page.locator(".deck-overview .lay-card").first().tap();
+      await page.locator(".viewer").waitFor();
+      await choose(c14.pid);
       await page.waitForFunction(crop=>document.querySelector(".deck-overview .lay-art img")?.getAttribute("src")?.includes(crop),karla.crop);
-      s=await state();heroIs(s,karla,"after undo");
-      assert(!s.cards[0][1].includes(mercado.pid),"commander card restored after undo");
+      await page.keyboard.press("Escape");
+      await page.locator(".viewer").waitFor({state:"detached"});
+      s=await state();heroIs(s,karla,"after restoring original printing");
+      assert(!s.cards[0][1].includes(mercado.pid),"commander card restored after printing change");
 
       // Decklist Change printing also updates the decklist commander art immediately.
       await page.goto(base+"#/list/plain");
