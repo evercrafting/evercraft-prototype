@@ -6493,7 +6493,7 @@ body.chrome #app>.bar:not(.over)+main.directory-archive>.directory-surface,
 #listmain .ec-stable-search-panel:not([hidden]){
   position:absolute;inset-inline:0;inset-block-start:100%;z-index:2;
   box-sizing:border-box;display:grid;grid-template-rows:auto minmax(0,1fr);
-  block-size:min(370px,var(--ec-search-panel-height,370px));overflow:hidden;
+  max-block-size:min(370px,var(--ec-search-panel-height,370px));overflow:hidden;
   margin-top:5px;border-radius:12px;background:var(--ec-tonal-popover);
   box-shadow:0 12px 28px rgba(0,0,0,.48);overflow-anchor:none;
 }
