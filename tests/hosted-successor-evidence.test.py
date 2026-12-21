@@ -47,6 +47,24 @@ class HostedSuccessor(unittest.TestCase):
         self.assertEqual(result['revision'],REV)
         self.assertEqual(result['releaseRecordSha256'],hosted.sha256(json.dumps(r).encode()))
         self.assertEqual(result['compatibilityRunId'],RUN)
+    def test_private_producer_envelope_emits_only_public_receipt(self):
+        a,v,r,_=fixture()
+        result=hosted.produce_envelope(a.__getitem__,lambda:v,*DIGESTS,now=NOW)
+        self.assertEqual(set(result),{"schemaVersion","kind","candidateReceiptSha256","receipt"})
+        self.assertEqual(set(result["receipt"]),{"revision","releaseRecordSha256","compatibilityRunId",
+            "releaseRunId","outcome","compatiblePolicySha256","comprehensiveArtifactSha256","verifiedAt"})
+        self.assertEqual(result["candidateReceiptSha256"],DIGESTS[2])
+        self.assertNotIn("staging",json.dumps(result))
+        self.assertNotIn("records/",json.dumps(result))
+    def test_producer_requires_private_protected_context(self):
+        env={"GITHUB_REPOSITORY":hosted.REPO,"GITHUB_REF":"refs/heads/main",
+             "GITHUB_EVENT_NAME":"workflow_run","GITHUB_ACTIONS":"true"}
+        hosted.private_runner_guard(env)
+        for key,value in (("GITHUB_REPOSITORY","evercrafting/evercraft-prototype"),
+                          ("GITHUB_REF","refs/heads/work"),("GITHUB_EVENT_NAME","pull_request"),
+                          ("GITHUB_ACTIONS","false")):
+            with self.subTest(key=key),self.assertRaises(ValueError):
+                hosted.private_runner_guard({**env,key:value})
     def test_release_record_fail_closed(self):
         for change in ({'status':'ROLLED_BACK'},{'status':'STAGED'},{'sha':'f'*40},{'kind':'rollback'},{'checks':{'production':'success'}},{'live':{'sha':REV}}):
             with self.subTest(change=change),self.assertRaises(ValueError):
