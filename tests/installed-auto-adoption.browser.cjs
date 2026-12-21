@@ -38,14 +38,22 @@ async function bundle(directory=root){
   }});
   const deny=await localDenyProxy(server.base),profile=await fs.mkdtemp(path.join(process.env.EC_ADOPTION_PROFILE_BASE||os.tmpdir(),"ec-shell-adoption-qa-"));
   const browser=wk?webkit:chromium;
-  let ctx,fresh,freshProfile;
+  let ctx,fresh,freshProfile,webkitProcess;
+  // Keep a single WebKit storage context across real worker upgrades, as in the edge recovery suite.
+  // Persistent WebKit remains selectable for the disk-backed runner comparison.
+  async function openProfile(dir,options){
+    if(!wk||process.env.EC_DISK_WEBKIT==="1")return browser.launchPersistentContext(dir,options);
+    const {proxy,executablePath,...context}=options;
+    webkitProcess??=await browser.launch({proxy,executablePath});
+    return webkitProcess.newContext(context);
+  }
   const deck={id:"adoption-qa",name:"Persist through cutover",kind:"built",cmd:["ghoulcaller-gisa"],
     cards:{"ghoulcaller-gisa":1,swamp:97,"sol-ring":1},pr:{"sol-ring":{set:"cmm",cn:"396",finish:"foil"}},
     cover:{art:"",name:"keep old cover fields"},runs:[],notes:[{at:1,text:"Keep this draft note"}],tests:[],newAt:{},
     status:"draft",opened:1,created:1,edited:1,visibility:"private",audiences:{discover:false,friends:false,pods:[]}};
   try{
     if(baseline){assert.ok(prior);release=null}
-    ctx=await browser.launchPersistentContext(profile,{...(desktop?{viewport:{width:1280,height:850}}:devices[wk?"iPhone 13":"Pixel 7"]),
+    ctx=await openProfile(profile,{...(desktop?{viewport:{width:1280,height:850}}:devices[wk?"iPhone 13":"Pixel 7"]),
       executablePath:wk?process.env.EC_WEBKIT:process.env.EVERCRAFT_QA_CHROMIUM,proxy:{...deny.proxy,bypass:"127.0.0.1,localhost"},
       serviceWorkers:"allow",reducedMotion:"reduce",...(!wk&&{args:["--no-sandbox","--disable-gpu","--disable-dev-shm-usage","--disable-background-networking","--disk-cache-size=8388608"]})});
     await useLocalLibrary(ctx,"Warm update QA",{decks:{"adoption-qa":deck}});
@@ -147,7 +155,7 @@ async function bundle(directory=root){
     // A fresh ordinary profile has no old worker to supply the pinned runtime.
     // Keep the same edge fault and require the HTML loader's exact canonical retry.
     freshProfile=await fs.mkdtemp(path.join(os.tmpdir(),"ec-fresh-edge-qa-"));
-    fresh=await browser.launchPersistentContext(freshProfile,{...devices[wk?"iPhone 13":"Pixel 7"],
+    fresh=await openProfile(freshProfile,{...devices[wk?"iPhone 13":"Pixel 7"],
       executablePath:wk?process.env.EC_WEBKIT:process.env.EVERCRAFT_QA_CHROMIUM,proxy:{...deny.proxy,bypass:"127.0.0.1,localhost"},
       serviceWorkers:"allow",reducedMotion:"reduce",...(!wk&&{args:["--no-sandbox","--disable-dev-shm-usage"]})});
     await useLocalLibrary(fresh,"Fresh update QA",{decks:{"adoption-qa":deck}});
@@ -200,5 +208,5 @@ async function bundle(directory=root){
     await p.getByRole("heading",{name:"Home",exact:true}).waitFor();
     assert.deepEqual(await save(),original);
     console.log("PASS rejects incomplete update, recovers on reconnect and uses exact full offline shell and saved data.");
-  }finally{await fresh?.close();if(freshProfile)await fs.rm(freshProfile,{recursive:true,force:true});await ctx?.close();await server.close();await deny.close();await fs.rm(profile,{recursive:true,force:true})}
+  }finally{await fresh?.close();if(freshProfile)await fs.rm(freshProfile,{recursive:true,force:true});await ctx?.close();await webkitProcess?.close();await server.close();await deny.close();await fs.rm(profile,{recursive:true,force:true})}
 })().catch(error=>{console.error(error);process.exitCode=1});
