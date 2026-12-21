@@ -1,3 +1,8 @@
+## Installed Commander verification — work/commander-on-demand
+
+- Recognize the existing protected publisher on main after a reviewed manifest push, an explicit dispatch or a scheduled refresh. Keep exact run, time, seal, artifact, policy and running version checks. New shell for the reader, with matching integrity pins.
+- Test positive and negative producer cases and both mobile profiles. Require actual publication evidence before claiming live activation.
+
 ## Commander publication on demand — pipeline/commander-on-demand
 
 - A reviewed first or renewal admission change on main requests publication. Manual refresh can explicitly request Commander. The hourly source check retains the scheduled candidate archive. Ordinary source pushes and default dispatch do not activate a policy.
