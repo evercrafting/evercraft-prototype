@@ -11,7 +11,8 @@ assert(["https://joinevercraft.com/","https://evercrafting.github.io/evercraft-p
  const rootUrl=new URL(origin),root=process.cwd();
  await ctx.route("**/*",r=>{const req=r.request(),u=new URL(req.url());
   if(req.method()!=="GET")return r.abort();
-  if((u.hostname==="api.scryfall.com"&&u.pathname.startsWith("/cards/"))||u.hostname==="cards.scryfall.io")return r.continue();
+  if(u.hostname==="api.scryfall.com"&&u.pathname.startsWith("/cards/"))return r.fulfill({status:503,contentType:"application/json",headers:{"access-control-allow-origin":"*"},json:{object:"error",code:"service_unavailable",details:"Isolated notice QA: external card service unavailable"}});
+  if(u.hostname==="cards.scryfall.io")return r.abort();
   if(rootUrl.hostname==="evercrafting.github.io"&&u.href==="https://joinevercraft.com/manifest.webmanifest")return r.continue();
   if(u.origin!==rootUrl.origin||!u.pathname.startsWith(rootUrl.pathname))return r.abort();
   let name=u.pathname.slice(rootUrl.pathname.length)||"index.html";if(name.endsWith("/"))name+="index.html";
