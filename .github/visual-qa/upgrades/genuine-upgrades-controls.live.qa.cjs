@@ -44,7 +44,8 @@ const rawPath=new RegExp("^/evercrafting/evercraft-prototype/"+hex+"/(?:commande
    await loc.waitFor({state:"visible"});await loc.evaluate(el=>el.scrollIntoView({block:"center",inline:"nearest"}));await page.waitForTimeout(350);
    const a=await loc.boundingBox();await page.waitForTimeout(300);const b=await loc.boundingBox();
    assert(a&&b&&Math.abs(a.x-b.x)<1&&Math.abs(a.y-b.y)<1&&Math.abs(a.width-b.width)<1&&Math.abs(a.height-b.height)<1,"Control must settle before a real touch gesture");
-   await page.touchscreen.tap(b.x+b.width/2,b.y+b.height/2);
+   assert(await loc.evaluate(el=>{const r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return hit===el||el.contains(hit)}),"Control center must not be covered before touch");
+   await loc.tap({force:true});
  };
  const dismiss=async()=>{const notice=page.getByRole("region",{name:"EverCraft address"});if(await notice.isVisible()){await press(notice.getByRole("button",{name:"Not now",exact:true}));await notice.waitFor({state:"detached"});assert(await page.evaluate(()=>Date.now()-Number(localStorage.getItem("evercraft:move:v1:notice-dismissed"))<60000))}};
  try{
