@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://joinevercraft.com/invite/social-v2.jpg">
 <meta name="evercraft-release-date" content="2026-12-20">
-<meta name="evercraft-shell-version" content="ec5.0.release-mme178-decklist-align1">
+<meta name="evercraft-shell-version" content="ec5.0.release-mme179-deck-edit-autosave1">
 <meta name="theme-color" content="#101214">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -109,7 +109,7 @@
   "rules-interactions.js?v=16",
   "vendor/lz-string-1.5.0.min.js?v=1",
   "commander-framing.js?v=9",
-  "app.js?v=5.0.release-e95004705b6acd67bfadf055a9c8abfaf9bd0ce6686ef9d82fc92fe3e7407afc-diagnostics1-adoption1"
+  "app.js?v=5.0.release-e95004705b6acd67bfadf055a9c8abfaf9bd0ce6686ef9d82fc92fe3e7407afc-diagnostics1-adoption1-autosave1"
 ]
 </script>
 <script>
@@ -433,7 +433,7 @@ html[data-evercraft-recovery] #evercraft-launch-check button{display:block}
 ec5ClassicScripts.forEach(function (source) {
   var script = document.createElement("script");
   script.src = source;
-  if (source.startsWith("app.js?v=5.0.release-")) {
+  if (source.startsWith("app.js?v=5.0.release--autosave1")) {
     const hash = source.match(/release-([a-f0-9]{64})-diagnostics1/)[1];
     script.integrity = "sha256-" + btoa(String.fromCharCode(...hash.match(/../g).map(byte => parseInt(byte, 16))));
     // A normal first launch can hit stale edge bytes under the release query.
