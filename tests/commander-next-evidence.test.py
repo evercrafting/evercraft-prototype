@@ -149,4 +149,29 @@ class EvidenceTests(unittest.TestCase):
     def test_extra_bullet_and_duplicate_ban_fail(self):
         with self.assertRaises(ValueError):e.bracket_bullets(bracket_copy(2,True).replace('</ul>','<li>new restriction</li></ul>'),2)
         with self.assertRaises(ValueError):e.ban_announcement(announcement().decode().replace('<br />','<br /><auto-card>New Ban</auto-card> is unbanned.<br />'))
+class ProtectedSeedTests(unittest.TestCase):
+    def test_no_new_announcement_does_not_query_github(self):
+        import tempfile
+        from unittest.mock import patch
+        spec=importlib.util.spec_from_file_location('seed',root/'scripts/commander-policy/commander-next-protected-input.py')
+        seed=importlib.util.module_from_spec(spec);spec.loader.exec_module(seed)
+        with tempfile.TemporaryDirectory() as temp:
+            d=Path(temp)
+            for name in ('prior-seal.json','prior-registry.json','current-observation.json'):
+                (d/name).write_text('{}')
+            with patch.object(seed.capture,'select_announcements',return_value=None):
+                self.assertFalse(seed.protected_prior(d,'a'*40,gh=lambda _:self.fail('No-change path called API')))
+    def test_unverified_or_moved_protected_ref_is_rejected(self):
+        import tempfile
+        from unittest.mock import patch
+        spec=importlib.util.spec_from_file_location('seed',root/'scripts/commander-policy/commander-next-protected-input.py')
+        seed=importlib.util.module_from_spec(spec);spec.loader.exec_module(seed)
+        with tempfile.TemporaryDirectory() as temp:
+            d=Path(temp)
+            for name in ('prior-seal.json','prior-registry.json','current-observation.json'):
+                (d/name).write_text('{}')
+            with patch.object(seed.capture,'select_announcements',return_value={'ban':BAN}):
+                with self.assertRaisesRegex(ValueError,'ref changed'):
+                    seed.protected_prior(d,'a'*40,gh=lambda _:b'{"object":{"sha":"moved"}}')
+            self.assertFalse((d/'prior-anchor.json').exists())
 if __name__=='__main__':unittest.main()
