@@ -21,3 +21,58 @@ Status Indicators and unrelated infrastructure are out of scope.
 ### Measured public snapshot
 
 The complete Default Cards export updated 2026-12-18 22:06:38 UTC contained 120,308 provider rows and 12,158 eligible released paper printings, with 6,087 distinct usable illustration IDs. Six approved exact and 19 approved identical printings matched reviewed assets. Of the rest, 6 are explicitly held, 91 lack usable front or Oracle evidence, and 12,036 remain unreviewed. These are catalog measurements, not a source-wide rights clearance. The compiler streams the provider response, retains just the compact verified mapping/report, and does not deliver bulk rows to browsers.
+
+### Next bounded original-Magic archive candidate
+
+The follow-up audit checks the exact 180-source residual lane across 15 original
+Magic sets. 178 sources have positive exact Gatherer card/resource evidence,
+matching artist and Multiverse identity, immutable provider/Gatherer hashes,
+normalized visual correlation and clean native-edge review. Twenty Chronicles
+reprints share the same illustration identity as their Legends originals.
+After reconciling #771's independently reviewed source choices for two
+already-approved illustrations, 156 new canonical sources enter the registry
+and add 216 net bindings beyond #771. The combined candidate reaches
+**7,013/12,158** covered printings: 2,782 exact and 4,231 identical. Held remains
+3,850, missing remains 60 and 1,235 remain unreviewed. Exact intact fronts
+remain 12,158/12,158.
+
+The current official Gatherer `107b` and `74b` Planeshift resources do not
+match the exact `107★` and `74★` provider illustrations. Those two variants
+remain exact full-card fallback; the regular-print artwork is not substituted.
+The 3,824,980-byte registry and 2,221,684-byte catalog stay inside the released
+16,000-asset, 24 MiB decoded and 6 MiB encoded fail-closed envelope. Subsequent
+protected #775/#777 reconciliation preserves all 7,147 existing bindings and
+adds 123 canonical sources and 176 bindings for 7,323/12,158 (2,950 exact,
+4,373 identical, 925 unreviewed, unchanged 3,850 held and 60 missing). Exact
+compiler replay of all 120,309 provider rows yields the identical catalog
+bytes from immutable authority `6de18ad1a11b63948d28fdeadbf97a51dec76550`.
+The registry and catalog are 3,450,614 and 2,331,069 bytes respectively.
+The #780 combined candidate preserves its actual 7,160 bindings and reaches
+7,336/12,158 (2,963 exact, 4,373 identical, 912 unreviewed). The exact compiled
+registry/catalog authority is `91d46f72e398a9ca5ee2d4fc4ce80544c40b5602`.
+This audit does not expand third-party permissions or ticket #5485211.
+
+### Released first archival candidate
+
+The Dec 20 2026 immutable Default Cards snapshot contains 120,309 provider rows
+and the same 12,158 eligible printings / 6,087 usable illustration identities.
+The first protected first-party archival Gatherer batch, after preserving the DFT 399/409
+printed-frame rejection, raises the candidate to 6,712 approved bindings:
+2,607 exact and 4,105 verified identical. The remaining partition is 3,850
+held, 60 missing identity/front evidence and 1,536 unreviewed. All 12,158
+eligible records retain exact intact full-card-front evidence. The registry and
+catalog are 3,551,473 and 2,110,295 decoded bytes respectively, below the
+existing 24 MiB decoded, 6 MiB encoded and 16,000-asset fail-closed bounds.
+Exact source identity, artist-only display credit and same-interface full
+attribution remain independent from full-card rendering and third-party holds.
+
+## Additional exact Gatherer review (candidate, December 20)
+
+The 6,712 live bindings from #761 are preserved. The new exact-source
+review candidate adds 85 printings (33 sources, 52 exact-illustration aliases)
+to 6,797/12,158 supported (2,640 exact, 4,157 identical). 65 printed-frame
+renditions were rejected; ten have separately verified clean identical art.
+Held: 3,850; missing: 60; unreviewed: 1,451. All 12,158 retain intact
+full-card source evidence. Do not conflate full-card fallback with approved
+artwork-only coverage, or the protected Pages deployment with independent
+retained installed-client adoption.

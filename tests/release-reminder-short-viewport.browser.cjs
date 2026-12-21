@@ -5,11 +5,11 @@ const {serveHomeScreen,useLocalLibrary}=require(root+'/tests/support/local-home-
 const {localDenyProxy}=require(root+'/tests/support/profile-deny-proxy.cjs');
 const id='secret_lair:doomsdrop';
 (async()=>{
- const host=await serveHomeScreen(()=>root),deny=await localDenyProxy();
+ const host=await serveHomeScreen(()=>root),deny=await localDenyProxy(host.base);
  try{
   for(const [name,engine,profile,bin] of [['Chromium',chromium,'Pixel 7',process.env.EVERCRAFT_QA_CHROMIUM],['WebKit',webkit,'iPhone 13',process.env.EC_WEBKIT]]){
    if(process.env.EC_CHROMIUM_ONLY&&engine!==chromium)continue;
-   const b=await engine.launch({proxy:{...deny.proxy,bypass:'127.0.0.1,localhost'},executablePath:bin,
+   const b=await engine.launch({proxy:deny.proxy,executablePath:bin,
     ...engine===chromium&&{args:['--no-sandbox','--disable-background-networking','--disk-cache-size=8388608']}});
    try {
     for(const [width,height] of [[754,342],[667,270],[320,568],[1440,900]]){
@@ -17,7 +17,15 @@ const id='secret_lair:doomsdrop';
      const c=await b.newContext({...width<=1024?devices[profile]:{},viewport:{width,height},reducedMotion:'reduce',serviceWorkers:'block'});
      try{
       await useLocalLibrary(c,'Release reminders viewport QA',{feed:{alerts:{[id]:true}}});
-      await c.route(u=>u.origin!==new URL(host.base).origin,r=>r.abort());
+      // The compact tray test does not certify remote printing availability. Return
+      // an explicit CORS-correct missing response for exact-print metadata rather
+      // than racing a WebKit access-control rejection from an aborted fetch.
+      await c.route(u=>u.origin!==new URL(host.base).origin,r=>{
+       const url=new URL(r.request().url());
+       if(url.origin==="https://api.scryfall.com"&&/^\/cards\/[a-z0-9]+\/[^/]+\/en$/.test(url.pathname)&&r.request().method()==="GET")
+        return r.fulfill({status:404,headers:{"access-control-allow-origin":"*"},json:{object:"error",code:"not_found",details:"Exact printing unavailable in isolated QA fixture"}});
+       return r.abort();
+      });
       const p=await c.newPage(),errors=[];p.setDefaultTimeout(11000);p.on('pageerror',e=>errors.push(e.message));
       await p.goto(host.base+'#/new',{waitUntil:'domcontentloaded'});
       const launch=p.getByLabel('Release reminders',{exact:true});

@@ -65,12 +65,14 @@ async function main() {
       await input.fill(list);
       await check.tap();
       await page.getByText("Card lookup interrupted", { exact: true }).waitFor();
+      const retry = page.getByRole("button", { name: "Retry lookup" });
+      assert.deepEqual(await retry.evaluate(el=>{const c=getComputedStyle(el);return [c.backgroundColor,c.borderTopColor,el.getBoundingClientRect().height]}),["rgb(41, 42, 44)","rgba(0, 0, 0, 0)",44]);
       assert.equal(await input.inputValue(), list);
 
       offline = false;
       await page.getByRole("button", { name: "Retry lookup" }).tap();
       await page.waitForURL(/#\/list\/i/);
-      await page.getByRole("button", { name: "Add Cards", exact: true }).waitFor();
+      await page.getByRole("button",{name:"Decklist options",exact:true}).waitFor();
       await page.locator('[data-token-name="Imported Test Token"] img').waitFor({ state: "attached" });
       await page.waitForFunction(() => performance.getEntriesByName("https://cards.scryfall.io/normal/import-token.png").length);
       assert.ok(tokenArtRequests > 0, "start token art loading without opening or scrolling to Tokens");
@@ -108,6 +110,12 @@ async function main() {
       await page.getByText("Arcane Signet · Requested finish unavailable", { exact: true }).waitFor();
       const confirm = page.locator('button[data-a="psave"]');
       await confirm.scrollIntoViewIfNeeded();
+      const panel=page.locator(".import-review");
+      assert.deepEqual(await panel.evaluate(el=>{const c=getComputedStyle(el);return [c.backgroundColor,c.borderTopColor]}),["rgb(28, 30, 33)","rgba(0, 0, 0, 0)"]);
+      const summaries=await panel.locator("details>summary").evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().height));
+      assert(summaries.length>=2&&summaries.every(h=>h>=44),JSON.stringify(summaries));
+      const edit=panel.getByRole("button",{name:"Edit list",exact:true});
+      assert.deepEqual(await edit.evaluate(el=>{const c=getComputedStyle(el);return [c.backgroundColor,c.borderTopColor,el.getBoundingClientRect().height]}),["rgb(41, 42, 44)","rgba(0, 0, 0, 0)",44]);
       assert.equal(await input.inputValue(), warnedList);
       assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.ec5).decks), beforeReview, "review must not write");
       const appearance = await confirm.evaluate(el => {
@@ -135,7 +143,7 @@ async function main() {
       await check.tap();
       await page.getByRole("button", { name: "Giada, Font of Hope", exact: true }).tap();
       await page.waitForURL(/#\/list\/i/);
-      await page.getByRole("button", { name: "Add Cards", exact: true }).waitFor();
+      await page.getByRole("button",{name:"Decklist options",exact:true}).waitFor();
       const large = await page.evaluate(() => JSON.parse(localStorage.getItem("ec5")).decks[location.hash.split("/")[2]]);
       assert.equal(large.status, "draft");
       assert.equal(Object.values(large.cards).reduce((total, count) => total + count), 250);

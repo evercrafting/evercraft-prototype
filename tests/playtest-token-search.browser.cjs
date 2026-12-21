@@ -56,7 +56,7 @@ async function main() {
       element.dispatchEvent(new Event("input", { bubbles: true }));
       location.hash = "#/list/gandalf";
     });
-    await page.getByRole("button", { name: "Add Cards", exact: true }).waitFor();
+    await page.getByRole("button",{name:"Decklist options",exact:true}).waitFor();
     await page.waitForTimeout(1150);
     const detachedRequests = searches.filter(query => query === "t:token Leave before debounce").length;
     assert.deepEqual({ staleResults, detachedRequests }, { staleResults: 0, detachedRequests: 0 });

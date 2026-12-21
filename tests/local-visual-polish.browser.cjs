@@ -127,11 +127,11 @@ async function main() {
       await capture("settings-budget");
 
       await page.goto(base + "#/tools/stack");
-      const player = page.locator("#stkap");
+      const player = page.locator("#rqq");
       await player.scrollIntoViewIfNeeded();
-      observations.stackPlayerHeight = (await player.boundingBox()).height;
-      if (!baseline) assert(observations.stackPlayerHeight >= 44);
-      await capture("stack-player");
+      observations.rulesQuestionHeight = (await player.boundingBox()).height;
+      if (!baseline) assert(observations.rulesQuestionHeight >= 44);
+      await capture("rules-question");
       console.log(profile + " (" + (useWebKit ? "WebKit" : "Chromium") + ") " + JSON.stringify(observations));
       await context.close();
     }

@@ -3,6 +3,7 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playw
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const mode=process.env.EVERCRAFT_QA_ENGINE||"chromium";
 const width=Number(process.env.EVERCRAFT_QA_WIDTH||320);
+const editorOnly=process.env.EVERCRAFT_SEARCH_SCOPE==="editor";
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd());
  const browser=await (mode==="webkit"?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
@@ -25,6 +26,11 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||320);
     const w=el.closest(".directory-search")||el.closest(".search");
     const local=el.closest(".search"),icon=local.querySelector("svg");
     const field=getComputedStyle(el),outer=getComputedStyle(w),inner=getComputedStyle(local);
+    const standardPlaceholder=getComputedStyle(el,"::placeholder").color;
+    const webkitPlaceholder=getComputedStyle(el,"::-webkit-input-placeholder").color;
+    // Safari may report the host input color for the standard pseudo. Require
+    // the actual computed color from its supported placeholder pseudo instead.
+    const placeholder=standardPlaceholder===field.color&&webkitPlaceholder!==field.color?webkitPlaceholder:standardPlaceholder;
     const position=node=>{
       const r=node.getBoundingClientRect();
       return [r.x,r.y,r.width,r.height].map(x=>Math.round(x*10)/10);
@@ -32,16 +38,41 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||320);
     return {offsets:[position(w),position(el),position(icon)],focus:el===document.activeElement,
       font:field.fontSize,border:outer.borderColor,width:outer.borderWidth,style:outer.outlineStyle,
       fill:outer.backgroundColor,material:outer.backgroundImage,radius:outer.borderRadius,
-      placeholder:getComputedStyle(el,"::placeholder").color,
+      placeholder,hostInk:field.color,placeholderToken:field.getPropertyValue("--ec-search-placeholder").trim(),
       color:outer.outlineColor,outerWidth:outer.outlineWidth,inner:outline(local!==w?inner:field),
       iconCenter:position(icon)[1]+position(icon)[3]/2,
       inputCenter:position(el)[1]+position(el)[3]/2};
     function outline(s){return [s.outlineStyle,s.boxShadow]}
   });
+  const expectedPlaceholder="rgb(197, 200, 208)";
+  async function verifiedPlaceholder(input,skin){
+    assert.equal(skin.placeholderToken,"#c5c8d0","Search inherits the approved placeholder token");
+    if(mode!=="webkit"||skin.placeholder!==skin.hostInk){
+      assert.equal(skin.placeholder,expectedPlaceholder,"Computed placeholder paint");
+      return skin.placeholder;
+    }
+    // WebKit's computed pseudo-element query returns the host input ink for
+    // both standard and prefixed placeholder selectors. Verify actual painted
+    // glyph pixels rather than accepting the host color or dropping the check.
+    assert.equal(await input.inputValue(),"","Placeholder paint requires the actual empty field");
+    const {PNG}=require(process.env.EVERCRAFT_PNGJS||"pngjs");
+    const png=PNG.sync.read(await input.screenshot({animations:"disabled",caret:"hide",scale:"device"}));
+    let desired=0,host=0;
+    for(let i=0;i<png.data.length;i+=4){
+      const [r,g,b,a]=png.data.subarray(i,i+4);
+      if(a<250)continue;
+      if(Math.max(Math.abs(r-197),Math.abs(g-200),Math.abs(b-208))<=6)desired++;
+      if(Math.max(Math.abs(r-243),Math.abs(g-239),Math.abs(b-231))<=6)host++;
+    }
+    assert(desired>=3&&desired>host,"Actual WebKit placeholder glyphs use the approved tone: "+JSON.stringify({id:await input.getAttribute("id"),desired,host,size:[png.width,png.height]}));
+    console.log("WebKit placeholder rendered paint PASS",await input.getAttribute("id"),desired,host);
+    return expectedPlaceholder;
+  }
   async function touch(input,{icon=false,keyboard=true}={}){
     await input.waitFor();
     await input.evaluate(el=>el.scrollIntoView({block:"nearest"}));
     const before=await draw(input);
+    const beforePlaceholder=await verifiedPlaceholder(input,before);
     const target=icon?input.locator("xpath=ancestor::*[contains(concat(' ',normalize-space(@class),' '),' search ')][1]").locator("svg").first():input;
     await target.tap();
     const after=await draw(input);
@@ -53,12 +84,14 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||320);
     assert.equal(after.border,before.border,"The charcoal border does not brighten on touch");
     assert.equal(after.width,before.width);
     assert.deepEqual([after.fill,after.material],[before.fill,before.material],"Normal focus does not alter the surface's optical treatment");
-    const skin=[after.fill,after.material,after.border,after.width,after.radius,after.placeholder];
-    assert.deepEqual([after.fill,after.border,after.width,after.radius,after.placeholder],
-      ["rgba(16, 18, 20, 0.76)","rgba(255, 255, 255, 0.13)","1px","14px","rgb(197, 200, 208)"],
-      "Historical New Releases skin must match across existing search controls");
+    const afterPlaceholder=await verifiedPlaceholder(input,after);
+    assert.equal(afterPlaceholder,beforePlaceholder,"Placeholder paint survives touch focus");
+    const skin=[after.fill,after.material,after.border,after.width,after.radius,afterPlaceholder];
+    assert.deepEqual([after.fill,after.border,after.width,after.radius,afterPlaceholder],
+      ["rgb(41, 42, 44)","rgba(0, 0, 0, 0)","1px","14px",expectedPlaceholder],
+      "Approved tonal skin must match across existing search controls");
     if(!benchmark)benchmark=skin;
-    else assert.deepEqual(skin,benchmark,"The installed field reuses New Releases' exact historical painted skin");
+    else assert.deepEqual(skin,benchmark,"The installed field reuses the exact shared tonal skin");
     assert(Math.abs(after.inputCenter-after.iconCenter)<1,"Search icon and field share a centerline");
     await page.keyboard.type("Sol");
     assert.equal(await input.inputValue(),"Sol");
@@ -109,6 +142,16 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||320);
     await reshape(0);
     assert.equal((await headerState()).transform,"none","Keyboard dismiss retires its temporary compositor layer");
   }
+  if(editorOnly){
+    await visit("#/cards");
+    const ref=page.locator("#cq");
+    await ref.waitFor();
+    const skin=await draw(ref);
+    benchmark=[skin.fill,skin.material,skin.border,skin.width,skin.radius,await verifiedPlaceholder(ref,skin)];
+    assert.deepEqual([skin.fill,skin.border,skin.width,skin.radius],
+      ["rgb(41, 42, 44)","rgba(0, 0, 0, 0)","1px","14px"]);
+    assert.equal(await ref.evaluate(el=>getComputedStyle(el.closest(".search")).getPropertyValue("--ec-search-placeholder").trim()),"#c5c8d0");
+  } else {
   await visit("#/cards");
   const directory=page.locator("#cq");
   await touch(directory,{icon:true});
@@ -132,13 +175,11 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||320);
   const field=page.locator("#dq");
   assert(await field.isEnabled(),"Library search is visible and enabled without expanding a control");
   await touch(field,{icon:true});
-  await visit("#/list/gisa");
-  const find=page.locator("#q");
-  const opener=page.locator('[aria-controls="q"]');
-  if(await opener.count()){
-    await opener.tap();
-    assert(await find.evaluate(el=>el===document.activeElement),"The legacy Decklist opener focuses on the same tap");
   }
+  await visit("#/list/gisa");
+  const find=page.locator("#deck-quick-query");
+  assert.equal(await page.locator("#listmain input[type=search]").count(),1);
+  await page.locator("#deck-search-mode").selectOption("find");
   await touch(find,{});
   await page.keyboard.press("Escape");
   const title=page.locator(".decklist-title-text");
@@ -151,14 +192,14 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||320);
   await page.keyboard.press("Escape");
   assert.equal(await title.innerText(),name,"Cancelling leaves the saved title unchanged");
   assert.equal(await title.getAttribute("contenteditable"),null);
-  await page.getByRole("button",{name:"Add Cards",exact:true}).tap();
+  await page.getByRole("button",{name:"Decklist options",exact:true}).tap();
+    await page.getByRole("button",{name:"Advanced Search",exact:true}).tap();
   await page.getByRole("dialog",{name:"Add cards"}).waitFor();
   await touch(page.locator("#aq"),{icon:true});
   await page.keyboard.press("Escape");
   await page.getByRole("dialog",{name:"Add cards"}).waitFor({state:"detached"});
-  await visit("#/tools/scan");
-  await touch(page.locator("#rq"),{icon:true});
+  if(!editorOnly){await visit("#/tools/scan");await touch(page.locator("#rq"),{icon:true});}
   assert.deepEqual(errors,[]);
-  console.log(mode,width,"Directory, New Releases, Library, Decklist, Add Cards and Price Scanner pointer/keyboard search focus, caret, geometry and activation: PASS");
+  console.log(mode,width,(editorOnly?"Reference skin, Decklist and Add Cards":"Directory, New Releases, Library, Decklist, Add Cards and Price Scanner")+" pointer/keyboard search focus, caret, geometry and activation: PASS");
  }finally{await browser.close();await host.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

@@ -18,6 +18,10 @@ const fixture=`(() => {
     newAt:{},plan:null,tag:"",created:1,opened:1,edited:1}};
   localStorage.ec5=JSON.stringify(seed);
 })();\n`;
+// The simulated card fixture changes app bytes. Pin that exact test-only
+// response in the isolated test shell instead of bypassing script integrity.
+const appFixture=fixture+require("node:fs").readFileSync(require("node:path").join(__dirname,"../app.js"),"utf8");
+const fixtureSha=require("node:crypto").createHash("sha256").update(appFixture).digest("hex");
 (async()=>{
   const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]});
   try{
@@ -47,9 +51,15 @@ const fixture=`(() => {
           return route.fulfill({status:204,headers});
         }
         if(url.origin!==origin)return route.abort();
+        if(url.pathname===new URL(base).pathname||url.pathname.endsWith("/index.html")){
+          const fetched=await route.fetch(),html=await fetched.text();
+          const pinned=html.replace(/(app\.js\?v=5\.0\.release-)[a-f0-9]{64}(-diagnostics1)/g,(_,left,right)=>left+fixtureSha+right);
+          assert.notEqual(pinned,html,"fixture must use its exact app pin");
+          return route.fulfill({response:fetched,body:pinned});
+        }
         if(url.pathname.endsWith("/app.js")){
           const fetched=await route.fetch();
-          return route.fulfill({response:fetched,body:fixture+await fetched.text()});
+          return route.fulfill({response:fetched,body:appFixture});
         }
         if(url.pathname.endsWith("/analysis-contribution-config.json"))return route.fulfill({json:{}});
         if(url.pathname.endsWith("/score-role-stage-config.json")){

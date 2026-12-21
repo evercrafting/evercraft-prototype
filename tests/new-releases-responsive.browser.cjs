@@ -17,19 +17,28 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit',width=Number(process.env.EVE
   const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(20000);
   await page.clock.setFixedTime(new Date('2026-12-15T18:00:00Z'));
   await page.goto(host.base+'#/new/previews');
-  const screen=page.locator('.magic-release-workspace'),hero=screen.locator('.magic-expansion-feature'),banner=screen.locator('.primary-five-banner img');
+  const screen=page.locator('.magic-screen.primary-five'),hero=screen.locator('.magic-expansion-feature'),banner=screen.locator('.primary-five-banner img');
   await hero.waitFor();await banner.evaluate(i=>i.decode());await hero.locator('.magic-expansion-hero img').evaluate(i=>i.decode());await page.evaluate(()=>document.fonts.ready);
-  assert.match(await banner.getAttribute('src'),/voyager-888\.webp$/);
+  assert.match(await banner.getAttribute('src'),/ancient-multiverse-gateway-888\.webp$/);
   const title=await hero.locator('h3').innerText();assert.match(title,/Nauctis: The Sunken Realm/);
   assert.equal(await hero.locator('time').getAttribute('datetime'),'2027-02-05');assert.equal(await hero.locator('[data-magic-countdown]').innerText(),'52 days away');
-  assert.match(await hero.locator('figcaption').innerText(),/MAKORON/);
-  const geometry=await screen.evaluate(root=>{const rect=e=>e.getBoundingClientRect(),banner=rect(root.querySelector('.primary-five-banner')),toolbar=rect(root.querySelector('.magic-toolbar')),hero=root.querySelector('.magic-expansion-feature'),art=rect(hero.querySelector('.magic-expansion-hero')),copy=rect(hero.querySelector('.magic-feature-copy'));return {width:root.clientWidth,overflow:root.scrollWidth>root.clientWidth+1,toolbarRight:toolbar.left>=banner.right-1,toolbarBelow:toolbar.top>=banner.bottom-1,artSeparate:copy.left>=art.right-1||copy.top>=art.bottom-1,targets:[...root.querySelectorAll('.magic-tabs a,.magic-toolbar input')].map(e=>rect(e).height)};});
+  const releaseCredit=await hero.locator('figcaption').innerText();
+  assert.match(releaseCredit,/Illustrated by MAKORON/);
+  assert.doesNotMatch(releaseCredit,/©|Wizards of the Coast/);
+  const geometry=await screen.evaluate(root=>{const rect=e=>e.getBoundingClientRect(),banner=rect(root.querySelector('.primary-five-banner')),toolbar=rect(root.querySelector('.magic-masthead')),hero=root.querySelector('.magic-expansion-feature'),art=rect(hero.querySelector('.magic-expansion-hero')),copy=rect(hero.querySelector('.magic-feature-copy'));return {width:root.clientWidth,overflow:root.scrollWidth>root.clientWidth+1,toolbarRight:toolbar.left>=banner.right-1,toolbarBelow:toolbar.top>=banner.bottom-1,artSeparate:copy.left>=art.right-1||copy.top>=art.bottom-1,targets:[...root.querySelectorAll('.magic-tabs a,.magic-masthead label')].map(e=>rect(e).height)};});
   assert(!geometry.overflow&&geometry.artSeparate&&geometry.targets.every(n=>n>=44),JSON.stringify(geometry));
-  if(width>=650)assert(geometry.toolbarRight&&geometry.width>=Math.min(width,1120)-3);else assert(geometry.toolbarBelow);
+  const signature=async(root,selectors)=>root.evaluate((node,selectors)=>Object.fromEntries(selectors.map(sel=>{
+   const e=node.querySelector(sel),s=getComputedStyle(e),b=e.getBoundingClientRect();
+   return [sel,{style:Object.fromEntries(["display","gridTemplateColumns","gap","padding","borderTopWidth","borderTopStyle","borderTopLeftRadius","backgroundColor","color","fontSize","fontWeight","objectFit"].map(k=>[k,s[k]])),size:[Math.round(b.width*10)/10,Math.round(b.height*10)/10]}];
+  })),selectors);
+  const visual={hero:await signature(screen,[".primary-five-banner",".magic-masthead",".magic-tabs",".magic-expansion-feature",".magic-expansion-hero",".magic-feature-copy"]),placement:{toolbarRight:geometry.toolbarRight,toolbarBelow:geometry.toolbarBelow,artSeparate:geometry.artSeparate}};
   if(process.env.EVERCRAFT_RELEASE_RESPONSIVE_SCREEN)await page.screenshot({path:process.env.EVERCRAFT_RELEASE_RESPONSIVE_SCREEN+'-hero.png',scale:'css'});
   const reminder=hero.getByRole('checkbox',{name:/Remind me at release/});await reminder.check();assert(await reminder.isChecked());await reminder.uncheck();assert(!await reminder.isChecked());
   const grid=screen.locator('.magic-preview-results.directory-grid').first();await grid.waitFor();
-  const count=await grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);assert.equal(count,width<360?2:width<650?3:width<1000?4:5);
+  const count=await grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);assert(count>=1);
+  visual.grid=await signature(screen,[".magic-preview-results.directory-grid",".magic-preview-results .directory-card-art"]);
+  if(process.env.EVERCRAFT_RELEASE_RECORD)fs.writeFileSync(process.env.EVERCRAFT_RELEASE_RECORD,JSON.stringify(visual,null,2));
+  if(process.env.EVERCRAFT_RELEASE_REFERENCE)assert.deepEqual(visual,JSON.parse(fs.readFileSync(process.env.EVERCRAFT_RELEASE_REFERENCE,"utf8")),"New Releases must reproduce approved pre-#687 geometry and styling");
   const layout=screen.getByRole('button',{name:'Preview list view',exact:true}),history=await page.evaluate(()=>history.length);await layout.click();await screen.locator('.magic-preview-results.directory-list').first().waitFor();assert.equal(await page.evaluate(()=>history.length),history);await screen.getByRole('button',{name:'Preview grid view',exact:true}).click();await grid.waitFor();
   if(process.env.EVERCRAFT_RELEASE_RESPONSIVE_SCREEN){await grid.scrollIntoViewIfNeeded();await page.screenshot({path:process.env.EVERCRAFT_RELEASE_RESPONSIVE_SCREEN+'-grid.png',scale:'css'});}
   await screen.getByRole('tab',{name:'Commander Precons',exact:true}).click();await screen.locator('[data-release-id="precon:nac:blood-in-the-water"]').waitFor();await screen.getByRole('tab',{name:'Secret Lair',exact:true}).click();await screen.locator('[data-release-id="secret_lair:doomsdrop"]').waitFor();

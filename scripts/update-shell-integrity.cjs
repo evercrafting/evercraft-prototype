@@ -19,6 +19,9 @@ const pinApp = text => text.replace(compactPin, match => {
 });
 const source = pinApp(originalWorker);
 const version = source.match(/var V='([^']+)'/)[1];
+// Existing installed clients and workers enforce this exact protocol bound.
+assert(version.length <= 2050 && /^ec5\.0\.release-[a-z0-9.-]+$/i.test(version),
+  "Shell version must fit the installed adoption protocol (2050 characters); compact the release identifier");
 const marker = /<meta name="evercraft-shell-version" content="[^"]+">/;
 assert.match(original, marker);
 const html = pinApp(original).replace(marker, '<meta name="evercraft-shell-version" content="' + version + '">');
@@ -32,6 +35,20 @@ assert.match(source, block);
 const updated = source.replace(block, "const SHELL_INTEGRITY = " + JSON.stringify(entries, null, 2) + ";");
 if (process.argv.includes("--check")) {
   assert.equal(original, html, "The shell version marker and compact app pin must match the release bytes");
+  if (originalWorker !== updated) {
+    const actualLines = originalWorker.split("\n");
+    const expectedLines = updated.split("\n");
+    const differences = [];
+    for (let index = 0; index < Math.max(actualLines.length, expectedLines.length); index += 1) {
+      if (actualLines[index] !== expectedLines[index]) differences.push({
+        line: index + 1,
+        actual: actualLines[index] ?? null,
+        expected: expectedLines[index] ?? null
+      });
+      if (differences.length === 12) break;
+    }
+    console.error("shell-integrity-diff=" + JSON.stringify(differences));
+  }
   assert.equal(originalWorker, updated, "Update shell integrity pins with node scripts/update-shell-integrity.cjs");
 } else {
   if (original !== html) writeFileSync(page, html);

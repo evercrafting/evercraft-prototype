@@ -79,6 +79,9 @@ async function verify(device,engine,options){
  const dm=panel.locator('.notify-row').filter({hasText:'Rowan Gale'});
  await dm.getByText('7 unread messages').waitFor();
  assert.equal(await dm.count(),1);
+ const skin=await panel.locator('.notify-actions').evaluate(el=>({track:getComputedStyle(el).backgroundColor,buttons:[...el.querySelectorAll('button')].map(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return {w:r.width,h:r.height,bg:s.backgroundColor,border:s.borderTopWidth,selected:e.getAttribute('aria-pressed')==='true'}})}));
+ assert.equal(skin.track,'rgb(41, 42, 44)');assert(skin.buttons.every(b=>b.w>=64&&b.h>=44&&b.border==='0px'&&b.bg===(b.selected?'rgb(56, 57, 59)':'rgba(0, 0, 0, 0)')),JSON.stringify(skin));
+ assert.equal(await dm.evaluate(e=>getComputedStyle(e).borderBottomColor),'rgba(0, 0, 0, 0)');
  assert.equal(await dm.locator('time').getAttribute('datetime'),alerts[0].visible_at);
  assert.equal(await dm.evaluate(e=>e.closest('[data-note-group]').dataset.noteGroup),'today');
  const reject=panel.locator('.notify-row').filter({hasText:'Unavailable conversation'});

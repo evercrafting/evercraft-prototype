@@ -1,10 +1,24 @@
 /* Keep artwork between app-shell releases. */
-var V='ec5.0.release-e685900a28a5-deck-viewer-return2-draft-toolbar1-context-adder2-mdfc-breakdown1-decklist-notice1-overview-role-counts1-import-review1-shared-success2-deck-success1-scan-success1-feedback-success1-remove-test-next1-card-quick-sheet1-rec-state1-directory-notice1-floating-control1-stack-success1-retailer-locale1-fit-policy1-export-motion1-deck-options-motion1-decklist-options-scroll1-quick-protect-focus1-role-evidence1-card-actions2-compact-dots1-current-commander1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-card-grid-top-rail1-grid-dot-paint2-cover-reconnect1-exact-illustration1-viewer-intent1-verified-reprints1-commander-art-catalog1-notification-contact1-notify-native-touch2-art-exact-fallback2-portrait-layout1-art-firstparty1-edge1-art-firstparty2-art-catalog-scale1-art-catalog-c20-presence-checked1-status-handoff2-status-enabled1-bracket-guide-dec14-status-polish1-edge2-header-presence1-library-context3-analysis-storage-webkit1-status-final2-ec2-library5-home-greetings2-editor-settings3-ec2-home5-ec2-releases4-ec2-directory3-ec2-forge1-social-live-lookup1';
+var V='ec5.0.release-a05fa5e-tonal-library-narrow-fit1';
 var ART='ec5-tile-art-v1';
 // Match the classic script manifest and stylesheet in index.html.
 const SHELL=[
-  'data/commander-artwork-rights.json?v=commander-art-v1-dcd77aa640f17581d2b20d1f',
-  'data/commander-artwork.json?v=commander-art-v1-859796bd24a9222f5fe96f62',
+  'evercraft-engine.js?v=score-calibration3-role-evidence1-upgrade-forecast1-commander-policy2',
+  'commander-policy/v1/commander-deck-policy-v1.mjs',
+  'commander-policy/v1/commander-publication-binding-v1.mjs',
+  'commander-policy/v1/commander-publication-source-v1.mjs',
+  'commander-policy/v1/format-consumer-v1.mjs',
+  'commander-policy/v1/format-monitoring-v1.mjs',
+  'commander-policy/v1/format-policy-view-v1.mjs',
+  'commander-policy/v1/format-registry-v1.mjs',
+  'commander-policy/v1/hosted-commander-adapter-v1.mjs',
+  'commander-policy/v1/pages-commander-reader-v1.mjs',
+  'commander-policy/v1/pages-commander-roster-v1.mjs',
+  'commander-policy/v1/pages-commander-runtime-v1.mjs',
+  'commander-policy/v1/policy-catalog-supplement-v1.mjs',
+  'commander-policy/v1/rules-publication-status-v1.mjs',
+  'data/commander-artwork-rights.json?v=commander-art-v1-2af1e535e8171c36fd68defb',
+  'data/commander-artwork.json?v=commander-art-v1-04fcfe5a4dde42b56c2e4a3f',
   'score-lab/analyzer-beta.mjs?v=plan-beta-1',
   './',
   'index.html',
@@ -28,13 +42,13 @@ const SHELL=[
   'installed-social/installed-ui/message-interaction.mjs',
   'installed-social/social-actions.mjs',
   'combo-snapshot.js?v=3',
-  'rules-interactions.js?v=6',
+  'rules-interactions.js?v=16',
   'vendor/lz-string-1.5.0.min.js?v=1',
   'commander-framing.js?v=9',
-  'app.js?v=5.0.release-beedb14609ff1c7f7423f3cbc0d1d860dce1efc5cf4c30be592e659c405e25e0-diagnostics1-draft-toolbar1-context-adder2-mdfc-breakdown1-overview-role-counts1-import-review1-shared-success2-deck-success1-scan-success1-feedback-success1-remove-test-next1-card-quick-sheet1-rec-state1-floating-control1-stack-success1-retailer-locale1-fit-policy1-export-motion1-deck-options-motion1-decklist-options-scroll1-quick-protect-focus1-role-evidence1-card-actions2-compact-dots1-current-commander1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-cover-reconnect1-exact-illustration1-viewer-intent1-verified-reprints1-commander-art-catalog1-notification-contact1-edge670-1-library-context3-analysis-storage-webkit1-ec2-library5-ec2-home5-ec2-releases4-ec2-directory3-ec2-forge1',
+  'app.js?v=5.0.release-5544180d46c5176511b5c1fa55eabfa90b4fc4f25cfc0e2bf6c1d24a0ad9477e-diagnostics1-adoption1',
   'data5.js?v=5.0.mobilepolish18i-headers62-synergy-art',
   'owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art',
-  'styles.css?v=move-notice-dock-20261216-ppv2-explore-chooser2-toast-anchor1-legal-panel1-home-legal1-empty-state1-export-top-toast1-success-pill1-move-help1-decklist-short1-settings-short1-reminder-fit1-picker-actions1-destination-short1-picker-graphite1-deck-creation1-sheet-close1-notifications-motion1-ios-canvas1-profile-media1-stack-actions1-dialog-close1-draft-toolbar1-context-adder2-decklist-notice1-import-review1-shared-success1-deck-success1-card-quick-sheet1-directory-notice1-floating-control1-card-actions2-compact-dots1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-card-grid-top-rail1-grid-dot-paint2-exact-illustration1-exact-card-fallback2-portrait-layout1-presence-checked1-status-polish1-edge2-header-presence1-status-final2-ec2-library5-editor-settings3-ec2-home5-ec2-releases4-ec2-directory3-ec2-forge1',
+  'styles.css?v=move-notice-dock-20261216-ppv2-explore-chooser2-toast-anchor1-legal-panel1-home-legal1-empty-state1-export-top-toast1-success-pill1-move-help1-decklist-short1-settings-short1-reminder-fit1-picker-actions1-destination-short1-picker-graphite1-deck-creation1-sheet-close1-notifications-motion1-ios-canvas1-profile-media1-stack-actions1-dialog-close1-draft-toolbar1-context-adder2-decklist-notice1-import-review1-shared-success1-deck-success1-card-quick-sheet1-directory-notice1-floating-control1-card-actions2-compact-dots1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-card-grid-top-rail1-grid-dot-paint2-exact-illustration1-exact-card-fallback2-portrait-layout1-presence-checked1-status-polish1-edge2-header-presence1-status-final2-ec2-library5-editor-settings3-ec2-home5-ec2-releases4-ec2-directory3-ec2-forge1-editor-unified3-settings-diag-hidden1-ec2-approved-visual2-approved-forge-restore1-approved-directory-restore1-approved-releases-restore3-editorial-directory2-approved-releases-restore4-editorial-directory3-steady-search1-decklist-labels1-artist-captions1-shared-card-frame1-cover-sheet1-tonal-surfaces1-status-pending1-tonal-library2-discovery-hub2-scan-flow1-tonal-fields1-tonal-utilities1-forge-interactions1-tonal-settings1-tonal-releases1-tonal-sheet-controls1-discovery-worlds12-bracket-label1-new-releases-cinematic1-tonal-playtest-sheets1-tonal-entry-review1-tonal-quickadd-source1-tonal-move-notice1-tonal-library-narrow-fit1',
   'installed-dock-viewport.css?v=4',
   'deck-stat-chips.css',
   'fonts/inter.css',
@@ -47,7 +61,7 @@ const SHELL=[
   'img/decks-cloud-canyon-tall.webp',
   'img/home-citadel.webp',
   'img/primary-3x2/mountain-kingdom-888.webp',
-  'img/primary-3x2/voyager-888.webp',
+  'img/primary-3x2/ancient-multiverse-gateway-888.webp',
   'img/primary-3x2/uncharted-seas-888.webp',
   'img/primary-3x2/forgotten-realm-888.webp',
   'img/primary-3x2/golden-athenaeum-888.webp',
@@ -59,7 +73,7 @@ const SHELL=[
   'printing-art.json?v=1',
   'upgrade-thumbnails.js?v=1',
   'icon-192.png',
-  'move/notice.js?v=2',
+  'move/notice.js?v=3',
   'monitor/client-errors.js?v=1',
   'apple-touch-icon.png',
   'installed-social/pages-client-messaging.mjs',
@@ -110,6 +124,14 @@ const SHELL=[
   'installed-social/installed-ui/viewer-motion.mjs',
   'installed-social/installed-ui/conversation-tools.mjs',
   'installed-social/installed-ui/friends-conversation.mjs?v=conversation1-profile-polish1-save-draft1-photo-editor2-context-save1-privacy-rows1-presence-checked1-status-enabled1-status-polish1-header-presence1-social-live-lookup1',
+  'installed-social/installed-ui/friends-hub.mjs?v=hub1-current-presence1-live-lookup1-inbox-live1-reader-anchor1-block-privacy3',
+  'installed-social/installed-ui/hub.css?v=hub1-current-presence1-inbox-live1-block-privacy1',
+  'installed-social/installed-ui/chat-local.mjs',
+  'installed-social/installed-ui/inbox-refresh.mjs',
+  'installed-social/installed-ui/conversation-info.mjs',
+  'installed-social/installed-ui/group-hub.mjs',
+  'installed-social/installed-ui/hub-tools.mjs',
+  'installed-social/installed-ui/pins-release.mjs',
   'installed-social/installed-ui/group-conversation.mjs?v=presence-checked1',
   'installed-social/installed-ui/emoji-conversation.mjs',
   'installed-social/installed-ui/touch.css?v=search-fields1-original-search1',
@@ -126,10 +148,24 @@ const SHELL=[
 ];
 // Generated by scripts/update-shell-integrity.cjs.
 const SHELL_INTEGRITY = {
-  "./": "sha256-kfGwQMmltBqOzALYsRbJZj7DeZJ1i4+LLVndRi2ei6k=",
-  "index.html": "sha256-kfGwQMmltBqOzALYsRbJZj7DeZJ1i4+LLVndRi2ei6k=",
-  "data/commander-artwork-rights.json?v=commander-art-v1-dcd77aa640f17581d2b20d1f": "sha256-3Nd6pkDxdYHSsg0f4Wqxlt6Mn4BrHVKCwgo8fWEMnDs=",
-  "data/commander-artwork.json?v=commander-art-v1-859796bd24a9222f5fe96f62": "sha256-hZeWvSSpIi9f6W9iBqXdo6Tkehq9ea7GRZUrvQOGTKo=",
+  "./": "sha256-EraqCoTM2Sxwj3j/v7vqEHF0bjCve4NwLRwhvoUdFgI=",
+  "index.html": "sha256-EraqCoTM2Sxwj3j/v7vqEHF0bjCve4NwLRwhvoUdFgI=",
+  "evercraft-engine.js?v=score-calibration3-role-evidence1-upgrade-forecast1-commander-policy2": "sha256-bH/qBU+TmghA5eKjyV17hTNvBRkcSFYExujSBeEF024=",
+  "commander-policy/v1/commander-deck-policy-v1.mjs": "sha256-tQxMWt1UrAFfkYY4KabWzL6lueaaVuX9fTX9e01rayg=",
+  "commander-policy/v1/commander-publication-binding-v1.mjs": "sha256-Gs2w7/PHqpjynaE8rXs20Lsz5aAp2+OwPWC4UQuMt8s=",
+  "commander-policy/v1/commander-publication-source-v1.mjs": "sha256-pIwH3hXwQ6jbOEYVqyQBxhGxL/6Oef33KWxxRZ8S0YM=",
+  "commander-policy/v1/format-consumer-v1.mjs": "sha256-SlA6WDQaF9BPTlFVGa4bQffXRwXQbLFhnh8Ucu2+uSI=",
+  "commander-policy/v1/format-monitoring-v1.mjs": "sha256-RgtRZuBIpWIk/JRtQ91YIBFrqa5XyxO3+BmTlBmz3Q4=",
+  "commander-policy/v1/format-policy-view-v1.mjs": "sha256-zIkl0lOh6YZIvCYSGIza/o3QYiUBy7c4I6oK4C8ouWA=",
+  "commander-policy/v1/format-registry-v1.mjs": "sha256-hXHB8kurXDTNR2sTujuf7IVPVrSF/IriPBb3QI17U00=",
+  "commander-policy/v1/hosted-commander-adapter-v1.mjs": "sha256-k4MFYWCNbS6FGQhk3p2+AMe4i1n6OpcNeaO+uThBYD8=",
+  "commander-policy/v1/pages-commander-reader-v1.mjs": "sha256-U488XBvWR4jgtT9OeJlDCtfkr/L7sS8JAjJSVv69W5A=",
+  "commander-policy/v1/pages-commander-roster-v1.mjs": "sha256-B+2tq0lQoCYVBlv8b5I7CGKPo09QSYZP2lAEbVqThgg=",
+  "commander-policy/v1/pages-commander-runtime-v1.mjs": "sha256-Iewl4J/UO3yaCkyI4zqfNRHFEdVRRVu5926yl/Vb+F8=",
+  "commander-policy/v1/policy-catalog-supplement-v1.mjs": "sha256-BVOZnSaF7Px6sKQIta/2z9FTrOUqgn0/8K0LRHuT9ic=",
+  "commander-policy/v1/rules-publication-status-v1.mjs": "sha256-Tum5ol06zgM90ozmarafW9Gt3l1ExH/iVEqfTU7gAug=",
+  "data/commander-artwork-rights.json?v=commander-art-v1-2af1e535e8171c36fd68defb": "sha256-KvHlNegXHDb9aN771hjSgFTE4sjfSAj6sKfvjVmjNhI=",
+  "data/commander-artwork.json?v=commander-art-v1-04fcfe5a4dde42b56c2e4a3f": "sha256-BPz+Wk3eQrVsLko/9p+BvEEVzfr7HGKfrQjRmVjgtJw=",
   "score-lab/analyzer-beta.mjs?v=plan-beta-1": "sha256-N+9qQhZTuwMSU5RT7unJ6Cr33XFl+xLTr50MnjBt0Qk=",
   "privacy.html": "sha256-XN9P/roiVdXdYcA0tkGlbbF31w/+4vUHqBCtXjlc8yY=",
   "status-sampler-v1.css": "sha256-0vTKJIX25cTuh4wzgOEI0qGJX+SflhYXA+k/cJbfi04=",
@@ -146,23 +182,23 @@ const SHELL_INTEGRITY = {
   "installed-social/installed-ui/profile-account.mjs?v=profile-confirm2": "sha256-SPIj836o/6CVysmBySHqxgLTgVjGKoYyA7UnMExU++Q=",
   "installed-social/installed-ui/profile-account.mjs?v=profile-confirm2-request-tabs1": "sha256-SPIj836o/6CVysmBySHqxgLTgVjGKoYyA7UnMExU++Q=",
   "installed-social/installed-ui/username-setup.mjs?v=username-lowercase1": "sha256-10cwvKYSLE+7v7U2IHk47ZykaEXiptdMCQHrjhffLSU=",
-  "installed-social/installed-ui/installed-transport.mjs": "sha256-QqWfBmWiwc3NCJZQvAhOx+a8uE/Lt60Nwn3dP6tQBj0=",
+  "installed-social/installed-ui/installed-transport.mjs": "sha256-S2RZJHbp93y02k7a+GLDWB0o5o02l8pjCL5Bbu5W/iQ=",
   "installed-social/installed-ui/friend-invite.mjs": "sha256-dl3ZaKwbRGeDQ/ZnSRvW45TJofGu3PhmZkVE4Nfonck=",
   "installed-social/installed-ui/message-interaction.mjs": "sha256-iD8MKqOWijwnnzbSyFGpaBlwdo3MY7ltyV+90guxuZQ=",
-  "installed-social/social-actions.mjs": "sha256-8HmG3AKLjs0rjw1eIlQ/3wys9L+1GBdNFYj/FhowRMs=",
+  "installed-social/social-actions.mjs": "sha256-+rRG/W1XpD3Bc/RxbbM4L8psze4lhILAyxP20LmirIg=",
   "combo-snapshot.js?v=3": "sha256-met6EhkfewjMxwDQC67OCmymmv37JAMIe83alp123QE=",
-  "rules-interactions.js?v=6": "sha256-cdFTXAofubaLjMqiZi+QWZbv+OwMKta86Q4Bm0xivC0=",
+  "rules-interactions.js?v=16": "sha256-9ieUm4gGXbg0yhc8aw4QsxgpU1xZMZZxEMVqC0FgQdE=",
   "vendor/lz-string-1.5.0.min.js?v=1": "sha256-lfTRy/CZ9XFhtmS8BIQm7D35JjeAGkx5EW6DMVqnh+c=",
   "commander-framing.js?v=9": "sha256-XOigi54qV3SBnLL1GQMd69Ni9zYb/i3tBj02gG4jhH8=",
-  "app.js?v=5.0.release-beedb14609ff1c7f7423f3cbc0d1d860dce1efc5cf4c30be592e659c405e25e0-diagnostics1-draft-toolbar1-context-adder2-mdfc-breakdown1-overview-role-counts1-import-review1-shared-success2-deck-success1-scan-success1-feedback-success1-remove-test-next1-card-quick-sheet1-rec-state1-floating-control1-stack-success1-retailer-locale1-fit-policy1-export-motion1-deck-options-motion1-decklist-options-scroll1-quick-protect-focus1-role-evidence1-card-actions2-compact-dots1-current-commander1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-cover-reconnect1-exact-illustration1-viewer-intent1-verified-reprints1-commander-art-catalog1-notification-contact1-edge670-1-library-context3-analysis-storage-webkit1-ec2-library5-ec2-home5-ec2-releases4-ec2-directory3-ec2-forge1": "sha256-vu2xRgn/HH90I/PLwNHYYNzh78XPTDC+WS5lnEBeJeA=",
+  "app.js?v=5.0.release-5544180d46c5176511b5c1fa55eabfa90b4fc4f25cfc0e2bf6c1d24a0ad9477e-diagnostics1-adoption1": "sha256-VUQYDUbFF2URtcH6Veq/qQtPxPJc/A4r9sHSSgrZR34=",
   "data5.js?v=5.0.mobilepolish18i-headers62-synergy-art": "sha256-F9a1AbO+OHsWt+wmfjqMW/NkPeg+BtoYN7OXU0gGs4o=",
   "owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art": "sha256-MXbTgCh0L+6ugEnkcRK29/i2IaKcxWWUyVO+AoO/wJk=",
-  "styles.css?v=move-notice-dock-20261216-ppv2-explore-chooser2-toast-anchor1-legal-panel1-home-legal1-empty-state1-export-top-toast1-success-pill1-move-help1-decklist-short1-settings-short1-reminder-fit1-picker-actions1-destination-short1-picker-graphite1-deck-creation1-sheet-close1-notifications-motion1-ios-canvas1-profile-media1-stack-actions1-dialog-close1-draft-toolbar1-context-adder2-decklist-notice1-import-review1-shared-success1-deck-success1-card-quick-sheet1-directory-notice1-floating-control1-card-actions2-compact-dots1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-card-grid-top-rail1-grid-dot-paint2-exact-illustration1-exact-card-fallback2-portrait-layout1-presence-checked1-status-polish1-edge2-header-presence1-status-final2-ec2-library5-editor-settings3-ec2-home5-ec2-releases4-ec2-directory3-ec2-forge1": "sha256-a8ahYjtNjlDxXpt+GMEUNAluh51vkAQ2fFQCC8ri4v4=",
+  "styles.css?v=move-notice-dock-20261216-ppv2-explore-chooser2-toast-anchor1-legal-panel1-home-legal1-empty-state1-export-top-toast1-success-pill1-move-help1-decklist-short1-settings-short1-reminder-fit1-picker-actions1-destination-short1-picker-graphite1-deck-creation1-sheet-close1-notifications-motion1-ios-canvas1-profile-media1-stack-actions1-dialog-close1-draft-toolbar1-context-adder2-decklist-notice1-import-review1-shared-success1-deck-success1-card-quick-sheet1-directory-notice1-floating-control1-card-actions2-compact-dots1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-card-grid-top-rail1-grid-dot-paint2-exact-illustration1-exact-card-fallback2-portrait-layout1-presence-checked1-status-polish1-edge2-header-presence1-status-final2-ec2-library5-editor-settings3-ec2-home5-ec2-releases4-ec2-directory3-ec2-forge1-editor-unified3-settings-diag-hidden1-ec2-approved-visual2-approved-forge-restore1-approved-directory-restore1-approved-releases-restore3-editorial-directory2-approved-releases-restore4-editorial-directory3-steady-search1-decklist-labels1-artist-captions1-shared-card-frame1-cover-sheet1-tonal-surfaces1-status-pending1-tonal-library2-discovery-hub2-scan-flow1-tonal-fields1-tonal-utilities1-forge-interactions1-tonal-settings1-tonal-releases1-tonal-sheet-controls1-discovery-worlds12-bracket-label1-new-releases-cinematic1-tonal-playtest-sheets1-tonal-entry-review1-tonal-quickadd-source1-tonal-move-notice1-tonal-library-narrow-fit1": "sha256-pWBR5gNXxN6zdYZ28fZo/vyxV17ssKqij5WPhKni+k0=",
   "installed-dock-viewport.css?v=4": "sha256-FmQYmGTN49xjRFg0EoV46iFiqZkMnH7Y+6HgK/r+zkE=",
   "deck-stat-chips.css": "sha256-v4nQfmPC1jdFjDi1lS1aTjYzuntBANdI6Dqzr13R010=",
   "fonts/inter.css": "sha256-KzdjziY6EwqncIyTDw8sfIKcQWa4XWAXfpfvObQOGps=",
   "upgrade-thumbnails.js?v=1": "sha256-q/g3Uvhtgb4/4nPAqGoFFbTf7J6KULV308gAj5gaZFQ=",
-  "move/notice.js?v=2": "sha256-0WenEU6WlNOaDMV3VU1C0hg+wJKShXmn48XwpOnTkqI=",
+  "move/notice.js?v=3": "sha256-RrYTphky0sbfexTKJAhew9bBnYqkuTfJYAb73z9A9XQ=",
   "monitor/client-errors.js?v=1": "sha256-xCCW6i8lt6+IvNBcHEpZNLZiU2p1GRY12zfSIXUBdz8=",
   "installed-social/pages-client-messaging.mjs": "sha256-rl7EUam8KVjLocOpaPFu8H7LDcA+X41xw/aq23JeEjE=",
   "installed-social/installed-ui/group-dm-release.mjs?v=messaging2": "sha256-dyZggE30J0znHecpAbyA8e3nDQn/uQx4wyLbj26mfiU=",
@@ -202,7 +238,7 @@ const SHELL_INTEGRITY = {
   "installed-social/installed-ui/motion.css": "sha256-sPNvijiLFe8n/nsZX72LM9fnIK5IVHDrlaU1jMGrjGI=",
   "installed-social/installed-ui/emoji-data.mjs": "sha256-GEyVaXZiPZOuGtSjuWI3tEY+Cs1uZB/iGHZZ9bGM+Do=",
   "installed-social/installed-ui/emoji.mjs": "sha256-mgcaMSJVwvrfUtxXlvGTBBJlvnk3BRrhuqCnCzVV0Gg=",
-  "installed-social/installed-ui/reaction-release.mjs": "sha256-W8dGMJ9VLAB3a0/xeAFYaGtZQbPk64lvOEsnLNtxvjk=",
+  "installed-social/installed-ui/reaction-release.mjs": "sha256-soxch+F6WcHc5zf9EmyTIwIcBMNp9d9haRxq873p+Fk=",
   "installed-social/installed-ui/emoji-tools.mjs": "sha256-hUfiV4AtpHy+/gHltX2UgNvqMWONFfDsGgl8etA5V/I=",
   "installed-social/installed-ui/friends-emoji.mjs?v=emoji1": "sha256-4KCjtJ1kRbA3bOJd3DQGKSpwjmMKbHDYE19XWqYkDH0=",
   "installed-social/installed-ui/group-emoji.mjs": "sha256-Hn5D0iSA1mNgV7ps43njBGV3IeZeHbQR1YW/ag8egtM=",
@@ -212,6 +248,14 @@ const SHELL_INTEGRITY = {
   "installed-social/installed-ui/viewer-motion.mjs": "sha256-SUJlSA9g/X2n30+pOu/1KABgDc2yKqnLz7Pfq8GmFeE=",
   "installed-social/installed-ui/conversation-tools.mjs": "sha256-wM8wpaUTgo2iIPl9viMw/2kuoiTnkGcJgMvNzeX5QS8=",
   "installed-social/installed-ui/friends-conversation.mjs?v=conversation1-profile-polish1-save-draft1-photo-editor2-context-save1-privacy-rows1-presence-checked1-status-enabled1-status-polish1-header-presence1-social-live-lookup1": "sha256-yudyzZbdG5B6LW41lcM0LN1DtVdeW4Xntnk7ynrzHeI=",
+  "installed-social/installed-ui/friends-hub.mjs?v=hub1-current-presence1-live-lookup1-inbox-live1-reader-anchor1-block-privacy3": "sha256-2lY0/U4RzRss61v1LWkx+L8QSS8gyWBwVHYCodAXvF4=",
+  "installed-social/installed-ui/hub.css?v=hub1-current-presence1-inbox-live1-block-privacy1": "sha256-srfX9EdyVLlu4eB0CZmNVeanJVH9mjBeycJhCwTavF8=",
+  "installed-social/installed-ui/chat-local.mjs": "sha256-Nr6FFDU6nUIh3UKDY6d6EyxAamTv/Pa3XHB9LUCL8GQ=",
+  "installed-social/installed-ui/inbox-refresh.mjs": "sha256-XqUAmW4hozT8ZzkcOs1zaW6RnvdTezxO+1OSiCUuw4A=",
+  "installed-social/installed-ui/conversation-info.mjs": "sha256-gazw8e/7ShKiC4daWxjwA5/Cjd/22l/eLJmnazTf0DA=",
+  "installed-social/installed-ui/group-hub.mjs": "sha256-c2jgSM6LfY7GiyD/m6VADHK/zuTgMx3FVG+zMm+Jqzs=",
+  "installed-social/installed-ui/hub-tools.mjs": "sha256-5il6ucVq/8FNpUEYSDtgDDj228wtClxnCCHQ1aY7wNA=",
+  "installed-social/installed-ui/pins-release.mjs": "sha256-T3RlU2p1IblsWm4YLr46Y5ZsNDgFr2vkbgALvEc7Qfo=",
   "installed-social/installed-ui/group-conversation.mjs?v=presence-checked1": "sha256-bqVUi2ZIsS+VfGaRMjkRlzhG0WxbcdOVfdCxlGqX1gI=",
   "installed-social/installed-ui/emoji-conversation.mjs": "sha256-QcpNIFqPhC1aYcTL1MQKvxnyIlHbKCbohpotwUd8A18=",
   "installed-social/installed-ui/touch.css?v=search-fields1-original-search1": "sha256-9piVLHL8Cbxzt0bPVe/HQlNfFlvocW7AhbDE/9ZY7SM=",
@@ -228,6 +272,14 @@ const SHELL_INTEGRITY = {
 };
 var OCR='ec5-ocr-v1';
 var CARD_ART='ec5-card-art-v1', cardRequests=new Map(), cardWrites=0;
+// Keep enough exact card art for normal browsing without allowing the
+// evictable long tail to consume the headroom required for an atomic shell
+// candidate plus its last-good rollback. Launch artwork is held separately.
+const CARD_ART_MAX_ENTRIES=480, LOCAL_ART_MAX_ENTRIES=96;
+// The current 13.55 MiB shell needs room for one complete candidate while the
+// active shell remains rollback-capable. Keep a conservative measured margin
+// for Cache Storage metadata and a growing catalog.
+const SHELL_INSTALL_HEADROOM_BYTES=20*1024*1024;
 const LAUNCH_ART='ec5-launch-art-v1';
 let launchWarmup=Promise.resolve();
 function isLaunchArtwork(url) {
@@ -295,7 +347,7 @@ async function persistCardArtwork(cache, url, response) {
     await cache.put(url,response);
     if(++cardWrites%32===1){
       var entries=await cache.keys();
-      await Promise.all(entries.slice(0,Math.max(0,entries.length-900)).map(entry=>cache.delete(entry)));
+      await Promise.all(entries.slice(0,Math.max(0,entries.length-CARD_ART_MAX_ENTRIES)).map(entry=>cache.delete(entry)));
     }
   } catch(error) {}
 }
@@ -354,14 +406,128 @@ function sharedCardArtworkJob(source,request,refresh){
   }
   return job;
 }
+function controlledReleaseName(value){
+  return typeof value==="string"&&value.length<=2050&&/^ec5\.0\.release-[a-z0-9.-]+$/i.test(value);
+}
+function storedShellName(value){
+  return controlledReleaseName(value)||
+    /^ec5(?:-|\.0\.)(?:mobilepolish|chat1-|username2-)/.test(value);
+}
+function shellMetaUrl(name){
+  try{return typeof self!=="undefined"&&self?.registration?.scope?new URL(name,self.registration.scope).href:null}
+  catch{return null}
+}
+async function activeStoredShell(previous){
+  const activeUrl=shellMetaUrl("__evercraft-shell-active");
+  const handoffUrl=shellMetaUrl("__evercraft-shell-handoff");
+  if(typeof caches.open==="function"&&(activeUrl||handoffUrl)){
+    let activeMarked=null,handoffMarked=null;
+    for(const key of previous){
+      if(!controlledReleaseName(key))continue;
+      try{
+        const cache=await caches.open(key);
+        if(activeUrl&&await cache.match(activeUrl))activeMarked=key;
+        if(handoffUrl&&await cache.match(handoffUrl))handoffMarked=key;
+      }catch{}
+    }
+    if(activeMarked)return activeMarked;
+    if(handoffMarked)return handoffMarked;
+  }
+  return previous[0]||null;
+}
+async function pruneStoredShellsForInstall() {
+  // Failed or superseded releases must not accumulate until Cache Storage
+  // refuses the next atomic shell. Preserve exactly the active last-good shell
+  // before creating the candidate. The candidate itself is the only additional
+  // snapshot, so peak install storage stays bounded to two complete shells even
+  // as pinned artwork registries grow. Activation retains the outgoing shell as
+  // rollback; an extra pre-candidate snapshot has no recovery value.
+  const previous=(await caches.keys()).filter(key=>storedShellName(key)&&key!==V);
+  if(previous.length<=1)return;
+  const active=await activeStoredShell(previous);
+  // A handoff can leave a background app running the outgoing exact shell.
+  // Do not evict its files to make room for a third release. Retry on a
+  // subsequent foreground/update check once those document IDs have retired.
+  if(active){
+    const row=await (await caches.open(active)).match(shellMetaUrl("__evercraft-shell-handoff"));
+    const handoff=row&&await row.json();
+    const pinned=Array.isArray(handoff?.ids)?handoff.ids:handoff?.id?[handoff.id]:[];
+    if(pinned.length&&previous.includes(handoff.from)){
+      const windows=await self.clients.matchAll({type:"window",includeUncontrolled:true});
+      if(windows.some(client=>pinned.includes(client.id)))throw new Error("Outgoing shell still in use");
+    }
+  }
+  const remove=previous.filter(key=>key!==active);
+  await Promise.all(remove.map(key=>caches.delete(key)));
+}
+async function pruneEvictableArtworkForInstall() {
+  // This runs before the candidate cache is opened. It cannot touch the
+  // active/rollback shell or the bounded launch working set.
+  const stores=[];
+  for(const [name,limit] of [[CARD_ART,CARD_ART_MAX_ENTRIES],[ART,LOCAL_ART_MAX_ENTRIES]]){
+    try{
+      const cache=await caches.open(name);
+      const entries=await cache.keys();
+      const excess=Math.max(0,entries.length-limit);
+      await Promise.all(entries.slice(0,excess).map(entry=>cache.delete(entry)));
+      stores.push({cache,entries:entries.slice(excess)});
+    }catch{}
+  }
+  // Count bounds keep growth deterministic. When the browser exposes an
+  // actual quota measurement, keep trimming oldest evictable entries in small
+  // batches until the full candidate has measured headroom.
+  for(;;){
+    let estimate;
+    try{estimate=await self.navigator?.storage?.estimate?.()}catch{}
+    if(!Number.isFinite(estimate?.usage)||!Number.isFinite(estimate?.quota)||
+      estimate.quota-estimate.usage>=SHELL_INSTALL_HEADROOM_BYTES)break;
+    const store=stores.find(entry=>entry.entries.length);
+    if(!store)break;
+    const batch=store.entries.splice(0,32);
+    await Promise.all(batch.map(entry=>store.cache.delete(entry)));
+  }
+}
+async function fetchShellAsset(asset) {
+  const canonical=new URL(asset,self.registration.scope);
+  const integrity=SHELL_INTEGRITY[asset]||"";
+  const options={cache:"reload",integrity,redirect:"error",
+    credentials:asset==='privacy.html'?'omit':'same-origin'};
+  const request=new Request(canonical,options);
+  const read=async url=>{
+    const response=await fetch(new Request(url,options));
+    if(!response.ok||response.redirected||response.status===206)throw new Error("Incomplete shell response");
+    return response;
+  };
+  try{return {request,response:await read(canonical)}}
+  catch(error){
+    // The front door can cache previous bytes under a future query pin.
+    // The same-origin canonical path may already serve the exact release.
+    // SRI is mandatory on BOTH reads; never accept unverified retry bytes.
+    if(!integrity||!canonical.search)throw error;
+    const recovery=new URL(canonical);
+    recovery.search="";
+    return {request,response:await read(recovery)};
+  }
+}
 async function installShell() {
+  await pruneStoredShellsForInstall();
+  await pruneEvictableArtworkForInstall();
   const cache=await caches.open(V);
   try{
-    await cache.addAll(SHELL.map(asset=>new Request(asset,{
-      cache:"reload",
-      integrity:SHELL_INTEGRITY[asset]||"",
-      credentials:asset==='privacy.html'?'omit':'same-origin',
-    })));
+    // Bound concurrent decoded responses. Wait for every in-flight write to
+    // settle before discarding a failed candidate; it is never active mid-install.
+    for(let i=0;i<SHELL.length;i+=6){
+      const batch=await Promise.allSettled(SHELL.slice(i,i+6).map(async asset=>{
+        const {request,response}=await fetchShellAsset(asset);
+        await cache.put(request,response);
+      }));
+      if(batch.some(row=>row.status==="rejected"))throw new Error("Shell installation incomplete");
+    }
+    // Some storage backends acknowledge puts while retaining no entries.
+    // Never promote a partial shell, even on first launch with no older client.
+    const stored=new Set((await cache.keys()).map(request=>request.url));
+    if(SHELL.some(asset=>!stored.has(new URL(asset,self.registration.scope).href)))
+      throw new Error("Shell cache readback incomplete");
   }catch(error){
     await caches.delete(V);
     throw error;
@@ -372,12 +538,20 @@ self.addEventListener('install',event=>{
   event.waitUntil(installShell());
 });
 async function retirePreviousShells() {
-  const shellUrl=new URL("index.html",self.registration.scope);
-  const previous=(await caches.keys()).filter(key=>/^ec5(?:-|\.0\.)(?:mobilepolish|chat1-|username2-)/.test(key)&&key!==V);
-  await Promise.all(previous.map(async key=>{
-    const cache=await caches.open(key);
-    if(await cache.match(shellUrl))await caches.delete(key);
-  }));
+  let preserve;
+  try{
+    const current=await caches.open(V);
+    const row=await current.match(shellHandoffKey());
+    const handoff=row&&await row.json();
+    if(controlledReleaseName(handoff?.from))preserve=handoff.from;
+    if(typeof current?.put==="function"&&typeof self!=="undefined"&&self?.registration?.scope){
+      await current.put(new URL("__evercraft-shell-active",self.registration.scope).href,
+        new Response(JSON.stringify({version:V}),{headers:{"content-type":"application/json"}}));
+    }
+  }catch{}
+  const previous=(await caches.keys()).filter(key=>
+    storedShellName(key)&&key!==V&&key!==preserve);
+  await Promise.all(previous.map(key=>caches.delete(key)));
 }
 self.addEventListener('activate',event=>{
   event.waitUntil(retirePreviousShells().then(()=>self.clients.claim()));
@@ -387,8 +561,10 @@ function isScopedUrl(url,scope) {
 }
 function fromAppWindow(client) {
   if(client?.type!=="window")return false;
-  try{return isScopedUrl(new URL(client.url),new URL(self.registration.scope))}
-  catch{return false}
+  try{
+    const url=new URL(client.url),scope=new URL(self.registration.scope);
+    return url.origin===scope.origin&&(url.pathname===scope.pathname||url.pathname===scope.pathname+"index.html");
+  }catch{return false}
 }
 function canCachePublicResponse(response) {
   return response.ok&&response.status!==206&&!response.redirected&&
@@ -396,32 +572,38 @@ function canCachePublicResponse(response) {
 }
 const shellHandoffKey=()=>new URL("__evercraft-shell-handoff",self.registration.scope).href;
 let shellHandoffSnapshot, shellActivationPending=false;
-function controlledReleaseName(value){
-  return typeof value==="string"&&value.length<=2050&&/^ec5\.0\.release-[a-z0-9.-]+$/i.test(value);
-}
 async function shellHandoffVersion(clientId){
   if(!clientId)return V;
   if(!shellHandoffSnapshot)shellHandoffSnapshot=caches.open(V).then(cache=>cache.match(shellHandoffKey()))
     .then(row=>row?.json()).catch(()=>null);
   const entry=await shellHandoffSnapshot;
-  return entry?.id===clientId&&controlledReleaseName(entry.from)?entry.from:V;
+  const ids=Array.isArray(entry?.ids)?entry.ids:entry?.id?[entry.id]:[];
+  return ids.includes(clientId)&&controlledReleaseName(entry.from)?entry.from:V;
 }
 async function prepareShellActivation(source,port,request){
-  // Scope is checked by the message listener. Legacy/other tabs keep the
-  // worker waiting rather than being forced into a version they cannot guard.
+  // The existing initiating-page handshake remains compatible with retained
+  // single-window clients. Every extra app document must explicitly confirm
+  // its exact outgoing shell and safe state; static documents are not app tabs.
   if(!port||shellActivationPending||request.to!==V||request.from===V||!controlledReleaseName(request.from))return;
   shellActivationPending=true;
-  const oneClient=async()=>{
-    const windows=(await self.clients.matchAll({type:"window",includeUncontrolled:true})).filter(fromAppWindow);
-    return windows.length===1&&windows[0].id===source.id;
-  };
+  const appWindows=async()=>(await self.clients.matchAll({type:"window",includeUncontrolled:true})).filter(fromAppWindow);
+  const sameWindows=(before,after)=>before.length===after.length&&before.every(a=>after.some(b=>a.id===b.id));
+  const peerReady=client=>new Promise(resolve=>{
+    const channel=new MessageChannel();
+    const finish=ready=>{clearTimeout(limit);channel.port1.close();resolve(ready)};
+    const limit=setTimeout(()=>finish(false),1600);
+    channel.port1.onmessage=e=>finish(e.data?.type==="shell-update-peer-decision"&&e.data?.ready===true&&e.data?.from===request.from);
+    try{client.postMessage({type:"shell-update-peer-confirm",from:request.from,to:V},[channel.port2])}
+    catch{finish(false)}
+  });
   try{
-    if(self.registration.waiting?.state!=="installed"||!await oneClient()||!await caches.has(request.from))return;
+    const windows=await appWindows();
+    if(self.registration.waiting?.state!=="installed"||!windows.some(client=>client.id===source.id)||!await caches.has(request.from))return;
     if(!(await (await caches.open(request.from)).match("index.html"))?.ok)return;
     const cache=await caches.open(V);
     const resources=await Promise.all(SHELL.map(asset=>cache.match(asset)));
     if(resources.some(response=>!response?.ok))return;
-    const ready=await new Promise(resolve=>{
+    const initiatorReady=new Promise(resolve=>{
       const limit=setTimeout(()=>resolve(false),1800);
       port.onmessage=e=>{
         if(e.data?.type!=="shell-update-decision")return;
@@ -429,11 +611,13 @@ async function prepareShellActivation(source,port,request){
       };
       port.postMessage({type:"shell-update-confirm",version:V});
     });
-    if(!ready||!await oneClient()||self.registration.waiting?.state!=="installed")return;
-    // The window may start interacting during handoff. Keep its old verified
-    // static snapshot pinned until it can reload safely; never use new JS/CSS.
-    const handoff={id:source.id,from:request.from};
+    const ready=await Promise.all([initiatorReady,...windows.filter(client=>client.id!==source.id).map(peerReady)]);
+    if(ready.some(value=>!value)||!sameWindows(windows,await appWindows())||self.registration.waiting?.state!=="installed")return;
+    // Every outgoing document remains pinned until its normal quiet reload.
+    // A document beginning work just after confirmation can safely defer reload.
+    const handoff={ids:windows.map(client=>client.id),from:request.from};
     await cache.put(shellHandoffKey(),new Response(JSON.stringify(handoff),{headers:{"content-type":"application/json"}}));
+    if(!sameWindows(windows,await appWindows())){await cache.delete(shellHandoffKey());return;}
     shellHandoffSnapshot=Promise.resolve(handoff);
     await self.skipWaiting();
   }finally{
@@ -461,21 +645,61 @@ async function cachedLaunch(shell, networkResponse) {
   const html=(await shell.text()).replace('</body>',notice+'</body>');
   return new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
 }
+async function exactLaunchShell(response) {
+  if(!response?.ok)return null;
+  try{
+    const body=await response.clone().text();
+    return body.includes('<meta name="evercraft-shell-version" content="'+V+'">')?response:null;
+  }catch{return null}
+}
+async function pinnedLaunch(response) {
+  if(!response?.ok)return null;
+  try{
+    const digest=await crypto.subtle.digest('SHA-256',await response.clone().arrayBuffer());
+    let binary='';
+    for(const byte of new Uint8Array(digest))binary+=String.fromCharCode(byte);
+    return 'sha256-'+btoa(binary)===SHELL_INTEGRITY['index.html']?response:null;
+  }catch{return null}
+}
+async function repairLaunchShell(cache,response) {
+  if(!await pinnedLaunch(response))return false;
+  if(!await exactLaunchShell(response))return false;
+  try{
+    await Promise.all([
+      cache.put('index.html',response.clone()),
+      cache.put('./',response.clone()),
+    ]);
+    return true;
+  }catch{return false}
+}
 // A controlled launch uses the active worker's verified snapshot. The brief
 // network probe distinguishes confirmed outages from healthy or slow launches.
 async function fastLaunch(request) {
   const controller=new AbortController();
+  // Integrity pins decide which bytes may be served or repaired, never whether
+  // the live site is reachable. The probe reads the live response without the
+  // pin so a newer release (HTTP 200 with different bytes) still counts as
+  // available; pinnedLaunch only admits bytes matching this worker's pin.
   const network=fetch(request,{cache:"no-cache",signal:controller.signal}).catch(()=>null);
   const timedOut=Symbol("cached shell is ready");
   let timer;
   const quick=new Promise(resolve=>{timer=setTimeout(()=>resolve(timedOut),100)});
   try{
-    let shell;
-    try{shell=await (await caches.open(V)).match("index.html")}catch{}
+    let cache,shell;
+    try{cache=await caches.open(V);shell=await cache.match("index.html")}catch{}
     if(!shell)return (await network)||Response.error();
+    const exact=await exactLaunchShell(shell);
+    if(!exact){
+      const live=await network;
+      if(live&&cache&&await repairLaunchShell(cache,live))return live;
+      // The live site answered successfully; the saved copy is shown only
+      // because it belongs to this worker, not because the site is down.
+      if(live?.ok)return shell;
+      return cachedLaunch(shell,live);
+    }
     const first=await Promise.race([network,quick]);
-    if(first===timedOut||first?.ok){controller.abort();return shell}
-    return cachedLaunch(shell,first);
+    if(first===timedOut||first?.ok){controller.abort();return exact}
+    return cachedLaunch(exact,first);
   }finally{clearTimeout(timer)}
 }
 self.addEventListener('fetch', function (event) {
@@ -589,10 +813,10 @@ self.addEventListener('fetch', function (event) {
   var ocrAsset=/\/vendor\/tesseract\/(?:[a-z.-]+\.js|eng\.traineddata\.gz)$/.test(url.pathname);
   const recommendationAsset=/\/upgrade-catalog-[0-5]\.bin$/.test(url.pathname);
   const scopedStatic = url.pathname.slice(new URL(self.registration.scope).pathname.length)+url.search;
-  // Keep Explore and restored New Releases artwork in this versioned shell
+  // Keep Explore and New Releases artwork in this versioned shell
   // rather than accepting the former swapped assets from a warm art cache.
   // The 888 rendition remains an offline precache; larger ones are lazy.
-  if (/^img\/primary-3x2\/(?:voyager|uncharted-seas)-(888|1290|1674)\.webp$/.test(scopedStatic)) {
+  if (/^img\/primary-3x2\/(?:voyager|uncharted-seas|ancient-multiverse-gateway)-(888|1290|1674)\.webp$/.test(scopedStatic)) {
     const result = caches.open(V).then(async cache => {
       const hit = await cache.match(request);
       if (hit) return {response: hit};
@@ -608,6 +832,7 @@ self.addEventListener('fetch', function (event) {
   const normalAsset=pinnedModule||ocrAsset||recommendationAsset||/\.(js|css|woff2|svg|png|webp|gif|json)$/.test(url.pathname);
   // Artwork policies and the bundled catalog must stay in the client’s exact shell.
   const pinnedCommanderArtwork=/^data\/commander-artwork(?:-rights)?\.json(?:\?|$)/.test(scopedStatic);
+  const pinnedCommanderPolicy=/^commander-policy\/v1\/[^/]+\.mjs$/.test(scopedStatic)||scopedStatic.startsWith("evercraft-engine.js?v=");
   const executable=pinnedCommanderArtwork||request.destination==="script"||request.destination==="style"||request.destination==="font"||/\.(?:m?js|css|woff2)$/.test(url.pathname);
   if(!normalAsset&&!executable)return;
   const result=(async()=>{
@@ -620,8 +845,8 @@ self.addEventListener('fetch', function (event) {
     const cache=await caches.open(ocrAsset ? OCR : localArt && !SHELL.includes(url.pathname.slice(scope.pathname.length)) ? ART : V);
     var hit = localArt&&await launchArtworkHit(request)||await cache.match(request);
     if (hit) return {response: hit};
-    if(pinnedCommanderArtwork&&!SHELL_INTEGRITY[scopedStatic])return {response:Response.error()};
-    var response = await fetch(request,pinnedCommanderArtwork?{integrity:SHELL_INTEGRITY[scopedStatic]}:undefined);
+    if((pinnedCommanderArtwork||pinnedCommanderPolicy)&&!SHELL_INTEGRITY[scopedStatic])return {response:Response.error()};
+    var response = await fetch(request,pinnedCommanderArtwork||pinnedCommanderPolicy?{integrity:SHELL_INTEGRITY[scopedStatic]}:undefined);
     var persist = canCachePublicResponse(response) ? cache.put(request,response.clone()) : undefined;
     return {response: response, persist: persist};
   })();

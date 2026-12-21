@@ -85,7 +85,10 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
     await page.locator('#capnav a[href="'+listHref+'"]').evaluate(link=>link.click());
     await expectHash(listHref);assert.equal(await top(),listOffset);
     assert.equal(await historySize(),initial+1,"workspace views are not extra browser entries");
-    await page.locator('[data-a="adder"]').first().evaluate(button=>button.click());
+    // The unified Decklist search release moved Advanced Search into options.
+    // Exercise the actual current overlay path without reintroducing an old button.
+    await page.getByRole("button",{name:"Decklist options",exact:true}).evaluate(button=>button.click());
+    await page.getByRole("button",{name:"Advanced Search",exact:true}).evaluate(button=>button.click());
     await page.locator(".adder").waitFor();
     await nativeBack();
     await page.locator(".adder").waitFor({state:"detached"});

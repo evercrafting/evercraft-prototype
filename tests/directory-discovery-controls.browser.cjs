@@ -32,14 +32,15 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         };
         await page.evaluate(()=>{location.hash="/home"});
         await page.locator('a[href="#/cards"]').first().tap();
-        for(const selector of [".directory-discovery-modes",".directory-tabs",
-          ".directory-discovery-modes a:not([aria-current])",
+        await page.locator('.discovery-destination[data-v="upcoming"]').tap();
+        await page.waitForFunction(()=>document.querySelector(".directory-page")?.scrollTop===0);
+        for(const selector of [".directory-tabs",
           ".directory-tabs [aria-selected=false]"]){
           await noPaint(selector);
         }
-        for(const selector of [".directory-tabs [aria-selected=true]",".directory-discovery-modes [aria-current=page]"]){
+        for(const selector of [".directory-tabs [aria-selected=true]"]){
           const actual=await read(selector);
-          assert.equal(actual.background,selected.background,selector);
+          assert.equal(actual.background,"rgba(0, 0, 0, 0)",selector);assert.notEqual(actual.shadow,"none","selected state has an underline");
           assert(actual.height>=44,selector);
         }
         const railSurface=selector=>page.locator(selector).evaluate(el=>{
@@ -47,7 +48,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
           const picked=getComputedStyle(el.querySelector('[aria-selected="true"],[aria-pressed="true"]'));
           return [css.borderTopColor,css.borderTopWidth,css.borderRadius,css.padding,css.gap,
             button.fontFamily,button.fontSize,button.fontWeight,button.lineHeight,button.padding,button.borderRadius,
-            picked.backgroundColor,el.getBoundingClientRect().height];
+            picked.backgroundColor,picked.boxShadow,el.getBoundingClientRect().height];
         });
         const cardRail=await railSurface(".directory-tabs");
         const banner=page.locator(".directory-masthead");
@@ -86,25 +87,28 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         await page.locator(".directory-filter-form").waitFor({state:"hidden"});
         if(process.env.EVERCRAFT_QA_SCREENSHOTS) await page.screenshot({path:"/tmp/ec-discovery-cards-"+engine.name()+"-"+width+".png"});
         await page.getByRole("link",{name:"Commanders",exact:true}).tap();
+        await page.getByRole("heading",{name:"Explore by strategy"}).waitFor();
+        assert.equal(await page.locator(".commander-tabs").count(),0,"commander landing does not have category tabs");
+        await page.locator("[data-commander-tab=all]").click();
         await page.locator(".commander-tabs").waitFor({state:"visible"});
-        const modes=await page.locator(".directory-discovery-modes").evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" "));
-        assert.equal(modes.length,2,"two discovery mode columns");
+        assert.equal(await page.locator(".discovery-route-nav a").count(),1,"separate destination navigation");
         await noPaint(".commander-tabs");
         await noPaint(".commander-tabs [aria-pressed=false]");
-        assert.equal((await read(".commander-tabs [aria-pressed=true]")).background,selected.background);
-        assert.deepEqual(await railSurface(".commander-tabs"),cardRail,"both secondary rails share spacing, type, state and height");
+        assert.equal((await read(".commander-tabs [aria-pressed=true]")).background,"rgba(0, 0, 0, 0)");assert.notEqual((await read(".commander-tabs [aria-pressed=true]")).shadow,"none");
+        const commanderRail=await railSurface(".commander-tabs");assert.equal(commanderRail[3],cardRail[3],"shared rail padding");assert.equal(commanderRail[4],cardRail[4],"shared rail gap");
         const commanderBanner=await banner.boundingBox();
         const commanderHero=await artwork.elementHandle();
         await commanderHero.evaluate(img=>img.decode());
-        for(const label of ["For You","New","All","New","For You"]){
+        const commanderSrc=await commanderHero.evaluate(img=>img.currentSrc);assert.match(commanderSrc,/uncharted-seas-/);
+        for(const label of ["Build-around","New","All","New","Build-around"]){
           const tab=page.getByRole("button",{name:label,exact:true});
           await tab.tap();
           assert.equal(await tab.getAttribute("aria-pressed"),"true");
-          assert.deepEqual(await railSurface(".commander-tabs"),cardRail);
+          assert.deepEqual(await railSurface(".commander-tabs"),commanderRail);
           assert.deepEqual(await banner.boundingBox(),commanderBanner);
-          assert(await commanderHero.evaluate((img,src)=>img.isConnected&&img.complete&&img.naturalWidth>0&&img.currentSrc===src,currentSrc));
+          assert(await commanderHero.evaluate((img,src)=>img.isConnected&&img.complete&&img.naturalWidth>0&&img.currentSrc===src,commanderSrc));
         }
-        assert((await read(".commander-toolbar .directory-layout")).right<=width+1,"commander layout within toolbar");
+        assert((await read(".archive-result-heading .directory-layout")).right<=width+1,"commander layout within toolbar");
         if(process.env.EVERCRAFT_QA_SCREENSHOTS) await page.screenshot({path:"/tmp/ec-discovery-commanders-"+engine.name()+"-"+width+".png"});
       }finally{await context.close()}
     }

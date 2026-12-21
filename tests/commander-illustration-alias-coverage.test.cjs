@@ -36,14 +36,15 @@ test("the release catalog matches the pinned rights atoms without treating basel
   assert.equal(Object.keys(catalog.printings).length,catalog.coverage.approvedExact+catalog.coverage.approvedIdentical);
   assert(catalog.coverage.approvedExact>6);
   for(const row of registry.reviewedAssets){
-    const key=row.oracleId+":front:"+row.illustrationId;
+    const key=row.oracleId+":front:"+row.illustrationId+(row.exactTreatment?":print:"+row.sourcePrintId:"");
     assert.equal(catalog.printings[row.sourcePrintId],key);
     assert.equal(catalog.assets[key].artist,row.artist);
     assert.equal(catalog.assets[key].sha256,row.sha256);
     if(row.scope!=="documented-first-party-cover")continue;
     const set=row.printing.split("/")[0];
-    assert.equal(registry.firstPartyBatches[set].publisherEvidenceUrl,row.publisherEvidenceUrl);
-    assert.equal(registry.firstPartyBatches[set].basis,"wizards-fan-content-policy");
+    const batch=registry.firstPartyBatches[set];
+    assert((batch.publisherEvidenceUrls||[batch.publisherEvidenceUrl]).includes(row.publisherEvidenceUrl));
+    assert.equal(batch.basis,"wizards-fan-content-policy");
     assert.equal(row.copyright,"© Wizards of the Coast LLC");
   }
   for(const row of registry.heldExamples)assert(!catalog.printings[row.printingId]);
@@ -65,7 +66,9 @@ for(const [slug,oid,base,artist,illustration,variants] of reprints){
     assert.match(result.source,new RegExp(base));
     assert(!result.source.includes(id));
     assert.equal(result.artist,artist);
-    assert.match(runtime.commanderCoverCaption(result,deck),/© Wizards of the Coast LLC/);
+    const caption=runtime.commanderCoverCaption(result,deck);
+    assert.match(caption,new RegExp(">Art by "+artist.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"</span>"));
+    assert.match(caption,new RegExp('data-full-attribution="Art by '+artist.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+' · © Wizards of the Coast LLC"'));
     assert.equal(runtime.exactDeckCardPreview(card,print).source,artUrl(id,"normal"));
     assert.equal(print.finish,"foil");
     assert.equal(JSON.stringify(deck),snapshot,"saved cover and selected printing are unchanged");
@@ -88,8 +91,7 @@ test("different same-Oracle art, licensed crossover artwork, and missing print I
     ["giada-font-of-hope","89e2d714-2070-434a-9a81-276e72594e06"],
     ["skithiryx-the-blight-dragon","c47d09a5-a6d2-4bc2-bf65-b32e3c897c49"],
     ["ghoulcaller-gisa","779e3944-4342-4151-9963-87e8d41fd2ff"],
-    ["adeline-resplendent-cathar","0b9579d8-bc8f-4d74-bfc1-dcdd42568f79"],
-    ["adeline-resplendent-cathar","9c5743e9-7fae-483a-b591-496afdd905f2"]
+    ["adeline-resplendent-cathar","0b9579d8-bc8f-4d74-bfc1-dcdd42568f79"]
   ]){
     const card=cards.get(slug);
     const deck={cmd:[slug],pr:{[slug]:{id,art:artUrl(id)}}};
@@ -97,6 +99,21 @@ test("different same-Oracle art, licensed crossover artwork, and missing print I
     assert.match(runtime.commanderCoverCaption(null,deck),/Matching commander artwork (unavailable|has not been approved)/);
     assert.equal(runtime.reviewedCommanderIllustration(card,{art:artUrl(card.sid)}),null);
   }
+});
+
+test("verified Double Feature Adeline uses its exact monochrome artwork, never the ordinary-color alias",()=>{
+  const slug="adeline-resplendent-cathar";
+  const id="9c5743e9-7fae-483a-b591-496afdd905f2";
+  const card=cards.get(slug);
+  const deck={cmd:[slug],pr:{[slug]:{id,art:artUrl(id)}}};
+  const result=runtime.deckCommanderCoverPresentation(deck);
+  assert.equal(result?.sourcePrintId,id);
+  assert.equal(result?.illustrationId,"a9cc5386-b22a-419f-8f60-79d8c3cda965");
+  assert.equal(result?.sha256,"c246249d23d08ed15a97287115a4eceb8668da024b1148044317c1921b9f96be");
+  assert.equal(result?.artist,"Bryan Sola");
+  assert.notEqual(result?.sourcePrintId,card.sid);
+  assert.match(runtime.commanderCoverCaption(result,deck),/Art by Bryan Sola/);
+  assert.equal(runtime.reviewedCommanderIllustration(card,{art:artUrl(id)}),null);
 });
 
 test("a localized catalog base does not suppress a separately selected reviewed English printing",()=>{
@@ -145,4 +162,25 @@ test("full-card fallback requires an exact selected print and never trusts a sup
   d.pr[slug].oracle_id="wrong";assert.equal(runtime.exactCommanderFullCard(d,"tile"),null);
   d.pr[slug]={normal:artUrl(root,"normal")};assert.equal(runtime.exactCommanderFullCard(d,"tile"),null);
   delete d.pr[slug];assert.equal(runtime.exactCommanderFullCard(d,"tile").source,artUrl(root,"normal"));
+});
+
+test("corrected first-place foil selections use their own exact treatment and keep exact complete-card fallback",()=>{
+  assert.equal(registry.visualRejectedBindings.length,30);
+  for(const row of registry.visualRejectedBindings){
+    const source=registry.reviewedAssets.find(r=>r.sourcePrintId===row.sourcePrintId);
+    const slug=source.commanderSlug;
+    const card={s:slug,sid:source.sourcePrintId,oid:source.oracleId,set:"dft",lang:"en"};
+    cards.set(slug,card);
+    const print={id:row.printingId,set:"dft",lang:"en",finish:"foil",
+      illustration_id:source.illustrationId,normal:artUrl(row.sourcePrintId,"normal")};
+    const deck={cmd:[slug],pr:{[slug]:print}};
+    assert.equal(runtime.deckCommanderCoverPresentation(deck).source,row.selectedArtUrl,row.printing);
+    for(const surface of ["tile","overview","decklist","recent","discovery"]){
+      assert.equal(runtime.exactCommanderFullCard(deck,surface).source,
+        artUrl(row.printingId,["recent","discovery"].includes(surface)?"small":"normal"),row.printing);
+    }
+    assert.equal(runtime.exactDeckCardPreview(card,print).source,artUrl(row.printingId,"normal"));
+    assert.equal(runtime.reviewedCommanderIllustration(card,{id:row.sourcePrintId,set:"dft"}).source,source.sourceUrl);
+    assert.equal(print.finish,"foil");
+  }
 });
