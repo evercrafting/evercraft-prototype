@@ -1,23 +1,62 @@
 const assert = require("node:assert/strict");
 const path = require("node:path");
-const { chromium, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
+const pw = require(process.env.EVERCRAFT_PLAYWRIGHT || "playwright");
+const { devices } = pw;
+const browserName = process.env.EVERCRAFT_BROWSER || "chromium";
 const fixtures = require("./fixtures/mechanic-tokens.json");
 
 async function main() {
   const base = process.env.EVERCRAFT_TEST_URL || "http://127.0.0.1:8174/";
   const origin = new URL(base).origin;
-  const browser = await chromium.launch({ executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox"] });
+  const browser = browserName === "webkit"
+    ? await pw.webkit.launch()
+    : await pw.chromium.launch({ executablePath: process.env.EVERCRAFT_QA_CHROMIUM, args: ["--no-sandbox"] });
   try {
     const context = await browser.newContext({ ...devices["iPhone 13"], viewport: { width: 390, height: 844 },
       serviceWorkers: "block", reducedMotion: "reduce" });
     const names = ["Ellivere of the Wild Court", "Chrome Host Seedshark", "Awakening Zone"];
     const [role, incubator, spawn] = names.map(name => fixtures[name].tokens[0]);
-    const catalog = new Map(names.flatMap(name => {
-      const { id, tokens } = fixtures[name];
-      return [[id, { id: "producer-" + id, oracle_id: id, name,
-        all_parts: name === "Awakening Zone" ? [] : tokens.map(token => ({ ...token, component: "token" })) }],
-        ...tokens.map(token => [token.id, token])];
-    }));
+    const mapToken = {
+      id: "91613970-c25c-4959-b5b0-b6e2a7657634",
+      name: "Map",
+      type_line: "Token Artifact — Map",
+      oracle_text: "{1}, {T}, Sacrifice this artifact: Target creature you control explores. Activate only as a sorcery. (Reveal the top card of your library.)",
+      colors: [],
+      image_uris: {
+        small: "https://cards.scryfall.io/small/front/9/1/91613970-c25c-4959-b5b0-b6e2a7657634.jpg",
+        normal: "https://cards.scryfall.io/normal/front/9/1/91613970-c25c-4959-b5b0-b6e2a7657634.jpg"
+      },
+      scryfall_uri: "https://scryfall.com/card/tfrc/16/map"
+    };
+    const miteToken = {
+      id: "e5679b6f-4d28-4d04-a81c-b0d9c8e1f001",
+      name: "Phyrexian Mite",
+      type_line: "Token Artifact Creature — Phyrexian Mite",
+      power: "1", toughness: "1", colors: [],
+      oracle_text: "Toxic 1\nThis creature can't block.",
+      image_uris: {
+        small: "https://cards.scryfall.io/small/front/e/5/e5679b6f-4d28-4d04-a81c-b0d9c8e1f001.jpg",
+        normal: "https://cards.scryfall.io/normal/front/e/5/e5679b6f-4d28-4d04-a81c-b0d9c8e1f001.jpg"
+      },
+      scryfall_uri: "https://scryfall.com/card/tone/15/phyrexian-mite"
+    };
+    const extraProducers = [
+      { name: "Get Lost", id: "get-lost-oid", oracle: "Destroy target creature, enchantment, or planeswalker. Its controller creates two Map tokens.", tokens: [mapToken] },
+      { name: "Sentinel of the Nameless City", id: "sentinel-oid", oracle: "Vigilance\nWhenever Sentinel of the Nameless City enters or attacks, create a Map token.", tokens: [] },
+      { name: "Skrelv's Hive", id: "hive-oid", oracle: "At the beginning of your upkeep, you lose 1 life and create a 1/1 colorless Phyrexian Mite artifact creature token with toxic 1 and \"This creature can't block.\"", tokens: [miteToken] }
+    ];
+    const catalog = new Map([
+      ...names.flatMap(name => {
+        const { id, tokens } = fixtures[name];
+        return [[id, { id: "producer-" + id, oracle_id: id, name,
+          all_parts: name === "Awakening Zone" ? [] : tokens.map(token => ({ ...token, component: "token" })) }],
+          ...tokens.map(token => [token.id, token])];
+      }),
+      ...extraProducers.flatMap(({ name, id, tokens }) => [
+        [id, { id: "producer-" + id, oracle_id: id, name, all_parts: tokens.map(token => ({ ...token, component: "token" })) }],
+        ...tokens.map(token => [token.id, token])
+      ])
+    ]);
     await context.route("**/*", route => {
       const url = new URL(route.request().url());
       if (url.origin === origin) return route.continue();
@@ -55,7 +94,7 @@ async function main() {
         state.decks.gandalf.cards[slug] = 1;
       }
       localStorage.setItem("ec5", JSON.stringify(state));
-    }, names.map(name => ({ name, ...fixtures[name] })));
+    }, [...names.map(name => ({ name, ...fixtures[name] })), ...extraProducers]);
     await page.reload();
     const virtuous = page.locator('#sec-Tokens [data-token-name="Virtuous"]');
     const seedshark = page.locator('#sec-Tokens [data-token-name="Incubator // Phyrexian"]');
@@ -80,9 +119,23 @@ async function main() {
     assert.equal(await eldrazi.count(), 1);
     await eldrazi.getByRole("button",{name:"Enlarge Eldrazi Spawn token"}).tap();
     await page.locator(".lb img").first().waitFor();
+    const mapTile = page.locator('#sec-Tokens [data-token-name="Map"]');
+    const miteTile = page.locator('#sec-Tokens [data-token-name="Phyrexian Mite"]');
+    await mapTile.scrollIntoViewIfNeeded();
+    await mapTile.locator("img").waitFor();
+    await miteTile.scrollIntoViewIfNeeded();
+    await miteTile.locator("img").waitFor();
+    assert.equal(await mapTile.count(), 1, "Map token must never duplicate across all_parts + Oracle fallback");
+    assert.equal(await miteTile.count(), 1, "Phyrexian Mite token must never duplicate across all_parts + Oracle fallback");
+    for (const tile of [virtuous, seedshark, eldrazi, mapTile, miteTile]) assert.equal(await tile.locator(".tk-ph").count(), 0, "Resolved token must never render a blank placeholder box");
+    for (const tile of [mapTile, miteTile]) {
+      const loaded = await tile.locator("img").evaluate(img => img.complete && img.naturalWidth > 0);
+      assert.equal(loaded, true);
+    }
     assert.deepEqual(errors, []);
-    console.log("390 px browser: exact Role/Incubator face art and switching, plus Eldrazi Spawn catalog recovery and same-print image fallback.");
+    console.log("390 px " + browserName + ": exact Role/Incubator face art, Eldrazi Spawn recovery, and zero duplicate/blank Map or Phyrexian Mite tokens.");
 
+    if (browserName !== "chromium") return;
     const installed = await browser.newContext();
     const shell = await installed.newPage();
     await shell.goto(base + "#/home");
