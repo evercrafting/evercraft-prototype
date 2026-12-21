@@ -1,0 +1,95 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createCommunityDeckClient} from '../installed-social/community-decks-client.mjs';
+const A='00000000-0000-4000-8000-000000000001',B='00000000-0000-4000-8000-000000000002',D='00000000-0000-4000-8000-000000000003',P='00000000-0000-4000-8000-000000000004',R='00000000-0000-4000-8000-000000000005';
+const REV='a'.repeat(64),at='2026-12-20T12:00:00Z';
+const line={printingId:B,oracleId:A,quantity:1,finish:'foil'};
+const published={id:P,revision:1,format:'commander',creator:{id:A,name:'Test author',email:'private@invalid.test'},title:'Synthetic deck',description:'Public',commanders:[line],colorIdentity:['W'],analysis:null,updatedAt:at,publishedAt:at,counts:{likes:0,comments:0},viewer:{liked:false,saved:true},cards:[{...line,quantity:99}],privateNotes:'never display'};
+const state={revision:REV,version:0,active:false,publicationId:null};
+function make({enabled=true,guest=false,handler}={}){
+ let context=guest?{state:'guest',subject:null,generation:0}:{state:'member',subject:A,generation:1};
+ let active={access:'a'.repeat(43),device:'b'.repeat(43)},calls=[],renewals=0;
+ const client=createCommunityDeckClient({enabled,brokerURL:'https://api.invalid/',appOrigin:'https://app.invalid',currentContext:()=>context,
+   verifiedSession:async()=>{renewals++;return active;},sameSession:x=>x===active,newId:()=>R,
+   transport:async(url,options)=>{const body=JSON.parse(options.body);calls.push({url:String(url),options,body});const out=handler?await handler(body,options):{data:body.action.endsWith('.feed')?{items:[published],next:null}:body.action.endsWith('.detail')?published:body.action.endsWith('.ownerState')?state:{publicationId:P,version:1}};return out instanceof Response?out:Response.json(out);}
+ });
+ return {client,calls,renewals:()=>renewals,setContext:x=>{context=x;},revoke:()=>{active={access:'c'.repeat(43),device:'d'.repeat(43)};}};
+}
+test('default-off client makes no request or session call',async()=>{
+ const m=make({enabled:false});await assert.rejects(m.client.feed(),{status:503});assert.equal(m.calls.length,0);assert.equal(m.renewals(),0);
+});
+test('only admitted HTTPS service origin, no same-origin or path',()=>{
+ for(const brokerURL of ['http://api.invalid/','https://app.invalid/','https://api.invalid/path']){
+   assert.throws(()=>createCommunityDeckClient({brokerURL,appOrigin:'https://app.invalid'}),TypeError);
+ }
+});
+test('genuine guest feed is credentialless, projects away private and member fields',async()=>{
+ const m=make({guest:true});const out=await m.client.feed({colors:['W'],sort:'newest'});assert.equal(out.items[0].title,'Synthetic deck');
+ assert.equal(out.items[0].viewer,undefined);assert.equal(out.items[0].cards,undefined);assert.equal(out.items[0].creator.email,undefined);assert.equal(out.items[0].privateNotes,undefined);
+ const {url,options,body}=m.calls[0];assert.equal(url,'https://api.invalid/account/community/decks');assert.equal(options.credentials,'omit');assert.equal(options.cache,'no-store');assert.equal(options.redirect,'error');assert.equal(options.headers.Authorization,undefined);assert.equal(m.renewals(),0);assert.equal(body.action,'communityDecks.feed');
+});
+test('guest cannot send mutations or owner state and unknown account never falls back',async()=>{
+ const m=make({guest:true});await assert.rejects(m.client.preparePublication(D),{status:401});await assert.rejects(m.client.react({publicationId:P,kind:'like',enabled:true}),{status:401});m.setContext({state:'unknown',subject:null,generation:1});await assert.rejects(m.client.feed(),{status:401});assert.equal(m.calls.length,0);
+});
+test('member uses shared verified-device headers without identity/body credential leakage',async()=>{
+ const m=make();const x=await m.client.detail(P);assert.equal(x.viewer.saved,true);assert.equal(x.cards[0].quantity,99);assert.equal(x.privateNotes,undefined);
+ const {options,body}=m.calls[0];assert.match(options.headers.Authorization,/^Bearer a{43}$/);assert.equal(options.headers['X-EverCraft-Device'],'b'.repeat(43));
+ assert.deepEqual(body,{action:'communityDecks.detail',publicationId:P});assert.equal(m.renewals(),1);
+});
+test('reject invalid caller identity, filters and action parameter injection before any transport',async()=>{
+ const m=make();for(const params of [{ownerId:A},{colors:['W','W']},{cursor:'not-uuid'},{action:'communityDecks.publish'}])await assert.rejects(m.client.feed(params),{status:400});
+ await assert.rejects(m.client.react({publicationId:P,kind:'comment-like',enabled:true}),{status:400});assert.equal(m.calls.length,0);
+});
+test('member response on previous generation is discarded before response consumption',async()=>{
+ let resolve;const m=make({handler:()=>new Promise(r=>resolve=r)});const pending=m.client.feed();await Promise.resolve();assert.equal(m.calls.length,1);m.setContext({state:'member',subject:B,generation:2});resolve({data:{items:[published],next:null}});await assert.rejects(pending,{status:401});
+});
+test('guest response is discarded even if sign in then sign out returns to guest',async()=>{
+ let resolve;const m=make({guest:true,handler:()=>new Promise(r=>resolve=r)});const pending=m.client.feed();m.setContext({state:'member',subject:A,generation:1});m.setContext({state:'guest',subject:null,generation:2});resolve({data:{items:[published],next:null}});await assert.rejects(pending,{status:401});
+});
+test('same account with revoked or replaced device cannot receive prior result',async()=>{
+ let resolve;const m=make({handler:()=>new Promise(r=>resolve=r)});const pending=m.client.detail(P);await Promise.resolve();m.revoke();resolve({data:published});await assert.rejects(pending,{status:401});
+});
+test('explicit selected revision consent only; receipt validates exact version and opaque ID',async()=>{
+ const m=make();const selection=await m.client.preparePublication(D);assert.deepEqual(selection,{deckId:D,...state});assert.equal(m.calls.length,1);
+ await assert.rejects(m.client.confirmPublication(selection,{confirmed:false}),{status:400});await assert.rejects(m.client.confirmPublication({...selection},{confirmed:true}),{status:400});assert.equal(m.calls.length,1);
+ const output=await m.client.confirmPublication(selection,{confirmed:true,description:'Public description'});
+ assert.deepEqual(output,{publicationId:P,version:1});assert.deepEqual(m.calls[1].body,{action:'communityDecks.publish',deckId:D,confirmedRevision:REV,expectedVersion:0,requestId:R,visibility:'public',description:'Public description'});
+ await assert.rejects(m.client.confirmPublication(selection,{confirmed:true}),{status:400});assert.equal(m.calls.length,2);
+});
+test('ambiguous network failure cannot silently retry or change immutable consent',async()=>{
+ let count=0;const m=make({handler:body=>{if(body.action.endsWith('ownerState'))return {data:state};if(++count===1)throw Error('network');return {data:{publicationId:P,version:1}};}});
+ const h=await m.client.preparePublication(D);
+ await assert.rejects(m.client.confirmPublication(h,{confirmed:true,description:'First'}));assert.equal(count,1);
+ await assert.rejects(m.client.confirmPublication(h,{confirmed:true,description:'Different'}),{status:409});assert.equal(count,1);
+ await m.client.confirmPublication(h,{confirmed:true,description:'First'});assert.deepEqual(m.calls[1].body,m.calls[2].body);
+});
+test('stale confirmation requires new selected revision; account switch invalidates prior handle',async()=>{
+ const m=make({handler:body=>body.action.endsWith('ownerState')?{data:state}:Response.json({error:'stale_or_unsupported'},{status:409})});
+ const h=await m.client.preparePublication(D);await assert.rejects(m.client.confirmPublication(h,{confirmed:true}),{status:409,code:'stale_or_unsupported'});
+ await assert.rejects(m.client.confirmPublication(h,{confirmed:true}),{status:400});const h2=await m.client.preparePublication(D);
+ m.setContext({state:'member',subject:B,generation:2});await assert.rejects(m.client.confirmPublication(h2,{confirmed:true}),{status:401});assert.equal(m.calls.length,3);
+});
+test('withdraw requires an active owner-selected handle and exact version receipt',async()=>{
+ const m=make({handler:body=>body.action.endsWith('ownerState')?{data:{revision:REV,version:3,active:true,publicationId:P}}:{data:{publicationId:P,version:4}}});
+ const h=await m.client.preparePublication(D);await assert.rejects(m.client.confirmWithdrawal(h,{confirmed:false}),{status:400});
+ assert.deepEqual(await m.client.confirmWithdrawal(h,{confirmed:true}),{publicationId:P,version:4});
+ assert.deepEqual(m.calls[1].body,{action:'communityDecks.withdraw',publicationId:P,expectedVersion:3,requestId:R});
+});
+test('wrong identity or confirmation response fails closed, and backend error text is not leaked',async()=>{
+ const m=make({handler:()=>({data:{...published,id:B}})});await assert.rejects(m.client.detail(P),{status:502});
+ const n=make({handler:()=>Response.json({error:'internal private diagnostics'},{status:503})});await assert.rejects(n.client.feed(),{status:503,code:'unavailable'});
+});
+test('response read is bounded and malformed JSON is rejected',async()=>{
+ const m=make({handler:()=>new Response('x'.repeat(2*1024*1024+1),{status:200})});await assert.rejects(m.client.feed(),{status:502});
+ const n=make({handler:()=>new Response('{bad',{status:200})});await assert.rejects(n.client.feed(),{status:502});
+});
+test('discussion, reaction and report commands stay scoped to selected public ID',async()=>{
+ const m=make({handler:body=>body.action.endsWith('.comments')?{data:{items:[{id:R,parentId:null,creator:{id:A,name:'Creator'},text:'Comment',createdAt:at,deckRevision:1,isCreator:true}],next:null}}:body.action.endsWith('.react')?{data:{enabled:body.enabled}}:body.action.endsWith('.report')?{data:{reportId:R}}:{data:{commentId:R}}});
+ assert.equal((await m.client.comments(P)).items[0].text,'Comment');
+ assert.deepEqual(await m.client.comment({publicationId:P,requestId:R,text:'Example'}),{commentId:R});
+ assert.deepEqual(await m.client.editComment({publicationId:P,requestId:R,commentId:R,text:'Edit'}),{commentId:R});
+ assert.deepEqual(await m.client.deleteComment({publicationId:P,requestId:R,commentId:R}),{commentId:R});
+ assert.deepEqual(await m.client.react({publicationId:P,kind:'like',enabled:true}),{enabled:true});
+ assert.deepEqual(await m.client.report({publicationId:P,reason:'spam',requestId:R}),{reportId:R});
+ assert.ok(m.calls.every(c=>c.body.publicationId===P));
+});

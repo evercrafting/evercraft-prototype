@@ -3567,3 +3567,7 @@ The ordinary single-box Forge route now accepts a complete, uniquely catalog-res
 Local 63 focused logic/shell/integrity/security checks PASS; exact dual-engine browser proof and protected release pending.
 
 Reconciled protected #780 art and #782 quick-add tonal source main f167c6bbe78c5e348445156bd905656a0636a4c9. Shared styles and decklist test exact; only owned app/rules/tests and regenerated shell pins differ. Owner performs physical-device testing after engineering digital and ordinary live verification.
+
+## Community Decks — dark client contract (draft)
+
+Continuation of owner-approved Commander Discovery community publication. Added a standalone default-off client transport using only existing verified device-session and explicit guest/member generation ports. Bounded response, public projection, stale-account/device and selected-revision confirmation fences, immutable publication/withdrawal request receipts, comments/replies, likes/saves and reporting; no new credential storage, fake feed or automatic public exposure. Local 16/16 contract and syntax checks PASS with synthetic responses only. No shell import, visible activation, release, or production change. Continue after the protected account service is admitted; attach existing account lifecycle ports and scoped UI, then prove normal guest/member publication, withdrawal, discussion and browser/device behavior. The separate standalone Discovery release stays independent.
