@@ -10,19 +10,19 @@ assert(start>=0&&end>start);
 const candidate="ec5.0.release-candidate";
 const scope="https://example.test/evercraft/";
 
-function fixture(keys,{active=new Set(),handoff=new Set()}={}){
+function fixture(keys,{active=new Set(),handoff=new Set(),pinnedIds=[],liveIds=[]}={}){
   const removed=[];
   const context=runInNewContext(source.slice(start,end)+
     ";({controlledReleaseName,storedShellName,activeStoredShell,pruneStoredShellsForInstall})",{
       V:candidate,
       URL,
-      self:{registration:{scope}},
+      self:{registration:{scope},clients:{matchAll:async()=>liveIds.map(id=>({id}))}},
       caches:{
         keys:async()=>keys,
         open:async key=>({
           match:async url=>{
             if(url===scope+"__evercraft-shell-active"&&active.has(key))return {json:async()=>({version:key})};
-            if(url===scope+"__evercraft-shell-handoff"&&handoff.has(key))return {json:async()=>({from:"ec5.0.release-prior"})};
+            if(url===scope+"__evercraft-shell-handoff"&&handoff.has(key))return {json:async()=>({from:"ec5.0.release-prior",ids:pinnedIds})};
             return null;
           },
         }),
@@ -163,4 +163,14 @@ test("activation marks active shell, keeps exact outgoing rollback shell, and re
     url:scope+"__evercraft-shell-active",
     body:{version:candidate},
   }]);
+});
+
+test("install refuses to evict a still-live outgoing document's exact shell",async()=>{
+ const prior="ec5.0.release-prior",active="ec5.0.release-active";
+ const {context,removed}=fixture([prior,active,candidate],{active:new Set([active]),handoff:new Set([active]),pinnedIds:["peer"],liveIds:["peer"]});
+ await assert.rejects(context.pruneStoredShellsForInstall(),/Outgoing shell still in use/);
+ assert.deepEqual(removed,[]);
+ const next=fixture([prior,active,candidate],{active:new Set([active]),handoff:new Set([active]),pinnedIds:["peer"],liveIds:["new-document"]});
+ await next.context.pruneStoredShellsForInstall();
+ assert.deepEqual(next.removed,[prior]);
 });

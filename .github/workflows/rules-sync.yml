@@ -2,8 +2,13 @@ name: Refresh official Magic rules
 
 on:
   schedule:
-    - cron: '23 */6 * * *'
+    - cron: '23 * * * *'
   workflow_dispatch:
+    inputs:
+      publish_commander:
+        description: Validate and publish the reviewed Commander policy
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -39,6 +44,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - name: Configure dedicated rules-data publisher SSH identity
         env:
           PUBLISHER_SSH_KEY: ${{ secrets.PUBLISHER_SSH_KEY }}
@@ -63,6 +70,8 @@ jobs:
       - name: Validate and publish the rules snapshot
         env:
           GH_TOKEN: ${{ github.token }}
+          COMMANDER_REQUEST: ${{ inputs.publish_commander }}
+          BEFORE_SHA: ${{ github.event.before }}
         run: |
           set -euo pipefail
           ref=refs/heads/rules-data
@@ -179,10 +188,22 @@ jobs:
               raise SystemExit("Refusing to re-emit an unverified previous rules pair")
           PY
           fi
-          # Stage the first reviewed Commander candidate only from a genuine
-          # scheduled source check. This is input for the exact two-consumer
-          # compatibility gate, not permission to write a Commander seal.
-          if [ "${GITHUB_EVENT_NAME:-}" = schedule ] && [ -n "$previous" ] &&
+          # A protected admission change is itself a release request. Ordinary
+          # source pushes and default manual refreshes remain observation-only.
+          publish_commander=0
+          case "${GITHUB_EVENT_NAME:-}" in
+            schedule) publish_commander=1 ;;
+            workflow_dispatch)
+              if [ "${COMMANDER_REQUEST:-}" = true ]; then publish_commander=1; fi ;;
+            push)
+              if [[ "${BEFORE_SHA:-}" =~ ^[0-9a-f]{40}$ ]] &&
+                 [ "$(git rev-parse HEAD^)" = "$BEFORE_SHA" ] &&
+                 git diff --name-only "$BEFORE_SHA" HEAD -- docs/commander-first-admission.json docs/commander-renewal-admission.json | grep -q .; then
+                publish_commander=1
+              fi ;;
+          esac
+          prior_commander_tree="$commander_tree"
+          if [ "$publish_commander" -eq 1 ] && [ -n "$previous" ] &&
              [ -z "$commander_tree" ] && [ "$observation_verified" -eq 1 ] && [ "$cr_verified" -eq 1 ]; then
             candidate="$RUNNER_TEMP/commander-candidate"
             rm -rf "$candidate"
@@ -230,7 +251,7 @@ jobs:
           # Re-verify unchanged policy without changing its registry bytes or
           # original publication time. New policy semantics, a changed CR
           # corpus or an incompatible live consumer are held for review.
-          if [ "${GITHUB_EVENT_NAME:-}" = schedule ] && [ -n "$previous" ] &&
+          if [ "$publish_commander" -eq 1 ] && [ -n "$previous" ] &&
              [ -n "$commander_tree" ] && git cat-file -e "$previous:commander" 2>/dev/null &&
              [ "$observation_verified" -eq 1 ] && [ "$cr_verified" -eq 1 ]; then
             fresh="$RUNNER_TEMP/commander-renewal-evidence"
@@ -256,6 +277,12 @@ jobs:
             else
               echo '::warning::Commander renewal requires source or consumer review. Last verified policy retained without refreshing its clock.'
             fi
+          fi
+          # Explicit releases must fail before a write if admission was refused.
+          if [ "$publish_commander" -eq 1 ] && [ "$GITHUB_EVENT_NAME" != schedule ] &&
+             [ "$commander_tree" = "$prior_commander_tree" ]; then
+            echo "::error::Requested Commander publication was not admitted. Preserving the last verified release."
+            exit 1
           fi
           blob="$(git hash-object -w "$snapshot")"
           status_blob="$(git hash-object -w "$status")"

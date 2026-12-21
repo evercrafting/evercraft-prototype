@@ -109,9 +109,12 @@ const cards=[sol,counter,negate,gandalf,adeline,procession,verdict,mondrak,bears
    assert.equal(await p.getByRole("link",{name:"Record the stack manually"}).count(),0);
    assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.ec5).stack),original);
    failOracle=true;await ask(q);
-   await p.getByText("Interaction not resolved",{exact:true}).waitFor();
+   await p.getByText(/Current (?:Oracle text|card information) was unavailable for/).waitFor();
    assert.equal(await p.locator(".forge-auto-stack").count(),0);
+   assert.equal(await p.locator("#rqq").inputValue(),q);
    failOracle=false;
+   await p.getByRole("button",{name:"Try again",exact:true}).click();
+   await p.getByText("Counterspell is on top",{exact:true}).waitFor();
    // Clear the disposable typed context, then scan independently. No name
    // selection or printing selection for a verified exact rules-card scan.
    while(await p.getByRole("button",{name:/^Remove /}).count())await p.getByRole("button",{name:/^Remove /}).first().click();
@@ -277,8 +280,42 @@ const cards=[sol,counter,negate,gandalf,adeline,procession,verdict,mondrak,bears
    await ask("I cast Grizzly Bears. They respond with Essence Scatter targeting Grizzly Bears. I respond with Negate targeting Essence Scatter. What happens?");
    await p.getByText("Negate targets Essence Scatter",{exact:true}).waitFor();
    assert.deepEqual(await p.locator(".forge-resolution-steps strong").allTextContents(),["Negate","Grizzly Bears"]);
+   // A complete typed list should analyze just those cards, even when
+   // previous auto-attached context held several possible interactions.
+   await ask("I have Adeline and Anointed Procession");
+   await p.getByText("Possible interaction: Two attacking tokens per opponent",{exact:true}).waitFor();
+   assert.equal(await p.getByRole("link",{name:"Current Oracle · Adeline, Resplendent Cathar",exact:true}).count(),1);
+   assert.equal(await p.getByRole("link",{name:"Current Oracle · Anointed Procession",exact:true}).count(),1);
+   assert.equal(await p.locator(".forge-stack-steps").count(),0);
+   assert.deepEqual(await p.locator(".rchip-n").allTextContents(),["Sol Ring","Adeline, Resplendent Cathar","Anointed Procession"]);
+   await ask("Sol Ring + Counterspell + Negate");
+   await p.getByText("Possible interactions",{exact:true}).waitFor();
+   assert.equal(await p.locator(".forge-direct-ruling .forge-card-explanation").count(),2);
+   assert.equal(await p.locator(".forge-stack-steps").count(),0);
+   await ask("Grizzly Bears and Forest");
+   await p.getByText("Your cards",{exact:true}).waitFor();
+   assert.match(await p.locator("#rans").innerText(),/No reviewed interaction result/);
+   assert.equal(await p.locator(".forge-card-explanation").count(),2);
+   assert.equal(await p.locator(".forge-stack-steps").count(),0);
+   assert.deepEqual(await p.locator(".rchip-n").allTextContents(),["Sol Ring","Grizzly Bears","Forest"]);
+   await ask("Sol Ring and Counterspell and Unknown Solar Thing");
+   await p.getByText("Interaction not resolved",{exact:true}).waitFor();
+   assert.equal(await p.locator(".forge-direct-ruling").count(),0);
+   assert.equal(await p.locator(".forge-stack-steps").count(),0);
+   while(await p.getByRole("button",{name:/^Remove /}).count())await p.getByRole("button",{name:/^Remove /}).first().click();
+   await ask("How many tokens does Adeline make with Anointed Procession and Mondrak against three opponents?");
+   await p.getByText("Adeline creates 12 attacking tokens",{exact:true}).waitFor();
+   for(const card of ["Adeline, Resplendent Cathar","Anointed Procession","Mondrak, Glory Dominus"])
+     assert.equal(await p.getByRole("link",{name:"Current Oracle · "+card,exact:true}).count(),1);
+   assert.equal(await p.locator(".forge-stack-steps").count(),0);
+   assert.equal(await p.locator("#rqq").count(),1);
    const genericBefore={namedReads,idReads,rulingReads};
    for(const [q,title] of [
+    ["Can I tap a summoning sick creature for mana?","Normally, no — its own tap-symbol ability is restricted"],
+    ["Can I respond to a replacement effect?","Replacement effects do not use the stack"],
+    ["Who chooses the order of replacement effects?","The affected player or object's controller chooses"],
+    ["Does exiling a creature trigger death triggers?","No — exile is not dying"],
+    ["Can I sac my creature in response to removal?","Yes — with a legal sacrifice outlet and priority"],
     ["Can I cast an instant on my opponent's turn?","You can cast an instant whenever you have priority"],
     ["Can I cast a sorcery in response?","Normally, only during your main phase with an empty stack"],
     ["Does lifelink use the stack?","Lifelink is not a triggered ability"],

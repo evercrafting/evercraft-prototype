@@ -892,6 +892,23 @@ class Compiler(unittest.TestCase):
         self.assertEqual(art_build([possessive_card], possessive_policy)["coverage"]["approvedExact"], 1)
         with self.assertRaises(art.ArtworkSourceError):
             art_build([dict(possessive_card, name="Gisas Test")], possessive_policy)
+        accented = "Márton Test"
+        accented_review = dict(gatherer, name=accented, commanderSlug="ma-rton-test",
+                               publisherEvidenceUrl="https://gatherer.wizards.com/LE/en-us/0/m%C3%A1rton-test")
+        accented_card = dict(card, name=accented)
+        self.assertEqual(art_build([accented_card], dict(policy, reviewedAssets=[accented_review]))[
+            "coverage"]["approvedExact"], 1)
+        variant_card = dict(card, set="pls", set_name="Planeshift", collector_number="107",
+                            multiverse_ids=[25614])
+        variant_review = dict(gatherer, printing="pls/107",
+                              sourceRecordUrl="https://api.scryfall.com/cards/pls/107",
+                              publisherEvidenceUrl="https://gatherer.wizards.com/PS/en-us/107a/gisa-test",
+                              publisherMultiverseId=25614, publisherCardNumberVariant="107a")
+        self.assertEqual(art_build([variant_card], dict(policy, reviewedAssets=[variant_review]))[
+            "coverage"]["approvedExact"], 1)
+        with self.assertRaises(art.ArtworkSourceError):
+            art_build([variant_card], dict(policy, reviewedAssets=[
+                dict(variant_review, publisherCardNumberVariant="108a")]))
         with self.assertRaises(art.ArtworkSourceError):
             art_build([dict(card, multiverse_ids=[999])], policy)
         with self.assertRaises(art.ArtworkSourceError):
