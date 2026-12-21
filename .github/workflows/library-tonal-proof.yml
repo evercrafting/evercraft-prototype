@@ -1,4 +1,4 @@
-name: Live exact Decklist quick-add and stable search proof
+name: Before and after actual migration invitation visual controls
 on:
   push:
     branches: [qa/visual-consistency-library]
@@ -66,7 +66,7 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/visual-proof" --no-audit --no-fund playwright@1.56.1
           "$RUNNER_TEMP/visual-proof/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-      - name: Actual quick-add and stable search (ordinary origin, isolated fixtures)
+      - name: Actual migration invitation baseline and candidate comparison
         working-directory: product
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
@@ -75,11 +75,9 @@ jobs:
           set -euo pipefail
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
           export EVERCRAFT_QA_SHOTS="$RUNNER_TEMP/live-shots"
-          export EVERCRAFT_STABILITY_SHOTS="$RUNNER_TEMP/live-shots"
           mkdir -p "$EVERCRAFT_QA_SHOTS"
-          cp ../qa/.github/visual-qa/quick-add/decklist-quick-add.live.qa.cjs tests/
-          timeout -k 10s 350s node tests/decklist-quick-add.live.qa.cjs
-          timeout -k 10s 350s node tests/decklist-search-stability.browser.cjs
+          cp ../qa/.github/visual-qa/notice/move-notice-audit.live.qa.cjs tests/
+          timeout -k 10s 350s node tests/move-notice-audit.live.qa.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
