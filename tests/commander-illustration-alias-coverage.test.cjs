@@ -90,7 +90,6 @@ test("different same-Oracle art, licensed crossover artwork, and missing print I
     ["kaalia-of-the-vast","20094a0c-ea67-4c62-811a-5225f70d41f4"],
     ["giada-font-of-hope","89e2d714-2070-434a-9a81-276e72594e06"],
     ["skithiryx-the-blight-dragon","c47d09a5-a6d2-4bc2-bf65-b32e3c897c49"],
-    ["ghoulcaller-gisa","779e3944-4342-4151-9963-87e8d41fd2ff"],
     ["adeline-resplendent-cathar","0b9579d8-bc8f-4d74-bfc1-dcdd42568f79"]
   ]){
     const card=cards.get(slug);
@@ -182,5 +181,25 @@ test("corrected first-place foil selections use their own exact treatment and ke
     assert.equal(runtime.exactDeckCardPreview(card,print).source,artUrl(row.printingId,"normal"));
     assert.equal(runtime.reviewedCommanderIllustration(card,{id:row.sourcePrintId,set:"dft"}).source,source.sourceUrl);
     assert.equal(print.finish,"foil");
+  }
+});
+
+
+test("Commander Collection Black displays each exact reviewed original front and retains full-card foil",()=>{
+  for(const [slug,id,oid,illustration,artist] of [
+    ["liliana-heretical-healer","d8b718d8-fca3-4b3e-9448-6067c8656a9a","b96a8ad2-3d86-459b-a34f-19c9dc07c3c4","f64241a6-66b1-472f-be34-b0ecaa93d9d9","Bastien L. Deharme"],
+    ["ghoulcaller-gisa","779e3944-4342-4151-9963-87e8d41fd2ff","0dd894cb-1968-471c-af08-ea7ec5ce8428","e6051299-666b-4e5b-b58c-125235afa370","Aaron J. Riley"]
+  ]){
+    const card={s:slug,sid:id,oid,lang:"en",set:"cc2"};
+    const print={id,set:"cc2",lang:"en",illustration_id:illustration,artist:"untrusted stored artist",art:artUrl(id,"art").replace(".jpg",".webp"),normal:artUrl(id,"normal"),finish:"foil"};
+    const source=runtime.reviewedCommanderIllustration(card,print);
+    assert.equal(source.sourcePrintId,id);
+    assert.equal(source.source,print.art);
+    assert.equal(source.artist,artist);
+    assert.equal(source.rights,"© Wizards of the Coast LLC");
+    assert.equal(runtime.exactDeckCardPreview(card,print).source,print.normal);
+    assert.equal(print.finish,"foil");
+    assert.equal(runtime.reviewedCommanderIllustration(card,{...print,illustration_id:"3bf559f0-8cfa-48a1-973c-7a8f3c67d4b0"}),null);
+    assert.equal(runtime.reviewedCommanderIllustration(card,{...print,art:artUrl(id,"art_crop","back")}),null);
   }
 });
