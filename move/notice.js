@@ -19,13 +19,13 @@
     box.id = "ec-move-notice";
     box.setAttribute("role", "region");
     box.setAttribute("aria-label", "EverCraft address");
-    box.style.cssText = "position:fixed;left:12px;right:12px;bottom:var(--move-notice-bottom,calc(12px + env(safe-area-inset-bottom)));z-index:2147483000;max-width:28rem;margin:0 auto;padding:14px 14px 12px;border-radius:12px;background:#181b1f;border:1px solid #2a2f35;border-left:3px solid #d9473b;color:#f3efe7;font:15px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.45)";
+    box.style.cssText = "position:fixed;left:12px;right:12px;bottom:var(--move-notice-bottom,calc(12px + env(safe-area-inset-bottom)));z-index:2147483000;max-width:28rem;margin:0 auto;padding:14px 14px 12px;border-radius:12px;background:var(--ec-tonal-popover,#27282a);border:1px solid transparent;border-left:3px solid transparent;color:var(--text,#f3efe7);font:15px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.45)";
     var p = document.createElement("p"); p.style.cssText = "margin:0 0 10px"; p.textContent = text;
-    var row = document.createElement("div"); row.style.cssText = "display:flex;gap:8px";
+    var row = document.createElement("div"); row.style.cssText = "display:flex;gap:var(--ec-control-gap,8px)";
     var go = document.createElement("a"); go.href = href; go.textContent = action;
-    go.style.cssText = "flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:#d9473b;color:#fff;font-weight:600;text-decoration:none";
+    go.style.cssText = "flex:1;min-height:var(--ec-control-touch,44px);display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--ec-tonal-control-active,#38393b);color:var(--text,#f3efe7);font-weight:600;text-decoration:none";
     var later = document.createElement("button"); later.type = "button"; later.textContent = "Not now";
-    later.style.cssText = "min-height:44px;padding:0 14px;border-radius:8px;border:1px solid #2a2f35;background:transparent;color:#f3efe7;font:inherit";
+    later.style.cssText = "min-height:var(--ec-control-touch,44px);padding:0 14px;border-radius:8px;border:1px solid transparent;background:var(--ec-tonal-control,#292a2c);color:var(--text,#f3efe7);font:inherit";
     later.onclick = function(){ try { localStorage.setItem(KEY, String(Date.now())); } catch (e) {} box.remove(); };
     row.append(go, later); box.append(p, row); document.body.appendChild(box);
   }
