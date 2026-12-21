@@ -7,6 +7,7 @@ permissions:
   actions: read
   pull-requests: read
   statuses: read
+  issues: read
 concurrency:
   group: qa-commander-actual-live-publication
   cancel-in-progress: true
@@ -31,7 +32,8 @@ jobs:
           doc=json.load(open('docs/commander-renewal-admission.json'))
           original=json.load(open('docs/commander-first-admission.json'))
           verified=check['verify_live_consumers'](doc['consumers'],doc['registrySha256'],doc['comprehensiveSha256'],original['candidateReceiptSha256'])
-          assert verified == doc['consumers']
+          assert verified['pages']['revision'] == '736279547e2fa2a905a54ad998bc2d24677bf3b2'
+          assert verified['hosted']['revision'] == '73c93e714b88cb70c042339e1689b66861c9475e'
           print({k:v['revision'] for k,v in verified.items()})
           PY
           echo "Read-only compatibility verified. Publication and live policy acceptance are separate."

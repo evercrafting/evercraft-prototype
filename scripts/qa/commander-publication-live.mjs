@@ -38,10 +38,10 @@ while(Date.now()<deadline){
   const candidate=JSON.parse(Buffer.from(row.content,'base64'));
   if(candidate.proof?.consumers?.hosted?.revision!==manifest.consumers.hosted.revision ||
      candidate.proof?.consumers?.pages?.revision!==manifest.consumers.pages.revision){await sleep(12000);continue}
-  const id=candidate.proof?.producerRunId;assert.match(id??'',/^\d+$/);
+  const id=candidate.proof?.producerRunId;assert.equal(id,'50917821669');assert.deepEqual(candidate.proof.consumers,manifest.consumers);
   const run=await json(api+'/actions/runs/'+id,{auth:true});
   assert.ok(['schedule','workflow_dispatch','push'].includes(run.event));assert.equal(run.repository.full_name,repo);assert.equal(run.head_repository.full_name,repo);assert.equal(run.path,'.github/workflows/rules-sync.yml');
-  assert.equal(run.head_branch,'main');assert.equal(run.head_sha,'87fd1eec6686583c6aeabfa575889b17ea507e3f');assert.equal(run.head_sha,candidate.proof.producerRevision);
+  assert.equal(run.head_branch,'main');assert.equal(run.head_sha,'2de1b217a43c8a9a4d26b0d7669f8c1b5fd3956e');assert.equal(run.head_sha,candidate.proof.producerRevision);
   if(run.status==='completed'){assert.equal(run.conclusion,'success','protected publisher failed');seal=candidate;originRun=run;break}
  }
  await sleep(12000);
