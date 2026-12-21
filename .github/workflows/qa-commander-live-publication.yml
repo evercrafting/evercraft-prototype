@@ -5,11 +5,31 @@ on:
 permissions:
   contents: read
   actions: read
+  pull-requests: read
+  statuses: read
 concurrency:
   group: qa-commander-actual-live-publication
   cancel-in-progress: true
 jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Read protected current consumer evidence without publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          python3 scripts/commander-policy/load-commander-admission.py docs/commander-first-admission.json "$RUNNER_TEMP/evidence" "$RUNNER_TEMP/archived"
+          jq '{pages:.pages.revision,hosted:.hosted.revision}' "$RUNNER_TEMP/evidence/consumers.json"
+          echo "Read-only compatibility verified. Publication and live policy acceptance are separate."
   proof:
+    needs: compatibility
     runs-on: ubuntu-latest
     timeout-minutes: 49
     steps:
