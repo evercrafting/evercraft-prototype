@@ -11979,9 +11979,10 @@ function Xt(){
     '<span class="tag n" id="vqty">'+(!count?"Removed":count+(count===1?" copy":" copies"))+"</span>"):
     '<span class="tag">'+(commander?"Commander":"Not in your deck")+"</span>";
   const marketUnresolved=L.ctx?.synergy&&synergyPrintingId(card)!==card.sid&&!selected;
-  const marketLabel="Scryfall · "+Ne[hn(card)]+(L.ctx?.synergy&&card.set&&card.cn?" · "+card.set.toUpperCase()+" #"+card.cn:"");
+  // The finish and printing already appear in the Change printing row, and the
+  // panel credit links to Scryfall, so the price carries no repeated subtitle.
   setViewerDetailPart(parts,"market",'<div class="card-panel-quantity">'+countLabel+'</div>'+
-    vl(card,null,marketUnresolved?false:null,"vprice","vtcg",o(marketLabel)));
+    vl(card,null,marketUnresolved?false:null,"vprice","vtcg",""));
 
   setViewerDetailPart(parts,"duplicate",!readOnly&&count>limit?'<div class="dupfix" role="alert">'+m.warn+
     '<div><b>'+o(card.n)+" has "+count+" copies. Keep "+(limit===1?"one":limit)+
