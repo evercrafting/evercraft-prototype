@@ -43,10 +43,12 @@ async function main() {
     };
 
     await page.goto(base + "#/deck/gisa");
-    const cover = page.getByRole("button", { name: /^(Commander artwork|Choose deck artwork)$/ });
+    // The manual background picture button was removed; the header menu is the remaining dialog trigger.
+    assert.equal(await page.locator('header.bar [data-a="cover"]').count(), 0, "no manual background picture button");
+    const cover = page.locator("header.bar").getByRole("button", { name: "Open menu" });
     await cover.focus();
     await page.keyboard.press("Enter");
-    const sheet = page.locator(".sheet");
+    const sheet = page.locator(".drawer");
     await sheet.waitFor();
     observation.coverNamed = !!(await sheet.getAttribute("aria-labelledby"));
     observation.coverFocused = await activeInside(sheet);

@@ -104,7 +104,9 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
     assert.equal(await hash(),"#/decks");assert.equal(await top(),parentOffset);
     // Opening the same detail with a new explicit tap is fresh, not Back.
     await regular(deckHref);assert.equal(await top(),0);
-    await page.locator('[data-a="cover"]').first().evaluate(button=>button.click());
+    await page.locator('.lay-card').first().evaluate(button=>button.click());
+    await page.locator(".viewer").waitFor();
+    await page.locator('.viewer').getByText("Change printing", { exact: true }).first().evaluate(button=>button.click());
     await page.locator(".sheet").waitFor();
     const beforeOverlayBack=await historySize();
     await nativeBack();

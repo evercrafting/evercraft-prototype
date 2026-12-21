@@ -71,12 +71,13 @@ async function main() {
         await bar.getByRole("button", { name: /^Notifications/ }).click();
         await page.getByRole("dialog", { name: "Notifications" }).waitFor();
         await page.goto(base + "#/deck/gisa");
-        await bar.getByRole("button", { name: "Commander artwork" }).waitFor();
+        await bar.getByRole("button", { name: "Open menu" }).waitFor();
+        assert.equal(await bar.locator('[data-a="cover"]').count(), 0, "no manual background picture button");
         const buttons = await bar.locator(".ib").evaluateAll(nodes => nodes.map(node => ({
           top: node.querySelector("svg").getBoundingClientRect().top,
           filter: getComputedStyle(node).filter,
         })));
-        assert.equal(buttons.length, 3);
+        assert.equal(buttons.length, 2);
         for (const button of buttons) {
           assert.equal(button.filter, "none");
           if (standalone) assert(button.top >= inset + 48, "deck header controls clear the native blur");
