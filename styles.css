@@ -6268,19 +6268,35 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
 .decklist-credit-panel [data-commander-rights]{font-size:13px}
 .decklist-credit-panel .link{display:inline-flex;min-height:44px;align-items:center}
 .scan-origin-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-#listmain .deck-quick-results:not([hidden]){margin-top:5px;border:1px solid transparent;border-radius:12px;overflow:hidden}
-#listmain .deck-quick-results ul{list-style:none;padding:0;margin:0}
-#listmain .deck-quick-results li{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:6px;padding:5px 8px}
+#listmain .deck-quick-results:not([hidden]){margin-top:5px;border:1px solid transparent;border-radius:12px;overflow:hidden;transition:opacity var(--ec-motion-overlay-fade) var(--ec-motion-curve),transform var(--ec-motion-overlay-fade) var(--ec-motion-curve)}
+#listmain .deck-quick-results.is-closing{opacity:0;transform:translateY(-4px) scale(.99);pointer-events:none}
+#listmain .deck-quick-results ul{list-style:none;padding:2px 4px 4px;margin:0}
+#listmain .deck-quick-results li{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:6px;height:56px;min-height:56px;max-height:56px;padding:0 8px 0 2px;box-sizing:border-box;transition:background var(--ec-motion-press) var(--ec-motion-curve),opacity var(--ec-motion-feedback) var(--ec-motion-curve)}
 #listmain .deck-quick-results li+li{border-top:1px solid transparent}
-#listmain .deck-quick-preview{display:flex;align-items:center;gap:9px;padding:0;text-align:start;min-width:0;background:none;border:0;color:var(--text)}
-#listmain .deck-quick-preview img{display:block;flex:none;width:36px;height:50px;object-fit:contain;border-radius:3px;background:var(--bg)}
-#listmain .deck-quick-preview>span{min-width:0;display:grid;gap:3px;line-height:1.15}
-#listmain .deck-quick-preview b{font-size:14px;overflow-wrap:anywhere;font-weight:650}
-#listmain .deck-quick-preview small{display:block;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
-#listmain .deck-quick-preview .deck-quick-membership{color:var(--pos)}
-#listmain .deck-quick-plus{display:grid;place-items:center;width:44px;height:44px;padding:0;color:var(--text);background:var(--ec-tonal-control-active);border:1px solid transparent;border-radius:10px}
-#listmain .deck-quick-plus:disabled{opacity:.38}
-#listmain .deck-quick-plus svg{width:20px;height:20px}
+#listmain .deck-quick-results li[data-quick-state="off-color"],#listmain .deck-quick-results li[data-quick-state="blocked"]{opacity:.56}
+#listmain .deck-quick-results li.is-added{background:rgba(76,201,154,.16)}
+#listmain .deck-quick-thumb{display:grid;place-items:center;width:44px;height:56px;padding:0;background:none;border:0 solid transparent;border-radius:6px;flex:none;transition:transform var(--ec-motion-press) var(--ec-motion-curve),background var(--ec-motion-press) var(--ec-motion-curve)}
+#listmain .deck-quick-thumb:active{transform:scale(.94);background:rgba(255,255,255,.06)}
+#listmain .deck-quick-thumb img{display:block;flex:none;width:36px;height:50px;aspect-ratio:146/204;object-fit:contain;border-radius:3px;background:var(--bg)}
+#listmain .deck-quick-row{display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;width:100%;height:56px;padding:0 2px;text-align:start;background:none;border:0 solid transparent;color:var(--text);overflow:hidden}
+#listmain .deck-quick-row:active{opacity:.86}
+#listmain .deck-quick-line1{display:flex;align-items:center;gap:8px;min-width:0;width:100%;height:20px;line-height:20px}
+#listmain .deck-quick-title{display:inline-flex;align-items:center;gap:4px;min-width:0;flex:1;overflow:hidden}
+#listmain .deck-quick-name{display:block;min-width:0;font-size:14px;font-weight:620;line-height:20px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#listmain .deck-quick-name.has-match{color:rgba(243,239,231,.76);font-weight:560}
+#listmain .deck-quick-match{background:none;color:var(--text);font-weight:700;padding:0}
+#listmain .deck-quick-dfc{display:inline-flex;align-items:center;justify-content:center;flex:none;width:14px;height:14px;color:var(--muted)}
+#listmain .deck-quick-dfc svg{width:13px;height:13px}
+#listmain .deck-quick-mana{display:inline-flex;align-items:center;justify-content:flex-end;flex:none;height:18px;transition:opacity var(--ec-motion-press) var(--ec-motion-curve)}
+#listmain .deck-quick-mana .mana{display:inline-flex;align-items:center;flex-wrap:nowrap;gap:1.5px;margin:0}
+#listmain .deck-quick-mana .mana svg,#listmain .deck-quick-mana .mana img{width:14px;height:14px}
+#listmain .deck-quick-line2{display:block;min-width:0;width:100%;height:16px;line-height:16px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#listmain .deck-quick-line2--in-deck{color:var(--pos);font-weight:560}
+#listmain .deck-quick-line2--approval{color:var(--warn);font-weight:600}
+#listmain .deck-quick-confirm{position:absolute;right:10px;top:50%;transform:translateY(-50%) scale(.75);opacity:0;pointer-events:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:999px;background:var(--pos);color:var(--ink);transition:opacity var(--ec-motion-feedback) var(--ec-motion-curve),transform var(--ec-motion-feedback) var(--ec-motion-curve)}
+#listmain .deck-quick-confirm svg{width:14px;height:14px}
+#listmain .deck-quick-results li.is-added .deck-quick-confirm{opacity:1;transform:translateY(-50%) scale(1)}
+#listmain .deck-quick-results li.is-added .deck-quick-mana{opacity:0}
 #listmain .deck-quick-status,#listmain .deck-quick-empty{font-size:12px;line-height:1.4;color:var(--muted);padding:6px 9px;margin:0}
 #listmain .decklist-find{min-height:44px}
 #listmain .decklist-browse{padding-top:2px}
@@ -6566,12 +6582,12 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 /* Quiet row interaction states; the stable overlay owns the tonal surface. */
 #listmain .deck-quick-results li{border-radius:8px}
 #listmain .deck-quick-results li:focus-within{background:rgba(255,255,255,.045)}
-#listmain .deck-quick-plus:not(:disabled):active{background:rgba(255,255,255,.20)}
 @media(hover:hover){
   #listmain .deck-quick-results li:hover{background:rgba(255,255,255,.045)}
+  #listmain .deck-quick-thumb:hover{background:rgba(255,255,255,.06)}
 }
 /* A keyboard focus ring is a functional indicator, not decorative chrome. */
-#listmain :is(.deck-scan-trigger,.decklist-options,.deck-quick-preview,.deck-quick-plus):focus-visible{
+#listmain :is(.deck-scan-trigger,.decklist-options,.deck-quick-thumb,.deck-quick-row):focus-visible{
   outline:2px solid var(--chrome-accent);
   outline-offset:-2px;
 }

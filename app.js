@@ -8434,7 +8434,7 @@ function decklistSearchResults(sections=pa(),empty=true){
 let decklistQuickAddState=null;
 function decklistQuickState(){
   if(decklistQuickAddState?.deck!==E||decklistQuickAddState?.id!==b.id)
-    decklistQuickAddState={deck:E,id:b.id,mode:b.q?"find":"add",query:"",cards:[],message:"",approval:null,pending:false,open:false};
+    decklistQuickAddState={deck:E,id:b.id,mode:b.q?"find":"add",query:"",cards:[],message:"",approval:null,pending:false,open:false,committing:false};
   return decklistQuickAddState;
 }
 function quickAddCopyCount(card){
@@ -8446,6 +8446,58 @@ function quickAddCopyCount(card){
 function quickAddSelection(card){
   const finish=card.fin?.includes("nonfoil")?"nonfoil":card.fin?.[0];
   return discoverySelection({c:card,p:null,fin:finish});
+}
+const QUICK_ADD_DFC_ICON='<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11.5 3.5H4.8a2.3 2.3 0 0 0-2.3 2.3V7"/><path d="M9.7 1.8 11.7 3.5 9.7 5.2"/><path d="M4.5 12.5h6.7a2.3 2.3 0 0 0 2.3-2.3V9"/><path d="M6.3 14.2 4.3 12.5 6.3 10.8"/></svg>';
+function quickAddDisplayName(card){
+  const full=String(card?.n||""),parts=full.split(" // ");
+  return {front:parts[0],isDfc:parts.length>1,full};
+}
+function quickAddFrontType(card){
+  const raw=String(card?.tl||card?.faces?.[0]?.tl||"");
+  return raw.split("//")[0].trim()||"Card";
+}
+function quickAddFrontMana(card){
+  return String(card?.mc||"").split("//")[0].trim();
+}
+function quickAddHighlightName(front,query){
+  const q=String(query||"").trim();
+  if(q.length<2)return {html:o(front),matched:false};
+  const idx=front.toLowerCase().indexOf(q.toLowerCase());
+  if(idx===-1)return {html:o(front),matched:false};
+  return {
+    html:o(front.slice(0,idx))+'<mark class="deck-quick-match">'+o(front.slice(idx,idx+q.length))+'</mark>'+o(front.slice(idx+q.length)),
+    matched:true
+  };
+}
+function quickAddRowMeta(card,state){
+  const count=quickAddCopyCount(card),selection=quickAddSelection(card);
+  const eligibility=selection?deckAdditionEligibility({...deckDraftFields(),cards:b.qty},selection.card,selection.print):Xl(card)?{reason:"Not released yet"}:state.pending?{reason:"Loading printing…"}:{reason:"Choose a verified printing in Advanced search"};
+  const reason=eligibility.reason||"";
+  const inDeckBlocked=!!count&&["Already in this deck","Already in the command zone","Copy limit reached"].includes(reason);
+  const offColor=reason==="Outside commander color identity";
+  const approval=state?.approval?.card===card;
+  const addable=!reason;
+  const rowState=approval?"approval":addable?"addable":inDeckBlocked?"in-deck":offColor?"off-color":reason==="Loading printing…"?"pending":"blocked";
+  let secondary="",secondaryClass="";
+  if(approval){secondary="Tap again to confirm add";secondaryClass=" deck-quick-line2--approval";}
+  else if(addable){secondary=(count?"In deck ×"+count+" · ":"")+quickAddFrontType(card);}
+  else if(inDeckBlocked){secondary="In deck"+(count>1?" ×"+count:"");secondaryClass=" deck-quick-line2--in-deck";}
+  else if(offColor){secondary="Off-color";}
+  else{secondary=reason;}
+  let tier=2;
+  if(addable){tier=0;}
+  else if(reason==="Loading printing…"&&!count&&!Xl(card)&&commanderLegalFor(card)==="legal"&&discoveryIdentityKnown(card)){
+    const commanders=deckDraftCommanderIds().map(ee).filter(Boolean);
+    const colors=Ft(commanders);
+    if(commanders.length&&card.ci.every(c=>colors.includes(c)))tier=0;
+  }else if(inDeckBlocked||count>0){tier=1;}
+  return {count,selection,eligibility,reason,addable,approval,rowState,secondary,secondaryClass,tier};
+}
+function sortQuickAddCards(query,cards,state){
+  const ranked=Ac(query,cards);
+  return ranked.map((card,index)=>({card,index,tier:quickAddRowMeta(card,state).tier}))
+    .sort((a,b)=>a.tier-b.tier||a.index-b.index)
+    .map(item=>item.card);
 }
 function decklistQuickAdd(){
   const state=decklistQuickState(),find=state.mode==="find",value=find?b.q:state.query;
@@ -8461,23 +8513,54 @@ function renderDecklistQuickResults(state,result,status){
   if(!result?.isConnected||state!==decklistQuickAddState)return;
   result.hidden=state.mode!=="add"||!state.open||!state.query.trim();
   const content=result.querySelector(".deck-quick-content");
-  if(result.hidden)return;
+  if(result.hidden){result.classList.remove("is-closing");return;}
+  result.classList.remove("is-closing");
   result.setAttribute("aria-busy",String(state.pending));
-  const markup=state.cards.length?'<ul>'+state.cards.map((card,index)=>{
+  const rows=state.cards.map((card,index)=>{
     te[card.s]=card;
-    const count=quickAddCopyCount(card),selection=quickAddSelection(card);
-    const eligibility=selection?deckAdditionEligibility({...deckDraftFields(),cards:b.qty},selection.card,selection.print):Xl(card)?{reason:"Not released yet"}:state.pending?{reason:"Loading printing…"}:{reason:"Choose a verified printing in Advanced search"};
-    const reason=eligibility.reason,disabled=!!reason,approval=state.approval?.card===card;
-    return '<li><button type="button" class="deck-quick-preview" data-quick-preview="'+index+'" aria-label="Preview '+o(card.n)+'"><img src="'+o(searchCardThumbnail(card))+'" data-lb data-lbs="'+o(card.s)+'" alt="" width="36" height="50" loading="lazy" decoding="async"><span><b>'+o(card.n)+'</b><small>'+un(card.mc)+'</small>'+
-      (count?'<small class="deck-quick-membership">In deck'+(count>1?' ×'+count:'')+'</small>':'')+
-      (reason&&(!count||!["Already in this deck","Already in the command zone"].includes(reason))?'<small class="deck-quick-reason">'+o(reason)+'</small>':'')+'</span></button><button type="button" class="deck-quick-plus" data-quick-add="'+index+'" aria-label="'+o((approval?"Confirm addition of ":"Quick add ")+card.n)+'"'+(disabled?' disabled':'')+'>'+ (approval?m.check:m.plus)+'</button></li>';
-  }).join("")+'</ul>':"";
-  // Keep the result pane and existing image nodes mounted when only the query/status changes.
+    const meta=quickAddRowMeta(card,state);
+    const nameInfo=quickAddDisplayName(card);
+    const highlighted=quickAddHighlightName(nameInfo.front,state.query);
+    return {card,index,meta,nameInfo,highlighted,key:card.s+"|"+meta.rowState+"|"+meta.secondary+"|"+(card.sid||"")};
+  });
+  const rowKeys=rows.map(r=>r.key).join("\n");
+  // Keep the result pane and existing row/image nodes mounted when only the query highlight or status changes.
   // A result-size change is contained in this pane, never in the deck scroll owner.
-  if(content.ecQuickMarkup!==markup){
+  if(content.ecQuickKeys===rowKeys&&rows.length){
+    const nameNodes=content.querySelectorAll(".deck-quick-name");
+    rows.forEach((r,i)=>{
+      const node=nameNodes[i];
+      if(!node)return;
+      node.classList.toggle("has-match",r.highlighted.matched);
+      if(node.ecQuickNameHtml!==r.highlighted.html){
+        node.innerHTML=r.highlighted.html;
+        node.ecQuickNameHtml=r.highlighted.html;
+      }
+    });
+  }else{
+    const markup=rows.length?'<ul>'+rows.map(({card,index,meta,nameInfo,highlighted})=>{
+      const mana=un(quickAddFrontMana(card));
+      const rowAria=meta.approval?"Confirm addition of "+card.n:meta.addable?"Add "+card.n:"Preview "+card.n+" ("+meta.secondary+")";
+      return '<li data-quick-index="'+index+'" data-quick-state="'+meta.rowState+'">'+
+        '<button type="button" class="deck-quick-thumb" data-quick-preview="'+index+'" aria-label="Preview '+o(card.n)+'" title="Preview '+o(card.n)+'">'+
+          '<img src="'+o(searchCardThumbnail(card))+'" data-lb data-lbs="'+o(card.s)+'" alt="" width="36" height="50" loading="lazy" decoding="async">'+
+        '</button>'+
+        '<button type="button" class="deck-quick-row" data-quick-add="'+index+'" data-quick-addable="'+(meta.addable?"true":"false")+'" aria-label="'+o(rowAria)+'" title="'+o(card.n)+'">'+
+          '<span class="deck-quick-line1">'+
+            '<span class="deck-quick-title">'+
+              '<span class="deck-quick-name'+(highlighted.matched?" has-match":"")+'">'+highlighted.html+'</span>'+
+              (nameInfo.isDfc?'<span class="deck-quick-dfc" aria-hidden="true">'+QUICK_ADD_DFC_ICON+'</span>':'')+
+            '</span>'+
+            (mana?'<span class="deck-quick-mana">'+mana+'</span>':'')+
+          '</span>'+
+          '<span class="deck-quick-line2'+meta.secondaryClass+'">'+o(meta.secondary)+'</span>'+
+        '</button>'+
+        '<span class="deck-quick-confirm" aria-hidden="true">'+m.check+'</span>'+
+      '</li>';
+    }).join("")+'</ul>':"";
     const offset=content.scrollTop;
     content.innerHTML=markup;
-    content.ecQuickMarkup=markup;
+    content.ecQuickKeys=rowKeys;
     content.scrollTop=offset;
   }
   if(status)status.textContent=state.pending?"Searching cards…":state.message.startsWith("Full catalog unavailable")?state.message:state.cards.length?state.cards.length+" matching card"+(state.cards.length===1?"":"s"):state.message||"Type at least 2 characters.";
@@ -8507,7 +8590,7 @@ async function hydrateQuickAddCards(cards,signal){
 }
 function bindDecklistQuickAdd(input){
   const state=decklistQuickState(),results=document.getElementById("deck-quick-results"),status=document.getElementById("deck-quick-status");
-  let generation=0,timer=0,request=null;
+  let generation=0,timer=0,commitTimer=0,request=null;
   const mode=document.getElementById("deck-search-mode"),clear=input.parentElement.querySelector(".decklist-clear-find");
   const syncField=()=>{
     const find=state.mode==="find";
@@ -8532,20 +8615,79 @@ function bindDecklistQuickAdd(input){
   };
   const queueFit=()=>{if(!frame)frame=requestAnimationFrame(fit)};
   const render=()=>{renderDecklistQuickResults(state,results,status);fit()};
-  const dispose=()=>{life.abort();clearTimeout(timer);request?.abort();cancelAnimationFrame(frame);observer.disconnect()};
+  const dispose=()=>{life.abort();clearTimeout(timer);clearTimeout(commitTimer);state.committing=false;request?.abort();cancelAnimationFrame(frame);observer.disconnect()};
   const observer=new MutationObserver(()=>{if(!input.isConnected)dispose()});
   observer.observe(Bt,{childList:true});
   viewport?.addEventListener("resize",queueFit,events);
   viewport?.addEventListener("scroll",queueFit,events);
   window.addEventListener("resize",queueFit,events);
   main.addEventListener("scroll",queueFit,events);
-  const close=()=>{if(state.open){state.open=false;render()}};
+  const close=()=>{if(state.open&&!state.committing){state.open=false;render()}};
   document.addEventListener("pointerdown",event=>{
     if(!owner.contains(event.target)&&!event.target.closest(".lb,.sheet,.adder"))close();
   },{signal:life.signal});
+  const say=message=>{if(status){status.textContent=message;status.hidden=false;}Ct(message)};
+  const commitQuickAdd=(index,rowEl)=>{
+    if(state.committing||state.mode!=="add"||state!==decklistQuickAddState||M.base!=="list"||b.id!==state.id||E!==state.deck||!input.isConnected)return;
+    const card=state.cards[index];
+    if(!card)return;
+    const meta=quickAddRowMeta(card,state);
+    if(!meta.addable){
+      te[card.s]=card;
+      const img=rowEl?.querySelector(".deck-quick-thumb img");
+      if(img)Sa(img);
+      return;
+    }
+    const issues=!!E.unresolved?.length||ta(Vl(b.qty,deckDraftFields())).issues.some(issue=>issue.code!=="count");
+    const snapshot={qty:{...b.qty},pr:{...b.pr},cmd:[...deckDraftCommanderIds()]};
+    if(issues&&!(state.approval?.card===card&&deckSaveEqual(state.approval.snapshot,snapshot))){
+      state.approval={card,snapshot};render();say("This deck has construction issues. Tap again to confirm adding to the draft.");return;
+    }
+    state.approval=null;
+    state.committing=true;
+    clearTimeout(timer);request?.abort();request=null;++generation;
+    const finalizeAdd=()=>{
+      state.committing=false;
+      if(state!==decklistQuickAddState||M.base!=="list"||b.id!==state.id||E!==state.deck)return;
+      state.query="";
+      state.cards=[];
+      state.pending=false;
+      state.message="";
+      // Keep state.open true during mr() so Pr() does not jump-scroll #listmain when #vstrip toggles.
+      const outcome=mr({...meta.selection.card,s:meta.eligibility.slug},{silent:true,pr:meta.selection.print});
+      state.open=false;
+      if(outcome!=="added"){say("Already in this deck.");return;}
+      const nextInput=document.getElementById("deck-quick-query");
+      const nextResults=document.getElementById("deck-quick-results");
+      if(nextInput){
+        nextInput.value="";
+        const nextClear=nextInput.parentElement?.querySelector(".decklist-clear-find");
+        if(nextClear)nextClear.hidden=true;
+        nextInput.blur();
+      }
+      if(nextResults){
+        nextResults.classList.remove("is-closing");
+        nextResults.hidden=true;
+      }
+      Ct(card.n+" added to draft · "+ke()+" / 100");
+      A({title:"Added to draft",compactUndo:true,undo:()=>{closeFloatingNotice({acknowledge:true,animate:true});const wasAtTop=(document.getElementById("listmain")?.scrollTop||0)===0;Zl();if(wasAtTop){const m=document.getElementById("listmain");if(m)m.scrollTop=0;}}},true,true);
+    };
+    const reducedMotion=typeof window.matchMedia==="function"&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if(reducedMotion||!rowEl){
+      finalizeAdd();
+      return;
+    }
+    rowEl.classList.add("is-added");
+    if(status){status.textContent=card.n+" added to draft";}
+    commitTimer=setTimeout(()=>{
+      results.classList.add("is-closing");
+      input.blur();
+      commitTimer=setTimeout(finalizeAdd,130);
+    },150);
+  };
   const search=()=>{
     const query=input.value.trim(),current=++generation;
-    clearTimeout(timer);request?.abort();request=null;state.approval=null;state.pending=false;
+    clearTimeout(timer);clearTimeout(commitTimer);state.committing=false;request?.abort();request=null;state.approval=null;state.pending=false;
     syncField();
     if(state.mode==="find"){state.cards=[];state.open=false;updateDecklistSearch(input);render();return}
     state.query=input.value;state.open=!!query;
@@ -8554,8 +8696,9 @@ function bindDecklistQuickAdd(input){
     const same=(a,b)=>a.s===b.s||a.oid&&a.oid===b.oid;
     const local=localDeckMatches(query);
     const retained=state.cards.filter(card=>key&&importNameKey(card.n).includes(key));
-    state.cards=Ac(query,[...local,...retained.filter(card=>!local.some(match=>same(match,card)))]).slice(0,6);
-    state.pending=true;state.message="Searching cards…";render();
+    state.pending=true;state.message="Searching cards…";
+    state.cards=sortQuickAddCards(query,[...local,...retained.filter(card=>!local.some(match=>same(match,card)))],state).slice(0,6);
+    render();
     timer=setTimeout(async()=>{
       if(!input.isConnected)return;
       const controller=new AbortController();request=controller;
@@ -8564,10 +8707,11 @@ function bindDecklistQuickAdd(input){
         if(!input.isConnected||generation!==current||state!==decklistQuickAddState)return;
         const local=state.cards.map(card=>quickAddSelection(card)?card:remote.find(match=>same(card,match))||card);
         const combined=[...local,...remote.filter(card=>!local.some(match=>same(match,card)))];
-        let top=Ac(query,combined).slice(0,6);
+        let top=sortQuickAddCards(query,combined,state).slice(0,6);
         if(top.some(card=>!quickAddSelection(card)&&!Xl(card))){
           top=await hydrateQuickAddCards(top,controller.signal);
           if(!input.isConnected||generation!==current||state!==decklistQuickAddState)return;
+          top=sortQuickAddCards(query,top,{...state,pending:false});
         }
         state.cards=top;state.pending=false;state.message="No matching cards.";render();
       }catch{
@@ -8576,7 +8720,7 @@ function bindDecklistQuickAdd(input){
     },180);
   };
   if(state.pending&&state.open)search();else render();
-  input.addEventListener("focus",()=>{if(state.mode==="add"&&input.value.trim()){state.open=true;render()}});
+  input.addEventListener("focus",()=>{if(state.mode==="add"&&input.value.trim()&&!state.committing){state.open=true;render()}});
   input.addEventListener("compositionstart",()=>{clearTimeout(timer);request?.abort();++generation});
   input.addEventListener("compositionend",search);
   mode.addEventListener("change",()=>{
@@ -8594,36 +8738,33 @@ function bindDecklistQuickAdd(input){
   input.addEventListener("keydown",event=>{
     if(event.isComposing)return;
     if(event.key==="Escape"&&!document.querySelector(".lb,.sheet")){event.preventDefault();input.value="";search();if(state.mode==="find")input.blur()}
-    if(event.key==="Enter"){event.preventDefault();input.blur()}
+    if(event.key==="Enter"){
+      event.preventDefault();
+      if(state.mode==="add"&&state.open&&state.cards.length&&!state.committing){
+        const topIndex=state.cards.findIndex(card=>quickAddRowMeta(card,state).addable);
+        if(topIndex!==-1){
+          commitQuickAdd(topIndex,results.querySelector('li[data-quick-index="'+topIndex+'"]'));
+          return;
+        }
+      }
+      input.blur();
+    }
   });
   results.addEventListener("mousedown",event=>{
     if(document.activeElement===input&&event.target.closest("[data-quick-add]"))event.preventDefault();
   });
   results.addEventListener("click",event=>{
-    const button=event.target.closest("[data-quick-add],[data-quick-preview]");
-    if(!button||state.mode!=="add"||state!==decklistQuickAddState||M.base!=="list"||b.id!==state.id||E!==state.deck||!input.isConnected)return;
-    const card=state.cards[Number(button.dataset.quickAdd??button.dataset.quickPreview)];
-    if(!card)return;
-    if(button.hasAttribute("data-quick-preview")){
-      te[card.s]=card;Sa(button.querySelector("img"));return;
+    const preview=event.target.closest("[data-quick-preview]");
+    if(preview){
+      event.stopPropagation();
+      if(state.mode!=="add"||state!==decklistQuickAddState||M.base!=="list"||b.id!==state.id||E!==state.deck||!input.isConnected)return;
+      const card=state.cards[Number(preview.dataset.quickPreview)];
+      if(!card)return;
+      te[card.s]=card;Sa(preview.querySelector("img"));return;
     }
-    const selection=quickAddSelection(card),eligibility=selection&&deckAdditionEligibility({...deckDraftFields(),cards:b.qty},selection.card,selection.print);
-    const say=message=>{status.textContent=message;status.hidden=false;Ct(message)};
-    if(!selection||eligibility.reason){say(eligibility?.reason||"Choose a verified printing in Advanced search.");return}
-    const issues=!!E.unresolved?.length||ta(Vl(b.qty,deckDraftFields())).issues.some(issue=>issue.code!=="count");
-    const snapshot={qty:{...b.qty},pr:{...b.pr},cmd:[...deckDraftCommanderIds()]};
-    if(issues&&!(state.approval?.card===card&&deckSaveEqual(state.approval.snapshot,snapshot))){
-      state.approval={card,snapshot};render();say("This deck has construction issues. Tap the checkmark to confirm adding to the draft.");return;
-    }
-    state.approval=null;
-    if(mr({...selection.card,s:eligibility.slug},{silent:true,pr:selection.print})!=="added"){say("Already in this deck.");return}
-    const nextInput=document.getElementById("deck-quick-query"),nextStatus=document.getElementById("deck-quick-status");
-    if(nextInput&&decklistQuickAddState===state){
-      nextInput.focus({preventScroll:true});
-      nextStatus.textContent=card.n+" added to draft · "+ke()+" / 100";nextStatus.hidden=false;
-      Ct(nextStatus.textContent);
-    }
-    confirmSuccess("Added to draft");
+    const rowBtn=event.target.closest("[data-quick-add]");
+    if(!rowBtn)return;
+    commitQuickAdd(Number(rowBtn.dataset.quickAdd),rowBtn.closest("li"));
   });
   // Existing lightbox tap handling may consume the click before the row handler.
   results.addEventListener("pointerdown",event=>{

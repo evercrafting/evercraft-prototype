@@ -1,3 +1,7 @@
+## Account sync draft reconciled with verified installed shell 00c0438
+
+- Preserve main's exact uniform Quick Add rows, tap-row-to-add, sorting, updated stylesheet and neighboring regression tests. Reapplied the reviewed main app patch cleanly to the held account-sync draft; regenerated script SHA-256, HTML and worker pins, and kept the feature dark. Previous exact draft passed 125 units and all eight isolated Chromium/WebKit scenarios; fresh exact integrated browser regression is required, along with genuine protected service/device, sign-in and live verification. No user-data test or production release claimed.
+
 ## Account sync draft reconciled with verified installed shell 9866495
 
 - Preserve the latest quick-add hydration, completion, scroll and asset changes alongside the account-sync draft. Rebuild shell version and integrity pins to the exact reconciled bytes. The production account-sync gate remains disabled; the branch is still draft pending isolated browser regression and integrated staged account acceptance.
