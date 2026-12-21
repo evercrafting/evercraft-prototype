@@ -11,7 +11,10 @@ const deck = {
   name: "Alignment QA",
   kind: "built",
   cmd: ["ghoulcaller-gisa"],
-  pr: {},
+  pr: {
+    "arcane-signet": { id: "foil-signet", set: "slp", set_name: "Secret Lair", cn: "1492", finish: "foil" },
+    "ghoulcaller-gisa": { id: "foil-gisa", set: "fdc", set_name: "Foundations Commander", cn: "6", finish: "foil" }
+  },
   cards: {
     "ghoulcaller-gisa": 1,
     "sol-ring": 1,
@@ -21,6 +24,8 @@ const deck = {
     "jet-medallion": 1,
     "skullclamp": 1,
     "ashnods-altar": 1,
+    "wayfarers-bauble": 1,
+    "charcoal-diamond": 1,
     "gray-merchant-of-asphodel": 1,
     "cryptbreaker": 1,
     "gravecrawler": 1,
@@ -32,7 +37,7 @@ const deck = {
   runs: [],
   notes: [],
   tests: [],
-  newAt: { "arcane-signet": Date.now() },
+  newAt: { "mind-stone": Date.now(), "relentless-dead": Date.now() },
   visibility: "private"
 };
 
@@ -84,6 +89,10 @@ const deck = {
       const report = await page.evaluate(() => {
         const results = document.getElementById("decklist-results");
         const overflow = document.documentElement.scrollWidth - window.innerWidth;
+        const visibleSparkles = [...results.querySelectorAll(".gc .ec-card-print-sparkle")].filter(el => {
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.height > 0 && getComputedStyle(el).display !== "none";
+        }).length;
         const sections = [...results.querySelectorAll(".dsec")].map(sec => {
           const heading = sec.querySelector("h2, h3, .sh")?.textContent?.trim() || "";
           const grid = sec.querySelector(".grid");
@@ -93,34 +102,38 @@ const deck = {
             const img = open.querySelector("img.cardimg");
             const trig = gc.querySelector(":scope > .ec-card-quick-trigger");
             const newtag = gc.querySelector(":scope > .newtag");
-            const ind = gc.querySelector(":scope > .deck-card-indicators");
+            const rGc = gc.getBoundingClientRect();
             const rOpen = open.getBoundingClientRect();
             const rTrig = trig ? trig.getBoundingClientRect() : null;
             const rNew = newtag ? newtag.getBoundingClientRect() : null;
             return {
               id: gc.id,
+              gcH: rGc.height,
               x: rOpen.x,
               y: rOpen.y,
               w: rOpen.width,
               h: rOpen.height,
+              right: rOpen.right,
               bottom: rOpen.bottom,
               fit: getComputedStyle(img).objectFit,
+              trigX: rTrig ? rTrig.x : null,
               trigY: rTrig ? rTrig.y : null,
-              trigBottom: rTrig ? rTrig.bottom : null,
               padTop: parseFloat(getComputedStyle(gc).paddingTop),
-              indDisplay: ind ? getComputedStyle(ind).display : null,
-              newBottom: rNew ? rNew.bottom : null
+              newRect: rNew ? { x: rNew.x, y: rNew.y, right: rNew.right, bottom: rNew.bottom } : null
             };
           });
           return { heading, cards };
         }).filter(Boolean);
-        return { overflow, sections };
+        return { overflow, visibleSparkles, sections };
       });
 
       assert.equal(report.overflow, 0, engine + " " + width + " horizontal overflow: " + report.overflow);
+      assert.equal(report.visibleSparkles, 0, engine + " " + width + " zero foil sparkles may render on Decklist grid");
 
       const allWidths = [];
       const allHeights = [];
+      const allRowGaps = [];
+      const allColGaps = [];
       for (const sec of report.sections) {
         for (let i = 0; i < sec.cards.length; i += 3) {
           const row = sec.cards.slice(i, i + 3);
@@ -128,42 +141,48 @@ const deck = {
             allWidths.push(c.w);
             allHeights.push(c.h);
             assert.equal(c.fit, "contain");
+            assert.equal(c.padTop, 0, "Decklist tile must have 0px top padding");
+            assert(Math.abs(c.gcH - c.h) <= 1, "Decklist tile height must equal exact card frame height");
             assert(Math.abs(c.w / c.h - 146 / 204) < 0.015, "exact 146/204 frame ratio");
-            if (c.newBottom != null) {
-              assert(c.newBottom <= c.y + 1, "NEW badge must sit above card art, never overlap it");
+            if (c.newRect) {
+              assert(c.newRect.x >= c.x && c.newRect.bottom <= c.bottom, "NEW badge must sit inside card frame");
+              assert(c.newRect.y >= c.y + c.h * 0.65, "NEW badge must sit in bottom-left quadrant");
+              if (c.trigX != null) {
+                assert(c.newRect.right <= c.trigX + 10, "NEW badge must not collide with ... button");
+              }
             }
           }
           const topSpread = Math.max(...row.map(c => c.y)) - Math.min(...row.map(c => c.y));
           const botSpread = Math.max(...row.map(c => c.bottom)) - Math.min(...row.map(c => c.bottom));
           const trigYs = row.filter(c => c.trigY != null).map(c => c.trigY);
           const trigSpread = trigYs.length ? Math.max(...trigYs) - Math.min(...trigYs) : 0;
-          assert(topSpread <= 1, engine + " " + width + " " + sec.heading + " row " + (i / 3) + " topSpread=" + topSpread);
-          assert(botSpread <= 1, engine + " " + width + " " + sec.heading + " row " + (i / 3) + " botSpread=" + botSpread);
-          assert(trigSpread <= 1, engine + " " + width + " " + sec.heading + " row " + (i / 3) + " trigSpread=" + trigSpread);
-
-          // Check next row gap is tight (no empty 18px indicator track or leaked 19px badge padding)
+          assert(topSpread <= 1, engine + " " + width + " " + sec.heading + " topSpread=" + topSpread);
+          assert(botSpread <= 1, engine + " " + width + " " + sec.heading + " botSpread=" + botSpread);
+          assert(trigSpread <= 1, engine + " " + width + " " + sec.heading + " trigSpread=" + trigSpread);
+          if (row.length >= 2) allColGaps.push(row[1].x - row[0].right);
           if (i + 3 < sec.cards.length) {
-            const nextCard = sec.cards[i + 3];
-            const rowGap = nextCard.y - row[0].bottom;
-            assert(rowGap >= 7 && rowGap <= 13, engine + " " + width + " " + sec.heading + " rowGap=" + rowGap);
-            assert.equal(nextCard.padTop, 0, engine + " " + width + " " + sec.heading + " row without badges must have 0px top padding");
+            allRowGaps.push(sec.cards[i + 3].y - row[0].bottom);
           }
         }
       }
       assert(Math.max(...allWidths) - Math.min(...allWidths) <= 1, "all decklist card widths uniform within 1px");
       assert(Math.max(...allHeights) - Math.min(...allHeights) <= 1, "all decklist card heights uniform within 1px");
+      assert(allRowGaps.length >= 2, "expected multiple row gaps to compare");
+      assert(Math.max(...allRowGaps) - Math.min(...allRowGaps) <= 1, "ALL row gaps (plain, NEW, foil, qty) must be identical within 1px: " + JSON.stringify(allRowGaps));
+      assert(Math.abs(allRowGaps[0] - allColGaps[0]) <= 1, "row gap must equal column gap within 1px: row=" + allRowGaps[0] + " col=" + allColGaps[0]);
 
-      // Verify zero regressions on adjacent interactions (card action sheet + card viewer)
-      const firstTrig = page.locator("#decklist-results .gc > .ec-card-quick-trigger").first();
-      await firstTrig.click();
-      const actionMenu = page.locator(".deck-card-actions");
-      await actionMenu.waitFor();
+      // Verify Card Viewer shows foil sparkle inside Change printing row next to Foil
+      await page.locator("#g-ghoulcaller-gisa > .open").click();
+      const vprint = page.locator("#vprint");
+      await vprint.waitFor();
+      const sparkleCount = await vprint.locator('.card-panel-finish [data-card-viewer-finish="foil"]').count();
+      assert.equal(sparkleCount, 1, engine + " " + width + " Card Viewer Change printing row must show foil sparkle");
+      assert.match(await vprint.textContent(), /Foil/);
       await page.keyboard.press("Escape");
-      await actionMenu.waitFor({ state: "detached" });
 
       assert.deepEqual(errors, [], engine + " " + width + " unexpected page errors: " + errors.join("; "));
       await ctx.close();
-      console.log(engine, width, "Decklist alignment & spacing PASS");
+      console.log(engine, width, "Uniform grid + bottom-left NEW + Viewer foil sparkle PASS (rowGap=" + allRowGaps[0].toFixed(1) + " colGap=" + allColGaps[0].toFixed(1) + ")");
     }
   } finally {
     await browser.close();

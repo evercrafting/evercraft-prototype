@@ -16,6 +16,6 @@ test("Card Viewer price block renders no repeated Scryfall/finish subtitle",()=>
 test("Card Viewer keeps the bottom-right Scryfall credit link and Change printing finish",()=>{
   assert.match(app,/setViewerDetailPart\(parts,"credit",'<p class="credit">[\s\S]{0,400}>Scryfall<\/a><\/p>'\)/,
     "panel credit keeps the Scryfall link");
-  assert.match(app,/<b>Change printing<\/b><small id="vprint">'\+o\(printingName\+finishLabel\)/,
+  assert.match(app,/<b>Change printing<\/b><small id="vprint">'\+o\(basePrintingName\)\+finishHtml/,
     "Change printing row keeps set, number and finish");
 });
