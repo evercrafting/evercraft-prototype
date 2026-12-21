@@ -7,11 +7,19 @@ assert(["https://joinevercraft.com/","https://evercrafting.github.io/evercraft-p
  const wk=engine==="webkit",b=await (wk?webkit.launch():chromium.launch({args:["--no-sandbox"]}));
  try{for(const width of [320,390,920,1440]){
  const ctx=await b.newContext({...devices[width>=920?(wk?"Desktop Safari":"Desktop Chrome"):(wk?"iPhone 13":"Pixel 7")],viewport:{width,height:width>=920?900:844},serviceWorkers:"block",reducedMotion:"reduce"});
- await useLocalLibrary(ctx,"Migration invitation QA",{decks:{}});
+ // A real sample-only library triggers the canonical invitation without
+ // bringing unrelated 400-card price refreshes into this notice-only test.
+ const decks=Object.fromEntries([["gandalf","Gandalf the White","gandalf-the-white"],["mdfc","MDFC sample","gandalf-the-white"],["kaalia","Kaalia of the Vast","kaalia-of-the-vast"],["gisa","Ghoulcaller Gisa","ghoulcaller-gisa"]].map(([id,name,cmd])=>[id,{id,name,kind:id==="mdfc"?"test":"sample",cmd:[cmd],cards:{[cmd]:1},pr:{},cover:null,runs:[],status:"draft",newAt:{},notes:[],tests:[],opened:1700000000000,created:1700000000000,edited:1700000000000}]));
+ await useLocalLibrary(ctx,"Migration invitation QA",{decks});
  const rootUrl=new URL(origin),root=process.cwd();
  await ctx.route("**/*",r=>{const req=r.request(),u=new URL(req.url());
+  if(u.hostname==="api.scryfall.com"&&u.pathname.startsWith("/cards/")){
+    const headers={"access-control-allow-origin":rootUrl.origin,"access-control-allow-methods":"GET, OPTIONS","access-control-allow-headers":req.headers()["access-control-request-headers"]||"accept, content-type","vary":"Origin"};
+    if(req.method()==="OPTIONS")return r.fulfill({status:204,headers});
+    if(req.method()==="GET")return r.fulfill({status:503,contentType:"application/json",headers,json:{object:"error",code:"service_unavailable",details:"Isolated notice QA: external card service unavailable"}});
+    return r.abort();
+  }
   if(req.method()!=="GET")return r.abort();
-  if(u.hostname==="api.scryfall.com"&&u.pathname.startsWith("/cards/"))return r.fulfill({status:503,contentType:"application/json",headers:{"access-control-allow-origin":"*"},json:{object:"error",code:"service_unavailable",details:"Isolated notice QA: external card service unavailable"}});
   if(u.hostname==="cards.scryfall.io")return r.abort();
   if(rootUrl.hostname==="evercrafting.github.io"&&u.href==="https://joinevercraft.com/manifest.webmanifest")return r.continue();
   if(u.origin!==rootUrl.origin||!u.pathname.startsWith(rootUrl.pathname))return r.abort();
