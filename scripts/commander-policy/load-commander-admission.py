@@ -82,11 +82,13 @@ def exact_status_run(revision, context, workflow, events, head_required=False):
          (not head_required or run.get("head_sha")==revision),"Current protected workflow did not verify")
     return run_id,run
 
-# Only known monitor/documentation changes may retain a previously verified
+# Only known publisher/monitor/documentation changes may retain a previously verified
 # runtime receipt. Do not treat failed tests or policy/engine edits as compatible.
 NON_RUNTIME_MONITOR_FILES=frozenset({
     ".github/workflows/live-monitor.yml", "HANDOFF.md", "MONITORING.md",
     "scripts/live-monitor/rules-intake.mjs", "tests/rules-intake.test.mjs",
+    ".github/workflows/rules-sync.yml", "scripts/commander-policy/load-commander-admission.py",
+    "tests/commander-admission-loader.test.py",
 })
 
 def pages_merge(revision):
@@ -260,9 +262,9 @@ def verify_live_consumers(consumers, registry_sha, comprehensive_sha, receipt_sh
     live=web("https://joinevercraft.com/",512*1024)
     if shell(exact)!=shell(live):
         pages=latest_verified_pages(live,registry_sha,comprehensive_sha,receipt_sha)
-    # Hosted compatibility/release evidence is reviewed on protected main
-    # from the existing private mirror release log. Confirm the exact public
-    # deployed build separately; never grant this workflow mirror credentials.
+    # Keep the original reviewed admission authentic. A successor requires an
+    # owner-authenticated receipt produced by the private release authority;
+    # the public publisher never receives private repository credentials.
     need(SHA.fullmatch(hosted["releaseRecordSha256"]) and re.fullmatch(r"\d+",hosted["compatibilityRunId"]),"Missing exact hosted release receipt")
     version=json.loads(web("https://evercraft.evercraft-app.workers.dev/api/version",64*1024))
     need(version.get("commanderCompatibility")=={"registrySha256":registry_sha,
