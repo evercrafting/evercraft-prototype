@@ -454,8 +454,13 @@ test("explicit counterspell chains conditionally remove known targets and stop a
  assert(result.citations.includes("608.2b"));
  assert.equal(describedSpellOrder(question.replace("targeting Counterspell",""),cards,snapshot).chain,undefined);
  assert.equal(describedSpellOrder(question,[...cards.slice(0,2),{...cards[2],ot:"Counter target spell unless its controller pays {2}."}],snapshot).chain,undefined);
- assert.equal(describedSpellOrder(question,[cards[0],{...cards[1],ot:"This spell can’t be countered.\nCounter target spell."},cards[2]],snapshot).chain,undefined);
+ const cannot=[cards[0],{...cards[1],ot:"This spell can’t be countered.\nCounter target spell."},cards[2]];
+ const resisted=describedSpellOrder(question,cannot,snapshot);
+ assert.equal(resisted.counter.uncounterable,true);
+ assert.deepEqual(resisted.chain.map(({kind,spell,target})=>({kind,spell,target})),[{kind:"resists",spell:"Negate",target:"Counterspell"},{kind:"check",spell:"Counterspell",target:undefined}]);
+ assert.equal(describedSpellOrder(question,[cards[0],{...cards[1],ot:"This spell can’t be countered if you control an Island.\nCounter target spell."},cards[2]],snapshot).chain,undefined);
  assert.equal(describedSpellOrder(question,[{...cards[0],ot:""},cards[1],cards[2]],snapshot).chain,undefined);
+ assert.deepEqual(describedSpellOrder(question,[{...cards[0],ot:"",oracleTextVerified:true},cards[1],cards[2]],snapshot).chain.map(step=>step.kind),["counter","check"]);
  const four=[...cards,{n:"Dispel",tl:"Instant",ot:"Counter target instant spell."}];
  result=describedSpellOrder("I cast Sol Ring. They respond with Counterspell targeting Sol Ring. I respond with Negate targeting Counterspell. They respond with Dispel targeting Negate. What happens?",four,snapshot);
  assert.deepEqual(result.chain.map(({kind,spell,target})=>({kind,spell,target})),[
@@ -525,4 +530,14 @@ test("everyday timing and lifecycle questions state bounded rule facts and absta
  ];
  for(const [q,title] of cases){const actual=directRulesQuestion(q,snapshot);assert.equal(actual?.title,title,q);for(const n of actual.citations)assert(snapshot.rules.some(r=>r[0]===n),n)}
  for(const q of ["Can I cast a sorcery in response with Gandalf the White?","Can I respond to the legend rule with Stifle?","Does Sol Ring trigger lifelink?","Can I activate a planeswalker's loyalty ability with an Oath in play?"])assert.equal(directRulesQuestion(q,snapshot),null,q);
+});
+
+test("explicit same-box follow-up extends only the last verified described scenario and keeps its facts",()=>{
+ const {extendDescribedSpellQuestion,describedSpellEvents}=require("../rules-interactions");
+ const base="I cast Sol Ring. My opponent responds with Counterspell targeting Sol Ring. What happens?";
+ const q=extendDescribedSpellQuestion(base,"What if I respond with Negate targeting Counterspell?");
+ assert.deepEqual(describedSpellEvents(q),[{name:"Sol Ring",target:null},{name:"Counterspell",target:"Sol Ring"},{name:"Negate",target:"Counterspell"}]);
+ assert.deepEqual(describedSpellEvents(extendDescribedSpellQuestion("What resolves first if I cast Sol Ring and opponent responds with Counterspell?","Then I respond with Negate.")),[{name:"Sol Ring",target:null},{name:"Counterspell",target:null},{name:"Negate",target:null}]);
+ for(const reply of ["What happens next?","What if I cast Negate?","Then it resolves and I cast Negate.","Then I respond with Negate. They respond with Dispel.","What if Sol Ring is destroyed?"])assert.equal(extendDescribedSpellQuestion(base,reply),null,reply);
+ assert.equal(extendDescribedSpellQuestion("What does Sol Ring do?","Then I respond with Negate."),null);
 });
