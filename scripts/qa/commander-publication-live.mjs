@@ -91,21 +91,22 @@ try{
   {label:'Bracket 4 (declared extra-turn plan)',ids:[sol],floor:4,pattern:'plannedMultipleExtraTurns'},
   {label:'Bracket 5 (declared mass land denial)',ids:[sol],floor:5,pattern:'massLandDenial'}];
  const declared={massLandDenial:false,plannedTwoCardCombo:false,plannedMultipleExtraTurns:false};
+ const cmd={...card('5b3b5f6a-375e-4479-9384-a942eda83f9b'),n:'Gandalf the White',name:'Gandalf the White',type_line:'Legendary Creature — Avatar Wizard',mana_cost:'{3}{W}{W}',cmc:5,color_identity:['W']};
  for(const c of cases){
-  const rows=c.ids.map(card),ids=Object.fromEntries(rows.map((v,i)=>[String(i),v]));
-  const deck={cards:Object.fromEntries(Object.keys(ids).map(k=>[k,1])),cmd:[]};
+  const rows=[cmd,...c.ids.map(card)],ids=Object.fromEntries(rows.map((v,i)=>[String(i),v]));
+  const deck={cards:Object.fromEntries(Object.keys(ids).map(k=>[k,1])),cmd:['0']};
   const resolveCard=k=>ids[k];
   const facts=c.pattern?{...declared,[c.pattern]:true}:declared;
   if(c.intended||c.pattern)deck.commanderPlayProfile={versionId:version.id,rosterKey:pagesCommanderPlayRosterKey(deck,resolveCard),intendedBracketId:c.intended??null,declared:facts};
   const p=assessPagesDeck(pages,deck,resolveCard);
-  const r=h.reader.assessDeck({entries:c.ids.map(oracleId=>({board:'main',commander:false,qty:1,card:{oracleId}})),missing:[]},c.intended||c.pattern?facts:undefined,c.intended);
+  const r=h.reader.assessDeck({entries:[{board:'main',commander:true,qty:1,card:{oracleId:cmd.oid}},...c.ids.map(oracleId=>({board:'main',commander:false,qty:1,card:{oracleId}}))],missing:[]},c.intended||c.pattern?facts:undefined,c.intended);
   assert.deepEqual(p.brackets.map(x=>x.label),['Exhibition','Battlecruiser','Clash','High-Power','Unlimited']);
   const floor=x=>x.brackets.find(y=>y.id===x.minimumNotRuledOut).ordinal;
   assert.equal(floor(p),c.floor);assert.equal(floor(r),c.floor);assert.equal(p.membership.count,r.membership.count);
   if(c.intended){assert.equal(p.intended.bracketId,c.intended);assert.equal(r.intended.bracketId,c.intended)}
-  globalThis.EvercraftAnalyzePrefs={scoreOnly:true};const old=Evercraft.analyze(rows,[]);
+  globalThis.EvercraftAnalyzePrefs={scoreOnly:true};const old=Evercraft.analyze(rows,[cmd.name]);
   globalThis.EvercraftAnalyzePrefs={scoreOnly:true,commanderPolicy:pagesEngineCommanderPolicy(pages,deck,resolveCard)};
-  const actual=Evercraft.analyze(rows,[]);assert.equal(actual.bracket,c.floor);assert.equal(actual.score,old.score);
+  const actual=Evercraft.analyze(rows,[cmd.name]);assert.equal(actual.bracket,c.floor);assert.equal(actual.score,old.score);
   globalThis.EvercraftAnalyzePrefs=null;
   console.log('PASS '+c.label+' · genuine policy, live Pages engine, shared hosted reader, independent score');
  }
