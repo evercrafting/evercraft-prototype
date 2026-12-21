@@ -29,8 +29,8 @@ jobs:
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
-          test "$(git rev-parse HEAD)" = "a05fa5e39f41e948ff37304cf15df3c7ca7a5b27"
-          test "$(git rev-parse HEAD^{tree})" = "19f767db9f02ac50196e8eabec74bdf0d96a8f8f"
+          test "$(git rev-parse HEAD)" = "573fb0bb95f34b541929d2562c8065a572851390"
+          test "$(git rev-parse HEAD^{tree})" = "82644bf5dea5f5419304a024b5fb0f7c296e176e"
           npm install --prefix "$RUNNER_TEMP/mobile" --no-audit --no-fund playwright@1.65.1
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/mobile/node_modules/playwright"
           "$RUNNER_TEMP/mobile/node_modules/.bin/playwright" install --with-deps "$EVERCRAFT_QA_ENGINE"
