@@ -1,3 +1,7 @@
+## Account sync draft reconciled with verified installed shell 9866495
+
+- Preserve the latest quick-add hydration, completion, scroll and asset changes alongside the account-sync draft. Rebuild shell version and integrity pins to the exact reconciled bytes. The production account-sync gate remains disabled; the branch is still draft pending isolated browser regression and integrated staged account acceptance.
+
 ## Account sync browser boundary — draft
 
 - The merged shell passed 125 unit tests, both lifecycle, IndexedDB and offline browser runs and Chromium classic. WebKit reported a public card lookup error. Capture per-document requests and finish synthetic reads before the two full document replacements while keeping all page-error assertions. Real account changes still run with edits in flight. No production activation.
