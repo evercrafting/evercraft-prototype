@@ -52,7 +52,7 @@ jobs:
             assert.equal(proof.consumers[name].outcome,"verified",name+" consumer receipt");
             assert.equal(proof.consumers[name].compatiblePolicySha256,expected,name+" policy digest");
             assert.match(proof.consumers[name].revision,/^[a-f0-9]{40}$/);
-            assert(Number.isSafeInteger(proof.consumers[name].compatibilityRunId));
+            assert.match(String(proof.consumers[name].compatibilityRunId),/^[1-9][0-9]*$/,name+" compatibility run");
           }
           console.log("GENUINE_SEAL",JSON.stringify({releaseId:seal.status.releaseId,version:commander.versionId,digest:expected,producer:proof.producerRevision,pages:proof.consumers.pages.revision,hosted:proof.consumers.hosted.revision}));
           NODE
