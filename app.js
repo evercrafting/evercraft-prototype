@@ -20951,12 +20951,26 @@ const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const i
   let lastInteraction=performance.now(),activationWaitUntil=0;
   const seconds=n=>n*1000;
   const versionOk=v=>typeof v==="string"&&v.length<=2050&&/^ec5\.0\.release-[a-z0-9.-]+$/i.test(v);
-  const quiet=()=>document.visibilityState==="visible"&&document.readyState==="complete"&&navigator.onLine!==false&&
-    (M.base==="home"||M.base==="decks")&&document.documentElement.dataset.evercraftAuth!=="checking"&&
+  // Read-only destinations can update without a trip to Home. Keep editor,
+  // account, messaging, Forge answers and populated search workflows deferred.
+  const safeRoute=()=>["home","decks","new","guide"].includes(M.base)||
+    (M.base==="cards"&&!document.querySelector("#cq")?.value?.trim())||
+    (M.base==="tools"&&/^#\/tools\/?$/.test(location.hash));
+  const safeForHandoff=()=>document.readyState==="complete"&&navigator.onLine!==false&&
+    safeRoute()&&document.documentElement.dataset.evercraftAuth!=="checking"&&
     !!document.querySelector("#app main")&&!(b?.id&&Dt())&&
     !document.querySelector("dialog[open],.sheet,.viewer,.drawer,#staging-friends[open]")&&
     !document.activeElement?.matches?.("input,textarea,select,[contenteditable]")&&
     performance.now()-lastInteraction>=seconds(1.5);
+  const quiet=()=>document.visibilityState==="visible"&&safeForHandoff();
+  service.addEventListener("message",event=>{
+    const request=event.data,port=event.ports[0];
+    if(request?.type!=="shell-update-peer-confirm"||!port)return;
+    const ready=request.from===pageVersion&&versionOk(request.to)&&request.to!==pageVersion&&
+      event.source===registration?.waiting&&safeForHandoff();
+    port.postMessage({type:"shell-update-peer-decision",from:pageVersion,ready});
+    port.close();
+  });
   function askVersion(worker){
     if(!worker)return Promise.resolve(null);
     return new Promise(resolve=>{
@@ -21052,6 +21066,9 @@ const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const i
   window.addEventListener("hashchange",()=>reconsider(250));
   document.addEventListener("visibilitychange",onWake);
   service.addEventListener("controllerchange",()=>{workerSeen=null;reconsider(30)});
+  // A continuously open quiet app must not need a manual restart. The same
+  // wake path always performs the version handshake and draft-safe reload.
+  setInterval(onWake,seconds(60));
   if(document.readyState==="complete")onWake();
   else window.addEventListener("load",onWake,{once:true});
 }
