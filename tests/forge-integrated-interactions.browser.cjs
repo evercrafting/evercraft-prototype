@@ -10,7 +10,15 @@ const gandalf={...counter,id:"84bb21e3-261f-4d28-9941-ab0d21f9e411",oracle_id:"8
 const adeline={...counter,id:"84bb21e3-261f-4d28-9941-ab0d21f9e413",oracle_id:"84bb21e3-261f-4d28-9941-ab0d21f9e414",name:"Adeline, Resplendent Cathar",type_line:"Legendary Creature — Human Knight",oracle_text:"Vigilance\nWhenever you attack, for each opponent, create a 1/1 white Human creature token that’s tapped and attacking that player or a planeswalker they control.",collector_number:"99996"};
 const procession={...counter,id:"84bb21e3-261f-4d28-9941-ab0d21f9e415",oracle_id:"84bb21e3-261f-4d28-9941-ab0d21f9e416",name:"Anointed Procession",type_line:"Enchantment",oracle_text:"If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead.",collector_number:"99995"};
 const verdict={...counter,id:"84bb21e3-261f-4d28-9941-ab0d21f9e417",oracle_id:"84bb21e3-261f-4d28-9941-ab0d21f9e418",name:"Supreme Verdict",type_line:"Sorcery",oracle_text:"This spell can’t be countered.\nDestroy all creatures.",collector_number:"99994"};
-const cards=[sol,counter,negate,gandalf,adeline,procession,verdict];
+const mondrak={...counter,id:"84bb21e3-261f-4d28-9941-ab0d21f9e419",oracle_id:"84bb21e3-261f-4d28-9941-ab0d21f9e420",name:"Mondrak, Glory Dominus",type_line:"Legendary Creature — Phyrexian Horror",oracle_text:"If one or more tokens would be created under your control, twice that many of those tokens are created instead.",collector_number:"99993"};
+const fixture=(id,name,type_line,oracle_text)=>({...counter,id:"84bb21e3-261f-4d28-9941-ab0d21f9e"+id,oracle_id:"84bb21e3-261f-4d28-9941-ab0d21f9e"+(Number(id)+100),name,type_line,oracle_text,collector_number:id});
+const bears=fixture("421","Grizzly Bears","Creature — Bear","");
+const scatter=fixture("422","Essence Scatter","Instant","Counter target creature spell.");
+const forest=fixture("423","Forest","Basic Land — Forest","({T}: Add {G}.)");
+const stifle=fixture("424","Stifle","Instant","Counter target activated or triggered ability. (Mana abilities can't be targeted.)");
+const wrath=fixture("425","Wrath of God","Sorcery","Destroy all creatures. They can’t be regenerated.");
+const swords=fixture("426","Swords to Plowshares","Instant","Exile target creature. Its controller gains life equal to its power.");
+const cards=[sol,counter,negate,gandalf,adeline,procession,verdict,mondrak,bears,scatter,forest,stifle,wrath,swords];
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd());
  const browser=await(wk?webkit.launch():chromium.launch({args:["--no-sandbox"],executablePath:process.env.EVERCRAFT_QA_CHROMIUM}));
@@ -75,6 +83,11 @@ const cards=[sol,counter,negate,gandalf,adeline,procession,verdict];
    assert.deepEqual(await p.locator(".forge-stack-steps strong").allTextContents(),["Negate","Counterspell","Sol Ring"]);
    assert.match(await p.locator(".forge-auto-stack").innerText(),/legal target that can be countered/);
    assert.match(await p.locator(".forge-auto-stack").innerText(),/Current Oracle — Negate/);
+   assert.deepEqual(await p.locator(".forge-resolution-steps strong").allTextContents(),["Negate","Sol Ring"]);
+   assert.match(await p.locator(".forge-resolution-steps").innerText(),/counters Counterspell; that spell will not resolve/);
+   assert.match(await p.locator(".forge-resolution-steps").innerText(),/Its effects and any new triggers are not predicted/);
+   assert.equal(await p.getByRole("link",{name:"Current Oracle · Counterspell",exact:true}).count(),1);
+   assert.equal(await p.getByRole("link",{name:"Current Oracle · Sol Ring",exact:true}).count(),1);
    assert.equal(namedReads,3);assert.equal(idReads,2);assert.equal(rulingReads,0);
    await ask("Who gets priority after a spell resolves?");
    await p.getByText("The active player gets priority",{exact:true}).waitFor();
@@ -112,8 +125,11 @@ const cards=[sol,counter,negate,gandalf,adeline,procession,verdict];
    await p.evaluate(()=>{window.scanReads=[{text:"Counterspell",confidence:98}]});
    await p.getByText(/Counterspell attached to the question/).waitFor();
    await p.getByRole("button",{name:"Done",exact:true}).click();
-   await p.getByText("Scanned cards",{exact:true}).waitFor();
+   await p.getByText("Possible interaction: Eligible target — if the spell can be countered",{exact:true}).waitFor();
    assert.equal(await p.locator(".rchip").count(),2);
+   assert.equal(await p.locator(".forge-stack-steps").count(),0);
+   assert.equal(await p.getByRole("link",{name:"Current Oracle · Sol Ring",exact:true}).count(),1);
+   assert.equal(await p.getByRole("link",{name:"Current Oracle · Counterspell",exact:true}).count(),1);
    await ask("I cast the first card and my opponent responds with the second card targeting the first card. What happens?");
    await p.getByText("Counterspell targets Sol Ring",{exact:true}).waitFor();
    assert.deepEqual(await p.locator(".forge-stack-steps strong").allTextContents(),["Counterspell","Sol Ring"]);
@@ -127,15 +143,17 @@ const cards=[sol,counter,negate,gandalf,adeline,procession,verdict];
    await p.locator("#rqq").fill("");
    await p.evaluate(()=>{window.scanReads=[{text:"Negate",confidence:98}]});
    await p.locator("#rup").setInputFiles("img/sol-ring.webp");
-   await p.getByText("Scanned cards",{exact:true}).waitFor();
+   await p.getByText("Possible interactions",{exact:true}).waitFor();
    assert.equal(await p.locator(".rchip").count(),3);
+   assert.equal(await p.locator(".forge-direct-ruling .forge-card-explanation").count(),2);
+   assert.equal(await p.locator(".forge-stack-steps").count(),0);
    // An uncertain photo requires only one name confirmation, never a printing picker.
    await p.getByRole("button",{name:"Remove Negate",exact:true}).click();
    await p.locator("#rqq").fill("");
    await p.evaluate(()=>{window.scanReads=[{text:"Negate",confidence:88}]});
    await p.locator("#rup").setInputFiles("img/sol-ring.webp");
    await p.getByRole("button",{name:"Negate",exact:true}).click();
-   await p.getByText("Scanned cards",{exact:true}).waitFor();
+   await p.getByText("Possible interactions",{exact:true}).waitFor();
    assert.equal(await p.locator(".rchip").count(),3);
    assert.equal(await p.locator(".scan-print-grid").count(),0);
    assert.equal(await p.getByText("Choose the artwork on your card").count(),0);
@@ -196,7 +214,87 @@ const cards=[sol,counter,negate,gandalf,adeline,procession,verdict];
    assert.equal(await p.getByRole("link",{name:"Current Oracle · Supreme Verdict",exact:true}).count(),1);
    await ask("Does ward stop board wipes?");
    await p.getByText("Ward does not stop a nontargeting board wipe",{exact:true}).waitFor();
+   await ask("How much commander tax do I pay?");
+   await p.getByText("Add 2 generic mana for each previous command-zone cast",{exact:true}).waitFor();
+   await ask("twice");
+   await p.getByText("Add 4 generic mana",{exact:true}).waitFor();
+   assert.match(await p.locator("#rqq").inputValue(),/from the command zone 2 times/);
+   await p.locator("#raskb").click();
+   await p.getByText("Add 4 generic mana",{exact:true}).waitFor();
+   await ask("Can I tap a summoning sick creature for convoke?");
+   await p.getByText("Yes — summoning-sick creatures can convoke",{exact:true}).waitFor();
+   // No already attached source: a complete unique legendary prefix in a
+   // reviewed two-card question resolves the exact current identity.
+   while(await p.getByRole("button",{name:/^Remove /}).count())await p.getByRole("button",{name:/^Remove /}).first().click();
+   await ask("I have Adeline and Anointed Procession. If I attack, how many tokens do I get?");
+   await p.getByText("Two attacking tokens per opponent",{exact:true}).waitFor();
+   assert.equal(await p.getByRole("link",{name:"Current Oracle · Adeline, Resplendent Cathar",exact:true}).count(),1);
+   assert.equal(await p.getByRole("link",{name:"Current Oracle · Anointed Procession",exact:true}).count(),1);
+   await ask("How many tokens does Adeline make with Mondrak, Glory Dominus against three opponents?");
+   await p.getByText("Adeline creates 6 tokens with Mondrak, Glory Dominus",{exact:true}).waitFor();
+   assert.equal(await p.getByRole("link",{name:"Current Oracle · Mondrak, Glory Dominus",exact:true}).count(),1);
    assert.equal(rulingReads,beforeRulings);
+   // Independent QA regression receipts: exact blank current Oracle is
+   // valid, land intrinsic mana is not casting a spell, and full reviewed
+   // companion/reminder text must not cause a false abstention.
+   while(await p.getByRole("button",{name:/^Remove /}).count())await p.getByRole("button",{name:/^Remove /}).first().click();
+   await ask("I cast Grizzly Bears and my opponent casts Essence Scatter targeting Grizzly Bears in response. What happens?");
+   await p.getByText("Essence Scatter targets Grizzly Bears",{exact:true}).waitFor();
+   assert.deepEqual(await p.locator(".forge-stack-steps strong").allTextContents(),["Essence Scatter","Grizzly Bears"]);
+   await ask("What does Grizzly Bears do?");
+   await p.getByText("No rules text on this card",{exact:true}).waitFor();
+   assert.deepEqual(await p.locator(".rchip-n").allTextContents(),["Grizzly Bears"]);
+   await ask("What does Sol Ring do?");
+   await p.getByText("Sol Ring",{exact:true}).last().waitFor();
+   await p.locator(".forge-card-explanation").waitFor();
+   assert.deepEqual(await p.locator(".rchip-n").allTextContents(),["Sol Ring"]);
+   await ask("Does tapping Forest for mana use the stack?");
+   await p.getByText("This mana ability resolves immediately",{exact:true}).waitFor();
+   assert.match(await p.locator(".forge-direct-ruling").innerText(),/special action, not casting a spell/);
+   await ask("Can Stifle counter a triggered ability?");
+   await p.getByText("Yes — it can target that kind of ability",{exact:true}).waitFor();
+   await ask("Does Wrath of God work on an indestructible creature?");
+   await p.getByText("It cannot destroy an indestructible creature",{exact:true}).waitFor();
+   await ask("Does Swords to Plowshares work on an indestructible creature?");
+   await p.getByText("Exile bypasses indestructible; it does not destroy",{exact:true}).waitFor().catch(async e=>{console.error("SWORDS",await p.locator("#rans").innerText(),await p.locator(".rchip-n").allTextContents(),{namedReads,idReads,rulingReads});throw e});
+   // Explicitly scanned card context survives an unrelated named overview.
+   while(await p.getByRole("button",{name:/^Remove /}).count())await p.getByRole("button",{name:/^Remove /}).first().click();
+   await p.locator("#rqq").fill("");
+   await p.evaluate(()=>{window.scanReads=[{text:"Sol Ring",confidence:98}]});
+   await p.locator("#rup").setInputFiles("img/sol-ring.webp");
+   await p.getByRole("button",{name:"Remove Sol Ring",exact:true}).waitFor();
+   await p.locator(".forge-card-explanation").waitFor();
+   await ask("What does Negate do?");
+   await p.locator(".forge-card-explanation").waitFor();
+   assert.equal(await p.locator(".forge-card-explanation").count(),1);
+   assert.match(await p.locator(".forge-card-explanation").innerText(),/Counter target noncreature spell/);
+   assert.deepEqual(await p.locator(".rchip-n").allTextContents(),["Sol Ring","Negate"]);
+   const genericBefore={namedReads,idReads,rulingReads};
+   for(const [q,title] of [
+    ["Can I cast an instant on my opponent's turn?","You can cast an instant whenever you have priority"],
+    ["Can I cast a sorcery in response?","Normally, only during your main phase with an empty stack"],
+    ["Does lifelink use the stack?","Lifelink is not a triggered ability"],
+    ["Can I activate a planeswalker's loyalty ability at instant speed?","Ordinarily, loyalty abilities are main-phase actions"],
+    ["Can I respond to the legend rule?","No — the legend rule does not use the stack"],
+    ["Does the draw for turn use the stack?","The regular draw-step draw does not use the stack"],
+    ["If I blink my commander, can I move it to the command zone?","It depends on whether it is still exiled at the next check"],
+    ["If my spell is countered, do I get my mana back?","No — paid costs are not refunded"]
+   ]){
+    await ask(q);await p.getByText(title,{exact:true}).waitFor();
+    assert.equal(await p.getByRole("link",{name:"Wizards Comprehensive Rules"}).count(),1);
+    assert.equal(await p.locator(".forge-stack-steps").count(),0);
+   }
+   assert.deepEqual({namedReads,idReads,rulingReads},genericBefore);
+   // A shell rerender/navigation must preserve the actual current one-box
+   // draft (including an intentionally cleared previous question).
+   await p.locator("#rqq").fill("My next unsent question");
+   await p.getByRole("link",{name:"Forge",exact:true}).first().click();
+   await p.getByRole("link",{name:"Rules & Interactions",exact:true}).click();
+   assert.equal(await p.locator("#rqq").inputValue(),"My next unsent question");
+   await p.locator("#rqq").fill("");
+   await p.getByRole("link",{name:"Forge",exact:true}).first().click();
+   await p.getByRole("link",{name:"Rules & Interactions",exact:true}).click();
+   assert.equal(await p.locator("#rqq").inputValue(),"");
    assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.ec5).stack),original);
    assert.equal(await p.locator("main").evaluate(el=>el.scrollWidth-el.clientWidth),0);
    assert.deepEqual(errors,[]);
