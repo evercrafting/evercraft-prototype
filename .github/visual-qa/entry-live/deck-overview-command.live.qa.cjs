@@ -82,9 +82,23 @@ const noExternalHints = (name, bytes) => name === "/index.html"
     assert.equal(await rows.count(), saved.engine.roleCardNames.draw.length);
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.ec5).decks.gisa.runs.filter(run => run.manual).at(-1)), saved,
       "reading card roles must never change the saved analysis");
-    await roles.locator(":scope>summary").tap();
+    // The public move invitation is a real fixed overlay on the branded host.
+    // Use an ordinary centered scroll (rather than a forced tap or hiding the notice).
+    const rolesSummary=roles.locator(":scope>summary");
+    const moveNotice=page.getByRole("region",{name:"EverCraft address"});
+    async function hitRoleSummary(){
+      if(await moveNotice.isVisible()){
+        await rolesSummary.evaluate(el=>el.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"}));
+        await page.evaluate(()=>new Promise(requestAnimationFrame));
+        const state=await rolesSummary.evaluate(el=>{const r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {hit:el.contains(hit),y:r.y,h:r.height,interceptor:hit?.closest("#ec-move-notice")?.id||null}});
+        console.log("Role summary with real move notice after centered scroll:",JSON.stringify(state));
+        assert(state.hit,"Ordinary centered scrolling must expose the real summary above the invitation");
+      }
+      await rolesSummary.tap();
+    }
+    await hitRoleSummary();
     assert.equal(await roles.evaluate(node => node.open), false, "overview can still be condensed");
-    await roles.locator(":scope>summary").tap();
+    await hitRoleSummary();
     assert.equal(await draw.evaluate(node => node.open), true, "condensing the overview retains individually open evidence");
     const group=draw.locator(".analysis-artwork-group");
     assert.ok(await group.locator(".directory-grid").count());
