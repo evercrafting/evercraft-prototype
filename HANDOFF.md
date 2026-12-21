@@ -1,3 +1,8 @@
+## Rules Intelligence compatibility evidence — work/commander-hosted-successor-evidence (#807)
+
+- #806 merged; protected production verification 50908761787 PASS. Fix Pages receipt renewal across a monitor-only held merge: require the actual seven substantive protected jobs PASS, exact allowlisted changed paths, identical parent HTML, protected production PASS for current and prior revisions, original fixture hashes and stable main/live readback. No gate bypass or runtime edits.
+- Hosted successor verifier is not activated. Its regression suite is now included in the existing admission loader test (12 test groups local PASS, no network). The private release authority must provide only the verified compatibility receipt across an authorized evidence-only channel; do not place private-repository credentials on the public publisher. Semantic policy compilation and actual consumer adoption remain open. Coordinate with the existing release authority before changing shared workflow infrastructure.
+
 ## Permanent Rules & Format Intelligence review intake — pipeline/rules-intelligence-intake
 
 - Existing hourly protected publisher continues source observation and exact known policy renewal; new semantics still require reviewed compatible candidate. Scope is separate from existing hosted compatibility receipt and protected release owners. No new workflow schedule, token, secret, paid infrastructure, user data or runtime shell changes.
