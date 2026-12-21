@@ -25,8 +25,15 @@ jobs:
         run: |
           set -euo pipefail
           git rev-parse HEAD
-          python3 scripts/commander-policy/load-commander-admission.py docs/commander-first-admission.json "$RUNNER_TEMP/evidence" "$RUNNER_TEMP/archived"
-          jq '{pages:.pages.revision,hosted:.hosted.revision}' "$RUNNER_TEMP/evidence/consumers.json"
+          python3 - <<'PY'
+          import runpy,json
+          check=runpy.run_path('scripts/commander-policy/load-commander-admission.py')
+          doc=json.load(open('docs/commander-renewal-admission.json'))
+          original=json.load(open('docs/commander-first-admission.json'))
+          verified=check['verify_live_consumers'](doc['consumers'],doc['registrySha256'],doc['comprehensiveSha256'],original['candidateReceiptSha256'])
+          assert verified == doc['consumers']
+          print({k:v['revision'] for k,v in verified.items()})
+          PY
           echo "Read-only compatibility verified. Publication and live policy acceptance are separate."
   proof:
     needs: compatibility

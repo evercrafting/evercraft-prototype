@@ -24,6 +24,10 @@ async function get(url,{auth=false,allow404=false,max=8*1024*1024}={}){
 const json=async(url,opts)=>{const b=await get(url,opts);return b&&JSON.parse(b)};
 const manifest=JSON.parse(await readFile('docs/commander-first-admission.json'));
 assert.equal(manifest.kind,'first-commander-publication');
+const renewal=JSON.parse(await readFile('docs/commander-renewal-admission.json'));
+assert.equal(renewal.registrySha256,manifest.consumers.hosted.compatiblePolicySha256);
+assert.equal(renewal.comprehensiveSha256,manifest.consumers.hosted.comprehensiveArtifactSha256);
+manifest.consumers=renewal.consumers;
 assert.ok(process.env.GH_TOKEN,'read-only GitHub job token required for readiness polling');
 const deadline=Date.now()+5*60_000;let seal,originRun;
 console.log('Waiting for real protected policy publication. This job cannot publish anything.');
@@ -37,7 +41,7 @@ while(Date.now()<deadline){
   const id=candidate.proof?.producerRunId;assert.match(id??'',/^\d+$/);
   const run=await json(api+'/actions/runs/'+id,{auth:true});
   assert.ok(['schedule','workflow_dispatch','push'].includes(run.event));assert.equal(run.repository.full_name,repo);assert.equal(run.head_repository.full_name,repo);assert.equal(run.path,'.github/workflows/rules-sync.yml');
-  assert.equal(run.head_branch,'main');assert.equal(run.head_sha,'bf2d1a41b1f49bf52c72cab2331082ba2d9d3e38');assert.equal(run.head_sha,candidate.proof.producerRevision);
+  assert.equal(run.head_branch,'main');assert.equal(run.head_sha,'5943f463ca9be7c96dbcb422d8f8621094c2974d');assert.equal(run.head_sha,candidate.proof.producerRevision);
   if(run.status==='completed'){assert.equal(run.conclusion,'success','protected publisher failed');seal=candidate;originRun=run;break}
  }
  await sleep(12000);

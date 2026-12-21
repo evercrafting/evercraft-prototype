@@ -1,3 +1,7 @@
+## Hosted Commander compatibility renewal — work/commander-hosted-renew-199
+
+- Bind the unchanged policy and reviewed installed build to the new hosted catalog batching release. Both hosted CI and production passed. Verify the exact producer, signed-in sample analysis and both mobile profiles after publication.
+
 ## Commander immediate publication — work/commander-live-receipts
 
 - Update the reviewed candidate's consumer receipts to match the deployed installed reader (#796) and verified hosted reader. Same policy bytes, prior scheduled candidate and original official verification requirements. This protected merge requests immediate publication through #795.
