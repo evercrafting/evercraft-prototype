@@ -1027,8 +1027,24 @@ intact full-card fallback. No nearby regular art is substituted. All admitted
 native art edges were reviewed without removing signatures or notices. The
 evidence digest is `7242ab55caf36f071289b5e955c83fe6de42de0c05bca480a98d83c7023f4e58`;
 registry/catalog decoded sizes are 3,824,980 / 2,221,684 bytes, within the
-existing bounded runtime envelope. This remains original Magic only and does
-not change any external rights hold or ticket #5485211.
+existing bounded runtime envelope. Further reconciliation with protected #775
+and #777 preserves their independent canonical choices and adds 123 new exact
+sources and 176 net bindings, reaching **7,323/12,158** (2,950 exact, 4,373
+identical, 3,850 held, 60 missing, 925 unreviewed). The combined manifest is
+byte-identical to the 120,309-row compiler replay; exact full-card front
+evidence remains 12,158/12,158. Immutable data authority
+`6de18ad1a11b63948d28fdeadbf97a51dec76550`, registry 3,450,614 bytes
+SHA-256 `21dda841591f6756c63586c5acb64d4ecf07f1722079eeff896301b40ee9bbf2`,
+catalog 2,331,069 bytes SHA-256
+`3873f8be6687238e226016e1ccdc95cd5d0c1d7f6209e00364709e5c6d71c0ce`.
+Final #780 reconciliation preserves the actual 7,160-binding main snapshot
+and adds 176 bindings / 123 sources. Total **7,336/12,158**, 2,963 exact,
+4,373 identical, 912 unreviewed, 3,850 held, 60 missing. The compiled catalog
+and registry are 2,338,186 and 3,469,937 bytes, SHA-256 respectively
+`04fcfe5a4dde42b56c2e4a3ff69f81bc4115cdfafb1c629fad08d19958e0b49c` and
+`2af1e535e8171c36fd68defbd618d28054c4e2c8df4808fab0a7ef8d59a33612` at
+`91d46f72e398a9ca5ee2d4fc4ce80544c40b5602`. This remains original Magic only
+and does not change any external rights hold or ticket #5485211.
 
 ### Additional exact original-Magic Gatherer evidence (Dec 20, 2026)
 

@@ -76,6 +76,13 @@ const cards=[row(11,"Aether Test Artifact"),row(12,"Aether Draft Artifact"),row(
   await search.fill("Aether Test");
   const add=page.getByRole("button",{name:"Quick add Aether Test Artifact",exact:true});
   await add.waitFor();
+  const controlPaint=await page.locator("#deck-quick-results").evaluate(el=>{const cs=n=>getComputedStyle(n),rect=n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}},li=el.querySelectorAll("li"),p=el.querySelector(".deck-quick-preview"),plus=el.querySelector(".deck-quick-plus"),status=el.querySelector(".deck-quick-status"),mode=document.querySelector(".decklist-unified-search select"),panel=cs(el);return {panel:rect(el),border:panel.borderTopColor,background:panel.backgroundColor,rowRule:li[1]?cs(li[1]).borderTopColor:null,statusRule:status?cs(status).borderBottomColor:null,preview:rect(p),plus:rect(plus),plusPaint:cs(plus).backgroundColor,plusBorder:cs(plus).borderTopColor,mode:mode?{width:rect(mode).w,height:rect(mode).h,rule:cs(mode).borderInlineStartColor}:null, art:rect(p.querySelector("img")),overflow:document.documentElement.scrollWidth>innerWidth}});
+  console.log("actual quick results",engine,width,JSON.stringify(controlPaint));
+  assert(controlPaint.preview.h>=44 && controlPaint.plus.h>=44 && controlPaint.plus.w>=44 && !controlPaint.overflow);
+  assert.equal(controlPaint.art.w,36);assert.equal(controlPaint.art.h,50);
+  assert.equal(controlPaint.border,"rgba(0, 0, 0, 0)");assert.equal(controlPaint.rowRule,"rgba(0, 0, 0, 0)");assert.equal(controlPaint.statusRule,"rgba(0, 0, 0, 0)");
+  assert.equal(controlPaint.background,"rgb(39, 40, 42)");assert.equal(controlPaint.plusPaint,"rgb(56, 57, 59)");assert.equal(controlPaint.plusBorder,"rgba(0, 0, 0, 0)");assert.equal(controlPaint.mode.rule,"rgba(0, 0, 0, 0)");assert.equal(controlPaint.panel.h,370);
+  if(shot)await page.screenshot({path:shot+"/"+engine+"-"+width+"-quick-results.png"});
   assert.equal(await page.getByRole("button",{name:"Quick add Aether Off Color",exact:true}).isDisabled(),true);
   assert.equal(await page.getByRole("button",{name:"Quick add Aether Banned Artifact",exact:true}).isDisabled(),true);
   const result=page.getByRole("button",{name:"Preview Aether Test Artifact",exact:true});

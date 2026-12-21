@@ -40,8 +40,17 @@ The current official Gatherer `107b` and `74b` Planeshift resources do not
 match the exact `107★` and `74★` provider illustrations. Those two variants
 remain exact full-card fallback; the regular-print artwork is not substituted.
 The 3,824,980-byte registry and 2,221,684-byte catalog stay inside the released
-16,000-asset, 24 MiB decoded and 6 MiB encoded fail-closed envelope. This audit
-does not expand third-party permissions or ticket #5485211.
+16,000-asset, 24 MiB decoded and 6 MiB encoded fail-closed envelope. Subsequent
+protected #775/#777 reconciliation preserves all 7,147 existing bindings and
+adds 123 canonical sources and 176 bindings for 7,323/12,158 (2,950 exact,
+4,373 identical, 925 unreviewed, unchanged 3,850 held and 60 missing). Exact
+compiler replay of all 120,309 provider rows yields the identical catalog
+bytes from immutable authority `6de18ad1a11b63948d28fdeadbf97a51dec76550`.
+The registry and catalog are 3,450,614 and 2,331,069 bytes respectively.
+The #780 combined candidate preserves its actual 7,160 bindings and reaches
+7,336/12,158 (2,963 exact, 4,373 identical, 912 unreviewed). The exact compiled
+registry/catalog authority is `91d46f72e398a9ca5ee2d4fc4ce80544c40b5602`.
+This audit does not expand third-party permissions or ticket #5485211.
 
 ### Released first archival candidate
 

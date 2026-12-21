@@ -5,11 +5,11 @@ const registry=require("../data/commander-artwork-rights.json");
 const catalog=require("../data/commander-artwork.json");
 
 const expected={
-  rows:156,
-  bindings:247,
-  sets:{all:3,hml:14,ice:4,leg:55,mir:12,ody:4,pcy:5,pls:2,ptk:29,rav:7,tmp:6,tor:4,tsp:8,wth:3},
-  digest:"4d980428b54afc83b84136a9dece92a3121707f18a454b721dbed5eee2dd8db2",
-  coverage:{approvedExact:2782,approvedIdentical:4231,eligiblePrintings:12158,held:3850,missing:60,uniqueIllustrations:6087,unreviewed:1235},
+  rows:145,
+  bindings:218,
+  sets:{all:3,hml:13,ice:3,leg:52,mir:12,ody:4,pcy:4,pls:2,ptk:25,rav:7,tmp:5,tor:4,tsp:8,wth:3},
+  digest:"0819bdfdfdf84d249d88bb96dacbb7c7b93f8f86e1b55200c15422119076d8ef",
+  coverage:{approvedExact:2963,approvedIdentical:4373,eligiblePrintings:12158,held:3850,missing:60,uniqueIllustrations:6087,unreviewed:912},
 };
 const sets=new Set(Object.keys(expected.sets));
 const chroniclesAliases={
@@ -44,7 +44,7 @@ function rows(){
     .sort((a,b)=>a.printing.localeCompare(b.printing,undefined,{numeric:true}));
 }
 
-test("156 reconciled first-party archive sources retain positive Gatherer identity and immutable art bytes",()=>{
+test("145 combined first-party archive sources retain positive Gatherer identity and immutable art bytes",()=>{
   const reviewed=rows();
   assert.equal(reviewed.length,expected.rows);
   const actualSets={};
@@ -72,10 +72,21 @@ test("156 reconciled first-party archive sources retain positive Gatherer identi
   assert.equal(crypto.createHash("sha256").update(JSON.stringify(canonical)).digest("hex"),expected.digest);
 });
 
-test("the reconciled rows retain 247 exact-or-identical bindings without treating a reprint as new art",()=>{
+test("the reconciled rows retain 218 exact-or-identical bindings without treating a reprint as new art",()=>{
   const reviewed=rows();const keys=new Set(reviewed.map(row=>`${row.oracleId}:front:${row.illustrationId}`));
   assert.equal(Object.values(catalog.printings).filter(key=>keys.has(key)).length,expected.bindings);
   for(const [printing,source] of Object.entries(chroniclesAliases)){
+    // #777 had already independently approved these exact illustration keys
+    // using Timeshifted printings; preserve its canonical source choices.
+    const concurrent={
+      "c7ea7454-c715-4d6d-8e46-cf5acaf397f5":"b8aac8e8-4588-4cb9-8b95-5c4abab1c48b:front:55fdeae4-ad98-4355-9402-f5e04677e863",
+      "05362cde-3b0b-4a8d-9875-675cfac52e4a":"e26bf6a9-b31c-4bc0-b55b-c01f2f69be6b:front:8e6baed3-3534-4c54-8fde-3f8c9bde0027",
+    };
+    if(concurrent[printing]){
+      assert.equal(catalog.printings[printing],concurrent[printing]);
+      assert(catalog.assets[concurrent[printing]]);
+      continue;
+    }
     const row=reviewed.find(candidate=>candidate.printing===source);assert(row,source);
     assert.equal(catalog.printings[printing],`${row.oracleId}:front:${row.illustrationId}`);
   }

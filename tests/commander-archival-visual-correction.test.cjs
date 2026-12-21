@@ -173,6 +173,7 @@ test("44 new clean exact archival faces require separately verified matching pub
     assert.equal(catalog.printings[row.sourcePrintId],row.oracleId+":front:"+row.illustrationId);
   }
   const newArchivalAliases={
+  "095b6fd9-d0e5-4026-895a-851a462cbf90": "frf/87",
   "11ef4c48-978c-41f5-b347-230433326f7c": "dmr/166",
   "17188ab9-0fd1-43af-be3b-6e37c55cda9c": "dmr/206",
   "1c0a3c92-826e-491a-8e80-7861e5b199c2": "dmr/198",
@@ -211,5 +212,5 @@ test("43 explicitly corrected framed sources and all 46 former bindings remain i
     assert.equal(oldBindings[row.sourcePrintId],key);
   }
   for(const id of Object.keys(oldBindings))assert.equal(catalog.printings[id],undefined);
-  assert.deepEqual(catalog.coverage,{approvedExact:2782,approvedIdentical:4231,eligiblePrintings:12158,held:3850,missing:60,uniqueIllustrations:6087,unreviewed:1235});
+  assert.deepEqual(catalog.coverage,{approvedExact:2963,approvedIdentical:4373,eligiblePrintings:12158,held:3850,missing:60,uniqueIllustrations:6087,unreviewed:912});
 });
