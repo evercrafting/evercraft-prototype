@@ -1,9 +1,10 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {useLocalLibrary}=require("./support/local-home-screen.cjs");
-const root=process.cwd(),origin=process.env.EVERCRAFT_TEST_URL,expectedDigest=process.env.EVERCRAFT_GENUINE_POLICY_DIGEST;
+const root=process.cwd(),origin=process.env.EVERCRAFT_TEST_URL,expectedDigest=process.env.EVERCRAFT_GENUINE_POLICY_DIGEST,githubToken=process.env.EVERCRAFT_GITHUB_TOKEN;
 assert(["https://joinevercraft.com/","https://evercrafting.github.io/evercraft-prototype/"].includes(origin));
 assert(/^[a-f0-9]{64}$/.test(expectedDigest),"Require genuine independently retrieved protected seal");
+assert(githubToken&&githubToken.length>20,"Require read-only CI credential so parallel visual proof cannot exhaust the public API quota");
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit",prefix=new URL(origin),width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
 const rootPath="/repos/evercrafting/evercraft-prototype";
 const hex="[a-f0-9]{40}";
@@ -24,7 +25,7 @@ const rawPath=new RegExp("^/evercrafting/evercraft-prototype/"+hex+"/(?:commande
    if(req.method()==="GET"&&u.hostname==="api.github.com"&&apiPath.test(u.pathname)){
      if(u.pathname.endsWith("/commits")&&(!u.searchParams.has("sha")||u.searchParams.get("path")!=="commander/seal.json"||u.searchParams.get("per_page")!=="1"))return r.abort();
      if(u.pathname.includes("/git/trees/")&&u.searchParams.get("recursive")!=="1")return r.abort();
-     return r.continue();
+     return r.continue({headers:{...req.headers(),authorization:"Bearer "+githubToken,"x-github-api-version":"2022-11-28"}});
    }
    if(req.method()==="GET"&&u.hostname==="raw.githubusercontent.com"&&rawPath.test(u.pathname))return r.continue();
    if(req.method()==="GET"&&u.hostname==="cards.scryfall.io")return r.continue();
@@ -38,7 +39,13 @@ const rawPath=new RegExp("^/evercrafting/evercraft-prototype/"+hex+"/(?:commande
  const paint=loc=>loc.evaluateAll(els=>els.map(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();return {text:el.innerText,pressed:el.getAttribute("aria-pressed"),width:r.width,height:r.height,background:s.backgroundColor,edge:s.borderColor,radius:s.borderRadius,color:s.color,focus:s.outlineStyle,overflow:el.scrollWidth>el.clientWidth+1}}));
  const report=async(tag,loc)=>{const m=await paint(loc);console.log(tag,JSON.stringify(m));assert(m.length&&m.every(x=>x.width>0&&x.height>=44&&!x.overflow),tag+" stable inclusive touch targets");return m};
  const state=()=>page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa);
- const press=loc=>width>=920?loc.click():loc.tap();
+ const press=async loc=>{
+   if(width>=920)return loc.click();
+   await loc.waitFor({state:"visible"});await loc.evaluate(el=>el.scrollIntoView({block:"center",inline:"nearest"}));await page.waitForTimeout(350);
+   const a=await loc.boundingBox();await page.waitForTimeout(300);const b=await loc.boundingBox();
+   assert(a&&b&&Math.abs(a.x-b.x)<1&&Math.abs(a.y-b.y)<1&&Math.abs(a.width-b.width)<1&&Math.abs(a.height-b.height)<1,"Control must settle before a real touch gesture");
+   await page.touchscreen.tap(b.x+b.width/2,b.y+b.height/2);
+ };
  const dismiss=async()=>{const notice=page.getByRole("region",{name:"EverCraft address"});if(await notice.isVisible()){await press(notice.getByRole("button",{name:"Not now",exact:true}));await notice.waitFor({state:"detached"});assert(await page.evaluate(()=>Date.now()-Number(localStorage.getItem("evercraft:move:v1:notice-dismissed"))<60000))}};
  try{
   await page.goto(origin+"#/analysis/gisa",{waitUntil:"domcontentloaded"});
