@@ -41,7 +41,7 @@ while(Date.now()<deadline){
   const id=candidate.proof?.producerRunId;assert.match(id??'',/^\d+$/);
   const run=await json(api+'/actions/runs/'+id,{auth:true});
   assert.ok(['schedule','workflow_dispatch','push'].includes(run.event));assert.equal(run.repository.full_name,repo);assert.equal(run.head_repository.full_name,repo);assert.equal(run.path,'.github/workflows/rules-sync.yml');
-  assert.equal(run.head_branch,'main');assert.equal(run.head_sha,'d31d92289acadc2404923beb7e7a02b937ef0eda');assert.equal(run.head_sha,candidate.proof.producerRevision);
+  assert.equal(run.head_branch,'main');assert.equal(run.head_sha,'87fd1eec6686583c6aeabfa575889b17ea507e3f');assert.equal(run.head_sha,candidate.proof.producerRevision);
   if(run.status==='completed'){assert.equal(run.conclusion,'success','protected publisher failed');seal=candidate;originRun=run;break}
  }
  await sleep(12000);
