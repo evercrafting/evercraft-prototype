@@ -3567,3 +3567,11 @@ The ordinary single-box Forge route now accepts a complete, uniquely catalog-res
 Local 63 focused logic/shell/integrity/security checks PASS; exact dual-engine browser proof and protected release pending.
 
 Reconciled protected #780 art and #782 quick-add tonal source main f167c6bbe78c5e348445156bd905656a0636a4c9. Shared styles and decklist test exact; only owned app/rules/tests and regenerated shell pins differ. Owner performs physical-device testing after engineering digital and ordinary live verification.
+
+## Forge reviewed combined replacements and source availability
+
+Expanded the automatic-only question box to recognize explicit exact multiple token-doubling effects in one Adeline attack scenario, applying the verified replacement text once per named distinct source. Gives a conditional total/per-opponent result, links every current Oracle identity and reviewed official CR, and refuses unreviewed/cached/missing effects. Added five common reviewed rules questions (replacement-effect timing/order, summoning-sick mana ability, exile versus dying, sacrifice in response to removal). A required named-card or Oracle-source failure in a described stack now identifies the unavailable card(s), keeps the question and offers the existing retry rather than silently showing unrelated references; never fakes the result. One-box placeholder explicitly supports typing card names. Legacy records and all unrelated behavior remain untouched. No paid backend or extra manual controls.
+
+Local 65 relevant logic/shell/integrity/security checks PASS. Exact dual-engine browser proof pending.
+
+Reconciled protected #783 main 96d3f92eb44613f8c0070a29971e8de81092eeda: 7,336 commander artwork bindings and exact registry/catalog/bootstrap preserved; reversing scoped app patch restores exact main. No shared workflow changes.
