@@ -23,11 +23,11 @@ async function bundle(directory=root){
 (async()=>{
   const make=await bundle(),A=prior?(await bundle(prior))():make("fixture-a"),B=make("fixture-b"),C=make("fixture-c"),D=make("fixture-d");
   const baseline=process.env.EC_VALIDATE_OLD_WAIT==="1";
-  let release=A,stale="",attempts=0,stalePinned=0,canonicalRecovery=0;
+  let workers=0,release=A,stale="",attempts=0,stalePinned=0,canonicalRecovery=0;
   const server=await serveHomeScreen(()=>prior&&(baseline||release===A)?prior:root,{async transform(file,data,url){
     if(!release)return data;
     if(file==="/index.html")return release.html;
-    if(file==="/sw.js")return release.worker;
+    if(file==="/sw.js"){workers++;return release.worker;}
     if(file==="/app.js"){
       attempts++;
       if(stale&&url.search){stalePinned++;return A.app}
@@ -38,14 +38,22 @@ async function bundle(directory=root){
   }});
   const deny=await localDenyProxy(server.base),profile=await fs.mkdtemp(path.join(process.env.EC_ADOPTION_PROFILE_BASE||os.tmpdir(),"ec-shell-adoption-qa-"));
   const browser=wk?webkit:chromium;
-  let ctx,fresh,freshProfile;
+  let ctx,fresh,freshProfile,webkitProcess;
+  // Keep a single WebKit storage context across real worker upgrades, as in the edge recovery suite.
+  // Persistent WebKit remains selectable for the disk-backed runner comparison.
+  async function openProfile(dir,options){
+    if(!wk||process.env.EC_DISK_WEBKIT==="1")return browser.launchPersistentContext(dir,options);
+    const {proxy,executablePath,...context}=options;
+    webkitProcess??=await browser.launch({proxy,executablePath});
+    return webkitProcess.newContext(context);
+  }
   const deck={id:"adoption-qa",name:"Persist through cutover",kind:"built",cmd:["ghoulcaller-gisa"],
     cards:{"ghoulcaller-gisa":1,swamp:97,"sol-ring":1},pr:{"sol-ring":{set:"cmm",cn:"396",finish:"foil"}},
     cover:{art:"",name:"keep old cover fields"},runs:[],notes:[{at:1,text:"Keep this draft note"}],tests:[],newAt:{},
     status:"draft",opened:1,created:1,edited:1,visibility:"private",audiences:{discover:false,friends:false,pods:[]}};
   try{
     if(baseline){assert.ok(prior);release=null}
-    ctx=await browser.launchPersistentContext(profile,{...(desktop?{viewport:{width:1280,height:850}}:devices[wk?"iPhone 13":"Pixel 7"]),
+    ctx=await openProfile(profile,{...(desktop?{viewport:{width:1280,height:850}}:devices[wk?"iPhone 13":"Pixel 7"]),
       executablePath:wk?process.env.EC_WEBKIT:process.env.EVERCRAFT_QA_CHROMIUM,proxy:{...deny.proxy,bypass:"127.0.0.1,localhost"},
       serviceWorkers:"allow",reducedMotion:"reduce",...(!wk&&{args:["--no-sandbox","--disable-gpu","--disable-dev-shm-usage","--disable-background-networking","--disk-cache-size=8388608"]})});
     await useLocalLibrary(ctx,"Warm update QA",{decks:{"adoption-qa":deck}});
@@ -147,7 +155,7 @@ async function bundle(directory=root){
     // A fresh ordinary profile has no old worker to supply the pinned runtime.
     // Keep the same edge fault and require the HTML loader's exact canonical retry.
     freshProfile=await fs.mkdtemp(path.join(os.tmpdir(),"ec-fresh-edge-qa-"));
-    fresh=await browser.launchPersistentContext(freshProfile,{...devices[wk?"iPhone 13":"Pixel 7"],
+    fresh=await openProfile(freshProfile,{...devices[wk?"iPhone 13":"Pixel 7"],
       executablePath:wk?process.env.EC_WEBKIT:process.env.EVERCRAFT_QA_CHROMIUM,proxy:{...deny.proxy,bypass:"127.0.0.1,localhost"},
       serviceWorkers:"allow",reducedMotion:"reduce",...(!wk&&{args:["--no-sandbox","--disable-dev-shm-usage"]})});
     await useLocalLibrary(fresh,"Fresh update QA",{decks:{"adoption-qa":deck}});
@@ -183,11 +191,13 @@ async function bundle(directory=root){
     await another.waitForFunction(version=>document.querySelector('meta[name="evercraft-shell-version"]')?.content===version,C.version,{timeout:45000});
     await another.close();await wake();
     console.log("PASS unsaved edit veto; exact adoption on New Releases with a cooperating second app tab; both documents reload safely.");
-    stale="all";release=D;const before=attempts;
+    stale="all";release=D;const before=attempts,workerStart=workers;
     await p.waitForTimeout(5300);await wake("online");
     await p.waitForFunction(()=>!document.hidden);
-    const attemptDeadline=Date.now()+15000;
+    // Include one complete normal visible 60s update interval when a wake is coalesced.
+    const attemptDeadline=Date.now()+80000;
     while(attempts<=before&&Date.now()<attemptDeadline)await new Promise(resolve=>setTimeout(resolve,200));
+    console.log("corrupt candidate", {workerRequests:workers-workerStart,appRequests:attempts-before, state:await p.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration();return {visibility:document.visibilityState,waiting:reg?.waiting?.state,installing:reg?.installing?.state,caches:await caches.keys()}})});
     assert(attempts>before,"browser attempted the new release");
     await until("discarded incomplete candidate",()=>p.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration();return !reg.installing&&!reg.waiting}));
     assert.equal(await count(),start+2);
@@ -200,5 +210,5 @@ async function bundle(directory=root){
     await p.getByRole("heading",{name:"Home",exact:true}).waitFor();
     assert.deepEqual(await save(),original);
     console.log("PASS rejects incomplete update, recovers on reconnect and uses exact full offline shell and saved data.");
-  }finally{await fresh?.close();if(freshProfile)await fs.rm(freshProfile,{recursive:true,force:true});await ctx?.close();await server.close();await deny.close();await fs.rm(profile,{recursive:true,force:true})}
+  }finally{await fresh?.close();if(freshProfile)await fs.rm(freshProfile,{recursive:true,force:true});await ctx?.close();await webkitProcess?.close();await server.close();await deny.close();await fs.rm(profile,{recursive:true,force:true})}
 })().catch(error=>{console.error(error);process.exitCode=1});
