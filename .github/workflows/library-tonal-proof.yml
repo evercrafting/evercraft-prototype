@@ -97,6 +97,7 @@ jobs:
           EVERCRAFT_TEST_URL: ${{ matrix.origin }}
           EVERCRAFT_QA_WIDTH: ${{ matrix.width }}
           EVERCRAFT_GENUINE_POLICY_DIGEST: 13d2963a11b7adc846904dfc658db91055b185daf20588bea078f633b3e7006f
+          EVERCRAFT_GITHUB_TOKEN: ${{ github.token }}
           EVERCRAFT_UPGRADES_SHOTS: ${{ runner.temp }}/upgrades-shots
         run: |
           set -euo pipefail
