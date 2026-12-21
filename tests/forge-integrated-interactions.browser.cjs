@@ -78,8 +78,9 @@ const cards=[sol,counter,negate,gandalf,adeline,procession,verdict,mondrak,bears
    assert.equal(await p.locator(".forge-auto-stack summary").filter({hasText:"CR 405.5"}).count(),1);
    assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.ec5).stack),original);
    assert.equal(namedReads,2);assert.equal(idReads,0);assert.equal(rulingReads,0);
-   await ask("I cast Sol Ring. My opponent responds with Counterspell targeting Sol Ring. I respond with Negate targeting Counterspell. What happens?");
+   await ask("What if I respond with Negate targeting Counterspell?");
    await p.getByText("Negate targets Counterspell",{exact:true}).waitFor();
+   assert.match(await p.locator("#rqq").inputValue(),/I cast Sol Ring.*Negate targeting Counterspell.*What happens next/);
    assert.deepEqual(await p.locator(".forge-stack-steps strong").allTextContents(),["Negate","Counterspell","Sol Ring"]);
    assert.match(await p.locator(".forge-auto-stack").innerText(),/legal target that can be countered/);
    assert.match(await p.locator(".forge-auto-stack").innerText(),/Current Oracle — Negate/);
@@ -269,6 +270,13 @@ const cards=[sol,counter,negate,gandalf,adeline,procession,verdict,mondrak,bears
    assert.equal(await p.locator(".forge-card-explanation").count(),1);
    assert.match(await p.locator(".forge-card-explanation").innerText(),/Counter target noncreature spell/);
    assert.deepEqual(await p.locator(".rchip-n").allTextContents(),["Sol Ring","Negate"]);
+   await ask("I cast Supreme Verdict. My opponent responds with Counterspell targeting Supreme Verdict. What happens?");
+   await p.getByText("Counterspell targets Supreme Verdict",{exact:true}).waitFor();
+   assert.match(await p.locator(".forge-auto-stack").innerText(),/Supreme Verdict cannot be countered while its verified Oracle restriction applies/);
+   assert.equal(await p.getByRole("link",{name:"Current Oracle · Supreme Verdict",exact:true}).count(),1);
+   await ask("I cast Grizzly Bears. They respond with Essence Scatter targeting Grizzly Bears. I respond with Negate targeting Essence Scatter. What happens?");
+   await p.getByText("Negate targets Essence Scatter",{exact:true}).waitFor();
+   assert.deepEqual(await p.locator(".forge-resolution-steps strong").allTextContents(),["Negate","Grizzly Bears"]);
    const genericBefore={namedReads,idReads,rulingReads};
    for(const [q,title] of [
     ["Can I cast an instant on my opponent's turn?","You can cast an instant whenever you have priority"],
