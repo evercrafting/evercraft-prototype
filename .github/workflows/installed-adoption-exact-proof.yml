@@ -15,12 +15,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 0fae4a04ab851cc6f19550fda58cfe0434656ab5
+          ref: ea001a806468bc8e267d6d23833e6c39c2166b87
           path: candidate
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 98cd2b0f21e2cc0c61a30b22fd651471ba3f22da
+          ref: 365f2f45d1908453b290da5995b8fed8d3311c49
           path: prior
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -32,8 +32,8 @@ jobs:
           EC_PRE_ADOPTION_BUILD: ${{ github.workspace }}/prior
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
-          test "$(git rev-parse HEAD)" = "0fae4a04ab851cc6f19550fda58cfe0434656ab5"
-          test "$(git -C ../prior rev-parse HEAD)" = "98cd2b0f21e2cc0c61a30b22fd651471ba3f22da"
+          test "$(git rev-parse HEAD)" = "ea001a806468bc8e267d6d23833e6c39c2166b87"
+          test "$(git -C ../prior rev-parse HEAD)" = "365f2f45d1908453b290da5995b8fed8d3311c49"
           node scripts/update-shell-integrity.cjs --check
           npm install --prefix "$RUNNER_TEMP/adoption-browser" --no-audit --no-fund playwright@1.56.1
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/adoption-browser/node_modules/playwright"
