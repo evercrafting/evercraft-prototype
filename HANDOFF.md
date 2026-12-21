@@ -1,3 +1,7 @@
+## Hosted policy verification — work/commander-hosted-renew-203
+
+- Renew the hosted compatibility record for the verified production release with explicit redirect rejection on the pinned Worker. Preserve the installed build and both policy digests. Verify signed-in Analysis after publication.
+
 ## Hosted policy verification — work/commander-hosted-renew-202
 
 - Renew the hosted compatibility record for the verified production release with explicit public request identification. Preserve the installed build and both policy digests. Verify signed-in Analysis after publication.
