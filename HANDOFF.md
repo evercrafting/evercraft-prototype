@@ -1,3 +1,7 @@
+## Account sync browser boundary — draft
+
+- The merged shell passed 125 unit tests, both lifecycle, IndexedDB and offline browser runs and Chromium classic. WebKit reported a public card lookup error. Capture per-document requests and finish synthetic reads before the two full document replacements while keeping all page-error assertions. Real account changes still run with edits in flight. No production activation.
+
 ## Account sync draft on verified release 87fd1ee
 
 - Reconciled installed account guards and device storage with the current update flow and Commander policy. Regenerated exact shell, script and worker integrity values. Run isolated offline, browser and account tests before activation. No production changes.

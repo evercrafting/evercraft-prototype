@@ -71,7 +71,26 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
       };
     });
     const page=await ctx.newPage();
-    const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+    // Keep every error, including during navigation. Track the last public
+    // fixture requests so errors can be attributed to the correct document.
+    let phase='initial'
+    const trace=[]
+    for(const event of ['request','requestfinished','requestfailed'])page.on(event,req=>{
+      const url=new URL(req.url())
+      if(url.origin!=='https://api.scryfall.com')return
+      trace.push([phase,event,req.method(),url.pathname,req.failure()?.errorText])
+      if(trace.length>12)trace.shift()
+    })
+    const errors=[];page.on('pageerror',e=>{errors.push(String(e));console.error('Classic document error',phase,trace.slice(),String(e))});
+    // A retired document keeps resolving sample price requests after the
+    // account UI closes. Finish those intercepted reads before replacing
+    // its entire origin document. Keep same-document account switches live.
+    async function finishDocument(label){
+      phase=label+'-drain'
+      await page.waitForLoadState('networkidle',{timeout:30000})
+      assert.deepEqual(errors,[])
+      phase=label+'-navigate'
+    }
     await page.goto(origin+'/?test=1#/decks');
     try{await page.waitForFunction(()=>!!window.EvercraftAccountSyncPorts&&!!window.__ec?.persistSafe&&!!document.querySelector('main.decks-screen'),null,{timeout:90000});}
     catch(error){console.error('Classic fixture boot',await page.evaluate(()=>({hasPorts:!!window.EvercraftAccountSyncPorts,hasPersistence:!!window.__ec?.persistSafe,hasLibrary:!!document.querySelector('main.decks-screen')})),errors);throw error;}
@@ -549,7 +568,9 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     await page.evaluate(()=>fixture.close());
     // New document, actual settings route. A reviewed consent Must be
     // withdrawn on identity replacement even before a confirmation click.
+    await finishDocument('settings')
     await page.reload();
+    phase='settings'
     try{await page.waitForFunction(()=>!!window.EvercraftAccountSyncPorts&&!!window.__ec?.persistSafe&&!!document.querySelector('main.decks-screen'),null,{timeout:90000});}
     catch(error){console.error('Classic fixture boot',await page.evaluate(()=>({hasPorts:!!window.EvercraftAccountSyncPorts,hasPersistence:!!window.__ec?.persistSafe,hasLibrary:!!document.querySelector('main.decks-screen')})),errors);throw error;}
     await page.evaluate(connectFixture,fixtureArgs);
@@ -572,7 +593,9 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     // A distinct query navigates to a fresh document at the actual Library
     // entry route; reloading the previous settings hash cannot satisfy the
     // Library boot predicate. Keep the same origin and durable IDB.
+    await finishDocument('preference')
     await page.goto(origin+'/?test=preference-withdrawal#/decks');
+    phase='preference'
     try{await page.waitForFunction(()=>!!window.EvercraftAccountSyncPorts&&!!window.__ec?.persistSafe&&!!document.querySelector('main.decks-screen'),null,{timeout:90000});}
     catch(error){console.error('Classic fixture boot',await page.evaluate(()=>({hasPorts:!!window.EvercraftAccountSyncPorts,hasPersistence:!!window.__ec?.persistSafe,hasLibrary:!!document.querySelector('main.decks-screen')})),errors);throw error;}
     await page.evaluate(connectFixture,fixtureArgs);
