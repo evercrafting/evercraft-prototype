@@ -91,7 +91,9 @@ const routeJson=(route,data)=>route.fulfill({json:data,headers:{"Access-Control-
   await layer.waitFor();
   const originalCard=p.locator("#sec-Commander button.open img");
   await originalCard.waitFor();
-  const waitRemote=(promise)=>{let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("catalog request did not start")),9000)})]).finally(()=>clearTimeout(timer));};
+  // The two deliberate 5.2-second bootstrap failures occur sequentially to bound memory.
+  // Allow both fallback reads, verification and parsing before the publisher deadline.
+  const waitRemote=(promise)=>{let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("catalog request did not start")),25000)})]).finally(()=>clearTimeout(timer));};
   await originalCard.scrollIntoViewIfNeeded();
   const rect=await originalCard.boundingBox();
   await p.evaluate(()=>window.qaOriginalNode=document.querySelector("#sec-Commander button.open img"));
