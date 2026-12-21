@@ -42,7 +42,7 @@ test("install cleanup preserves oldest active shell when newer unmarked waiting 
   assert.equal(removed.includes(active),false);
   assert.equal(removed.includes("ec5-card-art-v1"),false);
   assert.equal(removed.includes("unrelated"),false);
-  assert.deepEqual(removed,newer.slice(0,4));
+  assert.deepEqual(removed,newer);
 });
 
 test("install cleanup preserves active-marked shell even between older rollback and newer waiting caches",async()=>{
@@ -55,7 +55,7 @@ test("install cleanup preserves active-marked shell even between older rollback 
   );
   await context.pruneStoredShellsForInstall();
   assert.equal(removed.includes(active),false);
-  assert.deepEqual(removed,[rollback,waiting[0],waiting[1]]);
+  assert.deepEqual(removed,[rollback,...waiting]);
 });
 
 test("install cleanup preserves handoff-activated shell when active marker is absent",async()=>{
@@ -68,10 +68,10 @@ test("install cleanup preserves handoff-activated shell when active marker is ab
   );
   await context.pruneStoredShellsForInstall();
   assert.equal(removed.includes(active),false);
-  assert.deepEqual(removed,[rollback,waiting[0],waiting[1]]);
+  assert.deepEqual(removed,[rollback,...waiting]);
 });
 
-test("install cleanup bounds prior shells to two when active shell is already newest",async()=>{
+test("install cleanup bounds peak storage to active plus candidate when active shell is newest",async()=>{
   const older=[1,2,3].map(n=>`ec5.0.release-old-${n}`);
   const active="ec5.0.release-active-newest";
   const {context,removed}=fixture(
@@ -80,7 +80,7 @@ test("install cleanup bounds prior shells to two when active shell is already ne
   );
   await context.pruneStoredShellsForInstall();
   assert.equal(removed.includes(active),false);
-  assert.deepEqual(removed,[older[0],older[1]]);
+  assert.deepEqual(removed,older);
 });
 
 test("install cleanup recognizes release and legacy shell caches only",async()=>{
@@ -92,7 +92,44 @@ test("install cleanup recognizes release and legacy shell caches only",async()=>
   assert.equal(context.storedShellName("ec5-mobilepolish18"),true);
   assert.equal(context.storedShellName("ec5-launch-art-v1"),false);
   await context.pruneStoredShellsForInstall();
-  assert.deepEqual(removed,[]);
+  assert.deepEqual(removed,["ec5-mobilepolish18"]);
+});
+
+test("install cleanup reserves atomic-shell headroom without touching launch or shell caches",async()=>{
+  const start=source.indexOf("async function pruneEvictableArtworkForInstall");
+  const end=source.indexOf("async function installShell",start);
+  assert(start>=0&&end>start);
+  const removed=[];
+  const rows={
+    "ec5-card-art-v1":Array.from({length:513},(_,index)=>({url:`https://cards.example/${index}`})),
+    "ec5-tile-art-v1":Array.from({length:111},(_,index)=>({url:`https://app.example/img/${index}.webp`})),
+    "ec5-launch-art-v1":Array.from({length:36},(_,index)=>({url:`https://cards.example/launch-${index}`})),
+    [candidate]:[{url:"https://app.example/index.html"}],
+  };
+  const estimates=[
+    {usage:91*1024*1024,quota:100*1024*1024},
+    {usage:84*1024*1024,quota:100*1024*1024},
+    {usage:78*1024*1024,quota:100*1024*1024},
+  ];
+  const context=runInNewContext(source.slice(start,end)+";({pruneEvictableArtworkForInstall,CARD_ART_MAX_ENTRIES,LOCAL_ART_MAX_ENTRIES,SHELL_INSTALL_HEADROOM_BYTES})",{
+    CARD_ART:"ec5-card-art-v1",
+    ART:"ec5-tile-art-v1",
+    CARD_ART_MAX_ENTRIES:480,
+    LOCAL_ART_MAX_ENTRIES:96,
+    SHELL_INSTALL_HEADROOM_BYTES:20*1024*1024,
+    self:{navigator:{storage:{estimate:async()=>estimates.shift()||{usage:78*1024*1024,quota:100*1024*1024}}}},
+    caches:{open:async name=>({
+      keys:async()=>rows[name]||[],
+      delete:async entry=>{removed.push([name,entry.url]);return true},
+    })},
+  });
+  await context.pruneEvictableArtworkForInstall();
+  assert.equal(context.CARD_ART_MAX_ENTRIES,480);
+  assert.equal(context.LOCAL_ART_MAX_ENTRIES,96);
+  assert.equal(context.SHELL_INSTALL_HEADROOM_BYTES,20*1024*1024);
+  assert.equal(removed.filter(([name])=>name==="ec5-card-art-v1").length,97);
+  assert.equal(removed.filter(([name])=>name==="ec5-tile-art-v1").length,15);
+  assert.equal(removed.some(([name])=>name==="ec5-launch-art-v1"||name===candidate),false);
 });
 
 test("activation marks active shell, keeps exact outgoing rollback shell, and removes every other shell",async()=>{

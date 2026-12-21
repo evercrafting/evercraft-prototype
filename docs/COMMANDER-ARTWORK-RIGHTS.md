@@ -623,3 +623,402 @@ bindings, last-good cache controls, artist-only display captions with
 same-interface full attribution, selected finish and full-card editor/viewer
 behavior remain unchanged. No third-party or crossover permission scope is
 expanded.
+
+### Remastered and original Commander renditions — Dec 20, 2026 CT
+
+Resume from the protected 5,900-printing checkpoint. This batch audits the
+bounded official galleries for [Ravnica Remastered](https://magic.wizards.com/en/products/ravnica-remastered/card-image-gallery),
+[The Lost Caverns of Ixalan](https://magic.wizards.com/en/products/the-lost-caverns-of-ixalan/card-image-gallery),
+[Innistrad Remastered](https://magic.wizards.com/en/products/innistrad-remastered/card-image-gallery),
+[Bloomburrow](https://magic.wizards.com/en/products/bloomburrow/card-image-gallery)
+and [Duskmourn: House of Horror](https://magic.wizards.com/en/products/duskmourn-house-of-horror/card-image-gallery).
+Each set admits only its bounded product gallery and exact set filter. A shared
+media directory, collector number, nearby treatment or decklist is not evidence
+for an unpictured printing.
+
+The audit examined 132 uncovered eligible English printings across 98 distinct
+illustrations and resolved 130 exact Wizards Contentful card faces. Eighty-six
+clean sources passed exact entry, collector, printed front name, provider print,
+Oracle, front, illustration and artist identity: 21 RVR, 15 LCC, 13 INR, 21 BLC
+and 16 DSC. All 86 official faces decoded and matched the exact provider full
+card; normalized full-card correlation was 0.825577–0.999869. The lower BLC
+scores are the exact raised/alternate publisher treatments, also confirmed by
+their collector/name identity and direct artwork comparison. Canonical and
+provider-stamped artwork bytes matched 86/86. Visual review found no card frame,
+title, rules text, watermark or unrelated overlay in any admitted crop.
+
+Twelve distinct illustrations remain exact full-card fallback. LCC #17–#20
+retain prominent treatment rails/corner ornament. INR #481, #482, #485 and
+#489–#491 retain printed movie-poster title or rules text. INR #14b and #157b
+have no exact suffix-matched publisher face in the bounded gallery. None is
+trimmed, transformed or replaced with a base illustration; embedded notices and
+the selected finish remain intact wherever the full card is displayed.
+
+The 86 reviewed sources produce 105 further exact Oracle/front/illustration/
+artist links, bringing coverage to **6,091/12,158** (2,285 exact and 3,806
+identical). Held remains 3,850, missing identity/front evidence remains 60, and
+2,157 remain unreviewed. Exact intact full-card evidence remains complete for all
+12,158 eligible printings. The pretty registry is 2,986,876 bytes (2,513,521
+compact) and the generated catalog is 1,895,092 bytes, within the released
+16,000-asset, 24 MiB decoded and 6 MiB encoded fail-closed envelope. This is the
+measured bounded replacement for the superseded 2 MiB ceiling; monotonic prior
+bindings, exact digest pins, sequential reads and last-good cache controls remain
+unchanged. Artist-only cover captions retain same-interface full attribution;
+selected foil and full-card editor/viewer behavior remain unchanged. No
+third-party or crossover permission scope is expanded.
+
+### Kaldheim and Foundations Jumpstart exact renditions — Dec 20, 2026 CT
+
+This continuation is staged on the exact protected #740 merge, not an independently
+verified production release. The bounded [Kaldheim base gallery](https://magic.wizards.com/en/news/card-image-gallery/kaldheim-card-image-gallery),
+[Kaldheim variant gallery](https://magic.wizards.com/en/news/card-image-gallery/kaldheim-variants),
+and [Foundations Jumpstart filter](https://magic.wizards.com/en/products/foundations/card-image-gallery?cigset=J25)
+provide the exact first-party card-face evidence, not blanket coverage of other
+sets, promos or treatments.
+
+The Kaldheim audit examined 37 uncovered English printings and 36 illustrations.
+Thirty distinct full-card candidates met the conservative byte and normalized
+visual-match checks. Thirty raw crops retain printed framing, including a thin bottom rail on KHM #286
+(Valki, God of Lies) caught by the established 2020–2021 fallback regression
+and full-resolution edge inspection. Six other distinct illustrations lack a
+sufficiently exact card-face match. No Kaldheim art-only source is added.
+All of these remain exact intact full-card fallbacks without altered crops.
+
+All 25 uncovered English Foundations Jumpstart sources matched unique official
+Contentful entries and exact collectors/names, with 0.999566–0.999826 normalized
+full-card correlations. Separate canonical and provider-stamped art bytes match
+all 25 admitted sources, and direct visual inspection confirms no printed
+frame, title, rules text, watermark or unrelated overlay in any admitted crop.
+The two Brothers Yamazaki illustrations remain distinct, and J25 #57 Adeline
+uses Susumu Kuroi's exact illustration rather than a different Adeline print.
+
+The full 120,309-provider-row compiler retains all preceding artwork bindings,
+adds 25 exact sources and one identical rendition, and reaches **6,117/12,158**
+(2,310 exact, 3,807 identical). Held 3,850, missing 60, unreviewed 2,131; exact
+intact full-card evidence remains 12,158/12,158. No rights expansion, synthetic
+artwork, crop alteration, source substitution or user-data changes. Candidate
+registry/catalog and pin integrity require normal protected acceptance and
+both-origin, ordinary-launch live verification in sequence after #740.
+
+### First-party product and Commander follow-up — Dec 20, 2026 CT
+
+Resume from the protected 6,117-printing KHM/J25 checkpoint. This independent
+batch audits the bounded official galleries for
+[Outlaws of Thunder Junction](https://magic.wizards.com/en/products/outlaws-of-thunder-junction/card-image-gallery),
+[Wilds of Eldraine](https://magic.wizards.com/en/products/wilds-of-eldraine/card-image-gallery),
+[Aetherdrift](https://magic.wizards.com/en/products/aetherdrift/card-image-gallery),
+[The Lost Caverns of Ixalan](https://magic.wizards.com/en/products/the-lost-caverns-of-ixalan/card-image-gallery),
+[Bloomburrow](https://magic.wizards.com/en/products/bloomburrow/card-image-gallery),
+[Duskmourn: House of Horror](https://magic.wizards.com/en/products/duskmourn-house-of-horror/card-image-gallery),
+[Modern Horizons 3](https://magic.wizards.com/en/products/modern-horizons-3/card-image-gallery)
+and [Edge of Eternities](https://magic.wizards.com/en/products/edge-of-eternities/card-image-gallery).
+The accepted lanes are OTC, WOC, DRC, DFT, LCI, BLB, DSK, MH3, EOE and EOC.
+Each set admits only its bounded product gallery and exact set filter; a shared
+media directory, product association, collector number or nearby treatment does
+not establish an unpictured printing.
+
+The audit examined 110 still-uncovered eligible English printings across 79
+distinct illustrations. It resolved 82 exact Wizards Contentful faces and
+admitted 62 distinct clean sources after exact entry, collector, printed front
+name, provider print, Oracle, front, illustration and artist checks: 9 OTC,
+7 WOC, 5 DRC, 3 DFT, 4 LCI, 6 BLB, 6 DSK, 7 MH3, 9 EOE and 6 EOC. Every official
+744×1039 face decoded and matched the exact provider full card; normalized
+full-card correlation was 0.996897–0.999818. Canonical and provider-stamped
+artwork bytes matched 62/62. Direct review found no card title, rules text,
+watermark, copyright overlay or unrelated image in any admitted crop.
+
+Twenty-eight ONC, BRC and DMC printings across 17 distinct illustrations have no
+collector/name-exact face in the bounded official product records. They remain
+exact full-card fallback. No parent-set image, repeated character, base treatment
+or nearby collector number is substituted for those printings.
+
+The 62 reviewed sources produce 47 further exact Oracle/front/illustration/
+artist links, bringing coverage to **6,226/12,158** (2,372 exact and 3,854
+identical). Held remains 3,850, missing identity/front evidence remains 60, and
+2,022 remain unreviewed. Exact intact full-card evidence remains complete for all
+12,158 eligible printings. The pretty registry is 3,136,657 bytes (2,639,689
+compact; 489,914 gzip) and the generated catalog is 1,948,601 bytes (743,756
+gzip), within the released 16,000-asset, 24 MiB decoded and 6 MiB encoded
+fail-closed envelope. The measured envelope, sequential digest verification,
+monotonic bindings and last-good cache controls remain the bounded scaling
+solution after the superseded 2 MiB registry ceiling. Artist-only cover captions
+retain same-interface full attribution; selected foil and intact full-card
+editor/viewer behavior remain unchanged. No third-party or crossover permission
+scope is expanded.
+
+### Reconciliation, exact printed-frame correction, and archival sources — Dec 20, 2026 CT
+
+Main #745 was merged concurrently with #746. The subsequent native-edge review
+identified actual printed framing/title rails in 42 exact source renditions
+(44 bindings), not discrepancies in the provider/publisher identity. The
+established clean-art standard excludes ornamental printed rails as well as
+titles and rules text. Retire those precise descriptors to the unchanged
+full-card fallback. The rights registry records the complete exact descriptors,
+source print IDs and printed-frame reason in `visualRejectedAssets`. The
+publisher can remove only a byte-identical prior descriptor listed there;
+it rejects mismatched corrections and any reassignment of those old bindings.
+Every other prior asset and binding is unchanged. The new shell pins the
+corrected registry/catalog; the old retained catalog cannot reintroduce a
+descriptor omitted from the new registry. No crop manipulation, rights
+expansion or generic monotonicity waiver.
+
+Reconcile #746's 65 reviewed sources: two already have exact same-illustration
+bindings from #745 (C16/195 Edric via OTC/221 and MH2/416 Titania via EOC/111).
+Retain those existing sources and add 63 previously absent legacy sources.
+Seven framed/uncertain and eleven unmatched legacy identities remain fallback
+except CMR Prossh, now positively matched via A25/214's exact clean rendition.
+
+Additional bounded official galleries: Double Masters (2XM), Masters 25 (A25),
+Iconic Masters (IMA), Phyrexia: All Will Be One Commander (ONC), and Time Spiral
+Remastered (TSR), plus the examined Dominaria Remastered gallery and its
+variants. Reviewed 85 uncovered English printings representing 65 distinct
+identities. Fifty-eight matched official and provider faces; 44 admitted after
+direct collector, artist, canonical/stamped byte and all four crop-edge checks.
+All twelve DMR and two TSR bonus-sheet framed/uncertain crops stay fallback;
+seven other identities lacked sufficiently exact evidence. No substitutions.
+
+The reconciled 120,309-record compilation adds 107 new reviewed sources and
+300 bindings relative to #745, corrects 42 frame-containing sources/44
+bindings, and preserves the 18 clean recovered first-party sources and two
+overlapping previously established identities. **6,482/12,158** approved
+(2,437 exact, 4,045 identical); 3,850 held, 60 missing, 1,766 unreviewed.
+Exact full-card evidence remains complete for all 12,158. The new candidate
+requires protected gate and ordinary-client adoption; mirror #195 tracks
+branded navigation-only HTML mutation; subsequent explicit precache-header
+verification on both origins matched all checked pins. Older-client retention
+remains separately observable and has not been attributed to the navigation
+mutation.
+
+### Double Feature exact monochrome follow-up — Dec 20, 2026 CT
+
+The bounded [official Double Feature gallery](https://magic.wizards.com/en/news/card-image-gallery/innistrad-double-feature)
+contains all 34 outstanding eligible English faces. Compare exact printed
+collector and artist, original provider card treatment, unchanged canonical
+and stamped artwork bytes, monochrome composition and all four native crop
+edges. Admit 33 exact clean sources, retaining the original grayscale
+illustration and not substituting a color rendition. DBL/246 Tovolar remains
+an intact selected-full-card fallback: its normalized full-card comparison
+(0.899585) misses the established 0.90 threshold. No threshold change.
+
+Combined with the preceding reconciled package: **6,515/12,158** (2,470
+exact and 4,045 identical), 3,850 held, 60 missing and 1,733 unreviewed.
+The complete 120,309-record compilation preserves every preceding package
+binding and descriptor and retains exact intact full-card front evidence for
+all 12,158 eligible printings.
+
+### Shell version compatibility boundary
+
+The client and worker accept release identifiers at most 2,050 characters.
+Protected #749's concatenated version is 2,016 characters; appending the
+previously planned artwork marker would reach 2,050 exactly and further
+routine releases would exceed the supported handoff/cache recognition
+protocol. Preserve the existing limit, content-integrity pins and safe
+adoption rules. Start a compact release identifier unique to the reconciled
+source/registry/catalog and main shell, keep recent meaningful markers, and
+fail shell generation/checks before any future oversized or malformed
+identifier is emitted. This prevents a separate imminent compatibility
+regression; it is not an asserted explanation for the already observed
+older-worker persistence before that limit was reached.
+
+### Reality Fracture / Secrets of Strixhaven exact-product follow-up — Dec 20, 2026 CT
+
+Begin from protected #746 merge `242e39b3a383bf4c3e9a52dca11e036ac5368d3c`
+with 6,515 approved bindings and production verification 50680386398
+PASS. Both hosted origins returned the exact pinned registry, catalog,
+worker and shell under explicit precache headers. The retained ordinary
+branded browser still reports the older active worker after normal reload;
+this is separately tracked in mirror #195, not claimed solved by the compact
+release identity. No forced cache/storage clearing or integrity weakening.
+
+Inspect 65 outstanding English eligible modern printings (51 distinct
+illustrations) in Reality Fracture (FRA/FRC), Secrets of Strixhaven (SOS/SOC)
+and Mystery Booster 2 (MB2). Exact official Contentful gallery entries
+matched 53 faces, none for MB2. Compare exact collector, printed name and
+artist, full-card treatment, canonical versus stamped provider bytes and
+all four crop edges. Twenty distinct identities fail canonical-stamped or
+exact-match gates; 22 further source crops visibly contain printed rails,
+rounded frames, or uncertain edges. Do not approve those sources.
+Nine clean exact sources survive: FRA/221, /241, /403, /408, /411, /419;
+FRC/4; SOC/7 and /333. Quintorius's planeswalker crop is a different crop
+geometry from the printed card, with exact full-card match and visually
+confirmed clean identical illustration. Six additional English printings
+match the exact oracle, front illustration and artist. Preserve original
+artwork bytes, source and copyright; no crossover rights expansion.
+
+Full 120,309-record compiler preserves all 6,515 protected bindings
+and asset descriptors, adds 15 bindings, and retains exact intact-card front
+evidence for all 12,158. Candidate 6,530 (2,479 exact + 4,051 identical),
+3,850 held, 60 missing and 1,718 unreviewed.
+
+### Exact treatment correction — first-place foil, December 20
+
+The 6,530 candidate above exposed a distinct-printing defect in the prior
+catalog: the provider reports the same illustration identity and artist for
+ordinary DFT and gold first-place foil, even though the art pixels differ.
+Inspect all 30 previously approved first-place foil bindings side by side:
+the exact selected canonical and timestamped renditions agree byte-for-byte
+(30/30); the ordinary comparison rendition matches its pinned reviewed
+source digest (30/30). All selected artwork has visibly changed gold color
+treatment, including the six more subtle showcase variants (mean absolute
+RGB channel difference 10.124–72.861 at matching dimensions). The prior
+ordinary-color source is not the exact selected printing's art treatment.
+
+Retire exactly those 30 aliases, not their 30 valid source assets or any
+unrelated aliases. The new pinned visualRejectedBindings entries record
+selected UUID, collector, exact rendition and SHA-256, former source UUID,
+asset identity and source SHA-256. The compiler requires the exact tagged
+printing, artist, source identity and matching previous binding before
+allowing a specific removal. Unreviewed first-place foil cannot inherit
+ordinary-source art based solely on shared illustration ID; do not change
+other promo types or grant new rights. The runtime rejects any stale
+publisher/persistent catalog that restores a corrected binding and keeps
+the selected intact-card fallback on every cover and full-card viewer.
+The current one-art-per-illustration registry cannot represent both distinct
+treatments as artwork-only without a separately reviewed model extension;
+do not falsely count the gold variants as covered.
+
+Review all 14 outstanding eligible Special Guests printings against exact
+official gallery image records; 13 illustration groups show native printed
+rails/rounded frames in at least one rendition. SPG/93 (ordinary) and
+SPG/103 (gold) share the provider illustration identity but visibly differ;
+neither is admitted. Retain their exact intact fronts; no permission or
+eligibility expansion.
+
+Full 120,309-record compile: nine sources and 15 bindings added, 30 proven
+incorrect aliases retired, exact distinct-printing source assets otherwise
+unchanged. Candidate 6,500/12,158 (2,479 exact, 4,021 identical), 3,850 held,
+60 missing, 1,748 unreviewed. Every eligible printing retains exact intact
+front evidence. The numerical decrease from 6,515 is a correctness fix,
+not reduced eligibility or a new rights hold. Preserve protected main
+6353b1f (including #753 installed index adoption and #750 shared controls),
+then apply the usual immutable authority and exact release gate.
+
+### Exact-only gold treatment source extension — candidate
+
+The preceding correction intentionally removed false aliases before admitting
+any replacement. The existing 30 ordinary sources and all other mappings
+remain intact. Independently obtain the exact official Aetherdrift DFT and
+Special Guests card gallery records for the 32 remaining first-place-foil
+eligible printings. Match collector, name, official artist, Contentful
+record and official card image; compare complete card and actual art bytes.
+31/32 pass exact official identity, canonical/stamped equality and complete
+card NCC (minimum 0.994806). Inspect all four crop edges: the 30 DFT gold
+sources and SPG/103 contain clean art. DFT/525 remains unreviewed over the
+provider's Deathburger versus publisher's DeathBurger credit variance; the
+exact official artist-matching gate is not weakened. SPG/93 remains intact
+fallback and cannot inherit SPG/103's gold treatment.
+
+A treatment-specific reviewed source uses the existing oracle, front face
+and illustration identity plus `:print:<exact-print UUID>` in its asset
+key. The prior descriptor schema and every unaffected key stay intact.
+Only a documented first-party exact publisher review can use the explicit
+firstplacefoil marker; the compiler requires the same exact tag and reviewed
+identity on the provider record. No alias may bind to that exact-print key,
+even if illustration and artist match. The 30 recorded corrections permit
+only the reviewed replacement with the exact selected URL and SHA-256,
+while still refusing the former ordinary alias. The runtime validates
+those same corrections and source-only keys; stale publisher data and
+arbitrary new aliases fail closed. Exact evidence and test assertions
+retain the original art and selected printing for all cover surfaces;
+ordinary printings and Deck Editor/Viewer full cards unchanged.
+
+Full 120,309-row candidate compiler reconciles both the earlier 6,515
+catalog and the corrected 6,500 catalog with no new removals or changed
+existing assets/bindings. Added 31 exact sources; 6,531/12,158 art-only
+bindings (2,510 exact + 4,021 identical), 3,850 held, 60 missing,
+1,717 unreviewed. All 12,158 intact card fronts retain exact evidence.
+Combined into #755 after the corrected-only gate passed its tests but
+main advanced. Preserve the exact current #754 changes and require the
+existing freshly pinned protected release checks before publication.
+
+### DFT 399 printed-frame follow-up — December 20
+
+Independent QA after #746 found that DFT 399 (Mu Yanling, Wind Rider;
+Aetherdrift showcase) was still admitted as a clean artwork crop. The
+unchanged provider rendition `sha256`
+`4799a06dbaa5c8a66cc2b1ec137173ebe9e362c1cedfd7b13cafd061d572aa63`
+includes the printed showcase frame on the left edge, so it is not
+artwork-only. DFT/399 and the identical DFT/409 binding used that crop.
+The same printed-frame correction used for the other 42 sources retires
+this descriptor to `visualRejectedAssets` and returns both printings to
+the exact full-card fallback. Ordinary DFT/52 and gold DFT/437 Mu Yanling
+sources stay bound. No recrop, rights expansion or other reviewed source
+changes. Coverage moves from 6,531/12,158 (2,510 exact, 4,021 identical)
+to 6,529/12,158 (2,509 exact, 4,020 identical); held 3,850, missing 60,
+unreviewed 1,719. A permanent regression keeps every visually rejected
+framed crop out of the clean reviewed assets and catalog.
+
+### Installed artwork cache headroom
+
+Normal-origin verification after the compact shell release still retained the
+older active worker even though both origins served all 142 candidate assets
+and every 121 integrity-pinned response matched. The active shell snapshot is
+13,547,222 decoded bytes. The long-tail card-art cache could independently grow
+to 900 responses, while the protected launch working set already keeps the 36
+most useful images. That combination can consume the storage headroom needed to
+create the next complete shell atomically, especially on constrained installed
+clients.
+
+Bound the evictable long tail to 480 card-art responses and 96 lazy local-art
+responses. Before opening a candidate shell cache, trim only the oldest excess
+entries from those two evictable caches. Where the browser exposes a storage
+estimate, continue in 32-entry batches until at least 20 MiB remains free for
+the measured 13.55 MiB candidate plus Cache Storage overhead and catalog growth.
+Never touch the 36-entry launch set,
+the active shell, its exact rollback shell, saved decks, selected printings or
+verified artwork metadata. Candidate installation remains atomic and fails
+closed if storage is still unavailable. This reserves measured installation
+headroom without weakening integrity, last-good rollback or offline launch.
+
+### Exact first-party Gatherer archive batch — Dec 20, 2026 CT
+
+Continue from the protected 6,531-printing release. For original Magic cards
+whose historical product pages predate a usable bounded image gallery, the
+publisher's current Gatherer record provides a first-party exact-card record,
+not blanket set permission. The compiler permits only the explicitly bounded
+original sets listed in its archival table. Every reviewed source must match
+the exact Gatherer set code/name, canonical card name, English collector (or
+the documented `0` value on legacy unnumbered records), artist, numeric
+Multiverse ID and 64-character image resource ID. The corresponding official
+Gatherer card image must decode, match the selected full-card provider record,
+and retain exact byte, dimensions and normalized visual-correlation evidence.
+The separate canonical and timestamped provider art rendition bytes must be
+identical. A title match, nearby collector, different Multiverse ID, normalized
+artist string, guessed resource URL or provider image alone fails closed.
+
+The reviewed batch contains 98 clean, unchanged sources across Tenth Edition
+(7), Betrayers of Kamigawa (23), Champions of Kamigawa (35), Invasion (13),
+and Saviors of Kamigawa (20).
+All native crop edges were inspected; embedded signatures remain untouched and
+no frame, title rail, rules text, watermark or replacement artwork was
+introduced. Those sources create 98 exact and 85 verified identical-
+illustration bindings; after preserving the DFT 399/409 printed-frame rejection,
+the candidate has **6,712/12,158** covered printings (2,607 exact and 4,105
+identical). Held remains 3,850, missing identity/front evidence remains 60, and
+1,536 remain unreviewed. Exact intact full-card evidence remains 12,158/12,158.
+Registry size is 3,551,473 bytes and generated catalog size is 2,110,295 bytes;
+the released 16,000-asset, 24 MiB decoded and 6 MiB encoded
+envelope—not the obsolete 2 MiB file threshold—remains the controlling bound.
+
+Decorative surfaces show the exact artist-only caption. Same-interface full
+attribution retains source, artist, Wizards copyright and rights basis. Full
+card Editor, Decklist and Viewer images, including selected foil, remain exact
+and unmodified. This batch does not include Secret Lair, crossover, promo or
+uncertain third-party art and does not broaden ticket #5485211.
+
+### Additional exact original-Magic Gatherer evidence (Dec 20, 2026)
+
+From 180 examined source candidates, 98 matched exact publisher and provider
+image evidence; native-size inspection accepted 33 clean sources and rejected
+65 printed-frame renditions. The original-Magic scope table admits only
+verified CMA, DMR, MH2, RAV, and TSP rows. Ten framed printings bind to a
+different, independently reviewed, exact Oracle/illustration/artist-matched
+source; rejected bytes are never delivered as artwork. No crop manipulation,
+inferred artwork, or blanket Gatherer permission is introduced. The pinned
+full-roster replay (120,309 provider records) adds 85 bindings without changing
+any prior approved binding or descriptor. Candidate coverage: 6,797/12,158
+(2,640 exact and 4,157 identical), 3,850 held, 60 missing identity/front
+prerequisites, 1,451 unreviewed. Exact intact full-card evidence: 12,158/12,158.
+All existing explicit visual exclusions are preserved. This is a bounded
+review, not final catalog acceptance. Further source review and retained client
+acceptance remain required.

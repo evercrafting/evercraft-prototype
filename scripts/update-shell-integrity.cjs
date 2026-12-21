@@ -19,6 +19,9 @@ const pinApp = text => text.replace(compactPin, match => {
 });
 const source = pinApp(originalWorker);
 const version = source.match(/var V='([^']+)'/)[1];
+// Existing installed clients and workers enforce this exact protocol bound.
+assert(version.length <= 2050 && /^ec5\.0\.release-[a-z0-9.-]+$/i.test(version),
+  "Shell version must fit the installed adoption protocol (2050 characters); compact the release identifier");
 const marker = /<meta name="evercraft-shell-version" content="[^"]+">/;
 assert.match(original, marker);
 const html = pinApp(original).replace(marker, '<meta name="evercraft-shell-version" content="' + version + '">');

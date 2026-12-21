@@ -190,5 +190,69 @@ test("an older fail-closed worker can recover only the immutable digest-pinned p
   }});
   await assert.rejects(tampered.fetchPackage("data/commander-artwork.json?v=new",authority,digest),
     /integrity mismatch/);
-  assert.match(r.authorityBase,/\/40d1ad44f542ef1293b656727b9b6c3e7612e215\/data\/$/);
+  assert.equal(r.authorityBase,"https://raw.githubusercontent.com/evercrafting/evercraft-prototype/2d9c8741b44d0b96ed553b1e0e9c15dfb641a4ec/data/");
+  for(const name of ["commander-artwork-rights","commander-artwork"]){
+    const bytes=fs.readFileSync(path.join(__dirname,"..","data",name+".json"));
+    const hex=createHash("sha256").update(bytes).digest("hex"),sri=createHash("sha256").update(bytes).digest("base64");
+    assert.ok(code.includes(`data/${name}.json?v=commander-art-v1-${hex.slice(0,24)}`),"local bootstrap URL must pin current package bytes");
+    assert.ok(code.includes(`"${sri}"`),"local and immutable fallback must verify the same exact bytes");
+  }
+});
+
+test("a corrected pinned package cannot resurrect earlier framed artwork from the persistent catalog",()=>{
+  const rawRights=JSON.parse(fs.readFileSync(path.join(__dirname,"../data/commander-artwork-rights.json"),"utf8"));
+  const rawCatalog=JSON.parse(fs.readFileSync(path.join(__dirname,"../data/commander-artwork.json"),"utf8"));
+  const ctx=vm.createContext({TextDecoder,Response,AbortController,setTimeout,clearTimeout,crypto:webcrypto,btoa,We:url});
+  const verify=vm.runInContext(block+`
+    (rightsJson,catalogJson,staleJson)=>{
+      const registry=validateCommanderArtworkRegistry(JSON.parse(rightsJson));
+      const approved=validateCommanderArtworkCatalog(JSON.parse(catalogJson),registry,{bundled:true,now:Date.parse("2026-12-21T00:00:00Z")});
+      const stale=validateCommanderArtworkCatalog(JSON.parse(staleJson),registry,{previous:approved,now:Date.parse("2026-12-21T00:00:00Z")});
+      return !!approved&&stale===null;
+    }
+  `,ctx);
+  for(const correction of rawRights.visualRejectedAssets){
+    const stale=structuredClone(rawCatalog);
+    const k=correction.asset.oracleId+":front:"+correction.asset.illustrationId;
+    stale.assets[k]=correction.asset;
+    stale.printings[correction.sourcePrintId]=k;
+    stale.coverage.approvedExact++;stale.coverage.unreviewed--;
+    assert(verify(JSON.stringify(rawRights),JSON.stringify(rawCatalog),JSON.stringify(stale)),correction.printing);
+  }
+});
+
+test("exact visual binding correction rejects stale color alias while preserving the source",()=>{
+  const correction={printingId:alias,printing:"dft/427",assetKey:key(front1),sourcePrintId:first,
+    sourceSha256:sha256,selectedArtSha256:"8".repeat(64),selectedArtUrl:url(alias),reason:"firstplacefoil-color-treatment"};
+  const ctx=vm.createContext({TextDecoder,Response,AbortController,setTimeout,clearTimeout,crypto:webcrypto,btoa,We:url});
+  const verify=vm.runInContext(block+`
+    (rightsJson,catalogJson,staleJson,cardJson,selectedJson)=>{
+      const registry=validateCommanderArtworkRegistry(JSON.parse(rightsJson));
+      if(!registry)return null;
+      commanderArtworkRegistry=registry;
+      const catalog=validateCommanderArtworkCatalog(JSON.parse(catalogJson),registry,{bundled:true,now:Date.parse("2026-12-21T00:00:00Z")});
+      if(!catalog)return null;
+      const stale=validateCommanderArtworkCatalog(JSON.parse(staleJson),registry,{previous:catalog,now:Date.parse("2026-12-21T00:00:00Z")});
+      const card=JSON.parse(cardJson),selected=JSON.parse(selectedJson);
+      // Simulate a stale in-memory catalog as well as the actual persistence validator.
+      commanderArtworkCatalog={...catalog,printings:new Map(catalog.printings)};
+      commanderArtworkCatalog.printings.set(selected.id,JSON.parse(staleJson).printings[selected.id]);
+      return stale===null&&reviewedCommanderIllustration(card,selected)===null&&
+        reviewedCommanderIllustration(card,{id:registry.assets.get(JSON.parse(staleJson).printings[selected.id]).sourcePrintId})!==null;
+    }
+  `,ctx);
+  const rights={...structuredClone(rawRegistry),visualRejectedBindings:[correction]};
+  const fresh=data({coverage:{eligiblePrintings:4,unreviewed:1}});
+  const stale=data({printings:{[alias]:key(front1)}});
+  const run=policy=>verify(JSON.stringify(policy),JSON.stringify(fresh),JSON.stringify(stale),
+    JSON.stringify({s:slug,oid:oracle}),JSON.stringify({id:alias}));
+  assert.equal(run(rights),true);
+  for(const mutate of [
+    r=>r.sourceSha256="9".repeat(64),r=>r.selectedArtSha256=r.sourceSha256,r=>r.sourcePrintId=second,
+    r=>r.assetKey=key(front2),r=>r.printingId=first,r=>r.selectedArtUrl=url(second),
+    r=>delete r.reason,r=>r.reason="blanket"
+  ]){
+    const bad=structuredClone(rights);mutate(bad.visualRejectedBindings[0]);assert.equal(run(bad),null);
+  }
+  assert.equal(run({...rights,visualRejectedBindings:[correction,correction]}),null);
 });

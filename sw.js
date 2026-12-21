@@ -1,5 +1,5 @@
 /* Keep artwork between app-shell releases. */
-var V='ec5.0.release-e685900a28a5-deck-viewer-return2-draft-toolbar1-context-adder2-mdfc-breakdown1-decklist-notice1-overview-role-counts1-import-review1-shared-success2-deck-success1-scan-success1-feedback-success1-remove-test-next1-card-quick-sheet1-rec-state1-directory-notice1-floating-control1-stack-success1-retailer-locale1-fit-policy1-export-motion1-deck-options-motion1-decklist-options-scroll1-quick-protect-focus1-role-evidence1-card-actions2-compact-dots1-current-commander1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-card-grid-top-rail1-grid-dot-paint2-cover-reconnect1-exact-illustration1-viewer-intent1-verified-reprints1-commander-art-catalog1-notification-contact1-notify-native-touch2-art-exact-fallback2-portrait-layout1-art-firstparty1-edge1-art-firstparty2-art-catalog-scale1-art-catalog-c20-presence-checked1-status-handoff2-status-enabled1-bracket-guide-dec14-status-polish1-edge2-header-presence1-library-context3-analysis-storage-webkit1-status-final2-ec2-library5-home-greetings2-editor-settings3-ec2-home5-ec2-releases4-ec2-directory3-ec2-forge1-social-live-lookup1-art-batch253-editor-unified3-settings-diag-hidden1-art-batch186-social-hub-reconcile1-inbox-live1-reader-anchor1-art-batch118-ec2-approved-visual2-approved-forge-restore1-approved-directory-restore1-approved-releases-restore3-editorial-directory2-approved-releases-restore4-editorial-directory3-art-batch92-art-batch41-art-one37-art-mul77-art-2x2-40-art-clb164-art-afr60-commander-policy5-art-snc27-art-neo15-art-vow17-art-mid16-art-retro30-null-bracket1-art-m3c9-art-mom-mat50-steady-search1-decklist-labels1-art-fdn-mkm-otj-tdm48-shell-cache-bounds1-artist-captions1-shared-card-frame1-social-conversation-actions1-social-block-privacy1-art-mkc12-art-digest-bootstrap1-cover-sheet-sw-prune1-art-authority-fallback1-tonal-surfaces1-account-sync-username1-inventory-read1-document-fence1-sri2-inventory-command1-catalog-prepare1-ownership-controls1';
+var V='ec5.0.release-f167c6bbe78c-390fe88847c9-account-sync-reconcile1';
 var ART='ec5-tile-art-v1';
 // Match the classic script manifest and stylesheet in index.html.
 const SHELL=[
@@ -17,8 +17,8 @@ const SHELL=[
   'commander-policy/v1/pages-commander-runtime-v1.mjs',
   'commander-policy/v1/policy-catalog-supplement-v1.mjs',
   'commander-policy/v1/rules-publication-status-v1.mjs',
-  'data/commander-artwork-rights.json?v=commander-art-v1-b85f77e1a21a2381b6408b1e',
-  'data/commander-artwork.json?v=commander-art-v1-80454820343c599c073edce5',
+  'data/commander-artwork-rights.json?v=commander-art-v1-3ed5254c7fde48dceb3a98dd',
+  'data/commander-artwork.json?v=commander-art-v1-2d52acf7d0344da3a2c8b0e5',
   'score-lab/analyzer-beta.mjs?v=plan-beta-1',
   './',
   'index.html',
@@ -64,13 +64,13 @@ const SHELL=[
   'installed-social/installed-ui/message-interaction.mjs',
   'installed-social/social-actions.mjs',
   'combo-snapshot.js?v=3',
-  'rules-interactions.js?v=6',
+  'rules-interactions.js?v=14',
   'vendor/lz-string-1.5.0.min.js?v=1',
   'commander-framing.js?v=9',
-  'app.js?v=5.0.release-2289c08695ac2d1b0ea3c3402d0551a875554ce7e11f08600e534d94ed7e36a3-diagnostics1-draft-toolbar1-context-adder2-mdfc-breakdown1-overview-role-counts1-import-review1-shared-success2-deck-success1-scan-success1-feedback-success1-remove-test-next1-card-quick-sheet1-rec-state1-floating-control1-stack-success1-retailer-locale1-fit-policy1-export-motion1-deck-options-motion1-decklist-options-scroll1-quick-protect-focus1-role-evidence1-card-actions2-compact-dots1-current-commander1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-cover-reconnect1-exact-illustration1-viewer-intent1-verified-reprints1-commander-art-catalog1-notification-contact1-edge670-1-library-context3-analysis-storage-webkit1-ec2-library5-ec2-home5-ec2-releases4-ec2-directory3-ec2-forge1-approved-directory-restore1-approved-releases-restore3-editorial-directory2-approved-releases-restore4-editorial-directory3-commander-policy5-document-fence1',
+  'app.js?v=5.0.release-390fe88847c9f5f1f19d95968fa15c6628692b6de02635124c64e8452294244b-diagnostics1-account-sync-reconcile1',
   'data5.js?v=5.0.mobilepolish18i-headers62-synergy-art',
   'owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art',
-  'styles.css?v=move-notice-dock-20261216-ppv2-explore-chooser2-toast-anchor1-legal-panel1-home-legal1-empty-state1-export-top-toast1-success-pill1-move-help1-decklist-short1-settings-short1-reminder-fit1-picker-actions1-destination-short1-picker-graphite1-deck-creation1-sheet-close1-notifications-motion1-ios-canvas1-profile-media1-stack-actions1-dialog-close1-draft-toolbar1-context-adder2-decklist-notice1-import-review1-shared-success1-deck-success1-card-quick-sheet1-directory-notice1-floating-control1-card-actions2-compact-dots1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-card-grid-top-rail1-grid-dot-paint2-exact-illustration1-exact-card-fallback2-portrait-layout1-presence-checked1-status-polish1-edge2-header-presence1-status-final2-ec2-library5-editor-settings3-ec2-home5-ec2-releases4-ec2-directory3-ec2-forge1-editor-unified3-settings-diag-hidden1-ec2-approved-visual2-approved-forge-restore1-approved-directory-restore1-approved-releases-restore3-editorial-directory2-approved-releases-restore4-editorial-directory3-steady-search1-decklist-labels1-artist-captions1-shared-card-frame1-cover-sheet1-tonal-surfaces1',
+  'styles.css?v=move-notice-dock-20261216-ppv2-explore-chooser2-toast-anchor1-legal-panel1-home-legal1-empty-state1-export-top-toast1-success-pill1-move-help1-decklist-short1-settings-short1-reminder-fit1-picker-actions1-destination-short1-picker-graphite1-deck-creation1-sheet-close1-notifications-motion1-ios-canvas1-profile-media1-stack-actions1-dialog-close1-draft-toolbar1-context-adder2-decklist-notice1-import-review1-shared-success1-deck-success1-card-quick-sheet1-directory-notice1-floating-control1-card-actions2-compact-dots1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-card-grid-top-rail1-grid-dot-paint2-exact-illustration1-exact-card-fallback2-portrait-layout1-presence-checked1-status-polish1-edge2-header-presence1-status-final2-ec2-library5-editor-settings3-ec2-home5-ec2-releases4-ec2-directory3-ec2-forge1-editor-unified3-settings-diag-hidden1-ec2-approved-visual2-approved-forge-restore1-approved-directory-restore1-approved-releases-restore3-editorial-directory2-approved-releases-restore4-editorial-directory3-steady-search1-decklist-labels1-artist-captions1-shared-card-frame1-cover-sheet1-tonal-surfaces1-status-pending1-tonal-library2-discovery-hub2-scan-flow1-tonal-fields1-tonal-utilities1-forge-interactions1-tonal-settings1-tonal-releases1-tonal-sheet-controls1-discovery-worlds12-bracket-label1-new-releases-cinematic1-tonal-playtest-sheets1-tonal-entry-review1-tonal-quickadd-source1',
   'installed-dock-viewport.css?v=4',
   'deck-stat-chips.css',
   'fonts/inter.css',
@@ -83,7 +83,7 @@ const SHELL=[
   'img/decks-cloud-canyon-tall.webp',
   'img/home-citadel.webp',
   'img/primary-3x2/mountain-kingdom-888.webp',
-  'img/primary-3x2/voyager-888.webp',
+  'img/primary-3x2/ancient-multiverse-gateway-888.webp',
   'img/primary-3x2/uncharted-seas-888.webp',
   'img/primary-3x2/forgotten-realm-888.webp',
   'img/primary-3x2/golden-athenaeum-888.webp',
@@ -170,10 +170,8 @@ const SHELL=[
 ];
 // Generated by scripts/update-shell-integrity.cjs.
 const SHELL_INTEGRITY = {
-  "account-sync/profile-sync.mjs": "sha256-02KdbmNvMfd7grg/Wly5q+fN2zUp3Qb2+MHXGMOIQIU=",
-  "account-sync/account-value-sync.mjs": "sha256-4TYsui/wv2dDE3xKt9s1SCA64wTJwNCvzgqEIkBYcOU=",
-  "./": "sha256-iTgWQ5i1nayqNfKiF3z+fYq3sfTwLpymeB6WrTs7F6g=",
-  "index.html": "sha256-iTgWQ5i1nayqNfKiF3z+fYq3sfTwLpymeB6WrTs7F6g=",
+  "./": "sha256-8FoTM3lWnyyu+5JdVclPpwzx1tXoNfuvGbDMq7syULs=",
+  "index.html": "sha256-8FoTM3lWnyyu+5JdVclPpwzx1tXoNfuvGbDMq7syULs=",
   "evercraft-engine.js?v=score-calibration3-role-evidence1-upgrade-forecast1-commander-policy2": "sha256-bH/qBU+TmghA5eKjyV17hTNvBRkcSFYExujSBeEF024=",
   "commander-policy/v1/commander-deck-policy-v1.mjs": "sha256-tQxMWt1UrAFfkYY4KabWzL6lueaaVuX9fTX9e01rayg=",
   "commander-policy/v1/commander-publication-binding-v1.mjs": "sha256-Gs2w7/PHqpjynaE8rXs20Lsz5aAp2+OwPWC4UQuMt8s=",
@@ -188,8 +186,8 @@ const SHELL_INTEGRITY = {
   "commander-policy/v1/pages-commander-runtime-v1.mjs": "sha256-Iewl4J/UO3yaCkyI4zqfNRHFEdVRRVu5926yl/Vb+F8=",
   "commander-policy/v1/policy-catalog-supplement-v1.mjs": "sha256-BVOZnSaF7Px6sKQIta/2z9FTrOUqgn0/8K0LRHuT9ic=",
   "commander-policy/v1/rules-publication-status-v1.mjs": "sha256-Tum5ol06zgM90ozmarafW9Gt3l1ExH/iVEqfTU7gAug=",
-  "data/commander-artwork-rights.json?v=commander-art-v1-b85f77e1a21a2381b6408b1e": "sha256-uF934aIaI4G2QIseDDEK7MqFJBoIoUIna00iIV/n8HU=",
-  "data/commander-artwork.json?v=commander-art-v1-80454820343c599c073edce5": "sha256-gEVIIDQ8WZwHPtzluWYLuFEKaeiamMtOv9iwbSl/oSE=",
+  "data/commander-artwork-rights.json?v=commander-art-v1-3ed5254c7fde48dceb3a98dd": "sha256-PtUlTH/eSNzrOpjdMJebaXLT1PUzY3KaZlEhxodfd8Y=",
+  "data/commander-artwork.json?v=commander-art-v1-2d52acf7d0344da3a2c8b0e5": "sha256-LVKs99A0TaOiyLDlCVVTkH/8vWPYSDE6voBx0jm2tJ8=",
   "score-lab/analyzer-beta.mjs?v=plan-beta-1": "sha256-N+9qQhZTuwMSU5RT7unJ6Cr33XFl+xLTr50MnjBt0Qk=",
   "privacy.html": "sha256-XN9P/roiVdXdYcA0tkGlbbF31w/+4vUHqBCtXjlc8yY=",
   "status-sampler-v1.css": "sha256-0vTKJIX25cTuh4wzgOEI0qGJX+SflhYXA+k/cJbfi04=",
@@ -198,6 +196,8 @@ const SHELL_INTEGRITY = {
   "installed-social/auth/app-account.mjs?v=phone-signin1-profile-polish1": "sha256-ZRFAR9OqbAtHQTp8Sp6nOFN50HZy8hc9wMWOef8o76w=",
   "installed-social/pages-client.mjs?v=account-entry1": "sha256-Im25ixwCqqhfLxWPWKlfxGapdNqI5KqSZJ+wGonp6as=",
   "installed-social/pages-client.mjs?v=social-session-recovery1": "sha256-Im25ixwCqqhfLxWPWKlfxGapdNqI5KqSZJ+wGonp6as=",
+  "account-sync/account-value-sync.mjs": "sha256-4TYsui/wv2dDE3xKt9s1SCA64wTJwNCvzgqEIkBYcOU=",
+  "account-sync/profile-sync.mjs": "sha256-02KdbmNvMfd7grg/Wly5q+fN2zUp3Qb2+MHXGMOIQIU=",
   "account-sync/account-library.mjs": "sha256-XFJnui6WKh6Ps0Bi+7uvhZIfepcyoKJAMyOxEYbp3y8=",
   "account-sync/canonical-codec.mjs": "sha256-VubJDjw4okMEM4qg+YUCSW4v0gZVIU/JsedCyy9YyXM=",
   "account-sync/guest-adoption.mjs": "sha256-GjfroGOICHuOa9YrwEZZ7NTbvQCIjkKhW9qWAhVlIjE=",
@@ -231,13 +231,13 @@ const SHELL_INTEGRITY = {
   "installed-social/installed-ui/message-interaction.mjs": "sha256-iD8MKqOWijwnnzbSyFGpaBlwdo3MY7ltyV+90guxuZQ=",
   "installed-social/social-actions.mjs": "sha256-+rRG/W1XpD3Bc/RxbbM4L8psze4lhILAyxP20LmirIg=",
   "combo-snapshot.js?v=3": "sha256-met6EhkfewjMxwDQC67OCmymmv37JAMIe83alp123QE=",
-  "rules-interactions.js?v=6": "sha256-cdFTXAofubaLjMqiZi+QWZbv+OwMKta86Q4Bm0xivC0=",
+  "rules-interactions.js?v=14": "sha256-KhATloYwJ03FyLrsQuU/6NuLFmyagKbT9VPvx23ztjc=",
   "vendor/lz-string-1.5.0.min.js?v=1": "sha256-lfTRy/CZ9XFhtmS8BIQm7D35JjeAGkx5EW6DMVqnh+c=",
   "commander-framing.js?v=9": "sha256-XOigi54qV3SBnLL1GQMd69Ni9zYb/i3tBj02gG4jhH8=",
-  "app.js?v=5.0.release-2289c08695ac2d1b0ea3c3402d0551a875554ce7e11f08600e534d94ed7e36a3-diagnostics1-draft-toolbar1-context-adder2-mdfc-breakdown1-overview-role-counts1-import-review1-shared-success2-deck-success1-scan-success1-feedback-success1-remove-test-next1-card-quick-sheet1-rec-state1-floating-control1-stack-success1-retailer-locale1-fit-policy1-export-motion1-deck-options-motion1-decklist-options-scroll1-quick-protect-focus1-role-evidence1-card-actions2-compact-dots1-current-commander1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-cover-reconnect1-exact-illustration1-viewer-intent1-verified-reprints1-commander-art-catalog1-notification-contact1-edge670-1-library-context3-analysis-storage-webkit1-ec2-library5-ec2-home5-ec2-releases4-ec2-directory3-ec2-forge1-approved-directory-restore1-approved-releases-restore3-editorial-directory2-approved-releases-restore4-editorial-directory3-commander-policy5-document-fence1": "sha256-IonAhpWsLRsOo8NALQVRqHVVTOfhHwhgDlNNlO1+NqM=",
+  "app.js?v=5.0.release-390fe88847c9f5f1f19d95968fa15c6628692b6de02635124c64e8452294244b-diagnostics1-account-sync-reconcile1": "sha256-OQ/oiEfJ9fHxnZWWj6FcZihpK23gJjUSTGToRSKUJEs=",
   "data5.js?v=5.0.mobilepolish18i-headers62-synergy-art": "sha256-F9a1AbO+OHsWt+wmfjqMW/NkPeg+BtoYN7OXU0gGs4o=",
   "owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art": "sha256-MXbTgCh0L+6ugEnkcRK29/i2IaKcxWWUyVO+AoO/wJk=",
-  "styles.css?v=move-notice-dock-20261216-ppv2-explore-chooser2-toast-anchor1-legal-panel1-home-legal1-empty-state1-export-top-toast1-success-pill1-move-help1-decklist-short1-settings-short1-reminder-fit1-picker-actions1-destination-short1-picker-graphite1-deck-creation1-sheet-close1-notifications-motion1-ios-canvas1-profile-media1-stack-actions1-dialog-close1-draft-toolbar1-context-adder2-decklist-notice1-import-review1-shared-success1-deck-success1-card-quick-sheet1-directory-notice1-floating-control1-card-actions2-compact-dots1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-card-grid-top-rail1-grid-dot-paint2-exact-illustration1-exact-card-fallback2-portrait-layout1-presence-checked1-status-polish1-edge2-header-presence1-status-final2-ec2-library5-editor-settings3-ec2-home5-ec2-releases4-ec2-directory3-ec2-forge1-editor-unified3-settings-diag-hidden1-ec2-approved-visual2-approved-forge-restore1-approved-directory-restore1-approved-releases-restore3-editorial-directory2-approved-releases-restore4-editorial-directory3-steady-search1-decklist-labels1-artist-captions1-shared-card-frame1-cover-sheet1-tonal-surfaces1": "sha256-zVWeFscJwnJI9cbkAfrgvudpgu1YgOzbsE/s/SIOAF0=",
+  "styles.css?v=move-notice-dock-20261216-ppv2-explore-chooser2-toast-anchor1-legal-panel1-home-legal1-empty-state1-export-top-toast1-success-pill1-move-help1-decklist-short1-settings-short1-reminder-fit1-picker-actions1-destination-short1-picker-graphite1-deck-creation1-sheet-close1-notifications-motion1-ios-canvas1-profile-media1-stack-actions1-dialog-close1-draft-toolbar1-context-adder2-decklist-notice1-import-review1-shared-success1-deck-success1-card-quick-sheet1-directory-notice1-floating-control1-card-actions2-compact-dots1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-card-grid-top-rail1-grid-dot-paint2-exact-illustration1-exact-card-fallback2-portrait-layout1-presence-checked1-status-polish1-edge2-header-presence1-status-final2-ec2-library5-editor-settings3-ec2-home5-ec2-releases4-ec2-directory3-ec2-forge1-editor-unified3-settings-diag-hidden1-ec2-approved-visual2-approved-forge-restore1-approved-directory-restore1-approved-releases-restore3-editorial-directory2-approved-releases-restore4-editorial-directory3-steady-search1-decklist-labels1-artist-captions1-shared-card-frame1-cover-sheet1-tonal-surfaces1-status-pending1-tonal-library2-discovery-hub2-scan-flow1-tonal-fields1-tonal-utilities1-forge-interactions1-tonal-settings1-tonal-releases1-tonal-sheet-controls1-discovery-worlds12-bracket-label1-new-releases-cinematic1-tonal-playtest-sheets1-tonal-entry-review1-tonal-quickadd-source1": "sha256-i5JZ3I8GTKMEWz5Lz5JUC5B0oHZFbbw8DU/NiQ4sfA0=",
   "installed-dock-viewport.css?v=4": "sha256-FmQYmGTN49xjRFg0EoV46iFiqZkMnH7Y+6HgK/r+zkE=",
   "deck-stat-chips.css": "sha256-v4nQfmPC1jdFjDi1lS1aTjYzuntBANdI6Dqzr13R010=",
   "fonts/inter.css": "sha256-KzdjziY6EwqncIyTDw8sfIKcQWa4XWAXfpfvObQOGps=",
@@ -316,6 +316,14 @@ const SHELL_INTEGRITY = {
 };
 var OCR='ec5-ocr-v1';
 var CARD_ART='ec5-card-art-v1', cardRequests=new Map(), cardWrites=0;
+// Keep enough exact card art for normal browsing without allowing the
+// evictable long tail to consume the headroom required for an atomic shell
+// candidate plus its last-good rollback. Launch artwork is held separately.
+const CARD_ART_MAX_ENTRIES=480, LOCAL_ART_MAX_ENTRIES=96;
+// The current 13.55 MiB shell needs room for one complete candidate while the
+// active shell remains rollback-capable. Keep a conservative measured margin
+// for Cache Storage metadata and a growing catalog.
+const SHELL_INSTALL_HEADROOM_BYTES=20*1024*1024;
 const LAUNCH_ART='ec5-launch-art-v1';
 let launchWarmup=Promise.resolve();
 function isLaunchArtwork(url) {
@@ -383,7 +391,7 @@ async function persistCardArtwork(cache, url, response) {
     await cache.put(url,response);
     if(++cardWrites%32===1){
       var entries=await cache.keys();
-      await Promise.all(entries.slice(0,Math.max(0,entries.length-900)).map(entry=>cache.delete(entry)));
+      await Promise.all(entries.slice(0,Math.max(0,entries.length-CARD_ART_MAX_ENTRIES)).map(entry=>cache.delete(entry)));
     }
   } catch(error) {}
 }
@@ -473,20 +481,47 @@ async function activeStoredShell(previous){
 }
 async function pruneStoredShellsForInstall() {
   // Failed or superseded releases must not accumulate until Cache Storage
-  // refuses the next atomic shell. Always preserve the active last-good shell
-  // even when newer waiting candidates exist, plus at most one newest other
-  // prior snapshot. The candidate cache is created only after cleanup succeeds.
+  // refuses the next atomic shell. Preserve exactly the active last-good shell
+  // before creating the candidate. The candidate itself is the only additional
+  // snapshot, so peak install storage stays bounded to two complete shells even
+  // as pinned artwork registries grow. Activation retains the outgoing shell as
+  // rollback; an extra pre-candidate snapshot has no recovery value.
   const previous=(await caches.keys()).filter(key=>storedShellName(key)&&key!==V);
-  if(previous.length<=2)return;
-  const keep=new Set();
+  if(previous.length<=1)return;
   const active=await activeStoredShell(previous);
-  if(active)keep.add(active);
-  for(let i=previous.length-1;i>=0&&keep.size<2;i--)keep.add(previous[i]);
-  const remove=previous.filter(key=>!keep.has(key));
+  const remove=previous.filter(key=>key!==active);
   await Promise.all(remove.map(key=>caches.delete(key)));
+}
+async function pruneEvictableArtworkForInstall() {
+  // This runs before the candidate cache is opened. It cannot touch the
+  // active/rollback shell or the bounded launch working set.
+  const stores=[];
+  for(const [name,limit] of [[CARD_ART,CARD_ART_MAX_ENTRIES],[ART,LOCAL_ART_MAX_ENTRIES]]){
+    try{
+      const cache=await caches.open(name);
+      const entries=await cache.keys();
+      const excess=Math.max(0,entries.length-limit);
+      await Promise.all(entries.slice(0,excess).map(entry=>cache.delete(entry)));
+      stores.push({cache,entries:entries.slice(excess)});
+    }catch{}
+  }
+  // Count bounds keep growth deterministic. When the browser exposes an
+  // actual quota measurement, keep trimming oldest evictable entries in small
+  // batches until the full candidate has measured headroom.
+  for(;;){
+    let estimate;
+    try{estimate=await self.navigator?.storage?.estimate?.()}catch{}
+    if(!Number.isFinite(estimate?.usage)||!Number.isFinite(estimate?.quota)||
+      estimate.quota-estimate.usage>=SHELL_INSTALL_HEADROOM_BYTES)break;
+    const store=stores.find(entry=>entry.entries.length);
+    if(!store)break;
+    const batch=store.entries.splice(0,32);
+    await Promise.all(batch.map(entry=>store.cache.delete(entry)));
+  }
 }
 async function installShell() {
   await pruneStoredShellsForInstall();
+  await pruneEvictableArtworkForInstall();
   const cache=await caches.open(V);
   try{
     await cache.addAll(SHELL.map(asset=>new Request(asset,{
@@ -598,21 +633,44 @@ async function cachedLaunch(shell, networkResponse) {
   const html=(await shell.text()).replace('</body>',notice+'</body>');
   return new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
 }
+async function exactLaunchShell(response) {
+  if(!response?.ok)return null;
+  try{
+    const body=await response.clone().text();
+    return body.includes('<meta name="evercraft-shell-version" content="'+V+'">')?response:null;
+  }catch{return null}
+}
+async function repairLaunchShell(cache,response) {
+  if(!await exactLaunchShell(response))return false;
+  try{
+    await Promise.all([
+      cache.put('index.html',response.clone()),
+      cache.put('./',response.clone()),
+    ]);
+    return true;
+  }catch{return false}
+}
 // A controlled launch uses the active worker's verified snapshot. The brief
 // network probe distinguishes confirmed outages from healthy or slow launches.
 async function fastLaunch(request) {
   const controller=new AbortController();
-  const network=fetch(request,{cache:"no-cache",signal:controller.signal}).catch(()=>null);
+  const network=fetch(request,{cache:"no-cache",integrity:SHELL_INTEGRITY['index.html'],signal:controller.signal}).catch(()=>null);
   const timedOut=Symbol("cached shell is ready");
   let timer;
   const quick=new Promise(resolve=>{timer=setTimeout(()=>resolve(timedOut),100)});
   try{
-    let shell;
-    try{shell=await (await caches.open(V)).match("index.html")}catch{}
+    let cache,shell;
+    try{cache=await caches.open(V);shell=await cache.match("index.html")}catch{}
     if(!shell)return (await network)||Response.error();
+    const exact=await exactLaunchShell(shell);
+    if(!exact){
+      const live=await network;
+      if(live&&cache&&await repairLaunchShell(cache,live))return live;
+      return cachedLaunch(shell,live);
+    }
     const first=await Promise.race([network,quick]);
-    if(first===timedOut||first?.ok){controller.abort();return shell}
-    return cachedLaunch(shell,first);
+    if(first===timedOut||first?.ok){controller.abort();return exact}
+    return cachedLaunch(exact,first);
   }finally{clearTimeout(timer)}
 }
 self.addEventListener('fetch', function (event) {
@@ -726,10 +784,10 @@ self.addEventListener('fetch', function (event) {
   var ocrAsset=/\/vendor\/tesseract\/(?:[a-z.-]+\.js|eng\.traineddata\.gz)$/.test(url.pathname);
   const recommendationAsset=/\/upgrade-catalog-[0-5]\.bin$/.test(url.pathname);
   const scopedStatic = url.pathname.slice(new URL(self.registration.scope).pathname.length)+url.search;
-  // Keep Explore and restored New Releases artwork in this versioned shell
+  // Keep Explore and New Releases artwork in this versioned shell
   // rather than accepting the former swapped assets from a warm art cache.
   // The 888 rendition remains an offline precache; larger ones are lazy.
-  if (/^img\/primary-3x2\/(?:voyager|uncharted-seas)-(888|1290|1674)\.webp$/.test(scopedStatic)) {
+  if (/^img\/primary-3x2\/(?:voyager|uncharted-seas|ancient-multiverse-gateway)-(888|1290|1674)\.webp$/.test(scopedStatic)) {
     const result = caches.open(V).then(async cache => {
       const hit = await cache.match(request);
       if (hit) return {response: hit};

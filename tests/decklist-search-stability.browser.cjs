@@ -106,10 +106,13 @@ const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   await p.goto(host.base+"#/decks");
   const library=p.locator(".decks-screen"),librarySearch=library.locator(".library-search");
   await librarySearch.waitFor();
-  assert.deepEqual(await library.evaluate(el=>{const s=getComputedStyle(el);return [s.getPropertyValue("--line").trim(),s.getPropertyValue("--line2").trim(),s.getPropertyValue("--ec-control-border").trim().replace(/\s/g,"")]}),["#333d47","#333d47","rgba(157,168,179,.24)"]);
-  assert.notEqual(await librarySearch.evaluate(el=>getComputedStyle(el).borderTopColor),"rgba(0, 0, 0, 0)","approved Decks search outline remains");
+  const cover=library.locator(".library-cover").first();
+  await cover.waitFor();
+  assert.deepEqual(await cover.evaluate(el=>{const s=getComputedStyle(el);return [s.getPropertyValue("--line").trim(),s.getPropertyValue("--line2").trim(),s.getPropertyValue("--ec-control-border").trim().replace(/\s/g,"")]}),["#333d47","#333d47","rgba(157,168,179,.24)"],"Intentional deck-cover identity treatment remains independent");
+  assert.deepEqual(await librarySearch.evaluate(el=>{const s=getComputedStyle(el);return [s.borderTopColor,s.backgroundColor]}),["rgba(0, 0, 0, 0)","rgb(41, 42, 44)"],"Library shares approved tonal search paint");
   await shot("library");
-  console.log(engine,width,"continuous panel, retained matching row, latest-response wins, empty/clear, unchanged deck, keyboard-sized viewport and protected Library outline PASS");
-  await ctx.unrouteAll({behavior:"wait"});await ctx.close();
+  console.log(engine,width,"continuous panel, retained matching row, latest-response wins, empty/clear, unchanged deck, keyboard-sized viewport and protected deck-cover identity and tonal Library PASS");
+  // All assertions are complete. Context closure owns cancellation of pending mock routes.
+  await ctx.close();
  }}finally{await browser.close();await host.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -21,3 +21,28 @@ Status Indicators and unrelated infrastructure are out of scope.
 ### Measured public snapshot
 
 The complete Default Cards export updated 2026-12-18 22:06:38 UTC contained 120,308 provider rows and 12,158 eligible released paper printings, with 6,087 distinct usable illustration IDs. Six approved exact and 19 approved identical printings matched reviewed assets. Of the rest, 6 are explicitly held, 91 lack usable front or Oracle evidence, and 12,036 remain unreviewed. These are catalog measurements, not a source-wide rights clearance. The compiler streams the provider response, retains just the compact verified mapping/report, and does not deliver bulk rows to browsers.
+
+### Current archival candidate
+
+The Dec 20 2026 immutable Default Cards snapshot contains 120,309 provider rows
+and the same 12,158 eligible printings / 6,087 usable illustration identities.
+The first-party archival Gatherer batch, after preserving the DFT 399/409
+printed-frame rejection, raises the candidate to 6,712 approved bindings:
+2,607 exact and 4,105 verified identical. The remaining partition is 3,850
+held, 60 missing identity/front evidence and 1,536 unreviewed. All 12,158
+eligible records retain exact intact full-card-front evidence. The registry and
+catalog are 3,551,473 and 2,110,295 decoded bytes respectively, below the
+existing 24 MiB decoded, 6 MiB encoded and 16,000-asset fail-closed bounds.
+Exact source identity, artist-only display credit and same-interface full
+attribution remain independent from full-card rendering and third-party holds.
+
+## Additional exact Gatherer review (candidate, December 20)
+
+The 6,712 live bindings from #761 are preserved. The new exact-source
+review candidate adds 85 printings (33 sources, 52 exact-illustration aliases)
+to 6,797/12,158 supported (2,640 exact, 4,157 identical). 65 printed-frame
+renditions were rejected; ten have separately verified clean identical art.
+Held: 3,850; missing: 60; unreviewed: 1,451. All 12,158 retain intact
+full-card source evidence. Do not conflate full-card fallback with approved
+artwork-only coverage, or the protected Pages deployment with independent
+retained installed-client adoption.
