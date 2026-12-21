@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: bc0fceb149798a421d8070018f8e3e16b1c19104
+          ref: 0fae4a04ab851cc6f19550fda58cfe0434656ab5
           path: candidate
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -32,7 +32,7 @@ jobs:
           EC_PRE_ADOPTION_BUILD: ${{ github.workspace }}/prior
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
-          test "$(git rev-parse HEAD)" = "bc0fceb149798a421d8070018f8e3e16b1c19104"
+          test "$(git rev-parse HEAD)" = "0fae4a04ab851cc6f19550fda58cfe0434656ab5"
           test "$(git -C ../prior rev-parse HEAD)" = "98cd2b0f21e2cc0c61a30b22fd651471ba3f22da"
           node scripts/update-shell-integrity.cjs --check
           npm install --prefix "$RUNNER_TEMP/adoption-browser" --no-audit --no-fund playwright@1.56.1
