@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 5d58a508978af3915a7eee34f27b57894d8d3d52
+          ref: bb3e6aff80eded21ca9b21f4a44e473e86404bbe
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -32,8 +32,8 @@ jobs:
           SURFACE: ${{ matrix.surface }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "5d58a508978af3915a7eee34f27b57894d8d3d52"
-          test "$(git rev-parse HEAD^{tree})" = "09cfd7a585517200cac10ccfdef8fd96b0fd03a8"
+          test "$(git rev-parse HEAD)" = "bb3e6aff80eded21ca9b21f4a44e473e86404bbe"
+          test "$(git rev-parse HEAD^{tree})" = "ca7eebf7bd54e1df3926a972472b7045d3b30fa7"
           node scripts/update-shell-integrity.cjs --check
           node --test tests/legacy-design-ratchet.test.cjs tests/shell-assets.test.cjs tests/installed-shell-index-integrity.test.cjs
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
