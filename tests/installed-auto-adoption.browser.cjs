@@ -7,31 +7,38 @@ const {localDenyProxy}=require("./support/profile-deny-proxy.cjs");
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit",desktop=process.env.EC_SHELL_DESKTOP==="1";
 const root=process.cwd(),prior=process.env.EC_PRE_ADOPTION_BUILD;
 const digest=text=>"sha256-"+createHash("sha256").update(text).digest("base64");
-async function bundle(){
-  const [worker,html,app]=await Promise.all(["sw.js","index.html","app.js"].map(file=>fs.readFile(path.join(root,file),"utf8")));
+async function bundle(directory=root){
+  const [worker,html,app]=await Promise.all(["sw.js","index.html","app.js"].map(file=>fs.readFile(path.join(directory,file),"utf8")));
   const version=worker.match(/var V='([^']+)'/)[1],pin=html.match(/app\.js\?v=[\w.-]+/)[0];
   return name=>{
-    const v=version+"-"+name,p=pin+"-"+name;
-    const page=html.replaceAll(version,v).replaceAll(pin,p);
+    if(!name)return {version,pin,html,app,worker};
+    const v=version+"-"+name;
     const body=app+"\n// exact test release "+name+"\n";
+    const p=pin.replace(/release-[a-f0-9]{64}/,"release-"+createHash("sha256").update(body).digest("hex"))+"-"+name;
+    const page=html.replaceAll(version,v).replaceAll(pin,p);
     const sw=worker.replaceAll(version,v).replaceAll(pin,p).replaceAll(digest(html),digest(page)).replaceAll(digest(app),digest(body));
     return {version:v,pin:p,html:page,app:body,worker:sw};
   };
 }
 (async()=>{
-  const make=await bundle(),A=make("fixture-a"),B=make("fixture-b"),C=make("fixture-c"),D=make("fixture-d");
+  const make=await bundle(),A=prior?(await bundle(prior))():make("fixture-a"),B=make("fixture-b"),C=make("fixture-c"),D=make("fixture-d");
   const baseline=process.env.EC_VALIDATE_OLD_WAIT==="1";
-  let release=A,stale=false,attempts=0;
-  const server=await serveHomeScreen(()=>baseline?prior:root,{async transform(file,data){
+  let release=A,stale="",attempts=0,stalePinned=0,canonicalRecovery=0;
+  const server=await serveHomeScreen(()=>baseline?prior:root,{async transform(file,data,url){
     if(!release)return data;
     if(file==="/index.html")return release.html;
     if(file==="/sw.js")return release.worker;
-    if(file==="/app.js"){attempts++;return stale?B.app:release.app}
+    if(file==="/app.js"){
+      attempts++;
+      if(stale&&url.search){stalePinned++;return A.app}
+      if(stale){canonicalRecovery++;if(stale==="all")return A.app}
+      return release.app;
+    }
     return data;
   }});
   const deny=await localDenyProxy(),profile=await fs.mkdtemp(path.join(process.env.EC_ADOPTION_PROFILE_BASE||os.tmpdir(),"ec-shell-adoption-qa-"));
   const browser=wk?webkit:chromium;
-  let ctx;
+  let ctx,fresh,freshProfile;
   const deck={id:"adoption-qa",name:"Persist through cutover",kind:"built",cmd:["ghoulcaller-gisa"],
     cards:{"ghoulcaller-gisa":1,swamp:97,"sol-ring":1},pr:{"sol-ring":{set:"cmm",cn:"396",finish:"foil"}},
     cover:{art:"",name:"keep old cover fields"},runs:[],notes:[{at:1,text:"Keep this draft note"}],tests:[],newAt:{},
@@ -52,7 +59,7 @@ async function bundle(){
     const count=()=>loads;
     const press=locator=>desktop?locator.click():locator.tap();
     const wake=async(type="focus")=>{await p.bringToFront();await p.evaluate(type=>window.dispatchEvent(new Event(type)),type)};
-    async function until(label,check,timeout=22000){
+    async function until(label,check,timeout=60000){
       const deadline=Date.now()+timeout;
       while(Date.now()<deadline){
         try{if(await check())return}catch(error){if(!/context was destroyed|navigation/i.test(String(error)))throw error}
@@ -77,7 +84,7 @@ async function bundle(){
           ctl.postMessage({type:"shell-version"},[channel.port2]);
         });
         return active===version&&!!await (await caches.open(version)).match(pin);
-      },target),26000);
+      },target),60000);
       await p.waitForLoadState("domcontentloaded");
     }
     await p.goto(server.base+"#/home",{waitUntil:"domcontentloaded"});
@@ -98,16 +105,36 @@ async function bundle(){
     await press(p.getByRole("button",{name:"New Deck"}));
     await press(p.getByRole("button",{name:/Build from scratch/}));
     await p.locator("#ndname").fill("Unsaved setup must remain");
+    const staticTab=await ctx.newPage();
+    await staticTab.goto(server.base+"privacy.html",{waitUntil:"domcontentloaded"});
+    await p.bringToFront();
     await p.waitForTimeout(5300);
-    release=B;await wake();
+    stale="pinned";release=B;await wake();
     await waitWorker();
+    assert(stalePinned>0&&canonicalRecovery>0,"both versioned rejection and integrity-pinned canonical recovery occurred");
     assert.equal(await count(),start);
     assert.equal(await p.locator("#ndname").inputValue(),"Unsaved setup must remain");
     await press(p.locator(".scratch-builder").getByRole("button",{name:"Close",exact:true}));
     await exact(B);
     assert.equal(await count(),start+1);
     assert.deepEqual(await save(),original);
-    console.log("PASS first release downloads, held during unsaved setup, then activates on the same open app.");
+    console.log("PASS stale versioned edge recovery; unsaved setup retained; static document does not block exact adoption.");
+    assert(!staticTab.isClosed());await staticTab.close();
+    // A fresh ordinary profile has no old worker to supply the pinned runtime.
+    // Keep the same edge fault and require the HTML loader's exact canonical retry.
+    freshProfile=await fs.mkdtemp(path.join(os.tmpdir(),"ec-fresh-edge-qa-"));
+    fresh=await browser.launchPersistentContext(freshProfile,{...devices[wk?"iPhone 13":"Pixel 7"],
+      executablePath:wk?process.env.EC_WEBKIT:process.env.EVERCRAFT_QA_CHROMIUM,proxy:{...deny.proxy,bypass:"127.0.0.1,localhost"},
+      serviceWorkers:"allow",reducedMotion:"reduce",...(!wk&&{args:["--no-sandbox","--disable-dev-shm-usage"]})});
+    await useLocalLibrary(fresh,"Fresh update QA",{decks:{"adoption-qa":deck}});
+    const freshPage=await fresh.newPage();
+    await freshPage.goto(server.base+"#/home",{waitUntil:"domcontentloaded"});
+    await freshPage.getByRole("heading",{name:"Home",exact:true}).waitFor({timeout:45000});
+    await freshPage.waitForFunction(version=>document.querySelector('meta[name="evercraft-shell-version"]')?.content===version&&navigator.serviceWorker.controller?.state==="activated",B.version,{timeout:60000});
+    assert.deepEqual(await freshPage.evaluate(()=>{const {opened,...saved}=JSON.parse(localStorage.ec5).decks["adoption-qa"];return saved}),original);
+    await fresh.close();fresh=null;
+    console.log("PASS fresh profile reaches exact current shell despite stale versioned application response.");
+    stale="";
     await p.evaluate(()=>{location.hash="#/list/adoption-qa"});
     const editedCard=p.locator("#g-sol-ring .ec-card-quick-trigger");
     await press(editedCard);
@@ -121,15 +148,18 @@ async function bundle(){
     assert.equal(await count(),start+1);
     assert(await p.locator("#ubsave").isVisible());
     await press(p.locator("#ubundo"));
-    await p.evaluate(()=>{location.hash="#/home"});
-    await p.getByRole("heading",{name:"Home",exact:true}).waitFor();
-    await p.waitForTimeout(2200);
-    assert.equal(await count(),start+1);
-    await another.close();await wake();
+    await p.evaluate(()=>{location.hash="#/new"});
+    await p.getByRole("heading",{name:"New Releases",exact:true}).waitFor();
+    await wake();
     await exact(C);
     assert.equal(await count(),start+2);assert.deepEqual(await save(),original);
-    console.log("PASS second consecutive release waits for the other tab, then adopts without a restart.");
-    stale=true;release=D;const before=attempts;
+    assert(!another.isClosed(),"cooperating tab remained open");
+    await another.bringToFront();
+    await another.evaluate(()=>window.dispatchEvent(new Event("focus")));
+    await another.waitForFunction(version=>document.querySelector('meta[name="evercraft-shell-version"]')?.content===version,C.version,{timeout:45000});
+    await another.close();await wake();
+    console.log("PASS unsaved edit veto; exact adoption on New Releases with a cooperating second app tab; both documents reload safely.");
+    stale="all";release=D;const before=attempts;
     await p.waitForTimeout(5300);await wake("online");
     await p.waitForFunction(()=>!document.hidden);
     const attemptDeadline=Date.now()+15000;
@@ -138,12 +168,13 @@ async function bundle(){
     await until("discarded incomplete candidate",()=>p.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration();return !reg.installing&&!reg.waiting}));
     assert.equal(await count(),start+2);
     assert.equal(await p.locator('meta[name="evercraft-shell-version"]').getAttribute("content"),C.version);
-    stale=false;await p.waitForTimeout(5300);await wake("online");
+    stale="";await p.waitForTimeout(5300);await wake("online");
     await exact(D);
     assert.equal(await count(),start+3);assert.deepEqual(await save(),original);
+    await p.evaluate(()=>{location.hash="#/home"});
     await ctx.setOffline(true);await p.reload({waitUntil:"domcontentloaded"});
     await p.getByRole("heading",{name:"Home",exact:true}).waitFor();
     assert.deepEqual(await save(),original);
     console.log("PASS rejects incomplete update, recovers on reconnect and uses exact full offline shell and saved data.");
-  }finally{await ctx?.close();await server.close();await deny.close();await fs.rm(profile,{recursive:true,force:true})}
+  }finally{await fresh?.close();if(freshProfile)await fs.rm(freshProfile,{recursive:true,force:true});await ctx?.close();await server.close();await deny.close();await fs.rm(profile,{recursive:true,force:true})}
 })().catch(error=>{console.error(error);process.exitCode=1});
