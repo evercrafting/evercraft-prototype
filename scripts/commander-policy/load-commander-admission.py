@@ -82,16 +82,14 @@ def exact_status_run(revision, context, workflow, events, head_required=False):
          (not head_required or run.get("head_sha")==revision),"Current protected workflow did not verify")
     return run_id,run
 
-def latest_verified_pages(live, registry_sha, comprehensive_sha, receipt_sha):
-    """Recover the exact currently served shell using ONLY the existing protected
-    main merge, gate, production verification, and unchanged compatibility bytes.
-    No new policy, cross-repository credential, or untested running revision.
-    """
-    branch=json.loads(gh("git/ref/heads/main"))
-    revision=branch.get("object",{}).get("sha","")
-    need(branch.get("ref")=="refs/heads/main" and GIT.fullmatch(revision),"Invalid protected main ref")
-    exact=web("https://raw.githubusercontent.com/"+REPO+"/"+revision+"/index.html",512*1024)
-    need(shell(exact)==shell(live),"Latest protected main is not the deployed Pages shell")
+# Only known monitor/documentation changes may retain a previously verified
+# runtime receipt. Do not treat failed tests or policy/engine edits as compatible.
+NON_RUNTIME_MONITOR_FILES=frozenset({
+    ".github/workflows/live-monitor.yml", "HANDOFF.md", "MONITORING.md",
+    "scripts/live-monitor/rules-intake.mjs", "tests/rules-intake.test.mjs",
+})
+
+def pages_merge(revision):
     associated=json.loads(gh("commits/"+revision+"/pulls"))
     need(isinstance(associated,list) and len(associated)<=100,"Ambiguous current Pages merge")
     matching=[pr for pr in associated if pr.get("merge_commit_sha")==revision and pr.get("merged_at") and
@@ -103,8 +101,72 @@ def latest_verified_pages(live, registry_sha, comprehensive_sha, receipt_sha):
     need(pr.get("merged") is True and pr.get("merge_commit_sha")==revision and GIT.fullmatch(tested_head) and
          pr.get("base",{}).get("ref")=="main" and pr.get("base",{}).get("repo",{}).get("full_name")==REPO and
          pr.get("head",{}).get("repo",{}).get("full_name")==REPO,"No exact current protected Pages merge")
-    gate_id,_=exact_status_run(tested_head,"evercraft/release-gate",".github/workflows/release-gate.yml",
-        {"workflow_run","workflow_dispatch"})
+    return number, tested_head, pr
+
+def unchanged_monitor_parent(revision, tested_head, pr, exact):
+    statuses=json.loads(gh("commits/"+tested_head+"/status")).get("statuses",[])
+    gates=[x for x in statuses if x.get("context")=="evercraft/release-gate"]
+    need(len(gates)==1 and gates[0].get("state")=="failure",
+         "Current protected evercraft/release-gate did not pass")
+    target=re.fullmatch(r"https://github\.com/"+re.escape(REPO)+r"/actions/runs/(\d+)",gates[0].get("target_url",""))
+    need(target,"Invalid held monitor gate")
+    run_id=target[1]
+    run=json.loads(gh("actions/runs/"+run_id))
+    need(str(run.get("id"))==run_id and run.get("repository",{}).get("full_name")==REPO
+         and run.get("head_repository",{}).get("full_name")==REPO
+         and run.get("path")==".github/workflows/release-gate.yml"
+         and run.get("event") in ("workflow_run","workflow_dispatch")
+         and run.get("head_branch")=="main" and run.get("status")=="completed"
+         and run.get("conclusion")=="failure","Invalid held monitor gate")
+    result=json.loads(gh("actions/runs/"+run_id+"/jobs?filter=latest&per_page=100"))
+    jobs=result.get("jobs",[])
+    expected={"tests","std-calibration / calibration","std-mobile / mobile (iPhone 13)",
+        "std-rules / test","std-contributions / score-contributions",
+        "std-mobile / mobile (Pixel 7)","std-role / role-sampling","release-gate"}
+    need(len(jobs)==len(expected)==result.get("total_count") and {j.get("name") for j in jobs}==expected
+         and all(j.get("status")=="completed" and str(j.get("run_id"))==run_id
+                 and j.get("conclusion")==("failure" if j["name"]=="release-gate" else "success")
+                 for j in jobs),"Monitor merge did not pass all substantive protected tests")
+    commit=json.loads(gh("commits/"+revision))
+    parents=commit.get("parents",[])
+    files=commit.get("files",[])
+    need(commit.get("sha")==revision and len(parents)==2 and parents[1].get("sha")==tested_head
+         and GIT.fullmatch(parents[0].get("sha","")) and isinstance(files,list)
+         and 0<len(files)<=len(NON_RUNTIME_MONITOR_FILES) and len(files)==pr.get("changed_files")
+         and len({f.get("filename") for f in files})==len(files)
+         and all(f.get("filename") in NON_RUNTIME_MONITOR_FILES and f.get("status") in ("added","modified")
+                 and not f.get("previous_filename") for f in files),
+         "Held merge includes changes outside exact non-runtime monitor scope")
+    parent=parents[0]["sha"]
+    parent_html=web("https://raw.githubusercontent.com/"+REPO+"/"+parent+"/index.html",512*1024)
+    need(parent_html==exact,"Monitor merge changed the verified shell bytes")
+    return parent
+
+def latest_verified_pages(live, registry_sha, comprehensive_sha, receipt_sha):
+    """Verify the live shell against protected exact inputs. A non-runtime
+    monitor merge with all substantive checks passed may reuse its independently
+    verified parent runtime; no failed compatibility test is accepted.
+    """
+    branch=json.loads(gh("git/ref/heads/main"))
+    revision=branch.get("object",{}).get("sha","")
+    need(branch.get("ref")=="refs/heads/main" and GIT.fullmatch(revision),"Invalid protected main ref")
+    current=revision
+    exact=web("https://raw.githubusercontent.com/"+REPO+"/"+revision+"/index.html",512*1024)
+    need(shell(exact)==shell(live),"Latest protected main is not the deployed Pages shell")
+    for _ in range(4):
+        number,tested_head,pr=pages_merge(revision)
+        try:
+            gate_id,_=exact_status_run(tested_head,"evercraft/release-gate",".github/workflows/release-gate.yml",
+                {"workflow_run","workflow_dispatch"})
+            break
+        except ValueError as e:
+            if str(e)!="Current protected evercraft/release-gate did not pass":
+                raise
+            exact_status_run(revision,"evercraft/production-verify",".github/workflows/release-verify.yml",
+                {"push","workflow_dispatch"},True)
+            revision=unchanged_monitor_parent(revision,tested_head,pr,exact)
+    else:
+        raise ValueError("No verified runtime within bounded monitor ancestry")
     production_id,production=exact_status_run(revision,"evercraft/production-verify",".github/workflows/release-verify.yml",
         {"push","workflow_dispatch"},True)
     stamp=datetime.fromisoformat(production["updated_at"].replace("Z","+00:00"))
@@ -113,8 +175,8 @@ def latest_verified_pages(live, registry_sha, comprehensive_sha, receipt_sha):
         "productionVerificationRunId":production_id,"outcome":"verified","compatiblePolicySha256":registry_sha,
         "comprehensiveArtifactSha256":comprehensive_sha,"verifiedAt":stamp.astimezone(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00","Z")}
     verify_pages_receipt(receipt,registry_sha,comprehensive_sha,receipt_sha)
-    # A release appearing between the first fetch and these authenticated
-    # checks cannot gain admission to a now-different live shell.
+    need(json.loads(gh("git/ref/heads/main")).get("object",{}).get("sha")==current,
+         "Protected Pages main changed during compatibility verification")
     need(shell(web("https://joinevercraft.com/",512*1024))==shell(exact),"Pages deployment changed during compatibility verification")
     return receipt
 
