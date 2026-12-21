@@ -13,8 +13,15 @@ const hash=b=>crypto.createHash("sha256").update(b).digest("hex");
    for(const asset of ["index.html","app.js","sw.js","rules-interactions.js","styles.css"]){
     let matched=false;
     for(let attempt=0;attempt<20;attempt++){
-     const response=await fetch(origin+asset,{cache:"no-store"});
+     // Check the exact URL actually referenced by the published shell.
+     // Bare CDN URL aliases may remain cached although the versioned app
+     // asset is already current. Index and service worker stay unversioned.
+     const pinned=["app.js","styles.css","rules-interactions.js"].includes(asset)
+       ?fs.readFileSync("index.html","utf8").match(new RegExp('["]'+asset.replace(".","\\.")+'([?]v=[^"]+)["]'))?.[1]:"";
+     assert(pinned!==undefined,"missing actual published asset pin: "+asset);
+     const response=await fetch(origin+asset+pinned,{cache:"no-store"});
      if(response.status===200 && hash(Buffer.from(await response.arrayBuffer()))===hash(fs.readFileSync(asset))){matched=true;break}
+     if(attempt===0||attempt===19)console.log("Asset pin readback retry",origin,asset+pinned,response.status);
      if(attempt<19)await new Promise(r=>setTimeout(r,5000));
     }
     assert(matched,"exact live bytes not found: "+origin+asset);
