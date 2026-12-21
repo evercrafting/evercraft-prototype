@@ -1,0 +1,30 @@
+name: Forge ordinary live origin and worker readback proof
+on:
+  push:
+    branches: [qa/forge-followup-successor-live-proof]
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/forge-browser" --no-audit --no-fund playwright@1.65.1
+          "$RUNNER_TEMP/forge-browser/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
+      - name: Ordinary browser guest journey, exact live files and active release
+        env:
+          EVERCRAFT_PLAYWRIGHT: ${{ runner.temp }}/forge-browser/node_modules/playwright
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: node tests/forge-live-origins.browser.cjs
