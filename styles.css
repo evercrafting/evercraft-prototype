@@ -1461,7 +1461,9 @@ details.synergy-candidates{
 #pprev{scroll-margin-top:calc(var(--glass-bar-height) + 12px)}
 .import-status{margin-top:14px;color:var(--soft)}
 .import-review{margin-top:14px}
-.import-review .chips,.import-review details{margin-top:12px}
+.import-review .chips{margin-top:12px}
+.import-review details{margin-top:4px}
+.import-review details>summary{min-block-size:44px;padding-block:10px;cursor:pointer;border-radius:var(--ec-control-radius)}
 .import-extras{margin-top:18px}
 .import-extras summary,.import-matches summary{cursor:pointer}
 .import-extras .chips{margin-top:10px}
@@ -1477,13 +1479,14 @@ details.synergy-candidates{
 .import-deck{max-width:640px;margin-inline:auto}
 .import-source{padding:clamp(14px,4vw,24px);border-color:var(--line2);background:linear-gradient(155deg,color-mix(in srgb,var(--chrome-accent) 8%,var(--bg2)),var(--bg2) 56%);box-shadow:0 10px 24px #0003}
 .import-heading{display:flex;align-items:flex-start;gap:12px;margin-bottom:16px}
+.import-heading .create-deck-icon{background:var(--ec-tonal-control);color:var(--text)}
 .import-heading label{font-size:clamp(20px,6vw,27px);font-weight:700;line-height:1.13;letter-spacing:-.035em}
 .import-heading p{margin-top:5px;font-size:13px;line-height:1.35;color:var(--soft)}
 #import-check{display:flex;justify-content:center;align-items:center;gap:8px;min-height:48px}
 #import-check>svg{width:17px;height:17px}
 #import-check:disabled>svg{display:none}
 #import-check:not(:disabled){box-shadow:0 5px 16px color-mix(in srgb,var(--chrome-accent) 22%,transparent)}
-.import-review{padding:16px}
+.import-review{padding:16px;background:var(--ec-card-browse-surface);border-color:var(--ec-tonal-divider)}
 .import-extras{font-size:14px;color:var(--soft)}
 .create-deck-option .create-deck-icon{flex:none}
 .create-deck-option small{white-space:normal;line-height:1.3}
@@ -2223,6 +2226,8 @@ body .ec-notice-contained { position:absolute }
 body .ec-notice:not([data-notice-positioned]) { visibility:hidden }
 body .ec-notice[data-notice-scrollable] { touch-action:pan-y }
 body.has-dock > #ec-move-notice { --move-notice-bottom:calc(var(--dockh,80px) + 12px + var(--sab,0px)) }
+/* The standalone-safe migration invitation consumes the same tonal material; keep its native action focus visible. */
+#ec-move-notice :is(a,button):focus-visible{outline:2px solid var(--chrome-accent);outline-offset:-2px}
 body .ec-notice.ec-notice-controls { padding-block:5px; padding-inline-end:5px; flex-wrap:wrap; row-gap:2px }
 .ec-notice-controls .ec-notice-copy { flex:1 1 105px }
 body .ec-notice.ec-notice-important { border-color:#e9c68450 }
@@ -3571,9 +3576,9 @@ input[type=search]::-webkit-search-decoration{display:none}
 .deck-overview .overview-lands{display:flex;align-items:center;gap:10px;padding:4px 0 10px;border-bottom:1px solid var(--line)}
 .deck-overview .overview-lands>b{font-size:1.55rem}
 .deck-overview .overview-lands small{display:block;color:var(--muted);font-size:.75rem}
-.overview-role-disclosure>summary,.overview-role-metric>summary{cursor:pointer;min-height:44px;display:flex;gap:.35rem;align-items:center}
+.overview-role-disclosure>summary,.overview-role-metric>summary{cursor:pointer;min-height:44px;display:flex;gap:.35rem;align-items:center;border-radius:var(--ec-control-radius)}
 .overview-role-disclosure>summary{border-top:1px solid var(--line);margin-top:6px;font-weight:650}
-.overview-role-metric{border-top:1px solid var(--line)}
+.overview-role-metric{border-top:1px solid var(--ec-tonal-divider)}
 .overview-opportunity .btn{margin-top:8px}
 .pt-swap-art{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;width:78px;flex:none}
 .pt-swap-art img{width:100%;height:auto;display:block;border-radius:4px}
@@ -3735,6 +3740,11 @@ input[type=search]::-webkit-search-decoration{display:none}
   flex:1 1 0;min-width:0;height:44px;margin:0;
 }
 .decks-screen .deck-masthead .libtools>.sortsel{flex:0 0 auto}
+/* Reserve native search decoration space on the narrowest Library toolbar. */
+@media(max-width:340px){
+  .decks-screen .deck-masthead .libtools>.sortsel{padding-inline:6px}
+  .decks-screen .deck-masthead .libtools>.library-search{padding-inline:10px}
+}
 /* One browse destination; preserve the shared search paint and header art. */
 .directory-discovery-modes{display:flex;gap:5px;margin:0 0 9px}
 .directory-discovery-modes a{flex:1;min-height:44px;display:grid;place-items:center}
@@ -6245,7 +6255,7 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
 #listmain .decklist-quick-add>.trow{margin:0;gap:6px;align-items:center}
 #listmain .decklist-unified-search{height:44px;min-height:44px}
 #listmain .decklist-unified-search input{min-width:0;flex:1;font-size:16px}
-#listmain .decklist-unified-search select{flex:none;max-width:80px;min-height:42px;min-width:66px;margin:0 -2px 0 0;padding:0 2px 0 6px;border:0;border-inline-start:1px solid var(--line2);border-radius:0;background:transparent;color:var(--text);font:600 12px/1 system-ui,sans-serif}
+#listmain .decklist-unified-search select{flex:none;max-width:80px;min-height:42px;min-width:66px;margin:0 -2px 0 0;padding:0 2px 0 6px;border:0;border-inline-start:1px solid transparent;border-radius:8px;background:rgba(255,255,255,.045);color:var(--text);font:600 12px/1 system-ui,sans-serif}
 #listmain .decklist-unified-search select:focus-visible{outline:2px solid var(--chrome-accent);outline-offset:-2px}
 #listmain .decklist-unified-search .decklist-clear-find:not([hidden]){margin-inline-end:0;flex-basis:32px;height:44px}
 #listmain .decklist-unified-search .decklist-clear-find[hidden]{display:none}
@@ -6258,17 +6268,17 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
 .decklist-credit-panel [data-commander-rights]{font-size:13px}
 .decklist-credit-panel .link{display:inline-flex;min-height:44px;align-items:center}
 .scan-origin-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-#listmain .deck-quick-results:not([hidden]){margin-top:5px;border:1px solid var(--line2);border-radius:12px;background:var(--ec-card-browse-surface);overflow:hidden}
+#listmain .deck-quick-results:not([hidden]){margin-top:5px;border:1px solid transparent;border-radius:12px;overflow:hidden}
 #listmain .deck-quick-results ul{list-style:none;padding:0;margin:0}
 #listmain .deck-quick-results li{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:6px;padding:5px 8px}
-#listmain .deck-quick-results li+li{border-top:1px solid var(--line)}
+#listmain .deck-quick-results li+li{border-top:1px solid transparent}
 #listmain .deck-quick-preview{display:flex;align-items:center;gap:9px;padding:0;text-align:start;min-width:0;background:none;border:0;color:var(--text)}
 #listmain .deck-quick-preview img{display:block;flex:none;width:36px;height:50px;object-fit:contain;border-radius:3px;background:var(--bg)}
 #listmain .deck-quick-preview>span{min-width:0;display:grid;gap:3px;line-height:1.15}
 #listmain .deck-quick-preview b{font-size:14px;overflow-wrap:anywhere;font-weight:650}
 #listmain .deck-quick-preview small{display:block;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 #listmain .deck-quick-preview .deck-quick-membership{color:var(--pos)}
-#listmain .deck-quick-plus{display:grid;place-items:center;width:44px;height:44px;padding:0;color:var(--text);background:rgba(var(--chrome-accent-rgb),.18);border:1px solid var(--line2);border-radius:10px}
+#listmain .deck-quick-plus{display:grid;place-items:center;width:44px;height:44px;padding:0;color:var(--text);background:var(--ec-tonal-control-active);border:1px solid transparent;border-radius:10px}
 #listmain .deck-quick-plus:disabled{opacity:.38}
 #listmain .deck-quick-plus svg{width:20px;height:20px}
 #listmain .deck-quick-status,#listmain .deck-quick-empty{font-size:12px;line-height:1.4;color:var(--muted);padding:6px 9px;margin:0}
@@ -6484,15 +6494,15 @@ body.chrome #app>.bar:not(.over)+main.directory-archive>.directory-surface,
   position:absolute;inset-inline:0;inset-block-start:100%;z-index:2;
   box-sizing:border-box;display:grid;grid-template-rows:auto minmax(0,1fr);
   block-size:min(370px,var(--ec-search-panel-height,370px));overflow:hidden;
-  margin-top:5px;border-radius:12px;background:var(--ec-card-browse-surface);
-  box-shadow:0 8px 20px #0007;overflow-anchor:none;
+  margin-top:5px;border-radius:12px;background:var(--ec-tonal-popover);
+  box-shadow:0 12px 28px rgba(0,0,0,.48);overflow-anchor:none;
 }
 #listmain .ec-stable-search-panel[hidden]{display:none}
 #listmain .deck-quick-content{
   min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
   overflow-anchor:none;-webkit-overflow-scrolling:touch;
 }
-#listmain .deck-quick-status{min-block-size:32px;box-sizing:border-box;border-bottom:1px solid var(--line)}
+#listmain .deck-quick-status{min-block-size:32px;box-sizing:border-box;border-bottom:1px solid transparent}
 
 /* EverCraft surface refinement: neutral, tonal hierarchy instead of the
    legacy blue-gray box dividers. Identity-colored deck covers retain their
@@ -6550,30 +6560,12 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
   border-color:transparent;
   background:var(--ec-tonal-control);
 }
-#listmain .decklist-unified-search select{
-  border-inline-start-color:transparent;
-  background:rgba(255,255,255,.045);
-  border-radius:8px;
-}
 #listmain .decklist-options circle{fill:var(--ec-tonal-control)}
 #listmain .dsec-h{border-top-color:transparent}
 #listmain button.dsec-h:active{background:rgba(255,255,255,.05)}
-/* One opaque elevated result window, no blue outline or ruled rows.
-   Keep the stable overlay's exact bounds, row geometry and scroll owner. */
-#listmain .deck-quick-results.ec-stable-search-panel:not([hidden]){
-  border-color:transparent;
-  background:var(--ec-tonal-popover);
-  box-shadow:0 12px 28px rgba(0,0,0,.48);
-}
-#listmain .deck-quick-status,
-#listmain .deck-quick-results li+li{border-color:transparent}
+/* Quiet row interaction states; the stable overlay owns the tonal surface. */
 #listmain .deck-quick-results li{border-radius:8px}
 #listmain .deck-quick-results li:focus-within{background:rgba(255,255,255,.045)}
-#listmain .deck-quick-plus{
-  border-color:transparent;
-  background:var(--ec-tonal-control-active);
-}
-#listmain .deck-quick-plus:disabled{opacity:.38}
 #listmain .deck-quick-plus:not(:disabled):active{background:rgba(255,255,255,.20)}
 @media(hover:hover){
   #listmain .deck-quick-results li:hover{background:rgba(255,255,255,.045)}
@@ -6716,7 +6708,8 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 :is(.ec-utility-control,.decklist-advanced-entry,.decklist-option-footer>.btn,
     .tool-workspace .racts>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential),
     .feedback-form .feedback-picker,.feedback-form .feedback-local-report,
-    .settings-hub .settings-profile-entry,.drawer .dr-acct,.owner-profile .profile-edit-link,.analysis-screen .analysis-bracket),
+    .settings-hub .settings-profile-entry,.drawer .dr-acct,.owner-profile .profile-edit-link,.analysis-screen .analysis-bracket,
+    .import-review .unres>.btn,.import-review .import-actions>.btn[data-a=pedit],.sheet:has(#evercraft-invite-url) .acts>.btn[data-a=closesheet]),
 .pt-workspace :is(.pt-console-title,.pt-actions,.pt-life,.pt-commander-meta)>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential,.pri,.danger),
 .pt-workspace .chips.wrap .chip,
 .deck-export-actions .btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential),
@@ -6729,7 +6722,8 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 :is(.ec-utility-control,.decklist-advanced-entry,.decklist-option-footer>.btn,
     .tool-workspace .racts>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential),
     .feedback-form .feedback-picker,.feedback-form .feedback-local-report,
-    .settings-hub .settings-profile-entry,.drawer .dr-acct,.owner-profile .profile-edit-link,.analysis-screen .analysis-bracket):not(:disabled,[aria-disabled=true],:has(input:disabled)):active,
+    .settings-hub .settings-profile-entry,.drawer .dr-acct,.owner-profile .profile-edit-link,.analysis-screen .analysis-bracket,
+    .import-review .unres>.btn,.import-review .import-actions>.btn[data-a=pedit],.sheet:has(#evercraft-invite-url) .acts>.btn[data-a=closesheet]):not(:disabled,[aria-disabled=true],:has(input:disabled)):active,
 .pt-workspace :is(.pt-console-title,.pt-actions,.pt-life,.pt-commander-meta)>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential,.pri,.danger):not(:disabled,[aria-disabled=true]):active,
 .pt-workspace .chips.wrap .chip:not(:disabled,[aria-disabled=true]):active,
 .deck-export-actions .btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential):not(:disabled,[aria-disabled=true]):active,
@@ -6789,9 +6783,10 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
     .tool-workspace .racts>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential),
     .feedback-form .feedback-picker,.feedback-form .feedback-local-report,
     .settings-hub .settings-profile-entry,.drawer .dr-acct,.owner-profile .profile-edit-link,.analysis-screen .analysis-bracket,
+    .import-review .unres>.btn,.import-review .import-actions>.btn[data-a=pedit],.sheet:has(#evercraft-invite-url) .acts>.btn[data-a=closesheet],
     .library-layout-switch>button,.decklist-option-view>button,.ec-segmented-control>button,
     .decklist-option-rows button,.help-feedback .feedback-topics summary,.scratch-builder #ndres .sr,
-    .settings-hub .settings-row):focus-visible,
+    .settings-hub .settings-row,.import-review details>summary,.overview-role-disclosure>summary,.overview-role-metric>summary):focus-visible,
 .pt-workspace :is(.pt-console-title,.pt-actions,.pt-life,.pt-commander-meta)>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential,.pri,.danger):focus-visible,
 .pt-workspace .chips.wrap .chip:focus-visible,
 .deck-export-actions .btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential):focus-visible,
@@ -6808,6 +6803,7 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
       .tool-workspace .racts>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential),
       .feedback-form .feedback-picker,.feedback-form .feedback-local-report,
     .settings-hub .settings-profile-entry,.drawer .dr-acct,.owner-profile .profile-edit-link,.analysis-screen .analysis-bracket,
+    .import-review .unres>.btn,.import-review .import-actions>.btn[data-a=pedit],.sheet:has(#evercraft-invite-url) .acts>.btn[data-a=closesheet],
       .library-layout-switch>button,.decklist-option-view>button,.ec-segmented-control>button,
       .decklist-option-rows button,.help-feedback .feedback-topics summary,.scratch-builder #ndres .sr):not(:disabled,[aria-disabled=true],:has(input:disabled)):hover,
   .pt-workspace :is(.pt-console-title,.pt-actions,.pt-life,.pt-commander-meta)>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential,.pri,.danger):not(:disabled,[aria-disabled=true]):hover,

@@ -454,8 +454,13 @@ test("explicit counterspell chains conditionally remove known targets and stop a
  assert(result.citations.includes("608.2b"));
  assert.equal(describedSpellOrder(question.replace("targeting Counterspell",""),cards,snapshot).chain,undefined);
  assert.equal(describedSpellOrder(question,[...cards.slice(0,2),{...cards[2],ot:"Counter target spell unless its controller pays {2}."}],snapshot).chain,undefined);
- assert.equal(describedSpellOrder(question,[cards[0],{...cards[1],ot:"This spell can’t be countered.\nCounter target spell."},cards[2]],snapshot).chain,undefined);
+ const cannot=[cards[0],{...cards[1],ot:"This spell can’t be countered.\nCounter target spell."},cards[2]];
+ const resisted=describedSpellOrder(question,cannot,snapshot);
+ assert.equal(resisted.counter.uncounterable,true);
+ assert.deepEqual(resisted.chain.map(({kind,spell,target})=>({kind,spell,target})),[{kind:"resists",spell:"Negate",target:"Counterspell"},{kind:"check",spell:"Counterspell",target:undefined}]);
+ assert.equal(describedSpellOrder(question,[cards[0],{...cards[1],ot:"This spell can’t be countered if you control an Island.\nCounter target spell."},cards[2]],snapshot).chain,undefined);
  assert.equal(describedSpellOrder(question,[{...cards[0],ot:""},cards[1],cards[2]],snapshot).chain,undefined);
+ assert.deepEqual(describedSpellOrder(question,[{...cards[0],ot:"",oracleTextVerified:true},cards[1],cards[2]],snapshot).chain.map(step=>step.kind),["counter","check"]);
  const four=[...cards,{n:"Dispel",tl:"Instant",ot:"Counter target instant spell."}];
  result=describedSpellOrder("I cast Sol Ring. They respond with Counterspell targeting Sol Ring. I respond with Negate targeting Counterspell. They respond with Dispel targeting Negate. What happens?",four,snapshot);
  assert.deepEqual(result.chain.map(({kind,spell,target})=>({kind,spell,target})),[
@@ -525,4 +530,60 @@ test("everyday timing and lifecycle questions state bounded rule facts and absta
  ];
  for(const [q,title] of cases){const actual=directRulesQuestion(q,snapshot);assert.equal(actual?.title,title,q);for(const n of actual.citations)assert(snapshot.rules.some(r=>r[0]===n),n)}
  for(const q of ["Can I cast a sorcery in response with Gandalf the White?","Can I respond to the legend rule with Stifle?","Does Sol Ring trigger lifelink?","Can I activate a planeswalker's loyalty ability with an Oath in play?"])assert.equal(directRulesQuestion(q,snapshot),null,q);
+});
+
+test("explicit same-box follow-up extends only the last verified described scenario and keeps its facts",()=>{
+ const {extendDescribedSpellQuestion,describedSpellEvents}=require("../rules-interactions");
+ const base="I cast Sol Ring. My opponent responds with Counterspell targeting Sol Ring. What happens?";
+ const q=extendDescribedSpellQuestion(base,"What if I respond with Negate targeting Counterspell?");
+ assert.deepEqual(describedSpellEvents(q),[{name:"Sol Ring",target:null},{name:"Counterspell",target:"Sol Ring"},{name:"Negate",target:"Counterspell"}]);
+ assert.deepEqual(describedSpellEvents(extendDescribedSpellQuestion("What resolves first if I cast Sol Ring and opponent responds with Counterspell?","Then I respond with Negate.")),[{name:"Sol Ring",target:null},{name:"Counterspell",target:null},{name:"Negate",target:null}]);
+ for(const reply of ["What happens next?","What if I cast Negate?","Then it resolves and I cast Negate.","Then I respond with Negate. They respond with Dispel.","What if Sol Ring is destroyed?"])assert.equal(extendDescribedSpellQuestion(base,reply),null,reply);
+ assert.equal(extendDescribedSpellQuestion("What does Sol Ring do?","Then I respond with Negate."),null);
+});
+
+test("typed card lists require a unique complete catalog partition and imply no play",()=>{
+ const {typedCardList}=require("../rules-interactions");
+ const catalog=new Map(["Sol Ring","Counterspell","Negate","Sword of Fire and Ice","Anointed Procession","Adeline, Resplendent Cathar","Fire","Ice","Fire and Ice","Lightning Bolt"].map(n=>[n.toLowerCase(),n]));
+ catalog.set("adeline","Adeline, Resplendent Cathar");
+ const resolve=n=>catalog.get(n.toLowerCase());
+ assert.deepEqual(typedCardList("I have Adeline and Anointed Procession",resolve),["Adeline, Resplendent Cathar","Anointed Procession"]);
+ assert.deepEqual(typedCardList("Sol Ring + Counterspell + Negate",resolve),["Sol Ring","Counterspell","Negate"]);
+ assert.deepEqual(typedCardList("Sword of Fire and Ice and Sol Ring",resolve),["Sword of Fire and Ice","Sol Ring"]);
+ assert.equal(typedCardList("Sword of Fire and Ice",resolve),null);
+ assert.equal(typedCardList("Fire and Ice and Sol Ring",resolve),null);
+ assert.equal(typedCardList("Sol Ring and something unknown",resolve),null);
+ assert.equal(typedCardList("Sol Ring and Sol Ring",resolve),null);
+ assert.equal(typedCardList("I cast Sol Ring and Negate in response",resolve),null);
+ assert.equal(typedCardList("Sol Ring and Counterspell and Negate and Adeline and Anointed Procession and Lightning Bolt",resolve),null);
+});
+
+test("combined token replacements calculate only a fully reviewed stated combination",()=>{
+ const {reviewedCardQuestion,tokenCombinationIntent}=require("../rules-interactions");
+ const adeline={n:"Adeline, Resplendent Cathar",tl:"Legendary Creature — Human Knight",ot:"Whenever you attack, for each opponent, create a 1/1 white Human creature token that’s tapped and attacking that player or a planeswalker they control."};
+ const procession={n:"Anointed Procession",tl:"Enchantment",ot:"If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead."};
+ const mondrak={n:"Mondrak, Glory Dominus",tl:"Legendary Creature — Phyrexian Horror",ot:"If one or more tokens would be created under your control, twice that many of those tokens are created instead."};
+ const q="How many tokens does Adeline make with Anointed Procession and Mondrak against three opponents?";
+ assert.deepEqual(tokenCombinationIntent(q),{source:"Adeline",modifiers:"Anointed Procession and Mondrak",opponents:"three"});
+ const r=reviewedCardQuestion(q,[adeline,procession,mondrak],snapshot);
+ assert.equal(r.title,"Adeline creates 12 attacking tokens");
+ assert.deepEqual(r.cardSources.map(c=>c.n),[adeline.n,procession.n,mondrak.n]);
+ assert.match(r.detail,/one Adeline attack trigger/);
+ assert.equal(reviewedCardQuestion(q,[adeline,procession,{...mondrak,oracleCached:true}],snapshot),null);
+ assert.equal(reviewedCardQuestion(q,[adeline,procession,{...mondrak,ot:"If you control a Plains, create twice that many tokens."}],snapshot),null);
+ assert.equal(reviewedCardQuestion(q,[adeline,procession],snapshot),null);
+ assert.equal(reviewedCardQuestion(q,[adeline,procession,mondrak],{sha256:"unknown"}),null);
+ assert.equal(reviewedCardQuestion("How many tokens does Adeline make with Anointed Procession and Mondrak?",[adeline,procession,mondrak],snapshot).title,"4 attacking tokens per opponent");
+});
+test("additional everyday questions are exact, rule-grounded and do not infer play outcomes",()=>{
+ const {directRulesQuestion}=require("../rules-interactions");
+ const cases=[
+  ["Can I tap a summoning sick creature for mana?","Normally, no — its own tap-symbol ability is restricted"],
+  ["Can I respond to a replacement effect?","Replacement effects do not use the stack"],
+  ["Who chooses the order of replacement effects?","The affected player or object's controller chooses"],
+  ["Does exiling a creature trigger death triggers?","No — exile is not dying"],
+  ["Can I sac my creature in response to removal?","Yes — with a legal sacrifice outlet and priority"]
+ ];
+ for(const [q,title] of cases){const r=directRulesQuestion(q,snapshot);assert.equal(r.title,title);for(const n of r.citations)assert(snapshot.rules.some(([number])=>number===n),n)}
+ assert.equal(directRulesQuestion("Can I tap Adeline for mana if my opponent casts Negate?",snapshot),null);
 });

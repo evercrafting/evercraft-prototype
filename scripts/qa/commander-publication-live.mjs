@@ -25,28 +25,30 @@ const json=async(url,opts)=>{const b=await get(url,opts);return b&&JSON.parse(b)
 const manifest=JSON.parse(await readFile('docs/commander-first-admission.json'));
 assert.equal(manifest.kind,'first-commander-publication');
 assert.ok(process.env.GH_TOKEN,'read-only GitHub job token required for readiness polling');
-const deadline=Date.now()+34*60_000;let seal,originRun;
-console.log('Waiting for real scheduled policy publication. This job cannot publish anything.');
+const deadline=Date.now()+5*60_000;let seal,originRun;
+console.log('Waiting for real protected policy publication. This job cannot publish anything.');
 while(Date.now()<deadline){
  const row=await json(api+'/contents/commander/seal.json?ref=rules-data',{auth:true,allow404:true});
  if(row){
   assert.equal(row.encoding,'base64');
   const candidate=JSON.parse(Buffer.from(row.content,'base64'));
+  if(candidate.proof?.consumers?.hosted?.revision!==manifest.consumers.hosted.revision ||
+     candidate.proof?.consumers?.pages?.revision!==manifest.consumers.pages.revision){await sleep(12000);continue}
   const id=candidate.proof?.producerRunId;assert.match(id??'',/^\d+$/);
   const run=await json(api+'/actions/runs/'+id,{auth:true});
-  assert.equal(run.event,'schedule');assert.equal(run.path,'.github/workflows/rules-sync.yml');
-  assert.equal(run.head_branch,'main');assert.equal(run.head_sha,candidate.proof.producerRevision);
-  if(run.status==='completed'){assert.equal(run.conclusion,'success','scheduled publisher failed');seal=candidate;originRun=run;break}
+  assert.ok(['schedule','workflow_dispatch','push'].includes(run.event));assert.equal(run.repository.full_name,repo);assert.equal(run.head_repository.full_name,repo);assert.equal(run.path,'.github/workflows/rules-sync.yml');
+  assert.equal(run.head_branch,'main');assert.equal(run.head_sha,'bf2d1a41b1f49bf52c72cab2331082ba2d9d3e38');assert.equal(run.head_sha,candidate.proof.producerRevision);
+  if(run.status==='completed'){assert.equal(run.conclusion,'success','protected publisher failed');seal=candidate;originRun=run;break}
  }
- await sleep(45000);
+ await sleep(12000);
 }
-assert.ok(seal,'No successful scheduled publication before acceptance deadline');
+assert.ok(seal,'No successful protected publication before acceptance deadline');
 assert.equal(seal.status.commander.versionId,'commander-2026-12-14');
 const rev=seal.proof.consumers.pages.revision;assert.match(rev,/^[a-f0-9]{40}$/);
 const expected=seal.status.commander.artifactSha256;assert.equal(expected,manifest.consumers.pages.compatiblePolicySha256);
 const hv=await json(hosted+'/api/version');assert.equal(hv.commit,seal.proof.consumers.hosted.revision);
 assert.deepEqual(hv.commanderCompatibility,{registrySha256:expected,comprehensiveSha256:seal.status.comprehensive.artifactSha256,candidateReceiptSha256:manifest.candidateReceiptSha256});
-console.log('Real scheduled publisher '+originRun.id+'; exact public hosted deployment '+hv.commit);
+console.log('Real protected publisher '+originRun.id+'; exact public hosted deployment '+hv.commit);
 const identity=b=>{
  const html=b.toString('utf8');
  const versions=[...html.matchAll(/<meta name="evercraft-shell-version" content="([^"]+)">/g)];

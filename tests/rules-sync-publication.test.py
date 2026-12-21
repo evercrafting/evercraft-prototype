@@ -44,7 +44,7 @@ OLD_STATUS = json.dumps({"sha256": "a" * 64, "effective": "November 6, 2026",
 
 
 class RulesSyncPublicationTests(unittest.TestCase):
-    def exercise(self, *, cr=0, fmt=0, status=0, previous=True, corrupt=False, commander=None, event="workflow_dispatch", capture_fail=0, manifest=False):
+    def exercise(self, *, cr=0, fmt=0, status=0, previous=True, corrupt=False, commander=None, event="workflow_dispatch", capture_fail=0, manifest=False, request=False, change=False):
         shell = textwrap.dedent(WORKFLOW.read_text().rsplit("        run: |\n", 1)[1].split("\n      - name:",1)[0])
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -96,10 +96,13 @@ class RulesSyncPublicationTests(unittest.TestCase):
             if previous:
                 git("push", "origin", f"{before}:refs/heads/rules-data")
 
+            if change:
+                (checkout / "docs/commander-first-admission.json").write_text('{"review":"new"}')
+                git("commit", "-am", "Reviewed policy revision")
             import sys
             env = dict(os.environ, PATH=f"{mocks}{os.pathsep}{os.environ['PATH']}", RUNNER_TEMP=str(runner),
                        REAL_PYTHON=sys.executable, CR_FAIL=str(cr), FORMAT_FAIL=str(fmt), STATUS_FAIL=str(status),
-                       GITHUB_EVENT_NAME=event, GITHUB_SHA=before, GITHUB_RUN_ID="123", CAPTURE_FAIL=str(capture_fail))
+                       GITHUB_EVENT_NAME=event, GITHUB_SHA=git("rev-parse","HEAD"), BEFORE_SHA=before, COMMANDER_REQUEST=str(request).lower(), GITHUB_RUN_ID="123", CAPTURE_FAIL=str(capture_fail))
             run = subprocess.run(["bash", "-c", shell], cwd=checkout, env=env, capture_output=True, text=True)
             ref = git("ls-remote", "origin", "refs/heads/rules-data")
             after = ref.split()[0] if ref else None
@@ -107,7 +110,7 @@ class RulesSyncPublicationTests(unittest.TestCase):
                 self.assertEqual(git("rev-parse", f"{before}:commander"),
                                  git("rev-parse", f"{after}:commander"))
             candidate = runner / "commander-candidate"
-            if event == "schedule" and previous and not any((corrupt, commander, cr, fmt, status, capture_fail)):
+            if (event == "schedule" or (event == "workflow_dispatch" and request) or (event == "push" and change)) and previous and not any((corrupt, commander, cr, fmt, status, capture_fail)):
                 self.assertTrue((candidate / "candidate-receipt.json").exists(), run.stderr)
                 self.assertIn("not activated", run.stdout)
             else:
@@ -116,6 +119,17 @@ class RulesSyncPublicationTests(unittest.TestCase):
                 self.assertNotIn("commander", git("ls-tree", "--name-only", after).splitlines())
             actual = {name: git("show", f"{after}:{name}") for name in old} if after else None
             return run, before, after, actual
+
+    def test_only_explicit_release_requests_attempt_admission_and_fail_closed(self):
+        for event in ("push", "workflow_dispatch"):
+            with self.subTest(event=event):
+                run, before, after, _ = self.exercise(event=event, manifest=True, request=event=="workflow_dispatch", change=event=="push")
+                self.assertNotEqual(run.returncode, 0)
+                self.assertIn("Requested Commander publication was not admitted", run.stdout)
+                self.assertEqual(before, after)
+        for event in ("push", "workflow_dispatch", "pull_request"):
+            run, _, _, _ = self.exercise(event=event, manifest=True, request=event=="pull_request")
+            self.assertEqual(run.returncode, 0, run.stderr)
 
     def test_scheduled_capture_without_protected_admission_never_changes_commander(self):
         for options in ({}, {"capture_fail": 1}, {"manifest": True}, {"fmt": 1}, {"cr": 1}):

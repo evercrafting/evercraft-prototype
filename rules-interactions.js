@@ -223,6 +223,24 @@
     }
     return events;
   }
+  // Only extend a previously verified explicit scenario when the next
+  // question explicitly supplies exactly one additional response. Never
+  // treat a new scan, a request to predict the future, or a resolved spell
+  // as evidence of an additional cast.
+  function extendDescribedSpellQuestion(prior,reply,contextNames=[]){
+    const previous=describedSpellEvents(prior,contextNames);
+    if(!previous||previous.length>=5)return null;
+    let base=String(prior).trim().replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/\s+/g," ");
+    if(queryPrefix.test(base))base=base.replace(queryPrefix,"").replace(/[?.!]+$/,"");
+    else if(querySuffix.test(base))base=base.replace(querySuffix,"").replace(/^if\s+/i,"");
+    else return null;
+    let clause=String(reply||"").trim().replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/\s+/g," ");
+    if(!/^(?:then |what if |in response[, ]|i respond(?:s)? with |my opponent responds? with |they respond(?:s)? with )/i.test(clause))return null;
+    clause=clause.replace(/^(?:then |what if )/i,"").replace(querySuffix,"").replace(/[?.!]+$/,"");
+    const combined=base+". "+clause+". What happens next?";
+    const events=describedSpellEvents(combined,contextNames);
+    return events?.length===previous.length+1&&previous.every((event,i)=>event.name===events[i].name&&event.target===events[i].target)?combined:null;
+  }
   function describedSpellNames(question,contextNames=[]){
     return describedSpellEvents(question,contextNames)?.map(event=>event.name)||null;
   }
@@ -248,21 +266,22 @@
       text==="Counter target creature spell."&&/\bCreature\b/i.test(types(target))||
       text==="Counter target instant spell."&&/\bInstant\b/i.test(types(target))||
       text==="Counter target instant or sorcery spell."&&/\b(?:Instant|Sorcery)\b/i.test(types(target)));
-    const counter=canTarget?{spell:top.n,target:target.n,oracle:text}:null;
+    const cannotCounter=card=>String(card?.ot||"").replace(/[’‘]/g,"'").split(/\r?\n/).some(line=>line.trim()==="This spell can't be countered.");
+    const counter=canTarget?{spell:top.n,target:target.n,oracle:text,...(cannotCounter(target)?{uncounterable:true}:{})}:null;
     if(counter)citations.push("608.2b","701.6a","101.2");
-    const chain=conditionalCounterChain(events,cards,normalize,types);
+    const chain=conditionalCounterChain(events,cards,normalize,types,cannotCounter);
     if(chain)citations.push("608.2b","701.6a","101.2");
     return {topFirst:cards.slice().reverse(),citations:[...new Set(citations)],counter,...(chain?{chain}:{})};
   }
   // Model only reviewed unconditional counter instructions against explicit
   // unique spell targets. Stop at the next unmodeled resolution; never infer
   // spell effects, extra triggers, responses, cost payments, or target changes.
-  function conditionalCounterChain(events,cards,normalize,types){
+  function conditionalCounterChain(events,cards,normalize,types,cannotCounter){
     if(cards.length<3||new Set(cards.map(card=>normalize(card.n))).size!==cards.length||
-       cards.some(card=>typeof card.ot!=="string"||!card.ot.trim()))return null;
+       cards.some(card=>typeof card.ot!=="string"||!card.ot.trim()&&!card.oracleTextVerified))return null;
     const remaining=cards.map((card,index)=>({card,event:events[index],index}));
     const removed=new Set(),steps=[];
-    let counters=0;
+    let modeled=0;
     const matchType=(kind,card)=>!kind||
       kind==="noncreature"&&!/\bCreature\b/i.test(types(card))||
       kind==="creature"&&/\bCreature\b/i.test(types(card))||
@@ -273,22 +292,26 @@
       if(removed.has(index))continue;
       const instruction=card.ot.trim().match(/^Counter target (?:(noncreature|creature|instant|instant or sorcery) )?spell\.$/);
       if(!instruction||!event.target){
-        if(!counters)return null;
+        if(!modeled)return null;
         steps.push({kind:"check",spell:card.n});
         break;
       }
       const targets=cards.map((item,i)=>({item,i})).filter(({item,i})=>i<index&&normalize(item.n)===normalize(event.target));
       if(targets.length!==1)return null;
       const {item:target,i:targetIndex}=targets[0];
-      if(!matchType(instruction[1],target)||/can[’']t be countered|cannot be countered/i.test(target.ot))return null;
+      if(!matchType(instruction[1],target))return null;
       if(removed.has(targetIndex)){
-        steps.push({kind:"illegal",spell:card.n,target:target.n,oracle:card.ot});
+        steps.push({kind:"illegal",spell:card.n,target:target.n,oracle:card.ot});modeled++;
+      }else if(cannotCounter(target)){
+        steps.push({kind:"resists",spell:card.n,target:target.n,oracle:card.ot});modeled++;
       }else{
-        removed.add(targetIndex);counters++;
+        // Other wording can be conditional; do not guess its outcome.
+        if(/can[’']t be countered|cannot be countered/i.test(target.ot))return null;
+        removed.add(targetIndex);modeled++;
         steps.push({kind:"counter",spell:card.n,target:target.n,oracle:card.ot});
       }
     }
-    return counters&&steps.length>1?steps:null;
+    return modeled&&steps.length>1?steps:null;
   }
 
   // Direct answers for explicitly stated common rules questions. Unlike a
@@ -546,6 +569,26 @@
       title:"No — paid costs are not refunded",
       detail:"Countering a spell removes it from the stack without resolving its effects. You do not get back the mana or other costs you paid to cast it. An unrelated effect may grant mana or resources separately.",
       citations:["701.6a","701.6b"]};
+    if(/^(?:can (?:i|you|they) tap (?:a |my |your |the )?(?:summoning sick creature|creature with summoning sickness) for mana|can (?:i|you|they) tap (?:a |my |your |the )?mana dork (?:the turn it enters|with summoning sickness)|does summoning sickness stop (?:a |the )?mana dork from tapping for mana)$/.test(q))return {
+      title:"Normally, no — its own tap-symbol ability is restricted",
+      detail:"If the creature's mana ability has the tap symbol or untap symbol in its activation cost, it normally cannot activate that ability until you've controlled it continuously since your most recent turn began. Haste permits it sooner. A different legal mana ability without either symbol is not restricted by summoning sickness.",
+      citations:["302.6","702.10c","605.1a"]};
+    if(/^(?:can (?:i|you|they) respond to (?:a |an |the )?replacement effect|do replacement effects use the stack|is (?:a |the )?replacement effect (?:a trigger|a triggered ability))$/.test(q))return {
+      title:"Replacement effects do not use the stack",
+      detail:"A replacement effect modifies an event as it would happen; it is not a separate triggered ability to respond to. You can act earlier when you have priority, and triggered abilities caused by the resulting event may use the stack.",
+      citations:["614.1","614.6","117.1a","603.2","603.3"]};
+    if(/^(?:who chooses (?:the )?order of (?:multiple |simultaneous )?replacement effects|who chooses which replacement effect applies first|how do (?:i|you|players) order (?:multiple |simultaneous )?replacement effects)$/.test(q))return {
+      title:"The affected player or object's controller chooses",
+      detail:"When multiple replacement or prevention effects modify an event, the affected player or the affected object's controller (owner if it has no controller) chooses one following the priority categories in CR 616.1. Apply it, then reevaluate which effects are still applicable. Each replacement effect can apply only once to the event and its modified versions.",
+      citations:["616.1","616.1f","614.5"]};
+    if(/^(?:does (?:a |the )?creature (?:die|trigger death triggers) if (?:it is |it gets )?exiled|does exiling (?:a |the )?creature (?:count as dying|trigger death triggers|trigger dies abilities)|does exile count as (?:dying|death))$/.test(q))return {
+      title:"No — exile is not dying",
+      detail:"A creature dies only when it is put into a graveyard from the battlefield. Moving it directly to exile does not cause dies triggers, though other leave-the-battlefield triggers may trigger. If it actually entered a graveyard before being exiled, the initial move was a death.",
+      citations:["700.4","603.6c","614.6"]};
+    if(/^(?:can (?:i|you|they) (?:sacrifice|sac) (?:a |my |your |the )?creature in response to (?:a |the )?(?:removal|destroy spell|exile spell|removal spell)|can (?:i|you|they) (?:sacrifice|sac) (?:a |my |your |the )?creature before (?:a |the )?(?:removal|destroy spell|exile spell|removal spell) resolves)$/.test(q))return {
+      title:"Yes — with a legal sacrifice outlet and priority",
+      detail:"If a spell or ability is waiting on the stack and you receive priority, you may activate a legal sacrifice outlet or cast a legal spell that lets you sacrifice a creature you control. If the creature is sacrificed and the original effect later has no legal target, it doesn't resolve. Nontargeting removal and any other targets or instructions must be evaluated separately.",
+      citations:["117.1a","117.1b","117.4","701.21a","608.2b"]};
     return null;
   }
   // A reviewed two-card interaction must match both identities and their
@@ -562,7 +605,42 @@
     if(m)return {kind:"token-count",modifier:m[1],source:m[2],opponents:m[3],unordered:true};
     return null;
   }
-  function reviewedPair(question,cards,snapshot){
+  const oracleLines=card=>String(card?.ot||"").replace(/[’‘]/g,"'").split(/\r?\n/).map(x=>x.trim());
+  const adelineAttack="Whenever you attack, for each opponent, create a 1/1 white Human creature token that's tapped and attacking that player or a planeswalker they control.";
+  function verifiedTokenDoubler(card){
+    return !!card&&!card.oracleCached&&!/\b(?:Instant|Sorcery)\b|\/\//.test(card.tl||"")&&(!card.faces||card.faces.length<=1)&&
+      /\b(?:Artifact|Creature|Enchantment|Planeswalker|Battle)\b/.test(card.tl||"")&&oracleLines(card).some(line=>[
+        "If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead.",
+        "If one or more tokens would be created under your control, twice that many of those tokens are created instead."
+      ].includes(line));
+  }
+  function tokenCombinationIntent(question){
+    const m=String(question||"").trim().replace(/[?.!]+$/,"").match(/^how many tokens does (.+?) (?:make|create) with (.+?)(?: (?:against|with) (one|two|three|four|five|six|seven|[1-7]) opponents?)?$/i);
+    return m&&/\s+(?:and|\+)\s+/i.test(m[2])?{source:m[1],modifiers:m[2],opponents:m[3]}:null;
+  }
+  function reviewedTokenCombination(question,cards,snapshot){
+    const intent=tokenCombinationIntent(question);
+    if(!intent||!supports(snapshot))return null;
+    const resolve=name=>{
+      const key=String(name).trim().toLowerCase();
+      const exact=cards.filter(card=>String(card.n||"").toLowerCase()===key);
+      if(exact.length)return exact.length===1?exact[0].n:null;
+      const aliases=cards.filter(card=>card.n?.includes(",")&&card.n.split(",")[0].toLowerCase()===key);
+      return aliases.length===1?aliases[0].n:null;
+    };
+    const sourceName=resolve(intent.source);
+    const source=cards.find(card=>card.n===sourceName);
+    if(!source||source.oracleCached||sourceName.toLowerCase()!=="adeline, resplendent cathar"||!oracleLines(source).includes(adelineAttack))return null;
+    const names=typedCardList(intent.modifiers,resolve);
+    if(!names||names.includes(sourceName))return null;
+    const modifiers=names.map(name=>cards.find(card=>card.n===name));
+    if(!modifiers.every(verifiedTokenDoubler))return null;
+    const factor=2**modifiers.length,opponents=intent.opponents?statedCount(intent.opponents):null;
+    return {title:opponents?"Adeline creates "+opponents*factor+" attacking tokens":factor+" attacking tokens per opponent",
+      detail:"If all "+modifiers.length+" listed replacement abilities apply to the same token-creation event from one Adeline attack trigger, each doubles the current number once. One becomes "+factor+" per opponent"+(opponents?", so "+opponents+" opponent"+(opponents===1?"":"s")+" means "+opponents*factor+" tokens":"")+". The tokens enter tapped and attacking. These are replacement effects, not additional attack triggers. Other applicable effects or changes to the board can alter the actual result.",
+      citations:["614.1a","614.5","616.1","616.1f","111.2","508.4"],cardSources:[source,...modifiers]};
+  }
+    function reviewedPair(question,cards,snapshot){
     const intent=pairIntent(question);if(!intent||!supports(snapshot))return null;
     function find(subject){
       const phrase=subject.trim().toLowerCase();
@@ -577,12 +655,7 @@
     }
     let modifier=find(intent.modifier),source=find(intent.source);
     if(!modifier||!source||modifier===source||modifier.oracleCached||source.oracleCached)return null;
-    const text=card=>String(card.ot||"").replace(/[’‘]/g,"'").split(/\r?\n/).map(x=>x.trim());
-    const tokenDoubler=card=>!/(?:\b(?:Instant|Sorcery)\b|\/\/)/.test(card.tl||"")&&(!card.faces||card.faces.length<=1)&&
-      /\b(?:Artifact|Creature|Enchantment|Planeswalker|Battle)\b/.test(card.tl||"")&&text(card).some(line=>[
-      "If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead.",
-      "If one or more tokens would be created under your control, twice that many of those tokens are created instead."
-    ].includes(line));
+    const text=oracleLines,tokenDoubler=verifiedTokenDoubler;
     if(intent.unordered&&modifier.n.toLowerCase()==="adeline, resplendent cathar"&&tokenDoubler(source))[modifier,source]=[source,modifier];
     if(intent.kind==="counter-pair"){
       if(!/\b(?:Instant|Sorcery)\b/.test(modifier.tl||"")||modifier.faces?.length>1||source.faces?.length>1||/\/\//.test((modifier.tl||"")+(source.tl||"")))return null;
@@ -614,8 +687,7 @@
         detail:modifier.n+" can target "+source.n+" while it is a spell on the stack, based on the verified single-face Oracle type and counter text. If the target remains legal and the spell can be countered, the counter removes it from the stack without resolving it. Effects changing the type, targets or whether it can be countered can change the result.",
         citations:["112.1","601.2c","608.2b","701.6a"],cardSources};
     }
-    const adeline="Whenever you attack, for each opponent, create a 1/1 white Human creature token that's tapped and attacking that player or a planeswalker they control.";
-    if(source.n.toLowerCase()!=="adeline, resplendent cathar"||!text(source).includes(adeline))return null;
+    if(source.n.toLowerCase()!=="adeline, resplendent cathar"||!text(source).includes(adelineAttack))return null;
     const cardSources=[modifier,source];
     if(intent.kind==="attack-trigger"&&modifier.n.toLowerCase()==="gandalf the white"&&text(modifier).includes(gandalfAbility))return {
       title:"No — Gandalf does not double Adeline's attack trigger",
@@ -653,6 +725,7 @@
   }
   function reviewedCardQuestion(question,cards,snapshot){
     if(!supports(snapshot)||!cards.length)return null;
+    const combined=reviewedTokenCombination(question,cards,snapshot);if(combined)return combined;
     const pair=reviewedPair(question,cards,snapshot);if(pair)return pair;
     const q=String(question||"").trim().toLowerCase().replace(/[?.!]+$/,"").replace(/[’‘]/g,"'");
     // An explicit name or unique ordinal selects one attached source.
@@ -783,12 +856,44 @@
     const q=normalize(question),name=normalize(card?.n);
     return !!name&&[name,"what does "+name+" do","how does "+name+" work","explain "+name].includes(q);
   }
+  // A bare typed list is an overview request, not evidence of a play.
+  // Only accept a unique complete partition into 2–5 distinct catalog
+  // identities. The resolver is supplied by the exact-title catalog.
+  // A title containing "and" may itself occupy several list segments.
+  function typedCardList(question,resolveTitle){
+    const input=String(question||"").trim().replace(/[?.!]+$/,"");
+    if(!input||input.length>400||typeof resolveTitle!=="function"||resolveTitle(input))return null;
+    const body=input.replace(/^(?:I have\s+|Cards:\s*)/i,"");
+    if(resolveTitle(body))return null;
+    const parts=body.split(/(\s+(?:and|\+)\s+)/i);
+    if(parts.length<3||parts.length>19)return null;
+    const matches=[],memo=new Map();
+    const exact=(left,right)=>{
+      const key=left+":"+right;
+      if(!memo.has(key))memo.set(key,resolveTitle(parts.slice(left,right+1).join("").trim())||null);
+      return memo.get(key);
+    };
+    function visit(left,names){
+      if(matches.length>1)return;
+      if(left===parts.length){
+        if(names.length>=2&&names.length<=5&&new Set(names).size===names.length)matches.push(names);
+        return;
+      }
+      if(names.length>=5)return;
+      for(let right=left;right<parts.length;right+=2){
+        const name=exact(left,right);
+        if(name)visit(Math.min(right+2,parts.length),[...names,name]);
+      }
+    }
+    visit(0,[]);
+    return matches.length===1?matches[0]:null;
+  }
   function cardOverviewIntent(question,cards=[]){
     const q=String(question||"").trim().toLowerCase().replace(/[?.!]+$/,"");
     if(/^(?:what (?:does|do) (?:this|that|these|the scanned) (?:card|cards) do|explain (?:this|that|these|the scanned) (?:card|cards)|what are (?:these|the scanned) cards)$/.test(q))return true;
     return cards.length===1&&namedCardOverview(question,cards[0]);
   }
-  const resolvers = {namedCardOverview,automaticPairs,automaticPair,clarifyQuestion,reviewedCardSubjects,reviewedCardQuestion,cardOverviewIntent,describedSpellEvents,describedSpellNames,describedSpellOrder,directRulesQuestion,guidesFor,targetState,passPriority,triggerOrder, gandalfTriggers, triggerGroups, targetCheck, interveningIf, activatedMana, supports};
+  const resolvers = {namedCardOverview,automaticPairs,automaticPair,clarifyQuestion,reviewedCardSubjects,reviewedCardQuestion,tokenCombinationIntent,cardOverviewIntent,typedCardList,extendDescribedSpellQuestion,describedSpellEvents,describedSpellNames,describedSpellOrder,directRulesQuestion,guidesFor,targetState,passPriority,triggerOrder, gandalfTriggers, triggerGroups, targetCheck, interveningIf, activatedMana, supports};
   if (typeof module === "object" && module.exports) module.exports = resolvers;
   else root.EvercraftRulesInteractions = resolvers;
 })(globalThis);

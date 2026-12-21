@@ -31,7 +31,7 @@ jobs:
   proof:
     needs: compatibility
     runs-on: ubuntu-latest
-    timeout-minutes: 49
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,7 +48,7 @@ jobs:
           key: pw-browsers-1.65.1-${{ runner.os }}-chromium-webkit
       - name: Install ordinary mobile browser engines
         run: cd "$RUNNER_TEMP/pw" && npx playwright install --with-deps chromium webkit
-      - name: Wait for genuine scheduled publication and verify actual live data and applications
+      - name: Wait for genuine protected publication and verify actual live data and applications
         env:
           GH_TOKEN: ${{ github.token }}
           EVERCRAFT_PLAYWRIGHT: ${{ runner.temp }}/pw/node_modules/playwright
