@@ -9,7 +9,7 @@ const exactBootstrapBytes=fs.readFileSync(path.join(__dirname,"..","data","comma
 const exactRightsBytes=fs.readFileSync(path.join(__dirname,"..","data","commander-artwork-rights.json"));
 const bootstrap=JSON.parse(exactBootstrapBytes);
 const publisher="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/card-data/catalog/commander-artwork.json";
-const authority="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/40d1ad44f542ef1293b656727b9b6c3e7612e215/data/";
+const authority="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/91d46f72e398a9ca5ee2d4fc4ce80544c40b5602/data/";
 const alias="44d7906e-8a89-4644-acb5-46fbe97ab39f",printing="bbd9aba4-6db6-417b-8515-5617f0acdc9b",gisa="ghoulcaller-gisa";
 const asset=bootstrap.assets[bootstrap.printings[alias]];
 assert(asset?.url.endsWith(printing+".jpg"),"the genuine Commander Masters test alias must identify the reviewed Ortiz illustration");
@@ -91,7 +91,9 @@ const routeJson=(route,data)=>route.fulfill({json:data,headers:{"Access-Control-
   await layer.waitFor();
   const originalCard=p.locator("#sec-Commander button.open img");
   await originalCard.waitFor();
-  const waitRemote=(promise)=>{let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("catalog request did not start")),9000)})]).finally(()=>clearTimeout(timer));};
+  // The two deliberate 5.2-second bootstrap failures occur sequentially to bound memory.
+  // Allow both fallback reads, verification and parsing before the publisher deadline.
+  const waitRemote=(promise)=>{let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("catalog request did not start")),25000)})]).finally(()=>clearTimeout(timer));};
   await originalCard.scrollIntoViewIfNeeded();
   const rect=await originalCard.boundingBox();
   await p.evaluate(()=>window.qaOriginalNode=document.querySelector("#sec-Commander button.open img"));

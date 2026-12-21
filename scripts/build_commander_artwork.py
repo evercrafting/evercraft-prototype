@@ -41,14 +41,20 @@ ASSET_FIELDS = {"oracleId", "face", "illustrationId", "url", "artist", "credit",
 # MM3 Modern Masters 2017 Edition, TSB Time Spiral "Timeshifted".
 ARCHIVAL_GATHERER_SETS = {
     "leg": ("LE", "Legends", True),
+    "ice": ("IA", "Ice Age", True),
     "chk": ("CHK", "Champions of Kamigawa", False),
     "ptk": ("PK", "Portal Three Kingdoms", False),
     "bok": ("BOK", "Betrayers of Kamigawa", False),
     "sok": ("SOK", "Saviors of Kamigawa", False),
     "chr": ("CH", "Chronicles", True),
     "hml": ("HM", "Homelands", True),
+    "all": ("AL", "Alliances", True),
     "inv": ("IN", "Invasion", False),
     "mir": ("MI", "Mirage", True),
+    "wth": ("WL", "Weatherlight", True),
+    "tmp": ("TE", "Tempest", True),
+    "pcy": ("PR", "Prophecy", False),
+    "pls": ("PS", "Planeshift", False),
     "10e": ("10E", "Tenth Edition", False),
     "cma": ("CMA", "Commander Anthology", False),
     "dmr": ("DMR", "Dominaria Remastered", False),
@@ -198,6 +204,13 @@ def slug(name):
     return re.sub(r"[^a-z0-9]+", "-", folded).strip("-")
 
 
+def gatherer_slug(name):
+    """Return Gatherer's exact Unicode-preserving route slug."""
+    value = name.split(" // ", 1)[0].lower().replace("'", "").replace("’", "").replace('"', "")
+    value = re.sub(r"[^\w]+", "-", value, flags=re.UNICODE).strip("-")
+    return urllib.parse.quote(value, safe="-")
+
+
 def asset_key(oracle, illustration):
     return f"{oracle}:front:{illustration}"
 
@@ -243,19 +256,19 @@ def exact_archival_gatherer_evidence(review, printed):
         return False
     publisher_set, _title, unnumbered = scope
     resource = review.get("publisherResourceId")
-    number = "0" if unnumbered else collector
+    route_variant = review.get("publisherCardNumberVariant")
+    number = route_variant or ("0" if unnumbered else collector)
     multiverse = review.get("publisherMultiverseId")
     name = review.get("name")
-    card_slug = slug(name.replace("'", "").replace("’", "")) if label(name) else None
+    card_slug = gatherer_slug(name) if label(name) else None
     score = review.get("publisherVisualNcc")
     return bool(type(multiverse) is int and 0 < multiverse < 10_000_000
                 and isinstance(resource, str) and re.fullmatch(r"[A-F0-9]{64}", resource)
                 and isinstance(card_slug, str)
-                # Gatherer removes apostrophes, whereas our commander slug replaces
-                # them with a separator. Exact publisher name and multiverse ID are
-                # still separately required, so this is not fuzzy identity matching.
-                and card_slug == slug(name.replace("'", "").replace("’", ""))
-                and re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", card_slug)
+                # Only the two positively reviewed non-star Planeshift routes.
+                and (route_variant is None or (code == "pls" and collector in {"74", "107"}
+                     and route_variant == collector + "a"))
+                and card_slug == gatherer_slug(name)
                 and review.get("publisherEvidenceUrl") ==
                     f"https://gatherer.wizards.com/{publisher_set}/en-us/{number}/{card_slug}"
                 and review.get("publisherAssetUrl") ==
