@@ -1,0 +1,136 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {assembleObservedDecember14} from '../scripts/commander-policy/commander-dec14-assemble.mjs';
+import {compileCommanderCandidate} from '../scripts/commander-policy/commander-next-policy.mjs';
+import {validateRegistryAppendOnly} from '../commander-policy/v1/format-registry-v1.mjs';
+import {resolveFormatConsumer} from '../commander-policy/v1/format-consumer-v1.mjs';
+import {preparePagesCommanderReader} from '../commander-policy/v1/pages-commander-reader-v1.mjs';
+import {prepareHostedCommanderAdapter} from '../commander-policy/v1/hosted-commander-adapter-v1.mjs';
+import {planCommanderRulesNotice} from '../commander-policy/v1/commander-deck-policy-v1.mjs';
+const read=name=>JSON.parse(readFileSync(new URL('../scripts/commander-policy/'+name,import.meta.url)));
+const baseline=read('commander-observed-20261214.json'),observation=read('commander-announced-20261214.json');
+const oldAt='2026-12-20T12:38:29.439Z',now='2027-01-03T12:00:00.000Z',effectiveDate='2027-01-02';
+const prior=assembleObservedDecember14(baseline,observation,{activateAt:oldAt,interactionSourceId:baseline.versions.at(-1).mechanicalCompatibility.comprehensiveRulesSourceId});
+const last=prior.versions.at(-1),cr=prior.sources.find(x=>x.id===last.mechanicalCompatibility.comprehensiveRulesSourceId).sha256;
+const changedId=observation.oracleIds['crypt ghast'],liftId=last.cardRestrictions.find(x=>x.kind==='deck-ban').oracleId;
+const row=(url,publishedOn)=>({url,sha256:'a'.repeat(64),publishedOn,verifiedAt:now});
+function evidence(){
+ const namedRestrictions=last.cardRestrictions.map(({oracleId,kind})=>({oracleId,kind})).filter(x=>x.oracleId!==liftId);
+ namedRestrictions.push({oracleId:changedId,kind:'deck-ban'});
+ const categories=last.gameChangerCategories.map(({id,oracleIds})=>({id,oracleIds:[...oracleIds]}));
+ const priorGc=categories[0].oracleIds.pop();categories[1].oracleIds.push(priorGc);
+ const brackets=last.brackets.map((b,i)=>({id:b.id,label:b.label,totalCap:[0,0,4,6,null][i],fastManaCap:[0,0,0,3,null][i],
+  prohibited:b.restrictions.filter(r=>r.constraint.kind==='prohibited').map(r=>r.constraint.factId),setupTurns:[9,8,7,5,null][i]}));
+ return {schemaVersion:1,priorVersionId:last.id,effectiveDate,sources:{
+  banAnnouncement:row('https://magic.wizards.com/en/news/announcements/commander-banned-and-restricted-january-2-2027',effectiveDate),
+  bracketAnnouncement:row('https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-january-2-2027',effectiveDate),
+  format:row('https://magic.wizards.com/en/formats/commander',null),restricted:row('https://magic.wizards.com/en/banned-restricted-list',null)},
+  namedRestrictions,announcedAdds:[{oracleId:changedId,kind:'deck-ban'}],announcedLifts:[{oracleId:liftId,kind:'deck-ban'}],
+  categories,referenceCategories:structuredClone(categories),brackets,referenceBrackets:structuredClone(brackets),unchangedFormatRestrictions:true};
+}
+const compile=o=>compileCommanderCandidate(prior,o,{now,comprehensiveSourceSha256:cr});
+const packed=(registry,at)=>{const bytes=Buffer.from(JSON.stringify(registry));return {bytes,trustedReceipt:{formatId:'commander',artifactSha256:createHash('sha256').update(bytes).digest('hex'),publishedAt:at,verifiedAt:at}}};
+test('policy candidate appends exact history, role ban/lift, category move and cap',()=>{
+ const o=evidence(),next=compile(o),v=next.versions.at(-1);
+ assert.deepEqual(next.versions.slice(0,-1),prior.versions);
+ assert.deepEqual(next.sources.slice(0,prior.sources.length),prior.sources);
+ assert.equal(v.id,compile(evidence()).versions.at(-1).id);
+ assert.equal(v.effectiveFrom,now);assert.equal(v.cardBanLifts[0].oracleId,liftId);
+ assert.equal(v.cardRestrictions.find(x=>x.oracleId===changedId).kind,'deck-ban');
+ assert.equal(v.brackets[2].restrictions.find(r=>r.id==='game-changer-cap').constraint.count,4);
+ assert.equal(v.mechanicalCompatibility.comprehensiveRulesSourceId,last.mechanicalCompatibility.comprehensiveRulesSourceId);
+ assert.equal(validateRegistryAppendOnly(prior,next),next);
+});
+test('source mismatch, date, predecessor, new role, category and unsupported format fail closed',()=>{
+ const mutations=[
+ o=>o.announcedLifts.pop(),o=>o.referenceCategories[0].oracleIds.pop(),o=>o.referenceBrackets[2].totalCap=3,
+ o=>o.effectiveDate=now.slice(0,10),o=>o.priorVersionId='wrong',o=>o.unchangedFormatRestrictions=false,
+ o=>o.namedRestrictions.push({oracleId:changedId,kind:'companion-ban'}),o=>o.brackets[0].prohibited.push('unknown-mechanic'),
+ o=>o.brackets.push(o.brackets[0]),o=>o.sources.banAnnouncement.url='https://example.com/fake',
+ o=>o.sources.bracketAnnouncement.verifiedAt='2027-01-01T00:00:00.000Z',
+ ];
+ for(const mutate of mutations){const x=evidence();mutate(x);assert.throws(()=>compile(x))}
+ assert.throws(()=>compileCommanderCandidate(prior,evidence(),{now,comprehensiveSourceSha256:'b'.repeat(64)}));
+});
+test('duplicate publication and malformed nonmonotonic or contradictory constraints are rejected',()=>{
+ const next=compile(evidence());assert.throws(()=>compileCommanderCandidate(next,evidence(),{now,comprehensiveSourceSha256:cr}));
+ for(const change of [o=>o.brackets[2].fastManaCap=5,o=>o.brackets[2].totalCap=7,o=>o.brackets[4].totalCap=9]){
+  const o=evidence();change(o);o.referenceBrackets=structuredClone(o.brackets);assert.throws(()=>compile(o));
+ }
+});
+test('actual shared Pages and hosted reader adopt candidate bytes, preserve prior analysis and notify affected deck once',async()=>{
+ const next=compile(evidence()),incoming=packed(next,now),retained=packed(prior,oldAt),ver=next.versions.at(-1).id;
+ const consumers=await resolveFormatConsumer({published:incoming,retained,formatId:'commander',now,maxAgeMs:86400000});
+ assert.equal(consumers.status,'verified-current');
+ const page=await preparePagesCommanderReader({published:{bytes:incoming.bytes,activation:{...incoming.trustedReceipt,versionId:ver}},now,maxAgeMs:86400000});
+ const host=prepareHostedCommanderAdapter(consumers,now);
+ assert.equal(page.status,'current');assert.equal(host.status,'verified-current');
+ assert.equal(page.card(changedId,'deck','legal').disposition,'exclude-named-ban');
+ assert.equal(host.namedBan({oracleId:changedId},'deck','legal').disposition,'exclude-named-ban');
+ assert.equal(page.card(liftId,'deck','banned').disposition,'continue-non-ban-checks');
+ assert.equal(host.namedBan({oracleId:liftId},'deck','banned').disposition,'continue-non-ban-checks');
+ const entries=[{oracleId:changedId,role:'deck'}],oldPage=await preparePagesCommanderReader({published:{bytes:retained.bytes,activation:{...retained.trustedReceipt,versionId:last.id}},now:oldAt,maxAgeMs:86400000});
+ const previous=oldPage.assessDeck({entries}),current=page.assessDeck({entries});
+ const params={ownerId:'qa',verifiedOwnerId:'qa',deckId:'synthetic',rosterUnchanged:true,enabled:true,previous,current,receipts:new Set()};
+ const notice=planCommanderRulesNotice(params);assert.ok(notice);params.receipts.add(notice.key);
+ assert.equal(planCommanderRulesNotice(params),null);
+ assert.equal(planCommanderRulesNotice({...params,receipts:new Set(),verifiedOwnerId:'other'}),null);
+ assert.equal(planCommanderRulesNotice({...params,receipts:new Set(),enabled:false}),null);
+ const invalid={...incoming,bytes:Buffer.from('{}')};
+ const fallback=await resolveFormatConsumer({published:invalid,retained,formatId:'commander',now,maxAgeMs:86400000});
+ assert.equal(fallback.status,'verified-last-known');assert.equal(fallback.latest.versionId,last.id);
+ assert.equal(fallback.inspect(changedId,'deck').usableForCurrentPolicy,false);
+});
+test('ban-only and bracket-only updates do not require reannouncing unchanged policy',()=>{
+ const a=evidence();
+ a.sources.bracketAnnouncement={...a.sources.bracketAnnouncement,url:observation.sources.brackets.url,publishedOn:'2026-12-14'};
+ a.categories=last.gameChangerCategories.map(({id,oracleIds})=>({id,oracleIds:[...oracleIds]}));
+ a.referenceCategories=structuredClone(a.categories);
+ a.brackets[2].totalCap=3;a.referenceBrackets=structuredClone(a.brackets);
+ const candidate=compile(a);
+ assert.equal(candidate.versions.at(-1).brackets[2].restrictions[0].constraint.count,3);
+ assert.equal(candidate.sources.filter(s=>s.kind==='format-announcement'&&s.url===observation.sources.brackets.url).length,1);
+ const b=evidence();
+ b.sources.banAnnouncement={...b.sources.banAnnouncement,url:observation.sources.ban.url,publishedOn:'2026-12-14'};
+ b.namedRestrictions=last.cardRestrictions.map(({oracleId,kind})=>({oracleId,kind}));
+ b.announcedAdds=[];b.announcedLifts=[];
+ const bracketOnly=compile(b);
+ assert.equal(bracketOnly.versions.at(-1).cardBanLifts.length,0);
+ assert.equal(bracketOnly.versions.at(-1).brackets[2].restrictions[0].constraint.count,4);
+});
+test('role-specific transition does not remove companion ban and GC replacement is exact',async()=>{
+ const o=evidence();
+ o.namedRestrictions.push({oracleId:liftId,kind:'companion-ban'});
+ o.announcedAdds.push({oracleId:liftId,kind:'companion-ban'});
+ const removed=o.categories[0].oracleIds.pop();
+ o.categories[0].oracleIds.push(changedId);o.referenceCategories=structuredClone(o.categories);
+ const next=compile(o),pub=packed(next,now);
+ const c=await resolveFormatConsumer({published:pub,formatId:'commander',now,maxAgeMs:86400000});
+ assert.equal(c.catalogBanFilter({oracleId:liftId,role:'deck',providerStatus:'banned'}).disposition,'continue-non-ban-checks');
+ assert.equal(c.catalogBanFilter({oracleId:liftId,role:'companion',providerStatus:'legal'}).disposition,'exclude-named-ban');
+ assert.equal(c.inspectGameChangers([{oracleId:changedId,role:'deck'}]).count,1);
+ assert.equal(c.inspectGameChangers([{oracleId:removed,role:'deck'}]).count,0);
+});
+
+test('staging preserves the independent publisher boundary and rejects changed source, extra pending update, or changed CR',async()=>{
+ const {stageNextCommanderCandidate}=await import('../scripts/commander-policy/commander-next-stage.mjs');
+ const h=b=>createHash('sha256').update(b).digest('hex'),pack=x=>Buffer.from(JSON.stringify(x));
+ const o=evidence(),articles=Object.fromEntries(['ban','brackets','format','restricted'].map(s=>[s,Buffer.from('synthetic source '+s)]));
+ for(const [key,name] of [['banAnnouncement','ban'],['bracketAnnouncement','brackets'],['format','format'],['restricted','restricted']])o.sources[key].sha256=h(articles[name]);
+ const oldRegistry=pack(prior),comprehensive=pack({sha256:cr,effective:'November 6, 2026',rules:[]});
+ const sources=Object.fromEntries(Object.entries({announcements:'/en/news/announcements',commander:'/en/formats/commander',bannedRestricted:'/en/banned-restricted-list',rulesIndex:'/en/rules'}).map(([key,path])=>[key,{url:'https://magic.wizards.com'+path,sha256:'c'.repeat(64),lastVerifiedAt:now}]));
+ sources.announcements.links=[o.sources.banAnnouncement.url,o.sources.bracketAnnouncement.url,'https://magic.wizards.com/en/news/feature/unrelated'].sort();
+ sources.announcements.sha256=h(pack(sources.announcements.links));
+ const obs={schemaVersion:1,checkedAt:now,sources,pendingAnnouncements:[o.sources.banAnnouncement.url,o.sources.bracketAnnouncement.url].map(url=>({url,listingSha256:'a'.repeat(64),receiptSha256:h(pack([url,now,'a'.repeat(64)])),observedAt:now})),failedSources:[]};
+ const seal=pack({schemaVersion:1,status:{commander:{versionId:last.id,artifactSha256:h(oldRegistry)},comprehensive:{artifactSha256:h(comprehensive)}},proof:{monitoring:{sourceHashes:Object.fromEntries(['commander','bannedRestricted','rulesIndex'].map(key=>[key,sources[key].sha256]))}}});
+ const params={priorSeal:seal,priorRegistry:oldRegistry,priorComprehensive:comprehensive,priorObservation:pack(obs),currentComprehensive:comprehensive,currentStatus:pack({artifactSha256:h(comprehensive),sha256:cr,effective:'November 6, 2026',checkedAt:now}),currentObservation:pack(obs),evidence:pack(o),articles,predecessor:'a'.repeat(40),producerRevision:'b'.repeat(40),producerRunId:'123',now};
+ const result=stageNextCommanderCandidate(params),receipt=JSON.parse(result.receipt);
+ assert.equal(receipt.kind,'candidate-not-admitted');assert.equal(receipt.registrySha256,h(result.registry));
+ assert.equal(receipt.previousSealSha256,h(seal));assert.equal(receipt.consumers,undefined);
+ assert.throws(()=>stageNextCommanderCandidate({...params,currentComprehensive:Buffer.from('{}')}));
+ assert.throws(()=>stageNextCommanderCandidate({...params,articles:{...articles,ban:Buffer.from('bad')}}));
+ const changed=structuredClone(obs);changed.pendingAnnouncements.push({...changed.pendingAnnouncements[0],url:'https://magic.wizards.com/en/news/announcements/new-commander-policy'});
+ assert.throws(()=>stageNextCommanderCandidate({...params,currentObservation:pack(changed)}));
+});
