@@ -58,3 +58,12 @@ test("the existing Pages Join link uses the app action palette",()=>{
  assert.match(base,/\bcolor\s*:\s*#f3efe7\s*;/i);
  assert.match(html,/\.join:focus-visible\s*\{[^}]*outline\s*:\s*2px solid #8ec2e6/i);
 });
+
+
+test("the address migration invitation consumes the shared tonal materials without changing its native controls",()=>{
+ const fm=require("node:fs"),source=fm.readFileSync(path.join(root,"move","notice.js"),"utf8"),style=fm.readFileSync(path.join(root,"styles.css"),"utf8");
+ for(const token of ["--ec-tonal-popover","--ec-tonal-control-active","--ec-tonal-control","--ec-control-touch"])assert(source.includes("var("+token+","),token);
+ assert.match(source,/role", "region"/);assert.match(source,/later\.textContent = "Not now"/);assert.match(source,/localStorage\.setItem\(KEY, String\(Date\.now\(\)\)\)/);
+ assert.doesNotMatch(source,/#2a2f35|#d9473b|#181b1f/);
+ assert.match(style,/#ec-move-notice :is\(a,button\):focus-visible\{outline:2px solid var\(--chrome-accent\);outline-offset:-2px\}/);
+});
