@@ -1,3 +1,7 @@
+## Hosted policy verification — work/commander-hosted-renew-202
+
+- Renew the hosted compatibility record for the verified production release with explicit public request identification. Preserve the installed build and both policy digests. Verify signed-in Analysis after publication.
+
 ## Hosted Commander compatibility renewal — work/commander-hosted-renew-199
 
 - Bind the unchanged policy and reviewed installed build to the new hosted catalog batching release. Both hosted CI and production passed. Verify the exact producer, signed-in sample analysis and both mobile profiles after publication.
