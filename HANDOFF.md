@@ -3572,8 +3572,18 @@ Local 63 focused logic/shell/integrity/security checks PASS; exact dual-engine b
 
 Reconciled protected #780 art and #782 quick-add tonal source main f167c6bbe78c5e348445156bd905656a0636a4c9. Shared styles and decklist test exact; only owned app/rules/tests and regenerated shell pins differ. Owner performs physical-device testing after engineering digital and ordinary live verification.
 
+## Forge reviewed combined replacements and source availability
+
+Expanded the automatic-only question box to recognize explicit exact multiple token-doubling effects in one Adeline attack scenario, applying the verified replacement text once per named distinct source. Gives a conditional total/per-opponent result, links every current Oracle identity and reviewed official CR, and refuses unreviewed/cached/missing effects. Added five common reviewed rules questions (replacement-effect timing/order, summoning-sick mana ability, exile versus dying, sacrifice in response to removal). A required named-card or Oracle-source failure in a described stack now identifies the unavailable card(s), keeps the question and offers the existing retry rather than silently showing unrelated references; never fakes the result. One-box placeholder explicitly supports typing card names. Legacy records and all unrelated behavior remain untouched. No paid backend or extra manual controls.
+
+Local 65 relevant logic/shell/integrity/security checks PASS. Exact dual-engine browser proof pending.
+
+Reconciled protected #783 main 96d3f92eb44613f8c0070a29971e8de81092eeda: 7,336 commander artwork bindings and exact registry/catalog/bootstrap preserved; reversing scoped app patch restores exact main. No shared workflow changes.
+
 ## Commander Discovery standalone Explore destination — reconciliation checkpoint
 
 PR #772: resumed the existing standalone Commander Discovery/Card Directory branch. Reconciled exact current main `c6ca643d121fc60e1aab7e351eac0c89922db88a`: Forge typed-card interaction and Decklist quick-add source changes preserved; both directions of the independent app/style/HANDOFF patch replay produced identical merged content. Kept all non-overlapping main and lane files. Local discovery contracts 5/5, application/worker syntax and exact changed shell integrity pins PASS. Fresh protected Chromium/WebKit, full exact gate and normal-client live readback remain required. Separate real community publication uses explicit consent and an admitted authenticated account service; never simulate public availability or expose private decks.
 
 Reconciled again with protected #783 (`96d3f92eb44613f8c0070a29971e8de81092eeda`), preserving its entire updated 7,336-binding Commander artwork authority, data, scripts and tests. Unchanged Discovery styling and behavior; re-pinned exact assets, local 5/5 contracts and syntax/pin checks PASS. Fresh exact browser and release proof pending.
+
+Exact prior e091e1f browser and real-art jobs 50702838827 all four PASS; reconciled protected #785 Forge update on dbd0bfd4516a74611068a25ba3ca75426ae608fc, preserving all its independent application/rules/tests bytes and the current 7,336-binding artwork authority. Local Discovery 5/5 and changed shell pin checks PASS; serialized protected release requested after fresh exact gate.
