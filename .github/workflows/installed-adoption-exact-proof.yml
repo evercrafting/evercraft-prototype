@@ -1,13 +1,13 @@
-name: Exact installed adoption proof
+name: Installed update live mobile proof
 on:
   push:
     branches: [qa/installed-adoption-195-proof]
 permissions:
   contents: read
 jobs:
-  retained-client:
+  live:
     runs-on: ubuntu-24.04
-    timeout-minutes: 14
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -15,27 +15,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 6c58d06745a58a3b5560092915140a55391da094
-          path: candidate
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 365f2f45d1908453b290da5995b8fed8d3311c49
-          path: prior
+          ref: main
+          path: release
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Exact source and isolated digital mobile browser
-        working-directory: candidate
+      - name: Confirm exact merged release and ordinary guest adoption
+        working-directory: release
         env:
-          EC_PRE_ADOPTION_BUILD: ${{ github.workspace }}/prior
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
-          test "$(git rev-parse HEAD)" = "6c58d06745a58a3b5560092915140a55391da094"
-          test "$(git -C ../prior rev-parse HEAD)" = "365f2f45d1908453b290da5995b8fed8d3311c49"
-          node scripts/update-shell-integrity.cjs --check
-          npm install --prefix "$RUNNER_TEMP/adoption-browser" --no-audit --no-fund playwright@1.56.1
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/adoption-browser/node_modules/playwright"
-          "$RUNNER_TEMP/adoption-browser/node_modules/.bin/playwright" install --with-deps "$EVERCRAFT_QA_ENGINE"
-          node tests/installed-auto-adoption.browser.cjs
+          test "$(git rev-parse HEAD)" = "a05fa5e39f41e948ff37304cf15df3c7ca7a5b27"
+          test "$(git rev-parse HEAD^{tree})" = "19f767db9f02ac50196e8eabec74bdf0d96a8f8f"
+          npm install --prefix "$RUNNER_TEMP/mobile" --no-audit --no-fund playwright@1.65.1
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/mobile/node_modules/playwright"
+          "$RUNNER_TEMP/mobile/node_modules/.bin/playwright" install --with-deps "$EVERCRAFT_QA_ENGINE"
+          node "$GITHUB_WORKSPACE/tests/update-195-live.cjs"
