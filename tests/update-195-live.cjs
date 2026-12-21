@@ -63,18 +63,21 @@ const hash=b=>crypto.createHash("sha256").update(b).digest("hex");
     assert(Object.keys(pins).every(k=>assets.includes(k)));
     const failures=await page.evaluate(async({assets,pins,expected})=>{
       const c=await caches.open(expected),errors=[];
+      const scope=(await navigator.serviceWorker.getRegistration()).scope;
+      const keys=await c.keys();
+      const stored=new Map(keys.map(k=>[k.url,k]));
       for(const path of assets){
-        const r=await c.match(new URL(path,location.href).href);
-        if(!r?.ok){errors.push([path,pins[path]||'required','missing']);continue;}
+        const url=new URL(path,scope).href,key=stored.get(url),r=await c.match(key||url);
+        if(!r?.ok){errors.push([path,pins[path]||'required',key?'key-without-response':'missing']);continue;}
         if(!pins[path])continue;
         const sum=await crypto.subtle.digest('SHA-256',await r.arrayBuffer());
         const actual='sha256-'+btoa(String.fromCharCode(...new Uint8Array(sum)));
         if(actual!==pins[path])errors.push([path,pins[path],actual]);
       }
-      return errors;
+      return {errors,scope,before:keys.length,after:(await c.keys()).length,names:await caches.keys()};
     },{assets,pins,expected});
-    console.log("Installed cache",origin,assets.length,"resources",Object.keys(pins).length,"hashes",JSON.stringify(failures));
-    assert.deepEqual(failures,[]);
+    console.log("Installed cache",origin,assets.length,"resources",Object.keys(pins).length,"hashes",JSON.stringify({...failures,errors:failures.errors.slice(0,3),count:failures.errors.length}));
+    if(failures.errors.length){process.exitCode=1;continue;}
     console.log("PASS",origin,expected,wk?"WebKit":"Chromium","live guest home, reload, exact installed bytes and matching active worker");
    }finally{await ctx.close()}
   }
