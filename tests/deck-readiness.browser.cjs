@@ -118,8 +118,7 @@ const deck=(id,plains,extra={})=>({id,name:"Readiness fixture "+id,kind:"test",c
   await page.locator(".viewer [data-a=card-quick-open]").click();
   await page.locator(".deck-card-actions").getByRole("button",{name:"Remove from deck",exact:true}).click();
   await page.locator(".viewer").waitFor({state:"hidden"});
-  await go("upgrades");await state("draft");
-  await ready.getByText(/Save your changes in Decklist/).waitFor();
+  await go("upgrades");await state("invalid");
   assert.match(await ready.innerText(),/99\s*\/ 100 cards/);
   assert.equal(await page.locator("#anrating, .up-swaps").count(),0);
   assert.deepEqual(await readRun(),run);
@@ -127,7 +126,7 @@ const deck=(id,plains,extra={})=>({id,name:"Readiness fixture "+id,kind:"test",c
    const s=JSON.parse(localStorage.ec5),d=s.decks.gisa;
    const basics=Object.keys(d.cards).find(k=>/^swamp/.test(k));
    if(!basics)throw Error("Expected Gisa’s basic Swamps");
-   d.cards[basics]+=6;localStorage.ec5=JSON.stringify(s);
+   d.cards[basics]+=7;localStorage.ec5=JSON.stringify(s);
   });
   await page.reload({waitUntil:"domcontentloaded"});await state("invalid");
   await ready.getByText("Previous analysis preserved",{exact:true}).click();

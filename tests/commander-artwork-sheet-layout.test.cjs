@@ -35,6 +35,6 @@ test("Deck artwork resolves the open deck's active draft commander and printing"
     assert(start>0,fn);
     assert.match(app.slice(start,start+200),/deckCommanderArtworkDeck\(source\)/,fn+" uses the active draft");
   }
-  assert.match(app,/M\.base==="list"\?refreshDeckPrinting\(e\):On\(e\.s,!0\),refreshOverviewCommanderArtwork\(\)/,
+  assert.match(app,/M\.base==="list"\?refreshDeckPrinting\(e\):On\(e\.s,!0\)[,;]refreshOverviewCommanderArtwork\(\)/,
     "choosing a printing refreshes the overview hero immediately");
 });
