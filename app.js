@@ -1229,6 +1229,11 @@ function cardGridFinishMarkup(finish){
     '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" focusable="false"><path class="ec-print-sparkle-center" d="M10 2.6 11.85 8.15 17.4 10 11.85 11.85 10 17.4 8.15 11.85 2.6 10 8.15 8.15Z"/><path class="ec-print-sparkle-glint" d="M15.5 2v5m-2.5-2.5h5"/></svg>'+
     '<span class="vh">'+o(Ne[finish])+'</span></span>';
 }
+function viewerFinishSparkle(finish){
+  if(finish!=="foil"&&finish!=="etched")return "";
+  return '<span class="ec-card-print-sparkle card-panel-finish-sparkle" data-card-grid-finish="'+finish+'" data-card-viewer-finish="'+finish+'" aria-hidden="true">'+
+    '<svg viewBox="0 0 20 20" width="13" height="13" aria-hidden="true" focusable="false"><path class="ec-print-sparkle-center" d="M10 2.6 11.85 8.15 17.4 10 11.85 11.85 10 17.4 8.15 11.85 2.6 10 8.15 8.15Z"/><path class="ec-print-sparkle-glint" d="M15.5 2v5m-2.5-2.5h5"/></svg></span>';
+}
 function cardGridIndicators(gameChanger,finish,{layout="",gridOnly=false,retainFinish=false}={}){
   const sparkle=cardGridFinishMarkup(finish);
   if(!gameChanger&&!sparkle&&!retainFinish)return "";
@@ -12051,13 +12056,17 @@ function Xt(){
 
   const printArt=inDeck?viewerPanelArtwork(card,selected):"";
   const printingName=Va(card);
-  const finish=Ne[hn(card)];
-  const finishLabel=finish&&!printingName.endsWith(finish)?" · "+finish:"";
+  const finishKey=hn(card);
+  const finish=Ne[finishKey];
+  const finishSparkle=viewerFinishSparkle(finishKey);
+  const finishSuffix=finish?" · "+finish:"";
+  const basePrintingName=finishSuffix&&printingName.endsWith(finishSuffix)?printingName.slice(0,-finishSuffix.length):printingName;
+  const finishHtml=finish?' · <span class="card-panel-finish">'+finishSparkle+o(finish)+'</span>':"";
   setViewerDetailPart(parts,"printing",readOnly&&inDeck?
-    '<p class="credit">Selected printing: '+o(printingName+finishLabel)+'</p>':inDeck?'<button class="printbtn card-panel-printbtn" data-print="" data-cur="1" id="vprintbtn">'+
+    '<p class="credit">Selected printing: '+o(basePrintingName)+finishHtml+'</p>':inDeck?'<button class="printbtn card-panel-printbtn" data-print="" data-cur="1" id="vprintbtn">'+
     '<span class="card-panel-mini" aria-hidden="true">'+m.layers+
     (printArt?'<img src="'+o(printArt)+'" alt="" width="32" height="45" decoding="async" fetchpriority="low" draggable="false">':"")+
-    '</span><span><b>Change printing</b><small id="vprint">'+o(printingName+finishLabel)+'</small></span>'+m.next+'</button>':"");
+    '</span><span><b>Change printing</b><small id="vprint">'+o(basePrintingName)+finishHtml+'</small></span>'+m.next+'</button>':"");
   const intelligence=currentInDeckIntelligence(E,card);
   const related=intelligence?.with?.map(slug=>ee(slug)?.n).filter(Boolean)||[];
   const candidate=!inDeck&&M.base==="upgrades"&&L.ctx?.synergy&&Ht(E)==="current"&&!Dt()?
