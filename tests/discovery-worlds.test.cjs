@@ -40,3 +40,8 @@ test("Playstyle representatives are nonduplicated eligible role matches; reviewe
  const x=context.commanderEditorialRepresentatives(rows,[rows[0]]);
  assert.equal(x.featured.card.sid,"print-b");assert.equal(x.roles.Tokens.card.sid,"print-d");assert.equal(x.roles.Sacrifice.card.sid,"print-c");
 });
+
+test("Direct Discovery startup, foreground and reconnect initialize the exact reviewed artwork catalog without deck covers",()=>{
+ const starts=source.match(/querySelector\("\[data-commander-cover-deck\], \[data-editorial-print\]"\)\)ensureCommanderArtworkCatalog\(\)/g)||[];
+ assert.equal(starts.length,3);
+});
