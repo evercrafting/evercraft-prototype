@@ -1,3 +1,7 @@
+## Shared visual consistency — import review, public invitation and guest entry (candidate)
+
+- Actual before/after 50690115794 and 50690612718 PASS, then exact eight browser jobs 50695123696 and 50695501919 PASS. Reconciled on current production main 274dc5f335afd129d6855ef136b8cf8dc5b85b0c, preserving Forge, Commander first policy admission, artwork and approved gateway, identical scoped CSS; refreshed coherent shell pins. Import review utility/disclosures, manual invite, Overview role rows and guest fallback use shared graphite material without changing semantics, provider branding, card art, geometry, account or deck state. Fresh exact QA, protected gate and ordinary-origin live verification pending.
+
 ## New Releases — owner-approved Ancient Multiverse Gateway replacement (candidate)
 
 - Owner clarified with actual installed iPhone screenshot that the new **artwork**, not just the shared layout, must replace the old Voyager illustration. Use the exact latest matte gateway from the previous art review (no sign, no synthetic scattered surface glints; a visible dimensional portal). Only New Releases route and launch preload bind the approved gateway; keep all other routes including Commander Discovery and Explore artwork unchanged. Keep shared cinematic component, compact geometry, footer fade, header entrance, navigation material, reminders and feed unchanged. Preserve original Voyager bytes for earlier shells; compact gateway 888 is precached, 1290/1674 lazy, exact hashes tested.
