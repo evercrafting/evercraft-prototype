@@ -102,10 +102,12 @@ const deck = {
             const img = open.querySelector("img.cardimg");
             const trig = gc.querySelector(":scope > .ec-card-quick-trigger");
             const newtag = gc.querySelector(":scope > .newtag");
+            const qb = gc.querySelector(":scope > .qb");
             const rGc = gc.getBoundingClientRect();
             const rOpen = open.getBoundingClientRect();
             const rTrig = trig ? trig.getBoundingClientRect() : null;
             const rNew = newtag ? newtag.getBoundingClientRect() : null;
+            const rQb = qb ? qb.getBoundingClientRect() : null;
             return {
               id: gc.id,
               gcH: rGc.height,
@@ -119,7 +121,8 @@ const deck = {
               trigX: rTrig ? rTrig.x : null,
               trigY: rTrig ? rTrig.y : null,
               padTop: parseFloat(getComputedStyle(gc).paddingTop),
-              newRect: rNew ? { x: rNew.x, y: rNew.y, right: rNew.right, bottom: rNew.bottom } : null
+              newRect: rNew ? { x: rNew.x, y: rNew.y, right: rNew.right, bottom: rNew.bottom } : null,
+              qbRect: rQb ? { x: rQb.x, y: rQb.y, right: rQb.right, bottom: rQb.bottom } : null
             };
           });
           return { heading, cards };
@@ -144,6 +147,10 @@ const deck = {
             assert.equal(c.padTop, 0, "Decklist tile must have 0px top padding");
             assert(Math.abs(c.gcH - c.h) <= 1, "Decklist tile height must equal exact card frame height");
             assert(Math.abs(c.w / c.h - 146 / 204) < 0.015, "exact 146/204 frame ratio");
+            if (c.qbRect) {
+              assert(c.qbRect.y >= c.y && c.qbRect.right <= c.right + 1, "quantity/land count badge must sit inside card top-right");
+              assert(c.qbRect.x >= c.x + c.w * 0.5 && c.qbRect.bottom <= c.y + c.h * 0.35, "quantity/land count badge must sit in top-right quadrant");
+            }
             if (c.newRect) {
               assert(c.newRect.x >= c.x && c.newRect.bottom <= c.bottom, "NEW badge must sit inside card frame");
               assert(c.newRect.y >= c.y + c.h * 0.65, "NEW badge must sit in bottom-left quadrant");
