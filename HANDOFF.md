@@ -1,3 +1,8 @@
+## Rules Intelligence compatibility evidence — work/commander-hosted-successor-evidence (#807)
+
+- #806 merged; production verification 50908761787 PASS. Pages renewal may retain a byte-identical previously verified runtime across exact publisher/monitor-only changes after all substantive protected checks and current/previous production verification. Never skip a failed compatibility check.
+- Native private release evidence is produced in its own protected authority; public publisher only reads closed locked public issue #808, verifies immutable owner-authenticated receipts, exact policy hashes, live revision/build and stable readback. No private repository credential is exposed to the public workflow. Eight public admission test groups and ten private producer/publisher test groups PASS locally. Protected configuration, actual release receipt and both consumers still require live verification. Unknown semantic policy updates remain review-only until the versioned compiler supports the new format.
+
 ## Permanent Rules & Format Intelligence review intake — pipeline/rules-intelligence-intake
 
 - Existing hourly protected publisher continues source observation and exact known policy renewal; new semantics still require reviewed compatible candidate. Scope is separate from existing hosted compatibility receipt and protected release owners. No new workflow schedule, token, secret, paid infrastructure, user data or runtime shell changes.
