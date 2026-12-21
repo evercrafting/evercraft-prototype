@@ -4826,11 +4826,11 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 :root{
   --ec-card-grid-ratio:146 / 204;
   --ec-card-grid-gap:clamp(8px,2.25vw,10px);
-  --ec-card-grid-gutter:var(--list-gutter,12px);
+  --ec-card-grid-gutter:clamp(8px,2.2vw,10px);
   --ec-card-grid-radius:8px;
   --ec-card-grid-width:690px;
 }
-:is(.ec-card-grid,#listmain[data-decklist-layout=grid] #decklist-results :is(.grid,.tk-grid),
+:is(.ec-card-grid,#listmain[data-decklist-layout=grid] .decklist-browse :is(.grid,.tk-grid),
     .directory-results.directory-grid,.adder[data-ad-layout=grid] .ad-res .srl){
   grid-template-columns:repeat(3,minmax(0,1fr));
   gap:var(--ec-card-grid-row-gap,var(--ec-card-grid-gap)) var(--ec-card-grid-gap);
@@ -5940,9 +5940,14 @@ dialog:is(.discovery-deck-selector,.feedback-review) button.ec-sheet-close{
 #listmain[data-decklist-layout=grid] #decklist-results .gc>.ec-card-quick-trigger{
   position:absolute;grid-area:1/1/2/2;inset:auto 0 2px auto;--ec-floating-glyph:14px
 }
-/* Align every card in a section, while reserving a second lane only for legality flags. */
-#listmain[data-decklist-layout=grid] #decklist-results .grid:has(>.gc>:is(.newtag,.qb,.flag))>.gc{padding-block-start:19px}
-#listmain[data-decklist-layout=grid] #decklist-results .grid:has(>.gc>.flag)>.gc{padding-block-start:36px}
+/* Reserve the top badge lane only for the 3-card row that has a badge (NEW, qty, or flag),
+   so neighboring cards in that row align to the exact pixel without adding dead space to other rows. */
+#listmain[data-decklist-layout=grid] #decklist-results .grid>.gc:nth-child(3n+1):is(:has(>:is(.newtag,.qb,.flag)),:has(+.gc>:is(.newtag,.qb,.flag)),:has(+.gc+.gc>:is(.newtag,.qb,.flag))),
+#listmain[data-decklist-layout=grid] #decklist-results .grid>.gc:nth-child(3n+1):is(:has(>:is(.newtag,.qb,.flag)),:has(+.gc>:is(.newtag,.qb,.flag)),:has(+.gc+.gc>:is(.newtag,.qb,.flag)))+.gc,
+#listmain[data-decklist-layout=grid] #decklist-results .grid>.gc:nth-child(3n+1):is(:has(>:is(.newtag,.qb,.flag)),:has(+.gc>:is(.newtag,.qb,.flag)),:has(+.gc+.gc>:is(.newtag,.qb,.flag)))+.gc+.gc{padding-block-start:19px}
+#listmain[data-decklist-layout=grid] #decklist-results .grid>.gc:nth-child(3n+1):is(:has(>.flag),:has(+.gc>.flag),:has(+.gc+.gc>.flag)),
+#listmain[data-decklist-layout=grid] #decklist-results .grid>.gc:nth-child(3n+1):is(:has(>.flag),:has(+.gc>.flag),:has(+.gc+.gc>.flag))+.gc,
+#listmain[data-decklist-layout=grid] #decklist-results .grid>.gc:nth-child(3n+1):is(:has(>.flag),:has(+.gc>.flag),:has(+.gc+.gc>.flag))+.gc+.gc{padding-block-start:36px}
 #listmain[data-decklist-layout=grid] #decklist-results .grid .gc>.newtag{
   inset:0 auto auto 0;z-index:2;position:absolute
 }
@@ -6306,8 +6311,14 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
   grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;
 }
 #listmain[data-decklist-layout=grid] #decklist-results .gc{
-  min-inline-size:0;inline-size:100%;grid-template-rows:auto 18px;
+  min-inline-size:0;inline-size:100%;grid-template-rows:auto auto;
   align-self:start;
+}
+#listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:not(:has(>:not([hidden]))){
+  display:none;
+}
+#listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:has(>:not([hidden])){
+  min-height:18px;
 }
 #listmain[data-decklist-layout=grid] #decklist-results .gc>.open{
   position:relative;box-sizing:border-box;min-inline-size:0;min-block-size:0;
