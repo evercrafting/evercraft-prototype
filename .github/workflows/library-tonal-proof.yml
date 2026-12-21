@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 37f9f99eebd338a5c3898619c19b6428c7574580
+          ref: d106bc3ef8ab63fa60243e34e408f78f394c864e
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -23,8 +23,8 @@ jobs:
       - name: Exact source and shell pins
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "37f9f99eebd338a5c3898619c19b6428c7574580"
-          test "$(git rev-parse HEAD^{tree})" = "fe0639a695d28b4531a5d59cfbda7e98bb0a8274"
+          test "$(git rev-parse HEAD)" = "d106bc3ef8ab63fa60243e34e408f78f394c864e"
+          test "$(git rev-parse HEAD^{tree})" = "797be9521bd4052748152093a09edf7e1309f518"
           node scripts/update-shell-integrity.cjs --check
           node --test tests/legacy-design-ratchet.test.cjs
       - name: Install pinned browser
