@@ -61,6 +61,19 @@ const hash=b=>crypto.createHash("sha256").update(b).digest("hex");
     const assets=worker.match(/const SHELL=\[([\s\S]*?)\];/)[1].split("\n").map(l=>l.trim().match(/^'([^']+)'[,]?$/)?.[1]).filter(Boolean);
     assert(assets.length>=100&&Object.keys(pins).length>=100);
     assert(Object.keys(pins).every(k=>assets.includes(k)));
+    const checkpoint=async()=>page.evaluate(async expected=>{
+      const reg=await navigator.serviceWorker.getRegistration();
+      const c=await caches.open(expected),keys=await c.keys();
+      return {count:keys.length,active:reg?.active?.state,installing:reg?.installing?.state,waiting:reg?.waiting?.state,marker:!!await c.match("__evercraft-shell-active"),index:!!await c.match("index.html")};
+    },expected);
+    console.log(origin,"immediate",JSON.stringify(await checkpoint()));
+    await page.waitForFunction(async({expected,assets})=>{
+      const reg=await navigator.serviceWorker.getRegistration();
+      if(!reg||reg.installing||reg.waiting||!await caches.has(expected))return false;
+      const keys=new Set((await (await caches.open(expected)).keys()).map(k=>k.url));
+      return assets.every(k=>keys.has(new URL(k,reg.scope).href));
+    },{expected,assets},{polling:500,timeout:120000});
+    console.log(origin,"settled",JSON.stringify(await checkpoint()));
     const failures=await page.evaluate(async({assets,pins,expected})=>{
       const c=await caches.open(expected),errors=[];
       const scope=(await navigator.serviceWorker.getRegistration()).scope;
@@ -78,6 +91,8 @@ const hash=b=>crypto.createHash("sha256").update(b).digest("hex");
     },{assets,pins,expected});
     console.log("Installed cache",origin,assets.length,"resources",Object.keys(pins).length,"hashes",JSON.stringify({...failures,errors:failures.errors.slice(0,3),count:failures.errors.length}));
     if(failures.errors.length){process.exitCode=1;continue;}
+    await page.reload({waitUntil:"load"});await home.waitFor();await exact();
+    console.log(origin,"repeat load",JSON.stringify(await checkpoint()));
     console.log("PASS",origin,expected,wk?"WebKit":"Chromium","live guest home, reload, exact installed bytes and matching active worker");
    }finally{await ctx.close()}
   }
