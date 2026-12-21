@@ -1,3 +1,9 @@
+## Release reliability — exact ordinary Pages verification (#665 candidate)
+
+- The existing production verifier must not certify a stale versioned shell asset just because a cache-busted probe succeeds. Reconcile the already-tested dual-origin/whole-diff byte verification, ordinary pinned shell URL readback and pipeline exit propagation against the current application without touching the runtime shell, authored product changes, storage or release-switch settings.
+- Candidate retains the existing production verification workflow and its read-only public probes, individual release scope and rollback issue path. Reject stale/missing ordinary pins and superseded revisions. Previous combined recovery artifact/coverage rehearsal retained in #665 history; its old blanket-pause/gate changes are not part of this narrow current-base intake.
+- Focused verification/file plan fixtures: 9/9 local PASS; exact current worker ordinary URL inventory 100. Protected candidate checks and exact live verification pending; no physical or account acceptance claim.
+
 ## Installed shell adoption — exact edge recovery and cooperative windows (draft)
 
 - Current ordinary origin reproduction: exact published worker and HTML matched on both origins; all 142 resources per origin (121 integrity pins each) checked with ordinary mobile Chrome UA. Branded versioned app alone served prior bytes under a current pin (repeated normal and no-cache request); same-origin canonical app and legacy pinned app matched. No HTML transformation on worker-format reads. Preserve exact previous intact shell and original saved data.
