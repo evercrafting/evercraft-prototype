@@ -1,3 +1,7 @@
+## Shared visual consistency — Decklist quick-add source consolidation (draft)
+
+- Actual baseline and tonal comparison 50698834297 4/4 PASS at 320/390/920, both engines: current UI already uses correct graphite with transparent rules. Panel pixels unchanged outside WebKit 320 thumbnail load timing; exact original add/search/preview/draft/no persisted changes plus geometry and disabled safeguards PASS. This candidate retires superseded source declarations instead of changing the approved appearance. Retain exact scrolling, art geometry, focus, search mode, semantic states and quick-add workflow; strengthened existing actual browser test and standards. Exact 50699423774 and reconciled 50700345846 all four PASS; further reconcile current concurrent Commander artwork release 0fd30f26b344a372f1d8bc92ff646d37bad3adda preserving all concurrent bytes other than coherent shell pins; fresh exact and protected live proof pending.
+
 ## Shared visual consistency — import review, public invitation and guest entry (candidate)
 
 - Actual before/after 50690115794 and 50690612718 PASS, then exact eight browser jobs 50695123696 and 50695501919 PASS. Reconciled on current production main 274dc5f335afd129d6855ef136b8cf8dc5b85b0c, preserving Forge, Commander first policy admission, artwork and approved gateway, identical scoped CSS; refreshed coherent shell pins. Import review utility/disclosures, manual invite, Overview role rows and guest fallback use shared graphite material without changing semantics, provider branding, card art, geometry, account or deck state. Fresh exact QA, protected gate and ordinary-origin live verification pending.
@@ -3558,4 +3562,4 @@ The ordinary single-box Forge route now accepts a complete, uniquely catalog-res
 
 Local 63 focused logic/shell/integrity/security checks PASS; exact dual-engine browser proof and protected release pending.
 
-Reconciled #780 exact main 0fd30f26b344a372f1d8bc92ff646d37bad3adda: commander-art registry, catalog, bootstrap and all other changes preserved; reversing the owned app patch restores exact main app. Owner physical-device testing follows engineering digital mobile and live verification; not a release prerequisite.
+Reconciled protected #780 art and #782 quick-add tonal source main f167c6bbe78c5e348445156bd905656a0636a4c9. Shared styles and decklist test exact; only owned app/rules/tests and regenerated shell pins differ. Owner performs physical-device testing after engineering digital and ordinary live verification.
