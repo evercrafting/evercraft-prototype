@@ -2226,6 +2226,8 @@ body .ec-notice-contained { position:absolute }
 body .ec-notice:not([data-notice-positioned]) { visibility:hidden }
 body .ec-notice[data-notice-scrollable] { touch-action:pan-y }
 body.has-dock > #ec-move-notice { --move-notice-bottom:calc(var(--dockh,80px) + 12px + var(--sab,0px)) }
+/* The standalone-safe migration invitation consumes the same tonal material; keep its native action focus visible. */
+#ec-move-notice :is(a,button):focus-visible{outline:2px solid var(--chrome-accent);outline-offset:-2px}
 body .ec-notice.ec-notice-controls { padding-block:5px; padding-inline-end:5px; flex-wrap:wrap; row-gap:2px }
 .ec-notice-controls .ec-notice-copy { flex:1 1 105px }
 body .ec-notice.ec-notice-important { border-color:#e9c68450 }
