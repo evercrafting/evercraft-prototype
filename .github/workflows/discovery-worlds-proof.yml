@@ -16,15 +16,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: da31ae7c62bc90b1f6d3748a005333860044fdc2
+          ref: 9761dbd27c7021e8d1db6e396f5f2db5d5f535d5
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Exact candidate identity and shell
         run: |
-          test "$(git rev-parse HEAD)" = "da31ae7c62bc90b1f6d3748a005333860044fdc2"
-          test "$(git rev-parse HEAD^{tree})" = "5fe144fa2199de63a5fbdaf839ea06e93ec87426"
+          test "$(git rev-parse HEAD)" = "9761dbd27c7021e8d1db6e396f5f2db5d5f535d5"
+          test "$(git rev-parse HEAD^{tree})" = "a16c826f280568cc9c3bbb275dee24ce817e3be3"
           node scripts/update-shell-integrity.cjs --check
           node --check app.js
           node --test tests/discovery-worlds.test.cjs tests/commander-discovery.test.cjs tests/directory-discovery-search.test.cjs tests/shell-assets.test.cjs tests/sw-security.cjs
@@ -63,13 +63,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: da31ae7c62bc90b1f6d3748a005333860044fdc2
+          ref: 9761dbd27c7021e8d1db6e396f5f2db5d5f535d5
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Exact candidate identity
-        run: test "$(git rev-parse HEAD)" = "da31ae7c62bc90b1f6d3748a005333860044fdc2"
+        run: test "$(git rev-parse HEAD)" = "9761dbd27c7021e8d1db6e396f5f2db5d5f535d5"
       - name: Install pinned browser
         env:
           ENGINE: ${{ matrix.engine }}
