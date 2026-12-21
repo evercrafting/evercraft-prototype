@@ -29,9 +29,9 @@ jobs:
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
-          test "$(git rev-parse HEAD)" = "573fb0bb95f34b541929d2562c8065a572851390"
-          test "$(git rev-parse HEAD^{tree})" = "82644bf5dea5f5419304a024b5fb0f7c296e176e"
+          test "$(git rev-parse HEAD)" = "633130851ef4577c9ff30ea46c4accdcb717e9c5"
+          test "$(git rev-parse HEAD^{tree})" = "f5c0cb6eaa0237b7b8e8066b2b22ceb4805508a0"
           npm install --prefix "$RUNNER_TEMP/mobile" --no-audit --no-fund playwright@1.65.1
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/mobile/node_modules/playwright"
           "$RUNNER_TEMP/mobile/node_modules/.bin/playwright" install --with-deps "$EVERCRAFT_QA_ENGINE"
-          node "$GITHUB_WORKSPACE/tests/update-195-live.cjs"
+          node tests/installed-live-adoption.browser.cjs
