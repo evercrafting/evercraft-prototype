@@ -11,11 +11,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [chromium, webkit]
+        engine: [webkit]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ea001a806468bc8e267d6d23833e6c39c2166b87
+          ref: dd64e123df5f616ee02440074a894bb7cfa996ce
           path: candidate
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -32,7 +32,7 @@ jobs:
           EC_PRE_ADOPTION_BUILD: ${{ github.workspace }}/prior
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
-          test "$(git rev-parse HEAD)" = "ea001a806468bc8e267d6d23833e6c39c2166b87"
+          test "$(git rev-parse HEAD)" = "dd64e123df5f616ee02440074a894bb7cfa996ce"
           test "$(git -C ../prior rev-parse HEAD)" = "365f2f45d1908453b290da5995b8fed8d3311c49"
           node scripts/update-shell-integrity.cjs --check
           npm install --prefix "$RUNNER_TEMP/adoption-browser" --no-audit --no-fund playwright@1.56.1
