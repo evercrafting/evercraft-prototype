@@ -121,8 +121,8 @@ test("previously unpictured companion faces require new exact evidence and scale
   }
   for(const printing of unpictured) assert.equal(catalog.printings[printing],undefined);
   assert.deepEqual(catalog.coverage,{
-    approvedExact:2840,approvedIdentical:4320,eligiblePrintings:12158,
-    held:3850,missing:60,uniqueIllustrations:6087,unreviewed:1088,
+    approvedExact:2963,approvedIdentical:4373,eligiblePrintings:12158,
+    held:3850,missing:60,uniqueIllustrations:6087,unreviewed:912,
   });
   const registryBytes=Buffer.from(JSON.stringify(registry));
   const catalogBytes=Buffer.from(JSON.stringify(catalog));
