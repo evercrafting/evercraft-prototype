@@ -7,7 +7,7 @@ const src=readFileSync("sw.js","utf8");
 const V="ec5.0.release-fixture",scope="https://example.test/evercraft/";
 const pin="app.js?v=exact-release";
 const integrity="sha256-"+createHash("sha256").update("current release").digest("base64");
-function fixture({canonical="current release",versioned="old release",failAsset,redirected=false}={}){
+function fixture({lost=false,canonical="current release",versioned="old release",failAsset,redirected=false}={}){
   const from=src.indexOf("async function fetchShellAsset"),to=src.indexOf("self.addEventListener('install'",from);
   assert(from>=0&&to>from,"installed candidate has an exact recovery implementation");
   const reads=[],writes=[],deleted=[];
@@ -15,7 +15,7 @@ function fixture({canonical="current release",versioned="old release",failAsset,
     self:{registration:{scope}},URL,Request,Response,V,SHELL:[pin,"unversioned.png","privacy.html"],
     SHELL_INTEGRITY:{[pin]:integrity,"privacy.html":integrity},
     pruneStoredShellsForInstall:async()=>{},pruneEvictableArtworkForInstall:async()=>{},
-    caches:{open:async()=>({put:async(req,res)=>{writes.push([req.url,await res.text()])}}),delete:async name=>{deleted.push(name)}},
+    caches:{open:async()=>({keys:async()=>writes.filter(([url])=>!lost||!url.includes('app.js')).map(([url])=>({url})),put:async(req,res)=>{writes.push([req.url,await res.text()])}}),delete:async name=>{deleted.push(name)}},
     fetch:async req=>{
       reads.push({url:req.url,integrity:req.integrity,cache:req.cache,redirect:req.redirect});
       const url=new URL(req.url);
@@ -48,4 +48,10 @@ test("nonpinned unavailable bytes cannot use an alternate retrieval",async()=>{
   await assert.rejects(f.ctx.installShell(),/incomplete/);
   assert.equal(f.reads.filter(x=>x.url.includes("unversioned.png")).length,1);
   assert.deepEqual(f.deleted,[V]);
+});
+
+test("acknowledged writes missing the application never create an active shell",async()=>{
+  const {ctx,deleted}=fixture({lost:true});
+  await assert.rejects(ctx.installShell(),/cache readback incomplete/);
+  assert.deepEqual(deleted,[V]);
 });

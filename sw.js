@@ -523,6 +523,11 @@ async function installShell() {
       }));
       if(batch.some(row=>row.status==="rejected"))throw new Error("Shell installation incomplete");
     }
+    // Some storage backends acknowledge puts while retaining no entries.
+    // Never promote a partial shell, even on first launch with no older client.
+    const stored=new Set((await cache.keys()).map(request=>request.url));
+    if(SHELL.some(asset=>!stored.has(new URL(asset,self.registration.scope).href)))
+      throw new Error("Shell cache readback incomplete");
   }catch(error){
     await caches.delete(V);
     throw error;
