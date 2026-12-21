@@ -3641,7 +3641,7 @@ const commanderArtworkPublished="https://raw.githubusercontent.com/evercrafting/
 // page recover when a retained older service worker correctly rejects catalog
 // URLs it did not ship. These are availability mirrors only: the same explicit
 // SHA-256 pins below remain the authority for every byte consumed by the app.
-const commanderArtworkPackageCommit="f41805671c81f13243fe96ac9b8cf62cb6d69e56";
+const commanderArtworkPackageCommit="2d9c8741b44d0b96ed553b1e0e9c15dfb641a4ec";
 const commanderArtworkAuthorityBase="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/"+commanderArtworkPackageCommit+"/data/";
 const commanderArtworkCache="ec5-commander-artwork-v1";
 // The current complete Commander roster plus a measured 31% illustration
@@ -3841,13 +3841,13 @@ async function loadCommanderArtworkBootstrap(){
   // compressed live Pages responses whose canonical bytes matched the pins. Sequential reads also
   // keep peak bootstrap memory inside one decoded envelope.
   const rawRegistry=await fetchCommanderArtworkPackage(
-    "data/commander-artwork-rights.json?v=commander-art-v1-02bf91d68f74f58a82eaacc6",
+    "data/commander-artwork-rights.json?v=commander-art-v1-3ed5254c7fde48dceb3a98dd",
     commanderArtworkAuthorityBase+"commander-artwork-rights.json",
-    "Ar+R1o909YqC6qzG2FxgeEr0sMWoJFjsO85PLYqufas=");
+    "PtUlTH/eSNzrOpjdMJebaXLT1PUzY3KaZlEhxodfd8Y=");
   const rawBundle=await fetchCommanderArtworkPackage(
-    "data/commander-artwork.json?v=commander-art-v1-9f6488b982267527ed7ceaf2",
+    "data/commander-artwork.json?v=commander-art-v1-2d52acf7d0344da3a2c8b0e5",
     commanderArtworkAuthorityBase+"commander-artwork.json",
-    "n2SIuYImdSftfOrytk0bqeCHIrWwndf616SS1snZ6Q4=");
+    "LVKs99A0TaOiyLDlCVVTkH/8vWPYSDE6voBx0jm2tJ8=");
   const registry=validateCommanderArtworkRegistry(rawRegistry);
   const bundle=registry&&validateCommanderArtworkCatalog(rawBundle,registry,{bundled:true});
   if(!bundle)throw Error(registry?"Commander artwork catalog validation failed":"Commander artwork registry validation failed");
@@ -17190,10 +17190,11 @@ function forgeOfficialSources(answer){
 }
 function forgeStackPreview(answer){
   const top=answer.preview.topFirst[0],others=answer.preview.topFirst.slice(1),counter=answer.preview.counter;
-  const explanation=counter?'<p>If '+o(counter.spell)+' resolves with '+o(counter.target)+' as a legal target that can be countered, '+o(counter.target)+' is countered and won’t resolve.</p><p class="credit">Current Oracle — '+o(counter.spell)+': '+o(counter.oracle)+(top.uri?' · <a class="link" '+externalHref(top.uri)+' target="_blank" rel="noopener noreferrer">Card text source</a>':'')+'</p>':"";
+  const target=counter&&others.find(card=>card.n===counter.target);
+  const explanation=counter?'<p>'+(counter.uncounterable?o(counter.target)+' cannot be countered while its verified Oracle restriction applies. '+o(counter.spell)+' can legally target it if all target conditions hold, but its counter instruction cannot remove that spell from the stack.': 'If '+o(counter.spell)+' resolves with '+o(counter.target)+' as a legal target that can be countered, '+o(counter.target)+' is countered and won’t resolve.')+'</p><p class="credit">Current Oracle — '+o(counter.spell)+': '+o(counter.oracle)+(top.uri?' · <a class="link" '+externalHref(top.uri)+' target="_blank" rel="noopener noreferrer">Card text source</a>':'')+'</p>':"";
   const chain=answer.preview.chain;
-  const chainMarkup=chain?'<h4 class="h3">If no one responds</h4><p class="credit">Assuming the described casts and targets were legal, no new effects change the stack or target legality, and the targeted spells can be countered.</p><ol class="forge-resolution-steps">'+chain.map(step=>'<li><strong>'+o(step.spell)+'</strong> — '+(step.kind==="counter"?'counters '+o(step.target)+'; that spell will not resolve.':step.kind==="illegal"?'has no remaining legal target; it does not resolve.':'reaches its resolution check. Its effects and any new triggers are not predicted.')+(step.oracle?'<p class="credit">'+o(step.oracle)+'</p>':'')+'</li>').join("")+'</ol>'+answer.preview.topFirst.filter(card=>card!==top&&card.uri).map(card=>'<p class="credit"><a class="link" '+externalHref(card.uri)+' target="_blank" rel="noopener noreferrer">Current Oracle · '+o(card.n)+'</a></p>').join(""):"";
-  return '<section class="ans forge-auto-stack"><p class="ans-k">'+(counter?o(counter.spell)+' targets '+o(counter.target):o(top.n)+' is on top')+'</p><p>With only the legally cast spells described, '+o(top.n)+' is the next spell checked for resolution if everyone passes in succession. '+(others.length===1?o(others[0].n)+' can resolve later only if it remains on the stack and players pass again.':'The remaining spells are checked from top to bottom, only if they remain on the stack and players pass again.')+'</p>'+explanation+
+  const chainMarkup=chain?'<h4 class="h3">If no one responds</h4><p class="credit">Assuming the described casts and targets were legal, no new effects change the stack or target legality, and no other effects change whether the targeted spells can be countered.</p><ol class="forge-resolution-steps">'+chain.map(step=>'<li><strong>'+o(step.spell)+'</strong> — '+(step.kind==="counter"?'counters '+o(step.target)+'; that spell will not resolve.':step.kind==="illegal"?'has no remaining legal target; it does not resolve.':step.kind==="resists"?'cannot counter '+o(step.target)+' while its verified Oracle restriction applies.':'reaches its resolution check. Its effects and any new triggers are not predicted.')+(step.oracle?'<p class="credit">'+o(step.oracle)+'</p>':'')+'</li>').join("")+'</ol>'+answer.preview.topFirst.filter(card=>card!==top&&card.uri).map(card=>'<p class="credit"><a class="link" '+externalHref(card.uri)+' target="_blank" rel="noopener noreferrer">Current Oracle · '+o(card.n)+'</a></p>').join(""):"";
+  return '<section class="ans forge-auto-stack"><p class="ans-k">'+(counter?o(counter.spell)+' targets '+o(counter.target):o(top.n)+' is on top')+'</p><p>With only the legally cast spells described, '+o(top.n)+' is the next spell checked for resolution if everyone passes in succession. '+(others.length===1?o(others[0].n)+' can resolve later only if it remains on the stack and players pass again.':'The remaining spells are checked from top to bottom, only if they remain on the stack and players pass again.')+'</p>'+explanation+(counter?.uncounterable&&!chain&&target?.uri?'<p class="credit"><a class="link" '+externalHref(target.uri)+' target="_blank" rel="noopener noreferrer">Current Oracle · '+o(target.n)+'</a></p>':"")+
     '<h4 class="h3">Stack · top first</h4><ol class="forge-stack-steps">'+answer.preview.topFirst.map((card,index)=>'<li><span>'+ (index===0?'Next':index===1?'Below':String(index+1)) +'</span><strong>'+o(card.n)+'</strong><small>Spell</small></li>').join("")+'</ol>'+chainMarkup+
     '<p class="credit">'+(chain?'Only the listed counter instructions are modeled. Additional triggers, responses or effects can change the outcome.':counter?'This checks the explicitly targeted spell, not every subsequent effect. Additional triggers and responses can change the outcome.':'This is the order of the described spells, not a prediction of their effects. Targets, additional triggers and responses can change the outcome.')+'</p>'+
     forgeOfficialSources(answer)+'</section>';
@@ -17244,7 +17245,7 @@ function Ia(){
   return ae({back:"#/tools",backLabel:"Forge",title:"Rules & Interactions"})+'<main class="screen rules tool-workspace tool-workspace-ask forge-interactions">'+Co()+'<section class="sec forge-question-input">'+forgeQuestionBox()+'</section><section class="sec forge-answer" id="rbody">'+forgeAnswerBox()+'</section></main>';
 }
 function Eo(){return Ia()}
-function sf(){return Ia()}st.rules=Ia,st.ask=Ia,st.stack=Eo,st.scan=hi,st.tools=mi;function _n(){return R.cards.length?'<div class="rchips" aria-label="Cards in this question">'+R.cards.map(function(e){var t=nn(e);return t?'<span class="rchip"><span class="rchip-n">'+o(t.n)+'</span><button type="button" class="rchip-x" data-a="rdel" data-s="'+o(e)+'" aria-label="Remove '+o(t.n)+'">Remove</button></span>':""}).join("")+"</div>":""}function So(e){var t=nn(e),n=document.getElementById("rul-"+e);!t||!n||go(t).then(function(a){document.getElementById("rul-"+e)&&(n.innerHTML=(a.length?"<ol>"+a.map(function(r){return"<li><p>"+o(r.t)+"</p><small>"+o(r.d)+" \xB7 "+o(r.src)+"</small></li>"}).join("")+"</ol>":'<p class="mut">Scryfall lists no published rulings for this card.</p>')+'<p class="credit">Oracle text: '+o(t.ot||"")+"</p>")}).catch(function(a){n.innerHTML='<p class="fixmsg">Rulings didn\u2019t load ('+o(a.message)+').</p><button class="btn sm" data-a="rrul" data-s="'+o(e)+'" data-retry="1">Retry</button>'})}let rulesAnswerSequence=0,forgeStackAnswerKey=null,forgeFollowupCards=[],forgeClarification=null,forgeExplicitCards=new Set();
+function sf(){return Ia()}st.rules=Ia,st.ask=Ia,st.stack=Eo,st.scan=hi,st.tools=mi;function _n(){return R.cards.length?'<div class="rchips" aria-label="Cards in this question">'+R.cards.map(function(e){var t=nn(e);return t?'<span class="rchip"><span class="rchip-n">'+o(t.n)+'</span><button type="button" class="rchip-x" data-a="rdel" data-s="'+o(e)+'" aria-label="Remove '+o(t.n)+'">Remove</button></span>':""}).join("")+"</div>":""}function So(e){var t=nn(e),n=document.getElementById("rul-"+e);!t||!n||go(t).then(function(a){document.getElementById("rul-"+e)&&(n.innerHTML=(a.length?"<ol>"+a.map(function(r){return"<li><p>"+o(r.t)+"</p><small>"+o(r.d)+" \xB7 "+o(r.src)+"</small></li>"}).join("")+"</ol>":'<p class="mut">Scryfall lists no published rulings for this card.</p>')+'<p class="credit">Oracle text: '+o(t.ot||"")+"</p>")}).catch(function(a){n.innerHTML='<p class="fixmsg">Rulings didn\u2019t load ('+o(a.message)+').</p><button class="btn sm" data-a="rrul" data-s="'+o(e)+'" data-retry="1">Retry</button>'})}let rulesAnswerSequence=0,forgeStackAnswerKey=null,forgeFollowupCards=[],forgeClarification=null,forgeExplicitCards=new Set(),forgeStackScenario=null;
 function forgeCurrentStackKey(){const stack=je();return JSON.stringify([stack.items,stack.pend,stack.ap,stack.priority,stack.passes])}
 function interactionSelect(id,label,options){
   return '<label class="pstat" for="'+id+'">'+label+'</label><select class="fin1 grow" id="'+id+'"><option value="">Choose</option>'+
@@ -17367,7 +17368,7 @@ I["rules-trigger-order"]=()=>runRulesInteraction("order");
 I["rules-gandalf-trigger"]=()=>runRulesInteraction("gandalf");
 
 function clearRulesAnswer(keepClarification=false){
-  if(!keepClarification)forgeClarification=null;
+  if(!keepClarification){forgeClarification=null;forgeStackScenario=null}
   rulesAnswerSequence++;
   R.ans=null;
   const output=document.getElementById("rans");
@@ -17378,9 +17379,12 @@ I.rmode=function(e){R.mode=e.v,H(!0)},I.rdel=function(e){forgeExplicitCards.dele
   const output=document.getElementById("rans");
   if(!input||!output)return;
   let typed=input.value.trim();
-  const clarified=globalThis.EvercraftRulesInteractions?.clarifyQuestion(forgeClarification,typed);
-  if(clarified){typed=clarified;input.value=clarified}
+  const resolver=globalThis.EvercraftRulesInteractions;
+  const clarified=resolver?.clarifyQuestion(forgeClarification,typed);
+  const extended=!clarified&&forgeStackScenario&&resolver?.extendDescribedSpellQuestion(forgeStackScenario.question,typed,forgeStackScenario.contextNames);
+  if(clarified||extended){typed=clarified||extended;input.value=typed}
   forgeClarification=null;
+  forgeStackScenario=null;
   const cards=[...new Map(R.cards.map(nn).filter(Boolean).concat(forgeFollowupCards).map(card=>[card.s,card])).values()];
   const question=typed||(cards.length?"What do these cards do?":"");
   if(!question){clearRulesAnswer();input.focus();return}
@@ -17395,6 +17399,8 @@ I.rmode=function(e){R.mode=e.v,H(!0)},I.rdel=function(e){forgeExplicitCards.dele
     if(!current())return;
     R.ans=answer;
     forgeClarification=answer.direct?.clarify||null;
+    if(answer.preview&&resolver?.describedSpellEvents(question,cards.map(card=>card.n)))
+      forgeStackScenario={question,contextNames:cards.map(card=>card.n)};
     if(answer.overview&&answer.namedOverview&&answer.cards?.[0]?.s===answer.namedOverview&&!answer.cards[0].oracleCached)
       R.cards=R.cards.filter(s=>s===answer.namedOverview||forgeExplicitCards.has(s));
     for(const card of answer.cards||[])if(card&&!card.oracleCached&&card.sid&&card.oid){
@@ -17408,7 +17414,7 @@ I.rmode=function(e){R.mode=e.v,H(!0)},I.rdel=function(e){forgeExplicitCards.dele
     R.ans={err:"The rules didn’t load ("+error.message+"). Your question is kept."};
     output.innerHTML=ss(R.ans);
   });
-},I.rfu=function(){var e=document.getElementById("fuin");if(!(!e||!e.value.trim())){forgeFollowupCards=R.ans?.cards||[];const follow=e.value.trim(),resolver=globalThis.EvercraftRulesInteractions;R.q=resolver?.describedSpellNames(follow,forgeFollowupCards.map(card=>card.n))||resolver?.cardOverviewIntent(follow)||resolver?.directRulesQuestion(follow,Q?.R)||exactRulesLookup(follow)?follow:R.q+" \u2014 "+follow;var t=document.getElementById("rqq");t&&(t.value=R.q),I.rask()}},I.askcard=function(e){K(),forgeClarification=null,forgeExplicitCards.clear(),forgeExplicitCards.add(e.s),R.cards=[e.s],R.ans=null,R.mode="ask",location.hash="#/tools/ask?card="+encodeURIComponent(e.s)};function is(e){forgeExplicitCards.add(e.s);te[e.s]=te[e.s]||e,R.cards.indexOf(e.s)<0&&(R.cards.push(e.s),clearRulesAnswer());var t=document.getElementById("rcards");t&&(t.innerHTML=_n())}I.rpick=function(e){var t=te[e.s];if(t){if(M.base==="scan"||j&&(j.mode==="detail"||j.mode==="card")){ut(t.s);return}R.mode==="stack"||M.base==="stack"?fs(t):is(t);var n=document.getElementById("rq");if(n){n.value="";var a=document.getElementById("rres");a&&(a.innerHTML="")}}};function warmToolsScanner(){
+},I.rfu=function(){var e=document.getElementById("fuin");if(!(!e||!e.value.trim())){forgeFollowupCards=R.ans?.cards||[];const follow=e.value.trim(),resolver=globalThis.EvercraftRulesInteractions;R.q=resolver?.describedSpellNames(follow,forgeFollowupCards.map(card=>card.n))||resolver?.cardOverviewIntent(follow)||resolver?.directRulesQuestion(follow,Q?.R)||exactRulesLookup(follow)?follow:R.q+" \u2014 "+follow;var t=document.getElementById("rqq");t&&(t.value=R.q),I.rask()}},I.askcard=function(e){K(),forgeStackScenario=null,forgeClarification=null,forgeExplicitCards.clear(),forgeExplicitCards.add(e.s),R.cards=[e.s],R.ans=null,R.mode="ask",location.hash="#/tools/ask?card="+encodeURIComponent(e.s)};function is(e){forgeExplicitCards.add(e.s);te[e.s]=te[e.s]||e,R.cards.indexOf(e.s)<0&&(R.cards.push(e.s),clearRulesAnswer());var t=document.getElementById("rcards");t&&(t.innerHTML=_n())}I.rpick=function(e){var t=te[e.s];if(t){if(M.base==="scan"||j&&(j.mode==="detail"||j.mode==="card")){ut(t.s);return}R.mode==="stack"||M.base==="stack"?fs(t):is(t);var n=document.getElementById("rq");if(n){n.value="";var a=document.getElementById("rres");a&&(a.innerHTML="")}}};function warmToolsScanner(){
   const connection=navigator.connection;
   if(document.hidden||connection?.saveData||/^(slow-)?2g$/.test(connection?.effectiveType||""))return;
   Promise.all([os(),cs()]).catch(()=>{});

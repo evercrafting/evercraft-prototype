@@ -71,6 +71,8 @@ const noExternalHints = (name, bytes) => name === "/index.html"
     assert.equal(await roles.evaluate(node => node.open), true, "role counts must be available without opening a second disclosure");
     assert.equal(await rowsByRole.count(), 6);
     assert.equal(await rowsByRole.filter({ visible: true }).count(), 6);
+    const paints=await roles.locator(".overview-role-metric").evaluateAll(nodes=>nodes.map(el=>[getComputedStyle(el).borderTopColor,el.querySelector("summary").getBoundingClientRect().height]));
+    assert(paints.length===6&&paints.every(([edge,height])=>edge==="rgba(0, 0, 0, 0)"&&height>=44),JSON.stringify(paints));
     assert.equal(await draw.evaluate(node => node.open), false, "only role counts are visible until the member wants card evidence");
     const saved = await page.evaluate(() => JSON.parse(localStorage.ec5).decks.gisa.runs.filter(run => run.manual).at(-1));
     assert.equal(Number(await draw.locator("summary b").innerText()), saved.engine.roleCounts.draw);

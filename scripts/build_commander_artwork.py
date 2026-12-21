@@ -285,9 +285,49 @@ EXACT_ORIGINAL_PRODUCT_PRINTS = {
 }
 
 
+# Individually pinned original Magic product card-gallery proofs, including official storefront gallery CDN.
+EXACT_ADDITIONAL_PRODUCT_FIELDS = ('printing', 'name', 'oracleId', 'illustrationId', 'artist', 'publisherAssetUrl', 'publisherAssetSha256', 'sha256', 'publisherEvidenceUrl', 'publisherProductArticleSha256', 'publisherEvidenceKind', 'publisherAssetBytes', 'publisherAssetWidth', 'publisherAssetHeight', 'publisherAssetContentType')
+EXACT_ADDITIONAL_PRODUCT_PRINTS = {
+    '0a1b117d-f2bf-4bf0-b70c-d45e252e1456': ('sld/276', 'Sliver Hivelord', 'e4fe33e7-b952-4152-8c83-81d948756d2f', 'fd3f3c93-225c-4269-bae0-6d8690525b4b', 'Thomas M. Baxa', 'https://media.wizards.com/2021/images/daily/axqrBdybYV.png', '33a373699ee2755a0a2b80e34daa59a9806b2505067fe586f99f736f59381f88', 'da6c0e881bac592365b6ca8ae54b1979037d43a6edb239e7f86d164cda266718', 'https://magic.wizards.com/en/news/announcements/good-times-secret-lairs-out-time-superdrop-2021-08-24', '4d3c2b9eb36a0ec7d0a6f79ca7e3aa1924a6b8371675b946408d0d67253121e5', 'official-gallery-card-image', 215682, 265, 370, 'image/png'),
+    'ccbfddff-bf1b-49c3-a169-f45e53150a6c': ('sld/461', 'Sram, Senior Edificer', '7e00b0cd-d212-4604-ba07-da21f4fe00b0', '8d49818b-4967-4c4e-a35c-b763b2e3fbc2', 'Wayne Reynolds', 'https://media.wizards.com/2022/images/daily/92mx8wgmjgy.png', '101d9b0b539bb708316a05e767d87e04a9d42f938114d5aa26168d5a13edf6db', 'ff808dbf9417e39f5e3e346ee51f733e8e77e84dc990de2c9e6c437f8b1d129c', 'https://magic.wizards.com/en/news/announcements/secret-lair-april-superdrop-2022-04-06', '3c10b3d2c6d2a5c5cc787170658483326555be21cd11b64ae6ffea6f5ca9b358', 'official-gallery-card-image', 202965, 265, 370, 'image/png'),
+    '06379f71-2125-4d9b-b0d2-b7b80451076c': ('sld/462', 'Balthor the Defiled', 'dfd8e6c2-e425-41fa-af55-985271f771b3', '96f5a274-e063-461d-aa3c-4f6b6fe2ae71', 'Wayne Reynolds', 'https://media.wizards.com/2022/images/daily/g4aghw6s6md.png', '28033246aca33a4113bc65286c35d1b13d6930a748f4059defc33ff6c471c4e6', '57d57a280eae571879f147202f41f4b8d4cd69b241a12a0b3e38cf02ac47a0c2', 'https://magic.wizards.com/en/news/announcements/secret-lair-april-superdrop-2022-04-06', '3c10b3d2c6d2a5c5cc787170658483326555be21cd11b64ae6ffea6f5ca9b358', 'official-gallery-card-image', 208670, 265, 370, 'image/png'),
+    'a767f185-bf9c-450a-b699-9a20bb3686c6': ('sld/463', 'Torbran, Thane of Red Fell', '8c3495bf-02e7-4ad9-949d-92eb3d2b662a', '334217c7-1d52-4db5-9aa9-e8670fa222cf', 'Wayne Reynolds', 'https://media.wizards.com/2022/images/daily/kt2h95e3muy.png', 'a3ad3a144d7ad7843fcebdc55308cd8b87ff0a02b3f94ad6fb8f6b9704db6ed5', '983224d21e2e12dd917b62c6bacc29914730c48c500f0bc136abeef635ed1e9d', 'https://magic.wizards.com/en/news/announcements/secret-lair-april-superdrop-2022-04-06', '3c10b3d2c6d2a5c5cc787170658483326555be21cd11b64ae6ffea6f5ca9b358', 'official-gallery-card-image', 217495, 265, 370, 'image/png'),
+    'b27b8285-69f7-441e-91b0-7519f306b512': ('sld/464', 'Depala, Pilot Exemplar', 'cc913f28-18ef-485e-8d2b-ae0115523020', 'e60e0be5-9dfb-41e9-bbb9-e60a29213073', 'Wayne Reynolds', 'https://media.wizards.com/2022/images/daily/2gqeqpk23mr.png', '5c1669e67761c2e4a605f60927f43be7dbf073b94ac422f41cb7ffef64264dba', '2369a3bb327c77a13b9daf4e2fa1cc1a3feb26645b84ec2cc31e91c3ca6af06f', 'https://magic.wizards.com/en/news/announcements/secret-lair-april-superdrop-2022-04-06', '3c10b3d2c6d2a5c5cc787170658483326555be21cd11b64ae6ffea6f5ca9b358', 'official-gallery-card-image', 223048, 265, 370, 'image/png'),
+    '4eec0470-82bf-4a07-a7d9-e5d40a518041': ('sld/1160', 'Emrakul, the Promised End', '4e7a8817-1a66-45c3-ade9-eac79b40b89f', 'df917fba-8bc1-4109-b72f-45205495beb6', 'John Avon', 'https://media.wizards.com/2023/images/daily/SL2023_SpookyDrop_JohnAvon_Emrekul_Non_Foil_Card_795x1110.png', '03fa8ad84dcfcc7c9ced588ff7a448b1d5641c966c5e96e6b8f9ee915d0ae64c', '34fa4e0e1004eb901ae9384bcab108c2d5d7e0c12b4e7ab3716d14d85ae2eaf7', 'https://magic.wizards.com/en/news/announcements/prepare-for-fright-and-delight-with-secret-lairs-spookydrop', 'f8db2be0ac83053de9d164eb5560fb0569bab5391772e508739ddbd3e76585d4', 'official-gallery-card-image', 1017059, 795, 1110, 'image/png'),
+    'ae63d70a-9ecc-4912-aeb7-7d41c91b3b9d': ('sld/1163', 'Progenitus', '2d7e00b6-12f0-4b03-82a6-50e3d1b5395e', 'f2fb06c7-a14a-4289-999e-25a4dadc5b17', 'John Avon', 'https://media.wizards.com/2023/images/daily/SL2023_SpookyDrop_JohnAvon_Progenitus_Non_Foil_Card_795x1110.png', 'c50e584fbcc781763569659a25c14ff8f90aef2bf3b0cdc8319d3659815b27b1', 'eb6ec520c516a4252e14f56f5f5c2617ac94111b3df0056eba3bc600f9ca85c3', 'https://magic.wizards.com/en/news/announcements/prepare-for-fright-and-delight-with-secret-lairs-spookydrop', 'f8db2be0ac83053de9d164eb5560fb0569bab5391772e508739ddbd3e76585d4', 'official-gallery-card-image', 1100902, 795, 1110, 'image/png'),
+    'cf75f895-3481-4c21-a85f-c819613bccc3': ('sld/489', 'Akroma, Angel of Wrath', '107f204c-9fd3-490d-8887-be63d14fc6a4', '1ee4b342-54c1-41fe-9629-a8574a7d286e', 'Livia Prima', 'https://cdn-prod.scalefast.com/public/assets/user/10751401/sample/8d3c2549a79e04a4be72b0c6c2916ec3.png', '98c2efaa39a36964a18b084de7755e6353b44da007ccab77f041785394922716', '52a6b61af1cd0da6e75c2b17246447c55cdfb8c7bf91729d5038fbe65d1a4ee0', 'https://secretlair.wizards.com/us/en/product/762460/artist-series-livia-prima', '6c15087a7df827226d13b8a3814a6669f5096b9824aff9ed4cbba343eaa2f961', 'official-store-card-image', 1108623, 744, 1039, 'image/png'),
+    '39059423-c4f6-4371-b530-48cdc36e513f': ('sld/490', 'Mikaeus, the Unhallowed', '5d27c63e-d1ef-48af-b51d-01ebc6daeac9', '764e8ba8-418a-4990-b8cb-a639652d50b4', 'Livia Prima', 'https://cdn-prod.scalefast.com/public/assets/user/10751401/sample/4468a5a380dac3bcbc2e8f086d369fbd.png', 'c643087805e29e53add233828c773a1e19837e97985d9ff3ebf7e57ae0a552bd', '4e78528c58a64d651c651f90c46fe1659c4bda0a15834f5dae6712ab74d03c2d', 'https://secretlair.wizards.com/us/en/product/762460/artist-series-livia-prima', '6c15087a7df827226d13b8a3814a6669f5096b9824aff9ed4cbba343eaa2f961', 'official-store-card-image', 1209909, 744, 1039, 'image/png'),
+    'ba320b49-5f1a-4487-8d75-504c534cf522': ('sld/491', 'Glissa Sunseeker', 'bf4b9330-72df-426f-820c-77e37f7e9130', '7e144a66-274a-4ece-be08-570d3edc2603', 'Livia Prima', 'https://cdn-prod.scalefast.com/public/assets/user/10751401/sample/d090ca230a3052cdb01f3c436bb341f4.png', 'd75bd30c68f9fcbc89151e174a5f87c2d0d867e53e6673d13f27d7fd5959e273', '4f1416c608b4741fdcafbcd86b11f34d167381bbb707b105a54f2006826dc8a1', 'https://secretlair.wizards.com/us/en/product/762460/artist-series-livia-prima', '6c15087a7df827226d13b8a3814a6669f5096b9824aff9ed4cbba343eaa2f961', 'official-store-card-image', 1313958, 744, 1039, 'image/png'),
+    '0f860fcf-eda1-4a83-9be7-80b7c34fff94': ('sld/492', 'Olivia, Mobilized for War', '1f8d387e-e4bb-4e76-a173-f46f7b107b95', '94f7ce9a-8d49-4ef2-9af5-5528df179691', 'Livia Prima', 'https://cdn-prod.scalefast.com/public/assets/user/10751401/sample/dcd8d20505cbd9c25dcef3b2017e3a6e.png', 'fd8cddbcfd966cb91dfb22560da7a4204293381f58e2895dd551eea6218f8568', 'b04321cc8117cd5fac9db3c10ead71adcd7802975964222bff0883c17e8aa4bc', 'https://secretlair.wizards.com/us/en/product/762460/artist-series-livia-prima', '6c15087a7df827226d13b8a3814a6669f5096b9824aff9ed4cbba343eaa2f961', 'official-store-card-image', 1313519, 744, 1039, 'image/png'),
+}
+
+
+def exact_additional_product_evidence(review, printed):
+    pinned = EXACT_ADDITIONAL_PRODUCT_PRINTS.get(review.get("sourcePrintId"))
+    if not (pinned and tuple(review.get(k) for k in EXACT_ADDITIONAL_PRODUCT_FIELDS) == pinned
+            and review.get("publisherCollectorNumber") == printed.split("/", 1)[1]
+            and review.get("publisherArtist") == review.get("artist")
+            and review.get("approvalEvidenceUrl") == "https://company.wizards.com/en/legal/fancontentpolicy"
+            and type(review.get("publisherVisualNcc")) is float
+            and 0.97 <= review["publisherVisualNcc"] <= 1.0):
+        return False
+    if review["publisherEvidenceKind"] == "official-store-card-image":
+        # Store CDN is never general artwork authority; only the exact card-gallery
+        # URL, first-party product article hash and printed collector/artist above.
+        return bool(provenance(review["publisherEvidenceUrl"], "secretlair.wizards.com")
+                    and provenance(review["publisherAssetUrl"], "cdn-prod.scalefast.com")
+                    and re.fullmatch(r"/public/assets/user/10751401/sample/[a-f0-9]{32}\.png",
+                                     urllib.parse.urlsplit(review["publisherAssetUrl"]).path))
+    return bool(provenance(review["publisherEvidenceUrl"], "magic.wizards.com")
+                and review["publisherEvidenceKind"] == "official-gallery-card-image"
+                and exact_publisher_card_evidence(review, printed))
+
+
 def exact_original_product_evidence(review, printed):
     # No generic product or set prefix grants an approval. Even another exact
     # card from this article needs its own verified, explicitly reviewed identity.
+    if isinstance(printed, str) and "/" in printed and exact_additional_product_evidence(review, printed):
+        return True
     pinned = EXACT_ORIGINAL_PRODUCT_PRINTS.get(review.get("sourcePrintId"))
     return bool(pinned and tuple(review.get(k) for k in EXACT_ORIGINAL_PRODUCT_FIELDS) == pinned
                 and review.get("publisherEvidenceUrl") == EXACT_ORIGINAL_PRODUCT_ARTICLE
@@ -415,7 +455,7 @@ def registry_policy(registry):
         publisher_exact = bool(first_party and exact_publisher_card_evidence(review, printed) or archival or exact_product or product_gatherer)
         first_party = first_party or archival or exact_product or product_gatherer
         if review.get("publisherEvidenceKind") in {
-                "contentful-official-card-image", "official-gallery-card-image", "official-gatherer-card-image"}:
+                "contentful-official-card-image", "official-gallery-card-image", "official-gatherer-card-image", "official-store-card-image"}:
             require(publisher_exact, "Invalid exact publisher artwork evidence")
         mime = review.get("contentType")
         require(uid(printing) and uid(oracle) and uid(illustration)
@@ -429,7 +469,7 @@ def registry_policy(registry):
                 and isinstance(digest, str) and SHA256.fullmatch(digest)
                 and mime == ("image/webp" if url.endswith(".webp") else "image/jpeg")
                 and provenance(review.get("sourceRecordUrl"), "api.scryfall.com")
-                and (archival or product_gatherer or provenance(review.get("publisherEvidenceUrl"), "magic.wizards.com"))
+                and (archival or product_gatherer or exact_product or provenance(review.get("publisherEvidenceUrl"), "magic.wizards.com"))
                 and printing not in by_print and printing not in held_ids,
                 "Invalid approved commander artwork evidence")
         treatment = review.get("exactTreatment")
