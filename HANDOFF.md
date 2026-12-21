@@ -1,3 +1,8 @@
+## Commander immediate publication — work/commander-live-receipts
+
+- Update the reviewed candidate's consumer receipts to match the deployed installed reader (#796) and verified hosted reader. Same policy bytes, prior scheduled candidate and original official verification requirements. This protected merge requests immediate publication through #795.
+- Check the generated seal and producer run, both live surfaces and all five brackets. A merge alone does not establish policy acceptance.
+
 ## Installed Commander verification — work/commander-on-demand
 
 - Recognize the existing protected publisher on main after a reviewed manifest push, an explicit dispatch or a scheduled refresh. Keep exact run, time, seal, artifact, policy and running version checks. New shell for the reader, with matching integrity pins.
