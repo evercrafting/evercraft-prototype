@@ -1,3 +1,8 @@
+## Installed update verification — work/installed-update-live-playbook
+
+- #665 merged at b3f6396a. Production verification passed 262 origin/file checks in run 50711419740. On the same runtime at 573fb0bb the mobile proof passed on both origins in run 50710365977. Retained-client fixture coverage is separate from signed-in and physical device verification.
+- See docs/RELEASE-WORKFLOW.md for the installed browser procedure. Recheck authenticated continuity across the next runtime change. Do not infer migration of local-only data from a successful login.
+
 ## Release reliability — exact ordinary Pages verification (#665 candidate)
 
 - The existing production verifier must not certify a stale versioned shell asset just because a cache-busted probe succeeds. Reconcile the already-tested dual-origin/whole-diff byte verification, ordinary pinned shell URL readback and pipeline exit propagation against the current application without touching the runtime shell, authored product changes, storage or release-switch settings.
