@@ -28,8 +28,10 @@ case "$1" in
      printf '%s' fixture > "$2/prior-identities.json"
    fi
    [ "$NEXT_CANDIDATE" != 3 ];;
+  */commander-next-anchor.py) printf "%s" fixture > "$2/successor-anchor.json";;
   */commander-next-capture.py)
    printf '%s' fixture > "$2/next-observation.json"
+   printf '%s' fixture > "$2/exact-oracle-identities.json"
    [ "$NEXT_CANDIDATE" = 1 ];;
   */commander-dec14-capture.py)
    mkdir -p "$2"
@@ -127,6 +129,8 @@ class RulesSyncPublicationTests(unittest.TestCase):
             if next_candidate == 1 and event == "schedule" and commander == "valid" and not any((cr, fmt, status)):
                 self.assertTrue((staged / "candidate-receipt.json").exists(), run.stderr)
                 self.assertIn("independent exact consumer admission is still required", run.stdout)
+                self.assertEqual(git("ls-tree","--name-only",after,"commander-candidate"),"commander-candidate")
+                self.assertEqual(git("show",f"{after}:commander-candidate/candidate-receipt.json"),"fixture")
             else:
                 self.assertFalse(staged.exists(), run.stderr)
             if after and commander is None:

@@ -134,3 +134,48 @@ test('staging preserves the independent publisher boundary and rejects changed s
  const changed=structuredClone(obs);changed.pendingAnnouncements.push({...changed.pendingAnnouncements[0],url:'https://magic.wizards.com/en/news/announcements/new-commander-policy'});
  assert.throws(()=>stageNextCommanderCandidate({...params,currentObservation:pack(changed)}));
 });
+
+test('exact candidate compatibility transcript agrees across Pages and hosted; corrupt or stale evidence is rejected',async()=>{
+ const {checkCommanderCandidate}=await import('../commander-policy/v1/commander-candidate-compatibility-v1.mjs');
+ const pack=x=>Buffer.from(JSON.stringify(x)),h=b=>createHash('sha256').update(b).digest('hex');
+ const priorBytes=pack(prior),candidate=compile(evidence()),candidateBytes=pack(candidate),comprehensiveBytes=pack({sha256:cr});
+ const receipt={schemaVersion:1,kind:'candidate-not-admitted',baselineSha256:h(priorBytes),registrySha256:h(candidateBytes),comprehensiveSha256:h(comprehensiveBytes),versionId:candidate.versions.at(-1).id,stagedAt:now};
+ const params={priorBytes,candidateBytes,comprehensiveBytes,receiptBytes:pack(receipt),now};
+ const a=await checkCommanderCandidate({...params,surface:'pages'});
+ const b=await checkCommanderCandidate({...params,surface:'hosted'});
+ assert.equal(a.transcriptSha256,b.transcriptSha256);assert.ok(a.caseCount>100);
+ await assert.rejects(checkCommanderCandidate({...params,surface:'pages',receiptBytes:pack({...receipt,registrySha256:'0'.repeat(64)})}));
+ await assert.rejects(checkCommanderCandidate({...params,surface:'hosted',now:'2027-01-05T12:00:00.000Z'}));
+});
+
+test('inactive candidate reader authenticates exact protected run, immutable blobs and still-active predecessor',async()=>{
+ const {readStagedCommanderCandidate}=await import('../commander-policy/v1/commander-candidate-source-v1.mjs');
+ const p=Buffer.from(JSON.stringify(prior)),n=Buffer.from(JSON.stringify(compile(evidence()))),c=Buffer.from(JSON.stringify({sha256:cr})),anchor=Buffer.from('{}'),identities=Buffer.from('{}');
+ const h=b=>createHash('sha256').update(b).digest('hex'),blob=b=>createHash('sha1').update(Buffer.concat([Buffer.from('blob '+b.length+'\0'),b])).digest('hex');
+ const seal=Buffer.from(JSON.stringify({status:{commander:{artifactSha256:h(p)},comprehensive:{artifactSha256:h(c)}}}));
+ const rev='1'.repeat(40),parent='2'.repeat(40),tree='3'.repeat(40),producer='4'.repeat(40),candidateTree='5'.repeat(40),repo='evercrafting/evercraft-prototype';
+ const receipt=Buffer.from(JSON.stringify({schemaVersion:1,kind:'candidate-not-admitted',predecessor:parent,producerRevision:producer,producerRunId:'123',stagedAt:now,baselineSha256:h(p),previousSealSha256:h(seal),registrySha256:h(n),comprehensiveSha256:h(c),successorAnchorSha256:h(anchor),identitiesSha256:h(identities)}));
+ const fileMap={'commander/registry.json':p,'commander/comprehensive.json':c,'commander/seal.json':seal,
+ 'commander-candidate/candidate-receipt.json':receipt,'commander-candidate/registry.json':n,'commander-candidate/comprehensive.json':c,'commander-candidate/successor-anchor.json':anchor,'commander-candidate/exact-oracle-identities.json':identities};
+ const treeRows=[{path:'commander-candidate',type:'tree',mode:'040000',sha:candidateTree},...Object.entries(fileMap).map(([path,b])=>({path,type:'blob',mode:'100644',sha:blob(b)}))];
+ const run={id:123,repository:{full_name:repo},head_repository:{full_name:repo},path:'.github/workflows/rules-sync.yml',head_branch:'main',event:'schedule',status:'completed',conclusion:'success',head_sha:producer,run_started_at:'2027-01-03T11:59:00Z',updated_at:'2027-01-03T12:00:02Z'};
+ const origin={sha:rev,parents:[{sha:parent}],commit:{committer:{date:'2027-01-03T12:00:01Z'}}};
+ let fault='';
+ const fetcher=async url=>{
+  const u=new URL(url);
+  if(u.hostname==='raw.githubusercontent.com'){const path=u.pathname.split('/').slice(4).join('/');return new Response(fault==='corrupt'&&path==='commander-candidate/registry.json'?'{}':fileMap[path]);}
+  const path=u.pathname;
+  const value=path.endsWith('/git/ref/heads/rules-data')?{ref:'refs/heads/rules-data',object:{sha:rev,type:'commit'}}:
+   path.endsWith('/git/commits/'+rev)?{sha:rev,tree:{sha:tree}}:
+   path.endsWith('/git/trees/'+tree)?{truncated:false,tree:treeRows}:
+   path.endsWith('/commits')?[origin]:
+   path.endsWith('/actions/runs/123')?{...run,conclusion:fault==='run'?'failure':'success'}:null;
+  assert.ok(value,url);return Response.json(value);
+ };
+ // raw URL /owner/repo/revision/path has three leading components.
+ const fixed=async url=>{const u=new URL(url);if(u.hostname==='raw.githubusercontent.com'){const path=u.pathname.split('/').slice(4).join('/');assert.ok(fileMap[path],path);return new Response(fault==='corrupt'&&path==='commander-candidate/registry.json'?'{}':fileMap[path]);}return fetcher(url)};
+ const params={fetcher:fixed,now:'2027-01-03T12:01:00.000Z'};
+ const result=await readStagedCommanderCandidate(params);assert.equal(result.originRevision,rev);assert.equal(h(result.candidateBytes),h(n));
+ fault='run';await assert.rejects(readStagedCommanderCandidate(params),/protected schedule/);
+ fault='corrupt';await assert.rejects(readStagedCommanderCandidate(params),/Git blob mismatch/);
+});

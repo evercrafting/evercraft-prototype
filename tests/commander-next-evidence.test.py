@@ -174,4 +174,26 @@ class ProtectedSeedTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,'ref changed'):
                     seed.protected_prior(d,'a'*40,gh=lambda _:b'{"object":{"sha":"moved"}}')
             self.assertFalse((d/'prior-anchor.json').exists())
+class SuccessorAnchorTests(unittest.TestCase):
+    def test_anchor_requires_exact_successor_roles_and_bracket_caps(self):
+        import hashlib
+        spec=importlib.util.spec_from_file_location('anchor',root/'scripts/commander-policy/commander-next-anchor.py')
+        a=importlib.util.module_from_spec(spec);spec.loader.exec_module(a)
+        f=fixture();f['current_receipt']['sources']['rulesIndex']={'sha256':'b'*64}
+        o=e.reconcile_candidate(**f)
+        brackets=[]
+        for b in o['brackets']:
+            restrictions=[]
+            if b['totalCap'] is not None:restrictions.append({'constraint':{'kind':'cap','factId':'game-changer-count','count':b['totalCap']}})
+            if b['fastManaCap'] is not None and b['totalCap']!=0:restrictions.append({'constraint':{'kind':'cap','factId':'permanent-fast-mana-count','count':b['fastManaCap']}})
+            restrictions.extend({'constraint':{'kind':'prohibited','factId':x}} for x in b['prohibited'])
+            brackets.append({'id':b['id'],'label':b['label'],'restrictions':restrictions})
+        candidate={'versions':[{'cardRestrictions':o['namedRestrictions'],'gameChangerCategories':o['categories'],'brackets':brackets}]}
+        b=json.dumps(candidate).encode()
+        x=a.derive_anchor(b,f['current_receipt'],f['current_format'],f['current_restricted'],f['identities'])
+        self.assertEqual(x['registrySha256'],hashlib.sha256(b).hexdigest())
+        self.assertEqual(x['brackets'][2]['totalCap'],4)
+        brackets[2]['restrictions'][0]['constraint']['count']=9
+        with self.assertRaisesRegex(ValueError,'bracket semantics'):
+            a.derive_anchor(json.dumps(candidate).encode(),f['current_receipt'],f['current_format'],f['current_restricted'],f['identities'])
 if __name__=='__main__':unittest.main()

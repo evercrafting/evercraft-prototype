@@ -256,6 +256,7 @@ jobs:
           # Stage a new deterministic candidate separately from the active
           # generated tree. Never use the candidate as its own admission.
           next_staged=0
+          next_tree=""
           if [ "$GITHUB_EVENT_NAME" = schedule ] && [ -n "$previous" ] &&
              [ -n "$commander_tree" ] && [ "$observation_verified" -eq 1 ] && [ "$cr_verified" -eq 1 ]; then
             next_candidate="$RUNNER_TEMP/commander-next-candidate"
@@ -271,7 +272,13 @@ jobs:
               if [ -f "$next_candidate/prior-identities.json" ]; then
                 if timeout 80s python3 scripts/commander-policy/commander-next-capture.py "$next_candidate" "$next_candidate/prior-identities.json" &&
                    [ -f "$next_candidate/next-observation.json" ] &&
-                   node scripts/commander-policy/commander-next-stage.mjs "$next_candidate" "$previous"; then
+                   node scripts/commander-policy/commander-next-stage.mjs "$next_candidate" "$previous" &&
+                   python3 scripts/commander-policy/commander-next-anchor.py "$next_candidate"; then
+                  next_tree="$(
+                    for name in candidate-receipt.json registry.json comprehensive.json successor-anchor.json exact-oracle-identities.json; do
+                      printf '100644 blob %s\t%s\n' "$(git hash-object -w "$next_candidate/$name")" "$name"
+                    done | git mktree
+                  )"
                   next_staged=1
                   echo '::notice::Future policy candidate captured and compiled; independent exact consumer admission is still required.'
                 else
@@ -330,6 +337,9 @@ jobs:
               if [ -n "$commander_tree" ]; then
                 printf '040000 tree %s\tcommander\n' "$commander_tree"
               fi
+              if [ -n "$next_tree" ]; then
+                printf '040000 tree %s\tcommander-candidate\n' "$next_tree"
+              fi
             } | git mktree
           )"
           git config user.name 'evercraft-rules-sync[bot]'
@@ -337,6 +347,10 @@ jobs:
           commit="$(git commit-tree "$tree" "${parents[@]}" -m 'Refresh official Magic rules')"
           if [ -n "$commander_tree" ]; then
             [ "$(git rev-parse "$commit:commander")" = "$commander_tree" ]
+          fi
+          if [ -n "$next_tree" ]; then
+            [ "$(git rev-parse "$commit:commander-candidate")" = "$next_tree" ]
+            [ "$(git rev-parse "$commit:commander")" = "$prior_commander_tree" ]
           fi
           git push origin "$commit:$ref"
           # Ref readback binds the exact commit, including the preserved tree.
