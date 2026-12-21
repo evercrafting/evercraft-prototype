@@ -2,7 +2,7 @@
 // The report contains fixed event codes and counts only. It never stores payloads.
 const diagnosticCounts=new Map();
 let lastInstalledDockGeometry=null;
-const appBuild=document.currentScript?.src?new URL(document.currentScript.src).searchParams.get("v"):null;
+const appBuild=document.currentScript?.dataset.evercraftAppPin||(document.currentScript?.src?new URL(document.currentScript.src).searchParams.get("v"):null);
 // The shared policy runtime is loaded once per exact shell. Local card
 // caches and old analysis results are never publication credentials.
 let commanderRuntimeModule=null,commanderRuntimeState=null,commanderRuntimeLoading=null,commanderRuntimeNext=0;
