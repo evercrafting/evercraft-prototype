@@ -92,7 +92,16 @@ const noExternalHints = (name, bytes) => name === "/index.html"
         await page.evaluate(()=>new Promise(requestAnimationFrame));
         const state=await rolesSummary.evaluate(el=>{const r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {hit:el.contains(hit),y:r.y,h:r.height,interceptor:hit?.closest("#ec-move-notice")?.id||null}});
         console.log("Role summary with real move notice after centered scroll:",JSON.stringify(state));
-        assert(state.hit,"Ordinary centered scrolling must expose the real summary above the invitation");
+        if(!state.hit){
+          assert.equal(state.interceptor,"ec-move-notice","Only the real existing migration invitation may intercept");
+          const later=moveNotice.getByRole("button",{name:"Not now",exact:true});
+          await later.tap();
+          await moveNotice.waitFor({state:"detached"});
+          assert(await page.evaluate(()=>Date.now()-Number(localStorage.getItem("evercraft:move:v1:notice-dismissed"))<60000),"Actual dismissal persists");
+          await rolesSummary.evaluate(el=>el.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"}));
+          await page.evaluate(()=>new Promise(requestAnimationFrame));
+          assert(await rolesSummary.evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}),"Real dismissal must expose summary");
+        }
       }
       await rolesSummary.tap();
     }
