@@ -223,6 +223,24 @@
     }
     return events;
   }
+  // Only extend a previously verified explicit scenario when the next
+  // question explicitly supplies exactly one additional response. Never
+  // treat a new scan, a request to predict the future, or a resolved spell
+  // as evidence of an additional cast.
+  function extendDescribedSpellQuestion(prior,reply,contextNames=[]){
+    const previous=describedSpellEvents(prior,contextNames);
+    if(!previous||previous.length>=5)return null;
+    let base=String(prior).trim().replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/\s+/g," ");
+    if(queryPrefix.test(base))base=base.replace(queryPrefix,"").replace(/[?.!]+$/,"");
+    else if(querySuffix.test(base))base=base.replace(querySuffix,"").replace(/^if\s+/i,"");
+    else return null;
+    let clause=String(reply||"").trim().replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/\s+/g," ");
+    if(!/^(?:then |what if |in response[, ]|i respond(?:s)? with |my opponent responds? with |they respond(?:s)? with )/i.test(clause))return null;
+    clause=clause.replace(/^(?:then |what if )/i,"").replace(querySuffix,"").replace(/[?.!]+$/,"");
+    const combined=base+". "+clause+". What happens next?";
+    const events=describedSpellEvents(combined,contextNames);
+    return events?.length===previous.length+1&&previous.every((event,i)=>event.name===events[i].name&&event.target===events[i].target)?combined:null;
+  }
   function describedSpellNames(question,contextNames=[]){
     return describedSpellEvents(question,contextNames)?.map(event=>event.name)||null;
   }
@@ -248,21 +266,22 @@
       text==="Counter target creature spell."&&/\bCreature\b/i.test(types(target))||
       text==="Counter target instant spell."&&/\bInstant\b/i.test(types(target))||
       text==="Counter target instant or sorcery spell."&&/\b(?:Instant|Sorcery)\b/i.test(types(target)));
-    const counter=canTarget?{spell:top.n,target:target.n,oracle:text}:null;
+    const cannotCounter=card=>String(card?.ot||"").replace(/[’‘]/g,"'").split(/\r?\n/).some(line=>line.trim()==="This spell can't be countered.");
+    const counter=canTarget?{spell:top.n,target:target.n,oracle:text,...(cannotCounter(target)?{uncounterable:true}:{})}:null;
     if(counter)citations.push("608.2b","701.6a","101.2");
-    const chain=conditionalCounterChain(events,cards,normalize,types);
+    const chain=conditionalCounterChain(events,cards,normalize,types,cannotCounter);
     if(chain)citations.push("608.2b","701.6a","101.2");
     return {topFirst:cards.slice().reverse(),citations:[...new Set(citations)],counter,...(chain?{chain}:{})};
   }
   // Model only reviewed unconditional counter instructions against explicit
   // unique spell targets. Stop at the next unmodeled resolution; never infer
   // spell effects, extra triggers, responses, cost payments, or target changes.
-  function conditionalCounterChain(events,cards,normalize,types){
+  function conditionalCounterChain(events,cards,normalize,types,cannotCounter){
     if(cards.length<3||new Set(cards.map(card=>normalize(card.n))).size!==cards.length||
-       cards.some(card=>typeof card.ot!=="string"||!card.ot.trim()))return null;
+       cards.some(card=>typeof card.ot!=="string"||!card.ot.trim()&&!card.oracleTextVerified))return null;
     const remaining=cards.map((card,index)=>({card,event:events[index],index}));
     const removed=new Set(),steps=[];
-    let counters=0;
+    let modeled=0;
     const matchType=(kind,card)=>!kind||
       kind==="noncreature"&&!/\bCreature\b/i.test(types(card))||
       kind==="creature"&&/\bCreature\b/i.test(types(card))||
@@ -273,22 +292,26 @@
       if(removed.has(index))continue;
       const instruction=card.ot.trim().match(/^Counter target (?:(noncreature|creature|instant|instant or sorcery) )?spell\.$/);
       if(!instruction||!event.target){
-        if(!counters)return null;
+        if(!modeled)return null;
         steps.push({kind:"check",spell:card.n});
         break;
       }
       const targets=cards.map((item,i)=>({item,i})).filter(({item,i})=>i<index&&normalize(item.n)===normalize(event.target));
       if(targets.length!==1)return null;
       const {item:target,i:targetIndex}=targets[0];
-      if(!matchType(instruction[1],target)||/can[’']t be countered|cannot be countered/i.test(target.ot))return null;
+      if(!matchType(instruction[1],target))return null;
       if(removed.has(targetIndex)){
-        steps.push({kind:"illegal",spell:card.n,target:target.n,oracle:card.ot});
+        steps.push({kind:"illegal",spell:card.n,target:target.n,oracle:card.ot});modeled++;
+      }else if(cannotCounter(target)){
+        steps.push({kind:"resists",spell:card.n,target:target.n,oracle:card.ot});modeled++;
       }else{
-        removed.add(targetIndex);counters++;
+        // Other wording can be conditional; do not guess its outcome.
+        if(/can[’']t be countered|cannot be countered/i.test(target.ot))return null;
+        removed.add(targetIndex);modeled++;
         steps.push({kind:"counter",spell:card.n,target:target.n,oracle:card.ot});
       }
     }
-    return counters&&steps.length>1?steps:null;
+    return modeled&&steps.length>1?steps:null;
   }
 
   // Direct answers for explicitly stated common rules questions. Unlike a
@@ -788,7 +811,7 @@
     if(/^(?:what (?:does|do) (?:this|that|these|the scanned) (?:card|cards) do|explain (?:this|that|these|the scanned) (?:card|cards)|what are (?:these|the scanned) cards)$/.test(q))return true;
     return cards.length===1&&namedCardOverview(question,cards[0]);
   }
-  const resolvers = {namedCardOverview,automaticPairs,automaticPair,clarifyQuestion,reviewedCardSubjects,reviewedCardQuestion,cardOverviewIntent,describedSpellEvents,describedSpellNames,describedSpellOrder,directRulesQuestion,guidesFor,targetState,passPriority,triggerOrder, gandalfTriggers, triggerGroups, targetCheck, interveningIf, activatedMana, supports};
+  const resolvers = {namedCardOverview,automaticPairs,automaticPair,clarifyQuestion,reviewedCardSubjects,reviewedCardQuestion,cardOverviewIntent,extendDescribedSpellQuestion,describedSpellEvents,describedSpellNames,describedSpellOrder,directRulesQuestion,guidesFor,targetState,passPriority,triggerOrder, gandalfTriggers, triggerGroups, targetCheck, interveningIf, activatedMana, supports};
   if (typeof module === "object" && module.exports) module.exports = resolvers;
   else root.EvercraftRulesInteractions = resolvers;
 })(globalThis);
