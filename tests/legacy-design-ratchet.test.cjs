@@ -67,3 +67,9 @@ test("the address migration invitation consumes the shared tonal materials witho
  assert.doesNotMatch(source,/#2a2f35|#d9473b|#181b1f/);
  assert.match(style,/#ec-move-notice :is\(a,button\):focus-visible\{outline:2px solid var\(--chrome-accent\);outline-offset:-2px\}/);
 });
+
+
+test("narrow Library toolbar reserves native search decoration space without replacing the shared controls",()=>{
+ const css=require("node:fs").readFileSync(path.join(root,"styles.css"),"utf8");
+ assert.match(css,/@media\(max-width:340px\)\{\s*\.decks-screen \.deck-masthead \.libtools>\.sortsel\{padding-inline:6px\}\s*\.decks-screen \.deck-masthead \.libtools>\.library-search\{padding-inline:10px\}\s*\}/);
+});

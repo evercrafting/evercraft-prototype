@@ -3740,6 +3740,11 @@ input[type=search]::-webkit-search-decoration{display:none}
   flex:1 1 0;min-width:0;height:44px;margin:0;
 }
 .decks-screen .deck-masthead .libtools>.sortsel{flex:0 0 auto}
+/* Reserve native search decoration space on the narrowest Library toolbar. */
+@media(max-width:340px){
+  .decks-screen .deck-masthead .libtools>.sortsel{padding-inline:6px}
+  .decks-screen .deck-masthead .libtools>.library-search{padding-inline:10px}
+}
 /* One browse destination; preserve the shared search paint and header art. */
 .directory-discovery-modes{display:flex;gap:5px;margin:0 0 9px}
 .directory-discovery-modes a{flex:1;min-height:44px;display:grid;place-items:center}
