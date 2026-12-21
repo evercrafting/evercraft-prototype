@@ -806,12 +806,44 @@
     const q=normalize(question),name=normalize(card?.n);
     return !!name&&[name,"what does "+name+" do","how does "+name+" work","explain "+name].includes(q);
   }
+  // A bare typed list is an overview request, not evidence of a play.
+  // Only accept a unique complete partition into 2–5 distinct catalog
+  // identities. The resolver is supplied by the exact-title catalog.
+  // A title containing "and" may itself occupy several list segments.
+  function typedCardList(question,resolveTitle){
+    const input=String(question||"").trim().replace(/[?.!]+$/,"");
+    if(!input||input.length>400||typeof resolveTitle!=="function"||resolveTitle(input))return null;
+    const body=input.replace(/^(?:I have\s+|Cards:\s*)/i,"");
+    if(resolveTitle(body))return null;
+    const parts=body.split(/(\s+(?:and|\+)\s+)/i);
+    if(parts.length<3||parts.length>19)return null;
+    const matches=[],memo=new Map();
+    const exact=(left,right)=>{
+      const key=left+":"+right;
+      if(!memo.has(key))memo.set(key,resolveTitle(parts.slice(left,right+1).join("").trim())||null);
+      return memo.get(key);
+    };
+    function visit(left,names){
+      if(matches.length>1)return;
+      if(left===parts.length){
+        if(names.length>=2&&names.length<=5&&new Set(names).size===names.length)matches.push(names);
+        return;
+      }
+      if(names.length>=5)return;
+      for(let right=left;right<parts.length;right+=2){
+        const name=exact(left,right);
+        if(name)visit(Math.min(right+2,parts.length),[...names,name]);
+      }
+    }
+    visit(0,[]);
+    return matches.length===1?matches[0]:null;
+  }
   function cardOverviewIntent(question,cards=[]){
     const q=String(question||"").trim().toLowerCase().replace(/[?.!]+$/,"");
     if(/^(?:what (?:does|do) (?:this|that|these|the scanned) (?:card|cards) do|explain (?:this|that|these|the scanned) (?:card|cards)|what are (?:these|the scanned) cards)$/.test(q))return true;
     return cards.length===1&&namedCardOverview(question,cards[0]);
   }
-  const resolvers = {namedCardOverview,automaticPairs,automaticPair,clarifyQuestion,reviewedCardSubjects,reviewedCardQuestion,cardOverviewIntent,extendDescribedSpellQuestion,describedSpellEvents,describedSpellNames,describedSpellOrder,directRulesQuestion,guidesFor,targetState,passPriority,triggerOrder, gandalfTriggers, triggerGroups, targetCheck, interveningIf, activatedMana, supports};
+  const resolvers = {namedCardOverview,automaticPairs,automaticPair,clarifyQuestion,reviewedCardSubjects,reviewedCardQuestion,cardOverviewIntent,typedCardList,extendDescribedSpellQuestion,describedSpellEvents,describedSpellNames,describedSpellOrder,directRulesQuestion,guidesFor,targetState,passPriority,triggerOrder, gandalfTriggers, triggerGroups, targetCheck, interveningIf, activatedMana, supports};
   if (typeof module === "object" && module.exports) module.exports = resolvers;
   else root.EvercraftRulesInteractions = resolvers;
 })(globalThis);
