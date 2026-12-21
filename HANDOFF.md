@@ -1,3 +1,7 @@
+## Shared visual consistency — Decklist quick-add source consolidation (draft)
+
+- Actual baseline and tonal comparison 50698834297 4/4 PASS at 320/390/920, both engines: current UI already uses correct graphite with transparent rules. Panel pixels unchanged outside WebKit 320 thumbnail load timing; exact original add/search/preview/draft/no persisted changes plus geometry and disabled safeguards PASS. This candidate retires superseded source declarations instead of changing the approved appearance. Retain exact scrolling, art geometry, focus, search mode, semantic states and quick-add workflow; strengthened existing actual browser test and standards. Exact 50699423774 and reconciled 50700345846 all four PASS; further reconcile current concurrent Commander artwork release 0fd30f26b344a372f1d8bc92ff646d37bad3adda preserving all concurrent bytes other than coherent shell pins; fresh exact and protected live proof pending.
+
 ## Shared visual consistency — import review, public invitation and guest entry (candidate)
 
 - Actual before/after 50690115794 and 50690612718 PASS, then exact eight browser jobs 50695123696 and 50695501919 PASS. Reconciled on current production main 274dc5f335afd129d6855ef136b8cf8dc5b85b0c, preserving Forge, Commander first policy admission, artwork and approved gateway, identical scoped CSS; refreshed coherent shell pins. Import review utility/disclosures, manual invite, Overview role rows and guest fallback use shared graphite material without changing semantics, provider branding, card art, geometry, account or deck state. Fresh exact QA, protected gate and ordinary-origin live verification pending.
@@ -3555,3 +3559,15 @@ Protected run 50698795199 exact head 11b252d601c96ec669129b4d309133ae99819a8f AP
 Full reconciled local verification: 424 Node/MJS tests passed (2 existing skips), 97 Python passed including additional exact source pin, malformed CDN/source/collector/illustration rollback guards; 16,000-asset stress and shell integrity PASS.
 
 Main advanced once more to 7b00a0a95564a9e7925a68aaff69057737e41f00; preserved new Forge app and rules changes, regenerated exact shell markers and reran full tests.
+
+## Forge follow-up candidate: type card combinations directly
+
+The ordinary single-box Forge route now accepts a complete, uniquely catalog-resolvable card list (e.g. “I have Adeline and Anointed Procession” or “Sol Ring + Counterspell + Negate”). A complete printed title wins over splitting it on “and”; ambiguous/incomplete partitions do not produce a ruling. The list is checked against current exact Oracle text, and only independently reviewed conditional interactions are displayed. No order or game state is inferred. Unmodeled combinations show card text and invite one specific play description. Previous automatically attached cards cannot change the requested list; deliberately scanned cards remain attached for a later question. No new manual controls, persistence, service, or workflow changes. Existing guided/legacy records remain untouched.
+
+Local 63 focused logic/shell/integrity/security checks PASS; exact dual-engine browser proof and protected release pending.
+
+Reconciled protected #780 art and #782 quick-add tonal source main f167c6bbe78c5e348445156bd905656a0636a4c9. Shared styles and decklist test exact; only owned app/rules/tests and regenerated shell pins differ. Owner performs physical-device testing after engineering digital and ordinary live verification.
+
+## Commander Discovery standalone Explore destination — reconciliation checkpoint
+
+PR #772: resumed the existing standalone Commander Discovery/Card Directory branch. Reconciled exact current main `c6ca643d121fc60e1aab7e351eac0c89922db88a`: Forge typed-card interaction and Decklist quick-add source changes preserved; both directions of the independent app/style/HANDOFF patch replay produced identical merged content. Kept all non-overlapping main and lane files. Local discovery contracts 5/5, application/worker syntax and exact changed shell integrity pins PASS. Fresh protected Chromium/WebKit, full exact gate and normal-client live readback remain required. Separate real community publication uses explicit consent and an admitted authenticated account service; never simulate public availability or expose private decks.

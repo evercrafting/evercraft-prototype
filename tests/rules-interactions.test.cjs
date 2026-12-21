@@ -541,3 +541,19 @@ test("explicit same-box follow-up extends only the last verified described scena
  for(const reply of ["What happens next?","What if I cast Negate?","Then it resolves and I cast Negate.","Then I respond with Negate. They respond with Dispel.","What if Sol Ring is destroyed?"])assert.equal(extendDescribedSpellQuestion(base,reply),null,reply);
  assert.equal(extendDescribedSpellQuestion("What does Sol Ring do?","Then I respond with Negate."),null);
 });
+
+test("typed card lists require a unique complete catalog partition and imply no play",()=>{
+ const {typedCardList}=require("../rules-interactions");
+ const catalog=new Map(["Sol Ring","Counterspell","Negate","Sword of Fire and Ice","Anointed Procession","Adeline, Resplendent Cathar","Fire","Ice","Fire and Ice","Lightning Bolt"].map(n=>[n.toLowerCase(),n]));
+ catalog.set("adeline","Adeline, Resplendent Cathar");
+ const resolve=n=>catalog.get(n.toLowerCase());
+ assert.deepEqual(typedCardList("I have Adeline and Anointed Procession",resolve),["Adeline, Resplendent Cathar","Anointed Procession"]);
+ assert.deepEqual(typedCardList("Sol Ring + Counterspell + Negate",resolve),["Sol Ring","Counterspell","Negate"]);
+ assert.deepEqual(typedCardList("Sword of Fire and Ice and Sol Ring",resolve),["Sword of Fire and Ice","Sol Ring"]);
+ assert.equal(typedCardList("Sword of Fire and Ice",resolve),null);
+ assert.equal(typedCardList("Fire and Ice and Sol Ring",resolve),null);
+ assert.equal(typedCardList("Sol Ring and something unknown",resolve),null);
+ assert.equal(typedCardList("Sol Ring and Sol Ring",resolve),null);
+ assert.equal(typedCardList("I cast Sol Ring and Negate in response",resolve),null);
+ assert.equal(typedCardList("Sol Ring and Counterspell and Negate and Adeline and Anointed Procession and Lightning Bolt",resolve),null);
+});
