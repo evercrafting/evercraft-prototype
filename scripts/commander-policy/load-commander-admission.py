@@ -180,6 +180,75 @@ def latest_verified_pages(live, registry_sha, comprehensive_sha, receipt_sha):
     need(shell(web("https://joinevercraft.com/",512*1024))==shell(exact),"Pages deployment changed during compatibility verification")
     return receipt
 
+EVIDENCE_ISSUE=808
+EVIDENCE_OWNER_ID=363277990
+EVIDENCE_PREFIX="evercraft-hosted-evidence-v1\n"
+HOSTED_VERSION_URL="https://evercraft.evercraft-app.workers.dev/api/version"
+
+def verified_hosted_evidence(version, registry_sha, comprehensive_sha, receipt_sha, now=None):
+    """Accept only an immutable owner-authenticated sanitized receipt from the
+    locked evidence issue. The private producer retains its own release-log and
+    Actions token. Neither the receipt nor comment can change policy bytes.
+    """
+    now=now or datetime.now(timezone.utc)
+    def timestamp(value):
+        if not isinstance(value,str):raise ValueError("Missing evidence timestamp")
+        t=datetime.fromisoformat(value.replace("Z","+00:00"))
+        need(t.tzinfo is not None,"Invalid evidence timestamp")
+        return t.astimezone(timezone.utc)
+    issue=json.loads(gh("issues/"+str(EVIDENCE_ISSUE)))
+    need(issue.get("id")==7168108417 and issue.get("number")==EVIDENCE_ISSUE
+         and issue.get("locked") is True and issue.get("state")=="closed"
+         and issue.get("user",{}).get("id")==EVIDENCE_OWNER_ID,
+         "Hosted evidence channel is not the locked owner channel")
+    # The channel is locked and only one receipt is emitted per verified release.
+    # Fetch just the latest page, preserving receipts for long-lived builds.
+    count=issue.get("comments")
+    need(type(count) is int and 0<count<=100000,"Hosted evidence channel has no usable receipts")
+    page=(count-1)//100+1
+    comments=json.loads(gh("issues/"+str(EVIDENCE_ISSUE)+"/comments?per_page=100&page="+str(page)))
+    need(isinstance(comments,list) and len(comments)==count-(page-1)*100,
+         "Hosted evidence channel response incomplete")
+    expected={"registrySha256":registry_sha,"comprehensiveSha256":comprehensive_sha,"candidateReceiptSha256":receipt_sha}
+    need(version.get("commanderCompatibility")==expected and GIT.fullmatch(version.get("commit","")),
+         "Hosted live candidate inputs differ")
+    receipts=[]
+    for row in comments:
+        if row.get("user",{}).get("id")!=EVIDENCE_OWNER_ID or row.get("user",{}).get("login")!="evercrafting":
+            continue
+        body=row.get("body","")
+        if not isinstance(body,str) or not body.startswith(EVIDENCE_PREFIX):continue
+        need(len(body)<=4096 and row.get("author_association")=="OWNER"
+             and row.get("created_at")==row.get("updated_at")
+             and re.fullmatch(r"https://github\.com/"+re.escape(REPO)+r"/issues/808#issuecomment-\d+",row.get("html_url","")),
+             "Hosted evidence comment is not an immutable owner receipt")
+        envelope=json.loads(body[len(EVIDENCE_PREFIX):])
+        need(set(envelope)=={"schemaVersion","kind","candidateReceiptSha256","hostedBuiltAt","receipt"}
+             and envelope["schemaVersion"]==1 and envelope["kind"]=="hosted-compatibility-evidence",
+             "Unrecognized hosted evidence envelope")
+        proof=envelope["receipt"]
+        need(isinstance(proof,dict) and set(proof)=={"revision","releaseRecordSha256","compatibilityRunId","releaseRunId","outcome",
+             "compatiblePolicySha256","comprehensiveArtifactSha256","verifiedAt"}
+             and GIT.fullmatch(proof.get("revision","")) and SHA.fullmatch(proof.get("releaseRecordSha256",""))
+             and re.fullmatch(r"\d+",proof.get("compatibilityRunId","")) and proof["releaseRunId"]==proof["compatibilityRunId"]
+             and proof["outcome"]=="verified" and SHA.fullmatch(envelope.get("candidateReceiptSha256",""))
+             and SHA.fullmatch(proof.get("compatiblePolicySha256","")) and SHA.fullmatch(proof.get("comprehensiveArtifactSha256","")),
+             "Invalid hosted evidence fields")
+        created=timestamp(row["created_at"])
+        verified=timestamp(proof["verifiedAt"])
+        built=timestamp(envelope["hostedBuiltAt"])
+        need(built<=verified<=created<=now,"Invalid hosted evidence clock")
+        if (proof["revision"]==version["commit"] and envelope["hostedBuiltAt"]==version.get("builtAt")
+                and proof["compatiblePolicySha256"]==registry_sha and proof["comprehensiveArtifactSha256"]==comprehensive_sha
+                and envelope["candidateReceiptSha256"]==receipt_sha):
+            receipts.append((created,proof))
+    need(json.loads(gh("issues/"+str(EVIDENCE_ISSUE))).get("comments")==count,
+         "Hosted evidence channel changed during verification")
+    need(receipts,"No authenticated evidence for the exact running hosted revision")
+    receipts.sort(key=lambda pair:pair[0],reverse=True)
+    need(all(p==receipts[0][1] for _,p in receipts),"Conflicting hosted compatibility receipts")
+    return receipts[0][1]
+
 def verify_live_consumers(consumers, registry_sha, comprehensive_sha, receipt_sha=None):
     need(SHA.fullmatch(registry_sha) and SHA.fullmatch(comprehensive_sha), "Invalid candidate compatibility digests")
     pages,hosted=consumers["pages"],consumers["hosted"]
@@ -196,10 +265,13 @@ def verify_live_consumers(consumers, registry_sha, comprehensive_sha, receipt_sh
     # deployed build separately; never grant this workflow mirror credentials.
     need(SHA.fullmatch(hosted["releaseRecordSha256"]) and re.fullmatch(r"\d+",hosted["compatibilityRunId"]),"Missing exact hosted release receipt")
     version=json.loads(web("https://evercraft.evercraft-app.workers.dev/api/version",64*1024))
-    need(version.get("commit")==hosted["revision"],"Hosted deployed consumer differs from approved receipt")
     need(version.get("commanderCompatibility")=={"registrySha256":registry_sha,
         "comprehensiveSha256":comprehensive_sha,"candidateReceiptSha256":receipt_sha},
         "Hosted executing build did not embed the exact protected compatibility inputs")
+    if version.get("commit")!=hosted["revision"]:
+        hosted=verified_hosted_evidence(version,registry_sha,comprehensive_sha,receipt_sha)
+        need(json.loads(web(HOSTED_VERSION_URL,64*1024))==version,
+             "Hosted deployment changed during evidence verification")
     return {"pages":pages,"hosted":hosted}
 
 def load(manifest_path,metadata,archive):
