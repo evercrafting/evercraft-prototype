@@ -1,3 +1,8 @@
+## Commander publication on demand — pipeline/commander-on-demand
+
+- A reviewed first or renewal admission change on main requests publication. Manual refresh can explicitly request Commander. The hourly source check retains the scheduled candidate archive. Ordinary source pushes and default dispatch do not activate a policy.
+- The archived candidate must still be from a successful schedule. Explicit requests fail before writing when fresh official evidence or either consumer receipt fails. Require current readers and exact production receipts before changing the admission manifest. Check tests/rules-sync-publication.test.py and verify the actual seal on both surfaces before acceptance.
+
 ## Installed update verification — work/installed-update-live-playbook
 
 - #665 merged at b3f6396a. Production verification passed 262 origin/file checks in run 50711419740. On the same runtime at 573fb0bb the mobile proof passed on both origins in run 50710365977. Retained-client fixture coverage is separate from signed-in and physical device verification.

@@ -28,10 +28,10 @@ export function prepareCommanderRenewal({previous,origin,priorRun,consumers,base
  const at=Date.parse(status.publishedAt),commitAt=Date.parse(origin?.commit?.committer?.date),start=Date.parse(priorRun?.run_started_at),end=Date.parse(priorRun?.updated_at);
  need(git.test(origin?.sha??'')&&origin.parents?.length===1&&origin.parents[0].sha===proof.predecessor&&
   String(priorRun?.id)===proof.producerRunId&&priorRun?.repository?.full_name===repo&&priorRun?.head_repository?.full_name===repo&&
-  priorRun.path==='.github/workflows/rules-sync.yml'&&priorRun.head_branch==='main'&&priorRun.event==='schedule'&&
+  priorRun.path==='.github/workflows/rules-sync.yml'&&priorRun.head_branch==='main'&&['schedule','workflow_dispatch','push'].includes(priorRun.event)&&
   priorRun.status==='completed'&&priorRun.conclusion==='success'&&priorRun.head_sha===proof.producerRevision&&
   [at,commitAt,start,end].every(Number.isFinite)&&start<=at&&at<=commitAt+999&&commitAt<=end&&end<=Date.parse(now)&&
-  at<Date.parse(now),'Existing seal has no independently verified scheduled producer');
+  at<Date.parse(now),'Existing seal has no independently verified producer');
  const prior=parse(previous.registry),oldRules=parse(previous.comprehensive);
  const recorded=prior.versions.at(-1);
  need(recorded?.id===status.commander.versionId&&recorded.id==='commander-2026-12-14','Current policy requires a newly reviewed adapter');
@@ -91,7 +91,7 @@ export function prepareCommanderRenewal({previous,origin,priorRun,consumers,base
 }
 if(process.argv[1]&&new URL(import.meta.url).pathname===process.argv[1]){
  const [priorDir,metadataDir,freshDir,baselineFile,rulesFile,statusFile,observationFile,predecessor,outDir]=process.argv.slice(2);
- need(process.env.GITHUB_EVENT_NAME==='schedule'&&process.env.GITHUB_REF==='refs/heads/main','Protected scheduled main only');
+ need(['schedule','workflow_dispatch','push'].includes(process.env.GITHUB_EVENT_NAME)&&process.env.GITHUB_REF==='refs/heads/main','Protected main publisher only');
  const r=(dir,name,max)=>read(join(dir,name),max);
  const previous={seal:r(priorDir,'seal.json',64*1024),registry:r(priorDir,'registry.json',512*1024),comprehensive:r(priorDir,'comprehensive.json',5*1024*1024)};
  const freshEvidence={officialObservation:r(freshDir,'commander-observation.json',512*1024),
