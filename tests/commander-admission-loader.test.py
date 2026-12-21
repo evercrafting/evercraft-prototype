@@ -138,6 +138,48 @@ class AdmissionLoader(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"changed during compatibility verification"):
             self.exercise(alter=successor_routes,serve=raced)
 
+    def test_monitor_only_held_merge_reuses_verified_parent(self):
+        current="1"*40; head="2"*40
+        def configure(record,api):
+            successor_routes(record,api)
+            prior=json.loads(api["pulls/2"])
+            latest={**prior,"number":3,"merge_commit_sha":current,
+                "head":{"sha":head,"repo":{"full_name":REPO}},"changed_files":2}
+            def status(context,run_id,state):
+                return pack({"statuses":[{"context":context,"state":state,
+                    "target_url":f"https://github.com/{REPO}/actions/runs/{run_id}"}]})
+            run=json.loads(api["actions/runs/200"])
+            production=json.loads(api["actions/runs/201"])
+            jobs=["tests","std-calibration / calibration","std-mobile / mobile (iPhone 13)",
+                "std-rules / test","std-contributions / score-contributions",
+                "std-mobile / mobile (Pixel 7)","std-role / role-sampling","release-gate"]
+            api.update({"git/ref/heads/main":pack({"ref":"refs/heads/main","object":{"sha":current}}),
+                "commits/"+current+"/pulls":pack([latest]),"pulls/3":pack(latest),
+                "commits/"+head+"/status":status("evercraft/release-gate",300,"failure"),
+                "commits/"+current+"/status":status("evercraft/production-verify",301,"success"),
+                "actions/runs/300":pack({**run,"id":300,"conclusion":"failure"}),
+                "actions/runs/301":pack({**production,"id":301,"head_sha":current}),
+                "actions/runs/300/jobs?filter=latest&per_page=100":pack({"total_count":len(jobs),"jobs":[
+                    {"name":name,"status":"completed","run_id":300,
+                    "conclusion":"failure" if name=="release-gate" else "success"} for name in jobs]}),
+                "commits/"+current:pack({"sha":current,"parents":[{"sha":LATEST},{"sha":head}],
+                    "files":[{"filename":"HANDOFF.md","status":"modified"},
+                        {"filename":".github/workflows/live-monitor.yml","status":"modified"}]})})
+        def serve(url,limit):
+            if current in url and url.endswith("/index.html"):return NEXT_SHELL
+            return successor_web(url,limit)
+        result=self.exercise(alter=configure,serve=serve)
+        self.assertEqual(result["pages"]["revision"],LATEST)
+        for path,transform in [
+            ("commits/"+current,lambda v:v["files"][0].update(filename="app.js")),
+            ("commits/"+current,lambda v:v["files"].append({"filename":"unexpected","status":"added"})),
+            ("actions/runs/300/jobs?filter=latest&per_page=100",lambda v:v["jobs"][0].update(conclusion="failure")),
+            ("actions/runs/301",lambda v:v.update(conclusion="failure"))]:
+            def invalid(record,api):
+                configure(record,api);value=json.loads(api[path]);transform(value);api[path]=pack(value)
+            with self.subTest(path=path),self.assertRaises(ValueError):
+                self.exercise(alter=invalid,serve=serve)
+
     def test_renewal_uses_prior_immutable_seal_and_existing_receipts(self):
         prior={"proof":{"producerRunId":"123","consumers":consumers()},"status":{"commander":{"artifactSha256":digest(REGISTRY)},"comprehensive":{"artifactSha256":digest(CR)}}}
         raw=pack(prior)
@@ -167,4 +209,12 @@ class AdmissionLoader(unittest.TestCase):
             renewed=json.loads((root/"meta/consumers.json").read_text())
             self.assertEqual(renewed["pages"]["revision"],LATEST)
             self.assertEqual(renewed["hosted"],consumers()["hosted"])
+# This file is already invoked by the protected publisher. Include the
+# successor verifier's regression suite without adding a separate workflow.
+def load_tests(loader, tests, pattern):
+    spec=importlib.util.spec_from_file_location("hosted_successor_tests",Path(__file__).with_name("hosted-successor-evidence.test.py"))
+    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    tests.addTests(loader.loadTestsFromModule(module))
+    return tests
+
 if __name__=="__main__":unittest.main()
