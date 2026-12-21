@@ -39,11 +39,10 @@ const noExternalHints = (name, bytes) => name === "/index.html"
     assert.equal(await layout.locator(".overview-ratings").count(), 0, "No score before a current manual analysis");
     assert.equal(await layout.getByText("Card roles", { exact: true }).count(), 0);
     assert.equal(await layout.locator(".lay-art~.lay-in .cover-btn").count(), 0);
-    const artwork = page.getByRole("button", { name: "Commander artwork" });
-    await artwork.tap();
-    const picker = page.getByRole("dialog").filter({ hasText: "Commander artwork" });
-    await picker.getByText("Follows your selected commander printing", { exact: true }).waitFor();
-    await picker.getByRole("button", { name: "Close" }).tap();
+    assert.equal(await page.locator('header.bar [data-a="cover"], header.bar [aria-label="Commander artwork"]').count(), 0,
+      "the manual background picture button is removed; deck art follows the commander printing");
+    assert.deepEqual(await page.locator("header.bar .bar-row .ib").evaluateAll(nodes => nodes.map(node => node.getAttribute("aria-label"))),
+      ["Decks", "Open menu"]);
     const title = layout.locator(".decklist-title-text");
     const rename = async name => {
       await title.tap();
