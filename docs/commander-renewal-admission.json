@@ -16,14 +16,14 @@
       "verifiedAt": "2026-12-21T02:34:43.000Z"
     },
     "hosted": {
-      "revision": "17c1dc835b018807b0d391c92f5ee7404415f23f",
-      "releaseRecordSha256": "24f8ee46bb551050a2e20ede7daf9cb024454beccc295bcc830ccbeb57bc6711",
-      "compatibilityRunId": "50717736963",
-      "releaseRunId": "50718577421",
+      "revision": "3e0839086b15dcb2d20f52999bd03ed975b73126",
+      "releaseRecordSha256": "5775eb597e668619573533fc662c2498b70806f3b0ad0d9744aba44c7140a968",
+      "compatibilityRunId": "50724683874",
+      "releaseRunId": "50725852543",
       "outcome": "verified",
       "compatiblePolicySha256": "13d2963a11b7adc846904dfc658db91055b185daf20588bea078f633b3e7006f",
       "comprehensiveArtifactSha256": "f982dd5fdef50064fc227f2e0e81faeac88cca572b946f029dfd0ad1894001ae",
-      "verifiedAt": "2026-12-21T03:12:47.105Z"
+      "verifiedAt": "2026-12-21T04:12:06.442Z"
     }
   }
 }
