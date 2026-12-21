@@ -99,16 +99,9 @@ const digest=b=>createHash("sha256").update(b).digest("hex");
   await goto("deck/"+firstDeck);
   await verifyArt(p.locator(".lay-art img"),sample[0]);
   await verifyCredit(p.locator(".lay-head"),sample[0]);
-  await p.getByRole("button",{name:"Commander artwork",exact:true}).tap();
-  const attribution=p.locator(".commander-artwork-attribution");
-  await attribution.getByText("Full attribution",{exact:true}).tap();
-  assert.equal(await attribution.locator("p").first().innerText(),
-    "Art by "+sample[0].artist+" · © Wizards of the Coast LLC");
-  assert.equal(await attribution.getByRole("link",{name:"Exact printing source",exact:true}).getAttribute("href"),
-    "https://scryfall.com/card/"+sample[0].printing);
-  assert.equal(await attribution.getByRole("link",{name:"Legal & Credits",exact:true}).getAttribute("href"),
-    "./privacy.html#artwork-credits");
-  await p.locator(".cover-art-sheet").getByRole("button",{name:"Close",exact:true}).tap();
+  assert.equal(await p.locator('header.bar [data-a="cover"]').count(),0,"no manual background picture button");
+  assert.equal(await p.locator("#herocredit [data-commander-rights]").getAttribute("data-full-attribution"),
+    "Art by "+sample[0].artist+" · © Wizards of the Coast LLC · Rights");
   await goto("list/"+firstDeck);
   await verifyArt(p.locator(".decklist-commander-art img[data-commander-rights-image]"),sample[0]);
   assert.equal(await p.locator("#decklist-cover-rights").isVisible(),false);

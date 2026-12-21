@@ -97,14 +97,13 @@ async function main() {
       await capture("decklist");
 
       await page.goto(base + "#/deck/gandalf");
-      const cover = page.getByRole("button", { name: /^(Commander artwork|Choose deck artwork)$/ });
+      // The manual background picture button was removed; the remaining header menu keeps its touch target.
+      const cover = page.locator("header.bar").getByRole("button", { name: "Open menu" });
       await cover.waitFor();
+      if (!baseline) assert.equal(await page.locator('header.bar [data-a="cover"]').count(), 0, "no manual background picture button");
       observations.coverHeight = (await cover.boundingBox()).height;
       if (!baseline) assert(observations.coverHeight >= 44);
       await capture("cover");
-      await cover.tap();
-      await page.getByRole("heading", { name: /Commander artwork|Deck cover|Choose a cover/ }).waitFor();
-      await page.keyboard.press("Escape");
 
       await page.goto(base + "#/list/gandalf");
       await page.locator("#g-sol-ring button.open").tap();
