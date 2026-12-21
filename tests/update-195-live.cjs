@@ -38,8 +38,16 @@ const hash=b=>crypto.createHash("sha256").update(b).digest("hex");
     await home.waitFor();
     const pin=fs.readFileSync("index.html","utf8").match(/app\.js\?v=[\w.-]+/)[0];
     const evidence={expected,pin,hash:hash(fs.readFileSync("app.js"))};
+    async function waitVerified(check,input,{timeout}){
+      const deadline=Date.now()+timeout;
+      do{
+        if(await page.evaluate(check,input)===true)return;
+        await page.waitForTimeout(300);
+      }while(Date.now()<deadline);
+      throw new Error("Verification timed out: "+origin+" "+check.toString().slice(0,65));
+    }
     async function exact(){
-      await page.waitForFunction(async({expected,pin,hash})=>{
+      await waitVerified(async({expected,pin,hash})=>{
         const ctl=navigator.serviceWorker.controller;
         if(!ctl||ctl.state!=="activated"||document.querySelector('meta[name="evercraft-shell-version"]')?.content!==expected)return false;
         const channel=new MessageChannel(),v=await new Promise(resolve=>{
@@ -67,7 +75,7 @@ const hash=b=>crypto.createHash("sha256").update(b).digest("hex");
       return {count:keys.length,active:reg?.active?.state,installing:reg?.installing?.state,waiting:reg?.waiting?.state,marker:!!await c.match("__evercraft-shell-active"),index:!!await c.match("index.html")};
     },expected);
     console.log(origin,"immediate",JSON.stringify(await checkpoint()));
-    await page.waitForFunction(async({expected,assets})=>{
+    await waitVerified(async({expected,assets})=>{
       const reg=await navigator.serviceWorker.getRegistration();
       if(!reg||reg.installing||reg.waiting||!await caches.has(expected))return false;
       const keys=new Set((await (await caches.open(expected)).keys()).map(k=>k.url));
@@ -92,7 +100,9 @@ const hash=b=>crypto.createHash("sha256").update(b).digest("hex");
     console.log("Installed cache",origin,assets.length,"resources",Object.keys(pins).length,"hashes",JSON.stringify({...failures,errors:failures.errors.slice(0,3),count:failures.errors.length}));
     if(failures.errors.length){process.exitCode=1;continue;}
     await page.reload({waitUntil:"load"});await home.waitFor();await exact();
-    console.log(origin,"repeat load",JSON.stringify(await checkpoint()));
+    const last=await checkpoint();
+    console.log(origin,"repeat load",JSON.stringify(last));
+    assert(last.index&&last.count>=assets.length&&!last.installing&&!last.waiting);
     console.log("PASS",origin,expected,wk?"WebKit":"Chromium","live guest home, reload, exact installed bytes and matching active worker");
    }finally{await ctx.close()}
   }
