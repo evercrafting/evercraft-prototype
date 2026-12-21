@@ -65,7 +65,7 @@ const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   let loaded=await sample();expectStable(loaded,start,first.panel);
   const paint=await panel.evaluate(el=>{
     const s=node=>getComputedStyle(node);
-    return {edge:s(el).borderTopColor,header:s(el.querySelector(".deck-quick-status")).borderBottomColor,row:s(el.querySelector("li+li")).borderTopColor,button:s(el.querySelector(".deck-quick-plus")).borderTopColor,fill:s(el).backgroundColor,shadow:s(el).boxShadow};
+    return {edge:s(el).borderTopColor,header:s(el.querySelector(".deck-quick-status")).borderBottomColor,row:s(el.querySelector("li+li")).borderTopColor,button:s(el.querySelector(".deck-quick-row")).borderTopColor,fill:s(el).backgroundColor,shadow:s(el).boxShadow};
   });
   for(const key of ["edge","header","row","button"])assert.equal(paint[key],"rgba(0, 0, 0, 0)",key+" decorative stroke");
   assert.equal(paint.fill,"rgb(39, 40, 42)");assert.notEqual(paint.shadow,"none");
