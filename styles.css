@@ -1461,7 +1461,9 @@ details.synergy-candidates{
 #pprev{scroll-margin-top:calc(var(--glass-bar-height) + 12px)}
 .import-status{margin-top:14px;color:var(--soft)}
 .import-review{margin-top:14px}
-.import-review .chips,.import-review details{margin-top:12px}
+.import-review .chips{margin-top:12px}
+.import-review details{margin-top:4px}
+.import-review details>summary{min-block-size:44px;padding-block:10px;cursor:pointer;border-radius:var(--ec-control-radius)}
 .import-extras{margin-top:18px}
 .import-extras summary,.import-matches summary{cursor:pointer}
 .import-extras .chips{margin-top:10px}
@@ -1477,13 +1479,14 @@ details.synergy-candidates{
 .import-deck{max-width:640px;margin-inline:auto}
 .import-source{padding:clamp(14px,4vw,24px);border-color:var(--line2);background:linear-gradient(155deg,color-mix(in srgb,var(--chrome-accent) 8%,var(--bg2)),var(--bg2) 56%);box-shadow:0 10px 24px #0003}
 .import-heading{display:flex;align-items:flex-start;gap:12px;margin-bottom:16px}
+.import-heading .create-deck-icon{background:var(--ec-tonal-control);color:var(--text)}
 .import-heading label{font-size:clamp(20px,6vw,27px);font-weight:700;line-height:1.13;letter-spacing:-.035em}
 .import-heading p{margin-top:5px;font-size:13px;line-height:1.35;color:var(--soft)}
 #import-check{display:flex;justify-content:center;align-items:center;gap:8px;min-height:48px}
 #import-check>svg{width:17px;height:17px}
 #import-check:disabled>svg{display:none}
 #import-check:not(:disabled){box-shadow:0 5px 16px color-mix(in srgb,var(--chrome-accent) 22%,transparent)}
-.import-review{padding:16px}
+.import-review{padding:16px;background:var(--ec-card-browse-surface);border-color:var(--ec-tonal-divider)}
 .import-extras{font-size:14px;color:var(--soft)}
 .create-deck-option .create-deck-icon{flex:none}
 .create-deck-option small{white-space:normal;line-height:1.3}
@@ -3571,9 +3574,9 @@ input[type=search]::-webkit-search-decoration{display:none}
 .deck-overview .overview-lands{display:flex;align-items:center;gap:10px;padding:4px 0 10px;border-bottom:1px solid var(--line)}
 .deck-overview .overview-lands>b{font-size:1.55rem}
 .deck-overview .overview-lands small{display:block;color:var(--muted);font-size:.75rem}
-.overview-role-disclosure>summary,.overview-role-metric>summary{cursor:pointer;min-height:44px;display:flex;gap:.35rem;align-items:center}
+.overview-role-disclosure>summary,.overview-role-metric>summary{cursor:pointer;min-height:44px;display:flex;gap:.35rem;align-items:center;border-radius:var(--ec-control-radius)}
 .overview-role-disclosure>summary{border-top:1px solid var(--line);margin-top:6px;font-weight:650}
-.overview-role-metric{border-top:1px solid var(--line)}
+.overview-role-metric{border-top:1px solid var(--ec-tonal-divider)}
 .overview-opportunity .btn{margin-top:8px}
 .pt-swap-art{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;width:78px;flex:none}
 .pt-swap-art img{width:100%;height:auto;display:block;border-radius:4px}
@@ -6716,7 +6719,8 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 :is(.ec-utility-control,.decklist-advanced-entry,.decklist-option-footer>.btn,
     .tool-workspace .racts>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential),
     .feedback-form .feedback-picker,.feedback-form .feedback-local-report,
-    .settings-hub .settings-profile-entry,.drawer .dr-acct,.owner-profile .profile-edit-link,.analysis-screen .analysis-bracket),
+    .settings-hub .settings-profile-entry,.drawer .dr-acct,.owner-profile .profile-edit-link,.analysis-screen .analysis-bracket,
+    .import-review .unres>.btn,.import-review .import-actions>.btn[data-a=pedit],.sheet:has(#evercraft-invite-url) .acts>.btn[data-a=closesheet]),
 .pt-workspace :is(.pt-console-title,.pt-actions,.pt-life,.pt-commander-meta)>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential,.pri,.danger),
 .pt-workspace .chips.wrap .chip,
 .deck-export-actions .btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential),
@@ -6729,7 +6733,8 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 :is(.ec-utility-control,.decklist-advanced-entry,.decklist-option-footer>.btn,
     .tool-workspace .racts>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential),
     .feedback-form .feedback-picker,.feedback-form .feedback-local-report,
-    .settings-hub .settings-profile-entry,.drawer .dr-acct,.owner-profile .profile-edit-link,.analysis-screen .analysis-bracket):not(:disabled,[aria-disabled=true],:has(input:disabled)):active,
+    .settings-hub .settings-profile-entry,.drawer .dr-acct,.owner-profile .profile-edit-link,.analysis-screen .analysis-bracket,
+    .import-review .unres>.btn,.import-review .import-actions>.btn[data-a=pedit],.sheet:has(#evercraft-invite-url) .acts>.btn[data-a=closesheet]):not(:disabled,[aria-disabled=true],:has(input:disabled)):active,
 .pt-workspace :is(.pt-console-title,.pt-actions,.pt-life,.pt-commander-meta)>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential,.pri,.danger):not(:disabled,[aria-disabled=true]):active,
 .pt-workspace .chips.wrap .chip:not(:disabled,[aria-disabled=true]):active,
 .deck-export-actions .btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential):not(:disabled,[aria-disabled=true]):active,
@@ -6789,9 +6794,10 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
     .tool-workspace .racts>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential),
     .feedback-form .feedback-picker,.feedback-form .feedback-local-report,
     .settings-hub .settings-profile-entry,.drawer .dr-acct,.owner-profile .profile-edit-link,.analysis-screen .analysis-bracket,
+    .import-review .unres>.btn,.import-review .import-actions>.btn[data-a=pedit],.sheet:has(#evercraft-invite-url) .acts>.btn[data-a=closesheet],
     .library-layout-switch>button,.decklist-option-view>button,.ec-segmented-control>button,
     .decklist-option-rows button,.help-feedback .feedback-topics summary,.scratch-builder #ndres .sr,
-    .settings-hub .settings-row):focus-visible,
+    .settings-hub .settings-row,.import-review details>summary,.overview-role-disclosure>summary,.overview-role-metric>summary):focus-visible,
 .pt-workspace :is(.pt-console-title,.pt-actions,.pt-life,.pt-commander-meta)>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential,.pri,.danger):focus-visible,
 .pt-workspace .chips.wrap .chip:focus-visible,
 .deck-export-actions .btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential):focus-visible,
@@ -6808,6 +6814,7 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
       .tool-workspace .racts>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential),
       .feedback-form .feedback-picker,.feedback-form .feedback-local-report,
     .settings-hub .settings-profile-entry,.drawer .dr-acct,.owner-profile .profile-edit-link,.analysis-screen .analysis-bracket,
+    .import-review .unres>.btn,.import-review .import-actions>.btn[data-a=pedit],.sheet:has(#evercraft-invite-url) .acts>.btn[data-a=closesheet],
       .library-layout-switch>button,.decklist-option-view>button,.ec-segmented-control>button,
       .decklist-option-rows button,.help-feedback .feedback-topics summary,.scratch-builder #ndres .sr):not(:disabled,[aria-disabled=true],:has(input:disabled)):hover,
   .pt-workspace :is(.pt-console-title,.pt-actions,.pt-life,.pt-commander-meta)>.btn:not(.ec-action--primary,.ec-action--secondary,.ec-action--destructive,.ec-action--consequential,.pri,.danger):not(:disabled,[aria-disabled=true]):hover,
