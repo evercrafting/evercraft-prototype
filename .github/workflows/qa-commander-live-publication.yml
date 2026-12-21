@@ -1,0 +1,37 @@
+name: Commander actual live publication acceptance
+on:
+  push:
+    branches: [qa/commander-actual-live-publication]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: qa-commander-actual-live-publication
+  cancel-in-progress: true
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 49
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install standard browser test tools
+        run: npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright@1.65.1
+      - name: Cache browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-browsers-1.65.1-${{ runner.os }}-chromium-webkit
+      - name: Install ordinary mobile browser engines
+        run: cd "$RUNNER_TEMP/pw" && npx playwright install --with-deps chromium webkit
+      - name: Wait for genuine scheduled publication and verify actual live data and applications
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVERCRAFT_PLAYWRIGHT: ${{ runner.temp }}/pw/node_modules/playwright
+        run: |
+          set -o pipefail
+          node scripts/qa/commander-publication-live.mjs | tee -a "$GITHUB_STEP_SUMMARY"
