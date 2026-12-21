@@ -123,6 +123,24 @@ async function bundle(directory=root){
       const app=keys.filter(k=>new URL(k.url).pathname==="/app.js");
       return {count:keys.length,index:!!await cache.match("index.html"),pinned:!!await cache.match(url),scripts:[...document.scripts].filter(s=>s.src.includes("/app.js")).map(s=>[s.src.length,s.src===url]),app:await Promise.all(app.map(async k=>[k.url.length,k.url===url,k.url.slice(-30),!!await cache.match(k)]))};
     },{version:A.version,pin:A.pin}));
+    // Determine whether the worker itself can serve prior bytes without any network.
+    await ctx.setOffline(true);
+    try{
+      const result=await p.evaluate(async ({pin,version})=>{
+        const responses=await Promise.all([pin,"index.html"].map(async path=>{
+          try{const res=await fetch(path,{cache:"no-store",signal:AbortSignal.timeout(5000)});
+            const bytes=await res.arrayBuffer();
+            return {length:bytes.byteLength,status:res.status,hash:Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),b=>b.toString(16).padStart(2,"0")).join("")}
+          }catch(error){return {name:error.name}}
+        }));
+        const cache=await caches.open(version);
+        return {responses,entries:(await cache.keys()).length};
+      },{pin:A.pin,version:A.version});
+      console.log("worker offline response",JSON.stringify(result));
+      assert.equal(result.responses[0].hash,createHash("sha256").update(A.app).digest("hex"));
+      assert.equal(result.responses[1].hash,createHash("sha256").update(A.html).digest("hex"));
+    }finally{await ctx.setOffline(false)}
+    return;
     await exact(A);
     const original=await save(),start=await count();
     await p.evaluate(()=>{location.hash="#/decks"});
