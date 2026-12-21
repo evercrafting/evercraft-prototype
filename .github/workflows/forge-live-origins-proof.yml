@@ -1,0 +1,36 @@
+name: Forge actual current main ordinary live digital mobile acceptance
+on:
+  push:
+    branches: [qa/forge-followup-current-live-proof]
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/forge-browser" --no-audit --no-fund playwright@1.65.1
+          "$RUNNER_TEMP/forge-browser/node_modules/.bin/playwright" install --with-deps chromium webkit
+      - name: Capture the actual current protected main once for both engines
+        run: |
+          git fetch --depth=1 origin refs/heads/main:refs/remotes/origin/main
+          git worktree add --detach "$RUNNER_TEMP/forge-current" refs/remotes/origin/main
+          cd "$RUNNER_TEMP/forge-current"
+          echo "ACTUAL_PROTECTED_MAIN=$(git rev-parse HEAD)"
+          echo "ACTUAL_PROTECTED_TREE=$(git rev-parse HEAD^{tree})"
+          test "$(git hash-object rules-interactions.js)" = eb1b6efb7080f8b2635e59bdf3a7a3bd10b74d00
+          test "$(git hash-object .github/workflows/rules-interaction-tests.yml)" = 7fb188cd6bb7ce08ab80b1d44a3fb98f29dcfbe4
+      - name: Verify both ordinary live origins with precise matching current main
+        env:
+          EVERCRAFT_PLAYWRIGHT: ${{ runner.temp }}/forge-browser/node_modules/playwright
+        run: |
+          cd "$RUNNER_TEMP/forge-current"
+          EVERCRAFT_QA_ENGINE=chromium node "$GITHUB_WORKSPACE/tests/forge-live-origins.browser.cjs"
+          EVERCRAFT_QA_ENGINE=webkit node "$GITHUB_WORKSPACE/tests/forge-live-origins.browser.cjs"
