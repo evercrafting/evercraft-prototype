@@ -277,6 +277,28 @@ const cards=[sol,counter,negate,gandalf,adeline,procession,verdict,mondrak,bears
    await ask("I cast Grizzly Bears. They respond with Essence Scatter targeting Grizzly Bears. I respond with Negate targeting Essence Scatter. What happens?");
    await p.getByText("Negate targets Essence Scatter",{exact:true}).waitFor();
    assert.deepEqual(await p.locator(".forge-resolution-steps strong").allTextContents(),["Negate","Grizzly Bears"]);
+   // A complete typed list should analyze just those cards, even when
+   // previous auto-attached context held several possible interactions.
+   await ask("I have Adeline and Anointed Procession");
+   await p.getByText("Possible interaction: Two attacking tokens per opponent",{exact:true}).waitFor();
+   assert.equal(await p.getByRole("link",{name:"Current Oracle · Adeline, Resplendent Cathar",exact:true}).count(),1);
+   assert.equal(await p.getByRole("link",{name:"Current Oracle · Anointed Procession",exact:true}).count(),1);
+   assert.equal(await p.locator(".forge-stack-steps").count(),0);
+   assert.deepEqual(await p.locator(".rchip-n").allTextContents(),["Sol Ring","Adeline, Resplendent Cathar","Anointed Procession"]);
+   await ask("Sol Ring + Counterspell + Negate");
+   await p.getByText("Possible interactions",{exact:true}).waitFor();
+   assert.equal(await p.locator(".forge-direct-ruling .forge-card-explanation").count(),2);
+   assert.equal(await p.locator(".forge-stack-steps").count(),0);
+   await ask("Grizzly Bears and Forest");
+   await p.getByText("Your cards",{exact:true}).waitFor();
+   assert.match(await p.locator("#rans").innerText(),/No reviewed interaction result/);
+   assert.equal(await p.locator(".forge-card-explanation").count(),2);
+   assert.equal(await p.locator(".forge-stack-steps").count(),0);
+   assert.deepEqual(await p.locator(".rchip-n").allTextContents(),["Sol Ring","Grizzly Bears","Forest"]);
+   await ask("Sol Ring and Counterspell and Unknown Solar Thing");
+   await p.getByText("Interaction not resolved",{exact:true}).waitFor();
+   assert.equal(await p.locator(".forge-direct-ruling").count(),0);
+   assert.equal(await p.locator(".forge-stack-steps").count(),0);
    const genericBefore={namedReads,idReads,rulingReads};
    for(const [q,title] of [
     ["Can I cast an instant on my opponent's turn?","You can cast an instant whenever you have priority"],
