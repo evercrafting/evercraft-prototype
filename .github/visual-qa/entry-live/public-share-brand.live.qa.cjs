@@ -11,7 +11,7 @@ const fixture={id:"private-fixture",name:"Private fixture must not enter metadat
   for(const mode of ["native","clipboard","manual"]){
    const context=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],serviceWorkers:"block"});
    await useLocalLibrary(context,"Private fixture profile",{decks:{"private-fixture":fixture}});
-   await context.route("**/*",r=>{const req=r.request(),u=new URL(req.url()),root=process.cwd(),base=new URL(server.base),p=require("node:path"),fs=require("node:fs");if(req.method()!=="GET"||u.origin!==base.origin||!u.pathname.startsWith(base.pathname))return r.abort();let name=u.pathname.slice(base.pathname.length)||"index.html";if(name.endsWith("/"))name+="index.html";const file=p.resolve(root,name);return file.startsWith(root+p.sep)&&fs.existsSync(file)&&fs.statSync(file).isFile()?r.continue():r.abort();});
+   await context.route("**/*",r=>{const req=r.request(),u=new URL(req.url()),root=process.cwd(),rootUrl=new URL(server.base),p=require("node:path"),fs=require("node:fs");if(req.method()!=="GET"||u.origin!==rootUrl.origin||!u.pathname.startsWith(rootUrl.pathname))return r.abort();let name=u.pathname.slice(rootUrl.pathname.length)||"index.html";if(name.endsWith("/"))name+="index.html";const file=p.resolve(root,name);return file.startsWith(root+p.sep)&&fs.existsSync(file)&&fs.statSync(file).isFile()?r.continue():r.abort();});
    await context.addInitScript(mode=>{
     window.sent=[];
     Object.defineProperty(navigator,"share",{configurable:true,value:mode==="native"?data=>{window.sent.push(data);return Promise.resolve()}:undefined});

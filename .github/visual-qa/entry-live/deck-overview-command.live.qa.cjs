@@ -25,7 +25,7 @@ const noExternalHints = (name, bytes) => name === "/index.html"
     if (process.env.EVERCRAFT_OVERVIEW_INSTALLED === "1") {
       await context.addInitScript(() => Object.defineProperty(navigator, "standalone", { configurable: true, value: true }));
     }
-    await context.route("**/*",r=>{const req=r.request(),u=new URL(req.url()),root=process.cwd(),base=new URL(server.base),p=require("node:path"),fs=require("node:fs");if(req.method()!=="GET"||u.origin!==base.origin||!u.pathname.startsWith(base.pathname))return r.abort();let name=u.pathname.slice(base.pathname.length)||"index.html";if(name.endsWith("/"))name+="index.html";const file=p.resolve(root,name);return file.startsWith(root+p.sep)&&fs.existsSync(file)&&fs.statSync(file).isFile()?r.continue():r.abort();});
+    await context.route("**/*",r=>{const req=r.request(),u=new URL(req.url()),root=process.cwd(),rootUrl=new URL(server.base),p=require("node:path"),fs=require("node:fs");if(req.method()!=="GET"||u.origin!==rootUrl.origin||!u.pathname.startsWith(rootUrl.pathname))return r.abort();let name=u.pathname.slice(rootUrl.pathname.length)||"index.html";if(name.endsWith("/"))name+="index.html";const file=p.resolve(root,name);return file.startsWith(root+p.sep)&&fs.existsSync(file)&&fs.statSync(file).isFile()?r.continue():r.abort();});
     const page = await context.newPage();
     page.setDefaultTimeout(60000);
     const errors = [];

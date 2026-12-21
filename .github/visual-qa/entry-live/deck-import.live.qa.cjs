@@ -34,7 +34,7 @@ async function main() {
       let tokenArtRequests = 0;
       await context.route("**/*", route => {
         const url = new URL(route.request().url());
-        if (url.origin === new URL(base).origin){const req=route.request(),u=new URL(req.url()),root=process.cwd(),base=new URL(base),p=require("node:path"),fs=require("node:fs");if(req.method()!=="GET"||u.origin!==base.origin||!u.pathname.startsWith(base.pathname))return route.abort();let name=u.pathname.slice(base.pathname.length)||"index.html";if(name.endsWith("/"))name+="index.html";const file=p.resolve(root,name);return file.startsWith(root+p.sep)&&fs.existsSync(file)&&fs.statSync(file).isFile()?route.continue():route.abort();}
+        if (url.origin === new URL(base).origin){const req=route.request(),u=new URL(req.url()),root=process.cwd(),rootUrl=new URL(base),p=require("node:path"),fs=require("node:fs");if(req.method()!=="GET"||u.origin!==rootUrl.origin||!u.pathname.startsWith(rootUrl.pathname))return route.abort();let name=u.pathname.slice(rootUrl.pathname.length)||"index.html";if(name.endsWith("/"))name+="index.html";const file=p.resolve(root,name);return file.startsWith(root+p.sep)&&fs.existsSync(file)&&fs.statSync(file).isFile()?route.continue():route.abort();}
         if (url.pathname === "/cards/collection") {
           const ids = route.request().postDataJSON().identifiers;
           if (hold && ids.some(id => id.set === "snc")) return hold(route);
