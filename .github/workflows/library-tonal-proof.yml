@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 4f9dc2e48f3461089a09b0b2d2e8fa0771f96b34
+          ref: afba7d47d8e1e1d54870a4702f696812fd94de9c
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -33,8 +33,8 @@ jobs:
           EVERCRAFT_NOTICE_CANDIDATE: "1"
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "4f9dc2e48f3461089a09b0b2d2e8fa0771f96b34"
-          test "$(git rev-parse HEAD^{tree})" = "8482cfd6025bbdaf828631943be7bd0ff3470b6b"
+          test "$(git rev-parse HEAD)" = "afba7d47d8e1e1d54870a4702f696812fd94de9c"
+          test "$(git rev-parse HEAD^{tree})" = "747758adfc9e76f115366880869d886caa58c949"
           node scripts/update-shell-integrity.cjs --check
           node --test tests/legacy-design-ratchet.test.cjs tests/shell-assets.test.cjs tests/installed-shell-index-integrity.test.cjs
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/visual-proof/node_modules/playwright"
