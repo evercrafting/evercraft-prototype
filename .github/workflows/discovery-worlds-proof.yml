@@ -16,15 +16,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 74f2e328970e2d39175cf573461edf8c4693d7db
+          ref: da31ae7c62bc90b1f6d3748a005333860044fdc2
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Exact candidate identity and shell
         run: |
-          test "$(git rev-parse HEAD)" = "74f2e328970e2d39175cf573461edf8c4693d7db"
-          test "$(git rev-parse HEAD^{tree})" = "ee0254b2402f901e308bb5ad26a2f61c147f7696"
+          test "$(git rev-parse HEAD)" = "da31ae7c62bc90b1f6d3748a005333860044fdc2"
+          test "$(git rev-parse HEAD^{tree})" = "5fe144fa2199de63a5fbdaf839ea06e93ec87426"
           node scripts/update-shell-integrity.cjs --check
           node --check app.js
           node --test tests/discovery-worlds.test.cjs tests/commander-discovery.test.cjs tests/directory-discovery-search.test.cjs tests/shell-assets.test.cjs tests/sw-security.cjs
@@ -46,6 +46,36 @@ jobs:
           EVERCRAFT_QA_ENGINE="$ENGINE" node tests/commander-discovery.browser.cjs
           node tests/explore-navigation.browser.cjs "$ENGINE"
           test -z "$(git status --porcelain)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: editorial-${{ matrix.engine }}
+          path: ${{ runner.temp }}/ec2-shots
+          if-no-files-found: ignore
+          retention-days: 3
+  real-art:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: da31ae7c62bc90b1f6d3748a005333860044fdc2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact candidate identity
+        run: test "$(git rev-parse HEAD)" = "da31ae7c62bc90b1f6d3748a005333860044fdc2"
+      - name: Install pinned browser
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ec2-browser" --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/ec2-browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
       - name: Verify exact reviewed artwork actually loads (real CDN, no substitution)
         env:
           ENGINE: ${{ matrix.engine }}
@@ -55,7 +85,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: editorial-${{ matrix.engine }}
+          name: real-art-${{ matrix.engine }}
           path: ${{ runner.temp }}/ec2-shots
           if-no-files-found: ignore
           retention-days: 3
