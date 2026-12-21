@@ -5940,24 +5940,33 @@ dialog:is(.discovery-deck-selector,.feedback-review) button.ec-sheet-close{
 #listmain[data-decklist-layout=grid] #decklist-results .gc>.ec-card-quick-trigger{
   position:absolute;grid-area:1/1/2/2;inset:auto 0 2px auto;--ec-floating-glyph:14px
 }
-/* Reserve the top badge lane only for the 3-card row that has a badge (NEW, qty, or flag),
-   so neighboring cards in that row align to the exact pixel without adding dead space to other rows. */
-#listmain[data-decklist-layout=grid] #decklist-results .grid>.gc:nth-child(3n+1):is(:has(>:is(.newtag,.qb,.flag)),:has(+.gc>:is(.newtag,.qb,.flag)),:has(+.gc+.gc>:is(.newtag,.qb,.flag))),
-#listmain[data-decklist-layout=grid] #decklist-results .grid>.gc:nth-child(3n+1):is(:has(>:is(.newtag,.qb,.flag)),:has(+.gc>:is(.newtag,.qb,.flag)),:has(+.gc+.gc>:is(.newtag,.qb,.flag)))+.gc,
-#listmain[data-decklist-layout=grid] #decklist-results .grid>.gc:nth-child(3n+1):is(:has(>:is(.newtag,.qb,.flag)),:has(+.gc>:is(.newtag,.qb,.flag)),:has(+.gc+.gc>:is(.newtag,.qb,.flag)))+.gc+.gc{padding-block-start:19px}
-#listmain[data-decklist-layout=grid] #decklist-results .grid>.gc:nth-child(3n+1):is(:has(>.flag),:has(+.gc>.flag),:has(+.gc+.gc>.flag)),
-#listmain[data-decklist-layout=grid] #decklist-results .grid>.gc:nth-child(3n+1):is(:has(>.flag),:has(+.gc>.flag),:has(+.gc+.gc>.flag))+.gc,
-#listmain[data-decklist-layout=grid] #decklist-results .grid>.gc:nth-child(3n+1):is(:has(>.flag),:has(+.gc>.flag),:has(+.gc+.gc>.flag))+.gc+.gc{padding-block-start:36px}
+/* Keep all Decklist grid badges inside the 146/204 card frame so every row and column gap is 100% identical. */
 #listmain[data-decklist-layout=grid] #decklist-results .grid .gc>.newtag{
-  inset:0 auto auto 0;z-index:2;position:absolute
+  position:absolute;grid-area:1/1/2/2;inset:auto auto 10px 6px;z-index:3;
+  height:18px;padding-inline:6px;border-radius:999px;
+  border:1px solid rgba(74,222,128,.38);background:rgba(11,16,20,.86);
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+  color:#4ade80;font-size:9px;font-weight:750;letter-spacing:.05em;line-height:1;
+  display:inline-flex;align-items:center;justify-content:center;
+  pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.45);
+}
+#listmain[data-decklist-layout=grid] #decklist-results .grid .gc>.newtag.pend{
+  color:#4ade80;border-color:rgba(74,222,128,.38);
 }
 #listmain[data-decklist-layout=grid] #decklist-results .grid .gc>.qb{
-  inset:0 0 auto auto;height:16px;min-width:0;padding-inline:4px;gap:2px;
-  border-radius:4px;font-size:10px;box-shadow:none
+  position:absolute;grid-area:1/1/2/2;inset:6px 6px auto auto;z-index:3;
+  height:18px;min-width:0;padding-inline:6px;gap:2px;border-radius:999px;
+  border:1px solid rgba(255,255,255,.18);background:rgba(11,16,20,.86);
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+  color:#f3efe7;font-size:10px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.45);
+  pointer-events:none;
 }
 #listmain[data-decklist-layout=grid] #decklist-results .grid .gc>.qb svg{width:10px;height:10px}
 #listmain[data-decklist-layout=grid] #decklist-results .grid .gc>.flag{
-  inset:17px auto auto 0;height:16px;padding-inline:4px;border-radius:4px;font-size:9px
+  position:absolute;grid-area:1/1/2/2;inset:6px auto auto 6px;z-index:3;
+  height:18px;padding-inline:6px;border-radius:999px;
+  border:1px solid rgba(248,113,113,.45);background:rgba(34,16,18,.9);
+  color:#fca5a5;font-size:9px;font-weight:700;pointer-events:none;
 }
 #listmain[data-decklist-layout=list] .gc>.deck-card-indicators{display:none}
 .adder[data-ad-layout=grid] .ad-result{grid-template-columns:minmax(0,1fr);container-type:inline-size}
@@ -6307,19 +6316,36 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
 #listmain .decklist-browse{padding-top:2px}
 /* The exact scan lives inside a non-replaced slot, independent of intrinsic image
    dimensions and border treatments. Geometry never depends on a decoded printing. */
+#listmain[data-decklist-layout=grid] .decklist-browse :is(.grid,.tk-grid),
+#listmain[data-decklist-layout=grid] #decklist-results .grid{
+  column-gap:var(--ec-card-grid-gap);row-gap:var(--ec-card-grid-gap);
+}
 #listmain[data-decklist-layout=grid] #decklist-results .grid{
   grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;
 }
 #listmain[data-decklist-layout=grid] #decklist-results .gc{
-  min-inline-size:0;inline-size:100%;grid-template-rows:auto auto;
-  align-self:start;
+  min-inline-size:0;inline-size:100%;grid-template-rows:auto;
+  align-self:start;padding-block-start:0;
 }
-#listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:not(:has(>:not([hidden]))){
-  display:none;
+#listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators :is(.grid-finish,.ec-card-print-sparkle){
+  display:none!important;
 }
-#listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:has(>:not([hidden])){
-  min-height:18px;
+#listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:not(:has(>.ec-card-grid-gc)){
+  display:none!important;
 }
+#listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:has(>.ec-card-grid-gc){
+  position:absolute;grid-area:1/1/2/2;inset:6px auto auto 6px;z-index:2;
+  min-height:0;padding:0;pointer-events:none;
+}
+#listmain[data-decklist-layout=grid] #decklist-results .gc:has(>.flag)>.deck-card-indicators:has(>.ec-card-grid-gc){
+  top:28px;
+}
+#listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators .ec-card-grid-gc{
+  background:rgba(11,16,20,.86);border-color:rgba(205,185,140,.45);
+}
+.card-panel-finish{display:inline-flex;align-items:center;gap:3px;vertical-align:baseline}
+.card-panel-finish .ec-card-print-sparkle{width:13px;height:13px;flex:none}
+.card-panel-finish .ec-card-print-sparkle svg{width:13px;height:13px}
 #listmain[data-decklist-layout=grid] #decklist-results .gc>.open{
   position:relative;box-sizing:border-box;min-inline-size:0;min-block-size:0;
   inline-size:100%;max-inline-size:none;block-size:auto;aspect-ratio:var(--ec-card-grid-ratio);
