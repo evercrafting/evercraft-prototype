@@ -622,14 +622,17 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     await page.locator('#listmain .decklist-title-text').click();
     await page.locator('#listmain .decklist-title-text[contenteditable]').fill('Scoped inline rename fixture');
     await page.locator('.decklist-rename-icon').click();
-    await page.waitForFunction(()=>document.querySelector('#listmain .decklist-title-text')?.textContent==='Scoped inline rename fixture'&&document.getElementById('ubsave')?.disabled);
+    // Wait for the freshly reopened canonical editor, not the typed
+    // contenteditable draft (which already has the new text before Save).
+    await page.waitForFunction(()=>document.querySelector('#listmain .decklist-title-text[data-a="rename-inline"]')?.textContent==='Scoped inline rename fixture'&&document.getElementById('ubsave')?.disabled&&!document.getElementById('ubundo')?.disabled&&!document.getElementById('ub')?.hidden);
     assert.equal((await page.evaluate(D=>fixture.lifecycle.getCached(D),D)).content.name,'Scoped inline rename fixture');
     await page.locator('#ubundo').click();
     await page.waitForFunction(()=>document.querySelector('#listmain .decklist-title-text')?.textContent==='Private account cloud fixture'&&document.getElementById('ub')?.hidden);
     assert.deepEqual((await page.evaluate(D=>fixture.lifecycle.getCached(D),D)).content,before.content);
     await page.getByRole('button',{name:'Card actions for Mana Vault',exact:true}).click();
     await page.getByRole('button',{name:'Protect card',exact:true}).click();
-    await page.waitForFunction(async D=>(await fixture.lifecycle.getCached(D))?.content.prefs.protected?.includes('Mana Vault')&&document.querySelector('#listmain')&&document.getElementById('ubsave')?.disabled,D);
+    await page.waitForFunction(()=>document.querySelector('#listmain')&&document.getElementById('ubsave')?.disabled&&!document.getElementById('ubundo')?.disabled&&!document.getElementById('ub')?.hidden);
+    assert((await page.evaluate(D=>fixture.lifecycle.getCached(D),D)).content.prefs.protected?.includes('Mana Vault'));
     await page.locator('#ubundo').click();
     await page.waitForFunction(()=>document.querySelector('#listmain')&&document.getElementById('ub')?.hidden);
     assert.deepEqual((await page.evaluate(D=>fixture.lifecycle.getCached(D),D)).content,before.content);
