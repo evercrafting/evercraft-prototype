@@ -85,7 +85,7 @@ export function createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck
     const s=capture(),row=await lifecycle.getCached(deckId);
     const entry=await project(s,row);fence(s);
     if(!entry.editable)throw Error('Account deck is not currently editable');
-    return issue(s,deckId,row.revision,row.content,entry.projection.deck,entry.projection.pinned);
+    return {...issue(s,deckId,row.revision,row.content,entry.projection.deck,entry.projection.pinned),archived:copy(entry.projection.archived)};
   }
   function beginCreate(){
     const s=capture(),id=newId();

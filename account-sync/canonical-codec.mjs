@@ -14,7 +14,7 @@ const arrayOrNull=x=>x===null||Array.isArray(x)&&x.every(v=>typeof v==='string')
 const keyDenied=new Set(['__proto__','prototype','constructor','access_token','refresh_token','authorization','password','cookie','session','share_token','service_role']);
 const nativeKeys=['kind','cover','restoredCoverMetadata','commanderArtNudge','commanderArtCrops','coverCrop','coverPosition',
   'notes','ptnotes','tests','restoredPlaytestHistory','runs','restoredAnalysisHistory','plan','planOk',
-  'target','tag','created','edited','newAt','protect'];
+  'target','tag','created','edited','newAt','protect','commanderPlayProfile','commanderBracketTarget'];
 // These fields are represented separately, derived from verified cards, or
 // intentionally device-only. Guest copies never inherit old sharing grants.
 // An unrecognized persisted field must NOT be silently discarded.
@@ -42,12 +42,27 @@ function cover(value){
   }
   if(value.printingId!=null&&value.printingId!==''&&!uuid(value.printingId))fail('Unverified cover printing');
 }
+const policyId=x=>typeof x==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,159}$/.test(x);
+function commanderMetadata(native){
+  const target=native.commanderBracketTarget;
+  if(Object.hasOwn(native,'commanderBracketTarget')&&target!==null&&
+    (!exact(target,['versionId','bracketId'])||!policyId(target.versionId)||target.bracketId!==null&&!policyId(target.bracketId)))
+    fail('Invalid Commander bracket target');
+  const profile=native.commanderPlayProfile;
+  if(Object.hasOwn(native,'commanderPlayProfile')&&profile!==null&&
+    (!exact(profile,['versionId','rosterKey','intendedBracketId','declared'])||
+    !policyId(profile.versionId)||typeof profile.rosterKey!=='string'||profile.rosterKey.length<1||profile.rosterKey.length>65536||
+    profile.intendedBracketId!==null&&!policyId(profile.intendedBracketId)||!record(profile.declared)||
+    Object.entries(profile.declared).some(([key,value])=>!['massLandDenial','plannedTwoCardCombo','plannedMultipleExtraTurns'].includes(key)||typeof value!=='boolean')))
+    fail('Invalid Commander play profile');
+}
 function detailsOf(value){
   if(!record(value))fail('Invalid account deck details');
   if(Object.keys(value).length===0)return {};
   if(!exact(value,['version','native'])||value.version!==1||!record(value.native)||
     Object.keys(value.native).some(k=>![...nativeKeys,'commanderOrder','pinned'].includes(k)))fail('Unknown account deck details version');
   const native=plain(value.native);
+  commanderMetadata(native);
   for(const key of ['cover','restoredCoverMetadata'])if(Object.hasOwn(native,key))cover(native[key]);
   if(Object.hasOwn(native,'commanderOrder')&&(!Array.isArray(native.commanderOrder)||native.commanderOrder.length>2||new Set(native.commanderOrder).size!==native.commanderOrder.length||!native.commanderOrder.every(slug)))fail('Invalid commander order');
   if(Object.hasOwn(native,'pinned')&&typeof native.pinned!=='boolean')fail('Invalid pin state');

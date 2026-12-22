@@ -40,3 +40,39 @@ test("deck route parsing never substitutes another account deck or permits legac
  for(const hash of ["#/decks/commanders","#/profile","#/cards?write=1"])assert.equal(ctx.mountedAccountPrimaryRoute(hash),null);
  for(const hash of ["#/deck/foreign","nope","#/play/"+id,"#/analysis/"+id+"/foreign","#/list/"+id+"?write=1"])assert.equal(ctx.mountedAccountDeckRoute(hash),null);
 });
+test("clean account metadata writes share the canonical CAS and never persist guest state",async()=>{
+ const code=app.slice(app.indexOf("async function saveMountedAccountMetadata("),app.indexOf("async function saveMountedAccountDeck("));
+ const editor={id:"deck",phase:"editing",base:{id:"deck",name:"original",protect:["mana-vault"],notes:[{x:1}]},handle:{revision:"original"},pinned:true};
+ let dirty=0,fail=false,retire=false,calls=[],completed=0;
+ const mounted={editor,guard:()=>!retire,actions:{save:async(...args)=>{calls.push(args);if(fail)throw Error("quota");return {undo:"undo-token"};}}};
+ const ctx=vm.createContext({accountShellDocument:mounted,E:{id:"deck"},Dt:()=>dirty,structuredClone,
+  accountEditorActive:(m,e)=>ctx.accountShellDocument===m&&m.editor===e&&m.guard(),
+  mountedAccountMessage:()=>{},restrictMountedAccountControls:()=>{},completeMountedAccountSave:async()=>{completed++;editor.phase="editing";return true;}});
+ vm.runInContext(code,ctx);
+ dirty=1;assert.equal(await ctx.saveMountedAccountMetadata("deck",b=>b),false);
+ dirty=0;assert.equal(await ctx.saveMountedAccountMetadata("other",b=>b),false);
+ assert.equal(calls.length,0);
+ assert.equal(await ctx.saveMountedAccountMetadata("deck",b=>({...b,name:"renamed"})),true);
+ assert.equal(editor.base.name,"original");assert.equal(calls[0][0],editor.handle);
+ assert.deepEqual(calls[0][1],{...editor.base,name:"renamed"});
+ assert.equal(calls[0][2].allowUndo,true);assert.equal(mounted.undo.token,"undo-token");
+ fail=true;assert.equal(await ctx.saveMountedAccountMetadata("deck",b=>({...b,name:"failed"})),false);
+ assert.equal(editor.phase,"editing");assert.equal(completed,1);
+ retire=true;assert.equal(await ctx.saveMountedAccountMetadata("deck",b=>b),false);
+});
+test("only complete matching analysis can become active in the scoped editor",async()=>{
+ const code=app.slice(app.indexOf("function selectMountedAccountAnalysis("),app.indexOf("// Ordinary metadata actions use the same"));
+ const deck={id:"deck",cards:{sol:1}},run={manual:true,from:"engine",incomplete:false,key:"deck-key",inputsKey:"input-key",at:5,score:70,engineCommit:"model-commit",list:{sol:1},evidence:{},recommendations:{},engine:{score:70,scoreEvidence:{version:"model"},upgrades:[],synergyCandidates:[],synergyFits:[]}};
+ const editor={id:deck.id,phase:"editing"},mounted={editor,guard:()=>true};let dirty=false,calls=[];
+ const ctx=vm.createContext({accountShellDocument:mounted,E:deck,ot:{running:true,deckId:deck.id},Dt:()=>dirty,
+  it:()=>"deck-key",analysisInputsKey:()=>"input-key",currentScoreModel:"model",zt:"model-commit",
+  deckSaveEqual:(a,b)=>JSON.stringify(a)===JSON.stringify(b),accountEditorActive:(m,e)=>m===mounted&&e===editor&&m.guard(),
+  saveMountedAccountMetadata:async(id,update)=>{calls.push([id,update({id,notes:[1]})]);return true;}});
+ vm.runInContext(code,ctx);
+ assert.equal(ctx.selectMountedAccountAnalysis(deck,[{score:99},run]),run);
+ for(const invalid of [{...run,key:"old"},{...run,inputsKey:"old"},{...run,incomplete:true},{...run,engineCommit:"old"},{...run,list:{sol:2}},{...run,engine:{score:70}}])
+  assert.equal(ctx.selectMountedAccountAnalysis(deck,[invalid]),null);
+ assert.equal((await ctx.saveMountedAccountAnalysis(deck,run)).score,70);
+ assert.equal(calls.length,1);assert.equal(calls[0][1].notes[0],1);assert.equal(calls[0][1].runs[0].score,70);
+ dirty=true;await assert.rejects(ctx.saveMountedAccountAnalysis(deck,run),/changed/);assert.equal(calls.length,1);
+});

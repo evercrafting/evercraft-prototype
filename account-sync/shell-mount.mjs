@@ -114,7 +114,7 @@ export function createAccountShellMount({account,shell,view}){
     // No new edit may silently carry a stale displayed base into a newer
     // canonical revision. The adapter compares the user-visible deck too.
     if(JSON.stringify(entry.projection.deck)!==JSON.stringify(prior.deck)||
-       entry.projection.pinned!==prior.pinned)throw Error('Account deck changed; refresh before editing');
+       entry.projection.pinned!==prior.pinned||JSON.stringify(entry.projection.archived)!==JSON.stringify(prior.archived))throw Error('Account deck changed; refresh before editing');
     return prior;
   }
   async function beginCreate(){
