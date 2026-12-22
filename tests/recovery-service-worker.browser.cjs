@@ -21,9 +21,10 @@ const variant=(suffix,bad)=>{
  return {version,index,worker,bad};
 };
 let served={version:stable,index:html,worker:original,bad:false};
-let requests=0;const missing=new Set();
+let requests=0;const missing=new Set(),servedRequests=new Map();
 const server=http.createServer((req,res)=>{
  requests++;const p=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);
+  const key=served.version+':'+p;servedRequests.set(key,(servedRequests.get(key)||0)+1);
  const file=path.resolve(root,'.'+p),headers={'Cache-Control':'no-cache','Content-Type':mime[path.extname(p)]||'application/octet-stream'};
  if(req.method!=='GET')return res.writeHead(405).end();
  if(p==='/'||p==='/index.html')return res.writeHead(200,{...headers,'Content-Type':'text/html'}).end(served.index);
@@ -60,13 +61,46 @@ const close=s=>new Promise(resolve=>s.close(resolve));
   // Wait for the actual browser worker to reject installation, not a timer.
   await page.evaluate(async()=>{const r=await navigator.serviceWorker.ready;const result=new Promise((resolve,reject)=>{const deadline=setTimeout(()=>reject(Error('candidate install did not settle')),90000);const watch=w=>{if(!w)return;const done=()=>{if(['redundant','installed','activated'].includes(w.state)){clearTimeout(deadline);resolve(w.state)}};w.addEventListener('statechange',done);done()};r.addEventListener('updatefound',()=>watch(r.installing),{once:true});if(r.installing)watch(r.installing)});await r.update().catch(()=>{});if(await result!=='redundant')throw Error('corrupt candidate was admitted')});
   assert.equal(await version(),stable);assert.equal(await page.evaluate(v=>caches.has(v),broken.version),false);
-  await context.setOffline(true);await page.reload();await page.getByRole('heading',{name:'Recovery drill Gandalf',exact:true}).waitFor();assert.equal(await page.evaluate(()=>localStorage.ec5),data);await context.setOffline(false);
+  assert((servedRequests.get(broken.version+':/app.js')||0)>0,'corrupt asset was never requested');
+  console.log('PASS candidate rejection: corrupt app.js requested, candidate discarded, old worker still active');
+  await context.setOffline(true);await page.reload();await page.getByRole('heading',{name:'Recovery drill Gandalf',exact:true}).waitFor();assert.equal(await page.evaluate(()=>localStorage.ec5),data);
+  console.log('PASS offline reopen: exact local storage bytes retained');
+  // Change the served bytes BEFORE going online: the real app's online
+  // listener may immediately check for updates, so never offer the broken
+  // candidate during that race.
   const rescued=variant('qa-restored',false);served=rescued;
-  await page.evaluate(async()=>{const r=await navigator.serviceWorker.ready;await r.update()});
-  // Let normal client activation occur, or close the outgoing window after the
-  // verified rescue has fully installed. Neither path clears browser storage.
-  await page.waitForFunction(v=>caches.has(v),rescued.version,{timeout:90000});
-  await page.waitForFunction(async()=>{const r=await navigator.serviceWorker.getRegistration();return r.waiting?.state==='installed'||(!r.installing&&r.active?.state==='activated')},null,{timeout:90000});
+  await context.setOffline(false);
+  await page.evaluate(async()=>{const r=await navigator.serviceWorker.ready;await r.update().catch(()=>{})});
+  // A cache name can exist while installation is in progress. Require the
+  // real worker's version handshake and an installed/activated state, never
+  // count the old active worker or a partially populated cache as recovery.
+  const received=async()=>{
+   return page.evaluate(async()=>{
+    const r=await navigator.serviceWorker.getRegistration();
+    const ask=w=>new Promise(resolve=>{
+     if(!w)return resolve(null);
+     const ch=new MessageChannel(),timer=setTimeout(()=>{ch.port1.close();resolve(null)},1000);
+     ch.port1.onmessage=e=>{clearTimeout(timer);ch.port1.close();resolve(e.data)};
+     try{w.postMessage({type:'shell-version'},[ch.port2])}catch{clearTimeout(timer);resolve(null)}
+    });
+    return {active:await ask(r?.active),waiting:await ask(r?.waiting),installing:r?.installing?.state,
+      activeState:r?.active?.state,waitingState:r?.waiting?.state,meta:document.querySelector('meta[name="evercraft-shell-version"]')?.content,caches:await caches.keys()};
+   });
+  };
+  const until=async(predicate,label)=>{
+   const end=Date.now()+90000;let last;
+   while(Date.now()<end){
+    try{last=await received();if(predicate(last))return last}catch(e){last={transient:e.message}}
+    await new Promise(resolve=>setTimeout(resolve,400));
+   }
+   throw Error(label+': '+JSON.stringify({last,missing:[...missing],rescueWorkerRequests:servedRequests.get(rescued.version+':/sw.js'),rescueIndexRequests:servedRequests.get(rescued.version+':/index.html')}));
+  };
+  await until(s=>(s.waiting===rescued.version&&s.waitingState==='installed')||(s.active===rescued.version&&s.activeState==='activated'),'exact restored worker did not install');
+  console.log('PASS verified rescue installed');
+  // Allow the real application to adopt the complete shell using its normal
+  // idle update handshake. No forced skipWaiting and no storage clearing.
+  await until(s=>s.active===rescued.version&&s.activeState==='activated'&&s.meta===rescued.version,'real app did not adopt verified rescue');
+  assert.equal(await version(),rescued.version);
   await page.close();page=await context.newPage();page.setDefaultTimeout(90000);await page.goto(url+'/#/decks');
   await page.waitForFunction(v=>document.querySelector('meta[name="evercraft-shell-version"]')?.content===v,rescued.version,{timeout:90000});
   await page.getByRole('heading',{name:'Recovery drill Gandalf',exact:true}).waitFor();assert.equal(await version(),rescued.version);assert.equal(await page.evaluate(()=>localStorage.ec5),data);
