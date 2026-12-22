@@ -89,6 +89,20 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
   requestSettingsButton.hidden=true;
   sectionIcon(requestSettingsButton,'settings');
   let request, currentView, currentDetail, priorHash, originFocus, writeBusy = false;
+  let surfaceGeneration=null;
+  // Private library mounting must not remove this permanent, independent
+  // authenticated dialog. Expose only a root and a verified-session fence,
+  // never the broker, session credential, request function or user data.
+  Object.defineProperty(window,'EvercraftInstalledSocialSurface',{value:Object.freeze({
+    root:dialog,
+    isCurrent:()=>dialog.open&&Number.isSafeInteger(surfaceGeneration)&&
+      accountSnapshot()?.state==='signed-in'&&accountSnapshot()?.generation===surfaceGeneration,
+    withdraw(){
+      surfaceGeneration=null;request?.abort();content.replaceChildren();
+      currentView=null;currentDetail=null;originFocus=null;returnToDrawer=false;
+      if(dialog.open){preserveRouteOnClose=true;dialog.close();}
+    }
+  })});
   let preserveRouteOnClose = false, returnToDrawer = false, exitMotion;
   let lastEntry = null;
   const entryMarker = 'evercraftSocialEntry';
@@ -2126,6 +2140,8 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     request?.abort();
     const started = new AbortController();
     request = started;
+    const initialAccount=accountSnapshot();
+    surfaceGeneration=initialAccount?.state==='signed-in'?initialAccount.generation:null;
     if(view==='friends' && detail===undefined && pendingInvite())detail=pendingInvite();
     currentView = view;
     currentDetail = detail;
@@ -2205,6 +2221,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       if(session?.state==='signed-out')throw Object.assign(Error('No verified account session'),{status:401});
       if(session?.state!=='signed-in')
         throw Object.assign(Error('Account check unavailable'),{status:503,accountCheck:true});
+      surfaceGeneration=session.generation;
       if(starting){warmOverview();warmFriendInvite();}
       await ({ profile: showProfile, friends: showFriends, messages: showMessages }[view])(detail);
       if (!started.signal.aborted) {
@@ -2337,7 +2354,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     exitMotion?.cancel();
     exitMotion=null;
     delete dialog.dataset.socialExitMotion;
-    request?.abort();
+    surfaceGeneration=null;request?.abort();
     content.replaceChildren();
     conversationFilter=''; conversationScroll=0; conversationAnchor=null; restoreConversationFocus=false;
     friendReturn=null;

@@ -171,6 +171,25 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
           return sender;
         }
       };
+      // Test the real classic capture/mount boundary independently of the
+      // provider transport; the existing protected Social suites cover that.
+      // The registered dialog is created before account sealing, like the hub.
+      const social=document.createElement('dialog');
+      social.id='staging-friends';social.innerHTML='<form><input aria-label="Social fixture input"><button type="submit">Social fixture send</button></form><button type="button">Close Social fixture</button>';
+      document.body.append(social);let socialGeneration=null;
+      window.fixtureSocialEvents=0;window.fixtureSocialWithdraw=0;
+      window.EvercraftInstalledSocialSurface=Object.freeze({root:social,isCurrent:()=>socialGeneration!==null&&fixtureScope?.generation===socialGeneration,withdraw(){
+        socialGeneration=null;window.fixtureSocialWithdraw++;if(social.open)social.close();social.replaceChildren();
+      }});
+      social.querySelector('form').addEventListener('submit',event=>{event.preventDefault();window.fixtureSocialEvents++;});
+      social.querySelector('button[type=button]').addEventListener('click',()=>{social.close();socialGeneration=null;location.hash='#/decks';});
+      document.addEventListener('click',event=>{
+        const entry=event.target.closest?.('.drawer a[data-staging-social="friends"]');
+        if(!entry)return;
+        event.preventDefault();event.stopImmediatePropagation();
+        socialGeneration=fixtureScope?.generation;
+        location.hash='#/account-friends';social.showModal();
+      },true);
       window.fixture=await connectInstalledAccountSync({enabled:true,account:EvercraftAccount,client,window});
       window.fixtureScope={subject:A,generation:1};
       window.dispatchEvent(new CustomEvent('evercraft:account-changed',{detail:{generation:1}}));
@@ -183,6 +202,32 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.equal(await page.locator('.library-cover').count(),1);
     assert.equal(await page.getByRole('button',{name:'New Deck'}).isDisabled(),false);
     assert.equal(await page.evaluate(()=>window.__ec.persistSafe()),false);
+    assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
+    // The existing Social entry survives sealing and the actual capture
+    // listener admits only its registered dialog while the scope is current.
+    assert.equal(await page.locator('#staging-friends').count(),1);
+    await page.getByRole('button',{name:'Open menu',exact:true}).click();
+    await page.locator('.drawer a[data-staging-social="friends"]').click();
+    await page.locator('#staging-friends[open]').waitFor();
+    await page.waitForFunction(()=>location.hash==='#/account-friends');
+    await page.getByLabel('Social fixture input').fill('fixture message');
+    await page.getByRole('button',{name:'Social fixture send'}).click();
+    assert.equal(await page.evaluate(()=>fixtureSocialEvents),1);
+    await page.evaluate(()=>{
+      const forged=document.createElement('button');forged.textContent='Forged Social action';
+      forged.dataset.stagingSocial='friends';document.body.append(forged);
+      forged.addEventListener('click',()=>window.fixtureSocialEvents+=100);
+      forged.click();forged.remove();
+    });
+    assert.equal(await page.evaluate(()=>fixtureSocialEvents),1);
+    await page.getByRole('button',{name:'Close Social fixture'}).click();
+    await page.waitForFunction(()=>location.hash==='#/decks'&&!document.querySelector('#staging-friends').open);
+    // Routing back redraws the private Library and removes the previous drawer.
+    // If the drawer is still present when this runs, use its ordinary close action
+    // atomically; avoid a Playwright click racing the redraw of a detached node.
+    await page.evaluate(()=>document.querySelector('.drawer button[data-a=closedrawer]')?.click());
+    await page.locator('.drawer').waitFor({state:'detached'});
+    await page.getByRole('heading',{name:'Private account cloud fixture',exact:true}).waitFor();
     assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
     // Actual Library creation, metadata and deletion paths use shared
     // sheets, not legacy guest writers. Inject quota before the first
@@ -693,6 +738,9 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.equal(await page.getByText('Private account cloud fixture',{exact:true}).count(),0);
     assert.equal(await page.getByText('Other account cloud fixture',{exact:true}).count(),0);
     assert.equal(await page.locator('#listmain,.deck-card-actions,#dock #capin a').count(),0);
+    assert.equal(await page.evaluate(()=>fixtureSocialWithdraw),1);
+    assert.equal(await page.locator('#staging-friends').count(),1);
+    assert.equal(await page.locator('#staging-friends button').count(),0);
     assert.equal(await page.evaluate(()=>window.__ec.persistSafe()),false);
     assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
     // Neither reopening a route nor a late reconciliation reintroduces A/B.
