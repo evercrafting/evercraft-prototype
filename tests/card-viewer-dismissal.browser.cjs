@@ -64,7 +64,50 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       const scroll=()=>page.locator("#listmain").evaluate(el=>el.scrollTop);
       const starting=await scroll();
       await page.locator("#listmain").evaluate(el=>window.originalList=el);
+      // Exercise the real Decklist entry and an immediate interrupted X close.
+      // Record the compositor geometry synchronously, rather than making the
+      // assertions depend on a screenshot or CI wall-clock frame timing.
+      await browse.locator("img.cardimg").evaluate(img=>img.decode());
+      await page.evaluate(()=>{
+        const native=Element.prototype.animate;
+        window.decklistFlights=[];
+        const box=el=>{const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height];};
+        Element.prototype.animate=function(frames,options){
+          const animation=native.call(this,frames,options);
+          if(!this.matches(".decklist-shared-flight"))return animation;
+          animation.pause();animation.currentTime=0;
+          const viewer=this.parentElement,card=viewer.querySelector(".slot:not(.side) .slide");
+          window.decklistFlights.push({start:box(this),parent:viewer.matches("body > .viewer"),
+            duration:options.duration,cardOpacity:getComputedStyle(card).opacity,
+            filter:getComputedStyle(viewer.querySelector(".scrim")).backdropFilter});
+          if(window.decklistFlights.length===1){
+            queueMicrotask(()=>{
+              animation.currentTime=60;
+              window.decklistReversal=box(this);
+              viewer.querySelector(".v-close").click();
+            });
+          }else{
+            queueMicrotask(()=>animation.finish());
+            Element.prototype.animate=native;
+          }
+          return animation;
+        };
+      });
+      await browse.tap();
+      await page.waitForFunction(()=>window.decklistFlights.length===2&&!document.querySelector(".viewer"));
+      await page.waitForFunction(()=>!location.hash.includes("/c/"));
+      const motion=await page.evaluate(()=>({flights:window.decklistFlights,before:window.decklistReversal,hidden:document.querySelectorAll(".decklist-shared-source-hidden").length}));
+      assert.deepEqual(motion.flights.map(f=>f.duration),[240,210]);
+      for(const flight of motion.flights){
+        assert(flight.parent,"artwork flight must be outside carousel and transformed panel");
+        assert.equal(flight.cardOpacity,"0","only the flying bitmap can paint");
+        assert.equal(flight.filter,"none","no fullscreen live blur during card motion");
+      }
+      for(let i=0;i<4;i++)assert(Math.abs(motion.before[i]-motion.flights[1].start[i])<1.5,JSON.stringify(motion));
+      assert.equal(motion.hidden,0,"interrupted dismissal restores every grid source");
+      assert.equal(await scroll(),starting);
       await browse.tap(); await part.waitFor();
+      await page.waitForFunction(()=>!document.querySelector(".decklist-shared-flight"));
       assert(await part.getByText("Swipe down to close").isVisible());
       const target=await close().boundingBox();assert.equal(target.width,44);assert.equal(target.height,44);
       const size=await close().locator("svg").boundingBox();assert(size.width<20);
