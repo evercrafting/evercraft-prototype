@@ -8,6 +8,8 @@
 //    sweep (next queued PR) are triggered, because merges by GITHUB_TOKEN start no push workflows.
 import {changedPaths,sensitivePaths,ownerApproved,SENSITIVE_ENV} from './sensitive-review.mjs';
 import {gateReceipt} from './gate-receipt.mjs';
+import {fileURLToPath} from 'node:url';
+import {reconcileGeneratedShell,pushReconciledHead} from './generated-shell-merge.mjs';
 const repo=process.env.GITHUB_REPOSITORY,token=process.env.GH_TOKEN,pr=Number(process.env.PR);
 const WORKER_BOT=368116457,CONTEXT='evercraft/release-gate';
 // Worker-App PRs that are not release work are never readied, approved or merged:
@@ -56,7 +58,33 @@ async function main(){
     if(m)return hold((p.draft?'worker draft is marked "':'not release work: marked "')+m[0]+'"; the gate never readies or merges it'+(p.draft?' (mark it ready for review to release real work)':''),'pending');
     if(!files.length||files.every(f=>MARKER_FILE.test(f.filename)))return hold('not release work: the diff is only rehearsal or marker files','pending');
   }
-  if(process.env.CONFLICT==='yes')return hold('conflicts with main: the author must resolve them');
+  if(process.env.CONFLICT==='yes'){
+    // Already-authorized branch integration, never a merge approval. Resolve
+    // generated shell metadata only; substantive source conflicts still stop.
+    if(!optedIn||p.draft||sens.length||process.env.TESTS_RESULT!=='success')
+      return hold('conflicts with main: author integration is required');
+    const currentMain=(await api('repos/'+repo+'/git/ref/heads/main')).object.sha;
+    if(currentMain!==process.env.TESTED_MAIN){
+      await status('pending','main moved; re-evaluating');await redispatch();return;
+    }
+    const cwd=fileURLToPath(new URL('../../',import.meta.url));
+    const reconciled=reconcileGeneratedShell({cwd,head,main:currentMain});
+    if(!reconciled.ok)return hold('source conflict or unsupported generated shell: '+reconciled.reason);
+    // Recheck exact authorized branch and current main immediately before
+    // a non-force push. This job executes trusted code only, and never writes
+    // main or deploys. A fresh gate tests the new full merge commit.
+    const fresh=await api('repos/'+repo+'/pulls/'+pr);
+    const latestMain=(await api('repos/'+repo+'/git/ref/heads/main')).object.sha;
+    if(fresh.state!=='open'||fresh.draft||fresh.base.ref!=='main'||fresh.head.repo?.full_name!==repo||
+       fresh.head.ref!==p.head.ref||fresh.head.sha!==head||latestMain!==currentMain||
+       !(worker||rollback||fresh.auto_merge)){
+      await status('pending','candidate moved; re-evaluating');await redispatch();return;
+    }
+    await status('pending','reconciled generated shell; new exact-head checks required');
+    if(DRY)console.log('[dry-run] would fast-forward opted-in PR branch '+fresh.head.ref);
+    else pushReconciledHead({cwd,repo,branch:fresh.head.ref,commit:reconciled.commit,token});
+    await redispatch();return;
+  }
   if(process.env.TESTS_RESULT!=='success')return hold('unit suites failed or regressed on the merge with main (see run)');
   const deadline=Date.now()+30*60000;
   for(;;){
