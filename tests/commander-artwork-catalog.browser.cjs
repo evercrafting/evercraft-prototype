@@ -9,7 +9,7 @@ const exactBootstrapBytes=fs.readFileSync(path.join(__dirname,"..","data","comma
 const exactRightsBytes=fs.readFileSync(path.join(__dirname,"..","data","commander-artwork-rights.json"));
 const bootstrap=JSON.parse(exactBootstrapBytes);
 const publisher="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/card-data/catalog/commander-artwork.json";
-const authority="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/91d46f72e398a9ca5ee2d4fc4ce80544c40b5602/data/";
+const authority="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/0b10dfe58ca441b88d4604242a9b50ca8afa15e3/data/";
 const alias="44d7906e-8a89-4644-acb5-46fbe97ab39f",printing="bbd9aba4-6db6-417b-8515-5617f0acdc9b",gisa="ghoulcaller-gisa";
 const asset=bootstrap.assets[bootstrap.printings[alias]];
 assert(asset?.url.endsWith(printing+".jpg"),"the genuine Commander Masters test alias must identify the reviewed Ortiz illustration");

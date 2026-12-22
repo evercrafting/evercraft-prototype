@@ -1,7 +1,7 @@
 ## 2026-12-21 — Step 3 ordinary owner profile and device artwork compatibility (candidate)
 
-- Mirror #185: retain the actual profile route/editor, canonical confirmed Social writer, existing privacy/discard UI, upload/crop and GIPHY. Device-only JPEG and GIPHY selections are separately stored under the verified account subject, with same-account compare-and-swap and generation fences; no guest-library media adoption or global GIPHY persistence after sealing. The public Step 3 switch remains dark pending all ordinary workflow and coordinated backend cutover acceptance.
-- Candidate tests: exact native profile navigation, confirmed bio, uploaded banner and crop, other-subject isolation and stale media rejection, existing ordinary guest byte-preservation, both hosted mobile engines. No production account test is implied by synthetic fixtures.
+- Mirror #185: preserve actual profile edit, confirmed Social writer, privacy/discard UI, upload/crop and GIPHY. Owner-scoped device-only media uses IndexedDB and generation/CAS fences. Public Step 3 activation stays dark pending complete ordinary workflow and coordinated backend cutover acceptance.
+- Candidate tests exercise native UI, confirmed bio, uploaded banner/crop, other-subject isolation and stale media rejection. Reconciled the concurrent commander artwork release without removing its changes; regenerated manifest integrity pins on the exact combined release.
 
 ## Account sync Step 3 — independent installed Social compatibility
 
@@ -3683,3 +3683,8 @@ Reconciled protected #783 main 96d3f92eb44613f8c0070a29971e8de81092eeda: 7,336 c
 Launch notice #788 — merged scheduling-only baseline 615ae03 into the branch. Unchanged five-path launch fix distinguishes reachable newer HTML from outage, while keeping previously verified bytes. Verify both origins after protected checks. Rollback to 615ae03.
 
 #791 reconciled 365f2f4. Preserves reachable-newer-launch handling, includes per-key prior snapshot diagnostics. Chromium retained client passed on 0fae4a0. Combined proof pending.
+
+
+## Commander Artwork — direct current-base reconciliation of #793
+
+- Owner requested direct restoration. Preserve all 7,336 previously mapped printings. This reconciliation includes the two already reviewed CC2 printings in the remote draft (7,338 candidate, 3,850 held, 60 missing, 910 unreviewed), not the separate inaccessible local 7,353 checkpoint. Exact current base `6c66ffd539730e63be67caba5aa5c0a87da3e4d1` preserves Step 3 onboarding and other shared runtime changes. Unchanged prior mapping and fallback decisions verified against exact current catalog; immutable candidate authority `0b10dfe58ca441b88d4604242a9b50ca8afa15e3` matches both candidate data blobs. Existing pins regenerated for exact candidate bytes, preserving all other shell entries. Candidate protected gate and actual branded/legacy production/mobile verification still required; no broader rights approval, no deployment or physical handset claim. Recover the documented 7,353 successor separately without losing reviewed evidence. Rollback prior verified release through existing protected process.

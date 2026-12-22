@@ -9,7 +9,7 @@ const expected={
   bindings:218,
   sets:{all:3,hml:13,ice:3,leg:52,mir:12,ody:4,pcy:4,pls:2,ptk:25,rav:7,tmp:5,tor:4,tsp:8,wth:3},
   digest:"0819bdfdfdf84d249d88bb96dacbb7c7b93f8f86e1b55200c15422119076d8ef",
-  coverage:{approvedExact:2963,approvedIdentical:4373,eligiblePrintings:12158,held:3850,missing:60,uniqueIllustrations:6087,unreviewed:912},
+  coverage:{approvedExact:2965,approvedIdentical:4373,eligiblePrintings:12158,held:3850,missing:60,uniqueIllustrations:6087,unreviewed:910},
 };
 const sets=new Set(Object.keys(expected.sets));
 const chroniclesAliases={
