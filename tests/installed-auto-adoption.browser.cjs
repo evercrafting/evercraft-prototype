@@ -21,7 +21,7 @@ async function bundle(directory=root){
   };
 }
 (async()=>{
-  const make=await bundle(),A=prior?(await bundle(prior))():make("fixture-a"),B=make("fixture-b"),C=make("fixture-c"),D=make("fixture-d");
+  const make=await bundle(),A=prior?(await bundle(prior))():make("fixture-a"),B=make("fixture-b"),C=make("fixture-c"),D=make("fixture-d"),F=make("fixture-e");
   const baseline=process.env.EC_VALIDATE_OLD_WAIT==="1";
   let disconnected=false,denied=0,workers=0,release=A,stale="",attempts=0,stalePinned=0,canonicalRecovery=0;
   const server=await serveHomeScreen(()=>prior&&(baseline||release===A)?prior:root,{connection(){if(disconnected){denied++;return "offline"}},async transform(file,data,url){
@@ -216,5 +216,21 @@ async function bundle(directory=root){
     await p.getByRole("heading",{name:"Home",exact:true}).waitFor();
     assert.deepEqual(await save(),original);
     console.log("PASS rejects incomplete update, recovers on reconnect and uses exact full offline shell and saved data.");
+    // After reconnect, a continuously open saved device deck overview should
+    // adopt another release without a manual focus event, restart or navigation.
+    disconnected=false;if(!wk)await ctx.setOffline(false);
+    await p.evaluate(()=>{location.hash="#/deck/adoption-qa"});
+    await p.locator("#app main").waitFor();
+    await wake("online");
+    await p.waitForTimeout(5500);
+    const beforePoll=workers, beforeReload=count();
+    release=F;
+    await until("visible periodic update within 25s",()=>workers>beforePoll,25000);
+    await exact(F);
+    assert.equal(count(),beforeReload+1);
+    assert.deepEqual(await save(),original);
+    assert.equal(await p.evaluate(()=>location.hash),"#/deck/adoption-qa");
+    console.log("PASS automatic foreground polling and saved device deck overview adoption; no manual restart.");
+
   }finally{await fresh?.close();if(freshProfile)await fs.rm(freshProfile,{recursive:true,force:true});await ctx?.close();await webkitProcess?.close();await server.close();await deny.close();await fs.rm(profile,{recursive:true,force:true})}
 })().catch(error=>{console.error(error);process.exitCode=1});
