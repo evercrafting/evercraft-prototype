@@ -24297,3 +24297,64 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
 })();
 })();
+
+
+/* Bottom dock: slide the existing selected highlight between Home, Decks, Explore, Forge and Cards. */
+(function(){
+  const RAIL="#dock .cap.tabs > .cap-in";
+  let memory=null,painted=null;
+  const railNow=()=>document.querySelector(RAIL);
+  const items=rail=>[...rail.children].filter(n=>n.matches("a,button"));
+  const activeOf=rail=>items(rail).find(n=>n.classList.contains("on")||n.getAttribute("aria-current")==="page")||null;
+  const reduce=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function geometry(rail,btn){
+    const rr=rail.getBoundingClientRect(),br=btn.getBoundingClientRect();
+    return {x:br.left-rr.left-rail.clientLeft+rail.scrollLeft,y:br.top-rr.top-rail.clientTop+rail.scrollTop,w:br.width,h:br.height,railW:rr.width};
+  }
+  function apply(pill,g){pill.style.width=g.w+"px";pill.style.height=g.h+"px";pill.style.transform="translate3d("+g.x+"px,"+g.y+"px,0)";}
+  const trackPainted=()=>{const rail=railNow(),pill=rail&&rail.querySelector(":scope > .ec-dock-indicator");if(pill&&pill.dataset.ready==="1"){const rr=rail.getBoundingClientRect(),pr=pill.getBoundingClientRect();if(rr.width)painted={x:pr.left-rr.left-rail.clientLeft+rail.scrollLeft,y:pr.top-rr.top-rail.clientTop+rail.scrollTop,w:pr.width,h:pr.height,railW:rr.width};}requestAnimationFrame(trackPainted);};
+  requestAnimationFrame(trackPainted);
+  function sync(){
+    const rail=railNow();
+    if(!rail||!rail.getClientRects().length)return;
+    let pill=rail.querySelector(":scope > .ec-dock-indicator");
+    const fresh=!pill;
+    if(fresh){pill=document.createElement("span");pill.className="ec-dock-indicator";pill.setAttribute("aria-hidden","true");rail.prepend(pill);}
+    const btn=activeOf(rail);
+    if(!btn){pill.style.opacity="0";pill.removeAttribute("data-ready");return;}
+    pill.style.opacity="";
+    const g=geometry(rail,btn);
+    if(fresh){
+      // The dock rebuilds its items on navigation, so start a new pill where the
+      // previous one was last painted and let it glide to the new selection.
+      const from=painted||memory;
+      const slide=!!from&&Math.abs(from.railW-g.railW)<1&&!reduce()&&(Math.abs(from.x-g.x)>1||Math.abs(from.w-g.w)>1);
+      pill.dataset.still="1";
+      if(slide)pill.dataset.pending="1";
+      apply(pill,slide?from:g);
+      pill.dataset.ready="1";
+      void pill.offsetWidth;
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!pill.isConnected)return;pill.removeAttribute("data-still");if(slide){pill.removeAttribute("data-pending");apply(pill,g);}}));
+    }else if(pill.dataset.ready!=="1"){
+      pill.dataset.still="1";apply(pill,g);pill.dataset.ready="1";void pill.offsetWidth;
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{if(pill.isConnected)pill.removeAttribute("data-still");}));
+    }else if(pill.dataset.still==="1"&&pill.dataset.pending==="1"){
+      // Holding the previous position until the slide starts.
+    }else{
+      if(pill.dataset.still==="1"){void pill.offsetWidth;pill.removeAttribute("data-still");}
+      apply(pill,g);
+    }
+    memory={...g};
+  }
+  let queued=false;
+  const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;sync();});};
+  const ro=typeof ResizeObserver==="function"?new ResizeObserver(()=>sync()):null;
+  let observed=null;
+  function watch(){const rail=railNow();if(!ro||!rail||rail===observed)return;if(observed)ro.unobserve(observed);observed=rail;ro.observe(rail);}
+  new MutationObserver(()=>{watch();schedule();}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-current","hidden"]});
+  addEventListener("resize",sync,{passive:true});
+  addEventListener("pageshow",sync);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(sync);
+  const start=()=>{watch();sync();};
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+})();
