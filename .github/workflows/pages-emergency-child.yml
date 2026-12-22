@@ -1,0 +1,112 @@
+# Default-off protected child of the private recovery controller. NOT an
+# operator-selectable deploy workflow: only one exact durable requested claim.
+name: Pages emergency recovery child
+on:
+  repository_dispatch:
+    types: [evercraft-recover-pages-v1]
+permissions: {}
+concurrency:
+  group: evercraft-emergency-pages-child
+  cancel-in-progress: false
+jobs:
+  restore:
+    if: >-
+      github.repository == 'evercrafting/evercraft-prototype' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor == 'evercrafting-recovery-coordinator[bot]' &&
+      vars.EVERCRAFT_EMERGENCY_RESTORE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    env:
+      EVERCRAFT_EMERGENCY_RESTORE_ENABLED: ${{ vars.EVERCRAFT_EMERGENCY_RESTORE_ENABLED }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Mint only the coordinator credential
+        id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.EVERCRAFT_COORDINATOR_APP_CLIENT_ID }}
+          private-key: ${{ secrets.EVERCRAFT_COORDINATOR_APP_PRIVATE_KEY }}
+          owner: evercrafting
+          repositories: evercraft-prototype
+          permission-contents: write
+      - name: Claim exact one-time parent recovery request
+        id: claim
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVERCRAFT_COORDINATOR_TOKEN: ${{ steps.app.outputs.token }}
+        run: node .github/release/pages-recovery-child.mjs claim
+      - name: Download only exact retained release asset and verify original provider tar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ steps.claim.outputs.releaseId }}
+          ASSET_ID: ${{ steps.claim.outputs.assetId }}
+          TARGET: ${{ steps.claim.outputs.target }}
+          ARCHIVE: ${{ steps.claim.outputs.archive }}
+          INDEX: ${{ steps.claim.outputs.index }}
+          SW: ${{ steps.claim.outputs.worker }}
+          TAR: ${{ steps.claim.outputs.tar }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REPOSITORY" == evercrafting/evercraft-prototype ]]
+          [[ "$RELEASE_ID" =~ ^[1-9][0-9]*$ && "$ASSET_ID" =~ ^[1-9][0-9]*$ && "$TARGET" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$ARCHIVE" =~ ^[a-f0-9]{64}$ && "$INDEX" =~ ^[a-f0-9]{64}$ && "$SW" =~ ^[a-f0-9]{64}$ && "$TAR" =~ ^[a-f0-9]{64}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" | jq -e --arg target "$TARGET" --argjson id "$ASSET_ID" '
+            .draft==true and .tag_name==("recovery-pages-"+$target) and
+            ([.assets[]|select(.id==$id and .name=="evercraft-pages.zip" and .size>0 and .size<=536870912)]|length)==1
+          ' >/dev/null
+          dir="$RUNNER_TEMP/verified-pages-restore"
+          mkdir "$dir"
+          gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$ASSET_ID" > "$dir/original.zip"
+          python3 .github/recovery/verify-pages-artifact.py "$dir/original.zip" --archive-sha "$ARCHIVE" --index-sha "$INDEX" --sw-sha "$SW" --prepare-provider-tar "$dir/artifact.tar"
+          echo "$TAR  $dir/artifact.tar" | sha256sum -c -
+      - name: Upload the byte-identical original Pages tar (never rebuild)
+        uses: actions/upload-artifact@v4
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/verified-pages-restore/artifact.tar
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - name: Revalidate prior live shell, exact target and durable claim immediately before publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVERCRAFT_COORDINATOR_TOKEN: ${{ steps.app.outputs.token }}
+        run: node .github/release/pages-recovery-child.mjs before
+      - name: Restore exact retained Pages artifact
+        id: publish
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages
+      - name: Verify both ordinary live origins under exact recovery holder
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVERCRAFT_COORDINATOR_TOKEN: ${{ steps.app.outputs.token }}
+        run: node .github/release/pages-recovery-child.mjs verify
+      - name: Retain sanitized recovery readback
+        uses: actions/upload-artifact@v4
+        with:
+          name: pages-emergency-child-receipt
+          path: ${{ runner.temp }}/pages-recovery-child-receipt.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Record only verified child result; parent retains lease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVERCRAFT_COORDINATOR_TOKEN: ${{ steps.app.outputs.token }}
+        run: node .github/release/pages-recovery-child.mjs complete
+      # No always() completion and never release the parent recovery holder.
+      # A failed or unknown provider operation remains frozen.
