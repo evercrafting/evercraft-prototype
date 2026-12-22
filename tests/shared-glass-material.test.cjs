@@ -30,7 +30,7 @@ test("shared gray glass has bounded opacity, not opaque charcoal",()=>{
 test("all formerly solid or dense material roles use the common tint and keep foreground separate",()=>{
   for(const selector of [".sheet.exact-printing-picker[data-shell-overlay]",
     ".sheet.profile-menu[data-shell-overlay]",".drawer[data-shell-overlay]",
-    ".sheet:is(.deck-options-sheet,.deck-export-sheet)",".sheet.decklist-option-sheet",
+    ".sheet:is(.deck-options-sheet,.deck-export-sheet)",
     ".upgrade-workspace-sheet",".analysis-composition-sheet",".discovery-deck-selector"]){
     // The deck export fallback lives inside prefers-reduced-transparency.
     const source=selector.includes(".deck-export-sheet")?
@@ -38,6 +38,10 @@ test("all formerly solid or dense material roles use the common tint and keep fo
     assert.match(source,/--ec-glass-opacity:var\(--ec-glass-dense\)/,selector);
     assert.doesNotMatch(source,/--shell-surface-filter:none/,selector+" must blur at rest");
   }
+  assert.match(block(".sheet.decklist-option-sheet"),/--ec-glass-opacity:var\(--ec-popup-density\)/,"compact options share the popup material");
+  assert.match(css,/--ec-popup-density:\.83;/);
+  assert.match(css,/--ec-popup-rgb:var\(--ec-glass-rgb\);/);
+  assert.match(css,/--ec-popup-sheen:var\(--ec-glass-sheen\);/);
   assert.match(css,/\.viewer\.decklist-shared-transition\{--shell-surface-filter:none\}/);
   assert.doesNotMatch(css,/\.viewer\.decklist-shared-viewer\s*\{[^}]*--shell-surface-filter:none/);
   assert.doesNotMatch(css,/\.viewer\.decklist-shared-viewer \.card-detail-panel::before\{[^}]*rgb\(var\(--ec-glass-rgb\)\)/);

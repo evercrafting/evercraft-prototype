@@ -15,7 +15,7 @@ const roles=[
   ["Profile media","<div class='sheet-bg'></div><section id='material' class='sheet profile-menu' data-shell-overlay></section>",.78],
   ["Deck options","<div class='sheet-bg'></div><section id='material' class='sheet deck-options-sheet' data-shell-overlay></section>",.78],
   ["Deck export","<div class='sheet-bg'></div><section id='material' class='sheet deck-export-sheet' data-shell-overlay></section>",.78],
-  ["Decklist options","<div class='sheet-bg'></div><section id='material' class='sheet decklist-option-sheet' data-shell-overlay></section>",.78],
+  ["Decklist options","<div class='sheet-bg'></div><section id='material' class='sheet decklist-option-sheet' data-shell-overlay></section>",.83],
   ["Upgrades","<div class='sheet-bg'></div><section id='material' class='sheet upgrade-workspace-sheet' data-shell-overlay></section>",.78],
   ["Analysis composition","<div class='sheet-bg'></div><section id='material' class='sheet analysis-composition-sheet' data-shell-overlay></section>",.78],
   ["Drawer","<div class='dr-bg'></div><aside id='material' class='drawer on' data-shell-overlay></aside>",.78],

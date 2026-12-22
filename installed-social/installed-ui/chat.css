@@ -23,8 +23,9 @@
 }
 #staging-friends .chat-title::after{content:'›';color:var(--chat-accent);font-size:1.25rem}
 #staging-friends .chat-sheet:not([open]){display:none}
-#staging-friends .chat-sheet[open]{
-  display:grid;gap:1rem;position:fixed;inset:auto 0 0;margin:0 auto;box-sizing:border-box;width:min(100%,32rem);
+#staging-friends .chat-sheet[open]{display:grid}
+#staging-friends :is(.chat-sheet[open],.chat-sheet.chat-actions){
+  gap:1rem;position:fixed;inset:auto 0 0;margin:0 auto;box-sizing:border-box;width:min(100%,32rem);
   max-width:100%;max-height:min(82dvh,var(--social-safe-height));overflow:auto;overscroll-behavior:contain;
   padding:0 1.15rem max(1.5rem,env(safe-area-inset-bottom));color:var(--chat-ink);background:#171b25;
   border:1px solid #ffffff1a;border-radius:1.6rem 1.6rem 0 0;box-shadow:0 -14px 70px #0005;overflow-wrap:anywhere
@@ -155,4 +156,5 @@
 #staging-friends .social-group-pane:not(.chat-open) form>button{background:#355dc3;text-align:center}
 #staging-friends .social-group-pane .social-group-latest{align-self:center;background:#d0deff;border-radius:1.65rem;color:#162341}
 #staging-friends .social-heading:has(.chat-title){width:100%}
-#staging-friends .chat-sheet[open]{bottom:max(0px,calc(100dvh - var(--social-safe-height,100dvh) - var(--chat-offset,0px)))}
+#staging-friends :is(.chat-sheet[open],.chat-sheet.chat-actions){bottom:max(0px,calc(100dvh - var(--social-safe-height,100dvh) - var(--chat-offset,0px)))}
+
