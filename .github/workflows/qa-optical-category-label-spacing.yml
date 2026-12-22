@@ -24,6 +24,7 @@ jobs:
           PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
         run: |
           set -eu
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           test "$(git rev-parse HEAD)" = "dda71cb6c5f9d7d76961d389dc1cece83cd90158"
           node scripts/update-shell-integrity.cjs --check
           npm install --prefix "$RUNNER_TEMP/mobile" --no-audit --no-fund playwright@1.65.1
