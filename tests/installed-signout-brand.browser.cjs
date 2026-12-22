@@ -144,4 +144,14 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
    await context.close();
   }
  }finally{await browser.close()}
+ // Account compatibility is part of the existing installed mobile check.
+ // Use the same isolated synthetic-account fixture and the runner's browser;
+ // no workflow permission, real account or production network is involved.
+ const {spawnSync}=require('node:child_process');
+ const account=spawnSync(process.execPath,[path.join(__dirname,'account-sync-classic-shell.browser.cjs')],{
+   cwd:root,stdio:'inherit',timeout:240000,env:{...process.env,BROWSER:'chromium',
+     CHROMIUM_PATH:process.env.EVERCRAFT_QA_CHROMIUM||process.env.CHROMIUM_PATH||''}
+ });
+ assert.equal(account.error,undefined,'account compatibility browser execution failed');
+ assert.equal(account.status,0,'account compatibility browser regression failed');
 })().catch(e=>{console.error(e);process.exitCode=1});

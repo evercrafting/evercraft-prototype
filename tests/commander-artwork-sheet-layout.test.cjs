@@ -2,27 +2,39 @@ const {test}=require("node:test");
 const assert=require("node:assert/strict");
 const {readFileSync}=require("node:fs");
 
-const css=readFileSync("styles.css","utf8");
 const app=readFileSync("app.js","utf8");
+const html=readFileSync("index.html","utf8");
 
-test("cover-choice-image has its own positioned box so cover-art-sheet preview cannot cover caption or Full attribution",()=>{
-  const match=css.match(/\.cover-choice-image\{([^}]+)\}/);
-  assert(match,"Expected standalone .cover-choice-image rule in styles.css");
-  const decl=match[1];
-  assert.match(decl,/position\s*:\s*relative/);
-  assert.match(decl,/display\s*:\s*block/);
-  assert.match(decl,/width\s*:\s*96px/);
-  assert.match(decl,/height\s*:\s*70px/);
-  assert.match(decl,/overflow\s*:\s*hidden/);
+test("Deck Overview header has no manual background/Commander artwork picture button",()=>{
+  assert.doesNotMatch(app,/data-a="cover"/,"the top-right picture button must be removed");
+  assert.doesNotMatch(app,/aria-label="Commander artwork"/);
+  assert.doesNotMatch(html,/data-a="cover"/);
+  const overview=app.slice(app.indexOf("function td(){"),app.indexOf("function overviewCommanderEntry("));
+  assert.match(overview,/return ae\(\{back:"#\/decks",backLabel:"Decks",title:""\}\)/,
+    "the overview header renders only Back and the menu");
 });
 
-test("cover-art-sheet renders preview image, caption, and Full attribution disclosure",()=>{
-  const sheetBlock=app.slice(
-    app.indexOf('<h3>Commander artwork</h3>'),
-    app.indexOf('"picker cover-art-sheet"')+30,
-  );
-  assert.match(sheetBlock,/class="cover-choice-image"/);
-  assert.match(sheetBlock,/commanderCoverCaption\(/);
-  assert.match(sheetBlock,/commanderArtworkDetails\(/);
-  assert.match(app,/<details class="commander-artwork-attribution"><summary>Full attribution<\/summary>/);
+test("Commander artwork sheet and saved-cover reset are gone, with no dead handlers",()=>{
+  for(const dead of ["function rd(){","cover-art-sheet","covreset","storeReviewedCover","restoreReviewedDeckCover",
+    'v==="cover"','v==="covreset"',"Clear saved cover","unless a deck cover is chosen"]){
+    assert(!app.includes(dead),"dead artwork picker code remains: "+dead);
+  }
+});
+
+test("Legacy saved custom covers never override the commander palette or framing",()=>{
+  const rt=app.slice(app.indexOf("function Rt(e){"),app.indexOf("function Ka(){"));
+  assert(!rt.includes("e.cover"),"Rt must ignore a legacy deck.cover");
+  assert.match(app,/function deckUsesAutomaticCover\(deck\)\{\s*return deck\.kind!=="showcase";\s*\}/);
+});
+
+test("Deck artwork resolves the open deck's active draft commander and printing",()=>{
+  assert.match(app,/function deckCommanderArtworkDeck\(deck\)\{/);
+  for(const fn of ["function deckCommanderCoverPresentation(source){","function commanderArtworkFallbackReason(source){",
+    "function exactCommanderFullCard(source,surface){"]){
+    const start=app.indexOf(fn);
+    assert(start>0,fn);
+    assert.match(app.slice(start,start+200),/deckCommanderArtworkDeck\(source\)/,fn+" uses the active draft");
+  }
+  assert.match(app,/M\.base==="list"\?refreshDeckPrinting\(e\):On\(e\.s,!0\)[,;]refreshOverviewCommanderArtwork\(\)/,
+    "choosing a printing refreshes the overview hero immediately");
 });

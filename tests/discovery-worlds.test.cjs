@@ -4,13 +4,15 @@ const part=(start,end)=>source.slice(source.indexOf(start),source.indexOf(end,so
 const escape=x=>String(x).replaceAll("&","&amp;").replaceAll('"',"&quot;").replaceAll("<","&lt;");
 const context=vm.createContext({M:{id:"cards"},h:{prefs:{cxFilters:{colors:"W"}}},o:escape,m:{next:"<svg></svg>"},directoryLabels:{W:"White",U:"Blue",B:"Black",R:"Red",G:"Green",C:"Colorless"},commanderDetailKey:c=>c.sid,commanderBrowseArtwork:c=>'<img src="'+c.sid+'">',commanderBuildButton:()=>"<button>Build deck</button>",directoryCommanderNote:()=>"Actual evidence",commanderLabel:()=>"Commander"});
 vm.runInContext(part("function discoveryFilterPrefs","function directoryActiveFilterCount")+part("function commanderBrowseLinks","function commanderBundledArtwork")+part("const discoveryStrategies=","I.cxallcatalog="),context);
-test("Card and Commander routes have independent filter state and one cross-destination link",()=>{
+test("Card Directory omits Commander Discovery links while keeping independent filter state",()=>{
  const card=context.commanderBrowseLinks();
- assert.match(card,/href="#\/cards\/commanders"/);assert.doesNotMatch(card,/aria-current/);
+ assert.equal(card,"");
  context.M.id="commanders";context.setDiscoveryFilterPrefs({colors:"B"});
  assert.equal(context.discoveryFilterPrefs().colors,"B");
  assert.match(context.commanderBrowseLinks(),/href="#\/cards"/);
  context.M.id="cards";assert.equal(context.discoveryFilterPrefs().colors,"W");
+ assert.match(source,/var La=\{released:"Recently Released",upcoming:"Upcoming Cards",printings:"New Printings"\};/);
+ assert.doesNotMatch(source,/var La=\{[^}]*discover:/);
 });
 test("Every illustrated strategy points to an actual search and a shipped scene",()=>{
  const cards=context.discoveryStrategyPaths(false),commanders=context.discoveryStrategyPaths(true);

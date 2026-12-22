@@ -18,14 +18,18 @@ export function createInstalledSettings(client){
     },
   });
 }
-export function addAccountSettingsUI({window,account,settings}){
+export function addAccountSettingsUI({window,account,settings,accountBackup}){
   const doc=window.document;
-  let panel, generation, dispose=()=>{};
+  let panel, generation, dispose=()=>{},admit=()=>false;
+  // Keep the mounted shell's event admission bound to the actual verified
+  // controls, not a forged data-account-setting attribute. The retained
+  // confirmation nodes remain valid when moved into the existing sheet.
+  Object.defineProperty(window,'EvercraftInstalledSettingsSurface',{value:Object.freeze({allows:node=>admit(node)}),writable:false,configurable:false});
   function mount(force=false){
     const el=doc.querySelector('#installed-account-settings');
     const s=account.snapshot();
     if(!force&&el===panel&&s.generation===generation)return;
-    dispose();
+    dispose();admit=()=>false;
     panel=el;generation=s.generation;
     if(!el)return;
     let active=true;
@@ -51,6 +55,9 @@ export function addAccountSettingsUI({window,account,settings}){
     tell('Loading account settings…');
     let verifiedAlerts;
     const alerts={friendRequests:pick('friendRequests'),directMessages:pick('directMessages')};
+    const admitted=['friendRequests','directMessages','save','openDeletion','confirm','cancel','submit'].map(pick).filter(Boolean);
+    const labels=admitted.map(node=>node.closest('label')).filter(Boolean);
+    admit=node=>alive()&&account.snapshot().state==='signed-in'&&!!node&&[...admitted,...labels].some(control=>control.isConnected&&control.contains(node));
     const paintAlerts=value=>{for(const key of Object.keys(alerts))if(alerts[key])alerts[key].checked=value[key]};
     const read=async()=>{
       try{
@@ -122,4 +129,8 @@ export function addAccountSettingsUI({window,account,settings}){
   new window.MutationObserver(()=>mount()).observe(doc.body,{childList:true,subtree:true});
   window.addEventListener('evercraft:account-changed',()=>mount(true));
   mount();
+  // Optional, already verified account-only composition supplied by the
+  // protected sync integration. Ordinary settings are unchanged while dark.
+  accountBackup?.mount({window,account});
 }
+

@@ -40,7 +40,6 @@ function dimensions(rail){
     for(const {route,search,bars} of surfaces){
      await page.goto(host.base+route,{waitUntil:'domcontentloaded'});
      const axis=page.locator(search);await axis.waitFor();
-     if(route==="#/cards")await page.locator('.discovery-destination[data-v="released"]').click();
      await page.locator(bars[0]).waitFor();
      for(const scale of [1,2]){
       if(scale===2)for(const s of bars)await page.locator(s).evaluate((rail,m)=>[...rail.children].forEach(x=>x.style.fontSize=(m*parseFloat(getComputedStyle(x).fontSize))+'px'),scale);

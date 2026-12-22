@@ -1,4 +1,4 @@
-import {createInstalledSettings,addAccountSettingsUI} from './settings.mjs?v=account-settings-session1-profile-polish1-semantic-states1-success-notice1';
+import {createInstalledSettings,addAccountSettingsUI} from './settings.mjs?v=account-settings-session1-profile-polish1-semantic-states1-success-notice1-syncsettings1';
 import {createAppAccount,routes} from './app-account.mjs?v=phone-signin1-profile-polish1';
 import {pagesClient} from '../pages-client.mjs?v=social-session-recovery1';
 import {bindFeedbackPresentation,bindInstalledFeedback} from '../feedback-form.mjs?v=installed-feedback3-support-polish1-verified-success1';
@@ -25,6 +25,21 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
     else if(/^#\/account-/.test(hash))window.dispatchEvent(new HashChangeEvent('hashchange'));
   }});
   window.EvercraftAccount=account;
+  // Protected account-library integration remains dark until the complete
+  // durable route and ordinary authenticated acceptance checks pass.
+  // No runtime query, local storage, or account-controlled activation flag.
+  const accountLibraryReleaseReady=false;
+  if(accountLibraryReleaseReady){
+    const binding=import("../../account-sync/installed-shell-bootstrap.mjs").then(({connectInstalledAccountSync})=>
+      connectInstalledAccountSync({enabled:true,account,client,window}));
+    // Install the routing fence synchronously, even while IndexedDB opens.
+    // A failed initialization cannot fall back to the retired profile writer.
+    Object.defineProperty(window,'EvercraftAccountSyncProfileWrite',{value:async request=>{
+      const active=await binding;
+      return active.writeSocialProfile(request);
+    },writable:false,configurable:false});
+    void binding.catch(()=>status('Account synchronization is unavailable. Reopen EverCraft to try again.'));
+  }
   addAccountSettingsUI({window,account,settings:createInstalledSettings(client)});
   function status(message){const box=document.querySelector('[data-auth-status]');if(box)box.textContent=message||'';}
   let discordEnabled=false;

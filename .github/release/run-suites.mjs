@@ -11,7 +11,10 @@ const names=[...new Set([...list(baseDir),...list(headDir)])];
 let bad=0;
 for(const f of names){
   const inHead=existsSync(headDir+'/tests/'+f),inBase=existsSync(baseDir+'/tests/'+f);
-  const h=inHead?run(headDir,f):null,b=inBase?run(baseDir,f):null;
+  const h=inHead?run(headDir,f):null;
+  // Baseline evidence is only needed to distinguish a failed existing head
+  // suite from an existing baseline failure. Every head suite still runs.
+  const b=inHead&&h===false&&inBase?run(baseDir,f):null;
   let verdict;
   if(!inHead) verdict='removed';
   else if(h) verdict='pass';

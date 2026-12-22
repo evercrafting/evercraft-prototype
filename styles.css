@@ -3740,6 +3740,11 @@ input[type=search]::-webkit-search-decoration{display:none}
   flex:1 1 0;min-width:0;height:44px;margin:0;
 }
 .decks-screen .deck-masthead .libtools>.sortsel{flex:0 0 auto}
+/* Reserve native search decoration space on the narrowest Library toolbar. */
+@media(max-width:340px){
+  .decks-screen .deck-masthead .libtools>.sortsel{padding-inline:6px}
+  .decks-screen .deck-masthead .libtools>.library-search{padding-inline:10px}
+}
 /* One browse destination; preserve the shared search paint and header art. */
 .directory-discovery-modes{display:flex;gap:5px;margin:0 0 9px}
 .directory-discovery-modes a{flex:1;min-height:44px;display:grid;place-items:center}
@@ -4821,11 +4826,11 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 :root{
   --ec-card-grid-ratio:146 / 204;
   --ec-card-grid-gap:clamp(8px,2.25vw,10px);
-  --ec-card-grid-gutter:var(--list-gutter,12px);
+  --ec-card-grid-gutter:clamp(8px,2.2vw,10px);
   --ec-card-grid-radius:8px;
   --ec-card-grid-width:690px;
 }
-:is(.ec-card-grid,#listmain[data-decklist-layout=grid] #decklist-results :is(.grid,.tk-grid),
+:is(.ec-card-grid,#listmain[data-decklist-layout=grid] .decklist-browse :is(.grid,.tk-grid),
     .directory-results.directory-grid,.adder[data-ad-layout=grid] .ad-res .srl){
   grid-template-columns:repeat(3,minmax(0,1fr));
   gap:var(--ec-card-grid-row-gap,var(--ec-card-grid-gap)) var(--ec-card-grid-gap);
@@ -4874,7 +4879,7 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
   color:var(--ec-footer-panel-ink);font-size:.875rem;line-height:1.36;
   text-align:start;overflow-wrap:anywhere;
 }
-.evercraft-page-notices{display:grid;gap:.875rem}
+.evercraft-page-notices{display:grid;gap:.625rem;font-size:.71875rem;line-height:1.45}
 .evercraft-page-notices p{margin:0}
 .evercraft-page-notices + .evercraft-footer{
   margin-top:22px;padding-top:10px;border-top:1px solid #3a3a3a;
@@ -4884,6 +4889,8 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 .evercraft-footer-line a{display:inline-flex;align-items:center;min-height:44px;margin-inline-start:auto;text-align:end}
 .evercraft-footer-panel a{text-decoration:underline;text-underline-offset:.14em}
 .evercraft-footer-panel .evercraft-page-notices a{color:inherit;font-weight:inherit}
+/* The Scryfall credit carries the global .link class (14.5px); keep every notice link/button at the disclaimer size. */
+.evercraft-page-notices :is(a,button){font-size:inherit;line-height:inherit}
 .evercraft-footer-panel .evercraft-footer-line a{color:var(--text,#f3efe7)}
 .evercraft-footer-panel a:focus-visible{outline:2px solid #e8e2d7;outline-offset:3px}
 .evercraft-footer .evercraft-footer-copyright{margin:2px 0 0;font-size:.8125rem}
@@ -5935,19 +5942,33 @@ dialog:is(.discovery-deck-selector,.feedback-review) button.ec-sheet-close{
 #listmain[data-decklist-layout=grid] #decklist-results .gc>.ec-card-quick-trigger{
   position:absolute;grid-area:1/1/2/2;inset:auto 0 2px auto;--ec-floating-glyph:14px
 }
-/* Align every card in a section, while reserving a second lane only for legality flags. */
-#listmain[data-decklist-layout=grid] #decklist-results .grid:has(>.gc>:is(.newtag,.qb,.flag))>.gc{padding-block-start:19px}
-#listmain[data-decklist-layout=grid] #decklist-results .grid:has(>.gc>.flag)>.gc{padding-block-start:36px}
+/* Keep all Decklist grid badges inside the 146/204 card frame so every row and column gap is 100% identical. */
 #listmain[data-decklist-layout=grid] #decklist-results .grid .gc>.newtag{
-  inset:0 auto auto 0;z-index:2;position:absolute
+  position:absolute;grid-area:1/1/2/2;inset:auto auto 10px 6px;z-index:3;
+  height:18px;padding-inline:6px;border-radius:999px;
+  border:1px solid rgba(74,222,128,.38);background:rgba(11,16,20,.86);
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+  color:#4ade80;font-size:9px;font-weight:750;letter-spacing:.05em;line-height:1;
+  display:inline-flex;align-items:center;justify-content:center;
+  pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.45);
+}
+#listmain[data-decklist-layout=grid] #decklist-results .grid .gc>.newtag.pend{
+  color:#4ade80;border-color:rgba(74,222,128,.38);
 }
 #listmain[data-decklist-layout=grid] #decklist-results .grid .gc>.qb{
-  inset:0 0 auto auto;height:16px;min-width:0;padding-inline:4px;gap:2px;
-  border-radius:4px;font-size:10px;box-shadow:none
+  position:absolute;grid-area:1/1/2/2;inset:6px 6px auto auto;z-index:3;
+  height:18px;min-width:0;padding-inline:6px;gap:2px;border-radius:999px;
+  border:1px solid rgba(255,255,255,.18);background:rgba(11,16,20,.86);
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+  color:#f3efe7;font-size:10px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.45);
+  pointer-events:none;
 }
 #listmain[data-decklist-layout=grid] #decklist-results .grid .gc>.qb svg{width:10px;height:10px}
 #listmain[data-decklist-layout=grid] #decklist-results .grid .gc>.flag{
-  inset:17px auto auto 0;height:16px;padding-inline:4px;border-radius:4px;font-size:9px
+  position:absolute;grid-area:1/1/2/2;inset:6px auto auto 6px;z-index:3;
+  height:18px;padding-inline:6px;border-radius:999px;
+  border:1px solid rgba(248,113,113,.45);background:rgba(34,16,18,.9);
+  color:#fca5a5;font-size:9px;font-weight:700;pointer-events:none;
 }
 #listmain[data-decklist-layout=list] .gc>.deck-card-indicators{display:none}
 .adder[data-ad-layout=grid] .ad-result{grid-template-columns:minmax(0,1fr);container-type:inline-size}
@@ -6263,31 +6284,70 @@ img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
 .decklist-credit-panel [data-commander-rights]{font-size:13px}
 .decklist-credit-panel .link{display:inline-flex;min-height:44px;align-items:center}
 .scan-origin-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-#listmain .deck-quick-results:not([hidden]){margin-top:5px;border:1px solid transparent;border-radius:12px;overflow:hidden}
-#listmain .deck-quick-results ul{list-style:none;padding:0;margin:0}
-#listmain .deck-quick-results li{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:6px;padding:5px 8px}
+#listmain .deck-quick-results:not([hidden]){margin-top:5px;border:1px solid transparent;border-radius:12px;overflow:hidden;transition:opacity var(--ec-motion-overlay-fade) var(--ec-motion-curve),transform var(--ec-motion-overlay-fade) var(--ec-motion-curve)}
+#listmain .deck-quick-results.is-closing{opacity:0;transform:translateY(-4px) scale(.99);pointer-events:none}
+#listmain .deck-quick-results ul{list-style:none;padding:2px 4px 4px;margin:0}
+#listmain .deck-quick-results li{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:6px;height:56px;min-height:56px;max-height:56px;padding:0 8px 0 2px;box-sizing:border-box;transition:background var(--ec-motion-press) var(--ec-motion-curve),opacity var(--ec-motion-feedback) var(--ec-motion-curve)}
 #listmain .deck-quick-results li+li{border-top:1px solid transparent}
-#listmain .deck-quick-preview{display:flex;align-items:center;gap:9px;padding:0;text-align:start;min-width:0;background:none;border:0;color:var(--text)}
-#listmain .deck-quick-preview img{display:block;flex:none;width:36px;height:50px;object-fit:contain;border-radius:3px;background:var(--bg)}
-#listmain .deck-quick-preview>span{min-width:0;display:grid;gap:3px;line-height:1.15}
-#listmain .deck-quick-preview b{font-size:14px;overflow-wrap:anywhere;font-weight:650}
-#listmain .deck-quick-preview small{display:block;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
-#listmain .deck-quick-preview .deck-quick-membership{color:var(--pos)}
-#listmain .deck-quick-plus{display:grid;place-items:center;width:44px;height:44px;padding:0;color:var(--text);background:var(--ec-tonal-control-active);border:1px solid transparent;border-radius:10px}
-#listmain .deck-quick-plus:disabled{opacity:.38}
-#listmain .deck-quick-plus svg{width:20px;height:20px}
+#listmain .deck-quick-results li[data-quick-state="off-color"],#listmain .deck-quick-results li[data-quick-state="blocked"]{opacity:.56}
+#listmain .deck-quick-results li.is-added{background:rgba(76,201,154,.16)}
+#listmain .deck-quick-thumb{display:grid;place-items:center;width:44px;height:56px;padding:0;background:none;border:0 solid transparent;border-radius:6px;flex:none;transition:transform var(--ec-motion-press) var(--ec-motion-curve),background var(--ec-motion-press) var(--ec-motion-curve)}
+#listmain .deck-quick-thumb:active{transform:scale(.94);background:rgba(255,255,255,.06)}
+#listmain .deck-quick-thumb img{display:block;flex:none;width:36px;height:50px;aspect-ratio:146/204;object-fit:contain;border-radius:3px;background:var(--bg)}
+#listmain .deck-quick-row{display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;width:100%;height:56px;padding:0 2px;text-align:start;background:none;border:0 solid transparent;color:var(--text);overflow:hidden}
+#listmain .deck-quick-row:active{opacity:.86}
+#listmain .deck-quick-line1{display:flex;align-items:center;gap:8px;min-width:0;width:100%;height:20px;line-height:20px}
+#listmain .deck-quick-title{display:inline-flex;align-items:center;gap:4px;min-width:0;flex:1;overflow:hidden}
+#listmain .deck-quick-name{display:block;min-width:0;font-size:14px;font-weight:620;line-height:20px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#listmain .deck-quick-name.has-match{color:rgba(243,239,231,.76);font-weight:560}
+#listmain .deck-quick-match{background:none;color:var(--text);font-weight:700;padding:0}
+#listmain .deck-quick-dfc{display:inline-flex;align-items:center;justify-content:center;flex:none;width:14px;height:14px;color:var(--muted)}
+#listmain .deck-quick-dfc svg{width:13px;height:13px}
+#listmain .deck-quick-mana{display:inline-flex;align-items:center;justify-content:flex-end;flex:none;height:18px;transition:opacity var(--ec-motion-press) var(--ec-motion-curve)}
+#listmain .deck-quick-mana .mana{display:inline-flex;align-items:center;flex-wrap:nowrap;gap:1.5px;margin:0}
+#listmain .deck-quick-mana .mana svg,#listmain .deck-quick-mana .mana img{width:14px;height:14px}
+#listmain .deck-quick-line2{display:block;min-width:0;width:100%;height:16px;line-height:16px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#listmain .deck-quick-line2--in-deck{color:var(--pos);font-weight:560}
+#listmain .deck-quick-line2--approval{color:var(--warn);font-weight:600}
+#listmain .deck-quick-confirm{position:absolute;right:10px;top:50%;transform:translateY(-50%) scale(.75);opacity:0;pointer-events:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:999px;background:var(--pos);color:var(--ink);transition:opacity var(--ec-motion-feedback) var(--ec-motion-curve),transform var(--ec-motion-feedback) var(--ec-motion-curve)}
+#listmain .deck-quick-confirm svg{width:14px;height:14px}
+#listmain .deck-quick-results li.is-added .deck-quick-confirm{opacity:1;transform:translateY(-50%) scale(1)}
+#listmain .deck-quick-results li.is-added .deck-quick-mana{opacity:0}
 #listmain .deck-quick-status,#listmain .deck-quick-empty{font-size:12px;line-height:1.4;color:var(--muted);padding:6px 9px;margin:0}
 #listmain .decklist-find{min-height:44px}
 #listmain .decklist-browse{padding-top:2px}
 /* The exact scan lives inside a non-replaced slot, independent of intrinsic image
    dimensions and border treatments. Geometry never depends on a decoded printing. */
+#listmain[data-decklist-layout=grid] .decklist-browse :is(.grid,.tk-grid),
+#listmain[data-decklist-layout=grid] #decklist-results .grid{
+  column-gap:var(--ec-card-grid-gap);row-gap:var(--ec-card-grid-gap);
+}
 #listmain[data-decklist-layout=grid] #decklist-results .grid{
   grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;
 }
 #listmain[data-decklist-layout=grid] #decklist-results .gc{
-  min-inline-size:0;inline-size:100%;grid-template-rows:auto 18px;
-  align-self:start;
+  min-inline-size:0;inline-size:100%;grid-template-rows:auto;
+  align-self:start;padding-block-start:0;
 }
+#listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators :is(.grid-finish,.ec-card-print-sparkle){
+  display:none!important;
+}
+#listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:not(:has(>.ec-card-grid-gc)){
+  display:none!important;
+}
+#listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:has(>.ec-card-grid-gc){
+  position:absolute;grid-area:1/1/2/2;inset:6px auto auto 6px;z-index:2;
+  min-height:0;padding:0;pointer-events:none;
+}
+#listmain[data-decklist-layout=grid] #decklist-results .gc:has(>.flag)>.deck-card-indicators:has(>.ec-card-grid-gc){
+  top:28px;
+}
+#listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators .ec-card-grid-gc{
+  background:rgba(11,16,20,.86);border-color:rgba(205,185,140,.45);
+}
+.card-panel-finish{display:inline-flex;align-items:center;gap:3px;vertical-align:baseline}
+.card-panel-finish .ec-card-print-sparkle{width:13px;height:13px;flex:none}
+.card-panel-finish .ec-card-print-sparkle svg{width:13px;height:13px}
 #listmain[data-decklist-layout=grid] #decklist-results .gc>.open{
   position:relative;box-sizing:border-box;min-inline-size:0;min-block-size:0;
   inline-size:100%;max-inline-size:none;block-size:auto;aspect-ratio:var(--ec-card-grid-ratio);
@@ -6488,7 +6548,7 @@ body.chrome #app>.bar:not(.over)+main.directory-archive>.directory-surface,
 #listmain .ec-stable-search-panel:not([hidden]){
   position:absolute;inset-inline:0;inset-block-start:100%;z-index:2;
   box-sizing:border-box;display:grid;grid-template-rows:auto minmax(0,1fr);
-  block-size:min(370px,var(--ec-search-panel-height,370px));overflow:hidden;
+  max-block-size:min(370px,var(--ec-search-panel-height,370px));overflow:hidden;
   margin-top:5px;border-radius:12px;background:var(--ec-tonal-popover);
   box-shadow:0 12px 28px rgba(0,0,0,.48);overflow-anchor:none;
 }
@@ -6561,12 +6621,12 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 /* Quiet row interaction states; the stable overlay owns the tonal surface. */
 #listmain .deck-quick-results li{border-radius:8px}
 #listmain .deck-quick-results li:focus-within{background:rgba(255,255,255,.045)}
-#listmain .deck-quick-plus:not(:disabled):active{background:rgba(255,255,255,.20)}
 @media(hover:hover){
   #listmain .deck-quick-results li:hover{background:rgba(255,255,255,.045)}
+  #listmain .deck-quick-thumb:hover{background:rgba(255,255,255,.06)}
 }
 /* A keyboard focus ring is a functional indicator, not decorative chrome. */
-#listmain :is(.deck-scan-trigger,.decklist-options,.deck-quick-preview,.deck-quick-plus):focus-visible{
+#listmain :is(.deck-scan-trigger,.decklist-options,.deck-quick-thumb,.deck-quick-row):focus-visible{
   outline:2px solid var(--chrome-accent);
   outline-offset:-2px;
 }
@@ -6610,7 +6670,7 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 
 /* Discovery is an entry surface; the shared full-card grid, exact artwork,
    list mode and action/viewer components retain their established geometry. */
-.directory-archive .directory-tabs.directory-category-rail{grid-template-columns:repeat(4,minmax(0,1fr))}
+.directory-archive .directory-tabs.directory-category-rail{grid-template-columns:repeat(3,minmax(0,1fr))}
 .directory-archive .commander-tabs.directory-category-rail{grid-template-columns:repeat(5,minmax(0,1fr))}
 .directory-archive .discovery-hub>.directory-section{margin:0 0 20px}
 .directory-archive .discovery-hub .directory-heading-row{align-items:baseline}
@@ -6937,7 +6997,7 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
    responsive tracks at ordinary sizes; give long words their intrinsic width
    instead of clipping, breaking words or expanding the page itself. */
 .directory-archive .directory-tabs.directory-category-rail{
-  grid-template-columns:repeat(4,minmax(min-content,1fr));overflow-x:auto;scrollbar-width:none
+  grid-template-columns:repeat(3,minmax(min-content,1fr));overflow-x:auto;scrollbar-width:none
 }
 .directory-archive .directory-tabs.directory-category-rail>button{
   grid-template-columns:minmax(min-content,1fr);min-inline-size:min-content
@@ -6952,9 +7012,17 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
   .directory-archive .commander-tabs.directory-category-rail{grid-template-columns:repeat(3,minmax(min-content,1fr))}
 }
 @media(min-width:650px){
-  /* Match the masthead's two-column geometry: search/rail share their left
-     axis; discovery navigation and deck/layout tools share the right axis. */
-  .directory-archive .archive-browse-controls:not(.discovery-landing-controls){
+  .directory-archive[data-archive-mode="cards"] .archive-masthead{
+    grid-template-columns:minmax(0,1fr)
+  }
+  .directory-archive[data-archive-mode="cards"] .archive-browse-controls{
+    grid-template-columns:minmax(0,1fr);gap:8px
+  }
+  .directory-archive[data-archive-mode="cards"] .directory-tools{
+    justify-content:flex-start
+  }
+  /* Match the masthead's two-column geometry on Commander Discovery. */
+  .directory-archive[data-archive-mode="commanders"] .archive-browse-controls:not(.discovery-landing-controls){
     grid-template-columns:minmax(0,1fr) minmax(220px,32%);gap:10px
   }
 }

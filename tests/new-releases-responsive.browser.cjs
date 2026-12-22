@@ -19,7 +19,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit',width=Number(process.env.EVE
   await page.goto(host.base+'#/new/previews');
   const screen=page.locator('.magic-screen.primary-five'),hero=screen.locator('.magic-expansion-feature'),banner=screen.locator('.primary-five-banner img');
   await hero.waitFor();await banner.evaluate(i=>i.decode());await hero.locator('.magic-expansion-hero img').evaluate(i=>i.decode());await page.evaluate(()=>document.fonts.ready);
-  assert.match(await banner.getAttribute('src'),/ancient-multiverse-gateway-888\.webp$/);
+  assert.match(await banner.getAttribute('src'),/cosmic-vortex-painted-888\.webp$/);
   const title=await hero.locator('h3').innerText();assert.match(title,/Nauctis: The Sunken Realm/);
   assert.equal(await hero.locator('time').getAttribute('datetime'),'2027-02-05');assert.equal(await hero.locator('[data-magic-countdown]').innerText(),'52 days away');
   const releaseCredit=await hero.locator('figcaption').innerText();

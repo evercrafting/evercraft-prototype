@@ -1,3 +1,87 @@
+## Account sync Step 3 — independent installed Social compatibility
+
+- Owner transferred remaining mirror #185 cutover ownership to this lane. Base `4cd09b758ff73a18e3527cefe9c84036c08f853f`; branch `work/account-sync-step3-social-compat`. Existing genuine provider, scoped production RPC, integrated staging and prior deployed dark-client proofs retained. The real Social hub exposes only its exact dialog and verified generation fence; the sealed account document preserves that root, permits only current-session events on its exact friends/messages routes, retains the private underlying projection, and withdraws Social on account retirement. No guest write or ordinary activation. Scoped drawer Social entry/close restored; remaining existing controls and compatible writer cutover are still required. Eight focused local unit checks and source syntax PASS; protected actual classic browser and ordinary release checks pending. 
+
+## New Releases — owner-approved smooth Cosmic Vortex refinement
+
+- Owner approved the refined matte painting: same cosmic eye, tentacles, hooded summoner, ruins, composition and dark red portal, smoother natural surface treatment. Exact approved PNG SHA-256 `12c4394009ffbe83db6e3f9509b7e12ef6e7490e97d5e6ca5dbea88c31feb4dc`. Fresh versioned asset basename `cosmic-vortex-painted` prevents stale same-URL artwork on existing installs. All older artwork bytes retained for rollback and existing clients; shared header CSS, fade, motion and every other route remain intact. New 888/1290/1674 responsive renditions and source/browser regression expectations. Base `2c8576ad5fa2885a084cb9255177ea5de279f295`, branch `work/new-releases-painted-vortex`; protected CI and production proof remain separate. Physical phone acceptance remains with owner.
+
+## Rules Intelligence #121 — future policy adoption, #811 + hosted #221 (draft)
+
+- Protected hourly schedule stages a separate exact candidate subtree; candidate receipt binds predecessor, canonical successor anchor, Oracle identities, current source/CR and successful producer. Subsequent protected schedule verifies both exact deployed adapters independently against the same candidate digest and matching full regression transcript before appending a version. The existing December release receipt remains a release-identity anchor only; it cannot admit new data. Unchanged successor can renew, and changed deployments require a fresh active-candidate proof. Existing old policy kept on failure.
+- Local 50 regression groups PASS (new candidate, sources, publication shell, prior admission and observation checks); hypothetical cap change on exact accepted archived registry: both adapter transcripts equal over 337 cases. Private companion #221 is a bounded GET-only candidate proof, no account/DB data or recurring job. No new live candidate/publication, authenticated durable notification delivery, or protected production verification claimed. Preserve current production until actual protected release evidence, active candidate proof and notification acceptance pass.
+
+- Post-admission rollback now quarantines an unconfirmed successor without deleting policy history or claiming previous legality is current; fresh independent compatibility is mandatory to restore, followed by ordinary-runtime verification. Exact rollback and recovery regressions passed. Protected publication and actual live successor acceptance remain separate; no synthetic update published.
+## New Releases — approved Cosmic Vortex artwork (candidate)
+
+- Owner approved the final darker, matte, flag-free hooded summoner, portal and cosmic eye illustration. Only the New Releases artwork route, responsive startup preloading and versioned cache/rollback-safe assets change. Preserve the shared cinematic component, layout, fade, motion, reminders, feed and every other route; no CSS changes or further artwork regeneration.
+- Source PNG SHA-256 `18bc64b80fc3aaa32d4a6e6dc8fca3036bb68fb512ef60e7abfdee286e51ec2e`; native composition preserved in responsive WebP encodes (888/1290/1674), historic Voyager and Gateway bytes retained. Existing source and browser coverage updated for the new approved identity. Branch `work/new-releases-cosmic-vortex` from protected `809789be`. Protected gate, ordinary both-origin verification and physical acceptance are separate. No production claim from this candidate.
+
+## Account sync draft reconciled with verified installed shell 00c0438
+
+- Preserve main's exact uniform Quick Add rows, tap-row-to-add, sorting, updated stylesheet and neighboring regression tests. Reapplied the reviewed main app patch cleanly to the held account-sync draft; regenerated script SHA-256, HTML and worker pins, and kept the feature dark. Previous exact draft passed 125 units and all eight isolated Chromium/WebKit scenarios; fresh exact integrated browser regression is required, along with genuine protected service/device, sign-in and live verification. No user-data test or production release claimed.
+
+## Account sync draft reconciled with verified installed shell 9866495
+
+- Preserve the latest quick-add hydration, completion, scroll and asset changes alongside the account-sync draft. Rebuild shell version and integrity pins to the exact reconciled bytes. The production account-sync gate remains disabled; the branch is still draft pending isolated browser regression and integrated staged account acceptance.
+
+## Account sync browser boundary — draft
+
+- The merged shell passed 125 unit tests, both lifecycle, IndexedDB and offline browser runs and Chromium classic. WebKit reported a public card lookup error. Capture per-document requests and finish synthetic reads before the two full document replacements while keeping all page-error assertions. Real account changes still run with edits in flight. No production activation.
+
+## Account sync draft on verified release 87fd1ee
+
+- Reconciled installed account guards and device storage with the current update flow and Commander policy. Regenerated exact shell, script and worker integrity values. Run isolated offline, browser and account tests before activation. No production changes.
+
+## Rules Intelligence compatibility evidence — work/commander-hosted-successor-evidence (#807)
+
+- #806 merged; production verification 50908761787 PASS. Pages renewal may retain a byte-identical previously verified runtime across exact publisher/monitor-only changes after all substantive protected checks and current/previous production verification. Never skip a failed compatibility check.
+- Native private release evidence is produced in its own protected authority; public publisher only reads closed locked public issue #808, verifies immutable owner-authenticated receipts, exact policy hashes, live revision/build and stable readback. No private repository credential is exposed to the public workflow. Eight public admission test groups and ten private producer/publisher test groups PASS locally. Protected configuration, actual release receipt and both consumers still require live verification. Unknown semantic policy updates remain review-only until the versioned compiler supports the new format.
+
+## Permanent Rules & Format Intelligence review intake — pipeline/rules-intelligence-intake
+
+- Existing hourly protected publisher continues source observation and exact known policy renewal; new semantics still require reviewed compatible candidate. Scope is separate from existing hosted compatibility receipt and protected release owners. No new workflow schedule, token, secret, paid infrastructure, user data or runtime shell changes.
+- Existing public daily monitor reads one immutable protected rules-data ref and uses its existing issues permission to maintain one deduplicated engineering review intake. Unverified registry, stale/failed observation or seal, changed format fingerprints, unreviewed announcements or new CR compatibility requirements are surfaced without altering policy. Unchanged findings do not churn issues.
+- Local Node fixture coverage 7/7 PASS and current protected generated snapshot (observer checked 20:20 UTC Dec 21; Commander seal 04:33 UTC) produces no false finding at 21:13 UTC. Protected PR gate and real scheduled monitor acceptance remain required. No hosted/UI deployment or production claim.
+
+## Hosted policy verification — work/commander-hosted-renew-203
+
+- Renew the hosted compatibility record for the verified production release with explicit redirect rejection on the pinned Worker. Preserve the installed build and both policy digests. Verify signed-in Analysis after publication.
+
+## Hosted policy verification — work/commander-hosted-renew-202
+
+- Renew the hosted compatibility record for the verified production release with explicit public request identification. Preserve the installed build and both policy digests. Verify signed-in Analysis after publication.
+
+## Hosted Commander compatibility renewal — work/commander-hosted-renew-199
+
+- Bind the unchanged policy and reviewed installed build to the new hosted catalog batching release. Both hosted CI and production passed. Verify the exact producer, signed-in sample analysis and both mobile profiles after publication.
+
+## Commander immediate publication — work/commander-live-receipts
+
+- Update the reviewed candidate's consumer receipts to match the deployed installed reader (#796) and verified hosted reader. Same policy bytes, prior scheduled candidate and original official verification requirements. This protected merge requests immediate publication through #795.
+- Check the generated seal and producer run, both live surfaces and all five brackets. A merge alone does not establish policy acceptance.
+
+## Installed Commander verification — work/commander-on-demand
+
+- Recognize the existing protected publisher on main after a reviewed manifest push, an explicit dispatch or a scheduled refresh. Keep exact run, time, seal, artifact, policy and running version checks. New shell for the reader, with matching integrity pins.
+- Test positive and negative producer cases and both mobile profiles. Require actual publication evidence before claiming live activation.
+
+## Commander publication on demand — pipeline/commander-on-demand
+
+- A reviewed first or renewal admission change on main requests publication. Manual refresh can explicitly request Commander. The hourly source check retains the scheduled candidate archive. Ordinary source pushes and default dispatch do not activate a policy.
+- The archived candidate must still be from a successful schedule. Explicit requests fail before writing when fresh official evidence or either consumer receipt fails. Require current readers and exact production receipts before changing the admission manifest. Check tests/rules-sync-publication.test.py and verify the actual seal on both surfaces before acceptance.
+
+## Installed update verification — work/installed-update-live-playbook
+
+- #665 merged at b3f6396a. Production verification passed 262 origin/file checks in run 50711419740. On the same runtime at 573fb0bb the mobile proof passed on both origins in run 50710365977. Retained-client fixture coverage is separate from signed-in and physical device verification.
+- See docs/RELEASE-WORKFLOW.md for the installed browser procedure. Recheck authenticated continuity across the next runtime change. Do not infer migration of local-only data from a successful login.
+
+## Release reliability — exact ordinary Pages verification (#665 candidate)
+
+- The existing production verifier must not certify a stale versioned shell asset just because a cache-busted probe succeeds. Reconcile the already-tested dual-origin/whole-diff byte verification, ordinary pinned shell URL readback and pipeline exit propagation against the current application without touching the runtime shell, authored product changes, storage or release-switch settings.
+- Candidate retains the existing production verification workflow and its read-only public probes, individual release scope and rollback issue path. Reject stale/missing ordinary pins and superseded revisions. Previous combined recovery artifact/coverage rehearsal retained in #665 history; its old blanket-pause/gate changes are not part of this narrow current-base intake.
+- Focused verification/file plan fixtures: 9/9 local PASS; exact current worker ordinary URL inventory 100. Protected candidate checks and exact live verification pending; no physical or account acceptance claim.
+
 ## Installed shell adoption — exact edge recovery and cooperative windows (draft)
 
 - Current ordinary origin reproduction: exact published worker and HTML matched on both origins; all 142 resources per origin (121 integrity pins each) checked with ordinary mobile Chrome UA. Branded versioned app alone served prior bytes under a current pin (repeated normal and no-cache request); same-origin canonical app and legacy pinned app matched. No HTML transformation on worker-format reads. Preserve exact previous intact shell and original saved data.
@@ -3595,5 +3679,7 @@ Launch notice #788 — merged scheduling-only baseline 615ae03 into the branch. 
 
 #791 reconciled 365f2f4. Preserves reachable-newer-launch handling, includes per-key prior snapshot diagnostics. Chromium retained client passed on 0fae4a0. Combined proof pending.
 
-## Commander artwork — CC2 exact first-party follow-up (7,338 candidate)
-Reconciled only the two reviewed Commander Collection: Black clean provider front-art records, matching Oracle/face/illustration/artist and exact official printed collector and canonical/stamped bytes, onto protected #791 main a05fa5e39f41e948ff37304cf15df3c7ca7a5b27. #789 is closed unmerged/superseded; no separate launch implementation. #791 protected gate 50707126566 and production verification 50707434298 succeeded; actual ordinary branded + legacy root/index/worker/manifest, versioned/canonical app and artwork packages matched all 20 expected bytesets (01:27Z). 7,336 remains the live verified coverage prior to this candidate. CC2 exact authority 0b10dfe58ca441b88d4604242a9b50ca8afa15e3; registry SHA256 665f94cef899a2c7b0453653cf4b511d9dfd7bb86e7fbf8e03e5bfea367953fa (3,472,865 B), catalog e013dc059522bf88da651bf9b7472eda91f2caf33731c4cbd8916d40a3159ef6 (2,339,296 B). 7,338 candidate = 2,965 exact + 4,373 identical, held 3,850, missing 60, unreviewed 910, intact full fronts 12,158. No expansion into external rights; preserve selected foil/card scan and same-interface full attribution. Prior #791 retained-client installation cache readback unchanged. Initial reconciliation caught missing diagnostics pin suffix; corrected to existing diagnostics standard and regenerated integrity. Exact final candidate 443 Node/MJS PASS (2 existing skips), 98 Python PASS. Real first-party CC2 native bytes fixture: WebKit iPhone and Chromium Pixel Home, Library, Overview, Decklist, full-card viewer and artist-only/full rights PASS; corrupt candidate refusal, next ordinary launch, saved deck integrity and rollback to exact #791 PASS both engines. Physical device/authenticated claims not made. Release via existing serial protected queue; verify actual deployment/normal-path bytes then continue positive residual product/rendition review and genuine 12:51 UTC scheduled data publication/adoption. Ticket #5485211 remains separate.
+
+## Commander Artwork — direct current-base reconciliation of #793
+
+- Owner requested direct restoration. Preserve all 7,336 previously mapped printings. This reconciliation includes the two already reviewed CC2 printings in the remote draft (7,338 candidate, 3,850 held, 60 missing, 910 unreviewed), not the separate inaccessible local 7,353 checkpoint. Exact current base `6c66ffd539730e63be67caba5aa5c0a87da3e4d1` preserves Step 3 onboarding and other shared runtime changes. Unchanged prior mapping and fallback decisions verified against exact current catalog; immutable candidate authority `0b10dfe58ca441b88d4604242a9b50ca8afa15e3` matches both candidate data blobs. Existing pins regenerated for exact candidate bytes, preserving all other shell entries. Candidate protected gate and actual branded/legacy production/mobile verification still required; no broader rights approval, no deployment or physical handset claim. Recover the documented 7,353 successor separately without losing reviewed evidence. Rollback prior verified release through existing protected process.

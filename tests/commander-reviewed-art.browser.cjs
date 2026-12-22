@@ -229,10 +229,8 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
   assert.equal(await p.locator(".lay-art img[data-commander-full-card]").count(),0);
   assert.equal(await p.locator(".overview-commander-cards .lay-card:first-child img").getAttribute("src"),uri("normal",crossover));
   await p.locator("#herocredit [data-full-card-caption]").waitFor();
-  await p.getByRole("button",{name:"Commander artwork",exact:true}).tap();
-  const sheet=p.locator(".cover-art-sheet");
-  assert.equal(await sheet.getByRole("button",{name:/Clear saved cover/}).isDisabled(),true);
-  assert.equal(await sheet.locator("[data-cov]").count(),0);
+  assert.equal(await p.locator('header.bar [data-a="cover"], .cover-art-sheet').count(),0,
+    "no manual background picture button or Commander artwork sheet");
   const savedCover=()=>p.evaluate(()=>JSON.parse(localStorage.ec5).decks.custom.cover);
   assert.deepEqual(await savedCover(),custom.cover);
   await goto("list/reviewed");

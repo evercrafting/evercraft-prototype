@@ -23,6 +23,16 @@ case "$1" in
   */refresh-rules.py)
    printf '%s' 'fresh-rules' > "$2"
    [ "$CR_FAIL" != 1 ];;
+  */commander-next-protected-input.py)
+   if [ "$NEXT_CANDIDATE" = 1 ] || [ "$NEXT_CANDIDATE" = 2 ]; then
+     printf '%s' fixture > "$2/prior-identities.json"
+   fi
+   [ "$NEXT_CANDIDATE" != 3 ];;
+  */commander-next-anchor.py) printf "%s" fixture > "$2/successor-anchor.json";;
+  */commander-next-capture.py)
+   printf '%s' fixture > "$2/next-observation.json"
+   printf '%s' fixture > "$2/exact-oracle-identities.json"
+   [ "$NEXT_CANDIDATE" = 1 ];;
   */commander-dec14-capture.py)
    mkdir -p "$2"
    printf "%s" fixture > "$2/commander-observation.json"
@@ -44,7 +54,7 @@ OLD_STATUS = json.dumps({"sha256": "a" * 64, "effective": "November 6, 2026",
 
 
 class RulesSyncPublicationTests(unittest.TestCase):
-    def exercise(self, *, cr=0, fmt=0, status=0, previous=True, corrupt=False, commander=None, event="workflow_dispatch", capture_fail=0, manifest=False):
+    def exercise(self, *, cr=0, fmt=0, status=0, previous=True, corrupt=False, commander=None, event="workflow_dispatch", capture_fail=0, manifest=False, request=False, change=False, next_candidate=0):
         shell = textwrap.dedent(WORKFLOW.read_text().rsplit("        run: |\n", 1)[1].split("\n      - name:",1)[0])
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -55,7 +65,7 @@ class RulesSyncPublicationTests(unittest.TestCase):
             stub.write_text(STUB)
             stub.chmod(0o755)
             node = mocks / "node"
-            node.write_text('#!/bin/bash\nset -eu\ncase "$1" in\n */commander-dec14-stage-candidate.mjs) printf "%s" fixture > "$2/registry.json"; printf "%s" fixture > "$2/candidate-receipt.json";;\n *) exit 1;;\nesac\n')
+            node.write_text('#!/bin/bash\nset -eu\ncase "$1" in\n */commander-next-stage.mjs) printf "%s" fixture > "$2/registry.json"; printf "%s" fixture > "$2/candidate-receipt.json";;\n */commander-dec14-stage-candidate.mjs) printf "%s" fixture > "$2/registry.json"; printf "%s" fixture > "$2/candidate-receipt.json";;\n *) exit 1;;\nesac\n')
             node.chmod(0o755)
             subprocess.run(["git", "init", "--quiet", "--bare", remote], check=True)
             subprocess.run(["git", "init", "--quiet", "--initial-branch=main", checkout], check=True)
@@ -96,10 +106,13 @@ class RulesSyncPublicationTests(unittest.TestCase):
             if previous:
                 git("push", "origin", f"{before}:refs/heads/rules-data")
 
+            if change:
+                (checkout / "docs/commander-first-admission.json").write_text('{"review":"new"}')
+                git("commit", "-am", "Reviewed policy revision")
             import sys
             env = dict(os.environ, PATH=f"{mocks}{os.pathsep}{os.environ['PATH']}", RUNNER_TEMP=str(runner),
                        REAL_PYTHON=sys.executable, CR_FAIL=str(cr), FORMAT_FAIL=str(fmt), STATUS_FAIL=str(status),
-                       GITHUB_EVENT_NAME=event, GITHUB_SHA=before, GITHUB_RUN_ID="123", CAPTURE_FAIL=str(capture_fail))
+                       GITHUB_EVENT_NAME=event, GITHUB_SHA=git("rev-parse","HEAD"), BEFORE_SHA=before, COMMANDER_REQUEST=str(request).lower(), GITHUB_RUN_ID="123", CAPTURE_FAIL=str(capture_fail), NEXT_CANDIDATE=str(next_candidate))
             run = subprocess.run(["bash", "-c", shell], cwd=checkout, env=env, capture_output=True, text=True)
             ref = git("ls-remote", "origin", "refs/heads/rules-data")
             after = ref.split()[0] if ref else None
@@ -107,15 +120,34 @@ class RulesSyncPublicationTests(unittest.TestCase):
                 self.assertEqual(git("rev-parse", f"{before}:commander"),
                                  git("rev-parse", f"{after}:commander"))
             candidate = runner / "commander-candidate"
-            if event == "schedule" and previous and not any((corrupt, commander, cr, fmt, status, capture_fail)):
+            if (event == "schedule" or (event == "workflow_dispatch" and request) or (event == "push" and change)) and previous and not any((corrupt, commander, cr, fmt, status, capture_fail)):
                 self.assertTrue((candidate / "candidate-receipt.json").exists(), run.stderr)
                 self.assertIn("not activated", run.stdout)
             else:
                 self.assertFalse(candidate.exists(), run.stderr)
+            staged = runner / "commander-next-candidate"
+            if next_candidate == 1 and event == "schedule" and commander == "valid" and not any((cr, fmt, status)):
+                self.assertTrue((staged / "candidate-receipt.json").exists(), run.stderr)
+                self.assertIn("independent exact consumer admission is still required", run.stdout)
+                self.assertEqual(git("ls-tree","--name-only",after,"commander-candidate"),"commander-candidate")
+                self.assertEqual(git("show",f"{after}:commander-candidate/candidate-receipt.json"),"fixture")
+            else:
+                self.assertFalse(staged.exists(), run.stderr)
             if after and commander is None:
                 self.assertNotIn("commander", git("ls-tree", "--name-only", after).splitlines())
             actual = {name: git("show", f"{after}:{name}") for name in old} if after else None
             return run, before, after, actual
+
+    def test_only_explicit_release_requests_attempt_admission_and_fail_closed(self):
+        for event in ("push", "workflow_dispatch"):
+            with self.subTest(event=event):
+                run, before, after, _ = self.exercise(event=event, manifest=True, request=event=="workflow_dispatch", change=event=="push")
+                self.assertNotEqual(run.returncode, 0)
+                self.assertIn("Requested Commander publication was not admitted", run.stdout)
+                self.assertEqual(before, after)
+        for event in ("push", "workflow_dispatch", "pull_request"):
+            run, _, _, _ = self.exercise(event=event, manifest=True, request=event=="pull_request")
+            self.assertEqual(run.returncode, 0, run.stderr)
 
     def test_scheduled_capture_without_protected_admission_never_changes_commander(self):
         for options in ({}, {"capture_fail": 1}, {"manifest": True}, {"fmt": 1}, {"cr": 1}):
@@ -193,6 +225,16 @@ class RulesSyncPublicationTests(unittest.TestCase):
         self.assertNotEqual(before, after)
         self.assertIn("Commander renewal requires source or consumer review", run.stdout)
         self.assertEqual(actual["commander/registry.json"], '{"versions":[{"id":"synthetic-commander"}]}')
+
+    def test_new_candidate_is_inactive_and_failure_cannot_replace_existing_policy(self):
+        for candidate in (1, 2, 3):
+            with self.subTest(candidate=candidate):
+                run, before, after, actual = self.exercise(event="schedule", commander="valid", next_candidate=candidate)
+                self.assertEqual(run.returncode, 0, run.stderr)
+                self.assertNotEqual(before, after)
+                self.assertEqual(actual["commander/registry.json"], '{"versions":[{"id":"synthetic-commander"}]}')
+                if candidate != 1:
+                    self.assertIn("last published Commander policy retained", run.stdout)
 
     def test_partial_or_corrupt_commander_tree_never_publishes_or_erases_data(self):
         for bundle in ("partial", "corrupt", "extra"):

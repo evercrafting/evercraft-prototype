@@ -1,22 +1,28 @@
-import {lowercaseUsernameInput} from './username-setup.mjs?v=username-lowercase1';
+import {lowercaseUsernameInput} from './username-setup.mjs?v=username-lowercase1-synconboarding1';
 // Add account-backed controls to the regular profile editor.
 const path='/api/home-screen/social';
 const selfPath=path+'?view=profile';
 const mountSelector='[data-evercraft-profile-account]';
 
-export async function commitVerifiedSocialProfile({api,data,settings,live,signal}){
+export async function commitVerifiedSocialProfile({api,data,settings,live,signal,accountWriter=globalThis.window?.EvercraftAccountSyncProfileWrite}){
   const profileValues=profile=>({
     name:profile.display_name?.trim(),
     bio:(profile.bio||'').trim(),
     handle:profile.handle||'',
+    theme:profile.theme||'violet',
     discoverable:profile.discoverable,
     requests:profile.accepts_requests
   });
   const previous=profileValues(data);
-  const expected={...settings,name:settings.name.trim(),bio:settings.bio.trim()};
+  const expected={...settings,name:settings.name.trim(),bio:settings.bio.trim(),theme:settings.theme||previous.theme};
   const changed=Object.keys(previous).filter(key=>expected[key]!==previous[key]);
   if(changed.length){
-    await api(path,settings,signal);
+    if(accountWriter!==undefined){
+      if(typeof accountWriter!=='function'||data?.relationship!=='self'||!live())throw Error('Account changed');
+      const canonical=profile=>({name:profile.name,handle:profile.handle||null,bio:profile.bio,
+        theme:profile.theme||'violet',discoverable:profile.discoverable,acceptsRequests:profile.requests});
+      if(await accountWriter({subject:data.id,previous:canonical(previous),desired:canonical(expected),live})!==true)throw Error('Social settings were not confirmed');
+    }else await api(path,settings,signal);
     // The read model can briefly lag the write. Only verify fields this save changed.
     for(const wait of [0,250,750]){
       if(wait)await new Promise(resolve=>setTimeout(resolve,wait));
