@@ -43,7 +43,7 @@ const base=process.env.EVERCRAFT_TEST_URL;
             items:[...m.querySelectorAll(".ec-card-quick-action")].map(b=>b.textContent.trim()),
             vw:innerWidth,vh:innerHeight,dockTop:dock&&dock.height?dock.top:innerHeight};
         });
-        // All card positions share the original sheet bottom edge, width and center.
+        // All cards share the compact floating menu bottom edge, width and center.
         const list=page.locator("#listmain");
         const settled=async()=>{
           await menu.waitFor();
@@ -55,11 +55,15 @@ const base=process.env.EVERCRAFT_TEST_URL;
         const solBox=await sol.boundingBox(),scroll=await list.evaluate(el=>el.scrollTop);
         await sol.tap();
         const g=await settled();
-        assert.equal(g.sheetMotion,"notifications");
-        assert.equal(g.menu,false);
-        assert.equal(g.radius,"22px");
+        assert.equal(g.sheetMotion,null);
+        assert.equal(g.menu,true);
+        assert.equal(g.radius,"16px");
+        assert.equal(g.chrome,0);
+        assert(g.scrim>0&&g.scrim<=.45);
+        assert(Math.abs(g.w-248)<=1&&g.h<200);
         assert.deepEqual(g.items,["Change printing or finish","Protect card","Remove from deck"]);
-        assert(Math.abs(g.bottom-g.vh)<=1&&g.x>=0&&g.right<=g.vw&&g.y>=0,JSON.stringify(g));
+        assert(Math.abs(g.bottom-(g.dockTop-8))<=1&&g.x>=0&&g.right<=g.vw&&g.y>=0,JSON.stringify(g));
+        assert(Math.abs(g.x+g.w/2-g.vw/2)<=1,JSON.stringify(g));
         assert.equal(await list.evaluate(el=>el.scrollTop),scroll,"opening preserves scroll");
         assert(Math.abs((await sol.boundingBox()).y-solBox.y)<=1,"opening preserves card position");
         const sameAnchor=(other)=>assert(Math.abs(other.x-g.x)<=1&&Math.abs(other.w-g.w)<=1&&Math.abs(other.bottom-g.bottom)<=1,JSON.stringify({g,other}));
@@ -79,7 +83,7 @@ const base=process.env.EVERCRAFT_TEST_URL;
         const exitEffects=await page.evaluate(()=>{window.__restoreMenuAnimate();return window.__menuExitEvidence});
         if(motion!=="reduce"){
           assert.equal(exitEffects.length,1);
-          assert.equal(exitEffects[0].frames.at(-1).transform,"translateY(100%)");
+          assert.match(exitEffects[0].frames.at(-1).transform,/scale\(0?\.55\)/);
           assert(exitEffects[0].duration>0);
         }else assert.equal(exitEffects.length,0);
         assert(await sol.evaluate(el=>el===document.activeElement),"focus returns to the opener");
@@ -91,6 +95,7 @@ const base=process.env.EVERCRAFT_TEST_URL;
           await button.tap();
           const other=await settled();
           sameAnchor(other);
+          if(other.items.length===g.items.length)assert(Math.abs(other.y-g.y)<=1,"same-size menu has identical top regardless of card");
           assert(other.y>=0&&other.bottom<=other.vh+1,JSON.stringify(other));
           assert(Math.abs((await button.boundingBox()).y-before.y)<=1);
           assert.equal(await list.evaluate(el=>el.scrollTop),scrollBefore);
@@ -112,7 +117,8 @@ const base=process.env.EVERCRAFT_TEST_URL;
         await menu.waitFor({state:"detached"});
         assert((await state()).protect?.includes("sol-ring"),"Protect card still protects");
         await sol.tap();await menu.waitFor();
-        assert.deepEqual((await geometry()).items,["Change printing or finish","Unprotect card"]);
+        const protectedMenu=await settled();sameAnchor(protectedMenu);
+        assert.deepEqual(protectedMenu.items,["Change printing or finish","Unprotect card"]);
         await menu.getByRole("button",{name:"Unprotect card",exact:true}).tap();
         await menu.waitFor({state:"detached"});
         assert(!(await state()).protect?.includes("sol-ring"),"Unprotect card still unprotects");
