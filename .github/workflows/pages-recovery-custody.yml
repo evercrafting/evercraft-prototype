@@ -62,19 +62,19 @@ jobs:
           jq -e --arg sha "$SHA" --arg repo "$repo" --argjson id "$RUN" '
             .id==$id and .head_sha==$sha and .head_branch=="main" and
             .repository.full_name==$repo and .head_repository.full_name==$repo and
-            .path=="dynamic/pages/pages-build-deployment" and
+            .path=="dynamic/pages/pages-build-deployment" and .workflow_id==436475175 and .event=="dynamic" and .run_attempt==1 and
             .status=="completed" and .conclusion=="success"
           ' "$RUNNER_TEMP/pages-run.json" >/dev/null
           gh api "repos/$repo/actions/runs/$RUN/jobs?per_page=100" |
             jq -e '.total_count==(.jobs|length) and any(.jobs[]; .name=="build" and .conclusion=="success") and any(.jobs[]; .name=="deploy" and .conclusion=="success")' >/dev/null
           # Independent existing exact-production verification. A Pages build alone is not sufficient.
           verify_url=$(gh api "repos/$repo/commits/$SHA/status" | jq -er '
-            [.statuses[] | select(.context=="evercraft/production-verify" and .state=="success" and .creator.login=="github-actions[bot]")] |
+            [.statuses[] | select(.context=="evercraft/production-verify" and .state=="success" and (.creator==null or .creator.login=="github-actions[bot]"))] |
             if length==1 then .[0].target_url else error("missing exact verify") end')
           [[ "$verify_url" =~ ^https://github\.com/evercrafting/evercraft-prototype/actions/runs/([1-9][0-9]*)$ ]]
           verify_id="${BASH_REMATCH[1]}"
           gh api "repos/$repo/actions/runs/$verify_id" | jq -e --arg sha "$SHA" --arg repo "$repo" --argjson id "$verify_id" '
-            .id==$id and .workflow_id==454769455 and .head_sha==$sha and .head_branch=="main" and
+            .id==$id and .workflow_id==454769455 and .path==".github/workflows/release-verify.yml" and (.event=="push" or .event=="workflow_dispatch") and .head_sha==$sha and .head_branch=="main" and
             .repository.full_name==$repo and .head_repository.full_name==$repo and
             .status=="completed" and .conclusion=="success"
           ' >/dev/null
