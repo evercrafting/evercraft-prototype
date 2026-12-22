@@ -5,7 +5,8 @@
 //   matte-charcoal sliding pill (#272a32, 10px radius, inset top highlight + drop shadow).
 // - No gray active outline borders and no white/ivory underline bars on any tab.
 // - Active label #fff, inactive #8f94a0; both semibold 600 so selecting a tab never changes its width.
-// - Every label stays on one line; no clipping; no horizontal overflow of the rail or page.
+// - The two three-choice rails have equal-width segments and evenly centered labels.
+// - Labels never clip or overflow; only narrow or enlarged-text three-choice rails may wrap.
 // - The pill matches the active tab box within 1px, glides (intermediate positions) when
 //   another tab is chosen, lands within 1px, and the visible content switches.
 // - First paint shows the pill already in place (no grow/slide in from zero).
@@ -31,13 +32,14 @@ async function railState(page,sel){
     const active=items.find(n=>n.classList.contains("on")||n.getAttribute("aria-selected")==="true"||n.getAttribute("aria-pressed")==="true");
     const pr=pill&&pill.getBoundingClientRect(),ar=active&&active.getBoundingClientRect(),ps=pill&&getComputedStyle(pill);
     return {rail:{bg:cs.backgroundColor,borderColor:cs.borderTopColor,borderWidth:cs.borderTopWidth,radius:cs.borderTopLeftRadius,pad:cs.paddingTop,
-        overflow:rail.scrollWidth-rail.clientWidth,w:rr.width},
+        overflow:rail.scrollWidth-rail.clientWidth,w:rr.width,x:rr.left,gap:parseFloat(cs.columnGap)||0,inlinePad:parseFloat(cs.paddingLeft)+parseFloat(cs.borderLeftWidth)},
       pill:pill?{bg:ps.backgroundColor,shadow:ps.boxShadow,radius:ps.borderTopLeftRadius,opacity:ps.opacity,transition:ps.transitionDuration,
         dx:pr.left-ar.left,dy:pr.top-ar.top,dw:pr.width-ar.width,dh:pr.height-ar.height}:null,
       active:active?active.textContent.trim():null,
       items:items.map(n=>{const s=getComputedStyle(n),rg=document.createRange();rg.selectNodeContents(n);
-        const tops=new Set([...rg.getClientRects()].filter(r=>r.width>0).map(r=>Math.round(r.top)));
-        return {t:n.textContent.trim(),lines:tops.size,clip:n.scrollWidth>n.clientWidth+1,color:s.color,weight:s.fontWeight,
+        const rects=[...rg.getClientRects()].filter(r=>r.width>0),tops=new Set(rects.map(r=>Math.round(r.top))),b=n.getBoundingClientRect();
+        return {t:n.textContent.trim(),lines:tops.size,clip:n.scrollWidth>n.clientWidth+1||rects.some(r=>r.left<b.left-1||r.right>b.right+1),color:s.color,weight:s.fontWeight,
+          x:b.left,w:b.width,centerError:Math.max(0,...rects.map(r=>Math.abs((r.left+r.right-b.left-b.right)/2))),
           shadow:s.boxShadow,bg:s.backgroundColor,outline:s.outlineStyle==="none"?"none":s.outlineStyle+" "+s.outlineColor,
           border:s.borderTopWidth+" "+s.borderBottomWidth,active:n===active,h:n.getBoundingClientRect().height};}),
       docOverflow:document.documentElement.scrollWidth-innerWidth};
@@ -60,8 +62,16 @@ function checkStyle(state,label,width){
   assert.equal(state.pill.radius,"10px",label+" pill radius");
   assert.equal(state.pill.opacity,"1",label+" pill visible");
   for(const k of ["dx","dy","dw","dh"])assert.ok(Math.abs(state.pill[k])<=1,label+" pill "+k+" off by "+state.pill[k].toFixed(2)+" on "+state.active);
+  if(state.items.length===3){
+    const [a,b,c]=state.items;
+    assert.ok(Math.abs(a.w-b.w)<=1&&Math.abs(b.w-c.w)<=1,label+" unequal segment widths: "+state.items.map(it=>it.w).join(","));
+    assert.ok(Math.abs(b.x-a.x-a.w-state.rail.gap)<=1&&Math.abs(c.x-b.x-b.w-state.rail.gap)<=1,label+" uneven segment gaps");
+    assert.ok(Math.abs(a.x-state.rail.x-state.rail.inlinePad)<=1&&Math.abs(state.rail.x+state.rail.w-c.x-c.w-state.rail.inlinePad)<=1,label+" unequal outer insets");
+    for(const it of state.items)assert.ok(it.centerError<=1.5,label+" label not centered: "+it.t+" "+it.centerError);
+  }
   for(const it of state.items){
-    assert.equal(it.lines,1,label+" label wraps: "+it.t);
+    if(state.items.length===3&&width<390)assert.ok(it.lines>=1&&it.lines<=2,label+" narrow label lines: "+it.t);
+    else assert.equal(it.lines,1,label+" label wraps: "+it.t);
     assert.equal(it.clip,false,label+" label clipped: "+it.t);
     assert.equal(it.shadow,"none",label+" tab has a shadow/underline/outline ring: "+it.t+" "+it.shadow);
     assert.equal(it.bg,"rgba(0, 0, 0, 0)",label+" tab paints its own background: "+it.t+" "+it.bg);
