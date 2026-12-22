@@ -11,7 +11,7 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
  try{
   const device=process.env.EVERCRAFT_SIGNIN_DEVICE||'Pixel 7';
   const context=await browser.newContext({...devices[device],serviceWorkers:'block',reducedMotion:'reduce'});
-  let mode='legacy',verified=false,modeReads=0,canonicalReads=0;
+  let mode='legacy',verified=false,modeReads=0,canonicalReads=0,inventoryReads=0;
   await context.addInitScript(({origin,device})=>{
    if(location.origin!==origin||window.top!==window)return;
    if(device==='iPhone 13')Object.defineProperty(navigator,'standalone',{value:true});
@@ -40,7 +40,9 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
     }
     if(action.startsWith('accountDecks.')){
      assert.equal(mode,'canonical');assert(verified);canonicalReads++;
-     const data=action==='accountDecks.list'?{decks:[{id:D,name,updated_at:ts}],next:null}:
+     if(action==='accountDecks.inventoryPage')inventoryReads++;
+     const data=action==='accountDecks.inventoryPage'?{status:'ok',version:1,binders:[{id:'ordinary-collection',name:'Ordinary private binder'}],cards:[],next:null}:
+      action==='accountDecks.list'?{decks:[{id:D,name,updated_at:ts}],next:null}:
       action==='accountDecks.deleted'?{tombstones:[],next:null}:
       action==='accountDecks.read'?{deck:{id:D,name,updated_at:ts,created_at:ts,notes:null,prefs:{},organization:{},account_sync_details:{},visibility:'private',discover:false,friends:false},cards:[],versions:[],revision:'a'.repeat(64)}:
       action==='accountDecks.preferences'?{revision:'b'.repeat(64),preferences:{target:3,noInfinite:false,budget:20}}:
@@ -61,7 +63,7 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
   await page.goto(origin+'/#/decks',{waitUntil:'commit'});
   await page.waitForFunction(()=>!!window.EvercraftAccount?.syncScope()&&window.EvercraftAccountLibraryAdmission?.()===true);
   await page.getByRole('heading',{name:'Private device-only fixture',exact:true}).waitFor();
-  assert(modeReads>0);assert.equal(canonicalReads,0);
+  assert(modeReads>0);assert.equal(canonicalReads,0);assert.equal(inventoryReads,0);
   const guest=await page.evaluate(()=>localStorage.ec5);
   mode='canonical';
   await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
@@ -72,7 +74,19 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
   // Verify the real admission seal and exact preserved device bytes instead.
   assert.equal(await page.evaluate(()=>localStorage.ec5),guest);
   assert.equal(await page.getByRole('heading',{name:'Private device-only fixture',exact:true}).count(),0);
-  console.log(device+' ordinary verified legacy-to-canonical transition PASS; exact device copy untouched.');
+  // Ordinary release must expose the same protected Collections route, not a fixture-only mount.
+  await page.getByRole('button',{name:'Explore',exact:true}).click();
+  await page.locator('#explore-layer').getByRole('link',{name:'Collections',exact:true}).click();
+  const collection=page.locator('#collections-preview');
+  await collection.getByRole('heading',{name:'Digital Binders',exact:true}).waitFor();
+  await collection.getByRole('button',{name:'Ordinary private binder',exact:true}).waitFor();
+  assert(inventoryReads>0);assert.equal(await page.evaluate(()=>localStorage.ec5),guest);
+  await page.evaluate(()=>location.hash='#/decks');await collection.waitFor({state:'detached'});
+  await page.getByRole('heading',{name,exact:true}).waitFor();
+  await page.getByRole('button',{name:'Open menu',exact:true}).click();
+  await page.locator('.drawer').getByRole('link',{name:'Collections',exact:true}).click();
+  await collection.getByRole('button',{name:'Ordinary private binder',exact:true}).waitFor();
+  console.log(device+' ordinary verified legacy-to-canonical transition and owner Collections routes PASS; exact device copy untouched.');
   await context.close();
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
