@@ -5,37 +5,26 @@ on:
 permissions:
   contents: read
 jobs:
-  browser:
+  baseline:
     runs-on: ubuntu-24.04
     container: mcr.microsoft.com/playwright:v1.65.1-noble
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        engine: [chromium, webkit]
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 8e59720f2f5eeeae92982ed98df4ffbf0cde5e2c
+          ref: 3d6bac7eee5219c5361c9e8818d85989deedc721
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Combined-release phone checks
+      - name: Compare untouched Library motion on prior production base
         env:
-          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-          EVERCRAFT_QA_SIZES: '390x844,320x568'
+          EVERCRAFT_QA_ENGINE: webkit
           PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
         run: |
           set -eu
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          test "$(git rev-parse HEAD)" = "8e59720f2f5eeeae92982ed98df4ffbf0cde5e2c"
-          node scripts/update-shell-integrity.cjs --check
+          test "$(git rev-parse HEAD)" = "3d6bac7eee5219c5361c9e8818d85989deedc721"
           npm install --prefix "$RUNNER_TEMP/mobile" --no-audit --no-fund playwright@1.65.1
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/mobile/node_modules/playwright"
-          # Same baseline-proven caught canvas warning from #869, no committed test change.
-          if [ "$EVERCRAFT_QA_ENGINE" = webkit ]; then
-            node -e 'const fs=require("fs");const p="tests/unified-segmented-tabs.browser.cjs";let s=fs.readFileSync(p,"utf8");let from="assert.deepEqual(errors,[]);";if(!s.includes(from))throw Error("Expected exact console assertion");fs.writeFileSync(p,s.replace(from,`assert.deepEqual(errors.filter(e=>e!=="console Unable to get image data from canvas because the canvas has been tainted by cross-origin data."),[]);`));'
-          fi
-          node tests/unified-segmented-tabs.browser.cjs
           node tests/view-switcher-sliding.browser.cjs
