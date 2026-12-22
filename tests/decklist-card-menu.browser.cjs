@@ -55,9 +55,20 @@ const base=process.env.EVERCRAFT_TEST_URL;
         const solBox=await sol.boundingBox(),scroll=await list.evaluate(el=>el.scrollTop);
         await sol.tap();
         const g=await settled();
+        const material=async locator=>locator.evaluate(el=>{
+          const s=getComputedStyle(el),p=getComputedStyle(el,"::before");
+          return {rgb:s.getPropertyValue("--ec-popup-rgb").trim(),tint:p.backgroundColor,foreground:s.backdropFilter||s.webkitBackdropFilter,
+            blur:p.backdropFilter||p.webkitBackdropFilter,hit:p.pointerEvents};
+        });
+        const glass=await material(menu);
+        assert.equal(glass.rgb,"43,44,47");
+        assert.match(glass.tint,/^(?:rgb\(43, 44, 47\)|rgba\(43, 44, 47, 0\.83\))$/);
+        assert.equal(glass.foreground,"none");
+        assert.equal(glass.hit,"none");
+        assert.match(glass.blur,/^(none|blur\(16px\))/);
         assert.equal(g.sheetMotion,null);
         assert.equal(g.menu,true);
-        assert.equal(g.radius,"16px");
+        assert.equal(g.radius,"22px");
         assert.equal(g.chrome,0);
         assert(g.scrim>0&&g.scrim<=.45);
         assert(Math.abs(g.w-248)<=1&&g.h<200);
@@ -83,8 +94,8 @@ const base=process.env.EVERCRAFT_TEST_URL;
         const exitEffects=await page.evaluate(()=>{window.__restoreMenuAnimate();return window.__menuExitEvidence});
         if(motion!=="reduce"){
           assert.equal(exitEffects.length,1);
-          assert.match(exitEffects[0].frames.at(-1).transform,/scale\(0?\.55\)/);
-          assert(exitEffects[0].duration>0);
+          assert.match(exitEffects[0].frames.at(-1).transform,/scale\(0?\.92\)/);
+          assert.equal(exitEffects[0].duration,140);
         }else assert.equal(exitEffects.length,0);
         assert(await sol.evaluate(el=>el===document.activeElement),"focus returns to the opener");
         assert(Math.abs(await list.evaluate(el=>el.scrollTop)-scroll)<=1,"closing preserves scroll");
@@ -130,6 +141,21 @@ const base=process.env.EVERCRAFT_TEST_URL;
         await menu.getByRole("button",{name:"Remove from deck",exact:true}).tap();
         await sol.waitFor({state:"detached"});
         assert.equal(await page.locator("#g-sol-ring").count(),0,"Remove from deck still removes the card");
+        // Actual Decklist options shares the same graphite material while retaining layout controls.
+        const organize=page.getByRole("button",{name:"Decklist options",exact:true});
+        await organize.tap();
+        const options=page.locator(".decklist-option-sheet");
+        await options.waitFor();
+        await options.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{}))));
+        const optionsGlass=await material(options);
+        assert.equal(optionsGlass.rgb,glass.rgb);
+        assert.equal(optionsGlass.tint,glass.tint);
+        assert.equal(optionsGlass.foreground,"none");
+        assert.equal(optionsGlass.hit,"none");
+        assert(await options.getByRole("group",{name:"Group by"}).isVisible());
+        assert(await options.getByRole("group",{name:"Sort by"}).isVisible());
+        await page.keyboard.press("Escape");
+        await options.waitFor({state:"detached"});
         assert.deepEqual(errors,[]);
         results.push({engine:wk?"webkit":"chromium",motion,width:g.w,height:g.h,bottom:g.bottom,viewport:g.vh});
       }finally{await ctx.close()}

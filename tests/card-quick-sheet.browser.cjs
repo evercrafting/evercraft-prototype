@@ -77,7 +77,7 @@ const base=process.env.EVERCRAFT_TEST_URL;
         assert(Math.abs(geom.r.bottom-(geom.dock.top-8))<=1,"compact menu fixed above dock: "+JSON.stringify(geom));
         assert(Math.abs(geom.r.left+geom.r.width/2-width/2)<=1);
         assert(/^rgba\(.*0\.[0-4]\d*\)$/.test(geom.scrim),"Decklist stays visible behind a slight dim: "+geom.scrim);
-        assert.equal(geom.radius,"16px");
+        assert.equal(geom.radius,"22px");
         assert(geom.rows.every(row=>row.box.height>=44&&row.box.width>=44&&row.lines===1&&row.bg==="rgba(0, 0, 0, 0)"));
         assert(geom.rows[2].color!==geom.rows[0].color&&geom.footerRule==="1px");
         assert.notEqual(geom.tint,"rgba(0, 0, 0, 0)");
