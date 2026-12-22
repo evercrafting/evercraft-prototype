@@ -2693,7 +2693,7 @@ function usesNotificationsSheetMotion(sheet){
 function le(content,classes,{fromDeckOptions=false,fromCardActions=false,returnFocus=null,gesture=null,motion=null,onDismiss=null}={}){
   const active=document.activeElement;
   const outgoing=fromDeckOptions?document.querySelector(".sheet.deck-options-sheet:not([data-dismissing])"):
-    fromCardActions?document.querySelector(".sheet:is(.deck-card-actions,.exact-printing-picker[data-card-commander-picker]):not([data-dismissing])"):null;
+    fromCardActions?document.querySelector(".sheet:is(.deck-card-actions:not(.deck-card-menu),.exact-printing-picker[data-card-commander-picker]):not([data-dismissing])"):null;
   const handoff=outgoing?.previousElementSibling?.classList.contains("sheet-bg") ? outgoing : null;
   const previous=handoff||active?.closest(".sheet");
   const trigger=coreModalStates.get(handoff)?.trigger||(returnFocus?.isConnected?returnFocus:null)||coreModalStates.get(previous)?.trigger||active;
@@ -2786,10 +2786,19 @@ function dismissSheet(sheet=document.querySelector(".sheet"),close=null){
   }
   const backdrop=sheet.previousElementSibling;
   const from=getComputedStyle(sheet).transform;
+  const menuOpacity=sheet.classList.contains("deck-card-menu")?getComputedStyle(sheet).opacity:null;
   sheet.dataset.dismissing="true";
   xn();
   sheet.inert=true;
   sheet.getAnimations().forEach(animation=>animation.cancel());
+  if(sheet.classList.contains("deck-card-menu")){
+    const timing={duration:150,easing:"cubic-bezier(.4,0,.7,.2)",fill:"both"};
+    const exit=sheet.animate([{opacity:menuOpacity,transform:from},{opacity:0,transform:"scale(.55)"}],timing);
+    if(backdrop?.classList.contains("sheet-bg"))backdrop.animate([{opacity:getComputedStyle(backdrop).opacity},{opacity:0}],timing);
+    const finish=()=>{if(sheet.isConnected)close()};
+    exit.finished.then(finish,finish);
+    return;
+  }
   const notificationsMotion=usesNotificationsSheetMotion(sheet);
   const timing=notificationsMotion
     ?{duration:sheet.classList.contains("sheet-dragging")?320:270,easing:"cubic-bezier(.22,.66,.32,1)",fill:"both"}
@@ -8833,6 +8842,56 @@ function cardQuickActionSheet(context,actions,riskyAction,review=""){
     '<p class="ec-card-quick-message" role="status" hidden></p></div>',
     "deck-card-actions",{returnFocus:trigger,motion:"notifications",fromCardActions:!!review});
 }
+function cardQuickActionMenu(context,actions,riskyAction){
+  const {card,trigger}=context;
+  if(floatingNotice&&!floatingNotice.spec.persistent)closeFloatingNotice({restore:false});
+  const backdrop=document.createElement("div");
+  backdrop.className="sheet-bg deck-card-menu-scrim";
+  backdrop.dataset.a="closesheet";
+  const menu=document.createElement("div");
+  menu.className="sheet deck-card-actions deck-card-menu";
+  menu.setAttribute("role","dialog");
+  menu.setAttribute("aria-modal","true");
+  menu.setAttribute("aria-label",card.n);
+  menu.innerHTML='<div class="deck-card-actions-list">'+actions.join("")+
+    (riskyAction?'<div class="ec-card-quick-danger-zone">'+riskyAction+'</div>':'')+"</div>";
+  mountShellOverlay(backdrop,menu);
+  placeDecklistCardMenu(menu);
+  activateCoreModal(menu,trigger,menu.querySelector(".ec-card-quick-action")||menu);
+  if(menu.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+    backdrop.animate([{opacity:0},{opacity:1}],{duration:180,easing:"ease-out"});
+    menu.animate([{opacity:0,transform:"scale(.55)"},{opacity:1,transform:"scale(1)"}],
+      {duration:240,easing:"cubic-bezier(.2,.9,.3,1)"});
+  }
+  syncFloatingNotice();
+  return menu;
+}
+// The compact menu's anchor belongs to the viewport/dock, never the card.
+// Different action counts grow upward from the same bottom edge.
+function placeDecklistCardMenu(menu){
+  const vv=window.visualViewport,edge=8;
+  const vx=vv?vv.offsetLeft:0,vy=vv?vv.offsetTop:0;
+  const vw=vv?vv.width:innerWidth,vh=vv?vv.height:innerHeight;
+  const root=getComputedStyle(document.documentElement);
+  const safeTop=parseFloat(root.getPropertyValue("--sat"))||0,safeBottom=parseFloat(root.getPropertyValue("--sab"))||0;
+  const dock=document.getElementById("dock"),dockBox=dock&&dock.getClientRects().length?dock.getBoundingClientRect():null;
+  const minY=vy+Math.max(edge,safeTop);
+  const safeEnd=Math.max(minY,vy+vh-Math.max(edge,safeBottom));
+  const dockEnd=dockBox&&dockBox.height>0&&dockBox.top-edge>=minY+44?dockBox.top-edge:Infinity;
+  const bottom=Math.min(safeEnd,dockEnd);
+  const width=Math.min(248,Math.max(0,vw-2*edge));
+  menu.style.minInlineSize=menu.style.inlineSize=menu.style.maxInlineSize=width+"px";
+  menu.style.maxBlockSize=Math.max(0,bottom-minY)+"px";
+  menu.style.left=vx+(vw-width)/2+"px";
+  menu.style.top=Math.max(minY,bottom-menu.offsetHeight)+"px";
+}
+function syncDecklistCardMenuAnchor(){
+  const menu=document.querySelector(".deck-card-menu:not([data-dismissing])");
+  if(menu)placeDecklistCardMenu(menu);
+}
+window.addEventListener("resize",syncDecklistCardMenuAnchor,{passive:true});
+window.visualViewport?.addEventListener("resize",syncDecklistCardMenuAnchor,{passive:true});
+window.visualViewport?.addEventListener("scroll",syncDecklistCardMenuAnchor,{passive:true});
 function contextForCardActions(trigger,surface,slug){
   const deck=E,route=location.hash,adder=trigger.closest(".adder"),viewer=trigger.closest(".viewer"),entry=He.historyEntry;
   const viewed=surface==="viewer"?L.list[L.i]:null;
@@ -8877,7 +8936,7 @@ function openCardQuickActions(trigger,surface,slug){
   const artist=ctx.printing?.artist||ctx.card.artist,source=selectedPrintingPageSource(ctx.printing,ctx.card.uri);
   // Keep the previously available unclamped name, type, legal and attribution
   // information for non-editable cards without inventing deck mutations.
-  const sheet=cardQuickActionSheet(ctx,actions,riskyAction);
+  const sheet=surface==="decklist"?cardQuickActionMenu(ctx,actions,riskyAction):cardQuickActionSheet(ctx,actions,riskyAction);
   if(surface==="viewer"){
     const facts=document.createElement("div");
     facts.className="ec-card-quick-facts";
