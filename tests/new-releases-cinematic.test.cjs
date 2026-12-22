@@ -1,0 +1,32 @@
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { test } = require("node:test");
+
+const css = readFileSync("styles.css", "utf8");
+const app = readFileSync("app.js", "utf8");
+
+test("Card Previews upcoming expansion uses the approved Cinematic card (set-level only, Home unchanged)", () => {
+  assert.match(app, /const cinematic=!!\(expansion&&options\.setLevel&&!options\.home\)/);
+  assert.match(app, /magic-expansion-feature magic-expansion-cinematic/);
+  assert.match(app, /<div class="magic-expansion-foot">'\+featureDate\+precons\+releaseProductActions\("",reminder\)/);
+  assert.match(app, /aria-label="'\+\s*o\(related\.length===1\?"See Commander precon"/);
+  assert.match(css, /\.magic-screen \.magic-expansion-cinematic \.magic-expansion-hero::after\{/);
+  assert.match(css, /\.magic-screen \.magic-expansion-cinematic \.magic-feature-copy\{\s*position:absolute/);
+  assert.match(css, /\.magic-screen \.magic-expansion-cinematic \.magic-expansion-foot\{\s*display:flex/);
+});
+
+test("Commander Precon cards use the approved Cinematic stage with an undistorted box over a blurred copy of itself", () => {
+  assert.match(app, /<span class="precon-stage-kicker" aria-hidden="true">Commander Deck<\/span>/);
+  assert.match(app, /class="precon-stage-backdrop" aria-hidden="true" style="background-image:url/);
+  assert.match(css, /\.magic-screen \.precon-release \.release-art \.precon-stage-backdrop\{[^}]*filter:blur\(20px\)/);
+  assert.match(css, /\.magic-screen \.precon-release \.release-art>img\{[^}]*object-fit:contain/);
+  assert.match(css, /\.magic-screen \.precon-release \.release-heading>h3>.precon-stage-kicker\{/);
+  assert.match(css, /\.magic-screen \.precon-release \.magic-product-meta>\.magic-countdown\{grid-column:3/);
+  assert.match(css, /\.magic-screen \.precon-release \.release-product-actions>\.release-reminder\{\s*grid-column:7/);
+  assert.match(css, /\.magic-screen \.precon-release \.release-details\[open\]\{\s*grid-column:1\/-1;grid-row:3/);
+  assert.match(app, /<span class="precon-price-suffix"> MSRP<\/span>/);
+});
+
+test("Cinematic reminder pills keep a 44px tap target", () => {
+  assert.match(css, /\.magic-screen :is\(\.magic-expansion-cinematic,\.precon-release\) \.release-product-actions \.release-reminder\{[^}]*min-height:44px/);
+});

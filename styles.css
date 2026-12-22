@@ -7230,3 +7230,169 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 #listmain[data-decklist-layout=grid] .decklist-browse :is(#decklist-results .gc>.open,.tk-img){
   box-shadow:0 0 0 1px rgba(255,255,255,.22),0 10px 22px rgba(0,0,0,.9),0 2px 6px rgba(0,0,0,.7);
 }
+
+/* Explore > New Releases, approved Cinematic designs (Dec 22, 2026). */
+/* Card Previews upcoming-expansion card (Cinematic Option 2): full-bleed set art with the
+   kicker, set name and illustrator credit laid over its lower edge, then one compact footer
+   row: date, countdown, precon link, reminder pill. Home keeps its own feature card. */
+.magic-screen .magic-expansion-cinematic{
+  position:relative;display:block;padding:0;overflow:hidden;background:#0e1014;background-image:none;
+  border:1px solid rgba(255,255,255,.16);border-radius:16px;box-shadow:0 10px 28px rgba(0,0,0,.7),0 2px 6px rgba(0,0,0,.6);
+}
+.magic-screen .magic-expansion-cinematic .magic-expansion-hero{margin:0;position:relative}
+.magic-screen .magic-expansion-cinematic .magic-expansion-hero img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;border-radius:0}
+.magic-screen .magic-expansion-cinematic .magic-expansion-hero::after{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:64%;pointer-events:none;
+  background:linear-gradient(to bottom,rgba(0,0,0,0) 0%,rgba(0,0,0,.35) 45%,rgba(0,0,0,.88) 100%);
+}
+.magic-screen .magic-expansion-cinematic .magic-expansion-hero figcaption{
+  position:absolute;z-index:2;left:14px;right:14px;bottom:13px;display:flex;flex-wrap:wrap;align-items:center;gap:0 4px;
+  margin:0;padding:0;min-height:0;border:0;font-size:11px;line-height:14px;color:rgba(255,255,255,.62);
+}
+.magic-screen .magic-expansion-cinematic .magic-expansion-hero figcaption .release-source{min-height:0;font-size:inherit;line-height:14px;color:rgba(255,255,255,.62)}
+.magic-screen .magic-expansion-cinematic .magic-feature-copy{
+  position:absolute;z-index:2;left:14px;right:14px;bottom:80px;display:flex;flex-direction:column;gap:3px;
+  margin:0;padding:0;pointer-events:none;
+}
+.magic-screen .magic-expansion-cinematic .magic-feature-copy .magic-kicker{
+  margin:0;font-size:11px;line-height:14px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:rgba(255,255,255,.74);
+}
+.magic-screen .magic-expansion-cinematic .magic-feature-copy h3{
+  margin:0;font-size:24px;line-height:28px;font-weight:700;letter-spacing:-.025em;color:#fff;text-shadow:0 1px 12px rgba(0,0,0,.6);overflow-wrap:anywhere;
+}
+.magic-screen .magic-expansion-cinematic .magic-expansion-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:50px;box-sizing:border-box;
+  padding:3px 8px 3px 12px;background:#0e1014;border-top:1px solid rgba(255,255,255,.06);
+  justify-content:flex-start;
+}
+.magic-screen .magic-expansion-cinematic .magic-expansion-foot .magic-feature-date{
+  display:flex;align-items:center;gap:5px;flex:none;margin:0;padding:0;white-space:nowrap;font-size:11.5px;color:#d7d9de;
+}
+.magic-screen .magic-expansion-cinematic .magic-expansion-foot .magic-feature-date>*{flex:none;white-space:nowrap}
+.magic-screen .magic-expansion-cinematic .magic-expansion-foot .magic-feature-date span{color:#5fd08a;font-weight:600}
+.magic-screen .magic-expansion-cinematic .magic-expansion-foot .magic-feature-product{
+  display:inline-flex;align-items:center;gap:2px;flex:none;margin:0 0 0 auto;padding:0 0 0 6px;min-height:44px;height:auto;
+  border-left:1px solid rgba(255,255,255,.16);font-size:11.5px;font-weight:600;color:#e8e2d7;white-space:nowrap;
+}
+.magic-screen .magic-expansion-cinematic .magic-expansion-foot .magic-feature-date+.magic-feature-product{margin-left:0}
+.magic-screen .magic-expansion-cinematic .magic-expansion-foot .magic-feature-product svg{width:12px;height:12px;flex:0 0 12px}
+.magic-screen .magic-expansion-cinematic .magic-expansion-foot>.release-product-actions{
+  position:relative;flex:none;width:auto;min-width:0;min-height:0;margin:0 0 0 auto;padding:0;border:0;
+}
+.magic-screen .magic-expansion-cinematic .magic-expansion-foot .magic-feature-product+.release-product-actions{margin-left:0}
+
+/* Commander Precons cards (Cinematic Precon Option 1): the box art stands on the left over a
+   darkened, blurred copy of itself; kicker, deck name, status and Details sit on the right;
+   one footer row holds date, countdown, price and the reminder pill. */
+.magic-screen .precon-release.box{
+  display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);grid-template-rows:minmax(236px,auto) auto auto;
+  position:relative;overflow:hidden;padding:0;background:#0e1014;background-image:none;
+  border:1px solid rgba(255,255,255,.12);border-radius:18px;box-shadow:0 12px 30px rgba(0,0,0,.7);
+}
+.magic-screen .precon-release>.release-top,.magic-screen .precon-release .release-heading,.magic-screen .precon-release .magic-product-meta{display:contents}
+.magic-screen .precon-release .release-art{
+  grid-column:1/-1;grid-row:1;position:relative;display:block;width:100%;height:auto;min-height:236px;aspect-ratio:auto;
+  margin:0;border:0;border-radius:0;background:#0e1014;overflow:hidden;
+}
+.magic-screen .precon-release .release-art::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,rgba(8,9,12,.05) 0%,rgba(8,9,12,.15) 40%,rgba(8,9,12,.72) 62%,rgba(8,9,12,.86) 100%),linear-gradient(to bottom,rgba(8,9,12,.1),rgba(8,9,12,0) 35%,rgba(14,16,20,.9) 100%);
+}
+.magic-screen .precon-release .release-art .precon-stage-backdrop{
+  position:absolute;inset:-20px;width:calc(100% + 40px);height:calc(100% + 40px);max-width:none;
+  display:block;background-size:cover;background-position:50% 42%;background-repeat:no-repeat;
+  filter:blur(20px) saturate(1.6) brightness(1.05);transform:scale(1.25);border-radius:0;
+}
+.magic-screen .precon-release .release-art>img{
+  position:absolute;z-index:1;left:8px;top:10px;bottom:10px;height:calc(100% - 20px);width:auto;max-width:calc(46% - 12px);
+  object-fit:contain;border-radius:0;filter:drop-shadow(0 14px 22px rgba(0,0,0,.75));
+}
+.magic-screen .precon-release .release-heading>h3{
+  grid-column:2;grid-row:1;position:relative;z-index:2;align-self:end;margin:0;padding:34px 14px 0 8px;
+  font-size:25px;line-height:28px;font-weight:700;letter-spacing:-.025em;color:#fff;text-shadow:0 1px 12px rgba(0,0,0,.6);overflow-wrap:anywhere;
+}
+.magic-screen .precon-release .release-heading>h3>.precon-stage-kicker{
+  display:block;margin:0 0 6px;font-size:10.5px;line-height:13px;letter-spacing:.14em;
+  text-transform:uppercase;font-weight:600;color:rgba(255,255,255,.72);text-shadow:none;
+}
+.magic-screen .precon-release .release-heading>h3 a{color:#fff}
+.magic-screen .precon-release .release-status{
+  grid-column:2;grid-row:1;position:relative;z-index:2;align-self:start;margin:0;padding:6px 14px 0 8px;
+  font-size:12px;line-height:15px;font-weight:400;color:rgba(255,255,255,.62);
+}
+.magic-screen .precon-release>.release-product-actions{display:contents}
+.magic-screen .precon-release .release-product-actions>.release-details{
+  grid-column:2;grid-row:1;position:relative;z-index:2;align-self:start;justify-self:start;margin:21px 0 0 8px;min-width:0;border:0;
+}
+.magic-screen .precon-release .release-details>summary{
+  display:inline-flex;align-items:center;min-height:44px;margin:0;padding:0 8px 0 0;font-size:12.5px;font-weight:600;color:#b9bec8;white-space:nowrap;
+}
+.magic-screen .precon-release .release-product-actions.has-reminder .release-details>summary{margin-inline-end:0}
+.magic-screen .precon-release .release-details[open]{
+  grid-column:1/-1;grid-row:3;align-self:stretch;justify-self:stretch;margin:0;padding:0 14px 8px;background:#0e1014;
+}
+.magic-screen .precon-release .release-details>div{font-size:13px;color:#c9cdd5}
+/* Footer row: each meta item is its own grid column, in DOM order (date, countdown,
+   color identity, price), left to right; the reminder pill sits at the right edge. */
+.magic-screen .precon-release.box{grid-template-columns:14px auto auto auto auto minmax(0,1fr) auto 10px}
+.magic-screen .precon-release .release-art{grid-column:1/-1;grid-row:1}
+.magic-screen .precon-release .release-heading>h3,.magic-screen .precon-release .release-status,
+.magic-screen .precon-release .release-product-actions>.release-details:not([open]){grid-column:5/8}
+.magic-screen .precon-release .release-heading>h3{padding-left:10px}
+.magic-screen .precon-release .release-status{padding-left:10px}
+.magic-screen .precon-release .release-product-actions>.release-details:not([open]){margin-left:10px}
+.magic-screen .precon-release .release-details[open]{grid-column:1/-1;grid-row:3}
+.magic-screen .precon-release :is(.magic-product-meta>*,.release-product-actions>.release-reminder){
+  grid-row:2;position:relative;z-index:2;align-self:stretch;box-sizing:border-box;display:flex;align-items:center;
+  min-height:48px;margin:0;background:#0e1014;border-top:1px solid rgba(255,255,255,.07);
+}
+.magic-screen .precon-release .magic-product-meta>*{padding:0;white-space:nowrap;font-size:12px;color:#d7d9de}
+.magic-screen .precon-release .magic-product-meta>.magic-meta-date{grid-column:1/3;padding-left:14px}
+.magic-screen .precon-release .magic-product-meta>.magic-countdown{grid-column:3;padding-left:6px;color:#5fd08a;font-weight:600}
+.magic-screen .precon-release .magic-product-meta>.magic-countdown::before{content:"·";margin-right:6px;color:rgba(255,255,255,.38);font-weight:400}
+.magic-screen .precon-release .magic-product-meta>.magic-identity{grid-column:4;padding-left:6px}
+.magic-screen .precon-release .magic-product-meta>span:not(.magic-meta-date):not(.magic-countdown):not(.magic-identity):not(.magic-countdown){
+  grid-column:5;padding-left:7px;margin-left:7px;color:#c9cdd5;position:relative;
+}
+.magic-screen .precon-release .magic-product-meta>span:not(.magic-meta-date):not(.magic-countdown):not(.magic-identity){border-left:1px solid rgba(255,255,255,.16)}
+.magic-screen .precon-release .magic-product-meta>span:not(.magic-meta-date):not(.magic-countdown):not(.magic-identity){grid-column:5}
+
+/* Right-hand copy sits at the bottom of the stage: status on the last line, the deck
+   name above it. Details stays reachable at the top right of the stage. */
+.magic-screen .precon-release .release-status{align-self:end;padding:0 14px 16px 10px}
+.magic-screen .precon-release .release-heading>h3{align-self:end;padding:34px 14px 37px 10px}
+.magic-screen .precon-release .release-product-actions>.release-details:not([open]){align-self:start;margin-top:0;justify-self:end;margin-right:8px}
+.magic-screen .precon-release .release-product-actions>.release-reminder{
+  grid-column:7;inset:auto;width:auto;min-width:44px;justify-content:flex-end;padding:0;position:relative;
+}
+.magic-screen .precon-release .magic-product-meta~*,.magic-screen .precon-release .release-product-actions>.release-reminder{margin-left:0}
+
+/* Reminder pill (approved mockups): compact green pill inside the unchanged 44px tap target. */
+.magic-screen :is(.magic-expansion-cinematic,.precon-release) .release-product-actions .release-reminder{
+  position:relative;inset:auto;display:inline-flex;width:auto;height:auto;min-height:44px;margin:0;
+}
+.magic-screen :is(.magic-expansion-cinematic,.precon-release) .release-product-actions .release-reminder input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0}
+.magic-screen :is(.magic-expansion-cinematic,.precon-release) .release-product-actions .magic-bell-face{
+  align-self:center;width:auto;min-width:116px;height:32px;min-height:32px;padding:0 9px;gap:5px;border-radius:999px;box-sizing:border-box;
+  display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;color:#5fd08a;background:rgba(63,185,110,.14);border:1px solid rgba(95,208,138,.22);
+}
+.magic-screen :is(.magic-expansion-cinematic,.precon-release) .release-product-actions .magic-bell-face svg{width:14px;height:14px;flex:none}
+.magic-screen :is(.magic-expansion-cinematic,.precon-release) .release-product-actions .magic-bell-face small{font-size:11.5px;font-weight:600;line-height:1;white-space:nowrap;color:inherit}
+.magic-screen .magic-expansion-cinematic .magic-expansion-foot>.release-product-actions{display:flex;align-items:center;background:#0e1014}
+
+/* Two-column precon grid on wider screens: the right copy column starts after the box art. */
+@media(min-width:600px){
+  .magic-screen .precon-release .release-art>img{max-width:calc(44% - 12px)}
+}
+@media(max-width:359px){
+  .magic-screen .precon-release .release-heading>h3{font-size:21px;line-height:24px}
+  .magic-screen .precon-release .magic-product-meta>*{font-size:11px}
+  .magic-screen :is(.magic-expansion-cinematic,.precon-release) .release-product-actions .magic-bell-face{padding:0 7px}
+}
+.magic-screen .precon-release .precon-price-suffix{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* Cinematic precon cards are a wide composition: keep one card per row on wider screens so
+   the footer row (date, countdown, price, reminder) never collides. */
+@media(min-width:600px){
+  .magic-screen .magic-product-grid:has(>.precon-release){grid-template-columns:minmax(0,1fr);max-width:610px}
+  .magic-screen .precon-release .release-art>img{max-width:calc(40% - 12px)}
+}

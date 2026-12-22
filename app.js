@@ -17540,6 +17540,19 @@ function magicFeaturedRelease(next,options={}){
   const banner=expansion?'<figure class="magic-expansion-hero">'+(homeExpansionHref?'<a href="'+o(homeExpansionHref)+'" class="home-expansion-art-link" tabindex="-1">':"")+'<img src="'+o(expansion.path)+'" alt="'+o(expansion.alt)+
     '" width="'+(expansion.width||960)+'" height="'+(expansion.height||540)+'" loading="'+(options.home?'lazy':'eager')+'" decoding="async"'+(options.home?'':' fetchpriority="high"')+'>'+(homeExpansionHref?'</a>':"")+'<figcaption>'+
     (expansion.credit?o(expansion.credit)+' · ':"")+releaseSource(expansion.source,"Official set artwork")+'</figcaption></figure>':"";
+  const cinematic=!!(expansion&&options.setLevel&&!options.home);
+  const featureDate='<p class="magic-feature-date"><time datetime="'+o(next.released)+'">'+o(Ot(next.released))+
+    '</time><span data-magic-countdown="'+o(next.released)+'">'+o(magicReleaseCountdown(next.released))+'</span></p>';
+  const reminder=reminderItem?releaseReminder(reminderItem,reminderItem.released):"";
+  if(cinematic){
+    // Approved Cinematic upcoming-expansion card: kicker, set name and credit laid over the
+    // full-bleed artwork; one footer row with date, countdown, precon link and reminder.
+    const precons=setCode&&related.length?'<a class="magic-feature-product" href="#/new/precons?set='+encodeURIComponent(setCode)+'&amp;day='+encodeURIComponent(next.released)+'" aria-label="'+
+      o(related.length===1?"See Commander precon":"See all "+related.length+" Commander precons")+'"><span aria-hidden="true">'+related.length+(related.length===1?" Precon":" Precons")+'</span> '+m.next+'</a>':"";
+    return '<article class="magic-feature has-expansion-art magic-expansion-feature magic-expansion-cinematic"'+(reminderItem?' data-release-id="'+o(reminderItem.id)+'" tabindex="-1"':"")+'>'+banner+
+      '<div class="magic-feature-copy"><p class="magic-kicker">Upcoming expansion</p><h3>'+o(expansionTitle)+'</h3></div>'+
+      '<div class="magic-expansion-foot">'+featureDate+precons+releaseProductActions("",reminder)+'</div></article>';
+  }
   return '<article class="magic-feature'+(expansion?" has-expansion-art":"")+(options.setLevel?" magic-expansion-feature":"")+'"'+(reminderItem?' data-release-id="'+o(reminderItem.id)+'" tabindex="-1"':"")+'>'+banner+
     (expansion&&(options.home||options.setLevel)?"":'<div class="magic-feature-art">'+releaseArt(next,options.home?1:0,!options.home&&!expansion)+'</div>')+
     '<div class="magic-feature-copy"><p class="magic-kicker">'+(expansion?"Upcoming expansion":"Upcoming Commander release")+'</p>'+
@@ -17547,10 +17560,9 @@ function magicFeaturedRelease(next,options={}){
       (options.setLevel?(setCode&&related.length?'<a class="magic-feature-product" href="#/new/precons?set='+encodeURIComponent(setCode)+'&amp;day='+encodeURIComponent(next.released)+'">'+o(related.length===1?"See Commander precon":"See all "+related.length+" Commander precons")+' '+m.next+'</a>':""):
       '<a class="magic-feature-product" href="#/new/precons?release='+encodeURIComponent(next.id)+'">'+o(title)+' '+m.next+'</a>'):
       releaseLink(next,"precons",title))+
-    '<p class="magic-feature-date"><time datetime="'+o(next.released)+'">'+o(Ot(next.released))+
-    '</time><span data-magic-countdown="'+o(next.released)+'">'+o(magicReleaseCountdown(next.released))+'</span></p>'+
+    featureDate+
     (expansion?"":releaseSource(next.source,"Official announcement"))+'</div>'+
-    releaseProductActions("",reminderItem?releaseReminder(reminderItem,reminderItem.released):"")+'</article>';
+    releaseProductActions("",reminder)+'</article>';
 }
 function magicPreconIdentity(colors){
   if(!colors)return "";
@@ -17674,12 +17686,16 @@ function doomsdropCollection(item){
 }
 function releaseCard(item,index,tab,title,group,meta,status,body){
   const officialDrop=tab==="sl"?doomsdropCollection(item):"";
-  const heading=officialDrop?'<h3><a href="'+o(officialDrop)+'" target="_blank" rel="noopener noreferrer">'+o(title)+'</a></h3>':releaseLink(item,tab,title);
+  let heading=officialDrop?'<h3><a href="'+o(officialDrop)+'" target="_blank" rel="noopener noreferrer">'+o(title)+'</a></h3>':releaseLink(item,tab,title);
+  // Cinematic precon stage label, inside the heading but hidden from its accessible name.
+  if(tab==="precons"&&!!item.deck)heading=heading.replace('<h3>','<h3><span class="precon-stage-kicker" aria-hidden="true">Commander Deck</span>');
   var art=releaseArt(item,index,false,officialDrop);
+  const individualPrecon=tab==="precons"&&!!item.deck;
+  // Cinematic precon stage: a decorative, darkened blur of the same box art behind the box.
+  if(individualPrecon&&art)art=art.replace(/<img src="([^"]+)"/,(_,src)=>'<span class="precon-stage-backdrop" aria-hidden="true" style="background-image:url(&quot;'+src+'&quot;)"></span><img src="'+src+'"');
   const promotion=tab==="sl"?dropPromotionFor(item):null;
   const credit=promotion?'<div class="release-drop-attribution">'+(promotion.credit?o(promotion.credit)+" · ":"")+
     releaseSource(officialDrop||promotion.source,officialDrop?"Official drop page":promotion.label||"Official drop artwork")+'</div>':"";
-  const individualPrecon=tab==="precons"&&!!item.deck;
   return '<article class="fitem box release-card'+(individualPrecon?" precon-release":tab==="sl"?" lair-release":"")+'" data-release-id="'+o(item.id)+'" tabindex="-1">'+
     '<div class="release-top'+(art?" has-art":"")+'">'+art+credit+'<div class="release-heading">'+
     '<p class="release-group">'+o(group||"")+'</p>'+heading+
@@ -17706,7 +17722,7 @@ function nu(){
     var price=releaseMoney(item.msrp?.standard);
     var meta=magicReleaseDate(item.released,"")+(countdown?'<span class="magic-countdown" data-magic-countdown="'+
       o(item.released)+'">'+o(countdown)+'</span>':"")+magicPreconIdentity(item.colors)+
-      (price?'<span>'+o(price)+' MSRP</span>':"");
+      (price?'<span>'+o(price)+'<span class="precon-price-suffix"> MSRP</span></span>':"");
     const actions=releaseProductActions(releaseDetails(item,confirmed?count+"-card decklist":"Details",details||'<p>Details are pending.</p>',!item.deck),releaseReminder(item,item.released));
     return releaseCard(item,index,"precons",title,item.set.name,meta,confirmed?"Decklist available":item.status==="list_pending"?"Decklist pending":"Announced",
       actions);
