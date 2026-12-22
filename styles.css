@@ -7571,10 +7571,12 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 #listmain .decklist-selection-bar [data-a=decklist-batch-confirm]{color:#ffb4b4}
 #listmain .decklist-selection-bar [data-a=decklist-batch-confirm]:disabled{color:var(--muted);opacity:.6}
 
-/* Decklist card detail shared-element transition: the source card's spot stays
-   empty while its card is in the viewer; the Decklist behind softens. */
+/* The flight is an inert artwork-only layer. Keep the regular dimmer paint
+   constant instead of resampling a full-screen backdrop filter mid-flight. */
 .decklist-shared-source-hidden{visibility:hidden!important}
-body > .viewer.decklist-shared-transition .scrim{
-  -webkit-backdrop-filter:blur(10px) saturate(.9);backdrop-filter:blur(10px) saturate(.9);
-  background:rgba(var(--bg-rgb),.58);
+.decklist-shared-art-hidden{opacity:0!important;transition:none!important}
+.viewer > .decklist-shared-flight{
+  position:fixed;z-index:4;display:block;pointer-events:none;
+  transform-origin:0 0;will-change:transform;
 }
+.viewer.decklist-shared-transition{--shell-surface-filter:none}

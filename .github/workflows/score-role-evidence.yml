@@ -24,7 +24,7 @@ jobs:
           node-version: '22'
       - name: Verify candidate runtime exact bytes
         run: |
-          git diff --exit-code 212fdebe4586dd7aaedb54b705b514492cd8724b HEAD -- . ':!.github/workflows/score-role-evidence.yml'
+          git diff --exit-code bee492d45804b182241dfed9b8d42bd3bc9b030d HEAD -- . ':!.github/workflows/score-role-evidence.yml'
           node scripts/update-shell-integrity.cjs --check
       - name: Run primary and deck navigation regression
         env:
@@ -41,7 +41,7 @@ jobs:
           fi
           if [ "$EVERCRAFT_QA_ENGINE" = webkit ]; then
             echo "Candidate regression failed; compare unchanged main's original dock test"
-            git worktree add --detach "$RUNNER_TEMP/dock-baseline" b162f94620b230b12104aeb8e56d1243af769f46
+            git worktree add --detach "$RUNNER_TEMP/dock-baseline" 993682ebd6dbd6bd456067ae253ea4305d261d79
             (cd "$RUNNER_TEMP/dock-baseline" && node tests/dock-sliding-highlight.browser.cjs) || true
           fi
           exit 1
