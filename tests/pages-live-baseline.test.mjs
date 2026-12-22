@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {verifiedPagesBaseline} from '../.github/release/pages-live-baseline.mjs';
+import {verifiedLiveBaseline as verifiedPagesBaseline} from '../.github/release/live-baseline.mjs';
 const repo='evercrafting/evercraft-prototype',main='a'.repeat(40),old='b'.repeat(40);
 const names=['Acquire the durable cross-repository normal-promotion lease','Revalidate lease, current revision and source immediately before provider mutation','Publish the exact approved build artifact','Verify provider acceptance and both live origins including ordinary cache keys while fenced','Release only after complete successful provider and ordinary byte verification'];
 function fixture({mode='workflow',status={},workflow={},run={},provider='succeed',built=main,head=main,brokenStep=-1,job={},count=1}={}){
