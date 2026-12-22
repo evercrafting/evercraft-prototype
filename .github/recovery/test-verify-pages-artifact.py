@@ -37,4 +37,31 @@ class Verify(unittest.TestCase):
     def test_missing_minimum(self):
         with tempfile.TemporaryDirectory() as d:
             with self.assertRaisesRegex(ValueError,"incomplete shell manifest"):v.verify(*fixture(pathlib.Path(d)),minimum_pins=4)
+    def test_provider_tar_is_exact_without_rebuilding(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=pathlib.Path(d); args=fixture(root); output=root/"artifact.tar"
+            with zipfile.ZipFile(args[0]) as z: original=z.read("artifact.tar")
+            receipt=v.prepare_provider_tar(*args, output, minimum_pins=3)
+            self.assertEqual(output.read_bytes(),original)
+            self.assertEqual(receipt["provider_tar_sha256"],h(original))
+            self.assertEqual(receipt["provider_tar_bytes"],len(original))
+            self.assertFalse(receipt["stable_eligible"])
+    def test_provider_refuses_corruption_and_overwrite(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=pathlib.Path(d); args=fixture(root); output=root/"artifact.tar"
+            with self.assertRaisesRegex(ValueError,"archive SHA"):
+                v.prepare_provider_tar(args[0],"0"*64,*args[2:],output,minimum_pins=3)
+            self.assertFalse(output.exists())
+            output.write_bytes(b"original")
+            with self.assertRaisesRegex(ValueError,"new artifact.tar"):
+                v.prepare_provider_tar(*args,output,minimum_pins=3)
+            self.assertEqual(output.read_bytes(),b"original")
+    def test_invalid_member_never_exposes_provider_tar(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=pathlib.Path(d); args=fixture(root,bad_path="../escape")
+            with self.assertRaisesRegex(ValueError,"unsafe archive"):
+                v.prepare_provider_tar(*args,root/"artifact.tar",minimum_pins=3)
+            self.assertFalse((root/"artifact.tar").exists())
+            self.assertFalse(list(root.glob(".verified-pages-*")))
 if __name__=="__main__":unittest.main()
+
