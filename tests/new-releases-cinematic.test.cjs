@@ -30,3 +30,10 @@ test("Commander Precon cards use the approved Cinematic stage with an undistorte
 test("Cinematic reminder pills keep a 44px tap target", () => {
   assert.match(css, /\.magic-screen :is\(\.magic-expansion-cinematic,\.precon-release\) \.release-product-actions \.release-reminder\{[^}]*min-height:44px/);
 });
+
+test("Expansion reminder matches the precon trailing inset and never loses its automatic margin", () => {
+  assert.match(css,/\.magic-screen \.magic-expansion-cinematic \.magic-expansion-foot\{[^}]*padding:3px 10px 3px 12px/);
+  assert.match(css,/\.magic-screen \.magic-expansion-cinematic \.magic-expansion-foot>\.release-product-actions\{[^}]*margin:0 0 0 auto/);
+  assert.doesNotMatch(css,/\.magic-feature-product\+\.release-product-actions\{[^}]*margin-left:0/);
+  assert.match(css,/\.magic-expansion-foot \.magic-feature-date\{[^}]*flex-wrap:wrap[^}]*flex:0 1 auto;min-width:0/);
+});
