@@ -1,4 +1,4 @@
-import {lowercaseUsernameInput} from './username-setup.mjs?v=username-lowercase1';
+import {lowercaseUsernameInput} from './username-setup.mjs?v=username-lowercase1-synconboarding1';
 // Add account-backed controls to the regular profile editor.
 const path='/api/home-screen/social';
 const selfPath=path+'?view=profile';

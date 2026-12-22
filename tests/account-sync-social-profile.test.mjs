@@ -44,3 +44,20 @@ test('legacy Social UI uses the canonical bridge when present and never falls ba
   await assert.rejects(commitVerifiedSocialProfile({...args,accountWriter:async()=>{throw Error('unavailable');}}));assert.equal(writes,0);
   assert.equal(await commitVerifiedSocialProfile(args),true);assert.equal(writes,1);
 });
+test('first-time onboarding can correct only its rejected username draft on the exact verified revision',async()=>{
+  const previous={...old,handle:null},wanted={...previous,handle:'available_name',discoverable:false};
+  const scope={subject:A,generation:1},revision='a'.repeat(64),handle={};
+  let wakes=0,saves=0,draft={...previous,handle:'taken_name',discoverable:false};
+  const profile={
+    async wake(){return {state:++wakes===1?'rejected':'checked'};},
+    async beginEdit(){return {...scope,revision,state:'rejected',rejectedValue:'taken_name',profile:draft,handle};},
+    async save(h,value){assert.equal(h,handle);assert.deepEqual(value,wanted);saves++;return {...scope,state:'queued'};},
+    async readCached(){return {...scope,revision:'b'.repeat(64),state:'cached',profile:wanted};},
+    cancel(){}
+  };
+  const writer=createInstalledSocialProfileWriter({currentScope:()=>scope,profile,readVerified:async()=>({...scope,revision,profile:previous,isCurrent:()=>true})});
+  const request={subject:A,previous,desired:wanted,onboarding:true};
+  assert.equal(await writer(request),true);assert.equal(saves,1);
+  wakes=0;draft={...draft,bio:'Unrelated rejected edit'};await assert.rejects(writer(request));assert.equal(saves,1);
+  wakes=0;draft={...previous,handle:'taken_name'};await assert.rejects(writer({...request,desired:{...wanted,handle:'taken_name'}}),e=>e.status===409);assert.equal(saves,1);
+});
