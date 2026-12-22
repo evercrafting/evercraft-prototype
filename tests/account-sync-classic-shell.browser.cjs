@@ -11,10 +11,10 @@ const ts='2026-12-20T09:00:00Z';
 const printId=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const names=['Gandalf the White','Sol Ring','Mana Vault'];
 const printings=names.map((name,index)=>({id:printId(10+index),oracle_id:printId(20+index),name,
-  set:'tst',set_name:'Synthetic test printing',collector_number:String(index+1),lang:'en',layout:'normal',
+  set:'tst',set_name:'Synthetic test printing',collector_number:String(index+1),lang:'en',layout:'normal',games:['paper'],
   type_line:index===0?'Legendary Creature — Avatar Wizard':'Artifact',cmc:index===0?5:1,mana_cost:index===0?'{3}{W}{W}':'{1}',color_identity:index===0?['W']:[],
   oracle_text:'',keywords:[],finishes:['nonfoil','foil'],legalities:{commander:'legal'},prices:{},image_uris:{},artist:'Fixture',released_at:'2026-01-01'}));
-printings.push({id:printId(13),oracle_id:printId(23),name:'Plains',set:'tst',set_name:'Synthetic test printing',collector_number:'4',lang:'en',layout:'normal',
+printings.push({id:printId(13),oracle_id:printId(23),name:'Plains',set:'tst',set_name:'Synthetic test printing',collector_number:'4',lang:'en',layout:'normal',games:['paper'],
   type_line:'Basic Land — Plains',cmc:0,mana_cost:'',color_identity:['W'],oracle_text:'({T}: Add {W}.)',keywords:[],finishes:['nonfoil','foil'],legalities:{commander:'legal'},prices:{},image_uris:{},artist:'Fixture',released_at:'2026-01-01'});
 const card=(name,index,board='main')=>({deck_id:D,board,name,qty:1,commander:index===0,printing_id:printId(10+index),
   finish:'foil',set_code:'tst',collector_number:String(index+1),tags:['keep'],role_add:['ramp'],role_remove:[],marks:[]});
@@ -109,7 +109,11 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
       const saved=JSON.stringify(library);localStorage.setItem('ec5',saved);
       return saved;
     },printId(11));
-    const connectFixture=async ({A,D,T,C,ts,cards,prefInitial})=>{
+    const connectFixture=async ({A,D,T,C,ts,cards,prefInitial,collectionsEnabled=false})=>{
+      window.fixtureInventory={version:1,binders:[{id:'owned',name:'Private proof binder'}],cards:cards.filter(c=>c.board==='main').slice(0,2).map((c,i)=>({
+        rowId:'00000000-0000-4000-8000-'+String(801+i).padStart(12,'0'),printing:c.printing_id,finish:c.finish,binder:'owned',
+        quantity:i+1,oracle:'00000000-0000-4000-8000-'+String(20+i).padStart(12,'0'),set:c.set_code,collector:c.collector_number,language:'en'}))};
+      window.fixtureInventoryReceipts={};
       window.fixturePrefs={remote:prefInitial??{revision:"1".repeat(64),preferences:{target:3,noInfinite:false,budget:20}},offline:true,writes:[],receipts:{},next:2};
       window.fixtureProfiles={offline:true,writes:[],receipts:{},next:20,remote:{
         [A]:{revision:'e'.repeat(64),profile:{name:'Verified account fixture',handle:'verified_fixture',bio:'<b>literal fixture bio</b>',theme:'teal',discoverable:false,acceptsRequests:true}}}};
@@ -135,6 +139,11 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
         async action(name,params){
           const scope=fixtureScope;
           if(!scope)throw Error('no actor');
+          if(name==='accountDecks.inventoryPage'){
+            if(Object.keys(params??{}).length)throw Error('unexpected inventory paging input');
+            const inventory=scope.subject===A?fixtureInventory:{version:0,binders:[],cards:[]};
+            return {subject:scope.subject,data:{status:'ok',...structuredClone(inventory),next:null}};
+          }
           const deckName=scope.subject===A?'Private account cloud fixture':'Other account cloud fixture';
           const data=name==='accountDecks.preferences'?(scope.subject===A?structuredClone(fixturePrefs.remote):{revision:'f'.repeat(64),preferences:{target:5,noInfinite:true,budget:5}}):
             name==='accountDecks.deleted'?{tombstones:scope.subject===A?[{deck_id:T,revision:'b'.repeat(64),deleted_at:ts}]:[],next:null}:
@@ -171,6 +180,17 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
             }
             return structuredClone(receipt);
           };
+          sender.inventory=async({session,operation,version,command,isCurrent})=>{
+            assertFixture(session.subject===A&&isCurrent(),'inventory ownership');
+            const previous=fixtureInventoryReceipts[operation];
+            if(previous)return {...previous,replayed:true};
+            if(version!==fixtureInventory.version)return {subject:A,operation,status:'conflict',version:fixtureInventory.version,replayed:false};
+            assertFixture(command.type==='create-binder','unexpected fixture inventory command');
+            fixtureInventory.binders.push({id:command.binder,name:command.name});
+            return fixtureInventoryReceipts[operation]={subject:A,operation,status:'applied',version:++fixtureInventory.version,replayed:false};
+          };
+          sender.prepareInventory=async()=>{throw Error('unexpected inventory preparation');};
+          function assertFixture(ok,label){if(!ok)throw Error(label);}
           return sender;
         }
       };
@@ -193,19 +213,52 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
         socialGeneration=fixtureScope?.generation;
         location.hash='#/account-friends';social.showModal();
       },true);
-      window.fixture=await connectInstalledAccountSync({enabled:true,account:EvercraftAccount,client,window});
+      window.fixture=await connectInstalledAccountSync({enabled:true,collectionsEnabled,account:EvercraftAccount,client,window});
       window.fixtureScope={subject:A,generation:1};
       window.dispatchEvent(new CustomEvent('evercraft:account-changed',{detail:{generation:1}}));
       await fixture.lifecycle.wake();
       await fixture.mount.refresh();
     };
     const fixtureArgs={A,D,T,C,ts,cards:[...names.map((name,index)=>card(name,index)),card('Arcane Signet',3,'side')]};
-    await page.evaluate(connectFixture,fixtureArgs);
+    await page.evaluate(connectFixture,{...fixtureArgs,collectionsEnabled:true});
     await page.getByRole('heading',{name:'Private account cloud fixture',exact:true}).waitFor({timeout:30000});
     assert.equal(await page.locator('.library-cover').count(),1);
     assert.equal(await page.getByRole('button',{name:'New Deck'}).isDisabled(),false);
     assert.equal(await page.evaluate(()=>window.__ec.persistSafe()),false);
     assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
+    // Actual Explore and sidebar routes plus exact registered native inventory controls.
+    await page.getByRole('button',{name:'Explore',exact:true}).click();
+    await page.locator('#explore-layer').getByRole('link',{name:'Collections',exact:true}).click();
+    const collection=page.locator('#collections-preview');
+    await collection.getByRole('heading',{name:'Digital Binders',exact:true}).waitFor();
+    await collection.getByRole('button',{name:'Private proof binder',exact:true}).waitFor();
+    // An injected lookalike action inside the collection host must not
+    // inherit the workspace's registered native-control authority.
+    assert.equal(await page.evaluate(()=>{
+      let fired=false;const fake=document.createElement('button');
+      fake.textContent='Unregistered inventory control';fake.addEventListener('click',()=>fired=true);
+      document.querySelector('#collections-preview').append(fake);fake.click();fake.remove();return fired;
+    }),false);
+    await collection.getByLabel('Binder name',{exact:true}).fill('New fixture binder');
+    await collection.getByRole('button',{name:'Create binder',exact:true}).click();
+    await collection.getByRole('button',{name:'New fixture binder',exact:true}).waitFor();
+    assert.equal(await page.evaluate(()=>fixtureInventory.version),2);
+    assert.equal(await page.evaluate(()=>fixtureInventory.binders.filter(b=>b.name==='New fixture binder').length),1);
+    assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
+    await page.evaluate(()=>location.hash='#/decks');
+    await collection.waitFor({state:'detached'});
+    await page.getByRole('heading',{name:'Private account cloud fixture',exact:true}).waitFor();
+    await page.getByRole('button',{name:'Open menu',exact:true}).click();
+    await page.locator('.drawer').getByRole('link',{name:'Collections',exact:true}).click();
+    await collection.getByRole('button',{name:'New fixture binder',exact:true}).waitFor();
+    await page.evaluate(()=>location.hash='#/decks');
+    await collection.waitFor({state:'detached'});
+    await page.getByRole('heading',{name:'Private account cloud fixture',exact:true}).waitFor();
+    await page.evaluate(()=>location.hash='#/tools');
+    await page.locator('main.tools-hub').waitFor();
+    assert.equal(await page.locator('main.tools-hub a[href="#/collections"]').count(),0);
+    await page.evaluate(()=>location.hash='#/decks');
+    await page.getByRole('heading',{name:'Private account cloud fixture',exact:true}).waitFor();
     // The existing Social entry survives sealing and the actual capture
     // listener admits only its registered dialog while the scope is current.
     assert.equal(await page.locator('#staging-friends').count(),1);

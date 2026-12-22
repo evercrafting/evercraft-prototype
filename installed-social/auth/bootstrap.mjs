@@ -29,9 +29,12 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
   // durable route and ordinary authenticated acceptance checks pass.
   // No runtime query, local storage, or account-controlled activation flag.
   const accountLibraryReleaseReady=false;
+  // Separate protected owner-inventory acceptance. Never infer from the
+  // deck sync flag or enable with a URL, storage or user-controlled setting.
+  const collectionsReleaseReady=false;
   if(accountLibraryReleaseReady){
     const binding=import("../../account-sync/installed-shell-bootstrap.mjs").then(({connectInstalledAccountSync})=>
-      connectInstalledAccountSync({enabled:true,account,client,window}));
+      connectInstalledAccountSync({enabled:true,collectionsEnabled:collectionsReleaseReady,account,client,window}));
     // Install the routing fence synchronously, even while IndexedDB opens.
     // A failed initialization cannot fall back to the retired profile writer.
     Object.defineProperty(window,'EvercraftAccountSyncProfileWrite',{value:async request=>{
