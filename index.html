@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://joinevercraft.com/invite/social-v2.jpg">
 <meta name="evercraft-release-date" content="2026-12-20">
-<meta name="evercraft-shell-version" content="ec5.0.release-c4f7bad35c03-sync6-compat4">
+<meta name="evercraft-shell-version" content="ec5.0.release-809789b-024b0486aabe-new-releases-vortex1">
 <meta name="theme-color" content="#101214">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -109,7 +109,7 @@
   "rules-interactions.js?v=16",
   "vendor/lz-string-1.5.0.min.js?v=1",
   "commander-framing.js?v=9",
-  "app.js?v=5.0.release-c4f7bad35c0377bf25460bcbded1a63293139989ed2f9efd186b9547f3ff1af8-diagnostics1-account-sync6-compat4"
+  "app.js?v=5.0.release-b0cfb077434049420a9d36e10cc3371e97237e8476136e4a9ffadca57e9735ec-diagnostics1-account-sync6-compat4"
 ]
 </script>
 <script>
@@ -186,7 +186,7 @@ const ec5ClassicScripts = JSON.parse(document.getElementById("ec5-classic-script
       if (!location.hash) primaryRoute="home";
       if (primaryRoute==="cards" && /^#\/cards\/commanders(?:[/?]|$)/.test(location.hash)) primaryRoute="commanders";
       if (primaryRoute) {
-        var art={home:"mountain-kingdom",decks:"golden-athenaeum",cards:"forgotten-realm",commanders:"uncharted-seas",new:"ancient-multiverse-gateway",tools:"dwarven-citadel"}[primaryRoute];
+        var art={home:"mountain-kingdom",decks:"golden-athenaeum",cards:"forgotten-realm",commanders:"uncharted-seas",new:"cosmic-vortex",tools:"dwarven-citadel"}[primaryRoute];
         var link=document.createElement("link");
         if ("imageSrcset" in link) {
           link.rel="preload"; link.as="image"; link.fetchPriority="high";
