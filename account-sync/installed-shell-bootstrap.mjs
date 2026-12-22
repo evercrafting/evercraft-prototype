@@ -4,6 +4,7 @@ import {createAccountShellMount} from './shell-mount.mjs';
 import {createInstalledBackupPort} from './installed-backup.mjs';
 import {mountAccountPreferences} from './preference-panel.mjs';
 import {mountAccountProfile} from './profile-panel.mjs';
+import {createDeviceStateStore} from './device-state.mjs';
 import {createDeviceProfileMedia} from './profile-media.mjs';
 import {createInstalledSocialProfileWriter,createVerifiedProfileReader} from './profile-sync.mjs';
 
@@ -19,6 +20,7 @@ export async function connectInstalledAccountSync({enabled=false,account,client,
   let mount,binding,backup,preferencePanel,profilePanel,closed=false,profileTicket=0;
   const currentScope=()=>!closed&&mount?.current()?account.syncScope():null;
   const media=createDeviceProfileMedia({indexedDB,currentScope});
+  const device=createDeviceStateStore({storage:{getItem:key=>window.localStorage.getItem(key),setItem:(key,value)=>window.localStorage.setItem(key,value)},currentScope});
   async function refreshProfile(){
     const ticket=++profileTicket,scope=currentScope();
     if(!scope||!binding?.lifecycle.profile)return;
@@ -48,6 +50,8 @@ export async function connectInstalledAccountSync({enabled=false,account,client,
     undo:(...args)=>mount.undo(...args),
     refresh:()=>mount.refresh(),
     saveProfileMedia:(before,next)=>media.save(before,next),
+    readDeviceState:()=>device.read(),
+    saveDeviceState:value=>device.save(value),
     refreshProfile
   });
   const view={...surface,withdraw(){media.close();profilePanel?.close();preferencePanel?.close();backup?.close();surface.withdraw();}};

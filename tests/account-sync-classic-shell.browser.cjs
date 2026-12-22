@@ -232,6 +232,47 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     await page.locator('.drawer').waitFor({state:'detached'});
     await page.getByRole('heading',{name:'Private account cloud fixture',exact:true}).waitFor();
     assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
+    // Existing public browse and settings workspaces remain interactive after
+    // private library sealing. Device-only settings must not overwrite a
+    // canonical recommendation preference or write into guest storage.
+    await page.evaluate(()=>{location.hash='#/cards';});
+    await page.getByRole('heading',{name:'Card Directory',exact:true}).waitFor();
+    await page.getByRole('button',{name:'Advanced filters'}).click();
+    const dirFilters=page.locator('.directory-filter-sheet');
+    await dirFilters.locator('select[name=currency]').selectOption('EUR');
+    await dirFilters.getByRole('button',{name:'Apply filters'}).click();
+    await dirFilters.waitFor({state:'detached'});
+    await page.locator('#cq').fill('Sol Ring');
+    await page.evaluate(()=>fixture.mount.refresh());
+    assert.equal(await page.locator('#cq').inputValue(),'Sol Ring');
+    assert.equal(await page.evaluate(A=>JSON.parse(localStorage.getItem('evercraft.account.device-ui.v1.'+A)).prefs.cxCurrency,A),'EUR');
+    await page.evaluate(()=>{location.hash='#/cards/commanders?view=for-you';});
+    await page.getByRole('heading',{name:'Commander Discovery',exact:true}).waitFor();
+    await page.locator('#cq').fill('Gandalf');
+    await page.evaluate(()=>{location.hash='#/tools/ask';});
+    await page.locator('#rqq').fill('What does Sol Ring do?');
+    await page.evaluate(()=>fixture.mount.refresh());
+    assert.equal(await page.locator('#rqq').inputValue(),'What does Sol Ring do?');
+    await page.evaluate(()=>{location.hash='#/tools/scan';});
+    await page.locator('#rq').fill('Sol Ring');
+    await page.evaluate(()=>{location.hash='#/new/previews';});
+    await page.getByRole('heading',{name:'New Releases',exact:true}).waitFor();
+    await page.locator('#cq').fill('Sol');
+    await page.evaluate(()=>{location.hash='#/settings';});
+    await page.getByRole('link',{name:/Privacy & visibility/}).click();
+    await page.getByRole('link',{name:/Edit privacy & sharing/}).waitFor();
+    await page.evaluate(()=>{location.hash='#/settings/notifications';});
+    const reminder=page.getByRole('switch',{name:'Magic release reminders'});
+    await reminder.uncheck();
+    await page.waitForFunction(A=>JSON.parse(localStorage.getItem('evercraft.account.device-ui.v1.'+A))?.feed.releaseRemindersPaused===true,A);
+    await page.evaluate(()=>fixture.mount.refresh());
+    assert.equal(await reminder.isChecked(),false);
+    await reminder.check();
+    assert.equal(await page.evaluate(A=>JSON.parse(localStorage.getItem('evercraft.account.device-ui.v1.'+A)).feed.releaseRemindersPaused,A),false);
+    assert.equal(await page.evaluate(B=>localStorage.getItem('evercraft.account.device-ui.v1.'+B),B),null);
+    assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
+    await page.evaluate(()=>{location.hash='#/decks';});
+    await page.getByRole('heading',{name:'Private account cloud fixture',exact:true}).waitFor();
     // Actual Library creation, metadata and deletion paths use shared
     // sheets, not legacy guest writers. Inject quota before the first
     // create so a retry must reuse the same scoped handle.

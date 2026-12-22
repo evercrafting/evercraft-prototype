@@ -1,3 +1,8 @@
+## 2026-12-21 — Step 3 ordinary public browsing, settings and device UI state (candidate)
+
+- Mirror #185: restore ordinary Card Directory/Commander Discovery, New Releases, Forge question and price scanner routes, guide/help and settings navigation inside the sealed account library. Narrow public read/action allowlists; existing guest persistence remains denied. Scope UI layouts/filters, reminder/inbox preferences and price history to the verified subject on that device; avoid canonical preference or deck/profile writes, refuse stale device state, clear private transient work on withdrawal. Preserve background-refresh drafts. No lossy account export or public cutover implied.
+- Candidate evidence: 16/16 local isolation/social profile tests, added exact classic browser interactions and device state assertions; protected mobile acceptance and production verification remain required. Remaining ordinary deck mutations outside the scoped editor, manual backup/recovery compatibility and coordinated activation must be qualified before public switch. Reconciled latest live Commander Artwork fallback main.
+
 ## 2026-12-21 — Step 3 ordinary owner profile and device artwork compatibility (candidate)
 
 - Mirror #185: preserve actual profile edit, confirmed Social writer, privacy/discard UI, upload/crop and GIPHY. Owner-scoped device-only media uses IndexedDB and generation/CAS fences. Public Step 3 activation stays dark pending complete ordinary workflow and coordinated backend cutover acceptance.
