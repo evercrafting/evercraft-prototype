@@ -6,6 +6,10 @@ on:
       - 'tests/pages-source-admission.test.mjs'
       - '.github/workflows/pages-source-admission.yml'
       - '.github/release/compare-pages-tree.py'
+      - '.github/release/deployment-lease*'
+      - '.github/release/verify.mjs'
+      - '.github/release/pages-publisher-admission.mjs'
+      - '.github/workflows/pages-coordinated-publish.yml'
 permissions:
   contents: read
   pages: read
@@ -23,7 +27,10 @@ jobs:
         with:
           node-version: 22
       - name: Source mode and exact revision refusal fixtures
-        run: node --test tests/pages-source-admission.test.mjs
+        run: |
+          node --test tests/pages-source-admission.test.mjs .github/release/deployment-lease.test.mjs .github/release/deployment-lease-cli.test.mjs
+          node --check .github/release/verify.mjs
+          node --check .github/release/pages-publisher-admission.mjs
       - name: Observe actual Pages mode using read-only GitHub token
         env:
           GH_TOKEN: ${{ github.token }}
