@@ -18,4 +18,10 @@ test("Decklist detail uses one unclipped, short artwork flight", () => {
   assert.match(css, /\.decklist-shared-source-hidden\{visibility:hidden!important\}/);
   assert.match(css, /\.viewer > \.decklist-shared-flight\{[^}]*position:fixed[^}]*pointer-events:none/);
   assert.doesNotMatch(css, /\.viewer\.decklist-shared-transition \.scrim\{[^}]*backdrop-filter/);
+  assert.match(motion,/bridge\(card,art\);\s*flight\(/,"opaque destination is mounted before flight");
+  assert.match(motion,/slot\.hi\.decode\(\)/,"decode the actual destination image");
+  assert.match(motion,/motion\.handoffFrame=requestAnimationFrame\(\(\)=>\{\s*motion\.handoffFrame=requestAnimationFrame/);
+  assert.match(app,/if\(e\.key!==s\)e\.decklistArtworkBridge\?\.release\(\)/,"recycled slot releases exact-face fallback");
+  assert.match(css,/\.decklist-artwork-bridged:not\(\[data-decklist-artwork-ready\]\) > \.hi\{\s*visibility:hidden!important/);
+  assert.match(css,/\.viewer\.decklist-shared-viewer \.card-detail-panel::before\{\s*background:var\(--ec-glass-sheen\),rgb\(var\(--ec-glass-rgb\)\)/);
 });
