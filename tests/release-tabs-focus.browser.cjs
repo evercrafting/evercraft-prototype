@@ -5,7 +5,7 @@ const {localDenyProxy,stripNetworkHints}=require('./support/profile-deny-proxy.c
 const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
 (async()=>{
  const server=await serveHomeScreen(()=>process.cwd(),{transform:(name,bytes)=>name==='/index.html'?stripNetworkHints(bytes.toString()):bytes});
- const deny=await localDenyProxy(),proxy={...deny.proxy,bypass:'127.0.0.1,localhost'};
+ const deny=await localDenyProxy(server.base),proxy={...deny.proxy,bypass:'127.0.0.1,localhost'};
  let browser;
  try{
   browser=await(wk?webkit.launch({proxy,executablePath:process.env.WEBKIT_BIN}):chromium.launch({proxy,executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox','--disable-dev-shm-usage','--renderer-process-limit=1']}));
@@ -43,7 +43,62 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     await (width<700?tab('Commander Precons').tap():tab('Commander Precons').click());
     assert.equal(await tab('Commander Precons').getAttribute('aria-selected'),'true');
     assert.equal(await rail.evaluate(n=>n.contains(document.activeElement)),false,'pointer route activation does not claim focus');
-    console.log((wk?'WebKit':'Chromium')+' '+width+' real routed arrows, Home/End, wrap, Space, Tab, pointer, overflow and replace-history PASS');
+    // A category is a panel selection within this same page, not a return
+    // to that category's last scroll position. Seed different old offsets,
+    // then switch from the top and from a partly scrolled banner.
+    const pane=page.locator('#app > main.magic-screen');
+    const geometry=()=>pane.evaluate(n=>({
+      scroll:n.scrollTop,
+      positions:['.primary-five-banner','.magic-masthead','.magic-tabs'].map(sel=>n.querySelector(sel).getBoundingClientRect().top)
+    }));
+    const select=async(label,route)=>{
+      await (width<700?tab(label).tap():tab(label).click());
+      await page.waitForFunction(route=>location.hash==='#/new/'+route,route);
+      assert.equal(await tab(label).getAttribute('aria-selected'),'true');
+      assert.equal(await page.evaluate(()=>history.length),length);
+      await page.waitForTimeout(150);
+    };
+    await select('Secret Lair','sl');
+    await page.locator('#cres [data-release-id]').first().waitFor({state:'attached'});
+    const oldTop=await pane.evaluate(n=>{n.scrollTop=150;return n.scrollTop});
+    assert.ok(oldTop>=100,'the Secret Lair fixture can scroll');
+    // Choose another category and establish a different position there.
+    await select('Card Previews','previews');
+    await page.locator('#cres .magic-expansion-feature').waitFor({state:'attached'});
+    const compare=async(label,route,offset)=>{
+      const before=await pane.evaluate((n,offset)=>{n.scrollTop=offset;return n.scrollTop},offset);
+      assert.equal(before,offset,'fixture provides requested shared-header scroll position');
+      const expected=await geometry();
+      await page.evaluate(()=>{
+        window.__releaseTabFrames=[];
+        window.__releaseTabRecording=true;
+        const tick=()=>{
+          if(!window.__releaseTabRecording)return;
+          const n=document.querySelector('#app > main.magic-screen');
+          if(n)window.__releaseTabFrames.push({
+            scroll:n.scrollTop,
+            positions:['.primary-five-banner','.magic-masthead','.magic-tabs'].map(sel=>n.querySelector(sel).getBoundingClientRect().top)
+          });
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+      await select(label,route);
+      const frames=await page.evaluate(()=>{window.__releaseTabRecording=false;return window.__releaseTabFrames});
+      frames.push(await geometry());
+      assert.ok(frames.length>1,'sampled the visible transition');
+      for(const frame of frames){
+        assert.ok(Math.abs(frame.scroll-expected.scroll)<=1,label+' scroll moved: '+JSON.stringify({expected,frame}));
+        for(let i=0;i<expected.positions.length;i++)
+          assert.ok(Math.abs(frame.positions[i]-expected.positions[i])<=1,label+' shared header moved: '+JSON.stringify({expected,frame}));
+      }
+    };
+    await compare('Secret Lair','sl',0);
+    await compare('Commander Precons','precons',110);
+    await compare('Card Previews','previews',40);
+    await compare('Secret Lair','sl',40);
+    await compare('Card Previews','previews',0);
+    console.log((wk?'WebKit':'Chromium')+' '+width+' real routed arrows, Home/End, wrap, Space, Tab, pointer, overflow, replace-history and stable tab viewport PASS');
    }finally{await ctx.close();}
   }
  }finally{await browser?.close();await server.close();await deny.close();}
