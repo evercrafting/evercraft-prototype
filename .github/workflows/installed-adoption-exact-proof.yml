@@ -1,4 +1,4 @@
-name: Installed update live mobile proof
+name: Commander policy after installed speed release
 on:
   push:
     branches: [qa/installed-update-speed-proof]
@@ -7,7 +7,7 @@ permissions:
 jobs:
   live:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -15,22 +15,59 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
           ref: 311f9ce901361603030a3b2c8dfe6ce8ad1df5a0
-          path: release
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Confirm exact merged release and ordinary guest adoption
-        working-directory: release
+      - name: Ordinary live guest policy and persistent analysis after release
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
+          set -euo pipefail
           test "$(git rev-parse HEAD)" = "311f9ce901361603030a3b2c8dfe6ce8ad1df5a0"
           npm install --prefix "$RUNNER_TEMP/mobile" --no-audit --no-fund playwright@1.65.1
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/mobile/node_modules/playwright"
           "$RUNNER_TEMP/mobile/node_modules/.bin/playwright" install --with-deps "$EVERCRAFT_QA_ENGINE"
-          node tests/installed-live-adoption.browser.cjs
+          node <<'NODE'
+          const assert=require('node:assert/strict');
+          const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT);
+          const {useLocalLibrary}=require('./tests/support/local-home-screen.cjs');
+          const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
+          (async()=>{
+            const browser=await (wk?webkit:chromium).launch();
+            try {
+              for(const origin of ['https://joinevercraft.com/','https://evercrafting.github.io/evercraft-prototype/']){
+                const ctx=await browser.newContext({...devices[wk?'iPhone 13':'Pixel 7'],serviceWorkers:'allow'});
+                try {
+                  await useLocalLibrary(ctx,'Commander release QA');
+                  const page=await ctx.newPage();
+                  await page.goto(origin+'#/guide/brackets',{waitUntil:'domcontentloaded'});
+                  const guide=page.getByText('Guide and analysis use official policy commander-2026-12-14.',{exact:true});
+                  const deadline=Date.now()+240000;
+                  while(!await guide.isVisible() && Date.now()<deadline){await page.waitForTimeout(5000);await page.reload({waitUntil:'domcontentloaded'});}
+                  await guide.waitFor({timeout:30000});
+                  await page.goto(origin+'#/analysis/gisa',{waitUntil:'domcontentloaded'});
+                  await page.getByRole('button',{name:'Analyze deck',exact:true}).click({timeout:60000});
+                  const panel=page.locator('#bracket');
+                  await panel.waitFor({state:'attached',timeout:90000});
+                  const toggle=page.getByRole('button',{name:/Assessed bracket/});
+                  if(await toggle.isVisible())await toggle.click();
+                  const result=panel.locator('.analysis-bracket-overview strong');
+                  await result.waitFor({timeout:90000});
+                  const label=await result.innerText();
+                  const match=label.match(/^Bracket ([1-5]) · .+ minimum$/);assert.ok(match,label);
+                  const saved=await page.evaluate(()=>JSON.stringify(JSON.parse(localStorage.ec5).decks.gisa.runs));
+                  assert.ok(saved&&saved!=='[]');
+                  await page.goto(origin+'#/deck/gisa',{waitUntil:'domcontentloaded'});
+                  const rating=page.locator('#ovbracket');
+                  await rating.waitFor({timeout:90000});assert.equal(await rating.innerText(),match[1]);
+                  await page.reload({waitUntil:'domcontentloaded'});
+                  await rating.waitFor({timeout:90000});assert.equal(await rating.innerText(),match[1]);
+                  assert.equal(await page.evaluate(()=>JSON.stringify(JSON.parse(localStorage.ec5).decks.gisa.runs)),saved);
+                  console.log('PASS',origin,wk?'WebKit':'Chromium',label,'manual analysis, overview, reload and exact saved analysis');
+                }finally{await ctx.close();}
+              }
+            }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
