@@ -78,7 +78,15 @@ const make=(i)=>({name:"Fixture Token "+String(i).padStart(3,"0"),id:"88888888-8
       await page.getByRole("button",{name:"Gallery view",exact:true}).click();
       await checkFlow();
     }
-    if(route==="cards"||route==="cards/commanders"){
+    if(route==="cards"){
+     await page.locator(".directory-tabs").waitFor();
+     assert.deepEqual(await page.locator(".directory-tabs [role=tab]").allInnerTexts(),["Recently Released","Upcoming Cards","New Printings"]);
+     assert.equal(await page.locator('.discovery-route-nav, .directory-discovery-modes, a[href="#/cards/commanders"], .discovery-path, [data-a="cxallcatalog"]').count(),0);
+     assert.equal(await page.getByText("Commander Discovery",{exact:true}).count(),0);
+     assert.equal(await page.getByText("Explore by strategy",{exact:true}).count(),0);
+     assert.equal(await page.getByText("Browse all cards",{exact:true}).count(),0);
+   }
+   if(route==="cards/commanders"){
      await page.locator(".discovery-path").first().waitFor();
      await page.evaluate(async()=>{const img=new Image();img.src="img/discovery-strategy-atlas.webp";await img.decode();});
      const paths=await page.locator(".discovery-path").evaluateAll(nodes=>nodes.map(n=>{const css=getComputedStyle(n,"::before");return {width:n.getBoundingClientRect().width,height:n.getBoundingClientRect().height,scene:css.backgroundPosition,art:css.backgroundImage};}));
@@ -110,22 +118,14 @@ const make=(i)=>({name:"Fixture Token "+String(i).padStart(3,"0"),id:"88888888-8
    await page.waitForFunction(()=>document.querySelector("[data-a=cxfilter]")?.getAttribute("aria-label").includes("1 active"));
    assert(requests.some(x=>x.q.includes("is:commander")&&x.q.includes("o:token")));
    await commanders.getByRole("navigation",{name:"Discovery mode"}).getByRole("link",{name:"Cards",exact:true}).click();
-   const hub=page.locator(".discovery-hub");
-   await hub.getByRole("heading",{name:"Explore by strategy"}).waitFor();
-   assert.equal(await hub.locator(".directory-tabs").count(),0,"Card landing is not a tab list");
-   await hub.locator("[data-a=cxstrategy]").first().click();
-   const rows=page.locator("[data-release-group=directory-search] [data-directory-exact]");
-   await page.waitForFunction(()=>document.querySelectorAll("[data-release-group=directory-search] [data-directory-exact]").length===24);
-   assert.equal(await page.locator("#cq").inputValue(),"Tokens","Strategy names are visible, not provider syntax");
-   assert.equal(await page.locator("#cq").evaluate(el=>document.activeElement===el),false,"Strategy navigation does not raise the keyboard");
-   assert(requests.some(x=>x.q.includes("o:creat")&&x.q.includes("o:token")));
-   const initial=await rows.evaluateAll(nodes=>nodes.map(el=>el.dataset.directoryExact));
-   assert.equal(new Set(initial).size,24);
+   await page.locator(".directory-tabs").waitFor();
+   assert.equal(await page.locator(".discovery-hub").count(),0,"Card Directory uses the restored 3-tab browse view");
    const search=page.locator("#cq");
    await search.fill("Fixture Token");
-   await page.waitForFunction(()=>document.querySelector("#cres").getAttribute("aria-busy")==="true");
-   assert.equal(await rows.count(),24,"pending query must retain settled card geometry");
-   await page.waitForFunction(()=>document.querySelector("#cres").getAttribute("aria-busy")==="false");
+   const rows=page.locator("[data-release-group=directory-search] [data-directory-exact]");
+   await page.waitForFunction(()=>document.querySelectorAll("[data-release-group=directory-search] [data-directory-exact]").length===24);
+   const initial=await rows.evaluateAll(nodes=>nodes.map(el=>el.dataset.directoryExact));
+   assert.equal(new Set(initial).size,24);
    const more=page.getByRole("button",{name:"Load more cards",exact:true});
    await more.focus();await more.press("Enter");
    await page.waitForFunction(()=>document.querySelectorAll("[data-release-group=directory-search] [data-directory-exact]").length===28);
@@ -134,7 +134,7 @@ const make=(i)=>({name:"Fixture Token "+String(i).padStart(3,"0"),id:"88888888-8
    assert(requests.some(x=>x.page===2&&x.q.includes("Fixture")));
    const frames=await page.locator("[data-release-group=directory-search] .directory-card-art").evaluateAll(nodes=>nodes.map(e=>{const r=e.getBoundingClientRect();return [r.width,r.height]}));
    assert(frames.every(([w,h])=>Math.abs(w/h-146/204)<.025&&Math.abs(w-frames[0][0])<1.5&&Math.abs(h-frames[0][1])<1.5));
-   await page.getByRole("tab",{name:"Discover",exact:true}).click();await hub.getByRole("heading",{name:"Explore by strategy"}).waitFor();
+   await page.getByRole("tab",{name:"Recently Released",exact:true}).click();
    assert.equal(await search.inputValue(),"");
    assert.deepEqual(errors,[]);
    console.log(mode,width,"shared cinematic art, actual discovery drilldowns, exact stable grid, paginated catalog PASS");

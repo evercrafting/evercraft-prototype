@@ -15084,9 +15084,9 @@ function commanderLabel(row){
 }
 function commanderBrowseLinks(){
   const mode=M.id==="commanders";
+  if(!mode)return "";
   return '<nav class="discovery-route-nav" aria-label="Discovery mode">'+
-    (mode?'<a href="#/cards" aria-label="Cards">'+m.next+'<span>Card Directory</span></a>':
-      '<a href="#/cards/commanders" aria-label="Commanders"><span>Commander Discovery</span>'+m.next+'</a>')+'</nav>';
+    '<a href="#/cards" aria-label="Cards">'+m.next+'<span>Card Directory</span></a></nav>';
 }
 function commanderBundledArtwork(card){
   // Verified full-card scan of MH3 #290. Never substitute by name or Oracle ID.
@@ -15498,7 +15498,7 @@ function es(card,options){
     '</small>'+(matches.length?'<span class="card-fit-line"><em class="fits1">Could fit '+o(options.compactFits?matches[0].deck.name.split(/[:,]/)[0]:io(matches))+'</em>'+(options.compactFits&&matches.length>1?'<span class="card-fit-count">+'+(matches.length-1)+' more</span>':'')+'</span>':"")+
     '</span>'+(preview?'<span class="tag iris preview-at-end">Preview</span>':m.next)+'</button>'+'</li>';
 }
-function Ma(){return xa().filter(function(e){return e.status==="preview"}).sort(function(e,t){return(t.pv&&t.pv.previewed_at||"")<(e.pv&&e.pv.previewed_at||"")?-1:1})}function oo(){const decks=discoveryDecks();return xa().filter(function(e){return e.status==="released"}).map(function(e){return[e,De(e,decks)]}).filter(function(e){return e[1].length}).sort(function(e,t){var n=e[1][0],a=t[1][0];return(a.strength==="strong")-(n.strength==="strong")||a.score-n.score}).map(function(e){return e[0]})}var La={discover:"Discover",released:"Recently Released",upcoming:"Upcoming Cards",printings:"New Printings"};function lo(){
+function Ma(){return xa().filter(function(e){return e.status==="preview"}).sort(function(e,t){return(t.pv&&t.pv.previewed_at||"")<(e.pv&&e.pv.previewed_at||"")?-1:1})}function oo(){const decks=discoveryDecks();return xa().filter(function(e){return e.status==="released"}).map(function(e){return[e,De(e,decks)]}).filter(function(e){return e[1].length}).sort(function(e,t){var n=e[1][0],a=t[1][0];return(a.strength==="strong")-(n.strength==="strong")||a.score-n.score}).map(function(e){return e[0]})}var La={released:"Recently Released",upcoming:"Upcoming Cards",printings:"New Printings"};function lo(){
   return xa().filter(card=>card.status==="released").sort((a,b)=>releaseDay(b.released)-releaseDay(a.released)||a.n.localeCompare(b.n));
 }
 function directoryEmpty(title,detail,actions=""){
@@ -15508,10 +15508,10 @@ function directoryToolbar(view,allDecks,decks,count=null,status=""){
   const list=h.prefs.cxLayout==="list",fits=view==="printings"?!!h.prefs.printingsFits:!!h.prefs.cxFits;
   const hasCount=Number.isInteger(count)&&decks.length>0;
   const fitLabel="Fits my decks"+(hasCount?", "+count+" matching "+(count===1?"card":"cards"):"");
-  return '<div class="directory-toolbar archive-browse-controls'+(view==="discover"?' discovery-landing-controls':"")+'">'+(view==="discover"?"":'<div class="seg directory-tabs directory-category-rail" role="tablist" aria-label="Discover">'+
-    Object.keys(La).map(key=>'<button role="tab" id="directory-tab-'+key+'" aria-controls="directory-panel" tabindex="'+((key===view||view==="search"&&key===(h.prefs.cxView||"discover"))?"0":"-1")+
+  return '<div class="directory-toolbar archive-browse-controls"><div class="seg directory-tabs directory-category-rail" role="tablist" aria-label="Discover">'+
+    Object.keys(La).map(key=>'<button role="tab" id="directory-tab-'+key+'" aria-controls="directory-panel" tabindex="'+((key===view||view==="search"&&key===(h.prefs.cxView||"released"))?"0":"-1")+
       '" aria-selected="'+(key===view)+'" class="'+(key===view?"on":"")+'" data-a="cxv" data-v="'+key+'">'+La[key]+'</button>').join("")+
-    '</div>')+'<div class="directory-tools">'+(view==="printings"?printingFitButton():
+    '</div><div class="directory-tools">'+(view==="printings"?printingFitButton():
       '<button class="chip cxfit'+(fits?" on":"")+'" data-a="cxfits" aria-pressed="'+fits+'" aria-label="'+o(fitLabel)+'">'+(fits?m.check:"")+
       'Fits my decks'+(hasCount?'<span class="directory-match-count" aria-hidden="true">('+count+')</span>':"")+'</button>'+
       '<button type="button" class="directory-deck-button" data-a="cxfitmanage" aria-haspopup="dialog" aria-label="Choose analyzed decks, '+decks.length+' selected">'+
@@ -15757,9 +15757,7 @@ function directoryDiscovery(){
 function Jd(){
   Et.exactCards??=new Map();
   Et.exactCards.clear();
-  const savedView=Object.hasOwn(La,h.prefs.cxView)?h.prefs.cxView:"discover";
-  const view=savedView==="discover"&&h.prefs.cxFits?"released":savedView;
-  if(view==="discover")return directoryDiscovery();
+  const view=Object.hasOwn(La,h.prefs.cxView)?h.prefs.cxView:"released";
   const list=h.prefs.cxLayout==="list",fits=!!h.prefs.cxFits,limit=view==="printings"&&Et.printingsAll?Infinity:Et.lim||12;
   const allDecks=view==="printings"?[]:discoveryDecks();
   const decks=directoryFitDecks(allDecks);
@@ -17127,14 +17125,13 @@ I.cxv=function(e,button){
   directorySyncFilterButton();
   warmDirectoryThumbnails(e.v,true);
   h.prefs.cxView=e.v;
-  if(e.v==="discover")h.prefs.cxFits=false;
   Et.lim=12;
   P();
   ts();
   // Opening a new destination from a long discovery feed is a fresh browse,
   // not a continuation of its previous scroll offset. Result tabs stay put.
   if(screen){screen.scrollTop=0;Et.scroll=0;document.getElementById("directory-tab-"+e.v)?.focus({preventScroll:true});}
-},I.cxfits=function(){h.prefs.cxFits=!h.prefs.cxFits;if(h.prefs.cxFits&&(!h.prefs.cxView||h.prefs.cxView==="discover"))h.prefs.cxView="released";Et.lim=12;P();ts()};var R={cards:[],q:"",ans:null,mode:"ask",open:{},busy:0},Q=null,Tt={},ho={};"a an the of to in on at is are be it its this that and or if i my me you your do does can could would will what when how who which with as by for from than then there their they them was were has have had any all not no into onto up out about after before while so just get gets got".split(" ").forEach(function(e){ho[e]=1});function iu(e){return e.length>4&&/ies$/.test(e)?e.slice(0,-3)+"y":e.length>4&&/ing$/.test(e)?e.slice(0,-3):e.length>3&&/ed$/.test(e)||e.length>3&&/es$/.test(e)&&!/ses$/.test(e)?e.slice(0,-2):e.length>3&&/s$/.test(e)&&!/ss$/.test(e)?e.slice(0,-1):e}function ns(e){return String(e).toLowerCase().replace(/[’']/g,"").replace(/\+1\/\+1/g," plusonecounter ").replace(/[^a-z0-9]+/g," ").split(" ").filter(function(t){return t&&!ho[t]}).map(iu)}
+},I.cxfits=function(){h.prefs.cxFits=!h.prefs.cxFits;if(h.prefs.cxFits&&!Object.hasOwn(La,h.prefs.cxView))h.prefs.cxView="released";Et.lim=12;P();ts()};var R={cards:[],q:"",ans:null,mode:"ask",open:{},busy:0},Q=null,Tt={},ho={};"a an the of to in on at is are be it its this that and or if i my me you your do does can could would will what when how who which with as by for from than then there their they them was were has have had any all not no into onto up out about after before while so just get gets got".split(" ").forEach(function(e){ho[e]=1});function iu(e){return e.length>4&&/ies$/.test(e)?e.slice(0,-3)+"y":e.length>4&&/ing$/.test(e)?e.slice(0,-3):e.length>3&&/ed$/.test(e)||e.length>3&&/es$/.test(e)&&!/ses$/.test(e)?e.slice(0,-2):e.length>3&&/s$/.test(e)&&!/ss$/.test(e)?e.slice(0,-1):e}function ns(e){return String(e).toLowerCase().replace(/[’']/g,"").replace(/\+1\/\+1/g," plusonecounter ").replace(/[^a-z0-9]+/g," ").split(" ").filter(function(t){return t&&!ho[t]}).map(iu)}
 const loadRulesSnapshot=(()=>{
   const rulesSnapshotRoot="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/rules-data/";
   const verifiedRulesCache="ec5-verified-rules-v2";
@@ -21017,12 +21014,6 @@ function openPrimaryTab(tab,hash){
     cancelPrimaryEntrance();
     ve(0,{behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
     return true;
-  }
-  // The first deliberate Cards visit opens the discovery world. Returning
-  // to a remembered tab keeps the user's existing working view and offset.
-  if(tab==="cards"&&!tabVisits.has(tab)){
-    Et.q="";Et.scroll=0;Et.lim=12;Et.catalogPageState=null;Et.discoverySelection=null;
-    h.prefs.cxView="discover";h.prefs.cxFits=false;h.prefs.cxFilters={};P();
   }
   const entry=(!reselect&&tabVisits.get(tab))||newRouteVisit(hash,tab);
   return updateRouteInPlace(entry.hash,{entry});

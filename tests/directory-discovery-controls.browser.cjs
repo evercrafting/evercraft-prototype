@@ -32,8 +32,8 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         };
         await page.evaluate(()=>{location.hash="/home"});
         await page.locator('a[href="#/cards"]').first().tap();
-        await page.locator('.discovery-destination[data-v="upcoming"]').tap();
-        await page.waitForFunction(()=>document.querySelector(".directory-page")?.scrollTop===0);
+        await page.locator(".directory-tabs").waitFor({state:"visible"});
+        assert.equal(await page.locator('.discovery-route-nav, .directory-discovery-modes, a[href="#/cards/commanders"]').count(),0,"Card Directory omits Commander Discovery");
         for(const selector of [".directory-tabs",
           ".directory-tabs [aria-selected=false]"]){
           await noPaint(selector);
@@ -86,7 +86,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         await page.getByRole("button",{name:"Apply filters"}).tap();
         await page.locator(".directory-filter-form").waitFor({state:"hidden"});
         if(process.env.EVERCRAFT_QA_SCREENSHOTS) await page.screenshot({path:"/tmp/ec-discovery-cards-"+engine.name()+"-"+width+".png"});
-        await page.getByRole("link",{name:"Commanders",exact:true}).tap();
+        await page.evaluate(()=>{location.hash="#/cards/commanders"});
         await page.getByRole("heading",{name:"Explore by strategy"}).waitFor();
         assert.equal(await page.locator(".commander-tabs").count(),0,"commander landing does not have category tabs");
         await page.locator("[data-commander-tab=all]").click();
