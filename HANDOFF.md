@@ -1,3 +1,7 @@
+## 2026-12-21 — Universal foundation: generated shell conflict reconciliation (candidate)
+
+- Owner requests a streamlined reusable application/release foundation. Extend existing protected release gate, not another pipeline. This candidate reconciles generated-only index/worker version, digest and integrity conflicts on opted-in same-repo PR branches using trusted Git object data, a non-force branch update, and fresh full exact-head checks. Real source conflicts, protected/sensitive changes, drafts, missing assets and changed merge attributes remain held. No production data change, main push or policy bypass. Twelve local release/sweep tests passed including synthetic two-parent merge, exact manifest, refusal cases. Sensitive review and normal production verification required. Existing account runtime remains the common verified identity/storage/recovery base; incremental feature lifecycle and modularization follow independently.
+
 ## Commander cover printing refresh — candidate
 
 - Fix active and parked exact-print selection by deck ID (including an explicit default/null); refresh artwork and attribution after deliberate printing changes, bound exact-URL recovery, and correct Recent Decks caption visibility. Distinguish an existing artwork hold from missing/failed artwork. No changes to the reviewed catalog, held printings, card editor/viewer rights boundaries, or stored user decks.
