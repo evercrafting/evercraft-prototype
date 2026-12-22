@@ -2785,10 +2785,36 @@ function compactPopupTiming(menu,closing=false){
     easing:style.getPropertyValue("--ec-popup-curve").trim(),fill:"both"},
     scale:"scale("+style.getPropertyValue("--ec-popup-scale").trim()+")"};
 }
+// Completion belongs to this exact sheet, even if the compositor loses its
+// completion event while backgrounded or another route removes the overlay.
+function settleSheetExit(sheet,animation,timing,close,preference){
+  let settled=false,timer;
+  function finish(){
+    if(settled)return;
+    settled=true;
+    clearTimeout(timer);
+    preference.removeEventListener?.("change",onPreference);
+    if(sheet.isConnected)close();
+  }
+  function onPreference(){if(preference.matches)finish()}
+  timer=setTimeout(finish,timing.duration+90);
+  preference.addEventListener?.("change",onPreference);
+  animation.finished.then(finish,finish);
+  onPreference();
+}
+function fadeSheetBackdrop(backdrop,timing){
+  if(!backdrop?.classList.contains("sheet-bg"))return;
+  const opacity=getComputedStyle(backdrop).opacity;
+  // Sample the presented scrim before cancelling its entrance, then give
+  // the exit exclusive ownership. Do not animate or reset the glass filter.
+  backdrop.getAnimations().forEach(animation=>animation.cancel());
+  backdrop.animate([{opacity},{opacity:0}],timing);
+}
 function dismissSheet(sheet=document.querySelector(".sheet"),close=null){
   if(!sheet||sheet.dataset.dismissing)return;
   close=close||sheetDismissHandlers.get(sheet)||K;
-  if(matchMedia("(prefers-reduced-motion: reduce)").matches||!sheet.animate||(sheet.classList.contains("scratch-builder")&&!sheet.classList.contains("new-deck-gesture"))){
+  const preference=matchMedia("(prefers-reduced-motion: reduce)");
+  if(preference.matches||!sheet.animate||(sheet.classList.contains("scratch-builder")&&!sheet.classList.contains("new-deck-gesture"))){
     close();
     return;
   }
@@ -2802,14 +2828,8 @@ function dismissSheet(sheet=document.querySelector(".sheet"),close=null){
   if(sheet.classList.contains("deck-card-menu")){
     const {timing,scale}=compactPopupTiming(sheet,true);
     const exit=sheet.animate([{opacity:menuOpacity,transform:from},{opacity:menuOpacity,offset:.62},{opacity:0,transform:scale}],timing);
-    if(backdrop?.classList.contains("sheet-bg")){
-      const opacity=getComputedStyle(backdrop).opacity;
-      backdrop.getAnimations().forEach(animation=>animation.cancel());
-      backdrop.animate([{opacity},{opacity:0}],timing);
-    }
-    const finish=()=>{if(sheet.isConnected)close()};
-    exit.finished.then(finish,finish);
-    setTimeout(finish,timing.duration+90);
+    fadeSheetBackdrop(backdrop,timing);
+    settleSheetExit(sheet,exit,timing,close,preference);
     return;
   }
   const notificationsMotion=usesNotificationsSheetMotion(sheet);
@@ -2817,11 +2837,8 @@ function dismissSheet(sheet=document.querySelector(".sheet"),close=null){
     ?{duration:sheet.classList.contains("sheet-dragging")?320:270,easing:"cubic-bezier(.22,.66,.32,1)",fill:"both"}
     :uiMotion.sheetExit;
   const exit=sheet.animate([{transform:from},{transform:"translateY(100%)"}],timing);
-  if(backdrop?.classList.contains("sheet-bg")){
-    backdrop.animate([{opacity:getComputedStyle(backdrop).opacity},{opacity:0}],timing);
-  }
-  function finish(){if(sheet.isConnected)close()}
-  exit.finished.then(finish,finish);
+  fadeSheetBackdrop(backdrop,timing);
+  settleSheetExit(sheet,exit,timing,close,preference);
 }
 I.closesheet=()=>dismissSheet();
 function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,close=null}={}){
