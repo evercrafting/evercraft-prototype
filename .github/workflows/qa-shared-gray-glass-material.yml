@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: cdc5570f9a1e021c3ce81465fdf6550d35077a80
+          ref: 2b2229a86f8da4c52299f926c44c807e0be4da50
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -23,12 +23,13 @@ jobs:
       - name: Exact candidate material raster and real route regressions
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+          EVERCRAFT_NOTIFY_ENGINE: ${{ matrix.engine }}
           ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "cdc5570f9a1e021c3ce81465fdf6550d35077a80"
+          test "$(git rev-parse HEAD)" = "2b2229a86f8da4c52299f926c44c807e0be4da50"
           node scripts/update-shell-integrity.cjs --check
-          node --test tests/shared-glass-material.test.cjs tests/decklist-shared-transition.test.cjs tests/decklist-card-menu.test.cjs
+          node --test tests/shared-glass-material.test.cjs tests/decklist-shared-transition.test.cjs tests/decklist-card-menu.test.cjs tests/viewer-role-pills.test.cjs
           npm install --prefix "$RUNNER_TEMP/mobile" --no-audit --no-fund playwright@1.65.1 pngjs@7.0.0
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/mobile/node_modules/playwright"
           export EVERCRAFT_PNGJS="$RUNNER_TEMP/mobile/node_modules/pngjs"
