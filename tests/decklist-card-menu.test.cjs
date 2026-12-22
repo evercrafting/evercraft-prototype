@@ -6,6 +6,7 @@ const app=readFileSync("app.js","utf8"),css=readFileSync("styles.css","utf8");
 test("Decklist restores the compact menu with a shared fixed anchor and matching motion",()=>{
   assert.match(app,/surface==="decklist"\?cardQuickActionMenu\(ctx,actions,riskyAction\):cardQuickActionSheet\(ctx,actions,riskyAction\)/);
   assert.match(app,/placeDecklistCardMenu\(menu\);/);
+  assert.match(app,/function cardQuickActionMenu[\s\S]*?const backdrop=document.createElement\("button"\);[\s\S]*?backdrop.addEventListener\("click",event=>\{event.stopPropagation\(\);dismissSheet\(menu\);\}\)/);
   const anchor=app.slice(app.indexOf("function placeDecklistCardMenu("),app.indexOf("function syncDecklistCardMenuAnchor("));
   assert.doesNotMatch(anchor,/trigger|card\.getBoundingClientRect|roomAbove|roomBelow/);
   assert.match(css,/\.sheet\.deck-card-actions\.deck-card-menu\{[\s\S]*?border-radius:16px;animation:none;transform-origin:center bottom/);

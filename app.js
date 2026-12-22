@@ -2182,7 +2182,7 @@ function placeFloatingNotice(current){
     if(!fixedFooter&&bottom-top>170)obstacles.push(bottom-52);
   }else if(!surfaceBox||current.spec.success){
     // Use the painted dock and pending-draft bar, not the nominal viewport.
-    for(const item of document.querySelectorAll("#dock .cap-in,#ub:not([hidden]),.ec-context-save-bar[data-open],.ec-context-save-status[data-tone=error],#ec-move-notice"))collect(item);
+    for(const item of document.querySelectorAll("#dock .cap-in,#ub:not([hidden]),.ec-context-save-bar[data-open],.ec-context-save-status[data-tone=error]"))collect(item);
   }
   const anchor=visibleNoticeBox(current.spec.anchor);
   if(anchor)collect(current.spec.anchor);
@@ -8845,7 +8845,8 @@ function cardQuickActionSheet(context,actions,riskyAction,review=""){
 function cardQuickActionMenu(context,actions,riskyAction){
   const {card,trigger}=context;
   if(floatingNotice&&!floatingNotice.spec.persistent)closeFloatingNotice({restore:false});
-  const backdrop=document.createElement("div");
+  const backdrop=document.createElement("button");
+  backdrop.type="button";backdrop.tabIndex=-1;backdrop.setAttribute("aria-hidden","true");
   backdrop.className="sheet-bg deck-card-menu-scrim";
   backdrop.dataset.a="closesheet";
   const menu=document.createElement("div");
@@ -8855,6 +8856,8 @@ function cardQuickActionMenu(context,actions,riskyAction){
   menu.setAttribute("aria-label",card.n);
   menu.innerHTML='<div class="deck-card-actions-list">'+actions.join("")+
     (riskyAction?'<div class="ec-card-quick-danger-zone">'+riskyAction+'</div>':'')+"</div>";
+  // A native tap target ensures iOS synthesizes the dismissal click.
+  backdrop.addEventListener("click",event=>{event.stopPropagation();dismissSheet(menu);});
   mountShellOverlay(backdrop,menu);
   placeDecklistCardMenu(menu);
   activateCoreModal(menu,trigger,menu.querySelector(".ec-card-quick-action")||menu);
@@ -19017,12 +19020,6 @@ function ds(mode,photo){
     if(file&&!session.lookup&&!session.photoBusy)scanDeckPhoto(session,file);
   });
   if(photo){scanDeckPhoto(session,photo);return}
-  if(location.origin==="https://evercrafting.github.io"&&location.pathname==="/evercraft-prototype/"){
-    // Browser permission identity is origin-bound. Never automatically redirect or migrate a local deck.
-    dialog.querySelector("#scst").textContent="This installation uses EverCraft’s previous web address. Move to joinevercraft.com for the current camera permission name.";
-    dialog.querySelector("#sccand").innerHTML='<div class="scan-origin-actions"><a class="btn ec-action ec-action--primary" href="./move/" target="_blank" rel="noopener">Move to EverCraft</a><button type="button" class="btn sm" data-a="scan-retry">Continue here</button></div>';
-    return;
-  }
   startCardScanner(session);
 }
 // Collections uses the existing public catalog, scanner and viewer. The

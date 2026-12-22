@@ -1,56 +1,55 @@
+// Real shell route regression on isolated production-origin fixtures. No live account traffic.
 const assert=require("node:assert/strict"),path=require("node:path"),fs=require("node:fs");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
+const {localDenyProxy,stripNetworkHints}=require("./support/profile-deny-proxy.cjs");
 const {useLocalLibrary}=require("./support/local-home-screen.cjs");
-const origin=process.env.EVERCRAFT_TEST_URL,engine=process.env.EVERCRAFT_QA_ENGINE;
-assert(["https://joinevercraft.com/","https://evercrafting.github.io/evercraft-prototype/"].includes(origin));
+const origins=["https://joinevercraft.com/","https://evercrafting.github.io/evercraft-prototype/","https://next.joinevercraft.com/"];
+const types={".html":"text/html",".js":"application/javascript",".mjs":"application/javascript",".css":"text/css",".json":"application/json",".webmanifest":"application/manifest+json",".png":"image/png",".svg":"image/svg+xml",".webp":"image/webp",".woff2":"font/woff2"};
+const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",wk=engine==="webkit";
+const root=process.cwd(),receipt="evercraft:move:v1:notice-dismissed",imported="evercraft:move:v1:imported";
+const deck={id:"retained",kind:"sample",name:"Retained QA deck",cmd:["gandalf-the-white"],cards:{"gandalf-the-white":1,plains:99},pr:{},runs:[],notes:[],tests:[]};
 (async()=>{
- const wk=engine==="webkit",b=await (wk?webkit.launch():chromium.launch({args:["--no-sandbox"]}));
- try{for(const width of [320,390,920,1440]){
- const ctx=await b.newContext({...devices[width>=920?(wk?"Desktop Safari":"Desktop Chrome"):(wk?"iPhone 13":"Pixel 7")],viewport:{width,height:width>=920?900:844},serviceWorkers:"block",reducedMotion:"reduce"});
- // A real sample-only library triggers the canonical invitation without
- // bringing unrelated 400-card price refreshes into this notice-only test.
- const decks=Object.fromEntries([["gandalf","Gandalf the White","gandalf-the-white"],["mdfc","MDFC sample","gandalf-the-white"],["kaalia","Kaalia of the Vast","kaalia-of-the-vast"],["gisa","Ghoulcaller Gisa","ghoulcaller-gisa"]].map(([id,name,cmd])=>[id,{id,name,kind:id==="mdfc"?"test":"sample",cmd:[cmd],cards:{[cmd]:1},pr:{},cover:null,runs:[],status:"draft",newAt:{},notes:[],tests:[],opened:1700000000000,created:1700000000000,edited:1700000000000}]));
- await useLocalLibrary(ctx,"Migration invitation QA",{decks});
- const rootUrl=new URL(origin),root=process.cwd();
- await ctx.route("**/*",r=>{const req=r.request(),u=new URL(req.url());
-  if(u.hostname==="api.scryfall.com"&&u.pathname.startsWith("/cards/")){
-    const headers={"access-control-allow-origin":rootUrl.origin,"access-control-allow-methods":"GET, OPTIONS","access-control-allow-headers":req.headers()["access-control-request-headers"]||"accept, content-type","vary":"Origin"};
-    if(req.method()==="OPTIONS")return r.fulfill({status:204,headers});
-    if(req.method()==="GET")return r.fulfill({status:503,contentType:"application/json",headers,json:{object:"error",code:"service_unavailable",details:"Isolated notice QA: external card service unavailable"}});
-    return r.abort();
+ const deny=await localDenyProxy();
+ let browser;
+ try{
+  browser=await(wk?webkit.launch({proxy:deny.proxy,executablePath:process.env.EC_WEBKIT}):chromium.launch({proxy:deny.proxy,executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
+  for(const origin of origins)for(const [width,retained] of [[320,false],[390,true],[920,false]]){
+   const u=new URL(origin),ctx=await browser.newContext({...devices[width<920?(wk?"iPhone 13":"Pixel 7"):(wk?"Desktop Safari":"Desktop Chrome")],viewport:{width,height:844},serviceWorkers:"block",reducedMotion:"reduce"});
+   try{
+    if(retained){
+     await useLocalLibrary(ctx,"Retained QA",{decks:{retained:deck}});
+     await ctx.addInitScript(([a,b])=>{if(localStorage.getItem(a)===null)localStorage.setItem(a,"1500000000000");if(localStorage.getItem(b)===null)localStorage.setItem(b,'["prior-transfer"]');},[receipt,imported]);
+    }
+    const migrationRequests=[];
+    await ctx.route("**/*",async r=>{
+     const url=new URL(r.request().url());
+     if(/\/move\/(?:notice|move)\.js$/.test(url.pathname)||(url.origin!==u.origin&&url.href==="https://joinevercraft.com/manifest.webmanifest"))migrationRequests.push(url.href);
+     if(url.origin!==u.origin||!url.pathname.startsWith(u.pathname)||r.request().method()!=="GET")return r.abort();
+     let name=url.pathname.slice(u.pathname.length)||"index.html";if(name.endsWith("/"))name+="index.html";
+     const file=path.resolve(root,name);
+     if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return r.fulfill({status:404,body:""});
+     const buf=fs.readFileSync(file);
+     return r.fulfill({body:name==="index.html"?stripNetworkHints(buf.toString()):buf,contentType:types[path.extname(file)]||"application/octet-stream"});
+    });
+    const page=await ctx.newPage();page.setDefaultTimeout(15000);
+    const noNotice=async()=>{assert.equal(await page.locator("#ec-move-notice").count(),0);assert.equal(await page.getByRole("region",{name:"EverCraft address"}).count(),0);assert.equal(await page.locator('a[href="move/"],a[href="./move/"]').count(),0);assert.deepEqual(migrationRequests,[])};
+    await page.goto(origin+(retained?"#/home":"#/signin"),{waitUntil:"domcontentloaded"});
+    if(retained)await page.locator("#home-title").waitFor();else await page.getByRole("button",{name:"Continue with Google"}).waitFor();
+    await page.waitForTimeout(3200);await noNotice();
+    const state=()=>page.evaluate(([a,b])=>({receipt:localStorage.getItem(a),imported:localStorage.getItem(b),cards:JSON.parse(localStorage.ec5||"{}").decks?.retained?.cards}),[receipt,imported]);
+    const before=await state();
+    if(retained){
+     assert.deepEqual(before,{receipt:"1500000000000",imported:'["prior-transfer"]',cards:deck.cards});
+     for(const hash of ["#/decks","#/cards","#/home"]){await page.evaluate(h=>location.hash=h,hash);await noNotice();}
+    }else assert.equal(before.receipt,null);
+    await page.reload({waitUntil:"domcontentloaded"});await page.waitForTimeout(3200);await noNotice();
+    assert.deepEqual(await state(),before);
+    // Historical direct entry simply returns to the same address; it never runs a transfer.
+    await page.goto(new URL("move/",origin).href,{waitUntil:"domcontentloaded"});
+    await page.waitForURL(url=>url.origin===u.origin&&url.pathname===u.pathname);
+    await noNotice();assert.deepEqual(await state(),before);
+    console.log("PASS",engine,origin,width,retained?"retained":"fresh sign-in");
+   }finally{await ctx.close();}
   }
-  if(req.method()!=="GET")return r.abort();
-  if(u.hostname==="cards.scryfall.io")return r.abort();
-  if(rootUrl.hostname==="evercrafting.github.io"&&u.href==="https://joinevercraft.com/manifest.webmanifest")return r.continue();
-  if(u.origin!==rootUrl.origin||!u.pathname.startsWith(rootUrl.pathname))return r.abort();
-  let name=u.pathname.slice(rootUrl.pathname.length)||"index.html";if(name.endsWith("/"))name+="index.html";
-  const file=path.resolve(root,name);return file.startsWith(root+path.sep)&&fs.existsSync(file)&&fs.statSync(file).isFile()?(process.env.EVERCRAFT_NOTICE_CANDIDATE==="1"?r.fulfill({path:file}):r.continue()):r.abort();
- });
- const page=await ctx.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
- await page.goto(origin+"#/decks",{waitUntil:"domcontentloaded"});
- const notice=page.getByRole("region",{name:"EverCraft address"});
- await notice.waitFor({timeout:12000});
- const rect=()=>notice.evaluate(el=>{const rect=n=>{const r=n.getBoundingClientRect(),s=getComputedStyle(n);return {x:r.x,y:r.y,w:r.width,h:r.height,bg:s.backgroundColor,edge:s.borderTopColor,left:s.borderLeftColor,radius:s.borderRadius,fg:s.color,scroll:n.scrollWidth>n.clientWidth+1}};return {box:rect(el),controls:[...el.querySelectorAll("a,button")].map(rect),bottom:getComputedStyle(el).bottom,dock:document.querySelector("#dock")?.getBoundingClientRect().top,text:el.innerText,href:el.querySelector("a").href}});
- const after=await rect();console.log(engine,width,origin,"ACTUAL",JSON.stringify(after));
- const dir=process.env.EVERCRAFT_QA_SHOTS;const shot=async tag=>{if(dir)await page.screenshot({path:path.join(dir,engine+"-"+width+"-"+tag+".png")})};
- assert.equal(after.href,new URL("move/",origin).href);
- assert.match(after.text,origin.includes("github.io")?/EverCraft has moved to joinevercraft.com/:/Used EverCraft at its old address/);
- assert.equal(after.box.bg,"rgb(39, 40, 42)");assert.equal(after.box.edge,"rgba(0, 0, 0, 0)");assert.equal(after.box.left,"rgba(0, 0, 0, 0)");
- assert(after.controls.every((r,i)=>r.w>=44&&r.h>=44&&!r.scroll&&r.radius==="8px"));
- assert.equal(after.controls[0].bg,"rgb(56, 57, 59)");assert.equal(after.controls[1].bg,"rgb(41, 42, 44)");
- assert(!after.box.scroll&&after.box.x>=0&&after.box.x+after.box.w<=width+1);
- if(after.dock!=null&&after.dock>0)assert(after.box.y+after.box.h<=after.dock+1,"No dock overlap");
- await shot("after");
- // Genuine dismiss path, no forced interaction. Verify persistence and unchanged deck data.
- const saved=await page.evaluate(()=>JSON.parse(localStorage.ec5).decks);
- await page.keyboard.press("Tab");await notice.locator("a").focus();
- const focus=await notice.locator("a").evaluate(el=>({focused:document.activeElement===el,outline:getComputedStyle(el).outlineWidth}));
- assert(focus.focused&&focus.outline==="2px",JSON.stringify(focus));
- await shot("focus");
- const later=notice.getByRole("button",{name:"Not now",exact:true});if(width>=920)await later.click();else await later.tap();await notice.waitFor({state:"detached"});
- assert(await page.evaluate(()=>Date.now()-Number(localStorage.getItem("evercraft:move:v1:notice-dismissed"))<60000));
- assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.ec5).decks),saved);
- await page.reload({waitUntil:"domcontentloaded"});await page.waitForTimeout(3200);assert.equal(await notice.count(),0);
- assert.deepEqual(errors,[]);await ctx.close();console.log(engine,width,origin,"actual source invitation geometry, paint, focus and real dismissal PASS");
- }}finally{await b.close()}
+ }finally{await browser?.close();await deny.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
