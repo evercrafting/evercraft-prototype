@@ -7565,4 +7565,27 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
   position:fixed;z-index:4;display:block;pointer-events:none;
   transform-origin:0 0;will-change:transform;
 }
-.viewer.decklist-shared-transition{--shell-surface-filter:none}
+/* A retained opaque face bridges the compositor handoff and subsequent
+   high-resolution source replacement. The visible img is revealed without a
+   second fade only after its own decode succeeds. Canvas never handles input. */
+.viewer .slot .slide > .decklist-artwork-bridge{
+  position:absolute;inset:0;display:block;width:100%;height:100%;
+  border-radius:var(--cr);pointer-events:none;object-fit:cover;
+}
+.viewer .slot .slide.decklist-artwork-bridged > .hi{
+  transition:none!important;
+}
+.viewer .slot .slide.decklist-artwork-bridged:not([data-decklist-artwork-ready]) > .hi{
+  visibility:hidden!important;
+}
+/* One stable dense graphite surface throughout entrance, rest and dismissal.
+   Do not switch blur/material at the same instant as the artwork handoff. */
+.viewer.decklist-shared-viewer .card-detail-panel::before{
+  background:var(--ec-glass-sheen),rgb(var(--ec-glass-rgb));
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+.viewer.decklist-shared-viewer{--shell-surface-filter:none}
+/* The carousel's default opacity transition must not run when the flight
+   releases its real card; otherwise the revealed slide fades up from zero. */
+.viewer.decklist-shared-viewer .slot .slide:not(.decklist-shared-art-hidden){transition-property:transform}
+.viewer.decklist-shared-transition #vinfo{will-change:transform}
