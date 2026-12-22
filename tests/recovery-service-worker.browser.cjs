@@ -1,0 +1,62 @@
+// Real service-worker install/reject/recover on a loopback origin. No production
+// accounts or requests. Synthetic versions vary only in the shell label; the
+// real app shell, worker, integrity checks and installed cache are exercised.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
+const {createHash}=require('node:crypto');
+const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
+const root=process.cwd(),original=fs.readFileSync(path.join(root,'sw.js'),'utf8'),html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const stable=/<meta name="evercraft-shell-version" content="([^"]+)"/.exec(html)[1];
+assert(original.includes("var V='"+stable+"'"));
+const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2','.bin':'application/octet-stream'};
+const variant=(suffix,bad)=>{
+ const version=stable+'-'+suffix;
+ const index=html.replace('content="'+stable+'"','content="'+version+'"');
+ const digest='sha256-'+createHash('sha256').update(index).digest('base64');
+ const worker=original.replace("var V='"+stable+"'","var V='"+version+"'")
+ .replace(/("(?:\.\/|index\.html)": ")sha256-[^"]+(")/g,(_,a,b)=>a+digest+b);
+ return {version,index,worker,bad};
+};
+let served={version:stable,index:html,worker:original,bad:false};
+const server=http.createServer((req,res)=>{
+ const p=new URL(req.url,'http://127.0.0.1').pathname;
+ const file=path.resolve(root,'.'+p),headers={'Cache-Control':'no-cache','Content-Type':mime[path.extname(p)]||'application/octet-stream'};
+ if(req.method!=='GET')return res.writeHead(405).end();
+ if(p==='/'||p==='/index.html')return res.writeHead(200,{...headers,'Content-Type':'text/html'}).end(served.index);
+ if(p==='/sw.js')return res.writeHead(200,headers).end(served.worker);
+ if(p==='/app.js'&&served.bad)return res.writeHead(200,headers).end('/* intentionally corrupt app bytes; must fail SRI */');
+ if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return res.writeHead(404).end();
+ res.writeHead(200,headers);fs.createReadStream(file).pipe(res);
+});
+const deny=http.createServer((req,res)=>res.writeHead(403).end());deny.on('connect',(_req,socket)=>socket.destroy());
+const listen=s=>new Promise(resolve=>s.listen(0,'127.0.0.1',resolve));
+const close=s=>new Promise(resolve=>s.close(resolve));
+(async()=>{await listen(server);await listen(deny);let browser;
+ try{
+  const url='http://127.0.0.1:'+server.address().port;
+  browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox','--disable-background-networking', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost'],proxy:{server:'http://127.0.0.1:'+deny.address().port,bypass:'127.0.0.1,localhost'}});
+  const context=await browser.newContext({...devices['Pixel 7'],serviceWorkers:'allow',reducedMotion:'reduce'});
+  await context.route('**/*',route=>new URL(route.request().url()).origin===url?route.continue():route.abort());
+  await context.addInitScript(({url})=>{if(location.origin!==url||window.top!==window)return;if(!localStorage.getItem('recovery-fixture')){localStorage.setItem('recovery-fixture','1');localStorage.ec5=JSON.stringify({decks:{gandalf:{id:'gandalf',name:'Recovery drill Gandalf',kind:'import',cmd:['gandalf-the-white'],cards:{'gandalf-the-white':1,plains:99},pr:{},cover:null,runs:[],plan:null,status:'complete',newAt:{},opened:1797897600000,created:1797897600000,edited:1797897600000,notes:[],tests:[],target:4}}});}},{url});
+  let page=await context.newPage();page.setDefaultTimeout(90000);
+  await page.goto(url+'/#/decks');await page.getByRole('heading',{name:'Recovery drill Gandalf',exact:true}).waitFor();
+  const version=()=>page.evaluate(()=>new Promise(resolve=>{const controller=navigator.serviceWorker.controller;if(!controller)return resolve(null);const c=new MessageChannel(),timer=setTimeout(()=>resolve(null),3000);c.port1.onmessage=e=>{clearTimeout(timer);resolve(e.data)};controller.postMessage({type:'shell-version'},[c.port2]);}));
+  await page.waitForFunction(()=>navigator.serviceWorker.controller!==null,null,{timeout:90000});assert.equal(await version(),stable);
+  const data=await page.evaluate(()=>localStorage.ec5);assert(data.includes('Recovery drill Gandalf'));
+  const broken=variant('qa-broken',true);served=broken;
+  // Wait for the actual browser worker to reject installation, not a timer.
+  await page.evaluate(async()=>{const r=await navigator.serviceWorker.ready;const result=new Promise((resolve,reject)=>{const deadline=setTimeout(()=>reject(Error('candidate install did not settle')),90000);const watch=w=>{if(!w)return;const done=()=>{if(['redundant','installed','activated'].includes(w.state)){clearTimeout(deadline);resolve(w.state)}};w.addEventListener('statechange',done);done()};r.addEventListener('updatefound',()=>watch(r.installing),{once:true});if(r.installing)watch(r.installing)});await r.update();if(await result!=='redundant')throw Error('corrupt candidate was admitted')});
+  assert.equal(await version(),stable);assert.equal(await page.evaluate(v=>caches.has(v),broken.version),false);
+  await context.setOffline(true);await page.reload();await page.getByRole('heading',{name:'Recovery drill Gandalf',exact:true}).waitFor();assert.equal(await page.evaluate(()=>localStorage.ec5),data);await context.setOffline(false);
+  const rescued=variant('qa-restored',false);served=rescued;
+  await page.evaluate(async()=>{const r=await navigator.serviceWorker.ready;await r.update()});
+  // Let normal client activation occur, or close the outgoing window after the
+  // verified rescue has fully installed. Neither path clears browser storage.
+  await page.waitForFunction(v=>caches.has(v),rescued.version,{timeout:90000});
+  await page.waitForFunction(async()=>{const r=await navigator.serviceWorker.getRegistration();return r.waiting?.state==='installed'||(!r.installing&&r.active?.state==='activated')},null,{timeout:90000});
+  await page.close();page=await context.newPage();page.setDefaultTimeout(90000);await page.goto(url+'/#/decks');
+  await page.waitForFunction(v=>document.querySelector('meta[name="evercraft-shell-version"]')?.content===v,rescued.version,{timeout:90000});
+  await page.getByRole('heading',{name:'Recovery drill Gandalf',exact:true}).waitFor();assert.equal(await version(),rescued.version);assert.equal(await page.evaluate(()=>localStorage.ec5),data);
+  console.log('PASS real Chromium service worker: corrupt candidate rejected, offline returning deck retained, verified rescue activated without clearing storage. Loopback fixture only.');
+  await context.close();
+ }finally{await browser?.close();await Promise.all([close(server),close(deny)]);}
+})().catch(e=>{console.error(e);process.exitCode=1});
