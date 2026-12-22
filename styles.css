@@ -2225,9 +2225,6 @@ body .ec-notice,.ec-notice {
 body .ec-notice-contained { position:absolute }
 body .ec-notice:not([data-notice-positioned]) { visibility:hidden }
 body .ec-notice[data-notice-scrollable] { touch-action:pan-y }
-body.has-dock > #ec-move-notice { --move-notice-bottom:calc(var(--dockh,80px) + 12px + var(--sab,0px)) }
-/* The standalone-safe migration invitation consumes the same tonal material; keep its native action focus visible. */
-#ec-move-notice :is(a,button):focus-visible{outline:2px solid var(--chrome-accent);outline-offset:-2px}
 body .ec-notice.ec-notice-controls { padding-block:5px; padding-inline-end:5px; flex-wrap:wrap; row-gap:2px }
 .ec-notice-controls .ec-notice-copy { flex:1 1 105px }
 body .ec-notice.ec-notice-important { border-color:#e9c68450 }
@@ -2454,15 +2451,6 @@ body .ec-notice{isolation:isolate;background:none}
     -webkit-backdrop-filter:none!important;
     backdrop-filter:none!important;
   }
-}
-/* The address move notice is outside the app. Suspend it while a modal,
-   Help form, Decklist, or Card Directory needs the same space; do not dismiss it. */
-body:has(> .sheet[aria-modal="true"], > dialog[open], > #explore-layer[aria-modal="true"],
-  > #app > main:is(.help-feedback,.feedback-review,#listmain,.directory-page),
-  > #app > .ec-context-save :is(.ec-context-save-bar[data-open],.ec-context-save-status[data-tone=success])) > #ec-move-notice{visibility:hidden}
-/* Short landscape Settings leaves the form controls clear, like other focused surfaces. */
-@media (orientation:landscape) and (max-height:500px){
-  body:has(> #app > main > .settings-subpage) > #ec-move-notice{visibility:hidden}
 }
 /* During pulls and under another overlay, keep the tint but stop resampling.
    The relative DOM order is intentional for both native and custom portals. */
@@ -6369,7 +6357,6 @@ img[data-deck-art-failed]{visibility:hidden}
 .decklist-credit-panel p{margin:0 0 8px;line-height:1.4}
 .decklist-credit-panel [data-commander-rights]{font-size:13px}
 .decklist-credit-panel .link{display:inline-flex;min-height:44px;align-items:center}
-.scan-origin-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 #listmain .deck-quick-results:not([hidden]){margin-top:5px;border:1px solid transparent;border-radius:12px;overflow:hidden;transition:opacity var(--ec-motion-overlay-fade) var(--ec-motion-curve),transform var(--ec-motion-overlay-fade) var(--ec-motion-curve)}
 #listmain .deck-quick-results.is-closing{opacity:0;transform:translateY(-4px) scale(.99);pointer-events:none}
 #listmain .deck-quick-results ul{list-style:none;padding:2px 4px 4px;margin:0}

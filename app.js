@@ -2182,7 +2182,7 @@ function placeFloatingNotice(current){
     if(!fixedFooter&&bottom-top>170)obstacles.push(bottom-52);
   }else if(!surfaceBox||current.spec.success){
     // Use the painted dock and pending-draft bar, not the nominal viewport.
-    for(const item of document.querySelectorAll("#dock .cap-in,#ub:not([hidden]),.ec-context-save-bar[data-open],.ec-context-save-status[data-tone=error],#ec-move-notice"))collect(item);
+    for(const item of document.querySelectorAll("#dock .cap-in,#ub:not([hidden]),.ec-context-save-bar[data-open],.ec-context-save-status[data-tone=error]"))collect(item);
   }
   const anchor=visibleNoticeBox(current.spec.anchor);
   if(anchor)collect(current.spec.anchor);
@@ -18958,12 +18958,6 @@ function ds(mode,photo){
     if(file&&!session.lookup&&!session.photoBusy)scanDeckPhoto(session,file);
   });
   if(photo){scanDeckPhoto(session,photo);return}
-  if(location.origin==="https://evercrafting.github.io"&&location.pathname==="/evercraft-prototype/"){
-    // Browser permission identity is origin-bound. Never automatically redirect or migrate a local deck.
-    dialog.querySelector("#scst").textContent="This installation uses EverCraft’s previous web address. Move to joinevercraft.com for the current camera permission name.";
-    dialog.querySelector("#sccand").innerHTML='<div class="scan-origin-actions"><a class="btn ec-action ec-action--primary" href="./move/" target="_blank" rel="noopener">Move to EverCraft</a><button type="button" class="btn sm" data-a="scan-retry">Continue here</button></div>';
-    return;
-  }
   startCardScanner(session);
 }
 // Collections uses the existing public catalog, scanner and viewer. The
