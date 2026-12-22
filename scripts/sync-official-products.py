@@ -2,6 +2,10 @@
 import argparse
 import datetime as dt
 import html
+import io
+import ctypes
+import ctypes.util
+import struct
 import json
 import re
 import urllib.parse
@@ -174,6 +178,9 @@ def shop_products(shop, sets):
         row = {"deck": deck, "publisherProductId": entry_id, "strategy": strategy_tags(description)}
         if art:
             row["artwork"] = art
+        prices = set(re.findall(r"\bMSRP\s*:?\s*(?:US\s*)?\$([0-9]{1,4}\.[0-9]{2})(?:\s*USD)?", description, re.I))
+        if len(prices) == 1:
+            row["msrp"] = {"premium_edition" if collector else "standard":float(prices.pop())}
         if collector:
             row["editionType"] = collector.strip()
         target = result[url]["collector" if collector else "standard"]
@@ -191,6 +198,166 @@ def catalog_set_date(markup):
     body = re.sub(r"<script\b[^>]*>.*?</script>", "", markup, flags=re.I | re.S)
     paragraphs = [text(x) for x in re.findall(r"<p\b[^>]*>(.*?)</p>", body, re.I | re.S)]
     return date_matches(paragraphs, [r"^Release Date\s*:\s*{date}\s*$"])
+
+
+def check_dimensions(width,height):
+    if not (100 <= width <= 6000 and 100 <= height <= 6000 and width*height <= 20_000_000):
+        raise ValueError("Artwork dimensions outside budget")
+
+
+def webp_geometry(data):
+    """Use the system WebP decoder on bounded input; no runtime package install."""
+    name = ctypes.util.find_library("webp")
+    if not name:
+        raise ValueError("WebP decoder unavailable")
+    webp = ctypes.CDLL(name)
+    webp.WebPGetInfo.argtypes = [ctypes.c_void_p,ctypes.c_size_t,ctypes.POINTER(ctypes.c_int),ctypes.POINTER(ctypes.c_int)]
+    webp.WebPGetInfo.restype = ctypes.c_int
+    webp.WebPDecodeRGBAInto.argtypes = [ctypes.c_void_p,ctypes.c_size_t,ctypes.c_void_p,ctypes.c_size_t,ctypes.c_int]
+    webp.WebPDecodeRGBAInto.restype = ctypes.c_void_p
+    w,h=ctypes.c_int(),ctypes.c_int()
+    if not webp.WebPGetInfo(data,len(data),ctypes.byref(w),ctypes.byref(h)):
+        raise ValueError("Invalid WebP")
+    width,height=w.value,h.value
+    check_dimensions(width,height)
+    # Never allocate from an unbounded image header. Decode into our own buffer.
+    output=bytearray(width*height*4)
+    target=(ctypes.c_ubyte*len(output)).from_buffer(output)
+    if not webp.WebPDecodeRGBAInto(data,len(data),target,len(output),width*4):
+        raise ValueError("WebP decode failed")
+    alpha=output[3::4]
+    left,top,right,bottom=width,height,0,0
+    for y in range(height):
+        row=alpha[y*width:(y+1)*width]
+        if max(row)<=12:
+            continue
+        top=min(top,y);bottom=y+1
+        left=min(left,next(i for i,v in enumerate(row) if v>12))
+        right=max(right,width-next(i for i,v in enumerate(reversed(row)) if v>12))
+    if right<=left or bottom<=top:
+        raise ValueError("Artwork has no visible pixels")
+    return width,height,(left,top,right,bottom)
+
+
+def jpeg_geometry(data):
+    # JPEG is opaque; read the actual SOF marker, not a filename assumption.
+    i=2
+    while i+4<=len(data):
+        if data[i]!=255:
+            break
+        while i<len(data) and data[i]==255:
+            i+=1
+        if i>=len(data):
+            break
+        marker=data[i]; i+=1
+        if marker in {0xD8,0xD9,0x01} or 0xD0<=marker<=0xD7:
+            continue
+        if marker==0xDA or i+2>len(data):
+            break
+        size=int.from_bytes(data[i:i+2],"big")
+        if size<2 or i+size>len(data):
+            break
+        if marker in {0xC0,0xC1,0xC2,0xC3,0xC5,0xC6,0xC7,0xC9,0xCA,0xCB,0xCD,0xCE,0xCF} and size>=8:
+            height,width=struct.unpack(">HH",data[i+3:i+7])
+            check_dimensions(width,height)
+            return width,height,(0,0,width,height)
+        i+=size
+    raise ValueError("JPEG dimensions not found")
+
+
+def image_geometry(data):
+    # Common publisher assets work on stock hosted Linux without extra packages.
+    if data[:4]==b"RIFF" and data[8:12]==b"WEBP":
+        return webp_geometry(data)
+    if data[:2]==b"\xff\xd8":
+        return jpeg_geometry(data)
+    # Optional installed decoder for other formats; unavailable formats remain pending.
+    try:
+        from PIL import Image
+    except ImportError as error:
+        raise ValueError("No verified decoder for this artwork format") from error
+    with Image.open(io.BytesIO(data)) as image:
+        width,height=image.size
+        check_dimensions(width,height)
+        bounds=image.convert("RGBA").getchannel("A").point(lambda v:255 if v>12 else 0).getbbox()
+        if not bounds:
+            raise ValueError("Artwork has no visible pixels")
+        return width,height,bounds
+
+
+def inspect_artwork(url):
+    """Measure original publisher assets in place; no rehosting or image editing."""
+    url=marketing_url(url)
+    if not url:
+        raise ValueError("Unverified artwork origin")
+    req=urllib.request.Request(url,headers={"User-Agent":"EvercraftProductSync/1.0"})
+    with urllib.request.urlopen(req,timeout=12) as response:
+        if not marketing_url(response.url):
+            raise ValueError("Unverified artwork redirect")
+        data=response.read(12_000_001)
+    if len(data)>12_000_000:
+        raise ValueError("Artwork exceeds byte budget")
+    return image_geometry(data)
+
+
+def box_frame(url, inspected):
+    width, height, (left, top, right, bottom) = inspected
+    w, h = right-left, bottom-top
+    if not (0 <= left < right <= width and 0 <= top < bottom <= height
+            and w >= 60 and h >= 100 and .25 <= w/h <= 1.8
+            and w >= width*.15 and h >= height*.3):
+        return None
+    return {"source": url, "width": width, "height": height, "bounds": [left, top, right, bottom]}
+
+
+def set_hero_candidates(markup):
+    """Exact first-party landing-page hero, not a neighboring product or generic banner."""
+    body = re.sub(r"<script\b[^>]*>.*?</script>", "", markup, flags=re.I | re.S)
+    hero = re.search(r'<div\b[^>]*data-hero-slanted-box-v=[^>]*>.*?<picture\b[^>]*>(.*?)</picture>', body, re.I | re.S)
+    if hero:
+        tag = re.search(r'<img\b[^>]*>', hero[1], re.I)
+        if tag:
+            yield marketing_url(dict(ATTR.findall(tag[0])).get("src"))
+    # The other official page layout uses its fixed full-screen hero backdrop.
+    for tag in re.findall(r'<div\b[^>]*style=[^>]*>', body, re.I):
+        style = dict(ATTR.findall(tag)).get("style", "")
+        if "position:fixed" in style and "inset:0" in style and "background-size:cover" in style:
+            image = re.search(r"background-image:url\(([^)]+)\)", style)
+            if image:
+                yield marketing_url(image[1].strip("\"'"))
+            break
+    for tag in re.findall(r'<meta\b[^>]*>', body, re.I):
+        attrs = dict(ATTR.findall(tag))
+        if attrs.get("property") == "og:image":
+            yield marketing_url(attrs.get("content"))
+
+
+def expansion_record(url, label, day, page, known, previous, inspect):
+    series = url.rsplit("/", 1)[-1]
+    prior = next((r for r in previous if r.get("source") == url), {})
+    related = [r for r in known if r.get("productSetSource") == url
+               or set_key(r.get("set", {}).get("name", "")) == set_key(label)]
+    code = next((r["set"]["parent_set_code"] for r in related if r.get("set", {}).get("parent_set_code")), series)
+    row = {**prior, "id": prior.get("id") or "expansion:"+code, "title": label,
+           "source": url, "series": series, "released": day or prior.get("released"),
+           "set": {"code": code, "name": label}}
+    # Prefer reviewed collecting art when available, otherwise exact set landing hero.
+    reviewed = next((r.get("expansionArtwork") for r in related if r.get("expansionArtwork")), None)
+    if reviewed:
+        row["expansionArtwork"] = reviewed
+    elif inspect:
+        for asset in dict.fromkeys(filter(None, set_hero_candidates(page))):
+            if row.get("expansionArtwork", {}).get("path") == asset:
+                break
+            try:
+                w,h,_ = inspect(asset)
+                if 960 <= w <= 4800 and 480 <= h <= 3000 and 1.35 <= w/h <= 2.5:
+                    row["expansionArtwork"] = {"kind":"expansion","path":asset,"source":url,
+                        "width":w,"height":h,"alt":"Official set artwork for "+label}
+                    break
+            except (OSError, ValueError) as error:
+                print(f"::warning::Expansion artwork unavailable for {label}: {error}")
+    return row
 
 
 def catalog_rows(url, label, day, products, known):
@@ -220,6 +387,8 @@ def catalog_rows(url, label, day, products, known):
             edition = premium.get("gods-of-asgaard")
         if edition:
             row["specialEdition"] = {k: v for k, v in edition.items() if k != "strategy"}
+            if edition.get("msrp"):
+                row["msrp"] = {**prior.get("msrp", {}), **row.get("msrp", {}), **edition["msrp"]}
         rows.append(row)
     return rows
 
@@ -529,10 +698,13 @@ def parse_product_page(markup, url, known):
     return decks, parse_lairs(body, paragraphs, title, url, known["sl"])
 
 
-def sync(snapshot, fetch=download):
+def sync(snapshot, fetch=download, inspect=None):
+    if fetch is download and inspect is None:
+        inspect = inspect_artwork
     bundled = json.loads((ROOT / "feed5.json").read_text())
     incremental = {kind: {row["id"]: row for row in snapshot.get(kind, [])} for kind in ("precons", "sl")}
     known = {kind: bundled[kind] + list(incremental[kind].values()) for kind in incremental}
+    expansions = {r["id"]:r for r in snapshot.get("expansions", [])}
     urls = {}
     # The existing umbrella's older provenance points to the storefront,
     # not an article. Keep its exact publisher schedule in the existing scan.
@@ -570,6 +742,8 @@ def sync(snapshot, fetch=download):
     try:
         shop = fetch(SHOP)
         sets = upcoming_sets(shop)
+        if not sets:
+            print("::warning::Publisher Coming Soon navigation unavailable; retaining known expansion records")
         # Previously verified product pages remain eligible once a set leaves
         # Coming Soon. Don't lose release corrections or list identities.
         for row in known["precons"]:
@@ -578,7 +752,12 @@ def sync(snapshot, fetch=download):
                 label = re.sub(r" Commander$", "", row.get("set", {}).get("name", ""), flags=re.I)
                 if label:
                     sets.setdefault(url,label)
-        if not sets or not re.search(r"data-product-gallery-item-v", shop):
+        for old in expansions.values():
+            if old.get("released") and old["released"] >= (dt.date.today()-dt.timedelta(days=30)).isoformat():
+                url = product_url(old.get("source") or "")
+                if url:
+                    sets.setdefault(url,old["title"])
+        if not sets:
             print("Official shop discovery unavailable; retaining verified products")
         else:
             parsed = shop_products(shop, sets)
@@ -586,6 +765,11 @@ def sync(snapshot, fetch=download):
                 date_pages = list(executor.map(fetch_page, sets))
             for (url, label), page in zip(sets.items(), date_pages):
                 day = catalog_set_date(page)
+                # Independent expansion records do not require Commander products or previews.
+                if page:
+                    expansion = expansion_record(url,label,day,page,known["precons"],list(expansions.values()),inspect)
+                    expansions[expansion["id"]] = expansion
+                    verified = True
                 expected = len(parsed[url]["standard"])
                 if not day:
                     print(f"Product coverage unavailable: {label}: exact release date not verified")
@@ -615,9 +799,29 @@ def sync(snapshot, fetch=download):
                 verified = verified or bool(rows)
     except (OSError, ValueError) as error:
         print(f"Official shop scan unavailable: {error}; retaining verified products")
+    if inspect:
+        # Frame only recent/upcoming named products. Existing exact frame is immutable.
+        candidates = []
+        for row in incremental["precons"].values():
+            art = marketing_url(row.get("artwork"))
+            frame = row.get("artworkFrame") or {}
+            if row.get("deck") and art and row.get("released","") >= (dt.date.today()-dt.timedelta(days=30)).isoformat() and frame.get("source") != art:
+                candidates.append((row, art))
+        def measure(pair):
+            row, art = pair
+            try:
+                result = box_frame(art, inspect(art))
+                if result:
+                    row["artworkFrame"] = result
+                else:
+                    print(f"::warning::No safe normalized box bounds for {row['id']}")
+            except (OSError,ValueError) as error:
+                print(f"::warning::Box inspection unavailable for {row['id']}: {error}")
+        with ThreadPoolExecutor(max_workers=4) as executor:
+            list(executor.map(measure,candidates[:60]))
     if not verified:
         raise ValueError("No official product updates could be verified; previous snapshot kept.")
-    return {"schema": 1, **{kind: sorted(rows.values(), key=lambda row: row["id"])
+    return {"schema": 1, "expansions": sorted(expansions.values(), key=lambda row: row["id"]), **{kind: sorted(rows.values(), key=lambda row: row["id"])
                            for kind, rows in incremental.items()}}
 
 
@@ -627,13 +831,13 @@ def main():
     args = parser.parse_args()
     previous = json.loads(args.output.read_text()) if args.output.exists() else {}
     current = sync(previous)
-    if not current["precons"] and not current["sl"]:
+    if not current["precons"] and not current["sl"] and not current["expansions"]:
         raise SystemExit("No validated official products were available.")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     staged = args.output.with_suffix(".tmp")
     staged.write_text(json.dumps(current, ensure_ascii=False, separators=(",", ":")) + "\n")
     staged.replace(args.output)
-    print(f"Verified {len(current['precons'])} precons and {len(current['sl'])} Secret Lair drops")
+    print(f"Verified {len(current['expansions'])} expansions, {len(current['precons'])} precons and {len(current['sl'])} Secret Lair drops")
 
 
 if __name__ == "__main__":
