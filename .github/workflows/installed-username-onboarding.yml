@@ -59,4 +59,10 @@ jobs:
           set -euo pipefail
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/username-browser/node_modules/playwright"
           export EVERCRAFT_QA_CHROMIUM="$(command -v google-chrome)"
-          node tests/recovery-service-worker.browser.cjs
+          # A fresh network namespace cannot reach production, even from the
+          # service worker (Playwright request routing alone cannot enforce it).
+          sudo unshare --net -- bash -ceu '
+            ip link set lo up
+            test "$(ls /sys/class/net)" = lo
+            exec runuser -u "$1" -- env EVERCRAFT_PLAYWRIGHT="$2" EVERCRAFT_QA_CHROMIUM="$3" "$4" tests/recovery-service-worker.browser.cjs
+          ' -- "$(id -un)" "$EVERCRAFT_PLAYWRIGHT" "$EVERCRAFT_QA_CHROMIUM" "$(command -v node)"
