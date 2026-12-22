@@ -141,9 +141,10 @@ test('missing remote row is partial, never an inferred deletion; foreground bind
   f.remote.delete(A);
   assert.equal((await f.lifecycle.wake()).state,'partial');
   assert.equal((await f.lifecycle.getCached(D)).content.name,'A cloud');
+  assert.deepEqual(await f.lifecycle.wakeAll(),[{id:'decks',mode:'account',state:'partial'}]);
   const win=new EventTarget(),doc=new EventTarget();doc.hidden=true;
   let wakes=0,disposed=false;
-  const cleanup=bindAccountSyncLifecycle({window:win,document:doc,lifecycle:{wake(){wakes++;},dispose(){disposed=true;}}});
+  const cleanup=bindAccountSyncLifecycle({window:win,document:doc,lifecycle:{wakeAll(){wakes++;},dispose(){disposed=true;}}});
   assert.equal(wakes,1);
   win.dispatchEvent(new Event('online'));win.dispatchEvent(new Event('evercraft:account-changed'));
   doc.dispatchEvent(new Event('visibilitychange'));assert.equal(wakes,3);

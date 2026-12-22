@@ -3002,7 +3002,7 @@ function ai(){return'<button class="ib" data-a="drawer" aria-label="Open menu" a
   if(input.matches('[data-commander-policy-notices-setting]')){
     const previous=h.feed.commanderPolicyNoticesEnabled;
     h.feed.commanderPolicyNoticesEnabled=input.checked;
-    if(!P()){
+    if(!persistDeviceLocalState()){
       h.feed.commanderPolicyNoticesEnabled=previous;input.checked=previous===true;
       A({title:"Couldn’t save your notification setting",tone:"error"},false);return;
     }
@@ -3011,7 +3011,7 @@ function ai(){return'<button class="ib" data-a="drawer" aria-label="Open menu" a
   if(input.matches('[data-release-reminders-setting]')){
     const previous=h.feed.releaseRemindersPaused;
     h.feed.releaseRemindersPaused=!input.checked;
-    if(!P()){
+    if(!persistDeviceLocalState()){
       h.feed.releaseRemindersPaused=previous;
       input.checked=previous!==true;
       A({title:"Couldn’t save your notification setting",tone:"error"},false);
@@ -3038,7 +3038,7 @@ function setMagicReleaseReminder(id,enabled,isLair){
   }
   const previous=h.feed.alerts[id];
   h.feed.alerts[id]=enabled;
-  if(!P()){
+  if(!persistDeviceLocalState()){
     h.feed.alerts[id]=previous;
     A({title:"Couldn’t save this reminder",tone:"error"},false);
     return false;
@@ -3080,7 +3080,7 @@ function localCommanderPolicyNotices(){
   }
   if(changed){
     h.feed.inboxCommanderPolicy=saved;
-    if(!P()){h.feed.inboxCommanderPolicy=previous;return Object.values(previous)}
+    if(!persistDeviceLocalState()){h.feed.inboxCommanderPolicy=previous;return Object.values(previous)}
   }
   return Object.values(saved);
 }
@@ -3126,7 +3126,7 @@ function inboxItems(){
   }
   if(changed){
     h.feed.inboxReleases=saved;
-    if(!P())h.feed.inboxReleases=saved=previous;
+    if(!persistDeviceLocalState())h.feed.inboxReleases=saved=previous;
   }
   entries.push(...Object.values(saved).map(item=>{
     const day=legacyDates.get(item.id);
@@ -3351,7 +3351,7 @@ function markInboxRead(ids){
   if(!unread.length)return true;
   h.feed.inboxRead={...previous};
   for(const id of unread)h.feed.inboxRead[id]=true;
-  if(!P()){
+  if(!persistDeviceLocalState()){
     h.feed.inboxRead=previous;
     return false;
   }
@@ -5852,7 +5852,7 @@ I.cxclear=directoryClearSearch;
 I.cxclearfilters=function(){
   setDiscoveryFilterPrefs({});
   if(M.id==="commanders")for(const key of Object.keys(commanderFilters))commanderBrowse[key]="";
-  P();
+  persistDeviceLocalState();
   directorySyncFilterButton();
   Et.refresh?.(0);
 };
@@ -6045,7 +6045,7 @@ I.cxfilter=function(){
     setDiscoveryFilterPrefs(cleanDirectoryFilters(values));
     if(commander)for(const [key,options] of Object.entries(commanderFilters))commanderBrowse[key]=options.slice(1).includes(values[key])?values[key]:"";
     h.prefs.cxCurrency=values.currency==="EUR"?"EUR":"USD";
-    P();
+    persistDeviceLocalState();
     K();
     directorySyncFilterButton();
     Et.refresh?.(0);
@@ -7011,14 +7011,22 @@ function savePriceCheck(card,printing,finish){
   var previous=h.priceChecks||[];
   h.priceChecks=[row,...previous.filter(item=>item.id!==row.id||item.finish!==row.finish)].slice(0,12);
   qt(card);
-  if(!P()){h.priceChecks=previous;return false}
+  if(!persistDeviceLocalState()){h.priceChecks=previous;return false}
   var history=document.getElementById("price-history");
   if(history)history.innerHTML=priceHistoryMarkup();
   return true;
 }
 I["reopen-price-check"]=function(data){
   var row=h.priceChecks?.[Number(data.index)];
-  if(row&&M.base==="scan")ut(row.slug,{priceCheck:row});
+  if(!row||M.base!=="scan")return;
+  const mounted=accountShellDocument;
+  if(!mounted||$(row.slug)){ut(row.slug,{priceCheck:row});return;}
+  if(!mounted.guard()||!exactArtworkPrinting(row.id))return;
+  Ee("https://api.scryfall.com/cards/"+row.id).then(raw=>{
+    if(!mounted.guard()||M.base!=="scan"||raw?.id!==row.id)return;
+    const card=Wt(raw);te[card.s]=card;ut(card.s,{directoryCard:card,priceCheck:row});
+  }).catch(()=>{if(mounted.guard())A("Saved printing is unavailable. Try again when connected.",false)});
+
 };
 function Or(){return q.p?Wr(q.p,q.fin):null}function detailPrintingArtwork(printing){
   const images=Ke(printing);
@@ -8309,6 +8317,7 @@ function settingsDetail(id){
   if(id==="experience")return settingsGroup("Appearance &amp; accessibility",'<p class="settings-note">EverCraft uses its dark appearance and respects your device’s reduced-motion setting.</p>')+
     settingsGroup("Storage &amp; offline",'<p class="settings-note">This installation keeps a copy of some app files and artwork for faster loading. Features that need current card data or your account may require a connection.</p>'+
       (typeof globalThis.caches?.delete==="function"?row("Clear cached artwork","Images will reload when you’re online. Saved decks, sign-in, and messages are not removed.","settings-clear-art",true,"recovery"):""));
+  if(id==="recovery"&&accountShellDocument)return settingsGroup("Account recovery",'<p class="settings-note">Your confirmed account decks have cloud recovery history. View deleted decks and earlier versions in your account library.</p>'+row("Account library","Restore an earlier copy or view deleted decks","#/decks",false,"recovery")+row("Device deck transfer","Review and copy saved device decks to this account","#/settings/account",false,"account"));
   if(id==="recovery")return settingsGroup("Device data",'<p class="settings-note">Saved decks, deck notes, and device preferences live in this browser or Home Screen installation. Signing in does not automatically sync them between devices.</p>'+
     row("Download saved data","Save a private JSON copy of your decks and other device data.","download-browser-backup",true,"recovery")+
     '<p class="settings-note">Keep the file somewhere safe. Do not delete browser data expecting the app to restore it automatically.</p>');
@@ -15124,7 +15133,7 @@ function filterDirectoryFitOptions(){
 }
 document.addEventListener("input",event=>{if(event.target.id==="fit-deck-search")filterDirectoryFitOptions()});
 function updateDirectoryFitOptions(){
-  P();
+  persistDeviceLocalState();
   const options=document.getElementById("fit-deck-options"),key=document.activeElement?.dataset.d;
   if(options){
     options.innerHTML=directoryFitOptions();
@@ -15695,7 +15704,7 @@ I["commander-discovery-feedback"]=function(){
   const wasHidden=keys.some(x=>current.includes(x));
   const others=current.filter(x=>!keys.includes(x));
   h.prefs.commanderDismissals=(wasHidden?others:[...keys,...others]).slice(0,128);
-  if(!P()){
+  if(!persistDeviceLocalState()){
     if(previous===undefined)delete h.prefs.commanderDismissals;else h.prefs.commanderDismissals=previous;
     A("Preference couldn’t be saved. Try again.",!1);return;
   }
@@ -15859,14 +15868,14 @@ function bindCommanderBrowse(input,results){
     const color=event.target.closest("[data-commander-color]");
     if(color&&Object.hasOwn(directoryLabels,color.dataset.commanderColor)){
       commanderBrowse.tab="all";commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";commanderBrowse.scroll=0;screen.scrollTop=0;
-      setDiscoveryFilterPrefs({colors:color.dataset.commanderColor});P();directorySyncFilterButton();update();return;
+      setDiscoveryFilterPrefs({colors:color.dataset.commanderColor});persistDeviceLocalState();directorySyncFilterButton();update();return;
     }
     if(strategy){const role=strategy.dataset.commanderStrategy;if(!commanderFilters.role.includes(role))return;
       commanderBrowse.tab="all";commanderBrowse.role=role;commanderBrowse.scroll=0;screen.scrollTop=0;directorySyncFilterButton();update();return}
     if(tab){const key=tab.dataset.commanderTab;if(!Object.hasOwn(tabs,key))return;
-      commanderBrowse.tab=key;commanderBrowse.scroll=0;screen.scrollTop=0;if(key==="discover"){commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";input.value="";commanderBrowse.query="";setDiscoveryFilterPrefs({});P();}
+      commanderBrowse.tab=key;commanderBrowse.scroll=0;screen.scrollTop=0;if(key==="discover"){commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";input.value="";commanderBrowse.query="";setDiscoveryFilterPrefs({});persistDeviceLocalState();}
       directorySyncFilterButton();update();results.querySelector('[data-commander-tab="'+key+'"]')?.focus({preventScroll:true})}
-    if(layout){const mode=layout.dataset.commanderLayout;h.prefs.commanderBrowseLayout=mode;P();if(lastPool)render(lastPool,lastMissing);else update();results.querySelector('[data-commander-layout="'+mode+'"]')?.focus({preventScroll:true})}
+    if(layout){const mode=layout.dataset.commanderLayout;h.prefs.commanderBrowseLayout=mode;persistDeviceLocalState();if(lastPool)render(lastPool,lastMissing);else update();results.querySelector('[data-commander-layout="'+mode+'"]')?.focus({preventScroll:true})}
   });
   directorySyncFilterButton();
   const saved=commanderBrowse.pageState;
@@ -16265,7 +16274,7 @@ function commanderEditorialSpotlight(row,personal){
 I.cxallcatalog=function(){
   const input=document.getElementById("cq");
   if(M.base!=="cards"||M.id==="commanders"||!input)return;
-  h.prefs.cxFits=false;setDiscoveryFilterPrefs({});P();directorySyncFilterButton();
+  h.prefs.cxFits=false;setDiscoveryFilterPrefs({});persistDeviceLocalState();directorySyncFilterButton();
   Et.discoverySelection={label:"All cards",query:"game:paper"};
   input.value=Et.discoverySelection.label;input.dispatchEvent(new Event("input",{bubbles:true}));
 };
@@ -16390,7 +16399,7 @@ I.cxsearchfocus=function(){document.getElementById("cq")?.focus()};
 I.cxlayout=function({v}){
   if(!["list","grid"].includes(v))return;
   h.prefs.cxLayout=v;
-  P();
+  persistDeviceLocalState();
   ts();
 };
 function printingApi(set,number,language){
@@ -16926,7 +16935,7 @@ function printingFitButton(){
 I["printing-fits"]=function(){
   h.prefs.printingsFits=!h.prefs.printingsFits;
   Et.lim=12;Et.printingsAll=false;magicFeedWindow={key:"",size:18};
-  P();
+  persistDeviceLocalState();
   if(M.base==="new"){
     refreshMagicFeed();
     Bt.querySelector('[data-a="printing-fits"]')?.focus({preventScroll:true});
@@ -16948,7 +16957,7 @@ function magicPrintings(rows,showEmpty=false,hasMore=false){
 I["magic-printing-layout"]=function({v}){
   if(M.base!=="new"||!["list","grid"].includes(v))return;
   h.prefs.cxLayout=v;
-  P();
+  persistDeviceLocalState();
   const screen=Bt.querySelector(".magic-screen");
   const old=screen?.querySelector(".magic-printings");
   const position=old?.getBoundingClientRect().top;
@@ -17515,7 +17524,7 @@ function magicPreviewGroups(cards,all=false){
 I["magic-preview-layout"]=function({v}){
   if(M.base!=="new"||!["list","grid"].includes(v))return;
   h.prefs.magicPreviewLayout=v;
-  P();
+  persistDeviceLocalState();
   const screen=Bt.querySelector(".magic-screen");
   const old=screen?.querySelector(".magic-preview-heading");
   const position=old?.getBoundingClientRect().top;
@@ -17712,12 +17721,12 @@ I.cxv=function(e,button){
   warmDirectoryThumbnails(e.v,true);
   h.prefs.cxView=e.v;
   Et.lim=12;
-  P();
+  persistDeviceLocalState();
   ts();
   // Opening a new destination from a long discovery feed is a fresh browse,
   // not a continuation of its previous scroll offset. Result tabs stay put.
   if(screen){screen.scrollTop=0;Et.scroll=0;document.getElementById("directory-tab-"+e.v)?.focus({preventScroll:true});}
-},I.cxfits=function(){h.prefs.cxFits=!h.prefs.cxFits;if(h.prefs.cxFits&&!Object.hasOwn(La,h.prefs.cxView))h.prefs.cxView="released";Et.lim=12;P();ts()};var R={cards:[],q:"",ans:null,mode:"ask",open:{},busy:0},Q=null,Tt={},ho={};"a an the of to in on at is are be it its this that and or if i my me you your do does can could would will what when how who which with as by for from than then there their they them was were has have had any all not no into onto up out about after before while so just get gets got".split(" ").forEach(function(e){ho[e]=1});function iu(e){return e.length>4&&/ies$/.test(e)?e.slice(0,-3)+"y":e.length>4&&/ing$/.test(e)?e.slice(0,-3):e.length>3&&/ed$/.test(e)||e.length>3&&/es$/.test(e)&&!/ses$/.test(e)?e.slice(0,-2):e.length>3&&/s$/.test(e)&&!/ss$/.test(e)?e.slice(0,-1):e}function ns(e){return String(e).toLowerCase().replace(/[’']/g,"").replace(/\+1\/\+1/g," plusonecounter ").replace(/[^a-z0-9]+/g," ").split(" ").filter(function(t){return t&&!ho[t]}).map(iu)}
+},I.cxfits=function(){h.prefs.cxFits=!h.prefs.cxFits;if(h.prefs.cxFits&&!Object.hasOwn(La,h.prefs.cxView))h.prefs.cxView="released";Et.lim=12;persistDeviceLocalState();ts()};var R={cards:[],q:"",ans:null,mode:"ask",open:{},busy:0},Q=null,Tt={},ho={};"a an the of to in on at is are be it its this that and or if i my me you your do does can could would will what when how who which with as by for from than then there their they them was were has have had any all not no into onto up out about after before while so just get gets got".split(" ").forEach(function(e){ho[e]=1});function iu(e){return e.length>4&&/ies$/.test(e)?e.slice(0,-3)+"y":e.length>4&&/ing$/.test(e)?e.slice(0,-3):e.length>3&&/ed$/.test(e)||e.length>3&&/es$/.test(e)&&!/ses$/.test(e)?e.slice(0,-2):e.length>3&&/s$/.test(e)&&!/ss$/.test(e)?e.slice(0,-1):e}function ns(e){return String(e).toLowerCase().replace(/[’']/g,"").replace(/\+1\/\+1/g," plusonecounter ").replace(/[^a-z0-9]+/g," ").split(" ").filter(function(t){return t&&!ho[t]}).map(iu)}
 const loadRulesSnapshot=(()=>{
   const rulesSnapshotRoot="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/rules-data/";
   const verifiedRulesCache="ec5-verified-rules-v2";
@@ -22817,6 +22826,21 @@ if(v==="acc"){var Vu=t.parentNode,$u=Vu.classList.toggle("open");t.setAttribute(
 // unsupported deck routes remain inaccessible in the isolated candidate.
 // Do not enable the ordinary bootstrap until its durable writers and
 // account settings have integrated acceptance.
+function persistDeviceLocalState(){
+  const mounted=accountShellDocument;
+  if(!mounted)return P();
+  if(mounted.state!=="ready"||!mounted.guard()||!mounted.device)return false;
+  try{
+    mounted.device=mounted.actions.saveDeviceState({prefs:h.prefs,feed:h.feed,priceChecks:h.priceChecks});
+    return true;
+  }catch{return false;}
+}
+function applyMountedDeviceState(mounted){
+  if(!mounted.device)return;
+  h.prefs={...h.prefs,...mounted.device.prefs,...mounted.preferences};
+  h.feed={alerts:{},...mounted.device.feed,tests:{}};
+  h.priceChecks=mounted.device.priceChecks.slice();
+}
 function emptyMountedAccountLibrary(){
   return {decks:{},pins:[],cardDB:{},prefs:{target:4,noInfinite:true,budget:null},profile:{},feed:{alerts:{},tests:{}},shares:{},social:{}};
 }
@@ -22867,7 +22891,7 @@ function mountedSettingsAllows(node){
 }
 function mountedAccountSettingsRoute(hash=location.hash){
   if(hash==='#/settings')return 'home';
-  const match=/^#\/settings\/(account|deck|notifications)$/.exec(hash);
+  const match=/^#\/settings\/(account|deck|notifications|privacy|experience|recovery|resources|about)$/.exec(hash);
   return match?.[1]||null;
 }
 function clearMountedAccountState(){
@@ -22876,6 +22900,11 @@ function clearMountedAccountState(){
   window.removeEventListener("beforeunload",guardProfileEditorUnload);
   for(const key of ["avatar","banner"]){activeGiphyMedia[key].clear();pendingProfileGiphy[key].clear();delete giphyPosters[key];delete pendingGiphyPosters[key];}
   profileImageWarmups.clear();
+  if(j)Ba(false);
+  q={};R.cards=[];R.q="";R.open={};clearRulesAnswer();forgeExplicitCards.clear();
+  Et.q="";Et.scroll=0;Et.discoverySelection=null;Et.releaseViewer=null;
+  commanderBrowse.tab="discover";commanderBrowse.query="";commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";commanderBrowse.pageState=null;commanderBrowse.exact.clear();
+  magicSearch="";magicSearchTab=null;magicFeedWindow={key:"",size:18};
   cancelImportWork();resetImportReview("");
   S={id:null};pendingPlaytestTrial=null; // discard all previous subject game/draft state
   ot.running=false;ot.deckId=null;ot.entryDeck=null;analysisReveal=null;analysisCompletion=null;
@@ -22912,7 +22941,25 @@ function mountedAccountPrimaryRoute(hash=location.hash){
   if(hash==="#/profile")return {base:"profile",id:null};
   const pf=/^#\/profile\/edit(?:\?from=settings-(account|privacy))?$/.exec(hash);
   if(pf)return {base:"profileedit",id:null,q:pf[1]?{from:"settings-"+pf[1]}:{}};
-  const match=/^#\/(home|decks|tools|cards|new)(?:\/(commanders))?$/.exec(hash);
+  if(hash==="#/tools/scan")return {base:"scan",id:null};
+  const ask=/^#\/tools\/ask(?:\?card=([a-z0-9-]{1,160}))?$/.exec(hash);
+  if(ask)return {base:"ask",id:null,q:ask[1]?{card:ask[1]}:{}};
+  const guide=/^#\/guide\/(score|brackets)$/.exec(hash);
+  if(guide)return {base:"guide",id:guide[1]};
+  if(hash==="#/help")return {base:"help",id:null};
+  if(hash==="#/cards/commanders?view=for-you")return {base:"cards",id:"commanders",q:{view:"for-you"}};
+  const releases=/^#\/new(?:\/(previews|precons|sl|releases|printings|lair))?(?:\?([^#]{1,350}))?$/.exec(hash);
+  if(releases){
+    const q={};
+    if(releases[2]){
+      for(const [key,value] of new URLSearchParams(releases[2])){
+        if(!["all","set","day","release"].includes(key)||Object.hasOwn(q,key)||!value||!/^[a-zA-Z0-9:_.-]{1,180}$/.test(value))return null;
+        q[key]=value;
+      }
+    }
+    return {base:"new",id:releases[1]||null,q};
+  }
+  const match=/^#\/(home|decks|tools|cards)(?:\/(commanders))?$/.exec(hash);
   if(!match||match[2]&&match[1]!=="cards")return null;
   return {base:match[1],id:match[2]||null};
 }
@@ -23180,6 +23227,24 @@ function handleAccountOperation(mounted,button){
   }
   if(action==="commit")void commitAccountOperation(mounted,op);
 }
+function mountedBrowseAllows(mounted,node){
+  const route=mounted.primary,href=node.getAttribute?.("href");
+  if(!["home","cards","new","ask","scan","guide","help"].includes(route))return false;
+  if(href&&node.closest?.("#app main,.cdsheet")&&/^(?:https:\/\/|\.\/privacy\.html|privacy\.html)/.test(href)&&node.matches("a"))return true;
+  if(node.closest?.("#app main")){
+    if(["cards","new","home"].includes(route)&&node.matches?.("button[data-cxpick],button[data-a='commander-discover-detail'],button[data-a='directory-detail-enlarge']"))return true;
+    if(route==="cards"&&node.closest(".directory-page")&&node.matches?.("#cq,label,summary,button[data-a='cxfilter'],button[data-a='cxv'],button[data-a='cxfits'],button[data-a='cxfitmanage'],button[data-a='cxlayout'],button[data-a='cxallcatalog'],button[data-a='cxstrategy'],button[data-a='cxallprint'],button[data-a='cxsearchfocus'],button[data-a='cxretry'],button[data-a='cxclear'],button[data-a='cxclearfilters'],button[data-a='cxshowall'],button[data-commander-tab],button[data-commander-layout],button[data-commander-strategy],button[data-commander-color],button.browse-continue[data-a='cxmore'],button.browse-continue[data-a='cxsearchmore'],button.browse-continue[data-a='commander-read-more'],button.browse-continue[data-a='magic-feed-page']"))return true;
+    if(route==="new"&&node.closest(".magic-screen")&&node.matches?.("#cq,label,summary,button[data-a='magic-clear-search'],button[data-a='magic-printing-layout'],button[data-a='magic-preview-layout'],button[data-a='magic-reminder-remove'],button[data-a='printing-fits'],button.browse-continue[data-a='cxmore'],button.browse-continue[data-a='cxsearchmore'],button.browse-continue[data-a='commander-read-more'],button.browse-continue[data-a='magic-feed-page'],input[data-alert],input[data-release-reminders-setting],button[data-a='phone-notification-test']"))return true;
+    if(route==="ask"&&node.closest(".forge-interactions")&&node.matches?.("#rqq,#rup,label,summary,button[data-a='rask'],button[data-a='rdel'],button[data-a='rrul'],button[data-a='scan'][data-m='attach']"))return true;
+    if(route==="scan"&&node.closest(".tool-workspace-scan")&&node.matches?.("#rq,#rup,label,button[data-a='scan'][data-m='detail'],button[data-a='rpick'],button[data-a='reopen-price-check']"))return true;
+    if(["guide","help"].includes(route)&&node.matches?.("summary"))return true;
+  }
+  if(route==="cards"&&node.closest?.(".directory-filter-sheet")&&node.matches?.("form.directory-filter-form,input,select,label,summary,button[data-directory-filter-clear],button[data-directory-reset],button[type=submit],button[data-a='closesheet']"))return true;
+  if(route==="cards"&&node.closest?.(".fit-deck-sheet")&&node.matches?.("button[data-a='cxfitdeck'],button[data-a='cxfitall'],button[data-a='closesheet'],#fit-deck-search,label"))return true;
+  if(["home","cards","new","scan"].includes(route)&&node.closest?.(".cdsheet")&&node.matches?.("button[data-cdp],button[data-cdf],summary,button[data-a='closesheet'],button[data-a='askcard'],button[data-a='directory-detail-enlarge'],button[data-a='commander-discovery-feedback'],button[data-a='card-release-toggle'],button[data-a='confirm-camera-printing'],button[data-a='save-price-check']"))return true;
+  if(["ask","scan"].includes(route)&&j?.el?.contains(node)&&["attach","detail"].includes(j.mode)&&node.matches?.("button[data-a='scanclose'],button[data-a='scan-torch'],button[data-a='scan-retry'],button[data-a='scanresume'],button[data-a='scanpick'],button[data-a='scan-name-search'],button[data-a='scan-price-printings'],button[data-a='scan-price-more'],button[data-a='scan-price-back'],button[data-a='scan-price-edition'],button[data-a='scan-price-save'],input[type=file],label"))return true;
+  return false;
+}
 function mountedCollectionsSurface(){
   const mounted=accountShellDocument,surface=mounted?.collectionSurface;
   return mounted?.state==="ready"&&mounted.guard()&&surface?.available()===true?surface:null;
@@ -23226,16 +23291,25 @@ function accountEditorControls(node){
   }
   if(mounted.settings==="deck")return !!node.closest?.("[data-account-preference-panel]")||node.matches?.("a[href='#/settings/account']")===true;
   if(mounted.settings==="account")return node.matches?.("a[href='#/profile/edit?from=settings-account']")===true||!!node.closest?.("[data-account-deck-copy]")||!!node.closest?.("[data-account-profile-summary]")&&node.matches?.("[data-account-profile-input],[data-account-profile-action],label")===true||node.matches?.("a[href='#/decks'],a[href='#/settings/deck'],[data-a='signout']")===true||!!settingsDeletionSheet?.sheet?.contains(node)&&node.matches?.("[data-a='closesheet']")===true;
-  if(mounted.settings==='home')return !!mountedAccountSettingsRoute(node.getAttribute?.('href'))||node.matches?.("a[href='#/home'],a[href='#/decks']")===true;
-  if(mounted.settings==='notifications')return node.matches?.("a[href='#/settings']")===true;
+  if(mounted.settings==='home')return !!mountedAccountSettingsRoute(node.getAttribute?.('href'))||!!mountedAccountPrimaryRoute(node.getAttribute?.('href'))||node.matches?.("a[href='privacy.html'],a[href='https://evercraft.evercraft-app.workers.dev/terms']")===true;
+  if(['privacy','experience','recovery','resources','about'].includes(mounted.settings)){
+    const href=node.getAttribute?.('href');if(href&&(mountedAccountPrimaryRoute(href)||mountedAccountSettingsRoute(href)||href==="privacy.html"||href==="https://evercraft.evercraft-app.workers.dev/terms"))return true;
+    if(mounted.settings==="privacy"&&node.closest(".settings-subpage")&&node.matches("summary"))return true;
+    if(mounted.settings==="experience"&&node.matches("[data-a='settings-clear-art']")||mounted.settings==="experience"&&node.closest(".settings-cache-sheet")&&node.matches("[data-a='closesheet'],[data-clear-artwork]"))return true;
+    if(mounted.settings==="about"&&node.closest(".settings-about")&&node.matches("[data-a='copy-diagnostics'],#settings-diagnostics"))return true;
+    return false;
+  }
+  if(mounted.settings==='notifications')return node.matches?.("a[href='#/settings'],[data-release-reminders-setting],[data-commander-policy-notices-setting],[data-a='open-inbox']")===true||!!node.closest?.(".notification-sheet")&&node.matches?.("button[data-a='closesheet'],button[data-a='read-all-inbox'],[data-a='read-inbox'],button[data-inbox-filter],button.notify-hide")===true;
   if(!editor){
     const href=node.getAttribute?.("href");
+    if(mountedBrowseAllows(mounted,node))return true;
+    if(node.matches?.("#app [data-a='open-inbox'], #dock [data-a='open-inbox']")||node.closest?.(".notification-sheet")&&node.matches?.("button[data-a='closesheet'],button[data-a='read-all-inbox'],[data-a='read-inbox'],button[data-inbox-filter],button.notify-hide"))return true;
     // Preserve the real menu entry to independently authenticated Social;
     // all unrelated legacy mutations remain blocked.
     if(node.matches?.("#app [data-a='drawer'],.drawer [data-a='closedrawer']")&&
        (!node.matches?.("a")||mountedAccountPrimaryRoute(href)||mountedAccountSettingsRoute(href)))return true;
     if(node.matches?.(".drawer a[data-staging-social='friends'][href='#/account-friends']")&&mountedSocialSurface())return true;
-    if(href&&mountedAccountPrimaryRoute(href)&&node.closest?.("#app,#dock,#explore-layer"))return true;
+    if(href&&(mountedAccountPrimaryRoute(href)||mountedAccountSettingsRoute(href))&&node.closest?.("#app,#dock,#explore-layer,.drawer"))return true;
     if(mounted.primary&&node.matches?.("#dock [data-a='explore'],#explore-layer .explore-exit"))return true;
     if(mounted.primary==="profileedit"&&mounted.profileReady){
       if(node.closest?.("main.profile-editor")&&node.matches?.("#pfname,#pfbio,#avup,#bannerup,#pf-crop-zoom,.profile-banner.positioning,[data-a='pfmedia'],[data-a='pfcropreset'],[data-a='pfcropdone'],[data-evercraft-profile-username] input,[data-evercraft-profile-account] input[role=switch],label"))return true;
@@ -23512,7 +23586,7 @@ async function undoMountedAccountDeck(){
     restrictMountedAccountControls();Tn();return false;
   }
 }
-function renderMountedAccountLibrary(keep=false){
+function renderMountedAccountLibrary(keep=false,background=false){
   const mounted=accountShellDocument;
   if(!mounted)return;
   if(mounted.state!=="retired"&&!mounted.guard())return;
@@ -23539,7 +23613,7 @@ function renderMountedAccountLibrary(keep=false){
   if(mounted.state==="ready"&&settingsRoute){
     mounted.primary=null;
     // Preserve the review/confirmation DOM across asynchronous cloud refresh.
-    const selector=settingsRoute==='account'||settingsRoute==='notifications'?'#installed-account-settings[data-settings-mode="'+settingsRoute+'"]':settingsRoute==='deck'?'[data-account-preference-panel]':'.settings-hub:not(.settings-subpage)';
+    const selector=settingsRoute==='account'||settingsRoute==='notifications'?'#installed-account-settings[data-settings-mode="'+settingsRoute+'"]':settingsRoute==='deck'?'[data-account-preference-panel]':settingsRoute==='home'?'.settings-hub:not(.settings-subpage)':'.settings-hub.settings-subpage';
     if(mounted.settings!==settingsRoute||!Bt.querySelector(selector)){
       mounted.settings=settingsRoute;M.base="settings";M.id=settingsRoute==='home'?null:settingsRoute;M.q={};hideMountedAccountDock();
       renderClassicScreen(false);
@@ -23565,6 +23639,8 @@ function renderMountedAccountLibrary(keep=false){
   const primary=mountedAccountPrimaryRoute();
   if(mounted.state==="ready"&&primary&&primary.base!=="decks"){
     const editingProfile=primary.base==="profileedit";
+    if(background&&["cards","new","ask","scan"].includes(primary.base)&&mounted.primaryHash===location.hash&&Bt.querySelector("main")){restrictMountedAccountControls();return;}
+    mounted.primaryHash=location.hash;
     if(editingProfile&&!mounted.profileReady){mountedAccountPath("#/profile");renderMountedAccountLibrary();mountedAccountStatus(Bt.querySelector("main"),"Checking your account profile. Try Edit Profile again once loaded.");return;}
     if(editingProfile&&mounted.primary==="profileedit"&&dn?.preview.isConnected){restrictMountedAccountControls();return;}
     if(primary.base==="collections"&&mounted.primary==="collections"&&Bt.querySelector("#collections-preview")&&collectionRouteController&&!collectionRouteController.signal.aborted){restrictMountedAccountControls();return;}
@@ -23663,6 +23739,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
       }
       const target=event.target?.closest?.("button,input,select,textarea,a,[role=button],[contenteditable][role=textbox]")||
         (mounted.primary==="profileedit"?event.target?.closest?.("label,.profile-banner.positioning,form.profile-giphy-search"):null)||
+        (["cards","new","ask","scan","guide","help"].includes(mounted.primary)||mounted.settings?event.target?.closest?.("summary,label,form.directory-filter-form"):null)||
         (mounted.editor||mounted.operation?.kind==="import"?event.target?.closest?.("summary,label"):null)||
         (mounted.settings==="deck"?event.target?.closest?.("[data-account-preference-panel] label"):mounted.settings==="account"?event.target?.closest?.("[data-account-profile-summary] label"):null);
       // Let native focus navigation move without letting unrelated keyboard
@@ -23679,7 +23756,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
       if(event.type==="keydown"&&event.key==="Enter"&&target?.matches?.("[data-account-deck-name]")&&accountEditorControls(target)){
         event.preventDefault();event.stopImmediatePropagation();void commitAccountOperation(mounted,mounted.operation);return;
       }
-      if(target&&accountEditorControls(target)&&(event.type!=="submit"||target.matches("form.profile-giphy-search")&&mounted.primary==="profileedit")){
+      if(target&&accountEditorControls(target)&&(event.type!=="submit"||target.matches("form.profile-giphy-search")&&mounted.primary==="profileedit"||target.matches("form.directory-filter-form")&&mounted.primary==="cards")){
         if(event.type==="keydown"&&event.key==="Escape"&&mounted.primary==="profileedit"&&document.querySelector(".sheet")){event.preventDefault();event.stopImmediatePropagation();K();return;}
         if(event.type==="click"&&!mounted.editor){
           const stop=()=>{event.preventDefault();event.stopImmediatePropagation();};
@@ -23692,7 +23769,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
         }
         return;
       }
-      if(event.type==="keydown"&&event.key==="Escape"&&mounted.editor?.phase==="editing"&&document.querySelector(".sheet")){
+      if(event.type==="keydown"&&event.key==="Escape"&&(mounted.editor?.phase==="editing"||["cards","new","ask","scan","home"].includes(mounted.primary)||mounted.settings)&&document.querySelector(".sheet")){
         event.preventDefault();event.stopImmediatePropagation();K();return;
       }
       if(event.type==="click"||event.type==="submit"||event.type==="input"||event.type==="change"||event.type==="keydown"){
@@ -23770,6 +23847,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
         if(accountShellDocument)throw Error("Account document already mounted");
         accountShellDocument={state:"checking",states:[],guard,actions,editor:null,operation:null,message:"",savedMessage:"",collectionSurface:installedCollectionSurface,collectionOverlay:null};
         clearMountedAccountState();
+        try{accountShellDocument.device=actions.readDeviceState();applyMountedDeviceState(accountShellDocument);}catch{accountShellDocument.device=null;}
         for(const type of ["click","submit","input","change","keydown"])
           window.addEventListener(type,block,{capture:true,passive:false});
         observer=new MutationObserver(()=>{if(accountShellDocument?.state==="ready")restrictMountedAccountControls();});
@@ -23781,8 +23859,8 @@ window.EvercraftAccountSyncPorts=Object.freeze({
         if(mounted?.state==="retired"||!guard())return false;
         if(mounted.operation||mounted.editor&&mounted.editor.phase!=="reloading")return false;
         if(mounted.editor){mounted.editor=null;resetMountedAccountEditor();}
-        h=library;if(mounted.profile)h.profile={...mounted.profile};if(mounted.preferences){h.prefs={...mounted.preferences};Y.budget=h.prefs.budget;}mounted.states=states;mounted.state="ready";
-        renderMountedAccountLibrary();return true;
+        h=library;if(mounted.profile)h.profile={...mounted.profile};applyMountedDeviceState(mounted);if(mounted.preferences){h.prefs={...h.prefs,...mounted.preferences};Y.budget=h.prefs.budget;}mounted.states=states;mounted.state="ready";
+        renderMountedAccountLibrary(false,true);return true;
       },
       publishProfile(profile,media){
         const mounted=accountShellDocument;
@@ -23799,7 +23877,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
         if(!preferences||![1,2,3,4,5].includes(preferences.target)||typeof preferences.noInfinite!=="boolean"||![null,5,20,50].includes(preferences.budget))return;
         const changed=!mounted.preferences||mounted.preferences.target!==preferences.target||mounted.preferences.noInfinite!==preferences.noInfinite||mounted.preferences.budget!==preferences.budget;
         mounted.preferences={target:preferences.target,noInfinite:preferences.noInfinite,budget:preferences.budget};
-        h.prefs={...mounted.preferences};Y.budget=h.prefs.budget;if(changed)jn={};
+        h.prefs={...h.prefs,...mounted.preferences};Y.budget=h.prefs.budget;if(changed)jn={};
       },
       unavailable(){
         const mounted=accountShellDocument;
@@ -23820,7 +23898,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
         const op=accountShellDocument.operation;
         if(op?.conflict)accountShellDocument.actions.cancelConflict(op.conflict.handle);
         accountShellDocument.state="retired";accountShellDocument.settings=false;accountShellDocument.states=[];accountShellDocument.editor=null;accountShellDocument.undo=null;accountShellDocument.operation=null;
-        accountShellDocument.message="";accountShellDocument.savedMessage="";accountShellDocument.preferences=null;accountShellDocument.profile=null;accountShellDocument.profileIdentity=null;accountShellDocument.profileReady=false;
+        accountShellDocument.message="";accountShellDocument.savedMessage="";accountShellDocument.preferences=null;accountShellDocument.profile=null;accountShellDocument.profileIdentity=null;accountShellDocument.profileReady=false;accountShellDocument.device=null;
         clearMountedAccountState();renderMountedAccountLibrary();
       }
     });
