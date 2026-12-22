@@ -1,13 +1,15 @@
-name: Popup settings dual-engine target
+name: Popup WebKit isolated regression
 on:
   push:
     branches: [qa/decklist-card-flight-motion2]
 permissions:
   contents: read
 jobs:
-  settings:
+  webkit:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
+    env:
+      EVERCRAFT_QA_ENGINE: webkit
     steps:
       - uses: actions/checkout@v4
         with:
@@ -16,12 +18,31 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify Settings both engines on exact candidate
+      - name: Install and verify exact WebKit candidate
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "a481d8cc192ec43b65e04e66e3f93208c84837ad"
-          npm install --prefix "$RUNNER_TEMP/mobile" --no-audit --no-fund playwright@1.65.1
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/mobile/node_modules/playwright"
-          export EVERCRAFT_QA_CHROMIUM="$(command -v google-chrome)"
+          npm install --prefix "$RUNNER_TEMP/mobile" --no-audit --no-fund playwright@1.65.1 pngjs@7.0.0
+          echo "EVERCRAFT_PLAYWRIGHT=$RUNNER_TEMP/mobile/node_modules/playwright" >> "$GITHUB_ENV"
+          echo "EVERCRAFT_PNGJS=$RUNNER_TEMP/mobile/node_modules/pngjs" >> "$GITHUB_ENV"
+          echo "EVERCRAFT_QA_CHROMIUM=$(command -v google-chrome)" >> "$GITHUB_ENV"
           "$RUNNER_TEMP/mobile/node_modules/.bin/playwright" install --with-deps webkit
-          node tests/settings-short-viewport.browser.cjs
+          node scripts/update-shell-integrity.cjs --check
+      - name: popup-identity
+        if: ${{ !cancelled() }}
+        run: timeout 50s node tests/popup-identity.browser.cjs
+      - name: decklist-card-menu
+        if: ${{ !cancelled() }}
+        run: timeout 75s node tests/decklist-card-menu.browser.cjs
+      - name: card-quick-sheet
+        if: ${{ !cancelled() }}
+        run: timeout 80s node tests/card-quick-sheet.browser.cjs
+      - name: popup-quick-add
+        if: ${{ !cancelled() }}
+        run: timeout 100s node tests/popup-quick-add.browser.cjs
+      - name: upper-navigation-crystal
+        if: ${{ !cancelled() }}
+        run: timeout 100s node tests/upper-navigation-crystal.browser.cjs
+      - name: card-viewer-dismissal
+        if: ${{ !cancelled() }}
+        run: timeout 100s node tests/card-viewer-dismissal.browser.cjs
