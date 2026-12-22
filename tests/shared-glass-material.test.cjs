@@ -9,8 +9,8 @@ const block=selector=>{
   assert(matches.length,"Missing material role "+selector);
   return matches.at(-1)[1];
 };
-test("shared gray glass has bounded opacity, not opaque charcoal",()=>{
-  assert.match(css,/--ec-glass-rgb:var\(--bg-rgb\);/,"#413 original sidebar theme tint, never a replacement graphite RGB");
+test("original smoked glass has bounded opacity, not opaque charcoal",()=>{
+  assert.match(css,/--ec-glass-rgb:16,18,20;/,"#413 original sidebar theme tint, never a replacement graphite RGB");
   assert.match(css,/--ec-glass-sheen:linear-gradient\(153deg,#ffffff0d 0%,#ffffff05 33%,transparent 70%\);/,"#413 original sheen");
   assert.match(css,/--ec-glass-diffusion:12px;/);
   assert.match(css,/--ec-glass-saturation:1\.14;/);

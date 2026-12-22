@@ -87,7 +87,7 @@ function whiteCore(png,box){
      assert.equal(first.route,route==='tools'?'context':'primary');
      assert.equal(first.navLayer,'20');assert.equal(first.dockLayer,'45');
      if(route!=='tools')assert.equal(first.glassLayer,'19');
-     assert.equal(first.filter,'none');assert.equal(first.tint,'rgb(16, 18, 20)');
+     assert.equal(first.filter,'none');assert.equal(first.tint,'rgb(16, 16, 16)');
      assert.equal(first.transform,'none');assert.equal(first.opacity,'1');
      assert.equal(first.count,route==='tools'?0:1);
      if(route==='tools'){
@@ -153,7 +153,7 @@ function whiteCore(png,box){
      // only its property. Compare the same frame with the filter temporarily off.
      await page.evaluate(()=>{
        const s=document.createElement('div');s.id='qa-crystal-patch';
-       s.style.cssText='position:fixed;top:0;left:0;right:0;height:105px;background:repeating-linear-gradient(90deg,#101214 0px 3px,#e4eef6 3px 6px);pointer-events:none;';
+       s.style.cssText='position:fixed;top:0;left:0;right:0;height:105px;background:repeating-linear-gradient(90deg,#101010 0px 3px,#e4eef6 3px 6px);pointer-events:none;';
        document.querySelector('#app>main').append(s);
      });
      const sampled=PNG.sync.read(await page.screenshot({scale:'css'}));
@@ -166,7 +166,7 @@ function whiteCore(png,box){
        // WPE's virtual compositor can advertise the CSS property without
        // rasterizing it. Independently reproduce that before accepting tint.
        const probe=await context.newPage();
-       await probe.setContent('<body style="margin:0;background:repeating-linear-gradient(90deg,#101214 0px 3px,#e4eef6 3px 6px)"><div style="position:fixed;inset:0 0 auto;height:100px;backdrop-filter:blur(16px);background:#101214b8"></div>');
+       await probe.setContent('<body style="margin:0;background:repeating-linear-gradient(90deg,#101010 0px 3px,#e4eef6 3px 6px)"><div style="position:fixed;inset:0 0 auto;height:100px;backdrop-filter:blur(16px);background:#101010b8"></div>');
        const ref=PNG.sync.read(await probe.screenshot({scale:'css'}));
        const independent=contrast(ref,18,220,14,35);
        assert(independent>=20&&pixFiltered<=pixControl+2,JSON.stringify({pixFiltered,pixControl,independent}));

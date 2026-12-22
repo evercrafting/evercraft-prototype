@@ -592,7 +592,7 @@ function vl(e,t,n,a,r,s){return'<div class="prc"><span class="prc-r">'+$a(e,t,r)
   // and never write deck state because an image rendered.
   const known=Rt(deck).col;
   return /^#[a-f0-9]{6}$/i.test(known||"")?known:ye;
-}function gl(e){return[1,3,5].map(function(t){return parseInt(e.substr(t,2),16)}).join(",")}function bl(e){return"#"+[1,3,5].map(function(t){var n=parseInt(e.substr(t,2),16);return n=Math.round(n+(255-n)*.5),("0"+n.toString(16)).slice(-2)}).join("")}function Ja(e){return"--deck:"+e.col+";--deck-rgb:"+gl(e.col)+";--deck-ink:"+bl(e.col)}function Jn(e,t,n,a){e=Math.max(0,Math.min(100,Number(e)||0));var r=t/2,s=(t-n)/2,i=n,l='<svg class="ring-svg" width="'+t+'" height="'+t+'" viewBox="0 0 '+t+" "+t+'" aria-hidden="true"><circle cx="'+r+'" cy="'+r+'" r="'+s+'" fill="none" stroke="#333d47" stroke-width="'+i+'"/>';function c(oe){return[parseInt(oe.slice(1,3),16),parseInt(oe.slice(3,5),16),parseInt(oe.slice(5,7),16)]}function u(oe,Be,It){return It=Math.max(0,Math.min(1,It)),"rgb("+oe.map(function(_a,Wn){return Math.round(_a+(Be[Wn]-_a)*It)}).join(",")+")"}var d=c("#B81A79"),f=c("#F452A2"),p=c("#FF9BC7");function y(oe){return oe<=.58?u(d,f,oe/.58):u(f,p,(oe-.58)/.42)}function v(oe){var Be=oe*2*Math.PI;return[r+s*Math.sin(Be),r-s*Math.cos(Be)]}var g="";if(e>0)for(var w=Math.max(8,Math.round(e*.72)),k=.55/w*(e/100),C=0;C<w;C++){var x=C/w,T=(C+1)/w,z=Math.max(0,x*e/100-(C>0?k:0)),J=Math.min(e/100,T*e/100+(C<w-1?k:0)),fe=v(z),pe=v(J),Pe=J-z>.5?1:0,ht=C===0||C===w-1?"round":"butt";g+='<path d="M '+fe[0].toFixed(3)+" "+fe[1].toFixed(3)+" A "+s+" "+s+" 0 "+Pe+" 1 "+pe[0].toFixed(3)+" "+pe[1].toFixed(3)+'" fill="none" stroke="'+y((x+T)/2)+'" stroke-width="'+i+'" stroke-linecap="'+ht+'"/>'}return'<span class="ring'+(e<=0?" empty":"")+'" style="--sz:'+t+"px;--sw:"+i+"px;width:"+t+"px;height:"+t+'px" aria-hidden="true">'+l+g+"</svg></span>"}function yl(e,t,n){e/=255,t/=255,n/=255;var a=Math.max(e,t,n),r=Math.min(e,t,n),s=(a+r)/2,i=0,l=0;if(a!==r){var c=a-r;l=s>.5?c/(2-a-r):c/(a+r),i=a===e?(t-n)/c+(t<n?6:0):a===t?(n-e)/c+2:(e-t)/c+4,i/=6}return[i,s,l]}function kl(e,t,n){function a(i,l,c){return c<0&&(c+=1),c>1&&(c-=1),c<1/6?i+(l-i)*6*c:c<.5?l:c<2/3?i+(l-i)*(2/3-c)*6:i}var r=t<.5?t*(1+n):t+n-t*n,s=2*t-r;return"#"+[a(s,r,e+1/3),a(s,r,e),a(s,r,e-1/3)].map(function(i){return("0"+Math.round(i*255).toString(16)).slice(-2)}).join("").toUpperCase()}function Xn(e){[].forEach.call((e||document).querySelectorAll(".fit[data-fit]"),function(t){t.style.fontSize="";for(var n=+t.dataset.fit,a=parseFloat(getComputedStyle(t).fontSize),r=0;t.getBoundingClientRect().width>n&&a>9&&r++<40;)a-=.5,t.style.fontSize=a+"px"})}document.fonts&&document.fonts.ready&&document.fonts.ready.then(function(){Xn()});var I={},st={},Me={},Ye={},Xa=[],vn=0,js=4,gn=null;var readyArtwork=new Map();
+}function gl(e){return[1,3,5].map(function(t){return parseInt(e.substr(t,2),16)}).join(",")}function bl(e){return"#"+[1,3,5].map(function(t){var n=parseInt(e.substr(t,2),16);return n=Math.round(n+(255-n)*.5),("0"+n.toString(16)).slice(-2)}).join("")}function Ja(e){return"--deck:"+e.col+";--deck-rgb:"+gl(e.col)+";--deck-ink:"+bl(e.col)}function Jn(e,t,n,a){e=Math.max(0,Math.min(100,Number(e)||0));var r=t/2,s=(t-n)/2,i=n,l='<svg class="ring-svg" width="'+t+'" height="'+t+'" viewBox="0 0 '+t+" "+t+'" aria-hidden="true"><circle cx="'+r+'" cy="'+r+'" r="'+s+'" fill="none" stroke="#333333" stroke-width="'+i+'"/>';function c(oe){return[parseInt(oe.slice(1,3),16),parseInt(oe.slice(3,5),16),parseInt(oe.slice(5,7),16)]}function u(oe,Be,It){return It=Math.max(0,Math.min(1,It)),"rgb("+oe.map(function(_a,Wn){return Math.round(_a+(Be[Wn]-_a)*It)}).join(",")+")"}var d=c("#B81A79"),f=c("#F452A2"),p=c("#FF9BC7");function y(oe){return oe<=.58?u(d,f,oe/.58):u(f,p,(oe-.58)/.42)}function v(oe){var Be=oe*2*Math.PI;return[r+s*Math.sin(Be),r-s*Math.cos(Be)]}var g="";if(e>0)for(var w=Math.max(8,Math.round(e*.72)),k=.55/w*(e/100),C=0;C<w;C++){var x=C/w,T=(C+1)/w,z=Math.max(0,x*e/100-(C>0?k:0)),J=Math.min(e/100,T*e/100+(C<w-1?k:0)),fe=v(z),pe=v(J),Pe=J-z>.5?1:0,ht=C===0||C===w-1?"round":"butt";g+='<path d="M '+fe[0].toFixed(3)+" "+fe[1].toFixed(3)+" A "+s+" "+s+" 0 "+Pe+" 1 "+pe[0].toFixed(3)+" "+pe[1].toFixed(3)+'" fill="none" stroke="'+y((x+T)/2)+'" stroke-width="'+i+'" stroke-linecap="'+ht+'"/>'}return'<span class="ring'+(e<=0?" empty":"")+'" style="--sz:'+t+"px;--sw:"+i+"px;width:"+t+"px;height:"+t+'px" aria-hidden="true">'+l+g+"</svg></span>"}function yl(e,t,n){e/=255,t/=255,n/=255;var a=Math.max(e,t,n),r=Math.min(e,t,n),s=(a+r)/2,i=0,l=0;if(a!==r){var c=a-r;l=s>.5?c/(2-a-r):c/(a+r),i=a===e?(t-n)/c+(t<n?6:0):a===t?(n-e)/c+2:(e-t)/c+4,i/=6}return[i,s,l]}function kl(e,t,n){function a(i,l,c){return c<0&&(c+=1),c>1&&(c-=1),c<1/6?i+(l-i)*6*c:c<.5?l:c<2/3?i+(l-i)*(2/3-c)*6:i}var r=t<.5?t*(1+n):t+n-t*n,s=2*t-r;return"#"+[a(s,r,e+1/3),a(s,r,e),a(s,r,e-1/3)].map(function(i){return("0"+Math.round(i*255).toString(16)).slice(-2)}).join("").toUpperCase()}function Xn(e){[].forEach.call((e||document).querySelectorAll(".fit[data-fit]"),function(t){t.style.fontSize="";for(var n=+t.dataset.fit,a=parseFloat(getComputedStyle(t).fontSize),r=0;t.getBoundingClientRect().width>n&&a>9&&r++<40;)a-=.5,t.style.fontSize=a+"px"})}document.fonts&&document.fonts.ready&&document.fonts.ready.then(function(){Xn()});var I={},st={},Me={},Ye={},Xa=[],vn=0,js=4,gn=null;var readyArtwork=new Map();
 const recoveredPrintingArt=new Map(),printingArtRecovery=new Map();
 // Select by actual physical pixel demand. Small sources are only suitable
 // for compact controls, never as the default for a larger card surface.
@@ -24668,9 +24668,35 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
 /* Unified segmented sub-navigation: keep one sliding pill synced to the active tab. */
 (function(){
   const RAIL=".seg.magic-tabs,.seg.directory-tabs,.seg.commander-tabs,.library-layout-switch,.directory-layout,.decklist-option-view";
-  const memory=new Map(),painted=new Map();
-  const trackPainted=()=>{document.querySelectorAll(RAIL).forEach(rail=>{const pill=rail.querySelector(":scope > .ec-seg-indicator");if(!pill||pill.dataset.ready!=="1")return;const rr=rail.getBoundingClientRect(),pr=pill.getBoundingClientRect();if(!rr.width)return;painted.set(kindOf(rail),{x:pr.left-rr.left-rail.clientLeft+rail.scrollLeft,y:pr.top-rr.top-rail.clientTop+rail.scrollTop,w:pr.width,h:pr.height,railW:rr.width});});requestAnimationFrame(trackPainted);};
-  requestAnimationFrame(trackPainted);
+  const memory=new Map(),painted=new Map(),moving=new Map();
+  let paintFrame=0;
+  // A rerender can replace a pill mid-glide. Remember the last presented
+  // geometry only while moving; never poll every rail on an idle frame.
+  function rememberPaint(rail,pill){
+    if(!rail.isConnected||!pill.isConnected||pill.dataset.ready!=="1")return false;
+    const rr=rail.getBoundingClientRect(),pr=pill.getBoundingClientRect();
+    if(!rr.width||!pr.width)return false;
+    painted.set(kindOf(rail),{x:pr.left-rr.left-rail.clientLeft+rail.scrollLeft,y:pr.top-rr.top-rail.clientTop+rail.scrollTop,w:pr.width,h:pr.height,railW:rr.width});
+    return true;
+  }
+  function trackPainted(now){
+    paintFrame=0;
+    for(const [kind,entry] of moving){
+      if(!rememberPaint(entry.rail,entry.pill)||now>=entry.until) moving.delete(kind);
+    }
+    if(moving.size)paintFrame=requestAnimationFrame(trackPainted);
+  }
+  function followPaint(rail,pill){
+    // All current segmented indicators settle in 220–250ms. The bounded
+    // slack allows the final paint even under a slow frame or tab restore.
+    if(reduce()){rememberPaint(rail,pill);return;}
+    moving.set(kindOf(rail),{rail,pill,until:performance.now()+400});
+    if(!paintFrame)paintFrame=requestAnimationFrame(trackPainted);
+  }
+  function stopPaint(kind){
+    moving.delete(kind);
+    if(!moving.size&&paintFrame){cancelAnimationFrame(paintFrame);paintFrame=0;}
+  }
   const kindOf=rail=>rail.classList.contains("magic-tabs")?"magic":rail.classList.contains("commander-tabs")?"commander":rail.classList.contains("directory-tabs")?"directory":rail.classList.contains("library-layout-switch")?"library-layout":rail.classList.contains("decklist-option-view")?"decklist-view":"layout:"+(rail.getAttribute("aria-label")||"");
   const items=rail=>[...rail.children].filter(n=>n.matches("a,button"));
   const activeOf=rail=>items(rail).find(n=>n.classList.contains("on")||n.getAttribute("aria-selected")==="true"||n.getAttribute("aria-pressed")==="true")||null;
@@ -24679,14 +24705,22 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     const rr=rail.getBoundingClientRect(),br=btn.getBoundingClientRect();
     return {x:br.left-rr.left-rail.clientLeft+rail.scrollLeft,y:br.top-rr.top-rail.clientTop+rail.scrollTop,w:br.width,h:br.height,railW:rr.width};
   }
-  function apply(pill,g){pill.style.width=g.w+"px";pill.style.height=g.h+"px";pill.style.transform="translate3d("+g.x+"px,"+g.y+"px,0)";}
+  const targets=new WeakMap();
+  function apply(pill,g){
+    const prior=targets.get(pill);
+    if(prior&&prior.x===g.x&&prior.y===g.y&&prior.w===g.w&&prior.h===g.h)return false;
+    targets.set(pill,g);
+    pill.style.width=g.w+"px";pill.style.height=g.h+"px";pill.style.transform="translate3d("+g.x+"px,"+g.y+"px,0)";
+    return true;
+  }
   function sync(rail){
     if(!rail.isConnected||!rail.getClientRects().length)return;
     let pill=rail.querySelector(":scope > .ec-seg-indicator");
     const fresh=!pill;
     if(fresh){pill=document.createElement("span");pill.className="ec-seg-indicator";pill.setAttribute("aria-hidden","true");rail.prepend(pill);}
     const btn=activeOf(rail),kind=kindOf(rail);
-    if(!btn){pill.style.opacity="0";pill.removeAttribute("data-ready");return;}
+    if(!btn){stopPaint(kind);pill.style.opacity="0";pill.removeAttribute("data-ready");return;}
+    if(pill.style.opacity)pill.style.opacity="";
     const g=geometry(rail,btn),key=items(rail).indexOf(btn);
     if(fresh){
       let prev=memory.get(kind);
@@ -24694,7 +24728,8 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
       // re-render mid-slide (async Commander results) carries the motion on
       // instead of snapping; a settled pill at the same spot never moves.
       const from=prev&&(painted.get(kind)||prev);
-      const slide=!!from&&Math.abs(from.railW-g.railW)<1&&!reduce()&&(Math.abs(from.x-g.x)>1||Math.abs(from.w-g.w)>1);
+      stopPaint(kind);
+      const slide=!!from&&Math.abs(from.railW-g.railW)<1&&!reduce()&&(Math.abs(from.x-g.x)>1||Math.abs(from.y-g.y)>1||Math.abs(from.w-g.w)>1||Math.abs(from.h-g.h)>1);
       if(slide)prev={...prev,...from};
       pill.dataset.still="1";
       if(slide)pill.dataset.pending="1";
@@ -24703,10 +24738,23 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
       // Keep transitions off through the first painted frame so a new pill never
       // grows or slides in from zero on first paint.
       void pill.offsetWidth;
-      const release=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!pill.isConnected)return;pill.removeAttribute("data-still");if(slide){pill.removeAttribute("data-pending");apply(pill,g);}}));
+      rememberPaint(rail,pill);
+      const release=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        if(!pill.isConnected||pill.dataset.ready!=="1")return;
+        pill.removeAttribute("data-still");
+        if(slide){
+          pill.removeAttribute("data-pending");
+          // The active tab may have changed a second time before first paint.
+          // Read the current selection, not the stale target from mounting.
+          const selected=activeOf(rail);
+          if(selected&&apply(pill,geometry(rail,selected)))followPaint(rail,pill);
+        }
+      }));
       release();
     }else if(pill.dataset.ready!=="1"){
+      stopPaint(kind);
       pill.dataset.still="1";apply(pill,g);pill.dataset.ready="1";void pill.offsetWidth;
+      rememberPaint(rail,pill);
       requestAnimationFrame(()=>requestAnimationFrame(()=>{if(pill.isConnected)pill.removeAttribute("data-still");}));
     }else if(pill.dataset.still==="1"&&pill.dataset.pending==="1"){
       // A replacement pill is holding the previous position until its slide starts.
@@ -24714,7 +24762,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
       // Selection can land while a fresh pill still has transitions disabled for
       // its first paint; re-enable them before moving so the pill glides.
       if(pill.dataset.still==="1"){void pill.offsetWidth;pill.removeAttribute("data-still");}
-      apply(pill,g);
+      if(apply(pill,g))followPaint(rail,pill);
     }
     memory.set(kind,{...g,key,at:performance.now()});
   }
@@ -24727,6 +24775,17 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
   new MutationObserver(()=>{watch();schedule();}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-selected","aria-pressed"]});
   addEventListener("resize",syncAll,{passive:true});
   addEventListener("pageshow",syncAll);
+  const preference=matchMedia("(prefers-reduced-motion: reduce)");
+  preference.addEventListener?.("change",()=>{
+    if(!preference.matches)return;
+    for(const kind of [...moving.keys()])stopPaint(kind);
+    document.querySelectorAll(RAIL).forEach(rail=>{
+      const pill=rail.querySelector(":scope > .ec-seg-indicator"),btn=activeOf(rail);
+      if(!pill||!btn)return;
+      pill.removeAttribute("data-pending");pill.removeAttribute("data-still");
+      apply(pill,geometry(rail,btn));rememberPaint(rail,pill);
+    });
+  });
   document.addEventListener("scroll",e=>{if(e.target instanceof Element&&e.target.matches(RAIL))sync(e.target);},{passive:true,capture:true});
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(syncAll);
   if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener("loadingdone",syncAll);

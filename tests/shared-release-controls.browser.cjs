@@ -3,7 +3,7 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playw
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit",width=+process.env.EVERCRAFT_QA_WIDTH||390;
 const white="rgb(243, 239, 231)",green="rgb(76, 201, 154)";
-const tonal="rgb(41, 42, 44)",active="rgb(56, 57, 59)",clear="rgba(0, 0, 0, 0)",focus=["solid","2px","rgb(142, 194, 230)"];
+const tonal="rgb(31, 31, 31)",active="rgb(44, 44, 44)",clear="rgba(0, 0, 0, 0)",focus=["solid","2px","rgb(142, 194, 230)"];
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd()),browser=await(wk?webkit.launch():chromium.launch({args:["--no-sandbox"]}));
  try{

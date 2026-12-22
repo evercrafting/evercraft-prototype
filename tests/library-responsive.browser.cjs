@@ -56,17 +56,20 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
    const sw=root.querySelector(".library-layout-switch"),search=root.querySelector(".library-search"),sort=root.querySelector(".sortsel"),create=root.querySelector(".deck-create"),mast=root.querySelector(".deck-masthead");
    return {sw:inspect(sw),states:[...sw.querySelectorAll("button")].map(b=>({pressed:b.getAttribute("aria-pressed"),...inspect(b)})),search:inspect(search),sort:inspect(sort),create:inspect(create),mastBorder:getComputedStyle(mast).borderBottomColor,overflow:mast.scrollWidth>mast.clientWidth+1};
   });
-  const tonal="rgb(41, 42, 44)",active="rgb(56, 57, 59)",clear="rgba(0, 0, 0, 0)";
-  for(const key of ["sw","search","sort","create"]){
+  const tonal="rgb(31, 31, 31)",track="rgb(21, 21, 21)",clear="rgba(0, 0, 0, 0)",rim="rgba(255, 255, 255, 0.08)";
+  for(const key of ["search","sort","create"]){
    assert.equal(controls[key].fill,tonal,key+" uses the approved tonal surface");
    assert.equal(controls[key].stroke,clear,key+" has no decorative outer stroke");
    assert(controls[key].h>=44,key+" retains its touch target");
   }
+  assert.equal(controls.sw.fill,track,"sw uses the recessed dark glass track");
+  assert.equal(controls.sw.stroke,rim,"sw keeps the light glass rim");
+  assert(controls.sw.h>=44,"sw retains its touch target");
   assert.equal(controls.mastBorder,clear);
   assert(!controls.overflow,JSON.stringify(controls));
   for(const item of controls.states){
    assert(item.w>=44&&item.h>=44);
-   assert.equal(item.fill,item.pressed==="true"?active:clear);
+   assert.equal(item.fill,clear);
    assert.equal(item.shadow,"none");
   }
   assert(Math.abs(controls.search.top-controls.sort.top)<=1&&Math.abs(controls.search.bottom-controls.sort.bottom)<=1,"Search and sort align");
