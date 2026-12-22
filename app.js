@@ -16236,11 +16236,12 @@ function directoryMetadataText(value){
 function directoryReleaseLabel(value){
   return typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(releaseDay(value))?Ot(value):"";
 }
-function directoryLegalityText(card){
+function directoryLegalityText(card,shownReleaseDate=""){
   if(!card.legal&&!card.preview)return "Legality unverified";
   const status=Xs(card).t;
   const proposed=Xl(card)?.d;
-  return proposed&&!directoryReleaseLabel(proposed)?status.replace(/ \(releases [^)]*\)$/,""):status;
+  // Keep the legality status, but only show its date when the row has no release line.
+  return shownReleaseDate||proposed&&!directoryReleaseLabel(proposed)?status.replace(/ \(releases [^)]*\)$/,""):status;
 }
 function directoryTileFinish(card,exactPrinting=false){
   const finish=card.fin?.[0];
@@ -16306,7 +16307,7 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
   const listFinish=!exact.preview&&finish||"";
   const listFinishSparkle=listFinish&&/^(foil|etched)$/.test(exact.fin?.[0]||"")?viewerFinishSparkle(exact.fin[0]):"";
   const listSubtitle=[date?"Releases "+date:"",released?"Released "+released:"",listFinishSparkle?'<span class="card-panel-finish directory-list-finish">'+listFinishSparkle+o(listFinish)+'</span>':listFinish?o(listFinish):"",language?o(language):""].filter(Boolean).join(" · ");
-  const caption=list?'<span class="fr-t">'+title+'<small>'+o(edition)+(edition?' · ':"")+o(directoryLegalityText(exact))+'</small>'+(listSubtitle?'<small>'+listSubtitle+'</small>':"")+(synergy?'<small class="up-browse-summary">'+o(synergy.oracle)+'</small>':"")+fit+
+  const caption=list?'<span class="fr-t">'+title+'<small>'+o(edition)+(edition?' · ':"")+o(directoryLegalityText(exact,date))+'</small>'+(listSubtitle?'<small>'+listSubtitle+'</small>':"")+(synergy?'<small class="up-browse-summary">'+o(synergy.oracle)+'</small>':"")+fit+
   '</span>':'<span class="directory-card-name">'+title+'</span>'+
     // Grouped New Releases preview/matched feeds keep their edition captions;
     // Card Directory grid tiles show only art, name and price.
