@@ -9725,7 +9725,7 @@ function decklistCategoryControls(sections){
 }
 I["decklist-layout"]=function({v}){
   if(M.base!=="list"||!["grid","list"].includes(v))return;
-  if(decklistLayout()===v){K();return}
+  if(decklistLayout()===v)return;
   const main=document.getElementById("listmain"),anchor=bi();
   if(!main)return;
   const previous=h.prefs.decklistLayout;
@@ -9738,7 +9738,8 @@ I["decklist-layout"]=function({v}){
   main.dataset.decklistLayout=v;
   const tile=anchor&&document.getElementById(anchor.id);
   if(tile)main.scrollTop+=tile.getBoundingClientRect().top-anchor.top;
-  K();
+  // Keep Decklist options open so several options can be set in one visit.
+  syncDecklistOptionSheet();
 };
 function decklistArtworkInformation(){
   const art=decklistCommanderArt();
@@ -9763,7 +9764,7 @@ function decklistOrganizeOptions(values,selected,action){
 I["decklist-organize"]=function(){
   if(M.base!=="list")return;
   le('<div class="pk-head"><h3>Decklist options</h3><button type="button" class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
-    '<div class="decklist-option-content"><button type="button" class="btn decklist-advanced-entry" data-a="decklist-advanced" aria-label="Advanced Search">'+m.search+'Advanced Search</button><div class="decklist-option-view" role="group" aria-label="Card view">'+decklistOrganizeOptions({grid:"Grid",list:"List"},decklistLayout(),"decklist-layout")+'</div>'+
+    '<div class="decklist-option-content"><div class="decklist-option-view" role="group" aria-label="Card view">'+decklistOrganizeOptions({grid:"Grid",list:"List"},decklistLayout(),"decklist-layout")+'</div>'+
     '<div class="decklist-option-columns"><div><h4 id="decklist-group-title">Group by</h4><div class="decklist-option-rows" role="group" aria-labelledby="decklist-group-title">'+
     decklistOrganizeOptions(decklistGroups,decklistGroup(),"decklist-set-group")+'</div></div>'+
     '<div><h4 id="decklist-sort-title">Sort by</h4><div class="decklist-option-rows" role="group" aria-labelledby="decklist-sort-title">'+
@@ -9771,12 +9772,6 @@ I["decklist-organize"]=function(){
     '<div class="decklist-option-footer"><button type="button" class="btn sm" data-a="decklist-expand-all">Expand all</button><button type="button" class="btn sm" data-a="decklist-collapse-all">Collapse all</button>'+
     (decklistSelected()?'':'<button type="button" class="btn sm" data-a="decklist-select">Select cards</button>')+'</div>'+
     (E?.cmd?.[0]?'<details class="decklist-credit-panel"><summary>Artwork &amp; credits</summary><p>'+decklistArtworkInformation()+'</p>'+decklistArtworkAttribution()+'</details>':"")+'</div>',"picker decklist-option-sheet",{motion:"notifications-compact"});
-};
-I["decklist-advanced"]=function(){
-  if(M.base!=="list"||!E)return;
-  K(false,false);
-  document.querySelector("#listmain .decklist-options")?.focus({preventScroll:true});
-  Bc();
 };
 function changeDecklistOrganization(key,value,options){
   if(M.base!=="list"||!Object.hasOwn(options,value))return;
@@ -9789,11 +9784,46 @@ function changeDecklistOrganization(key,value,options){
     return;
   }
   const anchor=bi();
-  K(false,false);
+  const sheet=document.querySelector(".sheet.decklist-option-sheet:not([data-dismissing])");
+  const chosen=sheet?.querySelector('[data-a="'+(key==="decklistGroup"?"decklist-set-group":"decklist-set-sort")+'"][data-v="'+CSS.escape(value)+'"]');
+  const focused=!!chosen&&document.activeElement===chosen;
+  // Keep Decklist options open so several options can be set in one visit.
+  if(!sheet)K(false,false);
   H(true);
   const tile=anchor&&document.getElementById(anchor.id);
   if(tile)Vn(tile.getBoundingClientRect().top-anchor.top);
-  document.querySelector('#listmain [data-a="decklist-organize"]')?.focus({preventScroll:true});
+  if(sheet)syncDecklistOptionSheet(key,chosen);
+  else document.querySelector('#listmain [data-a="decklist-organize"]')?.focus({preventScroll:true});
+  if(focused&&chosen.isConnected)chosen.focus({preventScroll:true});
+}
+// Update the open Decklist options sheet in place so its sliding Grid/List pill
+// and the Group by / Sort by check marks animate instead of being re-created.
+function syncDecklistOptionSheet(changed,chosen){
+  const sheet=document.querySelector(".sheet.decklist-option-sheet:not([data-dismissing])");
+  if(!sheet)return;
+  // Re-rendering the Decklist replaces the options button; keep it as the sheet's return focus.
+  const state=coreModalStates.get(sheet),organize=document.querySelector('#listmain [data-a="decklist-organize"]');
+  if(state&&organize&&!state.trigger?.isConnected)state.trigger=organize;
+  const layout=decklistLayout();
+  for(const button of sheet.querySelectorAll('.decklist-option-view button[data-a="decklist-layout"]')){
+    const on=button.dataset.v===layout,mark=button.querySelector(":scope > span[aria-hidden]");
+    button.setAttribute("aria-pressed",String(on));
+    if(!on)mark?.remove();
+    else if(!mark){const span=document.createElement("span");span.setAttribute("aria-hidden","true");span.textContent="\u2713";button.append(span);}
+  }
+  for(const [selector,selected,key] of [['[data-a="decklist-set-group"]',decklistGroup(),"decklistGroup"],['[data-a="decklist-set-sort"]',decklistSort(),"decklistSort"]]){
+    for(const button of sheet.querySelectorAll(selector)){
+      const on=button.dataset.v===selected,mark=button.querySelector(":scope > span[aria-hidden]");
+      button.setAttribute("aria-pressed",String(on));
+      if(!on){mark?.remove();continue}
+      if(mark)continue;
+      const span=document.createElement("span");
+      span.setAttribute("aria-hidden","true");
+      span.textContent="✓";
+      if(changed===key&&button===chosen)span.dataset.enter="";
+      button.append(span);
+    }
+  }
 }
 I["decklist-set-group"]=({v})=>changeDecklistOrganization("decklistGroup",v,decklistGroups);
 I["decklist-set-sort"]=({v})=>changeDecklistOrganization("decklistSort",v,decklistSorts);
