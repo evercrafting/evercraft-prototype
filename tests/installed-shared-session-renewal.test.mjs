@@ -21,6 +21,7 @@ async function fixture(){
   const browser=Object.assign(new EventTarget(),{location:{href:'https://app.fixture.invalid/'},navigator:{},localStorage:storage});
   let cleared=0, renewCalls=0, failure=null, consumed=false;
   let done;const completed=new Promise(resolve=>done=resolve);
+  let gated, actionCalls=0;
   // Fixture models a single-use renewal challenge. The server may commit
   // rotation before that response reaches the browser.
   async function transport(url,options){
@@ -39,6 +40,10 @@ async function fixture(){
       return reply({access:token,expires});
     }
     if(url.pathname.endsWith('/action')){
+      if(gated&&body.action===gated.action){
+        ++actionCalls;
+        if(actionCalls===1){gated.started();await completed;}
+      }
       if(body.device!==device||options.headers.Authorization!=='Bearer '+token)return reply({},401);
       return reply({data:body.action==='profile.read'?[{id,relationship:'self',display_name:'Fixture',handle:'fixture'}]:[]});
     }
@@ -49,8 +54,10 @@ async function fixture(){
   const app=createAppAccount({client:accountClient(options),storage});
   browser.addEventListener('evercraft:account-session-cleared',event=>{cleared++;app.invalidate({reason:event.detail.reason});});
   assert.equal((await app.getStatus()).state,'signed-in');
-  return {app,social:socialClient(options),messaging:messagingClient(options),
-    approachExpiry(){now=expires-10000;},failWith(status){failure=status;},
+  return {app,account:accountClient(options),social:socialClient(options),messaging:messagingClient(options),
+    approachExpiry(){now=expires-10000;},failWith(status){failure=status;},rejectBearer(){token="B".repeat(43);},
+    gate(action){return new Promise(started=>{gated={action,started};});},
+    actionCalls:()=>actionCalls,
     report(){return {renewCalls,cleared,hasSession:values.has(SESSION),hasKey:keyMap.has(keyId),state:app.snapshot().state};}};
 }
 
@@ -73,4 +80,41 @@ test('genuinely invalid renewal still clears the session and private key',async(
   await Promise.allSettled([f.app.getStatus({force:true}),f.social.action('friends.read')]);
   assert.deepEqual(f.report(),{renewCalls:0,cleared:1,hasSession:false,hasKey:false,state:'signed-out'});
   await assert.rejects(f.social.action('friends.read'),{status:401});
+});
+
+// A request issued with the old bearer can be rejected after the provider
+// rotates it, before the legitimate renewal response arrives on this device.
+for(const [name,action] of [['account','settings.read'],['social','friends.ownCode'],['messaging','friends.blocks'],['social','friends.change']]){
+  test(`concurrent stale ${name} ${action} never erases a renewing account`,async()=>{
+    const f=await fixture();
+    const started=f.gate(action);
+    const request=f[name].action(action);
+    await started;
+    f.approachExpiry();
+    const verification=f.app.getStatus({force:true});
+    const [result,verified]=await Promise.allSettled([request,verification]);
+    assert.deepEqual(f.report(),{renewCalls:1,cleared:0,hasSession:true,hasKey:true,state:'signed-in'});
+    assert.equal(verified.status,'fulfilled');
+    if(action==='friends.change'){
+      // Mutations are never automatically repeated, even after a new bearer.
+      assert.equal(f.actionCalls(),1);
+      assert.equal(result.status,'rejected');
+      assert.equal(result.reason.status,503);
+    }else{
+      assert.equal(result.status,'fulfilled');
+      assert.equal(f.actionCalls(),2);
+    }
+    await f.social.action('friends.read');
+  });
+}
+
+test('a 401 on a mutation still signs out after an authoritative renewal rejection',async()=>{
+  const f=await fixture();f.rejectBearer();f.failWith(401);
+  await assert.rejects(f.social.action('friends.change'),{status:401});
+  assert.deepEqual(f.report(),{renewCalls:0,cleared:1,hasSession:false,hasKey:false,state:'signed-out'});
+});
+test('a transient renewal error on a mutation keeps the installed account and never replays the mutation',async()=>{
+  const f=await fixture();f.rejectBearer();f.failWith(503);
+  await assert.rejects(f.social.action('friends.change'),{status:503});
+  assert.deepEqual(f.report(),{renewCalls:0,cleared:0,hasSession:true,hasKey:true,state:'signed-in'});
 });
