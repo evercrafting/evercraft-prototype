@@ -6098,7 +6098,16 @@ img[data-deck-art-failed]{visibility:hidden}
 
 /* An exact full-card fallback is contained in its own area, never cropped,
    stretched, veiled by an artwork gradient, or painted behind the title. */
-img[data-commander-full-card][hidden],[data-full-card-caption]{display:none}
+.deck-artwork-backdrop>img[data-commander-full-card][hidden],.commander-cover-status[data-full-card-caption]{display:none}
+/* The generic legacy .row-deck span rule must not reveal inactive statuses
+   in Recent Decks, nor display a fake full-card caption alongside art. */
+.recent-deck [data-commander-cover-caption]{display:block}
+.recent-deck [data-commander-cover-caption] .commander-cover-status[data-full-card-caption],
+.recent-deck [data-commander-cover-caption] .commander-cover-status[data-deck-load-status]{display:none}
+.recent-deck:has(.recent-deck-art>img[data-commander-full-card][data-full-card-ready]:not([hidden]))
+  [data-commander-cover-caption] .commander-cover-status[data-full-card-caption]{display:block}
+.recent-deck:has(.recent-deck-art>img[data-deck-decoration][data-deck-art-failed]):not(:has(.recent-deck-art>img[data-commander-full-card][data-full-card-ready]:not([hidden])))
+  [data-commander-cover-caption] .commander-cover-status[data-deck-load-status]{display:block}
 .deck-artwork-backdrop:has(>img[data-commander-full-card]:not([hidden])):not(.recent-deck-art,.discovery-deck-thumb,.decklist-commander-art){
   position:relative;inset:auto;aspect-ratio:auto;height:clamp(112px,40vw,204px);min-height:0;max-height:none;z-index:0;
   padding:8px;box-sizing:border-box;
