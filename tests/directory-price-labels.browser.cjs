@@ -9,7 +9,10 @@ const editions=[
   {id:"a1111111-1111-4111-8111-111111111111",set:"qa",collector_number:"25",prices:{}},
   {id:"b2222222-2222-4222-8222-222222222222",set:"qb",collector_number:"59",prices:{usd_foil:"337.50"}},
   {id:"c3333333-3333-4333-8333-333333333333",set:"qc",collector_number:"8",prices:{eur_foil:"24.95"}},
-].map(row=>({...card,lang:"en",games:["paper"],finishes:["foil"],released_at:"2026-12-10",...row}));
+].map((row,index)=>({...card,lang:"en",games:["paper"],finishes:["foil"],released_at:"2026-12-10",...row,
+  // Card Directory shows each card once, so each price-label case is its own card.
+  name:["Sol Ring","Arcane Signet","Austere Command"][index],
+  oracle_id:[card.oracle_id,"0bc7f093-bef0-4f1a-852c-4b75ebf54838","09cc8709-fe10-472a-b05c-e89f3523018d"][index]}));
 const comparable={...card,lang:"en",games:["paper"],finishes:["foil"],prices:{usd_foil:"15.36"},released_at:"2026-10-01"};
 const feed={...bundled,prints:editions.map(row=>[row.name,row.oracle_id,row.set,row.collector_number,row.released_at,row.finishes,[],row.scryfall_uri,row.id])};
 

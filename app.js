@@ -5762,7 +5762,7 @@ function directorySearchResults(cards,query,filters,error,limit=24,more=false){
   const all=discoveryDecks();
   const decks=directoryFitDecks(all);
   const checked=!!h.prefs.cxFits;
-  const best=cards.map(card=>({card,matches:checked?De(card,decks):[]}));
+  const best=directoryUniqueCards(cards).map(card=>({card,matches:checked?De(card,decks):[]}));
   const matching=h.prefs.cxFits?best.filter(entry=>entry.matches.length):best;
   const shown=matching.slice(0,limit);
   Et.releaseViewer=[];
@@ -15918,6 +15918,41 @@ function directoryDiscovery(){
     discoveryReleaseLinks()+
     '</div>';
 }
+// Card Directory shows each card once. Rows that share an Oracle ID or a
+// normalized card name belong to the same card, including chained matches.
+function directoryCardNameKey(name){
+  return String(name||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+}
+function directoryUniqueCards(rows,cardOf=row=>row,better=null){
+  const parent=rows.map((_,index)=>index);
+  const find=index=>{while(parent[index]!==index){parent[index]=parent[parent[index]];index=parent[index]}return index};
+  const owners=new Map();
+  rows.forEach((row,index)=>{
+    const card=cardOf(row)||{}, keys=[];
+    if(card.oid)keys.push("oid:"+card.oid);
+    const name=directoryCardNameKey(card.n);
+    if(name)keys.push("name:"+name);
+    for(const key of keys){
+      if(owners.has(key))parent[find(index)]=find(owners.get(key));
+      else owners.set(key,index);
+    }
+  });
+  const winners=new Map();
+  rows.forEach((row,index)=>{
+    const root=find(index);
+    if(!winners.has(root))winners.set(root,index);
+    else if(better&&better(row,rows[winners.get(root)])<0)winners.set(root,index);
+  });
+  // Keep the position of each card's first appearance so ordering is unchanged.
+  return [...winners.entries()].sort((a,b)=>a[0]-b[0]).map(([,index])=>rows[index]);
+}
+// Among several new printings of one card, show the newest release, then a
+// non-foil printing, then the lowest collector number. Ties keep feed order.
+function directoryPrintingPreference(a,b){
+  return releaseDay(b.released)-releaseDay(a.released)||
+    Number((b.finishes||[]).includes("nonfoil"))-Number((a.finishes||[]).includes("nonfoil"))||
+    String(a.cn).localeCompare(String(b.cn),undefined,{numeric:true});
+}
 function Jd(){
   Et.exactCards??=new Map();
   Et.exactCards.clear();
@@ -15927,12 +15962,12 @@ function Jd(){
   const decks=directoryFitDecks(allDecks);
   if(!G){Xr();return directoryToolbar(view,allDecks,decks,null)+catalogStatus('Loading new releases…',true)}
   if(G.error)return directoryToolbar(view,allDecks,decks,null)+directoryEmpty("What’s new didn’t load","You can still search the full card catalog.");
-  const cards=view==="printings"?Qr({forDecks:!!h.prefs.printingsFits}).map(printing=>({card:printing.card,printing,matches:[]})):
-    (view==="upcoming"?Ma():lo()).map(card=>({card,matches:De(card,decks)}));
+  const cards=view==="printings"?directoryUniqueCards(Qr({forDecks:!!h.prefs.printingsFits}),printing=>printing.card,directoryPrintingPreference).map(printing=>({card:printing.card,printing,matches:[]})):
+    directoryUniqueCards(view==="upcoming"?Ma():lo()).map(card=>({card,matches:De(card,decks)}));
   const matched=cards.filter(row=>row.matches.length);
   const visible=fits&&view!=="printings"?matched:cards;
   const size=visible.length;
-  const upcomingFallback=!visible.length&&!fits&&view==="released"?Ma().slice(0,6):[];
+  const upcomingFallback=!visible.length&&!fits&&view==="released"?directoryUniqueCards(Ma()).slice(0,6):[];
   Et.releaseViewer=upcomingFallback.length?upcomingFallback:visible.map(({card,printing})=>printing||card);
   Et.viewerResults=view==="printings"?null:visible.map(({card})=>card.s);
   const link=view==="printings"?"#/new/printings":view==="upcoming"?"#/new/previews":"#/new/releases";
