@@ -7416,3 +7416,23 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
   .magic-screen .magic-product-grid:has(>.precon-release){grid-template-columns:minmax(0,1fr);max-width:610px}
   .magic-screen .precon-release .release-art>img{max-width:calc(40% - 12px)}
 }
+
+/* Bottom dock sliding highlight: the existing selected fill moves as one pill between
+   Home, Decks, Explore, Forge and Cards, matching the unified sliding segmented tabs. */
+#dock .cap.tabs>.cap-in>:is(a,button){position:relative;z-index:1}
+#dock .cap.tabs>.cap-in>.ec-dock-indicator{
+  position:absolute;left:0;top:0;z-index:0;display:block;box-sizing:border-box;width:0;height:0;margin:0;padding:0;
+  border-radius:17px;background:rgba(var(--chrome-accent-rgb),.16);
+  pointer-events:none;opacity:0;
+  transition:transform 250ms ease,width 250ms ease,height 250ms ease;
+}
+#dock .cap.tabs>.cap-in>.ec-dock-indicator[data-ready="1"]{opacity:1}
+#dock .cap.tabs>.cap-in>.ec-dock-indicator[data-still="1"]{transition:none}
+#dock .cap.tabs>.cap-in:has(>.ec-dock-indicator[data-ready="1"])>a.on,
+#dock .cap.tabs>.cap-in:has(>.ec-dock-indicator[data-ready="1"])>.explore-toggle.on{background:transparent}
+@media(prefers-reduced-motion:reduce){
+  #dock .cap.tabs>.cap-in>.ec-dock-indicator{transition:none}
+}
+@media(forced-colors:active){
+  #dock .cap.tabs>.cap-in>.ec-dock-indicator{display:none}
+}
