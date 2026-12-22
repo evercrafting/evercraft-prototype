@@ -7154,8 +7154,7 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
   background:#141519;background-image:none;box-shadow:none;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
   -webkit-tap-highlight-color:transparent;
 }
-:root .magic-screen .cards-surface .cxbar .seg.magic-tabs,
-:root .directory-archive .seg.directory-tabs.directory-category-rail{grid-template-columns:repeat(3,minmax(0,1fr))}
+:root :is(.magic-screen .cards-surface .cxbar .seg.magic-tabs,.directory-archive .seg.directory-tabs.directory-category-rail){display:flex}
 :root .directory-archive .seg.commander-tabs.directory-category-rail{grid-template-columns:repeat(5,minmax(min-content,1fr))}
 :root :is(.magic-screen .cards-surface .seg.magic-tabs,.directory-archive .directory-category-rail)>:is(a,button){
   position:relative;z-index:1;display:grid;grid-template-columns:minmax(min-content,1fr);place-items:center;
@@ -7198,11 +7197,12 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 @media(min-width:390px) and (max-width:413px){
   :root :is(.magic-screen .cards-surface .seg.magic-tabs,.directory-archive .directory-category-rail)>:is(a,button){padding:0 3px}
 }
-/* Three-choice rails use equal tracks, not label intrinsic widths. Keep
-   the shared selection pill and centered labels; wrap only when narrow or
-   enlarged text cannot fit, rather than shrink below the existing mobile floor. */
+/* Three-choice rails distribute spare width equally around each label, not
+   around equal-width boxes. Different label lengths get different segment
+   widths, so the visible inter-label gaps match. The indicator follows the
+   actual segment; narrow or enlarged text can still wrap without clipping. */
 :root :is(.magic-screen .cards-surface .cxbar .seg.magic-tabs,.directory-archive .seg.directory-tabs.directory-category-rail)>:is(a,button){
-  display:flex;align-items:center;justify-content:center;min-inline-size:0;white-space:normal;text-wrap:wrap;overflow-wrap:anywhere
+  display:flex;flex:1 1 max-content;align-items:center;justify-content:center;min-inline-size:0;white-space:normal;text-wrap:wrap;overflow-wrap:anywhere
 }
 @media(max-width:479px){
   :root :is(.magic-screen .cards-surface .cxbar .seg.magic-tabs,.directory-archive .seg.directory-tabs.directory-category-rail)>:is(a,button){

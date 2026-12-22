@@ -5,7 +5,7 @@
 //   matte-charcoal sliding pill (#272a32, 10px radius, inset top highlight + drop shadow).
 // - No gray active outline borders and no white/ivory underline bars on any tab.
 // - Active label #fff, inactive #8f94a0; both semibold 600 so selecting a tab never changes its width.
-// - The two three-choice rails have equal-width segments and evenly centered labels.
+// - The two three-choice rails have equal visible label gaps, balanced edges and centered labels.
 // - Labels never clip or overflow; only narrow or enlarged-text three-choice rails may wrap.
 // - The pill matches the active tab box within 1px, glides (intermediate positions) when
 //   another tab is chosen, lands within 1px, and the visible content switches.
@@ -39,7 +39,7 @@ async function railState(page,sel){
       items:items.map(n=>{const s=getComputedStyle(n),rg=document.createRange();rg.selectNodeContents(n);
         const rects=[...rg.getClientRects()].filter(r=>r.width>0),tops=new Set(rects.map(r=>Math.round(r.top))),b=n.getBoundingClientRect();
         return {t:n.textContent.trim(),lines:tops.size,clip:n.scrollWidth>n.clientWidth+1||rects.some(r=>r.left<b.left-1||r.right>b.right+1),color:s.color,weight:s.fontWeight,
-          x:b.left,w:b.width,centerError:Math.max(0,...rects.map(r=>Math.abs((r.left+r.right-b.left-b.right)/2))),font:s.fontSize,
+          x:b.left,w:b.width,textLeft:Math.min(...rects.map(r=>r.left)),textRight:Math.max(...rects.map(r=>r.right)),centerError:Math.max(0,...rects.map(r=>Math.abs((r.left+r.right-b.left-b.right)/2))),font:s.fontSize,
           shadow:s.boxShadow,bg:s.backgroundColor,outline:s.outlineStyle==="none"?"none":s.outlineStyle+" "+s.outlineColor,
           border:s.borderTopWidth+" "+s.borderBottomWidth,active:n===active,h:n.getBoundingClientRect().height};}),
       docOverflow:document.documentElement.scrollWidth-innerWidth};
@@ -64,13 +64,18 @@ function checkStyle(state,label,width){
   for(const k of ["dx","dy","dw","dh"])assert.ok(Math.abs(state.pill[k])<=1,label+" pill "+k+" off by "+state.pill[k].toFixed(2)+" on "+state.active);
   if(state.items.length===3){
     const [a,b,c]=state.items;
-    assert.ok(Math.abs(a.w-b.w)<=1&&Math.abs(b.w-c.w)<=1,label+" unequal segment widths: "+state.items.map(it=>it.w).join(","));
+    if(state.items.every(it=>it.lines===1)){
+      const gaps=[b.textLeft-a.textRight,c.textLeft-b.textRight];
+      assert.ok(Math.min(...gaps)>=2&&Math.abs(gaps[0]-gaps[1])<=1.5,label+" visually unequal label gaps: "+gaps.join(","));
+      const edgeLeft=a.textLeft-state.rail.x,edgeRight=state.rail.x+state.rail.w-c.textRight;
+      assert.ok(Math.abs(edgeLeft-edgeRight)<=1.5,label+" visually unequal outer edges: "+edgeLeft+","+edgeRight);
+    }
     assert.ok(Math.abs(b.x-a.x-a.w-state.rail.gap)<=1&&Math.abs(c.x-b.x-b.w-state.rail.gap)<=1,label+" uneven segment gaps");
     assert.ok(Math.abs(a.x-state.rail.x-state.rail.inlinePad)<=1&&Math.abs(state.rail.x+state.rail.w-c.x-c.w-state.rail.inlinePad)<=1,label+" unequal outer insets");
     for(const it of state.items)assert.ok(it.centerError<=1.5,label+" label not centered: "+it.t+" "+it.centerError);
   }
   for(const it of state.items){
-    if(state.items.length===3&&width<480)assert.ok(it.lines>=1&&it.lines<=2,label+" compact equal-track label lines: "+it.t);
+    if(state.items.length===3&&width<480)assert.ok(it.lines>=1&&it.lines<=2,label+" compact label lines: "+it.t);
     else assert.equal(it.lines,1,label+" label wraps: "+it.t);
     assert.equal(it.clip,false,label+" label clipped: "+it.t);
     assert.equal(it.shadow,"none",label+" tab has a shadow/underline/outline ring: "+it.t+" "+it.shadow);
@@ -108,8 +113,9 @@ async function stopSlide(page){return page.evaluate(()=>{window.__slideOn=false;
         await page.locator(rail.sel).waitFor();
         await page.waitForTimeout(2500);
         let state=await railState(page,rail.sel);
-        console.log(engine+" "+width+" "+rail.name+" initial geometry "+JSON.stringify(state.items.map(it=>({t:it.t,w:it.w,lines:it.lines,font:it.font,center:it.centerError}))));
+        console.log(engine+" "+width+" "+rail.name+" initial geometry "+JSON.stringify(state.items.map(it=>({t:it.t,w:it.w,lines:it.lines,font:it.font,textLeft:it.textLeft,textRight:it.textRight,center:it.centerError}))));
         checkStyle(state,rail.name+" initial",width);
+        const originalBoxes=state.items.map(it=>[it.x,it.w,it.textLeft,it.textRight]);
         const signatures=[JSON.stringify([state.rail.bg,state.rail.borderColor,state.rail.radius,state.pill.bg,state.pill.shadow,state.pill.radius])];
         for(const tab of rail.tabs.slice(1).concat(rail.tabs[0])){
           const before=await page.locator(rail.panel).first().innerText().catch(()=>"");
@@ -123,6 +129,7 @@ async function stopSlide(page){return page.evaluate(()=>{window.__slideOn=false;
           state=await railState(page,rail.sel);
           checkStyle(state,rail.name+" -> "+tab,width);
           assert.equal(state.active,tab,rail.name+" active tab after choosing "+tab);
+          assert.ok(state.items.every((it,i)=>[it.x,it.w,it.textLeft,it.textRight].every((v,j)=>Math.abs(v-originalBoxes[i][j])<=1)),rail.name+" label geometry shifted after selection");
           const distinct=[...new Set(frames.map(v=>Math.round(v)))];
           assert.ok(distinct.length>=3,rail.name+" pill glides to "+tab+" (intermediate positions): "+frames.join(","));
           const after=await page.locator(rail.panel).first().innerText().catch(()=>"");
