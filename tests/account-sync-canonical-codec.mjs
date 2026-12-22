@@ -97,3 +97,25 @@ test('quantity-only edit retains verified legacy partial printing metadata rathe
   const changed=contentFromNativeDeck({deckId,deck,priorSnapshot:orig,resolveCard:catalog});
   assert.equal(changed.cards.find(c=>c.name==='Sol Ring').printing_id,printingC);
 });
+test('Commander policy declarations retain exact private metadata with no invented current verdict',()=>{
+ const orig=snapshot(),native=orig.deck.account_sync_details.native;
+ const target={versionId:'commander-2026-12-14',bracketId:'clash'};
+ const profile={versionId:target.versionId,rosterKey:'[["deck:00000000-0000-4000-8000-000000000777",30]]',intendedBracketId:null,declared:{massLandDenial:false}};
+ native.commanderBracketTarget=target;native.commanderPlayProfile=profile;
+ const {deck}=projectAccountDeck(orig,deckId,slug);
+ assert.deepEqual(deck.commanderBracketTarget,target);assert.deepEqual(deck.commanderPlayProfile,profile);
+ const edited=contentFromNativeDeck({deckId,deck,priorSnapshot:orig,resolveCard:catalog});
+ assert.deepEqual(edited.details.native.commanderPlayProfile,profile);
+ assert.deepEqual(edited.details.native.commanderBracketTarget,target);
+ assert.deepEqual(edited.cards.find(c=>c.board==='side'),orig.cards[2]);
+ const empty=contentFromNativeDeck({deckId,deck:{name:'New deck',cmd:[],cards:{},pr:{},commanderBracketTarget:null},resolveCard:catalog});
+ assert.equal(empty.details.native.commanderBracketTarget,null);
+ for(const bad of [{versionId:target.versionId,bracketId:5},{...target,privateUnknown:true},{...target,versionId:''}]){
+  const x=snapshot();x.deck.account_sync_details.native.commanderBracketTarget=bad;
+  assert.throws(()=>contentFromAccountSnapshot(x,deckId),/Commander bracket target/);
+ }
+ for(const bad of [{...profile,declared:{massLandDenial:'true'}},{...profile,declared:{privateUnknown:true}},{...profile,rosterKey:''}]){
+  const x=snapshot();x.deck.account_sync_details.native.commanderPlayProfile=bad;
+  assert.throws(()=>contentFromAccountSnapshot(x,deckId),/Commander play profile/);
+ }
+});

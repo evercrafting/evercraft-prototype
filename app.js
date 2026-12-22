@@ -9395,6 +9395,10 @@ I["confirm-commander-play"]=function(data,button){
   }
   const profile=commanderRuntimeModule.pagesCommanderPlayProfile(state,deck,ee,{versionId:data.version,rosterKey:data.roster,intendedBracketId,declared});
   if(!profile){A("Play intent could not be verified for this list.",false);return;}
+  if(accountShellDocument){
+    void saveMountedAccountMetadata(deck.id,base=>({...base,commanderPlayProfile:profile,edited:X()}));
+    return;
+  }
   const previous=deck.commanderPlayProfile,had=Object.hasOwn(deck,"commanderPlayProfile");
   deck.commanderPlayProfile=profile;
   if(!P()){
@@ -9426,6 +9430,10 @@ I["confirm-commander-target"]=function(data,button){
   if(!deck||deck!==E||!state||state.policy.versionId!==data.version||!value||
      value!=="__minimum__"&&!state.reader.brackets().some(row=>row.id===value)){
     A("Choose a target for the verified current policy.",false);return;
+  }
+  if(accountShellDocument){
+    void saveMountedAccountMetadata(deck.id,base=>({...base,commanderBracketTarget:{versionId:data.version,bracketId:value==="__minimum__"?null:value},edited:X()}));
+    return;
   }
   const previous=deck.commanderBracketTarget,had=Object.hasOwn(deck,"commanderBracketTarget");
   deck.commanderBracketTarget={versionId:data.version,bracketId:value==="__minimum__"?null:value};
@@ -22282,6 +22290,10 @@ function accountEditorControls(node){
   // Metadata writes require a clean draft and the exact active edit handle.
   if(["list","deck"].includes(editor.route)&&!Dt()&&node.closest?.(".decklist-title")&&
     node.matches?.(".decklist-title-text,.decklist-rename-icon"))return true;
+  if(["analysis","upgrades"].includes(editor.route)&&!Dt()&&!ot.running){
+    if(node.closest?.("[data-commander-play-panel]")&&node.matches?.("summary,select[data-commander-intent],select[data-play-pattern],[data-a='confirm-commander-play']"))return true;
+    if(node.closest?.("[data-commander-target-panel]")&&node.matches?.("select[data-commander-target],[data-a='confirm-commander-target']"))return true;
+  }
   // Additional mutation controls remain blocked until their canonical writers are ported.
   if(editor.route!=="list")return false;
   if(node.closest?.("#listmain")){
