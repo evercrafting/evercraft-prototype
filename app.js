@@ -2693,7 +2693,7 @@ function usesNotificationsSheetMotion(sheet){
 function le(content,classes,{fromDeckOptions=false,fromCardActions=false,returnFocus=null,gesture=null,motion=null,onDismiss=null}={}){
   const active=document.activeElement;
   const outgoing=fromDeckOptions?document.querySelector(".sheet.deck-options-sheet:not([data-dismissing])"):
-    fromCardActions?document.querySelector(".sheet:is(.deck-card-actions,.exact-printing-picker[data-card-commander-picker]):not([data-dismissing])"):null;
+    fromCardActions?document.querySelector(".sheet:is(.deck-card-actions:not(.deck-card-menu),.exact-printing-picker[data-card-commander-picker]):not([data-dismissing])"):null;
   const handoff=outgoing?.previousElementSibling?.classList.contains("sheet-bg") ? outgoing : null;
   const previous=handoff||active?.closest(".sheet");
   const trigger=coreModalStates.get(handoff)?.trigger||(returnFocus?.isConnected?returnFocus:null)||coreModalStates.get(previous)?.trigger||active;
@@ -2790,6 +2790,14 @@ function dismissSheet(sheet=document.querySelector(".sheet"),close=null){
   xn();
   sheet.inert=true;
   sheet.getAnimations().forEach(animation=>animation.cancel());
+  if(sheet.classList.contains("deck-card-menu")){
+    const timing={duration:150,easing:"cubic-bezier(.4,0,.7,.2)",fill:"both"};
+    const exit=sheet.animate([{opacity:1,transform:"scale(1)"},{opacity:0,transform:"scale(.55)"}],timing);
+    if(backdrop?.classList.contains("sheet-bg"))backdrop.animate([{opacity:getComputedStyle(backdrop).opacity},{opacity:0}],timing);
+    const finish=()=>{if(sheet.isConnected)close()};
+    exit.finished.then(finish,finish);
+    return;
+  }
   const notificationsMotion=usesNotificationsSheetMotion(sheet);
   const timing=notificationsMotion
     ?{duration:sheet.classList.contains("sheet-dragging")?320:270,easing:"cubic-bezier(.22,.66,.32,1)",fill:"both"}
@@ -8828,6 +8836,55 @@ function cardQuickActionSheet(context,actions,riskyAction,review=""){
     '<p class="ec-card-quick-message" role="status" hidden></p></div>',
     "deck-card-actions",{returnFocus:trigger,motion:"notifications",fromCardActions:!!review});
 }
+// Decklist card actions: a compact Apple-style context menu anchored beside the tapped
+// three-dot button (or the card, for keyboard/hold openers). It keeps the sheet class so the
+// existing modal lock, Escape, outside-tap and action handlers apply unchanged.
+function cardQuickActionMenu(context,actions,riskyAction){
+  const {card,trigger}=context;
+  if(floatingNotice&&!floatingNotice.spec.persistent)closeFloatingNotice({restore:false});
+  const backdrop=document.createElement("div");
+  backdrop.className="sheet-bg deck-card-menu-scrim";
+  backdrop.dataset.a="closesheet";
+  const menu=document.createElement("div");
+  menu.className="sheet deck-card-actions deck-card-menu";
+  menu.setAttribute("role","dialog");
+  menu.setAttribute("aria-modal","true");
+  menu.setAttribute("aria-label",card.n);
+  menu.innerHTML='<div class="deck-card-actions-list">'+actions.join("")+
+    (riskyAction?'<div class="ec-card-quick-danger-zone">'+riskyAction+'</div>':'')+"</div>";
+  mountShellOverlay(backdrop,menu);
+  placeDecklistCardMenu(menu,trigger);
+  activateCoreModal(menu,trigger,menu.querySelector(".ec-card-quick-action")||menu);
+  if(menu.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+    backdrop.animate([{opacity:0},{opacity:1}],{duration:180,easing:"ease-out"});
+    menu.animate([{opacity:0,transform:"scale(.55)"},{opacity:1,transform:"scale(1.015)",offset:.72},{opacity:1,transform:"scale(1)"}],
+      {duration:240,easing:"cubic-bezier(.2,.9,.3,1)"});
+  }
+  syncFloatingNotice();
+  return menu;
+}
+function placeDecklistCardMenu(menu,trigger){
+  const vv=window.visualViewport,gap=6,edge=8;
+  const vx=vv?vv.offsetLeft:0,vy=vv?vv.offsetTop:0;
+  const vw=vv?vv.width:innerWidth,vh=vv?vv.height:innerHeight;
+  const root=getComputedStyle(document.documentElement);
+  const safeTop=parseFloat(root.getPropertyValue("--sat"))||0,safeBottom=parseFloat(root.getPropertyValue("--sab"))||0;
+  const dock=document.getElementById("dock"),dockBox=dock&&dock.getClientRects().length?dock.getBoundingClientRect():null;
+  const minX=vx+edge,maxX=vx+vw-edge,minY=vy+Math.max(edge,safeTop),maxY=Math.min(vy+vh-Math.max(edge,safeBottom),dockBox&&dockBox.top>vy?dockBox.top-edge:Infinity);
+  menu.style.maxBlockSize=Math.max(88,maxY-minY)+"px";
+  const a=trigger.getBoundingClientRect(),box=menu.getBoundingClientRect(),w=box.width,h=box.height;
+  let left=a.right-w;
+  left=Math.max(minX,Math.min(left,maxX-w));
+  let top,below=true;
+  if(a.bottom+gap+h<=maxY)top=a.bottom+gap;
+  else if(a.top-gap-h>=minY){top=a.top-gap-h;below=false}
+  else top=Math.max(minY,Math.min(a.bottom+gap,maxY-h));
+  menu.style.left=Math.round(left)+"px";
+  menu.style.top=Math.round(top)+"px";
+  const ox=Math.max(0,Math.min(w,(a.left+a.right)/2-left));
+  menu.style.transformOrigin=Math.round(ox)+"px "+(below?"0px":"100%");
+  menu.dataset.menuPlacement=below?"below":"above";
+}
 function contextForCardActions(trigger,surface,slug){
   const deck=E,route=location.hash,adder=trigger.closest(".adder"),viewer=trigger.closest(".viewer"),entry=He.historyEntry;
   const viewed=surface==="viewer"?L.list[L.i]:null;
@@ -8872,7 +8929,7 @@ function openCardQuickActions(trigger,surface,slug){
   const artist=ctx.printing?.artist||ctx.card.artist,source=selectedPrintingPageSource(ctx.printing,ctx.card.uri);
   // Keep the previously available unclamped name, type, legal and attribution
   // information for non-editable cards without inventing deck mutations.
-  const sheet=cardQuickActionSheet(ctx,actions,riskyAction);
+  const sheet=surface==="decklist"?cardQuickActionMenu(ctx,actions,riskyAction):cardQuickActionSheet(ctx,actions,riskyAction);
   if(surface==="viewer"){
     const facts=document.createElement("div");
     facts.className="ec-card-quick-facts";
@@ -9668,7 +9725,7 @@ function decklistCategoryControls(sections){
 }
 I["decklist-layout"]=function({v}){
   if(M.base!=="list"||!["grid","list"].includes(v))return;
-  if(decklistLayout()===v){K();return}
+  if(decklistLayout()===v)return;
   const main=document.getElementById("listmain"),anchor=bi();
   if(!main)return;
   const previous=h.prefs.decklistLayout;
@@ -9681,7 +9738,8 @@ I["decklist-layout"]=function({v}){
   main.dataset.decklistLayout=v;
   const tile=anchor&&document.getElementById(anchor.id);
   if(tile)main.scrollTop+=tile.getBoundingClientRect().top-anchor.top;
-  K();
+  // Keep Decklist options open so several options can be set in one visit.
+  syncDecklistOptionSheet();
 };
 function decklistArtworkInformation(){
   const art=decklistCommanderArt();
@@ -9706,7 +9764,7 @@ function decklistOrganizeOptions(values,selected,action){
 I["decklist-organize"]=function(){
   if(M.base!=="list")return;
   le('<div class="pk-head"><h3>Decklist options</h3><button type="button" class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
-    '<div class="decklist-option-content"><button type="button" class="btn decklist-advanced-entry" data-a="decklist-advanced" aria-label="Advanced Search">'+m.search+'Advanced Search</button><div class="decklist-option-view" role="group" aria-label="Card view">'+decklistOrganizeOptions({grid:"Grid",list:"List"},decklistLayout(),"decklist-layout")+'</div>'+
+    '<div class="decklist-option-content"><div class="decklist-option-view" role="group" aria-label="Card view">'+decklistOrganizeOptions({grid:"Grid",list:"List"},decklistLayout(),"decklist-layout")+'</div>'+
     '<div class="decklist-option-columns"><div><h4 id="decklist-group-title">Group by</h4><div class="decklist-option-rows" role="group" aria-labelledby="decklist-group-title">'+
     decklistOrganizeOptions(decklistGroups,decklistGroup(),"decklist-set-group")+'</div></div>'+
     '<div><h4 id="decklist-sort-title">Sort by</h4><div class="decklist-option-rows" role="group" aria-labelledby="decklist-sort-title">'+
@@ -9714,12 +9772,6 @@ I["decklist-organize"]=function(){
     '<div class="decklist-option-footer"><button type="button" class="btn sm" data-a="decklist-expand-all">Expand all</button><button type="button" class="btn sm" data-a="decklist-collapse-all">Collapse all</button>'+
     (decklistSelected()?'':'<button type="button" class="btn sm" data-a="decklist-select">Select cards</button>')+'</div>'+
     (E?.cmd?.[0]?'<details class="decklist-credit-panel"><summary>Artwork &amp; credits</summary><p>'+decklistArtworkInformation()+'</p>'+decklistArtworkAttribution()+'</details>':"")+'</div>',"picker decklist-option-sheet",{motion:"notifications-compact"});
-};
-I["decklist-advanced"]=function(){
-  if(M.base!=="list"||!E)return;
-  K(false,false);
-  document.querySelector("#listmain .decklist-options")?.focus({preventScroll:true});
-  Bc();
 };
 function changeDecklistOrganization(key,value,options){
   if(M.base!=="list"||!Object.hasOwn(options,value))return;
@@ -9732,11 +9784,46 @@ function changeDecklistOrganization(key,value,options){
     return;
   }
   const anchor=bi();
-  K(false,false);
+  const sheet=document.querySelector(".sheet.decklist-option-sheet:not([data-dismissing])");
+  const chosen=sheet?.querySelector('[data-a="'+(key==="decklistGroup"?"decklist-set-group":"decklist-set-sort")+'"][data-v="'+CSS.escape(value)+'"]');
+  const focused=!!chosen&&document.activeElement===chosen;
+  // Keep Decklist options open so several options can be set in one visit.
+  if(!sheet)K(false,false);
   H(true);
   const tile=anchor&&document.getElementById(anchor.id);
   if(tile)Vn(tile.getBoundingClientRect().top-anchor.top);
-  document.querySelector('#listmain [data-a="decklist-organize"]')?.focus({preventScroll:true});
+  if(sheet)syncDecklistOptionSheet(key,chosen);
+  else document.querySelector('#listmain [data-a="decklist-organize"]')?.focus({preventScroll:true});
+  if(focused&&chosen.isConnected)chosen.focus({preventScroll:true});
+}
+// Update the open Decklist options sheet in place so its sliding Grid/List pill
+// and the Group by / Sort by check marks animate instead of being re-created.
+function syncDecklistOptionSheet(changed,chosen){
+  const sheet=document.querySelector(".sheet.decklist-option-sheet:not([data-dismissing])");
+  if(!sheet)return;
+  // Re-rendering the Decklist replaces the options button; keep it as the sheet's return focus.
+  const state=coreModalStates.get(sheet),organize=document.querySelector('#listmain [data-a="decklist-organize"]');
+  if(state&&organize&&!state.trigger?.isConnected)state.trigger=organize;
+  const layout=decklistLayout();
+  for(const button of sheet.querySelectorAll('.decklist-option-view button[data-a="decklist-layout"]')){
+    const on=button.dataset.v===layout,mark=button.querySelector(":scope > span[aria-hidden]");
+    button.setAttribute("aria-pressed",String(on));
+    if(!on)mark?.remove();
+    else if(!mark){const span=document.createElement("span");span.setAttribute("aria-hidden","true");span.textContent="\u2713";button.append(span);}
+  }
+  for(const [selector,selected,key] of [['[data-a="decklist-set-group"]',decklistGroup(),"decklistGroup"],['[data-a="decklist-set-sort"]',decklistSort(),"decklistSort"]]){
+    for(const button of sheet.querySelectorAll(selector)){
+      const on=button.dataset.v===selected,mark=button.querySelector(":scope > span[aria-hidden]");
+      button.setAttribute("aria-pressed",String(on));
+      if(!on){mark?.remove();continue}
+      if(mark)continue;
+      const span=document.createElement("span");
+      span.setAttribute("aria-hidden","true");
+      span.textContent="✓";
+      if(changed===key&&button===chosen)span.dataset.enter="";
+      button.append(span);
+    }
+  }
 }
 I["decklist-set-group"]=({v})=>changeDecklistOrganization("decklistGroup",v,decklistGroups);
 I["decklist-set-sort"]=({v})=>changeDecklistOrganization("decklistSort",v,decklistSorts);
@@ -9746,7 +9833,7 @@ function toggleAllDecklistSections(close){
   for(const section of sections){
     const button=section.querySelector("button.dsec-h");
     if(!button)continue;
-    section.classList.toggle("closed",close&&!b.q.trim());
+    decklistSectionGlide(section,close&&!b.q.trim());
     b.closed[button.dataset.sec]=close;
     button.setAttribute("aria-expanded",String(!close||!!b.q.trim()));
   }
@@ -9905,7 +9992,33 @@ function removeDecklistCard(slug){
   ua();
   if(saved)A("Card removed",true,true);
 }
-function Pr(e,t){if(h.prefs.decklistGroup==="role")t=true;if(!t&&F[e]&&!b.qty[e]){updateDecklistMembership(e);return}if(t){var n=decklistQuickAddState?.open?null:bi();if(H(!0),n){var a=document.getElementById(n.id);if(a){var r=a.getBoundingClientRect().top-n.top;Math.abs(r)>.5&&Vn(r)}}return}var s=document.getElementById("g-"+e);if(s){var i=F[e],l=s.closest(".dsec").id.slice(4),c=document.createElement("div");c.innerHTML=Oi(i,l),s.replaceWith(c.firstChild)}else{Pr(e,!0);return}pa().forEach(function(p){var y=document.querySelector("#sec-"+p+" .dsec-h");y&&(y.innerHTML=qi(p,y.tagName!=="BUTTON"));var v=document.querySelector('[data-cnt="'+p+'"]');v&&decklistUpdateJumpCount(v)});var d=document.getElementById("decklist-stats");d&&(d.innerHTML=Pi());var f=document.getElementById("vstrip");f&&(f.innerHTML=ji()),Tn()}function On(e,t){if(typeof Go=="function"&&setTimeout(Go,0),M.base==="list"&&!t){var n=document.getElementById("g-"+e);Pr(e,!n)}else M.base==="list"?Pr(e,!0):document.querySelector(".viewer")?Tn():H(!0);Xt(),ua()}function Ri(e){var t=document.getElementById("sec-"+e);if(t){var n=t.querySelector(".dsec-h"),a=n.getBoundingClientRect().top,r=document.getElementById("listmain");r&&(r.style.minHeight=Math.max(r.offsetHeight,parseFloat(r.style.minHeight)||0)+"px");var s=!t.classList.contains("closed");t.classList.toggle("closed",s),b.closed[e]=s,n.setAttribute("aria-expanded",!s);var i=n.getBoundingClientRect().top-a;Math.abs(i)>.5&&Vn(i)}}var qn={jump:null,active:null};function rf(){var e=document.querySelector(".tools");return e?e.getBoundingClientRect().bottom:0}const decklistRailDestinations=new WeakMap();
+function Pr(e,t){if(h.prefs.decklistGroup==="role")t=true;if(!t&&F[e]&&!b.qty[e]){updateDecklistMembership(e);return}if(t){var n=decklistQuickAddState?.open?null:bi();if(H(!0),n){var a=document.getElementById(n.id);if(a){var r=a.getBoundingClientRect().top-n.top;Math.abs(r)>.5&&Vn(r)}}return}var s=document.getElementById("g-"+e);if(s){var i=F[e],l=s.closest(".dsec").id.slice(4),c=document.createElement("div");c.innerHTML=Oi(i,l),s.replaceWith(c.firstChild)}else{Pr(e,!0);return}pa().forEach(function(p){var y=document.querySelector("#sec-"+p+" .dsec-h");y&&(y.innerHTML=qi(p,y.tagName!=="BUTTON"));var v=document.querySelector('[data-cnt="'+p+'"]');v&&decklistUpdateJumpCount(v)});var d=document.getElementById("decklist-stats");d&&(d.innerHTML=Pi());var f=document.getElementById("vstrip");f&&(f.innerHTML=ji()),Tn()}function On(e,t){if(typeof Go=="function"&&setTimeout(Go,0),M.base==="list"&&!t){var n=document.getElementById("g-"+e);Pr(e,!n)}else M.base==="list"?Pr(e,!0):document.querySelector(".viewer")?Tn():H(!0);Xt(),ua()}// Decklist sections expand and collapse with an Apple-style 250ms ease height glide
+// and card fade; instant with Reduce Motion or when a section-tab jump opens a section.
+const decklistSectionMotion=new WeakMap();
+function decklistSectionSettle(t,closed){
+  const run=decklistSectionMotion.get(t);if(run){decklistSectionMotion.delete(t);run.cancel()}
+  const g=t.querySelector(":scope > .grid");
+  if(g){g.style.height="";g.style.opacity="";g.style.overflow="";g.style.paddingTop="";g.style.paddingBottom=""}
+  t.classList.toggle("closed",closed);
+}
+function decklistSectionGlide(t,closed,instant){
+  const g=t.querySelector(":scope > .grid");
+  if(instant||!g||!g.animate||matchMedia("(prefers-reduced-motion: reduce)").matches){decklistSectionSettle(t,closed);return}
+  const run=decklistSectionMotion.get(t),cs=getComputedStyle(g);
+  const from=run||!t.classList.contains("closed")?g.getBoundingClientRect().height:0;
+  const opacity=run?+cs.opacity:t.classList.contains("closed")?0:1;
+  const padTop=parseFloat(cs.paddingTop)||0,padBottom=parseFloat(cs.paddingBottom)||0;
+  if(run){decklistSectionMotion.delete(t);run.cancel()}
+  t.classList.remove("closed");
+  g.style.height="";g.style.paddingTop="";g.style.paddingBottom="";
+  const full=g.getBoundingClientRect().height;
+  g.style.overflow="hidden";
+  const kf=(h,o,p)=>h<=0&&p===0?{height:"0px",opacity:o,paddingTop:"0px",paddingBottom:"0px"}:{height:h+"px",opacity:o,paddingTop:padTop+"px",paddingBottom:padBottom+"px"};
+  const a=g.animate([kf(from,opacity,from),kf(closed?0:full,closed?0:1,closed?0:full)],{duration:250,easing:"ease"});
+  decklistSectionMotion.set(t,a);
+  a.onfinish=()=>{if(decklistSectionMotion.get(t)===a)decklistSectionSettle(t,closed)};
+}
+function Ri(e,instant){var t=document.getElementById("sec-"+e);if(t){var n=t.querySelector(".dsec-h"),a=n.getBoundingClientRect().top,r=document.getElementById("listmain");r&&(r.style.minHeight=Math.max(r.offsetHeight,parseFloat(r.style.minHeight)||0)+"px");var s=decklistSectionMotion.has(t)?!b.closed[e]:!t.classList.contains("closed");decklistSectionGlide(t,s,instant),b.closed[e]=s,n.setAttribute("aria-expanded",!s);var i=n.getBoundingClientRect().top-a;Math.abs(i)>.5&&Vn(i)}}var qn={jump:null,active:null};function rf(){var e=document.querySelector(".tools");return e?e.getBoundingClientRect().bottom:0}const decklistRailDestinations=new WeakMap();
 function revealDecklistCategory(rail,active){
   if(!active)return;
   // Scroll only this rail. Use the destination of an in-flight move when
@@ -10007,7 +10120,7 @@ function pd(section){
   var target=document.getElementById("sec-"+section),main=document.getElementById("listmain");
   if(!target||!main)return;
   clearDecklistJump();
-  if(b.closed[section])Ri(section);
+  if(b.closed[section])Ri(section,true);
   Ni(section);
   const top=target.getBoundingClientRect().top-main.getBoundingClientRect().top+main.scrollTop;
   const goal=Math.max(0,Math.min(main.scrollHeight-main.clientHeight,top-decklistHeaderInset()-4));
@@ -12531,7 +12644,8 @@ function bindViewerPullToClose(carousel){
     viewer.classList.add("v-dismissing","is-card-pulling");
     viewer.inert=true;
     panel.inert=true;backdrop.inert=true;
-    if(reduced.matches||!panel.animate){navigate();return;}
+    // Decklist shared-element close shrinks the card back into its grid spot instead of dropping it.
+    if(reduced.matches||!panel.animate||viewer.classList.contains("decklist-shared-viewer")){navigate();return;}
     const travel=Math.min(155,Math.max(80,viewer.clientHeight*.14+speed*10));
     const to={y:from.y+travel,scale:1,shade:0};
     settle=settleCardPull(panel,backdrop,from,to,true,speed,navigate);
@@ -14864,10 +14978,25 @@ function scheduleBundledReleaseRetry(){
 const officialProductUrl="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/product-data/products.json";
 const officialProductKey="ec5-official-products-v1";
 let officialProducts,officialProductSignature;
+function validOfficialExpansionRows(rows){
+  if(rows===undefined)return true; // existing schema-1 snapshots remain readable
+  if(!Array.isArray(rows))return false;
+  const ids=new Set(),sources=new Set();
+  return rows.every(row=>{
+    if(!row||!/^expansion:[a-z0-9-]+$/.test(row.id)||ids.has(row.id)||sources.has(row.source)||
+      typeof row.title!=="string"||!row.title.trim()||!row.set||typeof row.set.code!=="string"||
+      !officialSetSource(row.source)||(row.released!=null&&(!/^\d{4}-\d{2}-\d{2}$/.test(row.released)||!Number.isFinite(Date.parse(row.released))||new Date(row.released).toISOString().slice(0,10)!==row.released)))return false;
+    ids.add(row.id);sources.add(row.source);return true;
+  });
+}
+function officialSetSource(source){
+  return typeof source==="string"&&/^https:\/\/(?:www\.)?magic\.wizards\.com\/en\/products\/(?:[a-z0-9-]+\/)?[a-z0-9-]+$/.test(source);
+}
 function validOfficialProducts(value){
-  return value?.schema===1&&validSecretLairRows(value.sl)&&["precons","sl"].every(kind=>Array.isArray(value[kind])&&
+  return value?.schema===1&&validOfficialExpansionRows(value.expansions)&&validSecretLairRows(value.sl)&&["precons","sl"].every(kind=>Array.isArray(value[kind])&&
     value[kind].every(item=>typeof item.id==="string"&&typeof item.title==="string"&&
-      /^https:\/\/(?:www\.)?magic\.wizards\.com\/en\/news\//.test(item.source)));
+      (/^https:\/\/(?:www\.)?magic\.wizards\.com\/en\/news\//.test(item.source)||
+       kind==="precons"&&/^https:\/\/(?:www\.)?magic\.wizards\.com\/en\/products\/(?:[a-z0-9-]+\/)?[a-z0-9-]+$/.test(item.source))));
 }
 function saveOfficialProducts(value){
   if(!validOfficialProducts(value))return false;
@@ -14885,7 +15014,7 @@ function saveOfficialProducts(value){
   return true;
 }
 function combineOfficialProducts(kind){
-  const rows=new Map(bundledReleaseFeed[kind].map(item=>[item.id,item]));
+  const rows=new Map((bundledReleaseFeed[kind]||[]).map(item=>[item.id,item]));
   for(const item of officialProducts?.[kind]||[]){
     const previous=rows.get(item.id);
     const combined={...previous,...item};
@@ -15005,7 +15134,7 @@ function canonicalReleasePrintings(...sources){
   return [...result.values()];
 }
 function mergedReleaseFeed(){
-  const products={precons:combineOfficialProducts("precons"),sl:combineOfficialProducts("sl")};
+  const products={precons:combineOfficialProducts("precons"),sl:combineOfficialProducts("sl"),expansions:combineOfficialProducts("expansions")};
   if(!sharedReleaseFeed)return {...bundledReleaseFeed,...products,prints:canonicalReleasePrintings(bundledReleaseFeed.prints)};
   const previews=new Map(bundledReleaseFeed.previews.map(row=>[row.card.oid,row]));
   for(const row of sharedReleaseFeed.previews){
@@ -15345,8 +15474,13 @@ function releaseTimeline(dateOf){
   };
 }
 function visiblePrecons(){
-  return G.precons.filter(item=>item.source&&(releaseDay(item.released)>todayReleaseDay()||
-    recentlyReleased(item.released,releaseWindows.precons))).sort(releaseTimeline(item=>item.released));
+  const rows=G.precons.filter(item=>item.source&&(releaseDay(item.released)>todayReleaseDay()||
+    recentlyReleased(item.released,releaseWindows.precons)));
+  // Retain the umbrella reminder identity and deep link, but hide its generic
+  // browsing tile once the set's named decks are available.
+  return rows.filter(item=>item.deck||M.q.release===item.id||
+    !rows.some(deck=>deck.deck&&deck.set?.code&&deck.set.code===item.set?.code&&deck.released===item.released))
+    .sort(releaseTimeline(item=>item.released));
 }
 function visibleSecretDrops(){
   return G.sl.filter(item=>{
@@ -16236,11 +16370,12 @@ function directoryMetadataText(value){
 function directoryReleaseLabel(value){
   return typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(releaseDay(value))?Ot(value):"";
 }
-function directoryLegalityText(card){
+function directoryLegalityText(card,shownReleaseDate=""){
   if(!card.legal&&!card.preview)return "Legality unverified";
   const status=Xs(card).t;
   const proposed=Xl(card)?.d;
-  return proposed&&!directoryReleaseLabel(proposed)?status.replace(/ \(releases [^)]*\)$/,""):status;
+  // Keep the legality status, but only show its date when the row has no release line.
+  return shownReleaseDate||proposed&&!directoryReleaseLabel(proposed)?status.replace(/ \(releases [^)]*\)$/,""):status;
 }
 function directoryTileFinish(card,exactPrinting=false){
   const finish=card.fin?.[0];
@@ -16306,7 +16441,7 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
   const listFinish=!exact.preview&&finish||"";
   const listFinishSparkle=listFinish&&/^(foil|etched)$/.test(exact.fin?.[0]||"")?viewerFinishSparkle(exact.fin[0]):"";
   const listSubtitle=[date?"Releases "+date:"",released?"Released "+released:"",listFinishSparkle?'<span class="card-panel-finish directory-list-finish">'+listFinishSparkle+o(listFinish)+'</span>':listFinish?o(listFinish):"",language?o(language):""].filter(Boolean).join(" · ");
-  const caption=list?'<span class="fr-t">'+title+'<small>'+o(edition)+(edition?' · ':"")+o(directoryLegalityText(exact))+'</small>'+(listSubtitle?'<small>'+listSubtitle+'</small>':"")+(synergy?'<small class="up-browse-summary">'+o(synergy.oracle)+'</small>':"")+fit+
+  const caption=list?'<span class="fr-t">'+title+'<small>'+o(edition)+(edition?' · ':"")+o(directoryLegalityText(exact,date))+'</small>'+(listSubtitle?'<small>'+listSubtitle+'</small>':"")+(synergy?'<small class="up-browse-summary">'+o(synergy.oracle)+'</small>':"")+fit+
   '</span>':'<span class="directory-card-name">'+title+'</span>'+
     // Grouped New Releases preview/matched feeds keep their edition captions;
     // Card Directory grid tiles show only art, name and price.
@@ -16805,10 +16940,9 @@ function magicFeed(tab,detail){
   if(tab==="precons")return nu()||'<p class="empty">No recent Commander precons are listed yet.</p>';
   if(tab==="sl")return au()||'<p class="empty">No recent Secret Lair drops are listed yet.</p>';
   const expansionId=M.q.release;
-  const linkedExpansion=expansionId?.startsWith("expansion:")?G.precons.find(candidate=>
-    "expansion:"+candidate.set?.parent_set_code===expansionId&&expansionArtworkFor(candidate)):null;
+  const linkedExpansion=expansionId?.startsWith("expansion:")?magicExpansionRecords().find(candidate=>candidate.id===expansionId):null;
   magicPreviewExactCards.clear();
-  var feed=(detail?"":magicFeaturedRelease(linkedExpansion,{setLevel:true}))+eu(detail);
+  var feed=(detail?"":magicFeaturedRelease(linkedExpansion,{setLevel:true})+magicExpansionSchedule(linkedExpansion))+eu(detail);
   var item=M.q.release&&G.previews.find(entry=>entry.id===M.q.release);
   if(item&&!feed.includes('data-release-id="'+o(item.id)+'"')){
     const card=releasePreviewCard(item);
@@ -17226,7 +17360,7 @@ function officialArtworkURL(value){
   }catch{return null}
 }
 function officialMarketingArt(value,kind){
-  if(value?.kind!==kind||!/^https:\/\/(?:www\.)?magic\.wizards\.com\/en\/news\/(?:feature|announcements)\/[a-z0-9-]+$/.test(value.source||""))return null;
+  if(value?.kind!==kind||!(/^https:\/\/(?:www\.)?magic\.wizards\.com\/en\/news\/(?:feature|announcements)\/[a-z0-9-]+$/.test(value.source||"")||kind==="expansion"&&officialSetSource(value.source)))return null;
   const path=officialArtworkURL(value.path),width=Number(value.width),height=Number(value.height);
   if(!path||!Number.isInteger(width)||!Number.isInteger(height)||width<960||width>4800||height<480||height>3000||
      width/height<1.35||width/height>2.5)return null;
@@ -17265,6 +17399,24 @@ function productArtworkRecord(item,includePromo=true){
   // old series-wide placeholder if the publisher now supplies one.
   if(!isLair&&published&&fallback?.kind!=="box")return published;
   return fallback||published||null;
+}
+function normalizedBoxFrame(item){
+  const frame=item.artworkFrame, art=productArtworkRecord(item);
+  if(!frame||!art||frame.source!==art.path||!officialArtworkURL(frame.source)||
+      !Number.isInteger(frame.width)||!Number.isInteger(frame.height)||
+      frame.width<100||frame.width>6000||frame.height<100||frame.height>6000||
+      !Array.isArray(frame.bounds)||frame.bounds.length!==4||!frame.bounds.every(Number.isInteger))return null;
+  const [x,y,r,b]=frame.bounds,w=r-x,h=b-y;
+  if(x<0||y<0||r>frame.width||b>frame.height||w<60||h<100||w/h<.25||w/h>1.8||
+      w<frame.width*.15||h<frame.height*.3)return null;
+  return {ratio:w/h,width:100*frame.width/w,height:100*frame.height/h,left:-100*x/w,top:-100*y/h};
+}
+function normalizedPreconArt(item,markup){
+  const frame=normalizedBoxFrame(item);
+  if(!frame)return markup;
+  const n=value=>value.toFixed(4);
+  return markup.replace(/(<img\b[^>]*>)/,(_,image)=>'<span class="precon-normalized-frame" style="--box-ratio:'+n(frame.ratio)+'"><span class="precon-normalized-inner">'+
+    image.replace('<img ','<img style="width:'+n(frame.width)+'%;height:'+n(frame.height)+'%;left:'+n(frame.left)+'%;top:'+n(frame.top)+'%" ')+'</span></span>');
 }
 function expansionArtworkFor(item){
   const curated=magicExpansionArtwork[item.set.parent_set_code||item.set.code];
@@ -17305,15 +17457,17 @@ Bt.addEventListener("error",event=>{
   }
   const feature=image.closest(".magic-feature");
   if(image.closest(".magic-expansion-hero")){
-    image.closest("figure").remove();
-    feature?.classList.remove("has-expansion-art");
+    image.remove();
+    if(feature?.classList.contains("magic-expansion-cinematic"))feature.classList.add("magic-expansion-fallback");
+    else{feature?.querySelector(".magic-expansion-hero")?.remove();feature?.classList.remove("has-expansion-art");}
     return;
   }
   const top=image.closest(".release-top");
   top?.classList.remove("has-art");
   const source=top?.querySelector(".release-drop-attribution:not(.release-drop-link-only)");
   if(source)useReleaseArtworkSourceFallback(source);
-  image.closest(".release-art").remove();
+  if(image.closest(".precon-release")){image.closest(".precon-normalized-frame")?.remove();image.remove();}
+  else image.closest(".release-art").remove();
 },true);
 // Future same-origin or CORS-enabled official boxes automatically get a
 // bounded color sample. Keep the neutral fallback for unavailable/tainted art.
@@ -17506,17 +17660,29 @@ function releaseProductActions(details,reminder){
   return details||reminder?'<div class="release-product-actions'+(reminder?" has-reminder":"")+'">'+details+reminder+'</div>':"";
 }
 // Keep expansion alerts independent of individual precons and stable when dates change.
-function magicExpansionReminders(){
+function magicExpansionRecords(){
+  // Independent catalog is authoritative; legacy precon art supports offline/old snapshots.
   const rows=new Map(),conflicting=new Set();
   for(const item of G?.precons||[]){
     const set=item.set?.parent_set_code;
     if(!set||!item.source||!expansionArtworkFor(item)||!Number.isFinite(releaseDay(item.released)))continue;
-    const id="expansion:"+set;
-    const previous=rows.get(id);
+    const id="expansion:"+set, previous=rows.get(id);
     if(previous&&previous.released!==item.released){conflicting.add(id);continue}
-    if(!previous)rows.set(id,{id,title:item.set.name.replace(/ Commander$/,""),released:item.released});
+    if(!previous)rows.set(id,{...item,id,deck:undefined,title:item.set.name.replace(/ Commander$/,""),expansionRecord:true,
+      set:{...item.set,parent_set_code:set}});
   }
-  return [...rows.values()].filter(item=>!conflicting.has(item.id));
+  for(const id of conflicting)rows.delete(id);
+  for(const item of G?.expansions||[]){
+    const alias="expansion:"+item.set.code;
+    const previous=rows.get(item.id)||rows.get(alias);
+    if(alias!==item.id)rows.delete(alias);
+    rows.set(item.id,{...previous,...item,deck:undefined,expansionRecord:true,
+      set:{...item.set,parent_set_code:item.set.code}});
+  }
+  return [...rows.values()].sort((a,b)=>(releaseDay(a.released)||Infinity)-(releaseDay(b.released)||Infinity)||a.title.localeCompare(b.title));
+}
+function magicExpansionReminders(){
+  return magicExpansionRecords().filter(item=>Number.isFinite(releaseDay(item.released)));
 }
 function magicReminderSources(){
   return [["previews",G.previews],["precons",G.precons],["sl",G.sl],["expansion",magicExpansionReminders()]];
@@ -17524,33 +17690,59 @@ function magicReminderSources(){
 function magicReminderHref(group,item){
   return "#/new/"+(group==="expansion"?"previews":group)+"?release="+encodeURIComponent(item.id);
 }
+function magicUpcomingExpansions(){
+  return magicExpansionRecords().filter(item=>!item.released||releaseDay(item.released)>=todayReleaseDay());
+}
 function magicNextFeaturedRelease(allowText=false){
-  return visiblePrecons().find(item=>releaseDay(item.released)>todayReleaseDay()&&(allowText||productArtworkRecord(item)||expansionArtworkFor(item)));
+  return magicUpcomingExpansions()[0]||visiblePrecons().find(item=>releaseDay(item.released)>todayReleaseDay()&&(allowText||productArtworkRecord(item)||expansionArtworkFor(item)));
+}
+function magicExpansionSchedule(selected){
+  const rows=magicUpcomingExpansions().filter(item=>item.id!==(selected||magicUpcomingExpansions()[0])?.id);
+  if(!rows.length)return "";
+  return '<details class="magic-expansion-schedule"><summary>More upcoming expansions</summary>'+rows.map(item=>
+    '<a href="'+o(magicReminderHref("expansion",item))+'"><span>'+o(item.title)+'</span><span>'+
+    o(item.released?Ot(item.released):"Date pending")+' '+m.next+'</span></a>').join("")+'</details>';
 }
 function magicFeaturedRelease(next,options={}){
-  if(!next)next=options.setLevel?visiblePrecons().find(item=>releaseDay(item.released)>todayReleaseDay()&&expansionArtworkFor(item)):magicNextFeaturedRelease();
+  if(!next)next=options.setLevel?magicUpcomingExpansions()[0]:magicNextFeaturedRelease();
   if(!next)return "";
-  const setCode=String(next.set.code||"");
-  const related=options.setLevel?visiblePrecons().filter(item=>item.deck&&item.set.code===next.set.code&&item.released===next.released):[];
+  const related=options.setLevel?visiblePrecons().filter(item=>item.deck&&item.released===next.released&&
+    (item.set.code===next.set.code||item.set.parent_set_code===next.set.parent_set_code||
+     next.expansionRecord&&item.productSetSource===next.source)):[];
+  const setCode=String(related[0]?.set.code||next.set.code||"");
   const expansion=expansionArtworkFor(next);
-  const reminderItem=expansion?magicExpansionReminders().find(item=>item.id==="expansion:"+next.set.parent_set_code):next;
+  const isExpansion=next.expansionRecord||!!expansion;
+  const reminderItem=next.expansionRecord?next:expansion?magicExpansionReminders().find(item=>item.id==="expansion:"+next.set.parent_set_code):next;
   const title=next.deck||next.title;
-  const expansionTitle=expansion?next.set.name.replace(/ Commander$/,""):"";
-  const homeExpansionHref=options.home&&expansion&&reminderItem?magicReminderHref("expansion",reminderItem):"";
+  const expansionTitle=isExpansion?(next.expansionRecord?next.title:next.set.name.replace(/ Commander$/,"")):"";
+  const homeExpansionHref=options.home&&isExpansion&&reminderItem?magicReminderHref("expansion",reminderItem):"";
   const banner=expansion?'<figure class="magic-expansion-hero">'+(homeExpansionHref?'<a href="'+o(homeExpansionHref)+'" class="home-expansion-art-link" tabindex="-1">':"")+'<img src="'+o(expansion.path)+'" alt="'+o(expansion.alt)+
     '" width="'+(expansion.width||960)+'" height="'+(expansion.height||540)+'" loading="'+(options.home?'lazy':'eager')+'" decoding="async"'+(options.home?'':' fetchpriority="high"')+'>'+(homeExpansionHref?'</a>':"")+'<figcaption>'+
     (expansion.credit?o(expansion.credit)+' · ':"")+releaseSource(expansion.source,"Official set artwork")+'</figcaption></figure>':"";
+  const cinematic=!!(isExpansion&&options.setLevel&&!options.home);
+  const featureDate=next.released?'<p class="magic-feature-date"><time datetime="'+o(next.released)+'">'+o(Ot(next.released))+
+    '</time><span data-magic-countdown="'+o(next.released)+'">'+o(magicReleaseCountdown(next.released))+'</span></p>':'<p class="magic-feature-date">Date pending</p>';
+  const expansionKicker=next.released&&releaseDay(next.released)<todayReleaseDay()?"Released expansion":"Upcoming expansion";
+  const reminder=reminderItem?releaseReminder(reminderItem,reminderItem.released):"";
+  if(cinematic){
+    // Approved Cinematic upcoming-expansion card: kicker, set name and credit laid over the
+    // full-bleed artwork; one footer row with date, countdown, precon link and reminder.
+    const precons=setCode&&related.length?'<a class="magic-feature-product" href="#/new/precons?set='+encodeURIComponent(setCode)+'&amp;day='+encodeURIComponent(next.released)+'" aria-label="'+
+      o(related.length===1?"See Commander precon":"See all "+related.length+" Commander precons")+'"><span aria-hidden="true">'+related.length+(related.length===1?" Precon":" Precons")+'</span> '+m.next+'</a>':"";
+    return '<article class="magic-feature has-expansion-art magic-expansion-feature magic-expansion-cinematic'+(expansion?"":" magic-expansion-fallback")+'"'+(reminderItem?' data-release-id="'+o(reminderItem.id)+'" tabindex="-1"':"")+'>'+(banner||'<figure class="magic-expansion-hero"><figcaption>'+releaseSource(next.source,"Official announcement")+'</figcaption></figure>')+
+      '<div class="magic-feature-copy"><p class="magic-kicker">'+expansionKicker+'</p><h3>'+o(expansionTitle)+'</h3></div>'+
+      '<div class="magic-expansion-foot">'+featureDate+precons+releaseProductActions("",reminder)+'</div></article>';
+  }
   return '<article class="magic-feature'+(expansion?" has-expansion-art":"")+(options.setLevel?" magic-expansion-feature":"")+'"'+(reminderItem?' data-release-id="'+o(reminderItem.id)+'" tabindex="-1"':"")+'>'+banner+
-    (expansion&&(options.home||options.setLevel)?"":'<div class="magic-feature-art">'+releaseArt(next,options.home?1:0,!options.home&&!expansion)+'</div>')+
-    '<div class="magic-feature-copy"><p class="magic-kicker">'+(expansion?"Upcoming expansion":"Upcoming Commander release")+'</p>'+
-    (expansion?'<h3>'+(homeExpansionHref?'<a class="home-expansion-title-link" href="'+o(homeExpansionHref)+'">'+o(expansionTitle)+'</a>':o(expansionTitle))+'</h3>'+
+    (isExpansion&&(options.home||options.setLevel)?"":'<div class="magic-feature-art">'+releaseArt(next,options.home?1:0,!options.home&&!expansion)+'</div>')+
+    '<div class="magic-feature-copy"><p class="magic-kicker">'+(isExpansion?expansionKicker:"Upcoming Commander release")+'</p>'+
+    (isExpansion?'<h3>'+(homeExpansionHref?'<a class="home-expansion-title-link" href="'+o(homeExpansionHref)+'">'+o(expansionTitle)+'</a>':o(expansionTitle))+'</h3>'+
       (options.setLevel?(setCode&&related.length?'<a class="magic-feature-product" href="#/new/precons?set='+encodeURIComponent(setCode)+'&amp;day='+encodeURIComponent(next.released)+'">'+o(related.length===1?"See Commander precon":"See all "+related.length+" Commander precons")+' '+m.next+'</a>':""):
-      '<a class="magic-feature-product" href="#/new/precons?release='+encodeURIComponent(next.id)+'">'+o(title)+' '+m.next+'</a>'):
+      next.expansionRecord?"":'<a class="magic-feature-product" href="#/new/precons?release='+encodeURIComponent(next.id)+'">'+o(title)+' '+m.next+'</a>'):
       releaseLink(next,"precons",title))+
-    '<p class="magic-feature-date"><time datetime="'+o(next.released)+'">'+o(Ot(next.released))+
-    '</time><span data-magic-countdown="'+o(next.released)+'">'+o(magicReleaseCountdown(next.released))+'</span></p>'+
+    featureDate+
     (expansion?"":releaseSource(next.source,"Official announcement"))+'</div>'+
-    releaseProductActions("",reminderItem?releaseReminder(reminderItem,reminderItem.released):"")+'</article>';
+    releaseProductActions("",reminder)+'</article>';
 }
 function magicPreconIdentity(colors){
   if(!colors)return "";
@@ -17674,12 +17866,17 @@ function doomsdropCollection(item){
 }
 function releaseCard(item,index,tab,title,group,meta,status,body){
   const officialDrop=tab==="sl"?doomsdropCollection(item):"";
-  const heading=officialDrop?'<h3><a href="'+o(officialDrop)+'" target="_blank" rel="noopener noreferrer">'+o(title)+'</a></h3>':releaseLink(item,tab,title);
+  let heading=officialDrop?'<h3><a href="'+o(officialDrop)+'" target="_blank" rel="noopener noreferrer">'+o(title)+'</a></h3>':releaseLink(item,tab,title);
+  // Cinematic precon stage label, inside the heading but hidden from its accessible name.
+  if(tab==="precons"&&!!item.deck)heading=heading.replace('<h3>','<h3><span class="precon-stage-kicker" aria-hidden="true">Commander Deck</span>');
   var art=releaseArt(item,index,false,officialDrop);
+  const individualPrecon=tab==="precons"&&!!item.deck;
+  // Cinematic precon stage: a decorative, darkened blur of the same box art behind the box.
+  if(individualPrecon&&art)art=art.replace(/<img src="([^"]+)"/,(_,src)=>'<span class="precon-stage-backdrop" aria-hidden="true" style="background-image:url(&quot;'+src+'&quot;)"></span><img src="'+src+'"');
+  if(individualPrecon&&art)art=normalizedPreconArt(item,art);
   const promotion=tab==="sl"?dropPromotionFor(item):null;
   const credit=promotion?'<div class="release-drop-attribution">'+(promotion.credit?o(promotion.credit)+" · ":"")+
     releaseSource(officialDrop||promotion.source,officialDrop?"Official drop page":promotion.label||"Official drop artwork")+'</div>':"";
-  const individualPrecon=tab==="precons"&&!!item.deck;
   return '<article class="fitem box release-card'+(individualPrecon?" precon-release":tab==="sl"?" lair-release":"")+'" data-release-id="'+o(item.id)+'" tabindex="-1">'+
     '<div class="release-top'+(art?" has-art":"")+'">'+art+credit+'<div class="release-heading">'+
     '<p class="release-group">'+o(group||"")+'</p>'+heading+
@@ -17697,16 +17894,20 @@ function nu(){
     var title=item.deck||item.title;
     var details=(item.commanders?.length?'<p><strong>Commanders</strong> '+o(item.commanders.join(" · "))+'</p>':"")+
       (item.colors?'<p><strong>Color identity</strong> '+o(item.colors)+'</p>':"")+
+      (Array.isArray(item.strategy)&&item.strategy.length?'<p><strong>Strategy</strong> '+o(item.strategy.filter(v=>typeof v==="string").join(" · "))+'</p>':"")+
+      (item.specialEdition?.editionType&&typeof item.specialEdition.editionType==="string"?'<p><strong>Additional edition</strong> '+o(item.specialEdition.editionType)+'</p>':"")+
       (item.msrp?.premium_edition?'<p><strong>Premium edition</strong> '+releaseMoney(item.msrp.premium_edition)+'</p>':"")+
       (confirmed?'<div class="prow"><button class="btn sm ec-action ec-action--primary" data-precon-f="'+index+'" data-go="import">'+m.imp+'Import as new deck</button>'+
         '<button class="btn sm ec-action ec-action--secondary" data-precon-f="'+index+'" data-go="analyze">'+m.bars+'Analyze</button>'+
         '<button class="btn sm ec-action ec-action--secondary" data-precon-f="'+index+'" data-go="upgrades">'+m.swap+'Find upgrades</button></div>':"")+
-      releaseSource(item.list_src||item.source,confirmed?"Official decklist":"Official announcement");
+      releaseSource(item.list_src||item.source,confirmed?"Official decklist":item.productSetSource?"Official release":"Official announcement")+
+      (item.productSource==="https://magic.wizards.com/en/shop?pcbestfor=all-best-for&pcproduct=commander-decks&pcset=all-sets"?
+        releaseSource(item.productSource,"Official products"):"");
     var countdown=magicReleaseCountdown(item.released);
     var price=releaseMoney(item.msrp?.standard);
     var meta=magicReleaseDate(item.released,"")+(countdown?'<span class="magic-countdown" data-magic-countdown="'+
       o(item.released)+'">'+o(countdown)+'</span>':"")+magicPreconIdentity(item.colors)+
-      (price?'<span>'+o(price)+' MSRP</span>':"");
+      (price?'<span>'+o(price)+'<span class="precon-price-suffix"> MSRP</span></span>':item.deck?'<span title="Official price not announced" aria-label="Price pending">TBD</span>':"");
     const actions=releaseProductActions(releaseDetails(item,confirmed?count+"-card decklist":"Details",details||'<p>Details are pending.</p>',!item.deck),releaseReminder(item,item.released));
     return releaseCard(item,index,"precons",title,item.set.name,meta,confirmed?"Decklist available":item.status==="list_pending"?"Decklist pending":"Announced",
       actions);
@@ -21946,8 +22147,12 @@ function beginRouteVisit(route,hashEvent){
   // already opened primary tab without going through a dock click.
   const priorWorkspace=et[M.base]&&et[route.base]&&M.id===route.id;
   const primaryReturn=tab&&routeTab(M)&&routeTab(M)!==tab&&tabVisits.has(tab)&&!route.q.release&&!route.q.view;
-  const isView=incoming?.kind==="view"||priorWorkspace;
-  const saved=isView||primaryReturn?workspaceViews.get(workspaceKey(route,hash)):0;
+  // The release categories share one masthead and tab rail. A selection
+  // keeps their current viewport rather than replaying a different tab's
+  // saved offset. Real page/detail returns still use their own visit state.
+  const releaseCategory=incoming?.kind==="release-category"&&M.base==="new"&&route.base==="new"&&Object.hasOwn(fo,route.id)&&!route.q.release&&!route.q.set&&!route.q.all;
+  const isView=incoming?.kind==="view"||releaseCategory||priorWorkspace;
+  const saved=releaseCategory?top:(isView||primaryReturn?workspaceViews.get(workspaceKey(route,hash)):0);
   const parent=isView?routeVisits.get(old.parent):old;
   if(!incoming)routePosition++;
   // Global account and reference pages retain their Back parent without
@@ -21985,9 +22190,9 @@ function openPrimaryTab(tab,hash){
   const entry=(!reselect&&tabVisits.get(tab))||newRouteVisit(hash,tab);
   return updateRouteInPlace(entry.hash,{entry});
 }
-function openRouteView(hash){
+function openRouteView(hash,kind="view"){
   if(visitHash()===hash)return true;
-  return updateRouteInPlace(hash,{kind:"view"});
+  return updateRouteInPlace(hash,{kind});
 }
 function dismissRouteOverlay(){
   if(document.querySelector("#staging-friends[open]"))return false;
@@ -22086,7 +22291,7 @@ document.addEventListener("click",event=>{
   }else if((link.closest("#capnav")&&!link.classList.contains("home")&&et[M.base])||
       link.closest(".discovery-route-nav")||
       link.matches("[data-magic-tab]")&&!magicSearch.trim()){
-    if(openRouteView(hash))event.preventDefault();
+    if(openRouteView(hash,link.matches("[data-magic-tab]")?"release-category":"view"))event.preventDefault();
   }
 });
 const backSwipeExcluded='input,textarea,select,[contenteditable],.lb-stage,.v-carousel,.adder,.drawer,canvas,#staging-friends,.decklist-jump,.seg,.explore-field,[role="slider"],[data-no-route-swipe]';
@@ -22262,11 +22467,13 @@ const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const i
   // Read-only destinations can update without a trip to Home. Keep editor,
   // account, messaging, Forge answers and populated search workflows deferred.
   const safeRoute=()=>["home","decks","new","guide"].includes(M.base)||
+    (M.base==="deck"&&!accountShellDocument)||
     (M.base==="cards"&&!document.querySelector("#cq")?.value?.trim())||
     (M.base==="tools"&&/^#\/tools\/?$/.test(location.hash));
   const safeForHandoff=()=>document.readyState==="complete"&&navigator.onLine!==false&&
     safeRoute()&&document.documentElement.dataset.evercraftAuth!=="checking"&&
-    !!document.querySelector("#app main")&&!(b?.id&&Dt())&&
+    !!document.querySelector("#app main")&&!ot.running&&!(b?.id&&Dt())&&
+    accountShellDocument?.editor?.phase!=="saving"&&
     !document.querySelector("dialog[open],.sheet,.viewer,.drawer,#staging-friends[open]")&&
     !document.activeElement?.matches?.("input,textarea,select,[contenteditable]")&&
     performance.now()-lastInteraction>=seconds(1.5);
@@ -22329,6 +22536,8 @@ const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const i
       if(version){
         workerSeen=controller;
         reloadTarget=version!==pageVersion?version:null;
+      }else if(registration?.waiting){
+        reconsider(seconds(2));return;
       }
     }
     if(reloadTarget){
@@ -22342,6 +22551,9 @@ const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const i
     const [from,to]=await Promise.all([askVersion(controller),askVersion(waiting)]);
     if(from===pageVersion&&to&&to!==from&&quiet()&&registration.waiting===waiting&&service.controller===controller){
       propose(waiting,from,to);
+    }else if(registration?.waiting===waiting){
+      // iOS can temporarily suspend a worker message while returning to the app.
+      reconsider(seconds(2));
     }
   }
   function watchInstall(worker){
@@ -22360,7 +22572,7 @@ const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const i
     const reg=await getRegistration();
     if(!reg)return;
     reconsider(150);
-    if(!reg.active||networkCheck||performance.now()-lastCheck<seconds(5))return;
+    if(!reg.active||reg.installing||networkCheck||performance.now()-lastCheck<seconds(5))return;
     lastCheck=performance.now();
     networkCheck=reg.update().catch(()=>recordDiagnostic("update.check-failed")).finally(()=>{
       networkCheck=null;reconsider(150);
@@ -22376,7 +22588,9 @@ const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const i
   service.addEventListener("controllerchange",()=>{workerSeen=null;reconsider(30)});
   // A continuously open quiet app must not need a manual restart. The same
   // wake path always performs the version handshake and draft-safe reload.
-  setInterval(onWake,seconds(60));
+  // Foreground-only checks: no background polling, no extra download while a
+  // candidate is installing. Waiting candidates can still be superseded.
+  setInterval(onWake,seconds(15));
   if(document.readyState==="complete")onWake();
   else window.addEventListener("load",onWake,{once:true});
 }
@@ -24181,10 +24395,300 @@ window.dispatchEvent(new Event("evercraft:account-library-ports-ready"));
 Gn(),markLocalShell(),refreshInboxBell();
 const reconcileCommanderPolicy=()=>refreshCommanderRuntime().then(()=>{
   refreshInboxBell();refreshOpenInbox();
-  if(!document.hidden&&!Dt()&&!ot.running&&["deck","analysis","upgrades","guide","cards","home"].includes(M.base))H(true);
+  if(!document.hidden&&!Dt()&&!ot.running&&["deck","list","analysis","upgrades","guide","cards","home"].includes(M.base))H(true);
 }).catch(()=>{});
 void reconcileCommanderPolicy();
 window.addEventListener("online",()=>{commanderRuntimeNext=0;void reconcileCommanderPolicy()});
 window.addEventListener("offline",()=>{commanderRuntimeNext=0;void reconcileCommanderPolicy()});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()>=commanderRuntimeNext)void reconcileCommanderPolicy()});
+
+
+/* Decklist card detail: Apple Photos-style shared-element transition (MME-197).
+   The tapped card grows from its Decklist spot into the viewer card, the Decklist
+   behind dims and softens, and the details fade in once the card settles. Closing
+   shrinks the card back into its spot. Instant with Reduce Motion. */
+(()=>{
+  const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+  const OPEN_MS=420,CLOSE_MS=360,EASE="cubic-bezier(.22,1,.36,1)";
+  let origin=null,state=null;
+  const decklistViewer=()=>{
+    const v=document.querySelector("body > .viewer");
+    return v&&decklistViewerReturns.has(v)?v:null;
+  };
+  const sourceFor=slug=>{
+    const gc=slug&&document.getElementById("g-"+slug);
+    if(!gc||!gc.closest("#decklist-results")||!gc.getClientRects().length)return null;
+    const open=gc.querySelector(":scope > .open");
+    return {gc,el:open?.querySelector(".cardimg,.img-fallback,.ph-card")||open||gc};
+  };
+  const rectOf=el=>{const r=el.getBoundingClientRect();return r.width>2&&r.height>2?r:null;};
+  const viewerCard=v=>v.querySelector("#track .slot:not(.side) .slide");
+  const radiusOf=el=>getComputedStyle(el).borderTopLeftRadius||"0px";
+  const matrix=(from,to)=>"translate3d("+(from.left-to.left)+"px,"+(from.top-to.top)+"px,0) scale("+from.width/to.width+","+from.height/to.height+")";
+  document.addEventListener("click",event=>{
+    const button=event.target.closest?.("#decklist-results .gc > .open");
+    if(!button||document.getElementById("listmain")?.classList.contains("selecting-cards"))return;
+    origin={slug:button.dataset.card,at:performance.now()};
+  },true);
+
+  function begin(viewer){
+    const card=viewerCard(viewer);
+    const tapped=origin&&performance.now()-origin.at<1500?origin.slug:null;
+    origin=null;
+    const source=sourceFor(tapped);
+    const from=source&&rectOf(source.el),to=card&&rectOf(card);
+    if(!from||!to)return;
+    const scrim=viewer.querySelector(".scrim");
+    state={viewer,source,hidden:null};
+    viewer.classList.add("decklist-shared-transition","decklist-shared-viewer");
+    viewer.style.animation="none";
+    hide(source.gc);
+    if(reduced.matches||!card.animate){viewer.classList.remove("decklist-shared-transition");return;}
+    card.style.transformOrigin="0 0";
+    const move=card.animate([{transform:matrix(from,to),borderRadius:radiusOf(source.el)},{transform:"none",borderRadius:radiusOf(card)}],
+      {duration:OPEN_MS,easing:EASE,fill:"both"});
+    const shade=scrim?.animate([{opacity:0},{opacity:1}],{duration:OPEN_MS*.8,easing:"ease-out",fill:"both"});
+    const chrome=[...viewer.querySelectorAll(".v-top,#vinfo,.v-arrow,.card-viewer-face-slot,#track .slot.side")].map(el=>
+      el.animate([{opacity:0},{opacity:0,offset:.55},{opacity:1}],{duration:OPEN_MS+140,easing:"ease-out",fill:"backwards"}));
+    state.entry=[move,shade,...chrome].filter(Boolean);
+    const done=()=>{
+      if(!state||state.viewer!==viewer)return;
+      for(const a of state.entry||[])a.cancel();
+      state.entry=null;
+      card.style.transformOrigin="";
+      viewer.classList.remove("decklist-shared-transition");
+    };
+    move.onfinish=done;
+    setTimeout(done,OPEN_MS+400);
+  }
+  function hide(gc){
+    if(!state)return;
+    if(state.hidden&&state.hidden!==gc)state.hidden.classList.remove("decklist-shared-source-hidden");
+    state.hidden=gc||null;
+    gc?.classList.add("decklist-shared-source-hidden");
+  }
+  function restore(){
+    if(!state)return;
+    state.hidden?.classList.remove("decklist-shared-source-hidden");
+    state=null;
+  }
+  const baseJi=Ji;
+  Ji=function(base,card){
+    const result=baseJi.apply(this,arguments);
+    if(base==="list"){
+      const viewer=decklistViewer();
+      if(viewer&&(!state||state.viewer!==viewer)){
+        restore();
+        // Lay out the viewer before measuring its card.
+        viewer.getBoundingClientRect();
+        begin(viewer);
+      }
+    }
+    return result;
+  };
+  const baseRd=Rd;
+  Rd=function(){
+    const result=baseRd.apply(this,arguments);
+    if(state&&!state.viewer.isConnected)restore();
+    return result;
+  };
+  const baseClose=navigateCardViewerClose;
+  navigateCardViewerClose=function(viewer){
+    if(!state||state.viewer!==viewer||state.closing||reduced.matches||!viewer.isConnected||viewer.hidden){
+      return baseClose.apply(this,arguments);
+    }
+    const card=viewerCard(viewer);
+    const slug=card?.closest(".slot")?.dataset.s;
+    const source=sourceFor(slug);
+    // Bring a spot hidden behind the bottom dock or scrolled away into view only if needed: use its current rect.
+    const target=source&&rectOf(source.el);
+    const from=card&&rectOf(card);
+    if(!target||!from)return baseClose.apply(this,arguments);
+    state.closing=true;
+    for(const a of state.entry||[])a.cancel();
+    state.entry=null;
+    hide(source.gc);
+    viewer.classList.add("decklist-shared-transition");
+    viewer.inert=true;
+    const panel=viewer.querySelector(".v-content");
+    const pulled=panel&&getComputedStyle(panel).transform!=="none";
+    card.style.transformOrigin="0 0";
+    const move=card.animate([{transform:"none"},{transform:matrix(target,from),borderRadius:radiusOf(source.el)}],
+      {duration:CLOSE_MS,easing:EASE,fill:"forwards"});
+    viewer.querySelector(".scrim")?.animate([{opacity:1},{opacity:0}],{duration:CLOSE_MS,easing:"ease-in",fill:"forwards"});
+    const fade=[...viewer.querySelectorAll(".v-top,#vinfo,.v-arrow,.card-viewer-face-slot,#track .slot.side")];
+    for(const el of fade)el.animate([{opacity:1},{opacity:0}],{duration:CLOSE_MS*.5,easing:"ease-in",fill:"forwards"});
+    if(pulled)panel.animate([{opacity:1},{opacity:1}],{duration:CLOSE_MS,fill:"forwards"});
+    let finished=false;
+    const finish=()=>{
+      if(finished)return;
+      finished=true;
+      baseClose(viewer);
+      restore();
+    };
+    move.onfinish=finish;
+    setTimeout(finish,CLOSE_MS+200);
+  };
+})();
+
+/* Unified segmented sub-navigation: keep one sliding pill synced to the active tab. */
+(function(){
+  const RAIL=".seg.magic-tabs,.seg.directory-tabs,.seg.commander-tabs,.library-layout-switch,.directory-layout,.decklist-option-view";
+  const memory=new Map(),painted=new Map();
+  const trackPainted=()=>{document.querySelectorAll(RAIL).forEach(rail=>{const pill=rail.querySelector(":scope > .ec-seg-indicator");if(!pill||pill.dataset.ready!=="1")return;const rr=rail.getBoundingClientRect(),pr=pill.getBoundingClientRect();if(!rr.width)return;painted.set(kindOf(rail),{x:pr.left-rr.left-rail.clientLeft+rail.scrollLeft,y:pr.top-rr.top-rail.clientTop+rail.scrollTop,w:pr.width,h:pr.height,railW:rr.width});});requestAnimationFrame(trackPainted);};
+  requestAnimationFrame(trackPainted);
+  const kindOf=rail=>rail.classList.contains("magic-tabs")?"magic":rail.classList.contains("commander-tabs")?"commander":rail.classList.contains("directory-tabs")?"directory":rail.classList.contains("library-layout-switch")?"library-layout":rail.classList.contains("decklist-option-view")?"decklist-view":"layout:"+(rail.getAttribute("aria-label")||"");
+  const items=rail=>[...rail.children].filter(n=>n.matches("a,button"));
+  const activeOf=rail=>items(rail).find(n=>n.classList.contains("on")||n.getAttribute("aria-selected")==="true"||n.getAttribute("aria-pressed")==="true")||null;
+  const reduce=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function geometry(rail,btn){
+    const rr=rail.getBoundingClientRect(),br=btn.getBoundingClientRect();
+    return {x:br.left-rr.left-rail.clientLeft+rail.scrollLeft,y:br.top-rr.top-rail.clientTop+rail.scrollTop,w:br.width,h:br.height,railW:rr.width};
+  }
+  function apply(pill,g){pill.style.width=g.w+"px";pill.style.height=g.h+"px";pill.style.transform="translate3d("+g.x+"px,"+g.y+"px,0)";}
+  function sync(rail){
+    if(!rail.isConnected||!rail.getClientRects().length)return;
+    let pill=rail.querySelector(":scope > .ec-seg-indicator");
+    const fresh=!pill;
+    if(fresh){pill=document.createElement("span");pill.className="ec-seg-indicator";pill.setAttribute("aria-hidden","true");rail.prepend(pill);}
+    const btn=activeOf(rail),kind=kindOf(rail);
+    if(!btn){pill.style.opacity="0";pill.removeAttribute("data-ready");return;}
+    const g=geometry(rail,btn),key=items(rail).indexOf(btn);
+    if(fresh){
+      let prev=memory.get(kind);
+      // Start from wherever the previous pill was last painted, so a second
+      // re-render mid-slide (async Commander results) carries the motion on
+      // instead of snapping; a settled pill at the same spot never moves.
+      const from=prev&&(painted.get(kind)||prev);
+      const slide=!!from&&Math.abs(from.railW-g.railW)<1&&!reduce()&&(Math.abs(from.x-g.x)>1||Math.abs(from.w-g.w)>1);
+      if(slide)prev={...prev,...from};
+      pill.dataset.still="1";
+      if(slide)pill.dataset.pending="1";
+      apply(pill,slide?prev:g);
+      pill.dataset.ready="1";
+      // Keep transitions off through the first painted frame so a new pill never
+      // grows or slides in from zero on first paint.
+      void pill.offsetWidth;
+      const release=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!pill.isConnected)return;pill.removeAttribute("data-still");if(slide){pill.removeAttribute("data-pending");apply(pill,g);}}));
+      release();
+    }else if(pill.dataset.ready!=="1"){
+      pill.dataset.still="1";apply(pill,g);pill.dataset.ready="1";void pill.offsetWidth;
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{if(pill.isConnected)pill.removeAttribute("data-still");}));
+    }else if(pill.dataset.still==="1"&&pill.dataset.pending==="1"){
+      // A replacement pill is holding the previous position until its slide starts.
+    }else{
+      // Selection can land while a fresh pill still has transitions disabled for
+      // its first paint; re-enable them before moving so the pill glides.
+      if(pill.dataset.still==="1"){void pill.offsetWidth;pill.removeAttribute("data-still");}
+      apply(pill,g);
+    }
+    memory.set(kind,{...g,key,at:performance.now()});
+  }
+  const syncAll=()=>document.querySelectorAll(RAIL).forEach(sync);
+  let queued=false;
+  const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;syncAll();});};
+  const ro=typeof ResizeObserver==="function"?new ResizeObserver(()=>syncAll()):null;
+  const watched=new WeakSet();
+  function watch(){if(!ro)return;document.querySelectorAll(RAIL).forEach(rail=>{if(watched.has(rail))return;watched.add(rail);ro.observe(rail);items(rail).forEach(n=>ro.observe(n));});}
+  new MutationObserver(()=>{watch();schedule();}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-selected","aria-pressed"]});
+  addEventListener("resize",syncAll,{passive:true});
+  addEventListener("pageshow",syncAll);
+  document.addEventListener("scroll",e=>{if(e.target instanceof Element&&e.target.matches(RAIL))sync(e.target);},{passive:true,capture:true});
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(syncAll);
+  if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener("loadingdone",syncAll);
+  const start=()=>{watch();syncAll();};
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+})();
+})();
+
+
+/* Bottom dock: slide the existing selected highlight between Home, Decks, Explore, Forge and Cards. */
+(function(){
+  const RAIL="#dock .cap.tabs > .cap-in";
+  let memory=null,painted=null;
+  const railNow=()=>document.querySelector(RAIL);
+  const items=rail=>[...rail.children].filter(n=>n.matches("a,button"));
+  const activeOf=rail=>items(rail).find(n=>n.classList.contains("on")||n.getAttribute("aria-current")==="page")||null;
+  const reduce=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function geometry(rail,btn){
+    const rr=rail.getBoundingClientRect(),br=btn.getBoundingClientRect();
+    return {x:br.left-rr.left-rail.clientLeft+rail.scrollLeft,y:br.top-rr.top-rail.clientTop+rail.scrollTop,w:br.width,h:br.height,railW:rr.width};
+  }
+  function apply(pill,g){pill.style.width=g.w+"px";pill.style.height=g.h+"px";pill.style.transform="translate3d("+g.x+"px,"+g.y+"px,0)";}
+  const trackPainted=()=>{const rail=railNow(),pill=rail&&rail.querySelector(":scope > .ec-dock-indicator");if(pill&&pill.dataset.ready==="1"){const rr=rail.getBoundingClientRect(),pr=pill.getBoundingClientRect();if(rr.width)painted={x:pr.left-rr.left-rail.clientLeft+rail.scrollLeft,y:pr.top-rr.top-rail.clientTop+rail.scrollTop,w:pr.width,h:pr.height,railW:rr.width};}requestAnimationFrame(trackPainted);};
+  requestAnimationFrame(trackPainted);
+  function sync(){
+    const rail=railNow();
+    if(!rail||!rail.getClientRects().length)return;
+    let pill=rail.querySelector(":scope > .ec-dock-indicator");
+    const fresh=!pill;
+    if(fresh){pill=document.createElement("span");pill.className="ec-dock-indicator";pill.setAttribute("aria-hidden","true");rail.prepend(pill);}
+    const btn=activeOf(rail);
+    if(!btn){pill.style.opacity="0";pill.removeAttribute("data-ready");return;}
+    pill.style.opacity="";
+    const g=geometry(rail,btn);
+    if(fresh){
+      // The dock rebuilds its items on navigation, so start a new pill where the
+      // previous one was last painted and let it glide to the new selection.
+      const from=painted||memory;
+      const slide=!!from&&Math.abs(from.railW-g.railW)<1&&!reduce()&&(Math.abs(from.x-g.x)>1||Math.abs(from.w-g.w)>1);
+      pill.dataset.still="1";
+      if(slide)pill.dataset.pending="1";
+      apply(pill,slide?from:g);
+      pill.dataset.ready="1";
+      void pill.offsetWidth;
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!pill.isConnected)return;pill.removeAttribute("data-still");if(slide){pill.removeAttribute("data-pending");apply(pill,g);}}));
+    }else if(pill.dataset.ready!=="1"){
+      pill.dataset.still="1";apply(pill,g);pill.dataset.ready="1";void pill.offsetWidth;
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{if(pill.isConnected)pill.removeAttribute("data-still");}));
+    }else if(pill.dataset.still==="1"&&pill.dataset.pending==="1"){
+      // Holding the previous position until the slide starts.
+    }else{
+      if(pill.dataset.still==="1"){void pill.offsetWidth;pill.removeAttribute("data-still");}
+      apply(pill,g);
+    }
+    memory={...g};
+  }
+  let queued=false;
+  const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;sync();});};
+  const ro=typeof ResizeObserver==="function"?new ResizeObserver(()=>sync()):null;
+  let observed=null;
+  function watch(){const rail=railNow();if(!ro||!rail||rail===observed)return;if(observed)ro.unobserve(observed);observed=rail;ro.observe(rail);}
+  new MutationObserver(()=>{watch();schedule();}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-current","hidden"]});
+  addEventListener("resize",sync,{passive:true});
+  addEventListener("pageshow",sync);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(sync);
+  const start=()=>{watch();sync();};
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+})();
+
+/* Decklist section tabs: slide the existing underline to the active section, adjusting its width. */
+(function(){
+  const railNow=()=>document.getElementById("jump");
+  function sync(){
+    const rail=railNow();
+    if(!rail||!rail.getClientRects().length)return;
+    let line=rail.querySelector(":scope > .ec-jump-indicator");
+    const fresh=!line;
+    if(fresh){line=document.createElement("span");line.className="ec-jump-indicator";line.setAttribute("aria-hidden","true");rail.append(line);}
+    const btn=rail.querySelector(":scope > button[data-jump].on")||rail.querySelector(":scope > button[data-jump][aria-current='true']");
+    if(!btn){line.style.opacity="0";line.removeAttribute("data-ready");return;}
+    const x=btn.offsetLeft,w=btn.offsetWidth;
+    if(fresh||line.dataset.ready!=="1"){
+      line.dataset.still="1";
+      line.style.width=w+"px";line.style.transform="translate3d("+x+"px,0,0)";
+      line.dataset.ready="1";line.style.opacity="";
+      void line.offsetWidth;
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{if(line.isConnected)line.removeAttribute("data-still");}));
+      return;
+    }
+    line.style.width=w+"px";line.style.transform="translate3d("+x+"px,0,0)";
+  }
+  let queued=false;
+  const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;sync();});};
+  new MutationObserver(schedule).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-current"]});
+  addEventListener("resize",schedule,{passive:true});
+  addEventListener("pageshow",schedule);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(schedule);
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",schedule);else schedule();
 })();

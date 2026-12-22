@@ -9,9 +9,9 @@ export async function verifiedLiveBaseline({api,repo,main}){
   const statuses=await api('repos/'+repo+'/commits/'+main+'/status');
   const status=statuses?.statuses?.find(x=>x.context==='evercraft/production-verify');
   const runId=/^https:\/\/github\.com\/evercrafting\/evercraft-prototype\/actions\/runs\/([1-9][0-9]*)$/.exec(status?.target_url||'')?.[1];
-  if(status?.state!=='success'||status.creator?.login!=='github-actions[bot]'||!runId)return false;
+  if(status?.state!=='success'||(status.creator!=null&&status.creator.login!=='github-actions[bot]')||!runId)return false;
   const run=await api('repos/'+repo+'/actions/runs/'+runId);
-  if(String(run?.id)!==runId||run.workflow_id!==VERIFY_WORKFLOW||run.status!=='completed'||run.conclusion!=='success'||run.head_sha!==main||run.head_branch!=='main'||!['push','workflow_dispatch'].includes(run.event)||run.repository?.full_name!==repo||run.head_repository?.full_name!==repo)return false;
+  if(String(run?.id)!==runId||run.workflow_id!==VERIFY_WORKFLOW||run.path!=='.github/workflows/release-verify.yml'||run.status!=='completed'||run.conclusion!=='success'||run.head_sha!==main||run.head_branch!=='main'||!['push','workflow_dispatch'].includes(run.event)||run.repository?.full_name!==repo||run.head_repository?.full_name!==repo)return false;
   const builds=await api('repos/'+repo+'/pages/builds?per_page=10');
   if(!Array.isArray(builds)||builds.find(x=>x.status==='built')?.commit!==main)return false;
   const ref=await api('repos/'+repo+'/git/ref/heads/main');

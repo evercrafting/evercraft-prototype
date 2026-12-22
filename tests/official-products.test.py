@@ -1,5 +1,6 @@
 import importlib.util
 import unittest
+import subprocess
 from pathlib import Path
 
 path = Path(__file__).resolve().parents[1] / "scripts/sync-official-products.py"
@@ -128,6 +129,93 @@ class OfficialProductTest(unittest.TestCase):
     def test_source_conflict_does_not_invent_a_release(self):
         paragraphs = ["Decks release on February 5, 2027.", "Decks release on February 6, 2027."]
         self.assertIsNone(products.date_matches(paragraphs,[r"release on {date}"]))
+
+
+    def test_storefront_catalog_uses_exact_product_record_and_release_date(self):
+        url = products.ORIGIN + "/en/products/marvel/marvel-darkhold-destiny"
+        label = "Marvel: Darkhold Destiny"
+        def tile(id, name, art, title, description="Pair sacrifice effects with token generation."):
+            return (f'<div data-ctf-id="{id}" data-product-gallery-item-v="2.2.2"><article>'
+                    f'<span>Magic: The Gathering | {label}</span><header>{name}</header><header>{name}</header>'
+                    f'<p>{description}</p></article></div>'
+                    f'<script>var entry={{id:"{id}",entryTitle:"MDD | Products | {title}",image:{{url:"{art}"}},name:"{name}"}};</script>')
+        asset = '//images.ctfassets.net/s5n2t79q9icq/asset/hash/box.webp'
+        shop = (f'<span>Coming Soon</span> Coming Soon <ul><li><a href="{url}">{label}</a></li></ul>'
+                +tile("entry12345","Lords of Hel Commander Deck",asset,"Commander Deck | Lords of Hel")
+                +tile("entry56789","Commander Deck",asset.replace("box","other"),"Commander Deck | Midnight Sons")
+                +tile("entry99999","Lords of Hel Collector's Edition Commander Deck",asset.replace("box","foil"),"Collector Commander Deck | Lords of Hel")
+                +tile("entry88888","Wrong Art Commander Deck","https://untrusted.example/box.webp","Commander Deck | Wrong Art"))
+        sets=products.upcoming_sets(shop)
+        self.assertEqual(sets,{url:label})
+        parsed=products.shop_products(shop,sets)[url]
+        self.assertEqual(set(parsed["standard"]),{"lords-of-hel","midnight-sons","wrong-art"})
+        self.assertNotIn("artwork",parsed["standard"]["wrong-art"])
+        known=[{"id":"precon:mdc:product-line","set":{"code":"mdc","name":"Darkhold Destiny Commander","parent_set_code":"mdd"},"source":url}]
+        rows=products.catalog_rows(url,label,"2027-04-09",parsed,known)
+        hel=next(r for r in rows if r["deck"]=="Lords of Hel")
+        self.assertEqual(hel["set"]["code"],"mdc")
+        self.assertEqual(hel["status"],"list_pending")
+        self.assertNotIn("list",hel)
+        self.assertEqual(hel["strategy"],["Token generation","Sacrifice"])
+        self.assertEqual(hel["artwork"],"https:"+asset)
+        self.assertEqual(hel["specialEdition"]["editionType"],"Collector's Edition")
+        self.assertEqual(products.catalog_set_date('<p>Release Date: April 9, 2027</p>'),"2027-04-09")
+        self.assertIsNone(products.catalog_set_date('<p>Release Date: April 9, 2027</p><p>Release Date: April 10, 2027</p>'))
+        # Later decklist article reuses exact ID rather than creating a second deck.
+        article = WIZARDS + "marvel-darkhold-destiny-commander-decklists"
+        markup = '<div id="article-body"><p>Commander decks release on April 9, 2027.</p><deck-list deck-title="Lords of Hel"><main-deck>Example Commander\n99 Plains\n</main-deck></deck-list></main>'
+        new,_=products.parse_product_page(markup,article,{"precons":rows,"sl":[]})
+        self.assertEqual(new[0]["id"],hel["id"])
+        self.assertEqual(new[0]["status"],"list_confirmed")
+
+    def test_catalog_sync_retains_prior_snapshot_and_named_ids_on_partial_response(self):
+        url = products.ORIGIN + "/en/products/marvel/marvel-darkhold-destiny"
+        shop = f'<span>Coming Soon</span> Coming Soon <ul><li><a href="{url}">Marvel: Darkhold Destiny</a></li></ul><div data-ctf-id="exactEntry123" data-product-gallery-item-v="2.2.2"><article><span>Marvel: Darkhold Destiny</span><header>Lords of Hel Commander Deck</header><p>Token generation and sacrifice.</p></article></div>'
+        prior = {"schema":1,"precons":[{"id":"precon:mdc:hel-existing","deck":"Lords of Hel","title":"Lords of Hel","source":url,"set":{"code":"mdc","name":"Darkhold Destiny Commander"},"released":"2027-04-09","status":"list_confirmed","list":[[1,"Hela"],[99,"Swamp"]]}],"sl":[]}
+        def fetch(target):
+            return shop if target==products.SHOP else "<p>Release Date: April 9, 2027</p>" if target==url else ""
+        snapshot=products.sync(prior,fetch=fetch)
+        row=next(r for r in snapshot["precons"] if r["id"]=="precon:mdc:hel-existing")
+        self.assertEqual(row["status"],"list_confirmed")
+        self.assertEqual(row["list"],prior["precons"][0]["list"])
+        self.assertEqual(sum(r.get("deck")=="Lords of Hel" for r in snapshot["precons"]),1)
+
+    def test_independent_expansion_without_precons_and_stable_id_on_date_change(self):
+        url=products.ORIGIN+"/en/products/example-future"
+        asset="https://images.ctfassets.net/s5n2t79q9icq/a/b/hero.jpg"
+        shop=f'<span>Coming Soon</span> Coming Soon <ul><li><a href="{url}">Example Future</a></li></ul>'
+        page=f'<meta property="og:image" content="{asset}"><p>Release Date: June 4, 2027</p>'
+        def fetch(target):
+            return shop if target==products.SHOP else page if target==url else ""
+        def inspect(target):
+            self.assertEqual(target,asset)
+            return (1600,900,(0,0,1600,900))
+        first=products.sync({},fetch=fetch,inspect=inspect)
+        row=first["expansions"][0]
+        self.assertEqual(row["id"],"expansion:example-future")
+        self.assertEqual(row["released"],"2027-06-04")
+        self.assertEqual(row["expansionArtwork"]["path"],asset)
+        self.assertEqual(first["precons"],[])
+        page=page.replace("June 4","June 11")
+        second=products.sync(first,fetch=fetch,inspect=inspect)
+        self.assertEqual(second["expansions"][0]["id"],row["id"])
+        self.assertEqual(second["expansions"][0]["released"],"2027-06-11")
+        page=page.replace("Release Date: June 11, 2027","Release date to be announced")
+        self.assertEqual(products.sync(second,fetch=fetch,inspect=inspect)["expansions"][0]["released"],"2027-06-11")
+
+    def test_normalized_box_bounds_and_source_hero_scope(self):
+        url="https://images.ctfassets.net/s5n2t79q9icq/a/b/box.webp"
+        frame=products.box_frame(url,(548,433,(160,37,387,394)))
+        self.assertEqual(frame["bounds"],[160,37,387,394])
+        self.assertEqual(frame["source"],url)
+        self.assertIsNone(products.box_frame(url,(548,433,(500,37,700,394))))
+        markup=f'<script><meta property="og:image" content="{url}"></script><meta property="og:image" content="https://untrusted.example/x.jpg">'
+        self.assertEqual(list(filter(None,products.set_hero_candidates(markup))),[])
+        hero=f'<div data-hero-slanted-box-v="1"><picture><img src="{url}"></picture></div>'
+        self.assertEqual(next(products.set_hero_candidates(hero)),url)
+
+    def test_shared_release_lifecycle_contract(self):
+        subprocess.run(["node",str(path.parent.parent / "tests/release-lifecycle.test.cjs")],check=True)
 
 
 if __name__=="__main__":

@@ -1,6 +1,5 @@
-import {deviceRenewal,indexedDeviceKeys} from './device-renewal.mjs';
+import {deviceRenewal,indexedDeviceKeys,installedSessionRenewals as renewals} from './device-renewal.mjs?v=shared-session1';
 
-const renewals=new WeakMap();
 const recoverableReads=new Set(['profile.read','friends.read','messages.list','messages.thread','inbox.read']);
 const groupActions=new Set(['group.create','group.list','group.members','group.invite','group.pending','group.accept','group.send','group.read','group.leave','group.transfer','group.mark','group.block','group.report']);
 const groupReads=new Set(['group.list','group.members','group.pending','group.read']);
