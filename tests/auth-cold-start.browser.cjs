@@ -24,7 +24,7 @@ async function guestAppearance(page){
     const denied=['expired','installed-expired','signed-out','installed-signed-out'].includes(scenario);
     const seedToken=good||['expired','network','guest-offline','installed-expired','installed-offline'].includes(scenario);
     let release, inCheck=0, responses=0, starts=0, documentEpoch=0, resumeStatus;
-    const profileVerified=new Set(), inboxReads=[];let friendsReads=0, renewals=0,releaseMode='legacy',modeReads=0;
+    const profileVerified=new Set(), inboxReads=[];let friendsReads=0, renewals=0;
     const waiting=new Promise(r=>release=r);
     await ctx.addInitScript(async ({scenario,deck,seedToken,installed,device})=>{
      if(location.origin!=='https://evercrafting.github.io')return;
@@ -73,28 +73,9 @@ async function guestAppearance(page){
        assert(profileVerified.has(documentEpoch),'avatar before account verification');
        return route.fulfill({status:404,headers});
       }
-      // This startup suite isolates account storage; presence is independently
-      // covered by the same protected mobile gate. Model its unavailable response.
-      if(/^\/account\/social\/presence\/(ticket|state|peers)$/.test(url.pathname))return route.fulfill({status:503,headers,json:{}});
       assert.equal(url.pathname,'/account/social/action');
       if(renewable)assert.equal(req.headers().authorization,'Bearer '+'r'.repeat(43));
       const action=req.postDataJSON().action, epoch=documentEpoch;
-      if(action==='accountDecks.mode'){
-       assert(profileVerified.has(epoch),'mode before verified account');
-       assert.equal(req.postDataJSON().device,'d'.repeat(43));modeReads++;
-       return route.fulfill({status:200,headers,json:{data:{subject:owner,data:{mode:releaseMode}}}});
-      }
-      if(action.startsWith('accountDecks.')){
-       assert.equal(releaseMode,'canonical');assert(profileVerified.has(epoch));
-       const id='60000000-0000-4000-8000-000000000099',ts='2026-12-01T12:00:00Z',name='Ordinary canonical fixture deck';
-       const data=action==='accountDecks.list'?{decks:[{id,name,updated_at:ts}],next:null}:
-        action==='accountDecks.deleted'?{tombstones:[],next:null}:
-        action==='accountDecks.read'?{deck:{id,name,updated_at:ts,created_at:ts,notes:null,prefs:{},organization:{},account_sync_details:{},visibility:'private',discover:false,friends:false},cards:[],versions:[],revision:'a'.repeat(64)}:
-        action==='accountDecks.preferences'?{revision:'b'.repeat(64),preferences:{target:3,noInfinite:false,budget:20}}:
-        action==='accountDecks.profile'?{revision:'c'.repeat(64),profile:{name:'Private fixture display name',handle:'fixture_handle',bio:'',theme:'violet',discoverable:true,acceptsRequests:true}}:null;
-       assert(data,'unexpected ordinary action '+action);
-       return route.fulfill({status:200,headers,json:{data:{subject:owner,data}}});
-      }
       if(action==='inbox.read'){
        const verified=good&&profileVerified.has(epoch);
        inboxReads.push({epoch,verified});
@@ -237,22 +218,7 @@ async function guestAppearance(page){
      await delay(100); // Include post-paint callbacks: an unverified shell must never load private alerts.
      assert.deepEqual(inboxReads,[],device+' '+scenario+' attempted to load private notifications');
     }
-    if(renewable){
-     assert.equal(renewals,1);
-     // Ordinary installed bootstrap, not a manually imported test mount:
-     // a verified open legacy document consumes a live mode transition.
-     await page.waitForFunction(()=>window.EvercraftAccountLibraryAdmission?.()===true);
-     assert(modeReads>0);
-     const guest=await page.evaluate(()=>localStorage.ec5);
-     releaseMode='canonical';
-     await page.evaluate(()=>{location.hash='#/decks';document.dispatchEvent(new Event('visibilitychange'));});
-     await page.getByRole('heading',{name:'Ordinary canonical fixture deck',exact:true}).waitFor({timeout:30000});
-     assert.equal(await page.evaluate(()=>window.EvercraftAccountLibraryAdmission()),false);
-     assert.equal(await page.evaluate(()=>window.__ec.persistSafe()),false);
-     assert.equal(await page.evaluate(()=>localStorage.ec5),guest);
-     assert.equal(await page.getByText('Fixture existing deck',{exact:true}).count(),0);
-     console.log(device+' ordinary verified legacy-to-canonical mode transition: exact device copy untouched.');
-    }
+    if(renewable)assert.equal(renewals,1);
     assert.equal(starts,0,'boot must not start OAuth');
     assert.deepEqual(await deck(),patchedDeck);
     if(seedToken)assert(responses>=1);

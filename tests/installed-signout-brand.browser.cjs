@@ -154,11 +154,10 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
  });
  assert.equal(account.error,undefined,'account compatibility browser execution failed');
  assert.equal(account.status,0,'account compatibility browser regression failed');
- // Ordinary production bootstrap transition, not just the isolated mount.
- const mode=spawnSync(process.execPath,[path.join(__dirname,'auth-cold-start.browser.cjs')],{
-   cwd:root,stdio:'inherit',timeout:120000,env:{...process.env,
-     EVERCRAFT_STARTUP_DEVICE:process.env.EVERCRAFT_SIGNIN_DEVICE||'Pixel 7',
-     EVERCRAFT_STARTUP_SCENARIO:'installed-renewal'}
+ // Verify the exact ordinary bootstrap with independent synthetic broker
+ // replies, not a manually imported mount or stale startup fixture.
+ const mode=spawnSync(process.execPath,[path.join(__dirname,'account-sync-mode.browser.cjs')],{
+   cwd:root,stdio:'inherit',timeout:90000,env:process.env
  });
  assert.equal(mode.error,undefined,'ordinary release-mode browser execution failed');
  assert.equal(mode.status,0,'ordinary verified mode transition regression failed');
