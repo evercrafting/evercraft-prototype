@@ -150,3 +150,18 @@ test('ownership registration captures current cached document before any coverag
   scope={subject:B,generation:2};assert.equal(captured.isCurrent(),false);
   assert.equal(mount.registerOwnershipControls(input),null);assert.equal(reads,0);
 });
+test('external deck edits share the exact displayed account writer and reject stale review or route',async()=>{
+  const f=setup();assert(await f.mount.refresh());
+  const expected=f.history.at(-1).library.decks[D],next={...expected,name:'External edit'};
+  await assert.rejects(f.mount.mutateDisplayedDeck({id:D,expected:{...expected,name:'Stale'},next}),/Account library changed/);
+  await assert.rejects(f.mount.mutateDisplayedDeck({id:D,expected,next:{...next,id:id(99)}}),/Account library changed/);
+  let release,active=true;
+  f.editPending(()=>new Promise(r=>release=r));
+  const pending=f.mount.mutateDisplayedDeck({id:D,expected,next,isCurrent:()=>active});
+  active=false;release({handle:{deckId:D},deck:makeEntry().projection.deck,pinned:true});
+  await assert.rejects(pending,/Account library changed/);
+  f.editPending(null);
+  assert.equal((await f.mount.mutateDisplayedDeck({id:D,expected,next})).state,'queued');
+  f.scope({subject:B,generation:2});
+  await assert.rejects(f.mount.mutateDisplayedDeck({id:D,expected,next}),/Account library changed/);
+});

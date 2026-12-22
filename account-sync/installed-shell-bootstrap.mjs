@@ -38,7 +38,10 @@ export async function connectInstalledAccountSync({enabled=false,collectionsEnab
   const refresh=()=>{if(!closed&&mount?.check())void mount.refresh().then(()=>{if(!closed&&mount.check())return collections?.refresh();});};
   const catalog=createNativeCatalog(ports);
   const surface=ports.createView(()=>mount?.check()===true,{
+    exportCachedDecks:()=>mount.exportCachedDecks(),
     beginEdit:id=>mount.beginEdit(id),
+    mutateDisplayedDeck:input=>mount.mutateDisplayedDeck(input),
+    undoDisplayedDeck:input=>mount.undoDisplayedDeck(input),
     beginCreate:()=>mount.beginCreate(),
     rename:(...args)=>mount.rename(...args),
     pin:(...args)=>mount.pin(...args),
@@ -70,6 +73,7 @@ export async function connectInstalledAccountSync({enabled=false,collectionsEnab
       ...catalog,notify:status=>{if(status.state!=='checking')refresh();},notifyPreference:status=>preferencePanel?.notify(status),notifyProfile:status=>{profilePanel?.notify(status);if(status.state==='checked')void refreshProfile();}});
     const delayedShell={
       snapshot:async()=>(await opened).shell.snapshot(),
+      exportCachedDecks:async()=>(await opened).shell.exportCachedDecks(),
       readCanonicalDeck:async (...args)=>(await opened).shell.readCanonicalDeck(...args),
       isCurrent:value=>binding?.shell.isCurrent(value)===true,
       beginEdit:async id=>(await opened).shell.beginEdit(id),

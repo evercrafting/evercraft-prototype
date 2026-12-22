@@ -69,6 +69,25 @@ export function createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck
     for(const row of result.decks){const entry=await project(s,row);fence(s);entries.push(entry);}
     return {...s,entries};
   }
+  // Explicit manual download of the current cached account library. Export
+  // complete canonical rows, not credentials, owner IDs, outbox or raw storage.
+  // Partial/unknown/conflicting data must not pass as a complete device copy.
+  async function exportCachedDecks(){
+    const s=capture(),result=await lifecycle.listCached();fence(s);
+    if(!same(s,result))throw error();
+    const decks=[],entries=[];
+    for(const row of result.decks){
+      inspect(s,row);
+      if(row.state==='deleted')continue;
+      if(!editable.has(row.state)||!row.content)throw Error('Review unresolved account decks before downloading a complete cached copy');
+      const entry=await project(s,row);fence(s);
+      if(!entry.editable||!entry.projection)throw Error("Exact cached card data unavailable");
+      entries.push(entry);
+      decks.push({deckId:row.deckId,state:row.state,revision:row.revision??null,
+        content:validateCanonicalContent(row.content,row.deckId)});
+    }
+    fence(s);return {subject:s.subject,generation:s.generation,decks:copy(decks),entries};
+  }
   async function readCanonicalDeck(deckId,{signal}={}){
     const s=capture();
     if(signal?.aborted||!uuid(deckId))return null;
@@ -178,7 +197,7 @@ export function createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck
     const s=capture(),result=await lifecycle.confirmConflict(handle,'preserve-private-copies');
     fence(s);return result;
   }
-  return {snapshot,readCanonicalDeck,isCurrent:value=>same(value,lifecycle.currentScope()),
+  return {snapshot,readCanonicalDeck,exportCachedDecks,isCurrent:value=>same(value,lifecycle.currentScope()),
     prepareConflict,confirmConflict,cancelConflict:handle=>lifecycle.cancelConflict(handle),
     beginEdit,beginCreate,save,undo,rename,pin,remove,recover,listHistory:(...args)=>lifecycle.listHistory(...args)};
 }

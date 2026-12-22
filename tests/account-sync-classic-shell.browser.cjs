@@ -331,6 +331,55 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
     await page.evaluate(()=>{location.hash='#/decks';});
     await page.getByRole('heading',{name:'Private account cloud fixture',exact:true}).waitFor();
+    // Preserve the ordinary Files/JSON download: only the verified account
+    // cache, including hidden boards, and not the previous guest deck.
+    await page.evaluate(()=>{location.hash='#/settings/recovery';});
+    const downloadButton=page.getByRole('button',{name:/Download saved data/});
+    await downloadButton.waitFor({timeout:15000});
+    const [backupDownload]=await Promise.all([page.waitForEvent('download',{timeout:30000}),downloadButton.click()]);
+    const backup=JSON.parse(fs.readFileSync(await backupDownload.path(),'utf8'));
+    assert.equal(backup.format,'evercraft-browser-backup');
+    assert.equal(backup.accountRecovery.scope,'cached-account-decks');
+    assert.equal(backup.data.decks[D].name,'Private account cloud fixture');
+    assert(backup.accountRecovery.decks.find(x=>x.deckId===D).content.cards.some(x=>x.board==='side'));
+    assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
+    await page.evaluate(()=>{location.hash='#/decks';});
+    await page.getByRole('heading',{name:'Private account cloud fixture',exact:true}).waitFor();
+    // The existing commander setup and deck-scanner entry remain real
+    // ordinary controls. The scratch save uses the scoped canonical outbox.
+    await page.getByRole('button',{name:'New Deck',exact:true}).click();
+    await page.getByRole('button',{name:/Build from scratch/}).click();
+    await page.getByRole('heading',{name:'Build from scratch',exact:true}).waitFor();
+    await page.locator('#ndname').fill('Scratch account fixture');
+    await page.locator('[data-cmdpick="gandalf-the-white"]').click();
+    await page.locator('#ndgo').click();
+    const scratch=await page.waitForFunction(async()=> {
+      const row=(await fixture.lifecycle.listCached()).decks.find(x=>x.content?.name==='Scratch account fixture');
+      return row&&location.hash==='#/list/'+row.deckId?row:null;
+    });
+    const scratchRow=await scratch.jsonValue();
+    assert.equal(scratchRow.content.cards.length,1);
+    assert.equal(scratchRow.content.cards[0].name,'Gandalf the White');
+    assert.equal(scratchRow.content.cards[0].commander,true);
+    assert.equal(scratchRow.state,'queued');
+    await page.locator('button[data-a="scan-deck"]').click();
+    await page.getByRole('dialog',{name:'Scan a card'}).waitFor();
+    assert.equal(await page.locator('#scan-deck-count').textContent(),'1 / 100 cards saved');
+    await page.getByRole('button',{name:'Review deck',exact:true}).click();
+    await page.getByRole('dialog',{name:'Scan a card'}).waitFor({state:'detached'});
+    assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
+    await page.evaluate(()=>{location.hash='#/decks';});
+    await page.getByRole('heading',{name:'Scratch account fixture',exact:true}).waitFor();
+    // Original scanner setup retains cancel and name-search paths.
+    await page.getByRole('button',{name:'New Deck',exact:true}).click();
+    await page.getByRole('button',{name:/Scan a deck/}).click();
+    await page.getByRole('heading',{name:'Scan a deck',exact:true}).waitFor();
+    await page.getByRole('button',{name:'Scan commander',exact:true}).click();
+    await page.getByRole('dialog',{name:'Scan a card'}).waitFor();
+    await page.getByRole('button',{name:'Search by name instead',exact:true}).click();
+    await page.locator('#ndq').fill('Gandalf');
+    await page.locator('.scratch-builder').getByRole('button',{name:'Close',exact:true}).click();
+    await page.getByRole('heading',{name:'Scan a deck',exact:true}).waitFor({state:'detached'});
     // Actual Library creation, metadata and deletion paths use shared
     // sheets, not legacy guest writers. Inject quota before the first
     // create so a retry must reuse the same scoped handle.

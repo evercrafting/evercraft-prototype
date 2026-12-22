@@ -7,6 +7,7 @@ const idOk=id=>typeof id==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{1
 const copy=structuredClone;
 const revOk=rev=>typeof rev==='string'&&/^[a-f0-9]{64}$/.test(rev);
 const expired=()=>Error('Account library changed; reopen EverCraft');
+const rendererDeck=deck=>({runs:[],tests:[],notes:[],newAt:{},protect:[],status:'draft',...copy(deck)});
 export function createAccountShellMount({account,shell,view}){
   let scope=null,retired=false,sequence=0,closed=false,installed=false,displayed=new Map();
   const recoveryHandles=new WeakMap(),coverageLeases=new WeakMap();
@@ -33,7 +34,7 @@ export function createAccountShellMount({account,shell,view}){
       const deck=copy(entry.projection.deck);
       // Derived/native defaults are only for the renderer. The canonical
       // prior content remains in the editor handle, including hidden boards.
-      decks[entry.deckId]={runs:[],tests:[],notes:[],newAt:{},protect:[],status:'draft',...deck};
+      decks[entry.deckId]=rendererDeck(deck);
       if(entry.projection.pinned)pins.push(entry.deckId);
       for(const [slug,card] of Object.entries(entry.projection.publicCards??{})){
         if(Object.hasOwn(Object.prototype,slug)||card?.s!==slug)throw expired();
@@ -107,6 +108,13 @@ export function createAccountShellMount({account,shell,view}){
     }
     return true;
   }
+  async function exportCachedDecks(){
+    if(!check()||!current())throw expired();
+    const result=await shell.exportCachedDecks();
+    if(!check()||!current()||!same(scope,result))throw expired();
+    // Keep actor/generation out of the downloadable file.
+    return {decks:copy(result.decks),library:model(result).library};
+  }
   async function beginEdit(id){
     if(!check()||!current()||!displayed.get(id)?.editable)throw expired();
     const entry=displayed.get(id),prior=await shell.beginEdit(id);
@@ -116,6 +124,25 @@ export function createAccountShellMount({account,shell,view}){
     if(JSON.stringify(entry.projection.deck)!==JSON.stringify(prior.deck)||
        entry.projection.pinned!==prior.pinned||JSON.stringify(entry.projection.archived)!==JSON.stringify(prior.archived))throw Error('Account deck changed; refresh before editing');
     return prior;
+  }
+  // External entry points (Discovery, Directory, New Releases) edit the same
+  // exact displayed base as the main editor. Neither the destination nor the
+  // revision can silently change between user review and a canonical save.
+  async function mutateDisplayedDeck({id,expected,next,isCurrent=()=>true}={}){
+    if(!check()||!current()||!isCurrent()||!idOk(id)||expected?.id!==id||next?.id!==id)throw expired();
+    const entry=displayed.get(id);
+    if(!entry?.editable||JSON.stringify(rendererDeck(entry.projection.deck))!==JSON.stringify(expected))throw expired();
+    const approved=copy(expected),draft=copy(next);
+    const edit=await beginEdit(id);
+    if(!check()||!current()||!isCurrent()||displayed.get(id)!==entry||
+       JSON.stringify(rendererDeck(edit.deck))!==JSON.stringify(approved))throw expired();
+    return save(edit.handle,draft,{pinned:edit.pinned,allowUndo:true});
+  }
+  async function undoDisplayedDeck({id,token,isCurrent=()=>true}={}){
+    if(!check()||!current()||!isCurrent()||!idOk(id))throw expired();
+    const edit=await beginEdit(id);
+    if(!check()||!current()||!isCurrent())throw expired();
+    return undo(edit.handle,token);
   }
   async function beginCreate(){
     if(!check()||!current())throw expired();
@@ -196,5 +223,5 @@ export function createAccountShellMount({account,shell,view}){
   }
   function cancelConflict(handle){return shell.cancelConflict(handle);}
   function close(){withdraw();closed=true;}
-  return {refresh,check,current,readCanonicalDeck,isCurrentDeckRevision,registerOwnershipControls,beginEdit,beginCreate,save,undo,rename,pin,remove,listHistory,recover,prepareConflict,confirmConflict,cancelConflict,close,ownsDocument:()=>installed,retired:()=>retired};
+  return {refresh,check,current,exportCachedDecks,readCanonicalDeck,isCurrentDeckRevision,registerOwnershipControls,beginEdit,beginCreate,mutateDisplayedDeck,undoDisplayedDeck,save,undo,rename,pin,remove,listHistory,recover,prepareConflict,confirmConflict,cancelConflict,close,ownsDocument:()=>installed,retired:()=>retired};
 }
