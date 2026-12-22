@@ -40,14 +40,22 @@ const listen=s=>new Promise(r=>s.listen(0,'127.0.0.1',r)),close=s=>new Promise(r
  // Seed exactly once via a blank same-origin 404, no reload hooks.
  await p.goto(origin+'/__isolated_seed__');await p.evaluate(v=>localStorage.ec5=JSON.stringify(v),fixture);
  await p.goto(origin+'/#/decks');await p.getByRole('heading',{name,exact:true}).waitFor();
+ // First open exercises normal initialization and last-opened persistence BEFORE the fault.
+ await p.getByRole('link',{name:'Open '+name,exact:true}).click();await p.getByRole('button',{name:'Open Gandalf the White',exact:true}).waitFor();
+ await p.goto(origin+'/#/decks');await p.getByRole('heading',{name,exact:true}).waitFor();
  const original=await p.evaluate(()=>localStorage.ec5);assert(JSON.parse(original).decks.gandalf.cards.plains===99);
- publish(broken);await p.reload({waitUntil:'domcontentloaded'});assert(faults>0,'fault not requested');assert.equal(await p.getByRole('heading',{name,exact:true}).count(),0,'fault did not break cold UI');assert.equal(await p.evaluate(()=>localStorage.ec5),original);console.log('PASS forced publication fault caused actual cold-client deck UI failure; deck bytes unchanged');
+ publish(broken);await p.reload({waitUntil:'domcontentloaded'});assert(faults>0,'fault not requested');assert.equal(await p.getByRole('heading',{name,exact:true}).count(),0,'fault did not break cold UI');assert(await p.evaluate(()=>localStorage.ec5)===original,'stored bytes changed unexpectedly');console.log('PASS forced publication fault caused actual cold-client deck UI failure; deck bytes unchanged');
  // One action, exclusive lock, verify artifact before swap, exact HTTP after.
  const start=Date.now();const fd=fs.openSync(lock,'wx');try{assert.throws(()=>fs.openSync(lock,'wx'),/EEXIST/);for(const [key,digest] of Object.entries(manifest)){const p=new URL(key,origin+'/').pathname;assert.equal('sha256-'+sha(fs.readFileSync(fileFor(p))),digest)}publish(stable);await checkArtifact();}finally{fs.closeSync(fd);fs.unlinkSync(lock)};
  console.log('PASS atomic rollback and independent HTTP digest readback; duplicate click refused');
- await p.reload();await p.getByRole('heading',{name,exact:true}).waitFor();assert.equal(await p.evaluate(()=>localStorage.ec5),original);console.log('PASS returning device recovered in '+(Date.now()-start)+'ms from recovery invocation; exact settled deck bytes preserved');
+ await p.reload();await p.getByRole('heading',{name,exact:true}).waitFor();assert(await p.evaluate(()=>localStorage.ec5)===original,'stored bytes changed unexpectedly');console.log('PASS returning device recovered in '+(Date.now()-start)+'ms from recovery invocation; exact settled deck bytes preserved');
  await p.getByRole('link',{name:'Open '+name,exact:true}).click();await p.getByRole('button',{name:'Open Gandalf the White',exact:true}).click();const viewer=p.getByRole('dialog',{name:'Card viewer'});await viewer.getByRole('heading',{name:'Gandalf the White',exact:true}).waitFor();await viewer.getByRole('button',{name:/Change printing LTR.*#19/}).waitFor();await viewer.getByRole('button',{name:'Close and return'}).click();console.log('PASS exact Gandalf printing');
  for(const [route,heading] of [['home','Home'],['decks','Library'],['cards','Card Directory'],['tools','Forge']]){await p.goto(origin+'/#/'+route);if(route==='decks')await p.getByRole('heading',{name,exact:true}).waitFor();else await p.getByRole('heading',{name:heading,exact:true}).waitFor();if(route==='home')assert.equal(await p.getByText('Start your first deck',{exact:true}).count(),0);console.log('PASS restored route '+route)}
- await p.locator('nav.tabs button',{hasText:'Explore'}).first().click();await p.getByRole('button',{name:'Close Explore'}).waitFor();console.log('PASS restored Explore');assert.equal(await p.evaluate(()=>localStorage.ec5),original);
+ await p.locator('nav.tabs button',{hasText:'Explore'}).first().click();await p.getByRole('button',{name:'Close Explore'}).waitFor();console.log('PASS restored Explore');
+ // Opening the actual deck is an intentional normal write to its last-opened
+ // timestamp. Compare everything else, including every other deck and card.
+ const after=JSON.parse(await p.evaluate(()=>localStorage.ec5)),before=JSON.parse(original);
+ assert(Number.isFinite(after.decks.gandalf.opened)&&after.decks.gandalf.opened>=before.decks.gandalf.opened,'last-opened timestamp invalid');after.decks.gandalf.opened=before.decks.gandalf.opened;
+ assert(JSON.stringify(after)===JSON.stringify(before),'unexpected storage change beyond normal last-opened timestamp');console.log('PASS all storage unchanged except expected last-opened timestamp after navigation');
  await c.close();console.log('PASS isolated cold-client publication restoration; no provider or genuine auth proof');
  }finally{await browser?.close();await Promise.all([close(server),close(deny)]);fs.rmSync(dir,{recursive:true,force:true})}})().catch(e=>{console.error(e);process.exitCode=1});
