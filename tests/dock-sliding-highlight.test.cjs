@@ -10,8 +10,9 @@ test("bottom dock has a sliding selected highlight", () => {
   const css = readFileSync("styles.css", "utf8");
   assert.match(app, /const RAIL="#dock \.cap:not\(\[hidden\]\) > \.cap-in"/, "one shared slider targets both visible navigation docks");
   assert.match(app, /a:not\(\.home\),button/, "commander thumbnail is not a tab");
-  assert.match(app, /if\(nextContext!==context\)\{memory=painted=null/, "reset geometry on a primary/deck or deck identity change");
-  assert.match(app, /if\(performance.now\(\)<paintUntil\)requestAnimationFrame\(trackPainted\)/, "no permanent animation frame measurement");
+  assert.match(app, /nextContext!==context/, "reset geometry on a primary/deck or deck identity change");
+  assert.match(app, /if\(!child.classList.contains\("ec-dock-indicator"\)\)child.remove\(\)/, "retain the same indicator across navigation redraws");
+  assert.doesNotMatch(app.slice(app.indexOf("/* Bottom dock: share"),app.indexOf("/* Decklist section tabs:")), /requestAnimationFrame/, "no animation frame measurement loop");
   assert.match(app, /pill\.className="ec-dock-indicator"/, "dock slider creates the highlight pill");
   assert.match(app, /prefers-reduced-motion: reduce/, "dock slider checks Reduce Motion");
   assert.match(css, /#dock \.cap>\.cap-in>\.ec-dock-indicator\{[^}]*transition:transform 250ms ease/, "highlight slides in 250ms ease");

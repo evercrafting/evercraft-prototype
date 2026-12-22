@@ -17,14 +17,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 4
+          fetch-depth: 8
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Verify candidate runtime exact bytes
         run: |
-          git diff --exit-code 0b7f50c1a419a0f7bf1469a226ad22afa59e3ef9 HEAD -- . ':!.github/workflows/score-role-evidence.yml'
+          git diff --exit-code 212fdebe4586dd7aaedb54b705b514492cd8724b HEAD -- . ':!.github/workflows/score-role-evidence.yml'
           node scripts/update-shell-integrity.cjs --check
       - name: Run primary and deck navigation regression
         env:
@@ -36,4 +36,12 @@ jobs:
           if [ "$EVERCRAFT_QA_ENGINE" = webkit ]; then
             "$RUNNER_TEMP/dock-browser/node_modules/.bin/playwright" install --with-deps webkit
           fi
-          node tests/dock-sliding-highlight.browser.cjs
+          if node tests/dock-sliding-highlight.browser.cjs; then
+            exit 0
+          fi
+          if [ "$EVERCRAFT_QA_ENGINE" = webkit ]; then
+            echo "Candidate regression failed; compare unchanged main's original dock test"
+            git worktree add --detach "$RUNNER_TEMP/dock-baseline" b162f94620b230b12104aeb8e56d1243af769f46
+            (cd "$RUNNER_TEMP/dock-baseline" && node tests/dock-sliding-highlight.browser.cjs) || true
+          fi
+          exit 1
