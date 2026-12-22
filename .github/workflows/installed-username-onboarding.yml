@@ -12,6 +12,10 @@ on:
       - 'installed-social/**'
       - 'account-social-callback.html'
       - 'tests/installed-signout-brand.browser.cjs'
+      - 'tests/account-sync-mode.browser.cjs'
+      - 'account-sync/**'
+      - 'app.js'
+      - 'sw.js'
       - 'tests/installed-social-full-screen.browser.cjs'
       - '.github/workflows/installed-username-onboarding.yml'
 permissions:
@@ -19,7 +23,7 @@ permissions:
 jobs:
   mobile:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     strategy:
       matrix:
         device: ['iPhone 13', 'Pixel 7']
@@ -38,5 +42,11 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/username-browser" --no-audit --no-fund playwright@1.56.1
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/username-browser/node_modules/playwright"
           export EVERCRAFT_QA_CHROMIUM="$(command -v google-chrome)"
+          if [[ "$EVERCRAFT_SOCIAL_DEVICE" == 'iPhone 13' ]]; then
+            "$RUNNER_TEMP/username-browser/node_modules/.bin/playwright" install --with-deps webkit
+            export EVERCRAFT_ACCOUNT_QA_ENGINE=webkit
+          else
+            export EVERCRAFT_ACCOUNT_QA_ENGINE=chromium
+          fi
           node tests/installed-social-full-screen.browser.cjs
           EVERCRAFT_SIGNIN_DEVICE="$EVERCRAFT_SOCIAL_DEVICE" node tests/installed-signout-brand.browser.cjs
