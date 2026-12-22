@@ -1,3 +1,7 @@
+## 2026-12-21 — Step 3 shared account ordinary browse and device UI state (reconciled candidate)
+
+- Restore ordinary Card Directory/Commander Discovery, New Releases, Forge question and price scanning, guide/help and settings navigation in the sealed verified account shell. Explicit scoped device UI state, no legacy guest write, canonical account deck/profile writers remain separate. Added actual browser assertions and 16/16 local tests. Reconciled concurrent Card Directory dedupe main #833; mobile test now explicitly opens the real collapsed advanced-filter menu before selecting currency. Do not weaken browser acceptance or enable public synchronization until canonical cutover validation.
+
 ## 2026-12-21 — Step 3 ordinary owner profile and device artwork compatibility (candidate)
 
 - Mirror #185: preserve actual profile edit, confirmed Social writer, privacy/discard UI, upload/crop and GIPHY. Owner-scoped device-only media uses IndexedDB and generation/CAS fences. Public Step 3 activation stays dark pending complete ordinary workflow and coordinated backend cutover acceptance.
