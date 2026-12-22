@@ -6,7 +6,30 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
 const pillX=page=>page.evaluate(()=>{const p=document.querySelector("#dock .cap:not([hidden]) .ec-dock-indicator");if(!p)return null;const m=new DOMMatrixReadOnly(getComputedStyle(p).transform);return {x:m.m41,w:p.getBoundingClientRect().width,ready:p.dataset.ready,inline:p.style.transform,dur:getComputedStyle(p).transitionDuration,ease:getComputedStyle(p).transitionTimingFunction};});
 const activeRect=page=>page.evaluate(()=>{const rail=document.querySelector("#dock .cap:not([hidden]) > .cap-in"),a=rail.querySelector(":scope > :is(a,button).on");const rr=rail.getBoundingClientRect(),ar=a.getBoundingClientRect();return {x:ar.left-rr.left-rail.clientLeft,w:ar.width,label:a.textContent.trim(),bg:getComputedStyle(a).backgroundColor};});
-async function sample(page,ms){return page.evaluate(ms=>new Promise(res=>{const out=[],t0=performance.now();const tick=()=>{const p=document.querySelector("#dock .cap:not([hidden]) .ec-dock-indicator");if(p){const m=new DOMMatrixReadOnly(getComputedStyle(p).transform);out.push(m.m41);}if(performance.now()-t0<ms)requestAnimationFrame(tick);else res(out);};tick();}),ms);}
+// Begin recording without holding a pending browser evaluation across a
+// Playwright click. Start the settling deadline on the actual selected route,
+// not on the time the actionability check began (WebKit can delay that click).
+async function startSample(page,href){
+ await page.evaluate(href=>{
+  const state=window.__dockFrames={out:[],selectedAt:null,done:false};
+  const begin=performance.now();
+  const tick=()=>{
+   const now=performance.now(),rail=document.querySelector("#dock .cap:not([hidden]) > .cap-in");
+   const p=rail?.querySelector(".ec-dock-indicator"),active=rail?.querySelector(":scope > :is(a,button).on");
+   if(active?.getAttribute("href")===href&&state.selectedAt===null)state.selectedAt=now;
+   if(p)state.out.push({x:new DOMMatrixReadOnly(getComputedStyle(p).transform).m41,t:now});
+   if((state.selectedAt!==null&&now-state.selectedAt>=450)||now-begin>=10000){state.done=true;return;}
+   requestAnimationFrame(tick);
+  };
+  tick();
+ },href);
+}
+async function finishSample(page){
+ await page.waitForFunction(()=>window.__dockFrames?.done,{},{timeout:15000});
+ const result=await page.evaluate(()=>window.__dockFrames);
+ assert.notEqual(result.selectedAt,null,"the tapped route actually became selected");
+ return result.out.map(f=>f.x);
+}
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd());
  const browser=await (wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
@@ -23,9 +46,9 @@ async function sample(page,ms){return page.evaluate(ms=>new Promise(res=>{const 
    assert.ok(Math.abs(start.x-home.x)<1&&Math.abs(start.w-home.w)<1,"pill starts on Home "+JSON.stringify({start,home}));
    assert.equal(home.bg,"rgba(0, 0, 0, 0)","selected item no longer paints its own fill");
    await page.evaluate(()=>window.__dockPill=document.querySelector("#dock .ec-dock-indicator"));
-   const samplesP=sample(page,700);
+   await startSample(page,"#/cards");
    await page.locator("#dock .cap.tabs > .cap-in > a[href='#/cards']").click();
-   const samples=await samplesP;
+   const samples=await finishSample(page);
    await page.waitForTimeout(200);
    const end=await pillX(page), cards=await activeRect(page);
    assert.equal(cards.label,"Cards","dock navigation to Cards worked");
@@ -53,9 +76,9 @@ async function sample(page,ms){return page.evaluate(ms=>new Promise(res=>{const 
    const dockStart=await pillX(page), overview=await activeRect(page);
    assert.ok(Math.abs(dockStart.x-overview.x)<1&&Math.abs(dockStart.w-overview.w)<1,"deck entry rests on Overview");
    for(const [route,label] of [["list","Decklist"],["analysis","Analysis"],["upgrades","Upgrades"],["deck","Overview"]]){
-    const from=await pillX(page), frames=sample(page,700);
+    const from=await pillX(page);await startSample(page,"#/"+route+"/dockqa");
     await deckRail.locator('a[href="#/'+route+'/dockqa"]').click();
-    const moves=await frames;
+    const moves=await finishSample(page);
     await page.waitForTimeout(200);
     const to=await pillX(page), selection=await activeRect(page);
     assert.equal(selection.label,label);
