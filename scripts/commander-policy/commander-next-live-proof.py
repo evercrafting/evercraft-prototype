@@ -14,7 +14,7 @@ from datetime import datetime,timezone
 root=Path(__file__).resolve().parents[2]
 spec=importlib.util.spec_from_file_location('admission',Path(__file__).with_name('load-commander-admission.py'))
 a=importlib.util.module_from_spec(spec);spec.loader.exec_module(a)
-modules=['commander-candidate-compatibility-v1.mjs','format-consumer-v1.mjs','format-registry-v1.mjs','format-policy-view-v1.mjs','commander-deck-policy-v1.mjs','pages-commander-reader-v1.mjs','hosted-commander-adapter-v1.mjs','policy-catalog-supplement-v1.mjs']
+modules=['commander-publication-source-v1.mjs','commander-publication-binding-v1.mjs','rules-publication-status-v1.mjs','format-monitoring-v1.mjs','commander-candidate-compatibility-v1.mjs','format-consumer-v1.mjs','format-registry-v1.mjs','format-policy-view-v1.mjs','commander-deck-policy-v1.mjs','pages-commander-reader-v1.mjs','hosted-commander-adapter-v1.mjs','policy-catalog-supplement-v1.mjs']
 def main(directory):
     manifest=json.loads((root/'docs/commander-renewal-admission.json').read_bytes())
     a.need(manifest['schemaVersion']==1 and manifest['kind']=='commander-renewal','Missing protected deployment anchor')
@@ -44,6 +44,16 @@ console.log(JSON.stringify(await checkCommanderCandidate({priorBytes:r('prior-re
     # immutable reviewed revision. No credentials passed to subprocess.
     pages=json.loads(subprocess.check_output(['node','--input-type=module','-e',command,str(directory),origin['stagedAt'] if origin['active'] else now],cwd=root,env={'PATH':os.environ['PATH']},timeout=30))
     host=hosted['compatibility']
+    if origin['active']:
+        if origin['activeConsumerRevisions']['hosted']==version['commit']:
+            a.need(hosted['activeRuntimeVersion']==host['versionId'],'Ordinary hosted runtime did not bind the published successor')
+        if origin['activeConsumerRevisions']['pages']==page_rev:
+            command_active="""import {loadPublishedCommanderPolicy} from './commander-policy/v1/commander-publication-source-v1.mjs';
+const [revision,now]=process.argv.slice(1);
+const result=await loadPublishedCommanderPolicy({surface:'pages',consumerRevision:revision,now,maxAgeMs:86400000});
+console.log(JSON.stringify({status:result.status,versionId:result.policy?.versionId,artifactSha256:result.policy?.artifactSha256}));"""
+            active=json.loads(subprocess.check_output(['node','--input-type=module','-e',command_active,page_rev,now],cwd=root,env={'PATH':os.environ['PATH']},timeout=30))
+            a.need(active['status']=='current' and active['versionId']==pages['versionId'] and active['artifactSha256']==pages['registrySha256'],'Ordinary Pages runtime did not bind the published successor')
     a.need(pages['transcriptSha256']==host['transcriptSha256'] and pages['caseCount']==host['caseCount'] and
             all(pages[k]==host[k] for k in ['versionId','baselineSha256','registrySha256','comprehensiveSha256','candidateReceiptSha256']),'Exact live consumer transcript differs')
     a.need(json.loads(a.web(a.HOSTED_VERSION_URL,65536))==version and a.shell(a.web('https://joinevercraft.com/',512*1024))==shell,'Consumer deployment changed during proof')
