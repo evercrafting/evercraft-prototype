@@ -1,6 +1,9 @@
-// Production verification for one main commit on GitHub Pages (legacy build from main).
+// Production verification for one exact main commit on GitHub Pages; legacy or fenced Actions publisher.
 import {sites,checkAsset,loadOrdinaryShellPlan,checkOrdinaryShellPin} from './verify-assets.mjs';
 import {productionFilePlan} from './production-file-plan.mjs';
+import {pagesSource,readProviderAcceptance} from './pages-source-admission.mjs';
+import {COORDINATOR,apiClient,leaseCommand} from './deployment-lease-cli.mjs';
+import {githubLeaseStore} from './deployment-lease.mjs';
 const repo=process.env.GITHUB_REPOSITORY,token=process.env.GH_TOKEN,sha=process.env.SHA;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const api=async(path,opt={})=>{
@@ -9,9 +12,26 @@ const api=async(path,opt={})=>{
   const t=await r.text(); if(!r.ok)throw Error(path+' '+r.status+' '+t.slice(0,200)); return t?JSON.parse(t):null;
 };
 const status=(state,d)=>api('repos/'+repo+'/statuses/'+sha,{method:'POST',body:JSON.stringify({state,context:'evercraft/production-verify',description:d.slice(0,140),target_url:process.env.RUN_URL})});
+const coordinated=process.env.COORDINATED_PAGES_VERIFY==='true';
+async function assertPublisher(){
+ if(!coordinated)return;
+ const store=githubLeaseStore({...COORDINATOR,api:apiClient(process.env.EVERCRAFT_COORDINATOR_TOKEN)});
+ await leaseCommand({command:'assert',env:process.env,store});
+}
 async function main(){
   if(!/^[0-9a-f]{40}$/.test(sha||''))throw Error('bad sha');
+  const mode=await pagesSource({api,repo});
+  if(!coordinated&&mode==='workflow'){
+    console.log('Legacy verifier does not certify Actions-mode deployments; fenced publisher owns verification.');
+    return;
+  }
+  if(coordinated&&mode!=='workflow')throw Error('coordinated verification requires Actions Pages source');
+  await assertPublisher();
   await status('pending','waiting for the Pages build of '+sha.slice(0,12));
+  if(coordinated){
+    if(!await readProviderAcceptance({api,repo,sha,mode}))throw Error('No accepted exact Pages Actions deployment');
+    console.log('Exact Pages Actions deployment provider status passed');
+  }else{
   let build=null;
   for(let i=0;i<60;i++){
     const head=(await api('repos/'+repo+'/git/ref/heads/main')).object.sha;
@@ -24,6 +44,7 @@ async function main(){
   }
   if(!build||build.status!=='built')throw Error('no completed Pages build for '+sha);
   console.log('Pages build '+build.url+' '+build.status+' '+build.updated_at);
+  }
   const want=await productionFilePlan({api,repo,sha});
   // A single bounded retry budget for the whole set, rather than ten minutes
   // per file. All requested origins must match the exact candidate.
@@ -52,9 +73,8 @@ async function main(){
   // bytes have reached both origins. Never warm new keys while the origin is
   // known to be stale. A cache-busted PASS cannot certify an installed shell.
   if(!results.some(r=>r.startsWith('FAIL'))){
-    const headBeforeOrdinary=(await api('repos/'+repo+'/git/ref/heads/main')).object.sha;
-    const buildsBeforeOrdinary=await api('repos/'+repo+'/pages/builds?per_page=10');
-    if(headBeforeOrdinary!==sha||buildsBeforeOrdinary.find(x=>x.status==='built')?.commit!==sha){
+    await assertPublisher();
+    if(!await readProviderAcceptance({api,repo,sha,mode})){
       await status('error','superseded or unmatched live revision; not verified');
       console.log('superseded before ordinary cache-key readback');process.exitCode=1;return;
     }
@@ -85,10 +105,8 @@ async function main(){
   console.log('## Production verification for '+sha+'\n~~~text\n'+results.join('\n')+'\n~~~');
   // A newer main or Pages build invalidates acceptance even when bytes happen
   // to match. Verify the exact live revision again immediately before PASS.
-  const finalHead=(await api('repos/'+repo+'/git/ref/heads/main')).object.sha;
-  const finalBuilds=await api('repos/'+repo+'/pages/builds?per_page=10');
-  const finalBuild=finalBuilds.find(x=>x.status==='built');
-  if(finalHead!==sha||finalBuild?.commit!==sha){
+  await assertPublisher();
+  if(!await readProviderAcceptance({api,repo,sha,mode})){
     await status('error','superseded or unmatched live revision; not verified');
     console.log('superseded or unmatched live revision; no production acceptance');process.exitCode=1;return;
   }
@@ -96,10 +114,8 @@ async function main(){
   if(bad.length){
     // A newer completed build owns its own verification. Do not request a revert
     // for a superseded revision or misrepresent it as accepted.
-    const builds=await api('repos/'+repo+'/pages/builds?per_page=10');
-    const current=builds.find(x=>x.status==='built');
-    if(current&&current.commit!==sha){
-      await status('error','superseded by '+current.commit.slice(0,12)+'; not verified');
+    if(!await readProviderAcceptance({api,repo,sha,mode})){
+      await status('error','superseded or unmatched; not verified');
       console.log('superseded, no production acceptance');
       process.exitCode=1;
       return;
@@ -109,6 +125,7 @@ async function main(){
       body:'The live build does not serve '+sha+'.\n\n'+results.join('\n')+'\n\nRollback: any authorized worker runs .github/release/rollback.sh '+sha+' (revert PR through the same release gate).\nRun: '+process.env.RUN_URL})});
     process.exit(1);
   }
+  await assertPublisher();
   await status('success','live build serves '+sha.slice(0,12)+' ('+results.length+' origin/file checks verified)');
 }
 main().catch(async e=>{console.error(e.message);try{await status('error',e.message);}catch{}process.exit(1);});
