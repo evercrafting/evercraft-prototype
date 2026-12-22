@@ -2786,13 +2786,14 @@ function dismissSheet(sheet=document.querySelector(".sheet"),close=null){
   }
   const backdrop=sheet.previousElementSibling;
   const from=getComputedStyle(sheet).transform;
+  const menuOpacity=sheet.classList.contains("deck-card-menu")?getComputedStyle(sheet).opacity:null;
   sheet.dataset.dismissing="true";
   xn();
   sheet.inert=true;
   sheet.getAnimations().forEach(animation=>animation.cancel());
   if(sheet.classList.contains("deck-card-menu")){
     const timing={duration:150,easing:"cubic-bezier(.4,0,.7,.2)",fill:"both"};
-    const exit=sheet.animate([{opacity:1,transform:"scale(1)"},{opacity:0,transform:"scale(.55)"}],timing);
+    const exit=sheet.animate([{opacity:menuOpacity,transform:from},{opacity:0,transform:"scale(.55)"}],timing);
     if(backdrop?.classList.contains("sheet-bg"))backdrop.animate([{opacity:getComputedStyle(backdrop).opacity},{opacity:0}],timing);
     const finish=()=>{if(sheet.isConnected)close()};
     exit.finished.then(finish,finish);
@@ -8841,7 +8842,7 @@ function cardQuickActionSheet(context,actions,riskyAction,review=""){
     '<p class="ec-card-quick-message" role="status" hidden></p></div>',
     "deck-card-actions",{returnFocus:trigger,motion:"notifications",fromCardActions:!!review});
 }
-// Decklist card actions: a compact Apple-style context menu anchored beside the tapped
+// Decklist card actions: a compact context menu anchored to the tapped
 // three-dot button (or the card, for keyboard/hold openers). It keeps the sheet class so the
 // existing modal lock, Escape, outside-tap and action handlers apply unchanged.
 function cardQuickActionMenu(context,actions,riskyAction){
@@ -8862,7 +8863,7 @@ function cardQuickActionMenu(context,actions,riskyAction){
   activateCoreModal(menu,trigger,menu.querySelector(".ec-card-quick-action")||menu);
   if(menu.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
     backdrop.animate([{opacity:0},{opacity:1}],{duration:180,easing:"ease-out"});
-    menu.animate([{opacity:0,transform:"scale(.55)"},{opacity:1,transform:"scale(1.015)",offset:.72},{opacity:1,transform:"scale(1)"}],
+    menu.animate([{opacity:0,transform:"scale(.55)"},{opacity:1,transform:"scale(1)"}],
       {duration:240,easing:"cubic-bezier(.2,.9,.3,1)"});
   }
   syncFloatingNotice();
@@ -8875,19 +8876,36 @@ function placeDecklistCardMenu(menu,trigger){
   const root=getComputedStyle(document.documentElement);
   const safeTop=parseFloat(root.getPropertyValue("--sat"))||0,safeBottom=parseFloat(root.getPropertyValue("--sab"))||0;
   const dock=document.getElementById("dock"),dockBox=dock&&dock.getClientRects().length?dock.getBoundingClientRect():null;
-  const minX=vx+edge,maxX=vx+vw-edge,minY=vy+Math.max(edge,safeTop),maxY=Math.min(vy+vh-Math.max(edge,safeBottom),dockBox&&dockBox.top>vy?dockBox.top-edge:Infinity);
-  menu.style.maxBlockSize=Math.max(88,maxY-minY)+"px";
-  const a=trigger.getBoundingClientRect(),box=menu.getBoundingClientRect(),w=box.width,h=box.height;
-  let left=a.right-w;
+  const minX=vx+edge,maxX=vx+vw-edge,minY=vy+Math.max(edge,safeTop);
+  const maxY=Math.min(vy+vh-Math.max(edge,safeBottom),dockBox&&dockBox.height>0&&dockBox.top>minY?dockBox.top-edge:Infinity);
+  // All phone grid columns and option variants share one stable horizontal lane.
+  // Larger layouts retain the conventional trailing-edge anchor.
+  const compact=vw<=480;
+  const usableWidth=Math.max(0,maxX-minX);
+  menu.style.minInlineSize=Math.min(232,usableWidth)+"px";
+  menu.style.maxInlineSize=Math.min(300,usableWidth)+"px";
+  if(compact)menu.style.inlineSize=Math.min(248,usableWidth)+"px";
+  menu.style.maxBlockSize=Math.max(0,maxY-minY)+"px";
+  const a=trigger.getBoundingClientRect(),w=menu.offsetWidth;
+  let h=menu.offsetHeight;
+  let left=compact?(minX+maxX-w)/2:a.right-w;
   left=Math.max(minX,Math.min(left,maxX-w));
-  let top,below=true;
-  if(a.bottom+gap+h<=maxY)top=a.bottom+gap;
-  else if(a.top-gap-h>=minY){top=a.top-gap-h;below=false}
-  else top=Math.max(minY,Math.min(a.bottom+gap,maxY-h));
-  menu.style.left=Math.round(left)+"px";
-  menu.style.top=Math.round(top)+"px";
+  const roomBelow=Math.max(0,maxY-Math.max(minY,a.bottom+gap));
+  const roomAbove=Math.max(0,Math.min(maxY,a.top-gap)-minY);
+  let below=roomBelow>=h||roomAbove<h&&roomBelow>=roomAbove;
+  const room=below?roomBelow:roomAbove;
+  // If neither side fits, prefer the larger side and scroll the menu itself,
+  // not the deck. On very short viewports use the available safe rectangle.
+  if(h>room&&room>=44){
+    menu.style.maxBlockSize=room+"px";
+    h=menu.offsetHeight;
+  }
+  const desired=below?a.bottom+gap:a.top-gap-h;
+  const top=Math.max(minY,Math.min(desired,maxY-h));
+  menu.style.left=left+"px";
+  menu.style.top=top+"px";
   const ox=Math.max(0,Math.min(w,(a.left+a.right)/2-left));
-  menu.style.transformOrigin=Math.round(ox)+"px "+(below?"0px":"100%");
+  menu.style.transformOrigin=ox+"px "+(below?"0px":"100%");
   menu.dataset.menuPlacement=below?"below":"above";
 }
 function contextForCardActions(trigger,surface,slug){
@@ -24641,7 +24659,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
 /* Bottom dock: share the selected-highlight motion across primary and deck workspace navigation. */
 (function(){
   const RAIL="#dock .cap:not([hidden]) > .cap-in";
-  let context=null,memory=null;
+  let context=null,memory=null,current=null,frame=0;
   const railNow=()=>document.querySelector(RAIL);
   const items=rail=>[...rail.children].filter(n=>n.matches("a:not(.home),button"));
   const activeOf=rail=>items(rail).find(n=>n.classList.contains("on")||n.getAttribute("aria-current")==="page")||null;
@@ -24654,12 +24672,42 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     return {x:br.left-rr.left-rail.clientLeft+rail.scrollLeft,y:br.top-rr.top-rail.clientTop+rail.scrollTop,w:br.width,h:br.height,railW:rr.width};
   }
   function apply(pill,g){pill.style.width=g.w+"px";pill.style.height=g.h+"px";pill.style.transform="translate3d("+g.x+"px,"+g.y+"px,0)";}
+  // Match CSS ease exactly: cubic-bezier(.25,.1,.25,1).
+  // Advance the actual transform in a bounded frame loop because WebKit can
+  // freeze a CSS transform transition even after its destination is committed.
+  const cubic=(t,a,b)=>3*(1-t)*(1-t)*t*a+3*(1-t)*t*t*b+t*t*t;
+  function ease(progress){
+    let lo=0,hi=1;
+    for(let n=0;n<16;n++){const t=(lo+hi)/2;if(cubic(t,.25,.25)<progress)lo=t;else hi=t;}
+    return cubic((lo+hi)/2,.1,1);
+  }
+  function cancelMotion(){if(frame)cancelAnimationFrame(frame);frame=0;}
+  function settle(pill,g){
+    cancelMotion();pill.dataset.still="1";apply(pill,g);current=g;
+    pill.dataset.ready="1";void pill.offsetWidth;pill.removeAttribute("data-still");
+  }
+  function animate(pill,g){
+    cancelMotion();
+    if(!current||reduce()){settle(pill,g);return;}
+    const from=current,start=performance.now();
+    pill.dataset.still="1";
+    const tick=now=>{
+      frame=0;
+      if(!pill.isConnected)return;
+      const progress=Math.min(1,Math.max(0,(now-start)/250));
+      if(progress>=1||reduce()){settle(pill,g);return;}
+      const t=ease(progress);
+      current={...g,x:from.x+(g.x-from.x)*t,y:from.y+(g.y-from.y)*t,w:from.w+(g.w-from.w)*t,h:from.h+(g.h-from.h)*t};
+      apply(pill,current);frame=requestAnimationFrame(tick);
+    };
+    frame=requestAnimationFrame(tick);
+  }
   function sync(){
     const rail=railNow();
-    if(!rail||!rail.getClientRects().length){memory=context=null;return;}
+    if(!rail||!rail.getClientRects().length){cancelMotion();memory=current=context=null;return;}
     const btn=activeOf(rail),nextContext=contextOf(rail,btn);
     let pill=rail.querySelector(":scope > .ec-dock-indicator");
-    if(!btn){if(pill)pill.removeAttribute("data-ready");memory=context=null;return;}
+    if(!btn){cancelMotion();if(pill)pill.removeAttribute("data-ready");memory=current=context=null;return;}
     const fresh=!pill;
     if(fresh){pill=document.createElement("span");pill.className="ec-dock-indicator";pill.setAttribute("aria-hidden","true");rail.prepend(pill);}
     const g=geometry(rail,btn);
@@ -24667,13 +24715,8 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     // Within a workspace the persisted pill transitions from its current
     // painted position, including interrupted transitions; no idle frame loop.
     const reset=fresh||pill.dataset.ready!=="1"||nextContext!==context||!memory||Math.abs(memory.railW-g.railW)>1||reduce();
-    if(reset){
-      pill.dataset.still="1";apply(pill,g);pill.dataset.ready="1";
-      void pill.offsetWidth;
-      pill.removeAttribute("data-still");
-    }else if(memory.x!==g.x||memory.y!==g.y||memory.w!==g.w||memory.h!==g.h){
-      apply(pill,g);
-    }
+    if(reset)settle(pill,g);
+    else if(memory.x!==g.x||memory.y!==g.y||memory.w!==g.w||memory.h!==g.h)animate(pill,g);
     memory=g;context=nextContext;
   }
   let queued=false;

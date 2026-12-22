@@ -12,7 +12,8 @@ test("bottom dock has a sliding selected highlight", () => {
   assert.match(app, /a:not\(\.home\),button/, "commander thumbnail is not a tab");
   assert.match(app, /nextContext!==context/, "reset geometry on a primary/deck or deck identity change");
   assert.match(app, /if\(!child.classList.contains\("ec-dock-indicator"\)\)child.remove\(\)/, "retain the same indicator across navigation redraws");
-  assert.doesNotMatch(app.slice(app.indexOf("/* Bottom dock: share"),app.indexOf("/* Decklist section tabs:")), /requestAnimationFrame/, "no animation frame measurement loop");
+  assert.match(app, /progress>=1\|\|reduce\(\)\)\{settle\(pill,g\);return;\}/, "bounded frame motion settles and stops");
+  assert.match(app, /\(now-start\)\/250/, "250ms motion duration");
   assert.match(app, /pill\.className="ec-dock-indicator"/, "dock slider creates the highlight pill");
   assert.match(app, /prefers-reduced-motion: reduce/, "dock slider checks Reduce Motion");
   assert.match(css, /#dock \.cap>\.cap-in>\.ec-dock-indicator\{[^}]*transition:transform 250ms ease/, "highlight slides in 250ms ease");
