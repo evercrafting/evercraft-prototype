@@ -12644,7 +12644,8 @@ function bindViewerPullToClose(carousel){
     viewer.classList.add("v-dismissing","is-card-pulling");
     viewer.inert=true;
     panel.inert=true;backdrop.inert=true;
-    if(reduced.matches||!panel.animate){navigate();return;}
+    // Decklist shared-element close shrinks the card back into its grid spot instead of dropping it.
+    if(reduced.matches||!panel.animate||viewer.classList.contains("decklist-shared-viewer")){navigate();return;}
     const travel=Math.min(155,Math.max(80,viewer.clientHeight*.14+speed*10));
     const to={y:from.y+travel,scale:1,shade:0};
     settle=settleCardPull(panel,backdrop,from,to,true,speed,navigate);
@@ -24400,6 +24401,135 @@ void reconcileCommanderPolicy();
 window.addEventListener("online",()=>{commanderRuntimeNext=0;void reconcileCommanderPolicy()});
 window.addEventListener("offline",()=>{commanderRuntimeNext=0;void reconcileCommanderPolicy()});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()>=commanderRuntimeNext)void reconcileCommanderPolicy()});
+
+
+/* Decklist card detail: Apple Photos-style shared-element transition (MME-197).
+   The tapped card grows from its Decklist spot into the viewer card, the Decklist
+   behind dims and softens, and the details fade in once the card settles. Closing
+   shrinks the card back into its spot. Instant with Reduce Motion. */
+(()=>{
+  const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+  const OPEN_MS=420,CLOSE_MS=360,EASE="cubic-bezier(.22,1,.36,1)";
+  let origin=null,state=null;
+  const decklistViewer=()=>{
+    const v=document.querySelector("body > .viewer");
+    return v&&decklistViewerReturns.has(v)?v:null;
+  };
+  const sourceFor=slug=>{
+    const gc=slug&&document.getElementById("g-"+slug);
+    if(!gc||!gc.closest("#decklist-results")||!gc.getClientRects().length)return null;
+    const open=gc.querySelector(":scope > .open");
+    return {gc,el:open?.querySelector(".cardimg,.img-fallback,.ph-card")||open||gc};
+  };
+  const rectOf=el=>{const r=el.getBoundingClientRect();return r.width>2&&r.height>2?r:null;};
+  const viewerCard=v=>v.querySelector("#track .slot:not(.side) .slide");
+  const radiusOf=el=>getComputedStyle(el).borderTopLeftRadius||"0px";
+  const matrix=(from,to)=>"translate3d("+(from.left-to.left)+"px,"+(from.top-to.top)+"px,0) scale("+from.width/to.width+","+from.height/to.height+")";
+  document.addEventListener("click",event=>{
+    const button=event.target.closest?.("#decklist-results .gc > .open");
+    if(!button||document.getElementById("listmain")?.classList.contains("selecting-cards"))return;
+    origin={slug:button.dataset.card,at:performance.now()};
+  },true);
+
+  function begin(viewer){
+    const card=viewerCard(viewer);
+    const tapped=origin&&performance.now()-origin.at<1500?origin.slug:null;
+    origin=null;
+    const source=sourceFor(tapped);
+    const from=source&&rectOf(source.el),to=card&&rectOf(card);
+    if(!from||!to)return;
+    const scrim=viewer.querySelector(".scrim");
+    state={viewer,source,hidden:null};
+    viewer.classList.add("decklist-shared-transition","decklist-shared-viewer");
+    viewer.style.animation="none";
+    hide(source.gc);
+    if(reduced.matches||!card.animate){viewer.classList.remove("decklist-shared-transition");return;}
+    card.style.transformOrigin="0 0";
+    const move=card.animate([{transform:matrix(from,to),borderRadius:radiusOf(source.el)},{transform:"none",borderRadius:radiusOf(card)}],
+      {duration:OPEN_MS,easing:EASE,fill:"both"});
+    const shade=scrim?.animate([{opacity:0},{opacity:1}],{duration:OPEN_MS*.8,easing:"ease-out",fill:"both"});
+    const chrome=[...viewer.querySelectorAll(".v-top,#vinfo,.v-arrow,.card-viewer-face-slot,#track .slot.side")].map(el=>
+      el.animate([{opacity:0},{opacity:0,offset:.55},{opacity:1}],{duration:OPEN_MS+140,easing:"ease-out",fill:"backwards"}));
+    state.entry=[move,shade,...chrome].filter(Boolean);
+    const done=()=>{
+      if(!state||state.viewer!==viewer)return;
+      for(const a of state.entry||[])a.cancel();
+      state.entry=null;
+      card.style.transformOrigin="";
+      viewer.classList.remove("decklist-shared-transition");
+    };
+    move.onfinish=done;
+    setTimeout(done,OPEN_MS+400);
+  }
+  function hide(gc){
+    if(!state)return;
+    if(state.hidden&&state.hidden!==gc)state.hidden.classList.remove("decklist-shared-source-hidden");
+    state.hidden=gc||null;
+    gc?.classList.add("decklist-shared-source-hidden");
+  }
+  function restore(){
+    if(!state)return;
+    state.hidden?.classList.remove("decklist-shared-source-hidden");
+    state=null;
+  }
+  const baseJi=Ji;
+  Ji=function(base,card){
+    const result=baseJi.apply(this,arguments);
+    if(base==="list"){
+      const viewer=decklistViewer();
+      if(viewer&&(!state||state.viewer!==viewer)){
+        restore();
+        // Lay out the viewer before measuring its card.
+        viewer.getBoundingClientRect();
+        begin(viewer);
+      }
+    }
+    return result;
+  };
+  const baseRd=Rd;
+  Rd=function(){
+    const result=baseRd.apply(this,arguments);
+    if(state&&!state.viewer.isConnected)restore();
+    return result;
+  };
+  const baseClose=navigateCardViewerClose;
+  navigateCardViewerClose=function(viewer){
+    if(!state||state.viewer!==viewer||state.closing||reduced.matches||!viewer.isConnected||viewer.hidden){
+      return baseClose.apply(this,arguments);
+    }
+    const card=viewerCard(viewer);
+    const slug=card?.closest(".slot")?.dataset.s;
+    const source=sourceFor(slug);
+    // Bring a spot hidden behind the bottom dock or scrolled away into view only if needed: use its current rect.
+    const target=source&&rectOf(source.el);
+    const from=card&&rectOf(card);
+    if(!target||!from)return baseClose.apply(this,arguments);
+    state.closing=true;
+    for(const a of state.entry||[])a.cancel();
+    state.entry=null;
+    hide(source.gc);
+    viewer.classList.add("decklist-shared-transition");
+    viewer.inert=true;
+    const panel=viewer.querySelector(".v-content");
+    const pulled=panel&&getComputedStyle(panel).transform!=="none";
+    card.style.transformOrigin="0 0";
+    const move=card.animate([{transform:"none"},{transform:matrix(target,from),borderRadius:radiusOf(source.el)}],
+      {duration:CLOSE_MS,easing:EASE,fill:"forwards"});
+    viewer.querySelector(".scrim")?.animate([{opacity:1},{opacity:0}],{duration:CLOSE_MS,easing:"ease-in",fill:"forwards"});
+    const fade=[...viewer.querySelectorAll(".v-top,#vinfo,.v-arrow,.card-viewer-face-slot,#track .slot.side")];
+    for(const el of fade)el.animate([{opacity:1},{opacity:0}],{duration:CLOSE_MS*.5,easing:"ease-in",fill:"forwards"});
+    if(pulled)panel.animate([{opacity:1},{opacity:1}],{duration:CLOSE_MS,fill:"forwards"});
+    let finished=false;
+    const finish=()=>{
+      if(finished)return;
+      finished=true;
+      baseClose(viewer);
+      restore();
+    };
+    move.onfinish=finish;
+    setTimeout(finish,CLOSE_MS+200);
+  };
+})();
 
 /* Unified segmented sub-navigation: keep one sliding pill synced to the active tab. */
 (function(){
