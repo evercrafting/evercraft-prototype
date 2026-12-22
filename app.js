@@ -21963,8 +21963,12 @@ function beginRouteVisit(route,hashEvent){
   // already opened primary tab without going through a dock click.
   const priorWorkspace=et[M.base]&&et[route.base]&&M.id===route.id;
   const primaryReturn=tab&&routeTab(M)&&routeTab(M)!==tab&&tabVisits.has(tab)&&!route.q.release&&!route.q.view;
-  const isView=incoming?.kind==="view"||priorWorkspace;
-  const saved=isView||primaryReturn?workspaceViews.get(workspaceKey(route,hash)):0;
+  // The release categories share one masthead and tab rail. A selection
+  // keeps their current viewport rather than replaying a different tab's
+  // saved offset. Real page/detail returns still use their own visit state.
+  const releaseCategory=incoming?.kind==="release-category"&&M.base==="new"&&route.base==="new"&&Object.hasOwn(fo,route.id)&&!route.q.release&&!route.q.set&&!route.q.all;
+  const isView=incoming?.kind==="view"||releaseCategory||priorWorkspace;
+  const saved=releaseCategory?top:(isView||primaryReturn?workspaceViews.get(workspaceKey(route,hash)):0);
   const parent=isView?routeVisits.get(old.parent):old;
   if(!incoming)routePosition++;
   // Global account and reference pages retain their Back parent without
@@ -22002,9 +22006,9 @@ function openPrimaryTab(tab,hash){
   const entry=(!reselect&&tabVisits.get(tab))||newRouteVisit(hash,tab);
   return updateRouteInPlace(entry.hash,{entry});
 }
-function openRouteView(hash){
+function openRouteView(hash,kind="view"){
   if(visitHash()===hash)return true;
-  return updateRouteInPlace(hash,{kind:"view"});
+  return updateRouteInPlace(hash,{kind});
 }
 function dismissRouteOverlay(){
   if(document.querySelector("#staging-friends[open]"))return false;
@@ -22103,7 +22107,7 @@ document.addEventListener("click",event=>{
   }else if((link.closest("#capnav")&&!link.classList.contains("home")&&et[M.base])||
       link.closest(".discovery-route-nav")||
       link.matches("[data-magic-tab]")&&!magicSearch.trim()){
-    if(openRouteView(hash))event.preventDefault();
+    if(openRouteView(hash,link.matches("[data-magic-tab]")?"release-category":"view"))event.preventDefault();
   }
 });
 const backSwipeExcluded='input,textarea,select,[contenteditable],.lb-stage,.v-carousel,.adder,.drawer,canvas,#staging-friends,.decklist-jump,.seg,.explore-field,[role="slider"],[data-no-route-swipe]';
