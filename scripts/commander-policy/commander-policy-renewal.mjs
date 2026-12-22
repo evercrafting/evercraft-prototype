@@ -35,7 +35,7 @@ export function prepareCommanderRenewal({previous,origin,priorRun,consumers,acti
  const prior=parse(previous.registry),oldRules=parse(previous.comprehensive);
  const recorded=prior.versions.at(-1);
  if(proof.successorReference){
-  need(recorded?.id===status.commander.versionId&&['next-policy','unchanged-successor-policy'].includes(proof.verificationKind)&&
+  need(recorded?.id===status.commander.versionId&&['next-policy','unchanged-successor-policy','quarantined-successor-policy'].includes(proof.verificationKind)&&
    proof.successorReference.anchor?.registrySha256===status.commander.artifactSha256,'Invalid retained successor policy');
   const cr=parse(currentComprehensive),receipt=parse(currentStatus);
   need(hash(currentComprehensive)===hash(previous.comprehensive)&&receipt.artifactSha256===hash(currentComprehensive)&&receipt.sha256===cr.sha256&&receipt.effective===cr.effective&&fresh(receipt.checkedAt,now),'Changed Comprehensive Rules require review');
@@ -51,7 +51,7 @@ export function prepareCommanderRenewal({previous,origin,priorRun,consumers,acti
     fresh(activeProof.verifiedAt,now)&&activeProof[k]?.release?.revision===c.revision&&v?.kind==='candidate-compatibility-test'&&v.surface===k&&
     v.candidateReceiptSha256===proof.candidateReceiptSha256&&v.registrySha256===status.commander.artifactSha256&&v.comprehensiveSha256===status.comprehensive.artifactSha256&&
     v.transcriptSha256===p.transcriptSha256&&v.caseCount===p.caseCount;
-   return c?.outcome==='verified'&&git.test(c.revision)&&(c.revision===p.revision||freshDeployment)&&
+   return c?.outcome==='verified'&&git.test(c.revision)&&((proof.verificationKind==='unchanged-successor-policy'&&c.revision===p.revision)||freshDeployment)&&
     c.compatiblePolicySha256===status.commander.artifactSha256&&c.comprehensiveArtifactSha256===status.comprehensive.artifactSha256&&
     sha.test(c.candidateReceiptSha256)&&c.candidateReceiptSha256===proof.candidateReceiptSha256&&sha.test(c.transcriptSha256)&&c.transcriptSha256===p.transcriptSha256;
   })&&consumers.pages.transcriptSha256===consumers.hosted.transcriptSha256,'Exact successor deployment compatibility not verified');
@@ -60,7 +60,7 @@ export function prepareCommanderRenewal({previous,origin,priorRun,consumers,acti
    commander:{...status.commander,check:verify(status.commander.artifactSha256)},
    comprehensive:{...status.comprehensive,check:verify(status.comprehensive.artifactSha256)}},
    proof:{...proof,predecessor,producerRevision,producerRunId,observationSha256:hash(currentObservation),consumers,monitoring:monitor.proof,
-    verificationKind:'unchanged-successor-policy',previousSealSha256:hash(previous.seal),deploymentCompatibility:activeProof?{pages:activeProof.pages.release,hosted:activeProof.hosted.release}:proof.deploymentCompatibility}};
+    verificationKind:proof.verificationKind==='quarantined-successor-policy'?'next-policy':'unchanged-successor-policy',previousSealSha256:hash(previous.seal),deploymentCompatibility:activeProof?{pages:activeProof.pages.release,hosted:activeProof.hosted.release}:proof.deploymentCompatibility}};
   const seal=packed(renewed);need(seal.length<=65536,'Retained successor proof exceeds bound');
   return {registry:previous.registry,comprehensive:previous.comprehensive,seal};
  }

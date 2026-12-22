@@ -211,9 +211,24 @@ test('seal admission requires both exact live compatibility transcripts, current
  for(const source of Object.values(updatedObs.sources))source.lastVerifiedAt=renewedAt;
  const renewArgs={previous:{registry,comprehensive,seal:pack(seal)},origin:{sha:'f'.repeat(40),parents:[{sha:params.predecessor}],commit:{committer:{date:'2027-01-03T12:00:01Z'}}},
  priorRun:{id:123,repository:{full_name:'evercrafting/evercraft-prototype'},head_repository:{full_name:'evercrafting/evercraft-prototype'},path:'.github/workflows/rules-sync.yml',head_branch:'main',event:'schedule',status:'completed',conclusion:'success',head_sha:params.producerRevision,run_started_at:'2027-01-03T11:59:00Z',updated_at:'2027-01-03T12:00:02Z'},
- consumers:seal.proof.consumers,currentComprehensive:comprehensive,currentStatus:pack({artifactSha256:h(comprehensive),sha256:cr,effective:'November 6, 2026',checkedAt:renewedAt}),currentObservation:pack(updatedObs),predecessor:'a'.repeat(40),producerRevision:params.producerRevision,producerRunId:'124',now:renewedAt};
+ consumers:seal.proof.consumers,activeProof:{...live,verifiedAt:renewedAt},currentComprehensive:comprehensive,currentStatus:pack({artifactSha256:h(comprehensive),sha256:cr,effective:'November 6, 2026',checkedAt:renewedAt}),currentObservation:pack(updatedObs),predecessor:'a'.repeat(40),producerRevision:params.producerRevision,producerRunId:'124',now:renewedAt};
  const renewed=JSON.parse(prepareCommanderRenewal(renewArgs).seal);
  assert.equal(renewed.proof.verificationKind,'unchanged-successor-policy');assert.equal(renewed.status.commander.publishedAt,seal.status.commander.publishedAt);
  assert.deepEqual(renewed.proof.successorReference,seal.proof.successorReference);
  assert.throws(()=>prepareCommanderRenewal({...renewArgs,consumers:{...renewArgs.consumers,hosted:{...renewArgs.consumers.hosted,revision:'9'.repeat(40)}}}));
+ assert.throws(()=>prepareCommanderRenewal({...renewArgs,activeProof:null}));
+ const {quarantineSuccessor}=await import('../scripts/commander-policy/commander-next-quarantine.mjs');
+ const quarantined=quarantineSuccessor({...renewArgs.previous,predecessor:renewArgs.predecessor,producerRevision:renewArgs.producerRevision,producerRunId:'124',now:renewedAt});
+ const q=JSON.parse(quarantined.seal);
+ assert.deepEqual(quarantined.registry,registry);assert.deepEqual(quarantined.comprehensive,comprehensive);
+ assert.equal(q.status.commander.check.outcome,'failed');assert.equal(q.status.commander.check.verifiedAt,now);
+ assert.equal(q.proof.verificationKind,'quarantined-successor-policy');
+ assert.throws(()=>quarantineSuccessor({...renewArgs.previous,registry:pack({}),predecessor:renewArgs.predecessor,producerRevision:renewArgs.producerRevision,producerRunId:'124',now:renewedAt}));
+ const retryAt='2027-01-03T14:00:00.000Z';updatedObs.checkedAt=retryAt;
+ for(const source of Object.values(updatedObs.sources))source.lastVerifiedAt=retryAt;
+ const retry={...renewArgs,previous:quarantined,origin:{sha:'9'.repeat(40),parents:[{sha:renewArgs.predecessor}],commit:{committer:{date:'2027-01-03T13:00:01Z'}}},priorRun:{...renewArgs.priorRun,id:124,run_started_at:'2027-01-03T12:59:00Z',updated_at:'2027-01-03T13:00:02Z'},now:retryAt,producerRunId:'125',currentObservation:pack(updatedObs),currentStatus:pack({artifactSha256:h(comprehensive),sha256:cr,effective:'November 6, 2026',checkedAt:retryAt}),activeProof:{...live,verifiedAt:retryAt}};
+ assert.throws(()=>prepareCommanderRenewal({...retry,activeProof:null}));
+ const recovered=JSON.parse(prepareCommanderRenewal(retry).seal);
+ assert.equal(recovered.status.commander.check.outcome,'verified');assert.equal(recovered.proof.verificationKind,'next-policy');
+
 });

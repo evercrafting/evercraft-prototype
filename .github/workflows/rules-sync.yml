@@ -258,6 +258,11 @@ jobs:
           next_staged=0
           next_admitted=0
           next_tree=""
+          successor_pending=0
+          if [ -n "$previous" ] && [ -n "$commander_tree" ] &&
+             git show "$previous:commander/seal.json" | python3 -c 'import json,sys; assert json.load(sys.stdin).get("proof",{}).get("verificationKind") in ("next-policy","quarantined-successor-policy")' 2>/dev/null; then
+            successor_pending=1
+          fi
           # A previous protected schedule may have staged a complete candidate.
           # It is never eligible in the same run that wrote it.
           if [ "$GITHUB_EVENT_NAME" = schedule ] && [ -n "$previous" ] &&
@@ -285,7 +290,7 @@ jobs:
             fi
           fi
           if [ "$GITHUB_EVENT_NAME" = schedule ] && [ -n "$previous" ] &&
-             [ "$next_admitted" -eq 0 ] && [ -n "$commander_tree" ] && [ "$observation_verified" -eq 1 ] && [ "$cr_verified" -eq 1 ] &&
+             [ "$next_admitted" -eq 0 ] && [ "$successor_pending" -eq 0 ] && [ -n "$commander_tree" ] && [ "$observation_verified" -eq 1 ] && [ "$cr_verified" -eq 1 ] &&
              ! git cat-file -e "$previous:commander-candidate/candidate-receipt.json" 2>/dev/null; then
             next_candidate="$RUNNER_TEMP/commander-next-candidate"
             rm -rf "$next_candidate"
@@ -353,7 +358,17 @@ jobs:
               )"
               echo '::notice::Unchanged exact Commander policy re-verified; original publication and registry retained.'
             else
-              echo '::warning::Commander renewal requires source or consumer review. Last verified policy retained without refreshing its clock.'
+              if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$successor_pending" -eq 1 ] &&
+                 node scripts/commander-policy/commander-next-quarantine.mjs "$prior" "$previous" "$renewed"; then
+                commander_tree="$(
+                  for name in comprehensive.json registry.json seal.json; do
+                    printf '100644 blob %s\t%s\n' "$(git hash-object -w "$renewed/$name")" "$name"
+                  done | git mktree
+                )"
+                echo '::warning::Unconfirmed successor activation rolled back to unavailable; immutable policy history retained pending independent proof.'
+              else
+                echo '::warning::Commander renewal requires source or consumer review. Last verified policy retained without refreshing its clock.'
+              fi
             fi
           fi
           # Explicit releases must fail before a write if admission was refused.

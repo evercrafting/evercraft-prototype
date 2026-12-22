@@ -339,7 +339,7 @@ def load_renewal(predecessor,prior_dir,metadata,manifest_path):
         record=json.loads(manifest_path.read_bytes())
         need(record.get("schemaVersion")==1 and record.get("kind")=="commander-renewal","Missing protected deployment anchor")
         deployment=verify_live_consumers(record["consumers"],record["registrySha256"],record["comprehensiveSha256"])
-        if proof.get("verificationKind")=="next-policy" or any(deployment[surface]["revision"]!=consumers[surface]["revision"] for surface in ("pages","hosted")):
+        if proof.get("verificationKind") in ("next-policy","quarantined-successor-policy") or any(deployment[surface]["revision"]!=consumers[surface]["revision"] for surface in ("pages","hosted")):
             active=metadata/"active-candidate"
             active.mkdir(parents=True,exist_ok=False)
             script_dir=Path(__file__).resolve().parent

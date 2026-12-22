@@ -14,7 +14,7 @@ from datetime import datetime,timezone
 root=Path(__file__).resolve().parents[2]
 spec=importlib.util.spec_from_file_location('admission',Path(__file__).with_name('load-commander-admission.py'))
 a=importlib.util.module_from_spec(spec);spec.loader.exec_module(a)
-modules=['commander-publication-source-v1.mjs','commander-publication-binding-v1.mjs','rules-publication-status-v1.mjs','format-monitoring-v1.mjs','commander-candidate-compatibility-v1.mjs','format-consumer-v1.mjs','format-registry-v1.mjs','format-policy-view-v1.mjs','commander-deck-policy-v1.mjs','pages-commander-reader-v1.mjs','hosted-commander-adapter-v1.mjs','policy-catalog-supplement-v1.mjs']
+modules=['commander-publication-source-v1.mjs','commander-publication-binding-v1.mjs','rules-publication-status-v1.mjs','format-monitoring-v1.mjs','commander-candidate-compatibility-v1.mjs','commander-candidate-source-v1.mjs','format-consumer-v1.mjs','format-registry-v1.mjs','format-policy-view-v1.mjs','commander-deck-policy-v1.mjs','pages-commander-reader-v1.mjs','hosted-commander-adapter-v1.mjs','policy-catalog-supplement-v1.mjs']
 def main(directory):
     manifest=json.loads((root/'docs/commander-renewal-admission.json').read_bytes())
     a.need(manifest['schemaVersion']==1 and manifest['kind']=='commander-renewal','Missing protected deployment anchor')
@@ -44,7 +44,7 @@ console.log(JSON.stringify(await checkCommanderCandidate({priorBytes:r('prior-re
     # immutable reviewed revision. No credentials passed to subprocess.
     pages=json.loads(subprocess.check_output(['node','--input-type=module','-e',command,str(directory),origin['stagedAt'] if origin['active'] else now],cwd=root,env={'PATH':os.environ['PATH']},timeout=30))
     host=hosted['compatibility']
-    if origin['active']:
+    if origin['active'] and not origin.get('activeQuarantined'):
         if origin['activeConsumerRevisions']['hosted']==version['commit']:
             a.need(hosted['activeRuntimeVersion']==host['versionId'],'Ordinary hosted runtime did not bind the published successor')
         if origin['activeConsumerRevisions']['pages']==page_rev:
