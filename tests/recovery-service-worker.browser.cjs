@@ -4,6 +4,10 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {createHash}=require('node:crypto');
 const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
+// The disposable CI runner launches this test in a network namespace with
+// only loopback. Refuse to execute if it is not isolated, including SW fetches.
+assert.equal(process.platform,'linux');
+assert.deepEqual(fs.readdirSync('/sys/class/net').sort(),['lo']);
 const root=process.cwd(),original=fs.readFileSync(path.join(root,'sw.js'),'utf8'),html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const stable=/<meta name="evercraft-shell-version" content="([^"]+)"/.exec(html)[1];
 assert(original.includes("var V='"+stable+"'"));
@@ -27,13 +31,12 @@ const server=http.createServer((req,res)=>{
  if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return res.writeHead(404).end();
  res.writeHead(200,headers);fs.createReadStream(file).pipe(res);
 });
-const deny=http.createServer((req,res)=>res.writeHead(403).end());deny.on('connect',(_req,socket)=>socket.destroy());
 const listen=s=>new Promise(resolve=>s.listen(0,'127.0.0.1',resolve));
 const close=s=>new Promise(resolve=>s.close(resolve));
-(async()=>{await listen(server);await listen(deny);let browser;
+(async()=>{await listen(server);let browser;
  try{
   const url='http://127.0.0.1:'+server.address().port;
-  browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox','--disable-background-networking', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost'],proxy:{server:'http://127.0.0.1:'+deny.address().port,bypass:'127.0.0.1,localhost'}});
+  browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox','--disable-background-networking','--no-proxy-server']});
   const context=await browser.newContext({...devices['Pixel 7'],serviceWorkers:'allow',reducedMotion:'reduce'});
   await context.route('**/*',route=>new URL(route.request().url()).origin===url?route.continue():route.abort());
   await context.addInitScript(({url})=>{if(location.origin!==url||window.top!==window)return;if(!localStorage.getItem('recovery-fixture')){localStorage.setItem('recovery-fixture','1');localStorage.ec5=JSON.stringify({decks:{gandalf:{id:'gandalf',name:'Recovery drill Gandalf',kind:'import',cmd:['gandalf-the-white'],cards:{'gandalf-the-white':1,plains:99},pr:{},cover:null,runs:[],plan:null,status:'complete',newAt:{},opened:1797897600000,created:1797897600000,edited:1797897600000,notes:[],tests:[],target:4}}});}},{url});
@@ -58,5 +61,5 @@ const close=s=>new Promise(resolve=>s.close(resolve));
   await page.getByRole('heading',{name:'Recovery drill Gandalf',exact:true}).waitFor();assert.equal(await version(),rescued.version);assert.equal(await page.evaluate(()=>localStorage.ec5),data);
   console.log('PASS real Chromium service worker: corrupt candidate rejected, offline returning deck retained, verified rescue activated without clearing storage. Loopback fixture only.');
   await context.close();
- }finally{await browser?.close();await Promise.all([close(server),close(deny)]);}
+ }finally{await browser?.close();await close(server);}
 })().catch(e=>{console.error(e);process.exitCode=1});
