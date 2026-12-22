@@ -24668,9 +24668,35 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
 /* Unified segmented sub-navigation: keep one sliding pill synced to the active tab. */
 (function(){
   const RAIL=".seg.magic-tabs,.seg.directory-tabs,.seg.commander-tabs,.library-layout-switch,.directory-layout,.decklist-option-view";
-  const memory=new Map(),painted=new Map();
-  const trackPainted=()=>{document.querySelectorAll(RAIL).forEach(rail=>{const pill=rail.querySelector(":scope > .ec-seg-indicator");if(!pill||pill.dataset.ready!=="1")return;const rr=rail.getBoundingClientRect(),pr=pill.getBoundingClientRect();if(!rr.width)return;painted.set(kindOf(rail),{x:pr.left-rr.left-rail.clientLeft+rail.scrollLeft,y:pr.top-rr.top-rail.clientTop+rail.scrollTop,w:pr.width,h:pr.height,railW:rr.width});});requestAnimationFrame(trackPainted);};
-  requestAnimationFrame(trackPainted);
+  const memory=new Map(),painted=new Map(),moving=new Map();
+  let paintFrame=0;
+  // A rerender can replace a pill mid-glide. Remember the last presented
+  // geometry only while moving; never poll every rail on an idle frame.
+  function rememberPaint(rail,pill){
+    if(!rail.isConnected||!pill.isConnected||pill.dataset.ready!=="1")return false;
+    const rr=rail.getBoundingClientRect(),pr=pill.getBoundingClientRect();
+    if(!rr.width||!pr.width)return false;
+    painted.set(kindOf(rail),{x:pr.left-rr.left-rail.clientLeft+rail.scrollLeft,y:pr.top-rr.top-rail.clientTop+rail.scrollTop,w:pr.width,h:pr.height,railW:rr.width});
+    return true;
+  }
+  function trackPainted(now){
+    paintFrame=0;
+    for(const [kind,entry] of moving){
+      if(!rememberPaint(entry.rail,entry.pill)||now>=entry.until) moving.delete(kind);
+    }
+    if(moving.size)paintFrame=requestAnimationFrame(trackPainted);
+  }
+  function followPaint(rail,pill){
+    // All current segmented indicators settle in 220–250ms. The bounded
+    // slack allows the final paint even under a slow frame or tab restore.
+    if(reduce()){rememberPaint(rail,pill);return;}
+    moving.set(kindOf(rail),{rail,pill,until:performance.now()+400});
+    if(!paintFrame)paintFrame=requestAnimationFrame(trackPainted);
+  }
+  function stopPaint(kind){
+    moving.delete(kind);
+    if(!moving.size&&paintFrame){cancelAnimationFrame(paintFrame);paintFrame=0;}
+  }
   const kindOf=rail=>rail.classList.contains("magic-tabs")?"magic":rail.classList.contains("commander-tabs")?"commander":rail.classList.contains("directory-tabs")?"directory":rail.classList.contains("library-layout-switch")?"library-layout":rail.classList.contains("decklist-option-view")?"decklist-view":"layout:"+(rail.getAttribute("aria-label")||"");
   const items=rail=>[...rail.children].filter(n=>n.matches("a,button"));
   const activeOf=rail=>items(rail).find(n=>n.classList.contains("on")||n.getAttribute("aria-selected")==="true"||n.getAttribute("aria-pressed")==="true")||null;
@@ -24679,14 +24705,22 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     const rr=rail.getBoundingClientRect(),br=btn.getBoundingClientRect();
     return {x:br.left-rr.left-rail.clientLeft+rail.scrollLeft,y:br.top-rr.top-rail.clientTop+rail.scrollTop,w:br.width,h:br.height,railW:rr.width};
   }
-  function apply(pill,g){pill.style.width=g.w+"px";pill.style.height=g.h+"px";pill.style.transform="translate3d("+g.x+"px,"+g.y+"px,0)";}
+  const targets=new WeakMap();
+  function apply(pill,g){
+    const prior=targets.get(pill);
+    if(prior&&prior.x===g.x&&prior.y===g.y&&prior.w===g.w&&prior.h===g.h)return false;
+    targets.set(pill,g);
+    pill.style.width=g.w+"px";pill.style.height=g.h+"px";pill.style.transform="translate3d("+g.x+"px,"+g.y+"px,0)";
+    return true;
+  }
   function sync(rail){
     if(!rail.isConnected||!rail.getClientRects().length)return;
     let pill=rail.querySelector(":scope > .ec-seg-indicator");
     const fresh=!pill;
     if(fresh){pill=document.createElement("span");pill.className="ec-seg-indicator";pill.setAttribute("aria-hidden","true");rail.prepend(pill);}
     const btn=activeOf(rail),kind=kindOf(rail);
-    if(!btn){pill.style.opacity="0";pill.removeAttribute("data-ready");return;}
+    if(!btn){stopPaint(kind);pill.style.opacity="0";pill.removeAttribute("data-ready");return;}
+    if(pill.style.opacity)pill.style.opacity="";
     const g=geometry(rail,btn),key=items(rail).indexOf(btn);
     if(fresh){
       let prev=memory.get(kind);
@@ -24694,7 +24728,8 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
       // re-render mid-slide (async Commander results) carries the motion on
       // instead of snapping; a settled pill at the same spot never moves.
       const from=prev&&(painted.get(kind)||prev);
-      const slide=!!from&&Math.abs(from.railW-g.railW)<1&&!reduce()&&(Math.abs(from.x-g.x)>1||Math.abs(from.w-g.w)>1);
+      stopPaint(kind);
+      const slide=!!from&&Math.abs(from.railW-g.railW)<1&&!reduce()&&(Math.abs(from.x-g.x)>1||Math.abs(from.y-g.y)>1||Math.abs(from.w-g.w)>1||Math.abs(from.h-g.h)>1);
       if(slide)prev={...prev,...from};
       pill.dataset.still="1";
       if(slide)pill.dataset.pending="1";
@@ -24703,10 +24738,23 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
       // Keep transitions off through the first painted frame so a new pill never
       // grows or slides in from zero on first paint.
       void pill.offsetWidth;
-      const release=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!pill.isConnected)return;pill.removeAttribute("data-still");if(slide){pill.removeAttribute("data-pending");apply(pill,g);}}));
+      rememberPaint(rail,pill);
+      const release=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        if(!pill.isConnected||pill.dataset.ready!=="1")return;
+        pill.removeAttribute("data-still");
+        if(slide){
+          pill.removeAttribute("data-pending");
+          // The active tab may have changed a second time before first paint.
+          // Read the current selection, not the stale target from mounting.
+          const selected=activeOf(rail);
+          if(selected&&apply(pill,geometry(rail,selected)))followPaint(rail,pill);
+        }
+      }));
       release();
     }else if(pill.dataset.ready!=="1"){
+      stopPaint(kind);
       pill.dataset.still="1";apply(pill,g);pill.dataset.ready="1";void pill.offsetWidth;
+      rememberPaint(rail,pill);
       requestAnimationFrame(()=>requestAnimationFrame(()=>{if(pill.isConnected)pill.removeAttribute("data-still");}));
     }else if(pill.dataset.still==="1"&&pill.dataset.pending==="1"){
       // A replacement pill is holding the previous position until its slide starts.
@@ -24714,7 +24762,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
       // Selection can land while a fresh pill still has transitions disabled for
       // its first paint; re-enable them before moving so the pill glides.
       if(pill.dataset.still==="1"){void pill.offsetWidth;pill.removeAttribute("data-still");}
-      apply(pill,g);
+      if(apply(pill,g))followPaint(rail,pill);
     }
     memory.set(kind,{...g,key,at:performance.now()});
   }
@@ -24727,6 +24775,17 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
   new MutationObserver(()=>{watch();schedule();}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-selected","aria-pressed"]});
   addEventListener("resize",syncAll,{passive:true});
   addEventListener("pageshow",syncAll);
+  const preference=matchMedia("(prefers-reduced-motion: reduce)");
+  preference.addEventListener?.("change",()=>{
+    if(!preference.matches)return;
+    for(const kind of [...moving.keys()])stopPaint(kind);
+    document.querySelectorAll(RAIL).forEach(rail=>{
+      const pill=rail.querySelector(":scope > .ec-seg-indicator"),btn=activeOf(rail);
+      if(!pill||!btn)return;
+      pill.removeAttribute("data-pending");pill.removeAttribute("data-still");
+      apply(pill,geometry(rail,btn));rememberPaint(rail,pill);
+    });
+  });
   document.addEventListener("scroll",e=>{if(e.target instanceof Element&&e.target.matches(RAIL))sync(e.target);},{passive:true,capture:true});
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(syncAll);
   if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener("loadingdone",syncAll);
