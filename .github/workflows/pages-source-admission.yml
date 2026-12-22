@@ -10,6 +10,9 @@ on:
       - '.github/release/verify.mjs'
       - '.github/release/pages-publisher-admission.mjs'
       - '.github/release/pages-live-baseline.mjs'
+      - '.github/release/pages-recovery-handoff*'
+      - '.github/release/pages-recovery-child.mjs'
+      - '.github/workflows/pages-emergency-child.yml'
       - 'tests/pages-live-baseline.test.mjs'
       - '.github/workflows/pages-coordinated-publish.yml'
 permissions:
@@ -30,9 +33,10 @@ jobs:
           node-version: 22
       - name: Source mode and exact revision refusal fixtures
         run: |
-          node --test tests/pages-source-admission.test.mjs tests/pages-live-baseline.test.mjs .github/release/deployment-lease.test.mjs .github/release/deployment-lease-cli.test.mjs
+          node --test tests/pages-source-admission.test.mjs tests/pages-live-baseline.test.mjs .github/release/deployment-lease.test.mjs .github/release/deployment-lease-cli.test.mjs .github/release/pages-recovery-handoff.test.mjs
           node --check .github/release/verify.mjs
           node --check .github/release/pages-publisher-admission.mjs
+          node --check .github/release/pages-recovery-child.mjs
       - name: Observe actual Pages mode using read-only GitHub token
         env:
           GH_TOKEN: ${{ github.token }}
