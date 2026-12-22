@@ -331,6 +331,19 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
     await page.evaluate(()=>{location.hash='#/decks';});
     await page.getByRole('heading',{name:'Private account cloud fixture',exact:true}).waitFor();
+    // Preserve the ordinary Files/JSON download: only the verified account
+    // cache, including hidden boards, and not the previous guest deck.
+    await page.evaluate(()=>{location.hash='#/settings/recovery';});
+    const backupDownload=page.waitForEvent('download',{timeout:30000});
+    await page.getByRole('button',{name:/Download saved data/}).click();
+    const backup=JSON.parse(fs.readFileSync(await (await backupDownload).path(),'utf8'));
+    assert.equal(backup.format,'evercraft-browser-backup');
+    assert.equal(backup.accountRecovery.scope,'cached-account-decks');
+    assert.equal(backup.data.decks[D].name,'Private account cloud fixture');
+    assert(backup.accountRecovery.decks.find(x=>x.deckId===D).content.cards.some(x=>x.board==='side'));
+    assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
+    await page.evaluate(()=>{location.hash='#/decks';});
+    await page.getByRole('heading',{name:'Private account cloud fixture',exact:true}).waitFor();
     // Actual Library creation, metadata and deletion paths use shared
     // sheets, not legacy guest writers. Inject quota before the first
     // create so a retry must reuse the same scoped handle.

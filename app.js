@@ -7181,9 +7181,8 @@ function discoverySelection(context){
     small:card.remote?.small,art:card.remote?.art,artist:card.artist,reverse:card.remoteBack,layout:card.layout,
     purchase:card.purchase,tcg:card.tcg,tcgE:card.tcgE}};
 }
-function commitDiscoveryAddition(deck,selection,approval){
-  const expected=readLibraryForSave();
-  if(expected!==lastSavedLibrary||h.decks[deck.id]!==deck||!deckSaveEqual(deck,approval.deck))return {reason:"The saved deck changed. Reload to review the latest copy."};
+function prepareDiscoveryAddition(deck,selection,approval){
+  if(!deckSaveEqual(deck,approval.deck))return {reason:"The saved deck changed. Reload to review the latest copy."};
   const eligibility=discoveryDeckEligibility(deck,selection.card,selection.print);
   if(eligibility.reason)return eligibility;
   if(!deckSaveEqual(eligibility,approval.eligibility))return {reason:"The deck changed. Choose it again to review the new card count."};
@@ -7195,11 +7194,46 @@ function commitDiscoveryAddition(deck,selection,approval){
   const value={...deck,cards,pr,newAt:deckNewCardTimes(deck.cards,cards,deck.newAt,edited),edited};
   const validation=ta(Vl(cards,value,cardDB).map(row=>row.c?.s===slug?{...row,c:selection.card}:row));
   value.status=validation.ok&&!deck.unresolved?.length?"complete":"draft";
-  const candidate={...h,decks:{...h.decks,[deck.id]:value},cardDB};
+  return {before:deck,after:value,cardDB};
+ }
+function commitDiscoveryAddition(deck,selection,approval){
+  if(accountShellDocument)throw Error("Use the verified account writer");
+  const expected=readLibraryForSave();
+  if(expected!==lastSavedLibrary||h.decks[deck.id]!==deck)return {reason:"The saved deck changed. Reload to review the latest copy."};
+  const result=prepareDiscoveryAddition(deck,selection,approval);
+  if(result.reason)return result;
+  const candidate={...h,decks:{...h.decks,[deck.id]:result.after},cardDB:result.cardDB};
   xs({expected,library:candidate});
   h=candidate;
   if(b.id===deck.id)vt(deck.id,true);
-  return {before:deck,after:value};
+  return {before:deck,after:result.after};
+}
+async function commitMountedDiscoveryAddition(mounted,picker,selection,approval){
+  const current=()=>mountedDiscoveryPickerCurrent(mounted,picker);
+  if(!current())return {reason:"Account or route changed. Reopen the card."};
+  const deck=h.decks[approval.deck.id];
+  if(!deck||!mounted.states.some(row=>row.deckId===deck.id&&row.editable))return {reason:"The account deck is unavailable."};
+  const result=prepareDiscoveryAddition(deck,selection,approval);
+  if(result.reason)return result;
+  // Exact public catalog metadata only; the canonical writer resolves the
+  // selected printing and preserves the original hidden boards and history.
+  const key=approval.eligibility.slug;
+  if(!approval.eligibility.count)te[key]={...selection.card,s:key};
+  const receipt=await mounted.actions.mutateDisplayedDeck({id:deck.id,expected:approval.deck,next:result.after,isCurrent:current});
+  return {...result,receipt};
+}
+async function undoMountedDiscoveryAddition(mounted,receipt,route){
+  const current=()=>accountShellDocument===mounted&&mounted.guard()&&mounted.state==="ready"&&
+    !mounted.editor&&!mounted.operation&&location.hash===route;
+  if(!current()||!receipt.undo)return;
+  try{
+    await mounted.actions.undoDisplayedDeck({id:receipt.deckId,token:receipt.undo,isCurrent:current});
+    if(!current())return;
+    await mounted.actions.refresh();
+    if(current())confirmSuccess("Addition undone on this device");
+  }catch{
+    if(current())A({title:"Couldn’t undo safely",detail:"Review the latest saved deck before trying again.",tone:"warning"},false);
+  }
 }
 function undoDiscoveryAddition(change){
   const {before,after}=change;
@@ -7217,7 +7251,9 @@ I.adderdetailadd=function(data,button){
 };
 let discoveryRecentDeck="";
 I.cdtargets=function(data,button){
-  const detail=button.closest(".cdsheet"),context=q,selection=discoverySelection(context);
+  const detail=button.closest(".cdsheet"),context=q,selection=discoverySelection(context),mounted=accountShellDocument;
+  if(mounted&&(!mounted.guard()||mounted.state!=="ready"||mounted.editor||mounted.operation||mounted.discoveryPicker||
+    !["home","cards","new","scan"].includes(mounted.primary)))return;
   if(!detail||!selection){
     A({title:"Printing couldn’t be verified",detail:"Choose a printing and finish, then try again.",tone:"warning"},false);
     return;
@@ -7225,6 +7261,8 @@ I.cdtargets=function(data,button){
   if(document.querySelector(".discovery-deck-selector"))return;
   const dialog=document.createElement("dialog");
   dialog.className="discovery-deck-selector";
+  const picker=mounted?{dialog,detail,context,route:location.hash,busy:false}:null;
+  if(picker)mounted.discoveryPicker=picker;
   dialog.setAttribute("aria-labelledby","discovery-deck-selector-title");
   dialog.innerHTML='<div class="discovery-selector-frame"><div class="ec-sheet-chrome discovery-selector-chrome">'+sheetGripMarkup()+
     '<header class="pk-head"><div><h2 id="discovery-deck-selector-title" class="ec-dialog-entry-heading" tabindex="-1" autofocus>Add to Deck</h2><small></small></div>'+
@@ -7237,7 +7275,7 @@ I.cdtargets=function(data,button){
     list=dialog.querySelector(".discovery-selector-decks"),submit=dialog.querySelector("footer button"),
     live=dialog.querySelector("footer p");
   const scroll=dialog.querySelector(".discovery-selector-scroll");
-  const choices=Object.values(h.decks).filter(discoveryDeckAllowed).map(deck=>({
+  const choices=Object.values(h.decks).filter(deck=>discoveryDeckAllowed(deck)&&(!mounted||mounted.states.some(row=>row.deckId===deck.id&&row.editable))).map(deck=>({
     deck, eligibility:discoveryDeckEligibility(deck,selection.card,selection.print), commanders:Array.isArray(deck.cmd)?Ae(deck).join(" + "):""
   }));
   let rows=[],approval=null,saving=false;
@@ -7272,22 +7310,38 @@ I.cdtargets=function(data,button){
     submit.disabled=false;
   });
   search.addEventListener("input",()=>{draw();scroll.scrollTop=0});
-  submit.addEventListener("click",()=>{
-    if(saving||!approval||q!==context||!detail.isConnected)return;
+  submit.addEventListener("click",async()=>{
+    if(saving||!approval||q!==context||!detail.isConnected||picker&&!mountedDiscoveryPickerCurrent(mounted,picker))return;
     const latest=discoverySelection(context);
     if(!latest||!deckSaveEqual(latest.print,selection.print)||!deckSaveEqual(latest.card,selection.card)){
       live.textContent="The printing or finish changed. Close and choose it again.";
       submit.disabled=true;
       return;
     }
-    saving=true;submit.disabled=true;
+    saving=true;submit.disabled=true;if(picker)picker.busy=true;
     let result;
-    try{result=commitDiscoveryAddition(approval.reference,selection,approval);}
-    catch(error){result={reason:error?.name==="LibraryConflictError"?"Saved decks changed. Reload to review the latest copy.":"Couldn’t add this card. Your deck wasn’t changed."};}
-    finally{saving=false}
-    if(result.reason){live.textContent=result.reason;return;}
+    try{result=mounted?await commitMountedDiscoveryAddition(mounted,picker,selection,approval):commitDiscoveryAddition(approval.reference,selection,approval);}
+    catch(error){result={reason:error?.name==="LibraryConflictError"?"Saved decks changed. Reload to review the latest copy.":"Couldn’t add this card safely. Reopen the latest deck and try again."};}
+    finally{saving=false;if(picker)picker.busy=false;}
+    if(picker&&!mountedDiscoveryPickerCurrent(mounted,picker))return;
+    if(result.reason){live.textContent=result.reason;submit.disabled=false;return;}
     discoveryRecentDeck=result.after.id;
     dialog.close();
+    if(mounted){
+      // Drop the modal's snapshot before refreshing, never make an optimistic
+      // cloud success claim or let an old account's async receipt show.
+      if(mounted.discoveryPicker===picker)mounted.discoveryPicker=null;
+      await mounted.actions.refresh();
+      if(accountShellDocument!==mounted||!mounted.guard()||location.hash!==picker.route)return;
+      const receipt=result.receipt;
+      if(receipt.state==="conflict"){A({title:"Card change needs review",detail:"Your change is saved on this device; the cloud copy conflicts.",tone:"warning"},false);return;}
+      const spec={title:"Card added on this device",container:detail,compactUndo:true,
+        link:"#/list/"+receipt.deckId,
+        ...(receipt.undo?{undo:()=>{void undoMountedDiscoveryAddition(mounted,receipt,picker.route);}}:{})};
+      A(spec,true,true);
+      mounted.discoveryNotice=floatingNotice;
+      return;
+    }
     A({title:"Card added",container:detail,compactUndo:true,
       link:"#/list/"+encodeURIComponent(result.after.id),
       undo:()=>{
@@ -7299,13 +7353,15 @@ I.cdtargets=function(data,button){
   mountShellOverlay(dialog);
   dialog.showModal();
   ec(dialog,{chrome:dialog.querySelector(".discovery-selector-chrome"),chromeOnly:true,close:()=>dialog.close()});
-  dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.close()});
+  dialog.addEventListener("click",event=>{if(event.target===dialog&&!saving)dialog.close()});
+  dialog.addEventListener("cancel",event=>{if(saving)event.preventDefault();});
   dialog.addEventListener("keydown",event=>{if(event.key==="Escape")event.stopPropagation()});
   dialog.addEventListener("close",()=>{
+    if(picker&&mounted.discoveryPicker===picker){mounted.discoveryPicker=null;if(mounted.guard())void mounted.actions.refresh();}
     dialog.remove();
     if(button.isConnected)button.focus({preventScroll:true});
   },{once:true});
-  close.addEventListener("click",()=>dialog.close());
+  close.addEventListener("click",()=>{if(!saving)dialog.close();});
 }
 var Z={},deckCreationDrafts,deckCreationGeneration;
 function syncNewDeckIdentity(generation=window.EvercraftAccount?.snapshot?.()?.generation??0){
@@ -8168,22 +8224,43 @@ function makeBrowserBackup(state,createdAt){
     }
   };
 }
-I["download-browser-backup"]=function(){
+function downloadPrivateBrowserBackup(backup,mounted=null){
+  const url=URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{type:"application/json"}));
+  const link=document.createElement("a");
+  link.href=url;
+  link.download="evercraft-backup-"+backup.createdAt.slice(0,19).replace(/:/g,"-")+".json";
+  document.body.appendChild(link);
+  if(mounted)mounted.backupLink=link;
+  try{link.click()}finally{
+    if(mounted)mounted.backupLink=null;
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+  }
+}
+I["download-browser-backup"]=async function(){
+  const mounted=accountShellDocument;
+  const current=()=>accountShellDocument===mounted&&mounted?.guard()&&mounted.state==="ready"&&
+    mounted.settings==="recovery"&&location.hash==="#/settings/recovery";
+  if(mounted&&(!current()||mounted.backupPending))return;
   try{
     const date=new Date().toISOString();
-    const backup=JSON.stringify(makeBrowserBackup(h,date),null,2);
-    const url=URL.createObjectURL(new Blob([backup],{type:"application/json"}));
-    const link=document.createElement("a");
-    link.href=url;
-    link.download="evercraft-backup-"+date.slice(0,19).replace(/:/g,"-")+".json";
-    document.body.appendChild(link);
-    try{link.click()}finally{
-      link.remove();
-      setTimeout(()=>URL.revokeObjectURL(url),60000);
-    }
+    if(!mounted){downloadPrivateBrowserBackup(makeBrowserBackup(h,date));return;}
+    mounted.backupPending=true;
+    const {decks,library}=await mounted.actions.exportCachedDecks();
+    if(!current())return;
+    // The existing native file stays readable; a canonical extension carries
+    // all cached account boards and history for emergency recovery purposes.
+    // It is NOT a claim that the whole remote library has been downloaded.
+    const backup=makeBrowserBackup({...h,decks:library.decks,pins:library.pins,cardDB:library.cardDB},date);
+    const ids=Object.keys(backup.data.decks).sort();
+    if(!deckSaveEqual(ids,decks.map(row=>row.deckId).sort()))throw Error("Account library changed; try again after refresh");
+    backup.accountRecovery={version:1,scope:"cached-account-decks",decks};
+    downloadPrivateBrowserBackup(backup,mounted);
   }catch{
-    A({title:"Couldn’t download the backup",detail:"Your saved decks are still in this browser.",persistent:true},false);
-  }
+    if(!mounted||current())A({title:"Couldn’t download the backup",detail:mounted?
+      "Review unresolved account decks or reconnect, then try again. Your saved data is unchanged.":
+      "Your saved decks are still in this browser.",persistent:true},false);
+  }finally{if(mounted)mounted.backupPending=false;}
 };
 const settingsTitles={account:"Account & Security",privacy:"Privacy & Social",notifications:"Notifications",deck:"Deck Preferences",
   experience:"App Experience",recovery:"Data & Recovery",resources:"Guides & resources",about:"About EverCraft"};
@@ -8319,7 +8396,7 @@ function settingsDetail(id){
       (typeof globalThis.caches?.delete==="function"?row("Clear cached artwork","Images will reload when you’re online. Saved decks, sign-in, and messages are not removed.","settings-clear-art",true,"recovery"):""));
   if(id==="recovery"&&accountShellDocument)return settingsGroup("Account recovery",'<p class="settings-note">Your confirmed account decks have cloud recovery history. View deleted decks and earlier versions in your account library.</p>'+row("Account library","Restore an earlier copy or view deleted decks","#/decks",false,"recovery")+row("Device deck transfer","Review and copy saved device decks to this account","#/settings/account",false,"account"));
   if(id==="recovery")return settingsGroup("Device data",'<p class="settings-note">Saved decks, deck notes, and device preferences live in this browser or Home Screen installation. Signing in does not automatically sync them between devices.</p>'+
-    row("Download saved data","Save a private JSON copy of your decks and other device data.","download-browser-backup",true,"recovery")+
+    row("Download saved data",accountShellDocument?"Save a private JSON copy of cached account decks and device data.":"Save a private JSON copy of your decks and other device data.","download-browser-backup",true,"recovery")+
     '<p class="settings-note">Keep the file somewhere safe. Do not delete browser data expecting the app to restore it automatically.</p>');
   if(id==="resources")return settingsGroup("Commander references",
     row("Commander Brackets Guide","Official play expectations and how EverCraft assesses your deck","#/guide/brackets",false,"brackets")+
@@ -22909,7 +22986,8 @@ function clearMountedAccountState(){
   S={id:null};pendingPlaytestTrial=null; // discard all previous subject game/draft state
   ot.running=false;ot.deckId=null;ot.entryDeck=null;analysisReveal=null;analysisCompletion=null;
   h=emptyMountedAccountLibrary();
-  if(accountShellDocument){accountShellDocument.undo=null;accountShellDocument.primary=null;}
+  if(accountShellDocument){accountShellDocument.undo=null;accountShellDocument.primary=null;accountShellDocument.discoveryPicker=null;accountShellDocument.discoveryNotice=null;}
+  discoveryRecentDeck="";
   Y.budget=null;jn={};
   resetMountedAccountEditor();
   quickAnalysisCache.clear();
@@ -23021,6 +23099,7 @@ function accountDeckOptions(mounted,op,id){
   accountOperationSheet(mounted,op,deck.name,
     '<div class="dmore"><button type="button" class="printbtn" data-account-op="rename">'+m.pencil+'<span><b>Rename deck</b></span></button>'+
     '<button type="button" class="printbtn" data-account-op="pin">'+m.pin+'<span><b>'+(pinned?'Unpin':'Pin to top')+'</b></span></button>'+
+    '<button type="button" class="printbtn" data-account-op="export"><span><b>Export decklist</b></span>'+m.next+'</button>'+
     '<button type="button" class="printbtn" data-account-op="history"><span><b>Recovery history</b></span>'+m.next+'</button>'+
     '<div class="menu-div" role="separator"></div><button type="button" class="printbtn danger" data-account-op="delete">'+m.trash+'<span><b>Delete deck</b></span></button></div>');
 }
@@ -23212,6 +23291,9 @@ function handleAccountOperation(mounted,button){
   if(action==="close"){closeAccountOperation(mounted,op);return;}
   if(op.loading||op.committing)return;
   if(action==="import"){openMountedAccountImporter(mounted,op);return;}
+  if(action==="export"&&op.kind==="options"&&h.decks[op.id]){
+    op.kind="export";Zc(op.id);op.sheet=document.querySelector(".deck-export-sheet");restrictMountedAccountControls();return;
+  }
   if(["rename","pin","delete"].includes(action)){void prepareAccountOperation(mounted,op,action);return;}
   if(action==="history"){void loadAccountHistory(mounted,op,op.id);return;}
   if(action==="more-history"){if(op.next)void loadAccountHistory(mounted,op,op.id,true);return;}
@@ -23227,6 +23309,16 @@ function handleAccountOperation(mounted,button){
   }
   if(action==="commit")void commitAccountOperation(mounted,op);
 }
+function mountedDiscoveryPickerCurrent(mounted,picker){
+  return accountShellDocument===mounted&&mounted.state==="ready"&&mounted.guard()&&
+    mounted.discoveryPicker===picker&&!mounted.editor&&!mounted.operation&&location.hash===picker.route&&
+    picker.dialog.open&&picker.dialog.isConnected&&picker.detail.isConnected&&q===picker.context;
+}
+function mountedDiscoveryPickerAllows(mounted,node){
+  const picker=mounted.discoveryPicker;
+  return !!(picker&&mountedDiscoveryPickerCurrent(mounted,picker)&&picker.dialog.contains(node)&&
+    !picker.busy&&node.matches?.("button[data-deck-row],input[type=search],header button,footer button,label"));
+}
 function mountedBrowseAllows(mounted,node){
   const route=mounted.primary,href=node.getAttribute?.("href");
   if(!["home","cards","new","ask","scan","guide","help"].includes(route))return false;
@@ -23241,7 +23333,7 @@ function mountedBrowseAllows(mounted,node){
   }
   if(route==="cards"&&node.closest?.(".directory-filter-sheet")&&node.matches?.("form.directory-filter-form,input,select,label,summary,button[data-directory-filter-clear],button[data-directory-reset],button[type=submit],button[data-a='closesheet']"))return true;
   if(route==="cards"&&node.closest?.(".fit-deck-sheet")&&node.matches?.("button[data-a='cxfitdeck'],button[data-a='cxfitall'],button[data-a='closesheet'],#fit-deck-search,label"))return true;
-  if(["home","cards","new","scan"].includes(route)&&node.closest?.(".cdsheet")&&node.matches?.("button[data-cdp],button[data-cdf],summary,button[data-a='closesheet'],button[data-a='askcard'],button[data-a='directory-detail-enlarge'],button[data-a='commander-discovery-feedback'],button[data-a='card-release-toggle'],button[data-a='confirm-camera-printing'],button[data-a='save-price-check']"))return true;
+  if(["home","cards","new","scan"].includes(route)&&node.closest?.(".cdsheet")&&node.matches?.("button[data-cdp],button[data-cdf],summary,button[data-a='closesheet'],button[data-a='askcard'],button[data-a='directory-detail-enlarge'],button[data-a='commander-discovery-feedback'],button[data-a='card-release-toggle'],button[data-a='confirm-camera-printing'],button[data-a='save-price-check'],button[data-a='cdtargets']"))return true;
   if(["ask","scan"].includes(route)&&j?.el?.contains(node)&&["attach","detail"].includes(j.mode)&&node.matches?.("button[data-a='scanclose'],button[data-a='scan-torch'],button[data-a='scan-retry'],button[data-a='scanresume'],button[data-a='scanpick'],button[data-a='scan-name-search'],button[data-a='scan-price-printings'],button[data-a='scan-price-more'],button[data-a='scan-price-back'],button[data-a='scan-price-edition'],button[data-a='scan-price-save'],input[type=file],label"))return true;
   return false;
 }
@@ -23278,9 +23370,16 @@ function accountEditorControls(node){
   if(mountedSocialAllows(node)||mountedUsernameAllows(node)||mountedSettingsAllows(node))return true;
   if(!mounted||mounted.state!=="ready"||!mounted.guard())return false;
   if(mountedCollectionsRouteActive()&&(mounted.collectionSurface.allowsEvent({type:"click",target:node})||mountedCollectionOverlayAllows(node)))return true;
+  if(mounted.backupLink===node&&node.isConnected&&mounted.settings==="recovery"&&
+     node.download.startsWith("evercraft-backup-")&&node.href.startsWith("blob:"))return true;
+  if(mounted.discoveryPicker)return mountedDiscoveryPickerAllows(mounted,node);
+  const notice=mounted.discoveryNotice;
+  if(notice&&notice===floatingNotice&&notice.node.isConnected&&notice.node.contains(node)&&
+     (node.matches?.('button')||mountedAccountDeckRoute(node.getAttribute?.('href')||''))&&!mounted.editor&&!mounted.operation)return true;
   if(mounted.operation){
     const op=mounted.operation;
     if(!op.sheet?.contains(node))return false;
+    if(op.kind==="export")return node.matches?.("#extext,[data-a='closesheet'],[data-a='excopy'],[data-a='exshare']")===true;
     if(op.kind==="import"){
       if(node.matches?.("[data-a='closesheet']"))return !op.committing;
       if(op.committing||B.busy)return false;
@@ -23294,6 +23393,7 @@ function accountEditorControls(node){
   if(mounted.settings==='home')return !!mountedAccountSettingsRoute(node.getAttribute?.('href'))||!!mountedAccountPrimaryRoute(node.getAttribute?.('href'))||node.matches?.("a[href='privacy.html'],a[href='https://evercraft.evercraft-app.workers.dev/terms']")===true;
   if(['privacy','experience','recovery','resources','about'].includes(mounted.settings)){
     const href=node.getAttribute?.('href');if(href&&(mountedAccountPrimaryRoute(href)||mountedAccountSettingsRoute(href)||href==="privacy.html"||href==="https://evercraft.evercraft-app.workers.dev/terms"))return true;
+    if(mounted.settings==="recovery"&&node.closest(".settings-subpage")&&node.matches("[data-a='download-browser-backup']"))return true;
     if(mounted.settings==="privacy"&&node.closest(".settings-subpage")&&node.matches("summary"))return true;
     if(mounted.settings==="experience"&&node.matches("[data-a='settings-clear-art']")||mounted.settings==="experience"&&node.closest(".settings-cache-sheet")&&node.matches("[data-a='closesheet'],[data-clear-artwork]"))return true;
     if(mounted.settings==="about"&&node.closest(".settings-about")&&node.matches("[data-a='copy-diagnostics'],#settings-diagnostics"))return true;
@@ -23591,6 +23691,11 @@ function renderMountedAccountLibrary(keep=false,background=false){
   if(!mounted)return;
   if(mounted.state!=="retired"&&!mounted.guard())return;
   const requested=mountedAccountDeckRoute(),id=requested?.id||null,editor=mounted.editor;
+  if(mounted.discoveryPicker){
+    const picker=mounted.discoveryPicker;
+    if(mountedDiscoveryPickerCurrent(mounted,picker)){restrictMountedAccountControls();return;}
+    mounted.discoveryPicker=null;if(picker.dialog.open)picker.dialog.close();
+  }
   if(mounted.state==="ready"&&mounted.operation){
     mountedAccountPath("#/decks");restrictMountedAccountControls();return;
   }
@@ -23745,6 +23850,11 @@ window.EvercraftAccountSyncPorts=Object.freeze({
       // Let native focus navigation move without letting unrelated keyboard
       // shortcuts or pending classic mutation routes execute.
       if(event.type==="keydown"&&event.key==="Tab")return;
+      if(event.type==="keydown"&&event.key==="Escape"&&mounted.discoveryPicker){
+        event.preventDefault();event.stopImmediatePropagation();
+        if(!mounted.discoveryPicker.busy)mounted.discoveryPicker.dialog.close();
+        return;
+      }
       if(event.type==="keydown"&&event.key==="Escape"&&mounted.operation){
         event.preventDefault();event.stopImmediatePropagation();
         if(!mounted.operation.committing)closeAccountOperation(mounted,mounted.operation);
@@ -23760,7 +23870,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
         if(event.type==="keydown"&&event.key==="Escape"&&mounted.primary==="profileedit"&&document.querySelector(".sheet")){event.preventDefault();event.stopImmediatePropagation();K();return;}
         if(event.type==="click"&&!mounted.editor){
           const stop=()=>{event.preventDefault();event.stopImmediatePropagation();};
-          if(mounted.operation?.kind==="import"&&target.matches("[data-a='closesheet']")){stop();closeAccountOperation(mounted,mounted.operation);}
+          if(["import","export"].includes(mounted.operation?.kind)&&target.matches("[data-a='closesheet']")){stop();closeAccountOperation(mounted,mounted.operation);}
           else if(mounted.operation&&target.matches("[data-account-op]")){stop();handleAccountOperation(mounted,target);}
           else if(target.matches("[data-a='newdeck']")){stop();startAccountOperation(mounted,target,"create");}
           else if(target.matches("[data-dmore]")){stop();startAccountOperation(mounted,target,"options");}
@@ -23857,7 +23967,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
       publish(library,states){
         const mounted=accountShellDocument;
         if(mounted?.state==="retired"||!guard())return false;
-        if(mounted.operation||mounted.editor&&mounted.editor.phase!=="reloading")return false;
+        if(mounted.operation||mounted.discoveryPicker||mounted.editor&&mounted.editor.phase!=="reloading")return false;
         if(mounted.editor){mounted.editor=null;resetMountedAccountEditor();}
         h=library;if(mounted.profile)h.profile={...mounted.profile};applyMountedDeviceState(mounted);if(mounted.preferences){h.prefs={...h.prefs,...mounted.preferences};Y.budget=h.prefs.budget;}mounted.states=states;mounted.state="ready";
         renderMountedAccountLibrary(false,true);return true;
@@ -23882,7 +23992,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
       unavailable(){
         const mounted=accountShellDocument;
         if(mounted?.state==="retired"||!guard())return;
-        if(mounted.operation||mounted.settings||mounted.primary==="profileedit")return;
+        if(mounted.operation||mounted.discoveryPicker||mounted.settings||mounted.primary==="profileedit")return;
         if(mounted.editor){
           if(mounted.editor.phase==="editing")mountedAccountMessage("Cloud refresh unavailable. Your draft is still here.");
           return;

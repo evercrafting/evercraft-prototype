@@ -144,3 +144,15 @@ test('durable undo restores exact removed printing, tags, hidden boards and meta
   f.switch({subject:B,generation:2});
   await assert.rejects(f.shell.undo(current.handle,next.undo),/Account library changed/);
 });
+test('manual account backup exports complete cached canonical boards/history without raw storage or credentials',async()=>{
+  const f=fixture(),file=await f.shell.exportCachedDecks();
+  const row=file.decks[0];
+  assert.equal(row.deckId,D);assert.equal(row.revision,rev);
+  assert.deepEqual(row.content.cards,snapshot.cards);
+  assert.deepEqual(row.content.details.native.runs,[{saved:1}]);
+  assert.deepEqual(Object.keys(row).sort(),['content','deckId','revision','state']);
+  const edit=await f.shell.beginEdit(D);edit.deck.name='Offline backup edit';await f.shell.save(edit.handle,edit.deck);
+  const queued=(await f.shell.exportCachedDecks()).decks[0];
+  assert.equal(queued.content.name,'Offline backup edit');assert.equal(queued.state,'queued');
+  f.switch({subject:B,generation:2});assert.deepEqual((await f.shell.exportCachedDecks()).decks,[]);
+});
