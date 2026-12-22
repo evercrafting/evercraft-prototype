@@ -7466,3 +7466,42 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 }
 .magic-screen .magic-expansion-schedule>a>span:last-child{display:flex;align-items:center;gap:3px;white-space:nowrap;color:var(--muted);font-size:12px}
 .magic-screen .magic-expansion-schedule>a svg{width:12px;height:12px}
+
+
+/* List/grid view switchers (Library, Card Directory and other card layouts, Decklist options):
+   the premium sliding segmented-control track and raised pill from the unified tabs. */
+:root:root :is(.library-layout-switch,.directory-layout,.decklist-option-view){
+  position:relative;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:#141519;background-image:none;box-shadow:none;
+}
+:root:root :is(.library-layout-switch,.directory-layout,.decklist-option-view)>button{
+  position:relative;z-index:1;border-radius:10px;background:transparent;background-image:none;box-shadow:none;color:#8f94a0;transition:color 180ms ease;
+}
+:root:root :is(.library-layout-switch,.directory-layout,.decklist-option-view)>button[aria-pressed=true]{
+  background:transparent;background-image:none;box-shadow:none;color:#fff;
+}
+:root:root :is(.library-layout-switch,.directory-layout,.decklist-option-view)>.ec-seg-indicator{
+  position:absolute;left:0;top:0;z-index:0;display:block;box-sizing:border-box;width:0;height:0;margin:0;padding:0;
+  border-radius:10px;background:#272a32;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 8px rgba(0,0,0,.55);
+  pointer-events:none;opacity:0;
+  transition:transform 220ms cubic-bezier(.22,1,.36,1),width 220ms cubic-bezier(.22,1,.36,1),height 220ms cubic-bezier(.22,1,.36,1);
+}
+:root:root :is(.library-layout-switch,.directory-layout,.decklist-option-view)>.ec-seg-indicator[data-ready="1"]{opacity:1}
+:root:root :is(.library-layout-switch,.directory-layout,.decklist-option-view)>.ec-seg-indicator[data-still="1"]{transition:none}
+@media(prefers-reduced-motion:reduce){
+  :root:root :is(.library-layout-switch,.directory-layout,.decklist-option-view)>button{transition:none}
+  :root:root :is(.library-layout-switch,.directory-layout,.decklist-option-view)>.ec-seg-indicator{transition:none}
+}
+@media(forced-colors:active){
+  :root:root :is(.library-layout-switch,.directory-layout,.decklist-option-view)>.ec-seg-indicator{border:1px solid Highlight;background:transparent;box-shadow:none}
+}
+
+/* Decklist section tabs: one underline that slides between sections and adjusts its width. */
+#listmain .jump>.ec-jump-indicator{
+  position:absolute;left:0;bottom:4px;height:2px;width:0;margin:0;padding:0;background:var(--chrome-accent);
+  pointer-events:none;opacity:0;transition:transform 250ms ease,width 250ms ease;
+}
+#listmain .jump>.ec-jump-indicator[data-ready="1"]{opacity:1}
+#listmain .jump>.ec-jump-indicator[data-still="1"]{transition:none}
+#listmain .jump:has(>.ec-jump-indicator[data-ready="1"])>button.on::after{display:none}
+@media(prefers-reduced-motion:reduce){#listmain .jump>.ec-jump-indicator{transition:none}}
+@media(forced-colors:active){#listmain .jump>.ec-jump-indicator{background:Highlight}}
