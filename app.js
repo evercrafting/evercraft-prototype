@@ -14867,7 +14867,8 @@ let officialProducts,officialProductSignature;
 function validOfficialProducts(value){
   return value?.schema===1&&validSecretLairRows(value.sl)&&["precons","sl"].every(kind=>Array.isArray(value[kind])&&
     value[kind].every(item=>typeof item.id==="string"&&typeof item.title==="string"&&
-      /^https:\/\/(?:www\.)?magic\.wizards\.com\/en\/news\//.test(item.source)));
+      (/^https:\/\/(?:www\.)?magic\.wizards\.com\/en\/news\//.test(item.source)||
+       kind==="precons"&&/^https:\/\/(?:www\.)?magic\.wizards\.com\/en\/products\/(?:[a-z0-9-]+\/)?[a-z0-9-]+$/.test(item.source))));
 }
 function saveOfficialProducts(value){
   if(!validOfficialProducts(value))return false;
@@ -15345,8 +15346,13 @@ function releaseTimeline(dateOf){
   };
 }
 function visiblePrecons(){
-  return G.precons.filter(item=>item.source&&(releaseDay(item.released)>todayReleaseDay()||
-    recentlyReleased(item.released,releaseWindows.precons))).sort(releaseTimeline(item=>item.released));
+  const rows=G.precons.filter(item=>item.source&&(releaseDay(item.released)>todayReleaseDay()||
+    recentlyReleased(item.released,releaseWindows.precons)));
+  // Retain the umbrella reminder identity and deep link, but hide its generic
+  // browsing tile once the set's named decks are available.
+  return rows.filter(item=>item.deck||M.q.release===item.id||
+    !rows.some(deck=>deck.deck&&deck.set?.code&&deck.set.code===item.set?.code&&deck.released===item.released))
+    .sort(releaseTimeline(item=>item.released));
 }
 function visibleSecretDrops(){
   return G.sl.filter(item=>{
@@ -17714,11 +17720,15 @@ function nu(){
     var title=item.deck||item.title;
     var details=(item.commanders?.length?'<p><strong>Commanders</strong> '+o(item.commanders.join(" · "))+'</p>':"")+
       (item.colors?'<p><strong>Color identity</strong> '+o(item.colors)+'</p>':"")+
+      (Array.isArray(item.strategy)&&item.strategy.length?'<p><strong>Strategy</strong> '+o(item.strategy.filter(v=>typeof v==="string").join(" · "))+'</p>':"")+
+      (item.specialEdition?.editionType&&typeof item.specialEdition.editionType==="string"?'<p><strong>Additional edition</strong> '+o(item.specialEdition.editionType)+'</p>':"")+
       (item.msrp?.premium_edition?'<p><strong>Premium edition</strong> '+releaseMoney(item.msrp.premium_edition)+'</p>':"")+
       (confirmed?'<div class="prow"><button class="btn sm ec-action ec-action--primary" data-precon-f="'+index+'" data-go="import">'+m.imp+'Import as new deck</button>'+
         '<button class="btn sm ec-action ec-action--secondary" data-precon-f="'+index+'" data-go="analyze">'+m.bars+'Analyze</button>'+
         '<button class="btn sm ec-action ec-action--secondary" data-precon-f="'+index+'" data-go="upgrades">'+m.swap+'Find upgrades</button></div>':"")+
-      releaseSource(item.list_src||item.source,confirmed?"Official decklist":"Official announcement");
+      releaseSource(item.list_src||item.source,confirmed?"Official decklist":item.productSetSource?"Official release":"Official announcement")+
+      (item.productSource==="https://magic.wizards.com/en/shop?pcbestfor=all-best-for&pcproduct=commander-decks&pcset=all-sets"?
+        releaseSource(item.productSource,"Official products"):"");
     var countdown=magicReleaseCountdown(item.released);
     var price=releaseMoney(item.msrp?.standard);
     var meta=magicReleaseDate(item.released,"")+(countdown?'<span class="magic-countdown" data-magic-countdown="'+
@@ -24211,7 +24221,7 @@ window.dispatchEvent(new Event("evercraft:account-library-ports-ready"));
 Gn(),markLocalShell(),refreshInboxBell();
 const reconcileCommanderPolicy=()=>refreshCommanderRuntime().then(()=>{
   refreshInboxBell();refreshOpenInbox();
-  if(!document.hidden&&!Dt()&&!ot.running&&["deck","analysis","upgrades","guide","cards","home"].includes(M.base))H(true);
+  if(!document.hidden&&!Dt()&&!ot.running&&["deck","list","analysis","upgrades","guide","cards","home"].includes(M.base))H(true);
 }).catch(()=>{});
 void reconcileCommanderPolicy();
 window.addEventListener("online",()=>{commanderRuntimeNext=0;void reconcileCommanderPolicy()});
