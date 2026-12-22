@@ -485,7 +485,7 @@ body.chrome #app{
   --shell-nav-safe:var(--sat);
   --shell-nav-row:54px;
   --shell-nav-border:1px;
-  --shell-crystal-rgb:16,18,20;
+  --shell-crystal-rgb:var(--ec-glass-rgb);
   --shell-crystal-filter:blur(16px) saturate(1.08);
   --glass-bar-top:var(--shell-nav-safe);
   --glass-bar-height:calc(var(--shell-nav-row) + var(--shell-nav-safe) + var(--shell-nav-border));
@@ -526,7 +526,7 @@ body.chrome #app .bar[data-shell-chrome=deck]>.bar-row{height:var(--shell-nav-ro
 #app:has(>.bar[data-shell-chrome=primary].scrolled)>.primary-header-frost{display:block}
 @supports ((backdrop-filter:blur(16px)) or (-webkit-backdrop-filter:blur(16px))){
   #app > .primary-header-frost{
-    background:linear-gradient(165deg,#ffffff09,transparent 70%),rgba(var(--shell-crystal-rgb),.82);
+    background:var(--ec-glass-sheen),rgba(var(--shell-crystal-rgb),var(--ec-glass-dense));
     -webkit-backdrop-filter:var(--shell-crystal-filter)!important;
     backdrop-filter:var(--shell-crystal-filter)!important;
   }
@@ -662,7 +662,7 @@ body.chrome .cards-surface::before,body.chrome .cards-surface::after{
 /* Smoked glass for the slide-out menu, with a dark fallback. */
 .dr-bg{background:rgba(var(--bg-rgb),.38);cursor:pointer}
 .drawer{
-  background:rgba(var(--bg-rgb),.94);
+  background:rgba(var(--ec-glass-rgb),var(--ec-glass-dense));
   border-right-color:rgba(255,255,255,.13);
   box-shadow:12px 0 32px rgba(var(--shadow-rgb),.28);
 }
@@ -2232,7 +2232,7 @@ body .ec-notice.success-toast { padding:9px 13px; border-radius:999px }
 body .ec-notice.ec-notice-compact-success {
   inline-size:max-content; max-inline-size:min(430px,calc(100% - var(--notice-start) - var(--notice-end)));
   gap:8px; padding:8px 12px; color:var(--ec-state-success);
-  --ec-glass-opacity:.87; --ec-glass-edge:transparent;
+  --ec-glass-opacity:var(--ec-glass-dense); --ec-glass-edge:transparent;
   border:0; outline:0; border-radius:1.35em; box-shadow:0 5px 18px #0004;
 }
 body .ec-notice[data-notice-tone=warning] :is(.ec-notice-icon,.ec-notice-title){color:var(--warn)}
@@ -2372,18 +2372,20 @@ body .ec-notice[inert] { pointer-events:none }
 /* Material taken from the existing EverCraft sidebar. The tint, saturation,
    edge and depth are shared; only opacity/blur budgets vary by surface. */
 :root{
-  --ec-glass-rgb:var(--bg-rgb);
+  --ec-glass-rgb:43,44,47;
   --ec-glass-tint:.70;
+  --ec-glass-dense:.78;
+  --ec-glass-scrim:.50;
   --ec-glass-diffusion:12px;
   --ec-glass-saturation:1.14;
   --ec-glass-depth:rgba(var(--shadow-rgb),.28);
-  --ec-glass-sheen:linear-gradient(153deg,#ffffff0d 0%,#ffffff05 33%,transparent 70%);
+  --ec-glass-sheen:linear-gradient(153deg,rgba(255,255,255,.11),rgba(255,255,255,.035) 42%,transparent 78%);
   --ec-glass-edge:rgba(255,255,255,.13);
   /* EverCraft popup identity: quieter neutral graphite, a single diffuse
      highlight and a material-only blur. Native pickers remain native. */
-  --ec-popup-rgb:43,44,47;
+  --ec-popup-rgb:var(--ec-glass-rgb);
   --ec-popup-matte:#2b2c2f;
-  --ec-popup-sheen:linear-gradient(153deg,rgba(255,255,255,.11),rgba(255,255,255,.035) 42%,transparent 78%);
+  --ec-popup-sheen:var(--ec-glass-sheen);
   --ec-popup-edge:rgba(255,255,255,.12);
   --ec-popup-depth:0 8px 26px rgba(0,0,0,.28);
   --ec-popup-density:.83;
@@ -2452,11 +2454,11 @@ body .ec-notice{isolation:isolate;background:none}
   }
 }
 .sheet-bg:has(+.sheet[data-sheet-motion="notifications"]){
-  background:rgba(var(--bg-rgb),.95);
+  background:rgba(var(--bg-rgb),var(--ec-glass-scrim));
   animation:none;
 }
 .sheet[data-sheet-motion="notifications"]{
-  --ec-glass-opacity:.82;
+  --ec-glass-opacity:.74;
   opacity:1;
 }
 @media(prefers-reduced-transparency:reduce){
@@ -2474,10 +2476,11 @@ body>[data-shell-overlay]:has(~[data-shell-overlay]:not(dialog),~dialog[open]),
 .viewer:is(.v-dismissing,.is-card-pulling,.lb-source-fading),
 .sheet .card-detail-panel{--shell-surface-filter:none}
 .drawer{box-shadow:12px 0 32px var(--ec-glass-depth)}
-:is(#dock .cap-in,#dock .ub-in){--ec-glass-opacity:.78;--ec-glass-blur:4px}
+:is(#dock .cap-in,#dock .ub-in){--ec-glass-opacity:var(--ec-glass-dense);--ec-glass-blur:4px}
 body .ec-notice{--ec-glass-opacity:.73;--ec-glass-blur:7px}
 body .ec-notice.ec-notice-important{--ec-glass-edge:#e9c68450}
-.scan-price-result{--ec-glass-opacity:.70}
+.scan-price-result{--ec-glass-opacity:var(--ec-glass-tint)}
+@media(prefers-reduced-transparency:reduce){.scan-price-result{background:var(--bg2)}}
 .sc-panel:has(.scan-price-result){background:rgba(var(--bg-rgb),.46)}
 /* Smaller radius over scrolling content; never filter the active camera. */
 @media(pointer:coarse){
@@ -2631,14 +2634,20 @@ body.chrome .list-chrome .decklist-commander-art:has(> img[data-commander-cinema
   position:absolute;box-sizing:border-box;top:calc(100% + 8px);inset-inline-end:0;width:min(330px,calc(100vw - 32px));
   max-height:min(56vh,410px);overflow:auto;overscroll-behavior:contain;
   border:1px solid var(--ec-glass-edge);border-radius:16px;padding:13px 14px;
-  background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),.94);
-  -webkit-backdrop-filter:blur(var(--ec-glass-diffusion)) saturate(var(--ec-glass-saturation));
-  backdrop-filter:blur(var(--ec-glass-diffusion)) saturate(var(--ec-glass-saturation));
+  background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),var(--ec-glass-dense));
+  /* The old small-viewport blanket disables element backdrop filters.
+     This bounded stationary reminder surface is an explicit glass owner;
+     backdrop-filter samples only what is behind it, never the text. */
+  -webkit-backdrop-filter:blur(var(--ec-glass-diffusion)) saturate(var(--ec-glass-saturation))!important;
+  backdrop-filter:blur(var(--ec-glass-diffusion)) saturate(var(--ec-glass-saturation))!important;
   box-shadow:0 12px 34px var(--ec-glass-depth),0 2px 9px rgba(0,0,0,.35)
 }
 @media (orientation:landscape) and (max-height:500px) and (max-width:1024px){
   .magic-screen .magic-reminder-panel{max-height:min(56dvh,410px,var(--magic-reminder-room,410px))}
   .magic-screen .magic-reminder-panel[data-magic-reminder-above]{top:auto;bottom:calc(100% + 8px)}
+}
+@media(prefers-reduced-transparency:reduce){
+  .magic-screen .magic-reminder-panel{background:var(--bg2);-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 }
 .magic-screen .magic-reminder-panel h2{font-size:17px;letter-spacing:-.015em}
 .magic-screen .magic-reminder-setting{
@@ -3161,7 +3170,7 @@ body.chrome #app>.bar:not(.over)+.primary-five.decks-screen .deck-masthead,
   position:fixed; inset:auto 0 0; margin:0 auto; width:min(calc(100% - 12px),520px); max-width:none; padding:0;
   border:1px solid var(--card-panel-border, var(--line)); border-bottom:0;
   border-radius:24px 24px 0 0; color:var(--text);isolation:isolate;
-  --ec-glass-opacity:.94;
+  --ec-glass-opacity:var(--ec-glass-dense);
   --shell-surface-budget:blur(var(--ec-glass-diffusion)) saturate(var(--ec-glass-saturation));
   overflow:hidden; max-height:90dvh; font:inherit;
 }
@@ -3291,8 +3300,8 @@ body.chrome #app>.bar:not(.over)+.primary-five.decks-screen .deck-masthead,
 .decklist-option-rows{display:grid;align-content:start}
 .decklist-option-rows button{justify-content:space-between;border-bottom:1px solid transparent}
 .decklist-option-footer .btn{min-height:44px;flex:1 1 auto;font-size:.81rem;padding-inline:7px;white-space:nowrap}
-.sheet.decklist-option-sheet{--ec-glass-opacity:.83}
-.sheet-bg:has(+.decklist-option-sheet){background:rgba(var(--bg-rgb),.72)}
+.sheet.decklist-option-sheet{--ec-glass-opacity:var(--ec-popup-density)}
+.sheet-bg:has(+.decklist-option-sheet){background:rgba(var(--bg-rgb),var(--ec-glass-scrim))}
 .decklist-option-sheet .sheet-chrome .pk-head{align-items:center;justify-content:space-between;gap:4px}
 .decklist-option-sheet .pk-head h3{margin:0;font-size:1.2rem}
 .decklist-option-sheet .pk-head .ib{width:44px;height:44px}
@@ -3803,7 +3812,7 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
 }
 @supports ((backdrop-filter:blur(14px)) or (-webkit-backdrop-filter:blur(14px))){
   .explore-material{
-    background:radial-gradient(ellipse at 50% 62%,rgba(55,67,73,.24),transparent 68%),rgba(var(--bg-rgb),.92);
+    background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),var(--ec-glass-dense));
     -webkit-backdrop-filter:blur(16px) saturate(1.08)!important;
     backdrop-filter:blur(16px) saturate(1.08)!important;
   }
@@ -3961,7 +3970,7 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
 .up-method summary::-webkit-details-marker{display:none}
 .up-method p,.up-sheet-note{font-size:12px;line-height:1.45;color:var(--muted)}
 .up-empty{color:var(--muted);padding-block:8px;font-size:13px}
-.upgrade-workspace-sheet{--ec-glass-opacity:.90}
+.upgrade-workspace-sheet{--ec-glass-opacity:var(--ec-glass-dense)}
 .upgrade-workspace-sheet .sheet-scroll{padding-block-end:max(12px,var(--sab))}
 .upgrade-workspace-sheet .up-sheet-head{align-items:center}
 .upgrade-workspace-sheet .up-sheet-head h3{font-size:19px;letter-spacing:-.02em}
@@ -4290,8 +4299,8 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
    The entries, including the Profile strip, belong to one native scrollport. */
 
 .drawer[data-shell-overlay]{
-  /* Quiet established dense smoke behind the stationary foreground. */
-  --ec-glass-opacity:.94;
+  /* Shared translucent gray smoke behind the stationary foreground. */
+  --ec-glass-opacity:var(--ec-glass-dense);
   overflow:hidden;
   isolation:isolate;
   padding:0;
@@ -4454,7 +4463,7 @@ html[data-ec-fg-mode="B"] #app>.primary-header-frost{
 }
 @supports ((backdrop-filter:blur(16px)) or (-webkit-backdrop-filter:blur(16px))){
   #app>.ec-fg-paint-plane>.primary-header-frost{
-    background:linear-gradient(165deg,#ffffff09,transparent 70%),rgba(var(--shell-crystal-rgb),.82);
+    background:var(--ec-glass-sheen),rgba(var(--shell-crystal-rgb),var(--ec-glass-dense));
     -webkit-backdrop-filter:var(--shell-crystal-filter)!important;
     backdrop-filter:var(--shell-crystal-filter)!important;
   }
@@ -4568,7 +4577,7 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 .analysis-metric:focus-visible{outline-offset:-2px}
 .composition-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;border-top:1px solid var(--composition-edge);font-weight:620;text-align:left}
 .composition-nav svg{width:16px;height:16px;color:var(--muted)}
-.analysis-composition-sheet{--ec-glass-opacity:.90}
+.analysis-composition-sheet{--ec-glass-opacity:var(--ec-glass-dense)}
 .analysis-composition-sheet .sheet-scroll{padding-block-end:max(12px,var(--sab));overflow-anchor:none}
 .analysis-composition-sheet .pk-head h3{font-size:19px;letter-spacing:-.02em}
 .composition-explainer{margin-block:6px 12px}
@@ -4977,10 +4986,10 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 /* One fixed scrim for the two deck actions. Smoke stays in the material layer;
    the header, handles and text never sit inside a foreground filter. */
 .sheet-bg:has(+:is(.deck-options-sheet,.deck-export-sheet)){
-  background:#101114cd;
+  background:rgba(var(--bg-rgb),var(--ec-glass-scrim));
 }
 .sheet:is(.deck-options-sheet,.deck-export-sheet){
-  --ec-glass-opacity:.91;
+  --ec-glass-opacity:var(--ec-glass-dense);
   background:transparent;
   border-top-color:var(--ec-popup-edge);
   box-shadow:var(--ec-popup-depth);
@@ -5297,7 +5306,7 @@ body.has-dock .ec-context-save{--context-dock-height:var(--dockh,80px)}
     inset:0;
     pointer-events:none;
     border-radius:inherit;
-    background:rgba(var(--shell-crystal-rgb,35,42,49),.78);
+    background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),var(--ec-glass-dense));
     -webkit-backdrop-filter:var(--shell-crystal-filter,blur(16px));
     backdrop-filter:var(--shell-crystal-filter,blur(16px));
   }
@@ -5654,8 +5663,7 @@ body.has-dock .ec-context-save{--context-dock-height:var(--dockh,80px)}
   outline:2px solid var(--chrome-accent);outline-offset:-2px;
 }
 .sheet.exact-printing-picker[data-shell-overlay] {
-  --ec-glass-opacity:1;
-  --shell-surface-filter:none;
+  --ec-glass-opacity:var(--ec-glass-dense);
 }
 .sheet.exact-printing-picker #pkprev .tcgi,.viewer .tcgi,
 .sheet.exact-printing-picker .pk-foot > button[data-a=closesheet] {
@@ -5773,10 +5781,9 @@ dialog:is(.discovery-deck-selector,.feedback-review) button.ec-sheet-close{
 .deck-creation-scanner .sc-top b {grid-column:2;grid-row:2;text-align:center;min-width:0;overflow-wrap:anywhere}
 .deck-creation-scanner .sc-top button:not(.ec-sheet-close) {grid-column:1;grid-row:2}
 
-/* Keep the editor's lower controls from reading through a media chooser. */
+/* Media chooser shares the denser glass budget, never a solid override. */
 .sheet.profile-menu[data-shell-overlay] {
-  --ec-glass-opacity:1;
-  --shell-surface-filter:none;
+  --ec-glass-opacity:var(--ec-glass-dense);
 }
 .profile-menu .profile-giphy-more[hidden] {display:none}
 
@@ -7613,13 +7620,10 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 .viewer .slot .slide.decklist-artwork-bridged:not([data-decklist-artwork-ready]) > .hi{
   visibility:hidden!important;
 }
-/* One stable dense graphite surface throughout entrance, rest and dismissal.
-   Do not switch blur/material at the same instant as the artwork handoff. */
-.viewer.decklist-shared-viewer .card-detail-panel::before{
-  background:var(--ec-glass-sheen),rgb(var(--ec-glass-rgb));
-  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
-}
-.viewer.decklist-shared-viewer{--shell-surface-filter:none}
+/* Keep one translucent detail plane throughout entrance, rest and dismissal.
+   Suspend live backdrop sampling only during the transform flight, not while
+   reading the settled panel or waiting for its independent artwork decode. */
+.viewer.decklist-shared-transition{--shell-surface-filter:none}
 /* The carousel's default opacity transition must not run when the flight
    releases its real card; otherwise the revealed slide fades up from zero. */
 .viewer.decklist-shared-viewer .slot .slide:not(.decklist-shared-art-hidden){transition-property:transform}
@@ -7630,8 +7634,6 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
    The full-screen scratch workspace, already-polished card viewer, dock,
    native selects and immersive Social conversation screens are NOT menus. */
 :is(.sheet[data-shell-overlay]:not(.scratch-builder),.discovery-deck-selector[data-shell-overlay]){
-  --ec-glass-rgb:var(--ec-popup-rgb);
-  --ec-glass-sheen:var(--ec-popup-sheen);
   --ec-glass-edge:var(--ec-popup-edge);
   --ec-popup-fallback:var(--ec-popup-matte);
 }

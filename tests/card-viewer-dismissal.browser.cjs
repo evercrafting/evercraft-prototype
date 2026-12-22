@@ -238,8 +238,8 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       assert(continuity.bridge&&!continuity.blank,JSON.stringify(continuity));
       assert.equal(continuity.high,"hidden","uncommitted high-resolution frame cannot obscure the retained face");
       assert.equal(continuity.panelOpacity,"1");
-      assert.equal(continuity.panelFilter,"none");
-      assert.match(continuity.panelPaint,/^rgb\(/,"panel has a solid matte, never transparent during flight");
+      assert.match(continuity.panelFilter,/blur\(14px\)/,"completed flight restores glass even while the independent high-res decode remains pending");
+      assert.match(continuity.panelPaint,/^rgba\([^)]*,\s*0\.68\)$/,"the settled details plane is translucent, not a solid matte");
       const fallback=PNG.sync.read(await picture.screenshot({scale:"css"}));
       await page.evaluate(()=>window.releaseDecklistDecodes());
       await page.waitForFunction(()=>document.querySelector(".slot:not(.side) .slide")?.dataset.decklistArtworkReady==="1");
