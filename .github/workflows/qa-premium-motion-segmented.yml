@@ -1,18 +1,30 @@
-name: Premium shared sheet interruption QA
+name: Premium motion adjacent-workspace audit
 on:
   push:
     branches: [qa/premium-motion-segmented-20261222]
 permissions:
   contents: read
 jobs:
-  focus:
+  audit:
     runs-on: ubuntu-24.04
-    timeout-minutes: 16
+    timeout-minutes: 13
     strategy:
       fail-fast: false
       matrix:
-        engine: [chromium, webkit]
-    name: ${{ matrix.engine }} / exact candidate
+        include:
+          - engine: chromium
+            group: workspaces
+            suites: playtest-workspace sheet-swipe upgrades-workspace analysis-combo-disclosure
+          - engine: webkit
+            group: workspaces
+            suites: upgrades-workspace analysis-combo-disclosure
+          - engine: chromium
+            group: overlays
+            suites: deck-creation-sheet deck-sheet-notifications-parity viewer-layer-authority installed-social-home-launch
+          - engine: webkit
+            group: overlays
+            suites: deck-creation-sheet deck-sheet-notifications-parity viewer-layer-authority
+    name: ${{ matrix.engine }} / ${{ matrix.group }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,29 +33,29 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify exact bytes and full unit suite
+      - name: Audit adjacent existing journeys with synthetic fixtures
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+          ENGINE: ${{ matrix.engine }}
+          SUITES: ${{ matrix.suites }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "bfaa3a2db806fe3949568fa37913347a62c98da0"
           node scripts/update-shell-integrity.cjs --check
-          node --test tests/*.test.cjs > "$RUNNER_TEMP/unit.log" 2>&1 || { tail -100 "$RUNNER_TEMP/unit.log"; exit 1; }
-          tail -12 "$RUNNER_TEMP/unit.log"
-      - name: Mobile motion and interruption regression
-        env:
-          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-          ENGINE: ${{ matrix.engine }}
-        run: |
-          set -euo pipefail
           npm install --prefix "$RUNNER_TEMP/mobile" --no-audit --no-fund playwright@1.65.1 pngjs@7.0.0
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/mobile/node_modules/playwright"
           export EVERCRAFT_PNGJS="$RUNNER_TEMP/mobile/node_modules/pngjs"
           "$RUNNER_TEMP/mobile/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+          python3 -m http.server 3000 > "$RUNNER_TEMP/qa-server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break || sleep 1; done
+          export EVERCRAFT_TEST_URL=http://127.0.0.1:3000/
           failed=0
-          tests="shared-sheet-exit-lifecycle decklist-options-motion card-quick-sheet segmented-motion-idle"
-          for test in $tests; do
+          for test in $SUITES; do
             echo "===== $test ====="
             set +e
-            node "tests/$test.browser.cjs"
+            timeout 105s node "tests/$test.browser.cjs"
             rc=$?
             set -e
             echo "AUDIT $test engine=$ENGINE exit=$rc"
