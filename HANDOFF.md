@@ -1,3 +1,7 @@
+## New Releases — owner-approved smooth Cosmic Vortex refinement
+
+- Owner approved the refined matte painting: same cosmic eye, tentacles, hooded summoner, ruins, composition and dark red portal, smoother natural surface treatment. Exact approved PNG SHA-256 `12c4394009ffbe83db6e3f9509b7e12ef6e7490e97d5e6ca5dbea88c31feb4dc`. Fresh versioned asset basename `cosmic-vortex-painted` prevents stale same-URL artwork on existing installs. All older artwork bytes retained for rollback and existing clients; shared header CSS, fade, motion and every other route remain intact. New 888/1290/1674 responsive renditions and source/browser regression expectations. Base `2c8576ad5fa2885a084cb9255177ea5de279f295`, branch `work/new-releases-painted-vortex`; protected CI and production proof remain separate. Physical phone acceptance remains with owner.
+
 ## Rules Intelligence #121 — future policy adoption, #811 + hosted #221 (draft)
 
 - Protected hourly schedule stages a separate exact candidate subtree; candidate receipt binds predecessor, canonical successor anchor, Oracle identities, current source/CR and successful producer. Subsequent protected schedule verifies both exact deployed adapters independently against the same candidate digest and matching full regression transcript before appending a version. The existing December release receipt remains a release-identity anchor only; it cannot admit new data. Unchanged successor can renew, and changed deployments require a fresh active-candidate proof. Existing old policy kept on failure.

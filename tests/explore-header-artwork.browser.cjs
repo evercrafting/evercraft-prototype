@@ -49,7 +49,7 @@ const widths=[
    }
    await page.goto(site.base+'#/new',{waitUntil:'domcontentloaded'});
    const banner=page.locator('.primary-five-banner img');
-   await artwork(banner,'cosmic-vortex');
+   await artwork(banner,'cosmic-vortex-painted');
    const open=page.getByRole('button',{name:'Explore',exact:true}), dialog=page.getByRole('dialog',{name:'Explore',exact:true});
    if(!base)await page.evaluate(()=>{
      const node=document.createElement('aside');node.id='ec-move-notice';node.textContent='Existing address notice';
@@ -93,7 +93,7 @@ const widths=[
    await open.click();
    await dialog.getByRole('link',{name:'New Releases',exact:true}).click();
    await dialog.waitFor({state:'detached'});
-   await artwork(banner,'cosmic-vortex');
+   await artwork(banner,'cosmic-vortex-painted');
    console.log('PASS',engine,label,viewport.width,viewport.height,shape.asset,shape.w+'×'+shape.h);
    await ctx.close();
   }

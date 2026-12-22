@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://joinevercraft.com/invite/social-v2.jpg">
 <meta name="evercraft-release-date" content="2026-12-20">
-<meta name="evercraft-shell-version" content="ec5.0.release-7b883484f0de-sync6-compat6-art1-playtest1-carddir1">
+<meta name="evercraft-shell-version" content="ec5.0.release-2c8576ad-5c398c400ad0-vortex-painted1">
 <meta name="theme-color" content="#101214">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -109,7 +109,7 @@
   "rules-interactions.js?v=16",
   "vendor/lz-string-1.5.0.min.js?v=1",
   "commander-framing.js?v=9",
-  "app.js?v=5.0.release-9bd4eccebf48d6ffe9c442b3542defaf53bacda7676ae02b56f959f3995391b6-diagnostics1-account-sync6-compat6-art1-playtest1-carddir1"
+  "app.js?v=5.0.release-5241f6bb1dfdd08e7e2784dd9fd012e6f5acf07900261c9e38d239190f61e7cf-diagnostics1-account-sync6-compat6-art1-playtest1-carddir1"
 ]
 </script>
 <script>
@@ -186,7 +186,7 @@ const ec5ClassicScripts = JSON.parse(document.getElementById("ec5-classic-script
       if (!location.hash) primaryRoute="home";
       if (primaryRoute==="cards" && /^#\/cards\/commanders(?:[/?]|$)/.test(location.hash)) primaryRoute="commanders";
       if (primaryRoute) {
-        var art={home:"mountain-kingdom",decks:"golden-athenaeum",cards:"forgotten-realm",commanders:"uncharted-seas",new:"cosmic-vortex",tools:"dwarven-citadel"}[primaryRoute];
+        var art={home:"mountain-kingdom",decks:"golden-athenaeum",cards:"forgotten-realm",commanders:"uncharted-seas",new:"cosmic-vortex-painted",tools:"dwarven-citadel"}[primaryRoute];
         var link=document.createElement("link");
         if ("imageSrcset" in link) {
           link.rel="preload"; link.as="image"; link.fetchPriority="high";
