@@ -1,14 +1,18 @@
-name: Premium motion exact account baseline diagnostic
+name: Premium motion adjacent-workspace baseline
 on:
   push:
     branches: [qa/premium-motion-segmented-20261222]
 permissions:
   contents: read
 jobs:
-  baseline:
+  compare:
     runs-on: ubuntu-24.04
     timeout-minutes: 9
-    name: unchanged main / iPhone account fixture
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    name: ${{ matrix.engine }} / unchanged main
     steps:
       - uses: actions/checkout@v4
         with:
@@ -17,16 +21,25 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Reproduce the exact protected WebKit account compatibility test on prior main
+      - name: Reproduce three existing fixture failures on exact unchanged main
         env:
-          EVERCRAFT_SOCIAL_DEVICE: iPhone 13
-          EVERCRAFT_ACCOUNT_QA_ENGINE: webkit
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+          ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "bf65e282b1138a6a478a6f1f4cb9466403cffbe3"
-          npm install --prefix "$RUNNER_TEMP/username-browser" --no-audit --no-fund playwright@1.56.1
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/username-browser/node_modules/playwright"
-          export EVERCRAFT_QA_CHROMIUM="$(command -v google-chrome)"
-          "$RUNNER_TEMP/username-browser/node_modules/.bin/playwright" install --with-deps webkit
-          node tests/installed-social-full-screen.browser.cjs
-          EVERCRAFT_SIGNIN_DEVICE="$EVERCRAFT_SOCIAL_DEVICE" node tests/installed-signout-brand.browser.cjs
+          npm install --prefix "$RUNNER_TEMP/mobile" --no-audit --no-fund playwright@1.65.1 pngjs@7.0.0
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/mobile/node_modules/playwright"
+          export EVERCRAFT_PNGJS="$RUNNER_TEMP/mobile/node_modules/pngjs"
+          "$RUNNER_TEMP/mobile/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+          failed=0
+          for test in deck-creation-sheet upgrades-workspace viewer-layer-authority; do
+            echo "===== $test ====="
+            set +e
+            timeout 105s node "tests/$test.browser.cjs"
+            rc=$?
+            set -e
+            echo "AUDIT $test engine=$ENGINE exit=$rc"
+            if [ "$rc" != 0 ]; then failed=1; fi
+          done
+          exit "$failed"
