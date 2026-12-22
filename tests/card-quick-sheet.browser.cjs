@@ -42,52 +42,40 @@ const base=process.env.EVERCRAFT_TEST_URL;
         await page.goto(host.base+"#/list/quick");
         const sol=page.locator("#g-sol-ring>.open"),commander=page.locator("#g-gandalf-the-white>.open");
         const sheet=page.locator(".deck-card-actions"),actions=sheet.locator(".ec-card-quick-action");
-        const close=sheet.getByRole("button",{name:"Close",exact:true});
         const list=page.locator("#listmain");
         const state=()=>page.evaluate(()=>JSON.parse(localStorage.ec5).decks.quick);
         async function open(tile){
-          await tile.focus();
+          await tile.evaluate(el=>el.focus({preventScroll:true}));
           await page.keyboard.press("Shift+F10");
           await sheet.waitFor();
         }
-        async function pull(start,dy,cancel=false){
-          return start.evaluate(async(node,{dy,cancel})=>{
-            const b=node.getBoundingClientRect(),point={identifier:24,clientX:b.x+16,clientY:b.y+b.height/2};
-            function send(type,y){
-              const e=new Event(type,{bubbles:true,cancelable:true});
-              const contact={...point,clientY:point.clientY+y};
-              Object.defineProperties(e,{touches:{value:type==="touchstart"||type==="touchmove"?[contact]:[]},changedTouches:{value:[contact]}});
-              node.dispatchEvent(e);
-            }
-            const sheet=node.closest(".deck-card-actions"),bg=sheet.previousElementSibling;
-            send("touchstart",0);send("touchmove",dy);await new Promise(requestAnimationFrame);
-            const result={transform:sheet.style.transform,opacity:bg.style.opacity,drag:sheet.classList.contains("sheet-dragging")};
-            send(cancel?"touchcancel":"touchend",dy);
-            return result;
-          },{dy,cancel});
-        }
-        await sol.evaluate(el=>el.scrollIntoView({block:"center"}));
+        await sol.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
+        // Allow initial Decklist hydration and the scroll position to settle before recording it.
+        await page.waitForTimeout(300);
+        await sol.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
         const scroll=await list.evaluate(el=>el.scrollTop);
         await open(sol);
-        // Decklist card actions are a compact context menu anchored beside the tapped card.
+        // Decklist card actions are the restored compact context menu with a fixed viewport anchor.
         assert(await sheet.evaluate(el=>el.classList.contains("deck-card-menu")));
         assert.equal(await sheet.getAttribute("aria-label"),"Sol Ring");
         assert.equal(await sheet.locator(".ec-card-quick-heading,.ec-sheet-close,.ec-pull-row").count(),0,"the menu is sized to its options");
         assert.deepEqual(await actions.allTextContents(),["Change printing or finish","Protect card","Remove from deck"]);
         assert.equal(await sheet.getByText(/Test Next|TCGplayer|View card details|Favorite|Binder/).count(),0);
+        await sheet.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{}))));
         const geom=await sheet.evaluate(el=>{
-          const box=x=>x.getBoundingClientRect().toJSON(),r=box(el),anchor=box(document.querySelector("#g-sol-ring > button.open"));
+          const box=x=>x.getBoundingClientRect().toJSON(),r=box(el),dock=document.getElementById("dock").getBoundingClientRect();
           const rows=Array.from(el.querySelectorAll(".ec-card-quick-action"),button=>{
             const range=document.createRange();range.selectNodeContents(button.lastElementChild);
             return {box:box(button),lines:range.getClientRects().length,color:getComputedStyle(button).color,bg:getComputedStyle(button).backgroundColor};
           });
-          return {r,anchor,rows,radius:getComputedStyle(el).borderTopLeftRadius,tint:getComputedStyle(el,"::before").backgroundColor,
+          return {r,dock,rows,radius:getComputedStyle(el).borderTopLeftRadius,tint:getComputedStyle(el,"::before").backgroundColor,
             scrim:getComputedStyle(el.previousElementSibling).backgroundColor,
             footerRule:getComputedStyle(el.querySelector(".ec-card-quick-danger-zone")).borderTopWidth};
         });
         assert(geom.r.height<200&&geom.r.width<width*0.8,JSON.stringify(geom));
         assert(geom.r.left>=0&&geom.r.right<=width&&geom.r.top>=0&&geom.r.bottom<=height,JSON.stringify(geom));
-        assert(geom.r.top>=geom.anchor.bottom-1||geom.r.bottom<=geom.anchor.top+1,"menu sits beside its card, not as a bottom sheet");
+        assert(Math.abs(geom.r.bottom-(geom.dock.top-8))<=1,"compact menu fixed above dock: "+JSON.stringify(geom));
+        assert(Math.abs(geom.r.left+geom.r.width/2-width/2)<=1);
         assert(/^rgba\(.*0\.[0-4]\d*\)$/.test(geom.scrim),"Decklist stays visible behind a slight dim: "+geom.scrim);
         assert.equal(geom.radius,"16px");
         assert(geom.rows.every(row=>row.box.height>=44&&row.box.width>=44&&row.lines===1&&row.bg==="rgba(0, 0, 0, 0)"));
@@ -100,7 +88,11 @@ const base=process.env.EVERCRAFT_TEST_URL;
         assert.equal(await sol.evaluate(el=>el===document.activeElement),true);
         assert(Math.abs(await list.evaluate(el=>el.scrollTop)-scroll)<=1);
         await open(sol);
-        await page.locator(".deck-card-menu-scrim").tap({position:{x:width-6,y:height/2}});
+        // Tap the center of the exposed scrim, not the OS edge-swipe gesture region.
+        await sheet.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{}))));
+        const outside={x:width/2,y:height/3};
+        assert(await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.classList.contains("deck-card-menu-scrim"),outside),"outside touch hits the scrim");
+        await page.touchscreen.tap(outside.x,outside.y);
         await sheet.waitFor({state:"detached"});
         await open(commander);
         assert.deepEqual(await actions.allTextContents(),["Change commander","Change printing or finish"],"commander cannot be protected or removed");
@@ -118,11 +110,18 @@ const base=process.env.EVERCRAFT_TEST_URL;
         const use=picker.locator("#pkuse");
         await use.tap();await picker.waitFor({state:"detached"});
         await open(sol);
-        assert.equal(await page.locator("#g-sol-ring [data-card-grid-finish=foil]").count(),0,"working printing changed to non-foil");
-        assert.deepEqual((await state()).pr["sol-ring"],selected,"changing the working printing must not save it");
+        assert.equal(await page.locator("#g-sol-ring [data-card-grid-finish=foil]").count(),0,"working printing changed to nonfoil");
+        assert.equal((await state()).pr["sol-ring"].finish,"nonfoil","confirmed printing change autosaves");
+        assert.equal((await state()).pr["sol-ring"].id,selected.id,"printing identity is retained");
         await page.keyboard.press("Escape");await sheet.waitFor({state:"detached"});
-        await page.locator("#ubundo").tap();
+        // The existing installed autosave flow restores a printing by selecting it again.
         await open(sol);
+        await sheet.getByRole("button",{name:"Change printing or finish"}).tap();
+        await picker.locator('#pkgrid [data-pid="'+print.id+'"]').tap();
+        await picker.locator('#pkprev [data-fin="foil"]').tap();
+        await picker.locator("#pkuse").tap();await picker.waitFor({state:"detached"});
+        await open(sol);
+        assert.equal((await state()).pr["sol-ring"].finish,"foil","foil finish restored");
         await sheet.getByRole("button",{name:"Protect card",exact:true}).tap();
         await sheet.waitFor({state:"detached"});
         assert((await state()).protect.includes("sol-ring"));
@@ -133,9 +132,11 @@ const base=process.env.EVERCRAFT_TEST_URL;
         await open(sol);
         await sheet.getByRole("button",{name:"Remove from deck",exact:true}).tap();
         await sol.waitFor({state:"detached"});
-        assert.equal((await state()).cards["sol-ring"],1,"Remove stays unsaved");
-        await page.locator("#ubundo").tap();await sol.waitFor();
-        assert.deepEqual((await state()).pr["sol-ring"],selected,"Undo retains the exact saved foil");
+        assert.equal((await state()).cards["sol-ring"]||0,0,"Remove autosaves");
+        await page.locator(".ec-notice").getByRole("button",{name:"Undo",exact:true}).tap();await sol.waitFor();
+        assert.equal((await state()).cards["sol-ring"],1,"Undo restores the saved card");
+        assert.equal((await state()).pr["sol-ring"].id,selected.id,"Undo restores exact printing identity");
+        assert.equal((await state()).pr["sol-ring"].finish,"foil","Undo retains foil finish");
         assert.equal(await page.locator(".viewer").count(),0);
         assert.deepEqual(errors,[]);
         console.log(JSON.stringify({engine:wk?"WebKit":"Chromium",width,motion,installed,height:geom.r.height,rows:geom.rows.map(r=>r.box.height),thumbnail:selected.id}));

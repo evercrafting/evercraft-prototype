@@ -60,14 +60,11 @@ test("the existing Pages Join link uses the app action palette",()=>{
 });
 
 
-test("the address migration invitation consumes the shared tonal materials without changing its native controls",()=>{
+test("the retired address migration invitation has no runtime controls or paint",()=>{
  const fm=require("node:fs"),source=fm.readFileSync(path.join(root,"move","notice.js"),"utf8"),style=fm.readFileSync(path.join(root,"styles.css"),"utf8");
- for(const token of ["--ec-tonal-popover","--ec-tonal-control-active","--ec-tonal-control","--ec-control-touch"])assert(source.includes("var("+token+","),token);
- assert.match(source,/role", "region"/);assert.match(source,/later\.textContent = "Not now"/);assert.match(source,/localStorage\.setItem\(KEY, String\(Date\.now\(\)\)\)/);
- assert.doesNotMatch(source,/#2a2f35|#d9473b|#181b1f/);
- assert.match(style,/#ec-move-notice :is\(a,button\):focus-visible\{outline:2px solid var\(--chrome-accent\);outline-offset:-2px\}/);
+ assert.doesNotMatch(source,/createElement|localStorage|setTimeout|fetch\(/);
+ assert.doesNotMatch(style,/#ec-move-notice|scan-origin-actions/);
 });
-
 
 test("narrow Library toolbar reserves native search decoration space without replacing the shared controls",()=>{
  const css=require("node:fs").readFileSync(path.join(root,"styles.css"),"utf8");

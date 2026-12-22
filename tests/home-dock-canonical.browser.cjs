@@ -20,7 +20,6 @@ const owner='40000000-0000-4000-8000-000000000001',friend='40000000-0000-4000-80
    const ctx=await browser.newContext({...devices[wk?'iPhone 13':'Pixel 7'],serviceWorkers:'block',reducedMotion:'reduce'});
    try{
     await ctx.addInitScript(()=>{if(location.protocol!=='https:')return;
-     localStorage.setItem('evercraft:move:v1:notice-dismissed',String(Date.now()));
      const session='evercraft:installed-pilot:v1:session';
      if(!localStorage.getItem(session))localStorage.setItem(session,JSON.stringify({access:'a'.repeat(43),expires:Date.now()+3600000}));
      if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:'Dock fixture'}});

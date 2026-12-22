@@ -2225,9 +2225,6 @@ body .ec-notice,.ec-notice {
 body .ec-notice-contained { position:absolute }
 body .ec-notice:not([data-notice-positioned]) { visibility:hidden }
 body .ec-notice[data-notice-scrollable] { touch-action:pan-y }
-body.has-dock > #ec-move-notice { --move-notice-bottom:calc(var(--dockh,80px) + 12px + var(--sab,0px)) }
-/* The standalone-safe migration invitation consumes the same tonal material; keep its native action focus visible. */
-#ec-move-notice :is(a,button):focus-visible{outline:2px solid var(--chrome-accent);outline-offset:-2px}
 body .ec-notice.ec-notice-controls { padding-block:5px; padding-inline-end:5px; flex-wrap:wrap; row-gap:2px }
 .ec-notice-controls .ec-notice-copy { flex:1 1 105px }
 body .ec-notice.ec-notice-important { border-color:#e9c68450 }
@@ -2454,15 +2451,6 @@ body .ec-notice{isolation:isolate;background:none}
     -webkit-backdrop-filter:none!important;
     backdrop-filter:none!important;
   }
-}
-/* The address move notice is outside the app. Suspend it while a modal,
-   Help form, Decklist, or Card Directory needs the same space; do not dismiss it. */
-body:has(> .sheet[aria-modal="true"], > dialog[open], > #explore-layer[aria-modal="true"],
-  > #app > main:is(.help-feedback,.feedback-review,#listmain,.directory-page),
-  > #app > .ec-context-save :is(.ec-context-save-bar[data-open],.ec-context-save-status[data-tone=success])) > #ec-move-notice{visibility:hidden}
-/* Short landscape Settings leaves the form controls clear, like other focused surfaces. */
-@media (orientation:landscape) and (max-height:500px){
-  body:has(> #app > main > .settings-subpage) > #ec-move-notice{visibility:hidden}
 }
 /* During pulls and under another overlay, keep the tint but stop resampling.
    The relative DOM order is intentional for both native and custom portals. */
@@ -6369,7 +6357,6 @@ img[data-deck-art-failed]{visibility:hidden}
 .decklist-credit-panel p{margin:0 0 8px;line-height:1.4}
 .decklist-credit-panel [data-commander-rights]{font-size:13px}
 .decklist-credit-panel .link{display:inline-flex;min-height:44px;align-items:center}
-.scan-origin-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 #listmain .deck-quick-results:not([hidden]){margin-top:5px;border:1px solid transparent;border-radius:12px;overflow:hidden;transition:opacity var(--ec-motion-overlay-fade) var(--ec-motion-curve),transform var(--ec-motion-overlay-fade) var(--ec-motion-curve)}
 #listmain .deck-quick-results.is-closing{opacity:0;transform:translateY(-4px) scale(.99);pointer-events:none}
 #listmain .deck-quick-results ul{list-style:none;padding:2px 4px 4px;margin:0}
@@ -7418,23 +7405,23 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 }
 
 /* Bottom dock sliding highlight: the existing selected fill moves as one pill between
-   Home, Decks, Explore, Forge and Cards, matching the unified sliding segmented tabs. */
-#dock .cap.tabs>.cap-in>:is(a,button){position:relative;z-index:1}
-#dock .cap.tabs>.cap-in>.ec-dock-indicator{
+   the primary destinations and the four deck workspace tabs, using the exact same motion. */
+#dock .cap>.cap-in>:is(a:not(.home),button){position:relative;z-index:1}
+#dock .cap>.cap-in>.ec-dock-indicator{
   position:absolute;left:0;top:0;z-index:0;display:block;box-sizing:border-box;width:0;height:0;margin:0;padding:0;
   border-radius:17px;background:rgba(var(--chrome-accent-rgb),.16);
   pointer-events:none;opacity:0;
   transition:transform 250ms ease,width 250ms ease,height 250ms ease;
 }
-#dock .cap.tabs>.cap-in>.ec-dock-indicator[data-ready="1"]{opacity:1}
-#dock .cap.tabs>.cap-in>.ec-dock-indicator[data-still="1"]{transition:none}
-#dock .cap.tabs>.cap-in:has(>.ec-dock-indicator[data-ready="1"])>a.on,
-#dock .cap.tabs>.cap-in:has(>.ec-dock-indicator[data-ready="1"])>.explore-toggle.on{background:transparent}
+#dock .cap>.cap-in>.ec-dock-indicator[data-ready="1"]{opacity:1}
+#dock .cap>.cap-in>.ec-dock-indicator[data-still="1"]{transition:none}
+#dock .cap>.cap-in:has(>.ec-dock-indicator[data-ready="1"])>a.on,
+#dock .cap>.cap-in:has(>.ec-dock-indicator[data-ready="1"])>.explore-toggle.on{background:transparent}
 @media(prefers-reduced-motion:reduce){
-  #dock .cap.tabs>.cap-in>.ec-dock-indicator{transition:none}
+  #dock .cap>.cap-in>.ec-dock-indicator{transition:none}
 }
 @media(forced-colors:active){
-  #dock .cap.tabs>.cap-in>.ec-dock-indicator{display:none}
+  #dock .cap>.cap-in>.ec-dock-indicator{display:none}
 }
 
 /* Release catalog: source canvas padding must never set the visible product scale.
@@ -7505,13 +7492,13 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 #listmain .jump:has(>.ec-jump-indicator[data-ready="1"])>button.on::after{display:none}
 @media(prefers-reduced-motion:reduce){#listmain .jump>.ec-jump-indicator{transition:none}}
 @media(forced-colors:active){#listmain .jump>.ec-jump-indicator{background:Highlight}}
-/* Decklist card actions: compact Apple-style context menu anchored to the tapped three-dot button. */
-.sheet-bg.deck-card-menu-scrim{background:rgb(6 7 9 / 34%);animation:none}
+/* Decklist card actions: compact context menu, anchored to the same viewport position for every card. */
+.sheet-bg.deck-card-menu-scrim{background:rgb(6 7 9 / 34%);animation:none;border:0;border-radius:0;padding:0;margin:0;width:100%;height:100%;cursor:pointer;touch-action:manipulation}
 .sheet.deck-card-actions.deck-card-menu{
   inset:auto;left:0;top:0;right:auto;bottom:auto;margin:0;
-  inline-size:max-content;min-inline-size:min(232px,calc(100vw - 16px));max-inline-size:min(300px,calc(100vw - 16px));
+  inline-size:min(248px,calc(100vw - 16px));min-inline-size:0;max-inline-size:calc(100vw - 16px);
   max-block-size:calc(100dvh - 16px);padding:6px;overflow:auto;overscroll-behavior:contain;
-  border:1px solid rgb(255 255 255 / 12%);border-radius:16px;animation:none;
+  border:1px solid rgb(255 255 255 / 12%);border-radius:16px;animation:none;transform-origin:center bottom;
   --ec-glass-opacity:.9;
   box-shadow:0 18px 44px rgb(0 0 0 / 55%),0 2px 8px rgb(0 0 0 / 35%),inset 0 1px rgb(255 255 255 / 7%);
 }
@@ -7578,5 +7565,43 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 .viewer > .decklist-shared-flight{
   position:fixed;z-index:4;display:block;pointer-events:none;
   transform-origin:0 0;will-change:transform;
+  /* Use the two-axis card radius, never a fixed grid-pixel radius scaled
+     from the wrong end of the flight (which exposes white JPEG corners). */
+  border-radius:var(--cr);clip-path:inset(0 round var(--cr));
+  box-shadow:none;outline:none;background:var(--bg);
 }
-.viewer.decklist-shared-transition{--shell-surface-filter:none}
+/* The real face and temporary bitmap share exactly the same rounded crop.
+   Eliminate the old low-res-only cast shadow, which disappeared at takeoff
+   and popped back at landing. Other viewer surfaces keep their own paint. */
+.viewer.decklist-shared-viewer .slot .slide{
+  overflow:hidden;clip-path:inset(0 round var(--cr));box-shadow:none;
+}
+.viewer.decklist-shared-viewer .slot .cardimg{box-shadow:none}
+.viewer.decklist-shared-viewer .card-detail-panel{
+  box-shadow:none;border-color:transparent;
+}
+/* A retained opaque face bridges the compositor handoff and subsequent
+   high-resolution source replacement. The visible img is revealed without a
+   second fade only after its own decode succeeds. Canvas never handles input. */
+.viewer .slot .slide > .decklist-artwork-bridge{
+  position:absolute;inset:0;display:block;width:100%;height:100%;
+  border-radius:var(--cr);pointer-events:none;object-fit:cover;
+}
+.viewer .slot .slide.decklist-artwork-bridged > .hi{
+  transition:none!important;
+}
+.viewer .slot .slide.decklist-artwork-bridged:not([data-decklist-artwork-ready]) > .hi{
+  visibility:hidden!important;
+}
+/* One stable dense graphite surface throughout entrance, rest and dismissal.
+   Do not switch blur/material at the same instant as the artwork handoff. */
+.viewer.decklist-shared-viewer .card-detail-panel::before{
+  background:var(--ec-glass-sheen),rgb(var(--ec-glass-rgb));
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+.viewer.decklist-shared-viewer{--shell-surface-filter:none}
+/* The carousel's default opacity transition must not run when the flight
+   releases its real card; otherwise the revealed slide fades up from zero. */
+.viewer.decklist-shared-viewer .slot .slide:not(.decklist-shared-art-hidden){transition-property:transform}
+.viewer.decklist-shared-transition #track .slot.side .slide{transition:none}
+.viewer.decklist-shared-transition #vinfo{will-change:transform}
