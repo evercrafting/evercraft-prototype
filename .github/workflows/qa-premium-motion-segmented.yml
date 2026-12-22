@@ -1,68 +1,58 @@
-name: Premium motion application-wide route audit
+name: Premium motion audit baseline comparison
 on:
   push:
     branches: [qa/premium-motion-segmented-20261222]
 permissions:
   contents: read
 jobs:
-  audit:
+  compare:
     runs-on: ubuntu-24.04
-    timeout-minutes: 22
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         include:
           - engine: chromium
-            group: cards
-            suites: directory-fullscreen-return release-viewer-continuation card-quick-sheet card-directory-interruptions decklist-options-motion
+            revision: ac54291ac3726b854a7e9f5e9c13b7438e02813a
           - engine: webkit
-            group: cards
-            suites: directory-fullscreen-return release-viewer-continuation card-quick-sheet decklist-options-motion
+            revision: ac54291ac3726b854a7e9f5e9c13b7438e02813a
           - engine: chromium
-            group: navigation
-            suites: home-dock-canonical deck-library-navigation explore-navigation forge-integrated-interactions playtest-workspace scanner-frame-geometry
-          - engine: webkit
-            group: navigation
-            suites: home-dock-canonical deck-library-navigation explore-navigation forge-integrated-interactions scanner-frame-geometry
-          - engine: chromium
-            group: overlays
-            suites: profile-sheet-dismissal shared-settings-menu shared-sheet-close sheet-swipe menu-focus-return overlay-scroll-owner
-          - engine: webkit
-            group: overlays
-            suites: profile-sheet-dismissal shared-settings-menu shared-sheet-close
-    name: ${{ matrix.engine }} / ${{ matrix.group }}
+            revision: e9150f5b24116399a3a88e159d4a0ef5d63ef1f3
+    name: ${{ matrix.engine }} / ${{ matrix.revision }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: e9150f5b24116399a3a88e159d4a0ef5d63ef1f3
+          ref: ${{ matrix.revision }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Audit exact merged app using existing route regressions
+      - name: Compare existing failing audit cases
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
           ENGINE: ${{ matrix.engine }}
-          SUITES: ${{ matrix.suites }}
+          REVISION: ${{ matrix.revision }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "e9150f5b24116399a3a88e159d4a0ef5d63ef1f3"
-          node scripts/update-shell-integrity.cjs --check
+          test "$(git rev-parse HEAD)" = "$REVISION"
           npm install --prefix "$RUNNER_TEMP/mobile" --no-audit --no-fund playwright@1.65.1 pngjs@7.0.0
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/mobile/node_modules/playwright"
           export EVERCRAFT_PNGJS="$RUNNER_TEMP/mobile/node_modules/pngjs"
           "$RUNNER_TEMP/mobile/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-          if [[ " $SUITES " == *" overlay-scroll-owner "* ]]; then
-            "$RUNNER_TEMP/mobile/node_modules/.bin/playwright" install --with-deps webkit
-          fi
+          python3 -m http.server 3000 > "$RUNNER_TEMP/qa-server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break || sleep 1; done
+          tests="directory-fullscreen-return profile-sheet-dismissal shared-settings-menu"
+          if [ "$ENGINE" = chromium ]; then tests="$tests card-directory-interruptions"; fi
           failed=0
-          for test in $SUITES; do
+          for test in $tests; do
             echo "===== $test ====="
             set +e
             node "tests/$test.browser.cjs"
             rc=$?
             set -e
-            echo "AUDIT $test engine=$ENGINE exit=$rc"
+            echo "AUDIT $test engine=$ENGINE revision=$REVISION exit=$rc"
             if [ "$rc" != 0 ]; then failed=1; fi
           done
           exit "$failed"
