@@ -473,12 +473,13 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.equal(analysisDeck.content.cards.reduce((n,c)=>n+c.qty,0),100);
     await page.locator('#capin').getByRole('link',{name:'Analysis',exact:true}).click();
     await page.getByRole('button',{name:'Analyze deck',exact:true}).click();
-    await page.waitForFunction(async id=>{
-      const row=await fixture.lifecycle.getCached(id);
-      return row?.content?.details?.native?.runs?.some(run=>run.manual===true&&run.engine?.scoreEvidence?.version==='plan-3.0.0')&&!!document.querySelector('#analysis-rerun');
-    },analysisDeck.deckId,{timeout:60000});
+    // Playwright's async waitForFunction predicate can resolve the outer
+    // promise before the IDB transaction. Wait for the actual current result,
+    // then independently assert the durable cached run and exact evidence.
+    await page.locator('#analysis-rerun').waitFor({timeout:60000});
     const credited=await page.evaluate(id=>fixture.lifecycle.getCached(id),analysisDeck.deckId);
-    assert(credited.content.details.native.runs.at(-1).score>=0);
+    const currentRun=credited.content.details.native.runs.at(-1);
+    assert(currentRun?.manual===true&&currentRun.score>=0&&currentRun.engine?.scoreEvidence?.version==='plan-3.0.0');
     assert.equal(credited.content.cards.find(c=>c.name==='Plains').qty,99);
     await page.locator('#capin').getByRole('link',{name:'Back to Decks',exact:true}).click();
     await page.locator('main.decks-screen').waitFor();
