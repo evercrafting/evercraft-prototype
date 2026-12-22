@@ -73,11 +73,30 @@ const base=process.env.EVERCRAFT_TEST_URL;
 
         // 2. Outside tap closes with a matching scale-out and restores focus to the button.
         const before=await geometry();
+        // Begin observing before the click so slow runner frames cannot miss a brief exit.
+        await page.evaluate(()=>{
+          window.__menuExitEvidence=[];
+          const original=Element.prototype.animate;
+          window.__restoreMenuAnimate=()=>{Element.prototype.animate=original};
+          Element.prototype.animate=function(...args){
+            const animation=original.apply(this,args);
+            if(this.matches(".deck-card-menu[data-dismissing]")){
+              window.__menuExitEvidence.push({frames:animation.effect.getKeyframes(),duration:animation.effect.getTiming().duration});
+            }
+            return animation;
+          };
+        });
+        const exitSamples=sampleScale(320);
         await page.mouse.click(before.vw-4,before.bottom+90);
-        const exit=await sampleScale(120);
+        const exit=await exitSamples;
         await page.waitForTimeout(400);
         assert.equal(await menu.count(),0,"outside tap closes the menu");
-        if(motion!=="reduce")assert(exit.some(s=>s<0.97),"menu scales out "+exit);
+        const exitEffects=await page.evaluate(()=>{window.__restoreMenuAnimate();return window.__menuExitEvidence});
+        if(motion!=="reduce"){
+          assert.equal(exitEffects.length,1,"one real menu exit animation");
+          assert(exitEffects[0].duration>0&&exitEffects[0].frames.at(-1).transform==="scale(.55)"||exitEffects[0].duration>0&&exitEffects[0].frames.at(-1).transform==="scale(0.55)","menu exit effect scales to .55 "+JSON.stringify({exit,exitEffects}));
+          assert.equal(Number(exitEffects[0].frames.at(-1).opacity),0);
+        }else assert.equal(exitEffects.length,0,"reduced motion dismisses immediately");
         assert(await sol.evaluate(el=>el===document.activeElement),"focus returns to the three-dot button");
 
         // Reopen other cards and action counts: the phone lane does not jump.
