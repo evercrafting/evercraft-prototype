@@ -24532,9 +24532,11 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
   };
   const baseRd=Rd;
   Rd=function(){
-    const result=baseRd.apply(this,arguments);
-    if(state&&!state.viewer.isConnected)restore();
-    return result;
+    // Unhide the actual return trigger in this same task BEFORE normal modal
+    // teardown restores keyboard focus. The viewer is removed synchronously,
+    // so the source cannot double-paint with a departing flight.
+    if(state&&state.viewer===document.querySelector(".viewer"))restore();
+    return baseRd.apply(this,arguments);
   };
   const baseClose=navigateCardViewerClose;
   navigateCardViewerClose=function(viewer){

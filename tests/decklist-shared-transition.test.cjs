@@ -14,6 +14,7 @@ test("Decklist detail uses one unclipped, short artwork flight", () => {
   assert.match(motion, /OPEN_MS=240,CLOSE_MS=210/);
   assert.match(motion, /rectOf\(previous\?\.art\|\|card\)/, "interruptions reverse from the currently painted rect");
   assert.match(motion, /state!==s\|\|s\.motion!==motion/, "stale completion cannot retire a newer animation");
+  assert.match(motion, /if\(state&&state\.viewer===document\.querySelector\("\.viewer"\)\)restore\(\);\s*return baseRd/, "restore source before native focus restoration");
   assert.match(css, /\.decklist-shared-source-hidden\{visibility:hidden!important\}/);
   assert.match(css, /\.viewer > \.decklist-shared-flight\{[^}]*position:fixed[^}]*pointer-events:none/);
   assert.doesNotMatch(css, /\.viewer\.decklist-shared-transition \.scrim\{[^}]*backdrop-filter/);

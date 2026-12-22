@@ -1,0 +1,123 @@
+name: Pages recovery artifact custody
+on:
+  pull_request:
+    paths:
+      - '.github/recovery/**'
+      - '.github/workflows/pages-recovery-custody.yml'
+  workflow_dispatch:
+    inputs:
+      verified_sha:
+        description: Exact reviewed Pages commit with successful production verification
+        required: true
+        type: string
+      pages_run:
+        description: Exact successful built-in Pages deployment run ID
+        required: true
+        type: string
+      retain:
+        description: Retain verified public artifact in a draft release (no deployment)
+        required: true
+        default: false
+        type: boolean
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 .github/recovery/test-verify-pages-artifact.py
+  custody:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'evercrafting/evercraft-prototype'
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: pages-artifact-custody
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      actions: read
+      pages: read
+      statuses: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Independently verify successful reviewed Pages deployment and archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ inputs.verified_sha }}
+          RUN: ${{ inputs.pages_run }}
+        run: |
+          set -euo pipefail
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ && "$RUN" =~ ^[1-9][0-9]*$ ]]
+          git merge-base --is-ancestor "$SHA" origin/main
+          repo="$GITHUB_REPOSITORY"
+          # GitHub-owned Pages build/deploy run, not a similarly named PR job.
+          gh api "repos/$repo/actions/runs/$RUN" > "$RUNNER_TEMP/pages-run.json"
+          jq -e --arg sha "$SHA" --arg repo "$repo" --argjson id "$RUN" '
+            .id==$id and .head_sha==$sha and .head_branch=="main" and
+            .repository.full_name==$repo and .head_repository.full_name==$repo and
+            .path=="dynamic/pages/pages-build-deployment" and .workflow_id==436475175 and .event=="dynamic" and .run_attempt==1 and
+            .status=="completed" and .conclusion=="success"
+          ' "$RUNNER_TEMP/pages-run.json" >/dev/null
+          gh api "repos/$repo/actions/runs/$RUN/jobs?per_page=100" |
+            jq -e '.total_count==(.jobs|length) and any(.jobs[]; .name=="build" and .conclusion=="success") and any(.jobs[]; .name=="deploy" and .conclusion=="success")' >/dev/null
+          # Independent existing exact-production verification. A Pages build alone is not sufficient.
+          verify_url=$(gh api "repos/$repo/commits/$SHA/status" | jq -er '
+            [.statuses[] | select(.context=="evercraft/production-verify" and .state=="success" and (.creator==null or .creator.login=="github-actions[bot]"))] |
+            if length==1 then .[0].target_url else error("missing exact verify") end')
+          [[ "$verify_url" =~ ^https://github\.com/evercrafting/evercraft-prototype/actions/runs/([1-9][0-9]*)$ ]]
+          verify_id="${BASH_REMATCH[1]}"
+          gh api "repos/$repo/actions/runs/$verify_id" | jq -e --arg sha "$SHA" --arg repo "$repo" --argjson id "$verify_id" '
+            .id==$id and .workflow_id==454769455 and .path==".github/workflows/release-verify.yml" and (.event=="push" or .event=="workflow_dispatch") and .head_sha==$sha and .head_branch=="main" and
+            .repository.full_name==$repo and .head_repository.full_name==$repo and
+            .status=="completed" and .conclusion=="success"
+          ' >/dev/null
+          gh api "repos/$repo/actions/runs/$RUN/artifacts?per_page=100" > "$RUNNER_TEMP/pages-artifacts.json"
+          jq -e --arg sha "$SHA" --argjson run "$RUN" '
+            .total_count==(.artifacts|length) and ([.artifacts[] | select(.name=="github-pages")]|length)==1 and
+            any(.artifacts[]; .name=="github-pages" and .expired==false and .workflow_run.id==$run and
+                .workflow_run.head_sha==$sha and (.size_in_bytes>0 and .size_in_bytes<=536870912) and
+                (.digest|test("^sha256:[a-f0-9]{64}$")))
+          ' "$RUNNER_TEMP/pages-artifacts.json" >/dev/null
+          artifact_id=$(jq -er '.artifacts[]|select(.name=="github-pages")|.id' "$RUNNER_TEMP/pages-artifacts.json")
+          digest=$(jq -er '.artifacts[]|select(.name=="github-pages")|.digest|sub("^sha256:";"")' "$RUNNER_TEMP/pages-artifacts.json")
+          size=$(jq -er '.artifacts[]|select(.name=="github-pages")|.size_in_bytes' "$RUNNER_TEMP/pages-artifacts.json")
+          [[ "$artifact_id" =~ ^[1-9][0-9]*$ ]]
+          gh api "repos/$repo/actions/artifacts/$artifact_id/zip" > "$RUNNER_TEMP/evercraft-pages.zip"
+          test "$(stat -c %s "$RUNNER_TEMP/evercraft-pages.zip")" = "$size"
+          index=$(git show "$SHA:index.html" | sha256sum | cut -d' ' -f1)
+          sw=$(git show "$SHA:sw.js" | sha256sum | cut -d' ' -f1)
+          python3 .github/recovery/verify-pages-artifact.py "$RUNNER_TEMP/evercraft-pages.zip" \
+            --archive-sha "$digest" --index-sha "$index" --sw-sha "$sw" > "$RUNNER_TEMP/byte-receipt.json"
+          jq --arg sha "$SHA" --argjson pages_run "$RUN" --argjson verify_run "$verify_id" --argjson artifact_id "$artifact_id" \
+            '.+{pages_sha:$sha,pages_run:$pages_run,verify_run:$verify_run,source_artifact_id:$artifact_id}' \
+            "$RUNNER_TEMP/byte-receipt.json" > "$RUNNER_TEMP/evercraft-pages-receipt.json"
+          cat "$RUNNER_TEMP/evercraft-pages-receipt.json"
+      - name: Retain exact bytes (draft release, never deploy)
+        if: inputs.retain == true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ inputs.verified_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
+          tag="recovery-pages-$SHA"
+          # No overwrite, tag move, release publication, or Pages source change.
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Archive record already exists; do not replace it. Verify the existing receipt before using.'; exit 1
+          fi
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$SHA" --draft \
+            --title "Recovery artifact $SHA" --notes "Exact public Pages archive; evidence only, not stable-set or production activation." \
+            "$RUNNER_TEMP/evercraft-pages.zip" "$RUNNER_TEMP/evercraft-pages-receipt.json"
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,assets | jq -e '.isDraft==true and ([.assets[].name]|sort)==["evercraft-pages-receipt.json","evercraft-pages.zip"]' >/dev/null
+          mkdir "$RUNNER_TEMP/retained-readback"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/retained-readback" \
+            --pattern 'evercraft-pages.zip' --pattern 'evercraft-pages-receipt.json'
+          cmp "$RUNNER_TEMP/evercraft-pages.zip" "$RUNNER_TEMP/retained-readback/evercraft-pages.zip"
+          cmp "$RUNNER_TEMP/evercraft-pages-receipt.json" "$RUNNER_TEMP/retained-readback/evercraft-pages-receipt.json"
