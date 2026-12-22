@@ -24,7 +24,7 @@ jobs:
           node-version: '22'
       - name: Verify candidate runtime exact bytes
         run: |
-          git diff --exit-code 368092a26aff79e9d86be0ce4879718ed80e2797 HEAD -- . ':!.github/workflows/score-role-evidence.yml'
+          git diff --exit-code 0b7f50c1a419a0f7bf1469a226ad22afa59e3ef9 HEAD -- . ':!.github/workflows/score-role-evidence.yml'
           node scripts/update-shell-integrity.cjs --check
       - name: Run primary and deck navigation regression
         env:

@@ -24643,24 +24643,24 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     if(!btn){memory=painted=null;pill.style.opacity="0";pill.removeAttribute("data-ready");return;}
     pill.style.opacity="";
     const g=geometry(rail,btn);
-    if(fresh){
-      // The dock rebuilds its items on navigation, so start a new pill where the
-      // previous one was last painted and let it glide to the new selection.
-      const from=painted||memory;
+    if(fresh||pill.dataset.ready!=="1"){
+      // Commit the old painted position before enabling the shared transition.
+      // This avoids waiting two animation frames on a rail that can rebuild
+      // again during a slow route render (especially in WebKit).
+      const from=fresh?(painted||memory):null;
       const slide=!!from&&Math.abs(from.railW-g.railW)<1&&!reduce()&&(Math.abs(from.x-g.x)>1||Math.abs(from.w-g.w)>1);
       pill.dataset.still="1";
-      if(slide){pill.dataset.pending="1";trackMotion();}
       apply(pill,slide?from:g);
       pill.dataset.ready="1";
       void pill.offsetWidth;
-      requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!pill.isConnected)return;pill.removeAttribute("data-still");if(slide){pill.removeAttribute("data-pending");apply(pill,g);trackMotion();}}));
-    }else if(pill.dataset.ready!=="1"){
-      pill.dataset.still="1";apply(pill,g);pill.dataset.ready="1";void pill.offsetWidth;
-      requestAnimationFrame(()=>requestAnimationFrame(()=>{if(pill.isConnected)pill.removeAttribute("data-still");}));
-    }else if(pill.dataset.still==="1"&&pill.dataset.pending==="1"){
-      // Holding the previous position until the slide starts.
+      pill.removeAttribute("data-still");
+      if(slide){
+        // Flush the enabled transition separately from the target geometry.
+        void getComputedStyle(pill).transitionDuration;
+        apply(pill,g);
+        trackMotion();
+      }
     }else{
-      if(pill.dataset.still==="1"){void pill.offsetWidth;pill.removeAttribute("data-still");}
       if(memory&&(Math.abs(memory.x-g.x)>1||Math.abs(memory.y-g.y)>1||Math.abs(memory.w-g.w)>1||Math.abs(memory.h-g.h)>1)&&!reduce())trackMotion();
       apply(pill,g);
     }
