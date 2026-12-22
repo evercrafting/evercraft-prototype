@@ -202,6 +202,9 @@ var D='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="curre
       :'<i class="ms">'+o(code)+'</i>';
   }).join("")+'</span>';
 }var $n="ec5";
+// A private account document never writes or falls back to the device library.
+let accountShellDocument=null;
+function requireDeviceLibrary(){if(accountShellDocument)throw deckSaveError("LibraryReadError","Account library uses its own durable storage.");}
 // Heavy, generated suggestion lists can exceed Web Storage on a busy library.
 // Pack them losslessly only when required, retaining the engine summary and all
 // user-authored state in the original, backward-readable library key.
@@ -261,6 +264,7 @@ function readRecommendationArchives(library){
   return library;
 }
 function librarySnapshot(packOption,library=h){
+  requireDeviceLibrary();
   const opts=typeof packOption==="object"&&packOption!==null?packOption:
     {pack:packOption?"utf16":false,compactHistory:false,asciiSafe:false};
   const packMode=opts.pack===true?"utf16":opts.pack||false;
@@ -327,10 +331,12 @@ function deckSaveError(name,message){
   return Object.assign(new Error(message),{name});
 }
 function readLibraryForSave(){
+  requireDeviceLibrary();
   try{return localStorage.getItem($n)}
   catch(error){throw deckSaveError("LibraryReadError","Couldn’t read saved decks.")}
 }
 function writeLibrarySnapshot(snapshot, options={}){
+  requireDeviceLibrary();
   const expected=Object.hasOwn(options,"expected")?options.expected:lastSavedLibrary;
   if(lastSavedLibrary===undefined)throw deckSaveError("LibraryReadError","Couldn’t read saved decks.");
   if(readLibraryForSave()!==expected)throw deckSaveError("LibraryConflictError","Saved decks changed before this write.");
@@ -539,7 +545,7 @@ function warmDeckArt(deck,count){
   Zn([...new Set(urls)]);
   // Full-size print assets load on explicit Viewer intent, not before paint.
 }
-var Ne={nonfoil:"Non-foil",foil:"Foil",etched:"Etched"};function Va(e){var t=ge(e);return t?t.set_name+" \xB7 #"+t.cn+(t.finish!=="nonfoil"?" \xB7 "+Ne[t.finish]:""):(e.setName||e.set)+" \xB7 #"+e.cn+(e.fin&&e.fin[0]&&e.fin[0]!=="nonfoil"?" \xB7 "+Ne[e.fin[0]]:"")}function hn(e){var t=ge(e);return t?t.finish:e.fin&&e.fin[0]||"nonfoil"}function hl(e,t){
+var Ne={nonfoil:"Non-foil",foil:"Foil",etched:"Etched"};function Va(e){var t=ge(e);return t?(t.set_name||t.set||e.setName||e.set||"Printing")+" \xB7 #"+(t.cn??e.cn??"—")+(t.finish&&t.finish!=="nonfoil"&&Ne[t.finish]?" \xB7 "+Ne[t.finish]:""):(e.setName||e.set)+" \xB7 #"+e.cn+(e.fin&&e.fin[0]&&e.fin[0]!=="nonfoil"?" \xB7 "+Ne[e.fin[0]]:"")}function hn(e){var t=ge(e);return t?t.finish:e.fin&&e.fin[0]||"nonfoil"}function hl(e,t){
   const printing=t||ge(e);
   const card=printing||e;
   const finish=printing?printing.finish:hn(e);
@@ -2002,6 +2008,7 @@ function refreshDeckNewCardBadges(){
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshDeckNewCardBadges()});
 window.addEventListener("pageshow",refreshDeckNewCardBadges);
 function Ql(options={}){
+  if(accountShellDocument)return saveMountedAccountDeck();
   const {silent=false,preserveHistory=false,skipRender=false}=options;
   if(!E||!Dt())return false;
   const id=E.id;
@@ -2061,6 +2068,9 @@ function Ql(options={}){
   return true;
 }
 function autoSaveDeck(options={}){
+  // A mounted account editor uses an asynchronous scoped durable receipt;
+  // keep its separately verified save path until account auto-save is integrated.
+  if(accountShellDocument)return false;
   return Ql({silent:true,preserveHistory:true,skipRender:true,...options});
 }
 function flushPendingDeckChanges(){
@@ -2874,6 +2884,7 @@ function oa(){
   requestAnimationFrame(()=>{if(stillOwnsScroll()){ve(position);Tn(!0)}});
   setTimeout(()=>{if(stillOwnsScroll())Tn(!0)},350);
 }function la(){return !!window.EvercraftAccount?.localAccess()||(!window.EvercraftAccount&&window.__EC5_LOCAL_DECK_MODE===true)}function markLocalShell(){if(la()&&!document.querySelector("#app .signin"))document.documentElement.classList.add("evercraft-shell-ready")}window.addEventListener("evercraft:account-changed",function(event){
+  if(accountShellDocument){renderMountedAccountLibrary();return;}
   syncDeckLibraryIdentity(event.detail?.generation??window.EvercraftAccount?.snapshot?.()?.generation??0);
   syncNewDeckIdentity(event.detail?.generation??window.EvercraftAccount?.snapshot?.()?.generation??0);
   ct();Gn();markLocalShell();
@@ -3368,11 +3379,18 @@ function syncSecretLairReminders(){
 }
 window.addEventListener("pageshow",syncSecretLairReminders);
 document.addEventListener("visibilitychange",syncSecretLairReminders);
-function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+"</a>"}function ae(e){var t=e.back?'<a class="ib ec-floating-control" data-ec-context-back href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b'+(["ask","stack","scan","upgrades","settings","profileedit"].includes(M.base)?' role="heading" aria-level="1"':'')+'>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+ai():inboxBell()+nc();const mode=primaryHeaderRoutes.has(M.base)?"primary":deckHeaderRoutes.has(M.base)?"deck":"context";return'<header class="bar'+(e.over?" over":"")+'" data-shell-chrome="'+mode+'">'+'<div class="bar-row">'+t+n+a+"</div>"+"</header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["explore","Explore",""],["tools","Forge",m.forge],["cards","Cards",m.cards]],sc=[["deck","Overview",m.over],["list","Decklist",m.grid],["analysis","Analysis",m.bars],["upgrades","Upgrades",m.chart]],ic="EverCraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener noreferrer">Scryfall</a>. EverCraft isn\u2019t produced by or endorsed by Scryfall.',gr=null;function lc(){if(gr)return gr;var e=document.createElement("div");return e.id="dock",e.innerHTML='<nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),e}var ri="";function Tn(e){if(M.base==="import"&&importUnderlay?.screen?.isConnected)return;var t=lc(),n=M.base,a=!!et[n],r=explorePrimaryRoute(n),c=exploreDockCurrent(n,M.id),s=a?"d|"+b.id+"|"+n+"|"+Rt(E).art:r?"m|"+c:"none";if(s!==ri||e===2){ri=s;var i=document.getElementById("capin");if(a){var l=Ka();i.innerHTML='<a class="home" href="#/decks" aria-label="Back to Decks"><img id="dockthumb" class="dthumb" src="'+o(Is(F[E.cmd[0]]?As(F[E.cmd[0]]):l.art))+'" alt="" width="26" height="36"></a><span class="sep"></span>'+sc.map(function(v){return'<a href="#/'+v[0]+"/"+b.id+'" class="'+(n===v[0]?"on":"")+'"'+(n===v[0]?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join(""),document.getElementById("capnav").className="cap"}else if(r){i.innerHTML=ac.map(function(v){
+function ensureMountedAccountSaveBar(dock){
+  if(!accountShellDocument||dock.querySelector("#ub"))return;
+  // Only the protected account candidate mounts the recoverable save controls.
+  const bar=document.createElement("div");bar.className="ub";bar.setAttribute("id","ub");bar.hidden=true;
+  bar.innerHTML='<div class="ub-in"><div class="unsaved"><b id="ubn"></b><span id="ubc"></span></div><button class="btn ec-action ec-action--secondary" id="ubundo" data-a="undo" type="button">Undo</button><button class="btn ec-action ec-action--primary" data-a="save" type="button" aria-describedby="ubc">Save</button></div>';
+  bar.querySelector("[data-a=save]").setAttribute("id","ubsave");dock.prepend(bar);
+}
+function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+"</a>"}function ae(e){var t=e.back?'<a class="ib ec-floating-control" data-ec-context-back href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b'+(["ask","stack","scan","upgrades","settings","profileedit"].includes(M.base)?' role="heading" aria-level="1"':'')+'>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+ai():inboxBell()+nc();const mode=primaryHeaderRoutes.has(M.base)?"primary":deckHeaderRoutes.has(M.base)?"deck":"context";return'<header class="bar'+(e.over?" over":"")+'" data-shell-chrome="'+mode+'">'+'<div class="bar-row">'+t+n+a+"</div>"+"</header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["explore","Explore",""],["tools","Forge",m.forge],["cards","Cards",m.cards]],sc=[["deck","Overview",m.over],["list","Decklist",m.grid],["analysis","Analysis",m.bars],["upgrades","Upgrades",m.chart]],ic="EverCraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener noreferrer">Scryfall</a>. EverCraft isn\u2019t produced by or endorsed by Scryfall.',gr=null;function lc(){if(gr){ensureMountedAccountSaveBar(gr);return gr;}var e=document.createElement("div");return e.id="dock",e.innerHTML='<nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),ensureMountedAccountSaveBar(e),e}var ri="";function Tn(e){if(accountShellDocument&&(!accountShellDocument.editor||!["editing","saving"].includes(accountShellDocument.editor.phase))){hideMountedAccountDock();return}if(M.base==="import"&&importUnderlay?.screen?.isConnected)return;var t=lc(),n=M.base,a=!!et[n],r=explorePrimaryRoute(n),c=exploreDockCurrent(n,M.id),s=a?"d|"+b.id+"|"+n+"|"+Rt(E).art:r?"m|"+c:"none";if(s!==ri||e===2){ri=s;var i=document.getElementById("capin");if(a){var l=Ka();i.innerHTML='<a class="home" href="#/decks" aria-label="Back to Decks"><img id="dockthumb" class="dthumb" src="'+o(Is(F[E.cmd[0]]?As(F[E.cmd[0]]):l.art))+'" alt="" width="26" height="36"></a><span class="sep"></span>'+sc.map(function(v){return'<a href="#/'+v[0]+"/"+b.id+'" class="'+(n===v[0]?"on":"")+'"'+(n===v[0]?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join(""),document.getElementById("capnav").className="cap"}else if(r){i.innerHTML=ac.map(function(v){
   var current=c===v[0];
   return v[0]==="explore"?'<button type="button" class="explore-toggle'+(current?' on':'')+'" data-a="explore" aria-label="Explore" aria-haspopup="dialog" aria-expanded="'+(explorePanel?.phase==="open")+'"'+(current?' aria-current="page"':'')+'>'+exploreGlyph()+'<span>Explore</span></button>':
     '<a href="#/'+v[0]+'" class="'+(current?"on":"")+'"'+(current?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>";
-}).join(""),document.getElementById("capnav").className="cap tabs"}document.getElementById("capnav").hidden=!(a||r)}document.body.classList.remove("has-ub"),document.body.classList.toggle("has-dock",a||r);syncFloatingNotice();if(document.documentElement.classList.contains("ios-home-screen"))scheduleSearchViewport()}var menuPods=D+'<circle cx="12" cy="6" r="2.3"/><circle cx="5.5" cy="16" r="2.3"/><circle cx="18.5" cy="16" r="2.3"/><path d="m8 12 2-3m6 3-2-3m-5 9h6"/></svg>';
+}).join(""),document.getElementById("capnav").className="cap tabs"}document.getElementById("capnav").hidden=!(a||r)}if(accountShellDocument){var u=a&&E?Dt():0,d=document.getElementById("ub"),show=!!u||M.base==="list"&&b.hist.at(-1)?.t==="remove";if(show){var f=ke();document.getElementById("ubn").textContent=u?u+" unsaved change"+(u>1?"s":""):"No unsaved changes";var y=document.getElementById("ubc");y.textContent=Ut(f),y.className=f===100?"":"neg"}const save=document.getElementById("ubsave");save.disabled=!u;save.classList.toggle("ec-action--consequential",n==="upgrades");d.hidden=!show;document.body.classList.toggle("has-ub",show);}else document.body.classList.remove("has-ub");document.body.classList.toggle("has-dock",a||r);syncFloatingNotice();if(document.documentElement.classList.contains("ios-home-screen"))scheduleSearchViewport()}var menuPods=D+'<circle cx="12" cy="6" r="2.3"/><circle cx="5.5" cy="16" r="2.3"/><circle cx="18.5" cy="16" r="2.3"/><path d="m8 12 2-3m6 3-2-3m-5 9h6"/></svg>';
 // The installed Explore layer is local navigation only. It does not load a
 // catalog or signed-in data until a real destination is selected.
 const exploreRoots=new Set(["home","decks","new","tools","cards"]);
@@ -7640,14 +7658,25 @@ function refreshSettingsPermission(){
 window.addEventListener("pageshow",refreshSettingsPermission);
 document.addEventListener("visibilitychange",refreshSettingsPermission);
 function settingsDeckPreferences(){
-  const prefs=h.prefs;
-  return '<section class="settings-group">'+
-    settingSwitch("Exclude infinite combos","Exclude verified infinite combos from recommendations.",'data-pref="noInfinite"',prefs.noInfinite)+
+  const prefs=h.prefs,account=!!accountShellDocument;
+  // Reuse the same controls and paint. The account route never registers
+  // the device-local data-pref handler; verified values arrive asynchronously.
+  const attr=account?"data-account-pref":"data-pref";
+  const fields=settingSwitch("Exclude infinite combos","Exclude verified infinite combos from recommendations.",attr+'="noInfinite"'+(account?' disabled':''),!account&&prefs.noInfinite)+
     '<fieldset class="settings-budget"><legend>Upgrade budget</legend><p id="settings-budget-detail">Maximum price per recommended card.</p>'+
     '<div class="settings-budget-options">'+[["5","$5"],["20","$20"],["50","$50"],["","Any"]].map(([value,label])=>
-      '<label><input type="radio" name="settings-budget" data-pref="budget" value="'+value+'"'+
-      (String(prefs.budget||"")===value?' checked':'')+' aria-describedby="settings-budget-detail"><span>'+label+'</span></label>').join("")+
-    '</div></fieldset></section>';
+      '<label><input type="radio" name="settings-budget" '+attr+'="budget" value="'+value+'"'+
+      (account?' disabled':String(prefs.budget||"")===value?' checked':'')+' aria-describedby="settings-budget-detail"><span>'+label+'</span></label>').join("")+
+    '</div></fieldset>';
+  if(!account)return '<section class="settings-group">'+fields+'</section>';
+  return '<section class="settings-group" data-account-preference-panel><div data-account-pref-fields hidden>'+fields+'</div>'+
+    '<div data-account-pref-conflict hidden><button class="btn ec-action ec-action--secondary" type="button" data-account-pref-action="review">Review preference changes</button>'+
+    '<div data-account-pref-choices hidden><p class="settings-note"><b>On this device</b></p><p class="settings-note" data-account-pref-detail="local"></p>'+
+    '<p class="settings-note"><b>In your account</b></p><p class="settings-note" data-account-pref-detail="cloud"></p>'+
+    '<div class="acts"><button class="btn ec-action ec-action--secondary" type="button" data-account-pref-action="cancel">Cancel</button>'+
+    '<button class="btn ec-action" type="button" data-account-pref-action="keep-local">Keep device settings</button>'+
+    '<button class="btn ec-action ec-action--primary" type="button" data-account-pref-action="keep-cloud">Keep cloud settings</button></div></div></div>'+
+    '<p class="settings-account-status" role="status" data-account-pref-status>Account preferences unavailable until checked.</p></section>';
 }
 function settingsHome(){
   const row=settingsRow;
@@ -7670,7 +7699,7 @@ function settingsDetail(id){
     const active=window.EvercraftAccount?.snapshot?.().state==="signed-in";
     return settingsGroup("Your account",row("Edit Profile","Manage display name, username and biography","#/profile/edit?from=settings-account",false,"profile")+
       (!active?'<p class="settings-note">Connect an account to see linked sign-ins and account controls. You can still manage saved decks on this device.</p>':""))+
-      settingsAccountPanel("account")+(active?'<button type="button" class="btn ec-action settings-signout" data-a="signout">Sign out</button>':"");
+      (accountShellDocument?settingsGroup("Deck Preferences",row("Deck analysis &amp; recommendations","Infinite combos and per-card upgrade budget","#/settings/deck",false,"deck")):"")+settingsAccountPanel("account")+(active?'<button type="button" class="btn ec-action settings-signout" data-a="signout">Sign out</button>':"");
   }
   if(id==="privacy")return settingsGroup("Your profile",
     row("Edit privacy &amp; sharing","Manage visibility and friend requests, and review available photo-sharing controls","#/profile/edit?from=settings-privacy",false,"privacy")+
@@ -7711,8 +7740,9 @@ function settingsDetail(id){
 }
 function Kc(){
   const id=Object.hasOwn(settingsTitles,M.id)?M.id:null;
-  const back=id?"#/settings":resourceParent("#/settings");
-  return ae({back,backLabel:id?"Settings":"Back",title:id?settingsTitles[id]:"Settings"})+
+  const accountLibrary=!!accountShellDocument?.settings&&["account","deck"].includes(id);
+  const back=accountLibrary?(id==="deck"?"#/settings/account":"#/decks"):id?"#/settings":resourceParent("#/settings");
+  return ae({back,backLabel:accountLibrary?(id==="deck"?"Account settings":"Library"):id?"Settings":"Back",title:id?settingsTitles[id]:"Settings"})+
     '<main class="screen"><div class="sec settings-hub'+(id?" settings-subpage":"")+'">'+
     (id?settingsDetail(id):settingsHome())+'</div></main>';
 }
@@ -21134,7 +21164,7 @@ function restoreReadinessDisclosures(root, snapshot){
   if(!readiness||readiness.dataset.readinessDeck!==snapshot.deck||readiness.dataset.readinessView!==snapshot.view)return;
   for(const details of readiness.querySelectorAll("details[data-readiness-disclosure]"))details.open=snapshot.open.includes(details.dataset.readinessDisclosure);
 }
-function H(e){if(M.base==="import")return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base);Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base](),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(hashEvent=false){warmSavedProfileMedia();var e=ju(),t=!1;syncDecklistViewerEntry(e);if(M.base==="import"&&e.base!=="import")cancelImportWork();if(M.base==="profileedit"&&e.base!=="profileedit")window.removeEventListener("beforeunload",guardProfileEditorUnload);const previousVisit=routeVisit;
+function H(e){if(accountShellDocument){renderMountedAccountLibrary(e);return;}renderClassicScreen(e)}function renderClassicScreen(e){if(M.base==="import")return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base);Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base](),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(hashEvent=false){if(accountShellDocument){renderMountedAccountLibrary();return;}warmSavedProfileMedia();var e=ju(),t=!1;syncDecklistViewerEntry(e);if(M.base==="import"&&e.base!=="import")cancelImportWork();if(M.base==="profileedit"&&e.base!=="profileedit")window.removeEventListener("beforeunload",guardProfileEditorUnload);const previousVisit=routeVisit;
 const visit=beginRouteVisit(e,hashEvent);
 if(e.base==="import"){mountImportRoute(e,previousVisit);return}
 if(importUnderlay){
@@ -21924,7 +21954,667 @@ if(v==="pfmediaremove"){
   return;
 }
 if(v==="pfsave"){void saveEditedProfile(t);return}
-if(v==="acc"){var Vu=t.parentNode,$u=Vu.classList.toggle("open");t.setAttribute("aria-expanded",$u);return}if(v==="scoreinfo"){Yl();return}}}),document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(document.querySelector(".drawer")&&!document.querySelector("#staging-friends[open]"))return closeDrawerFromInput();if(document.querySelector(".sheet"))return dismissSheet();if(document.querySelector(".adder"))return dismissAdder();document.querySelector(".viewer")&&document.querySelector(".v-top [data-a=close]").click();return}W||!document.querySelector(".viewer")||document.querySelector(".sheet")||(e.key==="ArrowRight"&&Nn(1),e.key==="ArrowLeft"&&Nn(-1))}),window.addEventListener("resize",function(){document.querySelector(".viewer")&&ba(!1)}),tt&&(window.__ec={ring:Jn,loadEngine:lr,runEngineOn:cr,ENGINE_COMMIT:zt,ENG:V,parseOracleTokens:ir,tkList:on,tkSig:kt,tkEnsure:Ra,loadImg:bn,imgCached:Ps,scryCdn:We,prefetchImgs:Zn,persistSafe:P,canView:di,activeShares:dt,createShare:ui,makePrivate:fi,revokeShares:Er,isPrivate:An,visEnsure:qe,shareUrl:Cr,viewerOf:li,LB:function(){return W},OCR:function(){return Oo},scanNames:os,scanMatch:To,PT:function(){return S},SCN:function(){return j},src:Te,getCard:$,openDeck:vt,PS:B,AD:He,V:L,st:b,SV:h,anState:Ht,lastRun:ue,PK:function(){return O},CD:function(){return q},UP:Y,FEED:function(){return G},fitsFor:De,upFor:pt,deckArt:Rt,total:ke,changes:Dt,validateDeck:ta,by:function(){return F},DK:function(){return E},FAULT:at,cur:M,analyze:$e}),location.hash||history.replaceState(null,"",location.pathname+location.search+"#/home");function lf(){Object.keys(h.decks).forEach(function(e){var t=h.decks[e];if(!(t.kind!=="sample"||t.runs&&t.runs.length)){var n=de(t.cards,t);if(n.ok){var a=$e(t.cards,t);!a||a.valid===!1||(t.runs=t.runs||[],t.runs.push({at:X(),key:it(t),from:"sample",score:a.score,bracket:a.bracket,plan:a.plan,count:n.count,list:Object.assign({},t.cards),incomplete:a.incomplete,swing:null}))}}}),P()}Gn(),markLocalShell(),refreshInboxBell();
+if(v==="acc"){var Vu=t.parentNode,$u=Vu.classList.toggle("open");t.setAttribute("aria-expanded",$u);return}if(v==="scoreinfo"){Yl();return}}}),document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(document.querySelector(".drawer")&&!document.querySelector("#staging-friends[open]"))return closeDrawerFromInput();if(document.querySelector(".sheet"))return dismissSheet();if(document.querySelector(".adder"))return dismissAdder();document.querySelector(".viewer")&&document.querySelector(".v-top [data-a=close]").click();return}W||!document.querySelector(".viewer")||document.querySelector(".sheet")||(e.key==="ArrowRight"&&Nn(1),e.key==="ArrowLeft"&&Nn(-1))}),window.addEventListener("resize",function(){document.querySelector(".viewer")&&ba(!1)}),tt&&(window.__ec={ring:Jn,loadEngine:lr,runEngineOn:cr,ENGINE_COMMIT:zt,ENG:V,parseOracleTokens:ir,tkList:on,tkSig:kt,tkEnsure:Ra,loadImg:bn,imgCached:Ps,scryCdn:We,prefetchImgs:Zn,persistSafe:P,canView:di,activeShares:dt,createShare:ui,makePrivate:fi,revokeShares:Er,isPrivate:An,visEnsure:qe,shareUrl:Cr,viewerOf:li,LB:function(){return W},OCR:function(){return Oo},scanNames:os,scanMatch:To,PT:function(){return S},SCN:function(){return j},src:Te,getCard:$,openDeck:vt,PS:B,AD:He,V:L,st:b,SV:h,anState:Ht,lastRun:ue,PK:function(){return O},CD:function(){return q},UP:Y,FEED:function(){return G},fitsFor:De,upFor:pt,deckArt:Rt,total:ke,changes:Dt,validateDeck:ta,by:function(){return F},DK:function(){return E},FAULT:at,cur:M,analyze:$e}),location.hash||history.replaceState(null,"",location.pathname+location.search+"#/home");function lf(){Object.keys(h.decks).forEach(function(e){var t=h.decks[e];if(!(t.kind!=="sample"||t.runs&&t.runs.length)){var n=de(t.cards,t);if(n.ok){var a=$e(t.cards,t);!a||a.valid===!1||(t.runs=t.runs||[],t.runs.push({at:X(),key:it(t),from:"sample",score:a.score,bracket:a.bracket,plan:a.plan,count:n.count,list:Object.assign({},t.cards),incomplete:a.incomplete,swing:null}))}}}),P()}
+// Account sync integrations are private to the already-verified account
+// lifecycle. The classic-shell candidate mounts Library and scoped Decklist editing;
+// unsupported deck routes remain inaccessible in the isolated candidate.
+// Do not enable the ordinary bootstrap until its durable writers and
+// account settings have integrated acceptance.
+function emptyMountedAccountLibrary(){
+  return {decks:{},pins:[],cardDB:{},prefs:{target:4,noInfinite:true,budget:null},profile:{},feed:{alerts:{},tests:{}},shares:{},social:{}};
+}
+function hideMountedAccountDock(){
+  if(gr){
+    const bar=gr.querySelector("#ub");
+    if(bar){bar.hidden=true;bar.querySelector("#ubn").textContent="";bar.querySelector("#ubc").textContent="";}
+    gr.querySelector("#capnav").hidden=true;
+    gr.querySelector("#capin").replaceChildren();
+  }
+  ri="";document.body.classList.remove("has-ub","has-dock");
+}
+function resetMountedAccountEditor(){
+  E=null;Kn="";Ha="";rt=[];F={};Ua={};
+  b={id:null,qty:{},base:{},basePr:{},baseCmd:[],cmd:[],hist:[],pr:{},preview:null,closed:{},scroll:{},q:""};
+  decklistQuickAddState=null;decklistSearchAnchor=null;
+  M.base="decks";M.id=null;M.q={};hideMountedAccountDock();
+}
+function clearMountedAccountState(){
+  h=emptyMountedAccountLibrary();
+  Y.budget=null;jn={};
+  resetMountedAccountEditor();
+  quickAnalysisCache.clear();
+  wt.q="";wt.limit=deckLibraryBatchSize;
+  // Clear old account or device data from all mounted chrome and overlays.
+  floatingNotices.clear();closeFloatingNotice({restore:false});
+  for(const node of document.querySelectorAll(".sheet,.sheet-bg,.viewer,.drawer,.dr-bg,dialog,.lb")){
+    if(node.tagName==="DIALOG"&&node.open)node.close();
+    releaseCoreModal(node,false);node.remove();
+  }
+  document.documentElement.style.overflow="";
+  document.body.classList.remove("viewing","tint");
+  document.body.style.cssText="";
+  Bt.replaceChildren();
+}
+function mountedAccountRoute(){
+  const match=/^#\/(?:deck|list)\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/.exec(location.hash);
+  return match?.[1]||null;
+}
+function mountedAccountPath(hash){
+  if(location.hash!==hash)history.replaceState(history.state,"",location.pathname+location.search+hash);
+}
+function mountedAccountMessage(message){
+  const mounted=accountShellDocument;
+  if(!mounted?.guard())return;
+  mounted.message=message;
+  const status=Bt.querySelector("[data-account-library-message]");
+  if(status)status.textContent=message;
+}
+function mountedAccountStatus(main,message){
+  let status=main.querySelector("[data-account-library-message]");
+  if(!status){
+    status=document.createElement("p");status.dataset.accountLibraryMessage="";
+    status.className="mut";status.setAttribute("role","status");
+    (main.querySelector(".decklist-summary")||main).prepend(status);
+  }
+  status.textContent=message;
+}
+function accountEditorActive(mounted,editor){
+  return accountShellDocument===mounted&&mounted.guard()&&mounted.editor===editor;
+}
+function accountOperationActive(mounted,op){
+  return accountShellDocument===mounted&&mounted.guard()&&mounted.operation===op;
+}
+function accountOperationStatus(op,message){
+  const node=op.sheet?.querySelector("[data-account-operation-status]");
+  if(node)node.textContent=message;
+}
+function closeAccountOperation(mounted,op){
+  if(!accountOperationActive(mounted,op))return;
+  K();op.sheet=null;
+  if(op.committing)return; // close never cancels a durable transaction
+  if(op.conflict)mounted.actions.cancelConflict(op.conflict.handle);
+  mounted.operation=null;void mounted.actions.refresh();
+}
+function accountOperationSheet(mounted,op,title,body){
+  if(!accountOperationActive(mounted,op))return;
+  op.sheet=le('<div class="pk-head"><h3>'+o(title)+'</h3><button type="button" class="ec-floating-control ib" data-account-op="close" aria-label="Close">'+m.x+'</button></div>'+body+
+    '<p class="mut" role="status" data-account-operation-status></p>',"deck-options-sheet account-library-operation",
+    {returnFocus:op.opener,motion:"notifications-compact",onDismiss:()=>closeAccountOperation(mounted,op)});
+  restrictMountedAccountControls();
+}
+const accountOperationButtons=(label,danger=false)=>'<div class="acts"><button type="button" class="btn ec-action ec-action--secondary" data-account-op="close">Cancel</button><button type="button" class="btn '+(danger?'danger':'ec-action ec-action--primary')+'" data-account-op="commit">'+label+'</button></div>';
+function accountNameSheet(mounted,op,create){
+  op.kind=create?"create":"rename";
+  accountOperationSheet(mounted,op,create?"New account deck":"Rename deck",
+    '<label class="fld"><span>Deck name</span><input type="text" maxlength="'+(create?80:300)+'" data-account-deck-name value="'+o(create?"":op.edit.deck.name)+'" autocomplete="off"></label>'+
+    accountOperationButtons(create?"Create deck":"Save"));
+}
+function accountDeckOptions(mounted,op,id){
+  const deck=h.decks[id];if(!deck)return;
+  op.kind="options";op.id=id;op.edit=null;
+  const pinned=h.pins.includes(id);
+  accountOperationSheet(mounted,op,deck.name,
+    '<div class="dmore"><button type="button" class="printbtn" data-account-op="rename">'+m.pencil+'<span><b>Rename deck</b></span></button>'+
+    '<button type="button" class="printbtn" data-account-op="pin">'+m.pin+'<span><b>'+(pinned?'Unpin':'Pin to top')+'</b></span></button>'+
+    '<button type="button" class="printbtn" data-account-op="history"><span><b>Recovery history</b></span>'+m.next+'</button>'+
+    '<div class="menu-div" role="separator"></div><button type="button" class="printbtn danger" data-account-op="delete">'+m.trash+'<span><b>Delete deck</b></span></button></div>');
+}
+function accountHistoryDate(value){
+  return value?new Date(value).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"}):"";
+}
+function accountDeletedOptions(mounted,op){
+  op.kind="deleted";
+  const rows=mounted.states.filter(row=>row.state==="deleted");
+  op.deleted=rows.map(row=>row.deckId);
+  accountOperationSheet(mounted,op,"Deleted decks",rows.length?
+    '<div class="dmore">'+rows.map((row,index)=>'<button type="button" class="printbtn" data-account-op="deleted-history" data-index="'+index+'"><span><b>'+o(row.recovery?.name||"Deleted deck")+'</b><small>'+o(accountHistoryDate(row.recovery?.deletedAt)||"View recovery history")+'</small></span>'+m.next+'</button>').join("")+'</div>':
+    '<p class="mut">No confirmed deleted decks to recover.</p>');
+}
+function renderAccountHistory(mounted,op){
+  accountOperationSheet(mounted,op,"Recovery history",
+    '<p class="mut">Restore an earlier version as a new private deck. Your existing deck stays unchanged.</p>'+
+    '<div class="dmore">'+op.versions.map((version,index)=>'<button type="button" class="printbtn" data-account-op="version" data-index="'+index+'"><span><b>'+o(version.name||"Untitled deck")+'</b><small>'+o(accountHistoryDate(version.captured_at))+'</small></span>'+m.next+'</button>').join("")+'</div>'+
+    (op.versions.length?"":'<p class="mut">No saved versions found.</p>')+
+    (op.next?'<button type="button" class="btn" data-account-op="more-history">Load older versions</button>':''));
+}
+async function loadAccountHistory(mounted,op,id,more=false){
+  if(!accountOperationActive(mounted,op)||op.loading||op.committing)return;
+  if(!more){op.id=id;op.versions=[];op.next=null;op.kind="history";}
+  op.loading=true;
+  if(!more)accountOperationSheet(mounted,op,"Recovery history",'<p class="mut">Checking saved cloud versions…</p>');
+  else accountOperationStatus(op,"Checking older versions…");
+  restrictMountedAccountControls();
+  try{
+    const page=await mounted.actions.listHistory(id,op.next);
+    if(!accountOperationActive(mounted,op))return;
+    op.versions.push(...page.versions);op.next=page.next;op.loading=false;
+    renderAccountHistory(mounted,op);
+  }catch{
+    if(!accountOperationActive(mounted,op))return;
+    op.loading=false;
+    if(!more)accountOperationSheet(mounted,op,"Recovery history",'<button type="button" class="btn" data-account-op="history">Try again</button>');
+    accountOperationStatus(op,"Cloud recovery history is unavailable. Reconnect and try again.");
+    restrictMountedAccountControls();
+  }
+}
+async function prepareAccountOperation(mounted,op,kind){
+  if(!accountOperationActive(mounted,op)||op.loading||op.committing)return;
+  op.loading=true;accountOperationStatus(op,"Checking latest deck…");restrictMountedAccountControls();
+  try{
+    op.edit=kind==="create"?await mounted.actions.beginCreate():await mounted.actions.beginEdit(op.id);
+    if(!accountOperationActive(mounted,op))return;
+    op.loading=false;
+    if(kind==="create"||kind==="rename"){accountNameSheet(mounted,op,kind==="create");return;}
+    op.kind=kind;
+    if(kind==="delete"){
+      accountOperationSheet(mounted,op,"Delete deck?",'<p class="mut">Delete <b>'+o(op.edit.deck.name)+'</b> from your account library. Cloud deletion and link revocation are pending until synced; confirmed saved versions may be recovered as private copies.</p>'+accountOperationButtons("Delete deck",true));
+    }else if(kind==="pin"){
+      accountOperationSheet(mounted,op,op.edit.pinned?"Unpin deck?":"Pin deck?",'<p class="mut">'+(op.edit.pinned?'Return this deck to its sorted place.':'Keep this deck at the top of your account library.')+'</p>'+accountOperationButtons(op.edit.pinned?"Unpin":"Pin"));
+    }
+  }catch{
+    if(!accountOperationActive(mounted,op))return;
+    op.loading=false;accountOperationStatus(op,"Deck unavailable or changed. Close and reopen to try again.");restrictMountedAccountControls();
+  }
+}
+async function prepareAccountConflict(mounted,op){
+  op.loading=true;
+  accountOperationSheet(mounted,op,"Review conflicting changes",'<p class="mut">Checking the current cloud copy…</p>');
+  try{
+    const plan=await mounted.actions.prepareConflict(op.id);
+    if(!accountOperationActive(mounted,op)){mounted.actions.cancelConflict(plan.handle);return;}
+    op.conflict=plan;op.loading=false;
+    const cloud=plan.cloud.kind==="deleted"?"Deleted in the cloud. The original will stay deleted.":
+      "Cloud copy: "+plan.cloud.name+" · "+plan.cloud.cardCount+" cards";
+    const local=plan.local.map((item,i)=>'<p class="mut">'+(plan.local.length>1?(i===0?"Earlier local edit: ":"Latest local edit: "):"Local change: ")+
+      o(item.kind==="restore"?"Recovery request":item.name+" · "+item.cardCount+" cards")+'</p>').join("");
+    accountOperationSheet(mounted,op,"Review conflicting changes",'<p>'+o(cloud)+'</p>'+local+
+      (plan.cancelsDeletion?'<p class="mut">Your pending deletion will be canceled.</p>':"")+
+      '<p class="mut">'+(plan.local.length?"Keep each local change as a new private deck or recovery request. The cloud copy is not overwritten.":"Keep the verified cloud state. No deck will be overwritten.")+'</p>'+
+      accountOperationButtons(plan.local.length?"Keep private copies":"Keep cloud state"));
+  }catch{
+    if(!accountOperationActive(mounted,op))return;
+    op.loading=false;accountOperationStatus(op,"Couldn’t verify the cloud copy. Your local changes are unchanged. Close and try again.");
+    restrictMountedAccountControls();
+  }
+}
+async function commitAccountOperation(mounted,op){
+  if(!accountOperationActive(mounted,op)||op.loading||op.committing)return;
+  const kind=op.kind;
+  if(!["create","rename","pin","delete","recover","conflict"].includes(kind))return;
+  const input=op.sheet?.querySelector("[data-account-deck-name]");
+  const name=input?.value.trim();
+  if((kind==="create"||kind==="rename")&&(!name||name.length>300)){
+    accountOperationStatus(op,"Enter a deck name.");input?.focus();return;
+  }
+  op.committing=true;accountOperationStatus(op,"Saving to this device…");restrictMountedAccountControls();
+  let receipt;
+  try{
+    if(kind==="create"){
+      const deck={...op.edit.deck,name,created:X(),edited:X()};
+      receipt=await mounted.actions.save(op.edit.handle,deck,{pinned:false});
+    }else if(kind==="rename")receipt=await mounted.actions.rename(op.edit.handle,name);
+    else if(kind==="pin")receipt=await mounted.actions.pin(op.edit.handle,!op.edit.pinned);
+    else if(kind==="delete")receipt=await mounted.actions.remove(op.edit.handle);
+    else if(kind==="conflict")receipt=await mounted.actions.confirmConflict(op.conflict.handle);
+    else receipt=await mounted.actions.recover(op.version.handle);
+  }catch(error){
+    if(!accountOperationActive(mounted,op))return;
+    op.committing=false;
+    const message=/revision changed|local deck changed|conflict|reopen/i.test(String(error?.message))?
+      "Deck changed elsewhere. Close and reopen to review the latest copy.":"Couldn’t save to this device. Try again.";
+    if(op.sheet?.isConnected){accountOperationStatus(op,message);restrictMountedAccountControls();}
+    else{mounted.operation=null;mountedAccountMessage(message);void mounted.actions.refresh();}
+    return;
+  }
+  if(!accountOperationActive(mounted,op))return;
+  mounted.operation=null;K();
+  mounted.message=receipt.state==="conflict"?"Saved on this device · cloud conflict needs review":
+    kind==="delete"?"Deletion saved on this device · cloud sync pending":
+    kind==="recover"?"Recovery requested · cloud copy pending":
+    kind==="conflict"?(receipt.copies.length?"Private changes kept on this device · cloud sync pending":"Cloud state kept · pending deletion canceled"):
+    "Saved on this device · cloud sync pending";
+  mountedAccountMessage(mounted.message);
+  await mounted.actions.refresh();
+  if(mounted.guard()&&!mounted.operation&&!mounted.editor){
+    if(kind!=="recover"&&kind!=="conflict")confirmSuccess(kind==="delete"?"Deletion saved on this device":"Saved on this device");
+    // Pending recovery has no completed deck yet; no success notice.
+  }
+}
+function startAccountOperation(mounted,button,kind){
+  if(mounted.operation||mounted.editor||!mounted.guard())return;
+  const op={opener:button,sheet:null,kind,loading:false,committing:false,id:null};
+  mounted.operation=op;
+  if(kind==="create"){
+    accountOperationSheet(mounted,op,"New account deck",'<p class="mut">Preparing new deck…</p>');
+    void prepareAccountOperation(mounted,op,"create");
+  }else if(kind==="options")accountDeckOptions(mounted,op,button.dataset.dmore);
+  else if(kind==="conflict"){op.id=button.dataset.accountConflict;void prepareAccountConflict(mounted,op);}
+  else accountDeletedOptions(mounted,op);
+}
+function handleAccountOperation(mounted,button){
+  const op=mounted.operation,action=button.dataset.accountOp;
+  if(!op||!accountOperationActive(mounted,op)||!op.sheet?.contains(button))return;
+  if(action==="close"){closeAccountOperation(mounted,op);return;}
+  if(op.loading||op.committing)return;
+  if(["rename","pin","delete"].includes(action)){void prepareAccountOperation(mounted,op,action);return;}
+  if(action==="history"){void loadAccountHistory(mounted,op,op.id);return;}
+  if(action==="more-history"){if(op.next)void loadAccountHistory(mounted,op,op.id,true);return;}
+  if(action==="deleted-history"){
+    const id=op.deleted?.[Number(button.dataset.index)];
+    if(id)void loadAccountHistory(mounted,op,id);return;
+  }
+  if(action==="version"){
+    const version=op.versions?.[Number(button.dataset.index)];if(!version)return;
+    op.version=version;op.kind="recover";
+    accountOperationSheet(mounted,op,"Recover private copy?",'<p class="mut">Create a new private deck from <b>'+o(version.name)+'</b> saved '+o(accountHistoryDate(version.captured_at))+'. This does not replace or republish any deck.</p>'+accountOperationButtons("Recover copy"));
+    return;
+  }
+  if(action==="commit")void commitAccountOperation(mounted,op);
+}
+function accountEditorControls(node){
+  const mounted=accountShellDocument,editor=mounted?.editor;
+  if(!mounted||mounted.state!=="ready"||!mounted.guard())return false;
+  if(mounted.operation){
+    const op=mounted.operation;
+    if(!op.sheet?.contains(node))return false;
+    if(node.matches?.("[data-account-op='close']"))return true;
+    return !op.loading&&!op.committing&&!!node.matches?.("[data-account-op],[data-account-deck-name]");
+  }
+  if(mounted.settings==="deck")return !!node.closest?.("[data-account-preference-panel]")||node.matches?.("a[href='#/settings/account']")===true;
+  if(mounted.settings==="account")return !!node.closest?.("[data-account-deck-copy]")||!!node.closest?.("[data-account-profile-summary]")&&node.matches?.("[data-account-profile-input],[data-account-profile-action],label")===true||node.matches?.("a[href='#/decks'],a[href='#/settings/deck'],[data-a='signout']")===true;
+  if(!editor){
+    if(node.matches?.("[data-a='newdeck'],[data-account-deleted],a[href='#/settings/account']"))return true;
+    if(node.matches?.("[data-dmore]"))return mounted.states.some(row=>row.deckId===node.dataset.dmore&&row.editable);
+    if(node.matches?.("[data-account-conflict]"))return mounted.states.some(row=>row.deckId===node.dataset.accountConflict&&row.state==="conflict");
+    const link=node.closest?.("a.dt-hit");
+    const id=link?.getAttribute("href")?.match(/^#\/deck\/(.+)$/)?.[1];
+    return !!id&&mounted.states.some(row=>row.deckId===id&&row.editable);
+  }
+  if(editor.phase!=="editing")return false;
+  if(mounted.ownershipControls?.allows(node))return true;
+  if(node.closest?.("#ubsave,#ubundo"))return true;
+  if(node.matches?.("a[href='#/decks'],a[href='#/list/"+editor.id+"']")||
+    node.matches?.("a[href='#/deck/"+editor.id+"']"))return true;
+  if(node.closest?.("#listmain")){
+    if(node.matches?.("#q,#deck-quick-query,.decklist-clear-find,#decklist-return,[data-sec],[data-jump],[data-quick-add]"))return true;
+    if(node.matches?.("[data-a='card-quick-open'][data-quick-from='decklist']")&&F[node.dataset.s]&&b.qty[node.dataset.s]>0)return true;
+  }
+  if(node.closest?.(".deck-card-actions")){
+    if(node.matches?.("[data-a='closesheet']"))return true;
+    if(node.matches?.("[data-a='card-quick-run']")){
+      const key=node.dataset.quickKey;
+      return ["remove","printing","commander","replace-commander"].includes(key)||/^(?:replacement|confirm)-\d+$/.test(key||"");
+    }
+  }
+  if(node.closest?.(".exact-printing-picker"))return node.matches?.("[data-a='closesheet'],[data-a='useprint'],[data-pid],[data-pf],[data-fin]")===true;
+  return false;
+}
+function restrictMountedAccountControls(){
+  // Use the real existing controls, but disable unsupported actions until
+  // they have an account-specific transaction. Do not re-enable a control
+  // disabled by the original legality, picker or undo state.
+  accountShellDocument?.ownershipControls?.validate();
+  for(const el of document.querySelectorAll("#app button,#app input,#app select,#app textarea,#app a,#app summary,#app [role=button],#dock button,#dock a,.sheet button,.sheet input,.sheet a,.viewer button")){
+    const allowed=accountEditorControls(el);
+    if("disabled" in el){
+      if(!allowed&&!el.disabled){el.dataset.accountSyncDisabled="";el.disabled=true;}
+      if(allowed&&el.hasAttribute("data-account-sync-disabled")){
+        delete el.dataset.accountSyncDisabled;
+        if(el.id==="ubsave")el.disabled=!Dt();
+        else if(el.id==="pkuse")el.disabled=!O?.sel;
+        else el.disabled=false;
+      }
+    }else if(!allowed){
+      el.setAttribute("aria-disabled","true");el.tabIndex=-1;
+    }else if(el.hasAttribute("aria-disabled")){
+      el.removeAttribute("aria-disabled");el.removeAttribute("tabindex");
+    }
+  }
+}
+function renderMountedAccountEditor(mounted,editor,keep){
+  if(!accountEditorActive(mounted,editor))return;
+  if(editor.phase==="editing"||editor.phase==="saving"){
+    M.base="list";M.id=editor.id;M.q={};
+    renderClassicScreen(keep);
+    const main=Bt.querySelector("#listmain");
+    mountedAccountStatus(main,mounted.message||"Account deck");
+  }else{
+    hideMountedAccountDock();
+    Bt.innerHTML='<main class="screen"><h1>Decklist</h1><p role="status" data-account-library-message class="mut"></p></main>';
+    Bt.querySelector("[data-account-library-message]").textContent=mounted.message||"Opening account deck…";
+  }
+  restrictMountedAccountControls();
+}
+function openMountedAccountEditor(mounted,id){
+  const editor={id,phase:"opening",base:null,handle:null};
+  mounted.editor=editor;
+  mountedAccountPath("#/list/"+id);
+  mounted.message=mounted.savedMessage||"Opening account deck…";
+  renderMountedAccountEditor(mounted,editor,false);
+  // A publish commits its displayed entry immediately after view.publish
+  // returns. Start the edit after that commit, never using a stale tile.
+  queueMicrotask(async()=>{
+    try{
+      if(!accountEditorActive(mounted,editor))return;
+      const edit=await mounted.actions.beginEdit(id);
+      if(!accountEditorActive(mounted,editor)||mountedAccountRoute()!==id)return;
+      editor.base=structuredClone(edit.deck);editor.handle=edit.handle;editor.pinned=edit.pinned;
+      // Renderer defaults are NOT the canonical write base.
+      h.decks[id]={runs:[],tests:[],notes:[],newAt:{},protect:[],status:"draft",...structuredClone(edit.deck)};
+      resetMountedAccountEditor();
+      if(!vt(id,true))throw Error("Account deck could not open");
+      editor.phase="editing";
+      mounted.message=mounted.savedMessage||"Account deck · changes save to this device first";
+      mounted.savedMessage="";
+      renderMountedAccountEditor(mounted,editor,false);
+    }catch{
+      if(!accountEditorActive(mounted,editor))return;
+      mounted.editor=null;resetMountedAccountEditor();
+      mountedAccountPath("#/decks");
+      mounted.message="Couldn’t open the latest account deck. Reopen it to try again.";
+      renderMountedAccountLibrary();
+      void mounted.actions.refresh();
+    }
+  });
+}
+async function saveMountedAccountDeck(){
+  const mounted=accountShellDocument,editor=mounted?.editor;
+  if(!editor||editor.phase!=="editing"||!accountEditorActive(mounted,editor)||E?.id!==editor.id||!Dt())return false;
+  let deck;
+  try{
+    const edits=rebaseDeckListDraft(b,editor.base),edited=X();
+    deck={...structuredClone(editor.base),...edits,edited,
+      newAt:deckNewCardTimes(editor.base.cards,edits.cards,editor.base.newAt,edited)};
+    if(!deckSaveEqual(editor.base.cmd,deck.cmd)&&Vl(deck.cards,deck,h.cardDB).some(({c})=>!discoveryIdentityKnown(c)))
+      throw Error("Commander color identity could not be verified");
+    // Validate locally with the same draft rules. The canonical adapter
+    // validates exact printing, all original boards and account CAS itself.
+    deck.status=de(deck.cards,deck,h.cardDB).ok?"complete":"draft";
+  }catch{
+    mountedAccountMessage("Couldn’t prepare this save. Your draft is still here.");return false;
+  }
+  editor.phase="saving";mountedAccountMessage("Saving to this device…");restrictMountedAccountControls();
+  try{
+    const receipt=await mounted.actions.save(editor.handle,deck,{pinned:editor.pinned});
+    if(!accountEditorActive(mounted,editor))return false;
+    // The handle is single-use. Never reuse it or rebase an unsaved editor
+    // onto another device revision. Reopen only the freshly read projection.
+    editor.phase="reloading";
+    mounted.savedMessage=receipt.state==="conflict"?"Saved on this device · cloud conflict needs review":
+      receipt.state==="synced-awaiting-read"?"Saved on this device · verifying cloud copy":
+      "Saved on this device · cloud sync pending";
+    mounted.message=mounted.savedMessage;
+    resetMountedAccountEditor();
+    renderMountedAccountEditor(mounted,editor,false);
+    const refreshed=await mounted.actions.refresh();
+    if(!mounted.guard())return false;
+    if(!refreshed&&mounted.editor===editor){
+      mounted.editor=null;mountedAccountPath("#/decks");
+      mounted.message=mounted.savedMessage+" · reopen to continue";
+      renderMountedAccountLibrary();
+    }
+    // Confirm only the durable LOCAL transaction, not future cloud delivery.
+    confirmSuccess("Saved on this device");
+    return true;
+  }catch(error){
+    if(!accountEditorActive(mounted,editor))return false;
+    editor.phase="editing";
+    const conflict=/revision changed|local deck changed|conflict|reopen/i.test(String(error?.message));
+    mountedAccountMessage(conflict?"Deck changed elsewhere. Your draft is still here. Undo changes and reopen to review the latest copy.":
+      "Couldn’t save to this device. Your draft is still here. Try Save again.");
+    restrictMountedAccountControls();Tn();return false;
+  }
+}
+function renderMountedAccountLibrary(keep=false){
+  const mounted=accountShellDocument;
+  if(!mounted)return;
+  if(mounted.state!=="retired"&&!mounted.guard())return;
+  const id=mountedAccountRoute(),editor=mounted.editor;
+  if(mounted.state==="ready"&&mounted.operation){
+    mountedAccountPath("#/decks");restrictMountedAccountControls();return;
+  }
+  if(mounted.state==="ready"&&editor){
+    if(id===editor.id||editor.phase==="saving"||editor.phase==="reloading"||editor.phase==="editing"&&Dt()){
+      if(id!==editor.id){
+        mountedAccountPath("#/list/"+editor.id);
+        mounted.message=editor.phase==="editing"?"Save or undo your changes before leaving this deck.":"Wait for the device save to finish.";
+      }
+      renderMountedAccountEditor(mounted,editor,keep);return;
+    }
+    // Clean route exit: discard the scoped handle, never a committed copy.
+    mounted.editor=null;resetMountedAccountEditor();
+    void mounted.actions.refresh();
+  }
+  const settingsRoute=location.hash==="#/settings/account"?"account":location.hash==="#/settings/deck"?"deck":null;
+  if(mounted.state==="ready"&&settingsRoute){
+    // Preserve the review/confirmation DOM across asynchronous cloud refresh.
+    if(mounted.settings!==settingsRoute||!Bt.querySelector(settingsRoute==="account"?'#installed-account-settings[data-settings-mode="account"]':'[data-account-preference-panel]')){
+      mounted.settings=settingsRoute;M.base="settings";M.id=settingsRoute;M.q={};hideMountedAccountDock();
+      renderClassicScreen(false);
+    }
+    restrictMountedAccountControls();return;
+  }
+  mounted.settings=false;
+  if(mounted.state==="ready"&&id&&mounted.states.some(row=>row.deckId===id&&row.editable)&&Object.hasOwn(h.decks,id)){
+    openMountedAccountEditor(mounted,id);return;
+  }
+  // Unsupported routes cannot fall through to guest state or mutation.
+  if(mounted.state==="ready")mountedAccountPath("#/decks");
+  M.base="decks";M.id=null;M.q={};hideMountedAccountDock();
+  document.body.classList.remove("tint");document.body.style.cssText="";
+  if(mounted.state==="ready"){
+    Bt.innerHTML=bc();
+    const main=Bt.querySelector("main");
+    mountedAccountStatus(main,mounted.message||"Account library");
+    const settingsLink=document.createElement("a");settingsLink.href="#/settings/account";
+    settingsLink.className="btn ec-action ec-action--secondary";settingsLink.textContent="Account settings";
+    main.querySelector(".deck-masthead")?.append(settingsLink);
+    if(mounted.states.some(row=>row.state==="deleted")){
+      const button=document.createElement("button");button.type="button";button.className="btn ec-action ec-action--secondary";
+      button.dataset.accountDeleted="";button.textContent="Deleted decks";
+      main.querySelector(".deck-masthead")?.append(button);
+    }
+    for(const item of mounted.states){
+      if(["cached","deleted"].includes(item.state))continue;
+      const row=document.createElement("p");row.className="ec-empty-state ec-empty-state--message";
+      row.textContent=(item.summary?.name||"Deck")+" — "+(item.state==="recovering"?"Recovery requested · cloud copy pending":item.state==="conflict"?"Changes need review":
+        item.state==="catalog-unavailable"?"Exact card data unavailable":
+        item.state==="delete-pending"?"Deletion saved on this device · cloud sync pending":
+        item.state==="queued"?"Saved on this device · cloud sync pending":"Sync not yet verified");
+      if(item.state==="conflict"){
+        const button=document.createElement("button");button.type="button";button.className="btn ec-action ec-action--secondary";
+        button.dataset.accountConflict=item.deckId;button.textContent="Review changes";
+        button.setAttribute("aria-label","Review changes for "+(item.summary?.name||"deck"));
+        row.append(document.createTextNode(" "),button);
+      }
+      main.append(row);
+    }
+    restrictMountedAccountControls();
+  }else{
+    Bt.innerHTML='<main class="screen decks-screen"><h1>Library</h1><p role="status" class="ec-empty-state ec-empty-state--message"></p></main>';
+    Bt.querySelector('[role="status"]').textContent=mounted.state==="retired"?
+      "Account changed. Reopen EverCraft to continue.":mounted.state==="unavailable"?
+      "Account library is unavailable. Your saved device data has not changed.":"Checking your account library…";
+  }
+}
+function classicAccountCatalogCard(key){
+  for(const catalog of [h.cardDB,N.cards,te])if(Object.hasOwn(catalog,key))return structuredClone(catalog[key]);
+  return null;
+}
+function classicAccountCatalogName(name){
+  for(const catalog of [h.cardDB,N.cards,te]){
+    const row=Object.values(catalog).find(card=>card?.n===name);
+    if(row)return structuredClone(row);
+  }
+  return null;
+}
+window.EvercraftAccountSyncPorts=Object.freeze({
+  readBundledCards:()=>structuredClone(N.cards),
+  decodeLibrary:readRecommendationArchives,
+  readCard:classicAccountCatalogCard,
+  findCard:classicAccountCatalogName,
+  async lookupExact({printingId,setCode,collectorNumber}){
+    const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+    const url=typeof printingId==="string"&&uuid.test(printingId)?
+      "https://api.scryfall.com/cards/"+printingId:
+      typeof setCode==="string"&&/^[a-z0-9]{2,12}$/i.test(setCode)&&
+      typeof collectorNumber==="string"&&collectorNumber.length>0&&collectorNumber.length<=64?
+      printingApi(setCode,collectorNumber):null;
+    if(!url)throw Error("Exact card printing unavailable");
+    const raw=await Ee(url);
+    if(!uuid.test(raw?.id||"")||typeof raw.name!=="string"||!Array.isArray(raw.finishes))throw Error("Exact card printing unavailable");
+    return {...Wt(raw),s:classicAccountCatalogName(raw.name)?.s||nt(raw.name),fin:raw.finishes.slice()};
+  },
+  createView(guard,actions){
+    if(accountShellDocument)throw Error("Account document already mounted");
+    const block=event=>{
+      const mounted=accountShellDocument;
+      if(!mounted)return;
+      if(!guard()){event.preventDefault();event.stopImmediatePropagation();return;}
+      const target=event.target?.closest?.("button,input,select,textarea,a,[role=button]")||
+        (mounted.editor?event.target?.closest?.("summary,label"):null)||
+        (mounted.settings==="deck"?event.target?.closest?.("[data-account-preference-panel] label"):mounted.settings==="account"?event.target?.closest?.("[data-account-profile-summary] label"):null);
+      // Let native focus navigation move without letting unrelated keyboard
+      // shortcuts or pending classic mutation routes execute.
+      if(event.type==="keydown"&&event.key==="Tab")return;
+      if(event.type==="keydown"&&event.key==="Escape"&&mounted.operation){
+        event.preventDefault();event.stopImmediatePropagation();closeAccountOperation(mounted,mounted.operation);return;
+      }
+      if(event.type==="keydown"&&event.key==="Enter"&&target?.matches?.("[data-account-deck-name]")&&accountEditorControls(target)){
+        event.preventDefault();event.stopImmediatePropagation();void commitAccountOperation(mounted,mounted.operation);return;
+      }
+      if(event.type!=="submit"&&target&&accountEditorControls(target)){
+        if(event.type==="click"&&!mounted.editor){
+          const stop=()=>{event.preventDefault();event.stopImmediatePropagation();};
+          if(mounted.operation&&target.matches("[data-account-op]")){stop();handleAccountOperation(mounted,target);}
+          else if(target.matches("[data-a='newdeck']")){stop();startAccountOperation(mounted,target,"create");}
+          else if(target.matches("[data-dmore]")){stop();startAccountOperation(mounted,target,"options");}
+          else if(target.matches("[data-account-deleted]")){stop();startAccountOperation(mounted,target,"deleted");}
+          else if(target.matches("[data-account-conflict]")){stop();startAccountOperation(mounted,target,"conflict");}
+        }
+        return;
+      }
+      if(event.type==="keydown"&&event.key==="Escape"&&mounted.editor?.phase==="editing"&&document.querySelector(".sheet")){
+        event.preventDefault();event.stopImmediatePropagation();K();return;
+      }
+      if(event.type==="click"||event.type==="submit"||event.type==="input"||event.type==="change"||event.type==="keydown"){
+        event.preventDefault();event.stopImmediatePropagation();
+      }
+    };
+    let observer;
+    const deckDocuments=new WeakMap();
+    function revokeOwnershipControls(registration){
+      if(accountShellDocument?.ownershipControls!==registration)return;
+      accountShellDocument.ownershipControls=null;
+      if(registration.host.isConnected)registration.host.hidden=true;
+    }
+    function currentDeck(id){
+      const mounted=accountShellDocument,editor=mounted?.editor;
+      if(mounted?.state!=="ready"||!guard()||mounted.operation||mounted.settings||
+         editor?.phase!=="editing"||editor.id!==id||mountedAccountRoute()!==id||E?.id!==id||b.id!==id||
+         !Bt.querySelector("#listmain")||Dt()||!editor.base||
+         !deckSaveEqual(b.base,editor.base.cards)||!deckSaveEqual(b.basePr,editor.base.pr)||
+         !deckSaveEqual(b.baseCmd,editor.base.cmd)||!deckSaveEqual(E.cards,editor.base.cards)||
+         !deckSaveEqual(E.pr,editor.base.pr)||!deckSaveEqual(E.cmd,editor.base.cmd))return null;
+      if(!deckDocuments.has(editor))deckDocuments.set(editor,Object.freeze({}));
+      return {document:deckDocuments.get(editor),base:JSON.stringify(editor.base),pinned:editor.pinned};
+    }
+    function registerOwnershipControls({deckId,document:token,host,controls,isCurrent}){
+      const mounted=accountShellDocument,main=Bt.querySelector("#listmain");
+      const hostValid=()=>host instanceof HTMLElement&&host.ownerDocument===document&&host.isConnected&&
+        host!==main&&main?.contains(host)&&host.hasAttribute("data-account-ownership-host")&&
+        !host.closest("a,form,[data-a],[role=button]");
+      const roleOf=node=>node?.getAttribute?.("data-account-ownership-control");
+      const controlValid=node=>{
+        if(!(node instanceof HTMLElement)||!host.contains(node)||!node.isConnected||
+           node.closest("a,form,[data-a],[role=button]")||node.hasAttribute("onclick")||node.hasAttribute("href"))return false;
+        const role=roleOf(node);
+        if(role==="disclosure")return node.tagName==="SUMMARY"&&node.parentElement?.tagName==="DETAILS"&&host.contains(node.parentElement);
+        if(role==="refresh")return node.tagName==="BUTTON"&&node.getAttribute("type")==="button";
+        return ["board","match","filter"].includes(role)&&node.tagName==="SELECT"&&!node.multiple;
+      };
+      if(!mounted||typeof isCurrent!=="function"||!isCurrent()||currentDeck(deckId)?.document!==token||
+         !hostValid()||!Array.isArray(controls)||!controls.length||controls.length>5||
+         !controls.every(controlValid))return null;
+      const roles=controls.map(roleOf);
+      if(new Set(roles).size!==roles.length||!roles.includes("disclosure"))return null;
+      const allowed=new Set(controls);
+      const registration={host,validate(){
+        if(accountShellDocument?.ownershipControls!==registration)return false;
+        if(!isCurrent()||currentDeck(deckId)?.document!==token||!hostValid()){
+          revokeOwnershipControls(registration);return false;
+        }
+        return true;
+      },allows(node){
+        const control=node?.tagName==="LABEL"?node.control:node;
+        return allowed.has(control)&&host.contains(node)&&registration.validate()&&controlValid(control)&&
+          (node===control||node.tagName==="LABEL"&&!node.closest("a,form,[data-a],[role=button]"));
+      }};
+      const previous=mounted.ownershipControls;
+      if(previous&&previous.host!==host)revokeOwnershipControls(previous);
+      mounted.ownershipControls=registration;host.hidden=false;
+      restrictMountedAccountControls();
+      return ()=>{revokeOwnershipControls(registration);restrictMountedAccountControls();};
+    }
+    return Object.freeze({
+      // Private, read-only coverage fence. The visible classic editor has a
+      // distinct lifetime even at the same stored revision; no private
+      // metadata or mutable editor reference crosses this port.
+      currentDeck,registerOwnershipControls,
+      seal(){
+        if(accountShellDocument)throw Error("Account document already mounted");
+        accountShellDocument={state:"checking",states:[],guard,actions,editor:null,operation:null,message:"",savedMessage:""};
+        clearMountedAccountState();
+        for(const type of ["click","submit","input","change","keydown"])
+          window.addEventListener(type,block,{capture:true,passive:false});
+        observer=new MutationObserver(()=>{if(accountShellDocument?.state==="ready")restrictMountedAccountControls();});
+        observer.observe(document.body,{childList:true,subtree:true});
+        renderMountedAccountLibrary();
+      },
+      publish(library,states){
+        const mounted=accountShellDocument;
+        if(mounted?.state==="retired"||!guard())return false;
+        if(mounted.operation||mounted.editor&&mounted.editor.phase!=="reloading")return false;
+        if(mounted.editor){mounted.editor=null;resetMountedAccountEditor();}
+        h=library;if(mounted.preferences){h.prefs={...mounted.preferences};Y.budget=h.prefs.budget;}mounted.states=states;mounted.state="ready";
+        renderMountedAccountLibrary();return true;
+      },
+      publishPreferences(preferences){
+        const mounted=accountShellDocument;
+        if(!mounted||mounted.state==="retired"||!guard())return;
+        // This port is called only after the verified scope and durable row
+        // were checked by the preference controller. Never invoke guest P().
+        if(!preferences||![1,2,3,4,5].includes(preferences.target)||typeof preferences.noInfinite!=="boolean"||![null,5,20,50].includes(preferences.budget))return;
+        const changed=!mounted.preferences||mounted.preferences.target!==preferences.target||mounted.preferences.noInfinite!==preferences.noInfinite||mounted.preferences.budget!==preferences.budget;
+        mounted.preferences={target:preferences.target,noInfinite:preferences.noInfinite,budget:preferences.budget};
+        h.prefs={...mounted.preferences};Y.budget=h.prefs.budget;if(changed)jn={};
+      },
+      unavailable(){
+        const mounted=accountShellDocument;
+        if(mounted?.state==="retired"||!guard())return;
+        if(mounted.operation||mounted.settings)return;
+        if(mounted.editor){
+          if(mounted.editor.phase==="editing")mountedAccountMessage("Cloud refresh unavailable. Your draft is still here.");
+          return;
+        }
+        clearMountedAccountState();mounted.states=[];mounted.state="unavailable";
+        renderMountedAccountLibrary();
+      },
+      withdraw(){
+        if(!accountShellDocument)return;
+        observer?.disconnect();
+        if(accountShellDocument.ownershipControls)revokeOwnershipControls(accountShellDocument.ownershipControls);
+        const op=accountShellDocument.operation;
+        if(op?.conflict)accountShellDocument.actions.cancelConflict(op.conflict.handle);
+        accountShellDocument.state="retired";accountShellDocument.settings=false;accountShellDocument.states=[];accountShellDocument.editor=null;accountShellDocument.operation=null;
+        accountShellDocument.message="";accountShellDocument.savedMessage="";accountShellDocument.preferences=null;
+        clearMountedAccountState();renderMountedAccountLibrary();
+      }
+    });
+  }
+});
+
+Gn(),markLocalShell(),refreshInboxBell();
 const reconcileCommanderPolicy=()=>refreshCommanderRuntime().then(()=>{
   refreshInboxBell();refreshOpenInbox();
   if(!document.hidden&&!Dt()&&!ot.running&&["deck","analysis","upgrades","guide","cards","home"].includes(M.base))H(true);

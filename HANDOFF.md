@@ -1,3 +1,19 @@
+## Account sync draft reconciled with verified installed shell 00c0438
+
+- Preserve main's exact uniform Quick Add rows, tap-row-to-add, sorting, updated stylesheet and neighboring regression tests. Reapplied the reviewed main app patch cleanly to the held account-sync draft; regenerated script SHA-256, HTML and worker pins, and kept the feature dark. Previous exact draft passed 125 units and all eight isolated Chromium/WebKit scenarios; fresh exact integrated browser regression is required, along with genuine protected service/device, sign-in and live verification. No user-data test or production release claimed.
+
+## Account sync draft reconciled with verified installed shell 9866495
+
+- Preserve the latest quick-add hydration, completion, scroll and asset changes alongside the account-sync draft. Rebuild shell version and integrity pins to the exact reconciled bytes. The production account-sync gate remains disabled; the branch is still draft pending isolated browser regression and integrated staged account acceptance.
+
+## Account sync browser boundary — draft
+
+- The merged shell passed 125 unit tests, both lifecycle, IndexedDB and offline browser runs and Chromium classic. WebKit reported a public card lookup error. Capture per-document requests and finish synthetic reads before the two full document replacements while keeping all page-error assertions. Real account changes still run with edits in flight. No production activation.
+
+## Account sync draft on verified release 87fd1ee
+
+- Reconciled installed account guards and device storage with the current update flow and Commander policy. Regenerated exact shell, script and worker integrity values. Run isolated offline, browser and account tests before activation. No production changes.
+
 ## Rules Intelligence compatibility evidence — work/commander-hosted-successor-evidence (#807)
 
 - #806 merged; production verification 50908761787 PASS. Pages renewal may retain a byte-identical previously verified runtime across exact publisher/monitor-only changes after all substantive protected checks and current/previous production verification. Never skip a failed compatibility check.

@@ -1,0 +1,91 @@
+import {createNativeCatalog} from './native-catalog.mjs';
+import {openInstalledShellLibrary} from './shell-library.mjs';
+import {createAccountShellMount} from './shell-mount.mjs';
+import {createInstalledBackupPort} from './installed-backup.mjs';
+import {mountAccountPreferences} from './preference-panel.mjs';
+import {mountAccountProfile} from './profile-panel.mjs';
+
+// The ordinary installed bootstrap does not enable this integration until
+// every route's durable writer has passed protected candidate acceptance.
+// Test callers exercise the exact same composition; no query or storage
+// switch, account ID input, or production credentials are introduced.
+export async function connectInstalledAccountSync({enabled=false,account,client,window,document,indexedDB}){
+  if(enabled!==true)return null;
+  document??=window.document;indexedDB??=window.indexedDB;
+  const ports=window.EvercraftAccountSyncPorts;
+  if(!ports)throw Error('Account library shell is not ready');
+  let mount,binding,backup,preferencePanel,profilePanel,closed=false;
+  const check=()=>{if(!closed)mount?.check();};
+  const refresh=()=>{if(!closed&&mount?.check())void mount.refresh();};
+  const catalog=createNativeCatalog(ports);
+  const surface=ports.createView(()=>mount?.check()===true,{
+    beginEdit:id=>mount.beginEdit(id),
+    beginCreate:()=>mount.beginCreate(),
+    rename:(...args)=>mount.rename(...args),
+    pin:(...args)=>mount.pin(...args),
+    remove:handle=>mount.remove(handle),
+    listHistory:(...args)=>mount.listHistory(...args),
+    recover:handle=>mount.recover(handle),
+    prepareConflict:id=>mount.prepareConflict(id),
+    confirmConflict:handle=>mount.confirmConflict(handle),
+    cancelConflict:handle=>mount.cancelConflict(handle),
+    save:(...args)=>mount.save(...args),
+    refresh:()=>mount.refresh()
+  });
+  const view={...surface,withdraw(){profilePanel?.close();preferencePanel?.close();backup?.close();surface.withdraw();}};
+  const listeners=[
+    [window,'evercraft:account-changed',refresh],
+    [window,'storage',check],
+    [window,'pageshow',refresh],
+    [document,'visibilitychange',()=>{if(!document.hidden)refresh();}]
+  ];
+  try{
+    // Seal a verified document before awaiting IndexedDB open. An account
+    // change during DB initialization must retire rather than show old data.
+    const opened=openInstalledShellLibrary({enabled:true,account,client,window,document,indexedDB,
+      ...catalog,notify:status=>{if(status.state!=='checking')refresh();},notifyPreference:status=>preferencePanel?.notify(status),notifyProfile:status=>profilePanel?.notify(status)});
+    const delayedShell={
+      snapshot:async()=>(await opened).shell.snapshot(),
+      readCanonicalDeck:async (...args)=>(await opened).shell.readCanonicalDeck(...args),
+      isCurrent:value=>binding?.shell.isCurrent(value)===true,
+      beginEdit:async id=>(await opened).shell.beginEdit(id),
+      beginCreate:async()=>(await opened).shell.beginCreate(),
+      rename:async (...args)=>(await opened).shell.rename(...args),
+      pin:async (...args)=>(await opened).shell.pin(...args),
+      listHistory:async (...args)=>(await opened).shell.listHistory(...args),
+      recover:async (...args)=>(await opened).shell.recover(...args),
+      prepareConflict:async id=>(await opened).shell.prepareConflict(id),
+      confirmConflict:async handle=>(await opened).shell.confirmConflict(handle),
+      cancelConflict:handle=>binding?.shell.cancelConflict(handle),
+      save:async (...args)=>(await opened).shell.save(...args),
+      remove:async (...args)=>(await opened).shell.remove(...args)
+    };
+    mount=createAccountShellMount({account,shell:delayedShell,view});
+    for(const [target,type,handler] of listeners)target.addEventListener(type,handler,true);
+    const initial=mount.refresh();
+    binding=await opened;
+    await initial;
+    if(!mount.retired()){
+      // The consent port reads the legacy key only after a deliberate review.
+      // Bind to the sealed document, not a later account in the same page.
+      backup=createInstalledBackupPort({lifecycle:binding.lifecycle,
+        storage:{getItem:key=>window.localStorage.getItem(key)},
+        decodeLibrary:ports.decodeLibrary,readBundledCards:ports.readBundledCards,lookupExact:ports.lookupExact});
+      backup.mount({window,account:{syncScope:()=>mount.current()?account.syncScope():null}});
+      if(binding.lifecycle.preferences&&surface.publishPreferences)
+        preferencePanel=mountAccountPreferences({window,currentScope:()=>mount.current()?account.syncScope():null,
+          preferences:binding.lifecycle.preferences,publish:preferences=>{if(mount.current())surface.publishPreferences(preferences);}});
+      profilePanel=mountAccountProfile({window,currentScope:()=>mount.current()?account.syncScope():null,client,profile:binding.lifecycle.profile});
+      await mount.refresh();
+    }
+    return {mount,lifecycle:binding.lifecycle,close(){
+      if(closed)return;
+      closed=true;
+      for(const [target,type,handler] of listeners)target.removeEventListener(type,handler,true);
+      profilePanel?.close();preferencePanel?.close();backup?.close();mount.close();binding.close();
+    }};
+  }catch(e){
+    for(const [target,type,handler] of listeners)target.removeEventListener(type,handler,true);
+    profilePanel?.close();preferencePanel?.close();backup?.close();mount?.close();binding?.close();throw e;
+  }
+}
