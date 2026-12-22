@@ -7469,10 +7469,12 @@ function Yc(which){
   return ae({back:resourceParent(brackets?"#/guide/brackets":"#/guide/score"),backLabel:"Back",title:""})+'<main class="screen"><section class="sec reference-guide"><h1>'+title+'</h1>'+tools+'</section>'+'</main>';
 }
 function profileUsername(){
+  if(accountShellDocument?.profileReady&&accountShellDocument.guard())return accountShellDocument.profileIdentity.handle?"@"+accountShellDocument.profileIdentity.handle:"";
   const account=window.EvercraftAccount?.snapshot?.();
   return account?.state==="signed-in"&&account.handle?"@"+account.handle:"";
 }
 function ownerProfileIsPrivate(){
+  if(accountShellDocument?.profileReady&&accountShellDocument.guard())return accountShellDocument.profileIdentity.discoverable===false;
   const account=window.EvercraftAccount?.snapshot?.();
   return account?.state==="signed-in"&&account.discoverable===false;
 }
@@ -7604,6 +7606,8 @@ function finishProfileSave(draft,fields){
 async function saveEditedProfile(button){
   if(button.disabled||!dn||dn.saving||!profileEditorChanges())return;
   if(dn.pending.size){A("Wait for your image to finish loading.",!1);return}
+  const mounted=accountShellDocument;
+  if(mounted&&(!mounted.guard()||!mounted.profileReady))return;
   const social=document.querySelector("[data-evercraft-profile-account]");
   const signedIn=window.EvercraftAccount?.snapshot?.().state==="signed-in";
   if(signedIn&&!social.querySelector("input")){
@@ -7624,8 +7628,8 @@ async function saveEditedProfile(button){
   if(details.name!==undefined)nextLocal.name=details.name;
   if(details.bio!==undefined)nextLocal.bio=bio.value;
   const localChanged=JSON.stringify(nextLocal)!==JSON.stringify(previous);
-  if(localChanged)h.profile=nextLocal;
-  if(localChanged&&!P()){
+  if(localChanged&&!mounted)h.profile=nextLocal;
+  if(localChanged&&!mounted&&!P()){
     h.profile=previous;
     setProfileSaveStatus("Couldn’t save your profile. Your edits are still here. Try a smaller image.","error");
     return;
@@ -7643,16 +7647,32 @@ async function saveEditedProfile(button){
     if(signedIn&&!details.save)throw Error("Social profile unavailable");
     const saved=await details.save;
     if(signedIn&&saved!==true)throw Error("Social profile unavailable");
-    if(!button.isConnected||draft!==dn)return;
+    if(!button.isConnected||draft!==dn||mounted&&!mounted.guard())return;
+    if(mounted){
+      // The existing Social writer has confirmed the exact server profile.
+      // Persist only the device-owned media, never the guest library.
+      try{await mounted.actions.saveProfileMedia(draft.mediaBaseline,nextLocal);}
+      catch{
+        if(!mounted.guard()||draft!==dn)return;
+        await mounted.actions.refreshProfile();
+        setProfileSaveStatus("Account details saved. Couldn’t save your device artwork; your edits are still here.","error");
+        return;
+      }
+      if(!mounted.guard()||draft!==dn||!button.isConnected)return;
+      const checked=await mounted.actions.refreshProfile();
+      if(!mounted.guard()||draft!==dn||!button.isConnected)return;
+      if(!checked){setProfileSaveStatus("Saved account details and device artwork. Reopen Profile to check the saved copy.","error");return;}
+      draft.mediaBaseline={...h.profile};
+    }
     for(const key of ["avatar","banner"]){
       const id=h.profile[key+"GiphyId"];
       if(giphyPosters[key]?.id!==id){
         delete giphyPosters[key];
-        try{localStorage.removeItem(giphyPosterKeys[key])}catch{}
+        if(!mounted)try{localStorage.removeItem(giphyPosterKeys[key])}catch{}
       }
       const media=activeGiphyMedia[key].get(id);
       if(media)persistProfileGiphy(key,id,media);
-      else if(!id)try{localStorage.removeItem("evercraft.giphy-rendition."+key)}catch{}
+      else if(!id&&!mounted)try{localStorage.removeItem("evercraft.giphy-rendition."+key)}catch{}
     }
     finishProfileSave(draft,fields);
     // Update the shared name/handle snapshot without routing away or resetting
@@ -7660,7 +7680,7 @@ async function saveEditedProfile(button){
     if(saved)void window.EvercraftAccount?.getStatus?.({force:true});
     resolveFloatingNotice("profile");
   }catch(error){
-    if(localChanged&&h.profile===requested){h.profile=previous;P()}
+    if(!mounted&&localChanged&&h.profile===requested){h.profile=previous;P()}
     if(!button.isConnected)return;
     recordDiagnostic(error?.status===401?"profile.save.expired":error?.status===403?"profile.save.denied":
       error?.status===409?"profile.save.conflict":"profile.save.not-confirmed");
@@ -21575,6 +21595,7 @@ function giphyPosterMarkup(data){
   return '<img src="'+o(data)+'" alt="" decoding="sync">';
 }
 function cacheGiphyPoster(key,id,media){
+  const mounted=accountShellDocument;
   if(h.profile[key+"GiphyId"]!==id||giphyPoster(key,id)||pendingGiphyPosters[key]===id)return;
   pendingGiphyPosters[key]=id;
   const image=new Image();
@@ -21585,14 +21606,14 @@ function cacheGiphyPoster(key,id,media){
   }
   image.onerror=done;
   image.onload=()=>{
-    if(h.profile[key+"GiphyId"]===id){
+    if(mounted===accountShellDocument&&(!mounted||mounted.guard())&&h.profile[key+"GiphyId"]===id){
       try{
         const data=profileStill(image,key==="banner");
         giphyPosters[key]={id,data};
         for(const slot of document.querySelectorAll("[data-profile-giphy]")){
           if(slot.dataset.profileGiphy===key+":"+id)slot.innerHTML=giphyPosterMarkup(data);
         }
-        localStorage.setItem(giphyPosterKeys[key],JSON.stringify(giphyPosters[key]));
+        if(!mounted)localStorage.setItem(giphyPosterKeys[key],JSON.stringify(giphyPosters[key]));
       }catch{}
     }
     done();
@@ -21699,16 +21720,18 @@ function warmProfileRendition(key,media){
 }
 function persistProfileGiphy(key,id,media){
   if(h.profile[key+"GiphyId"]!==id)return;
-  try{localStorage.setItem("evercraft.giphy-rendition."+key,JSON.stringify({id,url:media.url,still:media.still}))}catch{}
+  if(!accountShellDocument)try{localStorage.setItem("evercraft.giphy-rendition."+key,JSON.stringify({id,url:media.url,still:media.still}))}catch{}
   cacheGiphyPoster(key,id,media);
-  navigator.serviceWorker?.controller?.postMessage({type:"warm-launch-art",urls:[media.url,...(media.still?[media.still]:[])]});
+  if(!accountShellDocument)navigator.serviceWorker?.controller?.postMessage({type:"warm-launch-art",urls:[media.url,...(media.still?[media.still]:[])]});
 }
 function hydrateProfileGiphy(key,id){
   const active=activeGiphyMedia[key].get(id);
   if(active)return warmProfileRendition(key,active);
   const pending=pendingProfileGiphy[key];
   if(!giphyWebKeys[key]||pending.has(id))return pending.get(id);
-  const startup=window.EC5ProfileStartup?.entries?.[key];
+  const mounted=accountShellDocument;
+  const current=()=>mounted===accountShellDocument&&(!mounted||mounted.guard());
+  const startup=mounted?null:window.EC5ProfileStartup?.entries?.[key];
   async function load(){
     let media=startup?.id===id?startup.media:null;
     if(!media||!await warmProfileRendition(key,media)){
@@ -21716,17 +21739,18 @@ function hydrateProfileGiphy(key,id){
       if(request)startup.response=null;
       const response=await (request||giphyRequest("/"+encodeURIComponent(id),key));
       media=giphyRendition(response?.data,key);
-      if(!media)return;
+      if(!media||!current())return;
       cacheGiphyPoster(key,id,media);
       if(!await warmProfileRendition(key,media))return;
     }
+    if(!current())return;
     rememberProfileGiphy(key,id,media);
     persistProfileGiphy(key,id,media);
     for(const slot of document.querySelectorAll("[data-profile-giphy]")){
       if(slot.dataset.profileGiphy===key+":"+id)slot.outerHTML=giphyPicture(media,giphyPoster(key,id));
     }
   }
-  const request=load().catch(()=>{}).finally(()=>pending.delete(id));
+  const request=load().catch(()=>{}).finally(()=>{if(pending.get(id)===request)pending.delete(id);});
   pending.set(id,request);
   return request;
 }
@@ -21979,7 +22003,7 @@ document.addEventListener("change",event=>{
 });
 function bindProfileMedia(preview){
   window.addEventListener("beforeunload",guardProfileEditorUnload);
-  var draft=dn={preview:preview,profile:{...h.profile},pending:new Map(),baseline:JSON.stringify(h.profile),route:location.hash,account:window.EvercraftAccount?.snapshot?.().generation};
+  var draft=dn={preview:preview,profile:{...h.profile},mediaBaseline:{...h.profile},pending:new Map(),baseline:JSON.stringify(h.profile),route:location.hash,account:window.EvercraftAccount?.snapshot?.().generation};
   bindProfileCrop(draft);
   syncProfileSaveControl();
   [["avup","avatar"],["bannerup","banner"]].forEach(function([id,key]){
@@ -22170,6 +22194,10 @@ function mountedAccountSettingsRoute(hash=location.hash){
   return match?.[1]||null;
 }
 function clearMountedAccountState(){
+  if(dn){clearTimeout(dn.saveTimer);dn=null;}
+  window.removeEventListener("beforeunload",guardProfileEditorUnload);
+  for(const key of ["avatar","banner"]){activeGiphyMedia[key].clear();pendingProfileGiphy[key].clear();delete giphyPosters[key];delete pendingGiphyPosters[key];}
+  profileImageWarmups.clear();
   cancelImportWork();resetImportReview("");
   S={id:null};pendingPlaytestTrial=null; // discard all previous subject game/draft state
   ot.running=false;ot.deckId=null;ot.entryDeck=null;analysisReveal=null;analysisCompletion=null;
@@ -22202,6 +22230,9 @@ function mountedAccountDeckRoute(hash=location.hash){
 function mountedAccountRoute(){return mountedAccountDeckRoute()?.id||null;}
 function mountedAccountPrimaryRoute(hash=location.hash){
   // Do not use the legacy router's fallback to a different deck or scope.
+  if(hash==="#/profile")return {base:"profile",id:null};
+  const pf=/^#\/profile\/edit(?:\?from=settings-(account|privacy))?$/.exec(hash);
+  if(pf)return {base:"profileedit",id:null,q:pf[1]?{from:"settings-"+pf[1]}:{}};
   const match=/^#\/(home|decks|tools|cards|new)(?:\/(commanders))?$/.exec(hash);
   if(!match||match[2]&&match[1]!=="cards")return null;
   return {base:match[1],id:match[2]||null};
@@ -22486,7 +22517,7 @@ function accountEditorControls(node){
     return !op.loading&&!op.committing&&!!node.matches?.("[data-account-op],[data-account-deck-name]");
   }
   if(mounted.settings==="deck")return !!node.closest?.("[data-account-preference-panel]")||node.matches?.("a[href='#/settings/account']")===true;
-  if(mounted.settings==="account")return !!node.closest?.("[data-account-deck-copy]")||!!node.closest?.("[data-account-profile-summary]")&&node.matches?.("[data-account-profile-input],[data-account-profile-action],label")===true||node.matches?.("a[href='#/decks'],a[href='#/settings/deck'],[data-a='signout']")===true||!!settingsDeletionSheet?.sheet?.contains(node)&&node.matches?.("[data-a='closesheet']")===true;
+  if(mounted.settings==="account")return node.matches?.("a[href='#/profile/edit?from=settings-account']")===true||!!node.closest?.("[data-account-deck-copy]")||!!node.closest?.("[data-account-profile-summary]")&&node.matches?.("[data-account-profile-input],[data-account-profile-action],label")===true||node.matches?.("a[href='#/decks'],a[href='#/settings/deck'],[data-a='signout']")===true||!!settingsDeletionSheet?.sheet?.contains(node)&&node.matches?.("[data-a='closesheet']")===true;
   if(mounted.settings==='home')return !!mountedAccountSettingsRoute(node.getAttribute?.('href'))||node.matches?.("a[href='#/home'],a[href='#/decks']")===true;
   if(mounted.settings==='notifications')return node.matches?.("a[href='#/settings']")===true;
   if(!editor){
@@ -22498,6 +22529,13 @@ function accountEditorControls(node){
     if(node.matches?.(".drawer a[data-staging-social='friends'][href='#/account-friends']")&&mountedSocialSurface())return true;
     if(href&&mountedAccountPrimaryRoute(href)&&node.closest?.("#app,#dock,#explore-layer"))return true;
     if(mounted.primary&&node.matches?.("#dock [data-a='explore'],#explore-layer .explore-exit"))return true;
+    if(mounted.primary==="profileedit"&&mounted.profileReady){
+      if(node.closest?.("main.profile-editor")&&node.matches?.("#pfname,#pfbio,#avup,#bannerup,#pf-crop-zoom,.profile-banner.positioning,[data-a='pfmedia'],[data-a='pfcropreset'],[data-a='pfcropdone'],[data-evercraft-profile-username] input,[data-evercraft-profile-account] input[role=switch],label"))return true;
+      if(node.closest?.("#app [data-context-save]")&&node.matches?.("[data-a='pfsave']"))return true;
+      if(node.closest?.(".profile-menu[aria-labelledby='pf-media-title']")&&node.matches?.("[data-a='closesheet'],[data-a='pfmediachoose'],[data-a='pfgiphy'],[data-a='pfcropstart'],[data-a='pfmediaremove'],.profile-giphy-search,.profile-giphy-search input,.profile-giphy-search button,.profile-giphy-result,.profile-giphy-more,label"))return true;
+      if(node.closest?.(".profile-menu[aria-labelledby='pf-media-title'] [data-profile-avatar-sharing]")&&node.matches?.("button[type=button]"))return true;
+      if(node.closest?.(".profile-discard-sheet,.profile-exposure-sheet")&&node.matches?.("[data-a='closesheet'],[data-profile-discard],[data-profile-public]"))return true;
+    }
     if(mounted.primary==="decks"&&node.closest?.("main.decks-screen")&&
       node.matches?.("#dq,#dsort,[data-a='deck-library-layout'],[data-a='deck-library-more']"))return true;
     if(node.matches?.("[data-a='newdeck'],[data-account-deleted],a[href='#/settings/account']"))return true;
@@ -22812,7 +22850,10 @@ function renderMountedAccountLibrary(keep=false){
   // same verified projection and the capture fence around non-ported actions.
   const primary=mountedAccountPrimaryRoute();
   if(mounted.state==="ready"&&primary&&primary.base!=="decks"){
-    mounted.primary=primary.base;M.base=primary.base;M.id=primary.id;M.q={};
+    const editingProfile=primary.base==="profileedit";
+    if(editingProfile&&!mounted.profileReady){mountedAccountPath("#/profile");renderMountedAccountLibrary();mountedAccountStatus(Bt.querySelector("main"),"Checking your account profile. Try Edit Profile again once loaded.");return;}
+    if(editingProfile&&mounted.primary==="profileedit"&&dn?.preview.isConnected){restrictMountedAccountControls();return;}
+    mounted.primary=primary.base;M.base=primary.base;M.id=primary.id;M.q=primary.q||{};
     renderClassicScreen(keep);
     restrictMountedAccountControls();return;
   }
@@ -22894,6 +22935,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
       // lifecycle, including form submission. Never pass other DOM events.
       if(mountedSocialAllows(event.target)||mountedUsernameAllows(event.target)||mountedSettingsAllows(event.target))return;
       const target=event.target?.closest?.("button,input,select,textarea,a,[role=button],[contenteditable][role=textbox]")||
+        (mounted.primary==="profileedit"?event.target?.closest?.("label,.profile-banner.positioning,form.profile-giphy-search"):null)||
         (mounted.editor||mounted.operation?.kind==="import"?event.target?.closest?.("summary,label"):null)||
         (mounted.settings==="deck"?event.target?.closest?.("[data-account-preference-panel] label"):mounted.settings==="account"?event.target?.closest?.("[data-account-profile-summary] label"):null);
       // Let native focus navigation move without letting unrelated keyboard
@@ -22910,7 +22952,8 @@ window.EvercraftAccountSyncPorts=Object.freeze({
       if(event.type==="keydown"&&event.key==="Enter"&&target?.matches?.("[data-account-deck-name]")&&accountEditorControls(target)){
         event.preventDefault();event.stopImmediatePropagation();void commitAccountOperation(mounted,mounted.operation);return;
       }
-      if(event.type!=="submit"&&target&&accountEditorControls(target)){
+      if(target&&accountEditorControls(target)&&(event.type!=="submit"||target.matches("form.profile-giphy-search")&&mounted.primary==="profileedit")){
+        if(event.type==="keydown"&&event.key==="Escape"&&mounted.primary==="profileedit"&&document.querySelector(".sheet")){event.preventDefault();event.stopImmediatePropagation();K();return;}
         if(event.type==="click"&&!mounted.editor){
           const stop=()=>{event.preventDefault();event.stopImmediatePropagation();};
           if(mounted.operation?.kind==="import"&&target.matches("[data-a='closesheet']")){stop();closeAccountOperation(mounted,mounted.operation);}
@@ -23004,8 +23047,15 @@ window.EvercraftAccountSyncPorts=Object.freeze({
         if(mounted?.state==="retired"||!guard())return false;
         if(mounted.operation||mounted.editor&&mounted.editor.phase!=="reloading")return false;
         if(mounted.editor){mounted.editor=null;resetMountedAccountEditor();}
-        h=library;if(mounted.preferences){h.prefs={...mounted.preferences};Y.budget=h.prefs.budget;}mounted.states=states;mounted.state="ready";
+        h=library;if(mounted.profile)h.profile={...mounted.profile};if(mounted.preferences){h.prefs={...mounted.preferences};Y.budget=h.prefs.budget;}mounted.states=states;mounted.state="ready";
         renderMountedAccountLibrary();return true;
+      },
+      publishProfile(profile,media){
+        const mounted=accountShellDocument;
+        if(!mounted||mounted.state==="retired"||!guard()||typeof profile?.name!=="string"||typeof profile.bio!=="string")return;
+        mounted.profileReady=true;mounted.profileIdentity={handle:profile.handle,discoverable:profile.discoverable};mounted.profile={...media,name:profile.name,bio:profile.bio};
+        h.profile={...mounted.profile};
+        if(mounted.state==="ready"&&mounted.primary==="profile")renderMountedAccountLibrary(true);
       },
       publishPreferences(preferences){
         const mounted=accountShellDocument;
@@ -23020,7 +23070,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
       unavailable(){
         const mounted=accountShellDocument;
         if(mounted?.state==="retired"||!guard())return;
-        if(mounted.operation||mounted.settings)return;
+        if(mounted.operation||mounted.settings||mounted.primary==="profileedit")return;
         if(mounted.editor){
           if(mounted.editor.phase==="editing")mountedAccountMessage("Cloud refresh unavailable. Your draft is still here.");
           return;
@@ -23035,7 +23085,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
         const op=accountShellDocument.operation;
         if(op?.conflict)accountShellDocument.actions.cancelConflict(op.conflict.handle);
         accountShellDocument.state="retired";accountShellDocument.settings=false;accountShellDocument.states=[];accountShellDocument.editor=null;accountShellDocument.undo=null;accountShellDocument.operation=null;
-        accountShellDocument.message="";accountShellDocument.savedMessage="";accountShellDocument.preferences=null;
+        accountShellDocument.message="";accountShellDocument.savedMessage="";accountShellDocument.preferences=null;accountShellDocument.profile=null;accountShellDocument.profileIdentity=null;accountShellDocument.profileReady=false;
         clearMountedAccountState();renderMountedAccountLibrary();
       }
     });
