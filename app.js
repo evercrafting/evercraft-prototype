@@ -24221,7 +24221,7 @@ window.dispatchEvent(new Event("evercraft:account-library-ports-ready"));
 Gn(),markLocalShell(),refreshInboxBell();
 const reconcileCommanderPolicy=()=>refreshCommanderRuntime().then(()=>{
   refreshInboxBell();refreshOpenInbox();
-  if(!document.hidden&&!Dt()&&!ot.running&&["deck","analysis","upgrades","guide","cards","home"].includes(M.base))H(true);
+  if(!document.hidden&&!Dt()&&!ot.running&&["deck","list","analysis","upgrades","guide","cards","home"].includes(M.base))H(true);
 }).catch(()=>{});
 void reconcileCommanderPolicy();
 window.addEventListener("online",()=>{commanderRuntimeNext=0;void reconcileCommanderPolicy()});

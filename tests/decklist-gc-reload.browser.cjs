@@ -1,0 +1,50 @@
+// Reload directly on a Decklist with Game Changers; badges must appear once the Commander policy loads.
+const assert=require("node:assert/strict");
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
+const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
+const {commanderBrowserFixture}=require("./support/commander-policy-browser.cjs");
+const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
+// Game Changers in the isolated policy fixture: Drannith Magistrate (creature), The One Ring (artifact).
+const GC=["drannith-magistrate","the-one-ring"], PLAIN=["ainok-strike-leader","soul-warden"];
+(async()=>{
+ const host=await serveHomeScreen(()=>process.cwd());
+ const browser=await (wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
+ try{
+  const cards={"gandalf-the-white":1,plains:80}; for(const s of [...GC,...PLAIN,"lightning-greaves","sol-ring","swords-to-plowshares","path-to-exile"])cards[s]=1; cards.plains=92;
+  const deck={id:"gandalf",name:"Gandalf and the Fellowship",cmd:["gandalf-the-white"],cards,pr:{},created:1,edited:1,status:"draft",notes:[],tests:[],runs:[],
+   newAt:{"drannith-magistrate":Date.now()}};
+  const ctx=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],serviceWorkers:"block",reducedMotion:"reduce"});
+  await useLocalLibrary(ctx,"GC reload QA",{decks:{gandalf:deck}});
+  const fixture=await commanderBrowserFixture();
+  let release; const gate=new Promise(r=>release=r);
+  await ctx.route("**/*",async route=>{
+   const url=new URL(route.request().url());
+   const body=fixture.routes.get(url.href);
+   if(body){await gate;return route.fulfill({body,contentType:url.pathname.endsWith("/index.html")?"text/html":"application/json",headers:{"access-control-allow-origin":"*"}});}
+   if(url.protocol==="https:"&&url.origin!==new URL(host.base).origin){try{const res=await fetch(url.href,{headers:{"user-agent":"EverCraftQA/1.0"}});return route.fulfill({status:res.status,headers:{"content-type":res.headers.get("content-type")||"application/octet-stream","access-control-allow-origin":"*"},body:Buffer.from(await res.arrayBuffer())});}catch(e){return route.abort();}}
+   return route.continue();
+  });
+  const page=await ctx.newPage(),errors=[];page.on("pageerror",e=>{if(!/access control checks/.test(e.message))errors.push(e.message)});
+  await page.goto(host.base+"#/list/gandalf",{waitUntil:"domcontentloaded"});
+  await page.reload({waitUntil:"domcontentloaded"});
+  await page.locator("#decklist-results .gc .cardimg").first().waitFor({timeout:30000});
+  await page.waitForTimeout(1500);
+  assert.equal(await page.locator("#decklist-results .ec-card-grid-gc").count(),0,"no badges before the policy loads");
+  const snap=()=>page.evaluate(()=>{const m=document.querySelector('#app > main.screen');return {closed:[...document.querySelectorAll('.dsec.closed')].map(e=>e.id),scroll:m?m.scrollTop:window.scrollY};});
+  await page.evaluate(()=>{const h=document.querySelector('#sec-Instant button.dsec-h');if(h)h.click();const m=document.querySelector('#app > main.screen');if(m&&m.scrollHeight>m.clientHeight+200)m.scrollTop=200;else window.scrollTo(0,200);});
+  await page.waitForTimeout(500);
+  const before=await snap();
+  release();
+  await page.locator("#decklist-results .ec-card-grid-gc").first().waitFor({state:"attached",timeout:20000});
+  await page.waitForTimeout(800);
+  const after=await snap();
+  const badged=await page.evaluate(()=>[...document.querySelectorAll('#decklist-results .gc')].filter(g=>g.querySelector('.ec-card-grid-gc')).map(g=>g.id.replace('g-','')));
+  for(const s of GC)assert.ok(badged.includes(s),"Game Changer badge on "+s+" after policy load: "+JSON.stringify(badged));
+  for(const s of PLAIN)assert.ok(!badged.includes(s),"non Game Changer has no badge: "+s);
+  assert.deepEqual(after.closed,before.closed,"collapsed sections preserved");
+  assert.ok(before.closed.length>0,"a section was collapsed before the rerender");
+  assert.ok(Math.abs(after.scroll-before.scroll)<3,"scroll preserved "+before.scroll+" -> "+after.scroll);
+  assert.deepEqual(errors,[]);
+  console.log("PASS",wk?"webkit":"chromium",JSON.stringify({badged,before,after}));
+ } finally {await browser.close();await host.close();}
+})().catch(e=>{console.error(e);process.exit(1)});
