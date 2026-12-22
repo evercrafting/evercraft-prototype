@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - '.github/recovery/**'
+      - '.github/release/pages-custody-admission.mjs'
+      - '.github/release/pages-live-baseline.mjs'
+      - 'tests/pages-custody-admission.test.mjs'
       - '.github/workflows/pages-recovery-custody.yml'
   workflow_dispatch:
     inputs:
@@ -11,7 +14,7 @@ on:
         required: true
         type: string
       pages_run:
-        description: Exact successful built-in Pages deployment run ID
+        description: Exact successful built-in or coordinated Pages deployment run ID
         required: true
         type: string
       retain:
@@ -28,7 +31,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - run: python3 .github/recovery/test-verify-pages-artifact.py
+      - run: node --test tests/pages-custody-admission.test.mjs tests/pages-live-baseline.test.mjs
   custody:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'evercrafting/evercraft-prototype'
     needs: tests
@@ -47,6 +54,9 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Independently verify successful reviewed Pages deployment and archive
         env:
           GH_TOKEN: ${{ github.token }}
@@ -57,27 +67,11 @@ jobs:
           [[ "$SHA" =~ ^[0-9a-f]{40}$ && "$RUN" =~ ^[1-9][0-9]*$ ]]
           git merge-base --is-ancestor "$SHA" origin/main
           repo="$GITHUB_REPOSITORY"
-          # GitHub-owned Pages build/deploy run, not a similarly named PR job.
-          gh api "repos/$repo/actions/runs/$RUN" > "$RUNNER_TEMP/pages-run.json"
-          jq -e --arg sha "$SHA" --arg repo "$repo" --argjson id "$RUN" '
-            .id==$id and .head_sha==$sha and .head_branch=="main" and
-            .repository.full_name==$repo and .head_repository.full_name==$repo and
-            .path=="dynamic/pages/pages-build-deployment" and .workflow_id==436475175 and .event=="dynamic" and .run_attempt==1 and
-            .status=="completed" and .conclusion=="success"
-          ' "$RUNNER_TEMP/pages-run.json" >/dev/null
-          gh api "repos/$repo/actions/runs/$RUN/jobs?per_page=100" |
-            jq -e '.total_count==(.jobs|length) and any(.jobs[]; .name=="build" and .conclusion=="success") and any(.jobs[]; .name=="deploy" and .conclusion=="success")' >/dev/null
-          # Independent existing exact-production verification. A Pages build alone is not sufficient.
-          verify_url=$(gh api "repos/$repo/commits/$SHA/status" | jq -er '
-            [.statuses[] | select(.context=="evercraft/production-verify" and .state=="success" and (.creator==null or .creator.login=="github-actions[bot]"))] |
-            if length==1 then .[0].target_url else error("missing exact verify") end')
-          [[ "$verify_url" =~ ^https://github\.com/evercrafting/evercraft-prototype/actions/runs/([1-9][0-9]*)$ ]]
-          verify_id="${BASH_REMATCH[1]}"
-          gh api "repos/$repo/actions/runs/$verify_id" | jq -e --arg sha "$SHA" --arg repo "$repo" --argjson id "$verify_id" '
-            .id==$id and .workflow_id==454769455 and .path==".github/workflows/release-verify.yml" and (.event=="push" or .event=="workflow_dispatch") and .head_sha==$sha and .head_branch=="main" and
-            .repository.full_name==$repo and .head_repository.full_name==$repo and
-            .status=="completed" and .conclusion=="success"
-          ' >/dev/null
+          # Historical archive custody distinguishes built-in and coordinated
+          # publication. A successful ordinary verifier alone never admits a build.
+          node .github/release/pages-custody-admission.mjs > "$RUNNER_TEMP/custody-admission.json"
+          verify_id=$(jq -er '.verify_run' "$RUNNER_TEMP/custody-admission.json")
+          [[ "$verify_id" =~ ^[1-9][0-9]*$ ]]
           gh api "repos/$repo/actions/runs/$RUN/artifacts?per_page=100" > "$RUNNER_TEMP/pages-artifacts.json"
           jq -e --arg sha "$SHA" --argjson run "$RUN" '
             .total_count==(.artifacts|length) and ([.artifacts[] | select(.name=="github-pages")]|length)==1 and
@@ -121,3 +115,4 @@ jobs:
             --pattern 'evercraft-pages.zip' --pattern 'evercraft-pages-receipt.json'
           cmp "$RUNNER_TEMP/evercraft-pages.zip" "$RUNNER_TEMP/retained-readback/evercraft-pages.zip"
           cmp "$RUNNER_TEMP/evercraft-pages-receipt.json" "$RUNNER_TEMP/retained-readback/evercraft-pages-receipt.json"
+
