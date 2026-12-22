@@ -2693,7 +2693,7 @@ function usesNotificationsSheetMotion(sheet){
 function le(content,classes,{fromDeckOptions=false,fromCardActions=false,returnFocus=null,gesture=null,motion=null,onDismiss=null}={}){
   const active=document.activeElement;
   const outgoing=fromDeckOptions?document.querySelector(".sheet.deck-options-sheet:not([data-dismissing])"):
-    fromCardActions?document.querySelector(".sheet:is(.deck-card-actions,.exact-printing-picker[data-card-commander-picker]):not([data-dismissing])"):null;
+    fromCardActions?document.querySelector(".sheet:is(.deck-card-actions:not(.deck-card-menu),.exact-printing-picker[data-card-commander-picker]):not([data-dismissing])"):null;
   const handoff=outgoing?.previousElementSibling?.classList.contains("sheet-bg") ? outgoing : null;
   const previous=handoff||active?.closest(".sheet");
   const trigger=coreModalStates.get(handoff)?.trigger||(returnFocus?.isConnected?returnFocus:null)||coreModalStates.get(previous)?.trigger||active;
@@ -2790,6 +2790,14 @@ function dismissSheet(sheet=document.querySelector(".sheet"),close=null){
   xn();
   sheet.inert=true;
   sheet.getAnimations().forEach(animation=>animation.cancel());
+  if(sheet.classList.contains("deck-card-menu")){
+    const timing={duration:150,easing:"cubic-bezier(.4,0,.7,.2)",fill:"both"};
+    const exit=sheet.animate([{opacity:1,transform:"scale(1)"},{opacity:0,transform:"scale(.55)"}],timing);
+    if(backdrop?.classList.contains("sheet-bg"))backdrop.animate([{opacity:getComputedStyle(backdrop).opacity},{opacity:0}],timing);
+    const finish=()=>{if(sheet.isConnected)close()};
+    exit.finished.then(finish,finish);
+    return;
+  }
   const notificationsMotion=usesNotificationsSheetMotion(sheet);
   const timing=notificationsMotion
     ?{duration:sheet.classList.contains("sheet-dragging")?320:270,easing:"cubic-bezier(.22,.66,.32,1)",fill:"both"}
@@ -8828,6 +8836,55 @@ function cardQuickActionSheet(context,actions,riskyAction,review=""){
     '<p class="ec-card-quick-message" role="status" hidden></p></div>',
     "deck-card-actions",{returnFocus:trigger,motion:"notifications",fromCardActions:!!review});
 }
+// Decklist card actions: a compact Apple-style context menu anchored beside the tapped
+// three-dot button (or the card, for keyboard/hold openers). It keeps the sheet class so the
+// existing modal lock, Escape, outside-tap and action handlers apply unchanged.
+function cardQuickActionMenu(context,actions,riskyAction){
+  const {card,trigger}=context;
+  if(floatingNotice&&!floatingNotice.spec.persistent)closeFloatingNotice({restore:false});
+  const backdrop=document.createElement("div");
+  backdrop.className="sheet-bg deck-card-menu-scrim";
+  backdrop.dataset.a="closesheet";
+  const menu=document.createElement("div");
+  menu.className="sheet deck-card-actions deck-card-menu";
+  menu.setAttribute("role","dialog");
+  menu.setAttribute("aria-modal","true");
+  menu.setAttribute("aria-label",card.n);
+  menu.innerHTML='<div class="deck-card-actions-list">'+actions.join("")+
+    (riskyAction?'<div class="ec-card-quick-danger-zone">'+riskyAction+'</div>':'')+"</div>";
+  mountShellOverlay(backdrop,menu);
+  placeDecklistCardMenu(menu,trigger);
+  activateCoreModal(menu,trigger,menu.querySelector(".ec-card-quick-action")||menu);
+  if(menu.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+    backdrop.animate([{opacity:0},{opacity:1}],{duration:180,easing:"ease-out"});
+    menu.animate([{opacity:0,transform:"scale(.55)"},{opacity:1,transform:"scale(1.015)",offset:.72},{opacity:1,transform:"scale(1)"}],
+      {duration:240,easing:"cubic-bezier(.2,.9,.3,1)"});
+  }
+  syncFloatingNotice();
+  return menu;
+}
+function placeDecklistCardMenu(menu,trigger){
+  const vv=window.visualViewport,gap=6,edge=8;
+  const vx=vv?vv.offsetLeft:0,vy=vv?vv.offsetTop:0;
+  const vw=vv?vv.width:innerWidth,vh=vv?vv.height:innerHeight;
+  const root=getComputedStyle(document.documentElement);
+  const safeTop=parseFloat(root.getPropertyValue("--sat"))||0,safeBottom=parseFloat(root.getPropertyValue("--sab"))||0;
+  const dock=document.getElementById("dock"),dockBox=dock&&dock.getClientRects().length?dock.getBoundingClientRect():null;
+  const minX=vx+edge,maxX=vx+vw-edge,minY=vy+Math.max(edge,safeTop),maxY=Math.min(vy+vh-Math.max(edge,safeBottom),dockBox&&dockBox.top>vy?dockBox.top-edge:Infinity);
+  menu.style.maxBlockSize=Math.max(88,maxY-minY)+"px";
+  const a=trigger.getBoundingClientRect(),box=menu.getBoundingClientRect(),w=box.width,h=box.height;
+  let left=a.right-w;
+  left=Math.max(minX,Math.min(left,maxX-w));
+  let top,below=true;
+  if(a.bottom+gap+h<=maxY)top=a.bottom+gap;
+  else if(a.top-gap-h>=minY){top=a.top-gap-h;below=false}
+  else top=Math.max(minY,Math.min(a.bottom+gap,maxY-h));
+  menu.style.left=Math.round(left)+"px";
+  menu.style.top=Math.round(top)+"px";
+  const ox=Math.max(0,Math.min(w,(a.left+a.right)/2-left));
+  menu.style.transformOrigin=Math.round(ox)+"px "+(below?"0px":"100%");
+  menu.dataset.menuPlacement=below?"below":"above";
+}
 function contextForCardActions(trigger,surface,slug){
   const deck=E,route=location.hash,adder=trigger.closest(".adder"),viewer=trigger.closest(".viewer"),entry=He.historyEntry;
   const viewed=surface==="viewer"?L.list[L.i]:null;
@@ -8872,7 +8929,7 @@ function openCardQuickActions(trigger,surface,slug){
   const artist=ctx.printing?.artist||ctx.card.artist,source=selectedPrintingPageSource(ctx.printing,ctx.card.uri);
   // Keep the previously available unclamped name, type, legal and attribution
   // information for non-editable cards without inventing deck mutations.
-  const sheet=cardQuickActionSheet(ctx,actions,riskyAction);
+  const sheet=surface==="decklist"?cardQuickActionMenu(ctx,actions,riskyAction):cardQuickActionSheet(ctx,actions,riskyAction);
   if(surface==="viewer"){
     const facts=document.createElement("div");
     facts.className="ec-card-quick-facts";
