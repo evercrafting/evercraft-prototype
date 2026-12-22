@@ -1,60 +1,68 @@
-name: Premium motion targeted browser and baseline comparison
+name: Premium motion application-wide route audit
 on:
   push:
     branches: [qa/premium-motion-segmented-20261222]
 permissions:
   contents: read
 jobs:
-  browser:
+  audit:
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 22
     strategy:
       fail-fast: false
       matrix:
-        engine: [chromium, webkit]
+        include:
+          - engine: chromium
+            group: cards
+            suites: directory-fullscreen-return release-viewer-continuation card-quick-sheet card-directory-interruptions decklist-options-motion
+          - engine: webkit
+            group: cards
+            suites: directory-fullscreen-return release-viewer-continuation card-quick-sheet decklist-options-motion
+          - engine: chromium
+            group: navigation
+            suites: home-dock-canonical deck-library-navigation explore-navigation forge-integrated-interactions playtest-workspace scanner-frame-geometry
+          - engine: webkit
+            group: navigation
+            suites: home-dock-canonical deck-library-navigation explore-navigation forge-integrated-interactions scanner-frame-geometry
+          - engine: chromium
+            group: overlays
+            suites: profile-sheet-dismissal shared-settings-menu shared-sheet-close sheet-swipe menu-focus-return overlay-scroll-owner
+          - engine: webkit
+            group: overlays
+            suites: profile-sheet-dismissal shared-settings-menu shared-sheet-close
+    name: ${{ matrix.engine }} / ${{ matrix.group }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 404524c93c622666a96a3b7c607a674747e7c8c9
+          ref: e9150f5b24116399a3a88e159d4a0ef5d63ef1f3
           persist-credentials: false
-          path: candidate
-      - uses: actions/checkout@v4
-        with:
-          ref: ac54291ac3726b854a7e9f5e9c13b7438e02813a
-          persist-credentials: false
-          path: baseline
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Exact candidate focused proof and failing-predecessor comparison
+      - name: Audit exact merged app using existing route regressions
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
           ENGINE: ${{ matrix.engine }}
+          SUITES: ${{ matrix.suites }}
         run: |
           set -euo pipefail
-          test "$(git -C candidate rev-parse HEAD)" = "404524c93c622666a96a3b7c607a674747e7c8c9"
-          test "$(git -C baseline rev-parse HEAD)" = "ac54291ac3726b854a7e9f5e9c13b7438e02813a"
-          (cd candidate && node scripts/update-shell-integrity.cjs --check && node --test tests/segmented-motion-idle.test.cjs)
+          test "$(git rev-parse HEAD)" = "e9150f5b24116399a3a88e159d4a0ef5d63ef1f3"
+          node scripts/update-shell-integrity.cjs --check
           npm install --prefix "$RUNNER_TEMP/mobile" --no-audit --no-fund playwright@1.65.1 pngjs@7.0.0
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/mobile/node_modules/playwright"
           export EVERCRAFT_PNGJS="$RUNNER_TEMP/mobile/node_modules/pngjs"
           "$RUNNER_TEMP/mobile/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-          failed=0
-          echo "===== candidate segmented-motion-idle ====="
-          (cd candidate && node tests/segmented-motion-idle.browser.cjs) || failed=1
-          if [ "$ENGINE" = webkit ]; then
-            suites="unified-segmented-tabs explore-title-motion"
-          else
-            suites="viewer-shared-transition explore-title-motion"
+          if [[ " $SUITES " == *" overlay-scroll-owner "* ]]; then
+            "$RUNNER_TEMP/mobile/node_modules/.bin/playwright" install --with-deps webkit
           fi
-          for test in $suites; do
-            for revision in baseline candidate; do
-              echo "===== $revision $test ====="
-              set +e
-              (cd "$revision" && node "tests/$test.browser.cjs")
-              rc=$?
-              set -e
-              echo "PROOF $revision $test engine=$ENGINE exit=$rc"
-            done
+          failed=0
+          for test in $SUITES; do
+            echo "===== $test ====="
+            set +e
+            node "tests/$test.browser.cjs"
+            rc=$?
+            set -e
+            echo "AUDIT $test engine=$ENGINE exit=$rc"
+            if [ "$rc" != 0 ]; then failed=1; fi
           done
           exit "$failed"
