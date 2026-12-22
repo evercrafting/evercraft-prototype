@@ -368,6 +368,45 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     },A);
     assert.deepEqual(socialProfileProof,{confirmed:false,restored:true,staleRejected:true,legacy:0});
 
+    // Native ordinary profile editor uses the protected Social writer and
+    // a separate owner-scoped device artwork row, not the guest ec5 blob.
+    await page.evaluate(async A=>{
+      const {observeAccountProfile}=await import('/installed-social/installed-ui/profile-account-avatar.mjs?v=profile-polish1-save-draft1-photo-editor2-privacy-rows1-syncwriter1-synconboarding1');
+      const read=()=>{const v=fixtureProfiles.remote[A].profile;return {id:A,relationship:'self',display_name:v.name,handle:v.handle,bio:v.bio,theme:v.theme,discoverable:v.discoverable,accepts_requests:v.acceptsRequests};};
+      window.EvercraftAccountSyncProfileWrite=fixture.writeSocialProfile;
+      window.fixtureProfileObserver=observeAccountProfile({api:async(_path,body)=>{if(body)throw Error('legacy writer retired');return {data:read()};},snapshot:EvercraftAccount.snapshot});
+      window.location.hash='#/profile';
+    },A);
+    await page.locator('main.owner-profile').getByText('Verified account fixture',{exact:true}).waitFor();
+    await page.getByRole('link',{name:'Edit Profile',exact:true}).click();
+    await page.locator('[data-evercraft-profile-account] input[role=switch]').first().waitFor();
+    await page.locator('#pfbio').fill('Ordinary profile confirmed');
+    await page.locator('#bannerup').setInputFiles({name:'fixture.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGP4z8AARwzEcQCukw/x0F8jngAAAABJRU5ErkJggg==','base64')});
+    await page.locator('#pf-crop-controls').waitFor();
+    await page.locator('#pf-crop-zoom').fill('1.5');
+    await page.getByRole('button',{name:'Done',exact:true}).click();
+    await page.getByRole('button',{name:'Save changes',exact:true}).click();
+    await page.waitForFunction(()=>document.getElementById('profile-save-status')?.textContent==='Profile updated');
+    assert.equal(await page.evaluate(A=>fixtureProfiles.remote[A].profile.bio,A),'Ordinary profile confirmed');
+    const mediaProof=await page.evaluate(async ({A,B})=>{
+      const {createDeviceProfileMedia}=await import('/account-sync/profile-media.mjs');
+      let subject=A;
+      const media=createDeviceProfileMedia({indexedDB,currentScope:()=>({subject,generation:1})});
+      const own=await media.read();subject=B;const other=await media.read();
+      subject=A;let stale=false;try{await media.save({},{});}catch{stale=true;}
+      media.close();return {own:own.banner?.startsWith('data:image/jpeg;base64,'),zoom:own.bannerCrop?.zoom,other,stale};
+    },{A,B});
+    assert.deepEqual(mediaProof,{own:true,zoom:1.5,other:{},stale:true});
+    await page.evaluate(()=>{location.hash='#/profile';});
+    await page.locator('.owner-profile .profile-banner img').waitFor();
+    await page.getByRole('link',{name:'Edit Profile',exact:true}).click();
+    await page.locator('[data-evercraft-profile-account] input[role=switch]').first().waitFor();
+    await page.locator('#pfbio').fill('<b>literal fixture bio</b>');
+    await page.getByRole('button',{name:'Save changes',exact:true}).click();
+    await page.waitForFunction(()=>document.getElementById('profile-save-status')?.textContent==='Profile updated');
+    await page.evaluate(()=>{location.hash='#/settings/account';window.fixtureProfileObserver?.();});
+    await page.locator('[data-account-profile-summary]').waitFor();
+
     // Real first-time username modal after account sealing. The canonical
     // profile is missing a handle; a taken name must retain the protected
     // intent and allow correction without another legacy profile mutation.
