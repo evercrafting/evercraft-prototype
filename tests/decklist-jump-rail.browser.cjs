@@ -144,6 +144,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
    await press(bar.getByRole("button",{name:"Decklist options"}));
    const dialog=p.getByRole("dialog");await dialog.getByRole("heading",{name:"Decklist options"}).waitFor();
    await press(dialog.getByRole("group",{name:"Group by"}).getByRole("button",{name:"Mana value",exact:true}));
+   await dialog.getByRole("button",{name:"Close",exact:true}).click();
    await dialog.waitFor({state:"detached"});
    const next=await rail.locator("button[data-jump]").evaluateAll(nodes=>nodes.map(n=>n.dataset.jump));
    assert.notDeepEqual(next,groups,"grouping still updates the very same navigation");

@@ -7518,3 +7518,15 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 .sheet.deck-card-menu .deck-card-actions-list{display:grid;gap:1px;padding:0;border-block-start:0}
 .sheet.deck-card-menu .ec-card-quick-action{border-radius:11px;padding-inline:10px 14px;font-size:.9rem}
 .sheet.deck-card-menu .ec-card-quick-danger-zone{border-block-start:1px solid rgb(255 255 255 / 10%);margin-top:4px;padding-top:4px}
+
+/* Decklist options stays open while choosing: the chosen Group by / Sort by check
+   scales in and its row highlight settles, Apple-like. Instant with Reduce Motion. */
+.decklist-option-sheet .decklist-option-rows button{transition:background-color 220ms ease,color 180ms ease}
+.decklist-option-sheet .decklist-option-rows button>span[data-enter]{
+  display:inline-block;transform-origin:center;animation:decklist-option-check-in 240ms cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes decklist-option-check-in{from{opacity:0;transform:scale(.35)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){
+  .decklist-option-sheet .decklist-option-rows button{transition:none}
+  .decklist-option-sheet .decklist-option-rows button>span[data-enter]{animation:none}
+}
