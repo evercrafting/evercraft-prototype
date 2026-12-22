@@ -11,10 +11,10 @@ const ts='2026-12-20T09:00:00Z';
 const printId=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const names=['Gandalf the White','Sol Ring','Mana Vault'];
 const printings=names.map((name,index)=>({id:printId(10+index),oracle_id:printId(20+index),name,
-  set:'tst',set_name:'Synthetic test printing',collector_number:String(index+1),lang:'en',layout:'normal',
+  set:'tst',set_name:'Synthetic test printing',collector_number:String(index+1),lang:'en',layout:'normal',games:['paper'],
   type_line:index===0?'Legendary Creature — Avatar Wizard':'Artifact',cmc:index===0?5:1,mana_cost:index===0?'{3}{W}{W}':'{1}',color_identity:index===0?['W']:[],
   oracle_text:'',keywords:[],finishes:['nonfoil','foil'],legalities:{commander:'legal'},prices:{},image_uris:{},artist:'Fixture',released_at:'2026-01-01'}));
-printings.push({id:printId(13),oracle_id:printId(23),name:'Plains',set:'tst',set_name:'Synthetic test printing',collector_number:'4',lang:'en',layout:'normal',
+printings.push({id:printId(13),oracle_id:printId(23),name:'Plains',set:'tst',set_name:'Synthetic test printing',collector_number:'4',lang:'en',layout:'normal',games:['paper'],
   type_line:'Basic Land — Plains',cmc:0,mana_cost:'',color_identity:['W'],oracle_text:'({T}: Add {W}.)',keywords:[],finishes:['nonfoil','foil'],legalities:{commander:'legal'},prices:{},image_uris:{},artist:'Fixture',released_at:'2026-01-01'});
 const card=(name,index,board='main')=>({deck_id:D,board,name,qty:1,commander:index===0,printing_id:printId(10+index),
   finish:'foil',set_code:'tst',collector_number:String(index+1),tags:['keep'],role_add:['ramp'],role_remove:[],marks:[]});
@@ -232,6 +232,13 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     const collection=page.locator('#collections-preview');
     await collection.getByRole('heading',{name:'Digital Binders',exact:true}).waitFor();
     await collection.getByRole('button',{name:'Private proof binder',exact:true}).waitFor();
+    // An injected lookalike action inside the collection host must not
+    // inherit the workspace's registered native-control authority.
+    assert.equal(await page.evaluate(()=>{
+      let fired=false;const fake=document.createElement('button');
+      fake.textContent='Unregistered inventory control';fake.addEventListener('click',()=>fired=true);
+      document.querySelector('#collections-preview').append(fake);fake.click();fake.remove();return fired;
+    }),false);
     await collection.getByLabel('Binder name',{exact:true}).fill('New fixture binder');
     await collection.getByRole('button',{name:'Create binder',exact:true}).click();
     await collection.getByRole('button',{name:'New fixture binder',exact:true}).waitFor();
@@ -246,6 +253,11 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     await collection.getByRole('button',{name:'New fixture binder',exact:true}).waitFor();
     await page.evaluate(()=>location.hash='#/decks');
     await collection.waitFor({state:'detached'});
+    await page.getByRole('heading',{name:'Private account cloud fixture',exact:true}).waitFor();
+    await page.evaluate(()=>location.hash='#/tools');
+    await page.locator('main.tools-hub').waitFor();
+    assert.equal(await page.locator('main.tools-hub a[href="#/collections"]').count(),0);
+    await page.evaluate(()=>location.hash='#/decks');
     await page.getByRole('heading',{name:'Private account cloud fixture',exact:true}).waitFor();
     // The existing Social entry survives sealing and the actual capture
     // listener admits only its registered dialog while the scope is current.
