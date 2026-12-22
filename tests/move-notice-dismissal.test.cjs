@@ -119,3 +119,13 @@ test("never-dismissed eligible users retain the original migration entry and non
   await unavailable.resolve("Unrelated app");
   assert.equal(unavailable.notice, undefined);
 });
+
+test("the migration notice URL includes its content digest in both the shell and worker", () => {
+  const digest = require("node:crypto").createHash("sha256").update(source).digest("hex").slice(0, 16);
+  const html = fs.readFileSync(require.resolve("../index.html"), "utf8");
+  const worker = fs.readFileSync(require.resolve("../sw.js"), "utf8");
+  const pin = html.match(/<script src="(move\/notice\.js\?v=\d+-[a-f0-9]{16})" defer>/)?.[1];
+  assert.ok(pin?.endsWith("-" + digest), "do not reuse a cached migration notice URL with different bytes");
+  assert.ok(worker.includes("'" + pin + "'"));
+  assert.ok(worker.includes('"' + pin + '":'));
+});
