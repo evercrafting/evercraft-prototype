@@ -4,9 +4,9 @@ const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
-const pillX=page=>page.evaluate(()=>{const p=document.querySelector("#dock .cap.tabs .ec-dock-indicator");if(!p)return null;const m=new DOMMatrixReadOnly(getComputedStyle(p).transform);return {x:m.m41,w:p.getBoundingClientRect().width,ready:p.dataset.ready,dur:getComputedStyle(p).transitionDuration,ease:getComputedStyle(p).transitionTimingFunction};});
-const activeRect=page=>page.evaluate(()=>{const rail=document.querySelector("#dock .cap.tabs > .cap-in"),a=rail.querySelector(":scope > :is(a,button).on");const rr=rail.getBoundingClientRect(),ar=a.getBoundingClientRect();return {x:ar.left-rr.left-rail.clientLeft,w:ar.width,label:a.textContent.trim(),bg:getComputedStyle(a).backgroundColor};});
-async function sample(page,ms){return page.evaluate(ms=>new Promise(res=>{const out=[],t0=performance.now();const tick=()=>{const p=document.querySelector("#dock .cap.tabs .ec-dock-indicator");if(p){const m=new DOMMatrixReadOnly(getComputedStyle(p).transform);out.push(m.m41);}if(performance.now()-t0<ms)requestAnimationFrame(tick);else res(out);};tick();}),ms);}
+const pillX=page=>page.evaluate(()=>{const p=document.querySelector("#dock .cap:not([hidden]) .ec-dock-indicator");if(!p)return null;const m=new DOMMatrixReadOnly(getComputedStyle(p).transform);return {x:m.m41,w:p.getBoundingClientRect().width,ready:p.dataset.ready,dur:getComputedStyle(p).transitionDuration,ease:getComputedStyle(p).transitionTimingFunction};});
+const activeRect=page=>page.evaluate(()=>{const rail=document.querySelector("#dock .cap:not([hidden]) > .cap-in"),a=rail.querySelector(":scope > :is(a,button).on");const rr=rail.getBoundingClientRect(),ar=a.getBoundingClientRect();return {x:ar.left-rr.left-rail.clientLeft,w:ar.width,label:a.textContent.trim(),bg:getComputedStyle(a).backgroundColor};});
+async function sample(page,ms){return page.evaluate(ms=>new Promise(res=>{const out=[],t0=performance.now();const tick=()=>{const p=document.querySelector("#dock .cap:not([hidden]) .ec-dock-indicator");if(p){const m=new DOMMatrixReadOnly(getComputedStyle(p).transform);out.push(m.m41);}if(performance.now()-t0<ms)requestAnimationFrame(tick);else res(out);};tick();}),ms);}
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd());
  const browser=await (wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
@@ -14,10 +14,10 @@ async function sample(page,ms){return page.evaluate(ms=>new Promise(res=>{const 
  try{
   for(const reduced of [false,true]){
    const ctx=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],serviceWorkers:"block",reducedMotion:reduced?"reduce":"no-preference"});
-   await useLocalLibrary(ctx,"Dock QA",{});
+   await useLocalLibrary(ctx,"Dock QA",{decks:{dockqa:{id:"dockqa",name:"Dock QA deck",kind:"built",status:"draft",cmd:["ghoulcaller-gisa"],cards:{"ghoulcaller-gisa":1,swamp:12},pr:{},runs:[],visibility:"private"}}});
    const page=await ctx.newPage(),errors=[];page.on("pageerror",e=>{if(!/access control checks/.test(e.message))errors.push(e.message)});
    await page.goto(host.base+"#/home",{waitUntil:"domcontentloaded"});
-   await page.locator("#dock .cap.tabs .ec-dock-indicator[data-ready='1']").waitFor({state:"attached",timeout:30000});
+   await page.locator("#dock .cap:not([hidden]) .ec-dock-indicator[data-ready='1']").waitFor({state:"attached",timeout:30000});
    await page.waitForTimeout(600);
    const start=await pillX(page), home=await activeRect(page);
    assert.ok(Math.abs(start.x-home.x)<1&&Math.abs(start.w-home.w)<1,"pill starts on Home "+JSON.stringify({start,home}));
@@ -38,6 +38,38 @@ async function sample(page,ms){return page.evaluate(ms=>new Promise(res=>{const 
    await page.waitForTimeout(600);
    const decks=await activeRect(page), dp=await pillX(page);
    assert.equal(decks.label,"Decks");assert.ok(Math.abs(dp.x-decks.x)<1,"pill lands on Decks");
+   // Open a real deck; the primary selection must not fly across its thumbnail.
+   await page.locator('a[href="#/deck/dockqa"]').first().click();
+   const deckRail=page.locator("#dock .cap:not(.tabs) > .cap-in");
+   await deckRail.locator(".ec-dock-indicator[data-ready='1']").waitFor({state:"attached"});
+   await page.waitForTimeout(350);
+   const thumbnail=()=>page.evaluate(()=>{const t=document.querySelector("#dock a.home"),r=t.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,src:t.querySelector("img").getAttribute("src"),href:t.getAttribute("href")};});
+   const originalThumb=await thumbnail();
+   assert.equal(originalThumb.href,"#/decks");
+   assert.equal((await activeRect(page)).label,"Overview");
+   const dockStart=await pillX(page), overview=await activeRect(page);
+   assert.ok(Math.abs(dockStart.x-overview.x)<1&&Math.abs(dockStart.w-overview.w)<1,"deck entry rests on Overview");
+   for(const [route,label] of [["list","Decklist"],["analysis","Analysis"],["upgrades","Upgrades"],["deck","Overview"]]){
+    const from=await pillX(page), frames=sample(page,700);
+    await deckRail.locator('a[href="#/'+route+'/dockqa"]').click();
+    const moves=await frames;
+    await page.waitForTimeout(200);
+    const to=await pillX(page), selection=await activeRect(page);
+    assert.equal(selection.label,label);
+    assert.equal(selection.bg,"rgba(0, 0, 0, 0)");
+    assert.ok(Math.abs(to.x-selection.x)<1&&Math.abs(to.w-selection.w)<1,"highlight lands on "+label);
+    const min=Math.min(from.x,to.x)+2,max=Math.max(from.x,to.x)-2;
+    const intermediate=moves.filter(x=>x>min&&x<max).length;
+    if(reduced){assert.ok(to.dur.split(", ").every(d=>d==="0s"));assert.ok(intermediate<=1,"reduced motion "+label);}
+    else{assert.ok(to.dur.split(", ").every(d=>d==="0.25s"));assert.ok(intermediate>=2,"continuous motion "+label);}
+    assert.deepEqual(await thumbnail(),originalThumb,"thumbnail remains untouched on "+label);
+    assert.equal(await deckRail.locator(".ec-dock-indicator").count(),1);
+   }
+   await deckRail.locator("a.home").click();
+   await page.locator("#dock .cap.tabs > .cap-in > a.on").waitFor();
+   await page.waitForTimeout(350);
+   assert.equal((await activeRect(page)).label,"Decks");
+   assert.ok(Math.abs((await pillX(page)).x-(await activeRect(page)).x)<1,"return rests on Decks");
    assert.deepEqual(errors,[]);
    results[reduced?"reduce":"motion"]={start:start.x,end:end.x,between,dur:end.dur,ease:end.ease};
    await ctx.close();
