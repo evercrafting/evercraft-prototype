@@ -29,8 +29,17 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
   // durable route and ordinary authenticated acceptance checks pass.
   // No runtime query, local storage, or account-controlled activation flag.
   const accountLibraryReleaseReady=false;
-  if(accountLibraryReleaseReady)void import("../../account-sync/installed-shell-bootstrap.mjs").then(({connectInstalledAccountSync})=>
-    connectInstalledAccountSync({enabled:true,account,client,window}));
+  if(accountLibraryReleaseReady){
+    const binding=import("../../account-sync/installed-shell-bootstrap.mjs").then(({connectInstalledAccountSync})=>
+      connectInstalledAccountSync({enabled:true,account,client,window}));
+    // Install the routing fence synchronously, even while IndexedDB opens.
+    // A failed initialization cannot fall back to the retired profile writer.
+    Object.defineProperty(window,'EvercraftAccountSyncProfileWrite',{value:async request=>{
+      const active=await binding;
+      return active.writeSocialProfile(request);
+    },writable:false,configurable:false});
+    void binding.catch(()=>status('Account synchronization is unavailable. Reopen EverCraft to try again.'));
+  }
   addAccountSettingsUI({window,account,settings:createInstalledSettings(client)});
   function status(message){const box=document.querySelector('[data-auth-status]');if(box)box.textContent=message||'';}
   let discordEnabled=false;
