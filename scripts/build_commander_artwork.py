@@ -727,6 +727,41 @@ def artwork_hold_reason(card, printing, set_code, held_ids, held_sets):
     return None
 
 
+def provider_fallback_descriptor(card, first, registry, excluded):
+    """Temporary exact provider art, distinct from reviewed illustrations.
+
+    Only documented first-party set batches qualify; known visual rejections,
+    special/promo treatments and all explicit or provider crossover holds remain
+    intact card fallbacks. Metadata comes from the complete provider roster,
+    never from a saved deck or a user-entered image URL.
+    """
+    printing, code = card.get("id"), card.get("set")
+    batch = registry.get("firstPartyBatches", {}).get(code)
+    if (not uid(printing) or printing in excluded or not isinstance(batch, dict)
+            or batch.get("basis") != "wizards-fan-content-policy"
+            or not provenance(batch.get("publisherEvidenceUrl"), "magic.wizards.com")
+            or card.get("lang") != "en" or card.get("image_status") != "highres_scan"
+            or card.get("promo") is not False
+            or "firstplacefoil" in card.get("promo_types", [])
+            or artwork_hold_reason(card, printing, code,
+                                   {r["printingId"] for r in registry.get("heldExamples", [])},
+                                   set(registry.get("heldSetCodes", [])))):
+        return None
+    images = first.get("image_uris")
+    oracle, illustration, artist = card.get("oracle_id"), first.get("illustration_id"), first.get("artist")
+    name = first.get("name") or card.get("name")
+    if (not uid(oracle) or not uid(illustration) or not label(artist)
+            or not isinstance(name, str) or not provider_front_evidence(images, printing)
+            or not provider_full_front(card, first, printing)):
+        return None
+    commander_slug = slug(name)
+    if not re.fullmatch(r"[a-z0-9-]{1,160}", commander_slug):
+        return None
+    source = (images.get("art_crop") or images.get("art")).split("?", 1)[0]
+    return {"oracleId": oracle, "illustrationId": illustration, "slug": commander_slug,
+            "set": code, "artist": artist, "url": source}
+
+
 def compile_manifest(records, registry, updated, day, *, prior=(), minimum_rows=MIN_BULK_ROWS,
                      minimum_eligible=MIN_BULK_ELIGIBLE, diagnostics=None):
     by_print, assets, held_ids, held_sets = registry_policy(registry)
@@ -734,6 +769,9 @@ def compile_manifest(records, registry, updated, day, *, prior=(), minimum_rows=
     rejected_bindings = visual_rejected_bindings(registry, assets, by_print, held_ids)
     seen, illustrations, checked, corrected = set(), set(), set(), set()
     approved, unavailable, counts, gaps = {}, {}, Counter(), Counter()
+    provider_fallbacks = {}
+    fallback_exclusions = ({row["sourcePrintId"] for row in registry.get("visualRejectedAssets", [])}
+                           | set(rejected_bindings))
     full_fronts = 0
     exceptions = Counter()
     for card in records:
@@ -820,11 +858,15 @@ def compile_manifest(records, registry, updated, day, *, prior=(), minimum_rows=
             counts["approvedExact" if review else "approvedIdentical"] += 1
         else:
             counts["unreviewed"] += 1
+            fallback = provider_fallback_descriptor(card, first, registry, fallback_exclusions)
+            if fallback:
+                provider_fallbacks[printing] = fallback
     if diagnostics is not None:
         diagnostics.update(sourceRows=len(seen), unusableEvidence=dict(sorted(gaps.items())),
                            exactFullCardFrontEvidence=full_fronts,
                            missingFullCardFrontEvidence=counts["eligiblePrintings"] - full_fronts,
-                           heldByReason=dict(sorted(exceptions.items())))
+                           heldByReason=dict(sorted(exceptions.items())),
+                           exactProviderFallbacks=len(provider_fallbacks))
     require(len(seen) >= minimum_rows and counts["eligiblePrintings"] >= minimum_eligible
             and set(by_print) == checked and set(rejected_bindings) == corrected and bool(approved),
             "Artwork provider roster incomplete; retain last-good")
@@ -835,6 +877,8 @@ def compile_manifest(records, registry, updated, day, *, prior=(), minimum_rows=
     prior_bindings(prior, assets, approved, coverage, updated, rejected, rejected_bindings)
     payload = {"schema": 1, "source": {"kind": DEFAULT_KIND, "updatedAt": updated.isoformat()},
                "assets": assets, "printings": approved, "coverage": coverage, "unavailable": unavailable}
+    if provider_fallbacks:
+        payload["providerFallbacks"] = provider_fallbacks
     data = (json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
     require(len(data) <= MAX_MANIFEST_BYTES, "Oversized artwork manifest output")
     return data

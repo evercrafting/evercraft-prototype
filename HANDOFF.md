@@ -3688,3 +3688,16 @@ Launch notice #788 — merged scheduling-only baseline 615ae03 into the branch. 
 ## Commander Artwork — direct current-base reconciliation of #793
 
 - Owner requested direct restoration. Preserve all 7,336 previously mapped printings. This reconciliation includes the two already reviewed CC2 printings in the remote draft (7,338 candidate, 3,850 held, 60 missing, 910 unreviewed), not the separate inaccessible local 7,353 checkpoint. Exact current base `6c66ffd539730e63be67caba5aa5c0a87da3e4d1` preserves Step 3 onboarding and other shared runtime changes. Unchanged prior mapping and fallback decisions verified against exact current catalog; immutable candidate authority `0b10dfe58ca441b88d4604242a9b50ca8afa15e3` matches both candidate data blobs. Existing pins regenerated for exact candidate bytes, preserving all other shell entries. Candidate protected gate and actual branded/legacy production/mobile verification still required; no broader rights approval, no deployment or physical handset claim. Recover the documented 7,353 successor separately without losing reviewed evidence. Rollback prior verified release through existing protected process.
+
+### Dec 21 — Temporary exact Scryfall commander artwork fallback
+
+User requested an art-only fallback for unapproved commander printings. The
+shared resolver prefers the existing reviewed 7,338 associations, then the
+separate 232 exact provider entries within documented original-Magic sets, then
+the intact selected card. The replay of 120,314 Default Cards rows preserves
+all 7,338 reviewed relationships, 3,850 holds and 60 missing-evidence records;
+678 otherwise eligible printings remain unreviewed without temporary art.
+No independent visual approval is claimed for temporary rows. Explicit rights
+and visual exclusions remain intact. The immutable catalog and worker pins
+are updated with the application shell. No change to release infrastructure,
+account state, actual playable cards or third-party rights holds.

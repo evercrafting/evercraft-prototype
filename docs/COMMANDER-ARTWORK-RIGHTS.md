@@ -1070,3 +1070,18 @@ Two individually reviewed original Magic edition sources (no broad CC2 whitelist
 - CC2/2 Ghoulcaller Gisa — Aaron J. Riley; official `jwuefu7we.png` card, NCC 0.974384.
 
 Both are documented in the [official named product and contents announcement](https://magic.wizards.com/en/news/announcements/commander-collection-black-packaging-and-contents-2021-08-24), exact article SHA-256 `8639520fdd364bbd3dfeece4c648524974c708bbd08d890f812782a1efd6408b`. Official collector and artist footers, unchanged exact provider canonical/stamped bytes, and clean full-size standalone artwork verified independently. The compiler pins each tuple; no other edition or newly permitted rights inferred. Catalog candidate 7,338/12,158 (2,965 exact / 4,373 identical), 3,850 held, 60 missing, 910 unreviewed. Registry SHA-256 `665f94cef899a2c7b0453653cf4b511d9dfd7bb86e7fbf8e03e5bfea367953fa`, catalog `e013dc059522bf88da651bf9b7472eda91f2caf33731c4cbd8916d40a3159ef6`, exact authority `0b10dfe58ca441b88d4604242a9b50ca8afa15e3`. All 12,158 exact intact full-card fronts remain available; no fallback substitution.
+
+### Temporary exact provider fallback — Dec 21
+
+At the owner's request, the catalog now carries a separate
+`providerFallbacks` map for eligible, still-unreviewed exact printing fronts in
+existing documented first-party Magic product batches. This is not the reviewed
+registry, does not expand its rights evidence, and does not assert individual
+visual approval. No new product authorization or crossover clearance has been
+inferred. Explicit holds, provider crossover signals, rejected visual assets
+and bindings, special first-place foil treatments, unclear or absent printing
+evidence, promos, non-English and non-high-resolution records are excluded.
+Artist credit, exact provider source, canonical identity, intact full-card
+failure path and existing legal attribution remain. This scoped temporary
+fallback supersedes the earlier blanket unreviewed-rendition prohibition only
+for these qualifying records. Reviewed assets take precedence; no substitutions.
