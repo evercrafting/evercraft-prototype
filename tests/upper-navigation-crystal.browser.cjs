@@ -182,7 +182,20 @@ function whiteCore(png,box){
        const at=(y*bgBlank.width+x)*4;
        peakLeak=Math.max(peakLeak,Math.abs(bgBlank.data[at+1]-bgPattern.data[at+1]));
      }
-     assert(peakLeak<=8,'Notifications hide underlying content; max channel leak '+peakLeak);
+     // The owner explicitly restored translucent glass. A high-frequency
+     // probe must be attenuated, not erased by two nearly opaque layers.
+     assert(peakLeak<=35,'Notification glass limits underlying detail; max channel leak '+peakLeak);
+     // A broad color change must remain perceptible even after diffusion.
+     await page.locator('#qa-notification-underlay').evaluate(e=>e.style.background='#d07828');
+     const warm=PNG.sync.read(await page.screenshot({scale:'css'}));
+     await page.locator('#qa-notification-underlay').evaluate(e=>e.style.background='#2878d0');
+     const cool=PNG.sync.read(await page.screenshot({scale:'css'}));
+     let materialDelta=0;
+     for(let y=360;y<640;y+=8)for(let x=15;x<375;x+=8){
+       const at=(y*warm.width+x)*4;
+       materialDelta=Math.max(materialDelta,Math.abs(warm.data[at]-cool.data[at]),Math.abs(warm.data[at+2]-cool.data[at+2]));
+     }
+     assert(materialDelta>=8&&materialDelta<=30,'Notification paint must visibly sample underlying color without losing foreground contrast: '+materialDelta);
      if(prefix)await fs.writeFile(prefix+'/390-notifications.png',PNG.sync.write(bgBlank));
      await page.locator('#qa-notification-underlay').evaluate(e=>e.remove());
      await notify.evaluate(e=>e.classList.add('sheet-dragging'));

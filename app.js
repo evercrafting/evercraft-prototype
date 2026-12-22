@@ -12872,6 +12872,15 @@ function setViewerDetailPart(parts,name,markup){
     .find(control=>control.getAttribute(plus?"data-inc":"data-dec")===step):null;
   if(replacement&&!replacement.disabled)replacement.focus({preventScroll:true});
 }
+/* Keep the established analyzed role keys and full labels; use shorter
+   viewer-only presentation. Never infer roles or display stale evidence. */
+function viewerDeckRolePills(intelligence){
+  const compact={draw:"Draw",token:"Tokens",wipe:"Wipe",stax:"Tax/lock",rebuild:"Rebuild",altwin:"Alt win",mld:"Land denial"};
+  const roles=[...new Set((intelligence?.roles||[]).filter(role=>typeof role==="string"&&Object.hasOwn(_e,role)))];
+  if(!roles.length)return "";
+  return '<div class="why"><h3>In This Deck</h3><div class="tags" aria-label="Analyzed roles">'+roles.map(role=>
+    '<span class="tag" title="'+o(_e[role])+'">'+o(compact[role]||_e[role])+'</span>').join("")+'</div></div>';
+}
 function Xt(){
   const host=document.getElementById("vinfo"),card=L.list[L.i];
   if(!host||!card)return;
@@ -12945,18 +12954,14 @@ function Xt(){
     (printArt?'<img src="'+o(printArt)+'" alt="" width="32" height="45" decoding="async" fetchpriority="low" draggable="false">':"")+
     '</span><span><b>Change printing</b><small id="vprint">'+o(basePrintingName)+finishHtml+'</small></span>'+m.next+'</button>':"");
   const intelligence=currentInDeckIntelligence(E,card);
-  const related=intelligence?.with?.map(slug=>ee(slug)?.n).filter(Boolean)||[];
   const candidate=!inDeck&&M.base==="upgrades"&&L.ctx?.synergy&&Ht(E)==="current"&&!Dt()?
     ue()?.evidence?.candidates?.[card.n]:null;
-  setViewerDetailPart(parts,"role",intelligence?'<div class="why"><h3>In This Deck</h3>'+
-    (intelligence.roles.length?'<div class="tags" aria-label="Analyzed roles">'+intelligence.roles.map(role=>
-      '<span class="tag">'+o(_e[role])+'</span>').join("")+'</div>':"")+
-    (intelligence.text?'<p>'+o(intelligence.text)+'</p>':"")+
-    (related.length?'<p class="credit">Key interaction: '+o(ne(related))+'</p>':"")+'</div>':
+  // Current manual analysis owns the roles. The viewer is a compact aid,
+  // not a second copy of the saved analysis/synergy explanation.
+  setViewerDetailPart(parts,"role",intelligence?viewerDeckRolePills(intelligence):
     candidate?'<div class="why"><h3>Why It Fits</h3><p>'+o(candidate)+'</p></div>':"");
   const issues=Sn(card);
-  const commanderCaption=commander&&inDeck&&!readOnly?'<p class="credit card-panel-caption">Saving a new commander printing also updates the deck art.</p>':"";
-  setViewerDetailPart(parts,"warning",(issues.length?'<p class="warn">'+o(issues.join(". "))+".</p>":"")+commanderCaption);
+  setViewerDetailPart(parts,"warning",issues.length?'<p class="warn">'+o(issues.join(". "))+".</p>":"");
   setViewerDetailPart(parts,"actions",!["list","deck"].includes(M.base)&&!readOnly&&inDeck&&!commander&&count>0?'<button class="printbtn rm" data-a="remove" data-s="'+card.s+'">'+m.trash+
     '<span><b class="neg">Remove from deck</b><small>'+(count>1?"All "+count+" copies · ":"")+"Undo stays available</small></span></button>":"");
   const artist=selected?.artist||card.artist;

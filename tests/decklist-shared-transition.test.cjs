@@ -30,5 +30,7 @@ test("Decklist detail uses one unclipped, short artwork flight", () => {
   assert.match(app,/if\(e\.key!==s\)e\.decklistArtworkBridge\?\.release\(\)/,"recycled slot releases exact-face fallback");
   assert.match(css,/\.decklist-artwork-bridged:not\(\[data-decklist-artwork-ready\]\) > \.hi\{\s*visibility:hidden!important/);
   assert.match(css,/\.viewer\.decklist-shared-viewer \.slot \.slide:not\(\.decklist-shared-art-hidden\)\{transition-property:transform\}/,"handoff cannot trigger carousel opacity transition");
-  assert.match(css,/\.viewer\.decklist-shared-viewer \.card-detail-panel::before\{\s*background:var\(--ec-glass-sheen\),rgb\(var\(--ec-glass-rgb\)\)/);
+  assert.match(css,/\.viewer\.decklist-shared-transition\{--shell-surface-filter:none\}/,"only active flight suspends backdrop resampling");
+  assert.doesNotMatch(css,/\.viewer\.decklist-shared-viewer\s*\{[^}]*--shell-surface-filter:none/,"settled viewer must restore shared translucent glass");
+  assert.doesNotMatch(css,/\.viewer\.decklist-shared-viewer \.card-detail-panel::before\{[^}]*rgb\(var\(--ec-glass-rgb\)\)/,"do not make the shared panel opaque to fix artwork motion");
 });
