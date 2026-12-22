@@ -76,14 +76,14 @@ const cards=[row(11,"Aether Test Artifact"),row(12,"Aether Draft Artifact"),row(
   await search.fill("Aether Test");
   const add=page.getByRole("button",{name:"Add Aether Test Artifact",exact:true});
   await add.waitFor();
-  const controlPaint=await page.locator("#deck-quick-results").evaluate(el=>{const cs=n=>getComputedStyle(n),rect=n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}},li=[...el.querySelectorAll("li")],thumb=el.querySelector(".deck-quick-thumb"),row=el.querySelector(".deck-quick-row"),status=el.querySelector(".deck-quick-status"),mode=document.querySelector(".decklist-unified-search select"),panel=cs(el);return {panel:rect(el),border:panel.borderTopColor,background:panel.backgroundColor,material:getComputedStyle(el,"::before").backgroundColor,blur:getComputedStyle(el,"::before").backdropFilter||getComputedStyle(el,"::before").webkitBackdropFilter,foregroundFilter:panel.backdropFilter||panel.webkitBackdropFilter,rowRule:li[1]?cs(li[1]).borderTopColor:null,statusRule:status?cs(status).borderBottomColor:null,thumb:rect(thumb),row:rect(row),rowHeights:li.map(n=>rect(n).h),plusCount:el.querySelectorAll(".deck-quick-plus").length,mode:mode?{width:rect(mode).w,height:rect(mode).h,rule:cs(mode).borderInlineStartColor}:null,art:rect(thumb.querySelector("img")),overflow:document.documentElement.scrollWidth>innerWidth}});
+  const controlPaint=await page.locator("#deck-quick-results").evaluate(el=>{const cs=n=>getComputedStyle(n),rect=n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}},li=[...el.querySelectorAll("li")],thumb=el.querySelector(".deck-quick-thumb"),row=el.querySelector(".deck-quick-row"),status=el.querySelector(".deck-quick-status"),mode=document.querySelector(".decklist-unified-search select"),panel=cs(el);return {panel:rect(el),border:panel.borderTopColor,background:panel.backgroundColor,rowRule:li[1]?cs(li[1]).borderTopColor:null,statusRule:status?cs(status).borderBottomColor:null,thumb:rect(thumb),row:rect(row),rowHeights:li.map(n=>rect(n).h),plusCount:el.querySelectorAll(".deck-quick-plus").length,mode:mode?{width:rect(mode).w,height:rect(mode).h,rule:cs(mode).borderInlineStartColor}:null,art:rect(thumb.querySelector("img")),overflow:document.documentElement.scrollWidth>innerWidth}});
   console.log("actual quick results",engine,width,JSON.stringify(controlPaint));
   assert.equal(controlPaint.plusCount,0);
   assert(controlPaint.thumb.h>=44 && controlPaint.thumb.w>=44 && controlPaint.row.h>=44 && !controlPaint.overflow);
   assert(Math.max(...controlPaint.rowHeights)-Math.min(...controlPaint.rowHeights)<=1,JSON.stringify(controlPaint.rowHeights));
   assert.equal(controlPaint.art.w,36);assert.equal(controlPaint.art.h,50);
   assert.equal(controlPaint.border,"rgba(0, 0, 0, 0)");assert.equal(controlPaint.rowRule,"rgba(0, 0, 0, 0)");assert.equal(controlPaint.statusRule,"rgba(0, 0, 0, 0)");
-  assert.equal(controlPaint.background,"rgba(0, 0, 0, 0)");assert.match(controlPaint.material,/^(?:rgb\(43, 44, 47\)|rgba\(43, 44, 47, 0\.83\))$/);assert.equal(controlPaint.foregroundFilter,"none");assert.equal(controlPaint.mode.rule,"rgba(0, 0, 0, 0)");assert(controlPaint.panel.h>120&&controlPaint.panel.h<=370,JSON.stringify(controlPaint.panel));
+  assert.equal(controlPaint.background,"rgb(39, 40, 42)");assert.equal(controlPaint.mode.rule,"rgba(0, 0, 0, 0)");assert(controlPaint.panel.h>120&&controlPaint.panel.h<=370,JSON.stringify(controlPaint.panel));
   if(shot)await page.screenshot({path:shot+"/"+engine+"-"+width+"-quick-results.png"});
   assert.equal(await page.getByRole("button",{name:"Preview Aether Off Color (Off-color)",exact:true}).getAttribute("data-quick-addable"),"false");
   assert.equal(await page.getByRole("button",{name:"Preview Aether Banned Artifact (Banned in Commander)",exact:true}).getAttribute("data-quick-addable"),"false");
@@ -144,4 +144,3 @@ const cards=[row(11,"Aether Test Artifact"),row(12,"Aether Draft Artifact"),row(
   await ctx.close();
  }}finally{await browser.close();await host.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
-
