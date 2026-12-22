@@ -73,6 +73,15 @@ const shotDir = process.env.EVERCRAFT_UPCOMING_ROW_SHOTS;
     });
     assert.ok(peek.overflow && peek.peek && !peek.pageOverflow, JSON.stringify(peek));
     assert.ok(peek.cardHeight >= 44 && peek.cardWidth >= 44, JSON.stringify(peek));
+    await page.evaluate(() => document.fonts.ready);
+    const titleLines = await row.evaluate(node => [...node.querySelectorAll(".magic-expansion-card b")].slice(0, 2).map(title => ({
+      text: title.textContent,
+      height: title.getBoundingClientRect().height,
+      lineHeight: parseFloat(getComputedStyle(title).lineHeight)
+    })));
+    for (const title of titleLines) {
+      assert.ok(title.height <= title.lineHeight + 1, JSON.stringify(title) + " must stay on one line");
+    }
     if (shotDir) {
       fs.mkdirSync(shotDir, { recursive: true });
       await row.evaluate(node => node.scrollIntoView({ block: "center" }));

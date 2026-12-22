@@ -40,7 +40,9 @@ test("More upcoming expansions is a always-visible cinematic row, not a disclosu
   assert.match(app, /class="magic-expansion-card/);
   assert.doesNotMatch(app, /<details class="magic-expansion-schedule">/);
   assert.match(css, /\.magic-screen \.magic-expansion-row\{[^}]*overflow-x:auto/);
+  assert.match(css, /\.magic-screen \.magic-expansion-card\{[^}]*width:max\(132px,calc\(\(100% - 12px\) \/ 2\.16\)\)/);
   assert.match(css, /\.magic-screen \.magic-expansion-card\{[^}]*border:1px solid rgba\(255,255,255,\.16\)/);
+  assert.match(css, /\.magic-screen \.magic-expansion-card-copy b\{[^}]*overflow-wrap:break-word/);
   assert.match(css, /\.magic-screen \.magic-expansion-card::after\{/);
 });
 
