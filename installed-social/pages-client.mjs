@@ -1,7 +1,6 @@
-import {deviceRenewal,indexedDeviceKeys} from './device-renewal.mjs';
+import {deviceRenewal,indexedDeviceKeys,installedSessionRenewals as renewals} from './device-renewal.mjs?v=shared-session1';
 import {createVerifiedDeckTransport} from '../account-sync/verified-transport.mjs';
 
-const renewals=new WeakMap();
 const recoverableReads=new Set(['profile.read','friends.read','messages.list','messages.thread','inbox.read','accountDecks.list','accountDecks.read','accountDecks.deleted','accountDecks.history','accountDecks.profile','accountDecks.mode']);
 const scopes=new Set(['home','profile','friends','messages','inbox']);
 const random=()=>b64(crypto.getRandomValues(new Uint8Array(32)));
