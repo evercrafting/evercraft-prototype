@@ -7657,7 +7657,7 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 :root #staging-friends .chat-sheet[open]:not(.conversation-info) > header{
   background:var(--ec-popup-matte);
 }
-:root #staging-friends .chat-sheet.chat-actions{
+:root #staging-friends .chat-sheet.chat-actions:is([open],:not([open])){
   isolation:isolate;background:transparent!important;
   border-radius:var(--ec-popup-radius);box-shadow:var(--ec-popup-depth);
   border:1px solid var(--ec-popup-edge);
