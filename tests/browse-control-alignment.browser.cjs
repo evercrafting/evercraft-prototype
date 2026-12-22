@@ -11,7 +11,7 @@ const surfaces=[
 ];
 function dimensions(rail){
  const outer=rail.getBoundingClientRect();
- return {x:outer.x,width:outer.width,gap:parseFloat(getComputedStyle(rail).columnGap),items:[...rail.children].map(el=>{
+ return {x:outer.x,width:outer.width,gap:parseFloat(getComputedStyle(rail).columnGap),items:[...rail.children].filter(el=>el.matches("a,button")).map(el=>{
   const box=el.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(el);
   const ink=range.getBoundingClientRect();
   const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
@@ -42,17 +42,24 @@ function dimensions(rail){
      const axis=page.locator(search);await axis.waitFor();
      await page.locator(bars[0]).waitFor();
      for(const scale of [1,2]){
-      if(scale===2)for(const s of bars)await page.locator(s).evaluate((rail,m)=>[...rail.children].forEach(x=>x.style.fontSize=(m*parseFloat(getComputedStyle(x).fontSize))+'px'),scale);
+      if(scale===2)for(const s of bars)await page.locator(s).evaluate((rail,m)=>[...rail.children].filter(x=>x.matches("a,button")).forEach(x=>x.style.fontSize=(m*parseFloat(getComputedStyle(x).fontSize))+'px'),scale);
       for(const s of bars){
        const rail=page.locator(s).first();const g=await rail.evaluate(dimensions);
        const axisBox=await axis.boundingBox();
        assert.ok(Math.abs(g.x-axisBox.x)<1&&Math.abs(g.width-axisBox.width)<1,'search and choices share a left/right axis '+JSON.stringify({width,route,scale,rail:s,g,axisBox}));
        if(baseline){console.log(width,route,scale,s,JSON.stringify(g));continue;}
-       assert.equal(g.gap,4);
+       // Approved Option 1 segmented track: tightened 2px gaps between options (0px at <=359px).
+       assert.equal(g.gap,width<=359?0:2);
        const {h,w}=g.items[0];
        for(const item of g.items){
         assert.ok(item.h>=44&&item.w>=44,'44px full option hit area');
-        assert.ok(Math.abs(h-item.h)<.1&&(scale===2||Math.abs(w-item.w)<.1),'options share equal heights and normal-sized widths');
+        assert.ok(Math.abs(h-item.h)<.1,'options share equal heights');
+        // Approved Option 1 segmented control keeps every label on one line, so on narrow
+        // phones columns size to their single-line labels instead of wrapping. Equal
+        // widths are still required wherever the single-line labels fit equal columns.
+        const widest=Math.max(...g.items.map(i=>i.scroll)),narrowest=Math.min(...g.items.map(i=>i.w));
+        const fitsEqualColumns=widest<=narrowest+1;
+        if(scale!==2&&(width>=650||fitsEqualColumns))assert.ok(Math.abs(w-item.w)<.1,'options share equal normal-sized widths '+JSON.stringify({width,route,scale,rail:s,items:g.items.map(i=>[i.w,i.scroll])}));
         assert.equal(item.splits,0,'words do not break across lines');
         assert.ok(Math.min(item.left,item.right,item.top,item.bottom)>=-1,'all label ink inside the hit area '+JSON.stringify({width,route,scale,rail:s,item}));
         assert.ok(Math.abs(item.left-item.right)<2&&Math.abs(item.top-item.bottom)<3,'the label is optically centered');
