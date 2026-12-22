@@ -4889,6 +4889,8 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 .evercraft-footer-line a{display:inline-flex;align-items:center;min-height:44px;margin-inline-start:auto;text-align:end}
 .evercraft-footer-panel a{text-decoration:underline;text-underline-offset:.14em}
 .evercraft-footer-panel .evercraft-page-notices a{color:inherit;font-weight:inherit}
+/* The Scryfall credit carries the global .link class (14.5px); keep every notice link/button at the disclaimer size. */
+.evercraft-page-notices :is(a,button){font-size:inherit;line-height:inherit}
 .evercraft-footer-panel .evercraft-footer-line a{color:var(--text,#f3efe7)}
 .evercraft-footer-panel a:focus-visible{outline:2px solid #e8e2d7;outline-offset:3px}
 .evercraft-footer .evercraft-footer-copyright{margin:2px 0 0;font-size:.8125rem}
