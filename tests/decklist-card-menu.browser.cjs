@@ -1,7 +1,3 @@
-// Decklist card three-dot button opens a compact Apple-style context menu anchored beside the
-// button instead of a full-width bottom sheet: sized to its options, Decklist slightly dimmed
-// behind, quick scale-in from the button and scale-out back, closes on an outside tap, stays on
-// screen near edges (flips above), keeps every option and its behavior, instant with Reduce Motion.
 const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
@@ -47,99 +43,73 @@ const base=process.env.EVERCRAFT_TEST_URL;
             items:[...m.querySelectorAll(".ec-card-quick-action")].map(b=>b.textContent.trim()),
             vw:innerWidth,vh:innerHeight,dockTop:dock&&dock.height?dock.top:innerHeight};
         });
-        const sampleScale=ms=>page.evaluate(ms=>new Promise(res=>{const o=[],t0=performance.now();const tick=()=>{const m=document.querySelector(".deck-card-actions");if(m)o.push(new DOMMatrixReadOnly(getComputedStyle(m).transform).a);if(performance.now()-t0<ms)requestAnimationFrame(tick);else res(o)};tick();}),ms);
-
-        // 1. Anchored compact menu from the three-dot button, scaling in from the button.
+        // All cards share the compact floating menu bottom edge, width and center.
+        const list=page.locator("#listmain");
+        const settled=async()=>{
+          await menu.waitFor();
+          await menu.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{}))));
+          return geometry();
+        };
         const sol=dot("Sol Ring");
         await scrollToCard(sol);await page.waitForTimeout(300);
-        const solBox=await sol.boundingBox();
+        const solBox=await sol.boundingBox(),scroll=await list.evaluate(el=>el.scrollTop);
         await sol.tap();
-        const scales=await sampleScale(320);
-        await menu.waitFor();await page.waitForTimeout(300);
-        const g=await geometry();
-        assert(g.menu,"Decklist card actions open as the anchored menu");
-        assert.equal(g.sheetMotion,null,"no bottom-sheet motion");
-        assert.equal(g.chrome,0,"no sheet grip, close button or header");
-        assert(g.w<g.vw*0.8&&g.h<220,"compact, sized to its options "+JSON.stringify(g));
+        const g=await settled();
+        assert.equal(g.sheetMotion,null);
+        assert.equal(g.menu,true);
         assert.equal(g.radius,"16px");
-        assert(g.scrim>0&&g.scrim<=0.45,"Decklist stays visible behind a slight dim: "+g.scrim);
+        assert.equal(g.chrome,0);
+        assert(g.scrim>0&&g.scrim<=.45);
+        assert(Math.abs(g.w-248)<=1&&g.h<200);
         assert.deepEqual(g.items,["Change printing or finish","Protect card","Remove from deck"]);
-        assert.equal(g.place,"below");
-        assert(g.y>=solBox.y+solBox.height&&g.y<=solBox.y+solBox.height+12,"menu opens just below the tapped button "+JSON.stringify({g,solBox}));
-        assert(g.x>=0&&g.right<=g.vw,"menu stays inside the screen horizontally");
-        assert(Math.abs(parseFloat(g.origin)-Math.max(0,Math.min(g.w,solBox.x+solBox.width/2-g.x)))<=2,"scale origin is the tapped button: "+g.origin);
-        if(motion==="reduce")assert(scales.every(s=>Math.abs(s-1)<0.001),"Reduce Motion shows the menu instantly "+scales);
-        else assert(scales.some(s=>s<0.97),"menu scales in "+scales);
-
-        // 2. Outside tap closes with a matching scale-out and restores focus to the button.
-        const before=await geometry();
-        // Begin observing before the click so slow runner frames cannot miss a brief exit.
+        assert(Math.abs(g.bottom-(g.dockTop-8))<=1&&g.x>=0&&g.right<=g.vw&&g.y>=0,JSON.stringify(g));
+        assert(Math.abs(g.x+g.w/2-g.vw/2)<=1,JSON.stringify(g));
+        assert.equal(await list.evaluate(el=>el.scrollTop),scroll,"opening preserves scroll");
+        assert(Math.abs((await sol.boundingBox()).y-solBox.y)<=1,"opening preserves card position");
+        const sameAnchor=(other)=>assert(Math.abs(other.x-g.x)<=1&&Math.abs(other.w-g.w)<=1&&Math.abs(other.bottom-g.bottom)<=1,JSON.stringify({g,other}));
         await page.evaluate(()=>{
           window.__menuExitEvidence=[];
           const original=Element.prototype.animate;
           window.__restoreMenuAnimate=()=>{Element.prototype.animate=original};
           Element.prototype.animate=function(...args){
             const animation=original.apply(this,args);
-            if(this.matches(".deck-card-menu[data-dismissing]")){
+            if(this.matches(".deck-card-actions[data-dismissing]"))
               window.__menuExitEvidence.push({frames:animation.effect.getKeyframes(),duration:animation.effect.getTiming().duration});
-            }
             return animation;
           };
         });
-        const exitSamples=sampleScale(320);
-        await page.mouse.click(before.vw-4,before.bottom+90);
-        const exit=await exitSamples;
-        await page.waitForTimeout(400);
-        assert.equal(await menu.count(),0,"outside tap closes the menu");
+        await page.mouse.click(g.vw/2,g.y/2);
+        await menu.waitFor({state:"detached"});
         const exitEffects=await page.evaluate(()=>{window.__restoreMenuAnimate();return window.__menuExitEvidence});
         if(motion!=="reduce"){
-          assert.equal(exitEffects.length,1,"one real menu exit animation");
-          assert(exitEffects[0].duration>0&&exitEffects[0].frames.at(-1).transform==="scale(.55)"||exitEffects[0].duration>0&&exitEffects[0].frames.at(-1).transform==="scale(0.55)","menu exit effect scales to .55 "+JSON.stringify({exit,exitEffects}));
-          assert.equal(Number(exitEffects[0].frames.at(-1).opacity),0);
-        }else assert.equal(exitEffects.length,0,"reduced motion dismisses immediately");
-        assert(await sol.evaluate(el=>el===document.activeElement),"focus returns to the three-dot button");
-
-        // Reopen other cards and action counts: the phone lane does not jump.
-        const dispatch=dot("Dispatch");
-        await dispatch.scrollIntoViewIfNeeded();
-        const otherBox=await dispatch.boundingBox();
-        await dispatch.tap();await menu.waitFor();await page.waitForTimeout(320);
-        const other=await geometry();
-        assert(Math.abs(other.x-g.x)<=1&&Math.abs(other.w-g.w)<=1,"same horizontal lane across cards "+JSON.stringify({g,other}));
-        assert(await dispatch.boundingBox().then(box=>Math.abs(box.y-otherBox.y)<=1),"opening does not shift the card");
-        await page.keyboard.press("Escape");await menu.waitFor({state:"detached"});
-        await dispatch.tap();await menu.waitFor();await page.waitForTimeout(320);
-        const repeated=await geometry();
-        assert(Math.abs(repeated.x-other.x)<=1&&Math.abs(repeated.y-other.y)<=1,"same card reopens at same position");
-        await page.keyboard.press("Escape");await menu.waitFor({state:"detached"});
-
-        // 3. Near the bottom edge the menu flips above the button and stays clear of the dock.
-        const plains=dot("Plains");
-        const vh=page.viewportSize().height;
-        for(let i=0;i<30;i++){
-          const b=await plains.boundingBox();
-          if(b.y>vh-200&&b.y<vh-60)break;
-          await page.mouse.move(200,400);await page.mouse.wheel(0,b.y-(vh-150));await page.waitForTimeout(250);
+          assert.equal(exitEffects.length,1);
+          assert.match(exitEffects[0].frames.at(-1).transform,/scale\(0?\.55\)/);
+          assert(exitEffects[0].duration>0);
+        }else assert.equal(exitEffects.length,0);
+        assert(await sol.evaluate(el=>el===document.activeElement),"focus returns to the opener");
+        assert(Math.abs(await list.evaluate(el=>el.scrollTop)-scroll)<=1,"closing preserves scroll");
+        for(const name of ["Dispatch","Plains","Gandalf the White"]){
+          const button=dot(name);
+          await scrollToCard(button);
+          const before=await button.boundingBox(),scrollBefore=await list.evaluate(el=>el.scrollTop);
+          await button.tap();
+          const other=await settled();
+          sameAnchor(other);
+          if(other.items.length===g.items.length)assert(Math.abs(other.y-g.y)<=1,"same-size menu has identical top regardless of card");
+          assert(other.y>=0&&other.bottom<=other.vh+1,JSON.stringify(other));
+          assert(Math.abs((await button.boundingBox()).y-before.y)<=1);
+          assert.equal(await list.evaluate(el=>el.scrollTop),scrollBefore);
+          if(name==="Gandalf the White"){
+            assert.deepEqual(other.items,["Change commander","Change printing or finish"]);
+            await menu.getByRole("button",{name:"Change commander",exact:true}).tap();
+            await menu.getByRole("heading").first().waitFor();
+          }
+          await page.keyboard.press("Escape");await menu.waitFor({state:"detached"});
+          await button.tap();const repeated=await settled();
+          sameAnchor(repeated);
+          assert(Math.abs(repeated.y-other.y)<=1,"same card reopens at identical position");
+          await page.keyboard.press("Escape");await menu.waitFor({state:"detached"});
         }
-        const pb=await plains.boundingBox();
-        assert(pb.y>vh-220,"test places the button near the bottom edge "+pb.y);
-        await plains.tap();await menu.waitFor();await page.waitForTimeout(320);
-        const e=await geometry();
-        assert.equal(e.place,"above","menu flips above a button near the bottom");
-        assert(e.bottom<=pb.y+1,"menu sits above the button "+JSON.stringify({e,pb}));
-        assert(e.y>=0&&e.bottom<=e.dockTop&&e.x>=0&&e.right<=e.vw,"menu stays fully on screen "+JSON.stringify(e));
-        assert(/100%$/.test(e.origin),"scale origin is the button side "+e.origin);
-        await page.keyboard.press("Escape");await menu.waitFor({state:"detached"});
-
-        // 4. Commander keeps its own options.
-        const cmd=dot("Gandalf the White");
-        await cmd.scrollIntoViewIfNeeded();await cmd.tap();await menu.waitFor();await page.waitForTimeout(320);
-        const commanderGeometry=await geometry();
-        assert.deepEqual(commanderGeometry.items,["Change commander","Change printing or finish"]);
-        assert(Math.abs(commanderGeometry.x-g.x)<=1&&Math.abs(commanderGeometry.w-g.w)<=1,"commander menu shares lane");
-        await menu.getByRole("button",{name:"Change commander",exact:true}).tap();
-        await page.locator(".sheet.deck-card-actions:not(.deck-card-menu)").waitFor();
-        await page.keyboard.press("Escape");await page.locator(".sheet").waitFor({state:"detached"});
 
         // 5. Protect / Unprotect and Remove keep their behavior.
         await sol.scrollIntoViewIfNeeded();await sol.tap();await menu.waitFor();
@@ -147,7 +117,8 @@ const base=process.env.EVERCRAFT_TEST_URL;
         await menu.waitFor({state:"detached"});
         assert((await state()).protect?.includes("sol-ring"),"Protect card still protects");
         await sol.tap();await menu.waitFor();
-        assert.deepEqual((await geometry()).items,["Change printing or finish","Unprotect card"]);
+        const protectedMenu=await settled();sameAnchor(protectedMenu);
+        assert.deepEqual(protectedMenu.items,["Change printing or finish","Unprotect card"]);
         await menu.getByRole("button",{name:"Unprotect card",exact:true}).tap();
         await menu.waitFor({state:"detached"});
         assert(!(await state()).protect?.includes("sol-ring"),"Unprotect card still unprotects");
@@ -160,7 +131,7 @@ const base=process.env.EVERCRAFT_TEST_URL;
         await sol.waitFor({state:"detached"});
         assert.equal(await page.locator("#g-sol-ring").count(),0,"Remove from deck still removes the card");
         assert.deepEqual(errors,[]);
-        results.push({engine:wk?"webkit":"chromium",motion,width:g.w,height:g.h,scrim:g.scrim});
+        results.push({engine:wk?"webkit":"chromium",motion,width:g.w,height:g.h,bottom:g.bottom,viewport:g.vh});
       }finally{await ctx.close()}
     }
   }finally{await browser.close();await host.close()}

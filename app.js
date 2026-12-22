@@ -2182,7 +2182,7 @@ function placeFloatingNotice(current){
     if(!fixedFooter&&bottom-top>170)obstacles.push(bottom-52);
   }else if(!surfaceBox||current.spec.success){
     // Use the painted dock and pending-draft bar, not the nominal viewport.
-    for(const item of document.querySelectorAll("#dock .cap-in,#ub:not([hidden]),.ec-context-save-bar[data-open],.ec-context-save-status[data-tone=error],#ec-move-notice"))collect(item);
+    for(const item of document.querySelectorAll("#dock .cap-in,#ub:not([hidden]),.ec-context-save-bar[data-open],.ec-context-save-status[data-tone=error]"))collect(item);
   }
   const anchor=visibleNoticeBox(current.spec.anchor);
   if(anchor)collect(current.spec.anchor);
@@ -3431,11 +3431,16 @@ function ensureMountedAccountSaveBar(dock){
   bar.innerHTML='<div class="ub-in"><div class="unsaved"><b id="ubn"></b><span id="ubc"></span></div><button class="btn ec-action ec-action--secondary" id="ubundo" data-a="undo" type="button">Undo</button><button class="btn ec-action ec-action--primary" data-a="save" type="button" aria-describedby="ubc">Save</button></div>';
   bar.querySelector("[data-a=save]").setAttribute("id","ubsave");dock.prepend(bar);
 }
-function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+"</a>"}function ae(e){var t=e.back?'<a class="ib ec-floating-control" data-ec-context-back href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b'+(["ask","stack","scan","upgrades","settings","profileedit"].includes(M.base)?' role="heading" aria-level="1"':'')+'>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+ai():inboxBell()+nc();const mode=primaryHeaderRoutes.has(M.base)?"primary":deckHeaderRoutes.has(M.base)?"deck":"context";return'<header class="bar'+(e.over?" over":"")+'" data-shell-chrome="'+mode+'">'+'<div class="bar-row">'+t+n+a+"</div>"+"</header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["explore","Explore",""],["tools","Forge",m.forge],["cards","Cards",m.cards]],sc=[["deck","Overview",m.over],["list","Decklist",m.grid],["analysis","Analysis",m.bars],["upgrades","Upgrades",m.chart]],ic="EverCraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener noreferrer">Scryfall</a>. EverCraft isn\u2019t produced by or endorsed by Scryfall.',gr=null;function lc(){if(gr){ensureMountedAccountSaveBar(gr);return gr;}var e=document.createElement("div");return e.id="dock",e.innerHTML='<nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),ensureMountedAccountSaveBar(e),e}var ri="";function Tn(e){if(accountShellDocument&&(!accountShellDocument.editor||!["editing","saving"].includes(accountShellDocument.editor.phase))&&!(accountShellDocument.state==="ready"&&accountShellDocument.primary===M.base)){hideMountedAccountDock();return}if(M.base==="import"&&importUnderlay?.screen?.isConnected)return;var t=lc(),n=M.base,a=!!et[n],r=explorePrimaryRoute(n),c=exploreDockCurrent(n,M.id),s=a?"d|"+b.id+"|"+n+"|"+Rt(E).art:r?"m|"+c:"none";if(s!==ri||e===2){ri=s;var i=document.getElementById("capin");if(a){var l=Ka();i.innerHTML='<a class="home" href="#/decks" aria-label="Back to Decks"><img id="dockthumb" class="dthumb" src="'+o(Is(F[E.cmd[0]]?As(F[E.cmd[0]]):l.art))+'" alt="" width="26" height="36"></a><span class="sep"></span>'+sc.map(function(v){return'<a href="#/'+v[0]+"/"+b.id+'" class="'+(n===v[0]?"on":"")+'"'+(n===v[0]?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join(""),document.getElementById("capnav").className="cap"}else if(r){i.innerHTML=ac.map(function(v){
+function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+"</a>"}function ae(e){var t=e.back?'<a class="ib ec-floating-control" data-ec-context-back href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b'+(["ask","stack","scan","upgrades","settings","profileedit"].includes(M.base)?' role="heading" aria-level="1"':'')+'>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+ai():inboxBell()+nc();const mode=primaryHeaderRoutes.has(M.base)?"primary":deckHeaderRoutes.has(M.base)?"deck":"context";return'<header class="bar'+(e.over?" over":"")+'" data-shell-chrome="'+mode+'">'+'<div class="bar-row">'+t+n+a+"</div>"+"</header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["explore","Explore",""],["tools","Forge",m.forge],["cards","Cards",m.cards]],sc=[["deck","Overview",m.over],["list","Decklist",m.grid],["analysis","Analysis",m.bars],["upgrades","Upgrades",m.chart]],ic="EverCraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener noreferrer">Scryfall</a>. EverCraft isn\u2019t produced by or endorsed by Scryfall.',gr=null;function lc(){if(gr){ensureMountedAccountSaveBar(gr);return gr;}var e=document.createElement("div");return e.id="dock",e.innerHTML='<nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),ensureMountedAccountSaveBar(e),e}// Keep the single highlight mounted while rebuilding navigation destinations.
+function replaceDockItems(rail,html){
+  for(const child of [...rail.children])if(!child.classList.contains("ec-dock-indicator"))child.remove();
+  rail.insertAdjacentHTML("beforeend",html);
+}
+var ri="";function Tn(e){if(accountShellDocument&&(!accountShellDocument.editor||!["editing","saving"].includes(accountShellDocument.editor.phase))&&!(accountShellDocument.state==="ready"&&accountShellDocument.primary===M.base)){hideMountedAccountDock();return}if(M.base==="import"&&importUnderlay?.screen?.isConnected)return;var t=lc(),n=M.base,a=!!et[n],r=explorePrimaryRoute(n),c=exploreDockCurrent(n,M.id),s=a?"d|"+b.id+"|"+n+"|"+Rt(E).art:r?"m|"+c:"none";if(s!==ri||e===2){ri=s;var i=document.getElementById("capin");if(a){var l=Ka();replaceDockItems(i,'<a class="home" href="#/decks" aria-label="Back to Decks"><img id="dockthumb" class="dthumb" src="'+o(Is(F[E.cmd[0]]?As(F[E.cmd[0]]):l.art))+'" alt="" width="26" height="36"></a><span class="sep"></span>'+sc.map(function(v){return'<a href="#/'+v[0]+"/"+b.id+'" class="'+(n===v[0]?"on":"")+'"'+(n===v[0]?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join("")),document.getElementById("capnav").className="cap"}else if(r){replaceDockItems(i,ac.map(function(v){
   var current=c===v[0];
   return v[0]==="explore"?'<button type="button" class="explore-toggle'+(current?' on':'')+'" data-a="explore" aria-label="Explore" aria-haspopup="dialog" aria-expanded="'+(explorePanel?.phase==="open")+'"'+(current?' aria-current="page"':'')+'>'+exploreGlyph()+'<span>Explore</span></button>':
     '<a href="#/'+v[0]+'" class="'+(current?"on":"")+'"'+(current?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>";
-}).join(""),document.getElementById("capnav").className="cap tabs"}document.getElementById("capnav").hidden=!(a||r)}if(accountShellDocument){var u=a&&E?Dt():0,d=document.getElementById("ub"),show=!!u||M.base==="list"&&!!accountShellDocument.undo;if(show){var f=ke();document.getElementById("ubn").textContent=u?u+" unsaved change"+(u>1?"s":""):"No unsaved changes";var y=document.getElementById("ubc");y.textContent=Ut(f),y.className=f===100?"":"neg"}const save=document.getElementById("ubsave");save.disabled=!u;save.classList.toggle("ec-action--consequential",n==="upgrades");d.hidden=!show;document.body.classList.toggle("has-ub",show);}else document.body.classList.remove("has-ub");document.body.classList.toggle("has-dock",a||r);syncFloatingNotice();if(document.documentElement.classList.contains("ios-home-screen"))scheduleSearchViewport()}var menuPods=D+'<circle cx="12" cy="6" r="2.3"/><circle cx="5.5" cy="16" r="2.3"/><circle cx="18.5" cy="16" r="2.3"/><path d="m8 12 2-3m6 3-2-3m-5 9h6"/></svg>';
+}).join("")),document.getElementById("capnav").className="cap tabs"}document.getElementById("capnav").hidden=!(a||r)}if(accountShellDocument){var u=a&&E?Dt():0,d=document.getElementById("ub"),show=!!u||M.base==="list"&&!!accountShellDocument.undo;if(show){var f=ke();document.getElementById("ubn").textContent=u?u+" unsaved change"+(u>1?"s":""):"No unsaved changes";var y=document.getElementById("ubc");y.textContent=Ut(f),y.className=f===100?"":"neg"}const save=document.getElementById("ubsave");save.disabled=!u;save.classList.toggle("ec-action--consequential",n==="upgrades");d.hidden=!show;document.body.classList.toggle("has-ub",show);}else document.body.classList.remove("has-ub");document.body.classList.toggle("has-dock",a||r);syncFloatingNotice();if(document.documentElement.classList.contains("ios-home-screen"))scheduleSearchViewport()}var menuPods=D+'<circle cx="12" cy="6" r="2.3"/><circle cx="5.5" cy="16" r="2.3"/><circle cx="18.5" cy="16" r="2.3"/><path d="m8 12 2-3m6 3-2-3m-5 9h6"/></svg>';
 // The installed Explore layer is local navigation only. It does not load a
 // catalog or signed-in data until a real destination is selected.
 const exploreRoots=new Set(["home","decks","new","tools","cards"]);
@@ -8837,13 +8842,11 @@ function cardQuickActionSheet(context,actions,riskyAction,review=""){
     '<p class="ec-card-quick-message" role="status" hidden></p></div>',
     "deck-card-actions",{returnFocus:trigger,motion:"notifications",fromCardActions:!!review});
 }
-// Decklist card actions: a compact context menu anchored to the tapped
-// three-dot button (or the card, for keyboard/hold openers). It keeps the sheet class so the
-// existing modal lock, Escape, outside-tap and action handlers apply unchanged.
 function cardQuickActionMenu(context,actions,riskyAction){
   const {card,trigger}=context;
   if(floatingNotice&&!floatingNotice.spec.persistent)closeFloatingNotice({restore:false});
-  const backdrop=document.createElement("div");
+  const backdrop=document.createElement("button");
+  backdrop.type="button";backdrop.tabIndex=-1;backdrop.setAttribute("aria-hidden","true");
   backdrop.className="sheet-bg deck-card-menu-scrim";
   backdrop.dataset.a="closesheet";
   const menu=document.createElement("div");
@@ -8853,8 +8856,10 @@ function cardQuickActionMenu(context,actions,riskyAction){
   menu.setAttribute("aria-label",card.n);
   menu.innerHTML='<div class="deck-card-actions-list">'+actions.join("")+
     (riskyAction?'<div class="ec-card-quick-danger-zone">'+riskyAction+'</div>':'')+"</div>";
+  // A native tap target ensures iOS synthesizes the dismissal click.
+  backdrop.addEventListener("click",event=>{event.stopPropagation();dismissSheet(menu);});
   mountShellOverlay(backdrop,menu);
-  placeDecklistCardMenu(menu,trigger);
+  placeDecklistCardMenu(menu);
   activateCoreModal(menu,trigger,menu.querySelector(".ec-card-quick-action")||menu);
   if(menu.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
     backdrop.animate([{opacity:0},{opacity:1}],{duration:180,easing:"ease-out"});
@@ -8864,45 +8869,32 @@ function cardQuickActionMenu(context,actions,riskyAction){
   syncFloatingNotice();
   return menu;
 }
-function placeDecklistCardMenu(menu,trigger){
-  const vv=window.visualViewport,gap=6,edge=8;
+// The compact menu's anchor belongs to the viewport/dock, never the card.
+// Different action counts grow upward from the same bottom edge.
+function placeDecklistCardMenu(menu){
+  const vv=window.visualViewport,edge=8;
   const vx=vv?vv.offsetLeft:0,vy=vv?vv.offsetTop:0;
   const vw=vv?vv.width:innerWidth,vh=vv?vv.height:innerHeight;
   const root=getComputedStyle(document.documentElement);
   const safeTop=parseFloat(root.getPropertyValue("--sat"))||0,safeBottom=parseFloat(root.getPropertyValue("--sab"))||0;
   const dock=document.getElementById("dock"),dockBox=dock&&dock.getClientRects().length?dock.getBoundingClientRect():null;
-  const minX=vx+edge,maxX=vx+vw-edge,minY=vy+Math.max(edge,safeTop);
-  const maxY=Math.min(vy+vh-Math.max(edge,safeBottom),dockBox&&dockBox.height>0&&dockBox.top>minY?dockBox.top-edge:Infinity);
-  // All phone grid columns and option variants share one stable horizontal lane.
-  // Larger layouts retain the conventional trailing-edge anchor.
-  const compact=vw<=480;
-  const usableWidth=Math.max(0,maxX-minX);
-  menu.style.minInlineSize=Math.min(232,usableWidth)+"px";
-  menu.style.maxInlineSize=Math.min(300,usableWidth)+"px";
-  if(compact)menu.style.inlineSize=Math.min(248,usableWidth)+"px";
-  menu.style.maxBlockSize=Math.max(0,maxY-minY)+"px";
-  const a=trigger.getBoundingClientRect(),w=menu.offsetWidth;
-  let h=menu.offsetHeight;
-  let left=compact?(minX+maxX-w)/2:a.right-w;
-  left=Math.max(minX,Math.min(left,maxX-w));
-  const roomBelow=Math.max(0,maxY-Math.max(minY,a.bottom+gap));
-  const roomAbove=Math.max(0,Math.min(maxY,a.top-gap)-minY);
-  let below=roomBelow>=h||roomAbove<h&&roomBelow>=roomAbove;
-  const room=below?roomBelow:roomAbove;
-  // If neither side fits, prefer the larger side and scroll the menu itself,
-  // not the deck. On very short viewports use the available safe rectangle.
-  if(h>room&&room>=44){
-    menu.style.maxBlockSize=room+"px";
-    h=menu.offsetHeight;
-  }
-  const desired=below?a.bottom+gap:a.top-gap-h;
-  const top=Math.max(minY,Math.min(desired,maxY-h));
-  menu.style.left=left+"px";
-  menu.style.top=top+"px";
-  const ox=Math.max(0,Math.min(w,(a.left+a.right)/2-left));
-  menu.style.transformOrigin=ox+"px "+(below?"0px":"100%");
-  menu.dataset.menuPlacement=below?"below":"above";
+  const minY=vy+Math.max(edge,safeTop);
+  const safeEnd=Math.max(minY,vy+vh-Math.max(edge,safeBottom));
+  const dockEnd=dockBox&&dockBox.height>0&&dockBox.top-edge>=minY+44?dockBox.top-edge:Infinity;
+  const bottom=Math.min(safeEnd,dockEnd);
+  const width=Math.min(248,Math.max(0,vw-2*edge));
+  menu.style.minInlineSize=menu.style.inlineSize=menu.style.maxInlineSize=width+"px";
+  menu.style.maxBlockSize=Math.max(0,bottom-minY)+"px";
+  menu.style.left=vx+(vw-width)/2+"px";
+  menu.style.top=Math.max(minY,bottom-menu.offsetHeight)+"px";
 }
+function syncDecklistCardMenuAnchor(){
+  const menu=document.querySelector(".deck-card-menu:not([data-dismissing])");
+  if(menu)placeDecklistCardMenu(menu);
+}
+window.addEventListener("resize",syncDecklistCardMenuAnchor,{passive:true});
+window.visualViewport?.addEventListener("resize",syncDecklistCardMenuAnchor,{passive:true});
+window.visualViewport?.addEventListener("scroll",syncDecklistCardMenuAnchor,{passive:true});
 function contextForCardActions(trigger,surface,slug){
   const deck=E,route=location.hash,adder=trigger.closest(".adder"),viewer=trigger.closest(".viewer"),entry=He.historyEntry;
   const viewed=surface==="viewer"?L.list[L.i]:null;
@@ -12415,6 +12407,7 @@ function Od(e,t){if(L.back&&t===0){const back=reverseFaceArtwork(e,ge(e),true);i
     a=L.list[index]=synergyCard(L.ctx.synergy[index]);
   }
   if(!a){
+    e.decklistArtworkBridge?.release();
     e.centered=false;
     e.artworkRequest=null;
     e.key=null;
@@ -12444,6 +12437,7 @@ function Od(e,t){if(L.back&&t===0){const back=reverseFaceArtwork(e,ge(e),true);i
   const current=()=>e.artworkRequest===request&&e.key===s&&e.el.isConnected&&
     !e.el.closest(".viewer[data-artwork-frozen]");
   const previous=e.hi.dataset.viewerArt;
+  if(e.key!==s)e.decklistArtworkBridge?.release();
   if(e.key!==s&&previous!==tile&&!sources.includes(previous)){
     e.hi.classList.remove("on");
     e.hi.removeAttribute("src");
@@ -12454,11 +12448,13 @@ function Od(e,t){if(L.back&&t===0){const back=reverseFaceArtwork(e,ge(e),true);i
   e.el.querySelector(".slide").dataset.artName=upgrade?a.n:"";
   function show(url){
     if(!current())return;
-    if(e.hi.getAttribute("src")!==url)e.hi.src=url;
+    const changed=e.hi.getAttribute("src")!==url;
+    if(changed){e.decklistArtworkBridge?.prepare();e.hi.src=url;}
     if(e.hi.dataset.viewerArt!==url)delete e.hi.dataset.transitionReturned;
     e.hi.dataset.viewerArt=url;
     delete e.el.dataset.artUnavailable;
     e.hi.classList.add("on");
+    if(changed)e.decklistArtworkBridge?.reveal();
   }
   const attempted=new Set();
   function load(index,retry=false){
@@ -19024,12 +19020,6 @@ function ds(mode,photo){
     if(file&&!session.lookup&&!session.photoBusy)scanDeckPhoto(session,file);
   });
   if(photo){scanDeckPhoto(session,photo);return}
-  if(location.origin==="https://evercrafting.github.io"&&location.pathname==="/evercraft-prototype/"){
-    // Browser permission identity is origin-bound. Never automatically redirect or migrate a local deck.
-    dialog.querySelector("#scst").textContent="This installation uses EverCraft’s previous web address. Move to joinevercraft.com for the current camera permission name.";
-    dialog.querySelector("#sccand").innerHTML='<div class="scan-origin-actions"><a class="btn ec-action ec-action--primary" href="./move/" target="_blank" rel="noopener">Move to EverCraft</a><button type="button" class="btn sm" data-a="scan-retry">Continue here</button></div>';
-    return;
-  }
   startCardScanner(session);
 }
 // Collections uses the existing public catalog, scanner and viewer. The
@@ -24440,15 +24430,28 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     return {gc,el:open?.querySelector(".cardimg,.img-fallback,.ph-card")||open||gc};
   };
   const viewerCard=v=>v.querySelector("#track .slot:not(.side) .slide");
-  const chrome=v=>[...v.querySelectorAll(".v-top,#vinfo,.v-arrow,.card-viewer-face-slot,#track .slot.side")];
+  const chrome=v=>[...v.querySelectorAll(".v-top,.card-viewer-face-slot")];
+  const neighbors=v=>[...v.querySelectorAll("#track .slot.side .slide,.v-arrow")];
+  // Move the side previews as opaque surfaces, instead of cross-fading card
+  // textures over the underlying deck. The carousel clips them at its edges.
+  const exitTransform=(el,viewer)=>{
+    const r=el.getBoundingClientRect(),v=viewer.getBoundingClientRect();
+    const left=r.left+r.width/2<v.left+v.width/2;
+    const distance=left?v.left-r.right-12:v.right-r.left+12;
+    const base=el.matches(".slide")?" scale(.9)":"";
+    return "translate3d("+distance+"px,0,0)"+base;
+  };
   const rectOf=el=>{
     const r=el?.getBoundingClientRect();
     return r&&r.width>2&&r.height>2&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth?r:null;
   };
-  const radiusOf=el=>getComputedStyle(el).borderTopLeftRadius||"0px";
   const matrix=(from,to)=>"translate3d("+(from.left-to.left)+"px,"+(from.top-to.top)+"px,0) scale("+from.width/to.width+","+from.height/to.height+")";
   const ready=img=>img?.tagName==="IMG"&&img.complete&&img.naturalWidth>0;
-  const visibleImage=card=>[card?.querySelector(".hi.on"),card?.querySelector(".lo")].find(ready);
+  const visibleImage=card=>{
+    const hi=card?.querySelector(".hi.on");
+    if(ready(hi)&&getComputedStyle(hi).visibility==="visible"&&Number(getComputedStyle(hi).opacity)>.99)return hi;
+    return card?.querySelector(".decklist-artwork-bridge")||[hi,card?.querySelector(".lo")].find(ready);
+  };
   function snapshot(image){
     if(!image)return null;
     // Draw only an already decoded face. No URL fetch, readback, export or
@@ -24462,6 +24465,41 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     bitmap.className="decklist-shared-flight";bitmap.setAttribute("aria-hidden","true");
     return bitmap;
   }
+  // WebKit may paint an empty image for a frame (or fade it from zero) when
+  // the flying canvas retires and the high-resolution src is still decoding.
+  // Seed the actual carousel slide BEFORE starting the flight. Keep that
+  // exact, opaque printing underneath the high image for this slot/key only.
+  function bridge(card,art){
+    const slot=L.slots.find(item=>item.el.querySelector(".slide")===card);
+    if(!slot)return;
+    const still=snapshot(art);
+    if(!still)return;
+    slot.decklistArtworkBridge?.release();
+    still.className="decklist-artwork-bridge";
+    card.insertBefore(still,slot.hi);
+    card.classList.add("decklist-artwork-bridged");
+    let epoch=0;
+    const prepare=()=>{epoch++;delete card.dataset.decklistArtworkReady;};
+    const reveal=()=>{
+      const stamp=++epoch,src=slot.hi.getAttribute("src"),key=slot.key;
+      if(!src)return;
+      // Decode the actual visible img, not just the preloader image for its URL.
+      // A newer printing, recycled slot, or failed request retains the fallback.
+      const decoded=slot.hi.decode?slot.hi.decode():Promise.resolve();
+      decoded.then(()=>{
+        if(slot.decklistArtworkBridge!==owner||epoch!==stamp||slot.key!==key||
+          !card.isConnected||slot.hi.getAttribute("src")!==src||!ready(slot.hi))return;
+        card.dataset.decklistArtworkReady="1";
+      }).catch(()=>{});
+    };
+    const owner={prepare,reveal,release(){
+      epoch++;still.remove();card.classList.remove("decklist-artwork-bridged");
+      delete card.dataset.decklistArtworkReady;
+      if(slot.decklistArtworkBridge===owner)delete slot.decklistArtworkBridge;
+    }};
+    slot.decklistArtworkBridge=owner;
+    prepare();reveal();
+  }
   function hide(s,gc){
     if(s.hidden===gc)return;
     s.hidden?.classList.remove("decklist-shared-source-hidden");
@@ -24472,10 +24510,10 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     const motion=s.motion;
     if(!motion)return;
     s.motion=null;
-    clearTimeout(motion.timer);
+    clearTimeout(motion.timer);cancelAnimationFrame(motion.handoffFrame);
+    motion.card.classList.remove("decklist-shared-art-hidden");
     for(const a of motion.animations){a.onfinish=null;a.cancel();}
     motion.art.remove();
-    motion.card.classList.remove("decklist-shared-art-hidden");
     s.viewer.classList.remove("decklist-shared-transition");
   }
   function restore(s=state){
@@ -24483,24 +24521,49 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     stop(s);hide(s,null);
     if(state===s)state=null;
   }
-  function flight(s,{art,card,from,to,frame,radius,opening,shadeFrom,chromeFrom,done}){
+  function flight(s,{art,card,from,to,frame,opening,shadeFrom,chromeFrom,neighborFrom,panelFrom,done}){
     const viewer=s.viewer,scrim=viewer.querySelector(".scrim"),controls=chrome(viewer);
     const duration=opening?OPEN_MS:CLOSE_MS;
     const timing={duration,easing:EASE,fill:"both"};
     viewer.classList.add("decklist-shared-transition");
     card.classList.add("decklist-shared-art-hidden");
-    Object.assign(art.style,{left:frame.left+"px",top:frame.top+"px",width:frame.width+"px",height:frame.height+"px",borderRadius:radius});
+    Object.assign(art.style,{left:frame.left+"px",top:frame.top+"px",width:frame.width+"px",height:frame.height+"px"});
     // Direct child of the fixed modal, NOT the carousel, translated panel or
     // scrollport. Both ends use viewport coordinates even after a finger pull.
     viewer.append(art);
     const move=art.animate([{transform:matrix(from,frame)},{transform:matrix(to,frame)}],timing);
     const shade=scrim?.animate([{opacity:shadeFrom},{opacity:opening?1:0}],timing);
     const fades=controls.map((el,i)=>el.animate([{opacity:chromeFrom?.[i]??0},{opacity:opening?1:0}],timing));
-    const motion={art,card,animations:[move,shade,...fades].filter(Boolean),timer:0};
+    const sideMotion=neighbors(viewer).map((el,i)=>{
+      // An initial carousel CSS transition may still report an intermediate
+      // matrix on the first mount. Land on the actual stable side scale.
+      const rest=el.matches(".slide")?"scale(.9)":"none";
+      const exit=exitTransform(el,viewer);
+      return el.animate([{transform:opening?exit:(neighborFrom?.[i]??rest)},
+        {transform:opening?rest:exit}],timing);
+    });
+    // A single dense panel slides in from below. Never alpha-fade its text
+    // and glass over the Decklist: that produces double text/see-through cards.
+    const panel=viewer.querySelector("#vinfo");
+    const offset=panelFrom&&panelFrom!=="none"?new DOMMatrixReadOnly(panelFrom).m42:0;
+    const travel=panel?Math.max(24,viewer.clientHeight-panel.getBoundingClientRect().top+offset+24):0;
+    const panelMotion=panel?.animate([{transform:"translate3d(0,"+(opening?travel:offset)+"px,0)"},
+      {transform:"translate3d(0,"+(opening?0:travel)+"px,0)"}],timing);
+    const motion={art,card,animations:[move,shade,panelMotion,...fades,...sideMotion].filter(Boolean),timer:0,handoffFrame:0,handingOff:false};
     s.motion=motion;
     const finish=()=>{
-      if(state!==s||s.motion!==motion||!viewer.isConnected)return;
-      done();
+      if(state!==s||s.motion!==motion||!viewer.isConnected||motion.handingOff)return;
+      if(!opening){done();return;}
+      // The still image is already in the destination. Give its layer two
+      // paint opportunities before dropping the fully settled flight layer.
+      motion.handingOff=true;
+      clearTimeout(motion.timer);
+      card.classList.remove("decklist-shared-art-hidden");
+      motion.handoffFrame=requestAnimationFrame(()=>{
+        motion.handoffFrame=requestAnimationFrame(()=>{
+          if(state===s&&s.motion===motion&&viewer.isConnected)done();
+        });
+      });
     };
     move.onfinish=finish;
     // A WebKit compositor completion event may be lost; fence the fallback
@@ -24524,7 +24587,8 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     viewer.classList.add("decklist-shared-viewer");
     viewer.style.animation="none";
     hide(s,source.gc);
-    flight(s,{art,card,from,to,frame:to,radius:radiusOf(card.querySelector(".cardimg")||card),
+    bridge(card,art);
+    flight(s,{art,card,from,to,frame:to,
       opening:true,shadeFrom:0,done:()=>stop(s)});
     // An actual swipe/keyboard browse can take over before the entrance ends.
     // Close taps reverse directly from the in-flight rect instead.
@@ -24572,11 +24636,13 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     if(!art){stop(s);return baseClose.apply(this,arguments);}
     const shadeFrom=Number(getComputedStyle(viewer.querySelector(".scrim")).opacity);
     const chromeFrom=chrome(viewer).map(el=>Number(getComputedStyle(el).opacity));
+    const neighborFrom=neighbors(viewer).map(el=>getComputedStyle(el).transform);
+    const panelFrom=getComputedStyle(viewer.querySelector("#vinfo")).transform;
     s.closing=true;
     stop(s);hide(s,source.gc);
     viewer.inert=true;
-    flight(s,{art,card,from,to:target,frame:from,radius:radiusOf(source.el),
-      opening:false,shadeFrom,chromeFrom,done:()=>baseClose(viewer)});
+    flight(s,{art,card,from,to:target,frame:from,
+      opening:false,shadeFrom,chromeFrom,neighborFrom,panelFrom,done:()=>baseClose(viewer)});
   };
 })();
 
@@ -24651,52 +24717,78 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
 })();
 
 
-/* Bottom dock: slide the existing selected highlight between Home, Decks, Explore, Forge and Cards. */
+/* Bottom dock: share the selected-highlight motion across primary and deck workspace navigation. */
 (function(){
-  const RAIL="#dock .cap.tabs > .cap-in";
-  let memory=null,painted=null;
+  const RAIL="#dock .cap:not([hidden]) > .cap-in";
+  let context=null,memory=null,current=null,frame=0,assist=0,deadline=0,epoch=0;
   const railNow=()=>document.querySelector(RAIL);
-  const items=rail=>[...rail.children].filter(n=>n.matches("a,button"));
+  const items=rail=>[...rail.children].filter(n=>n.matches("a:not(.home),button"));
   const activeOf=rail=>items(rail).find(n=>n.classList.contains("on")||n.getAttribute("aria-current")==="page")||null;
+  // The same DOM rail is reused, but its coordinate systems are independent.
+  const contextOf=(rail,btn)=>rail.parentElement.classList.contains("tabs")?"primary":
+    btn?"deck:"+btn.getAttribute("href").split("/").slice(2).join("/"):null;
   const reduce=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
   function geometry(rail,btn){
     const rr=rail.getBoundingClientRect(),br=btn.getBoundingClientRect();
     return {x:br.left-rr.left-rail.clientLeft+rail.scrollLeft,y:br.top-rr.top-rail.clientTop+rail.scrollTop,w:br.width,h:br.height,railW:rr.width};
   }
   function apply(pill,g){pill.style.width=g.w+"px";pill.style.height=g.h+"px";pill.style.transform="translate3d("+g.x+"px,"+g.y+"px,0)";}
-  const trackPainted=()=>{const rail=railNow(),pill=rail&&rail.querySelector(":scope > .ec-dock-indicator");if(pill&&pill.dataset.ready==="1"){const rr=rail.getBoundingClientRect(),pr=pill.getBoundingClientRect();if(rr.width)painted={x:pr.left-rr.left-rail.clientLeft+rail.scrollLeft,y:pr.top-rr.top-rail.clientTop+rail.scrollTop,w:pr.width,h:pr.height,railW:rr.width};}requestAnimationFrame(trackPainted);};
-  requestAnimationFrame(trackPainted);
+  // Match CSS ease exactly: cubic-bezier(.25,.1,.25,1).
+  // Advance the actual transform in a bounded frame loop because WebKit can
+  // freeze a CSS transform transition even after its destination is committed.
+  const cubic=(t,a,b)=>3*(1-t)*(1-t)*t*a+3*(1-t)*t*t*b+t*t*t;
+  function ease(progress){
+    let lo=0,hi=1;
+    for(let n=0;n<16;n++){const t=(lo+hi)/2;if(cubic(t,.25,.25)<progress)lo=t;else hi=t;}
+    return cubic((lo+hi)/2,.1,1);
+  }
+  function cancelMotion(){if(frame)cancelAnimationFrame(frame);if(assist)clearInterval(assist);if(deadline)clearTimeout(deadline);frame=assist=deadline=0;epoch++;}
+  function settle(pill,g){
+    cancelMotion();pill.dataset.still="1";apply(pill,g);current=g;
+    pill.dataset.ready="1";void pill.offsetWidth;pill.removeAttribute("data-still");
+  }
+  function animate(pill,g){
+    cancelMotion();
+    if(!current||reduce()){settle(pill,g);return;}
+    const from=current,start=performance.now(),generation=epoch;
+    pill.dataset.still="1";
+    let lastPaint=start;
+    const paint=()=>{
+      if(generation!==epoch)return false;
+      if(!pill.isConnected){cancelMotion();return false;}
+      const now=performance.now(),progress=Math.min(1,Math.max(0,(now-start)/250));
+      if(progress>=1||reduce()){settle(pill,g);return false;}
+      if(now-lastPaint<10)return true;
+      lastPaint=now;
+      const t=ease(progress);
+      current={...g,x:from.x+(g.x-from.x)*t,y:from.y+(g.y-from.y)*t,w:from.w+(g.w-from.w)*t,h:from.h+(g.h-from.h)*t};
+      apply(pill,current);return true;
+    };
+    const tick=()=>{if(generation!==epoch)return;frame=0;if(paint())frame=requestAnimationFrame(tick);};
+    frame=requestAnimationFrame(tick);
+    // RAF can be severely throttled in WebKit. Keep the same wall-clock
+    // trajectory with a bounded assist, only when a frame hasn't painted.
+    assist=setInterval(()=>{if(generation===epoch&&performance.now()-lastPaint>=17)paint();},17);
+    // Even when rendering is throttled, a stale highlight must not remain
+    // behind the selected tab. Fence the deadline against later navigation.
+    deadline=setTimeout(()=>{if(generation===epoch&&pill.isConnected)settle(pill,g);},250);
+  }
   function sync(){
     const rail=railNow();
-    if(!rail||!rail.getClientRects().length)return;
+    if(!rail||!rail.getClientRects().length){cancelMotion();memory=current=context=null;return;}
+    const btn=activeOf(rail),nextContext=contextOf(rail,btn);
     let pill=rail.querySelector(":scope > .ec-dock-indicator");
+    if(!btn){cancelMotion();if(pill)pill.removeAttribute("data-ready");memory=current=context=null;return;}
     const fresh=!pill;
     if(fresh){pill=document.createElement("span");pill.className="ec-dock-indicator";pill.setAttribute("aria-hidden","true");rail.prepend(pill);}
-    const btn=activeOf(rail);
-    if(!btn){pill.style.opacity="0";pill.removeAttribute("data-ready");return;}
-    pill.style.opacity="";
     const g=geometry(rail,btn);
-    if(fresh){
-      // The dock rebuilds its items on navigation, so start a new pill where the
-      // previous one was last painted and let it glide to the new selection.
-      const from=painted||memory;
-      const slide=!!from&&Math.abs(from.railW-g.railW)<1&&!reduce()&&(Math.abs(from.x-g.x)>1||Math.abs(from.w-g.w)>1);
-      pill.dataset.still="1";
-      if(slide)pill.dataset.pending="1";
-      apply(pill,slide?from:g);
-      pill.dataset.ready="1";
-      void pill.offsetWidth;
-      requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!pill.isConnected)return;pill.removeAttribute("data-still");if(slide){pill.removeAttribute("data-pending");apply(pill,g);}}));
-    }else if(pill.dataset.ready!=="1"){
-      pill.dataset.still="1";apply(pill,g);pill.dataset.ready="1";void pill.offsetWidth;
-      requestAnimationFrame(()=>requestAnimationFrame(()=>{if(pill.isConnected)pill.removeAttribute("data-still");}));
-    }else if(pill.dataset.still==="1"&&pill.dataset.pending==="1"){
-      // Holding the previous position until the slide starts.
-    }else{
-      if(pill.dataset.still==="1"){void pill.offsetWidth;pill.removeAttribute("data-still");}
-      apply(pill,g);
-    }
-    memory={...g};
+    // Entering a deck, switching deck identity or resizing uses its own geometry.
+    // Within a workspace the persisted pill transitions from its current
+    // painted position, including interrupted transitions; no idle frame loop.
+    const reset=fresh||pill.dataset.ready!=="1"||nextContext!==context||!memory||Math.abs(memory.railW-g.railW)>1||reduce();
+    if(reset)settle(pill,g);
+    else if(memory.x!==g.x||memory.y!==g.y||memory.w!==g.w||memory.h!==g.h)animate(pill,g);
+    memory=g;context=nextContext;
   }
   let queued=false;
   const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;sync();});};
