@@ -788,7 +788,7 @@ def provider_fallback_descriptor(card, first, registry, excluded, hold=None):
                 and label(exact.get("observation")) and SHA256.fullmatch(exact.get("sha256", "")),
                 "Exact original provider fallback identity changed")
         # Never override a newly detected provider crossover or set-level hold.
-        if hold and hold != "explicit-print":
+        if (hold and hold != "explicit-print") or code in registry.get("heldSetCodes", []) or PROVIDER_CROSSOVER_MARKERS.intersection(card.get("promo_types", [])):
             return None
     if modern:
         row["licensed"] = bool(hold and not exact)
