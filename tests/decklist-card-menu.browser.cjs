@@ -83,6 +83,7 @@ const base=process.env.EVERCRAFT_TEST_URL;
           assert(exitEffects[0].duration>0);
         }else assert.equal(exitEffects.length,0);
         assert(await sol.evaluate(el=>el===document.activeElement),"focus returns to the opener");
+        assert(Math.abs(await list.evaluate(el=>el.scrollTop)-scroll)<=1,"closing preserves scroll");
         for(const name of ["Dispatch","Plains","Gandalf the White"]){
           const button=dot(name);
           await scrollToCard(button);

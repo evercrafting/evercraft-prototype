@@ -46,7 +46,7 @@ const base=process.env.EVERCRAFT_TEST_URL;
         const list=page.locator("#listmain");
         const state=()=>page.evaluate(()=>JSON.parse(localStorage.ec5).decks.quick);
         async function open(tile){
-          await tile.focus();
+          await tile.evaluate(el=>el.focus({preventScroll:true}));
           await page.keyboard.press("Shift+F10");
           await sheet.waitFor();
         }
@@ -66,7 +66,10 @@ const base=process.env.EVERCRAFT_TEST_URL;
             return result;
           },{dy,cancel});
         }
-        await sol.evaluate(el=>el.scrollIntoView({block:"center"}));
+        await sol.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
+        // Allow initial Decklist hydration and the scroll position to settle before recording it.
+        await page.waitForTimeout(300);
+        await sol.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
         const scroll=await list.evaluate(el=>el.scrollTop);
         await open(sol);
         assert.equal(await sheet.getAttribute("data-sheet-motion"),"notifications");
@@ -115,7 +118,7 @@ const base=process.env.EVERCRAFT_TEST_URL;
         await page.keyboard.press("Escape");
         await sheet.waitFor({state:"detached"});
         assert.equal(await sol.evaluate(el=>el===document.activeElement),true);
-        assert(Math.abs(await list.evaluate(el=>el.scrollTop)-scroll)<=1);
+        assert(Math.abs(await list.evaluate(el=>el.scrollTop)-scroll)<=1,"scroll preserved through keyboard open, cancelled pull and Escape: "+JSON.stringify({before:scroll,after:await list.evaluate(el=>el.scrollTop)}));
         await open(sol);
         await pull(grip,84);
         await sheet.waitFor({state:"detached"});
