@@ -7589,4 +7589,5 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 /* The carousel's default opacity transition must not run when the flight
    releases its real card; otherwise the revealed slide fades up from zero. */
 .viewer.decklist-shared-viewer .slot .slide:not(.decklist-shared-art-hidden){transition-property:transform}
+.viewer.decklist-shared-transition #track .slot.side .slide{transition:none}
 .viewer.decklist-shared-transition #vinfo{will-change:transform}

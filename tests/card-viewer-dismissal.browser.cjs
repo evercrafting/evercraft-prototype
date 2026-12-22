@@ -155,7 +155,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
             shadow:a.boxShadow,lowShadow:getComputedStyle(face.querySelector(".lo")).boxShadow,
             panelShadow:getComputedStyle(v.querySelector("#vinfo")).boxShadow,
             side:[...v.querySelectorAll("#track .slot.side")].map(slot=>{
-              const slide=slot.querySelector(".slide"),motion=slide.getAnimations().find(x=>x.effect.getKeyframes().some(k=>k.transform));
+              const slide=slot.querySelector(".slide"),motion=slide.getAnimations().find(x=>x.effect.getKeyframes().some(k=>k.transform?.includes("translate3d")));
               return {slotOpacity:getComputedStyle(slot).opacity,opacity:getComputedStyle(slide).opacity,
                 moving:!!motion,frames:motion?.effect.getKeyframes().map(k=>k.transform)};
             })};
@@ -175,6 +175,8 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
           await flight.evaluate((el,color)=>{
             const ctx=el.getContext("2d"),w=Math.ceil(el.width*.009),h=Math.ceil(el.height*.0065);
             ctx.fillStyle=color;
+            // Positive control: prove the frozen compositor really repaints.
+            ctx.fillRect(el.width*.48,el.height*.48,el.width*.04,el.height*.04);
             for(const x of [0,el.width-w])for(const y of [0,el.height-h])ctx.fillRect(x,y,w,h);
           },color);
           await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
@@ -190,7 +192,10 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
               samples++;
             }
         }
-        console.log(device,direction,"corner marker raster delta",difference,"samples",samples,JSON.stringify(paint));
+        const center=(Math.round(bounds.y+bounds.height*.5)*a.width+Math.round(bounds.x+bounds.width*.5))*4;
+        const centerDelta=Math.abs(a.data[center]-b.data[center])+Math.abs(a.data[center+1]-b.data[center+1])+Math.abs(a.data[center+2]-b.data[center+2]);
+        console.log(device,direction,"corner marker raster delta",difference,"samples",samples,"positive control",centerDelta,JSON.stringify(paint));
+        assert(centerDelta>500,"frozen compositor must visibly repaint the unmasked center marker");
         assert(samples>=32&&difference<20,"colored raw corners must never appear in the moving artwork");
         await page.evaluate(()=>{
           for(const a of document.querySelector(".viewer").getAnimations({subtree:true}))if(a.playState==="paused")a.finish();

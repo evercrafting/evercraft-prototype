@@ -24473,7 +24473,9 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     const shade=scrim?.animate([{opacity:shadeFrom},{opacity:opening?1:0}],timing);
     const fades=controls.map((el,i)=>el.animate([{opacity:chromeFrom?.[i]??0},{opacity:opening?1:0}],timing));
     const sideMotion=neighbors(viewer).map((el,i)=>{
-      const rest=getComputedStyle(el).transform;
+      // An initial carousel CSS transition may still report an intermediate
+      // matrix on the first mount. Land on the actual stable side scale.
+      const rest=el.matches(".slide")?"scale(.9)":"none";
       const exit=exitTransform(el,viewer);
       return el.animate([{transform:opening?exit:(neighborFrom?.[i]??rest)},
         {transform:opening?rest:exit}],timing);
