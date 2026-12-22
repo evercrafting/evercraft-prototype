@@ -78,3 +78,27 @@ artwork-only coverage, or the protected Pages deployment with independent
 retained installed-client adoption.
 
 The next exact named original product batch covers two Commander Collection: Black fronts, CC2/1 and CC2/2, for 7,338/12,158 candidate bindings. The exact source policy and immutable package digests are documented in the artwork rights record. Both exact cover and intact full-card paths retain selected printing/finish metadata and same-interface credit. No permission expansion.
+
+### Temporary exact-print provider fallback
+
+In the Dec 21 Default Cards snapshot (120,314 records), the user-approved
+temporary fallback is a separate catalog lane, never an additional reviewed
+asset or identical binding. The existing 7,338 reviewed mappings remain
+primary. For an otherwise unreviewed released legal paper Commander printing,
+the compiler may emit only the exact English high-resolution non-promo front
+art from an already documented original-Magic product batch, with matching
+Oracle/illustration/artist and canonical provider URL. Explicit rights holds,
+crossover signals, rejected visual renditions/bindings, and special
+first-place foil treatments are still excluded. Runtime fails closed for
+conflicting saved printing metadata and preserves exact complete-card fallback
+on image failure. The publisher can refresh this distinct lane within those
+same restrictions; it cannot adopt new product rights batches.
+
+This snapshot contains 232 eligible temporary fallbacks, 7,570 total
+art-first printings, 678 remaining unreviewed without fallback, 3,850 held and
+60 missing. These fallbacks have not undergone the independent per-image
+visual review or hash review used by the primary registry. Report temporary
+and reviewed counts separately. Card Viewer and deck editor retain playable
+full cards. This scoped lane supersedes earlier instructions categorically
+disallowing all unreviewed provider renditions, without weakening rights or
+known image exclusions.

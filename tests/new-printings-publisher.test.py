@@ -701,7 +701,7 @@ class Compiler(unittest.TestCase):
         self.assertEqual(manifest["unavailable"], {art_identifier(i):"missing" for i in (2,3,4)})
         self.assertEqual(diagnostics, {"sourceRows":4,"unusableEvidence":{
             "front":1, "language":1, "oracle":1, "set":1}, "exactFullCardFrontEvidence":0,
-            "missingFullCardFrontEvidence":4, "heldByReason":{}})
+            "missingFullCardFrontEvidence":4, "heldByReason":{}, "exactProviderFallbacks":0})
 
     def test_provider_crossover_tags_hold_even_a_matching_illustration(self):
         diagnostics = {}

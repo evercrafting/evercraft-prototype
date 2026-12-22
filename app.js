@@ -3706,7 +3706,8 @@ function ct(){var e=document.querySelector(".drawer");document.querySelectorAll(
 function deckUsesAutomaticCover(deck){
   return deck.kind!=="showcase";
 }
-// The shell-pinned registry authorizes only a reviewed rendition and credit.
+// Reviewed renditions remain primary. Temporary provider fallbacks are separate
+// exact-print records for documented first-party sets, never reviewed assets.
 // The restricted card-data publisher attests exact, compatible front links to
 // those existing assets. Runtime card/saved-print metadata can disprove a link,
 // but cannot grant rights or add a source.
@@ -3715,7 +3716,7 @@ const commanderArtworkPublished="https://raw.githubusercontent.com/evercrafting/
 // page recover when a retained older service worker correctly rejects catalog
 // URLs it did not ship. These are availability mirrors only: the same explicit
 // SHA-256 pins below remain the authority for every byte consumed by the app.
-const commanderArtworkPackageCommit="0b10dfe58ca441b88d4604242a9b50ca8afa15e3";
+const commanderArtworkPackageCommit="5a4a5db9a1d0962a3be84876371d515a56cb15dd";
 const commanderArtworkAuthorityBase="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/"+commanderArtworkPackageCommit+"/data/";
 const commanderArtworkCache="ec5-commander-artwork-v1";
 // The current complete Commander roster plus a measured 31% illustration
@@ -3747,13 +3748,26 @@ function commanderArtworkRendition(source){
 function validateCommanderArtworkRegistry(raw){
   if(!commanderArtworkObject(raw)||raw.schemaVersion!==1||!Array.isArray(raw.reviewedAssets)||
     !raw.reviewedAssets.length||raw.reviewedAssets.length>commanderArtworkAssetLimit)return null;
-  const assets=new Map(),sources=new Map(),held=new Set(),heldSets=new Set(),rejectedBindings=new Set();
+  const assets=new Map(),sources=new Map(),held=new Set(),heldSets=new Set(),rejectedBindings=new Set(),
+    fallbackSets=new Set(),rejectedSources=new Set();
   if((raw.heldExamples!==undefined&&!Array.isArray(raw.heldExamples))||
     (raw.heldSetCodes!==undefined&&!Array.isArray(raw.heldSetCodes)))return null;
   for(const value of raw.heldSetCodes||[]){
     const code=commanderArtworkSetCode(value);
     if(!code)return null;
     heldSets.add(code);
+  }
+  if(raw.firstPartyBatches!==undefined&&!commanderArtworkObject(raw.firstPartyBatches))return null;
+  for(const [code,batch] of Object.entries(raw.firstPartyBatches||{})){
+    if(commanderArtworkSetCode(code)!==code||!commanderArtworkObject(batch))return null;
+    if(batch.basis==="wizards-fan-content-policy"&&
+      typeof batch.publisherEvidenceUrl==="string"&&/^https:\/\/magic\.wizards\.com\/[^\s]+$/.test(batch.publisherEvidenceUrl)&&
+      !heldSets.has(code))fallbackSets.add(code);
+  }
+  if(raw.visualRejectedAssets!==undefined&&(!Array.isArray(raw.visualRejectedAssets)||raw.visualRejectedAssets.length>commanderArtworkAssetLimit))return null;
+  for(const row of raw.visualRejectedAssets||[]){
+    if(!commanderArtworkUUID.test(row?.sourcePrintId))return null;
+    rejectedSources.add(row.sourcePrintId);
   }
   for(const row of raw.reviewedAssets){
     if(!commanderArtworkObject(row)||row.clean!==true||row.face!=="front"||
@@ -3805,7 +3819,7 @@ function validateCommanderArtworkRegistry(raw){
       replacement.sha256!==row.selectedArtSha256||replacement.source!==row.selectedArtUrl))return null;
     rejectedBindings.add(row.printingId);
   }
-  return {assets,sources,held,heldSets,rejectedBindings};
+  return {assets,sources,held,heldSets,rejectedBindings,fallbackSets,rejectedSources};
 }
 function commanderArtworkDate(text){
   return typeof text==="string"&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(text)?Date.parse(text):NaN;
@@ -3854,7 +3868,32 @@ function validateCommanderArtworkCatalog(raw,registry,{bundled=false,previous=nu
       unavailable.set(id,reason);
     }
   }
-  return {assets,printings,unavailable,kind,date};
+  const providerFallbacks=new Map();
+  if(raw.providerFallbacks!==undefined){
+    if(!commanderArtworkObject(raw.providerFallbacks)||Object.keys(raw.providerFallbacks).length>coverage.unreviewed)return null;
+    const fields=["oracleId","illustrationId","slug","set","artist","url"];
+    for(const [id,row] of Object.entries(raw.providerFallbacks)){
+      if(!commanderArtworkUUID.test(id)||printings.has(id)||unavailable.has(id)||registry.held.has(id)||
+        registry.rejectedBindings.has(id)||registry.rejectedSources.has(id)||!commanderArtworkObject(row)||
+        Object.keys(row).length!==fields.length||!fields.every(key=>Object.hasOwn(row,key))||
+        !commanderArtworkUUID.test(row.oracleId)||!commanderArtworkUUID.test(row.illustrationId)||
+        typeof row.slug!=="string"||!/^[a-z0-9-]{1,160}$/.test(row.slug)||!registry.fallbackSets.has(row.set)||
+        typeof row.artist!=="string"||!row.artist.trim()||row.artist!==row.artist.trim()||row.artist.length>180||
+        /[\x00-\x1f]/.test(row.artist)||commanderArtworkRendition(row.url)!==id)return null;
+      providerFallbacks.set(id,Object.freeze({oracleId:row.oracleId,illustrationId:row.illustrationId,
+        slug:row.slug,sourceSet:row.set,artist:row.artist,credit:"Art by "+row.artist,
+        rights:"© Wizards of the Coast LLC",source:row.url,sourcePrintId:id,face:"front",providerFallback:true}));
+    }
+  }else if(previous?.providerFallbacks){
+    // Older publisher snapshots must not erase the bundled safe fallback map.
+    // A new hold, missing source or reviewed mapping always takes precedence.
+    for(const [id,row] of previous.providerFallbacks){
+      if(!printings.has(id)&&!unavailable.has(id)&&!registry.held.has(id)&&!registry.rejectedBindings.has(id)&&
+        !registry.rejectedSources.has(id)&&registry.fallbackSets.has(row.sourceSet))providerFallbacks.set(id,row);
+    }
+    if(providerFallbacks.size>coverage.unreviewed)return null;
+  }
+  return {assets,printings,unavailable,providerFallbacks,kind,date};
 }
 function setCommanderArtworkCatalog(verified){
   commanderArtworkCatalog=verified;
@@ -3919,9 +3958,9 @@ async function loadCommanderArtworkBootstrap(){
     commanderArtworkAuthorityBase+"commander-artwork-rights.json",
     "Zl+UzviZosewRTZTz0tRHZ39e7huf7+OA+W/6jZ5U/o=");
   const rawBundle=await fetchCommanderArtworkPackage(
-    "data/commander-artwork.json?v=commander-art-v1-e013dc059522bf88da651bf9",
+    "data/commander-artwork.json?v=commander-art-v1-e71b80d1ec573caf33cba15f",
     commanderArtworkAuthorityBase+"commander-artwork.json",
-    "4BPcBZUiv4jaZRv5t0cu2pHyyvM3McTL2JFtQKMVnvY=");
+    "5xuA0exXPK8zy6FfRSPQTLvL04IJF7yB9wShPnTUbxM=");
   const registry=validateCommanderArtworkRegistry(rawRegistry);
   const bundle=registry&&validateCommanderArtworkCatalog(rawBundle,registry,{bundled:true});
   if(!bundle)throw Error(registry?"Commander artwork catalog validation failed":"Commander artwork registry validation failed");
@@ -4011,6 +4050,26 @@ function reviewedCommanderIllustration(card,printing){
   const selectedSource=art.sourcePrintId===id?art:{source:We(id,"art_crop")};
   return !printing?.art||reviewedCoverSource(printing.art,selectedSource)?art:null;
 }
+function providerCommanderIllustration(card,printing){
+  const id=selectedCommanderArtworkPrintId(card,printing),registry=commanderArtworkRegistry,catalog=commanderArtworkCatalog;
+  if(!id||!registry||!catalog||catalog.printings.has(id)||catalog.unavailable.has(id)||registry.held.has(id)||
+    registry.rejectedBindings.has(id)||registry.rejectedSources.has(id))return null;
+  const art=catalog.providerFallbacks?.get(id);
+  if(!art||!registry.fallbackSets.has(art.sourceSet)||card?.s!==art.slug)return null;
+  const localMatch=typeof card?.sid==="string"&&card.sid.toLowerCase()===id;
+  const identity=printing||(!printing&&localMatch?card:null);
+  const oracle=card?.oid||card?.oracle_id,explicitOracle=printing?.oracle_id||printing?.oracleId;
+  const photo=identity?.illustration_id||identity?.illustrationId,face=identity?.face;
+  const selectedSet=commanderArtworkSetCode(printing?.set),baseSet=localMatch?commanderArtworkSetCode(card?.set):null;
+  if((oracle&&oracle!==art.oracleId)||(explicitOracle&&explicitOracle!==art.oracleId)||(photo&&photo!==art.illustrationId)||
+    (printing?.set!=null&&!selectedSet)||(selectedSet&&selectedSet!==art.sourceSet)||(baseSet&&baseSet!==art.sourceSet)||
+    (printing?.lang&&printing.lang!=="en")||(card?.lang&&card.lang!=="en"&&!(printing?.lang==="en"&&!localMatch))||
+    (face!=null&&face!==0&&face!=="front")||(printing?.art&&!reviewedCoverSource(printing.art,art)))return null;
+  return art;
+}
+function commanderIllustrationPresentation(card,printing){
+  return reviewedCommanderIllustration(card,printing)||providerCommanderIllustration(card,printing);
+}
 // The open deck's unsaved commander and printing choices are the active selection,
 // so its artwork follows them immediately, before Save.
 function deckCommanderArtworkDeck(deck){
@@ -4023,7 +4082,7 @@ function deckCommanderCoverPresentation(source){
   const slug=deck.cmd?.[0];
   if(!slug)return null;
   const card=ee(slug)||{s:slug};
-  return reviewedCommanderIllustration(card,deckTilePrinting(card,deck));
+  return commanderIllustrationPresentation(card,deckTilePrinting(card,deck));
 }
 function commanderRightsCredit(art,classes=""){
   if(!art)return "";
@@ -4115,7 +4174,7 @@ function exactDeckCardPreview(card,printing){
 }
 function commanderCoverMarker(deck,art,surface){
   const full=exactCommanderFullCard(deck,surface);
-  return [art?.source||commanderArtworkFallbackReason(deck)||"",full?.source||"",(commanderArtworkFallbackReady||commanderArtworkRegistry)?"ready":""].join("|");
+  return [art?.source||commanderArtworkFallbackReason(deck)||"",art?.providerFallback?"provider":"",full?.source||"",(commanderArtworkFallbackReady||commanderArtworkRegistry)?"ready":""].join("|");
 }
 function decorativeDeckImage(deck,art,surface,{priority=false,full=false}={}){
   const layer=surface==="overview"?"lay-art deck-artwork-backdrop":
@@ -4131,7 +4190,7 @@ function decorativeDeckImage(deck,art,surface,{priority=false,full=false}={}){
       '" data-commander-cover-presentation="'+o(marker)+'" data-commander-cover-priority="'+(priority?"1":"0")+'"':"")+
     (surface==="overview"&&!art&&fallback&&(commanderArtworkFallbackReady||commanderArtworkRegistry)?' data-overview-full-card':"")+'>'+
     (art?'<img'+(surface==="overview"?' id="heroart"':"")+(surface==="tile"?' class="bg"':"")+
-      ' data-commander-rights-image data-deck-decoration src="'+o(art.source)+'" alt="" width="'+(thumb?100:626)+'" height="'+(thumb?68:457)+'"'+
+      ' data-commander-rights-image data-deck-decoration'+(art.providerFallback?' data-provider-artwork-fallback':"")+' src="'+o(art.source)+'" alt="" width="'+(thumb?100:626)+'" height="'+(thumb?68:457)+'"'+
       (fallback?' data-full-card-source="'+o(fallback.source)+'" data-full-card-retry="'+o(fallback.retry)+'"':"")+
       deckCoverFrameAttributes(deck,art.source,frame)+' decoding="async"'+
       (priority?' loading="eager" fetchpriority="high"':full?' loading="eager"':' loading="lazy"')+'>':"")+
@@ -4189,7 +4248,7 @@ document.addEventListener("visibilitychange",()=>{
   if(!document.hidden&&document.querySelector("[data-commander-cover-deck]"))ensureCommanderArtworkCatalog();
 });
 function commanderIllustrationTile(card,printing,id=""){
-  const art=reviewedCommanderIllustration(card,printing);
+  const art=commanderIllustrationPresentation(card,printing);
   const key=art&&window.ECCommanderFraming?.artKey(art.source);
   const blank='<span class="commander-art-placeholder" aria-hidden="true"'+(key?' hidden':'')+'><b>'+o(card.n)+'</b></span>';
   return {art,markup:'<span class="commander-art-tile">'+
