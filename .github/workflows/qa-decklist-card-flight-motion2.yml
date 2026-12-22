@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 29583001ccc37c64b476e8259c461be3acb9358b
+          ref: f443e66ee3767640f135cc76c681c4bd1d43f90d
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -25,7 +25,7 @@ jobs:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "29583001ccc37c64b476e8259c461be3acb9358b"
+          test "$(git rev-parse HEAD)" = "f443e66ee3767640f135cc76c681c4bd1d43f90d"
           node scripts/update-shell-integrity.cjs --check
           node --test tests/decklist-shared-transition.test.cjs
           npm install --prefix "$RUNNER_TEMP/mobile" --no-audit --no-fund playwright@1.65.1 pngjs@7.0.0
