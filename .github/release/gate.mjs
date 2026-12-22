@@ -8,6 +8,7 @@
 //    sweep (next queued PR) are triggered, because merges by GITHUB_TOKEN start no push workflows.
 import {changedPaths,sensitivePaths,ownerApproved,SENSITIVE_ENV} from './sensitive-review.mjs';
 import {gateReceipt} from './gate-receipt.mjs';
+import {verifiedLiveBaseline,WAIT_LIVE} from './live-baseline.mjs';
 import {fileURLToPath} from 'node:url';
 import {reconcileGeneratedShell,pushReconciledHead} from './generated-shell-merge.mjs';
 const repo=process.env.GITHUB_REPOSITORY,token=process.env.GH_TOKEN,pr=Number(process.env.PR);
@@ -131,6 +132,9 @@ async function main(){
   p=await api('repos/'+repo+'/pulls/'+pr);
   if(p.head.sha!==head||p.state!=='open'||p.base.ref!=='main'||p.draft&&!worker)return hold('PR changed during evaluation','pending');
   if(sens.length&&(await api('repos/'+repo+'/git/ref/heads/main')).object.sha!==mainNow){await status('pending','main changed after owner review; fresh evaluation required');await redispatch();return;}
+  // Do not accept a second ordinary deployment until the exact preceding Pages build is actually verified.
+  // No emergency exception until #235's protected compatible recovery adapter exists.
+  if(!await verifiedLiveBaseline({api,repo,main:mainNow}))return hold(WAIT_LIVE+'previous production revision unverified','pending');
   if(worker&&p.draft){
     await api('graphql',{method:'POST',body:JSON.stringify({query:'mutation($id:ID!){markPullRequestReadyForReview(input:{pullRequestId:$id}){pullRequest{isDraft}}}',variables:{id:p.node_id}})});
     console.log('marked the worker draft ready for review');

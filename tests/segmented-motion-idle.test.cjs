@@ -61,7 +61,7 @@ function harness(){
     get opacity(){return rail.querySelector().style.opacity},
     get pending(){return rail.querySelector().dataset.pending},
     get frames(){return frames.size},
-    reduce(){reduced=true;preferenceChanged();},
+    reduce(){reduced=true;preferenceChanged?.();},
     leave(){rail.isConnected=false;rail.querySelector().isConnected=false;rail=null;change()}
   };
 }
