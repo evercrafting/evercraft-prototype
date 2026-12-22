@@ -1,7 +1,7 @@
 // Native/installed deck editor boundary. This is deliberately not a second
 // guest library or a localStorage adapter. The shell may publish these views
 // only while the same verified subject and generation remains current.
-import {contentFromNativeDeck,projectCanonicalContent,validateCanonicalContent} from './canonical-codec.mjs';
+import {contentFromNativeDeck,projectCanonicalContent,validateCanonicalContent,canonicalContentEqual} from './canonical-codec.mjs';
 import {openAccountOutbox} from './outbox.mjs';
 import {openAccountPreferenceStore} from './preference-sync.mjs';
 import {openAccountProfileStore} from './profile-sync.mjs';
@@ -31,7 +31,7 @@ const coverage=(content,deckId,revision)=>({deck:{id:deckId},revision,cards:cont
     ({deck_id,board,name,qty,printing_id,set_code,collector_number,finish}))});
 const canonicalRevision=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 export function createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck,newId=()=>crypto.randomUUID()}){
-  const handles=new WeakMap();
+  const handles=new WeakMap(),undoHandles=new WeakMap();
   function capture(){const s=lifecycle.currentScope();if(!s)throw error();return {...s};}
   function fence(s){if(!same(s,lifecycle.currentScope()))throw error();}
   function inspect(s,row){fence(s);if(!same(s,row)||!uuid(row.deckId))throw error();}
@@ -97,17 +97,19 @@ export function createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck
     if(!data||data.busy)throw Error('Reopen the account deck before editing');
     fence(data.scope);return data;
   }
-  async function commit(handle,operation){
+  async function commit(handle,operation,after=null){
     const data=get(handle);
     data.busy=true;
     try{
       const result=await operation(data);
       inspect(data.scope,result);
       handles.delete(handle);
-      return {deckId:data.deckId,state:result.state,revision:result.revision};
+      const receipt={deckId:data.deckId,state:result.state,revision:result.revision};
+      return after?after(data,result,receipt):receipt;
     }finally{data.busy=false;}
   }
-  function save(handle,deck,{pinned}={}){
+  function save(handle,deck,{pinned,allowUndo=false}={}){
+    let saved;
     return commit(handle,async data=>{
       if(deck?.id!==data.deckId)throw Error('Account deck identity changed');
       const draft=copy(deck);
@@ -116,8 +118,27 @@ export function createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck
       const content=contentFromNativeDeck({deckId:data.deckId,deck:draft,
         priorContent:data.content,resolveCard:resolver,pinned});
       fence(data.scope);
+      saved=content;
       return lifecycle.save(data.deckId,data.revision,content,{expectedContent:data.content});
+    },(data,result,receipt)=>{
+      // An opaque memory-only token restores exact prior canonical content
+      // (including removed printing, tags and hidden boards).
+      if(allowUndo&&data.content&&result.state!=='conflict'){
+        const undo=Object.freeze({});
+        undoHandles.set(undo,{scope:data.scope,id:data.deckId,before:copy(data.content),saved:copy(saved)});
+        receipt.undo=undo;
+      }
+      return receipt;
     });
+  }
+  function undo(handle,token){
+    const record=undoHandles.get(token);
+    return commit(handle,data=>{
+      if(!record||!same(record.scope,data.scope)||record.id!==data.deckId||
+         !canonicalContentEqual(record.saved,data.content))
+        throw Error('Account deck changed; cannot undo safely');
+      return lifecycle.save(data.deckId,data.revision,record.before,{expectedContent:data.content});
+    },(data,result,receipt)=>{undoHandles.delete(token);return receipt;});
   }
   // Metadata-only operations operate on the immutable canonical base, not
   // a renderer projection; no printing re-resolution or history rewrite.
@@ -159,7 +180,7 @@ export function createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck
   }
   return {snapshot,readCanonicalDeck,isCurrent:value=>same(value,lifecycle.currentScope()),
     prepareConflict,confirmConflict,cancelConflict:handle=>lifecycle.cancelConflict(handle),
-    beginEdit,beginCreate,save,rename,pin,remove,recover,listHistory:(...args)=>lifecycle.listHistory(...args)};
+    beginEdit,beginCreate,save,undo,rename,pin,remove,recover,listHistory:(...args)=>lifecycle.listHistory(...args)};
 }
 
 // Actual installed account/broker/IndexedDB composition. Caller must pass

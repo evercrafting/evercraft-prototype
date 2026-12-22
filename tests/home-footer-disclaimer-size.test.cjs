@@ -36,3 +36,14 @@ test("Home legal disclaimer copy and links are unchanged", () => {
   assert.match(footer, /Prices are subject to change/);
   assert.match(footer, /<b>EverCraft™<\/b>[\s\S]*Legal &amp; Credits/);
 });
+
+test("Every link or button inside the Home legal disclaimer inherits the disclaimer font-size and line-height", () => {
+  // The Scryfall credit is <a class="link">, and the global .link rule sets font-size:14.5px.
+  assert.match(js, /courtesy of <a class="link" href="https:\/\/scryfall\.com"/);
+  const rule = css.match(/\.evercraft-page-notices :is\(a,button\)\{([^}]*)\}/)?.[1];
+  assert.ok(rule, "missing .evercraft-page-notices :is(a,button) rule");
+  assert.match(rule, /(?:^|;)font-size:inherit(?:;|$)/);
+  assert.match(rule, /(?:^|;)line-height:inherit(?:;|$)/);
+  // The override must come after the global .link rule so it wins on equal cascade order.
+  assert.ok(css.indexOf(".evercraft-page-notices :is(a,button){") > css.search(/(?:^|[\s,}])\.link\{/), "override must follow .link");
+});
