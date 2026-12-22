@@ -55,16 +55,20 @@ jobs:
           ref: fae17c76b55f7f30714cd0aad74d5a2fe8fac61a
           persist-credentials: false
           clean: true
-      - name: Verify exact historical checkout and retrieve retained original archive
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Retrieve the previously authenticated retained checkpoint (read-only)
+        uses: actions/download-artifact@v4
+        with:
+          name: p0-pages-mitigation-checkpoint
+          run-id: 51005434076
+          repository: evercrafting/evercraft-prototype
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/original
+      - name: Verify exact historical checkout and retained original archive
         run: |
           set -euo pipefail
           [[ "$(git rev-parse HEAD)" == fae17c76b55f7f30714cd0aad74d5a2fe8fac61a ]]
-          mkdir "$RUNNER_TEMP/original"
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50996198049/artifacts?per_page=100" | jq -e '
-            [.artifacts[] | select(.id==17520494331 and .name=="github-pages" and .expired==false and .workflow_run.id==50996198049 and .workflow_run.head_sha=="fae17c76b55f7f30714cd0aad74d5a2fe8fac61a")] | length==1' >/dev/null
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17520494331/zip" > "$RUNNER_TEMP/original/evercraft-pages.zip"
+          cd "$RUNNER_TEMP/original"
+          echo '79b95841748d8d1fd95fd6314226a6fd37f018cba551d548ab21c6add5c2b8d6  pages-original.zip' | sha256sum -c -
       - name: Rebuild the original revision using the observed legacy Pages builder
         uses: actions/jekyll-build-pages@v1
         with:
@@ -75,4 +79,4 @@ jobs:
           verbose: true
       - name: Compare all published path names and exact file hashes without extraction
         run: |
-          python3 "$RUNNER_TEMP/compare-pages-tree.py" "$RUNNER_TEMP/original/evercraft-pages.zip" fee178534ed4436c869da86e8212afe45b723cde76f78f0a2056f42e9adb8eec ./_site
+          python3 "$RUNNER_TEMP/compare-pages-tree.py" "$RUNNER_TEMP/original/pages-original.zip" fee178534ed4436c869da86e8212afe45b723cde76f78f0a2056f42e9adb8eec ./_site
