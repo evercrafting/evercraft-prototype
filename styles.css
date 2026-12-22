@@ -7570,3 +7570,11 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 #listmain .decklist-selection-bar [data-a=decklist-select]{background:var(--chrome-accent);color:var(--ink)}
 #listmain .decklist-selection-bar [data-a=decklist-batch-confirm]{color:#ffb4b4}
 #listmain .decklist-selection-bar [data-a=decklist-batch-confirm]:disabled{color:var(--muted);opacity:.6}
+
+/* Decklist card detail shared-element transition: the source card's spot stays
+   empty while its card is in the viewer; the Decklist behind softens. */
+.decklist-shared-source-hidden{visibility:hidden!important}
+body > .viewer.decklist-shared-transition .scrim{
+  -webkit-backdrop-filter:blur(10px) saturate(.9);backdrop-filter:blur(10px) saturate(.9);
+  background:rgba(var(--bg-rgb),.58);
+}
