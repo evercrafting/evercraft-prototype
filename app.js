@@ -22262,11 +22262,13 @@ const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const i
   // Read-only destinations can update without a trip to Home. Keep editor,
   // account, messaging, Forge answers and populated search workflows deferred.
   const safeRoute=()=>["home","decks","new","guide"].includes(M.base)||
+    (M.base==="deck"&&!accountShellDocument)||
     (M.base==="cards"&&!document.querySelector("#cq")?.value?.trim())||
     (M.base==="tools"&&/^#\/tools\/?$/.test(location.hash));
   const safeForHandoff=()=>document.readyState==="complete"&&navigator.onLine!==false&&
     safeRoute()&&document.documentElement.dataset.evercraftAuth!=="checking"&&
-    !!document.querySelector("#app main")&&!(b?.id&&Dt())&&
+    !!document.querySelector("#app main")&&!ot.running&&!(b?.id&&Dt())&&
+    accountShellDocument?.editor?.phase!=="saving"&&
     !document.querySelector("dialog[open],.sheet,.viewer,.drawer,#staging-friends[open]")&&
     !document.activeElement?.matches?.("input,textarea,select,[contenteditable]")&&
     performance.now()-lastInteraction>=seconds(1.5);
@@ -22329,6 +22331,8 @@ const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const i
       if(version){
         workerSeen=controller;
         reloadTarget=version!==pageVersion?version:null;
+      }else if(registration?.waiting){
+        reconsider(seconds(2));return;
       }
     }
     if(reloadTarget){
@@ -22342,6 +22346,9 @@ const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const i
     const [from,to]=await Promise.all([askVersion(controller),askVersion(waiting)]);
     if(from===pageVersion&&to&&to!==from&&quiet()&&registration.waiting===waiting&&service.controller===controller){
       propose(waiting,from,to);
+    }else if(registration?.waiting===waiting){
+      // iOS can temporarily suspend a worker message while returning to the app.
+      reconsider(seconds(2));
     }
   }
   function watchInstall(worker){
@@ -22360,7 +22367,7 @@ const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const i
     const reg=await getRegistration();
     if(!reg)return;
     reconsider(150);
-    if(!reg.active||networkCheck||performance.now()-lastCheck<seconds(5))return;
+    if(!reg.active||reg.installing||networkCheck||performance.now()-lastCheck<seconds(5))return;
     lastCheck=performance.now();
     networkCheck=reg.update().catch(()=>recordDiagnostic("update.check-failed")).finally(()=>{
       networkCheck=null;reconsider(150);
@@ -22376,7 +22383,9 @@ const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const i
   service.addEventListener("controllerchange",()=>{workerSeen=null;reconsider(30)});
   // A continuously open quiet app must not need a manual restart. The same
   // wake path always performs the version handshake and draft-safe reload.
-  setInterval(onWake,seconds(60));
+  // Foreground-only checks: no background polling, no extra download while a
+  // candidate is installing. Waiting candidates can still be superseded.
+  setInterval(onWake,seconds(15));
   if(document.readyState==="complete")onWake();
   else window.addEventListener("load",onWake,{once:true});
 }
