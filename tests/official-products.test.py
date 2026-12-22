@@ -130,5 +130,55 @@ class OfficialProductTest(unittest.TestCase):
         self.assertIsNone(products.date_matches(paragraphs,[r"release on {date}"]))
 
 
+    def test_storefront_catalog_uses_exact_product_record_and_release_date(self):
+        url = products.ORIGIN + "/en/products/marvel/marvel-darkhold-destiny"
+        label = "Marvel: Darkhold Destiny"
+        def tile(id, name, art, title, description="Pair sacrifice effects with token generation."):
+            return (f'<div data-ctf-id="{id}" data-product-gallery-item-v="2.2.2"><article>'
+                    f'<span>Magic: The Gathering | {label}</span><header>{name}</header><header>{name}</header>'
+                    f'<p>{description}</p></article></div>'
+                    f'<script>var entry={{id:"{id}",entryTitle:"MDD | Products | {title}",image:{{url:"{art}"}},name:"{name}"}};</script>')
+        asset = '//images.ctfassets.net/s5n2t79q9icq/asset/hash/box.webp'
+        shop = (f'<span>Coming Soon</span> Coming Soon <ul><li><a href="{url}">{label}</a></li></ul>'
+                +tile("entry12345","Lords of Hel Commander Deck",asset,"Commander Deck | Lords of Hel")
+                +tile("entry56789","Commander Deck",asset.replace("box","other"),"Commander Deck | Midnight Sons")
+                +tile("entry99999","Lords of Hel Collector's Edition Commander Deck",asset.replace("box","foil"),"Collector Commander Deck | Lords of Hel")
+                +tile("entry88888","Wrong Art Commander Deck","https://untrusted.example/box.webp","Commander Deck | Wrong Art"))
+        sets=products.upcoming_sets(shop)
+        self.assertEqual(sets,{url:label})
+        parsed=products.shop_products(shop,sets)[url]
+        self.assertEqual(set(parsed["standard"]),{"lords-of-hel","midnight-sons","wrong-art"})
+        self.assertNotIn("artwork",parsed["standard"]["wrong-art"])
+        known=[{"id":"precon:mdc:product-line","set":{"code":"mdc","name":"Darkhold Destiny Commander","parent_set_code":"mdd"},"source":url}]
+        rows=products.catalog_rows(url,label,"2027-04-09",parsed,known)
+        hel=next(r for r in rows if r["deck"]=="Lords of Hel")
+        self.assertEqual(hel["set"]["code"],"mdc")
+        self.assertEqual(hel["status"],"list_pending")
+        self.assertNotIn("list",hel)
+        self.assertEqual(hel["strategy"],["Token generation","Sacrifice"])
+        self.assertEqual(hel["artwork"],"https:"+asset)
+        self.assertEqual(hel["specialEdition"]["editionType"],"Collector's Edition")
+        self.assertEqual(products.catalog_set_date('<p>Release Date: April 9, 2027</p>'),"2027-04-09")
+        self.assertIsNone(products.catalog_set_date('<p>Release Date: April 9, 2027</p><p>Release Date: April 10, 2027</p>'))
+        # Later decklist article reuses exact ID rather than creating a second deck.
+        article = WIZARDS + "marvel-darkhold-destiny-commander-decklists"
+        markup = '<div id="article-body"><p>Commander decks release on April 9, 2027.</p><deck-list deck-title="Lords of Hel"><main-deck>Example Commander\n99 Plains\n</main-deck></deck-list></main>'
+        new,_=products.parse_product_page(markup,article,{"precons":rows,"sl":[]})
+        self.assertEqual(new[0]["id"],hel["id"])
+        self.assertEqual(new[0]["status"],"list_confirmed")
+
+    def test_catalog_sync_retains_prior_snapshot_and_named_ids_on_partial_response(self):
+        url = products.ORIGIN + "/en/products/marvel/marvel-darkhold-destiny"
+        shop = f'<span>Coming Soon</span> Coming Soon <ul><li><a href="{url}">Marvel: Darkhold Destiny</a></li></ul><div data-ctf-id="exactEntry123" data-product-gallery-item-v="2.2.2"><article><span>Marvel: Darkhold Destiny</span><header>Lords of Hel Commander Deck</header><p>Token generation and sacrifice.</p></article></div>'
+        prior = {"schema":1,"precons":[{"id":"precon:mdc:hel-existing","deck":"Lords of Hel","title":"Lords of Hel","source":url,"set":{"code":"mdc","name":"Darkhold Destiny Commander"},"released":"2027-04-09","status":"list_confirmed","list":[[1,"Hela"],[99,"Swamp"]]}],"sl":[]}
+        def fetch(target):
+            return shop if target==products.SHOP else "<p>Release Date: April 9, 2027</p>" if target==url else ""
+        snapshot=products.sync(prior,fetch=fetch)
+        row=next(r for r in snapshot["precons"] if r["id"]=="precon:mdc:hel-existing")
+        self.assertEqual(row["status"],"list_confirmed")
+        self.assertEqual(row["list"],prior["precons"][0]["list"])
+        self.assertEqual(sum(r.get("deck")=="Lords of Hel" for r in snapshot["precons"]),1)
+
+
 if __name__=="__main__":
     unittest.main()
