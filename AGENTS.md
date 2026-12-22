@@ -10,6 +10,12 @@
 
 - Always include land-faced MDFCs in effective lands and show the land/MDFC split. Display a saved deck’s assessed bracket, EverCraft Score, card roles and suggested swaps only after a manual analysis of its current saved list. Bracket is assigned by analysis.
 
+## EverCraft 2.0 — standing design and motion standard
+
+- Read the [owner's permanent EverCraft 2.0 design directive in Release Desk #44](https://github.com/evercrafting/evercraft-mirror/issues/44#issuecomment-7943918972) before creating a new UI or making an authorized experience improvement. Every new surface should combine original cinematic dark-fantasy visuals, Apple-level craftsmanship (not a copy of proprietary interfaces), coherent shared typography, spacing and controls, and responsive, intentional motion.
+- Use the existing shared components and motion primitives for fluid navigation, subtle scale/expand/fade/slide and shared-element transitions where appropriate, spring-like settling, responsive feedback and native-feeling overlays/gestures. Keep movement brief, interruptible, accessible and reduced-motion aware; prioritize instant usability, performance, preserved focus, navigation/scroll state, drafts and safe areas.
+- Preserve all working functionality, approved artwork and visual identity (including Score fire), data, privacy, offline and release behavior. Do not use this directive as permission for an unrelated redesign, a parallel design system or new release gate. Use the existing scoped review, relevant mobile WebKit/Chromium checks and normal release verification. The directive applies prospectively to new and owner-authorized improved experiences.
+
 ## Permanent owner requirement: preserve every working feature and approved visual
 
 - Every assignment is a scoped improvement, never a license to replace functioning adjacent behavior. Identify the exact current main/served baseline and the previously accepted fixes in the current assignment, relevant PRs, and historical HANDOFF.md where needed before editing. Keep unrelated functionality, card identity and printing, typography, labels, grouping, sizing, alignment, state, data, auth, navigation, responsiveness, performance and approved visual identity unchanged unless the owner explicitly requests a change. Reuse existing shared components and rules; do not introduce one-off alternatives or silently revert another worker's fixes.
