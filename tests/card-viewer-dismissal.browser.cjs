@@ -73,7 +73,17 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       // Exercise the real Decklist entry and an immediate interrupted X close.
       // Record the compositor geometry synchronously, rather than making the
       // assertions depend on a screenshot or CI wall-clock frame timing.
-      await browse.locator("img.cardimg").evaluate(img=>img.decode());
+      // Initial image recovery can change src while WebKit is decoding.
+      // Wait for the actual ready tile (the production flight's prerequisite)
+      // and its stable identity instead of forcing a decode on an obsolete URL.
+      await page.waitForFunction(()=>{
+        const img=document.querySelector("#g-sol-ring > .open img.cardimg");
+        if(!img?.complete||!img.naturalWidth){window.qaReadyTile=null;return false;}
+        const last=window.qaReadyTile;
+        if(last?.img===img&&last.src===img.currentSrc)last.frames++;
+        else window.qaReadyTile={img,src:img.currentSrc,frames:0};
+        return window.qaReadyTile.frames>=3;
+      });
       await page.evaluate(()=>{
         const native=Element.prototype.animate;
         window.decklistFlights=[];
