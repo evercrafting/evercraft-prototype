@@ -122,6 +122,86 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       for(let i=0;i<4;i++)assert(Math.abs(motion.before[i]-motion.flights[1].start[i])<1.5,JSON.stringify(motion));
       assert.equal(motion.hidden,0,"interrupted dismissal restores every grid source");
       assert.equal(await scroll(),starting);
+      // Freeze the real opening/closing flights in their middle frame. Paint
+      // bright synthetic JPEG-corner markers on the transient canvas only:
+      // the clipped pixels must be identical in two actual screenshots.
+      await page.evaluate(()=>{
+        const native=Element.prototype.animate;
+        window.qaEdgeFlights=[];
+        const nativeTimeout=window.setTimeout;
+        window.setTimeout=function(callback,ms,...rest){
+          return nativeTimeout.call(this,callback,(ms===340||ms===310)?5000:ms,...rest);
+        };
+        Element.prototype.animate=function(frames,options){
+          const a=native.call(this,frames,options);
+          if(this.matches(".decklist-shared-flight")){
+            a.pause();a.currentTime=options.duration/2;
+            window.qaEdgeFlights.push(a);
+          }else if(this.closest(".decklist-shared-transition")){
+            a.pause();a.currentTime=options.duration/2;
+          }
+          return a;
+        };
+        window.restoreEdgeAnimate=()=>{Element.prototype.animate=native;window.setTimeout=nativeTimeout;};
+      });
+      async function checkEdges(direction){
+        await page.waitForFunction(()=>document.querySelector(".decklist-shared-flight"));
+        const flight=part.locator(".decklist-shared-flight");
+        await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+        const paint=await flight.evaluate(el=>{
+          const v=el.parentElement,face=v.querySelector(".slot:not(.side) .slide");
+          const a=getComputedStyle(el),b=getComputedStyle(face);
+          return {clip:a.clipPath,radius:a.borderRadius,faceClip:b.clipPath,faceRadius:b.borderRadius,
+            shadow:a.boxShadow,lowShadow:getComputedStyle(face.querySelector(".lo")).boxShadow,
+            panelShadow:getComputedStyle(v.querySelector("#vinfo")).boxShadow,
+            side:[...v.querySelectorAll("#track .slot.side")].map(slot=>{
+              const slide=slot.querySelector(".slide"),motion=slide.getAnimations().find(x=>x.effect.getKeyframes().some(k=>k.transform));
+              return {slotOpacity:getComputedStyle(slot).opacity,opacity:getComputedStyle(slide).opacity,
+                moving:!!motion,frames:motion?.effect.getKeyframes().map(k=>k.transform)};
+            })};
+        });
+        assert.notEqual(paint.clip,"none","flight must clip raw JPEG corner pixels");
+        assert.equal(paint.clip,paint.faceClip,"flight and actual artwork have identical corner clips");
+        assert.equal(paint.radius,paint.faceRadius);
+        assert.equal(paint.shadow,"none");assert.equal(paint.lowShadow,"none");assert.equal(paint.panelShadow,"none");
+        assert(paint.side.length>=1,"real carousel neighbors are exercised");
+        for(const side of paint.side){
+          assert.equal(side.slotOpacity,"1","side preview never ghosts over the grid");
+          assert.equal(side.opacity,"1","side card remains opaque");
+          assert(side.moving&&side.frames[0]!==side.frames.at(-1),"side preview slides instead of fading");
+        }
+        const bounds=await flight.boundingBox();
+        async function shot(color){
+          await flight.evaluate((el,color)=>{
+            const ctx=el.getContext("2d"),w=Math.ceil(el.width*.009),h=Math.ceil(el.height*.0065);
+            ctx.fillStyle=color;
+            for(const x of [0,el.width-w])for(const y of [0,el.height-h])ctx.fillRect(x,y,w,h);
+          },color);
+          await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+          return PNG.sync.read(await page.screenshot({scale:"css"}));
+        }
+        const a=await shot("#ff00ff"),b=await shot("#00ff00");
+        let difference=0,samples=0;
+        for(const cx of [bounds.x,bounds.x+bounds.width])for(const cy of [bounds.y,bounds.y+bounds.height]){
+          for(let y=Math.max(0,Math.floor(cy)-4);y<Math.min(a.height,Math.ceil(cy)+4);y++)
+            for(let x=Math.max(0,Math.floor(cx)-4);x<Math.min(a.width,Math.ceil(cx)+4);x++){
+              const i=(y*a.width+x)*4;
+              difference+=Math.abs(a.data[i]-b.data[i])+Math.abs(a.data[i+1]-b.data[i+1])+Math.abs(a.data[i+2]-b.data[i+2]);
+              samples++;
+            }
+        }
+        console.log(device,direction,"corner marker raster delta",difference,"samples",samples,JSON.stringify(paint));
+        assert(samples>=32&&difference<20,"colored raw corners must never appear in the moving artwork");
+        await page.evaluate(()=>{
+          for(const a of document.querySelector(".viewer").getAnimations({subtree:true}))if(a.playState==="paused")a.finish();
+        });
+      }
+      await browse.tap();await checkEdges("open");
+      await page.waitForFunction(()=>!document.querySelector(".decklist-shared-flight"));
+      await close().tap();await checkEdges("close");
+      await page.waitForFunction(()=>!document.querySelector(".viewer"));
+      await page.evaluate(()=>window.restoreEdgeAnimate());
+      await page.waitForFunction(()=>!location.hash.includes("/c/"));
       // Reproduce the handset's actual failure mode: the destination img is
       // allowed to load but its *own* decode is deliberately held past flight.
       // Do not confuse the preloader's successful request with a painted face.
