@@ -2880,20 +2880,20 @@ body.chrome #app>.bar:not(.over)+.primary-five.decks-screen .deck-masthead,
    are sampled from the exact verified box assets (dominant weighted hue in the
    opaque, colored artwork). Unknown products stay charcoal rather than guessing.
    Keep gradients CSS-only: no canvas, image decode, filter, or duplicate paint. */
-.magic-screen .precon-release[data-release-id="precon:nac:blood-in-the-water"]{--precon-swatch:#3b3b3b}
-.magic-screen .precon-release[data-release-id="precon:nac:merfolk-regiment"]{--precon-swatch:#3f3f3f}
-.magic-screen .precon-release[data-release-id="precon:nac:seal-the-deal"]{--precon-swatch:#3a3a3a}
-.magic-screen .precon-release[data-release-id="precon:nac:terrors-of-the-abyss"]{--precon-swatch:#363636}
-.magic-screen .precon-release[data-release-id="precon:trc:federation-fleet"]{--precon-swatch:#353535}
+.magic-screen .precon-release[data-release-id="precon:nac:blood-in-the-water"]{--precon-swatch:#283e57}
+.magic-screen .precon-release[data-release-id="precon:nac:merfolk-regiment"]{--precon-swatch:#22445c}
+.magic-screen .precon-release[data-release-id="precon:nac:seal-the-deal"]{--precon-swatch:#283d56}
+.magic-screen .precon-release[data-release-id="precon:nac:terrors-of-the-abyss"]{--precon-swatch:#21385a}
+.magic-screen .precon-release[data-release-id="precon:trc:federation-fleet"]{--precon-swatch:#193964}
 .magic-screen .precon-release[data-release-id="precon:trc:klingon-fury"]{--precon-swatch:#491e2d}
 .magic-screen .precon-release[data-release-id="precon:trc:landing-party"]{--precon-swatch:#1078af}
 .magic-screen .precon-release[data-release-id="precon:trc:we-are-the-borg"]{--precon-swatch:#766c3b}
 .magic-screen .precon-release.box{
-  --precon-ink:#141414;
+  --precon-ink:#121416;
   background:var(--precon-ink);
   background:
-    radial-gradient(ellipse at 50% 8%,color-mix(in srgb,var(--precon-swatch,#2d2d2d) 47%,var(--precon-ink)),transparent 70%),
-    linear-gradient(163deg,color-mix(in srgb,var(--precon-swatch,#2d2d2d) 24%,var(--precon-ink)),var(--precon-ink) 77%);
+    radial-gradient(ellipse at 50% 8%,color-mix(in srgb,var(--precon-swatch,#282e33) 47%,var(--precon-ink)),transparent 70%),
+    linear-gradient(163deg,color-mix(in srgb,var(--precon-swatch,#282e33) 24%,var(--precon-ink)),var(--precon-ink) 77%);
   border-color:var(--ec-glass-edge);
 }
 .magic-screen .precon-release .release-top{padding:6px 12px 4px}
@@ -4568,7 +4568,7 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 .card-release-info .card-release-toggle{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;min-width:44px;max-inline-size:100%;padding:0 6px;font-size:12px;line-height:1.2;text-align:center;color:var(--text);background:var(--deck-action-surface,#2b2b2b);border:1px solid #404040;border-radius:9px}
 .card-release-info .card-release-toggle span{color:inherit}
 .card-release-info .card-release-toggle svg{width:15px;height:15px}
-.card-release-info .card-release-toggle[aria-pressed="true"]{color:var(--ec-state-success);background:#303030;border-color:#565656}
+.card-release-info .card-release-toggle[aria-pressed="true"]{color:var(--ec-state-success);background:#25332f;border-color:#425c51}
 .magic-screen .magic-preview-results.directory-grid{grid-auto-rows:auto}
 .magic-screen .magic-preview-heading:has(.magic-see-all){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
 .magic-screen .magic-see-all{display:inline-flex;min-height:44px;align-items:center;white-space:nowrap}
