@@ -7505,20 +7505,6 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 #listmain .jump:has(>.ec-jump-indicator[data-ready="1"])>button.on::after{display:none}
 @media(prefers-reduced-motion:reduce){#listmain .jump>.ec-jump-indicator{transition:none}}
 @media(forced-colors:active){#listmain .jump>.ec-jump-indicator{background:Highlight}}
-/* Decklist card actions: compact Apple-style context menu anchored to the tapped three-dot button. */
-.sheet-bg.deck-card-menu-scrim{background:rgb(6 7 9 / 34%);animation:none}
-.sheet.deck-card-actions.deck-card-menu{
-  inset:auto;left:0;top:0;right:auto;bottom:auto;margin:0;
-  inline-size:max-content;min-inline-size:min(232px,calc(100vw - 16px));max-inline-size:min(300px,calc(100vw - 16px));
-  max-block-size:calc(100dvh - 16px);padding:6px;overflow:auto;overscroll-behavior:contain;
-  border:1px solid rgb(255 255 255 / 12%);border-radius:16px;animation:none;
-  --ec-glass-opacity:.9;
-  box-shadow:0 18px 44px rgb(0 0 0 / 55%),0 2px 8px rgb(0 0 0 / 35%),inset 0 1px rgb(255 255 255 / 7%);
-}
-.sheet.deck-card-menu .deck-card-actions-list{display:grid;gap:1px;padding:0;border-block-start:0}
-.sheet.deck-card-menu .ec-card-quick-action{border-radius:11px;padding-inline:10px 14px;font-size:.9rem}
-.sheet.deck-card-menu .ec-card-quick-danger-zone{border-block-start:1px solid rgb(255 255 255 / 10%);margin-top:4px;padding-top:4px}
-
 /* Decklist options stays open while choosing: the chosen Group by / Sort by check
    scales in and its row highlight settles, Apple-like. Instant with Reduce Motion. */
 .decklist-option-sheet .decklist-option-rows button{transition:background-color 220ms ease,color 180ms ease}
