@@ -487,6 +487,26 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     await page.locator('#analysis-rerun').waitFor();
     assert.deepEqual((await page.evaluate(id=>fixture.lifecycle.getCached(id),analysisDeck.deckId)).content,credited.content);
     assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
+    // Use the already queued imported fixture. A pending offline save must
+    // not invalidate the later clean-cloud ownership coverage fixture.
+    await page.locator('#capin').getByRole('link',{name:'Overview',exact:true}).click();
+    await page.locator('main.deck-overview').waitFor();
+    await page.getByRole('link',{name:'Playtest',exact:true}).first().click();
+    await page.locator('main.pt-workspace').waitFor();
+    await page.locator('[data-a="ptdraw7"]').click();
+    await page.locator('[data-a="ptkeep"]').waitFor();
+    await page.locator('[data-playtest-detail="lab"] summary').click();
+    await page.locator('#ptnote').fill('Account playtest fixture note');
+    await page.locator('[data-a="ptsave"]').click();
+    await page.getByText('Account playtest fixture note',{exact:true}).waitFor();
+    const playtestSaved=await page.evaluate(id=>fixture.lifecycle.getCached(id),analysisDeck.deckId);
+    assert.equal(playtestSaved.state,'queued');
+    assert(playtestSaved.content.details.native.ptnotes.some(note=>note.text==='Account playtest fixture note'));
+    assert.deepEqual(playtestSaved.content.cards,credited.content.cards);
+    assert.deepEqual(playtestSaved.content.details.native.runs,credited.content.details.native.runs);
+    assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
+    await page.getByRole('link',{name:'Decklist',exact:true}).first().click();
+    await page.locator('#listmain').waitFor();
     await page.locator('#capin').getByRole('link',{name:'Back to Decks',exact:true}).click();
     await page.locator('main.decks-screen').waitFor();
     await page.getByRole('button',{name:'More for Gandalf the White (imported)',exact:true}).click();

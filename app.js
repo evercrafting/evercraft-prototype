@@ -20478,7 +20478,8 @@ function playtestLab(){
 }
 
 function Au(){
-  if(S.id!==E.id)Na();
+  if(accountShellDocument)syncPlaytestDeck();
+  else if(S.id!==E.id)Na();
   const active=S.phase==="play";
   const handActions=active&&playtestPicks("h").length?'<div class="pt-actions"><button class="btn ec-action ec-action--primary" data-a="ptplay">Play to battlefield</button>'+
     '<button class="btn" data-a="ptgy" data-z="h">Discard</button><button class="btn" data-a="enlarge" data-t=".pt-c[data-z=h].on">Enlarge</button></div>':"";
@@ -20821,7 +20822,19 @@ I.pttrial=function(e){
   if(!text){A("Type an observation first",false);return}
   const previous=E.ptnotes;
   const trial=S.trial?playtestKnownCard(S.trial.inn).n+" for "+playtestKnownCard(S.trial.out).n:"";
-  E.ptnotes=[...(previous||[]),{at:X(),text,turn:S.turn,mull:S.mull,trial}];
+  const note={at:X(),text,turn:S.turn,mull:S.mull,trial};
+  if(accountShellDocument){
+    const mounted=accountShellDocument,editor=mounted.editor,state=S,deck=E;
+    if(editor?.route!=="play"||!accountEditorActive(mounted,editor)||state.id!==deck.id)return;
+    state.draft="";
+    void saveMountedAccountMetadata(deck.id,base=>({...base,ptnotes:[...(Array.isArray(base.ptnotes)?base.ptnotes:[]),note]})).then(saved=>{
+      if(accountShellDocument!==mounted||!mounted.guard()||S!==state)return;
+      if(!saved){state.draft=input.value;mountedAccountMessage("Couldn’t save the note safely. Your text is kept.");me();}
+      else{resolveFloatingNotice("playnote");}
+    });
+    return;
+  }
+  E.ptnotes=[...(previous||[]),note];
   if(!P()){
     if(previous===undefined)delete E.ptnotes;
     else E.ptnotes=previous;
@@ -22046,6 +22059,7 @@ function resetMountedAccountEditor(){
 }
 function clearMountedAccountState(){
   cancelImportWork();resetImportReview("");
+  S={id:null};pendingPlaytestTrial=null; // discard all previous subject game/draft state
   ot.running=false;ot.deckId=null;ot.entryDeck=null;analysisReveal=null;analysisCompletion=null;
   h=emptyMountedAccountLibrary();
   if(accountShellDocument){accountShellDocument.undo=null;accountShellDocument.primary=null;}
@@ -22065,7 +22079,7 @@ function clearMountedAccountState(){
   Bt.replaceChildren();
 }
 function mountedAccountDeckRoute(hash=location.hash){
-  const match=/^#\/(deck|list|analysis|upgrades)\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})(?:\?section=bracket)?$/.exec(hash);
+  const match=/^#\/(deck|list|analysis|upgrades|play)\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})(?:\?section=bracket)?$/.exec(hash);
   return match?{base:match[1],id:match[2]}:null;
 }
 function mountedAccountRoute(){return mountedAccountDeckRoute()?.id||null;}
@@ -22389,6 +22403,12 @@ function accountEditorControls(node){
     }
     if(node.closest?.("[data-commander-play-panel]")&&node.matches?.("summary,select[data-commander-intent],select[data-play-pattern],[data-a='confirm-commander-play']"))return true;
     if(node.closest?.("[data-commander-target-panel]")&&node.matches?.("select[data-commander-target],[data-a='confirm-commander-target']"))return true;
+  }
+  if(editor.route==="play"&&!Dt()){
+    // Goldfish controls mutate only the current in-memory game. Notes use
+    // the canonical account save below; never permit a guest writer.
+    if(node.closest?.("main.pt-workspace")&&node.matches?.("#ptnote,summary,a.pt-rules-source,[data-card],[data-a='enlarge'],[data-a='tkretry'],[data-a='ptdraw7'],[data-a='ptnewhand'],[data-a='ptback'],[data-a='ptmull'],[data-a='ptkeep'],[data-a='ptbottom'],[data-a='ptnext'],[data-a='ptdraw1'],[data-a='ptpick'],[data-a='ptplay'],[data-a='ptgy'],[data-a='pttap'],[data-a='ptlife'],[data-a='ptcommander'],[data-a='pttok'],[data-a='ptmdfc'],[data-a='ptchoosecut'],[data-a='pttrial'],[data-a='pttrialoff'],[data-a='ptreset'],[data-a='ptsave']"))return true;
+    if(node.closest?.(".pt-trial-sheet")&&node.matches?.("#pt-trial-cut,.pt-begin-trial,[data-a='closesheet']"))return true;
   }
   // Additional mutation controls remain blocked until their canonical writers are ported.
   if(editor.route!=="list")return false;
