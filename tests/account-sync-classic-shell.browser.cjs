@@ -348,6 +348,23 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     await profile.getByRole('button',{name:'Save profile',exact:true}).click();
     await profile.getByText('Account profile checked.',{exact:true}).waitFor();
 
+    // The existing Social privacy save must use the actual installed profile
+    // lifecycle, not the unversioned Social writer retired at cutover. Exercise
+    // real IndexedDB, receipt, readback, stale rejection and restoration.
+    const socialProfileProof=await page.evaluate(async A=>{
+      const {commitVerifiedSocialProfile}=await import('/installed-social/installed-ui/profile-account-avatar.mjs');
+      const read=()=>{const v=fixtureProfiles.remote[A].profile;return {id:A,relationship:'self',display_name:v.name,handle:v.handle,bio:v.bio,theme:v.theme,discoverable:v.discoverable,accepts_requests:v.acceptsRequests};};
+      let legacy=0;
+      const api=async(_path,body)=>{if(body){legacy++;throw Error('retired legacy writer');}return {data:read()};};
+      const save=(data,requests)=>commitVerifiedSocialProfile({api,data,settings:{operation:'profile',name:data.display_name,bio:data.bio,handle:data.handle,theme:data.theme,discoverable:data.discoverable,requests},live:()=>fixtureScope?.subject===A,accountWriter:fixture.writeSocialProfile});
+      const start=read();await save(start,false);
+      const confirmed=read().accepts_requests;
+      let staleRejected=false;try{await save({...start,bio:'Stale projection'},true);}catch{staleRejected=true;}
+      await save(read(),true);
+      return {confirmed,restored:read().accepts_requests,staleRejected,legacy};
+    },A);
+    assert.deepEqual(socialProfileProof,{confirmed:false,restored:true,staleRejected:true,legacy:0});
+
     assert.equal(await page.getByText('Private device migration fixture',{exact:true}).count(),0);
     assert.equal(await page.evaluate(()=>fixtureGuestReads),0);
     // Verify the actual existing account Deck Preferences controls, not the
