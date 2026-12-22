@@ -1,0 +1,41 @@
+name: Installed speed exact retained-client proof
+on:
+  push:
+    branches: [qa/installed-update-speed-proof]
+permissions:
+  contents: read
+jobs:
+  retained-client:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 848819bb4da93e2871538b570bfa8161c2436151
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: fae17c76b55f7f30714cd0aad74d5a2fe8fac61a
+          path: prior
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact source and isolated digital mobile browser
+        working-directory: candidate
+        env:
+          EC_PRE_ADOPTION_BUILD: ${{ github.workspace }}/prior
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          test "$(git rev-parse HEAD)" = "848819bb4da93e2871538b570bfa8161c2436151"
+          test "$(git -C ../prior rev-parse HEAD)" = "fae17c76b55f7f30714cd0aad74d5a2fe8fac61a"
+          node scripts/update-shell-integrity.cjs --check
+          npm install --prefix "$RUNNER_TEMP/adoption-browser" --no-audit --no-fund playwright@1.56.1
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/adoption-browser/node_modules/playwright"
+          "$RUNNER_TEMP/adoption-browser/node_modules/.bin/playwright" install --with-deps "$EVERCRAFT_QA_ENGINE"
+          node tests/installed-auto-adoption.browser.cjs
