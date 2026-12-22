@@ -8876,9 +8876,10 @@ function placeDecklistCardMenu(menu,trigger){
   // All phone grid columns and option variants share one stable horizontal lane.
   // Larger layouts retain the conventional trailing-edge anchor.
   const compact=vw<=480;
-  menu.style.minInlineSize="0px";
-  menu.style.maxInlineSize=Math.max(0,maxX-minX)+"px";
-  if(compact)menu.style.inlineSize=Math.min(248,Math.max(0,maxX-minX))+"px";
+  const usableWidth=Math.max(0,maxX-minX);
+  menu.style.minInlineSize=Math.min(232,usableWidth)+"px";
+  menu.style.maxInlineSize=Math.min(300,usableWidth)+"px";
+  if(compact)menu.style.inlineSize=Math.min(248,usableWidth)+"px";
   menu.style.maxBlockSize=Math.max(0,maxY-minY)+"px";
   const a=trigger.getBoundingClientRect(),w=menu.offsetWidth;
   let h=menu.offsetHeight;
