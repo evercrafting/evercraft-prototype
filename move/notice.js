@@ -2,11 +2,30 @@
 (function(){
   "use strict";
   var OLD = "https://evercrafting.github.io", NEW = ["https://joinevercraft.com", "https://next.joinevercraft.com"];
-  var KEY = "evercraft:move:v1:notice-dismissed", WEEK = 7 * 864e5;
+  var KEY = "evercraft:move:v1:notice-dismissed", dismissed = false;
   var onOld = location.origin === OLD && location.pathname === "/evercraft-prototype/";
   var onNew = NEW.includes(location.origin) && location.pathname === "/";
   if (!onOld && !onNew) return;
-  try { if (Date.now() - Number(localStorage.getItem(KEY) || 0) < WEEK) return; } catch (e) { return; }
+  // Honor every existing dismissal receipt, even those written by the old
+  // seven-day snooze. This is device/origin UI state, not deck/account state.
+  function isDismissed(){
+    if (dismissed) return true;
+    try {
+      var receipt = Number(localStorage.getItem(KEY));
+      if (Number.isFinite(receipt) && receipt > 0) dismissed = true;
+      return dismissed;
+    } catch (e) { return true; }
+  }
+  if (isDismissed()) return;
+  function removeIfDismissed(){
+    if (!isDismissed()) return;
+    var notice = document.getElementById("ec-move-notice");
+    if (notice) notice.remove();
+  }
+  window.addEventListener("storage", function(event){
+    if (event.key === KEY || event.key === null) removeIfDismissed();
+  });
+  window.addEventListener("pageshow", removeIfDismissed);
   function hasDecks(){
     try {
       var lib = JSON.parse(localStorage.getItem("ec5") || "{}"), decks = (lib && lib.decks) || {};
@@ -14,7 +33,7 @@
     } catch (e) { return true; }
   }
   function show(text, action, href){
-    if (document.getElementById("ec-move-notice")) return;
+    if (isDismissed() || document.getElementById("ec-move-notice")) return;
     var box = document.createElement("aside");
     box.id = "ec-move-notice";
     box.setAttribute("role", "region");
@@ -26,10 +45,11 @@
     go.style.cssText = "flex:1;min-height:var(--ec-control-touch,44px);display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--ec-tonal-control-active,#38393b);color:var(--text,#f3efe7);font-weight:600;text-decoration:none";
     var later = document.createElement("button"); later.type = "button"; later.textContent = "Not now";
     later.style.cssText = "min-height:var(--ec-control-touch,44px);padding:0 14px;border-radius:8px;border:1px solid transparent;background:var(--ec-tonal-control,#292a2c);color:var(--text,#f3efe7);font:inherit";
-    later.onclick = function(){ try { localStorage.setItem(KEY, String(Date.now())); } catch (e) {} box.remove(); };
+    later.onclick = function(){ dismissed = true; try { localStorage.setItem(KEY, String(Date.now())); } catch (e) {} box.remove(); };
     row.append(go, later); box.append(p, row); document.body.appendChild(box);
   }
   setTimeout(function(){
+    if (isDismissed()) return;
     if (onOld) {
       // Only point people at the new address once it is actually serving EverCraft.
       fetch("https://joinevercraft.com/manifest.webmanifest", { mode: "cors", credentials: "omit", cache: "no-store" })

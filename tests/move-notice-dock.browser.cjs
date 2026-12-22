@@ -93,9 +93,16 @@ const owner='40000000-0000-4000-8000-000000000001',friend='40000000-0000-4000-80
     }
     await notice.getByRole('button',{name:'Not now'}).tap();
     assert.equal(await notice.count(),0);
+    // Age the genuine receipt as if this retained install had been reopened a
+    // year later. Wait past delayed rendering (the previous immediate assertion
+    // missed the seven-day snooze regression).
+    assert(await page.evaluate(key=>Number(localStorage.getItem(key))>0,dismissalKey));
+    await page.evaluate(key=>localStorage.setItem(key,String(Date.now()-365*864e5)),dismissalKey);
+    const saved=await page.evaluate(key=>localStorage.getItem(key),dismissalKey);
     await page.reload({waitUntil:'domcontentloaded'});
-    assert(await page.evaluate(()=>Number(localStorage.getItem('evercraft:move:v1:notice-dismissed'))>0));
+    await page.waitForTimeout(3200);
     assert.equal(await notice.count(),0);
+    assert.equal(await page.evaluate(key=>localStorage.getItem(key),dismissalKey),saved);
     console.log('PASS',wk?'WebKit':'Chromium',legacy?'legacy':'branded',size.join('x'),hit.map(x=>x.gap));
    }finally{await ctx.close();}
   }
