@@ -4,6 +4,7 @@ import {createAccountShellMount} from './shell-mount.mjs';
 import {createInstalledBackupPort} from './installed-backup.mjs';
 import {mountAccountPreferences} from './preference-panel.mjs';
 import {mountAccountProfile} from './profile-panel.mjs';
+import {createDeviceProfileMedia} from './profile-media.mjs';
 import {createInstalledSocialProfileWriter,createVerifiedProfileReader} from './profile-sync.mjs';
 
 // The ordinary installed bootstrap does not enable this integration until
@@ -15,7 +16,20 @@ export async function connectInstalledAccountSync({enabled=false,account,client,
   document??=window.document;indexedDB??=window.indexedDB;
   const ports=window.EvercraftAccountSyncPorts;
   if(!ports)throw Error('Account library shell is not ready');
-  let mount,binding,backup,preferencePanel,profilePanel,closed=false;
+  let mount,binding,backup,preferencePanel,profilePanel,closed=false,profileTicket=0;
+  const currentScope=()=>!closed&&mount?.current()?account.syncScope():null;
+  const media=createDeviceProfileMedia({indexedDB,currentScope});
+  async function refreshProfile(){
+    const ticket=++profileTicket,scope=currentScope();
+    if(!scope||!binding?.lifecycle.profile)return;
+    try{
+      const row=await binding.lifecycle.profile.readCached(),art=await media.read();
+      if(ticket!==profileTicket||!currentScope()||scope.subject!==currentScope().subject||scope.generation!==currentScope().generation||
+         row.subject!==scope.subject||row.generation!==scope.generation||row.state!=='cached')return;
+      surface.publishProfile?.(row.profile,art);
+      return true;
+    }catch{}
+  }
   const check=()=>{if(!closed)mount?.check();};
   const refresh=()=>{if(!closed&&mount?.check())void mount.refresh();};
   const catalog=createNativeCatalog(ports);
@@ -32,9 +46,11 @@ export async function connectInstalledAccountSync({enabled=false,account,client,
     cancelConflict:handle=>mount.cancelConflict(handle),
     save:(...args)=>mount.save(...args),
     undo:(...args)=>mount.undo(...args),
-    refresh:()=>mount.refresh()
+    refresh:()=>mount.refresh(),
+    saveProfileMedia:(before,next)=>media.save(before,next),
+    refreshProfile
   });
-  const view={...surface,withdraw(){profilePanel?.close();preferencePanel?.close();backup?.close();surface.withdraw();}};
+  const view={...surface,withdraw(){media.close();profilePanel?.close();preferencePanel?.close();backup?.close();surface.withdraw();}};
   const listeners=[
     [window,'evercraft:account-changed',refresh],
     [window,'storage',check],
@@ -45,7 +61,7 @@ export async function connectInstalledAccountSync({enabled=false,account,client,
     // Seal a verified document before awaiting IndexedDB open. An account
     // change during DB initialization must retire rather than show old data.
     const opened=openInstalledShellLibrary({enabled:true,account,client,window,document,indexedDB,
-      ...catalog,notify:status=>{if(status.state!=='checking')refresh();},notifyPreference:status=>preferencePanel?.notify(status),notifyProfile:status=>profilePanel?.notify(status)});
+      ...catalog,notify:status=>{if(status.state!=='checking')refresh();},notifyPreference:status=>preferencePanel?.notify(status),notifyProfile:status=>{profilePanel?.notify(status);if(status.state==='checked')void refreshProfile();}});
     const delayedShell={
       snapshot:async()=>(await opened).shell.snapshot(),
       readCanonicalDeck:async (...args)=>(await opened).shell.readCanonicalDeck(...args),
@@ -80,17 +96,18 @@ export async function connectInstalledAccountSync({enabled=false,account,client,
           preferences:binding.lifecycle.preferences,publish:preferences=>{if(mount.current())surface.publishPreferences(preferences);}});
       profilePanel=mountAccountProfile({window,currentScope:()=>mount.current()?account.syncScope():null,client,profile:binding.lifecycle.profile});
       await mount.refresh();
+      void refreshProfile();
     }
-    const currentScope=()=>!closed&&mount.current()?account.syncScope():null;
     const writeSocialProfile=createInstalledSocialProfileWriter({currentScope,profile:binding.lifecycle.profile,
       readVerified:createVerifiedProfileReader({enabled:true,client,currentScope})});
     return {mount,lifecycle:binding.lifecycle,writeSocialProfile,close(){
       if(closed)return;
-      closed=true;
+      closed=true;media.close();
       for(const [target,type,handler] of listeners)target.removeEventListener(type,handler,true);
       profilePanel?.close();preferencePanel?.close();backup?.close();mount.close();binding.close();
     }};
   }catch(e){
+    media.close();
     for(const [target,type,handler] of listeners)target.removeEventListener(type,handler,true);
     profilePanel?.close();preferencePanel?.close();backup?.close();mount?.close();binding?.close();throw e;
   }
