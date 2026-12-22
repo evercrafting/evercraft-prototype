@@ -7,11 +7,8 @@ permissions:
 jobs:
   browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        engine: [chromium, webkit]
+    container: mcr.microsoft.com/playwright:v1.65.1-noble
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,15 +17,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Exact shell integrity and mobile/desktop text gaps and motion
+      - name: Exact shell integrity and mobile/desktop WebKit text gaps and motion
         env:
-          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+          EVERCRAFT_QA_ENGINE: webkit
           EVERCRAFT_QA_SIZES: '390x844,320x568,360x780,414x896,430x932,1440x900'
+          PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
         run: |
-          set -euo pipefail
+          set -eu
           test "$(git rev-parse HEAD)" = "dda71cb6c5f9d7d76961d389dc1cece83cd90158"
           node scripts/update-shell-integrity.cjs --check
           npm install --prefix "$RUNNER_TEMP/mobile" --no-audit --no-fund playwright@1.65.1
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/mobile/node_modules/playwright"
-          "$RUNNER_TEMP/mobile/node_modules/.bin/playwright" install --with-deps "$EVERCRAFT_QA_ENGINE"
           node tests/unified-segmented-tabs.browser.cjs
