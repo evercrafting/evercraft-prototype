@@ -122,8 +122,58 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       for(let i=0;i<4;i++)assert(Math.abs(motion.before[i]-motion.flights[1].start[i])<1.5,JSON.stringify(motion));
       assert.equal(motion.hidden,0,"interrupted dismissal restores every grid source");
       assert.equal(await scroll(),starting);
+      // Reproduce the handset's actual failure mode: the destination img is
+      // allowed to load but its *own* decode is deliberately held past flight.
+      // Do not confuse the preloader's successful request with a painted face.
+      await page.evaluate(()=>{
+        const decode=HTMLImageElement.prototype.decode;
+        HTMLImageElement.prototype.decode=function(){
+          const decoded=decode.call(this);
+          if(!this.matches(".decklist-artwork-bridged > .hi"))return decoded;
+          return decoded.then(()=>new Promise(resolve=>{
+            (window.heldDecklistDecodes??=[]).push(resolve);
+          }));
+        };
+        window.releaseDecklistDecodes=()=>{
+          HTMLImageElement.prototype.decode=decode;
+          for(const resolve of window.heldDecklistDecodes||[])resolve();
+        };
+      });
       await browse.tap(); await part.waitFor();
-      await page.waitForFunction(()=>!document.querySelector(".decklist-shared-flight"));
+      await page.waitForFunction(()=>!document.querySelector(".decklist-shared-flight")&&window.heldDecklistDecodes?.length);
+      const continuity=await picture.evaluate(slide=>{
+        const bridge=slide.querySelector(".decklist-artwork-bridge"),hi=slide.querySelector(".hi");
+        const panel=slide.closest(".viewer").querySelector(".card-detail-panel");
+        return {opaque:getComputedStyle(slide).opacity,bridge:!!bridge&&getComputedStyle(bridge).visibility==="visible",
+          high:getComputedStyle(hi).visibility,blank:!bridge?.width,
+          panelPaint:getComputedStyle(panel,"::before").backgroundColor,panelOpacity:getComputedStyle(panel).opacity,
+          panelFilter:getComputedStyle(panel,"::before").backdropFilter};
+      });
+      assert.equal(continuity.opaque,"1");
+      assert(continuity.bridge&&!continuity.blank,JSON.stringify(continuity));
+      assert.equal(continuity.high,"hidden","uncommitted high-resolution frame cannot obscure the retained face");
+      assert.equal(continuity.panelOpacity,"1");
+      assert.equal(continuity.panelFilter,"none");
+      assert.match(continuity.panelPaint,/^rgb\(/,"panel has a solid matte, never transparent during flight");
+      const fallback=PNG.sync.read(await picture.screenshot({scale:"css"}));
+      await page.evaluate(()=>window.releaseDecklistDecodes());
+      await page.waitForFunction(()=>document.querySelector(".slot:not(.side) .slide")?.dataset.decklistArtworkReady==="1");
+      const sharp=PNG.sync.read(await picture.screenshot({scale:"css"}));
+      assert.equal(fallback.width,sharp.width);assert.equal(fallback.height,sharp.height);
+      let sum=0,squared=0,diff=0,count=0;
+      // Compare actual raster art, clear of corners/borders and neighboring controls.
+      for(let y=Math.floor(fallback.height*.18);y<fallback.height*.80;y+=3)
+        for(let x=Math.floor(fallback.width*.20);x<fallback.width*.80;x+=3){
+          const i=(y*fallback.width+x)*4;
+          const lum=(fallback.data[i]+fallback.data[i+1]+fallback.data[i+2])/3;
+          sum+=lum;squared+=lum*lum;
+          diff+=(Math.abs(fallback.data[i]-sharp.data[i])+Math.abs(fallback.data[i+1]-sharp.data[i+1])+Math.abs(fallback.data[i+2]-sharp.data[i+2]))/3;
+          count++;
+        }
+      const deviation=Math.sqrt(squared/count-(sum/count)**2),meanDifference=diff/count;
+      console.log(device,"painted artwork continuity after delayed high-res decode",JSON.stringify({deviation,meanDifference}));
+      assert(deviation>14,"flight must hand off to a visibly textured card, not a blank matte");
+      assert(meanDifference<35,"handoff must retain the same artwork, not a blank or wrong face");
       assert(await part.getByText("Swipe down to close").isVisible());
       const target=await close().boundingBox();assert.equal(target.width,44);assert.equal(target.height,44);
       const size=await close().locator("svg").boundingBox();assert(size.width<20);

@@ -91,12 +91,11 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html
        if(!privateValue){
          const confirm=p.getByRole('dialog',{name:'Make your profile discoverable?'});
          await confirm.waitFor();
-         const notice=p.getByRole('region',{name:'EverCraft address',exact:true,includeHidden:true});
-         await notice.waitFor({state:'attached'});
-         assert.equal(await notice.isVisible(),false,'address notice must not cover a Profile confirmation');
+         const notice=p.locator('#ec-move-notice');
+         assert.equal(await notice.count(),0,'retired address notice must not appear over Profile confirmation');
          await confirm.getByRole('button',{name:'Continue',exact:true}).click();
          // A dirty contextual Save bar owns this bottom area until editing ends.
-         assert.equal(await notice.isVisible(),false);
+         assert.equal(await notice.count(),0);
        }
      }
      if(await requests(p).isChecked()!==requestValue)await requests(p).click();
@@ -112,7 +111,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html
      };
      assert.equal(await save.isDisabled(),true);
      assert.equal(await save.isVisible(),false);
-     await p.getByRole('region',{name:'EverCraft address',exact:true}).waitFor();
+     assert.equal(await p.locator('#ec-move-notice').count(),0);
      // The first save has a controlled server delay to prove no early success,
      // repeated clicks cannot write twice, and a saved confirmation expires in place.
      await requests(p).uncheck();
@@ -134,7 +133,7 @@ const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html
      await p.locator('#profile-save-status[data-tone=success]').waitFor({state:'detached',timeout:4500});
      assert.equal(await p.locator('#profile-save-status').textContent(),'');
      assert.equal(await save.isDisabled(),true);
-     await p.getByRole('region',{name:'EverCraft address',exact:true}).waitFor({state:'visible'});
+     assert.equal(await p.locator('#ec-move-notice').count(),0);
      for(const row of [[false,false],[true,true],[false,true]]){
        await apply(p,...row);
        await success(p);

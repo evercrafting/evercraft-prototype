@@ -2182,7 +2182,7 @@ function placeFloatingNotice(current){
     if(!fixedFooter&&bottom-top>170)obstacles.push(bottom-52);
   }else if(!surfaceBox||current.spec.success){
     // Use the painted dock and pending-draft bar, not the nominal viewport.
-    for(const item of document.querySelectorAll("#dock .cap-in,#ub:not([hidden]),.ec-context-save-bar[data-open],.ec-context-save-status[data-tone=error],#ec-move-notice"))collect(item);
+    for(const item of document.querySelectorAll("#dock .cap-in,#ub:not([hidden]),.ec-context-save-bar[data-open],.ec-context-save-status[data-tone=error]"))collect(item);
   }
   const anchor=visibleNoticeBox(current.spec.anchor);
   if(anchor)collect(current.spec.anchor);
@@ -12345,6 +12345,7 @@ function Od(e,t){if(L.back&&t===0){const back=reverseFaceArtwork(e,ge(e),true);i
     a=L.list[index]=synergyCard(L.ctx.synergy[index]);
   }
   if(!a){
+    e.decklistArtworkBridge?.release();
     e.centered=false;
     e.artworkRequest=null;
     e.key=null;
@@ -12374,6 +12375,7 @@ function Od(e,t){if(L.back&&t===0){const back=reverseFaceArtwork(e,ge(e),true);i
   const current=()=>e.artworkRequest===request&&e.key===s&&e.el.isConnected&&
     !e.el.closest(".viewer[data-artwork-frozen]");
   const previous=e.hi.dataset.viewerArt;
+  if(e.key!==s)e.decklistArtworkBridge?.release();
   if(e.key!==s&&previous!==tile&&!sources.includes(previous)){
     e.hi.classList.remove("on");
     e.hi.removeAttribute("src");
@@ -12384,11 +12386,13 @@ function Od(e,t){if(L.back&&t===0){const back=reverseFaceArtwork(e,ge(e),true);i
   e.el.querySelector(".slide").dataset.artName=upgrade?a.n:"";
   function show(url){
     if(!current())return;
-    if(e.hi.getAttribute("src")!==url)e.hi.src=url;
+    const changed=e.hi.getAttribute("src")!==url;
+    if(changed){e.decklistArtworkBridge?.prepare();e.hi.src=url;}
     if(e.hi.dataset.viewerArt!==url)delete e.hi.dataset.transitionReturned;
     e.hi.dataset.viewerArt=url;
     delete e.el.dataset.artUnavailable;
     e.hi.classList.add("on");
+    if(changed)e.decklistArtworkBridge?.reveal();
   }
   const attempted=new Set();
   function load(index,retry=false){
@@ -18954,12 +18958,6 @@ function ds(mode,photo){
     if(file&&!session.lookup&&!session.photoBusy)scanDeckPhoto(session,file);
   });
   if(photo){scanDeckPhoto(session,photo);return}
-  if(location.origin==="https://evercrafting.github.io"&&location.pathname==="/evercraft-prototype/"){
-    // Browser permission identity is origin-bound. Never automatically redirect or migrate a local deck.
-    dialog.querySelector("#scst").textContent="This installation uses EverCraft’s previous web address. Move to joinevercraft.com for the current camera permission name.";
-    dialog.querySelector("#sccand").innerHTML='<div class="scan-origin-actions"><a class="btn ec-action ec-action--primary" href="./move/" target="_blank" rel="noopener">Move to EverCraft</a><button type="button" class="btn sm" data-a="scan-retry">Continue here</button></div>';
-    return;
-  }
   startCardScanner(session);
 }
 // Collections uses the existing public catalog, scanner and viewer. The
@@ -24370,7 +24368,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     return {gc,el:open?.querySelector(".cardimg,.img-fallback,.ph-card")||open||gc};
   };
   const viewerCard=v=>v.querySelector("#track .slot:not(.side) .slide");
-  const chrome=v=>[...v.querySelectorAll(".v-top,#vinfo,.v-arrow,.card-viewer-face-slot,#track .slot.side")];
+  const chrome=v=>[...v.querySelectorAll(".v-top,.v-arrow,.card-viewer-face-slot,#track .slot.side")];
   const rectOf=el=>{
     const r=el?.getBoundingClientRect();
     return r&&r.width>2&&r.height>2&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth?r:null;
@@ -24378,7 +24376,11 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
   const radiusOf=el=>getComputedStyle(el).borderTopLeftRadius||"0px";
   const matrix=(from,to)=>"translate3d("+(from.left-to.left)+"px,"+(from.top-to.top)+"px,0) scale("+from.width/to.width+","+from.height/to.height+")";
   const ready=img=>img?.tagName==="IMG"&&img.complete&&img.naturalWidth>0;
-  const visibleImage=card=>[card?.querySelector(".hi.on"),card?.querySelector(".lo")].find(ready);
+  const visibleImage=card=>{
+    const hi=card?.querySelector(".hi.on");
+    if(ready(hi)&&getComputedStyle(hi).visibility==="visible"&&Number(getComputedStyle(hi).opacity)>.99)return hi;
+    return card?.querySelector(".decklist-artwork-bridge")||[hi,card?.querySelector(".lo")].find(ready);
+  };
   function snapshot(image){
     if(!image)return null;
     // Draw only an already decoded face. No URL fetch, readback, export or
@@ -24392,6 +24394,41 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     bitmap.className="decklist-shared-flight";bitmap.setAttribute("aria-hidden","true");
     return bitmap;
   }
+  // WebKit may paint an empty image for a frame (or fade it from zero) when
+  // the flying canvas retires and the high-resolution src is still decoding.
+  // Seed the actual carousel slide BEFORE starting the flight. Keep that
+  // exact, opaque printing underneath the high image for this slot/key only.
+  function bridge(card,art){
+    const slot=L.slots.find(item=>item.el.querySelector(".slide")===card);
+    if(!slot)return;
+    const still=snapshot(art);
+    if(!still)return;
+    slot.decklistArtworkBridge?.release();
+    still.className="decklist-artwork-bridge";
+    card.insertBefore(still,slot.hi);
+    card.classList.add("decklist-artwork-bridged");
+    let epoch=0;
+    const prepare=()=>{epoch++;delete card.dataset.decklistArtworkReady;};
+    const reveal=()=>{
+      const stamp=++epoch,src=slot.hi.getAttribute("src"),key=slot.key;
+      if(!src)return;
+      // Decode the actual visible img, not just the preloader image for its URL.
+      // A newer printing, recycled slot, or failed request retains the fallback.
+      const decoded=slot.hi.decode?slot.hi.decode():Promise.resolve();
+      decoded.then(()=>{
+        if(slot.decklistArtworkBridge!==owner||epoch!==stamp||slot.key!==key||
+          !card.isConnected||slot.hi.getAttribute("src")!==src||!ready(slot.hi))return;
+        card.dataset.decklistArtworkReady="1";
+      }).catch(()=>{});
+    };
+    const owner={prepare,reveal,release(){
+      epoch++;still.remove();card.classList.remove("decklist-artwork-bridged");
+      delete card.dataset.decklistArtworkReady;
+      if(slot.decklistArtworkBridge===owner)delete slot.decklistArtworkBridge;
+    }};
+    slot.decklistArtworkBridge=owner;
+    prepare();reveal();
+  }
   function hide(s,gc){
     if(s.hidden===gc)return;
     s.hidden?.classList.remove("decklist-shared-source-hidden");
@@ -24402,10 +24439,10 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     const motion=s.motion;
     if(!motion)return;
     s.motion=null;
-    clearTimeout(motion.timer);
+    clearTimeout(motion.timer);cancelAnimationFrame(motion.handoffFrame);
+    motion.card.classList.remove("decklist-shared-art-hidden");
     for(const a of motion.animations){a.onfinish=null;a.cancel();}
     motion.art.remove();
-    motion.card.classList.remove("decklist-shared-art-hidden");
     s.viewer.classList.remove("decklist-shared-transition");
   }
   function restore(s=state){
@@ -24413,7 +24450,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     stop(s);hide(s,null);
     if(state===s)state=null;
   }
-  function flight(s,{art,card,from,to,frame,radius,opening,shadeFrom,chromeFrom,done}){
+  function flight(s,{art,card,from,to,frame,radius,opening,shadeFrom,chromeFrom,panelFrom,done}){
     const viewer=s.viewer,scrim=viewer.querySelector(".scrim"),controls=chrome(viewer);
     const duration=opening?OPEN_MS:CLOSE_MS;
     const timing={duration,easing:EASE,fill:"both"};
@@ -24426,11 +24463,28 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     const move=art.animate([{transform:matrix(from,frame)},{transform:matrix(to,frame)}],timing);
     const shade=scrim?.animate([{opacity:shadeFrom},{opacity:opening?1:0}],timing);
     const fades=controls.map((el,i)=>el.animate([{opacity:chromeFrom?.[i]??0},{opacity:opening?1:0}],timing));
-    const motion={art,card,animations:[move,shade,...fades].filter(Boolean),timer:0};
+    // A single dense panel slides in from below. Never alpha-fade its text
+    // and glass over the Decklist: that produces double text/see-through cards.
+    const panel=viewer.querySelector("#vinfo");
+    const offset=panelFrom&&panelFrom!=="none"?new DOMMatrixReadOnly(panelFrom).m42:0;
+    const travel=panel?Math.max(24,viewer.clientHeight-panel.getBoundingClientRect().top+offset+24):0;
+    const panelMotion=panel?.animate([{transform:"translate3d(0,"+(opening?travel:offset)+"px,0)"},
+      {transform:"translate3d(0,"+(opening?0:travel)+"px,0)"}],timing);
+    const motion={art,card,animations:[move,shade,panelMotion,...fades].filter(Boolean),timer:0,handoffFrame:0,handingOff:false};
     s.motion=motion;
     const finish=()=>{
-      if(state!==s||s.motion!==motion||!viewer.isConnected)return;
-      done();
+      if(state!==s||s.motion!==motion||!viewer.isConnected||motion.handingOff)return;
+      if(!opening){done();return;}
+      // The still image is already in the destination. Give its layer two
+      // paint opportunities before dropping the fully settled flight layer.
+      motion.handingOff=true;
+      clearTimeout(motion.timer);
+      card.classList.remove("decklist-shared-art-hidden");
+      motion.handoffFrame=requestAnimationFrame(()=>{
+        motion.handoffFrame=requestAnimationFrame(()=>{
+          if(state===s&&s.motion===motion&&viewer.isConnected)done();
+        });
+      });
     };
     move.onfinish=finish;
     // A WebKit compositor completion event may be lost; fence the fallback
@@ -24454,6 +24508,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     viewer.classList.add("decklist-shared-viewer");
     viewer.style.animation="none";
     hide(s,source.gc);
+    bridge(card,art);
     flight(s,{art,card,from,to,frame:to,radius:radiusOf(card.querySelector(".cardimg")||card),
       opening:true,shadeFrom:0,done:()=>stop(s)});
     // An actual swipe/keyboard browse can take over before the entrance ends.
@@ -24502,11 +24557,12 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     if(!art){stop(s);return baseClose.apply(this,arguments);}
     const shadeFrom=Number(getComputedStyle(viewer.querySelector(".scrim")).opacity);
     const chromeFrom=chrome(viewer).map(el=>Number(getComputedStyle(el).opacity));
+    const panelFrom=getComputedStyle(viewer.querySelector("#vinfo")).transform;
     s.closing=true;
     stop(s);hide(s,source.gc);
     viewer.inert=true;
     flight(s,{art,card,from,to:target,frame:from,radius:radiusOf(source.el),
-      opening:false,shadeFrom,chromeFrom,done:()=>baseClose(viewer)});
+      opening:false,shadeFrom,chromeFrom,panelFrom,done:()=>baseClose(viewer)});
   };
 })();
 
