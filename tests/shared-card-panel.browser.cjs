@@ -64,9 +64,10 @@ const fixture={id:"gandalf",name:"Card panel QA",kind:"sample",cmd:["gandalf-the
    assert.deepEqual(legality,{color:"rgb(217, 234, 223)",check:"rgb(131, 183, 156)"});
    const compact=await panel.locator(".card-panel-market").evaluate(el=>getComputedStyle(el).paddingBlockStart);
    assert.equal(compact,"5px");
-   const remove=panel.getByRole("button",{name:/Remove from deck/});
-   assert((await remove.boundingBox()).height>=44);
-   assert.equal(await remove.evaluate(el=>getComputedStyle(el).backgroundColor),"rgba(0, 0, 0, 0)");
+   // The approved compact viewer moved destructive actions into the card menu.
+   const more=panel.getByRole("button",{name:"Card actions for Phyrexian Altar"});
+   assert((await more.boundingBox()).height>=44,"card actions remain a generous touch target");
+   assert.equal(await panel.getByRole("button",{name:/Remove from deck/}).count(),0,"destructive action stays out of the main card facts");
    const box=await panel.boundingBox();
    assert(box.x>=10&&box.x+box.width<321);
    await panel.evaluate(el=>window.viewerPanel=el);
@@ -118,10 +119,16 @@ const fixture={id:"gandalf",name:"Card panel QA",kind:"sample",cmd:["gandalf-the
    assert((await picker.getByRole("button",{name:"Close",exact:true}).boundingBox()).height>=44);
    if(process.env.EVERCRAFT_PICKER_SCREENSHOT&&!wk)await picker.screenshot({path:process.env.EVERCRAFT_PICKER_SCREENSHOT});
    await page.locator(".sheet").getByRole("button",{name:"Close",exact:true}).tap();
-   await panel.getByRole("button",{name:/Remove from deck/}).tap();
+   await more.tap();
+   const actions=page.locator(".deck-card-actions");
+   await actions.waitFor();
+   const remove=actions.getByRole("button",{name:"Remove from deck",exact:true});
+   assert((await remove.boundingBox()).height>=44);
+   await remove.tap();
    await viewer.waitFor({state:"detached"});
-   await page.locator("#ubundo").tap();
-   assert.equal(await page.locator("#g-phyrexian-altar").isVisible(),true);
+   await page.locator("#g-phyrexian-altar").waitFor({state:"detached"});
+   await page.locator(".ec-notice").getByRole("button",{name:"Undo",exact:true}).tap();
+   await page.locator("#g-phyrexian-altar").waitFor({state:"visible"});
    assert.deepEqual(errors,[]);
    console.log(device,"PASS: exact thumbnail, foil quote and purchase link, stable swipe panel, printings, removal and Undo");
    await context.close();
