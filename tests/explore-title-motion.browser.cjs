@@ -26,19 +26,16 @@ const engine=process.env.ENGINE||'chromium',base=process.env.EVERCRAFT_ART_BASE,
    const p=await ctx.newPage();
    await p.goto(site.base+'#/home',{waitUntil:'domcontentloaded'});
    if(remote)assert((await p.locator('meta[name="evercraft-shell-version"]').getAttribute('content')).endsWith('-explore-title1-title-delay1-illustrated1'));
-   if(!remote)await p.evaluate(()=>{
-    const n=document.createElement('aside');n.id='ec-move-notice';n.textContent='Existing move notice';document.body.append(n);
-   });
    const open=p.getByRole('button',{name:'Explore',exact:true}), modal=p.getByRole('dialog',{name:'Explore'});
    const notice=p.locator('#ec-move-notice'), title=modal.getByRole('heading',{name:'Explore',exact:true});
-   if(!remote||new URL(site.base).hostname==='joinevercraft.com')await notice.waitFor({state:'visible'});
+   assert.equal(await notice.count(),0);
    await open.tap();await modal.waitFor();
    const inspect=()=>p.evaluate(()=>{
     const entry=window.qaExploreTitles.at(-1),a=entry?.animation;
     return a?{plays:window.qaExploreTitles.length,frames:a.effect.getKeyframes().map(f=>[+f.opacity,f.transform]),duration:a.effect.getTiming().duration,iterations:a.effect.getTiming().iterations,delay:a.effect.getTiming().delay,fill:a.effect.getTiming().fill,
       targets:document.querySelector('#explore-layer').getAnimations({subtree:true}).filter(x=>x.effect?.getTiming().duration===600).map(x=>x.effect.target.id)}:{plays:0};
    });
-   assert(!(await notice.isVisible()));
+   assert.equal(await notice.count(),0);
    if(reducedMotion==='reduce'){
     assert.equal((await inspect()).plays,0);
     assert.equal(await title.evaluate(e=>getComputedStyle(e).opacity),'1');
@@ -73,7 +70,7 @@ const engine=process.env.ENGINE||'chromium',base=process.env.EVERCRAFT_ART_BASE,
    }
    await p.keyboard.press('Escape');await modal.waitFor({state:'detached'});
    assert(await open.evaluate(e=>document.activeElement===e));
-   if(!remote||new URL(site.base).hostname==='joinevercraft.com')await notice.waitFor({state:'visible'});
+   assert.equal(await notice.count(),0);
    await open.press('Enter');await modal.waitFor();
    if(reducedMotion==='no-preference')assert.equal((await inspect()).plays,3);
    else assert.equal((await inspect()).plays,0);
@@ -84,8 +81,8 @@ const engine=process.env.ENGINE||'chromium',base=process.env.EVERCRAFT_ART_BASE,
    };
    await select('New Releases','cosmic-vortex-painted');await open.press('Enter');await modal.waitFor();
    await select('Commander Discovery','forgotten-realm');
-   assert(await notice.count()===0||await notice.isVisible());
-   console.log('PASS',engine,size.width,reducedMotion,'touch/keyboard, no modal delay/flash, both destinations and notice');
+   assert.equal(await notice.count(),0);
+   console.log('PASS',engine,size.width,reducedMotion,'touch/keyboard, no modal delay/flash, both destinations without retired notice');
    await ctx.close();
   }
  }finally{await browser.close();await site.close();}

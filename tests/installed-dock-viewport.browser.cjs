@@ -42,7 +42,6 @@ async function main(){
      if(installed)Object.defineProperty(navigator,"standalone",{configurable:true,value:true});
      window.__EC5_LOCAL_DECK_MODE=true;
      localStorage.setItem('evercraft:installed-pilot:v1:local-use','1');
-     localStorage.setItem('evercraft:move:v1:notice-dismissed',String(Date.now()));
      if(!localStorage.ec5)localStorage.ec5=JSON.stringify({session:{name:'Local viewport test'}});
     },mode==="installed"&&profile!=="Pixel 7");
     const page=await ctx.newPage();

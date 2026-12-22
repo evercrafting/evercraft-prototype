@@ -35,7 +35,6 @@ const owner='40000000-0000-4000-8000-000000000001',friend='40000000-0000-4000-80
       try{const bytes=await fs.readFile(file);return r.fulfill({body:file.endsWith('/index.html')?stripNetworkHints(bytes.toString()):bytes,contentType:formats[path.extname(file)]||'application/octet-stream'});}
       catch{return r.fulfill({status:404,body:''});}
      }
-     if(legacy&&u.href==='https://joinevercraft.com/manifest.webmanifest')return r.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{name:'EverCraft'}});
      if(u.origin!==broker||u.pathname!=='/account/social/action')return r.abort();
      const headers={'Access-Control-Allow-Origin':origin.origin,'Access-Control-Allow-Methods':'POST,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type','Cache-Control':'private,no-store'};
      if(req.method()==='OPTIONS')return r.fulfill({status:204,headers});
@@ -53,50 +52,31 @@ const owner='40000000-0000-4000-8000-000000000001',friend='40000000-0000-4000-80
     const current=()=>page.evaluate(()=>location.hash);
     await page.goto(origin.href+route,{waitUntil:'domcontentloaded'});
 
-    await page.getByRole('region',{name:'EverCraft address'}).waitFor();
-    const notice=page.getByRole('region',{name:'EverCraft address'});
-    const hit=await nav('home').evaluate(link=>{
-     const notice=document.getElementById('ec-move-notice'),n=notice.getBoundingClientRect();
-     const tabs=[...document.querySelectorAll('#capnav.tabs :is(a,button)')];
-     return tabs.map(a=>{const r=a.getBoundingClientRect(),el=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
-      return {name:a.getAttribute('href'),hits:a.contains(el),gap:r.top-n.bottom};
+    const notice=page.locator('#ec-move-notice');
+    const assertAbsent=async()=>assert.equal(await notice.count(),0);
+    await page.waitForTimeout(3200);await assertAbsent();
+    const hit=await nav('home').evaluate(()=>{
+     return [...document.querySelectorAll('#capnav.tabs :is(a,button)')].map(a=>{
+      const r=a.getBoundingClientRect(),el=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+      return {name:a.getAttribute('href'),hits:a.contains(el)};
      });
     });
-    assert.equal(hit.length,5);for(const item of hit){assert(item.hits,JSON.stringify(item));assert(item.gap>=10,JSON.stringify(item));}
-    await nav('home').tap();
-    assert.equal(await current(),'#/home');
-    assert(await notice.isVisible());
-    const dismissalKey='evercraft:move:v1:notice-dismissed';
-    const priorDismissal=await page.evaluate(key=>localStorage.getItem(key),dismissalKey);
+    assert.equal(hit.length,5);for(const item of hit)assert(item.hits,JSON.stringify(item));
+    await nav('home').tap();assert.equal(await current(),'#/home');await assertAbsent();
     await page.evaluate(()=>location.hash='#/help');
     await view().filter({has:page.getByRole('button',{name:'Submit feedback',exact:true})}).waitFor();
-    await notice.waitFor({state:'hidden'});
     const submit=page.getByRole('button',{name:'Submit feedback',exact:true});
     await submit.scrollIntoViewIfNeeded();
     assert(await submit.evaluate(el=>{
-      const r=el.getBoundingClientRect();
-      return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
-    }), 'The migration notice must not cover Help’s submit control');
+      const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    }),'Help submit remains reachable');
+    await assertAbsent();
     await page.evaluate(()=>location.hash='#/home');
-    await notice.waitFor();
-    assert.equal(await page.evaluate(key=>localStorage.getItem(key),dismissalKey),priorDismissal);
-
-    const destination=notice.getByRole('link',{name:legacy?'Move my decks':'Bring my decks'});
-    assert.equal(await destination.getAttribute('href'),'move/');
-    const transfer=await destination.boundingBox();
-    assert(transfer.height>=44);
-    if(size[0]===390){
-      await Promise.all([page.waitForURL(new URL('move/',origin).href),destination.tap()]);
-      assert.equal(new URL(page.url()).pathname,origin.pathname+'move/');
-      await page.goBack({waitUntil:'domcontentloaded'});
-      await notice.waitFor();
-    }
-    await notice.getByRole('button',{name:'Not now'}).tap();
-    assert.equal(await notice.count(),0);
-    await page.reload({waitUntil:'domcontentloaded'});
-    assert(await page.evaluate(()=>Number(localStorage.getItem('evercraft:move:v1:notice-dismissed'))>0));
-    assert.equal(await notice.count(),0);
-    console.log('PASS',wk?'WebKit':'Chromium',legacy?'legacy':'branded',size.join('x'),hit.map(x=>x.gap));
+    const receipt=await page.evaluate(()=>localStorage.getItem('evercraft:move:v1:notice-dismissed'));
+    await page.reload({waitUntil:'domcontentloaded'});await page.waitForTimeout(3200);
+    await assertAbsent();
+    assert.equal(await page.evaluate(()=>localStorage.getItem('evercraft:move:v1:notice-dismissed')),receipt);
+    console.log('PASS',wk?'WebKit':'Chromium',legacy?'legacy':'branded',size.join('x'),'dock, Help, no migration prompt');
    }finally{await ctx.close();}
   }
  }finally{await browser?.close();await deny.close();}
