@@ -9,6 +9,7 @@ on:
 permissions:
   contents: read
   pages: read
+  actions: read
 jobs:
   verify:
     if: github.event.pull_request.head.repo.full_name == github.repository
@@ -61,7 +62,9 @@ jobs:
           set -euo pipefail
           [[ "$(git rev-parse HEAD)" == fae17c76b55f7f30714cd0aad74d5a2fe8fac61a ]]
           mkdir "$RUNNER_TEMP/original"
-          gh release download recovery-pages-fae17c76b55f7f30714cd0aad74d5a2fe8fac61a --repo "$GITHUB_REPOSITORY" --pattern evercraft-pages.zip --dir "$RUNNER_TEMP/original"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50996198049/artifacts?per_page=100" | jq -e '
+            [.artifacts[] | select(.id==17520494331 and .name=="github-pages" and .expired==false and .workflow_run.id==50996198049 and .workflow_run.head_sha=="fae17c76b55f7f30714cd0aad74d5a2fe8fac61a")] | length==1' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17520494331/zip" > "$RUNNER_TEMP/original/evercraft-pages.zip"
       - name: Rebuild the original revision using the observed legacy Pages builder
         uses: actions/jekyll-build-pages@v1
         with:
