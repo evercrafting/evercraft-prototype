@@ -437,6 +437,28 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.deepEqual(resolved.local.map(x=>x.content.name).sort(),['Earlier local conflict fixture','Latest local conflict fixture']);
     assert(resolved.local.every(x=>x.state==='queued'&&x.revision===null));
     assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
+    // Native importer uses the existing reviewed list and exact printing
+    // pipeline, creates a scoped UUID deck and never writes the guest library.
+    await page.getByRole('button',{name:'New Deck',exact:true}).click();
+    await page.getByRole('button',{name:'Import decklist',exact:true}).click();
+    await page.locator('#ptext').fill('1 Gandalf the White (TST) 1 [foil] (Commander)\n1 Sol Ring (TST) 2 [foil]');
+    await page.getByRole('button',{name:'Check decklist',exact:true}).click();
+    await page.getByRole('button',{name:'Import as draft',exact:true}).waitFor();
+    await page.getByRole('button',{name:'Import as draft',exact:true}).click();
+    await page.waitForFunction(()=>location.hash.startsWith('#/list/')&&document.querySelector('#listmain .decklist-title-text')?.textContent?.includes('(imported)'));
+    const imported=(await page.evaluate(()=>fixture.lifecycle.listCached())).decks.find(row=>row.content?.name==='Gandalf the White (imported)');
+    assert(imported&&imported.state==='queued');
+    assert.deepEqual(imported.content.cards.map(x=>[x.name,x.printing_id,x.finish,x.commander]).sort(),
+      [['Gandalf the White',printId(10),'foil',true],['Sol Ring',printId(11),'foil',false]].sort());
+    assert.equal(imported.content.details.native.commanderBracketTarget,null);
+    assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
+    await page.locator('#capin').getByRole('link',{name:'Back to Decks',exact:true}).click();
+    await page.locator('main.decks-screen').waitFor();
+    await page.getByRole('button',{name:'More for Gandalf the White (imported)',exact:true}).click();
+    await page.getByRole('button',{name:'Delete deck',exact:true}).click();
+    await page.getByRole('heading',{name:'Delete deck?'}).waitFor();
+    await page.getByRole('button',{name:'Delete deck',exact:true}).click();
+    await page.getByRole('heading',{name:'Gandalf the White (imported)',exact:true}).waitFor({state:'detached'});
     // Library browsing stays within the sealed private projection.
     await page.locator('#dq').fill('Private account cloud fixture');
     await page.getByRole('link',{name:'Open Private account cloud fixture',exact:true}).waitFor();
@@ -565,14 +587,17 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     await page.locator('#listmain .decklist-title-text').click();
     await page.locator('#listmain .decklist-title-text[contenteditable]').fill('Scoped inline rename fixture');
     await page.locator('.decklist-rename-icon').click();
-    await page.waitForFunction(()=>document.querySelector('#listmain .decklist-title-text')?.textContent==='Scoped inline rename fixture'&&document.getElementById('ubsave')?.disabled);
+    // Wait for the freshly reopened canonical editor, not the typed
+    // contenteditable draft (which already has the new text before Save).
+    await page.waitForFunction(()=>document.querySelector('#listmain .decklist-title-text[data-a="rename-inline"]')?.textContent==='Scoped inline rename fixture'&&document.getElementById('ubsave')?.disabled&&!document.getElementById('ubundo')?.disabled&&!document.getElementById('ub')?.hidden);
     assert.equal((await page.evaluate(D=>fixture.lifecycle.getCached(D),D)).content.name,'Scoped inline rename fixture');
     await page.locator('#ubundo').click();
     await page.waitForFunction(()=>document.querySelector('#listmain .decklist-title-text')?.textContent==='Private account cloud fixture'&&document.getElementById('ub')?.hidden);
     assert.deepEqual((await page.evaluate(D=>fixture.lifecycle.getCached(D),D)).content,before.content);
     await page.getByRole('button',{name:'Card actions for Mana Vault',exact:true}).click();
     await page.getByRole('button',{name:'Protect card',exact:true}).click();
-    await page.waitForFunction(async D=>(await fixture.lifecycle.getCached(D))?.content.prefs.protected?.includes('Mana Vault')&&document.querySelector('#listmain')&&document.getElementById('ubsave')?.disabled,D);
+    await page.waitForFunction(()=>document.querySelector('#listmain')&&document.getElementById('ubsave')?.disabled&&!document.getElementById('ubundo')?.disabled&&!document.getElementById('ub')?.hidden);
+    assert((await page.evaluate(D=>fixture.lifecycle.getCached(D),D)).content.prefs.protected?.includes('Mana Vault'));
     await page.locator('#ubundo').click();
     await page.waitForFunction(()=>document.querySelector('#listmain')&&document.getElementById('ub')?.hidden);
     assert.deepEqual((await page.evaluate(D=>fixture.lifecycle.getCached(D),D)).content,before.content);
