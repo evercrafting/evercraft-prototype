@@ -5,7 +5,7 @@
 Decorative surfaces ask for the deck's selected exact printing, Oracle identity and front face. The existing authorized catalog publication joins that printing's provider record to its exact illustration, verifies a reviewed artwork rendition and credit, and publishes a versioned, compact public manifest. A verified reprint may use the identical reviewed illustration; it may never use another picture of the same commander. The playable full card, finish and saved choice remain independent of the cover.
 
 - Source: the documented [Scryfall Default Cards bulk feed](https://scryfall.com/docs/api/bulk-data), not Oracle Cards (which lacks the complete printing dimension). The provider covers English printings and includes foreign-only records; it is not a complete all-language printing corpus. Records outside available criteria are not silently resolved to an English default.
-- Rights: the reviewed rendition registry is an affirmative allowlist for artwork identity, exact unaltered text-free source, attribution and documented approval scope. A provider URL, illustration match or image decode is not a rights grant. Never remove text, copyright notices, signatures or other markings. [Wizards’ policy](https://company.wizards.com/en/legal/fancontentpolicy) is not a waiver of third-party rights. Unknown, separately licensed, missing and incompatible face records stay unresolved.
+- Rights: the reviewed rendition registry is an affirmative allowlist for artwork identity, exact unaltered text-free source, attribution and documented approval scope. A provider URL, illustration match or image decode is not a rights grant. Never remove text, copyright notices, signatures or other markings. [Wizards’ policy](https://company.wizards.com/en/legal/fancontentpolicy) is not a waiver of third-party rights. Unknown, missing and incompatible face records stay unresolved. The separate temporary provider lane below is not reviewed or licensed by EverCraft.
 - Runtime trust: Pages carries the reviewed rendition policy and audited bootstrap. The predetermined HTTPS file on the existing protected card-data publication branch may add verified printing links for that same reviewed art, never a new art host, credit or rights decision. The resolver checks the exact selection and known local identity fields, accepts no ambiguous relationship, and keeps a validated last-good manifest if the remote feed is stale, incomplete, inconsistent or unavailable. A bundled fallback does not count as fresh network coverage.
 - Publication: reuse the existing protected daily card-data catalog job and its already-staged `catalog/commander-artwork.json` output within the catalog directory. No workflow, write grant or scheduling change. Validate the whole bounded source before replacing the artwork manifest. A failed artwork refresh keeps its last-good contents and reports a separate failure; it does not discard otherwise valid existing releases. Newly published prints sharing approved art join automatically. Distinct illustrations are admitted in documented source batches, not separate printing approvals. Provider crossover flags are negative evidence only. The protected daily compiler applies the same exclusion and exact-match rules automatically, including to future printings. It does not grant rights to an otherwise unclassified new illustration.
 - Rendering: shared covers on Home and Last Opened, Recent Decks, Library, Overview and Decklist resolve through the same helper. Preserve existing exact image framing, cache reuse, bounded retries and full-image-on-Viewer behavior. Distinguish an approved image that temporarily fails to load from artwork that has not been verified. A fallback may show the same intact, attributed full card in its dedicated portrait layout; never use it as a cropped background or display an alternate illustration.
@@ -111,7 +111,7 @@ released Commander printings may be presented directly with artist attribution;
 this is not new per-image visual or rights approval. High-resolution and
 low-resolution provider renditions are accepted unchanged; known rejected source
 IDs, identity conflicts and first-place-foil special treatments remain excluded.
-Explicit rights and crossover holds remain for standalone artwork. The one named
+At this interim checkpoint, explicit rights and crossover holds remained for standalone artwork (superseded by the owner opt-in below). The one named
 Kaalia SLD/1563 visual hold is revisited: the official Tragic Romance original
 commission announcement and fresh unchanged direct crop substantiate its exact
 identity; no text/legal notice is visible and no markings were removed. Its
@@ -125,3 +125,22 @@ Measured snapshot: 7,338 reviewed + 852 temporary provider = 8,190 art-first
 of 12,158 eligible. 3,849 held without direct art, 59 unreviewed without a
 usable temporary crop, 60 missing source evidence. The historic reviewed
 coverage counters remain independent of this temporary display lane.
+
+
+### Owner-authorized temporary licensed provider lane (December 21, 2026)
+
+The owner explicitly chose to restore exact Scryfall-hosted art crops for
+unapproved printings, including licensed crossovers, while separate
+permissions remain unconfirmed. Approved art retains priority; the exact
+selected front crop is the secondary display source. No copying/re-uploading,
+alternate illustration substitution, or grant of rights is implied. Licensed
+entries retain their historic held review status, show the actual artist and
+copyright attribution to Wizards and respective rights holders, and can be
+revoked by the protected registry or provider removal. Future explicit
+rights/set holds and known rejected/ambiguous/missing treatments remain excluded.
+
+Measured: 7,338 reviewed + 4,660 temporary exact provider (3,808 licensed)
+= 11,998 / 12,158 commander printings; 160 have no verified usable crop.
+The exact Adeline FCA 1, Sephiroth FIN, Kaalia SLD 1563, and Gandalf LTR
+printings are represented. Full readable card faces remain in card editors
+and viewers. The data authority and shell integrity pins are republished.
