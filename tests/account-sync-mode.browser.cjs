@@ -75,6 +75,16 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
   await page.getByRole('heading',{name:'Private device-only fixture',exact:true}).waitFor();
   assert.equal(canonicalReads,0);
   assert.equal(await page.evaluate(()=>localStorage.ec5),guest);
+  // Reproduce the owner's actual Home -> empty onboarding regression, not
+  // just the Library count. A verified returning session must keep Home
+  // populated, the normal dock and the original device deck accessible.
+  await page.goto(origin+'/#/home');
+  await page.getByRole('heading',{name:'Home',exact:true}).waitFor();
+  assert.equal(await page.getByText('Start your first deck',{exact:true}).count(),0);
+  await page.goto(origin+'/#/decks');
+  await page.getByRole('heading',{name:'Private device-only fixture',exact:true}).waitFor();
+  assert.equal(canonicalReads,0);
+  assert.equal(await page.evaluate(()=>localStorage.ec5),guest);
   // In this isolated synthetic fixture only, remove the device copy and
   // confirm canonical account-only users still receive their cloud library.
   await page.evaluate(()=>localStorage.removeItem('ec5'));
