@@ -1,6 +1,7 @@
 // Resolves the PR (from a dispatch input or the trigger's head SHA), its head and current main.
 // No PR code runs here. The tests job builds the merge with main itself.
 import {appendFileSync} from 'node:fs';
+import {changedPaths,sensitivePaths} from './sensitive-review.mjs';
 const repo=process.env.GITHUB_REPOSITORY,token=process.env.GH_TOKEN;
 const api=async p=>{const r=await fetch('https://api.github.com/'+p,{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','User-Agent':'evercraft-release-gate'}});if(!r.ok)throw Error(p+' '+r.status);return r.json();};
 const out=(k,v)=>appendFileSync(process.env.GITHUB_OUTPUT,k+'='+v+'\n');
@@ -18,5 +19,11 @@ if(p.head.repo?.full_name!==repo)throw Error('head must be a branch of this repo
 if(p.state!=='open'||p.base.ref!=='main'){console.log('PR #'+pr+' is not an open PR to main; nothing to do');out('pr','');process.exit(0);}
 const main=(await api('repos/'+repo+'/git/ref/heads/main')).object.sha;
 const behind=(await api('repos/'+repo+'/compare/'+main+'...'+p.head.sha)).behind_by;
-out('pr',String(pr));out('head',p.head.sha);out('main',main);out('behind',String(behind));
+const sensitive=sensitivePaths(await changedPaths(api,repo,pr,p.changed_files));
+out('pr',String(pr));out('head',p.head.sha);out('main',main);out('behind',String(behind));out('sensitive',sensitive.length?'yes':'no');
+if(sensitive.length){
+  const summary='## Owner review scope\nPR #'+pr+'\n\nHead: '+p.head.sha+'\n\nBase: '+main+'\n\nSensitive paths:\n\n~~~json\n'+JSON.stringify(sensitive,null,2)+'\n~~~\n';
+  // Paths are JSON-escaped and never passed to a shell or interpreted as code.
+  appendFileSync(process.env.GITHUB_STEP_SUMMARY,summary);
+}
 console.log('PR #'+pr+' head '+p.head.sha+' main '+main);
