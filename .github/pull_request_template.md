@@ -1,5 +1,7 @@
 ## What changed
-- Work item / owner:
+- Work item / single implementation owner:
+- Coordination-Key: (one canonical logical contract per plain line; remove placeholders)
+- Scope exclusions, shared contracts/consumers, and existing claim/overlap resolution (or no overlap evidence):
 - Target and candidate commit:
 - Existing PR or related change, if any:
 
