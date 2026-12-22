@@ -15,7 +15,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 688d6b521835eafb10ea3c4a6acc356e7536013f
+          ref: a481d8cc192ec43b65e04e66e3f93208c84837ad
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: matrix.engine == 'chromium'
+        with:
+          ref: c9f831f7a2e48c9367f045573cc19497739f18be
+          path: baseline-before-popup
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -25,7 +31,7 @@ jobs:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "688d6b521835eafb10ea3c4a6acc356e7536013f"
+          test "$(git rev-parse HEAD)" = "a481d8cc192ec43b65e04e66e3f93208c84837ad"
           node scripts/update-shell-integrity.cjs --check
           node --test tests/decklist-card-menu.test.cjs tests/decklist-shared-transition.test.cjs
           npm install --prefix "$RUNNER_TEMP/mobile" --no-audit --no-fund playwright@1.65.1 pngjs@7.0.0
@@ -36,8 +42,17 @@ jobs:
           else
             "$RUNNER_TEMP/mobile/node_modules/.bin/playwright" install --with-deps webkit
           fi
+          if [ "$EVERCRAFT_QA_ENGINE" = chromium ]; then
+            (cd baseline-before-popup && node tests/decklist-quick-add.browser.cjs) > "$RUNNER_TEMP/baseline-popup.log" 2>&1 && baseline_code=0 || baseline_code=$?
+            if [ "$baseline_code" -ne 0 ] && grep -Fq 'quick add only edits the draft' "$RUNNER_TEMP/baseline-popup.log"; then
+              echo "Confirmed: old quick-add draft-only assertion fails on the unchanged live base; existing behavior autosaves."
+            else
+              tail -50 "$RUNNER_TEMP/baseline-popup.log"
+              echo "Unexpected baseline result: $baseline_code"
+            fi
+          fi
           failed=0
-          for test in popup-identity decklist-card-menu card-quick-sheet decklist-quick-add upper-navigation-crystal settings-short-viewport card-viewer-dismissal; do
+          for test in popup-identity decklist-card-menu card-quick-sheet popup-quick-add upper-navigation-crystal settings-short-viewport card-viewer-dismissal; do
             echo "===== $test ====="
             node "tests/$test.browser.cjs" || failed=1
           done
