@@ -4,7 +4,7 @@ import {createAccountShellMount} from './shell-mount.mjs';
 import {createInstalledBackupPort} from './installed-backup.mjs';
 import {mountAccountPreferences} from './preference-panel.mjs';
 import {mountAccountProfile} from './profile-panel.mjs';
-import {createInstalledSocialProfileWriter} from './profile-sync.mjs';
+import {createInstalledSocialProfileWriter,createVerifiedProfileReader} from './profile-sync.mjs';
 
 // The ordinary installed bootstrap does not enable this integration until
 // every route's durable writer has passed protected candidate acceptance.
@@ -81,7 +81,9 @@ export async function connectInstalledAccountSync({enabled=false,account,client,
       profilePanel=mountAccountProfile({window,currentScope:()=>mount.current()?account.syncScope():null,client,profile:binding.lifecycle.profile});
       await mount.refresh();
     }
-    const writeSocialProfile=createInstalledSocialProfileWriter({currentScope:()=>!closed&&mount.current()?account.syncScope():null,profile:binding.lifecycle.profile});
+    const currentScope=()=>!closed&&mount.current()?account.syncScope():null;
+    const writeSocialProfile=createInstalledSocialProfileWriter({currentScope,profile:binding.lifecycle.profile,
+      readVerified:createVerifiedProfileReader({enabled:true,client,currentScope})});
     return {mount,lifecycle:binding.lifecycle,writeSocialProfile,close(){
       if(closed)return;
       closed=true;
