@@ -431,6 +431,27 @@ def registry_policy(registry):
                     r"/en/(?:products/[a-z0-9-]+/card-image-gallery|news/card-image-gallery/[a-z0-9-]+)",
                     urllib.parse.urlsplit(url).path) for url in urls),
                 "Invalid documented first-party artwork batch")
+    provider_policy = registry.get("providerFallbackPolicy")
+    if provider_policy is not None:
+        require(isinstance(provider_policy, dict)
+                and set(provider_policy) == {"version", "includeLicensed", "originalExact", "licensedExact"}
+                and provider_policy["version"] == "exact-provider-v2"
+                and type(provider_policy["includeLicensed"]) is bool
+                and isinstance(provider_policy["originalExact"], dict)
+                and len(provider_policy["originalExact"]) <= 100
+                and isinstance(provider_policy["licensedExact"], list)
+                and len(provider_policy["licensedExact"]) <= 100
+                and all(uid(i) for i in provider_policy["licensedExact"])
+                and (provider_policy["includeLicensed"] or not provider_policy["licensedExact"]),
+                "Invalid exact provider fallback policy")
+        for printing, record in provider_policy["originalExact"].items():
+            require(uid(printing) and isinstance(record, dict)
+                    and uid(record.get("oracleId")) and uid(record.get("illustrationId"))
+                    and scryfall_rendition(record.get("url"), printing)
+                    and label(record.get("artist")) and label(record.get("observation"))
+                    and provenance(record.get("publisherEvidenceUrl"), "magic.wizards.com")
+                    and SHA256.fullmatch(record.get("sha256", "")),
+                    "Invalid original exact provider evidence")
     exact_articles = registry.get("exactOriginalProductArticles", {})
     require(isinstance(exact_articles, dict) and (not exact_articles or exact_articles == EXACT_ORIGINAL_PRODUCT_ARTICLES),
             "Invalid exact original product article evidence")
@@ -727,25 +748,24 @@ def artwork_hold_reason(card, printing, set_code, held_ids, held_sets):
     return None
 
 
-def provider_fallback_descriptor(card, first, registry, excluded):
-    """Temporary exact provider art, distinct from reviewed illustrations.
-
-    Only documented first-party set batches qualify; known visual rejections,
-    special/promo treatments and all explicit or provider crossover holds remain
-    intact card fallbacks. Metadata comes from the complete provider roster,
-    never from a saved deck or a user-entered image URL.
-    """
+def provider_fallback_descriptor(card, first, registry, excluded, hold=None):
+    """Exact provider-hosted decoration, never a reviewed asset or a rights grant."""
     printing, code = card.get("id"), card.get("set")
+    policy = registry.get("providerFallbackPolicy", {})
+    modern = policy.get("version") == "exact-provider-v2"
+    include_licensed = modern and policy.get("includeLicensed") is True
+    exact = policy.get("originalExact", {}).get(printing) if modern else None
+    licensed_hold_allowed = include_licensed and (hold == "provider-crossover-marker"
+        or hold == "explicit-print" and printing in policy.get("licensedExact", []))
     batch = registry.get("firstPartyBatches", {}).get(code)
-    if (not uid(printing) or printing in excluded or not isinstance(batch, dict)
-            or batch.get("basis") != "wizards-fan-content-policy"
-            or not provenance(batch.get("publisherEvidenceUrl"), "magic.wizards.com")
-            or card.get("lang") != "en" or card.get("image_status") != "highres_scan"
-            or card.get("promo") is not False
-            or "firstplacefoil" in card.get("promo_types", [])
-            or artwork_hold_reason(card, printing, code,
-                                   {r["printingId"] for r in registry.get("heldExamples", [])},
-                                   set(registry.get("heldSetCodes", [])))):
+    documented = isinstance(batch, dict) and batch.get("basis") == "wizards-fan-content-policy" and provenance(batch.get("publisherEvidenceUrl"), "magic.wizards.com")
+    if (not uid(printing) or printing in excluded
+            or not (documented or exact or modern)
+            or (hold and not (exact or licensed_hold_allowed))
+            or card.get("lang") != "en"
+            or card.get("image_status") not in (("highres_scan", "lowres") if modern else ("highres_scan",))
+            or (not modern and card.get("promo") is not False)
+            or "firstplacefoil" in card.get("promo_types", [])):
         return None
     images = first.get("image_uris")
     oracle, illustration, artist = card.get("oracle_id"), first.get("illustration_id"), first.get("artist")
@@ -758,8 +778,21 @@ def provider_fallback_descriptor(card, first, registry, excluded):
     if not re.fullmatch(r"[a-z0-9-]{1,160}", commander_slug):
         return None
     source = (images.get("art_crop") or images.get("art")).split("?", 1)[0]
-    return {"oracleId": oracle, "illustrationId": illustration, "slug": commander_slug,
-            "set": code, "artist": artist, "url": source}
+    row = {"oracleId": oracle, "illustrationId": illustration, "slug": commander_slug,
+           "set": code, "artist": artist, "url": source}
+    if exact:
+        # Named original product, positively reviewed unchanged provider rendition.
+        require(exact.get("printing") == f"{code}/{card.get('collector_number')}"
+                and all(exact.get(k) == row[k] for k in ("oracleId", "illustrationId", "slug", "artist", "url"))
+                and provenance(exact.get("publisherEvidenceUrl"), "magic.wizards.com")
+                and label(exact.get("observation")) and SHA256.fullmatch(exact.get("sha256", "")),
+                "Exact original provider fallback identity changed")
+        # Never override a newly detected provider crossover or set-level hold.
+        if hold and hold != "explicit-print":
+            return None
+    if modern:
+        row["licensed"] = bool(hold and not exact)
+    return row
 
 
 def compile_manifest(records, registry, updated, day, *, prior=(), minimum_rows=MIN_BULK_ROWS,
@@ -797,6 +830,9 @@ def compile_manifest(records, registry, updated, day, *, prior=(), minimum_rows=
             unavailable[printing] = "held"
             exceptions[hold] += 1
             counts["held"] += 1
+            fallback = provider_fallback_descriptor(card, first, registry, fallback_exclusions, hold)
+            if fallback:
+                provider_fallbacks[printing] = fallback
             continue
         image_uris = first.get("image_uris")
         problems = []
@@ -879,6 +915,9 @@ def compile_manifest(records, registry, updated, day, *, prior=(), minimum_rows=
                "assets": assets, "printings": approved, "coverage": coverage, "unavailable": unavailable}
     if provider_fallbacks:
         payload["providerFallbacks"] = provider_fallbacks
+    if registry.get("providerFallbackPolicy"):
+        policy = registry["providerFallbackPolicy"]
+        payload["providerFallbackPolicy"] = {k: policy[k] for k in ("version", "includeLicensed")}
     data = (json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
     require(len(data) <= MAX_MANIFEST_BYTES, "Oversized artwork manifest output")
     return data

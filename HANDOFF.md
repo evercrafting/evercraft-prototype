@@ -1,3 +1,9 @@
+## Commander art coverage — provider exact-v2 candidate
+
+- Owner reported partial coverage despite printing refresh #839. Replace per-print review gating for the separate temporary direct Scryfall rendition lane: exact provider roster front identity, artist and canonical URL; keep all reviewed assets primary and no user-data changes. New policy is pinned in the shell and in compiler output; a stale publisher cannot replace the bundled policy.
+- Revisited Kaalia SLD #1563 (Abigail Larson): Wizards' Tragic Romance original commissioned product, fresh exact Scryfall crop with thin gold edge and no printed text/legal notice visible. Preserve historical strict hold, but permit this named original exact provider rendition as a temporary cover. Other licensed holds remain intact unless explicitly changed by owner. Known rejected artwork sources/first-place-foil bindings and missing identity remain excluded.
+- Immutable complete 120,314-row roster: 7,338 reviewed + 852 temporary direct = 8,190/12,158 art-first; 3,849 held without direct art, 59 unreviewed unavailable and 60 missing. Counts for the reviewed lane remain independent of temporary art. Exact data authority `071ea9e441d2bf773e167d4736fe988e92e6a933`. Protected release and public verification pending.
+
 ## 2026-12-21 — Collections & Digital Binders installed integration (mirror #119)
 
 - Real installed Explore and sidebar entries to the dedicated private Collections route, exact registered native controls, shared scanner/exact printing viewer, and canonical Decklist ownership disclosure. Existing scoped inventory reader/sender and public catalog are reused; no local guest inventory or second persistence authority. New assets pinned in the exact shell manifest.

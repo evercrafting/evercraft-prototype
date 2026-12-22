@@ -102,3 +102,26 @@ and reviewed counts separately. Card Viewer and deck editor retain playable
 full cards. This scoped lane supersedes earlier instructions categorically
 disallowing all unreviewed provider renditions, without weakening rights or
 known image exclusions.
+
+### Exact provider temporary fallback v2
+
+The owner requests restoration of the former automatic printing-based experience.
+All exact available English provider art crops for otherwise unreviewed, non-held
+released Commander printings may be presented directly with artist attribution;
+this is not new per-image visual or rights approval. High-resolution and
+low-resolution provider renditions are accepted unchanged; known rejected source
+IDs, identity conflicts and first-place-foil special treatments remain excluded.
+Explicit rights and crossover holds remain for standalone artwork. The one named
+Kaalia SLD/1563 visual hold is revisited: the official Tragic Romance original
+commission announcement and fresh unchanged direct crop substantiate its exact
+identity; no text/legal notice is visible and no markings were removed. Its
+decorative top edge is retained. The historic reviewed hold is preserved while
+the separately identified temporary crop may render with Abigail Larson credit.
+The policy version and mode are pinned in both the registry and publisher
+manifest, so an older publisher cannot overwrite this package. No artwork
+bytes are added to the repository, and saved printing/finish is not changed.
+
+Measured snapshot: 7,338 reviewed + 852 temporary provider = 8,190 art-first
+of 12,158 eligible. 3,849 held without direct art, 59 unreviewed without a
+usable temporary crop, 60 missing source evidence. The historic reviewed
+coverage counters remain independent of this temporary display lane.

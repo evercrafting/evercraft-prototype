@@ -82,7 +82,7 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
    }
    if(url.hostname!=="cards.scryfall.io")return r.abort();
    seen.push(url.href);
-   if([crossover,wrong,fca,secret,heldBrimaz,heldBrimazBlight,heldAntiVenom].some(blocked=>url.pathname.includes(blocked))&&/\/art(?:_crop)?\//.test(url.pathname)){
+   if([crossover,wrong,fca,heldBrimaz,heldBrimazBlight,heldAntiVenom].some(blocked=>url.pathname.includes(blocked))&&/\/art(?:_crop)?\//.test(url.pathname)){
     console.error("UNREVIEWED_PATH",url.pathname,r.request().frame().url());
    }
    const providerDir=process.env.EC_ART_PROVIDER_DIR;
@@ -156,7 +156,7 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
   await paintedFallback(p.locator("#dt-held .deck-artwork-backdrop"),crossover);
   assert.equal(await p.locator("#dt-unreviewed img[data-deck-decoration]").count(),0);
   assert.equal(await p.locator("#dt-unreviewed [data-commander-rights]").count(),0);
-  for(const key of ["unreviewed","secret-cover","crossover-cover","held","brimaz","brimaz-blight","anti-venom"]){
+  for(const key of ["unreviewed","crossover-cover","held","brimaz","brimaz-blight","anti-venom"]){
    const tile=p.locator("#dt-"+key);
    await tile.scrollIntoViewIfNeeded();
    const expected={"unreviewed":wrong,"secret-cover":secret,"crossover-cover":fca,held:crossover,brimaz:heldBrimaz,"brimaz-blight":heldBrimazBlight,"anti-venom":heldAntiVenom};
@@ -164,6 +164,13 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
    await tile.getByText(["secret-cover","crossover-cover","held","anti-venom"].includes(key)?"Artwork on hold · full card":"Selected printing · full card",{exact:true}).waitFor();
    assert.equal(await tile.locator("[data-commander-rights]").count(),0);
   }
+  const exactSecret=p.locator("#dt-secret-cover");
+  await exactSecret.scrollIntoViewIfNeeded();
+  const secretArt=exactSecret.locator("img[data-deck-decoration]");
+  assert.equal(await secretArt.getAttribute("src"),uri("art_crop",secret));
+  await secretArt.evaluate(i=>i.decode());
+  assert.equal(await exactSecret.locator("[data-commander-rights]").textContent(),"Art by Abigail Larson");
+  assert.equal(await exactSecret.locator("[data-full-card-caption]:visible").count(),0);
   for(const [key,source,artist] of [["same-gisa",approved,"Karla Ortiz"],["same-kaalia",safeKaalia,"Michael Komarck"],
     ["same-giada",approvedWebp(giada),"Eric Deschamps"],["same-skithiryx",approvedWebp(skithiryx),"Kekai Kotaki"]]){
    const tile=p.locator("#dt-"+key),cover=tile.locator("img[data-deck-decoration]");
@@ -278,7 +285,7 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
   assert.deepEqual(stored.foundations.pr,foundations.pr);
   assert.deepEqual(stored["secret-cover"].pr,secretDeck.pr);
   assert.deepEqual(stored["crossover-cover"].pr,crossoverDeck.pr);
-  for(const blocked of [crossover,wrong,fca,secret,heldBrimaz,heldBrimazBlight,heldAntiVenom]){const unexpected=seen.filter(src=>src.includes(blocked)&&/\/art(?:_crop)?\//.test(src));assert.deepEqual(unexpected,[],"Unreviewed decorative requests");}
+  for(const blocked of [crossover,wrong,fca,heldBrimaz,heldBrimazBlight,heldAntiVenom]){const unexpected=seen.filter(src=>src.includes(blocked)&&/\/art(?:_crop)?\//.test(src));assert.deepEqual(unexpected,[],"Unreviewed decorative requests");}
   await goto("decks");
   await p.getByRole("button",{name:"New Deck"}).tap();
   await p.getByRole("button",{name:/Build from scratch/}).tap();
