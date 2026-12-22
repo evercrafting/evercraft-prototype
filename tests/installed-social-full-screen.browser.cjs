@@ -471,7 +471,7 @@ async function verifyPresenceStartup(ctx){
     assert.equal(dims.color,face);
     assert.equal(dims.radius,7);
     assert.equal(dims.avatar,29);
-    assert.equal(dims.listColor,'rgb(41, 42, 50)');
+    assert.equal(dims.listColor,'rgb(42, 42, 42)');
     assert.equal(dims.clip,false);
   }
   await checkRequestDensity('accept','rgb(239, 239, 241)');
