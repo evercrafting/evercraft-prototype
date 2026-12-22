@@ -1,64 +1,32 @@
-name: Premium motion adjacent-workspace audit
+name: Premium motion exact account baseline diagnostic
 on:
   push:
     branches: [qa/premium-motion-segmented-20261222]
 permissions:
   contents: read
 jobs:
-  audit:
+  baseline:
     runs-on: ubuntu-24.04
-    timeout-minutes: 13
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - engine: chromium
-            group: workspaces
-            suites: playtest-workspace sheet-swipe upgrades-workspace analysis-combo-disclosure
-          - engine: webkit
-            group: workspaces
-            suites: upgrades-workspace analysis-combo-disclosure
-          - engine: chromium
-            group: overlays
-            suites: deck-creation-sheet deck-sheet-notifications-parity viewer-layer-authority installed-social-home-launch
-          - engine: webkit
-            group: overlays
-            suites: deck-creation-sheet deck-sheet-notifications-parity viewer-layer-authority
-    name: ${{ matrix.engine }} / ${{ matrix.group }}
+    timeout-minutes: 9
+    name: unchanged main / iPhone account fixture
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: bfaa3a2db806fe3949568fa37913347a62c98da0
+          ref: bf65e282b1138a6a478a6f1f4cb9466403cffbe3
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Audit adjacent existing journeys with synthetic fixtures
+      - name: Reproduce the exact protected WebKit account compatibility test on prior main
         env:
-          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-          ENGINE: ${{ matrix.engine }}
-          SUITES: ${{ matrix.suites }}
+          EVERCRAFT_SOCIAL_DEVICE: iPhone 13
+          EVERCRAFT_ACCOUNT_QA_ENGINE: webkit
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "bfaa3a2db806fe3949568fa37913347a62c98da0"
-          node scripts/update-shell-integrity.cjs --check
-          npm install --prefix "$RUNNER_TEMP/mobile" --no-audit --no-fund playwright@1.65.1 pngjs@7.0.0
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/mobile/node_modules/playwright"
-          export EVERCRAFT_PNGJS="$RUNNER_TEMP/mobile/node_modules/pngjs"
-          "$RUNNER_TEMP/mobile/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-          python3 -m http.server 3000 > "$RUNNER_TEMP/qa-server.log" 2>&1 &
-          server=$!
-          trap 'kill "$server" 2>/dev/null || true' EXIT
-          for attempt in $(seq 1 30); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break || sleep 1; done
-          export EVERCRAFT_TEST_URL=http://127.0.0.1:3000/
-          failed=0
-          for test in $SUITES; do
-            echo "===== $test ====="
-            set +e
-            timeout 105s node "tests/$test.browser.cjs"
-            rc=$?
-            set -e
-            echo "AUDIT $test engine=$ENGINE exit=$rc"
-            if [ "$rc" != 0 ]; then failed=1; fi
-          done
-          exit "$failed"
+          test "$(git rev-parse HEAD)" = "bf65e282b1138a6a478a6f1f4cb9466403cffbe3"
+          npm install --prefix "$RUNNER_TEMP/username-browser" --no-audit --no-fund playwright@1.56.1
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/username-browser/node_modules/playwright"
+          export EVERCRAFT_QA_CHROMIUM="$(command -v google-chrome)"
+          "$RUNNER_TEMP/username-browser/node_modules/.bin/playwright" install --with-deps webkit
+          node tests/installed-social-full-screen.browser.cjs
+          EVERCRAFT_SIGNIN_DEVICE="$EVERCRAFT_SOCIAL_DEVICE" node tests/installed-signout-brand.browser.cjs
