@@ -97,9 +97,9 @@ async function verify(device,engine,options){
  const box=await dm.locator('.notify-row-icon').boundingBox();
  assert.equal(box.width,46);assert.equal(box.height,46);
  const layers=await panel.evaluate(el=>({glass:getComputedStyle(el,'::before').backdropFilter,paint:getComputedStyle(el,'::before').backgroundColor,scrim:getComputedStyle(el.previousElementSibling).backgroundColor,wrapper:getComputedStyle(el).backdropFilter,opacity:getComputedStyle(el).opacity,hit:getComputedStyle(el,'::before').pointerEvents,fg:getComputedStyle(el.querySelector('.notify-row-copy')).filter,grip:getComputedStyle(el.querySelector('.grab')).filter,scroll:el.scrollWidth,width:el.clientWidth}));
- assert.match(layers.glass,/blur\(14px\)/);
- assert.match(layers.paint,/^rgba\([^)]*,\s*0\.74\)$/,"notification material must remain translucent");
- assert.match(layers.scrim,/^rgba\([^)]*,\s*0\.5\)$/,"notification scrim must not black out the real underlying page");
+ assert.match(layers.glass,/blur\(8px\)/);
+ assert.match(layers.paint,/^rgba\(16,\s*18,\s*20,\s*0\.75\)$/,"notification material must remain translucent");
+ assert.match(layers.scrim,/^rgba\([^)]*,\s*0\.6\)$/,"notification scrim must not black out the real underlying page");
  assert.equal(layers.wrapper,'none');assert.equal(layers.opacity,'1');assert.equal(layers.hit,'none');
  assert.equal(layers.fg,'none');assert.equal(layers.grip,'none');assert.equal(layers.scroll,layers.width);
  if(process.env.EVERCRAFT_NOTIFY_SHOTS)await page.screenshot({path:path.join(process.env.EVERCRAFT_NOTIFY_SHOTS,'notify-'+device.replace(/ /g,'-')+'.png')});

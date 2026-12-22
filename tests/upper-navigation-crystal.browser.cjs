@@ -169,7 +169,7 @@ function whiteCore(png,box){
        const style=getComputedStyle(e),bg=getComputedStyle(e,'::before'),g=getComputedStyle(e.querySelector('.grab'),'::before');
        return {opacity:style.opacity,glass:style.backdropFilter,decoration:bg.backdropFilter,grip:g.opacity,hit:bg.pointerEvents,layer:style.zIndex,scrim:getComputedStyle(e.previousElementSibling).zIndex};
      });
-     assert.deepEqual(material,{opacity:'1',glass:'none',decoration:'blur(14px) saturate(1.08)',grip:'1',hit:'none',layer:'71',scrim:'70'});
+     assert.deepEqual(material,{opacity:'1',glass:'none',decoration:'blur(8px) saturate(1.14)',grip:'1',hit:'none',layer:'71',scrim:'70'});
      const bgBlank=PNG.sync.read(await page.screenshot({scale:'css'}));
      await page.evaluate(()=>{
        const s=document.createElement('div');s.id='qa-notification-underlay';

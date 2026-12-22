@@ -10,10 +10,10 @@ const block=selector=>{
   return matches.at(-1)[1];
 };
 test("shared gray glass has bounded opacity, not opaque charcoal",()=>{
-  const rgb=css.match(/--ec-glass-rgb:\s*(\d+),(\d+),(\d+);/);
-  assert(rgb,"one neutral graphite RGB token");
-  const channels=rgb.slice(1).map(Number);
-  assert(Math.max(...channels)-Math.min(...channels)<=8,"neutral gray, not dyed artwork");
+  assert.match(css,/--ec-glass-rgb:var\(--bg-rgb\);/,"#413 original sidebar theme tint, never a replacement graphite RGB");
+  assert.match(css,/--ec-glass-sheen:linear-gradient\(153deg,#ffffff0d 0%,#ffffff05 33%,transparent 70%\);/,"#413 original sheen");
+  assert.match(css,/--ec-glass-diffusion:12px;/);
+  assert.match(css,/--ec-glass-saturation:1\.14;/);
   for(const name of ["tint","dense","scrim"]){
     const value=Number(css.match(new RegExp("--ec-glass-"+name+":([.\\d]+);"))?.[1]);
     assert(Number.isFinite(value),name+" is a numeric shared budget");
@@ -26,6 +26,8 @@ test("shared gray glass has bounded opacity, not opaque charcoal",()=>{
   }
   assert.match(block('.sheet-bg:has(+.sheet[data-sheet-motion="notifications"])'),/var\(--ec-glass-scrim\)/);
   assert.match(block('.sheet[data-sheet-motion="notifications"]'),/--ec-glass-opacity:\.74/);
+  assert.match(block('.sheet.notification-sheet[data-sheet-motion="notifications"]'),/--ec-glass-opacity:\.75/);
+  assert.match(css,/\.sheet-bg:has\(\+\.sheet\.notification-sheet:is\(\.sheet-dragging,\[data-dismissing\]\)\)\{\s*-webkit-backdrop-filter:blur\(var\(--ec-glass-diffusion\)\)/);
 });
 test("all formerly solid or dense material roles use the common tint and keep foreground separate",()=>{
   for(const selector of [".sheet.exact-printing-picker[data-shell-overlay]",
@@ -40,8 +42,9 @@ test("all formerly solid or dense material roles use the common tint and keep fo
   }
   assert.match(block(".sheet.decklist-option-sheet"),/--ec-glass-opacity:var\(--ec-popup-density\)/,"compact options share the popup material");
   assert.match(css,/--ec-popup-density:\.83;/);
-  assert.match(css,/--ec-popup-rgb:var\(--ec-glass-rgb\);/);
-  assert.match(css,/--ec-popup-sheen:var\(--ec-glass-sheen\);/);
+  assert.match(css,/--ec-popup-rgb:43,44,47;/,"new compact popups retain their own palette");
+  assert.match(block(":is(.sheet.deck-card-actions.deck-card-menu,.sheet.decklist-option-sheet)"),/--ec-glass-rgb:var\(--ec-popup-rgb\)/);
+  assert.doesNotMatch(css,/\.sheet\[data-shell-overlay\]:not\(\.scratch-builder\),\.discovery-deck-selector\[data-shell-overlay\]\)\{[^}]*--ec-glass-rgb:var\(--ec-popup-rgb\)/);
   assert.match(css,/\.viewer\.decklist-shared-transition\{--shell-surface-filter:none\}/);
   assert.doesNotMatch(css,/\.viewer\.decklist-shared-viewer\s*\{[^}]*--shell-surface-filter:none/);
   assert.doesNotMatch(css,/\.viewer\.decklist-shared-viewer \.card-detail-panel::before\{[^}]*rgb\(var\(--ec-glass-rgb\)\)/);

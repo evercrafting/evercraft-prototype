@@ -2372,20 +2372,20 @@ body .ec-notice[inert] { pointer-events:none }
 /* Material taken from the existing EverCraft sidebar. The tint, saturation,
    edge and depth are shared; only opacity/blur budgets vary by surface. */
 :root{
-  --ec-glass-rgb:43,44,47;
+  --ec-glass-rgb:var(--bg-rgb);
   --ec-glass-tint:.70;
   --ec-glass-dense:.78;
-  --ec-glass-scrim:.50;
+  --ec-glass-scrim:.60;
   --ec-glass-diffusion:12px;
   --ec-glass-saturation:1.14;
   --ec-glass-depth:rgba(var(--shadow-rgb),.28);
-  --ec-glass-sheen:linear-gradient(153deg,rgba(255,255,255,.11),rgba(255,255,255,.035) 42%,transparent 78%);
+  --ec-glass-sheen:linear-gradient(153deg,#ffffff0d 0%,#ffffff05 33%,transparent 70%);
   --ec-glass-edge:rgba(255,255,255,.13);
   /* EverCraft popup identity: quieter neutral graphite, a single diffuse
      highlight and a material-only blur. Native pickers remain native. */
-  --ec-popup-rgb:var(--ec-glass-rgb);
+  --ec-popup-rgb:43,44,47;
   --ec-popup-matte:#2b2c2f;
-  --ec-popup-sheen:var(--ec-glass-sheen);
+  --ec-popup-sheen:linear-gradient(153deg,rgba(255,255,255,.11),rgba(255,255,255,.035) 42%,transparent 78%);
   --ec-popup-edge:rgba(255,255,255,.12);
   --ec-popup-depth:0 8px 26px rgba(0,0,0,.28);
   --ec-popup-density:.83;
@@ -2449,8 +2449,8 @@ body .ec-notice{isolation:isolate;background:none}
 @supports ((backdrop-filter:blur(14px)) or (-webkit-backdrop-filter:blur(14px))){
   :is(.sheet[data-shell-overlay],.drawer[data-shell-overlay],.discovery-deck-selector[data-shell-overlay],.card-detail-panel,.ec-control-glass)::before{
     background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),var(--ec-glass-opacity,var(--ec-glass-tint)));
-    -webkit-backdrop-filter:var(--shell-surface-filter,var(--shell-surface-budget,blur(14px) saturate(1.08)));
-    backdrop-filter:var(--shell-surface-filter,var(--shell-surface-budget,blur(14px) saturate(1.08)));
+    -webkit-backdrop-filter:var(--shell-surface-filter,var(--shell-surface-budget,blur(var(--ec-glass-diffusion)) saturate(var(--ec-glass-saturation))));
+    backdrop-filter:var(--shell-surface-filter,var(--shell-surface-budget,blur(var(--ec-glass-diffusion)) saturate(var(--ec-glass-saturation))));
   }
 }
 .sheet-bg:has(+.sheet[data-sheet-motion="notifications"]){
@@ -2460,6 +2460,23 @@ body .ec-notice{isolation:isolate;background:none}
 .sheet[data-sheet-motion="notifications"]{
   --ec-glass-opacity:.74;
   opacity:1;
+}
+/* Restore #418's original material and keep one stationary filter when the
+   Notifications panel is being pulled or dismissed. Never filter its foreground. */
+.sheet.notification-sheet[data-sheet-motion="notifications"]{
+  --ec-glass-opacity:.75;
+  --shell-surface-budget:blur(8px) saturate(var(--ec-glass-saturation));
+}
+@supports ((backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px))){
+  .sheet-bg:has(+.sheet.notification-sheet:is(.sheet-dragging,[data-dismissing])){
+    -webkit-backdrop-filter:blur(var(--ec-glass-diffusion)) saturate(var(--ec-glass-saturation))!important;
+    backdrop-filter:blur(var(--ec-glass-diffusion)) saturate(var(--ec-glass-saturation))!important;
+  }
+}
+@media(prefers-reduced-transparency:reduce){
+  .sheet-bg:has(+.sheet.notification-sheet:is(.sheet-dragging,[data-dismissing])){
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  }
 }
 @media(prefers-reduced-transparency:reduce){
   :is(.sheet[data-shell-overlay],.drawer[data-shell-overlay],.discovery-deck-selector[data-shell-overlay],.card-detail-panel,.ec-control-glass)::before{
@@ -7633,7 +7650,9 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 /* EverCraft popup identity — one palette; existing overlay owner and geometry.
    The full-screen scratch workspace, already-polished card viewer, dock,
    native selects and immersive Social conversation screens are NOT menus. */
-:is(.sheet[data-shell-overlay]:not(.scratch-builder),.discovery-deck-selector[data-shell-overlay]){
+:is(.sheet.deck-card-actions.deck-card-menu,.sheet.decklist-option-sheet){
+  --ec-glass-rgb:var(--ec-popup-rgb);
+  --ec-glass-sheen:var(--ec-popup-sheen);
   --ec-glass-edge:var(--ec-popup-edge);
   --ec-popup-fallback:var(--ec-popup-matte);
 }
