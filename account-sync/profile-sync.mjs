@@ -44,3 +44,35 @@ export function createAccountProfileSync({readProfile,...options}){
     return {subject,generation,revision,profile};
   }});
 }
+
+// Existing Social controls still require a confirmed online write. When the
+// account library is active, route them through the same durable CAS writer as
+// Account Settings, never through the retired unversioned Social mutation.
+// Require the complete previously displayed self projection to match the
+// current canonical revision before issuing a mutation; an unrelated remote
+// profile edit must not be overwritten by a stale Social form.
+export function createInstalledSocialProfileWriter({currentScope,profile}){
+  return async function write({subject,previous,desired,live=()=>true}){
+    const current=currentScope(),scope=current&&{...current};
+    const check=()=>{
+      if(!scope||scope.subject!==subject||!same(scope,currentScope())||!live())throw unavailable();
+    };
+    check();
+    if(!validProfile(previous)||!validProfile(desired,true)||!profile)throw unavailable();
+    const refreshed=await profile.wake();check();
+    if(refreshed.state!=='checked')throw changed();
+    const edit=await profile.beginEdit();
+    try{
+      check();
+      if(!same(scope,edit)||edit.state!=='cached'||!equal(edit.profile,previous))throw changed();
+      if(equal(previous,desired))return true;
+      const result=await profile.save(edit.handle,desired);check();
+      if(!same(scope,result))throw unavailable();
+      const confirmed=await profile.wake();check();
+      if(confirmed.state!=='checked')throw changed();
+      const readback=await profile.readCached();check();
+      if(!same(scope,readback)||readback.state!=='cached'||!equal(readback.profile,desired))throw changed();
+      return true;
+    }finally{profile.cancel(edit.handle);}
+  };
+}
