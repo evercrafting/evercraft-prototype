@@ -4,12 +4,12 @@ import {createAccountReleaseAdmission} from '../account-sync/release-admission.m
 
 const A={subject:'a',generation:1},B={subject:'b',generation:2};
 const receipt=(scope,mode,isCurrent=()=>true)=>({data:{subject:scope.subject,data:{mode}},isCurrent});
-const fixture=({mode='legacy',start=A,readMode,activate}={})=>{
+const fixture=({mode='legacy',start=A,readMode,activate,deviceLibraryState}={})=>{
   let scope=start,now=1,reads=0,mounts=0,writes=0,notifications=[];
   const port=createAccountReleaseAdmission({currentScope:()=>scope,now:()=>now,
     readMode:()=>{++reads;return readMode?readMode():receipt(scope,mode);},
     activate:async (...args)=>{++mounts;return activate?activate(...args):{writeSocialProfile:async()=>{++writes;return true;}};},
-    notify:value=>notifications.push(value)});
+    notify:value=>notifications.push(value),deviceLibraryState});
   return {port,setScope:value=>scope=value,advance:value=>now+=value,counts:()=>({reads,mounts,writes}),notifications};
 };
 test('guest remains local; signed-in device writes need exact renewable legacy receipt',async()=>{
@@ -51,4 +51,28 @@ test('failed initialization remains sealed even when account is signed out',asyn
   assert.equal(await p.check(),false);assert.equal(p.deviceWritable(),false);
   f.setScope(null);assert.equal(p.deviceWritable(),false);
   assert.equal(await p.check(),false);assert.equal(f.counts().mounts,1);
+});
+
+for(const mode of ['canonical','paused'])test(mode+' keeps preexisting device library before any mount and never admits legacy profile writes',async()=>{
+  const f=fixture({mode,deviceLibraryState:()=> 'present'}),p=f.port;
+  assert.equal(await p.check(),false);
+  assert.equal(p.deviceWritable(),true);assert.equal(f.counts().mounts,0);
+  assert.equal(await p.profileWriter()({subject:'a'}),false);assert.equal(f.counts().writes,0);
+  f.advance(60001);assert.equal(p.deviceWritable(),false);
+  await p.check();assert.equal(p.deviceWritable(),true);
+  f.setScope(B);assert.equal(p.deviceWritable(),false);assert.equal(await p.check(),false);
+  assert.equal(f.counts().mounts,0);
+  f.setScope(null);assert.equal(p.deviceWritable(),false);
+});
+test('unreadable original storage never mounts or admits device writes',async()=>{
+  for(const deviceLibraryState of [()=> 'unknown',()=>{throw Error('storage');}]){
+    const f=fixture({mode:'canonical',deviceLibraryState}),p=f.port;
+    assert.equal(await p.check(),false);assert.equal(p.deviceWritable(),false);
+    assert.equal(f.counts().mounts,0);assert.equal(await p.profileWriter()({subject:'a'}),false);
+  }
+});
+test('deferred document never changes projection when local list later becomes empty',async()=>{
+  let state='present';const f=fixture({mode:'canonical',deviceLibraryState:()=>state}),p=f.port;
+  await p.check();state='empty';await p.check();
+  assert.equal(p.deviceWritable(),true);assert.equal(f.counts().mounts,0);
 });
