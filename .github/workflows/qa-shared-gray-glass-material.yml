@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 2b2229a86f8da4c52299f926c44c807e0be4da50
+          ref: 863280c88f553d960cc0cd945083848da7ec3e9d
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -27,7 +27,7 @@ jobs:
           ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "2b2229a86f8da4c52299f926c44c807e0be4da50"
+          test "$(git rev-parse HEAD)" = "863280c88f553d960cc0cd945083848da7ec3e9d"
           node scripts/update-shell-integrity.cjs --check
           node --test tests/shared-glass-material.test.cjs tests/decklist-shared-transition.test.cjs tests/decklist-card-menu.test.cjs tests/viewer-role-pills.test.cjs
           npm install --prefix "$RUNNER_TEMP/mobile" --no-audit --no-fund playwright@1.65.1 pngjs@7.0.0
