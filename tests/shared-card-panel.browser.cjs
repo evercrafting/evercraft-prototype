@@ -41,6 +41,9 @@ const fixture={id:"gandalf",name:"Card panel QA",kind:"sample",cmd:["gandalf-the
    assert.equal(await thumb.getAttribute("src"),print.image_uris.normal);
    await thumb.evaluate(img=>img.decode());
    const top=()=>panel.evaluate(el=>el.getBoundingClientRect().top+el.closest(".v-body").scrollTop);
+   // The shared-element flight deliberately pauses backdrop sampling. Wait for
+   // the existing lifecycle to finish before asserting the settled material.
+   await page.waitForFunction(()=>!document.querySelector(".viewer.decklist-shared-transition,.decklist-shared-flight"));
    const start=await top();
    const surface=await panel.evaluate(el=>{
      const css=getComputedStyle(el);

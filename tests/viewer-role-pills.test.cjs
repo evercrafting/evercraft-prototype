@@ -1,0 +1,32 @@
+const assert=require("node:assert/strict");
+const {test}=require("node:test");
+const {readFileSync}=require("node:fs");
+const {join}=require("node:path");
+const {runInNewContext}=require("node:vm");
+const app=readFileSync(join(__dirname,"..","app.js"),"utf8");
+const start=app.indexOf("function viewerDeckRolePills");
+const end=app.indexOf("function Xt(){",start);
+assert(start>=0&&end>start,"viewer role renderer must remain isolated");
+const escape=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const labels={draw:"Card draw",token:"Token maker",lifegain:"Lifegain",doubler:"Token doubler",wipe:"Board wipe",wipe1:"One-sided wipe",ramp:"Ramp"};
+const render=runInNewContext(app.slice(start,end)+";viewerDeckRolePills",{_e:labels,o:escape});
+test("manual-analysis role pills replace long card-viewer prose, retaining role meaning",()=>{
+  const markup=render({roles:["draw","lifegain","token","draw"],text:"very long explanation",with:["other-card"]});
+  assert.match(markup,/>Draw<\/span>/);
+  assert.match(markup,/>Lifegain<\/span>/);
+  assert.match(markup,/>Tokens<\/span>/);
+  assert.match(markup,/title="Card draw"/);
+  assert.equal((markup.match(/class="tag"/g)||[]).length,3);
+  assert.doesNotMatch(markup,/<p|Key interaction|very long explanation|other-card/);
+  assert.equal(render({roles:[],text:"Explanation alone should not create a heading"}),"");
+  assert.equal(render({roles:["invalid","toString","__proto__"]}),"");
+  assert.match(render({roles:["wipe","wipe1","doubler"]}),/>Wipe<\/span>.*>One-sided wipe<\/span>.*>Token doubler<\/span>/);
+});
+test("viewer uses current analysis evidence only and preserves actual deck warnings",()=>{
+  const viewer=app.slice(end,app.indexOf("const hasExtra=",end));
+  assert.match(viewer,/const intelligence=currentInDeckIntelligence\(E,card\)/);
+  assert.match(viewer,/setViewerDetailPart\(parts,"role",intelligence\?viewerDeckRolePills\(intelligence\)/);
+  assert.doesNotMatch(viewer,/Key interaction:|intelligence\.text|Saving a new commander printing/);
+  assert.match(viewer,/setViewerDetailPart\(parts,"warning",issues\.length\?/);
+  assert.match(viewer,/Why It Fits/,"upgrade suggestions retain actionable rationale outside the analyzed in-deck roles");
+});

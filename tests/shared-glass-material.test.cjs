@@ -41,6 +41,7 @@ test("all formerly solid or dense material roles use the common tint and keep fo
   assert.match(css,/\.viewer\.decklist-shared-transition\{--shell-surface-filter:none\}/);
   assert.doesNotMatch(css,/\.viewer\.decklist-shared-viewer\s*\{[^}]*--shell-surface-filter:none/);
   assert.doesNotMatch(css,/\.viewer\.decklist-shared-viewer \.card-detail-panel::before\{[^}]*rgb\(var\(--ec-glass-rgb\)\)/);
+  assert.match(css,/\.magic-screen \.magic-reminder-panel\{[^}]*backdrop-filter:blur\(var\(--ec-glass-diffusion\)\) saturate\(var\(--ec-glass-saturation\)\)!important/,"small-viewport global rule must not remove reminder glass");
   assert.match(css,/\.card-detail-panel,\.ec-control-glass\{position:relative;isolation:isolate\}/);
   assert.match(css,/border-radius:inherit;\s*pointer-events:none;\s*background:var\((?:--ec-popup-fallback,var\(--bg2\)|--bg2)\)/);
   assert.match(css,/@media\s*\(prefers-reduced-transparency:reduce\)[\s\S]*?background:var\((?:--ec-popup-fallback,var\(--bg2\)|--bg2)\)!important;[\s\S]*?backdrop-filter:none!important/);
