@@ -3,7 +3,7 @@
 // Every network request is intercepted; ordinary bootstrap remains dark.
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
-const {chromium,webkit}=require('playwright');
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
 const origin='http://localhost:4173',root=path.resolve(__dirname,'..');
 const A='00000000-0000-4000-8000-000000000001',B='00000000-0000-4000-8000-000000000002',D='00000000-0000-4000-8000-000000000003';
 const T='00000000-0000-4000-8000-000000000004',C='00000000-0000-4000-8000-000000000005';
@@ -21,7 +21,8 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
   const engine=process.env.BROWSER==='webkit'?webkit:chromium;
   const browser=await engine.launch({headless:true,...process.env.CHROMIUM_PATH&&engine===chromium?{executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']}:{}}); 
   try{
-    const ctx=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});
+    const device=process.env.EVERCRAFT_SIGNIN_DEVICE;
+    const ctx=await browser.newContext({...device&&devices[device]?devices[device]:{viewport:{width:390,height:844}},serviceWorkers:'block'});
     await ctx.route('**/*',async route=>{
       const url=new URL(route.request().url());
       if(url.origin==='https://api.scryfall.com'){
