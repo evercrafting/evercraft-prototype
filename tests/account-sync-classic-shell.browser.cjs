@@ -452,7 +452,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
       [['Gandalf the White',printId(10),'foil',true],['Sol Ring',printId(11),'foil',false]].sort());
     assert.equal(imported.content.details.native.commanderBracketTarget,null);
     assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
-    await page.locator('#capin').getByRole('link',{name:'Decks',exact:true}).click();
+    await page.locator('#capin').getByRole('link',{name:'Back to Decks',exact:true}).click();
     await page.locator('main.decks-screen').waitFor();
     await page.getByRole('button',{name:'More for Gandalf the White (imported)',exact:true}).click();
     await page.getByRole('button',{name:'Delete deck',exact:true}).click();
