@@ -1,45 +1,68 @@
-name: Premium motion adjacent-workspace baseline
+name: Account fixture failure-state comparison
 on:
   push:
     branches: [qa/premium-motion-segmented-20261222]
 permissions:
   contents: read
 jobs:
-  compare:
+  diagnostic:
     runs-on: ubuntu-24.04
     timeout-minutes: 9
     strategy:
       fail-fast: false
       matrix:
-        engine: [chromium, webkit]
-    name: ${{ matrix.engine }} / unchanged main
+        revision: [bf65e282b1138a6a478a6f1f4cb9466403cffbe3, bfaa3a2db806fe3949568fa37913347a62c98da0]
+    name: WebKit account-only diagnostic / ${{ matrix.revision }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: bf65e282b1138a6a478a6f1f4cb9466403cffbe3
+          ref: ${{ matrix.revision }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Reproduce three existing fixture failures on exact unchanged main
+      - name: Compare exact runtime revisions with assertion-only fixture diagnostics
         env:
-          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-          ENGINE: ${{ matrix.engine }}
+          REVISION: ${{ matrix.revision }}
+          EVERCRAFT_SOCIAL_DEVICE: iPhone 13
+          EVERCRAFT_ACCOUNT_QA_ENGINE: webkit
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "bf65e282b1138a6a478a6f1f4cb9466403cffbe3"
-          npm install --prefix "$RUNNER_TEMP/mobile" --no-audit --no-fund playwright@1.65.1 pngjs@7.0.0
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/mobile/node_modules/playwright"
-          export EVERCRAFT_PNGJS="$RUNNER_TEMP/mobile/node_modules/pngjs"
-          "$RUNNER_TEMP/mobile/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-          failed=0
-          for test in deck-creation-sheet upgrades-workspace viewer-layer-authority; do
-            echo "===== $test ====="
-            set +e
-            timeout 105s node "tests/$test.browser.cjs"
-            rc=$?
-            set -e
-            echo "AUDIT $test engine=$ENGINE exit=$rc"
-            if [ "$rc" != 0 ]; then failed=1; fi
-          done
-          exit "$failed"
+          test "$(git rev-parse HEAD)" = "$REVISION"
+          node scripts/update-shell-integrity.cjs --check
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('tests/account-sync-classic-shell.browser.cjs')
+          s=p.read_text()
+          checks=[
+            ("document.querySelectorAll('#dlist a.dt-hit').length===0);","library-empty"),
+            ("document.querySelector('#listmain .decklist-title-text')?.textContent==='Private account cloud fixture'&&document.getElementById('ub')?.hidden);","rename-undo")
+          ]
+          for old, name in checks:
+            assert s.count(old)==1,(name,s.count(old))
+            new=old[:-2]+""").catch(async error=>{
+              const state=await page.evaluate(()=>({
+                route:location.hash,query:document.querySelector('#dq')?.value||null,
+                count:document.querySelector('#library-results-count')?.textContent||null,
+                rows:document.querySelectorAll('#dlist a.dt-hit').length,
+                title:document.querySelector('#listmain .decklist-title-text')?.textContent||null,
+                barHidden:document.getElementById('ub')?.hidden,
+                undoDisabled:document.getElementById('ubundo')?.disabled,
+                saveDisabled:document.getElementById('ubsave')?.disabled,
+                message:document.querySelector('[data-account-library-message]')?.textContent||null,
+                sheets:document.querySelectorAll('.sheet').length,
+                active:document.activeElement?.id||document.activeElement?.tagName
+              }));
+              console.error('FIXTURE_DIAGNOSTIC """+name+"""',JSON.stringify(state));
+              throw error;
+            });"""
+            s=s.replace(old,new)
+          p.write_text(s)
+          PY
+          node --check tests/account-sync-classic-shell.browser.cjs
+          npm install --prefix "$RUNNER_TEMP/username-browser" --no-audit --no-fund playwright@1.56.1
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/username-browser/node_modules/playwright"
+          export EVERCRAFT_QA_CHROMIUM="$(command -v google-chrome)"
+          "$RUNNER_TEMP/username-browser/node_modules/.bin/playwright" install --with-deps webkit
+          node tests/installed-social-full-screen.browser.cjs
+          EVERCRAFT_SIGNIN_DEVICE="$EVERCRAFT_SOCIAL_DEVICE" node tests/installed-signout-brand.browser.cjs
