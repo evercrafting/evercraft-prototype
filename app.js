@@ -2693,7 +2693,7 @@ function usesNotificationsSheetMotion(sheet){
 function le(content,classes,{fromDeckOptions=false,fromCardActions=false,returnFocus=null,gesture=null,motion=null,onDismiss=null}={}){
   const active=document.activeElement;
   const outgoing=fromDeckOptions?document.querySelector(".sheet.deck-options-sheet:not([data-dismissing])"):
-    fromCardActions?document.querySelector(".sheet:is(.deck-card-actions,.exact-printing-picker[data-card-commander-picker]):not([data-dismissing])"):null;
+    fromCardActions?document.querySelector(".sheet:is(.deck-card-actions:not(.deck-card-menu),.exact-printing-picker[data-card-commander-picker]):not([data-dismissing])"):null;
   const handoff=outgoing?.previousElementSibling?.classList.contains("sheet-bg") ? outgoing : null;
   const previous=handoff||active?.closest(".sheet");
   const trigger=coreModalStates.get(handoff)?.trigger||(returnFocus?.isConnected?returnFocus:null)||coreModalStates.get(previous)?.trigger||active;
@@ -2790,6 +2790,14 @@ function dismissSheet(sheet=document.querySelector(".sheet"),close=null){
   xn();
   sheet.inert=true;
   sheet.getAnimations().forEach(animation=>animation.cancel());
+  if(sheet.classList.contains("deck-card-menu")){
+    const timing={duration:150,easing:"cubic-bezier(.4,0,.7,.2)",fill:"both"};
+    const exit=sheet.animate([{opacity:1,transform:"scale(1)"},{opacity:0,transform:"scale(.55)"}],timing);
+    if(backdrop?.classList.contains("sheet-bg"))backdrop.animate([{opacity:getComputedStyle(backdrop).opacity},{opacity:0}],timing);
+    const finish=()=>{if(sheet.isConnected)close()};
+    exit.finished.then(finish,finish);
+    return;
+  }
   const notificationsMotion=usesNotificationsSheetMotion(sheet);
   const timing=notificationsMotion
     ?{duration:sheet.classList.contains("sheet-dragging")?320:270,easing:"cubic-bezier(.22,.66,.32,1)",fill:"both"}
@@ -8828,6 +8836,55 @@ function cardQuickActionSheet(context,actions,riskyAction,review=""){
     '<p class="ec-card-quick-message" role="status" hidden></p></div>',
     "deck-card-actions",{returnFocus:trigger,motion:"notifications",fromCardActions:!!review});
 }
+// Decklist card actions: a compact Apple-style context menu anchored beside the tapped
+// three-dot button (or the card, for keyboard/hold openers). It keeps the sheet class so the
+// existing modal lock, Escape, outside-tap and action handlers apply unchanged.
+function cardQuickActionMenu(context,actions,riskyAction){
+  const {card,trigger}=context;
+  if(floatingNotice&&!floatingNotice.spec.persistent)closeFloatingNotice({restore:false});
+  const backdrop=document.createElement("div");
+  backdrop.className="sheet-bg deck-card-menu-scrim";
+  backdrop.dataset.a="closesheet";
+  const menu=document.createElement("div");
+  menu.className="sheet deck-card-actions deck-card-menu";
+  menu.setAttribute("role","dialog");
+  menu.setAttribute("aria-modal","true");
+  menu.setAttribute("aria-label",card.n);
+  menu.innerHTML='<div class="deck-card-actions-list">'+actions.join("")+
+    (riskyAction?'<div class="ec-card-quick-danger-zone">'+riskyAction+'</div>':'')+"</div>";
+  mountShellOverlay(backdrop,menu);
+  placeDecklistCardMenu(menu,trigger);
+  activateCoreModal(menu,trigger,menu.querySelector(".ec-card-quick-action")||menu);
+  if(menu.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+    backdrop.animate([{opacity:0},{opacity:1}],{duration:180,easing:"ease-out"});
+    menu.animate([{opacity:0,transform:"scale(.55)"},{opacity:1,transform:"scale(1.015)",offset:.72},{opacity:1,transform:"scale(1)"}],
+      {duration:240,easing:"cubic-bezier(.2,.9,.3,1)"});
+  }
+  syncFloatingNotice();
+  return menu;
+}
+function placeDecklistCardMenu(menu,trigger){
+  const vv=window.visualViewport,gap=6,edge=8;
+  const vx=vv?vv.offsetLeft:0,vy=vv?vv.offsetTop:0;
+  const vw=vv?vv.width:innerWidth,vh=vv?vv.height:innerHeight;
+  const root=getComputedStyle(document.documentElement);
+  const safeTop=parseFloat(root.getPropertyValue("--sat"))||0,safeBottom=parseFloat(root.getPropertyValue("--sab"))||0;
+  const dock=document.getElementById("dock"),dockBox=dock&&dock.getClientRects().length?dock.getBoundingClientRect():null;
+  const minX=vx+edge,maxX=vx+vw-edge,minY=vy+Math.max(edge,safeTop),maxY=Math.min(vy+vh-Math.max(edge,safeBottom),dockBox&&dockBox.top>vy?dockBox.top-edge:Infinity);
+  menu.style.maxBlockSize=Math.max(88,maxY-minY)+"px";
+  const a=trigger.getBoundingClientRect(),box=menu.getBoundingClientRect(),w=box.width,h=box.height;
+  let left=a.right-w;
+  left=Math.max(minX,Math.min(left,maxX-w));
+  let top,below=true;
+  if(a.bottom+gap+h<=maxY)top=a.bottom+gap;
+  else if(a.top-gap-h>=minY){top=a.top-gap-h;below=false}
+  else top=Math.max(minY,Math.min(a.bottom+gap,maxY-h));
+  menu.style.left=Math.round(left)+"px";
+  menu.style.top=Math.round(top)+"px";
+  const ox=Math.max(0,Math.min(w,(a.left+a.right)/2-left));
+  menu.style.transformOrigin=Math.round(ox)+"px "+(below?"0px":"100%");
+  menu.dataset.menuPlacement=below?"below":"above";
+}
 function contextForCardActions(trigger,surface,slug){
   const deck=E,route=location.hash,adder=trigger.closest(".adder"),viewer=trigger.closest(".viewer"),entry=He.historyEntry;
   const viewed=surface==="viewer"?L.list[L.i]:null;
@@ -8872,7 +8929,7 @@ function openCardQuickActions(trigger,surface,slug){
   const artist=ctx.printing?.artist||ctx.card.artist,source=selectedPrintingPageSource(ctx.printing,ctx.card.uri);
   // Keep the previously available unclamped name, type, legal and attribution
   // information for non-editable cards without inventing deck mutations.
-  const sheet=cardQuickActionSheet(ctx,actions,riskyAction);
+  const sheet=surface==="decklist"?cardQuickActionMenu(ctx,actions,riskyAction):cardQuickActionSheet(ctx,actions,riskyAction);
   if(surface==="viewer"){
     const facts=document.createElement("div");
     facts.className="ec-card-quick-facts";
@@ -9668,7 +9725,7 @@ function decklistCategoryControls(sections){
 }
 I["decklist-layout"]=function({v}){
   if(M.base!=="list"||!["grid","list"].includes(v))return;
-  if(decklistLayout()===v){K();return}
+  if(decklistLayout()===v)return;
   const main=document.getElementById("listmain"),anchor=bi();
   if(!main)return;
   const previous=h.prefs.decklistLayout;
@@ -9681,7 +9738,8 @@ I["decklist-layout"]=function({v}){
   main.dataset.decklistLayout=v;
   const tile=anchor&&document.getElementById(anchor.id);
   if(tile)main.scrollTop+=tile.getBoundingClientRect().top-anchor.top;
-  K();
+  // Keep Decklist options open so several options can be set in one visit.
+  syncDecklistOptionSheet();
 };
 function decklistArtworkInformation(){
   const art=decklistCommanderArt();
@@ -9706,7 +9764,7 @@ function decklistOrganizeOptions(values,selected,action){
 I["decklist-organize"]=function(){
   if(M.base!=="list")return;
   le('<div class="pk-head"><h3>Decklist options</h3><button type="button" class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
-    '<div class="decklist-option-content"><button type="button" class="btn decklist-advanced-entry" data-a="decklist-advanced" aria-label="Advanced Search">'+m.search+'Advanced Search</button><div class="decklist-option-view" role="group" aria-label="Card view">'+decklistOrganizeOptions({grid:"Grid",list:"List"},decklistLayout(),"decklist-layout")+'</div>'+
+    '<div class="decklist-option-content"><div class="decklist-option-view" role="group" aria-label="Card view">'+decklistOrganizeOptions({grid:"Grid",list:"List"},decklistLayout(),"decklist-layout")+'</div>'+
     '<div class="decklist-option-columns"><div><h4 id="decklist-group-title">Group by</h4><div class="decklist-option-rows" role="group" aria-labelledby="decklist-group-title">'+
     decklistOrganizeOptions(decklistGroups,decklistGroup(),"decklist-set-group")+'</div></div>'+
     '<div><h4 id="decklist-sort-title">Sort by</h4><div class="decklist-option-rows" role="group" aria-labelledby="decklist-sort-title">'+
@@ -9714,12 +9772,6 @@ I["decklist-organize"]=function(){
     '<div class="decklist-option-footer"><button type="button" class="btn sm" data-a="decklist-expand-all">Expand all</button><button type="button" class="btn sm" data-a="decklist-collapse-all">Collapse all</button>'+
     (decklistSelected()?'':'<button type="button" class="btn sm" data-a="decklist-select">Select cards</button>')+'</div>'+
     (E?.cmd?.[0]?'<details class="decklist-credit-panel"><summary>Artwork &amp; credits</summary><p>'+decklistArtworkInformation()+'</p>'+decklistArtworkAttribution()+'</details>':"")+'</div>',"picker decklist-option-sheet",{motion:"notifications-compact"});
-};
-I["decklist-advanced"]=function(){
-  if(M.base!=="list"||!E)return;
-  K(false,false);
-  document.querySelector("#listmain .decklist-options")?.focus({preventScroll:true});
-  Bc();
 };
 function changeDecklistOrganization(key,value,options){
   if(M.base!=="list"||!Object.hasOwn(options,value))return;
@@ -9732,11 +9784,46 @@ function changeDecklistOrganization(key,value,options){
     return;
   }
   const anchor=bi();
-  K(false,false);
+  const sheet=document.querySelector(".sheet.decklist-option-sheet:not([data-dismissing])");
+  const chosen=sheet?.querySelector('[data-a="'+(key==="decklistGroup"?"decklist-set-group":"decklist-set-sort")+'"][data-v="'+CSS.escape(value)+'"]');
+  const focused=!!chosen&&document.activeElement===chosen;
+  // Keep Decklist options open so several options can be set in one visit.
+  if(!sheet)K(false,false);
   H(true);
   const tile=anchor&&document.getElementById(anchor.id);
   if(tile)Vn(tile.getBoundingClientRect().top-anchor.top);
-  document.querySelector('#listmain [data-a="decklist-organize"]')?.focus({preventScroll:true});
+  if(sheet)syncDecklistOptionSheet(key,chosen);
+  else document.querySelector('#listmain [data-a="decklist-organize"]')?.focus({preventScroll:true});
+  if(focused&&chosen.isConnected)chosen.focus({preventScroll:true});
+}
+// Update the open Decklist options sheet in place so its sliding Grid/List pill
+// and the Group by / Sort by check marks animate instead of being re-created.
+function syncDecklistOptionSheet(changed,chosen){
+  const sheet=document.querySelector(".sheet.decklist-option-sheet:not([data-dismissing])");
+  if(!sheet)return;
+  // Re-rendering the Decklist replaces the options button; keep it as the sheet's return focus.
+  const state=coreModalStates.get(sheet),organize=document.querySelector('#listmain [data-a="decklist-organize"]');
+  if(state&&organize&&!state.trigger?.isConnected)state.trigger=organize;
+  const layout=decklistLayout();
+  for(const button of sheet.querySelectorAll('.decklist-option-view button[data-a="decklist-layout"]')){
+    const on=button.dataset.v===layout,mark=button.querySelector(":scope > span[aria-hidden]");
+    button.setAttribute("aria-pressed",String(on));
+    if(!on)mark?.remove();
+    else if(!mark){const span=document.createElement("span");span.setAttribute("aria-hidden","true");span.textContent="\u2713";button.append(span);}
+  }
+  for(const [selector,selected,key] of [['[data-a="decklist-set-group"]',decklistGroup(),"decklistGroup"],['[data-a="decklist-set-sort"]',decklistSort(),"decklistSort"]]){
+    for(const button of sheet.querySelectorAll(selector)){
+      const on=button.dataset.v===selected,mark=button.querySelector(":scope > span[aria-hidden]");
+      button.setAttribute("aria-pressed",String(on));
+      if(!on){mark?.remove();continue}
+      if(mark)continue;
+      const span=document.createElement("span");
+      span.setAttribute("aria-hidden","true");
+      span.textContent="✓";
+      if(changed===key&&button===chosen)span.dataset.enter="";
+      button.append(span);
+    }
+  }
 }
 I["decklist-set-group"]=({v})=>changeDecklistOrganization("decklistGroup",v,decklistGroups);
 I["decklist-set-sort"]=({v})=>changeDecklistOrganization("decklistSort",v,decklistSorts);
@@ -9746,7 +9833,7 @@ function toggleAllDecklistSections(close){
   for(const section of sections){
     const button=section.querySelector("button.dsec-h");
     if(!button)continue;
-    section.classList.toggle("closed",close&&!b.q.trim());
+    decklistSectionGlide(section,close&&!b.q.trim());
     b.closed[button.dataset.sec]=close;
     button.setAttribute("aria-expanded",String(!close||!!b.q.trim()));
   }
@@ -9905,7 +9992,33 @@ function removeDecklistCard(slug){
   ua();
   if(saved)A("Card removed",true,true);
 }
-function Pr(e,t){if(h.prefs.decklistGroup==="role")t=true;if(!t&&F[e]&&!b.qty[e]){updateDecklistMembership(e);return}if(t){var n=decklistQuickAddState?.open?null:bi();if(H(!0),n){var a=document.getElementById(n.id);if(a){var r=a.getBoundingClientRect().top-n.top;Math.abs(r)>.5&&Vn(r)}}return}var s=document.getElementById("g-"+e);if(s){var i=F[e],l=s.closest(".dsec").id.slice(4),c=document.createElement("div");c.innerHTML=Oi(i,l),s.replaceWith(c.firstChild)}else{Pr(e,!0);return}pa().forEach(function(p){var y=document.querySelector("#sec-"+p+" .dsec-h");y&&(y.innerHTML=qi(p,y.tagName!=="BUTTON"));var v=document.querySelector('[data-cnt="'+p+'"]');v&&decklistUpdateJumpCount(v)});var d=document.getElementById("decklist-stats");d&&(d.innerHTML=Pi());var f=document.getElementById("vstrip");f&&(f.innerHTML=ji()),Tn()}function On(e,t){if(typeof Go=="function"&&setTimeout(Go,0),M.base==="list"&&!t){var n=document.getElementById("g-"+e);Pr(e,!n)}else M.base==="list"?Pr(e,!0):document.querySelector(".viewer")?Tn():H(!0);Xt(),ua()}function Ri(e){var t=document.getElementById("sec-"+e);if(t){var n=t.querySelector(".dsec-h"),a=n.getBoundingClientRect().top,r=document.getElementById("listmain");r&&(r.style.minHeight=Math.max(r.offsetHeight,parseFloat(r.style.minHeight)||0)+"px");var s=!t.classList.contains("closed");t.classList.toggle("closed",s),b.closed[e]=s,n.setAttribute("aria-expanded",!s);var i=n.getBoundingClientRect().top-a;Math.abs(i)>.5&&Vn(i)}}var qn={jump:null,active:null};function rf(){var e=document.querySelector(".tools");return e?e.getBoundingClientRect().bottom:0}const decklistRailDestinations=new WeakMap();
+function Pr(e,t){if(h.prefs.decklistGroup==="role")t=true;if(!t&&F[e]&&!b.qty[e]){updateDecklistMembership(e);return}if(t){var n=decklistQuickAddState?.open?null:bi();if(H(!0),n){var a=document.getElementById(n.id);if(a){var r=a.getBoundingClientRect().top-n.top;Math.abs(r)>.5&&Vn(r)}}return}var s=document.getElementById("g-"+e);if(s){var i=F[e],l=s.closest(".dsec").id.slice(4),c=document.createElement("div");c.innerHTML=Oi(i,l),s.replaceWith(c.firstChild)}else{Pr(e,!0);return}pa().forEach(function(p){var y=document.querySelector("#sec-"+p+" .dsec-h");y&&(y.innerHTML=qi(p,y.tagName!=="BUTTON"));var v=document.querySelector('[data-cnt="'+p+'"]');v&&decklistUpdateJumpCount(v)});var d=document.getElementById("decklist-stats");d&&(d.innerHTML=Pi());var f=document.getElementById("vstrip");f&&(f.innerHTML=ji()),Tn()}function On(e,t){if(typeof Go=="function"&&setTimeout(Go,0),M.base==="list"&&!t){var n=document.getElementById("g-"+e);Pr(e,!n)}else M.base==="list"?Pr(e,!0):document.querySelector(".viewer")?Tn():H(!0);Xt(),ua()}// Decklist sections expand and collapse with an Apple-style 250ms ease height glide
+// and card fade; instant with Reduce Motion or when a section-tab jump opens a section.
+const decklistSectionMotion=new WeakMap();
+function decklistSectionSettle(t,closed){
+  const run=decklistSectionMotion.get(t);if(run){decklistSectionMotion.delete(t);run.cancel()}
+  const g=t.querySelector(":scope > .grid");
+  if(g){g.style.height="";g.style.opacity="";g.style.overflow="";g.style.paddingTop="";g.style.paddingBottom=""}
+  t.classList.toggle("closed",closed);
+}
+function decklistSectionGlide(t,closed,instant){
+  const g=t.querySelector(":scope > .grid");
+  if(instant||!g||!g.animate||matchMedia("(prefers-reduced-motion: reduce)").matches){decklistSectionSettle(t,closed);return}
+  const run=decklistSectionMotion.get(t),cs=getComputedStyle(g);
+  const from=run||!t.classList.contains("closed")?g.getBoundingClientRect().height:0;
+  const opacity=run?+cs.opacity:t.classList.contains("closed")?0:1;
+  const padTop=parseFloat(cs.paddingTop)||0,padBottom=parseFloat(cs.paddingBottom)||0;
+  if(run){decklistSectionMotion.delete(t);run.cancel()}
+  t.classList.remove("closed");
+  g.style.height="";g.style.paddingTop="";g.style.paddingBottom="";
+  const full=g.getBoundingClientRect().height;
+  g.style.overflow="hidden";
+  const kf=(h,o,p)=>h<=0&&p===0?{height:"0px",opacity:o,paddingTop:"0px",paddingBottom:"0px"}:{height:h+"px",opacity:o,paddingTop:padTop+"px",paddingBottom:padBottom+"px"};
+  const a=g.animate([kf(from,opacity,from),kf(closed?0:full,closed?0:1,closed?0:full)],{duration:250,easing:"ease"});
+  decklistSectionMotion.set(t,a);
+  a.onfinish=()=>{if(decklistSectionMotion.get(t)===a)decklistSectionSettle(t,closed)};
+}
+function Ri(e,instant){var t=document.getElementById("sec-"+e);if(t){var n=t.querySelector(".dsec-h"),a=n.getBoundingClientRect().top,r=document.getElementById("listmain");r&&(r.style.minHeight=Math.max(r.offsetHeight,parseFloat(r.style.minHeight)||0)+"px");var s=decklistSectionMotion.has(t)?!b.closed[e]:!t.classList.contains("closed");decklistSectionGlide(t,s,instant),b.closed[e]=s,n.setAttribute("aria-expanded",!s);var i=n.getBoundingClientRect().top-a;Math.abs(i)>.5&&Vn(i)}}var qn={jump:null,active:null};function rf(){var e=document.querySelector(".tools");return e?e.getBoundingClientRect().bottom:0}const decklistRailDestinations=new WeakMap();
 function revealDecklistCategory(rail,active){
   if(!active)return;
   // Scroll only this rail. Use the destination of an in-flight move when
@@ -10007,7 +10120,7 @@ function pd(section){
   var target=document.getElementById("sec-"+section),main=document.getElementById("listmain");
   if(!target||!main)return;
   clearDecklistJump();
-  if(b.closed[section])Ri(section);
+  if(b.closed[section])Ri(section,true);
   Ni(section);
   const top=target.getBoundingClientRect().top-main.getBoundingClientRect().top+main.scrollTop;
   const goal=Math.max(0,Math.min(main.scrollHeight-main.clientHeight,top-decklistHeaderInset()-4));
@@ -12531,7 +12644,8 @@ function bindViewerPullToClose(carousel){
     viewer.classList.add("v-dismissing","is-card-pulling");
     viewer.inert=true;
     panel.inert=true;backdrop.inert=true;
-    if(reduced.matches||!panel.animate){navigate();return;}
+    // Decklist shared-element close shrinks the card back into its grid spot instead of dropping it.
+    if(reduced.matches||!panel.animate||viewer.classList.contains("decklist-shared-viewer")){navigate();return;}
     const travel=Math.min(155,Math.max(80,viewer.clientHeight*.14+speed*10));
     const to={y:from.y+travel,scale:1,shade:0};
     settle=settleCardPull(panel,backdrop,from,to,true,speed,navigate);
@@ -24288,13 +24402,142 @@ window.addEventListener("online",()=>{commanderRuntimeNext=0;void reconcileComma
 window.addEventListener("offline",()=>{commanderRuntimeNext=0;void reconcileCommanderPolicy()});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()>=commanderRuntimeNext)void reconcileCommanderPolicy()});
 
+
+/* Decklist card detail: Apple Photos-style shared-element transition (MME-197).
+   The tapped card grows from its Decklist spot into the viewer card, the Decklist
+   behind dims and softens, and the details fade in once the card settles. Closing
+   shrinks the card back into its spot. Instant with Reduce Motion. */
+(()=>{
+  const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+  const OPEN_MS=420,CLOSE_MS=360,EASE="cubic-bezier(.22,1,.36,1)";
+  let origin=null,state=null;
+  const decklistViewer=()=>{
+    const v=document.querySelector("body > .viewer");
+    return v&&decklistViewerReturns.has(v)?v:null;
+  };
+  const sourceFor=slug=>{
+    const gc=slug&&document.getElementById("g-"+slug);
+    if(!gc||!gc.closest("#decklist-results")||!gc.getClientRects().length)return null;
+    const open=gc.querySelector(":scope > .open");
+    return {gc,el:open?.querySelector(".cardimg,.img-fallback,.ph-card")||open||gc};
+  };
+  const rectOf=el=>{const r=el.getBoundingClientRect();return r.width>2&&r.height>2?r:null;};
+  const viewerCard=v=>v.querySelector("#track .slot:not(.side) .slide");
+  const radiusOf=el=>getComputedStyle(el).borderTopLeftRadius||"0px";
+  const matrix=(from,to)=>"translate3d("+(from.left-to.left)+"px,"+(from.top-to.top)+"px,0) scale("+from.width/to.width+","+from.height/to.height+")";
+  document.addEventListener("click",event=>{
+    const button=event.target.closest?.("#decklist-results .gc > .open");
+    if(!button||document.getElementById("listmain")?.classList.contains("selecting-cards"))return;
+    origin={slug:button.dataset.card,at:performance.now()};
+  },true);
+
+  function begin(viewer){
+    const card=viewerCard(viewer);
+    const tapped=origin&&performance.now()-origin.at<1500?origin.slug:null;
+    origin=null;
+    const source=sourceFor(tapped);
+    const from=source&&rectOf(source.el),to=card&&rectOf(card);
+    if(!from||!to)return;
+    const scrim=viewer.querySelector(".scrim");
+    state={viewer,source,hidden:null};
+    viewer.classList.add("decklist-shared-transition","decklist-shared-viewer");
+    viewer.style.animation="none";
+    hide(source.gc);
+    if(reduced.matches||!card.animate){viewer.classList.remove("decklist-shared-transition");return;}
+    card.style.transformOrigin="0 0";
+    const move=card.animate([{transform:matrix(from,to),borderRadius:radiusOf(source.el)},{transform:"none",borderRadius:radiusOf(card)}],
+      {duration:OPEN_MS,easing:EASE,fill:"both"});
+    const shade=scrim?.animate([{opacity:0},{opacity:1}],{duration:OPEN_MS*.8,easing:"ease-out",fill:"both"});
+    const chrome=[...viewer.querySelectorAll(".v-top,#vinfo,.v-arrow,.card-viewer-face-slot,#track .slot.side")].map(el=>
+      el.animate([{opacity:0},{opacity:0,offset:.55},{opacity:1}],{duration:OPEN_MS+140,easing:"ease-out",fill:"backwards"}));
+    state.entry=[move,shade,...chrome].filter(Boolean);
+    const done=()=>{
+      if(!state||state.viewer!==viewer)return;
+      for(const a of state.entry||[])a.cancel();
+      state.entry=null;
+      card.style.transformOrigin="";
+      viewer.classList.remove("decklist-shared-transition");
+    };
+    move.onfinish=done;
+    setTimeout(done,OPEN_MS+400);
+  }
+  function hide(gc){
+    if(!state)return;
+    if(state.hidden&&state.hidden!==gc)state.hidden.classList.remove("decklist-shared-source-hidden");
+    state.hidden=gc||null;
+    gc?.classList.add("decklist-shared-source-hidden");
+  }
+  function restore(){
+    if(!state)return;
+    state.hidden?.classList.remove("decklist-shared-source-hidden");
+    state=null;
+  }
+  const baseJi=Ji;
+  Ji=function(base,card){
+    const result=baseJi.apply(this,arguments);
+    if(base==="list"){
+      const viewer=decklistViewer();
+      if(viewer&&(!state||state.viewer!==viewer)){
+        restore();
+        // Lay out the viewer before measuring its card.
+        viewer.getBoundingClientRect();
+        begin(viewer);
+      }
+    }
+    return result;
+  };
+  const baseRd=Rd;
+  Rd=function(){
+    const result=baseRd.apply(this,arguments);
+    if(state&&!state.viewer.isConnected)restore();
+    return result;
+  };
+  const baseClose=navigateCardViewerClose;
+  navigateCardViewerClose=function(viewer){
+    if(!state||state.viewer!==viewer||state.closing||reduced.matches||!viewer.isConnected||viewer.hidden){
+      return baseClose.apply(this,arguments);
+    }
+    const card=viewerCard(viewer);
+    const slug=card?.closest(".slot")?.dataset.s;
+    const source=sourceFor(slug);
+    // Bring a spot hidden behind the bottom dock or scrolled away into view only if needed: use its current rect.
+    const target=source&&rectOf(source.el);
+    const from=card&&rectOf(card);
+    if(!target||!from)return baseClose.apply(this,arguments);
+    state.closing=true;
+    for(const a of state.entry||[])a.cancel();
+    state.entry=null;
+    hide(source.gc);
+    viewer.classList.add("decklist-shared-transition");
+    viewer.inert=true;
+    const panel=viewer.querySelector(".v-content");
+    const pulled=panel&&getComputedStyle(panel).transform!=="none";
+    card.style.transformOrigin="0 0";
+    const move=card.animate([{transform:"none"},{transform:matrix(target,from),borderRadius:radiusOf(source.el)}],
+      {duration:CLOSE_MS,easing:EASE,fill:"forwards"});
+    viewer.querySelector(".scrim")?.animate([{opacity:1},{opacity:0}],{duration:CLOSE_MS,easing:"ease-in",fill:"forwards"});
+    const fade=[...viewer.querySelectorAll(".v-top,#vinfo,.v-arrow,.card-viewer-face-slot,#track .slot.side")];
+    for(const el of fade)el.animate([{opacity:1},{opacity:0}],{duration:CLOSE_MS*.5,easing:"ease-in",fill:"forwards"});
+    if(pulled)panel.animate([{opacity:1},{opacity:1}],{duration:CLOSE_MS,fill:"forwards"});
+    let finished=false;
+    const finish=()=>{
+      if(finished)return;
+      finished=true;
+      baseClose(viewer);
+      restore();
+    };
+    move.onfinish=finish;
+    setTimeout(finish,CLOSE_MS+200);
+  };
+})();
+
 /* Unified segmented sub-navigation: keep one sliding pill synced to the active tab. */
 (function(){
-  const RAIL=".seg.magic-tabs,.seg.directory-tabs,.seg.commander-tabs";
+  const RAIL=".seg.magic-tabs,.seg.directory-tabs,.seg.commander-tabs,.library-layout-switch,.directory-layout,.decklist-option-view";
   const memory=new Map(),painted=new Map();
   const trackPainted=()=>{document.querySelectorAll(RAIL).forEach(rail=>{const pill=rail.querySelector(":scope > .ec-seg-indicator");if(!pill||pill.dataset.ready!=="1")return;const rr=rail.getBoundingClientRect(),pr=pill.getBoundingClientRect();if(!rr.width)return;painted.set(kindOf(rail),{x:pr.left-rr.left-rail.clientLeft+rail.scrollLeft,y:pr.top-rr.top-rail.clientTop+rail.scrollTop,w:pr.width,h:pr.height,railW:rr.width});});requestAnimationFrame(trackPainted);};
   requestAnimationFrame(trackPainted);
-  const kindOf=rail=>rail.classList.contains("magic-tabs")?"magic":rail.classList.contains("commander-tabs")?"commander":"directory";
+  const kindOf=rail=>rail.classList.contains("magic-tabs")?"magic":rail.classList.contains("commander-tabs")?"commander":rail.classList.contains("directory-tabs")?"directory":rail.classList.contains("library-layout-switch")?"library-layout":rail.classList.contains("decklist-option-view")?"decklist-view":"layout:"+(rail.getAttribute("aria-label")||"");
   const items=rail=>[...rail.children].filter(n=>n.matches("a,button"));
   const activeOf=rail=>items(rail).find(n=>n.classList.contains("on")||n.getAttribute("aria-selected")==="true"||n.getAttribute("aria-pressed")==="true")||null;
   const reduce=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -24417,4 +24660,35 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(sync);
   const start=()=>{watch();sync();};
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+})();
+
+/* Decklist section tabs: slide the existing underline to the active section, adjusting its width. */
+(function(){
+  const railNow=()=>document.getElementById("jump");
+  function sync(){
+    const rail=railNow();
+    if(!rail||!rail.getClientRects().length)return;
+    let line=rail.querySelector(":scope > .ec-jump-indicator");
+    const fresh=!line;
+    if(fresh){line=document.createElement("span");line.className="ec-jump-indicator";line.setAttribute("aria-hidden","true");rail.append(line);}
+    const btn=rail.querySelector(":scope > button[data-jump].on")||rail.querySelector(":scope > button[data-jump][aria-current='true']");
+    if(!btn){line.style.opacity="0";line.removeAttribute("data-ready");return;}
+    const x=btn.offsetLeft,w=btn.offsetWidth;
+    if(fresh||line.dataset.ready!=="1"){
+      line.dataset.still="1";
+      line.style.width=w+"px";line.style.transform="translate3d("+x+"px,0,0)";
+      line.dataset.ready="1";line.style.opacity="";
+      void line.offsetWidth;
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{if(line.isConnected)line.removeAttribute("data-still");}));
+      return;
+    }
+    line.style.width=w+"px";line.style.transform="translate3d("+x+"px,0,0)";
+  }
+  let queued=false;
+  const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;sync();});};
+  new MutationObserver(schedule).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-current"]});
+  addEventListener("resize",schedule,{passive:true});
+  addEventListener("pageshow",schedule);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(schedule);
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",schedule);else schedule();
 })();
