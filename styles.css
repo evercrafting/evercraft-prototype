@@ -6421,15 +6421,21 @@ img[data-deck-art-failed]{visibility:hidden}
 #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:not(:has(>.ec-card-grid-gc)){
   display:none!important;
 }
+/* Decklist grid Game Changer badge: bottom-left, in NEW's exact spot; directly above NEW when the card is also NEW. */
 #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators:has(>.ec-card-grid-gc){
-  position:absolute;grid-area:1/1/2/2;inset:6px auto auto 6px;z-index:2;
+  position:absolute;grid-area:1/1/2/2;inset:auto auto 10px 6px;z-index:3;
   min-height:0;padding:0;pointer-events:none;
 }
-#listmain[data-decklist-layout=grid] #decklist-results .gc:has(>.flag)>.deck-card-indicators:has(>.ec-card-grid-gc){
-  top:28px;
+#listmain[data-decklist-layout=grid] #decklist-results .gc:has(>.newtag)>.deck-card-indicators:has(>.ec-card-grid-gc){
+  bottom:32px;
 }
 #listmain[data-decklist-layout=grid] #decklist-results .gc>.deck-card-indicators .ec-card-grid-gc{
-  background:rgba(11,16,20,.86);border-color:rgba(205,185,140,.45);
+  height:18px;min-height:18px;padding:0 6px;border-radius:999px;
+  border:1px solid rgba(205,185,140,.45);background:rgba(11,16,20,.86);
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+  color:#e6d3a3;font-size:9px;font-weight:750;letter-spacing:.05em;line-height:1;
+  display:inline-flex;align-items:center;justify-content:center;
+  box-shadow:0 1px 4px rgba(0,0,0,.45);
 }
 .card-panel-finish{display:inline-flex;align-items:center;gap:3px;vertical-align:baseline}
 .card-panel-finish .ec-card-print-sparkle{width:13px;height:13px;flex:none}
