@@ -86,7 +86,12 @@ function duplicates(names){
           for(const name of ["Astral Cornucopia","Augur of Autumn","Austere Command"])
             assert.equal(list.filter(item=>item===name).length,1,name+" appears once");
           const astral=results.locator("li").filter({hasText:"Astral Cornucopia"});
-          assert.match(await astral.innerText(),/TRC (· )?#338/,"lowest collector number wins on the same release day");
+          if(layout==="List view")assert.match(await astral.innerText(),/TRC (· )?#338/,"lowest collector number wins on the same release day");
+          else{
+            // Grid tiles show only art, name and price; the chosen printing is still the lowest collector number.
+            assert.equal(await astral.locator(".directory-print-id").count(),0,"grid tiles omit the set/collector line");
+            assert.equal(await astral.locator("[data-directory-exact]").first().getAttribute("data-directory-exact"),astralPrints.data.find(c=>c.collector_number==="338").id,"lowest collector number wins on the same release day");
+          }
         }
       }
       await page.getByRole("button",{name:"Grid view",exact:true}).first().evaluate(el=>el.click()).catch(()=>{});

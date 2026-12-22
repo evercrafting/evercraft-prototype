@@ -7112,3 +7112,10 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
     grid-template-columns:minmax(0,1fr) minmax(220px,32%);gap:10px
   }
 }
+
+/* Card Directory grid (approved Option 1): pure black background stays; every grid
+   card art frame gets a crisp 1px cool-light hairline rim and a tight drop shadow so
+   black-bordered cards pop. box-shadow never changes frame size or alignment. */
+.cards-page .directory-results.directory-grid>.fitem-row>.directory-card>.directory-card-art{
+  box-shadow:0 0 0 1px rgba(255,255,255,.22),0 10px 22px rgba(0,0,0,.9),0 2px 6px rgba(0,0,0,.7);
+}
