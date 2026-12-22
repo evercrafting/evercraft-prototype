@@ -69,42 +69,59 @@ const base=process.env.EVERCRAFT_TEST_URL;
         await sol.evaluate(el=>el.scrollIntoView({block:"center"}));
         const scroll=await list.evaluate(el=>el.scrollTop);
         await open(sol);
-        // Decklist card actions are a compact context menu anchored beside the tapped card.
-        assert(await sheet.evaluate(el=>el.classList.contains("deck-card-menu")));
-        assert.equal(await sheet.getAttribute("aria-label"),"Sol Ring");
-        assert.equal(await sheet.locator(".ec-card-quick-heading,.ec-sheet-close,.ec-pull-row").count(),0,"the menu is sized to its options");
+        assert.equal(await sheet.getAttribute("data-sheet-motion"),"notifications");
+        const header=sheet.getByRole("heading",{name:"Sol Ring",exact:true});
+        await header.waitFor();
+        const thumbnail=sheet.locator(".ec-card-quick-heading img");
+        assert.equal(await thumbnail.getAttribute("src"),selected.normal);
+        assert.equal(await thumbnail.getAttribute("alt"),"");
+        assert(await thumbnail.evaluate(async img=>{await img.decode();return img.naturalWidth>0}));
+        assert.match(await sheet.locator(".ec-card-quick-identity small").innerText(),new RegExp("#"+selected.cn+" · Foil$"));
         assert.deepEqual(await actions.allTextContents(),["Change printing or finish","Protect card","Remove from deck"]);
         assert.equal(await sheet.getByText(/Test Next|TCGplayer|View card details|Favorite|Binder/).count(),0);
         const geom=await sheet.evaluate(el=>{
-          const box=x=>x.getBoundingClientRect().toJSON(),r=box(el),anchor=box(document.querySelector("#g-sol-ring > button.open"));
+          const box=x=>x.getBoundingClientRect().toJSON(),r=box(el),head=box(el.querySelector(".ec-pull-row")),btn=el.querySelector(".ec-sheet-close");
           const rows=Array.from(el.querySelectorAll(".ec-card-quick-action"),button=>{
             const range=document.createRange();range.selectNodeContents(button.lastElementChild);
             return {box:box(button),lines:range.getClientRects().length,color:getComputedStyle(button).color,bg:getComputedStyle(button).backgroundColor};
           });
-          return {r,anchor,rows,radius:getComputedStyle(el).borderTopLeftRadius,tint:getComputedStyle(el,"::before").backgroundColor,
-            scrim:getComputedStyle(el.previousElementSibling).backgroundColor,
-            footerRule:getComputedStyle(el.querySelector(".ec-card-quick-danger-zone")).borderTopWidth};
+          return {r,rows,head,close:box(btn),closeBg:getComputedStyle(btn).backgroundColor,closeBorder:getComputedStyle(btn).borderTopWidth,
+            radius:getComputedStyle(el).borderTopLeftRadius,tint:getComputedStyle(el,"::before").backgroundColor,
+            safe:parseFloat(getComputedStyle(el).paddingBottom),footerRule:getComputedStyle(el.querySelector(".ec-card-quick-danger-zone")).borderTopWidth};
         });
-        assert(geom.r.height<200&&geom.r.width<width*0.8,JSON.stringify(geom));
-        assert(geom.r.left>=0&&geom.r.right<=width&&geom.r.top>=0&&geom.r.bottom<=height,JSON.stringify(geom));
-        assert(geom.r.top>=geom.anchor.bottom-1||geom.r.bottom<=geom.anchor.top+1,"menu sits beside its card, not as a bottom sheet");
-        assert(/^rgba\(.*0\.[0-4]\d*\)$/.test(geom.scrim),"Decklist stays visible behind a slight dim: "+geom.scrim);
-        assert.equal(geom.radius,"16px");
+        assert(geom.r.height<275&&geom.r.bottom===height&&geom.r.left>=0&&geom.r.right<=width,JSON.stringify(geom));
         assert(geom.rows.every(row=>row.box.height>=44&&row.box.width>=44&&row.lines===1&&row.bg==="rgba(0, 0, 0, 0)"));
         assert(geom.rows[2].color!==geom.rows[0].color&&geom.footerRule==="1px");
-        assert.notEqual(geom.tint,"rgba(0, 0, 0, 0)");
+        assert.equal(geom.closeBg,"rgba(25, 28, 31, 0.82)");
+        // Transparent browser reset border is visually unboxed.
+        assert.equal(geom.closeBorder,"0px");
+        assert(geom.close.height>=44&&geom.close.width>=44&&Math.abs(geom.head.left+geom.head.width/2-width/2)<=2);
+        assert.equal(geom.radius,"22px");assert.notEqual(geom.tint,"rgba(0, 0, 0, 0)");
+        assert.equal(geom.safe,installed?30:8);
         if(process.env.EVERCRAFT_QUICK_SHOTS)await page.screenshot({path:path.join(process.env.EVERCRAFT_QUICK_SHOTS,(wk?"webkit":"chromium")+"-"+width+".png")});
-        assert.equal(await actions.first().evaluate(el=>el===document.activeElement),true,"the menu opens with its first option focused");
+        assert((await pull(actions.first(),82)).drag===false,"normal finger movement on an action must not pull the sheet");
+        const grip=sheet.locator(".ec-pull-row");
+        const cancelled=await pull(grip,28,true);
+        assert(cancelled.drag);
+        if(motion==="reduce")assert(!cancelled.transform&&!cancelled.opacity);
+        else assert(cancelled.transform.includes("28px")&&Number(cancelled.opacity)<1);
+        await sheet.waitFor();
+        if(motion!=="reduce"){
+          // Shared real snap-back after a cancelled drag.
+          await sheet.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
+        }
+        await close.focus();
+        assert.equal(await close.evaluate(el=>el===document.activeElement),true);
         await page.keyboard.press("Escape");
         await sheet.waitFor({state:"detached"});
         assert.equal(await sol.evaluate(el=>el===document.activeElement),true);
         assert(Math.abs(await list.evaluate(el=>el.scrollTop)-scroll)<=1);
         await open(sol);
-        await page.locator(".deck-card-menu-scrim").tap({position:{x:width-6,y:height/2}});
+        await pull(grip,84);
         await sheet.waitFor({state:"detached"});
         await open(commander);
         assert.deepEqual(await actions.allTextContents(),["Change commander","Change printing or finish"],"commander cannot be protected or removed");
-        await page.keyboard.press("Escape");await sheet.waitFor({state:"detached"});
+        await close.tap();await sheet.waitFor({state:"detached"});
         await open(sol);
         await sheet.getByRole("button",{name:"Change printing or finish"}).tap();
         const picker=page.getByRole("dialog",{name:"Choose a printing"});
@@ -118,11 +135,13 @@ const base=process.env.EVERCRAFT_TEST_URL;
         const use=picker.locator("#pkuse");
         await use.tap();await picker.waitFor({state:"detached"});
         await open(sol);
-        assert.equal(await page.locator("#g-sol-ring [data-card-grid-finish=foil]").count(),0,"working printing changed to non-foil");
+        assert.equal(await sheet.locator(".ec-card-quick-heading img").getAttribute("src"),selected.normal);
+        assert.match(await sheet.locator(".ec-card-quick-identity small").innerText(),new RegExp("#"+selected.cn+" · Non-foil$"));
         assert.deepEqual((await state()).pr["sol-ring"],selected,"changing the working printing must not save it");
         await page.keyboard.press("Escape");await sheet.waitFor({state:"detached"});
         await page.locator("#ubundo").tap();
         await open(sol);
+        assert.match(await sheet.locator(".ec-card-quick-identity small").innerText(),new RegExp("#"+selected.cn+" · Foil$"));
         await sheet.getByRole("button",{name:"Protect card",exact:true}).tap();
         await sheet.waitFor({state:"detached"});
         assert((await state()).protect.includes("sol-ring"));
