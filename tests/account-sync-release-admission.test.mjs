@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createAccountReleaseAdmission} from '../account-sync/release-admission.mjs';
+
+const A={subject:'a',generation:1},B={subject:'b',generation:2};
+const receipt=(scope,mode,isCurrent=()=>true)=>({data:{subject:scope.subject,data:{mode}},isCurrent});
+const fixture=({mode='legacy',start=A,readMode,activate}={})=>{
+  let scope=start,now=1,reads=0,mounts=0,writes=0,notifications=[];
+  const port=createAccountReleaseAdmission({currentScope:()=>scope,now:()=>now,
+    readMode:()=>{++reads;return readMode?readMode():receipt(scope,mode);},
+    activate:async (...args)=>{++mounts;return activate?activate(...args):{writeSocialProfile:async()=>{++writes;return true;}};},
+    notify:value=>notifications.push(value)});
+  return {port,setScope:value=>scope=value,advance:value=>now+=value,counts:()=>({reads,mounts,writes}),notifications};
+};
+test('guest remains local; signed-in device writes need exact renewable legacy receipt',async()=>{
+  const f=fixture({start:null}),p=f.port;
+  assert.equal(p.deviceWritable(),true);
+  assert.equal(p.profileWriter(),undefined);
+  assert.equal(await p.check(),false);assert.equal(f.counts().reads,0);
+  f.setScope(A);assert.equal(p.deviceWritable(),false);
+  assert.equal(await p.check(),false);assert.equal(p.deviceWritable(),true);
+  assert.equal(p.profileWriter(),undefined);assert.equal(f.counts().mounts,0);
+  f.advance(60001);assert.equal(p.deviceWritable(),false);
+  f.setScope(B);assert.equal(p.deviceWritable(),false);
+});
+for(const mode of ['canonical','paused'])test(mode+' mounts exactly once and never falls back',async()=>{
+  const f=fixture({mode}),p=f.port;
+  assert.equal(p.deviceWritable(),false);
+  const first=p.check(),second=p.check();assert.equal(first,second);
+  await first;assert.equal(f.counts().mounts,1);assert.equal(await p.profileWriter()({subject:'a'}),true);
+  f.setScope(B);assert.equal(p.deviceWritable(),false);
+  assert.equal(await p.profileWriter()({subject:'b'}),false);
+  f.setScope(null);assert.equal(p.deviceWritable(),false);
+  await p.check();assert.deepEqual(f.counts(),{reads:1,mounts:1,writes:1});
+});
+test('old account response cannot mount or authorize switched account',async()=>{
+  let resolve;const f=fixture({readMode:()=>new Promise(r=>resolve=r)}),p=f.port;
+  const waiting=p.check();await Promise.resolve();f.setScope(B);
+  resolve(receipt(A,'canonical'));assert.equal(await waiting,false);
+  assert.equal(f.counts().mounts,0);assert.equal(p.deviceWritable(),false);
+});
+test('bad or unavailable response never grants device writes',async()=>{
+  for(const readMode of [()=>receipt(B,'legacy'),()=>receipt(A,'legacy',()=>false),()=>receipt(A,'unknown'),
+    ()=>({data:{subject:'a',data:{mode:'legacy',extra:true}},isCurrent:()=>true}),()=>{throw Error('network');}]){
+    const f=fixture({readMode}),p=f.port;assert.equal(await p.check(),false);
+    assert.equal(p.deviceWritable(),false);assert.equal(f.counts().mounts,0);assert.equal(f.notifications.length,1);
+  }
+});
+test('failed initialization remains sealed even when account is signed out',async()=>{
+  const f=fixture({mode:'canonical',activate:()=>{throw Error('database');}}),p=f.port;
+  assert.equal(await p.check(),false);assert.equal(p.deviceWritable(),false);
+  f.setScope(null);assert.equal(p.deviceWritable(),false);
+  assert.equal(await p.check(),false);assert.equal(f.counts().mounts,1);
+});

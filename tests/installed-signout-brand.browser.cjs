@@ -154,4 +154,11 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
  });
  assert.equal(account.error,undefined,'account compatibility browser execution failed');
  assert.equal(account.status,0,'account compatibility browser regression failed');
+ // Verify the exact ordinary bootstrap with independent synthetic broker
+ // replies, not a manually imported mount or stale startup fixture.
+ const mode=spawnSync(process.execPath,[path.join(__dirname,'account-sync-mode.browser.cjs')],{
+   cwd:root,stdio:'inherit',timeout:90000,env:process.env
+ });
+ assert.equal(mode.error,undefined,'ordinary release-mode browser execution failed');
+ assert.equal(mode.status,0,'ordinary verified mode transition regression failed');
 })().catch(e=>{console.error(e);process.exitCode=1});

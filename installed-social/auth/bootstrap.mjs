@@ -1,6 +1,7 @@
 import {createInstalledSettings,addAccountSettingsUI} from './settings.mjs?v=account-settings-session1-profile-polish1-semantic-states1-success-notice1-syncsettings1';
 import {createAppAccount,routes} from './app-account.mjs?v=phone-signin1-profile-polish1';
-import {pagesClient} from '../pages-client.mjs?v=social-session-recovery1';
+import {pagesClient} from '../pages-client.mjs?v=social-session-recovery1-datamode1';
+import {createAccountReleaseAdmission} from '../../account-sync/release-admission.mjs';
 import {bindFeedbackPresentation,bindInstalledFeedback} from '../feedback-form.mjs?v=installed-feedback3-support-polish1-verified-success1';
 bindFeedbackPresentation(document);
 const appURL=location.origin==='https://joinevercraft.com'?'https://joinevercraft.com/':'https://evercrafting.github.io/evercraft-prototype/';
@@ -25,24 +26,33 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
     else if(/^#\/account-/.test(hash))window.dispatchEvent(new HashChangeEvent('hashchange'));
   }});
   window.EvercraftAccount=account;
-  // Protected account-library integration remains dark until the complete
-  // durable route and ordinary authenticated acceptance checks pass.
-  // No runtime query, local storage, or account-controlled activation flag.
-  const accountLibraryReleaseReady=false;
-  // Separate protected owner-inventory acceptance. Never infer from the
-  // deck sync flag or enable with a URL, storage or user-controlled setting.
+  // The ordinary verified account receipt is the only activation authority.
+  // Collections has separate protected acceptance, independent of deck mode.
   const collectionsReleaseReady=false;
-  if(accountLibraryReleaseReady){
-    const binding=import("../../account-sync/installed-shell-bootstrap.mjs").then(({connectInstalledAccountSync})=>
-      connectInstalledAccountSync({enabled:true,collectionsEnabled:collectionsReleaseReady,account,client,window}));
-    // Install the routing fence synchronously, even while IndexedDB opens.
-    // A failed initialization cannot fall back to the retired profile writer.
-    Object.defineProperty(window,'EvercraftAccountSyncProfileWrite',{value:async request=>{
-      const active=await binding;
-      return active.writeSocialProfile(request);
-    },writable:false,configurable:false});
-    void binding.catch(()=>status('Account synchronization is unavailable. Reopen EverCraft to try again.'));
+  async function awaitClassicPorts(){
+    if(window.EvercraftAccountSyncPorts)return;
+    await new Promise((resolve,reject)=>{
+      const ready=()=>{clearTimeout(timer);resolve();};
+      const timer=setTimeout(()=>{window.removeEventListener('evercraft:account-library-ports-ready',ready);reject(Error('Account shell unavailable'));},10000);
+      window.addEventListener('evercraft:account-library-ports-ready',ready,{once:true});
+    });
+    if(!window.EvercraftAccountSyncPorts)throw Error('Account shell unavailable');
   }
+  const admission=createAccountReleaseAdmission({currentScope:()=>account.syncScope(),
+    readMode:()=>client.verifiedAccountDataMode(),notify:status,
+    async activate(scope,isCurrent){
+      const {connectInstalledAccountSync}=await import('../../account-sync/installed-shell-bootstrap.mjs');
+      await awaitClassicPorts();
+      if(!isCurrent())throw Error('Account changed');
+      return connectInstalledAccountSync({enabled:true,collectionsEnabled:collectionsReleaseReady,account,client,window});
+    }
+  });
+  Object.defineProperty(window,'EvercraftAccountLibraryAdmission',{value:admission.deviceWritable,writable:false,configurable:false});
+  Object.defineProperty(window,'EvercraftAccountSyncProfileWrite',{get:admission.profileWriter,configurable:false});
+  window.addEventListener('evercraft:account-changed',()=>void admission.check());
+  // A foreground document already open when the protected cutover occurs
+  // joins the new mode without relying on a service-worker refresh.
+  setInterval(()=>{if(!document.hidden&&account.syncScope())void admission.check();},30000);
   addAccountSettingsUI({window,account,settings:createInstalledSettings(client)});
   function status(message){const box=document.querySelector('[data-auth-status]');if(box)box.textContent=message||'';}
   let discordEnabled=false;
@@ -70,6 +80,7 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
   }
   const refresh=async()=>{
     const current=await account.getStatus({force:true});
+    void admission.check();
     unveil();
     if(current.state==='signed-in'&&(!location.hash||/^#\/signin(?:\?|$)/.test(location.hash)))location.hash=signInReturn();
     if(current.issue)status(current.issue);

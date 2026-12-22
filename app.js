@@ -338,6 +338,7 @@ function readLibraryForSave(){
 }
 function writeLibrarySnapshot(snapshot, options={}){
   requireDeviceLibrary();
+  if(window.EvercraftAccountLibraryAdmission?.()===false)throw deckSaveError("LibraryReadError","Account storage is being verified. Saved decks are unchanged; retry when connected.");
   const expected=Object.hasOwn(options,"expected")?options.expected:lastSavedLibrary;
   if(lastSavedLibrary===undefined)throw deckSaveError("LibraryReadError","Couldn’t read saved decks.");
   if(readLibraryForSave()!==expected)throw deckSaveError("LibraryConflictError","Saved decks changed before this write.");
@@ -24176,6 +24177,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
   }
 });
 
+window.dispatchEvent(new Event("evercraft:account-library-ports-ready"));
 Gn(),markLocalShell(),refreshInboxBell();
 const reconcileCommanderPolicy=()=>refreshCommanderRuntime().then(()=>{
   refreshInboxBell();refreshOpenInbox();

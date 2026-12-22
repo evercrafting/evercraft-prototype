@@ -2,7 +2,7 @@ import {deviceRenewal,indexedDeviceKeys} from './device-renewal.mjs';
 import {createVerifiedDeckTransport} from '../account-sync/verified-transport.mjs';
 
 const renewals=new WeakMap();
-const recoverableReads=new Set(['profile.read','friends.read','messages.list','messages.thread','inbox.read','accountDecks.list','accountDecks.read','accountDecks.deleted','accountDecks.history','accountDecks.profile']);
+const recoverableReads=new Set(['profile.read','friends.read','messages.list','messages.thread','inbox.read','accountDecks.list','accountDecks.read','accountDecks.deleted','accountDecks.history','accountDecks.profile','accountDecks.mode']);
 const scopes=new Set(['home','profile','friends','messages','inbox']);
 const random=()=>b64(crypto.getRandomValues(new Uint8Array(32)));
 const b64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
@@ -152,6 +152,10 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
       const {data,active}=await actionRequest('profile.read');
       // Retain only an opaque, synchronous session fence. No token, device
       // grant, email or renewal key is returned to the application.
+      return {data,isCurrent:()=>token.test(active.device||'')&&!!sameSession(active)};
+    },
+    async verifiedAccountDataMode(){
+      const {data,active}=await actionRequest('accountDecks.mode');
       return {data,isCurrent:()=>token.test(active.device||'')&&!!sameSession(active)};
     },
     async verifiedAccountProfile(){
