@@ -7196,7 +7196,7 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
    the shared selection pill and centered labels; wrap only when narrow or
    enlarged text cannot fit, rather than shrink below the existing mobile floor. */
 :root :is(.magic-screen .cards-surface .cxbar .seg.magic-tabs,.directory-archive .seg.directory-tabs.directory-category-rail)>:is(a,button){
-  grid-template-columns:minmax(0,1fr);min-inline-size:0;white-space:normal;text-wrap:balance;overflow-wrap:anywhere
+  display:flex;align-items:center;justify-content:center;min-inline-size:0;white-space:normal;text-wrap:wrap;overflow-wrap:anywhere
 }
 @media(max-width:479px){
   :root :is(.magic-screen .cards-surface .cxbar .seg.magic-tabs,.directory-archive .seg.directory-tabs.directory-category-rail)>:is(a,button){

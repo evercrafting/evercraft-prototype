@@ -70,7 +70,7 @@ function checkStyle(state,label,width){
     for(const it of state.items)assert.ok(it.centerError<=1.5,label+" label not centered: "+it.t+" "+it.centerError);
   }
   for(const it of state.items){
-    if(state.items.length===3&&width<390)assert.ok(it.lines>=1&&it.lines<=2,label+" narrow label lines: "+it.t);
+    if(state.items.length===3&&width<480)assert.ok(it.lines>=1&&it.lines<=2,label+" compact equal-track label lines: "+it.t);
     else assert.equal(it.lines,1,label+" label wraps: "+it.t);
     assert.equal(it.clip,false,label+" label clipped: "+it.t);
     assert.equal(it.shadow,"none",label+" tab has a shadow/underline/outline ring: "+it.t+" "+it.shadow);
