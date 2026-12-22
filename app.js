@@ -2786,13 +2786,14 @@ function dismissSheet(sheet=document.querySelector(".sheet"),close=null){
   }
   const backdrop=sheet.previousElementSibling;
   const from=getComputedStyle(sheet).transform;
+  const menuOpacity=sheet.classList.contains("deck-card-menu")?getComputedStyle(sheet).opacity:null;
   sheet.dataset.dismissing="true";
   xn();
   sheet.inert=true;
   sheet.getAnimations().forEach(animation=>animation.cancel());
   if(sheet.classList.contains("deck-card-menu")){
     const timing={duration:150,easing:"cubic-bezier(.4,0,.7,.2)",fill:"both"};
-    const exit=sheet.animate([{opacity:1,transform:"scale(1)"},{opacity:0,transform:"scale(.55)"}],timing);
+    const exit=sheet.animate([{opacity:menuOpacity,transform:from},{opacity:0,transform:"scale(.55)"}],timing);
     if(backdrop?.classList.contains("sheet-bg"))backdrop.animate([{opacity:getComputedStyle(backdrop).opacity},{opacity:0}],timing);
     const finish=()=>{if(sheet.isConnected)close()};
     exit.finished.then(finish,finish);
@@ -8836,7 +8837,7 @@ function cardQuickActionSheet(context,actions,riskyAction,review=""){
     '<p class="ec-card-quick-message" role="status" hidden></p></div>',
     "deck-card-actions",{returnFocus:trigger,motion:"notifications",fromCardActions:!!review});
 }
-// Decklist card actions: a compact Apple-style context menu anchored beside the tapped
+// Decklist card actions: a compact context menu anchored to the tapped
 // three-dot button (or the card, for keyboard/hold openers). It keeps the sheet class so the
 // existing modal lock, Escape, outside-tap and action handlers apply unchanged.
 function cardQuickActionMenu(context,actions,riskyAction){
@@ -8857,7 +8858,7 @@ function cardQuickActionMenu(context,actions,riskyAction){
   activateCoreModal(menu,trigger,menu.querySelector(".ec-card-quick-action")||menu);
   if(menu.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
     backdrop.animate([{opacity:0},{opacity:1}],{duration:180,easing:"ease-out"});
-    menu.animate([{opacity:0,transform:"scale(.55)"},{opacity:1,transform:"scale(1.015)",offset:.72},{opacity:1,transform:"scale(1)"}],
+    menu.animate([{opacity:0,transform:"scale(.55)"},{opacity:1,transform:"scale(1)"}],
       {duration:240,easing:"cubic-bezier(.2,.9,.3,1)"});
   }
   syncFloatingNotice();
@@ -8870,19 +8871,36 @@ function placeDecklistCardMenu(menu,trigger){
   const root=getComputedStyle(document.documentElement);
   const safeTop=parseFloat(root.getPropertyValue("--sat"))||0,safeBottom=parseFloat(root.getPropertyValue("--sab"))||0;
   const dock=document.getElementById("dock"),dockBox=dock&&dock.getClientRects().length?dock.getBoundingClientRect():null;
-  const minX=vx+edge,maxX=vx+vw-edge,minY=vy+Math.max(edge,safeTop),maxY=Math.min(vy+vh-Math.max(edge,safeBottom),dockBox&&dockBox.top>vy?dockBox.top-edge:Infinity);
-  menu.style.maxBlockSize=Math.max(88,maxY-minY)+"px";
-  const a=trigger.getBoundingClientRect(),box=menu.getBoundingClientRect(),w=box.width,h=box.height;
-  let left=a.right-w;
+  const minX=vx+edge,maxX=vx+vw-edge,minY=vy+Math.max(edge,safeTop);
+  const maxY=Math.min(vy+vh-Math.max(edge,safeBottom),dockBox&&dockBox.height>0&&dockBox.top>minY?dockBox.top-edge:Infinity);
+  // All phone grid columns and option variants share one stable horizontal lane.
+  // Larger layouts retain the conventional trailing-edge anchor.
+  const compact=vw<=480;
+  const usableWidth=Math.max(0,maxX-minX);
+  menu.style.minInlineSize=Math.min(232,usableWidth)+"px";
+  menu.style.maxInlineSize=Math.min(300,usableWidth)+"px";
+  if(compact)menu.style.inlineSize=Math.min(248,usableWidth)+"px";
+  menu.style.maxBlockSize=Math.max(0,maxY-minY)+"px";
+  const a=trigger.getBoundingClientRect(),w=menu.offsetWidth;
+  let h=menu.offsetHeight;
+  let left=compact?(minX+maxX-w)/2:a.right-w;
   left=Math.max(minX,Math.min(left,maxX-w));
-  let top,below=true;
-  if(a.bottom+gap+h<=maxY)top=a.bottom+gap;
-  else if(a.top-gap-h>=minY){top=a.top-gap-h;below=false}
-  else top=Math.max(minY,Math.min(a.bottom+gap,maxY-h));
-  menu.style.left=Math.round(left)+"px";
-  menu.style.top=Math.round(top)+"px";
+  const roomBelow=Math.max(0,maxY-Math.max(minY,a.bottom+gap));
+  const roomAbove=Math.max(0,Math.min(maxY,a.top-gap)-minY);
+  let below=roomBelow>=h||roomAbove<h&&roomBelow>=roomAbove;
+  const room=below?roomBelow:roomAbove;
+  // If neither side fits, prefer the larger side and scroll the menu itself,
+  // not the deck. On very short viewports use the available safe rectangle.
+  if(h>room&&room>=44){
+    menu.style.maxBlockSize=room+"px";
+    h=menu.offsetHeight;
+  }
+  const desired=below?a.bottom+gap:a.top-gap-h;
+  const top=Math.max(minY,Math.min(desired,maxY-h));
+  menu.style.left=left+"px";
+  menu.style.top=top+"px";
   const ox=Math.max(0,Math.min(w,(a.left+a.right)/2-left));
-  menu.style.transformOrigin=Math.round(ox)+"px "+(below?"0px":"100%");
+  menu.style.transformOrigin=ox+"px "+(below?"0px":"100%");
   menu.dataset.menuPlacement=below?"below":"above";
 }
 function contextForCardActions(trigger,surface,slug){
