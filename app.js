@@ -17475,7 +17475,7 @@ function releaseArt(item,index,featured=false,officialDrop=""){
 }
 Bt.addEventListener("error",event=>{
   const image=event.target;
-  if(!image.matches?.(".magic-screen .release-art img,.magic-screen .magic-expansion-hero img"))return;
+  if(!image.matches?.(".magic-screen .release-art img,.magic-screen .magic-expansion-hero img,.magic-screen .magic-expansion-card img"))return;
   const fallback=image.dataset.releaseArtFallback;
   if(fallback){
     delete image.dataset.releaseArtFallback;
@@ -17489,6 +17489,12 @@ Bt.addEventListener("error",event=>{
     return;
   }
   const feature=image.closest(".magic-feature");
+  if(image.closest(".magic-expansion-card")){
+    const card=image.closest(".magic-expansion-card");
+    image.remove();
+    card?.classList.add("magic-expansion-card-fallback");
+    return;
+  }
   if(image.closest(".magic-expansion-hero")){
     image.remove();
     if(feature?.classList.contains("magic-expansion-cinematic"))feature.classList.add("magic-expansion-fallback");
@@ -17730,11 +17736,22 @@ function magicNextFeaturedRelease(allowText=false){
   return magicUpcomingExpansions()[0]||visiblePrecons().find(item=>releaseDay(item.released)>todayReleaseDay()&&(allowText||productArtworkRecord(item)||expansionArtworkFor(item)));
 }
 function magicExpansionSchedule(selected){
-  const rows=magicUpcomingExpansions().filter(item=>item.id!==(selected||magicUpcomingExpansions()[0])?.id);
+  const upcoming=magicUpcomingExpansions();
+  const rows=upcoming.filter(item=>item.id!==(selected||upcoming[0])?.id);
   if(!rows.length)return "";
-  return '<details class="magic-expansion-schedule"><summary>More upcoming expansions</summary>'+rows.map(item=>
-    '<a href="'+o(magicReminderHref("expansion",item))+'"><span>'+o(item.title)+'</span><span>'+
-    o(item.released?Ot(item.released):"Date pending")+' '+m.next+'</span></a>').join("")+'</details>';
+  return '<section class="magic-expansion-schedule" aria-labelledby="magic-more-upcoming">'+
+    '<h2 class="magic-section-title" id="magic-more-upcoming">More upcoming expansions</h2>'+
+    '<div class="magic-expansion-row">'+rows.map(item=>{
+      const art=expansionArtworkFor(item);
+      const date=item.released?Ot(item.released):"Date pending";
+      const image=art?'<img src="'+o(art.path)+'" alt="" loading="lazy" decoding="async"'+
+        (art.width?' width="'+art.width+'" height="'+art.height+'"':"")+'>':"";
+      return '<a class="magic-expansion-card'+(art?"":" magic-expansion-card-fallback")+'" href="'+
+        o(magicReminderHref("expansion",item))+'">'+image+
+        '<span class="magic-expansion-card-copy"><b>'+o(item.title)+'</b>'+
+        (item.released?'<time datetime="'+o(item.released)+'">'+o(date)+'</time>':'<span>'+o(date)+'</span>')+
+        '</span></a>';
+    }).join("")+'</div></section>';
 }
 function magicFeaturedRelease(next,options={}){
   if(!next)next=options.setLevel?magicUpcomingExpansions()[0]:magicNextFeaturedRelease();
