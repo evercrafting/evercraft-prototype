@@ -21,14 +21,15 @@ const variant=(suffix,bad)=>{
  return {version,index,worker,bad};
 };
 let served={version:stable,index:html,worker:original,bad:false};
+let requests=0;const missing=new Set();
 const server=http.createServer((req,res)=>{
- const p=new URL(req.url,'http://127.0.0.1').pathname;
+ requests++;const p=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);
  const file=path.resolve(root,'.'+p),headers={'Cache-Control':'no-cache','Content-Type':mime[path.extname(p)]||'application/octet-stream'};
  if(req.method!=='GET')return res.writeHead(405).end();
  if(p==='/'||p==='/index.html')return res.writeHead(200,{...headers,'Content-Type':'text/html'}).end(served.index);
  if(p==='/sw.js')return res.writeHead(200,headers).end(served.worker);
  if(p==='/app.js'&&served.bad)return res.writeHead(200,headers).end('/* intentionally corrupt app bytes; must fail SRI */');
- if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return res.writeHead(404).end();
+ if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){missing.add(p);return res.writeHead(404).end();}
  res.writeHead(200,headers);fs.createReadStream(file).pipe(res);
 });
 const listen=s=>new Promise(resolve=>s.listen(0,'127.0.0.1',resolve));
@@ -38,7 +39,8 @@ const close=s=>new Promise(resolve=>s.close(resolve));
   const url='http://127.0.0.1:'+server.address().port;
   browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox','--disable-background-networking','--no-proxy-server']});
   const context=await browser.newContext({...devices['Pixel 7'],serviceWorkers:'allow',reducedMotion:'reduce'});
-  await context.route('**/*',route=>new URL(route.request().url()).origin===url?route.continue():route.abort());
+  // Kernel isolation is the network fence. Do not intercept browser requests:
+  // service-worker installation must use native HTTP and native SRI checks.
   await context.addInitScript(({url})=>{if(location.origin!==url||window.top!==window)return;/* The production bootstrap is intentionally origin-bound; exercise only the local renderer on loopback. */window.__EC5_LOCAL_DECK_MODE=true;if(!localStorage.getItem('recovery-fixture')){localStorage.setItem('recovery-fixture','1');localStorage.ec5=JSON.stringify({decks:{gandalf:{id:'gandalf',name:'Recovery drill Gandalf',kind:'import',cmd:['gandalf-the-white'],cards:{'gandalf-the-white':1,plains:99},pr:{},cover:null,runs:[],plan:null,status:'complete',newAt:{},opened:1797897600000,created:1797897600000,edited:1797897600000,notes:[],tests:[],target:4}}});}},{url});
   let page=await context.newPage();page.setDefaultTimeout(90000);
   // Only synthetic fixture diagnostics; no external requests can leave this namespace.
@@ -47,7 +49,12 @@ const close=s=>new Promise(resolve=>s.close(resolve));
   await page.goto(url+'/#/decks');
   try{await page.getByRole('heading',{name:'Recovery drill Gandalf',exact:true}).waitFor()}catch(e){console.log('loopback state',await page.evaluate(()=>({route:location.hash,main:document.querySelector('main')?.className,hasDeck:localStorage.ec5?.includes('Recovery drill Gandalf'),headings:[...document.querySelectorAll('h1,h2,h3')].slice(0,8).map(x=>x.textContent)})));throw e}
   const version=()=>page.evaluate(()=>new Promise(resolve=>{const controller=navigator.serviceWorker.controller;if(!controller)return resolve(null);const c=new MessageChannel(),timer=setTimeout(()=>resolve(null),3000);c.port1.onmessage=e=>{clearTimeout(timer);resolve(e.data)};controller.postMessage({type:'shell-version'},[c.port2]);}));
-  await page.waitForFunction(()=>navigator.serviceWorker.controller!==null,null,{timeout:90000});assert.equal(await version(),stable);
+  // Check the actual registration and worker state; no synthetic worker.
+  const registered=await page.evaluate(async()=>{try{const r=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});return {scope:r.scope,state:r.installing?.state||r.active?.state||r.waiting?.state||'none'}}catch(e){return {error:e.message}}});
+  assert.equal(registered.scope,url+'/',JSON.stringify(registered));
+  try{await page.waitForFunction(()=>navigator.serviceWorker.controller!==null,null,{timeout:90000})}catch(e){
+   console.log('loopback SW diagnostic',JSON.stringify({requests,missing:[...missing],registration:await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();return {installing:r?.installing?.state,waiting:r?.waiting?.state,active:r?.active?.state,caches:await caches.keys()}})}));throw e
+  }assert.equal(await version(),stable);
   const data=await page.evaluate(()=>localStorage.ec5);assert(data.includes('Recovery drill Gandalf'));
   const broken=variant('qa-broken',true);served=broken;
   // Wait for the actual browser worker to reject installation, not a timer.
