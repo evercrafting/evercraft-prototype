@@ -6,6 +6,7 @@
 // 6. Release, serialized (concurrency group release-merge): worker-App PRs and rollback PRs are merged here;
 //    other authors' PRs merge through their auto-merge. Then Pages build, production verification and the
 //    sweep (next queued PR) are triggered, because merges by GITHUB_TOKEN start no push workflows.
+import {changedPaths,sensitivePaths,ownerApproved,SENSITIVE_ENV} from './sensitive-review.mjs';
 const repo=process.env.GITHUB_REPOSITORY,token=process.env.GH_TOKEN,pr=Number(process.env.PR);
 const WORKER_BOT=368116457,CONTEXT='evercraft/release-gate';
 // Worker-App PRs that are not release work are never readied, approved or merged:
@@ -17,7 +18,6 @@ const DRAFT_HOLD=/review[ -]only|no[ -]deploy|no deployment|rehears|\bdrill\b|di
 const ALWAYS_HOLD=/rehears|\bdrill\b|disposable|do not (merge|publish|deploy|release)|never merge|qa[ -]only|not for (merge|release|deploy)/i;
 const MARKER_FILE=/(^|\/)[^\/]*(rehears|drill|marker|placeholder|dummy)[^\/]*$|(^|\/)release-info\.json$/i;
 const STD_REQUIRED=['std-rules','std-calibration','std-contributions','std-role','std-mobile'];
-const SENSITIVE=[/^\.github\//,/^CNAME$/,/^\.nojekyll$/,/^\.well-known\//];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const DRY=process.env.DRY_RUN==='1';
 const api=async(path,opt={})=>{
@@ -47,10 +47,8 @@ async function main(){
   if(p.draft&&!worker)return hold('draft: mark ready for review to release','pending');
   if(process.env.TESTED_HEAD!==head)return hold('head moved after tests; re-run on the new head','pending');
   await status('pending','checking policy, tests and other checks');
-  const files=[];
-  for(let page=1;page<=30;page++){const f=await api('repos/'+repo+'/pulls/'+pr+'/files?per_page=100&page='+page);files.push(...f);if(f.length<100)break;}
-  const sens=files.flatMap(f=>[f.filename,f.previous_filename]).filter(n=>n&&SENSITIVE.some(r=>r.test(n)));
-  if(sens.length)return hold('owner approval required: sensitive path '+sens[0]);
+  const files=await changedPaths(api,repo,pr,p.changed_files);
+  const sens=sensitivePaths(files);
   if(worker){
     const text=[p.title,p.body||'',...(p.labels||[]).map(l=>l.name)].join('\n');
     const m=text.match(p.draft?DRAFT_HOLD:ALWAYS_HOLD);
@@ -88,8 +86,22 @@ async function main(){
   const stdBad=STD_REQUIRED.filter(k=>std[k]!=='success');
   if(stdBad.length)return hold('standard checks did not pass on this exact head: '+stdBad.map(k=>k+'='+(std[k]||'missing')).join(', '),stdBad.every(k=>std[k]==='skipped'||!std[k])?'pending':'failure');
   console.log('standard checks passed on '+head+': '+STD_REQUIRED.join(', '));
+  // The owner decision is evaluated only after the actual checks and exact
+  // main alignment. A failed or skipped protected job cannot authorize it.
+  // Re-runs are intentionally refused: dispatch a fresh run for a fresh decision.
+  if(sens.length){
+    if(process.env.SENSITIVE_REVIEW_RESULT!=='success'||process.env.RUN_ATTEMPT!=='1')return hold('native owner review required: '+sens[0]);
+    const [repository,environment,reviews]=await Promise.all([
+      api('repos/'+repo),
+      api('repos/'+repo+'/environments/'+SENSITIVE_ENV),
+      api('repos/'+repo+'/actions/runs/'+process.env.RUN_ID+'/approvals')
+    ]);
+    if(!ownerApproved({owner:repository.owner,environment,reviews,attempt:process.env.RUN_ATTEMPT,jobResult:process.env.SENSITIVE_REVIEW_RESULT}))return hold('native owner review unverified: '+sens[0]);
+    console.log('Native exact-run owner approval verified for '+sens.length+' sensitive paths');
+  }
   p=await api('repos/'+repo+'/pulls/'+pr);
-  if(p.head.sha!==head||p.state!=='open')return hold('PR changed during evaluation','pending');
+  if(p.head.sha!==head||p.state!=='open'||p.base.ref!=='main'||p.draft&&!worker)return hold('PR changed during evaluation','pending');
+  if(sens.length&&(await api('repos/'+repo+'/git/ref/heads/main')).object.sha!==mainNow){await status('pending','main changed after owner review; fresh evaluation required');await redispatch();return;}
   if(worker&&p.draft){
     await api('graphql',{method:'POST',body:JSON.stringify({query:'mutation($id:ID!){markPullRequestReadyForReview(input:{pullRequestId:$id}){pullRequest{isDraft}}}',variables:{id:p.node_id}})});
     console.log('marked the worker draft ready for review');
@@ -98,7 +110,7 @@ async function main(){
   const reviews=await api('repos/'+repo+'/pulls/'+pr+'/reviews?per_page=100');
   if(!reviews.some(r=>r.user?.login==='github-actions[bot]'&&r.state==='APPROVED'&&r.commit_id===head)){
     await api('repos/'+repo+'/pulls/'+pr+'/reviews',{method:'POST',body:JSON.stringify({commit_id:head,event:'APPROVE',
-      body:'Automated release gate passed on '+head+' merged with main '+mainNow+': same-repository head, no sensitive paths, no conflicts, no unit-suite regressions, standard checks (rules, calibration, contributions, role evidence, mobile iPhone 13 and Pixel 7) passed on this head, no other check failed. Run: '+process.env.RUN_URL})});
+      body:'Automated release gate passed on '+head+' merged with main '+mainNow+': same-repository head, '+(sens.length?'native owner-reviewed sensitive paths':'no sensitive paths')+', no conflicts, no unit-suite regressions, standard checks (rules, calibration, contributions, role evidence, mobile iPhone 13 and Pixel 7) passed on this head, no other check failed. Run: '+process.env.RUN_URL})});
     console.log('APPROVED '+head);
   }
   if(!worker&&!rollback){console.log('released by the author through auto-merge');return;}
