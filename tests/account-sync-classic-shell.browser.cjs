@@ -519,7 +519,19 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     await page.waitForFunction(D=>location.hash==='#/upgrades/'+D,D);
     await page.locator('#capin').getByRole('link',{name:'Overview',exact:true}).click();
     await page.locator('main.deck-overview').waitFor();
-    await page.locator('#capin').getByRole('link',{name:'Decklist',exact:true}).click();
+    // Playtest keeps the original goldfish controls and writes notes through
+    // the account's durable transaction, not the guest document.
+    await page.getByRole('link',{name:'Playtest',exact:true}).first().click();
+    await page.locator('main.pt-workspace').waitFor();
+    await page.locator('[data-a="ptdraw7"]').click();
+    await page.locator('[data-a="ptkeep"]').waitFor();
+    await page.locator('[data-playtest-detail="lab"] summary').click();
+    await page.locator('#ptnote').fill('Account playtest fixture note');
+    await page.locator('[data-a="ptsave"]').click();
+    await page.waitForFunction(async id=>(await fixture.lifecycle.getCached(id))?.content?.details?.native?.ptnotes?.some(note=>note.text==='Account playtest fixture note'),D);
+    await page.getByText('Account playtest fixture note',{exact:true}).waitFor();
+    assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
+    await page.getByRole('link',{name:'Decklist',exact:true}).first().click();
     await page.locator('#listmain').waitFor({timeout:30000});
     await page.locator('#listmain .decklist-title-text').waitFor();
     assert.equal(await page.locator('#listmain .decklist-title-text').textContent(),'Private account cloud fixture');

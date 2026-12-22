@@ -32,13 +32,13 @@ test("deck route parsing never substitutes another account deck or permits legac
  const code=app.slice(app.indexOf("function mountedAccountDeckRoute("),app.indexOf("function mountedAccountPath("));
  const id="00000000-0000-4000-8000-000000000001";
  const ctx=vm.createContext({location:{hash:"#/decks"}});vm.runInContext(code,ctx);
- for(const base of ["deck","list","analysis","upgrades"]){
+ for(const base of ["deck","list","analysis","upgrades","play"]){
   assert.equal(ctx.mountedAccountDeckRoute("#/"+base+"/"+id).base,base);
   assert.equal(ctx.mountedAccountDeckRoute("#/"+base+"/"+id).id,id);
  }
  for(const [hash,base] of [["#/home","home"],["#/decks","decks"],["#/tools","tools"],["#/cards","cards"],["#/cards/commanders","cards"],["#/new","new"]])assert.equal(ctx.mountedAccountPrimaryRoute(hash).base,base);
  for(const hash of ["#/decks/commanders","#/profile","#/cards?write=1"])assert.equal(ctx.mountedAccountPrimaryRoute(hash),null);
- for(const hash of ["#/deck/foreign","nope","#/play/"+id,"#/analysis/"+id+"/foreign","#/list/"+id+"?write=1"])assert.equal(ctx.mountedAccountDeckRoute(hash),null);
+ for(const hash of ["#/deck/foreign","nope","#/play/foreign","#/analysis/"+id+"/foreign","#/list/"+id+"?write=1"])assert.equal(ctx.mountedAccountDeckRoute(hash),null);
 });
 test("clean account metadata writes share the canonical CAS and never persist guest state",async()=>{
  const code=app.slice(app.indexOf("async function saveMountedAccountMetadata("),app.indexOf("async function saveMountedAccountDeck("));
@@ -75,4 +75,20 @@ test("only complete matching analysis can become active in the scoped editor",as
  assert.equal((await ctx.saveMountedAccountAnalysis(deck,run)).score,70);
  assert.equal(calls.length,1);assert.equal(calls[0][1].notes[0],1);assert.equal(calls[0][1].runs[0].score,70);
  dirty=true;await assert.rejects(ctx.saveMountedAccountAnalysis(deck,run),/changed/);assert.equal(calls.length,1);
+});
+
+test("account playtest note uses canonical writer, retains failures, and cannot cross subjects",async()=>{
+ const code=app.slice(app.indexOf("I.ptsave=function()"),app.indexOf("function Bu()"));
+ const editor={route:"play",id:"deck"},mounted={editor,guard:()=>true};let writes=[],guest=0,ok=true,notice="",render=0;
+ const input={value:"Test note"},deck={id:"deck",ptnotes:[{text:"existing"}]},state={id:"deck",draft:"Test note",turn:2,mull:1};
+ let resolveWrite;
+ const ctx=vm.createContext({I:{},E:deck,S:state,accountShellDocument:mounted,document:{getElementById:()=>input},
+ X:()=>1,P:()=>{guest++;return true;},A:()=>{},accountEditorActive:(m,e)=>m===ctx.accountShellDocument&&m.editor===e&&m.guard(),
+ saveMountedAccountMetadata:(id,update)=>{writes.push(update({id,ptnotes:[{text:"canonical"}]}));return new Promise(r=>resolveWrite=r);},
+ mountedAccountMessage:m=>notice=m,resolveFloatingNotice:()=>{},confirmSuccess:()=>{},me:()=>render++});
+ vm.runInContext(code,ctx);
+ ctx.I.ptsave();assert.equal(guest,0);assert.equal(writes.length,1);assert.equal(writes[0].ptnotes[0].text,"canonical");assert.equal(writes[0].ptnotes[1].text,"Test note");assert.equal(deck.ptnotes.length,1);
+ resolveWrite(false);await Promise.resolve();assert.equal(state.draft,"Test note");assert.match(notice,/text is kept/);assert.equal(render,1);
+ ctx.I.ptsave();ctx.accountShellDocument={editor,guard:()=>true};ctx.S={id:"deck",draft:"other subject"};
+ resolveWrite(false);await Promise.resolve();assert.equal(ctx.S.draft,"other subject");assert.equal(render,1);assert.equal(guest,0);
 });
