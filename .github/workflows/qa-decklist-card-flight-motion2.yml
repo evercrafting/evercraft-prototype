@@ -1,4 +1,4 @@
-name: Decklist card flight targeted browser proof
+name: Shared popup identity mobile browser proof
 on:
   push:
     branches: [qa/decklist-card-flight-motion2]
@@ -15,19 +15,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 4f360e796eedf087836f8bc0ff5f646a752eaa43
+          ref: d42e098c7e20e984717b0b1951c02fcc7f7a96da
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Exact candidate card viewer geometry, gesture, reversal and scroll
+      - name: Exact candidate popup material, motion, native dialog and regression proof
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "4f360e796eedf087836f8bc0ff5f646a752eaa43"
+          test "$(git rev-parse HEAD)" = "d42e098c7e20e984717b0b1951c02fcc7f7a96da"
           node scripts/update-shell-integrity.cjs --check
-          node --test tests/decklist-shared-transition.test.cjs
+          node --test tests/decklist-card-menu.test.cjs tests/decklist-shared-transition.test.cjs
           npm install --prefix "$RUNNER_TEMP/mobile" --no-audit --no-fund playwright@1.65.1 pngjs@7.0.0
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/mobile/node_modules/playwright"
           export EVERCRAFT_PNGJS="$RUNNER_TEMP/mobile/node_modules/pngjs"
@@ -36,6 +36,10 @@ jobs:
           else
             "$RUNNER_TEMP/mobile/node_modules/.bin/playwright" install --with-deps webkit
           fi
-          node tests/card-viewer-dismissal.browser.cjs
-          node tests/deck-edit-swipe-scroll.browser.cjs
+          node tests/popup-identity.browser.cjs
           node tests/decklist-card-menu.browser.cjs
+          node tests/card-quick-sheet.browser.cjs
+          node tests/decklist-quick-add.browser.cjs
+          node tests/upper-navigation-crystal.browser.cjs
+          node tests/settings-short-viewport.browser.cjs
+          node tests/card-viewer-dismissal.browser.cjs
