@@ -24659,7 +24659,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
 /* Bottom dock: share the selected-highlight motion across primary and deck workspace navigation. */
 (function(){
   const RAIL="#dock .cap:not([hidden]) > .cap-in";
-  let context=null,memory=null,current=null,frame=0,deadline=0,epoch=0;
+  let context=null,memory=null,current=null,frame=0,assist=0,deadline=0,epoch=0;
   const railNow=()=>document.querySelector(RAIL);
   const items=rail=>[...rail.children].filter(n=>n.matches("a:not(.home),button"));
   const activeOf=rail=>items(rail).find(n=>n.classList.contains("on")||n.getAttribute("aria-current")==="page")||null;
@@ -24681,7 +24681,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     for(let n=0;n<16;n++){const t=(lo+hi)/2;if(cubic(t,.25,.25)<progress)lo=t;else hi=t;}
     return cubic((lo+hi)/2,.1,1);
   }
-  function cancelMotion(){if(frame)cancelAnimationFrame(frame);if(deadline)clearTimeout(deadline);frame=deadline=0;epoch++;}
+  function cancelMotion(){if(frame)cancelAnimationFrame(frame);if(assist)clearInterval(assist);if(deadline)clearTimeout(deadline);frame=assist=deadline=0;epoch++;}
   function settle(pill,g){
     cancelMotion();pill.dataset.still="1";apply(pill,g);current=g;
     pill.dataset.ready="1";void pill.offsetWidth;pill.removeAttribute("data-still");
@@ -24691,17 +24691,23 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     if(!current||reduce()){settle(pill,g);return;}
     const from=current,start=performance.now(),generation=epoch;
     pill.dataset.still="1";
-    const tick=()=>{
-      if(generation!==epoch)return;
-      frame=0;
-      if(!pill.isConnected){cancelMotion();return;}
-      const progress=Math.min(1,Math.max(0,(performance.now()-start)/250));
-      if(progress>=1||reduce()){settle(pill,g);return;}
+    let lastPaint=start;
+    const paint=()=>{
+      if(generation!==epoch)return false;
+      if(!pill.isConnected){cancelMotion();return false;}
+      const now=performance.now(),progress=Math.min(1,Math.max(0,(now-start)/250));
+      if(progress>=1||reduce()){settle(pill,g);return false;}
+      if(now-lastPaint<10)return true;
+      lastPaint=now;
       const t=ease(progress);
       current={...g,x:from.x+(g.x-from.x)*t,y:from.y+(g.y-from.y)*t,w:from.w+(g.w-from.w)*t,h:from.h+(g.h-from.h)*t};
-      apply(pill,current);frame=requestAnimationFrame(tick);
+      apply(pill,current);return true;
     };
+    const tick=()=>{if(generation!==epoch)return;frame=0;if(paint())frame=requestAnimationFrame(tick);};
     frame=requestAnimationFrame(tick);
+    // RAF can be severely throttled in WebKit. Keep the same wall-clock
+    // trajectory with a bounded assist, only when a frame hasn't painted.
+    assist=setInterval(()=>{if(generation===epoch&&performance.now()-lastPaint>=17)paint();},17);
     // Even when rendering is throttled, a stale highlight must not remain
     // behind the selected tab. Fence the deadline against later navigation.
     deadline=setTimeout(()=>{if(generation===epoch&&pill.isConnected)settle(pill,g);},250);

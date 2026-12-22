@@ -19,7 +19,7 @@ async function startSample(page,href){
    if(active?.getAttribute("href")===href&&state.selectedAt===null)state.selectedAt=now;
    if(p)state.out.push({x:new DOMMatrixReadOnly(getComputedStyle(p).transform).m41,t:now});
    if((state.selectedAt!==null&&now-state.selectedAt>=450)||now-begin>=10000){state.done=true;return;}
-   requestAnimationFrame(tick);
+   setTimeout(tick,16);
   };
   tick();
  },href);
@@ -55,7 +55,7 @@ async function finishSample(page){
    assert.equal(await page.evaluate(()=>window.__dockPill===document.querySelector("#dock .ec-dock-indicator")),true,"pill remains mounted");
    assert.ok(Math.abs(end.x-cards.x)<1&&Math.abs(end.w-cards.w)<1,"pill lands on Cards "+JSON.stringify({end,cards}));
    const lo=Math.min(start.x,end.x)+2,hi=Math.max(start.x,end.x)-2;
-   const between=samples.filter(x=>x>lo&&x<hi).length;
+   const between=new Set(samples.filter(x=>x>lo&&x<hi).map(x=>Math.round(x))).size;
    if(reduced){assert.ok(end.dur.split(", ").every(d=>d==="0s"),"Reduce Motion disables the transition");assert.ok(between<=1,"Reduce Motion switches instantly, intermediate frames="+between);}
    else{assert.ok(end.dur.split(", ").every(d=>d==="0.25s"),"slides in 250ms");assert.ok(/ease/.test(end.ease),"uses ease: "+end.ease);assert.ok(between>=2,"pill glides through intermediate positions, frames="+between);}
    // Back to Decks, then into a deck-context dock must not break.
@@ -85,7 +85,7 @@ async function finishSample(page){
     assert.equal(selection.bg,"rgba(0, 0, 0, 0)");
     assert.ok(Math.abs(to.x-selection.x)<1&&Math.abs(to.w-selection.w)<1,"highlight lands on "+label);
     const min=Math.min(from.x,to.x)+2,max=Math.max(from.x,to.x)-2;
-    const intermediate=moves.filter(x=>x>min&&x<max).length;
+    const intermediate=new Set(moves.filter(x=>x>min&&x<max).map(x=>Math.round(x))).size;
     if(reduced){assert.ok(to.dur.split(", ").every(d=>d==="0s"));assert.ok(intermediate<=1,"reduced motion "+label);}
     else{assert.ok(to.dur.split(", ").every(d=>d==="0.25s"));assert.ok(intermediate>=2,"continuous motion "+label);}
     assert.deepEqual(await thumbnail(),originalThumb,"thumbnail remains untouched on "+label);

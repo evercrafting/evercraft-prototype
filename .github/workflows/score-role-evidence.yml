@@ -24,7 +24,7 @@ jobs:
           node-version: '22'
       - name: Verify candidate runtime exact bytes
         run: |
-          git diff --exit-code 9065bc701684a57ecd6dd3e119af3486b55e3481 HEAD -- . ':!.github/workflows/score-role-evidence.yml'
+          git diff --exit-code f4ce774fc6bb0612390e7b4c87a6f68020084f09 HEAD -- . ':!.github/workflows/score-role-evidence.yml'
           node scripts/update-shell-integrity.cjs --check
       - name: Run primary and deck navigation regression
         env:
@@ -47,6 +47,7 @@ jobs:
           s=s.replace('const start=await pillX(page), home=await activeRect(page);','console.log("Home ready",reduced);const start=await pillX(page), home=await activeRect(page);')
           s=s.replace('const end=await pillX(page), cards=await activeRect(page);','console.log("Cards selected",reduced);const end=await pillX(page), cards=await activeRect(page);')
           s=s.replace('const from=await pillX(page);await startSample(page,"#/"+route+"/dockqa");','console.log("Deck route",route,reduced);const from=await pillX(page);await startSample(page,"#/"+route+"/dockqa");')
+          s=s.replace("return result.out.map(f=>f.x);", "console.log(\"Measured selectedAt and frame positions\", JSON.stringify(result));return result.out.map(f=>f.x);")
           p.write_text(s)
           PY
           timeout --kill-after=10s 100s node tests/dock-sliding-highlight.browser.cjs
