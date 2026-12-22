@@ -22048,6 +22048,21 @@ function resetMountedAccountEditor(){
   decklistQuickAddState=null;decklistSearchAnchor=null;
   M.base="decks";M.id=null;M.q={};hideMountedAccountDock();
 }
+// The existing authenticated Social hub owns its actual dialog and its own
+// generation fence. Do not treat arbitrary matching DOM or links as authority.
+function mountedSocialSurface(){
+  const surface=window.EvercraftInstalledSocialSurface,root=surface?.root;
+  return root instanceof HTMLDialogElement&&root.ownerDocument===document&&root.parentNode===document.body&&
+    root.id==="staging-friends"&&typeof surface.isCurrent==="function"&&typeof surface.withdraw==="function"?surface:null;
+}
+function mountedAccountSocialRoute(hash=location.hash){
+  return /^#\/account-(?:friends|messages)(?:\/sign-in-failed)?$/.test(hash);
+}
+function mountedSocialAllows(node){
+  const mounted=accountShellDocument,surface=mountedSocialSurface();
+  return !!(mounted&&mounted.state!=="retired"&&mounted.guard()&&mountedAccountSocialRoute()&&
+    surface?.root.open&&surface.isCurrent()&&node instanceof Node&&surface.root.contains(node));
+}
 function clearMountedAccountState(){
   cancelImportWork();resetImportReview("");
   S={id:null};pendingPlaytestTrial=null; // discard all previous subject game/draft state
@@ -22060,7 +22075,12 @@ function clearMountedAccountState(){
   wt.q="";wt.limit=deckLibraryBatchSize;
   // Clear old account or device data from all mounted chrome and overlays.
   floatingNotices.clear();closeFloatingNotice({restore:false});
+  const social=mountedSocialSurface();
+  if(social&&accountShellDocument?.state==="retired")social.withdraw();
   for(const node of document.querySelectorAll(".sheet,.sheet-bg,.viewer,.drawer,.dr-bg,dialog,.lb,#explore-layer")){
+    // Social is a separate account-scoped broker surface. A library refresh
+    // or mount cannot delete its permanent root or its authenticated controls.
+    if(social?.root.contains(node))continue;
     if(node.tagName==="DIALOG"&&node.open)node.close();
     releaseCoreModal(node,false);node.remove();
   }
@@ -22346,6 +22366,7 @@ function handleAccountOperation(mounted,button){
 }
 function accountEditorControls(node){
   const mounted=accountShellDocument,editor=mounted?.editor;
+  if(mountedSocialAllows(node))return true;
   if(!mounted||mounted.state!=="ready"||!mounted.guard())return false;
   if(mounted.operation){
     const op=mounted.operation;
@@ -22362,6 +22383,11 @@ function accountEditorControls(node){
   if(mounted.settings==="account")return !!node.closest?.("[data-account-deck-copy]")||!!node.closest?.("[data-account-profile-summary]")&&node.matches?.("[data-account-profile-input],[data-account-profile-action],label")===true||node.matches?.("a[href='#/decks'],a[href='#/settings/deck'],[data-a='signout']")===true;
   if(!editor){
     const href=node.getAttribute?.("href");
+    // Preserve the real menu entry to independently authenticated Social;
+    // all unrelated legacy mutations remain blocked.
+    if(node.matches?.("#app [data-a='drawer'],.drawer [data-a='closedrawer']")&&
+       (!node.matches?.("a")||mountedAccountPrimaryRoute(href)))return true;
+    if(node.matches?.(".drawer a[data-staging-social='friends'][href='#/account-friends']")&&mountedSocialSurface())return true;
     if(href&&mountedAccountPrimaryRoute(href)&&node.closest?.("#app,#dock,#explore-layer"))return true;
     if(mounted.primary&&node.matches?.("#dock [data-a='explore'],#explore-layer .explore-exit"))return true;
     if(mounted.primary==="decks"&&node.closest?.("main.decks-screen")&&
@@ -22660,6 +22686,16 @@ function renderMountedAccountLibrary(keep=false){
     restrictMountedAccountControls();return;
   }
   mounted.settings=false;
+  if(mounted.state==="ready"&&mountedAccountSocialRoute()&&mountedSocialSurface()){
+    // The actual hub consumes the hash and owns the dialog. Keep an existing
+    // private primary screen beneath it, or render private Home on deep link.
+    // Do not rewrite Social to Library before its hash listener sees it.
+    if(!mounted.primary||!Bt.querySelector("main")){
+      mounted.primary="home";M.base="home";M.id=null;M.q={};
+      renderClassicScreen(false);
+    }
+    restrictMountedAccountControls();return;
+  }
   if(mounted.state==="ready"&&id&&mounted.states.some(row=>row.deckId===id&&row.editable)&&Object.hasOwn(h.decks,id)){
     openMountedAccountEditor(mounted,id,requested.base);return;
   }
@@ -22745,6 +22781,9 @@ window.EvercraftAccountSyncPorts=Object.freeze({
       const mounted=accountShellDocument;
       if(!mounted)return;
       if(!guard()){event.preventDefault();event.stopImmediatePropagation();return;}
+      // The registered actual dialog uses its own verified broker/session
+      // lifecycle, including form submission. Never pass other DOM events.
+      if(mountedSocialAllows(event.target))return;
       const target=event.target?.closest?.("button,input,select,textarea,a,[role=button],[contenteditable][role=textbox]")||
         (mounted.editor||mounted.operation?.kind==="import"?event.target?.closest?.("summary,label"):null)||
         (mounted.settings==="deck"?event.target?.closest?.("[data-account-preference-panel] label"):mounted.settings==="account"?event.target?.closest?.("[data-account-profile-summary] label"):null);
