@@ -31,6 +31,7 @@ jobs:
       main: ${{ steps.pr.outputs.main }}
       conflict: ${{ steps.merge.outputs.conflict }}
       behind: ${{ steps.pr.outputs.behind }}
+      sensitive: ${{ steps.pr.outputs.sensitive }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -123,8 +124,19 @@ jobs:
     uses: ./.github/workflows/installed-username-onboarding.yml
     with:
       ref: ${{ needs.tests.outputs.head }}
-  release-gate:
+  sensitive-review:
+    name: Owner review PR ${{ needs.tests.outputs.pr }} head ${{ needs.tests.outputs.head }} base ${{ needs.tests.outputs.main }}
     needs: [tests, std-rules, std-calibration, std-contributions, std-role, std-mobile]
+    if: needs.tests.outputs.sensitive == 'yes' && needs.tests.outputs.behind == '0' && needs.tests.outputs.conflict == 'no' && needs.tests.result == 'success' && needs.std-rules.result == 'success' && needs.std-calibration.result == 'success' && needs.std-contributions.result == 'success' && needs.std-role.result == 'success' && needs.std-mobile.result == 'success' && github.run_attempt == 1
+    environment: sensitive-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    permissions: {}
+    steps:
+      - name: Owner review receipt (no credentials or PR code)
+        run: echo "Native environment approval step completed; final trusted gate verifies review history."
+  release-gate:
+    needs: [tests, std-rules, std-calibration, std-contributions, std-role, std-mobile, sensitive-review]
     if: always() && needs.tests.outputs.pr != ''
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -158,4 +170,6 @@ jobs:
           STD_RESULTS: std-rules=${{ needs.std-rules.result }} std-calibration=${{ needs.std-calibration.result }} std-contributions=${{ needs.std-contributions.result }} std-role=${{ needs.std-role.result }} std-mobile=${{ needs.std-mobile.result }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          SENSITIVE_REVIEW_RESULT: ${{ needs.sensitive-review.result }}
         run: node trusted/.github/release/gate.mjs
