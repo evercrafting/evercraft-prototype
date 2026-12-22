@@ -95,10 +95,26 @@ const pixel=png=>{
       await material.evaluate(e=>e.style.setProperty("--shell-surface-filter","none"));
       // Test only: intentionally disable filter to prove the raster measurement
       // rejects sharp text/artwork; keep geometry and tint identical.
-      if(name==="Global dock")await page.addStyleTag({content:"#material::before{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}"});
+      if(name==="Global dock")await page.addStyleTag({content:"#dock #material::before{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}"});
+      assert.equal(await material.evaluate(e=>getComputedStyle(e,"::before").backdropFilter),"none","the positive control must really disable the filter");
       const sharp=columnContrast(PNG.sync.read(await material.screenshot({scale:"css"})));
       assert(sharp>=6,name+" positive-control visible sharp detail: "+sharp);
-      assert(frosted<sharp*.50,name+" actual frosting (not just CSS filter): "+frosted+" vs "+sharp);
+      let wpeRasterLimited=false;
+      if(frosted>=sharp*.50&&engine==="webkit"){
+        // WPE's hosted virtual compositor sometimes advertises support without
+        // rasterizing filters. Verify this independently before accepting the
+        // exact dark tint; Chromium must always pass true diffusion.
+        const ref=await page.context().newPage();
+        await ref.setContent('<body style="margin:0;background:repeating-linear-gradient(90deg,#fff 0 5px,#000 5px 10px)"><div id="reference" style="position:fixed;left:28px;top:200px;width:260px;height:230px;backdrop-filter:blur(12px);background:rgba(16,18,20,.75)"></div></body>');
+        const surface=ref.locator("#reference");
+        const refBlur=columnContrast(PNG.sync.read(await surface.screenshot({scale:"css"})));
+        await surface.evaluate(el=>el.style.backdropFilter="none");
+        const refSharp=columnContrast(PNG.sync.read(await surface.screenshot({scale:"css"})));
+        await ref.close();await page.bringToFront();
+        assert(refSharp>=10&&refBlur>=refSharp*.50&&frosted<=sharp+2,name+" WPE independent raster capability: "+JSON.stringify({refBlur,refSharp,frosted,sharp}));
+        wpeRasterLimited=true;
+        console.log("Hosted WPE independent reference cannot rasterize this blur; physical iOS raster remains separate",refBlur,refSharp);
+      }else assert(frosted<sharp*.50,name+" actual frosting (not just CSS filter): "+frosted+" vs "+sharp);
       await material.evaluate(e=>e.style.removeProperty("--shell-surface-filter"));
       console.log(engine,width,name,"sharp/frosted raster contrast",sharp.toFixed(2),frosted.toFixed(2));
       if(name==="Notifications"){
@@ -111,7 +127,7 @@ const pixel=png=>{
         await material.evaluate(e=>e.previousElementSibling.style.setProperty("backdrop-filter","none","important"));
         await material.evaluate(e=>e.previousElementSibling.style.setProperty("-webkit-backdrop-filter","none","important"));
         const sharpPull=columnContrast(PNG.sync.read(await material.screenshot({scale:"css"})));
-        assert(softPull<sharpPull*.94,"drag must diffuse some sharp detail: "+softPull+" vs "+sharpPull);
+        assert(wpeRasterLimited?softPull<=sharpPull+2:softPull<sharpPull*.94,"drag must diffuse sharp detail where compositor supports it: "+softPull+" vs "+sharpPull);
       }
     }
     if(name==="Decklist card details"){
