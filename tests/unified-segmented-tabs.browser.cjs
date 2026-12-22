@@ -39,7 +39,7 @@ async function railState(page,sel){
       items:items.map(n=>{const s=getComputedStyle(n),rg=document.createRange();rg.selectNodeContents(n);
         const rects=[...rg.getClientRects()].filter(r=>r.width>0),tops=new Set(rects.map(r=>Math.round(r.top))),b=n.getBoundingClientRect();
         return {t:n.textContent.trim(),lines:tops.size,clip:n.scrollWidth>n.clientWidth+1||rects.some(r=>r.left<b.left-1||r.right>b.right+1),color:s.color,weight:s.fontWeight,
-          x:b.left,w:b.width,centerError:Math.max(0,...rects.map(r=>Math.abs((r.left+r.right-b.left-b.right)/2))),
+          x:b.left,w:b.width,centerError:Math.max(0,...rects.map(r=>Math.abs((r.left+r.right-b.left-b.right)/2))),font:s.fontSize,
           shadow:s.boxShadow,bg:s.backgroundColor,outline:s.outlineStyle==="none"?"none":s.outlineStyle+" "+s.outlineColor,
           border:s.borderTopWidth+" "+s.borderBottomWidth,active:n===active,h:n.getBoundingClientRect().height};}),
       docOverflow:document.documentElement.scrollWidth-innerWidth};
@@ -108,6 +108,7 @@ async function stopSlide(page){return page.evaluate(()=>{window.__slideOn=false;
         await page.locator(rail.sel).waitFor();
         await page.waitForTimeout(2500);
         let state=await railState(page,rail.sel);
+        console.log(engine+" "+width+" "+rail.name+" initial geometry "+JSON.stringify(state.items.map(it=>({t:it.t,w:it.w,lines:it.lines,font:it.font,center:it.centerError}))));
         checkStyle(state,rail.name+" initial",width);
         const signatures=[JSON.stringify([state.rail.bg,state.rail.borderColor,state.rail.radius,state.pill.bg,state.pill.shadow,state.pill.radius])];
         for(const tab of rail.tabs.slice(1).concat(rail.tabs[0])){

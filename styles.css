@@ -7198,9 +7198,9 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 :root :is(.magic-screen .cards-surface .cxbar .seg.magic-tabs,.directory-archive .seg.directory-tabs.directory-category-rail)>:is(a,button){
   grid-template-columns:minmax(0,1fr);min-inline-size:0;white-space:normal;text-wrap:balance;overflow-wrap:anywhere
 }
-@media(max-width:449px){
+@media(max-width:479px){
   :root :is(.magic-screen .cards-surface .cxbar .seg.magic-tabs,.directory-archive .seg.directory-tabs.directory-category-rail)>:is(a,button){
-    padding:0 1px;font-size:clamp(.71875rem,3vw,.84375rem);letter-spacing:-.025em
+    padding:0 1px;font-size:clamp(.71875rem,2.9vw,.84375rem);letter-spacing:-.03em
   }
 }
 @media(prefers-reduced-motion:reduce){
