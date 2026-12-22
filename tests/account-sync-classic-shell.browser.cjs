@@ -14,6 +14,8 @@ const printings=names.map((name,index)=>({id:printId(10+index),oracle_id:printId
   set:'tst',set_name:'Synthetic test printing',collector_number:String(index+1),lang:'en',layout:'normal',
   type_line:index===0?'Legendary Creature — Avatar Wizard':'Artifact',cmc:index===0?5:1,mana_cost:index===0?'{3}{W}{W}':'{1}',color_identity:index===0?['W']:[],
   oracle_text:'',keywords:[],finishes:['nonfoil','foil'],legalities:{commander:'legal'},prices:{},image_uris:{},artist:'Fixture',released_at:'2026-01-01'}));
+printings.push({id:printId(13),oracle_id:printId(23),name:'Plains',set:'tst',set_name:'Synthetic test printing',collector_number:'4',lang:'en',layout:'normal',
+  type_line:'Basic Land — Plains',cmc:0,mana_cost:'',color_identity:['W'],oracle_text:'({T}: Add {W}.)',keywords:[],finishes:['nonfoil','foil'],legalities:{commander:'legal'},prices:{},image_uris:{},artist:'Fixture',released_at:'2026-01-01'});
 const card=(name,index,board='main')=>({deck_id:D,board,name,qty:1,commander:index===0,printing_id:printId(10+index),
   finish:'foil',set_code:'tst',collector_number:String(index+1),tags:['keep'],role_add:['ramp'],role_remove:[],marks:[]});
 const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.jpg':'image/jpeg','.woff2':'font/woff2','.webmanifest':'application/manifest+json'};
@@ -451,6 +453,38 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.deepEqual(imported.content.cards.map(x=>[x.name,x.printing_id,x.finish,x.commander]).sort(),
       [['Gandalf the White',printId(10),'foil',true],['Sol Ring',printId(11),'foil',false]].sort());
     assert.equal(imported.content.details.native.commanderBracketTarget,null);
+    assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
+    await page.locator('#capin').getByRole('link',{name:'Back to Decks',exact:true}).click();
+    await page.locator('main.decks-screen').waitFor();
+    await page.getByRole('button',{name:'More for Gandalf the White (imported)',exact:true}).click();
+    await page.getByRole('button',{name:'Delete deck',exact:true}).click();
+    await page.getByRole('heading',{name:'Delete deck?'}).waitFor();
+    await page.getByRole('button',{name:'Delete deck',exact:true}).click();
+    await page.getByRole('heading',{name:'Gandalf the White (imported)',exact:true}).waitFor({state:'detached'});
+    // The real engine runs on a legal fixture deck; the account save must
+    // produce a durable current run even while the broker stays offline.
+    await page.getByRole('button',{name:'New Deck',exact:true}).click();
+    await page.getByRole('button',{name:'Import decklist',exact:true}).click();
+    await page.locator('#ptext').fill('1 Gandalf the White (TST) 1 [foil] (Commander)\n99 Plains (TST) 4 [foil]');
+    await page.getByRole('button',{name:'Check decklist',exact:true}).click();
+    await page.getByRole('button',{name:'Import deck',exact:true}).click();
+    await page.waitForFunction(()=>location.hash.startsWith('#/list/')&&document.querySelector('#listmain .decklist-title-text')?.textContent?.includes('(imported)'));
+    const analysisDeck=await page.evaluate(()=>fixture.lifecycle.getCached(location.hash.split('/').at(-1)));
+    assert.equal(analysisDeck.content.cards.reduce((n,c)=>n+c.qty,0),100);
+    await page.locator('#capin').getByRole('link',{name:'Analysis',exact:true}).click();
+    await page.getByRole('button',{name:'Analyze deck',exact:true}).click();
+    await page.waitForFunction(async id=>{
+      const row=await fixture.lifecycle.getCached(id);
+      return row?.content?.details?.native?.runs?.some(run=>run.manual===true&&run.engine?.scoreEvidence?.version==='plan-3.0.0')&&!!document.querySelector('#analysis-rerun');
+    },analysisDeck.deckId,{timeout:60000});
+    const credited=await page.evaluate(id=>fixture.lifecycle.getCached(id),analysisDeck.deckId);
+    assert(credited.content.details.native.runs.at(-1).score>=0);
+    assert.equal(credited.content.cards.find(c=>c.name==='Plains').qty,99);
+    await page.locator('#capin').getByRole('link',{name:'Back to Decks',exact:true}).click();
+    await page.locator('main.decks-screen').waitFor();
+    await page.evaluate(id=>location.hash='#/analysis/'+id,analysisDeck.deckId);
+    await page.locator('#analysis-rerun').waitFor();
+    assert.deepEqual((await page.evaluate(id=>fixture.lifecycle.getCached(id),analysisDeck.deckId)).content,credited.content);
     assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
     await page.locator('#capin').getByRole('link',{name:'Back to Decks',exact:true}).click();
     await page.locator('main.decks-screen').waitFor();

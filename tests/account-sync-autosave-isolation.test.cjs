@@ -60,3 +60,19 @@ test("clean account metadata writes share the canonical CAS and never persist gu
  assert.equal(editor.phase,"editing");assert.equal(completed,1);
  retire=true;assert.equal(await ctx.saveMountedAccountMetadata("deck",b=>b),false);
 });
+test("only complete matching analysis can become active in the scoped editor",async()=>{
+ const code=app.slice(app.indexOf("function selectMountedAccountAnalysis("),app.indexOf("// Ordinary metadata actions use the same"));
+ const deck={id:"deck",cards:{sol:1}},run={manual:true,from:"engine",incomplete:false,key:"deck-key",inputsKey:"input-key",at:5,score:70,engineCommit:"model-commit",list:{sol:1},evidence:{},recommendations:{},engine:{score:70,scoreEvidence:{version:"model"},upgrades:[],synergyCandidates:[],synergyFits:[]}};
+ const editor={id:deck.id,phase:"editing"},mounted={editor,guard:()=>true};let dirty=false,calls=[];
+ const ctx=vm.createContext({accountShellDocument:mounted,E:deck,ot:{running:true,deckId:deck.id},Dt:()=>dirty,
+  it:()=>"deck-key",analysisInputsKey:()=>"input-key",currentScoreModel:"model",zt:"model-commit",
+  deckSaveEqual:(a,b)=>JSON.stringify(a)===JSON.stringify(b),accountEditorActive:(m,e)=>m===mounted&&e===editor&&m.guard(),
+  saveMountedAccountMetadata:async(id,update)=>{calls.push([id,update({id,notes:[1]})]);return true;}});
+ vm.runInContext(code,ctx);
+ assert.equal(ctx.selectMountedAccountAnalysis(deck,[{score:99},run]),run);
+ for(const invalid of [{...run,key:"old"},{...run,inputsKey:"old"},{...run,incomplete:true},{...run,engineCommit:"old"},{...run,list:{sol:2}},{...run,engine:{score:70}}])
+  assert.equal(ctx.selectMountedAccountAnalysis(deck,[invalid]),null);
+ assert.equal((await ctx.saveMountedAccountAnalysis(deck,run)).score,70);
+ assert.equal(calls.length,1);assert.equal(calls[0][1].notes[0],1);assert.equal(calls[0][1].runs[0].score,70);
+ dirty=true;await assert.rejects(ctx.saveMountedAccountAnalysis(deck,run),/changed/);assert.equal(calls.length,1);
+});

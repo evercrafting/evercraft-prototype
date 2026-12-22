@@ -32,7 +32,7 @@ test('project canonical account deck and keep immutable hidden boards, archives,
   assert(f.shell.isCurrent(initial));assert(entry.editable);assert.equal(entry.projection.hiddenBoardCount,1);
   assert.equal(entry.projection.deck.kind,'built');assert.equal(entry.projection.deck.pr['sol-ring'].finish,'foil');
   assert.deepEqual(entry.projection.archived.runs,[{saved:1}]);assert(!Object.hasOwn(entry.projection.deck,'runs'));
-  const edit=await f.shell.beginEdit(D);edit.deck.name='Native edit';edit.deck.cards['sol-ring']=2;
+  const edit=await f.shell.beginEdit(D);assert.deepEqual(edit.archived.runs,[{saved:1}]);assert(!Object.hasOwn(edit.deck,'runs'));edit.deck.name='Native edit';edit.deck.cards['sol-ring']=2;
   assert.equal((await f.shell.save(edit.handle,edit.deck,{pinned:false})).state,'queued');
   const content=(await f.lifecycle.getCached(D)).content;
   assert.equal(content.name,'Native edit');assert.equal(content.notes,'hosted notes');

@@ -1090,6 +1090,9 @@ function lr(){
     last.engine?.commanderPolicy?.policy?.artifactSha256===r.engine?.commanderPolicy?.policy?.artifactSha256&&
     last.commanderRecommendationTargetKey===r.commanderRecommendationTargetKey&&
     (last.commanderPlayProfileKey??null)===r.commanderPlayProfileKey;
+  // Signed-in analysis may not mutate the native projection or call guest
+  // persistence before the scoped account CAS has produced a durable receipt.
+  if(accountShellDocument)return saveMountedAccountAnalysis(e,r);
   e.runs=[...(replace?previous.slice(0,-1):previous),r].slice(-8);
   try{xs()}
   catch(saveError){
@@ -1864,6 +1867,8 @@ function $e(e,t){t=t||E;var n=de(e,t);if(!n.ok)return{valid:!1,fix:n.fix,issues:
     if(quickAnalysisCache.size>40)quickAnalysisCache.delete(quickAnalysisCache.keys().next().value);}
   return quickCommanderAssessment(s,t,e,key=>t===E&&F[key]||ee(key))}function ue(e){return (e||E)?.runs?.findLast(run=>run?.manual===true)||null}function $l(e){return e=e||E,e&&e.runs&&e.runs.length>1?e.runs[e.runs.length-2]:null}function it(e){e=e||E;var t=Ve(e.cards,e);return wn(t,Ae(e))+"|"+(e.plan||"auto")+"|"+gt}function Ht(e){if(e=e||E,!e||e.kind==="showcase")return"none";var t=de(e.cards,e);if(!t.ok)return"invalid";var n=ue(e);return n?n.key===it(e)&&(!n.inputsKey||n.inputsKey===analysisInputsKey(e))&&n.engine?.scoreEvidence?.version===currentScoreModel?"current":"stale":"none"}function Oe(e){var t=new Date(e),n=t.toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"America/Chicago"}),a=t.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/Chicago"});return(n+", "+a+" CT").replace(/ /g,"\xA0")}var ot={running:!1,deckId:null},analysisReveal=null,analysisCompletion=null;const analysisReadinessFailures=new WeakMap();function Kl(openResults){
   if(ot.running)return false;
+  const accountMount=accountShellDocument,accountEdit=accountMount?.editor;
+  if(accountMount&&(!accountEdit||accountEdit.phase!=="editing"||!accountEditorActive(accountMount,accountEdit)||E?.id!==accountEdit.id))return false;
   var deck=E,validation=de(deck.cards,deck),inputKey=analysisInputsKey(deck);
   if(Dt()){A("Save your deck changes before analyzing.",false);return false}
   if(!validation.ok){A(o(validation.fix),false);return false}
@@ -1881,6 +1886,7 @@ function $e(e,t){t=t||E;var n=de(e,t);if(!n.ok)return{valid:!1,fix:n.fix,issues:
 
   const started=performance.now();
   function reportFailure(message,reason){
+    if(accountMount&&(accountShellDocument!==accountMount||!accountMount.guard()))return;
     recordDiagnostic("analysis."+reason);
     ot.running=false;
     ot.deckId=null;
@@ -1902,7 +1908,10 @@ function $e(e,t){t=t||E;var n=de(e,t);if(!n.ok)return{valid:!1,fix:n.fix,issues:
     const fallback=setTimeout(resolve,120);
     requestAnimationFrame(()=>setTimeout(()=>{clearTimeout(fallback);resolve()},0));
   });
-  firstPaint.then(()=>Promise.all([lr(),refreshGameChangerCatalog(),loadRecommendationCatalog({refresh:true}),refreshAnalysisReleases()])).then(function([,gameChangers,catalogReady]){
+  firstPaint.then(()=>Promise.all([lr(),refreshGameChangerCatalog(),loadRecommendationCatalog({refresh:true}),refreshAnalysisReleases()])).then(async function([,gameChangers,catalogReady]){
+    if(accountMount&&!accountEditorActive(accountMount,accountEdit)){
+      reportFailure("The account deck changed. Reopen and analyze again.","input-changed");return;
+    }
     if(h.decks[deck.id]!==deck||analysisInputsKey(deck)!==inputKey||(E===deck&&Dt())){
       reportFailure("The deck changed during analysis. Save your changes and run again.","input-changed");
       return;
@@ -1914,9 +1923,18 @@ function $e(e,t){t=t||E;var n=de(e,t);if(!n.ok)return{valid:!1,fix:n.fix,issues:
       return;
     }
     var run;
-    try{run=cr(deck,gameChangers)}
+    try{run=cr(deck,gameChangers);if(accountMount)run=await run;}
     catch(error){
       reportFailure("Couldn’t score this list ("+o(error.message)+").",error.name==="AnalysisSaveError"?(error.failureCode||"save-failed"):"scoring-failed");
+      return;
+    }
+    if(accountMount){
+      if(accountShellDocument!==accountMount||!accountMount.guard())return;
+      ot.running=false;ot.deckId=null;ot.entryDeck=null;
+      if(mountedAccountRoute()===deck.id){
+        if(E?.id===deck.id){Y.batch=[];H(true);}
+        else renderMountedAccountLibrary(true);
+      }
       return;
     }
     if(performance.now()-started>=4000)recordDiagnostic("analysis.completed-after-4s");
@@ -22025,6 +22043,7 @@ function resetMountedAccountEditor(){
 }
 function clearMountedAccountState(){
   cancelImportWork();resetImportReview("");
+  ot.running=false;ot.deckId=null;ot.entryDeck=null;analysisReveal=null;analysisCompletion=null;
   h=emptyMountedAccountLibrary();
   if(accountShellDocument){accountShellDocument.undo=null;accountShellDocument.primary=null;}
   Y.budget=null;jn={};
@@ -22347,10 +22366,12 @@ function accountEditorControls(node){
     return !!id&&mounted.states.some(row=>row.deckId===id&&row.editable);
   }
   if(editor.phase!=="editing")return false;
+  if(ot.running&&ot.deckId===editor.id)return mountedAccountDeckRoute(node.getAttribute?.("href")||"")?.id===editor.id;
   if(mounted.ownershipControls?.allows(node))return true;
   if(node.closest?.("#ubsave,#ubundo"))return true;
   const href=node.getAttribute?.("href"),deckRoute=href&&mountedAccountDeckRoute(href);
   if(href==="#/decks"||deckRoute?.id===editor.id)return true;
+  if(!Dt()&&["deck","list","analysis","upgrades"].includes(editor.route)&&node.matches?.("[data-a='analyze']"))return true;
   // Metadata writes require a clean draft and the exact active edit handle.
   if(["list","deck"].includes(editor.route)&&!Dt()&&node.closest?.(".decklist-title")&&
     node.matches?.(".decklist-title-text,.decklist-rename-icon"))return true;
@@ -22400,7 +22421,12 @@ function renderMountedAccountEditor(mounted,editor,keep){
   if(!accountEditorActive(mounted,editor))return;
   if(editor.phase==="editing"||editor.phase==="saving"){
     M.base=editor.route||"list";M.id=editor.id;M.q={};
-    renderClassicScreen(keep);
+    try{renderClassicScreen(keep);}
+    catch(error){
+      if(!E?.runs?.length)throw error;
+      E.runs=[];renderClassicScreen(keep);
+      mounted.message="Saved analysis preserved · reanalyze to view the current result.";
+    }
     const main=Bt.querySelector("main");
     if(main)mountedAccountStatus(main,mounted.message||"Account deck");
   }else{
@@ -22428,6 +22454,10 @@ function openMountedAccountEditor(mounted,id,route="list"){
       h.decks[id]={runs:[],tests:[],notes:[],newAt:{},protect:[],status:"draft",...structuredClone(edit.deck)};
       resetMountedAccountEditor();
       if(!vt(id,true))throw Error("Account deck could not open");
+      // Archived runs remain immutable canonical content. Only an exact
+      // current engine result with complete evidence enters the native view.
+      const analysis=selectMountedAccountAnalysis(E,edit.archived?.runs);
+      if(analysis)E.runs=[analysis];
       editor.phase="editing";
       if(mounted.undo?.id!==id)mounted.undo=null;
       mounted.message=mounted.savedMessage||"Account deck · changes save to this device first";
@@ -22455,6 +22485,31 @@ function queueMountedAccountAutosave(){
        editor.autoSaveFailed||E?.id!==editor.id||!Dt())return;
     void saveMountedAccountDeck();
   });
+}
+// Never interpret a stale/partial historical score as a current result.
+function selectMountedAccountAnalysis(deck,archive){
+  if(!Array.isArray(archive)||!deck)return null;
+  const key=it(deck),inputsKey=analysisInputsKey(deck);
+  return archive.findLast(run=>run?.manual===true&&run.from==="engine"&&run.incomplete===false&&
+    run.key===key&&run.inputsKey===inputsKey&&Number.isFinite(run.at)&&Number.isFinite(run.score)&&
+    run.score>=0&&run.score<=100&&run.engine?.score===run.score&&
+    run.engine?.scoreEvidence?.version===currentScoreModel&&
+    typeof run.engineCommit==="string"&&run.engineCommit===zt&&
+    run.list&&deckSaveEqual(run.list,deck.cards)&&run.evidence&&run.recommendations&&
+    Array.isArray(run.engine.upgrades)&&Array.isArray(run.engine.synergyCandidates)&&Array.isArray(run.engine.synergyFits))||null;
+}
+async function saveMountedAccountAnalysis(deck,run){
+  const mounted=accountShellDocument,editor=mounted?.editor;
+  if(!editor||E!==deck||!accountEditorActive(mounted,editor)||!ot.running||ot.deckId!==deck.id||Dt())throw Error("The account deck changed during analysis.");
+  // This is the same JSON persistence boundary used by the legacy renderer.
+  // The canonical codec independently checks size and rejects private fields.
+  const saved=JSON.parse(JSON.stringify(run));
+  if(!selectMountedAccountAnalysis(deck,[saved]))throw Error("Analysis result cannot be verified for this deck.");
+  if(!await saveMountedAccountMetadata(deck.id,base=>({...base,runs:[saved]}))) {
+    const error=new Error("Couldn’t save the analysis on this device.");
+    error.name="AnalysisSaveError";error.failureCode="save-failed";throw error;
+  }
+  return saved;
 }
 // Ordinary metadata actions use the same account-only CAS transaction as
 // card edits. Never persist renderer-only defaults or write the guest cache.
