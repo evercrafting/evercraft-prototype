@@ -61,15 +61,22 @@ def protected_prior(directory,previous,gh=admission.gh,now=None):
     need(hashlib.sha256(raw_obs).hexdigest()==proof['observationSha256'],'Prior exact observation hash mismatch')
     old=json.loads(raw_obs)
     need(all(old['sources'][key]['sha256']==proof['monitoring']['sourceHashes'][key] for key in ('commander','bannedRestricted','rulesIndex')),'Prior monitoring fingerprints differ')
-    anchor=(root/'commander-next-baseline-anchor.json').read_bytes()
+    def pack(value):
+        return (json.dumps(value,sort_keys=True,separators=(',',':'),ensure_ascii=True)+'\n').encode()
+    successor=proof.get('successorReference')
+    if successor is not None:
+        need(set(successor)=={'anchor','identities','anchorSha256','identitiesSha256'},'Unexpected successor reference envelope')
+        anchor=pack(successor['anchor']);identity_bytes=pack(successor['identities'])
+        need(hashlib.sha256(anchor).hexdigest()==successor['anchorSha256'] and
+             hashlib.sha256(identity_bytes).hexdigest()==successor['identitiesSha256'],'Successor reference digest mismatch')
+    else:
+        anchor=(root/'commander-next-baseline-anchor.json').read_bytes()
+        identity_bytes=pack(json.loads((root/'commander-announced-20261214.json').read_bytes())['oracleIds'])
     anchor_data=json.loads(anchor)
-    # This seed is deliberately limited to the exact previously accepted
-    # December policy. Later publication must supply a verified successor anchor.
     need(hashlib.sha256(prior_bytes).hexdigest()==status['commander']['artifactSha256']==anchor_data['registrySha256'] and
          anchor_data['sourceHashes']==proof['monitoring']['sourceHashes'],'No exact reviewed capture anchor for this predecessor')
-    identities=json.loads((root/'commander-announced-20261214.json').read_bytes())['oracleIds']
     for name,raw in [('prior-observation.json',raw_obs),('prior-anchor.json',anchor),
-                     ('prior-identities.json',(json.dumps(identities,sort_keys=True)+'\n').encode())]:
+                     ('prior-identities.json',identity_bytes)]:
         (directory/name).write_bytes(raw)
     return True
 

@@ -332,14 +332,40 @@ def load_renewal(predecessor,prior_dir,metadata,manifest_path):
     # verification and exact compatibility bytes. A hosted change still
     # requires a separately reviewed protected-main release record.
     consumers=proof["consumers"]
-    if manifest_path.exists():
+    if proof.get("successorReference"):
+        # The original reviewed fixture is a release-identity anchor only.
+        # A successor's candidate-specific proof is retained solely while
+        # those exact executing revisions remain deployed.
+        record=json.loads(manifest_path.read_bytes())
+        need(record.get("schemaVersion")==1 and record.get("kind")=="commander-renewal","Missing protected deployment anchor")
+        deployment=verify_live_consumers(record["consumers"],record["registrySha256"],record["comprehensiveSha256"])
+        if any(deployment[surface]["revision"]!=consumers[surface]["revision"] for surface in ("pages","hosted")):
+            active=metadata/"active-candidate"
+            active.mkdir(parents=True,exist_ok=False)
+            script_dir=Path(__file__).resolve().parent
+            subprocess.run(["node",str(script_dir/"commander-next-read-candidate.mjs"),str(active),predecessor,"--active"],check=True,timeout=30)
+            subprocess.run(["python3",str(script_dir/"commander-next-live-proof.py"),str(active)],check=True,timeout=110)
+            verified=json.loads((active/"live-proof.json").read_bytes())
+            need(verified["originRevision"]==proof["candidateOrigin"] and all(
+                verified[s]["release"]["revision"]==deployment[s]["revision"] and
+                verified[s]["compatibility"]["candidateReceiptSha256"]==proof["candidateReceiptSha256"] and
+                verified[s]["compatibility"]["registrySha256"]==status["commander"]["artifactSha256"] and
+                verified[s]["compatibility"]["transcriptSha256"]==consumers[s]["transcriptSha256"]
+                for s in ("pages","hosted")),"Active successor changed during independent deployment proof")
+            consumers={s:{**verified[s]["release"],"compatiblePolicySha256":status["commander"]["artifactSha256"],
+                "comprehensiveArtifactSha256":status["comprehensive"]["artifactSha256"],"verifiedAt":verified["verifiedAt"],
+                "candidateReceiptSha256":proof["candidateReceiptSha256"],"transcriptSha256":verified[s]["compatibility"]["transcriptSha256"],
+                "caseCount":verified[s]["compatibility"]["caseCount"]} for s in ("pages","hosted")}
+            (metadata/"active-proof.json").write_text(json.dumps(verified))
+    elif manifest_path.exists():
         record=json.loads(manifest_path.read_bytes())
         need(record.get("schemaVersion")==1 and record.get("kind")=="commander-renewal" and
              record.get("registrySha256")==status["commander"]["artifactSha256"] and
              record.get("comprehensiveSha256")==status["comprehensive"]["artifactSha256"],
              "Renewal compatibility record does not match exact existing policy and CR")
         consumers=record["consumers"]
-    consumers=verify_live_consumers(consumers,status["commander"]["artifactSha256"],status["comprehensive"]["artifactSha256"])
+    if not proof.get("successorReference"):
+        consumers=verify_live_consumers(consumers,status["commander"]["artifactSha256"],status["comprehensive"]["artifactSha256"])
     metadata.mkdir(parents=True,exist_ok=True)
     (metadata/"origin.json").write_text(json.dumps(origin))
     (metadata/"prior-run.json").write_bytes(run_bytes)
@@ -354,3 +380,4 @@ if __name__=="__main__":
     cli=argparse.ArgumentParser()
     for name in ("manifest","metadata","archive"):cli.add_argument(name,type=Path)
     args=cli.parse_args();load(args.manifest,args.metadata,args.archive)
+

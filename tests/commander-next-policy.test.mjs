@@ -179,3 +179,41 @@ test('inactive candidate reader authenticates exact protected run, immutable blo
  fault='run';await assert.rejects(readStagedCommanderCandidate(params),/protected schedule/);
  fault='corrupt';await assert.rejects(readStagedCommanderCandidate(params),/Git blob mismatch/);
 });
+
+test('seal admission requires both exact live compatibility transcripts, current CR/monitor and immutable predecessor',async()=>{
+ const {prepareNextCommanderAdmission}=await import('../scripts/commander-policy/commander-next-admission.mjs');
+ const {checkCommanderCandidate}=await import('../commander-policy/v1/commander-candidate-compatibility-v1.mjs');
+ const h=b=>createHash('sha256').update(b).digest('hex'),pack=x=>Buffer.from(JSON.stringify(x));
+ const previousRegistry=pack(prior),next=compile(evidence()),registry=pack(next),comprehensive=pack({sha256:cr,effective:'November 6, 2026'});
+ const previous={registry:previousRegistry,comprehensive,seal:pack({schemaVersion:1,status:{schemaVersion:1,commander:{artifactSha256:h(previousRegistry)},comprehensive:{artifactSha256:h(comprehensive)},publishedAt:oldAt}})};
+ const urls=evidence().sources;
+ const sources=Object.fromEntries(Object.entries({announcements:'/en/news/announcements',commander:'/en/formats/commander',bannedRestricted:'/en/banned-restricted-list',rulesIndex:'/en/rules'}).map(([key,path])=>[key,{url:'https://magic.wizards.com'+path,sha256:'c'.repeat(64),lastVerifiedAt:now}]));
+ sources.announcements.links=[urls.banAnnouncement.url,urls.bracketAnnouncement.url,'https://magic.wizards.com/en/news/feature/unrelated'].sort();
+ sources.announcements.sha256=h(pack(sources.announcements.links));
+ const obs={schemaVersion:1,checkedAt:now,sources,pendingAnnouncements:[],failedSources:[]};
+ const sourceHashes=Object.fromEntries(['commander','bannedRestricted','rulesIndex'].map(key=>[key,sources[key].sha256]));
+ const anchor=pack({schemaVersion:1,registrySha256:h(registry),sourceHashes}),identities=pack({});
+ const receipt=pack({schemaVersion:1,kind:'candidate-not-admitted',versionId:next.versions.at(-1).id,stagedAt:now,registrySha256:h(registry),comprehensiveSha256:h(comprehensive),baselineSha256:h(previousRegistry),previousSealSha256:h(previous.seal),successorAnchorSha256:h(anchor),identitiesSha256:h(identities),monitoring:{checkedAt:now,sourceHashes,acceptedAnnouncements:next.sources.filter(s=>s.kind==='format-announcement').map(s=>s.url).sort()}});
+ const candidate={registry,receipt,anchor,identities,originRevision:'a'.repeat(40)};
+ const input={priorBytes:previousRegistry,candidateBytes:registry,receiptBytes:receipt,comprehensiveBytes:comprehensive,now};
+ const surface=async surface=>({release:{revision:(surface==='pages'?'b':'c').repeat(40),outcome:'verified',compatibilityRunId:'123',verifiedAt:now},compatibility:await checkCommanderCandidate({...input,surface})});
+ const live={schemaVersion:1,kind:'protected-live-candidate-check',originRevision:candidate.originRevision,verifiedAt:now,pages:await surface('pages'),hosted:await surface('hosted')};
+ const params={previous,candidate,live,observation:pack(obs),status:pack({artifactSha256:h(comprehensive),sha256:cr,effective:'November 6, 2026',checkedAt:now}),comprehensive,predecessor:'d'.repeat(40),producerRevision:'e'.repeat(40),producerRunId:'123',now};
+ const seal=JSON.parse(prepareNextCommanderAdmission(params).seal);
+ assert.equal(seal.status.commander.versionId,next.versions.at(-1).id);
+ assert.equal(seal.proof.consumers.pages.compatiblePolicySha256,h(registry));
+ assert.equal(seal.proof.successorReference.anchorSha256,h(anchor));
+ assert.throws(()=>prepareNextCommanderAdmission({...params,live:{...live,hosted:null}}));
+ assert.throws(()=>prepareNextCommanderAdmission({...params,live:{...live,hosted:{...live.hosted,compatibility:{...live.hosted.compatibility,transcriptSha256:'1'.repeat(64)}}}}));
+ assert.throws(()=>prepareNextCommanderAdmission({...params,comprehensive:pack({})}));
+ const {prepareCommanderRenewal}=await import('../scripts/commander-policy/commander-policy-renewal.mjs');
+ const renewedAt='2027-01-03T13:00:00.000Z',updatedObs=structuredClone(obs);updatedObs.checkedAt=renewedAt;
+ for(const source of Object.values(updatedObs.sources))source.lastVerifiedAt=renewedAt;
+ const renewArgs={previous:{registry,comprehensive,seal:pack(seal)},origin:{sha:'f'.repeat(40),parents:[{sha:params.predecessor}],commit:{committer:{date:'2027-01-03T12:00:01Z'}}},
+ priorRun:{id:123,repository:{full_name:'evercrafting/evercraft-prototype'},head_repository:{full_name:'evercrafting/evercraft-prototype'},path:'.github/workflows/rules-sync.yml',head_branch:'main',event:'schedule',status:'completed',conclusion:'success',head_sha:params.producerRevision,run_started_at:'2027-01-03T11:59:00Z',updated_at:'2027-01-03T12:00:02Z'},
+ consumers:seal.proof.consumers,currentComprehensive:comprehensive,currentStatus:pack({artifactSha256:h(comprehensive),sha256:cr,effective:'November 6, 2026',checkedAt:renewedAt}),currentObservation:pack(updatedObs),predecessor:'a'.repeat(40),producerRevision:params.producerRevision,producerRunId:'124',now:renewedAt};
+ const renewed=JSON.parse(prepareCommanderRenewal(renewArgs).seal);
+ assert.equal(renewed.proof.verificationKind,'unchanged-successor-policy');assert.equal(renewed.status.commander.publishedAt,seal.status.commander.publishedAt);
+ assert.deepEqual(renewed.proof.successorReference,seal.proof.successorReference);
+ assert.throws(()=>prepareCommanderRenewal({...renewArgs,consumers:{...renewArgs.consumers,hosted:{...renewArgs.consumers.hosted,revision:'9'.repeat(40)}}}));
+});
