@@ -122,3 +122,25 @@ test('canonical ownership read exposes only card coordinates for clean committed
   assert.equal(await f.shell.readCanonicalDeck(D),null);
   assert(!Object.hasOwn((await f.shell.snapshot()).entries[0],'canonicalDeck'));
 });
+
+test('durable undo restores exact removed printing, tags, hidden boards and metadata, never a stale or forged token',async()=>{
+  const f=fixture(),before=(await f.lifecycle.getCached(D)).content,edit=await f.shell.beginEdit(D);
+  delete edit.deck.cards['sol-ring'];
+  const receipt=await f.shell.save(edit.handle,edit.deck,{allowUndo:true,pinned:true});
+  assert.equal(receipt.state,'queued');assert(receipt.undo);
+  const changed=await f.shell.beginEdit(D);
+  await assert.rejects(f.shell.undo(changed.handle,{}),/cannot undo safely/);
+  await f.shell.undo(changed.handle,receipt.undo);
+  assert.deepEqual((await f.lifecycle.getCached(D)).content,before);
+  const restored=await f.shell.beginEdit(D);
+  await assert.rejects(f.shell.undo(restored.handle,receipt.undo),/cannot undo safely/);
+  restored.deck.cards['sol-ring']=2;
+  const next=await f.shell.save(restored.handle,restored.deck,{allowUndo:true});
+  const other=await f.shell.beginEdit(D);
+  await f.shell.rename(other.handle,'Concurrent rename');
+  const current=await f.shell.beginEdit(D);
+  await assert.rejects(f.shell.undo(current.handle,next.undo),/cannot undo safely/);
+  assert.equal((await f.lifecycle.getCached(D)).content.name,'Concurrent rename');
+  f.switch({subject:B,generation:2});
+  await assert.rejects(f.shell.undo(current.handle,next.undo),/Account library changed/);
+});

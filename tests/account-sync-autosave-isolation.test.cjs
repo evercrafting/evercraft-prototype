@@ -1,11 +1,11 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
 const app=fs.readFileSync(path.join(__dirname,"../app.js"),"utf8");
-test("ordinary editor autosave uses device save only; protected account save remains receipt-gated",()=>{
+test("ordinary autosave remains synchronous; account autosave queues without claiming success",()=>{
  const code=app.slice(app.indexOf("function autoSaveDeck("),app.indexOf("function flushPendingDeckChanges("));
- let calls=[];const ctx=vm.createContext({accountShellDocument:null,Ql:o=>(calls.push(o),true)});
+ let calls=[],queued=0;const ctx=vm.createContext({accountShellDocument:null,Ql:o=>(calls.push(o),true),queueMountedAccountAutosave:()=>queued++});
  vm.runInContext(code,ctx);assert.equal(ctx.autoSaveDeck(),true);assert.equal(calls.length,1);
  assert.deepEqual(JSON.parse(JSON.stringify(calls[0])),{silent:true,preserveHistory:true,skipRender:true});
- ctx.accountShellDocument={};assert.equal(ctx.autoSaveDeck(),false);assert.equal(calls.length,1);
+ ctx.accountShellDocument={};assert.equal(ctx.autoSaveDeck(),false);assert.equal(calls.length,1);assert.equal(queued,1);
  assert.match(app,/function Ql\(options=\{\}\)\{\s*if\(accountShellDocument\)return saveMountedAccountDeck\(\);/);
 });
 test("protected candidate save controls cannot mount in the ordinary autosave dock",()=>{
@@ -13,4 +13,28 @@ test("protected candidate save controls cannot mount in the ordinary autosave do
  const ctx=vm.createContext({accountShellDocument:null,document:{createElement(){throw Error("ordinary dock must not create account toolbar")}}});
  vm.runInContext(code,ctx);assert.doesNotThrow(()=>ctx.ensureMountedAccountSaveBar({querySelector(){throw Error("ordinary dock must not inspect account toolbar")}}));
  assert.match(code,/if\(!accountShellDocument\|\|dock\.querySelector\("#ub"\)\)return;/);
+});
+test("account autosave coalesces changes and fences stale editor, failed write, and clean draft",async()=>{
+ const code=app.slice(app.indexOf("function queueMountedAccountAutosave("),app.indexOf("async function saveMountedAccountDeck("));
+ let queued=[],saves=0,dirty=1;
+ const editor={id:"deck",phase:"editing"},mounted={editor,guard:()=>true};
+ const ctx=vm.createContext({accountShellDocument:mounted,E:{id:"deck"},Dt:()=>dirty,
+  accountEditorActive:(m,e)=>ctx.accountShellDocument===m&&m.editor===e&&m.guard(),
+  queueMicrotask:fn=>queued.push(fn),saveMountedAccountDeck:()=>{saves++}});
+ vm.runInContext(code,ctx);
+ ctx.queueMountedAccountAutosave();ctx.queueMountedAccountAutosave();
+ assert.equal(queued.length,1);assert.equal(saves,0);queued.shift()();assert.equal(saves,1);
+ editor.autoSaveFailed=true;ctx.queueMountedAccountAutosave();assert.equal(queued.length,0);
+ editor.autoSaveFailed=false;ctx.queueMountedAccountAutosave();dirty=0;queued.shift()();assert.equal(saves,1);
+ dirty=1;ctx.queueMountedAccountAutosave();ctx.accountShellDocument={editor:{id:"deck"}};queued.shift()();assert.equal(saves,1);
+});
+test("deck route parsing never substitutes another account deck or permits legacy writes",()=>{
+ const code=app.slice(app.indexOf("function mountedAccountDeckRoute("),app.indexOf("function mountedAccountPath("));
+ const id="00000000-0000-4000-8000-000000000001";
+ const ctx=vm.createContext({location:{hash:"#/decks"}});vm.runInContext(code,ctx);
+ for(const base of ["deck","list","analysis","upgrades"]){
+  assert.equal(ctx.mountedAccountDeckRoute("#/"+base+"/"+id).base,base);
+  assert.equal(ctx.mountedAccountDeckRoute("#/"+base+"/"+id).id,id);
+ }
+ for(const hash of ["#/deck/foreign","nope","#/play/"+id,"#/analysis/"+id+"/foreign","#/list/"+id+"?write=1"])assert.equal(ctx.mountedAccountDeckRoute(hash),null);
 });

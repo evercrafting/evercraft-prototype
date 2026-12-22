@@ -30,6 +30,7 @@ export async function connectInstalledAccountSync({enabled=false,account,client,
     confirmConflict:handle=>mount.confirmConflict(handle),
     cancelConflict:handle=>mount.cancelConflict(handle),
     save:(...args)=>mount.save(...args),
+    undo:(...args)=>mount.undo(...args),
     refresh:()=>mount.refresh()
   });
   const view={...surface,withdraw(){profilePanel?.close();preferencePanel?.close();backup?.close();surface.withdraw();}};
@@ -58,6 +59,7 @@ export async function connectInstalledAccountSync({enabled=false,account,client,
       confirmConflict:async handle=>(await opened).shell.confirmConflict(handle),
       cancelConflict:handle=>binding?.shell.cancelConflict(handle),
       save:async (...args)=>(await opened).shell.save(...args),
+      undo:async (...args)=>(await opened).shell.undo(...args),
       remove:async (...args)=>(await opened).shell.remove(...args)
     };
     mount=createAccountShellMount({account,shell:delayedShell,view});

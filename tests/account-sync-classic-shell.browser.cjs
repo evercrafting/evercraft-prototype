@@ -195,7 +195,6 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
       };
     });
     await page.getByRole('button',{name:'Create deck',exact:true}).click();
-    await page.getByText('Couldn’t save to this device. Try again.',{exact:true}).waitFor();
     assert.equal(await page.getByLabel('Deck name').inputValue(),'Account created fixture');
     assert.equal((await page.evaluate(()=>fixture.lifecycle.listCached())).decks.filter(row=>row.content?.name==='Account created fixture').length,0);
     await page.evaluate(()=>{IDBObjectStore.prototype.put=fixturePut;delete window.fixturePut;});
@@ -437,11 +436,15 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.deepEqual(resolved.local.map(x=>x.content.name).sort(),['Earlier local conflict fixture','Latest local conflict fixture']);
     assert(resolved.local.every(x=>x.state==='queued'&&x.revision===null));
     assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
-    // Unsupported deep links remain isolated; the actual Library tile
-    // enters the existing Decklist and captures an immutable scoped edit base.
+    // Account deep links now render the real overview, analysis and upgrades
+    // within the same scoped editor; unsupported writers stay isolated.
     await page.evaluate(D=>location.hash='#/analysis/'+D,D);
-    await page.waitForFunction(()=>location.hash==='#/decks');
-    await page.getByRole('link',{name:'Open Private account cloud fixture',exact:true}).click();
+    await page.waitForFunction(D=>location.hash==='#/analysis/'+D&&document.querySelector('[data-account-library-message]'),D);
+    await page.locator('#capin').getByRole('link',{name:'Upgrades',exact:true}).click();
+    await page.waitForFunction(D=>location.hash==='#/upgrades/'+D,D);
+    await page.locator('#capin').getByRole('link',{name:'Overview',exact:true}).click();
+    await page.locator('main.deck-overview').waitFor();
+    await page.locator('#capin').getByRole('link',{name:'Decklist',exact:true}).click();
     await page.locator('#listmain').waitFor({timeout:30000});
     await page.locator('#listmain .decklist-title-text').waitFor();
     assert.equal(await page.locator('#listmain .decklist-title-text').textContent(),'Private account cloud fixture');
@@ -491,8 +494,17 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     },D);
     assert.equal(coverage.current,true);assert.equal(coverage.deck.id,D);assert.equal(coverage.cards.length,4);
     assert(!Object.hasOwn(coverage.cards[0],'tags'));
+    // Cause actual IDB transaction failure for the save (not a fake success).
+    await page.evaluate(()=>{
+      window.fixturePut=IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put=function(row,...rest){
+        if(this.name==='outbox'&&row?.pending?.intent?.kind==='save')throw new DOMException('Fixture quota','QuotaExceededError');
+        return fixturePut.call(this,row,...rest);
+      };
+    });
     await page.getByRole('button',{name:'Card actions for Sol Ring',exact:true}).click();
     await page.getByRole('button',{name:'Remove from deck',exact:true}).click();
+    await page.getByText('Couldn’t save to this device. Try again.',{exact:true}).waitFor();
     await page.waitForFunction(()=>document.getElementById('ubn')?.textContent==='1 unsaved change');
     assert.equal(await page.locator('#subtotal').textContent(),'2');
     assert.equal(await page.evaluate(D=>fixture.mount.isCurrentDeckRevision(D,fixtureCoverage.revision,fixtureCoverage.documentToken),D),false);
@@ -505,15 +517,6 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     await page.evaluate(()=>location.hash='#/decks');
     await page.waitForFunction(()=>location.hash.startsWith('#/list/')&&document.querySelector('[data-account-library-message]')?.textContent.includes('Save or undo'));
     assert.equal(await page.locator('#subtotal').textContent(),'2');
-    // Cause actual IDB transaction failure for the save (not a fake success).
-    await page.evaluate(()=>{
-      window.fixturePut=IDBObjectStore.prototype.put;
-      IDBObjectStore.prototype.put=function(row,...rest){
-        if(this.name==='outbox'&&row?.pending?.intent?.kind==='save')throw new DOMException('Fixture quota','QuotaExceededError');
-        return fixturePut.call(this,row,...rest);
-      };
-    });
-    await page.locator('#ubsave').click();
     await page.getByText('Couldn’t save to this device. Your draft is still here. Try Save again.',{exact:true}).waitFor();
     assert.equal(await page.locator('#ubn').textContent(),'1 unsaved change');
     assert.equal(await page.locator('#subtotal').textContent(),'2');
@@ -524,7 +527,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     // editor reloads from a durable scoped snapshot rather than guest ec5.
     await page.locator('#ubsave').click();
     await page.locator('#listmain').waitFor({timeout:30000});
-    await page.waitForFunction(()=>document.querySelector('[data-account-library-message]')?.textContent.includes('Saved on this device')&&document.getElementById('ub')?.hidden);
+    await page.waitForFunction(()=>document.querySelector('[data-account-library-message]')?.textContent.includes('Saved on this device')&&document.getElementById('ubsave')?.disabled);
     const saved=await page.evaluate(D=>fixture.lifecycle.getCached(D),D);
     assert.equal(saved.state,'queued');
     assert.deepEqual(saved.content.cards.filter(x=>x.board==='main').map(x=>x.name).sort(),['Gandalf the White','Mana Vault']);
@@ -536,16 +539,21 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.equal(saved.content.notes,'private hosted note');
     assert.deepEqual(saved.content.organization,{folder:'fixture'});
     assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
-    // A different local writer advances the canonical content while the
-    // actual editor holds its old handle; save must fail CAS, not overwrite.
-    await page.getByRole('button',{name:'Card actions for Mana Vault',exact:true}).click();
+    await page.locator('#ubundo').click();
+    await page.waitForFunction(()=>document.querySelector('#subtotal')?.textContent==='3'&&document.getElementById('ub')?.hidden);
+    const undone=await page.evaluate(D=>fixture.lifecycle.getCached(D),D);
+    assert.deepEqual(undone.content,before.content);
+    // No manual Save click on a normal successful edit.
+    await page.getByRole('button',{name:'Card actions for Sol Ring',exact:true}).click();
     await page.getByRole('button',{name:'Remove from deck',exact:true}).click();
-    await page.waitForFunction(()=>document.getElementById('ubn')?.textContent==='1 unsaved change');
+    await page.waitForFunction(()=>document.querySelector('#subtotal')?.textContent==='2'&&document.getElementById('ubsave')?.disabled&&document.querySelector('[data-account-library-message]')?.textContent.includes('Saved on this device'));
+    // Advance the canonical writer while the mounted editor has its older handle.
     await page.evaluate(async D=>{
       const row=await fixture.lifecycle.getCached(D);
       await fixture.lifecycle.save(D,row.revision,{...row.content,name:'Newer local account copy'},{expectedContent:row.content});
     },D);
-    await page.locator('#ubsave').click();
+    await page.getByRole('button',{name:'Card actions for Mana Vault',exact:true}).click();
+    await page.getByRole('button',{name:'Remove from deck',exact:true}).click();
     await page.getByText('Deck changed elsewhere. Your draft is still here. Undo changes and reopen to review the latest copy.',{exact:true}).waitFor();
     assert.equal(await page.locator('#ubn').textContent(),'1 unsaved change');
     assert.equal(await page.locator('#subtotal').textContent(),'1');
