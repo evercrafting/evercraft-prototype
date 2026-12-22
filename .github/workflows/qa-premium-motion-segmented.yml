@@ -1,0 +1,41 @@
+name: Premium motion exact-candidate mobile browser proof
+on:
+  push:
+    branches: [qa/premium-motion-segmented-20261222]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c1e82a7a26461d99ffc9bbbd7cc0cb651809ac6b
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact motion candidate and representative neighbor regression
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "c1e82a7a26461d99ffc9bbbd7cc0cb651809ac6b"
+          node scripts/update-shell-integrity.cjs --check
+          node --test tests/segmented-motion-idle.test.cjs tests/dock-sliding-highlight.test.cjs tests/decklist-section-motion.test.cjs tests/decklist-shared-transition.test.cjs tests/decklist-card-menu.test.cjs
+          npm install --prefix "$RUNNER_TEMP/mobile" --no-audit --no-fund playwright@1.65.1 pngjs@7.0.0
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/mobile/node_modules/playwright"
+          export EVERCRAFT_PNGJS="$RUNNER_TEMP/mobile/node_modules/pngjs"
+          "$RUNNER_TEMP/mobile/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+          failed=0
+          for test in segmented-motion-idle unified-segmented-tabs dock-sliding-highlight decklist-section-motion decklist-card-menu card-viewer-dismissal viewer-shared-transition explore-title-motion; do
+            echo "===== $test ====="
+            node "tests/$test.browser.cjs" || failed=1
+          done
+          exit "$failed"
