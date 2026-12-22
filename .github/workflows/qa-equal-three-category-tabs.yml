@@ -1,0 +1,34 @@
+name: Equal category tabs browser proof
+on:
+  push:
+    branches: [qa/equal-three-category-tabs]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 53d32fe19322b00e122f6a803bda0cd58cc40633
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact shell integrity and mobile/desktop tab geometry and motion
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+          EVERCRAFT_QA_SIZES: '390x844,320x568,360x780,414x896,1440x900'
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "53d32fe19322b00e122f6a803bda0cd58cc40633"
+          node scripts/update-shell-integrity.cjs --check
+          npm install --prefix "$RUNNER_TEMP/mobile" --no-audit --no-fund playwright@1.65.1
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/mobile/node_modules/playwright"
+          "$RUNNER_TEMP/mobile/node_modules/.bin/playwright" install --with-deps "$EVERCRAFT_QA_ENGINE"
+          node tests/unified-segmented-tabs.browser.cjs
