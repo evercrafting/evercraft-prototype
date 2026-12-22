@@ -118,8 +118,11 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
       Storage.prototype.getItem=function(key){if(this===localStorage&&key==='ec5')window.fixtureGuestReads++;return fixtureStorageGet.call(this,key);};
       const {connectInstalledAccountSync}=await import('/account-sync/installed-shell-bootstrap.mjs');
       const {addAccountSettingsUI}=await import('/installed-social/auth/settings.mjs');
+      window.fixtureAlerts={friendRequests:true,directMessages:true,writes:0,deletions:0};
       addAccountSettingsUI({window,account:EvercraftAccount,settings:{
-        read:async()=>({providers:['google','discord'],friendRequests:true,directMessages:true,canRequestDeletion:false})
+        read:async()=>({providers:['google','discord'],friendRequests:fixtureAlerts.friendRequests,directMessages:fixtureAlerts.directMessages,canRequestDeletion:true}),
+        saveAlerts:async(friendRequests,directMessages)=>Object.assign(fixtureAlerts,{friendRequests,directMessages,writes:fixtureAlerts.writes+1}),
+        requestDeletion:async()=>{fixtureAlerts.deletions++;}
       }});
       const client={
         async verifiedAccountProfile(){
@@ -364,6 +367,50 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
       return {confirmed,restored:read().accepts_requests,staleRejected,legacy};
     },A);
     assert.deepEqual(socialProfileProof,{confirmed:false,restored:true,staleRejected:true,legacy:0});
+
+    // Real first-time username modal after account sealing. The canonical
+    // profile is missing a handle; a taken name must retain the protected
+    // intent and allow correction without another legacy profile mutation.
+    await page.evaluate(async A=>{
+      const remote=fixtureProfiles.remote[A];
+      remote.profile.handle=null;remote.revision=(fixtureProfiles.next++).toString(16).padStart(64,'0');
+      await fixture.lifecycle.profile.wake();
+      const {installUsernameSetup}=await import('/installed-social/installed-ui/username-setup.mjs');
+      const read=()=>{const v=fixtureProfiles.remote[A].profile;return {id:A,relationship:'self',display_name:v.name,handle:v.handle,bio:v.bio,theme:v.theme,discoverable:v.discoverable,accepts_requests:v.acceptsRequests};};
+      const snapshot=()=>({state:'signed-in',generation:fixtureScope.generation,name:'Fixture',handle:read().handle,needsUsername:!read().handle});
+      window.fixtureUsernameLegacyWrites=0;
+      const api=async(_path,body)=>{if(body){fixtureUsernameLegacyWrites++;throw Error('legacy profile writer retired');}return {data:read()};};
+      installUsernameSetup({api,snapshot,refresh:async()=>snapshot(),accountWriter:()=>fixture.writeSocialProfile});
+    },A);
+    const onboarding=page.locator('dialog.username-setup[open]');
+    await onboarding.getByRole('heading',{name:'Choose your username'}).waitFor();
+    await onboarding.getByRole('textbox',{name:'Username'}).fill('taken_name');
+    await onboarding.getByRole('checkbox',{name:/Private profile/}).check();
+    await onboarding.getByRole('button',{name:'Create profile'}).click();
+    await onboarding.getByText('That username is taken. Try another one.').waitFor();
+    assert.equal(await page.evaluate(A=>fixtureProfiles.remote[A].profile.handle,A),null);
+    await onboarding.getByRole('textbox',{name:'Username'}).fill('verified_fixture');
+    await onboarding.getByRole('button',{name:'Create profile'}).click();
+    await onboarding.waitFor({state:'detached'});
+    assert.equal(await page.evaluate(A=>fixtureProfiles.remote[A].profile.handle,A),'verified_fixture');
+    assert.equal(await page.evaluate(()=>fixtureUsernameLegacyWrites),0);
+
+    // Existing independently verified account action controls remain usable.
+    // Cancel the deletion confirmation; never issue a deletion request.
+    await page.getByRole('button',{name:/Request account deletion/}).click();
+    await page.getByRole('checkbox',{name:/I want to request deletion/}).check();
+    assert.equal(await page.getByRole('button',{name:'Submit deletion request'}).isEnabled(),true);
+    await page.getByRole('button',{name:'Cancel',exact:true}).click();
+    assert.equal(await page.evaluate(()=>fixtureAlerts.deletions),0);
+    await page.evaluate(()=>location.hash='#/settings');
+    await page.getByRole('link',{name:/Notification preferences/}).click();
+    const alerts=page.locator('#installed-account-settings[data-settings-mode="notifications"]');
+    await alerts.getByRole('switch',{name:'Friend request alerts'}).uncheck();
+    await alerts.getByRole('button',{name:'Save notification preferences'}).click();
+    await page.waitForFunction(()=>fixtureAlerts.writes===1&&fixtureAlerts.friendRequests===false);
+    assert.equal(await page.evaluate(()=>fixtureAlerts.directMessages),true);
+    await page.evaluate(()=>location.hash='#/settings/account');
+    await page.getByRole('button',{name:'Review device decks',exact:true}).waitFor();
 
     assert.equal(await page.getByText('Private device migration fixture',{exact:true}).count(),0);
     assert.equal(await page.evaluate(()=>fixtureGuestReads),0);
