@@ -1,0 +1,40 @@
+name: Decklist card flight targeted browser proof
+on:
+  push:
+    branches: [qa/decklist-card-flight-motion2]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 6aa326fdc79528706fc626052f06655dc54573e6
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact candidate card viewer geometry, gesture, reversal and scroll
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "6aa326fdc79528706fc626052f06655dc54573e6"
+          node scripts/update-shell-integrity.cjs --check
+          node --test tests/decklist-shared-transition.test.cjs
+          npm install --prefix "$RUNNER_TEMP/mobile" --no-audit --no-fund playwright@1.65.1 pngjs@7.0.0
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/mobile/node_modules/playwright"
+          export EVERCRAFT_PNGJS="$RUNNER_TEMP/mobile/node_modules/pngjs"
+          if [ "$EVERCRAFT_QA_ENGINE" = chromium ]; then
+            export EVERCRAFT_QA_CHROMIUM="$(command -v google-chrome)"
+          else
+            "$RUNNER_TEMP/mobile/node_modules/.bin/playwright" install --with-deps webkit
+          fi
+          node tests/card-viewer-dismissal.browser.cjs
+          node tests/deck-edit-swipe-scroll.browser.cjs
