@@ -18,6 +18,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
 let faults=0; const server=http.createServer((req,res)=>{try{
  const p=new URL(req.url,'http://127.0.0.1').pathname;if(req.method!=='GET')return res.writeHead(405).end();
  const id=fs.readFileSync(pointer,'utf8');const h={'Cache-Control':'no-store','X-Drill-Revision':id,'Content-Type':mime[path.extname(p==='/'?'/index.html':p)]||'application/octet-stream'};
+ if(p==='/__isolated_seed__')return res.writeHead(200,{...h,'Content-Type':'text/html'}).end('<!doctype html><title>Isolated synthetic seed</title>');
  if(p==='/app.js'&&id===broken){faults++;return res.writeHead(503,h).end('/* intentional publication fault */')}
  const f=fileFor(p);if(!fs.existsSync(f)||!fs.statSync(f).isFile())return res.writeHead(404,h).end();res.writeHead(200,h);fs.createReadStream(f).pipe(res);
  }catch{res.writeHead(400).end()}});
@@ -28,7 +29,7 @@ const listen=s=>new Promise(r=>s.listen(0,'127.0.0.1',r)),close=s=>new Promise(r
   for(const [key,digest] of Object.entries(manifest)){const r=await fetch(new URL(key,origin+'/'));assert.equal(r.status,200,key);assert.equal(r.headers.get('X-Drill-Revision'),stable);assert.equal('sha256-'+sha(Buffer.from(await r.arrayBuffer())),digest,key)};
   const r=await fetch(origin+'/sw.js');assert.equal(await r.text(),worker);assert.equal(r.headers.get('X-Drill-Revision'),stable);
  };await checkArtifact();console.log('PASS baseline actual HTTP '+keys.length+' integrity assets + exact service worker');
- browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox','--disable-background-networking','--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost']});
+ browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox','--disable-background-networking','--no-proxy-server']});
  // Here deliberately bypass SW protection to test a device that has no working
  // active shell. Separate native-SW drill already covers warm/offline clients.
  const c=await browser.newContext({...devices['Pixel 7'],serviceWorkers:'block',reducedMotion:'reduce'});
