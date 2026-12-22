@@ -63,6 +63,6 @@ jobs:
           # service worker (Playwright request routing alone cannot enforce it).
           sudo unshare --net -- bash -ceu '
             ip link set lo up
-            test "$(ls /sys/class/net)" = lo
+            # /sys is inherited from the runner mount namespace; inspect the\n            # network namespace through netlink rather than inherited sysfs.\n            ip -o link show\n            test "$(ip -o link show | cut -d: -f2 | xargs)" = lo
             exec runuser -u "$1" -- env EVERCRAFT_PLAYWRIGHT="$2" EVERCRAFT_QA_CHROMIUM="$3" "$4" tests/recovery-service-worker.browser.cjs
           ' -- "$(id -un)" "$EVERCRAFT_PLAYWRIGHT" "$EVERCRAFT_QA_CHROMIUM" "$(command -v node)"
