@@ -6670,7 +6670,7 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 
 /* Discovery is an entry surface; the shared full-card grid, exact artwork,
    list mode and action/viewer components retain their established geometry. */
-.directory-archive .directory-tabs.directory-category-rail{grid-template-columns:repeat(4,minmax(0,1fr))}
+.directory-archive .directory-tabs.directory-category-rail{grid-template-columns:repeat(3,minmax(0,1fr))}
 .directory-archive .commander-tabs.directory-category-rail{grid-template-columns:repeat(5,minmax(0,1fr))}
 .directory-archive .discovery-hub>.directory-section{margin:0 0 20px}
 .directory-archive .discovery-hub .directory-heading-row{align-items:baseline}
@@ -6997,7 +6997,7 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
    responsive tracks at ordinary sizes; give long words their intrinsic width
    instead of clipping, breaking words or expanding the page itself. */
 .directory-archive .directory-tabs.directory-category-rail{
-  grid-template-columns:repeat(4,minmax(min-content,1fr));overflow-x:auto;scrollbar-width:none
+  grid-template-columns:repeat(3,minmax(min-content,1fr));overflow-x:auto;scrollbar-width:none
 }
 .directory-archive .directory-tabs.directory-category-rail>button{
   grid-template-columns:minmax(min-content,1fr);min-inline-size:min-content
@@ -7012,9 +7012,17 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
   .directory-archive .commander-tabs.directory-category-rail{grid-template-columns:repeat(3,minmax(min-content,1fr))}
 }
 @media(min-width:650px){
-  /* Match the masthead's two-column geometry: search/rail share their left
-     axis; discovery navigation and deck/layout tools share the right axis. */
-  .directory-archive .archive-browse-controls:not(.discovery-landing-controls){
+  .directory-archive[data-archive-mode="cards"] .archive-masthead{
+    grid-template-columns:minmax(0,1fr)
+  }
+  .directory-archive[data-archive-mode="cards"] .archive-browse-controls{
+    grid-template-columns:minmax(0,1fr);gap:8px
+  }
+  .directory-archive[data-archive-mode="cards"] .directory-tools{
+    justify-content:flex-start
+  }
+  /* Match the masthead's two-column geometry on Commander Discovery. */
+  .directory-archive[data-archive-mode="commanders"] .archive-browse-controls:not(.discovery-landing-controls){
     grid-template-columns:minmax(0,1fr) minmax(220px,32%);gap:10px
   }
 }

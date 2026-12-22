@@ -47,14 +47,16 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit',width=Number(process.env.EVE
     const e=node.querySelector(sel),s=getComputedStyle(e),b=e.getBoundingClientRect();
     return [sel,{style:Object.fromEntries(["display","gridTemplateColumns","gap","padding","borderTopWidth","borderTopStyle","borderTopLeftRadius","backgroundColor","color","fontSize","fontWeight","objectFit"].map(k=>[k,s[k]])),size:[Math.round(b.width*10)/10,Math.round(b.height*10)/10]}];
    })),selectors);
-  const visual={cards:await signature(screen,[".primary-five-banner",".directory-masthead",".discovery-route-nav",".directory-search",".directory-results.directory-grid",".directory-card-art"]),columns};
+  assert.equal(await screen.locator('.discovery-route-nav, .directory-discovery-modes, a[href="#/cards/commanders"]').count(),0,"Card Directory omits Commander Discovery");
+  const visual={cards:await signature(screen,[".primary-five-banner",".directory-masthead",".directory-search",".directory-results.directory-grid",".directory-card-art"]),columns};
   const geometry=await screen.evaluate(root=>{const r=e=>e.getBoundingClientRect(),art=r(root.querySelector('.primary-five-banner')),controls=r(root.querySelector('.directory-masthead')),search=r(root.querySelector('#cq')),filter=r(root.querySelector('.directory-filter-button'));return {width:root.clientWidth,over:root.scrollWidth>root.clientWidth+1,side:controls.left>=art.right-1,below:controls.top>=art.bottom-1,search:search.height,searchTarget:r(root.querySelector('.directory-search label')).height,filter:[filter.width,filter.height]};});
   assert(!geometry.over&&geometry.searchTarget>=44&&geometry.filter.every(n=>n>=44),JSON.stringify(geometry));visual.cardPlacement={side:geometry.side,below:geometry.below};
   // Original category/control layout may scroll horizontally; never equate a
   // newer desktop split or column count with a required behavior.
   if(process.env.EVERCRAFT_DIRECTORY_SCREEN)await page.screenshot({path:process.env.EVERCRAFT_DIRECTORY_SCREEN+'-cards.png',scale:'css'});
   await screen.getByRole('button',{name:'Advanced filters'}).click();await page.locator('.directory-filter-sheet').waitFor();await page.keyboard.press('Escape');await page.locator('.directory-filter-sheet').waitFor({state:'hidden'});
-  const mode=screen.getByRole('navigation',{name:'Discovery mode'});assert.equal(await mode.getByRole('link').count(),1);await mode.getByRole('link',{name:'Commanders'}).click();
+  assert.equal(await screen.locator('.discovery-route-nav, .directory-discovery-modes').count(),0,"Card Directory has no Discovery mode switcher");
+  await page.evaluate(()=>{location.hash='#/cards/commanders'});
   await screen.getByRole('heading',{name:archive||process.env.EVERCRAFT_DIRECTORY_VARIANT==='before'?'Commander Discovery':'Card Directory',exact:true}).waitFor();assert.match(page.url(),/#\/cards\/commanders/);await titleVisible();
   await screen.locator("[data-commander-tab=all]").click();
   await screen.locator('.commander-cards [data-key]').first().waitFor();
