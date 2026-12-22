@@ -514,10 +514,22 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     await page.getByRole('heading',{name:'Delete deck?'}).waitFor();
     await page.getByRole('button',{name:'Delete deck',exact:true}).click();
     await page.getByRole('heading',{name:'Gandalf the White (imported)',exact:true}).waitFor({state:'detached'});
-    // Library browsing stays within the sealed private projection.
+    // Library browsing stays within the sealed private projection. Wait for
+    // the completed durable delete and the actual filtered result, not for a
+    // link that already exists in the unfiltered library.
+    assert.equal((await page.evaluate(id=>fixture.lifecycle.getCached(id),analysisDeck.deckId)).state,'delete-pending');
     await page.locator('#dq').fill('Private account cloud fixture');
-    await page.getByRole('link',{name:'Open Private account cloud fixture',exact:true}).waitFor();
-    assert.equal(await page.locator('#dlist a.dt-hit').count(),1);
+    await page.waitForFunction(()=>document.querySelector('#dq')?.value==='Private account cloud fixture'&&
+      document.querySelector('#library-results-count')?.textContent==='1 deck'&&
+      document.querySelectorAll('#dlist a.dt-hit').length===1&&
+      document.querySelector('#dlist a.dt-hit')?.getAttribute('aria-label')==='Open Private account cloud fixture');
+    assert.deepEqual(await page.locator('#dlist a.dt-hit').evaluateAll(rows=>rows.map(row=>row.getAttribute('aria-label'))),
+      ['Open Private account cloud fixture']);
+    await page.locator('#dq').fill('No matching fixture 8c131');
+    await page.waitForFunction(()=>document.querySelector('#dq')?.value==='No matching fixture 8c131'&&
+      document.querySelector('#library-results-count')?.textContent==='0 decks'&&
+      document.querySelectorAll('#dlist a.dt-hit').length===0);
+    assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
     await page.locator('#dq').fill('');
     await page.locator('#dsort').selectOption('name');
     await page.getByRole('button',{name:'List view',exact:true}).click();
