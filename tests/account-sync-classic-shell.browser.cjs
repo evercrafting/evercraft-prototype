@@ -359,7 +359,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
       const save=(data,requests)=>commitVerifiedSocialProfile({api,data,settings:{operation:'profile',name:data.display_name,bio:data.bio,handle:data.handle,theme:data.theme,discoverable:data.discoverable,requests},live:()=>fixtureScope?.subject===A,accountWriter:fixture.writeSocialProfile});
       const start=read();await save(start,false);
       const confirmed=read().accepts_requests;
-      let staleRejected=false;try{await save({...start,bio:'Stale projection'},true);}catch{staleRejected=true;}
+      let staleRejected=false;try{await save({...start,bio:'Stale projection',accepts_requests:false},true);}catch{staleRejected=true;}
       await save(read(),true);
       return {confirmed,restored:read().accepts_requests,staleRejected,legacy};
     },A);
