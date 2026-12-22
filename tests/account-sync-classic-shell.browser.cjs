@@ -437,6 +437,23 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.deepEqual(resolved.local.map(x=>x.content.name).sort(),['Earlier local conflict fixture','Latest local conflict fixture']);
     assert(resolved.local.every(x=>x.state==='queued'&&x.revision===null));
     assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
+    // Library browsing stays within the sealed private projection.
+    await page.locator('#dq').fill('Private account cloud fixture');
+    await page.getByRole('link',{name:'Open Private account cloud fixture',exact:true}).waitFor();
+    assert.equal(await page.locator('#dlist a.dt-hit').count(),1);
+    await page.locator('#dq').fill('');
+    await page.locator('#dsort').selectOption('name');
+    await page.getByRole('button',{name:'List view',exact:true}).click();
+    assert.equal(await page.locator('main.decks-screen').getAttribute('data-library-layout'),'list');
+    await page.locator('#capin').getByRole('link',{name:'Home',exact:true}).click();
+    await page.locator('main.home-page').waitFor();
+    await page.locator('#capin').getByRole('link',{name:'Forge',exact:true}).click();
+    await page.waitForFunction(()=>location.hash==='#/tools');
+    await page.locator('#capin').getByRole('link',{name:'Cards',exact:true}).click();
+    await page.waitForFunction(()=>location.hash==='#/cards');
+    await page.locator('#capin').getByRole('link',{name:'Decks',exact:true}).click();
+    await page.locator('main.decks-screen').waitFor();
+    assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
     // Account deep links now render the real overview, analysis and upgrades
     // within the same scoped editor; unsupported writers stay isolated.
     await page.evaluate(D=>location.hash='#/analysis/'+D,D);
@@ -505,7 +522,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     });
     await page.getByRole('button',{name:'Card actions for Sol Ring',exact:true}).click();
     await page.getByRole('button',{name:'Remove from deck',exact:true}).click();
-    await page.getByText('Couldn’t save to this device. Try again.',{exact:true}).waitFor();
+    await page.getByText('Couldn’t save to this device. Your draft is still here. Try Save again.',{exact:true}).waitFor();
     await page.waitForFunction(()=>document.getElementById('ubn')?.textContent==='1 unsaved change');
     assert.equal(await page.locator('#subtotal').textContent(),'2');
     assert.equal(await page.evaluate(D=>fixture.mount.isCurrentDeckRevision(D,fixtureCoverage.revision,fixtureCoverage.documentToken),D),false);
@@ -518,7 +535,6 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     await page.evaluate(()=>location.hash='#/decks');
     await page.waitForFunction(()=>location.hash.startsWith('#/list/')&&document.querySelector('[data-account-library-message]')?.textContent.includes('Save or undo'));
     assert.equal(await page.locator('#subtotal').textContent(),'2');
-    await page.getByText('Couldn’t save to this device. Your draft is still here. Try Save again.',{exact:true}).waitFor();
     assert.equal(await page.locator('#ubn').textContent(),'1 unsaved change');
     assert.equal(await page.locator('#subtotal').textContent(),'2');
     const before=await page.evaluate(D=>fixture.lifecycle.getCached(D),D);

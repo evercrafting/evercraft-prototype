@@ -3393,7 +3393,7 @@ function ensureMountedAccountSaveBar(dock){
   bar.innerHTML='<div class="ub-in"><div class="unsaved"><b id="ubn"></b><span id="ubc"></span></div><button class="btn ec-action ec-action--secondary" id="ubundo" data-a="undo" type="button">Undo</button><button class="btn ec-action ec-action--primary" data-a="save" type="button" aria-describedby="ubc">Save</button></div>';
   bar.querySelector("[data-a=save]").setAttribute("id","ubsave");dock.prepend(bar);
 }
-function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+"</a>"}function ae(e){var t=e.back?'<a class="ib ec-floating-control" data-ec-context-back href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b'+(["ask","stack","scan","upgrades","settings","profileedit"].includes(M.base)?' role="heading" aria-level="1"':'')+'>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+ai():inboxBell()+nc();const mode=primaryHeaderRoutes.has(M.base)?"primary":deckHeaderRoutes.has(M.base)?"deck":"context";return'<header class="bar'+(e.over?" over":"")+'" data-shell-chrome="'+mode+'">'+'<div class="bar-row">'+t+n+a+"</div>"+"</header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["explore","Explore",""],["tools","Forge",m.forge],["cards","Cards",m.cards]],sc=[["deck","Overview",m.over],["list","Decklist",m.grid],["analysis","Analysis",m.bars],["upgrades","Upgrades",m.chart]],ic="EverCraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener noreferrer">Scryfall</a>. EverCraft isn\u2019t produced by or endorsed by Scryfall.',gr=null;function lc(){if(gr){ensureMountedAccountSaveBar(gr);return gr;}var e=document.createElement("div");return e.id="dock",e.innerHTML='<nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),ensureMountedAccountSaveBar(e),e}var ri="";function Tn(e){if(accountShellDocument&&(!accountShellDocument.editor||!["editing","saving"].includes(accountShellDocument.editor.phase))){hideMountedAccountDock();return}if(M.base==="import"&&importUnderlay?.screen?.isConnected)return;var t=lc(),n=M.base,a=!!et[n],r=explorePrimaryRoute(n),c=exploreDockCurrent(n,M.id),s=a?"d|"+b.id+"|"+n+"|"+Rt(E).art:r?"m|"+c:"none";if(s!==ri||e===2){ri=s;var i=document.getElementById("capin");if(a){var l=Ka();i.innerHTML='<a class="home" href="#/decks" aria-label="Back to Decks"><img id="dockthumb" class="dthumb" src="'+o(Is(F[E.cmd[0]]?As(F[E.cmd[0]]):l.art))+'" alt="" width="26" height="36"></a><span class="sep"></span>'+sc.map(function(v){return'<a href="#/'+v[0]+"/"+b.id+'" class="'+(n===v[0]?"on":"")+'"'+(n===v[0]?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join(""),document.getElementById("capnav").className="cap"}else if(r){i.innerHTML=ac.map(function(v){
+function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+"</a>"}function ae(e){var t=e.back?'<a class="ib ec-floating-control" data-ec-context-back href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b'+(["ask","stack","scan","upgrades","settings","profileedit"].includes(M.base)?' role="heading" aria-level="1"':'')+'>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+ai():inboxBell()+nc();const mode=primaryHeaderRoutes.has(M.base)?"primary":deckHeaderRoutes.has(M.base)?"deck":"context";return'<header class="bar'+(e.over?" over":"")+'" data-shell-chrome="'+mode+'">'+'<div class="bar-row">'+t+n+a+"</div>"+"</header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["explore","Explore",""],["tools","Forge",m.forge],["cards","Cards",m.cards]],sc=[["deck","Overview",m.over],["list","Decklist",m.grid],["analysis","Analysis",m.bars],["upgrades","Upgrades",m.chart]],ic="EverCraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener noreferrer">Scryfall</a>. EverCraft isn\u2019t produced by or endorsed by Scryfall.',gr=null;function lc(){if(gr){ensureMountedAccountSaveBar(gr);return gr;}var e=document.createElement("div");return e.id="dock",e.innerHTML='<nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),ensureMountedAccountSaveBar(e),e}var ri="";function Tn(e){if(accountShellDocument&&(!accountShellDocument.editor||!["editing","saving"].includes(accountShellDocument.editor.phase))&&!(accountShellDocument.state==="ready"&&accountShellDocument.primary===M.base)){hideMountedAccountDock();return}if(M.base==="import"&&importUnderlay?.screen?.isConnected)return;var t=lc(),n=M.base,a=!!et[n],r=explorePrimaryRoute(n),c=exploreDockCurrent(n,M.id),s=a?"d|"+b.id+"|"+n+"|"+Rt(E).art:r?"m|"+c:"none";if(s!==ri||e===2){ri=s;var i=document.getElementById("capin");if(a){var l=Ka();i.innerHTML='<a class="home" href="#/decks" aria-label="Back to Decks"><img id="dockthumb" class="dthumb" src="'+o(Is(F[E.cmd[0]]?As(F[E.cmd[0]]):l.art))+'" alt="" width="26" height="36"></a><span class="sep"></span>'+sc.map(function(v){return'<a href="#/'+v[0]+"/"+b.id+'" class="'+(n===v[0]?"on":"")+'"'+(n===v[0]?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>"}).join(""),document.getElementById("capnav").className="cap"}else if(r){i.innerHTML=ac.map(function(v){
   var current=c===v[0];
   return v[0]==="explore"?'<button type="button" class="explore-toggle'+(current?' on':'')+'" data-a="explore" aria-label="Explore" aria-haspopup="dialog" aria-expanded="'+(explorePanel?.phase==="open")+'"'+(current?' aria-current="page"':'')+'>'+exploreGlyph()+'<span>Explore</span></button>':
     '<a href="#/'+v[0]+'" class="'+(current?"on":"")+'"'+(current?' aria-current="page"':"")+">"+v[2]+v[1]+"</a>";
@@ -21987,14 +21987,14 @@ function resetMountedAccountEditor(){
 }
 function clearMountedAccountState(){
   h=emptyMountedAccountLibrary();
-  if(accountShellDocument)accountShellDocument.undo=null;
+  if(accountShellDocument){accountShellDocument.undo=null;accountShellDocument.primary=null;}
   Y.budget=null;jn={};
   resetMountedAccountEditor();
   quickAnalysisCache.clear();
   wt.q="";wt.limit=deckLibraryBatchSize;
   // Clear old account or device data from all mounted chrome and overlays.
   floatingNotices.clear();closeFloatingNotice({restore:false});
-  for(const node of document.querySelectorAll(".sheet,.sheet-bg,.viewer,.drawer,.dr-bg,dialog,.lb")){
+  for(const node of document.querySelectorAll(".sheet,.sheet-bg,.viewer,.drawer,.dr-bg,dialog,.lb,#explore-layer")){
     if(node.tagName==="DIALOG"&&node.open)node.close();
     releaseCoreModal(node,false);node.remove();
   }
@@ -22008,6 +22008,12 @@ function mountedAccountDeckRoute(hash=location.hash){
   return match?{base:match[1],id:match[2]}:null;
 }
 function mountedAccountRoute(){return mountedAccountDeckRoute()?.id||null;}
+function mountedAccountPrimaryRoute(hash=location.hash){
+  // Do not use the legacy router's fallback to a different deck or scope.
+  const match=/^#\/(home|decks|tools|cards|new)(?:\/(commanders))?$/.exec(hash);
+  if(!match||match[2]&&match[1]!=="cards")return null;
+  return {base:match[1],id:match[2]||null};
+}
 function mountedAccountPath(hash){
   if(location.hash!==hash)history.replaceState(history.state,"",location.pathname+location.search+hash);
 }
@@ -22232,11 +22238,16 @@ function accountEditorControls(node){
   if(mounted.settings==="deck")return !!node.closest?.("[data-account-preference-panel]")||node.matches?.("a[href='#/settings/account']")===true;
   if(mounted.settings==="account")return !!node.closest?.("[data-account-deck-copy]")||!!node.closest?.("[data-account-profile-summary]")&&node.matches?.("[data-account-profile-input],[data-account-profile-action],label")===true||node.matches?.("a[href='#/decks'],a[href='#/settings/deck'],[data-a='signout']")===true;
   if(!editor){
+    const href=node.getAttribute?.("href");
+    if(href&&mountedAccountPrimaryRoute(href)&&node.closest?.("#app,#dock,#explore-layer"))return true;
+    if(mounted.primary&&node.matches?.("#dock [data-a='explore'],#explore-layer .explore-exit"))return true;
+    if(mounted.primary==="decks"&&node.closest?.("main.decks-screen")&&
+      node.matches?.("#dq,#dsort,[data-a='deck-library-layout'],[data-a='deck-library-more']"))return true;
     if(node.matches?.("[data-a='newdeck'],[data-account-deleted],a[href='#/settings/account']"))return true;
     if(node.matches?.("[data-dmore]"))return mounted.states.some(row=>row.deckId===node.dataset.dmore&&row.editable);
     if(node.matches?.("[data-account-conflict]"))return mounted.states.some(row=>row.deckId===node.dataset.accountConflict&&row.state==="conflict");
-    const link=node.closest?.("a.dt-hit");
-    const id=link?.getAttribute("href")?.match(/^#\/deck\/(.+)$/)?.[1];
+    const link=node.closest?.("a.dt-hit,a.recent-deck");
+    const id=mountedAccountDeckRoute(link?.getAttribute("href")||"")?.id;
     return !!id&&mounted.states.some(row=>row.deckId===id&&row.editable);
   }
   if(editor.phase!=="editing")return false;
@@ -22299,7 +22310,7 @@ function renderMountedAccountEditor(mounted,editor,keep){
 }
 function openMountedAccountEditor(mounted,id,route="list"){
   const editor={id,route,phase:"opening",base:null,handle:null,autoSaveQueued:false};
-  mounted.editor=editor;
+  mounted.editor=editor;mounted.primary=null;
   mountedAccountPath("#/"+route+"/"+id);
   mounted.message=mounted.savedMessage||"Opening account deck…";
   renderMountedAccountEditor(mounted,editor,false);
@@ -22440,6 +22451,7 @@ function renderMountedAccountLibrary(keep=false){
   }
   const settingsRoute=location.hash==="#/settings/account"?"account":location.hash==="#/settings/deck"?"deck":null;
   if(mounted.state==="ready"&&settingsRoute){
+    mounted.primary=null;
     // Preserve the review/confirmation DOM across asynchronous cloud refresh.
     if(mounted.settings!==settingsRoute||!Bt.querySelector(settingsRoute==="account"?'#installed-account-settings[data-settings-mode="account"]':'[data-account-preference-panel]')){
       mounted.settings=settingsRoute;M.base="settings";M.id=settingsRoute;M.q={};hideMountedAccountDock();
@@ -22451,12 +22463,21 @@ function renderMountedAccountLibrary(keep=false){
   if(mounted.state==="ready"&&id&&mounted.states.some(row=>row.deckId===id&&row.editable)&&Object.hasOwn(h.decks,id)){
     openMountedAccountEditor(mounted,id,requested.base);return;
   }
+  // Restore safe ordinary browsing destinations while maintaining the
+  // same verified projection and the capture fence around non-ported actions.
+  const primary=mountedAccountPrimaryRoute();
+  if(mounted.state==="ready"&&primary&&primary.base!=="decks"){
+    mounted.primary=primary.base;M.base=primary.base;M.id=primary.id;M.q={};
+    renderClassicScreen(keep);
+    restrictMountedAccountControls();return;
+  }
   // Unsupported routes cannot fall through to guest state or mutation.
+  mounted.primary=mounted.state==="ready"?"decks":null;
   if(mounted.state==="ready")mountedAccountPath("#/decks");
   M.base="decks";M.id=null;M.q={};hideMountedAccountDock();
   document.body.classList.remove("tint");document.body.style.cssText="";
   if(mounted.state==="ready"){
-    Bt.innerHTML=bc();
+    renderClassicScreen(keep);
     const main=Bt.querySelector("main");
     mountedAccountStatus(main,mounted.message||"Account library");
     const settingsLink=document.createElement("a");settingsLink.href="#/settings/account";

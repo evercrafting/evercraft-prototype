@@ -36,5 +36,7 @@ test("deck route parsing never substitutes another account deck or permits legac
   assert.equal(ctx.mountedAccountDeckRoute("#/"+base+"/"+id).base,base);
   assert.equal(ctx.mountedAccountDeckRoute("#/"+base+"/"+id).id,id);
  }
+ for(const [hash,base] of [["#/home","home"],["#/decks","decks"],["#/tools","tools"],["#/cards","cards"],["#/cards/commanders","cards"],["#/new","new"]])assert.equal(ctx.mountedAccountPrimaryRoute(hash).base,base);
+ for(const hash of ["#/decks/commanders","#/profile","#/cards?write=1"])assert.equal(ctx.mountedAccountPrimaryRoute(hash),null);
  for(const hash of ["#/deck/foreign","nope","#/play/"+id,"#/analysis/"+id+"/foreign","#/list/"+id+"?write=1"])assert.equal(ctx.mountedAccountDeckRoute(hash),null);
 });
