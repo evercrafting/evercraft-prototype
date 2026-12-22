@@ -1,3 +1,8 @@
+## Commander cover printing refresh — candidate
+
+- Fix active and parked exact-print selection by deck ID (including an explicit default/null); refresh artwork and attribution after deliberate printing changes, bound exact-URL recovery, and correct Recent Decks caption visibility. Distinguish an existing artwork hold from missing/failed artwork. No changes to the reviewed catalog, held printings, card editor/viewer rights boundaries, or stored user decks.
+- Regression: actual selection and cover resolver against shipped registry, active/parked draft isolation, selected → changed → original, held → exact artwork and truthful captions. Exact release and digital device verification remain pending.
+
 ## 2026-12-21 — Step 3 ordinary owner profile and device artwork compatibility (candidate)
 
 - Mirror #185: preserve actual profile edit, confirmed Social writer, privacy/discard UI, upload/crop and GIPHY. Owner-scoped device-only media uses IndexedDB and generation/CAS fences. Public Step 3 activation stays dark pending complete ordinary workflow and coordinated backend cutover acceptance.
