@@ -167,6 +167,13 @@ export function createAccountShellMount({account,shell,view}){
     if(!check()||!current())throw expired();
     return result;
   }
+  async function undo(handle,token){
+    if(!check()||!current())throw expired();
+    ++sequence;
+    const result=await shell.undo(handle,token);
+    if(!check()||!current())throw expired();
+    return result;
+  }
   async function remove(handle){
     if(!check()||!current())throw expired();
     ++sequence; // no old coverage lease may survive a local write attempt
@@ -189,5 +196,5 @@ export function createAccountShellMount({account,shell,view}){
   }
   function cancelConflict(handle){return shell.cancelConflict(handle);}
   function close(){withdraw();closed=true;}
-  return {refresh,check,current,readCanonicalDeck,isCurrentDeckRevision,registerOwnershipControls,beginEdit,beginCreate,save,rename,pin,remove,listHistory,recover,prepareConflict,confirmConflict,cancelConflict,close,ownsDocument:()=>installed,retired:()=>retired};
+  return {refresh,check,current,readCanonicalDeck,isCurrentDeckRevision,registerOwnershipControls,beginEdit,beginCreate,save,undo,rename,pin,remove,listHistory,recover,prepareConflict,confirmConflict,cancelConflict,close,ownsDocument:()=>installed,retired:()=>retired};
 }
