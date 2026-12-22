@@ -1,4 +1,4 @@
-name: Shared gray glass mobile browser proof
+name: Original smoked glass mobile browser proof
 on:
   push:
     branches: [qa/shared-gray-glass-material]
@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: a70e3011f61eb302e981f41f741ccce18795fd20
+          ref: f913ed3bb5b83fb4b539261f73e92c9ccbea3b4a
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -27,7 +27,7 @@ jobs:
           ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "a70e3011f61eb302e981f41f741ccce18795fd20"
+          test "$(git rev-parse HEAD)" = "f913ed3bb5b83fb4b539261f73e92c9ccbea3b4a"
           node scripts/update-shell-integrity.cjs --check
           node --test tests/shared-glass-material.test.cjs tests/decklist-shared-transition.test.cjs tests/decklist-card-menu.test.cjs tests/viewer-role-pills.test.cjs
           npm install --prefix "$RUNNER_TEMP/mobile" --no-audit --no-fund playwright@1.65.1 pngjs@7.0.0
