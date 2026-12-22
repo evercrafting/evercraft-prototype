@@ -88,7 +88,11 @@ const base=process.env.EVERCRAFT_TEST_URL;
         assert.equal(await sol.evaluate(el=>el===document.activeElement),true);
         assert(Math.abs(await list.evaluate(el=>el.scrollTop)-scroll)<=1);
         await open(sol);
-        await page.locator(".deck-card-menu-scrim").tap({position:{x:width-6,y:height/2}});
+        // Tap the center of the exposed scrim, not the OS edge-swipe gesture region.
+        await sheet.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{}))));
+        const outside={x:width/2,y:height/3};
+        assert(await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.classList.contains("deck-card-menu-scrim"),outside),"outside touch hits the scrim");
+        await page.touchscreen.tap(outside.x,outside.y);
         await sheet.waitFor({state:"detached"});
         await open(commander);
         assert.deepEqual(await actions.allTextContents(),["Change commander","Change printing or finish"],"commander cannot be protected or removed");
