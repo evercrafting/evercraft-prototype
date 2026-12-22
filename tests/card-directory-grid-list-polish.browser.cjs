@@ -116,10 +116,17 @@ async function listAudit(list,label,{expectFoil=false}={}){
   const listShadows=await list.locator(":scope>li>.directory-card>.directory-card-art").evaluateAll(nodes=>nodes.map(n=>getComputedStyle(n).boxShadow));
   for(const sh of listShadows)assert.ok(!/rgba\(255, 255, 255, 0\.22\)/.test(sh),label+" list thumbnails keep their existing styling: "+sh);
   assert.ok(data.rows.length>0,label+" rendered rows");
-  let foil=0,nonfoil=0;
+  let foil=0,nonfoil=0,datedPreviews=0;
   for(const r of data.rows){
     assert.ok(r.smalls.length>=1&&/#\s*\S+/.test(r.smalls[0]),label+" list row keeps set · collector number: "+r.name+" "+JSON.stringify(r.smalls));
     assert.ok(r.price,label+" list row keeps its price: "+r.name);
+    const dateLine=r.smalls.find(s=>/^Releases /.test(s));
+    if(dateLine){
+      datedPreviews++;
+      assert.doesNotMatch(r.smalls[0],/\(releases /i,label+" legality must not repeat the release date: "+r.name);
+      const date=dateLine.split(" · ")[0].slice("Releases ".length);
+      assert.equal(r.smalls.join(" ").split(date).length-1,1,label+" shows exactly one release date: "+r.name);
+    }
     const finishLine=r.smalls.find(s=>/(^|· )(Foil|Non-foil|Etched)( ·|$)/.test(s))||"";
     if(/\bNon-foil\b/.test(finishLine)){nonfoil++;assert.equal(r.sparkles,0,label+" Non-foil row has no sparkle: "+r.name);}
     else if(/(^|· )(Foil|Etched)( ·|$)/.test(finishLine)){
@@ -130,7 +137,8 @@ async function listAudit(list,label,{expectFoil=false}={}){
     } else assert.equal(r.sparkles,0,label+" row without foil finish has no sparkle: "+r.name);
   }
   if(expectFoil){assert.ok(foil>=1,label+" includes a foil row");assert.ok(nonfoil>=1,label+" includes a non-foil row");}
-  return {rows:data.rows.length,foil,nonfoil};
+  if(label==="Upcoming Cards list")assert.ok(datedPreviews>0,"Upcoming Cards fixture must exercise the dated preview list");
+  return {rows:data.rows.length,foil,nonfoil,datedPreviews};
 }
 
 (async()=>{
