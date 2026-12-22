@@ -116,7 +116,11 @@ const fixture={id:"gandalf",name:"Card panel QA",kind:"sample",cmd:["gandalf-the
    assert.match(sheetSurface[0],/linear-gradient/);
    assert.match(sheetSurface[1],/^blur\([0-9.]+px\) saturate\([0-9.]+\)$/);
    assert.match(sheetSurface[2],/^rgba\([^)]*,\s*0\.78\)$/,"exact printing uses the denser shared glass rather than an opaque sheet");
-   assert((await picker.getByRole("button",{name:"Close",exact:true}).boundingBox()).height>=44);
+   // The sheet can still be midway through its existing scaled entry in fast Chromium.
+   await picker.evaluate(el=>Promise.all(el.getAnimations().filter(a=>a.playState==="running").map(a=>a.finished.catch(()=>{}))));
+   const pickerClose=picker.getByRole("button",{name:"Close",exact:true});
+   const closeSize=await pickerClose.boundingBox();
+   assert(closeSize.height>=44&&closeSize.width>=44,JSON.stringify(closeSize));
    if(process.env.EVERCRAFT_PICKER_SCREENSHOT&&!wk)await picker.screenshot({path:process.env.EVERCRAFT_PICKER_SCREENSHOT});
    await page.locator(".sheet").getByRole("button",{name:"Close",exact:true}).tap();
    await more.tap();
