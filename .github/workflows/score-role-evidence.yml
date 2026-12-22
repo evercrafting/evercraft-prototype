@@ -1,36 +1,39 @@
-name: Test score role evidence
+name: Deck dock exact browser proof
+# One-time read-only proof branch; never merge.
 on:
-  workflow_call:
-    inputs:
-      ref:
-        description: Commit to test (called by the release gate on the exact PR head)
-        type: string
-        required: false
-        default: ''
   pull_request:
-    paths: ['app.js', 'index.html', 'sw.js', 'score-role-stage-config.json', 'tests/score-role-install.browser.cjs', 'tests/analysis-storage-quota.browser.cjs', 'score-lab/**', 'tests/score-role-evidence.test.mjs', '.github/workflows/score-role-evidence.yml', 'supabase/functions/score-role-stage/**', 'tests/score-role-staging.test.mjs']
+    paths: ['app.js', 'styles.css', 'tests/dock-sliding-highlight.browser.cjs', '.github/workflows/score-role-evidence.yml']
 permissions:
   contents: read
 jobs:
-  role-sampling:
-    runs-on: ubuntu-latest
+  exact-dock-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 4
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: |
-          cmp score-lab/role-evidence.mjs supabase/functions/score-role-stage/role-evidence.mjs
-          node --test tests/score-role-transport.test.mjs tests/score-role-evidence.test.mjs tests/score-role-staging.test.mjs
-      - name: Test the installed Analyze entry point with a synthetic deck
+      - name: Verify candidate runtime exact bytes
         run: |
-          npm install --prefix /tmp/ec-role-playwright --no-audit --no-fund playwright@1.56.1
-          python3 -m http.server 8177 &
-          EVERCRAFT_PLAYWRIGHT=/tmp/ec-role-playwright/node_modules/playwright EVERCRAFT_QA_CHROMIUM="$(which google-chrome)" node tests/score-role-install.browser.cjs
-      - name: Verify Analyze under device storage pressure
+          git diff --exit-code 368092a26aff79e9d86be0ce4879718ed80e2797 HEAD -- . ':!.github/workflows/score-role-evidence.yml'
+          node scripts/update-shell-integrity.cjs --check
+      - name: Run primary and deck navigation regression
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
-          python3 -m http.server 8174 &
-          EVERCRAFT_PLAYWRIGHT=/tmp/ec-role-playwright/node_modules/playwright EVERCRAFT_QA_CHROMIUM="$(which google-chrome)" node tests/analysis-storage-quota.browser.cjs
+          npm install --prefix "$RUNNER_TEMP/dock-browser" --no-audit --no-fund playwright@1.56.1
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/dock-browser/node_modules/playwright"
+          export EVERCRAFT_QA_CHROMIUM="$(command -v google-chrome)"
+          if [ "$EVERCRAFT_QA_ENGINE" = webkit ]; then
+            "$RUNNER_TEMP/dock-browser/node_modules/.bin/playwright" install --with-deps webkit
+          fi
+          node tests/dock-sliding-highlight.browser.cjs
