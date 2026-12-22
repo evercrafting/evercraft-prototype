@@ -1,4 +1,4 @@
-"""Publish products from explicitly dated English Wizards announcement pages."""
+"""Publish verified products from English Wizards announcements and product catalog."""
 import argparse
 import datetime as dt
 import html
@@ -14,6 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = "https://magic.wizards.com"
 STORE = "https://secretlair.wizards.com"
+SHOP = ORIGIN + "/en/shop?pcbestfor=all-best-for&pcproduct=commander-decks&pcset=all-sets"
 DOOMSDROP_ID = "secret_lair:doomsdrop"
 DOOMSDROP_ARTICLE = ORIGIN + "/en/news/announcements/secret-lair-announces-doomsdrop"
 DOOMSDROP_STORE = STORE + "/us/#doomsdrop"
@@ -49,8 +50,9 @@ def download(url):
     with urllib.request.urlopen(req, timeout=18) as response:
         if urllib.parse.urlsplit(response.url).hostname not in {"magic.wizards.com", "www.magic.wizards.com"}:
             raise ValueError("Unexpected redirect")
-        data = response.read(4_000_001)
-    if len(data) > 4_000_000:
+        limit = 8_000_000 if url == SHOP else 4_000_000
+        data = response.read(limit+1)
+    if len(data) > limit:
         raise ValueError("Official page exceeded size limit")
     return data.decode("utf-8", errors="replace")
 
@@ -61,6 +63,165 @@ def discover(markup):
         url = normalized_url(link)
         if url and re.search(r"commander.*decklist|secret-lair|superdrop|collecting-", url.split("/")[-1]):
             yield url
+
+
+def product_url(value):
+    """Admit exact English set landing pages, never arbitrary stores or redirects."""
+    try:
+        parsed = urllib.parse.urlsplit(urllib.parse.urljoin(ORIGIN, html.unescape(value)))
+    except ValueError:
+        return None
+    if (parsed.scheme == "https" and parsed.netloc in {"magic.wizards.com", "www.magic.wizards.com"}
+            and not parsed.query and not parsed.fragment
+            and re.fullmatch(r"/en/products/(?:[a-z0-9-]+/)?[a-z0-9-]+/?", parsed.path)
+            and not parsed.path.endswith(("/card-image-gallery", "/card-set-archive"))):
+        return ORIGIN + parsed.path.rstrip("/")
+    return None
+
+
+def set_key(value):
+    value = key(value).removeprefix("magic-the-gathering-").removeprefix("marvel-")
+    return value.removesuffix("-commander")
+
+
+def upcoming_sets(shop):
+    # Publisher's actual Coming Soon navigation, not guesses from release dates.
+    section = re.search(r"<span[^>]*>\s*Coming Soon\s*</span>\s*Coming Soon\s*<ul[^>]*>(.*?)</ul>", shop, re.I | re.S)
+    if not section:
+        return {}
+    result = {}
+    for href, label in re.findall(r"<a\b[^>]*href=[\"']([^\"']+)[\"'][^>]*>(.*?)</a>", section[1], re.I | re.S):
+        url = product_url(href)
+        if url and text(label):
+            result[url] = text(label)
+    return result
+
+
+def catalog_record(shop, entry_id):
+    # Bind the publisher's serialized image to this exact rendered Contentful
+    # ID. The SSR page sometimes uses only "Commander Deck" and a lazy image.
+    records = set()
+    for match in re.finditer(r'\{id:"' + re.escape(entry_id) + r'"[^{}]{0,1800}?entryTitle:("(?:\\.|[^"\\])*")[^{}]{0,500}?,image:\{url:("(?:\\.|[^"\\])*")', shop):
+        try:
+            title = json.loads(match[1])
+            image = marketing_url(json.loads(match[2]))
+        except (ValueError, TypeError):
+            continue
+        records.add((title, image))
+    return next(iter(records)) if len(records) == 1 else ("", None)
+
+
+def strategy_tags(description):
+    """Publish factual themes, not copies of publisher marketing text."""
+    rules = [
+        ("Token generation", r"token generation|generate tokens?|create[^.]{0,40}tokens?"),
+        ("Sacrifice", r"\bsacrific"),
+        ("Lifegain", r"gain(?:ing)? life|rack up life|lifegain"),
+        ("Life as a resource", r"spend life|pay life"),
+        ("Vampires", r"\bvampires?\b"),
+        ("Blink", r"\bblink\b|exile[^.]{0,70}return"),
+        ("Enter-the-battlefield effects", r"battlefield entry|enter(?:s|ing)? the battlefield"),
+        ("High-power creatures", r"power 4 or more|greatest power|high-power"),
+    ]
+    return [label for label, pattern in rules if re.search(pattern, description, re.I)]
+
+
+def shop_products(shop, sets):
+    """Read exact named standard and collector entries in publisher product gallery."""
+    result = {url: {"standard": {}, "collector": {}} for url in sets}
+    aliases = {}
+    for url, name in sets.items():
+        aliases.setdefault(set_key(name), []).append(url)
+    # Scope each card by the semantic gallery marker and its own rendered article.
+    markers = list(re.finditer(r'<div\b[^>]*data-product-gallery-item-v=["\'][^"\']+["\'][^>]*>', shop, re.I))
+    for i, marker in enumerate(markers):
+        entry_id = dict(ATTR.findall(marker[0])).get("data-ctf-id", "")
+        if not re.fullmatch(r"[A-Za-z0-9]{8,40}", entry_id):
+            continue
+        block = shop[marker.end():markers[i+1].start() if i+1<len(markers) else len(shop)]
+        article = re.search(r"<article\b[^>]*>(.*?)</article>", block, re.I | re.S)
+        if not article:
+            continue
+        headers = {text(h) for h in re.findall(r"<header\b[^>]*>(.*?)</header>", article[1], re.I | re.S)}
+        if len(headers) != 1:
+            continue
+        name = next(iter(headers))
+        entry_title, art = catalog_record(shop, entry_id)
+        if re.fullmatch(r"(?:(?:Premium Edition|Collector['’]s Edition) )?Commander Deck", name, re.I):
+            # Exact publisher record supplies the individual title even when
+            # its rendered gallery heading is generic (e.g. Nauctis).
+            content = re.fullmatch(r"[A-Z0-9]{2,8} \| Products \| (Premium |Collector(?:'s)?(?: Edition)? )?Commander Deck \| (.+)", entry_title)
+            if not content:
+                continue
+            kind, deck_name = content.groups()
+            if bool(kind) != bool(re.search(r"Premium|Collector", name, re.I)):
+                continue
+            name = deck_name + (" Premium Edition" if kind and "Premium" in kind else " Collector's Edition" if kind else "") + " Commander Deck"
+        match = re.fullmatch(r"(.+?) (Collector['’]s Edition |Premium Edition )?Commander Deck", name, re.I)
+        if not match or re.search(r"\b(?:bundle|display|assorted|set of|premium|collector)\b", match[1], re.I):
+            continue
+        deck, collector = match.groups()
+        # Reject generic headings, e.g. Collector's Edition Commander Deck.
+        if key(deck) in {"standard", "collector-s-edition", "collectors-edition", "commander"}:
+            continue
+        before_header = re.split(r"<header\b", article[1], maxsplit=1, flags=re.I)[0]
+        labels = {set_key(text(x)) for x in re.findall(r"<span\b[^>]*>(.*?)</span>", before_header, re.I | re.S)}
+        matching = {url for label in labels for url in aliases.get(label, [])}
+        if len(matching) != 1:
+            continue
+        url = next(iter(matching))
+        description = " ".join(text(x) for x in re.findall(r"<p\b[^>]*>(.*?)</p>", article[1], re.I | re.S))
+        row = {"deck": deck, "publisherProductId": entry_id, "strategy": strategy_tags(description)}
+        if art:
+            row["artwork"] = art
+        if collector:
+            row["editionType"] = collector.strip()
+        target = result[url]["collector" if collector else "standard"]
+        slug = key(deck)
+        if slug in target and (not target[slug] or target[slug]["publisherProductId"] != entry_id):
+            # Ambiguous duplicate product: do not silently replace either image.
+            target[slug] = None
+        elif slug not in target:
+            target[slug] = row
+    return result
+
+
+def catalog_set_date(markup):
+    # Ignore state scripts, which contain dates for unrelated linked products.
+    body = re.sub(r"<script\b[^>]*>.*?</script>", "", markup, flags=re.I | re.S)
+    paragraphs = [text(x) for x in re.findall(r"<p\b[^>]*>(.*?)</p>", body, re.I | re.S)]
+    return date_matches(paragraphs, [r"^Release Date\s*:\s*{date}\s*$"])
+
+
+def catalog_rows(url, label, day, products, known):
+    series = url.rsplit("/", 1)[-1]
+    related = [r for r in known if product_url(r.get("source") or "") == url
+               or r.get("productSetSource") == url
+               or set_key((r.get("set") or {}).get("name", "")) == set_key(label)]
+    set_info = next((r["set"] for r in related if (r.get("set") or {}).get("code")), None)
+    if not set_info:
+        set_info = {"name": label + " Commander", "code": series}
+    standard = products["standard"]
+    premium = products["collector"]
+    rows = []
+    for slug, item in standard.items():
+        if not item:
+            continue
+        prior = next((r for r in reversed(related) if key(r.get("deck") or "") == slug
+                      or r.get("publisherProductId") == item["publisherProductId"]), {})
+        row = {**item, "id": prior.get("id") or f"precon:official:{series}:{slug}", "series": series,
+               "title": prior.get("title") or item["deck"], "set": set_info,
+               "source": prior.get("source") or url, "productSetSource": url,
+               "productSource": SHOP, "released": day, "status": "list_pending"}
+        # The publisher currently spells this collector SKU Asgaard. Record the
+        # explicitly corroborated alias only for this specific release.
+        edition = premium.get(slug)
+        if not edition and series == "marvel-darkhold-destiny" and slug == "gods-of-asgard":
+            edition = premium.get("gods-of-asgaard")
+        if edition:
+            row["specialEdition"] = {k: v for k, v in edition.items() if k != "strategy"}
+        rows.append(row)
+    return rows
 
 
 def article_body(markup):
@@ -246,6 +407,7 @@ def parse_precons(body, paragraphs, url, known):
         previous = next((row for row in known if key(row.get("deck", "")) == slug and (
             url in {normalized_url(row.get("source") or ""), normalized_url(row.get("list_src") or "")}
             or series == row.get("series")
+            or set_key(series) == set_key(row.get("series") or "")
             or (row.get("source") and series in row["source"].rsplit("/", 1)[-1])
         )), {})
         day = released or previous.get("released")
@@ -405,6 +567,54 @@ def sync(snapshot, fetch=download):
                     row.pop("status")
                 incremental[kind][row["id"]] = {**previous, **row}
                 known[kind].append(row)
+    try:
+        shop = fetch(SHOP)
+        sets = upcoming_sets(shop)
+        # Previously verified product pages remain eligible once a set leaves
+        # Coming Soon. Don't lose release corrections or list identities.
+        for row in known["precons"]:
+            url = product_url(row.get("productSetSource") or row.get("source") or "")
+            if url and row.get("released", "") >= (dt.date.today()-dt.timedelta(days=30)).isoformat():
+                label = re.sub(r" Commander$", "", row.get("set", {}).get("name", ""), flags=re.I)
+                if label:
+                    sets.setdefault(url,label)
+        if not sets or not re.search(r"data-product-gallery-item-v", shop):
+            print("Official shop discovery unavailable; retaining verified products")
+        else:
+            parsed = shop_products(shop, sets)
+            with ThreadPoolExecutor(max_workers=4) as executor:
+                date_pages = list(executor.map(fetch_page, sets))
+            for (url, label), page in zip(sets.items(), date_pages):
+                day = catalog_set_date(page)
+                expected = len(parsed[url]["standard"])
+                if not day:
+                    print(f"Product coverage unavailable: {label}: exact release date not verified")
+                    continue
+                rows = catalog_rows(url,label,day,parsed[url],known["precons"])
+                print(f"Product coverage: {label}: {len(rows)}/{expected} named standard decks; "
+                      f"{sum(bool(r.get('specialEdition')) for r in rows)} matched collector editions")
+                prior_named = {key(r.get("deck") or "") for r in known["precons"]
+                               if r.get("deck") and (r.get("productSetSource") == url or
+                                   set_key(r.get("set", {}).get("name", "")) == set_key(label))}
+                missing = prior_named - {key(r["deck"]) for r in rows}
+                # The landing page is an independent signal that a product
+                # line exists; don't certify a zero-row catalog as complete.
+                has_deck_line = bool(re.search(r">\s*(?:Commander Decks|Collector['’]s Edition Commander Decks|Premium Edition Commander Decks)\s*<", page, re.I))
+                if missing or len(rows) != expected or (has_deck_line and not rows):
+                    print(f"::warning::Incomplete official product coverage for {label}; "
+                          f"retaining {len(missing)} previously verified named decks")
+                if any(not r.get("artwork") for r in rows):
+                    print(f"::warning::Exact product artwork unavailable for one or more {label} decks")
+                for row in rows:
+                    previous = incremental["precons"].get(row["id"], {})
+                    if previous.get("status") == "list_confirmed" or any(
+                            r.get("id") == row["id"] and r.get("status") == "list_confirmed" for r in known["precons"]):
+                        row.pop("status")
+                    incremental["precons"][row["id"]] = {**previous, **row}
+                    known["precons"].append(row)
+                verified = verified or bool(rows)
+    except (OSError, ValueError) as error:
+        print(f"Official shop scan unavailable: {error}; retaining verified products")
     if not verified:
         raise ValueError("No official product updates could be verified; previous snapshot kept.")
     return {"schema": 1, **{kind: sorted(rows.values(), key=lambda row: row["id"])
