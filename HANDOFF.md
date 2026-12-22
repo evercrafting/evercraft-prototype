@@ -1,7 +1,7 @@
 ## 2026-12-21 — Collections & Digital Binders installed integration (mirror #119)
 
 - Real installed Explore and sidebar entries to the dedicated private Collections route, exact registered native controls, shared scanner/exact printing viewer, and canonical Decklist ownership disclosure. Existing scoped inventory reader/sender and public catalog are reused; no local guest inventory or second persistence authority. New assets pinned in the exact shell manifest.
-- Independent source-controlled Collections activation remains dark until Step 3 and protected inventory staging/recovery acceptance. No Collector’s Grimoire artwork is included: owner will supply it independently. Exact current baseline `9cb22bcc4f4f58461b69bb690d6abcc34ce8c949`; concurrent Commander artwork remains intact. Hosted classic-shell browser regression and protected activation proof are pending. No public inventory activation is claimed.
+- Independent source-controlled Collections activation remains dark until Step 3 and protected inventory staging/recovery acceptance. No Collector’s Grimoire artwork is included: owner will supply it independently. Reconciled exact current baseline `e57d54173df3a50cd05a469514f81fa4af9efd57`; preserve concurrent Card Directory improvements; concurrent Commander artwork remains intact. Hosted classic-shell browser regression and protected activation proof are pending. No public inventory activation is claimed.
 
 ## 2026-12-21 — Step 3 ordinary owner profile and device artwork compatibility (candidate)
 

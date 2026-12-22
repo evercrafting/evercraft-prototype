@@ -4083,6 +4083,83 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
 @media(max-width:350px){
   .directory-color-filters>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+.directory-filter-sheet .directory-color-pips{display:flex;flex-wrap:wrap;gap:6px}
+.directory-filter-sheet .directory-color-mode{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px;
+}
+.directory-filter-sheet .directory-mode-choice{
+  position:relative;display:block;min-height:40px;cursor:pointer;
+}
+.directory-filter-sheet .directory-mode-choice input{
+  position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer;
+}
+.directory-filter-sheet .directory-mode-choice>span{
+  display:grid;place-items:center;min-height:40px;padding:0 10px;border-radius:10px;
+  border:1px solid var(--ec-glass-edge);background:transparent;color:var(--soft);
+  font-size:.8125rem;font-weight:600;pointer-events:none;
+}
+.directory-filter-sheet .directory-mode-choice input:checked+span{
+  background:var(--raise);border-color:#cad0d8;color:var(--text);
+}
+.directory-filter-sheet .directory-mode-choice input:focus-visible+span{
+  outline:2px solid var(--chrome-accent);outline-offset:2px;
+}
+.directory-filter-sheet .directory-effect-filters{
+  grid-column:1/-1;margin:0;padding:0;border:0;min-width:0;
+}
+.directory-effect-filters legend{padding:0;margin:0 0 6px;font-size:.875rem;font-weight:650}
+.directory-effect-grid{display:flex;flex-wrap:wrap;gap:6px}
+.directory-effect-choice{position:relative;display:inline-flex;min-height:38px;cursor:pointer}
+.directory-effect-choice input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+.directory-effect-choice>span{
+  display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 11px;
+  border-radius:999px;border:1px solid var(--ec-glass-edge);background:transparent;
+  color:var(--soft);font-size:.8rem;font-weight:580;line-height:1.2;pointer-events:none;
+}
+.directory-effect-choice input:checked+span{
+  background:var(--raise);border-color:#cad0d8;color:var(--text);font-weight:650;
+}
+.directory-effect-choice input:focus-visible+span{
+  outline:2px solid var(--chrome-accent);outline-offset:2px;
+}
+.directory-filter-sheet .directory-format-toggle{
+  grid-column:1/-1;display:flex;align-items:center;gap:10px;min-height:44px;
+  padding:8px 11px;border-radius:10px;border:1px solid var(--ec-glass-edge);
+  background:var(--ec-graphite-action, #181b1f);cursor:pointer;
+}
+.directory-filter-sheet .directory-format-toggle input{
+  width:20px;height:20px;flex:none;margin:0;accent-color:var(--text);
+}
+.directory-filter-sheet .directory-format-toggle>span{display:grid;gap:1px}
+.directory-filter-sheet .directory-format-toggle b{font-size:.84rem;font-weight:640;color:var(--text)}
+.directory-filter-sheet .directory-format-toggle small{font-size:.74rem;color:var(--muted)}
+.directory-active-chips{
+  display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 8px;
+}
+.directory-active-chip{
+  display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 10px;
+  border-radius:999px;border:1px solid var(--ec-glass-edge);background:var(--raise);
+  color:var(--text);font-size:.78rem;font-weight:580;
+}
+.directory-active-chip svg{width:12px;height:12px;flex:none}
+.directory-clear-all-link{
+  min-height:36px;padding:0 6px;font-size:.78rem;color:var(--soft);white-space:nowrap;
+}
+.directory-search-heading{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+}
+.directory-inline-sort{display:inline-flex;align-items:center;margin-inline-start:auto}
+.directory-sort-select{
+  height:36px;padding:0 28px 0 10px;border-radius:9px;border:1px solid var(--ec-glass-edge);
+  background:var(--ec-graphite-action, #181b1f);color:var(--text);font-size:.8rem;font-weight:600;
+}
+.browse-loading-note{
+  display:inline-flex;align-items:center;gap:7px;min-height:28px;color:var(--muted);font-size:.8rem;
+}
+.browse-loading-note[hidden]{display:none!important}
+@media(max-width:350px){
+  .directory-filter-sheet .directory-color-pips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+}
 
 .fit-deck-sheet .fit-deck-search-row.search{margin:2px 0 10px;min-height:44px;gap:8px}
 .fit-deck-sheet .fit-deck-search-row input{font-size:16px}

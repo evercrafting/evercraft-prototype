@@ -5525,10 +5525,11 @@ function rememberRecentEntry(entries,key,value,limit){
   entries.set(key,value);
   if(entries.size>limit)entries.delete(entries.keys().next().value);
 }
-function vi(query, filters,order="edhrec",{page=1,full=false,signal}={}){
+function vi(query, filters,order="edhrec",{page=1,full=false,signal,dir=""}={}){
   const text=query.trim();
+  const direction=dir||(order==="edhrec"?"asc":"");
   const terms=(text?text+" ":"")+"game:paper"+(filters?" "+filters:"");
-  const key=(order==="edhrec"?"":order+"|")+(full?"commanders:"+page+"|":"")+terms.toLowerCase()+"|"+(currentCommanderRuntime()?.policy.artifactSha256||"unverified");
+  const key=(order==="edhrec"&&direction==="asc"?"":order+(direction?":"+direction:"")+"|")+(full?"commanders:"+page+"|":"")+terms.toLowerCase()+"|"+(currentCommanderRuntime()?.policy.artifactSha256||"unverified");
   const cached=readRecentEntry(Tr.cache,key);
   if(cached)return Promise.resolve(cached);
   if(!signal&&Tr.pending.has(key))return Tr.pending.get(key);
@@ -5538,7 +5539,7 @@ function vi(query, filters,order="edhrec",{page=1,full=false,signal}={}){
   else signal?.addEventListener("abort",cancel,{once:true});
   const deadline=setTimeout(cancel,12000);
   const options={signal:controller.signal};
-  const search=Ee("https://api.scryfall.com/cards/search?order="+encodeURIComponent(order)+"&unique=cards"+(full?"&page="+page:"")+"&q="+encodeURIComponent(terms),options);
+  const search=Ee("https://api.scryfall.com/cards/search?order="+encodeURIComponent(order)+(direction?"&dir="+encodeURIComponent(direction):"")+"&unique=cards"+(full?"&page="+page:"")+"&q="+encodeURIComponent(terms),options);
   const suggestions=filters||page!==1?Promise.resolve([]):Ee("https://api.scryfall.com/cards/autocomplete?q="+encodeURIComponent(text),options)
     .then(result=>result.data||[]).catch(()=>[]);
   const pending=Promise.all([search,suggestions]).then(async ([result,names])=>{
@@ -5577,7 +5578,7 @@ function vi(query, filters,order="edhrec",{page=1,full=false,signal}={}){
         cards.push(...selected.candidates.map(({record})=>convert(record)));
       }
     }
-    const ranked=Ac(query,cards,names).slice(0,full?175:24);
+    const ranked=(text&&order==="edhrec"?Ac(query,cards,names):cards).slice(0,full?175:24);
     if(full)ranked.catalogMore=result.has_more===true;
     if(!controller.signal.aborted)rememberRecentEntry(Tr.cache,key,ranked,64);
     return ranked;
@@ -5601,41 +5602,175 @@ function gi(e,t){if(t==="add")return adderResult(e);var n=Ic(e,t),a=t==="add"&&H
   return '<p class="empty catalog-status" role="status">'+
     (loading?'<span class="spin" aria-hidden="true"></span>':"")+o(text)+'</p>';
 }
+const DIRECTORY_COLOR_ORDER=["W","U","B","R","G"];
 const directoryFilters={
-  colors:["","W","U","B","R","G","C"],type:["","artifact","battle","creature","enchantment","instant","land","planeswalker","sorcery"],
-  rarity:["","common","uncommon","rare","mythic"],mv:["","0","1","2","3","4","5","6+"],
-  price:["","5","10","25","50","100"]
+  colors:["","W","U","B","R","G","C"],
+  type:["","creature","instant","sorcery","artifact","enchantment","planeswalker","land","legendary"],
+  mv:["","0","1","2","3","4","5","6+"],
+  rarity:["","common","uncommon","rare","mythic"],
+  price:["","1","5","10","25"]
 };
+const directoryColorModes=[
+  {id:"exact",label:"Exact"},
+  {id:"within",label:"Within colors"}
+];
+const directorySortOptions=[
+  {id:"popular",label:"Most Popular",order:"edhrec",dir:"asc"},
+  {id:"newest",label:"Newest",order:"released",dir:"desc"},
+  {id:"price-asc",label:"Price: Low to High",order:"usd",dir:"asc"},
+  {id:"price-desc",label:"Price: High to Low",order:"usd",dir:"desc"},
+  {id:"mv",label:"Mana Value",order:"cmc",dir:"asc"}
+];
+const directoryEffects=[
+  {id:"lifegain",label:"Lifegain",query:"otag:lifegain"},
+  {id:"ramp",label:"Ramp",query:"otag:ramp"},
+  {id:"draw",label:"Card Draw",query:"otag:draw"},
+  {id:"removal",label:"Removal",query:"otag:removal"},
+  {id:"board-wipes",label:"Board Wipes",query:"otag:board-wipe"},
+  {id:"tokens",label:"Tokens",query:'(otag:synergy-token OR (o:"create" o:"token" -otag:removal -otag:counterspell))'},
+  {id:"sacrifice",label:"Sacrifice",query:"(otag:sacrifice-outlet OR otag:synergy-sacrifice)"},
+  {id:"graveyard",label:"Graveyard",query:"(otag:recursion OR otag:reanimate)"},
+  {id:"counters",label:"+1/+1 Counters",query:'(otag:counters-matter o:"+1/+1")'},
+  {id:"artifacts",label:"Artifacts",query:"otag:synergy-artifact"},
+  {id:"enchantments",label:"Enchantments",query:"otag:synergy-enchantment"},
+  {id:"tutors",label:"Tutors",query:"otag:tutor"},
+  {id:"protection",label:"Protection",query:"otag:protection"},
+  {id:"blink",label:"Blink / Flicker",query:"otag:flicker"},
+  {id:"counterspells",label:"Counterspells",query:"otag:counterspell"},
+  {id:"lands",label:"Lands Matter",query:"otag:landfall"}
+];
+const directoryEffectById=Object.fromEntries(directoryEffects.map(effect=>[effect.id,effect]));
+const directoryColorWordMap={
+  white:"W",w:"W",blue:"U",u:"U",black:"B",b:"B",red:"R",r:"R",green:"G",g:"G",colorless:"C",c:"C",
+  azorius:"WU",wu:"WU",dimir:"UB",ub:"UB",rakdos:"BR",br:"BR",gruul:"RG",rg:"RG",selesnya:"WG",wg:"WG",gw:"WG",
+  orzhov:"WB",wb:"WB",bw:"WB",izzet:"UR",ur:"UR",golgari:"BG",bg:"BG",gb:"BG",boros:"WR",wr:"WR",rw:"WR",simic:"UG",ug:"UG",gu:"UG",
+  esper:"WUB",wub:"WUB",grixis:"UBR",ubr:"UBR",jund:"BRG",brg:"BRG",naya:"WRG",wrg:"WRG",bant:"WUG",wug:"WUG",
+  abzan:"WBG",wbg:"WBG",jeskai:"WUR",wur:"WUR",sultai:"UBG",ubg:"UBG",mardu:"WBR",wbr:"WBR",temur:"URG",urg:"URG",
+  wubrg:"WUBRG","5c":"WUBRG","five color":"WUBRG"
+};
+const directoryNaturalEffectPhrases=[
+  ["lifegain","lifegain"],["life gain","lifegain"],["gain life","lifegain"],["gains life","lifegain"],["life-gain","lifegain"],
+  ["mana ramp","ramp"],["ramp","ramp"],
+  ["card draw","draw"],["draw cards","draw"],["card advantage","draw"],["draw","draw"],
+  ["spot removal","removal"],["targeted removal","removal"],["removal","removal"],
+  ["board wipes","board-wipes"],["board wipe","board-wipes"],["boardwipes","board-wipes"],["boardwipe","board-wipes"],["mass removal","board-wipes"],["wrath","board-wipes"],["sweeper","board-wipes"],["sweepers","board-wipes"],
+  ["token generators","tokens"],["token generator","tokens"],["token makers","tokens"],["tokens","tokens"],
+  ["sacrifice outlets","sacrifice"],["sacrifice outlet","sacrifice"],["sac outlets","sacrifice"],["sac outlet","sacrifice"],["aristocrats","sacrifice"],["sacrifice","sacrifice"],
+  ["graveyard recursion","graveyard"],["graveyard","graveyard"],["reanimate","graveyard"],["reanimator","graveyard"],["recursion","graveyard"],
+  ["+1/+1 counters","counters"],["+1/+1 counter","counters"],["+1/+1","counters"],["counters matter","counters"],["counters","counters"],
+  ["artifact synergy","artifacts"],["artifacts matter","artifacts"],["artifacts","artifacts"],
+  ["enchantment synergy","enchantments"],["enchantments matter","enchantments"],["enchantress","enchantments"],["enchantments","enchantments"],
+  ["tutors","tutors"],["tutor","tutors"],
+  ["protection","protection"],["protect","protection"],
+  ["blink / flicker","blink"],["blink","blink"],["flicker","blink"],
+  ["counterspells","counterspells"],["counterspell","counterspells"],["counter magic","counterspells"],
+  ["lands matter","lands"],["landfall","lands"],["lands","lands"]
+];
 const directoryLabels={W:"White",U:"Blue",B:"Black",R:"Red",G:"Green",C:"Colorless"};
 function directoryIcon(key){
   return m[key];
 }
+function normalizeDirectoryColors(value){
+  const raw=Array.isArray(value)?value.join(""):String(value??"");
+  const chars=raw.toUpperCase().replace(/[^WUBRGC]/g,"");
+  if(!chars)return "";
+  const wubrg=DIRECTORY_COLOR_ORDER.filter(color=>chars.includes(color)).join("");
+  if(wubrg)return wubrg;
+  return chars.includes("C")?"C":"";
+}
+function normalizeDirectoryEffects(value){
+  const list=Array.isArray(value)?value:String(value??"").split(",");
+  const picked=new Set(list.map(item=>String(item||"").trim().toLowerCase()).filter(id=>directoryEffectById[id]));
+  return directoryEffects.map(effect=>effect.id).filter(id=>picked.has(id)).join(",");
+}
+function directorySortConfig(filters){
+  return directorySortOptions.find(option=>option.id===filters?.sort)||directorySortOptions[0];
+}
+function directoryColorComboLabel(colors,mode="exact"){
+  const clean=normalizeDirectoryColors(colors);
+  if(!clean)return "Any";
+  if(clean==="C")return "Colorless";
+  const names=clean.split("").map(color=>directoryLabels[color]).join(" + ");
+  return mode==="within"?"Within "+names:names;
+}
+function parseDirectoryNaturalQuery(rawQuery){
+  const trimmed=String(rawQuery??"").trim();
+  if(!trimmed)return {matched:false,query:"",colors:"",effects:[],label:""};
+  const normalized=trimmed.toLowerCase().replace(/\s+/g," ").replace(/^mono[- ]+/,"");
+  const findEffect=text=>{
+    const hit=directoryNaturalEffectPhrases.find(([phrase])=>phrase===text);
+    return hit?hit[1]:null;
+  };
+  const direct=findEffect(normalized);
+  if(direct){
+    return {matched:true,query:"",colors:"",effects:[direct],label:directoryEffectById[direct].label};
+  }
+  const words=normalized.split(" ");
+  if(words.length>=2){
+    for(const prefixLen of [2,1]){
+      if(words.length<=prefixLen)continue;
+      const colorWord=words.slice(0,prefixLen).join(" ");
+      const colorCode=directoryColorWordMap[colorWord];
+      if(!colorCode)continue;
+      const rest=words.slice(prefixLen).join(" ").replace(/\s+cards?$/,"");
+      const eff=findEffect(rest);
+      if(eff){
+        return {matched:true,query:"",colors:colorCode,effects:[eff],label:directoryColorComboLabel(colorCode)+" "+directoryEffectById[eff].label};
+      }
+    }
+  }
+  return {matched:false,query:trimmed,colors:"",effects:[],label:""};
+}
 function cleanDirectoryFilters(value={}){
   const clean={};
-  for(const [key,accepted] of Object.entries(directoryFilters)){
+  const colors=normalizeDirectoryColors(value?.colors);
+  if(colors)clean.colors=colors;
+  if(clean.colors&&clean.colors!=="C"&&value?.colorMode==="within")clean.colorMode="within";
+  const effects=normalizeDirectoryEffects(value?.effects??value?.effect);
+  if(effects)clean.effects=effects;
+  for(const key of ["type","mv","rarity","price"]){
     const candidate=String(value?.[key]??"");
-    if(accepted.includes(candidate)&&candidate)clean[key]=candidate;
+    if(directoryFilters[key].includes(candidate)&&candidate)clean[key]=candidate;
   }
-  if(/^[a-z0-9]{2,8}$/.test(value?.set||""))clean.set=value.set;
+  if(value?.sort&&value.sort!=="popular"&&directorySortOptions.some(option=>option.id===value.sort))clean.sort=value.sort;
+  if(value?.format==="all"||value?.commanderOnly===false||value?.commanderOnly==="0")clean.format="all";
+  if(/^[a-z0-9]{2,8}$/i.test(String(value?.set||"").trim()))clean.set=String(value.set).trim().toLowerCase();
   return clean;
 }
 function directoryManaValue(value){
   return typeof value==="number"&&Number.isFinite(value)&&value>=0?value:null;
 }
-function directoryFilterTerms(filters){
+function directoryFilterTerms(filters,{commander=false,natural=null}={}){
+  const clean=cleanDirectoryFilters(filters);
+  const colors=clean.colors||natural?.colors||"";
+  const effectIds=normalizeDirectoryEffects([...(clean.effects?clean.effects.split(","):[]),...(natural?.effects||[])]);
+  const colorTerm=!colors?"":colors==="C"?(commander?"id:c":"id=c"):
+    commander&&!clean.colorMode?"id>="+colors.toLowerCase():
+    clean.colorMode==="within"?"id<="+colors.toLowerCase():"id="+colors.toLowerCase();
+  const effectTerms=effectIds?effectIds.split(",").map(id=>directoryEffectById[id]?.query).filter(Boolean):[];
+  const hasFilterOrNatural=!!(colors||effectIds||clean.type||clean.mv||clean.rarity||clean.price||clean.set||clean.sort||natural?.matched);
+  const formatTerm=!commander&&clean.format!=="all"&&hasFilterOrNatural?"f:commander":"";
   return [
-    filters.colors&&(filters.colors==="C"?"id:c":"id>="+filters.colors.toLowerCase()),
-    filters.type&&"t:"+filters.type,
-    filters.mv&&(filters.mv==="6+"?"mv>=6":"mv="+filters.mv),
-    filters.rarity&&"r:"+filters.rarity,
-    filters.price&&"usd<="+filters.price,
-    filters.set&&"set:"+filters.set
+    colorTerm,
+    ...effectTerms,
+    clean.type&&"t:"+clean.type,
+    clean.mv&&(clean.mv==="6+"?"mv>=6":"mv="+clean.mv),
+    clean.rarity&&"r:"+clean.rarity,
+    clean.price&&"usd<="+clean.price,
+    clean.set&&"set:"+clean.set,
+    formatTerm
   ].filter(Boolean).join(" ");
 }
 function discoveryFilterPrefs(){return M.id==="commanders"?h.prefs.commanderBrowseFilters:h.prefs.cxFilters}
 function setDiscoveryFilterPrefs(filters){if(M.id==="commanders")h.prefs.commanderBrowseFilters=filters;else h.prefs.cxFilters=filters}
 function directoryActiveFilterCount(){
-  return Object.keys(cleanDirectoryFilters(discoveryFilterPrefs())).length+(M.id==="commanders"?Object.keys(commanderFilters).filter(key=>commanderBrowse[key]).length:0);
+  const clean=cleanDirectoryFilters(discoveryFilterPrefs());
+  let count=0;
+  if(clean.colors)count+=1;
+  if(clean.effects)count+=clean.effects.split(",").length;
+  for(const key of ["type","mv","rarity","price","sort","format","set"])if(clean[key])count+=1;
+  if(M.id==="commanders")count+=Object.keys(commanderFilters).filter(key=>commanderBrowse[key]).length;
+  return count;
 }
 function directoryFilterButton(){
   const count=directoryActiveFilterCount();
@@ -5663,36 +5798,90 @@ I.cxclearfilters=function(){
   directorySyncFilterButton();
   Et.refresh?.(0);
 };
-function directoryFilterLabel(key,value){
-  if(key==="colors")return directoryLabels[value]||"Any";
-  if(key==="price")return "Up to $"+value;
+I.cxremovefilter=function({key,val}){
+  const next={...cleanDirectoryFilters(discoveryFilterPrefs())};
+  if(key==="colors"){delete next.colors;delete next.colorMode}
+  else if(key==="effect"){
+    const remaining=(next.effects||"").split(",").filter(id=>id&&id!==val);
+    if(remaining.length)next.effects=remaining.join(",");
+    else delete next.effects;
+  }else if(key){
+    delete next[key];
+  }
+  setDiscoveryFilterPrefs(cleanDirectoryFilters(next));
+  P();
+  directorySyncFilterButton();
+  Et.refresh?.(0);
+};
+function directoryFilterLabel(key,value,allValues={}){
+  if(key==="colors")return directoryColorComboLabel(value,allValues.colorMode||"exact");
+  if(key==="colorMode")return value==="within"?"Within colors":"Exact colors";
+  if(key==="effect")return directoryEffectById[value]?.label||value;
+  if(key==="price")return "Under $"+value;
   if(key==="mv")return "Mana value "+value;
+  if(key==="sort")return directorySortConfig({sort:value}).label;
+  if(key==="format")return value==="all"?"All paper cards":"Commander legal";
   if(key==="set")return "Set "+String(value).toUpperCase();
   return String(value).replace(/^./,letter=>letter.toUpperCase());
 }
-function directoryColorFilters(selected){
-  return '<fieldset class="directory-color-filters"><legend>Color identity</legend><div>'+
-    directoryFilters.colors.map(color=>'<label class="directory-mana-choice"><input type="radio" name="colors" value="'+o(color)+
-      '" aria-label="'+o(directoryFilterLabel("colors",color))+'"'+(color===selected?' checked':'')+'><span>'+
-      (color?'<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#mana-pip-'+color+'"></use></svg>':'Any')+'</span></label>').join("")+
-    '</div><small>Includes the selected color. Colorless matches colorless only.</small></fieldset>';
+function directoryActiveChipsMarkup(filters){
+  const clean=cleanDirectoryFilters(filters);
+  const chips=[];
+  if(clean.colors)chips.push({key:"colors",val:clean.colors,label:directoryColorComboLabel(clean.colors,clean.colorMode||"exact")});
+  if(clean.effects){
+    for(const id of clean.effects.split(","))if(directoryEffectById[id])chips.push({key:"effect",val:id,label:directoryEffectById[id].label});
+  }
+  for(const key of ["type","mv","rarity","price","sort","format","set"]){
+    if(clean[key])chips.push({key,val:clean[key],label:directoryFilterLabel(key,clean[key],clean)});
+  }
+  if(!chips.length)return "";
+  return '<div class="directory-active-chips" role="region" aria-label="Active filters">'+
+    chips.map(chip=>'<button type="button" class="chip directory-active-chip" data-a="cxremovefilter" data-key="'+o(chip.key)+'" data-val="'+o(chip.val)+'" aria-label="'+o("Remove "+chip.label)+'"><span>'+o(chip.label)+'</span>'+m.x+'</button>').join("")+
+    '<button type="button" class="link directory-clear-all-link" data-a="cxclearfilters">Clear all</button></div>';
+}
+function directoryColorFilters(selected,colorMode="exact",commander=false){
+  const picked=normalizeDirectoryColors(selected);
+  const pips=["W","U","B","R","G","C"];
+  return '<fieldset class="directory-color-filters"><legend>Color identity</legend><div class="directory-color-pips">'+
+    pips.map(color=>'<label class="directory-mana-choice"><input type="checkbox" name="colorPip" value="'+o(color)+
+      '" aria-label="'+o(directoryLabels[color])+'"'+(picked.includes(color)?' checked':'')+'><span>'+
+      '<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#mana-pip-'+color+'"></use></svg></span></label>').join("")+
+    '</div>'+
+    (commander?"":'<div class="directory-color-mode" role="radiogroup" aria-label="Color match mode">'+
+      directoryColorModes.map(mode=>'<label class="directory-mode-choice"><input type="radio" name="colorMode" value="'+o(mode.id)+'"'+(colorMode===mode.id?' checked':'')+'><span>'+o(mode.label)+'</span></label>').join("")+
+    '</div>')+
+    '<small class="directory-color-note">'+(commander?"Includes the selected color. Colorless matches colorless only.":
+      colorMode==="within"?"Matches cards playable within the selected colors (including mono-color & colorless).":
+      "Matches exact color identity (e.g. W = mono-white, W+B = Orzhov only).")+'</small></fieldset>';
+}
+function directoryEffectFilters(selected){
+  const active=new Set(normalizeDirectoryEffects(selected).split(",").filter(Boolean));
+  return '<fieldset class="directory-effect-filters"><legend>Effects &amp; Themes</legend><div class="directory-effect-grid">'+
+    directoryEffects.map(effect=>'<label class="directory-effect-choice"><input type="checkbox" name="effect" value="'+o(effect.id)+'"'+(active.has(effect.id)?' checked':'')+'><span>'+o(effect.label)+'</span></label>').join("")+
+    '</div></fieldset>';
 }
 I.cxfilter=function(){
   const filters=cleanDirectoryFilters(discoveryFilterPrefs()), commander=M.id==="commanders";
   const select=(key,title,format=value=>value[0].toUpperCase()+value.slice(1))=>'<label>'+title+'<select name="'+key+
     '">'+directoryFilters[key].map(value=>'<option value="'+o(value)+'"'+(value===(filters[key]||"")?" selected":"")+'>'+o(value?format(value):"Any")+'</option>').join("")+'</select></label>';
+  const sortSelect='<label>Sort by<select name="sort">'+directorySortOptions.map(option=>'<option value="'+o(option.id)+'"'+
+    (option.id===(filters.sort||"popular")?' selected':'')+'>'+o(option.label)+'</option>').join("")+'</select></label>';
   const commanderSelect=key=>{
     const [title,...options]=commanderFilters[key];
     return '<label>'+o(key==="role"?"Strategy":title)+'<select name="'+key+'" aria-label="'+o(title)+'"><option value="">Any</option>'+
       options.map(value=>'<option value="'+o(value)+'"'+(value===commanderBrowse[key]?' selected':'')+'>'+o(value)+'</option>').join("")+'</select></label>';
   };
-  le('<div class="pk-head"><div><h3>Advanced filters</h3><small>'+(commander?"Narrow your commander search.":"Search the paper card catalog.")+'</small></div><button class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
-    '<form class="directory-filter-form">'+directoryColorFilters(filters.colors||"")+
-    (commander?commanderSelect("role"):"")+select("type","Card type")+select("mv","Mana value",value=>value)+
-    select("price","USD budget",value=>"$"+value)+
+  le('<div class="pk-head"><div><h3>Advanced filters</h3><small>'+(commander?"Narrow your commander search.":"Find the most popular cards by color, theme, and budget.")+'</small></div><button class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
+    '<form class="directory-filter-form">'+directoryColorFilters(filters.colors||"",filters.colorMode||"exact",commander)+
+    (commander?commanderSelect("role"):directoryEffectFilters(filters.effects||""))+
+    (commander?"":sortSelect)+
+    select("type","Card type")+select("mv","Mana value",value=>value)+
+    select("price","USD budget",value=>"Under $"+value)+
+    select("rarity","Rarity")+
+    (commander?"":'<label class="directory-format-toggle"><input type="checkbox" name="commanderOnly" value="1"'+(filters.format==="all"?"":' checked')+'><span><b>Commander Legal</b><small>Show only Commander-legal paper cards</small></span></label>')+
     '<p class="directory-filter-budget-note">Budget uses Scryfall’s USD nonfoil prices.</p>'+
-    '<details class="directory-extra-filters"'+(filters.rarity||filters.set||(commander&&(commanderBrowse.age||commanderBrowse.eligibility))?' open':'')+'>'+
-    '<summary>More filters '+m.down+'</summary><div>'+select("rarity","Rarity")+
+    '<details class="directory-extra-filters"'+(filters.set||(commander&&(commanderBrowse.age||commanderBrowse.eligibility))?' open':'')+'>'+
+    '<summary>More filters '+m.down+'</summary><div>'+
     '<label>Set code <input name="set" value="'+o(filters.set||"")+'" placeholder="e.g. MH1" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false" pattern="[a-zA-Z0-9]{2,8}"></label>'+
     '<label>Display currency <select name="currency"><option value="USD"'+(directoryCurrency()==='USD'?' selected':'')+'>USD</option><option value="EUR"'+(directoryCurrency()==='EUR'?' selected':'')+'>EUR</option></select></label>'+
     (commander?commanderSelect("age")+commanderSelect("eligibility"):"")+
@@ -5701,39 +5890,100 @@ I.cxfilter=function(){
     '<div class="directory-filter-actions"><button type="button" class="btn sm ec-action ec-action--secondary" data-directory-reset>Reset filters</button><button type="submit" class="btn sm ec-action ec-action--primary">Apply filters</button></div></form>',"picker directory-filter-sheet");
   const form=document.querySelector(".directory-filter-form");
   const selected=form.querySelector(".directory-filter-selected");
-  const refresh=()=>{
-    const values=Object.fromEntries(new FormData(form));
-    const shown=Object.entries(values).filter(([key,value])=>key!=="currency"&&value);
-    selected.hidden=!shown.length;
-    selected.innerHTML=shown.map(([key,value])=>{
-      const name=directoryFilterLabel(key,value);
-      return '<button type="button" class="chip" data-directory-filter-clear="'+o(key)+'" aria-label="'+o("Clear "+name)+'">'+o(name)+' '+m.x+'</button>';
-    }).join("");
+  const colorNote=form.querySelector(".directory-color-note");
+  const readFormValues=()=>{
+    const data=new FormData(form);
+    const pips=data.getAll("colorPip");
+    const effects=data.getAll("effect");
+    const raw={
+      colors:normalizeDirectoryColors(pips),
+      colorMode:String(data.get("colorMode")||"exact"),
+      effects:normalizeDirectoryEffects(effects),
+      type:String(data.get("type")||""),
+      mv:String(data.get("mv")||""),
+      rarity:String(data.get("rarity")||""),
+      price:String(data.get("price")||""),
+      sort:String(data.get("sort")||"popular"),
+      format:!commander&&!form.querySelector('input[name="commanderOnly"]')?.checked?"all":"",
+      set:String(data.get("set")||"").trim().toLowerCase(),
+      currency:String(data.get("currency")||"USD")
+    };
+    if(commander)for(const key of Object.keys(commanderFilters))raw[key]=String(data.get(key)||"");
+    return raw;
   };
-  const clear=key=>{
-    if(key==="colors"){const any=form.querySelector('input[name="colors"][value=""]');any.checked=true;return any}
+  const refresh=()=>{
+    const values=readFormValues();
+    if(colorNote&&!commander){
+      colorNote.textContent=values.colorMode==="within"?
+        "Matches cards playable within the selected colors (including mono-color & colorless).":
+        "Matches exact color identity (e.g. W = mono-white, W+B = Orzhov only).";
+    }
+    const chips=[];
+    if(values.colors)chips.push({key:"colors",val:values.colors,name:directoryColorComboLabel(values.colors,values.colorMode)});
+    if(values.effects)for(const id of values.effects.split(","))chips.push({key:"effect",val:id,name:directoryFilterLabel("effect",id)});
+    for(const key of ["type","mv","rarity","price","set"])if(values[key])chips.push({key,val:values[key],name:directoryFilterLabel(key,values[key],values)});
+    if(values.sort&&values.sort!=="popular")chips.push({key:"sort",val:values.sort,name:directoryFilterLabel("sort",values.sort)});
+    if(values.format==="all")chips.push({key:"format",val:"all",name:directoryFilterLabel("format","all")});
+    if(commander)for(const key of Object.keys(commanderFilters))if(values[key])chips.push({key,val:values[key],name:directoryFilterLabel(key,values[key])});
+    selected.hidden=!chips.length;
+    selected.innerHTML=chips.map(chip=>'<button type="button" class="chip" data-directory-filter-clear="'+o(chip.key)+'" data-directory-filter-val="'+o(chip.val)+'" aria-label="'+o("Clear "+chip.name)+'">'+o(chip.name)+' '+m.x+'</button>').join("");
+  };
+  form.addEventListener("change",event=>{
+    const target=event.target;
+    if(target?.name==="colorPip"&&target.checked){
+      if(target.value==="C"){
+        for(const input of form.querySelectorAll('input[name="colorPip"]'))if(input.value!=="C")input.checked=false;
+      }else{
+        const colorless=form.querySelector('input[name="colorPip"][value="C"]');
+        if(colorless)colorless.checked=false;
+      }
+    }
+    refresh();
+  });
+  const clear=(key,val="")=>{
+    if(key==="colors"){
+      for(const input of form.querySelectorAll('input[name="colorPip"]'))input.checked=false;
+      const exact=form.querySelector('input[name="colorMode"][value="exact"]');
+      if(exact)exact.checked=true;
+      return form.querySelector('input[name="colorPip"]');
+    }
+    if(key==="effect"){
+      const box=val?form.querySelector('input[name="effect"][value="'+CSS.escape(val)+'"]'):null;
+      if(box){box.checked=false;return box}
+      for(const input of form.querySelectorAll('input[name="effect"]'))input.checked=false;
+      return form.querySelector('input[name="effect"]');
+    }
+    if(key==="sort"){
+      const field=form.elements.namedItem("sort");
+      if(field)field.value="popular";
+      return field;
+    }
+    if(key==="format"){
+      const box=form.querySelector('input[name="commanderOnly"]');
+      if(box)box.checked=true;
+      return box;
+    }
     const field=form.elements.namedItem(key);
     if(field)field.value="";
     return field;
   };
   form.querySelector("[data-directory-reset]").onclick=()=>{
-    for(const key of Object.keys(Object.fromEntries(new FormData(form))))if(key!=="currency")clear(key);
+    clear("colors");clear("effect");clear("sort");clear("format");
+    for(const key of ["type","mv","rarity","price","set",...(commander?Object.keys(commanderFilters):[])])clear(key);
     refresh();
   };
   selected.addEventListener("click",event=>{
-    const key=event.target.closest("[data-directory-filter-clear]")?.dataset.directoryFilterClear;
-    if(!key)return;
-    const field=clear(key);
+    const btn=event.target.closest("[data-directory-filter-clear]");
+    if(!btn)return;
+    const field=clear(btn.dataset.directoryFilterClear,btn.dataset.directoryFilterVal||"");
     refresh();
     field?.focus({preventScroll:true});
   });
-  form.addEventListener("change",refresh);
   form.addEventListener("input",event=>{if(event.target.name==="set")refresh()});
   refresh();
   form.addEventListener("submit",event=>{
     event.preventDefault();
-    const values=Object.fromEntries(new FormData(form));
-    values.set=values.set.trim().toLowerCase();
+    const values=readFormValues();
     setDiscoveryFilterPrefs(cleanDirectoryFilters(values));
     if(commander)for(const [key,options] of Object.entries(commanderFilters))commanderBrowse[key]=options.slice(1).includes(values[key])?values[key]:"";
     h.prefs.cxCurrency=values.currency==="EUR"?"EUR":"USD";
@@ -5757,21 +6007,24 @@ function directoryEffectiveQuery(value){
   const selection=Et.discoverySelection;
   return selection&&selection.label===value?selection.query:value;
 }
-function directorySearchResults(cards,query,filters,error,limit=24,more=false){
+function directorySearchResults(cards,query,filters,error,limit=24,more=false,natural=null){
   Et.exactCards??=new Map();
   Et.exactCards.clear();
   const list=h.prefs.cxLayout==="list";
   const all=discoveryDecks();
   const decks=directoryFitDecks(all);
   const checked=!!h.prefs.cxFits;
-  const best=cards.map(card=>({card,matches:checked?De(card,decks):[]}));
+  const best=directoryUniqueCards(cards).map(card=>({card,matches:checked?De(card,decks):[]}));
   const matching=h.prefs.cxFits?best.filter(entry=>entry.matches.length):best;
   const shown=matching.slice(0,limit);
   Et.releaseViewer=[];
   Et.viewerResults=shown.map(({card})=>card.s);
   const toolbar=directoryToolbar("search",all,decks,error||!checked?null:best.filter(entry=>entry.matches.length).length);
-  const heading=Et.discoverySelection?.label===query?query:"Search results";
-  return toolbar+'<section class="directory-section" id="directory-panel" aria-label="Search results"><h2 class="directory-heading">'+o(heading)+'</h2>'+
+  const activeSort=directorySortConfig(filters);
+  const heading=Et.discoverySelection?.label===query?query:natural?.matched?natural.label:Object.keys(filters).length&&!query?activeSort.label:"Search results";
+  const sortControl='<label class="directory-inline-sort"><span class="vh">Sort results</span><select class="directory-sort-select" data-directory-sort aria-label="Sort results">'+
+    directorySortOptions.map(option=>'<option value="'+o(option.id)+'"'+(option.id===activeSort.id?' selected':'')+'>'+o(option.label)+'</option>').join("")+'</select></label>';
+  return toolbar+directoryActiveChipsMarkup(filters)+'<section class="directory-section" id="directory-panel" aria-label="Search results"><div class="directory-heading-row directory-search-heading"><h2 class="directory-heading">'+o(heading)+'</h2>'+sortControl+'</div>'+
     (error?directoryEmpty("Scryfall didn’t answer","Try again when your connection is ready.",'<button class="btn sm" data-a="cxretry">Retry search</button>'):
       shown.length?'<ul class="directory-results '+(list?"directory-list":"directory-grid")+'" data-release-group="directory-search">'+shown.map(({card,matches},i)=>directoryCard(card,list,matches,i)).join("")+'</ul>':
       directoryEmpty(query?'No matches for “'+query+'”':'No matching cards',
@@ -5779,46 +6032,70 @@ function directorySearchResults(cards,query,filters,error,limit=24,more=false){
         (query?'<button class="btn sm" data-a="cxclear">Clear search</button>':"")+
         (Object.keys(filters).length?'<button class="btn sm" data-a="cxclearfilters">Clear filters</button>':"")+
         (h.prefs.cxFits?'<button class="btn sm" data-a="cxshowall">Show all cards</button>':"")))+
-    (!error&&(matching.length>limit||more)?progressiveBrowseMarkup("cxsearchmore","Load more cards",true):"")+'</section>';
+    (!error&&(matching.length>limit||more)?progressiveBrowseMarkup("cxsearchmore","Load more cards",false):"")+'</section>';
 }
-// One continuation per deliberate near-end scroll. Never fetch while restoring
-// a reading position or preload every page of a short result set.
+// Seamless IntersectionObserver infinite scroll with keyboard/a11y fallback.
 function progressiveBrowseMarkup(action,label="Load more cards",manual=false){
   return '<div class="browse-progressive" data-browse-tail'+(manual?' data-browse-manual':'')+
-    '><button type="button" class="btn sm browse-continue" data-a="'+action+'">'+o(label)+'</button></div>';
+    '><span class="browse-loading-note" role="status" aria-live="polite" hidden><span class="spin" aria-hidden="true"></span>Loading more cards…</span>'+
+    '<button type="button" class="btn sm browse-continue" data-a="'+action+'">'+o(label)+'</button></div>';
 }
 function bindProgressiveBrowse(root,scroll,advance,onDispose){
   const automatic=typeof IntersectionObserver==="function"&&!navigator.connection?.saveData;
   const actions=new AbortController();
   const options={signal:actions.signal,passive:true};
-  let intent=0,last=scroll.scrollTop,frame=0,triggered=null;
+  let hasScrolled=scroll.scrollTop>0,frame=0,triggered=null,observedTail=null;
   root.toggleAttribute("data-browse-auto",automatic);
-  function signalIntent(){intent=performance.now()+850}
-  function step(){
-    frame=0;
-    if(!root.isConnected||!automatic||scroll.scrollTop<=last||performance.now()>intent){last=scroll.scrollTop;return}
-    last=scroll.scrollTop;
-    const tail=root.querySelector("[data-browse-tail]:not([hidden]):not([data-browse-manual])");
-    if(!tail||tail===triggered||tail.getBoundingClientRect().top>scroll.getBoundingClientRect().bottom+200)return;
+  function currentTail(){
+    return root.querySelector("[data-browse-tail]:not([hidden]):not([data-browse-manual])");
+  }
+  function maybeAdvance(tail){
+    if(!root.isConnected||!automatic||!hasScrolled||!tail||tail===triggered||tail.hasAttribute("data-browse-loading"))return;
     triggered=tail;
     advance(tail,false);
   }
-  scroll.addEventListener("wheel",signalIntent,options);
-  scroll.addEventListener("touchmove",signalIntent,options);
-  scroll.addEventListener("keydown",event=>{
-    if(["PageDown","End","ArrowDown"," "].includes(event.key)&&!event.target.closest("input,select,button,textarea"))signalIntent();
-  },options);
+  const io=automatic?new IntersectionObserver(entries=>{
+    for(const entry of entries){
+      if(entry.isIntersecting)maybeAdvance(entry.target);
+    }
+  },{root:scroll,rootMargin:"600px 0px",threshold:0}):null;
+  function syncObserver(){
+    if(!io)return;
+    const tail=currentTail();
+    if(tail===observedTail)return;
+    if(observedTail)io.unobserve(observedTail);
+    observedTail=tail||null;
+    if(observedTail)io.observe(observedTail);
+  }
+  function step(){
+    frame=0;
+    if(!root.isConnected||!automatic)return;
+    if(scroll.scrollTop>0)hasScrolled=true;
+    if(!hasScrolled)return;
+    const tail=currentTail();
+    if(!tail||tail===triggered)return;
+    if(tail.getBoundingClientRect().top<=scroll.getBoundingClientRect().bottom+600)maybeAdvance(tail);
+  }
   scroll.addEventListener("scroll",()=>{if(!frame)frame=requestAnimationFrame(step)},options);
+  scroll.addEventListener("wheel",()=>{if(scroll.scrollTop>0)hasScrolled=true},{...options});
+  scroll.addEventListener("touchmove",()=>{if(scroll.scrollTop>0)hasScrolled=true},{...options});
   root.addEventListener("click",event=>{
     const button=event.target.closest("[data-browse-tail] button");
     if(button&&root.contains(button))advance(button.closest("[data-browse-tail]"),true);
   },{signal:actions.signal});
+  const tailObserver=new MutationObserver(()=>{
+    if(!root.isConnected){dispose();return}
+    const tail=currentTail();
+    if(tail&&tail!==triggered)syncObserver();
+  });
+  tailObserver.observe(root,{childList:true,subtree:true});
   const owner=new MutationObserver(()=>{
     if(!root.isConnected){dispose()}
   });
   owner.observe(document.body,{childList:true});
   if(Bt)owner.observe(Bt,{childList:true});
-  function dispose(){actions.abort();owner.disconnect();cancelAnimationFrame(frame);onDispose?.()}
+  syncObserver();
+  function dispose(){actions.abort();io?.disconnect();tailObserver.disconnect();owner.disconnect();cancelAnimationFrame(frame);onDispose?.()}
   return dispose;
 }
 function bindDirectorySearch(input, results){
@@ -5826,15 +6103,26 @@ function bindDirectorySearch(input, results){
   const saved=Et.catalogPageState;
   if(saved&&Date.now()-saved.at<5*60*1000){({rendered,limit,page}=saved);}
   const screen=results.closest(".directory-page");
-  bindProgressiveBrowse(results,screen,(_tail,manual)=>{
-    if(input.value.trim().length>=2||Object.keys(cleanDirectoryFilters(discoveryFilterPrefs())).length){
-      if(manual&&rendered&&!rendered.error&&!loadingMore&&results.getAttribute("aria-busy")!=="true"){
+  bindProgressiveBrowse(results,screen,(tail,manual)=>{
+    const rawQuery=input.value.trim();
+    const filters=cleanDirectoryFilters(discoveryFilterPrefs());
+    if(rawQuery.length>=2||Object.keys(filters).length){
+      if(rendered&&!rendered.error&&!loadingMore&&results.getAttribute("aria-busy")!=="true"){
         const prior=results.querySelector("[data-release-group=directory-search]")?.children.length||0;
-        const query=directoryEffectiveQuery(input.value.trim()),filters=cleanDirectoryFilters(discoveryFilterPrefs());
-        const terms=directoryFilterTerms(filters), signature=(query.length>=2?query:"").toLowerCase()+"/"+terms;
+        const effective=directoryEffectiveQuery(rawQuery);
+        const natural=parseDirectoryNaturalQuery(effective);
+        const query=natural.matched?"":(effective.length>=2?effective:"");
+        const terms=directoryFilterTerms(filters,{natural});
+        const sort=directorySortConfig(filters);
+        const signature=query.toLowerCase()+"/"+terms+"/"+sort.id;
         if(rendered.signature!==signature)return;
+        if(tail){
+          tail.setAttribute("data-browse-loading","true");
+          const note=tail.querySelector(".browse-loading-note");
+          if(note)note.hidden=false;
+        }
         limit+=24;
-        search(query.length>=2?query:"",filters,signature,sequence,true,prior);
+        search(query,filters,signature,sequence,true,prior,natural,manual);
       }
       return;
     }
@@ -5854,15 +6142,26 @@ function bindDirectorySearch(input, results){
     });
   }
   screen.addEventListener("scroll",()=>{if(screen.isConnected&&!pendingScroll)Et.scroll=screen.scrollTop},{passive:true});
-  function search(query, filters, signature, revision, append=false, prior=0){
+  results.addEventListener("change",event=>{
+    const select=event.target.closest("[data-directory-sort]");
+    if(!select)return;
+    const next={...cleanDirectoryFilters(discoveryFilterPrefs())};
+    if(select.value&&select.value!=="popular")next.sort=select.value;
+    else delete next.sort;
+    setDiscoveryFilterPrefs(cleanDirectoryFilters(next));
+    P();
+    directorySyncFilterButton();
+    update(0);
+  });
+  function search(query, filters, signature, revision, append=false, prior=0, natural=null, manual=false){
     const current=()=>results.isConnected&&revision===sequence;
     if(!current())return;
     const show=()=>{
       results.classList.remove("busy");
       results.setAttribute("aria-busy","false");
-      directoryReplaceResults(results,directorySearchResults(rendered.cards,input.value.trim(),filters,rendered.error,limit,rendered.more),append&&!h.prefs.cxFits);
+      directoryReplaceResults(results,directorySearchResults(rendered.cards,input.value.trim(),filters,rendered.error,limit,rendered.more,natural),append&&!h.prefs.cxFits);
       if(!rendered.error)Et.catalogPageState={rendered,limit,page,at:Date.now()};
-      if(append)results.querySelector("[data-release-group=directory-search]")?.children[prior]?.querySelector("button")?.focus({preventScroll:true});
+      if(append&&manual)results.querySelector("[data-release-group=directory-search]")?.children[prior]?.querySelector("button")?.focus({preventScroll:true});
       restoreScroll();
     };
     if(rendered?.signature===signature&&!rendered.error){
@@ -5876,10 +6175,11 @@ function bindDirectorySearch(input, results){
     results.setAttribute("aria-busy","true");
     // Keep the old result geometry visible until the next request settles.
     // Old cards remain exact and inspectable; the live status names the pending query.
-    if(!results.querySelector(".directory-results"))directoryReplaceResults(results,directoryToolbar("search",discoveryDecks(),directoryFitDecks(),null)+catalogStatus("Searching cards…",true));
+    if(!results.querySelector(".directory-results"))directoryReplaceResults(results,directoryToolbar("search",discoveryDecks(),directoryFitDecks(),null)+directoryActiveChipsMarkup(filters)+catalogStatus("Searching cards…",true));
     const nextPage=append?page+1:1;
+    const sort=directorySortConfig(filters);
     request=new AbortController();
-    vi(query,directoryFilterTerms(filters),"edhrec",{page:nextPage,full:true,signal:request.signal}).then(cards=>{
+    vi(query,directoryFilterTerms(filters,{natural}),sort.order,{page:nextPage,full:true,signal:request.signal,dir:sort.dir}).then(cards=>{
       if(!current())return;
       const more=cards.catalogMore===true;
       cards=cards.map(card=>({...card,legal:card.directoryLegality||card.legal}));
@@ -5894,8 +6194,15 @@ function bindDirectorySearch(input, results){
       if(append){
         results.classList.remove("busy");
         results.setAttribute("aria-busy","false");
-        const tail=results.querySelector("[data-browse-tail] button");
-        if(tail)tail.textContent="Retry loading more cards";
+        const tail=results.querySelector("[data-browse-tail]");
+        if(tail){
+          tail.removeAttribute("data-browse-loading");
+          tail.setAttribute("data-browse-manual","");
+          const note=tail.querySelector(".browse-loading-note");
+          if(note)note.hidden=true;
+          const btn=tail.querySelector("button");
+          if(btn)btn.textContent="Retry loading more cards";
+        }
         return;
       }
       rendered={signature,cards:[],error:true,more:false};
@@ -5907,10 +6214,13 @@ function bindDirectorySearch(input, results){
     clearTimeout(timer);request?.abort();
     const revision=++sequence;
     loadingMore=false;
-    const query=directoryEffectiveQuery(input.value.trim());
+    const rawQuery=input.value.trim();
+    const effective=directoryEffectiveQuery(rawQuery);
+    const natural=parseDirectoryNaturalQuery(effective);
     const filters=cleanDirectoryFilters(discoveryFilterPrefs());
-    const terms=directoryFilterTerms(filters);
-    if(query.length<2&&!terms){
+    const terms=directoryFilterTerms(filters,{natural});
+    const sort=directorySortConfig(filters);
+    if(effective.length<2&&!terms){
       Et.catalogPageState=null;rendered=null;limit=24;page=1;
       results.classList.remove("busy");
       results.setAttribute("aria-busy","false");
@@ -5918,11 +6228,11 @@ function bindDirectorySearch(input, results){
       restoreScroll();
       return;
     }
-    const term=query.length>=2?query:"";
-    const signature=term.toLowerCase()+"/"+terms;
+    const term=natural.matched?"":(effective.length>=2?effective:"");
+    const signature=term.toLowerCase()+"/"+terms+"/"+sort.id;
     if(rendered?.signature!==signature)Et.catalogPageState=null;
-    if(delay)timer=setTimeout(()=>search(term,filters,signature,revision),delay);
-    else search(term,filters,signature,revision);
+    if(delay)timer=setTimeout(()=>search(term,filters,signature,revision,false,0,natural,false),delay);
+    else search(term,filters,signature,revision,false,0,natural,false);
   }
   Et.refresh=update;
   input.addEventListener("input",()=>{if(Et.discoverySelection&&input.value!==Et.discoverySelection.label)Et.discoverySelection=null;pendingScroll=0;Et.scroll=0;screen.scrollTop=0;update(130)});
@@ -5939,6 +6249,12 @@ function bindDirectorySearch(input, results){
   directorySyncFilterButton();
   update(0);
 }
+globalThis.__evercraftDirectoryFilters={
+  directoryFilters,directoryColorModes,directorySortOptions,directoryEffects,
+  normalizeDirectoryColors,normalizeDirectoryEffects,directorySortConfig,
+  directoryColorComboLabel,parseDirectoryNaturalQuery,cleanDirectoryFilters,
+  directoryFilterTerms,directoryMergeSearchPages
+};
 I.cxretry=function(){Et.refresh?.(0)};
 I.cxshowall=function(){if(h.prefs.cxFits)I.cxfits()};
 var He={y:0,anchor:null,added:{}};function bi(){for(var e=document.querySelectorAll("#listmain .gc"),t=Math.max(0,document.getElementById("decklist-jumpbar")?.getBoundingClientRect().bottom||0),n=0;n<e.length;n++){var a=e[n].getBoundingClientRect();if(a.bottom>t+4)return{id:e[n].id,top:a.top}}return null}function localDeckMatches(query,eligible=()=>true){
@@ -15451,7 +15767,7 @@ function bindCommanderBrowse(input,results){
     const recency=(!query&&commanderBrowse.tab==="new")||commanderBrowse.age==="Last 90 days";
     const fromDay=recency?new Date(todayReleaseDay()-90*releaseDayMs).toISOString().slice(0,10):"";
     const terms=[commanderBrowse.eligibility==="Pair only"?"t:background":"(is:commander or t:background)","f:commander",
-      recency&&"is:firstprint date>="+fromDay,discoveryStrategies.find(item=>item.role===commanderBrowse.role)?.query,directoryFilterTerms(filters)].filter(Boolean).join(" ");
+      recency&&"is:firstprint date>="+fromDay,discoveryStrategies.find(item=>item.role===commanderBrowse.role)?.query,directoryFilterTerms(filters,{commander:true})].filter(Boolean).join(" ");
     const merged=()=>commanderBrowse.tab==="for-you"&&!query?[...local(),...cache]:[...cache,...local()];
     busy=true;results.setAttribute("aria-busy","true");
     if(!delay||!results.querySelector(".directory-results"))render(merged());
@@ -15931,6 +16247,41 @@ function directoryDiscovery(){
     discoveryReleaseLinks()+
     '</div>';
 }
+// Card Directory shows each card once. Rows that share an Oracle ID or a
+// normalized card name belong to the same card, including chained matches.
+function directoryCardNameKey(name){
+  return String(name||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+}
+function directoryUniqueCards(rows,cardOf=row=>row,better=null){
+  const parent=rows.map((_,index)=>index);
+  const find=index=>{while(parent[index]!==index){parent[index]=parent[parent[index]];index=parent[index]}return index};
+  const owners=new Map();
+  rows.forEach((row,index)=>{
+    const card=cardOf(row)||{}, keys=[];
+    if(card.oid)keys.push("oid:"+card.oid);
+    const name=directoryCardNameKey(card.n);
+    if(name)keys.push("name:"+name);
+    for(const key of keys){
+      if(owners.has(key))parent[find(index)]=find(owners.get(key));
+      else owners.set(key,index);
+    }
+  });
+  const winners=new Map();
+  rows.forEach((row,index)=>{
+    const root=find(index);
+    if(!winners.has(root))winners.set(root,index);
+    else if(better&&better(row,rows[winners.get(root)])<0)winners.set(root,index);
+  });
+  // Keep the position of each card's first appearance so ordering is unchanged.
+  return [...winners.entries()].sort((a,b)=>a[0]-b[0]).map(([,index])=>rows[index]);
+}
+// Among several new printings of one card, show the newest release, then a
+// non-foil printing, then the lowest collector number. Ties keep feed order.
+function directoryPrintingPreference(a,b){
+  return releaseDay(b.released)-releaseDay(a.released)||
+    Number((b.finishes||[]).includes("nonfoil"))-Number((a.finishes||[]).includes("nonfoil"))||
+    String(a.cn).localeCompare(String(b.cn),undefined,{numeric:true});
+}
 function Jd(){
   Et.exactCards??=new Map();
   Et.exactCards.clear();
@@ -15940,12 +16291,12 @@ function Jd(){
   const decks=directoryFitDecks(allDecks);
   if(!G){Xr();return directoryToolbar(view,allDecks,decks,null)+catalogStatus('Loading new releases…',true)}
   if(G.error)return directoryToolbar(view,allDecks,decks,null)+directoryEmpty("What’s new didn’t load","You can still search the full card catalog.");
-  const cards=view==="printings"?Qr({forDecks:!!h.prefs.printingsFits}).map(printing=>({card:printing.card,printing,matches:[]})):
-    (view==="upcoming"?Ma():lo()).map(card=>({card,matches:De(card,decks)}));
+  const cards=view==="printings"?directoryUniqueCards(Qr({forDecks:!!h.prefs.printingsFits}),printing=>printing.card,directoryPrintingPreference).map(printing=>({card:printing.card,printing,matches:[]})):
+    directoryUniqueCards(view==="upcoming"?Ma():lo()).map(card=>({card,matches:De(card,decks)}));
   const matched=cards.filter(row=>row.matches.length);
   const visible=fits&&view!=="printings"?matched:cards;
   const size=visible.length;
-  const upcomingFallback=!visible.length&&!fits&&view==="released"?Ma().slice(0,6):[];
+  const upcomingFallback=!visible.length&&!fits&&view==="released"?directoryUniqueCards(Ma()).slice(0,6):[];
   Et.releaseViewer=upcomingFallback.length?upcomingFallback:visible.map(({card,printing})=>printing||card);
   Et.viewerResults=view==="printings"?null:visible.map(({card})=>card.s);
   const link=view==="printings"?"#/new/printings":view==="upcoming"?"#/new/previews":"#/new/releases";

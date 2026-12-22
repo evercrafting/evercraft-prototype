@@ -69,7 +69,11 @@ async function decoded(img,baseline, expectedSource,minimum){
         if(await tab.getAttribute("aria-selected")!=="true")await tab.evaluate(button=>button.click());
         const grid=page.getByRole("button",{name:"Grid view",exact:true});
         if(await grid.getAttribute("aria-pressed")!=="true")await grid.evaluate(button=>button.click());
-        for(const row of editions){
+        // Card Directory shows each card once: Sol Ring keeps its newest printing
+        // (PW26 #25, 2026-12-11); the older SLP #59 repeat is not shown again.
+        const repeat=editions.find(row=>key(row)==="slp-59");
+        assert.equal(await page.locator('.directory-card img[data-release-sid="'+repeat.id+'"]').count(),0,"repeat Sol Ring printing is not shown twice");
+        for(const row of editions.filter(row=>row!==repeat)){
           const idsel='.directory-card img[src*="'+row.id+'"]';
           const art=page.locator('.directory-card img[data-release-sid="'+row.id+'"]');
           const metrics=await decoded(art,row.id,idsel,488);
@@ -83,6 +87,7 @@ async function decoded(img,baseline, expectedSource,minimum){
         await page.getByRole("button",{name:"List view"}).evaluate(button=>button.click());
         const halo=editions.find(row=>key(row)==="sld-2926");
         await decoded(page.locator(".directory-list .directory-card").filter({hasText:halo.name}).locator("img"),halo.id,'.directory-list img[src*="'+halo.id+'"]',488);
+        assert.equal(await page.locator('.directory-list .directory-card img[data-release-sid="'+repeat.id+'"]').count(),0,"repeat Sol Ring printing is not shown twice in list view");
         await page.goto(server.base+"#/new/printings",{waitUntil:"domcontentloaded"});
         const signet=editions.find(row=>key(row)==="trc-485");
         await page.getByRole("button",{name:"Printing grid view"}).evaluate(button=>button.click());
