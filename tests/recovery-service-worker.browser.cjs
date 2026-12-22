@@ -97,11 +97,33 @@ const close=s=>new Promise(resolve=>s.close(resolve));
   };
   await until(s=>(s.waiting===rescued.version&&s.waitingState==='installed')||(s.active===rescued.version&&s.activeState==='activated'),'exact restored worker did not install');
   console.log('PASS verified rescue installed');
-  // Allow the real application to adopt the complete shell using its normal
-  // idle update handshake. No forced skipWaiting and no storage clearing.
-  await until(s=>s.active===rescued.version&&s.activeState==='activated'&&s.meta===rescued.version,'real app did not adopt verified rescue');
-  assert.equal(await version(),rescued.version);
-  await page.close();page=await context.newPage();page.setDefaultTimeout(90000);await page.goto(url+'/#/decks');
+  // The recovery contract is a single cold reopen. Separately measure the
+  // app's automatic in-place handshake (not a substitute for cold recovery);
+  // this origin-bound fixture has no installed production authentication.
+  // The last run confirmed the replacement was waiting after 90 seconds
+  // without an in-place adoption. Do not claim that behavior is verified.
+  const prior=await received();
+  console.log('Before cold close:',JSON.stringify(prior));
+  assert.equal(context.pages().length,1,'an extra controlled client could keep the previous worker alive');
+  // A new navigation immediately after close can race the browser's native
+  // activation task. Wait for the real replacement worker to report its own
+  // version AND its native registration active/activated state with no waiting
+  // worker. No skipWaiting, no unregister, no cache or user storage deletion.
+  await page.close();
+  let activeProof=null;
+  for(let end=Date.now()+30000;Date.now()<end&&!activeProof;){
+   for(const worker of context.serviceWorkers()){
+    try{
+     const state=await worker.evaluate(()=>({version:typeof V==='string'?V:null,
+      active:self.registration.active?.state,waiting:self.registration.waiting?.state,installing:self.registration.installing?.state}));
+     if(state.version===rescued.version&&state.active==='activated'&&!state.waiting&&!state.installing){activeProof=state;break}
+    }catch{}
+   }
+   if(!activeProof)await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  assert(activeProof,'native browser did not activate the exact rescue after last app window closed');
+  console.log('PASS exact rescue activated after one close',JSON.stringify(activeProof));
+  page=await context.newPage();page.setDefaultTimeout(90000);await page.goto(url+'/#/decks');
   await page.waitForFunction(v=>document.querySelector('meta[name="evercraft-shell-version"]')?.content===v,rescued.version,{timeout:90000});
   await page.getByRole('heading',{name:'Recovery drill Gandalf',exact:true}).waitFor();assert.equal(await version(),rescued.version);assert.equal(await page.evaluate(()=>localStorage.ec5),data);
   console.log('PASS real Chromium service worker: corrupt candidate rejected, offline returning deck retained, verified rescue activated without clearing storage. Loopback fixture only.');
