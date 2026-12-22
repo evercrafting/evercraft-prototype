@@ -60,7 +60,13 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         getComputedStyle(document.querySelector(".viewer .v-content")).transform==="none");
       const browse=page.getByRole("button",{name:/^Sol Ring.*open card detail/i});
       await page.goto(server.base+"#/list/gisa",{waitUntil:"domcontentloaded"});
-      await browse.scrollIntoViewIfNeeded();
+      // Initial catalog/policy reconciliation can replace this DOM node.
+      // Re-resolve only a detached setup locator, before exercising any action.
+      for(let attempt=0;;attempt++){
+        try{await browse.waitFor({state:"visible"});await browse.scrollIntoViewIfNeeded();break;}
+        catch(error){if(attempt>=2||!/not attached to the DOM/.test(error.message))throw error;
+          await page.evaluate(()=>new Promise(requestAnimationFrame));}
+      }
       const scroll=()=>page.locator("#listmain").evaluate(el=>el.scrollTop);
       const starting=await scroll();
       await page.locator("#listmain").evaluate(el=>window.originalList=el);
