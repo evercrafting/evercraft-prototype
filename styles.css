@@ -7119,3 +7119,21 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 .cards-page .directory-results.directory-grid>.fitem-row>.directory-card>.directory-card-art{
   box-shadow:0 0 0 1px rgba(255,255,255,.22),0 10px 22px rgba(0,0,0,.9),0 2px 6px rgba(0,0,0,.7);
 }
+
+/* Card Viewer (card detail sheet) alignment: price, provenance and finish share one
+   left edge beside the cart control, whatever the price state. */
+.cdsheet .cd-price #cdprice{text-align:start}
+.cdsheet .cd-price .prc-r{align-items:center;justify-content:flex-start}
+.cdsheet .cd-price #cdfin .card-panel-finish{display:inline-flex;align-items:center;gap:3px;vertical-align:baseline}
+.cdsheet .cd-price #cdfin .card-panel-finish-sparkle{display:inline-flex;inline-size:13px;block-size:13px;flex:none}
+.cdsheet .cd-price #cdfin .card-panel-finish-sparkle svg{inline-size:13px;block-size:13px}
+/* PRINTINGS strip: every thumbnail starts at the same top edge even when a
+   neighbouring caption wraps onto a second line; rounded, clipped corners. */
+.cdsheet #cdstrip{align-items:flex-start}
+.cdsheet #cdstrip button{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start}
+.cdsheet #cdstrip button img{border-radius:6px;overflow:hidden;background:#15171a}
+.cdsheet .sheet-scroll{padding-bottom:max(20px,calc(8px + var(--sab,0px)))}
+.cdsheet .cd-links{padding-bottom:4px}
+.cdsheet .cd-price .prc-r :is(.directory-fx-detail,[data-directory-fx-detail]){text-align:start}
+.cdsheet .cd-price .prc-r:has(> #cdtcgw:empty)>#cdprice,.cdsheet .cd-price .prc-r:has(> #cdtcgw > [hidden]:only-child)>#cdprice{margin-inline-start:-8px}
+.cdsheet .cd-price #cdfin{text-align:start}
