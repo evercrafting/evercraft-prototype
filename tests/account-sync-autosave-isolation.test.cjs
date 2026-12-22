@@ -92,3 +92,27 @@ test("account playtest note uses canonical writer, retains failures, and cannot 
  ctx.I.ptsave();ctx.accountShellDocument={editor,guard:()=>true};ctx.S={id:"deck",draft:"other subject"};
  resolveWrite(false);await Promise.resolve();assert.equal(ctx.S.draft,"other subject");assert.equal(render,1);assert.equal(guest,0);
 });
+
+test("independent Social event routing binds the exact registered dialog, live generation and route",()=>{
+ const code=app.slice(app.indexOf("function mountedSocialSurface("),app.indexOf("function clearMountedAccountState("));
+ class Node{}; class HTMLDialogElement extends Node{
+  constructor(){super();this.id="staging-friends";this.open=true;this.children=new Set();}
+  contains(node){return node===this||this.children.has(node);}
+ }
+ const document={body:{}},root=new HTMLDialogElement(),forged=new HTMLDialogElement(),inside=new Node(),outside=new Node();
+ root.ownerDocument=forged.ownerDocument=document;root.parentNode=forged.parentNode=document.body;root.children.add(inside);
+ let current=true,guard=true;
+ const port={root,isCurrent:()=>current,withdraw(){}};
+ const ctx=vm.createContext({Node,HTMLDialogElement,document,window:{EvercraftInstalledSocialSurface:port},location:{hash:"#/account-friends"},accountShellDocument:{state:"ready",guard:()=>guard}});
+ vm.runInContext(code,ctx);
+ for(const route of ["#/account-friends","#/account-messages","#/account-friends/sign-in-failed"])assert.equal(ctx.mountedAccountSocialRoute(route),true);
+ for(const route of ["#/account-profile","#/account-friends?write=1","#/account-messages/foreign","#/decks"])assert.equal(ctx.mountedAccountSocialRoute(route),false);
+ assert.equal(ctx.mountedSocialAllows(inside),true);
+ assert.equal(ctx.mountedSocialAllows(forged),false);assert.equal(ctx.mountedSocialAllows(outside),false);
+ current=false;assert.equal(ctx.mountedSocialAllows(inside),false);
+ current=true;guard=false;assert.equal(ctx.mountedSocialAllows(inside),false);
+ guard=true;ctx.accountShellDocument.state="retired";assert.equal(ctx.mountedSocialAllows(inside),false);
+ ctx.accountShellDocument.state="ready";ctx.location.hash="#/decks";assert.equal(ctx.mountedSocialAllows(inside),false);
+ ctx.location.hash="#/account-messages";root.open=false;assert.equal(ctx.mountedSocialAllows(inside),false);
+ root.open=true;root.parentNode={};assert.equal(ctx.mountedSocialAllows(inside),false);
+});
