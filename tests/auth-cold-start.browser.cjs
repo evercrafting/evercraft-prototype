@@ -73,6 +73,9 @@ async function guestAppearance(page){
        assert(profileVerified.has(documentEpoch),'avatar before account verification');
        return route.fulfill({status:404,headers});
       }
+      // This startup suite isolates account storage; presence is independently
+      // covered by the same protected mobile gate. Model its unavailable response.
+      if(/^\/account\/social\/presence\/(ticket|state|peers)$/.test(url.pathname))return route.fulfill({status:503,headers,json:{}});
       assert.equal(url.pathname,'/account/social/action');
       if(renewable)assert.equal(req.headers().authorization,'Bearer '+'r'.repeat(43));
       const action=req.postDataJSON().action, epoch=documentEpoch;
