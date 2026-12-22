@@ -49,8 +49,8 @@ const tinyPng=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAGCAIAAABxZ0isAAAAIUlEQ
    console.log(wk?"WebKit":"Chromium",width,height,JSON.stringify(check));
    for(const t of check)assert(t.width>=44&&t.height>=44&&t.hit,"crop controls remain reachable");
      assert.deepEqual(check.map(x=>[x.cls,x.bg,x.text]),[
-       ["btn ec-action ec-action--primary grow","rgb(36, 41, 46)","rgb(243, 239, 231)"],
-       ["btn ec-action ec-action--secondary grow","rgb(36, 41, 46)","rgb(243, 239, 231)"]]);
+       ["btn ec-action ec-action--primary grow","rgb(31, 31, 31)","rgb(243, 239, 231)"],
+       ["btn ec-action ec-action--secondary grow","rgb(31, 31, 31)","rgb(243, 239, 231)"]]);
    const getCrop=()=>p.locator("#profile-media .profile-banner").evaluate(el=>["x","y","zoom"].map(k=>el.style.getPropertyValue("--banner-"+k)));
    assert.deepEqual(await getCrop(),["50%","50%","1"]);
    const zoom=p.getByRole("slider",{name:"Zoom"});

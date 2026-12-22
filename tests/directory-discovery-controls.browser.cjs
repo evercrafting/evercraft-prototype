@@ -26,18 +26,18 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         await page.goto(server.base+"#/new/previews",{waitUntil:"commit"});
         const selected=await read(".magic-tabs [aria-selected=true]");
         await page.locator('.magic-screen [data-release-group="previews"]').first().waitFor();
-        // Approved Option 1 unified sub-navigation: a recessed #141519 track with a 1px
-        // rgba(255,255,255,.08) border and one raised #272a32 sliding pill behind the
+        // Approved Option 1 unified sub-navigation: a recessed #151515 track with a 1px
+        // rgba(255,255,255,.08) border and one raised #2a2a2a sliding pill behind the
         // active tab (which replaces the retired open rail with an underline).
         const segTrack=async selector=>{
           const {background,sheen,border,shadow}=await read(selector);
-          assert.deepEqual([background,sheen,border,shadow],["rgb(20, 21, 25)","none","1px","none"],selector+" is the recessed segmented track");
+          assert.deepEqual([background,sheen,border,shadow],["rgb(21, 21, 21)","none","1px","none"],selector+" is the recessed segmented track");
           const pill=await page.locator(selector).evaluate(rail=>{
             const p=rail.querySelector(":scope > .ec-seg-indicator");
             return p?{bg:getComputedStyle(p).backgroundColor,shadow:getComputedStyle(p).boxShadow,hidden:p.getAttribute("aria-hidden")}:null;
           });
           assert.ok(pill,"sliding pill exists on "+selector);
-          assert.equal(pill.bg,"rgb(39, 42, 50)",selector+" pill is raised matte charcoal");
+          assert.equal(pill.bg,"rgb(42, 42, 42)",selector+" pill is raised matte charcoal");
           assert.match(pill.shadow,/inset/,selector+" pill keeps its top-edge highlight");
           assert.equal(pill.hidden,"true",selector+" pill is decorative");
           await page.waitForTimeout(450);

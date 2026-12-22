@@ -163,7 +163,7 @@ cards.push(cat,treasure,ox);
     console.log(label,JSON.stringify(m));
     if(process.env.EC_SCANNER_ACTION_BASELINE==="1")return;
     assert(m.shared&&m.h>=44&&m.w>=44&&m.left>=0&&m.right<=m.viewport,JSON.stringify(m));
-    assert.equal(m.bg,"rgb(36, 41, 46)");
+    assert.equal(m.bg,"rgb(31, 31, 31)");
     assert.equal(m.fg,"rgb(243, 239, 231)");
   }
   await scannerActionStyle(start,"Open camera");

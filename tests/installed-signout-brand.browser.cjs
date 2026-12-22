@@ -136,8 +136,8 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
      return el.getClientRects().length&&getComputedStyle(el).visibility==='visible';
    });
    assert.equal(failure,true,'errors should not wait for progress text');
-   assert.equal(await callback.locator('html').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(16, 18, 20)');
-   assert.equal(await callback.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(16, 18, 20)');
+   assert.equal(await callback.locator('html').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(16, 16, 16)');
+   assert.equal(await callback.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(16, 16, 16)');
    assert.equal(callbackScriptRequests,1,'callback should be dark even with its module blocked');
    await callback.close();
    console.log(device+': intentional sign-out opens the branded sign-in and local decks still work.');

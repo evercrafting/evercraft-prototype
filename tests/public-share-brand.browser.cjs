@@ -25,7 +25,7 @@ const fixture={id:"private-fixture",name:"Private fixture must not enter metadat
     const input=page.locator("#evercraft-invite-url");await input.waitFor();assert.equal(await input.inputValue(),join);
     const done=page.getByRole("button",{name:"Done",exact:true});
     const paint=await done.evaluate(el=>{const c=getComputedStyle(el);return [c.backgroundColor,c.borderTopColor,el.getBoundingClientRect().height]});
-    assert.deepEqual(paint,["rgb(41, 42, 44)","rgba(0, 0, 0, 0)",48]);
+    assert.deepEqual(paint,["rgb(31, 31, 31)","rgba(0, 0, 0, 0)",48]);
     await done.focus();assert.equal(await done.evaluate(el=>document.activeElement===el),true);
     await done.click();await input.waitFor({state:"detached"});
    }else{

@@ -10,7 +10,7 @@ test("Decklist restores the compact menu with a shared fixed anchor and matching
   const anchor=app.slice(app.indexOf("function placeDecklistCardMenu("),app.indexOf("function syncDecklistCardMenuAnchor("));
   assert.doesNotMatch(anchor,/trigger|card\.getBoundingClientRect|roomAbove|roomBelow/);
   assert.match(css,/\.sheet\.deck-card-actions\.deck-card-menu\{[\s\S]*?border-radius:var\(--ec-popup-radius\);animation:none;transform-origin:center bottom/);
-  assert.match(css,/\.sheet-bg\.deck-card-menu-scrim\{background:rgb\(6 7 9 \/ 34%\)/);
+  assert.match(css,/\.sheet-bg\.deck-card-menu-scrim\{background:rgb\(7 7 7 \/ 34%\)/);
   assert.match(app,/if\(sheet\.classList\.contains\("deck-card-menu"\)\)\{[\s\S]*?compactPopupTiming\(sheet,true\)/);
   assert.match(css,/--ec-popup-radius:22px/);
   assert.match(css,/--ec-popup-enter:180ms/);
