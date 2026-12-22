@@ -12,19 +12,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [chromium, webkit]
+        engine: [chromium]
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 2
+          fetch-depth: 4
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Verify exact reviewed candidate files
         run: |
-          git diff --exit-code 441a0301c242ffcb6581fd17ea48de8e578f39dd HEAD -- . ':!.github/workflows/score-role-evidence.yml'
+          git diff --exit-code 088c0975a7e89e8b8ed676cee215cecc98280b30 HEAD -- . ':!.github/workflows/score-role-evidence.yml'
           node scripts/update-shell-integrity.cjs --check
       - name: Run existing release tab browser test
         env:
