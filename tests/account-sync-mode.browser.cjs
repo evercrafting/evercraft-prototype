@@ -12,18 +12,19 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
  const browser=engine==='webkit'?await webkit.launch():await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox','--disable-background-networking']});
  try{
   const device=process.env.EVERCRAFT_SIGNIN_DEVICE||'Pixel 7';
-  const context=await browser.newContext({...devices[device],serviceWorkers:'block',reducedMotion:'reduce'});
   let mode='legacy',verified=false,modeReads=0,canonicalReads=0;
-  await context.addInitScript(({origin,device})=>{
+  const setup=async(empty=false)=>{
+  const context=await browser.newContext({...devices[device],serviceWorkers:'block',reducedMotion:'reduce'});
+  await context.addInitScript(({origin,device,empty})=>{
    if(location.origin!==origin||window.top!==window)return;
    if(device==='iPhone 13')Object.defineProperty(navigator,'standalone',{value:true});
    else{const old=matchMedia.bind(window);window.matchMedia=q=>q==='(display-mode: standalone)'?{matches:true}:old(q);}
    if(!localStorage.getItem('fixture-mode-seeded')){
     localStorage.setItem('fixture-mode-seeded','1');
-    localStorage.ec5=JSON.stringify({decks:{gandalf:{id:'gandalf',name:'Private device-only fixture',kind:'import',cmd:['gandalf-the-white'],cards:{'gandalf-the-white':1,plains:99},pr:{},cover:null,runs:[],plan:null,status:'complete',newAt:{},opened:1797897600000,created:1797897600000,edited:1797897600000,notes:[],tests:[],target:4}}});
+    if(!empty)localStorage.ec5=JSON.stringify({decks:{gandalf:{id:'gandalf',name:'Private device-only fixture',kind:'import',cmd:['gandalf-the-white'],cards:{'gandalf-the-white':1,plains:99},pr:{},cover:null,runs:[],plan:null,status:'complete',newAt:{},opened:1797897600000,created:1797897600000,edited:1797897600000,notes:[],tests:[],target:4}}});
     localStorage.setItem('evercraft:installed-pilot:v1:session',JSON.stringify({access:'a'.repeat(43),device:'d'.repeat(43),expires:Date.now()+600000}));
    }
-  },{origin,device});
+  },{origin,device,empty});
   await context.route('**/*',async route=>{
    const req=route.request(),u=new URL(req.url());
    if(u.origin===broker){
@@ -59,6 +60,9 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
    if(!file.startsWith(root+'/')||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404});
    return route.fulfill({status:200,path:file,contentType:mime[path.extname(file)]||'application/octet-stream'});
   });
+  return context;
+  };
+  let context=await setup();
   let page=await context.newPage();page.setDefaultTimeout(30000);
   await page.goto(origin+'/#/decks',{waitUntil:'commit'});
   await page.waitForFunction(()=>!!window.EvercraftAccount?.syncScope()&&window.EvercraftAccountLibraryAdmission?.()===true);
@@ -108,10 +112,10 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
   await page.getByRole('button',{name:'Close Explore'}).waitFor();
   await page.getByRole('button',{name:'Close Explore'}).click();
   assert.equal(canonicalReads,0);
-  // In this isolated synthetic fixture only, remove the device copy and
-  // confirm canonical account-only users still receive their cloud library.
-  await page.evaluate(()=>localStorage.removeItem('ec5'));
-  await page.reload({waitUntil:'commit'});
+  // A separate, truly empty device: never erase storage from a populated context.
+  await context.close();context=await setup(true);verified=false;
+  page=await context.newPage();page.setDefaultTimeout(30000);
+  await page.goto(origin+'/#/decks',{waitUntil:'commit'});
   await page.getByRole('heading',{name,exact:true}).waitFor();
   assert(canonicalReads>0);
   assert.equal(await page.evaluate(()=>window.EvercraftAccountLibraryAdmission()),false);
