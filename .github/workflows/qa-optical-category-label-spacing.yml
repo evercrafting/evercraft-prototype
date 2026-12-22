@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 6fdf07481071b250be8ab095a557b5b903a62821
+          ref: b615d5b5f6a78996575885c8663510f5a178ca0d
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -26,7 +26,7 @@ jobs:
           EVERCRAFT_QA_SIZES: '390x844,320x568,360x780,414x896,430x932,1440x900'
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "6fdf07481071b250be8ab095a557b5b903a62821"
+          test "$(git rev-parse HEAD)" = "b615d5b5f6a78996575885c8663510f5a178ca0d"
           node scripts/update-shell-integrity.cjs --check
           npm install --prefix "$RUNNER_TEMP/mobile" --no-audit --no-fund playwright@1.65.1
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/mobile/node_modules/playwright"
