@@ -3,7 +3,12 @@
 - Target and candidate commit:
 - Existing PR or related change, if any:
 
-## Verified
+## Verified — required no-regression evidence
+- Exact integrated base/head and normal target; changed/shared paths and affected consumers:
+- Accepted baseline/reference and requested delta; preserved behaviors/visuals:
+- Known-bad reproduction (or equivalent objective evidence) and repaired regression coverage:
+- Changed and neighboring/shared acceptance, test/run/artifact links, PASS / FAIL / NOT RUN with reason:
+- Intentional authorized differences, pre-existing failures proven against base, and remaining limitations:
 - PASS / FAIL and how to repeat:
 - Browser profile vs. physical device, if applicable:
 - Data, storage, sign-in, and cache impact:
