@@ -13,6 +13,7 @@ on:
       - 'account-social-callback.html'
       - 'tests/installed-signout-brand.browser.cjs'
       - 'tests/account-sync-mode.browser.cjs'
+      - 'tests/recovery-service-worker.browser.cjs'
       - 'account-sync/**'
       - 'app.js'
       - 'sw.js'
@@ -51,3 +52,11 @@ jobs:
           fi
           node tests/installed-social-full-screen.browser.cjs
           EVERCRAFT_SIGNIN_DEVICE="$EVERCRAFT_SOCIAL_DEVICE" node tests/installed-signout-brand.browser.cjs
+
+      - name: Verify real service-worker failed-update and recovery on loopback
+        if: ${{ always() && matrix.device == 'Pixel 7' }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/username-browser/node_modules/playwright"
+          export EVERCRAFT_QA_CHROMIUM="$(command -v google-chrome)"
+          node tests/recovery-service-worker.browser.cjs
