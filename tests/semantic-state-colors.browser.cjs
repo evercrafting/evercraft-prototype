@@ -3,13 +3,13 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playw
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const ios=process.argv[2]==="webkit";
 const blue="rgb(128, 179, 228)",green="rgb(76, 201, 154)";
-const ivory="rgb(248, 244, 235)",graphite="rgb(58, 62, 66)",charcoal="rgb(16, 18, 20)";
+const ivory="rgb(248, 244, 235)",graphite="rgb(58, 62, 66)",charcoal="rgb(16, 16, 16)";
 const lum=s=>s.match(/\d+/g).slice(0,3).map(Number).map(c=>c/255)
   .map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4)
   .reduce((a,c,i)=>a+c*[.2126,.7152,.0722][i],0);
 const contrast=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
 (async()=>{
-  assert(contrast(blue,"rgb(35, 42, 49)")>=4.5,"blue selected label contrast");
+  assert(contrast(blue,"rgb(31, 31, 31)")>=4.5,"blue selected label contrast");
   assert(contrast(green,"rgb(37, 51, 47)")>=4.5,"active reminder text contrast");
   assert(contrast(blue,charcoal)>=3&&contrast(blue,graphite)>=3,"enabled track is distinct from both the surface and inactive track");
   assert(contrast(ivory,graphite)>=3,"inactive thumb is distinguishable");

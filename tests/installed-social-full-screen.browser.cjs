@@ -263,7 +263,7 @@ async function verifyPresenceStartup(ctx){
     assert(after.active&&after.matchedIcon,"A tap activates the actual centered Social input");
     assert.equal(after.font,"16px");
     assert.equal(after.outline,"none");
-    assert.deepEqual(after.skin,["rgba(16, 18, 20, 0.76)","rgba(255, 255, 255, 0.13)","1px","14px","rgb(197, 200, 208)"],
+    assert.deepEqual(after.skin,["rgba(16, 16, 16, 0.76)","rgba(255, 255, 255, 0.13)","1px","14px","rgb(197, 200, 208)"],
       "Social uses the historical search skin on all existing entry points");
     assert.deepEqual([before.width,before.height],[after.width,after.height]);
     await page.keyboard.press("Shift+Tab");

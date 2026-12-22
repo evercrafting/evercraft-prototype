@@ -71,7 +71,7 @@ async function run(host,engine){
   await page.evaluate(()=>{
     const stripe=document.createElement("div");
     stripe.id="probe-fixture-stripes";
-    stripe.style.cssText="position:fixed;inset:0 0 auto;height:180px;background:repeating-linear-gradient(90deg,#101214 0px 3px,#e4eef6 3px 6px);pointer-events:none";
+    stripe.style.cssText="position:fixed;inset:0 0 auto;height:180px;background:repeating-linear-gradient(90deg,#101010 0px 3px,#e4eef6 3px 6px);pointer-events:none";
     document.querySelector("#app>main").append(stripe);
     window.savedPlane=document.querySelector(".primary-header-frost");
   });

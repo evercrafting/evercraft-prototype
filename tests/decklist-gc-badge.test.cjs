@@ -34,7 +34,7 @@ test("Game Changer + NEW: GC stacks directly above NEW without moving NEW", () =
 test("Game Changer badge is the refined 18px gold pill matching NEW", () => {
   const pill = rule(grid + " \\.gc>\\.deck-card-indicators \\.ec-card-grid-gc");
   for (const decl of ["height:18px", "border-radius:999px", "border:1px solid rgba(205,185,140,.45)",
-    "background:rgba(11,16,20,.86)", "color:#e6d3a3", "font-size:9px", "font-weight:750"]) {
+    "background:rgba(15,15,15,.86)", "color:#e6d3a3", "font-size:9px", "font-weight:750"]) {
     assert.ok(pill.includes(decl), "pill declares " + decl);
   }
 });

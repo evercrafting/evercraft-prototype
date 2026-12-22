@@ -2,7 +2,7 @@
 #staging-friends .social-shell:has(>.chat-dock){grid-template-rows:auto minmax(0,1fr) auto}
 #staging-friends .chat-dock{
   box-sizing:border-box;width:min(100%,58rem);margin:auto;padding:.35rem max(.65rem,env(safe-area-inset-right)) max(.55rem,env(safe-area-inset-bottom)) max(.65rem,env(safe-area-inset-left));
-  background:#151619;min-width:0;z-index:2
+  background:#161616;min-width:0;z-index:2
 }
 #staging-friends[data-thread=true] .chat-dock .social-composer{position:relative;margin:0;width:100%;box-sizing:border-box;display:grid}
 #staging-friends[data-thread=true] .social-reading-column{padding-bottom:.25rem}
@@ -25,9 +25,9 @@
 #staging-friends .social-dm-media img{cursor:zoom-in}
 #staging-friends .chat-actions[open]{
   inset:auto;margin:0;width:min(15rem,85vw);padding:.2rem .75rem;gap:0;border-radius:1.12rem;
-  max-height:calc(var(--social-safe-height,100dvh) - 24px);background:#202431;box-shadow:0 10px 32px #0007
+  max-height:calc(var(--social-safe-height,100dvh) - 24px);background:#242424;box-shadow:0 10px 32px #0007
 }
-#staging-friends .chat-actions::backdrop{background:#05081666}
+#staging-friends .chat-actions::backdrop{background:#08080866}
 #staging-friends .chat-sheet.chat-actions[open]>button,#staging-friends .chat-sheet.chat-actions[open] summary{
   display:flex;align-items:center;justify-content:space-between;font-weight:550;min-height:49px;
   padding:.65rem .36rem;border-radius:.4rem;background:none;color:#f2f5ff
@@ -40,13 +40,13 @@
 #staging-friends .chat-viewer:not([open]){display:none}
 #staging-friends .chat-viewer[open]{
   position:fixed;inset:0;margin:0;width:100%;height:100dvh;max-width:none;max-height:none;
-  padding:0;border:0;border-radius:0;background:#060709;overflow:hidden;overscroll-behavior:contain
+  padding:0;border:0;border-radius:0;background:#070707;overflow:hidden;overscroll-behavior:contain
 }
-#staging-friends .chat-viewer::backdrop{background:#060709}
+#staging-friends .chat-viewer::backdrop{background:#070707}
 #staging-friends .chat-viewer img{width:100%;height:100%;max-height:none;object-fit:contain;cursor:zoom-out}
 #staging-friends .chat-viewer button{
   position:absolute;top:calc(env(safe-area-inset-top) + .65rem);left:max(.8rem,env(safe-area-inset-left));
-  width:46px;height:46px;border:1px solid #ffffff26;background:#1c202bde;color:white;border-radius:50%;font:28px/1 system-ui
+  width:46px;height:46px;border:1px solid #ffffff26;background:#202020de;color:white;border-radius:50%;font:28px/1 system-ui
 }
 @media(prefers-reduced-motion:no-preference){
   #staging-friends .chat-actions[open],#staging-friends .chat-viewer[open] img{animation:chat-zoom .16s ease-out}

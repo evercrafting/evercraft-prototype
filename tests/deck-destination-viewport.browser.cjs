@@ -63,7 +63,7 @@ function deck(id,cmd,cards){return {id,name:"Twin Deck",cmd:[cmd],cards:{[cmd]:1
     const got=await button.evaluate(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();
       return {fill:s.backgroundColor,ink:s.color,border:s.borderTopColor,height:r.height,legacy:e.classList.contains("pri")};
     });
-    assert.deepEqual([got.fill,got.ink,got.border,got.legacy],["rgb(36, 41, 46)","rgb(243, 239, 231)","rgb(66, 72, 80)",false],JSON.stringify(got));
+    assert.deepEqual([got.fill,got.ink,got.border,got.legacy],["rgb(31, 31, 31)","rgb(243, 239, 231)","rgb(71, 71, 71)",false],JSON.stringify(got));
     assert(got.height>=44,JSON.stringify(got));
   }
   // Exercise the Universal Viewer opened by Inspect inside Add Cards,
