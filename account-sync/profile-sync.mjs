@@ -51,24 +51,40 @@ export function createAccountProfileSync({readProfile,...options}){
 // Require the complete previously displayed self projection to match the
 // current canonical revision before issuing a mutation; an unrelated remote
 // profile edit must not be overwritten by a stale Social form.
-export function createInstalledSocialProfileWriter({currentScope,profile}){
-  return async function write({subject,previous,desired,live=()=>true}){
+export function createInstalledSocialProfileWriter({currentScope,profile,readVerified}){
+  const usernameTaken=()=>Object.assign(Error('Choose a different username'),{status:409});
+  return async function write({subject,previous,desired,live=()=>true,onboarding=false}){
     const current=currentScope(),scope=current&&{...current};
     const check=()=>{
       if(!scope||scope.subject!==subject||!same(scope,currentScope())||!live())throw unavailable();
     };
     check();
     if(!validProfile(previous)||!validProfile(desired,true)||!profile)throw unavailable();
+    const onlyOnboarding=value=>['name','bio','theme','acceptsRequests'].every(key=>value?.[key]===previous[key]);
+    if(onboarding===true&&(previous.handle!==null||!desired.handle||!onlyOnboarding(desired)))throw changed();
     const refreshed=await profile.wake();check();
-    if(refreshed.state!=='checked')throw changed();
+    // First-time onboarding must be able to correct a rejected username
+    // without dropping another account editor's unconfirmed profile draft.
+    // Revalidate the exact current server revision and permit only the original
+    // onboarding fields (username and discoverability) in the pending intent.
+    let rejectedCloud=null;
+    if(refreshed.state==='rejected'&&onboarding===true&&previous.handle===null&&typeof readVerified==='function'){
+      rejectedCloud=await readVerified();check();
+      if(!same(scope,rejectedCloud)||!rejectedCloud.isCurrent()||!equal(previous,rejectedCloud.profile))throw changed();
+    }else if(refreshed.state!=='checked')throw changed();
     const edit=await profile.beginEdit();
     try{
       check();
-      if(!same(scope,edit)||edit.state!=='cached'||!equal(edit.profile,previous))throw changed();
+      if(!same(scope,edit))throw changed();
+      if(rejectedCloud){
+        if(edit.state!=='rejected'||edit.revision!==rejectedCloud.revision||!rejectedCloud.isCurrent()||!onlyOnboarding(edit.profile)||!onlyOnboarding(desired)||!desired.handle)throw changed();
+        if(edit.rejectedValue===desired.handle)throw usernameTaken();
+      }else if(edit.state!=='cached'||!equal(edit.profile,previous))throw changed();
       if(equal(previous,desired))return true;
       const result=await profile.save(edit.handle,desired);check();
       if(!same(scope,result))throw unavailable();
       const confirmed=await profile.wake();check();
+      if(confirmed.state==='rejected')throw usernameTaken();
       if(confirmed.state!=='checked')throw changed();
       const readback=await profile.readCached();check();
       if(!same(scope,readback)||readback.state!=='cached'||!equal(readback.profile,desired))throw changed();
