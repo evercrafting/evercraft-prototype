@@ -167,19 +167,23 @@ async function bundle(directory=root){
     await fresh.close();fresh=null;
     console.log("PASS fresh profile reaches exact current shell despite stale versioned application response.");
     stale="";
-    await p.evaluate(()=>{location.hash="#/list/adoption-qa"});
-    const editedCard=p.locator("#g-sol-ring .ec-card-quick-trigger");
-    await press(editedCard);
-    await press(p.getByRole("button",{name:"Remove from deck",exact:true}));
-    await p.locator("#ubsave").waitFor({state:"visible"});
+    // Device deck card mutations now auto-save; the obsolete manual Save bar
+    // is not a draft. Use the real uncommitted inline deck name instead.
     const another=await ctx.newPage();
     await another.goto(server.base+"#/home",{waitUntil:"domcontentloaded"});
     await another.getByRole("heading",{name:"Home",exact:true}).waitFor();
+    await p.bringToFront();
+    await p.evaluate(()=>{location.hash="#/list/adoption-qa"});
+    await press(p.getByRole("button",{name:"Edit deck name",exact:true}));
+    const title=p.locator("#listmain .decklist-title-text[contenteditable]");
+    await title.fill("Unsaved update test name");
     await p.waitForTimeout(5300);release=C;await wake("online");
     await waitWorker();
     assert.equal(await count(),start+1);
-    assert(await p.locator("#ubsave").isVisible());
-    await press(p.locator("#ubundo"));
+    assert.equal(await title.textContent(),"Unsaved update test name");
+    assert.deepEqual(await save(),original,"uncommitted name must not change persisted data");
+    await title.press("Escape");
+    await title.waitFor({state:"detached"});
     await p.evaluate(()=>{location.hash="#/new"});
     await p.getByRole("heading",{name:"New Releases",exact:true}).waitFor();
     await wake();
