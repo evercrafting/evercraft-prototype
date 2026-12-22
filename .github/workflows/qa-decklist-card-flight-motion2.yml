@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: d42e098c7e20e984717b0b1951c02fcc7f7a96da
+          ref: 688d6b521835eafb10ea3c4a6acc356e7536013f
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -25,7 +25,7 @@ jobs:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "d42e098c7e20e984717b0b1951c02fcc7f7a96da"
+          test "$(git rev-parse HEAD)" = "688d6b521835eafb10ea3c4a6acc356e7536013f"
           node scripts/update-shell-integrity.cjs --check
           node --test tests/decklist-card-menu.test.cjs tests/decklist-shared-transition.test.cjs
           npm install --prefix "$RUNNER_TEMP/mobile" --no-audit --no-fund playwright@1.65.1 pngjs@7.0.0
@@ -36,10 +36,9 @@ jobs:
           else
             "$RUNNER_TEMP/mobile/node_modules/.bin/playwright" install --with-deps webkit
           fi
-          node tests/popup-identity.browser.cjs
-          node tests/decklist-card-menu.browser.cjs
-          node tests/card-quick-sheet.browser.cjs
-          node tests/decklist-quick-add.browser.cjs
-          node tests/upper-navigation-crystal.browser.cjs
-          node tests/settings-short-viewport.browser.cjs
-          node tests/card-viewer-dismissal.browser.cjs
+          failed=0
+          for test in popup-identity decklist-card-menu card-quick-sheet decklist-quick-add upper-navigation-crystal settings-short-viewport card-viewer-dismissal; do
+            echo "===== $test ====="
+            node "tests/$test.browser.cjs" || failed=1
+          done
+          exit "$failed"
