@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [chromium]
+        engine: [chromium, webkit]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,7 +24,7 @@ jobs:
           node-version: '22'
       - name: Verify exact reviewed candidate files
         run: |
-          git diff --exit-code 088c0975a7e89e8b8ed676cee215cecc98280b30 HEAD -- . ':!.github/workflows/score-role-evidence.yml'
+          git diff --exit-code 549d1eace80cddccb72af294fc35819788aa77d5 HEAD -- . ':!.github/workflows/score-role-evidence.yml'
           node scripts/update-shell-integrity.cjs --check
       - name: Run existing release tab browser test
         env:
