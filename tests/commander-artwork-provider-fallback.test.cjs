@@ -29,7 +29,8 @@ test("every separate fallback resolves the exact front with artist credit and no
     assert(art?.providerFallback,id);
     assert.equal(art.source,row.url);assert.equal(art.artist,row.artist);
     assert.equal(art.sourcePrintId,id);assert.equal(art.credit,"Art by "+row.artist);
-    assert(!rawCatalog.printings[id]);assert(!rawCatalog.unavailable[id]);
+    assert(!rawCatalog.printings[id]);
+    if(rawCatalog.unavailable[id])assert.equal(rawCatalog.unavailable[id],"held");
   }
   assert.equal(runtime.cover(deck).source,row.url);
   assert(runtime.caption(runtime.cover(deck),deck).includes(row.artist));
@@ -48,10 +49,23 @@ test("identity contradictions, unknown prints and invalid fallback URLs fail clo
   for(const [held,reason] of Object.entries(rawCatalog.unavailable).slice(0,30))
     assert.equal(runtime.select(card,{...print,id:held}),null,reason);
 });
-test("an older-schema publisher refresh retains pinned fallbacks and a new hold revokes it",()=>{
-  const old=structuredClone(rawCatalog);delete old.providerFallbacks;
-  assert.equal(runtime.validate(JSON.stringify(old)).providerFallbacks.size,entries.length);
-  old.unavailable[id]="held";old.coverage.held++;old.coverage.unreviewed--;
-  const held=runtime.validate(JSON.stringify(old));
-  assert(held);assert(!held.providerFallbacks.has(id));
+test("old publisher policy cannot erase new exact fallback scope; a new hold revokes an ordinary fallback",()=>{
+  const old=structuredClone(rawCatalog);delete old.providerFallbackPolicy;
+  assert.equal(runtime.validate(JSON.stringify(old)),null);
+  const noMap=structuredClone(rawCatalog);delete noMap.providerFallbacks;
+  assert.equal(runtime.validate(JSON.stringify(noMap)),null);
+  const held=structuredClone(rawCatalog);delete held.providerFallbacks[id];
+  held.unavailable[id]="held";held.coverage.held++;held.coverage.unreviewed--;
+  const next=runtime.validate(JSON.stringify(held));
+  assert(next);assert(!next.providerFallbacks.has(id));
+});
+test("original Kaalia exact provider exception does not grant other mixed-product or licensed artwork",()=>{
+  const id="20094a0c-ea67-4c62-811a-5225f70d41f4",row=rawCatalog.providerFallbacks[id];
+  assert(row);const selected=runtime.select({s:row.slug,oid:row.oracleId,sid:id,set:"sld"},null);
+  assert.equal(selected.artist,"Abigail Larson");
+  assert.equal(selected.source,row.url);
+  assert.equal(selected.licensed,false);
+  const corrupt=structuredClone(rawCatalog);corrupt.providerFallbacks[id].artist="Wrong credit";
+  assert.equal(runtime.validate(JSON.stringify(corrupt)),null);
+  assert.equal(runtime.select({s:"adeline-resplendent-cathar",sid:"0b9579d8-bc8f-4d74-bfc1-dcdd42568f79",set:"fca"},null),null);
 });

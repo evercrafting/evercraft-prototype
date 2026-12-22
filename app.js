@@ -3726,7 +3726,7 @@ const commanderArtworkPublished="https://raw.githubusercontent.com/evercrafting/
 // page recover when a retained older service worker correctly rejects catalog
 // URLs it did not ship. These are availability mirrors only: the same explicit
 // SHA-256 pins below remain the authority for every byte consumed by the app.
-const commanderArtworkPackageCommit="5a4a5db9a1d0962a3be84876371d515a56cb15dd";
+const commanderArtworkPackageCommit="071ea9e441d2bf773e167d4736fe988e92e6a933";
 const commanderArtworkAuthorityBase="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/"+commanderArtworkPackageCommit+"/data/";
 const commanderArtworkCache="ec5-commander-artwork-v1";
 // The current complete Commander roster plus a measured 31% illustration
@@ -3759,7 +3759,23 @@ function validateCommanderArtworkRegistry(raw){
   if(!commanderArtworkObject(raw)||raw.schemaVersion!==1||!Array.isArray(raw.reviewedAssets)||
     !raw.reviewedAssets.length||raw.reviewedAssets.length>commanderArtworkAssetLimit)return null;
   const assets=new Map(),sources=new Map(),held=new Set(),heldSets=new Set(),rejectedBindings=new Set(),
-    fallbackSets=new Set(),rejectedSources=new Set();
+    fallbackSets=new Set(),rejectedSources=new Set(),originalProviderPrints=new Map(),licensedExact=new Set();
+  const providerPolicy=raw.providerFallbackPolicy;
+  if(providerPolicy!==undefined){
+    if(!commanderArtworkObject(providerPolicy)||providerPolicy.version!=="exact-provider-v2"||
+      typeof providerPolicy.includeLicensed!=="boolean"||!commanderArtworkObject(providerPolicy.originalExact)||
+      Object.keys(providerPolicy.originalExact).length>100||!Array.isArray(providerPolicy.licensedExact)||
+      providerPolicy.licensedExact.length>100||(!providerPolicy.includeLicensed&&providerPolicy.licensedExact.length))return null;
+    for(const id of providerPolicy.licensedExact){if(!commanderArtworkUUID.test(id))return null;licensedExact.add(id);}
+    for(const [id,row] of Object.entries(providerPolicy.originalExact)){
+      if(!commanderArtworkUUID.test(id)||!commanderArtworkObject(row)||!commanderArtworkUUID.test(row.oracleId)||
+        !commanderArtworkUUID.test(row.illustrationId)||commanderArtworkRendition(row.url)!==id||
+        typeof row.artist!=="string"||!row.artist.trim()||typeof row.slug!=="string"||!/^[a-z0-9-]{1,160}$/.test(row.slug)||
+        typeof row.printing!=="string"||!commanderArtworkSetCode(row.printing.split("/")[0])||
+        !/^[a-f0-9]{64}$/.test(row.sha256||"")||!/^https:\/\/magic\.wizards\.com\/[^\s]+$/.test(row.publisherEvidenceUrl||""))return null;
+      originalProviderPrints.set(id,row);
+    }
+  }
   if((raw.heldExamples!==undefined&&!Array.isArray(raw.heldExamples))||
     (raw.heldSetCodes!==undefined&&!Array.isArray(raw.heldSetCodes)))return null;
   for(const value of raw.heldSetCodes||[]){
@@ -3829,7 +3845,7 @@ function validateCommanderArtworkRegistry(raw){
       replacement.sha256!==row.selectedArtSha256||replacement.source!==row.selectedArtUrl))return null;
     rejectedBindings.add(row.printingId);
   }
-  return {assets,sources,held,heldSets,rejectedBindings,fallbackSets,rejectedSources};
+  return {assets,sources,held,heldSets,rejectedBindings,fallbackSets,rejectedSources,originalProviderPrints,licensedExact,providerPolicy};
 }
 function commanderArtworkDate(text){
   return typeof text==="string"&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(text)?Date.parse(text):NaN;
@@ -3878,31 +3894,51 @@ function validateCommanderArtworkCatalog(raw,registry,{bundled=false,previous=nu
       unavailable.set(id,reason);
     }
   }
-  const providerFallbacks=new Map();
+  const providerFallbacks=new Map(),policy=registry.providerPolicy;
+  // An older publisher cannot replace a new bundled scope; keep the exact
+  // package until the protected catalog compiler publishes the same policy.
+  if(policy&&(raw.providerFallbackPolicy?.version!==policy.version||
+    raw.providerFallbackPolicy?.includeLicensed!==policy.includeLicensed))return null;
+  if(!policy&&raw.providerFallbackPolicy!==undefined)return null;
   if(raw.providerFallbacks!==undefined){
-    if(!commanderArtworkObject(raw.providerFallbacks)||Object.keys(raw.providerFallbacks).length>coverage.unreviewed)return null;
-    const fields=["oracleId","illustrationId","slug","set","artist","url"];
+    if(!commanderArtworkObject(raw.providerFallbacks)||Object.keys(raw.providerFallbacks).length>coverage.unreviewed+(policy?coverage.held:0))return null;
+    const fields=["oracleId","illustrationId","slug","set","artist","url",...(policy?["licensed"]:[])];
     for(const [id,row] of Object.entries(raw.providerFallbacks)){
-      if(!commanderArtworkUUID.test(id)||printings.has(id)||unavailable.has(id)||registry.held.has(id)||
+      if(!commanderArtworkUUID.test(id)||printings.has(id)||
         registry.rejectedBindings.has(id)||registry.rejectedSources.has(id)||!commanderArtworkObject(row)||
         Object.keys(row).length!==fields.length||!fields.every(key=>Object.hasOwn(row,key))||
         !commanderArtworkUUID.test(row.oracleId)||!commanderArtworkUUID.test(row.illustrationId)||
-        typeof row.slug!=="string"||!/^[a-z0-9-]{1,160}$/.test(row.slug)||!registry.fallbackSets.has(row.set)||
+        typeof row.slug!=="string"||!/^[a-z0-9-]{1,160}$/.test(row.slug)||
         typeof row.artist!=="string"||!row.artist.trim()||row.artist!==row.artist.trim()||row.artist.length>180||
-        /[\x00-\x1f]/.test(row.artist)||commanderArtworkRendition(row.url)!==id)return null;
+        /[\x00-\x1f]/.test(row.artist)||commanderArtworkRendition(row.url)!==id||
+        commanderArtworkSetCode(row.set)!==row.set||registry.heldSets.has(row.set))return null;
+      const exact=registry.originalProviderPrints?.get(id),held=unavailable.get(id)==="held"||registry.held.has(id);
+      const licensed=!!row.licensed;
+      if(policy&&typeof row.licensed!=="boolean")return null;
+      if(exact){
+        if(licensed||row.set!==exact.printing.split("/")[0]||
+          ["oracleId","illustrationId","slug","artist","url"].some(k=>row[k]!==exact[k]))return null;
+      }
+      if(unavailable.get(id)==="missing"||
+        (!exact&&held&&!(policy?.includeLicensed&&licensed&&(!registry.held.has(id)||registry.licensedExact.has(id))))||
+        (!exact&&!registry.fallbackSets.has(row.set)&&!policy)||
+        (licensed&&(!policy?.includeLicensed||!held)))return null;
+      const previousArt=previous?.providerFallbacks?.get(id);
+      if(previousArt&&["oracleId","illustrationId","slug","artist"].some(k=>previousArt[k]!==row[k])||
+        previousArt&&(previousArt.sourceSet!==row.set||previousArt.source!==row.url))return null;
       providerFallbacks.set(id,Object.freeze({oracleId:row.oracleId,illustrationId:row.illustrationId,
         slug:row.slug,sourceSet:row.set,artist:row.artist,credit:"Art by "+row.artist,
-        rights:"© Wizards of the Coast LLC",source:row.url,sourcePrintId:id,face:"front",providerFallback:true}));
+        rights:licensed?"© Wizards of the Coast LLC and respective rights holders":"© Wizards of the Coast LLC",
+        source:row.url,sourcePrintId:id,face:"front",providerFallback:true,licensed}));
     }
-  }else if(previous?.providerFallbacks){
-    // Older publisher snapshots must not erase the bundled safe fallback map.
-    // A new hold, missing source or reviewed mapping always takes precedence.
+  }else if(previous?.providerFallbacks&&!policy){
+    // Backward-compatible legacy snapshots may retain the previous scoped map.
     for(const [id,row] of previous.providerFallbacks){
       if(!printings.has(id)&&!unavailable.has(id)&&!registry.held.has(id)&&!registry.rejectedBindings.has(id)&&
         !registry.rejectedSources.has(id)&&registry.fallbackSets.has(row.sourceSet))providerFallbacks.set(id,row);
     }
     if(providerFallbacks.size>coverage.unreviewed)return null;
-  }
+  }else if(policy)return null;
   return {assets,printings,unavailable,providerFallbacks,kind,date};
 }
 function setCommanderArtworkCatalog(verified){
@@ -3964,13 +4000,13 @@ async function loadCommanderArtworkBootstrap(){
   // compressed live Pages responses whose canonical bytes matched the pins. Sequential reads also
   // keep peak bootstrap memory inside one decoded envelope.
   const rawRegistry=await fetchCommanderArtworkPackage(
-    "data/commander-artwork-rights.json?v=commander-art-v1-665f94cef899a2c7b0453653",
+    "data/commander-artwork-rights.json?v=commander-art-v1-271fb4158e7c9d2d533446e6",
     commanderArtworkAuthorityBase+"commander-artwork-rights.json",
-    "Zl+UzviZosewRTZTz0tRHZ39e7huf7+OA+W/6jZ5U/o=");
+    "Jx+0FY58nS1TNEbmOlZNMPMW+8wG0HhT/3QPNSci0SI=");
   const rawBundle=await fetchCommanderArtworkPackage(
-    "data/commander-artwork.json?v=commander-art-v1-e71b80d1ec573caf33cba15f",
+    "data/commander-artwork.json?v=commander-art-v1-766b0008278474428e082d74",
     commanderArtworkAuthorityBase+"commander-artwork.json",
-    "5xuA0exXPK8zy6FfRSPQTLvL04IJF7yB9wShPnTUbxM=");
+    "dmsACCeEdEKOCC108orB+DV8BUSBg2uNW14d5qJIWPA=");
   const registry=validateCommanderArtworkRegistry(rawRegistry);
   const bundle=registry&&validateCommanderArtworkCatalog(rawBundle,registry,{bundled:true});
   if(!bundle)throw Error(registry?"Commander artwork catalog validation failed":"Commander artwork registry validation failed");
@@ -4062,10 +4098,12 @@ function reviewedCommanderIllustration(card,printing){
 }
 function providerCommanderIllustration(card,printing){
   const id=selectedCommanderArtworkPrintId(card,printing),registry=commanderArtworkRegistry,catalog=commanderArtworkCatalog;
-  if(!id||!registry||!catalog||catalog.printings.has(id)||catalog.unavailable.has(id)||registry.held.has(id)||
+  if(!id||!registry||!catalog||catalog.printings.has(id)||catalog.unavailable.get(id)==="missing"||
     registry.rejectedBindings.has(id)||registry.rejectedSources.has(id))return null;
+  // Only the independently validated exact provider lane can display a
+  // temporary crop. Never infer a source from arbitrary saved metadata.
   const art=catalog.providerFallbacks?.get(id);
-  if(!art||!registry.fallbackSets.has(art.sourceSet)||card?.s!==art.slug)return null;
+  if(!art||card?.s!==art.slug||registry.heldSets.has(art.sourceSet))return null;
   const localMatch=typeof card?.sid==="string"&&card.sid.toLowerCase()===id;
   const identity=printing||(!printing&&localMatch?card:null);
   const oracle=card?.oid||card?.oracle_id,explicitOracle=printing?.oracle_id||printing?.oracleId;

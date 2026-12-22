@@ -87,7 +87,6 @@ for(const [slug,oid,base,artist,illustration,variants] of reprints){
 }
 test("different same-Oracle art, licensed crossover artwork, and missing print IDs remain labeled fallback",()=>{
   for(const [slug,id] of [
-    ["kaalia-of-the-vast","20094a0c-ea67-4c62-811a-5225f70d41f4"],
     ["giada-font-of-hope","89e2d714-2070-434a-9a81-276e72594e06"],
     ["skithiryx-the-blight-dragon","c47d09a5-a6d2-4bc2-bf65-b32e3c897c49"],
     ["adeline-resplendent-cathar","0b9579d8-bc8f-4d74-bfc1-dcdd42568f79"]
