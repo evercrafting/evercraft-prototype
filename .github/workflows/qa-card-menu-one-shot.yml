@@ -1,0 +1,37 @@
+name: One-shot card menu browser QA
+on:
+  push:
+    branches:
+      - 'qa/card-menu-browser-a03519d2723f'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 'a03519d2723f11abf678e6653d43615fe8c94340'
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify exact candidate and run existing browser scenario
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 'a03519d2723f11abf678e6653d43615fe8c94340'
+          npm install --prefix "$RUNNER_TEMP/card-menu-browser" --no-audit --no-fund playwright@1.56.1
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/card-menu-browser/node_modules/playwright"
+          if [ "$EVERCRAFT_QA_ENGINE" = webkit ]; then
+            "$RUNNER_TEMP/card-menu-browser/node_modules/.bin/playwright" install --with-deps webkit
+          else
+            export EVERCRAFT_QA_CHROMIUM="$(command -v google-chrome)"
+          fi
+          node tests/decklist-card-menu.browser.cjs
