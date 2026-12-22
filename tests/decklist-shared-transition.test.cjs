@@ -2,14 +2,20 @@ const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { test } = require("node:test");
 
-// Decklist card detail opens with an Apple Photos-style shared-element transition and closes back into its spot.
-test("Decklist card detail uses a shared-element transition", () => {
+test("Decklist detail uses one unclipped, short artwork flight", () => {
   const app = readFileSync("app.js", "utf8");
   const css = readFileSync("styles.css", "utf8");
-  assert.match(app, /function begin\(viewer\)/, "entry transition exists");
-  assert.match(app, /decklist-shared-source-hidden/, "source spot is hidden while the card is in the viewer");
-  assert.match(app, /viewer\.classList\.contains\("decklist-shared-viewer"\)\)\{navigate\(\);return;\}/, "close skips the drop so the card shrinks back");
-  assert.match(app, /if\(reduced\.matches\|\|!card\.animate\)/, "Reduce Motion opens instantly");
+  const motion=app.slice(app.indexOf("/* Decklist card detail: a single unclipped"),app.indexOf("/* Unified segmented sub-navigation"));
+  assert.match(motion, /function begin\(viewer\)/);
+  assert.match(motion, /decklist-shared-source-hidden/);
+  assert.match(app, /viewer\.classList\.contains\("decklist-shared-viewer"\)\)\{navigate\(\);return;\}/);
+  assert.match(motion, /reduced\.matches\|\|!card\.animate/);
+  assert.match(motion, /viewer\.append\(art\)/, "bitmap is outside the clipped carousel");
+  assert.match(motion, /OPEN_MS=240,CLOSE_MS=210/);
+  assert.match(motion, /rectOf\(previous\?\.art\|\|card\)/, "interruptions reverse from the currently painted rect");
+  assert.match(motion, /state!==s\|\|s\.motion!==motion/, "stale completion cannot retire a newer animation");
+  assert.match(motion, /if\(state&&state\.viewer===document\.querySelector\("\.viewer"\)\)restore\(\);\s*return baseRd/, "restore source before native focus restoration");
   assert.match(css, /\.decklist-shared-source-hidden\{visibility:hidden!important\}/);
-  assert.match(css, /\.viewer\.decklist-shared-transition \.scrim\{[^}]*blur\(10px\)/, "Decklist behind softens");
+  assert.match(css, /\.viewer > \.decklist-shared-flight\{[^}]*position:fixed[^}]*pointer-events:none/);
+  assert.doesNotMatch(css, /\.viewer\.decklist-shared-transition \.scrim\{[^}]*backdrop-filter/);
 });

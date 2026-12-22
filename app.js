@@ -2786,13 +2786,14 @@ function dismissSheet(sheet=document.querySelector(".sheet"),close=null){
   }
   const backdrop=sheet.previousElementSibling;
   const from=getComputedStyle(sheet).transform;
+  const menuOpacity=sheet.classList.contains("deck-card-menu")?getComputedStyle(sheet).opacity:null;
   sheet.dataset.dismissing="true";
   xn();
   sheet.inert=true;
   sheet.getAnimations().forEach(animation=>animation.cancel());
   if(sheet.classList.contains("deck-card-menu")){
     const timing={duration:150,easing:"cubic-bezier(.4,0,.7,.2)",fill:"both"};
-    const exit=sheet.animate([{opacity:1,transform:"scale(1)"},{opacity:0,transform:"scale(.55)"}],timing);
+    const exit=sheet.animate([{opacity:menuOpacity,transform:from},{opacity:0,transform:"scale(.55)"}],timing);
     if(backdrop?.classList.contains("sheet-bg"))backdrop.animate([{opacity:getComputedStyle(backdrop).opacity},{opacity:0}],timing);
     const finish=()=>{if(sheet.isConnected)close()};
     exit.finished.then(finish,finish);
@@ -8836,7 +8837,7 @@ function cardQuickActionSheet(context,actions,riskyAction,review=""){
     '<p class="ec-card-quick-message" role="status" hidden></p></div>',
     "deck-card-actions",{returnFocus:trigger,motion:"notifications",fromCardActions:!!review});
 }
-// Decklist card actions: a compact Apple-style context menu anchored beside the tapped
+// Decklist card actions: a compact context menu anchored to the tapped
 // three-dot button (or the card, for keyboard/hold openers). It keeps the sheet class so the
 // existing modal lock, Escape, outside-tap and action handlers apply unchanged.
 function cardQuickActionMenu(context,actions,riskyAction){
@@ -8857,7 +8858,7 @@ function cardQuickActionMenu(context,actions,riskyAction){
   activateCoreModal(menu,trigger,menu.querySelector(".ec-card-quick-action")||menu);
   if(menu.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
     backdrop.animate([{opacity:0},{opacity:1}],{duration:180,easing:"ease-out"});
-    menu.animate([{opacity:0,transform:"scale(.55)"},{opacity:1,transform:"scale(1.015)",offset:.72},{opacity:1,transform:"scale(1)"}],
+    menu.animate([{opacity:0,transform:"scale(.55)"},{opacity:1,transform:"scale(1)"}],
       {duration:240,easing:"cubic-bezier(.2,.9,.3,1)"});
   }
   syncFloatingNotice();
@@ -8870,19 +8871,36 @@ function placeDecklistCardMenu(menu,trigger){
   const root=getComputedStyle(document.documentElement);
   const safeTop=parseFloat(root.getPropertyValue("--sat"))||0,safeBottom=parseFloat(root.getPropertyValue("--sab"))||0;
   const dock=document.getElementById("dock"),dockBox=dock&&dock.getClientRects().length?dock.getBoundingClientRect():null;
-  const minX=vx+edge,maxX=vx+vw-edge,minY=vy+Math.max(edge,safeTop),maxY=Math.min(vy+vh-Math.max(edge,safeBottom),dockBox&&dockBox.top>vy?dockBox.top-edge:Infinity);
-  menu.style.maxBlockSize=Math.max(88,maxY-minY)+"px";
-  const a=trigger.getBoundingClientRect(),box=menu.getBoundingClientRect(),w=box.width,h=box.height;
-  let left=a.right-w;
+  const minX=vx+edge,maxX=vx+vw-edge,minY=vy+Math.max(edge,safeTop);
+  const maxY=Math.min(vy+vh-Math.max(edge,safeBottom),dockBox&&dockBox.height>0&&dockBox.top>minY?dockBox.top-edge:Infinity);
+  // All phone grid columns and option variants share one stable horizontal lane.
+  // Larger layouts retain the conventional trailing-edge anchor.
+  const compact=vw<=480;
+  const usableWidth=Math.max(0,maxX-minX);
+  menu.style.minInlineSize=Math.min(232,usableWidth)+"px";
+  menu.style.maxInlineSize=Math.min(300,usableWidth)+"px";
+  if(compact)menu.style.inlineSize=Math.min(248,usableWidth)+"px";
+  menu.style.maxBlockSize=Math.max(0,maxY-minY)+"px";
+  const a=trigger.getBoundingClientRect(),w=menu.offsetWidth;
+  let h=menu.offsetHeight;
+  let left=compact?(minX+maxX-w)/2:a.right-w;
   left=Math.max(minX,Math.min(left,maxX-w));
-  let top,below=true;
-  if(a.bottom+gap+h<=maxY)top=a.bottom+gap;
-  else if(a.top-gap-h>=minY){top=a.top-gap-h;below=false}
-  else top=Math.max(minY,Math.min(a.bottom+gap,maxY-h));
-  menu.style.left=Math.round(left)+"px";
-  menu.style.top=Math.round(top)+"px";
+  const roomBelow=Math.max(0,maxY-Math.max(minY,a.bottom+gap));
+  const roomAbove=Math.max(0,Math.min(maxY,a.top-gap)-minY);
+  let below=roomBelow>=h||roomAbove<h&&roomBelow>=roomAbove;
+  const room=below?roomBelow:roomAbove;
+  // If neither side fits, prefer the larger side and scroll the menu itself,
+  // not the deck. On very short viewports use the available safe rectangle.
+  if(h>room&&room>=44){
+    menu.style.maxBlockSize=room+"px";
+    h=menu.offsetHeight;
+  }
+  const desired=below?a.bottom+gap:a.top-gap-h;
+  const top=Math.max(minY,Math.min(desired,maxY-h));
+  menu.style.left=left+"px";
+  menu.style.top=top+"px";
   const ox=Math.max(0,Math.min(w,(a.left+a.right)/2-left));
-  menu.style.transformOrigin=Math.round(ox)+"px "+(below?"0px":"100%");
+  menu.style.transformOrigin=ox+"px "+(below?"0px":"100%");
   menu.dataset.menuPlacement=below?"below":"above";
 }
 function contextForCardActions(trigger,surface,slug){
@@ -24403,13 +24421,13 @@ window.addEventListener("offline",()=>{commanderRuntimeNext=0;void reconcileComm
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()>=commanderRuntimeNext)void reconcileCommanderPolicy()});
 
 
-/* Decklist card detail: Apple Photos-style shared-element transition (MME-197).
-   The tapped card grows from its Decklist spot into the viewer card, the Decklist
-   behind dims and softens, and the details fade in once the card settles. Closing
-   shrinks the card back into its spot. Instant with Reduce Motion. */
+/* Decklist card detail: a single unclipped, reversible artwork flight.
+   The viewer keeps its existing layout, gestures, history and exact printing.
+   A transient decoded bitmap travels above the clipped carousel/scrollport;
+   the real card and grid retain their geometry throughout the handoff. */
 (()=>{
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
-  const OPEN_MS=420,CLOSE_MS=360,EASE="cubic-bezier(.22,1,.36,1)";
+  const OPEN_MS=240,CLOSE_MS=210,EASE="cubic-bezier(.24,.72,.26,1)";
   let origin=null,state=null;
   const decklistViewer=()=>{
     const v=document.querySelector("body > .viewer");
@@ -24421,113 +24439,144 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     const open=gc.querySelector(":scope > .open");
     return {gc,el:open?.querySelector(".cardimg,.img-fallback,.ph-card")||open||gc};
   };
-  const rectOf=el=>{const r=el.getBoundingClientRect();return r.width>2&&r.height>2?r:null;};
   const viewerCard=v=>v.querySelector("#track .slot:not(.side) .slide");
+  const chrome=v=>[...v.querySelectorAll(".v-top,#vinfo,.v-arrow,.card-viewer-face-slot,#track .slot.side")];
+  const rectOf=el=>{
+    const r=el?.getBoundingClientRect();
+    return r&&r.width>2&&r.height>2&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth?r:null;
+  };
   const radiusOf=el=>getComputedStyle(el).borderTopLeftRadius||"0px";
   const matrix=(from,to)=>"translate3d("+(from.left-to.left)+"px,"+(from.top-to.top)+"px,0) scale("+from.width/to.width+","+from.height/to.height+")";
+  const ready=img=>img?.tagName==="IMG"&&img.complete&&img.naturalWidth>0;
+  const visibleImage=card=>[card?.querySelector(".hi.on"),card?.querySelector(".lo")].find(ready);
+  function snapshot(image){
+    if(!image)return null;
+    // Draw only an already decoded face. No URL fetch, readback, export or
+    // second image decode; a cross-origin face is only painted, never read.
+    const bitmap=document.createElement("canvas");
+    bitmap.width=image.naturalWidth||image.width;
+    bitmap.height=image.naturalHeight||image.height;
+    if(!bitmap.width||!bitmap.height)return null;
+    try{bitmap.getContext("2d").drawImage(image,0,0,bitmap.width,bitmap.height);}
+    catch{return null;}
+    bitmap.className="decklist-shared-flight";bitmap.setAttribute("aria-hidden","true");
+    return bitmap;
+  }
+  function hide(s,gc){
+    if(s.hidden===gc)return;
+    s.hidden?.classList.remove("decklist-shared-source-hidden");
+    s.hidden=gc||null;
+    gc?.classList.add("decklist-shared-source-hidden");
+  }
+  function stop(s){
+    const motion=s.motion;
+    if(!motion)return;
+    s.motion=null;
+    clearTimeout(motion.timer);
+    for(const a of motion.animations){a.onfinish=null;a.cancel();}
+    motion.art.remove();
+    motion.card.classList.remove("decklist-shared-art-hidden");
+    s.viewer.classList.remove("decklist-shared-transition");
+  }
+  function restore(s=state){
+    if(!s)return;
+    stop(s);hide(s,null);
+    if(state===s)state=null;
+  }
+  function flight(s,{art,card,from,to,frame,radius,opening,shadeFrom,chromeFrom,done}){
+    const viewer=s.viewer,scrim=viewer.querySelector(".scrim"),controls=chrome(viewer);
+    const duration=opening?OPEN_MS:CLOSE_MS;
+    const timing={duration,easing:EASE,fill:"both"};
+    viewer.classList.add("decklist-shared-transition");
+    card.classList.add("decklist-shared-art-hidden");
+    Object.assign(art.style,{left:frame.left+"px",top:frame.top+"px",width:frame.width+"px",height:frame.height+"px",borderRadius:radius});
+    // Direct child of the fixed modal, NOT the carousel, translated panel or
+    // scrollport. Both ends use viewport coordinates even after a finger pull.
+    viewer.append(art);
+    const move=art.animate([{transform:matrix(from,frame)},{transform:matrix(to,frame)}],timing);
+    const shade=scrim?.animate([{opacity:shadeFrom},{opacity:opening?1:0}],timing);
+    const fades=controls.map((el,i)=>el.animate([{opacity:chromeFrom?.[i]??0},{opacity:opening?1:0}],timing));
+    const motion={art,card,animations:[move,shade,...fades].filter(Boolean),timer:0};
+    s.motion=motion;
+    const finish=()=>{
+      if(state!==s||s.motion!==motion||!viewer.isConnected)return;
+      done();
+    };
+    move.onfinish=finish;
+    // A WebKit compositor completion event may be lost; fence the fallback
+    // to this exact flight so it cannot retire a subsequently opened card.
+    motion.timer=setTimeout(finish,duration+100);
+  }
   document.addEventListener("click",event=>{
     const button=event.target.closest?.("#decklist-results .gc > .open");
     if(!button||document.getElementById("listmain")?.classList.contains("selecting-cards"))return;
     origin={slug:button.dataset.card,at:performance.now()};
   },true);
-
   function begin(viewer){
     const card=viewerCard(viewer);
     const tapped=origin&&performance.now()-origin.at<1500?origin.slug:null;
     origin=null;
-    const source=sourceFor(tapped);
-    const from=source&&rectOf(source.el),to=card&&rectOf(card);
-    if(!from||!to)return;
-    const scrim=viewer.querySelector(".scrim");
-    state={viewer,source,hidden:null};
-    viewer.classList.add("decklist-shared-transition","decklist-shared-viewer");
+    const source=sourceFor(tapped),from=source&&rectOf(source.el),to=rectOf(card);
+    if(!from||!to||reduced.matches||!card.animate)return;
+    const art=snapshot(ready(source.el)?source.el:null);
+    if(!art)return; // Loading/error/placeholder cards use the regular viewer.
+    const s=state={viewer,hidden:null,motion:null,closing:false};
+    viewer.classList.add("decklist-shared-viewer");
     viewer.style.animation="none";
-    hide(source.gc);
-    if(reduced.matches||!card.animate){viewer.classList.remove("decklist-shared-transition");return;}
-    card.style.transformOrigin="0 0";
-    const move=card.animate([{transform:matrix(from,to),borderRadius:radiusOf(source.el)},{transform:"none",borderRadius:radiusOf(card)}],
-      {duration:OPEN_MS,easing:EASE,fill:"both"});
-    const shade=scrim?.animate([{opacity:0},{opacity:1}],{duration:OPEN_MS*.8,easing:"ease-out",fill:"both"});
-    const chrome=[...viewer.querySelectorAll(".v-top,#vinfo,.v-arrow,.card-viewer-face-slot,#track .slot.side")].map(el=>
-      el.animate([{opacity:0},{opacity:0,offset:.55},{opacity:1}],{duration:OPEN_MS+140,easing:"ease-out",fill:"backwards"}));
-    state.entry=[move,shade,...chrome].filter(Boolean);
-    const done=()=>{
-      if(!state||state.viewer!==viewer)return;
-      for(const a of state.entry||[])a.cancel();
-      state.entry=null;
-      card.style.transformOrigin="";
-      viewer.classList.remove("decklist-shared-transition");
+    hide(s,source.gc);
+    flight(s,{art,card,from,to,frame:to,radius:radiusOf(card.querySelector(".cardimg")||card),
+      opening:true,shadeFrom:0,done:()=>stop(s)});
+    // An actual swipe/keyboard browse can take over before the entrance ends.
+    // Close taps reverse directly from the in-flight rect instead.
+    const takeOver=event=>{
+      if(state!==s||s.closing||!s.motion)return;
+      if(event.type==="keydown"){
+        if(event.key!=="ArrowLeft"&&event.key!=="ArrowRight")return;
+      }else if(!event.target.closest(".car,.card-viewer-grip")||event.target.closest(".v-close"))return;
+      stop(s);
     };
-    move.onfinish=done;
-    setTimeout(done,OPEN_MS+400);
-  }
-  function hide(gc){
-    if(!state)return;
-    if(state.hidden&&state.hidden!==gc)state.hidden.classList.remove("decklist-shared-source-hidden");
-    state.hidden=gc||null;
-    gc?.classList.add("decklist-shared-source-hidden");
-  }
-  function restore(){
-    if(!state)return;
-    state.hidden?.classList.remove("decklist-shared-source-hidden");
-    state=null;
+    viewer.addEventListener("pointerdown",takeOver,{capture:true});
+    viewer.addEventListener("touchstart",takeOver,{capture:true,passive:true});
+    viewer.addEventListener("keydown",takeOver,{capture:true});
   }
   const baseJi=Ji;
   Ji=function(base,card){
     const result=baseJi.apply(this,arguments);
     if(base==="list"){
       const viewer=decklistViewer();
-      if(viewer&&(!state||state.viewer!==viewer)){
-        restore();
-        // Lay out the viewer before measuring its card.
-        viewer.getBoundingClientRect();
-        begin(viewer);
-      }
+      if(viewer&&(!state||state.viewer!==viewer)){restore();begin(viewer);}
     }
     return result;
   };
   const baseRd=Rd;
   Rd=function(){
-    const result=baseRd.apply(this,arguments);
-    if(state&&!state.viewer.isConnected)restore();
-    return result;
+    // Unhide the actual return trigger in this same task BEFORE normal modal
+    // teardown restores keyboard focus. The viewer is removed synchronously,
+    // so the source cannot double-paint with a departing flight.
+    if(state&&state.viewer===document.querySelector(".viewer"))restore();
+    return baseRd.apply(this,arguments);
   };
   const baseClose=navigateCardViewerClose;
   navigateCardViewerClose=function(viewer){
-    if(!state||state.viewer!==viewer||state.closing||reduced.matches||!viewer.isConnected||viewer.hidden){
-      return baseClose.apply(this,arguments);
-    }
-    const card=viewerCard(viewer);
-    const slug=card?.closest(".slot")?.dataset.s;
-    const source=sourceFor(slug);
-    // Bring a spot hidden behind the bottom dock or scrolled away into view only if needed: use its current rect.
-    const target=source&&rectOf(source.el);
-    const from=card&&rectOf(card);
-    if(!target||!from)return baseClose.apply(this,arguments);
-    state.closing=true;
-    for(const a of state.entry||[])a.cancel();
-    state.entry=null;
-    hide(source.gc);
-    viewer.classList.add("decklist-shared-transition");
+    const s=state;
+    if(!s||s.viewer!==viewer||!viewer.isConnected||viewer.hidden)return baseClose.apply(this,arguments);
+    if(s.closing)return;
+    const card=viewerCard(viewer),slug=card?.closest(".slot")?.dataset.s;
+    const source=sourceFor(slug),target=source&&rectOf(source.el);
+    const previous=s.motion;
+    // If closing interrupts the entrance, sample the actual presented frame
+    // and its opacity before canceling. Never restart from a settled rect.
+    const from=rectOf(previous?.art||card);
+    const bitmap=previous?.card===card?previous.art:visibleImage(card);
+    const art=target&&from&&!reduced.matches&&snapshot(bitmap);
+    if(!art){stop(s);return baseClose.apply(this,arguments);}
+    const shadeFrom=Number(getComputedStyle(viewer.querySelector(".scrim")).opacity);
+    const chromeFrom=chrome(viewer).map(el=>Number(getComputedStyle(el).opacity));
+    s.closing=true;
+    stop(s);hide(s,source.gc);
     viewer.inert=true;
-    const panel=viewer.querySelector(".v-content");
-    const pulled=panel&&getComputedStyle(panel).transform!=="none";
-    card.style.transformOrigin="0 0";
-    const move=card.animate([{transform:"none"},{transform:matrix(target,from),borderRadius:radiusOf(source.el)}],
-      {duration:CLOSE_MS,easing:EASE,fill:"forwards"});
-    viewer.querySelector(".scrim")?.animate([{opacity:1},{opacity:0}],{duration:CLOSE_MS,easing:"ease-in",fill:"forwards"});
-    const fade=[...viewer.querySelectorAll(".v-top,#vinfo,.v-arrow,.card-viewer-face-slot,#track .slot.side")];
-    for(const el of fade)el.animate([{opacity:1},{opacity:0}],{duration:CLOSE_MS*.5,easing:"ease-in",fill:"forwards"});
-    if(pulled)panel.animate([{opacity:1},{opacity:1}],{duration:CLOSE_MS,fill:"forwards"});
-    let finished=false;
-    const finish=()=>{
-      if(finished)return;
-      finished=true;
-      baseClose(viewer);
-      restore();
-    };
-    move.onfinish=finish;
-    setTimeout(finish,CLOSE_MS+200);
+    flight(s,{art,card,from,to:target,frame:from,radius:radiusOf(source.el),
+      opening:false,shadeFrom,chromeFrom,done:()=>baseClose(viewer)});
   };
 })();
 
