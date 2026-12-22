@@ -21,6 +21,8 @@ on:
       - tests/format-source-observation.test.py
       - tests/rules-sync-publication.test.py
       - tests/commander-admission-loader.test.py
+      - tests/commander-next-evidence.test.py
+      - tests/commander-next-policy.test.mjs
       - docs/format-observation-baseline.json
       - docs/commander-first-admission.json
       - docs/commander-renewal-admission.json
@@ -68,6 +70,8 @@ jobs:
           python3 tests/format-source-observation.test.py
           python3 tests/rules-sync-publication.test.py
           python3 tests/commander-admission-loader.test.py
+          python3 tests/commander-next-evidence.test.py
+          node --test tests/commander-next-policy.test.mjs
       - name: Validate and publish the rules snapshot
         env:
           GH_TOKEN: ${{ github.token }}
@@ -249,12 +253,89 @@ jobs:
               echo '::warning::Commander candidate could not be verified. Independent Comprehensive Rules and format observation continue.'
             fi
           fi
+          # Stage a new deterministic candidate separately from the active
+          # generated tree. Never use the candidate as its own admission.
+          next_staged=0
+          next_admitted=0
+          next_tree=""
+          successor_pending=0
+          if [ -n "$previous" ] && [ -n "$commander_tree" ] &&
+             git show "$previous:commander/seal.json" | python3 -c 'import json,sys; assert json.load(sys.stdin).get("proof",{}).get("verificationKind") in ("next-policy","quarantined-successor-policy")' 2>/dev/null; then
+            successor_pending=1
+          fi
+          # A previous protected schedule may have staged a complete candidate.
+          # It is never eligible in the same run that wrote it.
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ -n "$previous" ] &&
+             [ -n "$commander_tree" ] && [ "$observation_verified" -eq 1 ] && [ "$cr_verified" -eq 1 ] &&
+             git cat-file -e "$previous:commander-candidate/candidate-receipt.json" 2>/dev/null; then
+            pending_candidate="$RUNNER_TEMP/commander-next-pending"
+            pending_prior="$RUNNER_TEMP/commander-next-prior"
+            pending_admitted="$RUNNER_TEMP/commander-next-admitted"
+            mkdir -p "$pending_candidate" "$pending_prior"
+            for name in comprehensive.json registry.json seal.json; do
+              git show "$previous:commander/$name" > "$pending_prior/$name"
+            done
+            if timeout 30s node scripts/commander-policy/commander-next-read-candidate.mjs "$pending_candidate" "$previous" &&
+               timeout 120s python3 scripts/commander-policy/commander-next-live-proof.py "$pending_candidate" &&
+               node scripts/commander-policy/commander-next-admission.mjs "$pending_candidate" "$pending_prior" "$format" "$status" "$snapshot" "$previous" "$pending_admitted"; then
+              commander_tree="$(
+                for name in comprehensive.json registry.json seal.json; do
+                  printf '100644 blob %s\t%s\n' "$(git hash-object -w "$pending_admitted/$name")" "$name"
+                done | git mktree
+              )"
+              next_admitted=1
+              echo '::notice::Exact future Commander candidate admitted by both independently verified deployed consumers; immutable ref readback still required.'
+            else
+              echo '::warning::Future policy admission not verified; current Commander publication retained.'
+            fi
+          fi
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ -n "$previous" ] &&
+             [ "$next_admitted" -eq 0 ] && [ "$successor_pending" -eq 0 ] && [ -n "$commander_tree" ] && [ "$observation_verified" -eq 1 ] && [ "$cr_verified" -eq 1 ] &&
+             ! git cat-file -e "$previous:commander-candidate/candidate-receipt.json" 2>/dev/null; then
+            next_candidate="$RUNNER_TEMP/commander-next-candidate"
+            rm -rf "$next_candidate"
+            mkdir -p "$next_candidate"
+            for name in comprehensive.json registry.json seal.json; do
+              git show "$previous:commander/$name" > "$next_candidate/prior-$name"
+            done
+            cp "$snapshot" "$next_candidate/comprehensive.json"
+            cp "$status" "$next_candidate/comprehensive-status.json"
+            cp "$format" "$next_candidate/current-observation.json"
+            if timeout 45s python3 scripts/commander-policy/commander-next-protected-input.py "$next_candidate" "$previous"; then
+              if [ -f "$next_candidate/prior-identities.json" ]; then
+                if timeout 80s python3 scripts/commander-policy/commander-next-capture.py "$next_candidate" "$next_candidate/prior-identities.json" &&
+                   [ -f "$next_candidate/next-observation.json" ] &&
+                   node scripts/commander-policy/commander-next-stage.mjs "$next_candidate" "$previous" &&
+                   python3 scripts/commander-policy/commander-next-anchor.py "$next_candidate"; then
+                  next_tree="$(
+                    for name in candidate-receipt.json registry.json comprehensive.json successor-anchor.json exact-oracle-identities.json; do
+                      printf '100644 blob %s\t%s\n' "$(git hash-object -w "$next_candidate/$name")" "$name"
+                    done | git mktree
+                  )"
+                  next_staged=1
+                  echo '::notice::Future policy candidate captured and compiled; independent exact consumer admission is still required.'
+                else
+                  echo '::warning::Future policy candidate could not be verified; last published Commander policy retained.'
+                fi
+              fi
+            else
+              echo '::warning::Future policy requires predecessor or source review; last published Commander policy retained.'
+            fi
+            if [ "$next_staged" -ne 1 ]; then rm -rf "$next_candidate"; fi
+          fi
+          if [ "$next_admitted" -eq 0 ] && [ -z "$next_tree" ] && [ -n "$previous" ] &&
+             git cat-file -e "$previous:commander-candidate/candidate-receipt.json" 2>/dev/null; then
+            if git show "$previous:commander-candidate/candidate-receipt.json" | python3 -c 'import json,sys,datetime; r=json.load(sys.stdin); at=datetime.datetime.fromisoformat(r["stagedAt"].replace("Z","+00:00")); age=(datetime.datetime.now(datetime.timezone.utc)-at).total_seconds(); assert r["kind"]=="candidate-not-admitted" and 0<=age<=21600'; then
+              next_tree="$(git rev-parse "$previous:commander-candidate")"
+              next_staged=1
+            fi
+          fi
           # Re-verify unchanged policy without changing its registry bytes or
           # original publication time. New policy semantics, a changed CR
           # corpus or an incompatible live consumer are held for review.
           if [ "$publish_commander" -eq 1 ] && [ -n "$previous" ] &&
              [ -n "$commander_tree" ] && git cat-file -e "$previous:commander" 2>/dev/null &&
-             [ "$observation_verified" -eq 1 ] && [ "$cr_verified" -eq 1 ]; then
+             [ "$next_staged" -eq 0 ] && [ "$next_admitted" -eq 0 ] && [ "$observation_verified" -eq 1 ] && [ "$cr_verified" -eq 1 ]; then
             fresh="$RUNNER_TEMP/commander-renewal-evidence"
             prior="$RUNNER_TEMP/commander-renewal-prior"
             metadata="$RUNNER_TEMP/commander-renewal-metadata"
@@ -263,10 +344,11 @@ jobs:
             for name in comprehensive.json registry.json seal.json; do
               git show "$previous:commander/$name" > "$prior/$name"
             done
-            if timeout 110s python3 scripts/commander-policy/commander-dec14-capture.py "$fresh" \
-               scripts/commander-policy/commander-announced-20261214.json scripts/commander-policy \
-               scripts/commander-policy/commander-dec14-catalog-identities.json &&
-               timeout 95s python3 scripts/commander-policy/load-commander-admission.py --renew "$previous" "$prior" "$metadata" docs/commander-renewal-admission.json &&
+            if { python3 -c 'import json,sys; assert json.load(open(sys.argv[1])).get("proof",{}).get("successorReference")' "$prior/seal.json" 2>/dev/null ||
+                 timeout 110s python3 scripts/commander-policy/commander-dec14-capture.py "$fresh" \
+                 scripts/commander-policy/commander-announced-20261214.json scripts/commander-policy \
+                 scripts/commander-policy/commander-dec14-catalog-identities.json; } &&
+               timeout 170s python3 scripts/commander-policy/load-commander-admission.py --renew "$previous" "$prior" "$metadata" docs/commander-renewal-admission.json &&
                node scripts/commander-policy/commander-policy-renewal.mjs "$prior" "$metadata" "$fresh" \
                scripts/commander-policy/commander-observed-20261214.json "$snapshot" "$status" "$format" "$previous" "$renewed"; then
               commander_tree="$(
@@ -276,7 +358,17 @@ jobs:
               )"
               echo '::notice::Unchanged exact Commander policy re-verified; original publication and registry retained.'
             else
-              echo '::warning::Commander renewal requires source or consumer review. Last verified policy retained without refreshing its clock.'
+              if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$successor_pending" -eq 1 ] &&
+                 node scripts/commander-policy/commander-next-quarantine.mjs "$prior" "$previous" "$renewed"; then
+                commander_tree="$(
+                  for name in comprehensive.json registry.json seal.json; do
+                    printf '100644 blob %s\t%s\n' "$(git hash-object -w "$renewed/$name")" "$name"
+                  done | git mktree
+                )"
+                echo '::warning::Unconfirmed successor activation rolled back to unavailable; immutable policy history retained pending independent proof.'
+              else
+                echo '::warning::Commander renewal requires source or consumer review. Last verified policy retained without refreshing its clock.'
+              fi
             fi
           fi
           # Explicit releases must fail before a write if admission was refused.
@@ -296,6 +388,9 @@ jobs:
               if [ -n "$commander_tree" ]; then
                 printf '040000 tree %s\tcommander\n' "$commander_tree"
               fi
+              if [ -n "$next_tree" ]; then
+                printf '040000 tree %s\tcommander-candidate\n' "$next_tree"
+              fi
             } | git mktree
           )"
           git config user.name 'evercraft-rules-sync[bot]'
@@ -303,6 +398,10 @@ jobs:
           commit="$(git commit-tree "$tree" "${parents[@]}" -m 'Refresh official Magic rules')"
           if [ -n "$commander_tree" ]; then
             [ "$(git rev-parse "$commit:commander")" = "$commander_tree" ]
+          fi
+          if [ -n "$next_tree" ]; then
+            [ "$(git rev-parse "$commit:commander-candidate")" = "$next_tree" ]
+            [ "$(git rev-parse "$commit:commander")" = "$prior_commander_tree" ]
           fi
           git push origin "$commit:$ref"
           # Ref readback binds the exact commit, including the preserved tree.
@@ -319,5 +418,14 @@ jobs:
         with:
           name: commander-reviewed-candidate-${{ github.run_id }}
           path: ${{ runner.temp }}/commander-candidate/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Preserve inactive future-policy candidate
+        if: success() && github.event_name == 'schedule'
+        uses: actions/upload-artifact@v4
+        with:
+          name: commander-next-candidate-${{ github.run_id }}
+          path: ${{ runner.temp }}/commander-next-candidate/
           if-no-files-found: ignore
           retention-days: 7
