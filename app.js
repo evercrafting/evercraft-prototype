@@ -490,7 +490,15 @@ function decklistCardOrder(a,b){
   const x=N.order.indexOf(a.s),y=N.order.indexOf(b.s);
   return x>-1&&y>-1?x-y:x>-1?-1:y>-1?1:a.n<b.n?-1:1;
 }
-function deckTilePrinting(card,deck){return deck&&deck!==E?(Ua[deck.id]?.pr?.[card.s]||deck.pr?.[card.s]||null):ge(card);}
+function deckTilePrinting(card,deck){
+  if(!deck)return ge(card);
+  // A cloned render snapshot is still the active deck by ID, not by object
+  // reference. Explicit null means "return to the default printing" and must
+  // not accidentally resurrect a saved or parked selection.
+  const draft=deck.id&&b.id===deck.id&&E?.id===deck.id?b:Ua[deck.id];
+  if(draft?.pr&&Object.hasOwn(draft.pr,card.s))return draft.pr[card.s]??null;
+  return deck.pr?.[card.s]??null;
+}
 function deckTileSource(card,url,selected){
   const id=exactArtworkPrinting(selected?.id)?selected.id:(!selected&&exactArtworkPrinting(card.sid)?card.sid:null);
   return {id,url:id?recoveredPrintingArt.get(artworkRecoveryKey(url,id,"normal"))||url:url};
@@ -4075,8 +4083,11 @@ function commanderIllustrationPresentation(card,printing){
 // The open deck's unsaved commander and printing choices are the active selection,
 // so its artwork follows them immediately, before Save.
 function deckCommanderArtworkDeck(deck){
-  if(!deck||deck.kind==="showcase"||typeof E==="undefined"||typeof b==="undefined"||deck!==E||b.id!==deck.id)return deck;
-  return deckDraftFields();
+  if(!deck||deck.kind==="showcase"||typeof E==="undefined"||typeof b==="undefined")return deck;
+  // Choose the active draft only by matching deck ID; parked drafts are scoped
+  // to their own deck and the passed saved snapshot remains the base.
+  const draft=deck.id&&b.id===deck.id&&E?.id===deck.id?b:typeof Ua!=="undefined"?Ua[deck.id]:null;
+  return draft?{...deck,cmd:draft.cmd||deck.cmd,pr:{...deck.pr,...draft.pr}}:deck;
 }
 function deckCommanderCoverPresentation(source){
   const deck=deckCommanderArtworkDeck(source);
@@ -4135,22 +4146,26 @@ function commanderCoverCaption(art,deck){
   const reason=art?null:commanderArtworkFallbackReason(deck);
   const unavailable=reason==="held"?"Matching commander artwork has not been approved":"Matching commander artwork unavailable";
   return commanderRightsCredit(art)+
-    '<span class="commander-cover-status" data-full-card-caption>Selected printing · full card</span>'+
+    '<span class="commander-cover-status" data-full-card-caption'+(reason==="held"?' data-artwork-held':"")+'>'+
+      (reason==="held"?"Artwork on hold · full card":"Selected printing · full card")+'</span>'+
     (art?'<span class="commander-cover-status" data-deck-load-status>Matching commander artwork couldn’t load</span>':
     '<span class="commander-cover-status" data-deck-cover-fallback>'+unavailable+'</span>');
 }
-function refreshLoadedCommanderDecorations(){
+function refreshLoadedCommanderDecorations(retryDeckId=null){
   for(const layer of document.querySelectorAll("[data-commander-cover-deck]")){
     const id=layer.dataset.commanderCoverDeck;
-    const deck=E?.id===id?E:h.decks[id];
-    if(deck)refreshCommanderDecorationLayer(layer,deck);
+    const deck=h.decks[id]||(E?.id===id?E:null);
+    if(deck)refreshCommanderDecorationLayer(layer,deck,{retryFailed:id===retryDeckId});
   }
 }
-function refreshCommanderDecorationLayer(layer,deck){
+function refreshCommanderDecorationLayer(layer,deck,{retryFailed=false}={}){
   const surface=layer.dataset.commanderCoverSurface;
   const art=deckCommanderCoverPresentation(deck);
   const marker=commanderCoverMarker(deck,art,surface);
-  if(marker===layer.dataset.commanderCoverPresentation)return;
+  // Passive catalog refreshes do not retry indefinitely. A deliberate printing
+  // change may however replace a failed illustration even if its URL matches.
+  if(marker===layer.dataset.commanderCoverPresentation&&
+    !(retryFailed&&art&&layer.querySelector("img[data-deck-decoration][data-deck-art-failed]")))return;
   const owner=layer.closest(surface==="overview"?".lay":surface==="decklist"?".list-chrome":surface==="recent"?".recent-deck":".dtile");
   const caption=owner?.querySelector("[data-commander-cover-caption]");
   const template=document.createElement("template");
@@ -4470,6 +4485,11 @@ function bindCommanderCoverFraming(root){
         if(img.hasAttribute("data-deck-decoration")){
           img.dataset.deckArtFailed="1";
           if(img.dataset.deckRetried)img.dataset.deckArtRetrySettled="1";
+          // Canvas-friendly CORS is optional for display. A provider/cache CORS
+          // failure must not demote otherwise valid exact art to a full card.
+          // Reuse the existing bounded retry; do not change identity or host.
+          if(navigator.onLine!==false&&canRetryDecorativeDeckImage(img,false)&&img.hasAttribute("crossorigin"))
+            img.removeAttribute("crossorigin");
           if(navigator.onLine===false||!retryDecorativeDeckImage(img)){
             if(img.dataset.fullCardSource&&img.parentElement.dataset.commanderCoverSurface==="overview"){
               img.parentElement.setAttribute("data-overview-full-card","");
@@ -8976,7 +8996,7 @@ function decklistCommanderArt(){
 }
 function refreshDecklistCommanderArt(){
   const layer=document.querySelector(".decklist-commander-art");
-  if(layer&&E)refreshCommanderDecorationLayer(layer,E);
+  if(layer&&E)refreshCommanderDecorationLayer(layer,E,{retryFailed:true});
 }
 // Keep the Deck Overview hero backdrop, its artist credit and the commander cards
 // in step with the active commander printing while the Card Viewer sits above it.
@@ -8984,7 +9004,7 @@ function refreshOverviewCommanderArtwork(){
   const screen=document.querySelector("main.deck-overview");
   if(!screen||!E)return;
   const layer=screen.querySelector(".lay-art[data-commander-cover-deck]");
-  if(layer)refreshCommanderDecorationLayer(layer,E);
+  if(layer)refreshCommanderDecorationLayer(layer,E,{retryFailed:true});
   const head=screen.querySelector(".lay-head");
   if(!head)return;
   const commanders=deckDraftCommanderIds().map(slug=>F[slug]||ee(slug)).filter(Boolean);
@@ -9508,7 +9528,7 @@ function decklistArtworkInformation(){
   const art=decklistCommanderArt();
   const layer=document.querySelector(".decklist-commander-art");
   if(layer?.querySelector("img[data-commander-full-card]:not([hidden])"))
-    return '<span class="commander-cover-status">Selected printing · full card</span>';
+    return '<span class="commander-cover-status">'+(commanderArtworkFallbackReason(E)==="held"?"Artwork on hold · full card":"Selected printing · full card")+'</span>';
   if(layer?.querySelector("img[data-deck-art-failed]"))
     return '<span class="commander-cover-status">Matching commander artwork couldn’t load</span>';
   return commanderCoverCaption(art,E);
@@ -13597,10 +13617,10 @@ function wa(e,t){var n=document.getElementById("pkprev");if(n){var a,r=e.n,s;if(
   }
   var stats=document.getElementById("decklist-stats");
   if(stats)stats.innerHTML=Pi();
-  if(E.cmd[0]===card.s)refreshDecklistCommanderArt();
+  if(deckDraftCommanderIds()[0]===card.s)refreshDecklistCommanderArt();
   Tn();
 }
-function Fd(){var e=$(O.s),t=O.sel;if(t){if(O.adder){applyAdderPrinting();return}if(!O.mine){var n=te[e.s]||Wt(t);K(),mr(n,{pr:Wr(t,O.fin)});return}var a=ge(e);b.hist.push({t:"pr",s:e.s,prev:a});b.pr[e.s]=Wr(t,O.fin);var saved=autoSaveDeck();K();M.base==="list"?refreshDeckPrinting(e):On(e.s,!0);refreshOverviewCommanderArtwork();Jt();L.back=false;zr();Xt();_d();if(saved)confirmSuccess("Printing updated")}}var Ca=null;function _d(){var e=Ca;if(Ca=null,!(!e||M.base!=="list"||document.querySelector(".viewer"))){var t=document.getElementById("g-"+e.s);if(!t){ve(e.y);return}var n=t.getBoundingClientRect().top-e.top;Math.abs(n)>.5&&Vn(n);var a=getComputedStyle(document.documentElement).getPropertyValue("--chrome-accent").trim();t.animate([{boxShadow:"0 0 0 3px "+a},{boxShadow:"0 0 0 0 transparent"}],{duration:1100,easing:"ease-out"})}}document.addEventListener("load",function(e){var t=e.target;t.tagName==="IMG"&&t.parentNode&&t.parentNode.classList&&t.parentNode.classList.contains("pim")&&t.classList.add("on")},!0);var W=null,Xe=null,Ea=0;function no(e){if(!e)return e;if(/^https:\/\/cards\.scryfall\.io\/(small|normal)\//.test(e))return e.replace(/\/(small|normal)\//,"/large/");if(/^https:\/\/api\.scryfall\.com\/cards\//.test(e)&&/format=image/.test(e))return/version=/.test(e)?e.replace(/version=(?!png\b)[a-z_]+/,"version=large"):e+"&version=large";var t=e.match(/^(.*\/)?img\/(?:t\/)?([a-z0-9-]+?)(-back)?(-lg)?\.webp(.*)$/);return t?(t[1]||"")+"img/"+t[2]+(t[3]||"")+"-lg.webp":e}var cardArtObserver=typeof IntersectionObserver==="function"?new IntersectionObserver(function(entries){
+function Fd(){var e=$(O.s),t=O.sel;if(t){if(O.adder){applyAdderPrinting();return}if(!O.mine){var n=te[e.s]||Wt(t);K(),mr(n,{pr:Wr(t,O.fin)});return}var a=ge(e);b.hist.push({t:"pr",s:e.s,prev:a});b.pr[e.s]=Wr(t,O.fin);var saved=autoSaveDeck();K();M.base==="list"?refreshDeckPrinting(e):On(e.s,!0);refreshOverviewCommanderArtwork();refreshLoadedCommanderDecorations(E?.id);Jt();L.back=false;zr();Xt();_d();if(saved)confirmSuccess("Printing updated")}}var Ca=null;function _d(){var e=Ca;if(Ca=null,!(!e||M.base!=="list"||document.querySelector(".viewer"))){var t=document.getElementById("g-"+e.s);if(!t){ve(e.y);return}var n=t.getBoundingClientRect().top-e.top;Math.abs(n)>.5&&Vn(n);var a=getComputedStyle(document.documentElement).getPropertyValue("--chrome-accent").trim();t.animate([{boxShadow:"0 0 0 3px "+a},{boxShadow:"0 0 0 0 transparent"}],{duration:1100,easing:"ease-out"})}}document.addEventListener("load",function(e){var t=e.target;t.tagName==="IMG"&&t.parentNode&&t.parentNode.classList&&t.parentNode.classList.contains("pim")&&t.classList.add("on")},!0);var W=null,Xe=null,Ea=0;function no(e){if(!e)return e;if(/^https:\/\/cards\.scryfall\.io\/(small|normal)\//.test(e))return e.replace(/\/(small|normal)\//,"/large/");if(/^https:\/\/api\.scryfall\.com\/cards\//.test(e)&&/format=image/.test(e))return/version=/.test(e)?e.replace(/version=(?!png\b)[a-z_]+/,"version=large"):e+"&version=large";var t=e.match(/^(.*\/)?img\/(?:t\/)?([a-z0-9-]+?)(-back)?(-lg)?\.webp(.*)$/);return t?(t[1]||"")+"img/"+t[2]+(t[3]||"")+"-lg.webp":e}var cardArtObserver=typeof IntersectionObserver==="function"?new IntersectionObserver(function(entries){
   entries.forEach(function(entry){
     if(!entry.isIntersecting)return;
     cardArtObserver.unobserve(entry.target);

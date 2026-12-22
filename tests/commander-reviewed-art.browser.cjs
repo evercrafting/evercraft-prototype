@@ -115,6 +115,7 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
    assert.equal(await credit.getAttribute("title"),null);
    assert.equal(await credit.getAttribute("aria-label"),"Art by Karla Ortiz");
    assert.equal(await credit.getAttribute("data-full-attribution"),"Art by Karla Ortiz · © Wizards of the Coast LLC");
+   assert.equal(await loc.locator("[data-full-card-caption]:visible,[data-deck-load-status]:visible").count(),0,"no full-card or failure caption alongside loaded exact art");
   };
   const exact=async loc=>{
    await loc.waitFor();
@@ -160,7 +161,7 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
    await tile.scrollIntoViewIfNeeded();
    const expected={"unreviewed":wrong,"secret-cover":secret,"crossover-cover":fca,held:crossover,brimaz:heldBrimaz,"brimaz-blight":heldBrimazBlight,"anti-venom":heldAntiVenom};
    await paintedFallback(tile.locator(".deck-artwork-backdrop"),expected[key]);
-   await tile.getByText("Selected printing · full card",{exact:true}).waitFor();
+   await tile.getByText(["secret-cover","crossover-cover","held","anti-venom"].includes(key)?"Artwork on hold · full card":"Selected printing · full card",{exact:true}).waitFor();
    assert.equal(await tile.locator("[data-commander-rights]").count(),0);
   }
   for(const [key,source,artist] of [["same-gisa",approved,"Karla Ortiz"],["same-kaalia",safeKaalia,"Michael Komarck"],
@@ -246,6 +247,8 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
    const layer=scope.locator(prefix+'img[data-deck-decoration]');
    await layer.waitFor({state:"attached"});
    assert.equal(await layer.getAttribute("src"),uri("art_crop",fdc));
+   await layer.evaluate(img=>img.decode());
+   assert.equal(await scope.locator("[data-full-card-caption]:visible,[data-deck-load-status]:visible").count(),0);
   };
   await goto("deck/reviewed");
   await changed(p.locator(".lay-art"));

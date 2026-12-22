@@ -1,7 +1,12 @@
 ## 2026-12-21 — Collections & Digital Binders installed integration (mirror #119)
 
 - Real installed Explore and sidebar entries to the dedicated private Collections route, exact registered native controls, shared scanner/exact printing viewer, and canonical Decklist ownership disclosure. Existing scoped inventory reader/sender and public catalog are reused; no local guest inventory or second persistence authority. New assets pinned in the exact shell manifest.
-- Independent source-controlled Collections activation remains dark until Step 3 and protected inventory staging/recovery acceptance. No Collector’s Grimoire artwork is included: owner will supply it independently. Reconciled exact current baseline `e57d54173df3a50cd05a469514f81fa4af9efd57`; preserve concurrent Card Directory improvements; concurrent Commander artwork remains intact. Hosted classic-shell browser regression and protected activation proof are pending. No public inventory activation is claimed.
+- Independent source-controlled Collections activation remains dark until Step 3 and protected inventory staging/recovery acceptance. No Collector’s Grimoire artwork is included: owner will supply it independently. Reconciled exact current baseline `70b9481c897702a090597f3f2dee84e0219cd0d4`; preserve concurrent Card Directory and commander art refresh improvements; concurrent Commander artwork remains intact. Hosted classic-shell browser regression and protected activation proof are pending. No public inventory activation is claimed.
+
+## Commander cover printing refresh — candidate
+
+- Fix active and parked exact-print selection by deck ID (including an explicit default/null); refresh artwork and attribution after deliberate printing changes, bound exact-URL recovery, and correct Recent Decks caption visibility. Distinguish an existing artwork hold from missing/failed artwork. No changes to the reviewed catalog, held printings, card editor/viewer rights boundaries, or stored user decks.
+- Regression: actual selection and cover resolver against shipped registry, active/parked draft isolation, selected → changed → original, held → exact artwork and truthful captions. Exact release and digital device verification remain pending.
 
 ## 2026-12-21 — Step 3 ordinary owner profile and device artwork compatibility (candidate)
 
