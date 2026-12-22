@@ -14900,7 +14900,7 @@ function saveOfficialProducts(value){
   return true;
 }
 function combineOfficialProducts(kind){
-  const rows=new Map(bundledReleaseFeed[kind].map(item=>[item.id,item]));
+  const rows=new Map((bundledReleaseFeed[kind]||[]).map(item=>[item.id,item]));
   for(const item of officialProducts?.[kind]||[]){
     const previous=rows.get(item.id);
     const combined={...previous,...item};
@@ -15020,7 +15020,7 @@ function canonicalReleasePrintings(...sources){
   return [...result.values()];
 }
 function mergedReleaseFeed(){
-  const products={precons:combineOfficialProducts("precons"),sl:combineOfficialProducts("sl"),expansions:officialProducts?.expansions||[]};
+  const products={precons:combineOfficialProducts("precons"),sl:combineOfficialProducts("sl"),expansions:combineOfficialProducts("expansions")};
   if(!sharedReleaseFeed)return {...bundledReleaseFeed,...products,prints:canonicalReleasePrintings(bundledReleaseFeed.prints)};
   const previews=new Map(bundledReleaseFeed.previews.map(row=>[row.card.oid,row]));
   for(const row of sharedReleaseFeed.previews){
