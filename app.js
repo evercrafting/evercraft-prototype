@@ -24187,4 +24187,73 @@ void reconcileCommanderPolicy();
 window.addEventListener("online",()=>{commanderRuntimeNext=0;void reconcileCommanderPolicy()});
 window.addEventListener("offline",()=>{commanderRuntimeNext=0;void reconcileCommanderPolicy()});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()>=commanderRuntimeNext)void reconcileCommanderPolicy()});
+
+/* Unified segmented sub-navigation: keep one sliding pill synced to the active tab. */
+(function(){
+  const RAIL=".seg.magic-tabs,.seg.directory-tabs,.seg.commander-tabs";
+  const memory=new Map(),painted=new Map();
+  const trackPainted=()=>{document.querySelectorAll(RAIL).forEach(rail=>{const pill=rail.querySelector(":scope > .ec-seg-indicator");if(!pill||pill.dataset.ready!=="1")return;const rr=rail.getBoundingClientRect(),pr=pill.getBoundingClientRect();if(!rr.width)return;painted.set(kindOf(rail),{x:pr.left-rr.left-rail.clientLeft+rail.scrollLeft,y:pr.top-rr.top-rail.clientTop+rail.scrollTop,w:pr.width,h:pr.height,railW:rr.width});});requestAnimationFrame(trackPainted);};
+  requestAnimationFrame(trackPainted);
+  const kindOf=rail=>rail.classList.contains("magic-tabs")?"magic":rail.classList.contains("commander-tabs")?"commander":"directory";
+  const items=rail=>[...rail.children].filter(n=>n.matches("a,button"));
+  const activeOf=rail=>items(rail).find(n=>n.classList.contains("on")||n.getAttribute("aria-selected")==="true"||n.getAttribute("aria-pressed")==="true")||null;
+  const reduce=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function geometry(rail,btn){
+    const rr=rail.getBoundingClientRect(),br=btn.getBoundingClientRect();
+    return {x:br.left-rr.left-rail.clientLeft+rail.scrollLeft,y:br.top-rr.top-rail.clientTop+rail.scrollTop,w:br.width,h:br.height,railW:rr.width};
+  }
+  function apply(pill,g){pill.style.width=g.w+"px";pill.style.height=g.h+"px";pill.style.transform="translate3d("+g.x+"px,"+g.y+"px,0)";}
+  function sync(rail){
+    if(!rail.isConnected||!rail.getClientRects().length)return;
+    let pill=rail.querySelector(":scope > .ec-seg-indicator");
+    const fresh=!pill;
+    if(fresh){pill=document.createElement("span");pill.className="ec-seg-indicator";pill.setAttribute("aria-hidden","true");rail.prepend(pill);}
+    const btn=activeOf(rail),kind=kindOf(rail);
+    if(!btn){pill.style.opacity="0";pill.removeAttribute("data-ready");return;}
+    const g=geometry(rail,btn),key=items(rail).indexOf(btn);
+    if(fresh){
+      let prev=memory.get(kind);
+      // Start from wherever the previous pill was last painted, so a second
+      // re-render mid-slide (async Commander results) carries the motion on
+      // instead of snapping; a settled pill at the same spot never moves.
+      const from=prev&&(painted.get(kind)||prev);
+      const slide=!!from&&Math.abs(from.railW-g.railW)<1&&!reduce()&&(Math.abs(from.x-g.x)>1||Math.abs(from.w-g.w)>1);
+      if(slide)prev={...prev,...from};
+      pill.dataset.still="1";
+      if(slide)pill.dataset.pending="1";
+      apply(pill,slide?prev:g);
+      pill.dataset.ready="1";
+      // Keep transitions off through the first painted frame so a new pill never
+      // grows or slides in from zero on first paint.
+      void pill.offsetWidth;
+      const release=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!pill.isConnected)return;pill.removeAttribute("data-still");if(slide){pill.removeAttribute("data-pending");apply(pill,g);}}));
+      release();
+    }else if(pill.dataset.ready!=="1"){
+      pill.dataset.still="1";apply(pill,g);pill.dataset.ready="1";void pill.offsetWidth;
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{if(pill.isConnected)pill.removeAttribute("data-still");}));
+    }else if(pill.dataset.still==="1"&&pill.dataset.pending==="1"){
+      // A replacement pill is holding the previous position until its slide starts.
+    }else{
+      // Selection can land while a fresh pill still has transitions disabled for
+      // its first paint; re-enable them before moving so the pill glides.
+      if(pill.dataset.still==="1"){void pill.offsetWidth;pill.removeAttribute("data-still");}
+      apply(pill,g);
+    }
+    memory.set(kind,{...g,key,at:performance.now()});
+  }
+  const syncAll=()=>document.querySelectorAll(RAIL).forEach(sync);
+  let queued=false;
+  const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;syncAll();});};
+  const ro=typeof ResizeObserver==="function"?new ResizeObserver(()=>syncAll()):null;
+  const watched=new WeakSet();
+  function watch(){if(!ro)return;document.querySelectorAll(RAIL).forEach(rail=>{if(watched.has(rail))return;watched.add(rail);ro.observe(rail);items(rail).forEach(n=>ro.observe(n));});}
+  new MutationObserver(()=>{watch();schedule();}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-selected","aria-pressed"]});
+  addEventListener("resize",syncAll,{passive:true});
+  addEventListener("pageshow",syncAll);
+  document.addEventListener("scroll",e=>{if(e.target instanceof Element&&e.target.matches(RAIL))sync(e.target);},{passive:true,capture:true});
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(syncAll);
+  if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener("loadingdone",syncAll);
+  const start=()=>{watch();syncAll();};
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+})();
 })();

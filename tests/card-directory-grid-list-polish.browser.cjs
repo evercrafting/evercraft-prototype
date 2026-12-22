@@ -21,16 +21,17 @@ const shots=process.env.EVERCRAFT_POLISH_SHOTS||"";
 async function gridAudit(list,label){
   const data=await list.evaluate(ul=>{
     const tiles=[...ul.querySelectorAll(":scope>li>.directory-card")];
-    return {cls:ul.className,columns:getComputedStyle(ul).gridTemplateColumns.split(" ").length,tiles:tiles.map(t=>{
+    return {editorial:!!ul.closest(".directory-archive"),cls:ul.className,columns:getComputedStyle(ul).gridTemplateColumns.split(" ").length,tiles:tiles.map(t=>{
       const r=s=>{const n=t.querySelector(s);if(!n)return null;const b=n.getBoundingClientRect();return{x:b.x,y:b.y,w:b.width,h:b.height,bottom:b.bottom}};
       return {name:t.querySelector(".directory-card-name b")?.textContent||"",
         sparkles:t.querySelectorAll(".ec-card-print-sparkle,.directory-card-indicators [data-card-grid-finish]").length,
         printIds:t.querySelectorAll(".directory-print-id,.directory-card-edition").length,
-        text:t.innerText,art:r(".directory-card-art"),title:r(".directory-card-name"),price:r(".directory-price")};
+        text:t.innerText,art:r(".directory-card-art"),title:r(".directory-card-name"),price:r(".directory-price"),cardBottom:t.getBoundingClientRect().bottom};
     })};
   });
   assert.match(data.cls,/directory-grid/,label+" is grid view");
   const columns=data.columns;
+  const editorial=data.editorial;
   assert.ok(columns>=2,label+" grid has columns");
   assert.ok(data.tiles.length>=columns,label+" rendered a full row, got "+data.tiles.length);
   const sparkles=data.tiles.reduce((n,t)=>n+t.sparkles,0),printIds=data.tiles.reduce((n,t)=>n+t.printIds,0);
@@ -49,7 +50,10 @@ async function gridAudit(list,label){
   for(let i=0;i<data.tiles.length;i++){
     const t=data.tiles[i],next=data.tiles[i+1],below=data.tiles[i+columns];
     if(next&&Math.abs(next.art.y-t.art.y)<1)gaps.col.push(next.art.x-(t.art.x+t.art.w));
-    if(below)gaps.row.push(below.art.y-t.price.bottom);
+    if(below&&!data.editorial)gaps.row.push(below.art.y-t.price.bottom);
+    // Editorial Stack: prices follow their own name, so row rhythm is measured from
+    // the lowest tile bottom in the row (tiles stretch to the row height).
+    if(below&&data.editorial){const rowEnd=Math.max(...data.tiles.slice(i-i%columns,i-i%columns+columns).map(x=>x.cardBottom));gaps.row.push(below.art.y-rowEnd);}
   }
   for(const k of ["col","row"])if(gaps[k].length>1)
     assert.ok(Math.max(...gaps[k])-Math.min(...gaps[k])<1,label+" "+k+" gaps are not uniform: "+gaps[k].map(g=>g.toFixed(2)));
@@ -68,10 +72,20 @@ async function gridAudit(list,label){
     // Every art frame in a row: identical width, height, top Y and bottom Y.
     for(const [key,get] of [["width",t=>t.art.w],["height",t=>t.art.h],["top",t=>t.art.y],["bottom",t=>t.art.bottom]])
       assert.ok(spread(get)<1,label+" row "+rows+" art frame "+key+" differs: "+row.map(t=>t.name+"="+get(t).toFixed(2)));
+    if(editorial){
+      // Approved Tight Editorial Stack: each price sits 3px under its own name, so
+      // 1-line names no longer reserve a 2-line block. Title tops stay level (below).
+      for(const t of row){
+        const gap=t.price.y-t.title.bottom;
+        assert.ok(Math.abs(gap-3)<1,label+" row "+rows+" price is not tucked 3px under the name: "+t.name+" gap "+gap.toFixed(2));
+        assert.ok(Math.abs(t.title.y-t.art.bottom-7)<1,label+" row "+rows+" name is not 7px below the art: "+t.name);
+      }
+    }else{
     assert.ok(spread(t=>t.title.h)<1,label+" row "+rows+" title blocks differ in height: "+row.map(t=>t.title.h.toFixed(2)));
     assert.ok(spread(t=>t.price.bottom)<1,label+" row "+rows+" price bottoms misaligned: "+row.map(t=>t.name+"@"+t.price.bottom.toFixed(2)));
     // Prices stay aligned across the row even when titles wrap to different line counts.
     assert.ok(spread(t=>t.price.y)<1,label+" row "+rows+" price tops misaligned: "+row.map(t=>t.name+"@"+t.price.y.toFixed(2)));
+    }
     rowGeometry.push({row:rows,lines:row.map(t=>Math.round(t.title.h)),artTop:row.map(t=>+t.art.y.toFixed(2)),artBottom:row.map(t=>+t.art.bottom.toFixed(2))});
     assert.ok(spread(t=>t.art.h)<1,label+" row "+rows+" art frames differ in height: "+row.map(t=>t.art.h.toFixed(2)));
     assert.ok(spread(t=>t.title.y)<1,label+" row "+rows+" title tops misaligned: "+row.map(t=>t.name+"@"+t.title.y.toFixed(2)));

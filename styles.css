@@ -7137,3 +7137,86 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 .cdsheet .cd-price .prc-r :is(.directory-fx-detail,[data-directory-fx-detail]){text-align:start}
 .cdsheet .cd-price .prc-r:has(> #cdtcgw:empty)>#cdprice,.cdsheet .cd-price .prc-r:has(> #cdtcgw > [hidden]:only-child)>#cdprice{margin-inline-start:-8px}
 .cdsheet .cd-price #cdfin{text-align:start}
+
+/* Unified sub-navigation (approved Option 1): one recessed dark track with a raised
+   matte-charcoal pill that slides to the active tab. Shared by Explore New Releases,
+   Card Directory categories and Commander Discovery browsing. Layout toggles, filter
+   chips and the bottom dock are intentionally untouched. */
+:root :is(.magic-screen .cards-surface .cxbar .seg.magic-tabs,.directory-archive .seg.directory-tabs.directory-category-rail,.directory-archive .seg.commander-tabs.directory-category-rail){
+  position:relative;display:grid;grid-auto-flow:column;gap:2px;width:100%;max-width:100%;min-width:0;
+  box-sizing:border-box;margin:0;padding:4px;border:1px solid rgba(255,255,255,.08);border-radius:14px;
+  background:#141519;background-image:none;box-shadow:none;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
+  -webkit-tap-highlight-color:transparent;
+}
+:root .magic-screen .cards-surface .cxbar .seg.magic-tabs,
+:root .directory-archive .seg.directory-tabs.directory-category-rail{grid-template-columns:repeat(3,minmax(min-content,1fr))}
+:root .directory-archive .seg.commander-tabs.directory-category-rail{grid-template-columns:repeat(5,minmax(min-content,1fr))}
+:root :is(.magic-screen .cards-surface .seg.magic-tabs,.directory-archive .directory-category-rail)>:is(a,button){
+  position:relative;z-index:1;display:grid;grid-template-columns:minmax(min-content,1fr);place-items:center;
+  box-sizing:border-box;min-width:0;min-inline-size:min-content;width:auto;height:auto;min-height:44px;min-block-size:44px;
+  margin:0;padding:0 6px;border:0;border-radius:10px;background:transparent;background-image:none;box-shadow:none;outline-offset:-2px;
+  color:#8f94a0;font-size:13.5px;font-weight:600;line-height:1.2;letter-spacing:-.012em;text-align:center;
+  white-space:nowrap;text-wrap:nowrap;overflow-wrap:normal;text-decoration:none;
+  transition:color 180ms ease;
+}
+:root :is(.magic-screen .cards-surface .seg.magic-tabs,.directory-archive .directory-category-rail)>:is(a,button):is(.on,[aria-selected="true"],[aria-pressed="true"]){
+  background:transparent;background-image:none;box-shadow:none;color:#fff;font-weight:600;
+}
+:root :is(.magic-screen .cards-surface .seg.magic-tabs,.directory-archive .directory-category-rail)>.ec-seg-indicator{
+  position:absolute;left:0;top:0;z-index:0;display:block;box-sizing:border-box;width:0;height:0;margin:0;padding:0;
+  border-radius:10px;background:#272a32;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 8px rgba(0,0,0,.55);
+  pointer-events:none;opacity:0;
+  transition:transform 220ms cubic-bezier(.22,1,.36,1),width 220ms cubic-bezier(.22,1,.36,1),height 220ms cubic-bezier(.22,1,.36,1);
+}
+:root :is(.magic-screen .cards-surface .seg.magic-tabs,.directory-archive .directory-category-rail)>.ec-seg-indicator[data-ready="1"]{opacity:1}
+:root :is(.magic-screen .cards-surface .seg.magic-tabs,.directory-archive .directory-category-rail)>.ec-seg-indicator[data-still="1"]{transition:none}
+@media(max-width:389px){
+  :root :is(.magic-screen .cards-surface .seg.magic-tabs,.directory-archive .directory-category-rail)>:is(a,button){
+    padding:0 3px;font-size:12.5px;letter-spacing:-.02em;
+  }
+}
+@media(max-width:359px){
+  :root :is(.magic-screen .cards-surface .cxbar .seg.magic-tabs,.directory-archive .seg.directory-tabs.directory-category-rail,.directory-archive .seg.commander-tabs.directory-category-rail){padding:3px;gap:0}
+  :root :is(.magic-screen .cards-surface .seg.magic-tabs,.directory-archive .directory-category-rail)>:is(a,button){
+    padding:0 2px;font-size:11.5px;letter-spacing:-.03em;
+  }
+}
+/* Desktop: Explore and Commander Discovery keep the compact 610px track; the Card
+   Directory category track spans the full content width so it shares the search
+   bar's left and right edges. */
+@media(min-width:650px){
+  :root :is(.magic-screen .cards-surface .cxbar .seg.magic-tabs,.directory-archive .seg.commander-tabs.directory-category-rail){max-width:610px}
+}
+/* 390px phones (Chromium renders Inter semibold slightly wider): trim tab padding so the
+   Directory labels fit the track on one line without horizontal scrolling. */
+@media(min-width:390px) and (max-width:413px){
+  :root :is(.magic-screen .cards-surface .seg.magic-tabs,.directory-archive .directory-category-rail)>:is(a,button){padding:0 3px}
+}
+@media(prefers-reduced-motion:reduce){
+  :root :is(.magic-screen .cards-surface .seg.magic-tabs,.directory-archive .directory-category-rail)>:is(a,button){transition:none}
+  :root :is(.magic-screen .cards-surface .seg.magic-tabs,.directory-archive .directory-category-rail)>.ec-seg-indicator{transition:none}
+}
+@media(forced-colors:active){
+  :root :is(.magic-screen .cards-surface .seg.magic-tabs,.directory-archive .directory-category-rail)>.ec-seg-indicator{border:1px solid Highlight;background:transparent;box-shadow:none}
+}
+
+/* Card Directory grid captions (approved Option 1, Tight Editorial Stack): the name
+   sizes to its own 1 or 2 lines and the smaller muted price sits 3px beneath it,
+   so 1-line names no longer leave a reserved 2-line gap above the price. Art frames
+   and title tops stay level because every tile shares the same art frame and 7px gap. */
+.directory-archive .directory-results.directory-grid>.fitem-row>.directory-card.frow{gap:0;row-gap:0}
+.directory-archive .directory-results.directory-grid>.fitem-row>.directory-card>.directory-card-name{
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;
+  block-size:auto;height:auto;min-block-size:0;min-height:0;margin-top:7px;margin-block-start:7px;
+  font-size:12.5px;font-weight:600;line-height:1.2;color:#f3f4f6;text-align:left;align-self:stretch;
+}
+.directory-archive .directory-results.directory-grid>.fitem-row>.directory-card>.directory-card-name>b{
+  font-size:inherit;font-weight:600;line-height:inherit;color:inherit;text-align:left;
+}
+.directory-archive .directory-results.directory-grid>.fitem-row>.directory-card>.directory-price{
+  margin-top:3px;margin-block-start:3px;min-height:0;font-size:11.5px;font-weight:500;line-height:1.2;
+  color:#8f96a3;font-variant-numeric:tabular-nums;text-align:left;align-self:stretch;
+}
+.directory-archive .directory-results.directory-grid>.fitem-row>.directory-card>.directory-price :is(.n,[data-directory-price],small){
+  font-size:11.5px;font-weight:500;line-height:1.2;color:#8f96a3;font-variant-numeric:tabular-nums;
+}
