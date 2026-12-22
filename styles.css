@@ -2389,6 +2389,20 @@ body .ec-notice[inert] { pointer-events:none }
   --ec-glass-depth:rgba(var(--shadow-rgb),.28);
   --ec-glass-sheen:linear-gradient(153deg,#ffffff0d 0%,#ffffff05 33%,transparent 70%);
   --ec-glass-edge:rgba(255,255,255,.13);
+  /* EverCraft popup identity: quieter neutral graphite, a single diffuse
+     highlight and a material-only blur. Native pickers remain native. */
+  --ec-popup-rgb:43,44,47;
+  --ec-popup-matte:#2b2c2f;
+  --ec-popup-sheen:linear-gradient(153deg,rgba(255,255,255,.11),rgba(255,255,255,.035) 42%,transparent 78%);
+  --ec-popup-edge:rgba(255,255,255,.12);
+  --ec-popup-depth:0 8px 26px rgba(0,0,0,.28);
+  --ec-popup-density:.83;
+  --ec-popup-radius:22px;
+  --ec-popup-blur:16px;
+  --ec-popup-enter:180ms;
+  --ec-popup-exit:140ms;
+  --ec-popup-scale:.92;
+  --ec-popup-curve:cubic-bezier(.22,.8,.25,1);
 }
 :is(:where(#dock) .cap-in,body .ec-notice,.scan-price-result){
   background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),var(--ec-glass-opacity,var(--ec-glass-tint)));
@@ -2438,7 +2452,7 @@ body .ec-notice{isolation:isolate;background:none}
   z-index:var(--shell-local-material);
   border-radius:inherit;
   pointer-events:none;
-  background:var(--bg2);
+  background:var(--ec-popup-fallback,var(--bg2));
 }
 @supports ((backdrop-filter:blur(14px)) or (-webkit-backdrop-filter:blur(14px))){
   :is(.sheet[data-shell-overlay],.drawer[data-shell-overlay],.discovery-deck-selector[data-shell-overlay],.card-detail-panel,.ec-control-glass)::before{
@@ -2457,7 +2471,7 @@ body .ec-notice{isolation:isolate;background:none}
 }
 @media(prefers-reduced-transparency:reduce){
   :is(.sheet[data-shell-overlay],.drawer[data-shell-overlay],.discovery-deck-selector[data-shell-overlay],.card-detail-panel,.ec-control-glass)::before{
-    background:var(--bg2)!important;
+    background:var(--ec-popup-fallback,var(--bg2))!important;
     -webkit-backdrop-filter:none!important;
     backdrop-filter:none!important;
   }
@@ -4977,9 +4991,9 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 }
 .sheet:is(.deck-options-sheet,.deck-export-sheet){
   --ec-glass-opacity:.91;
-  background:linear-gradient(165deg,#262626f5,#181818f8 65%);
-  border-top-color:#ffffff25;
-  box-shadow:0 -10px 28px #08080865,inset 0 1px #ffffff0c;
+  background:transparent;
+  border-top-color:var(--ec-popup-edge);
+  box-shadow:var(--ec-popup-depth);
 }
 .deck-export-sheet[data-deck-handoff]{animation:none}
 .sheet:is(.deck-options-sheet,.deck-export-sheet) .pk-head{
@@ -5015,7 +5029,7 @@ header[data-shell-chrome="deck"]:has(+.analysis-screen) #barsub{display:block;te
 .deck-export-actions .btn{flex:1;min-height:44px;font-weight:650}
 /* Non-semantic export actions use the shared tonal utility foundation below. */
 @media(prefers-reduced-transparency:reduce){
-  .sheet:is(.deck-options-sheet,.deck-export-sheet){background:#222222}
+  .sheet:is(.deck-options-sheet,.deck-export-sheet){background:transparent}
 }
 
 /* Core action glyphs share the existing vector canvas. Brand, mana, printed
@@ -7508,12 +7522,18 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
   inset:auto;left:0;top:0;right:auto;bottom:auto;margin:0;
   inline-size:min(248px,calc(100vw - 16px));min-inline-size:0;max-inline-size:calc(100vw - 16px);
   max-block-size:calc(100dvh - 16px);padding:6px;overflow:auto;overscroll-behavior:contain;
-  border:1px solid rgb(255 255 255 / 12%);border-radius:16px;animation:none;transform-origin:center bottom;
-  --ec-glass-opacity:.9;
-  box-shadow:0 18px 44px rgb(0 0 0 / 55%),0 2px 8px rgb(0 0 0 / 35%),inset 0 1px rgb(255 255 255 / 7%);
+  border:1px solid var(--ec-popup-edge);border-radius:var(--ec-popup-radius);animation:none;transform-origin:center bottom;
+  --ec-glass-opacity:var(--ec-popup-density);
+  --shell-surface-budget:blur(var(--ec-popup-blur)) saturate(1.05);
+  box-shadow:var(--ec-popup-depth);
 }
 .sheet.deck-card-menu .deck-card-actions-list{display:grid;gap:1px;padding:0;border-block-start:0}
-.sheet.deck-card-menu .ec-card-quick-action{border-radius:11px;padding-inline:10px 14px;font-size:.9rem}
+.sheet.deck-card-menu .ec-card-quick-action{border-radius:12px;padding-inline:10px 14px;font-size:.9rem}
+.sheet.deck-card-menu .ec-card-quick-action:active{background:rgba(255,255,255,.10)}
+/* Compact menus animate a single small material plane over a stationary
+   inert page. Retain the same blur during the short reverse to avoid a flash. */
+.sheet.deck-card-menu[data-dismissing]{--shell-surface-filter:var(--shell-surface-budget)}
+
 .sheet.deck-card-menu .ec-card-quick-danger-zone{border-block-start:1px solid rgb(255 255 255 / 10%);margin-top:4px;padding-top:4px}
 
 /* Decklist options stays open while choosing: the chosen Group by / Sort by check
@@ -7615,3 +7635,80 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 .viewer.decklist-shared-viewer .slot .slide:not(.decklist-shared-art-hidden){transition-property:transform}
 .viewer.decklist-shared-transition #track .slot.side .slide{transition:none}
 .viewer.decklist-shared-transition #vinfo{will-change:transform}
+
+/* EverCraft popup identity — one palette; existing overlay owner and geometry.
+   The full-screen scratch workspace, already-polished card viewer, dock,
+   native selects and immersive Social conversation screens are NOT menus. */
+:is(.sheet[data-shell-overlay]:not(.scratch-builder),.discovery-deck-selector[data-shell-overlay]){
+  --ec-glass-rgb:var(--ec-popup-rgb);
+  --ec-glass-sheen:var(--ec-popup-sheen);
+  --ec-glass-edge:var(--ec-popup-edge);
+  --ec-popup-fallback:var(--ec-popup-matte);
+}
+/* Search results stay in the existing anchored scrollport. One paint-only
+   plane, with no inherited filter on text, images or the 44px Add target. */
+#listmain .ec-stable-search-panel:not([hidden]){
+  isolation:isolate;background:transparent;
+  box-shadow:var(--ec-popup-depth);
+}
+#listmain .ec-stable-search-panel:not([hidden])::before{
+  content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+  background:var(--ec-popup-matte);
+}
+/* Social's actual native dialogs keep their native top-layer lifecycle.
+   Larger/scrolling sheets use the dense graphite version; compact message
+   actions use the same frosted paint as Decklist. The emoji grip is untouched. */
+:root #staging-friends .chat-sheet[open]:not(.chat-actions,.conversation-info),
+:root #staging-friends .emoji-sheet[open],
+:root #staging-friends .social-connect-qr-card,
+:root #staging-friends .social-wallpaper-menu{
+  background:var(--ec-popup-sheen),var(--ec-popup-matte);
+}
+:root #staging-friends .chat-sheet[open]:not(.conversation-info) > header{
+  background:var(--ec-popup-matte);
+}
+:root #staging-friends .chat-sheet.chat-actions:is([open],:not([open])){
+  isolation:isolate;background:transparent!important;
+  border-radius:var(--ec-popup-radius);box-shadow:var(--ec-popup-depth);
+  border:1px solid var(--ec-popup-edge);
+}
+:root #staging-friends .chat-sheet.chat-actions::before{
+  content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+  background:var(--ec-popup-matte);
+}
+@supports ((backdrop-filter:blur(16px)) or (-webkit-backdrop-filter:blur(16px))){
+  #listmain .ec-stable-search-panel:not([hidden])::before,
+  :root #staging-friends .chat-sheet.chat-actions::before{
+    background:var(--ec-popup-sheen),rgba(var(--ec-popup-rgb),var(--ec-popup-density));
+    -webkit-backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05);
+    backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05);
+  }
+}
+@media(prefers-reduced-transparency:reduce){
+  #listmain .ec-stable-search-panel:not([hidden])::before,
+  :root #staging-friends .chat-sheet.chat-actions::before{
+    background:var(--ec-popup-matte);
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+  }
+}
+/* Reuse the native dialog's existing discrete close/open support; no JS
+   portal, new focus owner, or animated backdrop-filter. */
+@media(prefers-reduced-motion:no-preference){
+  @supports not (transition-behavior:allow-discrete){
+    :root #staging-friends .chat-sheet.chat-actions[open]{animation:ec-popup-menu-in var(--ec-popup-enter) var(--ec-popup-curve)}
+    @keyframes ec-popup-menu-in{from{opacity:0;transform:scale(var(--ec-popup-scale))}25%{opacity:1}to{opacity:1;transform:scale(1)}}
+  }
+  @supports (transition-behavior:allow-discrete){
+    :root #staging-friends .chat-sheet.chat-actions{
+      transition:opacity var(--ec-popup-exit) var(--ec-popup-curve),scale var(--ec-popup-exit) var(--ec-popup-curve),display var(--ec-popup-exit) allow-discrete,overlay var(--ec-popup-exit) allow-discrete;
+      scale:var(--ec-popup-scale);opacity:0;
+    }
+    :root #staging-friends .chat-sheet.chat-actions[open]{
+      scale:1;opacity:1;animation:none;transition-duration:var(--ec-popup-enter);
+    }
+    @starting-style{:root #staging-friends .chat-sheet.chat-actions[open]{scale:var(--ec-popup-scale);opacity:0}}
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  :root #staging-friends .chat-sheet.chat-actions{animation:none;transition:none;scale:1}
+}

@@ -49,7 +49,7 @@
 #staging-friends .social-group-pane .social-group-log ol li p[data-emoji]{font:34px/1.22 var(--ec-emoji)}
 #staging-friends .social-message-stack .social-message-bubble[data-emoji=one] p,
 #staging-friends .social-group-pane .social-group-log ol li p[data-emoji=one]{font-size:52px}
-#staging-friends .chat-sheet.chat-actions[open]:has(.reaction-quick){width:min(calc(100vw - 24px),21.5rem);padding:.28rem .5rem;background:#1d1d1d}
+#staging-friends .chat-sheet.chat-actions:is([open],:not([open])):has(.reaction-quick){width:min(calc(100vw - 24px),21.5rem);padding:.28rem .5rem;background:#1d1d1d}
 #staging-friends .reaction-quick{order:-1;justify-content:space-around;border-bottom:1px solid #ffffff1f;padding-block:.2rem .4rem;gap:0}
 #staging-friends .chat-sheet.chat-actions .reaction-quick button{font-size:clamp(21px,6vw,26px);flex:1}
 #staging-friends .chat-sheet.chat-actions .reaction-quick button:last-child{background:#ffffff15;font:24px system-ui}
@@ -71,3 +71,4 @@
   @keyframes emoji-rise{from{translate:0 12%;opacity:.5}}
   @keyframes emoji-pop{from{transform:scale(.82);opacity:0}}
 }
+

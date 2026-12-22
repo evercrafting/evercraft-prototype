@@ -2777,6 +2777,14 @@ function K(restore=true,sync=true){
   if(sync)oa();
   syncFloatingNotice();
 }
+// Shared compact popup motion reads the same CSS tokens as native Social
+// actions. Only transform/opacity animate; the glass and anchor stay stable.
+function compactPopupTiming(menu,closing=false){
+  const style=getComputedStyle(menu);
+  return {timing:{duration:Number.parseFloat(style.getPropertyValue(closing?"--ec-popup-exit":"--ec-popup-enter")),
+    easing:style.getPropertyValue("--ec-popup-curve").trim(),fill:"both"},
+    scale:"scale("+style.getPropertyValue("--ec-popup-scale").trim()+")"};
+}
 function dismissSheet(sheet=document.querySelector(".sheet"),close=null){
   if(!sheet||sheet.dataset.dismissing)return;
   close=close||sheetDismissHandlers.get(sheet)||K;
@@ -2792,11 +2800,16 @@ function dismissSheet(sheet=document.querySelector(".sheet"),close=null){
   sheet.inert=true;
   sheet.getAnimations().forEach(animation=>animation.cancel());
   if(sheet.classList.contains("deck-card-menu")){
-    const timing={duration:150,easing:"cubic-bezier(.4,0,.7,.2)",fill:"both"};
-    const exit=sheet.animate([{opacity:menuOpacity,transform:from},{opacity:0,transform:"scale(.55)"}],timing);
-    if(backdrop?.classList.contains("sheet-bg"))backdrop.animate([{opacity:getComputedStyle(backdrop).opacity},{opacity:0}],timing);
+    const {timing,scale}=compactPopupTiming(sheet,true);
+    const exit=sheet.animate([{opacity:menuOpacity,transform:from},{opacity:menuOpacity,offset:.62},{opacity:0,transform:scale}],timing);
+    if(backdrop?.classList.contains("sheet-bg")){
+      const opacity=getComputedStyle(backdrop).opacity;
+      backdrop.getAnimations().forEach(animation=>animation.cancel());
+      backdrop.animate([{opacity},{opacity:0}],timing);
+    }
     const finish=()=>{if(sheet.isConnected)close()};
     exit.finished.then(finish,finish);
+    setTimeout(finish,timing.duration+90);
     return;
   }
   const notificationsMotion=usesNotificationsSheetMotion(sheet);
@@ -8862,9 +8875,10 @@ function cardQuickActionMenu(context,actions,riskyAction){
   placeDecklistCardMenu(menu);
   activateCoreModal(menu,trigger,menu.querySelector(".ec-card-quick-action")||menu);
   if(menu.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
-    backdrop.animate([{opacity:0},{opacity:1}],{duration:180,easing:"ease-out"});
-    menu.animate([{opacity:0,transform:"scale(.55)"},{opacity:1,transform:"scale(1)"}],
-      {duration:240,easing:"cubic-bezier(.2,.9,.3,1)"});
+    const {timing,scale}=compactPopupTiming(menu);
+    backdrop.animate([{opacity:0},{opacity:1}],{...timing,fill:"none"});
+    menu.animate([{opacity:0,transform:scale},{opacity:1,offset:.25},{opacity:1,transform:"scale(1)"}],
+      {...timing,fill:"none"});
   }
   syncFloatingNotice();
   return menu;
