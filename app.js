@@ -7415,7 +7415,7 @@ function Nc(){
       '<button class="printbtn create-deck-option" data-a="ndscan"><span class="create-deck-icon" aria-hidden="true">'+m.scan+'</span><span><b>Scan a deck</b><small>Scan cards into a draft</small></span>'+m.next+'</button>'+
       '<button class="printbtn create-deck-option create-deck-import" data-a="import"><span class="create-deck-icon" aria-hidden="true">'+m.imp+'</span><span><b>Import Deck</b><small>Paste a decklist</small></span>'+m.next+'</button>'+
     '</div>',"newdeck");
-}function Fc(scan=false){
+}function Fc(scan=false,accountOperation=null){
   Z=deckCreationDraft(scan);
   if(scan)warmToolsScanner();
   const sheet=le('<div class="pk-head scratch-head"><span class="create-deck-icon" aria-hidden="true">'+m.newd+'</span>'+
@@ -7426,7 +7426,8 @@ function Nc(){
     '<span class="vh">Search commanders</span><input id="ndq" type="search" placeholder="Search commanders" autocomplete="off" autocapitalize="off" spellcheck="false"></label>'+
     (scan?'<button class="btn deck-scan-trigger" type="button" id="nd-scan-commander" data-a="scan-commander" aria-label="Scan commander" title="Scan commander">'+m.scan+'</button></div>':"")+
     '<div id="ndres" class="ad-res inline" aria-live="polite"></div></div></div>'+
-    (scan?"":'<div class="pk-foot scratch-actions"><button class="btn ec-action ec-action--primary" data-a="ndcreate" id="ndgo" disabled>Create deck</button></div>'),"picker newdeck scratch-builder new-deck-gesture",{motion:"notifications",gesture:{chromeOnly:true}});
+    (scan?"":'<div class="pk-foot scratch-actions"><button class="btn ec-action ec-action--primary" data-a="ndcreate" id="ndgo" disabled>Create deck</button></div>'),"picker newdeck scratch-builder new-deck-gesture",{motion:"notifications",gesture:{chromeOnly:true},onDismiss:accountOperation?()=>closeAccountOperation(accountOperation.mounted,accountOperation.op):null});
+  if(accountOperation)accountOperation.op.sheet=sheet;
   sheet.setAttribute("aria-labelledby","scratch-title");
   const nameField=sheet.querySelector("#ndname");
   if(nameField){
@@ -7435,6 +7436,7 @@ function Nc(){
   }
   Ar();
   Si();
+  if(accountOperation)restrictMountedAccountControls();
 }
 function Ei(pair){
   const previous=document.getElementById("ndq");
@@ -7520,6 +7522,7 @@ function _c(e){
   if(create)create.disabled=!Z.cmd.length;
 }
 function zc(){
+  if(typeof accountShellDocument!=="undefined"&&accountShellDocument){void saveMountedScratchDeck();return;}
   if(!Z.cmd?.length)return;
   const now=X(),id="d"+now.toString(36),cards={};
   const name=Z.name.trim()||Z.cmd.map(card=>card.n.split(",")[0]).join(" & ")+" Deck";
@@ -8394,9 +8397,9 @@ function settingsDetail(id){
   if(id==="experience")return settingsGroup("Appearance &amp; accessibility",'<p class="settings-note">EverCraft uses its dark appearance and respects your device’s reduced-motion setting.</p>')+
     settingsGroup("Storage &amp; offline",'<p class="settings-note">This installation keeps a copy of some app files and artwork for faster loading. Features that need current card data or your account may require a connection.</p>'+
       (typeof globalThis.caches?.delete==="function"?row("Clear cached artwork","Images will reload when you’re online. Saved decks, sign-in, and messages are not removed.","settings-clear-art",true,"recovery"):""));
-  if(id==="recovery"&&accountShellDocument)return settingsGroup("Account recovery",'<p class="settings-note">Your confirmed account decks have cloud recovery history. View deleted decks and earlier versions in your account library.</p>'+row("Account library","Restore an earlier copy or view deleted decks","#/decks",false,"recovery")+row("Device deck transfer","Review and copy saved device decks to this account","#/settings/account",false,"account"));
+  if(id==="recovery"&&accountShellDocument)return settingsGroup("Account recovery",'<p class="settings-note">Your confirmed account decks have cloud recovery history. View deleted decks and earlier versions in your account library.</p>'+row("Account library","Restore an earlier copy or view deleted decks","#/decks",false,"recovery")+row("Device deck transfer","Review and copy saved device decks to this account","#/settings/account",false,"account")+row("Download saved data","Save a private JSON copy of cached account decks and device data.","download-browser-backup",true,"recovery"));
   if(id==="recovery")return settingsGroup("Device data",'<p class="settings-note">Saved decks, deck notes, and device preferences live in this browser or Home Screen installation. Signing in does not automatically sync them between devices.</p>'+
-    row("Download saved data",accountShellDocument?"Save a private JSON copy of cached account decks and device data.":"Save a private JSON copy of your decks and other device data.","download-browser-backup",true,"recovery")+
+    row("Download saved data","Save a private JSON copy of your decks and other device data.","download-browser-backup",true,"recovery")+
     '<p class="settings-note">Keep the file somewhere safe. Do not delete browser data expecting the app to restore it automatically.</p>');
   if(id==="resources")return settingsGroup("Commander references",
     row("Commander Brackets Guide","Official play expectations and how EverCraft assesses your deck","#/guide/brackets",false,"brackets")+
@@ -18744,6 +18747,11 @@ function ds(mode,photo){
   mountShellOverlay(dialog);
   document.documentElement.style.overflow="hidden";
   j=session;
+  if(typeof accountShellDocument!=="undefined"&&accountShellDocument){
+    const mounted=accountShellDocument,editor=mounted.editor,op=mounted.operation;
+    if(mounted.guard()&&(mode==="commander"&&op?.kind==="scratch"&&op.sheet?.isConnected||
+      mode==="deck"&&editor?.phase==="editing"&&editor.id===E?.id&&!Dt()))session.accountOwner=mounted;
+  }
   activateCoreModal(dialog,trigger,dialog.querySelector(".sc-top button"));
   if(creationScan)ec(dialog,{chrome:dialog.querySelector(".sc-top"),chromeOnly:true,close:()=>{if(j===session)Ba()}});
   dialog.addEventListener("keydown",event=>{
@@ -19214,6 +19222,7 @@ function Ba(refresh=true){
   releaseCoreModal(session.el,false);
   document.documentElement.style.overflow=session.overflow;
   if(refresh&&session.trigger?.isConnected)session.trigger.focus({preventScroll:true});
+  if(session.accountOwner&&typeof accountShellDocument!=="undefined"&&accountShellDocument===session.accountOwner&&accountShellDocument.guard())restrictMountedAccountControls();
   if(refresh&&session.deck===E&&session.changed&&M.base==="list"){H(true);return}
   if(!refresh||!["rules","ask","stack"].includes(M.base))return;
   const cards=document.getElementById("rcards");
@@ -19230,6 +19239,10 @@ function leaveScannerForSearch(text){
   if(mode==="collection-inventory"){j.collectionSettle?.({status:"needs-selection"});Ba();return}
   Ba();
   if(mode==="deck"||mode==="adder"){
+    if(mode==="deck"&&typeof accountShellDocument!=="undefined"&&accountShellDocument){
+      const quick=document.querySelector("#deck-quick-query");
+      if(quick){quick.focus();if(text){quick.value=text;quick.dispatchEvent(new Event("input",{bubbles:true}));}return;}
+    }
     if(mode==="deck")document.querySelector('[data-a="adder"]')?.click();
     const input=document.querySelector(".adder #aq");
     if(input){
@@ -19324,11 +19337,57 @@ function persistScannedCard(session,card,delta,printing){
   session.changed=true;
   session.el.querySelector("#scan-deck-count").textContent=ke()+" / 100 cards saved";
 }
-I["scan-undo"]=function(){
+async function persistMountedScannedCard(session,card,delta,printing){
+  const mounted=session.accountOwner,editor=mounted?.editor;
+  const current=()=>j===session&&accountShellDocument===mounted&&mounted.guard()&&session.route===location.hash;
+  if(!current()||!editor||editor.phase!=="editing"||editor.id!==session.deck?.id||E!==session.deck||Dt()||session.accountSaving)return "The deck changed. Reopen the scanner.";
+  const prior=editor.base,previous=prior.cards[card.s]||0,quantity=previous+delta;
+  if(delta>0&&previous>=Fe(card))return card.n+" is already in this deck.";
+  if(delta>0&&ke()>=100)return "100 cards saved. Review your deck.";
+  if(quantity<0)return "This card is no longer in the deck.";
+  if(delta<0&&(!session.accountUndo||session.lastAdded!==card))return "This change can no longer be undone safely.";
+  const deck=structuredClone(prior),db={...h.cardDB};
+  deck.pr={...deck.pr};deck.cards={...deck.cards};
+  if(delta>0){
+    if(printing&&!previous)deck.pr[card.s]=printing;
+    deck.cards[card.s]=quantity;te[card.s]=card;qt(card,db);
+    deck.edited=X();deck.newAt=deckNewCardTimes(prior.cards,deck.cards,prior.newAt,deck.edited);
+    deck.status=de(deck.cards,deck,db).ok?"complete":"draft";
+  }
+  session.accountSaving=true;editor.phase="saving";restrictMountedAccountControls();
+  let receipt;
+  try{
+    receipt=delta>0?await mounted.actions.save(editor.handle,deck,{pinned:editor.pinned,allowUndo:true}):
+      await mounted.actions.undo(editor.handle,session.accountUndo);
+  }catch{
+    if(accountEditorActive(mounted,editor)){editor.phase="editing";restrictMountedAccountControls();}
+    session.accountSaving=false;return "Couldn’t save safely. Reopen the deck to review its latest copy.";
+  }
+  session.accountUndo=delta>0?receipt.undo:null;
+  // Even if the scanner was dismissed, a completed local transaction must
+  // reopen a fresh editor handle. Never change the consumed handle in place.
+  if(!accountEditorActive(mounted,editor)){session.accountSaving=false;return;}
+  editor.phase="reloading";mounted.savedMessage="Saved on this device · cloud sync pending";
+  const refreshed=await mounted.actions.refresh().catch(()=>false),next=mounted.editor;
+  if(refreshed&&next?.id===receipt.deckId&&await next.ready&&accountEditorActive(mounted,next)){
+    if(current()){
+      session.deck=E;session.changed=true;
+      session.el.querySelector("#scan-deck-count").textContent=ke()+" / 100 cards saved";
+    }
+  }else if(mounted.guard()&&accountShellDocument===mounted){
+    if(j===session)Ba(false);
+    mounted.editor=null;resetMountedAccountEditor();mountedAccountPath("#/decks");
+    mountedAccountMessage("Saved on this device · reopen the deck to continue.");renderMountedAccountLibrary();
+  }
+  session.accountSaving=false;
+  return receipt.state==="conflict"?"Saved on this device; review the cloud conflict.":undefined;
+}
+I["scan-undo"]=async function(){
   const session=j,card=session?.lastAdded;
   if(!card||session.lookup)return;
   const wasFull=ke()>=100;
-  const error=persistScannedCard(session,card,-1);
+  const error=session.accountOwner?await persistMountedScannedCard(session,card,-1):persistScannedCard(session,card,-1);
+  if(j!==session)return;
   if(!error){
     session.lastAdded=null;
     session.el.querySelector('[data-a="scan-undo"]').hidden=true;
@@ -20285,7 +20344,7 @@ function Bo(name,printing){
   let tokenRejected=false;
   const deckPrinting=printing?.finishes?.length?Wr(printing,printing.finishes.includes("nonfoil")?"nonfoil":printing.finishes[0]):null;
   session.lookup=true;
-  scanCardLookup(name,session).then(card=>{
+  scanCardLookup(name,session).then(async card=>{
     if(j!==session||!(session.live||session.photoReady))return;
     if(addsToDeck&&isScannedToken(card)){
       tokenRejected=true;
@@ -20312,14 +20371,15 @@ function Bo(name,printing){
       return;
     }
     if(session.mode==="deck"){
-      const error=persistScannedCard(session,card,1,deckPrinting);
+      const error=session.accountOwner?await persistMountedScannedCard(session,card,1,deckPrinting):persistScannedCard(session,card,1,deckPrinting);
+      if(j!==session)return;
       if(!error){
         session.lastAdded=card;
-        session.el.querySelector('[data-a="scan-undo"]').hidden=false;
+        session.el.querySelector('[data-a="scan-undo"]').hidden=!!session.accountOwner&&!session.accountUndo;
       }
       session.heldScanName=Ie(card.n);
       session.clearScanReads=0;
-      const message=error||card.n+" saved.";
+      const message=error||card.n+(session.accountOwner?" saved on this device.":" saved.");
       if(session.live){
         nextScanStatus=message+" Show the next card.";
       }else{
@@ -23072,6 +23132,7 @@ function accountOperationStatus(op,message){
 }
 function closeAccountOperation(mounted,op){
   if(!accountOperationActive(mounted,op))return;
+  if(j?.accountOwner===mounted&&j.mode==="commander")Ba(false);
   K();op.sheet=null;
   if(op.committing)return; // close never cancels a durable transaction
   if(op.kind==="import"){cancelImportWork();resetImportReview("");mounted.importDraft="";}
@@ -23090,7 +23151,9 @@ function accountNameSheet(mounted,op,create){
   op.kind=create?"create":"rename";
   accountOperationSheet(mounted,op,create?"New account deck":"Rename deck",
     '<label class="fld"><span>Deck name</span><input type="text" maxlength="'+(create?80:300)+'" data-account-deck-name value="'+o(create?"":op.edit.deck.name)+'" autocomplete="off"></label>'+
-    accountOperationButtons(create?"Create deck":"Save")+(create?'<button class="btn ec-action ec-action--secondary" data-account-op="import">Import decklist</button>':""));
+    accountOperationButtons(create?"Create deck":"Save")+(create?'<button class="btn ec-action ec-action--secondary" data-account-op="import">Import decklist</button>'+
+      '<button class="printbtn create-deck-option" data-account-op="scratch"><span class="create-deck-icon">'+m.newd+'</span><span><b>Build from scratch</b><small>Choose your commander</small></span>'+m.next+'</button>'+
+      '<button class="printbtn create-deck-option" data-account-op="scan"><span class="create-deck-icon">'+m.scan+'</span><span><b>Scan a deck</b><small>Scan cards into a draft</small></span>'+m.next+'</button>':""));
 }
 function accountDeckOptions(mounted,op,id){
   const deck=h.decks[id];if(!deck)return;
@@ -23235,6 +23298,51 @@ function startAccountOperation(mounted,button,kind){
   else if(kind==="conflict"){op.id=button.dataset.accountConflict;void prepareAccountConflict(mounted,op);}
   else accountDeletedOptions(mounted,op);
 }
+function openMountedScratchDeck(mounted,op,scan){
+  if(!accountOperationActive(mounted,op)||op.loading||op.committing)return;
+  op.kind="scratch";op.edit=null;Fc(scan,{mounted,op});
+}
+async function saveMountedScratchDeck(){
+  const mounted=accountShellDocument,op=mounted?.operation;
+  if(!op||op.kind!=="scratch"||op.committing||!op.sheet?.isConnected||
+    !accountOperationActive(mounted,op)||!Z.cmd?.length)return false;
+  const selection=Z,commanders=selection.cmd.slice(),isScan=!!selection.scan;
+  if(commanders.length>2||!yt(commanders[0])||commanders.some(card=>commanderLegalFor(card,"commander")==="banned")||
+    commanders.length===2&&!nr(commanders[0],commanders[1]).ok)return false;
+  const now=X(),cmd=commanders.map(card=>card.s),cards=Object.fromEntries(cmd.map(slug=>[slug,1]));
+  const name=selection.name.trim()||commanders.map(card=>card.n.split(",")[0]).join(" & ")+" Deck";
+  const pr=Object.fromEntries(cmd.filter(slug=>selection.printings?.[slug]).map(slug=>[slug,selection.printings[slug]]));
+  for(const card of commanders)te[card.s]=card;
+  const current=()=>accountOperationActive(mounted,op)&&selection===Z&&op.sheet?.isConnected;
+  op.committing=true;restrictMountedAccountControls();
+  let receipt;
+  try{
+    const edit=op.edit||await mounted.actions.beginCreate();
+    if(!current())return false;
+    op.edit=edit;
+    const deck={...edit.deck,name,cmd,cards,pr,cover:null,runs:[],plan:null,status:"draft",newAt:{},
+      opened:now,created:now,edited:now,notes:[],tests:[],commanderBracketTarget:null,visibility:"private",...(isScan?{scanBuild:true}:{})};
+    receipt=await mounted.actions.save(edit.handle,deck,{pinned:false});
+  }catch{
+    if(accountOperationActive(mounted,op)){
+      op.committing=false;restrictMountedAccountControls();
+      A({title:"Couldn’t save the deck",detail:"Your setup is still here. Try again.",persistent:true},false);
+    }
+    return false;
+  }
+  if(!accountOperationActive(mounted,op))return false;
+  deckCreationDrafts?.delete(isScan?"scan":"scratch");Z={};
+  mounted.operation=null;K();
+  mounted.message=mounted.savedMessage="Saved on this device · cloud sync pending";
+  mountedAccountPath("#/list/"+receipt.deckId);
+  const refreshed=await mounted.actions.refresh();
+  if(!mounted.guard()||accountShellDocument!==mounted)return false;
+  const editor=mounted.editor;
+  if(refreshed&&editor?.id===receipt.deckId&&await editor.ready&&accountEditorActive(mounted,editor)){
+    confirmSuccess("Saved on this device");if(isScan)ds("deck");
+  }
+  return true;
+}
 function openMountedAccountImporter(mounted,op){
   if(!accountOperationActive(mounted,op)||op.loading||op.committing)return;
   op.kind="import";op.edit=null;
@@ -23291,6 +23399,7 @@ function handleAccountOperation(mounted,button){
   if(action==="close"){closeAccountOperation(mounted,op);return;}
   if(op.loading||op.committing)return;
   if(action==="import"){openMountedAccountImporter(mounted,op);return;}
+  if(op.kind==="create"&&["scratch","scan"].includes(action)){openMountedScratchDeck(mounted,op,action==="scan");return;}
   if(action==="export"&&op.kind==="options"&&h.decks[op.id]){
     op.kind="export";Zc(op.id);op.sheet=document.querySelector(".deck-export-sheet");restrictMountedAccountControls();return;
   }
@@ -23373,12 +23482,22 @@ function accountEditorControls(node){
   if(mounted.backupLink===node&&node.isConnected&&mounted.settings==="recovery"&&
      node.download.startsWith("evercraft-backup-")&&node.href.startsWith("blob:"))return true;
   if(mounted.discoveryPicker)return mountedDiscoveryPickerAllows(mounted,node);
+  if(j?.accountOwner===mounted&&j.el.isConnected){
+    const scanner=j,op=mounted.operation;
+    const authorized=scanner.route===location.hash&&(scanner.mode==="commander"&&op?.kind==="scratch"&&op.sheet?.isConnected||
+      scanner.mode==="deck"&&editor?.id===scanner.deck?.id&&editor.phase==="editing"&&!Dt());
+    if(!authorized||!scanner.el.contains(node))return false;
+    if(node.matches?.("[data-a='scanclose']"))return true;
+    if(scanner.lookup||scanner.accountSaving)return false;
+    return node.matches?.("input[data-scan-upload],label,button[data-a='scan-retry'],button[data-a='scan-torch'],button[data-a='scansearch'],button[data-a='scan-name-search'],button[data-a='scanpick'],button[data-a='scan-change-printing'],button[data-a='scanresume'],button[data-a='scan-edition'],button[data-a='scan-more-editions'],button[data-a='scan-edition-back'],button[data-a='scan-undo']")===true;
+  }
   const notice=mounted.discoveryNotice;
   if(notice&&notice===floatingNotice&&notice.node.isConnected&&notice.node.contains(node)&&
      (node.matches?.('button')||mountedAccountDeckRoute(node.getAttribute?.('href')||''))&&!mounted.editor&&!mounted.operation)return true;
   if(mounted.operation){
     const op=mounted.operation;
     if(!op.sheet?.contains(node))return false;
+    if(op.kind==="scratch")return !op.committing&&node.matches?.("#ndname,#ndq,label,button[data-cmdpick],[data-a=ndrm],[data-a=ndcreate],[data-a=closesheet],[data-a=scan-commander]")===true;
     if(op.kind==="export")return node.matches?.("#extext,[data-a='closesheet'],[data-a='excopy'],[data-a='exshare']")===true;
     if(op.kind==="import"){
       if(node.matches?.("[data-a='closesheet']"))return !op.committing;
@@ -23457,6 +23576,7 @@ function accountEditorControls(node){
   }
   // Additional mutation controls remain blocked until their canonical writers are ported.
   if(editor.route!=="list")return false;
+  if(!Dt()&&node.closest?.("#app")&&node.matches?.("button[data-a=scan-deck]"))return true;
   if(node.closest?.("#listmain")){
     if(node.matches?.("#q,#deck-quick-query,.decklist-clear-find,#decklist-return,[data-sec],[data-jump],[data-quick-add]"))return true;
     if(node.matches?.("[data-a='card-quick-open'][data-quick-from='decklist']")&&F[node.dataset.s]&&b.qty[node.dataset.s]>0)return true;
@@ -23526,7 +23646,7 @@ function openMountedAccountEditor(mounted,id,route="list"){
   renderMountedAccountEditor(mounted,editor,false);
   // A publish commits its displayed entry immediately after view.publish
   // returns. Start the edit after that commit, never using a stale tile.
-  queueMicrotask(async()=>{
+  editor.ready=new Promise(resolve=>queueMicrotask(async()=>{
     try{
       if(!accountEditorActive(mounted,editor))return;
       const edit=await mounted.actions.beginEdit(id);
@@ -23552,8 +23672,8 @@ function openMountedAccountEditor(mounted,id,route="list"){
       mounted.message="Couldn’t open the latest account deck. Reopen it to try again.";
       renderMountedAccountLibrary();
       void mounted.actions.refresh();
-    }
-  });
+    }finally{resolve(accountEditorActive(mounted,editor)&&editor.phase==="editing");}
+  }));
 }
 function queueMountedAccountAutosave(){
   const mounted=accountShellDocument,editor=mounted?.editor;
@@ -23696,6 +23816,7 @@ function renderMountedAccountLibrary(keep=false,background=false){
     if(mountedDiscoveryPickerCurrent(mounted,picker)){restrictMountedAccountControls();return;}
     mounted.discoveryPicker=null;if(picker.dialog.open)picker.dialog.close();
   }
+  if(j?.accountOwner===mounted&&j.route!==location.hash)Ba(false);
   if(mounted.state==="ready"&&mounted.operation){
     mountedAccountPath("#/decks");restrictMountedAccountControls();return;
   }
@@ -23845,7 +23966,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
       const target=event.target?.closest?.("button,input,select,textarea,a,[role=button],[contenteditable][role=textbox]")||
         (mounted.primary==="profileedit"?event.target?.closest?.("label,.profile-banner.positioning,form.profile-giphy-search"):null)||
         (["cards","new","ask","scan","guide","help"].includes(mounted.primary)||mounted.settings?event.target?.closest?.("summary,label,form.directory-filter-form"):null)||
-        (mounted.editor||mounted.operation?.kind==="import"?event.target?.closest?.("summary,label"):null)||
+        (mounted.editor||["import","scratch"].includes(mounted.operation?.kind)?event.target?.closest?.("summary,label"):null)||
         (mounted.settings==="deck"?event.target?.closest?.("[data-account-preference-panel] label"):mounted.settings==="account"?event.target?.closest?.("[data-account-profile-summary] label"):null);
       // Let native focus navigation move without letting unrelated keyboard
       // shortcuts or pending classic mutation routes execute.
@@ -23854,6 +23975,9 @@ window.EvercraftAccountSyncPorts=Object.freeze({
         event.preventDefault();event.stopImmediatePropagation();
         if(!mounted.discoveryPicker.busy)mounted.discoveryPicker.dialog.close();
         return;
+      }
+      if(event.type==="keydown"&&event.key==="Escape"&&j?.accountOwner===mounted){
+        event.preventDefault();event.stopImmediatePropagation();if(!j.accountSaving)Ba();return;
       }
       if(event.type==="keydown"&&event.key==="Escape"&&mounted.operation){
         event.preventDefault();event.stopImmediatePropagation();
@@ -23870,7 +23994,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
         if(event.type==="keydown"&&event.key==="Escape"&&mounted.primary==="profileedit"&&document.querySelector(".sheet")){event.preventDefault();event.stopImmediatePropagation();K();return;}
         if(event.type==="click"&&!mounted.editor){
           const stop=()=>{event.preventDefault();event.stopImmediatePropagation();};
-          if(["import","export"].includes(mounted.operation?.kind)&&target.matches("[data-a='closesheet']")){stop();closeAccountOperation(mounted,mounted.operation);}
+          if(["import","export","scratch"].includes(mounted.operation?.kind)&&target.matches("[data-a='closesheet']")){stop();closeAccountOperation(mounted,mounted.operation);}
           else if(mounted.operation&&target.matches("[data-account-op]")){stop();handleAccountOperation(mounted,target);}
           else if(target.matches("[data-a='newdeck']")){stop();startAccountOperation(mounted,target,"create");}
           else if(target.matches("[data-dmore]")){stop();startAccountOperation(mounted,target,"options");}
