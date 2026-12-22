@@ -4091,7 +4091,7 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
   position:relative;display:block;min-height:40px;cursor:pointer;
 }
 .directory-filter-sheet .directory-mode-choice input{
-  position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer;
+  position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;padding:0;border:0;cursor:pointer;
 }
 .directory-filter-sheet .directory-mode-choice>span{
   display:grid;place-items:center;min-height:40px;padding:0 10px;border-radius:10px;
@@ -4109,8 +4109,8 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
 }
 .directory-effect-filters legend{padding:0;margin:0 0 6px;font-size:.875rem;font-weight:650}
 .directory-effect-grid{display:flex;flex-wrap:wrap;gap:6px}
-.directory-effect-choice{position:relative;display:inline-flex;min-height:38px;cursor:pointer}
-.directory-effect-choice input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+.directory-filter-sheet .directory-effect-choice{position:relative;display:inline-flex;min-height:38px;cursor:pointer}
+.directory-filter-sheet .directory-effect-choice input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;padding:0;border:0;cursor:pointer}
 .directory-effect-choice>span{
   display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 11px;
   border-radius:999px;border:1px solid var(--ec-glass-edge);background:transparent;
