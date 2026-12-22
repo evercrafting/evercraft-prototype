@@ -116,3 +116,31 @@ test("independent Social event routing binds the exact registered dialog, live g
  ctx.location.hash="#/account-messages";root.open=false;assert.equal(ctx.mountedSocialAllows(inside),false);
  root.open=true;root.parentNode={};assert.equal(ctx.mountedSocialAllows(inside),false);
 });
+
+test("username onboarding admission is bound only to the exact current modal",()=>{
+ const code=app.slice(app.indexOf("function mountedUsernameSurface("),app.indexOf("function mountedSettingsAllows("));
+ class Node{};class HTMLDialogElement extends Node{matches(s){return s==='dialog.username-setup'}contains(n){return n===this||n===inside}}
+ const document={body:{}},root=new HTMLDialogElement(),fake=new HTMLDialogElement(),inside=new Node();
+ root.ownerDocument=fake.ownerDocument=document;root.parentNode=fake.parentNode=document.body;root.open=fake.open=true;
+ let current=true,guard=true;
+ const ctx=vm.createContext({Node,HTMLDialogElement,document,window:{EvercraftInstalledUsernameSurface:{root,isCurrent:()=>current,withdraw(){}}},accountShellDocument:{state:'checking',guard:()=>guard}});
+ vm.runInContext(code,ctx);assert.equal(ctx.mountedUsernameAllows(inside),true);assert.equal(ctx.mountedUsernameAllows(fake),false);
+ current=false;assert.equal(ctx.mountedUsernameAllows(inside),false);current=true;guard=false;assert.equal(ctx.mountedUsernameAllows(inside),false);
+ guard=true;ctx.accountShellDocument.state='retired';assert.equal(ctx.mountedUsernameAllows(inside),false);
+ ctx.accountShellDocument.state='ready';root.open=false;assert.equal(ctx.mountedUsernameAllows(inside),false);
+});
+
+test('verified settings events cannot escape the actual account settings route or scope',()=>{
+ const code=app.slice(app.indexOf('function mountedSettingsAllows('),app.indexOf('function clearMountedAccountState('));
+ const real={},fake={};let guard=true,active=true;
+ const mounted={state:'ready',settings:'account',guard:()=>guard};
+ const ctx=vm.createContext({accountShellDocument:mounted,location:{hash:'#/settings/account'},window:{EvercraftInstalledSettingsSurface:{allows:n=>active&&n===real}}});
+ vm.runInContext(code,ctx);
+ assert.equal(ctx.mountedSettingsAllows(real),true);assert.equal(ctx.mountedSettingsAllows(fake),false);
+ for(const [route,mode] of [['#/settings','home'],['#/settings/account','account'],['#/settings/deck','deck'],['#/settings/notifications','notifications']])assert.equal(ctx.mountedAccountSettingsRoute(route),mode);
+ for(const route of ['#/settings/account?other=1','#/settings/notifications/foreign','#/settings/privacy'])assert.equal(ctx.mountedAccountSettingsRoute(route),null);
+ ctx.location.hash='#/settings/deck';assert.equal(ctx.mountedSettingsAllows(real),false);
+ ctx.location.hash='#/settings/account';guard=false;assert.equal(ctx.mountedSettingsAllows(real),false);
+ guard=true;active=false;assert.equal(ctx.mountedSettingsAllows(real),false);
+ active=true;mounted.state='retired';assert.equal(ctx.mountedSettingsAllows(real),false);
+});
