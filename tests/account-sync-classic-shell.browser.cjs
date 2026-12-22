@@ -222,8 +222,10 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.equal(await page.evaluate(()=>fixtureSocialEvents),1);
     await page.getByRole('button',{name:'Close Social fixture'}).click();
     await page.waitForFunction(()=>location.hash==='#/decks'&&!document.querySelector('#staging-friends').open);
-    if(await page.locator('.drawer [data-a=closedrawer]').count())
-      await page.locator('.drawer [data-a=closedrawer]').first().click();
+    // Routing back redraws the private Library and removes the previous drawer.
+    // If the drawer is still present when this runs, use its ordinary close action
+    // atomically; avoid a Playwright click racing the redraw of a detached node.
+    await page.evaluate(()=>document.querySelector('.drawer button[data-a=closedrawer]')?.click());
     await page.locator('.drawer').waitFor({state:'detached'});
     await page.getByRole('heading',{name:'Private account cloud fixture',exact:true}).waitFor();
     assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
