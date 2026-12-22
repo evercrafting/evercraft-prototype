@@ -7,7 +7,7 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright')
 // The disposable CI runner launches this test in a network namespace with
 // only loopback. Refuse to execute if it is not isolated, including SW fetches.
 assert.equal(process.platform,'linux');
-assert.deepEqual(fs.readdirSync('/sys/class/net').sort(),['lo']);
+assert.deepEqual(fs.readFileSync('/proc/net/dev','utf8').split('\n').slice(2).filter(l=>l.includes(':')).map(l=>l.split(':')[0].trim()),['lo'],'Only namespace-local loopback is admitted');
 const root=process.cwd(),original=fs.readFileSync(path.join(root,'sw.js'),'utf8'),html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const stable=/<meta name="evercraft-shell-version" content="([^"]+)"/.exec(html)[1];
 assert(original.includes("var V='"+stable+"'"));
