@@ -7,6 +7,8 @@ import argparse
 import base64
 import hashlib
 import json
+import os
+import tempfile
 import pathlib
 import re
 import tarfile
@@ -89,11 +91,54 @@ def verify(path, archive_sha, index_sha, sw_sha, *, minimum_pins=100):
         require(expected is not None and digest == "sha256-" + base64.b64encode(bytes.fromhex(expected)).decode(), "pinned shell asset mismatch: " + key)
     return {"archive_sha256": archive_sha, "index_sha256": index_sha, "sw_sha256": sw_sha, "files": len(digests), "integrity_pins": len(manifest), "stable_eligible": False}
 
+def prepare_provider_tar(path, archive_sha, index_sha, sw_sha, output, *, minimum_pins=100):
+    """Verify retained archive, then copy the exact inner tar for provider upload.
+
+    Never expand archive members into the filesystem or rebuild the tar.
+    The output must be a new artifact.tar in trusted runner storage.
+    No provider call, stable eligibility, or production admission is performed.
+    """
+    receipt = verify(path, archive_sha, index_sha, sw_sha, minimum_pins=minimum_pins)
+    source, output = pathlib.Path(path), pathlib.Path(output)
+    require(output.name == "artifact.tar" and not output.exists() and not output.is_symlink(),
+            "provider output must be a new artifact.tar")
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=output.parent, prefix=".verified-pages-", delete=False) as dest:
+            temporary = pathlib.Path(dest.name)
+            digest, copied = hashlib.sha256(), 0
+            with zipfile.ZipFile(source) as z:
+                members = z.infolist()
+                require(len(members) == 1 and members[0].filename == "artifact.tar" and
+                        0 < members[0].file_size <= MAX_ARCHIVE, "unexpected ZIP contents")
+                with z.open(members[0]) as tar:
+                    while chunk := tar.read(1024 * 1024):
+                        copied += len(chunk)
+                        require(copied <= MAX_ARCHIVE, "provider tar exceeds size limit")
+                        dest.write(chunk)
+                        digest.update(chunk)
+                require(copied == members[0].file_size, "provider tar size mismatch")
+            dest.flush()
+            os.fsync(dest.fileno())
+        # Repeat the independently pinned ZIP digest before exposing the provider artifact.
+        # Both verification and copy operate only on private trusted runner storage.
+        with source.open("rb") as f:
+            require(hashlib.file_digest(f, "sha256").hexdigest() == archive_sha, "archive changed during preparation")
+        os.link(temporary, output)  # atomic no-overwrite; never replace pre-existing payload
+        return {**receipt, "provider_tar_sha256": digest.hexdigest(), "provider_tar_bytes": copied}
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("zip")
     p.add_argument("--archive-sha", required=True)
     p.add_argument("--index-sha", required=True)
     p.add_argument("--sw-sha", required=True)
+    p.add_argument("--prepare-provider-tar", help="New artifact.tar output, verified bytes only; no deployment")
     a = p.parse_args()
-    print(json.dumps(verify(a.zip, a.archive_sha, a.index_sha, a.sw_sha), sort_keys=True))
+    args = (a.zip, a.archive_sha, a.index_sha, a.sw_sha)
+    receipt = prepare_provider_tar(*args, a.prepare_provider_tar) if a.prepare_provider_tar else verify(*args)
+    print(json.dumps(receipt, sort_keys=True))
+
