@@ -31,12 +31,14 @@ test("account autosave coalesces changes and fences stale editor, failed write, 
 test("deck route parsing never substitutes another account deck or permits legacy writes",()=>{
  const code=app.slice(app.indexOf("function mountedAccountDeckRoute("),app.indexOf("function mountedAccountPath("));
  const id="00000000-0000-4000-8000-000000000001";
- const ctx=vm.createContext({location:{hash:"#/decks"}});vm.runInContext(code,ctx);
+ const ctx=vm.createContext({location:{hash:"#/decks"},URLSearchParams});vm.runInContext(code,ctx);
  for(const base of ["deck","list","analysis","upgrades","play"]){
   assert.equal(ctx.mountedAccountDeckRoute("#/"+base+"/"+id).base,base);
   assert.equal(ctx.mountedAccountDeckRoute("#/"+base+"/"+id).id,id);
  }
  for(const [hash,base] of [["#/home","home"],["#/decks","decks"],["#/tools","tools"],["#/cards","cards"],["#/cards/commanders","cards"],["#/new","new"],["#/profile","profile"],["#/profile/edit","profileedit"],["#/profile/edit?from=settings-account","profileedit"]])assert.equal(ctx.mountedAccountPrimaryRoute(hash).base,base);
+ for(const [hash,base] of [["#/tools/scan","scan"],["#/tools/ask","ask"],["#/tools/ask?card=sol-ring","ask"],["#/new/previews?release=abc","new"],["#/new/printings","new"],["#/guide/brackets","guide"],["#/help","help"]])assert.equal(ctx.mountedAccountPrimaryRoute(hash).base,base);
+ for(const hash of ["#/new/previews?owner=foreign","#/new/previews?release=a&release=b","#/tools/scan?owner=foreign","#/tools/ask?card=../../x"])assert.equal(ctx.mountedAccountPrimaryRoute(hash),null);
  for(const hash of ["#/decks/commanders","#/profile/foreign","#/profile/edit?owner=foreign","#/cards?write=1"])assert.equal(ctx.mountedAccountPrimaryRoute(hash),null);
  for(const hash of ["#/deck/foreign","nope","#/play/foreign","#/analysis/"+id+"/foreign","#/list/"+id+"?write=1"])assert.equal(ctx.mountedAccountDeckRoute(hash),null);
 });
@@ -137,10 +139,29 @@ test('verified settings events cannot escape the actual account settings route o
  const ctx=vm.createContext({accountShellDocument:mounted,location:{hash:'#/settings/account'},window:{EvercraftInstalledSettingsSurface:{allows:n=>active&&n===real}}});
  vm.runInContext(code,ctx);
  assert.equal(ctx.mountedSettingsAllows(real),true);assert.equal(ctx.mountedSettingsAllows(fake),false);
- for(const [route,mode] of [['#/settings','home'],['#/settings/account','account'],['#/settings/deck','deck'],['#/settings/notifications','notifications']])assert.equal(ctx.mountedAccountSettingsRoute(route),mode);
- for(const route of ['#/settings/account?other=1','#/settings/notifications/foreign','#/settings/privacy'])assert.equal(ctx.mountedAccountSettingsRoute(route),null);
+ for(const [route,mode] of [['#/settings','home'],['#/settings/account','account'],['#/settings/deck','deck'],['#/settings/notifications','notifications'],['#/settings/privacy','privacy'],['#/settings/experience','experience'],['#/settings/recovery','recovery'],['#/settings/resources','resources'],['#/settings/about','about']])assert.equal(ctx.mountedAccountSettingsRoute(route),mode);
+ for(const route of ['#/settings/account?other=1','#/settings/notifications/foreign','#/settings/privacy/foreign'])assert.equal(ctx.mountedAccountSettingsRoute(route),null);
  ctx.location.hash='#/settings/deck';assert.equal(ctx.mountedSettingsAllows(real),false);
  ctx.location.hash='#/settings/account';guard=false;assert.equal(ctx.mountedSettingsAllows(real),false);
  guard=true;active=false;assert.equal(ctx.mountedSettingsAllows(real),false);
  active=true;mounted.state='retired';assert.equal(ctx.mountedSettingsAllows(real),false);
+});
+
+test("device-only UI state retains canonical data isolation and rejects stale or foreign writes",async()=>{
+ const {createDeviceStateStore}=await import("../account-sync/device-state.mjs");
+ const A="00000000-0000-4000-8000-000000000001",B="00000000-0000-4000-8000-000000000002";
+ let scope={subject:A,generation:1};
+ const rows=new Map([["ec5","guest untouched"]]);
+ const storage={getItem:k=>rows.get(k)??null,setItem:(k,v)=>rows.set(k,v)};
+ const store=createDeviceStateStore({storage,currentScope:()=>scope});
+ assert.deepEqual(store.read(),{prefs:{},feed:{alerts:{}},priceChecks:[]});
+ const value={prefs:{cxLayout:"list",target:5,budget:50},feed:{alerts:{release:true},tests:{private:true}},priceChecks:[],decks:{private:"forbidden"},profile:{secret:"forbidden"}};
+ assert.deepEqual(store.save(value),{prefs:{cxLayout:"list"},feed:{alerts:{release:true}},priceChecks:[]});
+ assert.equal(rows.get("ec5"),"guest untouched");
+ const stale=createDeviceStateStore({storage,currentScope:()=>scope});stale.read();
+ store.save({prefs:{cxLayout:"grid"}});
+ assert.throws(()=>stale.save(value),/changed/);
+ scope={subject:B,generation:2};assert.throws(()=>store.save(value),/changed/);
+ assert.deepEqual(store.read(),{prefs:{},feed:{alerts:{}},priceChecks:[]});
+ assert.equal(rows.size,2);scope=null;assert.throws(()=>store.read(),/unavailable/);
 });

@@ -1,6 +1,7 @@
 // Existing installed account identity, verified transport, canonical library
 // and durable outbox. No guest adoption, credentials, or live shell imports.
 // The active shell must opt in only after protected integrated acceptance.
+import {createAccountFeatureRuntime} from './feature-runtime.mjs';
 import {createVerifiedDeckReader} from './verified-reader.mjs';
 import {createAccountLibrary} from './account-library.mjs';
 import {createAccountOutbox} from './outbox.mjs';
@@ -17,6 +18,7 @@ export function createAccountSyncLifecycle({enabled=false,account,client,storage
   // This is deliberately the existing verified account object's scope, not
   // a copied profile, email, sessionStorage entry or user-selected owner.
   const currentScope=()=>enabled===true&&!disposed?account.syncScope():null;
+  const features=createAccountFeatureRuntime({currentScope});
   const reader=createVerifiedDeckReader({enabled,action:(name,params)=>client.action(name,params),currentScope});
   const library=createAccountLibrary({enabled,storage,reader,currentScope,newId});
   const sender=enabled===true?client.accountDeckSender({enabled:true,currentScope}):async()=>{throw unavailable();};
@@ -126,9 +128,21 @@ export function createAccountSyncLifecycle({enabled=false,account,client,storage
     void wake({localChange:true});
     return result;
   }
+  features.register({id:'decks',mode:'account',enabled,create:()=>({wake,dispose(){active=null;}})});
+  if(preferences)features.register({id:'recommendation-preferences',mode:'account',enabled:true,create:()=>preferences});
+  if(profile)features.register({id:'profile',mode:'account',enabled:true,create:()=>profile});
   return {
     currentScope,
     wake,
+    // The one foreground/reconnect scheduler, not a new database authority.
+    wakeAll:features.wakeAll,
+    activeFeatures:features.describe,
+    registerFeature(spec){
+      if(enabled!==true||disposed)throw unavailable();
+      const service=features.register(spec);
+      if(service)void features.wake(spec.id);
+      return service;
+    },
     preferences,profile,
     // Only a dedicated explicit-consent controller may copy guest decks.
     // Launch/foreground/sign-in reconciliation has no guest-storage access.
@@ -150,7 +164,7 @@ export function createAccountSyncLifecycle({enabled=false,account,client,storage
     save:(id,revision,snapshot,options)=>enqueue(id,revision,{kind:'save',snapshot},options),
     remove:(id,revision,options)=>enqueue(id,revision,{kind:'delete'},options),
     recover:(id,sourceDeckId,restoreRevision,options)=>enqueue(id,null,{kind:'restore',sourceDeckId,restoreRevision},options),
-    dispose(){disposed=true;active=null;preferences?.dispose();profile?.dispose();}
+    dispose(){disposed=true;active=null;features.close();}
   };
 }
 
@@ -158,7 +172,7 @@ export function createAccountSyncLifecycle({enabled=false,account,client,storage
 // integration is enabled. Sign-out/switch delivery masks old account scope
 // immediately; the lifecycle itself fences every pending async continuation.
 export function bindAccountSyncLifecycle({window,document,lifecycle}){
-  const wake=()=>{void lifecycle.wake();void lifecycle.preferences?.wake();void lifecycle.profile?.wake();};
+  const wake=()=>{void lifecycle.wakeAll();};
   const foreground=()=>{if(!document.hidden)wake();};
   const listeners=[[window,'evercraft:account-changed',wake],[window,'pageshow',wake],[window,'online',wake],[document,'visibilitychange',foreground]];
   for(const [target,type,callback] of listeners)target.addEventListener(type,callback);
