@@ -36,8 +36,8 @@ test("deck route parsing never substitutes another account deck or permits legac
   assert.equal(ctx.mountedAccountDeckRoute("#/"+base+"/"+id).base,base);
   assert.equal(ctx.mountedAccountDeckRoute("#/"+base+"/"+id).id,id);
  }
- for(const [hash,base] of [["#/home","home"],["#/decks","decks"],["#/tools","tools"],["#/cards","cards"],["#/cards/commanders","cards"],["#/new","new"]])assert.equal(ctx.mountedAccountPrimaryRoute(hash).base,base);
- for(const hash of ["#/decks/commanders","#/profile","#/cards?write=1"])assert.equal(ctx.mountedAccountPrimaryRoute(hash),null);
+ for(const [hash,base] of [["#/home","home"],["#/decks","decks"],["#/tools","tools"],["#/cards","cards"],["#/cards/commanders","cards"],["#/new","new"],["#/profile","profile"],["#/profile/edit","profileedit"],["#/profile/edit?from=settings-account","profileedit"]])assert.equal(ctx.mountedAccountPrimaryRoute(hash).base,base);
+ for(const hash of ["#/decks/commanders","#/profile/foreign","#/profile/edit?owner=foreign","#/cards?write=1"])assert.equal(ctx.mountedAccountPrimaryRoute(hash),null);
  for(const hash of ["#/deck/foreign","nope","#/play/foreign","#/analysis/"+id+"/foreign","#/list/"+id+"?write=1"])assert.equal(ctx.mountedAccountDeckRoute(hash),null);
 });
 test("clean account metadata writes share the canonical CAS and never persist guest state",async()=>{

@@ -1,3 +1,8 @@
+## 2026-12-21 — Step 3 ordinary owner profile and device artwork compatibility (candidate)
+
+- Mirror #185: preserve actual profile edit, confirmed Social writer, privacy/discard UI, upload/crop and GIPHY. Owner-scoped device-only media uses IndexedDB and generation/CAS fences. Public Step 3 activation stays dark pending complete ordinary workflow and coordinated backend cutover acceptance.
+- Candidate tests exercise native UI, confirmed bio, uploaded banner/crop, other-subject isolation and stale media rejection. Reconciled the concurrent commander artwork release without removing its changes; regenerated manifest integrity pins on the exact combined release.
+
 ## Account sync Step 3 — independent installed Social compatibility
 
 - Owner transferred remaining mirror #185 cutover ownership to this lane. Base `4cd09b758ff73a18e3527cefe9c84036c08f853f`; branch `work/account-sync-step3-social-compat`. Existing genuine provider, scoped production RPC, integrated staging and prior deployed dark-client proofs retained. The real Social hub exposes only its exact dialog and verified generation fence; the sealed account document preserves that root, permits only current-session events on its exact friends/messages routes, retains the private underlying projection, and withdraws Social on account retirement. No guest write or ordinary activation. Scoped drawer Social entry/close restored; remaining existing controls and compatible writer cutover are still required. Eight focused local unit checks and source syntax PASS; protected actual classic browser and ordinary release checks pending. 
