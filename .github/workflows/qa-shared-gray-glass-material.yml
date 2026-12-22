@@ -1,0 +1,45 @@
+name: Shared gray glass mobile browser proof
+on:
+  push:
+    branches: [qa/shared-gray-glass-material]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: cdc5570f9a1e021c3ce81465fdf6550d35077a80
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact candidate material raster and real route regressions
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "cdc5570f9a1e021c3ce81465fdf6550d35077a80"
+          node scripts/update-shell-integrity.cjs --check
+          node --test tests/shared-glass-material.test.cjs tests/decklist-shared-transition.test.cjs tests/decklist-card-menu.test.cjs
+          npm install --prefix "$RUNNER_TEMP/mobile" --no-audit --no-fund playwright@1.65.1 pngjs@7.0.0
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/mobile/node_modules/playwright"
+          export EVERCRAFT_PNGJS="$RUNNER_TEMP/mobile/node_modules/pngjs"
+          if [ "$EVERCRAFT_QA_ENGINE" = chromium ]; then
+            export EVERCRAFT_QA_CHROMIUM="$(command -v google-chrome)"
+          else
+            "$RUNNER_TEMP/mobile/node_modules/.bin/playwright" install --with-deps webkit
+          fi
+          failed=0
+          for test in shared-glass-material upper-navigation-crystal notifications-center shared-card-panel card-viewer-dismissal decklist-card-menu; do
+            echo "===== $test ====="
+            node "tests/$test.browser.cjs" || failed=1
+          done
+          exit "$failed"
