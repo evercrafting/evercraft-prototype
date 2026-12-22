@@ -7565,6 +7565,20 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 .viewer > .decklist-shared-flight{
   position:fixed;z-index:4;display:block;pointer-events:none;
   transform-origin:0 0;will-change:transform;
+  /* Use the two-axis card radius, never a fixed grid-pixel radius scaled
+     from the wrong end of the flight (which exposes white JPEG corners). */
+  border-radius:var(--cr);clip-path:inset(0 round var(--cr));
+  box-shadow:none;outline:none;background:var(--bg);
+}
+/* The real face and temporary bitmap share exactly the same rounded crop.
+   Eliminate the old low-res-only cast shadow, which disappeared at takeoff
+   and popped back at landing. Other viewer surfaces keep their own paint. */
+.viewer.decklist-shared-viewer .slot .slide{
+  overflow:hidden;clip-path:inset(0 round var(--cr));box-shadow:none;
+}
+.viewer.decklist-shared-viewer .slot .cardimg{box-shadow:none}
+.viewer.decklist-shared-viewer .card-detail-panel{
+  box-shadow:none;border-color:transparent;
 }
 /* A retained opaque face bridges the compositor handoff and subsequent
    high-resolution source replacement. The visible img is revealed without a
@@ -7589,4 +7603,5 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 /* The carousel's default opacity transition must not run when the flight
    releases its real card; otherwise the revealed slide fades up from zero. */
 .viewer.decklist-shared-viewer .slot .slide:not(.decklist-shared-art-hidden){transition-property:transform}
+.viewer.decklist-shared-transition #track .slot.side .slide{transition:none}
 .viewer.decklist-shared-transition #vinfo{will-change:transform}

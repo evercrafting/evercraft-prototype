@@ -24430,12 +24430,21 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     return {gc,el:open?.querySelector(".cardimg,.img-fallback,.ph-card")||open||gc};
   };
   const viewerCard=v=>v.querySelector("#track .slot:not(.side) .slide");
-  const chrome=v=>[...v.querySelectorAll(".v-top,.v-arrow,.card-viewer-face-slot,#track .slot.side")];
+  const chrome=v=>[...v.querySelectorAll(".v-top,.card-viewer-face-slot")];
+  const neighbors=v=>[...v.querySelectorAll("#track .slot.side .slide,.v-arrow")];
+  // Move the side previews as opaque surfaces, instead of cross-fading card
+  // textures over the underlying deck. The carousel clips them at its edges.
+  const exitTransform=(el,viewer)=>{
+    const r=el.getBoundingClientRect(),v=viewer.getBoundingClientRect();
+    const left=r.left+r.width/2<v.left+v.width/2;
+    const distance=left?v.left-r.right-12:v.right-r.left+12;
+    const base=el.matches(".slide")?" scale(.9)":"";
+    return "translate3d("+distance+"px,0,0)"+base;
+  };
   const rectOf=el=>{
     const r=el?.getBoundingClientRect();
     return r&&r.width>2&&r.height>2&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth?r:null;
   };
-  const radiusOf=el=>getComputedStyle(el).borderTopLeftRadius||"0px";
   const matrix=(from,to)=>"translate3d("+(from.left-to.left)+"px,"+(from.top-to.top)+"px,0) scale("+from.width/to.width+","+from.height/to.height+")";
   const ready=img=>img?.tagName==="IMG"&&img.complete&&img.naturalWidth>0;
   const visibleImage=card=>{
@@ -24512,19 +24521,27 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     stop(s);hide(s,null);
     if(state===s)state=null;
   }
-  function flight(s,{art,card,from,to,frame,radius,opening,shadeFrom,chromeFrom,panelFrom,done}){
+  function flight(s,{art,card,from,to,frame,opening,shadeFrom,chromeFrom,neighborFrom,panelFrom,done}){
     const viewer=s.viewer,scrim=viewer.querySelector(".scrim"),controls=chrome(viewer);
     const duration=opening?OPEN_MS:CLOSE_MS;
     const timing={duration,easing:EASE,fill:"both"};
     viewer.classList.add("decklist-shared-transition");
     card.classList.add("decklist-shared-art-hidden");
-    Object.assign(art.style,{left:frame.left+"px",top:frame.top+"px",width:frame.width+"px",height:frame.height+"px",borderRadius:radius});
+    Object.assign(art.style,{left:frame.left+"px",top:frame.top+"px",width:frame.width+"px",height:frame.height+"px"});
     // Direct child of the fixed modal, NOT the carousel, translated panel or
     // scrollport. Both ends use viewport coordinates even after a finger pull.
     viewer.append(art);
     const move=art.animate([{transform:matrix(from,frame)},{transform:matrix(to,frame)}],timing);
     const shade=scrim?.animate([{opacity:shadeFrom},{opacity:opening?1:0}],timing);
     const fades=controls.map((el,i)=>el.animate([{opacity:chromeFrom?.[i]??0},{opacity:opening?1:0}],timing));
+    const sideMotion=neighbors(viewer).map((el,i)=>{
+      // An initial carousel CSS transition may still report an intermediate
+      // matrix on the first mount. Land on the actual stable side scale.
+      const rest=el.matches(".slide")?"scale(.9)":"none";
+      const exit=exitTransform(el,viewer);
+      return el.animate([{transform:opening?exit:(neighborFrom?.[i]??rest)},
+        {transform:opening?rest:exit}],timing);
+    });
     // A single dense panel slides in from below. Never alpha-fade its text
     // and glass over the Decklist: that produces double text/see-through cards.
     const panel=viewer.querySelector("#vinfo");
@@ -24532,7 +24549,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     const travel=panel?Math.max(24,viewer.clientHeight-panel.getBoundingClientRect().top+offset+24):0;
     const panelMotion=panel?.animate([{transform:"translate3d(0,"+(opening?travel:offset)+"px,0)"},
       {transform:"translate3d(0,"+(opening?0:travel)+"px,0)"}],timing);
-    const motion={art,card,animations:[move,shade,panelMotion,...fades].filter(Boolean),timer:0,handoffFrame:0,handingOff:false};
+    const motion={art,card,animations:[move,shade,panelMotion,...fades,...sideMotion].filter(Boolean),timer:0,handoffFrame:0,handingOff:false};
     s.motion=motion;
     const finish=()=>{
       if(state!==s||s.motion!==motion||!viewer.isConnected||motion.handingOff)return;
@@ -24571,7 +24588,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     viewer.style.animation="none";
     hide(s,source.gc);
     bridge(card,art);
-    flight(s,{art,card,from,to,frame:to,radius:radiusOf(card.querySelector(".cardimg")||card),
+    flight(s,{art,card,from,to,frame:to,
       opening:true,shadeFrom:0,done:()=>stop(s)});
     // An actual swipe/keyboard browse can take over before the entrance ends.
     // Close taps reverse directly from the in-flight rect instead.
@@ -24619,12 +24636,13 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     if(!art){stop(s);return baseClose.apply(this,arguments);}
     const shadeFrom=Number(getComputedStyle(viewer.querySelector(".scrim")).opacity);
     const chromeFrom=chrome(viewer).map(el=>Number(getComputedStyle(el).opacity));
+    const neighborFrom=neighbors(viewer).map(el=>getComputedStyle(el).transform);
     const panelFrom=getComputedStyle(viewer.querySelector("#vinfo")).transform;
     s.closing=true;
     stop(s);hide(s,source.gc);
     viewer.inert=true;
-    flight(s,{art,card,from,to:target,frame:from,radius:radiusOf(source.el),
-      opening:false,shadeFrom,chromeFrom,panelFrom,done:()=>baseClose(viewer)});
+    flight(s,{art,card,from,to:target,frame:from,
+      opening:false,shadeFrom,chromeFrom,neighborFrom,panelFrom,done:()=>baseClose(viewer)});
   };
 })();
 
