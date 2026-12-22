@@ -9,9 +9,12 @@ test("Decklist restores the compact menu with a shared fixed anchor and matching
   assert.match(app,/function cardQuickActionMenu[\s\S]*?const backdrop=document.createElement\("button"\);[\s\S]*?backdrop.addEventListener\("click",event=>\{event.stopPropagation\(\);dismissSheet\(menu\);\}\)/);
   const anchor=app.slice(app.indexOf("function placeDecklistCardMenu("),app.indexOf("function syncDecklistCardMenuAnchor("));
   assert.doesNotMatch(anchor,/trigger|card\.getBoundingClientRect|roomAbove|roomBelow/);
-  assert.match(css,/\.sheet\.deck-card-actions\.deck-card-menu\{[\s\S]*?border-radius:16px;animation:none;transform-origin:center bottom/);
+  assert.match(css,/\.sheet\.deck-card-actions\.deck-card-menu\{[\s\S]*?border-radius:var\(--ec-popup-radius\);animation:none;transform-origin:center bottom/);
   assert.match(css,/\.sheet-bg\.deck-card-menu-scrim\{background:rgb\(6 7 9 \/ 34%\)/);
-  assert.match(app,/if\(sheet\.classList\.contains\("deck-card-menu"\)\)\{[\s\S]*?scale\(\.55\)/);
+  assert.match(app,/if\(sheet\.classList\.contains\("deck-card-menu"\)\)\{[\s\S]*?compactPopupTiming\(sheet,true\)/);
+  assert.match(css,/--ec-popup-radius:22px/);
+  assert.match(css,/--ec-popup-enter:180ms/);
+  assert.match(css,/--ec-popup-exit:140ms/);
   assert.match(app,/if\(menu\.animate&&!matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches\)/);
 });
 test("the viewport and dock alone set the bottom-center anchor including short and offset viewports",()=>{
