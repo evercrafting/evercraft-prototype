@@ -57,7 +57,9 @@ test('Explore and New Releases never use stale launch-art or persistent-art byte
     assert.equal(await request(1290,'uncharted-seas'),'approved artwork');
     assert.equal(await request(1290,'ancient-multiverse-gateway'),'approved artwork');
     assert.equal(await request(1290,'ancient-multiverse-gateway'),'approved artwork');
-    assert.equal(requests,4);
+    assert.equal(await request(1290,'cosmic-vortex'),'approved artwork');
+    assert.equal(await request(1290,'cosmic-vortex'),'approved artwork');
+    assert.equal(requests,5);
     assert(cachesRead.every(name=>name===shellVersion));
   }
 });
@@ -67,22 +69,28 @@ test('historic Voyager artwork remains intact for earlier client shells',()=>{
  for(const [w,d] of Object.entries(originals))assert.equal(createHash('sha256').update(readFileSync(join(__dirname,'../img/primary-3x2/voyager-'+w+'.webp'))).digest('hex'),d);
 });
 
-test('New Releases renders the approved matte Ancient Multiverse Gateway instead of Voyager',()=>{
- const assets=runInNewContext(source+'\nArray.from(SHELL)',{self:{addEventListener(){}}});
- assert.deepEqual(Array.from(assets.filter(x=>x.includes('/ancient-multiverse-gateway-'))),['img/primary-3x2/ancient-multiverse-gateway-888.webp']);
- assert(!Array.from(assets).includes('img/primary-3x2/voyager-888.webp'),'do not preload the superseded New Releases illustration');
+test('historic Ancient Multiverse Gateway remains intact for earlier client shells',()=>{
  const digests={888:'c2402d87980bce647b12bedc99aa32653633fed02b17e36535452d57c8c6504a',1290:'b80ee2b79377e761909fa59befbb4d8f141bff908c1607075f56e4262902c67e',1674:'168fdda59182f9c8b608b51099263dc9e8832f5103d4086de87e34f96874fe06'};
+ for(const [width,digest] of Object.entries(digests))assert.equal(createHash('sha256').update(readFileSync(join(__dirname,'../img/primary-3x2/ancient-multiverse-gateway-'+width+'.webp'))).digest('hex'),digest);
+});
+
+test('New Releases renders the approved flag-free Cosmic Vortex instead of the previous gateway',()=>{
+ const assets=runInNewContext(source+'\nArray.from(SHELL)',{self:{addEventListener(){}}});
+ assert.deepEqual(Array.from(assets.filter(x=>x.includes('/cosmic-vortex-'))),['img/primary-3x2/cosmic-vortex-888.webp']);
+ assert(!Array.from(assets).includes('img/primary-3x2/voyager-888.webp'),'do not preload historical Voyager');
+ assert(!Array.from(assets).includes('img/primary-3x2/ancient-multiverse-gateway-888.webp'),'do not preload the superseded gateway');
+ const digests={888:'3d96ce4f8a3662ff83b8fcc9bc0212cf278a663b719949f50d1fd918ae471e32',1290:'b6288af5f131b51d306b3c536c6105589d9a2837b314d2a165926799ecff6d27',1674:'024b0486aabef6bef4567de3a12cd1b95b51926c0cb8100c89fed17a8b3ad902'};
  for(const [width,digest] of Object.entries(digests)){
-  const bytes=readFileSync(join(__dirname,'../img/primary-3x2/ancient-multiverse-gateway-'+width+'.webp'));
+  const bytes=readFileSync(join(__dirname,'../img/primary-3x2/cosmic-vortex-'+width+'.webp'));
   assert.equal(createHash('sha256').update(bytes).digest('hex'),digest);
   assert(bytes.length<340000);
  }
  const app=readFileSync(join(__dirname,'../app.js'),'utf8');
  const html=readFileSync(join(__dirname,'../index.html'),'utf8');
  for(const code of [app,html]){
-  assert.match(code,/new:"ancient-multiverse-gateway"/);
+  assert.match(code,/new:"cosmic-vortex"/);
   assert.match(code,/commanders:"uncharted-seas"/);
-  assert.doesNotMatch(code,/new:"voyager"/);
+  assert.doesNotMatch(code,/new:"(?:voyager|ancient-multiverse-gateway)"/);
  }
  assert.match(app,/primaryArtwork\("new","magic-original-art",caption\)/);
  assert.match(app,/explore-art" src="img\/primary-3x2\/uncharted-seas-888\.webp"/);
