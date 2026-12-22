@@ -55,7 +55,8 @@ const tonal="rgb(41, 42, 44)",active="rgb(56, 57, 59)",clear="rgba(0, 0, 0, 0)",
   const afterProduct={art:await identity(art),face:await measure(face),actions:await measure(actions),details:await measure(details),card:await measure(precon)};
   assert.deepEqual(afterProduct.art,beforeProduct.art,"approved exact product image/size retained");
   sameSize(beforeProduct.card,afterProduct.card,"product dimensions");sameSize(beforeProduct.face,afterProduct.face,"reminder geometry");
-  assert.equal(afterProduct.face.bg,tonal);assert.equal(afterProduct.face.border,clear);assert(afterProduct.face.h>=44);
+  // Approved Cinematic precon card: compact green reminder pill inside the unchanged 44px tap target.
+  assert.equal(afterProduct.face.bg,'rgba(63, 185, 110, 0.14)');assert.equal(afterProduct.face.border,'rgba(95, 208, 138, 0.22)');assert((await reminder.boundingBox()).height>=44);
   assert.equal(afterProduct.actions.border,clear);
   await keyFocus(reminder,face);await reminder.check();
   assert(await reminder.isChecked());assert.match(await face.innerText(),/Reminder set/);
