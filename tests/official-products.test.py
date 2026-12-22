@@ -1,5 +1,6 @@
 import importlib.util
 import unittest
+import subprocess
 from pathlib import Path
 
 path = Path(__file__).resolve().parents[1] / "scripts/sync-official-products.py"
@@ -178,6 +179,43 @@ class OfficialProductTest(unittest.TestCase):
         self.assertEqual(row["status"],"list_confirmed")
         self.assertEqual(row["list"],prior["precons"][0]["list"])
         self.assertEqual(sum(r.get("deck")=="Lords of Hel" for r in snapshot["precons"]),1)
+
+    def test_independent_expansion_without_precons_and_stable_id_on_date_change(self):
+        url=products.ORIGIN+"/en/products/example-future"
+        asset="https://images.ctfassets.net/s5n2t79q9icq/a/b/hero.jpg"
+        shop=f'<span>Coming Soon</span> Coming Soon <ul><li><a href="{url}">Example Future</a></li></ul>'
+        page=f'<meta property="og:image" content="{asset}"><p>Release Date: June 4, 2027</p>'
+        def fetch(target):
+            return shop if target==products.SHOP else page if target==url else ""
+        def inspect(target):
+            self.assertEqual(target,asset)
+            return (1600,900,(0,0,1600,900))
+        first=products.sync({},fetch=fetch,inspect=inspect)
+        row=first["expansions"][0]
+        self.assertEqual(row["id"],"expansion:example-future")
+        self.assertEqual(row["released"],"2027-06-04")
+        self.assertEqual(row["expansionArtwork"]["path"],asset)
+        self.assertEqual(first["precons"],[])
+        page=page.replace("June 4","June 11")
+        second=products.sync(first,fetch=fetch,inspect=inspect)
+        self.assertEqual(second["expansions"][0]["id"],row["id"])
+        self.assertEqual(second["expansions"][0]["released"],"2027-06-11")
+        page=page.replace("Release Date: June 11, 2027","Release date to be announced")
+        self.assertEqual(products.sync(second,fetch=fetch,inspect=inspect)["expansions"][0]["released"],"2027-06-11")
+
+    def test_normalized_box_bounds_and_source_hero_scope(self):
+        url="https://images.ctfassets.net/s5n2t79q9icq/a/b/box.webp"
+        frame=products.box_frame(url,(548,433,(160,37,387,394)))
+        self.assertEqual(frame["bounds"],[160,37,387,394])
+        self.assertEqual(frame["source"],url)
+        self.assertIsNone(products.box_frame(url,(548,433,(500,37,700,394))))
+        markup=f'<script><meta property="og:image" content="{url}"></script><meta property="og:image" content="https://untrusted.example/x.jpg">'
+        self.assertEqual(list(filter(None,products.set_hero_candidates(markup))),[])
+        hero=f'<div data-hero-slanted-box-v="1"><picture><img src="{url}"></picture></div>'
+        self.assertEqual(next(products.set_hero_candidates(hero)),url)
+
+    def test_shared_release_lifecycle_contract(self):
+        subprocess.run(["node",str(path.parent.parent / "tests/release-lifecycle.test.cjs")],check=True)
 
 
 if __name__=="__main__":
