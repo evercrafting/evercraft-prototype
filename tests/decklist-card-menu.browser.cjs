@@ -58,7 +58,7 @@ const base=process.env.EVERCRAFT_TEST_URL;
         assert.equal(g.place,"below");
         assert(g.y>=solBox.y+solBox.height&&g.y<=solBox.y+solBox.height+12,"menu opens just below the tapped button "+JSON.stringify({g,solBox}));
         assert(g.x>=0&&g.right<=g.vw,"menu stays inside the screen horizontally");
-        assert(Math.abs(parseFloat(g.origin)-(solBox.x+solBox.width/2-g.x))<=2,"scale origin is the tapped button: "+g.origin);
+        assert(Math.abs(parseFloat(g.origin)-Math.max(0,Math.min(g.w,solBox.x+solBox.width/2-g.x)))<=2,"scale origin is the tapped button: "+g.origin);
         if(motion==="reduce")assert(scales.every(s=>Math.abs(s-1)<0.001),"Reduce Motion shows the menu instantly "+scales);
         else assert(scales.some(s=>s<0.97),"menu scales in "+scales);
 
@@ -70,6 +70,20 @@ const base=process.env.EVERCRAFT_TEST_URL;
         assert.equal(await menu.count(),0,"outside tap closes the menu");
         if(motion!=="reduce")assert(exit.some(s=>s<0.97),"menu scales out "+exit);
         assert(await sol.evaluate(el=>el===document.activeElement),"focus returns to the three-dot button");
+
+        // Reopen other cards and action counts: the phone lane does not jump.
+        const dispatch=dot("Dispatch");
+        await dispatch.scrollIntoViewIfNeeded();
+        const otherBox=await dispatch.boundingBox();
+        await dispatch.tap();await menu.waitFor();await page.waitForTimeout(320);
+        const other=await geometry();
+        assert(Math.abs(other.x-g.x)<=1&&Math.abs(other.w-g.w)<=1,"same horizontal lane across cards "+JSON.stringify({g,other}));
+        assert(await dispatch.boundingBox().then(box=>Math.abs(box.y-otherBox.y)<=1),"opening does not shift the card");
+        await page.keyboard.press("Escape");await menu.waitFor({state:"detached"});
+        await dispatch.tap();await menu.waitFor();await page.waitForTimeout(320);
+        const repeated=await geometry();
+        assert(Math.abs(repeated.x-other.x)<=1&&Math.abs(repeated.y-other.y)<=1,"same card reopens at same position");
+        await page.keyboard.press("Escape");await menu.waitFor({state:"detached"});
 
         // 3. Near the bottom edge the menu flips above the button and stays clear of the dock.
         const plains=dot("Plains");
@@ -92,7 +106,9 @@ const base=process.env.EVERCRAFT_TEST_URL;
         // 4. Commander keeps its own options.
         const cmd=dot("Gandalf the White");
         await cmd.scrollIntoViewIfNeeded();await cmd.tap();await menu.waitFor();await page.waitForTimeout(320);
-        assert.deepEqual((await geometry()).items,["Change commander","Change printing or finish"]);
+        const commanderGeometry=await geometry();
+        assert.deepEqual(commanderGeometry.items,["Change commander","Change printing or finish"]);
+        assert(Math.abs(commanderGeometry.x-g.x)<=1&&Math.abs(commanderGeometry.w-g.w)<=1,"commander menu shares lane");
         await menu.getByRole("button",{name:"Change commander",exact:true}).tap();
         await page.locator(".sheet.deck-card-actions:not(.deck-card-menu)").waitFor();
         await page.keyboard.press("Escape");await page.locator(".sheet").waitFor({state:"detached"});
