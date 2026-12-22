@@ -156,7 +156,8 @@ async function verify(base,engine,width){
     if(process.env.EVERCRAFT_COMMANDER_SHOTS)await page.screenshot({path:process.env.EVERCRAFT_COMMANDER_SHOTS+"/"+engine.name()+"-"+width+".png"});
     await page.getByRole("navigation",{name:"Discovery mode"}).getByRole("link",{name:"Cards",exact:true}).tap();
     await page.getByRole("searchbox",{name:"Find your next card"}).waitFor();
-    await page.getByRole("navigation",{name:"Discovery mode"}).getByRole("link",{name:"Commanders",exact:true}).tap();
+    assert.equal(await page.locator('.discovery-route-nav, .directory-discovery-modes, a[href="#/cards/commanders"]').count(),0,"Card Directory omits Commander Discovery");
+    await page.evaluate(()=>{location.hash="#/cards/commanders"});
     await search.waitFor();
     // A discovery mode switch is ephemeral; restore meaningful routes in the route-visits suite.
     await search.fill("Test");
