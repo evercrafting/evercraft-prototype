@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '59e16b2967f3c98c22fe5a8a6008c8b3e882bf22'
+          ref: 'c9b62dc68ca1326de0e0785e4360749ea93f946e'
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -26,7 +26,7 @@ jobs:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = '59e16b2967f3c98c22fe5a8a6008c8b3e882bf22'
+          test "$(git rev-parse HEAD)" = 'c9b62dc68ca1326de0e0785e4360749ea93f946e'
           npm install --prefix "$RUNNER_TEMP/card-menu-browser" --no-audit --no-fund playwright@1.56.1
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/card-menu-browser/node_modules/playwright"
           if [ "$EVERCRAFT_QA_ENGINE" = webkit ]; then
