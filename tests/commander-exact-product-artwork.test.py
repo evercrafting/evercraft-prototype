@@ -54,7 +54,7 @@ class ExactProductArtwork(unittest.TestCase):
 
     def test_named_original_article_and_exact_store_gallery_pins(self):
         source_map = {'276': '0a1b117d-f2bf-4bf0-b70c-d45e252e1456', '461': 'ccbfddff-bf1b-49c3-a169-f45e53150a6c', '462': '06379f71-2125-4d9b-b0d2-b7b80451076c', '463': 'a767f185-bf9c-450a-b699-9a20bb3686c6', '464': 'b27b8285-69f7-441e-91b0-7519f306b512', '1160': '4eec0470-82bf-4a07-a7d9-e5d40a518041', '1163': 'ae63d70a-9ecc-4912-aeb7-7d41c91b3b9d', '489': 'cf75f895-3481-4c21-a85f-c819613bccc3', '490': '39059423-c4f6-4371-b530-48cdc36e513f', '491': 'ba320b49-5f1a-4487-8d75-504c534cf522', '492': '0f860fcf-eda1-4a83-9be7-80b7c34fff94'}
-        self.assertEqual(set(artwork.EXACT_ADDITIONAL_PRODUCT_PRINTS), set(source_map.values()))
+        self.assertEqual(set(artwork.EXACT_ADDITIONAL_PRODUCT_PRINTS), set(source_map.values()) | {"d8b718d8-fca3-4b3e-9448-6067c8656a9a", "779e3944-4342-4151-9963-87e8d41fd2ff"})
         by_print, assets, held, held_sets = artwork.registry_policy(registry)
         for number, ident in source_map.items():
             row = self.indexed[ident]
@@ -81,6 +81,38 @@ class ExactProductArtwork(unittest.TestCase):
                          {"official-store-card-image"})
         self.assertNotIn("sld", registry["firstPartyBatches"])
         self.assertNotIn("sld", artwork.ARCHIVAL_GATHERER_SETS)
+
+    def test_commander_collection_black_requires_exact_publisher_printing_and_front(self):
+        approved = {"cc2/1": "d8b718d8-fca3-4b3e-9448-6067c8656a9a",
+                    "cc2/2": "779e3944-4342-4151-9963-87e8d41fd2ff"}
+        by_print, assets, held, held_sets = artwork.registry_policy(registry)
+        self.assertNotIn("cc2", registry["firstPartyBatches"])
+        self.assertNotIn("cc2", artwork.ARCHIVAL_GATHERER_SETS)
+        for printing, ident in approved.items():
+            row = self.indexed[ident]
+            self.assertEqual(row["printing"], printing)
+            self.assertEqual(row["face"], "front")
+            self.assertTrue(artwork.exact_original_product_evidence(row, printing))
+            key = artwork.asset_key(row["oracleId"], row["illustrationId"])
+            self.assertEqual(catalog["printings"][ident], key)
+            self.assertEqual(assets[key], catalog["assets"][key])
+            self.assertEqual(by_print[ident][0], key)
+            self.assertNotIn(ident, held)
+            for field, value in {
+                "sourcePrintId": approved["cc2/2" if printing=="cc2/1" else "cc2/1"],
+                "publisherCollectorNumber": "9",
+                "publisherArtist": "incorrect artist",
+                "publisherAssetUrl": "https://media.wizards.com/2021/cc2/different.png",
+                "publisherProductArticleSha256": "0"*64,
+                "publisherAssetSha256": "0"*64,
+                "illustrationId": row["oracleId"],
+                "sha256": "0"*64,
+                "publisherVisualNcc": 0.969999
+            }.items():
+                mutated = dict(row, **{field:value})
+                self.assertFalse(artwork.exact_original_product_evidence(mutated, printing))
+                with self.assertRaises(artwork.ArtworkSourceError):
+                    artwork.registry_policy(dict(registry, reviewedAssets=[mutated]))
 
     def test_source_mutations_fail_closed(self):
         for field, bad in {

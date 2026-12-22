@@ -3678,3 +3678,8 @@ Reconciled protected #783 main 96d3f92eb44613f8c0070a29971e8de81092eeda: 7,336 c
 Launch notice #788 — merged scheduling-only baseline 615ae03 into the branch. Unchanged five-path launch fix distinguishes reachable newer HTML from outage, while keeping previously verified bytes. Verify both origins after protected checks. Rollback to 615ae03.
 
 #791 reconciled 365f2f4. Preserves reachable-newer-launch handling, includes per-key prior snapshot diagnostics. Chromium retained client passed on 0fae4a0. Combined proof pending.
+
+
+## Commander Artwork — direct current-base reconciliation of #793
+
+- Owner requested direct restoration. Preserve all 7,336 previously mapped printings. This reconciliation includes the two already reviewed CC2 printings in the remote draft (7,338 candidate, 3,850 held, 60 missing, 910 unreviewed), not the separate inaccessible local 7,353 checkpoint. Exact current base `6c66ffd539730e63be67caba5aa5c0a87da3e4d1` preserves Step 3 onboarding and other shared runtime changes. Unchanged prior mapping and fallback decisions verified against exact current catalog; immutable candidate authority `0b10dfe58ca441b88d4604242a9b50ca8afa15e3` matches both candidate data blobs. Existing pins regenerated for exact candidate bytes, preserving all other shell entries. Candidate protected gate and actual branded/legacy production/mobile verification still required; no broader rights approval, no deployment or physical handset claim. Recover the documented 7,353 successor separately without losing reviewed evidence. Rollback prior verified release through existing protected process.

@@ -76,3 +76,5 @@ Held: 3,850; missing: 60; unreviewed: 1,451. All 12,158 retain intact
 full-card source evidence. Do not conflate full-card fallback with approved
 artwork-only coverage, or the protected Pages deployment with independent
 retained installed-client adoption.
+
+The next exact named original product batch covers two Commander Collection: Black fronts, CC2/1 and CC2/2, for 7,338/12,158 candidate bindings. The exact source policy and immutable package digests are documented in the artwork rights record. Both exact cover and intact full-card paths retain selected printing/finish metadata and same-interface credit. No permission expansion.
