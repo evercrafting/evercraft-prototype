@@ -1,8 +1,23 @@
-## Future Commander policy compiler — work/commander-next-policy-adoption (inactive candidate)
+## Rules Intelligence #121 — future policy adoption, #811 + hosted #221 (draft)
 
-- Scoped follow-up to Rules Intelligence: deterministic reconciliation of recognized official named-ban deltas, exact game-changer categories, bracket caps and supported restrictions; append-only registry staging with no publication authority. Reconciles the announcement, actual official reference wiki and direct cap summary; unknown prose, novel mechanics, inconsistent evidence, stale sources or changed CR fail closed. Native capture uses existing approved public source and bounded exact identity lookups, no recurring AI or secret.
-- Archived official candidate 50626164675 / artifact 17366041618 verified SHA-256 2b6ecf5a69ce605d2670589bf80bad5d33442087d54ddd5633712064fc8e1980; exact accepted registry 13d2963a11b7adc846904dfc658db91055b185daf20588bea078f633b3e7006f. Compact baseline anchor retains hashes/normalized facts only, not raw publisher pages. Actual archived parser reconciliation and synthetic future cap change against exact captured schema PASS. Seven Node and seven Python groups PASS (shared Pages/hosted readers, notification planning/ownership/deduplication, history and corrupt-candidate fallback). No live new policy or actual notification delivery asserted.
-- Next: wire capture and staged immutable candidate artifacts into existing hourly protected workflow, persist the next verified reference anchor and canonical identity evidence, implement candidate-specific exact deployed Pages and hosted compatibility tests/receipts using existing safeguarded channels, append-only activation/renewal and rollback, authenticated affected-deck delivery acceptance and ordinary-origin production verification. Keep draft until these gaps are resolved; do not replace the current fully verified renewal path or relax admission. No shared runtime or release workflow changes in this checkpoint.
+- Protected hourly schedule stages a separate exact candidate subtree; candidate receipt binds predecessor, canonical successor anchor, Oracle identities, current source/CR and successful producer. Subsequent protected schedule verifies both exact deployed adapters independently against the same candidate digest and matching full regression transcript before appending a version. The existing December release receipt remains a release-identity anchor only; it cannot admit new data. Unchanged successor can renew, and changed deployments require a fresh active-candidate proof. Existing old policy kept on failure.
+- Local 50 regression groups PASS (new candidate, sources, publication shell, prior admission and observation checks); hypothetical cap change on exact accepted archived registry: both adapter transcripts equal over 337 cases. Private companion #221 is a bounded GET-only candidate proof, no account/DB data or recurring job. No new live candidate/publication, authenticated durable notification delivery, or protected production verification claimed. Preserve current production until actual protected release evidence, active candidate proof and notification acceptance pass.
+
+## Account sync draft reconciled with verified installed shell 00c0438
+
+- Preserve main's exact uniform Quick Add rows, tap-row-to-add, sorting, updated stylesheet and neighboring regression tests. Reapplied the reviewed main app patch cleanly to the held account-sync draft; regenerated script SHA-256, HTML and worker pins, and kept the feature dark. Previous exact draft passed 125 units and all eight isolated Chromium/WebKit scenarios; fresh exact integrated browser regression is required, along with genuine protected service/device, sign-in and live verification. No user-data test or production release claimed.
+
+## Account sync draft reconciled with verified installed shell 9866495
+
+- Preserve the latest quick-add hydration, completion, scroll and asset changes alongside the account-sync draft. Rebuild shell version and integrity pins to the exact reconciled bytes. The production account-sync gate remains disabled; the branch is still draft pending isolated browser regression and integrated staged account acceptance.
+
+## Account sync browser boundary — draft
+
+- The merged shell passed 125 unit tests, both lifecycle, IndexedDB and offline browser runs and Chromium classic. WebKit reported a public card lookup error. Capture per-document requests and finish synthetic reads before the two full document replacements while keeping all page-error assertions. Real account changes still run with edits in flight. No production activation.
+
+## Account sync draft on verified release 87fd1ee
+
+- Reconciled installed account guards and device storage with the current update flow and Commander policy. Regenerated exact shell, script and worker integrity values. Run isolated offline, browser and account tests before activation. No production changes.
 
 ## Rules Intelligence compatibility evidence — work/commander-hosted-successor-evidence (#807)
 

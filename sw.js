@@ -1,5 +1,5 @@
 /* Keep artwork between app-shell releases. */
-var V='ec5.0.release-mme178-decklist-align1';
+var V='ec5.0.release-e16e27e213de-sync4-autosave1-grid1';
 var ART='ec5-tile-art-v1';
 // Match the classic script manifest and stylesheet in index.html.
 const SHELL=[
@@ -29,6 +29,28 @@ const SHELL=[
   'installed-social/auth/app-account.mjs?v=phone-signin1-profile-polish1',
   'installed-social/pages-client.mjs?v=account-entry1',
   'installed-social/pages-client.mjs?v=social-session-recovery1',
+  'account-sync/account-value-sync.mjs',
+  'account-sync/profile-sync.mjs',
+  'account-sync/account-library.mjs',
+  'account-sync/canonical-codec.mjs',
+  'account-sync/guest-adoption.mjs',
+  'account-sync/guest-consent-ui.mjs',
+  'account-sync/guest-device-source.mjs',
+  'account-sync/installed-backup.mjs',
+  'account-sync/installed-shell-bootstrap.mjs',
+  'account-sync/inventory-reader.mjs',
+  'account-sync/lifecycle.mjs',
+  'account-sync/native-catalog.mjs',
+  'account-sync/outbox.mjs',
+  'account-sync/preference-contract.mjs',
+  'account-sync/preference-panel.mjs',
+  'account-sync/preference-sync.mjs',
+  'account-sync/profile-contract.mjs',
+  'account-sync/profile-panel.mjs',
+  'account-sync/shell-library.mjs',
+  'account-sync/shell-mount.mjs',
+  'account-sync/verified-reader.mjs',
+  'account-sync/verified-transport.mjs',
   'installed-social/device-renewal.mjs',
   'installed-social/feedback-form.mjs?v=installed-feedback3-support-polish1-verified-success1',
   'installed-social/installed-ui/friends.css?v=profile-layout1-composer-focus1-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-density1-social-return1-search-fields1-directory-search-skin1-original-search1',
@@ -45,10 +67,10 @@ const SHELL=[
   'rules-interactions.js?v=16',
   'vendor/lz-string-1.5.0.min.js?v=1',
   'commander-framing.js?v=9',
-  'app.js?v=5.0.release-ea378f9ca992d5a9df22421f73ce9802026ab60c5a848f1a7cca967d995c89c2-diagnostics1-adoption1',
+  'app.js?v=5.0.release-e16e27e213de052868125c76a88aa367ac294c17f5cef6fc572fa597eee647cf-diagnostics1-account-sync4-autosave1-grid1',
   'data5.js?v=5.0.mobilepolish18i-headers62-synergy-art-sid1',
   'owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art',
-  'styles.css?v=move-notice-dock-20261216-ppv2-explore-chooser2-toast-anchor1-legal-panel1-home-legal1-empty-state1-export-top-toast1-success-pill1-move-help1-decklist-short1-settings-short1-reminder-fit1-picker-actions1-destination-short1-picker-graphite1-deck-creation1-sheet-close1-notifications-motion1-ios-canvas1-profile-media1-stack-actions1-dialog-close1-draft-toolbar1-context-adder2-decklist-notice1-import-review1-shared-success1-deck-success1-card-quick-sheet1-directory-notice1-floating-control1-card-actions2-compact-dots1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-card-grid-top-rail1-grid-dot-paint2-exact-illustration1-exact-card-fallback2-portrait-layout1-presence-checked1-status-polish1-edge2-header-presence1-status-final2-ec2-library5-editor-settings3-ec2-home5-ec2-releases4-ec2-directory3-ec2-forge1-editor-unified3-settings-diag-hidden1-ec2-approved-visual2-approved-forge-restore1-approved-directory-restore1-approved-releases-restore3-editorial-directory2-approved-releases-restore4-editorial-directory3-steady-search1-decklist-labels1-artist-captions1-shared-card-frame1-cover-sheet1-tonal-surfaces1-status-pending1-tonal-library2-discovery-hub2-scan-flow1-tonal-fields1-tonal-utilities1-forge-interactions1-tonal-settings1-tonal-releases1-tonal-sheet-controls1-discovery-worlds12-bracket-label1-new-releases-cinematic1-tonal-playtest-sheets1-tonal-entry-review1-tonal-quickadd-source1-tonal-move-notice1-tonal-library-narrow-fit1-quickadd1-quickadd-ux1-decklist-align1',
+  'styles.css?v=move-notice-dock-20261216-ppv2-explore-chooser2-toast-anchor1-legal-panel1-home-legal1-empty-state1-export-top-toast1-success-pill1-move-help1-decklist-short1-settings-short1-reminder-fit1-picker-actions1-destination-short1-picker-graphite1-deck-creation1-sheet-close1-notifications-motion1-ios-canvas1-profile-media1-stack-actions1-dialog-close1-draft-toolbar1-context-adder2-decklist-notice1-import-review1-shared-success1-deck-success1-card-quick-sheet1-directory-notice1-floating-control1-card-actions2-compact-dots1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-card-grid-top-rail1-grid-dot-paint2-exact-illustration1-exact-card-fallback2-portrait-layout1-presence-checked1-status-polish1-edge2-header-presence1-status-final2-ec2-library5-editor-settings3-ec2-home5-ec2-releases4-ec2-directory3-ec2-forge1-editor-unified3-settings-diag-hidden1-ec2-approved-visual2-approved-forge-restore1-approved-directory-restore1-approved-releases-restore3-editorial-directory2-approved-releases-restore4-editorial-directory3-steady-search1-decklist-labels1-artist-captions1-shared-card-frame1-cover-sheet1-tonal-surfaces1-status-pending1-tonal-library2-discovery-hub2-scan-flow1-tonal-fields1-tonal-utilities1-forge-interactions1-tonal-settings1-tonal-releases1-tonal-sheet-controls1-discovery-worlds12-bracket-label1-new-releases-cinematic1-tonal-playtest-sheets1-tonal-entry-review1-tonal-quickadd-source1-tonal-move-notice1-tonal-library-narrow-fit1-quickadd1-quickadd-ux1-decklist-align1-footer-disclaimer1-decklist-align2',
   'installed-dock-viewport.css?v=4',
   'deck-stat-chips.css',
   'fonts/inter.css',
@@ -148,8 +170,8 @@ const SHELL=[
 ];
 // Generated by scripts/update-shell-integrity.cjs.
 const SHELL_INTEGRITY = {
-  "./": "sha256-+R7DC6vrBtKAz1mkAiXs13iMKgmKaDGdPBmxDnKtWIY=",
-  "index.html": "sha256-+R7DC6vrBtKAz1mkAiXs13iMKgmKaDGdPBmxDnKtWIY=",
+  "./": "sha256-/Hx40gDOnM+SGjw+khxT1xOazUQYEySVwHopnAozUnU=",
+  "index.html": "sha256-/Hx40gDOnM+SGjw+khxT1xOazUQYEySVwHopnAozUnU=",
   "evercraft-engine.js?v=score-calibration3-role-evidence1-upgrade-forecast1-commander-policy2": "sha256-bH/qBU+TmghA5eKjyV17hTNvBRkcSFYExujSBeEF024=",
   "commander-policy/v1/commander-deck-policy-v1.mjs": "sha256-tQxMWt1UrAFfkYY4KabWzL6lueaaVuX9fTX9e01rayg=",
   "commander-policy/v1/commander-publication-binding-v1.mjs": "sha256-Gs2w7/PHqpjynaE8rXs20Lsz5aAp2+OwPWC4UQuMt8s=",
@@ -169,11 +191,33 @@ const SHELL_INTEGRITY = {
   "score-lab/analyzer-beta.mjs?v=plan-beta-1": "sha256-N+9qQhZTuwMSU5RT7unJ6Cr33XFl+xLTr50MnjBt0Qk=",
   "privacy.html": "sha256-XN9P/roiVdXdYcA0tkGlbbF31w/+4vUHqBCtXjlc8yY=",
   "status-sampler-v1.css": "sha256-0vTKJIX25cTuh4wzgOEI0qGJX+SflhYXA+k/cJbfi04=",
-  "installed-social/auth/bootstrap.mjs?v=phone-signin2-profile-polish1-semantic-states1-success-notice1-feedback-success1": "sha256-FNIfH01/wmEQ2bq1LQzwVvkv4YeO4+1LIsddC5fyf/I=",
-  "installed-social/auth/settings.mjs?v=account-settings-session1-profile-polish1-semantic-states1-success-notice1": "sha256-G75W4GiqSMYQE6u1gQcfVyVUm9oXV7lA9jfgGUW9Iqk=",
-  "installed-social/auth/app-account.mjs?v=phone-signin1-profile-polish1": "sha256-RI2LCkDyZTggX4wcy2V2SrGCuumGKlyqK6Z6R4cFAHQ=",
-  "installed-social/pages-client.mjs?v=account-entry1": "sha256-+IT/7Zc8WeoHoHaAFH7BgqKHbONBuxGyRW1krXmbZaQ=",
-  "installed-social/pages-client.mjs?v=social-session-recovery1": "sha256-+IT/7Zc8WeoHoHaAFH7BgqKHbONBuxGyRW1krXmbZaQ=",
+  "installed-social/auth/bootstrap.mjs?v=phone-signin2-profile-polish1-semantic-states1-success-notice1-feedback-success1": "sha256-Bm5ugZofeHhMexPAjt+ieHZyh2oGGkNWCRR/oB2yNz0=",
+  "installed-social/auth/settings.mjs?v=account-settings-session1-profile-polish1-semantic-states1-success-notice1": "sha256-M+nl3P/orruS5kK9d6ceoKgfVnwOWelMN+UFl1Dv7o8=",
+  "installed-social/auth/app-account.mjs?v=phone-signin1-profile-polish1": "sha256-ZRFAR9OqbAtHQTp8Sp6nOFN50HZy8hc9wMWOef8o76w=",
+  "installed-social/pages-client.mjs?v=account-entry1": "sha256-Im25ixwCqqhfLxWPWKlfxGapdNqI5KqSZJ+wGonp6as=",
+  "installed-social/pages-client.mjs?v=social-session-recovery1": "sha256-Im25ixwCqqhfLxWPWKlfxGapdNqI5KqSZJ+wGonp6as=",
+  "account-sync/account-value-sync.mjs": "sha256-4TYsui/wv2dDE3xKt9s1SCA64wTJwNCvzgqEIkBYcOU=",
+  "account-sync/profile-sync.mjs": "sha256-02KdbmNvMfd7grg/Wly5q+fN2zUp3Qb2+MHXGMOIQIU=",
+  "account-sync/account-library.mjs": "sha256-XFJnui6WKh6Ps0Bi+7uvhZIfepcyoKJAMyOxEYbp3y8=",
+  "account-sync/canonical-codec.mjs": "sha256-VubJDjw4okMEM4qg+YUCSW4v0gZVIU/JsedCyy9YyXM=",
+  "account-sync/guest-adoption.mjs": "sha256-GjfroGOICHuOa9YrwEZZ7NTbvQCIjkKhW9qWAhVlIjE=",
+  "account-sync/guest-consent-ui.mjs": "sha256-/DfHoqMPkJc68zr6O+tYkoIKz2WoyrrTfPJ0/zZpG+o=",
+  "account-sync/guest-device-source.mjs": "sha256-ZkP92YSi1OOQUIhUDj/XHxtjFoFiUuzX/QTUNDYr0cQ=",
+  "account-sync/installed-backup.mjs": "sha256-aWS9xySr44FZPpCi3bJNS4A1AVOUrF2nNHkEetVAr2k=",
+  "account-sync/installed-shell-bootstrap.mjs": "sha256-CNRChfEddYWpvYu+V8kdi/oCYcXPY/8iR/fuA5zxmks=",
+  "account-sync/inventory-reader.mjs": "sha256-W7mW9V+17ZDbtQ9w9gD2uFixY2kjZMWiBFbKIb2unyM=",
+  "account-sync/lifecycle.mjs": "sha256-VN6738Wuyx4EFKihBmr0fxPVD1nurEFAI5xdo0Ij0gM=",
+  "account-sync/native-catalog.mjs": "sha256-GhWd487OVhpoxFNQ6Gyad91YjfIMJEagHocPVCLwpSs=",
+  "account-sync/outbox.mjs": "sha256-oB2fVWzH2X+J50psMm/qhrWrMGOsme9wmHbwhVlzh5E=",
+  "account-sync/preference-contract.mjs": "sha256-QO8H2BEHgZDy3PyYWilrWBJ0OcOHoMF6uKeRD83FpHQ=",
+  "account-sync/preference-panel.mjs": "sha256-wvP0goyUCy6rpz0SyTNmTmMmx6LCz5ZQu2es+QYHMIo=",
+  "account-sync/preference-sync.mjs": "sha256-EP2IM3VgqcBx6cf43pIuSCRAVie5TSiy0ey73cDg5Oo=",
+  "account-sync/profile-contract.mjs": "sha256-Xv1vI9v1h04IHI8NfeiptJoV1JYgjZBG0jnzVaKckbs=",
+  "account-sync/profile-panel.mjs": "sha256-MyKFTouoTPtniRL33/+/K8r4MJPP+bqm125YcZoOXw0=",
+  "account-sync/shell-library.mjs": "sha256-jC9Wu85p4SL1PwjzuZbwHUuH1UmjGwo09ZUKdOGUNJ0=",
+  "account-sync/shell-mount.mjs": "sha256-AZVXFTPKSAMGHRZ7QWXLiJmVKdQyGZgHVwSWlDqGmSg=",
+  "account-sync/verified-reader.mjs": "sha256-UfMnAnyVst4/TismlUkdP70dLW3lcVAWE7Xw1pLZQQY=",
+  "account-sync/verified-transport.mjs": "sha256-ZzhK7stwgwEhOarvZole38lZnnPo1iEfC4TdcZhFuQw=",
   "installed-social/device-renewal.mjs": "sha256-MCyy619cUwKyefI8dI9owj9tcnxcs8MrYYKRbwr0+YE=",
   "installed-social/feedback-form.mjs?v=installed-feedback3-support-polish1-verified-success1": "sha256-DwgTNdAUGMjbwuHxHB3HdQSDglHjJdBshrwDE3pwfHw=",
   "installed-social/installed-ui/friends.css?v=profile-layout1-composer-focus1-inbox-polish1-request-tabs1-add-friend1-qr-motion1-request-rows1-density1-social-return1-search-fields1-directory-search-skin1-original-search1": "sha256-vLm1m9LSfO6WvQwV1Uq5fDUkGHi3eslxsYhCKnKQ9xA=",
@@ -190,10 +234,10 @@ const SHELL_INTEGRITY = {
   "rules-interactions.js?v=16": "sha256-9ieUm4gGXbg0yhc8aw4QsxgpU1xZMZZxEMVqC0FgQdE=",
   "vendor/lz-string-1.5.0.min.js?v=1": "sha256-lfTRy/CZ9XFhtmS8BIQm7D35JjeAGkx5EW6DMVqnh+c=",
   "commander-framing.js?v=9": "sha256-XOigi54qV3SBnLL1GQMd69Ni9zYb/i3tBj02gG4jhH8=",
-  "app.js?v=5.0.release-ea378f9ca992d5a9df22421f73ce9802026ab60c5a848f1a7cca967d995c89c2-diagnostics1-adoption1": "sha256-6jePnKmS1anfIkIfc86YAgJqtgxahI8afMqWfZlcicI=",
+  "app.js?v=5.0.release-e16e27e213de052868125c76a88aa367ac294c17f5cef6fc572fa597eee647cf-diagnostics1-account-sync4-autosave1-grid1": "sha256-4W4n4hPeBShoElx2qIqjZ6wpTBf1zvb8Vy+ll+7mR88=",
   "data5.js?v=5.0.mobilepolish18i-headers62-synergy-art-sid1": "sha256-EAfrHgOqMXnQagFiIKJ3ODTQNlmD9WDYoQmcCczgKi4=",
   "owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art": "sha256-MXbTgCh0L+6ugEnkcRK29/i2IaKcxWWUyVO+AoO/wJk=",
-  "styles.css?v=move-notice-dock-20261216-ppv2-explore-chooser2-toast-anchor1-legal-panel1-home-legal1-empty-state1-export-top-toast1-success-pill1-move-help1-decklist-short1-settings-short1-reminder-fit1-picker-actions1-destination-short1-picker-graphite1-deck-creation1-sheet-close1-notifications-motion1-ios-canvas1-profile-media1-stack-actions1-dialog-close1-draft-toolbar1-context-adder2-decklist-notice1-import-review1-shared-success1-deck-success1-card-quick-sheet1-directory-notice1-floating-control1-card-actions2-compact-dots1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-card-grid-top-rail1-grid-dot-paint2-exact-illustration1-exact-card-fallback2-portrait-layout1-presence-checked1-status-polish1-edge2-header-presence1-status-final2-ec2-library5-editor-settings3-ec2-home5-ec2-releases4-ec2-directory3-ec2-forge1-editor-unified3-settings-diag-hidden1-ec2-approved-visual2-approved-forge-restore1-approved-directory-restore1-approved-releases-restore3-editorial-directory2-approved-releases-restore4-editorial-directory3-steady-search1-decklist-labels1-artist-captions1-shared-card-frame1-cover-sheet1-tonal-surfaces1-status-pending1-tonal-library2-discovery-hub2-scan-flow1-tonal-fields1-tonal-utilities1-forge-interactions1-tonal-settings1-tonal-releases1-tonal-sheet-controls1-discovery-worlds12-bracket-label1-new-releases-cinematic1-tonal-playtest-sheets1-tonal-entry-review1-tonal-quickadd-source1-tonal-move-notice1-tonal-library-narrow-fit1-quickadd1-quickadd-ux1-decklist-align1": "sha256-RkejD9n4NoP3J8qh/SbSJYbQn2ivW6f9p9oiiF9o4NU=",
+  "styles.css?v=move-notice-dock-20261216-ppv2-explore-chooser2-toast-anchor1-legal-panel1-home-legal1-empty-state1-export-top-toast1-success-pill1-move-help1-decklist-short1-settings-short1-reminder-fit1-picker-actions1-destination-short1-picker-graphite1-deck-creation1-sheet-close1-notifications-motion1-ios-canvas1-profile-media1-stack-actions1-dialog-close1-draft-toolbar1-context-adder2-decklist-notice1-import-review1-shared-success1-deck-success1-card-quick-sheet1-directory-notice1-floating-control1-card-actions2-compact-dots1-commander-art-rights1-cover-availability1-hero-title-width1-exact-card-recovery1-shell-adoption1-shared-cover-art1-card-grid-indicators1-card-grid-top-rail1-grid-dot-paint2-exact-illustration1-exact-card-fallback2-portrait-layout1-presence-checked1-status-polish1-edge2-header-presence1-status-final2-ec2-library5-editor-settings3-ec2-home5-ec2-releases4-ec2-directory3-ec2-forge1-editor-unified3-settings-diag-hidden1-ec2-approved-visual2-approved-forge-restore1-approved-directory-restore1-approved-releases-restore3-editorial-directory2-approved-releases-restore4-editorial-directory3-steady-search1-decklist-labels1-artist-captions1-shared-card-frame1-cover-sheet1-tonal-surfaces1-status-pending1-tonal-library2-discovery-hub2-scan-flow1-tonal-fields1-tonal-utilities1-forge-interactions1-tonal-settings1-tonal-releases1-tonal-sheet-controls1-discovery-worlds12-bracket-label1-new-releases-cinematic1-tonal-playtest-sheets1-tonal-entry-review1-tonal-quickadd-source1-tonal-move-notice1-tonal-library-narrow-fit1-quickadd1-quickadd-ux1-decklist-align1-footer-disclaimer1-decklist-align2": "sha256-/NvdLNzfNXufx1IvemrTgjbud059x53cY971LsuGPdQ=",
   "installed-dock-viewport.css?v=4": "sha256-FmQYmGTN49xjRFg0EoV46iFiqZkMnH7Y+6HgK/r+zkE=",
   "deck-stat-chips.css": "sha256-v4nQfmPC1jdFjDi1lS1aTjYzuntBANdI6Dqzr13R010=",
   "fonts/inter.css": "sha256-KzdjziY6EwqncIyTDw8sfIKcQWa4XWAXfpfvObQOGps=",
@@ -829,7 +873,8 @@ self.addEventListener('fetch', function (event) {
     return;
   }
   const pinnedModule = url.pathname.endsWith(".mjs") && SHELL.includes(scopedStatic);
-  const normalAsset=pinnedModule||ocrAsset||recommendationAsset||/\.(js|css|woff2|svg|png|webp|gif|json)$/.test(url.pathname);
+  const pinnedAccountSync=/^account-sync\/[^/?]+\.mjs(?:\?|$)/.test(scopedStatic);
+  const normalAsset=pinnedAccountSync||pinnedModule||ocrAsset||recommendationAsset||/\.(js|css|woff2|svg|png|webp|gif|json)$/.test(url.pathname);
   // Artwork policies and the bundled catalog must stay in the client’s exact shell.
   const pinnedCommanderArtwork=/^data\/commander-artwork(?:-rights)?\.json(?:\?|$)/.test(scopedStatic);
   const pinnedCommanderPolicy=/^commander-policy\/v1\/[^/]+\.mjs$/.test(scopedStatic)||scopedStatic.startsWith("evercraft-engine.js?v=");
@@ -842,11 +887,12 @@ self.addEventListener('fetch', function (event) {
       return {response:await previous.match(request)||Response.error()};
     }
     if(!normalAsset)return {response:await fetch(request)};
+    if(pinnedAccountSync&&!SHELL_INTEGRITY[scopedStatic])return {response:Response.error()};
     const cache=await caches.open(ocrAsset ? OCR : localArt && !SHELL.includes(url.pathname.slice(scope.pathname.length)) ? ART : V);
     var hit = localArt&&await launchArtworkHit(request)||await cache.match(request);
     if (hit) return {response: hit};
-    if((pinnedCommanderArtwork||pinnedCommanderPolicy)&&!SHELL_INTEGRITY[scopedStatic])return {response:Response.error()};
-    var response = await fetch(request,pinnedCommanderArtwork||pinnedCommanderPolicy?{integrity:SHELL_INTEGRITY[scopedStatic]}:undefined);
+    if((pinnedCommanderArtwork||pinnedCommanderPolicy||pinnedAccountSync)&&!SHELL_INTEGRITY[scopedStatic])return {response:Response.error()};
+    var response = await fetch(request,pinnedCommanderArtwork||pinnedCommanderPolicy||pinnedAccountSync?{integrity:SHELL_INTEGRITY[scopedStatic]}:undefined);
     var persist = canCachePublicResponse(response) ? cache.put(request,response.clone()) : undefined;
     return {response: response, persist: persist};
   })();

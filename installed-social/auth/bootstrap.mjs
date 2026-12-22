@@ -25,6 +25,12 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
     else if(/^#\/account-/.test(hash))window.dispatchEvent(new HashChangeEvent('hashchange'));
   }});
   window.EvercraftAccount=account;
+  // Protected account-library integration remains dark until the complete
+  // durable route and ordinary authenticated acceptance checks pass.
+  // No runtime query, local storage, or account-controlled activation flag.
+  const accountLibraryReleaseReady=false;
+  if(accountLibraryReleaseReady)void import("../../account-sync/installed-shell-bootstrap.mjs").then(({connectInstalledAccountSync})=>
+    connectInstalledAccountSync({enabled:true,account,client,window}));
   addAccountSettingsUI({window,account,settings:createInstalledSettings(client)});
   function status(message){const box=document.querySelector('[data-auth-status]');if(box)box.textContent=message||'';}
   let discordEnabled=false;
