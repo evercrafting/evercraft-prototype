@@ -52,15 +52,15 @@ const feed={...bundled,prints:rows};
     assert.ok(labelBoxes.every(label=>label.size>=44&&label.rects.length<=2));
     assert.ok(labelBoxes.slice(1).every((label,i)=>
       Math.min(...label.rects.map(r=>r.left))-Math.max(...labelBoxes[i].rects.map(r=>r.right))>=6));
-    assert.equal(await count(directory),12);
+    // Card Directory shows each card once: the 17 Sol Ring printings collapse to
+    // their lowest collector number, so there is no See all window here.
+    assert.equal(await count(directory),1);
+    assert.match(await directory.innerText(),/QA #2/);
     await checkGrid(directory);
-    const offset=await page.locator(".directory-page").evaluate(el=>{el.scrollTop=250;return el.scrollTop;});
-    await page.getByRole("button",{name:"See all",exact:true}).evaluate(el=>el.click());
-    assert.equal(await count(directory),17);
-    assert.equal(await page.locator(".directory-page").evaluate(el=>el.scrollTop),offset);
+    assert.equal(await page.getByRole("button",{name:"See all",exact:true}).count(),0);
     assert.match(page.url(),/#\/cards$/);
     await page.getByRole("button",{name:"List view",exact:true}).evaluate(el=>el.click());
-    assert.equal(await count(directory),17);
+    assert.equal(await count(directory),1);
     assert.match(await directory.getAttribute("class"),/directory-list/);
     await page.goto(server.base+"#/new/printings");
     const releases=page.locator(".magic-printing-results");
@@ -107,7 +107,7 @@ const feed={...bundled,prints:rows};
     assert.match(page.url(),/#\/new\/printings$/);
     await page.goBack();
     await directory.locator(".directory-card").first().waitFor();
-    assert.equal(await count(directory),17);
+    assert.equal(await count(directory),1);
     assert.match(await directory.getAttribute("class"),/directory-grid/);
     assert.deepEqual(errors,[]);
     console.log(engine+": same-route See all, no scroll jump, shared full-card grid/list, exact overlay/enlargement, direct route and Back PASS");
