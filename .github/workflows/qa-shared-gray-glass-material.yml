@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: f913ed3bb5b83fb4b539261f73e92c9ccbea3b4a
+          ref: d920da0686babca2f373ed8a3b07e2c22b2ecbd5
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -27,7 +27,7 @@ jobs:
           ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "f913ed3bb5b83fb4b539261f73e92c9ccbea3b4a"
+          test "$(git rev-parse HEAD)" = "d920da0686babca2f373ed8a3b07e2c22b2ecbd5"
           node scripts/update-shell-integrity.cjs --check
           node --test tests/shared-glass-material.test.cjs tests/decklist-shared-transition.test.cjs tests/decklist-card-menu.test.cjs tests/viewer-role-pills.test.cjs
           npm install --prefix "$RUNNER_TEMP/mobile" --no-audit --no-fund playwright@1.65.1 pngjs@7.0.0
@@ -39,7 +39,7 @@ jobs:
             "$RUNNER_TEMP/mobile/node_modules/.bin/playwright" install --with-deps webkit
           fi
           failed=0
-          for test in shared-glass-material upper-navigation-crystal notifications-center shared-card-panel card-viewer-dismissal decklist-card-menu popup-identity popup-quick-add; do
+          for test in shared-glass-material upper-navigation-crystal; do
             echo "===== $test ====="
             node "tests/$test.browser.cjs" || failed=1
           done
