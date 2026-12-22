@@ -1,7 +1,7 @@
 ## New Releases — approved Cosmic Vortex artwork (candidate)
 
 - Owner approved the final darker, matte, flag-free hooded summoner, portal and cosmic eye illustration. Only the New Releases artwork route, responsive startup preloading and versioned cache/rollback-safe assets change. Preserve the shared cinematic component, layout, fade, motion, reminders, feed and every other route; no CSS changes or further artwork regeneration.
-- Source PNG SHA-256 `18bc64b80fc3aaa32d4a6e6dc8fca3036bb68fb512ef60e7abfdee286e51ec2e`; native composition preserved in responsive WebP encodes (888/1290/1674), historic Voyager and Gateway bytes retained. Existing source and browser coverage updated for the new approved identity. Branch `work/new-releases-cosmic-vortex` from protected `dceeafa6`. Protected gate, ordinary both-origin verification and physical acceptance are separate. No production claim from this candidate.
+- Source PNG SHA-256 `18bc64b80fc3aaa32d4a6e6dc8fca3036bb68fb512ef60e7abfdee286e51ec2e`; native composition preserved in responsive WebP encodes (888/1290/1674), historic Voyager and Gateway bytes retained. Existing source and browser coverage updated for the new approved identity. Branch `work/new-releases-cosmic-vortex` from protected `809789be`. Protected gate, ordinary both-origin verification and physical acceptance are separate. No production claim from this candidate.
 
 ## Account sync draft reconciled with verified installed shell 00c0438
 

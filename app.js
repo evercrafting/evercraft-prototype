@@ -5173,13 +5173,13 @@ I["rename-inline"]=function(data,trigger,event){
   const priorArtHeight=art?.style.height||"";
   const listeners=new AbortController();
   const listen=(node,name,fn,options={})=>node.addEventListener(name,fn,{...options,signal:listeners.signal});
-  let composing=false,finished=false;
+  let composing=false,finished=false,saving=false;
   const announce=message=>{if(status)status.textContent=message;};
   function focusTitle(){
     try{title.focus({preventScroll:true});}catch(error){title.focus();}
   }
   function finish(name,{focus=false}={}){
-    if(finished)return;
+    if(finished||saving)return;
     finished=true;listeners.abort();
     title.textContent=name;
     for(const attr of ["contenteditable","enterkeyhint","inputmode","spellcheck","autocorrect","autocomplete","aria-multiline","aria-invalid","aria-describedby"])
@@ -5196,11 +5196,25 @@ I["rename-inline"]=function(data,trigger,event){
     announce("");
     if(focus){title.blur();focusTitle();}
   }
-  function save(){
-    if(finished||composing)return;
+  async function save(){
+    if(finished||composing||saving)return;
     const name=title.textContent.replace(/[\r\n]+/g," ").trim();
     const changed=name!==deck.name;
-    if(!name||Array.from(name).length>80||!storeDeckName(deck,name)){
+    let saved=false;
+    if(name&&Array.from(name).length<=80){
+      if(accountShellDocument){
+        if(!changed){finish(name,{focus:true});return;}
+        saving=true;
+        title.setAttribute("contenteditable","false");
+        announce("Saving deck name…");
+        saved=await saveMountedAccountMetadata(deck.id,base=>({...base,name,edited:X()}));
+        saving=false;
+        if(!title.isConnected){listeners.abort();return;}
+        title.setAttribute("contenteditable","plaintext-only");
+        if(!title.isContentEditable)title.setAttribute("contenteditable","true");
+      }else saved=storeDeckName(deck,name);
+    }
+    if(!saved){
       title.setAttribute("aria-invalid","true");
       announce(!name?"Enter a deck name.":Array.from(name).length>80?"Use 80 characters or fewer.":"Couldn’t save this deck name. Try again.");
       focusTitle();return;
@@ -8288,6 +8302,16 @@ I["deck-card-quantity"]=function({s,v}){
 I["deck-card-protect"]=function({s},context){
   if((context?(!context.writable||!context.valid()):M.base!=="list")||!F[s]||!(b.qty[s]>0)||(context?cardQuickCommander(s):deckDraftCommanderIds().includes(s)))return;
   const prior=E.protect,was=decklistProtected(s);
+  if(accountShellDocument){
+    if(Dt())return;
+    const id=E.id;
+    K(true,false);
+    void saveMountedAccountMetadata(id,base=>{
+      const protectedCards=base.protect||[];
+      return {...base,protect:was?protectedCards.filter(item=>item!==s&&item!==F[s].n):[...new Set([...protectedCards,s])],edited:X()};
+    });
+    return;
+  }
   E.protect=was?(prior||[]).filter(item=>item!==s&&item!==F[s].n):[...(prior||[]),s];
   if(!P()){
     if(prior===undefined)delete E.protect;else E.protect=prior;
@@ -9371,6 +9395,10 @@ I["confirm-commander-play"]=function(data,button){
   }
   const profile=commanderRuntimeModule.pagesCommanderPlayProfile(state,deck,ee,{versionId:data.version,rosterKey:data.roster,intendedBracketId,declared});
   if(!profile){A("Play intent could not be verified for this list.",false);return;}
+  if(accountShellDocument){
+    void saveMountedAccountMetadata(deck.id,base=>({...base,commanderPlayProfile:profile,edited:X()}));
+    return;
+  }
   const previous=deck.commanderPlayProfile,had=Object.hasOwn(deck,"commanderPlayProfile");
   deck.commanderPlayProfile=profile;
   if(!P()){
@@ -9402,6 +9430,10 @@ I["confirm-commander-target"]=function(data,button){
   if(!deck||deck!==E||!state||state.policy.versionId!==data.version||!value||
      value!=="__minimum__"&&!state.reader.brackets().some(row=>row.id===value)){
     A("Choose a target for the verified current policy.",false);return;
+  }
+  if(accountShellDocument){
+    void saveMountedAccountMetadata(deck.id,base=>({...base,commanderBracketTarget:{versionId:data.version,bracketId:value==="__minimum__"?null:value},edited:X()}));
+    return;
   }
   const previous=deck.commanderBracketTarget,had=Object.hasOwn(deck,"commanderBracketTarget");
   deck.commanderBracketTarget={versionId:data.version,bracketId:value==="__minimum__"?null:value};
@@ -22255,8 +22287,14 @@ function accountEditorControls(node){
   if(node.closest?.("#ubsave,#ubundo"))return true;
   const href=node.getAttribute?.("href"),deckRoute=href&&mountedAccountDeckRoute(href);
   if(href==="#/decks"||deckRoute?.id===editor.id)return true;
-  // These renderers read the scoped projection; their additional mutation
-  // controls remain blocked until their canonical writers are ported.
+  // Metadata writes require a clean draft and the exact active edit handle.
+  if(["list","deck"].includes(editor.route)&&!Dt()&&node.closest?.(".decklist-title")&&
+    node.matches?.(".decklist-title-text,.decklist-rename-icon"))return true;
+  if(["analysis","upgrades"].includes(editor.route)&&!Dt()&&!ot.running){
+    if(node.closest?.("[data-commander-play-panel]")&&node.matches?.("summary,select[data-commander-intent],select[data-play-pattern],[data-a='confirm-commander-play']"))return true;
+    if(node.closest?.("[data-commander-target-panel]")&&node.matches?.("select[data-commander-target],[data-a='confirm-commander-target']"))return true;
+  }
+  // Additional mutation controls remain blocked until their canonical writers are ported.
   if(editor.route!=="list")return false;
   if(node.closest?.("#listmain")){
     if(node.matches?.("#q,#deck-quick-query,.decklist-clear-find,#decklist-return,[data-sec],[data-jump],[data-quick-add]"))return true;
@@ -22266,7 +22304,7 @@ function accountEditorControls(node){
     if(node.matches?.("[data-a='closesheet']"))return true;
     if(node.matches?.("[data-a='card-quick-run']")){
       const key=node.dataset.quickKey;
-      return ["remove","printing","commander","replace-commander"].includes(key)||/^(?:replacement|confirm)-\d+$/.test(key||"");
+      return (key==="protection"&&!Dt())||["remove","printing","commander","replace-commander"].includes(key)||/^(?:replacement|confirm)-\d+$/.test(key||"");
     }
   }
   if(node.closest?.(".exact-printing-picker"))return node.matches?.("[data-a='closesheet'],[data-a='useprint'],[data-pid],[data-pf],[data-fin]")===true;
@@ -22353,6 +22391,27 @@ function queueMountedAccountAutosave(){
        editor.autoSaveFailed||E?.id!==editor.id||!Dt())return;
     void saveMountedAccountDeck();
   });
+}
+// Ordinary metadata actions use the same account-only CAS transaction as
+// card edits. Never persist renderer-only defaults or write the guest cache.
+async function saveMountedAccountMetadata(id,update){
+  const mounted=accountShellDocument,editor=mounted?.editor;
+  if(!editor||editor.id!==id||editor.phase!=="editing"||!accountEditorActive(mounted,editor)||E?.id!==id||Dt())return false;
+  let deck;
+  try{deck=update(structuredClone(editor.base));if(deck.id!==id)throw Error("Deck changed");}
+  catch{mountedAccountMessage("Couldn’t prepare this change.");return false;}
+  editor.phase="saving";mountedAccountMessage("Saving to this device…");restrictMountedAccountControls();
+  try{
+    const receipt=await mounted.actions.save(editor.handle,deck,{pinned:editor.pinned,allowUndo:true});
+    if(!accountEditorActive(mounted,editor))return false;
+    mounted.undo=receipt.undo?{id,token:receipt.undo}:null;
+    return await completeMountedAccountSave(mounted,editor,receipt);
+  }catch{
+    if(!accountEditorActive(mounted,editor))return false;
+    editor.phase="editing";
+    mountedAccountMessage("Couldn’t save this change safely. Reopen the deck to check the latest copy.");
+    restrictMountedAccountControls();return false;
+  }
 }
 async function saveMountedAccountDeck(){
   const mounted=accountShellDocument,editor=mounted?.editor;
@@ -22545,7 +22604,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
       const mounted=accountShellDocument;
       if(!mounted)return;
       if(!guard()){event.preventDefault();event.stopImmediatePropagation();return;}
-      const target=event.target?.closest?.("button,input,select,textarea,a,[role=button]")||
+      const target=event.target?.closest?.("button,input,select,textarea,a,[role=button],[contenteditable][role=textbox]")||
         (mounted.editor?event.target?.closest?.("summary,label"):null)||
         (mounted.settings==="deck"?event.target?.closest?.("[data-account-preference-panel] label"):mounted.settings==="account"?event.target?.closest?.("[data-account-profile-summary] label"):null);
       // Let native focus navigation move without letting unrelated keyboard
