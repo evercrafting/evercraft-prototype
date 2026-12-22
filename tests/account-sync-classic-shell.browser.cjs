@@ -226,9 +226,9 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.equal(await page.getByRole('button',{name:'New Deck'}).isDisabled(),false);
     assert.equal(await page.evaluate(()=>window.__ec.persistSafe()),false);
     assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
-    // Actual installed Forge route and exact registered native inventory controls.
-    await page.evaluate(()=>location.hash='#/tools');
-    await page.getByRole('link',{name:'Collections & Binders',exact:true}).click();
+    // Actual Explore and sidebar routes plus exact registered native inventory controls.
+    await page.getByRole('button',{name:'Explore',exact:true}).click();
+    await page.locator('#explore-layer').getByRole('link',{name:'Collections',exact:true}).click();
     const collection=page.locator('#collections-preview');
     await collection.getByRole('heading',{name:'Digital Binders',exact:true}).waitFor();
     await collection.getByRole('button',{name:'Private proof binder',exact:true}).waitFor();
@@ -238,6 +238,12 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.equal(await page.evaluate(()=>fixtureInventory.version),2);
     assert.equal(await page.evaluate(()=>fixtureInventory.binders.filter(b=>b.name==='New fixture binder').length),1);
     assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
+    await page.evaluate(()=>location.hash='#/decks');
+    await collection.waitFor({state:'detached'});
+    await page.getByRole('heading',{name:'Private account cloud fixture',exact:true}).waitFor();
+    await page.getByRole('button',{name:'Open menu',exact:true}).click();
+    await page.locator('.drawer').getByRole('link',{name:'Collections',exact:true}).click();
+    await collection.getByRole('button',{name:'New fixture binder',exact:true}).waitFor();
     await page.evaluate(()=>location.hash='#/decks');
     await collection.waitFor({state:'detached'});
     await page.getByRole('heading',{name:'Private account cloud fixture',exact:true}).waitFor();

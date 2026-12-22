@@ -3429,7 +3429,7 @@ const exploreAnchorKey="ecExploreOrigin";
 let explorePanel,exploreBackPending=false,exploreQueued=null,exploreIntent=0,exploreReturnOrigin=null;
 function explorePrimaryRoute(route){return exploreRoots.has(route)||route==="collections"&&!!mountedCollectionsSurface();}
 function exploreDockCurrent(route,id){
-  return route==="collections"&&mountedCollectionsSurface()?"tools":route==="new"||route==="cards"&&id==="commanders"?"explore":route;
+  return route==="collections"&&mountedCollectionsSurface()?"explore":route==="new"||route==="cards"&&id==="commanders"?"explore":route;
 }
 function exploreGlyph(){
   return '<span class="explore-glyph" aria-hidden="true">'+m.compass+m.x+'</span>';
@@ -3513,6 +3513,7 @@ function exploreReveal(track=true){
     exploreOpener()?.setAttribute("aria-expanded","true");
     return;
   }
+  const destinations=mountedCollectionsSurface()?[...exploreDestinations,{href:"#/collections",title:"Collections",icon:m.cards}]:exploreDestinations;
   const opener=exploreOpener(),node=document.createElement("div");
   const panel={node,opener,phase:"open",hash:location.hash,resize:null,timer:0,realign:null};
   explorePanel=panel;
@@ -3523,7 +3524,7 @@ function exploreReveal(track=true){
     '<header class="explore-header"><img class="explore-art" src="img/primary-3x2/uncharted-seas-888.webp" '+
     'srcset="img/primary-3x2/uncharted-seas-888.webp 888w, img/primary-3x2/uncharted-seas-1290.webp 1290w, img/primary-3x2/uncharted-seas-1674.webp 1674w" '+
     'sizes="(max-height: 520px) 200px, (max-width: 540px) calc(100vw - 32px), 474px" '+
-    'width="888" height="592" alt="" decoding="async"><h2 id="explore-title">Explore</h2></header><div class="explore-options">'+exploreDestinations.map(({href,title,icon})=>
+    'width="888" height="592" alt="" decoding="async"><h2 id="explore-title">Explore</h2></header><div class="explore-options">'+destinations.map(({href,title,icon})=>
       '<div class="explore-choice-origin"><a class="explore-choice" href="'+href+'">'+
       '<span class="explore-destination-icon" aria-hidden="true">'+icon+'</span><b>'+title+'</b></a></div>').join("")+
     '</div></section><button type="button" class="explore-exit" aria-label="Close Explore">'+exploreGlyph()+'<span>Explore</span></button>';
@@ -3534,7 +3535,7 @@ function exploreReveal(track=true){
   panel.realign=()=>exploreMeasure(panel);
   // Only larger future menus can scroll. Recalculate their motion origin as
   // the menu moves; keep two-destination Explore on its existing path.
-  if(exploreDestinations.length>2)node.querySelector(".explore-field")
+  if(destinations.length>2)node.querySelector(".explore-field")
     .addEventListener("scroll",panel.realign,{passive:true});
   if(window.ResizeObserver){
     panel.resize=new ResizeObserver(panel.realign);
@@ -3641,7 +3642,7 @@ function accountSocialMenu(){
   return '<a data-staging-social="friends" href="#/account-friends">'+m.people+
     '<span>Social</span>'+m.next+'</a>';
 }
-var cc=[["Quick Actions",[["newdeck","New Deck",m.newd],["import","Import Deck",m.imp]]],["Resources",[["#/tools/ask","Rules & Interactions",m.book],["#/tools","Forge",m.forge],["#/guide/brackets","Commander Brackets Guide",menuBrackets],["#/guide/score","How EverCraft Score Works",m.gauge],[homeLegalCreditsHref,"Legal & Credits",m.book]]],["Account",[["#/settings","Settings",m.gear],["#/help","Help & Feedback",m.help],["share-application","Share EverCraft",m.share]]]];function dc(instant=false){if(document.querySelector(".drawer"))return;const trigger=document.querySelector('.bar [data-a="drawer"]');xn();var e=document.createElement("div");e.className="dr-bg";e.setAttribute("aria-hidden","true");e.addEventListener("click",closeDrawerFromInput);var t=document.createElement("aside");t.className="drawer",t.setAttribute("role","dialog"),t.setAttribute("aria-modal","true"),t.setAttribute("aria-label","Menu"),t.innerHTML='<div class="dr-top"><img src="brand/evercraft-icon-small-red.svg" alt="" width="34" height="34"><img class="w" src="brand/evercraft-wordmark-ivory.svg" alt="EverCraft" width="98" height="19"><button class="ec-floating-control ib" data-a="closedrawer" aria-label="Close menu">'+m.x+'</button></div><div class="dr-scroll"><a class="dr-acct" aria-label="Profile" href="#/profile" data-a="closedrawer">'+Gt("lg")+"<div><b>"+o(window.EvercraftAccount?.snapshot().name||lt())+'</b><small>'+o(window.EvercraftAccount?.snapshot().state==="signed-in"?"Signed in":"Decks on this device")+'</small></div></a><nav class="dr-nav" aria-label="Menu links"><p class="dr-h">Discover</p><a href="#/new" data-a="closedrawer">'+m.spark+'<span>New Releases</span>'+m.next+'</a>'+(accountSocialBeta?accountSocialMenu():
+var cc=[["Quick Actions",[["newdeck","New Deck",m.newd],["import","Import Deck",m.imp]]],["Resources",[["#/tools/ask","Rules & Interactions",m.book],["#/tools","Forge",m.forge],["#/guide/brackets","Commander Brackets Guide",menuBrackets],["#/guide/score","How EverCraft Score Works",m.gauge],[homeLegalCreditsHref,"Legal & Credits",m.book]]],["Account",[["#/settings","Settings",m.gear],["#/help","Help & Feedback",m.help],["share-application","Share EverCraft",m.share]]]];function dc(instant=false){if(document.querySelector(".drawer"))return;const trigger=document.querySelector('.bar [data-a="drawer"]');xn();var e=document.createElement("div");e.className="dr-bg";e.setAttribute("aria-hidden","true");e.addEventListener("click",closeDrawerFromInput);var t=document.createElement("aside");t.className="drawer",t.setAttribute("role","dialog"),t.setAttribute("aria-modal","true"),t.setAttribute("aria-label","Menu"),t.innerHTML='<div class="dr-top"><img src="brand/evercraft-icon-small-red.svg" alt="" width="34" height="34"><img class="w" src="brand/evercraft-wordmark-ivory.svg" alt="EverCraft" width="98" height="19"><button class="ec-floating-control ib" data-a="closedrawer" aria-label="Close menu">'+m.x+'</button></div><div class="dr-scroll"><a class="dr-acct" aria-label="Profile" href="#/profile" data-a="closedrawer">'+Gt("lg")+"<div><b>"+o(window.EvercraftAccount?.snapshot().name||lt())+'</b><small>'+o(window.EvercraftAccount?.snapshot().state==="signed-in"?"Signed in":"Decks on this device")+'</small></div></a><nav class="dr-nav" aria-label="Menu links"><p class="dr-h">Discover</p><a href="#/new" data-a="closedrawer">'+m.spark+'<span>New Releases</span>'+m.next+'</a>'+(mountedCollectionsSurface()?'<a href="#/collections" data-a="closedrawer">'+m.cards+'<span>Collections</span>'+m.next+'</a>':'')+(accountSocialBeta?accountSocialMenu():
     '<a href="./social-preview.html?view=friends" data-a="closedrawer">'+m.people+'<span>Friends</span>'+m.next+'</a>'+
     '<a href="./social-preview.html?view=pods" data-a="closedrawer">'+menuPods+'<span>Pods</span>'+m.next+'</a>')+
     (Qo()?"":'<button data-a="install">'+m.install+'<span>Install EverCraft</span>'+m.next+'</button>')+
@@ -5370,11 +5371,10 @@ function pi(e){var t=h.decks[e];if(t){qe(t);var n=dt(e),a=n[0]&&n[0].token,r=a?C
   return ae({})+'<main class="screen tools-page tools-hub primary-five">'+primaryArtwork("tools","tools-original-art",'<div class="tools-hero primary-banner-caption"><h1>Forge</h1></div>')+'<nav class="tools-grid" aria-label="Forge utilities">'+
     '<a class="tools-tile tools-tile-interactions tools-tile-ask" href="#/tools/ask" aria-label="Rules &amp; Interactions"><div class="tools-tile-copy"><h2>Rules &amp; Interactions</h2><p>Ask a question or describe a play. See what happens on the stack.</p></div></a>'+
     toolTile("scan",m.scan,"Card Price Scanner","Scan or search to price an exact printing.")+
-    (mountedCollectionsSurface()?toolTile("collections",m.grid,"Collections &amp; Binders","Browse your private card inventory.","#/collections"):"")+
     '</nav>'+'</main>';
 }
-function toolTile(route,icon,title,description,href="#/tools/"+route){
-  return '<a class="tools-tile tools-tile-'+route+'" href="'+href+'" aria-label="'+title+'">'+
+function toolTile(route,icon,title,description){
+  return '<a class="tools-tile tools-tile-'+route+'" href="#/tools/'+route+'" aria-label="'+title+'">'+
     '<span class="tools-tile-icon" aria-hidden="true">'+icon+'</span><div class="tools-tile-copy">'+
     '<h2>'+title+'</h2><p>'+description+'</p></div><span class="tools-tile-arrow" aria-hidden="true">'+m.next+'</span></a>';
 }
@@ -21222,7 +21222,7 @@ function Bu(){
   zo(document.querySelector(".pt-workspace"));
   Ra();
   Uo();
-}st.play=Au,Me.play=Bu;function Ou(){function e(){setTimeout(function(){M.base==="list"&&Ra()},0)}document.readyState==="complete"?e():addEventListener("load",e,{once:!0})}var Zo=Me.list;Me.list=function(){Zo&&Zo(),Ou(),Uo(),refreshDeckNewCardBadges(),setTimeout(function(){zo()},0)};var gs={home:vc,decks:bc,tools:mi,ask:Ia,stack:Eo,scan:hi,cards:qc,deck:td,list:ud,analysis:yd,upgrades:Td,signin:uc,s:xc,paste:function(){return Ti("import")},import:function(){return Ti("import")},guide:function(){return Yc(M.id)},profile:Vc,profileedit:$c,settings:Kc,help:Jc,new:function(){return Qd(M.id)}};Object.keys(st).forEach(function(e){gs[e]=st[e]});var et={deck:1,list:1,analysis:1,upgrades:1,play:1},qu={home:1,decks:1,tools:1,ask:1,stack:1,scan:1,cards:1},M={base:null,id:null,q:{}};gs.collections=()=>ae({back:"#/tools",backLabel:"Forge",title:"Collections"})+
+}st.play=Au,Me.play=Bu;function Ou(){function e(){setTimeout(function(){M.base==="list"&&Ra()},0)}document.readyState==="complete"?e():addEventListener("load",e,{once:!0})}var Zo=Me.list;Me.list=function(){Zo&&Zo(),Ou(),Uo(),refreshDeckNewCardBadges(),setTimeout(function(){zo()},0)};var gs={home:vc,decks:bc,tools:mi,ask:Ia,stack:Eo,scan:hi,cards:qc,deck:td,list:ud,analysis:yd,upgrades:Td,signin:uc,s:xc,paste:function(){return Ti("import")},import:function(){return Ti("import")},guide:function(){return Yc(M.id)},profile:Vc,profileedit:$c,settings:Kc,help:Jc,new:function(){return Qd(M.id)}};Object.keys(st).forEach(function(e){gs[e]=st[e]});var et={deck:1,list:1,analysis:1,upgrades:1,play:1},qu={home:1,decks:1,tools:1,ask:1,stack:1,scan:1,cards:1},M={base:null,id:null,q:{}};gs.collections=()=>ae({})+
   '<main class="screen collections-page"><div id="collections-preview"></div></main>';
 Me.collections=()=>{
   const surface=mountedCollectionsSurface(),host=document.getElementById("collections-preview");
@@ -21271,7 +21271,7 @@ const tabVisits=new Map(),routeVisits=new Map(),workspaceViews=new Map();
 let routeVisit,routeSequence=0,routePosition=0,routeArrival=null,routeNativeDismiss=null,routeDismissReturn=null,routeBackPending=false;
 const mainTabs=new Set(["home","decks","tools","cards","commanders","new"]);
 function routeTab(route){
-  if(route.base==="collections"&&mountedCollectionsSurface())return "tools";
+  if(route.base==="collections"&&mountedCollectionsSurface())return "collections";
   if(route.base==="cards"&&route.id==="commanders")return "commanders";
   return mainTabs.has(route.base)?route.base:null;
 }
