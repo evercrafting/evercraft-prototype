@@ -22149,6 +22149,26 @@ function mountedSocialAllows(node){
   return !!(mounted&&mounted.state!=="retired"&&mounted.guard()&&mountedAccountSocialRoute()&&
     surface?.root.open&&surface.isCurrent()&&node instanceof Node&&surface.root.contains(node));
 }
+function mountedUsernameSurface(){
+  const surface=window.EvercraftInstalledUsernameSurface,root=surface?.root;
+  return root instanceof HTMLDialogElement&&root.ownerDocument===document&&root.parentNode===document.body&&
+    root.matches('dialog.username-setup')&&typeof surface.isCurrent==='function'&&typeof surface.withdraw==='function'?surface:null;
+}
+function mountedUsernameAllows(node){
+  const mounted=accountShellDocument,surface=mountedUsernameSurface();
+  return !!(mounted&&mounted.state!=='retired'&&mounted.guard()&&surface?.root.open&&surface.isCurrent()&&
+    node instanceof Node&&surface.root.contains(node));
+}
+function mountedSettingsAllows(node){
+  const mounted=accountShellDocument,mode=mounted?.settings;
+  return !!(mounted?.state==='ready'&&mounted.guard()&&['account','notifications'].includes(mode)&&
+    location.hash==='#/settings/'+mode&&window.EvercraftInstalledSettingsSurface?.allows(node)===true);
+}
+function mountedAccountSettingsRoute(hash=location.hash){
+  if(hash==='#/settings')return 'home';
+  const match=/^#\/settings\/(account|deck|notifications)$/.exec(hash);
+  return match?.[1]||null;
+}
 function clearMountedAccountState(){
   cancelImportWork();resetImportReview("");
   S={id:null};pendingPlaytestTrial=null; // discard all previous subject game/draft state
@@ -22161,12 +22181,12 @@ function clearMountedAccountState(){
   wt.q="";wt.limit=deckLibraryBatchSize;
   // Clear old account or device data from all mounted chrome and overlays.
   floatingNotices.clear();closeFloatingNotice({restore:false});
-  const social=mountedSocialSurface();
-  if(social&&accountShellDocument?.state==="retired")social.withdraw();
+  const social=mountedSocialSurface(),username=mountedUsernameSurface();
+  if(accountShellDocument?.state==="retired"){social?.withdraw();username?.withdraw();}
   for(const node of document.querySelectorAll(".sheet,.sheet-bg,.viewer,.drawer,.dr-bg,dialog,.lb,#explore-layer")){
     // Social is a separate account-scoped broker surface. A library refresh
     // or mount cannot delete its permanent root or its authenticated controls.
-    if(social?.root.contains(node))continue;
+    if(social?.root.contains(node)||username?.root.contains(node))continue;
     if(node.tagName==="DIALOG"&&node.open)node.close();
     releaseCoreModal(node,false);node.remove();
   }
@@ -22452,7 +22472,7 @@ function handleAccountOperation(mounted,button){
 }
 function accountEditorControls(node){
   const mounted=accountShellDocument,editor=mounted?.editor;
-  if(mountedSocialAllows(node))return true;
+  if(mountedSocialAllows(node)||mountedUsernameAllows(node)||mountedSettingsAllows(node))return true;
   if(!mounted||mounted.state!=="ready"||!mounted.guard())return false;
   if(mounted.operation){
     const op=mounted.operation;
@@ -22466,13 +22486,15 @@ function accountEditorControls(node){
     return !op.loading&&!op.committing&&!!node.matches?.("[data-account-op],[data-account-deck-name]");
   }
   if(mounted.settings==="deck")return !!node.closest?.("[data-account-preference-panel]")||node.matches?.("a[href='#/settings/account']")===true;
-  if(mounted.settings==="account")return !!node.closest?.("[data-account-deck-copy]")||!!node.closest?.("[data-account-profile-summary]")&&node.matches?.("[data-account-profile-input],[data-account-profile-action],label")===true||node.matches?.("a[href='#/decks'],a[href='#/settings/deck'],[data-a='signout']")===true;
+  if(mounted.settings==="account")return !!node.closest?.("[data-account-deck-copy]")||!!node.closest?.("[data-account-profile-summary]")&&node.matches?.("[data-account-profile-input],[data-account-profile-action],label")===true||node.matches?.("a[href='#/decks'],a[href='#/settings/deck'],[data-a='signout']")===true||!!settingsDeletionSheet?.sheet?.contains(node)&&node.matches?.("[data-a='closesheet']")===true;
+  if(mounted.settings==='home')return !!mountedAccountSettingsRoute(node.getAttribute?.('href'))||node.matches?.("a[href='#/home'],a[href='#/decks']")===true;
+  if(mounted.settings==='notifications')return node.matches?.("a[href='#/settings']")===true;
   if(!editor){
     const href=node.getAttribute?.("href");
     // Preserve the real menu entry to independently authenticated Social;
     // all unrelated legacy mutations remain blocked.
     if(node.matches?.("#app [data-a='drawer'],.drawer [data-a='closedrawer']")&&
-       (!node.matches?.("a")||mountedAccountPrimaryRoute(href)))return true;
+       (!node.matches?.("a")||mountedAccountPrimaryRoute(href)||mountedAccountSettingsRoute(href)))return true;
     if(node.matches?.(".drawer a[data-staging-social='friends'][href='#/account-friends']")&&mountedSocialSurface())return true;
     if(href&&mountedAccountPrimaryRoute(href)&&node.closest?.("#app,#dock,#explore-layer"))return true;
     if(mounted.primary&&node.matches?.("#dock [data-a='explore'],#explore-layer .explore-exit"))return true;
@@ -22761,12 +22783,13 @@ function renderMountedAccountLibrary(keep=false){
     mounted.editor=null;mounted.undo=null;resetMountedAccountEditor();
     void mounted.actions.refresh();
   }
-  const settingsRoute=location.hash==="#/settings/account"?"account":location.hash==="#/settings/deck"?"deck":null;
+  const settingsRoute=mountedAccountSettingsRoute();
   if(mounted.state==="ready"&&settingsRoute){
     mounted.primary=null;
     // Preserve the review/confirmation DOM across asynchronous cloud refresh.
-    if(mounted.settings!==settingsRoute||!Bt.querySelector(settingsRoute==="account"?'#installed-account-settings[data-settings-mode="account"]':'[data-account-preference-panel]')){
-      mounted.settings=settingsRoute;M.base="settings";M.id=settingsRoute;M.q={};hideMountedAccountDock();
+    const selector=settingsRoute==='account'||settingsRoute==='notifications'?'#installed-account-settings[data-settings-mode="'+settingsRoute+'"]':settingsRoute==='deck'?'[data-account-preference-panel]':'.settings-hub:not(.settings-subpage)';
+    if(mounted.settings!==settingsRoute||!Bt.querySelector(selector)){
+      mounted.settings=settingsRoute;M.base="settings";M.id=settingsRoute==='home'?null:settingsRoute;M.q={};hideMountedAccountDock();
       renderClassicScreen(false);
     }
     restrictMountedAccountControls();return;
@@ -22869,7 +22892,7 @@ window.EvercraftAccountSyncPorts=Object.freeze({
       if(!guard()){event.preventDefault();event.stopImmediatePropagation();return;}
       // The registered actual dialog uses its own verified broker/session
       // lifecycle, including form submission. Never pass other DOM events.
-      if(mountedSocialAllows(event.target))return;
+      if(mountedSocialAllows(event.target)||mountedUsernameAllows(event.target)||mountedSettingsAllows(event.target))return;
       const target=event.target?.closest?.("button,input,select,textarea,a,[role=button],[contenteditable][role=textbox]")||
         (mounted.editor||mounted.operation?.kind==="import"?event.target?.closest?.("summary,label"):null)||
         (mounted.settings==="deck"?event.target?.closest?.("[data-account-preference-panel] label"):mounted.settings==="account"?event.target?.closest?.("[data-account-profile-summary] label"):null);
@@ -22880,6 +22903,9 @@ window.EvercraftAccountSyncPorts=Object.freeze({
         event.preventDefault();event.stopImmediatePropagation();
         if(!mounted.operation.committing)closeAccountOperation(mounted,mounted.operation);
         return;
+      }
+      if(event.type==='keydown'&&event.key==='Escape'&&mounted.settings==='account'&&settingsDeletionSheet?.sheet?.isConnected){
+        event.preventDefault();event.stopImmediatePropagation();K();return;
       }
       if(event.type==="keydown"&&event.key==="Enter"&&target?.matches?.("[data-account-deck-name]")&&accountEditorControls(target)){
         event.preventDefault();event.stopImmediatePropagation();void commitAccountOperation(mounted,mounted.operation);return;
