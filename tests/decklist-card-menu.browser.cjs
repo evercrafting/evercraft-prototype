@@ -27,6 +27,15 @@ const base=process.env.EVERCRAFT_TEST_URL;
         const menu=page.locator(".deck-card-actions");
         const state=()=>page.evaluate(()=>JSON.parse(localStorage.ec5).decks.quick);
         const dot=name=>page.getByRole("button",{name:"Card actions for "+name,exact:true}).first();
+        // Boot may replace the initial Decklist while local policy/data resolves.
+        // Re-resolve only a detached setup element; all interaction assertions stay strict.
+        const scrollToCard=async locator=>{
+          for(let attempt=0;attempt<3;attempt++){
+            await locator.waitFor();
+            try{await locator.scrollIntoViewIfNeeded();return}
+            catch(error){if(attempt===2||!/not attached to the DOM/.test(error.message))throw error}
+          }
+        };
         const geometry=()=>page.evaluate(()=>{
           const m=document.querySelector(".deck-card-actions");if(!m)return null;
           const r=m.getBoundingClientRect(),dock=document.getElementById("dock")?.getBoundingClientRect();
@@ -42,7 +51,7 @@ const base=process.env.EVERCRAFT_TEST_URL;
 
         // 1. Anchored compact menu from the three-dot button, scaling in from the button.
         const sol=dot("Sol Ring");
-        await sol.waitFor();await sol.scrollIntoViewIfNeeded();await page.waitForTimeout(300);
+        await scrollToCard(sol);await page.waitForTimeout(300);
         const solBox=await sol.boundingBox();
         await sol.tap();
         const scales=await sampleScale(320);
