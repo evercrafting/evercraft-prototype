@@ -5,6 +5,7 @@ on:
       - '.github/release/pages-source-admission.mjs'
       - 'tests/pages-source-admission.test.mjs'
       - '.github/workflows/pages-source-admission.yml'
+      - '.github/release/compare-pages-tree.py'
 permissions:
   contents: read
   pages: read
@@ -37,3 +38,38 @@ jobs:
           console.log('Actual source mode:',mode);
           // Source observation alone does not certify deployment, recovery or allow mutation.
           JS
+  historical-build-parity:
+    # Compare only known public archived files. No upload/deploy or provider write.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Preserve comparator in disposable runner storage
+        run: cp .github/release/compare-pages-tree.py "$RUNNER_TEMP/compare-pages-tree.py"
+      - uses: actions/checkout@v4
+        with:
+          ref: fae17c76b55f7f30714cd0aad74d5a2fe8fac61a
+          persist-credentials: false
+          clean: true
+      - name: Verify exact historical checkout and retrieve retained original archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == fae17c76b55f7f30714cd0aad74d5a2fe8fac61a ]]
+          mkdir "$RUNNER_TEMP/original"
+          gh release download recovery-pages-fae17c76b55f7f30714cd0aad74d5a2fe8fac61a --repo "$GITHUB_REPOSITORY" --pattern evercraft-pages.zip --dir "$RUNNER_TEMP/original"
+      - name: Rebuild the original revision using the observed legacy Pages builder
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: .
+          destination: ./_site
+          future: false
+          build_revision: fae17c76b55f7f30714cd0aad74d5a2fe8fac61a
+          verbose: true
+      - name: Compare all published path names and exact file hashes without extraction
+        run: |
+          python3 "$RUNNER_TEMP/compare-pages-tree.py" "$RUNNER_TEMP/original/evercraft-pages.zip" fee178534ed4436c869da86e8212afe45b723cde76f78f0a2056f42e9adb8eec ./_site
