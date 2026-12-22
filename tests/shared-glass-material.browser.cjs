@@ -104,13 +104,14 @@ const pixel=png=>{
         // WPE's hosted virtual compositor sometimes advertises support without
         // rasterizing filters. Verify this independently before accepting the
         // exact dark tint; Chromium must always pass true diffusion.
-        const ref=await page.context().newPage();
+        const refContext=await browser.newContext({viewport:{width,height:844},deviceScaleFactor:1});
+        const ref=await refContext.newPage();
         await ref.setContent('<body style="margin:0;background:repeating-linear-gradient(90deg,#fff 0 5px,#000 5px 10px)"><div id="reference" style="position:fixed;left:28px;top:200px;width:260px;height:230px;backdrop-filter:blur(12px);background:rgba(16,18,20,.75)"></div></body>');
         const surface=ref.locator("#reference");
         const refBlur=columnContrast(PNG.sync.read(await surface.screenshot({scale:"css"})));
         await surface.evaluate(el=>el.style.backdropFilter="none");
         const refSharp=columnContrast(PNG.sync.read(await surface.screenshot({scale:"css"})));
-        await ref.close();await page.bringToFront();
+        await refContext.close();await page.bringToFront();
         assert(refSharp>=10&&refBlur>=refSharp*.50&&frosted<=sharp+2,name+" WPE independent raster capability: "+JSON.stringify({refBlur,refSharp,frosted,sharp}));
         wpeRasterLimited=true;
         console.log("Hosted WPE independent reference cannot rasterize this blur; physical iOS raster remains separate",refBlur,refSharp);
