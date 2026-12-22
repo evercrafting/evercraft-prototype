@@ -18,7 +18,7 @@ commanderArtworkCatalog=initial;
   We:url,o:String,ee:s=>({s}),deckTilePrinting:(card,deck)=>deck.pr?.[card.s]});
 assert(runtime.initial,"bundled verified catalog");
 const entries=Object.entries(rawCatalog.providerFallbacks);
-const [id,row]=entries[0];
+const [id,row]=entries.find(([id,row])=>!row.licensed && row.set!=="mar" && !rawCatalog.unavailable[id]);
 const card={s:row.slug,oid:row.oracleId,sid:id,set:row.set};
 const print={id,illustration_id:row.illustrationId,oracle_id:row.oracleId,set:row.set,lang:"en",art:row.url};
 const deck={cmd:[row.slug],pr:{[row.slug]:print}};
@@ -59,7 +59,7 @@ test("old publisher policy cannot erase new exact fallback scope; a new hold rev
   const next=runtime.validate(JSON.stringify(held));
   assert(next);assert(!next.providerFallbacks.has(id));
 });
-test("original Kaalia exact provider exception does not grant other mixed-product or licensed artwork",()=>{
+test("original Kaalia remains separately attributed; owner opt-in enables only exact licensed crop",()=>{
   const id="20094a0c-ea67-4c62-811a-5225f70d41f4",row=rawCatalog.providerFallbacks[id];
   assert(row);const selected=runtime.select({s:row.slug,oid:row.oracleId,sid:id,set:"sld"},null);
   assert.equal(selected.artist,"Abigail Larson");
@@ -67,5 +67,14 @@ test("original Kaalia exact provider exception does not grant other mixed-produc
   assert.equal(selected.licensed,false);
   const corrupt=structuredClone(rawCatalog);corrupt.providerFallbacks[id].artist="Wrong credit";
   assert.equal(runtime.validate(JSON.stringify(corrupt)),null);
-  assert.equal(runtime.select({s:"adeline-resplendent-cathar",sid:"0b9579d8-bc8f-4d74-bfc1-dcdd42568f79",set:"fca"},null),null);
+  const fca="0b9579d8-bc8f-4d74-bfc1-dcdd42568f79";
+  const licensed=runtime.select({s:"adeline-resplendent-cathar",sid:fca,set:"fca"},null);
+  assert.equal(licensed?.source,url(fca));
+  assert.equal(licensed?.artist,"Yoshitaka Amano");
+  assert.equal(licensed?.licensed,true);
+  assert.match(licensed.rights,/respective rights holders/);
+  const deny=structuredClone(rawCatalog);deny.providerFallbacks[fca].licensed=false;
+  assert.equal(runtime.validate(JSON.stringify(deny)),null);
+  const stale=structuredClone(rawCatalog);stale.providerFallbackPolicy.includeLicensed=false;
+  assert.equal(runtime.validate(JSON.stringify(stale)),null);
 });

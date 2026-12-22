@@ -85,7 +85,7 @@ for(const [slug,oid,base,artist,illustration,variants] of reprints){
     ])assert.equal(runtime.reviewedCommanderIllustration(card,denied),null);
   });
 }
-test("different same-Oracle art, licensed crossover artwork, and missing print IDs remain labeled fallback",()=>{
+test("licensed exact crossover art uses its own direct provider crop, never a reviewed alias",()=>{
   for(const [slug,id] of [
     ["giada-font-of-hope","89e2d714-2070-434a-9a81-276e72594e06"],
     ["skithiryx-the-blight-dragon","c47d09a5-a6d2-4bc2-bf65-b32e3c897c49"],
@@ -93,8 +93,12 @@ test("different same-Oracle art, licensed crossover artwork, and missing print I
   ]){
     const card=cards.get(slug);
     const deck={cmd:[slug],pr:{[slug]:{id,art:artUrl(id)}}};
-    assert.equal(runtime.deckCommanderCoverPresentation(deck),null);
-    assert.match(runtime.commanderCoverCaption(null,deck),/Matching commander artwork (unavailable|has not been approved)/);
+    const direct=runtime.deckCommanderCoverPresentation(deck);
+    assert.equal(direct.source,artUrl(id));
+    assert.equal(direct.licensed,true);
+    assert.equal(direct.artist,catalog.providerFallbacks[id].artist);
+    assert.equal(runtime.reviewedCommanderIllustration(card,deck.pr[slug]),null);
+    assert.match(runtime.commanderCoverCaption(direct,deck),/respective rights holders/);
     assert.equal(runtime.reviewedCommanderIllustration(card,{art:artUrl(card.sid)}),null);
   }
 });

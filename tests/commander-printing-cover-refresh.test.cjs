@@ -50,7 +50,7 @@ test("parked edits stay scoped to their own deck",()=>{
  assert.equal(cover(other).source,We(ortiz,"art_crop"));
  delete Ua.other;
 });
-test("commander changes and held artwork distinguish cover state and preserve other decks",()=>{
+test("commander changes switch reviewed and temporary licensed art and preserve other decks",()=>{
  b.cmd=[kaalia];
  b.pr={[kaalia]:{id:"20094a0c-ea67-4c62-811a-5225f70d41f4",set:"sld"}};
  const original=cover(E);
@@ -60,8 +60,10 @@ test("commander changes and held artwork distinguish cover state and preserve ot
  b.pr={[adeline]:{id:"0b9579d8-bc8f-4d74-bfc1-dcdd42568f79",set:"fca"}};
  const held=art.deckCommanderArtworkDeck(clone(E));
  assert.equal(held.cmd[0],adeline);
- assert.equal(cover(E),null);
- assert.match(art.commanderCoverCaption(null,held),/Artwork on hold · full card/);
+ const licensed=cover(E);
+ assert.equal(licensed.source,We("0b9579d8-bc8f-4d74-bfc1-dcdd42568f79","art_crop"));
+ assert.equal(licensed.licensed,true);
+ assert.match(art.commanderCoverCaption(licensed,held),/Art by Yoshitaka Amano/);
  assert.equal(cover(other).source,We(ortiz,"art_crop"));
  b.cmd=[gisa];b.pr={[gisa]:null};
  const back=cover(E);

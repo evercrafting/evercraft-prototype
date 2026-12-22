@@ -3717,3 +3717,15 @@ No independent visual approval is claimed for temporary rows. Explicit rights
 and visual exclusions remain intact. The immutable catalog and worker pins
 are updated with the application shell. No change to release infrastructure,
 account state, actual playable cards or third-party rights holds.
+
+
+### Dec 21 — Owner opts into direct licensed provider artwork
+
+Use reviewed exact commander artwork first and the selected printing's own
+unchanged Scryfall-hosted crop otherwise, including licensed crossovers, as
+explicitly chosen by the owner pending separate permission. 7,338 reviewed
+bindings preserved; 4,660 direct exact provider entries (3,808 licensed);
+11,998/12,158 art-first coverage. 160 still require intact card fallback.
+No downloaded artwork, new assets, alternate variants, or rights grant.
+Artist credit and copyright attribution remain attached; future new explicit
+holds, rejected sources, and missing front evidence fail closed.

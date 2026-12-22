@@ -82,7 +82,7 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
    }
    if(url.hostname!=="cards.scryfall.io")return r.abort();
    seen.push(url.href);
-   if([crossover,wrong,fca,heldBrimaz,heldBrimazBlight,heldAntiVenom].some(blocked=>url.pathname.includes(blocked))&&/\/art(?:_crop)?\//.test(url.pathname)){
+   if([wrong,heldBrimaz,heldBrimazBlight].some(blocked=>url.pathname.includes(blocked))&&/\/art(?:_crop)?\//.test(url.pathname)){
     console.error("UNREVIEWED_PATH",url.pathname,r.request().frame().url());
    }
    const providerDir=process.env.EC_ART_PROVIDER_DIR;
@@ -150,20 +150,30 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
    const paint=await box.evaluate(el=>{const o=getComputedStyle(el);return {background:o.backgroundImage,height:el.getBoundingClientRect().height,style:el.getAttribute("style")}});
    assert(paint.height>0&&(paint.background!=="none"||await box.locator("img[data-commander-full-card]:visible").count()===1),JSON.stringify(paint));
   };
-  await paintedFallback(p.locator("#recent-held .deck-artwork-backdrop"),crossover);
+  const temporary=async(box,id,artist)=>{
+   const img=box.locator("img[data-deck-decoration]");
+   await img.waitFor({state:"attached"});assert.equal(await img.getAttribute("src"),uri("art_crop",id));
+   await img.evaluate(i=>i.decode());
+   assert.match(await box.locator("[data-commander-rights]").getAttribute("data-full-attribution"),/respective rights holders/);
+   assert.equal(await box.locator("[data-commander-rights]").textContent(),"Art by "+artist);
+   assert.equal(await box.locator("[data-full-card-caption]:visible").count(),0);
+  };
+  await temporary(p.locator("#recent-held"),crossover,"Kieran Yanner");
   await goto("decks");
   await exact(p.locator("#dt-reviewed .deck-tile-art img"));await credited(p.locator("#dt-reviewed"));
-  await paintedFallback(p.locator("#dt-held .deck-artwork-backdrop"),crossover);
+  await temporary(p.locator("#dt-held"),crossover,"Kieran Yanner");
   assert.equal(await p.locator("#dt-unreviewed img[data-deck-decoration]").count(),0);
   assert.equal(await p.locator("#dt-unreviewed [data-commander-rights]").count(),0);
-  for(const key of ["unreviewed","crossover-cover","held","brimaz","brimaz-blight","anti-venom"]){
+  for(const key of ["unreviewed","brimaz","brimaz-blight"]){
    const tile=p.locator("#dt-"+key);
    await tile.scrollIntoViewIfNeeded();
    const expected={"unreviewed":wrong,"secret-cover":secret,"crossover-cover":fca,held:crossover,brimaz:heldBrimaz,"brimaz-blight":heldBrimazBlight,"anti-venom":heldAntiVenom};
    await paintedFallback(tile.locator(".deck-artwork-backdrop"),expected[key]);
-   await tile.getByText(["secret-cover","crossover-cover","held","anti-venom"].includes(key)?"Artwork on hold · full card":"Selected printing · full card",{exact:true}).waitFor();
+   await tile.getByText("Selected printing · full card",{exact:true}).waitFor();
    assert.equal(await tile.locator("[data-commander-rights]").count(),0);
   }
+  await temporary(p.locator("#dt-crossover-cover"),fca,"Yoshitaka Amano");
+  await temporary(p.locator("#dt-anti-venom"),heldAntiVenom,"Néstor Ossandón Leal");
   const exactSecret=p.locator("#dt-secret-cover");
   await exactSecret.scrollIntoViewIfNeeded();
   const secretArt=exactSecret.locator("img[data-deck-decoration]");
@@ -217,10 +227,9 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
   assert(await p.locator(".viewer img").evaluateAll(images=>images.some(i=>/\/(large|normal)\/front\//.test(i.src)&&i.src.includes("bbd9aba4"))));
   await goto("list/held");
   await p.locator(".decklist-title-text").filter({hasText:/^held$/}).waitFor();
-  await paintedFallback(p.locator(".decklist-commander-art"));
-  await paintedFallback(p.locator(".decklist-commander-art"),crossover);
+  assert.equal(await p.locator(".decklist-commander-art img[data-deck-decoration]").getAttribute("src"),uri("art_crop",crossover));
   assert.equal(await p.locator("#sec-Commander .open img").getAttribute("src"),uri("normal",crossover));
-  assert.equal(await p.locator("#decklist-cover-rights [data-commander-rights]").count(),0);
+  assert.match(await p.locator("#decklist-cover-rights [data-commander-rights]").getAttribute("data-full-attribution"),/respective rights holders/);
   await goto("list/wrongface");
   await p.locator(".decklist-title-text").filter({hasText:/^wrongface$/}).waitFor();
   await paintedFallback(p.locator(".decklist-commander-art"));
@@ -232,11 +241,10 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
   assert.equal(await p.locator("#sec-Commander .open img").getAttribute("src"),uri("normal",id));
   assert.match(await p.locator("#sec-Commander .grid-finish").textContent(),/foil/i);
   await goto("deck/custom");
-  await paintedFallback(p.locator(".lay-art"));
-  await p.locator(".lay-art[data-overview-full-card]").waitFor();
+  await temporary(p.locator(".lay-head"),crossover,"Kieran Yanner");
   assert.equal(await p.locator(".lay-art img[data-commander-full-card]").count(),0);
   assert.equal(await p.locator(".overview-commander-cards .lay-card:first-child img").getAttribute("src"),uri("normal",crossover));
-  await p.locator("#herocredit [data-full-card-caption]").waitFor();
+  await p.locator("#herocredit [data-commander-rights]").waitFor();
   assert.equal(await p.locator('header.bar [data-a="cover"], .cover-art-sheet').count(),0,
     "no manual background picture button or Commander artwork sheet");
   const savedCover=()=>p.evaluate(()=>JSON.parse(localStorage.ec5).decks.custom.cover);
@@ -285,7 +293,7 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
   assert.deepEqual(stored.foundations.pr,foundations.pr);
   assert.deepEqual(stored["secret-cover"].pr,secretDeck.pr);
   assert.deepEqual(stored["crossover-cover"].pr,crossoverDeck.pr);
-  for(const blocked of [crossover,wrong,fca,heldBrimaz,heldBrimazBlight,heldAntiVenom]){const unexpected=seen.filter(src=>src.includes(blocked)&&/\/art(?:_crop)?\//.test(src));assert.deepEqual(unexpected,[],"Unreviewed decorative requests");}
+  for(const blocked of [wrong,heldBrimaz,heldBrimazBlight]){const unexpected=seen.filter(src=>src.includes(blocked)&&/\/art(?:_crop)?\//.test(src));assert.deepEqual(unexpected,[],"Unreviewed decorative requests");}
   await goto("decks");
   await p.getByRole("button",{name:"New Deck"}).tap();
   await p.getByRole("button",{name:/Build from scratch/}).tap();
@@ -297,13 +305,12 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
   assert.deepEqual(fresh.cmd,[gandalf]);
   await p.waitForURL("**/#/list/"+fresh.id,{waitUntil:"domcontentloaded"});
   await p.locator("#sec-Commander .open img").waitFor();
-  await goto("decks");await paintedFallback(p.locator("#dt-"+fresh.id+" .deck-artwork-backdrop"));
+  await goto("decks");await p.locator("#dt-"+fresh.id).waitFor();
   await goto("deck/"+fresh.id);
-  await paintedFallback(p.locator(".lay-art"));
   await p.locator(".lay-card img.cardimg").waitFor();
 
-  // Reported physical iPhone case: exact FCA 1 occupies a portrait slot
-  // beside the deck's identity. It is not the center of an empty landscape.
+  // The owner's exact FCA printing now shows its own licensed crop across
+  // every decorative surface, retaining its complete playable card in Overview.
   await p.evaluate(()=>{
     const state=JSON.parse(localStorage.ec5);
     state.decks["crossover-cover"].opened=Date.now()+50000;
@@ -313,32 +320,13 @@ held.cover={art:uri("art_crop",crossover),artist:"Kieran Yanner",n:"Stored cover
     await p.goto(shell.base+"#/"+hash,{waitUntil:"domcontentloaded"});
     await p.reload({waitUntil:"domcontentloaded"});
   };
-  const compactTile=async loc=>{
-    const img=loc.locator("img[data-commander-full-card]");
-    await img.scrollIntoViewIfNeeded();
-    await loc.locator("img[data-full-card-ready]").waitFor();
-    const area=await loc.evaluate(tile=>{
-      const card=tile.querySelector("img[data-commander-full-card]").getBoundingClientRect();
-      const name=tile.querySelector("h2").getBoundingClientRect();
-      const box=tile.getBoundingClientRect();
-      return {w:card.width,h:card.height,edge:card.right,label:name.left,height:box.height};
-    });
-    assert(area.h/area.w>1.3&&area.edge<=area.label+1&&area.height<215,JSON.stringify(area));
-    assert.equal(await img.getAttribute("src"),uri("normal",fca));
-  };
-  await nextScene("home");await compactTile(p.locator("#dt-crossover-cover.home-resume-tile"));
-  await nextScene("decks");await compactTile(p.locator("#dt-crossover-cover.library-cover"));
-  await nextScene("deck/crossover-cover");
+  await nextScene("home");await temporary(p.locator("#dt-crossover-cover.home-resume-tile"),fca,"Yoshitaka Amano");
+  await nextScene("decks");await temporary(p.locator("#dt-crossover-cover.library-cover"),fca,"Yoshitaka Amano");
+  await nextScene("deck/crossover-cover");await temporary(p.locator(".lay-head"),fca,"Yoshitaka Amano");
   const heroFull=p.locator(".overview-commander-cards .lay-card:first-child img");
   await heroFull.waitFor();
   assert.equal(await heroFull.getAttribute("src"),uri("normal",fca));
-  const heroLayout=await p.locator(".lay").evaluate(lay=>{
-    const card=lay.querySelector(".lay-card img").getBoundingClientRect();
-    const name=lay.querySelector("h1").getBoundingClientRect();
-    return {cardX:card.right,cardTop:card.top,titleX:name.left,titleBottom:name.bottom,cardBottom:card.bottom};
-  });
-  assert(heroLayout.cardX<=heroLayout.titleX+1&&heroLayout.titleBottom<=heroLayout.cardBottom+16&&heroLayout.cardTop<145,JSON.stringify(heroLayout));
-  if(process.env.EC_ART_OBSERVATIONS)await p.screenshot({path:process.env.EC_ART_OBSERVATIONS+"/compact-fca-overview-"+(wk?"webkit":"chromium")+"-"+width+".png"});
+  if(process.env.EC_ART_OBSERVATIONS)await p.screenshot({path:process.env.EC_ART_OBSERVATIONS+"/restored-fca-overview-"+(wk?"webkit":"chromium")+"-"+width+".png"});
 
   broken=true;retryWorks=true;
   await goto("deck/reviewed");await p.getByRole("button",{name:"Open Ghoulcaller Gisa",exact:true}).waitFor();
