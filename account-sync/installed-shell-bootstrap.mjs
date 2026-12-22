@@ -5,18 +5,20 @@ import {createInstalledBackupPort} from './installed-backup.mjs';
 import {mountAccountPreferences} from './preference-panel.mjs';
 import {mountAccountProfile} from './profile-panel.mjs';
 import {createDeviceProfileMedia} from './profile-media.mjs';
+import {createVerifiedInventoryReader} from './inventory-reader.mjs';
+import {createInstalledCollectionsSurface} from '../collections/collection-installed-surface.mjs';
 import {createInstalledSocialProfileWriter,createVerifiedProfileReader} from './profile-sync.mjs';
 
 // The ordinary installed bootstrap does not enable this integration until
 // every route's durable writer has passed protected candidate acceptance.
 // Test callers exercise the exact same composition; no query or storage
 // switch, account ID input, or production credentials are introduced.
-export async function connectInstalledAccountSync({enabled=false,account,client,window,document,indexedDB}){
+export async function connectInstalledAccountSync({enabled=false,collectionsEnabled=false,account,client,window,document,indexedDB}){
   if(enabled!==true)return null;
   document??=window.document;indexedDB??=window.indexedDB;
   const ports=window.EvercraftAccountSyncPorts;
   if(!ports)throw Error('Account library shell is not ready');
-  let mount,binding,backup,preferencePanel,profilePanel,closed=false,profileTicket=0;
+  let mount,binding,backup,preferencePanel,profilePanel,collections,closed=false,profileTicket=0;
   const currentScope=()=>!closed&&mount?.current()?account.syncScope():null;
   const media=createDeviceProfileMedia({indexedDB,currentScope});
   async function refreshProfile(){
@@ -30,8 +32,8 @@ export async function connectInstalledAccountSync({enabled=false,account,client,
       return true;
     }catch{}
   }
-  const check=()=>{if(!closed)mount?.check();};
-  const refresh=()=>{if(!closed&&mount?.check())void mount.refresh();};
+  const check=()=>{if(!closed){mount?.check();collections?.check();}};
+  const refresh=()=>{if(!closed&&mount?.check())void mount.refresh().then(()=>{if(!closed&&mount.check())return collections?.refresh();});};
   const catalog=createNativeCatalog(ports);
   const surface=ports.createView(()=>mount?.check()===true,{
     beginEdit:id=>mount.beginEdit(id),
@@ -50,7 +52,7 @@ export async function connectInstalledAccountSync({enabled=false,account,client,
     saveProfileMedia:(before,next)=>media.save(before,next),
     refreshProfile
   });
-  const view={...surface,withdraw(){media.close();profilePanel?.close();preferencePanel?.close();backup?.close();surface.withdraw();}};
+  const view={...surface,withdraw(){collections?.close();media.close();profilePanel?.close();preferencePanel?.close();backup?.close();surface.withdraw();}};
   const listeners=[
     [window,'evercraft:account-changed',refresh],
     [window,'storage',check],
@@ -80,6 +82,26 @@ export async function connectInstalledAccountSync({enabled=false,account,client,
       remove:async (...args)=>(await opened).shell.remove(...args)
     };
     mount=createAccountShellMount({account,shell:delayedShell,view});
+    // Explicit capability-specific admission from the ordinary protected
+    // bootstrap. No guest/local cache fallback, query, environment or user
+    // setting can enable the inventory. Attach before the first document seal.
+    if(collectionsEnabled===true){
+      const shared=surface.collectionCatalog;
+      collections=createInstalledCollectionsSurface({enabled:true,account,mount,client,
+        createInventoryReader:createVerifiedInventoryReader,catalog:shared,
+        describe:shared.describeExactPrinting.bind(shared),
+        resolveIdentity:async(request,{signal}={})=>{
+          if(!request.printingId)return null;
+          const row=await shared.resolveExactPrinting(request.printingId,{signal});
+          if(!row||row.id!==request.printingId||row.name!==request.name||
+             !row.games.includes('paper')||!row.finishes.includes(request.finish)||
+             row.set!==request.setCode||String(row.collector_number)!==String(request.collectorNumber))return null;
+          return {name:row.name,oracle:row.oracle_id,paper:true,printingId:row.id,
+            finish:request.finish,setCode:row.set,collectorNumber:String(row.collector_number)};
+        }
+      });
+      surface.attachCollections(collections);
+    }
     for(const [target,type,handler] of listeners)target.addEventListener(type,handler,true);
     const initial=mount.refresh();
     binding=await opened;
@@ -102,12 +124,12 @@ export async function connectInstalledAccountSync({enabled=false,account,client,
       readVerified:createVerifiedProfileReader({enabled:true,client,currentScope})});
     return {mount,lifecycle:binding.lifecycle,writeSocialProfile,close(){
       if(closed)return;
-      closed=true;media.close();
+      closed=true;collections?.close();media.close();
       for(const [target,type,handler] of listeners)target.removeEventListener(type,handler,true);
       profilePanel?.close();preferencePanel?.close();backup?.close();mount.close();binding.close();
     }};
   }catch(e){
-    media.close();
+    collections?.close();media.close();
     for(const [target,type,handler] of listeners)target.removeEventListener(type,handler,true);
     profilePanel?.close();preferencePanel?.close();backup?.close();mount?.close();binding?.close();throw e;
   }
