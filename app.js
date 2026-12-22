@@ -16174,7 +16174,9 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
   // A browse preview with several available finishes has no selected finish.
   const shownFinish=!exact.preview&&exact.fin?.length===1?exact.fin[0]:null;
   const iconFinish=/^(foil|etched)$/.test(shownFinish||"");
-  const gridIndicators=!list?cardGridIndicators(isDeckGameChanger(exact,null),shownFinish,{layout:"directory-card-indicators"}):"";
+  // Card Directory grid tiles stay clean (art, name, price): the finish sparkle
+  // is not floated above the title; List view marks foil inline instead.
+  const gridIndicators=!list?cardGridIndicators(isDeckGameChanger(exact,null),null,{layout:"directory-card-indicators"}):"";
   const lang=directoryMetadataText(exact.lang);
   const language=/^[a-z]{2,3}$/i.test(lang)&&lang.toLowerCase()!=="en"?lang.toUpperCase():"";
   const date=!magicPreview&&exact.preview?directoryReleaseLabel(exact.released):"";
@@ -16190,9 +16192,14 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
   const printMeta=[(printing||magicPreview||magicMatch||commanderRow)&&set&&collector&&set+" #"+collector,!exact.preview&&!iconFinish&&finish===Ne.nonfoil&&finish,language].filter(Boolean).join(" · ");
   const printLabel=printMeta?'<small class="directory-print-id">'+o(printMeta)+'</small>':"";
   const printDetails=printLabel+(released?'<small class="directory-print-id">Released '+o(released)+'</small>':"");
-  const caption=list?'<span class="fr-t">'+title+'<small>'+o(edition)+(edition?' · ':"")+o(directoryLegalityText(exact))+'</small>'+(subtitle?'<small>'+o(subtitle)+'</small>':"")+(synergy?'<small class="up-browse-summary">'+o(synergy.oracle)+'</small>':"")+fit+
+  const listFinish=!exact.preview&&finish||"";
+  const listFinishSparkle=listFinish&&/^(foil|etched)$/.test(exact.fin?.[0]||"")?viewerFinishSparkle(exact.fin[0]):"";
+  const listSubtitle=[date?"Releases "+date:"",released?"Released "+released:"",listFinishSparkle?'<span class="card-panel-finish directory-list-finish">'+listFinishSparkle+o(listFinish)+'</span>':listFinish?o(listFinish):"",language?o(language):""].filter(Boolean).join(" · ");
+  const caption=list?'<span class="fr-t">'+title+'<small>'+o(edition)+(edition?' · ':"")+o(directoryLegalityText(exact))+'</small>'+(listSubtitle?'<small>'+listSubtitle+'</small>':"")+(synergy?'<small class="up-browse-summary">'+o(synergy.oracle)+'</small>':"")+fit+
   '</span>':'<span class="directory-card-name">'+title+'</span>'+
-    (options.alignCaptions&&printDetails?'<span class="directory-card-edition">'+printDetails+'</span>':printDetails)+fit;
+    // Grouped New Releases preview/matched feeds keep their edition captions;
+    // Card Directory grid tiles show only art, name and price.
+    ((magicPreview||magicMatch)?(options.alignCaptions&&printDetails?'<span class="directory-card-edition">'+printDetails+'</span>':printDetails):"")+fit;
   const price=magicPreview?"":'<span class="directory-price">'+(exact.preview||synergy?.preview?'<small class="directory-preview">Preview</small>':
     synergy?synergyBrowsePrice(exact):livePriceMarkup(exact,null,exact.fin?.[0],{directory:true}))+'</span>';
   const attr=synergy?'data-card="'+o(exact.s)+'" data-ctx="synergy" data-synergy-name="'+o(synergy.name)+

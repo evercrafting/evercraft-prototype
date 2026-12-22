@@ -55,13 +55,16 @@ const feed={...bundled,prints:rows};
     // Card Directory shows each card once: the 17 Sol Ring printings collapse to
     // their lowest collector number, so there is no See all window here.
     assert.equal(await count(directory),1);
-    assert.match(await directory.innerText(),/QA #2/);
+    // Grid tiles show only art, name and price; the set/collector line lives in List view and the viewer.
+    assert.equal(await directory.locator(".directory-print-id").count(),0);
+    assert.doesNotMatch(await directory.innerText(),/QA #\d/);
     await checkGrid(directory);
     assert.equal(await page.getByRole("button",{name:"See all",exact:true}).count(),0);
     assert.match(page.url(),/#\/cards$/);
     await page.getByRole("button",{name:"List view",exact:true}).evaluate(el=>el.click());
     assert.equal(await count(directory),1);
     assert.match(await directory.getAttribute("class"),/directory-list/);
+    assert.match(await directory.innerText(),/QA · #2/,"list view keeps the lowest collector number");
     await page.goto(server.base+"#/new/printings");
     const releases=page.locator(".magic-printing-results");
     await releases.locator(".directory-card").first().waitFor();
@@ -71,7 +74,8 @@ const feed={...bundled,prints:rows};
     await checkGrid(releases);
     if(process.env.EVERCRAFT_PRICE_SHOTS)await page.screenshot({path:path.join(process.env.EVERCRAFT_PRICE_SHOTS,engine+"-printing-parity.png")});
     const first=releases.locator('[data-magic-printing-exact="a1111111-1111-4111-8111-000000000001"]');
-    const firstText=await first.innerText();assert.match(firstText,/QA #1/);assert.match(firstText,/Foil/);
+    // See-all printing grid tiles stay clean: no set/collector line and no floating foil sparkle.
+    const firstText=await first.innerText();assert.doesNotMatch(firstText,/QA #\d/);assert.equal(await first.locator(".directory-print-id,.ec-card-print-sparkle").count(),0);
     const printingScroll=await first.evaluate(el=>{
       el.scrollIntoView({block:"center"});
       return el.closest("main").scrollTop;

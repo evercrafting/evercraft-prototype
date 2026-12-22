@@ -65,18 +65,18 @@ const feed={...bundled,prints:editions.map(row=>[row.name,row.oracle_id,row.set,
         await page.goto(server.base+"#/cards",{waitUntil:"domcontentloaded"});
         await page.getByRole("heading",{name:"Card Directory",exact:true}).waitFor();
         assert.equal(await page.getByRole("tab",{name:"New Printings",exact:true}).getAttribute("aria-selected"),"true");
-        const qa=page.locator(".directory-card").filter({hasText:"QA #25"});
+        const qa=page.locator(".directory-card").filter({hasText:"Sol Ring"});
         const price=qa.locator(".directory-price");
         await price.getByText(/Checking/).waitFor();
         releaseComparable();
         const legacy=process.env.EVERCRAFT_EXPECT_VERBOSE_PRICE==="1";
         const label=legacy?"$15.36 · Estimate · other printing, same finish":"$15.36 est.";
         await price.getByText(label,{exact:true}).waitFor().catch(async error=>{console.log(await price.innerText(),errors);throw error;});
-        await page.locator(".directory-card").filter({hasText:"QB #59"}).locator(".directory-price").getByText("$337.50",{exact:true}).waitFor();
-        await page.locator(".directory-card").filter({hasText:"QC #8"}).locator(".directory-price").getByText(legacy?"€24.95 · Cardmarket":allowFx?"≈$27.00":"No USD price",{exact:true}).waitFor();
+        await page.locator(".directory-card").filter({hasText:"Arcane Signet"}).locator(".directory-price").getByText("$337.50",{exact:true}).waitFor();
+        await page.locator(".directory-card").filter({hasText:"Austere Command"}).locator(".directory-price").getByText(legacy?"€24.95 · Cardmarket":allowFx?"≈$27.00":"No USD price",{exact:true}).waitFor();
         if(!legacy){
           assert.equal(fxRequests,1);
-          const qc=page.locator(".directory-card").filter({hasText:"QC #8"});
+          const qc=page.locator(".directory-card").filter({hasText:"Austere Command"});
           await qc.evaluate(el=>el.scrollIntoView({block:"center"}));
           const point=await qc.evaluate(el=>{
             const b=el.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2;
