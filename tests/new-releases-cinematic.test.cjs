@@ -6,8 +6,10 @@ const css = readFileSync("styles.css", "utf8");
 const app = readFileSync("app.js", "utf8");
 
 test("Card Previews upcoming expansion uses the approved Cinematic card (set-level only, Home unchanged)", () => {
-  assert.match(app, /const cinematic=!!\(expansion&&options\.setLevel&&!options\.home\)/);
+  assert.match(app, /const cinematic=!!\(isExpansion&&options\.setLevel&&!options\.home\)/);
   assert.match(app, /magic-expansion-feature magic-expansion-cinematic/);
+  assert.match(app, /const isExpansion=next\.expansionRecord\|\|!!expansion/);
+  assert.match(css, /magic-expansion-cinematic\.magic-expansion-fallback/);
   assert.match(app, /<div class="magic-expansion-foot">'\+featureDate\+precons\+releaseProductActions\("",reminder\)/);
   assert.match(app, /aria-label="'\+\s*o\(related\.length===1\?"See Commander precon"/);
   assert.match(css, /\.magic-screen \.magic-expansion-cinematic \.magic-expansion-hero::after\{/);
