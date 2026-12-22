@@ -5372,6 +5372,83 @@ async function Ee(url,options={}){
     throw signal.aborted&&signal.reason?signal.reason:error;
   }finally{if(controller)clearTimeout(deadline)}
 }
+const DIGITAL_ONLY_SETS=new Set(["prm","pz1","pz2","me1","me2","me3","me4","vma","tpr","med","ana","anb","oana","hbg","sir","sis","pio","klr","akr","ea1","ea2","ea3","ha1","ha2","ha3","ha4","ha5","ha6","ha7","aa1","aa2","aa3","aa4"]);
+const SPECIAL_FRAME_EFFECTS=new Set(["showcase","extendedart","inverted","etched","shatteredglass","gilded","textured","poster","comic","manga","headliner"]);
+const SPECIAL_PRINTING_SETS=new Set(["sld","slc","slp","slu"]);
+const NON_REGULAR_SET_TYPES=new Set(["promo","memorabilia","token","alchemy","treasure_chest","minigame"]);
+const EXCLUDED_CARD_LAYOUTS=new Set(["art_series","token","double_faced_token","emblem","planar","scheme"]);
+const STANDARD_SET_TYPES=new Set(["expansion","core","commander","draft_innovation","masters"]);
+const SPECIAL_PROMO_TYPES=new Set(["boosterfun","prerelease","promopack","datestamped","stamped","embossed","instore","textured","galaxyfoil","halofoil","stepandcompleat","serialized","fracturefoil","raisedfoil","ripplefoil","surgefoil","confetti","doublerainbow","oil_slick"]);
+function isDigitalOnlySet(set){
+  const code=String(set||"").trim().toLowerCase();
+  return !!code&&(DIGITAL_ONLY_SETS.has(code)||/^y[a-z0-9]{3}$/.test(code));
+}
+function isPaperPrinting(raw){
+  if(!raw||typeof raw!=="object")return false;
+  if(raw.digital===true)return false;
+  if(isDigitalOnlySet(raw.set))return false;
+  if(Array.isArray(raw.games)&&!raw.games.includes("paper"))return false;
+  if(EXCLUDED_CARD_LAYOUTS.has(String(raw.layout||"").toLowerCase()))return false;
+  return true;
+}
+function isRegularPaperPrinting(raw){
+  if(!isPaperPrinting(raw))return false;
+  const set=String(raw.set||"").trim().toLowerCase();
+  const setType=String(raw.set_type||"").trim().toLowerCase();
+  if(raw.promo===true)return false;
+  if(NON_REGULAR_SET_TYPES.has(setType))return false;
+  if(SPECIAL_PRINTING_SETS.has(set))return false;
+  if(raw.border_color&&raw.border_color!=="black")return false;
+  if(raw.full_art===true||raw.textless===true||raw.variation===true)return false;
+  if(Array.isArray(raw.frame_effects)&&raw.frame_effects.some(effect=>SPECIAL_FRAME_EFFECTS.has(String(effect||"").toLowerCase())))return false;
+  if(Array.isArray(raw.promo_types)&&raw.promo_types.some(type=>SPECIAL_PROMO_TYPES.has(String(type||"").toLowerCase())))return false;
+  return true;
+}
+function regularPaperPrintingScore(raw){
+  if(!raw||typeof raw!=="object")return -Infinity;
+  const set=String(raw.set||"").trim().toLowerCase();
+  const setType=String(raw.set_type||"").trim().toLowerCase();
+  let score=0;
+  if(isPaperPrinting(raw))score+=10000;
+  if(isRegularPaperPrinting(raw))score+=2000;
+  if(raw.promo!==true&&!NON_REGULAR_SET_TYPES.has(setType)&&!SPECIAL_PRINTING_SETS.has(set))score+=600;
+  if(!raw.border_color||raw.border_color==="black")score+=300;
+  if(raw.full_art!==true&&raw.textless!==true&&raw.variation!==true)score+=200;
+  if(!Array.isArray(raw.frame_effects)||!raw.frame_effects.some(effect=>SPECIAL_FRAME_EFFECTS.has(String(effect||"").toLowerCase())))score+=200;
+  if(STANDARD_SET_TYPES.has(setType))score+=100;
+  if(set!=="plst")score+=40;
+  if(!raw.lang||String(raw.lang).toLowerCase()==="en")score+=50;
+  if(raw.frame==="2015")score+=20;
+  if(Array.isArray(raw.finishes)&&raw.finishes.includes("nonfoil"))score+=15;
+  return score;
+}
+function selectRegularPaperPrinting(printings){
+  if(!Array.isArray(printings)||!printings.length)return null;
+  let best=null,bestScore=-Infinity,bestDate="";
+  for(const row of printings){
+    if(!row||typeof row!=="object")continue;
+    const score=regularPaperPrintingScore(row);
+    const released=String(row.released_at||"");
+    if(!best||score>bestScore||(score===bestScore&&released>bestDate)){
+      best=row;bestScore=score;bestDate=released;
+    }
+  }
+  return best;
+}
+async function resolveRegularPaperPrinting(raw,options={}){
+  if(!raw||typeof raw!=="object")return raw;
+  if(isRegularPaperPrinting(raw))return raw;
+  if(!raw.oracle_id)return raw;
+  try{
+    const found=await Ee("https://api.scryfall.com/cards/search?order=released&dir=desc&unique=prints&q="+
+      encodeURIComponent("oracleid:"+raw.oracle_id+" game:paper"),options);
+    const paper=(found?.data||[]).filter(row=>isPaperPrinting(row)&&row.oracle_id===raw.oracle_id);
+    return selectRegularPaperPrinting(paper)||raw;
+  }catch{
+    return raw;
+  }
+}
+globalThis.__evercraftPrintingSelection={isDigitalOnlySet,isPaperPrinting,isRegularPaperPrinting,regularPaperPrintingScore,selectRegularPaperPrinting,resolveRegularPaperPrinting};
 function Mc(e){return e.card_faces&&!e.image_uris?e.card_faces[0]:e}function Ke(e){return e.image_uris||e.card_faces&&e.card_faces[0].image_uris||{}}function Lc(e){var t=(e||"").split("//")[0];return/Creature/.test(t)?"Creature":/Planeswalker/.test(t)?"Planeswalker":/Land/.test(t)?"Land":/Instant/.test(t)?"Instant":/Sorcery/.test(t)?"Sorcery":/Artifact/.test(t)?"Artifact":/Battle/.test(t)?"Battle":"Enchantment"}function Wt(e){rememberPriceRow(e,priceReceivedAt.get(e)||Date.now());var t=Mc(e),n=Ke(e),a=["nonfoil","foil","etched"].find(function(f){return(e.finishes||[]).indexOf(f)>-1})||(e.finishes||["nonfoil"])[0],r=e.card_faces||[],s=e.layout==="modal_dfc"&&r.length>1&&/Land/.test(r[1].type_line||"")&&!/Land/.test(r[0].type_line||""),i=r[1]&&r[1].image_uris;return{s:nt(e.name),n:e.name,q:0,tl:e.type_line||t.type_line||"",mc:t.mana_cost||e.mana_cost||"",mv:e.cmc||0,usd:Hr(e,a),purchase:e.purchase_uris&&e.purchase_uris.tcgplayer||null,set:(e.set||"").toUpperCase(),setName:e.set_name,cn:e.collector_number,artist:e.artist||"",gc:!!e.game_changer,uri:(e.scryfall_uri||"").split("?")[0],oid:e.oracle_id,sid:e.id,lang:e.lang,any:/A deck can have any number of cards named/.test(e.oracle_text||t.oracle_text||"")?1:0,fin:[a],remote:{small:n.small,normal:n.normal,large:n.large||n.normal,art:n.art_crop},remoteBack:i?{normal:i.normal,large:i.large}:null,ci:e.color_identity,legal:e.legalities?.commander||"unverified",sec:Lc(e.type_line),mdfcLand:s,back:0,ot:e.oracle_text||r.map(function(l){return l.oracle_text||""}).join(`
 //
 `),faces:(r.length?r:[e]).map(function(l){return{n:l.name,tl:l.type_line||"",mc:l.mana_cost||"",ot:l.oracle_text||""}}),kw:e.keywords||[],layout:e.layout,produced:e.produced_mana||[],tcg:e.tcgplayer_id||null,tcgE:e.tcgplayer_etched_id||null,pt:!!(e.power||r[0]&&r[0].power),released:e.released_at,preview:!!(e.preview&&e.preview.previewed_at)&&new Date(e.released_at)>new Date}}function Ac(e,t,n){var a=e.trim().toLowerCase(),r={};(n||[]).forEach(function(i,l){r[i.toLowerCase()]=l});function s(i){var l=i.n.toLowerCase(),c=l.split(" // ")[0];return l===a||c===a?0:c.indexOf(a)===0?1:(" "+c).indexOf(" "+a)>-1?2:r[l]!==void 0?3+r[l]/100:4}return t.map(function(i,l){return[s(i),l,i]}).sort(function(i,l){return i[0]-l[0]||i[1]-l[1]}).map(function(i){return i[2]})}function readRecentEntry(entries,key){
@@ -5409,12 +5486,15 @@ function vi(query, filters,order="edhrec",{page=1,full=false,signal}={}){
       const card=Wt(raw),legal=commanderLegalFor(card,role);
       return {...card,legal,gc:isDeckGameChanger(card,E),rarity:raw.rarity,directoryManaValue:directoryManaValue(raw.cmc),directoryLegality:legal||"unverified"};
     };
-    const cards=(result.data||[]).map(convert).filter(card=>!filters?.includes("f:commander")||card.legal==="legal");
+    const cards=(result.data||[]).filter(isPaperPrinting).map(convert).filter(card=>!filters?.includes("f:commander")||card.legal==="legal");
     const lower=text.toLowerCase();
     const exact=names.find(name=>name.toLowerCase()===lower||name.toLowerCase().split(" // ")[0]===lower);
     if(exact&&!cards.some(card=>card.n===exact)){
       const found=await Ee("https://api.scryfall.com/cards/named?exact="+encodeURIComponent(exact),options).catch(()=>null);
-      if(found?.name)cards.unshift(convert(found));
+      if(found?.name){
+        const preferred=await resolveRegularPaperPrinting(found,options);
+        if(isPaperPrinting(preferred))cards.unshift(convert(preferred));
+      }
     }
     const state=currentCommanderRuntime();
     // Only exact-name queries with known supported constraints can supplement
@@ -6442,7 +6522,9 @@ var q={};function ut(e,t){t=t||{};var n=t.directoryCard||$(e);if(n){var a=Object
       if(scanned)rows=[scanned,...rows.filter(card=>card.id!==scanned.id)];
       else if(selected&&!rows.some(card=>card.id===selected.id))rows=[selected,...rows];
       q.list=scanned?[scanned,...rows.filter(card=>card.id!==scanned.id)]:rows;
-      q.p=selected||rows.find(card=>n.sid?card.id===n.sid:card.set.toUpperCase()===n.set&&String(card.collector_number)===String(n.cn))||null;
+      const matched=rows.find(card=>n.sid?card.id===n.sid:card.set.toUpperCase()===n.set&&String(card.collector_number)===String(n.cn))||null;
+      const keepExplicit=!!(selected||ge(n)?.id||n.directoryPrintingRow&&matched&&isPaperPrinting(matched));
+      q.p=selected||(keepExplicit?matched:(matched&&isRegularPaperPrinting(matched)?matched:selectRegularPaperPrinting(rows)||matched))||null;
       if(selected)q.fin=requested?.finish||selected.finishes[0];
       if(scanned)q.cameraPrintingChosen=true;
       qr();
@@ -12880,6 +12962,7 @@ function updateOverviewMarket(){
 function isPaperPrintingFor(row,oracle){
   return !!oracle&&row?.oracle_id===oracle&&typeof row.id==="string"&&!!row.id&&
     typeof row.set==="string"&&!!row.set&&typeof row.collector_number==="string"&&!!row.collector_number&&
+    row.digital!==true&&!isDigitalOnlySet(row.set)&&
     Array.isArray(row.games)&&row.games.includes("paper")&&Array.isArray(row.finishes)&&
     row.finishes.some(finish=>Object.hasOwn(Ne,finish));
 }
@@ -14317,6 +14400,7 @@ function releasePrintingId(row){
 function canonicalReleasePrintings(...sources){
   const idsByEdition=new Map(), result=new Map();
   for(const rows of sources)for(const row of rows){
+    if((typeof isDigitalOnlySet==="function"?isDigitalOnlySet(row?.[2]):/^(?:prm|pz[12]|me[1-4]|vma|tpr|med|ana|anb|oana|hbg|sir|sis|pio|klr|akr|ea[1-3]|ha[1-7]|aa[1-4]|y[a-z0-9]{3})$/i.test(String(row?.[2]||"").trim())))continue;
     const id=releasePrintingId(row);
     if(!id)continue;
     const alias=releasePrintingAlias(row);
@@ -14326,6 +14410,7 @@ function canonicalReleasePrintings(...sources){
   // Verified rows replace their legacy alias; later sources win only within
   // that exact ID. Never collapse two real IDs, languages or collector variants.
   for(const rows of sources)for(const row of rows){
+    if((typeof isDigitalOnlySet==="function"?isDigitalOnlySet(row?.[2]):/^(?:prm|pz[12]|me[1-4]|vma|tpr|med|ana|anb|oana|hbg|sir|sis|pio|klr|akr|ea[1-3]|ha[1-7]|aa[1-4]|y[a-z0-9]{3})$/i.test(String(row?.[2]||"").trim())))continue;
     const alias=releasePrintingAlias(row), id=releasePrintingId(row);
     if(!id&&idsByEdition.has(alias))continue;
     result.set(id||alias,row);
@@ -14710,7 +14795,7 @@ function Qr({forDecks=false}={}){
   for(const row of canonicalReleasePrintings(G.prints)){
     const [name,oid,set,cn,released,finishes,promo,uri,rawSid,illustration,language]=row;
     const sid=releasePrintingId(row);
-    if(!set||!cn||!(sid||name)||!recentlyReleased(released,releaseWindows.printings))continue;
+    if(!set||(typeof isDigitalOnlySet==="function"?isDigitalOnlySet(set):/^(?:prm|pz[12]|me[1-4]|vma|tpr|med|ana|anb|oana|hbg|sir|sis|pio|klr|akr|ea[1-3]|ha[1-7]|aa[1-4]|y[a-z0-9]{3})$/i.test(String(set||"").trim()))||!cn||!(sid||name)||!recentlyReleased(released,releaseWindows.printings))continue;
     const lang=String(language||"en").trim().toLowerCase(), printKey=set.toLowerCase()+"/"+cn, identity=sid||printKey+"/"+lang;
     if(rows.has(identity))continue;
     const linked=drops.get(printKey);
@@ -19426,18 +19511,19 @@ function pickScannedCard(data,changePrinting=false){
 }
 function paperCardIdentity(card){
   return exactArtworkPrinting(card?.id)&&typeof card.name==="string"&&!!card.name.trim()&&
-    typeof card.type_line==="string"&&!!card.type_line.trim()&&Array.isArray(card.games)&&card.games.includes("paper")&&
+    typeof card.type_line==="string"&&!!card.type_line.trim()&&card.digital!==true&&!isDigitalOnlySet(card.set)&&Array.isArray(card.games)&&card.games.includes("paper")&&
     Array.isArray(card.finishes)&&card.finishes.some(finish=>Object.hasOwn(Ne,finish))&&
     (card.card_faces==null||Array.isArray(card.card_faces)&&card.card_faces.every(face=>face&&typeof face.name==="string"));
 }
 const sn=Object.create(null);
 function Io(name,signal){
   if(!signal&&sn[name])return sn[name];
-  const request=Ee("https://api.scryfall.com/cards/named?exact="+encodeURIComponent(name),{signal}).then(row=>{
-    if(!paperCardIdentity(row)||!importCardKeys(row).includes(importNameKey(name))){
+  const request=Ee("https://api.scryfall.com/cards/named?exact="+encodeURIComponent(name),{signal}).then(async row=>{
+    const preferred=await resolveRegularPaperPrinting(row,{signal});
+    if(!paperCardIdentity(preferred)||!importCardKeys(preferred).includes(importNameKey(name))){
       throw new Error("Exact paper card unavailable");
     }
-    const card=Wt(row);
+    const card=Wt(preferred);
     te[card.s]=card;
     return card;
   });
