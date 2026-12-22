@@ -5,7 +5,7 @@ const {localDenyProxy,stripNetworkHints}=require('./support/profile-deny-proxy.c
 const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
 (async()=>{
  const server=await serveHomeScreen(()=>process.cwd(),{transform:(name,bytes)=>name==='/index.html'?stripNetworkHints(bytes.toString()):bytes});
- const deny=await localDenyProxy(),proxy={...deny.proxy,bypass:'127.0.0.1,localhost'};
+ const deny=await localDenyProxy(server.base),proxy={...deny.proxy,bypass:'127.0.0.1,localhost'};
  let browser;
  try{
   browser=await(wk?webkit.launch({proxy,executablePath:process.env.WEBKIT_BIN}):chromium.launch({proxy,executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox','--disable-dev-shm-usage','--renderer-process-limit=1']}));
