@@ -17932,7 +17932,14 @@ function officialMarketingArt(value,kind){
   const path=officialArtworkURL(value.path),width=Number(value.width),height=Number(value.height);
   if(!path||!Number.isInteger(width)||!Number.isInteger(height)||width<960||width>4800||height<480||height>3000||
      width/height<1.35||width/height>2.5)return null;
-  return {kind,path,width,height,source:value.source,
+  const composition=value.artworkComposition, rawFocus=value.artworkFocus;
+  const focus=composition?.version===1&&Array.isArray(rawFocus)&&rawFocus.length===2&&
+    rawFocus.every(n=>Number.isInteger(n)&&n>=25&&n<=75)?rawFocus:null;
+  const promoted=kind==="expansion"&&value.qualityVerified===true&&width>=1200&&height>=675&&!!focus&&
+    ["illustration","announcement"].includes(value.artRole)&&
+    (composition.reviewed===true||typeof composition.detail==="number"&&composition.detail>=4&&
+      typeof composition.central==="number"&&composition.central>=.45&&composition.central<=1);
+  return {kind,path,width,height,source:value.source,focus,promoted,
     alt:typeof value.alt==="string"?value.alt.slice(0,180):"",
     credit:typeof value.credit==="string"?value.credit.slice(0,140):""};
 }
@@ -17987,9 +17994,25 @@ function normalizedPreconArt(item,markup){
     image.replace('<img ','<img style="width:'+n(frame.width)+'%;height:'+n(frame.height)+'%;left:'+n(frame.left)+'%;top:'+n(frame.top)+'%" ')+'</span></span>');
 }
 function expansionArtworkFor(item){
-  const curated=magicExpansionArtwork[item.set.parent_set_code||item.set.code];
-  // Keep the credited, reviewed Nauctis presentation intact.
-  return curated||officialMarketingArt(item.expansionArtwork,"expansion");
+  const code=item.set.parent_set_code||item.set.code;
+  const curated=magicExpansionArtwork[code];
+  const art=officialMarketingArt(item.expansionArtwork,"expansion");
+  // Approved art is the offline/last-good fallback, not a permanent lock.
+  // Keep Nauctis' reviewed original unless a different validated illustration
+  // meets or exceeds the existing full-hero size.
+  if(art?.promoted&&(!curated||code!=="nau"||art.source!==curated.source&&art.width>=1920&&art.height>=1080))
+    return {...art,...(curated?{fallback:curated.path,fallbackAlt:curated.alt,
+      fallbackSource:curated.source,fallbackCredit:curated.credit||""}:{})};
+  return curated||art;
+}
+function expansionArtworkAttributes(art){
+  if(!art)return "";
+  const focus=art.focus;
+  const framing=Array.isArray(focus)&&focus.length===2&&focus.every(n=>Number.isInteger(n)&&n>=25&&n<=75)?
+    ' style="object-position:'+focus[0]+'% '+focus[1]+'%"':"";
+  return framing+(art.fallback?' data-release-art-fallback="'+o(art.fallback)+'"'+
+    (art.fallbackSource?' data-release-fallback-source="'+o(art.fallbackSource)+'" data-release-fallback-alt="'+o(art.fallbackAlt||"")+
+      '" data-release-fallback-credit="'+o(art.fallbackCredit||"")+'"':""):"");
 }
 function useReleaseArtworkSourceFallback(source){
   const link=source.querySelector(".release-source");
@@ -18010,14 +18033,24 @@ function releaseArt(item,index,featured=false,officialDrop=""){
 }
 Bt.addEventListener("error",event=>{
   const image=event.target;
-  if(!image.matches?.(".magic-screen .release-art img,.magic-screen .magic-expansion-hero img,.magic-screen .magic-expansion-card img,.magic-screen .magic-preview-set-tab img,.magic-screen .magic-preview-set-banner img"))return;
+  if(!image.matches?.(".magic-screen .release-art img,.magic-expansion-hero img,.magic-screen .magic-expansion-card img,.magic-screen .magic-preview-set-tab img,.magic-screen .magic-preview-set-banner img"))return;
   const fallback=image.dataset.releaseArtFallback;
   if(fallback){
     delete image.dataset.releaseArtFallback;
     image.closest(".release-art")?.classList.remove("release-drop-promo");
     image.removeAttribute("width");
     image.removeAttribute("height");
-    image.alt="Official product artwork";
+    const fallbackSource=image.dataset.releaseFallbackSource;
+    image.alt=image.dataset.releaseFallbackAlt||"Official product artwork";
+    image.style.removeProperty("object-position");
+    const caption=image.closest(".magic-expansion-hero")?.querySelector("figcaption");
+    if(caption&&fallbackSource){
+      const attribution=image.dataset.releaseFallbackCredit;
+      caption.innerHTML=(attribution?o(attribution)+' · ':"")+releaseSource(fallbackSource,"Official set artwork");
+    }
+    delete image.dataset.releaseFallbackSource;
+    delete image.dataset.releaseFallbackAlt;
+    delete image.dataset.releaseFallbackCredit;
     const source=image.closest(".release-top")?.querySelector(".release-drop-attribution");
     if(source)useReleaseArtworkSourceFallback(source);
     image.src=fallback;
@@ -18292,7 +18325,7 @@ function magicExpansionSchedule(selected){
       const art=expansionArtworkFor(item);
       const date=item.released?Ot(item.released):"Date pending";
       const image=art?'<img src="'+o(art.path)+'" alt="" loading="lazy" decoding="async"'+
-        (art.width?' width="'+art.width+'" height="'+art.height+'"':"")+'>':"";
+        (art.width?' width="'+art.width+'" height="'+art.height+'"':"")+expansionArtworkAttributes(art)+'>':"";
       return '<a class="magic-expansion-card'+(art?"":" magic-expansion-card-fallback")+'" href="'+
         o(magicReminderHref("expansion",item))+'">'+image+
         '<span class="magic-expansion-card-copy"><b>'+o(item.title)+'</b>'+
@@ -18314,7 +18347,7 @@ function magicFeaturedRelease(next,options={}){
   const expansionTitle=isExpansion?(next.expansionRecord?next.title:next.set.name.replace(/ Commander$/,"")):"";
   const homeExpansionHref=options.home&&isExpansion&&reminderItem?magicReminderHref("expansion",reminderItem):"";
   const banner=expansion?'<figure class="magic-expansion-hero">'+(homeExpansionHref?'<a href="'+o(homeExpansionHref)+'" class="home-expansion-art-link" tabindex="-1">':"")+'<img src="'+o(expansion.path)+'" alt="'+o(expansion.alt)+
-    '" width="'+(expansion.width||960)+'" height="'+(expansion.height||540)+'" loading="'+(options.home?'lazy':'eager')+'" decoding="async"'+(options.home?'':' fetchpriority="high"')+'>'+(homeExpansionHref?'</a>':"")+'<figcaption>'+
+    '" width="'+(expansion.width||960)+'" height="'+(expansion.height||540)+'" loading="'+(options.home?'lazy':'eager')+'" decoding="async"'+(options.home?'':' fetchpriority="high"')+expansionArtworkAttributes(expansion)+'>'+(homeExpansionHref?'</a>':"")+'<figcaption>'+
     (expansion.credit?o(expansion.credit)+' · ':"")+releaseSource(expansion.source,"Official set artwork")+'</figcaption></figure>':"";
   const cinematic=!!(isExpansion&&options.setLevel&&!options.home);
   const featureDate=next.released?'<p class="magic-feature-date"><time datetime="'+o(next.released)+'">'+o(Ot(next.released))+
@@ -18433,11 +18466,16 @@ function magicPreviewCardArtwork(card){
 }
 function magicPreviewSetArtwork(group){
   const code=magicPreviewSetCode(group);
-  // Nauctis keeps the credited Salinae illustration at the official 1920px source.
-  // Marvel's official key art is a purple field; tabs and banners use the
-  // high-resolution Gargantos art crop instead of the 146px preview thumbnail.
-  if(code==="nau"&&magicExpansionArtwork.nau)return magicExpansionArtwork.nau;
+  const expansion=magicExpansionRecords().find(item=>{
+    const set=item.set||{};
+    return String(set.parent_set_code||set.code||"").toLowerCase()===code;
+  });
+  const selected=expansion&&expansionArtworkFor(expansion);
+  if(code==="nau"&&magicExpansionArtwork.nau)return selected||magicExpansionArtwork.nau;
+  // For licensed crossover art keep the existing exact Gargantos crop as the
+  // last-good banner until a verified full-size publisher illustration arrives.
   if(code==="mdd"){
+    if(selected?.promoted)return {...selected,fallback:"img/releases/mdd-gargantos.webp",fallbackAlt:"Gargantos, the Endbringer artwork",fallbackSource:"",fallbackCredit:""};
     const featured=magicPreviewCardArtwork(group?.rows?.[0]);
     return {
       path:"img/releases/mdd-gargantos.webp",
@@ -18447,11 +18485,7 @@ function magicPreviewSetArtwork(group){
       height:420
     };
   }
-  const expansion=magicExpansionRecords().find(item=>{
-    const set=item.set||{};
-    return String(set.parent_set_code||set.code||"").toLowerCase()===code;
-  });
-  return (expansion&&expansionArtworkFor(expansion))||magicExpansionArtwork[code]||magicPreviewCardArtwork(group?.rows?.[0])||null;
+  return selected||magicExpansionArtwork[code]||magicPreviewCardArtwork(group?.rows?.[0])||null;
 }
 function magicPreviewSetTabs(groups){
   if(!groups.length)return "";
@@ -18462,7 +18496,7 @@ function magicPreviewSetTabs(groups){
   return '<div class="magic-preview-set-tabs" role="tablist" aria-label="Revealed sets">'+
     tabs.map(tab=>{
       const on=tab.id===magicPreviewSetTab;
-      const image=tab.art?'<img src="'+o(tab.art.path)+'" alt="" loading="eager" decoding="async"'+(tab.art.fallback?' data-release-art-fallback="'+o(tab.art.fallback)+'"':"")+'>':"";
+      const image=tab.art?'<img src="'+o(tab.art.path)+'" alt="" loading="eager" decoding="async"'+expansionArtworkAttributes(tab.art)+'>':"";
       return '<button type="button" class="magic-preview-set-tab'+(tab.id==="all"?" magic-preview-set-tab-all":"")+
         (on?" on":"")+(tab.art||tab.id==="all"?"":" magic-preview-set-tab-fallback")+
         '" data-a="magic-preview-set" data-v="'+o(tab.id)+'" data-set="'+o(magicPreviewSetCode({id:tab.id}))+'" role="tab" aria-selected="'+on+'">'+
@@ -18473,7 +18507,7 @@ function magicPreviewSetBanner(group){
   const art=magicPreviewSetArtwork(group);
   const date=Number.isFinite(releaseDay(group.release))?group.release:"";
   return '<div class="magic-preview-group-heading magic-preview-set-banner'+(art?"":" magic-preview-set-banner-fallback")+'" data-set="'+o(magicPreviewSetCode(group))+'">'+
-    (art?'<img src="'+o(art.path)+'" alt="" loading="eager" decoding="async"'+(art.fallback?' data-release-art-fallback="'+o(art.fallback)+'"':"")+(art.width?' width="'+art.width+'" height="'+art.height+'"':"")+'>':"")+
+    (art?'<img src="'+o(art.path)+'" alt="" loading="eager" decoding="async"'+expansionArtworkAttributes(art)+(art.width?' width="'+art.width+'" height="'+art.height+'"':"")+'>':"")+
     '<div class="magic-preview-set-banner-copy"><p class="magic-kicker">NEW CARDS</p><h3>'+o(group.title)+'</h3>'+
     (date?'<p class="magic-preview-set-banner-date">Releases <time datetime="'+o(date)+'">'+o(Ot(date))+'</time></p>':"")+
     '</div></div>';
