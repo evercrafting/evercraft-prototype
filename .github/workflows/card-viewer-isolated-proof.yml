@@ -1,4 +1,4 @@
-name: Card viewer immediate response isolated proof
+name: Card viewer WebKit fallback proof
 on:
   push:
     branches: [qa/card-motion-instant-proof-20261222]
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [chromium, webkit]
+        engine: [webkit]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,7 +28,8 @@ jobs:
       - name: Install normal disposable browser QA
         run: |
           npm install --prefix "$RUNNER_TEMP/card-browser" --no-audit --no-fund playwright@1.65.1 pngjs@7.0.0
-          "$RUNNER_TEMP/card-browser/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
+          "$RUNNER_TEMP/card-browser/node_modules/.bin/playwright" install ${{ matrix.engine }}
+          "$RUNNER_TEMP/card-browser/node_modules/.bin/playwright" install-deps ${{ matrix.engine }}
       - name: Actual Directory, Discover, New Releases and Decklist motion
         env:
           EVERCRAFT_PLAYWRIGHT: ${{ runner.temp }}/card-browser/node_modules/playwright
