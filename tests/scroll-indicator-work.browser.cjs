@@ -2,6 +2,8 @@
  * with an isolated test-only replay of the old broad observer policy.
  * Never change the shipped runtime or production/account data for this probe. */
 const assert=require("node:assert/strict");
+const {readFileSync}=require("node:fs");
+const {createHash}=require("node:crypto");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
@@ -22,7 +24,20 @@ function instrument(name,bytes){
   return source;
 }
 (async()=>{
- const host=await serveHomeScreen(()=>process.cwd(),{transform:instrument});
+ // The real shell verifies app.js with SRI. Pin the instrumented bytes in
+ // the loopback fixture's index too; do not disable integrity checks.
+ const original=readFileSync("app.js"),instrumented=Buffer.from(instrument("/app.js",original));
+ const digest=bytes=>createHash("sha256").update(bytes).digest("hex");
+ const expected="app.js?v=5.0.release-"+digest(original)+"-diagnostics1-sectionglide";
+ const pinned="app.js?v=5.0.release-"+digest(instrumented)+"-diagnostics1-sectionglide";
+ const host=await serveHomeScreen(()=>process.cwd(),{transform(name,bytes){
+   if(name==="/app.js")return instrumented;
+   if(name==="/index.html"){
+     const html=bytes.toString();assert.equal(html.split(expected).length,2,"fixture must preserve exact script integrity");
+     return html.replace(expected,pinned);
+   }
+   return bytes;
+ }});
  const browser=await (wk?webkit:chromium).launch(wk?{}:{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]});
  try{
   const ctx=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],viewport:{width:390,height:650},
@@ -66,7 +81,7 @@ function instrument(name,bytes){
     console.log("SCROLL_INDICATOR_WORK",JSON.stringify({engine:wk?"webkit":"chromium",route,...counts}));
   }
   await p.goto(host.base+"#/home");
-  await p.locator("#dock .cap:not([hidden]) .ec-dock-indicator[data-ready='1']").waitFor();
+  await p.locator("#dock .cap:not([hidden]) .ec-dock-indicator[data-ready='1']").waitFor({state:"attached"});
   await compare("home");
   await p.locator("#dock .cap:not([hidden]) a[href='#/decks']").tap();
   await p.waitForFunction(()=>location.hash==="#/decks");
@@ -79,7 +94,7 @@ function instrument(name,bytes){
   await pane.evaluate(el=>{el.scrollTop=0});
   await p.waitForFunction(()=>!document.querySelector(".bar")?.classList.contains("scrolled"));
   await p.evaluate(()=>{location.hash="#/list/gisa"});
-  await p.locator("#jump .ec-jump-indicator[data-ready='1']").waitFor();
+  await p.locator("#jump .ec-jump-indicator[data-ready='1']").waitFor({state:"attached"});
   await compare("decklist");
   const section=p.locator("#jump button[data-jump]:not([aria-current='true'])").first();
   const id=await section.getAttribute("data-jump");
