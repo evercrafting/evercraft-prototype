@@ -7264,8 +7264,21 @@ function discoveryPrintingsMarkup(){
     return '<button data-cdp="'+a.id+'" class="'+(on?"on":"")+'" aria-pressed="'+on+'"><img'+displayedCardAttrs(Ke(a),84)+' alt="'+o((a.set_name||a.set||"")+" #"+(a.collector_number||a.cn||""))+'" width="146" height="204" loading="lazy"><span>'+o(String(a.set||"").toUpperCase())+" #"+o(a.collector_number||a.cn||"")+"</span></button>";
   }).join("");
 }
-function ut(e,t){t=t||{};var n=t.directoryCard||$(e);if(n){var a=t.collectionInspect?[]:Object.keys(h.decks).map(function(l){return h.decks[l]}).filter(function(l){return l.kind!=="showcase"}),r=t.collectionInspect?null:t.deck||(E&&E.kind!=="showcase"?E.id:Mn());(!h.decks[r]||h.decks[r].kind==="showcase")&&(r=a[0]&&a[0].id),q={s:e,c:n,p:t.collectionInspect?t.scanPrinting:null,collectionInspect:!!t.collectionInspect,commanderDiscover:!!t.commanderDiscover,tileArt:t.tileArt,tileFull:t.tileFull,tileReleaseGroup:t.tileReleaseGroup,directoryFace:t.directoryFace||null,directory:!!t.collectionInspect||(M.base==="cards"&&!!t.directoryCard)||!!t.directoryCard?.directoryPrintingRow,fin:Ne[t.returnFinish]?t.returnFinish:n.fin&&n.fin[0]||"nonfoil",deck:r,adderSource:t.adderSource,cameraMatch:!!t.cameraMatch,scanReference:t.scanReference||"",scanPrinting:t.scanPrinting||null};if(!t.collectionInspect&&!t.cameraMatch){const seeded=provisionalDiscoveryPrinting(n,t.tileArt,t.tileFull);if(seeded){q.list=seeded.list;q.p=seeded.p;if(q.p.finishes?.length&&!q.p.finishes.includes(q.fin))q.fin=q.p.finishes[0];}if(n.oid)Ur(n).catch(function(){});}var s=t.collectionInspect?[]:t.homeFit?homeDiscoveryMatches(n):De(n,M.base==="cards"?directoryFitDecks():undefined),i=Se[n.s];le('<div class="cd"><button class="ec-floating-control ib cdx" data-a="closesheet" aria-label="Close card detail">'+m.x+'</button><div class="cd-head"><div class="cd-img" id="cdimg">'+yi()+'</div><div class="cd-meta card-detail-panel"><div class="card-detail-name-row"><h3 class="card-panel-name" title="'+o(n.n)+'">'+o(n.n)+'</h3>'+cardFullNameControl(true)+'</div>'+detailTypeLineMarkup(n)+'<div class="cd-legal-group"><p class="cd-leg" id="cdleg">'+Zs(n,true)+"</p>"+(isDeckGameChanger(n,E)?'<span class="gcword">Game Changer</span>':"")+'</div><div id="card-release-info">'+directoryPreviewNotice(n,i)+'</div><div class="cd-price prc"><span class="prc-r"'+(t.cameraMatch?' id="scan-confirmed-price" hidden':"")+'><span id="cdtcgw">'+$a(n,Or(),"cdtcg")+"</span>"+(t.collectionInspect?collectionInspectPriceMarkup(n,q.p,q.fin):livePriceMarkup(n,null,q.fin,{tag:"b",id:"cdprice",split:true,directoryDetail:q.directory,preorder:n.preview||i&&i.status==="preview"}))+'</span><small id="cdfin"><span id="cdfinish">'+detailFinishMarkup(q.fin)+'</span> \xB7 <span id="cdset">'+o(n.set+" #"+n.cn)+'</span></small></div><div class="cd-detail-extras" aria-label="Card availability and actions">'+(!t.collectionInspect&&M.base!=="scan"?'<div id="discovery-card-action">'+(t.commanderDiscover?(commanderDetailsAction(n)):discoveryAction(n,i))+'</div>':"")+(!t.collectionInspect&&M.base!=="scan"?'<div class="directory-detail-actions">'+directoryPrintingActions(n.directoryPrintingRow)+'</div>':"")+'</div></div></div>'+(t.collectionInspect?"":((t.directoryCard?'<h4 class="h3 directory-printings-heading">Printings</h4>':'<h4 class="h3" style="margin-top:14px">Printings <small class="mut">alt art, promos, Secret Lair, finishes</small></h4>')+'<div class="strip" id="cdstrip">'+discoveryPrintingsMarkup()+'</div>'+(t.directoryCard?'<h4 class="h3 directory-finish-heading">Finish</h4>':'')+'<div class="fin" id="cdfins" role="radiogroup" aria-label="Finish"></div>'))+(M.base==="scan"?'<div class="scan-price-actions"><button id="scan-price-save" class="btn ec-action ec-action--primary" data-a="save-price-check" disabled'+(t.cameraMatch?" hidden":"")+'>Save price check</button>'+(t.cameraMatch?'<p class="credit">Select the artwork on your card, then confirm its set, collector number, and finish.</p>'+(t.scanReference?'<div class="scan-print-reference">'+scanReferenceMarkup(t.scanReference)+'<span>Your scan</span></div>':"")+'<button id="scan-confirm-printing" class="btn pri" data-a="confirm-camera-printing" disabled>Confirm printing and view price</button>':"")+'<p id="scan-price-status" class="credit" role="status"></p><span id="scan-price-success" class="vh" role="status" aria-atomic="true"></span></div>':"") +(t.collectionInspect?"":cardDeckFitDetails(s,M.base==="scan"?null:n,t.commanderDiscover?"commander":t.homeFit||M.base==="new"?"potential":"general"))+'<p class="cd-links">'+(t.collectionInspect?"":'<a class="link" href="#/tools/ask?card='+o(n.s)+'" data-a="askcard" data-s="'+o(n.s)+'">Ask about this card</a> \xB7 ')+'<a class="link" id="cd-scryfall" '+(t.priceCheck||t.scanPrinting?'aria-disabled="true"':externalHref(n.uri,scryfallHosts))+' target="_blank" rel="noopener noreferrer">View on Scryfall</a></p></div>',"picker cdsheet"+(t.directoryCard?" directory-card-detail":"")),refreshPreviewFaceControl(document.getElementById("cdimg"),document.querySelector(".cd-meta")),q.p&&qr(),syncDetailTypeLine(q.p),t.sheetY&&requestAnimationFrame(function(){vr(t.sheetY)});
+function ut(e,t){t=t||{};var n=t.directoryCard||$(e);if(n){var a=t.collectionInspect?[]:Object.keys(h.decks).map(function(l){return h.decks[l]}).filter(function(l){return l.kind!=="showcase"}),r=t.collectionInspect?null:t.deck||(E&&E.kind!=="showcase"?E.id:Mn());(!h.decks[r]||h.decks[r].kind==="showcase")&&(r=a[0]&&a[0].id),q={s:e,c:n,p:t.collectionInspect?t.scanPrinting:null,collectionInspect:!!t.collectionInspect,commanderDiscover:!!t.commanderDiscover,tileArt:t.tileArt,tileFull:t.tileFull,tileReleaseGroup:t.tileReleaseGroup,directoryFace:t.directoryFace||null,directory:!!t.collectionInspect||(M.base==="cards"&&!!t.directoryCard)||!!t.directoryCard?.directoryPrintingRow,fin:Ne[t.returnFinish]?t.returnFinish:n.fin&&n.fin[0]||"nonfoil",deck:r,adderSource:t.adderSource,cameraMatch:!!t.cameraMatch,scanReference:t.scanReference||"",scanPrinting:t.scanPrinting||null};if(!t.collectionInspect&&!t.cameraMatch){const seeded=provisionalDiscoveryPrinting(n,t.tileArt,t.tileFull);if(seeded){q.list=seeded.list;q.p=seeded.p;if(q.p.finishes?.length&&!q.p.finishes.includes(q.fin))q.fin=q.p.finishes[0];}if(n.oid)Ur(n).catch(function(){});}var s=t.collectionInspect||t.sharedMotion?[]:t.homeFit?homeDiscoveryMatches(n):De(n,M.base==="cards"?directoryFitDecks():undefined),i=Se[n.s];le('<div class="cd"><button class="ec-floating-control ib cdx" data-a="closesheet" aria-label="Close card detail">'+m.x+'</button><div class="cd-head"><div class="cd-img" id="cdimg">'+yi()+'</div><div class="cd-meta card-detail-panel"><div class="card-detail-name-row"><h3 class="card-panel-name" title="'+o(n.n)+'">'+o(n.n)+'</h3>'+cardFullNameControl(true)+'</div>'+detailTypeLineMarkup(n)+'<div class="cd-legal-group"><p class="cd-leg" id="cdleg">'+Zs(n,true)+"</p>"+(isDeckGameChanger(n,E)?'<span class="gcword">Game Changer</span>':"")+'</div><div id="card-release-info">'+directoryPreviewNotice(n,i)+'</div><div class="cd-price prc"><span class="prc-r"'+(t.cameraMatch?' id="scan-confirmed-price" hidden':"")+'><span id="cdtcgw">'+$a(n,Or(),"cdtcg")+"</span>"+(t.collectionInspect?collectionInspectPriceMarkup(n,q.p,q.fin):livePriceMarkup(n,null,q.fin,{tag:"b",id:"cdprice",split:true,directoryDetail:q.directory,preorder:n.preview||i&&i.status==="preview"}))+'</span><small id="cdfin"><span id="cdfinish">'+detailFinishMarkup(q.fin)+'</span> \xB7 <span id="cdset">'+o(n.set+" #"+n.cn)+'</span></small></div><div class="cd-detail-extras" aria-label="Card availability and actions">'+(!t.collectionInspect&&M.base!=="scan"?'<div id="discovery-card-action">'+(t.commanderDiscover?(commanderDetailsAction(n)):discoveryAction(n,i))+'</div>':"")+(!t.collectionInspect&&M.base!=="scan"?'<div class="directory-detail-actions">'+directoryPrintingActions(n.directoryPrintingRow)+'</div>':"")+'</div></div></div>'+(t.collectionInspect?"":((t.directoryCard?'<h4 class="h3 directory-printings-heading">Printings</h4>':'<h4 class="h3" style="margin-top:14px">Printings <small class="mut">alt art, promos, Secret Lair, finishes</small></h4>')+'<div class="strip" id="cdstrip">'+discoveryPrintingsMarkup()+'</div>'+(t.directoryCard?'<h4 class="h3 directory-finish-heading">Finish</h4>':'')+'<div class="fin" id="cdfins" role="radiogroup" aria-label="Finish"></div>'))+(M.base==="scan"?'<div class="scan-price-actions"><button id="scan-price-save" class="btn ec-action ec-action--primary" data-a="save-price-check" disabled'+(t.cameraMatch?" hidden":"")+'>Save price check</button>'+(t.cameraMatch?'<p class="credit">Select the artwork on your card, then confirm its set, collector number, and finish.</p>'+(t.scanReference?'<div class="scan-print-reference">'+scanReferenceMarkup(t.scanReference)+'<span>Your scan</span></div>':"")+'<button id="scan-confirm-printing" class="btn pri" data-a="confirm-camera-printing" disabled>Confirm printing and view price</button>':"")+'<p id="scan-price-status" class="credit" role="status"></p><span id="scan-price-success" class="vh" role="status" aria-atomic="true"></span></div>':"") +(t.collectionInspect?"":cardDeckFitDetails(s,M.base==="scan"?null:n,t.commanderDiscover?"commander":t.homeFit||M.base==="new"?"potential":"general")+(t.sharedMotion?'<div class="discovery-deferred-fits"></div>':""))+'<p class="cd-links">'+(t.collectionInspect?"":'<a class="link" href="#/tools/ask?card='+o(n.s)+'" data-a="askcard" data-s="'+o(n.s)+'">Ask about this card</a> \xB7 ')+'<a class="link" id="cd-scryfall" '+(t.priceCheck||t.scanPrinting?'aria-disabled="true"':externalHref(n.uri,scryfallHosts))+' target="_blank" rel="noopener noreferrer">View on Scryfall</a></p></div>',"picker cdsheet"+(t.directoryCard?" directory-card-detail":"")),refreshPreviewFaceControl(document.getElementById("cdimg"),document.querySelector(".cd-meta")),q.p&&qr(),syncDetailTypeLine(q.p),t.sheetY&&requestAnimationFrame(function(){vr(t.sheetY)});
     var opened=q,requested=t.priceCheck,scanned=t.scanPrinting;
+    if(t.sharedMotion){
+      const fitSlot=document.querySelector(".cdsheet .discovery-deferred-fits"),route=M.base;
+      const populate=()=>{
+        if(q!==opened||!fitSlot?.isConnected||fitSlot.closest(".sheet")?.dataset.dismissing)return;
+        const matches=t.homeFit?homeDiscoveryMatches(n):De(n,route==="cards"?directoryFitDecks():undefined);
+        fitSlot.innerHTML=cardDeckFitDetails(matches,null,t.commanderDiscover?"commander":t.homeFit||route==="new"?"potential":"general",n);
+      };
+      // Keep exact printing/actions synchronous; optional recommendations must
+      // never delay the tap, the first painted card, or its compositor flight.
+      setTimeout(()=>{if(q!==opened||!fitSlot?.isConnected)return;
+        if(typeof requestIdleCallback==="function")requestIdleCallback(populate,{timeout:500});else populate();
+      },260);
+    }
     if(q.adderSource)q.adderDetail=document.getElementById("cdstrip")?.closest(".cdsheet");
     q.cameraPrintingChosen=!!scanned;
     if(t.collectionInspect){
@@ -15761,14 +15774,14 @@ function directoryFitRows(items,card,shownReason=""){
     (!i&&shownReason&&directoryFitReason(why)===shownReason?"":'<p>'+o(shownReason?directoryFitDetail(why,shownReason,i):card?directoryFitReason(why):why)+'</p>')+
     (src==="new-release"?'<small>New reveal checked against your last completed analysis.</small>':"")+'</div></li>').join("")+'</ul>';
 }
-function cardDeckFitDetails(matches,card=null,context="general"){
+function cardDeckFitDetails(matches,card=null,context="general",fitCard=card){
   const strategy=card?directoryStrategyMarkup(directoryCardStrategy(card)):"";
   if(!matches.length&&!strategy)return "";
   const roleTitle=context==="commander"?"Build Around This Commander":"Card Strategy";
   const fitTitle=context==="potential"?"Potential Fit":"Fits your decks";
   const role=strategy? '<details class="directory-card-strategy"><summary>'+roleTitle+' '+m.next+'</summary>'+strategy+'</details>' :"";
-  return role+(matches.length?'<h4 class="h3 card-fit-heading">'+fitTitle+'</h4>'+directoryFitRows(matches.slice(0,3),card)+
-    (matches.length>3?'<details class="card-fit-more"><summary>'+ (matches.length-3)+' more matching decks</summary>'+directoryFitRows(matches.slice(3),card)+'</details>':''):"");
+  return role+(matches.length?'<h4 class="h3 card-fit-heading">'+fitTitle+'</h4>'+directoryFitRows(matches.slice(0,3),fitCard)+
+    (matches.length>3?'<details class="card-fit-more"><summary>'+ (matches.length-3)+' more matching decks</summary>'+directoryFitRows(matches.slice(3),fitCard)+'</details>':''):"");
 }
 function io(e){var t=e.map(function(n){return n.deck.name.split(":")[0].split(",")[0]});return t=t.filter(function(n,a){return t.indexOf(n)===a}),t.length>2?t.slice(0,2).join(", ")+" and "+(t.length-2)+" more":t.join(" and ")}const releaseDayMs=86400000;
 const releaseWindows={cards:30,printings:45,precons:30,secretLair:14};
@@ -25031,42 +25044,75 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
   };
 })();
 
-/* Home / Discover / Card Directory detail: grow the tapped grid card into the
-   existing sheet, then reverse that flight on close. Reuses the Decklist
-   shared-artwork timing, snapshot and dark blurred scrim. */
+/* The shared card detail uses one independent artwork plane, one panel
+   opacity and one scrim opacity. The original card image stays in its
+   source row (with its label and hit target intact), not a feedback lock. */
 (()=>{
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
-  const OPEN_MS=240,CLOSE_MS=210,EASE="cubic-bezier(.24,.72,.26,1)";
+  const OPEN_MS=205,CLOSE_MS=175,EASE="cubic-bezier(.22,.68,.28,1)";
+  const TILE="[data-cxpick],[data-a='commander-discover-detail']";
+  const exactKeys=["data-directory-exact","data-magic-preview-exact","data-magic-printing-exact","data-home-exact","data-key","data-cxpick"];
   let origin=null,state=null;
   const sheetOf=()=>document.querySelector(".sheet.cdsheet");
   const rectOf=el=>{
     const r=el?.getBoundingClientRect();
     return r&&r.width>2&&r.height>2?r:null;
   };
+  const visible=r=>r&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;
   const matrix=(from,to)=>"translate3d("+(from.left-to.left)+"px,"+(from.top-to.top)+"px,0) scale("+from.width/to.width+","+from.height/to.height+")";
   const ready=img=>img?.tagName==="IMG"&&img.complete&&img.naturalWidth>0;
   function snapshot(image){
     if(!ready(image)&&image?.tagName!=="CANVAS")return null;
+    const width=image.naturalWidth||image.width,height=image.naturalHeight||image.height;
+    if(!width||!height)return null;
+    // Limit the transient raster to a phone-sized artwork. A large printing
+    // is not a reason to upload a multi-megabyte bitmap on the dismissal tap.
+    const scale=Math.min(1,1024/Math.max(width,height));
     const bitmap=document.createElement("canvas");
-    bitmap.width=image.naturalWidth||image.width;
-    bitmap.height=image.naturalHeight||image.height;
-    if(!bitmap.width||!bitmap.height)return null;
+    bitmap.width=Math.max(1,Math.round(width*scale));
+    bitmap.height=Math.max(1,Math.round(height*scale));
     try{bitmap.getContext("2d").drawImage(image,0,0,bitmap.width,bitmap.height);}
     catch{return null;}
     bitmap.className="discovery-shared-flight";
     bitmap.setAttribute("aria-hidden","true");
     return bitmap;
   }
-  const details=sheet=>{
-    const nodes=[...sheet.querySelectorAll(".sheet-chrome,.cd-meta,.directory-printings-heading,.directory-finish-heading,#cdstrip,#cdfins,.cd-detail-extras,.fits,.cd-links,.h3")];
-    // Never fade a child independently of an already animated parent.
-    return nodes.filter(el=>!nodes.some(parent=>parent!==el&&parent.contains(el)));
-  };
+  function identify(button){
+    const key=exactKeys.find(attr=>button.hasAttribute(attr));
+    return {key,value:button.getAttribute(key),group:button.closest("[data-release-group]")?.dataset.releaseGroup||"",route:location.hash};
+  }
+  function findSource(s){
+    if(s.identity.route!==location.hash)return null;
+    if(s.source?.isConnected&&s.source.matches(TILE)&&s.source.getAttribute(s.identity.key)===s.identity.value)return s.source;
+    // A refresh may replace the tile while its viewer is open. Return only to
+    // the exact printing in the originating group, never another card with
+    // the same oracle/name slug.
+    const {key,value,group}=s.identity;
+    const matches=[...document.querySelectorAll("["+key+"="+CSS.escape(value)+"]")].filter(tile=>
+      tile.matches(TILE)&&(tile.closest("[data-release-group]")?.dataset.releaseGroup||"")===group);
+    if(matches.length!==1)return null;
+    s.source=matches[0];
+    return s.source;
+  }
+  function hideSource(s,hide){
+    if(s.hiddenImage)s.hiddenImage.classList.remove("discovery-source-hidden");
+    s.hiddenImage=null;
+    if(!hide){s.sourceWatch?.disconnect();s.sourceWatch=null;return;}
+    const img=findSource(s)?.querySelector("img");
+    if(img){img.classList.add("discovery-source-hidden");s.hiddenImage=img;}
+    if(!s.sourceWatch){
+      s.sourceWatch=new MutationObserver(()=>{
+        // Price, printings and metadata mutate many nodes; do nothing until
+        // the exact original thumbnail was actually replaced.
+        if(!s.hiddenImage?.isConnected)hideSource(s,true);
+      });
+      const app=document.getElementById("app");
+      if(app)s.sourceWatch.observe(app,{childList:true,subtree:true});
+    }
+  }
   function bridge(s,art,source){
     const card=s.sheet.querySelector("#cdimg"),img=card?.querySelector("img");
     if(!img||!source||art.width/art.height<.60||art.width/art.height>.82)return;
-    // Only retain a full face of the same printing; a commander crop or a
-    // different printing must never cover the currently selected artwork.
     const identical=source.currentSrc===img.currentSrc||source.src===img.src||
       !!source.dataset.releaseSid&&source.dataset.releaseSid===img.dataset.releaseSid;
     if(!identical)return;
@@ -25083,98 +25129,85 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
       if(!img.isConnected||img.getAttribute("src")!==src||img.dataset.releaseSid!==printing)release();
     });
     observer.observe(card,{childList:true,subtree:true,attributes:true,attributeFilter:["src","data-release-sid"]});
-    // Keep the painted face until the *actual* destination image is decoded.
-    // No repeat fetch, polling, or delay to the opening/closing controls.
     img.addEventListener("error",release,{once:true});
     (img.decode?img.decode():Promise.resolve()).then(()=>{
       if(s.bridgeRelease!==release)return;
       requestAnimationFrame(()=>requestAnimationFrame(release));
     }).catch(()=>{});
   }
-  function hideSource(s,hide){
-    s.source?.classList.toggle("decklist-shared-source-hidden",!!hide);
-    const slug=s.slug;
-    if(!slug)return;
-    for(const tile of document.querySelectorAll('[data-cxpick="'+CSS.escape(slug)+'"],[data-a="commander-discover-detail"][data-key="'+CSS.escape(slug)+'"]')){
-      tile.classList.toggle("decklist-shared-source-hidden",!!hide);
-    }
-    if(hide&&!s.sourceWatch){
-      s.sourceWatch=new MutationObserver(()=>hideSource(s,true));
-      s.sourceWatch.observe(document.body,{childList:true,subtree:true});
-    }
-    if(!hide){s.sourceWatch?.disconnect();s.sourceWatch=null;}
-  }
   function stop(s){
     const motion=s?.motion;
     if(!motion)return;
     s.motion=null;
     clearTimeout(motion.timer);cancelAnimationFrame(motion.handoffFrame);
-    s.sheet.classList.remove("discovery-shared-transition");
     for(const a of motion.animations){a.onfinish=null;a.cancel();}
     motion.art?.remove();
-    const card=s.sheet.querySelector("#cdimg");
-    card?.classList.remove("decklist-shared-art-hidden");
-    for(const el of details(s.sheet))el.style.opacity="";
+    s.sheet.classList.remove("discovery-shared-transition");
+    s.sheet.querySelector("#cdimg")?.classList.remove("decklist-shared-art-hidden");
+    s.sheet.style.opacity="";
     const bg=s.sheet.previousElementSibling;
-    if(bg)bg.style.opacity="";
+    if(bg){bg.style.opacity="";bg.classList.remove("discovery-motion-scrim");}
   }
   function restore(s=state){
     if(!s)return;
     stop(s);s.bridgeRelease?.();hideSource(s,false);
     if(state===s)state=null;
   }
-  function flight(s,{art,from,to,frame,opening,shadeFrom,detailFrom,done}){
+  function flight(s,{art,from,to,frame,opening,shadeFrom,panelFrom,done}){
     const sheet=s.sheet,bg=sheet.previousElementSibling,card=sheet.querySelector("#cdimg");
     const duration=opening?OPEN_MS:CLOSE_MS;
     const timing={duration,easing:EASE,fill:"both"};
     sheet.classList.add("discovery-shared-transition");
-    card?.classList.add("decklist-shared-art-hidden");
-    Object.assign(art.style,{left:frame.left+"px",top:frame.top+"px",width:frame.width+"px",height:frame.height+"px"});
-    sheet.append(art);
-    const move=art.animate([{transform:matrix(from,frame)},{transform:matrix(to,frame)}],timing);
-    // The shared flight, not the old CSS entrance, owns the dimmer.
-    if(bg){bg.style.animation="none";bg.getAnimations().forEach(a=>a.cancel());}
-    const shade=bg?.animate(opening?[{opacity:shadeFrom},{opacity:1}]:
-      [{opacity:shadeFrom},{opacity:shadeFrom,offset:.65,easing:EASE},{opacity:0}],opening?timing:{...timing,easing:"linear"});
-    const fadeDetails=details(sheet).map((el,i)=>el.animate(
-      [{opacity:detailFrom?.[i]??(opening?0:1)},{opacity:opening?1:0}],
-      timing
-    ));
-    if(opening){
-      if(bg)bg.style.opacity=String(shadeFrom);
-      for(const el of details(sheet))el.style.opacity="0";
+    if(art){
+      card?.classList.add("decklist-shared-art-hidden");
+      Object.assign(art.style,{left:frame.left+"px",top:frame.top+"px",width:frame.width+"px",height:frame.height+"px"});
+      // A sibling owns viewport coordinates. The panel can fade/hold the
+      // finger's dragged position without moving or clipping the card.
+      sheet.after(art);
     }
-    const motion={art,animations:[move,shade,...fadeDetails].filter(Boolean),timer:0,handoffFrame:0,handingOff:false,opening,done};
+    if(bg){bg.style.animation="none";bg.getAnimations().forEach(a=>a.cancel());bg.classList.add("discovery-motion-scrim");bg.style.opacity=String(shadeFrom);}
+    sheet.style.opacity=String(panelFrom);
+    const move=art?.animate([{transform:matrix(from,frame)},{transform:matrix(to,frame)}],timing);
+    const shade=bg?.animate([{opacity:shadeFrom},{opacity:opening?1:0}],timing);
+    // Fade the entire material/chrome, including its backing, from the first
+    // frame. No hidden black sheet lingers behind a card already at its source.
+    const panel=sheet.animate([{opacity:panelFrom},{opacity:opening?1:0}],timing);
+    const motion={art,animations:[move,shade,panel].filter(Boolean),timer:0,handoffFrame:0,handingOff:false,opening,done};
     s.motion=motion;
     const finish=()=>{
       if(state!==s||s.motion!==motion||!sheet.isConnected||motion.handingOff)return;
       if(!opening){done();return;}
       motion.handingOff=true;clearTimeout(motion.timer);
       card?.classList.remove("decklist-shared-art-hidden");
-      // Give WebKit a painted destination before removing the flight layer.
+      // Keep the exact painted face through a compositor handoff; the panel
+      // is already fully visible and interactive at this point.
       motion.handoffFrame=requestAnimationFrame(()=>{
-        motion.handoffFrame=requestAnimationFrame(()=>{
-          if(state!==s||s.motion!==motion||!sheet.isConnected)return;
-          stop(s);done?.();
-        });
+        if(state!==s||s.motion!==motion||!sheet.isConnected)return;
+        stop(s);done?.();
       });
     };
-    let pending=motion.animations.length;
-    const onPart=()=>{
-      if(state!==s||s.motion!==motion)return;
-      pending=Math.max(0,pending-1);
-      if(pending===0)finish();
+    // The artwork is the single geometry clock; no independent detail-layer
+    // finish counters or late backdrop can hold the user hostage.
+    const clock=move||panel;
+    clock.onfinish=finish;
+    const deadline=performance.now()+duration+160;
+    const fallback=()=>{
+      if(state!==s||s.motion!==motion||motion.handingOff)return;
+      if(clock.playState!=="finished"&&performance.now()<deadline){
+        motion.timer=setTimeout(fallback,16);return;
+      }
+      if(clock.playState!=="finished")try{clock.finish();}catch{}
+      finish();
     };
-    for(const animation of motion.animations)animation.onfinish=onPart;
-    motion.timer=setTimeout(finish,duration+80);
+    motion.timer=setTimeout(fallback,duration+45);
   }
   function syncClip(sheet=sheetOf()){
     if(!sheet)return;
     const scroll=sheet.querySelector(".sheet-scroll"),card=sheet.querySelector("#cdimg");
     if(!scroll||!card)return;
     const sr=scroll.getBoundingClientRect(),cr=card.getBoundingClientRect();
-    const visible=Math.min(cr.bottom,sr.bottom)-Math.max(cr.top,sr.top);
-    card.classList.toggle("cd-card-clipped-away",cr.top<sr.top-1&&visible<56);
+    const height=Math.min(cr.bottom,sr.bottom)-Math.max(cr.top,sr.top);
+    card.classList.toggle("cd-card-clipped-away",cr.top<sr.top-1&&height<56);
   }
   function bindClip(sheet){
     const scroll=sheet.querySelector(".sheet-scroll");
@@ -25183,61 +25216,53 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     scroll.addEventListener("scroll",()=>syncClip(sheet),{passive:true});
     syncClip(sheet);
   }
-  document.addEventListener("pointerdown",event=>{
-    const button=event.target.closest?.("[data-cxpick],[data-a='commander-discover-detail']");
-    if(!button)return;
-    const img=button.querySelector("img");
-    origin={button,img,from:rectOf(img||button),at:performance.now()};
-    const slug=button.getAttribute("data-cxpick");
-    const card=slug?$(slug):null;
-    if(card?.oid)Ur(card).catch(function(){});
-  },true);
   document.addEventListener("click",event=>{
-    const button=event.target.closest?.("[data-cxpick],[data-a='commander-discover-detail']");
+    const button=event.target.closest?.(TILE);
     if(!button){origin=null;return;}
-    const img=button.querySelector("img");
-    // Sample before the click handler mounts/locks the sheet; also covers
-    // keyboard activation without reusing an unrelated pointerdown.
-    origin={button,img,from:rectOf(img||button),at:performance.now()};
-  },true);
-  function begin(sheet){
-    bindClip(sheet);
-    const tapped=origin&&performance.now()-origin.at<1500?origin:null;
-    origin=null;
-    const source=tapped?.button?.isConnected?tapped.button:null;
-    const from=source&&(tapped.from||rectOf(tapped.img||source));
-    const card=sheet.querySelector("#cdimg");
-    if(!from||reduced.matches||!card?.animate){
-      if(source&&reduced.matches&&sheet.animate){
-        sheet.classList.add("discovery-shared-open");
-        sheet.style.animation="none";
-        sheet.animate([{opacity:0},{opacity:1}],{duration:180,easing:"ease-out"});
+    const img=button.querySelector("img"),identity=identify(button);
+    origin={button,img,identity,from:rectOf(img||button),at:performance.now()};
+    const s=state;
+    if(s?.closing&&s.motion?.art&&findSource(s)===button){
+      // A second tap while the card is travelling home reverses directly
+      // from its currently presented position, not the hidden thumbnail.
+      const art=snapshot(s.motion.art),from=rectOf(s.motion.art);
+      if(art&&from){
+        origin.reversal={art,from,shade:Number(getComputedStyle(s.sheet.previousElementSibling).opacity),
+          panel:Number(getComputedStyle(s.sheet).opacity)};
       }
-      return;
     }
-    const art=snapshot(ready(tapped.img)?tapped.img:card.querySelector("img"));
-    if(!art)return;
-    // Cancel the outgoing sheet's translate animation BEFORE reading the
-    // destination. Otherwise first-paint WebKit geometry is offscreen.
+  },true);
+  function begin(sheet,tapped){
+    if(!tapped){bindClip(sheet);return;}
+    const source=tapped.button.isConnected?tapped.button:null;
+    if(!source)return;
+    const card=sheet.querySelector("#cdimg");
+    // Disable the legacy sheet translation even if the tile has not decoded.
+    // A missing face gets a simple coordinated fade, never a fallback slide.
     sheet.classList.add("discovery-shared-open");
-    sheet.style.animation="none";
-    sheet.style.transform="none";
-    const to=rectOf(card);
-    if(!to)return;
-    const s=state={sheet,source,slug:source.getAttribute("data-cxpick")||source.getAttribute("data-key"),motion:null,closing:false};
-    bridge(s,art,tapped.img);
-    hideSource(s,true);
-    flight(s,{art,from,to,frame:to,opening:true,shadeFrom:0,done:()=>{}});
-    // Let normal sheet pulls, printing taps and zoom take over immediately.
+    sheet.style.animation="none";sheet.style.transform="none";
+    if(reduced.matches||!sheet.animate){bindClip(sheet);return;}
+    // Keep the original bottom-anchored viewport stable while prices/fit
+    // results and printing data hydrate beneath the artwork.
+    sheet.style.height="min(92dvh,"+sheet.getBoundingClientRect().height+"px)";
+    const to=rectOf(card),from=tapped.reversal?.from||tapped.from;
+    const art=visible(from)&&to&&(tapped.reversal?.art||snapshot(ready(tapped.img)?tapped.img:card?.querySelector("img")));
+    const s=state={sheet,source,identity:tapped.identity,motion:null,closing:false};
+    if(art){bridge(s,art,tapped.img);hideSource(s,true);}
+    flight(s,{art,from,to,frame:to,opening:true,
+      shadeFrom:tapped.reversal?.shade??0,panelFrom:tapped.reversal?.panel??0,done:()=>{}});
+    bindClip(sheet);
     sheet.addEventListener("pointerdown",event=>{
       if(state===s&&s.motion&&!s.closing&&!event.target.closest(".cdx"))stop(s);
     },true);
   }
   const baseUt=ut;
-  ut=function(){
-    const result=baseUt.apply(this,arguments);
+  ut=function(slug,options){
+    const tapped=origin&&performance.now()-origin.at<1500?origin:null;
+    origin=null;
+    const result=baseUt.call(this,slug,tapped?{...options,sharedMotion:!reduced.matches}:options);
     const sheet=sheetOf();
-    if(sheet)begin(sheet);
+    if(sheet)begin(sheet,tapped);
     return result;
   };
   const baseDismiss=dismissSheet;
@@ -25250,24 +25275,27 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
         return baseDismiss.apply(this,arguments);
       }
       if(s.closing)return;
-      const card=current.querySelector("#cdimg");
-      const source=s.source?.isConnected?s.source:null;
+      const card=current.querySelector("#cdimg"),source=findSource(s);
       const target=source&&rectOf(source.querySelector("img")||source);
-      const previous=s.motion;
-      const from=rectOf(previous?.art||card);
+      const previous=s.motion,from=rectOf(previous?.art||card);
       const bitmap=previous?.art||card?.querySelector(".discovery-artwork-bridge")||card?.querySelector("img");
-      const art=target&&from&&snapshot(bitmap);
-      if(!art){restore(s);return baseDismiss.apply(this,arguments);}
+      const art=visible(target)&&visible(from)&&snapshot(bitmap);
       const bg=current.previousElementSibling;
       const shadeFrom=Number(getComputedStyle(bg||current).opacity);
-      const detailFrom=details(current).map(el=>Number(getComputedStyle(el).opacity));
-      current.dataset.dismissing="true";
-      current.inert=true;
-      current.style.transition="none";
-      current.style.transform="none";
+      const panelFrom=Number(getComputedStyle(current).opacity);
+      // Preserve a finger-dragged sheet in its actual position; do not
+      // restore the top before reverse motion (the visible one-frame snap).
+      const transform=getComputedStyle(current).transform;
+      current.dataset.dismissing="true";current.inert=true;
+      current.style.transition="none";current.style.transform=transform;
       s.closing=true;
-      stop(s);hideSource(s,true);
-      flight(s,{art,from,to:target,frame:from,opening:false,shadeFrom,detailFrom,done:()=>{
+      stop(s);
+      if(art)hideSource(s,true);else hideSource(s,false);
+      // A departing overlay is visually present but no longer owns input.
+      // Restore the source focus and admit the next touch immediately.
+      current.style.pointerEvents="none";if(bg)bg.style.pointerEvents="none";
+      releaseCoreModal(current,true);
+      flight(s,{art,from,to:target,frame:from,opening:false,shadeFrom,panelFrom,done:()=>{
         restore(s);
         (close||K)();
       }});

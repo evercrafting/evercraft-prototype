@@ -1,5 +1,5 @@
 /* Keep artwork between app-shell releases. */
-var V='ec5.0.release-305ca179e42b-198757f25ca6-viewercontinuity2';
+var V='ec5.0.release-428fed2b4f9f-a81fdda24f1a-cardmotion3';
 var ART='ec5-tile-art-v1';
 // Match the classic script manifest and stylesheet in index.html.
 const SHELL=[
@@ -88,10 +88,10 @@ const SHELL=[
   'rules-interactions.js?v=16',
   'vendor/lz-string-1.5.0.min.js?v=1',
   'commander-framing.js?v=9',
-  'app.js?v=5.0.release-198757f25ca66a0566861c40294520229839a1dfeb4efc2d615304a8702a6351-diagnostics1-viewercontinuity2',
+  'app.js?v=5.0.release-a81fdda24f1a2f3f6620acfb199d1aa5840ee26352ee1c8118cf232b809d2b84-diagnostics1-cardmotion3',
   'data5.js?v=5.0.mobilepolish18i-headers62-synergy-art-sid1',
   'owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art',
-  'styles.css?v=release-1d39a3dda925bd22a470aff3-viewercontinuity2',
+  'styles.css?v=release-caf078ec46283cc90d87bc8c-cardmotion3',
   'installed-dock-viewport.css?v=4',
   'deck-stat-chips.css',
   'fonts/inter.css',
@@ -279,10 +279,10 @@ const SHELL_INTEGRITY = {
   "rules-interactions.js?v=16": "sha256-9ieUm4gGXbg0yhc8aw4QsxgpU1xZMZZxEMVqC0FgQdE=",
   "vendor/lz-string-1.5.0.min.js?v=1": "sha256-lfTRy/CZ9XFhtmS8BIQm7D35JjeAGkx5EW6DMVqnh+c=",
   "commander-framing.js?v=9": "sha256-XOigi54qV3SBnLL1GQMd69Ni9zYb/i3tBj02gG4jhH8=",
-  "app.js?v=5.0.release-198757f25ca66a0566861c40294520229839a1dfeb4efc2d615304a8702a6351-diagnostics1-viewercontinuity2": "sha256-GYdX8lymagVmhhxAKUUgIpg5od/rTvwtYVMEqHAqY1E=",
+  "app.js?v=5.0.release-a81fdda24f1a2f3f6620acfb199d1aa5840ee26352ee1c8118cf232b809d2b84-diagnostics1-cardmotion3": "sha256-qB/dok8aLz9mIKz7GZ0apYQO4mNS7hyBGM8jK4CdK4Q=",
   "data5.js?v=5.0.mobilepolish18i-headers62-synergy-art-sid1": "sha256-EAfrHgOqMXnQagFiIKJ3ODTQNlmD9WDYoQmcCczgKi4=",
   "owner5.js?v=5.0.mobilepolish18i-headers62-synergy-art": "sha256-MXbTgCh0L+6ugEnkcRK29/i2IaKcxWWUyVO+AoO/wJk=",
-  "styles.css?v=release-1d39a3dda925bd22a470aff3-viewercontinuity2": "sha256-HTmj3aklvSKkcK/zo+Zkb/RZhOXKHmR/Z1frn7QiP/I=",
+  "styles.css?v=release-caf078ec46283cc90d87bc8c-cardmotion3": "sha256-yvB47EYoPMkNh7yM24+v1JI+K1Viufm+U2DQBonIQcs=",
   "installed-dock-viewport.css?v=4": "sha256-FmQYmGTN49xjRFg0EoV46iFiqZkMnH7Y+6HgK/r+zkE=",
   "deck-stat-chips.css": "sha256-v4nQfmPC1jdFjDi1lS1aTjYzuntBANdI6Dqzr13R010=",
   "fonts/inter.css": "sha256-KzdjziY6EwqncIyTDw8sfIKcQWa4XWAXfpfvObQOGps=",

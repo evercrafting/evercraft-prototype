@@ -24,7 +24,9 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         {name:"Recently Released",hash:"#/cards",tile:'[data-release-group="directory"] button'},
         {name:"Directory",hash:"#/cards",tile:"[data-cxpick]"},
         ...["grid","list"].map(layout=>({name:"Upcoming Cards "+layout,hash:"#/cards",tile:'[data-release-group="directory"] [data-cxpick]',tab:"#directory-tab-upcoming",layout:'[data-a="cxlayout"][data-v="'+layout+'"]'})),
-        ...["grid","list"].map(layout=>({name:"Recently Revealed "+layout,hash:"#/new/previews",tile:'[data-release-group="previews"] [data-cxpick]',layout:'[data-a="magic-preview-layout"][data-v="'+layout+'"]'}))
+        ...["grid","list"].map(layout=>({name:"Recently Revealed "+layout,hash:"#/new/previews",tile:'[data-release-group="previews"] [data-cxpick]',layout:'[data-a="magic-preview-layout"][data-v="'+layout+'"]'})),
+        ...["grid","list"].map(layout=>({name:"Directory New Printings "+layout,hash:"#/cards",tile:'[data-release-group="directory"] [data-cxpick]',tab:"#directory-tab-printings",layout:'[data-a="cxlayout"][data-v="'+layout+'"]'})),
+        ...["grid","list"].map(layout=>({name:"Explore New Printings "+layout,hash:"#/new/printings",tile:'[data-release-group="printings"] [data-cxpick]',layout:'[data-a="magic-printing-layout"][data-v="'+layout+'"]'}))
       ]){
       await page.goto(server.base+surface.hash,{waitUntil:"domcontentloaded"});
       if(surface.tab)await page.locator(surface.tab).tap();
@@ -44,11 +46,12 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       const source=await tile.locator("img").boundingBox();
       assert(source,device+" "+surface.name+" source tile missing");
       await page.evaluate(()=>{
-        window.openMarks=[];window.declaredStart=null;
+        window.openMarks=[];window.declaredStart=null;window.inputAt=null;window.flightAt=null;
         const native=Element.prototype.animate;
         window.restoreDiscoveryAnimate=()=>{Element.prototype.animate=native;};
         Element.prototype.animate=function(frames,options){
           if(this.classList.contains("discovery-shared-flight")&&!window.declaredStart){
+            window.flightAt=performance.now();
             const m=new DOMMatrixReadOnly(frames[0].transform);
             window.declaredStart={x:parseFloat(this.style.left)+m.m41,y:parseFloat(this.style.top)+m.m42,
               width:parseFloat(this.style.width)*m.m11,height:parseFloat(this.style.height)*m.m22};
@@ -58,13 +61,13 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         const snap=()=>{
           const sheet=document.querySelector(".cdsheet");
           if(!sheet)return;
-          const flight=sheet.querySelector(".discovery-shared-flight");
+          const flight=document.querySelector(".discovery-shared-flight");
           const card=sheet.querySelector("#cdimg");
           const bg=sheet.previousElementSibling;
           const r=flight?.getBoundingClientRect(),dest=card.getBoundingClientRect();
           const target=flight&&{x:parseFloat(flight.style.left),y:parseFloat(flight.style.top),w:parseFloat(flight.style.width),h:parseFloat(flight.style.height)};
           window.openMarks.push({
-            target,dest:{x:dest.x,y:dest.y,w:dest.width,h:dest.height},
+            time:performance.now(),panelOpacity:Number(getComputedStyle(sheet).opacity),target,dest:{x:dest.x,y:dest.y,w:dest.width,h:dest.height},
             visible:!!r&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth,
             anim:getComputedStyle(sheet).animationName,
             flight:!!flight,
@@ -76,7 +79,8 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
             prints:sheet.querySelectorAll("#cdstrip [data-cdp]").length
           });
         };
-        document.addEventListener("pointerdown",()=>{
+        document.addEventListener("click",()=>{
+          window.inputAt=performance.now();
           const start=performance.now();
           const tick=()=>{snap();if(performance.now()-start<800)requestAnimationFrame(tick);};
           requestAnimationFrame(tick);
@@ -85,11 +89,17 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       await tile.tap();
       await page.locator(".cdsheet").waitFor();
       await page.waitForFunction(()=>!document.querySelector(".discovery-shared-flight"));
-      const {marks,declaredStart}=await page.evaluate(()=>{
+      const {marks,declaredStart,inputToFlight}=await page.evaluate(()=>{
         window.restoreDiscoveryAnimate();
-        return {marks:window.openMarks,declaredStart:window.declaredStart};
+        return {marks:window.openMarks,declaredStart:window.declaredStart,inputToFlight:window.flightAt-window.inputAt};
       });
       const flying=marks.filter(row=>row.flight);
+      const gaps=flying.slice(1).map((row,i)=>row.time-flying[i].time).sort((a,b)=>a-b);
+      console.log("CARD_MOTION_SAMPLE",JSON.stringify({device,engine:wk?"webkit":"chromium",surface:surface.name,
+        inputToFlight:Math.round(inputToFlight*10)/10,frames:flying.length,
+        medianMs:gaps.length?gaps[Math.floor(gaps.length/2)]:null,p95Ms:gaps.length?gaps[Math.min(gaps.length-1,Math.floor(gaps.length*.95))]:null,
+        gapsOver25:gaps.filter(x=>x>25).length}));
+      assert(Number.isFinite(inputToFlight)&&inputToFlight>=0,"Open is handled in the tap task");
       assert(flying.length,device+" "+surface.name+" grow flight missing");
       // The first virtual rAF may occur after movement has begun (especially
       // WebKit under load). Assert the actual WAAPI start rather than timing
@@ -108,7 +118,8 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       const landed=marks.at(-1);
       assert(landed.type&&landed.cart&&landed.prints>=1,JSON.stringify(landed));
       assert.match(landed.bg,/rgba\(0,\s*0,\s*0,\s*0\.8\)/);
-      assert.match(landed.blur,/blur\(22px\)/);
+      const settledBlur=await page.locator(".sheet-bg").evaluate(el=>getComputedStyle(el).backdropFilter||getComputedStyle(el).webkitBackdropFilter);
+      assert.match(settledBlur,/blur\(22px\)/);
       const rim=await page.locator("#cdimg").evaluate(el=>getComputedStyle(el).boxShadow);
       assert.match(rim,/rgba\(255,\s*255,\s*255,\s*0\.22\)/);
       const clip=await page.evaluate(async()=>{
@@ -127,17 +138,41 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       await tile.tap();
       await page.locator(".cdsheet").waitFor();
       const interruption=await page.evaluate(()=>{
-        const sheet=document.querySelector(".cdsheet"),fly=sheet.querySelector(".discovery-shared-flight");
+        const sheet=document.querySelector(".cdsheet"),fly=document.querySelector(".discovery-shared-flight");
         if(!fly)return null;
         const r=fly.getBoundingClientRect();
         sheet.querySelector(".cdx").click();
-        const returning=sheet.querySelector(".discovery-shared-flight"),next=returning?.getBoundingClientRect();
+        const returning=document.querySelector(".discovery-shared-flight"),next=returning?.getBoundingClientRect();
         return {reversed:!!returning,delta:next&&Math.max(Math.abs(next.x-r.x),Math.abs(next.y-r.y),Math.abs(next.width-r.width))};
       });
       if(interruption){assert(interruption.reversed,"Entrance canvas must reverse without falling back to a sheet slide");assert(interruption.delta<16,JSON.stringify(interruption));}
       else await page.getByRole("button",{name:"Close card detail"}).tap();
       await page.locator(".cdsheet").waitFor({state:"detached"});
-      assert.equal(await page.locator(".discovery-shared-flight,.decklist-shared-source-hidden,.discovery-artwork-bridge").count(),0);
+      assert.equal(await page.locator(".discovery-shared-flight,.decklist-shared-source-hidden,.discovery-source-hidden,.discovery-artwork-bridge").count(),0);
+      // A second click has to be admitted immediately during the exit, using
+      // the actual hit-tested card, not a synthetic click through inert glass.
+      await tile.tap();
+      await page.locator(".cdsheet").waitFor();
+      await page.waitForFunction(()=>!document.querySelector(".discovery-shared-flight"));
+      const rapid=await page.evaluate(sel=>{
+        const old=document.querySelector(".cdsheet"),source=document.querySelector(sel);
+        const image=source.querySelector("img"),r=image.getBoundingClientRect();
+        const x=r.left+r.width/2,y=r.top+r.height/2;
+        old.querySelector(".cdx").click();
+        const departing=document.querySelector(".discovery-shared-flight");
+        const hit=document.elementFromPoint(x,y)?.closest(sel);
+        const ready=!!hit&&!hit.closest("[inert]");
+        const ancestorOpacity=Number(getComputedStyle(old).opacity);
+        const sourceHidden=image.classList.contains("discovery-source-hidden");
+        if(ready)hit.click();
+        const next=document.querySelector(".cdsheet");
+        return {ready,departing:!!departing,reopened:!!next&&next!==old,sourceHidden,ancestorOpacity};
+      },surface.tile);
+      assert(rapid.ready&&rapid.departing&&rapid.reopened&&rapid.sourceHidden,JSON.stringify(rapid));
+      await page.waitForFunction(()=>!document.querySelector(".discovery-shared-flight"));
+      await page.getByRole("button",{name:"Close card detail"}).tap();
+      await page.locator(".cdsheet").waitFor({state:"detached"});
+      assert.equal(await page.locator(".discovery-shared-flight,.discovery-source-hidden,.discovery-artwork-bridge").count(),0);
       await page.emulateMedia({reducedMotion:"reduce"});
       await tile.tap();
       await page.locator(".cdsheet").waitFor();
