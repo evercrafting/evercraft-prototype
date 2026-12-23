@@ -3964,6 +3964,7 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
 .explore-choice{
   min-height:120px;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--text);
   text-align:center;min-width:0;border-radius:18px;padding:6px 2px;pointer-events:auto;
+  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none;touch-action:manipulation;
   opacity:0;transform:translate(var(--explore-dx,0),var(--explore-dy,0)) scale(.18);
   transition:transform var(--ec-motion-explore) var(--ec-motion-explore-ease),opacity var(--ec-motion-explore) ease-out;
 }
@@ -3973,12 +3974,25 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
   display:grid;place-items:center;width:clamp(62px,18vw,82px);aspect-ratio:1;margin-bottom:5px;
   border:1px solid rgba(255,255,255,.18);border-radius:25%;background:linear-gradient(155deg,#242424,#1a1a1a);
   box-shadow:inset 0 1px #ffffff14,0 10px 22px #0004;color:#efece4;
+  transform:scale(1);
+  transition:transform var(--ec-motion-feedback) var(--ec-motion-curve),opacity var(--ec-motion-feedback) var(--ec-motion-curve);
 }
 .explore-destination-icon svg{width:36px;height:36px;stroke-width:1.55}
 .explore-destination-icon:has(>.explore-destination-art){overflow:hidden}
 .explore-destination-art{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:cover;border-radius:inherit}
-.explore-choice:active .explore-destination-art{opacity:.88}
-.explore-choice:active .explore-destination-icon{background:#2a2a2a}
+/* The artwork is decoration, never a separate image/drag/selection target.
+   Transform only the inner icon; outer tile geometry and chooser motion stay
+   owned by the original Explore transition. The hit target never shrinks. */
+.explore-choice :is(.explore-destination-icon,.explore-destination-art,b){
+  pointer-events:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none;
+}
+.explore-choice:is(.explore-pressed,:focus-visible:active) .explore-destination-icon{
+  transform:scale(.92);opacity:.86;
+  transition-duration:var(--ec-motion-press);
+}
+@media(prefers-reduced-motion:reduce){
+  .explore-choice:is(.explore-pressed,:focus-visible:active) .explore-destination-icon{transform:none}
+}
 .explore-exit{
   position:absolute;left:var(--explore-origin-x);top:var(--explore-origin-y);
   transform:translate(-50%,-50%);
