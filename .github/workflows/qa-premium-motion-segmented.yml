@@ -1,4 +1,4 @@
-name: WebKit attribution: isolate rail and artwork changes
+name: 'WebKit attribution: isolate rail and artwork changes'
 on:
   push:
     branches: [qa/premium-motion-segmented-20261222]
