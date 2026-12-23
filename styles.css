@@ -8003,20 +8003,22 @@ body.has-dock main.magic-screen{
   border-radius:0;background:transparent;box-shadow:none;touch-action:manipulation;
 }
 .ec-instant-picker-shield[hidden]{display:none!important;pointer-events:none}
-/* Paint the original frosted graphite on the animated panel itself. A
-   descendant ::before loses its backdrop root while the parent fades, exposing
-   sharp artwork until the fade ends. With the filter on this one surface,
-   both the backdrop and the foreground share the same original transition. */
+/* Connected EverCraft glass picker: a larger translucent panel expands from
+   the pressed control. Keep backdrop diffusion on its animated root, not a
+   descendant which would lose its backdrop when the parent fades. */
 .ec-instant-picker-menu{
+  --ec-picker-width:248px;--ec-picker-radius:28px;--ec-picker-density:.28;
+  --ec-picker-enter:220ms;--ec-picker-exit:180ms;
   position:fixed;z-index:calc(var(--shell-layer-card-viewer) + 1);isolation:isolate;
-  display:grid;gap:2px;padding:5px;box-sizing:border-box;overflow:auto;
-  background:var(--ec-popup-matte);border-radius:var(--ec-popup-radius);box-shadow:var(--ec-popup-depth);
+  display:grid;gap:0;padding:8px 12px;box-sizing:border-box;overflow:auto;
+  background:var(--ec-popup-matte);border-radius:var(--ec-picker-radius);
+  box-shadow:var(--ec-popup-depth),inset 0 0 0 1px var(--ec-popup-edge);
   pointer-events:none;overscroll-behavior:contain;
 }
 .ec-instant-picker-menu.is-open{pointer-events:auto}
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   .ec-instant-picker-menu{
-    background:var(--ec-popup-sheen),rgba(var(--ec-popup-rgb),var(--ec-popup-density));
+    background:var(--ec-popup-sheen),rgba(var(--ec-popup-rgb),var(--ec-picker-density));
     -webkit-backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05)!important;
     backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05)!important;
   }
@@ -8027,14 +8029,13 @@ body.has-dock main.magic-screen{
   }
 }
 .ec-instant-picker-option{
-  display:flex;align-items:center;justify-content:space-between;gap:16px;
-  width:100%;min-height:44px;padding:6px 12px;border:0;border-radius:12px;
-  background:transparent;color:var(--text);font:inherit;font-size:15px;font-weight:500;
-  text-align:start;touch-action:manipulation;cursor:pointer
+  display:flex;align-items:center;justify-content:flex-start;gap:8px;
+  width:100%;min-height:42px;padding:6px 8px;border:0;border-radius:12px;
+  background:transparent;color:var(--text);font:inherit;font-size:16px;font-weight:400;
+  text-align:start;touch-action:manipulation;cursor:pointer;text-shadow:0 1px 2px rgba(0,0,0,.38)
 }
-.ec-instant-picker-option[aria-checked=true]{background:var(--ec-tonal-control-active)}
 .ec-instant-picker-option:active{background:var(--ec-tonal-control-active)}
-.ec-instant-picker-check{visibility:hidden;color:var(--chrome-accent);font-size:15px}
+.ec-instant-picker-check{order:-1;flex:0 0 16px;text-align:center;visibility:hidden;color:var(--chrome-accent);font-size:15px}
 .ec-instant-picker-option[aria-checked=true] .ec-instant-picker-check{visibility:visible}
 .ec-instant-picker-option:focus-visible{outline:2px solid var(--ec-input-focus);outline-offset:-2px}
 @media not all and (forced-colors:active){
