@@ -2375,7 +2375,7 @@ body .ec-notice[inert] { pointer-events:none }
 /* Only the card should move. Keep a solid matte until the preview handoff,
    and never expose underlying content during an actual zoom/pan. */
 .lb[data-steady-matte] .lb-bg,
-.lb[data-zoom]:not([data-zoom="1"],[data-zoom="1.00"]) .lb-bg{opacity:1!important}
+.lb[data-zoom]:not([data-zoom="1"],[data-zoom="1.00"]):not([data-shared-decklist].is-card-pulling) .lb-bg{opacity:1!important}
 
 
 /* Material taken from the existing EverCraft sidebar. The tint, saturation,
@@ -2500,7 +2500,8 @@ body .ec-notice{isolation:isolate;background:none}
 body>[data-shell-overlay]:has(~[data-shell-overlay]:not(dialog),~dialog[open]),
 .sheet:is(.sheet-dragging,[data-dismissing]),
 .discovery-deck-selector:is(.sheet-dragging,[data-dismissing]),
-.viewer:is(.v-dismissing,.is-card-pulling,.lb-source-fading),
+.viewer:is(.v-dismissing,.is-card-pulling),
+.viewer.lb-source-fading:not(.decklist-card-viewer),
 .sheet .card-detail-panel{--shell-surface-filter:none}
 .drawer{box-shadow:12px 0 32px var(--ec-glass-depth)}
 :is(#dock .cap-in,#dock .ub-in){--ec-glass-opacity:var(--ec-glass-dense);--ec-glass-blur:4px}
@@ -2521,7 +2522,7 @@ body .ec-notice.ec-notice-important{--ec-glass-edge:#e9c68450}
 
 .lb-shared-source-hidden{visibility:hidden!important}
 .lb.is-shared-moving .lb-img:not([aria-hidden]){will-change:transform}
-.viewer.lb-source-fading .card-detail-panel{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.viewer.lb-source-fading:not(.decklist-card-viewer) .card-detail-panel{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 
 /* The illustration is an independent viewport, not a background whose height
    follows every control. Measure the exact art-only rendition and cover that
@@ -7765,9 +7766,7 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
   box-shadow:none!important;background:transparent!important;border-color:transparent!important;
 }
 .directory-card-art:has(.discovery-source-hidden){visibility:hidden!important}
-.viewer.decklist-shared-transition .scrim,.viewer.decklist-card-viewer.is-card-pulling .scrim{
-  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
-}
+.viewer.decklist-card-viewer .scrim{will-change:opacity}
 .viewer.decklist-shared-transition #vinfo{will-change:opacity}
 .viewer.decklist-shared-transition .v-content{--shell-surface-filter:none}
 #listmain #decklist-results .gc>.open{touch-action:manipulation}
@@ -8180,3 +8179,9 @@ main.magic-screen.primary-five .magic-lair-series>h3{
     outline:none;box-shadow:none
   }
 }
+
+
+/* The fullscreen Decklist matte is one fading plane, not an opaque portal
+   behind the plane. Its stationary detail viewer is revealed during a pull
+   and before the artwork lands. Zoom/pan at rest is still fully opaque. */
+.lb[data-shared-decklist],.lb[data-shared-decklist].out{background:transparent}

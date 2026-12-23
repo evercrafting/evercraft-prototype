@@ -13068,10 +13068,10 @@ function shouldDismissCardPull(down,across,speed,height){
     down>=42&&speed>=.51&&down+speed*105>=threshold);
 }
 function cardPullTransform(y,scale){return "translate3d(0,"+y+"px,0) scale("+scale+")";}
-function cardPullFrame(y,height,scaleArtwork=true){
+function cardPullFrame(y,height,scaleArtwork=true,sharedReveal=false){
   y=Math.max(0,y);
   const progress=Math.min(1,y/Math.max(155,height*.43));
-  return {y,scale:scaleArtwork?1-.062*progress:1,shade:1-.86*progress,opacity:1};
+  return {y,scale:scaleArtwork?1-.062*progress:1,shade:sharedReveal?Math.max(0,1-y/76):1-.86*progress,opacity:1};
 }
 function decklistViewerChrome(viewer){
   return viewer?[...viewer.querySelectorAll(".v-top,.card-viewer-face-slot")]:[];
@@ -13111,8 +13111,8 @@ function readCardPull(panel,backdrop){
   const matrix=transform==="none"?null:new DOMMatrixReadOnly(transform);
   return {y:matrix?.m42||0,scale:matrix?.m11||1,shade:Number(getComputedStyle(backdrop).opacity),opacity:1};
 }
-function settleCardPull(panel,backdrop,from,to,dismiss,velocity,done){
-  const duration=dismiss?Math.max(135,Math.min(200,185-24*velocity)):245;
+function settleCardPull(panel,backdrop,from,to,dismiss,velocity,done,{sharedReveal=false,underlay=null,chrome=[]}={}){
+  const duration=dismiss?Math.max(135,Math.min(200,185-24*velocity)):sharedReveal?160:245;
   const keys=Array.from({length:15},(_,i)=>{
     const t=i/14,k=7.5;
     // Critically damped return, with no overshoot. Exit releases more quickly
@@ -13125,6 +13125,9 @@ function settleCardPull(panel,backdrop,from,to,dismiss,velocity,done){
   const options={duration,fill:"both"};
   const motion=panel.animate(keys.map(({offset,transform,opacity})=>({offset,transform,opacity})),options);
   const background=backdrop.animate(keys.map(({offset,shade:opacity})=>({offset,opacity})),options);
+  const fades=chrome.map(el=>el.animate(keys.map(({offset,shade:opacity})=>({offset,opacity})),options));
+  if(underlay)fades.push(underlay.animate(keys.map(({offset,shade})=>({offset,opacity:1-shade})),options));
+  const cancelEffects=()=>{motion.cancel();background.cancel();for(const fade of fades)fade.cancel();};
   let retired=false,watchdog;
   function clear(){
     clearTimeout(watchdog);
@@ -13133,7 +13136,7 @@ function settleCardPull(panel,backdrop,from,to,dismiss,velocity,done){
   const finish=()=>{
     if(retired)return;
     retired=true;clear();
-    try{done();}finally{motion.cancel();background.cancel();}
+    try{done();}finally{cancelEffects();}
   };
   motion.onfinish=finish;
   function verifyCompletion(){
@@ -13145,13 +13148,14 @@ function settleCardPull(panel,backdrop,from,to,dismiss,velocity,done){
   // WebKit can finish the style without delivering CSS compositor completion.
   // Detach the owned presentation rather than depending on another input event.
   watchdog=setTimeout(verifyCompletion,duration+120);
-  return {cancel(){retired=true;clear();motion.cancel();background.cancel();}};
+  return {cancel(){retired=true;clear();cancelEffects();}};
 }
 function bindViewerPullToClose(carousel){
   const viewer=carousel.closest(".viewer"),body=carousel.closest(".v-body");
   const panel=viewer.querySelector(".v-content"),backdrop=viewer.querySelector(".scrim");
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
   let pull,raf=0,settle,closing=false;
+  const sharedReveal=viewer.classList.contains("decklist-card-viewer");
   // This panel contains text and controls: translate to follow the finger but do not rescale their raster.
   const reset=()=>{panel.style.transform="";backdrop.style.opacity="";paintDecklistViewerChrome(viewer,1);};
   function navigate(){
@@ -13206,16 +13210,17 @@ function bindViewerPullToClose(carousel){
     const across=touch?touch.clientX-finished.x:finished.across;
     const speed=cardPullSpeed(finished);
     const dismiss=!cancel&&event.type==="touchend"&&shouldDismissCardPull(down,across,speed,finished.height);
-    const from=cardPullFrame(finished.origin+down,finished.height,false);
+    const from=cardPullFrame(finished.origin+down,finished.height,false,sharedReveal);
     if(dismiss){
       markCardViewerSwipe();
+      if(!reduced.matches)paintCardPull(panel,backdrop,from);
       exit(from,speed);
       return;
     }
     if(reduced.matches||!panel.animate){reset();viewer.classList.remove("is-card-pulling");return;}
     settle=settleCardPull(panel,backdrop,from,{y:0,scale:1,shade:1},false,speed,()=>{
       settle=null;reset();viewer.classList.remove("is-card-pulling");
-    });
+    },{sharedReveal,chrome:sharedReveal?decklistViewerChrome(viewer):[]});
   }
   panel.addEventListener("touchstart",event=>{
     if(closing)return;
@@ -13246,7 +13251,7 @@ function bindViewerPullToClose(carousel){
     pull.down=down;pull.across=across;cardPullSample(pull,touch.clientY);
     if(!reduced.matches&&!raf)raf=requestAnimationFrame(()=>{
       raf=0;
-      if(pull?.dragging)paintCardPull(panel,backdrop,cardPullFrame(pull.origin+pull.down,pull.height,false));
+      if(pull?.dragging)paintCardPull(panel,backdrop,cardPullFrame(pull.origin+pull.down,pull.height,false,sharedReveal));
     });
   },{passive:false});
   panel.addEventListener("touchend",finish,{passive:true});
@@ -14890,7 +14895,8 @@ function animateSharedCard(view,{from,to,shadeFrom,shadeTo,surfaceFrom,surfaceTo
   // A fling already moved down under the finger. Starting the upward return at
   // the full ease-out speed teleports the bitmap in the opposite direction.
   // A captured swipe starts the return gently, independently of pull opacity.
-  const timing={duration,easing:returningSwipe?"cubic-bezier(.31,.04,.35,1)":"cubic-bezier(.24,.72,.26,1)",fill:"both"};
+  const sharedDecklist=view.d.hasAttribute("data-shared-decklist");
+  const timing={duration,easing:sharedDecklist?"cubic-bezier(.22,.68,.28,1)":returningSwipe?"cubic-bezier(.31,.04,.35,1)":"cubic-bezier(.24,.72,.26,1)",fill:"both"};
   view.d.classList.add("is-shared-moving");
   const start=sharedCardMatrix(from,view.f),end=sharedCardMatrix(to,view.f);
   image.style.transformOrigin="0 0";
@@ -14901,15 +14907,15 @@ function animateSharedCard(view,{from,to,shadeFrom,shadeTo,surfaceFrom,surfaceTo
   // Keep the release frame's shade at first while the bitmap establishes its
   // return trajectory. Near the source, reveal the restored regular controls
   // and shade together rather than exposing the deck at the point of reversal.
-  const returnOpacity=returningSwipe?{duration,easing:"cubic-bezier(.35,0,.36,1)",fill:"both"}:timing;
-  const shadeFrames=returningSwipe?[{opacity:shadeFrom},{offset:.24,opacity:shadeFrom},{opacity:shadeTo}]:
+  const returnOpacity=sharedDecklist&&shadeTo===0?{...timing,duration:Math.min(95,duration)}:returningSwipe?{duration,easing:"cubic-bezier(.35,0,.36,1)",fill:"both"}:timing;
+  const shadeFrames=returningSwipe&&!sharedDecklist?[{opacity:shadeFrom},{offset:.24,opacity:shadeFrom},{opacity:shadeTo}]:
     [{opacity:shadeFrom},{opacity:shadeTo}];
-  const surfaceFrames=returningSwipe?[{opacity:surfaceFrom},{offset:.37,opacity:surfaceFrom},{opacity:surfaceTo}]:
+  const surfaceFrames=returningSwipe&&!sharedDecklist?[{opacity:surfaceFrom},{offset:.37,opacity:surfaceFrom},{opacity:surfaceTo}]:
     [{opacity:surfaceFrom},{opacity:surfaceTo}];
   const backdrop=view.d.hasAttribute("data-steady-matte")?null:bg.animate(shadeFrames,returnOpacity);
   const underlay=surface?.animate(surfaceFrames,returnOpacity);
   const controls=[...view.d.querySelectorAll(".lb-x,.lb-flip,.card-viewer-grip")].map(el=>
-    el.animate([{opacity:shadeFrom},{opacity:shadeTo}],timing));
+    el.animate([{opacity:shadeFrom},{opacity:shadeTo}],sharedDecklist?returnOpacity:timing));
   const motions=[art,backdrop,underlay,...controls].filter(Boolean);
   view.sharedMotion=motions;
   const finish=()=>{
@@ -14946,7 +14952,7 @@ function startSharedEntry(view,from){
   view.d.classList.add("in");
   if(!from||view.red||lightboxReducedMotion.matches||!view.img.animate){completeSharedEntry(view);return;}
   animateSharedCard(view,{from,to:view.f,shadeFrom:startShade,shadeTo:1,surfaceFrom:startSurface,surfaceTo:0,
-    duration:235,done:()=>completeSharedEntry(view)});
+    duration:view.d.hasAttribute("data-shared-decklist")?205:235,done:()=>completeSharedEntry(view)});
 }
 function syncSharedReturn(view){
   const viewer=view.sourceSurface;
@@ -15158,6 +15164,7 @@ function openDecodedCard(e,r,image,selection){
   // Directory details keep live pricing/printing content while underneath this
   // viewer. Do not expose that surface (or its second grip) during card motion.
   if(e.closest(".cdsheet"))k.dataset.steadyMatte="";
+  if(sourceSurface?.classList.contains("decklist-card-viewer"))k.dataset.sharedDecklist="";
   mountShellOverlay(k);var reverse=reverseFaceArtwork(l,p,true),x=Vr(s);updateFaceControl(k.querySelector(".lb-flip"),reverse,i);C.style.cssText="left:"+x.x+"px;top:"+x.y+"px;width:"+x.w+"px;height:"+x.h+"px",W={d:k,img:C,src:f,srcImg:e,y:v,sheetY:g,f:x,s:1,tx:0,ty:0,t0:y,red:w,c:l,back:i,ar:s,opened:0,lo:r};var T=Hd(e,a);W.list=T.list,W.i=T.i,W.fromCD=T.fromCD;
   const view=W;
   view.directoryDetail=selection.directoryDetail===true;
@@ -15286,7 +15293,12 @@ function Ze(view,animate){
 function ro(e){if(e.s<=1){e.s=1,e.tx=0,e.ty=0;return}var t=(e.f.w*e.s-e.f.w)/2+40,n=(e.f.h*e.s-e.f.h)/2+40;e.tx=Math.max(-t,Math.min(t,e.tx)),e.ty=Math.max(-n,Math.min(n,e.ty))}function Jr(e,t,n,a){t=Math.max(1,Math.min(5,t));var r=e.f.x+e.f.w/2+e.tx,s=e.f.y+e.f.h/2+e.ty,i=t/e.s;e.tx+=(n-r)*(1-i),e.ty+=(a-s)*(1-i),e.s=t,ro(e)}function Ud(e){var t=W,n={},a=null,r=null,s=null,i=0,l=!1,c=null,paint=0;
   const stage=e.querySelector(".lb-stage"),shade=e.querySelector(".lb-bg"),reduced=matchMedia("(prefers-reduced-motion: reduce)");
   let pullMotion,closing=false;
-  const resetPull=()=>{stage.style.transform="";shade.style.opacity="";};
+  const sharedReveal=e.hasAttribute("data-shared-decklist");
+  const paintEnlargedPull=frame=>{
+    paintCardPull(stage,shade,frame);
+    if(sharedReveal&&t.sourceContent)t.sourceContent.style.opacity=String(1-frame.shade);
+  };
+  const resetPull=()=>{stage.style.transform="";shade.style.opacity="";if(sharedReveal&&t.sourceContent)t.sourceContent.style.opacity="0";};
   t.cancelPull=()=>{pullMotion?.cancel();pullMotion=null;resetPull();};
 
   function finishPull(dismiss,speed=0){
@@ -15297,40 +15309,45 @@ function ro(e){if(e.s<=1){e.s=1,e.tx=0,e.ty=0;return}var t=(e.f.w*e.s-e.f.w)/2+4
     }
     const from=readCardPull(stage,shade);
     pullMotion?.cancel();pullMotion=null;
-    t.ty=0;
+    if(t.s===1)t.ty=0;
     if(dismiss)markCardViewerSwipe();
     if(reduced.matches||!stage.animate){resetPull();e.classList.remove("is-card-pulling");if(dismiss)en(false,true);return;}
     if(!dismiss&&!from.y){resetPull();e.classList.remove("is-card-pulling");return;}
     if(dismiss){closing=true;e.inert=true;}
     pullMotion=settleCardPull(stage,shade,from,dismiss?{y:e.clientHeight*.84,scale:.91,shade:0}:{y:0,scale:1,shade:1},
-      dismiss,speed,()=>{pullMotion=null;resetPull();e.classList.remove("is-card-pulling");if(dismiss&&W===t)en(false,true);});
+      dismiss,speed,()=>{pullMotion=null;resetPull();e.classList.remove("is-card-pulling");if(dismiss&&W===t)en(false,true);},{sharedReveal,underlay:sharedReveal?t.sourceContent:null});
     resetPull();
   }
   function draw(){
     if(paint)return;
     paint=requestAnimationFrame(function(){paint=0;if(W===t&&t.phase==="open"&&!t.slide&&t.requestedIndex==null){
-      if(s?.axis==="y"&&t.s===1){
-        if(!reduced.matches)paintCardPull(stage,shade,cardPullFrame((s.pullOrigin||0)+t.ty,s.height));
+      if(s?.axis==="y"&&(t.s===1||s.zoomedGrip)){
+        if(!reduced.matches)paintEnlargedPull(cardPullFrame((s.pullOrigin||0)+(s.zoomedGrip?s.down:t.ty),s.height,true,sharedReveal));
         return;
       }
       if(s)s.paintedX=t.tx;
       paintEnlargedDrag(t);var zoom=t.s.toFixed(2);if(e.dataset.zoom!==zoom)e.dataset.zoom=zoom}});
   }
-  function flush(){if(paint){cancelAnimationFrame(paint);paint=0}}
+  function flush(){if(paint){cancelAnimationFrame(paint);paint=0;
+    if(s?.axis==="y"&&(t.s===1||s.zoomedGrip)&&!reduced.matches)
+      paintEnlargedPull(cardPullFrame((s.pullOrigin||0)+(s.zoomedGrip?s.down:t.ty),s.height,true,sharedReveal));
+  }}
 e.addEventListener("pointerdown",function(d){if(!closing&&t.phase!=="closing"&&t.phase!=="leaving"&&!d.target.closest(".lb-x,.lb-flip")){if(t.artSettle&&t.s===1){
   const visible=getComputedStyle(t.img).transform;
   const matrix=visible==="none"?null:new DOMMatrixReadOnly(visible);
   t.tx=matrix?.m41||0;t.ty=0;Ze(t,false);
-}n[d.pointerId]={x:d.clientX,y:d.clientY,t:performance.now()},l=!1,c={x:d.clientX,y:d.clientY,t:performance.now()};var f=Object.keys(n);t.dragging=true;if(f.length===2){if(t.phase==="entering")completeSharedEntry(t);pullMotion?.cancel();pullMotion=null;resetPull();e.classList.remove("is-card-pulling");if(s?.axis==="y")t.ty=0;clearEnlargedDragPreview(t);var p=n[f[0]],y=n[f[1]];a={d:Math.hypot(p.x-y.x,p.y-y.y)||1,s:t.s,cx:(p.x+y.x)/2,cy:(p.y+y.y)/2},r=null,s=null}else f.length===1&&t.s>1?r={x:d.clientX,y:d.clientY,tx:t.tx,ty:t.ty}:f.length===1&&t.s===1&&(s={x:d.clientX,y:d.clientY,t:performance.now(),tx:t.tx,axis:null,paintedX:0,height:e.clientHeight,samples:[{y:d.clientY,now:performance.now()}]})}}),e.addEventListener("pointermove",function(d){if(n[d.pointerId]){n[d.pointerId]={x:d.clientX,y:d.clientY,t:performance.now()},c&&Math.hypot(d.clientX-c.x,d.clientY-c.y)>8&&(l=!0);var f=Object.keys(n);if(a&&f.length>=2){var p=n[f[0]],y=n[f[1]],v=Math.hypot(p.x-y.x,p.y-y.y),g=a.s*v/a.d;Jr(t,g,a.cx,a.cy),draw(),s=null}else if(r)t.tx=r.tx+d.clientX-r.x,t.ty=r.ty+d.clientY-r.y,ro(t),draw();else if(s&&t.s===1){var w=d.clientX-s.x,k=d.clientY-s.y;if(s.axis===null){
+}n[d.pointerId]={x:d.clientX,y:d.clientY,t:performance.now()},l=!1,c={x:d.clientX,y:d.clientY,t:performance.now()};var f=Object.keys(n);t.dragging=true;if(f.length===2){if(t.phase==="entering")completeSharedEntry(t);pullMotion?.cancel();pullMotion=null;resetPull();e.classList.remove("is-card-pulling");if(s?.axis==="y")t.ty=0;clearEnlargedDragPreview(t);var p=n[f[0]],y=n[f[1]];a={d:Math.hypot(p.x-y.x,p.y-y.y)||1,s:t.s,cx:(p.x+y.x)/2,cy:(p.y+y.y)/2},r=null,s=null}else if(f.length===1&&t.s>1&&!(sharedReveal&&d.target.closest(".card-viewer-grip")))r={x:d.clientX,y:d.clientY,tx:t.tx,ty:t.ty};
+  else if(f.length===1)s={x:d.clientX,y:d.clientY,t:performance.now(),tx:t.tx,axis:null,paintedX:0,height:e.clientHeight,zoomedGrip:t.s>1,down:0,samples:[{y:d.clientY,now:performance.now()}]}}}),e.addEventListener("pointermove",function(d){if(n[d.pointerId]){n[d.pointerId]={x:d.clientX,y:d.clientY,t:performance.now()},c&&Math.hypot(d.clientX-c.x,d.clientY-c.y)>8&&(l=!0);var f=Object.keys(n);if(a&&f.length>=2){var p=n[f[0]],y=n[f[1]],v=Math.hypot(p.x-y.x,p.y-y.y),g=a.s*v/a.d;Jr(t,g,a.cx,a.cy),draw(),s=null}else if(r)t.tx=r.tx+d.clientX-r.x,t.ty=r.ty+d.clientY-r.y,ro(t),draw();else if(s&&(t.s===1||s.zoomedGrip)){var w=d.clientX-s.x,k=d.clientY-s.y;if(s.axis===null){
   if(Math.max(Math.abs(w),Math.abs(k))<6)return;
   if(Math.abs(Math.abs(w)-Math.abs(k))<5)return;
+  if(s.zoomedGrip&&(k<6||Math.abs(w)>k))return;
   s.axis=Math.abs(w)>=Math.abs(k)?"x":"y";
   if(s.axis==="y")e.classList.add("is-card-pulling");
   if(s.axis==="y"&&pullMotion){
     const current=readCardPull(stage,shade);
     pullMotion.cancel();pullMotion=null;
     s.pullOrigin=current.y;
-    if(!reduced.matches)paintCardPull(stage,shade,current);
+    if(!reduced.matches)paintEnlargedPull(current);
   }
   if(s.axis==="x")try{e.setPointerCapture(d.pointerId)}catch(error){}
 }
@@ -15338,7 +15355,7 @@ if(t.slide||t.requestedIndex!=null){
   // Resume from the finger’s last position during the preceding slide.
   s.handoffX=w;s.handoffY=k;return
 }
-if(s.axis==="x"){t.tx=s.tx+w-(s.handoffX||0);t.ty=0}else{t.tx=0;t.ty=Math.max(0,k-(s.handoffY||0));cardPullSample(s,d.clientY)}
+if(s.axis==="x"){t.tx=s.tx+w-(s.handoffX||0);t.ty=0}else{const down=Math.max(0,k-(s.handoffY||0));if(s.zoomedGrip)s.down=down;else{t.tx=0;t.ty=down;}cardPullSample(s,d.clientY)}
 draw()}}});function u(d){if(!n[d.pointerId])return;flush();var f=n[d.pointerId],pan=r;t.dragging=Object.keys(n).length>1;
     if(!t.dragging){
       if(t.afterDrag){queueMicrotask(t.afterDrag);t.afterDrag=null}
@@ -15355,7 +15372,7 @@ draw()}}});function u(d){if(!n[d.pointerId])return;flush();var f=n[d.pointerId],
       }
       Ze(t,false);
     }
-    f=n[d.pointerId];if(delete n[d.pointerId],Object.keys(n).length<2&&(a=null),Object.keys(n).length||(r=null),s&&t.s===1&&f){var p=d.clientX-s.x,y=d.clientY-s.y,v=Math.max(16,performance.now()-s.t),g=p/v,k=s.axis==="x"&&Math.abs(p)>=Math.abs(y)*1.2,C=k&&(Math.abs(p)>64||Math.abs(p)>20&&Math.abs(g)>.4),vertical=s.axis==="y",speed=vertical?cardPullSpeed(s):0,x=vertical&&shouldDismissCardPull(y,p,speed,e.clientHeight);if(C&&t.list&&t.list.length>1){t.tx=t.slide?0:s.paintedX;t.ty=0;s=null;if(stepEnlarged(t,p<0?1:-1))return;clearEnlargedDragPreview(t);t.tx=0,t.ty=0,Ze(t,!0);return}s=null;clearEnlargedDragPreview(t);if(vertical){finishPull(x,speed);return}t.tx=0,t.ty=0,Ze(t,!0);return}s=null}e.addEventListener("pointerup",u),e.addEventListener("pointercancel",u),e.addEventListener("lostpointercapture",d=>{if(d.target===e)u(d)}),e.addEventListener("click",function(d){if(t.phase==="closing"){if(d.target===t.img)startSharedEntry(t,visibleCardRect(t.img));return;}if(closing||t.phase==="leaving")return;if(d.target.closest(".lb-x")){en();return}if(d.target.closest(".lb-flip")){Gd();return}if(l){l=!1;return}var f=performance.now();if(d.target===t.img){if(f-i<320){i=0,t.s>1?(t.s=1,t.tx=0,t.ty=0):Jr(t,2.5,d.clientX,d.clientY),Ze(t,!0),e.dataset.zoom=t.s.toFixed(2);return}i=f;return}if(t.s>1){t.s=1,t.tx=0,t.ty=0,Ze(t,!0);return}en()}),e.addEventListener("dblclick",function(d){d.preventDefault()}),e.addEventListener("wheel",function(d){d.preventDefault(),Jr(t,t.s*Math.exp(-d.deltaY*.0022),d.clientX,d.clientY),Ze(t,!1),e.dataset.zoom=t.s.toFixed(2)},{passive:!1}),e.addEventListener("touchmove",function(d){d.preventDefault()},{passive:!1}),e.addEventListener("keydown",function(d){if(d.key==="Tab"){var f=[].slice.call(e.querySelectorAll("button:not([hidden])")),p=f.indexOf(document.activeElement);d.preventDefault(),f[(p+(d.shiftKey?-1:1)+f.length)%f.length].focus();return}if(d.key==="ArrowLeft"||d.key==="ArrowRight"){
+    f=n[d.pointerId];if(delete n[d.pointerId],Object.keys(n).length<2&&(a=null),Object.keys(n).length||(r=null),s&&(t.s===1||s.zoomedGrip)&&f){var p=d.clientX-s.x,y=d.clientY-s.y,v=Math.max(16,performance.now()-s.t),g=p/v,k=s.axis==="x"&&Math.abs(p)>=Math.abs(y)*1.2,C=k&&(Math.abs(p)>64||Math.abs(p)>20&&Math.abs(g)>.4),vertical=s.axis==="y",speed=vertical?cardPullSpeed(s):0,x=vertical&&shouldDismissCardPull(y,p,speed,e.clientHeight);if(C&&t.list&&t.list.length>1){t.tx=t.slide?0:s.paintedX;t.ty=0;s=null;if(stepEnlarged(t,p<0?1:-1))return;clearEnlargedDragPreview(t);t.tx=0,t.ty=0,Ze(t,!0);return}const zoomedGrip=s.zoomedGrip;s=null;clearEnlargedDragPreview(t);if(vertical){finishPull(x,speed);return}if(!zoomedGrip){t.tx=0;t.ty=0,Ze(t,!0);}return}s=null}e.addEventListener("pointerup",u),e.addEventListener("pointercancel",u),e.addEventListener("lostpointercapture",d=>{if(d.target===e)u(d)}),e.addEventListener("click",function(d){if(t.phase==="closing"){if(d.target===t.img)startSharedEntry(t,visibleCardRect(t.img));return;}if(closing||t.phase==="leaving")return;if(d.target.closest(".lb-x")){en();return}if(d.target.closest(".lb-flip")){Gd();return}if(l){l=!1;return}var f=performance.now();if(d.target===t.img){if(f-i<320){i=0,t.s>1?(t.s=1,t.tx=0,t.ty=0):Jr(t,2.5,d.clientX,d.clientY),Ze(t,!0),e.dataset.zoom=t.s.toFixed(2);return}i=f;return}if(t.s>1){t.s=1,t.tx=0,t.ty=0,Ze(t,!0);return}en()}),e.addEventListener("dblclick",function(d){d.preventDefault()}),e.addEventListener("wheel",function(d){d.preventDefault(),Jr(t,t.s*Math.exp(-d.deltaY*.0022),d.clientX,d.clientY),Ze(t,!1),e.dataset.zoom=t.s.toFixed(2)},{passive:!1}),e.addEventListener("touchmove",function(d){d.preventDefault()},{passive:!1}),e.addEventListener("keydown",function(d){if(d.key==="Tab"){var f=[].slice.call(e.querySelectorAll("button:not([hidden])")),p=f.indexOf(document.activeElement);d.preventDefault(),f[(p+(d.shiftKey?-1:1)+f.length)%f.length].focus();return}if(d.key==="ArrowLeft"||d.key==="ArrowRight"){
   d.preventDefault();d.stopPropagation();
   if(t.list&&(d.key==="ArrowLeft"?t.i>0:t.i<t.list.length-1))stepEnlarged(t,d.key==="ArrowLeft"?-1:1);
   return;
@@ -15424,6 +15441,8 @@ function en(fromHistory=false,instant=false,returningSwipe=false){
   view.cancelPull?.();
   stopLightboxWork(view);
   view.phase="closing";
+  const sharedDecklist=view.d.hasAttribute("data-shared-decklist");
+  if(sharedDecklist){view.d.dataset.zoom="1";view.s=1;view.tx=0;view.ty=0;}
   const stage=view.d.querySelector(".lb-stage");
   for(const animation of stage.getAnimations?.()||[])animation.cancel();
   stage.style.transform="";
@@ -15436,7 +15455,7 @@ function en(fromHistory=false,instant=false,returningSwipe=false){
   const progress=whole?Math.min(1,distance(from,target)/whole):1;
   animateSharedCard(view,{from,to:target,shadeFrom,shadeTo:0,surfaceFrom,surfaceTo:1,
     returningSwipe,
-    duration:returningSwipe?Math.min(255,220+Math.max(0,from.y-view.f.y)*.16):
+    duration:sharedDecklist?(returningSwipe?175:Math.max(110,175*progress)):returningSwipe?Math.min(255,220+Math.max(0,from.y-view.f.y)*.16):
       Math.max(110,225*progress),
     done:()=>leaveSharedHistory(view,fromHistory)});
 }
@@ -25149,7 +25168,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
    the real card and grid retain their geometry throughout the handoff. */
 (()=>{
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
-  const OPEN_MS=205,CLOSE_MS=175,EASE="cubic-bezier(.22,.68,.28,1)";
+  const OPEN_MS=205,CLOSE_MS=175,REVEAL_MS=95,EASE="cubic-bezier(.22,.68,.28,1)";
   let origin=null,state=null;
   const decklistViewer=()=>{
     const v=document.querySelector("body > .viewer");
@@ -25264,6 +25283,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     const viewer=s.viewer,scrim=viewer.querySelector(".scrim"),controls=chrome(viewer);
     const duration=opening?OPEN_MS:CLOSE_MS;
     const timing={duration,easing:EASE,fill:"both"};
+    const revealTiming=opening?timing:{duration:REVEAL_MS,easing:EASE,fill:"both"};
     viewer.classList.add("decklist-shared-transition");
     card.classList.add("decklist-shared-art-hidden");
     Object.assign(art.style,{left:frame.left+"px",top:frame.top+"px",width:frame.width+"px",height:frame.height+"px"});
@@ -25271,8 +25291,8 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     // scrollport. Both ends use viewport coordinates even after a finger pull.
     viewer.append(art);
     const move=art.animate([{transform:matrix(from,frame)},{transform:matrix(to,frame)}],timing);
-    const shade=scrim?.animate([{opacity:shadeFrom},{opacity:opening?1:0}],timing);
-    const fades=controls.map((el,i)=>el.animate([{opacity:chromeFrom?.[i]??0},{opacity:opening?1:0}],timing));
+    const shade=scrim?.animate([{opacity:shadeFrom},{opacity:opening?1:0}],revealTiming);
+    const fades=controls.map((el,i)=>el.animate([{opacity:chromeFrom?.[i]??0},{opacity:opening?1:0}],revealTiming));
     const sideMotion=neighbors(viewer).map((el,i)=>{
       // An initial carousel CSS transition may still report an intermediate
       // matrix on the first mount. Land on the actual stable side scale.
@@ -25289,7 +25309,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     if(panel)panel.style.opacity=String(initialPanel);
     if(scrim)scrim.style.opacity=String(shadeFrom);
     for(const el of controls)el.style.opacity=String(chromeFrom?.[controls.indexOf(el)]??(opening?0:1));
-    const panelMotion=panel?.animate([{opacity:initialPanel},{opacity:opening?1:0}],timing);
+    const panelMotion=panel?.animate([{opacity:initialPanel},{opacity:opening?1:0}],revealTiming);
     const motion={art,card,animations:[move,shade,panelMotion,...fades,...sideMotion].filter(Boolean),timer:0,handoffFrame:0,handingOff:false,opening,done};
     s.motion=motion;
     const finish=()=>{
@@ -25414,6 +25434,8 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     }
     if(!s||s.viewer!==viewer||!viewer.isConnected||viewer.hidden)return baseClose.apply(this,arguments);
     if(s.closing)return;
+    const saved=decklistViewerReturns.get(viewer);
+    if(saved)restoreDecklistViewerReturn(saved,{focus:false});
     const card=viewerCard(viewer),slug=card?.closest(".slot")?.dataset.s;
     const source=sourceFor(slug),target=source&&rectOf(source.el);
     const previous=s.motion;
