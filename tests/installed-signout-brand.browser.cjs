@@ -359,4 +359,13 @@ async function exerciseInstantPicker(page,selector,option,expected){
    assert.equal(result.error,undefined,suite+' execution failed');
    assert.equal(result.status,0,suite+' regression failed on '+engine);
  }
+ if(engine==="webkit"){
+   const file=path.join(__dirname,"webkit-scroll-layer-attribution.browser.cjs");
+   const native=spawnSync(process.execPath,[file],{cwd:root,stdio:"inherit",timeout:120000,env:{...process.env,EC_QA_HEADED:"0"}});
+   assert.equal(native.error,undefined,"headless WebKit layer attribution launch");
+   assert.equal(native.status,0,"headless WebKit layer attribution");
+   const headed=spawnSync("xvfb-run",["-a",process.execPath,file],{cwd:root,stdio:"inherit",timeout:120000,env:{...process.env,EC_QA_HEADED:"1"}});
+   if(headed.error?.code==="ENOENT")console.log("WEBKIT_HEADED_UNAVAILABLE xvfb-run");
+   else {assert.equal(headed.error,undefined,"headed WebKit layer attribution launch");assert.equal(headed.status,0,"headed WebKit layer attribution");}
+ }
 })().catch(e=>{console.error(e);process.exitCode=1});
