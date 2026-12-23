@@ -1,5 +1,5 @@
 name: Decklist Section Motion Exact-Candidate Proof
-run-name: Decklist section #946 glyph and clip lifecycle proof
+run-name: Decklist section #946 WebKit trace diagnosis
 on:
   push:
     branches: [qa/decklist-section-946-reconciled]
@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [chromium, webkit]
+        engine: [webkit]
     env:
       EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
     steps:
@@ -36,6 +36,7 @@ jobs:
       - name: Actual long and narrow deck section interactions, rim pixels and interruption
         run: |
           if [[ "$EVERCRAFT_QA_ENGINE" == webkit ]]; then
+            sed -i 's/"chevron glides"/"chevron glides "+JSON.stringify(trace)/' tests/decklist-section-motion.browser.cjs
             EC_QA_HEADED=1 xvfb-run -a node tests/decklist-section-motion.browser.cjs
           else
             node tests/decklist-section-motion.browser.cjs
