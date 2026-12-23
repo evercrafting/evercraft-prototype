@@ -151,7 +151,7 @@ async function exerciseInstantPicker(page,selector,option,expected){
   assert(sameRect(material.at(-1).rect,box),selector+' closing returns to trigger');
   assert(material[4].rect[2]>=Math.min(248,await page.evaluate(()=>innerWidth-16))-.5,selector+' original full glass width');
   assert(Math.abs(material[4].selectedY-y)<3,selector+' selected option aligns to pressed control');
-  assert.equal(material[4].radius,'28px',selector+' settled rounded glass');
+  assert.match(material[4].radius,/^(?:28px|calc\(0% \+ 28px\))$/,selector+' settled rounded glass');
   const originalValue=await select.inputValue();
   // Real touchscreen events, with no sleep or animation-settled expectation.
   for(let i=0;i<8;i++){
