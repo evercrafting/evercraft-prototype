@@ -4093,7 +4093,12 @@ function streamCommanderArtworkWorkerResult(result){
       if(entry instanceof Map||entry instanceof Set){
         const kind=entry instanceof Map?"map":"set";
         fields[field]={kind,count:entry.size};
-        transfers.push({section,field,rows:[...entry],size:kind==="map"?220:700});
+        // Catalog assets are already validated against the registry and are
+        // rebound to the original immutable registry rows at the receiver.
+        // Send their keys, not a second catalog-sized copy of the same assets.
+        const keysOnly=field==="assets"&&(section==="bundle"||section==="verified");
+        const rows=keysOnly?[...entry.keys()].map(key=>[key,null]):[...entry];
+        transfers.push({section,field,rows,size:kind==="map"?220:700});
       }else if(section==="raw"&&entry&&typeof entry==="object"&&!Array.isArray(entry)){
         const rows=Object.entries(entry);fields[field]={kind:"object",count:rows.length};
         transfers.push({section,field,rows,size:220});
@@ -4113,8 +4118,14 @@ async function runCommanderArtworkValidationWorker(request,fallback){
   try{
     // Construct only from trusted static runtime definitions; the immutable
     // content-addressed app supplies the same validator in both execution paths.
+    const persistInWorker=request.persist&&typeof sharedPrintingsRecord==="function"&&typeof sharedPrintingsCache==="string";
     const code=[
       "const commanderArtworkAssetLimit="+commanderArtworkAssetLimit+";",
+      // Reuse the exact existing isolated public-feed storage function and
+      // slot in the worker. No account or deck records are opened or sent.
+      ...(persistInWorker?["const sharedPrintingsCache="+JSON.stringify(sharedPrintingsCache)+";",
+        "const commanderArtworkCache="+JSON.stringify(commanderArtworkCache)+";",
+        sharedPrintingsRecord.toString()]:[]),
       "const commanderArtworkUUID="+commanderArtworkUUID.toString()+";",
       "const commanderArtworkCoverageFields="+JSON.stringify(commanderArtworkCoverageFields)+";",
       "const commanderArtworkAssetFields="+JSON.stringify(commanderArtworkAssetFields)+";",
@@ -4122,7 +4133,7 @@ async function runCommanderArtworkValidationWorker(request,fallback){
       ...[commanderArtworkAssetKey,commanderArtworkExactTreatmentKey,commanderArtworkRendition,
         validateCommanderArtworkRegistry,commanderArtworkDate,validateCommanderArtworkCatalog,
         validateCommanderArtworkBootstrapBytes,validateCommanderArtworkRefreshInput,streamCommanderArtworkWorkerResult].map(fn=>fn.toString()),
-      'self.onmessage=({data})=>{try{const result=data.kind==="bootstrap"?validateCommanderArtworkBootstrapBytes(data.registry,data.bundle):validateCommanderArtworkRefreshInput(data.input,data.registry,data.previous,data.decode);streamCommanderArtworkWorkerResult(result)}catch(error){self.postMessage({invalid:true})}};'
+      'self.onmessage=async ({data})=>{try{let result;if(data.kind==="bootstrap")result=validateCommanderArtworkBootstrapBytes(data.registry,data.bundle);else if(data.bootstrap){const {registry,bundle}=validateCommanderArtworkBootstrapBytes(data.bootstrap.registry,data.bootstrap.bundle);if(!registry||!bundle)throw Error("Invalid prior bootstrap");result=validateCommanderArtworkRefreshInput(data.input,registry,bundle,data.decode)}else result=validateCommanderArtworkRefreshInput(data.input,data.registry,data.previous,data.decode);if(data.persist&&result.verified&&result.raw&&typeof sharedPrintingsRecord==="function"){try{if(await sharedPrintingsRecord(result.raw,commanderArtworkCache)){result.raw=null;result.persistence={saved:true};}}catch(error){}}streamCommanderArtworkWorkerResult(result)}catch(error){self.postMessage({invalid:true})}};'
     ].join("\n");
     url=URL.createObjectURL(new Blob([code],{type:"text/javascript"}));
     worker=new Worker(url);
@@ -4180,8 +4191,13 @@ async function validateCommanderArtworkBootstrapOffThread(registryBytes,bundleBy
   }
   return result;
 }
-async function validateCommanderArtworkRefreshOffThread(input,registry,previous,decode=false){
-  const result=await runCommanderArtworkValidationWorker({kind:"refresh",input,registry,previous,decode},()=>validateCommanderArtworkRefreshInput(input,registry,previous,decode));
+async function validateCommanderArtworkRefreshOffThread(input,registry,previous,decode=false,bootstrap=null,persist=false){
+  // On the first refresh the prior is exactly the verified bundled package.
+  // Rebuild that prior off-thread from its original digest-checked bytes rather
+  // than structured-cloning the large decoded registry and catalog on WebKit.
+  const exactPrior=bootstrap&&bootstrap.prior===previous&&bootstrap.registry&&bootstrap.bundle;
+  const request=exactPrior?{kind:"refresh",input,decode,persist,bootstrap:{registry:bootstrap.registry,bundle:bootstrap.bundle}}:{kind:"refresh",input,registry,previous,decode,persist};
+  const result=await runCommanderArtworkValidationWorker(request,()=>validateCommanderArtworkRefreshInput(input,registry,previous,decode));
   // Reuse the original validated registry asset objects, like the existing
   // synchronous validator; no change to printing, rights, or source policy.
   if(result.verified){
@@ -4211,6 +4227,7 @@ async function loadCommanderArtworkBootstrap(){
   commanderArtworkRegistry=registry;
   setCommanderArtworkCatalog(bundle);
   delete document.documentElement.dataset.commanderArtworkBootstrap;
+  let bootstrap={registry:rawRegistry,bundle:rawBundle,prior:bundle};
   try{
     // Reuse the existing persistent card-data snapshot store. Cache Storage
     // remains a fallback when browser storage settings block IndexedDB.
@@ -4220,12 +4237,14 @@ async function loadCommanderArtworkBootstrap(){
       const hit=await cache.match(commanderArtworkPublished);
       if(hit)retained=await commanderArtworkBoundedRead(hit);
     }
-    const cached=retained&&(await validateCommanderArtworkRefreshOffThread(retained,registry,commanderArtworkCatalog)).verified;
-    if(cached)setCommanderArtworkCatalog(cached);
+    const cached=retained&&(await validateCommanderArtworkRefreshOffThread(retained,registry,commanderArtworkCatalog,false,bootstrap)).verified;
+    if(cached){setCommanderArtworkCatalog(cached);bootstrap=null;}
   }catch(error){}
-  return true;
+  // Pass the original bytes only to the immediate first publisher check.
+  // No long-lived second decoded catalog, timer, or added network request.
+  return bootstrap||true;
 }
-function ensureCommanderArtworkCatalog(){
+function ensureCommanderArtworkCatalog(bootstrap=null){
   if(!commanderArtworkRegistry&&!commanderArtworkStartup&&Date.now()-commanderArtworkStartupAt>=60000){
     commanderArtworkStartupAt=Date.now();
     commanderArtworkStartup=loadCommanderArtworkBootstrap().catch(error=>{
@@ -4235,16 +4254,17 @@ function ensureCommanderArtworkCatalog(){
       return false;
     })
       .finally(()=>{commanderArtworkStartup=null;commanderArtworkFallbackReady=true;refreshLoadedCommanderDecorations()});
-    void commanderArtworkStartup.then(ok=>{if(ok)ensureCommanderArtworkCatalog()});
+    void commanderArtworkStartup.then(ok=>{if(ok)ensureCommanderArtworkCatalog(ok===true?null:ok)});
     return;
   }
   if(!commanderArtworkRegistry||commanderArtworkStartup||commanderArtworkRefresh||document.hidden||
     navigator.onLine===false||navigator.connection?.saveData||Date.now()-commanderArtworkRefreshAt<30*60*1000)return;
   commanderArtworkRefreshAt=Date.now();
   commanderArtworkRefresh=fetchCommanderArtworkData(commanderArtworkPublished,true,"","",false).then(async bytes=>{
-    const {raw,verified}=await validateCommanderArtworkRefreshOffThread(bytes,commanderArtworkRegistry,commanderArtworkCatalog,true);
+    const {raw,verified,persistence}=await validateCommanderArtworkRefreshOffThread(bytes,commanderArtworkRegistry,commanderArtworkCatalog,true,bootstrap,true);
     if(!verified)return;
     setCommanderArtworkCatalog(verified);
+    if(persistence?.saved)return;
     try{
       const saved=await sharedPrintingsRecord(raw,commanderArtworkCache);
       if(!saved){
