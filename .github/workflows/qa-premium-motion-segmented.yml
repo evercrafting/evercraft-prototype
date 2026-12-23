@@ -1,19 +1,19 @@
-name: Live installed adoption and artwork proof behavior
+name: Reviewed artwork failure differential without changing expectations
 on:
   push:
     branches: [qa/premium-motion-segmented-20261222]
 permissions:
   contents: read
 jobs:
-  verify:
+  compare:
     runs-on: ubuntu-24.04
-    timeout-minutes: 14
+    timeout-minutes: 13
     strategy:
       fail-fast: false
       matrix:
         engine: [webkit, chromium]
-        verification: [live-adoption, artwork-proof]
-    name: "${{ matrix.engine }} / ${{ matrix.verification }}"
+        variant: [baseline, proof]
+    name: "${{ matrix.engine }} / ${{ matrix.variant }}"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,25 +27,45 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify installed adoption or actual artwork behavior
+      - name: Keep exact assertions and report failed DOM state
         working-directory: product
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-          VERIFICATION: ${{ matrix.verification }}
+          VARIANT: ${{ matrix.variant }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "da9d33c4afe16e94a49341ba40783cb676c40cff"
-          node scripts/update-shell-integrity.cjs --check
-          npm install --prefix "$RUNNER_TEMP/motion-browser" --no-audit --no-fund playwright@1.56.1
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/motion-browser/node_modules/playwright"
-          "$RUNNER_TEMP/motion-browser/node_modules/.bin/playwright" install --with-deps "$EVERCRAFT_QA_ENGINE"
-          if [ "$VERIFICATION" = live-adoption ]; then
-            timeout 600s node tests/installed-live-adoption.browser.cjs
-          else
+          if [ "$VARIANT" = proof ]; then
             git apply --check ../qa-source/tests/artwork-stream-proof.patch
             git apply ../qa-source/tests/artwork-stream-proof.patch
             node scripts/update-shell-integrity.cjs
-            node scripts/update-shell-integrity.cjs --check
-            timeout 240s node tests/commander-reviewed-art.browser.cjs
-            timeout 240s node tests/commander-artwork-catalog.browser.cjs
           fi
+          node scripts/update-shell-integrity.cjs --check
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('tests/commander-reviewed-art.browser.cjs')
+          s=p.read_text()
+          before='const exact=async loc=>{\n   await loc.waitFor();'
+          after='''const exact=async loc=>{
+             await loc.waitFor().catch(async err=>{
+              console.log("ART_DIAGNOSTIC_TIMEOUT",JSON.stringify(await p.evaluate(()=>({route:location.hash,boot:document.documentElement.dataset.commanderArtworkBootstrap||null,reviewed:document.querySelector("#dt-reviewed")?.outerHTML?.slice(0,1600)||null,declared:document.querySelector("#dt-reviewed")?.querySelectorAll("img").length||0}))));
+              throw err;
+             });'''
+          assert s.count(before)==1
+          s=s.replace(before,after)
+          before='assert.equal(await box.locator("img[data-commander-rights-image]").count(),0);'
+          after='''if(await box.locator("img[data-commander-rights-image]").count())console.log("ART_DIAGNOSTIC_FALLBACK",JSON.stringify(await box.evaluate(el=>({deck:el.dataset.commanderCoverDeck,src:el.querySelector("img[data-commander-rights-image]")?.src,marker:el.dataset.commanderCoverPresentation}))));
+            assert.equal(await box.locator("img[data-commander-rights-image]").count(),0);'''
+          assert s.count(before)==1
+          p.write_text(s.replace(before,after))
+          PY
+          npm install --prefix "$RUNNER_TEMP/motion-browser" --no-audit --no-fund playwright@1.56.1
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/motion-browser/node_modules/playwright"
+          "$RUNNER_TEMP/motion-browser/node_modules/.bin/playwright" install --with-deps "$EVERCRAFT_QA_ENGINE"
+          set +e
+          timeout 240s node tests/commander-reviewed-art.browser.cjs
+          reviewed=$?
+          timeout 240s node tests/commander-artwork-catalog.browser.cjs
+          catalog=$?
+          echo "ART_RESULTS reviewed=$reviewed catalog=$catalog"
+          test "$reviewed" = 0 && test "$catalog" = 0
