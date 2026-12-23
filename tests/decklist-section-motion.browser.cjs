@@ -98,7 +98,7 @@ function pixelDelta(a,b,r){
     const frames=mid(trace.map(x=>x.h),from.height,end.height),below=mid(trace.map(x=>x.ny),from.next,end.next);
     assert(frames>=3&&below>=3,"coherent height and following layout: "+JSON.stringify(trace));
     assert(trace.every(x=>x.op===1));assert(trace.every(x=>Math.abs(x.top-before.heading)<1),"header stable during category motion");
-    assert(trace.filter(x=>Math.abs(x.rot)>3&&Math.abs(x.rot)<87).length>=2,"chevron glides");
+    assert(trace.filter(x=>Math.abs(x.rot)>3&&Math.abs(x.rot)<87).length>=2,"chevron glides "+JSON.stringify(trace));
     const timings=trace.slice(1).map((x,i)=>x.t-trace[i].t).sort((a,b)=>a-b);
     const first=trace.find(x=>Math.abs(x.h-from.height)>1)?.t;
     console.log(width,closed?"close":"open","first visible",first?.toFixed(1),"median",timings[Math.floor(timings.length/2)].toFixed(1),"p95",timings[Math.floor(timings.length*.95)].toFixed(1),"max",timings.at(-1).toFixed(1),"moving frames",frames,"rim pixel delta",diff.toFixed(3));

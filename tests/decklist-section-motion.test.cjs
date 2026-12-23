@@ -16,7 +16,9 @@ test("Decklist accordion owns a single reversible clip and preserves card geomet
  assert.match(source,/b\.closed\[e\]=closed/);
  assert.match(app,/if\(b\.closed\[section\]\)Ri\(section,true\);/);
  assert.match(app,/decklistSectionGlides\(requests\);/);
- assert.match(css,/\.decklist-section-viewport\.is-gliding\{overflow:clip;overflow-anchor:none\}/);
+ assert.match(css,/\.decklist-section-viewport\.is-gliding\{overflow:clip;overflow-anchor:none;contain:layout paint\}/);
+ assert.match(css,/\.grid\.is-section-art-stable\{contain:layout size;will-change:transform\}/);
+ assert.match(source,/const full=run\?\.full\?\?\(wasClosed\?null:grid\.getBoundingClientRect\(\)\.height\)/);
  assert.match(css,/\.dsec-h svg\{transition:none\}/);
  assert.match(source,/const chevronAnimation=chevron\?\.animate\(/);
  assert.match(source,/Math\.atan2\(pose\.b,pose\.a\)/);

@@ -147,7 +147,8 @@ async function main() {
     await drag(inboxHeading, 0, 115, "touchCancel", async () => {
       await page.waitForFunction(() => {
         const panel = document.querySelector(".notification-sheet");
-        return panel.style.clipPath.includes("round 24px") &&
+        return panel.dataset.nonCardMotion==="true" && getComputedStyle(panel).borderTopLeftRadius==="24px" &&
+          getComputedStyle(panel).clipPath==="none" && getComputedStyle(panel.previousElementSibling).backdropFilter==="none" &&
           Number(panel.previousElementSibling.style.opacity) < .5 &&
           getComputedStyle(panel.querySelector(".grab"), "::before").opacity === "1";
       });

@@ -2728,7 +2728,7 @@ const sheetDismissHandlers=new WeakMap();
 function usesNotificationsSheetMotion(sheet){
   return sheet.dataset.sheetMotion==="notifications"||sheet.dataset.sheetMotion==="notifications-compact";
 }
-function le(content,classes,{fromDeckOptions=false,fromCardActions=false,returnFocus=null,gesture=null,motion=null,onDismiss=null}={}){
+function le(content,classes,{fromDeckOptions=false,fromCardActions=false,returnFocus=null,gesture=null,motion=null,onDismiss=null,nonCardMotion=false}={}){
   const active=document.activeElement;
   const outgoing=fromDeckOptions?document.querySelector(".sheet.deck-options-sheet:not([data-dismissing])"):
     fromCardActions?document.querySelector(".sheet:is(.deck-card-actions:not(.deck-card-menu),.exact-printing-picker[data-card-commander-picker]):not([data-dismissing])"):null;
@@ -2775,7 +2775,10 @@ function le(content,classes,{fromDeckOptions=false,fromCardActions=false,returnF
     chrome.appendChild(controls);
   }
   if(footer)sheet.appendChild(footer);
-  if(swipe)ec(sheet,gesture||{});
+  if(swipe){
+    if(nonCardMotion){sheet.dataset.nonCardMotion="true";bindNonCardSheetPull(sheet,gesture||{});}
+    else ec(sheet,gesture||{});
+  }
   activateCoreModal(sheet,trigger);
   if(handoff){
     releaseCoreModal(handoff,false);
@@ -3023,6 +3026,152 @@ function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,
   },{passive:true});
   sheet.addEventListener("touchmove",event=>{
     if(event.touches.length===1)move(event.touches[0],event);
+  },{passive:false});
+  sheet.addEventListener("touchend",event=>end(event.changedTouches[0],event,false),{passive:false});
+  sheet.addEventListener("touchcancel",event=>end(event.changedTouches[0],event,true));
+  sheet.addEventListener("pointerdown",event=>{
+    if(event.pointerType==="touch"||event.button!==0||event.target.closest("button,a,[data-a]"))return;
+    start(event,event.target);
+  });
+  sheet.addEventListener("pointermove",event=>{if(event.pointerType!=="touch")move(event,event)});
+  sheet.addEventListener("pointerup",event=>{if(event.pointerType!=="touch")end(event,event,false)});
+  sheet.addEventListener("pointercancel",event=>{if(event.pointerType!=="touch")end(event,event,true)});
+  sheet.addEventListener("lostpointercapture",event=>{if(event.target===sheet&&event.pointerType!=="touch")end(event,event,true)});
+}
+// Opt-in only: card and deck-edit surfaces keep ec() and their approved motion.
+// One presented transform and one scrim owner through drag, interruption and return.
+function bindNonCardSheetPull(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,close=null}={}){
+  const full=sheet.dataset.sheetMotion==="notifications";
+  const headerOnly=full||chromeOnly;
+  const backdrop=sheet.previousElementSibling;
+  const preference=matchMedia("(prefers-reduced-motion: reduce)");
+  let contact=null,frame=0,offset=0,shadeCorrection=0,returnTimer=0;
+  const curve="cubic-bezier(.2,.75,.25,1)";
+  const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
+  function shade(y){return 1-.62*clamp(y/110,0,1)}
+  function cancelFrame(){if(frame)cancelAnimationFrame(frame);frame=0}
+  function clearReturn(){
+    clearTimeout(returnTimer);returnTimer=0;
+    preference.removeEventListener?.("change",onReturnPreference);
+  }
+  function finishReturn(){
+    clearReturn();
+    if(!sheet.isConnected||sheet.dataset.dismissing||contact?.dragging)return;
+    sheet.classList.remove("sheet-dragging");
+    sheet.style.transition="";
+    sheet.style.transform="";
+    backdrop.style.transition="";
+    backdrop.style.opacity="";
+    offset=0;
+  }
+  function onReturnPreference(){if(preference.matches)finishReturn()}
+  function flush(){
+    cancelFrame();
+    if(preference.matches||!sheet.isConnected||sheet.dataset.dismissing)return;
+    const y=Math.max(0,offset);
+    sheet.style.transform="translate3d(0,"+y+"px,0)";
+    backdrop.style.opacity=String(clamp(shade(y)+shadeCorrection,0,1));
+  }
+  function atTop(target){
+    for(let node=target;node&&node!==sheet;node=node.parentElement){
+      if(node.scrollTop>1)return false;
+    }
+    return true;
+  }
+  function start(point,target){
+    if(sheet.dataset.dismissing||contact||!sheet.isConnected)return;
+    if(headerOnly&&!chrome?.contains(target))return;
+    if(target.closest("input,textarea,select,[contenteditable]")||
+       chrome?.contains(target)&&target.closest("button,a"))return;
+    const t=performance.now();
+    contact={id:point.identifier??point.pointerId,x:point.clientX,y:point.clientY,
+      target,canPull:atTop(target),dragging:false,origin:0,samples:[{y:point.clientY,t}]};
+  }
+  function record(p,point){
+    const t=performance.now();
+    p.samples.push({y:point.clientY,t});
+    while(p.samples.length>2&&t-p.samples[1].t>95)p.samples.shift();
+    // Bound work even when a hardware source produces more than 120 input events/s.
+    if(p.samples.length>16)p.samples.shift();
+  }
+  function move(point,event){
+    if(sheet.dataset.dismissing||!contact||contact.id!==(point.identifier??point.pointerId))return;
+    const p=contact,dx=point.clientX-p.x,dy=point.clientY-p.y;
+    const claiming=!p.dragging;
+    if(claiming){
+      if(Math.max(Math.abs(dx),Math.abs(dy))<8)return;
+      if(!p.canPull||dy<8||dy<Math.abs(dx)*1.2||!atTop(p.target)||!event.cancelable){
+        contact=null;return;
+      }
+      // Read the presented geometry once BEFORE canceling animation/transition.
+      // This holds the same physical sheet under a new finger during rebound.
+      if(!preference.matches){
+        const style=getComputedStyle(sheet),transform=style.transform;
+        p.origin=transform==="none"?0:Math.max(0,new DOMMatrixReadOnly(transform).m42);
+        const alpha=Number(getComputedStyle(backdrop).opacity);
+        p.shadeCorrection=(Number.isFinite(alpha)?alpha:shade(p.origin))-shade(p.origin);
+        const hasAnimation=sheet.getAnimations().some(a=>!a.transitionProperty&&a.playState!=="finished");
+        if(hasAnimation)sheet.style.animation="none";
+        sheet.getAnimations().forEach(a=>a.cancel());
+        backdrop.getAnimations().forEach(a=>a.cancel());
+      }
+      clearReturn();
+      p.dragging=true;
+      sheet.classList.add("sheet-dragging");
+      sheet.style.transition="none";
+      backdrop.style.transition="none";
+      if(event.pointerId!=null)try{sheet.setPointerCapture(event.pointerId)}catch{}
+    }
+    if(!event.cancelable){end(point,event,true);return}
+    event.preventDefault();
+    record(p,point);
+    offset=Math.max(0,p.origin+dy);
+    // Fade the small residual scrim correction during continued movement, not on a timer.
+    shadeCorrection=(p.shadeCorrection||0)*Math.max(0,1-Math.abs(dy)/32);
+    if(preference.matches)return;
+    if(claiming)flush();
+    else if(!frame)frame=requestAnimationFrame(flush);
+  }
+  function end(point,event,cancelled){
+    if(!contact||point&&contact.id!==(point.identifier??point.pointerId))return;
+    const p=contact;contact=null;
+    if(!p.dragging)return;
+    if(!cancelled&&event.cancelable)event.preventDefault();
+    const dy=point?point.clientY-p.y:0,dx=point?point.clientX-p.x:0;
+    if(!cancelled&&point){
+      record(p,point);
+      offset=Math.max(0,p.origin+dy);
+      shadeCorrection=(p.shadeCorrection||0)*Math.max(0,1-Math.abs(dy)/32);
+    }
+    const first=p.samples[0],last=p.samples.at(-1);
+    const speed=(last.y-first.y)/Math.max(16,last.t-first.t);
+    // Use recent release direction; an earlier fling must not dismiss after
+    // the finger reverses. A release-only coordinate is never discarded.
+    if(!cancelled&&dy>=Math.abs(dx)*1.2&&speed>=-.35&&(offset>=56||offset>=32&&speed>.45)){
+      flush();
+      dismissSheet(sheet,close);
+      return;
+    }
+    if(preference.matches){cancelFrame();finishReturn();return}
+    flush();
+    // Keep the moving material in its existing single-filter state until
+    // the return is actually finished; do not swap it mid-rebound.
+    sheet.style.transition=full?"transform 270ms "+curve:"transform .2s ease-out";
+    sheet.style.transform="";
+    backdrop.style.transition=full?"opacity 270ms ease-out":"opacity .2s ease-out";
+    backdrop.style.opacity="";
+    preference.addEventListener?.("change",onReturnPreference);
+    returnTimer=setTimeout(finishReturn,full?300:230);
+  }
+  // No polling: one immediate first paint, subsequent input coalesced to one
+  // render callback, bounded settling, and no listeners added to window.
+  sheet.addEventListener("touchstart",event=>{
+    if(event.touches.length!==1){end(null,event,true);return}
+    start(event.touches[0],event.target);
+  },{passive:true});
+  sheet.addEventListener("touchmove",event=>{
+    if(event.touches.length===1)move(event.touches[0],event);
+    else end(null,event,true);
   },{passive:false});
   sheet.addEventListener("touchend",event=>end(event.changedTouches[0],event,false),{passive:false});
   sheet.addEventListener("touchcancel",event=>end(event.changedTouches[0],event,true));
@@ -3650,7 +3799,7 @@ function openInbox(){
     '<button type="button" data-inbox-filter="all" aria-pressed="true">All</button><button type="button" data-inbox-filter="unread" aria-pressed="false">Unread</button></div>'+
     (accountSocialBeta?'<div data-social-notifications><p role="status" class="mut" hidden></p></div>':"")+
     '<section hidden><h4>Today</h4><ul class="notify-list" data-note-group="today"></ul></section>'+
-    '<section hidden><h4>Earlier</h4><ul class="notify-list" data-note-group="earlier"></ul></section><p class="mut notify-empty" hidden></p></div>',"notification-sheet",{motion:"notifications"});
+    '<section hidden><h4>Earlier</h4><ul class="notify-list" data-note-group="earlier"></ul></section><p class="mut notify-empty" hidden></p></div>',"notification-sheet",{motion:"notifications",nonCardMotion:true});
   inboxPanels.set(sheet,{filter:"all",hidden:new Set(),local:new Map(),social:[]});
   for(const control of sheet.querySelectorAll("[data-inbox-filter]"))control.onclick=()=>{
     inboxPanels.get(sheet).filter=control.dataset.inboxFilter;renderInboxLayout(sheet);
@@ -3979,7 +4128,7 @@ I["share-application"]=async function(){
   ct();
   le('<h3>Share EverCraft</h3><p class="prose">Select and copy this public invitation link.</p>'+
     '<label class="fld"><span>EverCraft invitation link</span><input id="evercraft-invite-url" type="url" readonly value="'+o(appInviteUrl)+'"></label>'+
-    '<div class="acts"><button class="btn" data-a="closesheet">Done</button></div>');
+    '<div class="acts"><button class="btn" data-a="closesheet">Done</button></div>',null,{nonCardMotion:true});
   document.getElementById("evercraft-invite-url")?.select();
 };
 const homeLegalCreditsHref="./privacy.html#artwork-credits";
@@ -8853,7 +9002,7 @@ function settingsRow(label,detail,target,action,icon="",featured=false){
 }
 function showSettingsDeletionSheet(panel,restore){
   const parent=panel.parentElement,previous=panel.nextSibling;
-  const sheet=le('<div class="pk-head"><h3>Request account deletion</h3></div>',"settings-deletion-sheet");
+  const sheet=le('<div class="pk-head"><h3>Request account deletion</h3></div>',"settings-deletion-sheet",{nonCardMotion:true});
   settingsDeletionSheet={sheet,restore(){
     if(parent.isConnected)parent.insertBefore(panel,previous?.parentNode===parent?previous:null);
     restore();
@@ -8993,7 +9142,7 @@ I["settings-clear-art"]=function(){
   const sheet=le('<div class="pk-head"><h3>Clear cached artwork?</h3></div>'+
     '<p class="prose">This clears only downloaded images. It won’t remove saved decks, accounts, messages, or offline app files.</p>'+
     '<div class="settings-confirm-actions"><button type="button" class="btn" data-a="closesheet">Cancel</button>'+
-    '<button type="button" class="btn ec-action" data-clear-artwork>Clear artwork</button></div>',"settings-cache-sheet");
+    '<button type="button" class="btn ec-action" data-clear-artwork>Clear artwork</button></div>',"settings-cache-sheet",{nonCardMotion:true});
   sheet.querySelector("[data-clear-artwork]").onclick=async event=>{
     const button=event.currentTarget;
     if(button.disabled)return;
@@ -10576,7 +10725,10 @@ function decklistSectionGlides(requests,instant=false){
     const matrix=chevron?getComputedStyle(chevron).transform:"none";
     const pose=matrix==="none"?null:new DOMMatrixReadOnly(matrix);
     const angle=pose?Math.atan2(pose.b,pose.a)*180/Math.PI:0;
-    plans.push({t,closed,viewport,grid,chevron,angle,from:wasClosed?0:viewport.getBoundingClientRect().height});
+    // A visible or reversing grid already has a measurable intrinsic block.
+    // Reuse it before the write phase rather than force another layout on close.
+    const full=run?.full??(wasClosed?null:grid.getBoundingClientRect().height);
+    plans.push({t,closed,viewport,grid,chevron,angle,full,from:wasClosed?0:viewport.getBoundingClientRect().height});
   }
   for(const p of plans){
     decklistSectionCancel(p.t);
@@ -10587,7 +10739,7 @@ function decklistSectionGlides(requests,instant=false){
     p.t.querySelector("button.dsec-h")?.setAttribute("aria-expanded",String(!p.closed));
   }
   // The inner grid is always at its intrinsic height, even when the clip is zero.
-  for(const p of plans)p.full=p.grid.getBoundingClientRect().height;
+  for(const p of plans)if(p.full==null)p.full=p.grid.getBoundingClientRect().height;
   for(const {t,closed,viewport,grid,chevron,angle,from,full} of plans){
     const to=closed?0:full,delta=Math.abs(to-from);
     if(delta<.5||!full){decklistSectionSettle(t,closed);continue}
@@ -10604,7 +10756,7 @@ function decklistSectionGlides(requests,instant=false){
     // Own the glyph and clip together, including the sampled pose on reversal.
     const chevronAnimation=chevron?.animate([{transform:`rotate(${angle}deg)`},{transform:`rotate(${closed?-90:0}deg)`}],timing);
     const finish=()=>{if(decklistSectionMotion.get(t)===run)decklistSectionSettle(t,closed)};
-    const run={animation,chevronAnimation,grid,closed,resize:finish,reduce:()=>{if(decklistSectionReduce.matches)finish()}};
+    const run={animation,chevronAnimation,grid,closed,full,resize:finish,reduce:()=>{if(decklistSectionReduce.matches)finish()}};
     decklistSectionMotion.set(t,run);
     decklistSectionReduce.addEventListener("change",run.reduce);
     window.addEventListener("resize",run.resize,{once:true});
@@ -23443,7 +23595,7 @@ const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const i
     profileEditorLeave(destination);
     return;
   }
-  pendingCardOpen=null;decklistRemovalClosing=false;Gn(true);refreshInboxBell()});function Pu(e){var t=pt();if(!(!t||!t.valid)){var n=(t.feed||[]).concat(t.list).filter(function(r){return r.inC.s===e})[0];if(!n){A("That swap isn\u2019t in this deck\u2019s current upgrades.",!1);return}Y.batch=[n.out.s+">"+n.inC.s],H(!0);var a=document.getElementById("batch");a&&setTimeout(function(){ve(a.getBoundingClientRect().top+re()-80)},30)}}var Lt=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault(),Lt=e}),window.addEventListener("appinstalled",function(){Lt=null,confirmSuccess("EverCraft installed")});function Qo(){return window.matchMedia&&matchMedia("(display-mode: standalone)").matches||navigator.standalone===!0}function Ru(){var e=navigator.userAgent;return/iPhone|iPad|iPod/.test(e)||/Macintosh/.test(e)&&navigator.maxTouchPoints>1?"ios":/Android/.test(e)?"android":"desktop"}function Nu(){ct();var e=Ru(),t=e==="ios"&&!/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent),n=e==="ios"?t?["Tap the <b>\u22EF</b> button in Safari\u2019s toolbar, then <b>Share</b>. (On iOS 18 and earlier, tap <b>Share</b> directly.)","Scroll down and tap <b>Add to Home Screen</b>.","Make sure <b>Open as Web App</b> is on.","Tap <b>Add</b>. Evercraft opens full screen from your Home Screen."]:["Open this page in <b>Safari</b>: other iPhone browsers can\u2019t always add a full-screen web app.","In Safari tap <b>\u22EF</b>, then <b>Share</b> \u2192 <b>Add to Home Screen</b>.","Turn on <b>Open as Web App</b>, then tap <b>Add</b>."]:e==="android"?["Tap <b>Install EverCraft</b> below if it appears.","Otherwise open Chrome\u2019s <b>\u22EE</b> menu and tap <b>Add to Home screen</b>, then <b>Install</b>. (Recent Chrome labels it <b>Install and create shortcut</b>.)","Evercraft opens from its own icon, without the browser bar."]:["In Chrome or Edge, use <b>Install EverCraft</b> below or the install icon in the address bar.","In Safari on a Mac, choose <b>File \u2192 Add to Dock</b>.","Firefox on desktop doesn\u2019t install web apps."];le('<div class="pk-head"><div><h3>Install EverCraft</h3><small>'+(e==="ios"?"iPhone":e==="android"?"Android":"Desktop")+' \xB7 free, no app store needed</small></div><button class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><ol class="isteps">'+n.map(function(a){return"<li>"+a+"</li>"}).join("")+"</ol>"+(Lt?'<button class="btn ec-action ec-action--primary" data-a="bip" style="width:100%;margin-top:12px">'+m.install+"Install EverCraft</button>":"")+'<p class="credit" style="margin-top:10px">Your decks stay in this browser. A Home Screen installation may have separate storage. Keep the original app and back up your decks before switching.</p>',"picker")}if("serviceWorker" in navigator&&location.protocol!=="file:"){
+  pendingCardOpen=null;decklistRemovalClosing=false;Gn(true);refreshInboxBell()});function Pu(e){var t=pt();if(!(!t||!t.valid)){var n=(t.feed||[]).concat(t.list).filter(function(r){return r.inC.s===e})[0];if(!n){A("That swap isn\u2019t in this deck\u2019s current upgrades.",!1);return}Y.batch=[n.out.s+">"+n.inC.s],H(!0);var a=document.getElementById("batch");a&&setTimeout(function(){ve(a.getBoundingClientRect().top+re()-80)},30)}}var Lt=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault(),Lt=e}),window.addEventListener("appinstalled",function(){Lt=null,confirmSuccess("EverCraft installed")});function Qo(){return window.matchMedia&&matchMedia("(display-mode: standalone)").matches||navigator.standalone===!0}function Ru(){var e=navigator.userAgent;return/iPhone|iPad|iPod/.test(e)||/Macintosh/.test(e)&&navigator.maxTouchPoints>1?"ios":/Android/.test(e)?"android":"desktop"}function Nu(){ct();var e=Ru(),t=e==="ios"&&!/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent),n=e==="ios"?t?["Tap the <b>\u22EF</b> button in Safari\u2019s toolbar, then <b>Share</b>. (On iOS 18 and earlier, tap <b>Share</b> directly.)","Scroll down and tap <b>Add to Home Screen</b>.","Make sure <b>Open as Web App</b> is on.","Tap <b>Add</b>. Evercraft opens full screen from your Home Screen."]:["Open this page in <b>Safari</b>: other iPhone browsers can\u2019t always add a full-screen web app.","In Safari tap <b>\u22EF</b>, then <b>Share</b> \u2192 <b>Add to Home Screen</b>.","Turn on <b>Open as Web App</b>, then tap <b>Add</b>."]:e==="android"?["Tap <b>Install EverCraft</b> below if it appears.","Otherwise open Chrome\u2019s <b>\u22EE</b> menu and tap <b>Add to Home screen</b>, then <b>Install</b>. (Recent Chrome labels it <b>Install and create shortcut</b>.)","Evercraft opens from its own icon, without the browser bar."]:["In Chrome or Edge, use <b>Install EverCraft</b> below or the install icon in the address bar.","In Safari on a Mac, choose <b>File \u2192 Add to Dock</b>.","Firefox on desktop doesn\u2019t install web apps."];le('<div class="pk-head"><div><h3>Install EverCraft</h3><small>'+(e==="ios"?"iPhone":e==="android"?"Android":"Desktop")+' \xB7 free, no app store needed</small></div><button class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><ol class="isteps">'+n.map(function(a){return"<li>"+a+"</li>"}).join("")+"</ol>"+(Lt?'<button class="btn ec-action ec-action--primary" data-a="bip" style="width:100%;margin-top:12px">'+m.install+"Install EverCraft</button>":"")+'<p class="credit" style="margin-top:10px">Your decks stay in this browser. A Home Screen installation may have separate storage. Keep the original app and back up your decks before switching.</p>',"picker",{nonCardMotion:true})}if("serviceWorker" in navigator&&location.protocol!=="file:"){
   installEvercraftUpdateLifecycle();
 }function installEvercraftUpdateLifecycle(){
   const service=navigator.serviceWorker;
@@ -23619,7 +23771,7 @@ document.addEventListener("evercraft:open-own-status",event=>{
   if(!data||!data.anchor?.isConnected||!data.anchor.matches(".profile-portrait [data-ec-presence-trigger]"))return;
   const sheet=le('<div class="profile-menu-head"><h3 id="ec-own-status-title">Set your status</h3>'+
     '<button type="button" class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><div data-status-options class="profile-menu-actions"></div>'+
-    '<p data-status-issue role="status" class="mut"></p>',"profile-menu",{returnFocus:data.anchor});
+    '<p data-status-issue role="status" class="mut"></p>',"profile-menu",{returnFocus:data.anchor,nonCardMotion:true});
   sheet.setAttribute("aria-labelledby","ec-own-status-title");
   data.sheet=sheet;
 });
@@ -23635,7 +23787,7 @@ function openProfileMediaMenu(key){
     '<button class="btn ec-action ec-action--secondary" data-a="pfgiphy" data-key="'+key+'">'+ (banner?"Add from GIPHY":"Add from GIPHY (this device only)")+'</button>'+
     (exists&&banner?'<button class="btn ec-action ec-action--secondary" data-a="pfcropstart">Reposition banner</button>':"")+
     (exists?'<button class="btn neg" data-a="pfmediaremove" data-key="'+key+'">'+(banner?"Remove banner":"Remove from this device")+'</button>':"")+'</div>'+
-    (banner?"":'<div data-profile-avatar-sharing></div>'),"profile-menu",{gesture:{chromeOnly:true}});
+    (banner?"":'<div data-profile-avatar-sharing></div>'),"profile-menu",{gesture:{chromeOnly:true},nonCardMotion:true});
   sheet.setAttribute("aria-labelledby","pf-media-title");
   if(!banner){
     const controller=new AbortController();
@@ -23847,7 +23999,7 @@ function openProfileGiphy(key){
     '<button class="btn ec-action ec-action--primary" type="submit">Search</button></form>'+
     '<img class="profile-giphy-brand" src="brand/powered-by-giphy.png" alt="Powered by GIPHY">'+
     '<p class="credit" role="status" hidden></p><div class="profile-giphy-grid"></div>'+
-    '<button class="btn profile-giphy-more" type="button" hidden>Load more</button>',"profile-menu",{gesture:{chromeOnly:true}});
+    '<button class="btn profile-giphy-more" type="button" hidden>Load more</button>',"profile-menu",{gesture:{chromeOnly:true},nonCardMotion:true});
   sheet.setAttribute("aria-labelledby","pf-media-title");
   var form=sheet.querySelector("form"),input=form.elements.query,grid=sheet.querySelector(".profile-giphy-grid");
   var status=sheet.querySelector('[role="status"]'),more=sheet.querySelector(".profile-giphy-more");
@@ -24041,7 +24193,7 @@ function profileEditorLeave(destination){
   if(document.querySelector(".profile-discard-sheet"))return true;
   const sheet=le('<div class="pk-head"><h3>Discard profile edits?</h3></div><p class="prose">Your unsaved changes won’t be applied.</p>'+
     '<div class="settings-confirm-actions"><button type="button" class="btn" data-a="closesheet">Keep editing</button>'+
-    '<button type="button" class="btn neg" data-profile-discard>Discard changes</button></div>',"profile-discard-sheet");
+    '<button type="button" class="btn neg" data-profile-discard>Discard changes</button></div>',"profile-discard-sheet",{nonCardMotion:true});
   sheet.querySelector('[data-profile-discard]').addEventListener("click",()=>{
     dn.leave=true;K(false);location.hash=destination;
   });
@@ -24060,7 +24212,7 @@ document.addEventListener("change",event=>{
   field.checked=true;
   const sheet=le('<div class="pk-head"><h3>Make your profile discoverable?</h3></div>'+
     '<p class="prose">Once you save, people outside your friends list may find your profile. This doesn’t change your friend request or artwork sharing settings.</p>'+
-    '<div class="settings-confirm-actions"><button type="button" class="btn" data-a="closesheet">Cancel</button><button type="button" class="btn ec-action" data-profile-public>Continue</button></div>',"profile-exposure-sheet");
+    '<div class="settings-confirm-actions"><button type="button" class="btn" data-a="closesheet">Cancel</button><button type="button" class="btn ec-action" data-profile-public>Continue</button></div>',"profile-exposure-sheet",{nonCardMotion:true});
   sheet.querySelector('[data-profile-public]').addEventListener("click",()=>{
     if(field.isConnected)field.checked=false;
     syncProfileSaveControl();
