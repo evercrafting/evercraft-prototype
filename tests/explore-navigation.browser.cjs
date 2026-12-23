@@ -110,14 +110,14 @@ const stripWarmHints=(name,body)=>name!='/index.html'?body:Buffer.from(body.toSt
    assert.match(geom.blur,/blur\(16px\)/);
    assert(geom.move.split(', ').every(value=>value==='0.26s'));
    assert.equal(await modal.getByRole('heading',{name:'Explore'}).count(),1);
-   assert.deepEqual(await links().allTextContents(),['New Releases','Commander Discovery']);
-   // A hermetic layout fixture only: production still exposes its two
-   // sanctioned destinations. Simulate future authorized links, not slots.
+   assert.deepEqual(await links().allTextContents(),['New Releases','Commander Discovery','Grimoire']);
+   // The third visible destination is a non-navigating preview until admitted.
+   // A hermetic layout fixture checks future larger grids too.
    const shapes=await modal.evaluate(node=>{
      const grid=node.querySelector('.explore-options'),first=grid.firstElementChild;
      const spans=[];
      try{
-       for(let n=2;n<=8;n++){
+       for(let n=3;n<=8;n++){
          const box=grid.getBoundingClientRect(), rowX=(el)=>el.getBoundingClientRect(), cells=[...grid.children].map(rowX);
          const lastTop=cells.at(-1).top, last=cells.filter(r=>Math.abs(r.top-lastTop)<1);
          const centering=(last[0].left+last.at(-1).right)/2-(box.left+box.right)/2;
@@ -132,7 +132,25 @@ const stripWarmHints=(name,body)=>name!='/index.html'?body:Buffer.from(body.toSt
      assert(Math.abs(centering)<1,'Final Explore row remains centered at '+n+' destinations: '+centering);
    }
 
-   assert.deepEqual(await links().evaluateAll(nodes=>nodes.map(e=>e.getAttribute('href'))),['#/new','#/cards/commanders']);
+   assert.deepEqual(await links().evaluateAll(nodes=>nodes.map(e=>e.getAttribute('href'))),['#/new','#/cards/commanders',null]);
+   const preview=modal.getByRole('link',{name:'Grimoire',exact:true});
+   assert.equal(await preview.getAttribute('aria-disabled'),'true');
+   assert.equal(await preview.getAttribute('href'),null);
+   const artGeometry=await modal.evaluate(async node=>{
+     const tiles=[...node.querySelectorAll('.explore-choice')];
+     await Promise.all(tiles.flatMap(a=>a.getAnimations()).map(a=>a.finished.catch(()=>{})));
+     const img=tiles[2].querySelector('.explore-destination-art');await img.decode();
+     return {decoded:img.naturalWidth,tiles:tiles.map(a=>{const box=a.querySelector('.explore-destination-icon'),r=box.getBoundingClientRect(),c=getComputedStyle(box);return {x:r.x,y:r.y,w:r.width,h:r.height,radius:c.borderRadius}})};
+   });
+   assert.equal(artGeometry.decoded,320);
+   assert(artGeometry.tiles.every(r=>Math.abs(r.w-artGeometry.tiles[0].w)<.5&&Math.abs(r.w-r.h)<.5&&Math.abs(r.y-artGeometry.tiles[0].y)<.5&&r.radius===artGeometry.tiles[0].radius));
+   const previewBox=await preview.boundingBox();
+   const previewHistory=await page.evaluate(()=>({length:history.length,state:history.state,hash:location.hash}));
+   await page.touchscreen.tap(previewBox.x+previewBox.width/2,previewBox.y+previewBox.height/3);
+   assert.equal(await modal.isVisible(),true,'Preview remains open instead of navigating');
+   assert.deepEqual(await page.evaluate(()=>({length:history.length,state:history.state,hash:location.hash})),previewHistory);
+   assert.equal(await page.locator('#collections-preview').count(),0);
+   await exit.focus();
    await page.keyboard.press('Tab');
    assert.equal(await page.evaluate(()=>document.activeElement.textContent),'New Releases');
    if(pics)await page.screenshot({path:pics+'/'+width+'-open.png',scale:'css',animations:'disabled'});
@@ -212,11 +230,12 @@ const stripWarmHints=(name,body)=>name!='/index.html'?body:Buffer.from(body.toSt
      const initiated=await page.evaluate(()=>window.qaExploreFetches.filter(entry=>/exploreReveal|exploreDismiss|exploreMeasure|mountShellOverlay/.test(entry.stack)));
      assert.deepEqual(initiated,[],'No network call originates in the Explore lifecycle');
      // Route interception disables the browser HTTP cache, and the fixture
-     // serves no-cache assets. The chooser may request its one responsive
-     // illustration; it must not fetch shell JS/CSS or destination content.
+     // serves no-cache assets. The chooser may request its responsive
+     // hero and compact Grimoire image; never shell JS/CSS or private content.
      const sameOrigin=routes.filter(r=>r.origin===origin);
-     assert(sameOrigin.length<=1&&sameOrigin.every(r=>/^\/img\/primary-3x2\/uncharted-seas-(?:888|1290|1674)\.webp$/.test(r.path)),
-       'Explore only requests its original illustration, at most once: '+JSON.stringify(sameOrigin));
+     assert(sameOrigin.length<=2&&sameOrigin.every(r=>/^\/img\/primary-3x2\/uncharted-seas-(?:888|1290|1674)\.webp$/.test(r.path)||r.path==='/img/explore/ancient-codex-320.webp'),
+       'Explore requests only its hero and compact Grimoire illustration: '+JSON.stringify(sameOrigin));
+     assert(sameOrigin.filter(r=>r.path.includes('uncharted-seas')).length<=1&&sameOrigin.filter(r=>r.path.includes('ancient-codex')).length<=1);
      if(routes.length)console.log(engine,'intercepted unrelated existing preload paths',routes.map(r=>r.path));
    }
    assert.deepEqual(errors,[]);
