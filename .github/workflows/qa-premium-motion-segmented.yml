@@ -1,30 +1,47 @@
-name: Verify installed live adoption of cooperative artwork release
+name: Diagnose remaining premium motion bottlenecks
 on:
   push:
     branches: [qa/premium-motion-segmented-20261222]
 permissions:
   contents: read
 jobs:
-  installed:
+  diagnostic:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
         engine: [webkit, chromium]
     env:
       EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+      EC_MOTION_REPEAT: '2'
+      EC_MOTION_WIDTH: '390'
     steps:
       - uses: actions/checkout@v4
         with:
           ref: 33119cec7ac00109cb7d13a390147854879d2a18
           persist-credentials: false
+      - uses: actions/checkout@v4
+        if: matrix.engine == 'webkit'
+        with:
+          ref: ${{ github.sha }}
+          path: qa-source
+          sparse-checkout: tests/premium-motion-diagnostic-qa.cjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node scripts/update-shell-integrity.cjs --check
-      - run: |
+      - name: Diagnose current exact build - no runtime changes
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "33119cec7ac00109cb7d13a390147854879d2a18"
+          node scripts/update-shell-integrity.cjs --check
           npm install --prefix "$RUNNER_TEMP/motion-browser" --no-audit --no-fund playwright@1.56.1
-          "$RUNNER_TEMP/motion-browser/node_modules/.bin/playwright" install --with-deps "$EVERCRAFT_QA_ENGINE"
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/motion-browser/node_modules/playwright"
-          timeout 600s node tests/installed-live-adoption.browser.cjs
+          "$RUNNER_TEMP/motion-browser/node_modules/.bin/playwright" install --with-deps "$EVERCRAFT_QA_ENGINE"
+          if [ "$EVERCRAFT_QA_ENGINE" = webkit ]; then
+            EC_QA_HEADED=1 timeout 180s xvfb-run -a -s '-screen 0 1280x1024x24' node qa-source/tests/premium-motion-diagnostic-qa.cjs
+          else
+            EC_MOTION_PROFILE=1 EC_EXTENDED=0 timeout 180s node tests/premium-motion.browser.cjs
+          fi
