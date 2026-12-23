@@ -5,10 +5,33 @@ const app=fs.readFileSync('app.js','utf8'),css=fs.readFileSync('styles.css','utf
 const art=fs.readFileSync('img/explore/ancient-codex-320.webp');
 const entry=app.match(/const grimoireExploreDestination=\{href:"([^"]+)",title:"([^"]+)",icon:'([^']+)'\};/);
 assert(entry,'Use the exact approved guarded destination');
-const [,href,title,icon]=entry;
-const tile=(href,title,icon)=>'<div class="explore-choice-origin"><a class="explore-choice" href="'+href+'"><span class="explore-destination-icon" aria-hidden="true">'+icon+'</span><b>'+title+'</b></a></div>';
+const source=app.slice(app.indexOf('function exploreReveal(track=true){'),app.indexOf('function exploreDismiss(){',app.indexOf('function exploreReveal(track=true){')));
+const dest=app.slice(app.indexOf('const exploreDestinations=['),app.indexOf('const exploreModalKey='));
+assert(source.startsWith('function exploreReveal')&&dest.includes(entry[0]));
+// Source-derived hermetic UI fixture only. Real route admission is exercised
+// separately by account-sync-classic-shell and ordinary Explore browser tests.
+const script=`
 const symbol='<svg viewBox="0 0 36 36"><rect x="8" y="8" width="20" height="20" fill="none" stroke="currentColor"/></svg>';
-const baseline=tile('#/new','New Releases',symbol)+tile('#/cards/commanders','Commander Discovery',symbol);
+const m={spark:symbol,cards:symbol};
+${dest}
+const exploreModalKey="ecExplore",exploreAnchorKey="ecExploreOrigin";
+let explorePanel,exploreBackPending=false,exploreQueued=null,exploreIntent=0,exploreReturnOrigin=null;
+let admitted=false;window.qaSetAdmission=v=>{admitted=v};
+function mountedCollectionsSurface(){return admitted?{}:null;}
+function exploreCanOpen(){return true;}
+function exploreOpener(){return document.querySelector('#open');}
+function exploreHistoryOwned(){return history.state?.ecExplore===location.hash;}
+function re(){return 0;}
+function exploreGlyph(){return symbol;}
+function mountShellOverlay(node){document.body.append(node);}
+function exploreMeasure(){}
+function activateCoreModal(node,opener,exit){exit.focus();}
+function exploreEnter(panel){panel.node.classList.add('explore-open');}
+function exploreRemove(panel){panel.resize?.disconnect();panel.node.remove();explorePanel=null;}
+function exploreDismiss(){if(explorePanel)exploreRemove(explorePanel);}
+${source}
+document.querySelector('#open').addEventListener('click',()=>exploreReveal(false));
+`;
 (async()=>{
  const engine=process.env.EVERCRAFT_QA_ENGINE||'chromium';
  const browser=await (engine==='webkit'?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM||undefined,args:['--no-sandbox']}));
@@ -18,25 +41,24 @@ const baseline=tile('#/new','New Releases',symbol)+tile('#/cards/commanders','Co
   const page=await context.newPage();
   await page.route('https://evercraft.invalid/**',route=>{
    const name=new URL(route.request().url()).pathname;
-   if(name==='/')return route.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+'</style><div class="explore-layer explore-open"><div class="explore-material"></div><section class="explore-field"><header class="explore-header"><h2>Explore</h2></header><div class="explore-options">'+baseline+'</div></section><button class="explore-exit">Explore</button></div>'});
+   if(name==='/')return route.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+'</style><button id="open">Open</button><script>'+script+'</script>'});
    if(name==='/img/explore/ancient-codex-320.webp')return route.fulfill({contentType:'image/webp',body:art});
    return route.abort();
   });
-  await page.goto('https://evercraft.invalid/');
+  await page.goto('https://evercraft.invalid/#/home');
+  await page.locator('#open').click();
   const read=()=>page.locator('.explore-destination-icon').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect(),c=getComputedStyle(n);return{width:r.width,height:r.height,top:r.top,radius:c.borderRadius,overflow:c.overflow}}));
-  const before=await read();
-  await page.locator('.explore-options').evaluate((n,html)=>n.insertAdjacentHTML('beforeend',html),tile(href,title,icon));
   const link=page.getByRole('link',{name:'Grimoire',exact:true});
   const img=link.locator('img');
   await img.evaluate(e=>e.decode());
   const after=await read();
   assert.equal(after.length,3);
-  assert.equal(await link.getAttribute('href'),'#/collections');
+  assert.equal(await link.getAttribute('href'),null);assert.equal(await link.getAttribute('aria-disabled'),'true');
   assert.equal(await img.getAttribute('alt'),'');
   for(let i=0;i<3;i++){
-   assert(Math.abs(after[i].width-before[0].width)<.2,JSON.stringify({before,after}));
+   assert(Math.abs(after[i].width-after[0].width)<.2,JSON.stringify(after));
    assert(Math.abs(after[i].height-after[i].width)<.2,JSON.stringify(after));
-   assert.equal(after[i].radius,before[0].radius);
+   assert.equal(after[i].radius,after[0].radius);
    assert(Math.abs(after[i].top-after[0].top)<.2);
   }
   assert.equal(after[2].overflow,'hidden');
@@ -45,8 +67,22 @@ const baseline=tile('#/new','New Releases',symbol)+tile('#/cards/commanders','Co
   const b=await link.boundingBox();assert(b.x>=0&&b.x+b.width<=width&&b.y>=0&&b.y+b.height<=height);
   const children=await page.locator('.explore-options').evaluate(e=>[...e.children].map(n=>n.getBoundingClientRect()));
   assert(children.every((r,i)=>i===0||r.left>=children[i-1].right));
+  const before=await page.evaluate(()=>({hash:location.hash,length:history.length,state:history.state}));
+  await page.touchscreen.tap(b.x+b.width/2,b.y+b.height/3);
+  assert.deepEqual(await page.evaluate(()=>({hash:location.hash,length:history.length,state:history.state})),before);
+  assert.equal(await page.locator('#explore-layer').count(),1);
   if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/'+engine+'-'+width+'.png'});
-  console.log(engine,width,height,'same-size square artwork, decoded, clipped, accessible label and route PASS',Math.round(after[2].width)+'px');
+  // Simulate the existing admission predicate solely in this isolated fixture.
+  await page.evaluate(()=>{exploreDismiss();qaSetAdmission(true);exploreReveal(false)});
+  assert.equal(await link.getAttribute('href'),'#/collections');assert.equal(await link.getAttribute('aria-disabled'),null);
+  await page.evaluate(()=>qaSetAdmission(false));
+  await link.evaluate(e=>e.click());
+  assert.equal(await page.evaluate(()=>location.hash),'#/home','Withdrawn admission cannot navigate from stale chooser');
+  assert.equal(await page.locator('#explore-layer').count(),1);
+  await page.evaluate(()=>{exploreDismiss();qaSetAdmission(true);exploreReveal(false)});
+  await link.click();assert.equal(await page.evaluate(()=>location.hash),'#/collections');
+  assert.equal(await page.locator('#explore-layer').count(),0);
+  console.log(engine,width,height,'same-size square, decoded, clipped, non-navigating preview and guarded future route PASS',Math.round(after[2].width)+'px');
   await context.close();
  }
  }finally{await browser.close();}

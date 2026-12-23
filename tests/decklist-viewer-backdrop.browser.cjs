@@ -93,7 +93,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       assert.equal(closing.count,1);
       assert.equal(closing.close,1);
       assert(closing.countVisible&&closing.closeVisible,"controls stay mounted while the viewer closes");
-      assert.equal(closing.blur,"none","disable expensive live blur while returning, keep settled glass intact");
+      assert.match(closing.blur,/blur\(22px\)/,"keep the backdrop material stable throughout the fade");
       assert.match(closing.panel,/rgba\(16,\s*18,\s*20,\s*0\.68\)/,"preserve approved glass material");
       assert(closing.scrim<.85&&closing.scrim>0,"scrim starts clearing with the returning card");
       assert.equal(closing.centerRim,"none","empty center card rim must not remain visible");
