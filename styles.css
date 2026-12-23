@@ -7571,12 +7571,15 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
   inset:auto;left:0;top:0;right:auto;bottom:auto;margin:0;
   inline-size:min(248px,calc(100vw - 16px));min-inline-size:0;max-inline-size:calc(100vw - 16px);
   max-block-size:calc(100dvh - 16px);padding:6px;overflow:auto;overscroll-behavior:contain;
-  border:1px solid var(--ec-popup-edge);border-radius:var(--ec-popup-radius);animation:none;transform-origin:center bottom;
+  border:1px solid var(--ec-popup-edge);border-radius:var(--ec-popup-radius);animation:none;transform-origin:0 0;
   --ec-glass-opacity:var(--ec-popup-density);
   --shell-surface-budget:blur(var(--ec-popup-blur)) saturate(1.05);
   box-shadow:var(--ec-popup-depth);
 }
 .sheet.deck-card-menu .deck-card-actions-list{display:grid;gap:1px;padding:0;border-block-start:0}
+@media(prefers-reduced-motion:reduce){
+  .sheet.deck-card-menu,.sheet.deck-card-menu .deck-card-actions-list{animation:none;transition:none}
+}
 .sheet.deck-card-menu .ec-card-quick-action{border-radius:12px;padding-inline:10px 14px;font-size:.9rem}
 .sheet.deck-card-menu .ec-card-quick-action:active{background:rgba(255,255,255,.10)}
 /* Compact menus animate a single small material plane over a stationary
