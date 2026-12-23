@@ -28,3 +28,13 @@ test('foreground entry reconciles a completed held policy without waiting for th
  const source=app.slice(app.indexOf('let commanderRetryTimer=0;'),app.indexOf('/* Decklist card detail:',app.indexOf('let commanderRetryTimer=0;')));
  assert.match(source,/const key=currentCommanderRuntime\(\)\?\.policy\?\.artifactSha256\?\?null;\s*if\(key!==commanderRenderedPolicyKey\|\|Date.now\(\)>=commanderRuntimeNext\)void reconcileCommanderPolicy\(\)/);
 });
+
+test('cold documents retain validated exact aliases and bounded public comparable receipts',()=>{
+ const source=app.slice(app.indexOf('const priceQuotes=new Map()'),app.indexOf('function priceSubject('));
+ const id='bbd9aba4-6db6-417b-8515-5617f0acdc9b',now=Date.now(),oracle='0dd894cb-1968-471c-af08-ea7ec5ce8428';
+ const valid={id,usdAt:now,checkedAt:now,oracle,markets:{nonfoil:{last:2,lastAt:now}}};
+ const rows=[[id,valid],['c14/25/en',valid],['oracle:'+oracle,{checkedAt:now,ids:[id,'bad']}],['bad',valid],['oracle:bad',{checkedAt:now,ids:[id]}]];
+ const result=vm.runInNewContext(source+';({quotes:[...priceQuotes],related:[...priceRelated]})',{localStorage:{getItem:()=>JSON.stringify(rows)},priceKeepFor:30*86400000,priceFreshFor:6*3600000});
+ assert.equal(result.quotes.length,2);assert.equal(result.quotes[1][0],'c14/25/en');
+ assert.equal(result.related.length,1);assert.equal(result.related[0][1].ids.length,1);assert.equal(result.related[0][1].ids[0],id);
+});

@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://joinevercraft.com/invite/social-v2.jpg">
 <meta name="evercraft-release-date" content="2026-12-20">
-<meta name="evercraft-shell-version" content="ec5.0.release-07cb38d-fullscreenreturn3">
+<meta name="evercraft-shell-version" content="ec5.0.release-b82812bcfc48-launchpaint3">
 <meta name="theme-color" content="#101010">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -109,7 +109,8 @@
   "rules-interactions.js?v=16",
   "vendor/lz-string-1.5.0.min.js?v=1",
   "commander-framing.js?v=9",
-  "app.js?v=5.0.release-ac79ea139463b209a61276e7acf9be59dbd8ec636fc639af633f33083ed1942f-diagnostics1-sectionglide"
+  "data/commander-artwork-entry.js?v=c8a986462c26e84515ecc300a2ea1363d983a5b034844f328e1775fbbfc1b1ed",
+  "app.js?v=5.0.release-ee94cff4a15678eea93cfe5a7f31939a0ad786ece498d16f83a874df5c586588-diagnostics1-sectionglide"
 ]
 </script>
 <script>
@@ -196,19 +197,13 @@ const ec5ClassicScripts = JSON.parse(document.getElementById("ec5-classic-script
         } else preload("img/primary-3x2/"+art+"-888.webp","image","high");
         if (primaryRoute === "cards" || primaryRoute === "commanders" || primaryRoute === "new") preload("feed5.json?v=zeta-sale-details1", "fetch", "high");
       }
-      // Start the exact public policy import and reviewed artwork transfer while
-      // the ordered classic scripts load. No deck data or unverified saved URL
+      // Start the exact public policy import while
+      // the ordered classic scripts load. The pinned entry lookup supplies reviewed artwork. No deck data or unverified saved URL
       // is used as a rendering/rights credential. The existing readers still
       // verify the worker, byte digests, printing, policy and attribution.
       var policy=document.createElement("link");
       policy.rel="modulepreload";policy.href="commander-policy/v1/pages-commander-runtime-v1.mjs";
       policy.fetchPriority="low";document.head.appendChild(policy);
-      var saved=window.EC5ReadInitialLibrary(localStorage.getItem("ec5"));
-      if (!navigator.connection?.saveData && (primaryRoute==="home"||primaryRoute==="decks"||/^#\/(deck|list|analysis|upgrades|guide)\//.test(location.hash)) &&
-          Object.values(saved?.decks||{}).some(function(deck){return deck?.cmd?.length&&deck.kind!=="showcase"&&(deck.kind!=="sample"||deck.opened>0);})) {
-        preload("data/commander-artwork-rights.json?v=commander-art-v1-054af8bcf911e318d346345c","fetch","low");
-        preload("data/commander-artwork.json?v=commander-art-v1-9e06881b45a5f00a5b24e974","fetch","low");
-      }
       if (/^#\/cards(?:[/?]|$)/.test(location.hash) && !navigator.connection?.saveData) {
         ["2e781bfd-f8cb-4d20-b977-4359f3a21311", "85177bd7-6c50-48da-b692-ae5fe7bd357c", "b233b117-9369-45c1-80c5-cc857386b6be", "1335d293-3dd2-4f13-bd2c-22181f4528ee"].forEach(function (id) {
           preload("img/upcoming/" + id + ".webp", "image", "low");
@@ -447,6 +442,10 @@ html[data-evercraft-recovery] #evercraft-launch-check button{display:block}
 ec5ClassicScripts.forEach(function (source) {
   var script = document.createElement("script");
   script.src = source;
+  if (source.startsWith("data/commander-artwork-entry.js?v=")) {
+    const hash = source.split("?v=")[1];
+    script.integrity = "sha256-" + btoa(String.fromCharCode(...hash.match(/../g).map(byte => parseInt(byte, 16))));
+  }
   if (source.startsWith("app.js?v=5.0.release-")) {
     const hash = source.match(/release-([a-f0-9]{64})-diagnostics1-sectionglide/)[1];
     script.integrity = "sha256-" + btoa(String.fromCharCode(...hash.match(/../g).map(byte => parseInt(byte, 16))));

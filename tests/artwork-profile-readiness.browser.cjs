@@ -82,14 +82,30 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
   // path without asserting any fabricated current policy or bracket.
   const launch=await browser.newContext({...devices[wk?'iPhone 13':'Pixel 7'],viewport:{width:390,height:844},serviceWorkers:'block'});
   try{
-   const deck={id:'launch-ready',name:'Launch readiness fixture',kind:'personal',cmd:['ghoulcaller-gisa'],cards:{'ghoulcaller-gisa':1,swamp:10},pr:{},newAt:{},notes:[],runs:[],visibility:'private',status:'draft',opened:1765000000000};
+   const deck={id:'launch-ready',name:'Launch readiness fixture',kind:'personal',cmd:['ghoulcaller-gisa'],cards:{'ghoulcaller-gisa':1,swamp:10},pr:{'ghoulcaller-gisa':{id:'bbd9aba4-6db6-417b-8515-5617f0acdc9b',set:'c14',lang:'en'}},newAt:{},notes:[],runs:[],visibility:'private',status:'draft',opened:1765000000000};
    await useLocalLibrary(launch,'Launch fixture',{decks:{[deck.id]:deck}});
    await launch.route(u=>u.origin!==new URL(host.base).origin,r=>r.abort());
-   let requests=0;
+   let requests=0,authorityRequests=0,releaseAuthority;
+   let authorityGate=new Promise(resolve=>releaseAuthority=resolve);
+   await launch.route('**/data/commander-artwork-rights.json?*',async route=>{
+    authorityRequests++;await authorityGate;try{await route.continue()}catch{}
+   });
+   // Fulfill the exact reviewed cover with a local test bitmap; no external
+   // provider or account traffic. Its URL remains the actual catalog source.
+   const coverOrigin='https://cards.scryfall.io';
+   await launch.route(url=>url.origin===coverOrigin&&url.pathname.includes('bbd9aba4-6db6-417b-8515-5617f0acdc9b'),route=>route.fulfill({path:'img/ghoulcaller-gisa-art.webp',contentType:'image/webp',headers:{'Access-Control-Allow-Origin':'*'}}));
    // WebKit may reuse the already loaded module bytes on reload. Hold its
    // actual async boot on each fresh document, not the HTTP request.
    await launch.addInitScript(()=>{
     window.launchQAPolicyGate=new Promise(resolve=>{window.launchQAReleasePolicy=resolve});
+    window.launchQAFirst=null;
+    const sample=()=>{
+     const tile=document.querySelector('.home-resume-tile'),title=document.querySelector('#home-title');
+     if(!tile||!title){requestAnimationFrame(sample);return}
+     const art=tile.querySelector('img[data-deck-decoration]');
+     window.launchQAFirst={source:art?.getAttribute('src')||null,pending:title.hasAttribute('data-primary-entry-pending'),opacity:Number(getComputedStyle(title).opacity),artWidth:art?.naturalWidth||0};
+    };
+    requestAnimationFrame(sample);
    });
    await launch.route('**/commander-policy/v1/pages-commander-runtime-v1.mjs',async route=>{
     requests++;
@@ -103,14 +119,20 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     `});
    });
    const page=await launch.newPage();
-   for(let i=0;i<2;i++){
+   for(let i=0;i<3;i++){
+    if(i>0)authorityGate=new Promise(resolve=>releaseAuthority=resolve);
     if(i===0)await page.goto(host.base+'#/home',{waitUntil:'domcontentloaded'});
     else await page.reload({waitUntil:'domcontentloaded'});
     await page.getByRole('heading',{name:'Home',exact:true}).waitFor();
     await page.locator('.home-resume-tile').waitFor();
+    await page.waitForFunction(()=>window.launchQAFirst!==null);
+    const first=await page.evaluate(()=>window.launchQAFirst);
+    assert.match(first.source||'',/bbd9aba4-6db6-417b-8515-5617f0acdc9b/,'first mounted frame needs the approved exact artwork even while the large catalog is blocked');
+    if(!first.artWidth)assert.equal(first.opacity,1,'a cold missing decode may not leave the heading hidden');
+    await page.waitForFunction(()=>document.querySelector('.home-resume-tile img[data-deck-decoration]')?.naturalWidth>0);
     await page.waitForFunction(()=>document.querySelector('.home-original-art img')?.naturalWidth>0);
     await page.evaluate(()=>{
-      window.launchQANodes=['main.home-page','#home-title','#greet','.home-original-art img','.home-resume-tile','#capnav'].map(selector=>document.querySelector(selector));
+      window.launchQANodes=['main.home-page','#home-title','#greet','.home-original-art img','.home-resume-tile','.home-resume-tile img[data-deck-decoration]','#capnav'].map(selector=>document.querySelector(selector));
       window.launchQAMutations=0;
       const roots=window.launchQANodes;
       new MutationObserver(()=>{if(roots.some(node=>!node?.isConnected))window.launchQAMutations++}).observe(document.querySelector('#app'),{childList:true,subtree:true});
@@ -118,9 +140,12 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     await page.waitForFunction(()=>window.launchQAPolicyEntered===true);
     assert.equal(await page.evaluate(()=>window.launchQAPolicyReturned===true),false,'policy must still be held');
     assert(requests>0,'cold document must request the actual policy module');
+    assert(authorityRequests>0,'delayed authority was requested');
+    releaseAuthority();
     await page.evaluate(()=>window.launchQAReleasePolicy());
     await page.waitForFunction(()=>window.launchQAPolicyReturned===true);
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    await page.evaluate(()=>{document.dispatchEvent(new Event('visibilitychange'));window.dispatchEvent(new Event('pageshow'));});
     assert.deepEqual(await page.evaluate(()=>({mounted:window.launchQANodes.every(node=>node?.isConnected),remounts:window.launchQAMutations})),{mounted:true,remounts:0},'policy refresh must preserve the painted Home shell and cue nodes');
     await page.getByRole('link',{name:'Decks',exact:true}).tap();
     await page.locator('#deck-library-title').waitFor();
