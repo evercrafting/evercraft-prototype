@@ -10501,7 +10501,10 @@ function decklistSectionCancel(t){
   if(!run)return;
   decklistSectionMotion.delete(t);
   decklistSectionReduce.removeEventListener("change",run.reduce);
+  window.removeEventListener("resize",run.resize);
   run.animation.cancel();
+  run.grid.classList.remove("is-section-art-stable");
+  run.grid.style.blockSize="";
 }
 function decklistSectionSettle(t,closed){
   decklistSectionCancel(t);
@@ -10539,18 +10542,24 @@ function decklistSectionGlides(requests,instant=false){
   }
   // The inner grid is always at its intrinsic height, even when the clip is zero.
   for(const p of plans)p.full=p.grid.getBoundingClientRect().height;
-  for(const {t,closed,viewport,from,full} of plans){
+  for(const {t,closed,viewport,grid,from,full} of plans){
     const to=closed?0:full,delta=Math.abs(to-from);
     if(delta<.5||!full){decklistSectionSettle(t,closed);continue}
     // Fast ease-out with a bounded shorter reversal. Same curve as the shell;
     // the height clip is the only animated property (no opacity/scale on scans).
     const duration=Math.round(Math.max(80,Math.min(210,210*delta/full)));
+    // Reserve the already measured inner block as an independent layout island.
+    // This avoids laying out a whole 22+ card grid on each changing clip height.
+    grid.style.blockSize=full+"px";
+    grid.classList.add("is-section-art-stable");
     const animation=viewport.animate([{height:from+"px"},{height:to+"px"}],
       {duration,easing:"cubic-bezier(.2,.8,.2,1)",fill:"both"});
-    const run={animation,closed,reduce:()=>{if(decklistSectionReduce.matches&&decklistSectionMotion.get(t)===run)decklistSectionSettle(t,closed)}};
+    const finish=()=>{if(decklistSectionMotion.get(t)===run)decklistSectionSettle(t,closed)};
+    const run={animation,grid,closed,resize:finish,reduce:()=>{if(decklistSectionReduce.matches)finish()}};
     decklistSectionMotion.set(t,run);
     decklistSectionReduce.addEventListener("change",run.reduce);
-    animation.onfinish=()=>{if(decklistSectionMotion.get(t)===run)decklistSectionSettle(t,closed)};
+    window.addEventListener("resize",run.resize,{once:true});
+    animation.onfinish=finish;
   }
 }
 function Ri(e,instant){

@@ -6779,6 +6779,7 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 #listmain .decklist-section-viewport{display:flow-root;margin-inline:-3px;padding-inline:3px}
 #listmain .dsec.closed>.decklist-section-viewport{display:none}
 #listmain .decklist-section-viewport.is-gliding{overflow:clip;overflow-anchor:none}
+#listmain .decklist-section-viewport .grid.is-section-art-stable{contain:layout size}
 #listmain .dsec-h svg{transition:transform 210ms var(--ec-motion-curve)}
 
 /* Quiet row interaction states; the stable overlay owns the tonal surface. */

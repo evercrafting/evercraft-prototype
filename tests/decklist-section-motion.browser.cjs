@@ -27,6 +27,9 @@ function pixelDelta(a,b,r){
    await useLocalLibrary(context,"Motion QA",{decks:{[deck.id]:deck}});
    await context.route(url=>url.origin!==new URL(host.base).origin,r=>new URL(r.request().url()).hostname==="cards.scryfall.io"?r.fulfill({path:process.cwd()+"/img/sol-ring.webp",contentType:"image/webp"}):r.abort());
    const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
+   // Foreground clock sanity check, independent of the Decklist's rendering load.
+   const control=await page.evaluate(()=>new Promise(resolve=>{const samples=[];function tick(t){samples.push(t);if(samples.length<16)requestAnimationFrame(tick);else resolve(samples.slice(1).map((v,i)=>v-samples[i]).sort((a,b)=>a-b))}requestAnimationFrame(tick)}));
+   console.log(width,"blank clock median/p95/max",control[7].toFixed(1),control[14].toFixed(1),control.at(-1).toFixed(1));
    await page.goto(host.base+"#/list/"+deck.id,{waitUntil:"domcontentloaded"});
    const id="sec-Creature",sec=page.locator("#"+id),btn=sec.locator("button.dsec-h"),grid=sec.locator(".grid");
    await btn.waitFor();await page.waitForFunction(()=>document.querySelector("#sec-Creature .cardimg")?.naturalWidth);
@@ -36,7 +39,7 @@ function pixelDelta(a,b,r){
    const snapshot=()=>page.evaluate(id=>{
      const sec=document.getElementById(id),g=sec.querySelector(".grid"),clip=sec.querySelector(".decklist-section-viewport")||g,heading=sec.querySelector(".dsec-h"),card=g.querySelector(".gc>.open"),last=g.querySelector(".gc:last-child>.open");
      const r=card.getBoundingClientRect(),l=last.getBoundingClientRect(),gr=g.getBoundingClientRect();
-     return {height:clip.getBoundingClientRect().height,full:gr.height,relative:[r.x-gr.x,r.y-gr.y,r.width,r.height,l.x-gr.x,l.y-gr.y,l.width,l.height],rim:getComputedStyle(card).boxShadow,opacity:+getComputedStyle(g).opacity,groupOpacity:+getComputedStyle(clip).opacity,heading:heading.getBoundingClientRect().top,next:sec.nextElementSibling.getBoundingClientRect().top,expanded:heading.getAttribute("aria-expanded"),active:clip.getAnimations().length,clipped:clip.classList.contains("is-gliding"),inert:clip.inert,scroll:document.querySelector("#listmain").scrollTop};
+     return {height:clip.getBoundingClientRect().height,full:gr.height,relative:[r.x-gr.x,r.y-gr.y,r.width,r.height,l.x-gr.x,l.y-gr.y,l.width,l.height],rim:getComputedStyle(card).boxShadow,opacity:+getComputedStyle(g).opacity,groupOpacity:+getComputedStyle(clip).opacity,heading:heading.getBoundingClientRect().top,next:sec.nextElementSibling.getBoundingClientRect().top,expanded:heading.getAttribute("aria-expanded"),active:clip.getAnimations().length,stable:g.classList.contains("is-section-art-stable"),clipped:clip.classList.contains("is-gliding"),inert:clip.inert,scroll:document.querySelector("#listmain").scrollTop};
    },id);
    const before=await snapshot();assert(before.full>500,"long Creature grid fixture");
    // Capture the first row and both outer hairlines, positioned away from the dock.
@@ -84,7 +87,7 @@ function pixelDelta(a,b,r){
       },{once:true,capture:true}));
     },id);
     await btn.tap({force:true});const trace=await page.evaluate(()=>window.sectionTrace);await page.waitForFunction(()=>!document.querySelector("#sec-Creature .is-gliding"));const end=await snapshot();
-    assert.equal(end.expanded,String(!closed));assert.equal(end.active,0);assert.equal(end.clipped,false);
+    assert.equal(end.expanded,String(!closed));assert.equal(end.active,0);assert.equal(end.clipped,false);assert.equal(end.stable,false);
     assert.equal(end.inert,closed);assert.equal(end.height,closed?0:before.full);
     const frames=mid(trace.map(x=>x.h),from.height,end.height),below=mid(trace.map(x=>x.ny),from.next,end.next);
     assert(frames>=3&&below>=3,"coherent height and following layout: "+JSON.stringify(trace));
