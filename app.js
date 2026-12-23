@@ -3725,6 +3725,8 @@ const exploreDestinations=[
   {href:"#/new",title:"New Releases",icon:m.spark},
   {href:"#/cards/commanders",title:"Commander Discovery",icon:m.cards}
 ];
+// Reuse the guarded Collections destination; only its Explore presentation changes.
+const grimoireExploreDestination={href:"#/collections",title:"Grimoire",icon:'<img class="explore-destination-art" src="img/explore/ancient-codex-320.webp" width="320" height="320" alt="" decoding="async">'};
 const exploreModalKey="ecExplore";
 const exploreAnchorKey="ecExploreOrigin";
 let explorePanel,exploreBackPending=false,exploreQueued=null,exploreIntent=0,exploreReturnOrigin=null;
@@ -3814,7 +3816,7 @@ function exploreReveal(track=true){
     exploreOpener()?.setAttribute("aria-expanded","true");
     return;
   }
-  const destinations=mountedCollectionsSurface()?[...exploreDestinations,{href:"#/collections",title:"Collections",icon:m.cards}]:exploreDestinations;
+  const destinations=mountedCollectionsSurface()?[...exploreDestinations,grimoireExploreDestination]:exploreDestinations;
   const opener=exploreOpener(),node=document.createElement("div");
   const panel={node,opener,phase:"open",hash:location.hash,resize:null,timer:0,realign:null};
   explorePanel=panel;

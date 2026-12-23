@@ -103,3 +103,14 @@ test('New Releases renders the owner-approved smoother Cosmic Vortex artwork',()
  assert.match(app,/primaryArtwork\("new","magic-original-art",caption\)/);
  assert.match(app,/explore-art" src="img\/primary-3x2\/uncharted-seas-888\.webp"/);
 });
+
+test('approved Grimoire artwork uses the protected Explore destination and compact shell cache',()=>{
+  const app=readFileSync(join(__dirname,'../app.js'),'utf8');
+  assert.match(app,/const grimoireExploreDestination=\{href:"#\/collections",title:"Grimoire",icon:/);
+  assert.match(app,/const destinations=mountedCollectionsSurface\(\)\?\[\.\.\.exploreDestinations,grimoireExploreDestination\]:exploreDestinations/);
+  const assets=runInNewContext(source+'\nArray.from(SHELL)',{self:{addEventListener(){}}});
+  assert.deepEqual(Array.from(assets.filter(x=>x.includes('/ancient-codex-'))),['img/explore/ancient-codex-320.webp']);
+  const artwork=readFileSync(join(__dirname,'../img/explore/ancient-codex-320.webp'));
+  assert.equal(createHash('sha256').update(artwork).digest('hex'),'fa49ce018635e913d81e690a70646f2d12519adbd64078682d1fde483b9fb1f1');
+  assert(artwork.length<48*1024,'Compact artwork must not penalize launch');
+});

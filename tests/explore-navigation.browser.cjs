@@ -132,6 +132,35 @@ const stripWarmHints=(name,body)=>name!='/index.html'?body:Buffer.from(body.toSt
      assert(Math.abs(centering)<1,'Final Explore row remains centered at '+n+' destinations: '+centering);
    }
 
+   // Exercise the exact approved third-tile art in this guest-only layout fixture.
+   // Do not override protected inventory admission or call private routes.
+   const grimoireSource=(await fs.readFile('app.js','utf8')).match(/const grimoireExploreDestination=\{href:"([^"]+)",title:"([^"]+)",icon:'([^']+)'\};/);
+   assert(grimoireSource);
+   const artGeometry=await modal.evaluate(async(node,[href,title,icon])=>{
+     const grid=node.querySelector('.explore-options'),first=grid.firstElementChild;
+     await Promise.all(first.querySelector('a').getAnimations().map(a=>a.finished.catch(()=>{})));
+     const before=first.querySelector('.explore-destination-icon').getBoundingClientRect();
+     const extra=first.cloneNode(true),a=extra.querySelector('a');
+     a.setAttribute('href',href);a.querySelector('b').textContent=title;
+     a.querySelector('.explore-destination-icon').innerHTML=icon;
+     grid.append(extra);
+     try{
+       const image=a.querySelector('img');await image.decode();
+       const box=a.querySelector('.explore-destination-icon'),rect=box.getBoundingClientRect(),style=getComputedStyle(box);
+       const others=[...grid.children].slice(0,2).map(e=>e.querySelector('.explore-destination-icon').getBoundingClientRect());
+       return {before:before.width,width:rect.width,height:rect.height,top:rect.top,others:others.map(r=>({width:r.width,top:r.top})),
+         corners:style.borderRadius,originalCorners:getComputedStyle(first.querySelector('.explore-destination-icon')).borderRadius,
+         clipping:style.overflow,decoded:image.naturalWidth,href:a.getAttribute('href'),title:a.textContent};
+     }finally{extra.remove();}
+   },grimoireSource.slice(1));
+   assert.equal(artGeometry.title,'Grimoire');
+   assert.equal(artGeometry.href,'#/collections');
+   assert.equal(artGeometry.decoded,320);
+   assert(Math.abs(artGeometry.width-artGeometry.before)<.5&&Math.abs(artGeometry.width-artGeometry.height)<.5);
+   assert(artGeometry.others.every(r=>Math.abs(r.width-artGeometry.width)<.5&&Math.abs(r.top-artGeometry.top)<.5));
+   assert.equal(artGeometry.corners,artGeometry.originalCorners);
+   assert.equal(artGeometry.clipping,'hidden');
+
    assert.deepEqual(await links().evaluateAll(nodes=>nodes.map(e=>e.getAttribute('href'))),['#/new','#/cards/commanders']);
    await page.keyboard.press('Tab');
    assert.equal(await page.evaluate(()=>document.activeElement.textContent),'New Releases');
