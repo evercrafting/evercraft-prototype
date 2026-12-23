@@ -8,6 +8,31 @@ assert(pageURL,'Use legacy or branded test address');
 const broker='https://evercraft-owner-social.evercraft-app.workers.dev';
 const app=new URL(pageURL), root=process.cwd(), key='evercraft:installed-pilot:v1:session';
 const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2'};
+async function exerciseInstantPicker(page,selector,option,expected){
+  const trigger=page.locator(selector+'-trigger'),select=page.locator(selector);
+  await trigger.waitFor();assert(await trigger.isEnabled(),selector+' trigger enabled');
+  const box=await trigger.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+  const snapshot=()=>trigger.evaluate(el=>({expanded:el.getAttribute('aria-expanded'),
+    open:!!document.querySelector('.ec-instant-picker-menu.is-open'),
+    shield:!!document.querySelector('.ec-instant-picker-shield:not([hidden])')}));
+  // Real touchscreen events, with no sleep or animation-settled expectation.
+  for(let i=0;i<8;i++){
+    await page.touchscreen.tap(x,y);
+    assert.deepEqual(await snapshot(),{expanded:'true',open:true,shield:true},selector+' opens on tap '+i);
+    assert.equal(await trigger.evaluate(el=>getComputedStyle(el).outlineStyle),'none');
+    await page.touchscreen.tap(i%2===0?8:x,i%2===0?8:y);
+    assert.deepEqual(await snapshot(),{expanded:'false',open:false,shield:false},selector+' releases hit area on dismissal '+i);
+  }
+  assert.deepEqual(await trigger.boundingBox(),box,selector+' stable hit geometry');
+  await page.touchscreen.tap(x,y);
+  await page.getByRole('menuitemradio',{name:option,exact:true}).tap();
+  assert.equal(await select.inputValue(),expected,selector+' original select changes');
+  await trigger.focus();await page.keyboard.press('ArrowDown');
+  assert.deepEqual(await snapshot(),{expanded:'true',open:true,shield:true});
+  await page.keyboard.press('Escape');assert.deepEqual(await snapshot(),{expanded:'false',open:false,shield:false});
+  assert(await trigger.evaluate(el=>document.activeElement===el),selector+' keyboard focus restored');
+}
+
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox','--disable-background-networking']});
  try{
@@ -107,13 +132,29 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
    assert.equal(await page.locator('#home-greeting-name').textContent(),'');
    const library=()=>page.evaluate(()=>JSON.parse(localStorage.ec5).decks);
    const before=await library();
+   await page.emulateMedia({reducedMotion:'no-preference'});
+   // Exercise the real installed guest screens before the provider fixture returns.
+   await page.evaluate(()=>location.hash='#/decks');
+   await exerciseInstantPicker(page,'#dsort','Name','name');
+   await page.evaluate(()=>location.hash='#/list/gandalf');
+   await exerciseInstantPicker(page,'#deck-search-mode','In deck','find');
+   assert.equal(await page.locator('#deck-quick-query').getAttribute('placeholder'),'Find in Deck');
+   await page.locator('#deck-quick-query').blur();
+   await page.evaluate(()=>location.hash='#/home');
+   await page.locator('.home-masthead').waitFor();
+   // Route departure must retire the previous picker; no card mutation.
+   assert.equal(await page.locator('.ec-instant-picker-menu.is-open,.ec-instant-picker-shield:not([hidden])').count(),0);
+   assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gandalf.cards),before.gandalf.cards);
+   await page.emulateMedia({reducedMotion:'reduce'});
+   const afterPicker=await library();
+   console.log(device+': both picker menus reopened on eight immediate touchscreen cycles; selection and keyboard Escape passed.');
    // Simulate a successful provider return. No provider credentials or real account.
    await page.evaluate(k=>localStorage.setItem(k,JSON.stringify({access:'b'.repeat(43),expires:Date.now()+120000})),key);
    for(let attempt=0;attempt<2;attempt++){
      await page.reload({waitUntil:'commit'});
      await page.waitForFunction(()=>window.EvercraftAccount?.snapshot().state==='signed-in');
      await page.locator('.home-masthead').waitFor();
-     assert.deepEqual(await library(),before);
+     assert.deepEqual(await library(),afterPicker);
    }
    const callback=await context.newPage();
    await callback.goto(pageURL+'account-social-callback.html',{waitUntil:'domcontentloaded'});

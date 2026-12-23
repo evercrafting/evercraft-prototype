@@ -40,34 +40,39 @@ const tonal="rgb(31, 31, 31)",active="rgb(44, 44, 44)",clear="rgba(0, 0, 0, 0)",
     const m=await visual.evaluate(n=>{const s=getComputedStyle(n);return [s.outlineStyle,s.outlineWidth,s.outlineColor]});
     assert.deepEqual(m,["solid","2px",focusColor],name+" visible outline");await locator.blur();
    };
-   // Native OS picker presentation is outside Playwright's DOM. Exercise
-   // actual trigger paint, input modality, geometry and repeated option changes.
+   // The visible trigger is app-owned; the original select still owns the
+   // values and normal change handlers. Exercise keyboard and touch modality.
    const checkNativeTrigger=async(locator,visual=locator)=>{
-    await locator.focus();await page.keyboard.press("Shift+Tab");await page.keyboard.press("Tab");
-    const focus=()=>visual.evaluate(el=>{const s=getComputedStyle(el);return [s.outlineStyle,s.outlineWidth]});
-    assert(await locator.evaluate(el=>el.matches(":focus-visible")),"native keyboard focus");
-    assert.deepEqual(await focus(),["solid","2px"],"native keyboard ring retained");
+    const button=page.locator("#"+await locator.getAttribute("id")+"-trigger");
+    await button.focus();await page.keyboard.press("Shift+Tab");await page.keyboard.press("Tab");
+    const focus=()=>button.evaluate(el=>{const s=getComputedStyle(el);return [s.outlineStyle,s.outlineWidth]});
+    assert(await button.evaluate(el=>el.matches(":focus-visible")),"keyboard focus");
+    assert.deepEqual(await focus(),["solid","2px"],"keyboard ring retained");
     const before=await paint(visual);
-    await locator.dispatchEvent("pointerdown",{pointerType:"touch",isPrimary:true,button:0});
+    await button.dispatchEvent("pointerdown",{pointerType:"touch",isPrimary:true,button:0});
     assert.deepEqual(await focus(),["none","0px"],"touch ring suppressed without blurring");
-    assert(await locator.evaluate(el=>el===document.activeElement),"native select stays focused");
-    assert.equal(await locator.evaluate(el=>getComputedStyle(el).touchAction),"manipulation");
+    assert(await button.evaluate(el=>el===document.activeElement),"picker stays focused");
+    assert.equal(await button.evaluate(el=>getComputedStyle(el).touchAction),"manipulation");
     assert.deepEqual(await paint(visual),before,"touch paint and geometry unchanged");
     await page.keyboard.press("Shift+Tab");await page.keyboard.press("Tab");
     assert.deepEqual(await focus(),["solid","2px"],"keyboard ring restored");
-    await locator.blur();
-    // Native OS popup motion is not accessible to DOM automation. Verify the
-    // actual mounted trigger begins its separate compositor press motion
-    // synchronously on pointer contact, without simulating a native selection.
+    await button.blur();
     await page.emulateMedia({reducedMotion:"no-preference"});
-    const pulse=await locator.evaluate(el=>{
-      const face=el.closest(".deck-masthead .sortsel")||el;
+    const pulse=await button.evaluate(el=>{
+      const face=el.parentElement.querySelector(".sortsel")||el.parentElement.querySelector("select");
       el.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,pointerType:"touch",isPrimary:true,button:0}));
       const motion=face.getAnimations().find(a=>a.effect?.getKeyframes().some(frame=>parseFloat(frame.scale)===.96));
       return motion?motion.effect.getKeyframes().map(frame=>parseFloat(frame.scale)):null;
     });
     assert.deepEqual(pulse,[1,.96,1],"touch starts the independent scale-and-return");
     await visual.evaluate(el=>Promise.allSettled(el.getAnimations().map(a=>a.finished)));
+    for(let i=0;i<6;i++){
+      await button.click();
+      assert.equal(await button.getAttribute("aria-expanded"),"true");
+      await page.locator(".ec-instant-picker-shield").click({position:{x:8,y:8}});
+      assert.equal(await button.getAttribute("aria-expanded"),"false");
+      assert.equal(await page.locator(".ec-instant-picker-shield:not([hidden])").count(),0);
+    }
     await page.emulateMedia({reducedMotion:"reduce"});
    };
    async function compare(name,targets,verify){
