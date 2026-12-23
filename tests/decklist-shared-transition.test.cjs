@@ -98,8 +98,9 @@ test("A full background screen refresh cannot replace the shared card underlay m
 test("Decklist and nested fullscreen share the short, finger-tracked reveals",()=>{
   const app=readFileSync("app.js","utf8"),css=readFileSync("styles.css","utf8");
   assert.match(app,/shade:sharedReveal\?Math\.max\(0,1-y\/76\)/);
-  assert.match(app,/sharedDecklist\?\(returningSwipe\?175:Math\.max\(110,175\*progress\)\)/);
-  assert.match(app,/sharedDecklist&&shadeTo===0\?\{\.\.\.timing,duration:Math\.min\(95,duration\)\}/);
+  assert.match(app,/\(sharedDecklist\|\|view\.d\.hasAttribute\("data-shared-detail"\)\)\?\(returningSwipe\?175:Math\.max\(110,175\*progress\)\)/);
+  assert.match(app,/const sharedReveal=sharedDecklist\|\|view\.d\.hasAttribute\("data-shared-detail"\)/);
+  assert.match(app,/sharedReveal&&shadeTo===0\?\{\.\.\.timing,duration:Math\.min\(95,duration\)\}/);
   assert.match(app,/!t\.artworkReturned\)t\.sourceContent\.style\.opacity=String\(1-frame\.shade\)/);
   assert.match(css,/\.lb\[data-shared-decklist\],\.lb\[data-shared-decklist\]\.out\{background:transparent\}/);
   assert.match(css,/\.viewer\.decklist-card-viewer \.scrim\{will-change:opacity\}/);
