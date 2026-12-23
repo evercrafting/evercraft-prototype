@@ -17834,6 +17834,11 @@ const magicExpansionArtwork=Object.freeze({
     alt:"Salinae, the Ocean Mother above a diver in the Sunken Realm",
     credit:"Illustrated by MAKORON",
     source:"https://magic.wizards.com/en/news/feature/collecting-nauctis-the-sunken-realm"
+  },
+  mdd:{
+    path:"img/releases/mdd-darkhold.webp",
+    alt:"Official set artwork for Marvel: Darkhold Destiny",
+    source:"https://magic.wizards.com/en/products/marvel/marvel-darkhold-destiny"
   }
 });
 // Only accept artwork explicitly sourced by the existing official-product feed.
@@ -18344,13 +18349,26 @@ function magicPreviewSetShortName(title){
 function magicPreviewSetCode(group){
   return String(group?.id||"").split("|")[0];
 }
+function magicPreviewCardArtwork(card){
+  if(!card)return null;
+  const images=revealImage(card)||card.remote||{};
+  const path=images.art_crop||images.art||bundledPreviewThumbnail(card)||images.normal||images.large||feedThumbnail(card);
+  return path?{path,alt:(card.n||"Revealed card")+" artwork"}:null;
+}
 function magicPreviewSetArtwork(group){
   const code=magicPreviewSetCode(group);
+  // Nauctis keeps the credited Salinae illustration. Marvel's official key art
+  // is a purple field; the approved tabs and banners use revealed character art.
+  if(code==="nau"&&magicExpansionArtwork.nau)return magicExpansionArtwork.nau;
+  if(code==="mdd"){
+    const featured=magicPreviewCardArtwork(group?.rows?.[0]);
+    if(featured)return featured;
+  }
   const expansion=magicExpansionRecords().find(item=>{
     const set=item.set||{};
     return String(set.parent_set_code||set.code||"").toLowerCase()===code;
   });
-  return (expansion&&expansionArtworkFor(expansion))||magicExpansionArtwork[code]||null;
+  return (expansion&&expansionArtworkFor(expansion))||magicExpansionArtwork[code]||magicPreviewCardArtwork(group?.rows?.[0])||null;
 }
 function magicPreviewSetTabs(groups){
   if(!groups.length)return "";
@@ -18361,18 +18379,18 @@ function magicPreviewSetTabs(groups){
   return '<div class="magic-preview-set-tabs" role="tablist" aria-label="Revealed sets">'+
     tabs.map(tab=>{
       const on=tab.id===magicPreviewSetTab;
-      const image=tab.art?'<img src="'+o(tab.art.path)+'" alt="" loading="lazy" decoding="async">':"";
+      const image=tab.art?'<img src="'+o(tab.art.path)+'" alt="" loading="eager" decoding="async">':"";
       return '<button type="button" class="magic-preview-set-tab'+(tab.id==="all"?" magic-preview-set-tab-all":"")+
         (on?" on":"")+(tab.art||tab.id==="all"?"":" magic-preview-set-tab-fallback")+
-        '" data-a="magic-preview-set" data-v="'+o(tab.id)+'" role="tab" aria-selected="'+on+'">'+
+        '" data-a="magic-preview-set" data-v="'+o(tab.id)+'" data-set="'+o(magicPreviewSetCode({id:tab.id}))+'" role="tab" aria-selected="'+on+'">'+
         image+'<b>'+o(tab.label)+'</b></button>';
     }).join("")+'</div>';
 }
 function magicPreviewSetBanner(group){
   const art=magicPreviewSetArtwork(group);
   const date=Number.isFinite(releaseDay(group.release))?group.release:"";
-  return '<div class="magic-preview-group-heading magic-preview-set-banner'+(art?"":" magic-preview-set-banner-fallback")+'">'+
-    (art?'<img src="'+o(art.path)+'" alt="" loading="lazy" decoding="async"'+(art.width?' width="'+art.width+'" height="'+art.height+'"':"")+'>':"")+
+  return '<div class="magic-preview-group-heading magic-preview-set-banner'+(art?"":" magic-preview-set-banner-fallback")+'" data-set="'+o(magicPreviewSetCode(group))+'">'+
+    (art?'<img src="'+o(art.path)+'" alt="" loading="eager" decoding="async"'+(art.width?' width="'+art.width+'" height="'+art.height+'"':"")+'>':"")+
     '<div class="magic-preview-set-banner-copy"><p class="magic-kicker">NEW CARDS</p><h3>'+o(group.title)+'</h3>'+
     (date?'<p class="magic-preview-set-banner-date">Releases <time datetime="'+o(date)+'">'+o(Ot(date))+'</time></p>':"")+
     '</div></div>';
@@ -18395,8 +18413,14 @@ function magicPreviewScrollToSet(id){
   const header=document.querySelector(".bar")||document.querySelector("header");
   const stickTop=header?header.getBoundingClientRect().bottom:screen.getBoundingClientRect().top;
   const stickyBottom=stickTop+(tabs?.offsetHeight||0);
-  const top=screen.scrollTop+section.getBoundingClientRect().top-stickyBottom-10;
+  const top=screen.scrollTop+section.getBoundingClientRect().top-stickyBottom;
   screen.scrollTo({top:Math.max(0,top),behavior});
+  const settle=()=>{
+    const gap=section.getBoundingClientRect().top-stickyBottom;
+    if(Math.abs(gap)>1)screen.scrollTop+=gap;
+  };
+  if(behavior==="auto")settle();
+  else requestAnimationFrame(()=>requestAnimationFrame(settle));
 }
 function magicPreviewGroups(cards,all=false){
   const list=h.prefs.magicPreviewLayout==="list";

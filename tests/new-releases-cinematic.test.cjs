@@ -54,6 +54,9 @@ test("Card Previews revealed sets use live cinematic tabs and banners, and New P
   assert.match(app, /if\(route==="printings"\)\{/);
   assert.doesNotMatch(app, /if\(!route\|\|route==="printings"\)\{/);
   assert.match(css, /\.magic-screen \.magic-preview-set-tabs\{[^}]*position:sticky/);
+  assert.match(css, /\.magic-screen \.magic-preview-set-tabs\{[^}]*background:var\(--bg\)/);
+  assert.match(css, /#app:has\(>main\.magic-screen\)>\.primary-header-frost/);
+  assert.match(app, /code==="mdd"/);
   assert.match(css, /\.magic-screen \.magic-preview-set-banner\{[^}]*border-radius:16px/);
   assert.match(css, /\.magic-screen \.magic-preview-results\.directory-caption-grid \.directory-card-name>b\{[^}]*white-space:nowrap/);
 });
