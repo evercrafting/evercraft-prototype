@@ -42,7 +42,12 @@ async function diff(page,a,b){
    if(route.includes("/list/")){
     // The source card stays mounted during shared-art flight. Its native AND
     // cached rims must disappear together, not leave a pale empty outline.
-    const hidden=await art.evaluate(e=>{
+    // The first fixture card may be a loading placeholder. Use the
+    // known local Sol Ring art and exercise its actual lazy mount.
+    const source=page.locator("#g-sol-ring > .open");
+    await source.scrollIntoViewIfNeeded();
+    await source.locator("img").waitFor({state:"attached"});
+    const hidden=await source.evaluate(e=>{
       const img=e.querySelector("img");if(!img)throw Error("source art missing");
       img.classList.add("decklist-shared-source-hidden");const s=getComputedStyle(e),r={image:s.borderImageSource,shadow:s.boxShadow};
       img.classList.remove("decklist-shared-source-hidden");return r;
