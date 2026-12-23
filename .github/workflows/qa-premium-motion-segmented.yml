@@ -1,43 +1,45 @@
-name: Compare bounded artwork handoff with current live baseline
+name: Exact reconciled artwork handoff premium motion QA
 on:
   push:
     branches: [qa/premium-motion-segmented-20261222]
 permissions:
   contents: read
 jobs:
-  comparison:
+  mobile:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 13
     strategy:
       fail-fast: false
       matrix:
         engine: [webkit, chromium]
-        revision: [fbe8dc7d69dbea0425f43f5d4eaf62a5d6039e6f, e65028b0dd307184f69e691a6ec9c586929dbe13]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.revision }}
+          ref: 24e965d1847ed36ac8a93d1dba93536f3a06c273
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Run exact candidate integrity and focused benchmark
+      - name: Exact artwork and motion regression coverage
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+          EC_MOTION_REPEAT: '2'
           EC_MOTION_WIDTH: '390'
           EC_EXPECT_ARTWORK_WORKER_STORE: '1'
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "${{ matrix.revision }}"
+          test "$(git rev-parse HEAD)" = "24e965d1847ed36ac8a93d1dba93536f3a06c273"
           node scripts/update-shell-integrity.cjs --check
-          node --test tests/commander-artwork-worker.test.cjs tests/commander-artwork-catalog.test.cjs tests/commander-artwork-provider-fallback.test.cjs
+          node --test tests/commander-artwork-worker.test.cjs tests/commander-artwork-catalog.test.cjs tests/commander-artwork-provider-fallback.test.cjs tests/segmented-motion-idle.test.cjs
           npm install --prefix "$RUNNER_TEMP/motion-browser" --no-audit --no-fund playwright@1.56.1
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/motion-browser/node_modules/playwright"
           "$RUNNER_TEMP/motion-browser/node_modules/.bin/playwright" install --with-deps "$EVERCRAFT_QA_ENGINE"
           timeout 150s node tests/commander-artwork-current-routes.browser.cjs
           if [ "$EVERCRAFT_QA_ENGINE" = webkit ]; then
             export EC_QA_HEADED=1
+            timeout 240s xvfb-run -a -s '-screen 0 1280x1024x24' node tests/premium-motion.browser.cjs
             timeout 180s xvfb-run -a -s '-screen 0 1280x1024x24' node tests/premium-motion-focused.browser.cjs
           else
+            timeout 240s node tests/premium-motion.browser.cjs
             timeout 180s node tests/premium-motion-focused.browser.cjs
           fi
