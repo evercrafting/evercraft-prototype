@@ -10018,10 +10018,10 @@ function decklistSearchResults(sections=pa(),empty=true){
     if(!matches.length&&!staticLand)return "";
     const closed=!staticLand&&b.closed[section]&&!query;
     const heading=staticLand?'<div class="dsec-h static">'+qi(section,true)+'</div>':
-      '<button class="dsec-h" data-sec="'+section+'" aria-expanded="'+!closed+'">'+qi(section)+'</button>';
+      '<button class="dsec-h" data-sec="'+section+'" aria-controls="section-cards-'+section+'" aria-expanded="'+!closed+'">'+qi(section)+'</button>';
     return '<section class="dsec'+(closed?" closed":"")+'" id="sec-'+section+'">'+
       '<div class="dsec-hr">'+heading+'</div>'+
-      '<div class="grid">'+matches.map(card=>Oi(card,section)).join("")+'</div></section>';
+      '<div class="decklist-section-mask"><div class="decklist-section-viewport" id="section-cards-'+section+'"'+(closed?' inert':'')+'><div class="decklist-section-face"><div class="grid">'+matches.map(card=>Oi(card,section)).join("")+'</div></div></div></div></section>';
   }).join("");
   return results||(empty&&query?'<p class="empty">No card in this deck matches “'+o(b.q)+'”.</p>':"");
 }
@@ -10600,13 +10600,14 @@ I["decklist-set-sort"]=({v})=>changeDecklistOrganization("decklistSort",v,deckli
 function toggleAllDecklistSections(close){
   K(false,false);
   const sections=document.querySelectorAll("#decklist-results .dsec");
+  const requests=[];
   for(const section of sections){
     const button=section.querySelector("button.dsec-h");
     if(!button)continue;
-    decklistSectionGlide(section,close&&!b.q.trim());
+    requests.push({t:section,closed:close&&!b.q.trim()});
     b.closed[button.dataset.sec]=close;
-    button.setAttribute("aria-expanded",String(!close||!!b.q.trim()));
   }
+  decklistSectionGlides(requests);
   document.querySelector('#listmain [data-a="decklist-organize"]')?.focus({preventScroll:true});
 }
 I["decklist-expand-all"]=()=>toggleAllDecklistSections(false);
@@ -10679,9 +10680,12 @@ function updateDecklistMembership(slug,scroll=re()){
     Qa(next);
   }else{
     const oldHeading=old.querySelector(".dsec-h"),heading=next.querySelector(".dsec-h");
-    old.classList.toggle("closed",next.classList.contains("closed"));
+    decklistSectionSettle(old,next.classList.contains("closed"));
     if(oldHeading.tagName!==heading.tagName)oldHeading.replaceWith(heading);
-    else oldHeading.innerHTML=heading.innerHTML;
+    else{
+      oldHeading.innerHTML=heading.innerHTML;
+      if(oldHeading.tagName==="BUTTON")oldHeading.setAttribute("aria-expanded",heading.getAttribute("aria-expanded"));
+    }
     const grid=old.querySelector(".grid");
     const nextTiles=[...next.querySelector(".grid").children];
     const index=nextTiles.findIndex(tile=>tile.id===tileID);
@@ -10762,33 +10766,132 @@ function removeDecklistCard(slug){
   ua();
   if(saved)A("Card removed",true,true);
 }
-function Pr(e,t){if(h.prefs.decklistGroup==="role")t=true;if(!t&&F[e]&&!b.qty[e]){updateDecklistMembership(e);return}if(t){var n=decklistQuickAddState?.open?null:bi();if(H(!0),n){var a=document.getElementById(n.id);if(a){var r=a.getBoundingClientRect().top-n.top;Math.abs(r)>.5&&Vn(r)}}return}var s=document.getElementById("g-"+e);if(s){var i=F[e],l=s.closest(".dsec").id.slice(4),c=document.createElement("div");c.innerHTML=Oi(i,l),s.replaceWith(c.firstChild)}else{Pr(e,!0);return}pa().forEach(function(p){var y=document.querySelector("#sec-"+p+" .dsec-h");y&&(y.innerHTML=qi(p,y.tagName!=="BUTTON"));var v=document.querySelector('[data-cnt="'+p+'"]');v&&decklistUpdateJumpCount(v)});var d=document.getElementById("decklist-stats");d&&(d.innerHTML=Pi());var f=document.getElementById("vstrip");f&&(f.innerHTML=ji()),Tn()}function On(e,t){if(typeof Go=="function"&&setTimeout(Go,0),M.base==="list"&&!t){var n=document.getElementById("g-"+e);Pr(e,!n)}else M.base==="list"?Pr(e,!0):document.querySelector(".viewer")?Tn():H(!0);Xt(),ua()}// Decklist sections expand and collapse with an Apple-style 250ms ease height glide
-// and card fade; instant with Reduce Motion or when a section-tab jump opens a section.
+function Pr(e,t){if(h.prefs.decklistGroup==="role")t=true;if(!t&&F[e]&&!b.qty[e]){updateDecklistMembership(e);return}if(t){var n=decklistQuickAddState?.open?null:bi();if(H(!0),n){var a=document.getElementById(n.id);if(a){var r=a.getBoundingClientRect().top-n.top;Math.abs(r)>.5&&Vn(r)}}return}var s=document.getElementById("g-"+e);if(s){var i=F[e],l=s.closest(".dsec").id.slice(4),c=document.createElement("div");c.innerHTML=Oi(i,l),s.replaceWith(c.firstChild)}else{Pr(e,!0);return}pa().forEach(function(p){var y=document.querySelector("#sec-"+p+" .dsec-h");y&&(y.innerHTML=qi(p,y.tagName!=="BUTTON"));var v=document.querySelector('[data-cnt="'+p+'"]');v&&decklistUpdateJumpCount(v)});var d=document.getElementById("decklist-stats");d&&(d.innerHTML=Pi());var f=document.getElementById("vstrip");f&&(f.innerHTML=ji()),Tn()}function On(e,t){if(typeof Go=="function"&&setTimeout(Go,0),M.base==="list"&&!t){var n=document.getElementById("g-"+e);Pr(e,!n)}else M.base==="list"?Pr(e,!0):document.querySelector(".viewer")?Tn():H(!0);Xt(),ua()}// One compositor-owned section batch. The grid keeps its natural geometry;
+// reveal its pixels with a clip, translate the following sections, then commit
+// layout once. Do not reflow the whole deck on every WebKit animation frame.
 const decklistSectionMotion=new WeakMap();
-function decklistSectionSettle(t,closed){
-  const run=decklistSectionMotion.get(t);if(run){decklistSectionMotion.delete(t);run.cancel()}
-  const g=t.querySelector(":scope > .grid");
-  if(g){g.style.height="";g.style.opacity="";g.style.overflow="";g.style.paddingTop="";g.style.paddingBottom=""}
+const decklistSectionReduce=matchMedia("(prefers-reduced-motion: reduce)");
+let decklistSectionBatch=null;
+function decklistSectionCommit(t,closed){
+  const viewport=t.querySelector(":scope > .decklist-section-mask > .decklist-section-viewport");
   t.classList.toggle("closed",closed);
+  t.querySelector("button.dsec-h")?.setAttribute("aria-expanded",String(!closed));
+  if(viewport){viewport.inert=closed;viewport.classList.remove("is-gliding");}
+}
+function decklistSectionClear(batch,settle){
+  if(decklistSectionBatch!==batch)return;
+  decklistSectionBatch=null;
+  clearTimeout(batch.timer);
+  decklistSectionReduce.removeEventListener("change",batch.reduce);
+  window.removeEventListener("resize",batch.finish);
+  for(const p of batch.plans){
+    decklistSectionMotion.delete(p.t);
+    if(settle)decklistSectionCommit(p.t,p.closed);
+    else p.viewport.classList.remove("is-gliding");
+  }
+  for(const effect of batch.effects){effect.onfinish=null;effect.cancel();}
+  batch.browse.classList.remove("is-section-batch");
+}
+function decklistSectionSettle(t,closed){
+  if(decklistSectionBatch)decklistSectionClear(decklistSectionBatch,true);
+  decklistSectionCommit(t,closed);
 }
 function decklistSectionGlide(t,closed,instant){
-  const g=t.querySelector(":scope > .grid");
-  if(instant||!g||!g.animate||matchMedia("(prefers-reduced-motion: reduce)").matches){decklistSectionSettle(t,closed);return}
-  const run=decklistSectionMotion.get(t),cs=getComputedStyle(g);
-  const from=run||!t.classList.contains("closed")?g.getBoundingClientRect().height:0;
-  const opacity=run?+cs.opacity:t.classList.contains("closed")?0:1;
-  const padTop=parseFloat(cs.paddingTop)||0,padBottom=parseFloat(cs.paddingBottom)||0;
-  if(run){decklistSectionMotion.delete(t);run.cancel()}
-  t.classList.remove("closed");
-  g.style.height="";g.style.paddingTop="";g.style.paddingBottom="";
-  const full=g.getBoundingClientRect().height;
-  g.style.overflow="hidden";
-  const kf=(h,o,p)=>h<=0&&p===0?{height:"0px",opacity:o,paddingTop:"0px",paddingBottom:"0px"}:{height:h+"px",opacity:o,paddingTop:padTop+"px",paddingBottom:padBottom+"px"};
-  const a=g.animate([kf(from,opacity,from),kf(closed?0:full,closed?0:1,closed?0:full)],{duration:250,easing:"ease"});
-  decklistSectionMotion.set(t,a);
-  a.onfinish=()=>{if(decklistSectionMotion.get(t)===a)decklistSectionSettle(t,closed)};
+  decklistSectionGlides([{t,closed}],instant);
 }
-function Ri(e,instant){var t=document.getElementById("sec-"+e);if(t){var n=t.querySelector(".dsec-h"),a=n.getBoundingClientRect().top,r=document.getElementById("listmain");r&&(r.style.minHeight=Math.max(r.offsetHeight,parseFloat(r.style.minHeight)||0)+"px");var s=decklistSectionMotion.has(t)?!b.closed[e]:!t.classList.contains("closed");decklistSectionGlide(t,s,instant),b.closed[e]=s,n.setAttribute("aria-expanded",!s);var i=n.getBoundingClientRect().top-a;Math.abs(i)>.5&&Vn(i)}}var qn={jump:null,active:null};function rf(){var e=document.querySelector(".tools");return e?e.getBoundingClientRect().bottom:0}const decklistRailDestinations=new WeakMap();
+function decklistSectionGlides(requests,instant=false){
+  if(!requests.length)return;
+  const browse=requests[0].t.closest(".decklist-browse"),results=browse?.querySelector("#decklist-results");
+  if(instant||decklistSectionReduce.matches||!results||!requests[0].t.animate){
+    if(decklistSectionBatch)decklistSectionClear(decklistSectionBatch,true);
+    for(const {t,closed} of requests)decklistSectionCommit(t,closed);
+    return;
+  }
+  const old=decklistSectionBatch;
+  if(old&&old.browse!==browse)decklistSectionClear(old,true);
+  const active=decklistSectionBatch;
+  const wanted=new Map(requests.map(({t,closed})=>[t,closed]));
+  if([...wanted].every(([t,closed])=>(decklistSectionMotion.get(t)?.closed??t.classList.contains("closed"))===closed))return;
+  // Sample each prior clip before cancellation. A batch always restarts from
+  // the current visible height and retains the targets of other active groups.
+  const plans=[];
+  for(const p of active?.plans||[]){
+    const fraction=p.animation.effect.getComputedTiming().progress??0;
+    const from=p.from+(p.to-p.from)*fraction;
+    plans.push({...p,closed:wanted.get(p.t)??p.closed,from});
+    wanted.delete(p.t);
+  }
+  for(const [t,closed] of wanted){
+    const viewport=t.querySelector(":scope > .decklist-section-mask > .decklist-section-viewport");
+    if(!viewport)continue;
+    const wasClosed=t.classList.contains("closed");
+    if(wasClosed===closed)continue;
+    const full=wasClosed?null:viewport.getBoundingClientRect().height;
+    plans.push({t,viewport,closed,full,from:wasClosed?0:full});
+  }
+  if(active)decklistSectionClear(active,false);
+  if(!plans.length)return;
+  browse.classList.add("is-section-batch");
+  // Establish the maximum intrinsic layout once, before compositor animation.
+  for(const p of plans){
+    p.t.classList.remove("closed");
+    p.viewport.classList.add("is-gliding");
+    p.viewport.inert=p.closed;
+    p.t.querySelector("button.dsec-h")?.setAttribute("aria-expanded",String(!p.closed));
+  }
+  for(const p of plans){
+    if(p.full==null)p.full=p.viewport.getBoundingClientRect().height;
+    p.to=p.closed?0:p.full;
+  }
+  const duration=Math.round(Math.max(80,Math.min(210,210*Math.max(...plans.map(p=>p.full?Math.abs(p.to-p.from)/p.full:0)))));
+  const timing={duration,easing:"cubic-bezier(.2,.8,.2,1)",fill:"both"};
+  const effects=[],bySection=new Map(plans.map(p=>[p.t,p]));
+  const offset=(full,visible)=>full-visible;
+  const shift=y=>`translateY(${y}px)`;
+  // Keep original cards untransformed and opaque. A clipped section's following
+  // siblings move as whole surfaces from the old geometry to the new geometry.
+  for(const p of plans){
+    const start=offset(p.full,p.from),end=offset(p.full,p.to);
+    p.animation=p.viewport.animate([{transform:shift(-start)},{transform:shift(-end)}],timing);
+    const face=p.viewport.firstElementChild;
+    effects.push(p.animation,face.animate([{transform:shift(start)},{transform:shift(end)}],timing));
+    const chevron=p.t.querySelector("button.dsec-h svg");
+    const angle=p.full?-90*(1-p.from/p.full):p.closed?-90:0;
+    if(chevron)effects.push(chevron.animate([{transform:`rotate(${angle}deg)`},{transform:`rotate(${p.closed?-90:0}deg)`}],timing));
+    decklistSectionMotion.set(p.t,p);
+  }
+  const items=[...results.children];
+  for(let el=results.nextElementSibling;el;el=el.nextElementSibling)items.push(el);
+  let initial=0,final=0;
+  for(const item of items){
+    if(Math.abs(initial)>.01||Math.abs(final)>.01){
+      effects.push(item.animate([{translate:`0px ${initial}px`},{translate:`0px ${final}px`}],timing));
+    }
+    const p=bySection.get(item);
+    if(p){initial+=p.from-p.full;final+=p.to-p.full;}
+  }
+  // Commit layout and retire all visual effects atomically, including on a
+  // route replacement, resize, or a reduced-motion preference change.
+  const batch={plans,browse,effects,finish:()=>decklistSectionClear(batch,true),reduce:()=>{if(decklistSectionReduce.matches)batch.finish()}};
+  decklistSectionBatch=batch;
+  decklistSectionReduce.addEventListener("change",batch.reduce);
+  window.addEventListener("resize",batch.finish,{once:true});
+  effects[0].onfinish=batch.finish;
+  batch.timer=setTimeout(()=>{if(!browse.isConnected||effects[0].playState==="finished")batch.finish()},duration+80);
+}
+function Ri(e,instant){
+  const t=document.getElementById("sec-"+e);
+  if(!t)return;
+  const n=t.querySelector("button.dsec-h");
+  if(!n)return;
+  const top=n.getBoundingClientRect().top;
+  const run=decklistSectionMotion.get(t),closed=run?!run.closed:!t.classList.contains("closed");
+  decklistSectionGlide(t,closed,instant);
+  b.closed[e]=closed;
+  n.setAttribute("aria-expanded",String(!closed));
+  const shift=n.getBoundingClientRect().top-top;
+  if(Math.abs(shift)>.5)Vn(shift);
+}var qn={jump:null,active:null};function rf(){var e=document.querySelector(".tools");return e?e.getBoundingClientRect().bottom:0}const decklistRailDestinations=new WeakMap();
 function revealDecklistCategory(rail,active){
   if(!active)return;
   // Scroll only this rail. Use the destination of an in-flight move when

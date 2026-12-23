@@ -6864,6 +6864,17 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 #listmain .decklist-options circle{fill:var(--ec-tonal-control)}
 #listmain .dsec-h{border-top-color:transparent}
 #listmain button.dsec-h:active{background:rgba(255,255,255,.05)}
+/* Dedicated accordion clip: preserve natural grid rows, exact artwork and side rims.
+   Horizontal bleed is present at rest too, so toggling clipping cannot shift a tile. */
+#listmain .decklist-section-mask{display:flow-root;margin-inline:-3px;padding-inline:3px}
+#listmain .decklist-section-viewport{display:flow-root;margin-inline:-3px;padding-inline:3px}
+#listmain .decklist-section-face{display:flow-root}
+#listmain .decklist-section-mask:has(>.is-gliding){overflow:clip;overflow-anchor:none}
+#listmain .dsec.closed>.decklist-section-mask{display:none}
+#listmain .decklist-section-viewport.is-gliding{overflow:clip;overflow-anchor:none}
+#listmain .decklist-browse.is-section-batch{overflow-anchor:none}
+#listmain .dsec-h svg{transition:none}
+
 /* Quiet row interaction states; the stable overlay owns the tonal surface. */
 #listmain .deck-quick-results li{border-radius:8px}
 #listmain .deck-quick-results li:focus-within{background:rgba(255,255,255,.045)}
