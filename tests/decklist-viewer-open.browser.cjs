@@ -47,6 +47,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
             settled:!viewer.classList.contains("decklist-shared-transition")&&!flight
           });
         };
+        window.captureDecklistOpenFrame=snap;
         document.addEventListener("pointerdown",()=>{
           const start=performance.now();
           let settledAt=null;
@@ -61,10 +62,15 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       });
       const openedAt=Date.now();
       await browse.tap();
-      await page.waitForFunction(()=>document.querySelector(".viewer")&&!document.querySelector(".decklist-shared-flight")&&!document.querySelector(".viewer.decklist-shared-transition"));
+      await page.waitForFunction(()=>{
+        const settled=document.querySelector(".viewer")&&!document.querySelector(".decklist-shared-flight")&&!document.querySelector(".viewer.decklist-shared-transition");
+        if(settled)window.captureDecklistOpenFrame();
+        return !!settled;
+      });
       const openMs=Date.now()-openedAt;
       await page.waitForTimeout(280);
       const result=await page.evaluate(()=>{
+        window.captureDecklistOpenFrame();
         const marks=window.openMarks.filter(row=>row.card);
         const settled=marks.filter(row=>row.settled);
         const firstSettled=settled[0];
