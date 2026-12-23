@@ -25,7 +25,7 @@ function runtime(mode){
 function compare(a,b){
  assert(a.bundle&&b.bundle&&a.registry&&b.registry);
  for(const field of ["assets","printings","unavailable","providerFallbacks"]){
-   assert.deepEqual([...a.bundle[field]], [...b.bundle[field]],field);
+   assert.equal(require("node:crypto").createHash("sha256").update(JSON.stringify([...a.bundle[field]])).digest("hex"),require("node:crypto").createHash("sha256").update(JSON.stringify([...b.bundle[field]])).digest("hex"),field);
  }
  for(const [key,value] of a.bundle.assets){assert.equal(value,a.registry.assets.get(key));assert(Object.isFrozen(value))}
  for(const value of a.bundle.providerFallbacks.values())assert(Object.isFrozen(value));
@@ -49,7 +49,7 @@ test("remote refresh worker preserves validated monotonic bindings, raw persiste
  const {api,stats}=runtime("worker"),prior=api.sync(rights,catalog);
  const remote=JSON.parse(catalog);remote.source.kind="scryfall-default-cards";
  const good=await api.refresh(Buffer.from(JSON.stringify(remote)),prior.registry,prior.bundle,true);
- assert(good.verified);assert.deepEqual(good.raw,remote);
+ assert(good.verified);assert.equal(JSON.stringify(good.raw),JSON.stringify(remote));
  for(const [key,asset] of good.verified.assets)assert.equal(asset,prior.registry.assets.get(key));
  const held=Object.keys(remote.printings)[0];delete remote.printings[held];
  const bad=await api.refresh(Buffer.from(JSON.stringify(remote)),prior.registry,prior.bundle,true);

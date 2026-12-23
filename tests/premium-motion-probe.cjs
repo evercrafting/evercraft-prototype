@@ -57,7 +57,7 @@ const install=()=>{
    window.Worker=class extends Native{
     constructor(url,options){super(url,options);if(String(url).startsWith('blob:')){
      window.__artWorkerProof.created++;
-     this.addEventListener('message',event=>{const r=event.data?.result;if(r?.registry?.assets?.size&&r?.bundle?.printings?.size)window.__artWorkerProof.validated++;else if(r&&Object.hasOwn(r,"verified"))window.__artWorkerProof.refreshes++;else window.__artWorkerProof.errors++});
+     let header=null;this.addEventListener('message',event=>{const d=event.data;if(d?.header){header=d.header;return}if(d?.rows)return;if(d?.complete&&header){if(header.registry?.assets?.count&&header.bundle?.printings?.count)window.__artWorkerProof.validated++;else if(Object.hasOwn(header,'verified'))window.__artWorkerProof.refreshes++;else window.__artWorkerProof.errors++;return}window.__artWorkerProof.errors++});
      this.addEventListener('error',()=>window.__artWorkerProof.errors++);
     }}
    }

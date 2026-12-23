@@ -1,13 +1,13 @@
-name: Extended virtual phone motion route coverage
+name: Chunked artwork validation proof
 on:
   push:
     branches: [qa/premium-motion-segmented-20261222]
 permissions:
   contents: read
 jobs:
-  coverage:
+  proof:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 11
     strategy:
       fail-fast: false
       matrix:
@@ -25,16 +25,21 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Measure real taps on additional routes
+      - name: Exact worker equivalence and browser timing
         working-directory: product
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-          EC_MOTION_REPEAT: '2'
+          EC_MOTION_REPEAT: '3'
           EC_MOTION_WIDTH: '390'
-          EC_EXTENDED: '1'
+          EC_ARTWORK_PROOF: '1'
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "200fd6bf07b2e988ebb24ddd65a9ecc14c5d9905"
+          git apply --check ../qa-source/tests/artwork-stream-proof.patch
+          git apply ../qa-source/tests/artwork-stream-proof.patch
+          cp ../qa-source/tests/commander-artwork-worker.test.cjs tests/
+          node scripts/update-shell-integrity.cjs
+          node --test tests/commander-artwork-worker.test.cjs tests/commander-artwork-catalog.test.cjs tests/commander-artwork-provider-fallback.test.cjs tests/strict-commander-art.test.cjs tests/commander-artwork-scale.test.cjs
           node scripts/update-shell-integrity.cjs --check
           npm install --prefix "$RUNNER_TEMP/motion-browser" --no-audit --no-fund playwright@1.56.1
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/motion-browser/node_modules/playwright"
