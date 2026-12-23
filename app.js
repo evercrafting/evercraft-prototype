@@ -18352,8 +18352,10 @@ function magicPreviewSetCode(group){
 function magicPreviewCardArtwork(card){
   if(!card)return null;
   const images=revealImage(card)||card.remote||{};
-  const path=images.art_crop||images.art||bundledPreviewThumbnail(card)||images.normal||images.large||feedThumbnail(card);
-  return path?{path,alt:(card.n||"Revealed card")+" artwork"}:null;
+  const bundled=bundledPreviewThumbnail(card);
+  const path=bundled||images.art_crop||images.art||images.normal||images.large||feedThumbnail(card);
+  const fallback=[images.art_crop,images.normal,feedThumbnail(card)].find(url=>url&&url!==path)||"";
+  return path?{path,fallback,alt:(card.n||"Revealed card")+" artwork"}:null;
 }
 function magicPreviewSetArtwork(group){
   const code=magicPreviewSetCode(group);
@@ -18362,7 +18364,7 @@ function magicPreviewSetArtwork(group){
   if(code==="nau"&&magicExpansionArtwork.nau)return magicExpansionArtwork.nau;
   if(code==="mdd"){
     const featured=magicPreviewCardArtwork(group?.rows?.[0]);
-    if(featured)return featured;
+    if(featured)return {...featured,fallback:featured.fallback||magicExpansionArtwork.mdd?.path||""};
   }
   const expansion=magicExpansionRecords().find(item=>{
     const set=item.set||{};
@@ -18379,7 +18381,7 @@ function magicPreviewSetTabs(groups){
   return '<div class="magic-preview-set-tabs" role="tablist" aria-label="Revealed sets">'+
     tabs.map(tab=>{
       const on=tab.id===magicPreviewSetTab;
-      const image=tab.art?'<img src="'+o(tab.art.path)+'" alt="" loading="eager" decoding="async">':"";
+      const image=tab.art?'<img src="'+o(tab.art.path)+'" alt="" loading="eager" decoding="async"'+(tab.art.fallback?' data-release-art-fallback="'+o(tab.art.fallback)+'"':"")+'>':"";
       return '<button type="button" class="magic-preview-set-tab'+(tab.id==="all"?" magic-preview-set-tab-all":"")+
         (on?" on":"")+(tab.art||tab.id==="all"?"":" magic-preview-set-tab-fallback")+
         '" data-a="magic-preview-set" data-v="'+o(tab.id)+'" data-set="'+o(magicPreviewSetCode({id:tab.id}))+'" role="tab" aria-selected="'+on+'">'+
@@ -18390,7 +18392,7 @@ function magicPreviewSetBanner(group){
   const art=magicPreviewSetArtwork(group);
   const date=Number.isFinite(releaseDay(group.release))?group.release:"";
   return '<div class="magic-preview-group-heading magic-preview-set-banner'+(art?"":" magic-preview-set-banner-fallback")+'" data-set="'+o(magicPreviewSetCode(group))+'">'+
-    (art?'<img src="'+o(art.path)+'" alt="" loading="eager" decoding="async"'+(art.width?' width="'+art.width+'" height="'+art.height+'"':"")+'>':"")+
+    (art?'<img src="'+o(art.path)+'" alt="" loading="eager" decoding="async"'+(art.fallback?' data-release-art-fallback="'+o(art.fallback)+'"':"")+(art.width?' width="'+art.width+'" height="'+art.height+'"':"")+'>':"")+
     '<div class="magic-preview-set-banner-copy"><p class="magic-kicker">NEW CARDS</p><h3>'+o(group.title)+'</h3>'+
     (date?'<p class="magic-preview-set-banner-date">Releases <time datetime="'+o(date)+'">'+o(Ot(date))+'</time></p>':"")+
     '</div></div>';

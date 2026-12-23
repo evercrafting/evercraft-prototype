@@ -77,8 +77,8 @@ const products = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/offic
         banner: banner?.querySelector("img")?.currentSrc || ""
       };
     });
-    assert.match(marvelArt.tab, /cards\.scryfall\.io|img\/upcoming\//, JSON.stringify(marvelArt));
-    assert.match(marvelArt.banner, /cards\.scryfall\.io|img\/upcoming\//, JSON.stringify(marvelArt));
+    assert.match(marvelArt.tab, /img\/upcoming\/|cards\.scryfall\.io/, JSON.stringify(marvelArt));
+    assert.match(marvelArt.banner, /img\/upcoming\/|cards\.scryfall\.io/, JSON.stringify(marvelArt));
     assert.doesNotMatch(marvelArt.tab, /hvueoaernjqlb338|mdd-darkhold/);
     assert.doesNotMatch(marvelArt.banner, /hvueoaernjqlb338|mdd-darkhold/);
     const nameFit = await names.evaluateAll(nodes => nodes.slice(0, 6).map(node => {
