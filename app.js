@@ -18617,16 +18617,24 @@ function magicPreviewAnimateScroll(screen,target){
   }
   const duration=Math.min(520,Math.max(280,Math.abs(delta)*.42));
   const t0=performance.now();
+  // Cancel any in-flight native scroll so the glide owns the scrollport.
+  screen.scrollTop=start;
   const step=now=>{
     const t=Math.min(1,(now-t0)/duration);
-    screen.scrollTop=start+delta*magicPreviewEase(t);
+    screen.scrollTop=Math.round(start+delta*magicPreviewEase(t));
     if(t<1)magicPreviewScrollFrame=requestAnimationFrame(step);
-    else magicPreviewScrollFrame=0;
+    else{
+      screen.scrollTop=end;
+      magicPreviewScrollFrame=0;
+    }
   };
   magicPreviewScrollFrame=requestAnimationFrame(step);
 }
 Bt.addEventListener("pointerdown",event=>{
-  if(magicPreviewScrollFrame&&event.target.closest?.(".magic-screen")&&!event.target.closest?.(".magic-preview-set-tab"))magicPreviewCancelScroll();
+  const tab=event.target.closest?.(".magic-preview-set-tab");
+  // A tap focuses the tab. Keep that focus from scrolling the pane under the glide.
+  if(tab)tab.focus({preventScroll:true});
+  if(magicPreviewScrollFrame&&event.target.closest?.(".magic-screen")&&!tab)magicPreviewCancelScroll();
 },{passive:true});
 function magicPreviewScrollToSet(id){
   const screen=Bt.querySelector(".magic-screen");
