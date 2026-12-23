@@ -53,6 +53,7 @@ test("Discovery flight measures the settled card and reverses its existing canva
   assert.match(motion,/img.decode\(\)/);
   assert.match(motion,/cancelAnimationFrame\(motion.handoffFrame\)/);
   assert.match(css,/\.sheet\.cdsheet\.discovery-shared-transition\{overflow:visible/);
-  assert.match(css,/\.viewer\.decklist-shared-transition #vinfo \.card-detail-panel\{--ec-glass-opacity:1\}/);
+  assert.match(app,/offset:\.65,easing:EASE/,"scrim holds during the main artwork and panel departure");
+  assert.match(css,/\.viewer\.decklist-shared-transition \.slot:not\(\.side\)\{box-shadow:none\}/);
   assert.match(app,/L.slide.onfinish=null;L.slide.cancel\(\);L.slide=null;\s*track.style.transition="none";track.style.transform=presented/);
 });
