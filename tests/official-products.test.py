@@ -255,6 +255,62 @@ class OfficialProductTest(unittest.TestCase):
         self.assertEqual(row["expansionArtwork"]["width"],1920)
         self.assertTrue(row["expansionArtwork"]["qualityVerified"])
 
+    def test_exact_announcement_replaces_larger_empty_backdrop_with_reviewed_art(self):
+        product, approved=next(iter(products.REVIEWED_SET_ART.items()))
+        source,asset=approved["source"],approved["path"]
+        label="Marvel: Darkhold Destiny"
+        backdrop="https://media.wizards.com/purple.webp"
+        article=f'<title>Marvel: Darkhold Destiny Emerges April 2027</title><meta property="og:image" content="{asset}"><div id="article-body"><h1>Marvel: Darkhold Destiny Emerges April 2027</h1><a href="{product}">Product</a></main>'
+        page=f'<div data-hero-slanted-box-v="1"><picture><img src="{backdrop}"></picture></div>'
+        previous={"source":product,"id":"expansion:mdd","expansionArtwork":{"kind":"expansion","path":backdrop,"source":product,"width":2400,"height":1350,"qualityVerified":True}}
+        def inspect(url):
+            if url==asset:
+                return (1920,1080,(0,0,1920,1080))
+            return products.ImageInspection((2400,1350,(0,0,2400,1350)),{"detail":0,"central":0,"focus":[50,50]})
+        row=products.expansion_record(product,label,"2027-04-09",page,[],[previous],inspect,[(source,article)])
+        art=row["expansionArtwork"]
+        self.assertEqual(art["path"],asset)
+        self.assertEqual(art["credit"],approved["credit"])
+        self.assertEqual(art["artworkFocus"],[50,37])
+        self.assertTrue(art["artworkComposition"]["reviewed"])
+        # Not accepted on an article that doesn't link the exact set.
+        for unrelated in [article.replace(product,products.ORIGIN+"/en/products/other"),
+                          article.replace("Marvel: Darkhold Destiny","Different Expansion")]:
+            self.assertEqual(products.announcement_art(unrelated,source,product,label),[])
+        # Keep last verified art on an outage instead of showing the old blank backdrop.
+        kept=products.expansion_record(product,label,"2027-04-09",page,[],[row],inspect,[])
+        self.assertEqual(kept["expansionArtwork"],art)
+
+    def test_composition_measures_detail_and_keeps_focal_position_bounded(self):
+        flat=products.composition_profile([(50,20,100)]*(64*36),64,36)
+        self.assertEqual(flat["detail"],0)
+        self.assertEqual(flat["focus"],[50,50])
+        pixels=[(220,180,90) if 10<x<43 and 5<y<24 and (x//3+y//3)%2 else (15,25,30)
+                for y in range(36) for x in range(64)]
+        profile=products.composition_profile(pixels,64,36)
+        self.assertGreater(profile["detail"],4)
+        self.assertGreater(profile["central"],.45)
+        self.assertTrue(all(25<=n<=75 for n in profile["focus"]))
+
+    def test_announcement_quality_gates_and_stable_identity(self):
+        source=products.ORIGIN+"/en/news/announcements/example-first-look"
+        product=products.ORIGIN+"/en/products/example"
+        asset="https://media.wizards.com/example_1920x1080.jpg"
+        backdrop="https://media.wizards.com/hero.webp"
+        article=f'<title>Example First Look</title><meta property="og:image" content="{asset}"><div id="article-body"><h1>Example First Look</h1><a href="{product}">Product</a></main>'
+        page=f'<div data-hero-slanted-box-v="1"><picture><img src="{backdrop}"></picture></div>'
+        def measure(url):
+            if url==asset:
+                return products.ImageInspection((1920,1080,(0,0,1920,1080)),{"detail":12,"central":.65,"focus":[46,32]})
+            return products.ImageInspection((2400,1350,(0,0,2400,1350)),{"detail":0,"central":0,"focus":[50,50]})
+        row=products.expansion_record(product,"Example","2027-06-04",page,[],[],measure,[(source,article)])
+        self.assertEqual(row["expansionArtwork"]["path"],asset)
+        self.assertEqual(row["expansionArtwork"]["artworkFocus"],[46,32])
+        self.assertEqual(row["expansionArtwork"]["artRole"],"announcement")
+        def unverified(url):
+            return (960,540,(0,0,960,540))
+        self.assertEqual(products.expansion_record(product,"Example","2027-06-05",page,[],[row],unverified,[])["expansionArtwork"],row["expansionArtwork"])
+
     def test_exact_box_resolution_improvement_and_downgrade_retention(self):
         old = "https://images.ctfassets.net/s5n2t79q9icq/a/b/box.webp"
         new = old.replace("box","updated")
