@@ -97,7 +97,10 @@ async function duration(surface,via){
       const input=title==="Scan a deck"?null:s.locator(title==="Import Deck"?"#ptext":"#ndname");
       if(input){await input.fill(newValue);await input.blur()}
       else assert.equal(await s.locator("#ndname,#ndgo").count(),0);
-      assert.deepEqual(await style(s),expectedStyle,"same opening, material and scrim");
+      // Existing Notifications has its own approved .75/8px stationary material;
+      // the excluded deck-creation surfaces have always retained .74/12px.
+      assert.equal(await s.getAttribute("data-non-card-motion"),null);
+      assert.deepEqual(await style(s),{...expectedStyle,surfaceAlpha:".74",paint:"rgba(16, 18, 20, 0.74)",filter:"blur(12px) saturate(1.14)"},"preserve the actual original deck sheet material and opening");
       const got=await samples(s);
       if(width>320){
         assert.equal(got.pull.y,116);assert.match(got.pull.clip,/round 24px/);
