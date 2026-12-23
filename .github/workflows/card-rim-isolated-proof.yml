@@ -13,9 +13,7 @@ jobs:
       matrix:
         engine: [chromium, webkit]
     env:
-      EVERCRAFT_PLAYWRIGHT: ${{ runner.temp }}/card-browser/node_modules/playwright
       EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-      EVERCRAFT_PNGJS: ${{ runner.temp }}/card-browser/node_modules/pngjs
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,12 +24,14 @@ jobs:
           node-version: '22'
       - name: Verify exact reviewed runtime and contracts
         run: |
-          git diff --exit-code 98ec92cada80384471085e10df0485513668431e -- app.js styles.css index.html sw.js tests
+          git diff --exit-code df325d53521959e6f159f87a0fdd597443b58a30 -- app.js styles.css index.html sw.js tests
           node scripts/update-shell-integrity.cjs --check
           node --test tests/decklist-shared-transition.test.cjs tests/decklist-pure-black-rim.test.cjs tests/shared-glass-material.test.cjs tests/new-releases-cinematic.test.cjs
       - name: Install disposable browser QA
         id: install
         run: |
+          echo "EVERCRAFT_PLAYWRIGHT=$RUNNER_TEMP/card-browser/node_modules/playwright" >> "$GITHUB_ENV"
+          echo "EVERCRAFT_PNGJS=$RUNNER_TEMP/card-browser/node_modules/pngjs" >> "$GITHUB_ENV"
           npm install --prefix "$RUNNER_TEMP/card-browser" --no-audit --no-fund playwright@1.65.1 pngjs@7.0.0
           "$RUNNER_TEMP/card-browser/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
       - name: Deck Edit exact rim and rapid reverse
