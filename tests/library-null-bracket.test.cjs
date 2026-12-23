@@ -15,6 +15,10 @@ const start = app.indexOf("function ca(e,t){");
 const end = app.indexOf("function pc(", start);
 assert(start >= 0 && end > start, "deck tile renderer ca() is present");
 const tileSource = app.slice(start, end);
+const materialStart = app.indexOf("const libraryPaletteTexture=");
+const materialEnd = app.indexOf("function Mn(){", materialStart);
+assert(materialStart >= 0 && materialEnd > materialStart, "deck material helper is present");
+const materialSource = app.slice(materialStart, materialEnd);
 const ordinalSource = app.slice(app.indexOf("function commanderRunNumber("), app.indexOf("function commanderRecommendationTarget("));
 
 const escape = v => String(v).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
@@ -24,7 +28,8 @@ function tile(run, { status = "current", complete = true, options = { library: t
   const context = {
     Rt: () => ({}),
     deckCommanderCoverPresentation: () => null,
-    qs: () => "#000",
+    qs: () => "#000000",
+    atob, btoa,
     ue: () => run,
     Ht: () => status,
     commanderHistoricalBracket: () => history,
@@ -42,7 +47,7 @@ function tile(run, { status = "current", complete = true, options = { library: t
     h: { pins: [] },
     m: { pin: "", more: "" },
   };
-  return runInNewContext(ordinalSource+tileSource + "\nca(deck, options)", { ...context, deck, options });
+  return runInNewContext(materialSource+"\n"+ordinalSource+"\n"+tileSource + "\nca(deck, options)", { ...context, deck, options });
 }
 
 const meta = html => (html.match(/<div class="dt-meta">([\s\S]*?)<\/div>/) || [])[1] ?? "";
