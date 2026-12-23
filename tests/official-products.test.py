@@ -1,5 +1,7 @@
 import importlib.util
 import unittest
+import shutil
+from unittest.mock import patch
 import subprocess
 from pathlib import Path
 
@@ -310,6 +312,37 @@ class OfficialProductTest(unittest.TestCase):
         def unverified(url):
             return (960,540,(0,0,960,540))
         self.assertEqual(products.expansion_record(product,"Example","2027-06-05",page,[],[row],unverified,[])["expansionArtwork"],row["expansionArtwork"])
+
+    def test_hosted_jpeg_decoder_measures_real_pixels_without_pillow(self):
+        decoder=shutil.which("magick") or shutil.which("convert")
+        if not decoder:
+            self.skipTest("stock image decoder unavailable")
+        # Original 1280x720 synthetic source, not a header-only mock.
+        image=subprocess.run([decoder,"-size","1280x720","xc:#161e35",
+            "-fill","#d7b84a","-draw","rectangle 300,120 780,420",
+            "-fill","#ac321d","-draw","rectangle 520,180 900,380","jpeg:-"],
+            check=True,stdout=subprocess.PIPE).stdout
+        with patch.dict("sys.modules",{"PIL":None}):
+            inspected=products.image_geometry(image)
+            self.assertEqual(tuple(inspected),(1280,720,(0,0,1280,720)))
+            self.assertGreater(inspected.composition["detail"],0)
+            self.assertTrue(all(25<=v<=75 for v in inspected.composition["focus"]))
+            # Missing decoders leave geometry only, never invented focus.
+            with patch.object(products.shutil,"which",return_value=None):
+                self.assertIsNone(products.image_geometry(image).composition)
+
+    def test_existing_landscape_keeps_approved_position_when_first_measured(self):
+        source=products.ORIGIN+"/en/products/example"
+        path="https://media.wizards.com/example.jpg"
+        old={"kind":"expansion","source":source,"path":path,"width":1600,"height":1080,
+             "qualityVerified":True,"artRole":"backdrop"}
+        candidate=dict(old)
+        def inspect(url):
+            return products.ImageInspection((1600,1080,(0,0,1600,1080)),
+                {"detail":10,"central":.57,"focus":[65,28]})
+        best=products.measured_expansion_art([candidate],old,inspect)
+        self.assertEqual(best["artworkComposition"]["focus"],[65,28])
+        self.assertEqual(best["artworkFocus"],[50,50])
 
     def test_exact_box_resolution_improvement_and_downgrade_retention(self):
         old = "https://images.ctfassets.net/s5n2t79q9icq/a/b/box.webp"
