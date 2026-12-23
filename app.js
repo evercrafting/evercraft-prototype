@@ -3725,6 +3725,8 @@ const exploreDestinations=[
   {href:"#/new",title:"New Releases",icon:m.spark},
   {href:"#/cards/commanders",title:"Commander Discovery",icon:m.cards}
 ];
+// The approved Grimoire preview is visual only until the existing Collections admission is ready.
+const grimoireExploreDestination={href:"#/collections",title:"Grimoire",icon:'<img class="explore-destination-art" src="img/explore/ancient-codex-320.webp" width="320" height="320" alt="" decoding="async">'};
 const exploreModalKey="ecExplore";
 const exploreAnchorKey="ecExploreOrigin";
 let explorePanel,exploreBackPending=false,exploreQueued=null,exploreIntent=0,exploreReturnOrigin=null;
@@ -3814,7 +3816,7 @@ function exploreReveal(track=true){
     exploreOpener()?.setAttribute("aria-expanded","true");
     return;
   }
-  const destinations=mountedCollectionsSurface()?[...exploreDestinations,{href:"#/collections",title:"Collections",icon:m.cards}]:exploreDestinations;
+  const destinations=[...exploreDestinations,{...grimoireExploreDestination,href:mountedCollectionsSurface()?grimoireExploreDestination.href:null}];
   const opener=exploreOpener(),node=document.createElement("div");
   const panel={node,opener,phase:"open",hash:location.hash,resize:null,timer:0,realign:null};
   explorePanel=panel;
@@ -3826,7 +3828,7 @@ function exploreReveal(track=true){
     'srcset="img/primary-3x2/uncharted-seas-888.webp 888w, img/primary-3x2/uncharted-seas-1290.webp 1290w, img/primary-3x2/uncharted-seas-1674.webp 1674w" '+
     'sizes="(max-height: 520px) 200px, (max-width: 540px) calc(100vw - 32px), 474px" '+
     'width="888" height="592" alt="" decoding="async"><h2 id="explore-title">Explore</h2></header><div class="explore-options">'+destinations.map(({href,title,icon})=>
-      '<div class="explore-choice-origin"><a class="explore-choice" href="'+href+'">'+
+      '<div class="explore-choice-origin"><a class="explore-choice"'+(href?' href="'+href+'"':' role="link" aria-disabled="true" title="Coming soon"')+'>'+
       '<span class="explore-destination-icon" aria-hidden="true">'+icon+'</span><b>'+title+'</b></a></div>').join("")+
     '</div></section><button type="button" class="explore-exit" aria-label="Close Explore">'+exploreGlyph()+'<span>Explore</span></button>';
   const exit=node.querySelector(".explore-exit"),art=node.querySelector(".explore-art");
@@ -3850,6 +3852,8 @@ function exploreReveal(track=true){
   node.getBoundingClientRect();exploreEnter(panel);
   node.addEventListener("click",event=>{
     const link=event.target.closest(".explore-choice");
+    // A preview has no URL and must not mutate history, dismiss Explore, or start inventory loading.
+    if(link&&(link.getAttribute("aria-disabled")==="true"||link.getAttribute("href")==="#/collections"&&!mountedCollectionsSurface())){event.preventDefault();return;}
     if(link&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){
       event.preventDefault();
       exploreIntent++;
