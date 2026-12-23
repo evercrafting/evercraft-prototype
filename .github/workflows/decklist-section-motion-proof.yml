@@ -1,5 +1,5 @@
 name: Decklist Section Motion Exact-Candidate Proof
-run-name: Decklist section #946 exact pixels and independent native frame clock
+run-name: Decklist section #946 compositor batch proof
 on:
   push:
     branches: [qa/decklist-section-946-reconciled]
@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: feb3a26bc2dbb67dc9f664b44cdd485b8f77ebd0
+          ref: 450b847ab434937ca3502f855b6894e8f9ae0330
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
