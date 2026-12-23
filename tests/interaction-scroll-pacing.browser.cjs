@@ -25,7 +25,10 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
     "https://raw.githubusercontent.com/evercrafting/evercraft-prototype/product-data/products.json"
   ]);
   await context.route(u=>publisherFeeds.has(u.href),r=>r.fulfill({
-    status:503,headers:{"access-control-allow-origin":"*","cache-control":"no-store","content-type":"application/json"},body:"{}"
+    status:r.request().method()==="OPTIONS"?204:503,
+    headers:{"access-control-allow-origin":"*","access-control-allow-methods":"GET, OPTIONS",
+      "access-control-allow-headers":"cache-control, pragma","cache-control":"no-store","content-type":"application/json"},
+    body:r.request().method()==="OPTIONS"?"":"{}"
   }));
   await context.addInitScript(()=>{
     // Inspect only installed document touchmove listeners, without changing
@@ -42,7 +45,17 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
       if(this===document&&type==="touchmove")blocking.delete(listener);
       return remove.call(this,type,listener,options);
     };
-    window.__scrollQA={blocking:()=>blocking.size};
+    // WebKit's protocol can surface a canceled fetch as pageerror even when
+    // fetch's rejection was handled. Record actual JS exceptions separately
+    // so a network-protocol classification can never hide an app error.
+    const runtimeErrors=[];
+    window.addEventListener("error",e=>{
+      if(e instanceof ErrorEvent)runtimeErrors.push(e.error?.stack||e.message);
+    });
+    window.addEventListener("unhandledrejection",e=>{
+      runtimeErrors.push(String(e.reason?.stack||e.reason));
+    });
+    window.__scrollQA={blocking:()=>blocking.size,runtimeErrors};
   });
   return context;
   }
@@ -50,8 +63,34 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
   // Exercise native wheel at the same narrow geometry in desktop WebKit,
   // then switch to its actual iPhone profile for edge gesture behavior.
   let context=await fixture(devices[wk?"Desktop Safari":"Pixel 7"]);
-  let p=await context.newPage(),errors=[];
-  p.on("pageerror",error=>errors.push(error.message));
+  let p=await context.newPage(),errors=[],networkNotices=[],observedFeeds=new Set();
+  function observe(page){
+    // These exact three URLs belong to the controlled guest-feed fixture.
+    // No general access-control or network-error allowlist. The browser
+    // must actually have requested the URL and its native JS error and
+    // rejection events are checked independently before context disposal.
+    const exact=new Set([
+      "/raw.githubusercontent.com/evercrafting/evercraft-prototype/card-data/releases.json",
+      "/raw.githubusercontent.com/evercrafting/evercraft-prototype/product-data/products.json",
+      "/"+new URL(host.base).host+"/feed5.json?v=zeta-sale-details1"
+    ]);
+    const observed=new Set();
+    page.on("request",r=>{
+      const u=new URL(r.url()), key="/"+u.host+u.pathname+u.search;
+      if(exact.has(key)){observed.add(key);observedFeeds.add(key);}
+    });
+    page.on("pageerror",error=>{
+      const suffix=" due to access control checks.";
+      const key=error.message.endsWith(suffix)?error.message.slice(0,-suffix.length):"";
+      if(wk&&exact.has(key)&&observed.has(key))networkNotices.push(error.message);
+      else errors.push(error.message);
+    });
+  }
+  async function assertRuntime(page){
+    const runtime=await page.evaluate(()=>window.__scrollQA.runtimeErrors.slice());
+    assert.deepEqual(runtime,[],"no native ErrorEvent or unhandled rejection in the active app");
+  }
+  observe(p);
   let pane=p.locator("#app > main.screen");
   const top=()=>pane.evaluate(el=>el.scrollTop);
   async function startFrames(duration=600,page=p){
@@ -182,9 +221,10 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
       if(typeof Fn!=="undefined"&&Fn)await Fn;
       if(typeof releaseRefreshRequest!=="undefined"&&releaseRefreshRequest)await releaseRefreshRequest;
     });
+    await assertRuntime(p);
     await context.close();
     context=await fixture(devices["iPhone 13"]);
-    p=await context.newPage();p.on("pageerror",error=>errors.push(error.message));pane=p.locator("#app > main.screen");
+    p=await context.newPage();observe(p);pane=p.locator("#app > main.screen");
   }
   // The real route controller, with a meaningful predecessor, receives
   // contact events. These dispatched events verify ownership (not timing).
@@ -233,7 +273,9 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
     assert.equal(await p.evaluate(()=>window.__scrollQA.blocking()),0);
     await cdp.detach();
   }
+  await assertRuntime(p);
   assert.deepEqual(errors,[]);
+  console.log("SCROLL_FIXTURE_NETWORK_NOTICES",JSON.stringify({observedFeeds:[...observedFeeds],networkNotices}));
   console.log("SCROLL_BEHAVIOR_PASS",JSON.stringify({engine:wk?"webkit":"chromium",exercised,width,edge}));
  }finally{await browser.close();await host.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
