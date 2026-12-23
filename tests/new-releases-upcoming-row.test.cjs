@@ -58,7 +58,7 @@ test("Card Previews features the nearest upcoming expansion and lists the rest i
   assert.equal(ctx.magicUpcomingExpansions()[0].id, "expansion:nau");
   assert.match(ctx.magicFeaturedRelease(null, { setLevel: true }), /Nauctis: The Sunken Realm/);
   const row = ctx.magicExpansionSchedule();
-  assert.match(row, /More upcoming expansions/);
+  assert.match(row, /Upcoming Expansions/);
   assert.match(row, /magic-expansion-row/);
   assert.match(row, /Marvel: Darkhold Destiny/);
   assert.match(row, /Kamigawa: Titanbreach/);
