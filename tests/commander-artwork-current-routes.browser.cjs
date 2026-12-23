@@ -20,13 +20,14 @@ const decks=Object.fromEntries(records.map(([id,slug,printing,set,cn],i)=>[id,{i
 const expected=Object.fromEntries(records.map(([deck,slug,id])=>{const asset=raw.assets[raw.printings[id]],fallback=raw.providerFallbacks?.[id];return [deck,{source:asset?.url||fallback?.url||null,artist:asset?.artist||fallback?.artist||null,licensed:!!fallback?.licensed,printing:id}]}));
 assert(expected.reviewed.source&&expected.alias.source===expected.reviewed.source&&expected.brimaz.source&&expected.licensed.source&&!expected.unavailable.source,'live exact data must include these fixture roles');
 (async()=>{
- const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit',deny=await localDenyProxy(),proxy={...deny.proxy,bypass:'127.0.0.1,localhost'};
- const browser=await(wk?webkit.launch({proxy}):chromium.launch({proxy,args:['--no-sandbox','--disable-dev-shm-usage']}));
+ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
+ const browser=await(wk?webkit.launch():chromium.launch({args:['--no-sandbox','--disable-dev-shm-usage']}));
  const server=await serveHomeScreen(()=>process.cwd(),{transform:(name,bytes)=>name==='/index.html'?stripNetworkHints(bytes.toString('utf8')):bytes});
  try{
   const ctx=await browser.newContext({...devices[wk?'iPhone 13':'Pixel 7'],viewport:{width:390,height:844},serviceWorkers:'block',reducedMotion:'reduce'});
   await useLocalLibrary(ctx,'Current catalog test',{decks});let refreshes=0;
-  await ctx.route(u=>u.origin!==new URL(server.base).origin,async r=>{
+  await ctx.route('**/*',async r=>{
+    if(new URL(r.request().url()).origin===new URL(server.base).origin)return r.continue();
     const u=r.request().url();const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'*','Cache-Control':'no-store'};
     if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers});
     if(u===publisher){refreshes++;return r.fulfill({json:published,headers});}
@@ -55,7 +56,7 @@ assert(expected.reviewed.source&&expected.alias.source===expected.reviewed.sourc
     }else if(surface==='overview'){assert(a.overviewFallback&&a.marker.includes(e.printing),'overview exact fallback marker');}else assert(a.full?.includes(e.printing),'full-card fallback must keep exact printing');
     console.log('ART_ROUTE_OK',id,surface);
   }
-  await goto('home');await p.getByRole('heading',{name:'Home',exact:true}).waitFor();await goto('decks');await p.locator('main.decks-screen').waitFor();
+  await goto('home');await p.getByRole('heading',{name:'Home',exact:true}).waitFor().catch(async e=>{console.log('ART_BOOT_FAIL',await p.evaluate(()=>({route:location.hash,body:document.body.innerText.slice(0,500),scripts:[...document.scripts].map(s=>s.src.split('/').at(-1)).filter(Boolean),local:!!localStorage.ec5})),errors);throw e});await goto('decks');await p.locator('main.decks-screen').waitFor();
   const original=await p.evaluate(()=>JSON.parse(localStorage.ec5).decks);
   for(const [id] of records)await check(id,'tile');
   for(const id of ['reviewed','alias','licensed','unavailable']){
@@ -73,5 +74,5 @@ assert(expected.reviewed.source&&expected.alias.source===expected.reviewed.sourc
   assert(refreshes>0);const saved=await p.evaluate(()=>JSON.parse(localStorage.ec5).decks);for(const [id] of records){assert.deepEqual(saved[id].pr,original[id].pr);assert.deepEqual(saved[id].cards,original[id].cards)}
   assert.deepEqual(errors,[]);console.log('ART_CURRENT_ROUTE_PASS',wk?'webkit':'chromium',refreshes);
   await ctx.close();
- }finally{await browser.close();await server.close();await deny.close()}
+ }finally{await browser.close();await server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
