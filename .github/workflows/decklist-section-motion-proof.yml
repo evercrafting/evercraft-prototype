@@ -1,0 +1,44 @@
+name: Decklist Section Motion Exact-Candidate Proof
+run-name: Decklist section #946 exact reconciled candidate
+on:
+  push:
+    branches: [qa/decklist-section-946-reconciled]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    env:
+      EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 7c5cbcc3ae34064aa8043fffdf02c31a60cbecff
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact shell and adjacent regression contracts
+        run: |
+          node scripts/update-shell-integrity.cjs --check
+          node --test tests/decklist-section-motion.test.cjs tests/decklist-shared-transition.test.cjs tests/explore-art-cache.test.cjs tests/library-null-bracket.test.cjs
+      - name: Install disposable browser engines
+        run: |
+          npm install --prefix "$RUNNER_TEMP/section-browser" --no-audit --no-fund playwright@1.65.1 pngjs@7.0.0
+          echo "EVERCRAFT_PLAYWRIGHT=$RUNNER_TEMP/section-browser/node_modules/playwright" >> "$GITHUB_ENV"
+          echo "EVERCRAFT_PNGJS=$RUNNER_TEMP/section-browser/node_modules/pngjs" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/section-browser/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
+      - name: Actual long and narrow deck section interactions, rim pixels and interruption
+        run: |
+          if [[ "$EVERCRAFT_QA_ENGINE" == webkit ]]; then
+            EC_QA_HEADED=1 xvfb-run -a node tests/decklist-section-motion.browser.cjs
+          else
+            node tests/decklist-section-motion.browser.cjs
+          fi
+      - name: Adjacent jump rail
+        run: node tests/decklist-jump-rail.browser.cjs
