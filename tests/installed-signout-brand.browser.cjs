@@ -8,6 +8,105 @@ assert(pageURL,'Use legacy or branded test address');
 const broker='https://evercraft-owner-social.evercraft-app.workers.dev';
 const app=new URL(pageURL), root=process.cwd(), key='evercraft:installed-pilot:v1:session';
 const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2'};
+// Sample actual raster pixels rather than only reading computed styles.
+// Reuse the PNG decoder shipped with the pinned Playwright runner and its
+// existing Chromium / WebKit installations, without adding dependencies.
+async function verifyPickerRaster(engine){
+  const pw=process.env.EVERCRAFT_PLAYWRIGHT||'playwright';
+  const {chromium,webkit}=require(pw);
+  const {PNG}=require('node:module').createRequire(require.resolve(pw))('playwright-core/lib/utilsBundle');
+  const css=fs.readFileSync(path.join(root,'styles.css'),'utf8');
+  const browser=await(engine==='webkit'?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']}));
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,reducedMotion:'no-preference'});
+    await page.setContent('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+
+      '</style><style>#qa-underlay{position:fixed;inset:0;z-index:0;pointer-events:none}#qa-panel{left:90px;top:240px;width:230px;height:220px;transform-origin:0 0}'+
+      '#qa-panel[data-original]{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}'+
+      '#qa-panel[data-original]::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background:var(--ec-popup-sheen),rgba(43,44,47,.28);backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05);-webkit-backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05)}'+
+      '</style><div id="qa-underlay"></div><div id="qa-panel" class="ec-instant-picker-menu is-open"></div>');
+    const panel=page.locator('#qa-panel'),under=page.locator('#qa-underlay');
+    const settle=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    const capture=async()=>{
+      await settle();
+      const img=PNG.sync.read(await page.screenshot({scale:'css'}));
+      const columns=[],rgb=[0,0,0];let n=0;
+      for(let x=150;x<265;x++){
+        let sum=0;
+        for(let y=310;y<384;y+=3){
+          const pos=(y*img.width+x)*4;sum+=img.data[pos];
+          for(let c=0;c<3;c++)rgb[c]+=img.data[pos+c];n++;
+        }
+        columns.push(sum/25);
+      }
+      const mean=columns.reduce((a,b)=>a+b,0)/columns.length;
+      return {rgb:rgb.map(v=>v/n),contrast:Math.sqrt(columns.reduce((sum,v)=>sum+(v-mean)**2,0)/columns.length)};
+    };
+    for(const color of ['#cc6630','#3066cc']){
+      await under.evaluate((e,c)=>e.style.background=c,color);
+      const restored=await capture();
+      await panel.evaluate(e=>e.dataset.original='');
+      const original=await capture();
+      await panel.evaluate(e=>delete e.dataset.original);
+      assert(restored.rgb.every((v,c)=>Math.abs(v-original.rgb[c])<5),engine+' restored resting appearance must match the original glass: '+JSON.stringify({restored,original,color}));
+      if(color==='#cc6630')await page.evaluate(rgb=>window.qaWarm=rgb,restored.rgb);
+      else{
+        const warm=await page.evaluate(()=>window.qaWarm);
+        assert(Math.max(...warm.map((v,c)=>Math.abs(v-restored.rgb[c])))>=8,engine+' retained real translucency');
+      }
+    }
+    const stripes='repeating-linear-gradient(90deg,#fff 0 5px,#000 5px 10px)';
+    await under.evaluate((e,b)=>e.style.background=b,stripes);
+    const noBlur=async disabled=>{
+      await panel.evaluate((e,off)=>{
+        for(const prop of ['backdrop-filter','-webkit-backdrop-filter']){
+          if(off)e.style.setProperty(prop,'none','important');else e.style.removeProperty(prop);
+        }
+      },disabled);
+    };
+    const atRest=await capture();await noBlur(true);const sharpRest=await capture();await noBlur(false);
+    assert(sharpRest.contrast>=7,engine+' sharp detail positive control');
+    let limited=false;
+    if(atRest.contrast>=sharpRest.contrast*.60&&engine==='webkit'){
+      // The hosted WPE compositor may advertise a filter without rasterizing
+      // it. Check an independent bare CSS reference; never waive Chromium or
+      // an actual regression when WebKit can render that reference.
+      const ref=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
+      await ref.setContent('<body style="margin:0;background:'+stripes+'"><div style="position:fixed;left:90px;top:240px;width:230px;height:220px;background:rgba(43,44,47,.28);backdrop-filter:blur(16px)"></div></body>');
+      const contrast=img=>{
+        const values=[];for(let x=150;x<265;x++)values.push(img.data[(350*img.width+x)*4]);
+        const m=values.reduce((a,b)=>a+b,0)/values.length;
+        return Math.sqrt(values.reduce((s,v)=>s+(v-m)**2,0)/values.length);
+      };
+      const blurred=contrast(PNG.sync.read(await ref.screenshot({scale:'css'})));
+      await ref.locator('div').evaluate(e=>e.style.backdropFilter='none');
+      const sharp=contrast(PNG.sync.read(await ref.screenshot({scale:'css'})));
+      await ref.close();await page.bringToFront();
+      assert(sharp>=7&&blurred>=sharp*.60,engine+' independent WPE diffusion reference must explain limitation');
+      limited=true;console.log('Picker WPE reference cannot rasterize blur; physical iOS visual acceptance remains separate.');
+    }else assert(atRest.contrast<sharpRest.contrast*.60,engine+' original resting blur must actually diffuse detail');
+    for(const [open,points] of [[true,[.5,.75,.95]],[false,[.025,.05]]]){
+      for(const progress of points){
+        const opacity=await panel.evaluate(async(e,{open,progress})=>{
+          e.getAnimations().forEach(a=>a.cancel());
+          const st=getComputedStyle(e),duration=parseFloat(st.getPropertyValue(open?'--ec-picker-enter':'--ec-picker-exit'));
+          const collapsed='translate(110px, 0px) scale(.43, .22)',expanded='translate(0px, 0px) scale(1, 1)';
+          const motion=e.animate([{opacity:open?0:1,transform:open?collapsed:expanded,borderRadius:open?'50%':'28px'},{opacity:open?1:0,transform:open?expanded:collapsed,borderRadius:open?'28px':'50%'}],
+            {duration,easing:st.getPropertyValue('--ec-popup-curve').trim(),fill:'both'});
+          motion.pause();await motion.ready;motion.currentTime=duration*progress;
+          return Number(getComputedStyle(e).opacity);
+        },{open,progress});
+        assert(opacity>.74,engine+' inspect visibly present animated material');
+        const blurred=await capture();await noBlur(true);const sharp=await capture();await noBlur(false);
+        assert(sharp.contrast>=7,engine+' motion sharp-control contrast');
+        if(!limited)assert(blurred.contrast<sharp.contrast*.86,
+          engine+' popup blur cannot vanish mid-animation: '+JSON.stringify({open,progress,opacity,blurred,sharp}));
+        console.log(engine,'picker raster',open?'entry':'exit',progress,blurred.contrast.toFixed(2),sharp.contrast.toFixed(2));
+      }
+    }
+    await page.close();
+  }finally{await browser.close()}
+}
+
 async function exerciseInstantPicker(page,selector,option,expected){
   const trigger=page.locator(selector+'-trigger'),select=page.locator(selector);
   await trigger.waitFor();assert(await trigger.isEnabled(),selector+' trigger enabled');
@@ -15,35 +114,45 @@ async function exerciseInstantPicker(page,selector,option,expected){
   const snapshot=()=>trigger.evaluate(el=>({expanded:el.getAttribute('aria-expanded'),
     open:!!document.querySelector('.ec-instant-picker-menu.is-open'),
     shield:!!document.querySelector('.ec-instant-picker-shield:not([hidden])')}));
-  // Seek the actual animated panel through both directions in one browser task.
-  // The popup must never switch from sharp artwork to a separately painted blur.
+  // Inspect the shipped menu through both directions. The approved tint, blur
+  // and timing must remain on the actual backdrop root in every motion phase.
   const material=await trigger.evaluate(el=>{
     el.click();
     const panel=document.querySelector('.ec-instant-picker-menu');
-    function samples(){
+    function samples(expectedDuration){
       const motion=panel.getAnimations()[0];
       if(!motion)throw Error('picker motion missing');
-      const duration=motion.effect.getTiming().duration;
+      const timing=motion.effect.getTiming();
+      if(timing.duration!==expectedDuration)throw Error('approved picker duration changed');
       motion.pause();
       const frames=[0,.25,.5,.75,1].map(progress=>{
-        motion.currentTime=duration*progress;
-        const style=getComputedStyle(panel),pseudo=getComputedStyle(panel,'::before');
-        return {background:style.backgroundColor,sheen:style.backgroundImage,
+        motion.currentTime=timing.duration*progress;
+        const style=getComputedStyle(panel),pseudo=getComputedStyle(panel,'::before'),b=panel.getBoundingClientRect();
+        const selected=panel.querySelector('[aria-checked=true]').getBoundingClientRect();
+        return {rect:[b.x,b.y,b.width,b.height],selectedY:selected.y+selected.height/2,radius:style.borderRadius,background:style.backgroundColor,sheen:style.backgroundImage,
           filter:style.backdropFilter||style.webkitBackdropFilter||'none',
           pseudo:pseudo.content};
       });
       motion.finish();
       return frames;
     }
-    const entry=samples();el.click();
-    return [...entry,...samples()];
+    const entry=samples(220);el.click();
+    return [...entry,...samples(180)];
   });
   for(const frame of material){
-    assert.equal(frame.background,'rgb(43, 44, 47)',selector+' stable painted graphite');
-    assert.match(frame.sheen,/linear-gradient/,selector+' stable shared sheen');
-    assert.equal(frame.filter,'none',selector+' no deferred backdrop paint');
-    assert.match(frame.pseudo,/^(?:none|normal)$/,selector+' no second material layer');
+    assert.equal(frame.background,'rgba(43, 44, 47, 0.28)',selector+' original lightweight translucent glass');
+    assert.match(frame.sheen,/linear-gradient/,selector+' original sheen');
+    assert.match(frame.filter,/blur\(16px\) saturate\(1\.05\)/,selector+' original blur throughout');
+    assert.match(frame.pseudo,/^(?:none|normal)$/,selector+' no descendant backdrop root');
   }
+  // The first/last frames must physically connect to the actual tapped pill.
+  const sameRect=(r,b)=>r.every((v,i)=>Math.abs(v-[b.x,b.y,b.width,b.height][i])<1.6);
+  assert(sameRect(material[0].rect,box),selector+' opening originates from the trigger '+JSON.stringify({from:material[0].rect,box}));
+  assert(sameRect(material.at(-1).rect,box),selector+' closing returns to trigger');
+  assert(material[4].rect[2]>=Math.min(248,await page.evaluate(()=>innerWidth-16))-.5,selector+' original full glass width');
+  assert(Math.abs(material[4].selectedY-y)<3,selector+' selected option aligns to pressed control');
+  assert.match(material[4].radius,/^(?:28px|calc\(0% \+ 28px\))$/,selector+' settled rounded glass');
+  const originalValue=await select.inputValue();
   // Real touchscreen events, with no sleep or animation-settled expectation.
   for(let i=0;i<8;i++){
     await page.touchscreen.tap(x,y);
@@ -51,11 +160,17 @@ async function exerciseInstantPicker(page,selector,option,expected){
     assert.equal(await trigger.evaluate(el=>getComputedStyle(el).outlineStyle),'none');
     await page.touchscreen.tap(i%2===0?8:x,i%2===0?8:y);
     assert.deepEqual(await snapshot(),{expanded:'false',open:false,shield:false},selector+' releases hit area on dismissal '+i);
+    assert.equal(await select.inputValue(),originalValue,selector+' rapid toggle never selects a different row');
   }
   assert.deepEqual(await trigger.boundingBox(),box,selector+' stable hit geometry');
   await page.touchscreen.tap(x,y);
   await page.getByRole('menuitemradio',{name:option,exact:true}).tap();
   assert.equal(await select.inputValue(),expected,selector+' original select changes');
+  // The new selected row must also align to the same trigger and remain immediately dismissible.
+  const newBox=await trigger.boundingBox(),newX=newBox.x+newBox.width/2,newY=newBox.y+newBox.height/2;
+  await page.touchscreen.tap(newX,newY);assert.deepEqual(await snapshot(),{expanded:'true',open:true,shield:true});
+  await page.touchscreen.tap(newX,newY);assert.deepEqual(await snapshot(),{expanded:'false',open:false,shield:false});
+  assert.equal(await select.inputValue(),expected,selector+' rapid dismissal preserves the new selection');
   await trigger.focus();await page.keyboard.press('ArrowDown');
   assert.deepEqual(await snapshot(),{expanded:'true',open:true,shield:true});
   await page.keyboard.press('Escape');assert.deepEqual(await snapshot(),{expanded:'false',open:false,shield:false});
@@ -236,6 +351,7 @@ async function exerciseInstantPicker(page,selector,option,expected){
  const engine=process.env.EVERCRAFT_ACCOUNT_QA_ENGINE||
    (process.env.EVERCRAFT_SIGNIN_DEVICE==='iPhone 13'?'webkit':'chromium');
  assert(['webkit','chromium'].includes(engine),'invalid protected overlay engine');
+ await verifyPickerRaster(engine);
  for(const suite of ['overlay-interruption.browser.cjs','shared-sheet-exit-lifecycle.browser.cjs']){
    const result=spawnSync(process.execPath,[path.join(__dirname,suite)],{
      cwd:root,stdio:'inherit',timeout:120000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine}

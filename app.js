@@ -2876,6 +2876,10 @@ I.closesheet=()=>dismissSheet();
 function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,close=null}={}){
   let gesture=null,frame=0,offset=0;
   const notificationsMotion=usesNotificationsSheetMotion(sheet);
+  const sharedCardMotion=sheet.classList.contains("discovery-shared-open");
+  // Card detail keeps the stationary page in view during a finger pull.
+  // A short pull must expose the header immediately, not wait for dismissal.
+  const cardRevealDistance=76;
   const clipFullHeightSheet=sheet.dataset.sheetMotion==="notifications";
   const backdrop=sheet.previousElementSibling;
   const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
@@ -2889,6 +2893,8 @@ function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,
       const progress=Math.min(1,offset/110);
       if(clipFullHeightSheet)sheet.style.clipPath=`inset(${topInset*progress}px 0 0 round ${24*progress}px ${24*progress}px 0 0)`;
       backdrop.style.opacity=String(1-.62*progress);
+    }else if(sharedCardMotion){
+      backdrop.style.opacity=String(Math.max(0,1-offset/cardRevealDistance));
     }
   }
   function atTop(target){
@@ -2928,6 +2934,11 @@ function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,
       if(notificationsMotion){
         topInset=parseFloat(getComputedStyle(chrome).paddingTop)||0;
         backdrop.style.transition="none";
+      }else if(sharedCardMotion){
+        // Reversal/cancellation may leave a running opacity transition.
+        // The finger owns shade from this sample onward.
+        backdrop.getAnimations().forEach(animation=>animation.cancel());
+        backdrop.style.transition="none";
       }
       if(event.pointerId!=null)sheet.setPointerCapture(event.pointerId);
       sheet.classList.add("sheet-dragging");
@@ -2960,6 +2971,9 @@ function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,
     if(notificationsMotion){
       if(clipFullHeightSheet)sheet.style.clipPath="inset(0px 0 0 round 0px 0px 0px 0px)";
       backdrop.style.transition=reducedMotion.matches?"none":"opacity 270ms ease-out";
+      backdrop.style.opacity="";
+    }else if(sharedCardMotion){
+      backdrop.style.transition=reducedMotion.matches?"none":"opacity 160ms cubic-bezier(.22,.68,.28,1)";
       backdrop.style.opacity="";
     }
   }
@@ -3088,17 +3102,28 @@ function instantPickerFace(target){
   return owner&&(owner.closest(".deck-masthead .sortsel")||owner);
 }
 function placeInstantPicker(state){
-  const {button,panel}=state,rect=button.getBoundingClientRect(),viewport=window.visualViewport;
+  const {button,panel,rows,select}=state,rect=button.getBoundingClientRect(),viewport=window.visualViewport;
   const x=viewport?.offsetLeft||0,y=viewport?.offsetTop||0,w=viewport?.width||innerWidth,h=viewport?.height||innerHeight;
-  const width=Math.min(Math.max(184,rect.width),Math.max(1,w-16));
-  const left=Math.min(Math.max(x+8,rect.right-width),x+w-width-8);
+  const style=getComputedStyle(panel),preferred=parseFloat(style.getPropertyValue("--ec-picker-width"))||248;
+  const width=Math.min(Math.max(preferred,rect.width),Math.max(1,w-16));
+  // Keep the glass over its selected control, near the original toolbar edge.
+  // The real select and its stable hit face never move or resize.
+  const shell=document.getElementById("app")?.getBoundingClientRect();
+  const right=Math.min(x+w-8,Math.max(x+width+8,(shell?.right||x+w)-24));
+  const left=right-width;
   panel.style.width=width+"px";
-  const natural=panel.scrollHeight,below=y+h-8-rect.bottom-5,above=rect.top-y-13;
-  const up=below<natural&&above>below,space=Math.max(1,up?above:below);
-  panel.style.maxHeight=space+"px";
+  panel.style.maxHeight=Math.max(1,h-16)+"px";
+  const picked=(rows.find(({row,option})=>!row.disabled&&option.value===select.value)||rows.find(({row})=>!row.disabled))?.row;
+  const height=panel.offsetHeight,selectedCenter=picked?picked.offsetTop+picked.offsetHeight/2:height/2;
+  const preferredTop=rect.top+rect.height/2-selectedCenter;
+  const top=Math.max(y+8,Math.min(preferredTop,y+h-height-8));
   panel.style.left=left+"px";
-  panel.style.top=(up?Math.max(y+8,rect.top-5-Math.min(natural,space)):rect.bottom+5)+"px";
-  panel.style.transformOrigin=(rect.right-left)+"px "+(up?"100%":"0%");
+  panel.style.top=top+"px";
+  panel.style.transformOrigin="0 0";
+  state.anchorTransform="translate("+(rect.left-left)+"px, "+(rect.top-top)+"px) scale("+
+    Math.max(.01,rect.width/Math.max(1,panel.offsetWidth))+", "+Math.max(.01,rect.height/Math.max(1,height))+")";
+  state.anchorRadius=style.getPropertyValue("--ec-picker-radius").trim()||"28px";
+  state.anchorRect={left:rect.left,right:rect.right,top:rect.top,bottom:rect.bottom};
 }
 function retireInstantPicker(state){
   if(state.disposed)return;state.disposed=true;
@@ -3110,16 +3135,20 @@ function retireInstantPicker(state){
 }
 function animateInstantPicker(state,open){
   const {panel}=state,preference=matchMedia("(prefers-reduced-motion: reduce)");
-  const old=state.animation;
-  const {timing,scale}=compactPopupTiming(panel,!open);
-  const from=old?{opacity:getComputedStyle(panel).opacity,transform:getComputedStyle(panel).transform}:
-    {opacity:open?0:1,transform:open?scale:"scale(1)"};
+  const old=state.animation,style=getComputedStyle(panel);
+  const {timing}=compactPopupTiming(panel,!open);
+  timing.duration=Number.parseFloat(style.getPropertyValue(open?"--ec-picker-enter":"--ec-picker-exit"))||timing.duration;
+  const anchor=state.anchorTransform,expanded="translate(0px, 0px) scale(1, 1)",radius=state.anchorRadius;
+  // Expand the glass from the pressed pill, then collapse into it on exit.
+  // Reverse from actual visible geometry, tint opacity and corner radius.
+  const from=old?{opacity:style.opacity,transform:style.transform,borderRadius:style.borderRadius}:
+    {opacity:open?0:1,transform:open?anchor:expanded,borderRadius:open?"50%":radius};
   old?.cancel();state.animation=null;
   if(preference.matches||!panel.animate||!timing.duration){
     if(!open)retireInstantPicker(state);
     return;
   }
-  const animation=panel.animate([from,{opacity:open?1:0,transform:open?"scale(1)":scale}],timing);
+  const animation=panel.animate([from,{opacity:open?1:0,transform:open?expanded:anchor,borderRadius:open?radius:"50%"}],timing);
   state.animation=animation;
   animation.finished.then(()=>{
     if(instantPickerSession!==state||state.animation!==animation)return;
@@ -3169,6 +3198,16 @@ function openInstantPicker(select,button){
     observer.observe(document.getElementById("app"),{childList:true,subtree:true,attributes:true,attributeFilter:["disabled"]});
     const signal=life.signal;
     shield.addEventListener("click",()=>closeInstantPicker(state),{signal});
+    // The expanding panel can cover the original trigger. A second physical
+    // tap on that same hit target dismisses instead of accidentally choosing
+    // a different row while the glass is still changing size.
+    panel.addEventListener("click",event=>{
+      const hit=state.anchorRect;
+      if(!state.open||!event.detail||!hit||event.clientX<hit.left||event.clientX>hit.right||
+         event.clientY<hit.top||event.clientY>hit.bottom)return;
+      event.preventDefault();event.stopImmediatePropagation();closeInstantPicker(state);
+    },{capture:true,signal});
+
     panel.addEventListener("keydown",event=>{
       const rows=state.rows.map(item=>item.row).filter(row=>!row.disabled),i=rows.indexOf(document.activeElement);
       if(event.key==="Escape"){event.preventDefault();event.stopPropagation();closeInstantPicker(state);return;}
@@ -17845,7 +17884,7 @@ function eu(route){
 };
 const magicExpansionArtwork=Object.freeze({
   nau:{
-    path:"img/releases/nau-salinae.webp",
+    path:"img/releases/nau-salinae-1920.webp",
     alt:"Salinae, the Ocean Mother above a diver in the Sunken Realm",
     credit:"Illustrated by MAKORON",
     source:"https://magic.wizards.com/en/news/feature/collecting-nauctis-the-sunken-realm"
@@ -18367,19 +18406,27 @@ function magicPreviewSetCode(group){
 function magicPreviewCardArtwork(card){
   if(!card)return null;
   const images=revealImage(card)||card.remote||{};
-  const bundled=bundledPreviewThumbnail(card);
-  const path=bundled||images.art_crop||images.art||images.normal||images.large||feedThumbnail(card);
-  const fallback=[images.art_crop,images.normal,feedThumbnail(card)].find(url=>url&&url!==path)||"";
+  // Tabs and banners need the art crop or a large scan. The bundled upcoming
+  // files are 146px thumbnails and must not be stretched across those surfaces.
+  const path=images.art_crop||images.art||images.large||images.normal||"";
+  const fallback=[images.large,images.normal,images.art_crop].find(url=>url&&url!==path)||"";
   return path?{path,fallback,alt:(card.n||"Revealed card")+" artwork"}:null;
 }
 function magicPreviewSetArtwork(group){
   const code=magicPreviewSetCode(group);
-  // Nauctis keeps the credited Salinae illustration. Marvel's official key art
-  // is a purple field; the approved tabs and banners use revealed character art.
+  // Nauctis keeps the credited Salinae illustration at the official 1920px source.
+  // Marvel's official key art is a purple field; tabs and banners use the
+  // high-resolution Gargantos art crop instead of the 146px preview thumbnail.
   if(code==="nau"&&magicExpansionArtwork.nau)return magicExpansionArtwork.nau;
   if(code==="mdd"){
     const featured=magicPreviewCardArtwork(group?.rows?.[0]);
-    if(featured)return {...featured,fallback:featured.fallback||magicExpansionArtwork.mdd?.path||""};
+    return {
+      path:"img/releases/mdd-gargantos.webp",
+      fallback:featured?.path||"",
+      alt:"Gargantos, the Endbringer artwork",
+      width:648,
+      height:420
+    };
   }
   const expansion=magicExpansionRecords().find(item=>{
     const set=item.set||{};
@@ -23070,7 +23117,32 @@ function restoreReadinessDisclosures(root, snapshot){
   if(!readiness||readiness.dataset.readinessDeck!==snapshot.deck||readiness.dataset.readinessView!==snapshot.view)return;
   for(const details of readiness.querySelectorAll("details[data-readiness-disclosure]"))details.open=snapshot.open.includes(details.dataset.readinessDisclosure);
 }
-function H(e){if(accountShellDocument){renderMountedAccountLibrary(e);return;}renderClassicScreen(e)}function renderClassicScreen(e){if(M.base==="import")return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base);Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base](),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(hashEvent=false){if(accountShellDocument){renderMountedAccountLibrary();return;}warmSavedProfileMedia();var e=ju(),t=!1;syncDecklistViewerEntry(e);if(M.base==="import"&&e.base!=="import")cancelImportWork();if(M.base==="profileedit"&&e.base!=="profileedit")window.removeEventListener("beforeunload",guardProfileEditorUnload);const previousVisit=routeVisit;
+// A background policy/data refresh may request a full screen rebuild while
+// the card is in flight. Keep the actual source tile and header paint mounted
+// until the sheet is gone; coalesce refreshes and never replay on a new route.
+let pendingCardUnderlayRefresh=null;
+function deferCardUnderlayRefresh(preserve){
+  const sheet=document.querySelector(".cdsheet.discovery-shared-open");
+  if(!preserve){
+    pendingCardUnderlayRefresh?.disconnect();pendingCardUnderlayRefresh=null;
+    return false;
+  }
+  if(!sheet)return false;
+  if(pendingCardUnderlayRefresh)return true;
+  const route=visitHash();
+  const observer=new MutationObserver(()=>{
+    if(route!==visitHash()){observer.disconnect();if(pendingCardUnderlayRefresh===observer)pendingCardUnderlayRefresh=null;return;}
+    if(document.querySelector(".cdsheet"))return;
+    observer.disconnect();if(pendingCardUnderlayRefresh===observer)pendingCardUnderlayRefresh=null;
+    // Actual close completes first. If the next tap already opened another
+    // card, H(true) coalesces this refresh into that card's lifetime instead.
+    requestAnimationFrame(()=>{if(route===visitHash())H(true);});
+  });
+  pendingCardUnderlayRefresh=observer;
+  observer.observe(document.body,{childList:true});
+  return true;
+}
+function H(e){if(accountShellDocument){renderMountedAccountLibrary(e);return;}renderClassicScreen(e)}function renderClassicScreen(e){if(M.base==="import"||deferCardUnderlayRefresh(e))return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base);Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base](),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(hashEvent=false){if(accountShellDocument){renderMountedAccountLibrary();return;}warmSavedProfileMedia();var e=ju(),t=!1;syncDecklistViewerEntry(e);if(M.base==="import"&&e.base!=="import")cancelImportWork();if(M.base==="profileedit"&&e.base!=="profileedit")window.removeEventListener("beforeunload",guardProfileEditorUnload);const previousVisit=routeVisit;
 const visit=beginRouteVisit(e,hashEvent);
 if(e.base==="import"){mountImportRoute(e,previousVisit);return}
 if(importUnderlay){
@@ -25382,7 +25454,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
    source row (with its label and hit target intact), not a feedback lock. */
 (()=>{
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
-  const OPEN_MS=205,CLOSE_MS=175,EASE="cubic-bezier(.22,.68,.28,1)";
+  const OPEN_MS=205,CLOSE_MS=175,REVEAL_MS=95,EASE="cubic-bezier(.22,.68,.28,1)";
   const TILE="[data-cxpick],[data-a='commander-discover-detail']";
   const exactKeys=["data-directory-exact","data-magic-preview-exact","data-magic-printing-exact","data-home-exact","data-key","data-cxpick"];
   let origin=null,state=null;
@@ -25479,7 +25551,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     s.sheet.querySelector("#cdimg")?.classList.remove("decklist-shared-art-hidden");
     s.sheet.style.opacity="";
     const bg=s.sheet.previousElementSibling;
-    if(bg){bg.style.opacity="";bg.classList.remove("discovery-motion-scrim");}
+    if(bg){bg.style.transition="";bg.style.opacity="";bg.classList.remove("discovery-motion-scrim");}
   }
   function restore(s=state){
     if(!s)return;
@@ -25490,6 +25562,10 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     const sheet=s.sheet,bg=sheet.previousElementSibling,card=sheet.querySelector("#cdimg");
     const duration=opening?OPEN_MS:CLOSE_MS;
     const timing={duration,easing:EASE,fill:"both"};
+    // The card retains its original flight. The page is revealed sooner
+    // because two overlapping fading layers otherwise compound darkness
+    // across the upper bar until the card has almost landed.
+    const revealTiming=opening?timing:{duration:REVEAL_MS,easing:EASE,fill:"both"};
     sheet.classList.add("discovery-shared-transition");
     if(art){
       card?.classList.add("decklist-shared-art-hidden");
@@ -25498,13 +25574,13 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
       // finger's dragged position without moving or clipping the card.
       sheet.after(art);
     }
-    if(bg){bg.style.animation="none";bg.getAnimations().forEach(a=>a.cancel());bg.classList.add("discovery-motion-scrim");bg.style.opacity=String(shadeFrom);}
+    if(bg){bg.style.animation="none";bg.style.transition="none";bg.getAnimations().forEach(a=>a.cancel());bg.classList.add("discovery-motion-scrim");bg.style.opacity=String(shadeFrom);}
     sheet.style.opacity=String(panelFrom);
     const move=art?.animate([{transform:matrix(from,frame)},{transform:matrix(to,frame)}],timing);
-    const shade=bg?.animate([{opacity:shadeFrom},{opacity:opening?1:0}],timing);
+    const shade=bg?.animate([{opacity:shadeFrom},{opacity:opening?1:0}],revealTiming);
     // Fade the entire material/chrome, including its backing, from the first
     // frame. No hidden black sheet lingers behind a card already at its source.
-    const panel=sheet.animate([{opacity:panelFrom},{opacity:opening?1:0}],timing);
+    const panel=sheet.animate([{opacity:panelFrom},{opacity:opening?1:0}],revealTiming);
     const motion={art,animations:[move,shade,panel].filter(Boolean),timer:0,handoffFrame:0,handingOff:false,opening,done};
     s.motion=motion;
     const finish=()=>{

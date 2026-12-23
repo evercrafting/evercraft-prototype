@@ -7774,7 +7774,13 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 /* The flight is positioned in viewport coordinates and must not be clipped by
    the sheet's rounded scroll frame. The actual sheet scrollport still clips. */
 .sheet.cdsheet.discovery-shared-transition{--shell-surface-filter:none;will-change:opacity}
-.sheet-bg.discovery-motion-scrim{will-change:opacity;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* Keep the card scrim on one stable backdrop root from mount through
+   pull, reverse and close. Toggling the blur off on the first exit frame
+   makes WebKit repaint a sharp header strip before the opacity lands. */
+.sheet-bg.card-detail-motion-scrim{will-change:opacity}
+@media(prefers-reduced-transparency:reduce){
+  .sheet-bg.card-detail-motion-scrim{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(0,0,0,.88)}
+}
 .discovery-source-hidden{visibility:hidden!important}
 :is([data-cxpick],[data-a="commander-discover-detail"],.cdsheet .cdx){touch-action:manipulation}
 .cdsheet #cdimg > .discovery-artwork-bridge{
@@ -7997,30 +8003,39 @@ body.has-dock main.magic-screen{
   border-radius:0;background:transparent;box-shadow:none;touch-action:manipulation;
 }
 .ec-instant-picker-shield[hidden]{display:none!important;pointer-events:none}
-/* A compact picker animates as one composited surface. Live backdrop sampling
-   inside its opacity/scale animation exposes unblurred art until the compositor
-   settles. Keep the shared graphite tint and diffuse sheen painted throughout
-   entry, exit and reversal; no second material pass can pop in after motion. */
+/* Connected EverCraft glass picker: a larger translucent panel expands from
+   the pressed control. Keep backdrop diffusion on its animated root, not a
+   descendant which would lose its backdrop when the parent fades. */
 .ec-instant-picker-menu{
+  --ec-picker-width:248px;--ec-picker-radius:28px;--ec-picker-density:.28;
+  --ec-picker-enter:220ms;--ec-picker-exit:180ms;
   position:fixed;z-index:calc(var(--shell-layer-card-viewer) + 1);isolation:isolate;
-  display:grid;gap:2px;padding:5px;box-sizing:border-box;overflow:auto;
-  background:var(--ec-popup-sheen),var(--ec-popup-matte);
-  border-radius:var(--ec-popup-radius);box-shadow:var(--ec-popup-depth);
+  display:grid;gap:0;padding:8px 12px;box-sizing:border-box;overflow:auto;
+  background:var(--ec-popup-matte);border-radius:var(--ec-picker-radius);
+  box-shadow:var(--ec-popup-depth),inset 0 0 0 1px var(--ec-popup-edge);
   pointer-events:none;overscroll-behavior:contain;
 }
 .ec-instant-picker-menu.is-open{pointer-events:auto}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .ec-instant-picker-menu{
+    background:var(--ec-popup-sheen),rgba(var(--ec-popup-rgb),var(--ec-picker-density));
+    -webkit-backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05)!important;
+    backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05)!important;
+  }
+}
 @media(prefers-reduced-transparency:reduce){
-  .ec-instant-picker-menu{background:var(--ec-popup-matte)}
+  .ec-instant-picker-menu{
+    background:var(--ec-popup-matte);-webkit-backdrop-filter:none!important;backdrop-filter:none!important
+  }
 }
 .ec-instant-picker-option{
-  display:flex;align-items:center;justify-content:space-between;gap:16px;
-  width:100%;min-height:44px;padding:6px 12px;border:0;border-radius:12px;
-  background:transparent;color:var(--text);font:inherit;font-size:15px;font-weight:500;
-  text-align:start;touch-action:manipulation;cursor:pointer
+  display:flex;align-items:center;justify-content:flex-start;gap:8px;
+  width:100%;min-height:42px;padding:6px 8px;border:0;border-radius:12px;
+  background:transparent;color:var(--text);font:inherit;font-size:16px;font-weight:400;
+  text-align:start;touch-action:manipulation;cursor:pointer;text-shadow:0 1px 2px rgba(0,0,0,.38)
 }
-.ec-instant-picker-option[aria-checked=true]{background:var(--ec-tonal-control-active)}
 .ec-instant-picker-option:active{background:var(--ec-tonal-control-active)}
-.ec-instant-picker-check{visibility:hidden;color:var(--chrome-accent);font-size:15px}
+.ec-instant-picker-check{order:-1;flex:0 0 16px;text-align:center;visibility:hidden;color:var(--chrome-accent);font-size:15px}
 .ec-instant-picker-option[aria-checked=true] .ec-instant-picker-check{visibility:visible}
 .ec-instant-picker-option:focus-visible{outline:2px solid var(--ec-input-focus);outline-offset:-2px}
 @media not all and (forced-colors:active){

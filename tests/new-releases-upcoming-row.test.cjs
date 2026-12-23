@@ -25,7 +25,7 @@ function load(now) {
     productArtworkRecord: () => null,
     magicExpansionArtwork: {
       nau: {
-        path: "img/releases/nau-salinae.webp",
+        path: "img/releases/nau-salinae-1920.webp",
         alt: "Salinae, the Ocean Mother above a diver in the Sunken Realm",
         credit: "Illustrated by MAKORON",
         source: "https://magic.wizards.com/en/news/feature/collecting-nauctis-the-sunken-realm"
