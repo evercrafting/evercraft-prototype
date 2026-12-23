@@ -3102,17 +3102,28 @@ function instantPickerFace(target){
   return owner&&(owner.closest(".deck-masthead .sortsel")||owner);
 }
 function placeInstantPicker(state){
-  const {button,panel}=state,rect=button.getBoundingClientRect(),viewport=window.visualViewport;
+  const {button,panel,rows,select}=state,rect=button.getBoundingClientRect(),viewport=window.visualViewport;
   const x=viewport?.offsetLeft||0,y=viewport?.offsetTop||0,w=viewport?.width||innerWidth,h=viewport?.height||innerHeight;
-  const width=Math.min(Math.max(184,rect.width),Math.max(1,w-16));
-  const left=Math.min(Math.max(x+8,rect.right-width),x+w-width-8);
+  const style=getComputedStyle(panel),preferred=parseFloat(style.getPropertyValue("--ec-picker-width"))||248;
+  const width=Math.min(Math.max(preferred,rect.width),Math.max(1,w-16));
+  // Keep the glass over its selected control, near the original toolbar edge.
+  // The real select and its stable hit face never move or resize.
+  const shell=document.getElementById("app")?.getBoundingClientRect();
+  const right=Math.min(x+w-8,Math.max(x+width+8,(shell?.right||x+w)-24));
+  const left=right-width;
   panel.style.width=width+"px";
-  const natural=panel.scrollHeight,below=y+h-8-rect.bottom-5,above=rect.top-y-13;
-  const up=below<natural&&above>below,space=Math.max(1,up?above:below);
-  panel.style.maxHeight=space+"px";
+  panel.style.maxHeight=Math.max(1,h-16)+"px";
+  const picked=(rows.find(({row,option})=>!row.disabled&&option.value===select.value)||rows.find(({row})=>!row.disabled))?.row;
+  const height=panel.offsetHeight,selectedCenter=picked?picked.offsetTop+picked.offsetHeight/2:height/2;
+  const preferredTop=rect.top+rect.height/2-selectedCenter;
+  const top=Math.max(y+8,Math.min(preferredTop,y+h-height-8));
   panel.style.left=left+"px";
-  panel.style.top=(up?Math.max(y+8,rect.top-5-Math.min(natural,space)):rect.bottom+5)+"px";
-  panel.style.transformOrigin=(rect.right-left)+"px "+(up?"100%":"0%");
+  panel.style.top=top+"px";
+  panel.style.transformOrigin="0 0";
+  state.anchorTransform="translate("+(rect.left-left)+"px, "+(rect.top-top)+"px) scale("+
+    Math.max(.01,rect.width/Math.max(1,panel.offsetWidth))+", "+Math.max(.01,rect.height/Math.max(1,height))+")";
+  state.anchorRadius=style.getPropertyValue("--ec-picker-radius").trim()||"28px";
+  state.anchorRect={left:rect.left,right:rect.right,top:rect.top,bottom:rect.bottom};
 }
 function retireInstantPicker(state){
   if(state.disposed)return;state.disposed=true;
@@ -3124,16 +3135,20 @@ function retireInstantPicker(state){
 }
 function animateInstantPicker(state,open){
   const {panel}=state,preference=matchMedia("(prefers-reduced-motion: reduce)");
-  const old=state.animation;
-  const {timing,scale}=compactPopupTiming(panel,!open);
-  const from=old?{opacity:getComputedStyle(panel).opacity,transform:getComputedStyle(panel).transform}:
-    {opacity:open?0:1,transform:open?scale:"scale(1)"};
+  const old=state.animation,style=getComputedStyle(panel);
+  const {timing}=compactPopupTiming(panel,!open);
+  timing.duration=Number.parseFloat(style.getPropertyValue(open?"--ec-picker-enter":"--ec-picker-exit"))||timing.duration;
+  const anchor=state.anchorTransform,expanded="translate(0px, 0px) scale(1, 1)",radius=state.anchorRadius;
+  // Expand the glass from the pressed pill, then collapse into it on exit.
+  // Reverse from actual visible geometry, tint opacity and corner radius.
+  const from=old?{opacity:style.opacity,transform:style.transform,borderRadius:style.borderRadius}:
+    {opacity:open?0:1,transform:open?anchor:expanded,borderRadius:open?"50%":radius};
   old?.cancel();state.animation=null;
   if(preference.matches||!panel.animate||!timing.duration){
     if(!open)retireInstantPicker(state);
     return;
   }
-  const animation=panel.animate([from,{opacity:open?1:0,transform:open?"scale(1)":scale}],timing);
+  const animation=panel.animate([from,{opacity:open?1:0,transform:open?expanded:anchor,borderRadius:open?radius:"50%"}],timing);
   state.animation=animation;
   animation.finished.then(()=>{
     if(instantPickerSession!==state||state.animation!==animation)return;
@@ -3183,6 +3198,16 @@ function openInstantPicker(select,button){
     observer.observe(document.getElementById("app"),{childList:true,subtree:true,attributes:true,attributeFilter:["disabled"]});
     const signal=life.signal;
     shield.addEventListener("click",()=>closeInstantPicker(state),{signal});
+    // The expanding panel can cover the original trigger. A second physical
+    // tap on that same hit target dismisses instead of accidentally choosing
+    // a different row while the glass is still changing size.
+    panel.addEventListener("click",event=>{
+      const hit=state.anchorRect;
+      if(!state.open||!event.detail||!hit||event.clientX<hit.left||event.clientX>hit.right||
+         event.clientY<hit.top||event.clientY>hit.bottom)return;
+      event.preventDefault();event.stopImmediatePropagation();closeInstantPicker(state);
+    },{capture:true,signal});
+
     panel.addEventListener("keydown",event=>{
       const rows=state.rows.map(item=>item.row).filter(row=>!row.disabled),i=rows.indexOf(document.activeElement);
       if(event.key==="Escape"){event.preventDefault();event.stopPropagation();closeInstantPicker(state);return;}

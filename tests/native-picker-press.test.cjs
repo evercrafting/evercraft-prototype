@@ -110,15 +110,15 @@ test("closing a custom picker immediately removes its input layer, before motion
 });
 test("custom menu reverses an in-flight exit without letting stale promises retire the reopened menu",async()=>{
   const first=app.indexOf("function animateInstantPicker("),last=app.indexOf("function closeInstantPicker(",first);
-  let retired=0,visible={opacity:".65",transform:"matrix(.94, 0, 0, .94, 0, 0)"};
+  let retired=0,visible={opacity:".65",transform:"matrix(.94, 0, 0, .94, 0, 0)",borderRadius:"43px",getPropertyValue:()=>""};
   const motions=[];
   const panel={animate(frames,timing){let resolve,reject;const motion={frames,timing,finished:new Promise((a,b)=>{resolve=a;reject=b;}),finish:()=>resolve(),cancel:()=>reject(new Error("interrupted"))};motions.push(motion);return motion;}};
-  const state={panel,open:true,animation:null};
+  const state={panel,open:true,animation:null,anchorTransform:"translate(120px, 3px) scale(.4, .22)",anchorRadius:"28px"};
   const animate=runInNewContext(app.slice(first,last)+"\nanimateInstantPicker",{instantPickerSession:state,matchMedia:()=>({matches:false}),compactPopupTiming:()=>({timing:{duration:140},scale:"scale(.92)"}),getComputedStyle:()=>visible,retireInstantPicker:()=>retired++});
-  animate(state,true);state.open=false;animate(state,false);const exit=motions.at(-1);
+  animate(state,true);assert.equal(motions[0].frames[0].transform,state.anchorTransform);assert.equal(motions[0].frames[0].borderRadius,"50%");state.open=false;animate(state,false);const exit=motions.at(-1);
   assert.equal(exit.frames[0].opacity,".65");
   state.open=true;animate(state,true);const reopen=motions.at(-1);
-  assert.equal(reopen.frames[0].transform,visible.transform);assert.equal(reopen.frames[1].transform,"scale(1)");
+  assert.equal(reopen.frames[0].transform,visible.transform);assert.equal(reopen.frames[1].transform,"translate(0px, 0px) scale(1, 1)");assert.equal(reopen.frames[0].borderRadius,visible.borderRadius);assert.equal(exit.frames[1].transform,state.anchorTransform);
   exit.finish();await Promise.resolve();assert.equal(retired,0);assert.equal(state.animation,reopen);
   reopen.finish();await Promise.resolve();assert.equal(retired,0);assert.equal(state.animation,null);
   state.open=false;animate(state,false);motions.at(-1).finish();await Promise.resolve();assert.equal(retired,1);
@@ -130,15 +130,20 @@ test("only exact picker values are enhanced and account controls inherit their o
   assert.match(app,/select\.value=option\.value;select\.dispatchEvent\(new Event\("change",\{bubbles:true\}\)\)/);
 });
 
-test("the two animated pickers preserve the approved graphite glass and animate the backdrop root itself",()=>{
-  const start=css.indexOf(".ec-instant-picker-menu{"),end=css.indexOf(".ec-instant-picker-option{",start);
+test("the two pickers retain translucent glass and the connected expand/return without altering shared popup tokens",()=>{
+  const start=css.indexOf(".ec-instant-picker-menu{"),end=css.indexOf(".ec-instant-picker-option:focus-visible",start);
   assert(start>=0&&end>start);
   const material=css.slice(start,end);
-  assert.match(material,/background:var\(--ec-popup-sheen\),rgba\(var\(--ec-popup-rgb\),var\(--ec-popup-density\)\)/);
+  assert.match(material,/--ec-picker-width:248px;--ec-picker-radius:28px;--ec-picker-density:\.28;/);
+  assert.match(material,/--ec-picker-enter:220ms;--ec-picker-exit:180ms;/);
+  assert.match(material,/background:var\(--ec-popup-sheen\),rgba\(var\(--ec-popup-rgb\),var\(--ec-picker-density\)\)/);
   assert.match(material,/backdrop-filter:blur\(var\(--ec-popup-blur\)\) saturate\(1\.05\)!important/);
   assert.match(material,/@media\(prefers-reduced-transparency:reduce\)\{\s*\.ec-instant-picker-menu\{\s*background:var\(--ec-popup-matte\);-webkit-backdrop-filter:none!important;backdrop-filter:none!important/);
-  assert.doesNotMatch(material,/::before|background:transparent/);
+  assert.match(material,/\.ec-instant-picker-check\{order:-1;/);
+  assert.doesNotMatch(material,/\.ec-instant-picker-option\[aria-checked=true\]\{background:/);
+  assert.doesNotMatch(material.slice(0,material.indexOf(".ec-instant-picker-option{")),/::before|background:transparent/);
   for(const [token,value] of [["rgb","43,44,47"],["density",".83"],["blur","16px"],["enter","180ms"],["exit","140ms"],["scale",".92"],["curve","cubic-bezier(.22,.8,.25,1)"]]){
-    assert(css.includes("--ec-popup-"+token+":"+value+";"),"approved popup token: "+token);
+    assert(css.includes("--ec-popup-"+token+":"+value+";"),"unchanged shared popup token: "+token);
   }
+  assert.match(app,/panel\.addEventListener\("click",event=>\{[\s\S]*?state\.anchorRect[\s\S]*?stopImmediatePropagation\(\);closeInstantPicker\(state\)/);
 });
