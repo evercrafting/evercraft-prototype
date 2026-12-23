@@ -3037,7 +3037,7 @@ function playNativePickerPress(event){
   if(event.isPrimary===false||(event.button!=null&&event.button!==0))return;
   const target=event.target;
   const library=target?.closest?.(".deck-masthead .sortsel");
-  const trigger=target?.closest?.("#listmain #deck-search-mode")||
+  const trigger=instantPickerFace(target)||target?.closest?.("#listmain #deck-search-mode")||
     (library?.querySelector("#dsort")?library:null);
   if(!trigger?.animate||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
   const previous=nativePickerPressMotions.get(trigger);
@@ -3058,6 +3058,154 @@ function playNativePickerPress(event){
     motion.finished.then(()=>cleanup(motion),()=>cleanup(motion));
   }catch{ /* Native select remains fully functional if motion is unavailable. */ }
 }
+// The two owner-approved quick menus keep their original select as the value,
+ // styling and change-event source; only presentation and hit testing are app owned.
+const instantPickerOwners=new WeakMap();
+let instantPickerSession=null;
+function bindInstantPicker(select){
+  if(!select||select.hasAttribute("data-ec-instant-picker"))return;
+  const library=select.id==="dsort"&&select.closest(".deck-masthead .sortsel");
+  if(!library&&!(select.id==="deck-search-mode"&&select.closest("#listmain .decklist-unified-search")))return;
+  const face=library||select,wrap=document.createElement("div"),button=document.createElement("button");
+  wrap.className="ec-instant-picker"+(library?" ec-instant-picker-library":" ec-instant-picker-deck");
+  button.type="button";button.className="ec-instant-picker-trigger";
+  button.id=select.id+"-trigger";button.setAttribute("aria-haspopup","menu");
+  button.setAttribute("aria-expanded","false");
+  button.setAttribute("aria-controls","ec-instant-picker-menu");
+  const sync=()=>{button.setAttribute("aria-label",(library?"Sort decks":"Search mode")+": "+select.selectedOptions[0]?.textContent);};
+  sync();button.disabled=select.disabled;instantPickerOwners.set(button,select);
+  face.before(wrap);wrap.append(face,button);
+  select.dataset.ecInstantPicker="";select.tabIndex=-1;select.setAttribute("aria-hidden","true");
+  select.addEventListener("change",sync);
+  button.addEventListener("click",()=>toggleInstantPicker(select,button));
+  button.addEventListener("keydown",event=>{
+    if(!["ArrowDown","ArrowUp"].includes(event.key))return;
+    event.preventDefault();openInstantPicker(select,button);
+  });
+}
+function instantPickerFace(target){
+  const owner=instantPickerOwners.get(target?.closest?.(".ec-instant-picker-trigger"));
+  return owner&&(owner.closest(".deck-masthead .sortsel")||owner);
+}
+function placeInstantPicker(state){
+  const {button,panel}=state,rect=button.getBoundingClientRect(),viewport=window.visualViewport;
+  const x=viewport?.offsetLeft||0,y=viewport?.offsetTop||0,w=viewport?.width||innerWidth,h=viewport?.height||innerHeight;
+  const width=Math.min(Math.max(184,rect.width),Math.max(1,w-16));
+  const left=Math.min(Math.max(x+8,rect.right-width),x+w-width-8);
+  panel.style.width=width+"px";
+  const natural=panel.scrollHeight,below=y+h-8-rect.bottom-5,above=rect.top-y-13;
+  const up=below<natural&&above>below,space=Math.max(1,up?above:below);
+  panel.style.maxHeight=space+"px";
+  panel.style.left=left+"px";
+  panel.style.top=(up?Math.max(y+8,rect.top-5-Math.min(natural,space)):rect.bottom+5)+"px";
+  panel.style.transformOrigin=(rect.right-left)+"px "+(up?"100%":"0%");
+}
+function retireInstantPicker(state){
+  if(state.disposed)return;state.disposed=true;
+  if(instantPickerSession===state)instantPickerSession=null;
+  state.animation?.cancel();
+  state.life.abort();state.observer.disconnect();
+  state.panel.remove();state.shield.remove();
+  state.button.setAttribute("aria-expanded","false");
+}
+function animateInstantPicker(state,open){
+  const {panel}=state,preference=matchMedia("(prefers-reduced-motion: reduce)");
+  const old=state.animation;
+  const {timing,scale}=compactPopupTiming(panel,!open);
+  const from=old?{opacity:getComputedStyle(panel).opacity,transform:getComputedStyle(panel).transform}:
+    {opacity:open?0:1,transform:open?scale:"scale(1)"};
+  old?.cancel();state.animation=null;
+  if(preference.matches||!panel.animate||!timing.duration){
+    if(!open)retireInstantPicker(state);
+    return;
+  }
+  const animation=panel.animate([from,{opacity:open?1:0,transform:open?"scale(1)":scale}],timing);
+  state.animation=animation;
+  animation.finished.then(()=>{
+    if(instantPickerSession!==state||state.animation!==animation)return;
+    state.animation=null;animation.cancel();
+    if(!state.open)retireInstantPicker(state);
+  },()=>{});
+}
+function closeInstantPicker(state,restore=true){
+  if(instantPickerSession!==state||!state.open)return;
+  // Release input and accessibility synchronously; the exit is decoration.
+  state.open=false;
+  state.button.setAttribute("aria-expanded","false");
+  state.shield.hidden=true;state.panel.inert=true;
+  state.panel.setAttribute("aria-hidden","true");state.panel.classList.remove("is-open");
+  if(restore&&state.button.isConnected&&!state.button.disabled)state.button.focus({preventScroll:true});
+  animateInstantPicker(state,false);
+}
+function openInstantPicker(select,button){
+  if(select.disabled||button.disabled||!button.isConnected)return;
+  let state=instantPickerSession;
+  if(state&&state.button!==button){retireInstantPicker(state);state=null;}
+  if(state?.open)return;
+  if(!state){
+    const panel=document.createElement("div"),shield=document.createElement("button"),life=new AbortController();
+    panel.id="ec-instant-picker-menu";panel.className="ec-instant-picker-menu";
+    panel.setAttribute("role","menu");panel.setAttribute("aria-labelledby",button.id);
+    shield.type="button";shield.className="ec-instant-picker-shield";
+    shield.tabIndex=-1;shield.setAttribute("aria-hidden","true");
+    instantPickerOwners.set(shield,select);
+    const rows=[...select.options].map(option=>{
+      const row=document.createElement("button"),mark=document.createElement("span"),label=document.createElement("span");
+      row.type="button";row.className="ec-instant-picker-option";row.setAttribute("role","menuitemradio");row.tabIndex=-1;
+      row.disabled=option.disabled;mark.className="ec-instant-picker-check";mark.setAttribute("aria-hidden","true");mark.textContent="✓";
+      label.textContent=option.textContent;row.append(label,mark);panel.append(row);instantPickerOwners.set(row,select);
+      row.addEventListener("click",()=>{
+        if(!state.open||select.disabled||option.disabled||!select.isConnected)return;
+        const changed=select.value!==option.value;
+        closeInstantPicker(state);
+        if(changed){select.value=option.value;select.dispatchEvent(new Event("change",{bubbles:true}));}
+      });
+      return {row,option};
+    });
+    const observer=new MutationObserver(()=>{if(!button.isConnected||!select.isConnected||button.disabled||select.disabled)retireInstantPicker(state);});
+    state={select,button,panel,shield,rows,life,observer,open:false,animation:null};
+    instantPickerSession=state;
+    mountShellOverlay(shield,panel);
+    observer.observe(document.getElementById("app"),{childList:true,subtree:true,attributes:true,attributeFilter:["disabled"]});
+    const signal=life.signal;
+    shield.addEventListener("click",()=>closeInstantPicker(state),{signal});
+    panel.addEventListener("keydown",event=>{
+      const rows=state.rows.map(item=>item.row).filter(row=>!row.disabled),i=rows.indexOf(document.activeElement);
+      if(event.key==="Escape"){event.preventDefault();event.stopPropagation();closeInstantPicker(state);return;}
+      if(event.key==="Tab"){closeInstantPicker(state);return;}
+      let next;
+      if(event.key==="ArrowDown")next=rows[(i+1)%rows.length];
+      if(event.key==="ArrowUp")next=rows[(i+rows.length-1)%rows.length];
+      if(event.key==="Home")next=rows[0];
+      if(event.key==="End")next=rows.at(-1);
+      if(next){event.preventDefault();event.stopPropagation();next.focus({preventScroll:true});}
+    },{signal});
+    button.addEventListener("keydown",event=>{
+      if(state.open&&event.key==="Escape"){event.preventDefault();event.stopPropagation();closeInstantPicker(state);}
+    },{signal});
+    window.addEventListener("hashchange",()=>retireInstantPicker(state),{signal});
+    window.addEventListener("resize",()=>{if(state.open)placeInstantPicker(state)},{signal,passive:true});
+    window.visualViewport?.addEventListener("resize",()=>{if(state.open)placeInstantPicker(state)},{signal,passive:true});
+    matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change",event=>{
+      if(!event.matches||instantPickerSession!==state)return;
+      state.animation?.cancel();state.animation=null;
+      if(!state.open)retireInstantPicker(state);
+    },{signal});
+  }
+  state.open=true;state.shield.hidden=false;state.panel.inert=false;
+  state.panel.removeAttribute("aria-hidden");state.panel.classList.add("is-open");
+  button.setAttribute("aria-expanded","true");
+  for(const {row,option} of state.rows){row.disabled=option.disabled;row.setAttribute("aria-checked",String(option.value===select.value));}
+  placeInstantPicker(state);
+  animateInstantPicker(state,true);
+  (state.rows.find(({row,option})=>!row.disabled&&option.value===select.value)||state.rows.find(({row})=>!row.disabled))?.row.focus({preventScroll:true});
+}
+function toggleInstantPicker(select,button){
+  const state=instantPickerSession;
+  if(state?.button===button&&state.open){closeInstantPicker(state);return;}
+  openInstantPicker(select,button);
+}
+
 // Text fields normally match :focus-visible after a tap. Preserve native focus
 // and caret behavior; only the shared visual ring uses navigation modality.
 function rememberFieldPointer(event){
@@ -23485,7 +23633,7 @@ function bindProfileMedia(preview){
     };
   });
 }
-function _u(){const quick=document.getElementById("deck-quick-query");if(quick)bindDecklistQuickAdd(quick);var t=document.getElementById("dq");t&&t.addEventListener("input",function(){wt.q=t.value,renderDeckLibraryResults()});var n=document.getElementById("dsort");n&&n.addEventListener("change",function(){wt.sort=n.value,renderDeckLibraryResults()});var a=document.getElementById("cq");if(a){
+function _u(){const quick=document.getElementById("deck-quick-query");if(quick)bindDecklistQuickAdd(quick);var t=document.getElementById("dq");t&&t.addEventListener("input",function(){wt.q=t.value,renderDeckLibraryResults()});var n=document.getElementById("dsort");n&&n.addEventListener("change",function(){wt.sort=n.value,renderDeckLibraryResults()});bindInstantPicker(n);bindInstantPicker(document.getElementById("deck-search-mode"));var a=document.getElementById("cq");if(a){
   var results=document.getElementById("cres");
   if(M.base==="new"){
     var route=M.id;
@@ -24078,6 +24226,10 @@ function mountedCollectionOverlayAllows(node){
   return false;
 }
 function accountEditorControls(node){
+  // Presentation-only alternate trigger/rows inherit the original select's
+  // exact mounted-route admission. Never enable an account mutation.
+  const pickerOwner=instantPickerOwners.get(node);
+  if(pickerOwner)return pickerOwner.isConnected&&!pickerOwner.disabled&&accountEditorControls(pickerOwner);
   const mounted=accountShellDocument,editor=mounted?.editor;
   if(mountedSocialAllows(node)||mountedUsernameAllows(node)||mountedSettingsAllows(node))return true;
   if(!mounted||mounted.state!=="ready"||!mounted.guard())return false;

@@ -173,6 +173,36 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       await page.getByRole("button",{name:"Close card detail"}).tap();
       await page.locator(".cdsheet").waitFor({state:"detached"});
       assert.equal(await page.locator(".discovery-shared-flight,.discovery-source-hidden,.discovery-artwork-bridge").count(),0);
+      if(surface.name==="Directory New Printings list"){
+        await tile.tap();
+        await page.waitForFunction(()=>!document.querySelector(".discovery-shared-flight"));
+        const pull=await page.evaluate(sel=>{
+          const sheet=document.querySelector(".cdsheet"),handle=sheet.querySelector(".grab"),card=sheet.querySelector("#cdimg");
+          const origin=handle.getBoundingClientRect(),x=origin.left+origin.width/2,y=origin.top+origin.height/2;
+          const send=(kind,offset)=>{
+            const point={identifier:41,clientX:x,clientY:y+offset};
+            const event=new Event(kind,{bubbles:true,cancelable:true});
+            Object.defineProperty(event,"touches",{value:kind==="touchend"?[]:[point]});
+            Object.defineProperty(event,"changedTouches",{value:[point]});
+            handle.dispatchEvent(event);
+          };
+          send("touchstart",0);send("touchmove",76);
+          const before=card.getBoundingClientRect(),beforePanel=sheet.getBoundingClientRect().top;
+          send("touchend",76);
+          const art=document.querySelector(".discovery-shared-flight"),flight=art?.getBoundingClientRect();
+          const afterPanel=sheet.getBoundingClientRect().top;
+          const target=document.querySelector(sel+" img").getBoundingClientRect();
+          const clock=art?.getAnimations().find(a=>a.effect.getKeyframes().some(f=>f.transform));
+          const end=clock?.effect.getKeyframes().at(-1);
+          const m=end&&new DOMMatrixReadOnly(end.transform),frame=art?.style;
+          const terminal=m&&{x:parseFloat(frame.left)+m.m41,y:parseFloat(frame.top)+m.m42,w:parseFloat(frame.width)*m.m11,h:parseFloat(frame.height)*m.m22};
+          return {dragged:sheet.dataset.dismissing==="true",panelDelta:Math.abs(afterPanel-beforePanel),
+            startDelta:flight&&Math.max(Math.abs(flight.x-before.x),Math.abs(flight.y-before.y),Math.abs(flight.width-before.width)),
+            endDelta:terminal&&Math.max(Math.abs(terminal.x-target.x),Math.abs(terminal.y-target.y),Math.abs(terminal.w-target.width))};
+        },surface.tile);
+        assert(pull.dragged&&pull.panelDelta<2&&pull.startDelta<16&&pull.endDelta<2,JSON.stringify(pull));
+        await page.locator(".cdsheet").waitFor({state:"detached"});
+      }
       await page.emulateMedia({reducedMotion:"reduce"});
       await tile.tap();
       await page.locator(".cdsheet").waitFor();
