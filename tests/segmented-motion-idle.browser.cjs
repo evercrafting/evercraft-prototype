@@ -12,7 +12,9 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
    await useLocalLibrary(ctx,"Motion QA");
    await ctx.addInitScript(()=>{
     const raf=window.requestAnimationFrame.bind(window);
-    window.__segSamples=0;
+    window.__segSamples=0;window.__segGeometryReads=0;
+    const rect=Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect=function(){if(this.matches(".magic-tabs"))window.__segGeometryReads++;return rect.call(this)};
     window.requestAnimationFrame=fn=>raf(time=>{if(fn.name==="trackPainted")window.__segSamples++;fn(time);});
    });
    const page=await ctx.newPage(),errors=[];
@@ -42,6 +44,13 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
     assert.equal(await rail.locator(".ec-seg-indicator").count(),1);
    }
    await settled("Card Previews");
+   const unrelated=await page.evaluate(async()=>{
+    const box=document.createElement("div");box.hidden=true;const before=window.__segGeometryReads;
+    document.body.append(box);box.classList.add("qa-unrelated");box.append(document.createElement("span"));box.remove();
+    await Promise.resolve();await Promise.resolve();await Promise.resolve();
+    return window.__segGeometryReads-before;
+   });
+   assert.equal(unrelated,0,"unrelated DOM changes must not read active segmented geometry");
    const prior=await count();
    await rail.getByText("Commander Precons",{exact:true}).evaluate(el=>el.click());
    // Prove a normal glide is sampled independently of the rapid sequence:
