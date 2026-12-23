@@ -10979,7 +10979,10 @@ function Kt(){
   }
   if(!main||!header||!button)return;
   function sync(){
-    button.hidden=main.scrollTop<header.offsetHeight;
+    const hidden=main.scrollTop<header.offsetHeight;
+    // Setting a reflected attribute to its existing value still emits a
+    // mutation record. Do not invalidate style/observers on every scroll.
+    if(button.hidden!==hidden)button.hidden=hidden;
   }
   main.addEventListener("scroll",sync,{passive:true});
   button.addEventListener("click",function(){
@@ -11015,21 +11018,33 @@ function pd(section){
 function ha(){
   if(M.base!=="list")return;
   const main=document.getElementById("listmain");
+  if(!main)return;
+  const scrollTop=main.scrollTop;
   if(qn.jump?.main===main){
-    if(Math.abs(main.scrollTop-qn.jump.goal)>1)return;
+    if(Math.abs(scrollTop-qn.jump.goal)>1)return;
     clearDecklistJump();
   }
-  const sections=document.getElementById("decklist-results")?.children;
-  if(!main||!sections)return;
+  const results=document.getElementById("decklist-results"),sections=results?.children;
+  if(!sections)return;
   const inset=main.getBoundingClientRect().top+8;
   // Tokens lives after the grouped cards, not inside decklist-results.
   // A short final section may stop below the sticky edge at the bottom.
-  const atEnd=main.scrollTop>0&&main.scrollHeight-main.clientHeight-main.scrollTop<2;
+  const atEnd=scrollTop>0&&main.scrollHeight-main.clientHeight-scrollTop<2;
   const tokens=document.getElementById("sec-Tokens");
   if(tokens&&(atEnd||tokens.getBoundingClientRect().top<=inset)){Ni("Tokens");return}
   if(atEnd){
     const tail=[...sections].reverse().find(section=>section.id.startsWith("sec-"));
     if(tail){Ni(tail.id.slice(4));return}
+  }
+  // During most frames the selected group stays the same. Inspect just its
+  // live bounds and the next group; do not read every later section's layout.
+  // Large jumps, reversals, replacements, and the terminal Tokens case still
+  // use the original exact selection scan. Never cache geometry across frames.
+  const current=qn.active&&document.getElementById("sec-"+qn.active);
+  if(!decklistSectionBatch&&current?.parentElement===results&&current.getBoundingClientRect().top<=inset){
+    let next=current.nextElementSibling;
+    while(next&&!next.id.startsWith("sec-"))next=next.nextElementSibling;
+    if(!next||next.getBoundingClientRect().top>inset){Ni(qn.active);return}
   }
   for(let index=sections.length-1;index>=0;index--){
     const section=sections[index];
@@ -23874,19 +23889,34 @@ const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const i
   if(document.readyState==="complete")onWake();
   else window.addEventListener("load",onWake,{once:true});
 }
-function bs(){
-  var header=document.querySelector(".bar");
-  if(header)header.classList.toggle("scrolled",re()>4);
+var headerScrollFrame=0,headerScrollBinding=null;
+function headerIsScrolled(binding){
+  return (binding.screen?binding.screen.scrollTop:window.scrollY)>4;
 }
-var headerScrollFrame=0;
-function scheduleHeaderScroll(){
-  if(headerScrollFrame)return;
-  headerScrollFrame=requestAnimationFrame(function(){headerScrollFrame=0;bs()});
+function bs(){
+  const binding=headerScrollBinding;
+  if(!binding?.header?.isConnected)return;
+  const scrolled=headerIsScrolled(binding);
+  if(binding.header.classList.contains("scrolled")!==scrolled)binding.header.classList.toggle("scrolled",scrolled);
+}
+function scheduleHeaderScroll(event){
+  const binding=headerScrollBinding;
+  if(!binding?.header?.isConnected||headerScrollFrame)return;
+  // The mounted scrollport owns its scroll. Its header changes only at the
+  // four-pixel threshold, not on every frame of a native drag or fling.
+  if(event?.currentTarget&&event.currentTarget!==(binding.screen||window))return;
+  if(headerIsScrolled(binding)===binding.header.classList.contains("scrolled"))return;
+  headerScrollFrame=requestAnimationFrame(function(){
+    headerScrollFrame=0;
+    if(binding===headerScrollBinding)bs();
+  });
 }
 function Fu(){
+  if(headerScrollFrame){cancelAnimationFrame(headerScrollFrame);headerScrollFrame=0;}
+  var screen=document.querySelector("#app > main.screen");
+  headerScrollBinding={screen,header:document.querySelector(".bar")};
   bs();
   bindDeckCoverPrices();
-  var screen=document.querySelector("#app > main.screen");
   screen?.addEventListener("scroll",scheduleHeaderScroll,{passive:true});
   if(M.base==="list"&&screen){
     var frame=0;
@@ -26441,6 +26471,19 @@ document.addEventListener("visibilitychange",()=>{
 })();
 
 
+/* Mutation observers for motion only own the indicator surface. Replacing
+ * the surface or changing its ancestors' visibility still requires a sync,
+ * but lazy art, list rows, messages, price chips and other page mutations do not. */
+function motionSurfaceChanged(records,previous,current){
+  if(previous!==current)return true;
+  if(!current)return false;
+  return records.some(record=>{
+    const target=record.target;
+    return target===current||current.contains(target)||
+      (record.type==="attributes"&&target.nodeType===1&&target.contains(current));
+  });
+}
+
 /* Bottom dock: share the selected-highlight motion across primary and deck workspace navigation. */
 (function(){
   const RAIL="#dock .cap:not([hidden]) > .cap-in";
@@ -26518,8 +26561,13 @@ document.addEventListener("visibilitychange",()=>{
   const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;sync();});};
   const ro=typeof ResizeObserver==="function"?new ResizeObserver(()=>sync()):null;
   let observed=null;
-  function watch(){const rail=railNow();if(!ro||!rail||rail===observed)return;if(observed)ro.unobserve(observed);observed=rail;ro.observe(rail);}
-  new MutationObserver(()=>{watch();schedule();}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-current","hidden"]});
+  function watch(){const rail=railNow();if(!ro||rail===observed)return;if(observed)ro.unobserve(observed);observed=rail;if(rail)ro.observe(rail);}
+  let observedDock=document.getElementById("dock");
+  new MutationObserver(records=>{
+    const dock=document.getElementById("dock"),changed=motionSurfaceChanged(records,observedDock,dock);
+    observedDock=dock;
+    if(changed){watch();schedule();}
+  }).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-current","hidden"]});
   addEventListener("resize",sync,{passive:true});
   addEventListener("pageshow",sync);
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(sync);
@@ -26551,9 +26599,22 @@ document.addEventListener("visibilitychange",()=>{
   }
   let queued=false;
   const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;sync();});};
-  new MutationObserver(schedule).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-current"]});
+  let observedRail=null;
+  const ro=typeof ResizeObserver==="function"?new ResizeObserver(schedule):null;
+  function watch(rail){
+    if(rail===observedRail)return;
+    if(observedRail)ro?.unobserve(observedRail);
+    observedRail=rail;
+    if(rail)ro?.observe(rail);
+  }
+  new MutationObserver(records=>{
+    const rail=railNow(),changed=motionSurfaceChanged(records,observedRail,rail);
+    watch(rail);
+    if(changed)schedule();
+  }).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-current","hidden"]});
   addEventListener("resize",schedule,{passive:true});
   addEventListener("pageshow",schedule);
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(schedule);
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",schedule);else schedule();
+  const start=()=>{watch(railNow());schedule();};
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
 })();

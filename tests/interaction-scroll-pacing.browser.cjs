@@ -59,6 +59,24 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
   await blank.goto("about:blank");await blank.bringToFront();
   const blankResult=await startFrames(600,blank);
   const control=summarize(await blankResult());
+  if(wk){
+    // Calibrating only a motionless blank tab can misattribute headless
+    // WebKit's native wheel/compositor timing to application JavaScript.
+    // This minimal nested scrollport has the same narrow viewport and no
+    // app callbacks, images, catalogue, filters, fonts or transitions.
+    await blank.setContent('<style>html,body{margin:0;height:100%;overflow:hidden;background:#101010}main{height:100%;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}div{height:249px;border-bottom:1px solid #272727}</style><main>'+('<div></div>'.repeat(24))+'</main>');
+    await blank.mouse.move(width/2,300);
+    for(let i=0;i<2;i++){
+      await blank.evaluate(()=>{document.querySelector("main").scrollTop=0});
+      await blank.waitForTimeout(260);
+      const probe=await startFrames(700,blank);
+      await blank.mouse.wheel(0,320);
+      const timing=summarize(await probe());
+      const moved=await blank.evaluate(()=>document.querySelector("main").scrollTop);
+      assert(moved>5,"nested native wheel control must actually move");
+      console.log("SCROLL_NATIVE_CONTROL",JSON.stringify({run:i+1,engine:"webkit",moved,...timing}));
+    }
+  }
   await blank.close();
   await p.goto(host.base+"#/home");
   await pane.waitFor();await p.bringToFront();
@@ -119,6 +137,28 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
           console.log("SCROLL_ATTRIBUTION",JSON.stringify({route,variant,engine:"webkit",width,
             ...state,scrollRange:warmDim,moved,...timings,calibrated}));
         }finally{if(style)await style.evaluate(el=>el.remove())}
+      }
+      // Distinguish app activity at rest from rendering/scroll scheduling
+      // during real input. JS-driven movement is diagnostic, never a proposed
+      // replacement for native scrolling or a measure of physical touch FPS.
+      if(["#/decks","#/cards","#/list/gisa"].includes(route)){
+        for(const variant of ["idle","programmatic"]){
+          await pane.evaluate(el=>{el.scrollTop=0});
+          await p.waitForTimeout(260);
+          const probe=await startFrames(700);
+          if(variant==="programmatic")await pane.evaluate(el=>{
+            const start=performance.now(),range=Math.min(320,el.scrollHeight-el.clientHeight);
+            function advance(){
+              const v=Math.min(1,(performance.now()-start)/500);
+              el.scrollTop=range*v;
+              if(v<1)requestAnimationFrame(advance);
+            }
+            requestAnimationFrame(advance);
+          });
+          const timings=summarize(await probe()),moved=await top();
+          if(variant==="programmatic")assert(moved>5,"scripted diagnostic must advance scroll offset");
+          console.log("SCROLL_MOVEMENT_ISOLATE",JSON.stringify({route,variant,engine:"webkit",width,moved,...timings,calibrated}));
+        }
       }
     }
     exercised++;
