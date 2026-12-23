@@ -8260,3 +8260,10 @@ main.magic-screen.primary-five .magic-lair-series>h3{
    behind the plane. Its stationary detail viewer is revealed during a pull
    and before the artwork lands. Zoom/pan at rest is still fully opaque. */
 .lb[data-shared-decklist],.lb[data-shared-decklist].out{background:transparent}
+
+/* Opt-in non-card pull: preserve the exact stationary material; while moving,
+   use a fixed rounded contour and tinted (not live-filtered) scrim. The
+   independent foreground and tint move without per-frame mask raster/blur. */
+.sheet[data-non-card-motion="true"].sheet-dragging{will-change:transform}
+.sheet[data-non-card-motion="true"][data-sheet-motion="notifications"]:is(.sheet-dragging,[data-dismissing]){border-radius:24px 24px 0 0;clip-path:none}
+.sheet-bg:has(+.sheet[data-non-card-motion="true"]:is(.sheet-dragging,[data-dismissing])){will-change:opacity;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
