@@ -13,7 +13,7 @@ const source=app.slice(start,end+6);
 // harness. Simulate only the selection, DOM replacement and paint lifecycle;
 // real compositor smoothness still belongs to mobile WebKit/Chromium QA.
 function harness(){
-  let now=0,id=0,rail=null,mutate,preferenceChanged,reduced=false,reads=0;
+  let now=0,id=0,rail=null,mutate,preferenceChanged,reduced=false,reads=0,forcedLayouts=0;
   const frames=new Map(),micro=[];
   const media={get matches(){return reduced},addEventListener(type,fn){preferenceChanged=fn}};
   const createPill=()=>{
@@ -25,7 +25,7 @@ function harness(){
       width:{set(value){width=parseFloat(value)},get(){return width+"px"}},
       height:{set(value){height=parseFloat(value)},get(){return height+"px"}}
     });
-    return {dataset:data,style,isConnected:true,offsetWidth:100,setAttribute(){},
+    return {dataset:data,style,isConnected:true,get offsetWidth(){forcedLayouts++;return 100},setAttribute(){},
       removeAttribute(key){delete data[key.replace(/^data-/,"")]},
       getBoundingClientRect(){return {left:position(),top:0,width,height};}};
   };
@@ -54,7 +54,7 @@ function harness(){
     MutationObserver:class{constructor(fn){mutate=fn}observe(){}},
     ResizeObserver:class{observe(){}}
   });
-  return {tick,settle,change,get reads(){return reads},unrelated(){const target={nodeType:1,matches:()=>false,closest:()=>null,querySelector:()=>null};mutate([{type:"attributes",target},{type:"childList",target,addedNodes:[target],removedNodes:[]}]);flush();},select(k){rail.selected=k;change()},
+  return {tick,settle,change,get reads(){return reads},get forcedLayouts(){return forcedLayouts},unrelated(){const target={nodeType:1,matches:()=>false,closest:()=>null,querySelector:()=>null};mutate([{type:"attributes",target},{type:"childList",target,addedNodes:[target],removedNodes:[]}]);flush();},select(k){rail.selected=k;change()},
     replace(k){rail.isConnected=false;rail.querySelector().isConnected=false;rail=makeRail(k);change()},
     get x(){return rail.querySelector().getBoundingClientRect().left;},
     get target(){return Number(rail.querySelector().style.transform.match(/translate3d\(([^p]+)/)[1]);},
@@ -96,3 +96,5 @@ test("reduce motion immediately settles and cancels sampling; no selection recov
 });
 
 test("unrelated subtree updates never resample a settled segmented rail",()=>{const h=harness();h.settle();const before=h.reads;for(let i=0;i<100;i++)h.unrelated();assert.equal(h.reads,before);assert.equal(h.frames,0);h.select(2);h.settle();assert.equal(h.x,200);});
+
+ test("new release rail mounts with a complete painted pose without a synchronous pill layout flush",()=>{const h=harness();assert.equal(h.forcedLayouts,0);assert.equal(h.target,0);h.settle();h.replace(2);assert.equal(h.forcedLayouts,0);assert.equal(h.x,0);h.tick();h.tick();h.settle();assert.equal(h.x,200);assert.equal(h.frames,0);});

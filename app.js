@@ -25012,9 +25012,13 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     if(!rail.isConnected||!rail.getClientRects().length)return;
     let pill=rail.querySelector(":scope > .ec-seg-indicator");
     const fresh=!pill;
-    if(fresh){pill=document.createElement("span");pill.className="ec-seg-indicator";pill.setAttribute("aria-hidden","true");rail.prepend(pill);}
+    // Ordinary release tab remounts have a stable absolutely-positioned
+    // indicator. Measure their final tab boxes before inserting the pill.
+    // Other rail families keep their proven mounting path.
+    const detachedFresh=fresh&&rail.classList.contains("magic-tabs");
+    if(fresh){pill=document.createElement("span");pill.className="ec-seg-indicator";pill.setAttribute("aria-hidden","true");if(!detachedFresh)rail.prepend(pill);}
     const btn=activeOf(rail),kind=kindOf(rail);
-    if(!btn){stopPaint(kind);pill.style.opacity="0";pill.removeAttribute("data-ready");return;}
+    if(!btn){if(detachedFresh)rail.prepend(pill);stopPaint(kind);pill.style.opacity="0";pill.removeAttribute("data-ready");return;}
     if(pill.style.opacity)pill.style.opacity="";
     const g=geometry(rail,btn),key=items(rail).indexOf(btn);
     if(fresh){
@@ -25028,12 +25032,19 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
       if(slide)prev={...prev,...from};
       pill.dataset.still="1";
       if(slide)pill.dataset.pending="1";
-      apply(pill,slide?prev:g);
+      const initial=slide?prev:g;
+      apply(pill,initial);
       pill.dataset.ready="1";
-      // Keep transitions off through the first painted frame so a new pill never
-      // grows or slides in from zero on first paint.
-      void pill.offsetWidth;
-      rememberPaint(rail,pill);
+      // The release rail's first painted pose is already fully specified
+      // before insertion, so no second synchronous layout/read is needed.
+      // The existing double-RAF release still prevents a zero-size entrance.
+      if(detachedFresh){
+        rail.prepend(pill);
+        painted.set(kind,{x:initial.x,y:initial.y,w:initial.w,h:initial.h,railW:g.railW});
+      }else{
+        void pill.offsetWidth;
+        rememberPaint(rail,pill);
+      }
       const release=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
         if(!pill.isConnected||pill.dataset.ready!=="1")return;
         pill.removeAttribute("data-still");
