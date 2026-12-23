@@ -19,7 +19,7 @@ const ordinalSource = app.slice(app.indexOf("function commanderRunNumber("), app
 
 const escape = v => String(v).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
 
-function tile(run, { status = "current", complete = true, options = { library: true }, verifiedOrdinal = null } = {}) {
+function tile(run, { status = "current", complete = true, options = { library: true }, verifiedOrdinal = null, history = null } = {}) {
   const deck = { id: "gisa", name: "Ghoulcaller Gisa: The Endless Horde", kind: "sample", cmd: ["ghoulcaller-gisa"], cards: {}, runs: run ? [run] : [] };
   const context = {
     Rt: () => ({}),
@@ -27,6 +27,7 @@ function tile(run, { status = "current", complete = true, options = { library: t
     qs: () => "#000",
     ue: () => run,
     Ht: () => status,
+    commanderHistoricalBracket: () => history,
     commanderDisplayReport: () => verifiedOrdinal === null ? null : {minimumNotRuledOut:"verified",brackets:[{id:"verified",ordinal:verifiedOrdinal}]},
     deckCoverState: () => ({ count: 100, complete }),
     Ae: () => ["Ghoulcaller Gisa"],
@@ -95,4 +96,13 @@ test("draft and unanalyzed tiles are unchanged", () => {
 
 test("#696 policy gating is preserved: manual analysis still saves bracket null while policy is inactive", () => {
   assert.match(app, /a\.commanderPolicy=null;a\.bracket=null;a\.gcCount=null;a\.gameChangers=\[\];a\.bracketReasons=\[\];a\.upgrades=\[\];/);
+});
+
+test("Home and Library explicitly label the historical verified ordinal, never as current",()=>{
+  for(const options of [{library:true},{lead:true,resume:true}]){
+    const html=tile(manual({bracket:null}),{options,history:{ordinal:4}});
+    assert.match(meta(html),/Bracket <b class="n">4<\/b> · Last verified/);
+    assert.match(meta(html),/EverCraft Score/);
+    assert.doesNotMatch(meta(tile(manual({bracket:null}),{status:"stale",options,history:{ordinal:4}})),/Bracket/);
+  }
 });
