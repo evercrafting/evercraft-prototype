@@ -135,8 +135,8 @@ test("the two animated pickers preserve the approved graphite glass and animate 
   assert(start>=0&&end>start);
   const material=css.slice(start,end);
   assert.match(material,/background:var\(--ec-popup-sheen\),rgba\(var\(--ec-popup-rgb\),var\(--ec-popup-density\)\)/);
-  assert.match(material,/backdrop-filter:blur\(var\(--ec-popup-blur\)\) saturate\(1\.05\)/);
-  assert.match(material,/@media\(prefers-reduced-transparency:reduce\)\{\s*\.ec-instant-picker-menu\{\s*background:var\(--ec-popup-matte\);-webkit-backdrop-filter:none;backdrop-filter:none/);
+  assert.match(material,/backdrop-filter:blur\(var\(--ec-popup-blur\)\) saturate\(1\.05\)!important/);
+  assert.match(material,/@media\(prefers-reduced-transparency:reduce\)\{\s*\.ec-instant-picker-menu\{\s*background:var\(--ec-popup-matte\);-webkit-backdrop-filter:none!important;backdrop-filter:none!important/);
   assert.doesNotMatch(material,/::before|background:transparent/);
   for(const [token,value] of [["rgb","43,44,47"],["density",".83"],["blur","16px"],["enter","180ms"],["exit","140ms"],["scale",".92"],["curve","cubic-bezier(.22,.8,.25,1)"]]){
     assert(css.includes("--ec-popup-"+token+":"+value+";"),"approved popup token: "+token);

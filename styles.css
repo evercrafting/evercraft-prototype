@@ -8011,13 +8011,13 @@ body.has-dock main.magic-screen{
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   .ec-instant-picker-menu{
     background:var(--ec-popup-sheen),rgba(var(--ec-popup-rgb),var(--ec-popup-density));
-    -webkit-backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05);
-    backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05);
+    -webkit-backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05)!important;
+    backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05)!important;
   }
 }
 @media(prefers-reduced-transparency:reduce){
   .ec-instant-picker-menu{
-    background:var(--ec-popup-matte);-webkit-backdrop-filter:none;backdrop-filter:none
+    background:var(--ec-popup-matte);-webkit-backdrop-filter:none!important;backdrop-filter:none!important
   }
 }
 .ec-instant-picker-option{
