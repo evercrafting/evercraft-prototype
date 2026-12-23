@@ -128,7 +128,8 @@ async function run(base,engine,width,decks){
     const hero=coming.locator(".magic-feature");
     assert.match(await hero.innerText(),/Nauctis: The Sunken Realm/);
     assert.equal(await hero.locator("time").first().getAttribute("datetime"),"2027-02-05");
-    assert.match(await hero.locator("figcaption").innerText(),/MAKORON/);
+    assert.equal(await hero.evaluate(el=>el.classList.contains("home-coming-banner")),true);
+    assert.match(await hero.locator("figcaption").textContent(),/MAKORON/);
     const reminder=hero.getByRole("checkbox",{name:/Remind me at release/});
     await reminder.tap();
     assert.equal(await reminder.isChecked(),true);

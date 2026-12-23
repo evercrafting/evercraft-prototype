@@ -39,7 +39,8 @@ function pixelDelta(a,b,r){
    const snapshot=()=>page.evaluate(id=>{
      const sec=document.getElementById(id),g=sec.querySelector(".grid"),clip=sec.querySelector(".decklist-section-viewport")||g,heading=sec.querySelector(".dsec-h"),card=g.querySelector(".gc>.open"),last=g.querySelector(".gc:last-child>.open");
      const r=card.getBoundingClientRect(),l=last.getBoundingClientRect(),gr=g.getBoundingClientRect();
-     return {height:clip.getBoundingClientRect().height,full:gr.height,relative:[r.x-gr.x,r.y-gr.y,r.width,r.height,l.x-gr.x,l.y-gr.y,l.width,l.height],rim:getComputedStyle(card).boxShadow,opacity:+getComputedStyle(g).opacity,groupOpacity:+getComputedStyle(clip).opacity,heading:heading.getBoundingClientRect().top,next:sec.nextElementSibling.getBoundingClientRect().top,expanded:heading.getAttribute("aria-expanded"),active:clip.getAnimations().length,stable:g.classList.contains("is-section-art-stable"),clipped:clip.classList.contains("is-gliding"),inert:clip.inert,scroll:document.querySelector("#listmain").scrollTop};
+    const pose=new DOMMatrixReadOnly(getComputedStyle(heading.querySelector("svg")).transform);
+    return {height:clip.getBoundingClientRect().height,full:gr.height,relative:[r.x-gr.x,r.y-gr.y,r.width,r.height,l.x-gr.x,l.y-gr.y,l.width,l.height],rim:getComputedStyle(card).boxShadow,opacity:+getComputedStyle(g).opacity,groupOpacity:+getComputedStyle(clip).opacity,heading:heading.getBoundingClientRect().top,next:sec.nextElementSibling.getBoundingClientRect().top,expanded:heading.getAttribute("aria-expanded"),angle:Math.atan2(pose.b,pose.a)*180/Math.PI,active:clip.getAnimations().length,stable:g.classList.contains("is-section-art-stable"),clipped:clip.classList.contains("is-gliding"),inert:clip.inert,scroll:document.querySelector("#listmain").scrollTop};
    },id);
    const before=await snapshot();assert(before.full>500,"long Creature grid fixture");
    // Capture the first row and both outer hairlines, positioned away from the dock.
@@ -54,6 +55,8 @@ function pixelDelta(a,b,r){
     const s=document.getElementById(id),c=s.querySelector(".decklist-section-viewport")||s.querySelector(".grid");
     s.querySelector("button").click();const a=c.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.height!==undefined));
     assertAnimation(a);a.pause();a.currentTime=a.effect.getTiming().duration*.22;
+    const glyph=s.querySelector("button svg").getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.transform!==undefined));
+    assertAnimation(glyph);glyph.pause();glyph.currentTime=glyph.effect.getTiming().duration*.22;
     function assertAnimation(a){if(!a)throw Error("no section motion")}
    },id);
    await raf(page);const paused=await snapshot();
@@ -62,15 +65,18 @@ function pixelDelta(a,b,r){
    assert.equal(paused.groupOpacity,1,"no offscreen group opacity layer");
    assert.deepEqual(paused.relative,before.relative,"every row has intrinsic geometry throughout motion");
    assert.equal(paused.rim,before.rim,"rim never changes style during collapse");
+   assert(paused.angle < -3 && paused.angle > -87,"glyph has an intermediate pose with the clip: "+paused.angle);
    const inFlight=await shot(),diff=pixelDelta(baseline,inFlight,marker);
    assert(diff<1.4,"first row including both rim edges must raster identically: "+diff);
    // Reverse while the compositor is paused; no snap, stale callback or duplicate animation.
    const reverse=await page.evaluate(id=>{
-    const s=document.getElementById(id),c=s.querySelector(".decklist-section-viewport")||s.querySelector(".grid"),h=c.getBoundingClientRect().height;
+    const s=document.getElementById(id),c=s.querySelector(".decklist-section-viewport")||s.querySelector(".grid"),h=c.getBoundingClientRect().height,glyph=s.querySelector("button svg");
+    const m=new DOMMatrixReadOnly(getComputedStyle(glyph).transform),angle=Math.atan2(m.b,m.a)*180/Math.PI;
     s.querySelector("button").click();const a=c.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.height!==undefined));
-    return {h,from:parseFloat(a.effect.getKeyframes()[0].height),n:c.getAnimations().length};
+    const g=glyph.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.transform!==undefined));
+    return {h,from:parseFloat(a.effect.getKeyframes()[0].height),n:c.getAnimations().length,angle,glyphFrom:parseFloat(g.effect.getKeyframes()[0].transform.replace("rotate(","")),glyphAnimations:glyph.getAnimations().length};
    },id);
-   assert(Math.abs(reverse.h-reverse.from)<1&&reverse.n===1,JSON.stringify(reverse));
+   assert(Math.abs(reverse.h-reverse.from)<1&&reverse.n===1&&Math.abs(reverse.angle-reverse.glyphFrom)<1&&reverse.glyphAnimations===1,JSON.stringify(reverse));
    await page.waitForFunction(()=>!document.querySelector("#sec-Creature .is-gliding"));assert.equal((await snapshot()).active,0);
    assert.deepEqual((await snapshot()).relative,before.relative);
    assert(pixelDelta(baseline,await shot(),marker)<1.4,"settled row restores exact pixels");
