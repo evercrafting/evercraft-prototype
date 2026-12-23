@@ -69,6 +69,9 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
             visible:!!r&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth,
             anim:getComputedStyle(sheet).animationName,
             flight:!!flight,
+            rim:flight&&getComputedStyle(flight).boxShadow,
+            headerRetained:!window.beforeHeader||window.beforeHeader.isConnected,
+            headerPaint:document.querySelector("#app > .bar")&&getComputedStyle(document.querySelector("#app > .bar")).backgroundColor,
             width:flight?flight.getBoundingClientRect().width:card.getBoundingClientRect().width,
             bg:getComputedStyle(bg).backgroundColor,
             blur:getComputedStyle(bg).backdropFilter||getComputedStyle(bg).webkitBackdropFilter||"none",
@@ -86,6 +89,9 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
           const image=event.target.closest("[data-cxpick],[data-a='commander-discover-detail']")?.querySelector("img");
           const r=image?.getBoundingClientRect();
           if(r)window.tappedSource={x:r.x,y:r.y,width:r.width,height:r.height};
+          window.beforeHeader=document.querySelector(".primary-header-frost");
+          const header=document.querySelector("#app > .bar");
+          window.beforeHeaderPaint=header&&getComputedStyle(header).backgroundColor;
           const start=performance.now();
           const tick=()=>{snap();if(performance.now()-start<800)requestAnimationFrame(tick);};
           requestAnimationFrame(tick);
@@ -116,6 +122,8 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         assert(frame.width>=Math.min(tappedSource.width,frame.dest.w)-3&&frame.width<=Math.max(tappedSource.width,frame.dest.w)+3,JSON.stringify(frame));
       }
       assert(marks.every(row=>row.anim==="none"),surface.name+" detail must not slide up as a sheet");
+      assert(flying.every(row=>/rgba\(255,\s*255,\s*255,\s*0\.22\)/.test(row.rim)),"the thin rim remains attached to the flying card");
+      assert(flying.every(row=>row.headerRetained),"header material must not be detached during the card motion");
       assert(flying.every(row=>row.visible),"Flight vanished outside the viewport: "+surface.name);
       for(const axis of ["x","y","w","h"]){
         assert(Math.abs(flying[0].target[axis]-flying[0].dest[axis])<2,JSON.stringify({surface:surface.name,axis,flight:flying[0]}));

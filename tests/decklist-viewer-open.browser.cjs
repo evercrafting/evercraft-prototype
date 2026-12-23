@@ -21,7 +21,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       await page.goto(server.base+"#/list/gisa",{waitUntil:"domcontentloaded"});
       const browse=page.getByRole("button",{name:/^Sol Ring.*open card detail/i});
       for(let attempt=0;;attempt++){
-        try{await browse.waitFor({state:"visible"});await browse.scrollIntoViewIfNeeded();break;}
+        try{await browse.waitFor({state:"visible"});await browse.scrollIntoViewIfNeeded();await browse.evaluate(el=>el.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"}));break;}
         catch(error){if(attempt>=2||!/not attached to the DOM/.test(error.message))throw error;
           await page.evaluate(()=>new Promise(requestAnimationFrame));}
       }
@@ -47,6 +47,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
             settled:!viewer.classList.contains("decklist-shared-transition")&&!flight
           });
         };
+        window.captureDecklistOpenFrame=snap;
         document.addEventListener("pointerdown",()=>{
           const start=performance.now();
           let settledAt=null;
@@ -61,10 +62,15 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       });
       const openedAt=Date.now();
       await browse.tap();
-      await page.waitForFunction(()=>document.querySelector(".viewer")&&!document.querySelector(".decklist-shared-flight")&&!document.querySelector(".viewer.decklist-shared-transition"));
+      await page.waitForFunction(()=>{
+        const settled=document.querySelector(".viewer")&&!document.querySelector(".decklist-shared-flight")&&!document.querySelector(".viewer.decklist-shared-transition");
+        if(settled)window.captureDecklistOpenFrame();
+        return !!settled;
+      });
       const openMs=Date.now()-openedAt;
       await page.waitForTimeout(280);
       const result=await page.evaluate(()=>{
+        window.captureDecklistOpenFrame();
         const marks=window.openMarks.filter(row=>row.card);
         const settled=marks.filter(row=>row.settled);
         const firstSettled=settled[0];
@@ -83,6 +89,44 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       console.log(device,"open settled in",openMs,"ms",JSON.stringify({
         card:result.last.real,panelTop:result.last.panel.t,printBottom:result.last.print?.b,chrome:result.last.chrome
       }));
+
+      // The rim is painted by each moving physical slide, never a
+      // stationary selected slot. That remains true after carousel swipes.
+      const rim=await page.evaluate(()=>{
+        const v=document.querySelector(".viewer");
+        return {slot:getComputedStyle(v.querySelector(".slot:not(.side)")).boxShadow,
+          slides:[...v.querySelectorAll(".slot .slide")].map(el=>getComputedStyle(el).boxShadow),
+          dock:getComputedStyle(document.querySelector("#dock")).visibility,
+          source:getComputedStyle(document.querySelector("#g-sol-ring > .open")).boxShadow};
+      });
+      assert.equal(rim.slot,"none");
+      assert(rim.slides.every(shadow=>/rgba\(255,\s*255,\s*255,\s*0\.22\)/.test(shadow)),JSON.stringify(rim));
+      assert.equal(rim.dock,"visible","underlying dock must not disappear/reappear with viewer paint");
+      assert.equal(rim.source,"none","hidden source cannot leave an empty rim");
+      const rapid=await page.evaluate(()=>{
+        const v=document.querySelector(".viewer"),button=document.querySelector("#g-sol-ring > .open");
+        const image=button.querySelector("img"),r=image.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+        v.querySelector(".v-close").click();
+        const art=v.querySelector(".decklist-shared-flight"),before=art?.getBoundingClientRect();
+        const hit=document.elementFromPoint(x,y)?.closest("#g-sol-ring > .open");
+        const ready=!!hit&&!hit.closest("[inert]");
+        if(ready)hit.click();
+        const reverse=v.querySelector(".decklist-shared-flight"),after=reverse?.getBoundingClientRect();
+        return {ready,departing:!!art,same:document.querySelector(".viewer")===v,
+          active:!v.inert&&!v.classList.contains("v-dismissing"),reverse:!!reverse,
+          delta:before&&after&&Math.max(Math.abs(before.x-after.x),Math.abs(before.y-after.y),Math.abs(before.width-after.width)),
+          rim:reverse&&getComputedStyle(reverse).boxShadow};
+      });
+      assert(rapid.ready&&rapid.departing&&rapid.same&&rapid.active&&rapid.reverse,JSON.stringify(rapid));
+      assert(rapid.delta<16&&/rgba\(255,\s*255,\s*255,\s*0\.22\)/.test(rapid.rim),JSON.stringify(rapid));
+      await page.waitForFunction(()=>!document.querySelector(".decklist-shared-flight"));
+      const beforeArrow=await page.locator(".slot:not(.side)").getAttribute("data-s");
+      await page.getByRole("button",{name:"Next card"}).tap();
+      await page.waitForFunction(old=>document.querySelector(".slot:not(.side)")?.dataset.s!==old,beforeArrow);
+      const afterArrow=await page.evaluate(()=>[...document.querySelectorAll(".viewer .slot .slide")].map(el=>getComputedStyle(el).boxShadow));
+      assert.deepEqual(afterArrow,rim.slides,"the rim must not move between slots as selection changes");
+      await page.getByRole("button",{name:"Previous card"}).tap();
+      await page.waitForFunction(old=>document.querySelector(".slot:not(.side)")?.dataset.s===old,beforeArrow);
 
       await page.emulateMedia({reducedMotion:"reduce"});
       await page.getByRole("button",{name:"Close and return"}).tap();

@@ -59,8 +59,9 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       assert.equal((await close.boundingBox()).width,44);
 
       await page.evaluate(()=>{
-        const native=Element.prototype.animate;
-        window.restoreViewerAnimate=()=>{Element.prototype.animate=native;};
+        const native=Element.prototype.animate,nativeTimeout=window.setTimeout;
+        window.setTimeout=function(callback,ms,...rest){return nativeTimeout.call(this,callback,(ms===250||ms===220)?5000:ms,...rest);};
+        window.restoreViewerAnimate=()=>{Element.prototype.animate=native;window.setTimeout=nativeTimeout;};
         Element.prototype.animate=function(frames,options){
           const animation=native.call(this,frames,options);
           if(this.closest?.(".viewer")||this.classList?.contains("decklist-shared-flight")){
@@ -82,6 +83,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
           blur:getComputedStyle(el.querySelector(".scrim")).backdropFilter||"none",
           panel:getComputedStyle(el.querySelector(".card-detail-panel"),"::before").backgroundColor,
           centerRim:getComputedStyle(el.querySelector(".slot:not(.side)")).boxShadow,
+          flyingRim:getComputedStyle(el.querySelector(".decklist-shared-flight")).boxShadow,
           flights:el.querySelectorAll(".decklist-shared-flight").length,
           countVisible:!!el.querySelector(".v-count"),
           closeVisible:!!el.querySelector(".v-close")
@@ -91,11 +93,12 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       assert.equal(closing.count,1);
       assert.equal(closing.close,1);
       assert(closing.countVisible&&closing.closeVisible,"controls stay mounted while the viewer closes");
-      assert.match(closing.blur,/blur\(22px\)/,"dark blur stays with the card while it closes");
+      assert.equal(closing.blur,"none","disable expensive live blur while returning, keep settled glass intact");
       assert.match(closing.panel,/rgba\(16,\s*18,\s*20,\s*0\.68\)/,"preserve approved glass material");
-      assert(closing.scrim>.95,"keep the dark scrim under the panel until it retreats");
+      assert(closing.scrim<.85&&closing.scrim>0,"scrim starts clearing with the returning card");
       assert.equal(closing.centerRim,"none","empty center card rim must not remain visible");
       assert.equal(closing.flights,1,"exactly one returning face");
+      assert.match(closing.flyingRim,/rgba\(255,\s*255,\s*255,\s*0\.22\)/,"the rim remains on the returning card");
       await page.evaluate(()=>{
         for(const animation of document.querySelector(".viewer")?.getAnimations({subtree:true})||[])animation.finish();
       });

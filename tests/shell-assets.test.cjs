@@ -108,7 +108,7 @@ test("the shell version and install integrity pins match the release bytes", () 
   execFileSync(process.execPath, [path.join(root, "scripts/update-shell-integrity.cjs"), "--check"]);
 });
 
-test("only primary routes own the page backdrop, and overlays synchronously retire it", () => {
+test("only primary routes own the page backdrop; stationary overlays retire it and card motion retains it", () => {
   const source=fs.readFileSync(path.join(root,"app.js"),"utf8");
   const start=source.indexOf("const primaryHeaderRoutes=");
   const end=source.indexOf("new MutationObserver(syncPrimaryHeaderFrost)",start);
@@ -118,7 +118,7 @@ test("only primary routes own the page backdrop, and overlays synchronously reti
     M:{base:"home"},
     Bt:{querySelector:()=>model.header&&["home","decks","cards","new"].includes(env.M.base),prepend(node){assert(!model.node);node.isConnected=true;model.node=node;}},
     document:{
-      body:{classList:{contains:()=>model.chrome},append(...surfaces){assert.equal(model.node,null,"mount retires frost before introducing foreground");model.covered=surfaces.length>0;model.surfaces=surfaces;}},
+      body:{classList:{contains:()=>model.chrome},append(...surfaces){const covering=surfaces.some(surface=>!surface.matches("#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer"));if(covering)assert.equal(model.node,null,"stationary foreground retires frost before mount");else assert(model.node,"a moving card must retain the underlying header paint");model.covered=covering;model.surfaces=surfaces;}},
       querySelector:()=>model.covered,
       createElement:()=>({
         setAttribute(){},
@@ -140,7 +140,11 @@ test("only primary routes own the page backdrop, and overlays synchronously reti
     env.M.base=route;sync();assert.equal(model.node,null,route+" cannot own page frosting");
   }
   env.M.base="home";sync();
-  const mounted=[{setAttribute(k){this.marker=k;}},{setAttribute(k){this.marker=k;}}];
+  const surface=exempt=>({matches(){return exempt;},setAttribute(k){this.marker=k;}});
+  const retained=model.node;
+  const motion=[surface(true),surface(true)];mount(...motion);sync();
+  assert.equal(model.node,retained,"card backdrop and viewer carry the exact existing header paint");
+  const mounted=[surface(false),surface(false)];
   mount(...mounted);
   assert.deepEqual(model.surfaces,mounted,"backdrop and sheet keep their body sibling order");
   assert(mounted.every(x=>x.marker==="data-shell-overlay"));
