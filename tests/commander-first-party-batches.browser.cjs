@@ -111,6 +111,13 @@ const digest=b=>createHash("sha256").update(b).digest("hex");
   const panel=p.locator(".decklist-credit-panel");
   assert.equal(await panel.locator("[data-commander-rights]").count(),0);
   assert.equal(await panel.locator(".commander-artwork-attribution-full").count(),1);
+  const creditColors=await panel.evaluate(node=>{
+    const credit=node.querySelector(".commander-artwork-attribution-full"),summary=node.querySelector("summary");
+    return {credit:getComputedStyle(credit).color,heading:getComputedStyle(summary).color,
+      links:[...node.querySelectorAll("a")].map(link=>getComputedStyle(link).color)};
+  });
+  assert.equal(creditColors.credit,creditColors.heading,"The complete credit is secondary text");
+  assert.ok(creditColors.links.every(color=>color!==creditColors.credit),"Source and legal links retain primary contrast");
   assert.equal(await p.locator(".decklist-credit-panel .commander-artwork-attribution-full").innerText(),
     "Art by "+sample[0].artist+" · © Wizards of the Coast LLC");
   assert.equal(await p.locator(".decklist-credit-panel").getByRole("link",{name:"Exact printing source",exact:true}).getAttribute("href"),

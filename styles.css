@@ -6429,6 +6429,7 @@ img[data-deck-art-failed]{visibility:hidden}
 .decklist-credit-panel summary::after{content:"+";margin-inline-start:auto}
 .decklist-credit-panel[open] summary::after{content:"−"}
 .decklist-credit-panel p{margin:0 0 8px;line-height:1.4}
+.decklist-credit-panel .commander-artwork-attribution-full{color:var(--muted)}
 .decklist-credit-panel [data-commander-rights]{font-size:13px}
 .decklist-credit-panel .link{display:inline-flex;min-height:44px;align-items:center}
 #listmain .deck-quick-results:not([hidden]){margin-top:5px;border:1px solid transparent;border-radius:12px;overflow:hidden;transition:opacity var(--ec-motion-overlay-fade) var(--ec-motion-curve),transform var(--ec-motion-overlay-fade) var(--ec-motion-curve)}
