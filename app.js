@@ -3909,13 +3909,13 @@ var ri="";function Tn(e){if(accountShellDocument&&(!accountShellDocument.editor|
 // catalog or signed-in data until a real destination is selected.
 const exploreRoots=new Set(["home","decks","new","tools","cards"]);
 const exploreDestinations=[
-  {href:"#/new",title:"New Releases",icon:'<img class="explore-destination-art" src="img/explore/dragon-awakening-320.webp" width="320" height="320" alt="" decoding="async">'},
-  {href:"#/cards/commanders",title:"Commander Discovery",icon:'<img class="explore-destination-art" src="img/explore/iron-crown-320.webp" width="320" height="320" alt="" decoding="async">'}
+  {href:"#/new",title:"New Releases",icon:'<img class="explore-destination-art" src="img/explore/dragon-awakening-320.webp" width="320" height="320" alt="" decoding="async" draggable="false">'},
+  {href:"#/cards/commanders",title:"Commander Discovery",icon:'<img class="explore-destination-art" src="img/explore/iron-crown-320.webp" width="320" height="320" alt="" decoding="async" draggable="false">'}
 ];
 // The approved Grimoire preview is visual only until the existing Collections admission is ready.
-const grimoireExploreDestination={href:"#/collections",title:"Grimoire",icon:'<img class="explore-destination-art" src="img/explore/ancient-codex-320.webp" width="320" height="320" alt="" decoding="async">'};
+const grimoireExploreDestination={href:"#/collections",title:"Grimoire",icon:'<img class="explore-destination-art" src="img/explore/ancient-codex-320.webp" width="320" height="320" alt="" decoding="async" draggable="false">'};
 // Inbox is a visual-only preview; no Social route, data or permission is exposed.
-const inboxExploreDestination={href:null,title:"Inbox",icon:'<img class="explore-destination-art" src="img/explore/raven-courier-320.webp" width="320" height="320" alt="" decoding="async">'};
+const inboxExploreDestination={href:null,title:"Inbox",icon:'<img class="explore-destination-art" src="img/explore/raven-courier-320.webp" width="320" height="320" alt="" decoding="async" draggable="false">'};
 const exploreModalKey="ecExplore";
 const exploreAnchorKey="ecExploreOrigin";
 let explorePanel,exploreBackPending=false,exploreQueued=null,exploreIntent=0,exploreReturnOrigin=null;
@@ -4017,7 +4017,7 @@ function exploreReveal(track=true){
     'srcset="img/primary-3x2/uncharted-seas-888.webp 888w, img/primary-3x2/uncharted-seas-1290.webp 1290w, img/primary-3x2/uncharted-seas-1674.webp 1674w" '+
     'sizes="(max-height: 520px) 200px, (max-width: 540px) calc(100vw - 32px), 474px" '+
     'width="888" height="592" alt="" decoding="async"><h2 id="explore-title">Explore</h2></header><div class="explore-options">'+destinations.map(({href,title,icon})=>
-      '<div class="explore-choice-origin"><a class="explore-choice"'+(href?' href="'+href+'"':' role="link" aria-disabled="true" title="Coming soon"')+'>'+
+      '<div class="explore-choice-origin"><a class="explore-choice" draggable="false"'+(href?' href="'+href+'"':' role="link" aria-disabled="true" title="Coming soon"')+'>'+
       '<span class="explore-destination-icon" aria-hidden="true">'+icon+'</span><b>'+title+'</b></a></div>').join("")+
     '</div></section><button type="button" class="explore-exit" aria-label="Close Explore">'+exploreGlyph()+'<span>Explore</span></button>';
   const exit=node.querySelector(".explore-exit"),art=node.querySelector(".explore-art");
@@ -4039,8 +4039,57 @@ function exploreReveal(track=true){
   exploreMeasure(panel);activateCoreModal(node,opener,exit);
   // Commit the origin once before entering; no timer delays real controls.
   node.getBoundingClientRect();exploreEnter(panel);
+  // Only a deliberate tile tap activates a destination. Keep the native
+  // href for keyboard/accessibility and the existing account route guard,
+  // but stop image/link menus, dragging and held/cancelled touch activation.
+  let tilePress=null,suppressTileClick=false;
+  function endTilePress(cancelled=false){
+    if(!tilePress)return;
+    tilePress.link.classList.remove("explore-pressed");
+    suppressTileClick=cancelled||tilePress.cancelled||performance.now()-tilePress.started>=500;
+    tilePress=null;
+  }
+  node.addEventListener("pointerdown",event=>{
+    if(!event.isPrimary){endTilePress(true);return;}
+    endTilePress(true);suppressTileClick=false;
+    const link=event.target.closest(".explore-choice");
+    if(!link||event.button!==0||panel.phase!=="open")return;
+    tilePress={link,id:event.pointerId,x:event.clientX,y:event.clientY,started:performance.now(),cancelled:false};
+    link.classList.add("explore-pressed");
+  },{passive:true});
+  node.addEventListener("pointermove",event=>{
+    if(tilePress?.id!==event.pointerId||tilePress.cancelled)return;
+    if(Math.hypot(event.clientX-tilePress.x,event.clientY-tilePress.y)>12){
+      tilePress.cancelled=true;tilePress.link.classList.remove("explore-pressed");
+    }
+  },{passive:true});
+  node.addEventListener("pointerup",event=>{
+    if(tilePress?.id===event.pointerId)endTilePress();
+  },{passive:true});
+  node.addEventListener("pointercancel",event=>{
+    if(tilePress?.id===event.pointerId)endTilePress(true);
+  },{passive:true});
+  node.addEventListener("lostpointercapture",event=>{
+    if(tilePress?.id===event.pointerId)endTilePress(true);
+  },{passive:true});
+  node.addEventListener("pointerout",event=>{
+    if(tilePress?.id===event.pointerId&&event.pointerType==="mouse"&&!node.contains(event.relatedTarget))endTilePress(true);
+  },{passive:true});
+  // WebKit's touch callout is also suppressed in CSS: contextmenu alone
+  // is not sufficient on iOS. Do not intercept global touch/scroll events.
+  for(const type of ["contextmenu","dragstart","selectstart","auxclick"])node.addEventListener(type,event=>{
+    if(!event.target.closest(".explore-choice"))return;
+    event.preventDefault();
+    if(type==="contextmenu"||type==="dragstart")endTilePress(true);
+  });
   node.addEventListener("click",event=>{
     const link=event.target.closest(".explore-choice");
+    if(suppressTileClick&&(event.detail!==0||event.pointerType)){
+      suppressTileClick=false;event.preventDefault();return;
+    }
+    if(link&&(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)){
+      event.preventDefault();return;
+    }
     // A preview has no URL and must not mutate history, dismiss Explore, or start inventory loading.
     if(link&&(link.getAttribute("aria-disabled")==="true"||link.getAttribute("href")==="#/collections"&&!mountedCollectionsSurface())){event.preventDefault();return;}
     if(link&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){
@@ -10680,88 +10729,115 @@ function removeDecklistCard(slug){
   ua();
   if(saved)A("Card removed",true,true);
 }
-function Pr(e,t){if(h.prefs.decklistGroup==="role")t=true;if(!t&&F[e]&&!b.qty[e]){updateDecklistMembership(e);return}if(t){var n=decklistQuickAddState?.open?null:bi();if(H(!0),n){var a=document.getElementById(n.id);if(a){var r=a.getBoundingClientRect().top-n.top;Math.abs(r)>.5&&Vn(r)}}return}var s=document.getElementById("g-"+e);if(s){var i=F[e],l=s.closest(".dsec").id.slice(4),c=document.createElement("div");c.innerHTML=Oi(i,l),s.replaceWith(c.firstChild)}else{Pr(e,!0);return}pa().forEach(function(p){var y=document.querySelector("#sec-"+p+" .dsec-h");y&&(y.innerHTML=qi(p,y.tagName!=="BUTTON"));var v=document.querySelector('[data-cnt="'+p+'"]');v&&decklistUpdateJumpCount(v)});var d=document.getElementById("decklist-stats");d&&(d.innerHTML=Pi());var f=document.getElementById("vstrip");f&&(f.innerHTML=ji()),Tn()}function On(e,t){if(typeof Go=="function"&&setTimeout(Go,0),M.base==="list"&&!t){var n=document.getElementById("g-"+e);Pr(e,!n)}else M.base==="list"?Pr(e,!0):document.querySelector(".viewer")?Tn():H(!0);Xt(),ua()}// One layout clip per section. Exact artwork and its rim remain in the natural grid;
-// never resize, fade or transform the card grid while the accordion is moving.
+function Pr(e,t){if(h.prefs.decklistGroup==="role")t=true;if(!t&&F[e]&&!b.qty[e]){updateDecklistMembership(e);return}if(t){var n=decklistQuickAddState?.open?null:bi();if(H(!0),n){var a=document.getElementById(n.id);if(a){var r=a.getBoundingClientRect().top-n.top;Math.abs(r)>.5&&Vn(r)}}return}var s=document.getElementById("g-"+e);if(s){var i=F[e],l=s.closest(".dsec").id.slice(4),c=document.createElement("div");c.innerHTML=Oi(i,l),s.replaceWith(c.firstChild)}else{Pr(e,!0);return}pa().forEach(function(p){var y=document.querySelector("#sec-"+p+" .dsec-h");y&&(y.innerHTML=qi(p,y.tagName!=="BUTTON"));var v=document.querySelector('[data-cnt="'+p+'"]');v&&decklistUpdateJumpCount(v)});var d=document.getElementById("decklist-stats");d&&(d.innerHTML=Pi());var f=document.getElementById("vstrip");f&&(f.innerHTML=ji()),Tn()}function On(e,t){if(typeof Go=="function"&&setTimeout(Go,0),M.base==="list"&&!t){var n=document.getElementById("g-"+e);Pr(e,!n)}else M.base==="list"?Pr(e,!0):document.querySelector(".viewer")?Tn():H(!0);Xt(),ua()}// One compositor-owned section batch. The grid keeps its natural geometry;
+// reveal its pixels with a clip, translate the following sections, then commit
+// layout once. Do not reflow the whole deck on every WebKit animation frame.
 const decklistSectionMotion=new WeakMap();
 const decklistSectionReduce=matchMedia("(prefers-reduced-motion: reduce)");
-function decklistSectionCancel(t){
-  const run=decklistSectionMotion.get(t);
-  if(!run)return;
-  decklistSectionMotion.delete(t);
-  decklistSectionReduce.removeEventListener("change",run.reduce);
-  window.removeEventListener("resize",run.resize);
-  run.animation.cancel();
-  run.chevronAnimation?.cancel();
-  run.grid.classList.remove("is-section-art-stable");
-  run.grid.style.blockSize="";
-}
-function decklistSectionSettle(t,closed){
-  decklistSectionCancel(t);
+let decklistSectionBatch=null;
+function decklistSectionCommit(t,closed){
   const viewport=t.querySelector(":scope > .decklist-section-viewport");
   t.classList.toggle("closed",closed);
   t.querySelector("button.dsec-h")?.setAttribute("aria-expanded",String(!closed));
-  if(viewport){
-    viewport.inert=closed;
-    viewport.classList.remove("is-gliding");
-    viewport.style.height="";
+  if(viewport){viewport.inert=closed;viewport.classList.remove("is-gliding");}
+}
+function decklistSectionClear(batch,settle){
+  if(decklistSectionBatch!==batch)return;
+  decklistSectionBatch=null;
+  clearTimeout(batch.timer);
+  decklistSectionReduce.removeEventListener("change",batch.reduce);
+  window.removeEventListener("resize",batch.finish);
+  for(const p of batch.plans){
+    decklistSectionMotion.delete(p.t);
+    if(settle)decklistSectionCommit(p.t,p.closed);
+    else p.viewport.classList.remove("is-gliding");
   }
+  for(const effect of batch.effects){effect.onfinish=null;effect.cancel();}
+  batch.browse.classList.remove("is-section-batch");
+}
+function decklistSectionSettle(t,closed){
+  if(decklistSectionBatch)decklistSectionClear(decklistSectionBatch,true);
+  decklistSectionCommit(t,closed);
 }
 function decklistSectionGlide(t,closed,instant){
   decklistSectionGlides([{t,closed}],instant);
 }
 function decklistSectionGlides(requests,instant=false){
-  // Read all current presentation heights first. Bulk toggles must not alternate
-  // layout reads and writes for each group. A reversal starts at the painted height.
-  const plans=[];
-  for(const {t,closed} of requests){
-    const viewport=t.querySelector(":scope > .decklist-section-viewport");
-    const grid=viewport?.querySelector(":scope > .grid");
-    if(instant||!grid||!viewport.animate||decklistSectionReduce.matches){
-      decklistSectionSettle(t,closed);continue;
-    }
-    const run=decklistSectionMotion.get(t),wasClosed=t.classList.contains("closed");
-    if(run?.closed===closed||!run&&wasClosed===closed)continue;
-    const chevron=t.querySelector("button.dsec-h svg");
-    const matrix=chevron?getComputedStyle(chevron).transform:"none";
-    const pose=matrix==="none"?null:new DOMMatrixReadOnly(matrix);
-    const angle=pose?Math.atan2(pose.b,pose.a)*180/Math.PI:0;
-    // A visible or reversing grid already has a measurable intrinsic block.
-    // Reuse it before the write phase rather than force another layout on close.
-    const full=run?.full??(wasClosed?null:grid.getBoundingClientRect().height);
-    plans.push({t,closed,viewport,grid,chevron,angle,full,from:wasClosed?0:viewport.getBoundingClientRect().height});
+  if(!requests.length)return;
+  const browse=requests[0].t.closest(".decklist-browse"),results=browse?.querySelector("#decklist-results");
+  if(instant||decklistSectionReduce.matches||!results||!requests[0].t.animate){
+    if(decklistSectionBatch)decklistSectionClear(decklistSectionBatch,true);
+    for(const {t,closed} of requests)decklistSectionCommit(t,closed);
+    return;
   }
+  const old=decklistSectionBatch;
+  if(old&&old.browse!==browse)decklistSectionClear(old,true);
+  const active=decklistSectionBatch;
+  const wanted=new Map(requests.map(({t,closed})=>[t,closed]));
+  if([...wanted].every(([t,closed])=>(decklistSectionMotion.get(t)?.closed??t.classList.contains("closed"))===closed))return;
+  // Sample each prior clip before cancellation. A batch always restarts from
+  // the current visible height and retains the targets of other active groups.
+  const plans=[];
+  for(const p of active?.plans||[]){
+    const fraction=p.animation.effect.getComputedTiming().progress??0;
+    const from=p.from+(p.to-p.from)*fraction;
+    plans.push({...p,closed:wanted.get(p.t)??p.closed,from});
+    wanted.delete(p.t);
+  }
+  for(const [t,closed] of wanted){
+    const viewport=t.querySelector(":scope > .decklist-section-viewport");
+    if(!viewport)continue;
+    const wasClosed=t.classList.contains("closed");
+    if(wasClosed===closed)continue;
+    const full=wasClosed?null:viewport.getBoundingClientRect().height;
+    plans.push({t,viewport,closed,full,from:wasClosed?0:full});
+  }
+  if(active)decklistSectionClear(active,false);
+  if(!plans.length)return;
+  browse.classList.add("is-section-batch");
+  // Establish the maximum intrinsic layout once, before compositor animation.
   for(const p of plans){
-    decklistSectionCancel(p.t);
-    p.viewport.style.height=p.from+"px";
+    p.t.classList.remove("closed");
     p.viewport.classList.add("is-gliding");
     p.viewport.inert=p.closed;
-    p.t.classList.remove("closed");
     p.t.querySelector("button.dsec-h")?.setAttribute("aria-expanded",String(!p.closed));
   }
-  // The inner grid is always at its intrinsic height, even when the clip is zero.
-  for(const p of plans)if(p.full==null)p.full=p.grid.getBoundingClientRect().height;
-  for(const {t,closed,viewport,grid,chevron,angle,from,full} of plans){
-    const to=closed?0:full,delta=Math.abs(to-from);
-    if(delta<.5||!full){decklistSectionSettle(t,closed);continue}
-    // Fast ease-out with a bounded shorter reversal. Same curve as the shell;
-    // the height clip is the only animated property (no opacity/scale on scans).
-    const duration=Math.round(Math.max(80,Math.min(210,210*delta/full)));
-    // Reserve the already measured inner block as an independent layout island.
-    // This avoids laying out a whole 22+ card grid on each changing clip height.
-    grid.style.blockSize=full+"px";
-    grid.classList.add("is-section-art-stable");
-    const timing={duration,easing:"cubic-bezier(.2,.8,.2,1)",fill:"both"};
-    const animation=viewport.animate([{height:from+"px"},{height:to+"px"}],timing);
-    // WebKit can skip the CSS transition after a simultaneous clip/layout change.
-    // Own the glyph and clip together, including the sampled pose on reversal.
-    const chevronAnimation=chevron?.animate([{transform:`rotate(${angle}deg)`},{transform:`rotate(${closed?-90:0}deg)`}],timing);
-    const finish=()=>{if(decklistSectionMotion.get(t)===run)decklistSectionSettle(t,closed)};
-    const run={animation,chevronAnimation,grid,closed,full,resize:finish,reduce:()=>{if(decklistSectionReduce.matches)finish()}};
-    decklistSectionMotion.set(t,run);
-    decklistSectionReduce.addEventListener("change",run.reduce);
-    window.addEventListener("resize",run.resize,{once:true});
-    animation.onfinish=finish;
+  for(const p of plans){
+    if(p.full==null)p.full=p.viewport.getBoundingClientRect().height;
+    p.to=p.closed?0:p.full;
   }
+  const duration=Math.round(Math.max(80,Math.min(210,210*Math.max(...plans.map(p=>p.full?Math.abs(p.to-p.from)/p.full:0)))));
+  const timing={duration,easing:"cubic-bezier(.2,.8,.2,1)",fill:"both"};
+  const effects=[],bySection=new Map(plans.map(p=>[p.t,p]));
+  const clip=(full,visible)=>`inset(0px 0px ${Math.max(0,full-visible)}px 0px)`;
+  // Keep original cards untransformed and opaque. A clipped section's following
+  // siblings move as whole surfaces from the old geometry to the new geometry.
+  for(const p of plans){
+    p.animation=p.viewport.animate([{clipPath:clip(p.full,p.from)},{clipPath:clip(p.full,p.to)}],timing);
+    effects.push(p.animation);
+    const chevron=p.t.querySelector("button.dsec-h svg");
+    const angle=p.full?-90*(1-p.from/p.full):p.closed?-90:0;
+    if(chevron)effects.push(chevron.animate([{transform:`rotate(${angle}deg)`},{transform:`rotate(${p.closed?-90:0}deg)`}],timing));
+    decklistSectionMotion.set(p.t,p);
+  }
+  const items=[...results.children];
+  for(let el=results.nextElementSibling;el;el=el.nextElementSibling)items.push(el);
+  let initial=0,final=0;
+  for(const item of items){
+    if(Math.abs(initial)>.01||Math.abs(final)>.01){
+      effects.push(item.animate([{translate:`0px ${initial}px`},{translate:`0px ${final}px`}],timing));
+    }
+    const p=bySection.get(item);
+    if(p){initial+=p.from-p.full;final+=p.to-p.full;}
+  }
+  // Commit layout and retire all visual effects atomically, including on a
+  // route replacement, resize, or a reduced-motion preference change.
+  const batch={plans,browse,effects,finish:()=>decklistSectionClear(batch,true),reduce:()=>{if(decklistSectionReduce.matches)batch.finish()}};
+  decklistSectionBatch=batch;
+  decklistSectionReduce.addEventListener("change",batch.reduce);
+  window.addEventListener("resize",batch.finish,{once:true});
+  effects[0].onfinish=batch.finish;
+  batch.timer=setTimeout(()=>{if(!browse.isConnected||effects[0].playState==="finished")batch.finish()},duration+80);
 }
 function Ri(e,instant){
   const t=document.getElementById("sec-"+e);
