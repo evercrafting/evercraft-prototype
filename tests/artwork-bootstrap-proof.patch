@@ -1,0 +1,109 @@
+--- a/app.js
++++ b/app.js
+@@ -3991,7 +3991,7 @@
+   commanderArtworkCatalog=verified;
+   refreshLoadedCommanderDecorations();
+ }
+-async function commanderArtworkBoundedRead(response,expectedDigest=""){
++async function commanderArtworkBoundedRead(response,expectedDigest="",decode=true){
+   const encoded=/\b(?:br|gzip)\b/i.test(response.headers.get("Content-Encoding")||"");
+   const advertised=Number(response.headers.get("Content-Length"));
+   if(!response.ok||(Number.isFinite(advertised)&&advertised>(encoded?commanderArtworkEncodedLimit:commanderArtworkLimit)))
+@@ -4015,12 +4015,12 @@
+       const actual=btoa(String.fromCharCode(...digest));
+       if(actual!==expectedDigest)throw Error("Commander artwork data integrity mismatch");
+     }
+-    return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
++    return decode?JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes)):bytes;
+   }finally{
+     reader.cancel().catch(()=>{});
+   }
+ }
+-async function fetchCommanderArtworkData(url,remote=false,digest="",expectedUrl=""){
++async function fetchCommanderArtworkData(url,remote=false,digest="",expectedUrl="",decode=true){
+   const crossOrigin=remote===true||remote==="publisher"||remote==="authority";
+   const publisher=remote===true||remote==="publisher";
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),
+@@ -4030,12 +4030,61 @@
+       ...(crossOrigin?{mode:"cors",cache:"no-store"}:{})});
+     if(crossOrigin&&response.url!==(expectedUrl||(publisher?commanderArtworkPublished:url)))
+       throw Error("Unexpected commander artwork catalog origin");
+-    return await commanderArtworkBoundedRead(response,digest);
++    return await commanderArtworkBoundedRead(response,digest,decode);
+   }finally{clearTimeout(timer)}
+ }
+-async function fetchCommanderArtworkPackage(localUrl,authorityUrl,digest){
+-  try{return await fetchCommanderArtworkData(localUrl,false,digest)}
+-  catch(_){return fetchCommanderArtworkData(authorityUrl,"authority",digest,authorityUrl)}
++async function fetchCommanderArtworkPackage(localUrl,authorityUrl,digest,decode=true){
++  try{return await fetchCommanderArtworkData(localUrl,false,digest,"",decode)}
++  catch(_){return fetchCommanderArtworkData(authorityUrl,"authority",digest,authorityUrl,decode)}
++}
++// Both paths use the exact existing validators and digest-verified bytes.
++// A cold 7+ MiB package must not parse or validate on the interaction thread
++// when a dedicated worker is supported. No user data or network access is sent.
++function validateCommanderArtworkBootstrapBytes(registryBytes,bundleBytes){
++  const decode=bytes=>JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
++  const registry=validateCommanderArtworkRegistry(decode(registryBytes));
++  const bundle=registry&&validateCommanderArtworkCatalog(decode(bundleBytes),registry,{bundled:true});
++  return {registry,bundle};
++}
++async function validateCommanderArtworkBootstrapOffThread(registryBytes,bundleBytes){
++  const fallback=()=>validateCommanderArtworkBootstrapBytes(registryBytes,bundleBytes);
++  if(typeof Worker!=="function"||typeof Blob!=="function"||typeof URL.createObjectURL!=="function")return fallback();
++  let worker,url,timer;
++  try{
++    // Construct only from trusted static runtime definitions; the immutable
++    // content-addressed app supplies the same validator in both execution paths.
++    const code=[
++      "const commanderArtworkAssetLimit="+commanderArtworkAssetLimit+";",
++      "const commanderArtworkUUID="+commanderArtworkUUID.toString()+";",
++      "const commanderArtworkCoverageFields="+JSON.stringify(commanderArtworkCoverageFields)+";",
++      "const commanderArtworkAssetFields="+JSON.stringify(commanderArtworkAssetFields)+";",
++      ...[commanderArtworkSetCode,commanderArtworkObject].map(fn=>"const "+fn.name+"="+fn.toString()+";"),
++      ...[commanderArtworkAssetKey,commanderArtworkExactTreatmentKey,commanderArtworkRendition,
++        validateCommanderArtworkRegistry,commanderArtworkDate,validateCommanderArtworkCatalog,
++        validateCommanderArtworkBootstrapBytes].map(fn=>fn.toString()),
++      'self.onmessage=({data})=>{try{self.postMessage({result:validateCommanderArtworkBootstrapBytes(data.registry,data.bundle)})}catch(error){self.postMessage({invalid:true})}};'
++    ].join("\n");
++    url=URL.createObjectURL(new Blob([code],{type:"text/javascript"}));
++    worker=new Worker(url);
++    const message=await new Promise((resolve,reject)=>{
++      timer=setTimeout(()=>reject(Error("Artwork validation worker unavailable")),15000);
++      worker.onmessage=event=>resolve(event.data);
++      worker.onerror=event=>{event.preventDefault();reject(Error("Artwork validation worker unavailable"))};
++      worker.onmessageerror=()=>reject(Error("Artwork validation worker message unavailable"));
++      // Keep the source bytes available for compatibility fallback, but avoid
++      // copying/serializing the large decoded objects into the worker.
++      worker.postMessage({registry:registryBytes,bundle:bundleBytes});
++    });
++    if(message.invalid)throw Error("Commander artwork package decoding failed");
++    const result=message.result;
++    // Structured cloning preserves shared asset identity, not frozen flags.
++    if(result.registry)for(const asset of result.registry.assets.values())Object.freeze(asset);
++    if(result.bundle)for(const asset of result.bundle.providerFallbacks.values())Object.freeze(asset);
++    return result;
++  }catch(error){
++    if(/package decoding failed/.test(error.message))throw error;
++    return fallback();
++  }finally{clearTimeout(timer);worker?.terminate();if(url)URL.revokeObjectURL(url)}
+ }
+ let commanderArtworkRegistry, commanderArtworkCatalog, commanderArtworkStartup, commanderArtworkRefresh;
+ let commanderArtworkStartupAt=0,commanderArtworkRefreshAt=0,commanderArtworkFallbackReady=false;
+@@ -4048,13 +4097,12 @@
+   const rawRegistry=await fetchCommanderArtworkPackage(
+     "data/commander-artwork-rights.json?v=commander-art-v1-054af8bcf911e318d346345c",
+     commanderArtworkAuthorityBase+"commander-artwork-rights.json",
+-    "BUr4vPkR4xjTRjRce034BmsTV2xIZrnUV7dZ3yT5m7g=");
++    "BUr4vPkR4xjTRjRce034BmsTV2xIZrnUV7dZ3yT5m7g=",false);
+   const rawBundle=await fetchCommanderArtworkPackage(
+     "data/commander-artwork.json?v=commander-art-v1-9e06881b45a5f00a5b24e974",
+     commanderArtworkAuthorityBase+"commander-artwork.json",
+-    "ngaIG0Wl8ApbJOl0JG8fc4DubwiO5lBKDIgb6lfyjoA=");
+-  const registry=validateCommanderArtworkRegistry(rawRegistry);
+-  const bundle=registry&&validateCommanderArtworkCatalog(rawBundle,registry,{bundled:true});
++    "ngaIG0Wl8ApbJOl0JG8fc4DubwiO5lBKDIgb6lfyjoA=",false);
++  const {registry,bundle}=await validateCommanderArtworkBootstrapOffThread(rawRegistry,rawBundle);
+   if(!bundle)throw Error(registry?"Commander artwork catalog validation failed":"Commander artwork registry validation failed");
+   commanderArtworkRegistry=registry;
+   setCommanderArtworkCatalog(bundle);

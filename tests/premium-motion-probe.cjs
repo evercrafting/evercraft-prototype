@@ -51,6 +51,17 @@ const install=()=>{
   const ctx=await b.newContext({...devices[web?'iPhone 13':'Pixel 7'],viewport:{width,height:844},reducedMotion:'no-preference',serviceWorkers:'block'});
   const now=Date.now();await useLocalLibrary(ctx,'Motion timing fixture',{decks:{[fixture]:{id:fixture,name:'Motion fixture',kind:'built',cmd:['ghoulcaller-gisa'],cards:{'ghoulcaller-gisa':1,'sol-ring':1,'mana-vault':1,'cryptbreaker':1,swamp:24},pr:{},status:'draft',runs:[],notes:[],tests:[],created:now,edited:now,visibility:'private'}}});
   await ctx.addInitScript(install);
+  if(process.env.EC_ARTWORK_PROOF==='1')await ctx.addInitScript(()=>{
+   window.__artWorkerProof={created:0,validated:0,errors:0};
+   const Native=window.Worker;
+   window.Worker=class extends Native{
+    constructor(url,options){super(url,options);if(String(url).startsWith('blob:')){
+     window.__artWorkerProof.created++;
+     this.addEventListener('message',event=>{const r=event.data?.result;if(r?.registry?.assets?.size&&r?.bundle?.printings?.size)window.__artWorkerProof.validated++;else window.__artWorkerProof.errors++});
+     this.addEventListener('error',()=>window.__artWorkerProof.errors++);
+    }}
+   }
+  });
   await ctx.route('**/*',async r=>{const req=r.request(),u=new URL(req.url()),cors={'access-control-allow-origin':'*','access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'*'};if(u.origin===new URL(host.base).origin)return r.continue();if(req.method()==='OPTIONS')return r.fulfill({status:204,headers:cors});if(u.hostname==='cards.scryfall.io')return r.fulfill({path:path.join(process.cwd(),'img/sol-ring.webp'),contentType:'image/webp',headers:cors});if(u.pathname.endsWith('/commander-artwork.json'))return r.fulfill({path:path.join(process.cwd(),'data/commander-artwork.json'),contentType:'application/json',headers:cors});if(u.hostname==='api.scryfall.com'&&u.pathname==='/cards/collection'){const v=req.postDataJSON();return r.fulfill({json:{object:'list',data:[],not_found:v.identifiers||[]},headers:cors});}return r.fulfill({status:503,body:'{}',headers:cors});});
   const p=await ctx.newPage();await p.bringToFront();p.setDefaultTimeout(15000);const errors=[];p.on('pageerror',e=>errors.push(e.message));
   const profileSession=(!web&&process.env.EC_MOTION_PROFILE==='1')?await ctx.newCDPSession(p):null;
@@ -98,6 +109,7 @@ const install=()=>{
   }
   assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa.cards),original);
   assert.deepEqual(errors,[]);
+  if(process.env.EC_ARTWORK_PROOF==='1'){const result=await p.evaluate(()=>window.__artWorkerProof);console.log('ARTWORK_WORKER_PROOF',JSON.stringify(result));assert(result.created>=1&&result.validated>=1&&!result.errors,'worker did not validate real bundled catalog');}
   const valid=all.filter(r=>r.valid),issues=valid.filter(r=>r.p95>25||r.gaps50>0||r.firstRAF>50);
   console.log('MOTION_SUMMARY',JSON.stringify({engine:engine.name(),width,repeat,samples:valid.length,totalSamples:all.length,control,underSampled:all.filter(r=>!r.valid).map(r=>({label:r.label,sample:r.sample,frames:r.frames,firstRAF:r.firstRAF})),flags:issues.map(r=>({label:r.label,sample:r.sample,p95:r.p95,gaps50:r.gaps50,firstRAF:r.firstRAF})),method:process.env.EC_MOTION_PROFILE==='1'?'CPU diagnostic + virtual frame opportunities; profiled samples are not acceptance timings':'virtual frame opportunities, not physical display FPS'}));
   await ctx.close();

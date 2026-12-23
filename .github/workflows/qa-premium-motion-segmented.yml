@@ -1,19 +1,19 @@
-name: Calibrated browser pacing and CPU diagnosis
+name: Isolated artwork performance proof
 on:
   push:
     branches: [qa/premium-motion-segmented-20261222]
 permissions:
   contents: read
 jobs:
-  motion:
+  proof:
     runs-on: ubuntu-24.04
-    timeout-minutes: 9
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
         engine: [webkit, chromium]
-        revision: [190b6b39059209db46a128a934e29e8e65ea3993, d7b1dd8e8a96bbb3199f07caa49e8d7cf7a74621]
-    name: "${{ matrix.engine }} 390px / ${{ matrix.revision }}"
+        variant: [baseline, proof]
+    name: "${{ matrix.engine }} / ${{ matrix.variant }}"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,22 +21,29 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.revision }}
+          ref: 1663e0469e8811b0685a5f867dd932d8f5e06ecc
           path: product
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Calibrate virtual refresh and measure real input
+      - name: Exact baseline or isolated proof (never production)
         working-directory: product
         env:
-          REVISION: ${{ matrix.revision }}
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+          VARIANT: ${{ matrix.variant }}
           EC_MOTION_REPEAT: '3'
           EC_MOTION_WIDTH: '390'
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$REVISION"
+          test "$(git rev-parse HEAD)" = "1663e0469e8811b0685a5f867dd932d8f5e06ecc"
+          if [ "$VARIANT" = proof ]; then
+            git apply --check ../qa-source/tests/artwork-bootstrap-proof.patch
+            git apply ../qa-source/tests/artwork-bootstrap-proof.patch
+            node scripts/update-shell-integrity.cjs
+            node --test tests/commander-artwork-catalog.test.cjs tests/commander-artwork-provider-fallback.test.cjs tests/strict-commander-art.test.cjs tests/commander-artwork-scale.test.cjs
+            export EC_ARTWORK_PROOF=1
+          fi
           node scripts/update-shell-integrity.cjs --check
           npm install --prefix "$RUNNER_TEMP/motion-browser" --no-audit --no-fund playwright@1.56.1
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/motion-browser/node_modules/playwright"
@@ -45,6 +52,5 @@ jobs:
             export EC_QA_HEADED=1
             timeout 240s xvfb-run -a -s '-screen 0 1280x1024x24' node ../qa-source/tests/premium-motion-probe.cjs
           else
-            export EC_MOTION_PROFILE=1
             timeout 240s node ../qa-source/tests/premium-motion-probe.cjs
           fi
