@@ -344,6 +344,34 @@ class OfficialProductTest(unittest.TestCase):
         self.assertEqual(best["artworkComposition"]["focus"],[65,28])
         self.assertEqual(best["artworkFocus"],[50,50])
 
+    def test_contentful_sample_is_analysis_only_and_must_preserve_source_geometry(self):
+        path="https://images.ctfassets.net/s5n2t79q9icq/a/b/example.jpg"
+        raw=b"\xff\xd8example"
+        sample=b"RIFF1234WEBPsample"
+        profile={"detail":13,"central":.6,"focus":[46,37]}
+        def read(url,exact_path=False):
+            calls.append((url,exact_path))
+            return sample if exact_path else raw
+        calls=[]
+        original=products.ImageInspection((1600,1080,(0,0,1600,1080)))
+        measured=products.ImageInspection((640,432,(0,0,640,432)),profile)
+        with patch.object(products,"read_artwork",side_effect=read), \
+             patch.object(products,"image_geometry",return_value=original), \
+             patch.object(products,"webp_geometry",return_value=measured):
+            art=products.inspect_artwork(path)
+            self.assertEqual(tuple(art),tuple(original))
+            self.assertEqual(art.composition,profile)
+            self.assertEqual(calls,[(path,False),(path+"?fm=webp&w=640&q=100",True)])
+            calls.clear()
+            # No unapproved rewrites of a cropped/signed or non-Contentful URL.
+            for other in [path+"?fit=crop&w=500", "https://media.wizards.com/source.jpg"]:
+                self.assertIsNone(products.inspect_artwork(other).composition)
+            self.assertFalse(any(exact for _,exact in calls))
+        with patch.object(products,"read_artwork",side_effect=read), \
+             patch.object(products,"image_geometry",return_value=original), \
+             patch.object(products,"webp_geometry",return_value=products.ImageInspection((640,480,(0,0,640,480)),profile)):
+            self.assertIsNone(products.inspect_artwork(path).composition)
+
     def test_exact_box_resolution_improvement_and_downgrade_retention(self):
         old = "https://images.ctfassets.net/s5n2t79q9icq/a/b/box.webp"
         new = old.replace("box","updated")
