@@ -8276,8 +8276,31 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 .lb[data-shared-decklist],.lb[data-shared-decklist].out{background:transparent}
 
 /* Opt-in non-card pull: preserve the exact stationary material; while moving,
-   use a fixed rounded contour and tinted (not live-filtered) scrim. The
-   independent foreground and tint move without per-frame mask raster/blur. */
+   use a progressively rounded top contour and tinted (not live-filtered) scrim.
+   Reveal a fixed-radius background plane with transform alone; no
+   per-frame mask, animated radius, layout inset or blur. */
 .sheet[data-non-card-motion="true"].sheet-dragging{will-change:transform}
-.sheet[data-non-card-motion="true"][data-sheet-motion="notifications"]:is(.sheet-dragging,[data-dismissing]){border-radius:24px 24px 0 0;clip-path:none}
+.sheet[data-non-card-motion="true"][data-sheet-motion="notifications"]:is(.sheet-dragging,[data-dismissing]){clip-path:none}
 .sheet-bg:has(+.sheet[data-non-card-motion="true"]:is(.sheet-dragging,[data-dismissing])){will-change:opacity;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+
+/* At rest the existing material is unchanged. During movement an inert
+   fixed-radius paint plane extends 24px beyond the sheet; translating it
+   inside the existing rectangular overflow reveals more of its rounded top.
+   No animated border-radius, mask, gradient, filter or foreground clip. */
+.sheet[data-non-card-motion="true"][data-sheet-motion="notifications"]>.ec-noncard-sheet-contour{
+  display:none;position:absolute;inset:0 0 -24px;z-index:var(--shell-local-material);
+  pointer-events:none;border-radius:24px 24px 0 0;transform:translate3d(0,-24px,0);
+  background:var(--ec-popup-fallback,var(--bg2));
+}
+.sheet[data-non-card-motion="true"][data-sheet-motion="notifications"]:is(.sheet-dragging,[data-dismissing])::before{visibility:hidden}
+.sheet[data-non-card-motion="true"][data-sheet-motion="notifications"]:is(.sheet-dragging,[data-dismissing])>.ec-noncard-sheet-contour{
+  display:block;will-change:transform
+}
+@supports ((backdrop-filter:blur(14px)) or (-webkit-backdrop-filter:blur(14px))){
+  .sheet[data-non-card-motion="true"][data-sheet-motion="notifications"]>.ec-noncard-sheet-contour{
+    background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),var(--ec-glass-opacity,var(--ec-glass-tint)));
+  }
+}
+@media(prefers-reduced-transparency:reduce){
+  .sheet[data-non-card-motion="true"][data-sheet-motion="notifications"]>.ec-noncard-sheet-contour{background:var(--ec-popup-fallback,var(--bg2))!important}
+}

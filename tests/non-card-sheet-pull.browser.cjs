@@ -38,8 +38,15 @@ const frameTimes=async page=>page.evaluate(()=>new Promise(resolve=>{
     await p.locator(".sheet").evaluate(e=>Promise.all(e.getAnimations().map(a=>a.finished.catch(()=>{}))));
     await p.evaluate(()=>{send("start",0);send("move",18)});
     assert.equal(await p.evaluate(()=>position()),18);
-    const paint=await p.locator(".sheet").evaluate(s=>{const cs=getComputedStyle(s);return {clip:cs.clipPath,radius:cs.borderTopLeftRadius,scrim:getComputedStyle(s.previousElementSibling).backdropFilter}});
-    assert.equal(paint.scrim,"none");if(type==="full"){assert.equal(paint.clip,"none");assert.equal(paint.radius,"24px")}
+    const paint=await p.locator(".sheet").evaluate(s=>{const cs=getComputedStyle(s);return {clip:cs.clipPath,radius:s.querySelector(".ec-noncard-sheet-contour")?24+new DOMMatrixReadOnly(getComputedStyle(s.querySelector(".ec-noncard-sheet-contour")).transform).m42:parseFloat(cs.borderTopLeftRadius),scrim:getComputedStyle(s.previousElementSibling).backdropFilter}});
+    assert.equal(paint.scrim,"none");if(type==="full"){assert.equal(paint.clip,"none");assert(Math.abs(parseFloat(paint.radius)-24*18/110)<.1)}
+    if(type==="full"){
+      const radius=()=>p.locator(".sheet").evaluate(s=>24+new DOMMatrixReadOnly(getComputedStyle(s.querySelector(".ec-noncard-sheet-contour")).transform).m42);
+      for(const [y,r] of [[55,12],[110,24],[22,4.8],[18,24*18/110]]){
+        await p.evaluate(y=>new Promise(resolve=>{send("move",y);requestAnimationFrame(()=>requestAnimationFrame(resolve))}),y);
+        assert(Math.abs(await radius()-r)<.1,"radius tracks downward and reversed drag");
+      }
+    }
     const timing=frameTimes(p);
     await p.evaluate(()=>new Promise(resolve=>{
       let i=0;
@@ -51,6 +58,7 @@ const frameTimes=async page=>page.evaluate(()=>new Promise(resolve=>{
     const summarize=a=>{const s=[...a].sort((x,y)=>x-y);return {median:s[Math.floor(s.length/2)],p95:s[Math.ceil(s.length*.95)-1],max:Math.max(...s),over25:s.filter(x=>x>25).length}};
     console.log(JSON.stringify({engine:wk?"webkit":"chromium",width,type,control:summarize(blank),drag:summarize(times)}));
     await p.waitForFunction(()=>!document.querySelector(".sheet").classList.contains("sheet-dragging"));
+    if(type==="full")assert.equal(await p.locator(".sheet").evaluate(s=>(()=>{const t=getComputedStyle(s.querySelector(".ec-noncard-sheet-contour")).transform;return t==="none"?0:24+new DOMMatrixReadOnly(t).m42})()),0);
     await p.evaluate(()=>{send("start",0);send("move",110)});
     await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
     // Force an exact visible in-flight return sample; regrab from presentation.
