@@ -1,0 +1,45 @@
+name: Card viewer continuity isolated browser proof
+on:
+  push:
+    branches: [qa/card-viewer-continuity-proof-20261222]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact candidate shell and source contracts
+        run: |
+          git diff --exit-code e1b48f23b6fb4ba1fe2d9b18ea70b515094147d6 -- app.js styles.css index.html sw.js tests
+          node scripts/update-shell-integrity.cjs --check
+          node --test tests/decklist-shared-transition.test.cjs tests/decklist-pure-black-rim.test.cjs
+      - name: Install normal disposable browser QA
+        run: |
+          npm install --prefix "$RUNNER_TEMP/card-browser" --no-audit --no-fund playwright@1.65.1
+          "$RUNNER_TEMP/card-browser/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
+      - name: Actual Directory, Discover, New Releases and Decklist motion
+        env:
+          EVERCRAFT_PLAYWRIGHT: ${{ runner.temp }}/card-browser/node_modules/playwright
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          node tests/discovery-card-open.browser.cjs
+          node tests/decklist-viewer-open.browser.cjs
+          node tests/decklist-viewer-backdrop.browser.cjs
+          node tests/card-viewer-dismissal.browser.cjs
+      - name: Measure actual shared motion
+        env:
+          EVERCRAFT_PLAYWRIGHT: ${{ runner.temp }}/card-browser/node_modules/playwright
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+          EC_QA_HEADED: '1'
+        run: xvfb-run -a node tests/premium-motion-focused.browser.cjs
