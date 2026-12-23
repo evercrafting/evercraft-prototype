@@ -1,0 +1,57 @@
+const assert=require("node:assert/strict"),test=require("node:test"),fs=require("node:fs"),vm=require("node:vm");
+const {TextDecoder}=require("node:util");
+const app=fs.readFileSync("app.js","utf8");
+const block=app.slice(app.indexOf("const commanderArtworkPublished="),app.indexOf("function exactDeckCardPreview("));
+const rights=fs.readFileSync("data/commander-artwork-rights.json"),catalog=fs.readFileSync("data/commander-artwork.json");
+function runtime(mode){
+ let source="",terminated=0,revoked=0,posted=0;
+ class FakeBlob{constructor(parts){source=parts.join("")}}
+ class FakeWorker{
+  constructor(){if(mode==="unavailable")throw Error("worker disabled")}
+  postMessage(data){
+   posted++;
+   const self={postMessage:result=>queueMicrotask(()=>this.onmessage({data:structuredClone(result)}))};
+   // Run the actual generated worker source with its own built-ins, just as
+   // a dedicated worker does. Real browser coverage verifies the transport.
+   vm.runInNewContext(source,{self,TextDecoder});
+   self.onmessage({data:structuredClone(data)});
+  }
+  terminate(){terminated++}
+ }
+ const ctx=vm.createContext({TextDecoder,setTimeout,clearTimeout,Worker:FakeWorker,Blob:FakeBlob,URL:{createObjectURL:()=>"blob:qa",revokeObjectURL:()=>{revoked++}}});
+ const api=vm.runInContext(block+"\n({sync:validateCommanderArtworkBootstrapBytes,worker:validateCommanderArtworkBootstrapOffThread,refresh:validateCommanderArtworkRefreshOffThread})",ctx);
+ return {api,stats:()=>({terminated,revoked,posted})};
+}
+function compare(a,b){
+ assert(a.bundle&&b.bundle&&a.registry&&b.registry);
+ for(const field of ["assets","printings","unavailable","providerFallbacks"]){
+   assert.deepEqual([...a.bundle[field]], [...b.bundle[field]],field);
+ }
+ for(const [key,value] of a.bundle.assets){assert.equal(value,a.registry.assets.get(key));assert(Object.isFrozen(value))}
+ for(const value of a.bundle.providerFallbacks.values())assert(Object.isFrozen(value));
+}
+test("worker uses the same exact artwork validators and preserves immutable asset identity",async()=>{
+ const {api,stats}=runtime("worker"),expected=api.sync(rights,catalog),actual=await api.worker(rights,catalog);
+ // Cross-realm map entries have distinct prototypes; compare their exact values.
+ assert.deepEqual(JSON.parse(JSON.stringify([...actual.bundle.printings])),JSON.parse(JSON.stringify([...expected.bundle.printings])));
+ compare(actual,structuredClone(expected));assert.deepEqual(stats(),{terminated:1,revoked:1,posted:1});
+});
+test("unavailable worker preserves the synchronous exact-validation fallback",async()=>{
+ const {api,stats}=runtime("unavailable");const actual=await api.worker(rights,catalog),expected=api.sync(rights,catalog);
+ compare(actual,expected);assert.deepEqual(stats(),{terminated:0,revoked:1,posted:0});
+});
+test("invalid package remains rejected by the worker",async()=>{
+ const {api,stats}=runtime("worker");const actual=await api.worker(Buffer.from("{}"),catalog);
+ assert.equal(actual.registry,null);assert.equal(actual.bundle,null);assert.deepEqual(stats(),{terminated:1,revoked:1,posted:1});
+});
+
+test("remote refresh worker preserves validated monotonic bindings, raw persistence data, and cached validation",async()=>{
+ const {api,stats}=runtime("worker"),prior=api.sync(rights,catalog);
+ const remote=JSON.parse(catalog);remote.source.kind="scryfall-default-cards";
+ const good=await api.refresh(Buffer.from(JSON.stringify(remote)),prior.registry,prior.bundle,true);
+ assert(good.verified);assert.deepEqual(good.raw,remote);
+ for(const [key,asset] of good.verified.assets)assert.equal(asset,prior.registry.assets.get(key));
+ const held=Object.keys(remote.printings)[0];delete remote.printings[held];
+ const bad=await api.refresh(Buffer.from(JSON.stringify(remote)),prior.registry,prior.bundle,true);
+ assert.equal(bad.verified,null);assert.equal(bad.raw,null);assert.equal(stats().terminated,2);
+});
