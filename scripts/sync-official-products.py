@@ -6,6 +6,8 @@ import io
 import ctypes
 import ctypes.util
 import struct
+import shutil
+import subprocess
 import json
 import re
 import urllib.parse
@@ -323,6 +325,27 @@ def jpeg_geometry(data):
     raise ValueError("JPEG dimensions not found")
 
 
+def stock_jpeg_composition(data, geometry):
+    """Hosted Linux already provides ImageMagick. Decode only explicit,
+    header-bounded JPEG bytes; emit a fixed-size in-memory sample, never an
+    edited asset. Missing/failed decoders cannot certify image composition."""
+    if geometry is None:
+        return None
+    decoder=shutil.which("magick") or shutil.which("convert")
+    if not decoder:
+        return None
+    try:
+        sample=subprocess.run([decoder,"-limit","thread","1","-limit","memory","128MiB",
+            "-limit","map","128MiB","-limit","disk","0","jpeg:-",
+            "-resize","64x36!","-depth","8","rgb:-"],input=data,stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,timeout=8,check=True).stdout
+    except (OSError,subprocess.SubprocessError) as error:
+        raise ValueError("Stock JPEG decode failed") from error
+    if len(sample)!=64*36*3:
+        raise ValueError("Unexpected decoded JPEG sample length")
+    return composition_profile([tuple(sample[i:i+3]) for i in range(0,len(sample),3)],64,36)
+
+
 def image_geometry(data):
     # Common publisher assets work on stock hosted Linux without extra packages.
     if data[:4]==b"RIFF" and data[8:12]==b"WEBP":
@@ -333,7 +356,8 @@ def image_geometry(data):
         from PIL import Image
     except ImportError as error:
         if data[:2]==b"\xff\xd8":
-            return jpeg_geometry(data)
+            geometry=jpeg_geometry(data)
+            return ImageInspection(geometry,stock_jpeg_composition(data,geometry))
         raise ValueError("No verified decoder for this artwork format") from error
     with Image.open(io.BytesIO(data)) as image:
         width,height=image.size
@@ -341,7 +365,7 @@ def image_geometry(data):
         bounds=image.convert("RGBA").getchannel("A").point(lambda v:255 if v>12 else 0).getbbox()
         if not bounds:
             raise ValueError("Artwork has no visible pixels")
-        pixels=list(image.convert("RGB").resize((64,36),Image.Resampling.BOX).getdata())
+        pixels=list(image.convert("RGB").resize((64,36),getattr(Image,"Resampling",Image).BOX).getdata())
         return ImageInspection((width,height,bounds), composition_profile(pixels,64,36))
 
 
@@ -478,6 +502,8 @@ def measured_expansion_art(candidates, previous, inspect):
         if not asset:
             return (0, 0, 0, 0)
         w,h=int(asset.get("width") or 0),int(asset.get("height") or 0)
+        if asset.get("kind")!="expansion":
+            return (0,w*h,0,int(not urllib.parse.urlsplit(asset["path"]).query))
         # An exact, approved illustration outranks a generic marketing field.
         # For unreviewed art, require decoded coarse detail and center coverage
         # before it can displace a previously approved presentation.
@@ -515,7 +541,7 @@ def measured_expansion_art(candidates, previous, inspect):
                     w,h,bounds=inspected
                     if not (960 <= w <= 4800 and 480 <= h <= 3000 and 1.35 <= w/h <= 2.5):
                         continue
-                    if bounds[2]-bounds[0]<.95*w or bounds[3]-bounds[1]<.95*h:
+                    if candidate.get("kind")=="expansion" and (bounds[2]-bounds[0]<.95*w or bounds[3]-bounds[1]<.95*h):
                         continue
                     verified = {**candidate, "path":path, "width":w, "height":h, "qualityVerified":True}
                     if candidate.get("kind")=="expansion":
@@ -527,7 +553,9 @@ def measured_expansion_art(candidates, previous, inspect):
                             profile={**(profile or {}),"reviewed":True,"focus":reviewed["focus"]}
                         if profile:
                             verified["artworkComposition"]={"version":1,**profile}
-                            verified["artworkFocus"]=profile["focus"]
+                            verified["artworkFocus"]=(retained.get("artworkFocus") or [50,50]
+                                if retained and retained.get("path")==path and not reviewed
+                                and candidate.get("artRole")=="backdrop" else profile["focus"])
                 except (OSError, ValueError) as error:
                     print(f"::warning::Expansion artwork unavailable: {error}")
                     continue
