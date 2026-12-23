@@ -24867,7 +24867,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     viewer.append(art);
     const move=art.animate([{transform:matrix(from,frame)},{transform:matrix(to,frame)}],timing);
     const shade=scrim?.animate(opening?[{opacity:shadeFrom},{opacity:1}]:
-      [{opacity:shadeFrom},{opacity:shadeFrom,offset:.42},{opacity:0}],timing);
+      [{opacity:shadeFrom},{opacity:shadeFrom,offset:.65,easing:EASE},{opacity:0}],opening?timing:{...timing,easing:"linear"});
     const fades=controls.map((el,i)=>el.animate([{opacity:chromeFrom?.[i]??0},{opacity:opening?1:0}],timing));
     const sideMotion=neighbors(viewer).map((el,i)=>{
       // An initial carousel CSS transition may still report an intermediate
@@ -25135,7 +25135,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     // The shared flight, not the old CSS entrance, owns the dimmer.
     if(bg){bg.style.animation="none";bg.getAnimations().forEach(a=>a.cancel());}
     const shade=bg?.animate(opening?[{opacity:shadeFrom},{opacity:1}]:
-      [{opacity:shadeFrom},{opacity:shadeFrom,offset:.42},{opacity:0}],timing);
+      [{opacity:shadeFrom},{opacity:shadeFrom,offset:.65,easing:EASE},{opacity:0}],opening?timing:{...timing,easing:"linear"});
     const fadeDetails=details(sheet).map((el,i)=>el.animate(
       [{opacity:detailFrom?.[i]??(opening?0:1)},{opacity:opening?1:0}],
       timing

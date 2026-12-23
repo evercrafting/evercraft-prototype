@@ -16,14 +16,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Verify exact candidate shell and source contracts
         run: |
-          git diff --exit-code e1b48f23b6fb4ba1fe2d9b18ea70b515094147d6 -- app.js styles.css index.html sw.js tests
+          git diff --exit-code 5759860929e8232d7ed713e3e9c5beab2884867c -- app.js styles.css index.html sw.js tests
           node scripts/update-shell-integrity.cjs --check
-          node --test tests/decklist-shared-transition.test.cjs tests/decklist-pure-black-rim.test.cjs
+          node --test tests/decklist-shared-transition.test.cjs tests/decklist-pure-black-rim.test.cjs tests/shared-glass-material.test.cjs
       - name: Install normal disposable browser QA
         run: |
           npm install --prefix "$RUNNER_TEMP/card-browser" --no-audit --no-fund playwright@1.65.1

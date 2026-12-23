@@ -7757,9 +7757,8 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 .viewer.decklist-shared-viewer .slot .slide:not(.decklist-shared-art-hidden){transition-property:transform}
 .viewer.decklist-shared-transition #track .slot.side .slide{transition:none}
 .viewer.decklist-shared-transition #vinfo{will-change:transform}
-/* Keep the moving panel legible while the scrim reveals the deck. The
-   stationary translucent material and all existing geometry stay unchanged. */
-.viewer.decklist-shared-transition #vinfo .card-detail-panel{--ec-glass-opacity:1}
+/* Do not leave an empty card rim behind the single flying face.
+   The existing shared translucent detail material is unchanged. */
 .viewer.decklist-shared-transition .slot:not(.side){box-shadow:none}
 .viewer.decklist-shared-transition > .decklist-shared-flight{box-shadow:var(--ec-opened-card-rim)}
 /* The flight is positioned in viewport coordinates and must not be clipped by
