@@ -1,13 +1,13 @@
-name: Exact combined premium motion candidate
+name: Installed live adoption of optimized artwork release
 on:
   push:
     branches: [qa/premium-motion-segmented-20261222]
 permissions:
   contents: read
 jobs:
-  mobile:
+  verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 14
     strategy:
       fail-fast: false
       matrix:
@@ -15,35 +15,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          path: qa-source
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: 3121f2a5f0d0a9dc4934456c298b563174ad9223
-          path: product
+          ref: c4d4110948e195b524d3e5843a6c1e4cedab62bc
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Exact combined route and virtual timing
-        working-directory: product
+      - name: Verify exact live guest adoption
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-          EC_MOTION_REPEAT: '3'
-          EC_MOTION_WIDTH: '390'
-          EC_ARTWORK_PROOF: '1'
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "3121f2a5f0d0a9dc4934456c298b563174ad9223"
+          test "$(git rev-parse HEAD)" = "c4d4110948e195b524d3e5843a6c1e4cedab62bc"
           node scripts/update-shell-integrity.cjs --check
-          node --test tests/commander-artwork-worker.test.cjs tests/commander-artwork-catalog.test.cjs tests/commander-artwork-provider-fallback.test.cjs tests/strict-commander-art.test.cjs tests/commander-artwork-scale.test.cjs
           npm install --prefix "$RUNNER_TEMP/motion-browser" --no-audit --no-fund playwright@1.56.1
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/motion-browser/node_modules/playwright"
           "$RUNNER_TEMP/motion-browser/node_modules/.bin/playwright" install --with-deps "$EVERCRAFT_QA_ENGINE"
-          timeout 160s node tests/commander-artwork-current-routes.browser.cjs
-          if [ "$EVERCRAFT_QA_ENGINE" = webkit ]; then
-            export EC_QA_HEADED=1
-            timeout 240s xvfb-run -a -s '-screen 0 1280x1024x24' node ../qa-source/tests/premium-motion-probe.cjs
-          else
-            timeout 240s node ../qa-source/tests/premium-motion-probe.cjs
-          fi
+          timeout 600s node tests/installed-live-adoption.browser.cjs
