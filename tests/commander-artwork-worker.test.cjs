@@ -9,14 +9,17 @@ function runtime(mode){
  class FakeWorker{
   constructor(){if(mode==="unavailable")throw Error("worker disabled")}
   postMessage(data){
+   if(data.kind==="pull"){assert(this.thread,"pull before request");assert.equal(this.pending,0,"only request next after consuming the current chunk");queueMicrotask(()=>this.thread.onmessage({data}));return}
    posted++;requests.push({kind:data.kind,bootstrap:!!data.bootstrap,decodedRegistry:Object.hasOwn(data,"registry"),decodedPrevious:Object.hasOwn(data,"previous")});
+   this.pending=0;
    const self={qaStore:(raw,slot)=>{writes.push({raw,slot});return mode==="persist"},postMessage:result=>{
-    if(mode==="truncated"&&result.rows&&!dropped){dropped=true;return}
-    queueMicrotask(()=>this.onmessage({data:structuredClone(result)}))
+    if(mode==="truncated"&&result.rows&&!dropped){dropped=true;result={...result,rows:[]}}
+    assert.equal(this.pending++,0,"only one worker result in flight");queueMicrotask(()=>{this.pending--;this.onmessage({data:structuredClone(result)})})
    }};
    // Run the actual generated worker source with its own built-ins, just as
    // a dedicated worker does. Real browser coverage verifies the transport.
    vm.runInNewContext(source,{self,TextDecoder});
+   this.thread=self;
    self.onmessage({data:structuredClone(data)});
   }
   terminate(){terminated++}

@@ -4106,13 +4106,20 @@ function streamCommanderArtworkWorkerResult(result){
     }
     header[section]=fields;
   }
-  self.postMessage({header});
-  for(const {section,field,rows,size} of transfers){
-    for(let start=0;start<rows.length;start+=size)self.postMessage({section,field,rows:rows.slice(start,start+size)});
-  }
-  self.postMessage({complete:true});
+  // Keep at most one clone in flight. Flooding the receiver with an entire
+  // catalog can starve rendering on mobile WebKit even with small chunks.
+  const messages=(function*(){
+    yield {header};
+    for(const {section,field,rows,size} of transfers){
+      for(let start=0;start<rows.length;start+=size)yield {section,field,rows:rows.slice(start,start+size)};
+    }
+    yield {complete:true};
+  })();
+  const next=()=>{const item=messages.next();if(!item.done)self.postMessage(item.value)};
+  self.onmessage=({data})=>{if(data?.kind==="pull")next()};
+  next();
 }
-async function runCommanderArtworkValidationWorker(request,fallback){
+async function runCommanderArtworkValidationWorker(request,fallback,priorRegistry=null){
   if(typeof Worker!=="function"||typeof Blob!=="function"||typeof URL.createObjectURL!=="function")return fallback();
   let worker,url,timer;
   try{
@@ -4156,7 +4163,18 @@ async function runCommanderArtworkValidationWorker(request,fallback){
           }
         }else if(data.rows&&streamed){
           const target=streamed[data.section]?.[data.field];
-          if(target instanceof Map){for(const [key,value] of data.rows)target.set(key,value);}
+          if(target instanceof Map){
+            for(const [key,value] of data.rows){
+              let entry=value;
+              if(data.field==="assets"&&data.section==="registry")entry=Object.freeze(value);
+              else if(data.field==="assets"&&(data.section==="bundle"||data.section==="verified")){
+                const source=data.section==="bundle"?streamed.registry:priorRegistry;
+                entry=source?.assets.get(key);
+                if(!entry){reject(Error("Artwork validation worker asset binding unavailable"));return;}
+              }else if(data.field==="providerFallbacks"&&(data.section==="bundle"||data.section==="verified"))entry=Object.freeze(value);
+              target.set(key,entry);
+            }
+          }
           else if(target instanceof Set){for(const item of data.rows)target.add(item);}
           else if(target){for(const [key,value] of data.rows)Object.defineProperty(target,key,{value,writable:true,enumerable:true,configurable:true});}
         }else if(data.complete&&streamed){
@@ -4165,7 +4183,9 @@ async function runCommanderArtworkValidationWorker(request,fallback){
             return (item.kind==="object"?Object.keys(value).length:value?.size)!==item.count;
           }))reject(Error("Artwork validation worker stream incomplete"));
           else resolve({result:streamed});
-        }
+          return;
+        }else{reject(Error("Artwork validation worker stream malformed"));return;}
+        try{worker.postMessage({kind:"pull"})}catch(error){reject(error)}
       };
       worker.onerror=event=>{event.preventDefault();reject(Error("Artwork validation worker unavailable"))};
       worker.onmessageerror=()=>reject(Error("Artwork validation worker message unavailable"));
@@ -4182,14 +4202,7 @@ async function runCommanderArtworkValidationWorker(request,fallback){
   }finally{clearTimeout(timer);worker?.terminate();if(url)URL.revokeObjectURL(url)}
 }
 async function validateCommanderArtworkBootstrapOffThread(registryBytes,bundleBytes){
-  const result=await runCommanderArtworkValidationWorker({kind:"bootstrap",registry:registryBytes,bundle:bundleBytes},()=>validateCommanderArtworkBootstrapBytes(registryBytes,bundleBytes));
-  // Structured cloning preserves shared asset identity, not frozen flags.
-  if(result.registry)for(const asset of result.registry.assets.values())Object.freeze(asset);
-  if(result.bundle){
-    for(const key of result.bundle.assets.keys())result.bundle.assets.set(key,result.registry.assets.get(key));
-    for(const asset of result.bundle.providerFallbacks.values())Object.freeze(asset);
-  }
-  return result;
+  return runCommanderArtworkValidationWorker({kind:"bootstrap",registry:registryBytes,bundle:bundleBytes},()=>validateCommanderArtworkBootstrapBytes(registryBytes,bundleBytes));
 }
 async function validateCommanderArtworkRefreshOffThread(input,registry,previous,decode=false,bootstrap=null,persist=false){
   // On the first refresh the prior is exactly the verified bundled package.
@@ -4197,14 +4210,7 @@ async function validateCommanderArtworkRefreshOffThread(input,registry,previous,
   // than structured-cloning the large decoded registry and catalog on WebKit.
   const exactPrior=bootstrap&&bootstrap.prior===previous&&bootstrap.registry&&bootstrap.bundle;
   const request=exactPrior?{kind:"refresh",input,decode,persist,bootstrap:{registry:bootstrap.registry,bundle:bootstrap.bundle}}:{kind:"refresh",input,registry,previous,decode,persist};
-  const result=await runCommanderArtworkValidationWorker(request,()=>validateCommanderArtworkRefreshInput(input,registry,previous,decode));
-  // Reuse the original validated registry asset objects, like the existing
-  // synchronous validator; no change to printing, rights, or source policy.
-  if(result.verified){
-    for(const key of result.verified.assets.keys())result.verified.assets.set(key,registry.assets.get(key));
-    for(const row of result.verified.providerFallbacks.values())Object.freeze(row);
-  }
-  return result;
+  return runCommanderArtworkValidationWorker(request,()=>validateCommanderArtworkRefreshInput(input,registry,previous,decode),registry);
 }
 let commanderArtworkRegistry, commanderArtworkCatalog, commanderArtworkStartup, commanderArtworkRefresh;
 let commanderArtworkStartupAt=0,commanderArtworkRefreshAt=0,commanderArtworkFallbackReady=false;
