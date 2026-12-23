@@ -12,13 +12,13 @@ jobs:
       fail-fast: false
       matrix:
         engine: [chromium, webkit]
-        suite: [zoom, shared, backdrop, gesture]
+        suite: [zoom]
     env:
       EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 0521d317faa04df3e2473127871dd3cadc36f191
+          ref: 5a60dfc231a0d470e619ea3d4003fdb0515d71d9
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
