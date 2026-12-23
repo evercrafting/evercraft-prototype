@@ -1,4 +1,4 @@
-name: Compare transferable artwork reader against exact baseline
+name: Compare release rail layout and transferable reader
 on:
   push:
     branches: [qa/premium-motion-segmented-20261222]
@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         engine: [webkit, chromium]
-        revision: [33119cec7ac00109cb7d13a390147854879d2a18, b0f6d8223c0be3c25071fefa65c4a3cc3263f620]
+        revision: [200c4929618d14081da756328c4afc16c18d3d98, b0f6d8223c0be3c25071fefa65c4a3cc3263f620]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,10 +38,20 @@ jobs:
           "$RUNNER_TEMP/motion-browser/node_modules/.bin/playwright" install --with-deps "$EVERCRAFT_QA_ENGINE"
           if [ "${{ matrix.revision }}" = "b0f6d8223c0be3c25071fefa65c4a3cc3263f620" ]; then
             EC_EXPECT_ARTWORK_WORKER_READ=1 EC_EXPECT_ARTWORK_WORKER_STORE=1 timeout 150s node tests/commander-artwork-current-routes.browser.cjs
-            timeout 150s node tests/commander-artwork-catalog.browser.cjs
           fi
+          if [ "${{ matrix.revision }}" = "200c4929618d14081da756328c4afc16c18d3d98" ]; then
+            node --test tests/segmented-motion-idle.test.cjs tests/release-tab-viewport.test.cjs
+          fi
+          # Measure before functional checks so test failure cannot mask timing evidence.
           if [ "$EVERCRAFT_QA_ENGINE" = webkit ]; then
             EC_QA_HEADED=1 timeout 180s xvfb-run -a -s '-screen 0 1280x1024x24' node tests/premium-motion-focused.browser.cjs
           else
             timeout 180s node tests/premium-motion-focused.browser.cjs
+          fi
+          if [ "${{ matrix.revision }}" = "200c4929618d14081da756328c4afc16c18d3d98" ]; then
+            timeout 240s node tests/unified-segmented-tabs.browser.cjs
+            timeout 180s node tests/release-tabs-focus.browser.cjs
+          else
+            # Preserve the failed fixture evidence from the earlier run; no deploy on this benchmark alone.
+            echo 'Reader performance experiment only — recovery browser test remains unresolved.'
           fi
