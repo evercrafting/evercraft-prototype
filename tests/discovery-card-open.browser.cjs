@@ -21,6 +21,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       for(const surface of [
         {name:"Home",hash:"#/home",tile:".home-commander-grid [data-a='commander-discover-detail']"},
         {name:"Discover",hash:"#/cards/commanders",tile:"[data-a='commander-discover-detail']"},
+        {name:"Recently Released",hash:"#/cards",tile:'[data-release-group="directory"] button'},
         {name:"Directory",hash:"#/cards",tile:"[data-cxpick]"}
       ]){
       await page.goto(server.base+surface.hash,{waitUntil:"domcontentloaded"});
