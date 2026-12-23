@@ -10241,7 +10241,8 @@ function decklistArtworkInformation(){
     return '<span class="commander-cover-status">'+(commanderArtworkFallbackReason(E)==="held"?"Artwork on hold · full card":"Selected printing · full card")+'</span>';
   if(layer?.querySelector("img[data-deck-art-failed]"))
     return '<span class="commander-cover-status">Matching commander artwork couldn’t load</span>';
-  return commanderCoverCaption(art,E);
+  // The complete attribution below already includes the artist name.
+  return art?"":commanderCoverCaption(art,E);
 }
 function decklistArtworkAttribution(){
   return commanderArtworkAttributionBody(decklistCommanderArt(),E)||
@@ -10256,6 +10257,7 @@ function decklistOrganizeOptions(values,selected,action){
 }
 I["decklist-organize"]=function(){
   if(M.base!=="list")return;
+  const artworkInformation=E?.cmd?.[0]?decklistArtworkInformation():"";
   le('<div class="pk-head"><h3>Decklist options</h3><button type="button" class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
     '<div class="decklist-option-content"><div class="decklist-option-view" role="group" aria-label="Card view">'+decklistOrganizeOptions({grid:"Grid",list:"List"},decklistLayout(),"decklist-layout")+'</div>'+
     '<div class="decklist-option-columns"><div><h4 id="decklist-group-title">Group by</h4><div class="decklist-option-rows" role="group" aria-labelledby="decklist-group-title">'+
@@ -10264,7 +10266,7 @@ I["decklist-organize"]=function(){
     decklistOrganizeOptions(decklistSorts,decklistSort(),"decklist-set-sort")+'</div></div></div>'+
     '<div class="decklist-option-footer"><button type="button" class="btn sm" data-a="decklist-expand-all">Expand all</button><button type="button" class="btn sm" data-a="decklist-collapse-all">Collapse all</button>'+
     (decklistSelected()?'':'<button type="button" class="btn sm" data-a="decklist-select">Select cards</button>')+'</div>'+
-    (E?.cmd?.[0]?'<details class="decklist-credit-panel"><summary>Artwork &amp; credits</summary><p>'+decklistArtworkInformation()+'</p>'+decklistArtworkAttribution()+'</details>':"")+'</div>',"picker decklist-option-sheet",{motion:"notifications-compact"});
+    (E?.cmd?.[0]?'<details class="decklist-credit-panel"><summary>Artwork &amp; credits</summary>'+(artworkInformation?'<p>'+artworkInformation+'</p>':"")+decklistArtworkAttribution()+'</details>':"")+'</div>',"picker decklist-option-sheet",{motion:"notifications-compact"});
 };
 function changeDecklistOrganization(key,value,options){
   if(M.base!=="list"||!Object.hasOwn(options,value))return;
@@ -13080,9 +13082,22 @@ function cardPullFrame(y,height,scaleArtwork=true,sharedReveal=false){
 function decklistViewerChrome(viewer){
   return viewer?[...viewer.querySelectorAll(".v-top,.card-viewer-face-slot")]:[];
 }
-function paintDecklistViewerChrome(viewer,opacity){
+function decklistViewerPullChrome(viewer){
+  return [...decklistViewerChrome(viewer),viewer?.querySelector("#vinfo")].filter(Boolean);
+}
+function decklistPullSidePreviews(viewer){
+  if(!viewer?.classList.contains("decklist-shared-viewer"))return [];
+  return [
+    ...L.slots.filter(slot=>slot.k&&viewer.contains(slot.el)).map(slot=>({el:slot.el.querySelector(".slide"),direction:Math.sign(slot.k),card:true})),
+    ...Array.from(viewer.querySelectorAll(".v-arrow")).map(el=>({el,direction:el.classList.contains("l")?-1:1,card:false}))
+  ];
+}
+function decklistPullSidePose(side,shade){
+  return "translate3d("+(side.direction*(1-shade)*100)+"vw,0,0)"+(side.card?" scale(.9)":"");
+}
+function paintDecklistViewerChrome(viewer,opacity,details=false){
   if(!viewer?.classList.contains("decklist-card-viewer"))return;
-  for(const el of decklistViewerChrome(viewer)){
+  for(const el of (details?decklistViewerPullChrome(viewer):decklistViewerChrome(viewer))){
     if(opacity==null||opacity===""||Number(opacity)>=.999)el.style.opacity="";
     else el.style.opacity=String(opacity);
   }
@@ -13108,14 +13123,19 @@ function fadeDecklistViewerChrome(viewer,to,done){
 function paintCardPull(panel,backdrop,frame){
   panel.style.transform=cardPullTransform(frame.y,frame.scale);
   backdrop.style.opacity=frame.shade;
-  paintDecklistViewerChrome(panel.closest(".viewer"),frame.shade);
+  const viewer=panel.closest(".viewer");
+  paintDecklistViewerChrome(viewer,frame.shade,true);
+  for(const side of decklistPullSidePreviews(viewer)){
+    side.el.style.transition="none";
+    side.el.style.transform=decklistPullSidePose(side,frame.shade);
+  }
 }
 function readCardPull(panel,backdrop){
   const transform=getComputedStyle(panel).transform;
   const matrix=transform==="none"?null:new DOMMatrixReadOnly(transform);
   return {y:matrix?.m42||0,scale:matrix?.m11||1,shade:Number(getComputedStyle(backdrop).opacity),opacity:1};
 }
-function settleCardPull(panel,backdrop,from,to,dismiss,velocity,done,{sharedReveal=false,underlay=null,chrome=[]}={}){
+function settleCardPull(panel,backdrop,from,to,dismiss,velocity,done,{sharedReveal=false,underlay=null,chrome=[],sides=[]}={}){
   const duration=dismiss?Math.max(135,Math.min(200,185-24*velocity)):sharedReveal?160:245;
   const keys=Array.from({length:15},(_,i)=>{
     const t=i/14,k=7.5;
@@ -13131,6 +13151,8 @@ function settleCardPull(panel,backdrop,from,to,dismiss,velocity,done,{sharedReve
   const background=backdrop.animate(keys.map(({offset,shade:opacity})=>({offset,opacity})),options);
   const fades=chrome.map(el=>el.animate(keys.map(({offset,shade:opacity})=>({offset,opacity})),options));
   if(underlay)fades.push(underlay.animate(keys.map(({offset,shade})=>({offset,opacity:1-shade})),options));
+  for(const side of sides)
+    fades.push(side.el.animate(keys.map(({offset,shade})=>({offset,transform:decklistPullSidePose(side,shade)})),options));
   const cancelEffects=()=>{motion.cancel();background.cancel();for(const fade of fades)fade.cancel();};
   let retired=false,watchdog;
   function clear(){
@@ -13161,7 +13183,10 @@ function bindViewerPullToClose(carousel){
   let pull,raf=0,settle,closing=false;
   const sharedReveal=viewer.classList.contains("decklist-card-viewer");
   // This panel contains text and controls: translate to follow the finger but do not rescale their raster.
-  const reset=()=>{panel.style.transform="";backdrop.style.opacity="";paintDecklistViewerChrome(viewer,1);};
+  const reset=()=>{
+    panel.style.transform="";backdrop.style.opacity="";paintDecklistViewerChrome(viewer,1,true);
+    for(const side of decklistPullSidePreviews(viewer)){side.el.style.transform="";side.el.style.transition="";}
+  };
   function navigate(){
     // Retire the actual DOM portal before canceling finished compositor effects.
     // An invisible but still mounted view can paint again on some GPU paths.
@@ -13224,7 +13249,7 @@ function bindViewerPullToClose(carousel){
     if(reduced.matches||!panel.animate){reset();viewer.classList.remove("is-card-pulling");return;}
     settle=settleCardPull(panel,backdrop,from,{y:0,scale:1,shade:1},false,speed,()=>{
       settle=null;reset();viewer.classList.remove("is-card-pulling");
-    },{sharedReveal,chrome:sharedReveal?decklistViewerChrome(viewer):[]});
+    },{sharedReveal,chrome:sharedReveal?decklistViewerPullChrome(viewer):[],sides:decklistPullSidePreviews(viewer)});
   }
   panel.addEventListener("touchstart",event=>{
     if(closing)return;
@@ -15300,9 +15325,14 @@ function ro(e){if(e.s<=1){e.s=1,e.tx=0,e.ty=0;return}var t=(e.f.w*e.s-e.f.w)/2+4
   const sharedReveal=e.hasAttribute("data-shared-decklist");
   const paintEnlargedPull=frame=>{
     paintCardPull(stage,shade,frame);
-    if(sharedReveal&&t.sourceContent)t.sourceContent.style.opacity=String(1-frame.shade);
+    if(sharedReveal&&t.sourceContent&&!t.artworkReturned)t.sourceContent.style.opacity=String(1-frame.shade);
   };
-  const resetPull=()=>{stage.style.transform="";shade.style.opacity="";if(sharedReveal&&t.sourceContent)t.sourceContent.style.opacity="0";};
+  const resetPull=()=>{
+    stage.style.transform="";shade.style.opacity="";
+    // History completion runs after promoteSharedReturn has already restored
+    // the underlying viewer. Never let a retired gesture hide it again.
+    if(sharedReveal&&t.sourceContent&&!t.artworkReturned)t.sourceContent.style.opacity="0";
+  };
   t.cancelPull=()=>{pullMotion?.cancel();pullMotion=null;resetPull();};
 
   function finishPull(dismiss,speed=0){
@@ -25226,7 +25256,9 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
   const exitTransform=(el,viewer)=>{
     const r=el.getBoundingClientRect(),v=viewer.getBoundingClientRect();
     const left=r.left+r.width/2<v.left+v.width/2;
-    const distance=left?v.left-r.right-12:v.right-r.left+12;
+    // A far neighbor already outside the carousel must never move inward
+    // across the grid just because its calculated exit distance is negative.
+    const distance=left?Math.min(-12,v.left-r.right-12):Math.max(12,v.right-r.left+12);
     const base=el.matches(".slide")?" scale(.9)":"";
     return "translate3d("+distance+"px,0,0)"+base;
   };
@@ -25303,13 +25335,14 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     if(!motion)return;
     s.motion=null;
     clearTimeout(motion.timer);cancelAnimationFrame(motion.handoffFrame);
-    motion.card.classList.remove("decklist-shared-art-hidden");
+    motion.card.classList.remove("decklist-shared-art-hidden","decklist-shared-rim-hidden");
     for(const a of motion.animations){a.onfinish=null;a.cancel();}
     motion.art.remove();
     const panel=s.viewer.querySelector("#vinfo"),scrim=s.viewer.querySelector(".scrim");
     if(panel)panel.style.opacity="";
     if(scrim)scrim.style.opacity="";
     for(const el of chrome(s.viewer))el.style.opacity="";
+    for(const side of decklistPullSidePreviews(s.viewer)){side.el.style.transform="";side.el.style.transition="";}
     s.viewer.classList.remove("decklist-shared-transition");
   }
   function restore(s=state){
@@ -25321,23 +25354,26 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     const viewer=s.viewer,scrim=viewer.querySelector(".scrim"),controls=chrome(viewer);
     const duration=opening?OPEN_MS:CLOSE_MS;
     const timing={duration,easing:EASE,fill:"both"};
-    const revealTiming=opening?timing:{duration:REVEAL_MS,easing:EASE,fill:"both"};
+    const revealTiming={duration:REVEAL_MS,easing:EASE,fill:"both"};
+    const contentTiming=opening?timing:revealTiming;
     viewer.classList.add("decklist-shared-transition");
-    card.classList.add("decklist-shared-art-hidden");
+    card.classList.add("decklist-shared-art-hidden","decklist-shared-rim-hidden");
     Object.assign(art.style,{left:frame.left+"px",top:frame.top+"px",width:frame.width+"px",height:frame.height+"px"});
     // Direct child of the fixed modal, NOT the carousel, translated panel or
     // scrollport. Both ends use viewport coordinates even after a finger pull.
     viewer.append(art);
     const move=art.animate([{transform:matrix(from,frame)},{transform:matrix(to,frame)}],timing);
     const shade=scrim?.animate([{opacity:shadeFrom},{opacity:opening?1:0}],revealTiming);
-    const fades=controls.map((el,i)=>el.animate([{opacity:chromeFrom?.[i]??0},{opacity:opening?1:0}],revealTiming));
+    const fades=controls.map((el,i)=>el.animate([{opacity:chromeFrom?.[i]??0},{opacity:opening?1:0}],contentTiming));
+    const pullSides=decklistPullSidePreviews(viewer);
     const sideMotion=neighbors(viewer).map((el,i)=>{
       // An initial carousel CSS transition may still report an intermediate
       // matrix on the first mount. Land on the actual stable side scale.
       const rest=el.matches(".slide")?"scale(.9)":"none";
-      const exit=exitTransform(el,viewer);
+      const side=pullSides.find(item=>item.el===el);
+      const exit=opening||!side?exitTransform(el,viewer):decklistPullSidePose(side,0);
       return el.animate([{transform:neighborFrom?.[i]??(opening?exit:rest)},
-        {transform:opening?rest:exit}],timing);
+        {transform:opening?rest:exit}],opening?timing:revealTiming);
     });
     // The panel and scrim fade from the first frame, using the artwork
     // as their only completion clock. Keep detail geometry and material
@@ -25347,7 +25383,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     if(panel)panel.style.opacity=String(initialPanel);
     if(scrim)scrim.style.opacity=String(shadeFrom);
     for(const el of controls)el.style.opacity=String(chromeFrom?.[controls.indexOf(el)]??(opening?0:1));
-    const panelMotion=panel?.animate([{opacity:initialPanel},{opacity:opening?1:0}],revealTiming);
+    const panelMotion=panel?.animate([{opacity:initialPanel},{opacity:opening?1:0}],contentTiming);
     const motion={art,card,animations:[move,shade,panelMotion,...fades,...sideMotion].filter(Boolean),timer:0,handoffFrame:0,handingOff:false,opening,done};
     s.motion=motion;
     const finish=()=>{

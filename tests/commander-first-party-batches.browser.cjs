@@ -107,7 +107,10 @@ const digest=b=>createHash("sha256").update(b).digest("hex");
   assert.equal(await p.locator("#decklist-cover-rights").isVisible(),false);
   await p.getByRole("button",{name:"Decklist options",exact:true}).tap();
   await p.getByText("Artwork & credits",{exact:true}).tap();
-  await verifyCredit(p.locator(".decklist-credit-panel"),sample[0]);
+  // The expanded panel has one visible, complete artist credit, not a second short caption.
+  const panel=p.locator(".decklist-credit-panel");
+  assert.equal(await panel.locator("[data-commander-rights]").count(),0);
+  assert.equal(await panel.locator(".commander-artwork-attribution-full").count(),1);
   assert.equal(await p.locator(".decklist-credit-panel .commander-artwork-attribution-full").innerText(),
     "Art by "+sample[0].artist+" · © Wizards of the Coast LLC");
   assert.equal(await p.locator(".decklist-credit-panel").getByRole("link",{name:"Exact printing source",exact:true}).getAttribute("href"),
