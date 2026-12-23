@@ -75,6 +75,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
             bg:getComputedStyle(bg).backgroundColor,
             blur:getComputedStyle(bg).backdropFilter||getComputedStyle(bg).webkitBackdropFilter||"none",
             type:!!sheet.querySelector(".tl2")?.textContent,
+            title:!!sheet.querySelector(".card-panel-name")?.textContent,
             cart:!!sheet.querySelector("#cdtcg:not([hidden])"),
             prints:sheet.querySelectorAll("#cdstrip [data-cdp]").length
           });
@@ -116,7 +117,10 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         assert(Math.abs(flying[0].target[axis]-flying[0].dest[axis])<2,JSON.stringify({surface:surface.name,axis,flight:flying[0]}));
       }
       const landed=marks.at(-1);
-      assert(landed.type&&landed.cart&&landed.prints>=1,JSON.stringify(landed));
+      // Uncatalogued new printings can have no Oracle type until the exact API
+      // request succeeds; never invent a type on the initial frame.
+      assert(landed.title&&landed.cart&&landed.prints>=1,JSON.stringify(landed));
+      if(!surface.name.includes("New Printings"))assert(landed.type,JSON.stringify(landed));
       assert.match(landed.bg,/rgba\(0,\s*0,\s*0,\s*0\.8\)/);
       const settledBlur=await page.locator(".sheet-bg").evaluate(el=>getComputedStyle(el).backdropFilter||getComputedStyle(el).webkitBackdropFilter);
       assert.match(settledBlur,/blur\(22px\)/);
@@ -149,9 +153,27 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       else await page.getByRole("button",{name:"Close card detail"}).tap();
       await page.locator(".cdsheet").waitFor({state:"detached"});
       assert.equal(await page.locator(".discovery-shared-flight,.decklist-shared-source-hidden,.discovery-source-hidden,.discovery-artwork-bridge").count(),0);
+      // Sample frame callbacks without forcing layout/reading computed styles
+      // each frame. This complements the geometry-heavy assertions above.
+      await page.evaluate(()=>{
+        window.lightMotionFrames=[];
+        document.addEventListener("click",()=>{
+          const start=performance.now();
+          const tick=t=>{
+            window.lightMotionFrames.push({t,active:!!document.querySelector(".discovery-shared-flight")});
+            if(performance.now()-start<500)requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        },{capture:true,once:true});
+      });
+      await tile.tap();
+      await page.waitForTimeout(550);
+      const light=await page.evaluate(()=>window.lightMotionFrames);
+      const motionGaps=light.slice(1).map((row,i)=>light[i].active?row.t-light[i].t:null).filter(x=>x!==null);
+      console.log("CARD_MOTION_LIGHT_SAMPLE",JSON.stringify({device,engine:wk?"webkit":"chromium",surface:surface.name,active:light.filter(row=>row.active).length,
+        frames:light.length,maxGap:motionGaps.length?Math.max(...motionGaps):null,over25:motionGaps.filter(x=>x>25).length}));
       // A second click has to be admitted immediately during the exit, using
       // the actual hit-tested card, not a synthetic click through inert glass.
-      await tile.tap();
       await page.locator(".cdsheet").waitFor();
       await page.waitForFunction(()=>!document.querySelector(".discovery-shared-flight"));
       const rapid=await page.evaluate(sel=>{

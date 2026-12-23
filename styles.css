@@ -7721,7 +7721,7 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 .discovery-shared-flight{
   position:fixed;z-index:calc(var(--shell-layer-sheet) + 1);display:block;pointer-events:none;
   transform-origin:0 0;will-change:transform;
-  border-radius:var(--cr);clip-path:inset(0 round var(--cr));
+  border-radius:var(--cr);overflow:hidden;
   outline:none;background:var(--bg);
   box-shadow:var(--ec-opened-card-rim);
 }
