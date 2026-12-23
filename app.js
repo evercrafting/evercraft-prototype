@@ -4093,7 +4093,12 @@ function streamCommanderArtworkWorkerResult(result){
       if(entry instanceof Map||entry instanceof Set){
         const kind=entry instanceof Map?"map":"set";
         fields[field]={kind,count:entry.size};
-        transfers.push({section,field,rows:[...entry],size:kind==="map"?220:700});
+        // Catalog assets are already validated against the registry and are
+        // rebound to the original immutable registry rows at the receiver.
+        // Send their keys, not a second catalog-sized copy of the same assets.
+        const keysOnly=field==="assets"&&(section==="bundle"||section==="verified");
+        const rows=keysOnly?[...entry.keys()].map(key=>[key,null]):[...entry];
+        transfers.push({section,field,rows,size:kind==="map"?220:700});
       }else if(section==="raw"&&entry&&typeof entry==="object"&&!Array.isArray(entry)){
         const rows=Object.entries(entry);fields[field]={kind:"object",count:rows.length};
         transfers.push({section,field,rows,size:220});
@@ -4101,20 +4106,33 @@ function streamCommanderArtworkWorkerResult(result){
     }
     header[section]=fields;
   }
-  self.postMessage({header});
-  for(const {section,field,rows,size} of transfers){
-    for(let start=0;start<rows.length;start+=size)self.postMessage({section,field,rows:rows.slice(start,start+size)});
-  }
-  self.postMessage({complete:true});
+  // Keep at most one clone in flight. Flooding the receiver with an entire
+  // catalog can starve rendering on mobile WebKit even with small chunks.
+  const messages=(function*(){
+    yield {header};
+    for(const {section,field,rows,size} of transfers){
+      for(let start=0;start<rows.length;start+=size)yield {section,field,rows:rows.slice(start,start+size)};
+    }
+    yield {complete:true};
+  })();
+  const next=()=>{const item=messages.next();if(!item.done)self.postMessage(item.value)};
+  self.onmessage=({data})=>{if(data?.kind==="pull")next()};
+  next();
 }
-async function runCommanderArtworkValidationWorker(request,fallback){
+async function runCommanderArtworkValidationWorker(request,fallback,priorRegistry=null){
   if(typeof Worker!=="function"||typeof Blob!=="function"||typeof URL.createObjectURL!=="function")return fallback();
   let worker,url,timer;
   try{
     // Construct only from trusted static runtime definitions; the immutable
     // content-addressed app supplies the same validator in both execution paths.
+    const persistInWorker=request.persist&&typeof sharedPrintingsRecord==="function"&&typeof sharedPrintingsCache==="string";
     const code=[
       "const commanderArtworkAssetLimit="+commanderArtworkAssetLimit+";",
+      // Reuse the exact existing isolated public-feed storage function and
+      // slot in the worker. No account or deck records are opened or sent.
+      ...(persistInWorker?["const sharedPrintingsCache="+JSON.stringify(sharedPrintingsCache)+";",
+        "const commanderArtworkCache="+JSON.stringify(commanderArtworkCache)+";",
+        sharedPrintingsRecord.toString()]:[]),
       "const commanderArtworkUUID="+commanderArtworkUUID.toString()+";",
       "const commanderArtworkCoverageFields="+JSON.stringify(commanderArtworkCoverageFields)+";",
       "const commanderArtworkAssetFields="+JSON.stringify(commanderArtworkAssetFields)+";",
@@ -4122,7 +4140,7 @@ async function runCommanderArtworkValidationWorker(request,fallback){
       ...[commanderArtworkAssetKey,commanderArtworkExactTreatmentKey,commanderArtworkRendition,
         validateCommanderArtworkRegistry,commanderArtworkDate,validateCommanderArtworkCatalog,
         validateCommanderArtworkBootstrapBytes,validateCommanderArtworkRefreshInput,streamCommanderArtworkWorkerResult].map(fn=>fn.toString()),
-      'self.onmessage=({data})=>{try{const result=data.kind==="bootstrap"?validateCommanderArtworkBootstrapBytes(data.registry,data.bundle):validateCommanderArtworkRefreshInput(data.input,data.registry,data.previous,data.decode);streamCommanderArtworkWorkerResult(result)}catch(error){self.postMessage({invalid:true})}};'
+      'self.onmessage=async ({data})=>{try{let result;if(data.kind==="bootstrap")result=validateCommanderArtworkBootstrapBytes(data.registry,data.bundle);else if(data.bootstrap){const {registry,bundle}=validateCommanderArtworkBootstrapBytes(data.bootstrap.registry,data.bootstrap.bundle);if(!registry||!bundle)throw Error("Invalid prior bootstrap");result=validateCommanderArtworkRefreshInput(data.input,registry,bundle,data.decode)}else result=validateCommanderArtworkRefreshInput(data.input,data.registry,data.previous,data.decode);if(data.persist&&result.verified&&result.raw&&typeof sharedPrintingsRecord==="function"){try{if(await sharedPrintingsRecord(result.raw,commanderArtworkCache)){result.raw=null;result.persistence={saved:true};}}catch(error){}}streamCommanderArtworkWorkerResult(result)}catch(error){self.postMessage({invalid:true})}};'
     ].join("\n");
     url=URL.createObjectURL(new Blob([code],{type:"text/javascript"}));
     worker=new Worker(url);
@@ -4145,7 +4163,18 @@ async function runCommanderArtworkValidationWorker(request,fallback){
           }
         }else if(data.rows&&streamed){
           const target=streamed[data.section]?.[data.field];
-          if(target instanceof Map){for(const [key,value] of data.rows)target.set(key,value);}
+          if(target instanceof Map){
+            for(const [key,value] of data.rows){
+              let entry=value;
+              if(data.field==="assets"&&data.section==="registry")entry=Object.freeze(value);
+              else if(data.field==="assets"&&(data.section==="bundle"||data.section==="verified")){
+                const source=data.section==="bundle"?streamed.registry:priorRegistry;
+                entry=source?.assets.get(key);
+                if(!entry){reject(Error("Artwork validation worker asset binding unavailable"));return;}
+              }else if(data.field==="providerFallbacks"&&(data.section==="bundle"||data.section==="verified"))entry=Object.freeze(value);
+              target.set(key,entry);
+            }
+          }
           else if(target instanceof Set){for(const item of data.rows)target.add(item);}
           else if(target){for(const [key,value] of data.rows)Object.defineProperty(target,key,{value,writable:true,enumerable:true,configurable:true});}
         }else if(data.complete&&streamed){
@@ -4154,7 +4183,9 @@ async function runCommanderArtworkValidationWorker(request,fallback){
             return (item.kind==="object"?Object.keys(value).length:value?.size)!==item.count;
           }))reject(Error("Artwork validation worker stream incomplete"));
           else resolve({result:streamed});
-        }
+          return;
+        }else{reject(Error("Artwork validation worker stream malformed"));return;}
+        try{worker.postMessage({kind:"pull"})}catch(error){reject(error)}
       };
       worker.onerror=event=>{event.preventDefault();reject(Error("Artwork validation worker unavailable"))};
       worker.onmessageerror=()=>reject(Error("Artwork validation worker message unavailable"));
@@ -4171,24 +4202,15 @@ async function runCommanderArtworkValidationWorker(request,fallback){
   }finally{clearTimeout(timer);worker?.terminate();if(url)URL.revokeObjectURL(url)}
 }
 async function validateCommanderArtworkBootstrapOffThread(registryBytes,bundleBytes){
-  const result=await runCommanderArtworkValidationWorker({kind:"bootstrap",registry:registryBytes,bundle:bundleBytes},()=>validateCommanderArtworkBootstrapBytes(registryBytes,bundleBytes));
-  // Structured cloning preserves shared asset identity, not frozen flags.
-  if(result.registry)for(const asset of result.registry.assets.values())Object.freeze(asset);
-  if(result.bundle){
-    for(const key of result.bundle.assets.keys())result.bundle.assets.set(key,result.registry.assets.get(key));
-    for(const asset of result.bundle.providerFallbacks.values())Object.freeze(asset);
-  }
-  return result;
+  return runCommanderArtworkValidationWorker({kind:"bootstrap",registry:registryBytes,bundle:bundleBytes},()=>validateCommanderArtworkBootstrapBytes(registryBytes,bundleBytes));
 }
-async function validateCommanderArtworkRefreshOffThread(input,registry,previous,decode=false){
-  const result=await runCommanderArtworkValidationWorker({kind:"refresh",input,registry,previous,decode},()=>validateCommanderArtworkRefreshInput(input,registry,previous,decode));
-  // Reuse the original validated registry asset objects, like the existing
-  // synchronous validator; no change to printing, rights, or source policy.
-  if(result.verified){
-    for(const key of result.verified.assets.keys())result.verified.assets.set(key,registry.assets.get(key));
-    for(const row of result.verified.providerFallbacks.values())Object.freeze(row);
-  }
-  return result;
+async function validateCommanderArtworkRefreshOffThread(input,registry,previous,decode=false,bootstrap=null,persist=false){
+  // On the first refresh the prior is exactly the verified bundled package.
+  // Rebuild that prior off-thread from its original digest-checked bytes rather
+  // than structured-cloning the large decoded registry and catalog on WebKit.
+  const exactPrior=bootstrap&&bootstrap.prior===previous&&bootstrap.registry&&bootstrap.bundle;
+  const request=exactPrior?{kind:"refresh",input,decode,persist,bootstrap:{registry:bootstrap.registry,bundle:bootstrap.bundle}}:{kind:"refresh",input,registry,previous,decode,persist};
+  return runCommanderArtworkValidationWorker(request,()=>validateCommanderArtworkRefreshInput(input,registry,previous,decode),registry);
 }
 let commanderArtworkRegistry, commanderArtworkCatalog, commanderArtworkStartup, commanderArtworkRefresh;
 let commanderArtworkStartupAt=0,commanderArtworkRefreshAt=0,commanderArtworkFallbackReady=false;
@@ -4211,6 +4233,7 @@ async function loadCommanderArtworkBootstrap(){
   commanderArtworkRegistry=registry;
   setCommanderArtworkCatalog(bundle);
   delete document.documentElement.dataset.commanderArtworkBootstrap;
+  let bootstrap={registry:rawRegistry,bundle:rawBundle,prior:bundle};
   try{
     // Reuse the existing persistent card-data snapshot store. Cache Storage
     // remains a fallback when browser storage settings block IndexedDB.
@@ -4220,12 +4243,14 @@ async function loadCommanderArtworkBootstrap(){
       const hit=await cache.match(commanderArtworkPublished);
       if(hit)retained=await commanderArtworkBoundedRead(hit);
     }
-    const cached=retained&&(await validateCommanderArtworkRefreshOffThread(retained,registry,commanderArtworkCatalog)).verified;
-    if(cached)setCommanderArtworkCatalog(cached);
+    const cached=retained&&(await validateCommanderArtworkRefreshOffThread(retained,registry,commanderArtworkCatalog,false,bootstrap)).verified;
+    if(cached){setCommanderArtworkCatalog(cached);bootstrap=null;}
   }catch(error){}
-  return true;
+  // Pass the original bytes only to the immediate first publisher check.
+  // No long-lived second decoded catalog, timer, or added network request.
+  return bootstrap||true;
 }
-function ensureCommanderArtworkCatalog(){
+function ensureCommanderArtworkCatalog(bootstrap=null){
   if(!commanderArtworkRegistry&&!commanderArtworkStartup&&Date.now()-commanderArtworkStartupAt>=60000){
     commanderArtworkStartupAt=Date.now();
     commanderArtworkStartup=loadCommanderArtworkBootstrap().catch(error=>{
@@ -4235,16 +4260,17 @@ function ensureCommanderArtworkCatalog(){
       return false;
     })
       .finally(()=>{commanderArtworkStartup=null;commanderArtworkFallbackReady=true;refreshLoadedCommanderDecorations()});
-    void commanderArtworkStartup.then(ok=>{if(ok)ensureCommanderArtworkCatalog()});
+    void commanderArtworkStartup.then(ok=>{if(ok)ensureCommanderArtworkCatalog(ok===true?null:ok)});
     return;
   }
   if(!commanderArtworkRegistry||commanderArtworkStartup||commanderArtworkRefresh||document.hidden||
     navigator.onLine===false||navigator.connection?.saveData||Date.now()-commanderArtworkRefreshAt<30*60*1000)return;
   commanderArtworkRefreshAt=Date.now();
   commanderArtworkRefresh=fetchCommanderArtworkData(commanderArtworkPublished,true,"","",false).then(async bytes=>{
-    const {raw,verified}=await validateCommanderArtworkRefreshOffThread(bytes,commanderArtworkRegistry,commanderArtworkCatalog,true);
+    const {raw,verified,persistence}=await validateCommanderArtworkRefreshOffThread(bytes,commanderArtworkRegistry,commanderArtworkCatalog,true,bootstrap,true);
     if(!verified)return;
     setCommanderArtworkCatalog(verified);
+    if(persistence?.saved)return;
     try{
       const saved=await sharedPrintingsRecord(raw,commanderArtworkCache);
       if(!saved){
@@ -12592,7 +12618,7 @@ function Od(e,t){if(L.back&&t===0){const back=reverseFaceArtwork(e,ge(e),true);i
     if(Math.abs(offset)<=2)Pn(Od(card,offset));
     if(Math.abs(offset)<=1&&(b.qty[card.s]||b.base[card.s])>0)Pn(viewerPanelArtwork(card,ge(card)));
   }
-}function Ji(e,t){const listReturn=e==="list"?captureDecklistViewerReturn(t):null,trigger=listReturn?listReturn.trigger:document.activeElement;if(floatingNotice&&!floatingNotice.spec.persistent)closeFloatingNotice({restore:false});if(L.list=Bd(e),L.i=L.list.findIndex(function(s){return s.s===t}),L.i<0){var a=$(t);if(!a)return;L.list=[a],L.i=0}L.back=!1,L.pend=0,Jt();var r=document.querySelector(".viewer");r||(r=document.createElement("div"),r.className="viewer",r.setAttribute("role","dialog"),r.setAttribute("aria-modal","true"),r.setAttribute("aria-label","Card viewer"),r.innerHTML='<div class="scrim" data-a="close"></div><div class="v-content"><div class="v-top">'+cardViewerGrip()+'<button class="ec-floating-control ib v-close" data-a="close" aria-label="Close and return">'+m.x+'</button><span class="vh" id="viewer-announcement" role="status"></span><span class="v-count n" id="vcount"></span><span style="width:44px" aria-hidden="true"></span></div><div class="v-body"><div class="car" id="car"><button class="ec-floating-control v-arrow l" data-a="prev" aria-label="Previous card">'+m.back+'</button><div class="track" id="track"></div><button class="ec-floating-control v-arrow r" data-a="next" aria-label="Next card">'+m.next+'</button></div><div class="card-viewer-face-slot">'+faceControl('v-face','flip')+'</div><div id="vinfo"></div></div></div>',mountShellOverlay(r),listReturn&&decklistViewerReturns.set(r,listReturn),activateCoreModal(r,trigger,r.querySelector(".v-top button")),document.documentElement.style.overflow="hidden",document.body.classList.add("viewing"),qd(),jd(document.getElementById("car"))),ba(!0),Xt(),Ki(),ka(L.list[L.i]),syncFloatingNotice()}function qd(){var e=document.getElementById("track");L.slots=[],e.innerHTML="";for(var t=-2;t<=2;t++){var n=document.createElement("div");n.className="slot",n.innerHTML='<div class="slide"><img class="cardimg lo" alt="" width="488" height="680" decoding="async"><img class="cardimg hi" alt="" width="672" height="936" decoding="async"></div>',e.appendChild(n),L.slots.push({el:n,k:t,lo:n.querySelector(".lo"),hi:n.querySelector(".hi"),key:null})}}function Dd(e,t){var n=L.list.length,a=$i(e.k);
+}function Ji(e,t){const listReturn=e==="list"?captureDecklistViewerReturn(t):null,trigger=listReturn?listReturn.trigger:document.activeElement;if(floatingNotice&&!floatingNotice.spec.persistent)closeFloatingNotice({restore:false});if(L.list=Bd(e),L.i=L.list.findIndex(function(s){return s.s===t}),L.i<0){var a=$(t);if(!a)return;L.list=[a],L.i=0}L.back=!1,L.pend=0,Jt();var r=document.querySelector(".viewer");r||(r=document.createElement("div"),r.className="viewer"+(listReturn?" decklist-card-viewer":""),r.setAttribute("role","dialog"),r.setAttribute("aria-modal","true"),r.setAttribute("aria-label","Card viewer"),r.innerHTML='<div class="scrim" data-a="close"></div><div class="v-content"><div class="v-top">'+cardViewerGrip()+'<button class="ec-floating-control ib v-close" data-a="close" aria-label="Close and return">'+m.x+'</button><span class="vh" id="viewer-announcement" role="status"></span><span class="v-count n" id="vcount"></span><span style="width:44px" aria-hidden="true"></span></div><div class="v-body"><div class="car" id="car"><button class="ec-floating-control v-arrow l" data-a="prev" aria-label="Previous card">'+m.back+'</button><div class="track" id="track"></div><button class="ec-floating-control v-arrow r" data-a="next" aria-label="Next card">'+m.next+'</button></div><div class="card-viewer-face-slot">'+faceControl('v-face','flip')+'</div><div id="vinfo"></div></div></div>',mountShellOverlay(r),listReturn&&decklistViewerReturns.set(r,listReturn),activateCoreModal(r,trigger,r.querySelector(".v-top button")),document.documentElement.style.overflow="hidden",document.body.classList.add("viewing"),qd(),jd(document.getElementById("car"))),ba(!0),Xt(),Ki(),ka(L.list[L.i]),syncFloatingNotice()}function qd(){var e=document.getElementById("track");L.slots=[],e.innerHTML="";for(var t=-2;t<=2;t++){var n=document.createElement("div");n.className="slot",n.innerHTML='<div class="slide"><img class="cardimg lo" alt="" width="488" height="680" decoding="async"><img class="cardimg hi" alt="" width="672" height="936" decoding="async"></div>',e.appendChild(n),L.slots.push({el:n,k:t,lo:n.querySelector(".lo"),hi:n.querySelector(".hi"),key:null})}}function Dd(e,t){var n=L.list.length,a=$i(e.k);
   if(a&&L.ctx?.synergy){
     const index=viewerIndex(e.k);
     a=L.list[index]=synergyCard(L.ctx.synergy[index]);
@@ -12785,9 +12811,38 @@ function cardPullFrame(y,height,scaleArtwork=true){
   const progress=Math.min(1,y/Math.max(155,height*.43));
   return {y,scale:scaleArtwork?1-.062*progress:1,shade:1-.86*progress,opacity:1};
 }
+function decklistViewerChrome(viewer){
+  return viewer?[...viewer.querySelectorAll(".v-top,.card-viewer-face-slot")]:[];
+}
+function paintDecklistViewerChrome(viewer,opacity){
+  if(!viewer?.classList.contains("decklist-card-viewer"))return;
+  for(const el of decklistViewerChrome(viewer)){
+    if(opacity==null||opacity===""||Number(opacity)>=.999)el.style.opacity="";
+    else el.style.opacity=String(opacity);
+  }
+}
+function fadeDecklistViewerChrome(viewer,to,done){
+  const chrome=decklistViewerChrome(viewer);
+  if(!viewer||!chrome.length||!chrome[0].animate){done?.();return;}
+  const duration=180;
+  let pending=chrome.length,settled=false;
+  const finish=()=>{
+    if(settled)return;
+    settled=true;
+    if(to>=.999)paintDecklistViewerChrome(viewer,1);
+    done?.();
+  };
+  for(const el of chrome){
+    const from=Number(getComputedStyle(el).opacity);
+    const motion=el.animate([{opacity:from},{opacity:to}],{duration,easing:"ease-out",fill:"both"});
+    motion.onfinish=()=>{if(--pending<=0)finish();};
+  }
+  setTimeout(finish,duration+80);
+}
 function paintCardPull(panel,backdrop,frame){
   panel.style.transform=cardPullTransform(frame.y,frame.scale);
   backdrop.style.opacity=frame.shade;
+  paintDecklistViewerChrome(panel.closest(".viewer"),frame.shade);
 }
 function readCardPull(panel,backdrop){
   const transform=getComputedStyle(panel).transform;
@@ -12836,7 +12891,7 @@ function bindViewerPullToClose(carousel){
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
   let pull,raf=0,settle,closing=false;
   // This panel contains text and controls: translate to follow the finger but do not rescale their raster.
-  const reset=()=>{panel.style.transform="";backdrop.style.opacity="";};
+  const reset=()=>{panel.style.transform="";backdrop.style.opacity="";paintDecklistViewerChrome(viewer,1);};
   function navigate(){
     // Retire the actual DOM portal before canceling finished compositor effects.
     // An invisible but still mounted view can paint again on some GPU paths.
@@ -24727,6 +24782,10 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     motion.card.classList.remove("decklist-shared-art-hidden");
     for(const a of motion.animations){a.onfinish=null;a.cancel();}
     motion.art.remove();
+    const panel=s.viewer.querySelector("#vinfo"),scrim=s.viewer.querySelector(".scrim");
+    if(panel)panel.style.transform="";
+    if(scrim)scrim.style.opacity="";
+    for(const el of chrome(s.viewer))el.style.opacity="";
     s.viewer.classList.remove("decklist-shared-transition");
   }
   function restore(s=state){
@@ -24760,17 +24819,39 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     const panel=viewer.querySelector("#vinfo");
     const offset=panelFrom&&panelFrom!=="none"?new DOMMatrixReadOnly(panelFrom).m42:0;
     const travel=panel?Math.max(24,viewer.clientHeight-panel.getBoundingClientRect().top+offset+24):0;
+    // Paint the opening pose before the first frame so the card, panel, count
+    // and close control start together instead of flashing a settled viewer.
+    if(opening){
+      if(panel)panel.style.transform="translate3d(0,"+travel+"px,0)";
+      if(scrim)scrim.style.opacity=String(shadeFrom);
+      for(const el of controls)el.style.opacity=String(chromeFrom?.[controls.indexOf(el)]??0);
+    }
     const panelMotion=panel?.animate([{transform:"translate3d(0,"+(opening?travel:offset)+"px,0)"},
       {transform:"translate3d(0,"+(opening?0:travel)+"px,0)"}],timing);
-    const motion={art,card,animations:[move,shade,panelMotion,...fades,...sideMotion].filter(Boolean),timer:0,handoffFrame:0,handingOff:false};
+    const motion={art,card,animations:[move,shade,panelMotion,...fades,...sideMotion].filter(Boolean),timer:0,handoffFrame:0,handingOff:false,pending:0};
     s.motion=motion;
+    const openingSettled=()=>{
+      if(!opening)return true;
+      const flightBox=art.getBoundingClientRect();
+      const panelY=panel&&getComputedStyle(panel).transform!=="none"?new DOMMatrixReadOnly(getComputedStyle(panel).transform).m42:0;
+      const chromeOp=controls.length?Number(getComputedStyle(controls[0]).opacity):1;
+      return Math.abs(flightBox.width-to.width)<1.5&&Math.abs(flightBox.height-to.height)<1.5&&
+        Math.abs(flightBox.top-to.top)<1.5&&Math.abs(panelY)<1.5&&chromeOp>.98;
+    };
     const finish=()=>{
       if(state!==s||s.motion!==motion||!viewer.isConnected||motion.handingOff)return;
+      if(opening&&!openingSettled()&&performance.now()<(motion.started||0)+duration+180){
+        motion.timer=setTimeout(finish,32);
+        return;
+      }
       if(!opening){done();return;}
       // The still image is already in the destination. Give its layer two
       // paint opportunities before dropping the fully settled flight layer.
       motion.handingOff=true;
       clearTimeout(motion.timer);
+      if(panel)panel.style.transform="";
+      if(scrim)scrim.style.opacity="";
+      for(const el of controls)el.style.opacity="";
       card.classList.remove("decklist-shared-art-hidden");
       motion.handoffFrame=requestAnimationFrame(()=>{
         motion.handoffFrame=requestAnimationFrame(()=>{
@@ -24778,7 +24859,14 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
         });
       });
     };
-    move.onfinish=finish;
+    motion.started=performance.now();
+    motion.pending=motion.animations.length;
+    const onPart=()=>{
+      if(state!==s||s.motion!==motion||motion.handingOff)return;
+      motion.pending=Math.max(0,motion.pending-1);
+      if(motion.pending===0)finish();
+    };
+    for(const animation of motion.animations)animation.onfinish=onPart;
     // A WebKit compositor completion event may be lost; fence the fallback
     // to this exact flight so it cannot retire a subsequently opened card.
     motion.timer=setTimeout(finish,duration+100);
@@ -24801,7 +24889,11 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     viewer.style.animation="none";
     hide(s,source.gc);
     bridge(card,art);
-    flight(s,{art,card,from,to,frame:to,
+    // Measure the settled viewer card after the shared-viewer layout is applied
+    // so the flight lands on the final size instead of growing again afterward.
+    void viewer.offsetWidth;
+    const landed=rectOf(card)||to;
+    flight(s,{art,card,from,to:landed,frame:landed,
       opening:true,shadeFrom:0,done:()=>stop(s)});
     // An actual swipe/keyboard browse can take over before the entrance ends.
     // Close taps reverse directly from the in-flight rect instead.
@@ -24821,7 +24913,10 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     const result=baseJi.apply(this,arguments);
     if(base==="list"){
       const viewer=decklistViewer();
-      if(viewer&&(!state||state.viewer!==viewer)){restore();begin(viewer);}
+      if(viewer&&reduced.matches){
+        paintDecklistViewerChrome(viewer,0);
+        fadeDecklistViewerChrome(viewer,1);
+      }else if(viewer&&(!state||state.viewer!==viewer)){restore();begin(viewer);}
     }
     return result;
   };
@@ -24836,6 +24931,12 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
   const baseClose=navigateCardViewerClose;
   navigateCardViewerClose=function(viewer){
     const s=state;
+    if(viewer?.classList.contains("decklist-card-viewer")&&reduced.matches&&viewer.dataset.chromeClosing!=="1"){
+      viewer.dataset.chromeClosing="1";
+      viewer.inert=true;
+      fadeDecklistViewerChrome(viewer,0,()=>baseClose(viewer));
+      return;
+    }
     if(!s||s.viewer!==viewer||!viewer.isConnected||viewer.hidden)return baseClose.apply(this,arguments);
     if(s.closing)return;
     const card=viewerCard(viewer),slug=card?.closest(".slot")?.dataset.s;

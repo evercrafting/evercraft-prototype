@@ -289,7 +289,11 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       await pull(grip,{dy:77,stop:"touchCancel",sample:async()=>{
         const at=await visual();
         assert(at.y>=65&&at.y<=82&&at.shade<.9&&(expectBaselineScale?at.scale<1:at.scale===1),JSON.stringify(at));
+        const chrome=await part.locator(".v-top").evaluate(el=>+getComputedStyle(el).opacity);
+        assert(chrome>.35&&chrome<.95,"Decklist chrome fades with the pull instead of staying fully pinned: "+chrome);
+        await part.locator(".v-top").evaluate(el=>{el.dataset.qaOpacity=el.style.opacity;el.style.opacity="1";});
         const held=await closePixels("held");
+        await part.locator(".v-top").evaluate(el=>{el.style.opacity=el.dataset.qaOpacity||"";delete el.dataset.qaOpacity;});
         const coreMatch=Math.max(...[-256,0,256].flatMap(y=>[-1,0,1].map(x=>
           [...held.core].filter(pixel=>still.core.has(pixel+x+y)).length)))/Math.max(still.bright,held.bright,1);
         console.log(device,"rendered close glyph rest/held",JSON.stringify({

@@ -55,7 +55,7 @@ const fixture={id:"gandalf",name:"Card panel QA",kind:"sample",cmd:["gandalf-the
    assert.match(surface.blur,/^blur\([0-9.]+px\) saturate\([0-9.]+\)$/);
    assert.match(surface.paint,/^rgba\(16,\s*18,\s*20,\s*0\.68\)$/,"shared viewer must remain translucent even without the optional screenshot flag");
    assert.equal(surface.foregroundBlur,"none");
-   assert.equal(await viewer.locator(".scrim").evaluate(el=>getComputedStyle(el).backdropFilter||"none"),"none");
+   assert.match(await viewer.locator(".scrim").evaluate(el=>getComputedStyle(el).backdropFilter||getComputedStyle(el).webkitBackdropFilter||"none"),/blur\(/,"settled Decklist viewer scrim uses the approved dark blur");
    assert.equal(surface.animation,"none");
    const mini=await thumb.boundingBox();
    assert(mini.width>=34&&mini.height>=48,JSON.stringify(mini));

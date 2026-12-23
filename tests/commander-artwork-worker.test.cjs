@@ -4,26 +4,30 @@ const app=fs.readFileSync("app.js","utf8");
 const block=app.slice(app.indexOf("const commanderArtworkPublished="),app.indexOf("function exactDeckCardPreview("));
 const rights=fs.readFileSync("data/commander-artwork-rights.json"),catalog=fs.readFileSync("data/commander-artwork.json");
 function runtime(mode){
- let source="",terminated=0,revoked=0,posted=0,dropped=false;
+ let source="",terminated=0,revoked=0,posted=0,dropped=false;const requests=[],writes=[];
  class FakeBlob{constructor(parts){source=parts.join("")}}
  class FakeWorker{
   constructor(){if(mode==="unavailable")throw Error("worker disabled")}
   postMessage(data){
-   posted++;
-   const self={postMessage:result=>{
-    if(mode==="truncated"&&result.rows&&!dropped){dropped=true;return}
-    queueMicrotask(()=>this.onmessage({data:structuredClone(result)}))
+   if(data.kind==="pull"){assert(this.thread,"pull before request");assert.equal(this.pending,0,"only request next after consuming the current chunk");queueMicrotask(()=>this.thread.onmessage({data}));return}
+   posted++;requests.push({kind:data.kind,bootstrap:!!data.bootstrap,decodedRegistry:Object.hasOwn(data,"registry"),decodedPrevious:Object.hasOwn(data,"previous")});
+   this.pending=0;
+   const self={qaStore:(raw,slot)=>{writes.push({raw,slot});return mode==="persist"},postMessage:result=>{
+    if(mode==="truncated"&&result.rows&&!dropped){dropped=true;result={...result,rows:[]}}
+    assert.equal(this.pending++,0,"only one worker result in flight");queueMicrotask(()=>{this.pending--;this.onmessage({data:structuredClone(result)})})
    }};
    // Run the actual generated worker source with its own built-ins, just as
    // a dedicated worker does. Real browser coverage verifies the transport.
    vm.runInNewContext(source,{self,TextDecoder});
+   this.thread=self;
    self.onmessage({data:structuredClone(data)});
   }
   terminate(){terminated++}
  }
- const ctx=vm.createContext({TextDecoder,setTimeout,clearTimeout,Worker:FakeWorker,Blob:FakeBlob,URL:{createObjectURL:()=>"blob:qa",revokeObjectURL:()=>{revoked++}}});
+ const sharedPrintingsRecord=function sharedPrintingsRecord(payload,slot){return Promise.resolve(self.qaStore(payload,slot));};
+ const ctx=vm.createContext({TextDecoder,setTimeout,clearTimeout,Worker:FakeWorker,Blob:FakeBlob,URL:{createObjectURL:()=>"blob:qa",revokeObjectURL:()=>{revoked++}},...(mode==="persist"||mode==="storage-blocked"?{sharedPrintingsRecord,sharedPrintingsCache:"ec5-shared-printings-v1"}:{})});
  const api=vm.runInContext(block+"\n({sync:validateCommanderArtworkBootstrapBytes,worker:validateCommanderArtworkBootstrapOffThread,refresh:validateCommanderArtworkRefreshOffThread})",ctx);
- return {api,stats:()=>({terminated,revoked,posted})};
+ return {api,requests,writes,stats:()=>({terminated,revoked,posted})};
 }
 function compare(a,b){
  assert(a.bundle&&b.bundle&&a.registry&&b.registry);
@@ -63,4 +67,36 @@ test("incomplete worker stream cannot publish partial artwork maps",async()=>{
  const {api,stats}=runtime("truncated"),expected=api.sync(rights,catalog);
  const actual=await api.worker(rights,catalog);compare(actual,expected);
  assert.deepEqual(stats(),{terminated:1,revoked:1,posted:1});
+});
+
+test("first refresh validates the original pinned prior bytes without cloning decoded maps; different prior remains monotonic",async()=>{
+ const {api,requests}=runtime("worker"),prior=api.sync(rights,catalog);
+ const bootstrap={registry:rights,bundle:catalog,prior:prior.bundle};
+ const remote=JSON.parse(catalog);remote.source.kind="scryfall-default-cards";
+ const bytes=Buffer.from(JSON.stringify(remote));
+ const good=await api.refresh(bytes,prior.registry,prior.bundle,true,bootstrap);
+ assert(good.verified);assert.equal(JSON.stringify(good.raw),JSON.stringify(remote));
+ assert.deepEqual(requests[0],{kind:"refresh",bootstrap:true,decodedRegistry:false,decodedPrevious:false});
+ const normal=await api.refresh(bytes,prior.registry,prior.bundle,true);
+ compare({registry:prior.registry,bundle:good.verified},{registry:prior.registry,bundle:normal.verified});
+ const different={...prior.bundle,printings:new Map(prior.bundle.printings)};
+ different.printings.set("00000000-0000-0000-0000-000000000000","must-not-drop");
+ const declined=await api.refresh(bytes,prior.registry,different,true,bootstrap);
+ assert.equal(declined.verified,null);
+ assert.deepEqual(requests[2],{kind:"refresh",bootstrap:false,decodedRegistry:true,decodedPrevious:true});
+ const disabled=runtime("unavailable").api;
+ const recovered=await disabled.refresh(bytes,prior.registry,prior.bundle,true,bootstrap);
+ compare({registry:prior.registry,bundle:recovered.verified},{registry:prior.registry,bundle:normal.verified});
+});
+
+
+test("only validated public catalog is persisted in worker; blocked storage retains exact raw fallback",async()=>{
+ const remote=JSON.parse(catalog);remote.source.kind="scryfall-default-cards";const bytes=Buffer.from(JSON.stringify(remote));
+ for(const mode of ["persist","storage-blocked"]){const {api,writes}=runtime(mode),prior=api.sync(rights,catalog),bootstrap={registry:rights,bundle:catalog,prior:prior.bundle};
+  const result=await api.refresh(bytes,prior.registry,prior.bundle,true,bootstrap,true);
+  assert(result.verified);assert.equal(writes.length,1);assert.equal(writes[0].slot,"ec5-commander-artwork-v1");assert.equal(JSON.stringify(writes[0].raw),JSON.stringify(remote));
+  if(mode==="persist"){assert.equal(result.raw,null);assert.equal(result.persistence.saved,true)}else{assert.equal(JSON.stringify(result.raw),JSON.stringify(remote));assert.equal(result.persistence,undefined)}
+  const invalid=structuredClone(remote);delete invalid.printings[Object.keys(invalid.printings)[0]];
+  const rejected=await api.refresh(Buffer.from(JSON.stringify(invalid)),prior.registry,prior.bundle,true,bootstrap,true);assert.equal(rejected.verified,null);assert.equal(writes.length,1,"invalid reply must not reach public storage");
+ }
 });

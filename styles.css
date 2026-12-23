@@ -7640,6 +7640,21 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 #listmain .decklist-selection-bar [data-a=decklist-batch-confirm]{color:#ffb4b4}
 #listmain .decklist-selection-bar [data-a=decklist-batch-confirm]:disabled{color:var(--muted);opacity:.6}
 
+/* Opened Decklist cards sit on a deep dark blur. Neighboring carousel cards
+   stay visible but dimmer so a swipe still reads. Live blur pauses while the
+   shared artwork is in flight, matching the existing dimmer-only motion path. */
+.viewer.decklist-card-viewer .scrim{background:rgba(0,0,0,.80)}
+.viewer.decklist-card-viewer .slot.side .slide::before{background:#000c}
+@supports ((backdrop-filter:blur(22px)) or (-webkit-backdrop-filter:blur(22px))){
+  .viewer.decklist-card-viewer:not(.decklist-shared-transition):not(.v-dismissing) .scrim{
+    -webkit-backdrop-filter:blur(22px) saturate(.7)!important;
+    backdrop-filter:blur(22px) saturate(.7)!important;
+  }
+}
+@media (prefers-reduced-transparency:reduce){
+  .viewer.decklist-card-viewer .scrim{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.88)}
+}
+
 /* The flight is an inert artwork-only layer. Keep the regular dimmer paint
    constant instead of resampling a full-screen backdrop filter mid-flight. */
 .decklist-shared-source-hidden{visibility:hidden!important}
