@@ -14567,6 +14567,9 @@ function bindDeckCoverPrices(){
   const screen=covers[0].closest("main.screen");
   if(deckCoverPriceScreen!==screen)deckCoverScrollUntil=0;
   deckCoverPriceScreen=screen;
+  // Rebinding during a list update must not lose the pending settle refresh.
+  const remaining=deckCoverScrollUntil-performance.now();
+  if(remaining>0)deckCoverScrollTimer=setTimeout(updateRenderedCoverMarkets,Math.ceil(remaining)+25);
   screen?.addEventListener("scroll",deckCoverPriceScrolled,{passive:true});
   if(globalThis.IntersectionObserver){
     deckCoverPriceObserver=new IntersectionObserver(entries=>{
@@ -14585,12 +14588,13 @@ function bindDeckCoverPrices(){
   }
 }
 function updateRenderedCoverMarkets(){
-  const scrolling=performance.now()<deckCoverScrollUntil;
+  // Native scrolling owns the interaction thread. Do not calculate or queue
+  // market summaries that cannot be displayed until the scroll has settled.
+  if(performance.now()<deckCoverScrollUntil)return;
   for(const node of nearDeckCoverPrices){
     const deck=h.decks[node.dataset.deckCoverValue];
     if(!node.isConnected||!deck){nearDeckCoverPrices.delete(node);continue}
     const summary=deckCoverMarketSnapshot(deck,true);
-    if(scrolling)continue;
     const amount=summary?deckMarketAmount(summary):"—",label=deckCoverMarketLabel(summary);
     if(node.textContent!==amount)node.textContent=amount;
     if(node.title!==label){node.title=label;node.setAttribute("aria-label",label)}

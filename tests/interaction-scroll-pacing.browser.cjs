@@ -87,6 +87,40 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
     const flags=calibrated&&(sample.p95>1.25*targetPeriod||sample.gaps50>0||sample.frames<20);
     console.log("SCROLL_SAMPLE",JSON.stringify({route,engine:wk?"webkit":"chromium",input:"native browser wheel",profile:wk?"narrow desktop WebKit":"Pixel 7",width,...sample,flags,calibrated}));
     if(process.env.EC_MOTION_STRICT==="1")assert(calibrated&&!flags,"browser frame diagnostic missed its calibrated target");
+    if(wk&&flags&&["#/home","#/decks","#/cards","#/new","#/list/gisa"].includes(route)){
+      // Separately sample settled rendering and test-only paint isolation on
+      // the same document. Never ship these material/visibility overrides:
+      // they are attribution probes, not proposals to alter approved visuals.
+      await p.waitForFunction(()=>typeof commanderArtworkStartup!=="undefined"?
+        !commanderArtworkStartup&&!commanderArtworkRefresh:true,{},{timeout:4000,polling:200}).catch(()=>{});
+      const paintVariants=[
+        ["warm",null],
+        ["backdrop-disabled","*,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}"],
+        ["image-paint-disabled","main.screen img{visibility:hidden!important}"],
+        ["restored",null]
+      ];
+      for(const [variant,css] of paintVariants){
+        const style=css?await p.addStyleTag({content:css}):null;
+        try{
+          await pane.evaluate(el=>{el.scrollTop=0});
+          await p.waitForTimeout(260);
+          const state=await p.evaluate(()=>({
+            artworkPending:!!(typeof commanderArtworkStartup!=="undefined"&&(commanderArtworkStartup||commanderArtworkRefresh)),
+            images:document.querySelectorAll("main.screen img").length,
+            incompleteImages:[...document.querySelectorAll("main.screen img")].filter(i=>!i.complete).length
+          }));
+          const warmDim=await pane.evaluate(el=>el.scrollHeight-el.clientHeight);
+          assert(warmDim>=25,"paint diagnostic must retain scroll geometry");
+          const probe=await startFrames(700);
+          await p.mouse.wheel(0,Math.min(320,warmDim));
+          await p.waitForFunction(()=>document.querySelector("#app>main.screen").scrollTop>5,{},{timeout:5000});
+          const moved=await top();
+          const timings=summarize(await probe());
+          console.log("SCROLL_ATTRIBUTION",JSON.stringify({route,variant,engine:"webkit",width,
+            ...state,scrollRange:warmDim,moved,...timings,calibrated}));
+        }finally{if(style)await style.evaluate(el=>el.remove())}
+      }
+    }
     exercised++;
   }
   assert(exercised>=2,"actual scrollable routes required");
