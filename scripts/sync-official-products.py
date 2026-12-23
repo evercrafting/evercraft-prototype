@@ -35,6 +35,12 @@ REVIEWED_SET_ART = {
         "focus": [50, 37],
     },
 }
+# Exact publisher originals with an embedded, visually verified signature.
+# Separate from composition review so attribution cannot alter art selection.
+REVIEWED_ART_CREDITS = {
+    "https://images.ctfassets.net/s5n2t79q9icq/7lujIKXzBmD3KN7xmKR5EJ/ebd5b945abf64d2529661f3c5a143743/NAU_Salinae__the_Ocean_Mother_1920x1080.webp": (
+        "Illustrated by MAKORON", ORIGIN+"/en/news/feature/collecting-nauctis-the-sunken-realm"),
+}
 INDEXES = [
     "/en/news", "/en/news/archive?category=announcements",
     "/en/news/archive?category=feature", "/en/formats/commander",
@@ -595,6 +601,9 @@ def apply_expansion_credit(art, candidates, sources):
             credit = normalize_artist_credit(reviewed.get("credit"))
             if credit:
                 fresh.setdefault(credit.casefold(), (credit, reviewed["source"]))
+    embedded = REVIEWED_ART_CREDITS.get(identity)
+    if embedded:
+        fresh.setdefault(embedded[0].casefold(), embedded)
     for candidate in [art, *candidates]:
         if candidate and artwork_identity(candidate.get("path")) == identity:
             credit = normalize_artist_credit(candidate.get("credit"))
