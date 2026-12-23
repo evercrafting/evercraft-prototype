@@ -1,45 +1,30 @@
-name: Exact combined public artwork persistence candidate
+name: Installed live adoption of artwork persistence release
 on:
   push:
     branches: [qa/premium-motion-segmented-20261222]
 permissions:
   contents: read
 jobs:
-  mobile:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
+  installed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         engine: [webkit, chromium]
+    env:
+      EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 492f86d1856b65ae7cebeb7dd3e9cacce78bd139
+          ref: fbe8dc7d69dbea0425f43f5d4eaf62a5d6039e6f
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Exact browser artwork and motion QA
-        env:
-          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-          EC_MOTION_REPEAT: '2'
-          EC_MOTION_WIDTH: '390'
-          EC_EXPECT_ARTWORK_WORKER_STORE: '1'
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "492f86d1856b65ae7cebeb7dd3e9cacce78bd139"
-          node scripts/update-shell-integrity.cjs --check
-          node --test tests/commander-artwork-worker.test.cjs tests/commander-artwork-catalog.test.cjs tests/commander-artwork-provider-fallback.test.cjs tests/segmented-motion-idle.test.cjs
+      - run: node scripts/update-shell-integrity.cjs --check
+      - run: |
           npm install --prefix "$RUNNER_TEMP/motion-browser" --no-audit --no-fund playwright@1.56.1
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/motion-browser/node_modules/playwright"
           "$RUNNER_TEMP/motion-browser/node_modules/.bin/playwright" install --with-deps "$EVERCRAFT_QA_ENGINE"
-          timeout 150s node tests/commander-artwork-current-routes.browser.cjs
-          if [ "$EVERCRAFT_QA_ENGINE" = webkit ]; then
-            export EC_QA_HEADED=1
-            timeout 240s xvfb-run -a -s '-screen 0 1280x1024x24' node tests/premium-motion.browser.cjs
-            timeout 180s xvfb-run -a -s '-screen 0 1280x1024x24' node tests/premium-motion-focused.browser.cjs
-          else
-            timeout 240s node tests/premium-motion.browser.cjs
-            timeout 180s node tests/premium-motion-focused.browser.cjs
-          fi
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/motion-browser/node_modules/playwright"
+          timeout 600s node tests/installed-live-adoption.browser.cjs
