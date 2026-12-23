@@ -16,6 +16,17 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
   const context=await browser.newContext({...profile,viewport:{width,height:650},serviceWorkers:"block",reducedMotion:"no-preference"});
   await useLocalLibrary(context,"Interaction scroll fixture");
   await context.route(u=>u.origin!==new URL(host.base).origin,r=>r.abort());
+  // The release service is intentionally unavailable in this guest fixture.
+  // A deterministic HTTP response exercises the real fallback and avoids
+  // WebKit reporting a synthetic route.abort() as a page exception. No
+  // production network access, and every genuine pageerror still fails.
+  const publisherFeeds=new Set([
+    "https://raw.githubusercontent.com/evercrafting/evercraft-prototype/card-data/releases.json",
+    "https://raw.githubusercontent.com/evercrafting/evercraft-prototype/product-data/products.json"
+  ]);
+  await context.route(u=>publisherFeeds.has(u.href),r=>r.fulfill({
+    status:503,headers:{"access-control-allow-origin":"*","cache-control":"no-store","content-type":"application/json"},body:"{}"
+  }));
   await context.addInitScript(()=>{
     // Inspect only installed document touchmove listeners, without changing
     // dispatch, scrolling, input cancellation, or the runtime render clock.
@@ -59,6 +70,24 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
   await blank.goto("about:blank");await blank.bringToFront();
   const blankResult=await startFrames(600,blank);
   const control=summarize(await blankResult());
+  if(wk){
+    // Calibrating only a motionless blank tab can misattribute headless
+    // WebKit's native wheel/compositor timing to application JavaScript.
+    // This minimal nested scrollport has the same narrow viewport and no
+    // app callbacks, images, catalogue, filters, fonts or transitions.
+    await blank.setContent('<style>html,body{margin:0;height:100%;overflow:hidden;background:#101010}main{height:100%;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}div{height:249px;border-bottom:1px solid #272727}</style><main>'+('<div></div>'.repeat(24))+'</main>');
+    await blank.mouse.move(width/2,300);
+    for(let i=0;i<2;i++){
+      await blank.evaluate(()=>{document.querySelector("main").scrollTop=0});
+      await blank.waitForTimeout(260);
+      const probe=await startFrames(700,blank);
+      await blank.mouse.wheel(0,320);
+      const timing=summarize(await probe());
+      const moved=await blank.evaluate(()=>document.querySelector("main").scrollTop);
+      assert(moved>5,"nested native wheel control must actually move");
+      console.log("SCROLL_NATIVE_CONTROL",JSON.stringify({run:i+1,engine:"webkit",moved,...timing}));
+    }
+  }
   await blank.close();
   await p.goto(host.base+"#/home");
   await pane.waitFor();await p.bringToFront();
@@ -120,11 +149,39 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
             ...state,scrollRange:warmDim,moved,...timings,calibrated}));
         }finally{if(style)await style.evaluate(el=>el.remove())}
       }
+      // Distinguish app activity at rest from rendering/scroll scheduling
+      // during real input. JS-driven movement is diagnostic, never a proposed
+      // replacement for native scrolling or a measure of physical touch FPS.
+      if(["#/decks","#/cards","#/list/gisa"].includes(route)){
+        for(const variant of ["idle","programmatic"]){
+          await pane.evaluate(el=>{el.scrollTop=0});
+          await p.waitForTimeout(260);
+          const probe=await startFrames(700);
+          if(variant==="programmatic")await pane.evaluate(el=>{
+            const start=performance.now(),range=Math.min(320,el.scrollHeight-el.clientHeight);
+            function advance(){
+              const v=Math.min(1,(performance.now()-start)/500);
+              el.scrollTop=range*v;
+              if(v<1)requestAnimationFrame(advance);
+            }
+            requestAnimationFrame(advance);
+          });
+          const timings=summarize(await probe()),moved=await top();
+          if(variant==="programmatic")assert(moved>5,"scripted diagnostic must advance scroll offset");
+          console.log("SCROLL_MOVEMENT_ISOLATE",JSON.stringify({route,variant,engine:"webkit",width,moved,...timings,calibrated}));
+        }
+      }
     }
     exercised++;
   }
   assert(exercised>=2,"actual scrollable routes required");
   if(wk){
+    // Let the real bundled/optional feed requests settle before disposing
+    // the measurement context; teardown must not abort in-flight app fetches.
+    await p.evaluate(async()=>{
+      if(typeof Fn!=="undefined"&&Fn)await Fn;
+      if(typeof releaseRefreshRequest!=="undefined"&&releaseRefreshRequest)await releaseRefreshRequest;
+    });
     await context.close();
     context=await fixture(devices["iPhone 13"]);
     p=await context.newPage();p.on("pageerror",error=>errors.push(error.message));pane=p.locator("#app > main.screen");
