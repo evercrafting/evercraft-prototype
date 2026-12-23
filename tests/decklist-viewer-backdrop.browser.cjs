@@ -88,7 +88,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       assert.equal(closing.count,1);
       assert.equal(closing.close,1);
       assert(closing.countVisible&&closing.closeVisible,"controls stay mounted while the viewer closes");
-      assert.equal(closing.blur,"none","no fullscreen live blur during card motion");
+      assert.match(closing.blur,/blur\(22px\)/,"dark blur stays with the card while it closes");
       await page.evaluate(()=>{
         for(const animation of document.querySelector(".viewer")?.getAnimations({subtree:true})||[])animation.finish();
       });
