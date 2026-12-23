@@ -33,7 +33,18 @@ async function diff(page,a,b){
    ["#/cards",".cards-page .directory-results.directory-grid>.fitem-row>.directory-card>.directory-card-art"],
    ["#/list/gisa","#listmain[data-decklist-layout=grid] .decklist-browse #decklist-results .gc>.open"]]){
    await page.goto(host.base+route);const art=page.locator(sel).first();await art.waitFor();
-   const cached=await art.evaluate(e=>{const c=getComputedStyle(e),r=e.getBoundingClientRect();return {image:c.borderImageSource,slice:c.borderImageSlice,width:c.borderImageWidth,outset:c.borderImageOutset,shadow:c.boxShadow,w:r.width,h:r.height}});
+   // Catalogue hydration can replace a visible card between separate locator
+   // operations. Sample an attached, painted node in a single browser task;
+   // a detached node can return empty computed properties in WebKit.
+   // Keep the exact source, dimensions and original visual assertions.
+   const receipt=await page.waitForFunction(({sel,b64})=>{
+     const e=document.querySelector(sel);
+     if(!e?.isConnected||!e.getClientRects().length)return false;
+     const c=getComputedStyle(e),r=e.getBoundingClientRect();
+     if(c.borderImageSource!=='url("data:image/png;base64,'+b64+'")'||!r.width||!r.height)return false;
+     return {image:c.borderImageSource,slice:c.borderImageSlice,width:c.borderImageWidth,outset:c.borderImageOutset,shadow:c.boxShadow,w:r.width,h:r.height};
+   },{sel,b64},{timeout:8000,polling:"raf"});
+   const cached=await receipt.jsonValue();await receipt.dispose();
    assert.equal(cached.image,'url("data:image/png;base64,'+b64+'")');
    assert.deepEqual([cached.slice,cached.width,cached.outset,cached.shadow],["136","68px","52px","none"]);
    const reference=await page.addStyleTag({content:sel+"{border-image:none!important;box-shadow:"+original+"!important}"});
