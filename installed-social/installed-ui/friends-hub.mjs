@@ -772,7 +772,9 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     node('small','Turn off to stop new requests. Existing friends stay connected.',copy);
     const toggle=node('input',null,label,{type:'checkbox',role:'switch','aria-label':'Allow friend requests'});
     toggle.disabled=true;
-    const feedback=node('p','Loading setting…',group,{role:'status',class:'social-copy'});
+    const prepared=window.EvercraftAccount?.profileSettings?.();
+    const ready=prepared?.relationship==='self'&&typeof prepared.accepts_requests==='boolean';
+    const feedback=node('p',ready?'':'Loading setting…',group,{role:'status',class:'social-copy'});
     const readSelf=async()=>{
       const profile=await query('profile');
       if(!live()||profile?.relationship!=='self'||typeof profile.accepts_requests!=='boolean')throw Error('Social settings unavailable');
@@ -780,7 +782,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     };
     let confirmed;
     try {
-      confirmed=(await readSelf()).accepts_requests;
+      confirmed=(ready?prepared:await readSelf()).accepts_requests;
       toggle.checked=confirmed;toggle.disabled=false;feedback.textContent='';
     } catch(error) {
       if(!live())return;
@@ -802,6 +804,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         await commitVerifiedSocialProfile({api,data,settings,live,signal:started.signal});
         if(!live())return;
         confirmed=next;toggle.checked=confirmed;
+        void window.EvercraftAccount?.getStatus?.({force:true});
         feedback.textContent='Saved.';
       } catch {
         if(!live())return;

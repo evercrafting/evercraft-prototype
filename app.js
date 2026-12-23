@@ -771,7 +771,16 @@ function Rs(){
     Xa.splice(urgent<0?0:urgent,1)[0].start();
   }
 }
-function Zn(e,t){(e||[]).forEach(function(n){n&&bn(n,t).catch(function(){})})}function Qn(e,t){if(e){var n=t||e.getAttribute("data-name")||"Card",a='<div class="ph-card img-fallback" role="img" aria-label="'+o(n)+', image unavailable"><span>'+o(n)+"</span><small>Image unavailable</small></div>",r=e.querySelector("img.cardimg, img");if(r){var s=document.createElement("div");s.innerHTML=a;
+function Zn(e,t){
+  // Speculative warming is best effort; visible images and explicit Viewer
+  // requests still use the native loader/bn directly. Keep a busy scroll or
+  // new feed from creating an unbounded queue of work behind the viewport.
+  for(const url of new Set(e||[])){
+    if(!url||Ps(url))continue;
+    if(!Ye[url]&&Xa.length>=(t?32:12))break;
+    bn(url,t).catch(()=>{});
+  }
+}function Qn(e,t){if(e){var n=t||e.getAttribute("data-name")||"Card",a='<div class="ph-card img-fallback" role="img" aria-label="'+o(n)+', image unavailable"><span>'+o(n)+"</span><small>Image unavailable</small></div>",r=e.querySelector("img.cardimg, img");if(r){var s=document.createElement("div");s.innerHTML=a;
   const fallback=s.firstChild;
   if(r.dataset.upgradeCard)fallback.dataset.missingUpgradeArt=r.dataset.upgradeCard;
   if(exactArtworkPrinting(r.dataset.importPrinting)){
@@ -858,7 +867,25 @@ function Za(container,url,name){
     Qn(container,name);
   });
 }
-function Qa(e){e=e||document,bindCommanderCoverFraming(e),warmVisibleCardArt(e),[].forEach.call(e.querySelectorAll("img.cardimg, .duel img, .strip img, .cd-img img, .fr-th img"),function(t){t.hasAttribute("data-exact-feed-art")||t.dataset.imbound||(t.dataset.imbound="1",t.addEventListener("error",function(){wl(t)}))})}function warmUpgradeArt(swaps,deck,urgent){
+function Qa(e){
+  e=e||document;
+  bindCommanderCoverFraming(e);warmVisibleCardArt(e);
+  for(const image of e.querySelectorAll("img.cardimg, .duel img, .strip img, .cd-img img, .fr-th img")){
+    if(image.hasAttribute("data-exact-feed-art")||image.dataset.imbound)continue;
+    image.dataset.imbound="1";
+    let failedSource=null;
+    const failed=()=>{
+      const source=image.currentSrc||image.getAttribute("src");
+      if(!image.isConnected||!source||failedSource===source)return;
+      failedSource=source;wl(image);
+    };
+    image.addEventListener("error",failed);
+    // An immediate cached failure can precede binding on an inserted route.
+    if(image.complete&&image.currentSrc&&!image.naturalWidth)queueMicrotask(()=>{
+      if(image.complete&&image.currentSrc&&!image.naturalWidth)failed();
+    });
+  }
+}function warmUpgradeArt(swaps,deck,urgent){
   if(!swaps?.length||navigator.connection?.saveData)return;
   var cards=swaps.slice(0,5).flatMap(swap=>[swap.out,swap.inC]);
   Zn([...new Set(cards.map(card=>upgradeImage(card,deck)))],urgent);
@@ -5575,7 +5602,7 @@ async function revealPrimaryDestination(entry,restoredScroll){
   const interrupt=()=>{if(primaryEntrance===pending)cancelPrimaryEntrance()};
   // A stranded decode, font request or visibility wait must never hold a
   // normal heading transparent. Release the prime without a late entrance.
-  const readinessDeadline=setTimeout(interrupt,3000);
+  const readinessDeadline=setTimeout(interrupt,200);
   for(const event of ["pointerdown","keydown","wheel","touchmove"])
     document.addEventListener(event,interrupt,{signal,capture:true,passive:true});
   const caption=banner.querySelector(".primary-banner-caption");
@@ -5607,13 +5634,14 @@ async function revealPrimaryDestination(entry,restoredScroll){
   }
 }
 function finishPrimaryMotionOnHide(){
+  cancelPrimaryEntrance();
   for(const animation of document.getAnimations()){
-    if(animation.id==="evercraft-text-reveal"&&animation.effect?.target?.closest(".primary-five-banner"))
+    if(animation.id==="evercraft-text-reveal")
       animation.cancel();
   }
 }
 document.addEventListener("visibilitychange",()=>{if(document.hidden)finishPrimaryMotionOnHide()});
-window.addEventListener("pagehide",()=>{cancelPrimaryEntrance();finishPrimaryMotionOnHide()});
+window.addEventListener("pagehide",finishPrimaryMotionOnHide);
 textMotionPreference.addEventListener("change",event=>{if(event.matches)cancelPrimaryEntrance()});
 function renderRecentDeck(deck) {
   var art = deckCommanderCoverPresentation(deck), cover = art?.source;
@@ -5887,11 +5915,13 @@ function prewarmPrimaryBanner(route){
   const ready=new Promise(resolve=>{
     const image=new Image();
     image.fetchPriority="low";
+    const finish=ok=>{clearTimeout(deadline);image.onload=image.onerror=null;resolve(ok)};
+    const deadline=setTimeout(()=>{finish(false);image.removeAttribute("srcset");image.removeAttribute("src")},4000);
     image.onload=async()=>{
       try{if(image.decode)await image.decode();}catch{}
-      resolve(image.naturalWidth>0);
+      finish(image.naturalWidth>0);
     };
-    image.onerror=()=>resolve(false);
+    image.onerror=()=>finish(false);
     image.sizes=primaryBannerSizes;
     image.srcset=primaryBannerSrcset(route);
     image.src=primaryBannerPath(route,888);
@@ -5900,16 +5930,18 @@ function prewarmPrimaryBanner(route){
   ready.then(ok=>{if(!ok&&primaryBannerHints.get(key)===ready)primaryBannerHints.delete(key);});
   return ready;
 }
-let primaryBannerIdleScheduled=false;
+let primaryBannerIdleScheduled=false,primaryBannerWarmKey;
 function queuePrimaryBannerWarmup(){
   if(primaryBannerIdleScheduled||!primaryBanners[M.base]||navigator.connection?.saveData)return;
   const active=Bt.querySelector(".primary-five-banner img");
-  if(!active)return;
+  const key=innerWidth+":"+(devicePixelRatio||1);
+  if(!active||primaryBannerWarmKey===key)return;
   primaryBannerIdleScheduled=true;
   const idle=fn=>window.requestIdleCallback?requestIdleCallback(fn,{timeout:1800}):setTimeout(fn,350);
   const queue=Object.keys(primaryBanners).filter(route=>route!==M.base);
+  let failed=false;
   const warmNext=()=>{
-    if(!queue.length)return;
+    if(!queue.length){primaryBannerIdleScheduled=false;return;}
     if(!navigator.onLine){window.addEventListener("online",()=>idle(warmNext),{once:true});return;}
     if(document.visibilityState==="hidden"){
       const resume=()=>{
@@ -5918,17 +5950,20 @@ function queuePrimaryBannerWarmup(){
       };
       document.addEventListener("visibilitychange",resume);return;
     }
-    if(navigator.connection?.saveData)return;
+    if(navigator.connection?.saveData){primaryBannerIdleScheduled=false;return;}
     const next=queue.shift();
-    (next===M.base?Promise.resolve():prewarmPrimaryBanner(next)).finally(()=>{if(queue.length)idle(warmNext);});
+    (next===M.base?Promise.resolve(true):prewarmPrimaryBanner(next)).then(ok=>{if(!ok)failed=true;}).finally(()=>{if(queue.length)idle(warmNext);else{primaryBannerIdleScheduled=false;if(!failed)primaryBannerWarmKey=key;}});
   };
+  // A failed or stalled decode must not hold every later header hostage.
   const settled=active.decode?active.decode().catch(()=>{}):Promise.resolve();
-  settled.finally(()=>idle(warmNext));
+  let deadline;
+  Promise.race([settled,new Promise(resolve=>deadline=setTimeout(resolve,1400))])
+    .finally(()=>{clearTimeout(deadline);idle(warmNext);});
 }
 function primaryArtwork(route,style,caption=""){
   const src=primaryBannerPath(route,888);
   return '<div class="primary-five-banner ec-cinematic-header '+style+'"'+(caption?"":' aria-hidden="true"')+'>'+
-    '<img class="primary-artwork-image discovery-banner-image" src="'+src+'" srcset="'+primaryBannerSrcset(route)+'" sizes="'+primaryBannerSizes+'" width="1674" height="1116" alt="" decoding="sync" fetchpriority="high">'+caption+'</div>';
+    '<img class="primary-artwork-image discovery-banner-image" src="'+src+'" srcset="'+primaryBannerSrcset(route)+'" sizes="'+primaryBannerSizes+'" width="1674" height="1116" alt="" decoding="async" fetchpriority="high">'+caption+'</div>';
 }
 // The responsive rendition may be unavailable on a first offline visit; the
 // compact exact-composition rendition is already in the installed shell.
@@ -14909,6 +14944,7 @@ function Fd(){var e=$(O.s),t=O.sel;if(t){if(O.adder){applyAdderPrinting();return
     if(entry.target.isConnected){
       const image=entry.target;
       image.loading="eager";
+      if(image.complete&&image.naturalWidth||!image.currentSrc&&image.getAttribute("srcset"))return;
       const nearby=image.currentSrc||image.getAttribute("src");
       // A nearby tile needs its displayed rendition; only Viewer intent
       // should warm the distinct full-size print.
@@ -17210,8 +17246,9 @@ function warmCardFeedArt(){
   }
   // Preview rows can start without waiting for deck-fit sorting or the rest of the feed.
   warmDirectoryThumbnails("upcoming",true);
+  const route=M.base,id=M.id;
   const rest=()=>{
-    if(isToolsRoute())return;
+    if(M.base!==route||M.id!==id||isToolsRoute()||document.hidden)return;
     warmDirectoryThumbnails("released",false);
     warmDirectoryThumbnails("printings",false);
     if(M.base==="new")warmMagicThumbnails();
@@ -17221,6 +17258,7 @@ function warmCardFeedArt(){
   else setTimeout(rest,120);
 }
 document.addEventListener("pointerover",warmDirectoryIntent,{passive:true});
+document.addEventListener("pointerdown",warmDirectoryIntent,{passive:true});
 document.addEventListener("focusin",warmDirectoryIntent);
 function warmDirectoryIntent(event){
   const tab=event.target.closest?.('[data-a="cxv"]');
@@ -17272,13 +17310,16 @@ document.addEventListener("error",event=>{
     if(image.isConnected&&image.getAttribute("src")===failed)image.src=url;
   });
 },true);
-var magicThumbnailsWarmed=false;
+var magicThumbnailsWarmKey;
 function warmMagicThumbnails(){
-  if(magicThumbnailsWarmed||!G||G.error||navigator.connection?.saveData)return;
-  magicThumbnailsWarmed=true;
-  var firstCards=Ma().slice(0,12).concat(oo().slice(0,8));
-  Zn(firstCards.map(feedThumbnail),M.base==="new");
-  Zn(Object.values(releaseArtwork).map(art=>art[0]));
+  if(!G||G.error||navigator.connection?.saveData)return;
+  const cards=Ma().slice(0,12).concat(oo().slice(0,8)).map(feedThumbnail).filter(Boolean);
+  const releases=Object.values(releaseArtwork).map(art=>art[0]).filter(Boolean);
+  const key=JSON.stringify([cards,releases]);
+  if(key===magicThumbnailsWarmKey)return;
+  magicThumbnailsWarmKey=key;
+  Zn(cards,M.base==="new");
+  Zn(releases);
 }
 function releaseViewerEntry(card,large,id,key){
   const layout=card.layout;
