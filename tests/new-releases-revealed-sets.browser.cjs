@@ -31,7 +31,9 @@ const products = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/offic
       if (/^https:\/\/images\.ctfassets\.net\/s5n2t79q9icq\//.test(href)) return route.continue();
       const id = /([a-f0-9-]{36})\.[a-z]+(?:$|\?)/i.exec(href)?.[1];
       const file = id && path.join(process.cwd(), "img/upcoming", id + ".webp");
-      return file && fs.existsSync(file) ? route.fulfill({ path: file, contentType: "image/webp" }) : route.abort();
+      if (file && fs.existsSync(file)) return route.fulfill({ path: file, contentType: "image/webp" });
+      if (/^https:\/\/cards\.scryfall\.io\//.test(href)) return route.continue();
+      return route.abort();
     });
     const page = await ctx.newPage();
     page.setDefaultTimeout(20000);
@@ -66,6 +68,19 @@ const products = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/offic
 
     const names = page.locator(".magic-preview-results.directory-grid .directory-card-name");
     await names.first().waitFor();
+    await page.locator(".magic-preview-set-tab img").first().waitFor();
+    const marvelArt = await page.evaluate(() => {
+      const tab = [...document.querySelectorAll(".magic-preview-set-tab")].find(node => node.textContent.trim() === "Marvel");
+      const banner = [...document.querySelectorAll(".magic-preview-set-banner")].find(node => /Marvel/.test(node.textContent));
+      return {
+        tab: tab?.querySelector("img")?.currentSrc || "",
+        banner: banner?.querySelector("img")?.currentSrc || ""
+      };
+    });
+    assert.match(marvelArt.tab, /cards\.scryfall\.io|img\/upcoming\//, JSON.stringify(marvelArt));
+    assert.match(marvelArt.banner, /cards\.scryfall\.io|img\/upcoming\//, JSON.stringify(marvelArt));
+    assert.doesNotMatch(marvelArt.tab, /hvueoaernjqlb338|mdd-darkhold/);
+    assert.doesNotMatch(marvelArt.banner, /hvueoaernjqlb338|mdd-darkhold/);
     const nameFit = await names.evaluateAll(nodes => nodes.slice(0, 6).map(node => {
       const style = getComputedStyle(node);
       const bold = node.querySelector("b");
@@ -112,19 +127,34 @@ const products = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/offic
     assert.ok(scrolled.scroll > 40, JSON.stringify(scrolled));
     assert.ok(Math.abs(scrolled.tabTop - scrolled.headerBottom) < 18, JSON.stringify(scrolled));
     assert.ok(scrolled.bannerTop >= scrolled.tabBottom - 2, JSON.stringify(scrolled));
-    assert.ok(scrolled.bannerTop - scrolled.tabBottom < 36, "set banner should land just below the pinned tabs " + JSON.stringify(scrolled));
+    assert.ok(scrolled.bannerTop - scrolled.tabBottom < 12, "set banner should land just below the pinned tabs " + JSON.stringify(scrolled));
+    const landedCards = await page.evaluate(() => {
+      const tabs = document.querySelector(".magic-preview-set-tabs");
+      const banner = [...document.querySelectorAll(".magic-preview-set-banner")].find(node => /Marvel/.test(node.textContent));
+      const cards = [...banner.parentElement.querySelectorAll(".directory-card")].slice(0, 3).map(card => card.getBoundingClientRect().top);
+      return { tabBottom: tabs.getBoundingClientRect().bottom, cards };
+    });
+    assert.ok(landedCards.cards.every(top => top >= landedCards.tabBottom - 1), "Marvel cards must sit fully below the pinned tabs " + JSON.stringify(landedCards));
+
+    if (shotDir) {
+      await page.screenshot({ path: path.join(shotDir, (wk ? "webkit" : "chromium") + "-" + width + "-scrolled.png"), scale: "css" });
+    }
 
     await page.evaluate(() => { document.querySelector(".magic-screen").scrollTop += 180; });
     const pinned = await page.evaluate(() => {
       const tabs = document.querySelector(".magic-preview-set-tabs");
       const header = document.querySelector(".bar") || document.querySelector("header");
-      return { tabTop: tabs.getBoundingClientRect().top, headerBottom: header.getBoundingClientRect().bottom };
+      const frost = document.querySelector("#app>.primary-header-frost");
+      return {
+        tabTop: tabs.getBoundingClientRect().top,
+        headerBottom: header.getBoundingClientRect().bottom,
+        frostBg: frost ? getComputedStyle(frost).backgroundColor : "",
+        tabBg: getComputedStyle(tabs).backgroundColor
+      };
     });
     assert.ok(Math.abs(pinned.tabTop - pinned.headerBottom) < 18, JSON.stringify(pinned));
-
-    if (shotDir) {
-      await page.screenshot({ path: path.join(shotDir, (wk ? "webkit" : "chromium") + "-" + width + "-scrolled.png"), scale: "css" });
-    }
+    assert.match(pinned.frostBg, /rgba?\(16,\s*16,\s*16(?:,\s*1)?\)/, JSON.stringify(pinned));
+    assert.equal(pinned.tabBg, "rgb(16, 16, 16)");
 
     const activate = async locator => desktop ? locator.click() : locator.tap();
     await activate(page.getByRole("tab", { name: "All", exact: true }));
