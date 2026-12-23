@@ -18105,7 +18105,7 @@ Bt.addEventListener("error",event=>{
   }
   if(image.closest(".magic-expansion-hero")){
     image.remove();
-    if(feature?.classList.contains("magic-expansion-cinematic"))feature.classList.add("magic-expansion-fallback");
+    if(feature?.classList.contains("magic-expansion-cinematic")||feature?.classList.contains("home-coming-banner"))feature.classList.add("magic-expansion-fallback");
     else{feature?.querySelector(".magic-expansion-hero")?.remove();feature?.classList.remove("has-expansion-art");}
     return;
   }
@@ -18375,9 +18375,10 @@ function magicFeaturedRelease(next,options={}){
   const expansionTitle=isExpansion?(next.expansionRecord?next.title:next.set.name.replace(/ Commander$/,"")):"";
   const homeExpansionHref=options.home&&isExpansion&&reminderItem?magicReminderHref("expansion",reminderItem):"";
   const banner=expansion?'<figure class="magic-expansion-hero">'+(homeExpansionHref?'<a href="'+o(homeExpansionHref)+'" class="home-expansion-art-link" tabindex="-1">':"")+'<img src="'+o(expansion.path)+'" alt="'+o(expansion.alt)+
-    '" width="'+(expansion.width||960)+'" height="'+(expansion.height||540)+'" loading="'+(options.home?'lazy':'eager')+'" decoding="async"'+(options.home?'':' fetchpriority="high"')+expansionArtworkAttributes(expansion)+'>'+(homeExpansionHref?'</a>':"")+'<figcaption>'+
+    '" width="'+(expansion.width||960)+'" height="'+(expansion.height||540)+'" loading="eager" decoding="async" fetchpriority="high"'+expansionArtworkAttributes(expansion)+'>'+(homeExpansionHref?'</a>':"")+'<figcaption>'+
     (expansion.credit?o(expansion.credit)+' · ':"")+releaseSource(expansion.source,"Official set artwork")+'</figcaption></figure>':"";
   const cinematic=!!(isExpansion&&options.setLevel&&!options.home);
+  const homeBanner=!!(isExpansion&&options.home);
   const featureDate=next.released?'<p class="magic-feature-date"><time datetime="'+o(next.released)+'">'+o(Ot(next.released))+
     '</time><span data-magic-countdown="'+o(next.released)+'">'+o(magicReleaseCountdown(next.released))+'</span></p>':'<p class="magic-feature-date">Date pending</p>';
   const expansionKicker=next.released&&releaseDay(next.released)<todayReleaseDay()?"Released expansion":"Upcoming expansion";
@@ -18390,6 +18391,14 @@ function magicFeaturedRelease(next,options={}){
     return '<article class="magic-feature has-expansion-art magic-expansion-feature magic-expansion-cinematic'+(expansion?"":" magic-expansion-fallback")+'"'+(reminderItem?' data-release-id="'+o(reminderItem.id)+'" tabindex="-1"':"")+'>'+(banner||'<figure class="magic-expansion-hero"><figcaption>'+releaseSource(next.source,"Official announcement")+'</figcaption></figure>')+
       '<div class="magic-feature-copy"><p class="magic-kicker">'+expansionKicker+'</p><h3>'+o(expansionTitle)+'</h3></div>'+
       '<div class="magic-expansion-foot">'+featureDate+precons+releaseProductActions("",reminder)+'</div></article>';
+  }
+  if(homeBanner){
+    // Home Coming Soon uses the same upcoming-set record and highest-quality
+    // expansion art as New Releases, laid out as a full-bleed banner.
+    return '<article class="magic-feature has-expansion-art home-coming-banner'+(expansion?"":" magic-expansion-fallback")+'"'+(reminderItem?' data-release-id="'+o(reminderItem.id)+'" tabindex="-1"':"")+'>'+
+      (banner||'<figure class="magic-expansion-hero"><figcaption>'+releaseSource(next.source,"Official announcement")+'</figcaption></figure>')+
+      '<div class="magic-feature-copy"><p class="magic-kicker">'+expansionKicker+'</p><h3>'+(homeExpansionHref?'<a class="home-expansion-title-link" href="'+o(homeExpansionHref)+'">'+o(expansionTitle)+'</a>':o(expansionTitle))+'</h3>'+
+      featureDate+'</div>'+releaseProductActions("",reminder)+'</article>';
   }
   return '<article class="magic-feature'+(expansion?" has-expansion-art":"")+(options.setLevel?" magic-expansion-feature":"")+'"'+(reminderItem?' data-release-id="'+o(reminderItem.id)+'" tabindex="-1"':"")+'>'+banner+
     (isExpansion&&(options.home||options.setLevel)?"":'<div class="magic-feature-art">'+releaseArt(next,options.home?1:0,!options.home&&!expansion)+'</div>')+
