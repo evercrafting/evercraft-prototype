@@ -3944,6 +3944,22 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
   .explore-destination-icon svg{width:27px;height:27px}
   .explore-choice{min-height:80px}
 }
+/* Four original illustration tiles keep the approved three-across row and a centered Inbox.
+   Compact portrait spacing and landscape fit keep the same icon size and motion. */
+@media(max-width:350px){
+  .explore-options:has(>.explore-choice-origin:nth-child(4):last-child){column-gap:8px}
+  .explore-options:has(>.explore-choice-origin:nth-child(4):last-child) .explore-choice b{font-size:clamp(13px,4.3vw,15px);overflow-wrap:normal}
+}
+@media(max-height:660px){
+  .explore-field:has(.explore-options>.explore-choice-origin:nth-child(4):last-child){gap:14px}
+  .explore-options:has(>.explore-choice-origin:nth-child(4):last-child){row-gap:6px}
+  .explore-options:has(>.explore-choice-origin:nth-child(4):last-child) .explore-choice{min-height:0}
+}
+@media(max-height:410px) and (min-width:540px){
+  .explore-field:has(.explore-options>.explore-choice-origin:nth-child(4):last-child){gap:9px}
+  .explore-options:has(>.explore-choice-origin:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr));column-gap:12px;max-width:540px}
+  .explore-options:has(>.explore-choice-origin:nth-child(4):last-child)>.explore-choice-origin{grid-column:span 1}
+}
 @media(prefers-reduced-motion:reduce){
   .explore-layer :is(.explore-material,.explore-choice,.explore-header,.explore-exit svg){transition:none}
 }
