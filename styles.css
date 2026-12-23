@@ -3464,6 +3464,19 @@ input[type=search]::-webkit-search-decoration{display:none}
     outline:none;box-shadow:none;
   }
 }
+/* Native picker press acknowledgement: paint only, so the popup anchor,
+   hit area, focus and platform animation keep their original geometry.
+   Respond immediately on contact and settle back with the shared timing. */
+.deck-masthead .sortsel:has(#dsort),
+#listmain #deck-search-mode{
+  transition:background-color var(--ec-motion-feedback) var(--ec-motion-curve);
+}
+.deck-masthead .sortsel:active:has(#dsort),
+.deck-masthead .sortsel:has(#dsort:active),
+#listmain #deck-search-mode:active{
+  background-color:var(--ec-tonal-control-active);
+  transition-duration:0ms;
+}
 /* A neutral field behind card browsing only. Shared gutters leave the artwork
    at its original aspect ratio; an inset hairline adds no layout width. */
 :root{
