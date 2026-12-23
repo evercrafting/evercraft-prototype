@@ -1,0 +1,55 @@
+name: Card rim continuity and immediate Deck Edit proof
+on:
+  push:
+    branches: [qa/card-rim-continuity-proof-20261222]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    env:
+      EVERCRAFT_PLAYWRIGHT: ${{ runner.temp }}/card-browser/node_modules/playwright
+      EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+      EVERCRAFT_PNGJS: ${{ runner.temp }}/card-browser/node_modules/pngjs
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact reviewed runtime and contracts
+        run: |
+          git diff --exit-code 98ec92cada80384471085e10df0485513668431e -- app.js styles.css index.html sw.js tests
+          node scripts/update-shell-integrity.cjs --check
+          node --test tests/decklist-shared-transition.test.cjs tests/decklist-pure-black-rim.test.cjs tests/shared-glass-material.test.cjs tests/new-releases-cinematic.test.cjs
+      - name: Install disposable browser QA
+        id: install
+        run: |
+          npm install --prefix "$RUNNER_TEMP/card-browser" --no-audit --no-fund playwright@1.65.1 pngjs@7.0.0
+          "$RUNNER_TEMP/card-browser/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
+      - name: Deck Edit exact rim and rapid reverse
+        if: always() && steps.install.conclusion == 'success'
+        run: node tests/decklist-viewer-open.browser.cjs
+      - name: Shared discovery and releases card motion
+        if: always() && steps.install.conclusion == 'success'
+        run: node tests/discovery-card-open.browser.cjs
+      - name: Actual paint and dismissal gestures
+        if: always() && steps.install.conclusion == 'success'
+        run: |
+          node tests/decklist-viewer-backdrop.browser.cjs
+          node tests/card-viewer-dismissal.browser.cjs
+      - name: Revealed-set and upper navigation regression
+        if: always() && steps.install.conclusion == 'success'
+        run: |
+          node tests/new-releases-revealed-sets.browser.cjs
+          node tests/upper-navigation-crystal.browser.cjs
+      - name: Fullscreen and exact return regression
+        if: always() && steps.install.conclusion == 'success'
+        run: node tests/viewer-shared-transition.browser.cjs
