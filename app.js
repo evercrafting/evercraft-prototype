@@ -2887,7 +2887,11 @@ function dismissSheet(sheet=document.querySelector(".sheet"),close=null){
     return;
   }
   const backdrop=sheet.previousElementSibling;
-  const from=getComputedStyle(sheet).transform;
+  const presented=getComputedStyle(sheet),from=presented.transform;
+  const contour=sheet.dataset.nonCardMotion==="true"&&sheet.dataset.sheetMotion==="notifications"
+    ?sheet.querySelector(".ec-noncard-sheet-contour"):null;
+  const cornerPose=contour?getComputedStyle(contour).transform:null;
+  const fromCorners=cornerPose&&cornerPose!=="none"?cornerPose:"translate3d(0,-24px,0)";
   const menuOpacity=sheet.classList.contains("deck-card-menu")?getComputedStyle(sheet).opacity:null;
   sheet.dataset.dismissing="true";
   xn();
@@ -2910,6 +2914,10 @@ function dismissSheet(sheet=document.querySelector(".sheet"),close=null){
     ?{duration:sheet.classList.contains("sheet-dragging")?320:270,easing:"cubic-bezier(.22,.66,.32,1)",fill:"both"}
     :uiMotion.sheetExit;
   const exit=sheet.animate([{transform:from},{transform:"translateY(100%)"}],timing);
+  if(contour){
+    contour.getAnimations().forEach(a=>a.cancel());
+    contour.animate([{transform:fromCorners},{transform:"translate3d(0,0,0)"}],timing);
+  }
   fadeSheetBackdrop(backdrop,timing);
   settleSheetExit(sheet,exit,timing,close,preference);
 }
@@ -3042,13 +3050,24 @@ function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,
 // One presented transform and one scrim owner through drag, interruption and return.
 function bindNonCardSheetPull(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,close=null}={}){
   const full=sheet.dataset.sheetMotion==="notifications";
+  // Move a fixed rounded paint plane within the existing rectangular sheet.
+  // Reveal the top contour without repainting the radius or clipping content.
+  const contour=full?document.createElement("div"):null;
+  if(contour){
+    contour.className="ec-noncard-sheet-contour";
+    contour.setAttribute("aria-hidden","true");
+    sheet.append(contour);
+  }
   const headerOnly=full||chromeOnly;
   const backdrop=sheet.previousElementSibling;
   const preference=matchMedia("(prefers-reduced-motion: reduce)");
-  let contact=null,frame=0,offset=0,shadeCorrection=0,returnTimer=0;
+  let contact=null,frame=0,offset=0,shadeCorrection=0,cornerCorrection=0,returnTimer=0;
   const curve="cubic-bezier(.2,.75,.25,1)";
   const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
   function shade(y){return 1-.62*clamp(y/110,0,1)}
+  // The top contour is part of the sheet, not an independently moving header.
+  // Expose its rounded top via one translated fixed-radius paint layer.
+  function corners(y){return 24*clamp(y/110,0,1)}
   function cancelFrame(){if(frame)cancelAnimationFrame(frame);frame=0}
   function clearReturn(){
     clearTimeout(returnTimer);returnTimer=0;
@@ -3060,9 +3079,11 @@ function bindNonCardSheetPull(sheet,{chrome=sheet.querySelector(".sheet-chrome")
     sheet.classList.remove("sheet-dragging");
     sheet.style.transition="";
     sheet.style.transform="";
+    if(contour){contour.style.transition="";contour.style.transform=""}
     backdrop.style.transition="";
     backdrop.style.opacity="";
     offset=0;
+    cornerCorrection=0;
   }
   function onReturnPreference(){if(preference.matches)finishReturn()}
   function flush(){
@@ -3070,6 +3091,10 @@ function bindNonCardSheetPull(sheet,{chrome=sheet.querySelector(".sheet-chrome")
     if(preference.matches||!sheet.isConnected||sheet.dataset.dismissing)return;
     const y=Math.max(0,offset);
     sheet.style.transform="translate3d(0,"+y+"px,0)";
+    if(full){
+      const r=clamp(corners(y)+cornerCorrection,0,24);
+      contour.style.transform="translate3d(0,"+(r-24)+"px,0)";
+    }
     backdrop.style.opacity=String(clamp(shade(y)+shadeCorrection,0,1));
   }
   function atTop(target){
@@ -3110,6 +3135,11 @@ function bindNonCardSheetPull(sheet,{chrome=sheet.querySelector(".sheet-chrome")
         p.origin=transform==="none"?0:Math.max(0,new DOMMatrixReadOnly(transform).m42);
         const alpha=Number(getComputedStyle(backdrop).opacity);
         p.shadeCorrection=(Number.isFinite(alpha)?alpha:shade(p.origin))-shade(p.origin);
+        if(full){
+          const t=getComputedStyle(contour).transform;
+          const sampled=t==="none"?0:24+new DOMMatrixReadOnly(t).m42;
+          p.cornerCorrection=(Number.isFinite(sampled)?sampled:corners(p.origin))-corners(p.origin);
+        }
         const hasAnimation=sheet.getAnimations().some(a=>!a.transitionProperty&&a.playState!=="finished");
         if(hasAnimation)sheet.style.animation="none";
         sheet.getAnimations().forEach(a=>a.cancel());
@@ -3119,6 +3149,7 @@ function bindNonCardSheetPull(sheet,{chrome=sheet.querySelector(".sheet-chrome")
       p.dragging=true;
       sheet.classList.add("sheet-dragging");
       sheet.style.transition="none";
+      if(contour){contour.getAnimations().forEach(a=>a.cancel());contour.style.transition="none"}
       backdrop.style.transition="none";
       if(event.pointerId!=null)try{sheet.setPointerCapture(event.pointerId)}catch{}
     }
@@ -3128,6 +3159,7 @@ function bindNonCardSheetPull(sheet,{chrome=sheet.querySelector(".sheet-chrome")
     offset=Math.max(0,p.origin+dy);
     // Fade the small residual scrim correction during continued movement, not on a timer.
     shadeCorrection=(p.shadeCorrection||0)*Math.max(0,1-Math.abs(dy)/32);
+    cornerCorrection=(p.cornerCorrection||0)*Math.max(0,1-Math.abs(dy)/32);
     if(preference.matches)return;
     if(claiming)flush();
     else if(!frame)frame=requestAnimationFrame(flush);
@@ -3142,6 +3174,7 @@ function bindNonCardSheetPull(sheet,{chrome=sheet.querySelector(".sheet-chrome")
       record(p,point);
       offset=Math.max(0,p.origin+dy);
       shadeCorrection=(p.shadeCorrection||0)*Math.max(0,1-Math.abs(dy)/32);
+      cornerCorrection=(p.cornerCorrection||0)*Math.max(0,1-Math.abs(dy)/32);
     }
     const first=p.samples[0],last=p.samples.at(-1);
     const speed=(last.y-first.y)/Math.max(16,last.t-first.t);
@@ -3158,6 +3191,10 @@ function bindNonCardSheetPull(sheet,{chrome=sheet.querySelector(".sheet-chrome")
     // the return is actually finished; do not swap it mid-rebound.
     sheet.style.transition=full?"transform 270ms "+curve:"transform .2s ease-out";
     sheet.style.transform="";
+    if(contour){
+      contour.style.transition="transform 270ms "+curve;
+      contour.style.transform="";
+    }
     backdrop.style.transition=full?"opacity 270ms ease-out":"opacity .2s ease-out";
     backdrop.style.opacity="";
     preference.addEventListener?.("change",onReturnPreference);
