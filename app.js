@@ -2876,6 +2876,10 @@ I.closesheet=()=>dismissSheet();
 function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,close=null}={}){
   let gesture=null,frame=0,offset=0;
   const notificationsMotion=usesNotificationsSheetMotion(sheet);
+  const sharedCardMotion=sheet.classList.contains("discovery-shared-open");
+  // Card detail keeps the stationary page in view during a finger pull.
+  // A short pull must expose the header immediately, not wait for dismissal.
+  const cardRevealDistance=76;
   const clipFullHeightSheet=sheet.dataset.sheetMotion==="notifications";
   const backdrop=sheet.previousElementSibling;
   const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
@@ -2889,6 +2893,8 @@ function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,
       const progress=Math.min(1,offset/110);
       if(clipFullHeightSheet)sheet.style.clipPath=`inset(${topInset*progress}px 0 0 round ${24*progress}px ${24*progress}px 0 0)`;
       backdrop.style.opacity=String(1-.62*progress);
+    }else if(sharedCardMotion){
+      backdrop.style.opacity=String(Math.max(0,1-offset/cardRevealDistance));
     }
   }
   function atTop(target){
@@ -2928,6 +2934,11 @@ function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,
       if(notificationsMotion){
         topInset=parseFloat(getComputedStyle(chrome).paddingTop)||0;
         backdrop.style.transition="none";
+      }else if(sharedCardMotion){
+        // Reversal/cancellation may leave a running opacity transition.
+        // The finger owns shade from this sample onward.
+        backdrop.getAnimations().forEach(animation=>animation.cancel());
+        backdrop.style.transition="none";
       }
       if(event.pointerId!=null)sheet.setPointerCapture(event.pointerId);
       sheet.classList.add("sheet-dragging");
@@ -2960,6 +2971,9 @@ function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,
     if(notificationsMotion){
       if(clipFullHeightSheet)sheet.style.clipPath="inset(0px 0 0 round 0px 0px 0px 0px)";
       backdrop.style.transition=reducedMotion.matches?"none":"opacity 270ms ease-out";
+      backdrop.style.opacity="";
+    }else if(sharedCardMotion){
+      backdrop.style.transition=reducedMotion.matches?"none":"opacity 160ms cubic-bezier(.22,.68,.28,1)";
       backdrop.style.opacity="";
     }
   }
@@ -23103,7 +23117,32 @@ function restoreReadinessDisclosures(root, snapshot){
   if(!readiness||readiness.dataset.readinessDeck!==snapshot.deck||readiness.dataset.readinessView!==snapshot.view)return;
   for(const details of readiness.querySelectorAll("details[data-readiness-disclosure]"))details.open=snapshot.open.includes(details.dataset.readinessDisclosure);
 }
-function H(e){if(accountShellDocument){renderMountedAccountLibrary(e);return;}renderClassicScreen(e)}function renderClassicScreen(e){if(M.base==="import")return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base);Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base](),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(hashEvent=false){if(accountShellDocument){renderMountedAccountLibrary();return;}warmSavedProfileMedia();var e=ju(),t=!1;syncDecklistViewerEntry(e);if(M.base==="import"&&e.base!=="import")cancelImportWork();if(M.base==="profileedit"&&e.base!=="profileedit")window.removeEventListener("beforeunload",guardProfileEditorUnload);const previousVisit=routeVisit;
+// A background policy/data refresh may request a full screen rebuild while
+// the card is in flight. Keep the actual source tile and header paint mounted
+// until the sheet is gone; coalesce refreshes and never replay on a new route.
+let pendingCardUnderlayRefresh=null;
+function deferCardUnderlayRefresh(preserve){
+  const sheet=document.querySelector(".cdsheet.discovery-shared-open");
+  if(!preserve){
+    pendingCardUnderlayRefresh?.disconnect();pendingCardUnderlayRefresh=null;
+    return false;
+  }
+  if(!sheet)return false;
+  if(pendingCardUnderlayRefresh)return true;
+  const route=visitHash();
+  const observer=new MutationObserver(()=>{
+    if(route!==visitHash()){observer.disconnect();if(pendingCardUnderlayRefresh===observer)pendingCardUnderlayRefresh=null;return;}
+    if(document.querySelector(".cdsheet"))return;
+    observer.disconnect();if(pendingCardUnderlayRefresh===observer)pendingCardUnderlayRefresh=null;
+    // Actual close completes first. If the next tap already opened another
+    // card, H(true) coalesces this refresh into that card's lifetime instead.
+    requestAnimationFrame(()=>{if(route===visitHash())H(true);});
+  });
+  pendingCardUnderlayRefresh=observer;
+  observer.observe(document.body,{childList:true});
+  return true;
+}
+function H(e){if(accountShellDocument){renderMountedAccountLibrary(e);return;}renderClassicScreen(e)}function renderClassicScreen(e){if(M.base==="import"||deferCardUnderlayRefresh(e))return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base);Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base](),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(hashEvent=false){if(accountShellDocument){renderMountedAccountLibrary();return;}warmSavedProfileMedia();var e=ju(),t=!1;syncDecklistViewerEntry(e);if(M.base==="import"&&e.base!=="import")cancelImportWork();if(M.base==="profileedit"&&e.base!=="profileedit")window.removeEventListener("beforeunload",guardProfileEditorUnload);const previousVisit=routeVisit;
 const visit=beginRouteVisit(e,hashEvent);
 if(e.base==="import"){mountImportRoute(e,previousVisit);return}
 if(importUnderlay){
@@ -25415,7 +25454,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
    source row (with its label and hit target intact), not a feedback lock. */
 (()=>{
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
-  const OPEN_MS=205,CLOSE_MS=175,EASE="cubic-bezier(.22,.68,.28,1)";
+  const OPEN_MS=205,CLOSE_MS=175,REVEAL_MS=95,EASE="cubic-bezier(.22,.68,.28,1)";
   const TILE="[data-cxpick],[data-a='commander-discover-detail']";
   const exactKeys=["data-directory-exact","data-magic-preview-exact","data-magic-printing-exact","data-home-exact","data-key","data-cxpick"];
   let origin=null,state=null;
@@ -25512,7 +25551,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     s.sheet.querySelector("#cdimg")?.classList.remove("decklist-shared-art-hidden");
     s.sheet.style.opacity="";
     const bg=s.sheet.previousElementSibling;
-    if(bg){bg.style.opacity="";bg.classList.remove("discovery-motion-scrim");}
+    if(bg){bg.style.transition="";bg.style.opacity="";bg.classList.remove("discovery-motion-scrim");}
   }
   function restore(s=state){
     if(!s)return;
@@ -25523,6 +25562,10 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     const sheet=s.sheet,bg=sheet.previousElementSibling,card=sheet.querySelector("#cdimg");
     const duration=opening?OPEN_MS:CLOSE_MS;
     const timing={duration,easing:EASE,fill:"both"};
+    // The card retains its original flight. The page is revealed sooner
+    // because two overlapping fading layers otherwise compound darkness
+    // across the upper bar until the card has almost landed.
+    const revealTiming=opening?timing:{duration:REVEAL_MS,easing:EASE,fill:"both"};
     sheet.classList.add("discovery-shared-transition");
     if(art){
       card?.classList.add("decklist-shared-art-hidden");
@@ -25531,13 +25574,13 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
       // finger's dragged position without moving or clipping the card.
       sheet.after(art);
     }
-    if(bg){bg.style.animation="none";bg.getAnimations().forEach(a=>a.cancel());bg.classList.add("discovery-motion-scrim");bg.style.opacity=String(shadeFrom);}
+    if(bg){bg.style.animation="none";bg.style.transition="none";bg.getAnimations().forEach(a=>a.cancel());bg.classList.add("discovery-motion-scrim");bg.style.opacity=String(shadeFrom);}
     sheet.style.opacity=String(panelFrom);
     const move=art?.animate([{transform:matrix(from,frame)},{transform:matrix(to,frame)}],timing);
-    const shade=bg?.animate([{opacity:shadeFrom},{opacity:opening?1:0}],timing);
+    const shade=bg?.animate([{opacity:shadeFrom},{opacity:opening?1:0}],revealTiming);
     // Fade the entire material/chrome, including its backing, from the first
     // frame. No hidden black sheet lingers behind a card already at its source.
-    const panel=sheet.animate([{opacity:panelFrom},{opacity:opening?1:0}],timing);
+    const panel=sheet.animate([{opacity:panelFrom},{opacity:opening?1:0}],revealTiming);
     const motion={art,animations:[move,shade,panel].filter(Boolean),timer:0,handoffFrame:0,handingOff:false,opening,done};
     s.motion=motion;
     const finish=()=>{

@@ -69,3 +69,27 @@ test("Discovery flight measures the settled card and reverses its existing canva
   assert.match(css,/\.viewer \.slot\{border-radius:var\(--cr\)\}/,"no stationary selected-slot rim");
   assert.match(app,/L.slide.onfinish=null;L.slide.cancel\(\);L.slide=null;\s*track.style.transition="none";track.style.transform=presented/);
 });
+
+test("Card detail reveals background during pull and before the return flight lands",()=>{
+  const app=readFileSync("app.js","utf8"),css=readFileSync("styles.css","utf8");
+  const pull=app.slice(app.indexOf("function ec(sheet,"),app.indexOf("function oa()"));
+  assert.match(pull,/sharedCardMotion=sheet\.classList\.contains\("discovery-shared-open"\)/);
+  assert.match(pull,/backdrop\.style\.opacity=String\(Math\.max\(0,1-offset\/cardRevealDistance\)\)/);
+  assert.match(pull,/cardRevealDistance=76/);
+  assert.match(pull,/opacity 160ms cubic-bezier/,"a canceled pull restores shade in sync with the panel");
+  assert.match(app,/OPEN_MS=205,CLOSE_MS=175,REVEAL_MS=95/);
+  assert.match(app,/const revealTiming=opening\?timing:\{duration:REVEAL_MS,easing:EASE,fill:"both"\}/);
+  assert.match(css,/\.sheet-bg\.card-detail-motion-scrim\{will-change:opacity\}/);
+  assert.doesNotMatch(css,/\.sheet-bg\.discovery-motion-scrim\{[^}]*backdrop-filter:none/,"never switch the scrim filter at the flight boundary");
+});
+
+
+test("A full background screen refresh cannot replace the shared card underlay mid-flight",()=>{
+  const app=readFileSync("app.js","utf8");
+  const defer=app.slice(app.indexOf("function deferCardUnderlayRefresh"),app.indexOf("function H(e)"));
+  assert.match(defer,/\.cdsheet\.discovery-shared-open/);
+  assert.match(defer,/if\(pendingCardUnderlayRefresh\)return true/);
+  assert.match(defer,/if\(document\.querySelector\("\.cdsheet"\)\)return/);
+  assert.match(defer,/requestAnimationFrame\(\(\)=>\{if\(route===visitHash\(\)\)H\(true\)/);
+  assert.match(app,/function renderClassicScreen\(e\)\{if\(M\.base==="import"\|\|deferCardUnderlayRefresh\(e\)\)return/);
+});
