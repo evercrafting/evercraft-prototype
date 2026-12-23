@@ -59,6 +59,10 @@ test("Card Previews revealed sets use live cinematic tabs and banners, and New P
   assert.match(css, /prefers-reduced-motion:no-preference\)\{\s*\.magic-screen \.magic-preview-set-tab/);
   assert.match(css, /#app:has\(>main\.magic-screen\)>\.primary-header-frost/);
   assert.match(app, /code==="mdd"/);
+  assert.match(app, /img\/releases\/mdd-gargantos\.webp/);
+  assert.match(app, /img\/releases\/nau-salinae-1920\.webp/);
+  const cardArt = app.slice(app.indexOf("function magicPreviewCardArtwork"), app.indexOf("function magicPreviewSetArtwork"));
+  assert.doesNotMatch(cardArt, /bundledPreviewThumbnail|img\/upcoming/);
   assert.match(css, /\.magic-screen \.magic-preview-set-banner\{[^}]*border-radius:16px/);
   assert.match(css, /\.magic-screen \.magic-preview-results\.directory-caption-grid \.directory-card-name>b\{[^}]*white-space:nowrap/);
 });

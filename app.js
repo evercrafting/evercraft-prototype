@@ -17845,7 +17845,7 @@ function eu(route){
 };
 const magicExpansionArtwork=Object.freeze({
   nau:{
-    path:"img/releases/nau-salinae.webp",
+    path:"img/releases/nau-salinae-1920.webp",
     alt:"Salinae, the Ocean Mother above a diver in the Sunken Realm",
     credit:"Illustrated by MAKORON",
     source:"https://magic.wizards.com/en/news/feature/collecting-nauctis-the-sunken-realm"
@@ -18367,19 +18367,27 @@ function magicPreviewSetCode(group){
 function magicPreviewCardArtwork(card){
   if(!card)return null;
   const images=revealImage(card)||card.remote||{};
-  const bundled=bundledPreviewThumbnail(card);
-  const path=bundled||images.art_crop||images.art||images.normal||images.large||feedThumbnail(card);
-  const fallback=[images.art_crop,images.normal,feedThumbnail(card)].find(url=>url&&url!==path)||"";
+  // Tabs and banners need the art crop or a large scan. The bundled upcoming
+  // files are 146px thumbnails and must not be stretched across those surfaces.
+  const path=images.art_crop||images.art||images.large||images.normal||"";
+  const fallback=[images.large,images.normal,images.art_crop].find(url=>url&&url!==path)||"";
   return path?{path,fallback,alt:(card.n||"Revealed card")+" artwork"}:null;
 }
 function magicPreviewSetArtwork(group){
   const code=magicPreviewSetCode(group);
-  // Nauctis keeps the credited Salinae illustration. Marvel's official key art
-  // is a purple field; the approved tabs and banners use revealed character art.
+  // Nauctis keeps the credited Salinae illustration at the official 1920px source.
+  // Marvel's official key art is a purple field; tabs and banners use the
+  // high-resolution Gargantos art crop instead of the 146px preview thumbnail.
   if(code==="nau"&&magicExpansionArtwork.nau)return magicExpansionArtwork.nau;
   if(code==="mdd"){
     const featured=magicPreviewCardArtwork(group?.rows?.[0]);
-    if(featured)return {...featured,fallback:featured.fallback||magicExpansionArtwork.mdd?.path||""};
+    return {
+      path:"img/releases/mdd-gargantos.webp",
+      fallback:featured?.path||"",
+      alt:"Gargantos, the Endbringer artwork",
+      width:648,
+      height:420
+    };
   }
   const expansion=magicExpansionRecords().find(item=>{
     const set=item.set||{};
