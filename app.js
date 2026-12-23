@@ -66,20 +66,49 @@ function commanderSavedImpact(deck,run){
   if(saved?.policy?.artifactSha256===state.policy.artifactSha256)return (run.commanderPlayProfileKey??null)===commanderPlayProfileKey(deck)?{status:"same-policy",current:saved}:{status:"play-profile-changed",current:null};
   const previous=commanderImpactCache.get(run);
   if(previous?.deck===deck&&previous.artifact===state.policy.artifactSha256&&previous.profile===commanderPlayProfileKey(deck))return previous.result;
-  const result=commanderRuntimeModule.assessPagesPolicyImpact(state,deck,ee,saved);
-  if(["unchanged","affected","legacy-unverified"].includes(result.status)&&result.current?.unresolvedIdentityCount===0)
+  let result=commanderRuntimeModule.assessPagesPolicyImpact(state,deck,ee,saved);
+  if(result.status==="legacy-unverified"&&saved===null&&run.bracket===null&&run.from==="engine"&&
+     run.inputsKey===analysisInputsKey(deck)&&commanderExactSavedList(deck,run)&&
+     result.current?.status==="verified-current"&&result.current.policy?.artifactSha256===state.policy.artifactSha256&&
+     result.current.unresolvedIdentityCount===0&&result.current.minimumNotRuledOut)
+    result={status:"recovered",current:result.current};
+  if(["unchanged","affected","legacy-unverified","recovered"].includes(result.status)&&result.current?.unresolvedIdentityCount===0)
     commanderImpactCache.set(run,{deck,artifact:state.policy.artifactSha256,profile:commanderPlayProfileKey(deck),result});
   return result;
 }
 function commanderDisplayReport(deck,run){
   const result=commanderSavedImpact(deck,run);
-  return ["same-policy","unchanged"].includes(result.status)?result.current:null;
+  return ["same-policy","unchanged","recovered"].includes(result.status)?result.current:null;
+}
+// Historical display only: no score, current legality, recommendations or
+// policy authority may read this snapshot. Never infer from a legacy number.
+function commanderExactSavedList(deck,run){
+  return !!(deck&&run?.manual&&run.incomplete===false&&run.key===it(deck)&&run.list&&
+    Object.keys(run.list).length===Object.keys(deck.cards).length&&
+    Object.entries(deck.cards).every(([key,qty])=>run.list[key]===qty));
+}
+function commanderSavedBracketSnapshot(deck,run){
+  if(!commanderExactSavedList(deck,run))return null;
+  const report=run.engine?.commanderPolicy;
+  const row=report?.brackets?.find(item=>item.id===report.minimumNotRuledOut);
+  const snapshot=report?.status==="verified-current"&&report.unresolvedIdentityCount===0&&row?
+    {ordinal:row.ordinal,artifactSha256:report.policy?.artifactSha256,lastVerifiedAt:report.policy?.lastVerifiedAt,
+      playProfileKey:run.commanderPlayProfileKey??null}:run.lastVerifiedCommanderBracket;
+  if(!snapshot||!Number.isInteger(snapshot.ordinal)||snapshot.ordinal<1||snapshot.ordinal>5||
+     !/^[a-f0-9]{64}$/.test(snapshot.artifactSha256??"")||
+     !Number.isFinite(Date.parse(snapshot.lastVerifiedAt))||
+     snapshot.playProfileKey!==(deck.commanderPlayProfile?JSON.stringify(deck.commanderPlayProfile):null))return null;
+  return snapshot;
+}
+function commanderHistoricalBracket(deck,run){
+  return currentCommanderRuntime()?null:commanderSavedBracketSnapshot(deck,run);
 }
 function commanderRunLabel(run,historical=false,deck=E){
   const report=historical?run?.engine?.commanderPolicy:commanderDisplayReport(deck,run);
   const row=report?.brackets?.find(row=>row.id===report.minimumNotRuledOut);
   return row?"Bracket "+row.ordinal+" · "+row.label+(historical?" (saved)":" minimum"):
-    historical?(Number.isInteger(run?.bracket)?"Legacy bracket "+run.bracket:"Bracket unavailable (saved)"):"Current bracket unverified";
+    historical?(Number.isInteger(run?.bracket)?"Legacy bracket "+run.bracket:"Bracket unavailable (saved)"):
+    commanderHistoricalBracket(deck,run)? "Bracket "+commanderHistoricalBracket(deck,run).ordinal+" (last verified)":"Current bracket unverified";
 }
 function commanderRunNumber(run,deck=E){const report=commanderDisplayReport(deck,run);return report?.brackets.find(row=>row.id===report.minimumNotRuledOut)?.ordinal??"—"}
 function commanderLibraryOrdinal(deck,run=ue(deck)){
@@ -1074,6 +1103,12 @@ function lr(){
   r.commanderRecommendationTargetKey=commanderRecommendationTarget(e,t.commanderPolicy).key??null;
   r.commanderPlayProfileKey=commanderPlayProfileKey(e);
   r.commanderRosterKey=currentCommanderRuntime()?commanderRuntimeModule.pagesCommanderPlayRosterKey(e,ee):null;
+  // Account saves retain one current run; an outage must not delete the
+  // previous verified badge. This separate snapshot stays historical.
+  if(t.commanderPolicy===null){
+    const last=commanderSavedBracketSnapshot(e,ue(e));
+    if(last)r.lastVerifiedCommanderBracket={...last};
+  }
   const fits={},checkedReveals=[];
   const cards=Ve(e.cards,e).map(row=>row.c);
   const context={deck:e,run:r,cards,colors:Ft(e.cmd.map(ee).filter(Boolean)),
@@ -5027,7 +5062,7 @@ function Mn(){
     if(latest===undefined||(h.decks[id].opened||0)>(h.decks[latest].opened||0))latest=id;
   }
   return latest;
-}function ca(e,t){t=t||{};var n=Rt(e),art=deckCommanderCoverPresentation(e),cover=art?.source,priority=t.lead?"high":t.priority||"",a=qs(e),r=ue(e),s=Ht(e),valuation=deckCoverState(e),i=valuation.count,l=h.pins.indexOf(e.id)>-1,c=e.kind!=="showcase"&&!valuation.complete,u=e.kind==="showcase"?[e.cmdName||""]:Ae(e),d=e.kind==="showcase"?e.ci:Ft((e.cmd||[]).map(ee).filter(Boolean)),f=e.kind==="showcase"?"":"#/deck/"+e.id,p=commanderLibraryOrdinal(e,r),y=r&&s!=="invalid"?r.score.toFixed(1):"\u2014",v=r&&r.from==="sample"||!r&&e.kind!=="showcase",g=c?'<span class="chip draft"><b class="n">'+i+"</b> / 100 \xB7 Draft</span>":(s==="current"&&r?(p===null?'':'<span class="chip">Bracket <b class="n">'+p+'</b></span>')+'<span class="chip"><b class="n">'+y+'</b> EverCraft Score</span>':"")+(valuation.complete?deckCoverPriceChip(e):'<span class="chip"><b class="n">'+i+"</b> cards</span>");return'<div class="dtile'+(t.lead?" live":"")+(t.resume?" home-resume-tile":"")+(t.library?" library-cover":"")+'" style="'+Ja({col:a})+'" id="dt-'+o(e.id)+'">'+(f?'<a class="dt-hit" href="'+f+'" aria-label="Open '+o(e.name)+'"></a>':'<button class="dt-hit" data-a="other" aria-label="Open '+o(e.name)+'"></button>')+decorativeDeckImage(e,art,"tile",{priority:t.lead||priority==="high"})+'<div class="sh"></div>'+'<div class="dt-txt">'+deckCommanderLabel(u,d)+"<h2>"+o(e.name)+'</h2><div class="dt-meta">'+g+'</div></div>'+(u.length&&e.kind!=="showcase"?'<p class="dt-cr" data-commander-cover-caption>'+commanderCoverCaption(art,e)+'</p>':"")+'<div class="dt-flags">'+(t.lastOpened?'<span class="lo-tag">Last opened</span>':"")+(l?'<span class="pin-tag" aria-label="Pinned">'+m.pin+"</span>":"")+'</div><button class="dt-more ib" data-dmore="'+o(e.id)+'" aria-label="More for '+o(e.name)+'">'+m.more+"</button></div>"}function pc(e,opener){var t=h.decks[e],n=h.pins.indexOf(e)>-1,a=t.kind!=="showcase";le('<div class="pk-head"><div><h3>'+o(t.name)+'</h3><small>Deck options</small></div><button type="button" class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><div class="dmore"><button class="printbtn" data-a="pin" data-id="'+o(e)+'">'+m.pin+"<span><b>"+(n?"Unpin":"Pin to top")+"</b><small>"+(n?"Returns to its sorted place":"Keeps it at the top of Decks")+"</small></span></button>"+(a?'<a class="printbtn" href="#/deck/'+o(e)+'">'+m.over+"<span><b>Open deck</b><small>Overview</small></span>"+m.next+'</a><button class="printbtn" data-a="export" data-id="'+o(e)+'">'+m.share+'<span><b>Export decklist</b><small>Export as plain text</small></span></button><button class="printbtn" data-a="rename" data-id="'+o(e)+'">'+m.pencil+'<span><b>Rename deck</b><small>Updates the name everywhere this deck appears</small></span></button><button class="printbtn" data-a="sharedeck" data-id="'+o(e)+'">'+m.link+'<span><b>Share deck</b><small>Create a read-only link</small></span></button><button class="printbtn" data-a="vis" data-id="'+o(e)+'">'+m.eye+"<span><b>Visibility</b><small>"+o(kc(t))+'</small></span></button><div class="menu-div" role="separator"></div><button class="printbtn danger" data-a="deldeck" data-id="'+o(e)+'">'+m.trash+"<span><b>Delete deck</b><small>Removes it everywhere and revokes its links</small></span></button>":"")+"</div>","deck-options-sheet",{returnFocus:opener,motion:"notifications-compact"})}
+}function ca(e,t){t=t||{};var n=Rt(e),art=deckCommanderCoverPresentation(e),cover=art?.source,priority=t.lead?"high":t.priority||"",a=qs(e),r=ue(e),s=Ht(e),valuation=deckCoverState(e),i=valuation.count,l=h.pins.indexOf(e.id)>-1,c=e.kind!=="showcase"&&!valuation.complete,u=e.kind==="showcase"?[e.cmdName||""]:Ae(e),d=e.kind==="showcase"?e.ci:Ft((e.cmd||[]).map(ee).filter(Boolean)),f=e.kind==="showcase"?"":"#/deck/"+e.id,p=commanderLibraryOrdinal(e,r),lastBracket=p===null?commanderHistoricalBracket(e,r):null,y=r&&s!=="invalid"?r.score.toFixed(1):"\u2014",v=r&&r.from==="sample"||!r&&e.kind!=="showcase",g=c?'<span class="chip draft"><b class="n">'+i+"</b> / 100 \xB7 Draft</span>":(s==="current"&&r?(p===null?(lastBracket?'<span class="chip">Bracket <b class="n">'+lastBracket.ordinal+'</b> · Last verified</span>':''):'<span class="chip">Bracket <b class="n">'+p+'</b></span>')+'<span class="chip"><b class="n">'+y+'</b> EverCraft Score</span>':"")+(valuation.complete?deckCoverPriceChip(e):'<span class="chip"><b class="n">'+i+"</b> cards</span>");return'<div class="dtile'+(t.lead?" live":"")+(t.resume?" home-resume-tile":"")+(t.library?" library-cover":"")+'" style="'+Ja({col:a})+'" id="dt-'+o(e.id)+'">'+(f?'<a class="dt-hit" href="'+f+'" aria-label="Open '+o(e.name)+'"></a>':'<button class="dt-hit" data-a="other" aria-label="Open '+o(e.name)+'"></button>')+decorativeDeckImage(e,art,"tile",{priority:t.lead||priority==="high"})+'<div class="sh"></div>'+'<div class="dt-txt">'+deckCommanderLabel(u,d)+"<h2>"+o(e.name)+'</h2><div class="dt-meta">'+g+'</div></div>'+(u.length&&e.kind!=="showcase"?'<p class="dt-cr" data-commander-cover-caption>'+commanderCoverCaption(art,e)+'</p>':"")+'<div class="dt-flags">'+(t.lastOpened?'<span class="lo-tag">Last opened</span>':"")+(l?'<span class="pin-tag" aria-label="Pinned">'+m.pin+"</span>":"")+'</div><button class="dt-more ib" data-dmore="'+o(e.id)+'" aria-label="More for '+o(e.name)+'">'+m.more+"</button></div>"}function pc(e,opener){var t=h.decks[e],n=h.pins.indexOf(e)>-1,a=t.kind!=="showcase";le('<div class="pk-head"><div><h3>'+o(t.name)+'</h3><small>Deck options</small></div><button type="button" class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><div class="dmore"><button class="printbtn" data-a="pin" data-id="'+o(e)+'">'+m.pin+"<span><b>"+(n?"Unpin":"Pin to top")+"</b><small>"+(n?"Returns to its sorted place":"Keeps it at the top of Decks")+"</small></span></button>"+(a?'<a class="printbtn" href="#/deck/'+o(e)+'">'+m.over+"<span><b>Open deck</b><small>Overview</small></span>"+m.next+'</a><button class="printbtn" data-a="export" data-id="'+o(e)+'">'+m.share+'<span><b>Export decklist</b><small>Export as plain text</small></span></button><button class="printbtn" data-a="rename" data-id="'+o(e)+'">'+m.pencil+'<span><b>Rename deck</b><small>Updates the name everywhere this deck appears</small></span></button><button class="printbtn" data-a="sharedeck" data-id="'+o(e)+'">'+m.link+'<span><b>Share deck</b><small>Create a read-only link</small></span></button><button class="printbtn" data-a="vis" data-id="'+o(e)+'">'+m.eye+"<span><b>Visibility</b><small>"+o(kc(t))+'</small></span></button><div class="menu-div" role="separator"></div><button class="printbtn danger" data-a="deldeck" data-id="'+o(e)+'">'+m.trash+"<span><b>Delete deck</b><small>Removes it everywhere and revokes its links</small></span></button>":"")+"</div>","deck-options-sheet",{returnFocus:opener,motion:"notifications-compact"})}
 /* One approved, session-stable salutation. v2 intentionally never reads
    legacy copy IDs as display text: they previously selected retired phrases. */
 const homeGreetingGroups={
@@ -9094,7 +9129,7 @@ async function runDeckExportAction(button,share){
     if(error?.name!=="AbortError")setDeckExportFeedback(sheet,"Sharing couldn’t open. You can still copy the decklist.");
   }finally{deckExportBusy.delete(sheet);}
 }
-function Qc(e){var t={W:"white",U:"blue",B:"black",R:"red",G:"green"};return e.length?e.length===1?"Mono-"+t[e[0]]:e.map(function(n){return t[n]}).join("-"):"Colorless"}function ed(e){return un(e.length?e.map(function(t){return"{"+t+"}"}).join(""):"{C}")}function Li(){var e=de(E.cards);return e.ok?$e(E.cards):null}function jr(e,t,compact,tag="div"){return'<'+tag+' class="lands" id="'+t+'"><b class="n">'+e.eff+"</b> effective lands"+(e.mdfc?"<small>"+o(landCompositionText(e))+"</small>":"")+(e.transform.length?'<small class="mut">Not counted: '+o(e.transform.map(function(n){return n.split(" // ")[0]}).join(", "))+" (transform into lands, so they count as spells)</small>":"")+(e.tapped?'<small class="mut">'+e.tapped+" enter tapped"+(e.cond?", "+e.cond+" only sometimes":"")+"</small>":"")+"</"+tag+">"}function Vt(){var e=Ht(),t=de(E.cards),n=ue(),a=Dt(),r=ot.running?'<a class="btn glassbtn" href="#/analysis/'+b.id+'" id="ovan"><span class="dot"></span>Analyzing\u2026</a>':e==="invalid"?'<button class="btn glassbtn" id="ovan" disabled aria-describedby="anfix">'+m.bars+"Analyze deck</button>":e==="none"?'<button class="btn glassbtn" data-a="analyze" id="ovan">'+m.bars+"Analyze deck</button>":e==="stale"?'<button class="btn glassbtn stale" data-a="analyze" id="ovan">'+m.warn+(n?.engine?.scoreEvidence?.version!==currentScoreModel?"Reanalyze with updated model":"Deck changed \xB7 Reanalyze")+"</button>":'<button class="btn glassbtn" data-a="analyze" data-go="1" id="ovan">'+m.bars+"Analyze deck</button>",s=e==="invalid"?'<p class="fixmsg" id="anfix" role="status">'+o(t.fix)+(t.issues[0].detail?"<small>"+o(t.issues[0].detail)+"</small>":"")+(n?"<small>Previous analysis from "+Oe(n.at)+" is kept.</small>":"")+"</p>":'<p class="astl '+e+(ot.running?" run":"")+'" id="astl">'+(ot.running?"Analyzing \xB7 previous results stay available":e==="none"?"Exactly 100 and Commander-legal \xB7 ready to analyze":e==="stale"?n?.engine?.scoreEvidence?.version!==currentScoreModel?"Score model updated · earlier analysis kept":gameChangerCatalogChanged(n)?"Game Changers list updated · Reanalyze":"Saved edits since "+Oe(n.at):"Analysis current \xB7 "+Oe(n.at))+"</p>";if(M.base==="deck"&&e==="current"&&!ot.running)r=Number.isFinite(n?.score)?"":'<a class="btn glassbtn" id="ovan" href="#/analysis/'+o(E.id)+'">'+m.chart+'View analysis</a>';return'<div id="anbox" class="anbox">'+r+s+(a?'<p class="credit">Analysis reads the saved list. Save your '+a+" pending change"+(a>1?"s":"")+" first.</p>":"")+"</div>"}function td(){var e=E,t=F[Kn],n=Ka(),art=deckCommanderCoverPresentation(e),cover=art?.source,a=ue(),r=Ht(),s=r==="current"?ia():null,i=kn(Ve(b.base)),l=ar(Ve(b.base)),c=deckDraftCommanderIds().map(function(y){return F[y]||ee(y)}).filter(Boolean),u=Ft(c),d=Ai(b.base),f=s?commanderPlanPresentation(s,a).name:null,p=a&&r==="current";return ae({back:"#/decks",backLabel:"Decks",title:""})+'<main class="screen deck-overview"><section class="lay" style="'+Ja(n)+'">'+decorativeDeckImage(e,art,"overview",{priority:true})+'<div class="lay-glow" aria-hidden="true"></div><div class="lay-in"><div class="lay-head">'+overviewCommanderEntry(c,art,e)+'</div><div class="overview-identity"><p class="eyebrow dc">Commander \xB7 '+Qc(u)+" "+ed(u)+"</p>"+decklistRenameTitle(e)+(f?'<p class="by">'+o(f)+'</p>':"")+'</div><div class="chips overview-facts" aria-label="Saved deck statistics"><span class="chip"><b class="n" id="ov-total">'+d+"</b> / 100 "+(r!=="invalid"?'<span class="pos">'+m.check+"legal</span>":'<span class="neg">not yet</span>')+'</span><span class="chip gcchip"><b class="n">'+(p&&a.engine?analyzedGameChangers(e).length:Ve(b.base,e).filter(row=>isDeckGameChanger(row.c,e)).length)+'</b> Game Changers</span>'+infiniteComboBadge(e)+overviewMarketMarkup(e)+"</div>"+overviewMarketNote(e)+overviewActions(e)+(p&&Number.isFinite(a?.score)?'<div class="duo overview-ratings"><a class="glass sc" href="#/analysis/'+e.id+'" aria-label="View analysis"><div class="k score-wordmark">'+scoreWordmark()+'</div><div class="row">'+overviewScoreDial(a.score)+'</div></a>'+(p?'<a class="glass br" href="#/analysis/'+e.id+'?section=bracket"><div class="k">Commander Bracket</div><div class="row"><span class="bn n" id="ovbracket">'+(p?commanderRunNumber(ue(e),e):"\u2014")+'</span><span class="brs"><span class="why">Why this bracket?</span></span></div></a>':"")+'</div>':"")+Vt()+overviewQuickView(e,i,l,d,a,p)+"</div></section>"+
+function Qc(e){var t={W:"white",U:"blue",B:"black",R:"red",G:"green"};return e.length?e.length===1?"Mono-"+t[e[0]]:e.map(function(n){return t[n]}).join("-"):"Colorless"}function ed(e){return un(e.length?e.map(function(t){return"{"+t+"}"}).join(""):"{C}")}function Li(){var e=de(E.cards);return e.ok?$e(E.cards):null}function jr(e,t,compact,tag="div"){return'<'+tag+' class="lands" id="'+t+'"><b class="n">'+e.eff+"</b> effective lands"+(e.mdfc?"<small>"+o(landCompositionText(e))+"</small>":"")+(e.transform.length?'<small class="mut">Not counted: '+o(e.transform.map(function(n){return n.split(" // ")[0]}).join(", "))+" (transform into lands, so they count as spells)</small>":"")+(e.tapped?'<small class="mut">'+e.tapped+" enter tapped"+(e.cond?", "+e.cond+" only sometimes":"")+"</small>":"")+"</"+tag+">"}function Vt(){var e=Ht(),t=de(E.cards),n=ue(),a=Dt(),r=ot.running?'<a class="btn glassbtn" href="#/analysis/'+b.id+'" id="ovan"><span class="dot"></span>Analyzing\u2026</a>':e==="invalid"?'<button class="btn glassbtn" id="ovan" disabled aria-describedby="anfix">'+m.bars+"Analyze deck</button>":e==="none"?'<button class="btn glassbtn" data-a="analyze" id="ovan">'+m.bars+"Analyze deck</button>":e==="stale"?'<button class="btn glassbtn stale" data-a="analyze" id="ovan">'+m.warn+(n?.engine?.scoreEvidence?.version!==currentScoreModel?"Reanalyze with updated model":"Deck changed \xB7 Reanalyze")+"</button>":'<button class="btn glassbtn" data-a="analyze" data-go="1" id="ovan">'+m.bars+"Analyze deck</button>",s=e==="invalid"?'<p class="fixmsg" id="anfix" role="status">'+o(t.fix)+(t.issues[0].detail?"<small>"+o(t.issues[0].detail)+"</small>":"")+(n?"<small>Previous analysis from "+Oe(n.at)+" is kept.</small>":"")+"</p>":'<p class="astl '+e+(ot.running?" run":"")+'" id="astl">'+(ot.running?"Analyzing \xB7 previous results stay available":e==="none"?"Exactly 100 and Commander-legal \xB7 ready to analyze":e==="stale"?n?.engine?.scoreEvidence?.version!==currentScoreModel?"Score model updated · earlier analysis kept":gameChangerCatalogChanged(n)?"Game Changers list updated · Reanalyze":"Saved edits since "+Oe(n.at):"Analysis current \xB7 "+Oe(n.at))+"</p>";if(M.base==="deck"&&e==="current"&&!ot.running)r=Number.isFinite(n?.score)?"":'<a class="btn glassbtn" id="ovan" href="#/analysis/'+o(E.id)+'">'+m.chart+'View analysis</a>';return'<div id="anbox" class="anbox">'+r+s+(a?'<p class="credit">Analysis reads the saved list. Save your '+a+" pending change"+(a>1?"s":"")+" first.</p>":"")+"</div>"}function td(){var e=E,t=F[Kn],n=Ka(),art=deckCommanderCoverPresentation(e),cover=art?.source,a=ue(),r=Ht(),s=r==="current"?ia():null,i=kn(Ve(b.base)),l=ar(Ve(b.base)),c=deckDraftCommanderIds().map(function(y){return F[y]||ee(y)}).filter(Boolean),u=Ft(c),d=Ai(b.base),f=s?commanderPlanPresentation(s,a).name:null,p=a&&r==="current";return ae({back:"#/decks",backLabel:"Decks",title:""})+'<main class="screen deck-overview"><section class="lay" style="'+Ja(n)+'">'+decorativeDeckImage(e,art,"overview",{priority:true})+'<div class="lay-glow" aria-hidden="true"></div><div class="lay-in"><div class="lay-head">'+overviewCommanderEntry(c,art,e)+'</div><div class="overview-identity"><p class="eyebrow dc">Commander \xB7 '+Qc(u)+" "+ed(u)+"</p>"+decklistRenameTitle(e)+(f?'<p class="by">'+o(f)+'</p>':"")+'</div><div class="chips overview-facts" aria-label="Saved deck statistics"><span class="chip"><b class="n" id="ov-total">'+d+"</b> / 100 "+(r!=="invalid"?'<span class="pos">'+m.check+"legal</span>":'<span class="neg">not yet</span>')+'</span><span class="chip gcchip"><b class="n">'+(p&&a.engine?analyzedGameChangers(e).length:Ve(b.base,e).filter(row=>isDeckGameChanger(row.c,e)).length)+'</b> Game Changers</span>'+infiniteComboBadge(e)+overviewMarketMarkup(e)+"</div>"+overviewMarketNote(e)+overviewActions(e)+(p&&Number.isFinite(a?.score)?'<div class="duo overview-ratings"><a class="glass sc" href="#/analysis/'+e.id+'" aria-label="View analysis"><div class="k score-wordmark">'+scoreWordmark()+'</div><div class="row">'+overviewScoreDial(a.score)+'</div></a>'+(p?'<a class="glass br" href="#/analysis/'+e.id+'?section=bracket"><div class="k">Commander Bracket</div><div class="row"><span class="bn n" id="ovbracket">'+(p?(commanderHistoricalBracket(e,ue(e))?.ordinal??commanderRunNumber(ue(e),e)):"\u2014")+'</span><span class="brs"><span class="why">'+(p&&commanderHistoricalBracket(e,ue(e))?'Last verified':'Why this bracket?')+'</span></span></div></a>':"")+'</div>':"")+Vt()+overviewQuickView(e,i,l,d,a,p)+"</div></section>"+
     '<div class="overview-details">'+overviewImprovement(e,a,p)+cd()+id()+"</div>"+"</main>";
 }
 function overviewCommanderEntry(commanders,cover,deck){
@@ -10743,13 +10778,14 @@ I["confirm-commander-target"]=function(data,button){
 };
 function md(report){
   const run=ue(),impact=commanderSavedImpact(E,run),official=commanderDisplayReport(E,run);
-  const source=impact.status==="unchanged"?"Verified current policy; earlier deck-specific bracket checks are unchanged.":gameChangerSourceNote(run);
+  const source=impact.status==="recovered"?"Verified current policy; restored bracket checks for the already analyzed deck.":impact.status==="unchanged"?"Verified current policy; earlier deck-specific bracket checks are unchanged.":gameChangerSourceNote(run);
   const policyNotice=impact.status==="play-profile-changed"?"Play intent changed. Analyze again to update bracket checks and recommendations; your saved score and previous results are retained.":
     impact.status==="affected"?"The updated official policy affects this deck’s bracket checks. Reanalyze to update its bracket; your saved score and history are retained.":
     impact.status==="legacy-unverified"?"This saved run used legacy brackets. Analyze once with the verified current policy to establish its new bracket.":
     impact.status==="unverified-identities"?"Some card identities could not be verified. Reanalyze before relying on the updated bracket.":"";
   const reasons=official?official.brackets.map(row=>({label:row.ordinal+". "+row.label,detail:row.checks.map(check=>check.summary+" ("+(check.status==="not-met"?"conflict":check.status==="met"?"met":"unconfirmed")+")").join(" "),cards:[]})):[];
-  const names=official?analysisGameChangerNames(report):[];
+  const hits=new Set(official?.membership?.confirmedOracleIds??[]);
+  const names=official?[...new Set(Ve(E.cards,E).map(({c})=>c).filter(c=>hits.has(c.oid||c.oracle_id)).map(c=>c.n))]:[];
   const intended=official?.brackets.find(row=>row.id===official.intended?.bracketId);
   const used=analysisEvidenceView(run,E).rows;
   const rows=names.flatMap(name=>used.filter(({c})=>c.n===name));
@@ -10758,8 +10794,8 @@ function md(report){
       analysisCardLink(used.find(({c})=>c.n===name)?.c,name,"analysis-bracket-evidence",1,false)).join("")+'</div>':"")+'</li>').join(""):
     (official?report.bwhy||[]:["Current official Commander policy unavailable. Saved results are not a new assessment."]).map(reason=>'<li><p>'+o(reason)+'</p></li>').join("");
   return '<section class="sec analysis-bracket-checks" id="bracket"><h2 class="h3" tabindex="-1">Bracket &amp; Combo Checks</h2>'+
-    '<div class="analysis-bracket-overview"><p><strong>'+o(commanderRunLabel(run))+'</strong> · '+(official?names.length:'Unverified')+
-    (names.length===1?' Game Changer':' Game Changers')+(official?' · '+o(official.membership.categoryCounts?.["permanent-fast-mana"]??"Unverified")+' Permanent Fast Mana':"")+'</p>'+(intended?'<p>Declared play intent: '+o(intended.ordinal+'. '+intended.label)+'. '+o(official.intended.status==='outside-default-expectations'?'Conflicts with current policy.':official.intended.status==='expectations-unconfirmed'?'Expectations remain unconfirmed.':'No default conflict found; confirm with your table.')+'</p>':'')+'</div>'+(policyNotice?'<p class="analysis-section-note">'+o(policyNotice)+'</p>':"")+commanderTargetMarkup(E)+
+    '<div class="analysis-bracket-overview"><p><strong>'+o(commanderRunLabel(run))+'</strong> · '+(official?(official.membership.count??'Unverified'):'Unverified')+
+    (official?.membership?.count===1?' Game Changer':' Game Changers')+(official?' · '+o(official.membership.categoryCounts?.["permanent-fast-mana"]??"Unverified")+' Permanent Fast Mana':"")+'</p>'+(intended?'<p>Declared play intent: '+o(intended.ordinal+'. '+intended.label)+'. '+o(official.intended.status==='outside-default-expectations'?'Conflicts with current policy.':official.intended.status==='expectations-unconfirmed'?'Expectations remain unconfirmed.':'No default conflict found; confirm with your table.')+'</p>':'')+'</div>'+(policyNotice?'<p class="analysis-section-note">'+o(policyNotice)+'</p>':"")+commanderTargetMarkup(E)+
     '<details class="analysis-disclosure analysis-bracket-details"><summary>Why this bracket?</summary>'+
     (rows.length?analysisArtworkGroup(rows,"analysis-game-changers",false):"")+
     (names.length>rows.length?'<p class="analysis-section-note">'+o(ne(names.filter(name=>!rows.some(({c})=>c.n===name))))+'</p>':"")+
@@ -11847,15 +11883,16 @@ function yd(){
   const a=state==="current"&&run&&!hasReadinessDraft(deck)?ia():null;
   if(!a)return header+deckReadinessMarkup(deck);
   const completion=ot.running?"Recalculating…":analysisCompletion?.id===deck.id&&analysisCompletion.at===run.at?analysisCompletionMarkup():analysisReveal?.id===deck.id?"Score calculated · Revealing result…":"";
-  const bracketReport=commanderDisplayReport(deck,run),bracketHint=bracketReport?analysisGameChangerNames(a).length:null;
+  const bracketReport=commanderDisplayReport(deck,run),bracketHint=bracketReport?.membership?.count??null,
+    lastBracket=bracketReport?null:commanderHistoricalBracket(deck,run);
   const strategy=deckSynergyEvidence(run,deck);
   const method=a.engine?'<button type="button" class="link analysis-method" data-a="scoreinfo">How it’s scored</button>':dr(run);
   const hero='<section class="sec dial analysis-summary'+(entering?' analysis-entering':'')+'" aria-labelledby="analysis-score-title">'+
     '<div class="analysis-summary-head">'+analysisScoreTitle()+method+'</div>'+
     '<div class="analysis-hero-body"><div class="analysis-score-stage">'+analysisDial(a.score,deck,ot.running)+'</div>'+
     '<div class="analysis-result"><p class="analysis-hero-plan"><small class="analysis-eyebrow">Deck strategy</small><strong>'+o((a.engine?commanderPlanPresentation(a,run).name:a.planLabel)||"Plan unclear")+'</strong></p><button type="button" class="analysis-bracket" data-a="analysisbracket">'+
-    '<span class="analysis-bracket-number n">'+(bracketHint===null?'':'Bracket ')+'<span id="anbracket">'+commanderRunNumber(run)+'</span></span>'+
-    '<span class="analysis-bracket-copy"><b>'+(bracketHint===null?'Commander bracket floor':'Minimum bracket')+'</b><small>'+(bracketHint===null?'Current policy unverified':bracketHint+(bracketHint===1?' Game Changer':' Game Changers'))+'</small></span>'+
+    '<span class="analysis-bracket-number n">'+(bracketHint===null&&!lastBracket?'':'Bracket ')+'<span id="anbracket">'+(lastBracket?.ordinal??commanderRunNumber(run))+'</span></span>'+
+    '<span class="analysis-bracket-copy"><b>'+(bracketHint===null?'Commander bracket floor':'Minimum bracket')+'</b><small>'+(lastBracket?'Last verified · Checking policy':bracketHint===null?'Current policy unverified':bracketHint+(bracketHint===1?' Game Changer':' Game Changers'))+'</small></span>'+
     '<span class="analysis-chevron" aria-hidden="true"></span></button>'+
     '</div></div><div class="analysis-upgrades"><a class="btn ec-action ec-action--primary" href="#/upgrades/'+deck.id+'">'+m.swap+'<span>Find Upgrades</span></a>'+
     '<button type="button" class="btn ec-action ec-action--secondary" id="analysis-rerun" data-a="analyze"'+(ot.running?' disabled':'')+'>'+m.bars+
@@ -25216,14 +25253,28 @@ window.EvercraftAccountSyncPorts=Object.freeze({
 
 window.dispatchEvent(new Event("evercraft:account-library-ports-ready"));
 Gn(),markLocalShell(),refreshInboxBell();
+let commanderRetryTimer=0;
+let commanderRenderedPolicyKey;
+const scheduleCommanderRefresh=()=>{
+  clearTimeout(commanderRetryTimer);
+  if(document.hidden||navigator.onLine===false)return;
+  commanderRetryTimer=setTimeout(()=>void reconcileCommanderPolicy(),Math.max(1000,commanderRuntimeNext-Date.now()));
+};
 const reconcileCommanderPolicy=()=>refreshCommanderRuntime().then(()=>{
   refreshInboxBell();refreshOpenInbox();
-  if(!document.hidden&&!Dt()&&!ot.running&&["deck","list","analysis","upgrades","guide","cards","home"].includes(M.base))H(true);
-}).catch(()=>{});
+  const state=currentCommanderRuntime(),key=state?.policy?.artifactSha256??null;
+  if(key!==commanderRenderedPolicyKey&&!document.hidden&&!Dt()&&!ot.running&&
+     ["deck","list","analysis","upgrades","guide","cards","home","decks"].includes(M.base)){
+    commanderRenderedPolicyKey=key;H(true);
+  }
+}).catch(()=>{}).finally(scheduleCommanderRefresh);
 void reconcileCommanderPolicy();
 window.addEventListener("online",()=>{commanderRuntimeNext=0;void reconcileCommanderPolicy()});
 window.addEventListener("offline",()=>{commanderRuntimeNext=0;void reconcileCommanderPolicy()});
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()>=commanderRuntimeNext)void reconcileCommanderPolicy()});
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){clearTimeout(commanderRetryTimer);return}
+  if(Date.now()>=commanderRuntimeNext)void reconcileCommanderPolicy();else scheduleCommanderRefresh();
+});
 
 
 /* Decklist card detail: a single unclipped, reversible artwork flight.
