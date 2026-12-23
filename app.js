@@ -4069,6 +4069,57 @@ async function fetchCommanderArtworkPackage(localUrl,authorityUrl,digest,decode=
   try{return await fetchCommanderArtworkData(localUrl,false,digest,"",decode)}
   catch(_){return fetchCommanderArtworkData(authorityUrl,"authority",digest,authorityUrl,decode)}
 }
+// Public catalog transfer and digest verification can monopolize a mobile
+// WebKit page before validation starts. Reuse the exact bounded fetch and
+// authority fallback in a short-lived reader, then transfer (do not clone)
+// the verified byte buffers to the existing validation path.
+async function readCommanderArtworkPackage(request){
+  if(request.kind==="publisher")return {publisher:await fetchCommanderArtworkData(commanderArtworkPublished,true,"","",false)};
+  const read=part=>fetchCommanderArtworkPackage(part.local,part.authority,part.digest,false);
+  const registry=await read(request.registry),bundle=await read(request.bundle);
+  return {registry,bundle};
+}
+async function readCommanderArtworkPackageOffThread(request){
+  const fallback=()=>readCommanderArtworkPackage(request);
+  if(typeof Worker!=="function"||typeof Blob!=="function"||typeof URL.createObjectURL!=="function")return fallback();
+  let worker,url,timer,message;
+  try{
+    const code=[
+      "const commanderArtworkEncodedLimit="+commanderArtworkEncodedLimit+";",
+      "const commanderArtworkLimit="+commanderArtworkLimit+";",
+      "const commanderArtworkBootstrapTimeout="+commanderArtworkBootstrapTimeout+";",
+      "const commanderArtworkPublisherTimeout="+commanderArtworkPublisherTimeout+";",
+      "const commanderArtworkPublished="+JSON.stringify(commanderArtworkPublished)+";",
+      ...[commanderArtworkBoundedRead,fetchCommanderArtworkData,fetchCommanderArtworkPackage,readCommanderArtworkPackage].map(fn=>fn.toString()),
+      'self.onmessage=async ({data})=>{if(typeof fetch!=="function"||typeof globalThis.crypto?.subtle?.digest!=="function"){self.postMessage({unavailable:true});return;}try{const bytes=await readCommanderArtworkPackage(data);self.postMessage({bytes},Object.values(bytes).map(value=>value.buffer));}catch(error){self.postMessage({failed:{name:String(error?.name||"Error"),message:String(error?.message||"Commander artwork data unavailable")}})}};'
+    ].join("\n");
+    url=URL.createObjectURL(new Blob([code],{type:"text/javascript"}));
+    worker=new Worker(url);
+    message=await new Promise((resolve,reject)=>{
+      timer=setTimeout(()=>reject(Error("Artwork reader unavailable")),request.kind==="publisher"?commanderArtworkPublisherTimeout+5000:4*commanderArtworkBootstrapTimeout+5000);
+      worker.onmessage=event=>resolve(event.data);
+      worker.onerror=event=>{event.preventDefault();reject(Error("Artwork reader unavailable"))};
+      worker.onmessageerror=()=>reject(Error("Artwork reader message unavailable"));
+      worker.postMessage(request);
+    });
+    if(message?.unavailable)throw Error("Artwork reader unavailable");
+    if(!message?.failed){
+      const keys=request.kind==="publisher"?["publisher"]:["registry","bundle"];
+      if(!message?.bytes||!keys.every(key=>{
+        const value=message.bytes[key];
+        return ArrayBuffer.isView(value)&&value.BYTES_PER_ELEMENT===1&&value.byteLength<=commanderArtworkLimit&&value.byteLength>0;
+      }))throw Error("Artwork reader message unavailable");
+    }
+  }catch(error){
+    // Only an unavailable reader falls back here. A reported fetch/integrity
+    // failure is not silently treated as valid and does not repeat the fetch.
+    return fallback();
+  }finally{clearTimeout(timer);worker?.terminate();if(url)URL.revokeObjectURL(url)}
+  if(message.failed){
+    const error=Error(message.failed.message);error.name=message.failed.name;throw error;
+  }
+  return message.bytes;
+}
 // Both paths use the exact existing validators and digest-verified bytes.
 // A cold 7+ MiB package must not parse or validate on the interaction thread
 // when a dedicated worker is supported. No user data or network access is sent.
@@ -4220,14 +4271,13 @@ async function loadCommanderArtworkBootstrap(){
   // remaining difference between the passing fixture and the large, dynamically
   // compressed live Pages responses whose canonical bytes matched the pins. Sequential reads also
   // keep peak bootstrap memory inside one decoded envelope.
-  const rawRegistry=await fetchCommanderArtworkPackage(
-    "data/commander-artwork-rights.json?v=commander-art-v1-054af8bcf911e318d346345c",
-    commanderArtworkAuthorityBase+"commander-artwork-rights.json",
-    "BUr4vPkR4xjTRjRce034BmsTV2xIZrnUV7dZ3yT5m7g=",false);
-  const rawBundle=await fetchCommanderArtworkPackage(
-    "data/commander-artwork.json?v=commander-art-v1-9e06881b45a5f00a5b24e974",
-    commanderArtworkAuthorityBase+"commander-artwork.json",
-    "ngaIG0Wl8ApbJOl0JG8fc4DubwiO5lBKDIgb6lfyjoA=",false);
+  const {registry:rawRegistry,bundle:rawBundle}=await readCommanderArtworkPackageOffThread({
+    kind:"bootstrap",
+    registry:{local:new URL("data/commander-artwork-rights.json?v=commander-art-v1-054af8bcf911e318d346345c",location.href).href,
+      authority:commanderArtworkAuthorityBase+"commander-artwork-rights.json",digest:"BUr4vPkR4xjTRjRce034BmsTV2xIZrnUV7dZ3yT5m7g="},
+    bundle:{local:new URL("data/commander-artwork.json?v=commander-art-v1-9e06881b45a5f00a5b24e974",location.href).href,
+      authority:commanderArtworkAuthorityBase+"commander-artwork.json",digest:"ngaIG0Wl8ApbJOl0JG8fc4DubwiO5lBKDIgb6lfyjoA="}
+  });
   const {registry,bundle}=await validateCommanderArtworkBootstrapOffThread(rawRegistry,rawBundle);
   if(!bundle)throw Error(registry?"Commander artwork catalog validation failed":"Commander artwork registry validation failed");
   commanderArtworkRegistry=registry;
@@ -4266,7 +4316,7 @@ function ensureCommanderArtworkCatalog(bootstrap=null){
   if(!commanderArtworkRegistry||commanderArtworkStartup||commanderArtworkRefresh||document.hidden||
     navigator.onLine===false||navigator.connection?.saveData||Date.now()-commanderArtworkRefreshAt<30*60*1000)return;
   commanderArtworkRefreshAt=Date.now();
-  commanderArtworkRefresh=fetchCommanderArtworkData(commanderArtworkPublished,true,"","",false).then(async bytes=>{
+  commanderArtworkRefresh=readCommanderArtworkPackageOffThread({kind:"publisher"}).then(async ({publisher:bytes})=>{
     const {raw,verified,persistence}=await validateCommanderArtworkRefreshOffThread(bytes,commanderArtworkRegistry,commanderArtworkCatalog,true,bootstrap,true);
     if(!verified)return;
     setCommanderArtworkCatalog(verified);
