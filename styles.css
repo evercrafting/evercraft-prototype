@@ -7933,6 +7933,7 @@ body.chrome #app:has(>main.magic-screen)>.ec-fg-paint-plane>.primary-header-fros
 }
 body.chrome main.magic-screen{
   scroll-padding-top:calc(var(--glass-bar-height) + 84px);
+  overflow-anchor:none;
 }
 .magic-screen .magic-preview-set-banner{
   position:relative;display:flex;align-items:flex-end;
