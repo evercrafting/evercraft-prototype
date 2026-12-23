@@ -6820,13 +6820,13 @@ function bindProgressiveBrowse(root,scroll,advance,onDispose){
   const automatic=typeof IntersectionObserver==="function"&&!navigator.connection?.saveData;
   const actions=new AbortController();
   const options={signal:actions.signal,passive:true};
-  let hasScrolled=scroll.scrollTop>0,frame=0,triggered=null,observedTail=null;
+  let hasScrolled=automatic&&scroll.scrollTop>0,triggered=null,observedTail=null,disposed=false;
   root.toggleAttribute("data-browse-auto",automatic);
   function currentTail(){
     return root.querySelector("[data-browse-tail]:not([hidden]):not([data-browse-manual])");
   }
   function maybeAdvance(tail){
-    if(!root.isConnected||!automatic||!hasScrolled||!tail||tail===triggered||tail.hasAttribute("data-browse-loading"))return;
+    if(disposed||!root.isConnected||!automatic||!hasScrolled||!tail||tail!==observedTail||tail===triggered||tail.hasAttribute("data-browse-loading"))return;
     triggered=tail;
     advance(tail,false);
   }
@@ -6843,35 +6843,35 @@ function bindProgressiveBrowse(root,scroll,advance,onDispose){
     observedTail=tail||null;
     if(observedTail)io.observe(observedTail);
   }
-  function step(){
-    frame=0;
-    if(!root.isConnected||!automatic)return;
-    if(scroll.scrollTop>0)hasScrolled=true;
-    if(!hasScrolled)return;
-    const tail=currentTail();
-    if(!tail||tail===triggered)return;
-    if(tail.getBoundingClientRect().top<=scroll.getBoundingClientRect().bottom+600)maybeAdvance(tail);
+  // IntersectionObserver already tracks the prefetch margin as native scrolling
+  // moves the viewport. Only the initial positive scroll needs a geometry
+  // check (the current tail may have intersected before the user scrolled).
+  // Never read layout or queue a frame callback for every ordinary scroll.
+  function firstScroll(){
+    if(disposed||!root.isConnected||scroll.scrollTop<=0)return;
+    hasScrolled=true;
+    scroll.removeEventListener("scroll",firstScroll);
+    const tail=observedTail;
+    if(tail&&tail!==triggered&&tail.getBoundingClientRect().top<=scroll.getBoundingClientRect().bottom+600)
+      maybeAdvance(tail);
   }
-  scroll.addEventListener("scroll",()=>{if(!frame)frame=requestAnimationFrame(step)},options);
-  scroll.addEventListener("wheel",()=>{if(scroll.scrollTop>0)hasScrolled=true},{...options});
-  scroll.addEventListener("touchmove",()=>{if(scroll.scrollTop>0)hasScrolled=true},{...options});
+  if(automatic&&!hasScrolled)scroll.addEventListener("scroll",firstScroll,options);
   root.addEventListener("click",event=>{
     const button=event.target.closest("[data-browse-tail] button");
     if(button&&root.contains(button))advance(button.closest("[data-browse-tail]"),true);
   },{signal:actions.signal});
   const tailObserver=new MutationObserver(()=>{
     if(!root.isConnected){dispose();return}
-    const tail=currentTail();
-    if(tail&&tail!==triggered)syncObserver();
+    syncObserver();
   });
-  tailObserver.observe(root,{childList:true,subtree:true});
+  tailObserver.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden","data-browse-manual"]});
   const owner=new MutationObserver(()=>{
     if(!root.isConnected){dispose()}
   });
   owner.observe(document.body,{childList:true});
   if(Bt)owner.observe(Bt,{childList:true});
   syncObserver();
-  function dispose(){actions.abort();io?.disconnect();tailObserver.disconnect();owner.disconnect();cancelAnimationFrame(frame);onDispose?.()}
+  function dispose(){if(disposed)return;disposed=true;actions.abort();io?.disconnect();tailObserver.disconnect();owner.disconnect();onDispose?.()}
   return dispose;
 }
 function bindDirectorySearch(input, results){
@@ -23531,32 +23531,25 @@ document.addEventListener("click",event=>{
 });
 const backSwipeExcluded='input,textarea,select,[contenteditable],.lb-stage,.v-carousel,.adder,.drawer,canvas,#staging-friends,.decklist-jump,.seg,.explore-field,[role="slider"],[data-no-route-swipe]';
 let backSwipe;
-document.addEventListener("touchstart",event=>{
+function clearBackSwipe(){
+  const start=backSwipe;
   backSwipe=null;
-  const touch=event.touches[0];
-  // Stay inside the system edge so Safari/Android own their native gesture.
-  if(event.touches.length!==1||touch.clientX<24||touch.clientX>54||
-      event.target.closest?.(backSwipeExcluded)||window.visualViewport?.scale>1.05||
-      document.querySelector("#staging-friends[open]"))return;
-  const overlay=document.querySelector(".sheet,.viewer,.lb,#explore-layer");
-  if(!overlay&&!routeVisits.has(routeVisit?.parent))return;
-  backSwipe={id:touch.identifier,x:touch.clientX,y:touch.clientY,hash:location.hash,
-    started:performance.now(),claimed:false,source:event.target};
-},{capture:true,passive:true});
-document.addEventListener("touchmove",event=>{
+  if(start){clearTimeout(start.deadline);start.scope.abort();}
+}
+function moveBackSwipe(event){
   const start=backSwipe,touch=event.touches[0];
   if(!start||event.touches.length!==1||touch.identifier!==start.id||
-     start.hash!==location.hash||!start.source.isConnected){backSwipe=null;return;}
+     start.hash!==location.hash||!start.source.isConnected){clearBackSwipe();return;}
   const dx=touch.clientX-start.x,dy=Math.abs(touch.clientY-start.y);
   if(!start.claimed&&Math.max(Math.abs(dx),dy)>14){
-    if(dx<dy*1.75||!event.cancelable){backSwipe=null;return;}
+    if(dx<dy*1.75||!event.cancelable){clearBackSwipe();return;}
     start.claimed=true;
   }
   if(start.claimed&&event.cancelable)event.preventDefault();
-},{capture:true,passive:false});
-document.addEventListener("touchend",event=>{
+}
+function finishBackSwipe(event){
   const start=backSwipe;
-  backSwipe=null;
+  clearBackSwipe();
   if(!start?.claimed||event.touches.length||start.hash!==location.hash||!start.source.isConnected)return;
   const touch=[...event.changedTouches].find(item=>item.identifier===start.id);
   if(!touch)return;
@@ -23565,8 +23558,31 @@ document.addEventListener("touchend",event=>{
   if(event.cancelable)event.preventDefault();
   event.stopImmediatePropagation();
   internalRouteBack();
-},{capture:true,passive:false});
-document.addEventListener("touchcancel",()=>{backSwipe=null;},{capture:true,passive:true});
+}
+document.addEventListener("touchstart",event=>{
+  clearBackSwipe();
+  const touch=event.touches[0];
+  // Stay inside the system edge so Safari/Android own their native gesture.
+  if(event.touches.length!==1||touch.clientX<24||touch.clientX>54||
+      event.target.closest?.(backSwipeExcluded)||window.visualViewport?.scale>1.05||
+      document.querySelector("#staging-friends[open]"))return;
+  const overlay=document.querySelector(".sheet,.viewer,.lb,#explore-layer");
+  if(!overlay&&!routeVisits.has(routeVisit?.parent))return;
+  const scope=new AbortController();
+  const start=backSwipe={id:touch.identifier,x:touch.clientX,y:touch.clientY,hash:location.hash,
+    started:performance.now(),claimed:false,source:event.target,scope};
+  // A document-wide non-passive move listener forces even ordinary vertical
+  // scrolls onto the main-thread input path. Arm it only during an eligible
+  // edge contact, and release immediately on vertical intent or cancellation.
+  const capture={capture:true,signal:scope.signal};
+  document.addEventListener("touchmove",moveBackSwipe,{...capture,passive:false});
+  document.addEventListener("touchend",finishBackSwipe,{...capture,passive:false});
+  document.addEventListener("touchcancel",clearBackSwipe,{...capture,passive:true});
+  document.addEventListener("visibilitychange",clearBackSwipe,{signal:scope.signal});
+  window.addEventListener("hashchange",clearBackSwipe,{signal:scope.signal});
+  window.addEventListener("pagehide",clearBackSwipe,{signal:scope.signal});
+  start.deadline=setTimeout(()=>{if(backSwipe===start)clearBackSwipe();},850);
+},{capture:true,passive:true});
 function skipsDismissRoute(event){
   const transaction=routeNativeDismiss||routeDismissReturn;
   if(!transaction||!event.oldURL||!event.newURL)return false;

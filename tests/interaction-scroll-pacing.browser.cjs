@@ -1,0 +1,130 @@
+/* Browser-engine input + scroll diagnostic. Not physical screen scanout.
+ * Guest fixtures only; no production network access or account data. */
+const assert=require("node:assert/strict");
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
+const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
+const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
+const width=Number(process.env.EC_MOTION_WIDTH||390);
+const med=values=>q(values,.5);
+function q(values,p){const s=[...values].sort((a,b)=>a-b);return s.length?s[Math.max(0,Math.ceil(s.length*p)-1)]:null}
+const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);return {frames:gaps.length,median:med(gaps),p95:q(gaps,.95),max:gaps.length?Math.max(...gaps):null,gaps50:gaps.filter(v=>v>50).length}};
+(async()=>{
+ const host=await serveHomeScreen(()=>process.cwd());
+ const browser=await (wk?webkit:chromium).launch(wk?{headless:process.env.EC_QA_HEADED!=="1"}:{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox","--disable-background-networking"]});
+ try{
+  const context=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],viewport:{width,height:650},serviceWorkers:"block",reducedMotion:"no-preference"});
+  await useLocalLibrary(context,"Interaction scroll fixture");
+  await context.route(u=>u.origin!==new URL(host.base).origin,r=>r.abort());
+  await context.addInitScript(()=>{
+    // Inspect only installed document touchmove listeners, without changing
+    // dispatch, scrolling, input cancellation, or the runtime render clock.
+    const blocking=new Set(),add=EventTarget.prototype.addEventListener,remove=EventTarget.prototype.removeEventListener;
+    EventTarget.prototype.addEventListener=function(type,listener,options){
+      const result=add.call(this,type,listener,options);
+      if(this===document&&type==="touchmove"&&options?.passive===false&&!options.signal?.aborted){
+        blocking.add(listener);options.signal?.addEventListener("abort",()=>blocking.delete(listener),{once:true});
+      }
+      return result;
+    };
+    EventTarget.prototype.removeEventListener=function(type,listener,options){
+      if(this===document&&type==="touchmove")blocking.delete(listener);
+      return remove.call(this,type,listener,options);
+    };
+    window.__scrollQA={blocking:()=>blocking.size};
+  });
+  const p=await context.newPage(),errors=[];
+  p.on("pageerror",error=>errors.push(error.message));
+  const pane=p.locator("#app > main.screen");
+  const top=()=>pane.evaluate(el=>el.scrollTop);
+  async function frames(duration=600,page=p){
+    return page.evaluate(ms=>new Promise(resolve=>{
+      const samples=[],first=performance.now();
+      function next(t){samples.push(t);if(performance.now()-first>=ms)resolve(samples);else requestAnimationFrame(next)}
+      requestAnimationFrame(next);
+    }),duration);
+  }
+  const blank=await context.newPage();
+  await blank.goto("about:blank");await blank.bringToFront();
+  const control=summarize(await frames(600,blank));
+  await blank.close();
+  await p.goto(host.base+"#/home");
+  await pane.waitFor();await p.bringToFront();
+  const targetPeriod=control.median;
+  const calibrated=control.frames>=20&&targetPeriod>=5&&targetPeriod<=20&&control.p95<=1.25*targetPeriod&&control.gaps50===0;
+  console.log("SCROLL_CONTROL",JSON.stringify({...control,calibrated,method:"browser rAF opportunities, not physical scanout"}));
+  const routes=["#/home","#/decks","#/cards","#/new","#/tools","#/settings","#/deck/gisa","#/list/gisa"];
+  let exercised=0;
+  for(const route of routes){
+    await p.goto(host.base+route);await pane.waitFor();
+    await p.waitForTimeout(150);
+    await pane.evaluate(el=>{el.scrollTop=0});
+    const dim=await pane.evaluate(el=>({height:el.scrollHeight-el.clientHeight,rect:el.getBoundingClientRect().toJSON()}));
+    if(dim.height<25){console.log("SCROLL_SHORT_ROUTE",route,dim.height);continue}
+    assert.equal(await p.evaluate(()=>window.__scrollQA.blocking()),0,"ordinary native scroll must not wait on edge-back");
+    const x=Math.round(dim.rect.left+dim.rect.width/2),y=Math.round(dim.rect.top+dim.rect.height*.5);
+    await p.mouse.move(x,y);
+    const probe=frames(700);
+    await p.mouse.wheel(0,Math.min(320,dim.height));
+    await p.waitForFunction(()=>document.querySelector("#app>main.screen").scrollTop>5,{},{timeout:5000});
+    const down=await top();const sample=summarize(await probe);
+    await p.waitForTimeout(160);
+    await p.mouse.wheel(0,-Math.min(450,dim.height+80));
+    await p.waitForFunction(n=>document.querySelector("#app>main.screen").scrollTop<n-3,down,{timeout:5000});
+    assert.equal(await p.evaluate(()=>window.__scrollQA.blocking()),0);
+    const flags=calibrated&&(sample.p95>1.25*targetPeriod||sample.gaps50>0||sample.frames<20);
+    console.log("SCROLL_SAMPLE",JSON.stringify({route,engine:wk?"webkit":"chromium",input:"native browser wheel",width,...sample,flags,calibrated}));
+    if(process.env.EC_MOTION_STRICT==="1")assert(calibrated&&!flags,"browser frame diagnostic missed its calibrated target");
+    exercised++;
+  }
+  assert(exercised>=2,"actual scrollable routes required");
+  // The real route controller, with a meaningful predecessor, receives
+  // contact events. These dispatched events verify ownership (not timing).
+  await p.goto(host.base+"#/decks");await pane.waitFor();
+  await p.locator('#app a[href^="#/deck/"]').first().tap();
+  await p.locator(".deck-overview").waitFor();
+  const edge=await p.evaluate(()=>{
+    const el=document.querySelector("#app>main.screen");
+    const count=()=>window.__scrollQA.blocking();
+    const send=(name,x,y,active=true)=>{
+      const finger={identifier:7,target:el,clientX:x,clientY:y};
+      const event=new Event(name,{bubbles:true,cancelable:true});
+      Object.defineProperties(event,{touches:{value:active?[finger]:[]},changedTouches:{value:[finger]}});
+      el.dispatchEvent(event);return event.defaultPrevented;
+    };
+    send("touchstart",180,220);const center=count();send("touchmove",180,260);send("touchend",180,260,false);
+    send("touchstart",32,220);const armed=count();const canceled=send("touchmove",34,265);const vertical=count();send("touchend",34,265,false);
+    send("touchstart",32,220);const claimed=send("touchmove",80,222);send("touchend",130,225,false);
+    return {center,armed,canceled,vertical,claimed,finished:count()};
+  });
+  assert.deepEqual(edge,{center:0,armed:1,canceled:false,vertical:0,claimed:true,finished:0});
+  await p.waitForFunction(()=>location.hash==="#/decks");
+  if(!wk){
+    // Chromium device-protocol touch dispatch exercises the actual browser
+    // cancellation and default scrolling path, unlike DOM-dispatched events.
+    const cdp=await context.newCDPSession(p);
+    async function drag(x,y,dx,dy){
+      await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x,y,id:1}]});
+      for(let i=1;i<=6;i++){
+        await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:x+dx*i/6,y:y+dy*i/6,id:1}]});
+        await p.waitForTimeout(20);
+      }
+      await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+    }
+    await p.goto(host.base+"#/home");await p.locator("#home-title").waitFor();
+    await pane.evaluate(el=>{el.scrollTop=0});
+    const rect=await pane.boundingBox();
+    await drag(width/2,rect.y+rect.height*.75,0,-Math.min(200,rect.height*.4));
+    await p.waitForFunction(()=>document.querySelector("#app>main.screen").scrollTop>5);
+    assert.equal(await p.evaluate(()=>window.__scrollQA.blocking()),0);
+    await p.goto(host.base+"#/decks");await p.locator(".deck-library-label").waitFor();
+    await p.locator('#app a[href^="#/deck/"]').first().tap();await p.locator(".deck-overview").waitFor();
+    const detail=await pane.boundingBox();
+    await drag(32,detail.y+detail.height*.5,110,0);
+    await p.waitForFunction(()=>location.hash==="#/decks");
+    assert.equal(await p.evaluate(()=>window.__scrollQA.blocking()),0);
+    await cdp.detach();
+  }
+  assert.deepEqual(errors,[]);
+  console.log("SCROLL_BEHAVIOR_PASS",JSON.stringify({engine:wk?"webkit":"chromium",exercised,width,edge}));
+ }finally{await browser.close();await host.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
