@@ -1,4 +1,4 @@
-name: Compare release rail layout and transferable reader
+name: Compare actual HTTP publisher and retained package fallback
 on:
   push:
     branches: [qa/premium-motion-segmented-20261222]
@@ -12,46 +12,38 @@ jobs:
       fail-fast: false
       matrix:
         engine: [webkit, chromium]
-        revision: [200c4929618d14081da756328c4afc16c18d3d98, b0f6d8223c0be3c25071fefa65c4a3cc3263f620]
+        revision: [33119cec7ac00109cb7d13a390147854879d2a18, b0f6d8223c0be3c25071fefa65c4a3cc3263f620]
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ matrix.revision }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: harness
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Exact public artwork and motion comparison
+      - name: Run real HTTP fixture with exact candidate runtime
+        working-directory: candidate
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
           EC_MOTION_WIDTH: '390'
-          EC_MOTION_REPEAT: '2'
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "${{ matrix.revision }}"
           node scripts/update-shell-integrity.cjs --check
-          if [ "${{ matrix.revision }}" = "b0f6d8223c0be3c25071fefa65c4a3cc3263f620" ]; then
-            node --test tests/commander-artwork-read-worker.test.cjs tests/commander-artwork-worker.test.cjs tests/commander-artwork-catalog.test.cjs tests/commander-artwork-provider-fallback.test.cjs
-          fi
+          cp ../harness/tests/qa-motion-reader-recovery.browser.cjs tests/
+          cp ../harness/tests/qa-motion-real-publisher.browser.cjs tests/
           npm install --prefix "$RUNNER_TEMP/motion-browser" --no-audit --no-fund playwright@1.56.1
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/motion-browser/node_modules/playwright"
           "$RUNNER_TEMP/motion-browser/node_modules/.bin/playwright" install --with-deps "$EVERCRAFT_QA_ENGINE"
-          if [ "${{ matrix.revision }}" = "b0f6d8223c0be3c25071fefa65c4a3cc3263f620" ]; then
-            EC_EXPECT_ARTWORK_WORKER_READ=1 EC_EXPECT_ARTWORK_WORKER_STORE=1 timeout 150s node tests/commander-artwork-current-routes.browser.cjs
-          fi
-          if [ "${{ matrix.revision }}" = "200c4929618d14081da756328c4afc16c18d3d98" ]; then
-            node --test tests/segmented-motion-idle.test.cjs tests/release-tab-viewport.test.cjs
-          fi
-          # Measure before functional checks so test failure cannot mask timing evidence.
           if [ "$EVERCRAFT_QA_ENGINE" = webkit ]; then
-            EC_QA_HEADED=1 timeout 180s xvfb-run -a -s '-screen 0 1280x1024x24' node tests/premium-motion-focused.browser.cjs
+            EC_QA_HEADED=1 timeout 180s xvfb-run -a -s '-screen 0 1280x1024x24' node tests/qa-motion-real-publisher.browser.cjs
           else
-            timeout 180s node tests/premium-motion-focused.browser.cjs
+            timeout 180s node tests/qa-motion-real-publisher.browser.cjs
           fi
-          if [ "${{ matrix.revision }}" = "200c4929618d14081da756328c4afc16c18d3d98" ]; then
-            timeout 240s node tests/unified-segmented-tabs.browser.cjs
-            timeout 180s node tests/release-tabs-focus.browser.cjs
-          else
-            # Preserve the failed fixture evidence from the earlier run; no deploy on this benchmark alone.
-            echo 'Reader performance experiment only — recovery browser test remains unresolved.'
-          fi
+          timeout 150s node tests/qa-motion-reader-recovery.browser.cjs
