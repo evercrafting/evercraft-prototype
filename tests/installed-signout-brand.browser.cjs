@@ -20,9 +20,9 @@ async function verifyPickerRaster(engine){
   try{
     const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,reducedMotion:'no-preference'});
     await page.setContent('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+
-      '</style><style>#qa-underlay{position:fixed;inset:0;z-index:0;pointer-events:none}#qa-panel{left:90px;top:240px;width:230px;height:220px;transform-origin:100% 0}'+
+      '</style><style>#qa-underlay{position:fixed;inset:0;z-index:0;pointer-events:none}#qa-panel{left:90px;top:240px;width:230px;height:220px;transform-origin:0 0}'+
       '#qa-panel[data-original]{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}'+
-      '#qa-panel[data-original]::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background:var(--ec-popup-sheen),rgba(var(--ec-popup-rgb),var(--ec-popup-density));backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05);-webkit-backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05)}'+
+      '#qa-panel[data-original]::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background:var(--ec-popup-sheen),rgba(43,44,47,.28);backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05);-webkit-backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05)}'+
       '</style><div id="qa-underlay"></div><div id="qa-panel" class="ec-instant-picker-menu is-open"></div>');
     const panel=page.locator('#qa-panel'),under=page.locator('#qa-underlay');
     const settle=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
@@ -71,7 +71,7 @@ async function verifyPickerRaster(engine){
       // it. Check an independent bare CSS reference; never waive Chromium or
       // an actual regression when WebKit can render that reference.
       const ref=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
-      await ref.setContent('<body style="margin:0;background:'+stripes+'"><div style="position:fixed;left:90px;top:240px;width:230px;height:220px;background:rgba(43,44,47,.83);backdrop-filter:blur(16px)"></div></body>');
+      await ref.setContent('<body style="margin:0;background:'+stripes+'"><div style="position:fixed;left:90px;top:240px;width:230px;height:220px;background:rgba(43,44,47,.28);backdrop-filter:blur(16px)"></div></body>');
       const contrast=img=>{
         const values=[];for(let x=150;x<265;x++)values.push(img.data[(350*img.width+x)*4]);
         const m=values.reduce((a,b)=>a+b,0)/values.length;
@@ -88,9 +88,9 @@ async function verifyPickerRaster(engine){
       for(const progress of points){
         const opacity=await panel.evaluate(async(e,{open,progress})=>{
           e.getAnimations().forEach(a=>a.cancel());
-          const st=getComputedStyle(e),duration=parseFloat(st.getPropertyValue(open?'--ec-popup-enter':'--ec-popup-exit'));
-          const scale='scale('+st.getPropertyValue('--ec-popup-scale').trim()+')';
-          const motion=e.animate([{opacity:open?0:1,transform:open?scale:'scale(1)'},{opacity:open?1:0,transform:open?'scale(1)':scale}],
+          const st=getComputedStyle(e),duration=parseFloat(st.getPropertyValue(open?'--ec-picker-enter':'--ec-picker-exit'));
+          const collapsed='translate(110px, 0px) scale(.43, .22)',expanded='translate(0px, 0px) scale(1, 1)';
+          const motion=e.animate([{opacity:open?0:1,transform:open?collapsed:expanded,borderRadius:open?'50%':'28px'},{opacity:open?1:0,transform:open?expanded:collapsed,borderRadius:open?'28px':'50%'}],
             {duration,easing:st.getPropertyValue('--ec-popup-curve').trim(),fill:'both'});
           motion.pause();await motion.ready;motion.currentTime=duration*progress;
           return Number(getComputedStyle(e).opacity);
@@ -127,23 +127,32 @@ async function exerciseInstantPicker(page,selector,option,expected){
       motion.pause();
       const frames=[0,.25,.5,.75,1].map(progress=>{
         motion.currentTime=timing.duration*progress;
-        const style=getComputedStyle(panel),pseudo=getComputedStyle(panel,'::before');
-        return {background:style.backgroundColor,sheen:style.backgroundImage,
+        const style=getComputedStyle(panel),pseudo=getComputedStyle(panel,'::before'),b=panel.getBoundingClientRect();
+        const selected=panel.querySelector('[aria-checked=true]').getBoundingClientRect();
+        return {rect:[b.x,b.y,b.width,b.height],selectedY:selected.y+selected.height/2,radius:style.borderRadius,background:style.backgroundColor,sheen:style.backgroundImage,
           filter:style.backdropFilter||style.webkitBackdropFilter||'none',
           pseudo:pseudo.content};
       });
       motion.finish();
       return frames;
     }
-    const entry=samples(180);el.click();
-    return [...entry,...samples(140)];
+    const entry=samples(220);el.click();
+    return [...entry,...samples(180)];
   });
   for(const frame of material){
-    assert.equal(frame.background,'rgba(43, 44, 47, 0.83)',selector+' approved translucent graphite');
+    assert.equal(frame.background,'rgba(43, 44, 47, 0.28)',selector+' original lightweight translucent glass');
     assert.match(frame.sheen,/linear-gradient/,selector+' original sheen');
     assert.match(frame.filter,/blur\(16px\) saturate\(1\.05\)/,selector+' original blur throughout');
     assert.match(frame.pseudo,/^(?:none|normal)$/,selector+' no descendant backdrop root');
   }
+  // The first/last frames must physically connect to the actual tapped pill.
+  const sameRect=(r,b)=>r.every((v,i)=>Math.abs(v-[b.x,b.y,b.width,b.height][i])<1.6);
+  assert(sameRect(material[0].rect,box),selector+' opening originates from the trigger '+JSON.stringify({from:material[0].rect,box}));
+  assert(sameRect(material.at(-1).rect,box),selector+' closing returns to trigger');
+  assert(material[4].rect[2]>=Math.min(248,await page.evaluate(()=>innerWidth-16))-.5,selector+' original full glass width');
+  assert(Math.abs(material[4].selectedY-y)<3,selector+' selected option aligns to pressed control');
+  assert.equal(material[4].radius,'28px',selector+' settled rounded glass');
+  const originalValue=await select.inputValue();
   // Real touchscreen events, with no sleep or animation-settled expectation.
   for(let i=0;i<8;i++){
     await page.touchscreen.tap(x,y);
@@ -151,11 +160,17 @@ async function exerciseInstantPicker(page,selector,option,expected){
     assert.equal(await trigger.evaluate(el=>getComputedStyle(el).outlineStyle),'none');
     await page.touchscreen.tap(i%2===0?8:x,i%2===0?8:y);
     assert.deepEqual(await snapshot(),{expanded:'false',open:false,shield:false},selector+' releases hit area on dismissal '+i);
+    assert.equal(await select.inputValue(),originalValue,selector+' rapid toggle never selects a different row');
   }
   assert.deepEqual(await trigger.boundingBox(),box,selector+' stable hit geometry');
   await page.touchscreen.tap(x,y);
   await page.getByRole('menuitemradio',{name:option,exact:true}).tap();
   assert.equal(await select.inputValue(),expected,selector+' original select changes');
+  // The new selected row must also align to the same trigger and remain immediately dismissible.
+  const newBox=await trigger.boundingBox(),newX=newBox.x+newBox.width/2,newY=newBox.y+newBox.height/2;
+  await page.touchscreen.tap(newX,newY);assert.deepEqual(await snapshot(),{expanded:'true',open:true,shield:true});
+  await page.touchscreen.tap(newX,newY);assert.deepEqual(await snapshot(),{expanded:'false',open:false,shield:false});
+  assert.equal(await select.inputValue(),expected,selector+' rapid dismissal preserves the new selection');
   await trigger.focus();await page.keyboard.press('ArrowDown');
   assert.deepEqual(await snapshot(),{expanded:'true',open:true,shield:true});
   await page.keyboard.press('Escape');assert.deepEqual(await snapshot(),{expanded:'false',open:false,shield:false});
