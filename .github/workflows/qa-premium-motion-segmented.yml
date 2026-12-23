@@ -1,39 +1,30 @@
-name: Recheck focused motion against current combined baseline
+name: Verify installed live adoption of cooperative artwork release
 on:
   push:
     branches: [qa/premium-motion-segmented-20261222]
 permissions:
   contents: read
 jobs:
-  mobile:
+  installed:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         engine: [webkit, chromium]
-        revision: [1bf2d513b14d682f3305e11ebc08601972d85b85, 24e965d1847ed36ac8a93d1dba93536f3a06c273]
+    env:
+      EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.revision }}
+          ref: 33119cec7ac00109cb7d13a390147854879d2a18
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Focused cold and warm interaction timing
-        env:
-          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-          EC_MOTION_WIDTH: '390'
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "${{ matrix.revision }}"
-          node scripts/update-shell-integrity.cjs --check
+      - run: node scripts/update-shell-integrity.cjs --check
+      - run: |
           npm install --prefix "$RUNNER_TEMP/motion-browser" --no-audit --no-fund playwright@1.56.1
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/motion-browser/node_modules/playwright"
           "$RUNNER_TEMP/motion-browser/node_modules/.bin/playwright" install --with-deps "$EVERCRAFT_QA_ENGINE"
-          if [ "$EVERCRAFT_QA_ENGINE" = webkit ]; then
-            EC_QA_HEADED=1 timeout 180s xvfb-run -a -s '-screen 0 1280x1024x24' node tests/premium-motion-focused.browser.cjs
-          else
-            timeout 180s node tests/premium-motion-focused.browser.cjs
-          fi
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/motion-browser/node_modules/playwright"
+          timeout 600s node tests/installed-live-adoption.browser.cjs
