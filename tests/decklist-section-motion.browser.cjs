@@ -80,6 +80,28 @@ function pixelDelta(a,b,r){
    await page.waitForFunction(()=>!document.querySelector("#sec-Creature .is-gliding"));assert.equal((await snapshot()).active,0);
    assert.deepEqual((await snapshot()).relative,before.relative);
    assert(pixelDelta(baseline,await shot(),marker)<1.4,"settled row restores exact pixels");
+   // Independent low-overhead interaction clock: do not force style and layout
+   // on every rAF while judging responsiveness. Geometry is checked separately.
+   for(const closed of [true,false]){
+    await page.evaluate(id=>{
+      const section=document.getElementById(id),h=section.querySelector("button"),c=section.querySelector(".decklist-section-viewport");
+      window.sectionClock=new Promise(resolve=>h.addEventListener("click",()=>{
+        const t0=performance.now(),o=[];let motion=null,first=null;
+        function tick(t){
+          if(!motion)motion=c.getAnimations()[0]||null;
+          if(first===null&&motion&&Number(motion.currentTime)>0)first=performance.now()-t0;
+          o.push(t-t0);
+          if(t-t0<320)requestAnimationFrame(tick);else resolve({o,first});
+        }requestAnimationFrame(tick);
+      },{once:true,capture:true}));
+    },id);
+    await btn.tap({force:true});const light=await page.evaluate(()=>window.sectionClock);
+    await page.waitForFunction(()=>!document.querySelector("#sec-Creature .is-gliding"));
+    assert.equal((await snapshot()).expanded,String(!closed));
+    const intervals=light.o.slice(1).map((x,i)=>x-light.o[i]).sort((a,b)=>a-b);
+    assert(intervals.length>2&&light.first!==null,"native activity clock observed motion");
+    console.log(width,closed?"close":"open","light clock first",light.first.toFixed(1),"median",intervals[Math.floor(intervals.length/2)].toFixed(1),"p95",intervals[Math.floor(intervals.length*.95)].toFixed(1),"max",intervals.at(-1).toFixed(1));
+   }
    // Native taps with frame timestamp collection; the following section must glide
    // continuously rather than disappear/teleport; preserve the header and scroll.
    for(const closed of [true,false]){
@@ -98,7 +120,11 @@ function pixelDelta(a,b,r){
     const frames=mid(trace.map(x=>x.h),from.height,end.height),below=mid(trace.map(x=>x.ny),from.next,end.next);
     assert(frames>=3&&below>=3,"coherent height and following layout: "+JSON.stringify(trace));
     assert(trace.every(x=>x.op===1));assert(trace.every(x=>Math.abs(x.top-before.heading)<1),"header stable during category motion");
-    assert(trace.filter(x=>Math.abs(x.rot)>3&&Math.abs(x.rot)<87).length>=2,"chevron glides "+JSON.stringify(trace));
+    // The glyph and clip share their sampled progress, including samples near
+    // the endpoint. Assert the actual correspondence for every frame rather
+    // than an arbitrary angle cutoff (e.g. -87° when a few pixels still move).
+    const startAngle=closed?0:-90,endAngle=closed?-90:0;
+    assert(trace.every(x=>{const p=Math.max(0,Math.min(1,(x.h-from.height)/(end.height-from.height)));return Math.abs(x.rot-(startAngle+(endAngle-startAngle)*p))<6}),"glyph tracks clip progress for every sampled frame "+JSON.stringify(trace));
     const timings=trace.slice(1).map((x,i)=>x.t-trace[i].t).sort((a,b)=>a-b);
     const first=trace.find(x=>Math.abs(x.h-from.height)>1)?.t;
     console.log(width,closed?"close":"open","first visible",first?.toFixed(1),"median",timings[Math.floor(timings.length/2)].toFixed(1),"p95",timings[Math.floor(timings.length*.95)].toFixed(1),"max",timings.at(-1).toFixed(1),"moving frames",frames,"rim pixel delta",diff.toFixed(3));
