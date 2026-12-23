@@ -76,7 +76,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
     const style=getComputedStyle(node),label=getComputedStyle(node.querySelector(".decklist-jump-label"));
     return [style.backgroundColor,style.borderBottomWidth,style.backdropFilter,label.fontSize];
    });
-   assert.equal(treatment[0],"rgb(28, 30, 33)");
+   assert.equal(treatment[0],"rgb(0, 0, 0)","approved pure-black Decklist rail");
    assert.equal(treatment[1],"1px");
    assert(!treatment[2]||treatment[2]==="none");
    assert(await bar.locator(".decklist-jump-label").evaluate(n=>n.getBoundingClientRect().height<=1),"No extra category label row");

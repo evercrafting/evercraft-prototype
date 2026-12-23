@@ -261,6 +261,43 @@ const products = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/offic
     assert.ok(midScroll > startScroll + 8 && midScroll < endScroll - 8, "set tab scroll should glide instead of snapping " + JSON.stringify({ startScroll, midScroll, endScroll }));
     const tabMotion = await motionPage.locator(".magic-preview-set-tab-all").evaluate(node => getComputedStyle(node).transitionDuration);
     assert.notEqual(tabMotion, "0s");
+
+    async function sampleSwitch(tabName) {
+      return motionPage.evaluate(async name => {
+        const screen = document.querySelector(".magic-screen");
+        const tab = [...document.querySelectorAll(".magic-preview-set-tab")].find(node => node.textContent.trim() === name);
+        const samples = [];
+        const start = performance.now();
+        tab.click();
+        await new Promise(resolve => {
+          const tick = now => {
+            samples.push(screen.scrollTop);
+            if (now - start < 700) requestAnimationFrame(tick);
+            else resolve();
+          };
+          requestAnimationFrame(tick);
+        });
+        return samples;
+      }, tabName);
+    }
+    function assertContinuous(label, samples) {
+      const deltas = samples.slice(1).map((y, i) => y - samples[i]);
+      const moving = deltas.map((dy, i) => ({ dy, i })).filter(row => Math.abs(row.dy) >= 1);
+      assert.ok(moving.length >= 4, label + " should move across several frames " + JSON.stringify(deltas));
+      const direction = Math.sign(moving[0].dy);
+      for (let i = moving[0].i + 1; i < moving.at(-1).i; i++) {
+        const dy = deltas[i];
+        if (Math.abs(dy) >= 1) assert.equal(Math.sign(dy), direction, label + " reversed mid-glide " + JSON.stringify({ i, deltas }));
+        const jumped = Math.abs(deltas[i + 1] || 0) >= 8;
+        assert.ok(!(Math.abs(dy) < 1 && Math.abs(deltas[i - 1]) >= 4 && jumped), label + " stalled and then jumped " + JSON.stringify({ i, deltas }));
+      }
+    }
+    await sampleSwitch("Nauctis");
+    await motionPage.waitForTimeout(200);
+    assertContinuous("down to Marvel", await sampleSwitch("Marvel"));
+    assertContinuous("up to Nauctis", await sampleSwitch("Nauctis"));
+    assertContinuous("down to Marvel again", await sampleSwitch("Marvel"));
+    assertContinuous("up to All", await sampleSwitch("All"));
     await motion.close();
 
     console.log((wk ? "WebKit" : "Chromium"), width, "revealed-set tabs, banners, printings removal, captions, dock clearance PASS");

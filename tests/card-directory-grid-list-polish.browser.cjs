@@ -58,8 +58,13 @@ async function gridAudit(list,label){
   for(const k of ["col","row"])if(gaps[k].length>1)
     assert.ok(Math.max(...gaps[k])-Math.min(...gaps[k])<1,label+" "+k+" gaps are not uniform: "+gaps[k].map(g=>g.toFixed(2)));
   // Approved Option 1: every grid art frame carries the 1px hairline rim + drop shadow.
-  const shadows=await list.locator(":scope>li>.directory-card>.directory-card-art").evaluateAll(nodes=>nodes.map(n=>getComputedStyle(n).boxShadow));
-  for(const sh of shadows)assert.ok(/rgba\(255, 255, 255, 0\.22\) 0px 0px 0px 1px/.test(sh)&&/rgba\(0, 0, 0, 0\.9\) 0px 10px 22px/.test(sh),label+" grid art frame has the hairline rim and drop shadow: "+sh);
+  const shadows=await list.locator(":scope>li>.directory-card>.directory-card-art").evaluateAll(nodes=>nodes.map(n=>{
+    const cs=getComputedStyle(n);return {shadow:cs.boxShadow,cached:cs.borderImageSource.startsWith('url("data:image/png;base64,'),slice:cs.borderImageSlice,width:cs.borderImageWidth,outset:cs.borderImageOutset};
+  }));
+  for(const sh of shadows){
+    if(sh.cached){assert.deepEqual(sh,{shadow:"none",cached:true,slice:"136",width:"68px",outset:"52px"},label+" cached approved frame geometry");}
+    else assert.ok(/rgba\(255, 255, 255, 0\.22\) 0px 0px 0px 1px/.test(sh.shadow)&&/rgba\(0, 0, 0, 0\.9\) 0px 10px 22px/.test(sh.shadow),label+" fallback frame has the original hairline and drop shadow: "+sh.shadow);
+  }
   // All art frames across the whole grid share one width and one height.
   const allW=data.tiles.map(t=>t.art.w),allH=data.tiles.map(t=>t.art.h);
   assert.ok(Math.max(...allW)-Math.min(...allW)<1,label+" art widths differ across the grid");

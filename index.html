@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://joinevercraft.com/invite/social-v2.jpg">
 <meta name="evercraft-release-date" content="2026-12-20">
-<meta name="evercraft-shell-version" content="ec5.0.release-69171810f31a-0fe2e5318c83-231765f98f399e24-integrated1">
+<meta name="evercraft-shell-version" content="ec5.0.release-cc1eafaf995a-8df963d78097-librarymaterial">
 <meta name="theme-color" content="#101010">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -109,7 +109,7 @@
   "rules-interactions.js?v=16",
   "vendor/lz-string-1.5.0.min.js?v=1",
   "commander-framing.js?v=9",
-  "app.js?v=5.0.release-231765f98f399e248e533199b97a61408632b7b746fc2fdc586c5467ee043703-diagnostics1-integrated1"
+  "app.js?v=5.0.release-5cad0583db978991d734d9e4371cad0e9408b1746bca6a2119460409c983fac8-diagnostics1-sectionglide"
 ]
 </script>
 <script>
@@ -211,7 +211,7 @@ const ec5ClassicScripts = JSON.parse(document.getElementById("ec5-classic-script
 </script>
 <link rel="preload" href="fonts/InterVariable-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/inter.css">
-<link rel="stylesheet" href="styles.css?v=release-d77cf98b2cd6a12884981e5c-release-spacing">
+<link rel="stylesheet" href="styles.css?v=release-8df963d7809711d18d1bb257-librarymaterial">
 <link rel="stylesheet" href="installed-dock-viewport.css?v=4">
 <link rel="stylesheet" href="status-sampler-v1.css">
 <link rel="stylesheet" href="deck-stat-chips.css">
@@ -435,7 +435,7 @@ ec5ClassicScripts.forEach(function (source) {
   var script = document.createElement("script");
   script.src = source;
   if (source.startsWith("app.js?v=5.0.release-")) {
-    const hash = source.match(/release-([a-f0-9]{64})-diagnostics1/)[1];
+    const hash = source.match(/release-([a-f0-9]{64})-diagnostics1-sectionglide/)[1];
     script.integrity = "sha256-" + btoa(String.fromCharCode(...hash.match(/../g).map(byte => parseInt(byte, 16))));
     // A normal first launch can hit stale edge bytes under the release query.
     // The app is the final classic dependency. Retry the same-origin canonical

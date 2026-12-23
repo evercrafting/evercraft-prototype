@@ -1,5 +1,7 @@
 import importlib.util
 import unittest
+import shutil
+from unittest.mock import patch
 import subprocess
 from pathlib import Path
 
@@ -281,6 +283,60 @@ class OfficialProductTest(unittest.TestCase):
         kept=products.expansion_record(product,label,"2027-04-09",page,[],[row],inspect,[])
         self.assertEqual(kept["expansionArtwork"],art)
 
+    def test_expansion_attribution_retries_without_replacing_cached_art(self):
+        source = products.ORIGIN + "/en/products/example"
+        article = products.ORIGIN + "/en/news/feature/collecting-example"
+        asset = "https://images.ctfassets.net/s5n2t79q9icq/a/b/hero.jpg"
+        hero = f'<div data-hero-slanted-box-v="1"><picture><img src="{asset}"></picture></div>'
+        profile = {"detail": 10, "central": .7, "focus": [46,32]}
+        def measure(url):
+            return products.ImageInspection((1920,1080,(0,0,1920,1080)),profile)
+        first=products.expansion_record(source,"Example","2027-06-04",hero,[],[],measure)
+        self.assertNotIn("credit",first["expansionArtwork"])
+        body=f'<figure><img src="{asset}?q=80"><figcaption>Art by: Zoë O’Neil</figcaption></figure>'
+        def never_measure(url):
+            self.fail("Attribution retry must not redownload measured artwork")
+        updated=products.expansion_record(source,"Example","2027-06-04",hero,[],[first],never_measure,[(article,body)])
+        art=updated["expansionArtwork"]
+        self.assertEqual(art["credit"],"Illustrated by Zoë O’Neil")
+        self.assertEqual(art["creditSource"],article)
+        self.assertEqual({k:v for k,v in art.items() if k not in {"credit","creditSource"}},first["expansionArtwork"])
+        self.assertEqual(products.expansion_record(source,"Example","2027-06-04",hero,[],[updated],never_measure)["expansionArtwork"],art)
+        other=asset.replace("hero","new")
+        swapped=products.expansion_record(source,"Example","2027-06-04",hero.replace(asset,other),[],[updated],measure,[(article,body)])
+        self.assertEqual(swapped["expansionArtwork"]["path"],other)
+        self.assertNotIn("credit",swapped["expansionArtwork"])
+
+    def test_reviewed_embedded_credit_is_exact_and_does_not_change_framing(self):
+        path, (credit, source) = next(iter(products.REVIEWED_ART_CREDITS.items()))
+        art = {"path":path,"source":source,"artworkFocus":[50,49],"width":1920,"height":1080}
+        result = products.apply_expansion_credit(art, [], [])
+        self.assertEqual(result, {**art,"credit":credit,"creditSource":source})
+        self.assertNotIn("credit", products.apply_expansion_credit({**art,"path":path.replace("1920x1080","1280x720")},[],[]))
+
+    def test_artist_evidence_requires_exact_single_image_and_explicit_name(self):
+        asset="https://media.wizards.com/hero.jpg"
+        other="https://media.wizards.com/other.jpg"
+        markup=f"""
+        <p>Art by: Page Author</p>
+        <figure><img src="{asset}"><img src="{other}"><figcaption>Art by Multi Image</figcaption></figure>
+        <figure><img src="{other}"><figcaption>Illustrated by Other Artist</figcaption></figure>
+        <script>"<img src='{asset}' alt='Art by Fake Name'>"</script>
+        <img src="{asset}" alt="Artist: Unknown">
+        """
+        credits=products.exact_image_credits(markup)
+        self.assertNotIn(asset,credits)
+        self.assertEqual(credits[other],{"Illustrated by Other Artist"})
+        adjacent=f'<p><img src="{asset}"></p><p><em>Illustration by: A. B. Artist</em></p>'
+        self.assertEqual(products.exact_image_credits(adjacent)[asset],{"Illustrated by A. B. Artist"})
+        self.assertIsNone(products.normalize_artist_credit("Art by: Wizards of the Coast"))
+        self.assertIsNone(products.normalize_artist_credit("By: Article Author"))
+        self.assertEqual(products.normalize_artist_credit("Set artwork | Illustrated by MAKORON"),"Illustrated by MAKORON")
+        art={"path":asset,"source":products.ORIGIN+"/en/products/example"}
+        conflict=f'<img src="{asset}" alt="Art by Alice Artist" title="Art by Bob Artist">'
+        self.assertNotIn("credit",products.apply_expansion_credit(art,[],[(art["source"],conflict)]))
+        self.assertEqual(products.apply_expansion_credit(art,[],[(art["source"],adjacent)])["credit"],"Illustrated by A. B. Artist")
+
     def test_composition_measures_detail_and_keeps_focal_position_bounded(self):
         flat=products.composition_profile([(50,20,100)]*(64*36),64,36)
         self.assertEqual(flat["detail"],0)
@@ -310,6 +366,65 @@ class OfficialProductTest(unittest.TestCase):
         def unverified(url):
             return (960,540,(0,0,960,540))
         self.assertEqual(products.expansion_record(product,"Example","2027-06-05",page,[],[row],unverified,[])["expansionArtwork"],row["expansionArtwork"])
+
+    def test_hosted_jpeg_decoder_measures_real_pixels_without_pillow(self):
+        decoder=shutil.which("magick") or shutil.which("convert")
+        if not decoder:
+            self.skipTest("stock image decoder unavailable")
+        # Original 1280x720 synthetic source, not a header-only mock.
+        image=subprocess.run([decoder,"-size","1280x720","xc:#161e35",
+            "-fill","#d7b84a","-draw","rectangle 300,120 780,420",
+            "-fill","#ac321d","-draw","rectangle 520,180 900,380","jpeg:-"],
+            check=True,stdout=subprocess.PIPE).stdout
+        with patch.dict("sys.modules",{"PIL":None}):
+            inspected=products.image_geometry(image)
+            self.assertEqual(tuple(inspected),(1280,720,(0,0,1280,720)))
+            self.assertGreater(inspected.composition["detail"],0)
+            self.assertTrue(all(25<=v<=75 for v in inspected.composition["focus"]))
+            # Missing decoders leave geometry only, never invented focus.
+            with patch.object(products.shutil,"which",return_value=None):
+                self.assertIsNone(products.image_geometry(image).composition)
+
+    def test_existing_landscape_keeps_approved_position_when_first_measured(self):
+        source=products.ORIGIN+"/en/products/example"
+        path="https://media.wizards.com/example.jpg"
+        old={"kind":"expansion","source":source,"path":path,"width":1600,"height":1080,
+             "qualityVerified":True,"artRole":"backdrop"}
+        candidate=dict(old)
+        def inspect(url):
+            return products.ImageInspection((1600,1080,(0,0,1600,1080)),
+                {"detail":10,"central":.57,"focus":[65,28]})
+        best=products.measured_expansion_art([candidate],old,inspect)
+        self.assertEqual(best["artworkComposition"]["focus"],[65,28])
+        self.assertEqual(best["artworkFocus"],[50,50])
+
+    def test_contentful_sample_is_analysis_only_and_must_preserve_source_geometry(self):
+        path="https://images.ctfassets.net/s5n2t79q9icq/a/b/example.jpg"
+        raw=b"\xff\xd8example"
+        sample=b"RIFF1234WEBPsample"
+        profile={"detail":13,"central":.6,"focus":[46,37]}
+        def read(url,exact_path=False):
+            calls.append((url,exact_path))
+            return sample if exact_path else raw
+        calls=[]
+        original=products.ImageInspection((1600,1080,(0,0,1600,1080)))
+        measured=products.ImageInspection((640,432,(0,0,640,432)),profile)
+        with patch.object(products,"read_artwork",side_effect=read), \
+             patch.object(products,"image_geometry",return_value=original), \
+             patch.object(products,"webp_geometry",return_value=measured):
+            art=products.inspect_artwork(path)
+            self.assertEqual(tuple(art),tuple(original))
+            self.assertEqual(art.composition,profile)
+            self.assertEqual(calls,[(path,False),(path+"?fm=webp&w=640&q=100",True)])
+            calls.clear()
+            # No unapproved rewrites of a cropped/signed or non-Contentful URL.
+            for other in [path+"?fit=crop&w=500", "https://media.wizards.com/source.jpg"]:
+                self.assertIsNone(products.inspect_artwork(other).composition)
+            self.assertFalse(any(exact for _,exact in calls))
+        with patch.object(products,"read_artwork",side_effect=read), \
+             patch.object(products,"image_geometry",return_value=original), \
+             patch.object(products,"webp_geometry",return_value=products.ImageInspection((640,480,(0,0,640,480)),profile)):
+            self.assertIsNone(products.inspect_artwork(path).composition)
 
     def test_exact_box_resolution_improvement_and_downgrade_retention(self):
         old = "https://images.ctfassets.net/s5n2t79q9icq/a/b/box.webp"

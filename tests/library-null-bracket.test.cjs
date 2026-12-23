@@ -15,18 +15,24 @@ const start = app.indexOf("function ca(e,t){");
 const end = app.indexOf("function pc(", start);
 assert(start >= 0 && end > start, "deck tile renderer ca() is present");
 const tileSource = app.slice(start, end);
+const materialStart = app.indexOf("const libraryPaletteTexture=");
+const materialEnd = app.indexOf("function Mn(){", materialStart);
+assert(materialStart >= 0 && materialEnd > materialStart, "deck material helper is present");
+const materialSource = app.slice(materialStart, materialEnd);
 const ordinalSource = app.slice(app.indexOf("function commanderRunNumber("), app.indexOf("function commanderRecommendationTarget("));
 
 const escape = v => String(v).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
 
-function tile(run, { status = "current", complete = true, options = { library: true }, verifiedOrdinal = null } = {}) {
+function tile(run, { status = "current", complete = true, options = { library: true }, verifiedOrdinal = null, history = null } = {}) {
   const deck = { id: "gisa", name: "Ghoulcaller Gisa: The Endless Horde", kind: "sample", cmd: ["ghoulcaller-gisa"], cards: {}, runs: run ? [run] : [] };
   const context = {
     Rt: () => ({}),
     deckCommanderCoverPresentation: () => null,
-    qs: () => "#000",
+    qs: () => "#000000",
+    atob, btoa,
     ue: () => run,
     Ht: () => status,
+    commanderHistoricalBracket: () => history,
     commanderDisplayReport: () => verifiedOrdinal === null ? null : {minimumNotRuledOut:"verified",brackets:[{id:"verified",ordinal:verifiedOrdinal}]},
     deckCoverState: () => ({ count: 100, complete }),
     Ae: () => ["Ghoulcaller Gisa"],
@@ -41,7 +47,7 @@ function tile(run, { status = "current", complete = true, options = { library: t
     h: { pins: [] },
     m: { pin: "", more: "" },
   };
-  return runInNewContext(ordinalSource+tileSource + "\nca(deck, options)", { ...context, deck, options });
+  return runInNewContext(materialSource+"\n"+ordinalSource+"\n"+tileSource + "\nca(deck, options)", { ...context, deck, options });
 }
 
 const meta = html => (html.match(/<div class="dt-meta">([\s\S]*?)<\/div>/) || [])[1] ?? "";
@@ -95,4 +101,13 @@ test("draft and unanalyzed tiles are unchanged", () => {
 
 test("#696 policy gating is preserved: manual analysis still saves bracket null while policy is inactive", () => {
   assert.match(app, /a\.commanderPolicy=null;a\.bracket=null;a\.gcCount=null;a\.gameChangers=\[\];a\.bracketReasons=\[\];a\.upgrades=\[\];/);
+});
+
+test("Home and Library explicitly label the historical verified ordinal, never as current",()=>{
+  for(const options of [{library:true},{lead:true,resume:true}]){
+    const html=tile(manual({bracket:null}),{options,history:{ordinal:4}});
+    assert.match(meta(html),/Bracket <b class="n">4<\/b> · Last verified/);
+    assert.match(meta(html),/EverCraft Score/);
+    assert.doesNotMatch(meta(tile(manual({bracket:null}),{status:"stale",options,history:{ordinal:4}})),/Bracket/);
+  }
 });

@@ -103,3 +103,45 @@ test('New Releases renders the owner-approved smoother Cosmic Vortex artwork',()
  assert.match(app,/primaryArtwork\("new","magic-original-art",caption\)/);
  assert.match(app,/explore-art" src="img\/primary-3x2\/uncharted-seas-888\.webp"/);
 });
+
+test('approved Grimoire preview uses the guarded route and compact shell cache',()=>{
+  const app=readFileSync(join(__dirname,'../app.js'),'utf8');
+  assert.match(app,/const grimoireExploreDestination=\{href:"#\/collections",title:"Grimoire",icon:/);
+  assert.match(app,/href:mountedCollectionsSurface\(\)\?grimoireExploreDestination.href:null/);
+  assert(app.includes('role="link" aria-disabled="true" title="Coming soon"'));
+  assert(app.includes('link.getAttribute("aria-disabled")==="true"'));
+  const assets=runInNewContext(source+'\nArray.from(SHELL)',{self:{addEventListener(){}}});
+  assert.deepEqual(Array.from(assets.filter(x=>x.includes('/ancient-codex-'))),['img/explore/ancient-codex-320.webp']);
+  const artwork=readFileSync(join(__dirname,'../img/explore/ancient-codex-320.webp'));
+  assert.equal(createHash('sha256').update(artwork).digest('hex'),'fa49ce018635e913d81e690a70646f2d12519adbd64078682d1fde483b9fb1f1');
+  assert(artwork.length<48*1024,'Compact artwork must not penalize launch');
+});
+
+
+test('original Explore art tiles are compact offline-safe and Inbox is an inert visual preview',()=>{
+ const app=readFileSync(join(__dirname,'../app.js'),'utf8');
+ const assets=Array.from(runInNewContext(source+'\nArray.from(SHELL)',{self:{addEventListener(){}}}));
+ const expected={
+  'dragon-awakening':'a785f0bc9e4ec0b15500e3843b17dda239e4a4bd88fdd607389d4957179cd73f',
+  'iron-crown':'61218f2e2012708e091943210d2494e4d5242212d4cda1080116b52db57d5847',
+  'raven-courier':'2e209087d3afef1373cd513c490387c73972bcb56c9adab8384e517c01591061'
+ };
+ assert(app.includes('const inboxExploreDestination={href:null,title:"Inbox",icon:'));
+ assert(app.includes('href:mountedCollectionsSurface()?grimoireExploreDestination.href:null},inboxExploreDestination]'));
+ for(const [name,digest] of Object.entries(expected)){
+  const path='img/explore/'+name+'-320.webp',bytes=readFileSync(join(__dirname,'../'+path));
+  assert.equal(assets.filter(v=>v===path).length,1);assert(app.includes('src="'+path+'"'));
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),digest);assert(bytes.length<48*1024);
+ }
+});
+
+test('Explore applies scoped native iOS callout and drag suppression without changing route admission',()=>{
+ const app=readFileSync(join(__dirname,'../app.js'),'utf8');
+ const css=readFileSync(join(__dirname,'../styles.css'),'utf8');
+ assert.match(css,/\.explore-choice\{[^}]*-webkit-touch-callout:none;[^}]*-webkit-user-drag:none;/);
+ assert.match(css,/\.explore-choice :is\(\.explore-destination-icon,\.explore-destination-art,b\)\{[^}]*pointer-events:none;-webkit-touch-callout:none;/);
+ assert.match(app,/<a class="explore-choice" draggable="false"/);
+ for(const name of ['dragon-awakening','iron-crown','ancient-codex','raven-courier']){
+  assert.match(app,new RegExp('img/explore/'+name+'-320\\.webp"[^>]*draggable="false"'));
+ }
+});

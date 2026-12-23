@@ -54,7 +54,10 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
   const controls=await screen.evaluate(root=>{
    const inspect=el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();return {fill:s.backgroundColor,stroke:s.borderTopColor,shadow:s.boxShadow,w:r.width,h:r.height,top:r.top,bottom:r.bottom}};
    const sw=root.querySelector(".library-layout-switch"),search=root.querySelector(".library-search"),sort=root.querySelector(".sortsel"),create=root.querySelector(".deck-create"),mast=root.querySelector(".deck-masthead");
-   return {sw:inspect(sw),states:[...sw.querySelectorAll("button")].map(b=>({pressed:b.getAttribute("aria-pressed"),...inspect(b)})),search:inspect(search),sort:inspect(sort),create:inspect(create),mastBorder:getComputedStyle(mast).borderBottomColor,overflow:mast.scrollWidth>mast.clientWidth+1};
+   const input=search.querySelector("input[type=search]"),inputStyle=getComputedStyle(input),canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
+   ctx.font=`${inputStyle.fontWeight} ${inputStyle.fontSize} ${inputStyle.fontFamily}`;
+   const textRoom=input.clientWidth-parseFloat(inputStyle.paddingLeft)-parseFloat(inputStyle.paddingRight);
+   return {narrow:{searchInset:parseFloat(getComputedStyle(search).paddingInlineStart),sortInset:parseFloat(getComputedStyle(sort).paddingInlineStart),gap:parseFloat(getComputedStyle(root.querySelector(".libtools")).gap),textRoom,labelWidth:ctx.measureText(input.placeholder).width},sw:inspect(sw),states:[...sw.querySelectorAll("button")].map(b=>({pressed:b.getAttribute("aria-pressed"),...inspect(b)})),search:inspect(search),sort:inspect(sort),create:inspect(create),mastBorder:getComputedStyle(mast).borderBottomColor,overflow:mast.scrollWidth>mast.clientWidth+1};
   });
   const tonal="rgb(31, 31, 31)",track="rgb(21, 21, 21)",clear="rgba(0, 0, 0, 0)",rim="rgba(255, 255, 255, 0.08)";
   for(const key of ["search","sort","create"]){
@@ -67,6 +70,10 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
   assert(controls.sw.h>=44,"sw retains its touch target");
   assert.equal(controls.mastBorder,clear);
   assert(!controls.overflow,JSON.stringify(controls));
+  if(width<=340){
+   assert.equal(controls.narrow.searchInset,8);assert.equal(controls.narrow.sortInset,6);assert.equal(controls.narrow.gap,6);
+   assert(controls.narrow.textRoom>=controls.narrow.labelWidth-1,"The native search field has room for its entire prompt: "+JSON.stringify(controls.narrow));
+  }
   for(const item of controls.states){
    assert(item.w>=44&&item.h>=44);
    assert.equal(item.fill,clear);
@@ -111,6 +118,13 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
    assert.equal(geometry.columns,mode==="gallery"?width>=1000?3:width>=650?2:1:width>=1000?2:1);
    assert(!geometry.over&&!geometry.titleClamped&&(mode==="gallery"||!geometry.artTitleOverlap)&&!geometry.menuTitleOverlap&&geometry.titleTextVisible&&!geometry.titleMetaOverlap,JSON.stringify(geometry));
    assert(geometry.menu.every(n=>n>=44));
+   const density=await screen.evaluate(root=>{
+     const b=e=>e.getBoundingClientRect(),grid=root.querySelector("#dlist"),tile=grid.querySelector(".library-cover"),heading=grid.querySelector(".vh2"),search=root.querySelector(".library-search"),style=getComputedStyle(grid);
+     return {ratio:getComputedStyle(tile,"::before").aspectRatio,gap:parseFloat(style.rowGap),tileHeight:b(tile).height,tileWidth:b(tile).width,headingAlignment:heading?Math.abs(b(heading).left-b(tile).left):0,searchAlignment:Math.abs(b(search).left-b(tile).left),inset:parseFloat(style.paddingLeft),creditGap:b(tile.querySelector(".dt-cr")).top-b(tile.querySelector(".dt-meta")).bottom};
+   });
+   assert(density.headingAlignment<=1&&density.searchAlignment<=1,JSON.stringify(density));
+   if(width<650)assert(density.gap===12&&density.inset===16,JSON.stringify(density));
+   if(mode==="gallery"){assert.equal(density.ratio,"2.15 / 1");assert(density.creditGap>=-1,JSON.stringify(density));}
    assert.equal(geometry.radius,"20px","retain the original cover radius");
    assert.equal(geometry.titleSize,"19px","retain the approved deck title typography");
    assert.equal(geometry.weight,"600");

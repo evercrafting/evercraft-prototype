@@ -97,12 +97,14 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         return {slot:getComputedStyle(v.querySelector(".slot:not(.side)")).boxShadow,
           slides:[...v.querySelectorAll(".slot .slide")].map(el=>getComputedStyle(el).boxShadow),
           dock:getComputedStyle(document.querySelector("#dock")).visibility,
-          source:getComputedStyle(document.querySelector("#g-sol-ring > .open")).boxShadow};
+          source:getComputedStyle(document.querySelector("#g-sol-ring > .open")).boxShadow,
+          sourceCached:getComputedStyle(document.querySelector("#g-sol-ring > .open")).borderImageSource};
       });
       assert.equal(rim.slot,"none");
       assert(rim.slides.every(shadow=>/rgba\(255,\s*255,\s*255,\s*0\.22\)/.test(shadow)),JSON.stringify(rim));
       assert.equal(rim.dock,"visible","underlying dock must not disappear/reappear with viewer paint");
       assert.equal(rim.source,"none","hidden source cannot leave an empty rim");
+      assert.equal(rim.sourceCached,"none","hidden source cannot leave a cached rim behind the flight");
       const rapid=await page.evaluate(()=>{
         const v=document.querySelector(".viewer"),button=document.querySelector("#g-sol-ring > .open");
         const image=button.querySelector("img"),r=image.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;

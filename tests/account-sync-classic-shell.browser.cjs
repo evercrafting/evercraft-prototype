@@ -232,7 +232,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
     // Actual Explore and sidebar routes plus exact registered native inventory controls.
     await page.getByRole('button',{name:'Explore',exact:true}).click();
-    await page.locator('#explore-layer').getByRole('link',{name:'Collections',exact:true}).click();
+    await page.locator('#explore-layer').getByRole('link',{name:'Grimoire',exact:true}).click();
     const collection=page.locator('#collections-preview');
     await collection.getByRole('heading',{name:'Digital Binders',exact:true}).waitFor();
     await collection.getByRole('button',{name:'Private proof binder',exact:true}).waitFor();

@@ -5,7 +5,7 @@ let lastInstalledDockGeometry=null;
 const appBuild=document.currentScript?.dataset.evercraftAppPin||(document.currentScript?.src?new URL(document.currentScript.src).searchParams.get("v"):null);
 // The shared policy runtime is loaded once per exact shell. Local card
 // caches and old analysis results are never publication credentials.
-let commanderRuntimeModule=null,commanderRuntimeState=null,commanderRuntimeLoading=null,commanderRuntimeNext=0;
+let commanderRuntimeModule=null,commanderRuntimeState=null,commanderRuntimeLoading=null,commanderRuntimeNext=0,commanderRuntimeFailures=0;
 function currentCommanderRuntime(){
   const state=commanderRuntimeState;
   return state?.status==="current"&&Date.now()-Date.parse(state.policy.lastVerifiedAt)<=86400000&&navigator.onLine!==false?state:null;
@@ -21,7 +21,9 @@ function commanderShellWorker(){
     try{worker.postMessage({type:"shell-version"},[channel.port2])}catch(_){finish("unverified-worker")}
   });
 }
+function commanderRuntimeRetryDelay(failures){return failures===0?900000:Math.min(900000,120000*2**Math.min(3,failures-1))}
 function refreshCommanderRuntime(){
+  if(navigator.onLine===false)return Promise.resolve(commanderRuntimeState);
   if(commanderRuntimeLoading)return commanderRuntimeLoading;
   if(Date.now()<commanderRuntimeNext)return Promise.resolve(commanderRuntimeState);
   commanderRuntimeLoading=(async()=>{
@@ -31,7 +33,8 @@ function refreshCommanderRuntime(){
         appBuild,shellVersion:document.querySelector('meta[name="evercraft-shell-version"]')?.content,
         workerVersion:await commanderShellWorker()});
     }catch(_){commanderRuntimeState={status:"unavailable",reason:"policy-runtime-unavailable"}}
-    commanderRuntimeNext=Date.now()+(commanderRuntimeState.status==="current"?900000:120000);
+    commanderRuntimeFailures=commanderRuntimeState.status==="current"?0:Math.min(4,commanderRuntimeFailures+1);
+    commanderRuntimeNext=Date.now()+commanderRuntimeRetryDelay(commanderRuntimeFailures);
     if(commanderRuntimeState.status!=="current")recordDiagnostic("commander.policy-unavailable");
     return commanderRuntimeState;
   })().finally(()=>{commanderRuntimeLoading=null});
@@ -66,20 +69,49 @@ function commanderSavedImpact(deck,run){
   if(saved?.policy?.artifactSha256===state.policy.artifactSha256)return (run.commanderPlayProfileKey??null)===commanderPlayProfileKey(deck)?{status:"same-policy",current:saved}:{status:"play-profile-changed",current:null};
   const previous=commanderImpactCache.get(run);
   if(previous?.deck===deck&&previous.artifact===state.policy.artifactSha256&&previous.profile===commanderPlayProfileKey(deck))return previous.result;
-  const result=commanderRuntimeModule.assessPagesPolicyImpact(state,deck,ee,saved);
-  if(["unchanged","affected","legacy-unverified"].includes(result.status)&&result.current?.unresolvedIdentityCount===0)
+  let result=commanderRuntimeModule.assessPagesPolicyImpact(state,deck,ee,saved);
+  if(result.status==="legacy-unverified"&&saved===null&&run.bracket===null&&run.from==="engine"&&
+     run.inputsKey===analysisInputsKey(deck)&&commanderExactSavedList(deck,run)&&
+     result.current?.status==="verified-current"&&result.current.policy?.artifactSha256===state.policy.artifactSha256&&
+     result.current.unresolvedIdentityCount===0&&result.current.minimumNotRuledOut)
+    result={status:"recovered",current:result.current};
+  if(["unchanged","affected","legacy-unverified","recovered"].includes(result.status)&&result.current?.unresolvedIdentityCount===0)
     commanderImpactCache.set(run,{deck,artifact:state.policy.artifactSha256,profile:commanderPlayProfileKey(deck),result});
   return result;
 }
 function commanderDisplayReport(deck,run){
   const result=commanderSavedImpact(deck,run);
-  return ["same-policy","unchanged"].includes(result.status)?result.current:null;
+  return ["same-policy","unchanged","recovered"].includes(result.status)?result.current:null;
+}
+// Historical display only: no score, current legality, recommendations or
+// policy authority may read this snapshot. Never infer from a legacy number.
+function commanderExactSavedList(deck,run){
+  return !!(deck&&run?.manual&&run.incomplete===false&&run.key===it(deck)&&run.list&&
+    Object.keys(run.list).length===Object.keys(deck.cards).length&&
+    Object.entries(deck.cards).every(([key,qty])=>run.list[key]===qty));
+}
+function commanderSavedBracketSnapshot(deck,run){
+  if(!commanderExactSavedList(deck,run))return null;
+  const report=run.engine?.commanderPolicy;
+  const row=report?.brackets?.find(item=>item.id===report.minimumNotRuledOut);
+  const snapshot=report?.status==="verified-current"&&report.unresolvedIdentityCount===0&&row?
+    {ordinal:row.ordinal,artifactSha256:report.policy?.artifactSha256,lastVerifiedAt:report.policy?.lastVerifiedAt,
+      playProfileKey:run.commanderPlayProfileKey??null}:run.lastVerifiedCommanderBracket;
+  if(!snapshot||!Number.isInteger(snapshot.ordinal)||snapshot.ordinal<1||snapshot.ordinal>5||
+     !/^[a-f0-9]{64}$/.test(snapshot.artifactSha256??"")||
+     !Number.isFinite(Date.parse(snapshot.lastVerifiedAt))||
+     snapshot.playProfileKey!==(deck.commanderPlayProfile?JSON.stringify(deck.commanderPlayProfile):null))return null;
+  return snapshot;
+}
+function commanderHistoricalBracket(deck,run){
+  return currentCommanderRuntime()?null:commanderSavedBracketSnapshot(deck,run);
 }
 function commanderRunLabel(run,historical=false,deck=E){
   const report=historical?run?.engine?.commanderPolicy:commanderDisplayReport(deck,run);
   const row=report?.brackets?.find(row=>row.id===report.minimumNotRuledOut);
   return row?"Bracket "+row.ordinal+" · "+row.label+(historical?" (saved)":" minimum"):
-    historical?(Number.isInteger(run?.bracket)?"Legacy bracket "+run.bracket:"Bracket unavailable (saved)"):"Current bracket unverified";
+    historical?(Number.isInteger(run?.bracket)?"Legacy bracket "+run.bracket:"Bracket unavailable (saved)"):
+    commanderHistoricalBracket(deck,run)? "Bracket "+commanderHistoricalBracket(deck,run).ordinal+" (last verified)":"Current bracket unverified";
 }
 function commanderRunNumber(run,deck=E){const report=commanderDisplayReport(deck,run);return report?.brackets.find(row=>row.id===report.minimumNotRuledOut)?.ordinal??"—"}
 function commanderLibraryOrdinal(deck,run=ue(deck)){
@@ -1074,6 +1106,12 @@ function lr(){
   r.commanderRecommendationTargetKey=commanderRecommendationTarget(e,t.commanderPolicy).key??null;
   r.commanderPlayProfileKey=commanderPlayProfileKey(e);
   r.commanderRosterKey=currentCommanderRuntime()?commanderRuntimeModule.pagesCommanderPlayRosterKey(e,ee):null;
+  // Account saves retain one current run; an outage must not delete the
+  // previous verified badge. This separate snapshot stays historical.
+  if(t.commanderPolicy===null){
+    const last=commanderSavedBracketSnapshot(e,ue(e));
+    if(last)r.lastVerifiedCommanderBracket={...last};
+  }
   const fits={},checkedReveals=[];
   const cards=Ve(e.cards,e).map(row=>row.c);
   const context={deck:e,run:r,cards,colors:Ft(e.cmd.map(ee).filter(Boolean)),
@@ -2690,7 +2728,7 @@ const sheetDismissHandlers=new WeakMap();
 function usesNotificationsSheetMotion(sheet){
   return sheet.dataset.sheetMotion==="notifications"||sheet.dataset.sheetMotion==="notifications-compact";
 }
-function le(content,classes,{fromDeckOptions=false,fromCardActions=false,returnFocus=null,gesture=null,motion=null,onDismiss=null}={}){
+function le(content,classes,{fromDeckOptions=false,fromCardActions=false,returnFocus=null,gesture=null,motion=null,onDismiss=null,nonCardMotion=false}={}){
   const active=document.activeElement;
   const outgoing=fromDeckOptions?document.querySelector(".sheet.deck-options-sheet:not([data-dismissing])"):
     fromCardActions?document.querySelector(".sheet:is(.deck-card-actions:not(.deck-card-menu),.exact-printing-picker[data-card-commander-picker]):not([data-dismissing])"):null;
@@ -2737,7 +2775,10 @@ function le(content,classes,{fromDeckOptions=false,fromCardActions=false,returnF
     chrome.appendChild(controls);
   }
   if(footer)sheet.appendChild(footer);
-  if(swipe)ec(sheet,gesture||{});
+  if(swipe){
+    if(nonCardMotion){sheet.dataset.nonCardMotion="true";bindNonCardSheetPull(sheet,gesture||{});}
+    else ec(sheet,gesture||{});
+  }
   activateCoreModal(sheet,trigger);
   if(handoff){
     releaseCoreModal(handoff,false);
@@ -2846,7 +2887,11 @@ function dismissSheet(sheet=document.querySelector(".sheet"),close=null){
     return;
   }
   const backdrop=sheet.previousElementSibling;
-  const from=getComputedStyle(sheet).transform;
+  const presented=getComputedStyle(sheet),from=presented.transform;
+  const contour=sheet.dataset.nonCardMotion==="true"&&sheet.dataset.sheetMotion==="notifications"
+    ?sheet.querySelector(".ec-noncard-sheet-contour"):null;
+  const cornerPose=contour?getComputedStyle(contour).transform:null;
+  const fromCorners=cornerPose&&cornerPose!=="none"?cornerPose:"translate3d(0,-24px,0)";
   const menuOpacity=sheet.classList.contains("deck-card-menu")?getComputedStyle(sheet).opacity:null;
   sheet.dataset.dismissing="true";
   xn();
@@ -2869,6 +2914,10 @@ function dismissSheet(sheet=document.querySelector(".sheet"),close=null){
     ?{duration:sheet.classList.contains("sheet-dragging")?320:270,easing:"cubic-bezier(.22,.66,.32,1)",fill:"both"}
     :uiMotion.sheetExit;
   const exit=sheet.animate([{transform:from},{transform:"translateY(100%)"}],timing);
+  if(contour){
+    contour.getAnimations().forEach(a=>a.cancel());
+    contour.animate([{transform:fromCorners},{transform:"translate3d(0,0,0)"}],timing);
+  }
   fadeSheetBackdrop(backdrop,timing);
   settleSheetExit(sheet,exit,timing,close,preference);
 }
@@ -2985,6 +3034,181 @@ function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,
   },{passive:true});
   sheet.addEventListener("touchmove",event=>{
     if(event.touches.length===1)move(event.touches[0],event);
+  },{passive:false});
+  sheet.addEventListener("touchend",event=>end(event.changedTouches[0],event,false),{passive:false});
+  sheet.addEventListener("touchcancel",event=>end(event.changedTouches[0],event,true));
+  sheet.addEventListener("pointerdown",event=>{
+    if(event.pointerType==="touch"||event.button!==0||event.target.closest("button,a,[data-a]"))return;
+    start(event,event.target);
+  });
+  sheet.addEventListener("pointermove",event=>{if(event.pointerType!=="touch")move(event,event)});
+  sheet.addEventListener("pointerup",event=>{if(event.pointerType!=="touch")end(event,event,false)});
+  sheet.addEventListener("pointercancel",event=>{if(event.pointerType!=="touch")end(event,event,true)});
+  sheet.addEventListener("lostpointercapture",event=>{if(event.target===sheet&&event.pointerType!=="touch")end(event,event,true)});
+}
+// Opt-in only: card and deck-edit surfaces keep ec() and their approved motion.
+// One presented transform and one scrim owner through drag, interruption and return.
+function bindNonCardSheetPull(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,close=null}={}){
+  const full=sheet.dataset.sheetMotion==="notifications";
+  // Move a fixed rounded paint plane within the existing rectangular sheet.
+  // Reveal the top contour without repainting the radius or clipping content.
+  const contour=full?document.createElement("div"):null;
+  if(contour){
+    contour.className="ec-noncard-sheet-contour";
+    contour.setAttribute("aria-hidden","true");
+    sheet.append(contour);
+  }
+  const headerOnly=full||chromeOnly;
+  const backdrop=sheet.previousElementSibling;
+  const preference=matchMedia("(prefers-reduced-motion: reduce)");
+  let contact=null,frame=0,offset=0,shadeCorrection=0,cornerCorrection=0,returnTimer=0;
+  const curve="cubic-bezier(.2,.75,.25,1)";
+  const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
+  function shade(y){return 1-.62*clamp(y/110,0,1)}
+  // The top contour is part of the sheet, not an independently moving header.
+  // Expose its rounded top via one translated fixed-radius paint layer.
+  function corners(y){return 24*clamp(y/110,0,1)}
+  function cancelFrame(){if(frame)cancelAnimationFrame(frame);frame=0}
+  function clearReturn(){
+    clearTimeout(returnTimer);returnTimer=0;
+    preference.removeEventListener?.("change",onReturnPreference);
+  }
+  function finishReturn(){
+    clearReturn();
+    if(!sheet.isConnected||sheet.dataset.dismissing||contact?.dragging)return;
+    sheet.classList.remove("sheet-dragging");
+    sheet.style.transition="";
+    sheet.style.transform="";
+    if(contour){contour.style.transition="";contour.style.transform=""}
+    backdrop.style.transition="";
+    backdrop.style.opacity="";
+    offset=0;
+    cornerCorrection=0;
+  }
+  function onReturnPreference(){if(preference.matches)finishReturn()}
+  function flush(){
+    cancelFrame();
+    if(preference.matches||!sheet.isConnected||sheet.dataset.dismissing)return;
+    const y=Math.max(0,offset);
+    sheet.style.transform="translate3d(0,"+y+"px,0)";
+    if(full){
+      const r=clamp(corners(y)+cornerCorrection,0,24);
+      contour.style.transform="translate3d(0,"+(r-24)+"px,0)";
+    }
+    backdrop.style.opacity=String(clamp(shade(y)+shadeCorrection,0,1));
+  }
+  function atTop(target){
+    for(let node=target;node&&node!==sheet;node=node.parentElement){
+      if(node.scrollTop>1)return false;
+    }
+    return true;
+  }
+  function start(point,target){
+    if(sheet.dataset.dismissing||contact||!sheet.isConnected)return;
+    if(headerOnly&&!chrome?.contains(target))return;
+    if(target.closest("input,textarea,select,[contenteditable]")||
+       chrome?.contains(target)&&target.closest("button,a"))return;
+    const t=performance.now();
+    contact={id:point.identifier??point.pointerId,x:point.clientX,y:point.clientY,
+      target,canPull:atTop(target),dragging:false,origin:0,samples:[{y:point.clientY,t}]};
+  }
+  function record(p,point){
+    const t=performance.now();
+    p.samples.push({y:point.clientY,t});
+    while(p.samples.length>2&&t-p.samples[1].t>95)p.samples.shift();
+    // Bound work even when a hardware source produces more than 120 input events/s.
+    if(p.samples.length>16)p.samples.shift();
+  }
+  function move(point,event){
+    if(sheet.dataset.dismissing||!contact||contact.id!==(point.identifier??point.pointerId))return;
+    const p=contact,dx=point.clientX-p.x,dy=point.clientY-p.y;
+    const claiming=!p.dragging;
+    if(claiming){
+      if(Math.max(Math.abs(dx),Math.abs(dy))<8)return;
+      if(!p.canPull||dy<8||dy<Math.abs(dx)*1.2||!atTop(p.target)||!event.cancelable){
+        contact=null;return;
+      }
+      // Read the presented geometry once BEFORE canceling animation/transition.
+      // This holds the same physical sheet under a new finger during rebound.
+      if(!preference.matches){
+        const style=getComputedStyle(sheet),transform=style.transform;
+        p.origin=transform==="none"?0:Math.max(0,new DOMMatrixReadOnly(transform).m42);
+        const alpha=Number(getComputedStyle(backdrop).opacity);
+        p.shadeCorrection=(Number.isFinite(alpha)?alpha:shade(p.origin))-shade(p.origin);
+        if(full){
+          const t=getComputedStyle(contour).transform;
+          const sampled=t==="none"?0:24+new DOMMatrixReadOnly(t).m42;
+          p.cornerCorrection=(Number.isFinite(sampled)?sampled:corners(p.origin))-corners(p.origin);
+        }
+        const hasAnimation=sheet.getAnimations().some(a=>!a.transitionProperty&&a.playState!=="finished");
+        if(hasAnimation)sheet.style.animation="none";
+        sheet.getAnimations().forEach(a=>a.cancel());
+        backdrop.getAnimations().forEach(a=>a.cancel());
+      }
+      clearReturn();
+      p.dragging=true;
+      sheet.classList.add("sheet-dragging");
+      sheet.style.transition="none";
+      if(contour){contour.getAnimations().forEach(a=>a.cancel());contour.style.transition="none"}
+      backdrop.style.transition="none";
+      if(event.pointerId!=null)try{sheet.setPointerCapture(event.pointerId)}catch{}
+    }
+    if(!event.cancelable){end(point,event,true);return}
+    event.preventDefault();
+    record(p,point);
+    offset=Math.max(0,p.origin+dy);
+    // Fade the small residual scrim correction during continued movement, not on a timer.
+    shadeCorrection=(p.shadeCorrection||0)*Math.max(0,1-Math.abs(dy)/32);
+    cornerCorrection=(p.cornerCorrection||0)*Math.max(0,1-Math.abs(dy)/32);
+    if(preference.matches)return;
+    if(claiming)flush();
+    else if(!frame)frame=requestAnimationFrame(flush);
+  }
+  function end(point,event,cancelled){
+    if(!contact||point&&contact.id!==(point.identifier??point.pointerId))return;
+    const p=contact;contact=null;
+    if(!p.dragging)return;
+    if(!cancelled&&event.cancelable)event.preventDefault();
+    const dy=point?point.clientY-p.y:0,dx=point?point.clientX-p.x:0;
+    if(!cancelled&&point){
+      record(p,point);
+      offset=Math.max(0,p.origin+dy);
+      shadeCorrection=(p.shadeCorrection||0)*Math.max(0,1-Math.abs(dy)/32);
+      cornerCorrection=(p.cornerCorrection||0)*Math.max(0,1-Math.abs(dy)/32);
+    }
+    const first=p.samples[0],last=p.samples.at(-1);
+    const speed=(last.y-first.y)/Math.max(16,last.t-first.t);
+    // Use recent release direction; an earlier fling must not dismiss after
+    // the finger reverses. A release-only coordinate is never discarded.
+    if(!cancelled&&dy>=Math.abs(dx)*1.2&&speed>=-.35&&(offset>=56||offset>=32&&speed>.45)){
+      flush();
+      dismissSheet(sheet,close);
+      return;
+    }
+    if(preference.matches){cancelFrame();finishReturn();return}
+    flush();
+    // Keep the moving material in its existing single-filter state until
+    // the return is actually finished; do not swap it mid-rebound.
+    sheet.style.transition=full?"transform 270ms "+curve:"transform .2s ease-out";
+    sheet.style.transform="";
+    if(contour){
+      contour.style.transition="transform 270ms "+curve;
+      contour.style.transform="";
+    }
+    backdrop.style.transition=full?"opacity 270ms ease-out":"opacity .2s ease-out";
+    backdrop.style.opacity="";
+    preference.addEventListener?.("change",onReturnPreference);
+    returnTimer=setTimeout(finishReturn,full?300:230);
+  }
+  // No polling: one immediate first paint, subsequent input coalesced to one
+  // render callback, bounded settling, and no listeners added to window.
+  sheet.addEventListener("touchstart",event=>{
+    if(event.touches.length!==1){end(null,event,true);return}
+    start(event.touches[0],event.target);
+  },{passive:true});
+  sheet.addEventListener("touchmove",event=>{
+    if(event.touches.length===1)move(event.touches[0],event);
+    else end(null,event,true);
   },{passive:false});
   sheet.addEventListener("touchend",event=>end(event.changedTouches[0],event,false),{passive:false});
   sheet.addEventListener("touchcancel",event=>end(event.changedTouches[0],event,true));
@@ -3612,7 +3836,7 @@ function openInbox(){
     '<button type="button" data-inbox-filter="all" aria-pressed="true">All</button><button type="button" data-inbox-filter="unread" aria-pressed="false">Unread</button></div>'+
     (accountSocialBeta?'<div data-social-notifications><p role="status" class="mut" hidden></p></div>':"")+
     '<section hidden><h4>Today</h4><ul class="notify-list" data-note-group="today"></ul></section>'+
-    '<section hidden><h4>Earlier</h4><ul class="notify-list" data-note-group="earlier"></ul></section><p class="mut notify-empty" hidden></p></div>',"notification-sheet",{motion:"notifications"});
+    '<section hidden><h4>Earlier</h4><ul class="notify-list" data-note-group="earlier"></ul></section><p class="mut notify-empty" hidden></p></div>',"notification-sheet",{motion:"notifications",nonCardMotion:true});
   inboxPanels.set(sheet,{filter:"all",hidden:new Set(),local:new Map(),social:[]});
   for(const control of sheet.querySelectorAll("[data-inbox-filter]"))control.onclick=()=>{
     inboxPanels.get(sheet).filter=control.dataset.inboxFilter;renderInboxLayout(sheet);
@@ -3722,9 +3946,13 @@ var ri="";function Tn(e){if(accountShellDocument&&(!accountShellDocument.editor|
 // catalog or signed-in data until a real destination is selected.
 const exploreRoots=new Set(["home","decks","new","tools","cards"]);
 const exploreDestinations=[
-  {href:"#/new",title:"New Releases",icon:m.spark},
-  {href:"#/cards/commanders",title:"Commander Discovery",icon:m.cards}
+  {href:"#/new",title:"New Releases",icon:'<img class="explore-destination-art" src="img/explore/dragon-awakening-320.webp" width="320" height="320" alt="" decoding="async" draggable="false">'},
+  {href:"#/cards/commanders",title:"Commander Discovery",icon:'<img class="explore-destination-art" src="img/explore/iron-crown-320.webp" width="320" height="320" alt="" decoding="async" draggable="false">'}
 ];
+// The approved Grimoire preview is visual only until the existing Collections admission is ready.
+const grimoireExploreDestination={href:"#/collections",title:"Grimoire",icon:'<img class="explore-destination-art" src="img/explore/ancient-codex-320.webp" width="320" height="320" alt="" decoding="async" draggable="false">'};
+// Inbox is a visual-only preview; no Social route, data or permission is exposed.
+const inboxExploreDestination={href:null,title:"Inbox",icon:'<img class="explore-destination-art" src="img/explore/raven-courier-320.webp" width="320" height="320" alt="" decoding="async" draggable="false">'};
 const exploreModalKey="ecExplore";
 const exploreAnchorKey="ecExploreOrigin";
 let explorePanel,exploreBackPending=false,exploreQueued=null,exploreIntent=0,exploreReturnOrigin=null;
@@ -3814,7 +4042,7 @@ function exploreReveal(track=true){
     exploreOpener()?.setAttribute("aria-expanded","true");
     return;
   }
-  const destinations=mountedCollectionsSurface()?[...exploreDestinations,{href:"#/collections",title:"Collections",icon:m.cards}]:exploreDestinations;
+  const destinations=[...exploreDestinations,{...grimoireExploreDestination,href:mountedCollectionsSurface()?grimoireExploreDestination.href:null},inboxExploreDestination];
   const opener=exploreOpener(),node=document.createElement("div");
   const panel={node,opener,phase:"open",hash:location.hash,resize:null,timer:0,realign:null};
   explorePanel=panel;
@@ -3826,7 +4054,7 @@ function exploreReveal(track=true){
     'srcset="img/primary-3x2/uncharted-seas-888.webp 888w, img/primary-3x2/uncharted-seas-1290.webp 1290w, img/primary-3x2/uncharted-seas-1674.webp 1674w" '+
     'sizes="(max-height: 520px) 200px, (max-width: 540px) calc(100vw - 32px), 474px" '+
     'width="888" height="592" alt="" decoding="async"><h2 id="explore-title">Explore</h2></header><div class="explore-options">'+destinations.map(({href,title,icon})=>
-      '<div class="explore-choice-origin"><a class="explore-choice" href="'+href+'">'+
+      '<div class="explore-choice-origin"><a class="explore-choice" draggable="false"'+(href?' href="'+href+'"':' role="link" aria-disabled="true" title="Coming soon"')+'>'+
       '<span class="explore-destination-icon" aria-hidden="true">'+icon+'</span><b>'+title+'</b></a></div>').join("")+
     '</div></section><button type="button" class="explore-exit" aria-label="Close Explore">'+exploreGlyph()+'<span>Explore</span></button>';
   const exit=node.querySelector(".explore-exit"),art=node.querySelector(".explore-art");
@@ -3848,8 +4076,59 @@ function exploreReveal(track=true){
   exploreMeasure(panel);activateCoreModal(node,opener,exit);
   // Commit the origin once before entering; no timer delays real controls.
   node.getBoundingClientRect();exploreEnter(panel);
+  // Only a deliberate tile tap activates a destination. Keep the native
+  // href for keyboard/accessibility and the existing account route guard,
+  // but stop image/link menus, dragging and held/cancelled touch activation.
+  let tilePress=null,suppressTileClick=false;
+  function endTilePress(cancelled=false){
+    if(!tilePress)return;
+    tilePress.link.classList.remove("explore-pressed");
+    suppressTileClick=cancelled||tilePress.cancelled||performance.now()-tilePress.started>=500;
+    tilePress=null;
+  }
+  node.addEventListener("pointerdown",event=>{
+    if(!event.isPrimary){endTilePress(true);return;}
+    endTilePress(true);suppressTileClick=false;
+    const link=event.target.closest(".explore-choice");
+    if(!link||event.button!==0||panel.phase!=="open")return;
+    tilePress={link,id:event.pointerId,x:event.clientX,y:event.clientY,started:performance.now(),cancelled:false};
+    link.classList.add("explore-pressed");
+  },{passive:true});
+  node.addEventListener("pointermove",event=>{
+    if(tilePress?.id!==event.pointerId||tilePress.cancelled)return;
+    if(Math.hypot(event.clientX-tilePress.x,event.clientY-tilePress.y)>12){
+      tilePress.cancelled=true;tilePress.link.classList.remove("explore-pressed");
+    }
+  },{passive:true});
+  node.addEventListener("pointerup",event=>{
+    if(tilePress?.id===event.pointerId)endTilePress();
+  },{passive:true});
+  node.addEventListener("pointercancel",event=>{
+    if(tilePress?.id===event.pointerId)endTilePress(true);
+  },{passive:true});
+  node.addEventListener("lostpointercapture",event=>{
+    if(tilePress?.id===event.pointerId)endTilePress(true);
+  },{passive:true});
+  node.addEventListener("pointerout",event=>{
+    if(tilePress?.id===event.pointerId&&event.pointerType==="mouse"&&!node.contains(event.relatedTarget))endTilePress(true);
+  },{passive:true});
+  // WebKit's touch callout is also suppressed in CSS: contextmenu alone
+  // is not sufficient on iOS. Do not intercept global touch/scroll events.
+  for(const type of ["contextmenu","dragstart","selectstart","auxclick"])node.addEventListener(type,event=>{
+    if(!event.target.closest(".explore-choice"))return;
+    event.preventDefault();
+    if(type==="contextmenu"||type==="dragstart")endTilePress(true);
+  });
   node.addEventListener("click",event=>{
     const link=event.target.closest(".explore-choice");
+    if(suppressTileClick&&(event.detail!==0||event.pointerType)){
+      suppressTileClick=false;event.preventDefault();return;
+    }
+    if(link&&(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)){
+      event.preventDefault();return;
+    }
+    // A preview has no URL and must not mutate history, dismiss Explore, or start inventory loading.
+    if(link&&(link.getAttribute("aria-disabled")==="true"||link.getAttribute("href")==="#/collections"&&!mountedCollectionsSurface())){event.preventDefault();return;}
     if(link&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){
       event.preventDefault();
       exploreIntent++;
@@ -3935,7 +4214,7 @@ I["share-application"]=async function(){
   ct();
   le('<h3>Share EverCraft</h3><p class="prose">Select and copy this public invitation link.</p>'+
     '<label class="fld"><span>EverCraft invitation link</span><input id="evercraft-invite-url" type="url" readonly value="'+o(appInviteUrl)+'"></label>'+
-    '<div class="acts"><button class="btn" data-a="closesheet">Done</button></div>');
+    '<div class="acts"><button class="btn" data-a="closesheet">Done</button></div>',null,{nonCardMotion:true});
   document.getElementById("evercraft-invite-url")?.select();
 };
 const homeLegalCreditsHref="./privacy.html#artwork-credits";
@@ -5021,13 +5300,47 @@ function deckCommanderLabel(names,colors,recent=false){
   return shell+'<span class="dt-commander-name" title="'+o(full)+'">'+name+
     '</span><span class="dt-commander-pips">'+ed(Array.isArray(colors)?colors:[])+'</span>'+(recent?'</span>':'</p>');
 }
+/* Library static material: the original two commander-color glows and
+   graphite base are a 128px indexed texture at the gallery's preferred 2.15:1
+   ratio. Only its 256-entry PNG palette varies by the validated deck color.
+   Prefix + PLTE + suffix align to base64 groups; no canvas, network, layout
+   reads, scroll observer, deferred paint, or per-frame work. */
+const libraryPaletteTexture={"prefix":"iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAMAAAD04JH5","suffix":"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","book":"G48mIBsKJ1YenB79HhkgJxBsIMkdsiFUEFofhxDuJmQQbCF6EH0jABBfHxAW3TAKEUNPNBXBMmwQQxzYHGEk2hB7Jv0RUUzXEUpOAB1DIoMc3yOuGkQwxRD5Jz0RQkqKEVFLrxDsOZwQSx37EVZepxYsPLAWBT4iEMowcBDdMZYbgCqBENk67xtAK+MQ7zxPEMc01RDTNgcZ4DI/EOkyrBDkM7YQ9D2IFZY/mBVsQRsUqC1eESBHURbROCQXMT+LFuJBKBfNPFcXiT3uENIpHxDTKe0RDCgdFhw5dBqRLzURBjc+EN84XxKCNz4TIjhJEN4qxBDvK6IYMzlhGDA60hmoM9QZTzUkGQ02pxiSN/IQ+ixxEnhPxhQTT2oVX0L4FqJCxBUiRVgWTkSEFHtG5BX9RoAScVEmE+lQ8xCVJQQUfky8FE5OCBSySpYU5kukFWpIJBVlSX4THT4lFIc+DxJlUrQTpFKiFoEwuhKxTRASgE5pGhIpYhnCKmkTTzyNFK08fBAaGaAQNxvOEk9UNRNqVFAQhih0GpIoWhL+OtwUIjr2EyQ5bBSFOXkSk0rCEuNL1RLqVaYSrlbGE4c3dRTmOBkS7ESDFEBEeROrSGETuUmtFGYwUBSUMZESkVfaEm5Y7RMTQUoUOkFoEu9C/xQTQwgS8z/JFBc/nhM9ReYS/0cxF6IupBQyMq8VXTL7D+EVSw/uFn0P/RegEBMYsRFUV+sRTFkdFXcwyRXHMcgRSlpOElJaKBgALdoY9S6dD+ATAQ/dFCAQLRsgEEYdYBjQLCcYdS0GEYpckhF1XZMRNFt1Eh9bdg/1ENoP6BHrEekwiBNHMJERblXCEVdWyhQVM+YVHTPGEG8mXBB9J7MRpjTvEpY0vhP2NokUfzWpEU5T1RFOVNERtTY7ErM1/BHlOH4SDDmNFjI0NBevNEkSUTv0EdA80xIlM6UTFTPEEiAxcBNNMaAQiyRaEJ0ltRZKNXsYBjWeEdE6bhGaO2wSVD11Ebk+QRC4L1YRui+GE/YvYBS0Lp8Q+T+9EeA//hIXMn8TBTKmEQRDfxH5Q8URAEDEEf9A6xD9QowR1kLKEPI+thIQPxURGUG2Ej1B9RESRVMSCEXMHKsmHhxIJ4wZ3C3uGw8tlBOiNSoUwzS0EHwiOxCII7QQsi5TEZcueREPRGcR8kTKGzApVRwPKPQVdi/HF0wvXhFbUiYRRVL1FlIxfBcBMxIRMl/XEQ9hNxlNK0UaESyEGQ4vzhifMPEX1DHgGJwzHRETRkoR/UbUEUdQXhFDUWEVdjr+Fsg67xEnSF0SMkgXFaw24RczNq0QUh6TEGEgHhAnGmcQPBxkETFJcBJXSWwQoS1UEX4tXg=="};
+const libraryDeckMaterialCache=new Map();
+let libraryPaletteBook,libraryPaletteCrc;
+function libraryDeckRasterStyle(color){
+  if(!/^#[a-f0-9]{6}$/i.test(color||""))return "";
+  const key=color.toLowerCase(),cached=libraryDeckMaterialCache.get(key);
+  if(cached){libraryDeckMaterialCache.delete(key);libraryDeckMaterialCache.set(key,cached);return cached;}
+  try{
+    if(!libraryPaletteBook){
+      const book=atob(libraryPaletteTexture.book);
+      libraryPaletteBook=Uint16Array.from({length:512},(_,i)=>(book.charCodeAt(i*2)<<8)|book.charCodeAt(i*2+1));
+      libraryPaletteCrc=Uint32Array.from({length:256},(_,n)=>{for(let i=0;i<8;i++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0;});
+    }
+    const rgb=[1,3,5].map(i=>parseInt(key.slice(i,i+2),16));
+    const chunk=new Uint8Array(780);chunk.set([0,0,3,0,80,76,84,69]);
+    for(let i=0;i<256;i++){
+      const low=libraryPaletteBook[i*2],high=libraryPaletteBook[i*2+1],delta=(high-low)/255;
+      for(let c=0;c<3;c++)chunk[8+i*3+c]=Math.round((low+delta*rgb[c])/256);
+    }
+    let crc=0xffffffff;
+    for(let i=4;i<776;i++)crc=libraryPaletteCrc[(crc^chunk[i])&255]^(crc>>>8);
+    crc=(crc^0xffffffff)>>>0;new DataView(chunk.buffer).setUint32(776,crc);
+    const image=libraryPaletteTexture.prefix+btoa(String.fromCharCode(...chunk))+libraryPaletteTexture.suffix;
+    const style=";--ec-library-raster:url(data:image/png;base64,"+image+")";
+    libraryDeckMaterialCache.set(key,style);
+    if(libraryDeckMaterialCache.size>48)libraryDeckMaterialCache.delete(libraryDeckMaterialCache.keys().next().value);
+    return style;
+  }catch{return ""} // Original CSS always remains the fallback.
+}
 function Mn(){
   let latest;
   for(const id of Object.keys(h.decks)){
     if(latest===undefined||(h.decks[id].opened||0)>(h.decks[latest].opened||0))latest=id;
   }
   return latest;
-}function ca(e,t){t=t||{};var n=Rt(e),art=deckCommanderCoverPresentation(e),cover=art?.source,priority=t.lead?"high":t.priority||"",a=qs(e),r=ue(e),s=Ht(e),valuation=deckCoverState(e),i=valuation.count,l=h.pins.indexOf(e.id)>-1,c=e.kind!=="showcase"&&!valuation.complete,u=e.kind==="showcase"?[e.cmdName||""]:Ae(e),d=e.kind==="showcase"?e.ci:Ft((e.cmd||[]).map(ee).filter(Boolean)),f=e.kind==="showcase"?"":"#/deck/"+e.id,p=commanderLibraryOrdinal(e,r),y=r&&s!=="invalid"?r.score.toFixed(1):"\u2014",v=r&&r.from==="sample"||!r&&e.kind!=="showcase",g=c?'<span class="chip draft"><b class="n">'+i+"</b> / 100 \xB7 Draft</span>":(s==="current"&&r?(p===null?'':'<span class="chip">Bracket <b class="n">'+p+'</b></span>')+'<span class="chip"><b class="n">'+y+'</b> EverCraft Score</span>':"")+(valuation.complete?deckCoverPriceChip(e):'<span class="chip"><b class="n">'+i+"</b> cards</span>");return'<div class="dtile'+(t.lead?" live":"")+(t.resume?" home-resume-tile":"")+(t.library?" library-cover":"")+'" style="'+Ja({col:a})+'" id="dt-'+o(e.id)+'">'+(f?'<a class="dt-hit" href="'+f+'" aria-label="Open '+o(e.name)+'"></a>':'<button class="dt-hit" data-a="other" aria-label="Open '+o(e.name)+'"></button>')+decorativeDeckImage(e,art,"tile",{priority:t.lead||priority==="high"})+'<div class="sh"></div>'+'<div class="dt-txt">'+deckCommanderLabel(u,d)+"<h2>"+o(e.name)+'</h2><div class="dt-meta">'+g+'</div></div>'+(u.length&&e.kind!=="showcase"?'<p class="dt-cr" data-commander-cover-caption>'+commanderCoverCaption(art,e)+'</p>':"")+'<div class="dt-flags">'+(t.lastOpened?'<span class="lo-tag">Last opened</span>':"")+(l?'<span class="pin-tag" aria-label="Pinned">'+m.pin+"</span>":"")+'</div><button class="dt-more ib" data-dmore="'+o(e.id)+'" aria-label="More for '+o(e.name)+'">'+m.more+"</button></div>"}function pc(e,opener){var t=h.decks[e],n=h.pins.indexOf(e)>-1,a=t.kind!=="showcase";le('<div class="pk-head"><div><h3>'+o(t.name)+'</h3><small>Deck options</small></div><button type="button" class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><div class="dmore"><button class="printbtn" data-a="pin" data-id="'+o(e)+'">'+m.pin+"<span><b>"+(n?"Unpin":"Pin to top")+"</b><small>"+(n?"Returns to its sorted place":"Keeps it at the top of Decks")+"</small></span></button>"+(a?'<a class="printbtn" href="#/deck/'+o(e)+'">'+m.over+"<span><b>Open deck</b><small>Overview</small></span>"+m.next+'</a><button class="printbtn" data-a="export" data-id="'+o(e)+'">'+m.share+'<span><b>Export decklist</b><small>Export as plain text</small></span></button><button class="printbtn" data-a="rename" data-id="'+o(e)+'">'+m.pencil+'<span><b>Rename deck</b><small>Updates the name everywhere this deck appears</small></span></button><button class="printbtn" data-a="sharedeck" data-id="'+o(e)+'">'+m.link+'<span><b>Share deck</b><small>Create a read-only link</small></span></button><button class="printbtn" data-a="vis" data-id="'+o(e)+'">'+m.eye+"<span><b>Visibility</b><small>"+o(kc(t))+'</small></span></button><div class="menu-div" role="separator"></div><button class="printbtn danger" data-a="deldeck" data-id="'+o(e)+'">'+m.trash+"<span><b>Delete deck</b><small>Removes it everywhere and revokes its links</small></span></button>":"")+"</div>","deck-options-sheet",{returnFocus:opener,motion:"notifications-compact"})}
+}function ca(e,t){t=t||{};var n=Rt(e),art=deckCommanderCoverPresentation(e),cover=art?.source,priority=t.lead?"high":t.priority||"",a=qs(e),r=ue(e),s=Ht(e),valuation=deckCoverState(e),i=valuation.count,l=h.pins.indexOf(e.id)>-1,c=e.kind!=="showcase"&&!valuation.complete,u=e.kind==="showcase"?[e.cmdName||""]:Ae(e),d=e.kind==="showcase"?e.ci:Ft((e.cmd||[]).map(ee).filter(Boolean)),f=e.kind==="showcase"?"":"#/deck/"+e.id,p=commanderLibraryOrdinal(e,r),lastBracket=p===null?commanderHistoricalBracket(e,r):null,y=r&&s!=="invalid"?r.score.toFixed(1):"\u2014",v=r&&r.from==="sample"||!r&&e.kind!=="showcase",g=c?'<span class="chip draft"><b class="n">'+i+"</b> / 100 \xB7 Draft</span>":(s==="current"&&r?(p===null?(lastBracket?'<span class="chip">Bracket <b class="n">'+lastBracket.ordinal+'</b> · Last verified</span>':''):'<span class="chip">Bracket <b class="n">'+p+'</b></span>')+'<span class="chip"><b class="n">'+y+'</b> EverCraft Score</span>':"")+(valuation.complete?deckCoverPriceChip(e):'<span class="chip"><b class="n">'+i+"</b> cards</span>");return'<div class="dtile'+(t.lead?" live":"")+(t.resume?" home-resume-tile":"")+(t.library?" library-cover":"")+'" style="'+Ja({col:a})+(t.library?libraryDeckRasterStyle(a):"")+'" id="dt-'+o(e.id)+'">'+(f?'<a class="dt-hit" href="'+f+'" aria-label="Open '+o(e.name)+'"></a>':'<button class="dt-hit" data-a="other" aria-label="Open '+o(e.name)+'"></button>')+decorativeDeckImage(e,art,"tile",{priority:t.lead||priority==="high"})+'<div class="sh"></div>'+'<div class="dt-txt">'+deckCommanderLabel(u,d)+"<h2>"+o(e.name)+'</h2><div class="dt-meta">'+g+'</div></div>'+(u.length&&e.kind!=="showcase"?'<p class="dt-cr" data-commander-cover-caption>'+commanderCoverCaption(art,e)+'</p>':"")+'<div class="dt-flags">'+(t.lastOpened?'<span class="lo-tag">Last opened</span>':"")+(l?'<span class="pin-tag" aria-label="Pinned">'+m.pin+"</span>":"")+'</div><button class="dt-more ib" data-dmore="'+o(e.id)+'" aria-label="More for '+o(e.name)+'">'+m.more+"</button></div>"}function pc(e,opener){var t=h.decks[e],n=h.pins.indexOf(e)>-1,a=t.kind!=="showcase";le('<div class="pk-head"><div><h3>'+o(t.name)+'</h3><small>Deck options</small></div><button type="button" class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><div class="dmore"><button class="printbtn" data-a="pin" data-id="'+o(e)+'">'+m.pin+"<span><b>"+(n?"Unpin":"Pin to top")+"</b><small>"+(n?"Returns to its sorted place":"Keeps it at the top of Decks")+"</small></span></button>"+(a?'<a class="printbtn" href="#/deck/'+o(e)+'">'+m.over+"<span><b>Open deck</b><small>Overview</small></span>"+m.next+'</a><button class="printbtn" data-a="export" data-id="'+o(e)+'">'+m.share+'<span><b>Export decklist</b><small>Export as plain text</small></span></button><button class="printbtn" data-a="rename" data-id="'+o(e)+'">'+m.pencil+'<span><b>Rename deck</b><small>Updates the name everywhere this deck appears</small></span></button><button class="printbtn" data-a="sharedeck" data-id="'+o(e)+'">'+m.link+'<span><b>Share deck</b><small>Create a read-only link</small></span></button><button class="printbtn" data-a="vis" data-id="'+o(e)+'">'+m.eye+"<span><b>Visibility</b><small>"+o(kc(t))+'</small></span></button><div class="menu-div" role="separator"></div><button class="printbtn danger" data-a="deldeck" data-id="'+o(e)+'">'+m.trash+"<span><b>Delete deck</b><small>Removes it everywhere and revokes its links</small></span></button>":"")+"</div>","deck-options-sheet",{returnFocus:opener,motion:"notifications-compact"})}
 /* One approved, session-stable salutation. v2 intentionally never reads
    legacy copy IDs as display text: they previously selected retired phrases. */
 const homeGreetingGroups={
@@ -6541,13 +6854,13 @@ function bindProgressiveBrowse(root,scroll,advance,onDispose){
   const automatic=typeof IntersectionObserver==="function"&&!navigator.connection?.saveData;
   const actions=new AbortController();
   const options={signal:actions.signal,passive:true};
-  let hasScrolled=scroll.scrollTop>0,frame=0,triggered=null,observedTail=null;
+  let hasScrolled=automatic&&scroll.scrollTop>0,triggered=null,observedTail=null,disposed=false;
   root.toggleAttribute("data-browse-auto",automatic);
   function currentTail(){
     return root.querySelector("[data-browse-tail]:not([hidden]):not([data-browse-manual])");
   }
   function maybeAdvance(tail){
-    if(!root.isConnected||!automatic||!hasScrolled||!tail||tail===triggered||tail.hasAttribute("data-browse-loading"))return;
+    if(disposed||!root.isConnected||!automatic||!hasScrolled||!tail||tail!==observedTail||tail===triggered||tail.hasAttribute("data-browse-loading"))return;
     triggered=tail;
     advance(tail,false);
   }
@@ -6564,35 +6877,35 @@ function bindProgressiveBrowse(root,scroll,advance,onDispose){
     observedTail=tail||null;
     if(observedTail)io.observe(observedTail);
   }
-  function step(){
-    frame=0;
-    if(!root.isConnected||!automatic)return;
-    if(scroll.scrollTop>0)hasScrolled=true;
-    if(!hasScrolled)return;
-    const tail=currentTail();
-    if(!tail||tail===triggered)return;
-    if(tail.getBoundingClientRect().top<=scroll.getBoundingClientRect().bottom+600)maybeAdvance(tail);
+  // IntersectionObserver already tracks the prefetch margin as native scrolling
+  // moves the viewport. Only the initial positive scroll needs a geometry
+  // check (the current tail may have intersected before the user scrolled).
+  // Never read layout or queue a frame callback for every ordinary scroll.
+  function firstScroll(){
+    if(disposed||!root.isConnected||scroll.scrollTop<=0)return;
+    hasScrolled=true;
+    scroll.removeEventListener("scroll",firstScroll);
+    const tail=observedTail;
+    if(tail&&tail!==triggered&&tail.getBoundingClientRect().top<=scroll.getBoundingClientRect().bottom+600)
+      maybeAdvance(tail);
   }
-  scroll.addEventListener("scroll",()=>{if(!frame)frame=requestAnimationFrame(step)},options);
-  scroll.addEventListener("wheel",()=>{if(scroll.scrollTop>0)hasScrolled=true},{...options});
-  scroll.addEventListener("touchmove",()=>{if(scroll.scrollTop>0)hasScrolled=true},{...options});
+  if(automatic&&!hasScrolled)scroll.addEventListener("scroll",firstScroll,options);
   root.addEventListener("click",event=>{
     const button=event.target.closest("[data-browse-tail] button");
     if(button&&root.contains(button))advance(button.closest("[data-browse-tail]"),true);
   },{signal:actions.signal});
   const tailObserver=new MutationObserver(()=>{
     if(!root.isConnected){dispose();return}
-    const tail=currentTail();
-    if(tail&&tail!==triggered)syncObserver();
+    syncObserver();
   });
-  tailObserver.observe(root,{childList:true,subtree:true});
+  tailObserver.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden","data-browse-manual"]});
   const owner=new MutationObserver(()=>{
     if(!root.isConnected){dispose()}
   });
   owner.observe(document.body,{childList:true});
   if(Bt)owner.observe(Bt,{childList:true});
   syncObserver();
-  function dispose(){actions.abort();io?.disconnect();tailObserver.disconnect();owner.disconnect();cancelAnimationFrame(frame);onDispose?.()}
+  function dispose(){if(disposed)return;disposed=true;actions.abort();io?.disconnect();tailObserver.disconnect();owner.disconnect();onDispose?.()}
   return dispose;
 }
 function bindDirectorySearch(input, results){
@@ -8809,7 +9122,7 @@ function settingsRow(label,detail,target,action,icon="",featured=false){
 }
 function showSettingsDeletionSheet(panel,restore){
   const parent=panel.parentElement,previous=panel.nextSibling;
-  const sheet=le('<div class="pk-head"><h3>Request account deletion</h3></div>',"settings-deletion-sheet");
+  const sheet=le('<div class="pk-head"><h3>Request account deletion</h3></div>',"settings-deletion-sheet",{nonCardMotion:true});
   settingsDeletionSheet={sheet,restore(){
     if(parent.isConnected)parent.insertBefore(panel,previous?.parentNode===parent?previous:null);
     restore();
@@ -8949,7 +9262,7 @@ I["settings-clear-art"]=function(){
   const sheet=le('<div class="pk-head"><h3>Clear cached artwork?</h3></div>'+
     '<p class="prose">This clears only downloaded images. It won’t remove saved decks, accounts, messages, or offline app files.</p>'+
     '<div class="settings-confirm-actions"><button type="button" class="btn" data-a="closesheet">Cancel</button>'+
-    '<button type="button" class="btn ec-action" data-clear-artwork>Clear artwork</button></div>',"settings-cache-sheet");
+    '<button type="button" class="btn ec-action" data-clear-artwork>Clear artwork</button></div>',"settings-cache-sheet",{nonCardMotion:true});
   sheet.querySelector("[data-clear-artwork]").onclick=async event=>{
     const button=event.currentTarget;
     if(button.disabled)return;
@@ -9094,7 +9407,7 @@ async function runDeckExportAction(button,share){
     if(error?.name!=="AbortError")setDeckExportFeedback(sheet,"Sharing couldn’t open. You can still copy the decklist.");
   }finally{deckExportBusy.delete(sheet);}
 }
-function Qc(e){var t={W:"white",U:"blue",B:"black",R:"red",G:"green"};return e.length?e.length===1?"Mono-"+t[e[0]]:e.map(function(n){return t[n]}).join("-"):"Colorless"}function ed(e){return un(e.length?e.map(function(t){return"{"+t+"}"}).join(""):"{C}")}function Li(){var e=de(E.cards);return e.ok?$e(E.cards):null}function jr(e,t,compact,tag="div"){return'<'+tag+' class="lands" id="'+t+'"><b class="n">'+e.eff+"</b> effective lands"+(e.mdfc?"<small>"+o(landCompositionText(e))+"</small>":"")+(e.transform.length?'<small class="mut">Not counted: '+o(e.transform.map(function(n){return n.split(" // ")[0]}).join(", "))+" (transform into lands, so they count as spells)</small>":"")+(e.tapped?'<small class="mut">'+e.tapped+" enter tapped"+(e.cond?", "+e.cond+" only sometimes":"")+"</small>":"")+"</"+tag+">"}function Vt(){var e=Ht(),t=de(E.cards),n=ue(),a=Dt(),r=ot.running?'<a class="btn glassbtn" href="#/analysis/'+b.id+'" id="ovan"><span class="dot"></span>Analyzing\u2026</a>':e==="invalid"?'<button class="btn glassbtn" id="ovan" disabled aria-describedby="anfix">'+m.bars+"Analyze deck</button>":e==="none"?'<button class="btn glassbtn" data-a="analyze" id="ovan">'+m.bars+"Analyze deck</button>":e==="stale"?'<button class="btn glassbtn stale" data-a="analyze" id="ovan">'+m.warn+(n?.engine?.scoreEvidence?.version!==currentScoreModel?"Reanalyze with updated model":"Deck changed \xB7 Reanalyze")+"</button>":'<button class="btn glassbtn" data-a="analyze" data-go="1" id="ovan">'+m.bars+"Analyze deck</button>",s=e==="invalid"?'<p class="fixmsg" id="anfix" role="status">'+o(t.fix)+(t.issues[0].detail?"<small>"+o(t.issues[0].detail)+"</small>":"")+(n?"<small>Previous analysis from "+Oe(n.at)+" is kept.</small>":"")+"</p>":'<p class="astl '+e+(ot.running?" run":"")+'" id="astl">'+(ot.running?"Analyzing \xB7 previous results stay available":e==="none"?"Exactly 100 and Commander-legal \xB7 ready to analyze":e==="stale"?n?.engine?.scoreEvidence?.version!==currentScoreModel?"Score model updated · earlier analysis kept":gameChangerCatalogChanged(n)?"Game Changers list updated · Reanalyze":"Saved edits since "+Oe(n.at):"Analysis current \xB7 "+Oe(n.at))+"</p>";if(M.base==="deck"&&e==="current"&&!ot.running)r=Number.isFinite(n?.score)?"":'<a class="btn glassbtn" id="ovan" href="#/analysis/'+o(E.id)+'">'+m.chart+'View analysis</a>';return'<div id="anbox" class="anbox">'+r+s+(a?'<p class="credit">Analysis reads the saved list. Save your '+a+" pending change"+(a>1?"s":"")+" first.</p>":"")+"</div>"}function td(){var e=E,t=F[Kn],n=Ka(),art=deckCommanderCoverPresentation(e),cover=art?.source,a=ue(),r=Ht(),s=r==="current"?ia():null,i=kn(Ve(b.base)),l=ar(Ve(b.base)),c=deckDraftCommanderIds().map(function(y){return F[y]||ee(y)}).filter(Boolean),u=Ft(c),d=Ai(b.base),f=s?commanderPlanPresentation(s,a).name:null,p=a&&r==="current";return ae({back:"#/decks",backLabel:"Decks",title:""})+'<main class="screen deck-overview"><section class="lay" style="'+Ja(n)+'">'+decorativeDeckImage(e,art,"overview",{priority:true})+'<div class="lay-glow" aria-hidden="true"></div><div class="lay-in"><div class="lay-head">'+overviewCommanderEntry(c,art,e)+'</div><div class="overview-identity"><p class="eyebrow dc">Commander \xB7 '+Qc(u)+" "+ed(u)+"</p>"+decklistRenameTitle(e)+(f?'<p class="by">'+o(f)+'</p>':"")+'</div><div class="chips overview-facts" aria-label="Saved deck statistics"><span class="chip"><b class="n" id="ov-total">'+d+"</b> / 100 "+(r!=="invalid"?'<span class="pos">'+m.check+"legal</span>":'<span class="neg">not yet</span>')+'</span><span class="chip gcchip"><b class="n">'+(p&&a.engine?analyzedGameChangers(e).length:Ve(b.base,e).filter(row=>isDeckGameChanger(row.c,e)).length)+'</b> Game Changers</span>'+infiniteComboBadge(e)+overviewMarketMarkup(e)+"</div>"+overviewMarketNote(e)+overviewActions(e)+(p&&Number.isFinite(a?.score)?'<div class="duo overview-ratings"><a class="glass sc" href="#/analysis/'+e.id+'" aria-label="View analysis"><div class="k score-wordmark">'+scoreWordmark()+'</div><div class="row">'+overviewScoreDial(a.score)+'</div></a>'+(p?'<a class="glass br" href="#/analysis/'+e.id+'?section=bracket"><div class="k">Commander Bracket</div><div class="row"><span class="bn n" id="ovbracket">'+(p?commanderRunNumber(ue(e),e):"\u2014")+'</span><span class="brs"><span class="why">Why this bracket?</span></span></div></a>':"")+'</div>':"")+Vt()+overviewQuickView(e,i,l,d,a,p)+"</div></section>"+
+function Qc(e){var t={W:"white",U:"blue",B:"black",R:"red",G:"green"};return e.length?e.length===1?"Mono-"+t[e[0]]:e.map(function(n){return t[n]}).join("-"):"Colorless"}function ed(e){return un(e.length?e.map(function(t){return"{"+t+"}"}).join(""):"{C}")}function Li(){var e=de(E.cards);return e.ok?$e(E.cards):null}function jr(e,t,compact,tag="div"){return'<'+tag+' class="lands" id="'+t+'"><b class="n">'+e.eff+"</b> effective lands"+(e.mdfc?"<small>"+o(landCompositionText(e))+"</small>":"")+(e.transform.length?'<small class="mut">Not counted: '+o(e.transform.map(function(n){return n.split(" // ")[0]}).join(", "))+" (transform into lands, so they count as spells)</small>":"")+(e.tapped?'<small class="mut">'+e.tapped+" enter tapped"+(e.cond?", "+e.cond+" only sometimes":"")+"</small>":"")+"</"+tag+">"}function Vt(){var e=Ht(),t=de(E.cards),n=ue(),a=Dt(),r=ot.running?'<a class="btn glassbtn" href="#/analysis/'+b.id+'" id="ovan"><span class="dot"></span>Analyzing\u2026</a>':e==="invalid"?'<button class="btn glassbtn" id="ovan" disabled aria-describedby="anfix">'+m.bars+"Analyze deck</button>":e==="none"?'<button class="btn glassbtn" data-a="analyze" id="ovan">'+m.bars+"Analyze deck</button>":e==="stale"?'<button class="btn glassbtn stale" data-a="analyze" id="ovan">'+m.warn+(n?.engine?.scoreEvidence?.version!==currentScoreModel?"Reanalyze with updated model":"Deck changed \xB7 Reanalyze")+"</button>":'<button class="btn glassbtn" data-a="analyze" data-go="1" id="ovan">'+m.bars+"Analyze deck</button>",s=e==="invalid"?'<p class="fixmsg" id="anfix" role="status">'+o(t.fix)+(t.issues[0].detail?"<small>"+o(t.issues[0].detail)+"</small>":"")+(n?"<small>Previous analysis from "+Oe(n.at)+" is kept.</small>":"")+"</p>":'<p class="astl '+e+(ot.running?" run":"")+'" id="astl">'+(ot.running?"Analyzing \xB7 previous results stay available":e==="none"?"Exactly 100 and Commander-legal \xB7 ready to analyze":e==="stale"?n?.engine?.scoreEvidence?.version!==currentScoreModel?"Score model updated · earlier analysis kept":gameChangerCatalogChanged(n)?"Game Changers list updated · Reanalyze":"Saved edits since "+Oe(n.at):"Analysis current \xB7 "+Oe(n.at))+"</p>";if(M.base==="deck"&&e==="current"&&!ot.running)r=Number.isFinite(n?.score)?"":'<a class="btn glassbtn" id="ovan" href="#/analysis/'+o(E.id)+'">'+m.chart+'View analysis</a>';return'<div id="anbox" class="anbox">'+r+s+(a?'<p class="credit">Analysis reads the saved list. Save your '+a+" pending change"+(a>1?"s":"")+" first.</p>":"")+"</div>"}function td(){var e=E,t=F[Kn],n=Ka(),art=deckCommanderCoverPresentation(e),cover=art?.source,a=ue(),r=Ht(),s=r==="current"?ia():null,i=kn(Ve(b.base)),l=ar(Ve(b.base)),c=deckDraftCommanderIds().map(function(y){return F[y]||ee(y)}).filter(Boolean),u=Ft(c),d=Ai(b.base),f=s?commanderPlanPresentation(s,a).name:null,p=a&&r==="current";return ae({back:"#/decks",backLabel:"Decks",title:""})+'<main class="screen deck-overview"><section class="lay" style="'+Ja(n)+'">'+decorativeDeckImage(e,art,"overview",{priority:true})+'<div class="lay-glow" aria-hidden="true"></div><div class="lay-in"><div class="lay-head">'+overviewCommanderEntry(c,art,e)+'</div><div class="overview-identity"><p class="eyebrow dc">Commander \xB7 '+Qc(u)+" "+ed(u)+"</p>"+decklistRenameTitle(e)+(f?'<p class="by">'+o(f)+'</p>':"")+'</div><div class="chips overview-facts" aria-label="Saved deck statistics"><span class="chip"><b class="n" id="ov-total">'+d+"</b> / 100 "+(r!=="invalid"?'<span class="pos">'+m.check+"legal</span>":'<span class="neg">not yet</span>')+'</span><span class="chip gcchip"><b class="n">'+(p&&a.engine?analyzedGameChangers(e).length:Ve(b.base,e).filter(row=>isDeckGameChanger(row.c,e)).length)+'</b> Game Changers</span>'+infiniteComboBadge(e)+overviewMarketMarkup(e)+"</div>"+overviewMarketNote(e)+overviewActions(e)+(p&&Number.isFinite(a?.score)?'<div class="duo overview-ratings"><a class="glass sc" href="#/analysis/'+e.id+'" aria-label="View analysis"><div class="k score-wordmark">'+scoreWordmark()+'</div><div class="row">'+overviewScoreDial(a.score)+'</div></a>'+(p?'<a class="glass br" href="#/analysis/'+e.id+'?section=bracket"><div class="k">Commander Bracket</div><div class="row"><span class="bn n" id="ovbracket">'+(p?(commanderHistoricalBracket(e,ue(e))?.ordinal??commanderRunNumber(ue(e),e)):"\u2014")+'</span><span class="brs"><span class="why">'+(p&&commanderHistoricalBracket(e,ue(e))?'Last verified':'Why this bracket?')+'</span></span></div></a>':"")+'</div>':"")+Vt()+overviewQuickView(e,i,l,d,a,p)+"</div></section>"+
     '<div class="overview-details">'+overviewImprovement(e,a,p)+cd()+id()+"</div>"+"</main>";
 }
 function overviewCommanderEntry(commanders,cover,deck){
@@ -9739,10 +10052,10 @@ function decklistSearchResults(sections=pa(),empty=true){
     if(!matches.length&&!staticLand)return "";
     const closed=!staticLand&&b.closed[section]&&!query;
     const heading=staticLand?'<div class="dsec-h static">'+qi(section,true)+'</div>':
-      '<button class="dsec-h" data-sec="'+section+'" aria-expanded="'+!closed+'">'+qi(section)+'</button>';
+      '<button class="dsec-h" data-sec="'+section+'" aria-controls="section-cards-'+section+'" aria-expanded="'+!closed+'">'+qi(section)+'</button>';
     return '<section class="dsec'+(closed?" closed":"")+'" id="sec-'+section+'">'+
       '<div class="dsec-hr">'+heading+'</div>'+
-      '<div class="grid">'+matches.map(card=>Oi(card,section)).join("")+'</div></section>';
+      '<div class="decklist-section-mask"><div class="decklist-section-viewport" id="section-cards-'+section+'"'+(closed?' inert':'')+'><div class="decklist-section-face"><div class="grid">'+matches.map(card=>Oi(card,section)).join("")+'</div></div></div></div></section>';
   }).join("");
   return results||(empty&&query?'<p class="empty">No card in this deck matches “'+o(b.q)+'”.</p>':"");
 }
@@ -10237,7 +10550,8 @@ function decklistArtworkInformation(){
     return '<span class="commander-cover-status">'+(commanderArtworkFallbackReason(E)==="held"?"Artwork on hold · full card":"Selected printing · full card")+'</span>';
   if(layer?.querySelector("img[data-deck-art-failed]"))
     return '<span class="commander-cover-status">Matching commander artwork couldn’t load</span>';
-  return commanderCoverCaption(art,E);
+  // The complete attribution below already includes the artist name.
+  return art?"":commanderCoverCaption(art,E);
 }
 function decklistArtworkAttribution(){
   return commanderArtworkAttributionBody(decklistCommanderArt(),E)||
@@ -10252,6 +10566,7 @@ function decklistOrganizeOptions(values,selected,action){
 }
 I["decklist-organize"]=function(){
   if(M.base!=="list")return;
+  const artworkInformation=E?.cmd?.[0]?decklistArtworkInformation():"";
   le('<div class="pk-head"><h3>Decklist options</h3><button type="button" class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
     '<div class="decklist-option-content"><div class="decklist-option-view" role="group" aria-label="Card view">'+decklistOrganizeOptions({grid:"Grid",list:"List"},decklistLayout(),"decklist-layout")+'</div>'+
     '<div class="decklist-option-columns"><div><h4 id="decklist-group-title">Group by</h4><div class="decklist-option-rows" role="group" aria-labelledby="decklist-group-title">'+
@@ -10260,7 +10575,7 @@ I["decklist-organize"]=function(){
     decklistOrganizeOptions(decklistSorts,decklistSort(),"decklist-set-sort")+'</div></div></div>'+
     '<div class="decklist-option-footer"><button type="button" class="btn sm" data-a="decklist-expand-all">Expand all</button><button type="button" class="btn sm" data-a="decklist-collapse-all">Collapse all</button>'+
     (decklistSelected()?'':'<button type="button" class="btn sm" data-a="decklist-select">Select cards</button>')+'</div>'+
-    (E?.cmd?.[0]?'<details class="decklist-credit-panel"><summary>Artwork &amp; credits</summary><p>'+decklistArtworkInformation()+'</p>'+decklistArtworkAttribution()+'</details>':"")+'</div>',"picker decklist-option-sheet",{motion:"notifications-compact"});
+    (E?.cmd?.[0]?'<details class="decklist-credit-panel"><summary>Artwork &amp; credits</summary>'+(artworkInformation?'<p>'+artworkInformation+'</p>':"")+decklistArtworkAttribution()+'</details>':"")+'</div>',"picker decklist-option-sheet",{motion:"notifications-compact"});
 };
 function changeDecklistOrganization(key,value,options){
   if(M.base!=="list"||!Object.hasOwn(options,value))return;
@@ -10319,13 +10634,14 @@ I["decklist-set-sort"]=({v})=>changeDecklistOrganization("decklistSort",v,deckli
 function toggleAllDecklistSections(close){
   K(false,false);
   const sections=document.querySelectorAll("#decklist-results .dsec");
+  const requests=[];
   for(const section of sections){
     const button=section.querySelector("button.dsec-h");
     if(!button)continue;
-    decklistSectionGlide(section,close&&!b.q.trim());
+    requests.push({t:section,closed:close&&!b.q.trim()});
     b.closed[button.dataset.sec]=close;
-    button.setAttribute("aria-expanded",String(!close||!!b.q.trim()));
   }
+  decklistSectionGlides(requests);
   document.querySelector('#listmain [data-a="decklist-organize"]')?.focus({preventScroll:true});
 }
 I["decklist-expand-all"]=()=>toggleAllDecklistSections(false);
@@ -10398,9 +10714,12 @@ function updateDecklistMembership(slug,scroll=re()){
     Qa(next);
   }else{
     const oldHeading=old.querySelector(".dsec-h"),heading=next.querySelector(".dsec-h");
-    old.classList.toggle("closed",next.classList.contains("closed"));
+    decklistSectionSettle(old,next.classList.contains("closed"));
     if(oldHeading.tagName!==heading.tagName)oldHeading.replaceWith(heading);
-    else oldHeading.innerHTML=heading.innerHTML;
+    else{
+      oldHeading.innerHTML=heading.innerHTML;
+      if(oldHeading.tagName==="BUTTON")oldHeading.setAttribute("aria-expanded",heading.getAttribute("aria-expanded"));
+    }
     const grid=old.querySelector(".grid");
     const nextTiles=[...next.querySelector(".grid").children];
     const index=nextTiles.findIndex(tile=>tile.id===tileID);
@@ -10481,33 +10800,132 @@ function removeDecklistCard(slug){
   ua();
   if(saved)A("Card removed",true,true);
 }
-function Pr(e,t){if(h.prefs.decklistGroup==="role")t=true;if(!t&&F[e]&&!b.qty[e]){updateDecklistMembership(e);return}if(t){var n=decklistQuickAddState?.open?null:bi();if(H(!0),n){var a=document.getElementById(n.id);if(a){var r=a.getBoundingClientRect().top-n.top;Math.abs(r)>.5&&Vn(r)}}return}var s=document.getElementById("g-"+e);if(s){var i=F[e],l=s.closest(".dsec").id.slice(4),c=document.createElement("div");c.innerHTML=Oi(i,l),s.replaceWith(c.firstChild)}else{Pr(e,!0);return}pa().forEach(function(p){var y=document.querySelector("#sec-"+p+" .dsec-h");y&&(y.innerHTML=qi(p,y.tagName!=="BUTTON"));var v=document.querySelector('[data-cnt="'+p+'"]');v&&decklistUpdateJumpCount(v)});var d=document.getElementById("decklist-stats");d&&(d.innerHTML=Pi());var f=document.getElementById("vstrip");f&&(f.innerHTML=ji()),Tn()}function On(e,t){if(typeof Go=="function"&&setTimeout(Go,0),M.base==="list"&&!t){var n=document.getElementById("g-"+e);Pr(e,!n)}else M.base==="list"?Pr(e,!0):document.querySelector(".viewer")?Tn():H(!0);Xt(),ua()}// Decklist sections expand and collapse with an Apple-style 250ms ease height glide
-// and card fade; instant with Reduce Motion or when a section-tab jump opens a section.
+function Pr(e,t){if(h.prefs.decklistGroup==="role")t=true;if(!t&&F[e]&&!b.qty[e]){updateDecklistMembership(e);return}if(t){var n=decklistQuickAddState?.open?null:bi();if(H(!0),n){var a=document.getElementById(n.id);if(a){var r=a.getBoundingClientRect().top-n.top;Math.abs(r)>.5&&Vn(r)}}return}var s=document.getElementById("g-"+e);if(s){var i=F[e],l=s.closest(".dsec").id.slice(4),c=document.createElement("div");c.innerHTML=Oi(i,l),s.replaceWith(c.firstChild)}else{Pr(e,!0);return}pa().forEach(function(p){var y=document.querySelector("#sec-"+p+" .dsec-h");y&&(y.innerHTML=qi(p,y.tagName!=="BUTTON"));var v=document.querySelector('[data-cnt="'+p+'"]');v&&decklistUpdateJumpCount(v)});var d=document.getElementById("decklist-stats");d&&(d.innerHTML=Pi());var f=document.getElementById("vstrip");f&&(f.innerHTML=ji()),Tn()}function On(e,t){if(typeof Go=="function"&&setTimeout(Go,0),M.base==="list"&&!t){var n=document.getElementById("g-"+e);Pr(e,!n)}else M.base==="list"?Pr(e,!0):document.querySelector(".viewer")?Tn():H(!0);Xt(),ua()}// One compositor-owned section batch. The grid keeps its natural geometry;
+// reveal its pixels with a clip, translate the following sections, then commit
+// layout once. Do not reflow the whole deck on every WebKit animation frame.
 const decklistSectionMotion=new WeakMap();
-function decklistSectionSettle(t,closed){
-  const run=decklistSectionMotion.get(t);if(run){decklistSectionMotion.delete(t);run.cancel()}
-  const g=t.querySelector(":scope > .grid");
-  if(g){g.style.height="";g.style.opacity="";g.style.overflow="";g.style.paddingTop="";g.style.paddingBottom=""}
+const decklistSectionReduce=matchMedia("(prefers-reduced-motion: reduce)");
+let decklistSectionBatch=null;
+function decklistSectionCommit(t,closed){
+  const viewport=t.querySelector(":scope > .decklist-section-mask > .decklist-section-viewport");
   t.classList.toggle("closed",closed);
+  t.querySelector("button.dsec-h")?.setAttribute("aria-expanded",String(!closed));
+  if(viewport){viewport.inert=closed;viewport.classList.remove("is-gliding");}
+}
+function decklistSectionClear(batch,settle){
+  if(decklistSectionBatch!==batch)return;
+  decklistSectionBatch=null;
+  clearTimeout(batch.timer);
+  decklistSectionReduce.removeEventListener("change",batch.reduce);
+  window.removeEventListener("resize",batch.finish);
+  for(const p of batch.plans){
+    decklistSectionMotion.delete(p.t);
+    if(settle)decklistSectionCommit(p.t,p.closed);
+    else p.viewport.classList.remove("is-gliding");
+  }
+  for(const effect of batch.effects){effect.onfinish=null;effect.cancel();}
+  batch.browse.classList.remove("is-section-batch");
+}
+function decklistSectionSettle(t,closed){
+  if(decklistSectionBatch)decklistSectionClear(decklistSectionBatch,true);
+  decklistSectionCommit(t,closed);
 }
 function decklistSectionGlide(t,closed,instant){
-  const g=t.querySelector(":scope > .grid");
-  if(instant||!g||!g.animate||matchMedia("(prefers-reduced-motion: reduce)").matches){decklistSectionSettle(t,closed);return}
-  const run=decklistSectionMotion.get(t),cs=getComputedStyle(g);
-  const from=run||!t.classList.contains("closed")?g.getBoundingClientRect().height:0;
-  const opacity=run?+cs.opacity:t.classList.contains("closed")?0:1;
-  const padTop=parseFloat(cs.paddingTop)||0,padBottom=parseFloat(cs.paddingBottom)||0;
-  if(run){decklistSectionMotion.delete(t);run.cancel()}
-  t.classList.remove("closed");
-  g.style.height="";g.style.paddingTop="";g.style.paddingBottom="";
-  const full=g.getBoundingClientRect().height;
-  g.style.overflow="hidden";
-  const kf=(h,o,p)=>h<=0&&p===0?{height:"0px",opacity:o,paddingTop:"0px",paddingBottom:"0px"}:{height:h+"px",opacity:o,paddingTop:padTop+"px",paddingBottom:padBottom+"px"};
-  const a=g.animate([kf(from,opacity,from),kf(closed?0:full,closed?0:1,closed?0:full)],{duration:250,easing:"ease"});
-  decklistSectionMotion.set(t,a);
-  a.onfinish=()=>{if(decklistSectionMotion.get(t)===a)decklistSectionSettle(t,closed)};
+  decklistSectionGlides([{t,closed}],instant);
 }
-function Ri(e,instant){var t=document.getElementById("sec-"+e);if(t){var n=t.querySelector(".dsec-h"),a=n.getBoundingClientRect().top,r=document.getElementById("listmain");r&&(r.style.minHeight=Math.max(r.offsetHeight,parseFloat(r.style.minHeight)||0)+"px");var s=decklistSectionMotion.has(t)?!b.closed[e]:!t.classList.contains("closed");decklistSectionGlide(t,s,instant),b.closed[e]=s,n.setAttribute("aria-expanded",!s);var i=n.getBoundingClientRect().top-a;Math.abs(i)>.5&&Vn(i)}}var qn={jump:null,active:null};function rf(){var e=document.querySelector(".tools");return e?e.getBoundingClientRect().bottom:0}const decklistRailDestinations=new WeakMap();
+function decklistSectionGlides(requests,instant=false){
+  if(!requests.length)return;
+  const browse=requests[0].t.closest(".decklist-browse"),results=browse?.querySelector("#decklist-results");
+  if(instant||decklistSectionReduce.matches||!results||!requests[0].t.animate){
+    if(decklistSectionBatch)decklistSectionClear(decklistSectionBatch,true);
+    for(const {t,closed} of requests)decklistSectionCommit(t,closed);
+    return;
+  }
+  const old=decklistSectionBatch;
+  if(old&&old.browse!==browse)decklistSectionClear(old,true);
+  const active=decklistSectionBatch;
+  const wanted=new Map(requests.map(({t,closed})=>[t,closed]));
+  if([...wanted].every(([t,closed])=>(decklistSectionMotion.get(t)?.closed??t.classList.contains("closed"))===closed))return;
+  // Sample each prior clip before cancellation. A batch always restarts from
+  // the current visible height and retains the targets of other active groups.
+  const plans=[];
+  for(const p of active?.plans||[]){
+    const fraction=p.animation.effect.getComputedTiming().progress??0;
+    const from=p.from+(p.to-p.from)*fraction;
+    plans.push({...p,closed:wanted.get(p.t)??p.closed,from});
+    wanted.delete(p.t);
+  }
+  for(const [t,closed] of wanted){
+    const viewport=t.querySelector(":scope > .decklist-section-mask > .decklist-section-viewport");
+    if(!viewport)continue;
+    const wasClosed=t.classList.contains("closed");
+    if(wasClosed===closed)continue;
+    const full=wasClosed?null:viewport.getBoundingClientRect().height;
+    plans.push({t,viewport,closed,full,from:wasClosed?0:full});
+  }
+  if(active)decklistSectionClear(active,false);
+  if(!plans.length)return;
+  browse.classList.add("is-section-batch");
+  // Establish the maximum intrinsic layout once, before compositor animation.
+  for(const p of plans){
+    p.t.classList.remove("closed");
+    p.viewport.classList.add("is-gliding");
+    p.viewport.inert=p.closed;
+    p.t.querySelector("button.dsec-h")?.setAttribute("aria-expanded",String(!p.closed));
+  }
+  for(const p of plans){
+    if(p.full==null)p.full=p.viewport.getBoundingClientRect().height;
+    p.to=p.closed?0:p.full;
+  }
+  const duration=Math.round(Math.max(80,Math.min(210,210*Math.max(...plans.map(p=>p.full?Math.abs(p.to-p.from)/p.full:0)))));
+  const timing={duration,easing:"cubic-bezier(.2,.8,.2,1)",fill:"both"};
+  const effects=[],bySection=new Map(plans.map(p=>[p.t,p]));
+  const offset=(full,visible)=>full-visible;
+  const shift=y=>`translateY(${y}px)`;
+  // Keep original cards untransformed and opaque. A clipped section's following
+  // siblings move as whole surfaces from the old geometry to the new geometry.
+  for(const p of plans){
+    const start=offset(p.full,p.from),end=offset(p.full,p.to);
+    p.animation=p.viewport.animate([{transform:shift(-start)},{transform:shift(-end)}],timing);
+    const face=p.viewport.firstElementChild;
+    effects.push(p.animation,face.animate([{transform:shift(start)},{transform:shift(end)}],timing));
+    const chevron=p.t.querySelector("button.dsec-h svg");
+    const angle=p.full?-90*(1-p.from/p.full):p.closed?-90:0;
+    if(chevron)effects.push(chevron.animate([{transform:`rotate(${angle}deg)`},{transform:`rotate(${p.closed?-90:0}deg)`}],timing));
+    decklistSectionMotion.set(p.t,p);
+  }
+  const items=[...results.children];
+  for(let el=results.nextElementSibling;el;el=el.nextElementSibling)items.push(el);
+  let initial=0,final=0;
+  for(const item of items){
+    if(Math.abs(initial)>.01||Math.abs(final)>.01){
+      effects.push(item.animate([{translate:`0px ${initial}px`},{translate:`0px ${final}px`}],timing));
+    }
+    const p=bySection.get(item);
+    if(p){initial+=p.from-p.full;final+=p.to-p.full;}
+  }
+  // Commit layout and retire all visual effects atomically, including on a
+  // route replacement, resize, or a reduced-motion preference change.
+  const batch={plans,browse,effects,finish:()=>decklistSectionClear(batch,true),reduce:()=>{if(decklistSectionReduce.matches)batch.finish()}};
+  decklistSectionBatch=batch;
+  decklistSectionReduce.addEventListener("change",batch.reduce);
+  window.addEventListener("resize",batch.finish,{once:true});
+  effects[0].onfinish=batch.finish;
+  batch.timer=setTimeout(()=>{if(!browse.isConnected||effects[0].playState==="finished")batch.finish()},duration+80);
+}
+function Ri(e,instant){
+  const t=document.getElementById("sec-"+e);
+  if(!t)return;
+  const n=t.querySelector("button.dsec-h");
+  if(!n)return;
+  const top=n.getBoundingClientRect().top;
+  const run=decklistSectionMotion.get(t),closed=run?!run.closed:!t.classList.contains("closed");
+  decklistSectionGlide(t,closed,instant);
+  b.closed[e]=closed;
+  n.setAttribute("aria-expanded",String(!closed));
+  const shift=n.getBoundingClientRect().top-top;
+  if(Math.abs(shift)>.5)Vn(shift);
+}var qn={jump:null,active:null};function rf(){var e=document.querySelector(".tools");return e?e.getBoundingClientRect().bottom:0}const decklistRailDestinations=new WeakMap();
 function revealDecklistCategory(rail,active){
   if(!active)return;
   // Scroll only this rail. Use the destination of an in-flight move when
@@ -10595,7 +11013,10 @@ function Kt(){
   }
   if(!main||!header||!button)return;
   function sync(){
-    button.hidden=main.scrollTop<header.offsetHeight;
+    const hidden=main.scrollTop<header.offsetHeight;
+    // Setting a reflected attribute to its existing value still emits a
+    // mutation record. Do not invalidate style/observers on every scroll.
+    if(button.hidden!==hidden)button.hidden=hidden;
   }
   main.addEventListener("scroll",sync,{passive:true});
   button.addEventListener("click",function(){
@@ -10631,21 +11052,33 @@ function pd(section){
 function ha(){
   if(M.base!=="list")return;
   const main=document.getElementById("listmain");
+  if(!main)return;
+  const scrollTop=main.scrollTop;
   if(qn.jump?.main===main){
-    if(Math.abs(main.scrollTop-qn.jump.goal)>1)return;
+    if(Math.abs(scrollTop-qn.jump.goal)>1)return;
     clearDecklistJump();
   }
-  const sections=document.getElementById("decklist-results")?.children;
-  if(!main||!sections)return;
+  const results=document.getElementById("decklist-results"),sections=results?.children;
+  if(!sections)return;
   const inset=main.getBoundingClientRect().top+8;
   // Tokens lives after the grouped cards, not inside decklist-results.
   // A short final section may stop below the sticky edge at the bottom.
-  const atEnd=main.scrollTop>0&&main.scrollHeight-main.clientHeight-main.scrollTop<2;
+  const atEnd=scrollTop>0&&main.scrollHeight-main.clientHeight-scrollTop<2;
   const tokens=document.getElementById("sec-Tokens");
   if(tokens&&(atEnd||tokens.getBoundingClientRect().top<=inset)){Ni("Tokens");return}
   if(atEnd){
     const tail=[...sections].reverse().find(section=>section.id.startsWith("sec-"));
     if(tail){Ni(tail.id.slice(4));return}
+  }
+  // During most frames the selected group stays the same. Inspect just its
+  // live bounds and the next group; do not read every later section's layout.
+  // Large jumps, reversals, replacements, and the terminal Tokens case still
+  // use the original exact selection scan. Never cache geometry across frames.
+  const current=qn.active&&document.getElementById("sec-"+qn.active);
+  if(!decklistSectionBatch&&current?.parentElement===results&&current.getBoundingClientRect().top<=inset){
+    let next=current.nextElementSibling;
+    while(next&&!next.id.startsWith("sec-"))next=next.nextElementSibling;
+    if(!next||next.getBoundingClientRect().top>inset){Ni(qn.active);return}
   }
   for(let index=sections.length-1;index>=0;index--){
     const section=sections[index];
@@ -10741,13 +11174,14 @@ I["confirm-commander-target"]=function(data,button){
 };
 function md(report){
   const run=ue(),impact=commanderSavedImpact(E,run),official=commanderDisplayReport(E,run);
-  const source=impact.status==="unchanged"?"Verified current policy; earlier deck-specific bracket checks are unchanged.":gameChangerSourceNote(run);
+  const source=impact.status==="recovered"?"Verified current policy; restored bracket checks for the already analyzed deck.":impact.status==="unchanged"?"Verified current policy; earlier deck-specific bracket checks are unchanged.":gameChangerSourceNote(run);
   const policyNotice=impact.status==="play-profile-changed"?"Play intent changed. Analyze again to update bracket checks and recommendations; your saved score and previous results are retained.":
     impact.status==="affected"?"The updated official policy affects this deck’s bracket checks. Reanalyze to update its bracket; your saved score and history are retained.":
     impact.status==="legacy-unverified"?"This saved run used legacy brackets. Analyze once with the verified current policy to establish its new bracket.":
     impact.status==="unverified-identities"?"Some card identities could not be verified. Reanalyze before relying on the updated bracket.":"";
   const reasons=official?official.brackets.map(row=>({label:row.ordinal+". "+row.label,detail:row.checks.map(check=>check.summary+" ("+(check.status==="not-met"?"conflict":check.status==="met"?"met":"unconfirmed")+")").join(" "),cards:[]})):[];
-  const names=official?analysisGameChangerNames(report):[];
+  const hits=new Set(official?.membership?.confirmedOracleIds??[]);
+  const names=official?[...new Set(Ve(E.cards,E).map(({c})=>c).filter(c=>hits.has(c.oid||c.oracle_id)).map(c=>c.n))]:[];
   const intended=official?.brackets.find(row=>row.id===official.intended?.bracketId);
   const used=analysisEvidenceView(run,E).rows;
   const rows=names.flatMap(name=>used.filter(({c})=>c.n===name));
@@ -10756,8 +11190,8 @@ function md(report){
       analysisCardLink(used.find(({c})=>c.n===name)?.c,name,"analysis-bracket-evidence",1,false)).join("")+'</div>':"")+'</li>').join(""):
     (official?report.bwhy||[]:["Current official Commander policy unavailable. Saved results are not a new assessment."]).map(reason=>'<li><p>'+o(reason)+'</p></li>').join("");
   return '<section class="sec analysis-bracket-checks" id="bracket"><h2 class="h3" tabindex="-1">Bracket &amp; Combo Checks</h2>'+
-    '<div class="analysis-bracket-overview"><p><strong>'+o(commanderRunLabel(run))+'</strong> · '+(official?names.length:'Unverified')+
-    (names.length===1?' Game Changer':' Game Changers')+(official?' · '+o(official.membership.categoryCounts?.["permanent-fast-mana"]??"Unverified")+' Permanent Fast Mana':"")+'</p>'+(intended?'<p>Declared play intent: '+o(intended.ordinal+'. '+intended.label)+'. '+o(official.intended.status==='outside-default-expectations'?'Conflicts with current policy.':official.intended.status==='expectations-unconfirmed'?'Expectations remain unconfirmed.':'No default conflict found; confirm with your table.')+'</p>':'')+'</div>'+(policyNotice?'<p class="analysis-section-note">'+o(policyNotice)+'</p>':"")+commanderTargetMarkup(E)+
+    '<div class="analysis-bracket-overview"><p><strong>'+o(commanderRunLabel(run))+'</strong> · '+(official?(official.membership.count??'Unverified'):'Unverified')+
+    (official?.membership?.count===1?' Game Changer':' Game Changers')+(official?' · '+o(official.membership.categoryCounts?.["permanent-fast-mana"]??"Unverified")+' Permanent Fast Mana':"")+'</p>'+(intended?'<p>Declared play intent: '+o(intended.ordinal+'. '+intended.label)+'. '+o(official.intended.status==='outside-default-expectations'?'Conflicts with current policy.':official.intended.status==='expectations-unconfirmed'?'Expectations remain unconfirmed.':'No default conflict found; confirm with your table.')+'</p>':'')+'</div>'+(policyNotice?'<p class="analysis-section-note">'+o(policyNotice)+'</p>':"")+commanderTargetMarkup(E)+
     '<details class="analysis-disclosure analysis-bracket-details"><summary>Why this bracket?</summary>'+
     (rows.length?analysisArtworkGroup(rows,"analysis-game-changers",false):"")+
     (names.length>rows.length?'<p class="analysis-section-note">'+o(ne(names.filter(name=>!rows.some(({c})=>c.n===name))))+'</p>':"")+
@@ -11845,15 +12279,16 @@ function yd(){
   const a=state==="current"&&run&&!hasReadinessDraft(deck)?ia():null;
   if(!a)return header+deckReadinessMarkup(deck);
   const completion=ot.running?"Recalculating…":analysisCompletion?.id===deck.id&&analysisCompletion.at===run.at?analysisCompletionMarkup():analysisReveal?.id===deck.id?"Score calculated · Revealing result…":"";
-  const bracketReport=commanderDisplayReport(deck,run),bracketHint=bracketReport?analysisGameChangerNames(a).length:null;
+  const bracketReport=commanderDisplayReport(deck,run),bracketHint=bracketReport?.membership?.count??null,
+    lastBracket=bracketReport?null:commanderHistoricalBracket(deck,run);
   const strategy=deckSynergyEvidence(run,deck);
   const method=a.engine?'<button type="button" class="link analysis-method" data-a="scoreinfo">How it’s scored</button>':dr(run);
   const hero='<section class="sec dial analysis-summary'+(entering?' analysis-entering':'')+'" aria-labelledby="analysis-score-title">'+
     '<div class="analysis-summary-head">'+analysisScoreTitle()+method+'</div>'+
     '<div class="analysis-hero-body"><div class="analysis-score-stage">'+analysisDial(a.score,deck,ot.running)+'</div>'+
     '<div class="analysis-result"><p class="analysis-hero-plan"><small class="analysis-eyebrow">Deck strategy</small><strong>'+o((a.engine?commanderPlanPresentation(a,run).name:a.planLabel)||"Plan unclear")+'</strong></p><button type="button" class="analysis-bracket" data-a="analysisbracket">'+
-    '<span class="analysis-bracket-number n">'+(bracketHint===null?'':'Bracket ')+'<span id="anbracket">'+commanderRunNumber(run)+'</span></span>'+
-    '<span class="analysis-bracket-copy"><b>'+(bracketHint===null?'Commander bracket floor':'Minimum bracket')+'</b><small>'+(bracketHint===null?'Current policy unverified':bracketHint+(bracketHint===1?' Game Changer':' Game Changers'))+'</small></span>'+
+    '<span class="analysis-bracket-number n">'+(bracketHint===null&&!lastBracket?'':'Bracket ')+'<span id="anbracket">'+(lastBracket?.ordinal??commanderRunNumber(run))+'</span></span>'+
+    '<span class="analysis-bracket-copy"><b>'+(bracketHint===null?'Commander bracket floor':'Minimum bracket')+'</b><small>'+(lastBracket?'Last verified · Policy unavailable':bracketHint===null?'Current policy unverified':bracketHint+(bracketHint===1?' Game Changer':' Game Changers'))+'</small></span>'+
     '<span class="analysis-chevron" aria-hidden="true"></span></button>'+
     '</div></div><div class="analysis-upgrades"><a class="btn ec-action ec-action--primary" href="#/upgrades/'+deck.id+'">'+m.swap+'<span>Find Upgrades</span></a>'+
     '<button type="button" class="btn ec-action ec-action--secondary" id="analysis-rerun" data-a="analyze"'+(ot.running?' disabled':'')+'>'+m.bars+
@@ -13076,9 +13511,22 @@ function cardPullFrame(y,height,scaleArtwork=true,sharedReveal=false){
 function decklistViewerChrome(viewer){
   return viewer?[...viewer.querySelectorAll(".v-top,.card-viewer-face-slot")]:[];
 }
-function paintDecklistViewerChrome(viewer,opacity){
+function decklistViewerPullChrome(viewer){
+  return [...decklistViewerChrome(viewer),viewer?.querySelector("#vinfo")].filter(Boolean);
+}
+function decklistPullSidePreviews(viewer){
+  if(!viewer?.classList.contains("decklist-shared-viewer"))return [];
+  return [
+    ...L.slots.filter(slot=>slot.k&&viewer.contains(slot.el)).map(slot=>({el:slot.el.querySelector(".slide"),direction:Math.sign(slot.k),card:true})),
+    ...Array.from(viewer.querySelectorAll(".v-arrow")).map(el=>({el,direction:el.classList.contains("l")?-1:1,card:false}))
+  ];
+}
+function decklistPullSidePose(side,shade){
+  return "translate3d("+(side.direction*(1-shade)*100)+"vw,0,0)"+(side.card?" scale(.9)":"");
+}
+function paintDecklistViewerChrome(viewer,opacity,details=false){
   if(!viewer?.classList.contains("decklist-card-viewer"))return;
-  for(const el of decklistViewerChrome(viewer)){
+  for(const el of (details?decklistViewerPullChrome(viewer):decklistViewerChrome(viewer))){
     if(opacity==null||opacity===""||Number(opacity)>=.999)el.style.opacity="";
     else el.style.opacity=String(opacity);
   }
@@ -13104,14 +13552,19 @@ function fadeDecklistViewerChrome(viewer,to,done){
 function paintCardPull(panel,backdrop,frame){
   panel.style.transform=cardPullTransform(frame.y,frame.scale);
   backdrop.style.opacity=frame.shade;
-  paintDecklistViewerChrome(panel.closest(".viewer"),frame.shade);
+  const viewer=panel.closest(".viewer");
+  paintDecklistViewerChrome(viewer,frame.shade,true);
+  for(const side of decklistPullSidePreviews(viewer)){
+    side.el.style.transition="none";
+    side.el.style.transform=decklistPullSidePose(side,frame.shade);
+  }
 }
 function readCardPull(panel,backdrop){
   const transform=getComputedStyle(panel).transform;
   const matrix=transform==="none"?null:new DOMMatrixReadOnly(transform);
   return {y:matrix?.m42||0,scale:matrix?.m11||1,shade:Number(getComputedStyle(backdrop).opacity),opacity:1};
 }
-function settleCardPull(panel,backdrop,from,to,dismiss,velocity,done,{sharedReveal=false,underlay=null,chrome=[]}={}){
+function settleCardPull(panel,backdrop,from,to,dismiss,velocity,done,{sharedReveal=false,underlay=null,chrome=[],sides=[]}={}){
   const duration=dismiss?Math.max(135,Math.min(200,185-24*velocity)):sharedReveal?160:245;
   const keys=Array.from({length:15},(_,i)=>{
     const t=i/14,k=7.5;
@@ -13127,6 +13580,8 @@ function settleCardPull(panel,backdrop,from,to,dismiss,velocity,done,{sharedReve
   const background=backdrop.animate(keys.map(({offset,shade:opacity})=>({offset,opacity})),options);
   const fades=chrome.map(el=>el.animate(keys.map(({offset,shade:opacity})=>({offset,opacity})),options));
   if(underlay)fades.push(underlay.animate(keys.map(({offset,shade})=>({offset,opacity:1-shade})),options));
+  for(const side of sides)
+    fades.push(side.el.animate(keys.map(({offset,shade})=>({offset,transform:decklistPullSidePose(side,shade)})),options));
   const cancelEffects=()=>{motion.cancel();background.cancel();for(const fade of fades)fade.cancel();};
   let retired=false,watchdog;
   function clear(){
@@ -13157,7 +13612,10 @@ function bindViewerPullToClose(carousel){
   let pull,raf=0,settle,closing=false;
   const sharedReveal=viewer.classList.contains("decklist-card-viewer");
   // This panel contains text and controls: translate to follow the finger but do not rescale their raster.
-  const reset=()=>{panel.style.transform="";backdrop.style.opacity="";paintDecklistViewerChrome(viewer,1);};
+  const reset=()=>{
+    panel.style.transform="";backdrop.style.opacity="";paintDecklistViewerChrome(viewer,1,true);
+    for(const side of decklistPullSidePreviews(viewer)){side.el.style.transform="";side.el.style.transition="";}
+  };
   function navigate(){
     // Retire the actual DOM portal before canceling finished compositor effects.
     // An invisible but still mounted view can paint again on some GPU paths.
@@ -13220,7 +13678,7 @@ function bindViewerPullToClose(carousel){
     if(reduced.matches||!panel.animate){reset();viewer.classList.remove("is-card-pulling");return;}
     settle=settleCardPull(panel,backdrop,from,{y:0,scale:1,shade:1},false,speed,()=>{
       settle=null;reset();viewer.classList.remove("is-card-pulling");
-    },{sharedReveal,chrome:sharedReveal?decklistViewerChrome(viewer):[]});
+    },{sharedReveal,chrome:sharedReveal?decklistViewerPullChrome(viewer):[],sides:decklistPullSidePreviews(viewer)});
   }
   panel.addEventListener("touchstart",event=>{
     if(closing)return;
@@ -14158,6 +14616,9 @@ function bindDeckCoverPrices(){
   const screen=covers[0].closest("main.screen");
   if(deckCoverPriceScreen!==screen)deckCoverScrollUntil=0;
   deckCoverPriceScreen=screen;
+  // Rebinding during a list update must not lose the pending settle refresh.
+  const remaining=deckCoverScrollUntil-performance.now();
+  if(remaining>0)deckCoverScrollTimer=setTimeout(updateRenderedCoverMarkets,Math.ceil(remaining)+25);
   screen?.addEventListener("scroll",deckCoverPriceScrolled,{passive:true});
   if(globalThis.IntersectionObserver){
     deckCoverPriceObserver=new IntersectionObserver(entries=>{
@@ -14176,12 +14637,13 @@ function bindDeckCoverPrices(){
   }
 }
 function updateRenderedCoverMarkets(){
-  const scrolling=performance.now()<deckCoverScrollUntil;
+  // Native scrolling owns the interaction thread. Do not calculate or queue
+  // market summaries that cannot be displayed until the scroll has settled.
+  if(performance.now()<deckCoverScrollUntil)return;
   for(const node of nearDeckCoverPrices){
     const deck=h.decks[node.dataset.deckCoverValue];
     if(!node.isConnected||!deck){nearDeckCoverPrices.delete(node);continue}
     const summary=deckCoverMarketSnapshot(deck,true);
-    if(scrolling)continue;
     const amount=summary?deckMarketAmount(summary):"—",label=deckCoverMarketLabel(summary);
     if(node.textContent!==amount)node.textContent=amount;
     if(node.title!==label){node.title=label;node.setAttribute("aria-label",label)}
@@ -15296,9 +15758,14 @@ function ro(e){if(e.s<=1){e.s=1,e.tx=0,e.ty=0;return}var t=(e.f.w*e.s-e.f.w)/2+4
   const sharedReveal=e.hasAttribute("data-shared-decklist");
   const paintEnlargedPull=frame=>{
     paintCardPull(stage,shade,frame);
-    if(sharedReveal&&t.sourceContent)t.sourceContent.style.opacity=String(1-frame.shade);
+    if(sharedReveal&&t.sourceContent&&!t.artworkReturned)t.sourceContent.style.opacity=String(1-frame.shade);
   };
-  const resetPull=()=>{stage.style.transform="";shade.style.opacity="";if(sharedReveal&&t.sourceContent)t.sourceContent.style.opacity="0";};
+  const resetPull=()=>{
+    stage.style.transform="";shade.style.opacity="";
+    // History completion runs after promoteSharedReturn has already restored
+    // the underlying viewer. Never let a retired gesture hide it again.
+    if(sharedReveal&&t.sourceContent&&!t.artworkReturned)t.sourceContent.style.opacity="0";
+  };
   t.cancelPull=()=>{pullMotion?.cancel();pullMotion=null;resetPull();};
 
   function finishPull(dismiss,speed=0){
@@ -17911,7 +18378,9 @@ const magicExpansionArtwork=Object.freeze({
   mdd:{
     path:"img/releases/mdd-darkhold.webp",
     alt:"Official set artwork for Marvel: Darkhold Destiny",
-    source:"https://magic.wizards.com/en/products/marvel/marvel-darkhold-destiny"
+    source:"https://magic.wizards.com/en/products/marvel/marvel-darkhold-destiny",
+    homeFocus:[22,78],
+    homeLift:1.72
   }
 });
 // Only accept artwork explicitly sourced by the existing official-product feed.
@@ -18014,6 +18483,43 @@ function expansionArtworkAttributes(art){
     (art.fallbackSource?' data-release-fallback-source="'+o(art.fallbackSource)+'" data-release-fallback-alt="'+o(art.fallbackAlt||"")+
       '" data-release-fallback-credit="'+o(art.fallbackCredit||"")+'"':""):"");
 }
+function homeComingBannerFrame(item,art){
+  const code=String(item?.set?.parent_set_code||item?.set?.code||"");
+  const curated=magicExpansionArtwork[code];
+  const composition=item?.expansionArtwork?.artworkComposition?.focus;
+  const raw=Array.isArray(art?.homeFocus)?art.homeFocus
+    :Array.isArray(art?.focus)?art.focus
+    :Array.isArray(composition)?composition
+    :Array.isArray(curated?.homeFocus)?curated.homeFocus
+    :[50,42];
+  let x=Math.round(Number(raw[0])), y=Math.round(Number(raw[1]));
+  if(!Number.isFinite(x)||!Number.isFinite(y)){x=50;y=42;}
+  x=Math.max(16,Math.min(84,x));
+  const lift=Number(art?.homeLift||curated?.homeLift||0);
+  const scale=lift>1&&(!art?.focus||art.path===curated?.path)?lift:1;
+  if(scale>1)y=Math.max(62,Math.min(88,y));
+  else y=Math.max(28,Math.min(46,y>58?42:y));
+  return {x,y,scale};
+}
+function homeComingBannerCropAttrs(item,art){
+  if(!art)return "";
+  const frame=homeComingBannerFrame(item,art);
+  return ' data-home-coming-crop="'+frame.x+','+frame.y+','+frame.scale+'" style="object-position:'+
+    frame.x+'% '+frame.y+'%;transform:scale('+frame.scale+');transform-origin:'+frame.x+'% '+frame.y+'%"';
+}
+function applyHomeComingBannerCrop(image){
+  const card=image?.closest?.(".home-coming-banner");
+  if(!card)return;
+  const item=magicExpansionRecords().find(row=>row.id===card.dataset.releaseId);
+  const art=item&&expansionArtworkFor(item);
+  const frame=homeComingBannerFrame(item,art&&image.getAttribute("src")===art.fallback
+    ?{...magicExpansionArtwork[item.set.parent_set_code||item.set.code],path:art.fallback}
+    :art);
+  image.dataset.homeComingCrop=frame.x+","+frame.y+","+frame.scale;
+  image.style.objectPosition=frame.x+"% "+frame.y+"%";
+  image.style.transform="scale("+frame.scale+")";
+  image.style.transformOrigin=frame.x+"% "+frame.y+"%";
+}
 function useReleaseArtworkSourceFallback(source){
   const link=source.querySelector(".release-source");
   if(!link)return;
@@ -18054,6 +18560,7 @@ Bt.addEventListener("error",event=>{
     const source=image.closest(".release-top")?.querySelector(".release-drop-attribution");
     if(source)useReleaseArtworkSourceFallback(source);
     image.src=fallback;
+    applyHomeComingBannerCrop(image);
     return;
   }
   const feature=image.closest(".magic-feature");
@@ -18077,7 +18584,7 @@ Bt.addEventListener("error",event=>{
   }
   if(image.closest(".magic-expansion-hero")){
     image.remove();
-    if(feature?.classList.contains("magic-expansion-cinematic"))feature.classList.add("magic-expansion-fallback");
+    if(feature?.classList.contains("magic-expansion-cinematic")||feature?.classList.contains("home-coming-banner"))feature.classList.add("magic-expansion-fallback");
     else{feature?.querySelector(".magic-expansion-hero")?.remove();feature?.classList.remove("has-expansion-art");}
     return;
   }
@@ -18347,9 +18854,10 @@ function magicFeaturedRelease(next,options={}){
   const expansionTitle=isExpansion?(next.expansionRecord?next.title:next.set.name.replace(/ Commander$/,"")):"";
   const homeExpansionHref=options.home&&isExpansion&&reminderItem?magicReminderHref("expansion",reminderItem):"";
   const banner=expansion?'<figure class="magic-expansion-hero">'+(homeExpansionHref?'<a href="'+o(homeExpansionHref)+'" class="home-expansion-art-link" tabindex="-1">':"")+'<img src="'+o(expansion.path)+'" alt="'+o(expansion.alt)+
-    '" width="'+(expansion.width||960)+'" height="'+(expansion.height||540)+'" loading="'+(options.home?'lazy':'eager')+'" decoding="async"'+(options.home?'':' fetchpriority="high"')+expansionArtworkAttributes(expansion)+'>'+(homeExpansionHref?'</a>':"")+'<figcaption>'+
+    '" width="'+(expansion.width||960)+'" height="'+(expansion.height||540)+'" loading="eager" decoding="async" fetchpriority="high"'+(options.home?homeComingBannerCropAttrs(next,expansion)+expansionArtworkAttributes(expansion).replace(/ style="[^"]*"/,""):expansionArtworkAttributes(expansion))+'>'+(homeExpansionHref?'</a>':"")+'<figcaption>'+
     (expansion.credit?o(expansion.credit)+' · ':"")+releaseSource(expansion.source,"Official set artwork")+'</figcaption></figure>':"";
   const cinematic=!!(isExpansion&&options.setLevel&&!options.home);
+  const homeBanner=!!(isExpansion&&options.home);
   const featureDate=next.released?'<p class="magic-feature-date"><time datetime="'+o(next.released)+'">'+o(Ot(next.released))+
     '</time><span data-magic-countdown="'+o(next.released)+'">'+o(magicReleaseCountdown(next.released))+'</span></p>':'<p class="magic-feature-date">Date pending</p>';
   const expansionKicker=next.released&&releaseDay(next.released)<todayReleaseDay()?"Released expansion":"Upcoming expansion";
@@ -18362,6 +18870,14 @@ function magicFeaturedRelease(next,options={}){
     return '<article class="magic-feature has-expansion-art magic-expansion-feature magic-expansion-cinematic'+(expansion?"":" magic-expansion-fallback")+'"'+(reminderItem?' data-release-id="'+o(reminderItem.id)+'" tabindex="-1"':"")+'>'+(banner||'<figure class="magic-expansion-hero"><figcaption>'+releaseSource(next.source,"Official announcement")+'</figcaption></figure>')+
       '<div class="magic-feature-copy"><p class="magic-kicker">'+expansionKicker+'</p><h3>'+o(expansionTitle)+'</h3></div>'+
       '<div class="magic-expansion-foot">'+featureDate+precons+releaseProductActions("",reminder)+'</div></article>';
+  }
+  if(homeBanner){
+    // Home Coming Soon uses the same upcoming-set record and highest-quality
+    // expansion art as New Releases, laid out as a full-bleed banner.
+    return '<article class="magic-feature has-expansion-art home-coming-banner'+(expansion?"":" magic-expansion-fallback")+'"'+(reminderItem?' data-release-id="'+o(reminderItem.id)+'" tabindex="-1"':"")+'>'+
+      (banner||'<figure class="magic-expansion-hero"><figcaption>'+releaseSource(next.source,"Official announcement")+'</figcaption></figure>')+
+      '<div class="magic-feature-copy"><p class="magic-kicker">'+expansionKicker+'</p><h3>'+(homeExpansionHref?'<a class="home-expansion-title-link" href="'+o(homeExpansionHref)+'">'+o(expansionTitle)+'</a>':o(expansionTitle))+'</h3>'+
+      featureDate+'</div>'+releaseProductActions("",reminder)+'</article>';
   }
   return '<article class="magic-feature'+(expansion?" has-expansion-art":"")+(options.setLevel?" magic-expansion-feature":"")+'"'+(reminderItem?' data-release-id="'+o(reminderItem.id)+'" tabindex="-1"':"")+'>'+banner+
     (isExpansion&&(options.home||options.setLevel)?"":'<div class="magic-feature-art">'+releaseArt(next,options.home?1:0,!options.home&&!expansion)+'</div>')+
@@ -18543,16 +19059,24 @@ function magicPreviewAnimateScroll(screen,target){
   }
   const duration=Math.min(520,Math.max(280,Math.abs(delta)*.42));
   const t0=performance.now();
+  // Cancel any in-flight native scroll so the glide owns the scrollport.
+  screen.scrollTop=start;
   const step=now=>{
     const t=Math.min(1,(now-t0)/duration);
-    screen.scrollTop=start+delta*magicPreviewEase(t);
+    screen.scrollTop=Math.round(start+delta*magicPreviewEase(t));
     if(t<1)magicPreviewScrollFrame=requestAnimationFrame(step);
-    else magicPreviewScrollFrame=0;
+    else{
+      screen.scrollTop=end;
+      magicPreviewScrollFrame=0;
+    }
   };
   magicPreviewScrollFrame=requestAnimationFrame(step);
 }
 Bt.addEventListener("pointerdown",event=>{
-  if(magicPreviewScrollFrame&&event.target.closest?.(".magic-screen")&&!event.target.closest?.(".magic-preview-set-tab"))magicPreviewCancelScroll();
+  const tab=event.target.closest?.(".magic-preview-set-tab");
+  // A tap focuses the tab. Keep that focus from scrolling the pane under the glide.
+  if(tab)tab.focus({preventScroll:true});
+  if(magicPreviewScrollFrame&&event.target.closest?.(".magic-screen")&&!tab)magicPreviewCancelScroll();
 },{passive:true});
 function magicPreviewScrollToSet(id){
   const screen=Bt.querySelector(".magic-screen");
@@ -23060,32 +23584,25 @@ document.addEventListener("click",event=>{
 });
 const backSwipeExcluded='input,textarea,select,[contenteditable],.lb-stage,.v-carousel,.adder,.drawer,canvas,#staging-friends,.decklist-jump,.seg,.explore-field,[role="slider"],[data-no-route-swipe]';
 let backSwipe;
-document.addEventListener("touchstart",event=>{
+function clearBackSwipe(){
+  const start=backSwipe;
   backSwipe=null;
-  const touch=event.touches[0];
-  // Stay inside the system edge so Safari/Android own their native gesture.
-  if(event.touches.length!==1||touch.clientX<24||touch.clientX>54||
-      event.target.closest?.(backSwipeExcluded)||window.visualViewport?.scale>1.05||
-      document.querySelector("#staging-friends[open]"))return;
-  const overlay=document.querySelector(".sheet,.viewer,.lb,#explore-layer");
-  if(!overlay&&!routeVisits.has(routeVisit?.parent))return;
-  backSwipe={id:touch.identifier,x:touch.clientX,y:touch.clientY,hash:location.hash,
-    started:performance.now(),claimed:false,source:event.target};
-},{capture:true,passive:true});
-document.addEventListener("touchmove",event=>{
+  if(start){clearTimeout(start.deadline);start.scope.abort();}
+}
+function moveBackSwipe(event){
   const start=backSwipe,touch=event.touches[0];
   if(!start||event.touches.length!==1||touch.identifier!==start.id||
-     start.hash!==location.hash||!start.source.isConnected){backSwipe=null;return;}
+     start.hash!==location.hash||!start.source.isConnected){clearBackSwipe();return;}
   const dx=touch.clientX-start.x,dy=Math.abs(touch.clientY-start.y);
   if(!start.claimed&&Math.max(Math.abs(dx),dy)>14){
-    if(dx<dy*1.75||!event.cancelable){backSwipe=null;return;}
+    if(dx<dy*1.75||!event.cancelable){clearBackSwipe();return;}
     start.claimed=true;
   }
   if(start.claimed&&event.cancelable)event.preventDefault();
-},{capture:true,passive:false});
-document.addEventListener("touchend",event=>{
+}
+function finishBackSwipe(event){
   const start=backSwipe;
-  backSwipe=null;
+  clearBackSwipe();
   if(!start?.claimed||event.touches.length||start.hash!==location.hash||!start.source.isConnected)return;
   const touch=[...event.changedTouches].find(item=>item.identifier===start.id);
   if(!touch)return;
@@ -23094,8 +23611,31 @@ document.addEventListener("touchend",event=>{
   if(event.cancelable)event.preventDefault();
   event.stopImmediatePropagation();
   internalRouteBack();
-},{capture:true,passive:false});
-document.addEventListener("touchcancel",()=>{backSwipe=null;},{capture:true,passive:true});
+}
+document.addEventListener("touchstart",event=>{
+  clearBackSwipe();
+  const touch=event.touches[0];
+  // Stay inside the system edge so Safari/Android own their native gesture.
+  if(event.touches.length!==1||touch.clientX<24||touch.clientX>54||
+      event.target.closest?.(backSwipeExcluded)||window.visualViewport?.scale>1.05||
+      document.querySelector("#staging-friends[open]"))return;
+  const overlay=document.querySelector(".sheet,.viewer,.lb,#explore-layer");
+  if(!overlay&&!routeVisits.has(routeVisit?.parent))return;
+  const scope=new AbortController();
+  const start=backSwipe={id:touch.identifier,x:touch.clientX,y:touch.clientY,hash:location.hash,
+    started:performance.now(),claimed:false,source:event.target,scope};
+  // A document-wide non-passive move listener forces even ordinary vertical
+  // scrolls onto the main-thread input path. Arm it only during an eligible
+  // edge contact, and release immediately on vertical intent or cancellation.
+  const capture={capture:true,signal:scope.signal};
+  document.addEventListener("touchmove",moveBackSwipe,{...capture,passive:false});
+  document.addEventListener("touchend",finishBackSwipe,{...capture,passive:false});
+  document.addEventListener("touchcancel",clearBackSwipe,{...capture,passive:true});
+  document.addEventListener("visibilitychange",clearBackSwipe,{signal:scope.signal});
+  window.addEventListener("hashchange",clearBackSwipe,{signal:scope.signal});
+  window.addEventListener("pagehide",clearBackSwipe,{signal:scope.signal});
+  start.deadline=setTimeout(()=>{if(backSwipe===start)clearBackSwipe();},850);
+},{capture:true,passive:true});
 function skipsDismissRoute(event){
   const transaction=routeNativeDismiss||routeDismissReturn;
   if(!transaction||!event.oldURL||!event.newURL)return false;
@@ -23240,7 +23780,7 @@ const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const i
     profileEditorLeave(destination);
     return;
   }
-  pendingCardOpen=null;decklistRemovalClosing=false;Gn(true);refreshInboxBell()});function Pu(e){var t=pt();if(!(!t||!t.valid)){var n=(t.feed||[]).concat(t.list).filter(function(r){return r.inC.s===e})[0];if(!n){A("That swap isn\u2019t in this deck\u2019s current upgrades.",!1);return}Y.batch=[n.out.s+">"+n.inC.s],H(!0);var a=document.getElementById("batch");a&&setTimeout(function(){ve(a.getBoundingClientRect().top+re()-80)},30)}}var Lt=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault(),Lt=e}),window.addEventListener("appinstalled",function(){Lt=null,confirmSuccess("EverCraft installed")});function Qo(){return window.matchMedia&&matchMedia("(display-mode: standalone)").matches||navigator.standalone===!0}function Ru(){var e=navigator.userAgent;return/iPhone|iPad|iPod/.test(e)||/Macintosh/.test(e)&&navigator.maxTouchPoints>1?"ios":/Android/.test(e)?"android":"desktop"}function Nu(){ct();var e=Ru(),t=e==="ios"&&!/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent),n=e==="ios"?t?["Tap the <b>\u22EF</b> button in Safari\u2019s toolbar, then <b>Share</b>. (On iOS 18 and earlier, tap <b>Share</b> directly.)","Scroll down and tap <b>Add to Home Screen</b>.","Make sure <b>Open as Web App</b> is on.","Tap <b>Add</b>. Evercraft opens full screen from your Home Screen."]:["Open this page in <b>Safari</b>: other iPhone browsers can\u2019t always add a full-screen web app.","In Safari tap <b>\u22EF</b>, then <b>Share</b> \u2192 <b>Add to Home Screen</b>.","Turn on <b>Open as Web App</b>, then tap <b>Add</b>."]:e==="android"?["Tap <b>Install EverCraft</b> below if it appears.","Otherwise open Chrome\u2019s <b>\u22EE</b> menu and tap <b>Add to Home screen</b>, then <b>Install</b>. (Recent Chrome labels it <b>Install and create shortcut</b>.)","Evercraft opens from its own icon, without the browser bar."]:["In Chrome or Edge, use <b>Install EverCraft</b> below or the install icon in the address bar.","In Safari on a Mac, choose <b>File \u2192 Add to Dock</b>.","Firefox on desktop doesn\u2019t install web apps."];le('<div class="pk-head"><div><h3>Install EverCraft</h3><small>'+(e==="ios"?"iPhone":e==="android"?"Android":"Desktop")+' \xB7 free, no app store needed</small></div><button class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><ol class="isteps">'+n.map(function(a){return"<li>"+a+"</li>"}).join("")+"</ol>"+(Lt?'<button class="btn ec-action ec-action--primary" data-a="bip" style="width:100%;margin-top:12px">'+m.install+"Install EverCraft</button>":"")+'<p class="credit" style="margin-top:10px">Your decks stay in this browser. A Home Screen installation may have separate storage. Keep the original app and back up your decks before switching.</p>',"picker")}if("serviceWorker" in navigator&&location.protocol!=="file:"){
+  pendingCardOpen=null;decklistRemovalClosing=false;Gn(true);refreshInboxBell()});function Pu(e){var t=pt();if(!(!t||!t.valid)){var n=(t.feed||[]).concat(t.list).filter(function(r){return r.inC.s===e})[0];if(!n){A("That swap isn\u2019t in this deck\u2019s current upgrades.",!1);return}Y.batch=[n.out.s+">"+n.inC.s],H(!0);var a=document.getElementById("batch");a&&setTimeout(function(){ve(a.getBoundingClientRect().top+re()-80)},30)}}var Lt=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault(),Lt=e}),window.addEventListener("appinstalled",function(){Lt=null,confirmSuccess("EverCraft installed")});function Qo(){return window.matchMedia&&matchMedia("(display-mode: standalone)").matches||navigator.standalone===!0}function Ru(){var e=navigator.userAgent;return/iPhone|iPad|iPod/.test(e)||/Macintosh/.test(e)&&navigator.maxTouchPoints>1?"ios":/Android/.test(e)?"android":"desktop"}function Nu(){ct();var e=Ru(),t=e==="ios"&&!/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent),n=e==="ios"?t?["Tap the <b>\u22EF</b> button in Safari\u2019s toolbar, then <b>Share</b>. (On iOS 18 and earlier, tap <b>Share</b> directly.)","Scroll down and tap <b>Add to Home Screen</b>.","Make sure <b>Open as Web App</b> is on.","Tap <b>Add</b>. Evercraft opens full screen from your Home Screen."]:["Open this page in <b>Safari</b>: other iPhone browsers can\u2019t always add a full-screen web app.","In Safari tap <b>\u22EF</b>, then <b>Share</b> \u2192 <b>Add to Home Screen</b>.","Turn on <b>Open as Web App</b>, then tap <b>Add</b>."]:e==="android"?["Tap <b>Install EverCraft</b> below if it appears.","Otherwise open Chrome\u2019s <b>\u22EE</b> menu and tap <b>Add to Home screen</b>, then <b>Install</b>. (Recent Chrome labels it <b>Install and create shortcut</b>.)","Evercraft opens from its own icon, without the browser bar."]:["In Chrome or Edge, use <b>Install EverCraft</b> below or the install icon in the address bar.","In Safari on a Mac, choose <b>File \u2192 Add to Dock</b>.","Firefox on desktop doesn\u2019t install web apps."];le('<div class="pk-head"><div><h3>Install EverCraft</h3><small>'+(e==="ios"?"iPhone":e==="android"?"Android":"Desktop")+' \xB7 free, no app store needed</small></div><button class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><ol class="isteps">'+n.map(function(a){return"<li>"+a+"</li>"}).join("")+"</ol>"+(Lt?'<button class="btn ec-action ec-action--primary" data-a="bip" style="width:100%;margin-top:12px">'+m.install+"Install EverCraft</button>":"")+'<p class="credit" style="margin-top:10px">Your decks stay in this browser. A Home Screen installation may have separate storage. Keep the original app and back up your decks before switching.</p>',"picker",{nonCardMotion:true})}if("serviceWorker" in navigator&&location.protocol!=="file:"){
   installEvercraftUpdateLifecycle();
 }function installEvercraftUpdateLifecycle(){
   const service=navigator.serviceWorker;
@@ -23383,19 +23923,34 @@ const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const i
   if(document.readyState==="complete")onWake();
   else window.addEventListener("load",onWake,{once:true});
 }
-function bs(){
-  var header=document.querySelector(".bar");
-  if(header)header.classList.toggle("scrolled",re()>4);
+var headerScrollFrame=0,headerScrollBinding=null;
+function headerIsScrolled(binding){
+  return (binding.screen?binding.screen.scrollTop:window.scrollY)>4;
 }
-var headerScrollFrame=0;
-function scheduleHeaderScroll(){
-  if(headerScrollFrame)return;
-  headerScrollFrame=requestAnimationFrame(function(){headerScrollFrame=0;bs()});
+function bs(){
+  const binding=headerScrollBinding;
+  if(!binding?.header?.isConnected)return;
+  const scrolled=headerIsScrolled(binding);
+  if(binding.header.classList.contains("scrolled")!==scrolled)binding.header.classList.toggle("scrolled",scrolled);
+}
+function scheduleHeaderScroll(event){
+  const binding=headerScrollBinding;
+  if(!binding?.header?.isConnected||headerScrollFrame)return;
+  // The mounted scrollport owns its scroll. Its header changes only at the
+  // four-pixel threshold, not on every frame of a native drag or fling.
+  if(event?.currentTarget&&event.currentTarget!==(binding.screen||window))return;
+  if(headerIsScrolled(binding)===binding.header.classList.contains("scrolled"))return;
+  headerScrollFrame=requestAnimationFrame(function(){
+    headerScrollFrame=0;
+    if(binding===headerScrollBinding)bs();
+  });
 }
 function Fu(){
+  if(headerScrollFrame){cancelAnimationFrame(headerScrollFrame);headerScrollFrame=0;}
+  var screen=document.querySelector("#app > main.screen");
+  headerScrollBinding={screen,header:document.querySelector(".bar")};
   bs();
   bindDeckCoverPrices();
-  var screen=document.querySelector("#app > main.screen");
   screen?.addEventListener("scroll",scheduleHeaderScroll,{passive:true});
   if(M.base==="list"&&screen){
     var frame=0;
@@ -23416,7 +23971,7 @@ document.addEventListener("evercraft:open-own-status",event=>{
   if(!data||!data.anchor?.isConnected||!data.anchor.matches(".profile-portrait [data-ec-presence-trigger]"))return;
   const sheet=le('<div class="profile-menu-head"><h3 id="ec-own-status-title">Set your status</h3>'+
     '<button type="button" class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div><div data-status-options class="profile-menu-actions"></div>'+
-    '<p data-status-issue role="status" class="mut"></p>',"profile-menu",{returnFocus:data.anchor});
+    '<p data-status-issue role="status" class="mut"></p>',"profile-menu",{returnFocus:data.anchor,nonCardMotion:true});
   sheet.setAttribute("aria-labelledby","ec-own-status-title");
   data.sheet=sheet;
 });
@@ -23432,7 +23987,7 @@ function openProfileMediaMenu(key){
     '<button class="btn ec-action ec-action--secondary" data-a="pfgiphy" data-key="'+key+'">'+ (banner?"Add from GIPHY":"Add from GIPHY (this device only)")+'</button>'+
     (exists&&banner?'<button class="btn ec-action ec-action--secondary" data-a="pfcropstart">Reposition banner</button>':"")+
     (exists?'<button class="btn neg" data-a="pfmediaremove" data-key="'+key+'">'+(banner?"Remove banner":"Remove from this device")+'</button>':"")+'</div>'+
-    (banner?"":'<div data-profile-avatar-sharing></div>'),"profile-menu",{gesture:{chromeOnly:true}});
+    (banner?"":'<div data-profile-avatar-sharing></div>'),"profile-menu",{gesture:{chromeOnly:true},nonCardMotion:true});
   sheet.setAttribute("aria-labelledby","pf-media-title");
   if(!banner){
     const controller=new AbortController();
@@ -23644,7 +24199,7 @@ function openProfileGiphy(key){
     '<button class="btn ec-action ec-action--primary" type="submit">Search</button></form>'+
     '<img class="profile-giphy-brand" src="brand/powered-by-giphy.png" alt="Powered by GIPHY">'+
     '<p class="credit" role="status" hidden></p><div class="profile-giphy-grid"></div>'+
-    '<button class="btn profile-giphy-more" type="button" hidden>Load more</button>',"profile-menu",{gesture:{chromeOnly:true}});
+    '<button class="btn profile-giphy-more" type="button" hidden>Load more</button>',"profile-menu",{gesture:{chromeOnly:true},nonCardMotion:true});
   sheet.setAttribute("aria-labelledby","pf-media-title");
   var form=sheet.querySelector("form"),input=form.elements.query,grid=sheet.querySelector(".profile-giphy-grid");
   var status=sheet.querySelector('[role="status"]'),more=sheet.querySelector(".profile-giphy-more");
@@ -23838,7 +24393,7 @@ function profileEditorLeave(destination){
   if(document.querySelector(".profile-discard-sheet"))return true;
   const sheet=le('<div class="pk-head"><h3>Discard profile edits?</h3></div><p class="prose">Your unsaved changes won’t be applied.</p>'+
     '<div class="settings-confirm-actions"><button type="button" class="btn" data-a="closesheet">Keep editing</button>'+
-    '<button type="button" class="btn neg" data-profile-discard>Discard changes</button></div>',"profile-discard-sheet");
+    '<button type="button" class="btn neg" data-profile-discard>Discard changes</button></div>',"profile-discard-sheet",{nonCardMotion:true});
   sheet.querySelector('[data-profile-discard]').addEventListener("click",()=>{
     dn.leave=true;K(false);location.hash=destination;
   });
@@ -23857,7 +24412,7 @@ document.addEventListener("change",event=>{
   field.checked=true;
   const sheet=le('<div class="pk-head"><h3>Make your profile discoverable?</h3></div>'+
     '<p class="prose">Once you save, people outside your friends list may find your profile. This doesn’t change your friend request or artwork sharing settings.</p>'+
-    '<div class="settings-confirm-actions"><button type="button" class="btn" data-a="closesheet">Cancel</button><button type="button" class="btn ec-action" data-profile-public>Continue</button></div>',"profile-exposure-sheet");
+    '<div class="settings-confirm-actions"><button type="button" class="btn" data-a="closesheet">Cancel</button><button type="button" class="btn ec-action" data-profile-public>Continue</button></div>',"profile-exposure-sheet",{nonCardMotion:true});
   sheet.querySelector('[data-profile-public]').addEventListener("click",()=>{
     if(field.isConnected)field.checked=false;
     syncProfileSaveControl();
@@ -25186,14 +25741,27 @@ window.EvercraftAccountSyncPorts=Object.freeze({
 
 window.dispatchEvent(new Event("evercraft:account-library-ports-ready"));
 Gn(),markLocalShell(),refreshInboxBell();
+let commanderRetryTimer=0;
+let commanderRenderedPolicyKey;
+const scheduleCommanderRefresh=()=>{
+  clearTimeout(commanderRetryTimer);
+  if(document.hidden||navigator.onLine===false)return;
+  commanderRetryTimer=setTimeout(()=>void reconcileCommanderPolicy(),Math.max(1000,commanderRuntimeNext-Date.now()));
+};
 const reconcileCommanderPolicy=()=>refreshCommanderRuntime().then(()=>{
   refreshInboxBell();refreshOpenInbox();
-  if(!document.hidden&&!Dt()&&!ot.running&&["deck","list","analysis","upgrades","guide","cards","home"].includes(M.base))H(true);
-}).catch(()=>{});
+  const state=currentCommanderRuntime(),key=state?.policy?.artifactSha256??null;
+  if(key===commanderRenderedPolicyKey||document.hidden||Dt()||ot.running)return;
+  commanderRenderedPolicyKey=key;
+  if(["deck","list","analysis","upgrades","guide","cards","home","decks"].includes(M.base))H(true);
+}).catch(()=>{}).finally(scheduleCommanderRefresh);
 void reconcileCommanderPolicy();
 window.addEventListener("online",()=>{commanderRuntimeNext=0;void reconcileCommanderPolicy()});
 window.addEventListener("offline",()=>{commanderRuntimeNext=0;void reconcileCommanderPolicy()});
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()>=commanderRuntimeNext)void reconcileCommanderPolicy()});
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){clearTimeout(commanderRetryTimer);return}
+  if(Date.now()>=commanderRuntimeNext)void reconcileCommanderPolicy();else scheduleCommanderRefresh();
+});
 
 
 /* Decklist card detail: a single unclipped, reversible artwork flight.
@@ -25222,7 +25790,9 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
   const exitTransform=(el,viewer)=>{
     const r=el.getBoundingClientRect(),v=viewer.getBoundingClientRect();
     const left=r.left+r.width/2<v.left+v.width/2;
-    const distance=left?v.left-r.right-12:v.right-r.left+12;
+    // A far neighbor already outside the carousel must never move inward
+    // across the grid just because its calculated exit distance is negative.
+    const distance=left?Math.min(-12,v.left-r.right-12):Math.max(12,v.right-r.left+12);
     const base=el.matches(".slide")?" scale(.9)":"";
     return "translate3d("+distance+"px,0,0)"+base;
   };
@@ -25299,13 +25869,14 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     if(!motion)return;
     s.motion=null;
     clearTimeout(motion.timer);cancelAnimationFrame(motion.handoffFrame);
-    motion.card.classList.remove("decklist-shared-art-hidden");
+    motion.card.classList.remove("decklist-shared-art-hidden","decklist-shared-rim-hidden");
     for(const a of motion.animations){a.onfinish=null;a.cancel();}
     motion.art.remove();
     const panel=s.viewer.querySelector("#vinfo"),scrim=s.viewer.querySelector(".scrim");
     if(panel)panel.style.opacity="";
     if(scrim)scrim.style.opacity="";
     for(const el of chrome(s.viewer))el.style.opacity="";
+    for(const side of decklistPullSidePreviews(s.viewer)){side.el.style.transform="";side.el.style.transition="";}
     s.viewer.classList.remove("decklist-shared-transition");
   }
   function restore(s=state){
@@ -25317,23 +25888,26 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     const viewer=s.viewer,scrim=viewer.querySelector(".scrim"),controls=chrome(viewer);
     const duration=opening?OPEN_MS:CLOSE_MS;
     const timing={duration,easing:EASE,fill:"both"};
-    const revealTiming=opening?timing:{duration:REVEAL_MS,easing:EASE,fill:"both"};
+    const revealTiming={duration:REVEAL_MS,easing:EASE,fill:"both"};
+    const contentTiming=opening?timing:revealTiming;
     viewer.classList.add("decklist-shared-transition");
-    card.classList.add("decklist-shared-art-hidden");
+    card.classList.add("decklist-shared-art-hidden","decklist-shared-rim-hidden");
     Object.assign(art.style,{left:frame.left+"px",top:frame.top+"px",width:frame.width+"px",height:frame.height+"px"});
     // Direct child of the fixed modal, NOT the carousel, translated panel or
     // scrollport. Both ends use viewport coordinates even after a finger pull.
     viewer.append(art);
     const move=art.animate([{transform:matrix(from,frame)},{transform:matrix(to,frame)}],timing);
     const shade=scrim?.animate([{opacity:shadeFrom},{opacity:opening?1:0}],revealTiming);
-    const fades=controls.map((el,i)=>el.animate([{opacity:chromeFrom?.[i]??0},{opacity:opening?1:0}],revealTiming));
+    const fades=controls.map((el,i)=>el.animate([{opacity:chromeFrom?.[i]??0},{opacity:opening?1:0}],contentTiming));
+    const pullSides=decklistPullSidePreviews(viewer);
     const sideMotion=neighbors(viewer).map((el,i)=>{
       // An initial carousel CSS transition may still report an intermediate
       // matrix on the first mount. Land on the actual stable side scale.
       const rest=el.matches(".slide")?"scale(.9)":"none";
-      const exit=exitTransform(el,viewer);
+      const side=pullSides.find(item=>item.el===el);
+      const exit=opening||!side?exitTransform(el,viewer):decklistPullSidePose(side,0);
       return el.animate([{transform:neighborFrom?.[i]??(opening?exit:rest)},
-        {transform:opening?rest:exit}],timing);
+        {transform:opening?rest:exit}],opening?timing:revealTiming);
     });
     // The panel and scrim fade from the first frame, using the artwork
     // as their only completion clock. Keep detail geometry and material
@@ -25343,7 +25917,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     if(panel)panel.style.opacity=String(initialPanel);
     if(scrim)scrim.style.opacity=String(shadeFrom);
     for(const el of controls)el.style.opacity=String(chromeFrom?.[controls.indexOf(el)]??(opening?0:1));
-    const panelMotion=panel?.animate([{opacity:initialPanel},{opacity:opening?1:0}],revealTiming);
+    const panelMotion=panel?.animate([{opacity:initialPanel},{opacity:opening?1:0}],contentTiming);
     const motion={art,card,animations:[move,shade,panelMotion,...fades,...sideMotion].filter(Boolean),timer:0,handoffFrame:0,handingOff:false,opening,done};
     s.motion=motion;
     const finish=()=>{
@@ -25931,6 +26505,19 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
 })();
 
 
+/* Mutation observers for motion only own the indicator surface. Replacing
+ * the surface or changing its ancestors' visibility still requires a sync,
+ * but lazy art, list rows, messages, price chips and other page mutations do not. */
+function motionSurfaceChanged(records,previous,current){
+  if(previous!==current)return true;
+  if(!current)return false;
+  return records.some(record=>{
+    const target=record.target;
+    return target===current||current.contains(target)||
+      (record.type==="attributes"&&target.nodeType===1&&target.contains(current));
+  });
+}
+
 /* Bottom dock: share the selected-highlight motion across primary and deck workspace navigation. */
 (function(){
   const RAIL="#dock .cap:not([hidden]) > .cap-in";
@@ -26008,8 +26595,13 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
   const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;sync();});};
   const ro=typeof ResizeObserver==="function"?new ResizeObserver(()=>sync()):null;
   let observed=null;
-  function watch(){const rail=railNow();if(!ro||!rail||rail===observed)return;if(observed)ro.unobserve(observed);observed=rail;ro.observe(rail);}
-  new MutationObserver(()=>{watch();schedule();}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-current","hidden"]});
+  function watch(){const rail=railNow();if(!ro||rail===observed)return;if(observed)ro.unobserve(observed);observed=rail;if(rail)ro.observe(rail);}
+  let observedDock=document.getElementById("dock");
+  new MutationObserver(records=>{
+    const dock=document.getElementById("dock"),changed=motionSurfaceChanged(records,observedDock,dock);
+    observedDock=dock;
+    if(changed){watch();schedule();}
+  }).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-current","hidden"]});
   addEventListener("resize",sync,{passive:true});
   addEventListener("pageshow",sync);
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(sync);
@@ -26041,9 +26633,22 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
   }
   let queued=false;
   const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;sync();});};
-  new MutationObserver(schedule).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-current"]});
+  let observedRail=null;
+  const ro=typeof ResizeObserver==="function"?new ResizeObserver(schedule):null;
+  function watch(rail){
+    if(rail===observedRail)return;
+    if(observedRail)ro?.unobserve(observedRail);
+    observedRail=rail;
+    if(rail)ro?.observe(rail);
+  }
+  new MutationObserver(records=>{
+    const rail=railNow(),changed=motionSurfaceChanged(records,observedRail,rail);
+    watch(rail);
+    if(changed)schedule();
+  }).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-current","hidden"]});
   addEventListener("resize",schedule,{passive:true});
   addEventListener("pageshow",schedule);
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(schedule);
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",schedule);else schedule();
+  const start=()=>{watch(railNow());schedule();};
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
 })();

@@ -20,7 +20,7 @@ test("Decklist detail uses one unclipped, short artwork flight", () => {
   assert.match(css,/\.viewer\.decklist-card-viewer \.scrim\{background:rgba\(0,0,0,\.80\)\}/);
   assert.match(css,/\.viewer\.decklist-card-viewer \.scrim\{[^}]*backdrop-filter:blur\(22px\) saturate\(\.7\)!important/);
   assert.match(app,/className="viewer"\+\(listReturn\?" decklist-card-viewer":""\)/);
-  assert.match(app,/paintDecklistViewerChrome\(panel\.closest\("\.viewer"\),frame\.shade\)/);
+  assert.match(app,/paintDecklistViewerChrome\(viewer,frame\.shade,true\)/);
   assert.match(app,/fadeDecklistViewerChrome\(viewer,0,\(\)=>baseClose\(viewer\)\)/);
   assert.match(motion,/bridge\(card,art\);[\s\S]*flight\(/,"opaque destination is mounted before flight");
   assert.match(motion,/void viewer\.offsetWidth;\s*const landed=rectOf\(card\)\|\|to;/,"open measures the settled viewer card before flight");
@@ -100,9 +100,18 @@ test("Decklist and nested fullscreen share the short, finger-tracked reveals",()
   assert.match(app,/shade:sharedReveal\?Math\.max\(0,1-y\/76\)/);
   assert.match(app,/sharedDecklist\?\(returningSwipe\?175:Math\.max\(110,175\*progress\)\)/);
   assert.match(app,/sharedDecklist&&shadeTo===0\?\{\.\.\.timing,duration:Math\.min\(95,duration\)\}/);
-  assert.match(app,/t\.sourceContent\.style\.opacity=String\(1-frame\.shade\)/);
+  assert.match(app,/!t\.artworkReturned\)t\.sourceContent\.style\.opacity=String\(1-frame\.shade\)/);
   assert.match(css,/\.lb\[data-shared-decklist\],\.lb\[data-shared-decklist\]\.out\{background:transparent\}/);
   assert.match(css,/\.viewer\.decklist-card-viewer \.scrim\{will-change:opacity\}/);
   assert.doesNotMatch(css,/\.viewer\.decklist-shared-transition \.scrim[^}]*backdrop-filter:none/);
   assert.match(app,/if\(saved\)restoreDecklistViewerReturn\(saved,\{focus:false\}\)/);
+});
+
+test("Fullscreen promotion cannot be visually undone by the delayed history cleanup",()=>{
+  const app=readFileSync("app.js","utf8"),css=readFileSync("styles.css","utf8");
+  assert.match(app,/if\(sharedReveal&&t\.sourceContent&&!t\.artworkReturned\)t\.sourceContent\.style\.opacity="0"/);
+  assert.match(css,/\.decklist-shared-rim-hidden\{box-shadow:none!important\}/);
+  assert.match(app,/motion\.card\.classList\.remove\("decklist-shared-art-hidden","decklist-shared-rim-hidden"\)/);
+  assert.match(app,/\{transform:opening\?rest:exit\}\],opening\?timing:revealTiming\)/);
+  assert.match(app,/decklistViewerPullChrome\(viewer\):\[\],sides:decklistPullSidePreviews\(viewer\)/);
 });

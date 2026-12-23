@@ -68,7 +68,11 @@ const widths=[
    const title=dialog.getByRole('heading',{name:'Explore',exact:true});
    assert.match(await title.evaluate(t=>getComputedStyle(t).fontFamily),/Inter/i);
    const choices=dialog.getByRole('link');
-   assert.equal(await choices.count(),2);
+   assert.equal(await choices.count(),4);
+   for(const name of ['New Releases','Commander Discovery','Grimoire','Inbox'])await dialog.getByRole('link',{name,exact:true}).locator('img').evaluate(async img=>{await img.decode();if(img.naturalWidth!==320||img.naturalHeight!==320)throw Error('Square artwork did not decode');});
+   const inbox=dialog.getByRole('link',{name:'Inbox',exact:true});assert.equal(await inbox.getAttribute('href'),null);assert.equal(await inbox.getAttribute('aria-disabled'),'true');
+   const preview=dialog.getByRole('link',{name:'Grimoire',exact:true});assert.equal(await preview.getAttribute('href'),null);assert.equal(await preview.getAttribute('aria-disabled'),'true');
+   await preview.locator('img').evaluate(async img=>{await img.decode();if(img.naturalWidth!==320)throw Error("Grimoire artwork did not decode");});
    const exit=dialog.getByRole('button',{name:'Close Explore'});
    const exitRect=await exit.boundingBox();
    for(const choice of await choices.all()){
