@@ -4840,7 +4840,8 @@ function reviewedCommanderIllustration(card,printing){
   const id=selectedCommanderArtworkPrintId(card,printing);
   const binding=commanderArtworkCatalog?.printings.get(id);
   if(commanderArtworkRegistry?.rejectedBindings?.has(id)&&commanderArtworkRegistry.sources.get(id)!==binding)return null;
-  const art=binding&&commanderArtworkCatalog.assets.get(binding);
+  const candidate=commanderArtworkCatalog?binding&&commanderArtworkCatalog.assets.get(binding):globalThis.EC5LaunchArtwork?.get(id);
+  const art=candidate&&!candidate.providerFallback?candidate:null;
   if(art?.exactOnly&&art.sourcePrintId!==id)return null;
   const oracle=card?.oid||card?.oracle_id;
   const localPrintMatches=typeof card?.sid==="string"&&card.sid.toLowerCase()===id;
@@ -4858,7 +4859,7 @@ function reviewedCommanderIllustration(card,printing){
     (printing?.set!=null&&!selectedSet)||
     (selectedSet&&samePrintCardSet&&selectedSet!==samePrintCardSet)||
     (id===art.sourcePrintId&&(selectedSet||samePrintCardSet)&&(selectedSet||samePrintCardSet)!==art.sourceSet)||
-    commanderArtworkRegistry?.heldSets.has(selectedSet||samePrintCardSet)||
+    (commanderArtworkRegistry?commanderArtworkRegistry.heldSets.has(selectedSet||samePrintCardSet):globalThis.EC5LaunchArtwork?.held(selectedSet||samePrintCardSet))||
     (explicitOracle&&explicitOracle!==art.oracleId)||(photo&&photo!==art.illustrationId)||
     (card.lang&&card.lang!=="en"&&!separateReviewedEnglish)||(printing?.lang&&printing.lang!=="en")||
     (face!=null&&face!==0&&face!=="front"))return null;
@@ -4867,12 +4868,13 @@ function reviewedCommanderIllustration(card,printing){
 }
 function providerCommanderIllustration(card,printing){
   const id=selectedCommanderArtworkPrintId(card,printing),registry=commanderArtworkRegistry,catalog=commanderArtworkCatalog;
-  if(!id||!registry||!catalog||catalog.printings.has(id)||catalog.unavailable.get(id)==="missing"||
-    registry.rejectedBindings.has(id)||registry.rejectedSources.has(id))return null;
+  if(!id||catalog&&(!registry||catalog.printings.has(id)||catalog.unavailable.get(id)==="missing"||
+    registry.rejectedBindings.has(id)||registry.rejectedSources.has(id)))return null;
   // Only the independently validated exact provider lane can display a
   // temporary crop. Never infer a source from arbitrary saved metadata.
-  const art=catalog.providerFallbacks?.get(id);
-  if(!art||card?.s!==art.slug||registry.heldSets.has(art.sourceSet))return null;
+  const candidate=catalog?catalog.providerFallbacks?.get(id):globalThis.EC5LaunchArtwork?.get(id);
+  const art=candidate?.providerFallback?candidate:null;
+  if(!art||card?.s!==art.slug||(registry?registry.heldSets.has(art.sourceSet):globalThis.EC5LaunchArtwork?.held(art.sourceSet)))return null;
   const localMatch=typeof card?.sid==="string"&&card.sid.toLowerCase()===id;
   const identity=printing||(!printing&&localMatch?card:null);
   const oracle=card?.oid||card?.oracle_id,explicitOracle=printing?.oracle_id||printing?.oracleId;
@@ -5671,9 +5673,18 @@ async function revealPrimaryDestination(entry,restoredScroll){
     document.addEventListener(event,interrupt,{signal,capture:true,passive:true});
   const caption=banner.querySelector(".primary-banner-caption");
   const plans=primaryCaptionPlans(caption,heading);
-  primePrimaryCaption(plans,signal);
   const hero=banner.querySelector("img");
   const cover=route==="home"?Bt.querySelector(".home-resume-tile .deck-tile-art img"):null;
+  // A prepared image must actually be mounted before the title can begin.
+  // No invisible waiting on cold or interrupted entries. If the required
+  // picture or font is not available at mount, leave both words readable
+  // and never replay the entrance on a subsequent asset response.
+  const missingCover=route==="home"&&Bt.querySelector(".home-resume-tile [data-commander-cover-deck]")&&!cover;
+  if(missingCover||!hero?.complete||!hero.naturalWidth||cover&&(!cover.complete||!cover.naturalWidth)||
+     document.fonts&&!document.fonts.check('680 32px Inter',caption.textContent||"EverCraft")){
+    clearTimeout(readinessDeadline);pending.abort();if(primaryEntrance===pending)primaryEntrance=null;return;
+  }
+  primePrimaryCaption(plans,signal);
   // Only a locally served visible cover can participate. Remote covers use the
   // existing reserved artwork region, even if the provider never responds.
   const localCover=cover&&new URL(cover.src,location.href).origin===location.origin&&
@@ -5716,7 +5727,7 @@ function renderRecentDeck(deck) {
   var elapsed = deck.opened ? Math.max(0, (Date.now()-deck.opened)/60000) : null;
   var when = elapsed === null ? "" : elapsed < 1 ? "Just now" : elapsed < 60 ? Math.floor(elapsed)+" m ago" : elapsed < 1440 ? Math.floor(elapsed/60)+" h ago" : Math.floor(elapsed/1440)+" d ago";
   return '<'+tag+' class="row-deck recent-deck" id="recent-'+o(deck.id)+'">'+
-    decorativeDeckImage(deck,art,"recent")+
+    decorativeDeckImage(deck,art,"recent",{full:true})+
     '<div class="recent-deck-name"><b>'+o(deck.name)+'</b>'+deckCommanderLabel(commander,colors,true)+'<span data-commander-cover-caption>'+commanderCoverCaption(art,deck)+'</span>'+
     (when?'<time class="when" datetime="'+o(new Date(deck.opened).toISOString())+'">'+o(when)+'</time>':"")+'</div><span class="recent-deck-next" aria-hidden="true">'+m.next+'</span>'+
     (showcase ? '</button>' : '</a>');
@@ -14282,8 +14293,12 @@ function priceNumber(value){
 function priceAge(time){const age=Date.now()-time;return age>=0?age:Infinity}
 try{
   const rows=JSON.parse(localStorage.getItem(priceStoreKey)||"[]");
-  if(Array.isArray(rows))for(const [id,row] of rows.slice(-700)){
-    if(priceUUID.test(id)&&priceAge(row.usdAt)<priceKeepFor)
+  if(Array.isArray(rows))for(const [id,row] of rows.slice(-1000)){
+    if(typeof id!=="string")continue;
+    if(id.startsWith("oracle:")&&priceUUID.test(id.slice(7))&&priceAge(row?.checkedAt)<priceFreshFor&&Array.isArray(row.ids)){
+      priceRelated.set(id.slice(7),{checkedAt:row.checkedAt,ids:row.ids.filter(id=>priceUUID.test(id)).slice(0,100)});continue;
+    }
+    if((priceUUID.test(id)||/^[a-z0-9]{2,8}\/[^/]{1,24}\/[a-z]{2,3}$/.test(id))&&priceUUID.test(row?.id||"")&&priceAge(row.usdAt)<priceKeepFor)
       priceQuotes.set(id,row);
   }
 }catch(error){}
@@ -14617,7 +14632,7 @@ async function fetchPrices(){
           if(!Array.isArray(response.data))throw new Error("Invalid comparison response");
           const rows=response.data.filter(row=>isPaperPrintingFor(row,oracle)&&row.lang==="en"&&row.released_at<=new Date().toISOString().slice(0,10)).slice(0,100);
           for(const row of rows)rememberPriceRow(row);
-          priceRelated.set(oracle,{checkedAt:Date.now(),ids:rows.map(row=>row.id)});
+          priceRelated.set(oracle,{checkedAt:Date.now(),ids:rows.map(row=>row.id)});priceWrite=true;
           if(priceRelated.size>100)priceRelated.delete(priceRelated.keys().next().value);
           rememberPriceAttempt(key,true);
         }else{
@@ -14638,7 +14653,7 @@ async function fetchPrices(){
     priceRunning=false;
     if(priceWrite){
       priceWrite=false;
-      try{localStorage.setItem(priceStoreKey,JSON.stringify([...priceQuotes].filter(([id])=>priceUUID.test(id)).slice(-700)))}catch(error){}
+      try{localStorage.setItem(priceStoreKey,JSON.stringify([...priceQuotes].slice(-900).concat([...priceRelated].slice(-100).map(([id,row])=>["oracle:"+id,row]))))}catch(error){}
     }
     quoteUI();
     planPriceRequests(Math.max(180,In.lock-Date.now()));
