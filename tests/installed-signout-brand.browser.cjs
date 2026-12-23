@@ -15,6 +15,35 @@ async function exerciseInstantPicker(page,selector,option,expected){
   const snapshot=()=>trigger.evaluate(el=>({expanded:el.getAttribute('aria-expanded'),
     open:!!document.querySelector('.ec-instant-picker-menu.is-open'),
     shield:!!document.querySelector('.ec-instant-picker-shield:not([hidden])')}));
+  // Seek the actual animated panel through both directions in one browser task.
+  // The popup must never switch from sharp artwork to a separately painted blur.
+  const material=await trigger.evaluate(el=>{
+    el.click();
+    const panel=document.querySelector('.ec-instant-picker-menu');
+    function samples(){
+      const motion=panel.getAnimations()[0];
+      if(!motion)throw Error('picker motion missing');
+      const duration=motion.effect.getTiming().duration;
+      motion.pause();
+      const frames=[0,.25,.5,.75,1].map(progress=>{
+        motion.currentTime=duration*progress;
+        const style=getComputedStyle(panel),pseudo=getComputedStyle(panel,'::before');
+        return {background:style.backgroundColor,sheen:style.backgroundImage,
+          filter:style.backdropFilter||style.webkitBackdropFilter||'none',
+          pseudo:pseudo.content};
+      });
+      motion.finish();
+      return frames;
+    }
+    const entry=samples();el.click();
+    return [...entry,...samples()];
+  });
+  for(const frame of material){
+    assert.equal(frame.background,'rgb(43, 44, 47)',selector+' stable painted graphite');
+    assert.match(frame.sheen,/linear-gradient/,selector+' stable shared sheen');
+    assert.equal(frame.filter,'none',selector+' no deferred backdrop paint');
+    assert.match(frame.pseudo,/^(?:none|normal)$/,selector+' no second material layer');
+  }
   // Real touchscreen events, with no sleep or animation-settled expectation.
   for(let i=0;i<8;i++){
     await page.touchscreen.tap(x,y);
