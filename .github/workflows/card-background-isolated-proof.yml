@@ -1,0 +1,38 @@
+name: Card background reveal pixel proof
+on:
+  push:
+    branches: [qa/card-background-reveal-20261222]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+        suite: [raster, routes]
+    env:
+      EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8a8ff92e1565dd4db19816bf6287c37bff548f9f
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/update-shell-integrity.cjs --check && node --test tests/decklist-shared-transition.test.cjs
+      - name: Install disposable mobile QA
+        run: |
+          echo "EVERCRAFT_PLAYWRIGHT=$RUNNER_TEMP/card-browser/node_modules/playwright" >> "$GITHUB_ENV"
+          echo "EVERCRAFT_PNGJS=$RUNNER_TEMP/card-browser/node_modules/pngjs" >> "$GITHUB_ENV"
+          npm install --prefix "$RUNNER_TEMP/card-browser" --no-audit --no-fund playwright@1.65.1 pngjs@7.0.0
+          "$RUNNER_TEMP/card-browser/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
+      - name: Actual top-bar pixels on cancel and dismiss in both card pages
+        if: matrix.suite == 'raster'
+        run: node tests/card-background-reveal.browser.cjs
+      - name: Existing cross-surface card motion
+        if: matrix.suite == 'routes'
+        run: node tests/discovery-card-open.browser.cjs
