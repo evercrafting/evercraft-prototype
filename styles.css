@@ -3761,6 +3761,69 @@ input[type=search]::-webkit-search-decoration{display:none}
 .home-page .home-coming .magic-feature{margin-inline:0}
 .home-page .home-coming .magic-feature:not(.has-expansion-art):not(:has(.magic-feature-art>div)){grid-template-columns:minmax(0,1fr)}
 .home-page .home-coming .magic-feature:not(:has(.magic-feature-art>div)) .magic-feature-art{display:none}
+/* Home Coming Soon: full-bleed upcoming-set banner. Art, crop and copy follow
+   the current featured expansion record rather than a single hardcoded set. */
+.home-page .home-coming .magic-feature.home-coming-banner{
+  display:block;position:relative;padding:0;overflow:hidden;isolation:isolate;
+  border:1px solid rgba(255,255,255,.14);border-radius:18px;background:#101010;background-image:none;
+  box-shadow:0 10px 28px rgba(0,0,0,.55),0 2px 6px rgba(0,0,0,.45);
+}
+.home-page .home-coming .home-coming-banner .magic-expansion-hero{
+  grid-column:auto;align-self:stretch;margin:0;padding:0;position:relative;aspect-ratio:16/9;overflow:hidden;
+}
+.home-page .home-coming .home-coming-banner .home-expansion-art-link{display:block;height:100%}
+.home-page .home-coming .home-coming-banner .magic-expansion-hero img{
+  display:block;width:100%;height:100%;object-fit:cover;object-position:50% 42%;border-radius:0;
+  transform-origin:50% 42%;
+}
+.home-page .home-coming .home-coming-banner .magic-expansion-hero::after{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:62%;pointer-events:none;z-index:1;
+  background:linear-gradient(to bottom,rgba(0,0,0,0) 0%,rgba(0,0,0,.28) 42%,rgba(0,0,0,.82) 100%);
+}
+.home-page .home-coming .home-coming-banner .magic-expansion-hero figcaption{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);
+  white-space:nowrap;border:0;min-height:0;
+}
+.home-page .home-coming .home-coming-banner .magic-feature-copy{
+  position:absolute;z-index:2;left:14px;right:14px;bottom:12px;display:flex;flex-direction:column;gap:3px;
+  margin:0;padding:0;min-width:0;pointer-events:none;
+}
+.home-page .home-coming .home-coming-banner .magic-feature-copy .magic-kicker{
+  margin:0;font-size:10px;line-height:13px;letter-spacing:.16em;text-transform:uppercase;font-weight:650;color:rgba(255,255,255,.78);
+}
+.home-page .home-coming .home-coming-banner .magic-feature-copy h3{
+  margin:0;font-size:clamp(18px,5.15vw,24px);line-height:1.12;font-weight:700;letter-spacing:-.025em;color:#fff;
+  text-shadow:0 1px 12px rgba(0,0,0,.55);overflow-wrap:anywhere;
+}
+.home-page .home-coming .home-coming-banner .home-expansion-title-link{color:inherit;text-decoration:none;pointer-events:auto}
+.home-page .home-coming .home-coming-banner .magic-feature-date{
+  display:flex;align-items:center;flex-wrap:nowrap;gap:8px;margin:2px 0 0;padding:0 124px 0 0;min-height:44px;
+  font-size:12px;line-height:16px;color:rgba(255,255,255,.86);white-space:nowrap;
+}
+.home-page .home-coming .home-coming-banner .magic-feature-date span{color:#5fd08a;font-weight:650}
+.home-page .home-coming .home-coming-banner>.release-product-actions{
+  position:absolute;z-index:3;right:10px;bottom:10px;left:auto;width:auto;min-width:0;min-height:0;
+  margin:0;padding:0;border:0;background:transparent;
+}
+.home-page .home-coming .home-coming-banner .release-product-actions>.release-reminder{
+  position:relative;inset:auto;display:inline-flex;width:auto;min-width:44px;min-height:44px;margin:0;justify-content:flex-end;
+}
+.home-page .home-coming .home-coming-banner .release-product-actions .magic-bell-face{
+  width:auto;min-width:112px;min-height:44px;height:44px;padding:0 12px;gap:6px;border-radius:999px;
+  color:#f3efe7;background:var(--ec-tonal-control);border:1px solid transparent;
+}
+.home-page .home-coming .home-coming-banner .release-product-actions .magic-bell-face small{white-space:nowrap;font-size:12px;font-weight:650}
+.home-page .home-coming .home-coming-banner .release-reminder input:checked+.magic-bell-face{
+  color:var(--ec-state-success);background:color-mix(in srgb,var(--ec-state-success) 16%,rgba(16,16,16,.55));
+}
+.home-page .home-coming .home-coming-banner.magic-expansion-fallback .magic-expansion-hero{
+  background:radial-gradient(ellipse at 24% 10%,#373737,#131313 70%);min-height:168px;
+}
+@media(max-width:359px){
+  .home-page .home-coming .home-coming-banner .magic-feature-copy h3{font-size:18px}
+  .home-page .home-coming .home-coming-banner .magic-feature-date{padding-right:118px;font-size:11px;gap:6px}
+  .home-page .home-coming .home-coming-banner .release-product-actions .magic-bell-face{min-width:104px;padding:0 10px}
+}
 .home-page .home-discover-note{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px}
 .home-page .home-discover-note a{display:inline-flex;gap:4px;align-items:center}
 .home-page .home-fit-list li:has(>.release-reminder){display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:4px;align-items:center}
@@ -3769,18 +3832,7 @@ input[type=search]::-webkit-search-decoration{display:none}
 .home-page .home-fit-list .release-reminder input:checked+.magic-bell-face{background:color-mix(in srgb,var(--ec-state-success) 12%,transparent)}
 .home-page .home-coming-label{display:inline-flex;align-items:center;gap:6px}
 .home-page .home-coming-label svg{width:16px;height:16px}
-.home-page .home-coming .magic-feature.has-expansion-art{
-  grid-template-columns:minmax(86px,.68fr) minmax(0,1.32fr);gap:0 10px;
-}
-.home-page .home-coming .magic-expansion-hero{
-  grid-column:1;align-self:center;padding:12px 0 8px 12px;
-}
-.home-page .home-coming .magic-expansion-hero img{border-radius:7px}
-.home-page .home-coming .home-expansion-art-link{display:block}
 .home-page .home-coming .home-expansion-title-link{color:inherit;text-decoration:none}
-.home-page .home-coming .magic-expansion-hero figcaption{display:block;border:0;padding:4px 0 0;min-height:0;line-height:1.3}
-.home-page .home-coming .magic-expansion-hero .release-source{display:inline-flex;align-items:center;min-height:40px}
-.home-page .home-coming .release-product-actions .magic-bell-face{gap:4px;padding-inline:5px}
 .home-page .home-coming .release-product-actions .magic-bell-face small{white-space:nowrap}
 
 
@@ -3850,6 +3902,14 @@ input[type=search]::-webkit-search-decoration{display:none}
 #dock .cap.tabs .explore-toggle:focus-visible,.explore-layer :is(a,button):focus-visible{
   outline:2px solid var(--chrome-accent);outline-offset:-2px;
 }
+/* Explore transfers focus to Close and back to its dock trigger. WebKit
+   can carry :focus-visible across that transfer even after a touch. Use
+   the existing input-modality guard; retain keyboard and forced-color focus
+   and leave the approved border, selection material and motion untouched. */
+@media not all and (forced-colors:active){
+  :root[data-ec-input-pointer] #dock .cap.tabs .explore-toggle:focus,
+  :root[data-ec-input-pointer] .explore-layer :is(a,button):focus{outline:none}
+}
 body.explore-showing #dock .explore-toggle{visibility:hidden}
 .explore-glyph{position:relative;display:block;width:20px;height:20px;flex:none}
 .explore-glyph svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -3912,6 +3972,7 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
 .explore-choice{
   min-height:120px;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--text);
   text-align:center;min-width:0;border-radius:18px;padding:6px 2px;pointer-events:auto;
+  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none;touch-action:manipulation;
   opacity:0;transform:translate(var(--explore-dx,0),var(--explore-dy,0)) scale(.18);
   transition:transform var(--ec-motion-explore) var(--ec-motion-explore-ease),opacity var(--ec-motion-explore) ease-out;
 }
@@ -3921,12 +3982,25 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
   display:grid;place-items:center;width:clamp(62px,18vw,82px);aspect-ratio:1;margin-bottom:5px;
   border:1px solid rgba(255,255,255,.18);border-radius:25%;background:linear-gradient(155deg,#242424,#1a1a1a);
   box-shadow:inset 0 1px #ffffff14,0 10px 22px #0004;color:#efece4;
+  transform:scale(1);
+  transition:transform var(--ec-motion-feedback) var(--ec-motion-curve),opacity var(--ec-motion-feedback) var(--ec-motion-curve);
 }
 .explore-destination-icon svg{width:36px;height:36px;stroke-width:1.55}
 .explore-destination-icon:has(>.explore-destination-art){overflow:hidden}
 .explore-destination-art{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:cover;border-radius:inherit}
-.explore-choice:active .explore-destination-art{opacity:.88}
-.explore-choice:active .explore-destination-icon{background:#2a2a2a}
+/* The artwork is decoration, never a separate image/drag/selection target.
+   Transform only the inner icon; outer tile geometry and chooser motion stay
+   owned by the original Explore transition. The hit target never shrinks. */
+.explore-choice :is(.explore-destination-icon,.explore-destination-art,b){
+  pointer-events:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none;
+}
+.explore-choice:is(.explore-pressed,:focus-visible:active) .explore-destination-icon{
+  transform:scale(.92);opacity:.86;
+  transition-duration:var(--ec-motion-press);
+}
+@media(prefers-reduced-motion:reduce){
+  .explore-choice:is(.explore-pressed,:focus-visible:active) .explore-destination-icon{transform:none}
+}
 .explore-exit{
   position:absolute;left:var(--explore-origin-x);top:var(--explore-origin-y);
   transform:translate(-50%,-50%);
@@ -3943,6 +4017,22 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
   .explore-destination-icon{width:52px}
   .explore-destination-icon svg{width:27px;height:27px}
   .explore-choice{min-height:80px}
+}
+/* Four original illustration tiles keep the approved three-across row and a centered Inbox.
+   Compact portrait spacing and landscape fit keep the same icon size and motion. */
+@media(max-width:350px){
+  .explore-options:has(>.explore-choice-origin:nth-child(4):last-child){column-gap:8px}
+  .explore-options:has(>.explore-choice-origin:nth-child(4):last-child) .explore-choice b{font-size:clamp(13px,4.3vw,15px);overflow-wrap:normal}
+}
+@media(max-height:660px){
+  .explore-field:has(.explore-options>.explore-choice-origin:nth-child(4):last-child){gap:14px}
+  .explore-options:has(>.explore-choice-origin:nth-child(4):last-child){row-gap:6px}
+  .explore-options:has(>.explore-choice-origin:nth-child(4):last-child) .explore-choice{min-height:0}
+}
+@media(max-height:410px) and (min-width:540px){
+  .explore-field:has(.explore-options>.explore-choice-origin:nth-child(4):last-child){gap:9px}
+  .explore-options:has(>.explore-choice-origin:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr));column-gap:12px;max-width:540px}
+  .explore-options:has(>.explore-choice-origin:nth-child(4):last-child)>.explore-choice-origin{grid-column:span 1}
 }
 @media(prefers-reduced-motion:reduce){
   .explore-layer :is(.explore-material,.explore-choice,.explore-header,.explore-exit svg){transition:none}
@@ -7315,7 +7405,7 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 /* Explore > New Releases, approved Cinematic designs (Dec 22, 2026). */
 /* Card Previews upcoming-expansion card (Cinematic Option 2): full-bleed set art with the
    kicker, set name and illustrator credit laid over its lower edge, then one compact footer
-   row: date, countdown, precon link, reminder pill. Home keeps its own feature card. */
+   row: date, countdown, precon link, reminder pill. Home Coming Soon uses its own banner. */
 .magic-screen .magic-expansion-cinematic{
   position:relative;display:block;padding:0;overflow:hidden;background:#101010;background-image:none;
   border:1px solid rgba(255,255,255,.16);border-radius:16px;box-shadow:0 10px 28px rgba(0,0,0,.7),0 2px 6px rgba(0,0,0,.6);
@@ -8192,3 +8282,33 @@ main.magic-screen.primary-five .magic-lair-series>h3{
    behind the plane. Its stationary detail viewer is revealed during a pull
    and before the artwork lands. Zoom/pan at rest is still fully opaque. */
 .lb[data-shared-decklist],.lb[data-shared-decklist].out{background:transparent}
+
+/* Opt-in non-card pull: preserve the exact stationary material; while moving,
+   use a progressively rounded top contour and tinted (not live-filtered) scrim.
+   Reveal a fixed-radius background plane with transform alone; no
+   per-frame mask, animated radius, layout inset or blur. */
+.sheet[data-non-card-motion="true"].sheet-dragging{will-change:transform}
+.sheet[data-non-card-motion="true"][data-sheet-motion="notifications"]:is(.sheet-dragging,[data-dismissing]){clip-path:none}
+.sheet-bg:has(+.sheet[data-non-card-motion="true"]:is(.sheet-dragging,[data-dismissing])){will-change:opacity;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+
+/* At rest the existing material is unchanged. During movement an inert
+   fixed-radius paint plane extends 24px beyond the sheet; translating it
+   inside the existing rectangular overflow reveals more of its rounded top.
+   No animated border-radius, mask, gradient, filter or foreground clip. */
+.sheet[data-non-card-motion="true"][data-sheet-motion="notifications"]>.ec-noncard-sheet-contour{
+  display:none;position:absolute;inset:0 0 -24px;z-index:var(--shell-local-material);
+  pointer-events:none;border-radius:24px 24px 0 0;transform:translate3d(0,-24px,0);
+  background:var(--ec-popup-fallback,var(--bg2));
+}
+.sheet[data-non-card-motion="true"][data-sheet-motion="notifications"]:is(.sheet-dragging,[data-dismissing])::before{visibility:hidden}
+.sheet[data-non-card-motion="true"][data-sheet-motion="notifications"]:is(.sheet-dragging,[data-dismissing])>.ec-noncard-sheet-contour{
+  display:block;will-change:transform
+}
+@supports ((backdrop-filter:blur(14px)) or (-webkit-backdrop-filter:blur(14px))){
+  .sheet[data-non-card-motion="true"][data-sheet-motion="notifications"]>.ec-noncard-sheet-contour{
+    background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),var(--ec-glass-opacity,var(--ec-glass-tint)));
+  }
+}
+@media(prefers-reduced-transparency:reduce){
+  .sheet[data-non-card-motion="true"][data-sheet-motion="notifications"]>.ec-noncard-sheet-contour{background:var(--ec-popup-fallback,var(--bg2))!important}
+}
