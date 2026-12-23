@@ -56,6 +56,19 @@ const tonal="rgb(31, 31, 31)",active="rgb(44, 44, 44)",clear="rgba(0, 0, 0, 0)",
     await page.keyboard.press("Shift+Tab");await page.keyboard.press("Tab");
     assert.deepEqual(await focus(),["solid","2px"],"keyboard ring restored");
     await locator.blur();
+    // Native OS popup motion is not accessible to DOM automation. Verify the
+    // actual mounted trigger begins its separate compositor press motion
+    // synchronously on pointer contact, without simulating a native selection.
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    const pulse=await locator.evaluate(el=>{
+      const face=el.closest(".deck-masthead .sortsel")||el;
+      el.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,pointerType:"touch",isPrimary:true,button:0}));
+      const motion=face.getAnimations().find(a=>a.effect?.getKeyframes().some(frame=>parseFloat(frame.scale)===.96));
+      return motion?motion.effect.getKeyframes().map(frame=>parseFloat(frame.scale)):null;
+    });
+    assert.deepEqual(pulse,[1,.96,1],"touch starts the independent scale-and-return");
+    await visual.evaluate(el=>Promise.allSettled(el.getAnimations().map(a=>a.finished)));
+    await page.emulateMedia({reducedMotion:"reduce"});
    };
    async function compare(name,targets,verify){
     const computed=await Promise.all(targets.map(paintAll));

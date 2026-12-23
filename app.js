@@ -3031,11 +3031,39 @@ window.EvercraftLocalChatAvatar=function(){
   return template.content.firstElementChild;
 };
 
-function tc(){return'<a class="brand" href="#/home" aria-label="Evercraft home"><img class="i" src="brand/evercraft-icon-small-red.svg" alt="" width="28" height="28"><img class="w" src="brand/evercraft-wordmark-ivory.svg" alt="EverCraft" width="88" height="17"></a>'}// Text fields normally match :focus-visible after a tap. Preserve native focus
+function tc(){return'<a class="brand" href="#/home" aria-label="Evercraft home"><img class="i" src="brand/evercraft-icon-small-red.svg" alt="" width="28" height="28"><img class="w" src="brand/evercraft-wordmark-ivory.svg" alt="EverCraft" width="88" height="17"></a>'}// Scoped native-picker motion runs at contact, never as a gate to opening.
+const nativePickerPressMotions=new WeakMap();
+function playNativePickerPress(event){
+  if(event.isPrimary===false||(event.button!=null&&event.button!==0))return;
+  const target=event.target;
+  const library=target?.closest?.(".deck-masthead .sortsel");
+  const trigger=target?.closest?.("#listmain #deck-search-mode")||
+    (library?.querySelector("#dsort")?library:null);
+  if(!trigger?.animate||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const previous=nativePickerPressMotions.get(trigger);
+  const cleanup=motion=>{
+    if(nativePickerPressMotions.get(trigger)===motion)nativePickerPressMotions.delete(trigger);
+  };
+  try{
+    // Resume from the visible scale if a quick repeat interrupts the return.
+    const current=previous?getComputedStyle(trigger).scale:"1";
+    previous?.cancel();
+    const curve="cubic-bezier(.2,.8,.2,1)";
+    const motion=trigger.animate([
+      {scale:current&&current!=="none"?current:"1",offset:0,easing:curve},
+      {scale:".96",offset:.35,easing:curve},
+      {scale:"1",offset:1}
+    ],{duration:230});
+    nativePickerPressMotions.set(trigger,motion);
+    motion.finished.then(()=>cleanup(motion),()=>cleanup(motion));
+  }catch{ /* Native select remains fully functional if motion is unavailable. */ }
+}
+// Text fields normally match :focus-visible after a tap. Preserve native focus
 // and caret behavior; only the shared visual ring uses navigation modality.
 function rememberFieldPointer(event){
   const root=document.documentElement,kind=event.pointerType||(event.type==="touchstart"?"touch":"mouse");
   if(root.getAttribute("data-ec-input-pointer")!==kind)root.setAttribute("data-ec-input-pointer",kind);
+  playNativePickerPress(event);
 }
 document.addEventListener("pointerdown",rememberFieldPointer,{capture:true,passive:true});
 if(!window.PointerEvent)document.addEventListener("touchstart",rememberFieldPointer,{capture:true,passive:true});
