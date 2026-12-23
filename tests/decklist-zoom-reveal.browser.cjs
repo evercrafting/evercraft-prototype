@@ -22,9 +22,41 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       catch(error){if(attempt>=3||!/not attached to the DOM/.test(error.message))throw error;}
     }
     await page.waitForFunction(()=>document.querySelector("#g-sol-ring .cardimg")?.naturalWidth);
+    // Observe the real two-frame decoded-art handoff, including the exact
+    // moment the settled slide becomes visible while the flying canvas exists.
+    await page.evaluate(()=>{
+      window.rimHandoff=[];
+      window.openScrimTiming=null;window.openSideDirections=[];
+      const observer=new MutationObserver(()=>{
+        const v=document.querySelector(".viewer"),flight=v?.querySelector(".decklist-shared-flight"),card=v?.querySelector(".slot:not(.side) .slide");
+        if(!flight||!card)return;
+        const shade=v.querySelector(".scrim").getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.opacity!==undefined));
+        if(shade)window.openScrimTiming=shade.effect.getTiming().duration;
+        if(!window.openSideDirections.length){
+          window.openSideDirections=[...v.querySelectorAll(".slot.side")].map(slot=>{
+            const motion=slot.querySelector(".slide").getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.transform?.includes("translate3d")));
+            const start=motion?.effect.getKeyframes()[0]?.transform;
+            return [Math.sign(new DOMMatrixReadOnly(getComputedStyle(slot).transform).m41),Math.sign(parseFloat(start?.match(/translate3d\(([-.\d]+)/)?.[1]))];
+          });
+        }
+        if(!card.classList.contains("decklist-shared-art-hidden"))
+          window.rimHandoff.push({landed:getComputedStyle(card).boxShadow,moving:getComputedStyle(flight).boxShadow});
+      });
+      observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["class"]});
+      window.stopRimObserver=()=>observer.disconnect();
+    });
     await tile.tap();await viewer.waitFor();
     await page.waitForFunction(()=>!document.querySelector(".decklist-shared-flight"));
+    const handoff=await page.evaluate(()=>{window.stopRimObserver();return {samples:window.rimHandoff,shade:window.openScrimTiming,side:window.openSideDirections};});
+    assert.equal(handoff.shade,95,"the full-screen deck blur settles before the card lands");
+    assert(handoff.samples.length>0,"sample actual overlapping bitmap and destination");
+    assert(handoff.side.length>=2&&handoff.side.every(([direction,travel])=>direction===travel),"even offscreen neighbors enter from their own edge: "+JSON.stringify(handoff.side));
+    for(const sample of handoff.samples){
+      assert.equal(sample.landed,"none","the destination cannot paint a second outline during handoff");
+      assert.match(sample.moving,/rgba\(255,\s*255,\s*255,\s*0\.22\)/,"the moving card still owns its approved outline");
+    }
     const center=viewer.locator(".slot:not(.side) .slide").first();
+    assert.match(await center.evaluate(el=>getComputedStyle(el).boxShadow),/rgba\(255,\s*255,\s*255,\s*0\.22\)/,"settled card has the original rim");
     const counter=viewer.locator(".v-count"),rect=await counter.boundingBox();
     assert(rect?.width>12&&rect.height>8);
     await page.evaluate(()=>{window.originalDecklist=document.querySelector("#listmain");window.originalViewer=document.querySelector(".viewer");});
@@ -39,7 +71,28 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       assert(n>60);return sum/n;
     }
     const before=await shot();
-    const open=async()=>{await center.tap({force:true});await lb.waitFor();await page.waitForFunction(()=>document.querySelector(".lb.in:not(.is-shared-moving)"));};
+    const panelRect=await viewer.locator("#vname").boundingBox();
+    const detailGlass=await viewer.locator(".card-detail-panel").evaluate(el=>getComputedStyle(el,"::before").backdropFilter);
+    assert.match(detailGlass,/blur\(12px\)/);
+    async function assertRestored(label){
+      // Wait for the history callback and another paint, not merely removal
+      // of the fullscreen node. The old callback could hide the content again.
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      const restored=await viewer.evaluate(v=>({
+        opacity:+getComputedStyle(v.querySelector(".v-content")).opacity,
+        inert:v.inert,center:getComputedStyle(v.querySelector(".slot:not(.side) .slide")).visibility,
+        hidden:v.querySelectorAll(".lb-shared-source-hidden").length,
+        history:!!history.state?.lb
+      }));
+      assert.deepEqual(restored,{opacity:1,inert:false,center:"visible",hidden:0,history:false},label);
+      const after=await shot(),pixels=delta(before,after,rect),title=delta(before,after,panelRect);
+      assert(pixels<8,label+" counter must remain painted after history completion: "+pixels);
+      assert(title<8,label+" detail title must remain painted after history completion: "+title);
+      assert.equal(await viewer.locator(".card-detail-panel").evaluate(el=>getComputedStyle(el,"::before").backdropFilter),detailGlass);
+      console.log(device,label,"restored counter/title delta",pixels.toFixed(2),title.toFixed(2));
+    }
+    const open=async()=>{await center.tap({force:true});await lb.waitFor();await page.waitForFunction(()=>document.querySelector(".lb.in:not(.is-shared-moving)"));
+      assert.equal(await viewer.locator(".card-detail-panel").evaluate(el=>getComputedStyle(el,"::before").backdropFilter),detailGlass,"nested fullscreen does not force the source glass into a different raster mode");};
     const state=()=>page.evaluate(()=>{
       const light=document.querySelector(".lb"),bg=light.querySelector(".lb-bg"),under=document.querySelector(".viewer .v-content");
       return {shade:+getComputedStyle(bg).opacity,under:+getComputedStyle(under).opacity,root:getComputedStyle(light).backgroundColor,
@@ -69,6 +122,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     console.log(device,"held swipe counter raster delta",pixels.toFixed(2));
     await send("pointermove",145);await send("pointerup",145);
     await lb.waitFor({state:"detached"});await page.waitForFunction(()=>!history.state?.lb);
+    await assertRestored("fullscreen return");
     assert.equal(await viewer.evaluate(el=>el===window.originalViewer),true);
     // X close also clears the entire matte before the same decoded bitmap lands.
     await open();
@@ -87,6 +141,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     assert.deepEqual(close.duration.map(Math.round),[175,95,95]);assert.equal(close.shade,0);assert.equal(close.under,1);assert(close.art);
     assert.equal(close.root,"rgba(0, 0, 0, 0)");
     await lb.waitFor({state:"detached"});await page.waitForFunction(()=>!history.state?.lb);
+    await assertRestored("fullscreen return");
     // Pinch/zoom keeps the solid matte while panning. Its grab handle always
     // admits a direct downward return, without sacrificing image panning.
     await open();
@@ -101,19 +156,52 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     assert.equal((await state()).shade,0);assert.equal((await state()).under,1);
     await send("pointermove",145,true);await send("pointerup",145,true);
     await lb.waitFor({state:"detached"});await page.waitForFunction(()=>!history.state?.lb);
+    await assertRestored("fullscreen return");
     assert.equal(await viewer.evaluate(el=>el===window.originalViewer),true);
+    // Native history Back must also keep one swipe / one detail return.
+    await open();
+    await page.evaluate(()=>history.back());
+    await lb.waitFor({state:"detached"});await page.waitForFunction(()=>!history.state?.lb);
+    await assertRestored("native Back return");
+    // A deliberately held Decklist pull exposes a sharp deck with zero
+    // ghost title, price, arrows or next/previous cards over the grid.
+    async function regularTouch(type,offset){
+      await page.evaluate(({type,offset})=>{
+        const node=document.querySelector(".viewer .card-viewer-grip");
+        if(type==="touchstart"){const b=node.getBoundingClientRect();window.regularStart={x:b.left+b.width/2,y:b.top+b.height/2};}
+        const point={identifier:57,clientX:window.regularStart.x,clientY:window.regularStart.y+offset};
+        const event=new Event(type,{bubbles:true,cancelable:true});
+        Object.defineProperties(event,{touches:{value:/end|cancel/.test(type)?[]:[point]},changedTouches:{value:[point]}});
+        node.dispatchEvent(event);
+      },{type,offset});
+      if(type==="touchmove")await page.evaluate(()=>new Promise(requestAnimationFrame));
+    }
+    await regularTouch("touchstart",0);await regularTouch("touchmove",76);
+    const pulled=await viewer.evaluate(v=>({
+      shade:+getComputedStyle(v.querySelector(".scrim")).opacity,
+      detail:+getComputedStyle(v.querySelector("#vinfo")).opacity,
+      sides:[...v.querySelectorAll(".slot.side .slide,.v-arrow")].every(e=>{const r=e.getBoundingClientRect();return r.right<=1||r.left>=innerWidth-1;})
+    }));
+    assert.deepEqual(pulled,{shade:0,detail:0,sides:true},"a fully revealed deck has no ghost previews or detail chrome");
+    await regularTouch("touchcancel",76);
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector(".viewer .v-content")).transform==="none");
+    await assertRestored("cancelled regular pull");
     // Decklist closes with the same early backdrop/chrome clock.
     const regular=await page.evaluate(()=>{
       const v=document.querySelector(".viewer"),bg=v.querySelector(".scrim"),panel=v.querySelector("#vinfo"),filter=getComputedStyle(bg).backdropFilter;
       v.querySelector(".v-close").click();
       const flight=v.querySelector(".decklist-shared-flight");
       const a=flight?.getAnimations()[0],b=bg.getAnimations()[0],c=panel.getAnimations()[0],duration=[a,b,c].map(x=>x?.effect.getTiming().duration);
-      for(const x of [a,b,c]){x.pause();x.currentTime=110;}
-      const result={duration,shade:+getComputedStyle(bg).opacity,panel:+getComputedStyle(panel).opacity,filter,afterFilter:getComputedStyle(bg).backdropFilter};
-      for(const x of [b,c,a])x.finish();
+      const sides=[...v.querySelectorAll(".slot.side .slide,.v-arrow")];
+      const sideAnimations=sides.map(el=>el.getAnimations().find(x=>x.effect.getKeyframes().some(k=>k.transform!==undefined)));
+      for(const x of [a,b,c,...sideAnimations]){x.pause();x.currentTime=110;}
+      const clear=sides.every(el=>{const r=el.getBoundingClientRect();return r.right<=1||r.left>=innerWidth-1;});
+      const result={duration,shade:+getComputedStyle(bg).opacity,panel:+getComputedStyle(panel).opacity,filter,afterFilter:getComputedStyle(bg).backdropFilter,clear,sideTimes:sideAnimations.map(x=>x.effect.getTiming().duration)};
+      for(const x of [b,c,...sideAnimations,a])x.finish();
       return result;
     });
     assert.deepEqual(regular.duration,[175,95,95]);assert.equal(regular.shade,0);assert.equal(regular.panel,0);
+    assert(regular.clear,"no floating previews after the scrim has cleared");assert(regular.sideTimes.every(ms=>ms===95));
     assert.equal(regular.filter,regular.afterFilter);assert.match(regular.filter,/blur\(22px\)/);
     await viewer.waitFor({state:"detached"});await page.waitForFunction(()=>!location.hash.includes("/c/"));
     assert.equal(await page.locator("#listmain").evaluate(el=>el===window.originalDecklist),true);
