@@ -134,3 +134,14 @@ test('original Explore art tiles are compact offline-safe and Inbox is an inert 
   assert.equal(createHash('sha256').update(bytes).digest('hex'),digest);assert(bytes.length<48*1024);
  }
 });
+
+test('Explore applies scoped native iOS callout and drag suppression without changing route admission',()=>{
+ const app=readFileSync(join(__dirname,'../app.js'),'utf8');
+ const css=readFileSync(join(__dirname,'../styles.css'),'utf8');
+ assert.match(css,/\.explore-choice\{[^}]*-webkit-touch-callout:none;[^}]*-webkit-user-drag:none;/);
+ assert.match(css,/\.explore-choice :is\(\.explore-destination-icon,\.explore-destination-art,b\)\{[^}]*pointer-events:none;-webkit-touch-callout:none;/);
+ assert.match(app,/<a class="explore-choice" draggable="false"/);
+ for(const name of ['dragon-awakening','iron-crown','ancient-codex','raven-courier']){
+  assert.match(app,new RegExp('img/explore/'+name+'-320\\.webp"[^>]*draggable="false"'));
+ }
+});

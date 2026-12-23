@@ -3909,13 +3909,13 @@ var ri="";function Tn(e){if(accountShellDocument&&(!accountShellDocument.editor|
 // catalog or signed-in data until a real destination is selected.
 const exploreRoots=new Set(["home","decks","new","tools","cards"]);
 const exploreDestinations=[
-  {href:"#/new",title:"New Releases",icon:'<img class="explore-destination-art" src="img/explore/dragon-awakening-320.webp" width="320" height="320" alt="" decoding="async">'},
-  {href:"#/cards/commanders",title:"Commander Discovery",icon:'<img class="explore-destination-art" src="img/explore/iron-crown-320.webp" width="320" height="320" alt="" decoding="async">'}
+  {href:"#/new",title:"New Releases",icon:'<img class="explore-destination-art" src="img/explore/dragon-awakening-320.webp" width="320" height="320" alt="" decoding="async" draggable="false">'},
+  {href:"#/cards/commanders",title:"Commander Discovery",icon:'<img class="explore-destination-art" src="img/explore/iron-crown-320.webp" width="320" height="320" alt="" decoding="async" draggable="false">'}
 ];
 // The approved Grimoire preview is visual only until the existing Collections admission is ready.
-const grimoireExploreDestination={href:"#/collections",title:"Grimoire",icon:'<img class="explore-destination-art" src="img/explore/ancient-codex-320.webp" width="320" height="320" alt="" decoding="async">'};
+const grimoireExploreDestination={href:"#/collections",title:"Grimoire",icon:'<img class="explore-destination-art" src="img/explore/ancient-codex-320.webp" width="320" height="320" alt="" decoding="async" draggable="false">'};
 // Inbox is a visual-only preview; no Social route, data or permission is exposed.
-const inboxExploreDestination={href:null,title:"Inbox",icon:'<img class="explore-destination-art" src="img/explore/raven-courier-320.webp" width="320" height="320" alt="" decoding="async">'};
+const inboxExploreDestination={href:null,title:"Inbox",icon:'<img class="explore-destination-art" src="img/explore/raven-courier-320.webp" width="320" height="320" alt="" decoding="async" draggable="false">'};
 const exploreModalKey="ecExplore";
 const exploreAnchorKey="ecExploreOrigin";
 let explorePanel,exploreBackPending=false,exploreQueued=null,exploreIntent=0,exploreReturnOrigin=null;
@@ -4017,7 +4017,7 @@ function exploreReveal(track=true){
     'srcset="img/primary-3x2/uncharted-seas-888.webp 888w, img/primary-3x2/uncharted-seas-1290.webp 1290w, img/primary-3x2/uncharted-seas-1674.webp 1674w" '+
     'sizes="(max-height: 520px) 200px, (max-width: 540px) calc(100vw - 32px), 474px" '+
     'width="888" height="592" alt="" decoding="async"><h2 id="explore-title">Explore</h2></header><div class="explore-options">'+destinations.map(({href,title,icon})=>
-      '<div class="explore-choice-origin"><a class="explore-choice"'+(href?' href="'+href+'"':' role="link" aria-disabled="true" title="Coming soon"')+'>'+
+      '<div class="explore-choice-origin"><a class="explore-choice" draggable="false"'+(href?' href="'+href+'"':' role="link" aria-disabled="true" title="Coming soon"')+'>'+
       '<span class="explore-destination-icon" aria-hidden="true">'+icon+'</span><b>'+title+'</b></a></div>').join("")+
     '</div></section><button type="button" class="explore-exit" aria-label="Close Explore">'+exploreGlyph()+'<span>Explore</span></button>';
   const exit=node.querySelector(".explore-exit"),art=node.querySelector(".explore-art");
@@ -4039,8 +4039,57 @@ function exploreReveal(track=true){
   exploreMeasure(panel);activateCoreModal(node,opener,exit);
   // Commit the origin once before entering; no timer delays real controls.
   node.getBoundingClientRect();exploreEnter(panel);
+  // Only a deliberate tile tap activates a destination. Keep the native
+  // href for keyboard/accessibility and the existing account route guard,
+  // but stop image/link menus, dragging and held/cancelled touch activation.
+  let tilePress=null,suppressTileClick=false;
+  function endTilePress(cancelled=false){
+    if(!tilePress)return;
+    tilePress.link.classList.remove("explore-pressed");
+    suppressTileClick=cancelled||tilePress.cancelled||performance.now()-tilePress.started>=500;
+    tilePress=null;
+  }
+  node.addEventListener("pointerdown",event=>{
+    if(!event.isPrimary){endTilePress(true);return;}
+    endTilePress(true);suppressTileClick=false;
+    const link=event.target.closest(".explore-choice");
+    if(!link||event.button!==0||panel.phase!=="open")return;
+    tilePress={link,id:event.pointerId,x:event.clientX,y:event.clientY,started:performance.now(),cancelled:false};
+    link.classList.add("explore-pressed");
+  },{passive:true});
+  node.addEventListener("pointermove",event=>{
+    if(tilePress?.id!==event.pointerId||tilePress.cancelled)return;
+    if(Math.hypot(event.clientX-tilePress.x,event.clientY-tilePress.y)>12){
+      tilePress.cancelled=true;tilePress.link.classList.remove("explore-pressed");
+    }
+  },{passive:true});
+  node.addEventListener("pointerup",event=>{
+    if(tilePress?.id===event.pointerId)endTilePress();
+  },{passive:true});
+  node.addEventListener("pointercancel",event=>{
+    if(tilePress?.id===event.pointerId)endTilePress(true);
+  },{passive:true});
+  node.addEventListener("lostpointercapture",event=>{
+    if(tilePress?.id===event.pointerId)endTilePress(true);
+  },{passive:true});
+  node.addEventListener("pointerout",event=>{
+    if(tilePress?.id===event.pointerId&&event.pointerType==="mouse"&&!node.contains(event.relatedTarget))endTilePress(true);
+  },{passive:true});
+  // WebKit's touch callout is also suppressed in CSS: contextmenu alone
+  // is not sufficient on iOS. Do not intercept global touch/scroll events.
+  for(const type of ["contextmenu","dragstart","selectstart","auxclick"])node.addEventListener(type,event=>{
+    if(!event.target.closest(".explore-choice"))return;
+    event.preventDefault();
+    if(type==="contextmenu"||type==="dragstart")endTilePress(true);
+  });
   node.addEventListener("click",event=>{
     const link=event.target.closest(".explore-choice");
+    if(suppressTileClick&&(event.detail!==0||event.pointerType)){
+      suppressTileClick=false;event.preventDefault();return;
+    }
+    if(link&&(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)){
+      event.preventDefault();return;
+    }
     // A preview has no URL and must not mutate history, dismiss Explore, or start inventory loading.
     if(link&&(link.getAttribute("aria-disabled")==="true"||link.getAttribute("href")==="#/collections"&&!mountedCollectionsSurface())){event.preventDefault();return;}
     if(link&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){

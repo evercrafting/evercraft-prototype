@@ -146,6 +146,93 @@ const stripWarmHints=(name,body)=>name!='/index.html'?body:Buffer.from(body.toSt
    assert(artGeometry.tiles.every((r,i)=>Math.abs(r.w-artGeometry.tiles[0].w)<.5&&Math.abs(r.w-r.h)<.5&&(i<3?Math.abs(r.y-artGeometry.tiles[0].y)<.5:r.y>=artGeometry.tiles[0].y+artGeometry.tiles[0].h)&&r.radius===artGeometry.tiles[0].radius));
    const inbox=modal.getByRole('link',{name:'Inbox',exact:true});
    assert.equal(await inbox.getAttribute('href'),null);assert.equal(await inbox.getAttribute('aria-disabled'),'true');
+   // Native image/link gestures must not escape the locally controlled chooser.
+   const tilePolicy=await modal.evaluate(node=>[...node.querySelectorAll('.explore-choice')].map(tile=>{
+     const art=tile.querySelector('img'),c=getComputedStyle(tile),a=getComputedStyle(art);
+     const cancelled=['contextmenu','dragstart','selectstart','auxclick'].map(type=>{
+       const e=new MouseEvent(type,{bubbles:true,cancelable:true,button:2});
+       art.dispatchEvent(e);return e.defaultPrevented;
+     });
+     return {linkDrag:tile.draggable,artDrag:art.draggable,select:c.getPropertyValue("user-select")||c.getPropertyValue("-webkit-user-select"),
+       calloutSupported:CSS.supports('-webkit-touch-callout','none'),callout:c.getPropertyValue('-webkit-touch-callout'),artCallout:a.getPropertyValue('-webkit-touch-callout'),
+       hit:a.pointerEvents,cancelled};
+   }));
+   for(const policy of tilePolicy){
+     assert.equal(policy.linkDrag,false);assert.equal(policy.artDrag,false);
+     assert.equal(policy.select,'none');assert.equal(policy.hit,'none');
+     if(policy.calloutSupported){assert.equal(policy.callout,'none');assert.equal(policy.artCallout,'none');}
+     assert.deepEqual(policy.cancelled,[true,true,true,true]);
+   }
+   if(width===390){
+     const interactionState=()=>page.evaluate(()=>({length:history.length,state:history.state,hash:location.hash}));
+     const before=await interactionState();
+     // Synthetic touch holds exercise the actual activation handler in both
+     // engines, not physical Safari's operating-system callout UI.
+     const held=await modal.evaluate(async node=>{
+       const result=[];
+       for(const [i,tile] of [...node.querySelectorAll('.explore-choice')].entries()){
+         const send=type=>tile.dispatchEvent(new PointerEvent(type,{pointerId:41+i,pointerType:'touch',isPrimary:true,button:0,clientX:20,clientY:20,bubbles:true,cancelable:true}));
+         send('pointerdown');
+         const pressed=tile.classList.contains('explore-pressed');
+         await new Promise(r=>setTimeout(r,525));
+         send('pointerup');
+         const click=new MouseEvent('click',{detail:1,bubbles:true,cancelable:true});
+         tile.dispatchEvent(click);
+         result.push({pressed,cancelled:click.defaultPrevented,reset:!tile.classList.contains('explore-pressed'),connected:tile.isConnected});
+       }
+       return result;
+     });
+     assert.deepEqual(held,Array.from({length:4},()=>({pressed:true,cancelled:true,reset:true,connected:true})));
+     assert.deepEqual(await interactionState(),before,'Holding any tile never changes page or history');
+     const cancelGesture=await modal.evaluate(node=>{
+       const tile=node.querySelector('.explore-choice');
+       const send=(type,x)=>tile.dispatchEvent(new PointerEvent(type,{pointerId:61,pointerType:'touch',isPrimary:true,button:0,clientX:x,clientY:20,bubbles:true,cancelable:true}));
+       const click=()=>{const e=new MouseEvent('click',{bubbles:true,cancelable:true,detail:1});tile.dispatchEvent(e);return e.defaultPrevented};
+       send('pointerdown',20);send('pointermove',55);
+       const moved=!tile.classList.contains('explore-pressed');send('pointerup',55);
+       const movedClick=click();
+       send('pointerdown',20);send('pointercancel',20);
+       const cancelled=!tile.classList.contains('explore-pressed'),cancelClick=click();
+       const modified=new MouseEvent('click',{bubbles:true,cancelable:true,detail:1,ctrlKey:true});tile.dispatchEvent(modified);
+       return [moved,movedClick,cancelled,cancelClick,modified.defaultPrevented];
+     });
+     assert.deepEqual(cancelGesture,[true,true,true,true,true]);
+     assert.deepEqual(await interactionState(),before,'Cancelled/alternate gestures never navigate');
+     // Native mouse input and foreground animation samples: compress only
+     // the artwork, never the outer hit target or surrounding layout.
+     const pressArt=inbox.locator('.explore-destination-icon'),outer=await inbox.boundingBox(),inner=await pressArt.boundingBox();
+     await page.mouse.move(inner.x+inner.width/2,inner.y+inner.height/2);
+     await page.mouse.down();
+     await page.waitForFunction(()=>document.querySelector('.explore-choice.explore-pressed'));
+     const sample=await pressArt.evaluate(async icon=>{
+       const samples=[],start=performance.now();
+       for(let i=0;i<9;i++){
+         await new Promise(requestAnimationFrame);
+         const t=performance.now()-start,s=Number(getComputedStyle(icon).transform.match(/^matrix\(([^,]+)/)?.[1]||1);
+         samples.push([Math.round(t),s]);
+       }
+       return samples;
+     });
+     assert(sample.some(([,scale])=>scale<.99),'Press produces visible feedback: '+JSON.stringify(sample));
+     assert(Math.abs(sample.at(-1)[1]-.92)<.02,'Press settles at intended scale: '+JSON.stringify(sample));
+     assert.deepEqual(await inbox.boundingBox(),outer,'Press never shrinks the tap target');
+     await page.mouse.up();
+     await page.waitForFunction(()=>!document.querySelector('.explore-pressed'));
+     await pressArt.evaluate(async icon=>{await Promise.all(icon.getAnimations().map(a=>a.finished.catch(()=>{})));});
+     assert(Math.abs((await pressArt.boundingBox()).width-inner.width)<.2,'Released tile returns to identical size');
+     assert.deepEqual(await interactionState(),before,'Press feedback does not activate unavailable Inbox');
+     console.log(engine+' Explore press samples (virtual timing only): '+JSON.stringify(sample));
+     await page.emulateMedia({reducedMotion:'reduce'});
+     const reduced=await inbox.evaluate(tile=>{
+       tile.dispatchEvent(new PointerEvent('pointerdown',{pointerId:71,pointerType:'touch',isPrimary:true,bubbles:true,button:0}));
+       const css=getComputedStyle(tile.querySelector('.explore-destination-icon'));
+       const result=[css.transform,css.transitionDuration,Number(css.opacity)];
+       tile.dispatchEvent(new PointerEvent('pointercancel',{pointerId:71,pointerType:'touch',isPrimary:true,bubbles:true}));
+       return result;
+     });
+     assert.equal(reduced[0],'none');assert(reduced[1].split(', ').every(value=>value==='0s'));assert(reduced[2]<1);
+     await page.emulateMedia({reducedMotion:'no-preference'});
+   }
    const inboxBox=await inbox.boundingBox();
    assert(Math.abs(inboxBox.x+inboxBox.width/2-width/2)<1,'Inbox is centered');
    const previewBox=await preview.boundingBox();
