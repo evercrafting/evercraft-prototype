@@ -5,7 +5,7 @@ let lastInstalledDockGeometry=null;
 const appBuild=document.currentScript?.dataset.evercraftAppPin||(document.currentScript?.src?new URL(document.currentScript.src).searchParams.get("v"):null);
 // The shared policy runtime is loaded once per exact shell. Local card
 // caches and old analysis results are never publication credentials.
-let commanderRuntimeModule=null,commanderRuntimeState=null,commanderRuntimeLoading=null,commanderRuntimeNext=0;
+let commanderRuntimeModule=null,commanderRuntimeState=null,commanderRuntimeLoading=null,commanderRuntimeNext=0,commanderRuntimeFailures=0;
 function currentCommanderRuntime(){
   const state=commanderRuntimeState;
   return state?.status==="current"&&Date.now()-Date.parse(state.policy.lastVerifiedAt)<=86400000&&navigator.onLine!==false?state:null;
@@ -21,7 +21,9 @@ function commanderShellWorker(){
     try{worker.postMessage({type:"shell-version"},[channel.port2])}catch(_){finish("unverified-worker")}
   });
 }
+function commanderRuntimeRetryDelay(failures){return failures===0?900000:Math.min(900000,120000*2**Math.min(3,failures-1))}
 function refreshCommanderRuntime(){
+  if(navigator.onLine===false)return Promise.resolve(commanderRuntimeState);
   if(commanderRuntimeLoading)return commanderRuntimeLoading;
   if(Date.now()<commanderRuntimeNext)return Promise.resolve(commanderRuntimeState);
   commanderRuntimeLoading=(async()=>{
@@ -31,7 +33,8 @@ function refreshCommanderRuntime(){
         appBuild,shellVersion:document.querySelector('meta[name="evercraft-shell-version"]')?.content,
         workerVersion:await commanderShellWorker()});
     }catch(_){commanderRuntimeState={status:"unavailable",reason:"policy-runtime-unavailable"}}
-    commanderRuntimeNext=Date.now()+(commanderRuntimeState.status==="current"?900000:120000);
+    commanderRuntimeFailures=commanderRuntimeState.status==="current"?0:Math.min(4,commanderRuntimeFailures+1);
+    commanderRuntimeNext=Date.now()+commanderRuntimeRetryDelay(commanderRuntimeFailures);
     if(commanderRuntimeState.status!=="current")recordDiagnostic("commander.policy-unavailable");
     return commanderRuntimeState;
   })().finally(()=>{commanderRuntimeLoading=null});
@@ -11892,7 +11895,7 @@ function yd(){
     '<div class="analysis-hero-body"><div class="analysis-score-stage">'+analysisDial(a.score,deck,ot.running)+'</div>'+
     '<div class="analysis-result"><p class="analysis-hero-plan"><small class="analysis-eyebrow">Deck strategy</small><strong>'+o((a.engine?commanderPlanPresentation(a,run).name:a.planLabel)||"Plan unclear")+'</strong></p><button type="button" class="analysis-bracket" data-a="analysisbracket">'+
     '<span class="analysis-bracket-number n">'+(bracketHint===null&&!lastBracket?'':'Bracket ')+'<span id="anbracket">'+(lastBracket?.ordinal??commanderRunNumber(run))+'</span></span>'+
-    '<span class="analysis-bracket-copy"><b>'+(bracketHint===null?'Commander bracket floor':'Minimum bracket')+'</b><small>'+(lastBracket?'Last verified · Checking policy':bracketHint===null?'Current policy unverified':bracketHint+(bracketHint===1?' Game Changer':' Game Changers'))+'</small></span>'+
+    '<span class="analysis-bracket-copy"><b>'+(bracketHint===null?'Commander bracket floor':'Minimum bracket')+'</b><small>'+(lastBracket?'Last verified · Policy unavailable':bracketHint===null?'Current policy unverified':bracketHint+(bracketHint===1?' Game Changer':' Game Changers'))+'</small></span>'+
     '<span class="analysis-chevron" aria-hidden="true"></span></button>'+
     '</div></div><div class="analysis-upgrades"><a class="btn ec-action ec-action--primary" href="#/upgrades/'+deck.id+'">'+m.swap+'<span>Find Upgrades</span></a>'+
     '<button type="button" class="btn ec-action ec-action--secondary" id="analysis-rerun" data-a="analyze"'+(ot.running?' disabled':'')+'>'+m.bars+

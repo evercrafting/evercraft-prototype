@@ -266,4 +266,6 @@ test('foreground recovery retries on the existing rate limit and includes actual
  assert.match(app,/commanderRetryTimer=setTimeout\(\(\)=>void reconcileCommanderPolicy\(\),Math.max\(1000,commanderRuntimeNext-Date.now\(\)\)\)/);
  assert.match(app,/if\(document.hidden\|\|navigator.onLine===false\)return;/);
  assert.match(app,/\["deck","list","analysis","upgrades","guide","cards","home","decks"\]/);
+ const backoff=new Function(app.match(/function commanderRuntimeRetryDelay\(failures\)\{[^}]+\}/)[0]+';return commanderRuntimeRetryDelay')();
+ assert.deepEqual([0,1,2,3,4,5].map(backoff),[900000,120000,240000,480000,900000,900000]);
 });
