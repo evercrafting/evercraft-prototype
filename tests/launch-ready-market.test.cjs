@@ -17,4 +17,14 @@ test('complete exact-scope cached prices are ready on launch and retained during
  assert.equal(snap(deck,true),null);
  summary={...summary,priced:100,usd:130,checking:0,refreshing:false};
  assert.equal(snap(deck,true).usd,130);
+ const another={};
+ summary={...summary,refreshing:true};
+ const firstDuringRefresh=snap(another,true);
+ summary={...summary,priced:20,checking:80};
+ assert.equal(snap(another,true),firstDuringRefresh);
+});
+
+test('foreground entry reconciles a completed held policy without waiting for the network deadline',()=>{
+ const source=app.slice(app.indexOf('let commanderRetryTimer=0;'),app.indexOf('/* Decklist card detail:',app.indexOf('let commanderRetryTimer=0;')));
+ assert.match(source,/const key=currentCommanderRuntime\(\)\?\.policy\?\.artifactSha256\?\?null;\s*if\(key!==commanderRenderedPolicyKey\|\|Date.now\(\)>=commanderRuntimeNext\)void reconcileCommanderPolicy\(\)/);
 });

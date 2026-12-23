@@ -14701,7 +14701,12 @@ function deckCoverMarketSnapshot(deck,refresh){
     if(ready&&!prior)deckCoverMarketSnapshots.set(deck,ready);
     return ready;
   }
-  if(!offline&&(summary.refreshing||summary.checking))return prior||(complete?summary:null);
+  if(!offline&&(summary.refreshing||summary.checking)){
+    if(prior)return prior;
+    if(!complete)return null;
+    deckCoverMarketSnapshots.set(deck,summary);
+    return summary;
+  }
   deckCoverMarketSnapshots.set(deck,summary);
   return summary;
 }
@@ -25882,7 +25887,12 @@ window.addEventListener("online",()=>{commanderRuntimeNext=0;void reconcileComma
 window.addEventListener("offline",()=>{commanderRuntimeNext=0;void reconcileCommanderPolicy()});
 document.addEventListener("visibilitychange",()=>{
   if(document.hidden){clearTimeout(commanderRetryTimer);return}
-  if(Date.now()>=commanderRuntimeNext)void reconcileCommanderPolicy();else scheduleCommanderRefresh();
+  // A policy may finish while the app is suspended. Reconcile its receipt on
+  // the next foreground entry, even when the network retry budget is not due.
+  // refreshCommanderRuntime reuses the settled in-memory result in that case.
+  const key=currentCommanderRuntime()?.policy?.artifactSha256??null;
+  if(key!==commanderRenderedPolicyKey||Date.now()>=commanderRuntimeNext)void reconcileCommanderPolicy();
+  else scheduleCommanderRefresh();
 });
 
 
