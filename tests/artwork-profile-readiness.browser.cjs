@@ -1,0 +1,81 @@
+/* Existing protected mobile check: synthetic self receipt and delayed art only. */
+const assert=require('node:assert/strict');
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
+const {serveHomeScreen,useLocalLibrary}=require('./support/local-home-screen.cjs');
+const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
+(async()=>{
+ const host=await serveHomeScreen(()=>process.cwd());
+ const browser=await (wk?webkit:chromium).launch(wk?{}:{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox','--disable-background-networking']});
+ let releaseArt;
+ const artGate=new Promise(resolve=>{releaseArt=resolve});
+ try{
+  const context=await browser.newContext({...devices[wk?'iPhone 13':'Pixel 7'],viewport:{width:390,height:844},serviceWorkers:'block'});
+  try{
+   await useLocalLibrary(context,'Ready owner',{profile:{name:'Ready owner',banner:'./img/profile/night.webp',avatar:'./img/profile/ember.webp'}});
+   await context.route(u=>u.origin!==new URL(host.base).origin,r=>r.abort());
+   // Only the exact synthetic bootstrap and the next route's artwork are delayed.
+   await context.route('**/installed-social/auth/bootstrap.mjs?*',route=>route.fulfill({contentType:'text/javascript',body:`
+    import {createAppAccount} from './app-account.mjs?v=phone-signin1-profile-polish1';
+    import {observeAccountProfile} from '../installed-ui/profile-account-avatar.mjs?v=profile-polish1-save-draft1-photo-editor2-privacy-rows1-syncwriter1-synconboarding1';
+    const owner={relationship:'self',id:'45454545-4545-4545-8545-454545454545',display_name:'Ready owner',handle:'ready_owner',bio:'',discoverable:false,accepts_requests:true};
+    window.readinessQA={reads:0};
+    const account=createAppAccount({client:{action:async()=>[owner]},storage:localStorage,localByDefault:true,notify:detail=>window.dispatchEvent(new CustomEvent('evercraft:account-changed',{detail}))});
+    window.EvercraftAccount=account;
+    observeAccountProfile({snapshot:account.snapshot,api:async()=>{window.readinessQA.reads++;await new Promise(r=>setTimeout(r,2500));return {data:{...owner}}}});
+    await account.getStatus();
+   `}));
+   let delayed=0;
+   await context.route('**/img/primary-3x2/forgotten-realm-*.webp',async route=>{delayed++;await artGate;try{await route.continue()}catch{}});
+   await context.addInitScript(()=>{
+    const animate=Element.prototype.animate;
+    window.entryQA=[];
+    Element.prototype.animate=function(frames,options){
+      const result=animate.call(this,frames,options);
+      if(result.id==='evercraft-text-reveal'||this.closest('.primary-five-banner'))window.entryQA.push({route:location.hash,target:this});
+      return result;
+    };
+   });
+   const page=await context.newPage();
+   await page.goto(host.base+'#/profile',{waitUntil:'domcontentloaded'});
+   await page.waitForFunction(()=>window.EvercraftAccount?.profileSettings?.()?.handle==='ready_owner');
+   let geometry;
+   for(let i=0;i<3;i++){
+    await page.getByRole('link',{name:'Edit Profile',exact:true}).tap();
+    // The first rendered editor frame must already contain the verified fields.
+    const ready=await page.evaluate(()=>new Promise(resolve=>{
+      const read=()=>{
+        const editor=document.querySelector('main.profile-editor');
+        if(!editor){requestAnimationFrame(read);return;}
+        const handle=editor.querySelector('[data-evercraft-profile-username] input');
+        const privacy=editor.querySelector('[aria-label="Private profile"]');
+        const requests=editor.querySelector('[aria-label="Allow friend requests"]');
+        resolve({value:handle?.value,privacy:privacy?.checked,requests:requests?.checked,
+          disabled:privacy?.disabled,loading:editor.textContent.includes('Loading Social settings'),bio:editor.querySelector('#pfbio').getBoundingClientRect().top});
+      };
+      requestAnimationFrame(read);
+    }));
+    assert.equal(ready.value,'ready_owner');assert.equal(ready.privacy,true);
+    assert.equal(ready.requests,true);assert.equal(ready.disabled,false);assert.equal(ready.loading,false);
+    if(geometry===undefined)geometry=ready.bio;else assert(Math.abs(geometry-ready.bio)<=1,'editor geometry shifted on repeat entry');
+    await page.evaluate(()=>{location.hash='#/profile'});
+    await page.getByRole('link',{name:'Edit Profile',exact:true}).waitFor();
+   }
+   assert.equal(await page.evaluate(()=>window.readinessQA.reads),0,'already verified receipt must not trigger another private read');
+   await page.evaluate(()=>{location.hash='#/home'});
+   await page.getByRole('heading',{name:'Home',exact:true}).waitFor();
+   await page.getByRole('link',{name:'Cards',exact:true}).tap();
+   const title=page.locator('.directory-hero h1');
+   await title.waitFor();
+   await page.waitForFunction(()=>document.querySelector('.directory-hero h1')&&!document.querySelector('.directory-hero [data-primary-entry-pending]')&&
+     Number(getComputedStyle(document.querySelector('.directory-hero h1')).opacity)===1,{},{timeout:2000});
+   assert(delayed>0,'the route really requested held artwork');
+   const entries=()=>page.evaluate(()=>window.entryQA.filter(r=>r.route==='#/cards').length);
+   const before=await entries();
+   releaseArt();
+   await page.locator('.primary-five-banner img').evaluate(img=>img.decode());
+   await page.waitForTimeout(300);
+   assert.equal(await entries(),before,'no catch-up text animation after a delayed decode');
+   console.log((wk?'WebKit':'Chromium')+': verified profile controls ready on repeated entry; delayed banner never strands or replays text');
+  }finally{releaseArt();await context.close()}
+ }finally{await browser.close();await host.close()}
+})().catch(error=>{console.error(error);process.exitCode=1});

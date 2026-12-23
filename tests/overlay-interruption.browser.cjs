@@ -32,8 +32,17 @@ const shield='.ec-instant-picker-shield';
    }
    async function check(id,option,value){
     const trigger=p.locator(id+'-trigger'),select=p.locator(id);
-    await trigger.waitFor();assert(await trigger.isEnabled());
-    const start=await trigger.boundingBox();assert(start);
+    // Capture the initial enabled trigger and its geometry in one browser
+    // task. A feed-driven initial render can replace the node between three
+    // separate Playwright queries before any touch is even dispatched.
+    const sample=await p.waitForFunction(selector=>{
+     const el=document.querySelector(selector);
+     if(!el||el.disabled||el.getAttribute('aria-disabled')==='true')return null;
+     const rect=el.getBoundingClientRect(),style=getComputedStyle(el);
+     return rect.width&&rect.height&&style.visibility==='visible'&&style.display!=='none'
+       ?{x:rect.x,y:rect.y,width:rect.width,height:rect.height}:null;
+    },id+'-trigger');
+    const start=await sample.jsonValue();await sample.dispose();assert(start);
     // No animation-settled wait between close and the next opening touch.
     for(let n=0;n<8;n++){
      await tapAt(trigger);
