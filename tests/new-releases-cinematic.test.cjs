@@ -33,9 +33,9 @@ test("Cinematic reminder pills keep a 44px tap target", () => {
   assert.match(css, /\.magic-screen :is\(\.magic-expansion-cinematic,\.precon-release\) \.release-product-actions \.release-reminder\{[^}]*min-height:44px/);
 });
 
-test("More upcoming expansions is a always-visible cinematic row, not a disclosure list", () => {
+test("Upcoming Expansions is a always-visible cinematic row, not a disclosure list", () => {
   assert.match(app, /<section class="magic-expansion-schedule"/);
-  assert.match(app, /<h2 class="magic-section-title" id="magic-more-upcoming">More upcoming expansions<\/h2>/);
+  assert.match(app, /<h2 class="magic-section-title" id="magic-more-upcoming">Upcoming Expansions<\/h2>/);
   assert.match(app, /<div class="magic-expansion-row">/);
   assert.match(app, /class="magic-expansion-card/);
   assert.doesNotMatch(app, /<details class="magic-expansion-schedule">/);

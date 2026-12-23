@@ -48,7 +48,7 @@ const shotDir = process.env.EVERCRAFT_UPCOMING_ROW_SHOTS;
     const hero = page.locator(".magic-expansion-cinematic");
     assert.match(await hero.locator("h3").innerText(), /Nauctis: The Sunken Realm/);
     assert.equal(await page.locator("details.magic-expansion-schedule").count(), 0);
-    const heading = page.getByRole("heading", { name: "More upcoming expansions", exact: true });
+    const heading = page.getByRole("heading", { name: "Upcoming Expansions", exact: true });
     await heading.waitFor();
     const row = page.locator(".magic-expansion-row");
     await row.waitFor();
