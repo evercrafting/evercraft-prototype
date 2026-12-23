@@ -214,6 +214,69 @@ class OfficialProductTest(unittest.TestCase):
         hero=f'<div data-hero-slanted-box-v="1"><picture><img src="{url}"></picture></div>'
         self.assertEqual(next(products.set_hero_candidates(hero)),url)
 
+    def test_expansion_original_quality_upgrade_and_last_good_retention(self):
+        asset = "https://images.ctfassets.net/s5n2t79q9icq/a/b/hero.jpg"
+        source = products.ORIGIN + "/en/products/example"
+        compressed = asset + "?q=70"
+        old = {"kind":"expansion", "path":compressed, "source":source,
+               "width":1600, "height":900, "credit":"Publisher credit"}
+        calls = []
+        def inspect(url):
+            calls.append(url)
+            return (1920,1080,(0,0,1920,1080)) if url == asset else (1600,900,(0,0,1600,900))
+        best = products.measured_expansion_art([old],old,inspect)
+        self.assertEqual(best["path"],asset)
+        self.assertEqual((best["width"],best["height"]),(1920,1080))
+        self.assertTrue(best["qualityVerified"])
+        self.assertEqual(best["credit"],old["credit"])
+        self.assertEqual(calls,[asset])
+        thumb = {**old,"path":asset.replace("hero","thumb")}
+        def unavailable(url):
+            if "thumb" in url:
+                return (960,540,(0,0,960,540))
+            raise OSError("source unavailable")
+        self.assertEqual(products.measured_expansion_art([thumb],best,unavailable),best)
+        newer = {**old,"path":asset.replace("hero","new")}
+        refreshed = products.measured_expansion_art([newer],best,lambda url:(1920,1080,(0,0,1920,1080)))
+        self.assertEqual(refreshed["path"],newer["path"])
+        self.assertIsNone(products.exact_original_variant(asset+"?token=secret"))
+        self.assertIsNone(products.exact_original_variant(asset+"?fit=crop&w=500"))
+        self.assertIsNone(products.exact_original_variant("https://media.wizards.com/x.jpg?q=70"))
+
+    def test_expansion_chooses_measured_source_not_claimed_dimensions(self):
+        source = products.ORIGIN + "/en/products/example"
+        small = "https://media.wizards.com/small.jpg"
+        large = "https://media.wizards.com/large.jpg"
+        html = f'<div data-hero-slanted-box-v="1"><picture><img src="{small}" srcset="{small} 960w, {large} 1920w"></picture></div>'
+        def inspect(url):
+            return (1920,1080,(0,0,1920,1080)) if url == large else (960,540,(0,0,960,540))
+        row = products.expansion_record(source,"Example","2027-06-04",html,[],[],inspect)
+        self.assertEqual(row["expansionArtwork"]["path"],large)
+        self.assertEqual(row["expansionArtwork"]["width"],1920)
+        self.assertTrue(row["expansionArtwork"]["qualityVerified"])
+
+    def test_exact_box_resolution_improvement_and_downgrade_retention(self):
+        old = "https://images.ctfassets.net/s5n2t79q9icq/a/b/box.webp"
+        new = old.replace("box","updated")
+        prev = {"id":"precon:example","artwork":old,
+                "artworkFrame":products.box_frame(old,(548,432,(160,37,388,395)))}
+        row = {**prev,"artwork":new}
+        products.measured_box_artwork(row,prev,lambda _: (1096,864,(320,74,776,790)))
+        self.assertEqual(row["artwork"],new)
+        self.assertEqual(row["artworkFrame"]["width"],1096)
+        small = {**row,"artwork":old}
+        products.measured_box_artwork(small,row,lambda _: (548,432,(160,37,388,395)))
+        self.assertEqual(small["artwork"],new)
+        failed = {**row,"artwork":old}
+        def fail(_):
+            raise OSError("publisher unavailable")
+        products.measured_box_artwork(failed,row,fail)
+        self.assertEqual(failed["artwork"],new)
+        self.assertEqual(failed["artworkFrame"],row["artworkFrame"])
+        variant = {**prev,"artwork":old+"?q=70"}
+        products.measured_box_artwork(variant,prev,lambda _: (548,432,(160,37,388,395)))
+        self.assertEqual(variant["artwork"],old)
+
     def test_shared_release_lifecycle_contract(self):
         subprocess.run(["node",str(path.parent.parent / "tests/release-lifecycle.test.cjs")],check=True)
 
