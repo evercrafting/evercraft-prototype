@@ -13,7 +13,7 @@ const source=app.slice(start,end+6);
 // harness. Simulate only the selection, DOM replacement and paint lifecycle;
 // real compositor smoothness still belongs to mobile WebKit/Chromium QA.
 function harness(){
-  let now=0,id=0,rail=null,mutate,preferenceChanged,reduced=false;
+  let now=0,id=0,rail=null,mutate,preferenceChanged,reduced=false,reads=0;
   const frames=new Map(),micro=[];
   const media={get matches(){return reduced},addEventListener(type,fn){preferenceChanged=fn}};
   const createPill=()=>{
@@ -31,9 +31,9 @@ function harness(){
   };
   const makeRail=selected=>{
     let pill=null;
-    const r={selected,isConnected:true,clientLeft:0,clientTop:0,scrollLeft:0,scrollTop:0,
+    const r={nodeType:1,matches:s=>s!==".ec-seg-indicator",closest:()=>null,selected,isConnected:true,clientLeft:0,clientTop:0,scrollLeft:0,scrollTop:0,
       classList:{contains:s=>s==="magic-tabs"},getClientRects:()=>[1],
-      getBoundingClientRect:()=>({left:0,top:0,width:300,height:44}),
+      getBoundingClientRect:()=>{reads++;return {left:0,top:0,width:300,height:44}},
       querySelector:()=>pill,prepend(p){pill=p;},
       getAttribute:()=>null,
       get children(){return [0,1,2].map(k=>({matches:()=>true,classList:{contains:s=>s==="on"&&k===r.selected},
@@ -43,7 +43,7 @@ function harness(){
   const flush=()=>{while(micro.length)micro.shift()()};
   const tick=(time=16)=>{now+=time;const pending=[...frames.values()];frames.clear();for(const fn of pending)fn(now);flush();};
   const settle=()=>{for(let k=0;k<35;k++)tick();};
-  const change=()=>{mutate();flush();};
+  const change=()=>{mutate([rail?{type:"attributes",target:rail}:{type:"childList",target:{nodeType:1,matches:()=>false,closest:()=>null},addedNodes:[],removedNodes:[]}]);flush();};
   rail=makeRail(0);
   runInNewContext(source,{
     document:{readyState:"complete",documentElement:{},querySelectorAll:()=>rail?[rail]:[],createElement:createPill,addEventListener(){},fonts:null},
@@ -54,7 +54,7 @@ function harness(){
     MutationObserver:class{constructor(fn){mutate=fn}observe(){}},
     ResizeObserver:class{observe(){}}
   });
-  return {tick,settle,change,select(k){rail.selected=k;change()},
+  return {tick,settle,change,get reads(){return reads},unrelated(){const target={nodeType:1,matches:()=>false,closest:()=>null,querySelector:()=>null};mutate([{type:"attributes",target},{type:"childList",target,addedNodes:[target],removedNodes:[]}]);flush();},select(k){rail.selected=k;change()},
     replace(k){rail.isConnected=false;rail.querySelector().isConnected=false;rail=makeRail(k);change()},
     get x(){return rail.querySelector().getBoundingClientRect().left;},
     get target(){return Number(rail.querySelector().style.transform.match(/translate3d\(([^p]+)/)[1]);},
@@ -94,3 +94,5 @@ test("reduce motion immediately settles and cancels sampling; no selection recov
   h.select(1);assert.equal(h.opacity,"");assert.equal(h.x,100);
   h.settle();assert.equal(h.frames,0);
 });
+
+test("unrelated subtree updates never resample a settled segmented rail",()=>{const h=harness();h.settle();const before=h.reads;for(let i=0;i<100;i++)h.unrelated();assert.equal(h.reads,before);assert.equal(h.frames,0);h.select(2);h.settle();assert.equal(h.x,200);});
