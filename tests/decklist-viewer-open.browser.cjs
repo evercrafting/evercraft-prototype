@@ -47,9 +47,17 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
             settled:!viewer.classList.contains("decklist-shared-transition")&&!flight
           });
         };
-        const start=performance.now();
-        const tick=()=>{snap();if(performance.now()-start<900)requestAnimationFrame(tick);};
-        document.addEventListener("pointerdown",()=>{snap();requestAnimationFrame(tick);},true);
+        document.addEventListener("pointerdown",()=>{
+          const start=performance.now();
+          let settledAt=null;
+          const tick=()=>{
+            snap();
+            const latest=window.openMarks.at(-1),now=performance.now();
+            if(latest?.settled&&settledAt===null)settledAt=now;
+            if(now-start<1800&&(settledAt===null||now-settledAt<220))requestAnimationFrame(tick);
+          };
+          snap();requestAnimationFrame(tick);
+        },{capture:true,once:true});
       });
       const openedAt=Date.now();
       await browse.tap();

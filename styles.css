@@ -7760,7 +7760,6 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 /* Do not leave an empty card rim behind the single flying face.
    The existing shared translucent detail material is unchanged. */
 .viewer.decklist-shared-transition .slot:not(.side){box-shadow:none}
-.viewer.decklist-shared-transition > .decklist-shared-flight{box-shadow:var(--ec-opened-card-rim)}
 /* The flight is positioned in viewport coordinates and must not be clipped by
    the sheet's rounded scroll frame. The actual sheet scrollport still clips. */
 .sheet.cdsheet.discovery-shared-transition{overflow:visible;--shell-surface-filter:none}
