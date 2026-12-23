@@ -67,6 +67,17 @@ test("the installed dock override follows the base stylesheet and is precached o
   assert(fs.statSync(path.join(root, addon.split("?")[0])).isFile());
 });
 
+test("the browser and worker both pin the exact Collections stylesheet bytes", () => {
+  const asset = "collections/binder-preview.css";
+  const links = [...html.matchAll(/<link rel="stylesheet" href="collections\/binder-preview\.css" integrity="([^"]+)">/g)];
+  assert.equal(links.length, 1, "Keep exactly one integrity-protected Collections stylesheet");
+  const expected = "sha256-" + createHash("sha256").update(fs.readFileSync(path.join(root, asset))).digest("base64");
+  assert.equal(links[0][1], expected, "Browsers refuse a stale stylesheet integrity pin before rendering");
+  const integrity = runInNewContext(worker + "\nSHELL_INTEGRITY", { self: { addEventListener() {} } });
+  assert.equal(integrity[asset], expected, "The installed shell must pin the same bytes");
+  assert.deepEqual(Array.from(workerAssets(worker).filter(v => v === asset)), [asset]);
+});
+
 test("only the public legal document is pinned in addition to the app shell", () => {
   const docs = Array.from(workerAssets(worker).filter(asset => /\.html(?:\?|$)/.test(asset)));
   assert.deepEqual(docs, ["index.html", "privacy.html"]);
