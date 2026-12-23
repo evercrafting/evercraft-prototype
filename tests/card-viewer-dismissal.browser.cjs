@@ -95,7 +95,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
           const viewer=this.parentElement,card=viewer.querySelector(".slot:not(.side) .slide");
           window.decklistFlights.push({start:box(this),parent:viewer.matches("body > .viewer"),
             duration:options.duration,cardOpacity:getComputedStyle(card).opacity,
-            filter:getComputedStyle(viewer.querySelector(".scrim")).backdropFilter});
+            filter:getComputedStyle(viewer.querySelector(".scrim")).backdropFilter||getComputedStyle(viewer.querySelector(".scrim")).webkitBackdropFilter||"none"});
           if(window.decklistFlights.length===1){
             queueMicrotask(()=>{
               animation.currentTime=60;
@@ -117,7 +117,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       for(const flight of motion.flights){
         assert(flight.parent,"artwork flight must be outside carousel and transformed panel");
         assert.equal(flight.cardOpacity,"0","only the flying bitmap can paint");
-        assert.equal(flight.filter,"none","no fullscreen live blur during card motion");
+        assert.match(flight.filter,/blur\(22px\)/,"dark blur starts with the shared card flight");
       }
       for(let i=0;i<4;i++)assert(Math.abs(motion.before[i]-motion.flights[1].start[i])<1.5,JSON.stringify(motion));
       assert.equal(motion.hidden,0,"interrupted dismissal restores every grid source");

@@ -7653,15 +7653,41 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 #listmain .decklist-selection-bar [data-a=decklist-batch-confirm]:disabled{color:var(--muted);opacity:.6}
 
 /* Opened Decklist cards sit on a deep dark blur. Neighboring carousel cards
-   stay visible but dimmer so a swipe still reads. Live blur pauses while the
-   shared artwork is in flight, matching the existing dimmer-only motion path. */
+   stay visible but dimmer so a swipe still reads. The same dark blur starts
+   with the tap and stays in sync with the shared artwork flight. */
 .viewer.decklist-card-viewer .scrim{background:rgba(0,0,0,.80)}
 .viewer.decklist-card-viewer .slot.side .slide::before{background:#000c}
 @supports ((backdrop-filter:blur(22px)) or (-webkit-backdrop-filter:blur(22px))){
-  .viewer.decklist-card-viewer:not(.decklist-shared-transition):not(.v-dismissing) .scrim{
+  .viewer.decklist-card-viewer .scrim{
     -webkit-backdrop-filter:blur(22px) saturate(.7)!important;
     backdrop-filter:blur(22px) saturate(.7)!important;
   }
+}
+.sheet-bg:has(+.cdsheet){background:rgba(0,0,0,.80)}
+@supports ((backdrop-filter:blur(22px)) or (-webkit-backdrop-filter:blur(22px))){
+  .sheet-bg:has(+.cdsheet){
+    -webkit-backdrop-filter:blur(22px) saturate(.7)!important;
+    backdrop-filter:blur(22px) saturate(.7)!important;
+  }
+}
+@media (prefers-reduced-transparency:reduce){
+  .sheet-bg:has(+.cdsheet){-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.88)}
+}
+.sheet.cdsheet.discovery-shared-open{animation:none}
+.sheet.cdsheet .sheet-chrome{background:transparent}
+.cdsheet #cdimg{overflow:visible}
+.cdsheet #cdimg img{border-radius:var(--cr)}
+.cdsheet #cdimg.cd-card-clipped-away{visibility:hidden}
+.viewer .slot:not(.side){border-radius:var(--cr);box-shadow:var(--ec-opened-card-rim)}
+/* Same thin cool-light rim as Decklist/Directory grid cards, applied only to
+   the opened and zoomed faces so black borders stay visible on the dark scrim. */
+:root{--ec-opened-card-rim:0 0 0 1px rgba(255,255,255,.22),0 10px 22px rgba(0,0,0,.9),0 2px 6px rgba(0,0,0,.7)}
+.viewer .slot:not(.side) .slide,
+.viewer > .decklist-shared-flight,
+.cdsheet #cdimg,
+.cdsheet > .discovery-shared-flight,
+.lb-img{
+  box-shadow:var(--ec-opened-card-rim);
 }
 @media (prefers-reduced-transparency:reduce){
   .viewer.decklist-card-viewer .scrim{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.88)}
@@ -7679,11 +7705,18 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
   border-radius:var(--cr);clip-path:inset(0 round var(--cr));
   box-shadow:none;outline:none;background:var(--bg);
 }
+.cdsheet > .discovery-shared-flight{
+  position:fixed;z-index:5;display:block;pointer-events:none;
+  transform-origin:0 0;will-change:transform;
+  border-radius:var(--cr);clip-path:inset(0 round var(--cr));
+  outline:none;background:var(--bg);
+  box-shadow:var(--ec-opened-card-rim);
+}
 /* The real face and temporary bitmap share exactly the same rounded crop.
    Eliminate the old low-res-only cast shadow, which disappeared at takeoff
    and popped back at landing. Other viewer surfaces keep their own paint. */
 .viewer.decklist-shared-viewer .slot .slide{
-  overflow:hidden;clip-path:inset(0 round var(--cr));box-shadow:none;
+  overflow:hidden;clip-path:inset(0 round var(--cr));
 }
 .viewer.decklist-shared-viewer .slot .cardimg{box-shadow:none}
 .viewer.decklist-shared-viewer .card-detail-panel{
