@@ -24756,6 +24756,10 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     motion.card.classList.remove("decklist-shared-art-hidden");
     for(const a of motion.animations){a.onfinish=null;a.cancel();}
     motion.art.remove();
+    const panel=s.viewer.querySelector("#vinfo"),scrim=s.viewer.querySelector(".scrim");
+    if(panel)panel.style.transform="";
+    if(scrim)scrim.style.opacity="";
+    for(const el of chrome(s.viewer))el.style.opacity="";
     s.viewer.classList.remove("decklist-shared-transition");
   }
   function restore(s=state){
@@ -24789,17 +24793,39 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     const panel=viewer.querySelector("#vinfo");
     const offset=panelFrom&&panelFrom!=="none"?new DOMMatrixReadOnly(panelFrom).m42:0;
     const travel=panel?Math.max(24,viewer.clientHeight-panel.getBoundingClientRect().top+offset+24):0;
+    // Paint the opening pose before the first frame so the card, panel, count
+    // and close control start together instead of flashing a settled viewer.
+    if(opening){
+      if(panel)panel.style.transform="translate3d(0,"+travel+"px,0)";
+      if(scrim)scrim.style.opacity=String(shadeFrom);
+      for(const el of controls)el.style.opacity=String(chromeFrom?.[controls.indexOf(el)]??0);
+    }
     const panelMotion=panel?.animate([{transform:"translate3d(0,"+(opening?travel:offset)+"px,0)"},
       {transform:"translate3d(0,"+(opening?0:travel)+"px,0)"}],timing);
-    const motion={art,card,animations:[move,shade,panelMotion,...fades,...sideMotion].filter(Boolean),timer:0,handoffFrame:0,handingOff:false};
+    const motion={art,card,animations:[move,shade,panelMotion,...fades,...sideMotion].filter(Boolean),timer:0,handoffFrame:0,handingOff:false,pending:0};
     s.motion=motion;
+    const openingSettled=()=>{
+      if(!opening)return true;
+      const flightBox=art.getBoundingClientRect();
+      const panelY=panel&&getComputedStyle(panel).transform!=="none"?new DOMMatrixReadOnly(getComputedStyle(panel).transform).m42:0;
+      const chromeOp=controls.length?Number(getComputedStyle(controls[0]).opacity):1;
+      return Math.abs(flightBox.width-to.width)<1.5&&Math.abs(flightBox.height-to.height)<1.5&&
+        Math.abs(flightBox.top-to.top)<1.5&&Math.abs(panelY)<1.5&&chromeOp>.98;
+    };
     const finish=()=>{
       if(state!==s||s.motion!==motion||!viewer.isConnected||motion.handingOff)return;
+      if(opening&&!openingSettled()&&performance.now()<(motion.started||0)+duration+180){
+        motion.timer=setTimeout(finish,32);
+        return;
+      }
       if(!opening){done();return;}
       // The still image is already in the destination. Give its layer two
       // paint opportunities before dropping the fully settled flight layer.
       motion.handingOff=true;
       clearTimeout(motion.timer);
+      if(panel)panel.style.transform="";
+      if(scrim)scrim.style.opacity="";
+      for(const el of controls)el.style.opacity="";
       card.classList.remove("decklist-shared-art-hidden");
       motion.handoffFrame=requestAnimationFrame(()=>{
         motion.handoffFrame=requestAnimationFrame(()=>{
@@ -24807,7 +24833,14 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
         });
       });
     };
-    move.onfinish=finish;
+    motion.started=performance.now();
+    motion.pending=motion.animations.length;
+    const onPart=()=>{
+      if(state!==s||s.motion!==motion||motion.handingOff)return;
+      motion.pending=Math.max(0,motion.pending-1);
+      if(motion.pending===0)finish();
+    };
+    for(const animation of motion.animations)animation.onfinish=onPart;
     // A WebKit compositor completion event may be lost; fence the fallback
     // to this exact flight so it cannot retire a subsequently opened card.
     motion.timer=setTimeout(finish,duration+100);
@@ -24830,7 +24863,11 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     viewer.style.animation="none";
     hide(s,source.gc);
     bridge(card,art);
-    flight(s,{art,card,from,to,frame:to,
+    // Measure the settled viewer card after the shared-viewer layout is applied
+    // so the flight lands on the final size instead of growing again afterward.
+    void viewer.offsetWidth;
+    const landed=rectOf(card)||to;
+    flight(s,{art,card,from,to:landed,frame:landed,
       opening:true,shadeFrom:0,done:()=>stop(s)});
     // An actual swipe/keyboard browse can take over before the entrance ends.
     // Close taps reverse directly from the in-flight rect instead.

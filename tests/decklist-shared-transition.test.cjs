@@ -23,7 +23,9 @@ test("Decklist detail uses one unclipped, short artwork flight", () => {
   assert.match(app,/className="viewer"\+\(listReturn\?" decklist-card-viewer":""\)/);
   assert.match(app,/paintDecklistViewerChrome\(panel\.closest\("\.viewer"\),frame\.shade\)/);
   assert.match(app,/fadeDecklistViewerChrome\(viewer,0,\(\)=>baseClose\(viewer\)\)/);
-  assert.match(motion,/bridge\(card,art\);\s*flight\(/,"opaque destination is mounted before flight");
+  assert.match(motion,/bridge\(card,art\);[\s\S]*flight\(/,"opaque destination is mounted before flight");
+  assert.match(motion,/void viewer\.offsetWidth;\s*const landed=rectOf\(card\)\|\|to;/,"open measures the settled viewer card before flight");
+  assert.match(motion,/openingSettled=\(\)=>/,"open waits until the card, panel and chrome have landed together");
   assert.doesNotMatch(motion,/borderRadius:radius|radiusOf\(/,"never scale a fixed grid-pixel radius or misread the elliptical shorthand");
   assert.match(css,/border-radius:var\(--cr\);clip-path:inset\(0 round var\(--cr\)\)/,"flight clips raw image corners with the same proportional radius");
   assert.match(css,/\.viewer\.decklist-shared-viewer \.slot \.cardimg\{box-shadow:none\}/);
