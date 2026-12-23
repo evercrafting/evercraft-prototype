@@ -1,17 +1,19 @@
-name: Chunked artwork validation proof
+name: Live installed adoption and artwork proof behavior
 on:
   push:
     branches: [qa/premium-motion-segmented-20261222]
 permissions:
   contents: read
 jobs:
-  proof:
+  verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 11
+    timeout-minutes: 14
     strategy:
       fail-fast: false
       matrix:
         engine: [webkit, chromium]
+        verification: [live-adoption, artwork-proof]
+    name: "${{ matrix.engine }} / ${{ matrix.verification }}"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,34 +21,31 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 200fd6bf07b2e988ebb24ddd65a9ecc14c5d9905
+          ref: da9d33c4afe16e94a49341ba40783cb676c40cff
           path: product
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Exact worker equivalence and browser timing
+      - name: Verify installed adoption or actual artwork behavior
         working-directory: product
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-          EC_MOTION_REPEAT: '3'
-          EC_MOTION_WIDTH: '390'
-          EC_ARTWORK_PROOF: '1'
+          VERIFICATION: ${{ matrix.verification }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "200fd6bf07b2e988ebb24ddd65a9ecc14c5d9905"
-          git apply --check ../qa-source/tests/artwork-stream-proof.patch
-          git apply ../qa-source/tests/artwork-stream-proof.patch
-          cp ../qa-source/tests/commander-artwork-worker.test.cjs tests/
-          node scripts/update-shell-integrity.cjs
-          node --test tests/commander-artwork-worker.test.cjs tests/commander-artwork-catalog.test.cjs tests/commander-artwork-provider-fallback.test.cjs tests/strict-commander-art.test.cjs tests/commander-artwork-scale.test.cjs
+          test "$(git rev-parse HEAD)" = "da9d33c4afe16e94a49341ba40783cb676c40cff"
           node scripts/update-shell-integrity.cjs --check
           npm install --prefix "$RUNNER_TEMP/motion-browser" --no-audit --no-fund playwright@1.56.1
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/motion-browser/node_modules/playwright"
           "$RUNNER_TEMP/motion-browser/node_modules/.bin/playwright" install --with-deps "$EVERCRAFT_QA_ENGINE"
-          if [ "$EVERCRAFT_QA_ENGINE" = webkit ]; then
-            export EC_QA_HEADED=1
-            timeout 240s xvfb-run -a -s '-screen 0 1280x1024x24' node ../qa-source/tests/premium-motion-probe.cjs
+          if [ "$VERIFICATION" = live-adoption ]; then
+            timeout 600s node tests/installed-live-adoption.browser.cjs
           else
-            timeout 240s node ../qa-source/tests/premium-motion-probe.cjs
+            git apply --check ../qa-source/tests/artwork-stream-proof.patch
+            git apply ../qa-source/tests/artwork-stream-proof.patch
+            node scripts/update-shell-integrity.cjs
+            node scripts/update-shell-integrity.cjs --check
+            timeout 240s node tests/commander-reviewed-art.browser.cjs
+            timeout 240s node tests/commander-artwork-catalog.browser.cjs
           fi
