@@ -1,4 +1,4 @@
-name: Card viewer exact tap-time final proof
+name: Card viewer and revealed-set integration proof
 on:
   push:
     branches: [qa/card-motion-instant-proof-20261222]
@@ -22,9 +22,9 @@ jobs:
           node-version: '22'
       - name: Verify exact candidate shell and source contracts
         run: |
-          git diff --exit-code 4e49437d7ea877e5992ef254ae7214d5a4256e69 -- app.js styles.css index.html sw.js tests
+          git diff --exit-code 8136d4caa22cbbc9f033cd1fe83364699f4c22db -- app.js styles.css index.html sw.js tests
           node scripts/update-shell-integrity.cjs --check
-          node --test tests/decklist-shared-transition.test.cjs tests/decklist-pure-black-rim.test.cjs tests/shared-glass-material.test.cjs
+          node --test tests/decklist-shared-transition.test.cjs tests/decklist-pure-black-rim.test.cjs tests/shared-glass-material.test.cjs tests/new-releases-cinematic.test.cjs
       - name: Install normal disposable browser QA
         run: |
           npm install --prefix "$RUNNER_TEMP/card-browser" --no-audit --no-fund playwright@1.65.1 pngjs@7.0.0
@@ -39,9 +39,4 @@ jobs:
           node tests/decklist-viewer-open.browser.cjs
           node tests/decklist-viewer-backdrop.browser.cjs
           node tests/card-viewer-dismissal.browser.cjs
-      - name: Compare WebKit headed rendering cadence
-        if: matrix.engine == 'webkit'
-        env:
-          EVERCRAFT_PLAYWRIGHT: ${{ runner.temp }}/card-browser/node_modules/playwright
-          EVERCRAFT_QA_ENGINE: webkit
-        run: xvfb-run -a node -e 'const w=require(process.env.EVERCRAFT_PLAYWRIGHT).webkit,launch=w.launch.bind(w);w.launch=o=>launch({...o,headless:false});require("./tests/discovery-card-open.browser.cjs")'
+          node tests/new-releases-revealed-sets.browser.cjs
