@@ -75,7 +75,7 @@ async function verify(device,engine,options){
 
  await page.goto(home+'#/home',{waitUntil:'domcontentloaded'});
  const bell=page.getByRole('button',{name:/^Notifications/}).first(),panel=page.getByRole('dialog',{name:'Notifications'});
- try{await bell.tap({force:true});}catch(e){console.error(await page.evaluate(()=>({url:location.href,content:document.body.innerText.slice(0,1400)})),calls);throw e;}
+ try{await bell.tap();}catch(e){console.error(await page.evaluate(()=>({url:location.href,content:document.body.innerText.slice(0,1400)})),calls);throw e;}
  const dm=panel.locator('.notify-row').filter({hasText:'Rowan Gale'});
  await dm.getByText('7 unread messages').waitFor();
  assert.equal(await dm.count(),1);
@@ -146,7 +146,7 @@ async function verify(device,engine,options){
  await page.waitForFunction(()=>document.querySelector('[data-inbox-filter="unread"]')?.getAttribute('aria-pressed')==='true',null,{timeout:650});
  await panel.getByRole('button',{name:'Close notifications'}).tap();
  await panel.waitFor({state:'hidden'});
- await bell.tap({force:true});
+ await bell.tap();
  await reject.waitFor(); // Hiding was local to the view, not a read or delete.
  await dm.getByText('7 unread messages').waitFor();
  await dm.getByRole('button',{name:/Rowan Gale/}).tap();
