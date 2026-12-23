@@ -1,4 +1,4 @@
-name: 'WebKit attribution: isolate rail and artwork changes'
+name: Artwork worker fetch proof on exact live release
 on:
   push:
     branches: [qa/premium-motion-segmented-20261222]
@@ -11,8 +11,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [webkit]
-        variant: [baseline, rail, art, combined]
+        engine: [webkit, chromium]
+        variant: [proof]
     name: "${{ matrix.engine }} / ${{ matrix.variant }}"
     steps:
       - uses: actions/checkout@v4
@@ -35,11 +35,11 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "c4d4110948e195b524d3e5843a6c1e4cedab62bc"
-          if [ "$VARIANT" != baseline ]; then
+          if [ "$VARIANT" = proof ]; then
             node - <<'JS'
           const fs=require('node:fs'),assert=require('node:assert/strict');
           let input=fs.readFileSync('app.js','utf8');
-          for(const {before,after} of JSON.parse(fs.readFileSync('../qa-source/tests/motion-isolated-proof.json','utf8'))[process.env.VARIANT]){
+          for(const {before,after} of JSON.parse(fs.readFileSync('../qa-source/tests/motion-fetch-proof.json','utf8'))){
             assert.equal(input.split(before).length,2);input=input.replace(before,after);
           }
           fs.writeFileSync('app.js',input);
@@ -47,13 +47,16 @@ jobs:
             node scripts/update-shell-integrity.cjs
           fi
           node scripts/update-shell-integrity.cjs --check
+          cp ../qa-source/tests/commander-artwork-guarded.test.cjs tests/commander-artwork-worker.test.cjs
           node --test tests/segmented-motion-idle.test.cjs tests/commander-artwork-worker.test.cjs tests/commander-artwork-catalog.test.cjs tests/commander-artwork-provider-fallback.test.cjs
           npm install --prefix "$RUNNER_TEMP/motion-browser" --no-audit --no-fund playwright@1.56.1
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/motion-browser/node_modules/playwright"
           "$RUNNER_TEMP/motion-browser/node_modules/.bin/playwright" install --with-deps "$EVERCRAFT_QA_ENGINE"
           if [ "$EVERCRAFT_QA_ENGINE" = webkit ]; then
             export EC_QA_HEADED=1
-            timeout 240s xvfb-run -a -s '-screen 0 1280x1024x24' node ../qa-source/tests/premium-motion-trace.cjs
+            timeout 240s xvfb-run -a -s '-screen 0 1280x1024x24' node ../qa-source/tests/premium-motion-focused.cjs
           else
-            timeout 240s node ../qa-source/tests/premium-motion-trace.cjs
+            timeout 240s node ../qa-source/tests/premium-motion-focused.cjs
           fi
+          timeout 150s node tests/commander-artwork-current-routes.browser.cjs
+          timeout 180s node tests/segmented-motion-idle.browser.cjs
