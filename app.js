@@ -10237,7 +10237,8 @@ function decklistArtworkInformation(){
     return '<span class="commander-cover-status">'+(commanderArtworkFallbackReason(E)==="held"?"Artwork on hold · full card":"Selected printing · full card")+'</span>';
   if(layer?.querySelector("img[data-deck-art-failed]"))
     return '<span class="commander-cover-status">Matching commander artwork couldn’t load</span>';
-  return commanderCoverCaption(art,E);
+  // The complete attribution below already includes the artist name.
+  return art?"":commanderCoverCaption(art,E);
 }
 function decklistArtworkAttribution(){
   return commanderArtworkAttributionBody(decklistCommanderArt(),E)||
@@ -10252,6 +10253,7 @@ function decklistOrganizeOptions(values,selected,action){
 }
 I["decklist-organize"]=function(){
   if(M.base!=="list")return;
+  const artworkInformation=E?.cmd?.[0]?decklistArtworkInformation():"";
   le('<div class="pk-head"><h3>Decklist options</h3><button type="button" class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
     '<div class="decklist-option-content"><div class="decklist-option-view" role="group" aria-label="Card view">'+decklistOrganizeOptions({grid:"Grid",list:"List"},decklistLayout(),"decklist-layout")+'</div>'+
     '<div class="decklist-option-columns"><div><h4 id="decklist-group-title">Group by</h4><div class="decklist-option-rows" role="group" aria-labelledby="decklist-group-title">'+
@@ -10260,7 +10262,7 @@ I["decklist-organize"]=function(){
     decklistOrganizeOptions(decklistSorts,decklistSort(),"decklist-set-sort")+'</div></div></div>'+
     '<div class="decklist-option-footer"><button type="button" class="btn sm" data-a="decklist-expand-all">Expand all</button><button type="button" class="btn sm" data-a="decklist-collapse-all">Collapse all</button>'+
     (decklistSelected()?'':'<button type="button" class="btn sm" data-a="decklist-select">Select cards</button>')+'</div>'+
-    (E?.cmd?.[0]?'<details class="decklist-credit-panel"><summary>Artwork &amp; credits</summary><p>'+decklistArtworkInformation()+'</p>'+decklistArtworkAttribution()+'</details>':"")+'</div>',"picker decklist-option-sheet",{motion:"notifications-compact"});
+    (E?.cmd?.[0]?'<details class="decklist-credit-panel"><summary>Artwork &amp; credits</summary>'+(artworkInformation?'<p>'+artworkInformation+'</p>':"")+decklistArtworkAttribution()+'</details>':"")+'</div>',"picker decklist-option-sheet",{motion:"notifications-compact"});
 };
 function changeDecklistOrganization(key,value,options){
   if(M.base!=="list"||!Object.hasOwn(options,value))return;
