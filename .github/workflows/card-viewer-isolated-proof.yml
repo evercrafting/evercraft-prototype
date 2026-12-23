@@ -1,4 +1,4 @@
-name: Card viewer accurate tap-time and cadence proof
+name: Card viewer exact tap-time final proof
 on:
   push:
     branches: [qa/card-motion-instant-proof-20261222]
@@ -22,7 +22,7 @@ jobs:
           node-version: '22'
       - name: Verify exact candidate shell and source contracts
         run: |
-          git diff --exit-code c3e09a393d29156d1614f73ba11b9e11f3befd96 -- app.js styles.css index.html sw.js tests
+          git diff --exit-code 4e49437d7ea877e5992ef254ae7214d5a4256e69 -- app.js styles.css index.html sw.js tests
           node scripts/update-shell-integrity.cjs --check
           node --test tests/decklist-shared-transition.test.cjs tests/decklist-pure-black-rim.test.cjs tests/shared-glass-material.test.cjs
       - name: Install normal disposable browser QA

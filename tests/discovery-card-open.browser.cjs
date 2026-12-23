@@ -43,8 +43,6 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         const box=img?.getBoundingClientRect();
         return !!(img?.naturalWidth&&box&&box.width>2&&box.height>2);
       },surface.tile);
-      const source=await tile.locator("img").boundingBox();
-      assert(source,device+" "+surface.name+" source tile missing");
       await page.evaluate(()=>{
         window.openMarks=[];window.declaredStart=null;window.inputAt=null;window.flightAt=null;window.tappedSource=null;
         const native=Element.prototype.animate;
