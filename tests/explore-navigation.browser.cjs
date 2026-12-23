@@ -88,6 +88,38 @@ const stripWarmHints=(name,body)=>name!='/index.html'?body:Buffer.from(body.toSt
    assert.deepEqual(await barPaint(),underlyingBar);
 
    const closed=async()=>{await bg.waitFor({state:'detached'});assert.equal(await mark(),false);assert.equal(await topOf(),saved);};
+   // A touch/mouse open may inherit native :focus-visible from a previous
+   // keyboard/search interaction when the modal programmatically focuses Close.
+   // Keep native focus and the approved thin border; only suppress the
+   // additional focus outline for pointer modality, including history restore.
+   const ring=control=>control.evaluate(e=>{
+     const s=getComputedStyle(e);return {outline:s.outlineStyle,border:s.borderTopColor,active:e===document.activeElement};
+   });
+   await opener.focus();await page.keyboard.press('Tab');await opener.focus();
+   assert.equal((await ring(opener)).outline,'solid','Keyboard dock focus remains visible');
+   // Dispatch the pointer modality event without changing the browser's
+   // native keyboard-focus heuristic: reproduce stale :focus-visible.
+   const inherited=await opener.evaluate(e=>{
+     const visible=e.matches(':focus-visible');
+     e.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch',isPrimary:true,button:0,bubbles:true}));
+     e.click();
+     return visible;
+   });
+   assert.equal(inherited,true,'Keyboard focus established before pointer activation');
+   await modal.waitFor();
+   const closeRing=await ring(exit);
+   assert.equal(closeRing.active,true,'Touch open retains close-button focus');
+   assert.equal(closeRing.outline,'none','Pointer focus never draws the extra white Explore outline');
+   assert.equal(closeRing.border,'rgba(255, 255, 255, 0.15)','Approved glass border remains unchanged');
+   await page.keyboard.press('Tab');await page.keyboard.press('Shift+Tab');
+   assert.equal((await ring(exit)).outline,'solid','Tab navigation restores visible keyboard focus');
+   await exit.tap();await closed();
+   assert.equal((await ring(opener)).active,true,'Touch dismissal restores focus');
+   assert.equal((await ring(opener)).outline,'none','Touch dismissal never restores the white ring');
+   await opens();
+   assert.equal((await ring(exit)).outline,'none','Repeated real tap remains unoutlined');
+   await back();await closed();
+   assert.equal((await ring(opener)).outline,'none','Touch history restoration remains unoutlined');
    if(pics)await page.screenshot({path:pics+'/'+width+'-dock.png',scale:'css'});
    await opens();
    const geom=await modal.evaluate(node=>{
