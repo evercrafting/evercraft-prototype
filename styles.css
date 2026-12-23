@@ -7980,6 +7980,143 @@ body.has-dock main.magic-screen{
   min-height:calc(100dvh - var(--glass-bar-height) - 84px);
 }
 
+/* New Releases editorial spacing — owned by the page, not the shared art,
+   segmented control, card frames, viewer or Home release module. Keep the
+   existing sticky rail height/scroll contract and installed end reserve. */
+main.magic-screen.primary-five{
+  --magic-gutter:16px;
+  --magic-space-small:8px;
+  --magic-space-card:12px;
+  --magic-space-content:16px;
+  --magic-space-lead:20px;
+  --magic-space-section:32px;
+}
+@media(max-width:374px){
+  main.magic-screen.primary-five{--magic-gutter:12px}
+  /* Keep all three footer targets/labels readable without changing their
+     approved appearance or 44px hit areas. */
+  main.magic-screen.primary-five .magic-expansion-cinematic .magic-expansion-foot{gap:4px;padding-inline-start:8px}
+  main.magic-screen.primary-five .magic-expansion-cinematic .magic-expansion-foot .magic-feature-product{padding-inline-start:4px}
+  main.magic-screen.primary-five .magic-expansion-cinematic .release-product-actions .magic-bell-face{min-width:112px;padding-inline:5px}
+}
+main.magic-screen.primary-five>.magic-original-art{
+  --primary-art-gutter:var(--magic-gutter);
+}
+main.magic-screen.primary-five>.magic-original-art>.magic-reminder-manager{
+  inset-inline-end:var(--magic-gutter);
+}
+main.magic-screen.primary-five>.cards-surface,
+body.chrome #app>.bar:not(.over)+main.magic-screen.primary-five>.cards-surface{
+  padding-inline:var(--magic-gutter);
+  padding-top:var(--magic-space-lead);
+}
+main.magic-screen.primary-five>.cards-surface>.cxbar{margin:var(--magic-space-card) 0 0}
+main.magic-screen.primary-five .feed#cres{
+  margin-top:0;
+  padding-top:var(--magic-space-lead);
+}
+main.magic-screen.primary-five .magic-expansion-schedule{
+  margin:var(--magic-space-section) 0 0;
+}
+main.magic-screen.primary-five .magic-expansion-schedule>.magic-section-title{
+  /* The horizontal scroller's existing 2px top paint inset completes 16px. */
+  margin:0 0 calc(var(--magic-space-content) - 2px);
+}
+main.magic-screen.primary-five .magic-expansion-row{gap:var(--magic-space-card)}
+main.magic-screen.primary-five .magic-expansion-card{
+  /* Two cards plus a deliberate 12px peek into the next card. */
+  width:max(132px,calc((100% - 3 * var(--magic-space-card)) / 2));
+}
+main.magic-screen.primary-five .magic-expansion-card-copy{inset-inline:7px}
+@media(max-width:400px){
+  main.magic-screen.primary-five .magic-expansion-card-copy{inset-inline:6px}
+  main.magic-screen.primary-five .magic-expansion-card-copy b{font-size:11.25px}
+}
+
+main.magic-screen.primary-five .magic-preview-heading{
+  margin:var(--magic-space-section) 0 var(--magic-space-content);
+  gap:var(--magic-space-small);
+}
+main.magic-screen.primary-five .magic-expansion-schedule+.magic-preview-heading{
+  /* Account for the carousel's 8px bottom paint inset. */
+  margin-top:calc(var(--magic-space-section) - 8px);
+}
+main.magic-screen.primary-five .feed#cres>.magic-preview-heading:first-child,
+main.magic-screen.primary-five .magic-lower-feed>.magic-preview-heading{
+  margin-top:0;
+}
+main.magic-screen.primary-five .magic-lower-feed{margin-top:var(--magic-space-section)}
+main.magic-screen.primary-five .feed#cres>.magic-lower-feed:first-child{margin-top:0}
+main.magic-screen.primary-five .magic-preview-heading>.vh2{padding:0}
+main.magic-screen.primary-five .magic-feed-controls{gap:var(--magic-space-small)}
+@media(max-width:412px){
+  /* Keep the heading and its utility actions on one clear line at normal
+     phone sizes; separate them into two aligned rows on the narrowest phones. */
+  main.magic-screen.primary-five .magic-preview-heading:has(.magic-see-all){column-gap:4px}
+  main.magic-screen.primary-five .magic-feed-controls{column-gap:4px}
+}
+@media(max-width:374px){
+  main.magic-screen.primary-five .magic-preview-heading:has(.magic-see-all){
+    grid-template-columns:minmax(0,1fr);
+  }
+  main.magic-screen.primary-five .magic-preview-heading:has(.magic-see-all)>.magic-section-title{justify-content:flex-start}
+}
+
+main.magic-screen.primary-five .magic-preview-heading:has(+.magic-preview-set-tabs){
+  margin-bottom:var(--magic-space-small);
+}
+main.magic-screen.primary-five .magic-preview-set-tabs{
+  /* Retain 70px sticky height (52px chips + 8/10px padding). The space
+     before/after the actual controls is 16px in normal flow. */
+  margin:0 0 6px;
+  gap:var(--magic-space-small);
+}
+main.magic-screen.primary-five .magic-preview-set-banner{
+  margin:0 0 var(--magic-space-card);
+}
+main.magic-screen.primary-five .magic-preview-group+.magic-preview-group{
+  margin-top:var(--magic-space-section);
+}
+main.magic-screen.primary-five :is(.magic-preview-results,.magic-printing-results).directory-grid{
+  --ec-card-grid-gap:var(--magic-space-card);
+  --ec-card-browse-gap-inline:var(--magic-space-card);
+  --ec-card-browse-gap-block:var(--magic-space-lead);
+  --ec-card-grid-row-gap:var(--magic-space-lead);
+}
+@supports(grid-template-rows:subgrid){
+  main.magic-screen.primary-five .magic-preview-results.directory-caption-grid{
+    --ec-card-browse-gap-block:0px;
+    --ec-card-grid-row-gap:0px;
+  }
+  main.magic-screen.primary-five .directory-caption-grid>.fitem-row::after{
+    block-size:var(--magic-space-lead);
+  }
+  /* The aligned-caption track supplies 20px even after the last row. */
+  main.magic-screen.primary-five .magic-preview-group:has(>.directory-caption-grid)+.magic-preview-group,
+  main.magic-screen.primary-five .magic-preview-group:has(>.directory-caption-grid)+.magic-lower-feed{
+    margin-top:var(--magic-space-card);
+  }
+}
+main.magic-screen.primary-five :is(.magic-preview-results,.magic-printing-results).directory-list>.fitem-row{
+  min-height:76px;
+}
+main.magic-screen.primary-five .magic-preview-results.directory-list>.fitem-row>.directory-card.frow{
+  padding-block:var(--magic-space-small);
+}
+main.magic-screen.primary-five .magic-product-grid{gap:var(--magic-space-content)}
+main.magic-screen.primary-five .magic-product-group+.magic-product-group,
+main.magic-screen.primary-five .magic-lair-state+.magic-lair-state{margin-top:var(--magic-space-section)}
+main.magic-screen.primary-five :is(.magic-product-group,.magic-lair-state)>h2{
+  padding:0;
+  margin:0 0 var(--magic-space-content);
+}
+main.magic-screen.primary-five .magic-lair-series+.magic-lair-series{
+  margin-top:var(--magic-space-section);
+}
+main.magic-screen.primary-five .magic-lair-series>h3{
+  margin:0 0 var(--magic-space-card);
+}
+
 /* Owner-approved immediate-reopen selectors. The original select paints and
    stores the value; a fixed-size, accessible hit face owns menu interaction. */
 .ec-instant-picker{position:relative;display:inline-grid;flex:none;min-width:0;align-items:center}
