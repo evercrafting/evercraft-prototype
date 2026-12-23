@@ -54,7 +54,13 @@ test("fullscreen return stages the selected detail before reveal and promotes de
   assert.match(app,/scroll\.replaceChildren\(next\.content\);\s*return reuseCardDetail/);
   assert.match(app,/destination\.replaceWith\(bitmap\);[\s\S]*?view\.d\.remove\(\);\s*hideSharedOrigin\(view,null\)/);
   assert.match(app,/const retained=returned&&\(rows\.find\(card=>card\.id===returned\)/);
-  assert.match(app,/if\(t\.directoryDetailSource\)restoreDirectoryFullscreenDetail\(t\);\s*e\.classList\.add\("is-card-pulling"\)/);
+  assert.match(app,/if\(t\.directoryDetailSource\)\{[\s\S]*?restoreDirectoryFullscreenDetail\(t\);\s*\}\s*e\.classList\.add\("is-card-pulling"\)/);
   assert.match(css,/\.lb\[data-shared-detail\],\.lb\[data-shared-detail\]\.out\{background:transparent\}/);
   assert.match(css,/\.lb\[data-shared-detail\]:is\(\.is-card-pulling,\.is-shared-moving\) :is\(\.lb-x,\.lb-flip,\.card-viewer-grip\)\{transition:none\}/);
+});
+
+test("vertical pull owns the committed card and paints during a horizontal settle",()=>{
+  assert.match(app,/if\(s\?\.axis==="y"&&\(t\.s===1\|\|s\.zoomedGrip\)&&\s*\(t\.directoryDetailSource\|\|!t\.slide&&t\.requestedIndex==null\)\)\{\s*if\(!reduced.matches\)paintEnlargedPull/);
+  assert.match(app,/t\.requestedIndex=null;t\.afterDrag=null;t\.queuedSteps=\[\];\s*restoreDirectoryFullscreenDetail\(t\)/);
+  assert.match(app,/if\(\(t\.slide\|\|t\.requestedIndex!=null\)&&!\(s\.axis==="y"&&t\.directoryDetailSource\)\)/);
 });

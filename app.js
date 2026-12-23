@@ -15864,11 +15864,15 @@ function ro(e){if(e.s<=1){e.s=1,e.tx=0,e.ty=0;return}var t=(e.f.w*e.s-e.f.w)/2+4
   }
   function draw(){
     if(paint)return;
-    paint=requestAnimationFrame(function(){paint=0;if(W===t&&t.phase==="open"&&!t.slide&&t.requestedIndex==null){
-      if(s?.axis==="y"&&(t.s===1||s.zoomedGrip)){
+    paint=requestAnimationFrame(function(){paint=0;if(W===t&&t.phase==="open"){
+      // The vertical stage/matte and horizontal card flight are independent
+      // transforms. Follow the finger now, even while a committed slide lands.
+      if(s?.axis==="y"&&(t.s===1||s.zoomedGrip)&&
+          (t.directoryDetailSource||!t.slide&&t.requestedIndex==null)){
         if(!reduced.matches)paintEnlargedPull(cardPullFrame((s.pullOrigin||0)+(s.zoomedGrip?s.down:t.ty),s.height,true,sharedReveal));
         return;
       }
+      if(t.slide||t.requestedIndex!=null)return;
       if(s)s.paintedX=t.tx;
       paintEnlargedDrag(t);var zoom=t.s.toFixed(2);if(e.dataset.zoom!==zoom)e.dataset.zoom=zoom}});
   }
@@ -15887,7 +15891,13 @@ e.addEventListener("pointerdown",function(d){if(!closing&&t.phase!=="closing"&&t
   if(s.zoomedGrip&&(k<6||Math.abs(w)>k))return;
   s.axis=Math.abs(w)>=Math.abs(k)?"x":"y";
   if(s.axis==="y"){
-    if(t.directoryDetailSource)restoreDirectoryFullscreenDetail(t);
+    if(t.directoryDetailSource){
+      // A vertical gesture takes ownership of the last *committed* card.
+      // Discard speculative navigation, but let a committed horizontal
+      // animation finish within the finger-tracked stage.
+      t.requestedIndex=null;t.afterDrag=null;t.queuedSteps=[];
+      restoreDirectoryFullscreenDetail(t);
+    }
     e.classList.add("is-card-pulling");
   }
   if(s.axis==="y"&&pullMotion){
@@ -15898,7 +15908,7 @@ e.addEventListener("pointerdown",function(d){if(!closing&&t.phase!=="closing"&&t
   }
   if(s.axis==="x")try{e.setPointerCapture(d.pointerId)}catch(error){}
 }
-if(t.slide||t.requestedIndex!=null){
+if((t.slide||t.requestedIndex!=null)&&!(s.axis==="y"&&t.directoryDetailSource)){
   // Resume from the finger’s last position during the preceding slide.
   s.handoffX=w;s.handoffY=k;return
 }
