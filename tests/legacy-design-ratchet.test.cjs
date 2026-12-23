@@ -51,7 +51,7 @@ test("approved actions, provider branding, QR, focus, and ivory text are allowed
 
 test("the existing Pages Join link uses the app action palette",()=>{
  const html=require("node:fs").readFileSync(path.join(root,"join","index.html"),"utf8");
- assert.match(html,/<a class="join" href="\.\.\/#\/signin">/);
+ assert.match(html,/<a class="join" href="https:\/\/joinevercraft\.com\/#\/signin">/);
  const base=html.match(/\.join\s*\{([^}]+)\}/)?.[1]||"";
  assert.match(base,/min-height\s*:\s*50px/);
  assert.match(base,/background\s*:\s*#1f1f1f\s*;/i);
