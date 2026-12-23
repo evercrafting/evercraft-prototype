@@ -116,3 +116,21 @@ test('approved Grimoire preview uses the guarded route and compact shell cache',
   assert.equal(createHash('sha256').update(artwork).digest('hex'),'fa49ce018635e913d81e690a70646f2d12519adbd64078682d1fde483b9fb1f1');
   assert(artwork.length<48*1024,'Compact artwork must not penalize launch');
 });
+
+
+test('original Explore art tiles are compact offline-safe and Inbox is an inert visual preview',()=>{
+ const app=readFileSync(join(__dirname,'../app.js'),'utf8');
+ const assets=Array.from(runInNewContext(source+'\nArray.from(SHELL)',{self:{addEventListener(){}}}));
+ const expected={
+  'dragon-awakening':'a785f0bc9e4ec0b15500e3843b17dda239e4a4bd88fdd607389d4957179cd73f',
+  'iron-crown':'61218f2e2012708e091943210d2494e4d5242212d4cda1080116b52db57d5847',
+  'raven-courier':'2e209087d3afef1373cd513c490387c73972bcb56c9adab8384e517c01591061'
+ };
+ assert(app.includes('const inboxExploreDestination={href:null,title:"Inbox",icon:'));
+ assert(app.includes('href:mountedCollectionsSurface()?grimoireExploreDestination.href:null},inboxExploreDestination]'));
+ for(const [name,digest] of Object.entries(expected)){
+  const path='img/explore/'+name+'-320.webp',bytes=readFileSync(join(__dirname,'../'+path));
+  assert.equal(assets.filter(v=>v===path).length,1);assert(app.includes('src="'+path+'"'));
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),digest);assert(bytes.length<48*1024);
+ }
+});
