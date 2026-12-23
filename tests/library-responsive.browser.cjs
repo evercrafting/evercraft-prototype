@@ -54,7 +54,10 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
   const controls=await screen.evaluate(root=>{
    const inspect=el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();return {fill:s.backgroundColor,stroke:s.borderTopColor,shadow:s.boxShadow,w:r.width,h:r.height,top:r.top,bottom:r.bottom}};
    const sw=root.querySelector(".library-layout-switch"),search=root.querySelector(".library-search"),sort=root.querySelector(".sortsel"),create=root.querySelector(".deck-create"),mast=root.querySelector(".deck-masthead");
-   return {sw:inspect(sw),states:[...sw.querySelectorAll("button")].map(b=>({pressed:b.getAttribute("aria-pressed"),...inspect(b)})),search:inspect(search),sort:inspect(sort),create:inspect(create),mastBorder:getComputedStyle(mast).borderBottomColor,overflow:mast.scrollWidth>mast.clientWidth+1};
+   const input=search.querySelector("input[type=search]"),inputStyle=getComputedStyle(input),canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
+   ctx.font=`${inputStyle.fontWeight} ${inputStyle.fontSize} ${inputStyle.fontFamily}`;
+   const textRoom=input.clientWidth-parseFloat(inputStyle.paddingLeft)-parseFloat(inputStyle.paddingRight);
+   return {narrow:{searchInset:parseFloat(getComputedStyle(search).paddingInlineStart),sortInset:parseFloat(getComputedStyle(sort).paddingInlineStart),gap:parseFloat(getComputedStyle(root.querySelector(".libtools")).gap),textRoom,labelWidth:ctx.measureText(input.placeholder).width},sw:inspect(sw),states:[...sw.querySelectorAll("button")].map(b=>({pressed:b.getAttribute("aria-pressed"),...inspect(b)})),search:inspect(search),sort:inspect(sort),create:inspect(create),mastBorder:getComputedStyle(mast).borderBottomColor,overflow:mast.scrollWidth>mast.clientWidth+1};
   });
   const tonal="rgb(31, 31, 31)",track="rgb(21, 21, 21)",clear="rgba(0, 0, 0, 0)",rim="rgba(255, 255, 255, 0.08)";
   for(const key of ["search","sort","create"]){
@@ -67,6 +70,10 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
   assert(controls.sw.h>=44,"sw retains its touch target");
   assert.equal(controls.mastBorder,clear);
   assert(!controls.overflow,JSON.stringify(controls));
+  if(width<=340){
+   assert.equal(controls.narrow.searchInset,8);assert.equal(controls.narrow.sortInset,6);assert.equal(controls.narrow.gap,6);
+   assert(controls.narrow.textRoom>=controls.narrow.labelWidth-1,"The native search field has room for its entire prompt: "+JSON.stringify(controls.narrow));
+  }
   for(const item of controls.states){
    assert(item.w>=44&&item.h>=44);
    assert.equal(item.fill,clear);

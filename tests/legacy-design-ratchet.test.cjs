@@ -68,5 +68,7 @@ test("the retired address migration invitation has no runtime controls or paint"
 
 test("narrow Library toolbar reserves native search decoration space without replacing the shared controls",()=>{
  const css=require("node:fs").readFileSync(path.join(root,"styles.css"),"utf8");
- assert.match(css,/@media\(max-width:340px\)\{\s*\.decks-screen \.deck-masthead \.libtools>\.sortsel\{padding-inline:6px\}\s*\.decks-screen \.deck-masthead \.libtools>\.library-search\{padding-inline:10px\}\s*\}/);
+ // The approved density pass uses the actual nested instant-picker sort face,
+ // an 8px search inset and a 6px gap, preserving native search space at 320px.
+ assert.match(css,/@media\(max-width:340px\)\{\s*\.decks-screen \.deck-masthead \.libtools\{gap:6px\}\s*\.decks-screen \.deck-masthead \.libtools \.sortsel\{padding-inline:6px\}\s*\.decks-screen \.deck-masthead \.libtools>\.library-search\{padding-inline:8px\}\s*\}/);
 });
