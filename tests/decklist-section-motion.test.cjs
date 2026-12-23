@@ -1,20 +1,26 @@
-const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
-const { test } = require("node:test");
-
-// Decklist sections expand and collapse with an Apple-style 250ms ease height glide and
-// card fade, the header chevron rotates smoothly, and Reduce Motion keeps it instant.
-test("Decklist sections glide open and closed, instantly with Reduce Motion", () => {
-  const app = readFileSync("app.js", "utf8");
-  const css = readFileSync("styles.css", "utf8");
-  assert.match(app, /function decklistSectionGlide\(t,closed,instant\)\{/, "sections use the shared glide");
-  assert.match(app, /matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches\)\{decklistSectionSettle\(t,closed\);return\}/, "Reduce Motion settles instantly");
-  assert.match(app, /\{duration:250,easing:"ease"\}/, "glide lasts 250ms with ease");
-  assert.match(app, /kf\(closed\?0:full,closed\?0:1,closed\?0:full\)/, "cards fade out on collapse and in on expand");
-  assert.match(app, /decklistSectionGlide\(t,s,instant\),b\.closed\[e\]=s,/, "header taps glide and keep the collapsed state");
-  assert.match(app, /if\(b\.closed\[section\]\)Ri\(section,true\);/, "section tab jumps open a collapsed section at once");
-  assert.match(app, /decklistSectionGlide\(section,close&&!b\.q\.trim\(\)\);/, "Expand all / Collapse all glide");
-  assert.match(css, /\.dsec-h svg\{[^}]*transition:transform \.25s ease\}/, "chevron rotates in 250ms ease");
-  assert.match(css, /\.dsec-h\[aria-expanded="false"\] svg\{transform:rotate\(-90deg\)\}/, "chevron follows aria-expanded so it turns as the glide starts");
-  assert.match(css, /@media \(prefers-reduced-motion:reduce\)\{\*\{animation:none!important;transition:none!important\}\}/, "Reduce Motion disables the chevron transition");
+const assert=require("node:assert/strict");
+const {readFileSync}=require("node:fs");
+const {test}=require("node:test");
+test("Decklist accordion owns one reversible compositor batch and preserves scan geometry",()=>{
+ const app=readFileSync("app.js","utf8"),css=readFileSync("styles.css","utf8");
+ const source=app.slice(app.indexOf("const decklistSectionMotion=new WeakMap"),app.indexOf("var qn={jump:null,active:null}"));
+ assert.match(app,/class="decklist-section-viewport"/);
+ assert.match(source,/decklistSectionReduce\.matches/);
+ assert.match(source,/p\.animation\.effect\.getComputedTiming\(\)\.progress/);
+ assert.match(source,/p\.viewport\.animate\(\[\{transform:shift\(-start\)\},\{transform:shift\(-end\)\}\]/);
+ assert.match(source,/face\.animate\(\[\{transform:shift\(start\)\},\{transform:shift\(end\)\}\]/);
+ assert.match(source,/item\.animate\(\[\{translate:/);
+ assert.match(source,/for\(const effect of batch\.effects\)\{effect\.onfinish=null;effect\.cancel\(\);\}/);
+ assert.match(source,/if\(decklistSectionBatch!==batch\)return/);
+ assert.doesNotMatch(source,/opacity:|scale\(|grid\.animate|requestAnimationFrame|viewport\.style\.height/);
+ assert.match(source,/Math\.min\(210,210\*Math\.max/);
+ assert.match(source,/removeEventListener\("change",batch\.reduce\)/);
+ assert.match(source,/b\.closed\[e\]=closed/);
+ assert.match(app,/if\(b\.closed\[section\]\)Ri\(section,true\);/);
+ assert.match(app,/decklistSectionGlides\(requests\);/);
+ assert.match(css,/\.decklist-section-viewport\.is-gliding\{overflow:clip;overflow-anchor:none\}/);
+ assert.match(css,/\.decklist-browse\.is-section-batch\{overflow-anchor:none\}/);
+ assert.match(css,/\.dsec-h svg\{transition:none\}/);
+ assert.match(css,/\.dsec-h\[aria-expanded="false"\] svg\{transform:rotate\(-90deg\)\}/);
+ assert.match(css,/@media \(prefers-reduced-motion:reduce\)\{\*\{animation:none!important;transition:none!important\}\}/);
 });
