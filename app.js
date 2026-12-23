@@ -25250,7 +25250,9 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
   const exitTransform=(el,viewer)=>{
     const r=el.getBoundingClientRect(),v=viewer.getBoundingClientRect();
     const left=r.left+r.width/2<v.left+v.width/2;
-    const distance=left?v.left-r.right-12:v.right-r.left+12;
+    // A far neighbor already outside the carousel must never move inward
+    // across the grid just because its calculated exit distance is negative.
+    const distance=left?Math.min(-12,v.left-r.right-12):Math.max(12,v.right-r.left+12);
     const base=el.matches(".slide")?" scale(.9)":"";
     return "translate3d("+distance+"px,0,0)"+base;
   };

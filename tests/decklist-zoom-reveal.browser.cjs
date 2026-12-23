@@ -26,12 +26,19 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     // moment the settled slide becomes visible while the flying canvas exists.
     await page.evaluate(()=>{
       window.rimHandoff=[];
-      window.openScrimTiming=null;
+      window.openScrimTiming=null;window.openSideDirections=[];
       const observer=new MutationObserver(()=>{
         const v=document.querySelector(".viewer"),flight=v?.querySelector(".decklist-shared-flight"),card=v?.querySelector(".slot:not(.side) .slide");
         if(!flight||!card)return;
         const shade=v.querySelector(".scrim").getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.opacity!==undefined));
         if(shade)window.openScrimTiming=shade.effect.getTiming().duration;
+        if(!window.openSideDirections.length){
+          window.openSideDirections=[...v.querySelectorAll(".slot.side")].map(slot=>{
+            const motion=slot.querySelector(".slide").getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.transform?.includes("translate3d")));
+            const start=motion?.effect.getKeyframes()[0]?.transform;
+            return [Math.sign(new DOMMatrixReadOnly(getComputedStyle(slot).transform).m41),Math.sign(parseFloat(start?.match(/translate3d\(([-.\d]+)/)?.[1]))];
+          });
+        }
         if(!card.classList.contains("decklist-shared-art-hidden"))
           window.rimHandoff.push({landed:getComputedStyle(card).boxShadow,moving:getComputedStyle(flight).boxShadow});
       });
@@ -40,9 +47,10 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     });
     await tile.tap();await viewer.waitFor();
     await page.waitForFunction(()=>!document.querySelector(".decklist-shared-flight"));
-    const handoff=await page.evaluate(()=>{window.stopRimObserver();return {samples:window.rimHandoff,shade:window.openScrimTiming};});
+    const handoff=await page.evaluate(()=>{window.stopRimObserver();return {samples:window.rimHandoff,shade:window.openScrimTiming,side:window.openSideDirections};});
     assert.equal(handoff.shade,95,"the full-screen deck blur settles before the card lands");
     assert(handoff.samples.length>0,"sample actual overlapping bitmap and destination");
+    assert(handoff.side.length>=2&&handoff.side.every(([direction,travel])=>direction===travel),"even offscreen neighbors enter from their own edge: "+JSON.stringify(handoff.side));
     for(const sample of handoff.samples){
       assert.equal(sample.landed,"none","the destination cannot paint a second outline during handoff");
       assert.match(sample.moving,/rgba\(255,\s*255,\s*255,\s*0\.22\)/,"the moving card still owns its approved outline");
