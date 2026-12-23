@@ -22,6 +22,17 @@ SHOP = ORIGIN + "/en/shop?pcbestfor=all-best-for&pcproduct=commander-decks&pcset
 DOOMSDROP_ID = "secret_lair:doomsdrop"
 DOOMSDROP_ARTICLE = ORIGIN + "/en/news/announcements/secret-lair-announces-doomsdrop"
 DOOMSDROP_STORE = STORE + "/us/#doomsdrop"
+# Exact first-party illustration independently reviewed at its source (not a
+# rehost or a generated crop). Seed the announcement even after it leaves news.
+REVIEWED_SET_ART = {
+    ORIGIN+"/en/products/marvel/marvel-darkhold-destiny": {
+        "source": ORIGIN+"/en/news/announcements/marvel-darkhold-destiny-emerges-april-2027",
+        "path": "https://images.ctfassets.net/s5n2t79q9icq/7hYwNoVwzmTW73ermmaBwU/a12a326b635adcac28faabf6f46222fa/MDD-8007_UYTGHGFVG_1920x1080_04.jpg",
+        "credit": "Illustrated by Magali Villeneuve",
+        "alt": "Thor and Doctor Strange wield lightning and magic",
+        "focus": [50, 37],
+    },
+}
 INDEXES = [
     "/en/news", "/en/news/archive?category=announcements",
     "/en/news/archive?category=feature", "/en/formats/commander",
@@ -205,6 +216,40 @@ def check_dimensions(width,height):
         raise ValueError("Artwork dimensions outside budget")
 
 
+class ImageInspection(tuple):
+    """Backwards-compatible geometry plus optional decoded composition evidence."""
+    def __new__(cls, geometry, composition=None):
+        value = super().__new__(cls, geometry)
+        value.composition = composition
+        return value
+
+
+def composition_profile(pixels, width, height):
+    """Measure coarse color edges, not identity or artistic merit. The coarse
+    grid avoids treating fine-grained compression noise as a focal subject."""
+    if width < 8 or height < 8 or len(pixels) != width*height:
+        return None
+    total = sx = sy = useful = 0
+    for y in range(1,height-1):
+        for x in range(1,width-1):
+            i=y*width+x
+            # RGB contrast, averaged over adjacent coarse cells.
+            strength=sum(abs(pixels[i-1][c]-pixels[i+1][c])+
+                         abs(pixels[i-width][c]-pixels[i+width][c]) for c in range(3))/6
+            weight=max(0,min(64,strength)-8)
+            total+=weight
+            sx+=weight*x/(width-1)
+            sy+=weight*y/(height-1)
+            if .12<=x/(width-1)<=.88 and .08<=y/(height-1)<=.69:
+                useful+=weight
+    if not total:
+        return {"detail":0,"central":0,"focus":[50,50]}
+    return {"detail":round(total/((width-2)*(height-2)),2),
+            "central":round(useful/total,3),
+            "focus":[round(max(25,min(75,100*sx/total))),
+                     round(max(25,min(75,100*sy/total)))]}
+
+
 def webp_geometry(data):
     """Use the system WebP decoder on bounded input; no runtime package install."""
     name = ctypes.util.find_library("webp")
@@ -236,7 +281,20 @@ def webp_geometry(data):
         right=max(right,width-next(i for i,v in enumerate(reversed(row)) if v>12))
     if right<=left or bottom<=top:
         raise ValueError("Artwork has no visible pixels")
-    return width,height,(left,top,right,bottom)
+    # Sample an averaged grid directly from the bounded decoded pixels (no
+    # third-party library required); do not boost contrast or upscale.
+    gw,gh=64,36
+    pixels=[]
+    for gy in range(gh):
+        for gx in range(gw):
+            sums=[0,0,0]
+            for dy in (.2,.5,.8):
+                for dx in (.2,.5,.8):
+                    offset=(min(height-1,int((gy+dy)*height/gh))*width+min(width-1,int((gx+dx)*width/gw)))*4
+                    for c in range(3):
+                        sums[c]+=output[offset+c]
+            pixels.append(tuple(v//9 for v in sums))
+    return ImageInspection((width,height,(left,top,right,bottom)), composition_profile(pixels,gw,gh))
 
 
 def jpeg_geometry(data):
@@ -269,12 +327,13 @@ def image_geometry(data):
     # Common publisher assets work on stock hosted Linux without extra packages.
     if data[:4]==b"RIFF" and data[8:12]==b"WEBP":
         return webp_geometry(data)
-    if data[:2]==b"\xff\xd8":
-        return jpeg_geometry(data)
-    # Optional installed decoder for other formats; unavailable formats remain pending.
+    # Decode other image formats when the installed decoder is available.
+    # JPEG SOF is still a geometry fallback, never composition proof.
     try:
         from PIL import Image
     except ImportError as error:
+        if data[:2]==b"\xff\xd8":
+            return jpeg_geometry(data)
         raise ValueError("No verified decoder for this artwork format") from error
     with Image.open(io.BytesIO(data)) as image:
         width,height=image.size
@@ -282,7 +341,8 @@ def image_geometry(data):
         bounds=image.convert("RGBA").getchannel("A").point(lambda v:255 if v>12 else 0).getbbox()
         if not bounds:
             raise ValueError("Artwork has no visible pixels")
-        return width,height,bounds
+        pixels=list(image.convert("RGB").resize((64,36),Image.Resampling.BOX).getdata())
+        return ImageInspection((width,height,bounds), composition_profile(pixels,64,36))
 
 
 def inspect_artwork(url):
@@ -416,9 +476,21 @@ def measured_expansion_art(candidates, previous, inspect):
     candidate_urls = set()
     def score(asset):
         if not asset:
-            return (0, 0)
-        return (int(asset.get("width") or 0)*int(asset.get("height") or 0),
-                int(not urllib.parse.urlsplit(asset["path"]).query))
+            return (0, 0, 0, 0)
+        w,h=int(asset.get("width") or 0),int(asset.get("height") or 0)
+        # An exact, approved illustration outranks a generic marketing field.
+        # For unreviewed art, require decoded coarse detail and center coverage
+        # before it can displace a previously approved presentation.
+        framed=asset.get("artworkComposition") or {}
+        role=asset.get("artRole")
+        strong=(asset.get("kind")=="expansion" and w>=1200 and h>=675
+                and (framed.get("reviewed") is True or
+                     framed.get("detail",0)>=4 and framed.get("central",0)>=.45))
+        tier=2 if strong and role in {"illustration","announcement"} else 1 if strong else 0
+        # Usable pixels in the actual 16:9 hero and smaller portrait-ish tile,
+        # rather than raw pixel count that rewards an excessively wide image.
+        usable=min(w,h*16/9)*min(h,w*9/16)
+        return (tier,int(usable),w*h,int(not urllib.parse.urlsplit(asset["path"]).query))
     # Recheck existing compressed URLs even when the page hasn't changed.
     # A previously measured immutable original need not be downloaded again.
     candidates = [asset for asset in candidates if asset and asset.get("path")]
@@ -434,14 +506,28 @@ def measured_expansion_art(candidates, previous, inspect):
             if path in seen:
                 continue
             seen.add(path)
-            if retained and retained.get("qualityVerified") and path == retained["path"]:
+            if (retained and retained.get("qualityVerified") and path == retained["path"]
+                    and (retained.get("artworkComposition") or retained.get("kind")!="expansion")):
                 verified = {**candidate, **retained}
             else:
                 try:
-                    w,h,_ = inspect(path)
+                    inspected=inspect(path)
+                    w,h,bounds=inspected
                     if not (960 <= w <= 4800 and 480 <= h <= 3000 and 1.35 <= w/h <= 2.5):
                         continue
+                    if bounds[2]-bounds[0]<.95*w or bounds[3]-bounds[1]<.95*h:
+                        continue
                     verified = {**candidate, "path":path, "width":w, "height":h, "qualityVerified":True}
+                    if candidate.get("kind")=="expansion":
+                        profile=getattr(inspected,"composition",None)
+                        # Reviewed focal point belongs only to the exact original.
+                        reviewed=next((v for v in REVIEWED_SET_ART.values()
+                                       if v["path"]==path and v["source"]==candidate.get("source")),None)
+                        if reviewed:
+                            profile={**(profile or {}),"reviewed":True,"focus":reviewed["focus"]}
+                        if profile:
+                            verified["artworkComposition"]={"version":1,**profile}
+                            verified["artworkFocus"]=profile["focus"]
                 except (OSError, ValueError) as error:
                     print(f"::warning::Expansion artwork unavailable: {error}")
                     continue
@@ -458,7 +544,45 @@ def measured_expansion_art(candidates, previous, inspect):
     return best if best and score(best) >= score(retained) else retained
 
 
-def expansion_record(url, label, day, page, known, previous, inspect):
+def announcement_art(markup, source, product, label):
+    """An announcement must mention the exact expansion in its own title and
+    link its actual official product page. Never accept adjacent news/ads."""
+    body=article_body(markup)
+    heading=re.search(r"<h1\b[^>]*>(.*?)</h1>",body,re.I|re.S)
+    title=re.search(r"<title\b[^>]*>(.*?)</title>",markup,re.I|re.S)
+    heading_text=text(heading[1]) if heading else text(title[1]) if title else ""
+    if (not body or not set_key(label) or set_key(label) not in key(heading_text)
+            or re.search(r"\b(?:decklists?|bundle|superdrop|secret lair)\b",heading_text,re.I)):
+        return []
+    links=re.findall(r'<a\b[^>]*\bhref=["\']([^"\']+)["\']',body,re.I)
+    if not any(product_url(link)==product for link in links):
+        return []
+    approved=REVIEWED_SET_ART.get(product) or {}
+    result=[]
+    figure=relevant_figure_art(body,source,"expansion",label)
+    if figure:
+        result.append({**figure,"artRole":"illustration"})
+    for tag in re.findall(r"<meta\b[^>]*>",markup,re.I):
+        attrs=dict(ATTR.findall(tag))
+        path=marketing_url(attrs.get("content")) if attrs.get("property")=="og:image" else None
+        if not path or re.search(r"\b(?:bundle|decklist|booster|logo|packaging|thumbnail)\b",
+                                 urllib.parse.urlsplit(path).path.replace("_"," "),re.I):
+            continue
+        asset=marketing_art(path,{},source,"expansion",label+" official announcement artwork")
+        if asset:
+            # Open Graph images have no semantic guarantee; decoded quality
+            # evidence is required for automatic promotion. Exact reviewed
+            # asset metadata also supplies source attribution.
+            if approved.get("source")==source and approved.get("path")==path:
+                asset.update(alt=approved["alt"],credit=approved["credit"])
+                asset["artRole"]="illustration"
+            else:
+                asset["artRole"]="announcement"
+            result.append(asset)
+    return result
+
+
+def expansion_record(url, label, day, page, known, previous, inspect, articles=()):
     series = url.rsplit("/", 1)[-1]
     prior = next((r for r in previous if r.get("source") == url), {})
     related = [r for r in known if r.get("productSetSource") == url
@@ -470,9 +594,11 @@ def expansion_record(url, label, day, page, known, previous, inspect):
     # Exact collecting illustrations outrank landing-page marketing images;
     # retain the credited illustration when its verified source remains valid.
     reviewed = [r.get("expansionArtwork") for r in reversed(related) if r.get("expansionArtwork")]
-    candidates = reviewed or [{"kind":"expansion","path":asset,"source":url,
-                               "alt":"Official set artwork for "+label}
-                              for asset in list(dict.fromkeys(filter(None, set_hero_candidates(page))))[:4]]
+    candidates = [asset for source,markup in articles for asset in announcement_art(markup,source,url,label)]
+    candidates += [{**asset,"artRole":"illustration"} for asset in reviewed]
+    candidates += [{"kind":"expansion","path":asset,"source":url,"artRole":"backdrop",
+                    "alt":"Official set artwork for "+label}
+                   for asset in list(dict.fromkeys(filter(None, set_hero_candidates(page))))[:4]]
     art = measured_expansion_art(candidates, prior.get("expansionArtwork"), inspect)
     if art:
         row["expansionArtwork"] = art
@@ -829,9 +955,13 @@ def sync(snapshot, fetch=download, inspect=None):
     # not an article. Keep its exact publisher schedule in the existing scan.
     if any(row.get("id") == DOOMSDROP_ID and row.get("url") == DOOMSDROP_STORE for row in known["sl"]):
         urls[DOOMSDROP_ARTICLE] = None
+    news_links = set()
     for index in INDEXES:
         try:
-            urls.update(dict.fromkeys(discover(fetch(ORIGIN + index))))
+            markup=fetch(ORIGIN + index)
+            urls.update(dict.fromkeys(discover(markup)))
+            news_links.update(filter(None,(normalized_url(link) for link in re.findall(
+                r'<a\b[^>]*\bhref=["\']([^"\']+)["\']',markup,re.I))))
         except (OSError, ValueError) as error:
             print(f"Index unavailable: {index}: {error}")
     urls.update(dict.fromkeys(normalized_url(row.get(field) or "")
@@ -886,7 +1016,21 @@ def sync(snapshot, fetch=download, inspect=None):
                 day = catalog_set_date(page)
                 # Independent expansion records do not require Commander products or previews.
                 if page:
-                    expansion = expansion_record(url,label,day,page,known["precons"],list(expansions.values()),inspect)
+                    # Discover exact set-specific articles without increasing
+                    # the scheduled frequency or displacing product/list scans.
+                    key_slug=set_key(label)
+                    linked=set(filter(None,(normalized_url(link) for link in re.findall(
+                        r'<a\b[^>]*\bhref=["\']([^"\']+)["\']',page,re.I))))
+                    candidates=sorted(link for link in news_links|linked if key_slug and
+                        key_slug in link.rsplit("/",1)[-1] and not re.search(
+                            r"decklists?|secret-lair|superdrop",link.rsplit("/",1)[-1]))
+                    exact=REVIEWED_SET_ART.get(url,{}).get("source")
+                    prior_art=next((v.get("expansionArtwork",{}) for v in expansions.values() if v.get("source")==url),{})
+                    prior_source=normalized_url(prior_art.get("source") or "")
+                    candidates=list(dict.fromkeys(filter(None,[exact,prior_source,*candidates])))[:4]
+                    page_cache=dict(zip(sources,pages))
+                    articles=[(link,page_cache[link] if link in page_cache else fetch_page(link)) for link in candidates]
+                    expansion = expansion_record(url,label,day,page,known["precons"],list(expansions.values()),inspect,articles)
                     expansions[expansion["id"]] = expansion
                     verified = True
                 expected = len(parsed[url]["standard"])
