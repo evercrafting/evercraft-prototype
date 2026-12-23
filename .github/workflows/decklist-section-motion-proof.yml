@@ -1,20 +1,21 @@
-name: Decklist WebKit Renderer Comparison
-run-name: Verify #946 exact compositor candidate across WebKit renderer modes
+name: Decklist WebKit paint-cost diagnosis
+run-name: Diagnose #946 actual WebKit render bottleneck (read-only)
 on:
   push:
     branches: [qa/decklist-section-946-reconciled]
 permissions:
   contents: read
 jobs:
-  verify:
+  diagnosis:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
-        renderer: [headless, headed-large]
+        mode: [control, no-backdrop, no-shadow, no-dock, no-card-effects, low-dpr]
     env:
       EVERCRAFT_QA_ENGINE: webkit
+      EC_PAINT_MODE: ${{ matrix.mode }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,19 +24,43 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node scripts/update-shell-integrity.cjs --check && node --test tests/decklist-section-motion.test.cjs
-      - name: Install disposable WebKit
+      - name: Install browser
         run: |
           npm install --prefix "$RUNNER_TEMP/section-browser" --no-audit --no-fund playwright@1.65.1 pngjs@7.0.0
           echo "EVERCRAFT_PLAYWRIGHT=$RUNNER_TEMP/section-browser/node_modules/playwright" >> "$GITHUB_ENV"
           echo "EVERCRAFT_PNGJS=$RUNNER_TEMP/section-browser/node_modules/pngjs" >> "$GITHUB_ENV"
           "$RUNNER_TEMP/section-browser/node_modules/.bin/playwright" install --with-deps webkit
-      - name: Actual same iPhone-profile motion suite
+      - name: Compare actual native tap clocks only (diagnostic, NOT release proof)
         run: |
-          if [[ "${{ matrix.renderer }}" == headed-large ]]; then
-            EC_QA_HEADED=1 xvfb-run -a -s "-screen 0 1600x2700x24" node tests/decklist-section-motion.browser.cjs
-          else
-            node tests/decklist-section-motion.browser.cjs
-          fi
-      - name: Adjacent jump rail
-        run: node tests/decklist-jump-rail.browser.cjs
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('tests/.decklist-paint-cost-diagnostic.cjs')
+          s=Path('tests/decklist-section-motion.browser.cjs').read_text()
+          s=s[:s.index('   const snapshot=')] + '''
+             const mode=process.env.EC_PAINT_MODE;
+             const styles={
+               "no-backdrop":"*,:before,:after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}",
+               "no-shadow":"*,:before,:after{box-shadow:none!important;filter:none!important;text-shadow:none!important}",
+               "no-dock":"#dock{visibility:hidden!important}",
+               "no-card-effects":"#decklist-results *{box-shadow:none!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}"
+             };
+             if(styles[mode])await page.addStyleTag({content:styles[mode]});
+             await page.waitForTimeout(300);
+             const idle=await page.evaluate(()=>new Promise(resolve=>{const o=[];function f(t){o.push(t);if(o.length<24)requestAnimationFrame(f);else resolve(o.slice(1).map((x,i)=>x-o[i]));}requestAnimationFrame(f)}));
+             console.log("MODE",mode,"loaded idle ms",JSON.stringify(idle));
+             for(let i=0;i<6;i++){
+               await page.evaluate(id=>{const h=document.getElementById(id).querySelector("button");window.diag=new Promise(resolve=>h.addEventListener("click",()=>{const o=[],t0=performance.now();function f(t){o.push(t-t0);if(t-t0<350)requestAnimationFrame(f);else resolve(o);}requestAnimationFrame(f);},{once:true,capture:true}));},id);
+               await btn.tap({force:true}); const o=await page.evaluate(()=>window.diag);
+               await page.waitForFunction(()=>!document.querySelector("#sec-Creature .is-gliding"));
+               console.log("MODE",mode,i%2?"open":"close","frames",JSON.stringify(o),"intervals",JSON.stringify(o.slice(1).map((x,i)=>x-o[i])));
+               await page.waitForTimeout(200);
+             }
+             await context.close();
+            }
+           }finally{await browser.close();await host.close()}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          '''
+          s=s.replace('[390,320,430]','[390]').replace('viewport:{width,height:844},serviceWorkers','viewport:{width,height:844},...(process.env.EC_PAINT_MODE==="low-dpr"?{deviceScaleFactor:1}:{}),serviceWorkers')
+          p.write_text(s)
+          PY
+          EC_QA_HEADED=1 xvfb-run -a node tests/.decklist-paint-cost-diagnostic.cjs
