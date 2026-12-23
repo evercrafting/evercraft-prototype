@@ -1,0 +1,44 @@
+name: Decklist Return and Rim Regression Proof
+on:
+  push:
+    branches: [qa/decklist-card-return-settle-20261223]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+        suite: [return, gesture, adjacent]
+    env:
+      EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1fb38b5f5c0bb669a6cbac05d695bdbd874c8dba
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/update-shell-integrity.cjs --check && node --test tests/decklist-shared-transition.test.cjs tests/decklist-pure-black-rim.test.cjs tests/shared-glass-material.test.cjs tests/shell-assets.test.cjs
+      - name: Install disposable mobile QA
+        run: |
+          echo "EVERCRAFT_PLAYWRIGHT=$RUNNER_TEMP/card-browser/node_modules/playwright" >> "$GITHUB_ENV"
+          echo "EVERCRAFT_PNGJS=$RUNNER_TEMP/card-browser/node_modules/pngjs" >> "$GITHUB_ENV"
+          npm install --prefix "$RUNNER_TEMP/card-browser" --no-audit --no-fund playwright@1.65.1 pngjs@7.0.0
+          "$RUNNER_TEMP/card-browser/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
+      - name: Post-history pixels, single rim handoff and cleared secondary surfaces
+        if: matrix.suite == 'return'
+        run: node tests/decklist-zoom-reveal.browser.cjs
+      - name: Drag, reverse, pinch, delayed decode and sharp glyph performance
+        if: matrix.suite == 'gesture'
+        run: node tests/card-viewer-dismissal.browser.cjs
+      - name: Adjacent card surfaces, background and history
+        if: matrix.suite == 'adjacent'
+        run: |
+          node tests/decklist-viewer-backdrop.browser.cjs
+          node tests/viewer-shared-transition.browser.cjs
+          node tests/card-background-reveal.browser.cjs
