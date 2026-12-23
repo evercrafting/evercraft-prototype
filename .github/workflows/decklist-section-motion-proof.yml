@@ -1,5 +1,5 @@
 name: Decklist Section Motion Exact-Candidate Proof
-run-name: Decklist section #946 exact reconciled candidate
+run-name: Decklist section #946 glyph and clip lifecycle proof
 on:
   push:
     branches: [qa/decklist-section-946-reconciled]
@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 7c5cbcc3ae34064aa8043fffdf02c31a60cbecff
+          ref: 0681fa6616799918abe34180271af360d44b566e
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
