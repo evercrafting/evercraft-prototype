@@ -16,6 +16,17 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
   const context=await browser.newContext({...profile,viewport:{width,height:650},serviceWorkers:"block",reducedMotion:"no-preference"});
   await useLocalLibrary(context,"Interaction scroll fixture");
   await context.route(u=>u.origin!==new URL(host.base).origin,r=>r.abort());
+  // The release service is intentionally unavailable in this guest fixture.
+  // A deterministic HTTP response exercises the real fallback and avoids
+  // WebKit reporting a synthetic route.abort() as a page exception. No
+  // production network access, and every genuine pageerror still fails.
+  const publisherFeeds=new Set([
+    "https://raw.githubusercontent.com/evercrafting/evercraft-prototype/card-data/releases.json",
+    "https://raw.githubusercontent.com/evercrafting/evercraft-prototype/product-data/products.json"
+  ]);
+  await context.route(u=>publisherFeeds.has(u.href),r=>r.fulfill({
+    status:503,headers:{"access-control-allow-origin":"*","cache-control":"no-store","content-type":"application/json"},body:"{}"
+  }));
   await context.addInitScript(()=>{
     // Inspect only installed document touchmove listeners, without changing
     // dispatch, scrolling, input cancellation, or the runtime render clock.
@@ -165,6 +176,12 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
   }
   assert(exercised>=2,"actual scrollable routes required");
   if(wk){
+    // Let the real bundled/optional feed requests settle before disposing
+    // the measurement context; teardown must not abort in-flight app fetches.
+    await p.evaluate(async()=>{
+      if(typeof Fn!=="undefined"&&Fn)await Fn;
+      if(typeof releaseRefreshRequest!=="undefined"&&releaseRefreshRequest)await releaseRefreshRequest;
+    });
     await context.close();
     context=await fixture(devices["iPhone 13"]);
     p=await context.newPage();p.on("pageerror",error=>errors.push(error.message));pane=p.locator("#app > main.screen");
