@@ -2497,7 +2497,7 @@ body .ec-notice{isolation:isolate;background:none}
 }
 /* During pulls and under another overlay, keep the tint but stop resampling.
    The relative DOM order is intentional for both native and custom portals. */
-body>[data-shell-overlay]:has(~[data-shell-overlay]:not(dialog),~dialog[open]),
+body>[data-shell-overlay]:has(~[data-shell-overlay]:not(dialog),~dialog[open]):not(.viewer.decklist-card-viewer:has(~.lb[data-shared-decklist])),
 .sheet:is(.sheet-dragging,[data-dismissing]),
 .discovery-deck-selector:is(.sheet-dragging,[data-dismissing]),
 .viewer:is(.v-dismissing,.is-card-pulling),
@@ -7711,6 +7711,9 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
    constant instead of resampling a full-screen backdrop filter mid-flight. */
 .decklist-shared-source-hidden{visibility:hidden!important}
 .decklist-shared-art-hidden{opacity:0!important;transition:none!important}
+/* The retained decoded destination can overlap the flight for compositor
+   continuity, but never double-paint its silver hairline or drop shadow. */
+.viewer.decklist-shared-transition .decklist-shared-rim-hidden{box-shadow:none!important}
 .viewer > .decklist-shared-flight{
   position:fixed;z-index:4;display:block;pointer-events:none;
   transform-origin:0 0;will-change:transform;
