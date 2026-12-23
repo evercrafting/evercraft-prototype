@@ -1,8 +1,8 @@
 // Unified sub-navigation contract (approved Option 1, tactile sliding segmented control):
 // - Explore New Releases (.magic-tabs), Card Directory categories (.directory-tabs) and
 //   Commander Discovery browsing (.commander-tabs) share one recessed dark track
-//   (#141519, 1px rgba(255,255,255,.08) border, 14px radius, 4px padding) and one raised
-//   matte-charcoal sliding pill (#272a32, 10px radius, inset top highlight + drop shadow).
+//   (#151515, 1px rgba(255,255,255,.08) border, 14px radius, 4px padding) and one raised
+//   matte-charcoal sliding pill (#2a2a2a, 10px radius, inset top highlight + drop shadow).
 // - No gray active outline borders and no white/ivory underline bars on any tab.
 // - Active label #fff, inactive #8f94a0; both semibold 600 so selecting a tab never changes its width.
 // - The two three-choice rails have equal visible label gaps, balanced edges and centered labels.
@@ -48,7 +48,7 @@ async function railState(page,sel){
 
 function checkStyle(state,label,width){
   assert.ok(state,label+" rail exists");
-  assert.equal(state.rail.bg,"rgb(20, 21, 25)",label+" recessed track background");
+  assert.equal(state.rail.bg,"rgb(21, 21, 21)",label+" recessed track background");
   assert.equal(state.rail.borderColor,"rgba(255, 255, 255, 0.08)",label+" track border");
   assert.equal(state.rail.borderWidth,"1px",label+" track border width");
   assert.equal(state.rail.radius,"14px",label+" track radius");
@@ -56,7 +56,7 @@ function checkStyle(state,label,width){
   assert.ok(state.rail.overflow<=0,label+" rail has horizontal overflow: "+state.rail.overflow);
   assert.ok(state.docOverflow<=0,label+" page has horizontal overflow: "+state.docOverflow);
   assert.ok(state.pill,label+" has a sliding pill");
-  assert.equal(state.pill.bg,"rgb(39, 42, 50)",label+" pill background");
+  assert.equal(state.pill.bg,"rgb(42, 42, 42)",label+" pill background");
   assert.match(state.pill.shadow,/rgba\(255, 255, 255, 0\.14\) 0px 1px 0px 0px inset/,label+" pill inset top highlight: "+state.pill.shadow);
   assert.match(state.pill.shadow,/rgba\(0, 0, 0, 0\.55\) 0px 2px 8px 0px/,label+" pill drop shadow: "+state.pill.shadow);
   assert.equal(state.pill.radius,"10px",label+" pill radius");

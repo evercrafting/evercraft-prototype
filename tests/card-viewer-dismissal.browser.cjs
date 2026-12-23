@@ -95,7 +95,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
           const viewer=this.parentElement,card=viewer.querySelector(".slot:not(.side) .slide");
           window.decklistFlights.push({start:box(this),parent:viewer.matches("body > .viewer"),
             duration:options.duration,cardOpacity:getComputedStyle(card).opacity,
-            filter:getComputedStyle(viewer.querySelector(".scrim")).backdropFilter});
+            filter:getComputedStyle(viewer.querySelector(".scrim")).backdropFilter||getComputedStyle(viewer.querySelector(".scrim")).webkitBackdropFilter||"none"});
           if(window.decklistFlights.length===1){
             queueMicrotask(()=>{
               animation.currentTime=60;
@@ -113,11 +113,11 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       await page.waitForFunction(()=>window.decklistFlights.length===2&&!document.querySelector(".viewer"));
       await page.waitForFunction(()=>!location.hash.includes("/c/"));
       const motion=await page.evaluate(()=>({flights:window.decklistFlights,before:window.decklistReversal,hidden:document.querySelectorAll(".decklist-shared-source-hidden").length}));
-      assert.deepEqual(motion.flights.map(f=>f.duration),[240,210]);
+      assert.deepEqual(motion.flights.map(f=>f.duration),[205,175]);
       for(const flight of motion.flights){
         assert(flight.parent,"artwork flight must be outside carousel and transformed panel");
         assert.equal(flight.cardOpacity,"0","only the flying bitmap can paint");
-        assert.equal(flight.filter,"none","no fullscreen live blur during card motion");
+        assert.equal(flight.filter,"none","moving artwork does not resample the background blur");
       }
       for(let i=0;i<4;i++)assert(Math.abs(motion.before[i]-motion.flights[1].start[i])<1.5,JSON.stringify(motion));
       assert.equal(motion.hidden,0,"interrupted dismissal restores every grid source");
@@ -130,7 +130,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         window.qaEdgeFlights=[];
         const nativeTimeout=window.setTimeout;
         window.setTimeout=function(callback,ms,...rest){
-          return nativeTimeout.call(this,callback,(ms===340||ms===310)?5000:ms,...rest);
+          return nativeTimeout.call(this,callback,(ms===250||ms===220)?5000:ms,...rest);
         };
         Element.prototype.animate=function(frames,options){
           const a=native.call(this,frames,options);
@@ -160,10 +160,10 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
                 moving:!!motion,frames:motion?.effect.getKeyframes().map(k=>k.transform)};
             })};
         });
-        assert.notEqual(paint.clip,"none","flight must clip raw JPEG corner pixels");
+        assert.equal(paint.clip,"none","do not clip the external rim; the rounded overflow clips the raster");
         assert.equal(paint.clip,paint.faceClip,"flight and actual artwork have identical corner clips");
         assert.equal(paint.radius,paint.faceRadius);
-        assert.equal(paint.shadow,"none");assert.equal(paint.lowShadow,"none");assert.equal(paint.panelShadow,"none");
+        assert.match(paint.shadow,/rgba\(255,\s*255,\s*255,\s*0\.22\)/);assert.equal(paint.lowShadow,"none");assert.equal(paint.panelShadow,"none");
         assert(paint.side.length>=1,"real carousel neighbors are exercised");
         for(const side of paint.side){
           assert.equal(side.slotOpacity,"1","side preview never ghosts over the grid");
@@ -238,7 +238,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       assert(continuity.bridge&&!continuity.blank,JSON.stringify(continuity));
       assert.equal(continuity.high,"hidden","uncommitted high-resolution frame cannot obscure the retained face");
       assert.equal(continuity.panelOpacity,"1");
-      assert.match(continuity.panelFilter,/blur\(14px\)/,"completed flight restores glass even while the independent high-res decode remains pending");
+      assert.match(continuity.panelFilter,/blur\(12px\)/,"completed flight restores glass even while the independent high-res decode remains pending");
       assert.match(continuity.panelPaint,/^rgba\([^)]*,\s*0\.68\)$/,"the settled details plane is translucent, not a solid matte");
       const fallback=PNG.sync.read(await picture.screenshot({scale:"css"}));
       await page.evaluate(()=>window.releaseDecklistDecodes());
@@ -289,7 +289,11 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       await pull(grip,{dy:77,stop:"touchCancel",sample:async()=>{
         const at=await visual();
         assert(at.y>=65&&at.y<=82&&at.shade<.9&&(expectBaselineScale?at.scale<1:at.scale===1),JSON.stringify(at));
+        const chrome=await part.locator(".v-top").evaluate(el=>+getComputedStyle(el).opacity);
+        assert(chrome>.35&&chrome<.95,"Decklist chrome fades with the pull instead of staying fully pinned: "+chrome);
+        await part.locator(".v-top").evaluate(el=>{el.dataset.qaOpacity=el.style.opacity;el.style.opacity="1";});
         const held=await closePixels("held");
+        await part.locator(".v-top").evaluate(el=>{el.style.opacity=el.dataset.qaOpacity||"";delete el.dataset.qaOpacity;});
         const coreMatch=Math.max(...[-256,0,256].flatMap(y=>[-1,0,1].map(x=>
           [...held.core].filter(pixel=>still.core.has(pixel+x+y)).length)))/Math.max(still.bright,held.bright,1);
         console.log(device,"rendered close glyph rest/held",JSON.stringify({
@@ -376,3 +380,4 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     }
   }finally{await browser.close();await server.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
+

@@ -10,7 +10,7 @@ const css=readFileSync(join(__dirname,"..","styles.css"),"utf8");
 const engine=process.env.EVERCRAFT_QA_ENGINE==="webkit"?"webkit":"chromium";
 const roles=[
   ["standard sheet","<div class='sheet-bg'></div><section id='material' class='sheet' data-shell-overlay></section>",.74],
-  ["Notifications","<div class='sheet-bg'></div><section id='material' class='sheet notification-sheet' data-sheet-motion='notifications' data-shell-overlay></section>",.74],
+  ["Notifications","<div class='sheet-bg'></div><section id='material' class='sheet notification-sheet' data-sheet-motion='notifications' data-shell-overlay></section>",.75],
   ["printing selector","<div class='sheet-bg'></div><section id='material' class='sheet exact-printing-picker' data-shell-overlay></section>",.78],
   ["Profile media","<div class='sheet-bg'></div><section id='material' class='sheet profile-menu' data-shell-overlay></section>",.78],
   ["Deck options","<div class='sheet-bg'></div><section id='material' class='sheet deck-options-sheet' data-shell-overlay></section>",.78],
@@ -31,6 +31,20 @@ const roles=[
   ["Scanner price result","<div id='material' class='scan-price-result'></div>",.70,"self","no-filter"],
 ];
 const alpha=color=>Number(color.match(/^rgba\([^)]*,\s*([\d.]+)\)$/)?.[1]??1);
+// Actual high-frequency detail test. A plain warm/cool color probe alone
+// also passes a sharp unblurred translucent pane: the owner reported that bug.
+const columnContrast=png=>{
+ const means=[];
+ for(let x=Math.floor(png.width*.30);x<Math.floor(png.width*.70);x++){
+  let sum=0,n=0;
+  for(let y=Math.floor(png.height*.55);y<Math.floor(png.height*.80);y++){
+   sum+=png.data[(y*png.width+x)*4];n++;
+  }
+  means.push(sum/n);
+ }
+ const mean=means.reduce((a,b)=>a+b,0)/means.length;
+ return Math.sqrt(means.reduce((a,b)=>a+(b-mean)**2,0)/means.length);
+};
 const pixel=png=>{
   let rgb=[0,0,0],count=0;
   for(let y=png.height*.55|0;y<png.height*.80;y+=3)for(let x=png.width*.28|0;x<png.width*.72;x+=3){
@@ -63,6 +77,8 @@ const pixel=png=>{
       return {color:m.backgroundColor,gradient:m.backgroundImage,blur:m.backdropFilter||m.webkitBackdropFilter||"none",hostBlur:host.backdropFilter||host.webkitBackdropFilter||"none",foreground:fg.filter,opacity:fg.opacity,hit:m.pointerEvents};
     },mode);
     assert(Math.abs(alpha(paint.color)-expected)<.015,name+" material alpha: "+JSON.stringify(paint));
+    const rgb=name==="Decklist options"?[43,44,47]:[16,18,20];
+    assert.deepEqual((paint.color.match(/\d+(?:\.\d+)?/g)||[]).slice(0,3).map(Number),rgb,name+" historical theme tint (not light graphite)");
     assert.match(paint.gradient,/linear-gradient/,name+" uses the common glass sheen");
     assert.equal(paint.foreground,"none",name+" foreground stays sharp");
     assert.equal(paint.opacity,"1",name+" foreground stays fully opaque");
@@ -73,6 +89,48 @@ const pixel=png=>{
     const cool=pixel(PNG.sync.read(await material.screenshot({scale:"css"})));
     const delta=Math.max(...warm.map((v,i)=>Math.abs(v-cool[i])));
     assert(delta>=6&&delta<=85,name+" rendered material must sample backdrop without becoming a transparent hole: "+delta.toFixed(2));
+    if(["Notifications","Decklist card details","Drawer","Global dock"].includes(name)){
+      await page.locator("#qa-underlay").evaluate(e=>e.style.background="repeating-linear-gradient(90deg,#ffffff 0 5px,#000000 5px 10px)");
+      const frosted=columnContrast(PNG.sync.read(await material.screenshot({scale:"css"})));
+      await material.evaluate(e=>e.style.setProperty("--shell-surface-filter","none"));
+      // Test only: intentionally disable filter to prove the raster measurement
+      // rejects sharp text/artwork; keep geometry and tint identical.
+      if(name==="Global dock")await page.addStyleTag({content:"#dock #material::before{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}"});
+      assert.equal(await material.evaluate(e=>getComputedStyle(e,"::before").backdropFilter),"none","the positive control must really disable the filter");
+      const sharp=columnContrast(PNG.sync.read(await material.screenshot({scale:"css"})));
+      assert(sharp>=6,name+" positive-control visible sharp detail: "+sharp);
+      let wpeRasterLimited=false;
+      if(frosted>=sharp*.50&&engine==="webkit"){
+        // WPE's hosted virtual compositor sometimes advertises support without
+        // rasterizing filters. Verify this independently before accepting the
+        // exact dark tint; Chromium must always pass true diffusion.
+        const refContext=await browser.newContext({viewport:{width,height:844},deviceScaleFactor:1});
+        const ref=await refContext.newPage();
+        await ref.setContent('<body style="margin:0;background:repeating-linear-gradient(90deg,#fff 0 5px,#000 5px 10px)"><div id="reference" style="position:fixed;left:28px;top:200px;width:260px;height:230px;backdrop-filter:blur(12px);background:rgba(16,18,20,.75)"></div></body>');
+        const surface=ref.locator("#reference");
+        const refBlur=columnContrast(PNG.sync.read(await surface.screenshot({scale:"css"})));
+        await surface.evaluate(el=>el.style.backdropFilter="none");
+        const refSharp=columnContrast(PNG.sync.read(await surface.screenshot({scale:"css"})));
+        await refContext.close();await page.bringToFront();
+        assert(refSharp>=10&&refBlur>=refSharp*.50&&frosted<=sharp+2,name+" WPE independent raster capability: "+JSON.stringify({refBlur,refSharp,frosted,sharp}));
+        wpeRasterLimited=true;
+        console.log("Hosted WPE independent reference cannot rasterize this blur; physical iOS raster remains separate",refBlur,refSharp);
+      }else assert(frosted<sharp*.50,name+" actual frosting (not just CSS filter): "+frosted+" vs "+sharp);
+      await material.evaluate(e=>e.style.removeProperty("--shell-surface-filter"));
+      console.log(engine,width,name,"sharp/frosted raster contrast",sharp.toFixed(2),frosted.toFixed(2));
+      if(name==="Notifications"){
+        await material.evaluate(e=>{e.classList.add("sheet-dragging");e.previousElementSibling.style.opacity=".38";});
+        const moving=await material.evaluate(e=>[getComputedStyle(e,"::before").backdropFilter,getComputedStyle(e.previousElementSibling).backdropFilter]);
+        assert.equal(moving[0],"none");assert.match(moving[1],/blur\(12px\)/);
+        // The fixed filter must reduce high-frequency image detail while the
+        // moving material plane is deliberately not resampled.
+        const softPull=columnContrast(PNG.sync.read(await material.screenshot({scale:"css"})));
+        await material.evaluate(e=>e.previousElementSibling.style.setProperty("backdrop-filter","none","important"));
+        await material.evaluate(e=>e.previousElementSibling.style.setProperty("-webkit-backdrop-filter","none","important"));
+        const sharpPull=columnContrast(PNG.sync.read(await material.screenshot({scale:"css"})));
+        assert(wpeRasterLimited?softPull<=sharpPull+2:softPull<sharpPull*.94,"drag must diffuse sharp detail where compositor supports it: "+softPull+" vs "+sharpPull);
+      }
+    }
     if(name==="Decklist card details"){
       await material.evaluate(e=>e.closest(".viewer").classList.add("decklist-shared-transition"));
       const active=await material.evaluate(e=>{let p=getComputedStyle(e,"::before");return [p.backgroundColor,p.backdropFilter||p.webkitBackdropFilter]});

@@ -45,7 +45,7 @@ async function sharpAgainstSolid(surface,label,select){
  assert.deepEqual(checks.observations,[],label+" foreground/ancestor compositing effects");
  const controls=surface.locator(select), first=controls.first();
  const current=await first.screenshot({animations:"disabled",scale:"device"});
- const style=await surface.page().addStyleTag({content:`[data-qa-solid]::before{background:#181c20!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}`});
+ const style=await surface.page().addStyleTag({content:`[data-qa-solid]::before{background:#181818!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}`});
  await surface.evaluate(el=>{el.dataset.qaSolid="1"});
  const solid=await first.screenshot({animations:"disabled",scale:"device"});
  await surface.evaluate(el=>{delete el.dataset.qaSolid});await style.evaluate(el=>el.remove());
@@ -127,7 +127,7 @@ async function run(server,engine,width){
   const add=page.getByRole("button",{name:"Add Cards",exact:true}),before=await saved();
   await visible(add);
   const paint=await add.evaluate(el=>{const r=el.getBoundingClientRect();return {top:r.top,height:r.height,paint:getComputedStyle(el).backgroundColor,nextTop:el.previousElementSibling.getBoundingClientRect().top}});
-  assert.equal(paint.paint,"rgb(36, 41, 46)");
+  assert.equal(paint.paint,"rgb(31, 31, 31)");
   assert(paint.height>=44&&Math.abs(paint.top-paint.nextTop)<1,JSON.stringify(paint));
   await add.tap();
   const adder=page.locator(".adder");await visible(adder);

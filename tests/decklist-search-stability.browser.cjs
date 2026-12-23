@@ -109,7 +109,7 @@ const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   const cover=library.locator(".library-cover").first();
   await cover.waitFor();
   assert.deepEqual(await cover.evaluate(el=>{const s=getComputedStyle(el);return [s.getPropertyValue("--line").trim(),s.getPropertyValue("--line2").trim(),s.getPropertyValue("--ec-control-border").trim().replace(/\s/g,"")]}),["#333d47","#333d47","rgba(157,168,179,.24)"],"Intentional deck-cover identity treatment remains independent");
-  assert.deepEqual(await librarySearch.evaluate(el=>{const s=getComputedStyle(el);return [s.borderTopColor,s.backgroundColor]}),["rgba(0, 0, 0, 0)","rgb(41, 42, 44)"],"Library shares approved tonal search paint");
+  assert.deepEqual(await librarySearch.evaluate(el=>{const s=getComputedStyle(el);return [s.borderTopColor,s.backgroundColor]}),["rgba(0, 0, 0, 0)","rgb(31, 31, 31)"],"Library shares approved tonal search paint");
   await shot("library");
   console.log(engine,width,"continuous panel, retained matching row, latest-response wins, empty/clear, unchanged deck, keyboard-sized viewport and protected deck-cover identity and tonal Library PASS");
   // All assertions are complete. Context closure owns cancellation of pending mock routes.

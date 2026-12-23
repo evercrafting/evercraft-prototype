@@ -75,12 +75,12 @@ async function verify(device,engine,options){
 
  await page.goto(home+'#/home',{waitUntil:'domcontentloaded'});
  const bell=page.getByRole('button',{name:/^Notifications/}).first(),panel=page.getByRole('dialog',{name:'Notifications'});
- try{await bell.tap({force:true});}catch(e){console.error(await page.evaluate(()=>({url:location.href,content:document.body.innerText.slice(0,1400)})),calls);throw e;}
+ try{await bell.tap();}catch(e){console.error(await page.evaluate(()=>({url:location.href,content:document.body.innerText.slice(0,1400)})),calls);throw e;}
  const dm=panel.locator('.notify-row').filter({hasText:'Rowan Gale'});
  await dm.getByText('7 unread messages').waitFor();
  assert.equal(await dm.count(),1);
  const skin=await panel.locator('.notify-actions').evaluate(el=>({track:getComputedStyle(el).backgroundColor,buttons:[...el.querySelectorAll('button')].map(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return {w:r.width,h:r.height,bg:s.backgroundColor,border:s.borderTopWidth,selected:e.getAttribute('aria-pressed')==='true'}})}));
- assert.equal(skin.track,'rgb(41, 42, 44)');assert(skin.buttons.every(b=>b.w>=64&&b.h>=44&&b.border==='0px'&&b.bg===(b.selected?'rgb(56, 57, 59)':'rgba(0, 0, 0, 0)')),JSON.stringify(skin));
+ assert.equal(skin.track,'rgb(31, 31, 31)');assert(skin.buttons.every(b=>b.w>=64&&b.h>=44&&b.border==='0px'&&b.bg===(b.selected?'rgb(44, 44, 44)':'rgba(0, 0, 0, 0)')),JSON.stringify(skin));
  assert.equal(await dm.evaluate(e=>getComputedStyle(e).borderBottomColor),'rgba(0, 0, 0, 0)');
  assert.equal(await dm.locator('time').getAttribute('datetime'),alerts[0].visible_at);
  assert.equal(await dm.evaluate(e=>e.closest('[data-note-group]').dataset.noteGroup),'today');
@@ -97,9 +97,9 @@ async function verify(device,engine,options){
  const box=await dm.locator('.notify-row-icon').boundingBox();
  assert.equal(box.width,46);assert.equal(box.height,46);
  const layers=await panel.evaluate(el=>({glass:getComputedStyle(el,'::before').backdropFilter,paint:getComputedStyle(el,'::before').backgroundColor,scrim:getComputedStyle(el.previousElementSibling).backgroundColor,wrapper:getComputedStyle(el).backdropFilter,opacity:getComputedStyle(el).opacity,hit:getComputedStyle(el,'::before').pointerEvents,fg:getComputedStyle(el.querySelector('.notify-row-copy')).filter,grip:getComputedStyle(el.querySelector('.grab')).filter,scroll:el.scrollWidth,width:el.clientWidth}));
- assert.match(layers.glass,/blur\(14px\)/);
- assert.match(layers.paint,/^rgba\([^)]*,\s*0\.74\)$/,"notification material must remain translucent");
- assert.match(layers.scrim,/^rgba\([^)]*,\s*0\.5\)$/,"notification scrim must not black out the real underlying page");
+ assert.match(layers.glass,/blur\(8px\)/);
+ assert.match(layers.paint,/^rgba\(16,\s*18,\s*20,\s*0\.75\)$/,"notification material must remain translucent");
+ assert.match(layers.scrim,/^rgba\([^)]*,\s*0\.6\)$/,"notification scrim must not black out the real underlying page");
  assert.equal(layers.wrapper,'none');assert.equal(layers.opacity,'1');assert.equal(layers.hit,'none');
  assert.equal(layers.fg,'none');assert.equal(layers.grip,'none');assert.equal(layers.scroll,layers.width);
  if(process.env.EVERCRAFT_NOTIFY_SHOTS)await page.screenshot({path:path.join(process.env.EVERCRAFT_NOTIFY_SHOTS,'notify-'+device.replace(/ /g,'-')+'.png')});
@@ -146,7 +146,7 @@ async function verify(device,engine,options){
  await page.waitForFunction(()=>document.querySelector('[data-inbox-filter="unread"]')?.getAttribute('aria-pressed')==='true',null,{timeout:650});
  await panel.getByRole('button',{name:'Close notifications'}).tap();
  await panel.waitFor({state:'hidden'});
- await bell.tap({force:true});
+ await bell.tap();
  await reject.waitFor(); // Hiding was local to the view, not a read or delete.
  await dm.getByText('7 unread messages').waitFor();
  await dm.getByRole('button',{name:/Rowan Gale/}).tap();

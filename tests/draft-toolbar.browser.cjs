@@ -86,7 +86,7 @@ const deck={id:"toolbar",kind:"sample",name:"Draft toolbar QA",cmd:["gandalf-the
         for(const b of [styles.undo,styles.save])assert(b.height>=44&&b.width>=44);
         assert(styles.samePaint&&styles.inertPaint&&styles.sharp);
         assert.equal(styles.bg,"rgba(0, 0, 0, 0)");
-        assert.equal(styles.saveBg,"rgb(36, 41, 46)");
+        assert.equal(styles.saveBg,"rgb(31, 31, 31)");
         assert.equal(styles.undoBg,"rgba(0, 0, 0, 0)");
         assert.equal(styles.amber,"rgb(231, 182, 92)");
         assert.equal(styles.warn,"#e7b65c");

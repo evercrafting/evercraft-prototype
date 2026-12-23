@@ -54,6 +54,35 @@ const base=process.env.EVERCRAFT_TEST_URL;
         await scrollToCard(sol);await page.waitForTimeout(300);
         const solBox=await sol.boundingBox(),scroll=await list.evaluate(el=>el.scrollTop);
         await sol.tap();
+        await menu.waitFor();
+        const expanding=await page.evaluate(()=>{
+          const m=document.querySelector(".deck-card-menu");
+          const trigger=document.querySelector('[aria-label="Card actions for Sol Ring"]');
+          const list=m.querySelector(".deck-card-actions-list");
+          const sample=()=>{
+            const r=m.getBoundingClientRect(),t=trigger.getBoundingClientRect();
+            return {w:r.width,h:r.height,cx:r.x+r.width/2,cy:r.y+r.height/2,
+              tx:t.x+t.width/2,ty:t.y+t.height/2,listOpacity:+getComputedStyle(list).opacity,
+              anims:m.getAnimations().length+list.getAnimations().length};
+          };
+          if(matchMedia("(prefers-reduced-motion: reduce)").matches)return {reduce:true,...sample(),settled:sample()};
+          const animations=[...m.getAnimations(),...list.getAnimations()];
+          animations.forEach(animation=>{animation.pause();animation.currentTime=70;});
+          const mid=sample();
+          animations.forEach(animation=>animation.finish());
+          return {reduce:false,...mid,settled:sample()};
+        });
+        if(motion==="reduce"){
+          assert.equal(expanding.anims,0);
+          assert(expanding.w>200&&expanding.listOpacity===1,JSON.stringify(expanding));
+        }else{
+          assert(expanding.anims>0,JSON.stringify(expanding));
+          assert(expanding.w<expanding.settled.w-20&&expanding.h<expanding.settled.h-10,JSON.stringify(expanding));
+          const midDist=Math.hypot(expanding.cx-expanding.tx,expanding.cy-expanding.ty);
+          const settledDist=Math.hypot(expanding.settled.cx-expanding.tx,expanding.settled.cy-expanding.ty);
+          assert(midDist<settledDist-12,"menu expands from the tapped three-dot: "+JSON.stringify({midDist,settledDist,expanding}));
+          assert(expanding.listOpacity<expanding.settled.listOpacity,"choices fade in as the menu reaches full size");
+        }
         const g=await settled();
         const material=async locator=>locator.evaluate(el=>{
           const s=getComputedStyle(el),p=getComputedStyle(el,"::before");
@@ -94,7 +123,7 @@ const base=process.env.EVERCRAFT_TEST_URL;
         const exitEffects=await page.evaluate(()=>{window.__restoreMenuAnimate();return window.__menuExitEvidence});
         if(motion!=="reduce"){
           assert.equal(exitEffects.length,1);
-          assert.match(exitEffects[0].frames.at(-1).transform,/scale\(0?\.92\)/);
+          assert.match(exitEffects[0].frames.at(-1).transform,/translate3d\([^)]+\) scale\(/);
           assert.equal(exitEffects[0].duration,140);
         }else assert.equal(exitEffects.length,0);
         assert(await sol.evaluate(el=>el===document.activeElement),"focus returns to the opener");
@@ -156,6 +185,16 @@ const base=process.env.EVERCRAFT_TEST_URL;
         assert(await options.getByRole("group",{name:"Sort by"}).isVisible());
         await page.keyboard.press("Escape");
         await options.waitFor({state:"detached"});
+        assert.equal(await page.locator("#deck-search-mode").evaluate(el=>el.tagName),"SELECT");
+        await page.locator("#deck-search-mode").selectOption("find");
+        assert.equal(await page.locator("#deck-quick-query").getAttribute("placeholder"),"Find in Deck");
+        await page.locator("#deck-search-mode").selectOption("add");
+        assert.equal(await page.locator("#deck-quick-query").getAttribute("placeholder"),"Search cards");
+        const ramp=page.locator('#jump [data-jump="Ramp"], #listmain [data-jump="Ramp"]').first();
+        if(await ramp.count()){
+          await ramp.click();
+          assert.equal(await ramp.getAttribute("aria-current"),"true");
+        }
         assert.deepEqual(errors,[]);
         results.push({engine:wk?"webkit":"chromium",motion,width:g.w,height:g.h,bottom:g.bottom,viewport:g.vh});
       }finally{await ctx.close()}

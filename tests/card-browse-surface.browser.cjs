@@ -84,7 +84,7 @@ async function readGrid(page,selector){
      const enlarge=page.getByRole("button",{name:"View full screen",exact:true});
      await enlarge.evaluate(button=>button.click());
      const lightbox=page.locator(".lb .lb-bg");
-     assert.equal(await lightbox.evaluate(node=>getComputedStyle(node).backgroundColor),"rgb(16, 18, 20)");
+     assert.equal(await lightbox.evaluate(node=>getComputedStyle(node).backgroundColor),"rgb(16, 16, 16)");
      const full=page.locator(".lb .lb-img").first();
      assert.equal(await full.evaluate(node=>getComputedStyle(node).outlineWidth),"0px");
      await page.getByRole("button",{name:"Close enlarged card"}).evaluate(button=>button.click());

@@ -8,6 +8,60 @@ assert(pageURL,'Use legacy or branded test address');
 const broker='https://evercraft-owner-social.evercraft-app.workers.dev';
 const app=new URL(pageURL), root=process.cwd(), key='evercraft:installed-pilot:v1:session';
 const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2'};
+async function exerciseInstantPicker(page,selector,option,expected){
+  const trigger=page.locator(selector+'-trigger'),select=page.locator(selector);
+  await trigger.waitFor();assert(await trigger.isEnabled(),selector+' trigger enabled');
+  const box=await trigger.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+  const snapshot=()=>trigger.evaluate(el=>({expanded:el.getAttribute('aria-expanded'),
+    open:!!document.querySelector('.ec-instant-picker-menu.is-open'),
+    shield:!!document.querySelector('.ec-instant-picker-shield:not([hidden])')}));
+  // Seek the actual animated panel through both directions in one browser task.
+  // The popup must never switch from sharp artwork to a separately painted blur.
+  const material=await trigger.evaluate(el=>{
+    el.click();
+    const panel=document.querySelector('.ec-instant-picker-menu');
+    function samples(){
+      const motion=panel.getAnimations()[0];
+      if(!motion)throw Error('picker motion missing');
+      const duration=motion.effect.getTiming().duration;
+      motion.pause();
+      const frames=[0,.25,.5,.75,1].map(progress=>{
+        motion.currentTime=duration*progress;
+        const style=getComputedStyle(panel),pseudo=getComputedStyle(panel,'::before');
+        return {background:style.backgroundColor,sheen:style.backgroundImage,
+          filter:style.backdropFilter||style.webkitBackdropFilter||'none',
+          pseudo:pseudo.content};
+      });
+      motion.finish();
+      return frames;
+    }
+    const entry=samples();el.click();
+    return [...entry,...samples()];
+  });
+  for(const frame of material){
+    assert.equal(frame.background,'rgb(43, 44, 47)',selector+' stable painted graphite');
+    assert.match(frame.sheen,/linear-gradient/,selector+' stable shared sheen');
+    assert.equal(frame.filter,'none',selector+' no deferred backdrop paint');
+    assert.match(frame.pseudo,/^(?:none|normal)$/,selector+' no second material layer');
+  }
+  // Real touchscreen events, with no sleep or animation-settled expectation.
+  for(let i=0;i<8;i++){
+    await page.touchscreen.tap(x,y);
+    assert.deepEqual(await snapshot(),{expanded:'true',open:true,shield:true},selector+' opens on tap '+i);
+    assert.equal(await trigger.evaluate(el=>getComputedStyle(el).outlineStyle),'none');
+    await page.touchscreen.tap(i%2===0?8:x,i%2===0?8:y);
+    assert.deepEqual(await snapshot(),{expanded:'false',open:false,shield:false},selector+' releases hit area on dismissal '+i);
+  }
+  assert.deepEqual(await trigger.boundingBox(),box,selector+' stable hit geometry');
+  await page.touchscreen.tap(x,y);
+  await page.getByRole('menuitemradio',{name:option,exact:true}).tap();
+  assert.equal(await select.inputValue(),expected,selector+' original select changes');
+  await trigger.focus();await page.keyboard.press('ArrowDown');
+  assert.deepEqual(await snapshot(),{expanded:'true',open:true,shield:true});
+  await page.keyboard.press('Escape');assert.deepEqual(await snapshot(),{expanded:'false',open:false,shield:false});
+  assert(await trigger.evaluate(el=>document.activeElement===el),selector+' keyboard focus restored');
+}
+
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox','--disable-background-networking']});
  try{
@@ -107,13 +161,29 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
    assert.equal(await page.locator('#home-greeting-name').textContent(),'');
    const library=()=>page.evaluate(()=>JSON.parse(localStorage.ec5).decks);
    const before=await library();
+   await page.emulateMedia({reducedMotion:'no-preference'});
+   // Exercise the real installed guest screens before the provider fixture returns.
+   await page.evaluate(()=>location.hash='#/decks');
+   await exerciseInstantPicker(page,'#dsort','Name','name');
+   await page.evaluate(()=>location.hash='#/list/gandalf');
+   await exerciseInstantPicker(page,'#deck-search-mode','In deck','find');
+   assert.equal(await page.locator('#deck-quick-query').getAttribute('placeholder'),'Find in Deck');
+   await page.locator('#deck-quick-query').blur();
+   await page.evaluate(()=>location.hash='#/home');
+   await page.locator('.home-masthead').waitFor();
+   // Route departure must retire the previous picker; no card mutation.
+   assert.equal(await page.locator('.ec-instant-picker-menu.is-open,.ec-instant-picker-shield:not([hidden])').count(),0);
+   assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gandalf.cards),before.gandalf.cards);
+   await page.emulateMedia({reducedMotion:'reduce'});
+   const afterPicker=await library();
+   console.log(device+': both picker menus reopened on eight immediate touchscreen cycles; selection and keyboard Escape passed.');
    // Simulate a successful provider return. No provider credentials or real account.
    await page.evaluate(k=>localStorage.setItem(k,JSON.stringify({access:'b'.repeat(43),expires:Date.now()+120000})),key);
    for(let attempt=0;attempt<2;attempt++){
      await page.reload({waitUntil:'commit'});
      await page.waitForFunction(()=>window.EvercraftAccount?.snapshot().state==='signed-in');
      await page.locator('.home-masthead').waitFor();
-     assert.deepEqual(await library(),before);
+     assert.deepEqual(await library(),afterPicker);
    }
    const callback=await context.newPage();
    await callback.goto(pageURL+'account-social-callback.html',{waitUntil:'domcontentloaded'});
@@ -136,8 +206,8 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
      return el.getClientRects().length&&getComputedStyle(el).visibility==='visible';
    });
    assert.equal(failure,true,'errors should not wait for progress text');
-   assert.equal(await callback.locator('html').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(16, 18, 20)');
-   assert.equal(await callback.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(16, 18, 20)');
+   assert.equal(await callback.locator('html').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(16, 16, 16)');
+   assert.equal(await callback.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(16, 16, 16)');
    assert.equal(callbackScriptRequests,1,'callback should be dark even with its module blocked');
    await callback.close();
    console.log(device+': intentional sign-out opens the branded sign-in and local decks still work.');
@@ -161,4 +231,16 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
  });
  assert.equal(mode.error,undefined,'ordinary release-mode browser execution failed');
  assert.equal(mode.status,0,'ordinary verified mode transition regression failed');
+ // Mandatory cross-engine overlay behavior, using the browser already installed
+ // by the existing mobile job. No new workflow, schedule, account, or release gate.
+ const engine=process.env.EVERCRAFT_ACCOUNT_QA_ENGINE||
+   (process.env.EVERCRAFT_SIGNIN_DEVICE==='iPhone 13'?'webkit':'chromium');
+ assert(['webkit','chromium'].includes(engine),'invalid protected overlay engine');
+ for(const suite of ['overlay-interruption.browser.cjs','shared-sheet-exit-lifecycle.browser.cjs']){
+   const result=spawnSync(process.execPath,[path.join(__dirname,suite)],{
+     cwd:root,stdio:'inherit',timeout:120000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine}
+   });
+   assert.equal(result.error,undefined,suite+' execution failed');
+   assert.equal(result.status,0,suite+' regression failed on '+engine);
+ }
 })().catch(e=>{console.error(e);process.exitCode=1});

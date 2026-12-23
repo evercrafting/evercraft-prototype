@@ -10,7 +10,7 @@ test("list/grid view switchers share the sliding segmented pill", () => {
   const css = readFileSync("styles.css", "utf8");
   assert.match(app, /const RAIL="[^"]*\.library-layout-switch,\.directory-layout,\.decklist-option-view"/, "segmented slider also drives the view switchers");
   assert.match(css, /:root:root :is\(\.library-layout-switch,\.directory-layout,\.decklist-option-view\)>\.ec-seg-indicator\{[^}]*transition:transform 220ms/, "view switcher pill glides");
-  assert.match(css, /:root:root :is\(\.library-layout-switch,\.directory-layout,\.decklist-option-view\)>\.ec-seg-indicator\{[^}]*background:#272a32/, "view switcher pill is the raised matte-charcoal pill");
+  assert.match(css, /:root:root :is\(\.library-layout-switch,\.directory-layout,\.decklist-option-view\)>\.ec-seg-indicator\{[^}]*background:#2a2a2a/, "view switcher pill is the raised matte-charcoal pill");
   assert.match(css, /@media\(prefers-reduced-motion:reduce\)\{\s*:root:root :is\(\.library-layout-switch,\.directory-layout,\.decklist-option-view\)>button\{transition:none\}\s*:root:root :is\(\.library-layout-switch,\.directory-layout,\.decklist-option-view\)>\.ec-seg-indicator\{transition:none\}/, "Reduce Motion switches view switchers instantly");
 });
 

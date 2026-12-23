@@ -3,7 +3,7 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playw
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
 const width=+process.env.EVERCRAFT_QA_WIDTH||390;
-const tonal="rgb(41, 42, 44)",active="rgb(56, 57, 59)",clear="rgba(0, 0, 0, 0)",focusColor="rgb(142, 194, 230)";
+const tonal="rgb(31, 31, 31)",active="rgb(44, 44, 44)",clear="rgba(0, 0, 0, 0)",focusColor="rgb(142, 194, 230)";
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd());
  const browser=await(wk?webkit.launch():chromium.launch({args:["--no-sandbox"]}));
@@ -40,6 +40,41 @@ const tonal="rgb(41, 42, 44)",active="rgb(56, 57, 59)",clear="rgba(0, 0, 0, 0)",
     const m=await visual.evaluate(n=>{const s=getComputedStyle(n);return [s.outlineStyle,s.outlineWidth,s.outlineColor]});
     assert.deepEqual(m,["solid","2px",focusColor],name+" visible outline");await locator.blur();
    };
+   // The visible trigger is app-owned; the original select still owns the
+   // values and normal change handlers. Exercise keyboard and touch modality.
+   const checkNativeTrigger=async(locator,visual=locator)=>{
+    const button=page.locator("#"+await locator.getAttribute("id")+"-trigger");
+    await button.focus();await page.keyboard.press("Shift+Tab");await page.keyboard.press("Tab");
+    const focus=()=>button.evaluate(el=>{const s=getComputedStyle(el);return [s.outlineStyle,s.outlineWidth]});
+    assert(await button.evaluate(el=>el.matches(":focus-visible")),"keyboard focus");
+    assert.deepEqual(await focus(),["solid","2px"],"keyboard ring retained");
+    const before=await paint(visual);
+    await button.dispatchEvent("pointerdown",{pointerType:"touch",isPrimary:true,button:0});
+    assert.deepEqual(await focus(),["none","0px"],"touch ring suppressed without blurring");
+    assert(await button.evaluate(el=>el===document.activeElement),"picker stays focused");
+    assert.equal(await button.evaluate(el=>getComputedStyle(el).touchAction),"manipulation");
+    assert.deepEqual(await paint(visual),before,"touch paint and geometry unchanged");
+    await page.keyboard.press("Shift+Tab");await page.keyboard.press("Tab");
+    assert.deepEqual(await focus(),["solid","2px"],"keyboard ring restored");
+    await button.blur();
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    const pulse=await button.evaluate(el=>{
+      const face=el.parentElement.querySelector(".sortsel")||el.parentElement.querySelector("select");
+      el.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,pointerType:"touch",isPrimary:true,button:0}));
+      const motion=face.getAnimations().find(a=>a.effect?.getKeyframes().some(frame=>parseFloat(frame.scale)===.96));
+      return motion?motion.effect.getKeyframes().map(frame=>parseFloat(frame.scale)):null;
+    });
+    assert.deepEqual(pulse,[1,.96,1],"touch starts the independent scale-and-return");
+    await visual.evaluate(el=>Promise.allSettled(el.getAnimations().map(a=>a.finished)));
+    for(let i=0;i<6;i++){
+      await button.click();
+      assert.equal(await button.getAttribute("aria-expanded"),"true");
+      await page.locator(".ec-instant-picker-shield").click({position:{x:8,y:8}});
+      assert.equal(await button.getAttribute("aria-expanded"),"false");
+      assert.equal(await page.locator(".ec-instant-picker-shield:not([hidden])").count(),0);
+    }
+    await page.emulateMedia({reducedMotion:"reduce"});
+   };
    async function compare(name,targets,verify){
     const computed=await Promise.all(targets.map(paintAll));
     for(const items of computed)for(const m of items)assert(m.w>0&&m.h>0,name+" visible control");
@@ -48,6 +83,14 @@ const tonal="rgb(41, 42, 44)",active="rgb(56, 57, 59)",clear="rgba(0, 0, 0, 0)",
    }
    await page.goto(host.base+"#/list/gisa");
    const trigger=page.getByRole("button",{name:"Decklist options",exact:true}),dialog=page.getByRole("dialog",{name:"Decklist options"});
+   const searchMode=page.locator("#deck-search-mode");
+   await searchMode.waitFor();await checkNativeTrigger(searchMode);
+   for(const value of ["find","add","find","add"]){
+    await searchMode.selectOption(value);
+    assert.equal(await searchMode.inputValue(),value);
+    assert.equal(await page.locator("#deck-quick-query").getAttribute("placeholder"),value==="find"?"Find in Deck":"Search cards");
+   }
+   await page.locator("#deck-quick-query").blur();
    const beforeCards=await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa.cards);
    await trigger.click();await dialog.waitFor();
    const advanced=dialog.locator(".decklist-advanced-entry"),track=dialog.locator(".decklist-option-view"),segs=track.locator("button"),rows=dialog.locator(".decklist-option-rows button"),footer=dialog.locator(".decklist-option-footer .btn");
@@ -66,6 +109,14 @@ const tonal="rgb(41, 42, 44)",active="rgb(56, 57, 59)",clear="rgba(0, 0, 0, 0)",
    });
    await page.goto(host.base+"#/decks");
    const library=page.locator(".library-layout-switch");await library.waitFor();
+   const sort=page.locator("#dsort");
+   await checkNativeTrigger(sort,page.locator(".deck-masthead .sortsel"));
+   const originalSort=await sort.inputValue();
+   for(const value of ["name","price","bracket",originalSort]){
+    await sort.selectOption(value);
+    assert.equal(await sort.inputValue(),value);
+    assert(await page.locator("#dlist").isVisible());
+   }
    await compare("library-segment-preserved",[library,library.locator("button")],async()=>{
     assert.equal((await paint(library)).bg,tonal);assert.equal((await paint(library)).border,clear);
     for(const b of await library.locator("button").all()){const p=await paint(b);assert.equal(p.bg,(await b.getAttribute("aria-pressed"))==="true"?active:clear);assert(p.h>=44&&p.w>=44);}
