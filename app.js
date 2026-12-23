@@ -18229,8 +18229,12 @@ function magicPreviewScrollToSet(id){
   }
   const section=[...screen.querySelectorAll("[data-magic-feed-group]")].find(node=>node.dataset.magicFeedGroup===id);
   if(!section)return;
-  const tabBottom=tabs?tabs.getBoundingClientRect().bottom:screen.getBoundingClientRect().top;
-  const top=screen.scrollTop+section.getBoundingClientRect().top-tabBottom-10;
+  // Use the tabs' stuck position, not their in-flow box: a tap can focus-scroll
+  // the row before this handler measures it.
+  const header=document.querySelector(".bar")||document.querySelector("header");
+  const stickTop=header?header.getBoundingClientRect().bottom:screen.getBoundingClientRect().top;
+  const stickyBottom=stickTop+(tabs?.offsetHeight||0);
+  const top=screen.scrollTop+section.getBoundingClientRect().top-stickyBottom-10;
   screen.scrollTo({top:Math.max(0,top),behavior});
 }
 function magicPreviewGroups(cards,all=false){

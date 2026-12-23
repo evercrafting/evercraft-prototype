@@ -101,6 +101,7 @@ const products = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/offic
       const header = document.querySelector(".bar") || document.querySelector("header");
       return {
         tabTop: tabs.getBoundingClientRect().top,
+        tabBottom: tabs.getBoundingClientRect().bottom,
         headerBottom: header.getBoundingClientRect().bottom,
         bannerTop: banner.getBoundingClientRect().top,
         sticky: getComputedStyle(tabs).position,
@@ -110,7 +111,8 @@ const products = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/offic
     assert.equal(scrolled.sticky, "sticky");
     assert.ok(scrolled.scroll > 40, JSON.stringify(scrolled));
     assert.ok(Math.abs(scrolled.tabTop - scrolled.headerBottom) < 18, JSON.stringify(scrolled));
-    assert.ok(scrolled.bannerTop >= scrolled.tabTop, JSON.stringify(scrolled));
+    assert.ok(scrolled.bannerTop >= scrolled.tabBottom - 2, JSON.stringify(scrolled));
+    assert.ok(scrolled.bannerTop - scrolled.tabBottom < 36, "set banner should land just below the pinned tabs " + JSON.stringify(scrolled));
 
     await page.evaluate(() => { document.querySelector(".magic-screen").scrollTop += 180; });
     const pinned = await page.evaluate(() => {
