@@ -18397,15 +18397,56 @@ function magicPreviewSetBanner(group){
     (date?'<p class="magic-preview-set-banner-date">Releases <time datetime="'+o(date)+'">'+o(Ot(date))+'</time></p>':"")+
     '</div></div>';
 }
+let magicPreviewScrollFrame=0;
+function magicPreviewCancelScroll(){
+  if(magicPreviewScrollFrame)cancelAnimationFrame(magicPreviewScrollFrame);
+  magicPreviewScrollFrame=0;
+}
+function magicPreviewEase(t){
+  // Match the shared Explore curve: cubic-bezier(.2,.7,.22,1).
+  const x1=.2,y1=.7,x2=.22,y2=1;
+  let guess=t;
+  for(let i=0;i<5;i++){
+    const u=1-guess;
+    const x=3*u*u*guess*x1+3*u*guess*guess*x2+guess*guess*guess;
+    const dx=3*u*u*x1+6*u*guess*(x2-x1)+3*guess*guess*(1-x2);
+    if(Math.abs(dx)<1e-4)break;
+    guess-=(x-t)/dx;
+  }
+  const u=1-guess;
+  return 3*u*u*guess*y1+3*u*guess*guess*y2+guess*guess*guess;
+}
+function magicPreviewAnimateScroll(screen,target){
+  magicPreviewCancelScroll();
+  const end=Math.max(0,Math.min(target,screen.scrollHeight-screen.clientHeight));
+  const start=screen.scrollTop;
+  const delta=end-start;
+  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(reduce||Math.abs(delta)<2){
+    screen.scrollTop=end;
+    return;
+  }
+  const duration=Math.min(520,Math.max(280,Math.abs(delta)*.42));
+  const t0=performance.now();
+  const step=now=>{
+    const t=Math.min(1,(now-t0)/duration);
+    screen.scrollTop=start+delta*magicPreviewEase(t);
+    if(t<1)magicPreviewScrollFrame=requestAnimationFrame(step);
+    else magicPreviewScrollFrame=0;
+  };
+  magicPreviewScrollFrame=requestAnimationFrame(step);
+}
+Bt.addEventListener("pointerdown",event=>{
+  if(magicPreviewScrollFrame&&event.target.closest?.(".magic-screen")&&!event.target.closest?.(".magic-preview-set-tab"))magicPreviewCancelScroll();
+},{passive:true});
 function magicPreviewScrollToSet(id){
   const screen=Bt.querySelector(".magic-screen");
   if(!screen)return;
   const tabs=screen.querySelector(".magic-preview-set-tabs");
-  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const behavior=reduce?"auto":"smooth";
   if(!id||id==="all"){
     const heading=screen.querySelector(".magic-preview-heading");
-    heading?.scrollIntoView({block:"start",behavior});
+    if(!heading)return;
+    magicPreviewAnimateScroll(screen,screen.scrollTop+heading.getBoundingClientRect().top-screen.getBoundingClientRect().top);
     return;
   }
   const section=[...screen.querySelectorAll("[data-magic-feed-group]")].find(node=>node.dataset.magicFeedGroup===id);
@@ -18415,14 +18456,7 @@ function magicPreviewScrollToSet(id){
   const header=document.querySelector(".bar")||document.querySelector("header");
   const stickTop=header?header.getBoundingClientRect().bottom:screen.getBoundingClientRect().top;
   const stickyBottom=stickTop+(tabs?.offsetHeight||0);
-  const top=screen.scrollTop+section.getBoundingClientRect().top-stickyBottom;
-  screen.scrollTo({top:Math.max(0,top),behavior});
-  const settle=()=>{
-    const gap=section.getBoundingClientRect().top-stickyBottom;
-    if(Math.abs(gap)>1)screen.scrollTop+=gap;
-  };
-  if(behavior==="auto")settle();
-  else requestAnimationFrame(()=>requestAnimationFrame(settle));
+  magicPreviewAnimateScroll(screen,screen.scrollTop+section.getBoundingClientRect().top-stickyBottom);
 }
 function magicPreviewGroups(cards,all=false){
   const list=h.prefs.magicPreviewLayout==="list";

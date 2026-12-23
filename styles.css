@@ -7896,6 +7896,12 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
   background:radial-gradient(ellipse at 24% 10%,#373737,#131313 70%);
 }
 .magic-screen .magic-preview-set-tab:focus-visible{outline:2px solid var(--chrome-accent);outline-offset:2px}
+@media (prefers-reduced-motion:no-preference){
+  .magic-screen .magic-preview-set-tab,
+  .magic-screen .magic-preview-set-tab b{
+    transition:background-color var(--ec-motion-menu) var(--ec-motion-explore-ease),border-color var(--ec-motion-menu) var(--ec-motion-explore-ease),color var(--ec-motion-menu) var(--ec-motion-explore-ease),box-shadow var(--ec-motion-menu) var(--ec-motion-explore-ease);
+  }
+}
 .magic-screen .magic-preview-group{scroll-margin-top:84px}
 body.chrome #app:has(>main.magic-screen)>.primary-header-frost,
 body.chrome #app:has(>main.magic-screen)>.ec-fg-paint-plane>.primary-header-frost{

@@ -198,6 +198,53 @@ const products = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/offic
     assert.deepEqual(dock.map(text => text.replace(/\s+/g, " ").trim()).filter(Boolean).slice(0, 5), ["Home", "Decks", "Explore", "Forge", "Cards"]);
 
     assert.deepEqual(errors, []);
+
+    const motion = await browser.newContext({
+      ...(desktop ? {} : devices[wk ? "iPhone 13" : "Pixel 7"]),
+      viewport: { width, height: desktop ? 900 : 844 },
+      deviceScaleFactor: 1,
+      serviceWorkers: "block",
+      timezoneId: "America/Chicago",
+      reducedMotion: "no-preference"
+    });
+    await useLocalLibrary(motion, "Revealed sets motion QA");
+    await motion.addInitScript(value => {
+      localStorage.setItem("ec5-official-products-v1", JSON.stringify(value));
+    }, products);
+    await motion.route(url => url.origin !== new URL(host.base).origin, route => {
+      const href = route.request().url();
+      if (/^https:\/\/images\.ctfassets\.net\/s5n2t79q9icq\//.test(href)) return route.continue();
+      const id = /([a-f0-9-]{36})\.[a-z]+(?:$|\?)/i.exec(href)?.[1];
+      const file = id && path.join(process.cwd(), "img/upcoming", id + ".webp");
+      if (file && fs.existsSync(file)) return route.fulfill({ path: file, contentType: "image/webp" });
+      if (/^https:\/\/cards\.scryfall\.io\//.test(href)) return route.continue();
+      return route.abort();
+    });
+    const motionPage = await motion.newPage();
+    await motionPage.goto(host.base + "#/new", { waitUntil: "domcontentloaded" });
+    await motionPage.locator(".magic-preview-set-tab").first().waitFor();
+    await motionPage.evaluate(() => {
+      const screen = document.querySelector(".magic-screen");
+      const heading = document.querySelector(".magic-preview-heading");
+      screen.scrollTop += heading.getBoundingClientRect().top - 72;
+    });
+    const startScroll = await motionPage.evaluate(() => document.querySelector(".magic-screen").scrollTop);
+    if (desktop) await motionPage.getByRole("tab", { name: "Marvel", exact: true }).click();
+    else await motionPage.getByRole("tab", { name: "Marvel", exact: true }).tap();
+    await motionPage.waitForTimeout(90);
+    const midScroll = await motionPage.evaluate(() => document.querySelector(".magic-screen").scrollTop);
+    await motionPage.waitForFunction(start => {
+      const screen = document.querySelector(".magic-screen");
+      const tabs = document.querySelector(".magic-preview-set-tabs");
+      const banner = [...document.querySelectorAll(".magic-preview-set-banner")].find(node => /Marvel/.test(node.textContent));
+      return screen.scrollTop > start + 40 && Math.abs(banner.getBoundingClientRect().top - tabs.getBoundingClientRect().bottom) < 12;
+    }, startScroll, { timeout: 2000 });
+    const endScroll = await motionPage.evaluate(() => document.querySelector(".magic-screen").scrollTop);
+    assert.ok(midScroll > startScroll + 8 && midScroll < endScroll - 8, "set tab scroll should glide instead of snapping " + JSON.stringify({ startScroll, midScroll, endScroll }));
+    const tabMotion = await motionPage.locator(".magic-preview-set-tab-all").evaluate(node => getComputedStyle(node).transitionDuration);
+    assert.notEqual(tabMotion, "0s");
+    await motion.close();
+
     console.log((wk ? "WebKit" : "Chromium"), width, "revealed-set tabs, banners, printings removal, captions, dock clearance PASS");
   } finally {
     await browser.close();
