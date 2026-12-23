@@ -46,6 +46,18 @@ test("Upcoming Expansions is a always-visible cinematic row, not a disclosure li
   assert.match(css, /\.magic-screen \.magic-expansion-card::after\{/);
 });
 
+test("Card Previews revealed sets use live cinematic tabs and banners, and New Printings stays off that tab", () => {
+  assert.match(app, /function magicPreviewSetTabs\(groups\)/);
+  assert.match(app, /function magicPreviewSetBanner\(group\)/);
+  assert.match(app, /NEW CARDS/);
+  assert.match(app, /magicPreviewSetArtwork\(group\)/);
+  assert.match(app, /if\(route==="printings"\)\{/);
+  assert.doesNotMatch(app, /if\(!route\|\|route==="printings"\)\{/);
+  assert.match(css, /\.magic-screen \.magic-preview-set-tabs\{[^}]*position:sticky/);
+  assert.match(css, /\.magic-screen \.magic-preview-set-banner\{[^}]*border-radius:16px/);
+  assert.match(css, /\.magic-screen \.magic-preview-results\.directory-caption-grid \.directory-card-name>b\{[^}]*white-space:nowrap/);
+});
+
 test("Expansion reminder matches the precon trailing inset and never loses its automatic margin", () => {
   assert.match(css,/\.magic-screen \.magic-expansion-cinematic \.magic-expansion-foot\{[^}]*padding:3px 10px 3px 12px/);
   assert.match(css,/\.magic-screen \.magic-expansion-cinematic \.magic-expansion-foot>\.release-product-actions\{[^}]*margin:0 0 0 auto/);
