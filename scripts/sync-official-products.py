@@ -521,6 +521,95 @@ def exact_original_variant(url):
     return marketing_url(parts._replace(query="").geturl())
 
 
+def artwork_identity(url):
+    """Only equate the exact publisher asset and its permitted renditions."""
+    path = marketing_url(url)
+    return exact_original_variant(path) or path
+
+
+def normalize_artist_credit(value):
+    # Accept explicit publisher attribution, not a page author, copyright,
+    # card name, placeholder, or arbitrary nearby prose.
+    copy = re.sub(r"\s+", " ", html.unescape(value or "")).strip()
+    match = re.search(r"(?i)(?:^|[|·–—]\s*)(?:Illustrated by|Illustration by|Art by|Artist)\s*:?\s+([^|·©<>]+)", copy)
+    if not match:
+        return None
+    name = match[1].strip(" .")
+    if (not 2 <= len(name) <= 100 or not any(c.isalpha() for c in name)
+            or any(not (c.isalpha() or c in " .,'’&-‑") for c in name)
+            or re.search(r"\b(?:unknown|uncredited|tbd|pending|copyright|rights reserved|wizards of the coast|not available|not credited)\b", name, re.I)):
+        return None
+    return "Illustrated by " + name
+
+
+def image_tag_assets(tag):
+    attrs = dict(ATTR.findall(tag))
+    urls = [attrs.get("src"), attrs.get("data-src")]
+    urls.extend(entry.strip().split()[0] for entry in attrs.get("srcset", "").split(",") if entry.strip())
+    return {identity for url in urls if url and (identity := artwork_identity(url))}
+
+
+def exact_image_credits(markup):
+    """Image-specific publisher evidence. Never search page-wide artist text.
+
+    A caption is applicable only when its figure or immediately preceding
+    image-only block has one distinct asset (responsive renditions count once).
+    Multiple distinct names for one asset remain ambiguous.
+    """
+    evidence = {}
+    def add(paths, value):
+        credit = normalize_artist_credit(value)
+        if credit and len(paths) == 1:
+            evidence.setdefault(next(iter(paths)), set()).add(credit)
+
+    # Exclude scripts/styles: serialized or injected markup is not a caption.
+    markup = re.sub(r"<(script|style)\b[^>]*>.*?</\1>", "", markup or "", flags=re.I|re.S)
+    for tag in re.findall(r"<img\b[^>]*>", markup, re.I):
+        attrs = dict(ATTR.findall(tag))
+        for field in ("alt", "title", "data-credit"):
+            add(image_tag_assets(tag), attrs.get(field))
+    def paths(block):
+        return set().union(*(image_tag_assets(tag) for tag in re.findall(r"<img\b[^>]*>", block, re.I)))
+    for figure in re.findall(r"<figure\b[^>]*>.*?</figure>", markup, re.I|re.S):
+        for caption in re.findall(r"<figcaption\b[^>]*>(.*?)</figcaption>", figure, re.I|re.S):
+            add(paths(figure), text(caption))
+    # Some official editorial layouts use an image-only paragraph followed
+    # directly by an explicit credit paragraph instead of semantic figures.
+    for block, caption in re.findall(r"(<p\b[^>]*>\s*(?:<a\b[^>]*>\s*)?<img\b[^>]*>\s*(?:</a>\s*)?</p>)\s*<p\b[^>]*>(.*?)</p>", markup, re.I|re.S):
+        add(paths(block), text(caption))
+    return evidence
+
+
+def apply_expansion_credit(art, candidates, sources):
+    """Enrich only the selected image; never change composition or source link."""
+    if not art:
+        return art
+    identity = artwork_identity(art.get("path"))
+    fresh, prior = {}, {}
+    for source, markup in sources:
+        for credit in exact_image_credits(markup).get(identity, ()):
+            fresh.setdefault(credit.casefold(), (credit, source))
+    # Curated approvals are exact original-asset evidence, not set-wide names.
+    for reviewed in REVIEWED_SET_ART.values():
+        if artwork_identity(reviewed["path"]) == identity:
+            credit = normalize_artist_credit(reviewed.get("credit"))
+            if credit:
+                fresh.setdefault(credit.casefold(), (credit, reviewed["source"]))
+    for candidate in [art, *candidates]:
+        if candidate and artwork_identity(candidate.get("path")) == identity:
+            credit = normalize_artist_credit(candidate.get("credit"))
+            if credit:
+                prior.setdefault(credit.casefold(), (credit, candidate.get("creditSource") or candidate.get("source")))
+    result = {k: v for k, v in art.items() if k not in {"credit", "creditSource"}}
+    # Newly explicit conflicting names fail closed; a temporary missing page
+    # cannot erase last-good evidence for the same immutable image.
+    choices = fresh or prior
+    if len(choices) == 1:
+        credit, source = next(iter(choices.values()))
+        result.update(credit=credit, creditSource=source)
+    return result
+
+
 def measured_expansion_art(candidates, previous, inspect):
     """Keep a verified last-good record, prefer exact original pixels, and
     replace art only after measuring the source asset rather than its filename.
@@ -662,7 +751,11 @@ def expansion_record(url, label, day, page, known, previous, inspect, articles=(
                    for asset in list(dict.fromkeys(filter(None, set_hero_candidates(page))))[:4]]
     art = measured_expansion_art(candidates, prior.get("expansionArtwork"), inspect)
     if art:
-        row["expansionArtwork"] = art
+        sources = [(url, page), *articles]
+        row["expansionArtwork"] = apply_expansion_credit(
+            art, [*candidates, prior.get("expansionArtwork")], sources)
+        if not row["expansionArtwork"].get("credit"):
+            print(f"Expansion attribution pending: {label}; retry on next publisher refresh")
     return row
 
 
@@ -787,6 +880,7 @@ def marketing_art(value, attributes, source, kind, alt="", credit=""):
 def relevant_figure_art(body, source, kind, subject):
     """Only explicitly labeled promo figures for this exact subject; never use a neighboring bundle."""
     found = []
+    exact_credits = exact_image_credits(body) if kind == "expansion" else {}
     token = key(subject)
     if not token:
         return None
@@ -800,7 +894,12 @@ def relevant_figure_art(body, source, kind, subject):
             if (token not in key(alt) or not re.search(r"\b(?:promotional|official|key|drop|expansion|set)\s+(?:art(?:work)?|illustration|image)\b", alt, re.I)
                     or re.search(r"\bbundle\b", alt, re.I)):
                 continue
-            asset = marketing_art(attr.get("src"),attr,source,kind,alt,artist[0].strip(" .") if artist else "")
+            if kind == "expansion":
+                names = exact_credits.get(artwork_identity(attr.get("src")), set())
+                credit = next(iter(names)) if len(names) == 1 else ""
+            else:
+                credit = artist[0].strip(" .") if artist else ""
+            asset = marketing_art(attr.get("src"),attr,source,kind,alt,credit)
             if asset:
                 found.append(asset)
     return max(found,key=lambda asset:asset["width"]*asset["height"],default=None)
@@ -827,7 +926,8 @@ def featured_expansion_art(markup, body, title, source, deck):
         asset=marketing_art(image,{},source,"expansion",set_name+" official expansion artwork")
         if asset:
             candidates.append(asset)
-    return max(candidates,key=lambda asset:asset["width"]*asset["height"],default=None)
+    selected = max(candidates,key=lambda asset:asset["width"]*asset["height"],default=None)
+    return apply_expansion_credit(selected,candidates,[(source, markup)])
 
 def deck_rows(content):
     rows = Counter()
