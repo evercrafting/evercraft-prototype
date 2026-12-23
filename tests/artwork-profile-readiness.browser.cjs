@@ -81,25 +81,29 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
   // import held. The unavailable result exercises the ordinary reconciliation
   // path without asserting any fabricated current policy or bracket.
   const launch=await browser.newContext({...devices[wk?'iPhone 13':'Pixel 7'],viewport:{width:390,height:844},serviceWorkers:'block'});
-  let unblock=()=>{};
   try{
    const deck={id:'launch-ready',name:'Launch readiness fixture',kind:'personal',cmd:['ghoulcaller-gisa'],cards:{'ghoulcaller-gisa':1,swamp:10},pr:{},newAt:{},notes:[],runs:[],visibility:'private',status:'draft',opened:1765000000000};
    await useLocalLibrary(launch,'Launch fixture',{decks:{[deck.id]:deck}});
    await launch.route(u=>u.origin!==new URL(host.base).origin,r=>r.abort());
-   let policyGate,requests=0;
-   const arm=()=>{policyGate=new Promise(resolve=>{unblock=resolve})};
+   let requests=0;
+   // WebKit may reuse the already loaded module bytes on reload. Hold its
+   // actual async boot on each fresh document, not the HTTP request.
+   await launch.addInitScript(()=>{
+    window.launchQAPolicyGate=new Promise(resolve=>{window.launchQAReleasePolicy=resolve});
+   });
    await launch.route('**/commander-policy/v1/pages-commander-runtime-v1.mjs',async route=>{
-    requests++;await policyGate;
-    try{await route.fulfill({contentType:'text/javascript',body:`
+    requests++;
+    await route.fulfill({contentType:'text/javascript',body:`
       export async function bootPagesCommanderPolicy(){
+        window.launchQAPolicyEntered=true;
+        await window.launchQAPolicyGate;
         window.launchQAPolicyReturned=true;
         return {status:'unavailable',reason:'synthetic-delayed-policy'};
       }
-    `})}catch{}
+    `});
    });
    const page=await launch.newPage();
    for(let i=0;i<2;i++){
-    arm();const before=requests;
     if(i===0)await page.goto(host.base+'#/home',{waitUntil:'domcontentloaded'});
     else await page.reload({waitUntil:'domcontentloaded'});
     await page.getByRole('heading',{name:'Home',exact:true}).waitFor();
@@ -111,9 +115,10 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
       const roots=window.launchQANodes;
       new MutationObserver(()=>{if(roots.some(node=>!node?.isConnected))window.launchQAMutations++}).observe(document.querySelector('#app'),{childList:true,subtree:true});
     });
+    await page.waitForFunction(()=>window.launchQAPolicyEntered===true);
     assert.equal(await page.evaluate(()=>window.launchQAPolicyReturned===true),false,'policy must still be held');
-    assert(requests>before,'cold document must request the real policy module');
-    unblock();
+    assert(requests>0,'cold document must request the actual policy module');
+    await page.evaluate(()=>window.launchQAReleasePolicy());
     await page.waitForFunction(()=>window.launchQAPolicyReturned===true);
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     assert.deepEqual(await page.evaluate(()=>({mounted:window.launchQANodes.every(node=>node?.isConnected),remounts:window.launchQAMutations})),{mounted:true,remounts:0},'policy refresh must preserve the painted Home shell and cue nodes');
@@ -123,6 +128,6 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     await page.getByRole('heading',{name:'Home',exact:true}).waitFor();
    }
    console.log((wk?'WebKit':'Chromium')+': cold entry and retained reload preserve the painted Home shell through delayed policy and immediate navigation');
-  }finally{unblock();await launch.close()}
+  }finally{await launch.close()}
  }finally{await browser.close();await host.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
