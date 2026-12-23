@@ -5,7 +5,7 @@ const { test } = require("node:test");
 test("Decklist detail uses one unclipped, short artwork flight", () => {
   const app = readFileSync("app.js", "utf8");
   const css = readFileSync("styles.css", "utf8");
-  const motion=app.slice(app.indexOf("/* Decklist card detail: a single unclipped"),app.indexOf("/* Home / Discover / Card Directory detail"));
+  const motion=app.slice(app.indexOf("/* Decklist card detail: a single unclipped"),app.indexOf("/* The shared card detail uses one independent artwork plane"));
   assert.match(motion, /function begin\(viewer\)/);
   assert.match(motion, /decklist-shared-source-hidden/);
   assert.match(app, /viewer\.classList\.contains\("decklist-shared-viewer"\)\)\{navigate\(\);return;\}/);
@@ -45,14 +45,22 @@ test("Decklist detail uses one unclipped, short artwork flight", () => {
 
 test("Discovery flight measures the settled card and reverses its existing canvas", () => {
   const app=readFileSync("app.js","utf8"),css=readFileSync("styles.css","utf8");
-  const motion=app.slice(app.indexOf("/* Home / Discover / Card Directory detail"),app.indexOf("/* Unified segmented sub-navigation"));
-  const begin=motion.slice(motion.indexOf("function begin(sheet)"),motion.indexOf("const baseUt=ut"));
-  assert.match(begin,/sheet.style.animation="none";\s*sheet.style.transform="none";\s*const to=rectOf\(card\)/);
+  const motion=app.slice(app.indexOf("/* The shared card detail uses one independent artwork plane"),app.indexOf("/* Unified segmented sub-navigation"));
+  const begin=motion.slice(motion.indexOf("function begin(sheet,tapped)"),motion.indexOf("const baseUt=ut"));
+  assert.match(begin,/sheet.style.animation="none";sheet.style.transform="none";[\s\S]*const to=rectOf\(card\)/);
   assert.match(motion,/image\?\.tagName!=="CANVAS"/);
   assert.match(motion,/rectOf\(previous\?\.art\|\|card\)/);
   assert.match(motion,/img.decode\(\)/);
   assert.match(motion,/cancelAnimationFrame\(motion.handoffFrame\)/);
-  assert.match(css,/\.sheet\.cdsheet\.discovery-shared-transition\{overflow:visible/);
+  assert.match(motion,/sheet\.after\(art\)/,"artwork is independent of the panel opacity and dragged transform");
+  assert.match(css,/\.sheet\.cdsheet\.discovery-shared-transition\{--shell-surface-filter:none;will-change:opacity/);
+  assert.match(motion,/const panel=sheet\.animate\(\[\{opacity:panelFrom\},\{opacity:opening\?1:0\}\]/);
+  assert.match(motion,/releaseCoreModal\(current,true\)/,"closing releases the next tap");
+  assert.match(motion,/current.style.transform=transform/,"preserve the actual dragged sheet pose");
+  assert.match(motion,/OPEN_MS=205,CLOSE_MS=175/);
+  assert.match(motion,/s.hiddenImage.classList.remove\("discovery-source-hidden"\)/);
+  assert.match(motion,/matches.length!==1/,"exact printing only");
+  assert.match(motion,/clock.onfinish=finish/,"single geometry clock");
   assert.match(app,/offset:\.65,easing:EASE/,"scrim holds during the main artwork and panel departure");
   assert.match(css,/\.viewer\.decklist-shared-transition \.slot:not\(\.side\)\{box-shadow:none\}/);
   assert.match(app,/L.slide.onfinish=null;L.slide.cancel\(\);L.slide=null;\s*track.style.transition="none";track.style.transform=presented/);
