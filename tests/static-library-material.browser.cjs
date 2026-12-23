@@ -6,6 +6,9 @@ const {readFileSync}=require("node:fs");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit",css=readFileSync("styles.css","utf8");
+const app=readFileSync("app.js","utf8"),materialStart=app.indexOf("const libraryPaletteTexture="),materialEnd=app.indexOf("function Mn(){",materialStart);
+assert(materialStart>=0&&materialEnd>materialStart);
+const materialSource=app.slice(materialStart,materialEnd);
 const deckFade=css.match(/--ec-library-deck-fade:url\("(data:image\/png;base64,[A-Za-z0-9+/=]+)"\)/)?.[1];
 const headerFade=css.match(/--ec-library-header-fade:url\("(data:image\/png;base64,[A-Za-z0-9+/=]+)"\)/)?.[1];
 assert(deckFade&&headerFade);
@@ -35,7 +38,11 @@ async function diff(page,a,b){
    const s=getComputedStyle(e),r=e.getBoundingClientRect(),parent=e.closest(".library-cover");
    return {image:s.backgroundImage,palette:parent.style.getPropertyValue("--ec-library-raster"),w:r.width,h:r.height};
   });
-  assert(artwork.image.includes("data:image/png;base64,")&&artwork.palette.includes("data:image/png;base64,"));
+  // WebKit serializes custom-property URL punctuation with CSS escapes;
+  // computed backgroundImage resolves it to the actual unescaped data URL.
+  const actualPalette=artwork.palette.replaceAll("\\","").match(/url\(["']?(data:image\/png;base64,[A-Za-z0-9+/=]+)["']?\)/)?.[1];
+  assert(actualPalette&&artwork.image.includes(actualPalette),"actual gallery must paint its indexed material");
+  assert.deepEqual(await p.evaluate(async url=>{const image=new Image();image.src=url;await image.decode();return [image.naturalWidth,image.naturalHeight]},actualPalette),[128,128],"actual gallery palette is a decodable indexed image");
   assert(artwork.w>0&&artwork.h>0);
   // The layout switch and exact-full-card fallback must never get the
   // gallery backdrop; the existing layout and contained art stay intact.
@@ -48,11 +55,15 @@ async function diff(page,a,b){
   assert(!fullCardState.includes("data:image/png;base64,"),"no gallery raster behind exact full-card fallback");
   const headerImage=await screen.locator(".primary-five-banner.ec-cinematic-header").evaluate(e=>getComputedStyle(e,"::after").backgroundImage);
   assert(headerImage.includes(headerFade));
-  const data=await p.evaluate(colors=>{
+  // The installed app is encapsulated, so benchmark its exact helper source in an
+  // isolated realm instead of adding a public runtime test API.
+  const probe=await browser.newPage();
+  const data=await probe.evaluate(({source,colors})=>new Function("colors",source+String.raw`
    const start=performance.now(),images=colors.map(c=>libraryDeckRasterStyle(c).match(/url\(([^)]+)\)/)?.[1]);
    const sample=performance.now()-start;let t=performance.now();for(let i=0;i<24;i++)libraryDeckRasterStyle("#"+(0x1234+i*4537).toString(16).padStart(6,"0"));
    return {images,sampleMs:sample,batchMs:performance.now()-t,size:libraryDeckMaterialCache.size};
-  },colors);
+  `)(colors),{source:materialSource,colors});
+  await probe.close();
   assert(data.images.every(x=>x?.startsWith("data:image/png;base64,")));assert(data.size<=48);
   console.log("LIBRARY_PALETTE_COST",JSON.stringify({engine:wk?"webkit":"chromium",sampleMs:data.sampleMs,batchMs:data.batchMs,cacheSize:data.size}));
   await ctx.close();
