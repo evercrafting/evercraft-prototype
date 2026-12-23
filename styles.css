@@ -3902,6 +3902,14 @@ input[type=search]::-webkit-search-decoration{display:none}
 #dock .cap.tabs .explore-toggle:focus-visible,.explore-layer :is(a,button):focus-visible{
   outline:2px solid var(--chrome-accent);outline-offset:-2px;
 }
+/* Explore transfers focus to Close and back to its dock trigger. WebKit
+   can carry :focus-visible across that transfer even after a touch. Use
+   the existing input-modality guard; retain keyboard and forced-color focus
+   and leave the approved border, selection material and motion untouched. */
+@media not all and (forced-colors:active){
+  :root[data-ec-input-pointer] #dock .cap.tabs .explore-toggle:focus,
+  :root[data-ec-input-pointer] .explore-layer :is(a,button):focus{outline:none}
+}
 body.explore-showing #dock .explore-toggle{visibility:hidden}
 .explore-glyph{position:relative;display:block;width:20px;height:20px;flex:none}
 .explore-glyph svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
