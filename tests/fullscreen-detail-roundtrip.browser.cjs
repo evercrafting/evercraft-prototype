@@ -1,5 +1,6 @@
 /* Actual filtered Directory: only synthetic public catalog/printing data and local guest storage. */
 const assert=require("node:assert/strict");
+const path=require("node:path");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
@@ -28,19 +29,25 @@ const rows=[1,2,3,4].map(n=>row(n)),alternate=row(9,1,99);
       const data=oracle?(oracle===rows[0].oracle_id?[alternate,rows[0]]:rows.filter(r=>r.oracle_id===oracle)):rows;
       return route.fulfill({json:{object:"list",data,total_cards:data.length,has_more:false},headers:{"access-control-allow-origin":"*"}});
     }
-    if(url.hostname==="cards.scryfall.io"){
-      const id=url.pathname.match(/([a-f0-9-]{36})\./)?.[1],n=Number(id?.slice(-2))||1;
-      return route.fulfill({contentType:"image/svg+xml",body:'<svg xmlns="http://www.w3.org/2000/svg" width="488" height="680"><rect width="488" height="680" rx="22" fill="'+["#2b3440","#66543d","#354757","#594567","#3e5948"][n%5]+'"/><text x="40" y="85" fill="white" font-size="42">QA '+n+'</text></svg>'});
+    if(url.hostname==="cards.scryfall.io"||url.hostname==="api.scryfall.com"&&url.searchParams.get("format")==="image"){
+      return route.fulfill({path:path.resolve(__dirname,"../img/ghoulcaller-gisa-lg.webp"),contentType:"image/webp",headers:{"access-control-allow-origin":"*"}});
     }
     return route.abort();
   });
   const p=await c.newPage(),errors=[];p.on("pageerror",e=>errors.push(e.message));p.setDefaultTimeout(18000);
   await p.goto(host.base+"#/cards");
-  await p.getByRole("button",{name:/Advanced filters/}).click();
+  await p.getByRole("button",{name:/Advanced filters/}).tap();
   const form=p.locator(".directory-filter-form");
-  await form.locator('input[name="colorPip"][value="W"]').check({force:true});
-  await form.locator('input[name="effect"][value="lifegain"]').check({force:true});
-  await form.getByRole("button",{name:"Apply filters"}).click();
+  // Set the actual filter controls through their native click semantics.
+  // Mobile WebKit's forced pointer click on a visually hidden checkbox
+  // can land on its styled label instead of the input.
+  for(const selector of ['input[name="colorPip"][value="W"]','input[name="effect"][value="lifegain"]']){
+    const input=form.locator(selector);
+    await input.evaluate(el=>{if(!el.checked)el.click();});
+    assert(await input.isChecked());
+  }
+  await form.getByRole("button",{name:"Apply filters"}).tap();
+  await form.waitFor({state:"hidden"});
   const tiles=p.locator('[data-release-group="directory-search"] [data-cxpick]');
   await tiles.first().waitFor();
   assert.equal(await tiles.count(),4);
@@ -52,10 +59,23 @@ const rows=[1,2,3,4].map(n=>row(n)),alternate=row(9,1,99);
   await detail.locator('[data-cdp="'+alternate.id+'"]').waitFor();
   await detail.locator('[data-cdp="'+alternate.id+'"]').click();
   await detail.locator('[data-cdf="foil"]').click();
-  await p.waitForFunction(id=>document.querySelector("#cdimg img")?.currentSrc.includes(id),alternate.id);
+  await p.waitForFunction(id=>{
+    const img=document.querySelector("#cdimg img");
+    return img?.naturalWidth>0&&img.currentSrc.includes(id);
+  },alternate.id);
   await detail.evaluate(el=>{window.originalDetail=el;window.originalClose=el.querySelector(".cdx");});
   const open=async(id)=>{
-    await detail.getByRole("button",{name:"View full screen"}).click();
+    // Selecting a finish scrolls the sheet to its lower controls. Return
+    // to the card like a user would; clipped-off artwork is intentionally
+    // hidden (including its accessible fullscreen control).
+    await detail.locator(".sheet-scroll").evaluate(el=>el.scrollTo({top:0,behavior:"instant"}));
+    await detail.getByRole("button",{name:"View full screen"}).tap().catch(async error=>{
+      console.error("detail entrance",await detail.evaluate(el=>({
+        inert:el.inert,scroll:el.querySelector(".sheet-scroll").scrollTop,art:el.querySelector("#cdimg")?.outerHTML,
+        dialogs:[...document.querySelectorAll('[role="dialog"]')].map(d=>d.className)
+      })),errors);
+      throw error;
+    });
     await p.waitForFunction(id=>document.querySelector(".lb.in:not(.is-shared-moving) .lb-img:not([aria-hidden])")?.currentSrc.includes(id),id);
   };
   const next=async id=>{
