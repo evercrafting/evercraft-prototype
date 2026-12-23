@@ -25398,7 +25398,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     // results and printing data hydrate beneath the artwork.
     sheet.style.height="min(92dvh,"+sheet.getBoundingClientRect().height+"px)";
     const to=rectOf(card),from=tapped.reversal?.from||tapped.from;
-    const art=visible(from)&&to&&(tapped.reversal?.art||snapshot(ready(tapped.img)?tapped.img:card?.querySelector("img")));
+    const art=visible(from)&&to?(tapped.reversal?.art||snapshot(ready(tapped.img)?tapped.img:card?.querySelector("img"))):null;
     const s=state={sheet,source,identity:tapped.identity,motion:null,closing:false};
     if(art){bridge(s,art,tapped.img);hideSource(s,true);}
     flight(s,{art,from,to,frame:to,opening:true,
@@ -25431,7 +25431,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
       const target=source&&rectOf(source.querySelector("img")||source);
       const previous=s.motion,from=rectOf(previous?.art||card);
       const bitmap=previous?.art||card?.querySelector(".discovery-artwork-bridge")||card?.querySelector("img");
-      const art=visible(target)&&visible(from)&&snapshot(bitmap);
+      const art=visible(target)&&visible(from)?snapshot(bitmap):null;
       const bg=current.previousElementSibling;
       const shadeFrom=Number(getComputedStyle(bg||current).opacity);
       const panelFrom=Number(getComputedStyle(current).opacity);
