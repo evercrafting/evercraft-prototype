@@ -60,6 +60,24 @@ function whiteCore(png,box){
      await page.goto(server.base+'#/'+route,{waitUntil:'domcontentloaded'});
      await page.locator('#app>main.screen').waitFor();
    }
+   // Real installed-route owners, not just the isolated material fixture.
+   await visit('home');
+   const dock=page.locator('#dock .cap-in').first();
+   const paint=async el=>el.evaluate(e=>{
+     const p=getComputedStyle(e,'::before'),fg=getComputedStyle(e);
+     return {color:p.backgroundColor,blur:p.backdropFilter||p.webkitBackdropFilter,foreground:fg.backdropFilter||fg.webkitBackdropFilter};
+   });
+   await dock.waitFor();
+   const dockPaint=await paint(dock);
+   assert.equal(dockPaint.color,'rgba(16, 18, 20, 0.78)',"real bottom bar uses the historical smoked-glass color");
+   assert.match(dockPaint.blur,/blur\(/);assert.equal(dockPaint.foreground,'none');
+   await page.getByRole('button',{name:'Open menu',exact:true}).press('Enter');
+   const drawer=page.locator('body > .drawer[data-shell-overlay].on');
+   await drawer.waitFor();
+   const drawerPaint=await paint(drawer);
+   assert.equal(drawerPaint.color,'rgba(16, 18, 20, 0.78)',"real sidebar uses the historical smoked-glass color");
+   assert.match(drawerPaint.blur,/blur\(/);assert.equal(drawerPaint.foreground,'none');
+   await drawer.getByRole('button',{name:'Close menu',exact:true}).press('Enter');await drawer.waitFor({state:'detached'});
    for(const route of [...scrolling,'tools']){
      await visit(route);
      await page.locator('.primary-five-banner img').evaluate(i=>i.decode());
@@ -169,7 +187,7 @@ function whiteCore(png,box){
        const style=getComputedStyle(e),bg=getComputedStyle(e,'::before'),g=getComputedStyle(e.querySelector('.grab'),'::before');
        return {opacity:style.opacity,glass:style.backdropFilter,decoration:bg.backdropFilter,grip:g.opacity,hit:bg.pointerEvents,layer:style.zIndex,scrim:getComputedStyle(e.previousElementSibling).zIndex};
      });
-     assert.deepEqual(material,{opacity:'1',glass:'none',decoration:'blur(14px) saturate(1.08)',grip:'1',hit:'none',layer:'71',scrim:'70'});
+     assert.deepEqual(material,{opacity:'1',glass:'none',decoration:'blur(8px) saturate(1.14)',grip:'1',hit:'none',layer:'71',scrim:'70'});
      const bgBlank=PNG.sync.read(await page.screenshot({scale:'css'}));
      await page.evaluate(()=>{
        const s=document.createElement('div');s.id='qa-notification-underlay';

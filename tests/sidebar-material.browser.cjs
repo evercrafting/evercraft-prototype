@@ -44,7 +44,7 @@ const {localDenyProxy,stripNetworkHints}=require("./support/profile-deny-proxy.c
     assert.equal(await page.locator(".dr-bg").evaluate(el=>getComputedStyle(el).backgroundColor),"rgba(16, 16, 16, 0.38)");
     const material=await drawer.evaluate(el=>({opacity:getComputedStyle(el).getPropertyValue("--ec-glass-opacity").trim(),
       tint:getComputedStyle(el).getPropertyValue("--ec-glass-tint").trim(),position:getComputedStyle(el,"::before").position,paint:getComputedStyle(el,"::before").backgroundColor}));
-    assert.deepEqual(material,{opacity:".78",tint:".70",position:"absolute",paint:"rgba(43, 44, 47, 0.78)"},"Keep the shared translucent gray drawer glass restored on main");
+    assert.deepEqual(material,{opacity:".78",tint:".70",position:"absolute",paint:"rgba(16, 18, 20, 0.78)"},"Keep the original smoked-glass drawer plane independently of ordinary control paint");
     const scroller=drawer.locator(".dr-scroll");
     const rail=await scroller.evaluate(el=>({native:getComputedStyle(el).scrollbarWidth||null,
       webkit:getComputedStyle(el,"::-webkit-scrollbar").display}));
