@@ -2375,7 +2375,7 @@ body .ec-notice[inert] { pointer-events:none }
 /* Only the card should move. Keep a solid matte until the preview handoff,
    and never expose underlying content during an actual zoom/pan. */
 .lb[data-steady-matte] .lb-bg,
-.lb[data-zoom]:not([data-zoom="1"],[data-zoom="1.00"]):not([data-shared-decklist].is-card-pulling) .lb-bg{opacity:1!important}
+.lb[data-zoom]:not([data-zoom="1"],[data-zoom="1.00"]):not(:is([data-shared-decklist],[data-shared-detail]).is-card-pulling) .lb-bg{opacity:1!important}
 
 
 /* Material taken from the existing EverCraft sidebar. The tint, saturation,
@@ -8338,6 +8338,8 @@ main.magic-screen.primary-five .magic-lair-series>h3{
    behind the plane. Its stationary detail viewer is revealed during a pull
    and before the artwork lands. Zoom/pan at rest is still fully opaque. */
 .lb[data-shared-decklist],.lb[data-shared-decklist].out{background:transparent}
+.lb[data-shared-detail],.lb[data-shared-detail].out{background:transparent}
+.lb[data-shared-detail]:is(.is-card-pulling,.is-shared-moving) :is(.lb-x,.lb-flip,.card-viewer-grip){transition:none}
 
 /* Opt-in non-card pull: preserve the exact stationary material; while moving,
    use a progressively rounded top contour and tinted (not live-filtered) scrim.

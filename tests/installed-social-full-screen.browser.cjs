@@ -934,4 +934,14 @@ async function verifyPresenceStartup(ctx){
   results.push(device+': local Friends and DM search, delayed invite code, cancel focus, grouped chat, single profile editor and account save; full screen; restored focus; system Back; QR and denied-camera fallback; one DM; list scroll restored; regular bell friend/eligible DM links; stale DM rejected; old Inbox alias; ordinary news preserved; Decks route; original Profile avatar and Giphy banner controls still work.');
  }finally{await browser.close();}
  console.log(results.join('\n'));
+ // Reuse this existing protected mobile browser entry point for the shared
+ // fullscreen-card return contract; no additional workflow or login required.
+ if(!searchOnly&&process.env.EVERCRAFT_SOCIAL_DEVICE){
+  const {spawnSync}=require('node:child_process');
+  const engine=process.env.EVERCRAFT_SOCIAL_DEVICE==='iPhone 13'?'webkit':'chromium';
+  const probe=spawnSync(process.execPath,['tests/fullscreen-detail-roundtrip.browser.cjs'],{
+    cwd:process.cwd(),stdio:'inherit',timeout:120000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine}
+  });
+  assert.ifError(probe.error);assert.equal(probe.status,0,'shared card fullscreen return regression');
+ }
 })().catch(error=>{console.error(error);process.exitCode=1;});

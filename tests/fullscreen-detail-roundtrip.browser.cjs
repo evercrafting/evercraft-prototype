@@ -1,0 +1,111 @@
+/* Actual filtered Directory: only synthetic public catalog/printing data and local guest storage. */
+const assert=require("node:assert/strict");
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
+const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
+const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
+const uid=n=>"11112222-3333-4444-8555-"+String(n).padStart(12,"0");
+const art=id=>"https://cards.scryfall.io/large/front/1/1/"+id+".jpg";
+const row=(n,oracle=n,collector=n)=>({
+  object:"card",id:uid(n),oracle_id:uid(100+oracle),name:"Continuity QA "+oracle,
+  lang:"en",layout:"normal",mana_cost:"{W}",cmc:1,type_line:"Creature — Human Cleric",
+  oracle_text:"Whenever another creature enters, you gain 1 life.",colors:["W"],color_identity:["W"],
+  keywords:[],legalities:{commander:"legal"},games:["paper"],digital:false,promo:false,border_color:"black",
+  frame:"2015",set:"clb",set_name:"Commander Legends",set_type:"draft_innovation",
+  collector_number:String(collector),rarity:"common",released_at:"2022-06-10",edhrec_rank:100+oracle,
+  finishes:["nonfoil","foil"],prices:{usd:"1.50",usd_foil:"2.50"},image_uris:{small:art(uid(n)),normal:art(uid(n)),large:art(uid(n))}
+});
+const rows=[1,2,3,4].map(n=>row(n)),alternate=row(9,1,99);
+(async()=>{
+ const host=await serveHomeScreen(()=>process.cwd());
+ const browser=await(wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
+ try{
+  const c=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],serviceWorkers:"block",reducedMotion:"no-preference"});
+  await useLocalLibrary(c,"Card continuity QA");
+  await c.route(url=>url.origin!==new URL(host.base).origin,route=>{
+    const url=new URL(route.request().url());
+    if(url.hostname==="api.scryfall.com"&&url.pathname==="/cards/search"){
+      const query=url.searchParams.get("q")||"",oracle=query.match(/oracleid:([a-f0-9-]+)/)?.[1];
+      const data=oracle?(oracle===rows[0].oracle_id?[alternate,rows[0]]:rows.filter(r=>r.oracle_id===oracle)):rows;
+      return route.fulfill({json:{object:"list",data,total_cards:data.length,has_more:false},headers:{"access-control-allow-origin":"*"}});
+    }
+    if(url.hostname==="cards.scryfall.io"){
+      const id=url.pathname.match(/([a-f0-9-]{36})\./)?.[1],n=Number(id?.slice(-2))||1;
+      return route.fulfill({contentType:"image/svg+xml",body:'<svg xmlns="http://www.w3.org/2000/svg" width="488" height="680"><rect width="488" height="680" rx="22" fill="'+["#2b3440","#66543d","#354757","#594567","#3e5948"][n%5]+'"/><text x="40" y="85" fill="white" font-size="42">QA '+n+'</text></svg>'});
+    }
+    return route.abort();
+  });
+  const p=await c.newPage(),errors=[];p.on("pageerror",e=>errors.push(e.message));p.setDefaultTimeout(18000);
+  await p.goto(host.base+"#/cards");
+  await p.getByRole("button",{name:/Advanced filters/}).click();
+  const form=p.locator(".directory-filter-form");
+  await form.locator('input[name="colorPip"][value="W"]').check({force:true});
+  await form.locator('input[name="effect"][value="lifegain"]').check({force:true});
+  await form.getByRole("button",{name:"Apply filters"}).click();
+  const tiles=p.locator('[data-release-group="directory-search"] [data-cxpick]');
+  await tiles.first().waitFor();
+  assert.equal(await tiles.count(),4);
+  const tile=tiles.filter({hasText:"Continuity QA 1"}).first();
+  await tile.scrollIntoViewIfNeeded();
+  const scroll=await p.locator("main.directory-page").evaluate(el=>{window.originalDirectory=el;return el.scrollTop;});
+  await tile.click();
+  const detail=p.locator(".cdsheet"),dialog=p.locator(".lb");
+  await detail.locator('[data-cdp="'+alternate.id+'"]').waitFor();
+  await detail.locator('[data-cdp="'+alternate.id+'"]').click();
+  await detail.locator('[data-cdf="foil"]').click();
+  await p.waitForFunction(id=>document.querySelector("#cdimg img")?.currentSrc.includes(id),alternate.id);
+  await detail.evaluate(el=>{window.originalDetail=el;window.originalClose=el.querySelector(".cdx");});
+  const open=async(id)=>{
+    await detail.getByRole("button",{name:"View full screen"}).click();
+    await p.waitForFunction(id=>document.querySelector(".lb.in:not(.is-shared-moving) .lb-img:not([aria-hidden])")?.currentSrc.includes(id),id);
+  };
+  const next=async id=>{
+    await dialog.press("ArrowRight");
+    await p.waitForFunction(id=>document.querySelector(".lb-img:not([aria-hidden])")?.currentSrc.includes(id),id);
+  };
+  const check=async(row)=>{
+    await dialog.waitFor({state:"detached"});
+    assert.equal(await detail.locator(".cd-meta h3").innerText(),row.name);
+    assert.match(await detail.locator("#cdimg img").getAttribute("src"),new RegExp(row.id));
+    assert.match(await detail.locator("#cdset").innerText(),new RegExp("#"+row.collector_number+"(?:\\s|$)"));
+    assert(await detail.evaluate(el=>el===window.originalDetail&&el.querySelector(".cdx")===window.originalClose&&!el.inert),"same detail, chrome and modal ownership");
+    await p.waitForFunction(()=>document.activeElement===document.querySelector(".cdsheet [data-a=directory-detail-enlarge]"));
+    assert.equal(await p.locator(".lb-shared-source-hidden").count(),0);
+    assert(await p.locator("main.directory-page").evaluate((el,y)=>el===window.originalDirectory&&Math.abs(el.scrollTop-y)<=1,scroll));
+  };
+  await open(alternate.id); await next(rows[1].id); await next(rows[2].id);
+  // Actual DOM touch pointer stream. While held, the underlying detail must be
+  // the committed card, and the single matte already revealing it.
+  const held=await dialog.evaluate(async lb=>{
+    const send=(type,y)=>lb.dispatchEvent(new PointerEvent(type,{pointerType:"touch",pointerId:19,isPrimary:true,bubbles:true,cancelable:true,clientX:178,clientY:y}));
+    send("pointerdown",350);send("pointermove",400);
+    await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);
+    const state={name:document.querySelector(".cd-meta h3").textContent,
+      shade:Number(getComputedStyle(lb.querySelector(".lb-bg")).opacity),
+      close:Number(getComputedStyle(lb.querySelector(".lb-x")).opacity),
+      matte:getComputedStyle(lb).backgroundColor,
+      hidden:getComputedStyle(document.querySelector("#cdimg")).visibility};
+    send("pointermove",510);send("pointerup",525);
+    return state;
+  });
+  assert.equal(held.name,rows[2].name);
+  assert(held.shade<.9&&held.close<.9,JSON.stringify(held));
+  assert.equal(held.matte,"rgba(0, 0, 0, 0)");
+  assert.equal(held.hidden,"hidden");
+  await check(rows[2]);
+  await open(rows[2].id);await next(rows[3].id);
+  await dialog.getByRole("button",{name:"Close enlarged card"}).click();
+  await check(rows[3]);
+  await open(rows[3].id);
+  await dialog.press("ArrowLeft");
+  await p.waitForFunction(id=>document.querySelector(".lb-img:not([aria-hidden])")?.currentSrc.includes(id),rows[2].id);
+  await p.evaluate(()=>history.back());await check(rows[2]);
+  await p.emulateMedia({reducedMotion:"reduce"});
+  await open(rows[2].id);await dialog.press("ArrowLeft");
+  await p.waitForFunction(id=>document.querySelector(".lb-img:not([aria-hidden])")?.currentSrc.includes(id),rows[1].id);
+  await p.keyboard.press("Escape");await check(rows[1]);
+  await detail.getByRole("button",{name:"Close card detail"}).click();
+  await detail.waitFor({state:"detached"});
+  assert.equal(await tiles.count(),4);assert.deepEqual(errors,[]);
+  console.log((wk?"WebKit":"Chromium")+": filtered Directory alternate foil → multi-card full view → held swipe, X, Back, reduced-motion Escape; exact selection, single matte, stable sheet/chrome, scroll PASS");
+ }finally{await browser.close();await host.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});
