@@ -1,5 +1,5 @@
 name: Decklist Section Motion Exact-Candidate Proof
-run-name: Decklist section #946 WebKit trace diagnosis
+run-name: Decklist section #946 isolated raster proof
 on:
   push:
     branches: [qa/decklist-section-946-reconciled]
@@ -12,13 +12,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [webkit]
+        engine: [chromium, webkit]
     env:
       EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 0681fa6616799918abe34180271af360d44b566e
+          ref: 6b0e2070ebad2464ff75ad13e8c0af836df99df8
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -36,7 +36,7 @@ jobs:
       - name: Actual long and narrow deck section interactions, rim pixels and interruption
         run: |
           if [[ "$EVERCRAFT_QA_ENGINE" == webkit ]]; then
-            sed -i 's/"chevron glides"/"chevron glides "+JSON.stringify(trace)/' tests/decklist-section-motion.browser.cjs
+
             EC_QA_HEADED=1 xvfb-run -a node tests/decklist-section-motion.browser.cjs
           else
             node tests/decklist-section-motion.browser.cjs
