@@ -95,3 +95,37 @@ test("reduced motion, unrelated controls and non-primary contacts do not move",(
   h.reduce();h.play(h.event(h.library));
   assert.equal(h.motions.length,0);
 });
+
+test("closing a custom picker immediately removes its input layer, before motion settles",()=>{
+  const first=app.indexOf("function closeInstantPicker("),last=app.indexOf("function openInstantPicker(",first);
+  let animations=0,focused=0;
+  const state={open:true,button:{isConnected:true,disabled:false,setAttribute:(name,value)=>assert.equal(value,"false"),focus:()=>focused++},
+    shield:{hidden:false},panel:{inert:false,setAttribute:(name,value)=>assert.equal(value,"true"),classList:{remove:name=>assert.equal(name,"is-open")}}};
+  const close=runInNewContext(app.slice(first,last)+"\ncloseInstantPicker",{instantPickerSession:state,animateInstantPicker:(s,open)=>{
+    assert.equal(s.open,false);assert.equal(s.shield.hidden,true);assert.equal(s.panel.inert,true);assert.equal(open,false);animations++;
+  }});
+  close(state);close(state);
+  assert.equal(animations,1);assert.equal(focused,1);
+  assert.match(css,/\.ec-instant-picker-shield\[hidden\]\{display:none!important;pointer-events:none\}/);
+});
+test("custom menu reverses an in-flight exit without letting stale promises retire the reopened menu",async()=>{
+  const first=app.indexOf("function animateInstantPicker("),last=app.indexOf("function closeInstantPicker(",first);
+  let retired=0,visible={opacity:".65",transform:"matrix(.94, 0, 0, .94, 0, 0)"};
+  const motions=[];
+  const panel={animate(frames,timing){let resolve,reject;const motion={frames,timing,finished:new Promise((a,b)=>{resolve=a;reject=b;}),finish:()=>resolve(),cancel:()=>reject(new Error("interrupted"))};motions.push(motion);return motion;}};
+  const state={panel,open:true,animation:null};
+  const animate=runInNewContext(app.slice(first,last)+"\nanimateInstantPicker",{instantPickerSession:state,matchMedia:()=>({matches:false}),compactPopupTiming:()=>({timing:{duration:140},scale:"scale(.92)"}),getComputedStyle:()=>visible,retireInstantPicker:()=>retired++});
+  animate(state,true);state.open=false;animate(state,false);const exit=motions.at(-1);
+  assert.equal(exit.frames[0].opacity,".65");
+  state.open=true;animate(state,true);const reopen=motions.at(-1);
+  assert.equal(reopen.frames[0].transform,visible.transform);assert.equal(reopen.frames[1].transform,"scale(1)");
+  exit.finish();await Promise.resolve();assert.equal(retired,0);assert.equal(state.animation,reopen);
+  reopen.finish();await Promise.resolve();assert.equal(retired,0);assert.equal(state.animation,null);
+  state.open=false;animate(state,false);motions.at(-1).finish();await Promise.resolve();assert.equal(retired,1);
+});
+test("only exact picker values are enhanced and account controls inherit their original route gate",()=>{
+  assert.match(app,/bindInstantPicker\(n\);bindInstantPicker\(document\.getElementById\("deck-search-mode"\)\)/);
+  assert.match(app,/const library=select\.id==="dsort"&&select\.closest\("\.deck-masthead \.sortsel"\)/);
+  assert.match(app,/pickerOwner\.isConnected&&!pickerOwner\.disabled&&accountEditorControls\(pickerOwner\)/);
+  assert.match(app,/select\.value=option\.value;select\.dispatchEvent\(new Event\("change",\{bubbles:true\}\)\)/);
+});

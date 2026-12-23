@@ -22,7 +22,7 @@ jobs:
           node-version: '22'
       - name: Verify exact candidate shell and source contracts
         run: |
-          git diff --exit-code 73c9e25f9750eb83c73863bacff3b5495917a294 -- app.js styles.css index.html sw.js tests
+          git diff --exit-code 4780c61fe38d44f417729acb8621d77b34f5cfd0 -- app.js styles.css index.html sw.js tests
           node scripts/update-shell-integrity.cjs --check
           node --test tests/decklist-shared-transition.test.cjs tests/decklist-pure-black-rim.test.cjs tests/shared-glass-material.test.cjs
       - name: Install normal disposable browser QA
