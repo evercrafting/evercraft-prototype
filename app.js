@@ -18367,8 +18367,10 @@ function magicPreviewSetCode(group){
 function magicPreviewCardArtwork(card){
   if(!card)return null;
   const images=revealImage(card)||card.remote||{};
-  const path=images.art_crop||images.art||bundledPreviewThumbnail(card)||images.normal||images.large||feedThumbnail(card);
-  return path?{path,alt:(card.n||"Revealed card")+" artwork"}:null;
+  const bundled=bundledPreviewThumbnail(card);
+  const path=bundled||images.art_crop||images.art||images.normal||images.large||feedThumbnail(card);
+  const fallback=[images.art_crop,images.normal,feedThumbnail(card)].find(url=>url&&url!==path)||"";
+  return path?{path,fallback,alt:(card.n||"Revealed card")+" artwork"}:null;
 }
 function magicPreviewSetArtwork(group){
   const code=magicPreviewSetCode(group);
@@ -18377,7 +18379,7 @@ function magicPreviewSetArtwork(group){
   if(code==="nau"&&magicExpansionArtwork.nau)return magicExpansionArtwork.nau;
   if(code==="mdd"){
     const featured=magicPreviewCardArtwork(group?.rows?.[0]);
-    if(featured)return featured;
+    if(featured)return {...featured,fallback:featured.fallback||magicExpansionArtwork.mdd?.path||""};
   }
   const expansion=magicExpansionRecords().find(item=>{
     const set=item.set||{};
@@ -18394,7 +18396,7 @@ function magicPreviewSetTabs(groups){
   return '<div class="magic-preview-set-tabs" role="tablist" aria-label="Revealed sets">'+
     tabs.map(tab=>{
       const on=tab.id===magicPreviewSetTab;
-      const image=tab.art?'<img src="'+o(tab.art.path)+'" alt="" loading="eager" decoding="async">':"";
+      const image=tab.art?'<img src="'+o(tab.art.path)+'" alt="" loading="eager" decoding="async"'+(tab.art.fallback?' data-release-art-fallback="'+o(tab.art.fallback)+'"':"")+'>':"";
       return '<button type="button" class="magic-preview-set-tab'+(tab.id==="all"?" magic-preview-set-tab-all":"")+
         (on?" on":"")+(tab.art||tab.id==="all"?"":" magic-preview-set-tab-fallback")+
         '" data-a="magic-preview-set" data-v="'+o(tab.id)+'" data-set="'+o(magicPreviewSetCode({id:tab.id}))+'" role="tab" aria-selected="'+on+'">'+
@@ -18405,20 +18407,61 @@ function magicPreviewSetBanner(group){
   const art=magicPreviewSetArtwork(group);
   const date=Number.isFinite(releaseDay(group.release))?group.release:"";
   return '<div class="magic-preview-group-heading magic-preview-set-banner'+(art?"":" magic-preview-set-banner-fallback")+'" data-set="'+o(magicPreviewSetCode(group))+'">'+
-    (art?'<img src="'+o(art.path)+'" alt="" loading="eager" decoding="async"'+(art.width?' width="'+art.width+'" height="'+art.height+'"':"")+'>':"")+
+    (art?'<img src="'+o(art.path)+'" alt="" loading="eager" decoding="async"'+(art.fallback?' data-release-art-fallback="'+o(art.fallback)+'"':"")+(art.width?' width="'+art.width+'" height="'+art.height+'"':"")+'>':"")+
     '<div class="magic-preview-set-banner-copy"><p class="magic-kicker">NEW CARDS</p><h3>'+o(group.title)+'</h3>'+
     (date?'<p class="magic-preview-set-banner-date">Releases <time datetime="'+o(date)+'">'+o(Ot(date))+'</time></p>':"")+
     '</div></div>';
 }
+let magicPreviewScrollFrame=0;
+function magicPreviewCancelScroll(){
+  if(magicPreviewScrollFrame)cancelAnimationFrame(magicPreviewScrollFrame);
+  magicPreviewScrollFrame=0;
+}
+function magicPreviewEase(t){
+  // Match the shared Explore curve: cubic-bezier(.2,.7,.22,1).
+  const x1=.2,y1=.7,x2=.22,y2=1;
+  let guess=t;
+  for(let i=0;i<5;i++){
+    const u=1-guess;
+    const x=3*u*u*guess*x1+3*u*guess*guess*x2+guess*guess*guess;
+    const dx=3*u*u*x1+6*u*guess*(x2-x1)+3*guess*guess*(1-x2);
+    if(Math.abs(dx)<1e-4)break;
+    guess-=(x-t)/dx;
+  }
+  const u=1-guess;
+  return 3*u*u*guess*y1+3*u*guess*guess*y2+guess*guess*guess;
+}
+function magicPreviewAnimateScroll(screen,target){
+  magicPreviewCancelScroll();
+  const end=Math.max(0,Math.min(target,screen.scrollHeight-screen.clientHeight));
+  const start=screen.scrollTop;
+  const delta=end-start;
+  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(reduce||Math.abs(delta)<2){
+    screen.scrollTop=end;
+    return;
+  }
+  const duration=Math.min(520,Math.max(280,Math.abs(delta)*.42));
+  const t0=performance.now();
+  const step=now=>{
+    const t=Math.min(1,(now-t0)/duration);
+    screen.scrollTop=start+delta*magicPreviewEase(t);
+    if(t<1)magicPreviewScrollFrame=requestAnimationFrame(step);
+    else magicPreviewScrollFrame=0;
+  };
+  magicPreviewScrollFrame=requestAnimationFrame(step);
+}
+Bt.addEventListener("pointerdown",event=>{
+  if(magicPreviewScrollFrame&&event.target.closest?.(".magic-screen")&&!event.target.closest?.(".magic-preview-set-tab"))magicPreviewCancelScroll();
+},{passive:true});
 function magicPreviewScrollToSet(id){
   const screen=Bt.querySelector(".magic-screen");
   if(!screen)return;
   const tabs=screen.querySelector(".magic-preview-set-tabs");
-  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const behavior=reduce?"auto":"smooth";
   if(!id||id==="all"){
     const heading=screen.querySelector(".magic-preview-heading");
-    heading?.scrollIntoView({block:"start",behavior});
+    if(!heading)return;
+    magicPreviewAnimateScroll(screen,screen.scrollTop+heading.getBoundingClientRect().top-screen.getBoundingClientRect().top);
     return;
   }
   const section=[...screen.querySelectorAll("[data-magic-feed-group]")].find(node=>node.dataset.magicFeedGroup===id);
@@ -18428,14 +18471,7 @@ function magicPreviewScrollToSet(id){
   const header=document.querySelector(".bar")||document.querySelector("header");
   const stickTop=header?header.getBoundingClientRect().bottom:screen.getBoundingClientRect().top;
   const stickyBottom=stickTop+(tabs?.offsetHeight||0);
-  const top=screen.scrollTop+section.getBoundingClientRect().top-stickyBottom;
-  screen.scrollTo({top:Math.max(0,top),behavior});
-  const settle=()=>{
-    const gap=section.getBoundingClientRect().top-stickyBottom;
-    if(Math.abs(gap)>1)screen.scrollTop+=gap;
-  };
-  if(behavior==="auto")settle();
-  else requestAnimationFrame(()=>requestAnimationFrame(settle));
+  magicPreviewAnimateScroll(screen,screen.scrollTop+section.getBoundingClientRect().top-stickyBottom);
 }
 function magicPreviewGroups(cards,all=false){
   const list=h.prefs.magicPreviewLayout==="list";

@@ -27,7 +27,10 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
   await p.goto(server.base+"#/list/gisa",{waitUntil:"domcontentloaded"});
   const list=p.locator("#listmain");
   const tile=p.getByRole("button",{name:/^Sol Ring.*open card detail/i});
-  await tile.scrollIntoViewIfNeeded();
+  for(let attempt=0;;attempt++){
+    try{await tile.waitFor({state:"visible"});await tile.scrollIntoViewIfNeeded();break;}
+    catch(error){if(attempt>=3||!/not attached to the DOM/.test(error.message))throw error;await p.evaluate(()=>new Promise(requestAnimationFrame));}
+  }
   const listBefore=await list.evaluate(el=>{window.listNode=el;return el.scrollTop;});
   await tile.tap({force:true});
   const viewer=p.locator(".viewer"),center=p.locator(".viewer .slot:not(.side) .slide").first();
