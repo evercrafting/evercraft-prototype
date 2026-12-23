@@ -56,6 +56,8 @@ test("Card Previews revealed sets use live cinematic tabs and banners, and New P
   assert.match(css, /\.magic-screen \.magic-preview-set-tabs\{[^}]*position:sticky/);
   assert.match(css, /\.magic-screen \.magic-preview-set-tabs\{[^}]*background:var\(--bg\)/);
   assert.match(app, /function magicPreviewAnimateScroll\(screen,target\)/);
+  assert.match(app, /tab\.focus\(\{preventScroll:true\}\)/);
+  assert.match(css, /body\.chrome main\.magic-screen\{[^}]*overflow-anchor:none/);
   assert.match(css, /prefers-reduced-motion:no-preference\)\{\s*\.magic-screen \.magic-preview-set-tab/);
   assert.match(css, /#app:has\(>main\.magic-screen\)>\.primary-header-frost/);
   assert.match(app, /code==="mdd"/);
