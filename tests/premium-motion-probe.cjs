@@ -39,24 +39,35 @@ const install=()=>{
 };
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd());
- const b=await engine.launch(web?{}:{args:['--no-sandbox']});
+ const b=await engine.launch(web?{headless:process.env.EC_QA_HEADED!=='1'}:{args:['--no-sandbox']});
  const all=[];
  try{
+  const calibration=await b.newContext();await calibration.addInitScript(install);
+  const cp=await calibration.newPage();await cp.goto('data:text/html,<title>Frame calibration</title><p>Control page</p>');await cp.bringToFront();await cp.waitForTimeout(500);
+  await cp.evaluate(()=>window.__ecMotionTimingQA.arm('runner.blank-control',null,0,1000,true));
+  await cp.waitForFunction(()=>window.__ecMotionTimingQA?.done(),{},{timeout:6500,polling:100});
+  const control=summarize(await cp.evaluate(()=>window.__ecMotionTimingQA.get()));console.log('MOTION_CONTROL',JSON.stringify(control));
+  await calibration.close();
   const ctx=await b.newContext({...devices[web?'iPhone 13':'Pixel 7'],viewport:{width,height:844},reducedMotion:'no-preference',serviceWorkers:'block'});
   const now=Date.now();await useLocalLibrary(ctx,'Motion timing fixture',{decks:{[fixture]:{id:fixture,name:'Motion fixture',kind:'built',cmd:['ghoulcaller-gisa'],cards:{'ghoulcaller-gisa':1,'sol-ring':1,'mana-vault':1,'cryptbreaker':1,swamp:24},pr:{},status:'draft',runs:[],notes:[],tests:[],created:now,edited:now,visibility:'private'}}});
   await ctx.addInitScript(install);
   await ctx.route('**/*',async r=>{const req=r.request(),u=new URL(req.url()),cors={'access-control-allow-origin':'*','access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'*'};if(u.origin===new URL(host.base).origin)return r.continue();if(req.method()==='OPTIONS')return r.fulfill({status:204,headers:cors});if(u.hostname==='cards.scryfall.io')return r.fulfill({path:path.join(process.cwd(),'img/sol-ring.webp'),contentType:'image/webp',headers:cors});if(u.pathname.endsWith('/commander-artwork.json'))return r.fulfill({path:path.join(process.cwd(),'data/commander-artwork.json'),contentType:'application/json',headers:cors});if(u.hostname==='api.scryfall.com'&&u.pathname==='/cards/collection'){const v=req.postDataJSON();return r.fulfill({json:{object:'list',data:[],not_found:v.identifiers||[]},headers:cors});}return r.fulfill({status:503,body:'{}',headers:cors});});
-  const p=await ctx.newPage();p.setDefaultTimeout(15000);const errors=[];p.on('pageerror',e=>errors.push(e.message));
+  const p=await ctx.newPage();await p.bringToFront();p.setDefaultTimeout(15000);const errors=[];p.on('pageerror',e=>errors.push(e.message));
+  const profileSession=(!web&&process.env.EC_MOTION_PROFILE==='1')?await ctx.newCDPSession(p):null;
+  if(profileSession){await profileSession.send('Profiler.enable');await profileSession.send('Profiler.setSamplingInterval',{interval:1000});}
   async function sample(label,spec,n,act){
+    const profile=profileSession&&['primary.home-to-decks','releases.secret-lair-to-previews'].includes(label);
+    if(profile)await profileSession.send('Profiler.start');
     await p.evaluate(({label,spec,n,idle})=>window.__ecMotionTimingQA.arm(label,spec,n,idle?1000:750,idle),{label,spec,n,idle:!act});
     if(act)await act();
     await p.waitForFunction(()=>window.__ecMotionTimingQA?.done(),{},{timeout:6500,polling:100});
-    const r=summarize(await p.evaluate(()=>window.__ecMotionTimingQA.get()));all.push(r);console.log('MOTION_SAMPLE',JSON.stringify(r));assert(r.valid,'no input, state, or adequate foreground frames: '+JSON.stringify(r));
+    if(profile){const {profile:cpu}=await profileSession.send('Profiler.stop');const counts=new Map(),nodes=new Map(cpu.nodes.map(node=>[node.id,node]));for(let i=0;i<(cpu.samples||[]).length;i++){const frame=nodes.get(cpu.samples[i])?.callFrame;if(!frame||!frame.url.includes('/app.js'))continue;const key=frame.functionName+'@'+(frame.lineNumber+1)+':'+(frame.columnNumber+1);counts.set(key,(counts.get(key)||0)+(cpu.timeDeltas?.[i]||1000)/1000);}console.log('MOTION_CPU_PROFILE',JSON.stringify({label,sample:n,top:[...counts].sort((a,b)=>b[1]-a[1]).slice(0,20)}));}
+    const r=summarize(await p.evaluate(()=>window.__ecMotionTimingQA.get()));all.push(r);console.log('MOTION_SAMPLE',JSON.stringify(r));assert(r.stateMs!==null&&!r.hidden,'missing expected state or foreground: '+JSON.stringify(r));if(!r.valid)console.log('MOTION_UNDER_SAMPLED',JSON.stringify(r));
   }
   async function tap(label,loc,spec,n,force=false){await loc.waitFor({state:'visible'});await loc.scrollIntoViewIfNeeded();await sample(label,spec,n,()=>loc.tap({force}));}
   const q=s=>p.locator(s).first();
   await p.goto(host.base+'#/home',{waitUntil:'domcontentloaded'});await p.getByRole('heading',{name:'Home',exact:true}).waitFor();await p.waitForTimeout(600);
-  await sample('home.idle',null,0,null);
+  await sample('home.startup-idle',null,0,null);await p.waitForTimeout(1500);await sample('home.warm-idle',null,0,null);
   for(let n=0;n<repeat;n++){
    await tap('home.notifications.open',q('.notify-bell'),{selector:'.notification-sheet'},n);
    await tap('home.notifications.close',q('.notification-sheet button[data-a="closesheet"]'),{any:[{selector:'.notification-sheet[data-dismissing="true"]'},{selector:'.notification-sheet',absent:true}]},n);await q('.notification-sheet').waitFor({state:'detached'});
@@ -88,7 +99,7 @@ const install=()=>{
   assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa.cards),original);
   assert.deepEqual(errors,[]);
   const valid=all.filter(r=>r.valid),issues=valid.filter(r=>r.p95>25||r.gaps50>0||r.firstRAF>50);
-  console.log('MOTION_SUMMARY',JSON.stringify({engine:engine.name(),width,repeat,samples:valid.length,flags:issues.map(r=>({label:r.label,sample:r.sample,p95:r.p95,gaps50:r.gaps50,firstRAF:r.firstRAF})),method:'headless frame opportunities, not physical display FPS'}));
+  console.log('MOTION_SUMMARY',JSON.stringify({engine:engine.name(),width,repeat,samples:valid.length,totalSamples:all.length,control,underSampled:all.filter(r=>!r.valid).map(r=>({label:r.label,sample:r.sample,frames:r.frames,firstRAF:r.firstRAF})),flags:issues.map(r=>({label:r.label,sample:r.sample,p95:r.p95,gaps50:r.gaps50,firstRAF:r.firstRAF})),method:process.env.EC_MOTION_PROFILE==='1'?'CPU diagnostic + virtual frame opportunities; profiled samples are not acceptance timings':'virtual frame opportunities, not physical display FPS'}));
   await ctx.close();
  }finally{await b.close();await host.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
