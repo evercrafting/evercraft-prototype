@@ -18,6 +18,11 @@ test("Decklist detail uses one unclipped, short artwork flight", () => {
   assert.match(css, /\.decklist-shared-source-hidden\{visibility:hidden!important\}/);
   assert.match(css, /\.viewer > \.decklist-shared-flight\{[^}]*position:fixed[^}]*pointer-events:none/);
   assert.doesNotMatch(css, /\.viewer\.decklist-shared-transition \.scrim\{[^}]*backdrop-filter/);
+  assert.match(css,/\.viewer\.decklist-card-viewer \.scrim\{background:rgba\(0,0,0,\.80\)\}/);
+  assert.match(css,/\.viewer\.decklist-card-viewer:not\(\.decklist-shared-transition\):not\(\.v-dismissing\) \.scrim\{[^}]*backdrop-filter:blur\(22px\) saturate\(\.7\)!important/);
+  assert.match(app,/className="viewer"\+\(listReturn\?" decklist-card-viewer":""\)/);
+  assert.match(app,/paintDecklistViewerChrome\(panel\.closest\("\.viewer"\),frame\.shade\)/);
+  assert.match(app,/fadeDecklistViewerChrome\(viewer,0,\(\)=>baseClose\(viewer\)\)/);
   assert.match(motion,/bridge\(card,art\);\s*flight\(/,"opaque destination is mounted before flight");
   assert.doesNotMatch(motion,/borderRadius:radius|radiusOf\(/,"never scale a fixed grid-pixel radius or misread the elliptical shorthand");
   assert.match(css,/border-radius:var\(--cr\);clip-path:inset\(0 round var\(--cr\)\)/,"flight clips raw image corners with the same proportional radius");

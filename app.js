@@ -12592,7 +12592,7 @@ function Od(e,t){if(L.back&&t===0){const back=reverseFaceArtwork(e,ge(e),true);i
     if(Math.abs(offset)<=2)Pn(Od(card,offset));
     if(Math.abs(offset)<=1&&(b.qty[card.s]||b.base[card.s])>0)Pn(viewerPanelArtwork(card,ge(card)));
   }
-}function Ji(e,t){const listReturn=e==="list"?captureDecklistViewerReturn(t):null,trigger=listReturn?listReturn.trigger:document.activeElement;if(floatingNotice&&!floatingNotice.spec.persistent)closeFloatingNotice({restore:false});if(L.list=Bd(e),L.i=L.list.findIndex(function(s){return s.s===t}),L.i<0){var a=$(t);if(!a)return;L.list=[a],L.i=0}L.back=!1,L.pend=0,Jt();var r=document.querySelector(".viewer");r||(r=document.createElement("div"),r.className="viewer",r.setAttribute("role","dialog"),r.setAttribute("aria-modal","true"),r.setAttribute("aria-label","Card viewer"),r.innerHTML='<div class="scrim" data-a="close"></div><div class="v-content"><div class="v-top">'+cardViewerGrip()+'<button class="ec-floating-control ib v-close" data-a="close" aria-label="Close and return">'+m.x+'</button><span class="vh" id="viewer-announcement" role="status"></span><span class="v-count n" id="vcount"></span><span style="width:44px" aria-hidden="true"></span></div><div class="v-body"><div class="car" id="car"><button class="ec-floating-control v-arrow l" data-a="prev" aria-label="Previous card">'+m.back+'</button><div class="track" id="track"></div><button class="ec-floating-control v-arrow r" data-a="next" aria-label="Next card">'+m.next+'</button></div><div class="card-viewer-face-slot">'+faceControl('v-face','flip')+'</div><div id="vinfo"></div></div></div>',mountShellOverlay(r),listReturn&&decklistViewerReturns.set(r,listReturn),activateCoreModal(r,trigger,r.querySelector(".v-top button")),document.documentElement.style.overflow="hidden",document.body.classList.add("viewing"),qd(),jd(document.getElementById("car"))),ba(!0),Xt(),Ki(),ka(L.list[L.i]),syncFloatingNotice()}function qd(){var e=document.getElementById("track");L.slots=[],e.innerHTML="";for(var t=-2;t<=2;t++){var n=document.createElement("div");n.className="slot",n.innerHTML='<div class="slide"><img class="cardimg lo" alt="" width="488" height="680" decoding="async"><img class="cardimg hi" alt="" width="672" height="936" decoding="async"></div>',e.appendChild(n),L.slots.push({el:n,k:t,lo:n.querySelector(".lo"),hi:n.querySelector(".hi"),key:null})}}function Dd(e,t){var n=L.list.length,a=$i(e.k);
+}function Ji(e,t){const listReturn=e==="list"?captureDecklistViewerReturn(t):null,trigger=listReturn?listReturn.trigger:document.activeElement;if(floatingNotice&&!floatingNotice.spec.persistent)closeFloatingNotice({restore:false});if(L.list=Bd(e),L.i=L.list.findIndex(function(s){return s.s===t}),L.i<0){var a=$(t);if(!a)return;L.list=[a],L.i=0}L.back=!1,L.pend=0,Jt();var r=document.querySelector(".viewer");r||(r=document.createElement("div"),r.className="viewer"+(listReturn?" decklist-card-viewer":""),r.setAttribute("role","dialog"),r.setAttribute("aria-modal","true"),r.setAttribute("aria-label","Card viewer"),r.innerHTML='<div class="scrim" data-a="close"></div><div class="v-content"><div class="v-top">'+cardViewerGrip()+'<button class="ec-floating-control ib v-close" data-a="close" aria-label="Close and return">'+m.x+'</button><span class="vh" id="viewer-announcement" role="status"></span><span class="v-count n" id="vcount"></span><span style="width:44px" aria-hidden="true"></span></div><div class="v-body"><div class="car" id="car"><button class="ec-floating-control v-arrow l" data-a="prev" aria-label="Previous card">'+m.back+'</button><div class="track" id="track"></div><button class="ec-floating-control v-arrow r" data-a="next" aria-label="Next card">'+m.next+'</button></div><div class="card-viewer-face-slot">'+faceControl('v-face','flip')+'</div><div id="vinfo"></div></div></div>',mountShellOverlay(r),listReturn&&decklistViewerReturns.set(r,listReturn),activateCoreModal(r,trigger,r.querySelector(".v-top button")),document.documentElement.style.overflow="hidden",document.body.classList.add("viewing"),qd(),jd(document.getElementById("car"))),ba(!0),Xt(),Ki(),ka(L.list[L.i]),syncFloatingNotice()}function qd(){var e=document.getElementById("track");L.slots=[],e.innerHTML="";for(var t=-2;t<=2;t++){var n=document.createElement("div");n.className="slot",n.innerHTML='<div class="slide"><img class="cardimg lo" alt="" width="488" height="680" decoding="async"><img class="cardimg hi" alt="" width="672" height="936" decoding="async"></div>',e.appendChild(n),L.slots.push({el:n,k:t,lo:n.querySelector(".lo"),hi:n.querySelector(".hi"),key:null})}}function Dd(e,t){var n=L.list.length,a=$i(e.k);
   if(a&&L.ctx?.synergy){
     const index=viewerIndex(e.k);
     a=L.list[index]=synergyCard(L.ctx.synergy[index]);
@@ -12785,9 +12785,38 @@ function cardPullFrame(y,height,scaleArtwork=true){
   const progress=Math.min(1,y/Math.max(155,height*.43));
   return {y,scale:scaleArtwork?1-.062*progress:1,shade:1-.86*progress,opacity:1};
 }
+function decklistViewerChrome(viewer){
+  return viewer?[...viewer.querySelectorAll(".v-top,.card-viewer-face-slot")]:[];
+}
+function paintDecklistViewerChrome(viewer,opacity){
+  if(!viewer?.classList.contains("decklist-card-viewer"))return;
+  for(const el of decklistViewerChrome(viewer)){
+    if(opacity==null||opacity===""||Number(opacity)>=.999)el.style.opacity="";
+    else el.style.opacity=String(opacity);
+  }
+}
+function fadeDecklistViewerChrome(viewer,to,done){
+  const chrome=decklistViewerChrome(viewer);
+  if(!viewer||!chrome.length||!chrome[0].animate){done?.();return;}
+  const duration=180;
+  let pending=chrome.length,settled=false;
+  const finish=()=>{
+    if(settled)return;
+    settled=true;
+    if(to>=.999)paintDecklistViewerChrome(viewer,1);
+    done?.();
+  };
+  for(const el of chrome){
+    const from=Number(getComputedStyle(el).opacity);
+    const motion=el.animate([{opacity:from},{opacity:to}],{duration,easing:"ease-out",fill:"both"});
+    motion.onfinish=()=>{if(--pending<=0)finish();};
+  }
+  setTimeout(finish,duration+80);
+}
 function paintCardPull(panel,backdrop,frame){
   panel.style.transform=cardPullTransform(frame.y,frame.scale);
   backdrop.style.opacity=frame.shade;
+  paintDecklistViewerChrome(panel.closest(".viewer"),frame.shade);
 }
 function readCardPull(panel,backdrop){
   const transform=getComputedStyle(panel).transform;
@@ -12836,7 +12865,7 @@ function bindViewerPullToClose(carousel){
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
   let pull,raf=0,settle,closing=false;
   // This panel contains text and controls: translate to follow the finger but do not rescale their raster.
-  const reset=()=>{panel.style.transform="";backdrop.style.opacity="";};
+  const reset=()=>{panel.style.transform="";backdrop.style.opacity="";paintDecklistViewerChrome(viewer,1);};
   function navigate(){
     // Retire the actual DOM portal before canceling finished compositor effects.
     // An invisible but still mounted view can paint again on some GPU paths.
@@ -24821,7 +24850,10 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     const result=baseJi.apply(this,arguments);
     if(base==="list"){
       const viewer=decklistViewer();
-      if(viewer&&(!state||state.viewer!==viewer)){restore();begin(viewer);}
+      if(viewer&&reduced.matches){
+        paintDecklistViewerChrome(viewer,0);
+        fadeDecklistViewerChrome(viewer,1);
+      }else if(viewer&&(!state||state.viewer!==viewer)){restore();begin(viewer);}
     }
     return result;
   };
@@ -24836,6 +24868,12 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
   const baseClose=navigateCardViewerClose;
   navigateCardViewerClose=function(viewer){
     const s=state;
+    if(viewer?.classList.contains("decklist-card-viewer")&&reduced.matches&&viewer.dataset.chromeClosing!=="1"){
+      viewer.dataset.chromeClosing="1";
+      viewer.inert=true;
+      fadeDecklistViewerChrome(viewer,0,()=>baseClose(viewer));
+      return;
+    }
     if(!s||s.viewer!==viewer||!viewer.isConnected||viewer.hidden)return baseClose.apply(this,arguments);
     if(s.closing)return;
     const card=viewerCard(viewer),slug=card?.closest(".slot")?.dataset.s;
