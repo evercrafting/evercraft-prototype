@@ -129,3 +129,12 @@ test("only exact picker values are enhanced and account controls inherit their o
   assert.match(app,/pickerOwner\.isConnected&&!pickerOwner\.disabled&&accountEditorControls\(pickerOwner\)/);
   assert.match(app,/select\.value=option\.value;select\.dispatchEvent\(new Event\("change",\{bubbles:true\}\)\)/);
 });
+
+test("the two animated pickers paint a single stable graphite surface without live backdrop sampling",()=>{
+  const start=css.indexOf(".ec-instant-picker-menu{"),end=css.indexOf(".ec-instant-picker-option{",start);
+  assert(start>=0&&end>start);
+  const material=css.slice(start,end);
+  assert.match(material,/background:var\(--ec-popup-sheen\),var\(--ec-popup-matte\)/);
+  assert.match(material,/@media\(prefers-reduced-transparency:reduce\)\{\s*\.ec-instant-picker-menu\{background:var\(--ec-popup-matte\)\}/);
+  assert.doesNotMatch(material,/backdrop-filter|::before|background:transparent|rgba\(/);
+});
