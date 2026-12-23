@@ -1,19 +1,17 @@
-name: Full catalog worker proof against reconciled premium tabs
+name: Extended virtual phone motion route coverage
 on:
   push:
     branches: [qa/premium-motion-segmented-20261222]
 permissions:
   contents: read
 jobs:
-  proof:
+  coverage:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
         engine: [webkit, chromium]
-        variant: [baseline, proof]
-    name: "${{ matrix.engine }} / ${{ matrix.variant }}"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,30 +19,22 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 96ba7214d7abe97e8cfffd671fe39811502d2ba1
+          ref: 200fd6bf07b2e988ebb24ddd65a9ecc14c5d9905
           path: product
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Measure and validate exact catalog behavior in isolated checkout
+      - name: Measure real taps on additional routes
         working-directory: product
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-          VARIANT: ${{ matrix.variant }}
-          EC_MOTION_REPEAT: '3'
+          EC_MOTION_REPEAT: '2'
           EC_MOTION_WIDTH: '390'
+          EC_EXTENDED: '1'
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "96ba7214d7abe97e8cfffd671fe39811502d2ba1"
-          if [ "$VARIANT" = proof ]; then
-            git apply --check ../qa-source/tests/artwork-refresh-proof.patch
-            git apply ../qa-source/tests/artwork-refresh-proof.patch
-            cp ../qa-source/tests/commander-artwork-worker.test.cjs tests/
-            node scripts/update-shell-integrity.cjs
-            node --test tests/commander-artwork-worker.test.cjs tests/commander-artwork-catalog.test.cjs tests/commander-artwork-provider-fallback.test.cjs tests/strict-commander-art.test.cjs tests/commander-artwork-scale.test.cjs
-            export EC_ARTWORK_PROOF=1
-          fi
+          test "$(git rev-parse HEAD)" = "200fd6bf07b2e988ebb24ddd65a9ecc14c5d9905"
           node scripts/update-shell-integrity.cjs --check
           npm install --prefix "$RUNNER_TEMP/motion-browser" --no-audit --no-fund playwright@1.56.1
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/motion-browser/node_modules/playwright"

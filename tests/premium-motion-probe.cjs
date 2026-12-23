@@ -19,7 +19,7 @@ const install=()=>{
  const perf=performance;
  const state={current:null};
  function matches(spec){if(!spec)return true;if(spec.any)return spec.any.some(matches);const n=spec.selector?document.querySelector(spec.selector):null;
-  if(spec.hash&&location.hash!==spec.hash)return false;
+  if(spec.hash&&location.hash!==spec.hash)return false;if(spec.heading&&![...document.querySelectorAll('h1,h2,h3,[role=heading]')].some(el=>el.textContent.trim()===spec.heading))return false;
   if(spec.selector){if(spec.absent)return !n;if(!n)return false;if(spec.text&&n.textContent.trim()!==spec.text)return false;if(spec.attr&&n.getAttribute(spec.attr)!==spec.value)return false;}
   return true;
  }
@@ -106,6 +106,31 @@ const install=()=>{
     await tap('viewer.fullscreen.open',q('.viewer .slot:not(.side) .slide'),{selector:'.lb'},n,true);
     await tap('viewer.fullscreen.return',p.getByRole('button',{name:'Close enlarged card',exact:true}),{selector:'.lb',absent:true},n);await q('.lb').waitFor({state:'detached'});
     await tap('decklist.viewer.return',p.getByRole('button',{name:'Close and return',exact:true}),{selector:'.viewer',absent:true},n);await q('.viewer').waitFor({state:'detached'});
+  }
+  if(process.env.EC_EXTENDED==='1'){
+   await p.goto(host.base+'#/home');await p.getByRole('heading',{name:'Home',exact:true}).waitFor();
+   for(let n=0;n<repeat;n++){
+    await tap('explore.open',p.locator('#capnav').getByRole('button',{name:'Explore',exact:true}),{selector:'#explore-layer'},n);
+    await tap('explore.close',q('#explore-layer .explore-exit'),{selector:'#explore-layer',absent:true},n);await q('#explore-layer').waitFor({state:'detached'});
+   }
+   await tap('drawer.open',p.getByRole('button',{name:'Open menu',exact:true}).first(),{selector:'.drawer'},0);
+   await tap('drawer.settings',p.locator('.drawer').getByRole('link',{name:'Settings',exact:true}),{hash:'#/settings'},0);
+   await p.getByRole('heading',{name:'Deck Preferences',exact:true}).waitFor();
+   await tap('settings.deck-analysis',p.getByRole('link',{name:/Deck analysis & recommendations/}),{hash:'#/settings/deck'},0);
+   await p.goto(host.base+'#/decks');await q('main.decks-screen').waitFor();
+   await tap('library.new-deck.open',p.getByRole('button',{name:'New Deck',exact:true}),{selector:'.sheet'},0);
+   await tap('library.new-deck.scratch',p.getByRole('button',{name:/^Build from scratch/}),{selector:'.scratch-builder'},0);
+   await tap('library.new-deck.scratch.close',q('.scratch-builder [data-a="closesheet"]'),{any:[{selector:'.scratch-builder[data-dismissing="true"]'},{selector:'.scratch-builder',absent:true}]},0);await q('.scratch-builder').waitFor({state:'detached'});
+   await p.goto(host.base+'#/list/gisa');await q('#listmain').waitFor();
+   for(let n=0;n<repeat;n++){
+    await tap('decklist.card-menu.open',p.getByRole('button',{name:'Card actions for Sol Ring',exact:true}),{selector:'.deck-card-actions'},n);
+    await sample('decklist.card-menu.close',{any:[{selector:'.deck-card-actions[data-dismissing="true"]'},{selector:'.deck-card-actions',absent:true}]},n,()=>p.mouse.click(width/2,100));
+    await q('.deck-card-actions').waitFor({state:'detached'});
+   }
+   await p.goto(host.base+'#/play/gisa');await p.getByRole('heading',{name:'Opening hand',exact:true}).waitFor();
+   await tap('playtest.draw-seven',p.getByRole('button',{name:'Draw seven',exact:true}),{any:[{selector:'.pt-dealing'},{selector:'.pt-c[data-z="h"]'}]},0);
+   await p.getByRole('button',{name:'Keep 7',exact:true}).waitFor();await q('.pt-dealing').waitFor({state:'detached'});
+   await tap('playtest.keep-seven',p.getByRole('button',{name:'Keep 7',exact:true}),{hash:'#/play/gisa',heading:'Goldfish table'},0);
   }
   assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa.cards),original);
   assert.deepEqual(errors,[]);
