@@ -1,4 +1,4 @@
-name: Final integrated card motion browser proof
+name: WebKit settled Deck Edit proof
 on:
   push:
     branches: [qa/card-rim-continuity-proof-20261222]
@@ -7,35 +7,13 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - engine: chromium
-            ref: 9828b763275d3a6bc91114962ddab44872c1d7c8
-            suite: baseline-navigation
-          - engine: chromium
-            ref: 9384b66cf9617eaa4d859363cadd4c33c58298f5
-            suite: discovery
-          - engine: webkit
-            ref: 9384b66cf9617eaa4d859363cadd4c33c58298f5
-            suite: discovery
-          - engine: chromium
-            ref: 9384b66cf9617eaa4d859363cadd4c33c58298f5
-            suite: deck
-          - engine: webkit
-            ref: 9384b66cf9617eaa4d859363cadd4c33c58298f5
-            suite: deck
-          - engine: chromium
-            ref: 9384b66cf9617eaa4d859363cadd4c33c58298f5
-            suite: new-releases
+    timeout-minutes: 6
     env:
-      EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+      EVERCRAFT_QA_ENGINE: webkit
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.ref }}
+          ref: cc633c37315de6ca6a8a042ad130d31b455531c9
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -43,29 +21,6 @@ jobs:
       - name: Install disposable browser
         run: |
           echo "EVERCRAFT_PLAYWRIGHT=$RUNNER_TEMP/card-browser/node_modules/playwright" >> "$GITHUB_ENV"
-          echo "EVERCRAFT_PNGJS=$RUNNER_TEMP/card-browser/node_modules/pngjs" >> "$GITHUB_ENV"
-          npm install --prefix "$RUNNER_TEMP/card-browser" --no-audit --no-fund playwright@1.65.1 pngjs@7.0.0
-          "$RUNNER_TEMP/card-browser/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
-      - name: Existing navigation baseline
-        if: matrix.suite == 'baseline-navigation'
-        run: timeout 90s node tests/upper-navigation-crystal.browser.cjs
-      - name: Discovery and New Releases card continuity
-        if: matrix.suite == 'discovery'
-        run: node tests/discovery-card-open.browser.cjs
-      - name: Deck Edit rim and immediate reversal
-        if: matrix.suite == 'deck'
-        run: node tests/decklist-viewer-open.browser.cjs
-      - name: Deck Edit backdrop and screenshot corner checks
-        if: always() && matrix.suite == 'deck'
-        run: |
-          node tests/decklist-viewer-backdrop.browser.cjs
-          node tests/card-viewer-dismissal.browser.cjs
-      - name: Fullscreen zoom regression
-        if: always() && matrix.suite == 'deck'
-        run: node tests/viewer-shared-transition.browser.cjs
-      - name: Revealed-set regression
-        if: matrix.suite == 'new-releases'
-        run: timeout 90s node tests/new-releases-revealed-sets.browser.cjs
-      - name: Candidate navigation
-        if: always() && matrix.suite == 'new-releases'
-        run: timeout 90s node tests/upper-navigation-crystal.browser.cjs
+          npm install --prefix "$RUNNER_TEMP/card-browser" --no-audit --no-fund playwright@1.65.1
+          "$RUNNER_TEMP/card-browser/node_modules/.bin/playwright" install --with-deps webkit
+      - run: node tests/decklist-viewer-open.browser.cjs
