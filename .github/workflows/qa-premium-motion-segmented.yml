@@ -1,4 +1,4 @@
-name: Exact reconciled artwork handoff premium motion QA
+name: Recheck focused motion against current combined baseline
 on:
   push:
     branches: [qa/premium-motion-segmented-20261222]
@@ -7,39 +7,33 @@ permissions:
 jobs:
   mobile:
     runs-on: ubuntu-24.04
-    timeout-minutes: 13
+    timeout-minutes: 8
     strategy:
       fail-fast: false
       matrix:
         engine: [webkit, chromium]
+        revision: [1bf2d513b14d682f3305e11ebc08601972d85b85, 24e965d1847ed36ac8a93d1dba93536f3a06c273]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 24e965d1847ed36ac8a93d1dba93536f3a06c273
+          ref: ${{ matrix.revision }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Exact artwork and motion regression coverage
+      - name: Focused cold and warm interaction timing
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-          EC_MOTION_REPEAT: '2'
           EC_MOTION_WIDTH: '390'
-          EC_EXPECT_ARTWORK_WORKER_STORE: '1'
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "24e965d1847ed36ac8a93d1dba93536f3a06c273"
+          test "$(git rev-parse HEAD)" = "${{ matrix.revision }}"
           node scripts/update-shell-integrity.cjs --check
-          node --test tests/commander-artwork-worker.test.cjs tests/commander-artwork-catalog.test.cjs tests/commander-artwork-provider-fallback.test.cjs tests/segmented-motion-idle.test.cjs
           npm install --prefix "$RUNNER_TEMP/motion-browser" --no-audit --no-fund playwright@1.56.1
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/motion-browser/node_modules/playwright"
           "$RUNNER_TEMP/motion-browser/node_modules/.bin/playwright" install --with-deps "$EVERCRAFT_QA_ENGINE"
-          timeout 150s node tests/commander-artwork-current-routes.browser.cjs
           if [ "$EVERCRAFT_QA_ENGINE" = webkit ]; then
-            export EC_QA_HEADED=1
-            timeout 240s xvfb-run -a -s '-screen 0 1280x1024x24' node tests/premium-motion.browser.cjs
-            timeout 180s xvfb-run -a -s '-screen 0 1280x1024x24' node tests/premium-motion-focused.browser.cjs
+            EC_QA_HEADED=1 timeout 180s xvfb-run -a -s '-screen 0 1280x1024x24' node tests/premium-motion-focused.browser.cjs
           else
-            timeout 240s node tests/premium-motion.browser.cjs
             timeout 180s node tests/premium-motion-focused.browser.cjs
           fi
