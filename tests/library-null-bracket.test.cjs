@@ -23,7 +23,10 @@ const ordinalSource = app.slice(app.indexOf("function commanderRunNumber("), app
 
 const escape = v => String(v).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
 
-function tile(run, { status = "current", complete = true, options = { library: true }, verifiedOrdinal = null, history = null } = {}) {
+function tile(run, { status = "current", complete = true, options = { library: true }, verifiedOrdinal = null, history = null, savedProfile = false, currentPolicy = true, matchingInputs = true } = {}) {
+  if(savedProfile&&run){
+    run={...run,commanderPlayProfileKey:"profile",inputsKey:matchingInputs?JSON.stringify(["exact-list",{noInfinite:true},"profile"]):"changed",engine:{...run.engine,scoreEvidence:{version:"fixture-score"}}};
+  }
   const deck = { id: "gisa", name: "Ghoulcaller Gisa: The Endless Horde", kind: "sample", cmd: ["ghoulcaller-gisa"], cards: {}, runs: run ? [run] : [] };
   const context = {
     Rt: () => ({}),
@@ -32,6 +35,11 @@ function tile(run, { status = "current", complete = true, options = { library: t
     atob, btoa,
     ue: () => run,
     Ht: () => status,
+    currentCommanderRuntime: () => currentPolicy?{}:null,
+    commanderSavedBracketSnapshot: () => savedProfile?history:null,
+    currentScoreModel: "fixture-score",
+    it: () => "exact-list",
+    Nl: () => ({noInfinite:true}),
     commanderHistoricalBracket: () => history,
     commanderDisplayReport: () => verifiedOrdinal === null ? null : {minimumNotRuledOut:"verified",brackets:[{id:"verified",ordinal:verifiedOrdinal}]},
     deckCoverState: () => ({ count: 100, complete }),
@@ -110,4 +118,13 @@ test("Home and Library explicitly label the historical verified ordinal, never a
     assert.match(meta(html),/EverCraft Score/);
     assert.doesNotMatch(meta(tile(manual({bracket:null}),{status:"stale",options,history:{ordinal:4}})),/Bracket/);
   }
+});
+
+test("a delayed policy boot does not hide the exact saved score or last verified bracket, but changed inputs cannot inherit them",()=>{
+ const opts={status:"stale",history:{ordinal:4},savedProfile:true,currentPolicy:false};
+ const html=meta(tile(manual({bracket:4}),opts));
+ assert.match(html,/Bracket <b class="n">4<\/b> · Last verified/);
+ assert.match(html,/78\.7<\/b> EverCraft Score/);
+ assert.doesNotMatch(meta(tile(manual({bracket:4}),{...opts,matchingInputs:false})),/Bracket|EverCraft Score/);
+ assert.doesNotMatch(meta(tile(manual({bracket:4}),{...opts,currentPolicy:true})),/Bracket|EverCraft Score/);
 });

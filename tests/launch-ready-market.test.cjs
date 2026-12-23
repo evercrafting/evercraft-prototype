@@ -1,0 +1,20 @@
+const assert=require('node:assert/strict');
+const {test}=require('node:test');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const app=fs.readFileSync(require('node:path').join(__dirname,'../app.js'),'utf8');
+test('complete exact-scope cached prices are ready on launch and retained during renewal, without showing partial estimates as complete',()=>{
+ const source=app.slice(app.indexOf('const deckCoverMarketSnapshots='),app.indexOf('function deckCoverMarketLabel('));
+ let summary={scope:'exact',count:100,priced:100,estimated:22,usd:125,refreshing:false,checking:0};
+ const snap=vm.runInNewContext(source+';deckCoverMarketSnapshot',{navigator:{onLine:true},deckMarketSummary:()=>summary});
+ const deck={};
+ const initial=snap(deck,false);
+ assert.equal(initial.usd,125);assert.equal(initial.estimated,22);
+ summary={...summary,priced:30,usd:30,refreshing:true,checking:70};
+ assert.equal(snap(deck,true),initial);
+ summary={...summary,scope:'changed printing'};
+ assert.equal(snap(deck,false),null);
+ assert.equal(snap(deck,true),null);
+ summary={...summary,priced:100,usd:130,checking:0,refreshing:false};
+ assert.equal(snap(deck,true).usd,130);
+});
