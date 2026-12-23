@@ -18,10 +18,27 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       const page=await context.newPage(),errors=[];
       page.setDefaultTimeout(15000);
       page.on("pageerror",error=>errors.push(error.message));
-      await page.goto(server.base+"#/cards",{waitUntil:"domcontentloaded"});
-      await page.waitForFunction(()=>document.querySelector("[data-cxpick] img")?.naturalWidth);
-      const tile=page.locator("[data-cxpick]").first();
+      for(const surface of [
+        {name:"Home",hash:"#/home",tile:".home-commander-grid [data-a='commander-discover-detail']"},
+        {name:"Discover",hash:"#/cards/commanders",tile:"[data-a='commander-discover-detail']"},
+        {name:"Recently Released",hash:"#/cards",tile:'[data-release-group="directory"] button'},
+        {name:"Directory",hash:"#/cards",tile:"[data-cxpick]"}
+      ]){
+      await page.goto(server.base+surface.hash,{waitUntil:"domcontentloaded"});
+      await page.waitForFunction(sel=>document.querySelector(sel+" img")?.naturalWidth,surface.tile);
+      const tile=page.locator(surface.tile).first();
+      for(let attempt=0;;attempt++){
+        try{await tile.scrollIntoViewIfNeeded();break;}
+        catch(error){if(attempt>=3||!/not attached to the DOM/.test(error.message))throw error;
+          await page.waitForFunction(sel=>document.querySelector(sel+" img")?.naturalWidth,surface.tile);}
+      }
+      await page.waitForFunction(sel=>{
+        const img=document.querySelector(sel+" img");
+        const box=img?.getBoundingClientRect();
+        return !!(img?.naturalWidth&&box&&box.width>2&&box.height>2);
+      },surface.tile);
       const source=await tile.locator("img").boundingBox();
+      assert(source,device+" "+surface.name+" source tile missing");
       await page.evaluate(()=>{
         window.openMarks=[];
         const snap=()=>{
@@ -50,9 +67,9 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       await page.waitForFunction(()=>!document.querySelector(".discovery-shared-flight"));
       const marks=await page.evaluate(()=>window.openMarks);
       const flying=marks.filter(row=>row.flight);
-      assert(flying.length,device+" grow flight missing");
-      assert(flying[0].width<source.width+18,JSON.stringify({start:flying[0],source}));
-      assert(marks.every(row=>row.anim==="none"),"Discover detail must not slide up as a sheet");
+      assert(flying.length,device+" "+surface.name+" grow flight missing");
+      assert(flying[0].width<source.width+18,JSON.stringify({surface:surface.name,start:flying[0],source}));
+      assert(marks.every(row=>row.anim==="none"),surface.name+" detail must not slide up as a sheet");
       const landed=marks.at(-1);
       assert(landed.type&&landed.cart&&landed.prints>=1,JSON.stringify(landed));
       assert.match(landed.bg,/rgba\(0,\s*0,\s*0,\s*0\.8\)/);
@@ -77,8 +94,10 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       assert.equal(await page.locator(".discovery-shared-flight").count(),0);
       await page.getByRole("button",{name:"Close card detail"}).tap();
       await page.locator(".cdsheet").waitFor({state:"detached"});
+      await page.emulateMedia({reducedMotion:"no-preference"});
+      console.log(device,"PASS:",surface.name,"card grows from its grid spot with details, rim, blur and clean scroll");
+      }
       assert.deepEqual(errors,[]);
-      console.log(device,"PASS: Discover card grows from its grid spot with details, rim, blur and clean scroll");
       await context.close();
     }
   }finally{

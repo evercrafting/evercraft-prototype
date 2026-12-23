@@ -25053,7 +25053,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     s.source?.classList.toggle("decklist-shared-source-hidden",!!hide);
     const slug=s.slug;
     if(!slug)return;
-    for(const tile of document.querySelectorAll('[data-cxpick="'+CSS.escape(slug)+'"]')){
+    for(const tile of document.querySelectorAll('[data-cxpick="'+CSS.escape(slug)+'"],[data-a="commander-discover-detail"][data-key="'+CSS.escape(slug)+'"]')){
       tile.classList.toggle("decklist-shared-source-hidden",!!hide);
     }
     if(hide&&!s.sourceWatch){
@@ -25136,11 +25136,11 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     syncClip(sheet);
   }
   document.addEventListener("pointerdown",event=>{
-    const button=event.target.closest?.("[data-cxpick]");
+    const button=event.target.closest?.("[data-cxpick],[data-a='commander-discover-detail']");
     if(!button)return;
     origin={button,img:button.querySelector("img"),at:performance.now()};
     const slug=button.getAttribute("data-cxpick");
-    const card=$(slug);
+    const card=slug?$(slug):null;
     if(card?.oid)Ur(card).catch(function(){});
   },true);
   function begin(sheet){
@@ -25164,7 +25164,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     sheet.style.transform="none";
     const art=snapshot(ready(tapped.img)?tapped.img:card.querySelector("img"));
     if(!art)return;
-    const s=state={sheet,source,slug:source.getAttribute("data-cxpick"),motion:null,closing:false};
+    const s=state={sheet,source,slug:source.getAttribute("data-cxpick")||source.getAttribute("data-key"),motion:null,closing:false};
     hideSource(s,true);
     flight(s,{art,from,to,frame:to,opening:true,shadeFrom:0,done:()=>{}});
   }
