@@ -2785,6 +2785,33 @@ function compactPopupTiming(menu,closing=false){
     easing:style.getPropertyValue("--ec-popup-curve").trim(),fill:"both"},
     scale:"scale("+style.getPropertyValue("--ec-popup-scale").trim()+")"};
 }
+// Decklist card menus reuse the compact popup timing, expanding from the
+// tapped three-dot control the way the native Add menu grows from its pill.
+function decklistCardMenuTrigger(menu){
+  return (typeof coreModalStates!=="undefined"&&coreModalStates.get(menu)?.trigger)
+    ||(typeof cardQuickSessions!=="undefined"&&cardQuickSessions.get(menu)?.ctx?.trigger)
+    ||null;
+}
+function decklistCardMenuTriggerTransform(menu,trigger=decklistCardMenuTrigger(menu)){
+  const fallback=compactPopupTiming(menu).scale;
+  if(!menu?.style)return fallback;
+  const width=menu.offsetWidth,height=menu.offsetHeight;
+  const left=parseFloat(menu.style.left),top=parseFloat(menu.style.top);
+  const box=trigger&&trigger.getClientRects?.().length?trigger.getBoundingClientRect():null;
+  if(!box||box.width<2||box.height<2||!(width>2)||!(height>2)||!Number.isFinite(left)||!Number.isFinite(top))
+    return fallback;
+  menu.style.transformOrigin="0 0";
+  return "translate3d("+(box.left-left)+"px,"+(box.top-top)+"px,0) scale("+(box.width/width)+","+(box.height/height)+")";
+}
+function settleDecklistCardMenuMotion(menu){
+  if(!menu?.isConnected||menu.dataset.dismissing)return;
+  menu.getAnimations().forEach(animation=>animation.cancel());
+  menu.querySelector(".deck-card-actions-list")?.getAnimations().forEach(animation=>animation.cancel());
+  menu.style.transform="";
+  menu.style.opacity="";
+  const list=menu.querySelector(".deck-card-actions-list");
+  if(list)list.style.opacity="";
+}
 // Completion belongs to this exact sheet, even if the compositor loses its
 // completion event while backgrounded or another route removes the overlay.
 function settleSheetExit(sheet,animation,timing,close,preference){
@@ -2826,8 +2853,13 @@ function dismissSheet(sheet=document.querySelector(".sheet"),close=null){
   sheet.inert=true;
   sheet.getAnimations().forEach(animation=>animation.cancel());
   if(sheet.classList.contains("deck-card-menu")){
-    const {timing,scale}=compactPopupTiming(sheet,true);
-    const exit=sheet.animate([{opacity:menuOpacity,transform:from},{opacity:menuOpacity,offset:.62},{opacity:0,transform:scale}],timing);
+    const {timing}=compactPopupTiming(sheet,true);
+    const collapsed=decklistCardMenuTriggerTransform(sheet);
+    const list=sheet.querySelector?.(".deck-card-actions-list");
+    const listOpacity=list?getComputedStyle(list).opacity:null;
+    sheet.style.transformOrigin="0 0";
+    const exit=sheet.animate([{opacity:menuOpacity,transform:from==="none"?"translate3d(0px,0px,0) scale(1,1)":from},{opacity:menuOpacity,offset:.42},{opacity:0,transform:collapsed}],timing);
+    if(list)list.animate([{opacity:listOpacity},{opacity:0,offset:.32},{opacity:0}],timing);
     fadeSheetBackdrop(backdrop,timing);
     settleSheetExit(sheet,exit,timing,close,preference);
     return;
@@ -8892,10 +8924,18 @@ function cardQuickActionMenu(context,actions,riskyAction){
   placeDecklistCardMenu(menu);
   activateCoreModal(menu,trigger,menu.querySelector(".ec-card-quick-action")||menu);
   if(menu.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
-    const {timing,scale}=compactPopupTiming(menu);
+    const {timing}=compactPopupTiming(menu);
+    const collapsed=decklistCardMenuTriggerTransform(menu,trigger);
+    const list=menu.querySelector(".deck-card-actions-list");
+    menu.style.transformOrigin="0 0";
+    menu.style.transform=collapsed;
+    menu.style.opacity="0";
+    if(list)list.style.opacity="0";
     backdrop.animate([{opacity:0},{opacity:1}],{...timing,fill:"none"});
-    menu.animate([{opacity:0,transform:scale},{opacity:1,offset:.25},{opacity:1,transform:"scale(1)"}],
-      {...timing,fill:"none"});
+    const entrance=menu.animate([{opacity:0,transform:collapsed},{opacity:1,offset:.28},{opacity:1,transform:"translate3d(0px,0px,0) scale(1,1)"}],
+      timing);
+    list?.animate([{opacity:0},{opacity:0,offset:.55},{opacity:1}],timing);
+    entrance.finished.then(()=>settleDecklistCardMenuMotion(menu),()=>settleDecklistCardMenuMotion(menu));
   }
   syncFloatingNotice();
   return menu;
