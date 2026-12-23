@@ -12,6 +12,9 @@ test("Home Coming Soon uses a full-bleed banner driven by the upcoming-set recor
   assert.match(app, /const homeBanner=!!\(isExpansion&&options\.home\);/);
   assert.match(app, /home-coming-banner/);
   assert.match(app, /expansionArtworkFor\(next\)/);
+  assert.match(app, /function homeComingBannerFrame\(item,art\)/);
+  assert.match(app, /homeComingBannerCropAttrs\(next,expansion\)/);
+  assert.match(app, /homeFocus:\[22,78\]/);
   assert.doesNotMatch(app, /home-coming-banner[\s\S]{0,400}Nauctis: The Sunken Realm/);
   assert.doesNotMatch(app, /homeComingSoon[\s\S]{0,240}nau-salinae/);
   assert.match(css, /\.home-page \.home-coming \.magic-feature\.home-coming-banner\{/);

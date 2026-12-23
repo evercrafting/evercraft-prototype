@@ -17941,7 +17941,9 @@ const magicExpansionArtwork=Object.freeze({
   mdd:{
     path:"img/releases/mdd-darkhold.webp",
     alt:"Official set artwork for Marvel: Darkhold Destiny",
-    source:"https://magic.wizards.com/en/products/marvel/marvel-darkhold-destiny"
+    source:"https://magic.wizards.com/en/products/marvel/marvel-darkhold-destiny",
+    homeFocus:[22,78],
+    homeLift:1.72
   }
 });
 // Only accept artwork explicitly sourced by the existing official-product feed.
@@ -18044,6 +18046,43 @@ function expansionArtworkAttributes(art){
     (art.fallbackSource?' data-release-fallback-source="'+o(art.fallbackSource)+'" data-release-fallback-alt="'+o(art.fallbackAlt||"")+
       '" data-release-fallback-credit="'+o(art.fallbackCredit||"")+'"':""):"");
 }
+function homeComingBannerFrame(item,art){
+  const code=String(item?.set?.parent_set_code||item?.set?.code||"");
+  const curated=magicExpansionArtwork[code];
+  const composition=item?.expansionArtwork?.artworkComposition?.focus;
+  const raw=Array.isArray(art?.homeFocus)?art.homeFocus
+    :Array.isArray(art?.focus)?art.focus
+    :Array.isArray(composition)?composition
+    :Array.isArray(curated?.homeFocus)?curated.homeFocus
+    :[50,42];
+  let x=Math.round(Number(raw[0])), y=Math.round(Number(raw[1]));
+  if(!Number.isFinite(x)||!Number.isFinite(y)){x=50;y=42;}
+  x=Math.max(16,Math.min(84,x));
+  const lift=Number(art?.homeLift||curated?.homeLift||0);
+  const scale=lift>1&&(!art?.focus||art.path===curated?.path)?lift:1;
+  if(scale>1)y=Math.max(62,Math.min(88,y));
+  else y=Math.max(28,Math.min(46,y>58?42:y));
+  return {x,y,scale};
+}
+function homeComingBannerCropAttrs(item,art){
+  if(!art)return "";
+  const frame=homeComingBannerFrame(item,art);
+  return ' data-home-coming-crop="'+frame.x+','+frame.y+','+frame.scale+'" style="object-position:'+
+    frame.x+'% '+frame.y+'%;transform:scale('+frame.scale+');transform-origin:'+frame.x+'% '+frame.y+'%"';
+}
+function applyHomeComingBannerCrop(image){
+  const card=image?.closest?.(".home-coming-banner");
+  if(!card)return;
+  const item=magicExpansionRecords().find(row=>row.id===card.dataset.releaseId);
+  const art=item&&expansionArtworkFor(item);
+  const frame=homeComingBannerFrame(item,art&&image.getAttribute("src")===art.fallback
+    ?{...magicExpansionArtwork[item.set.parent_set_code||item.set.code],path:art.fallback}
+    :art);
+  image.dataset.homeComingCrop=frame.x+","+frame.y+","+frame.scale;
+  image.style.objectPosition=frame.x+"% "+frame.y+"%";
+  image.style.transform="scale("+frame.scale+")";
+  image.style.transformOrigin=frame.x+"% "+frame.y+"%";
+}
 function useReleaseArtworkSourceFallback(source){
   const link=source.querySelector(".release-source");
   if(!link)return;
@@ -18084,6 +18123,7 @@ Bt.addEventListener("error",event=>{
     const source=image.closest(".release-top")?.querySelector(".release-drop-attribution");
     if(source)useReleaseArtworkSourceFallback(source);
     image.src=fallback;
+    applyHomeComingBannerCrop(image);
     return;
   }
   const feature=image.closest(".magic-feature");
@@ -18377,7 +18417,7 @@ function magicFeaturedRelease(next,options={}){
   const expansionTitle=isExpansion?(next.expansionRecord?next.title:next.set.name.replace(/ Commander$/,"")):"";
   const homeExpansionHref=options.home&&isExpansion&&reminderItem?magicReminderHref("expansion",reminderItem):"";
   const banner=expansion?'<figure class="magic-expansion-hero">'+(homeExpansionHref?'<a href="'+o(homeExpansionHref)+'" class="home-expansion-art-link" tabindex="-1">':"")+'<img src="'+o(expansion.path)+'" alt="'+o(expansion.alt)+
-    '" width="'+(expansion.width||960)+'" height="'+(expansion.height||540)+'" loading="eager" decoding="async" fetchpriority="high"'+expansionArtworkAttributes(expansion)+'>'+(homeExpansionHref?'</a>':"")+'<figcaption>'+
+    '" width="'+(expansion.width||960)+'" height="'+(expansion.height||540)+'" loading="eager" decoding="async" fetchpriority="high"'+(options.home?homeComingBannerCropAttrs(next,expansion)+expansionArtworkAttributes(expansion).replace(/ style="[^"]*"/,""):expansionArtworkAttributes(expansion))+'>'+(homeExpansionHref?'</a>':"")+'<figcaption>'+
     (expansion.credit?o(expansion.credit)+' · ':"")+releaseSource(expansion.source,"Official set artwork")+'</figcaption></figure>':"";
   const cinematic=!!(isExpansion&&options.setLevel&&!options.home);
   const homeBanner=!!(isExpansion&&options.home);

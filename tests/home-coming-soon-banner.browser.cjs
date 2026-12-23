@@ -22,10 +22,13 @@ async function measureBanner(page) {
       naturalWidth: art.naturalWidth,
       naturalHeight: art.naturalHeight,
       fit: getComputedStyle(art).objectFit,
+      crop: art.dataset.homeComingCrop || "",
+      position: getComputedStyle(art).objectPosition,
+      transform: getComputedStyle(art).transform,
       card: { w: cardBox.width, h: cardBox.height },
       art: { w: artBox.width, h: artBox.height },
-      fillX: Math.abs(artBox.width - cardBox.width) <= 2,
-      fillY: Math.abs(artBox.height - cardBox.height) <= 2,
+      fillX: Math.abs(box(hero).width - cardBox.width) <= 2,
+      fillY: Math.abs(box(hero).height - cardBox.height) <= 2,
       title: title.textContent.trim(),
       titleLines: titleBox.height / parseFloat(titleStyle.lineHeight),
       date: date.textContent.replace(/\s+/g, " ").trim(),
@@ -52,7 +55,11 @@ async function measureBanner(page) {
       reducedMotion: "reduce"
     });
     await useLocalLibrary(context, "Coming Soon banner QA");
-    await context.route(url => url.origin !== new URL(server.base).origin, route => route.abort());
+    await context.route(url => url.origin !== new URL(server.base).origin, route => {
+      const host = new URL(route.request().url()).hostname;
+      if (host === "raw.githubusercontent.com" || host === "images.ctfassets.net") return route.continue();
+      return route.abort();
+    });
     const page = await context.newPage();
     page.setDefaultTimeout(20000);
     const errors = [];
@@ -89,6 +96,10 @@ async function measureBanner(page) {
     await page.clock.setFixedTime(new Date("2027-02-06T17:00:00Z"));
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.locator('.home-coming .home-coming-banner[data-release-id="expansion:mdd"]').waitFor();
+    await page.waitForFunction(() => {
+      const img = document.querySelector(".home-coming .home-coming-banner img");
+      return img && img.naturalWidth >= 1200;
+    });
     await page.locator(".home-coming .home-coming-banner img").evaluate(img => img.decode());
     const next = await measureBanner(page);
     assert.equal(next.id, "expansion:mdd");
@@ -97,7 +108,26 @@ async function measureBanner(page) {
     assert.ok(next.naturalWidth >= 1200, "the next upcoming set keeps high-resolution art: " + JSON.stringify(next));
     assert.equal(next.fit, "cover");
     assert.ok(next.fillX && next.fillY, "the next upcoming set uses the same full-bleed banner: " + JSON.stringify(next));
-    assert.doesNotMatch(next.src, /nau-salinae|upcoming\/|thumb/i);
+    assert.doesNotMatch(next.src, /nau-salinae|upcoming\/|thumb|mdd-gargantos/i);
+    if (/mdd-darkhold/.test(next.src)) {
+      assert.match(next.crop, /^22,78,1\.72$/, "Darkhold fallback lifts the dragon above the title: " + JSON.stringify(next));
+    } else {
+      assert.match(next.src, /MDD-8007|images\.ctfassets\.net/, "next set prefers the official high-resolution illustration: " + JSON.stringify(next));
+      assert.match(next.crop, /^50,37,1$/, "official Darkhold illustration keeps its reviewed focal crop: " + JSON.stringify(next));
+    }
+    if (process.env.EVERCRAFT_HOME_COMING_SHOT) {
+      await page.locator(".home-coming").evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+      await page.screenshot({ path: process.env.EVERCRAFT_HOME_COMING_SHOT.replace(/\.png$/, "-next-set.png"), scale: "css" });
+    }
+    await page.clock.setFixedTime(new Date("2027-04-10T17:00:00Z"));
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.locator('.home-coming .home-coming-banner[data-release-id="expansion:kamigawa-titanbreach"]').waitFor();
+    await page.locator(".home-coming .home-coming-banner img").evaluate(img => img.decode());
+    const later = await measureBanner(page);
+    assert.equal(later.id, "expansion:kamigawa-titanbreach");
+    assert.ok(later.naturalWidth >= 1200, "later upcoming sets keep high-resolution art: " + JSON.stringify(later));
+    assert.ok(later.fillX && later.fillY, "later upcoming sets keep the full-bleed banner: " + JSON.stringify(later));
+    assert.match(later.crop, /^\d+,\d+,1/, "later sets receive a Home crop rather than a hardcoded Nauctis frame: " + JSON.stringify(later));
     assert.deepEqual(errors, []);
     console.log((engineName === "webkit" ? "WebKit" : "Chromium") + " " + width + "px Home Coming Soon full-bleed banner PASS");
     await context.close();

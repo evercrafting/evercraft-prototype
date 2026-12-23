@@ -3774,6 +3774,7 @@ input[type=search]::-webkit-search-decoration{display:none}
 .home-page .home-coming .home-coming-banner .home-expansion-art-link{display:block;height:100%}
 .home-page .home-coming .home-coming-banner .magic-expansion-hero img{
   display:block;width:100%;height:100%;object-fit:cover;object-position:50% 42%;border-radius:0;
+  transform-origin:50% 42%;
 }
 .home-page .home-coming .home-coming-banner .magic-expansion-hero::after{
   content:"";position:absolute;left:0;right:0;bottom:0;height:62%;pointer-events:none;z-index:1;
