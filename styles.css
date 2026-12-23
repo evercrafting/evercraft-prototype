@@ -3452,6 +3452,18 @@ input[type=search]::-webkit-search-decoration{display:none}
 :root:not([data-ec-input-pointer]) :is(input[type=search]:not(.search input),.directory-filter-form input,.decklist-title-text[contenteditable]):focus-visible{
   outline:2px solid var(--ec-input-focus);outline-offset:2px;
 }
+/* Retain the two native pickers (including platform menu motion), but use
+   the existing pointer/keyboard modality for their trigger paint. A tap
+   should not wait for double-tap recognition or leave a decorative ring. */
+.deck-masthead .sortsel:has(#dsort),
+#dsort,
+#listmain #deck-search-mode{touch-action:manipulation}
+@media not all and (forced-colors:active){
+  :root[data-ec-input-pointer] .deck-masthead .sortsel:has(#dsort:focus-visible),
+  :root[data-ec-input-pointer] #listmain #deck-search-mode:focus-visible{
+    outline:none;box-shadow:none;
+  }
+}
 /* A neutral field behind card browsing only. Shared gutters leave the artwork
    at its original aspect ratio; an inset hairline adds no layout width. */
 :root{
