@@ -1,0 +1,42 @@
+name: Decklist Accordion and Rim Proof
+on:
+  push:
+    branches: [qa/decklist-section-glide-20261223]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+        suite: [sections, adjacent]
+    env:
+      EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 09dbe7c1b63adf2b273ceb06241893471cd18620
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/update-shell-integrity.cjs --check && node --test tests/decklist-section-motion.test.cjs tests/decklist-shared-transition.test.cjs tests/decklist-pure-black-rim.test.cjs tests/shell-assets.test.cjs
+      - name: Install disposable QA
+        run: |
+          echo "EVERCRAFT_PLAYWRIGHT=$RUNNER_TEMP/section-browser/node_modules/playwright" >> "$GITHUB_ENV"
+          echo "EVERCRAFT_PNGJS=$RUNNER_TEMP/section-browser/node_modules/pngjs" >> "$GITHUB_ENV"
+          npm install --prefix "$RUNNER_TEMP/section-browser" --no-audit --no-fund playwright@1.65.1 pngjs@7.0.0
+          "$RUNNER_TEMP/section-browser/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
+      - name: Section motion and actual raster
+        if: matrix.suite == 'sections'
+        run: |
+          if [ "$EVERCRAFT_QA_ENGINE" = webkit ]; then EC_QA_HEADED=1 xvfb-run -a node tests/decklist-section-motion.browser.cjs; else node tests/decklist-section-motion.browser.cjs; fi
+      - name: Previously approved card return and category rail
+        if: matrix.suite == 'adjacent'
+        run: |
+          node tests/decklist-zoom-reveal.browser.cjs
+          node tests/decklist-jump-rail.browser.cjs
+          node tests/decklist-card-alignment.browser.cjs
