@@ -7964,28 +7964,20 @@ body.has-dock main.magic-screen{
   border-radius:0;background:transparent;box-shadow:none;touch-action:manipulation;
 }
 .ec-instant-picker-shield[hidden]{display:none!important;pointer-events:none}
+/* A compact picker animates as one composited surface. Live backdrop sampling
+   inside its opacity/scale animation exposes unblurred art until the compositor
+   settles. Keep the shared graphite tint and diffuse sheen painted throughout
+   entry, exit and reversal; no second material pass can pop in after motion. */
 .ec-instant-picker-menu{
   position:fixed;z-index:calc(var(--shell-layer-card-viewer) + 1);isolation:isolate;
   display:grid;gap:2px;padding:5px;box-sizing:border-box;overflow:auto;
-  background:transparent;border-radius:var(--ec-popup-radius);box-shadow:var(--ec-popup-depth);
+  background:var(--ec-popup-sheen),var(--ec-popup-matte);
+  border-radius:var(--ec-popup-radius);box-shadow:var(--ec-popup-depth);
   pointer-events:none;overscroll-behavior:contain;
 }
 .ec-instant-picker-menu.is-open{pointer-events:auto}
-.ec-instant-picker-menu::before{
-  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
-  border-radius:inherit;background:var(--ec-popup-matte);
-}
-@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  .ec-instant-picker-menu::before{
-    background:var(--ec-popup-sheen),rgba(var(--ec-popup-rgb),var(--ec-popup-density));
-    -webkit-backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05);
-    backdrop-filter:blur(var(--ec-popup-blur)) saturate(1.05);
-  }
-}
 @media(prefers-reduced-transparency:reduce){
-  .ec-instant-picker-menu::before{
-    background:var(--ec-popup-matte);-webkit-backdrop-filter:none;backdrop-filter:none
-  }
+  .ec-instant-picker-menu{background:var(--ec-popup-matte)}
 }
 .ec-instant-picker-option{
   display:flex;align-items:center;justify-content:space-between;gap:16px;
