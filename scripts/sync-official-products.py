@@ -369,19 +369,52 @@ def image_geometry(data):
         return ImageInspection((width,height,bounds), composition_profile(pixels,64,36))
 
 
-def inspect_artwork(url):
-    """Measure original publisher assets in place; no rehosting or image editing."""
-    url=marketing_url(url)
-    if not url:
-        raise ValueError("Unverified artwork origin")
+def read_artwork(url, exact_path=False):
     req=urllib.request.Request(url,headers={"User-Agent":"EvercraftProductSync/1.0"})
     with urllib.request.urlopen(req,timeout=12) as response:
         if not marketing_url(response.url):
             raise ValueError("Unverified artwork redirect")
+        if exact_path:
+            expected,actual=urllib.parse.urlsplit(url),urllib.parse.urlsplit(response.url)
+            if (expected.netloc,expected.path)!=(actual.netloc,actual.path):
+                raise ValueError("Analysis rendition redirected to another asset")
         data=response.read(12_000_001)
     if len(data)>12_000_000:
         raise ValueError("Artwork exceeds byte budget")
-    return image_geometry(data)
+    return data
+
+
+def inspect_artwork(url):
+    """Measure original publisher assets in place; no rehosting or image editing.
+    On a minimal runner, use a proportional same-asset Contentful WebP sample
+    for composition analysis only. The original remains the displayed URL."""
+    url=marketing_url(url)
+    if not url:
+        raise ValueError("Unverified artwork origin")
+    data=read_artwork(url)
+    geometry=image_geometry(data)
+    w,h,bounds=geometry
+    parsed=urllib.parse.urlsplit(url)
+    if (data[:2]==b"\xff\xd8" and not getattr(geometry,"composition",None)
+            and parsed.hostname=="images.ctfassets.net" and not parsed.query and not parsed.fragment
+            and w>=960 and h>=480 and 1.35<=w/h<=2.5):
+        # Contentful's exact format/width transformation is not a crop or a
+        # source substitution. Use its available native WebP decoder.
+        sample_url=parsed._replace(query="fm=webp&w=640&q=100").geturl()
+        try:
+            sample=read_artwork(sample_url,exact_path=True)
+            if sample[:4]!=b"RIFF" or sample[8:12]!=b"WEBP":
+                raise ValueError("Publisher did not return a WebP sample")
+            decoded=webp_geometry(sample)
+            sw,sh,visible=decoded
+            if sw!=640 or abs(sw*h-sh*w)>2*w:
+                raise ValueError("Publisher sample does not preserve source aspect")
+            if not getattr(decoded,"composition",None):
+                raise ValueError("Publisher sample lacks decoded composition")
+            return ImageInspection((w,h,bounds),decoded.composition)
+        except (OSError,ValueError) as error:
+            print(f"::warning::Same-image composition sample unavailable: {error}")
+    return geometry
 
 
 def box_frame(url, inspected):
