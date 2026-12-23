@@ -26,7 +26,7 @@ assert(expected.reviewed.source&&expected.alias.source===expected.reviewed.sourc
  try{
   const ctx=await browser.newContext({...devices[wk?'iPhone 13':'Pixel 7'],viewport:{width:390,height:844},serviceWorkers:'block',reducedMotion:'reduce'});
   await useLocalLibrary(ctx,'Current catalog test',{decks});let refreshes=0;
-  await ctx.addInitScript(()=>{window.__pageArtworkWrites=0;const put=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(...args){if(args[1]==='ec5-commander-artwork-v1')window.__pageArtworkWrites++;return put.apply(this,args)}});
+  await ctx.addInitScript(()=>{window.__pageArtworkWrites=0;window.__pageArtworkReads=0;const nativeFetch=window.fetch;window.fetch=function(input,...args){const url=new URL(input?.url||input,location.href);if(/\/commander-artwork(?:-rights)?\.json$/.test(url.pathname))window.__pageArtworkReads++;return nativeFetch.call(this,input,...args)};const put=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(...args){if(args[1]==='ec5-commander-artwork-v1')window.__pageArtworkWrites++;return put.apply(this,args)}});
   await ctx.route('**/*',async r=>{
     if(new URL(r.request().url()).origin===new URL(server.base).origin)return r.continue();
     const u=r.request().url();const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'*','Cache-Control':'no-store'};
@@ -73,7 +73,7 @@ assert(expected.reviewed.source&&expected.alias.source===expected.reviewed.sourc
     }catch{return false}
   },{updatedAt:published.source.updatedAt,alias:raw.printings['44d7906e-8a89-4644-acb5-46fbe97ab39f']},{timeout:25000});
   assert(refreshes>0);const saved=await p.evaluate(()=>JSON.parse(localStorage.ec5).decks);for(const [id] of records){assert.deepEqual(saved[id].pr,original[id].pr);assert.deepEqual(saved[id].cards,original[id].cards)}
-  assert.deepEqual(errors,[]);const pageWrites=await p.evaluate(()=>window.__pageArtworkWrites);if(process.env.EC_EXPECT_ARTWORK_WORKER_STORE==='1')assert.equal(pageWrites,0,'validated public record should persist off the page thread');console.log('ART_CURRENT_ROUTE_PASS',wk?'webkit':'chromium',refreshes,'pageArtworkWrites',pageWrites);
+  assert.deepEqual(errors,[]);const pageWrites=await p.evaluate(()=>window.__pageArtworkWrites);if(process.env.EC_EXPECT_ARTWORK_WORKER_STORE==='1')assert.equal(pageWrites,0,'validated public record should persist off the page thread');const pageReads=await p.evaluate(()=>window.__pageArtworkReads);if(process.env.EC_EXPECT_ARTWORK_WORKER_READ==='1')assert.equal(pageReads,0,'bounded public catalog reads should run off the page thread');console.log('ART_CURRENT_ROUTE_PASS',wk?'webkit':'chromium',refreshes,'pageArtworkWrites',pageWrites,'pageArtworkReads',pageReads);
   await ctx.close();
  }finally{await browser.close();await server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
