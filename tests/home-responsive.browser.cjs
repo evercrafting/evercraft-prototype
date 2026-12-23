@@ -63,7 +63,7 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
   assert.equal(await page.locator(".evercraft-footer-panel a").count()>0,true);
   const dock=page.locator("#capnav.tabs");assert.equal(await dock.locator("a,button").count(),5);
   await dock.getByRole("button",{name:"Explore",exact:true}).click();await page.locator("#explore-layer").waitFor();
-  assert.match(await page.locator("#explore-layer img").getAttribute("src"),/uncharted-seas/);
+  assert.match(await page.locator("#explore-layer .explore-art").getAttribute("src"),/uncharted-seas/);
   await page.locator(".explore-exit").click();await page.locator("#explore-layer").waitFor({state:"detached"});
   assert.deepEqual(errors,[]);
   console.log(engine,width,"PASS Home 2.0 exact artwork, compact resume, direct create/import, existing Explore overlay and unchanged local decks");
