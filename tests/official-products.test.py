@@ -283,6 +283,60 @@ class OfficialProductTest(unittest.TestCase):
         kept=products.expansion_record(product,label,"2027-04-09",page,[],[row],inspect,[])
         self.assertEqual(kept["expansionArtwork"],art)
 
+    def test_expansion_attribution_retries_without_replacing_cached_art(self):
+        source = products.ORIGIN + "/en/products/example"
+        article = products.ORIGIN + "/en/news/feature/collecting-example"
+        asset = "https://images.ctfassets.net/s5n2t79q9icq/a/b/hero.jpg"
+        hero = f'<div data-hero-slanted-box-v="1"><picture><img src="{asset}"></picture></div>'
+        profile = {"detail": 10, "central": .7, "focus": [46,32]}
+        def measure(url):
+            return products.ImageInspection((1920,1080,(0,0,1920,1080)),profile)
+        first=products.expansion_record(source,"Example","2027-06-04",hero,[],[],measure)
+        self.assertNotIn("credit",first["expansionArtwork"])
+        body=f'<figure><img src="{asset}?q=80"><figcaption>Art by: Zoë O’Neil</figcaption></figure>'
+        def never_measure(url):
+            self.fail("Attribution retry must not redownload measured artwork")
+        updated=products.expansion_record(source,"Example","2027-06-04",hero,[],[first],never_measure,[(article,body)])
+        art=updated["expansionArtwork"]
+        self.assertEqual(art["credit"],"Illustrated by Zoë O’Neil")
+        self.assertEqual(art["creditSource"],article)
+        self.assertEqual({k:v for k,v in art.items() if k not in {"credit","creditSource"}},first["expansionArtwork"])
+        self.assertEqual(products.expansion_record(source,"Example","2027-06-04",hero,[],[updated],never_measure)["expansionArtwork"],art)
+        other=asset.replace("hero","new")
+        swapped=products.expansion_record(source,"Example","2027-06-04",hero.replace(asset,other),[],[updated],measure,[(article,body)])
+        self.assertEqual(swapped["expansionArtwork"]["path"],other)
+        self.assertNotIn("credit",swapped["expansionArtwork"])
+
+    def test_reviewed_embedded_credit_is_exact_and_does_not_change_framing(self):
+        path, (credit, source) = next(iter(products.REVIEWED_ART_CREDITS.items()))
+        art = {"path":path,"source":source,"artworkFocus":[50,49],"width":1920,"height":1080}
+        result = products.apply_expansion_credit(art, [], [])
+        self.assertEqual(result, {**art,"credit":credit,"creditSource":source})
+        self.assertNotIn("credit", products.apply_expansion_credit({**art,"path":path.replace("1920x1080","1280x720")},[],[]))
+
+    def test_artist_evidence_requires_exact_single_image_and_explicit_name(self):
+        asset="https://media.wizards.com/hero.jpg"
+        other="https://media.wizards.com/other.jpg"
+        markup=f"""
+        <p>Art by: Page Author</p>
+        <figure><img src="{asset}"><img src="{other}"><figcaption>Art by Multi Image</figcaption></figure>
+        <figure><img src="{other}"><figcaption>Illustrated by Other Artist</figcaption></figure>
+        <script>"<img src='{asset}' alt='Art by Fake Name'>"</script>
+        <img src="{asset}" alt="Artist: Unknown">
+        """
+        credits=products.exact_image_credits(markup)
+        self.assertNotIn(asset,credits)
+        self.assertEqual(credits[other],{"Illustrated by Other Artist"})
+        adjacent=f'<p><img src="{asset}"></p><p><em>Illustration by: A. B. Artist</em></p>'
+        self.assertEqual(products.exact_image_credits(adjacent)[asset],{"Illustrated by A. B. Artist"})
+        self.assertIsNone(products.normalize_artist_credit("Art by: Wizards of the Coast"))
+        self.assertIsNone(products.normalize_artist_credit("By: Article Author"))
+        self.assertEqual(products.normalize_artist_credit("Set artwork | Illustrated by MAKORON"),"Illustrated by MAKORON")
+        art={"path":asset,"source":products.ORIGIN+"/en/products/example"}
+        conflict=f'<img src="{asset}" alt="Art by Alice Artist" title="Art by Bob Artist">'
+        self.assertNotIn("credit",products.apply_expansion_credit(art,[],[(art["source"],conflict)]))
+        self.assertEqual(products.apply_expansion_credit(art,[],[(art["source"],adjacent)])["credit"],"Illustrated by A. B. Artist")
+
     def test_composition_measures_detail_and_keeps_focal_position_bounded(self):
         flat=products.composition_profile([(50,20,100)]*(64*36),64,36)
         self.assertEqual(flat["detail"],0)
