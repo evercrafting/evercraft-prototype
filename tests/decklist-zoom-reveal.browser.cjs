@@ -66,6 +66,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     const reveal=await state();assert.equal(reveal.shade,0);assert.equal(reveal.under,1);assert(reveal.viewer);
     const held=await shot(),pixels=delta(before,held,rect);
     assert(pixels<8,"regular viewer counter must already have its normal painted pixels while the finger is held: "+pixels);
+    console.log(device,"held swipe counter raster delta",pixels.toFixed(2));
     await send("pointermove",145);await send("pointerup",145);
     await lb.waitFor({state:"detached"});await page.waitForFunction(()=>!history.state?.lb);
     assert.equal(await viewer.evaluate(el=>el===window.originalViewer),true);
@@ -83,7 +84,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       for(const a of [fade,surface,art])a.finish();
       return result;
     });
-    assert.deepEqual(close.duration,[175,95,95]);assert.equal(close.shade,0);assert.equal(close.under,1);assert(close.art);
+    assert.deepEqual(close.duration.map(Math.round),[175,95,95]);assert.equal(close.shade,0);assert.equal(close.under,1);assert(close.art);
     assert.equal(close.root,"rgba(0, 0, 0, 0)");
     await lb.waitFor({state:"detached"});await page.waitForFunction(()=>!history.state?.lb);
     // Pinch/zoom keeps the solid matte while panning. Its grab handle always
