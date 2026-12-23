@@ -7,7 +7,8 @@ test("Decklist accordion owns one reversible compositor batch and preserves scan
  assert.match(app,/class="decklist-section-viewport"/);
  assert.match(source,/decklistSectionReduce\.matches/);
  assert.match(source,/p\.animation\.effect\.getComputedTiming\(\)\.progress/);
- assert.match(source,/p\.viewport\.animate\(\[\{clipPath:clip\(p\.full,p\.from\)\},\{clipPath:clip\(p\.full,p\.to\)\}\]/);
+ assert.match(source,/p\.viewport\.animate\(\[\{transform:shift\(-start\)\},\{transform:shift\(-end\)\}\]/);
+ assert.match(source,/face\.animate\(\[\{transform:shift\(start\)\},\{transform:shift\(end\)\}\]/);
  assert.match(source,/item\.animate\(\[\{translate:/);
  assert.match(source,/for\(const effect of batch\.effects\)\{effect\.onfinish=null;effect\.cancel\(\);\}/);
  assert.match(source,/if\(decklistSectionBatch!==batch\)return/);

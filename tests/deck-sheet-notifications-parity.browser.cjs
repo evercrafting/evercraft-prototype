@@ -15,7 +15,7 @@ const tracker=(surface,phase,dy=0)=>surface.locator(".ec-pull-row").evaluate(asy
  if(phase==="move"){
     await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
     const cs=getComputedStyle(s),matrix=new DOMMatrixReadOnly(cs.transform==="none"?undefined:cs.transform);
-    return {y:Math.round(matrix.m42),clip:cs.clipPath,radius:cs.borderTopLeftRadius,backdrop:Number(Number(getComputedStyle(bg).opacity).toFixed(2))};
+    return {y:Math.round(matrix.m42),clip:cs.clipPath,radius:s.querySelector(".ec-noncard-sheet-contour")?getComputedStyle(s.querySelector(".ec-noncard-sheet-contour")).borderTopLeftRadius:cs.borderTopLeftRadius,backdrop:Number(Number(getComputedStyle(bg).opacity).toFixed(2))};
  }
  if(phase==="end"&&!matchMedia("(prefers-reduced-motion:reduce)").matches){
    const timing=s.getAnimations()[0]?.effect?.getTiming();
