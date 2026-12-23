@@ -307,6 +307,13 @@ class OfficialProductTest(unittest.TestCase):
         self.assertEqual(swapped["expansionArtwork"]["path"],other)
         self.assertNotIn("credit",swapped["expansionArtwork"])
 
+    def test_reviewed_embedded_credit_is_exact_and_does_not_change_framing(self):
+        path, (credit, source) = next(iter(products.REVIEWED_ART_CREDITS.items()))
+        art = {"path":path,"source":source,"artworkFocus":[50,49],"width":1920,"height":1080}
+        result = products.apply_expansion_credit(art, [], [])
+        self.assertEqual(result, {**art,"credit":credit,"creditSource":source})
+        self.assertNotIn("credit", products.apply_expansion_credit({**art,"path":path.replace("1920x1080","1280x720")},[],[]))
+
     def test_artist_evidence_requires_exact_single_image_and_explicit_name(self):
         asset="https://media.wizards.com/hero.jpg"
         other="https://media.wizards.com/other.jpg"
