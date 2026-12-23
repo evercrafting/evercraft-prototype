@@ -17859,7 +17859,7 @@ function eu(route){
 };
 const magicExpansionArtwork=Object.freeze({
   nau:{
-    path:"img/releases/nau-salinae.webp",
+    path:"img/releases/nau-salinae-1920.webp",
     alt:"Salinae, the Ocean Mother above a diver in the Sunken Realm",
     credit:"Illustrated by MAKORON",
     source:"https://magic.wizards.com/en/news/feature/collecting-nauctis-the-sunken-realm"
@@ -18381,19 +18381,27 @@ function magicPreviewSetCode(group){
 function magicPreviewCardArtwork(card){
   if(!card)return null;
   const images=revealImage(card)||card.remote||{};
-  const bundled=bundledPreviewThumbnail(card);
-  const path=bundled||images.art_crop||images.art||images.normal||images.large||feedThumbnail(card);
-  const fallback=[images.art_crop,images.normal,feedThumbnail(card)].find(url=>url&&url!==path)||"";
+  // Tabs and banners need the art crop or a large scan. The bundled upcoming
+  // files are 146px thumbnails and must not be stretched across those surfaces.
+  const path=images.art_crop||images.art||images.large||images.normal||"";
+  const fallback=[images.large,images.normal,images.art_crop].find(url=>url&&url!==path)||"";
   return path?{path,fallback,alt:(card.n||"Revealed card")+" artwork"}:null;
 }
 function magicPreviewSetArtwork(group){
   const code=magicPreviewSetCode(group);
-  // Nauctis keeps the credited Salinae illustration. Marvel's official key art
-  // is a purple field; the approved tabs and banners use revealed character art.
+  // Nauctis keeps the credited Salinae illustration at the official 1920px source.
+  // Marvel's official key art is a purple field; tabs and banners use the
+  // high-resolution Gargantos art crop instead of the 146px preview thumbnail.
   if(code==="nau"&&magicExpansionArtwork.nau)return magicExpansionArtwork.nau;
   if(code==="mdd"){
     const featured=magicPreviewCardArtwork(group?.rows?.[0]);
-    if(featured)return {...featured,fallback:featured.fallback||magicExpansionArtwork.mdd?.path||""};
+    return {
+      path:"img/releases/mdd-gargantos.webp",
+      fallback:featured?.path||"",
+      alt:"Gargantos, the Endbringer artwork",
+      width:648,
+      height:420
+    };
   }
   const expansion=magicExpansionRecords().find(item=>{
     const set=item.set||{};
@@ -23084,7 +23092,32 @@ function restoreReadinessDisclosures(root, snapshot){
   if(!readiness||readiness.dataset.readinessDeck!==snapshot.deck||readiness.dataset.readinessView!==snapshot.view)return;
   for(const details of readiness.querySelectorAll("details[data-readiness-disclosure]"))details.open=snapshot.open.includes(details.dataset.readinessDisclosure);
 }
-function H(e){if(accountShellDocument){renderMountedAccountLibrary(e);return;}renderClassicScreen(e)}function renderClassicScreen(e){if(M.base==="import")return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base);Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base](),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(hashEvent=false){if(accountShellDocument){renderMountedAccountLibrary();return;}warmSavedProfileMedia();var e=ju(),t=!1;syncDecklistViewerEntry(e);if(M.base==="import"&&e.base!=="import")cancelImportWork();if(M.base==="profileedit"&&e.base!=="profileedit")window.removeEventListener("beforeunload",guardProfileEditorUnload);const previousVisit=routeVisit;
+// A background policy/data refresh may request a full screen rebuild while
+// the card is in flight. Keep the actual source tile and header paint mounted
+// until the sheet is gone; coalesce refreshes and never replay on a new route.
+let pendingCardUnderlayRefresh=null;
+function deferCardUnderlayRefresh(preserve){
+  const sheet=document.querySelector(".cdsheet.discovery-shared-open");
+  if(!preserve){
+    pendingCardUnderlayRefresh?.disconnect();pendingCardUnderlayRefresh=null;
+    return false;
+  }
+  if(!sheet)return false;
+  if(pendingCardUnderlayRefresh)return true;
+  const route=visitHash();
+  const observer=new MutationObserver(()=>{
+    if(route!==visitHash()){observer.disconnect();if(pendingCardUnderlayRefresh===observer)pendingCardUnderlayRefresh=null;return;}
+    if(document.querySelector(".cdsheet"))return;
+    observer.disconnect();if(pendingCardUnderlayRefresh===observer)pendingCardUnderlayRefresh=null;
+    // Actual close completes first. If the next tap already opened another
+    // card, H(true) coalesces this refresh into that card's lifetime instead.
+    requestAnimationFrame(()=>{if(route===visitHash())H(true);});
+  });
+  pendingCardUnderlayRefresh=observer;
+  observer.observe(document.body,{childList:true});
+  return true;
+}
+function H(e){if(accountShellDocument){renderMountedAccountLibrary(e);return;}renderClassicScreen(e)}function renderClassicScreen(e){if(M.base==="import"||deferCardUnderlayRefresh(e))return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base);Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base](),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(hashEvent=false){if(accountShellDocument){renderMountedAccountLibrary();return;}warmSavedProfileMedia();var e=ju(),t=!1;syncDecklistViewerEntry(e);if(M.base==="import"&&e.base!=="import")cancelImportWork();if(M.base==="profileedit"&&e.base!=="profileedit")window.removeEventListener("beforeunload",guardProfileEditorUnload);const previousVisit=routeVisit;
 const visit=beginRouteVisit(e,hashEvent);
 if(e.base==="import"){mountImportRoute(e,previousVisit);return}
 if(importUnderlay){
