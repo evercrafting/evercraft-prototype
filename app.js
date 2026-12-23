@@ -17972,7 +17972,7 @@ function magicExpansionSchedule(selected){
   const rows=upcoming.filter(item=>item.id!==(selected||upcoming[0])?.id);
   if(!rows.length)return "";
   return '<section class="magic-expansion-schedule" aria-labelledby="magic-more-upcoming">'+
-    '<h2 class="magic-section-title" id="magic-more-upcoming">More upcoming expansions</h2>'+
+    '<h2 class="magic-section-title" id="magic-more-upcoming">Upcoming Expansions</h2>'+
     '<div class="magic-expansion-row">'+rows.map(item=>{
       const art=expansionArtworkFor(item);
       const date=item.released?Ot(item.released):"Date pending";
