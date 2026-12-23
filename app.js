@@ -9743,10 +9743,10 @@ function decklistSearchResults(sections=pa(),empty=true){
     if(!matches.length&&!staticLand)return "";
     const closed=!staticLand&&b.closed[section]&&!query;
     const heading=staticLand?'<div class="dsec-h static">'+qi(section,true)+'</div>':
-      '<button class="dsec-h" data-sec="'+section+'" aria-expanded="'+!closed+'">'+qi(section)+'</button>';
+      '<button class="dsec-h" data-sec="'+section+'" aria-controls="section-cards-'+section+'" aria-expanded="'+!closed+'">'+qi(section)+'</button>';
     return '<section class="dsec'+(closed?" closed":"")+'" id="sec-'+section+'">'+
       '<div class="dsec-hr">'+heading+'</div>'+
-      '<div class="grid">'+matches.map(card=>Oi(card,section)).join("")+'</div></section>';
+      '<div class="decklist-section-viewport" id="section-cards-'+section+'"'+(closed?' inert':'')+'><div class="grid">'+matches.map(card=>Oi(card,section)).join("")+'</div></div></section>';
   }).join("");
   return results||(empty&&query?'<p class="empty">No card in this deck matches “'+o(b.q)+'”.</p>':"");
 }
@@ -10325,13 +10325,15 @@ I["decklist-set-sort"]=({v})=>changeDecklistOrganization("decklistSort",v,deckli
 function toggleAllDecklistSections(close){
   K(false,false);
   const sections=document.querySelectorAll("#decklist-results .dsec");
+  const requests=[];
   for(const section of sections){
     const button=section.querySelector("button.dsec-h");
     if(!button)continue;
-    decklistSectionGlide(section,close&&!b.q.trim());
+    requests.push({t:section,closed:close&&!b.q.trim()});
     b.closed[button.dataset.sec]=close;
     button.setAttribute("aria-expanded",String(!close||!!b.q.trim()));
   }
+  decklistSectionGlides(requests);
   document.querySelector('#listmain [data-a="decklist-organize"]')?.focus({preventScroll:true});
 }
 I["decklist-expand-all"]=()=>toggleAllDecklistSections(false);
@@ -10404,9 +10406,12 @@ function updateDecklistMembership(slug,scroll=re()){
     Qa(next);
   }else{
     const oldHeading=old.querySelector(".dsec-h"),heading=next.querySelector(".dsec-h");
-    old.classList.toggle("closed",next.classList.contains("closed"));
+    decklistSectionSettle(old,next.classList.contains("closed"));
     if(oldHeading.tagName!==heading.tagName)oldHeading.replaceWith(heading);
-    else oldHeading.innerHTML=heading.innerHTML;
+    else{
+      oldHeading.innerHTML=heading.innerHTML;
+      if(oldHeading.tagName==="BUTTON")oldHeading.setAttribute("aria-expanded",heading.getAttribute("aria-expanded"));
+    }
     const grid=old.querySelector(".grid");
     const nextTiles=[...next.querySelector(".grid").children];
     const index=nextTiles.findIndex(tile=>tile.id===tileID);
@@ -10487,33 +10492,80 @@ function removeDecklistCard(slug){
   ua();
   if(saved)A("Card removed",true,true);
 }
-function Pr(e,t){if(h.prefs.decklistGroup==="role")t=true;if(!t&&F[e]&&!b.qty[e]){updateDecklistMembership(e);return}if(t){var n=decklistQuickAddState?.open?null:bi();if(H(!0),n){var a=document.getElementById(n.id);if(a){var r=a.getBoundingClientRect().top-n.top;Math.abs(r)>.5&&Vn(r)}}return}var s=document.getElementById("g-"+e);if(s){var i=F[e],l=s.closest(".dsec").id.slice(4),c=document.createElement("div");c.innerHTML=Oi(i,l),s.replaceWith(c.firstChild)}else{Pr(e,!0);return}pa().forEach(function(p){var y=document.querySelector("#sec-"+p+" .dsec-h");y&&(y.innerHTML=qi(p,y.tagName!=="BUTTON"));var v=document.querySelector('[data-cnt="'+p+'"]');v&&decklistUpdateJumpCount(v)});var d=document.getElementById("decklist-stats");d&&(d.innerHTML=Pi());var f=document.getElementById("vstrip");f&&(f.innerHTML=ji()),Tn()}function On(e,t){if(typeof Go=="function"&&setTimeout(Go,0),M.base==="list"&&!t){var n=document.getElementById("g-"+e);Pr(e,!n)}else M.base==="list"?Pr(e,!0):document.querySelector(".viewer")?Tn():H(!0);Xt(),ua()}// Decklist sections expand and collapse with an Apple-style 250ms ease height glide
-// and card fade; instant with Reduce Motion or when a section-tab jump opens a section.
+function Pr(e,t){if(h.prefs.decklistGroup==="role")t=true;if(!t&&F[e]&&!b.qty[e]){updateDecklistMembership(e);return}if(t){var n=decklistQuickAddState?.open?null:bi();if(H(!0),n){var a=document.getElementById(n.id);if(a){var r=a.getBoundingClientRect().top-n.top;Math.abs(r)>.5&&Vn(r)}}return}var s=document.getElementById("g-"+e);if(s){var i=F[e],l=s.closest(".dsec").id.slice(4),c=document.createElement("div");c.innerHTML=Oi(i,l),s.replaceWith(c.firstChild)}else{Pr(e,!0);return}pa().forEach(function(p){var y=document.querySelector("#sec-"+p+" .dsec-h");y&&(y.innerHTML=qi(p,y.tagName!=="BUTTON"));var v=document.querySelector('[data-cnt="'+p+'"]');v&&decklistUpdateJumpCount(v)});var d=document.getElementById("decklist-stats");d&&(d.innerHTML=Pi());var f=document.getElementById("vstrip");f&&(f.innerHTML=ji()),Tn()}function On(e,t){if(typeof Go=="function"&&setTimeout(Go,0),M.base==="list"&&!t){var n=document.getElementById("g-"+e);Pr(e,!n)}else M.base==="list"?Pr(e,!0):document.querySelector(".viewer")?Tn():H(!0);Xt(),ua()}// One layout clip per section. Exact artwork and its rim remain in the natural grid;
+// never resize, fade or transform the card grid while the accordion is moving.
 const decklistSectionMotion=new WeakMap();
+const decklistSectionReduce=matchMedia("(prefers-reduced-motion: reduce)");
+function decklistSectionCancel(t){
+  const run=decklistSectionMotion.get(t);
+  if(!run)return;
+  decklistSectionMotion.delete(t);
+  decklistSectionReduce.removeEventListener("change",run.reduce);
+  run.animation.cancel();
+}
 function decklistSectionSettle(t,closed){
-  const run=decklistSectionMotion.get(t);if(run){decklistSectionMotion.delete(t);run.cancel()}
-  const g=t.querySelector(":scope > .grid");
-  if(g){g.style.height="";g.style.opacity="";g.style.overflow="";g.style.paddingTop="";g.style.paddingBottom=""}
+  decklistSectionCancel(t);
+  const viewport=t.querySelector(":scope > .decklist-section-viewport");
   t.classList.toggle("closed",closed);
+  if(viewport){
+    viewport.inert=closed;
+    viewport.classList.remove("is-gliding");
+    viewport.style.height="";
+  }
 }
 function decklistSectionGlide(t,closed,instant){
-  const g=t.querySelector(":scope > .grid");
-  if(instant||!g||!g.animate||matchMedia("(prefers-reduced-motion: reduce)").matches){decklistSectionSettle(t,closed);return}
-  const run=decklistSectionMotion.get(t),cs=getComputedStyle(g);
-  const from=run||!t.classList.contains("closed")?g.getBoundingClientRect().height:0;
-  const opacity=run?+cs.opacity:t.classList.contains("closed")?0:1;
-  const padTop=parseFloat(cs.paddingTop)||0,padBottom=parseFloat(cs.paddingBottom)||0;
-  if(run){decklistSectionMotion.delete(t);run.cancel()}
-  t.classList.remove("closed");
-  g.style.height="";g.style.paddingTop="";g.style.paddingBottom="";
-  const full=g.getBoundingClientRect().height;
-  g.style.overflow="hidden";
-  const kf=(h,o,p)=>h<=0&&p===0?{height:"0px",opacity:o,paddingTop:"0px",paddingBottom:"0px"}:{height:h+"px",opacity:o,paddingTop:padTop+"px",paddingBottom:padBottom+"px"};
-  const a=g.animate([kf(from,opacity,from),kf(closed?0:full,closed?0:1,closed?0:full)],{duration:250,easing:"ease"});
-  decklistSectionMotion.set(t,a);
-  a.onfinish=()=>{if(decklistSectionMotion.get(t)===a)decklistSectionSettle(t,closed)};
+  decklistSectionGlides([{t,closed}],instant);
 }
-function Ri(e,instant){var t=document.getElementById("sec-"+e);if(t){var n=t.querySelector(".dsec-h"),a=n.getBoundingClientRect().top,r=document.getElementById("listmain");r&&(r.style.minHeight=Math.max(r.offsetHeight,parseFloat(r.style.minHeight)||0)+"px");var s=decklistSectionMotion.has(t)?!b.closed[e]:!t.classList.contains("closed");decklistSectionGlide(t,s,instant),b.closed[e]=s,n.setAttribute("aria-expanded",!s);var i=n.getBoundingClientRect().top-a;Math.abs(i)>.5&&Vn(i)}}var qn={jump:null,active:null};function rf(){var e=document.querySelector(".tools");return e?e.getBoundingClientRect().bottom:0}const decklistRailDestinations=new WeakMap();
+function decklistSectionGlides(requests,instant=false){
+  // Read all current presentation heights first. Bulk toggles must not alternate
+  // layout reads and writes for each group. A reversal starts at the painted height.
+  const plans=[];
+  for(const {t,closed} of requests){
+    const viewport=t.querySelector(":scope > .decklist-section-viewport");
+    const grid=viewport?.querySelector(":scope > .grid");
+    if(instant||!grid||!viewport.animate||decklistSectionReduce.matches){
+      decklistSectionSettle(t,closed);continue;
+    }
+    const run=decklistSectionMotion.get(t),wasClosed=t.classList.contains("closed");
+    if(run?.closed===closed||!run&&wasClosed===closed)continue;
+    plans.push({t,closed,viewport,grid,from:wasClosed?0:viewport.getBoundingClientRect().height});
+  }
+  for(const p of plans){
+    decklistSectionCancel(p.t);
+    p.viewport.style.height=p.from+"px";
+    p.viewport.classList.add("is-gliding");
+    p.viewport.inert=p.closed;
+    p.t.classList.remove("closed");
+  }
+  // The inner grid is always at its intrinsic height, even when the clip is zero.
+  for(const p of plans)p.full=p.grid.getBoundingClientRect().height;
+  for(const {t,closed,viewport,from,full} of plans){
+    const to=closed?0:full,delta=Math.abs(to-from);
+    if(delta<.5||!full){decklistSectionSettle(t,closed);continue}
+    // Fast ease-out with a bounded shorter reversal. Same curve as the shell;
+    // the height clip is the only animated property (no opacity/scale on scans).
+    const duration=Math.round(Math.max(80,Math.min(210,210*delta/full)));
+    const animation=viewport.animate([{height:from+"px"},{height:to+"px"}],
+      {duration,easing:"cubic-bezier(.2,.8,.2,1)",fill:"both"});
+    const run={animation,closed,reduce:()=>{if(decklistSectionReduce.matches&&decklistSectionMotion.get(t)===run)decklistSectionSettle(t,closed)}};
+    decklistSectionMotion.set(t,run);
+    decklistSectionReduce.addEventListener("change",run.reduce);
+    animation.onfinish=()=>{if(decklistSectionMotion.get(t)===run)decklistSectionSettle(t,closed)};
+  }
+}
+function Ri(e,instant){
+  const t=document.getElementById("sec-"+e);
+  if(!t)return;
+  const n=t.querySelector("button.dsec-h");
+  if(!n)return;
+  const top=n.getBoundingClientRect().top;
+  const run=decklistSectionMotion.get(t),closed=run?!run.closed:!t.classList.contains("closed");
+  decklistSectionGlide(t,closed,instant);
+  b.closed[e]=closed;
+  n.setAttribute("aria-expanded",String(!closed));
+  const shift=n.getBoundingClientRect().top-top;
+  if(Math.abs(shift)>.5)Vn(shift);
+}var qn={jump:null,active:null};function rf(){var e=document.querySelector(".tools");return e?e.getBoundingClientRect().bottom:0}const decklistRailDestinations=new WeakMap();
 function revealDecklistCategory(rail,active){
   if(!active)return;
   // Scroll only this rail. Use the destination of an in-flight move when
