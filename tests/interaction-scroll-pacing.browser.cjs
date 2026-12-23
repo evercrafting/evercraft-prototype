@@ -12,7 +12,8 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
  const host=await serveHomeScreen(()=>process.cwd());
  const browser=await (wk?webkit:chromium).launch(wk?{headless:process.env.EC_QA_HEADED!=="1"}:{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox","--disable-background-networking"]});
  try{
-  const context=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],viewport:{width,height:650},serviceWorkers:"block",reducedMotion:"no-preference"});
+  async function fixture(profile){
+  const context=await browser.newContext({...profile,viewport:{width,height:650},serviceWorkers:"block",reducedMotion:"no-preference"});
   await useLocalLibrary(context,"Interaction scroll fixture");
   await context.route(u=>u.origin!==new URL(host.base).origin,r=>r.abort());
   await context.addInitScript(()=>{
@@ -32,20 +33,32 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
     };
     window.__scrollQA={blocking:()=>blocking.size};
   });
-  const p=await context.newPage(),errors=[];
+  return context;
+  }
+  // WebKit's mobile Playwright backend does not offer trusted wheel input.
+  // Exercise native wheel at the same narrow geometry in desktop WebKit,
+  // then switch to its actual iPhone profile for edge gesture behavior.
+  let context=await fixture(devices[wk?"Desktop Safari":"Pixel 7"]);
+  let p=await context.newPage(),errors=[];
   p.on("pageerror",error=>errors.push(error.message));
-  const pane=p.locator("#app > main.screen");
+  let pane=p.locator("#app > main.screen");
   const top=()=>pane.evaluate(el=>el.scrollTop);
-  async function frames(duration=600,page=p){
-    return page.evaluate(ms=>new Promise(resolve=>{
+  async function startFrames(duration=600,page=p){
+    await page.evaluate(ms=>{
+      window.__scrollFrameSample=null;
       const samples=[],first=performance.now();
-      function next(t){samples.push(t);if(performance.now()-first>=ms)resolve(samples);else requestAnimationFrame(next)}
+      function next(t){samples.push(t);if(performance.now()-first>=ms)window.__scrollFrameSample=samples;else requestAnimationFrame(next)}
       requestAnimationFrame(next);
-    }),duration);
+    },duration);
+    return async()=>{
+      await page.waitForFunction(()=>Array.isArray(window.__scrollFrameSample),{},{timeout:10000,polling:100});
+      return page.evaluate(()=>window.__scrollFrameSample);
+    };
   }
   const blank=await context.newPage();
   await blank.goto("about:blank");await blank.bringToFront();
-  const control=summarize(await frames(600,blank));
+  const blankResult=await startFrames(600,blank);
+  const control=summarize(await blankResult());
   await blank.close();
   await p.goto(host.base+"#/home");
   await pane.waitFor();await p.bringToFront();
@@ -63,20 +76,25 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
     assert.equal(await p.evaluate(()=>window.__scrollQA.blocking()),0,"ordinary native scroll must not wait on edge-back");
     const x=Math.round(dim.rect.left+dim.rect.width/2),y=Math.round(dim.rect.top+dim.rect.height*.5);
     await p.mouse.move(x,y);
-    const probe=frames(700);
+    const probe=await startFrames(700);
     await p.mouse.wheel(0,Math.min(320,dim.height));
     await p.waitForFunction(()=>document.querySelector("#app>main.screen").scrollTop>5,{},{timeout:5000});
-    const down=await top();const sample=summarize(await probe);
+    const down=await top();const sample=summarize(await probe());
     await p.waitForTimeout(160);
     await p.mouse.wheel(0,-Math.min(450,dim.height+80));
     await p.waitForFunction(n=>document.querySelector("#app>main.screen").scrollTop<n-3,down,{timeout:5000});
     assert.equal(await p.evaluate(()=>window.__scrollQA.blocking()),0);
     const flags=calibrated&&(sample.p95>1.25*targetPeriod||sample.gaps50>0||sample.frames<20);
-    console.log("SCROLL_SAMPLE",JSON.stringify({route,engine:wk?"webkit":"chromium",input:"native browser wheel",width,...sample,flags,calibrated}));
+    console.log("SCROLL_SAMPLE",JSON.stringify({route,engine:wk?"webkit":"chromium",input:"native browser wheel",profile:wk?"narrow desktop WebKit":"Pixel 7",width,...sample,flags,calibrated}));
     if(process.env.EC_MOTION_STRICT==="1")assert(calibrated&&!flags,"browser frame diagnostic missed its calibrated target");
     exercised++;
   }
   assert(exercised>=2,"actual scrollable routes required");
+  if(wk){
+    await context.close();
+    context=await fixture(devices["iPhone 13"]);
+    p=await context.newPage();p.on("pageerror",error=>errors.push(error.message));pane=p.locator("#app > main.screen");
+  }
   // The real route controller, with a meaningful predecessor, receives
   // contact events. These dispatched events verify ownership (not timing).
   await p.goto(host.base+"#/decks");await pane.waitFor();
