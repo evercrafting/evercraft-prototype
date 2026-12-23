@@ -21,7 +21,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       await page.goto(server.base+"#/list/gisa",{waitUntil:"domcontentloaded"});
       const browse=page.getByRole("button",{name:/^Sol Ring.*open card detail/i});
       for(let attempt=0;;attempt++){
-        try{await browse.waitFor({state:"visible"});await browse.scrollIntoViewIfNeeded();break;}
+        try{await browse.waitFor({state:"visible"});await browse.scrollIntoViewIfNeeded();await browse.evaluate(el=>el.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"}));break;}
         catch(error){if(attempt>=2||!/not attached to the DOM/.test(error.message))throw error;
           await page.evaluate(()=>new Promise(requestAnimationFrame));}
       }

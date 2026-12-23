@@ -130,7 +130,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         window.qaEdgeFlights=[];
         const nativeTimeout=window.setTimeout;
         window.setTimeout=function(callback,ms,...rest){
-          return nativeTimeout.call(this,callback,(ms===340||ms===310)?5000:ms,...rest);
+          return nativeTimeout.call(this,callback,(ms===250||ms===220)?5000:ms,...rest);
         };
         Element.prototype.animate=function(frames,options){
           const a=native.call(this,frames,options);

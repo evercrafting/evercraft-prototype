@@ -59,8 +59,9 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       assert.equal((await close.boundingBox()).width,44);
 
       await page.evaluate(()=>{
-        const native=Element.prototype.animate;
-        window.restoreViewerAnimate=()=>{Element.prototype.animate=native;};
+        const native=Element.prototype.animate,nativeTimeout=window.setTimeout;
+        window.setTimeout=function(callback,ms,...rest){return nativeTimeout.call(this,callback,(ms===250||ms===220)?5000:ms,...rest);};
+        window.restoreViewerAnimate=()=>{Element.prototype.animate=native;window.setTimeout=nativeTimeout;};
         Element.prototype.animate=function(frames,options){
           const animation=native.call(this,frames,options);
           if(this.closest?.(".viewer")||this.classList?.contains("decklist-shared-flight")){
