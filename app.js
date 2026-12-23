@@ -2395,7 +2395,7 @@ const primaryHeaderRoutes=new Set(["home","decks","cards","new"]);
 const deckHeaderRoutes=new Set(["deck","list","analysis","upgrades","play"]);
 const primaryOverlaySurfaces=":is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog))";
 const primaryHeaderCovering="body > "+primaryOverlaySurfaces+",dialog[open]";
-const primaryHeaderPaintCovering="body > "+primaryOverlaySurfaces+":not(#explore-layer),dialog[open]";
+const primaryHeaderPaintCovering="body > "+primaryOverlaySurfaces+":not(#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer),dialog[open]";
 // Deliberately local and ephemeral: the phone owner opts in on Home. Never
 // persist a mode, alter the installed cache, or collect account/deck contents.
 const foregroundProbeBuild="foreground-probe1";
@@ -2629,7 +2629,7 @@ function mountShellOverlay(...surfaces){
   // Explore fades over the whole page, including the nav. Retiring its
   // paint before the scrim becomes visible makes that strip flash solid.
   // Other surface mounts keep the standard header-paint suppression.
-  if(surfaces.some(surface=>surface.id!=="explore-layer"))retirePrimaryHeaderFrost();
+  if(surfaces.some(surface=>!surface.matches("#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer")))retirePrimaryHeaderFrost();
   for(const surface of surfaces)surface.setAttribute("data-shell-overlay","");
   document.body.append(...surfaces);
 }
@@ -2700,7 +2700,7 @@ function le(content,classes,{fromDeckOptions=false,fromCardActions=false,returnF
   if(!handoff)K(false);
   if(floatingNotice&&!floatingNotice.spec.persistent)closeFloatingNotice({restore:false});
   const backdrop=handoff?.previousElementSibling||document.createElement("div");
-  if(!handoff){backdrop.className="sheet-bg"+(classes?.includes("discovery-shared-transition")?" discovery-motion-scrim":"");backdrop.dataset.a="closesheet";}
+  if(!handoff){backdrop.className="sheet-bg"+(classes?.includes("cdsheet")?" card-detail-motion-scrim":"")+(classes?.includes("discovery-shared-transition")?" discovery-motion-scrim":"");backdrop.dataset.a="closesheet";}
   const sheet=document.createElement("div");
   sheet.className="sheet "+(classes||"");
   if(motion==="notifications"||motion==="notifications-compact")sheet.dataset.sheetMotion=motion;
@@ -13140,6 +13140,17 @@ function bindViewerPullToClose(carousel){
     settle?.cancel();settle=null;
     exit(from);
   };
+  viewer.resumeCardPresentation=()=>{
+    if(!closing||!viewer.isConnected)return false;
+    closing=false;pull=null;cancelAnimationFrame(raf);raf=0;
+    settle?.cancel();settle=null;reset();
+    panel.inert=false;backdrop.inert=false;viewer.inert=false;
+    viewer.classList.remove("v-dismissing","is-card-pulling");
+    delete viewer.dataset.artworkFrozen;
+    const track=viewer.querySelector("#track");
+    if(track){track.style.transition="";track.style.transform="";}
+    return true;
+  };
   viewer.disposeCardPresentation=()=>{
     closing=true;pull=null;cancelAnimationFrame(raf);raf=0;
     settle?.cancel();settle=null;
@@ -13454,7 +13465,11 @@ function freezeViewerArtwork(viewer){
     slot.artworkRequest=null;
     stopCardTurn(slot.el.querySelector(".slide"));
   }
-  L.slide?.cancel();L.slide=null;
+  if(L.slide&&viewer.classList.contains("decklist-shared-viewer")){
+    const track=viewer.querySelector("#track"),presented=track&&getComputedStyle(track).transform;
+    L.slide.onfinish=null;L.slide.cancel();L.slide=null;
+    if(track){track.style.transition="none";track.style.transform=presented;}
+  }else{L.slide?.cancel();L.slide=null;}
 }
 let retiringViewer;
 let decklistViewerHistory,decklistViewerHistorySequence=0;
@@ -25026,7 +25041,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
    the real card and grid retain their geometry throughout the handoff. */
 (()=>{
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
-  const OPEN_MS=240,CLOSE_MS=210,EASE="cubic-bezier(.24,.72,.26,1)";
+  const OPEN_MS=205,CLOSE_MS=175,EASE="cubic-bezier(.22,.68,.28,1)";
   let origin=null,state=null;
   const decklistViewer=()=>{
     const v=document.querySelector("body > .viewer");
@@ -25066,9 +25081,11 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     // Draw only an already decoded face. No URL fetch, readback, export or
     // second image decode; a cross-origin face is only painted, never read.
     const bitmap=document.createElement("canvas");
-    bitmap.width=image.naturalWidth||image.width;
-    bitmap.height=image.naturalHeight||image.height;
-    if(!bitmap.width||!bitmap.height)return null;
+    const width=image.naturalWidth||image.width,height=image.naturalHeight||image.height;
+    if(!width||!height)return null;
+    const scale=Math.min(1,1024/Math.max(width,height));
+    bitmap.width=Math.max(1,Math.round(width*scale));
+    bitmap.height=Math.max(1,Math.round(height*scale));
     try{bitmap.getContext("2d").drawImage(image,0,0,bitmap.width,bitmap.height);}
     catch{return null;}
     bitmap.className="decklist-shared-flight";bitmap.setAttribute("aria-hidden","true");
@@ -25110,10 +25127,11 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     prepare();reveal();
   }
   function hide(s,gc){
-    if(s.hidden===gc)return;
+    const image=gc?.querySelector(":scope > .open :is(.cardimg,.img-fallback,.ph-card)")||null;
+    if(s.hidden===image)return;
     s.hidden?.classList.remove("decklist-shared-source-hidden");
-    s.hidden=gc||null;
-    gc?.classList.add("decklist-shared-source-hidden");
+    s.hidden=image;
+    image?.classList.add("decklist-shared-source-hidden");
   }
   function stop(s){
     const motion=s.motion;
@@ -25124,7 +25142,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     for(const a of motion.animations){a.onfinish=null;a.cancel();}
     motion.art.remove();
     const panel=s.viewer.querySelector("#vinfo"),scrim=s.viewer.querySelector(".scrim");
-    if(panel)panel.style.transform="";
+    if(panel)panel.style.opacity="";
     if(scrim)scrim.style.opacity="";
     for(const el of chrome(s.viewer))el.style.opacity="";
     s.viewer.classList.remove("decklist-shared-transition");
@@ -25145,55 +25163,31 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     // scrollport. Both ends use viewport coordinates even after a finger pull.
     viewer.append(art);
     const move=art.animate([{transform:matrix(from,frame)},{transform:matrix(to,frame)}],timing);
-    const shade=scrim?.animate(opening?[{opacity:shadeFrom},{opacity:1}]:
-      [{opacity:shadeFrom},{opacity:shadeFrom,offset:.65,easing:EASE},{opacity:0}],opening?timing:{...timing,easing:"linear"});
+    const shade=scrim?.animate([{opacity:shadeFrom},{opacity:opening?1:0}],timing);
     const fades=controls.map((el,i)=>el.animate([{opacity:chromeFrom?.[i]??0},{opacity:opening?1:0}],timing));
     const sideMotion=neighbors(viewer).map((el,i)=>{
       // An initial carousel CSS transition may still report an intermediate
       // matrix on the first mount. Land on the actual stable side scale.
       const rest=el.matches(".slide")?"scale(.9)":"none";
       const exit=exitTransform(el,viewer);
-      return el.animate([{transform:opening?exit:(neighborFrom?.[i]??rest)},
+      return el.animate([{transform:neighborFrom?.[i]??(opening?exit:rest)},
         {transform:opening?rest:exit}],timing);
     });
-    // A single dense panel slides in from below. Never alpha-fade its text
-    // and glass over the Decklist: that produces double text/see-through cards.
+    // The panel and scrim fade from the first frame, using the artwork
+    // as their only completion clock. Keep detail geometry and material
+    // unchanged at rest, even when the content is dragged down.
     const panel=viewer.querySelector("#vinfo");
-    const offset=panelFrom&&panelFrom!=="none"?new DOMMatrixReadOnly(panelFrom).m42:0;
-    const travel=panel?Math.max(24,viewer.clientHeight-panel.getBoundingClientRect().top+offset+24):0;
-    // Paint the opening pose before the first frame so the card, panel, count
-    // and close control start together instead of flashing a settled viewer.
-    if(opening){
-      if(panel)panel.style.transform="translate3d(0,"+travel+"px,0)";
-      if(scrim)scrim.style.opacity=String(shadeFrom);
-      for(const el of controls)el.style.opacity=String(chromeFrom?.[controls.indexOf(el)]??0);
-    }
-    const panelMotion=panel?.animate([{transform:"translate3d(0,"+(opening?travel:offset)+"px,0)"},
-      {transform:"translate3d(0,"+(opening?0:travel)+"px,0)"}],timing);
-    const motion={art,card,animations:[move,shade,panelMotion,...fades,...sideMotion].filter(Boolean),timer:0,handoffFrame:0,handingOff:false,pending:0};
+    const initialPanel=panelFrom??(opening?0:1);
+    if(panel)panel.style.opacity=String(initialPanel);
+    if(scrim)scrim.style.opacity=String(shadeFrom);
+    for(const el of controls)el.style.opacity=String(chromeFrom?.[controls.indexOf(el)]??(opening?0:1));
+    const panelMotion=panel?.animate([{opacity:initialPanel},{opacity:opening?1:0}],timing);
+    const motion={art,card,animations:[move,shade,panelMotion,...fades,...sideMotion].filter(Boolean),timer:0,handoffFrame:0,handingOff:false,opening,done};
     s.motion=motion;
-    const openingSettled=()=>{
-      if(!opening)return true;
-      const flightBox=art.getBoundingClientRect();
-      const panelY=panel&&getComputedStyle(panel).transform!=="none"?new DOMMatrixReadOnly(getComputedStyle(panel).transform).m42:0;
-      const chromeOp=controls.length?Number(getComputedStyle(controls[0]).opacity):1;
-      return Math.abs(flightBox.width-to.width)<1.5&&Math.abs(flightBox.height-to.height)<1.5&&
-        Math.abs(flightBox.top-to.top)<1.5&&Math.abs(panelY)<1.5&&chromeOp>.98;
-    };
     const finish=()=>{
       if(state!==s||s.motion!==motion||!viewer.isConnected||motion.handingOff)return;
-      if(opening&&!openingSettled()&&performance.now()<(motion.started||0)+duration+180){
-        motion.timer=setTimeout(finish,32);
-        return;
-      }
       if(!opening){done();return;}
-      // The still image is already in the destination. Give its layer two
-      // paint opportunities before dropping the fully settled flight layer.
-      motion.handingOff=true;
-      clearTimeout(motion.timer);
-      if(panel)panel.style.transform="";
-      if(scrim)scrim.style.opacity="";
-      for(const el of controls)el.style.opacity="";
+      motion.handingOff=true;clearTimeout(motion.timer);
       card.classList.remove("decklist-shared-art-hidden");
       motion.handoffFrame=requestAnimationFrame(()=>{
         motion.handoffFrame=requestAnimationFrame(()=>{
@@ -25201,22 +25195,53 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
         });
       });
     };
-    motion.started=performance.now();
-    motion.pending=motion.animations.length;
-    const onPart=()=>{
+    const clock=move;
+    clock.onfinish=finish;
+    const deadline=performance.now()+duration+160;
+    const fallback=()=>{
       if(state!==s||s.motion!==motion||motion.handingOff)return;
-      motion.pending=Math.max(0,motion.pending-1);
-      if(motion.pending===0)finish();
+      if(clock.playState!=="finished"&&performance.now()<deadline){
+        motion.timer=setTimeout(fallback,16);return;
+      }
+      if(clock.playState!=="finished")try{clock.finish();}catch{}
+      finish();
     };
-    for(const animation of motion.animations)animation.onfinish=onPart;
-    // A WebKit compositor completion event may be lost; fence the fallback
-    // to this exact flight so it cannot retire a subsequently opened card.
-    motion.timer=setTimeout(finish,duration+100);
+    motion.timer=setTimeout(fallback,duration+45);
   }
   document.addEventListener("click",event=>{
     const button=event.target.closest?.("#decklist-results .gc > .open");
     if(!button||document.getElementById("listmain")?.classList.contains("selecting-cards"))return;
-    origin={slug:button.dataset.card,at:performance.now()};
+    const slug=button.dataset.card,s=state;
+    if(s?.closing&&s.viewer.isConnected){
+      // The departing viewer releases the underlying hit targets at once.
+      // Reverse the same exact face in-place; a different card uses the
+      // established history return transaction, without waiting for motion.
+      event.preventDefault();event.stopImmediatePropagation();
+      const v=s.viewer,card=viewerCard(v),current=card?.closest(".slot")?.dataset.s;
+      const from=rectOf(s.motion?.art),art=from&&snapshot(s.motion.art);
+      if(slug===current&&art&&!reduced.matches&&v.resumeCardPresentation){
+        const shadeFrom=Number(getComputedStyle(v.querySelector(".scrim")).opacity);
+        const panelFrom=Number(getComputedStyle(v.querySelector("#vinfo")).opacity);
+        const chromeFrom=chrome(v).map(el=>Number(getComputedStyle(el).opacity));
+        const neighborFrom=neighbors(v).map(el=>getComputedStyle(el).transform);
+        stop(s);
+        if(v.resumeCardPresentation()){
+          s.closing=false;v.style.pointerEvents="";
+          activateCoreModal(v,button,v.querySelector(".v-close"));
+          const to=rectOf(card);
+          if(to){
+            hide(s,sourceFor(slug)?.gc);
+            flight(s,{art,card,from,to,frame:to,opening:true,shadeFrom,panelFrom,chromeFrom,neighborFrom,done:()=>stop(s)});
+            return;
+          }
+        }
+      }
+      baseClose(v);
+      if(retiringViewer)retiringViewer.queued=button;
+      else if(button.isConnected)queueMicrotask(()=>button.click());
+      return;
+    }
+    origin={slug,at:performance.now()};
   },true);
   function begin(viewer){
     const card=viewerCard(viewer);
@@ -25293,7 +25318,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     const shadeFrom=Number(getComputedStyle(viewer.querySelector(".scrim")).opacity);
     const chromeFrom=chrome(viewer).map(el=>Number(getComputedStyle(el).opacity));
     const neighborFrom=neighbors(viewer).map(el=>getComputedStyle(el).transform);
-    const panelFrom=getComputedStyle(viewer.querySelector("#vinfo")).transform;
+    const panelFrom=Number(getComputedStyle(viewer.querySelector("#vinfo")).opacity);
     // Close may arrive while the carousel is still sliding horizontally.
     // Freeze its actual presentation, not its logical settled position.
     const track=viewer.querySelector("#track");
@@ -25305,9 +25330,15 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     s.closing=true;
     stop(s);hide(s,source.gc);
     viewer.inert=true;
+    viewer.style.pointerEvents="none";
+    releaseCoreModal(viewer,false);
     flight(s,{art,card,from,to:target,frame:from,
       opening:false,shadeFrom,chromeFrom,neighborFrom,panelFrom,done:()=>baseClose(viewer)});
   };
+  reduced.addEventListener("change",()=>{
+    const s=state;if(!reduced.matches||!s?.motion)return;
+    if(s.closing)s.motion.done?.();else stop(s);
+  });
 })();
 
 /* The shared card detail uses one independent artwork plane, one panel

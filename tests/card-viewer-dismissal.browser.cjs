@@ -113,11 +113,11 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       await page.waitForFunction(()=>window.decklistFlights.length===2&&!document.querySelector(".viewer"));
       await page.waitForFunction(()=>!location.hash.includes("/c/"));
       const motion=await page.evaluate(()=>({flights:window.decklistFlights,before:window.decklistReversal,hidden:document.querySelectorAll(".decklist-shared-source-hidden").length}));
-      assert.deepEqual(motion.flights.map(f=>f.duration),[240,210]);
+      assert.deepEqual(motion.flights.map(f=>f.duration),[205,175]);
       for(const flight of motion.flights){
         assert(flight.parent,"artwork flight must be outside carousel and transformed panel");
         assert.equal(flight.cardOpacity,"0","only the flying bitmap can paint");
-        assert.match(flight.filter,/blur\(22px\)/,"dark blur starts with the shared card flight");
+        assert.equal(flight.filter,"none","moving artwork does not resample the background blur");
       }
       for(let i=0;i<4;i++)assert(Math.abs(motion.before[i]-motion.flights[1].start[i])<1.5,JSON.stringify(motion));
       assert.equal(motion.hidden,0,"interrupted dismissal restores every grid source");
@@ -160,10 +160,10 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
                 moving:!!motion,frames:motion?.effect.getKeyframes().map(k=>k.transform)};
             })};
         });
-        assert.notEqual(paint.clip,"none","flight must clip raw JPEG corner pixels");
+        assert.equal(paint.clip,"none","do not clip the external rim; the rounded overflow clips the raster");
         assert.equal(paint.clip,paint.faceClip,"flight and actual artwork have identical corner clips");
         assert.equal(paint.radius,paint.faceRadius);
-        assert.equal(paint.shadow,"none");assert.equal(paint.lowShadow,"none");assert.equal(paint.panelShadow,"none");
+        assert.match(paint.shadow,/rgba\(255,\s*255,\s*255,\s*0\.22\)/);assert.equal(paint.lowShadow,"none");assert.equal(paint.panelShadow,"none");
         assert(paint.side.length>=1,"real carousel neighbors are exercised");
         for(const side of paint.side){
           assert.equal(side.slotOpacity,"1","side preview never ghosts over the grid");
@@ -380,3 +380,4 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     }
   }finally{await browser.close();await server.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
+
