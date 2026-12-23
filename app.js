@@ -24805,8 +24805,30 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
   const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;syncAll();});};
   const ro=typeof ResizeObserver==="function"?new ResizeObserver(()=>syncAll()):null;
   const watched=new WeakSet();
-  function watch(){if(!ro)return;document.querySelectorAll(RAIL).forEach(rail=>{if(watched.has(rail))return;watched.add(rail);ro.observe(rail);items(rail).forEach(n=>ro.observe(n));});}
-  new MutationObserver(()=>{watch();schedule();}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-selected","aria-pressed"]});
+  function watch(){
+    if(!ro)return;
+    document.querySelectorAll(RAIL).forEach(rail=>{
+      for(const node of [rail,...items(rail)])if(!watched.has(node)){watched.add(node);ro.observe(node);}
+    });
+  }
+  // The app mutates thousands of unrelated rows, counters, images and sheet
+  // classes. Only a rail, its items, or an ancestor/inserted subtree that
+  // contains a rail can change the selection/geometry owner. ResizeObserver
+  // continues to handle real dimension changes, including hidden->visible.
+  function railMutation(record){
+    const target=record.target;
+    if(target.nodeType!==1)return false;
+    if(record.type==="attributes"){
+      if(target.matches(".ec-seg-indicator"))return false;
+      return target.matches(RAIL)||!!target.closest(RAIL)||!!target.querySelector(RAIL);
+    }
+    const changed=[...record.addedNodes,...record.removedNodes];
+    if(target.matches(RAIL)||target.closest(RAIL)){
+      return changed.some(node=>node.nodeType!==1||!node.matches(".ec-seg-indicator"));
+    }
+    return changed.some(node=>node.nodeType===1&&(node.matches(RAIL)||node.querySelector(RAIL)));
+  }
+  new MutationObserver(records=>{if(records.some(railMutation)){watch();schedule();}}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-selected","aria-pressed"]});
   addEventListener("resize",syncAll,{passive:true});
   addEventListener("pageshow",syncAll);
   const preference=matchMedia("(prefers-reduced-motion: reduce)");
