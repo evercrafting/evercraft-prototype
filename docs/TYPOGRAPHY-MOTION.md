@@ -61,3 +61,21 @@ Use this inventory to review actual existing interactions and to select applicab
 | Installed upgrade | `installed-auto-adoption` and installed live adoption on both origins, preserve shell pins and saved/draft/account continuity |
 
 Keep this standard authoritative alongside the existing release and shared-shell rules. Coordinate shared paths with active workers, make surgical changes on an owned branch, reconcile current main, and verify exact combined bytes. No blanket timing reset, full-screen transition, color change, auth/data change, additional release workflow or AI monitoring schedule is authorized by this standard.
+
+
+### Repeatable 60 Hz motion benchmark
+
+Use the repository-owned `tests/premium-motion.browser.cjs` for existing shared interactive routes and `tests/premium-motion-focused.browser.cjs` for repeated fresh Library sessions and New Releases transitions. They exercise real mobile-profile taps against a loopback fixture, synthetic saved decks and public artwork only; they do not sign in, write production data or require a new scheduled job. Run for each changed route and expand the inventory when introducing a new interaction; keep route-specific visual, interruption, reduced-motion, accessibility and state tests as well.
+
+With the existing Playwright QA installation, from the exact candidate checkout:
+
+```sh
+EVERCRAFT_QA_ENGINE=chromium EC_MOTION_WIDTH=390 EC_MOTION_REPEAT=3 node tests/premium-motion.browser.cjs
+EVERCRAFT_QA_ENGINE=chromium node tests/premium-motion-focused.browser.cjs
+EVERCRAFT_QA_ENGINE=webkit EC_QA_HEADED=1 xvfb-run -a node tests/premium-motion.browser.cjs
+EVERCRAFT_QA_ENGINE=webkit EC_QA_HEADED=1 xvfb-run -a node tests/premium-motion-focused.browser.cjs
+````
+
+On Linux use the normal pinned Playwright/browser install already used by the mobile QA suites (`EVERCRAFT_PLAYWRIGHT` may point at that package). The headed WebKit/Xvfb route avoids treating an under-sampled headless clock as a device measurement. Repeat widths 320 and 430 with the applicable real route suite. The blank control must be foreground and comparable to 60 Hz; report under-sampling rather than filling in missing frames. Use `EC_MOTION_STRICT=1` for a targeted acceptance run: valid samples, p95 frame interval at most 20 ms, no frame gap over 50 ms, first visible response at most 50 ms, and no action/state failure. Report-only mode prints every flag for diagnosis; it is not a pass if target flags remain. Optional Chromium CPU profiling is diagnostic, never acceptance timing. No global duration change or new release gate substitutes for correcting a measured defect.
+
+**Physical-device acceptance remains separate.** On the installed app, connect iPhone Safari Web Inspector or Android Chrome's remote Performance inspector; record the exact phone/OS/build, 60 Hz or higher display mode, route, cold/warm state, and repeat real taps, drag/reversal, open/close and scroll. Inspect main-thread/rendering activity and actual frame pacing; record median, p95, long stalls, tap response and visual artifacts with no private deck/account data. A routine screen recording or a virtual rAF trace cannot establish physical scanout FPS. Keep hardware-specific exceptions explicit.
