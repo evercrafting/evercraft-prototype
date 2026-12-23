@@ -4,7 +4,7 @@ const {serveHomeScreen,useLocalLibrary}=require('./support/local-home-screen.cjs
 const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd());
- const browser=await(wk?webkit.launch():chromium.launch({args:['--no-sandbox']}));
+ const browser=await(wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']}));
  try{
   for(const width of [320,390,430]){
    const ctx=await browser.newContext({...devices[wk?'iPhone 13':'Pixel 7'],viewport:{width,height:844},reducedMotion:'no-preference',serviceWorkers:'block'});
