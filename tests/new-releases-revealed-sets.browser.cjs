@@ -72,15 +72,33 @@ const products = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/offic
     const marvelArt = await page.evaluate(() => {
       const tab = [...document.querySelectorAll(".magic-preview-set-tab")].find(node => node.textContent.trim() === "Marvel");
       const banner = [...document.querySelectorAll(".magic-preview-set-banner")].find(node => /Marvel/.test(node.textContent));
+      const tabImg = tab?.querySelector("img");
+      const bannerImg = banner?.querySelector("img");
+      const nauTab = [...document.querySelectorAll(".magic-preview-set-tab")].find(node => node.textContent.trim() === "Nauctis")?.querySelector("img");
+      const nauBanner = [...document.querySelectorAll(".magic-preview-set-banner")].find(node => /Nauctis/.test(node.textContent))?.querySelector("img");
       return {
-        tab: tab?.querySelector("img")?.currentSrc || "",
-        banner: banner?.querySelector("img")?.currentSrc || ""
+        tab: tabImg?.currentSrc || "",
+        banner: bannerImg?.currentSrc || "",
+        tabW: tabImg?.naturalWidth || 0,
+        bannerW: bannerImg?.naturalWidth || 0,
+        tabCss: tabImg?.getBoundingClientRect().width || 0,
+        bannerCss: bannerImg?.getBoundingClientRect().width || 0,
+        nauTab: nauTab?.currentSrc || "",
+        nauBanner: nauBanner?.currentSrc || "",
+        nauTabW: nauTab?.naturalWidth || 0,
+        nauBannerW: nauBanner?.naturalWidth || 0
       };
     });
-    assert.match(marvelArt.tab, /img\/upcoming\/|cards\.scryfall\.io/, JSON.stringify(marvelArt));
-    assert.match(marvelArt.banner, /img\/upcoming\/|cards\.scryfall\.io/, JSON.stringify(marvelArt));
-    assert.doesNotMatch(marvelArt.tab, /hvueoaernjqlb338|mdd-darkhold/);
-    assert.doesNotMatch(marvelArt.banner, /hvueoaernjqlb338|mdd-darkhold/);
+    assert.match(marvelArt.tab, /img\/releases\/mdd-gargantos\.webp/, JSON.stringify(marvelArt));
+    assert.match(marvelArt.banner, /img\/releases\/mdd-gargantos\.webp/, JSON.stringify(marvelArt));
+    assert.doesNotMatch(marvelArt.tab, /img\/upcoming\/|hvueoaernjqlb338|mdd-darkhold/);
+    assert.doesNotMatch(marvelArt.banner, /img\/upcoming\/|hvueoaernjqlb338|mdd-darkhold/);
+    assert.ok(marvelArt.tabW >= 626 && marvelArt.bannerW >= 626, "Marvel tab and banner must use high-resolution art " + JSON.stringify(marvelArt));
+    assert.ok(marvelArt.tabW >= marvelArt.tabCss, "Marvel tab art must stay at least as wide as the tab " + JSON.stringify(marvelArt));
+    assert.ok(marvelArt.bannerW >= Math.min(marvelArt.bannerCss, 626), "Marvel banner art must not fall back to a thumbnail " + JSON.stringify(marvelArt));
+    assert.match(marvelArt.nauTab, /nau-salinae/, JSON.stringify(marvelArt));
+    assert.match(marvelArt.nauBanner, /nau-salinae/, JSON.stringify(marvelArt));
+    assert.ok(marvelArt.nauTabW >= 1920 && marvelArt.nauBannerW >= 1920, "Nauctis tab and banner must use the 1920px Salinae art " + JSON.stringify(marvelArt));
     const nameFit = await names.evaluateAll(nodes => nodes.slice(0, 6).map(node => {
       const style = getComputedStyle(node);
       const bold = node.querySelector("b");

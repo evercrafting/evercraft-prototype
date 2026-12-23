@@ -82,3 +82,14 @@ test("Card detail reveals background during pull and before the return flight la
   assert.match(css,/\.sheet-bg\.card-detail-motion-scrim\{will-change:opacity\}/);
   assert.doesNotMatch(css,/\.sheet-bg\.discovery-motion-scrim\{[^}]*backdrop-filter:none/,"never switch the scrim filter at the flight boundary");
 });
+
+
+test("A full background screen refresh cannot replace the shared card underlay mid-flight",()=>{
+  const app=readFileSync("app.js","utf8");
+  const defer=app.slice(app.indexOf("function deferCardUnderlayRefresh"),app.indexOf("function H(e)"));
+  assert.match(defer,/\.cdsheet\.discovery-shared-open/);
+  assert.match(defer,/if\(pendingCardUnderlayRefresh\)return true/);
+  assert.match(defer,/if\(document\.querySelector\("\.cdsheet"\)\)return/);
+  assert.match(defer,/requestAnimationFrame\(\(\)=>\{if\(route===visitHash\(\)\)H\(true\)/);
+  assert.match(app,/function renderClassicScreen\(e\)\{if\(M\.base==="import"\|\|deferCardUnderlayRefresh\(e\)\)return/);
+});
