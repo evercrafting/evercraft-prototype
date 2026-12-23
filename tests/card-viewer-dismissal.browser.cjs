@@ -117,7 +117,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       for(const flight of motion.flights){
         assert(flight.parent,"artwork flight must be outside carousel and transformed panel");
         assert.equal(flight.cardOpacity,"0","only the flying bitmap can paint");
-        assert.equal(flight.filter,"none","moving artwork does not resample the background blur");
+        assert.match(flight.filter,/blur\(22px\)/,"stable backdrop filter through the artwork flight");
       }
       for(let i=0;i<4;i++)assert(Math.abs(motion.before[i]-motion.flights[1].start[i])<1.5,JSON.stringify(motion));
       assert.equal(motion.hidden,0,"interrupted dismissal restores every grid source");
@@ -290,7 +290,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         const at=await visual();
         assert(at.y>=65&&at.y<=82&&at.shade<.9&&(expectBaselineScale?at.scale<1:at.scale===1),JSON.stringify(at));
         const chrome=await part.locator(".v-top").evaluate(el=>+getComputedStyle(el).opacity);
-        assert(chrome>.35&&chrome<.95,"Decklist chrome fades with the pull instead of staying fully pinned: "+chrome);
+        assert(expectBaselineScale?chrome>.35&&chrome<.95:chrome<=.15,"Decklist chrome clears as the background reveals under the pull: "+chrome);
         await part.locator(".v-top").evaluate(el=>{el.dataset.qaOpacity=el.style.opacity;el.style.opacity="1";});
         const held=await closePixels("held");
         await part.locator(".v-top").evaluate(el=>{el.style.opacity=el.dataset.qaOpacity||"";delete el.dataset.qaOpacity;});
