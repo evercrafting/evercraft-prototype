@@ -1,4 +1,4 @@
-name: Card viewer WebKit fallback proof
+name: Card viewer accurate tap-time and cadence proof
 on:
   push:
     branches: [qa/card-motion-instant-proof-20261222]
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [webkit]
+        engine: [chromium, webkit]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,14 +22,13 @@ jobs:
           node-version: '22'
       - name: Verify exact candidate shell and source contracts
         run: |
-          git diff --exit-code f7574183f5160944ef47ee079a099e606a6c1bc5 -- app.js styles.css index.html sw.js tests
+          git diff --exit-code c3e09a393d29156d1614f73ba11b9e11f3befd96 -- app.js styles.css index.html sw.js tests
           node scripts/update-shell-integrity.cjs --check
           node --test tests/decklist-shared-transition.test.cjs tests/decklist-pure-black-rim.test.cjs tests/shared-glass-material.test.cjs
       - name: Install normal disposable browser QA
         run: |
           npm install --prefix "$RUNNER_TEMP/card-browser" --no-audit --no-fund playwright@1.65.1 pngjs@7.0.0
-          "$RUNNER_TEMP/card-browser/node_modules/.bin/playwright" install ${{ matrix.engine }}
-          "$RUNNER_TEMP/card-browser/node_modules/.bin/playwright" install-deps ${{ matrix.engine }}
+          "$RUNNER_TEMP/card-browser/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
       - name: Actual Directory, Discover, New Releases and Decklist motion
         env:
           EVERCRAFT_PLAYWRIGHT: ${{ runner.temp }}/card-browser/node_modules/playwright
@@ -40,3 +39,9 @@ jobs:
           node tests/decklist-viewer-open.browser.cjs
           node tests/decklist-viewer-backdrop.browser.cjs
           node tests/card-viewer-dismissal.browser.cjs
+      - name: Compare WebKit headed rendering cadence
+        if: matrix.engine == 'webkit'
+        env:
+          EVERCRAFT_PLAYWRIGHT: ${{ runner.temp }}/card-browser/node_modules/playwright
+          EVERCRAFT_QA_ENGINE: webkit
+        run: xvfb-run -a node -e 'const w=require(process.env.EVERCRAFT_PLAYWRIGHT).webkit,launch=w.launch.bind(w);w.launch=o=>launch({...o,headless:false});require("./tests/discovery-card-open.browser.cjs")'

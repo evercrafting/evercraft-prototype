@@ -46,7 +46,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       const source=await tile.locator("img").boundingBox();
       assert(source,device+" "+surface.name+" source tile missing");
       await page.evaluate(()=>{
-        window.openMarks=[];window.declaredStart=null;window.inputAt=null;window.flightAt=null;
+        window.openMarks=[];window.declaredStart=null;window.inputAt=null;window.flightAt=null;window.tappedSource=null;
         const native=Element.prototype.animate;
         window.restoreDiscoveryAnimate=()=>{Element.prototype.animate=native;};
         Element.prototype.animate=function(frames,options){
@@ -80,8 +80,14 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
             prints:sheet.querySelectorAll("#cdstrip [data-cdp]").length
           });
         };
-        document.addEventListener("click",()=>{
+        document.addEventListener("click",event=>{
           window.inputAt=performance.now();
+          // Playwright/WebKit may scroll a partially visible button just
+          // before dispatching the actual tap. Sample the physical source at
+          // event capture, not the earlier automation bounding box.
+          const image=event.target.closest("[data-cxpick],[data-a='commander-discover-detail']")?.querySelector("img");
+          const r=image?.getBoundingClientRect();
+          if(r)window.tappedSource={x:r.x,y:r.y,width:r.width,height:r.height};
           const start=performance.now();
           const tick=()=>{snap();if(performance.now()-start<800)requestAnimationFrame(tick);};
           requestAnimationFrame(tick);
@@ -90,9 +96,9 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       await tile.tap();
       await page.locator(".cdsheet").waitFor();
       await page.waitForFunction(()=>!document.querySelector(".discovery-shared-flight"));
-      const {marks,declaredStart,inputToFlight}=await page.evaluate(()=>{
+      const {marks,declaredStart,tappedSource,inputToFlight}=await page.evaluate(()=>{
         window.restoreDiscoveryAnimate();
-        return {marks:window.openMarks,declaredStart:window.declaredStart,inputToFlight:window.flightAt-window.inputAt};
+        return {marks:window.openMarks,declaredStart:window.declaredStart,tappedSource:window.tappedSource,inputToFlight:window.flightAt-window.inputAt};
       });
       const flying=marks.filter(row=>row.flight);
       const gaps=flying.slice(1).map((row,i)=>row.time-flying[i].time).sort((a,b)=>a-b);
@@ -105,11 +111,11 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       // The first virtual rAF may occur after movement has begun (especially
       // WebKit under load). Assert the actual WAAPI start rather than timing
       // the scheduling of the observer; retain real frame and landing checks.
-      assert(declaredStart,device+" "+surface.name+" initial keyframe missing");
+      assert(declaredStart&&tappedSource,device+" "+surface.name+" initial keyframe/source missing");
       for(const axis of ["x","y","width","height"])
-        assert(Math.abs(declaredStart[axis]-source[axis])<8,JSON.stringify({surface:surface.name,axis,declaredStart,source}));
+        assert(Math.abs(declaredStart[axis]-tappedSource[axis])<8,JSON.stringify({surface:surface.name,axis,declaredStart,tappedSource}));
       for(const frame of flying){
-        assert(frame.width>=Math.min(source.width,frame.dest.w)-3&&frame.width<=Math.max(source.width,frame.dest.w)+3,JSON.stringify(frame));
+        assert(frame.width>=Math.min(tappedSource.width,frame.dest.w)-3&&frame.width<=Math.max(tappedSource.width,frame.dest.w)+3,JSON.stringify(frame));
       }
       assert(marks.every(row=>row.anim==="none"),surface.name+" detail must not slide up as a sheet");
       assert(flying.every(row=>row.visible),"Flight vanished outside the viewport: "+surface.name);
@@ -155,6 +161,13 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       assert.equal(await page.locator(".discovery-shared-flight,.decklist-shared-source-hidden,.discovery-source-hidden,.discovery-artwork-bridge").count(),0);
       // Sample frame callbacks without forcing layout/reading computed styles
       // each frame. This complements the geometry-heavy assertions above.
+      const idleCadence=await page.evaluate(()=>new Promise(resolve=>{
+        const samples=[];let frame;
+        const finish=()=>{cancelAnimationFrame(frame);const gaps=samples.slice(1).map((t,i)=>t-samples[i]);resolve({frames:samples.length,maxGap:gaps.length?Math.max(...gaps):null});};
+        const timer=setTimeout(finish,300);
+        const sample=t=>{samples.push(t);if(samples.length===7){clearTimeout(timer);finish();}else frame=requestAnimationFrame(sample);};
+        frame=requestAnimationFrame(sample);
+      }));
       await page.evaluate(()=>{
         window.lightMotionFrames=[];
         document.addEventListener("click",()=>{
@@ -170,7 +183,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       await page.waitForTimeout(550);
       const light=await page.evaluate(()=>window.lightMotionFrames);
       const motionGaps=light.slice(1).map((row,i)=>light[i].active?row.t-light[i].t:null).filter(x=>x!==null);
-      console.log("CARD_MOTION_LIGHT_SAMPLE",JSON.stringify({device,engine:wk?"webkit":"chromium",surface:surface.name,active:light.filter(row=>row.active).length,
+      console.log("CARD_MOTION_LIGHT_SAMPLE",JSON.stringify({device,engine:wk?"webkit":"chromium",surface:surface.name,idle:idleCadence,active:light.filter(row=>row.active).length,
         frames:light.length,maxGap:motionGaps.length?Math.max(...motionGaps):null,over25:motionGaps.filter(x=>x>25).length}));
       // A second click has to be admitted immediately during the exit, using
       // the actual hit-tested card, not a synthetic click through inert glass.
