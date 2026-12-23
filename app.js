@@ -17566,10 +17566,12 @@ function eu(route){
     }
     if(route)output+=magicFeedPager(page);
   }
-  if(!route||route==="printings"){
-    const page=magicFeedRows(Qr({forDecks:!!route&&!!h.prefs.printingsFits}),!!route,6);
-    output+=magicPrintings(page.rows,route==="printings",!route&&page.more);
-    if(route)output+=magicFeedPager(page);
+  // New Printings stays on the dedicated See-all route and in Card Directory.
+  // The Explore / New Releases Card Previews tab no longer hosts that grid.
+  if(route==="printings"){
+    const page=magicFeedRows(Qr({forDecks:!!h.prefs.printingsFits}),true,6);
+    output+=magicPrintings(page.rows,true,false);
+    output+=magicFeedPager(page);
   }
   if(route==="lair"){
     const page=magicFeedRows(Kd(),!!route,4);
@@ -17769,7 +17771,7 @@ function releaseArt(item,index,featured=false,officialDrop=""){
 }
 Bt.addEventListener("error",event=>{
   const image=event.target;
-  if(!image.matches?.(".magic-screen .release-art img,.magic-screen .magic-expansion-hero img,.magic-screen .magic-expansion-card img"))return;
+  if(!image.matches?.(".magic-screen .release-art img,.magic-screen .magic-expansion-hero img,.magic-screen .magic-expansion-card img,.magic-screen .magic-preview-set-tab img,.magic-screen .magic-preview-set-banner img"))return;
   const fallback=image.dataset.releaseArtFallback;
   if(fallback){
     delete image.dataset.releaseArtFallback;
@@ -17787,6 +17789,18 @@ Bt.addEventListener("error",event=>{
     const card=image.closest(".magic-expansion-card");
     image.remove();
     card?.classList.add("magic-expansion-card-fallback");
+    return;
+  }
+  if(image.closest(".magic-preview-set-tab")){
+    const tab=image.closest(".magic-preview-set-tab");
+    image.remove();
+    tab?.classList.add("magic-preview-set-tab-fallback");
+    return;
+  }
+  if(image.closest(".magic-preview-set-banner")){
+    const banner=image.closest(".magic-preview-set-banner");
+    image.remove();
+    banner?.classList.add("magic-preview-set-banner-fallback");
     return;
   }
   if(image.closest(".magic-expansion-hero")){
@@ -18160,6 +18174,65 @@ function magicReleaseLayoutSwitch(list,label){
     ["list","grid"].map(layout=>'<button type="button" class="ec-action ec-action--icon" data-a="magic-preview-layout" data-v="'+layout+
       '" aria-pressed="'+(layout===(list?"list":"grid"))+'" aria-label="'+o(label)+' '+layout+' view">'+directoryIcon(layout)+'</button>').join("")+'</div>';
 }
+let magicPreviewSetTab="all";
+function magicPreviewSetShortName(title){
+  const text=String(title||"").trim();
+  const cut=text.split(":")[0].trim();
+  return cut||text;
+}
+function magicPreviewSetCode(group){
+  return String(group?.id||"").split("|")[0];
+}
+function magicPreviewSetArtwork(group){
+  const code=magicPreviewSetCode(group);
+  const expansion=magicExpansionRecords().find(item=>{
+    const set=item.set||{};
+    return String(set.parent_set_code||set.code||"").toLowerCase()===code;
+  });
+  return (expansion&&expansionArtworkFor(expansion))||magicExpansionArtwork[code]||null;
+}
+function magicPreviewSetTabs(groups){
+  if(!groups.length)return "";
+  if(magicPreviewSetTab!=="all"&&!groups.some(group=>group.id===magicPreviewSetTab))magicPreviewSetTab="all";
+  const tabs=[{id:"all",label:"All",art:null}].concat(groups.map(group=>({
+    id:group.id,label:magicPreviewSetShortName(group.title),art:magicPreviewSetArtwork(group)
+  })));
+  return '<div class="magic-preview-set-tabs" role="tablist" aria-label="Revealed sets">'+
+    tabs.map(tab=>{
+      const on=tab.id===magicPreviewSetTab;
+      const image=tab.art?'<img src="'+o(tab.art.path)+'" alt="" loading="lazy" decoding="async">':"";
+      return '<button type="button" class="magic-preview-set-tab'+(tab.id==="all"?" magic-preview-set-tab-all":"")+
+        (on?" on":"")+(tab.art||tab.id==="all"?"":" magic-preview-set-tab-fallback")+
+        '" data-a="magic-preview-set" data-v="'+o(tab.id)+'" role="tab" aria-selected="'+on+'">'+
+        image+'<b>'+o(tab.label)+'</b></button>';
+    }).join("")+'</div>';
+}
+function magicPreviewSetBanner(group){
+  const art=magicPreviewSetArtwork(group);
+  const date=Number.isFinite(releaseDay(group.release))?group.release:"";
+  return '<div class="magic-preview-group-heading magic-preview-set-banner'+(art?"":" magic-preview-set-banner-fallback")+'">'+
+    (art?'<img src="'+o(art.path)+'" alt="" loading="lazy" decoding="async"'+(art.width?' width="'+art.width+'" height="'+art.height+'"':"")+'>':"")+
+    '<div class="magic-preview-set-banner-copy"><p class="magic-kicker">NEW CARDS</p><h3>'+o(group.title)+'</h3>'+
+    (date?'<p class="magic-preview-set-banner-date">Releases <time datetime="'+o(date)+'">'+o(Ot(date))+'</time></p>':"")+
+    '</div></div>';
+}
+function magicPreviewScrollToSet(id){
+  const screen=Bt.querySelector(".magic-screen");
+  if(!screen)return;
+  const tabs=screen.querySelector(".magic-preview-set-tabs");
+  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const behavior=reduce?"auto":"smooth";
+  if(!id||id==="all"){
+    const heading=screen.querySelector(".magic-preview-heading");
+    heading?.scrollIntoView({block:"start",behavior});
+    return;
+  }
+  const section=[...screen.querySelectorAll("[data-magic-feed-group]")].find(node=>node.dataset.magicFeedGroup===id);
+  if(!section)return;
+  const tabBottom=tabs?tabs.getBoundingClientRect().bottom:screen.getBoundingClientRect().top;
+  const top=screen.scrollTop+section.getBoundingClientRect().top-tabBottom-10;
+  screen.scrollTo({top:Math.max(0,top),behavior});
+}
 function magicPreviewGroups(cards,all=false){
   const list=h.prefs.magicPreviewLayout==="list";
   const toggle=magicReleaseLayoutSwitch(list,"Preview");
@@ -18168,13 +18241,26 @@ function magicPreviewGroups(cards,all=false){
     (!all&&page.more?magicFeedMore("previews?all=1","See all revealed cards"):"")+toggle+'</div></div>';
   if(!cards.length)return heading+'<p class="empty">No recent card reveals. Check Commander Precons or Secret Lair for upcoming products.</p>';
   const decks=directoryFitDecks(discoveryDecks());
+  const groups=magicPreviewPresentationGroups(page.rows);
   let index=0;
-  return heading+magicPreviewPresentationGroups(page.rows).map(({id,title,rows,release})=>
-    '<section class="magic-group magic-preview-group" data-magic-feed-group="'+o(id)+'"><div class="magic-preview-group-heading"><h3>'+o(title)+'</h3>'+
-    magicReleaseDate(release,"Release")+'</div><ul class="directory-results magic-preview-results '+(list?"directory-list":"directory-grid directory-caption-grid")+'" data-release-group="previews">'+
-    rows.map(card=>directoryCard(card,list,De(card,decks),index++,null,false,{magicPreview:true,alignCaptions:!list})).join("")+'</ul></section>').join("")+
+  return heading+magicPreviewSetTabs(groups)+groups.map(group=>
+    '<section class="magic-group magic-preview-group" data-magic-feed-group="'+o(group.id)+'">'+
+    magicPreviewSetBanner(group)+
+    '<ul class="directory-results magic-preview-results '+(list?"directory-list":"directory-grid directory-caption-grid")+'" data-release-group="previews">'+
+    group.rows.map(card=>directoryCard(card,list,De(card,decks),index++,null,false,{magicPreview:true,alignCaptions:!list})).join("")+'</ul></section>').join("")+
     (all?magicFeedPager(page):"");
 }
+I["magic-preview-set"]=function({v}){
+  if(M.base!=="new"||typeof v!=="string"||!v)return;
+  magicPreviewSetTab=v;
+  const tabs=Bt.querySelectorAll(".magic-preview-set-tab");
+  tabs.forEach(tab=>{
+    const on=tab.dataset.v===v;
+    tab.classList.toggle("on",on);
+    tab.setAttribute("aria-selected",String(on));
+  });
+  magicPreviewScrollToSet(v);
+};
 I["magic-preview-layout"]=function({v}){
   if(M.base!=="new"||!["list","grid"].includes(v))return;
   h.prefs.magicPreviewLayout=v;
@@ -24025,7 +24111,7 @@ function mountedBrowseAllows(mounted,node){
   if(node.closest?.("#app main")){
     if(["cards","new","home"].includes(route)&&node.matches?.("button[data-cxpick],button[data-a='commander-discover-detail'],button[data-a='directory-detail-enlarge']"))return true;
     if(route==="cards"&&node.closest(".directory-page")&&node.matches?.("#cq,label,summary,button[data-a='cxfilter'],button[data-a='cxv'],button[data-a='cxfits'],button[data-a='cxfitmanage'],button[data-a='cxlayout'],button[data-a='cxallcatalog'],button[data-a='cxstrategy'],button[data-a='cxallprint'],button[data-a='cxsearchfocus'],button[data-a='cxretry'],button[data-a='cxclear'],button[data-a='cxclearfilters'],button[data-a='cxshowall'],button[data-commander-tab],button[data-commander-layout],button[data-commander-strategy],button[data-commander-color],button.browse-continue[data-a='cxmore'],button.browse-continue[data-a='cxsearchmore'],button.browse-continue[data-a='commander-read-more'],button.browse-continue[data-a='magic-feed-page']"))return true;
-    if(route==="new"&&node.closest(".magic-screen")&&node.matches?.("#cq,label,summary,button[data-a='magic-clear-search'],button[data-a='magic-printing-layout'],button[data-a='magic-preview-layout'],button[data-a='magic-reminder-remove'],button[data-a='printing-fits'],button.browse-continue[data-a='cxmore'],button.browse-continue[data-a='cxsearchmore'],button.browse-continue[data-a='commander-read-more'],button.browse-continue[data-a='magic-feed-page'],input[data-alert],input[data-release-reminders-setting],button[data-a='phone-notification-test']"))return true;
+    if(route==="new"&&node.closest(".magic-screen")&&node.matches?.("#cq,label,summary,button[data-a='magic-clear-search'],button[data-a='magic-printing-layout'],button[data-a='magic-preview-layout'],button[data-a='magic-preview-set'],button[data-a='magic-reminder-remove'],button[data-a='printing-fits'],button.browse-continue[data-a='cxmore'],button.browse-continue[data-a='cxsearchmore'],button.browse-continue[data-a='commander-read-more'],button.browse-continue[data-a='magic-feed-page'],input[data-alert],input[data-release-reminders-setting],button[data-a='phone-notification-test']"))return true;
     if(route==="ask"&&node.closest(".forge-interactions")&&node.matches?.("#rqq,#rup,label,summary,button[data-a='rask'],button[data-a='rdel'],button[data-a='rrul'],button[data-a='scan'][data-m='attach']"))return true;
     if(route==="scan"&&node.closest(".tool-workspace-scan")&&node.matches?.("#rq,#rup,label,button[data-a='scan'][data-m='detail'],button[data-a='rpick'],button[data-a='reopen-price-check']"))return true;
     if(["guide","help"].includes(route)&&node.matches?.("summary"))return true;
