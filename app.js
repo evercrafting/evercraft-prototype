@@ -24866,7 +24866,8 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     // scrollport. Both ends use viewport coordinates even after a finger pull.
     viewer.append(art);
     const move=art.animate([{transform:matrix(from,frame)},{transform:matrix(to,frame)}],timing);
-    const shade=scrim?.animate([{opacity:shadeFrom},{opacity:opening?1:0}],timing);
+    const shade=scrim?.animate(opening?[{opacity:shadeFrom},{opacity:1}]:
+      [{opacity:shadeFrom},{opacity:shadeFrom,offset:.42},{opacity:0}],timing);
     const fades=controls.map((el,i)=>el.animate([{opacity:chromeFrom?.[i]??0},{opacity:opening?1:0}],timing));
     const sideMotion=neighbors(viewer).map((el,i)=>{
       // An initial carousel CSS transition may still report an intermediate
@@ -25014,6 +25015,14 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     const chromeFrom=chrome(viewer).map(el=>Number(getComputedStyle(el).opacity));
     const neighborFrom=neighbors(viewer).map(el=>getComputedStyle(el).transform);
     const panelFrom=getComputedStyle(viewer.querySelector("#vinfo")).transform;
+    // Close may arrive while the carousel is still sliding horizontally.
+    // Freeze its actual presentation, not its logical settled position.
+    const track=viewer.querySelector("#track");
+    if(track&&L.slide){
+      const presented=getComputedStyle(track).transform;
+      L.slide.onfinish=null;L.slide.cancel();L.slide=null;
+      track.style.transition="none";track.style.transform=presented;
+    }
     s.closing=true;
     stop(s);hide(s,source.gc);
     viewer.inert=true;
@@ -25037,7 +25046,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
   const matrix=(from,to)=>"translate3d("+(from.left-to.left)+"px,"+(from.top-to.top)+"px,0) scale("+from.width/to.width+","+from.height/to.height+")";
   const ready=img=>img?.tagName==="IMG"&&img.complete&&img.naturalWidth>0;
   function snapshot(image){
-    if(!ready(image))return null;
+    if(!ready(image)&&image?.tagName!=="CANVAS")return null;
     const bitmap=document.createElement("canvas");
     bitmap.width=image.naturalWidth||image.width;
     bitmap.height=image.naturalHeight||image.height;
@@ -25048,7 +25057,40 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     bitmap.setAttribute("aria-hidden","true");
     return bitmap;
   }
-  const details=sheet=>[...sheet.querySelectorAll(".sheet-chrome,.cd-meta,.directory-printings-heading,.directory-finish-heading,#cdstrip,#cdfins,.cd-detail-extras,.fits,.cd-links,.h3")];
+  const details=sheet=>{
+    const nodes=[...sheet.querySelectorAll(".sheet-chrome,.cd-meta,.directory-printings-heading,.directory-finish-heading,#cdstrip,#cdfins,.cd-detail-extras,.fits,.cd-links,.h3")];
+    // Never fade a child independently of an already animated parent.
+    return nodes.filter(el=>!nodes.some(parent=>parent!==el&&parent.contains(el)));
+  };
+  function bridge(s,art,source){
+    const card=s.sheet.querySelector("#cdimg"),img=card?.querySelector("img");
+    if(!img||!source||art.width/art.height<.60||art.width/art.height>.82)return;
+    // Only retain a full face of the same printing; a commander crop or a
+    // different printing must never cover the currently selected artwork.
+    const identical=source.currentSrc===img.currentSrc||source.src===img.src||
+      !!source.dataset.releaseSid&&source.dataset.releaseSid===img.dataset.releaseSid;
+    if(!identical)return;
+    const still=snapshot(art);if(!still)return;
+    still.className="discovery-artwork-bridge";card.append(still);
+    const src=img.getAttribute("src"),printing=img.dataset.releaseSid;
+    let observer;
+    const release=()=>{
+      observer?.disconnect();still.remove();img.removeEventListener("error",release);
+      if(s.bridgeRelease===release)s.bridgeRelease=null;
+    };
+    s.bridgeRelease=release;
+    observer=new MutationObserver(()=>{
+      if(!img.isConnected||img.getAttribute("src")!==src||img.dataset.releaseSid!==printing)release();
+    });
+    observer.observe(card,{childList:true,subtree:true,attributes:true,attributeFilter:["src","data-release-sid"]});
+    // Keep the painted face until the *actual* destination image is decoded.
+    // No repeat fetch, polling, or delay to the opening/closing controls.
+    img.addEventListener("error",release,{once:true});
+    (img.decode?img.decode():Promise.resolve()).then(()=>{
+      if(s.bridgeRelease!==release)return;
+      requestAnimationFrame(()=>requestAnimationFrame(release));
+    }).catch(()=>{});
+  }
   function hideSource(s,hide){
     s.source?.classList.toggle("decklist-shared-source-hidden",!!hide);
     const slug=s.slug;
@@ -25066,7 +25108,8 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     const motion=s?.motion;
     if(!motion)return;
     s.motion=null;
-    clearTimeout(motion.timer);
+    clearTimeout(motion.timer);cancelAnimationFrame(motion.handoffFrame);
+    s.sheet.classList.remove("discovery-shared-transition");
     for(const a of motion.animations){a.onfinish=null;a.cancel();}
     motion.art?.remove();
     const card=s.sheet.querySelector("#cdimg");
@@ -25077,7 +25120,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
   }
   function restore(s=state){
     if(!s)return;
-    stop(s);hideSource(s,false);
+    stop(s);s.bridgeRelease?.();hideSource(s,false);
     if(state===s)state=null;
   }
   function flight(s,{art,from,to,frame,opening,shadeFrom,detailFrom,done}){
@@ -25089,27 +25132,32 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     Object.assign(art.style,{left:frame.left+"px",top:frame.top+"px",width:frame.width+"px",height:frame.height+"px"});
     sheet.append(art);
     const move=art.animate([{transform:matrix(from,frame)},{transform:matrix(to,frame)}],timing);
-    const shade=bg?.animate([{opacity:shadeFrom},{opacity:opening?1:0}],timing);
+    // The shared flight, not the old CSS entrance, owns the dimmer.
+    if(bg){bg.style.animation="none";bg.getAnimations().forEach(a=>a.cancel());}
+    const shade=bg?.animate(opening?[{opacity:shadeFrom},{opacity:1}]:
+      [{opacity:shadeFrom},{opacity:shadeFrom,offset:.42},{opacity:0}],timing);
     const fadeDetails=details(sheet).map((el,i)=>el.animate(
       [{opacity:detailFrom?.[i]??(opening?0:1)},{opacity:opening?1:0}],
-      opening?{duration,easing:EASE,fill:"both",delay:Math.round(duration*.42)}:timing
+      timing
     ));
     if(opening){
       if(bg)bg.style.opacity=String(shadeFrom);
       for(const el of details(sheet))el.style.opacity="0";
     }
-    const motion={art,animations:[move,shade,...fadeDetails].filter(Boolean),timer:0};
+    const motion={art,animations:[move,shade,...fadeDetails].filter(Boolean),timer:0,handoffFrame:0,handingOff:false,opening,done};
     s.motion=motion;
     const finish=()=>{
-      if(state!==s||s.motion!==motion||!sheet.isConnected)return;
+      if(state!==s||s.motion!==motion||!sheet.isConnected||motion.handingOff)return;
       if(!opening){done();return;}
+      motion.handingOff=true;clearTimeout(motion.timer);
       card?.classList.remove("decklist-shared-art-hidden");
-      motion.art.remove();
-      for(const el of details(sheet))el.style.opacity="";
-      if(bg)bg.style.opacity="";
-      sheet.classList.remove("discovery-shared-transition");
-      s.motion=null;
-      done?.();
+      // Give WebKit a painted destination before removing the flight layer.
+      motion.handoffFrame=requestAnimationFrame(()=>{
+        motion.handoffFrame=requestAnimationFrame(()=>{
+          if(state!==s||s.motion!==motion||!sheet.isConnected)return;
+          stop(s);done?.();
+        });
+      });
     };
     let pending=motion.animations.length;
     const onPart=()=>{
@@ -25118,7 +25166,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
       if(pending===0)finish();
     };
     for(const animation of motion.animations)animation.onfinish=onPart;
-    motion.timer=setTimeout(finish,duration+(opening?180:80));
+    motion.timer=setTimeout(finish,duration+80);
   }
   function syncClip(sheet=sheetOf()){
     if(!sheet)return;
@@ -25138,20 +25186,28 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
   document.addEventListener("pointerdown",event=>{
     const button=event.target.closest?.("[data-cxpick],[data-a='commander-discover-detail']");
     if(!button)return;
-    origin={button,img:button.querySelector("img"),at:performance.now()};
+    const img=button.querySelector("img");
+    origin={button,img,from:rectOf(img||button),at:performance.now()};
     const slug=button.getAttribute("data-cxpick");
     const card=slug?$(slug):null;
     if(card?.oid)Ur(card).catch(function(){});
+  },true);
+  document.addEventListener("click",event=>{
+    const button=event.target.closest?.("[data-cxpick],[data-a='commander-discover-detail']");
+    if(!button){origin=null;return;}
+    const img=button.querySelector("img");
+    // Sample before the click handler mounts/locks the sheet; also covers
+    // keyboard activation without reusing an unrelated pointerdown.
+    origin={button,img,from:rectOf(img||button),at:performance.now()};
   },true);
   function begin(sheet){
     bindClip(sheet);
     const tapped=origin&&performance.now()-origin.at<1500?origin:null;
     origin=null;
     const source=tapped?.button?.isConnected?tapped.button:null;
-    const from=source&&rectOf(tapped.img||source);
+    const from=source&&(tapped.from||rectOf(tapped.img||source));
     const card=sheet.querySelector("#cdimg");
-    const to=rectOf(card);
-    if(!from||!to||reduced.matches||!card?.animate){
+    if(!from||reduced.matches||!card?.animate){
       if(source&&reduced.matches&&sheet.animate){
         sheet.classList.add("discovery-shared-open");
         sheet.style.animation="none";
@@ -25159,14 +25215,23 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
       }
       return;
     }
+    const art=snapshot(ready(tapped.img)?tapped.img:card.querySelector("img"));
+    if(!art)return;
+    // Cancel the outgoing sheet's translate animation BEFORE reading the
+    // destination. Otherwise first-paint WebKit geometry is offscreen.
     sheet.classList.add("discovery-shared-open");
     sheet.style.animation="none";
     sheet.style.transform="none";
-    const art=snapshot(ready(tapped.img)?tapped.img:card.querySelector("img"));
-    if(!art)return;
+    const to=rectOf(card);
+    if(!to)return;
     const s=state={sheet,source,slug:source.getAttribute("data-cxpick")||source.getAttribute("data-key"),motion:null,closing:false};
+    bridge(s,art,tapped.img);
     hideSource(s,true);
     flight(s,{art,from,to,frame:to,opening:true,shadeFrom:0,done:()=>{}});
+    // Let normal sheet pulls, printing taps and zoom take over immediately.
+    sheet.addEventListener("pointerdown",event=>{
+      if(state===s&&s.motion&&!s.closing&&!event.target.closest(".cdx"))stop(s);
+    },true);
   }
   const baseUt=ut;
   ut=function(){
@@ -25190,7 +25255,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
       const target=source&&rectOf(source.querySelector("img")||source);
       const previous=s.motion;
       const from=rectOf(previous?.art||card);
-      const bitmap=previous?.art||card?.querySelector("img");
+      const bitmap=previous?.art||card?.querySelector(".discovery-artwork-bridge")||card?.querySelector("img");
       const art=target&&from&&snapshot(bitmap);
       if(!art){restore(s);return baseDismiss.apply(this,arguments);}
       const bg=current.previousElementSibling;
@@ -25198,7 +25263,8 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
       const detailFrom=details(current).map(el=>Number(getComputedStyle(el).opacity));
       current.dataset.dismissing="true";
       current.inert=true;
-      current.style.transform="";
+      current.style.transition="none";
+      current.style.transform="none";
       s.closing=true;
       stop(s);hideSource(s,true);
       flight(s,{art,from,to:target,frame:from,opening:false,shadeFrom,detailFrom,done:()=>{
@@ -25209,6 +25275,10 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now(
     }
     return baseDismiss.apply(this,arguments);
   };
+  reduced.addEventListener("change",()=>{
+    const s=state;if(!reduced.matches||!s?.motion)return;
+    if(s.closing)s.motion.done?.();else stop(s);
+  });
   const baseK=K;
   K=function(){
     if(state)restore(state);

@@ -80,6 +80,9 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
           close:+getComputedStyle(el.querySelector(".v-close")).opacity,
           scrim:+getComputedStyle(el.querySelector(".scrim")).opacity,
           blur:getComputedStyle(el.querySelector(".scrim")).backdropFilter||"none",
+          panel:getComputedStyle(el.querySelector(".card-detail-panel"),"::before").backgroundColor,
+          centerRim:getComputedStyle(el.querySelector(".slot:not(.side)")).boxShadow,
+          flights:el.querySelectorAll(".decklist-shared-flight").length,
           countVisible:!!el.querySelector(".v-count"),
           closeVisible:!!el.querySelector(".v-close")
         };
@@ -89,6 +92,9 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       assert.equal(closing.close,1);
       assert(closing.countVisible&&closing.closeVisible,"controls stay mounted while the viewer closes");
       assert.match(closing.blur,/blur\(22px\)/,"dark blur stays with the card while it closes");
+      assert.match(closing.panel,/rgb\(16,\s*18,\s*20\)/,"moving panel must not expose underlying deck text");
+      assert.equal(closing.centerRim,"none","empty center card rim must not remain visible");
+      assert.equal(closing.flights,1,"exactly one returning face");
       await page.evaluate(()=>{
         for(const animation of document.querySelector(".viewer")?.getAnimations({subtree:true})||[])animation.finish();
       });

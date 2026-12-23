@@ -22,9 +22,13 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         {name:"Home",hash:"#/home",tile:".home-commander-grid [data-a='commander-discover-detail']"},
         {name:"Discover",hash:"#/cards/commanders",tile:"[data-a='commander-discover-detail']"},
         {name:"Recently Released",hash:"#/cards",tile:'[data-release-group="directory"] button'},
-        {name:"Directory",hash:"#/cards",tile:"[data-cxpick]"}
+        {name:"Directory",hash:"#/cards",tile:"[data-cxpick]"},
+        ...["grid","list"].map(layout=>({name:"Upcoming Cards "+layout,hash:"#/cards",tile:'[data-release-group="directory"] [data-cxpick]',tab:"#directory-tab-upcoming",layout:'[data-a="cxlayout"][data-v="'+layout+'"]'})),
+        ...["grid","list"].map(layout=>({name:"Recently Revealed "+layout,hash:"#/new/previews",tile:'[data-release-group="previews"] [data-cxpick]',layout:'[data-a="magic-preview-layout"][data-v="'+layout+'"]'}))
       ]){
       await page.goto(server.base+surface.hash,{waitUntil:"domcontentloaded"});
+      if(surface.tab)await page.locator(surface.tab).tap();
+      if(surface.layout)await page.locator(surface.layout).tap();
       await page.waitForFunction(sel=>document.querySelector(sel+" img")?.naturalWidth,surface.tile);
       const tile=page.locator(surface.tile).first();
       for(let attempt=0;;attempt++){
@@ -47,7 +51,11 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
           const flight=sheet.querySelector(".discovery-shared-flight");
           const card=sheet.querySelector("#cdimg");
           const bg=sheet.previousElementSibling;
+          const r=flight?.getBoundingClientRect(),dest=card.getBoundingClientRect();
+          const target=flight&&{x:parseFloat(flight.style.left),y:parseFloat(flight.style.top),w:parseFloat(flight.style.width),h:parseFloat(flight.style.height)};
           window.openMarks.push({
+            target,dest:{x:dest.x,y:dest.y,w:dest.width,h:dest.height},
+            visible:!!r&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth,
             anim:getComputedStyle(sheet).animationName,
             flight:!!flight,
             width:flight?flight.getBoundingClientRect().width:card.getBoundingClientRect().width,
@@ -58,9 +66,11 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
             prints:sheet.querySelectorAll("#cdstrip [data-cdp]").length
           });
         };
-        const start=performance.now();
-        const tick=()=>{snap();if(performance.now()-start<800)requestAnimationFrame(tick);};
-        document.addEventListener("pointerdown",()=>requestAnimationFrame(tick),true);
+        document.addEventListener("pointerdown",()=>{
+          const start=performance.now();
+          const tick=()=>{snap();if(performance.now()-start<800)requestAnimationFrame(tick);};
+          requestAnimationFrame(tick);
+        },{capture:true,once:true});
       });
       await tile.tap();
       await page.locator(".cdsheet").waitFor();
@@ -70,6 +80,10 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       assert(flying.length,device+" "+surface.name+" grow flight missing");
       assert(flying[0].width<source.width+18,JSON.stringify({surface:surface.name,start:flying[0],source}));
       assert(marks.every(row=>row.anim==="none"),surface.name+" detail must not slide up as a sheet");
+      assert(flying.every(row=>row.visible),"Flight vanished outside the viewport: "+surface.name);
+      for(const axis of ["x","y","w","h"]){
+        assert(Math.abs(flying[0].target[axis]-flying[0].dest[axis])<2,JSON.stringify({surface:surface.name,axis,flight:flying[0]}));
+      }
       const landed=marks.at(-1);
       assert(landed.type&&landed.cart&&landed.prints>=1,JSON.stringify(landed));
       assert.match(landed.bg,/rgba\(0,\s*0,\s*0,\s*0\.8\)/);
@@ -88,6 +102,21 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       assert(clip.visible<=0||clip.visible>=56||clip.hidden,JSON.stringify(clip));
       await page.getByRole("button",{name:"Close card detail"}).tap();
       await page.locator(".cdsheet").waitFor({state:"detached"});
+      // Interrupt entrance without waiting for its scheduled completion.
+      await tile.tap();
+      await page.locator(".cdsheet").waitFor();
+      const interruption=await page.evaluate(()=>{
+        const sheet=document.querySelector(".cdsheet"),fly=sheet.querySelector(".discovery-shared-flight");
+        if(!fly)return null;
+        const r=fly.getBoundingClientRect();
+        sheet.querySelector(".cdx").click();
+        const returning=sheet.querySelector(".discovery-shared-flight"),next=returning?.getBoundingClientRect();
+        return {reversed:!!returning,delta:next&&Math.max(Math.abs(next.x-r.x),Math.abs(next.y-r.y),Math.abs(next.width-r.width))};
+      });
+      if(interruption){assert(interruption.reversed,"Entrance canvas must reverse without falling back to a sheet slide");assert(interruption.delta<16,JSON.stringify(interruption));}
+      else await page.getByRole("button",{name:"Close card detail"}).tap();
+      await page.locator(".cdsheet").waitFor({state:"detached"});
+      assert.equal(await page.locator(".discovery-shared-flight,.decklist-shared-source-hidden,.discovery-artwork-bridge").count(),0);
       await page.emulateMedia({reducedMotion:"reduce"});
       await tile.tap();
       await page.locator(".cdsheet").waitFor();

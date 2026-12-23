@@ -42,3 +42,17 @@ test("Decklist detail uses one unclipped, short artwork flight", () => {
   assert.doesNotMatch(css,/\.viewer\.decklist-shared-viewer\s*\{[^}]*--shell-surface-filter:none/,"settled viewer must restore shared translucent glass");
   assert.doesNotMatch(css,/\.viewer\.decklist-shared-viewer \.card-detail-panel::before\{[^}]*rgb\(var\(--ec-glass-rgb\)\)/,"do not make the shared panel opaque to fix artwork motion");
 });
+
+test("Discovery flight measures the settled card and reverses its existing canvas", () => {
+  const app=readFileSync("app.js","utf8"),css=readFileSync("styles.css","utf8");
+  const motion=app.slice(app.indexOf("/* Home / Discover / Card Directory detail"),app.indexOf("/* Unified segmented sub-navigation"));
+  const begin=motion.slice(motion.indexOf("function begin(sheet)"),motion.indexOf("const baseUt=ut"));
+  assert.match(begin,/sheet.style.animation="none";\s*sheet.style.transform="none";\s*const to=rectOf\(card\)/);
+  assert.match(motion,/image\?\.tagName!=="CANVAS"/);
+  assert.match(motion,/rectOf\(previous\?\.art\|\|card\)/);
+  assert.match(motion,/img.decode\(\)/);
+  assert.match(motion,/cancelAnimationFrame\(motion.handoffFrame\)/);
+  assert.match(css,/\.sheet\.cdsheet\.discovery-shared-transition\{overflow:visible/);
+  assert.match(css,/\.viewer\.decklist-shared-transition #vinfo \.card-detail-panel\{--ec-glass-opacity:1\}/);
+  assert.match(app,/L.slide.onfinish=null;L.slide.cancel\(\);L.slide=null;\s*track.style.transition="none";track.style.transform=presented/);
+});
