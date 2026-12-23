@@ -9,27 +9,39 @@ const med=values=>q(values,.5);
 function q(values,p){const s=[...values].sort((a,b)=>a-b);return s.length?s[Math.max(0,Math.ceil(s.length*p)-1)]:null}
 const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);return {frames:gaps.length,median:med(gaps),p95:q(gaps,.95),max:gaps.length?Math.max(...gaps):null,gaps50:gaps.filter(v=>v>50).length}};
 (async()=>{
- const host=await serveHomeScreen(()=>process.cwd());
+ // This input/scroll fixture is intentionally independent of publisher CORS.
+ // Serve real HTTP 503 responses for exactly the two remote refresh feeds;
+ // the app's ordinary bundled-data fallback still runs, without WebKit's
+ // cross-origin interception/preflight artifacts.
+ const fixtureFeeds={
+  "https://raw.githubusercontent.com/evercrafting/evercraft-prototype/card-data/releases.json":"/__scroll-fixture/releases.json",
+  "https://raw.githubusercontent.com/evercrafting/evercraft-prototype/product-data/products.json":"/__scroll-fixture/products.json"
+ };
+ const feedHits=new Set(),fixturePaths=new Set(Object.values(fixtureFeeds));
+ const host=await serveHomeScreen(()=>process.cwd(),{connection:name=>{
+  if(fixturePaths.has(name)){feedHits.add(name);return "asset-unavailable"}
+ }});
  const browser=await (wk?webkit:chromium).launch(wk?{headless:process.env.EC_QA_HEADED!=="1"}:{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox","--disable-background-networking"]});
  try{
   async function fixture(profile){
   const context=await browser.newContext({...profile,viewport:{width,height:650},serviceWorkers:"block",reducedMotion:"no-preference"});
   await useLocalLibrary(context,"Interaction scroll fixture");
   await context.route(u=>u.origin!==new URL(host.base).origin,r=>r.abort());
-  // The release service is intentionally unavailable in this guest fixture.
-  // A deterministic HTTP response exercises the real fallback and avoids
-  // WebKit reporting a synthetic route.abort() as a page exception. No
-  // production network access, and every genuine pageerror still fails.
-  const publisherFeeds=new Set([
-    "https://raw.githubusercontent.com/evercrafting/evercraft-prototype/card-data/releases.json",
-    "https://raw.githubusercontent.com/evercrafting/evercraft-prototype/product-data/products.json"
-  ]);
-  await context.route(u=>publisherFeeds.has(u.href),r=>r.fulfill({
-    status:r.request().method()==="OPTIONS"?204:503,
-    headers:{"access-control-allow-origin":"*","access-control-allow-methods":"GET, OPTIONS",
-      "access-control-allow-headers":"cache-control, pragma","cache-control":"no-store","content-type":"application/json"},
-    body:r.request().method()==="OPTIONS"?"":"{}"
-  }));
+  // Redirect only the exact known publisher GETs to the same-origin HTTP
+  // fixture. Keep real network fetch, response status, fallback and abort
+  // semantics. All other destinations keep the ordinary network guard.
+  await context.addInitScript(feeds=>{
+    const realFetch=window.fetch.bind(window);
+    window.fetch=(input,init)=>{
+      const url=input instanceof Request?input.url:String(input);
+      const path=Object.prototype.hasOwnProperty.call(feeds,url)?feeds[url]:null;
+      if(!path)return realFetch(input,init);
+      const method=(init?.method||(input instanceof Request?input.method:"GET")).toUpperCase();
+      if(method!=="GET")return realFetch(input,init);
+      const target=new URL(path,location.origin);
+      return realFetch(input instanceof Request?new Request(target,input):target,init);
+    };
+  },fixtureFeeds);
   await context.addInitScript(()=>{
     // Inspect only installed document touchmove listeners, without changing
     // dispatch, scrolling, input cancellation, or the runtime render clock.
@@ -65,13 +77,8 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
   let context=await fixture(devices[wk?"Desktop Safari":"Pixel 7"]);
   let p=await context.newPage(),errors=[],networkNotices=[],observedFeeds=new Set();
   function observe(page){
-    // These exact three URLs belong to the controlled guest-feed fixture.
-    // No general access-control or network-error allowlist. The browser
-    // must actually have requested the URL and its native JS error and
-    // rejection events are checked independently before context disposal.
+    // Keep the existing exact local-feed cancellation notice handling.\n    // Remote publisher errors are no longer exempted; any such pageerror\n    // is fatal, as are native ErrorEvents and unhandled rejections.
     const exact=new Set([
-      "/raw.githubusercontent.com/evercrafting/evercraft-prototype/card-data/releases.json",
-      "/raw.githubusercontent.com/evercrafting/evercraft-prototype/product-data/products.json",
       "/"+new URL(host.base).host+"/feed5.json?v=zeta-sale-details1"
     ]);
     const observed=new Set();
@@ -275,6 +282,7 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
   }
   await assertRuntime(p);
   assert.deepEqual(errors,[]);
+  assert.deepEqual([...feedHits].sort(),[...fixturePaths].sort(),"both publisher refreshes reached the local HTTP failure fixture");
   console.log("SCROLL_FIXTURE_NETWORK_NOTICES",JSON.stringify({observedFeeds:[...observedFeeds],networkNotices}));
   console.log("SCROLL_BEHAVIOR_PASS",JSON.stringify({engine:wk?"webkit":"chromium",exercised,width,edge}));
  }finally{await browser.close();await host.close()}
