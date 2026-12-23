@@ -1,17 +1,19 @@
-name: Validate reusable mobile performance benchmark
+name: Artwork clone and isolated public persistence proof
 on:
   push:
     branches: [qa/premium-motion-segmented-20261222]
 permissions:
   contents: read
 jobs:
-  test:
+  compare:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 11
     strategy:
       fail-fast: false
       matrix:
         engine: [webkit, chromium]
+        variant: [proof]
+    name: "${{ matrix.engine }} / ${{ matrix.variant }}"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,24 +27,36 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Validate report-only reusable benchmark
+      - name: Exact current release compared to scoped proof
         working-directory: product
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
-          EC_MOTION_REPEAT: '2'
-          EC_MOTION_WIDTH: '390'
+          VARIANT: ${{ matrix.variant }}
         run: |
           set -euo pipefail
-          cp ../qa-source/tests/premium-motion.browser.cjs tests/
-          cp ../qa-source/tests/premium-motion-focused.browser.cjs tests/
+          test "$(git rev-parse HEAD)" = "c4d4110948e195b524d3e5843a6c1e4cedab62bc"
+          if [ "$VARIANT" = proof ]; then
+            node - <<'JS'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          let input=fs.readFileSync('app.js','utf8');
+          for(const {before,after} of JSON.parse(fs.readFileSync('../qa-source/tests/motion-persist-proof.json','utf8'))){
+            assert.equal(input.split(before).length,2);input=input.replace(before,after);
+          }
+          fs.writeFileSync('app.js',input);
+          JS
+            node scripts/update-shell-integrity.cjs
+          fi
+          node scripts/update-shell-integrity.cjs --check
+          cp ../qa-source/tests/commander-artwork-persist.test.cjs tests/commander-artwork-worker.test.cjs
+          node --test tests/segmented-motion-idle.test.cjs tests/commander-artwork-worker.test.cjs tests/commander-artwork-catalog.test.cjs tests/commander-artwork-provider-fallback.test.cjs
           npm install --prefix "$RUNNER_TEMP/motion-browser" --no-audit --no-fund playwright@1.56.1
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/motion-browser/node_modules/playwright"
           "$RUNNER_TEMP/motion-browser/node_modules/.bin/playwright" install --with-deps "$EVERCRAFT_QA_ENGINE"
           if [ "$EVERCRAFT_QA_ENGINE" = webkit ]; then
             export EC_QA_HEADED=1
-            timeout 240s xvfb-run -a -s '-screen 0 1280x1024x24' node tests/premium-motion.browser.cjs
-            timeout 180s xvfb-run -a -s '-screen 0 1280x1024x24' node tests/premium-motion-focused.browser.cjs
+            timeout 240s xvfb-run -a -s '-screen 0 1280x1024x24' node ../qa-source/tests/premium-motion-focused.cjs
           else
-            timeout 240s node tests/premium-motion.browser.cjs
-            timeout 180s node tests/premium-motion-focused.browser.cjs
+            timeout 240s node ../qa-source/tests/premium-motion-focused.cjs
           fi
+          timeout 150s node ../qa-source/tests/premium-artwork-persistence-route.browser.cjs
+          timeout 180s node tests/segmented-motion-idle.browser.cjs
