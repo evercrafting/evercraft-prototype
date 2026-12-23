@@ -12,8 +12,23 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
  const host=await serveHomeScreen(()=>process.cwd());
  const browser=await (wk?webkit:chromium).launch(wk?{headless:process.env.EC_QA_HEADED!=="1"}:{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox","--disable-background-networking"]});
  try{
+  const exactFeeds=new Set([
+    "/raw.githubusercontent.com/evercrafting/evercraft-prototype/card-data/releases.json",
+    "/raw.githubusercontent.com/evercrafting/evercraft-prototype/product-data/products.json",
+    "/"+new URL(host.base).host+"/feed5.json?v=zeta-sale-details1"
+  ]);
+  const fixtureEvidence=new WeakMap();
+  const observedFeeds=new Set();
+  function record(evidence,request){
+    const u=new URL(request.url()),key="/"+u.host+u.pathname+u.search;
+    if(exactFeeds.has(key)){evidence.add(key);observedFeeds.add(key);}
+  }
   async function fixture(profile){
   const context=await browser.newContext({...profile,viewport:{width,height:650},serviceWorkers:"block",reducedMotion:"no-preference"});
+  const evidence=new Set();fixtureEvidence.set(context,evidence);
+  // WebKit may report a protocol CORS notice before its page-level request
+  // event. Record the actual request at context and interception boundaries.
+  context.on("request",request=>record(evidence,request));
   await useLocalLibrary(context,"Interaction scroll fixture");
   await context.route(u=>u.origin!==new URL(host.base).origin,r=>r.abort());
   // The release service is intentionally unavailable in this guest fixture.
@@ -24,12 +39,12 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
     "https://raw.githubusercontent.com/evercrafting/evercraft-prototype/card-data/releases.json",
     "https://raw.githubusercontent.com/evercrafting/evercraft-prototype/product-data/products.json"
   ]);
-  await context.route(u=>publisherFeeds.has(u.href),r=>r.fulfill({
+  await context.route(u=>publisherFeeds.has(u.href),r=>{record(evidence,r.request());return r.fulfill({
     status:r.request().method()==="OPTIONS"?204:503,
-    headers:{"access-control-allow-origin":"*","access-control-allow-methods":"GET, OPTIONS",
+    headers:{"access-control-allow-origin":new URL(host.base).origin,"access-control-allow-credentials":"true","vary":"Origin","access-control-allow-methods":"GET, OPTIONS",
       "access-control-allow-headers":"cache-control, pragma","cache-control":"no-store","content-type":"application/json"},
     body:r.request().method()==="OPTIONS"?"":"{}"
-  }));
+  });});
   await context.addInitScript(()=>{
     // Inspect only installed document touchmove listeners, without changing
     // dispatch, scrolling, input cancellation, or the runtime render clock.
@@ -55,7 +70,20 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
     window.addEventListener("unhandledrejection",e=>{
       runtimeErrors.push(String(e.reason?.stack||e.reason));
     });
-    window.__scrollQA={blocking:()=>blocking.size,runtimeErrors};
+    // Record the app's actual fetch invocation even when WebKit refuses it
+    // before emitting a network request event. Do not replace the response,
+    // modify arguments, catch errors, or change fetch's promise.
+    const fetchAttempts=[],nativeFetch=window.fetch;
+    window.fetch=function(input,...rest){
+      try{
+        const url=new URL(input?.url||input,location.href);
+        if(url.hostname==="raw.githubusercontent.com"&&
+          ["/evercrafting/evercraft-prototype/card-data/releases.json","/evercrafting/evercraft-prototype/product-data/products.json"].includes(url.pathname)||
+          url.origin===location.origin&&url.pathname==="/feed5.json")fetchAttempts.push(url.href);
+      }catch{}
+      return nativeFetch.call(this,input,...rest);
+    };
+    window.__scrollQA={blocking:()=>blocking.size,runtimeErrors,fetchAttempts};
   });
   return context;
   }
@@ -63,32 +91,25 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
   // Exercise native wheel at the same narrow geometry in desktop WebKit,
   // then switch to its actual iPhone profile for edge gesture behavior.
   let context=await fixture(devices[wk?"Desktop Safari":"Pixel 7"]);
-  let p=await context.newPage(),errors=[],networkNotices=[],observedFeeds=new Set();
+  let p=await context.newPage(),errors=[],networkNotices=[],pendingNotices=[];
   function observe(page){
-    // These exact three URLs belong to the controlled guest-feed fixture.
-    // No general access-control or network-error allowlist. The browser
-    // must actually have requested the URL and its native JS error and
-    // rejection events are checked independently before context disposal.
-    const exact=new Set([
-      "/raw.githubusercontent.com/evercrafting/evercraft-prototype/card-data/releases.json",
-      "/raw.githubusercontent.com/evercrafting/evercraft-prototype/product-data/products.json",
-      "/"+new URL(host.base).host+"/feed5.json?v=zeta-sale-details1"
-    ]);
-    const observed=new Set();
-    page.on("request",r=>{
-      const u=new URL(r.url()), key="/"+u.host+u.pathname+u.search;
-      if(exact.has(key)){observed.add(key);observedFeeds.add(key);}
-    });
+    const evidence=fixtureEvidence.get(page.context());
+    page.on("request",request=>record(evidence,request));
     page.on("pageerror",error=>{
       const suffix=" due to access control checks.";
       const key=error.message.endsWith(suffix)?error.message.slice(0,-suffix.length):"";
-      if(wk&&exact.has(key)&&observed.has(key))networkNotices.push(error.message);
+      // Evaluate only after the fixture has settled, since native request and
+      // pageerror event delivery order is not a browser contract. This still
+      // requires exact per-context request evidence; unknown errors fail.
+      if(wk&&exactFeeds.has(key))pendingNotices.push({key,evidence,message:error.message});
       else errors.push(error.message);
     });
   }
   async function assertRuntime(page){
-    const runtime=await page.evaluate(()=>window.__scrollQA.runtimeErrors.slice());
-    assert.deepEqual(runtime,[],"no native ErrorEvent or unhandled rejection in the active app");
+    const result=await page.evaluate(()=>({errors:window.__scrollQA.runtimeErrors.slice(),attempts:window.__scrollQA.fetchAttempts.slice()}));
+    const evidence=fixtureEvidence.get(page.context());
+    for(const url of result.attempts)record(evidence,{url:()=>url});
+    assert.deepEqual(result.errors,[],"no native ErrorEvent or unhandled rejection in the active app");
   }
   observe(p);
   let pane=p.locator("#app > main.screen");
@@ -274,6 +295,10 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
     await cdp.detach();
   }
   await assertRuntime(p);
+  for(const {key,evidence,message} of pendingNotices){
+    if(evidence.has(key))networkNotices.push(message);
+    else errors.push(message);
+  }
   assert.deepEqual(errors,[]);
   console.log("SCROLL_FIXTURE_NETWORK_NOTICES",JSON.stringify({observedFeeds:[...observedFeeds],networkNotices}));
   console.log("SCROLL_BEHAVIOR_PASS",JSON.stringify({engine:wk?"webkit":"chromium",exercised,width,edge}));
