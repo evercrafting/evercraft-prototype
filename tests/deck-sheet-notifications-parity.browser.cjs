@@ -15,7 +15,7 @@ const tracker=(surface,phase,dy=0)=>surface.locator(".ec-pull-row").evaluate(asy
  if(phase==="move"){
     await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
     const cs=getComputedStyle(s),matrix=new DOMMatrixReadOnly(cs.transform==="none"?undefined:cs.transform);
-    return {y:Math.round(matrix.m42),clip:cs.clipPath,backdrop:Number(Number(getComputedStyle(bg).opacity).toFixed(2))};
+    return {y:Math.round(matrix.m42),clip:cs.clipPath,radius:cs.borderTopLeftRadius,backdrop:Number(Number(getComputedStyle(bg).opacity).toFixed(2))};
  }
  if(phase==="end"&&!matchMedia("(prefers-reduced-motion:reduce)").matches){
    const timing=s.getAnimations()[0]?.effect?.getTiming();
@@ -82,7 +82,7 @@ async function duration(surface,via){
     const expectedStyle=await style(notice);
     assert.equal(expectedStyle.entry,"none");assert.equal(expectedStyle.entryScrim,"none");
     const expected=await samples(notice);
-    if(width>320){assert.equal(expected.pull.y,116);assert.match(expected.pull.clip,/round 24px/);assert.equal(expected.pull.backdrop,.38);assert.equal(expected.closing.timing.duration,320);assert.deepEqual(expected.closing.timing,expected.closing.backdropTiming)}
+    if(width>320){assert.equal(expected.pull.y,116);assert.equal(expected.pull.clip,"none");assert.equal(expected.pull.radius,"24px");assert.equal(expected.pull.backdrop,.38);assert.equal(expected.closing.timing.duration,320);assert.deepEqual(expected.closing.timing,expected.closing.backdropTiming)}
     await openNotification();await notice.waitFor();
     const expectedX=await duration(notice,"click");
     if(width>320)assert.deepEqual(expectedX.pane,{duration:270,easing:"cubic-bezier(0.22, 0.66, 0.32, 1)",fill:"both"});
@@ -90,6 +90,7 @@ async function duration(surface,via){
       await p.getByRole("button",{name:"New Deck",exact:true}).tap();
       await p.getByRole("button",{name:new RegExp("^"+title)}).tap();
     }
+    let legacyExpected; // Card/deck creation remains on its original clip/return contract.
     for(const [title,s,newValue] of [["Build from scratch",scratch,"Scratch draft"],["Scan a deck",scan,"Scan draft"],["Import Deck",imp,"Commander\n1 Ghoulcaller Gisa\n\nDeck\n1 Sol Ring"]]){
       await open(title);await s.waitFor();
       assert(await under(),"same original Library element beneath the sheet");
@@ -98,7 +99,15 @@ async function duration(surface,via){
       else assert.equal(await s.locator("#ndname,#ndgo").count(),0);
       assert.deepEqual(await style(s),expectedStyle,"same opening, material and scrim");
       const got=await samples(s);
-      assert.deepEqual(got,expected,title+" must use the actual same pull, fade, release, and rebound");
+      if(width>320){
+        assert.equal(got.pull.y,116);assert.match(got.pull.clip,/round 24px/);
+        assert.equal(got.pull.backdrop,.38);assert.equal(got.closing.timing.duration,320);
+        assert.deepEqual(got.closing.timing,got.closing.backdropTiming);
+        assert.match(got.rebound.transform,/clip-path 270ms/);
+        assert.equal(got.partial.y,expected.partial.y);assert.equal(got.partial.backdrop,expected.partial.backdrop);
+      }
+      if(legacyExpected)assert.deepEqual(got,legacyExpected,title+" retains the actual original card/deck pull, mask, fade, release and rebound");
+      else legacyExpected=got;
       if(title==="Import Deck")await p.waitForURL("**/#/decks");
       assert(await under());
       await open(title);await s.waitFor();if(input)assert.equal(await input.inputValue(),newValue);
