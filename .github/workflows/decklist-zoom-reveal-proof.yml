@@ -1,0 +1,44 @@
+name: Decklist Zoom Reveal Proof
+on:
+  push:
+    branches: [qa/decklist-zoom-reveal-20261222]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+        suite: [zoom, shared, backdrop, gesture]
+    env:
+      EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 0521d317faa04df3e2473127871dd3cadc36f191
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/update-shell-integrity.cjs --check && node --test tests/decklist-shared-transition.test.cjs tests/decklist-pure-black-rim.test.cjs tests/shell-assets.test.cjs
+      - name: Install disposable mobile QA
+        run: |
+          echo "EVERCRAFT_PLAYWRIGHT=$RUNNER_TEMP/card-browser/node_modules/playwright" >> "$GITHUB_ENV"
+          echo "EVERCRAFT_PNGJS=$RUNNER_TEMP/card-browser/node_modules/pngjs" >> "$GITHUB_ENV"
+          npm install --prefix "$RUNNER_TEMP/card-browser" --no-audit --no-fund playwright@1.65.1 pngjs@7.0.0
+          "$RUNNER_TEMP/card-browser/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
+      - name: Actual zoom and Decklist reveal pixels
+        if: matrix.suite == 'zoom'
+        run: node tests/decklist-zoom-reveal.browser.cjs
+      - name: Existing fullscreen interruptions and history
+        if: matrix.suite == 'shared'
+        run: node tests/viewer-shared-transition.browser.cjs
+      - name: Existing Decklist backdrop and accessibility
+        if: matrix.suite == 'backdrop'
+        run: node tests/decklist-viewer-backdrop.browser.cjs
+      - name: Existing Decklist pull/zoom/scroll regression
+        if: matrix.suite == 'gesture'
+        run: node tests/card-viewer-dismissal.browser.cjs
