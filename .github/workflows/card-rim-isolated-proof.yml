@@ -1,55 +1,42 @@
-name: Card rim continuity and immediate Deck Edit proof
+name: Card motion comparison proof
 on:
   push:
     branches: [qa/card-rim-continuity-proof-20261222]
 permissions:
   contents: read
 jobs:
-  browser:
+  compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 8
     strategy:
       fail-fast: false
       matrix:
-        engine: [chromium, webkit]
+        include:
+          - engine: chromium
+            ref: 79f996a7ed55ddbdd0a615e412f76ea68611741e
+            test: upper-navigation-crystal
+          - engine: webkit
+            ref: 79f996a7ed55ddbdd0a615e412f76ea68611741e
+            test: upper-navigation-crystal
+          - engine: chromium
+            ref: bf9039ee467771f2d70228c3a2bd2d068698d123
+            test: viewer-shared-transition
+          - engine: webkit
+            ref: bf9039ee467771f2d70228c3a2bd2d068698d123
+            test: discovery-card-open
     env:
       EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ matrix.ref }}
           persist-credentials: false
-          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify exact reviewed runtime and contracts
-        run: |
-          git diff --exit-code df325d53521959e6f159f87a0fdd597443b58a30 -- app.js styles.css index.html sw.js tests
-          node scripts/update-shell-integrity.cjs --check
-          node --test tests/decklist-shared-transition.test.cjs tests/decklist-pure-black-rim.test.cjs tests/shared-glass-material.test.cjs tests/new-releases-cinematic.test.cjs
-      - name: Install disposable browser QA
-        id: install
+      - name: Install disposable browser
         run: |
           echo "EVERCRAFT_PLAYWRIGHT=$RUNNER_TEMP/card-browser/node_modules/playwright" >> "$GITHUB_ENV"
-          echo "EVERCRAFT_PNGJS=$RUNNER_TEMP/card-browser/node_modules/pngjs" >> "$GITHUB_ENV"
           npm install --prefix "$RUNNER_TEMP/card-browser" --no-audit --no-fund playwright@1.65.1 pngjs@7.0.0
           "$RUNNER_TEMP/card-browser/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
-      - name: Deck Edit exact rim and rapid reverse
-        if: always() && steps.install.conclusion == 'success'
-        run: node tests/decklist-viewer-open.browser.cjs
-      - name: Shared discovery and releases card motion
-        if: always() && steps.install.conclusion == 'success'
-        run: node tests/discovery-card-open.browser.cjs
-      - name: Actual paint and dismissal gestures
-        if: always() && steps.install.conclusion == 'success'
-        run: |
-          node tests/decklist-viewer-backdrop.browser.cjs
-          node tests/card-viewer-dismissal.browser.cjs
-      - name: Revealed-set and upper navigation regression
-        if: always() && steps.install.conclusion == 'success'
-        run: |
-          node tests/new-releases-revealed-sets.browser.cjs
-          node tests/upper-navigation-crystal.browser.cjs
-      - name: Fullscreen and exact return regression
-        if: always() && steps.install.conclusion == 'success'
-        run: node tests/viewer-shared-transition.browser.cjs
+      - run: node tests/${{ matrix.test }}.browser.cjs
