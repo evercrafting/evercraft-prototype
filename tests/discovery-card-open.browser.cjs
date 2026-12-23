@@ -44,7 +44,17 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       const source=await tile.locator("img").boundingBox();
       assert(source,device+" "+surface.name+" source tile missing");
       await page.evaluate(()=>{
-        window.openMarks=[];
+        window.openMarks=[];window.declaredStart=null;
+        const native=Element.prototype.animate;
+        window.restoreDiscoveryAnimate=()=>{Element.prototype.animate=native;};
+        Element.prototype.animate=function(frames,options){
+          if(this.classList.contains("discovery-shared-flight")&&!window.declaredStart){
+            const m=new DOMMatrixReadOnly(frames[0].transform);
+            window.declaredStart={x:parseFloat(this.style.left)+m.m41,y:parseFloat(this.style.top)+m.m42,
+              width:parseFloat(this.style.width)*m.m11,height:parseFloat(this.style.height)*m.m22};
+          }
+          return native.call(this,frames,options);
+        };
         const snap=()=>{
           const sheet=document.querySelector(".cdsheet");
           if(!sheet)return;
@@ -75,10 +85,21 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       await tile.tap();
       await page.locator(".cdsheet").waitFor();
       await page.waitForFunction(()=>!document.querySelector(".discovery-shared-flight"));
-      const marks=await page.evaluate(()=>window.openMarks);
+      const {marks,declaredStart}=await page.evaluate(()=>{
+        window.restoreDiscoveryAnimate();
+        return {marks:window.openMarks,declaredStart:window.declaredStart};
+      });
       const flying=marks.filter(row=>row.flight);
       assert(flying.length,device+" "+surface.name+" grow flight missing");
-      assert(flying[0].width<source.width+18,JSON.stringify({surface:surface.name,start:flying[0],source}));
+      // The first virtual rAF may occur after movement has begun (especially
+      // WebKit under load). Assert the actual WAAPI start rather than timing
+      // the scheduling of the observer; retain real frame and landing checks.
+      assert(declaredStart,device+" "+surface.name+" initial keyframe missing");
+      for(const axis of ["x","y","width","height"])
+        assert(Math.abs(declaredStart[axis]-source[axis])<8,JSON.stringify({surface:surface.name,axis,declaredStart,source}));
+      for(const frame of flying){
+        assert(frame.width>=Math.min(source.width,frame.dest.w)-3&&frame.width<=Math.max(source.width,frame.dest.w)+3,JSON.stringify(frame));
+      }
       assert(marks.every(row=>row.anim==="none"),surface.name+" detail must not slide up as a sheet");
       assert(flying.every(row=>row.visible),"Flight vanished outside the viewport: "+surface.name);
       for(const axis of ["x","y","w","h"]){
