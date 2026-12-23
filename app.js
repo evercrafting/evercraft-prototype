@@ -17987,7 +17987,9 @@ const magicExpansionArtwork=Object.freeze({
   mdd:{
     path:"img/releases/mdd-darkhold.webp",
     alt:"Official set artwork for Marvel: Darkhold Destiny",
-    source:"https://magic.wizards.com/en/products/marvel/marvel-darkhold-destiny"
+    source:"https://magic.wizards.com/en/products/marvel/marvel-darkhold-destiny",
+    homeFocus:[22,78],
+    homeLift:1.72
   }
 });
 // Only accept artwork explicitly sourced by the existing official-product feed.
@@ -18090,6 +18092,43 @@ function expansionArtworkAttributes(art){
     (art.fallbackSource?' data-release-fallback-source="'+o(art.fallbackSource)+'" data-release-fallback-alt="'+o(art.fallbackAlt||"")+
       '" data-release-fallback-credit="'+o(art.fallbackCredit||"")+'"':""):"");
 }
+function homeComingBannerFrame(item,art){
+  const code=String(item?.set?.parent_set_code||item?.set?.code||"");
+  const curated=magicExpansionArtwork[code];
+  const composition=item?.expansionArtwork?.artworkComposition?.focus;
+  const raw=Array.isArray(art?.homeFocus)?art.homeFocus
+    :Array.isArray(art?.focus)?art.focus
+    :Array.isArray(composition)?composition
+    :Array.isArray(curated?.homeFocus)?curated.homeFocus
+    :[50,42];
+  let x=Math.round(Number(raw[0])), y=Math.round(Number(raw[1]));
+  if(!Number.isFinite(x)||!Number.isFinite(y)){x=50;y=42;}
+  x=Math.max(16,Math.min(84,x));
+  const lift=Number(art?.homeLift||curated?.homeLift||0);
+  const scale=lift>1&&(!art?.focus||art.path===curated?.path)?lift:1;
+  if(scale>1)y=Math.max(62,Math.min(88,y));
+  else y=Math.max(28,Math.min(46,y>58?42:y));
+  return {x,y,scale};
+}
+function homeComingBannerCropAttrs(item,art){
+  if(!art)return "";
+  const frame=homeComingBannerFrame(item,art);
+  return ' data-home-coming-crop="'+frame.x+','+frame.y+','+frame.scale+'" style="object-position:'+
+    frame.x+'% '+frame.y+'%;transform:scale('+frame.scale+');transform-origin:'+frame.x+'% '+frame.y+'%"';
+}
+function applyHomeComingBannerCrop(image){
+  const card=image?.closest?.(".home-coming-banner");
+  if(!card)return;
+  const item=magicExpansionRecords().find(row=>row.id===card.dataset.releaseId);
+  const art=item&&expansionArtworkFor(item);
+  const frame=homeComingBannerFrame(item,art&&image.getAttribute("src")===art.fallback
+    ?{...magicExpansionArtwork[item.set.parent_set_code||item.set.code],path:art.fallback}
+    :art);
+  image.dataset.homeComingCrop=frame.x+","+frame.y+","+frame.scale;
+  image.style.objectPosition=frame.x+"% "+frame.y+"%";
+  image.style.transform="scale("+frame.scale+")";
+  image.style.transformOrigin=frame.x+"% "+frame.y+"%";
+}
 function useReleaseArtworkSourceFallback(source){
   const link=source.querySelector(".release-source");
   if(!link)return;
@@ -18130,6 +18169,7 @@ Bt.addEventListener("error",event=>{
     const source=image.closest(".release-top")?.querySelector(".release-drop-attribution");
     if(source)useReleaseArtworkSourceFallback(source);
     image.src=fallback;
+    applyHomeComingBannerCrop(image);
     return;
   }
   const feature=image.closest(".magic-feature");
@@ -18153,7 +18193,7 @@ Bt.addEventListener("error",event=>{
   }
   if(image.closest(".magic-expansion-hero")){
     image.remove();
-    if(feature?.classList.contains("magic-expansion-cinematic"))feature.classList.add("magic-expansion-fallback");
+    if(feature?.classList.contains("magic-expansion-cinematic")||feature?.classList.contains("home-coming-banner"))feature.classList.add("magic-expansion-fallback");
     else{feature?.querySelector(".magic-expansion-hero")?.remove();feature?.classList.remove("has-expansion-art");}
     return;
   }
@@ -18423,9 +18463,10 @@ function magicFeaturedRelease(next,options={}){
   const expansionTitle=isExpansion?(next.expansionRecord?next.title:next.set.name.replace(/ Commander$/,"")):"";
   const homeExpansionHref=options.home&&isExpansion&&reminderItem?magicReminderHref("expansion",reminderItem):"";
   const banner=expansion?'<figure class="magic-expansion-hero">'+(homeExpansionHref?'<a href="'+o(homeExpansionHref)+'" class="home-expansion-art-link" tabindex="-1">':"")+'<img src="'+o(expansion.path)+'" alt="'+o(expansion.alt)+
-    '" width="'+(expansion.width||960)+'" height="'+(expansion.height||540)+'" loading="'+(options.home?'lazy':'eager')+'" decoding="async"'+(options.home?'':' fetchpriority="high"')+expansionArtworkAttributes(expansion)+'>'+(homeExpansionHref?'</a>':"")+'<figcaption>'+
+    '" width="'+(expansion.width||960)+'" height="'+(expansion.height||540)+'" loading="eager" decoding="async" fetchpriority="high"'+(options.home?homeComingBannerCropAttrs(next,expansion)+expansionArtworkAttributes(expansion).replace(/ style="[^"]*"/,""):expansionArtworkAttributes(expansion))+'>'+(homeExpansionHref?'</a>':"")+'<figcaption>'+
     (expansion.credit?o(expansion.credit)+' · ':"")+releaseSource(expansion.source,"Official set artwork")+'</figcaption></figure>':"";
   const cinematic=!!(isExpansion&&options.setLevel&&!options.home);
+  const homeBanner=!!(isExpansion&&options.home);
   const featureDate=next.released?'<p class="magic-feature-date"><time datetime="'+o(next.released)+'">'+o(Ot(next.released))+
     '</time><span data-magic-countdown="'+o(next.released)+'">'+o(magicReleaseCountdown(next.released))+'</span></p>':'<p class="magic-feature-date">Date pending</p>';
   const expansionKicker=next.released&&releaseDay(next.released)<todayReleaseDay()?"Released expansion":"Upcoming expansion";
@@ -18438,6 +18479,14 @@ function magicFeaturedRelease(next,options={}){
     return '<article class="magic-feature has-expansion-art magic-expansion-feature magic-expansion-cinematic'+(expansion?"":" magic-expansion-fallback")+'"'+(reminderItem?' data-release-id="'+o(reminderItem.id)+'" tabindex="-1"':"")+'>'+(banner||'<figure class="magic-expansion-hero"><figcaption>'+releaseSource(next.source,"Official announcement")+'</figcaption></figure>')+
       '<div class="magic-feature-copy"><p class="magic-kicker">'+expansionKicker+'</p><h3>'+o(expansionTitle)+'</h3></div>'+
       '<div class="magic-expansion-foot">'+featureDate+precons+releaseProductActions("",reminder)+'</div></article>';
+  }
+  if(homeBanner){
+    // Home Coming Soon uses the same upcoming-set record and highest-quality
+    // expansion art as New Releases, laid out as a full-bleed banner.
+    return '<article class="magic-feature has-expansion-art home-coming-banner'+(expansion?"":" magic-expansion-fallback")+'"'+(reminderItem?' data-release-id="'+o(reminderItem.id)+'" tabindex="-1"':"")+'>'+
+      (banner||'<figure class="magic-expansion-hero"><figcaption>'+releaseSource(next.source,"Official announcement")+'</figcaption></figure>')+
+      '<div class="magic-feature-copy"><p class="magic-kicker">'+expansionKicker+'</p><h3>'+(homeExpansionHref?'<a class="home-expansion-title-link" href="'+o(homeExpansionHref)+'">'+o(expansionTitle)+'</a>':o(expansionTitle))+'</h3>'+
+      featureDate+'</div>'+releaseProductActions("",reminder)+'</article>';
   }
   return '<article class="magic-feature'+(expansion?" has-expansion-art":"")+(options.setLevel?" magic-expansion-feature":"")+'"'+(reminderItem?' data-release-id="'+o(reminderItem.id)+'" tabindex="-1"':"")+'>'+banner+
     (isExpansion&&(options.home||options.setLevel)?"":'<div class="magic-feature-art">'+releaseArt(next,options.home?1:0,!options.home&&!expansion)+'</div>')+
