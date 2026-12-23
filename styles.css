@@ -7774,7 +7774,13 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 /* The flight is positioned in viewport coordinates and must not be clipped by
    the sheet's rounded scroll frame. The actual sheet scrollport still clips. */
 .sheet.cdsheet.discovery-shared-transition{--shell-surface-filter:none;will-change:opacity}
-.sheet-bg.discovery-motion-scrim{will-change:opacity;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* Keep the card scrim on one stable backdrop root from mount through
+   pull, reverse and close. Toggling the blur off on the first exit frame
+   makes WebKit repaint a sharp header strip before the opacity lands. */
+.sheet-bg.card-detail-motion-scrim{will-change:opacity}
+@media(prefers-reduced-transparency:reduce){
+  .sheet-bg.card-detail-motion-scrim{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(0,0,0,.88)}
+}
 .discovery-source-hidden{visibility:hidden!important}
 :is([data-cxpick],[data-a="commander-discover-detail"],.cdsheet .cdx){touch-action:manipulation}
 .cdsheet #cdimg > .discovery-artwork-bridge{
