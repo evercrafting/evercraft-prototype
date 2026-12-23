@@ -310,26 +310,152 @@ def box_frame(url, inspected):
     return {"source": url, "width": width, "height": height, "bounds": [left, top, right, bottom]}
 
 
+def measured_box_artwork(row, previous, inspect):
+    """Measure actual visible packaging pixels, never stretch a small box
+    or replace a verified exact image with a broken or inferior rendition."""
+    art = marketing_url(row.get("artwork"))
+    prior_art = marketing_url(previous.get("artwork"))
+    prior_frame = previous.get("artworkFrame") or {}
+    retained = prior_frame if prior_art and prior_frame.get("source") == prior_art else None
+    current = row.get("artworkFrame") or {}
+    if art and current.get("source") == art and not exact_original_variant(art):
+        return
+    best = retained
+    def score(frame):
+        if not frame:
+            return 0
+        x,y,r,b = frame["bounds"]
+        return (r-x)*(b-y)
+    for candidate in dict.fromkeys(filter(None,(exact_original_variant(art),art))):
+        try:
+            if retained and retained["source"] == candidate:
+                frame = retained
+            else:
+                frame = box_frame(candidate,inspect(candidate))
+            if frame and score(frame) >= score(best):
+                best = frame
+            if frame and candidate == exact_original_variant(art):
+                break
+        except (OSError,ValueError) as error:
+            print(f"::warning::Box inspection unavailable for {row['id']}: {error}")
+    if best:
+        row["artwork"] = best["source"]
+        row["artworkFrame"] = best
+    elif prior_art and art != prior_art:
+        # The previous verified publisher URL is safer than a failed new image,
+        # even for legacy records without measured transparency bounds.
+        row["artwork"] = prior_art
+        row.pop("artworkFrame",None)
+    elif current.get("source") != art:
+        row.pop("artworkFrame",None)
+
+
+
 def set_hero_candidates(markup):
     """Exact first-party landing-page hero, not a neighboring product or generic banner."""
     body = re.sub(r"<script\b[^>]*>.*?</script>", "", markup, flags=re.I | re.S)
     hero = re.search(r'<div\b[^>]*data-hero-slanted-box-v=[^>]*>.*?<picture\b[^>]*>(.*?)</picture>', body, re.I | re.S)
     if hero:
-        tag = re.search(r'<img\b[^>]*>', hero[1], re.I)
-        if tag:
-            yield marketing_url(dict(ATTR.findall(tag[0])).get("src"))
+        candidates = []
+        for tag in re.findall(r'<(?:img|source)\b[^>]*>', hero[1], re.I):
+            attrs = dict(ATTR.findall(tag))
+            candidates.append(marketing_url(attrs.get("src")))
+            for entry in attrs.get("srcset", "").split(","):
+                fields = entry.strip().split()
+                if fields:
+                    candidates.append(marketing_url(fields[0]))
+        candidates = list(dict.fromkeys(filter(None,candidates)))
+        if candidates:
+            # Compare renditions within the exact hero. Do not promote a
+            # larger, unrelated social/packaging OG image over a known hero.
+            yield from candidates
+            return
     # The other official page layout uses its fixed full-screen hero backdrop.
     for tag in re.findall(r'<div\b[^>]*style=[^>]*>', body, re.I):
         style = dict(ATTR.findall(tag)).get("style", "")
         if "position:fixed" in style and "inset:0" in style and "background-size:cover" in style:
             image = re.search(r"background-image:url\(([^)]+)\)", style)
             if image:
-                yield marketing_url(image[1].strip("\"'"))
+                candidate = marketing_url(image[1].strip("\"'"))
+                if candidate:
+                    yield candidate
+                    return
             break
     for tag in re.findall(r'<meta\b[^>]*>', body, re.I):
         attrs = dict(ATTR.findall(tag))
         if attrs.get("property") == "og:image":
             yield marketing_url(attrs.get("content"))
+
+
+def exact_original_variant(url):
+    """Contentful's untransformed original is the same exact publisher asset.
+    Never alter signed, cropped, or unknown query parameters on a URL.
+    """
+    if not url:
+        return None
+    parts = urllib.parse.urlsplit(url)
+    if parts.hostname != "images.ctfassets.net" or not parts.query or parts.fragment:
+        return None
+    params = urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
+    if not params or any(k not in {"q", "w", "h", "fm", "fl"} for k, _ in params):
+        return None
+    if any(k == "fl" and v not in {"progressive", "lossless"} for k, v in params):
+        return None
+    return marketing_url(parts._replace(query="").geturl())
+
+
+def measured_expansion_art(candidates, previous, inspect):
+    """Keep a verified last-good record, prefer exact original pixels, and
+    replace art only after measuring the source asset rather than its filename.
+    """
+    retained = previous if isinstance(previous, dict) and marketing_url(previous.get("path")) else None
+    if not inspect:
+        return next((asset for asset in candidates if asset and asset.get("width") and asset.get("height")), retained)
+    best = None
+    seen = set()
+    candidate_urls = set()
+    def score(asset):
+        if not asset:
+            return (0, 0)
+        return (int(asset.get("width") or 0)*int(asset.get("height") or 0),
+                int(not urllib.parse.urlsplit(asset["path"]).query))
+    # Recheck existing compressed URLs even when the page hasn't changed.
+    # A previously measured immutable original need not be downloaded again.
+    candidates = [asset for asset in candidates if asset and asset.get("path")]
+    if retained:
+        candidates.append(retained)
+    for candidate in candidates:
+        url = marketing_url(candidate["path"])
+        if not url or url in candidate_urls:
+            continue
+        candidate_urls.add(url)
+        original = exact_original_variant(url)
+        for path in dict.fromkeys(filter(None, (original, url))):
+            if path in seen:
+                continue
+            seen.add(path)
+            if retained and retained.get("qualityVerified") and path == retained["path"]:
+                verified = {**candidate, **retained}
+            else:
+                try:
+                    w,h,_ = inspect(path)
+                    if not (960 <= w <= 4800 and 480 <= h <= 3000 and 1.35 <= w/h <= 2.5):
+                        continue
+                    verified = {**candidate, "path":path, "width":w, "height":h, "qualityVerified":True}
+                except (OSError, ValueError) as error:
+                    print(f"::warning::Expansion artwork unavailable: {error}")
+                    continue
+            # Stable source-priority tie: a newly published equal-resolution
+            # illustration can replace an older one, not an unrelated later
+            # candidate from the same page.
+            if score(verified) > score(best):
+                best = verified
+            if path == original:
+                # A successfully measured original is preferable to its
+                # permitted resize/format derivative of the same asset.
+                break
+    # A source outage, crop, or smaller derivative must not downgrade artwork.
+    return best if best and score(best) >= score(retained) else retained
 
 
 def expansion_record(url, label, day, page, known, previous, inspect):
@@ -341,22 +467,15 @@ def expansion_record(url, label, day, page, known, previous, inspect):
     row = {**prior, "id": prior.get("id") or "expansion:"+code, "title": label,
            "source": url, "series": series, "released": day or prior.get("released"),
            "set": {"code": code, "name": label}}
-    # Prefer reviewed collecting art when available, otherwise exact set landing hero.
-    reviewed = next((r.get("expansionArtwork") for r in related if r.get("expansionArtwork")), None)
-    if reviewed:
-        row["expansionArtwork"] = reviewed
-    elif inspect:
-        for asset in dict.fromkeys(filter(None, set_hero_candidates(page))):
-            if row.get("expansionArtwork", {}).get("path") == asset:
-                break
-            try:
-                w,h,_ = inspect(asset)
-                if 960 <= w <= 4800 and 480 <= h <= 3000 and 1.35 <= w/h <= 2.5:
-                    row["expansionArtwork"] = {"kind":"expansion","path":asset,"source":url,
-                        "width":w,"height":h,"alt":"Official set artwork for "+label}
-                    break
-            except (OSError, ValueError) as error:
-                print(f"::warning::Expansion artwork unavailable for {label}: {error}")
+    # Exact collecting illustrations outrank landing-page marketing images;
+    # retain the credited illustration when its verified source remains valid.
+    reviewed = [r.get("expansionArtwork") for r in reversed(related) if r.get("expansionArtwork")]
+    candidates = reviewed or [{"kind":"expansion","path":asset,"source":url,
+                               "alt":"Official set artwork for "+label}
+                              for asset in list(dict.fromkeys(filter(None, set_hero_candidates(page))))[:4]]
+    art = measured_expansion_art(candidates, prior.get("expansionArtwork"), inspect)
+    if art:
+        row["expansionArtwork"] = art
     return row
 
 
@@ -800,25 +919,28 @@ def sync(snapshot, fetch=download, inspect=None):
     except (OSError, ValueError) as error:
         print(f"Official shop scan unavailable: {error}; retaining verified products")
     if inspect:
-        # Frame only recent/upcoming named products. Existing exact frame is immutable.
-        candidates = []
-        for row in incremental["precons"].values():
-            art = marketing_url(row.get("artwork"))
-            frame = row.get("artworkFrame") or {}
-            if row.get("deck") and art and row.get("released","") >= (dt.date.today()-dt.timedelta(days=30)).isoformat() and frame.get("source") != art:
-                candidates.append((row, art))
-        def measure(pair):
-            row, art = pair
-            try:
-                result = box_frame(art, inspect(art))
-                if result:
-                    row["artworkFrame"] = result
-                else:
-                    print(f"::warning::No safe normalized box bounds for {row['id']}")
-            except (OSError,ValueError) as error:
-                print(f"::warning::Box inspection unavailable for {row['id']}: {error}")
+        # All existing product imagery uses the same measured exact-source
+        # contract; do not lose a previously verified box or promotional image.
+        prior = {kind:{r["id"]:r for r in bundled[kind]+snapshot.get(kind,[])}
+                 for kind in ("precons","sl")}
+        floor = (dt.date.today()-dt.timedelta(days=30)).isoformat()
+        boxes = [row for row in incremental["precons"].values()
+                 if row.get("deck") and marketing_url(row.get("artwork"))
+                 and row.get("released","") >= floor]
+        promos = [row for row in incremental["sl"].values()
+                  if row.get("promotionalArtwork") and (not row.get("start") or row["start"] >= floor)]
+        def measure_box(row):
+            measured_box_artwork(row,prior["precons"].get(row["id"],{}),inspect)
+        def measure_promo(row):
+            old = prior["sl"].get(row["id"],{}).get("promotionalArtwork")
+            art = measured_expansion_art([row["promotionalArtwork"]],old,inspect)
+            if art:
+                row["promotionalArtwork"] = art
+            else:
+                row.pop("promotionalArtwork",None)
         with ThreadPoolExecutor(max_workers=4) as executor:
-            list(executor.map(measure,candidates[:60]))
+            list(executor.map(measure_box,boxes[:60]))
+            list(executor.map(measure_promo,promos[:30]))
     if not verified:
         raise ValueError("No official product updates could be verified; previous snapshot kept.")
     return {"schema": 1, "expansions": sorted(expansions.values(), key=lambda row: row["id"]), **{kind: sorted(rows.values(), key=lambda row: row["id"])
