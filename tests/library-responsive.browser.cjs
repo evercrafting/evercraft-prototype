@@ -111,6 +111,13 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
    assert.equal(geometry.columns,mode==="gallery"?width>=1000?3:width>=650?2:1:width>=1000?2:1);
    assert(!geometry.over&&!geometry.titleClamped&&(mode==="gallery"||!geometry.artTitleOverlap)&&!geometry.menuTitleOverlap&&geometry.titleTextVisible&&!geometry.titleMetaOverlap,JSON.stringify(geometry));
    assert(geometry.menu.every(n=>n>=44));
+   const density=await screen.evaluate(root=>{
+     const b=e=>e.getBoundingClientRect(),grid=root.querySelector("#dlist"),tile=grid.querySelector(".library-cover"),heading=grid.querySelector(".vh2"),search=root.querySelector(".library-search"),style=getComputedStyle(grid);
+     return {ratio:getComputedStyle(tile,"::before").aspectRatio,gap:parseFloat(style.rowGap),tileHeight:b(tile).height,tileWidth:b(tile).width,headingAlignment:heading?Math.abs(b(heading).left-b(tile).left):0,searchAlignment:Math.abs(b(search).left-b(tile).left),inset:parseFloat(style.paddingLeft),creditGap:b(tile.querySelector(".dt-cr")).top-b(tile.querySelector(".dt-meta")).bottom};
+   });
+   assert(density.headingAlignment<=1&&density.searchAlignment<=1,JSON.stringify(density));
+   if(width<650)assert(density.gap===12&&density.inset===16,JSON.stringify(density));
+   if(mode==="gallery"){assert.equal(density.ratio,"2.15 / 1");assert(density.creditGap>=-1,JSON.stringify(density));}
    assert.equal(geometry.radius,"20px","retain the original cover radius");
    assert.equal(geometry.titleSize,"19px","retain the approved deck title typography");
    assert.equal(geometry.weight,"600");

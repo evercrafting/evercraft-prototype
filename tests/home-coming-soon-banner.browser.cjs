@@ -25,6 +25,7 @@ async function measureBanner(page) {
       crop: art.dataset.homeComingCrop || "",
       position: getComputedStyle(art).objectPosition,
       transform: getComputedStyle(art).transform,
+      preferredHeight: Math.max(168, box(hero).width / 2.35),
       card: { w: cardBox.width, h: cardBox.height },
       art: { w: artBox.width, h: artBox.height },
       fillX: Math.abs(box(hero).width - cardBox.width) <= 2,
@@ -77,6 +78,7 @@ async function measureBanner(page) {
     assert.ok(first.naturalWidth >= 1200, "Home banner must use high-resolution set art: " + JSON.stringify(first));
     assert.equal(first.fit, "cover");
     assert.ok(first.fillX && first.fillY, "artwork fills the rounded card: " + JSON.stringify(first));
+    assert.ok(Math.abs(first.art.h-first.preferredHeight)<=2, "Home upcoming feature keeps its compact ratio and minimum content height: " + JSON.stringify(first));
     assert.equal(first.title, "Nauctis: The Sunken Realm");
     if (width >= 390) assert.ok(first.titleLines <= 1.35, "set name stays on one line when it fits: " + JSON.stringify(first));
     assert.match(first.date, /Feb 5, 2027/);

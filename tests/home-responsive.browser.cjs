@@ -45,6 +45,15 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
   });
   assert(!geometry.overflow&&!geometry.menuTitleOverlap&&!geometry.titleClamped&&geometry.titleTextVisible&&!geometry.titleMetaOverlap,JSON.stringify(geometry));assert(geometry.menu.every(n=>n>=44)&&geometry.actionSize.every(n=>n>=44));
   assert(geometry.artTitleOverlap&&geometry.artWidth>=geometry.tileWidth-2&&geometry.artPosition==="absolute"&&geometry.gradient.includes("linear-gradient"),"compact resume retains original cinematic art and fade");
+  // Measure the actual dashboard geometry while allowing a long title and metadata to expand it.
+  const density=await screen.evaluate(root=>{
+    const b=e=>e.getBoundingClientRect(),tile=root.querySelector(".home-resume-tile"),section=root.querySelector(".home-resume-section"),actions=root.querySelector(".home-workspace-actions"),recent=root.querySelector(".home-recent"),row=recent.querySelector(".recent-deck"),thumb=row.querySelector(".recent-deck-art"),heading=recent.querySelector(".vh2");
+    return {inset:b(tile).left-b(section).left,ratio:getComputedStyle(tile,"::before").aspectRatio,actionGap:b(actions).top-b(tile).bottom,actionInset:b(actions).left-b(section).left,sectionGap:b(recent).top-b(actions).bottom,rowHeight:b(row).height,thumbWidth:b(thumb).width,headingDelta:Math.abs(b(heading).left-b(row).left),headingGap:b(row).top-b(heading).bottom,creditGap:b(tile.querySelector(".dt-cr")).top-b(tile.querySelector(".dt-meta")).bottom};
+  });
+  assert(Math.abs(density.inset-16)<=1&&Math.abs(density.actionInset-16)<=1&&Math.abs(density.actionGap-12)<=1,JSON.stringify(density));
+  assert.equal(density.ratio,"16 / 9");assert(density.creditGap>=-1,JSON.stringify(density));
+  assert(density.rowHeight>=64&&density.thumbWidth>=63&&density.thumbWidth<=81&&density.headingDelta<=1,JSON.stringify(density));
+  if(width<650)assert(Math.abs(density.sectionGap-24)<=1&&Math.abs(density.headingGap-12)<=1,JSON.stringify(density));
   assert.equal(geometry.radius,"20px");assert(geometry.titleSize>=20&&geometry.headingOrder,"restore the original title size and resume-first hierarchy");
   if(width>=650)assert(geometry.wide>=Math.min(width,1120)-3&&geometry.sideBySide);
   else assert(geometry.workspace>=geometry.header-1);
