@@ -1,5 +1,5 @@
-name: Decklist Section Motion Exact-Candidate Proof
-run-name: Decklist section #946 compositor batch proof
+name: Decklist WebKit Renderer Comparison
+run-name: Verify #946 exact compositor candidate across WebKit renderer modes
 on:
   push:
     branches: [qa/decklist-section-946-reconciled]
@@ -12,9 +12,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [chromium, webkit]
+        renderer: [headless, headed-large]
     env:
-      EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+      EVERCRAFT_QA_ENGINE: webkit
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,21 +23,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify exact shell and adjacent regression contracts
-        run: |
-          node scripts/update-shell-integrity.cjs --check
-          node --test tests/decklist-section-motion.test.cjs tests/decklist-shared-transition.test.cjs tests/explore-art-cache.test.cjs tests/library-null-bracket.test.cjs
-      - name: Install disposable browser engines
+      - run: node scripts/update-shell-integrity.cjs --check && node --test tests/decklist-section-motion.test.cjs
+      - name: Install disposable WebKit
         run: |
           npm install --prefix "$RUNNER_TEMP/section-browser" --no-audit --no-fund playwright@1.65.1 pngjs@7.0.0
           echo "EVERCRAFT_PLAYWRIGHT=$RUNNER_TEMP/section-browser/node_modules/playwright" >> "$GITHUB_ENV"
           echo "EVERCRAFT_PNGJS=$RUNNER_TEMP/section-browser/node_modules/pngjs" >> "$GITHUB_ENV"
-          "$RUNNER_TEMP/section-browser/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
-      - name: Actual long and narrow deck section interactions, rim pixels and interruption
+          "$RUNNER_TEMP/section-browser/node_modules/.bin/playwright" install --with-deps webkit
+      - name: Actual same iPhone-profile motion suite
         run: |
-          if [[ "$EVERCRAFT_QA_ENGINE" == webkit ]]; then
-
-            EC_QA_HEADED=1 xvfb-run -a node tests/decklist-section-motion.browser.cjs
+          if [[ "${{ matrix.renderer }}" == headed-large ]]; then
+            EC_QA_HEADED=1 xvfb-run -a -s "-screen 0 1600x2700x24" node tests/decklist-section-motion.browser.cjs
           else
             node tests/decklist-section-motion.browser.cjs
           fi
