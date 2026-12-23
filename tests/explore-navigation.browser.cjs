@@ -110,12 +110,12 @@ const stripWarmHints=(name,body)=>name!='/index.html'?body:Buffer.from(body.toSt
    assert.match(geom.blur,/blur\(16px\)/);
    assert(geom.move.split(', ').every(value=>value==='0.26s'));
    assert.equal(await modal.getByRole('heading',{name:'Explore'}).count(),1);
-   assert.deepEqual(await links().allTextContents(),['New Releases','Commander Discovery','Grimoire']);
+   assert.deepEqual(await links().allTextContents(),['New Releases','Commander Discovery','Grimoire','Inbox']);
    // The third visible destination is a non-navigating preview until admitted.
    // A hermetic layout fixture checks future larger grids too.
    const shapes=await modal.evaluate(node=>{
      const grid=node.querySelector('.explore-options'),first=grid.firstElementChild;
-     const spans=[];
+     const spans=[],inbox=grid.lastElementChild;inbox.remove();
      try{
        for(let n=3;n<=8;n++){
          const box=grid.getBoundingClientRect(), rowX=(el)=>el.getBoundingClientRect(), cells=[...grid.children].map(rowX);
@@ -124,7 +124,7 @@ const stripWarmHints=(name,body)=>name!='/index.html'?body:Buffer.from(body.toSt
          spans.push({n,cols:cells.filter(r=>Math.abs(r.top-cells[0].top)<1).length,centering});
          if(n<8){const next=first.cloneNode(true);next.setAttribute('data-qa-layout-probe','');grid.append(next);}
        }
-     }finally{for(const el of grid.querySelectorAll('[data-qa-layout-probe]'))el.remove();}
+     }finally{for(const el of grid.querySelectorAll('[data-qa-layout-probe]'))el.remove();grid.append(inbox);}
      return spans;
    });
    for(const {n,cols,centering} of shapes){
@@ -132,20 +132,26 @@ const stripWarmHints=(name,body)=>name!='/index.html'?body:Buffer.from(body.toSt
      assert(Math.abs(centering)<1,'Final Explore row remains centered at '+n+' destinations: '+centering);
    }
 
-   assert.deepEqual(await links().evaluateAll(nodes=>nodes.map(e=>e.getAttribute('href'))),['#/new','#/cards/commanders',null]);
+   assert.deepEqual(await links().evaluateAll(nodes=>nodes.map(e=>e.getAttribute('href'))),['#/new','#/cards/commanders',null,null]);
    const preview=modal.getByRole('link',{name:'Grimoire',exact:true});
    assert.equal(await preview.getAttribute('aria-disabled'),'true');
    assert.equal(await preview.getAttribute('href'),null);
    const artGeometry=await modal.evaluate(async node=>{
      const tiles=[...node.querySelectorAll('.explore-choice')];
      await Promise.all(tiles.flatMap(a=>a.getAnimations()).map(a=>a.finished.catch(()=>{})));
-     const img=tiles[2].querySelector('.explore-destination-art');await img.decode();
-     return {decoded:img.naturalWidth,tiles:tiles.map(a=>{const box=a.querySelector('.explore-destination-icon'),r=box.getBoundingClientRect(),c=getComputedStyle(box);return {x:r.x,y:r.y,w:r.width,h:r.height,radius:c.borderRadius}})};
+     const imgs=tiles.map(t=>t.querySelector('.explore-destination-art'));await Promise.all(imgs.map(i=>i.decode()));
+     return {decoded:imgs.map(i=>i.naturalWidth),tiles:tiles.map(a=>{const box=a.querySelector('.explore-destination-icon'),r=box.getBoundingClientRect(),c=getComputedStyle(box);return {x:r.x,y:r.y,w:r.width,h:r.height,radius:c.borderRadius}})};
    });
-   assert.equal(artGeometry.decoded,320);
-   assert(artGeometry.tiles.every(r=>Math.abs(r.w-artGeometry.tiles[0].w)<.5&&Math.abs(r.w-r.h)<.5&&Math.abs(r.y-artGeometry.tiles[0].y)<.5&&r.radius===artGeometry.tiles[0].radius));
+   assert.deepEqual(artGeometry.decoded,[320,320,320,320]);
+   assert(artGeometry.tiles.every((r,i)=>Math.abs(r.w-artGeometry.tiles[0].w)<.5&&Math.abs(r.w-r.h)<.5&&(i<3?Math.abs(r.y-artGeometry.tiles[0].y)<.5:r.y>=artGeometry.tiles[0].y+artGeometry.tiles[0].h)&&r.radius===artGeometry.tiles[0].radius));
+   const inbox=modal.getByRole('link',{name:'Inbox',exact:true});
+   assert.equal(await inbox.getAttribute('href'),null);assert.equal(await inbox.getAttribute('aria-disabled'),'true');
+   const inboxBox=await inbox.boundingBox();
+   assert(Math.abs(inboxBox.x+inboxBox.width/2-width/2)<1,'Inbox is centered');
    const previewBox=await preview.boundingBox();
    const previewHistory=await page.evaluate(()=>({length:history.length,state:history.state,hash:location.hash}));
+   await page.touchscreen.tap(inboxBox.x+inboxBox.width/2,inboxBox.y+inboxBox.height/3);
+   assert(await modal.isVisible());assert.deepEqual(await page.evaluate(()=>({length:history.length,state:history.state,hash:location.hash})),previewHistory);
    await page.touchscreen.tap(previewBox.x+previewBox.width/2,previewBox.y+previewBox.height/3);
    assert.equal(await modal.isVisible(),true,'Preview remains open instead of navigating');
    assert.deepEqual(await page.evaluate(()=>({length:history.length,state:history.state,hash:location.hash})),previewHistory);
@@ -231,11 +237,11 @@ const stripWarmHints=(name,body)=>name!='/index.html'?body:Buffer.from(body.toSt
      assert.deepEqual(initiated,[],'No network call originates in the Explore lifecycle');
      // Route interception disables the browser HTTP cache, and the fixture
      // serves no-cache assets. The chooser may request its responsive
-     // hero and compact Grimoire image; never shell JS/CSS or private content.
+     // hero and four compact original tiles; never shell JS/CSS or private content.
      const sameOrigin=routes.filter(r=>r.origin===origin);
-     assert(sameOrigin.length<=2&&sameOrigin.every(r=>/^\/img\/primary-3x2\/uncharted-seas-(?:888|1290|1674)\.webp$/.test(r.path)||r.path==='/img/explore/ancient-codex-320.webp'),
-       'Explore requests only its hero and compact Grimoire illustration: '+JSON.stringify(sameOrigin));
-     assert(sameOrigin.filter(r=>r.path.includes('uncharted-seas')).length<=1&&sameOrigin.filter(r=>r.path.includes('ancient-codex')).length<=1);
+     assert(sameOrigin.length<=5&&sameOrigin.every(r=>/^\/img\/primary-3x2\/uncharted-seas-(?:888|1290|1674)\.webp$/.test(r.path)||/^\/img\/explore\/(?:ancient-codex|dragon-awakening|iron-crown|raven-courier)-320\.webp$/.test(r.path)),
+       'Explore requests only its hero and compact original illustrations: '+JSON.stringify(sameOrigin));
+     for(const art of ['uncharted-seas','ancient-codex','dragon-awakening','iron-crown','raven-courier'])assert(sameOrigin.filter(r=>r.path.includes(art)).length<=1);
      if(routes.length)console.log(engine,'intercepted unrelated existing preload paths',routes.map(r=>r.path));
    }
    assert.deepEqual(errors,[]);
