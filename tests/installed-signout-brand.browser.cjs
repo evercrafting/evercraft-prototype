@@ -202,4 +202,16 @@ async function exerciseInstantPicker(page,selector,option,expected){
  });
  assert.equal(mode.error,undefined,'ordinary release-mode browser execution failed');
  assert.equal(mode.status,0,'ordinary verified mode transition regression failed');
+ // Mandatory cross-engine overlay behavior, using the browser already installed
+ // by the existing mobile job. No new workflow, schedule, account, or release gate.
+ const engine=process.env.EVERCRAFT_ACCOUNT_QA_ENGINE||
+   (process.env.EVERCRAFT_SIGNIN_DEVICE==='iPhone 13'?'webkit':'chromium');
+ assert(['webkit','chromium'].includes(engine),'invalid protected overlay engine');
+ for(const suite of ['overlay-interruption.browser.cjs','shared-sheet-exit-lifecycle.browser.cjs']){
+   const result=spawnSync(process.execPath,[path.join(__dirname,suite)],{
+     cwd:root,stdio:'inherit',timeout:120000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine}
+   });
+   assert.equal(result.error,undefined,suite+' execution failed');
+   assert.equal(result.status,0,suite+' regression failed on '+engine);
+ }
 })().catch(e=>{console.error(e);process.exitCode=1});
