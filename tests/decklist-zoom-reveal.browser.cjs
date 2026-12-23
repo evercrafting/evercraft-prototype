@@ -1,0 +1,123 @@
+const assert=require("node:assert/strict");
+const path=require("node:path");
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
+const {PNG}=require(process.env.EVERCRAFT_PNGJS||"pngjs");
+const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
+(async()=>{
+  const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
+  const server=await serveHomeScreen(()=>path.resolve(__dirname,".."));
+  let browser;
+  try{
+    browser=await(wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
+    const device=wk?"iPhone 13":"Pixel 7",context=await browser.newContext({...devices[device],serviceWorkers:"block"});
+    await useLocalLibrary(context,"Decklist zoom reveal QA");
+    await context.route(url=>url.origin!==new URL(server.base).origin,route=>new URL(route.request().url()).hostname==="cards.scryfall.io"?
+      route.fulfill({path:path.resolve(__dirname,"../img/sol-ring.webp"),contentType:"image/webp"}):route.abort());
+    const page=await context.newPage(),errors=[];
+    page.setDefaultTimeout(20000);page.on("pageerror",e=>errors.push(e.message));
+    await page.goto(server.base+"#/list/gisa",{waitUntil:"domcontentloaded"});
+    const tile=page.locator("#g-sol-ring > .open"),viewer=page.locator(".viewer"),lb=page.locator(".lb");
+    for(let attempt=0;;attempt++){
+      try{await tile.waitFor();await tile.scrollIntoViewIfNeeded();break;}
+      catch(error){if(attempt>=3||!/not attached to the DOM/.test(error.message))throw error;}
+    }
+    await page.waitForFunction(()=>document.querySelector("#g-sol-ring .cardimg")?.naturalWidth);
+    await tile.tap();await viewer.waitFor();
+    await page.waitForFunction(()=>!document.querySelector(".decklist-shared-flight"));
+    const center=viewer.locator(".slot:not(.side) .slide").first();
+    const counter=viewer.locator(".v-count"),rect=await counter.boundingBox();
+    assert(rect?.width>12&&rect.height>8);
+    await page.evaluate(()=>{window.originalDecklist=document.querySelector("#listmain");window.originalViewer=document.querySelector(".viewer");});
+    async function shot(){return PNG.sync.read(await page.screenshot({scale:"css"}));}
+    function delta(a,b,box){
+      let sum=0,n=0;
+      for(let y=Math.ceil(box.y+2);y<Math.floor(box.y+box.height-2);y++)
+        for(let x=Math.ceil(box.x+2);x<Math.floor(box.x+box.width-2);x++){
+          if(x<0||y<0||x>=a.width||y>=a.height||x>=b.width||y>=b.height)continue;
+          for(let c=0;c<3;c++){sum+=Math.abs(a.data[4*(y*a.width+x)+c]-b.data[4*(y*b.width+x)+c]);n++;}
+        }
+      assert(n>60);return sum/n;
+    }
+    const before=await shot();
+    const open=async()=>{await center.tap({force:true});await lb.waitFor();await page.waitForFunction(()=>document.querySelector(".lb.in:not(.is-shared-moving)"));};
+    const state=()=>page.evaluate(()=>{
+      const light=document.querySelector(".lb"),bg=light.querySelector(".lb-bg"),under=document.querySelector(".viewer .v-content");
+      return {shade:+getComputedStyle(bg).opacity,under:+getComputedStyle(under).opacity,root:getComputedStyle(light).backgroundColor,
+        zoom:light.dataset.zoom,stage:getComputedStyle(light.querySelector(".lb-stage")).transform,viewer:document.querySelector(".viewer")===window.originalViewer};
+    });
+    async function send(kind,offset,grip=false){
+      await page.evaluate(({kind,offset,grip})=>{
+        const light=document.querySelector(".lb"),node=light.querySelector(grip?".card-viewer-grip":".lb-img");
+        if(kind==="pointerdown"){const b=node.getBoundingClientRect();window.zoomPull={x:b.left+b.width/2,y:b.top+b.height/2};}
+        node.dispatchEvent(new PointerEvent(kind,{bubbles:true,cancelable:true,pointerType:"touch",pointerId:13,isPrimary:true,
+          clientX:window.zoomPull.x,clientY:window.zoomPull.y+offset}));
+      },{kind,offset,grip});
+      if(kind==="pointermove")await page.evaluate(()=>new Promise(requestAnimationFrame));
+    }
+    await open();
+    assert.equal((await state()).root,"rgba(0, 0, 0, 0)");
+    assert.equal((await state()).shade,1);assert.equal((await state()).under,0);
+    await send("pointerdown",0);await send("pointermove",38);
+    const mid=await state();assert(mid.shade>.4&&mid.shade<.6&&mid.under>.4&&mid.under<.6,JSON.stringify(mid));
+    await send("pointercancel",38);
+    await page.waitForFunction(()=>+getComputedStyle(document.querySelector(".lb-bg")).opacity>.99&&getComputedStyle(document.querySelector(".lb-stage")).transform==="none");
+    assert.equal((await state()).under,0);
+    await send("pointerdown",0);await send("pointermove",76);
+    const reveal=await state();assert.equal(reveal.shade,0);assert.equal(reveal.under,1);assert(reveal.viewer);
+    const held=await shot(),pixels=delta(before,held,rect);
+    assert(pixels<8,"regular viewer counter must already have its normal painted pixels while the finger is held: "+pixels);
+    console.log(device,"held swipe counter raster delta",pixels.toFixed(2));
+    await send("pointermove",145);await send("pointerup",145);
+    await lb.waitFor({state:"detached"});await page.waitForFunction(()=>!history.state?.lb);
+    assert.equal(await viewer.evaluate(el=>el===window.originalViewer),true);
+    // X close also clears the entire matte before the same decoded bitmap lands.
+    await open();
+    const close=await page.evaluate(()=>{
+      const l=document.querySelector(".lb"),img=l.querySelector(".lb-img"),bg=l.querySelector(".lb-bg"),under=document.querySelector(".viewer .v-content");
+      l.querySelector(".lb-x").click();
+      const art=img.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.transform!==undefined));
+      const fade=bg.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.opacity!==undefined));
+      const surface=under.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.opacity!==undefined));
+      const duration=[art,fade,surface].map(a=>a?.effect.getTiming().duration);
+      for(const a of [art,fade,surface]){a.pause();a.currentTime=110;}
+      const result={duration,shade:+getComputedStyle(bg).opacity,under:+getComputedStyle(under).opacity,root:getComputedStyle(l).backgroundColor,art:img.isConnected};
+      for(const a of [fade,surface,art])a.finish();
+      return result;
+    });
+    assert.deepEqual(close.duration.map(Math.round),[175,95,95]);assert.equal(close.shade,0);assert.equal(close.under,1);assert(close.art);
+    assert.equal(close.root,"rgba(0, 0, 0, 0)");
+    await lb.waitFor({state:"detached"});await page.waitForFunction(()=>!history.state?.lb);
+    // Pinch/zoom keeps the solid matte while panning. Its grab handle always
+    // admits a direct downward return, without sacrificing image panning.
+    await open();
+    await page.evaluate(()=>{
+      const l=document.querySelector(".lb"),i=l.querySelector(".lb-img"),b=i.getBoundingClientRect();
+      const x=b.left+b.width/2,y=b.top+b.height/2;
+      l.dispatchEvent(new WheelEvent("wheel",{bubbles:true,cancelable:true,clientX:x,clientY:y,deltaY:-420}));
+    });
+    assert(+await lb.getAttribute("data-zoom")>1.4);
+    assert.equal((await state()).shade,1);
+    await send("pointerdown",0,true);await send("pointermove",76,true);
+    assert.equal((await state()).shade,0);assert.equal((await state()).under,1);
+    await send("pointermove",145,true);await send("pointerup",145,true);
+    await lb.waitFor({state:"detached"});await page.waitForFunction(()=>!history.state?.lb);
+    assert.equal(await viewer.evaluate(el=>el===window.originalViewer),true);
+    // Decklist closes with the same early backdrop/chrome clock.
+    const regular=await page.evaluate(()=>{
+      const v=document.querySelector(".viewer"),bg=v.querySelector(".scrim"),panel=v.querySelector("#vinfo"),filter=getComputedStyle(bg).backdropFilter;
+      v.querySelector(".v-close").click();
+      const flight=v.querySelector(".decklist-shared-flight");
+      const a=flight?.getAnimations()[0],b=bg.getAnimations()[0],c=panel.getAnimations()[0],duration=[a,b,c].map(x=>x?.effect.getTiming().duration);
+      for(const x of [a,b,c]){x.pause();x.currentTime=110;}
+      const result={duration,shade:+getComputedStyle(bg).opacity,panel:+getComputedStyle(panel).opacity,filter,afterFilter:getComputedStyle(bg).backdropFilter};
+      for(const x of [b,c,a])x.finish();
+      return result;
+    });
+    assert.deepEqual(regular.duration,[175,95,95]);assert.equal(regular.shade,0);assert.equal(regular.panel,0);
+    assert.equal(regular.filter,regular.afterFilter);assert.match(regular.filter,/blur\(22px\)/);
+    await viewer.waitFor({state:"detached"});await page.waitForFunction(()=>!location.hash.includes("/c/"));
+    assert.equal(await page.locator("#listmain").evaluate(el=>el===window.originalDecklist),true);
+    assert.equal(await page.locator(".lb-shared-source-hidden,.decklist-shared-source-hidden").count(),0);
+    assert.deepEqual(errors,[]);console.log(device,"PASS: actual returned counter pixel delta",pixels.toFixed(2),"cancel, swipe, X, zoomed grip, equal Decklist timings and exact source");await context.close();
+  }finally{await browser?.close();await server.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});

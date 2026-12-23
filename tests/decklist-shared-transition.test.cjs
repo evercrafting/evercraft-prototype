@@ -65,7 +65,7 @@ test("Discovery flight measures the settled card and reverses its existing canva
   assert.match(motion,/s.hiddenImage.classList.remove\("discovery-source-hidden"\)/);
   assert.match(motion,/matches.length!==1/,"exact printing only");
   assert.match(motion,/clock.onfinish=finish/,"single geometry clock");
-  assert.match(app,/const shade=scrim\?\.animate\(\[\{opacity:shadeFrom\},\{opacity:opening\?1:0\}\],timing\)/,"open and close scrim follow the same artwork clock");
+  assert.match(app,/const shade=scrim\?\.animate\(\[\{opacity:shadeFrom\},\{opacity:opening\?1:0\}\],revealTiming\)/,"scrim clears before artwork lands");
   assert.match(css,/\.viewer \.slot\{border-radius:var\(--cr\)\}/,"no stationary selected-slot rim");
   assert.match(app,/L.slide.onfinish=null;L.slide.cancel\(\);L.slide=null;\s*track.style.transition="none";track.style.transform=presented/);
 });
@@ -92,4 +92,17 @@ test("A full background screen refresh cannot replace the shared card underlay m
   assert.match(defer,/if\(document\.querySelector\("\.cdsheet"\)\)return/);
   assert.match(defer,/requestAnimationFrame\(\(\)=>\{if\(route===visitHash\(\)\)H\(true\)/);
   assert.match(app,/function renderClassicScreen\(e\)\{if\(M\.base==="import"\|\|deferCardUnderlayRefresh\(e\)\)return/);
+});
+
+
+test("Decklist and nested fullscreen share the short, finger-tracked reveals",()=>{
+  const app=readFileSync("app.js","utf8"),css=readFileSync("styles.css","utf8");
+  assert.match(app,/shade:sharedReveal\?Math\.max\(0,1-y\/76\)/);
+  assert.match(app,/sharedDecklist\?\(returningSwipe\?175:Math\.max\(110,175\*progress\)\)/);
+  assert.match(app,/sharedDecklist&&shadeTo===0\?\{\.\.\.timing,duration:Math\.min\(95,duration\)\}/);
+  assert.match(app,/t\.sourceContent\.style\.opacity=String\(1-frame\.shade\)/);
+  assert.match(css,/\.lb\[data-shared-decklist\],\.lb\[data-shared-decklist\]\.out\{background:transparent\}/);
+  assert.match(css,/\.viewer\.decklist-card-viewer \.scrim\{will-change:opacity\}/);
+  assert.doesNotMatch(css,/\.viewer\.decklist-shared-transition \.scrim[^}]*backdrop-filter:none/);
+  assert.match(app,/if\(saved\)restoreDecklistViewerReturn\(saved,\{focus:false\}\)/);
 });
