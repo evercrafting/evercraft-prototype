@@ -38,19 +38,24 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
   const dock=page.locator("#capnav"),opener=dock.getByRole("button",{name:"Explore",exact:true});
   assert.equal(await dock.locator("a,button").count(),5);await opener.click();
   const modal=page.getByRole("dialog",{name:"Explore",exact:true});await modal.waitFor();
-  assert.equal(await modal.getByRole("link").count(),2);assert.match(await modal.locator(".explore-art").getAttribute("src"),/uncharted-seas-888\.webp$/);
+  assert.equal(await modal.getByRole("link").count(),4);assert.equal(await modal.getByRole("link",{name:"Grimoire",exact:true}).getAttribute("href"),null);assert.match(await modal.locator(".explore-art").getAttribute("src"),/uncharted-seas-888\.webp$/);
   // A visible dialog is not equivalent to a decoded cinematic illustration.
   await modal.locator(".explore-art").evaluate(async img=>{await img.decode();if(!img.naturalWidth)throw new Error("Explore artwork did not decode");});
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   const current=await modal.evaluate(root=>{
    const bounds=e=>e.getBoundingClientRect(),img=bounds(root.querySelector(".explore-header")),exit=bounds(root.querySelector(".explore-exit")),choices=[...root.querySelectorAll(".explore-choice")].map(bounds);
    return {good:choices.every(r=>r.width>=44&&r.height>=44&&r.top>=img.bottom-1&&r.bottom<=exit.top+1),count:choices.length};
-  });assert(current.good&&current.count===2,JSON.stringify(current));
+  });assert(current.good&&current.count===4,JSON.stringify(current));
   visual.explore=await signatures(modal,[".explore-header",".explore-choice",".explore-destination-icon"]);
   if(process.env.EVERCRAFT_FORGE_RECORD)await fs.writeFile(process.env.EVERCRAFT_FORGE_RECORD,JSON.stringify(visual,null,2));
   if(process.env.EVERCRAFT_FORGE_REFERENCE){
    const approved=JSON.parse(await fs.readFile(process.env.EVERCRAFT_FORGE_REFERENCE,"utf8"));
-   assert.deepEqual(visual.explore,approved.explore,"Unchanged Explore must match the rendered reference; Forge changed by owner request.");
+   // Owner approved the third Explore tile: column width changes, original hero,
+   // tile style and icon dimensions must still match the prior reference.
+   for(const sel of Object.keys(approved.explore)){
+    assert.deepEqual(visual.explore[sel].style,approved.explore[sel].style,"Original Explore style stays unchanged: "+sel);
+    if(sel!==".explore-choice")assert.deepEqual(visual.explore[sel].size,approved.explore[sel].size);
+   }
   }
   if(process.env.EVERCRAFT_FORGE_SCREEN)await page.screenshot({path:process.env.EVERCRAFT_FORGE_SCREEN+"-explore.png",scale:"css"});
   await page.keyboard.press("Escape");await modal.waitFor({state:"detached"});assert.match(page.url(),/#\/tools$/);
