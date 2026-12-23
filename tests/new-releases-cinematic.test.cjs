@@ -33,6 +33,19 @@ test("Cinematic reminder pills keep a 44px tap target", () => {
   assert.match(css, /\.magic-screen :is\(\.magic-expansion-cinematic,\.precon-release\) \.release-product-actions \.release-reminder\{[^}]*min-height:44px/);
 });
 
+test("More upcoming expansions is a always-visible cinematic row, not a disclosure list", () => {
+  assert.match(app, /<section class="magic-expansion-schedule"/);
+  assert.match(app, /<h2 class="magic-section-title" id="magic-more-upcoming">More upcoming expansions<\/h2>/);
+  assert.match(app, /<div class="magic-expansion-row">/);
+  assert.match(app, /class="magic-expansion-card/);
+  assert.doesNotMatch(app, /<details class="magic-expansion-schedule">/);
+  assert.match(css, /\.magic-screen \.magic-expansion-row\{[^}]*overflow-x:auto/);
+  assert.match(css, /\.magic-screen \.magic-expansion-card\{[^}]*width:max\(132px,calc\(\(100% - 12px\) \/ 2\.16\)\)/);
+  assert.match(css, /\.magic-screen \.magic-expansion-card\{[^}]*border:1px solid rgba\(255,255,255,\.16\)/);
+  assert.match(css, /\.magic-screen \.magic-expansion-card-copy b\{[^}]*overflow-wrap:break-word/);
+  assert.match(css, /\.magic-screen \.magic-expansion-card::after\{/);
+});
+
 test("Expansion reminder matches the precon trailing inset and never loses its automatic margin", () => {
   assert.match(css,/\.magic-screen \.magic-expansion-cinematic \.magic-expansion-foot\{[^}]*padding:3px 10px 3px 12px/);
   assert.match(css,/\.magic-screen \.magic-expansion-cinematic \.magic-expansion-foot>\.release-product-actions\{[^}]*margin:0 0 0 auto/);
