@@ -27,6 +27,33 @@ async function assertStatStrip(tile){
  assert(result.entire&&!result.overflow&&!result.menu&&result.line==="none","No clipped/wrapped stats or dotted artifact: "+JSON.stringify(result));
 }
 
+/* Protect the owner's compact centered layout without weakening the existing
+   same-line stat, touch-target, art, title and navigation assertions. */
+async function assertCompactCenter(tile){
+ const g=await tile.evaluate(el=>{
+  const rect=node=>node.getBoundingClientRect(),midY=r=>(r.top+r.bottom)/2,midX=r=>(r.left+r.right)/2;
+  const art=rect(el.querySelector(".deck-tile-art")),menu=rect(el.querySelector(".dt-more")),t=el.querySelector(".dt-txt"),copy=rect(t),meta=el.querySelector(".dt-meta"),row=rect(meta);
+  const extras=[el.querySelector(".dt-cr"),el.querySelector(".dt-flags")].filter(node=>node&&getComputedStyle(node).display!=="none").map(rect);
+  const group=[copy,...extras],r=rect(el),chips=[...meta.children].filter(node=>node.matches(".chip")).map(rect);
+  const compactNarrowAssessment=innerWidth<=360&&!!meta.querySelector("[data-deck-score]");
+  const visible=chips.length>0&&meta.scrollWidth<=meta.clientWidth+1;
+  return {compactNarrowAssessment,artCenter:Math.abs(midY(art)-midY(r)),menuCenter:Math.abs(midY(menu)-midY(art)),
+    groupCenter:Math.abs((Math.min(...group.map(b=>b.top))+Math.max(...group.map(b=>b.bottom)))/2-midY(art)),
+    textAlign:getComputedStyle(t).textAlign,commanderAlign:getComputedStyle(t.querySelector(".dt-commander")).justifyContent,
+    creditAlign:el.querySelector(".dt-cr")?getComputedStyle(el.querySelector(".dt-cr")).textAlign:null,
+    chipCenter:visible?Math.abs((chips[0].left+chips[chips.length-1].right)/2-midX(row)):null,
+    creditCenter:extras.length?Math.abs(midX(extras[0])-midX(copy)):null};
+ });
+ assert.equal(g.textAlign,"center");assert.equal(g.commanderAlign,"center");
+ if(g.creditAlign)assert.equal(g.creditAlign,"center");
+ assert(g.artCenter<=1.5,"Artwork aligned within its compact tile: "+JSON.stringify(g));
+ if(g.chipCenter!==null)assert(g.chipCenter<=1.5,"Fitting chip group stays horizontally centered: "+JSON.stringify(g));
+ if(!g.compactNarrowAssessment){
+  assert(g.menuCenter<=1.5&&g.groupCenter<=1.5,"Menu and complete copy group centered on artwork: "+JSON.stringify(g));
+  if(g.creditCenter!==null)assert(g.creditCenter<=1.5,"Credit shares copy alignment: "+JSON.stringify(g));
+ }
+}
+
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd());let browser;
  try{browser=await(engine==="webkit"?webkit.launch():chromium.launch({args:["--no-sandbox"],executablePath:process.env.EVERCRAFT_QA_CHROMIUM}));}
@@ -143,6 +170,10 @@ async function assertStatStrip(tile){
    assert.equal(await first.locator(".deck-tile-art img:not([hidden])").first().getAttribute("src"),artSrc);
    await page.evaluate(()=>new Promise(requestAnimationFrame));
    await assertStatStrip(first);
+   if(mode==="list"){
+     await assertCompactCenter(first);
+     await assertCompactCenter(page.locator("#dlist .library-cover").nth(1));
+   }
    const geometry=await screen.evaluate(root=>{
     const box=e=>e.getBoundingClientRect(),tile=root.querySelector(".library-cover"),a=box(tile.querySelector(".deck-tile-art")),t=box(tile.querySelector(".dt-txt")),m=box(tile.querySelector(".dt-more")),r=box(root);
     const title=tile.querySelector("h2"),range=document.createRange();range.selectNodeContents(title);const text=range.getBoundingClientRect(),meta=box(tile.querySelector(".dt-meta"));
