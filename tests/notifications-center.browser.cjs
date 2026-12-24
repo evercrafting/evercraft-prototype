@@ -157,6 +157,7 @@ async function verify(device,engine,options){
  await page.getByRole('button',{name:'Back to Evercraft'}).tap();
  await page.locator('#staging-friends').waitFor({state:'hidden'});
  await bell.tap();
+ await panel.getByRole('button',{name:'Notification options'}).tap();
  await panel.getByRole('button',{name:'Mark all as read'}).tap();
  await panel.getByRole('button',{name:'Unread',exact:true}).tap();
  await panel.getByText('No unread notifications.').waitFor();

@@ -1,0 +1,124 @@
+'use strict';
+// Diagnostic only. Uses the real WebKit inspector in the CI-pinned Playwright
+// build. Inspector overhead is NEVER part of acceptance measurements.
+const assert = require('node:assert/strict');
+const { webkit, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || 'playwright');
+const { serveHomeScreen, useLocalLibrary } = require('./support/local-home-screen.cjs');
+const { recentPrintingFeed } = require('./support/scroll-pacing-fixture.cjs');
+const { summarize } = require('./support/scroll-pacing-metrics.cjs');
+const headed = process.env.EC_QA_HEADED === '1';
+const mode = headed ? 'virtual-display' : 'headless';
+const screenSelector = '#app > main.screen';
+const log = (name, value) => console.log(name, JSON.stringify({mode, ...value}));
+const round = n => Math.round(n * 100) / 100;
+const area = r => r ? r.width * r.height : 0;
+const selectors = ['html','body','#app',screenSelector,'#dock','#dock .cap','#dock .cap-in','.magic-preview-set-tabs','.magic-expansion-feature','.magic-expansion-card','.magic-preview-set-tab','.magic-preview-set-banner','.magic-reminder-panel','canvas','img'];
+async function connect(page) {
+  const implementation = page._connection?.toImpl?.(page);
+  const session = implementation?._delegate?._session;
+  assert(session && typeof session.send === 'function', 'Pinned Playwright does not expose a live WebKit target session');
+  await session.send('Timeline.enable');
+  await session.send('LayerTree.enable');
+  await session.send('Timeline.setInstruments', {instruments:['Timeline']});
+  return session;
+}
+async function layerSnapshot(session) {
+  const {root} = await session.send('DOM.getDocument');
+  const labels = new Map([[root.nodeId,'document']]);
+  for (const selector of selectors) {
+    const {nodeIds} = await session.send('DOM.querySelectorAll',{nodeId:root.nodeId,selector});
+    for (const nodeId of nodeIds) if (!labels.has(nodeId)) labels.set(nodeId,selector);
+  }
+  const {layers} = await session.send('LayerTree.layersForNode',{nodeId:root.nodeId});
+  return layers.map(l=>({id:l.layerId,node:l.nodeId,label:labels.get(l.nodeId)||'other',pseudo:l.pseudoElement||null,paint:l.paintCount,memory:l.memory,bounds:l.bounds,composited:l.compositedBounds}));
+}
+function summarizeTimeline(records) {
+  const types = {}, examples = {}, count = {all:0};
+  const walk = r => {
+    if(!r?.type) return;
+    count.all++;
+    const d=r.data||{};
+    const start=d.startTime??r.startTime, end=d.endTime??r.endTime;
+    const duration=Number.isFinite(start)&&Number.isFinite(end)?Math.max(0,(end-start)*1000):null;
+    const t=types[r.type]??={count:0,timed:0,totalMsInclusive:0,maxMs:0};
+    t.count++;
+    if(duration!==null){t.timed++;t.totalMsInclusive+=duration;t.maxMs=Math.max(t.maxMs,duration)}
+    if(!examples[r.type]) examples[r.type]=Object.fromEntries(Object.entries(d).filter(([k])=>!['stackTrace','stack','callFrames'].includes(k)));
+    for(const child of r.children||[])walk(child);
+  };
+  records.forEach(walk);
+  for(const t of Object.values(types)){t.totalMsInclusive=round(t.totalMsInclusive);t.maxMs=round(t.maxMs)}
+  return {events:count.all,types,examples};
+}
+async function trace(page,pane,route,variant){
+  await page.bringToFront();
+  await pane.evaluate(el=>{el.scrollTop=0});await page.waitForTimeout(260);
+  const g=await pane.evaluate(el=>{const r=el.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2,range:el.scrollHeight-el.clientHeight,width:r.width,height:r.height}});
+  assert(g.range>=25,`${route} needs comparable real scroll distance`);
+  await page.mouse.move(Math.round(g.x),Math.round(g.y));
+  const session=await connect(page), records=[];
+  const onRecord=({record})=>records.push(record);
+  session.on('Timeline.eventRecorded',onRecord);
+  let before,after,raw,moved,started=false;
+  try {
+    before=await layerSnapshot(session);
+    await session.send('Timeline.start',{maxCallStackDepth:1});started=true;
+    await page.evaluate(()=>{window.__ecTraceFrames=null;const ts=[],start=performance.now();function tick(t){ts.push(t);if(performance.now()-start>=700)window.__ecTraceFrames={timestamps:ts,hidden:document.hidden};else requestAnimationFrame(tick)}requestAnimationFrame(tick)});
+    await page.mouse.wheel(0,Math.min(320,g.range));
+    await page.waitForFunction(()=>Array.isArray(window.__ecTraceFrames?.timestamps),{},{timeout:10000,polling:100});
+    raw=await page.evaluate(()=>window.__ecTraceFrames);moved=await pane.evaluate(el=>el.scrollTop);
+    await session.send('Timeline.stop');started=false;
+    await page.waitForTimeout(100);
+    after=await layerSnapshot(session);
+    assert(moved>5,'real wheel did not move the measured scrollport');
+    const timing=summarizeTimeline(records);
+    const baseline=new Map(before.map(l=>[l.id,l]));
+    const retained=after.filter(l=>baseline.has(l.id)).map(l=>({...l,paints:l.paint-baseline.get(l.id).paint,area:area(l.composited)}));
+    const top=retained.sort((a,b)=>b.paints*b.area-a.paints*a.area).slice(0,10);
+    for(const l of top){try{l.reasons=(await session.send('LayerTree.reasonsForCompositingLayer',{layerId:l.id})).compositingReasons}catch(error){l.reasonsError=error.message}}
+    log('EC_WEBKIT_NATIVE_TRACE',{route,variant,geometry:g,moved,instrumentedFrames:summarize(raw),timeline:timing,layerCount:{before:before.length,after:after.length},layerMemory:{before:before.reduce((s,l)=>s+l.memory,0),after:after.reduce((s,l)=>s+l.memory,0)},created:after.filter(l=>!baseline.has(l.id)).length,removed:before.filter(l=>!after.some(a=>a.id===l.id)).length,paintedRetained:retained.filter(l=>l.paints>0).length,top,acceptance:false});
+    assert(timing.events>0, 'WebKit exposed Timeline but returned no native events');
+  } finally {
+    if(started)await session.send('Timeline.stop').catch(()=>{});
+    session.removeListener('Timeline.eventRecorded',onRecord);
+    await session.send('Timeline.disable').catch(()=>{});await session.send('LayerTree.disable').catch(()=>{});
+  }
+}
+async function settle(page){await page.evaluate(async()=>{const visible=[...document.images].filter(i=>{const r=i.getBoundingClientRect();return r.width&&r.height&&r.bottom>0&&r.top<innerHeight+400});await Promise.race([Promise.allSettled([document.fonts?.ready,...visible.map(i=>i.decode())]),new Promise(r=>setTimeout(r,900))])})}
+(async()=>{
+  const host=await serveHomeScreen(()=>process.cwd());
+  let browser;
+  try {
+    browser=await webkit.launch({headless:!headed});
+    const context=await browser.newContext({...devices['Desktop Safari'],viewport:{width:390,height:650},serviceWorkers:'block',reducedMotion:'no-preference'});
+    await useLocalLibrary(context,'Native renderer QA');
+    const origin=new URL(host.base).origin;
+    const publishers=new Set(['https://raw.githubusercontent.com/evercrafting/evercraft-prototype/card-data/releases.json','https://raw.githubusercontent.com/evercrafting/evercraft-prototype/product-data/products.json']);
+    await context.route(u=>u.origin!==origin,r=>r.abort());
+    await context.route(u=>publishers.has(u.href)||recentPrintingFeed(u),r=>r.fulfill({status:r.request().method()==='OPTIONS'?204:503,headers:{'access-control-allow-origin':origin,'access-control-allow-credentials':'true','vary':'Origin','access-control-allow-methods':'GET, OPTIONS','access-control-allow-headers':'cache-control, pragma','cache-control':'no-store','content-type':'application/json'},body:r.request().method()==='OPTIONS'?'':'{}'}));
+    const control=await context.newPage();await control.goto('about:blank');
+    await control.setContent('<style>html,body{margin:0;height:100%;overflow:hidden;background:#101010}main{height:100%;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}div{height:249px;border-bottom:1px solid #272727}</style><main>'+('<div></div>'.repeat(24))+'</main>');
+    await trace(control,control.locator('main'),'native-control','original');await control.close();
+    for(const route of ['#/home','#/new','#/deck/gisa']){
+      const live=await context.newPage();await live.goto(host.base+route);const pane=live.locator(screenSelector);await pane.waitFor();await settle(live);
+      await trace(live,pane,route,'live');
+      // Keep the real structure, assets and styles, but remove executable code.
+      const html=await live.evaluate(()=>{const root=document.documentElement.cloneNode(true);for(const e of root.querySelectorAll('script,iframe,object,embed,link[rel=modulepreload],link[rel=preload][as=script]'))e.remove();for(const e of root.querySelectorAll('*'))for(const a of [...e.attributes])if(/^on/i.test(a.name))e.removeAttribute(a.name);return '<!doctype html>'+root.outerHTML});
+      const url=new URL('__qa_native_trace_'+encodeURIComponent(route),host.base).href;
+      const handler=r=>r.fulfill({contentType:'text/html; charset=utf-8',body:html});await context.route(url,handler);
+      const frozen=await context.newPage();
+      try{
+        await frozen.goto(url);const fp=frozen.locator(screenSelector);await fp.waitFor();await settle(frozen);
+        await trace(frozen,fp,route,'frozen');
+        // Destructive diagnostic controls only: never proposed for production.
+        if(route!=='#/deck/gisa'){
+          const css=route==='#/home'?'#dock{visibility:hidden!important}':`${screenSelector} *{box-shadow:none!important}`;
+          const style=await frozen.addStyleTag({content:css});
+          try{await trace(frozen,fp,route,route==='#/home'?'diagnostic-hidden-dock':'diagnostic-no-shadows')}finally{await style.evaluate(el=>el.remove())}
+          await trace(frozen,fp,route,'frozen-restored');
+        }
+      }finally{await frozen.close();await context.unroute(url,handler);await live.close()}
+    }
+    await context.close();log('EC_WEBKIT_NATIVE_TRACE_DONE',{acceptance:false});
+  }finally{await browser?.close();await host.close()}
+})().catch(error=>{console.error('EC_WEBKIT_NATIVE_TRACE_FAILED',error);process.exitCode=1});

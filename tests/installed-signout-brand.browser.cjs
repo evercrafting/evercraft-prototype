@@ -336,6 +336,14 @@ async function exerciseInstantPicker(page,selector,option,expected){
  assert(['webkit','chromium'].includes(engine),'invalid protected overlay engine');
  // Rejected compositor experiments remain in the attribution script and PR history;
  // do not run destructive/candidate-only profiling on the ordinary release gate.
+ // One diagnostic pass on this investigation branch only. Native inspector
+ // instrumentation is deliberately isolated from the authoritative strict checks.
+ if(engine==='webkit' && process.env.CI==='true' && process.env.GITHUB_HEAD_REF==='codex/quality-regression-20261223'){
+   const profile=spawnSync(process.execPath,[path.join(__dirname,'webkit-native-render-trace.browser.cjs')],{
+     cwd:root,stdio:'inherit',timeout:75000,env:process.env
+   });
+   if(profile.status!==0 || profile.error)console.error('EC_WEBKIT_NATIVE_TRACE_UNAVAILABLE',profile.status,profile.error?.message||'');
+ }
  // Account compatibility is part of the existing installed mobile check.
  // Use the same isolated synthetic-account fixture and the runner's browser;
  // no workflow permission, real account or production network is involved.
