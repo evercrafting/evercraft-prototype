@@ -157,6 +157,28 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       const nextPaint=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
       await nextPaint();
       const intended=await getPose();
+      // The held gesture/WAAPI pose is already established and must not move.
+      // Resolve the actual paint sources before the first (cold) exposure:
+      // decoded visible images, fonts and pending animation readiness. This
+      // is not a warm-up screenshot or a tolerance for cold pixels; retain
+      // all five captures and every original full-viewport/exact control.
+      const readiness=await page.evaluate(async ()=>{
+        const animations=document.getAnimations();
+        const pendingAtStart=animations.filter(a=>a.pending).length;
+        const images=[...document.images].filter(i=>{
+          const r=i.getBoundingClientRect(),c=getComputedStyle(i);
+          return r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth&&c.visibility==="visible";
+        });
+        const incompleteAtStart=images.filter(i=>!i.complete||!i.naturalWidth).length;
+        const fontsAtStart=document.fonts.status;
+        await Promise.all([...animations.map(a=>a.ready),...images.map(i=>i.decode()),document.fonts.ready]);
+        return {pendingAtStart,incompleteAtStart,fontsAtStart,pendingAfter:animations.filter(a=>a.pending).length,images:images.length,decoded:images.every(i=>i.complete&&i.naturalWidth>0),fontsAfter:document.fonts.status};
+      });
+      assert.equal(readiness.pendingAfter,0,"Web Animations hold is ready");
+      assert(readiness.decoded&&readiness.fontsAfter==="loaded","paint sources are decoded");
+      await nextPaint();
+      assert.deepEqual(await getPose(),intended,"independent readiness must preserve the exact held pose");
+      console.log("CARD_SHEET_PAINT_READINESS",JSON.stringify(readiness));
       assert.equal(+intended.sheet.opacity,0,"at the first sampled pose the sheet must already paint zero");
       assert.equal(intended.sheet.visibility,"hidden");
       assert.equal(intended.flightCount,1);
