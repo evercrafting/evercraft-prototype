@@ -202,7 +202,7 @@ async function listAudit(list,label,{expectFoil=false}={}){
     await page.waitForTimeout(800);
     for(const [name,view] of [["Printing grid view","grid"],["Printing list view","list"]]){
       const t=page.getByRole("button",{name,exact:true});
-      if(await t.count())await t.evaluate(el=>el.click());
+      if(await t.count()&&await t.getAttribute("aria-pressed")!=="true")await t.evaluate(el=>el.click());
       await page.waitForTimeout(600);
       report["seeall:"+view]=view==="grid"?await gridAudit(seeAll,"See all printings grid"):await listAudit(seeAll,"See all printings list");
       await shot("seeall-"+view);

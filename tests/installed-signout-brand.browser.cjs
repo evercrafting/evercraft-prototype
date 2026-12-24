@@ -339,10 +339,10 @@ async function exerciseInstantPicker(page,selector,option,expected){
  // One diagnostic pass on this investigation branch only. Native inspector
  // instrumentation is deliberately isolated from the authoritative strict checks.
  if(engine==='webkit' && process.env.CI==='true' && process.env.GITHUB_HEAD_REF==='codex/quality-regression-20261223'){
-   const profile=spawnSync(process.execPath,[path.join(__dirname,'webkit-native-render-trace.browser.cjs')],{
-     cwd:root,stdio:'inherit',timeout:105000,env:{...process.env,EC_NATIVE_TRACE_JUMP_AB:'1'}
+   const profile=spawnSync(process.execPath,[path.join(__dirname,'webkit-render-attribution.browser.cjs')],{
+     cwd:root,stdio:'inherit',timeout:160000,env:{...process.env,EC_RENDER_ATTRIBUTION_PHASE:'idle-indicators',EC_RENDER_ATTRIBUTION_ENGINE:'webkit'}
    });
-   if(profile.status!==0 || profile.error)console.error('EC_WEBKIT_NATIVE_TRACE_UNAVAILABLE',profile.status,profile.error?.message||'');
+   if(profile.status!==0 || profile.error)console.error('EC_WEBKIT_IDLE_INDICATOR_PROBE_UNAVAILABLE',profile.status,profile.error?.message||'');
  }
  // Account compatibility is part of the existing installed mobile check.
  // Use the same isolated synthetic-account fixture and the runner's browser;

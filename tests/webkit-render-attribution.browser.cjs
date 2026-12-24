@@ -9,9 +9,9 @@ const {summarize,calibrate,evaluate}=require('./support/scroll-pacing-metrics.cj
 const {recentPrintingFeed}=require('./support/scroll-pacing-fixture.cjs');
 const width=390,height=650,headed=process.env.EC_QA_HEADED==='1';
 const mode=headed?'virtual-display':'headless';
-const phase=['general','chrome','optimize','verify','runtime'].includes(process.env.EC_RENDER_ATTRIBUTION_PHASE)?process.env.EC_RENDER_ATTRIBUTION_PHASE:'general';
+const phase=['general','chrome','optimize','verify','runtime','idle-indicators'].includes(process.env.EC_RENDER_ATTRIBUTION_PHASE)?process.env.EC_RENDER_ATTRIBUTION_PHASE:'general';
 const engine=process.env.EC_RENDER_ATTRIBUTION_ENGINE==='chromium'?'chromium':'webkit';
-const routes=phase==='runtime'?['#/new']:phase!=='general'?['#/home','#/new']:['#/home','#/new','#/deck/gisa'];
+const routes=phase==='runtime'?['#/new']:phase==='idle-indicators'?['#/home','#/new','#/decks']:phase!=='general'?['#/home','#/new']:['#/home','#/new','#/deck/gisa'];
 const selector='#app > main.screen';
 const variants=[
   ['shell-hidden','body>#dock,body>#dock *,#app>:not(main.screen),#app>:not(main.screen) *{visibility:hidden!important;pointer-events:none!important}'],
@@ -80,7 +80,14 @@ const rootCandidates=[
  ['app-root-layer-plus-dock-absolute','body.chrome #app{transform:translateZ(0)!important}'+dockAbsolute]
 ];
 const runtimeDisabled='@supports (-webkit-nbsp-mode: space) and (not (-webkit-app-region: drag)){body.chrome #app>main.screen.magic-screen{transform:none!important;will-change:auto!important}body.chrome #app>main.screen.magic-screen :is(.magic-reminder-panel,.magic-expansion-feature,.magic-expansion-card,.magic-preview-set-tab,.magic-preview-set-banner){will-change:auto!important}body.chrome #app>main.screen.magic-screen .magic-reminder-manager:not([open])>.magic-reminder-panel{display:revert!important}}';
+// Keep each already-settled indicator's exact box and color, but remove
+// the forced 3D compositing reason. Test only: no animation can be changed.
+const idleDock='[data-ec-qa-idle-pill="dock"]',idleOther='[data-ec-qa-idle-pill]';
+const idle2D=sel=>sel+'{transform:translate(var(--ec-qa-pill-x),var(--ec-qa-pill-y))!important;transition:none!important}';
+const idleStatic=sel=>sel+'{left:var(--ec-qa-pill-x)!important;top:var(--ec-qa-pill-y)!important;transform:none!important;transition:none!important}';
+const idleCandidates=[['dock-idle-2d',idle2D(idleDock)],['all-idle-2d',idle2D(idleOther)],['dock-idle-static',idleStatic(idleDock)],['all-idle-static',idleStatic(idleOther)]];
 function variantsFor(route){
+ if(phase==='idle-indicators')return idleCandidates;
  if(phase==='runtime'||phase==='verify')return route==='#/new'?[['runtime-disabled',runtimeDisabled]]:rootCandidates;
  if(phase==='optimize')return route==='#/new'?scrollCandidates:dockCandidates;
  if(phase==='general')return variants;
@@ -91,7 +98,7 @@ function variantsFor(route){
   ['scrollport-plus-sticky',promoteScroll+promoteSticky]
  ]:chromeVariants;
 }
-const intendedVisualParity=new Set(['scrollport-promoted','bounded-paint','dock-promoted','header-promoted','scrollport-plus-dock','scrollport-plus-sticky',...candidateNames,...rootCandidates.map(x=>x[0]),'runtime-disabled']);
+const intendedVisualParity=new Set(['scrollport-promoted','bounded-paint','dock-promoted','header-promoted','scrollport-plus-dock','scrollport-plus-sticky',...candidateNames,...rootCandidates.map(x=>x[0]),...idleCandidates.map(x=>x[0]),'runtime-disabled']);
 const log=(event,detail)=>console.log(event,JSON.stringify({engine,mode,phase,width,...detail}));
 const geometry=async pane=>pane.evaluate(el=>{const r=el.getBoundingClientRect();return {range:el.scrollHeight-el.clientHeight,left:r.left,top:r.top,width:r.width,height:r.height,scrollWidth:el.scrollWidth}});
 const sameGeometry=(a,b)=>Object.keys(a).every(k=>Math.abs(a[k]-b[k])<=1);
@@ -127,6 +134,21 @@ async function settleVisibleAssets(page){
   await Promise.race([Promise.allSettled([document.fonts?.ready,...visible.map(i=>i.decode())]),timeout]);
  });
 }
+async function idleLayerSummary(page){
+ if(phase!=='idle-indicators'||engine!=='webkit')return null;
+ const impl=page._connection?.toImpl?.(page),session=(impl?.delegate||impl?._delegate)?._session;
+ if(!session)return {unavailable:'target session'};
+ try{
+  await session.send('LayerTree.enable');
+  const {root}=await session.send('DOM.getDocument');
+  const {layers}=await session.send('LayerTree.layersForNode',{nodeId:root.nodeId});
+  const reasons={};for(const layer of layers){try{
+   const result=await session.send('LayerTree.reasonsForCompositingLayer',{layerId:layer.layerId});
+   for(const k of Object.keys(result.compositingReasons||{}))if(result.compositingReasons[k])reasons[k]=(reasons[k]||0)+1;
+  }catch{}}
+  return {count:layers.length,memory:layers.reduce((n,l)=>n+l.memory,0),reasons};
+ }catch(error){return {unavailable:error.message}}finally{await session.send('LayerTree.disable').catch(()=>{})}
+}
 async function screenshotAt(page,pane,y){
  await pane.evaluate((el,y)=>{el.scrollTop=y},y);await page.waitForTimeout(150);
  return page.screenshot({animations:'disabled',caret:'hide'});
@@ -141,7 +163,15 @@ async function pixelDiff(page,a,b){
 }
 async function inventory(page){
  return page.evaluate(()=>{
-  const main=document.querySelector('#app > main.screen');const out={elements:0,images:0,incompleteImages:0,sticky:0,fixed:0,filters:0,backdrop:0,shadows:0,transforms:0,willChange:0,animated:0,paintBounds:0,scrollports:0,classes:[],shadowTargets:[]};
+  const idlePills=[];
+  for(const el of document.querySelectorAll('.ec-dock-indicator[data-ready="1"],.ec-seg-indicator[data-ready="1"],.ec-jump-indicator[data-ready="1"]')){
+   const st=getComputedStyle(el),r=el.getBoundingClientRect();if(!r.width||!r.height||st.transform==='none')continue;
+   const m=new DOMMatrix(st.transform);if(m.m11!==1||m.m22!==1||m.m33!==1||m.m12||m.m21||m.m13||m.m23||m.m31||m.m32||m.m43)continue;
+   el.setAttribute('data-ec-qa-idle-pill',el.matches('.ec-dock-indicator')?'dock':'other');
+   el.style.setProperty('--ec-qa-pill-x',m.m41+'px');el.style.setProperty('--ec-qa-pill-y',m.m42+'px');
+   idlePills.push({kind:el.dataset.ecQaIdlePill,x:m.m41,y:m.m42,w:r.width,h:r.height});
+  }
+  const main=document.querySelector('#app > main.screen');const out={elements:0,images:0,incompleteImages:0,sticky:0,fixed:0,filters:0,backdrop:0,shadows:0,transforms:0,willChange:0,animated:0,paintBounds:0,scrollports:0,classes:[],shadowTargets:[],idlePills};
   for(const el of document.querySelectorAll('body *')){
    const s=getComputedStyle(el),r=el.getBoundingClientRect();if(s.display==='none'||!r.width||!r.height)continue;out.elements++;
    if(el.tagName==='IMG'){out.images++;if(!el.complete||!el.naturalWidth)out.incompleteImages++}
@@ -220,6 +250,7 @@ async function inventory(page){
     // Pixel-level comparison is kept outside timing windows. It establishes only
     // frozen-layout parity; real gesture/visual contracts still govern promotion.
     const base0=await screenshotAt(frozen,pane,0),base320=await screenshotAt(frozen,pane,320);
+    if(phase==='idle-indicators')log('RENDER_IDLE_LAYER',{route,variant:'original',layers:await idleLayerSummary(frozen)});
     const exactCandidates=[];
     for(const [variant,css] of tested.filter(v=>intendedVisualParity.has(v[0]))){
      const patch=await frozen.addStyleTag({content:css});
@@ -227,7 +258,8 @@ async function inventory(page){
       const a=await screenshotAt(frozen,pane,0),b=await screenshotAt(frozen,pane,320);
       const visual={route,variant,matchedGeometry:sameGeometry(ref,await geometry(pane)),start:await pixelDiff(frozen,base0,a),scrolled:await pixelDiff(frozen,base320,b)};
       log('RENDER_DEEP_VISUAL',visual);
-      if((phase==='optimize'||phase==='verify'||phase==='runtime')&&visual.matchedGeometry&&visual.start.max===0&&visual.scrolled.max===0)exactCandidates.push([variant,css]);
+      if(phase==='idle-indicators')log('RENDER_IDLE_LAYER',{route,variant,layers:await idleLayerSummary(frozen)});
+      if((phase==='optimize'||phase==='verify'||phase==='runtime'||phase==='idle-indicators')&&visual.matchedGeometry&&visual.start.max===0&&visual.scrolled.max===0)exactCandidates.push([variant,css]);
      }finally{await patch.evaluate(el=>el.remove())}
     }
     const restored=await screenshotAt(frozen,pane,0);log('RENDER_DEEP_VISUAL_CONTROL',{route,restored:await pixelDiff(frozen,base0,restored)});
@@ -240,7 +272,7 @@ async function inventory(page){
       }
       assert(exactCandidates.some(v=>v[0]==='runtime-disabled'),'runtime frozen pixel/geometry parity required');
     }
-    if(phase==='optimize'||phase==='verify'&&route==='#/home'){
+    if(phase==='optimize'||phase==='idle-indicators'||phase==='verify'&&route==='#/home'){
       // Replay at most two eligible candidates in the unmodified live application,
       // with paired live controls. Eligibility requires full frozen pixel parity
       // and a material improvement; a green frozen result is not acceptance.
