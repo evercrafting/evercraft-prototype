@@ -26,59 +26,81 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/username-browser" --no-audit --no-fund playwright@1.56.1
           "$RUNNER_TEMP/username-browser/node_modules/.bin/playwright" install --with-deps webkit
-      - name: Fixed paired Home feedback diagnostic
+      - name: Fixed instrumented native motion preference and animation admission
         env:
           EVERCRAFT_QA_ENGINE: webkit
         run: |
           set -euo pipefail
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/username-browser/node_modules/playwright"
           mkdir -p "$RUNNER_TEMP/geometry"
-          for label in baseline candidate; do
-            cd "$GITHUB_WORKSPACE/$label"
-            git rev-parse HEAD
-            node scripts/update-shell-integrity.cjs --check
-            python3 - <<'PY'
+          cd "$GITHUB_WORKSPACE/candidate"
+          git rev-parse HEAD
+          node scripts/update-shell-integrity.cjs --check
+          python3 - <<'PY'
           from pathlib import Path
+          p=Path("tests/home-expansion-link.browser.cjs")
+          source=p.read_text()
+          anchor='  await useLocalLibrary(ctx,"Expansion link QA");'
+          assert source.count(anchor)==1
+          hook="""  // Read-only diagnostic wrapper: original native return values retained.
+            await ctx.addInitScript(()=>{
+              const nativeMedia=window.matchMedia,nativeAnimate=Element.prototype.animate,motions=[],calls=[];
+              window.__qaHomeMedia=motions;window.__qaHomeCalls=calls;
+              window.matchMedia=function(query){
+                const m=nativeMedia.call(this,query);
+                if(query==="(prefers-reduced-motion: reduce)")motions.push({m,source:String(new Error().stack).split("\\n").slice(1,4).join("|")});
+                return m;
+              };
+              Element.prototype.animate=function(...args){
+                const interested=this.classList.contains("home-coming-banner")&&args[0]?.some?.(k=>k.scale!==undefined);
+                try{
+                  const a=nativeAnimate.apply(this,args);
+                  if(interested)calls.push({face:this,a});
+                  return a;
+                }catch(error){if(interested)calls.push({face:this,error:String(error)});throw error}
+              };
+            });
+          """
+          p.write_text(source.replace(anchor,hook+anchor))
           p=Path("tests/support/native-touch-callout.cjs")
           s=p.read_text()
           a="if(!animation)return {accepted,missing:true,reduce:matchMedia("
           assert s.count(a)==1
-          replacement="if(!animation)return {accepted,missing:true,cachedReduce:typeof sharedTapReduced==='undefined'?null:sharedTapReduced.matches,admitted:typeof sharedTapVisual==='function'?sharedTapVisual(el)===face:null,controllerState:typeof sharedTapPress==='undefined'?null:sharedTapPress&&{id:sharedTapPress.id,faceMatches:sharedTapPress.face===face,state:sharedTapPress.animation.playState},reduce:matchMedia("
+          replacement="if(!animation)return {accepted,missing:true,media:window.__qaHomeMedia?.map(q=>({matches:q.m.matches,source:q.source})),nativeCalls:window.__qaHomeCalls?.filter(c=>c.face===face).map(c=>({error:c.error,id:c.a?.id,state:c.a?.playState,pending:c.a?.pending})),reduce:matchMedia("
           s=s.replace(a,replacement)
           a="  if(excluded){assert.deepEqual(result,{accepted:true,absent:true});return;}"
           assert s.count(a)==1
           s=s.replace(a,"  console.log('HOME_TAP_PROBE',JSON.stringify(result));\n"+a)
           p.write_text(s)
           PY
-            node --check tests/support/native-touch-callout.cjs
-            for trial in 1 2; do
-              set +e
-              node tests/home-expansion-link.browser.cjs 2>&1 | tee "$RUNNER_TEMP/geometry/$label-$trial.log"
-              result=${PIPESTATUS[0]}
-              set -e
-              echo "PAIRED_HOME_RESULT $label $trial $result"
-            done
-            git checkout -- tests/support/native-touch-callout.cjs
+          node --check tests/support/native-touch-callout.cjs
+          node --check tests/home-expansion-link.browser.cjs
+          # Fixed number of diagnostic trials, no rerun until pass.
+          for trial in 1 2 3 4; do
+            set +e
+            node tests/home-expansion-link.browser.cjs 2>&1 | tee "$RUNNER_TEMP/geometry/observe-current-$trial.log"
+            result=${PIPESTATUS[0]}
+            set -e
+            echo "HOME_NATIVE_RESULT current $trial $result"
           done
-          cd "$GITHUB_WORKSPACE/candidate"
           python3 - <<'PY'
           from pathlib import Path
           p=Path("tests/home-expansion-link.browser.cjs")
           s=p.read_text()
-          a='!document.querySelector(".home-expansion-art-link")?.closest("[inert]"));'
+          a='serviceWorkers:"block",reducedMotion:"reduce"'
           assert s.count(a)==1
-          s=s.replace(a,'typeof sharedTapReduced!=="undefined"&&!sharedTapReduced.matches&&\n    !document.querySelector(".home-expansion-art-link")?.closest("[inert]"));')
+          s=s.replace(a,'serviceWorkers:"block",reducedMotion:"no-preference"')
           p.write_text(s)
           PY
           node --check tests/home-expansion-link.browser.cjs
-          for trial in 1 2; do
+          for trial in 1 2 3 4; do
             set +e
-            node tests/home-expansion-link.browser.cjs 2>&1 | tee "$RUNNER_TEMP/geometry/candidate-ready-$trial.log"
+            node tests/home-expansion-link.browser.cjs 2>&1 | tee "$RUNNER_TEMP/geometry/observe-initial-motion-$trial.log"
             result=${PIPESTATUS[0]}
             set -e
-            echo "PAIRED_HOME_RESULT candidate-ready $trial $result"
+            echo "HOME_NATIVE_RESULT initial-motion $trial $result"
           done
-          git checkout -- tests/home-expansion-link.browser.cjs
+          git checkout -- tests/home-expansion-link.browser.cjs tests/support/native-touch-callout.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
