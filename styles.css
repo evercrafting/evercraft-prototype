@@ -6731,7 +6731,7 @@ img[data-deck-art-failed]{visibility:hidden}
 .decks-screen[data-library-layout=gallery] #dlist>.library-cover .dt-txt h2,
 .home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live .dt-txt h2{font-size:clamp(20px,5.5vw,29px)}
 .decks-screen[data-library-layout=gallery] #dlist>.library-cover:not(:has(>.deck-tile-art>img[data-commander-full-card]:not([hidden]))) .dt-txt h2{line-height:1.2}
-.decks-screen[data-library-layout=gallery] #dlist>.library-cover:not(:has(>.deck-tile-art>img[data-commander-full-card]:not([hidden]))) .dt-meta{padding-inline-end:83px}
+.decks-screen[data-library-layout=gallery] #dlist>.library-cover:not(:has(>.deck-tile-art>img[data-commander-full-card]:not([hidden]))) .dt-meta{padding-inline-end:0}
 .decks-screen[data-library-layout=gallery] #dlist>.library-cover:not(:has(>.deck-tile-art>img[data-commander-full-card]:not([hidden])))>.dt-cr{font-size:11px}
 .decks-screen[data-library-layout=gallery] #dlist>.library-cover:not(:has(>.deck-tile-art>img[data-commander-full-card]:not([hidden])))>.sh{display:none}
 .home-page :is(#home-new-cards,#home-coming-soon):empty{display:none}
@@ -8457,5 +8457,28 @@ main.magic-screen.primary-five .magic-lair-series>h3{
   }
 }
 
-/* Exact saved-vs-current bracket state is semantic, not a layout change. */
-.dt-meta .chip[data-deck-bracket="last"] b{text-decoration:underline dotted;text-underline-offset:2px}
+/* Home and Library share one stationary metadata strip. The menu owns a
+   different lane, never the statistic width. Preserve all three readable
+   values; unusually large values can scroll horizontally rather than wrap. */
+.dtile .dt-meta{
+  padding:0;flex-wrap:nowrap;min-inline-size:0;max-inline-size:100%;
+  overflow-x:auto;overflow-y:hidden;scrollbar-width:none;container-type:inline-size
+}
+.dtile .dt-meta::-webkit-scrollbar{display:none}
+.dtile .dt-meta>.chip{
+  flex:none;white-space:nowrap;font-size:clamp(9px,4.1cqi,11.5px);
+  padding-inline:clamp(3px,2.2cqi,8px);gap:clamp(2px,1cqi,5px)
+}
+.dtile .dt-meta>.chip b{font-size:clamp(9px,4.7cqi,13.5px)}
+.dtile .dt-meta .chip[data-deck-bracket] b{text-decoration:none}
+.decks-screen[data-library-layout=list] #dlist>.library-cover .dt-meta,
+.home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live .dt-meta{
+  padding:0;flex-wrap:nowrap
+}
+.decks-screen[data-library-layout=list] #dlist>.library-cover .dt-meta>.chip{
+  font-size:clamp(8.5px,4.3cqi,11px);padding-inline:clamp(2px,1.25cqi,6px);gap:2px
+}
+.decks-screen[data-library-layout=list] #dlist>.library-cover .dt-meta>.chip b{
+  font-size:clamp(9px,4.8cqi,11.5px)
+}
+.dtile:has(> .deck-tile-art > img[data-commander-full-card]:not([hidden])) .dt-meta{padding-inline-end:0}
