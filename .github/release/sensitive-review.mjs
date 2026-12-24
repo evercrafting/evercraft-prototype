@@ -2,6 +2,7 @@
 // GitHub deployment approval for sensitive repository changes. No PR labels,
 // comments, actor name, or candidate-controlled file can authorize this path.
 export const SENSITIVE_ENV='sensitive-release';
+const PROTECTED_REGRESSION=/^tests\/(?:installed-(?:signout-brand|social-full-screen)\.browser\.cjs|interaction-scroll-pacing\.browser\.cjs|scroll-pacing-(?:metrics|fixture)\.test\.cjs|support\/scroll-pacing-(?:metrics|fixture)\.cjs|overlay-interruption\.browser\.cjs|shared-sheet-exit-lifecycle\.browser\.cjs|fullscreen-detail-roundtrip\.browser\.cjs|viewer-shared-transition\.browser\.cjs|deck-library-navigation\.browser\.cjs|artwork-profile-readiness\.browser\.cjs|static-browse-rim\.browser\.cjs|static-library-material\.browser\.cjs|scroll-indicator-work\.browser\.cjs|motion-settle\.test\.cjs|fullscreen-detail-return\.test\.cjs|artwork-readiness\.test\.cjs|shell-app-pin-compatibility\.test\.cjs|release-generated-shell-merge\.test\.mjs)$/;
 const SENSITIVE=[/^\.github\//,/^CNAME$/,/^\.nojekyll$/,/^\.well-known\//];
 export async function changedPaths(api,repo,pr,expected){
   if(!Number.isSafeInteger(expected)||expected<0||expected>3000)throw Error('PR file list exceeds verification bound');
@@ -16,7 +17,14 @@ export async function changedPaths(api,repo,pr,expected){
   return files;
 }
 export function sensitivePaths(files){
-  return [...new Set(files.flatMap(f=>[f.filename,f.previous_filename]).filter(n=>typeof n==='string'&&SENSITIVE.some(r=>r.test(n))))].sort();
+  // Preserve the normal release lane for additions and ordinary test fixes.
+  // Removing/renaming any test or fixture, or modifying a critical gate
+  // contract, requires the same exact-run owner review as the release gate.
+  // Deliberate retirement and rollback can still use that existing path.
+  return [...new Set(files.flatMap(f=>[f.filename,f.previous_filename].filter(n=>
+    typeof n==='string'&&(SENSITIVE.some(r=>r.test(n))||
+      (/^tests\//.test(n)&&(['removed','renamed','changed'].includes(f.status)||!!f.previous_filename))||
+      (f.status!=='added'&&PROTECTED_REGRESSION.test(n))))))].sort();
 }
 export function ownerApproved({reviews,owner,environment,attempt,jobResult}){
   if(attempt!=='1'||jobResult!=='success'||!Array.isArray(reviews)||owner?.type!=='User'||

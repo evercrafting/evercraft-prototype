@@ -354,9 +354,23 @@ async function exerciseInstantPicker(page,selector,option,expected){
  await verifyPickerRaster(engine);
  for(const suite of ['overlay-interruption.browser.cjs','shared-sheet-exit-lifecycle.browser.cjs','viewer-shared-transition.browser.cjs','interaction-scroll-pacing.browser.cjs','scroll-indicator-work.browser.cjs','static-browse-rim.browser.cjs','static-library-material.browser.cjs','artwork-profile-readiness.browser.cjs']){
    const result=spawnSync(process.execPath,[path.join(__dirname,suite)],{
-     cwd:root,stdio:'inherit',timeout:120000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine}
+     cwd:root,stdio:'inherit',timeout:120000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine,
+       // Chromium is already at native cadence across the seven core routes.
+       // WebKit remains explicitly diagnostic until a calibrated headed lane passes.
+       ...(suite==='interaction-scroll-pacing.browser.cjs'?{EC_MOTION_STRICT:engine==='chromium'?'1':'0'}:{})}
    });
    assert.equal(result.error,undefined,suite+' execution failed');
    assert.equal(result.status,0,suite+' regression failed on '+engine);
+   if(suite==='interaction-scroll-pacing.browser.cjs'&&engine==='webkit'&&process.platform==='linux'&&process.env.CI==='true'){
+     // Headless and headed samples are reported independently, with identical
+     // timing thresholds. A virtual display is not physical 120 Hz evidence.
+     // The heavyweight paint attribution already ran in the headless sample.
+     const headed=spawnSync('xvfb-run',['-a',process.execPath,path.join(__dirname,suite)],{
+       cwd:root,stdio:'inherit',timeout:120000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine,
+         EC_QA_HEADED:'1',EC_MOTION_STRICT:'0',EC_MOTION_ATTRIBUTION:'0'}
+     });
+     assert.equal(headed.error,undefined,'headed WebKit calibration execution failed');
+     assert.equal(headed.status,0,'headed WebKit behavioral regression failed');
+   }
  }
 })().catch(e=>{console.error(e);process.exitCode=1});
