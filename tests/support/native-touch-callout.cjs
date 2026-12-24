@@ -10,7 +10,16 @@ async function assertNativeTouchCallout(locator, blocked, label,{mouseNative=tru
       bubbles:true,cancelable:true,composed:true,pointerType,button:pointerType==="mouse"?2:0
     }));
     const hash=location.hash,touch=context("touch"),mouse=context("mouse");
-    return {coarse:matchMedia("(any-pointer: coarse)").matches,
+    const route=el.closest('a[href^="#/"]:not([download],[target],[data-ec-native-callout])');
+    const nativeDrag=!el.dispatchEvent(new Event("dragstart",{bubbles:true,cancelable:true}));
+    const selectionStart=!el.dispatchEvent(new Event("selectstart",{bubbles:true,cancelable:true}));
+    const root=document.documentElement,prior=root.getAttribute("data-ec-input-pointer");
+    root.setAttribute("data-ec-input-pointer","touch");
+    const legacyMenu=!el.dispatchEvent(new Event("contextmenu",{bubbles:true,cancelable:true}));
+    if(prior===null)root.removeAttribute("data-ec-input-pointer");else root.setAttribute("data-ec-input-pointer",prior);
+    return {route:!!route,draggable:route?.draggable,dragAttr:route?.getAttribute("draggable"),
+      nativeDrag,selectionStart,legacyMenu,dragCSS:style.getPropertyValue("-webkit-user-drag"),
+      supportsDrag:CSS.supports("-webkit-user-drag","none"),coarse:matchMedia("(any-pointer: coarse)").matches,
       selection:style.getPropertyValue("user-select")||style.getPropertyValue("-webkit-user-select"),
       supportsCallout:CSS.supports("-webkit-touch-callout","none"),
       callout:style.getPropertyValue("-webkit-touch-callout").trim(),
@@ -21,7 +30,62 @@ async function assertNativeTouchCallout(locator, blocked, label,{mouseNative=tru
   if(mouseNative)assert.equal(result.mouse,false,label+" mouse contextmenu remains native");
   if(checkSelection)assert.equal(result.selection==="none",blocked,label+" selection policy "+JSON.stringify(result));
   if(result.supportsCallout)assert.equal(result.callout==="none",blocked,label+" WebKit native callout property "+JSON.stringify(result));
+  if(result.route&&blocked){
+    assert.equal(result.dragAttr,"false",label+" actual href has native drag disabled");
+    assert.equal(result.draggable,false,label+" native link drag property");
+    assert(result.nativeDrag&&result.selectionStart&&result.legacyMenu,label+" Safari link lift defaults blocked "+JSON.stringify(result));
+    if(result.supportsDrag)assert.equal(result.dragCSS,"none",label+" native link/descendant drag CSS");
+  }else if(!blocked){
+    assert(!result.nativeDrag&&!result.selectionStart&&!result.legacyMenu,label+" native source/text operations untouched "+JSON.stringify(result));
+  }
   assert.equal(result.hash,result.after,label+" hold does not navigate");
   return result;
 }
-module.exports={assertNativeTouchCallout};
+
+async function assertTouchRouteAdmission(page){
+  const result=await page.evaluate(async()=>{
+    const link=document.createElement("a");link.href="#/decks";link.textContent="Fixture";
+    const excluded=document.createElement("a");excluded.href="#/decks";excluded.dataset.ecNativeCallout="";
+    document.getElementById("app").append(link,excluded);
+    const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+    await frame();
+    const first={drag:link.draggable,attr:link.getAttribute("draggable"),href:link.getAttribute("href"),excluded:excluded.getAttribute("draggable")};
+    link.href="https://example.invalid/";
+    await frame();
+    const restored=link.getAttribute("draggable");
+    link.remove();excluded.remove();
+    return {first,restored};
+  });
+  assert.deepEqual(result,{first:{drag:false,attr:"false",href:"#/decks",excluded:null},restored:null});
+}
+
+// Inspect the real delegated animation without waiting for navigation or
+// dispatching a fake click. The actual tap route is asserted independently.
+async function assertSharedTapFeedback(locator,faceSelector=null,{excluded=false}={}){
+  await locator.waitFor({state:"attached"});
+  const result=await locator.evaluate(async(el,{faceSelector,excluded})=>{
+    const face=faceSelector?el.querySelector(faceSelector):el;
+    const send=(type,x)=>el.dispatchEvent(new PointerEvent(type,{
+      bubbles:true,cancelable:true,composed:true,isPrimary:true,pointerType:"touch",pointerId:812,button:0,clientX:x,clientY:100
+    }));
+    const current=()=>face.getAnimations().find(a=>a.id==="evercraft-shared-tap-feedback");
+    const accepted=send("pointerdown",100),animation=current();
+    if(excluded){send("pointercancel",100);return {accepted,absent:!animation}}
+    if(!animation)return {accepted,missing:true};
+    const frames=animation.effect.getKeyframes(),timing=animation.effect.getTiming(),hash=location.hash;
+    animation.currentTime=80;
+    const moved=send("pointermove",120);
+    const canceled=animation.playState==="idle"&&!current();
+    // An immediate repeat starts a fresh effect and releases without blocking
+    // click. Confirm a real pointer-cancel removes it before the route test.
+    const repeat=send("pointerdown",100),next=current(),up=send("pointerup",100);
+    if(next){await next.finished.catch(()=>{});}
+    const settled=!current();
+    return {accepted,frames:frames.map(f=>[parseFloat(f.scale),parseFloat(f.opacity)]),duration:timing.duration,moved,canceled,repeat,up,restarted:!!next,settled,hash,after:location.hash};
+  },{faceSelector,excluded});
+  if(excluded){assert.deepEqual(result,{accepted:true,absent:true});return;}
+  assert(result.accepted&&result.moved&&result.repeat&&result.up&&result.restarted&&result.canceled&&result.settled&&result.hash===result.after,JSON.stringify(result));
+  assert.equal(result.duration,230);
+  assert.deepEqual(result.frames,[[1,1],[.92,.86],[1,1]]);
+}
+module.exports={assertNativeTouchCallout,assertTouchRouteAdmission,assertSharedTapFeedback};

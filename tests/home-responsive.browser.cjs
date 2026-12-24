@@ -2,7 +2,7 @@ const assert=require("node:assert/strict");
 const path=require("node:path");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
-const {assertNativeTouchCallout}=require("./support/native-touch-callout.cjs");
+const {assertNativeTouchCallout,assertTouchRouteAdmission,assertSharedTapFeedback}=require("./support/native-touch-callout.cjs");
 const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd());let browser;
@@ -89,6 +89,13 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
     await assertNativeTouchCallout(screen.locator("#recent-home-responsive-3 .recent-deck-art img").first(),true,"recent deck artwork");
     await assertNativeTouchCallout(featured.locator(".dt-more"),true,"ordinary options button");
     await assertNativeTouchCallout(page.locator(".evercraft-footer-panel a[href^='https://']").first(),false,"external legal link");
+    await assertTouchRouteAdmission(page);
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    await assertSharedTapFeedback(screen.locator("#recent-home-responsive-3"),".recent-deck-art");
+    await assertSharedTapFeedback(screen.getByRole("button",{name:"New Deck",exact:true}));
+    await assertSharedTapFeedback(featured.locator(".dt-more"),null,{excluded:true});
+    await page.emulateMedia({reducedMotion:"reduce"});
+    await assertSharedTapFeedback(screen.locator("#recent-home-responsive-3"),".recent-deck-art",{excluded:true});
   }
   if(process.env.EVERCRAFT_HOME_RESPONSIVE_SCREEN)await page.screenshot({path:process.env.EVERCRAFT_HOME_RESPONSIVE_SCREEN,scale:"css"});
   await page.getByRole("button",{name:"New Deck",exact:true}).click();
@@ -111,7 +118,7 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
   await page.locator(".explore-exit").click();await page.locator("#explore-layer").waitFor({state:"detached"});
   // A real artwork tap must open that deck (not its duplicate-title neighbor).
   const recentTarget=screen.locator("#recent-home-responsive-3");
-  await recentTarget.locator(".recent-deck-art").click();
+  if(width<1024)await recentTarget.locator(".recent-deck-art").tap();else await recentTarget.locator(".recent-deck-art").click();
   await page.waitForFunction(()=>location.hash==="#/deck/home-responsive-3");
   await page.locator("main.deck-overview").waitFor();
   await page.goBack();

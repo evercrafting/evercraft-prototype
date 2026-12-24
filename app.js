@@ -3637,6 +3637,150 @@ function suppressOrdinaryTouchCallout(event){
   event.preventDefault();
 }
 document.addEventListener("contextmenu",suppressOrdinaryTouchCallout);
+// iOS can lift a native hyperlink as a drag preview even when its contextual
+// menu has been suppressed. Use the same draggable=false + no-drag contract
+// as Explore, without changing hrefs, native taps, keyboard or route guards.
+const touchRouteDragLink='a[href^="#/"]:not([download],[target],[data-ec-native-callout])';
+const touchRouteMedia=matchMedia("(any-pointer: coarse)");
+const touchRouteDragOwners=new WeakMap();
+function touchRouteDragTarget(node){
+  const link=node?.closest?.(touchRouteDragLink);
+  return link&&!link.closest(touchCalloutNative)&&link.getAttribute("draggable")!=="true"&&
+    document.getElementById("app")?.parentElement===document.body?link:null;
+}
+function updateTouchRouteDrag(link){
+  if(!link?.matches?.("a"))return;
+  if(touchRouteMedia.matches&&touchRouteDragTarget(link)){
+    if(!touchRouteDragOwners.has(link))touchRouteDragOwners.set(link,link.getAttribute("draggable"));
+    if(link.getAttribute("draggable")!=="false")link.draggable=false;
+  }else if(touchRouteDragOwners.has(link)){
+    const original=touchRouteDragOwners.get(link);
+    touchRouteDragOwners.delete(link);
+    if(link.getAttribute("draggable")==="false"){
+      if(original===null)link.removeAttribute("draggable");else link.setAttribute("draggable",original);
+    }
+  }
+}
+function scanTouchRouteDrag(root){
+  if(root?.nodeType!==1)return;
+  if(root.matches("a"))updateTouchRouteDrag(root);
+  for(const link of root.querySelectorAll(touchRouteDragLink))updateTouchRouteDrag(link);
+}
+function suppressTouchRouteLift(event){
+  if(!touchRouteMedia.matches||event.defaultPrevented||!event.cancelable||
+     !touchRouteDragTarget(event.target))return;
+  // Native drag/select defaults only. Intentional in-app holds, scrolling,
+  // pointer capture and all existing activation handlers keep their events.
+  event.preventDefault();
+}
+let touchRouteDragObserver=null;
+function syncTouchRouteDragPolicy(){
+  if(touchRouteMedia.matches){
+    if(touchRouteDragObserver)return;
+    scanTouchRouteDrag(document.body);
+    touchRouteDragObserver=new MutationObserver(records=>{
+      for(const record of records){
+        if(record.type==="attributes")updateTouchRouteDrag(record.target);
+        else for(const node of record.addedNodes)scanTouchRouteDrag(node);
+      }
+    });
+    // Observe new route surfaces and changed destinations only; never scan
+    // the whole route repeatedly or observe styling/animation changes.
+    touchRouteDragObserver.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["href"]});
+  }else if(touchRouteDragObserver){
+    touchRouteDragObserver.disconnect();touchRouteDragObserver=null;
+    for(const link of document.querySelectorAll('a[draggable="false"]'))updateTouchRouteDrag(link);
+  }
+}
+syncTouchRouteDragPolicy();
+touchRouteMedia.addEventListener("change",syncTouchRouteDragPolicy);
+document.addEventListener("dragstart",suppressTouchRouteLift);
+document.addEventListener("selectstart",suppressTouchRouteLift);
+document.addEventListener("contextmenu",event=>{
+  // Older WebKit can report an untyped contextmenu after a touch.
+  // Keep an explicitly mouse/pen/keyboard-originated menu native.
+  if(!event.pointerType&&event.sourceCapabilities?.firesTouchEvents!==false&&
+     document.documentElement.getAttribute("data-ec-input-pointer")==="touch")suppressTouchRouteLift(event);
+});
+document.addEventListener("keydown",event=>{
+  if(event.key==="ContextMenu"||event.shiftKey&&event.key==="F10")
+    document.documentElement.removeAttribute("data-ec-input-pointer");
+},true);
+
+// Ordinary taps share Explore's brief .92/.86 press and 80/150ms response.
+// Individual scale is independent of the component's transform/position.
+// Use an inner artwork face where possible. Leave shared-card origins,
+// tab/dock highlights, pickers, floating dismissals, swipes, inputs and
+// intentional card/notification/Social holds with their existing owners.
+const sharedTapControl='button,a[href^="#/"],[role="button"]';
+const sharedTapExcluded='#dock,#explore-layer,.notification-sheet,.viewer,.lb,.adder,.decklist-card-viewer,.ec-instant-picker,.ec-instant-picker-menu,.ec-floating-control,[data-ec-native-callout],[contenteditable],[inert]';
+const sharedTapUtility='button.btn,button.ec-action,button.ec-empty-action,button.create-deck-option,.settings-row,.tools-tile,.home-page .vh2>a.link,.home-page a.home-all-decks';
+let sharedTapPress=null,sharedTapTiming=null;
+const sharedTapReduced=matchMedia("(prefers-reduced-motion: reduce)");
+function sharedTapVisual(target){
+  const control=target?.closest?.(sharedTapControl);
+  if(!control||control.closest(sharedTapExcluded)||control.matches(':disabled,[aria-disabled="true"],[aria-pressed],[aria-expanded],[aria-haspopup],[role="tab"],[role="switch"],[data-card],[data-cxpick],[data-cdp],[data-pid],[data-print],[data-dmore],[data-a="closesheet"],[data-a="closedrawer"],[data-a="cancel"],[data-a="signout"],[data-account-setting]'))return null;
+  if(control.matches(".recent-deck"))return control.querySelector(".recent-deck-art");
+  if(control.matches(".dt-hit"))return control.closest(".dtile")?.querySelector(".deck-tile-art");
+  if(control.matches(".home-expansion-art-link"))return control.querySelector("img");
+  if(control.matches(sharedTapUtility))return control;
+  return null;
+}
+function sharedTapMotionTiming(){
+  if(!sharedTapTiming){
+    const style=getComputedStyle(document.documentElement);
+    const press=parseFloat(style.getPropertyValue("--ec-motion-press"))||80;
+    const feedback=parseFloat(style.getPropertyValue("--ec-motion-feedback"))||150;
+    sharedTapTiming={press,feedback,curve:style.getPropertyValue("--ec-motion-curve").trim()||"cubic-bezier(.2,.8,.2,1)"};
+  }
+  return sharedTapTiming;
+}
+function cancelSharedTapPress(){
+  const state=sharedTapPress;sharedTapPress=null;state?.scope.abort();state?.animation.cancel();
+}
+function beginSharedTapPress(event){
+  if(event.isPrimary===false){cancelSharedTapPress();return;}
+  if(event.pointerType!=="touch"||event.button!==0||sharedTapReduced.matches)return;
+  const face=sharedTapVisual(event.target);
+  if(!face?.animate){cancelSharedTapPress();return;}
+  const previous=sharedTapPress;
+  const timing=sharedTapMotionTiming(),duration=timing.press+timing.feedback;
+  try{
+    // A rapid repeat continues from the visible scale, rather than snapping.
+    const priorStyle=previous?.face===face?getComputedStyle(face):null;
+    const scale=priorStyle&&priorStyle.scale!=="none"?priorStyle.scale:"1";
+    const opacity=priorStyle?priorStyle.opacity:"1";
+    cancelSharedTapPress();
+    const animation=face.animate([
+      {scale,opacity,offset:0,easing:timing.curve},
+      {scale:".92",opacity:".86",offset:timing.press/duration,easing:timing.curve},
+      {scale:"1",opacity:"1",offset:1}
+    ],{duration});
+    const scope=new AbortController();
+    const state=sharedTapPress={face,animation,scope,id:event.pointerId,x:event.clientX,y:event.clientY};
+    animation.id="evercraft-shared-tap-feedback";
+    // Track movement only during this physical contact. No idle pointer work,
+    // no scroll interception, no added delay to pointerup/click.
+    document.addEventListener("pointermove",moveSharedTapPress,{passive:true,signal:scope.signal});
+    document.addEventListener("pointercancel",cancelSharedTapPointer,{passive:true,signal:scope.signal});
+    document.addEventListener("pointerup",e=>{if(e.pointerId===state.id)scope.abort()},{passive:true,signal:scope.signal});
+    const settled=()=>{scope.abort();if(sharedTapPress===state)sharedTapPress=null};
+    animation.finished.then(settled,settled);
+  }catch{ /* Feedback must never gate an ordinary tap. */ }
+}
+function moveSharedTapPress(event){
+  const state=sharedTapPress;
+  if(state?.id===event.pointerId&&Math.hypot(event.clientX-state.x,event.clientY-state.y)>12)cancelSharedTapPress();
+}
+function cancelSharedTapPointer(event){
+  if(sharedTapPress?.id===event.pointerId)cancelSharedTapPress();
+}
+document.addEventListener("pointerdown",beginSharedTapPress,{capture:true,passive:true});
+window.addEventListener("hashchange",cancelSharedTapPress);
+window.addEventListener("pagehide",cancelSharedTapPress);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)cancelSharedTapPress()});
+sharedTapReduced.addEventListener("change",event=>{if(event.matches)cancelSharedTapPress()});
+
 document.addEventListener("keydown",event=>{
   if(event.key==="Tab")document.documentElement.removeAttribute("data-ec-input-pointer");
 },true);
@@ -5649,7 +5793,7 @@ function Mn(){
     if(latest===undefined||(h.decks[id].opened||0)>(h.decks[latest].opened||0))latest=id;
   }
   return latest;
-}function ca(e,t){t=t||{};var n=Rt(e),art=deckCommanderCoverPresentation(e),cover=art?.source,priority=t.lead?"high":t.priority||"",a=qs(e),r=ue(e),s=deckTileAssessmentStatus(e,r),valuation=deckCoverState(e),i=valuation.count,l=h.pins.indexOf(e.id)>-1,c=e.kind!=="showcase"&&!valuation.complete,u=e.kind==="showcase"?[e.cmdName||""]:Ae(e),d=e.kind==="showcase"?e.ci:Ft((e.cmd||[]).map(ee).filter(Boolean)),f=e.kind==="showcase"?"":"#/deck/"+e.id,g=c?'<span class="chip draft"><b class="n">'+i+"</b> / 100 \xB7 Draft</span>":deckTileAssessmentMarkup(e,r,s)+(valuation.complete?deckCoverPriceChip(e):'<span class="chip"><b class="n">'+i+"</b> cards</span>");return'<div class="dtile'+(t.lead?" live":"")+(t.resume?" home-resume-tile":"")+(t.library?" library-cover":"")+'" style="'+Ja({col:a})+(t.library?libraryDeckRasterStyle(a):"")+'" id="dt-'+o(e.id)+'">'+(f?'<a class="dt-hit" href="'+f+'" aria-label="Open '+o(e.name)+'"></a>':'<button class="dt-hit" data-a="other" aria-label="Open '+o(e.name)+'"></button>')+decorativeDeckImage(e,art,"tile",{priority:t.lead||priority==="high"})+'<div class="sh"></div>'+'<div class="dt-txt">'+deckCommanderLabel(u,d)+"<h2>"+o(e.name)+'</h2><div class="dt-meta">'+g+'</div></div>'+(u.length&&e.kind!=="showcase"?'<p class="dt-cr" data-commander-cover-caption>'+commanderCoverCaption(art,e)+'</p>':"")+'<div class="dt-flags">'+(t.lastOpened?'<span class="lo-tag">Last opened</span>':"")+(l?'<span class="pin-tag" aria-label="Pinned">'+m.pin+"</span>":"")+'</div><button class="dt-more ib" data-dmore="'+o(e.id)+'" aria-label="More for '+o(e.name)+'">'+m.more+"</button></div>"}
+}function ca(e,t){t=t||{};var n=Rt(e),art=deckCommanderCoverPresentation(e),cover=art?.source,priority=t.lead?"high":t.priority||"",a=qs(e),r=ue(e),s=deckTileAssessmentStatus(e,r),valuation=deckCoverState(e),i=valuation.count,l=h.pins.indexOf(e.id)>-1,c=e.kind!=="showcase"&&!valuation.complete,u=e.kind==="showcase"?[e.cmdName||""]:Ae(e),d=e.kind==="showcase"?e.ci:Ft((e.cmd||[]).map(ee).filter(Boolean)),f=e.kind==="showcase"?"":"#/deck/"+e.id,g=c?'<span class="chip draft"><b class="n">'+i+"</b> / 100 \xB7 Draft</span>":deckTileAssessmentMarkup(e,r,s)+(valuation.complete?deckCoverPriceChip(e):'<span class="chip"><b class="n">'+i+"</b> cards</span>");return'<div class="dtile'+(t.lead?" live":"")+(t.resume?" home-resume-tile":"")+(t.library?" library-cover":"")+'" style="'+Ja({col:a})+(t.library?libraryDeckRasterStyle(a):"")+'" id="dt-'+o(e.id)+'">'+(f?'<a class="dt-hit" draggable="false" href="'+f+'" aria-label="Open '+o(e.name)+'"></a>':'<button class="dt-hit" data-a="other" aria-label="Open '+o(e.name)+'"></button>')+decorativeDeckImage(e,art,"tile",{priority:t.lead||priority==="high"})+'<div class="sh"></div>'+'<div class="dt-txt">'+deckCommanderLabel(u,d)+"<h2>"+o(e.name)+'</h2><div class="dt-meta">'+g+'</div></div>'+(u.length&&e.kind!=="showcase"?'<p class="dt-cr" data-commander-cover-caption>'+commanderCoverCaption(art,e)+'</p>':"")+'<div class="dt-flags">'+(t.lastOpened?'<span class="lo-tag">Last opened</span>':"")+(l?'<span class="pin-tag" aria-label="Pinned">'+m.pin+"</span>":"")+'</div><button class="dt-more ib" data-dmore="'+o(e.id)+'" aria-label="More for '+o(e.name)+'">'+m.more+"</button></div>"}
 function deckTileAssessmentMarkup(deck,run=ue(deck),status=deckTileAssessmentStatus(deck,run)){
   if(status!=="current"||!run||!Number.isFinite(run.score))return "";
   const p=commanderLibraryOrdinal(deck,run),last=p===null?commanderHistoricalBracket(deck,run):null;
@@ -5964,7 +6108,7 @@ function renderRecentDeck(deck) {
   var showcase = deck.kind === "showcase";
   var commander = showcase ? [deck.cmdName||""] : Ae(deck);
   var colors = showcase ? deck.ci : Ft((deck.cmd || []).map(ee).filter(Boolean));
-  var tag = showcase ? 'button type="button" data-a="other"' : 'a href="#/deck/'+o(deck.id)+'"';
+  var tag = showcase ? 'button type="button" data-a="other"' : 'a draggable="false" href="#/deck/'+o(deck.id)+'"';
   var elapsed = deck.opened ? Math.max(0, (Date.now()-deck.opened)/60000) : null;
   var when = elapsed === null ? "" : elapsed < 1 ? "Just now" : elapsed < 60 ? Math.floor(elapsed)+" m ago" : elapsed < 1440 ? Math.floor(elapsed/60)+" h ago" : Math.floor(elapsed/1440)+" d ago";
   return '<'+tag+' class="row-deck recent-deck" id="recent-'+o(deck.id)+'">'+
@@ -19630,7 +19774,7 @@ function magicFeaturedRelease(next,options={}){
   const title=next.deck||next.title;
   const expansionTitle=isExpansion?(next.expansionRecord?next.title:next.set.name.replace(/ Commander$/,"")):"";
   const homeExpansionHref=options.home&&isExpansion&&reminderItem?magicReminderHref("expansion",reminderItem):"";
-  const banner=expansion?'<figure class="magic-expansion-hero">'+(homeExpansionHref?'<a href="'+o(homeExpansionHref)+'" class="home-expansion-art-link" tabindex="-1">':"")+'<img src="'+o(expansion.path)+'" alt="'+o(expansion.alt)+
+  const banner=expansion?'<figure class="magic-expansion-hero">'+(homeExpansionHref?'<a draggable="false" href="'+o(homeExpansionHref)+'" class="home-expansion-art-link" tabindex="-1">':"")+'<img src="'+o(expansion.path)+'" alt="'+o(expansion.alt)+
     '" width="'+(expansion.width||960)+'" height="'+(expansion.height||540)+'" loading="eager" decoding="async" fetchpriority="high"'+(options.home?homeComingBannerCropAttrs(next,expansion)+expansionArtworkAttributes(expansion).replace(/ style="[^"]*"/,""):expansionArtworkAttributes(expansion))+'>'+(homeExpansionHref?'</a>':"")+'<figcaption>'+
     (expansion.credit?o(expansion.credit)+' · ':"")+releaseSource(expansion.source,"Official set artwork")+'</figcaption></figure>':"";
   const cinematic=!!(isExpansion&&options.setLevel&&!options.home);
@@ -19653,13 +19797,13 @@ function magicFeaturedRelease(next,options={}){
     // expansion art as New Releases, laid out as a full-bleed banner.
     return '<article class="magic-feature has-expansion-art home-coming-banner'+(expansion?"":" magic-expansion-fallback")+'"'+(reminderItem?' data-release-id="'+o(reminderItem.id)+'" tabindex="-1"':"")+'>'+
       (banner||'<figure class="magic-expansion-hero"><figcaption>'+releaseSource(next.source,"Official announcement")+'</figcaption></figure>')+
-      '<div class="magic-feature-copy"><p class="magic-kicker">'+expansionKicker+'</p><h3>'+(homeExpansionHref?'<a class="home-expansion-title-link" href="'+o(homeExpansionHref)+'">'+o(expansionTitle)+'</a>':o(expansionTitle))+'</h3>'+
+      '<div class="magic-feature-copy"><p class="magic-kicker">'+expansionKicker+'</p><h3>'+(homeExpansionHref?'<a class="home-expansion-title-link" draggable="false" href="'+o(homeExpansionHref)+'">'+o(expansionTitle)+'</a>':o(expansionTitle))+'</h3>'+
       featureDate+'</div>'+releaseProductActions("",reminder)+'</article>';
   }
   return '<article class="magic-feature'+(expansion?" has-expansion-art":"")+(options.setLevel?" magic-expansion-feature":"")+'"'+(reminderItem?' data-release-id="'+o(reminderItem.id)+'" tabindex="-1"':"")+'>'+banner+
     (isExpansion&&(options.home||options.setLevel)?"":'<div class="magic-feature-art">'+releaseArt(next,options.home?1:0,!options.home&&!expansion)+'</div>')+
     '<div class="magic-feature-copy"><p class="magic-kicker">'+(isExpansion?expansionKicker:"Upcoming Commander release")+'</p>'+
-    (isExpansion?'<h3>'+(homeExpansionHref?'<a class="home-expansion-title-link" href="'+o(homeExpansionHref)+'">'+o(expansionTitle)+'</a>':o(expansionTitle))+'</h3>'+
+    (isExpansion?'<h3>'+(homeExpansionHref?'<a class="home-expansion-title-link" draggable="false" href="'+o(homeExpansionHref)+'">'+o(expansionTitle)+'</a>':o(expansionTitle))+'</h3>'+
       (options.setLevel?(setCode&&related.length?'<a class="magic-feature-product" href="#/new/precons?set='+encodeURIComponent(setCode)+'&amp;day='+encodeURIComponent(next.released)+'">'+o(related.length===1?"See Commander precon":"See all "+related.length+" Commander precons")+' '+m.next+'</a>':""):
       next.expansionRecord?"":'<a class="magic-feature-product" href="#/new/precons?release='+encodeURIComponent(next.id)+'">'+o(title)+' '+m.next+'</a>'):
       releaseLink(next,"precons",title))+
