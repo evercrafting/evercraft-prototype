@@ -79,7 +79,7 @@ const rootCandidates=[
  ['app-root-layer','body.chrome #app{transform:translateZ(0)!important}'],
  ['app-root-layer-plus-dock-absolute','body.chrome #app{transform:translateZ(0)!important}'+dockAbsolute]
 ];
-const runtimeDisabled='body.chrome #app>main.screen.magic-screen{transform:none!important;will-change:auto!important}body.chrome #app>main.screen.magic-screen :is(.magic-reminder-panel,.magic-expansion-feature,.magic-expansion-card,.magic-preview-set-tab,.magic-preview-set-banner){will-change:auto!important}';
+const runtimeDisabled='@supports (-webkit-nbsp-mode: space) and (not (-webkit-app-region: drag)){body.chrome #app>main.screen.magic-screen{transform:none!important;will-change:auto!important}body.chrome #app>main.screen.magic-screen :is(.magic-reminder-panel,.magic-expansion-feature,.magic-expansion-card,.magic-preview-set-tab,.magic-preview-set-banner){will-change:auto!important}body.chrome #app>main.screen.magic-screen .magic-reminder-manager:not([open])>.magic-reminder-panel{display:revert!important}}';
 function variantsFor(route){
  if(phase==='runtime'||phase==='verify')return route==='#/new'?[['runtime-disabled',runtimeDisabled]]:rootCandidates;
  if(phase==='optimize')return route==='#/new'?scrollCandidates:dockCandidates;
@@ -186,8 +186,10 @@ async function inventory(page){
   for(const route of routes){
    await live.goto(host.base+route);await live.bringToFront();const livePane=live.locator(selector);await livePane.waitFor();await settleVisibleAssets(live);
    if((phase==='verify'||phase==='runtime')&&route==='#/new'){
-    const applied=await livePane.evaluate(el=>({transform:getComputedStyle(el).transform,willChange:getComputedStyle(el).willChange,targets:[...el.querySelectorAll('.magic-expansion-feature,.magic-preview-set-tab,.magic-preview-set-banner')].map(n=>getComputedStyle(n).willChange)}));
-    assert(applied.transform!=='none'&&applied.willChange.includes('scroll-position')&&applied.targets.length&&applied.targets.every(t=>t.includes('transform')),'actual scoped runtime rules must be active on the real route');log('RENDER_RUNTIME_APPLIED',{route,...applied});
+    const applied=await livePane.evaluate(el=>({capability:CSS.supports("(-webkit-nbsp-mode: space) and (not (-webkit-app-region: drag))"),transform:getComputedStyle(el).transform,willChange:getComputedStyle(el).willChange,targets:[...el.querySelectorAll('.magic-expansion-feature,.magic-preview-set-tab,.magic-preview-set-banner')].map(n=>getComputedStyle(n).willChange),closedPanel:[...el.querySelectorAll('.magic-reminder-manager:not([open])>.magic-reminder-panel')].map(n=>({display:getComputedStyle(n).display,rect:n.getBoundingClientRect().height}))}));
+    log('RENDER_RUNTIME_APPLIED',{route,...applied});
+    if(engine==='webkit')assert(applied.capability&&applied.transform!=='none'&&applied.willChange.includes('scroll-position')&&applied.targets.length&&applied.targets.every(t=>t.includes('transform'))&&applied.closedPanel.every(n=>n.display==='none'&&n.rect===0),'scoped WebKit rules must be active and closed panel must not paint');
+    else assert(!applied.capability&&applied.transform==='none'&&applied.willChange==='auto'&&applied.targets.every(t=>!t.includes('transform')),'Chromium must keep the original, unpromoted paint path');
    }
    const liveSample=await sample(live,livePane);log('RENDER_DEEP_LIVE',{route,...liveSample,...evaluate(liveSample,calibration)});
    const html=await live.evaluate(()=>{

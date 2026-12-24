@@ -55,3 +55,13 @@ test("protected browser lane enforces calibrated Chromium and both WebKit modes 
   assert.match(source,/if\(headed\)assert\.equal\(headed\.status,0,/);
   assert.ok(source.indexOf("headed=spawnSync('xvfb-run'")<source.indexOf("assert.equal(result.status,0,suite+' regression failed on '+engine)"),"always obtain both WebKit timing results before enforcing their statuses");
 });
+
+
+test('New Releases compositor workaround is renderer-scoped and leaves approved shadows and the dock unchanged',()=>{
+ const css=require('node:fs').readFileSync(require('node:path').join(__dirname,'..','styles.css'),'utf8');
+ const at=css.lastIndexOf('/* #901 measured WebKit New Releases compositor candidate.');assert(at>=0);
+ const rule=css.slice(at);assert.match(rule,/@supports \(-webkit-nbsp-mode: space\) and \(not \(-webkit-app-region: drag\)\)/);
+ assert.match(rule,/body\.chrome #app>main\.screen\.magic-screen\{\s*transform:translateZ\(0\);\s*will-change:scroll-position;/);
+ assert.match(rule,/\.magic-reminder-manager:not\(\[open\]\)>\.magic-reminder-panel\{\s*display:none;/);
+ assert.doesNotMatch(rule,/#dock\s*\{|box-shadow:none|backdrop-filter:none|visibility:hidden|main\.screen\s*\{/);
+});

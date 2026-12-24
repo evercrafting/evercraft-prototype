@@ -41,7 +41,7 @@
   display:grid;place-items:center;
 }
 #collections-preview .ec-card-grid-frame img{
-  position:absolute;inset:0;inline-size:100%;block-size:100%;object-fit:contain;border-radius:inherit;
+  position:absolute;inset:0;inline-size:100%;block-size:100%;object-fit:contain;border-radius:var(--cr,4.6% / 3.4%);
 }
 #collections-preview .ec-card-grid-frame>span{font-size:.7rem;min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere;text-align:center}
 #collections-preview li{padding:.4rem;background:var(--ec-card-browse-surface,#1e1e1e);border-radius:.5rem;overflow-wrap:anywhere;display:grid;gap:.25rem;align-content:start}
