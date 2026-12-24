@@ -1070,8 +1070,13 @@ class Publisher(unittest.TestCase):
                "GITHUB_REF":"refs/heads/main", "GITHUB_EVENT_NAME":"schedule",
                "EVENT":"schedule", "SCHEDULE":"51 12 * * *"}
         self.assertTrue(sync.scheduled_commander_artwork(env))
+        self.assertTrue(sync.scheduled_commander_framing(env))
+        self.assertTrue(sync.scheduled_commander_framing({**env, "SCHEDULE":"7,37 * * * *"}))
+        self.assertTrue(sync.scheduled_commander_framing({**env, "GITHUB_EVENT_NAME":"push", "EVENT":"push", "SCHEDULE":""}))
+        self.assertFalse(sync.scheduled_commander_framing({**env, "GITHUB_EVENT_NAME":"workflow_dispatch", "EVENT":"workflow_dispatch"}))
         for field in env:
             self.assertFalse(sync.scheduled_commander_artwork({**env, field:"different"}))
+            self.assertFalse(sync.scheduled_commander_framing({**env, field:"different"}))
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp)
             current = art_card(1, reprint=True, finishes=["nonfoil"], scryfall_uri="https://scryfall.com/card/test",

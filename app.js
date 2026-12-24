@@ -4486,6 +4486,33 @@ function validateCommanderArtworkRegistry(raw){
 function commanderArtworkDate(text){
   return typeof text==="string"&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(text)?Date.parse(text):NaN;
 }
+// Advisory crop metadata is independently admitted only after the exact
+// artwork catalogue passes all of its existing provenance checks.
+function validateCommanderArtworkFrames(raw,assets,providerFallbacks,now){
+  const rows=new Map();
+  if(!commanderArtworkObject(raw)||raw.schema!==1||typeof raw.algorithm!=="string"||
+    !/^[a-f0-9]{64}$/.test(raw.algorithm)||!commanderArtworkObject(raw.rows)||
+    Object.keys(raw.rows).length>25000)return rows;
+  const sources=new Map();
+  for(const asset of assets.values())sources.set(asset.source,asset.sha256);
+  for(const asset of providerFallbacks.values())if(!sources.has(asset.source))sources.set(asset.source,null);
+  const number=(n,min,max)=>typeof n==="number"&&Number.isFinite(n)&&n>=min&&n<=max;
+  const box=b=>Array.isArray(b)&&b.length===4&&b.every(n=>number(n,0,1))&&b[0]<b[2]&&b[1]<b[3];
+  const today=Math.floor(now/86400000);
+  for(const [source,row] of Object.entries(raw.rows)){
+    if(!sources.has(source)||!Array.isArray(row)||row.length!==5)continue;
+    const [hash,width,height,day,frame]=row,expected=sources.get(source);
+    if(typeof hash!=="string"||!/^[a-f0-9]{64}$/.test(hash)||(expected!==null&&hash!==expected)||
+      ![width,height].every(n=>Number.isSafeInteger(n)&&n>=40&&n<=10000)||
+      !Number.isSafeInteger(day)||day<0||day>today+1||(expected===null&&today-day>150))continue;
+    if(frame!==true&&(!commanderArtworkObject(frame)||
+      !Object.keys(frame).every(k=>["x","y","w","h","z","subject","head"].includes(k))||
+      !number(frame.x,.025,.975)||!number(frame.y,.025,.975)||!number(frame.w,.15,1)||!number(frame.h,.15,1)||
+      !number(frame.z,1,1.18)||("subject" in frame&&!box(frame.subject))||("head" in frame&&!box(frame.head))))continue;
+    rows.set(source,{width,height,frame});
+  }
+  return rows;
+}
 function validateCommanderArtworkCatalog(raw,registry,{bundled=false,previous=null,now=Date.now()}={}){
   if(!commanderArtworkObject(raw)||raw.schema!==1||!commanderArtworkObject(raw.source)||
     !(raw.source.kind==="scryfall-default-cards"||bundled&&raw.source.kind==="verified-exact-print-audit")||
@@ -4575,7 +4602,8 @@ function validateCommanderArtworkCatalog(raw,registry,{bundled=false,previous=nu
     }
     if(providerFallbacks.size>coverage.unreviewed)return null;
   }else if(policy)return null;
-  return {assets,printings,unavailable,providerFallbacks,kind,date};
+  const frames=validateCommanderArtworkFrames(raw.framing,assets,providerFallbacks,now);
+  return {assets,printings,unavailable,providerFallbacks,frames,kind,date};
 }
 function setCommanderArtworkCatalog(verified){
   commanderArtworkCatalog=verified;
@@ -4699,7 +4727,7 @@ async function runCommanderArtworkValidationWorker(request,fallback,priorRegistr
       "const commanderArtworkAssetFields="+JSON.stringify(commanderArtworkAssetFields)+";",
       ...[commanderArtworkSetCode,commanderArtworkObject].map(fn=>"const "+fn.name+"="+fn.toString()+";"),
       ...[commanderArtworkAssetKey,commanderArtworkExactTreatmentKey,commanderArtworkRendition,
-        validateCommanderArtworkRegistry,commanderArtworkDate,validateCommanderArtworkCatalog,
+        validateCommanderArtworkRegistry,commanderArtworkDate,validateCommanderArtworkFrames,validateCommanderArtworkCatalog,
         validateCommanderArtworkBootstrapBytes,validateCommanderArtworkRefreshInput,streamCommanderArtworkWorkerResult].map(fn=>fn.toString()),
       'self.onmessage=async ({data})=>{try{let result;if(data.kind==="bootstrap")result=validateCommanderArtworkBootstrapBytes(data.registry,data.bundle);else if(data.bootstrap){const {registry,bundle}=validateCommanderArtworkBootstrapBytes(data.bootstrap.registry,data.bootstrap.bundle);if(!registry||!bundle)throw Error("Invalid prior bootstrap");result=validateCommanderArtworkRefreshInput(data.input,registry,bundle,data.decode)}else result=validateCommanderArtworkRefreshInput(data.input,data.registry,data.previous,data.decode);if(data.persist&&result.verified&&result.raw&&typeof sharedPrintingsRecord==="function"){try{if(await sharedPrintingsRecord(result.raw,commanderArtworkCache)){result.raw=null;result.persistence={saved:true};}}catch(error){}}streamCommanderArtworkWorkerResult(result)}catch(error){self.postMessage({invalid:true})}};'
     ].join("\n");
@@ -5125,16 +5153,15 @@ function deckCoverFrameAttributes(deck,source,surface="tile"){
     (framing.sourceWindow(key)||framing.rotation(key)?' data-commander-illustration-window="1"':"")+
     (readable?' crossorigin="anonymous"':"");
 }
-const commanderFrameCacheKey="evercraft.commander-framing.v7";
+const commanderFrameCacheKey="evercraft.commander-framing.v8";
 const cachedCommanderFrames=new Map();
 try{
   const stored=JSON.parse(localStorage.getItem(commanderFrameCacheKey)||"[]");
   if(Array.isArray(stored))for(const [key,frame] of stored.slice(-180)){
-    if(typeof key==="string"&&key.length<128&&(frame===true||window.ECCommanderFraming?.valid(frame)))cachedCommanderFrames.set(key,frame);
+    if(typeof key==="string"&&key.length<200&&(frame===true||window.ECCommanderFraming?.valid(frame)))cachedCommanderFrames.set(key,frame);
   }
 }catch(error){}
-let commanderFrameSaveTimer,commanderFrameObserver,commanderFrameResize,commanderFrameWork=false;
-const commanderFrameJobs=new Set();
+let commanderFrameSaveTimer,commanderFrameResize;
 const boundCommanderFrames=new Set();
 function saveCommanderFrame(key,frame){
   cachedCommanderFrames.delete(key);
@@ -5198,10 +5225,26 @@ function finishCommanderFrame(img,frame){
   const target=img.dataset.commanderSurface==="thumbnail"?img:img.parentElement;
   if(target){img.commanderFrameResizeTarget=target;commanderFrameResize?.observe(target);}
 }
+function commanderFrameImageSource(image){
+  const source=image.getAttribute("src")||"";
+  const original=image.dataset.deckDecorationSource;
+  return original&&/^\?ec_art_retry=[12]$/.test(source.slice(original.length))&&source.startsWith(original)?original:source;
+}
+function publishedCommanderFrame(image){
+  const entry=commanderArtworkCatalog?.frames?.get(commanderFrameImageSource(image));
+  // A changed encoding, different selected source, or changed dimensions can
+  // never inherit a published frame. No extra image fetch/hash on the client.
+  return entry&&entry.width===image.naturalWidth&&entry.height===image.naturalHeight?entry.frame:null;
+}
+function commanderFrameImageCacheKey(image,key){
+  const source=commanderFrameImageSource(image);
+  return window.ECCommanderFraming.artKey(source)===key?source+"#"+image.naturalWidth+"x"+image.naturalHeight:null;
+}
 function prepareCommanderFrame(image,key){
   const framing=window.ECCommanderFraming;
   if(!framing||!key||!image.naturalWidth)return true;
-  let frame=framing.explicitFrame(key)||cachedCommanderFrames.get(key);
+  const cacheKey=commanderFrameImageCacheKey(image,key);
+  let frame=framing.explicitFrame(key)||publishedCommanderFrame(image)||(cacheKey&&cachedCommanderFrames.get(cacheKey));
   if(!frame){
     try{
       const sourceWidth=image.naturalWidth,sourceHeight=image.naturalHeight;
@@ -5213,24 +5256,10 @@ function prepareCommanderFrame(image,key){
         ctx.imageSmoothingQuality="high";ctx.drawImage(image,0,0,width,height);
         frame=framing.sample(framing.raster(ctx.getImageData(0,0,width,height).data,width,height))||true;
       }
-      if(frame)saveCommanderFrame(key,frame);
+      if(frame&&cacheKey)saveCommanderFrame(cacheKey,frame);
     }catch(error){/* CORS-restricted/unavailable pixels retain the exact source fit. */}
   }
   return frame||true;
-}
-function runCommanderFrameJobs(){
-  commanderFrameWork=false;
-  const job=commanderFrameJobs.values().next().value;
-  if(!window.ECCommanderFraming||!job)return;
-  commanderFrameJobs.delete(job);
-  if(job.isConnected&&job.naturalWidth)finishCommanderFrame(job,prepareCommanderFrame(job,job.dataset.commanderFrame));
-  scheduleCommanderFrameJobs();
-}
-function scheduleCommanderFrameJobs(){
-  if(commanderFrameWork||!commanderFrameJobs.size)return;
-  commanderFrameWork=true;
-  if(window.requestIdleCallback)requestIdleCallback(runCommanderFrameJobs,{timeout:750});
-  else setTimeout(runCommanderFrameJobs,60);
 }
 function bindCommanderFullCardFallback(root){
   const overview=root.closest?.(".lay")||root.querySelector?.(".lay");
@@ -5266,15 +5295,6 @@ function bindCommanderCoverFraming(root){
   if(root.querySelector("[data-commander-cover-deck]"))ensureCommanderArtworkCatalog();
   bindCommanderFullCardFallback(root);
   if(!window.ECCommanderFraming)return;
-  if(!commanderFrameObserver&&globalThis.IntersectionObserver){
-    commanderFrameObserver=new IntersectionObserver(entries=>{
-      for(const {target,isIntersecting} of entries)if(isIntersecting){
-        commanderFrameObserver.unobserve(target);
-        commanderFrameJobs.add(target);
-      }
-      scheduleCommanderFrameJobs();
-    },{rootMargin:"180px 0px"});
-  }
   if(!commanderFrameResize&&globalThis.ResizeObserver){
     commanderFrameResize=new ResizeObserver(entries=>{
       for(const {target} of entries){
@@ -5284,9 +5304,7 @@ function bindCommanderCoverFraming(root){
     });
   }
   for(const img of boundCommanderFrames)if(!img.isConnected){
-    commanderFrameObserver?.unobserve(img);
     if(img.commanderFrameResizeTarget)commanderFrameResize?.unobserve(img.commanderFrameResizeTarget);
-    commanderFrameJobs.delete(img);
     boundCommanderFrames.delete(img);
   }
   for(const img of root.querySelectorAll("img[data-commander-frame]")){
@@ -5302,12 +5320,11 @@ function bindCommanderCoverFraming(root){
         if(full?.hasAttribute("data-commander-full-card"))full.remove();
       }
       const key=img.dataset.commanderFrame;
-      const frame=window.ECCommanderFraming.explicitFrame(key)||cachedCommanderFrames.get(key)||(img.ecPreparedCommanderFrameKey===key?img.commanderFrame:null);
-      if(frame){finishCommanderFrame(img,frame);return;}
-      img.commanderFrame=true;
-      paintCommanderFrame(img);
-      if(commanderFrameObserver)commanderFrameObserver.observe(img);
-      else{commanderFrameJobs.add(img);scheduleCommanderFrameJobs();}
+      // Stage the final crop once, before publishing it. A decoded first-frame
+      // node already owns its prepared crop; refresh metadata applies on the
+      // next mount, never by shifting the artwork currently on screen.
+      const frame=(img.ecPreparedCommanderFrameKey===key?img.commanderFrame:null)||prepareCommanderFrame(img,key);
+      finishCommanderFrame(img,frame);
     };
     const retryDisplay=()=>{
       if(img.hasAttribute("data-commander-rights-image")){
