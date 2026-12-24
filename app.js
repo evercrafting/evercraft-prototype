@@ -15867,7 +15867,21 @@ function stopSharedMotion(view){
   view.sharedMotion=null;
   old.forEach(animation=>{animation.onfinish=null;animation.cancel();});
 }
-function animateSharedCard(view,{from,to,shadeFrom,shadeTo,surfaceFrom,surfaceTo,duration,returningSwipe=false,done}){
+// A shared artwork flight is the only clock. Start revealing the page on
+// the first return frame, but never finish the matte/controls on a shorter
+// independent timeline. Lead with the matte on entry; retire the information
+// before the matte on exit so translucent text/glass never hovers over a
+// substantially clearer grid. Sample the caller's actual interrupted pose.
+function cardFlightOpacityFrames(from,to,layer,opening){
+  const stops=layer==="matte"
+    ?(opening?[[.42,.82],[.75,.97]]:[[.42,.46],[.75,.88]])
+    :(opening?[[.42,.48],[.75,.91]]:[[.42,.68],[.75,.96]]);
+  return [[0,0],...stops,[1,1]].map(([offset,progress])=>({
+    offset,opacity:from+(to-from)*progress
+  }));
+}
+function cardFlightOpacityTiming(duration){return {duration,easing:"linear",fill:"both"};}
+function animateSharedCard(view,{from,to,shadeFrom,shadeTo,surfaceFrom,surfaceTo,controlFrom,duration,returningSwipe=false,done}){
   stopSharedMotion(view);
   const image=view.img,bg=view.d.querySelector(".lb-bg"),surface=view.sourceContent;
   // A fling already moved down under the finger. Starting the upward return at
@@ -15883,18 +15897,20 @@ function animateSharedCard(view,{from,to,shadeFrom,shadeTo,surfaceFrom,surfaceTo
   bg.style.opacity=shadeTo;
   if(surface)surface.style.opacity=surfaceTo;
   const art=image.animate([{transform:start},{transform:end}],timing);
-  // Keep the release frame's shade at first while the bitmap establishes its
-  // return trajectory. Near the source, reveal the restored regular controls
-  // and shade together rather than exposing the deck at the point of reversal.
-  const returnOpacity=sharedReveal&&shadeTo===0?{...timing,duration:Math.min(95,duration)}:returningSwipe?{duration,easing:"cubic-bezier(.35,0,.36,1)",fill:"both"}:timing;
-  const shadeFrames=returningSwipe&&!sharedReveal?[{opacity:shadeFrom},{offset:.24,opacity:shadeFrom},{opacity:shadeTo}]:
-    [{opacity:shadeFrom},{opacity:shadeTo}];
-  const surfaceFrames=returningSwipe&&!sharedReveal?[{opacity:surfaceFrom},{offset:.37,opacity:surfaceFrom},{opacity:surfaceTo}]:
-    [{opacity:surfaceFrom},{opacity:surfaceTo}];
+  // Keep the matte and restored detail complementary over the same actual
+  // flight, including a shorter interrupted return. Non-shared viewers keep
+  // their established spring/opacity choreography.
+  const opening=shadeTo===1;
+  const returnOpacity=sharedReveal?cardFlightOpacityTiming(duration):returningSwipe?{duration,easing:"cubic-bezier(.35,0,.36,1)",fill:"both"}:timing;
+  const shadeFrames=sharedReveal?cardFlightOpacityFrames(shadeFrom,shadeTo,"matte",opening):
+    returningSwipe?[{opacity:shadeFrom},{offset:.24,opacity:shadeFrom},{opacity:shadeTo}]:[{opacity:shadeFrom},{opacity:shadeTo}];
+  const surfaceFrames=sharedReveal?cardFlightOpacityFrames(surfaceFrom,surfaceTo,"matte",opening):
+    returningSwipe?[{opacity:surfaceFrom},{offset:.37,opacity:surfaceFrom},{opacity:surfaceTo}]:[{opacity:surfaceFrom},{opacity:surfaceTo}];
   const backdrop=view.d.hasAttribute("data-steady-matte")?null:bg.animate(shadeFrames,returnOpacity);
   const underlay=surface?.animate(surfaceFrames,returnOpacity);
-  const controls=[...view.d.querySelectorAll(".lb-x,.lb-flip,.card-viewer-grip")].map(el=>
-    el.animate([{opacity:shadeFrom},{opacity:shadeTo}],sharedReveal?returnOpacity:timing));
+  const controls=[...view.d.querySelectorAll(".lb-x,.lb-flip,.card-viewer-grip")].map((el,i)=>
+    el.animate(sharedReveal?cardFlightOpacityFrames(controlFrom?.[i]??shadeFrom,shadeTo,"content",opening):[{opacity:shadeFrom},{opacity:shadeTo}],
+      sharedReveal?returnOpacity:timing));
   const motions=[art,backdrop,underlay,...controls].filter(Boolean);
   view.sharedMotion=motions;
   const finish=()=>{
@@ -15929,10 +15945,11 @@ function startSharedEntry(view,from){
   const bg=view.d.querySelector(".lb-bg"),surface=view.sourceContent;
   const startShade=Number(getComputedStyle(bg).opacity);
   const startSurface=surface?Number(getComputedStyle(surface).opacity):1;
+  const controlFrom=view.phase==="closing"?[...view.d.querySelectorAll(".lb-x,.lb-flip,.card-viewer-grip")].map(el=>Number(getComputedStyle(el).opacity)):null;
   view.phase="entering";
   view.d.classList.add("in");
   if(!from||view.red||lightboxReducedMotion.matches||!view.img.animate){completeSharedEntry(view);return;}
-  animateSharedCard(view,{from,to:view.f,shadeFrom:startShade,shadeTo:1,surfaceFrom:startSurface,surfaceTo:0,
+  animateSharedCard(view,{from,to:view.f,shadeFrom:startShade,shadeTo:1,surfaceFrom:startSurface,surfaceTo:0,controlFrom,
     duration:view.d.matches("[data-shared-decklist],[data-shared-detail]")?205:235,done:()=>completeSharedEntry(view)});
 }
 function syncSharedReturn(view){
@@ -16551,6 +16568,9 @@ function en(fromHistory=false,instant=false,returningSwipe=false){
   const bg=view.d.querySelector(".lb-bg"),surface=view.sourceContent;
   const shadeFrom=Number(getComputedStyle(bg).opacity);
   const surfaceFrom=surface?Number(getComputedStyle(surface).opacity):1;
+  // The content curve deliberately differs from the matte. Capture actual
+  // close/flip/grip opacity before canceling an entrance or a finger pull.
+  const controlFrom=[...view.d.querySelectorAll(".lb-x,.lb-flip,.card-viewer-grip")].map(el=>Number(getComputedStyle(el).opacity));
   const target=syncSharedReturn(view);
   stopSharedMotion(view);
   view.cancelPull?.();
@@ -16568,7 +16588,7 @@ function en(fromHistory=false,instant=false,returningSwipe=false){
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.w-b.w,a.h-b.h);
   const whole=distance(view.f,target);
   const progress=whole?Math.min(1,distance(from,target)/whole):1;
-  animateSharedCard(view,{from,to:target,shadeFrom,shadeTo:0,surfaceFrom,surfaceTo:1,
+  animateSharedCard(view,{from,to:target,shadeFrom,shadeTo:0,surfaceFrom,surfaceTo:1,controlFrom,
     returningSwipe,
     duration:(sharedDecklist||view.d.hasAttribute("data-shared-detail"))?(returningSwipe?175:Math.max(110,175*progress)):returningSwipe?Math.min(255,220+Math.max(0,from.y-view.f.y)*.16):
       Math.max(110,225*progress),
@@ -26697,8 +26717,10 @@ document.addEventListener("visibilitychange",()=>{
     const viewer=s.viewer,scrim=viewer.querySelector(".scrim"),controls=chrome(viewer);
     const duration=opening?OPEN_MS:CLOSE_MS;
     const timing={duration,easing:EASE,fill:"both"};
+    // The adjacent previews leave promptly, before the grid is clear. Their
+    // established geometry remains independent of the synchronized opacity.
     const revealTiming={duration:REVEAL_MS,easing:EASE,fill:"both"};
-    const contentTiming=opening?timing:revealTiming;
+    const contentTiming=cardFlightOpacityTiming(duration);
     viewer.classList.add("decklist-shared-transition");
     card.classList.add("decklist-shared-art-hidden","decklist-shared-rim-hidden");
     Object.assign(art.style,{left:frame.left+"px",top:frame.top+"px",width:frame.width+"px",height:frame.height+"px"});
@@ -26706,8 +26728,8 @@ document.addEventListener("visibilitychange",()=>{
     // scrollport. Both ends use viewport coordinates even after a finger pull.
     viewer.append(art);
     const move=art.animate([{transform:matrix(from,frame)},{transform:matrix(to,frame)}],timing);
-    const shade=scrim?.animate([{opacity:shadeFrom},{opacity:opening?1:0}],revealTiming);
-    const fades=controls.map((el,i)=>el.animate([{opacity:chromeFrom?.[i]??0},{opacity:opening?1:0}],contentTiming));
+    const shade=scrim?.animate(cardFlightOpacityFrames(shadeFrom,opening?1:0,"matte",opening),contentTiming);
+    const fades=controls.map((el,i)=>el.animate(cardFlightOpacityFrames(chromeFrom?.[i]??0,opening?1:0,"content",opening),contentTiming));
     const pullSides=decklistPullSidePreviews(viewer);
     const sideMotion=neighbors(viewer).map((el,i)=>{
       // An initial carousel CSS transition may still report an intermediate
@@ -26726,7 +26748,7 @@ document.addEventListener("visibilitychange",()=>{
     if(panel)panel.style.opacity=String(initialPanel);
     if(scrim)scrim.style.opacity=String(shadeFrom);
     for(const el of controls)el.style.opacity=String(chromeFrom?.[controls.indexOf(el)]??(opening?0:1));
-    const panelMotion=panel?.animate([{opacity:initialPanel},{opacity:opening?1:0}],contentTiming);
+    const panelMotion=panel?.animate(cardFlightOpacityFrames(initialPanel,opening?1:0,"content",opening),contentTiming);
     const motion={art,card,animations:[move,shade,panelMotion,...fades,...sideMotion].filter(Boolean),timer:0,handoffFrame:0,handingOff:false,opening,done};
     s.motion=motion;
     const finish=()=>{
@@ -26893,7 +26915,7 @@ document.addEventListener("visibilitychange",()=>{
    source row (with its label and hit target intact), not a feedback lock. */
 (()=>{
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
-  const OPEN_MS=205,CLOSE_MS=175,REVEAL_MS=95,EASE="cubic-bezier(.22,.68,.28,1)";
+  const OPEN_MS=205,CLOSE_MS=175,EASE="cubic-bezier(.22,.68,.28,1)";
   const TILE="[data-cxpick],[data-a='commander-discover-detail']";
   const exactKeys=["data-directory-exact","data-magic-preview-exact","data-magic-printing-exact","data-home-exact","data-key","data-cxpick"];
   let origin=null,state=null;
@@ -27019,10 +27041,10 @@ document.addEventListener("visibilitychange",()=>{
     const sheet=s.sheet,bg=sheet.previousElementSibling,card=sheet.querySelector("#cdimg");
     const duration=opening?OPEN_MS:CLOSE_MS;
     const timing={duration,easing:EASE,fill:"both"};
-    // The card retains its original flight. The page is revealed sooner
-    // because two overlapping fading layers otherwise compound darkness
-    // across the upper bar until the card has almost landed.
-    const revealTiming=opening?timing:{duration:REVEAL_MS,easing:EASE,fill:"both"};
+    // The matte leads the information on entry and outlasts it on return.
+    // Both still start immediately, settle with artwork, and reverse from
+    // the sampled presentation. No second material or decorative wait.
+    const revealTiming=cardFlightOpacityTiming(duration);
     sheet.classList.add("discovery-shared-transition");
     if(art){
       card?.classList.add("decklist-shared-art-hidden");
@@ -27034,10 +27056,8 @@ document.addEventListener("visibilitychange",()=>{
     if(bg){bg.style.animation="none";bg.style.transition="none";bg.getAnimations().forEach(a=>a.cancel());bg.classList.add("discovery-motion-scrim");bg.style.opacity=String(shadeFrom);}
     sheet.style.opacity=String(panelFrom);
     const move=art?.animate([{transform:matrix(from,frame)},{transform:matrix(to,frame)}],timing);
-    const shade=bg?.animate([{opacity:shadeFrom},{opacity:opening?1:0}],revealTiming);
-    // Fade the entire material/chrome, including its backing, from the first
-    // frame. No hidden black sheet lingers behind a card already at its source.
-    const panel=sheet.animate([{opacity:panelFrom},{opacity:opening?1:0}],revealTiming);
+    const shade=bg?.animate(cardFlightOpacityFrames(shadeFrom,opening?1:0,"matte",opening),revealTiming);
+    const panel=sheet.animate(cardFlightOpacityFrames(panelFrom,opening?1:0,"content",opening),revealTiming);
     const motion={art,animations:[move,shade,panel].filter(Boolean),timer:0,handoffFrame:0,handingOff:false,opening,done};
     s.motion=motion;
     const finish=()=>{

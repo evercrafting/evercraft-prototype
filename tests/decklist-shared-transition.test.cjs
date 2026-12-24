@@ -58,19 +58,19 @@ test("Discovery flight measures the settled card and reverses its existing canva
   assert.match(motion,/cancelAnimationFrame\(motion.handoffFrame\)/);
   assert.match(motion,/sheet\.after\(art\)/,"artwork is independent of the panel opacity and dragged transform");
   assert.match(css,/\.sheet\.cdsheet\.discovery-shared-transition\{--shell-surface-filter:none;will-change:opacity/);
-  assert.match(motion,/const panel=sheet\.animate\(\[\{opacity:panelFrom\},\{opacity:opening\?1:0\}\]/);
+  assert.match(motion,/const panel=sheet\.animate\(cardFlightOpacityFrames\(panelFrom,opening\?1:0,"content",opening\),revealTiming\)/);
   assert.match(motion,/releaseCoreModal\(current,true\)/,"closing releases the next tap");
   assert.match(motion,/current.style.transform=transform/,"preserve the actual dragged sheet pose");
   assert.match(motion,/OPEN_MS=205,CLOSE_MS=175/);
   assert.match(motion,/s.hiddenImage.classList.remove\("discovery-source-hidden"\)/);
   assert.match(motion,/matches.length!==1/,"exact printing only");
   assert.match(motion,/clock.onfinish=finish/,"single geometry clock");
-  assert.match(app,/const shade=scrim\?\.animate\(\[\{opacity:shadeFrom\},\{opacity:opening\?1:0\}\],revealTiming\)/,"scrim clears before artwork lands");
+  assert.match(app,/const shade=scrim\?\.animate\(cardFlightOpacityFrames\(shadeFrom,opening\?1:0,"matte",opening\),contentTiming\)/,"scrim shares the artwork clock and starts revealing immediately");
   assert.match(css,/\.viewer \.slot\{border-radius:var\(--cr\)\}/,"no stationary selected-slot rim");
   assert.match(app,/L.slide.onfinish=null;L.slide.cancel\(\);L.slide=null;\s*track.style.transition="none";track.style.transform=presented/);
 });
 
-test("Card detail reveals background during pull and before the return flight lands",()=>{
+test("Card detail reveals background during pull and throughout the return flight",()=>{
   const app=readFileSync("app.js","utf8"),css=readFileSync("styles.css","utf8");
   const pull=app.slice(app.indexOf("function ec(sheet,"),app.indexOf("function oa()"));
   assert.match(pull,/sharedCardMotion=sheet\.classList\.contains\("discovery-shared-open"\)/);
@@ -78,7 +78,7 @@ test("Card detail reveals background during pull and before the return flight la
   assert.match(pull,/cardRevealDistance=76/);
   assert.match(pull,/opacity 160ms cubic-bezier/,"a canceled pull restores shade in sync with the panel");
   assert.match(app,/OPEN_MS=205,CLOSE_MS=175,REVEAL_MS=95/);
-  assert.match(app,/const revealTiming=opening\?timing:\{duration:REVEAL_MS,easing:EASE,fill:"both"\}/);
+  assert.match(app,/const revealTiming=cardFlightOpacityTiming\(duration\)/);
   assert.match(css,/\.sheet-bg\.card-detail-motion-scrim\{will-change:opacity\}/);
   assert.doesNotMatch(css,/\.sheet-bg\.discovery-motion-scrim\{[^}]*backdrop-filter:none/,"never switch the scrim filter at the flight boundary");
 });
@@ -100,7 +100,8 @@ test("Decklist and nested fullscreen share the short, finger-tracked reveals",()
   assert.match(app,/shade:sharedReveal\?Math\.max\(0,1-y\/76\)/);
   assert.match(app,/\(sharedDecklist\|\|view\.d\.hasAttribute\("data-shared-detail"\)\)\?\(returningSwipe\?175:Math\.max\(110,175\*progress\)\)/);
   assert.match(app,/const sharedReveal=sharedDecklist\|\|view\.d\.hasAttribute\("data-shared-detail"\)/);
-  assert.match(app,/sharedReveal&&shadeTo===0\?\{\.\.\.timing,duration:Math\.min\(95,duration\)\}/);
+  assert.match(app,/const returnOpacity=sharedReveal\?cardFlightOpacityTiming\(duration\)/);
+  assert.match(app,/cardFlightOpacityFrames\(controlFrom\?\.\[i\]\?\?shadeFrom,shadeTo,"content",opening\)/,"fullscreen reversal starts from actual chrome opacity");
   assert.match(app,/!t\.artworkReturned\)t\.sourceContent\.style\.opacity=String\(1-frame\.shade\)/);
   assert.match(css,/\.lb\[data-shared-decklist\],\.lb\[data-shared-decklist\]\.out\{background:transparent\}/);
   assert.match(css,/\.viewer\.decklist-card-viewer \.scrim\{will-change:opacity\}/);
@@ -115,4 +116,37 @@ test("Fullscreen promotion cannot be visually undone by the delayed history clea
   assert.match(app,/motion\.card\.classList\.remove\("decklist-shared-art-hidden","decklist-shared-rim-hidden"\)/);
   assert.match(app,/\{transform:opening\?rest:exit\}\],opening\?timing:revealTiming\)/);
   assert.match(app,/decklistViewerPullChrome\(viewer\):\[\],sides:decklistPullSidePreviews\(viewer\)/);
+});
+
+test("shared card flight opacity starts from the presented pose and settles only with artwork",()=>{
+  const {runInNewContext}=require("node:vm");
+  const app=readFileSync("app.js","utf8");
+  const source=app.slice(app.indexOf("function cardFlightOpacityFrames("),app.indexOf("function animateSharedCard("));
+  assert(source.startsWith("function cardFlightOpacityFrames("),"all shared viewers must use a common layer curve");
+  const {frames,timing}=runInNewContext(source+";({frames:cardFlightOpacityFrames,timing:cardFlightOpacityTiming})");
+  for(const duration of [110,175,205]){
+    const options=timing(duration);
+    assert.equal(options.duration,duration);
+    assert.equal(options.fill,"both");
+    for(const opening of [true,false]){
+      const from=opening?0:1,to=opening?1:0;
+      const matte=frames(from,to,"matte",opening),content=frames(from,to,"content",opening);
+      assert.equal(matte[0].opacity,from);assert.equal(content[0].opacity,from);
+      assert.equal(matte.at(-1).opacity,to);assert.equal(content.at(-1).opacity,to);
+      assert.equal(matte.at(-1).offset,1);assert.equal(content.at(-1).offset,1);
+      for(let i=1;i<matte.length-1;i++){
+        assert(matte[i].opacity>0&&matte[i].opacity<1&&content[i].opacity>0&&content[i].opacity<1);
+        assert(matte[i].opacity>content[i].opacity,"detail material must be protected by the stronger matte");
+        assert( Math.abs(matte[i].opacity+frames(1-from,1-to,"matte",opening)[i].opacity-1)<1e-9,"fullscreen detail and matte are complementary");
+      }
+      for(const presented of [.01,.27,.63,.99]){
+        for(const layer of ["matte","content"]){
+          const reversed=frames(presented,to,layer,opening);
+          assert.equal(reversed[0].opacity,presented,"interruption must never jump to a nominal start");
+          assert.equal(reversed.at(-1).opacity,to);
+          for(let i=1;i<reversed.length;i++)assert((reversed[i].opacity-reversed[i-1].opacity)*(to-presented)>=-1e-9,"no opacity reversal or bounce");
+        }
+      }
+    }
+  }
 });

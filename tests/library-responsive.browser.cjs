@@ -35,6 +35,7 @@ async function assertStatStrip(tile){
   const context=await browser.newContext({...width<1024?devices[engine==="webkit"?"iPhone 13":"Pixel 7"]:{},viewport:{width,height:width>=650?950:844},deviceScaleFactor:1,reducedMotion:"reduce",serviceWorkers:"block"});
   if(process.env.EVERCRAFT_NAV_INSTALLED==="1")await context.addInitScript(()=>Object.defineProperty(navigator,"standalone",{value:true}));
   await useLocalLibrary(context,"Responsive fixture");
+  let collectionResponses=0;
   // Deterministic geometry-only image fixture. Contents do NOT certify catalog art correctness.
   await context.route(url=>url.origin!==new URL(host.base).origin,r=>{
     const req=r.request(),cors={"access-control-allow-origin":"*","access-control-allow-methods":"GET, POST, OPTIONS","access-control-allow-headers":req.headers()["access-control-request-headers"]||"content-type, accept"};
@@ -44,6 +45,17 @@ async function assertStatStrip(tile){
     // artificial 503/CORS failure racing a document reload in WebKit.
     if(req.url()==="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/card-data/catalog/commander-artwork.json"){
       return r.fulfill({status:200,contentType:"application/json",headers:cors,path:path.join(process.cwd(),"data/commander-artwork.json")});
+    }
+    // Decklist and Home can queue background card/price lookups during this
+    // geometry journey. Return the provider's valid empty collection instead
+    // of forcing a transient 503 retry across a document replacement in WebKit.
+    // This neither supplies fake prices nor ignores CORS/page errors; actual
+    // provider success/failure and price semantics have their own tests.
+    if(req.method()==="POST"&&req.url()==="https://api.scryfall.com/cards/collection"){
+      const {identifiers}=req.postDataJSON();
+      assert(Array.isArray(identifiers)&&identifiers.length>0&&identifiers.length<=75,"Valid bounded collection request");
+      collectionResponses++;
+      return r.fulfill({status:200,headers:cors,json:{object:"list",data:[],not_found:identifiers}});
     }
     if(req.resourceType()==="image"&&req.url().includes("cards.scryfall.io/")){
       return r.fulfill({status:200,contentType:"image/webp",headers:cors,path:path.join(process.cwd(),"img/ghoulcaller-gisa-art.webp")});
@@ -210,6 +222,7 @@ async function assertStatStrip(tile){
   const bounds=await last.evaluate(el=>({bottom:el.getBoundingClientRect().bottom,dock:document.querySelector("#dock .cap").getBoundingClientRect().top}));
   assert(bounds.bottom<=bounds.dock+1,"Last cover can scroll above floating dock: "+JSON.stringify(bounds));
   assert.deepEqual(errors,[]);
+  console.log("LIBRARY_COLLECTION_FIXTURE",JSON.stringify({engine,width,collectionResponses}));
   console.log(engine,width,"PASS Library 2.0 responsive geometry, exact original art source, both densities, search/pagination, no history pollution, dock clearance");
  }finally{await browser.close();await host.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
