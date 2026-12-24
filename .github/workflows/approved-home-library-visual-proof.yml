@@ -86,7 +86,7 @@ jobs:
                 assert.deepEqual(await getPose(),intended,"independent readiness must preserve the exact held pose");
                 console.log("PAIRED_PAINT_READINESS",JSON.stringify(readiness));
           """
-          p.write_text(source.replace(ready_anchor,ready_anchor+"\\n"+ready_patch).replace(anchor,patch+anchor))
+          p.write_text(source.replace(ready_anchor,ready_anchor+"\n"+ready_patch).replace(anchor,patch+anchor))
           PY
             node --check tests/card-browse-density.browser.cjs
             set +e
