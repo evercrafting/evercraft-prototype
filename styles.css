@@ -1702,8 +1702,22 @@ html[data-notification-pointer] .notify-bell:focus-visible{outline:none}
 .notify-unread-label{font-size:0}
 .notify-unread-label::before{content:"";display:block;width:6px;height:6px;border-radius:50%;background:var(--ec-state-info)}
 .notify-unread-label.is-read{display:none}
-.notify-clear{position:absolute;inset:4px -85px 4px auto;width:80px;min-height:44px;border:0;border-radius:10px;background:var(--ec-tonal-control);color:var(--text);font-size:.83rem;font-weight:650;opacity:0;pointer-events:none}
-.notify-row[data-note-revealed]>.notify-clear{opacity:1;pointer-events:auto}
+.notification-sheet .notify-row{--notify-offset:0px;gap:0;overflow:clip}
+.notification-sheet .notify-row > :is(a,button:not(.notify-clear)){
+  display:grid;grid-template-columns:46px minmax(0,1fr) clamp(62px,19vw,76px);
+  transform:translateX(calc(-1 * var(--notify-offset)));transition:transform 220ms cubic-bezier(.22,.72,.25,1);
+}
+.notification-sheet .notify-row-copy{align-self:start;padding-top:4px}
+.notification-sheet .notify-row-copy b{line-height:1.25}
+.notification-sheet .notify-row-meta{align-self:start;padding-top:6px;text-align:right;line-height:1.25;font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere}
+.notify-clear{position:absolute;inset:4px 0 4px 0;width:100%;min-height:44px;padding:0;border:0;border-radius:10px;background:var(--ec-tonal-control);color:var(--text);font-size:.83rem;font-weight:650;display:flex;align-items:center;justify-content:flex-start;pointer-events:none;transform:translateX(calc(100% - var(--notify-offset)));transition:transform 220ms cubic-bezier(.22,.72,.25,1)}
+.notify-clear span{flex:0 0 88px;text-align:center;transform:translateX(max(0px,calc((var(--notify-offset) - 88px)/2)));transition:transform 220ms cubic-bezier(.22,.72,.25,1)}
+.notify-row[data-note-revealed]:not([data-note-dragging]):not([data-note-removing])>.notify-clear{pointer-events:auto}
+.notification-sheet .notify-row[data-note-dragging] > :is(a,button),.notification-sheet .notify-row[data-note-dragging] .notify-clear span{transition:none}
+.notify-row[data-note-removing]{pointer-events:none}
+@media(prefers-reduced-motion:reduce){
+  .notification-sheet .notify-row > :is(a,button:not(.notify-clear),button.notify-clear),.notification-sheet .notify-row .notify-clear span{transition:none}
+}
 .notify-clear:active,.notify-options button:active{background:var(--ec-tonal-control-active)}
 .notify-options{position:absolute;z-index:2;top:calc(100% + 6px);right:0;width:max-content;max-width:calc(100vw - 30px);padding:5px;border-radius:14px;background:var(--ec-tonal-popover);box-shadow:0 8px 22px #0005}
 .notify-options[hidden]{display:none}

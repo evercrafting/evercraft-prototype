@@ -4036,7 +4036,7 @@ function renderInboxLayout(sheet=document.querySelector(".notification-sheet")){
   const groups=[[],[]];
   const rows=[...state.local.values(),...state.social].sort((a,b)=>+b.dataset.noteDate-+a.dataset.noteDate);
   for(const row of rows){
-    if(state.hidden.has(row.dataset.noteKey)||(state.filter==="unread"&&!row.classList.contains("unread")))continue;
+    if((state.hidden.has(row.dataset.noteKey)&&!state.removing?.has(row))||(state.filter==="unread"&&!row.classList.contains("unread")))continue;
     const date=Number(row.dataset.noteDate),calendarDate=row.dataset.noteCalendarDate;
     const calendarDay=calendarDate?releaseDay(calendarDate):NaN;
     const dateOnly=Number.isFinite(calendarDay);
@@ -4053,7 +4053,7 @@ function renderInboxLayout(sheet=document.querySelector(".notification-sheet")){
       clear.className="notify-clear";clear.type="button";
       clear.setAttribute("aria-label","Clear notification from this view");
       clear.setAttribute("aria-description",row.querySelector("b")?.textContent||"Notification");
-      clear.textContent="Clear";
+      clear.innerHTML="<span>Clear</span>";
       clear.onclick=()=>hideInboxRow(row,sheet);
       clear.onfocus=()=>revealInboxRow(sheet,row);
       row.append(clear);
@@ -4082,18 +4082,26 @@ function renderInboxLayout(sheet=document.querySelector(".notification-sheet")){
   clearAll.disabled=!rows.some(row=>!state.hidden.has(row.dataset.noteKey));
   if(clearAll.disabled&&document.activeElement===clearAll)trigger.focus({preventScroll:true});
 }
+// A single offset drives both independent layers. The row itself never moves
+// during a drag: only the actual notification and the trailing action rail do.
+const inboxRevealWidth=88;
+function setInboxOffset(row,offset,dragging=false){
+  row.style.setProperty("--notify-offset",Math.max(0,offset)+"px");
+  row.toggleAttribute("data-note-dragging",dragging);
+  row.toggleAttribute("data-note-revealed",offset>0);
+}
+function presentedInboxOffset(row){
+  // Sample once at contact start, so an interrupted settle reverses from the
+  // actual painted location instead of jumping to the previous target.
+  const value=getComputedStyle(row.firstElementChild).transform;
+  return value==="none"?0:Math.max(0,-new DOMMatrixReadOnly(value).m41);
+}
 function revealInboxRow(sheet,row){
   const state=inboxPanels.get(sheet);
   if(!state)return;
-  if(state.revealed&&state.revealed!==row){
-    state.revealed.removeAttribute("data-note-revealed");
-    state.revealed.style.transform="";
-  }
+  if(state.revealed&&state.revealed!==row)setInboxOffset(state.revealed,0);
   state.revealed=row;
-  if(row){
-    row.setAttribute("data-note-revealed","");
-    row.style.transform="translateX(-85px)";
-  }
+  if(row)setInboxOffset(row,inboxRevealWidth);
 }
 function hideInboxRow(row,sheet){
   const state=inboxPanels.get(sheet);
@@ -4102,31 +4110,45 @@ function hideInboxRow(row,sheet){
   const active=row.contains(document.activeElement);
   if(state.revealed===row)state.revealed=null;
   const finish=()=>{
+    state.removing?.delete(row);
     if(!sheet.isConnected)return;
     renderInboxLayout(sheet);
     if(active&&(document.activeElement===document.body||row.contains(document.activeElement)))sheet.querySelector('[data-inbox-filter][aria-pressed="true"]')?.focus({preventScroll:true});
   };
-  if(matchMedia("(prefers-reduced-motion: reduce)").matches||!row.animate)finish();
-  else row.animate([{opacity:1,transform:row.style.transform||"none"},{opacity:0,transform:"translateX(-100px)"}],
-    {duration:140,easing:"ease-out",fill:"both"}).finished.then(finish,finish);
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches||!row.animate){finish();return;}
+  // Keep the row slot until its own collapse finishes (unless a refreshed
+  // account result replaces it). No delayed click can activate a clearing row.
+  (state.removing??=new Set()).add(row);
+  const height=row.getBoundingClientRect().height;
+  row.setAttribute("data-note-removing","");
+  row.firstElementChild.tabIndex=-1;
+  row.querySelector(".notify-clear").tabIndex=-1;
+  setInboxOffset(row,row.clientWidth);
+  row.animate([{height:height+"px",opacity:1},{height:"0px",opacity:0}],
+    {duration:220,easing:"cubic-bezier(.22,.72,.25,1)",fill:"both"}).finished.then(finish,finish);
 }
 function inboxRowsGesture(sheet){
   let drag,suppressUntil=0,hold;
   const content=sheet.querySelector(".notify-content");
   const cancelHold=()=>{clearTimeout(hold);hold=undefined;};
+  const settle=(contact,open)=>{
+    if(open)revealInboxRow(sheet,contact.row);
+    else{revealInboxRow(sheet,null);setInboxOffset(contact.row,0);}
+  };
   content.addEventListener("pointerdown",event=>{
     // Only the compatibility click from the completed gesture is stale.
     if(event.isPrimary)suppressUntil=0;
     cancelHold();
     if(event.pointerType!=="touch"||!event.isPrimary){
-      if(drag){drag.row.style.transform="";drag.row.removeAttribute("data-note-revealed");revealInboxRow(sheet,null);}
+      if(drag)settle(drag,drag.initial>=inboxRevealWidth/2);
       drag=null;return;
     }
     const row=event.target.closest(".notify-row");
     if(event.target.closest(".notify-clear"))return;
-    revealInboxRow(sheet,null);
-    if(!row)return;
-    const contact=drag={row,id:event.pointerId,x:event.clientX,y:event.clientY,active:false,held:false};
+    if(!row||row.hasAttribute("data-note-removing")){revealInboxRow(sheet,null);return;}
+    const initial=presentedInboxOffset(row);
+    if(!initial)revealInboxRow(sheet,null);
+    const contact=drag={row,id:event.pointerId,x:event.clientX,y:event.clientY,initial,width:row.clientWidth,active:false,held:false};
     hold=setTimeout(()=>{
       if(drag!==contact||!row.isConnected||!sheet.isConnected)return;
       contact.held=true;revealInboxRow(sheet,row);
@@ -4134,38 +4156,41 @@ function inboxRowsGesture(sheet){
   });
   content.addEventListener("pointermove",event=>{
     if(!drag||drag.id!==event.pointerId||drag.held)return;
+    if(!drag.row.isConnected){cancelHold();drag=null;return;}
     const x=event.clientX-drag.x,y=event.clientY-drag.y;
     if(!drag.active&&Math.max(Math.abs(x),Math.abs(y))>9){
       cancelHold();
-      if(x>=-9||Math.abs(x)<Math.abs(y)*1.4){drag=null;return;}
+      if((x>=-9&&!(drag.initial>0&&x>9))||Math.abs(x)<Math.abs(y)*1.4){drag=null;return;}
       drag.active=true;
-      drag.row.setAttribute("data-note-revealed","");
       try{content.setPointerCapture(event.pointerId);}catch{}
     }
     if(drag.active){
-      if(!matchMedia("(prefers-reduced-motion: reduce)").matches)
-        drag.row.style.transform="translateX("+Math.max(-85,Math.min(0,x))+"px)";
+      // No geometry reads, timers or transition lag during the held drag.
+      setInboxOffset(drag.row,Math.min(drag.width,Math.max(0,drag.initial-x)),true);
     }
   },{passive:true});
-  // Claim only a recognized single-finger row swipe, never native vertical scrolling.
   content.addEventListener("touchmove",event=>{
     if(drag?.active&&event.touches.length===1&&event.cancelable)event.preventDefault();
   },{passive:false});
   function end(event){
     if(!drag||drag.id!==event.pointerId)return;
-    // Moving implicit touch capture off the row button emits a bubbling loss.
+    // Ignore capture transfer to the list, but settle genuine cancellation.
     if(event.type==="lostpointercapture"&&content.hasPointerCapture(event.pointerId))return;
     cancelHold();
     const held=drag;drag=null;
     if(held.active||held.held)suppressUntil=performance.now()+300;
+    if(!held.row.isConnected)return;
     if(held.held){
       if(event.type!=="pointerup")revealInboxRow(sheet,null);
       return;
     }
-    const distance=held.x-event.clientX;
-    if(event.type==="pointerup"&&held.active&&distance>59)hideInboxRow(held.row,sheet);
-    else if(event.type==="pointerup"&&held.active&&distance>30)revealInboxRow(sheet,held.row);
-    else {held.row.style.transform="";held.row.removeAttribute("data-note-revealed");}
+    if(!held.active)return;
+    const distance=Math.max(0,held.initial+held.x-event.clientX);
+    if(event.type!=="pointerup"){settle(held,held.initial>=inboxRevealWidth/2);return;}
+    // A short swipe exposes Clear. Only a deliberate, substantially longer
+    // contact clears immediately; a reversal uses the release coordinate.
+    if(distance>=Math.max(116,held.width*.44)&&held.x-event.clientX>30)hideInboxRow(held.row,sheet);
+    else settle(held,distance>30);
   }
   for(const event of ["pointerup","pointercancel","lostpointercapture"])content.addEventListener(event,end);
   content.addEventListener("click",event=>{
@@ -4173,8 +4198,9 @@ function inboxRowsGesture(sheet){
   },true);
   content.addEventListener("contextmenu",event=>{
     const row=event.target.closest(".notify-row");
-    if(!row)return;
+    if(!row||row.hasAttribute("data-note-removing"))return;
     event.preventDefault();cancelHold();
+    if(drag?.active)return;
     if(drag)drag.held=true;
     revealInboxRow(sheet,row);
   });
