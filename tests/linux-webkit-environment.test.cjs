@@ -32,3 +32,43 @@ test('stationary native wheel is invalid even with excellent raw timing',()=>{
  assert.deepEqual(nativeInputVerdict(raw,320),{...raw,inputValid:true});
  assert.deepEqual(nativeInputVerdict({...raw,valid:false},320),{...raw,valid:false,inputValid:true});
 });
+
+const {nativeContrast,parseFdInfo,browserContrast}=require('./support/linux-gpu-qualification.cjs');
+const dev='/dev/dri/renderD128';
+const device={device:dev,character:true,driver:'amdgpu'};
+const goodNative={context:true,drawReadback:true,glError:0,forcedSoftware:false,glRenderer:'AMD Radeon RX',renderFds:[dev]};
+const softNative={context:true,drawReadback:true,glError:0,forcedSoftware:true,glRenderer:'llvmpipe (LLVM 20)',renderFds:[]};
+test('native qualification requires an actual direct character device, native hardware readback and forced software contrast',()=>{
+ assert.equal(nativeContrast([device],goodNative,softNative).qualified,true);
+ for(const bad of [
+  nativeContrast([],goodNative,softNative),
+  nativeContrast([{...device,driver:'hyperv_drm'}],goodNative,softNative),
+  nativeContrast([{...device,driver:'virtio_gpu'}],goodNative,softNative),
+  nativeContrast([{...device,character:false}],goodNative,softNative),
+  nativeContrast([device],{...goodNative,glRenderer:'Apple GPU'},softNative),
+  nativeContrast([device],{...goodNative,glRenderer:'llvmpipe'},softNative),
+  nativeContrast([device],{...goodNative,renderFds:[]},softNative),
+  nativeContrast([device],{...goodNative,drawReadback:false},softNative),
+  nativeContrast([device],goodNative,{...softNative,renderFds:null}),
+  nativeContrast([device],goodNative,{...softNative,renderFds:[dev]}),
+  nativeContrast([device],goodNative,{...softNative,glRenderer:'AMD Radeon RX'}),
+ ]) assert.equal(bad.qualified,false);
+});
+test('fdinfo requires known client and actual monotonically increasing render engine accounting',()=>{
+ const fd=(count)=>parseFdInfo('drm-driver:\tamdgpu\ndrm-client-id:\t7\ndrm-engine-gfx:\t'+count+' ns\ndrm-engine-copy:\t123 ns');
+ const proc=(count,owned=true,id=42)=>({id,owned,renderActivity:{readable:true,rows:[{device:dev,info:fd(count)}]}});
+ assert.deepEqual(fd(100),{driver:'amdgpu',client:'7',engines:{gfx:100}});
+ assert.equal(parseFdInfo('drm-engine-gfx: 20 ns'),null);
+ assert.equal(browserContrast([proc(100)],[proc(120)],[dev],'default').qualified,true);
+ assert.equal(browserContrast([proc(100)],[proc(100)],[dev],'default').qualified,false);
+ assert.equal(browserContrast([proc(100)],[proc(90)],[dev],'default').qualified,false);
+ assert.equal(browserContrast([proc(100,false)],[proc(200,false)],[dev],'default').qualified,false);
+ assert.equal(browserContrast([proc(100)],[proc(200,true,43)],[dev],'default').qualified,false);
+ assert.equal(browserContrast([proc(100)],[proc(200)],[],'default').qualified,false);
+ assert.equal(browserContrast([proc(100)],[proc(200)],[dev],'forced-software').qualified,false);
+ const noGpu={id:42,owned:true,renderActivity:{readable:true,rows:[]}};
+ assert.equal(browserContrast([noGpu],[noGpu],[dev],'forced-software').qualified,true);
+ assert.equal(browserContrast([noGpu],[{...noGpu,renderActivity:null}],[dev],'forced-software').qualified,false);
+ assert.equal(browserContrast([noGpu],[{...noGpu,renderActivity:{readable:false,rows:[]}}],[dev],'forced-software').qualified,false);
+ assert.equal(browserContrast([noGpu],[],[dev],'forced-software').qualified,false);
+});

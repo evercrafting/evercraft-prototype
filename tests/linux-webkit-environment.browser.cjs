@@ -9,6 +9,8 @@ const path=require('node:path');
 const os=require('node:os');
 const crypto=require('node:crypto');
 const {execFileSync}=require('node:child_process');
+const gpu=require('./support/linux-gpu-qualification.cjs');
+const requireGpu=process.env.EC_QA_REQUIRE_GPU==='1';
 const read=p=>{try{return fs.readFileSync(p,'utf8')}catch{return null}};
 const entries=p=>{try{return fs.readdirSync(p)}catch{return []}};
 const link=p=>{try{return fs.readlinkSync(p)}catch{return null}};
@@ -32,7 +34,7 @@ function observeProcesses(){
   let fds=null;try{fds=fs.readdirSync(fdDir).map(fd=>link(fdDir+'/'+fd)).filter(x=>x&&/^\/dev\/dri\/(?:card|renderD)\d+$/.test(x))}catch{}
   const stat=parseStat(read(root+'/stat'));
   const sched=read(root+'/schedstat')?.trim().split(/\s+/).map(Number);
-  rows.push({id:Number(id),comm,backend:exe?.includes('minibrowser-wpe')?'WPE':exe?.includes('minibrowser-gtk')?'GTK':null,mapsReadable:maps!==null,driverMaps:mapDrivers(maps),drmFds:fds===null?null:[...new Set(fds)].sort(),stat,schedWaitNs:sched?.length>=3&&Number.isFinite(sched[1])?sched[1]:null});
+  rows.push({...(requireGpu?{owned:gpu.isDescendant(id),renderActivity:gpu.isDescendant(id)?gpu.processRenderActivity(id):null}:{}),id:Number(id),comm,backend:exe?.includes('minibrowser-wpe')?'WPE':exe?.includes('minibrowser-gtk')?'GTK':null,mapsReadable:maps!==null,driverMaps:mapDrivers(maps),drmFds:fds===null?null:[...new Set(fds)].sort(),stat,schedWaitNs:sched?.length>=3&&Number.isFinite(sched[1])?sched[1]:null});
  }
  return rows;
 }
@@ -59,8 +61,16 @@ function rasterDiff(a,b){
 }
 module.exports={parseStat,mapDrivers,pressure,numericFields,geometryEqual,rasterDiff,difference,nativeInputVerdict};
 
+function gpuPreflight(){
+ assert.equal(process.platform,'linux');
+ const receipt=gpu.qualifyNative(path.join(__dirname,'support/linux-egl-probe.py'));
+ console.log('EC_LINUX_GPU_PREFLIGHT',JSON.stringify({...receipt,diagnosticOnly:true,strictAcceptance:false}));
+ assert(receipt.qualified,'GPU comparison unqualified: '+receipt.reasons.join(', '));
+ return receipt;
+}
 async function run(){
  assert.equal(process.platform,'linux');
+ const gpuReceipt=requireGpu?gpuPreflight():null;
  const pw=process.env.EVERCRAFT_PLAYWRIGHT||'playwright';
  const {webkit,devices}=require(pw);
  const {PNG}=require('node:module').createRequire(require.resolve(pw))('playwright-core/lib/utilsBundle');
@@ -76,6 +86,7 @@ async function run(){
  const origin=new URL(host.base).origin, width=390,height=650, selector='#app > main.screen';
  const routes=['#/home','#/decks','#/new'];
  const frozen=new Map(), references=new Map(), results=[];
+ let activeArm=null;
  const controlHtml='<style>html,body{margin:0;height:100%;overflow:hidden;background:#101010}main{height:100%;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}div{height:249px;border-bottom:1px solid #272727}</style><main>'+('<div></div>'.repeat(24))+'</main>';
  const geom=pane=>pane.evaluate(el=>{const r=el.getBoundingClientRect();return {range:el.scrollHeight-el.clientHeight,left:r.left,top:r.top,width:r.width,height:r.height,scrollWidth:el.scrollWidth}});
  async function settle(page,pane){await pane.evaluate(el=>el.scrollTop=0);await page.waitForTimeout(260)}
@@ -92,7 +103,7 @@ async function run(){
   const moved=await pane.evaluate(el=>el.scrollTop);
   // Keep invalid input observations, explicitly invalid; do not stop the
   // other disjoint diagnostic workloads or claim a nonmoving run is green.
-  return {...nativeInputVerdict(summarize(raw),moved),geometry,moved,hit,host:difference(a,b)};
+  return {...nativeInputVerdict(summarize(raw),moved),geometry,moved,hit,host:difference(a,b),...(gpuReceipt?{gpuEvidence:gpu.browserContrast(a.processes,b.processes,gpuReceipt.trustedDevices,activeArm)}:{})};
  }
  async function images(page){await page.evaluate(async()=>{const visible=[...document.images].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.height&&r.bottom>0&&r.top<innerHeight+400});await Promise.race([Promise.allSettled([document.fonts?.ready,...visible.map(i=>i.decode())]),new Promise(r=>setTimeout(r,900))])})}
  async function raster(page,pane,y){await pane.evaluate((el,y)=>el.scrollTop=y,y);await page.waitForTimeout(200);assert.equal(await pane.evaluate(el=>el.scrollTop),y,'raster scroll placement');return PNG.sync.read(await page.screenshot({animations:'disabled',caret:'hide'}))}
@@ -107,7 +118,8 @@ async function run(){
  log('EC_LINUX_HOST',{cpuCount:os.cpus().length,availableParallelism:os.availableParallelism(),release:os.release(),arch:os.arch(),drm:entries('/dev/dri'),drivers:entries('/sys/class/drm').filter(n=>/^(card|renderD)\d+$/.test(n)).map(n=>({node:n,driver:link('/sys/class/drm/'+n+'/device/driver')?.split('/').pop()||null})),initial:hostSnapshot(),launcher:read(webkit.executablePath())?.includes('minibrowser-wpe')||false,defaultSoftwareEnv:process.env.LIBGL_ALWAYS_SOFTWARE||null});
  try{
   for(const [idx,arm] of ['default','forced-software','forced-software','default'].entries()){
-   const env={...process.env};if(arm==='forced-software')env.LIBGL_ALWAYS_SOFTWARE='1';
+   activeArm=arm;
+   const env={...process.env};if(requireGpu)delete env.LIBGL_ALWAYS_SOFTWARE;if(arm==='forced-software')env.LIBGL_ALWAYS_SOFTWARE='1';
    const browser=await webkit.launch({headless:!headed,env});let ctx;
    try{
     ctx=await contextFor(browser);
@@ -146,8 +158,10 @@ async function run(){
   }
   assert.equal(results.length,12,'complete four-pass, three-route frozen experiment');
   for(const route of routes){const samples=results.filter(r=>r.route===route);log('EC_LINUX_PAIR',{route,comparable:samples.every(r=>r.comparable),samples:samples.map(r=>({arm:r.arm,trial:r.trial,p95:r.p95,max:r.max,moved:r.moved,verdict:r.verdict,pixels:r.pixels,comparable:r.comparable,pressureUs:r.host.pressureUs,cgroupThrottledUs:r.host.cgroupThrottledUs,hostStealTicks:r.host.hostStealTicks}))})}
-  log('EC_LINUX_DONE',{frozenSamples:results.length,comparable:results.filter(r=>r.comparable).length,strictAcceptance:false});
+  const gpuContrastQualified=!!gpuReceipt&&results.every(r=>r.gpuEvidence?.qualified);
+  log('EC_LINUX_DONE',{frozenSamples:results.length,comparable:results.filter(r=>r.comparable).length,gpuContrastQualified,strictAcceptance:false});
+  if(requireGpu)assert(gpuContrastQualified,'GPU contrast unqualified: missing native WebKit render-engine activity/forced-software evidence; do not certify');
   assert(results.every(r=>r.comparable),'incomplete comparable frozen diagnostic; retain all invalid samples');
  }finally{await host.close()}
 }
-if(require.main===module)run().catch(error=>{console.error('EC_LINUX_DIAGNOSTIC_FAILED',error);process.exitCode=1});
+if(require.main===module)Promise.resolve().then(()=>process.argv.includes('--gpu-preflight')?gpuPreflight():run()).catch(error=>{console.error('EC_LINUX_DIAGNOSTIC_FAILED',error);process.exitCode=1});

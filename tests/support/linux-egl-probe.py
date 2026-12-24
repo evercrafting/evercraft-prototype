@@ -71,6 +71,25 @@ def probe():
             result["rgba"] = list(px)
             result["glError"] = bind(gl, "glGetError", u)()
             result["drawReadback"] = result["glError"] == 0 and all(abs(a-b) <= 2 for a,b in zip(px,[64,128,191,255]))
+            # Inspect this native context while it is current; report only
+            # render-node identities, never unrelated file descriptors.
+            render_fds = set()
+            fd_readable = True
+            try:
+                for fd in Path("/proc/self/fd").iterdir():
+                    try:
+                        device = os.readlink(fd)
+                    except FileNotFoundError:
+                        # The directory enumeration's own FD may have closed.
+                        continue
+                    except OSError:
+                        fd_readable = False
+                        continue
+                    if device.startswith("/dev/dri/renderD") and device[16:].isdigit():
+                        render_fds.add(device)
+            except OSError:
+                fd_readable = False
+            result["renderFds"] = sorted(render_fds) if fd_readable else None
         finally:
             make_current(dpy, None, None, None)
             if ctx: destroy_context(dpy, ctx)

@@ -111,3 +111,28 @@ GTK [51633727753](https://github.com/evercrafting/evercraft-prototype/actions/ru
 All WPE frozen rows over budget; comparable GTK rows on Decks/New also over budget. Two WPE live input samples stationary and explicitly invalid—not performance passes; no inference about live input without a valid sample. First GTK run's WPE fixture stopped at a stationary wheel; one bounded fixture-only correction retained invalid input and completed independent frozen samples. No additional retry. Native software path is established and frozen stalls exclude app JS as the sole explanation; they do not prove all latency originates from the renderer, or predict actual phone scanout. The experiment's success means evidence completeness, not strict acceptance.
 
 Retain the diagnostic source/tests, remove temporary hosted push/job wiring after the one-shot run, no new schedules or provisioning. Next controlled comparison: same workload and exact revision on a trusted GPU-backed Linux host, verify native backend and compositor, maintain every existing threshold; no assumption GPU alone fixes it. Existing cross-engine Decklist bounds/underline and artwork fallback batching candidates need clean reconciliation against current main and strict exact-head validation before shipping. No alterations to protected release, approved visuals, persistent dock, data, cache behavior or thresholds based on this diagnostic. Physical 60/120 Hz Apple and Android device validation is separate.
+
+### GPU-backed Linux qualification (owner follow-up, diagnostic only)
+
+The installed Pages repository is on a personal GitHub Pro account with no configured self-hosted runner. GitHub-hosted GPU larger runners require an organization/enterprise Team or Enterprise Cloud plan (https://docs.github.com/en/actions/how-tos/manage-runners/larger-runners/use-larger-runners?platform=linux). Do not change account plan, create a runner, enable billing or schedule jobs to obtain a green result. Reuse a trusted, available GPU-backed Linux test machine when explicitly available; keep its QA checkout disposable, read-only with respect to the live origin, no secrets/user account or release permissions.
+
+From the **exact production-benchmark checkout**, with the separately checked-out diagnostic revision in `../diagnostics`, the existing pinned Playwright 1.56.1 and installed Linux WebKit dependencies, first run:
+
+```sh
+node ../diagnostics/tests/linux-webkit-environment.browser.cjs --gpu-preflight
+```
+
+A native try must show a direct render-node character device/known non-virtual kernel driver, recognized non-software native EGL renderer, native context/draw/readback, and an open matching render-node FD. The explicit forced arm must show known software rendering and no render-node FD. Any unavailable, unknown, or contradictory evidence fails closed. The current CPU-only scratch host is correctly rejected (native default/forced both llvmpipe, no render node); six focused unit tests, JS syntax and Python compilation pass. This is a preflight, not a hardware measurement.
+
+Only on a qualified host, from the exact verified benchmark checkout (set the actual verified live SHA; use a real GPU-capable display for GTK, not a software Xvfb substitute):
+
+```sh
+export EC_LIVE_BASELINE_SHA=f6450998503097e86344c5b3324bca81cbc65f1c
+# Substitute a later SHA only after independently verifying its live release.
+test "$(git rev-parse HEAD)" = "$EC_LIVE_BASELINE_SHA"
+export EVERCRAFT_PLAYWRIGHT="/absolute/path/to/pinned/node_modules/playwright"
+EC_QA_REQUIRE_GPU=1 EC_QA_HEADED=0 node ../diagnostics/tests/linux-webkit-environment.browser.cjs
+EC_QA_REQUIRE_GPU=1 EC_QA_HEADED=1 node ../diagnostics/tests/linux-webkit-environment.browser.cjs
+```
+
+In each same-host ABBA comparison the default frozen native-wheel interval must include increasing DRM render/graphics-engine accounting on matching render-node/client/engine in a WebKit process descended from this test process. Forced software must have readable owned process observations without a render-node FD, in addition to the native preflight. Missing fdinfo support, virtual or unknown device, process attribution uncertainty, stationary input, pixel difference, calibration failure or other missing comparisons are not proof; retain raw results. Positive DRM activity is evidence of native WebKit graphics work, not proof of physical scanout or all compositor work. The 12 frozen rows per port and original geometry/pixel/native wheel constraints remain unchanged. Ordinary software-host diagnostic mode is unchanged. A qualified GPU contrast remains diagnostic only; the independent seven-route strict suite and actual physical 60/120 Hz iOS/Android acceptance are still required. No workflow activation or production changes.
