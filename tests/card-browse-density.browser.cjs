@@ -130,40 +130,80 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
        const sheet=document.querySelector(".cdsheet"),bg=sheet?.previousElementSibling,flight=document.querySelector(".discovery-shared-flight");
        const motion=flight?.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.transform));
        if(!motion)return null;
-       const layers=[bg,sheet].map(node=>node.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.opacity!==undefined)));
+       const nodes=[bg,sheet,...sheet.querySelectorAll(":scope > .sheet-chrome,:scope > .sheet-scroll")];
+       const layers=nodes.map(node=>node.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.opacity!==undefined)));
        const duration=motion.effect.getTiming().duration;
-       const samples=[.25,.42,.75].map(progress=>{
+       const samples=[.12,.30,.42,.55,.75,.95].map(progress=>{
         for(const a of [motion,...layers]){a.pause();a.currentTime=duration*progress;}
-        return [Number(getComputedStyle(bg).opacity),Number(getComputedStyle(sheet).opacity),Number(getComputedStyle(flight).opacity)];
+        return [...nodes.map(node=>Number(getComputedStyle(node).opacity)),Number(getComputedStyle(flight).opacity)];
        });
        for(const a of [motion,...layers])a.finish();
        return {duration,durations:layers.map(a=>a.effect.getTiming().duration),samples};
       });
       assert(phase,"decoded tile has one shared entrance at density "+n);
-      assert.deepEqual(phase.durations,[phase.duration,phase.duration]);
-      for(const [shade,detail,face] of phase.samples)
-       assert(shade>detail&&detail>0&&shade<1&&face===1,JSON.stringify(phase));
+      assert.deepEqual(phase.durations,Array(4).fill(phase.duration));
+      for(const [shade,surface,chrome,details,face] of phase.samples)
+       assert(face===1&&(Math.max(chrome,details)<.005||Math.min(shade,surface)>.995),JSON.stringify(phase));
+      assert(phase.samples.some(([shade,surface,chrome,details])=>shade<.95&&surface<.95&&chrome<.005&&details<.005));
+      assert(phase.samples.some(([shade,surface,chrome,details])=>shade>.995&&surface>.995&&chrome>.05&&details>.05));
       await page.waitForFunction(()=>!document.querySelector(".discovery-shared-flight"));
-      const exit=await page.evaluate(()=>{
+      const exit=await page.evaluate(hold=>{
         const sheet=document.querySelector(".cdsheet"),bg=sheet.previousElementSibling;
         sheet.querySelector(".cdx").click();
         const flight=document.querySelector(".discovery-shared-flight");
         const motion=flight?.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.transform));
         if(!motion)return null;
-        const layers=[bg,sheet].map(node=>node.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.opacity!==undefined)));
+        const nodes=[bg,sheet,...sheet.querySelectorAll(":scope > .sheet-chrome,:scope > .sheet-scroll")];
+        const layers=nodes.map(node=>node.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.opacity!==undefined)));
         const duration=motion.effect.getTiming().duration;
-        const samples=[.42,.75,.95].map(progress=>{
+        const samples=[.12,.25,.42,.75,.95].map(progress=>{
           for(const a of [motion,...layers]){a.pause();a.currentTime=duration*progress;}
-          return [Number(getComputedStyle(bg).opacity),Number(getComputedStyle(sheet).opacity),
-            Number(getComputedStyle(flight).opacity),document.querySelectorAll(".discovery-shared-flight").length];
+          return [...nodes.map(node=>Number(getComputedStyle(node).opacity)),Number(getComputedStyle(flight).opacity),document.querySelectorAll(".discovery-shared-flight").length];
         });
-        for(const a of [motion,...layers])a.finish();
+        if(hold){
+          for(const a of [motion,...layers])a.currentTime=duration*.55;
+          window.finishDensityCardFlight=()=>{for(const a of [motion,...layers])a.finish();};
+        }else for(const a of [motion,...layers])a.finish();
         return {duration,durations:layers.map(a=>a.effect.getTiming().duration),samples};
-      });
+      },n===3);
       assert(exit,"decoded tile has one shared return at density "+n);
-      assert.deepEqual(exit.durations,[exit.duration,exit.duration]);
-      for(const [shade,detail,face,count] of exit.samples)
-        assert(shade>detail&&detail>0&&shade<1&&face===1&&count===1,JSON.stringify(exit));
+      assert.deepEqual(exit.durations,Array(4).fill(exit.duration));
+      for(const [shade,surface,chrome,details,face,count] of exit.samples)
+        assert(face===1&&count===1&&(Math.max(chrome,details)<.005||Math.min(shade,surface)>.995),JSON.stringify(exit));
+      assert(exit.samples.some(([shade,surface,chrome,details])=>shade<.95&&surface<.95&&chrome<.005&&details<.005));
+      assert(exit.samples.some(([shade,surface,chrome,details])=>shade>.995&&surface>.995&&chrome>.05&&details>.05));
+      if(n===3){
+        // Actual composed pixels at the owner's ghost-frame phase. Removing
+        // the entire outgoing foreground must not alter what the screen paints.
+        await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+        const visible=await page.screenshot({scale:"css"});
+        const front=page.locator(".cdsheet > .sheet-chrome,.cdsheet > .sheet-scroll");
+        await front.evaluateAll(nodes=>nodes.forEach(node=>node.style.visibility="hidden"));
+        await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+        const noForeground=await page.screenshot({scale:"css"});
+        await front.evaluateAll(nodes=>nodes.forEach(node=>node.style.visibility=""));
+        const raster=await page.evaluate(async ([a,b])=>{
+          const pixels=async data=>{
+            const img=new Image();img.src="data:image/png;base64,"+data;await img.decode();
+            const canvas=document.createElement("canvas");canvas.width=img.width;canvas.height=img.height;
+            const ctx=canvas.getContext("2d");ctx.drawImage(img,0,0);
+            return {w:img.width,h:img.height,p:ctx.getImageData(0,0,img.width,img.height).data};
+          };
+          const before=await pixels(a),after=await pixels(b);
+          const box=document.querySelector(".cdsheet .cd-meta").getBoundingClientRect();
+          const left=Math.max(0,Math.ceil(box.left)),right=Math.min(before.w,Math.floor(box.right));
+          const top=Math.max(0,Math.ceil(box.top)),bottom=Math.min(before.h,Math.floor(box.bottom));
+          let count=0,sum=0,changed=0;
+          for(let y=top;y<bottom;y++)for(let x=left;x<right;x++){
+            const i=(y*before.w+x)*4,d=Math.max(...[0,1,2].map(k=>Math.abs(before.p[i+k]-after.p[i+k])));
+            count++;sum+=d;if(d>3)changed++;
+          }
+          return {count,mean:sum/count,changed:changed/count};
+        },[visible.toString("base64"),noForeground.toString("base64")]);
+        assert(raster.count>1000&&raster.mean<.5&&raster.changed<.01,"actual outgoing detail pixels must be absent: "+JSON.stringify(raster));
+        console.log("CARD_FOREGROUND_OCCLUSION",JSON.stringify({engine:name,...raster}));
+        await page.evaluate(()=>window.finishDensityCardFlight());
+      }
       await page.locator(".cdsheet").waitFor({state:"detached"});
       assert.equal(await columns(),n===3?compact:n);
     }

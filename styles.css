@@ -8029,6 +8029,11 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 /* The flight is positioned in viewport coordinates and must not be clipped by
    the sheet's rounded scroll frame. The actual sheet scrollport still clips. */
 .sheet.cdsheet.discovery-shared-transition{--shell-surface-filter:none;will-change:opacity}
+/* The finger-tracked sheet is a solid object while the exposed page clears.
+   Keep its original dense glass token at rest; only the existing backing
+   becomes opaque during a pull and the committed return. */
+.sheet.cdsheet.discovery-pull-solid::before{background-color:rgb(var(--ec-glass-rgb))}
+.sheet.cdsheet.discovery-shared-transition > :is(.sheet-chrome,.sheet-scroll){will-change:opacity}
 /* Keep the card scrim on one stable backdrop root from mount through
    pull, reverse and close. Toggling the blur off on the first exit frame
    makes WebKit repaint a sharp header strip before the opacity lands. */
