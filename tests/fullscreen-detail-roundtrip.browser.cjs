@@ -102,6 +102,7 @@ alternate.image_uris.normal=alternateNormal;alternate.image_uris.small=alternate
   // Hold the exact preferred large image, not the visible normal image.
   // A single real tap must mount a decoded fullscreen card on its first frame,
   // before releasing the high-resolution request. No eventual/second-tap pass.
+  await detail.locator(".sheet-scroll").evaluate(el=>el.scrollTo({top:0,behavior:"instant"}));
   await detail.getByRole("button",{name:"View full screen"}).evaluate(button=>{
     window.firstFullscreenFrame=null;
     button.addEventListener("click",()=>requestAnimationFrame(()=>{
