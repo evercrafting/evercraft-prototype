@@ -9,6 +9,7 @@
 import {changedPaths,sensitivePaths,ownerApproved,SENSITIVE_ENV} from './sensitive-review.mjs';
 import {gateReceipt} from './gate-receipt.mjs';
 import {verifiedLiveBaseline,WAIT_LIVE} from './live-baseline.mjs';
+import {waitForOtherHeadChecks} from './head-checks.mjs';
 import {ownerRevertIntent,exactOwnerRevert} from './owner-revert.mjs';
 import {fileURLToPath} from 'node:url';
 import {reconcileGeneratedShell,pushReconciledHead} from './generated-shell-merge.mjs';
@@ -90,19 +91,8 @@ async function main(){
     await redispatch();return;
   }
   if(process.env.TESTS_RESULT!=='success')return hold('unit suites failed or regressed on the merge with main (see run)');
-  const deadline=Date.now()+30*60000;
-  for(;;){
-    const runs=(await api('repos/'+repo+'/commits/'+head+'/check-runs?per_page=100')).check_runs
-      .filter(c=>!String(c.details_url||'').includes('/runs/'+process.env.RUN_ID+'/'));
-    const open=runs.filter(c=>c.status!=='completed');
-    const unapproved=runs.filter(c=>c.conclusion==='action_required');
-    if(unapproved.length)console.log('PR runs awaiting approval (not counted; the gate runs the standard checks itself): '+unapproved.map(c=>c.name).join(', '));
-    const failed=runs.filter(c=>c.status==='completed'&&!['success','skipped','neutral','action_required'].includes(c.conclusion));
-    if(failed.length)return hold('check failed: '+failed.map(c=>c.name).join(', '));
-    if(!open.length){console.log('other checks on head: '+runs.length+' complete, none failed');break;}
-    if(Date.now()>deadline)return hold('other checks still running after 30 min: '+open.map(c=>c.name).join(', '));
-    await sleep(20000);
-  }
+  const otherChecks=await waitForOtherHeadChecks({api,repo,head,runId:process.env.RUN_ID});
+  if(!otherChecks.ok)return hold(otherChecks.reason);
   const mainNow=(await api('repos/'+repo+'/git/ref/heads/main')).object.sha;
   const cmp=await api('repos/'+repo+'/compare/'+mainNow+'...'+head);
   if(emergency&&(cmp.behind_by>0||mainNow!==process.env.TESTED_MAIN))return hold('Owner Revert is stale; main moved. No automatic retry.');
@@ -124,6 +114,9 @@ async function main(){
   // main alignment. A failed or skipped protected job cannot authorize it.
   // Re-runs are intentionally refused: dispatch a fresh run for a fresh decision.
   if(sens.length){
+    // If readiness declined because production is still verifying, preserve
+    // the existing WAIT_LIVE retry mechanism rather than demand another review.
+    if(!await verifiedLiveBaseline({api,repo,main:mainNow}))return hold(WAIT_LIVE+'previous production revision unverified','pending');
     if(process.env.SENSITIVE_REVIEW_RESULT!=='success'||process.env.RUN_ATTEMPT!=='1')return hold('native owner review required: '+sens[0]);
     const [repository,environment,reviews]=await Promise.all([
       api('repos/'+repo),
