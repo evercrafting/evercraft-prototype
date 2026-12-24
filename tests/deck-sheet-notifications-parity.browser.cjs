@@ -71,13 +71,30 @@ async function duration(surface,via){
       return {entry:st.animationName,entryScrim:bs.animationName,surfaceAlpha:st.getPropertyValue("--ec-glass-opacity").trim(),
        gripTop,backdrop:bs.backgroundColor,paint:mat.backgroundColor,filter:mat.backdropFilter||mat.webkitBackdropFilter||"",motion:s.dataset.sheetMotion};
     });
+    // Compare independent from-rest pulls only after the real controller
+    // finishes its return (including the contour and scrim cleanup).
+    // A near-zero sampled matrix can precede CSS transition activation on
+    // WebKit; starting there exercises intentional interruption, not parity.
+    // Interrupted/reversed pulls remain covered by the existing pull suite.
+    async function waitForRest(s){
+      const el=await s.elementHandle();
+      try{
+        await s.page().waitForFunction(node=>{
+          if(!node.isConnected||node.dataset.dismissing||node.classList.contains("sheet-dragging"))return false;
+          const bg=node.previousElementSibling,contour=node.querySelector(".ec-noncard-sheet-contour");
+          const finished=n=>!n.style.transition&&!n.style.transform&&n.getAnimations().every(a=>!a.pending&&(a.playState==="finished"||a.playState==="idle"));
+          const t=getComputedStyle(node).transform;
+          return finished(node)&&finished(bg)&&(!contour||finished(contour))&&!bg.style.opacity&&
+            Math.abs(new DOMMatrixReadOnly(t==="none"?undefined:t).m42)<.1&&+getComputedStyle(bg).opacity>.99;
+        },el);
+      }finally{await el.dispose()}
+    }
     async function samples(s){
+      await waitForRest(s);
       await tracker(s,"start");
       const partial=await tracker(s,"move",20),rebound=await tracker(s,"cancel",20);
       assert.equal(rebound.active,"");
-      await s.page().waitForFunction(({sel})=>{
-        const el=document.querySelector(sel);return el&&Math.abs(new DOMMatrixReadOnly(getComputedStyle(el).transform==="none"?undefined:getComputedStyle(el).transform).m42)<.1&&+getComputedStyle(el.previousElementSibling).opacity>.99;
-      },{sel:s===notice?".notification-sheet":s===imp?".import-route-sheet":".scratch-builder"});
+      await waitForRest(s);
       await tracker(s,"start");
       const pull=await tracker(s,"move",116);
       assert(await under());
@@ -96,7 +113,7 @@ async function duration(surface,via){
     const expectedStyle=await style(notice);
     assert.equal(expectedStyle.entry,"none");assert.equal(expectedStyle.entryScrim,"none");
     const expected=await samples(notice);
-    if(width>320){assert(expected.pull.y>100&&expected.pull.y<116);assert.equal(expected.pull.clip,"none");assert.equal(expected.pull.radius,"24px");assert(expected.pull.backdrop>.65&&expected.pull.backdrop<.8);assert.equal(expected.closing.timing.duration,320);assert.deepEqual(expected.closing.timing,expected.closing.backdropTiming)}
+    if(width>320){assert(expected.pull.y>100&&expected.pull.y<116);assert.equal(expected.pull.y,110,"116px pull from fully settled origin");assert.equal(expected.partial.y,20,"short pull from fully settled origin");assert.equal(expected.pull.clip,"none");assert.equal(expected.pull.radius,"24px");assert(expected.pull.backdrop>.65&&expected.pull.backdrop<.8);assert.equal(expected.closing.timing.duration,320);assert.deepEqual(expected.closing.timing,expected.closing.backdropTiming)}
     await openNotification();await notice.waitFor();
     const expectedX=await duration(notice,"click");
     if(width>320)assert.deepEqual(expectedX.pane,{duration:270,easing:"cubic-bezier(0.22, 0.66, 0.32, 1)",fill:"both"});
