@@ -3475,7 +3475,8 @@ function placeInstantPicker(state){
   panel.style.maxHeight=Math.max(1,h-16)+"px";
   const picked=(rows.find(({row,option})=>!row.disabled&&option.value===select.value)||rows.find(({row})=>!row.disabled))?.row;
   const height=panel.offsetHeight,selectedCenter=picked?picked.offsetTop+picked.offsetHeight/2:height/2;
-  const preferredTop=rect.top+rect.height/2-selectedCenter;
+  const directoryDensity=select.matches("[data-directory-grid-density]");
+  const preferredTop=directoryDensity?(rect.bottom+height+16<=y+h?rect.bottom+8:rect.top-height-8):rect.top+rect.height/2-selectedCenter;
   const top=Math.max(y+8,Math.min(preferredTop,y+h-height-8));
   panel.style.left=left+"px";
   panel.style.top=top+"px";
@@ -3533,7 +3534,7 @@ function openInstantPicker(select,button){
   if(state?.open)return;
   if(!state){
     const panel=document.createElement("div"),shield=document.createElement("button"),life=new AbortController();
-    panel.id="ec-instant-picker-menu";panel.className="ec-instant-picker-menu";
+    panel.id="ec-instant-picker-menu";panel.className="ec-instant-picker-menu"+(select.matches("[data-directory-grid-density]")?" directory-density-menu":"");
     panel.setAttribute("role","menu");panel.setAttribute("aria-labelledby",button.id);
     shield.type="button";shield.className="ec-instant-picker-shield";
     shield.tabIndex=-1;shield.setAttribute("aria-hidden","true");
@@ -6793,6 +6794,67 @@ const directoryNaturalEffectPhrases=[
 const directoryLabels={W:"White",U:"Blue",B:"Black",R:"Red",G:"Green",C:"Colorless"};
 function directoryIcon(key){
   return m[key];
+}
+// Device-only density, independent of list/grid and New Releases. Resizing
+// an existing grid retains its decoded images, exact identities and handlers.
+function directoryGridDensity(commander){
+  const value=h.prefs[commander?"commanderGridColumns":"cxGridColumns"];
+  return value==="1"||value==="2"?value:"3";
+}
+function directoryDensityIcon(density){
+  const icon=density==="3"?directoryIcon("grid"):
+    '<svg class="ec-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" aria-hidden="true">'+
+    (density==="1"?'<rect x="6" y="3" width="12" height="18" rx="2"/>':'<rect x="2" y="5" width="8" height="14" rx="1.5"/><rect x="14" y="5" width="8" height="14" rx="1.5"/>')+'</svg>';
+  return '<span class="directory-density-icon">'+icon+'<span class="directory-density-chevron" aria-hidden="true">'+m.down+'</span></span>';
+}
+function directoryBrowseLayout(commander=false){
+  const list=h.prefs[commander?"commanderBrowseLayout":"cxLayout"]==="list",density=directoryGridDensity(commander);
+  const attrs=mode=>commander?'data-commander-layout="'+mode+'"':'data-a="cxlayout" data-v="'+mode+'"';
+  const labels={"1":"One column","2":"Two columns","3":"Compact grid"};
+  return '<div class="directory-layout directory-density-layout" role="group" aria-label="'+(commander?"Commander":"Card")+' layout">'+
+    '<button type="button" class="ec-action ec-action--icon" '+attrs("list")+' aria-pressed="'+list+'" aria-label="List view">'+directoryIcon("list")+'</button>'+
+    '<button type="button" id="directory-density-trigger" class="ec-action ec-action--icon" '+attrs("grid")+' aria-pressed="'+!list+'" aria-label="Grid view" aria-haspopup="menu" aria-expanded="false" aria-controls="ec-instant-picker-menu" title="'+labels[density]+'">'+directoryDensityIcon(density)+'</button>'+
+    '<select hidden tabindex="-1" aria-hidden="true" data-directory-grid-density="'+(commander?"commander":"cards")+'">'+
+    Object.entries(labels).map(([value,label])=>'<option value="'+value+'"'+(value===density?' selected':'')+'>'+label+'</option>').join("")+'</select></div>';
+}
+function directoryDensityAnchor(root){
+  const screen=root.closest(".directory-page");
+  if(!screen)return null;
+  const bounds=screen.getBoundingClientRect();
+  for(const tile of root.querySelectorAll(".directory-results:not(.directory-recommendations) > li > .directory-card")){
+    const box=tile.getBoundingClientRect();
+    if(box.bottom>bounds.top&&box.top<bounds.bottom)return {tile,top:box.top,screen};
+  }
+  return null;
+}
+function syncDirectoryGridDensity(root){
+  if(!root?.closest(".directory-page"))return;
+  const select=root.querySelector("[data-directory-grid-density]");
+  if(!select)return;
+  const isCommander=select.dataset.directoryGridDensity==="commander";
+  root.dataset.directoryGridColumns=directoryGridDensity(isCommander);
+  select.onchange=()=>{
+    if(!["1","2","3"].includes(select.value)||!select.isConnected)return;
+    const key=isCommander?"commanderGridColumns":"cxGridColumns",previous=h.prefs[key],next=select.value;
+    if(next===directoryGridDensity(isCommander))return;
+    const anchor=directoryDensityAnchor(root),priorMarkup=directoryBrowseLayout(isCommander);
+    h.prefs[key]=next;
+    if(!persistDeviceLocalState()){
+      if(previous===undefined)delete h.prefs[key];else h.prefs[key]=previous;
+      select.value=directoryGridDensity(isCommander);A("Preference couldn’t be saved. Try again.",!1);return;
+    }
+    root.dataset.directoryGridColumns=next;
+    const button=root.querySelector("#directory-density-trigger");
+    button.innerHTML=directoryDensityIcon(next);
+    button.title=select.selectedOptions[0].textContent;
+    // Keep the renderer's equality cache consistent with this DOM-only update.
+    if(root.directoryMarkup)root.directoryMarkup=root.directoryMarkup.replace(priorMarkup,directoryBrowseLayout(isCommander));
+    if(anchor?.tile.isConnected)anchor.screen.scrollTop+=anchor.tile.getBoundingClientRect().top-anchor.top;
+  };
+}
+function openDirectoryDensity(button){
+  const select=button?.closest(".directory-density-layout")?.querySelector("[data-directory-grid-density]");
+  if(select)toggleInstantPicker(select,button);
 }
 function normalizeDirectoryColors(value){
   const raw=Array.isArray(value)?value.join(""):String(value??"");
@@ -17489,8 +17551,7 @@ function bindCommanderBrowse(input,results){
   const tabs={discover:"Discover","for-you":"Build-around","hidden-gems":"Focused",new:"New",all:"All"};
   const archiveCategories=()=>'<div class="commander-toolbar archive-category-strip"><div class="seg commander-tabs directory-category-rail" role="group" aria-label="Commander browsing">'+
     Object.entries(tabs).map(([value,label])=>'<button type="button" data-commander-tab="'+value+'" aria-pressed="'+(commanderBrowse.tab===value)+'">'+label+'</button>').join("")+'</div></div>';
-  const archiveLayout=()=>'<div class="directory-layout" role="group" aria-label="Commander layout">'+["list","grid"].map(mode=>'<button type="button" class="ec-action ec-action--icon" data-commander-layout="'+mode+'" aria-pressed="'+((h.prefs.commanderBrowseLayout==="list"?"list":"grid")===mode)+
-      '" aria-label="'+(mode==="list"?"List view":"Grid view")+'">'+directoryIcon(mode)+'</button>').join("")+'</div>';
+  const archiveLayout=()=>directoryBrowseLayout(true);
   let lastWarm="";
   const render=(pool,missing=false)=>{
     lastPool=pool;lastMissing=missing;
@@ -17613,7 +17674,13 @@ function bindCommanderBrowse(input,results){
     if(tab){const key=tab.dataset.commanderTab;if(!Object.hasOwn(tabs,key))return;
       commanderBrowse.tab=key;commanderBrowse.scroll=0;screen.scrollTop=0;if(key==="discover"){commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";input.value="";commanderBrowse.query="";setDiscoveryFilterPrefs({});persistDeviceLocalState();}
       directorySyncFilterButton();update();results.querySelector('[data-commander-tab="'+key+'"]')?.focus({preventScroll:true})}
-    if(layout){const mode=layout.dataset.commanderLayout;h.prefs.commanderBrowseLayout=mode;persistDeviceLocalState();if(lastPool)render(lastPool,lastMissing);else update();results.querySelector('[data-commander-layout="'+mode+'"]')?.focus({preventScroll:true})}
+    if(layout){
+      const mode=layout.dataset.commanderLayout;
+      if(mode==="grid"&&h.prefs.commanderBrowseLayout!=="list"){openDirectoryDensity(layout);return;}
+      if(mode==="list"&&h.prefs.commanderBrowseLayout==="list")return;
+      h.prefs.commanderBrowseLayout=mode;persistDeviceLocalState();if(lastPool)render(lastPool,lastMissing);else update();
+      results.querySelector('[data-commander-layout="'+mode+'"]')?.focus({preventScroll:true});
+    }
   });
   directorySyncFilterButton();
   const saved=commanderBrowse.pageState;
@@ -17854,8 +17921,7 @@ function directoryToolbar(view,allDecks,decks,count=null,status=""){
       'Fits my decks'+(hasCount?'<span class="directory-match-count" aria-hidden="true">('+count+')</span>':"")+'</button>'+
       '<button type="button" class="directory-deck-button" data-a="cxfitmanage" aria-haspopup="dialog" aria-label="Choose analyzed decks, '+decks.length+' selected">'+
       (allDecks.length?decks.length+' '+(decks.length===1?"deck":"decks"):"Decks")+m.down+'</button>')+
-    '<div class="directory-layout" role="group" aria-label="Card layout">'+["list","grid"].map(layout=>'<button type="button" class="ec-action ec-action--icon" data-a="cxlayout" data-v="'+layout+
-      '" aria-pressed="'+(layout===(list?"list":"grid"))+'" aria-label="'+(layout==="list"?"List":"Grid")+' view">'+directoryIcon(layout)+'</button>').join("")+'</div></div>'+(status?'<p class="directory-fit-status" role="status">'+o(status)+'</p>':"")+'</div>';
+    directoryBrowseLayout()+'</div>'+(status?'<p class="directory-fit-status" role="status">'+o(status)+'</p>':"")+'</div>';
 }
 function directoryReplaceResults(root,markup,append=false){
   const active=root.contains(document.activeElement)?document.activeElement:null;
@@ -17879,6 +17945,7 @@ function directoryReplaceResults(root,markup,append=false){
   const opened=new Set([...root.querySelectorAll(whySelector+"[open]")].map(why=>why.dataset.recPrinting).filter(Boolean));
   const focusedPrinting=active?.matches("summary")?active.closest(whySelector)?.dataset.recPrinting:null;
   root.innerHTML=markup;
+  syncDirectoryGridDensity(root);
   let replacementSummary=null;
   for(const why of root.querySelectorAll(whySelector)){
     const printing=why.dataset.recPrinting;
@@ -18180,8 +18247,10 @@ I.cxallprint=function(){
   if(page?.isConnected){page.scrollTop=offset;page.querySelector(".directory-heading")?.focus({preventScroll:true})}
 };
 I.cxsearchfocus=function(){document.getElementById("cq")?.focus()};
-I.cxlayout=function({v}){
+I.cxlayout=function({v},button){
   if(!["list","grid"].includes(v))return;
+  if(v==="grid"&&h.prefs.cxLayout!=="list"){openDirectoryDensity(button);return;}
+  if(v==="list"&&h.prefs.cxLayout==="list")return;
   h.prefs.cxLayout=v;
   persistDeviceLocalState();
   ts();
@@ -25628,7 +25697,7 @@ function mountedBrowseAllows(mounted,node){
   if(href&&node.closest?.("#app main,.cdsheet")&&/^(?:https:\/\/|\.\/privacy\.html|privacy\.html)/.test(href)&&node.matches("a"))return true;
   if(node.closest?.("#app main")){
     if(["cards","new","home"].includes(route)&&node.matches?.("button[data-cxpick],button[data-a='commander-discover-detail'],button[data-a='directory-detail-enlarge']"))return true;
-    if(route==="cards"&&node.closest(".directory-page")&&node.matches?.("#cq,label,summary,button[data-a='cxfilter'],button[data-a='cxv'],button[data-a='cxfits'],button[data-a='cxfitmanage'],button[data-a='cxlayout'],button[data-a='cxallcatalog'],button[data-a='cxstrategy'],button[data-a='cxallprint'],button[data-a='cxsearchfocus'],button[data-a='cxretry'],button[data-a='cxclear'],button[data-a='cxclearfilters'],button[data-a='cxshowall'],button[data-commander-tab],button[data-commander-layout],button[data-commander-strategy],button[data-commander-color],button.browse-continue[data-a='cxmore'],button.browse-continue[data-a='cxsearchmore'],button.browse-continue[data-a='commander-read-more'],button.browse-continue[data-a='magic-feed-page']"))return true;
+    if(route==="cards"&&node.closest(".directory-page")&&node.matches?.("#cq,label,summary,button[data-a='cxfilter'],button[data-a='cxv'],button[data-a='cxfits'],button[data-a='cxfitmanage'],button[data-a='cxlayout'],select[data-directory-grid-density],button[data-a='cxallcatalog'],button[data-a='cxstrategy'],button[data-a='cxallprint'],button[data-a='cxsearchfocus'],button[data-a='cxretry'],button[data-a='cxclear'],button[data-a='cxclearfilters'],button[data-a='cxshowall'],button[data-commander-tab],button[data-commander-layout],button[data-commander-strategy],button[data-commander-color],button.browse-continue[data-a='cxmore'],button.browse-continue[data-a='cxsearchmore'],button.browse-continue[data-a='commander-read-more'],button.browse-continue[data-a='magic-feed-page']"))return true;
     if(route==="new"&&node.closest(".magic-screen")&&node.matches?.("#cq,label,summary,button[data-a='magic-clear-search'],button[data-a='magic-printing-layout'],button[data-a='magic-preview-layout'],button[data-a='magic-preview-set'],button[data-a='magic-reminder-remove'],button[data-a='printing-fits'],button.browse-continue[data-a='cxmore'],button.browse-continue[data-a='cxsearchmore'],button.browse-continue[data-a='commander-read-more'],button.browse-continue[data-a='magic-feed-page'],input[data-alert],input[data-release-reminders-setting],button[data-a='phone-notification-test']"))return true;
     if(route==="ask"&&node.closest(".forge-interactions")&&node.matches?.("#rqq,#rup,label,summary,button[data-a='rask'],button[data-a='rdel'],button[data-a='rrul'],button[data-a='scan'][data-m='attach']"))return true;
     if(route==="scan"&&node.closest(".tool-workspace-scan")&&node.matches?.("#rq,#rup,label,button[data-a='scan'][data-m='detail'],button[data-a='rpick'],button[data-a='reopen-price-check']"))return true;

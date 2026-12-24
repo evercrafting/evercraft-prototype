@@ -8505,3 +8505,18 @@ main.magic-screen.primary-five .magic-lair-series>h3{
   }
   .decks-screen[data-library-layout=list] #dlist>.library-cover .dt-meta>.chip b{font-size:9px}
 }
+
+/* Explicit density only: compact breakpoints, exact card frames and viewer
+   motion stay unchanged. No grid layout tween or replacement art nodes. */
+#app .directory-archive #cres[data-directory-grid-columns="1"] .directory-results.directory-grid{
+  grid-template-columns:minmax(0,1fr);max-inline-size:488px;margin-inline:auto;
+}
+#app .directory-archive #cres[data-directory-grid-columns="2"] .directory-results.directory-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr));max-inline-size:985px;margin-inline:auto;
+}
+.directory-density-icon{display:inline-flex;align-items:center;justify-content:center;gap:1px;pointer-events:none}
+.directory-density-icon>.ec-icon{width:20px;height:20px}
+.directory-density-chevron{display:inline-flex;align-items:center}
+.directory-density-chevron svg{width:9px;height:9px}
+.directory-density-menu{--ec-picker-width:190px}
+.directory-density-menu .ec-instant-picker-option{min-height:44px}
