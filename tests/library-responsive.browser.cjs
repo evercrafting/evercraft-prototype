@@ -190,7 +190,8 @@ async function assertCompactCenter(tile){
      assert.equal(await pinOnly.locator(".dt-flags>.pin-tag").count(),1);
      assert.equal(await pinOnly.locator(".dt-flags>.lo-tag").count(),0);
      await assertCompactCenter(pinOnly);
-     const unflagged=page.locator("#dt-responsive-library-2");
+     const unflagged=page.locator("#dlist .library-cover").filter({has:page.locator(".dt-flags:empty")}).first();
+     await unflagged.waitFor();
      assert.equal(await unflagged.locator(".dt-flags>*").count(),0);
      await assertCompactCenter(unflagged);
      // Exercise the same rendered status-only markup with Last opened alone.

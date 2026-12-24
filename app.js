@@ -5593,6 +5593,23 @@ function positionCommanderLayer(img,box,rotated,target,measured){
       left:(box.x*vw+(w-h)/2)+"px",top:(box.y*vh+(h-w)/2)+"px",transform:"rotate(-90deg)"});
   }else Object.assign(img.style,{width:pct(box.w),height:pct(box.h),left:pct(box.x),top:pct(box.y)});
 }
+// An incomplete contrast/silhouette result is not a verified head location.
+// On automatic deck covers, retain the top of the exact illustration whenever
+// we can do so without losing a detected head. Keep reviewed, manual and
+// source-window compositions and all unrelated card thumbnail framing intact.
+function layoutAutomaticCommanderCover(framing,key,frame,imageWidth,imageHeight,width,height,options){
+  const box=framing.layout(frame,imageWidth,imageHeight,width,height,options);
+  if(!box||box.h<=1+1e-8||options.crop||options.nudge||options.window||
+      !["tile","overview","decklist","thumbnail-box"].includes(options.surface)||
+      framing.explicitFrame(key))return box;
+  const head=framing.valid(frame)&&frame.head;
+  // A genuine lower subject may not fit at the top; retain its solved frame.
+  if(head&&head[3]*box.h>1+1e-8)return box;
+  const upperLoss=head?Math.min(.025,head[1]):0;
+  const y=Math.max(box.y,upperLoss?-upperLoss*box.h:0);
+  if(y===box.y)return box;
+  return {...box,y,py:Math.max(0,Math.min(1,y/(1-box.h)))};
+}
 function paintCommanderFrame(img){
   if(!img.isConnected||!img.naturalWidth||!img.commanderFrame)return;
   const surface=img.dataset.commanderSurface,thumbnail=surface==="thumbnail";
@@ -5609,7 +5626,7 @@ function paintCommanderFrame(img){
   // can otherwise leave a one-pixel gap in an exact-aspect viewport.
   const measured=img.dataset.commanderCinematic&&target.matches(".deck-tile-art,.lay-art,.decklist-commander-art")
     ?target.getBoundingClientRect():null;
-  const framed=framing.layout(img.commanderFrame===true?null:img.commanderFrame,
+  const framed=layoutAutomaticCommanderCover(framing,img.dataset.commanderFrame,img.commanderFrame===true?null:img.commanderFrame,
     ...commanderArtSize(img),measured?.width||target.clientWidth,measured?.height||target.clientHeight,
     {thumbnail,surface,nudge,crop,window:windowBox});
   const box=framing.imageBox(framed,windowBox);
