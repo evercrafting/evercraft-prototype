@@ -34,14 +34,17 @@ async function assertCompactCenter(tile){
   const rect=node=>node.getBoundingClientRect(),midY=r=>(r.top+r.bottom)/2,midX=r=>(r.left+r.right)/2;
   const art=rect(el.querySelector(".deck-tile-art")),menu=rect(el.querySelector(".dt-more")),t=el.querySelector(".dt-txt"),copy=rect(t),meta=el.querySelector(".dt-meta"),row=rect(meta);
   const extras=[el.querySelector(".dt-cr")].filter(node=>node&&getComputedStyle(node).display!=="none").map(rect);
-  const group=[copy,...extras],r=rect(el),chips=[...meta.children].filter(node=>node.matches(".chip")).map(rect);
+  const r=rect(el),chips=[...meta.children].filter(node=>node.matches(".chip")).map(rect);
   const flags=el.querySelector(".dt-flags"),badges=[...flags.children],flagBox=rect(flags);
   const intersects=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
   const pin=flags.querySelector(".pin-tag"),last=flags.querySelector(".lo-tag");
   const compactNarrowAssessment=innerWidth<=360&&!!meta.querySelector("[data-deck-score]");
   const visible=chips.length>0&&meta.scrollWidth<=meta.clientWidth+1;
   return {compactNarrowAssessment,artCenter:Math.abs(midY(art)-midY(r)),menuCenter:Math.abs(midY(menu)-midY(art)),
-    groupCenter:Math.abs((Math.min(...group.map(b=>b.top))+Math.max(...group.map(b=>b.bottom)))/2-midY(art)),
+    // The credit is deliberately anchored lower; the main copy retains the previous centered slot.
+    groupCenter:Math.abs((copy.top+copy.bottom+(extras.length?16.85:0))/2-midY(art)),
+    creditBottom:extras.length?r.bottom-extras[0].bottom:null,creditGap:extras.length?extras[0].top-copy.bottom:null,
+    creditMenuOverlap:extras.some(b=>intersects(b,menu)),
     textAlign:getComputedStyle(t).textAlign,commanderAlign:getComputedStyle(t.querySelector(".dt-commander")).justifyContent,
     creditAlign:el.querySelector(".dt-cr")?getComputedStyle(el.querySelector(".dt-cr")).textAlign:null,
     chipCenter:visible?Math.abs((chips[0].left+chips[chips.length-1].right)/2-midX(row)):null,
@@ -56,6 +59,7 @@ async function assertCompactCenter(tile){
  });
  assert.equal(g.textAlign,"center");assert.equal(g.commanderAlign,"center");
  if(g.creditAlign)assert.equal(g.creditAlign,"center");
+ if(g.creditBottom!==null)assert(Math.abs(g.creditBottom-12)<=1&&g.creditGap>=1&&!g.creditMenuOverlap,"Credit is centered horizontally and stays 12px above the bottom without touching the stats or menu: "+JSON.stringify(g));
  assert(g.artCenter<=1.5,"Artwork aligned within its compact tile: "+JSON.stringify(g));
  if(g.flags.count){
   assert(!g.flags.hidden&&g.flags.statusOnly&&g.flags.badgesFit&&!g.flags.overlap&&g.flags.top>=0&&g.flags.top<=13&&g.flags.right>=9&&g.flags.right<=14,
@@ -66,7 +70,7 @@ async function assertCompactCenter(tile){
  }else assert(g.flags.hidden,"No empty status element on unflagged decks");
  if(g.chipCenter!==null)assert(g.chipCenter<=1.5,"Fitting chip group stays horizontally centered: "+JSON.stringify(g));
  if(!g.compactNarrowAssessment){
-  assert(g.menuCenter<=1.5&&g.groupCenter<=1.5,"Menu and complete copy group centered on artwork: "+JSON.stringify(g));
+  assert(g.menuCenter<=1.5&&g.groupCenter<=1.5,"Menu and original copy slot centered on artwork: "+JSON.stringify(g));
   if(g.creditCenter!==null)assert(g.creditCenter<=1.5,"Credit shares copy alignment: "+JSON.stringify(g));
  }
 }

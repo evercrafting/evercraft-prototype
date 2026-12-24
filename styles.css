@@ -3795,7 +3795,7 @@ input[type=search]::-webkit-search-decoration{display:none}
 }
 .home-page .home-recent>.vh2{grid-column:1/-1}
 .home-page .row-deck.recent-deck{
-  display:flex;flex-direction:column;align-items:stretch;
+  position:relative;display:flex;flex-direction:column;align-items:stretch;
   min-width:0;width:100%;min-height:44px;height:auto;gap:7px;margin:0;padding:0;
   border:0;border-radius:11px;background:transparent;text-align:start;
 }
@@ -3825,9 +3825,11 @@ input[type=search]::-webkit-search-decoration{display:none}
   white-space:normal;overflow:visible;overflow-wrap:anywhere;font-size:inherit;line-height:inherit;
 }
 .home-page .recent-deck-name>.when{
-  align-self:auto;flex:none;margin:0;padding:0;font-size:11px;line-height:1.3;
+  position:absolute;inset:6px 6px auto auto;z-index:1;pointer-events:none;
+  margin:0;padding:3px 6px;border-radius:6px;background:rgba(var(--bg-rgb),.82);
+  color:var(--text);font-size:10.5px;font-weight:500;line-height:1.3;
+  font-variant-numeric:tabular-nums;max-width:calc(100% - 12px);overflow:hidden;text-overflow:ellipsis
 }
-.home-page .recent-deck-name>.when::before{content:"·";margin-inline-end:4px}
 .home-page .recent-deck-name>[data-commander-cover-caption]{
   order:1;flex-basis:100%;min-width:0;margin:0;
 }
@@ -6579,7 +6581,7 @@ img[data-deck-art-failed]{visibility:hidden}
    space below the copy so the visual center cannot drift. */
 .decks-screen[data-library-layout=list] #dlist>.library-cover{
   grid-template-columns:clamp(68px,21vw,84px) minmax(0,1fr) 44px;
-  grid-template-rows:1fr auto auto 1fr;column-gap:4px;row-gap:0;
+  grid-template-rows:1fr auto minmax(16.85px,auto) 1fr;column-gap:4px;row-gap:0;
   padding:10px 2px 10px 10px;align-items:center;align-content:center
 }
 .decks-screen[data-library-layout=list] #dlist>.library-cover>.deck-tile-art{
@@ -6609,7 +6611,7 @@ img[data-deck-art-failed]{visibility:hidden}
   height:22px;padding-inline:6px;font-size:11px
 }
 .decks-screen[data-library-layout=list] #dlist>.library-cover>.dt-cr{
-  grid-area:3/2/4/3;align-self:center;margin:2px 0 0;padding:0;color:var(--muted);
+  grid-area:3/2/5/3;align-self:end;margin:2px 0 1px;padding:0;color:var(--muted);
   text-align:center;white-space:normal
 }
 .decks-screen[data-library-layout=list] #dlist>.library-cover>.dt-flags{
@@ -6633,13 +6635,16 @@ img[data-deck-art-failed]{visibility:hidden}
   /* The assessment spans the options lane here. Its separate lower menu
      must not force a matching tall spacer above the status badges. */
   .decks-screen[data-library-layout=list] #dlist>.library-cover:has(.dt-meta>[data-deck-score]){
-    grid-template-rows:auto auto auto minmax(0,1fr);padding-block:6px
+    grid-template-rows:auto auto minmax(16.85px,auto) minmax(0,1fr);padding-block:6px
   }
   .decks-screen[data-library-layout=list] #dlist>.library-cover:has(.dt-meta>[data-deck-score])>.dt-txt{
     grid-area:2/2/3/4
   }
   .decks-screen[data-library-layout=list] #dlist>.library-cover:has(.dt-meta>[data-deck-score])>.dt-more{
     grid-area:3/3/5/4
+  }
+  .decks-screen[data-library-layout=list] #dlist>.library-cover:has(.dt-meta>[data-deck-score])>.dt-cr{
+    margin-bottom:5px
   }
 }
 @media(max-width:649px){
