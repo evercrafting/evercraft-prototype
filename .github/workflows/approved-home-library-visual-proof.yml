@@ -5,104 +5,42 @@ on:
 permissions:
   contents: read
 jobs:
-  home-feedback-diagnostic:
+  responsive:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { label: baseline, engine: chromium, width: 1024, ref: c19bdeafd6c938e494c815f0d0c7a0f4595fb8dc }
+          - { label: candidate, engine: chromium, width: 1024, ref: 3a91a87ec523a1c8044438916e268b6d491c1f89 }
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: f6450998503097e86344c5b3324bca81cbc65f1c
-          path: baseline
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: a01bcd49b34a4e078a9c6d606729e5f044ceb366
-          path: candidate
+          ref: ${{ matrix.ref }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install the exact protected WebKit dependency
+      - name: Install browser
         run: |
-          npm install --prefix "$RUNNER_TEMP/username-browser" --no-audit --no-fund playwright@1.56.1
-          "$RUNNER_TEMP/username-browser/node_modules/.bin/playwright" install --with-deps webkit
-      - name: Fixed instrumented native motion preference and animation admission
+          npm install --no-save --no-package-lock playwright@1.56.1
+          if [ "${{ matrix.engine }}" = "webkit" ]; then npx playwright install --with-deps webkit; fi
+      - name: Phone and responsive visual/functional regressions
         env:
-          EVERCRAFT_QA_ENGINE: webkit
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+          EVERCRAFT_QA_WIDTH: ${{ matrix.width }}
+          EVERCRAFT_NAV_INSTALLED: '1'
         run: |
           set -euo pipefail
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/username-browser/node_modules/playwright"
           mkdir -p "$RUNNER_TEMP/geometry"
-          cd "$GITHUB_WORKSPACE/candidate"
-          git rev-parse HEAD
+          if [ "$EVERCRAFT_QA_ENGINE" = "chromium" ]; then export EVERCRAFT_QA_CHROMIUM=$(command -v google-chrome); fi
           node scripts/update-shell-integrity.cjs --check
-          python3 - <<'PY'
-          from pathlib import Path
-          p=Path("tests/home-expansion-link.browser.cjs")
-          source=p.read_text()
-          anchor='  await useLocalLibrary(ctx,"Expansion link QA");'
-          assert source.count(anchor)==1
-          hook="""  // Read-only diagnostic wrapper: original native return values retained.
-            await ctx.addInitScript(()=>{
-              const nativeMedia=window.matchMedia,nativeAnimate=Element.prototype.animate,motions=[],calls=[];
-              window.__qaHomeMedia=motions;window.__qaHomeCalls=calls;
-              window.matchMedia=function(query){
-                const m=nativeMedia.call(this,query);
-                if(query==="(prefers-reduced-motion: reduce)")motions.push({m,source:String(new Error().stack).split("\\n").slice(1,4).join("|")});
-                return m;
-              };
-              Element.prototype.animate=function(...args){
-                const interested=this.classList.contains("home-coming-banner")&&args[0]?.some?.(k=>k.scale!==undefined);
-                try{
-                  const a=nativeAnimate.apply(this,args);
-                  if(interested)calls.push({face:this,a});
-                  return a;
-                }catch(error){if(interested)calls.push({face:this,error:String(error)});throw error}
-              };
-            });
-          """
-          p.write_text(source.replace(anchor,hook+anchor))
-          p=Path("tests/support/native-touch-callout.cjs")
-          s=p.read_text()
-          a="if(!animation)return {accepted,missing:true,reduce:matchMedia("
-          assert s.count(a)==1
-          replacement="if(!animation)return {accepted,missing:true,media:window.__qaHomeMedia?.map(q=>({matches:q.m.matches,source:q.source})),nativeCalls:window.__qaHomeCalls?.filter(c=>c.face===face).map(c=>({error:c.error,id:c.a?.id,state:c.a?.playState,pending:c.a?.pending})),reduce:matchMedia("
-          s=s.replace(a,replacement)
-          a="  if(excluded){assert.deepEqual(result,{accepted:true,absent:true});return;}"
-          assert s.count(a)==1
-          s=s.replace(a,"  console.log('HOME_TAP_PROBE',JSON.stringify(result));\n"+a)
-          p.write_text(s)
-          PY
-          node --check tests/support/native-touch-callout.cjs
-          node --check tests/home-expansion-link.browser.cjs
-          # Fixed number of diagnostic trials, no rerun until pass.
-          for trial in 1 2 3 4; do
-            set +e
-            node tests/home-expansion-link.browser.cjs 2>&1 | tee "$RUNNER_TEMP/geometry/observe-current-$trial.log"
-            result=${PIPESTATUS[0]}
-            set -e
-            echo "HOME_NATIVE_RESULT current $trial $result"
-          done
-          python3 - <<'PY'
-          from pathlib import Path
-          p=Path("tests/home-expansion-link.browser.cjs")
-          s=p.read_text()
-          a='serviceWorkers:"block",reducedMotion:"reduce"'
-          assert s.count(a)==1
-          s=s.replace(a,'serviceWorkers:"block",reducedMotion:"no-preference"')
-          p.write_text(s)
-          PY
-          node --check tests/home-expansion-link.browser.cjs
-          for trial in 1 2 3 4; do
-            set +e
-            node tests/home-expansion-link.browser.cjs 2>&1 | tee "$RUNNER_TEMP/geometry/observe-initial-motion-$trial.log"
-            result=${PIPESTATUS[0]}
-            set -e
-            echo "HOME_NATIVE_RESULT initial-motion $trial $result"
-          done
-          git checkout -- tests/home-expansion-link.browser.cjs tests/support/native-touch-callout.cjs
+          # Diagnose the existing shared card raster failure independently.
+          # Run the same unmodified suite on exact baseline and candidate.
+          node tests/card-browse-density.browser.cjs chromium 2>&1 | tee "$RUNNER_TEMP/geometry/card-raster.log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: home-press-readiness-evidence
+          name: geometry-${{ matrix.label }}-${{ matrix.engine }}-${{ matrix.width }}
           path: ${{ runner.temp }}/geometry
