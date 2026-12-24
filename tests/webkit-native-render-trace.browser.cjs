@@ -9,11 +9,13 @@ const { webkit, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || 'playwri
 const { serveHomeScreen, useLocalLibrary } = require('./support/local-home-screen.cjs');
 const { recentPrintingFeed } = require('./support/scroll-pacing-fixture.cjs');
 const { summarize } = require('./support/scroll-pacing-metrics.cjs');
+const { attribution, marker } = require('./support/native-timeline-attribution.cjs');
 const headed = process.env.EC_QA_HEADED === '1';
 const mode = headed ? 'virtual-display' : 'headless';
 const pairedJump=process.env.EC_NATIVE_TRACE_JUMP_AB==='1';
 const pairedHeader=process.env.EC_NATIVE_TRACE_HEADER_AB==='1';
-assert(!(pairedJump&&pairedHeader),'one independent paired trace mode');
+const coldRoutes=process.env.EC_NATIVE_TRACE_COLD_ROUTES==='1';
+assert(Number(pairedJump)+Number(pairedHeader)+Number(coldRoutes)<=1,'one independent paired trace mode');
 const paired=pairedHeader||pairedJump;
 const screenSelector = '#app > main.screen';
 const log = (name, value) => console.log(name, JSON.stringify({mode, ...value}));
@@ -71,8 +73,8 @@ async function trace(page,pane,route,variant){
   let before,after,raw,moved,started=false;
   try {
     before=await layerSnapshot(session).catch(error=>{log('EC_WEBKIT_LAYER_SNAPSHOT_UNAVAILABLE',{route,variant,stage:'before',message:error.message});return []});
-    await session.send('Timeline.start',{maxCallStackDepth:1});started=true;
-    await page.evaluate(()=>{window.__ecTraceFrames=null;const ts=[],start=performance.now();function tick(t){ts.push(t);if(performance.now()-start>=700)window.__ecTraceFrames={timestamps:ts,hidden:document.hidden};else requestAnimationFrame(tick)}requestAnimationFrame(tick)});
+    await session.send('Timeline.start',{maxCallStackDepth:6});started=true;
+    await page.evaluate(marker=>{window.__ecTraceFrames=null;const ts=[],start=performance.now();const before=performance.now();console.timeStamp(marker);const after=performance.now();const clock={before,after};function tick(t){ts.push(t);if(performance.now()-start>=700)window.__ecTraceFrames={timestamps:ts,hidden:document.hidden,clock};else requestAnimationFrame(tick)}requestAnimationFrame(tick)},marker);
     await page.mouse.wheel(0,Math.min(320,g.range));
     await page.waitForFunction(()=>Array.isArray(window.__ecTraceFrames?.timestamps),{},{timeout:10000,polling:100});
     raw=await page.evaluate(()=>window.__ecTraceFrames);moved=await pane.evaluate(el=>el.scrollTop);
@@ -81,11 +83,12 @@ async function trace(page,pane,route,variant){
     after=await layerSnapshot(session).catch(error=>{log('EC_WEBKIT_LAYER_SNAPSHOT_UNAVAILABLE',{route,variant,stage:'after',message:error.message});return []});
     assert(moved>5,'real wheel did not move the measured scrollport');
     const timing=summarizeTimeline(records);
+    const causeCandidates=attribution(records,raw,new URL(page.url()).origin);
     const baseline=new Map(before.map(l=>[l.id,l]));
     const retained=after.filter(l=>baseline.has(l.id)).map(l=>({...l,paints:l.paint-baseline.get(l.id).paint,area:area(l.composited)}));
     const top=retained.sort((a,b)=>b.paints*b.area-a.paints*a.area).slice(0,10);
     for(const l of top){try{l.reasons=(await session.send('LayerTree.reasonsForCompositingLayer',{layerId:l.id})).compositingReasons}catch(error){l.reasonsError=error.message}}
-    log('EC_WEBKIT_NATIVE_TRACE',{route,variant,geometry:g,moved,instrumentedFrames:summarize(raw),timeline:timing,layerCount:{before:before.length,after:after.length},layerMemory:{before:before.reduce((s,l)=>s+l.memory,0),after:after.reduce((s,l)=>s+l.memory,0)},created:after.filter(l=>!baseline.has(l.id)).length,removed:before.filter(l=>!after.some(a=>a.id===l.id)).length,paintedRetained:retained.filter(l=>l.paints>0).length,top,acceptance:false});
+    log('EC_WEBKIT_NATIVE_TRACE',{route,variant,geometry:g,moved,instrumentedFrames:summarize(raw),timeline:timing,causeCandidates,layerCount:{before:before.length,after:after.length},layerMemory:{before:before.reduce((s,l)=>s+l.memory,0),after:after.reduce((s,l)=>s+l.memory,0)},created:after.filter(l=>!baseline.has(l.id)).length,removed:before.filter(l=>!after.some(a=>a.id===l.id)).length,paintedRetained:retained.filter(l=>l.paints>0).length,top,acceptance:false});
     assert(timing.events>0, 'WebKit exposed Timeline but returned no native events');
   } finally {
     if(started)await session.send('Timeline.stop').catch(()=>{});
@@ -135,9 +138,14 @@ async function settle(page){await page.evaluate(async()=>{const visible=[...docu
     const control=await context.newPage();await control.goto('about:blank');
     await control.setContent('<style>html,body{margin:0;height:100%;overflow:hidden;background:#101010}main{height:100%;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}div{height:249px;border-bottom:1px solid #272727}</style><main>'+('<div></div>'.repeat(24))+'</main>');
     await trace(control,control.locator('main'),'native-control','original');await control.close();
-    for(const route of (paired?['#/list/gisa']:['#/home','#/new','#/decks','#/cards','#/deck/gisa','#/list/gisa'])){
+    for(const route of (paired?['#/list/gisa']:coldRoutes?['#/new','#/decks','#/list/gisa']:['#/home','#/new','#/decks','#/cards','#/deck/gisa','#/list/gisa'])){
       const live=await context.newPage();await live.goto(host.base+route);const pane=live.locator(screenSelector);await pane.waitFor();await settle(live);
-      await trace(live,pane,route,paired?(pairedHeader?'cold-preamble':'cold-premeasured'):'live');
+      await trace(live,pane,route,paired?(pairedHeader?'cold-preamble':'cold-premeasured'):coldRoutes?'cold-first-scroll':'live');
+      if(coldRoutes){
+        // Same page, same scroll geometry, no alternate runtime or styles.
+        await trace(live,pane,route,'warm-repeat-a');
+        await trace(live,pane,route,'warm-repeat-b');
+      }
       if(paired){
         // Cold startup is a separate sample. Warm ABBA avoids attributing runner
         // settling to a controller optimization. The fixture changes only one path.
@@ -155,7 +163,7 @@ async function settle(page){await page.evaluate(async()=>{const visible=[...docu
         await frozen.goto(url);const fp=frozen.locator(screenSelector);await fp.waitFor();await settle(frozen);
         await trace(frozen,fp,route,'frozen');
         // Destructive diagnostic controls only: never proposed for production.
-        if(route==='#/home'||route==='#/new'){
+        if(!coldRoutes&&(route==='#/home'||route==='#/new')){
           const css=route==='#/home'?'#dock{visibility:hidden!important}':`${screenSelector} *{box-shadow:none!important}`;
           const style=await frozen.addStyleTag({content:css});
           try{await trace(frozen,fp,route,route==='#/home'?'diagnostic-hidden-dock':'diagnostic-no-shadows')}finally{await style.evaluate(el=>el.remove())}
