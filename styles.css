@@ -8583,6 +8583,14 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 #app .directory-archive #cres[data-directory-grid-columns="2"] .directory-results.directory-grid{
   grid-template-columns:repeat(2,minmax(0,1fr));max-inline-size:985px;margin-inline:auto;
 }
+#app .magic-screen #cres[data-magic-preview-grid-columns="1"] .magic-preview-results.directory-grid,
+#app .magic-screen #cres[data-magic-printing-grid-columns="1"] .magic-printing-results.directory-grid{
+  grid-template-columns:minmax(0,1fr);max-inline-size:488px;margin-inline:auto;
+}
+#app .magic-screen #cres[data-magic-preview-grid-columns="2"] .magic-preview-results.directory-grid,
+#app .magic-screen #cres[data-magic-printing-grid-columns="2"] .magic-printing-results.directory-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr));max-inline-size:985px;margin-inline:auto;
+}
 .directory-density-icon{display:inline-flex;align-items:center;justify-content:center;gap:1px;pointer-events:none}
 .directory-density-icon>.ec-icon{width:20px;height:20px}
 .directory-density-chevron{display:inline-flex;align-items:center}

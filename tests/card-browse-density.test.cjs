@@ -40,3 +40,52 @@ test("mounted device state retains only scoped density preferences",async()=>{
  const {deviceState}=await import("../account-sync/device-state.mjs");
  assert.deepEqual(deviceState({prefs:{cxGridColumns:"1",commanderGridColumns:"2",secret:"no"},decks:{private:"no"}}).prefs,{cxGridColumns:"1",commanderGridColumns:"2"});
 });
+
+function releaseFixture(prefs={},saved=true){
+ const scope={h:{prefs},m:{grid:"grid",list:"list",down:"down"},o:s=>s,persistDeviceLocalState:()=>{writes++;return saved},A:()=>{}};
+ let writes=0;
+ const screen={scrollTop:10,getBoundingClientRect:()=>({top:0,bottom:844})};
+ const buttons={preview:{},printing:{}};
+ const selects=Object.fromEntries(["preview","printing"].map(kind=>[kind,{
+   isConnected:true,value:"3",get selectedOptions(){return [{textContent:{"1":"One column","2":"Two columns","3":"Compact grid"}[this.value]}]},
+   closest:()=>({querySelector:()=>buttons[kind]})
+ }]));
+ const image={decoded:true},tile={isConnected:true,image,getBoundingClientRect:()=>({top:root.dataset.magicPreviewGridColumns==="1"?220:200,bottom:500})};
+ const root={dataset:{},closest:()=>screen,querySelectorAll:q=>q.includes('magic-preview"]')?[selects.preview]:q.includes('magic-printing"]')?[selects.printing]:[tile]};
+ vm.createContext(scope);
+ vm.runInContext(app.slice(app.indexOf("function directoryIcon("),app.indexOf("function normalizeDirectoryColors(")),scope);
+ vm.runInContext(app.slice(app.indexOf("function magicCardDensityKey("),app.indexOf("let magicPreviewSetTab=")),scope);
+ scope.syncMagicCardDensity(root);
+ return {scope,root,selects,screen,buttons,tile,image,writes:()=>writes};
+}
+test("New Releases resizes the mounted gallery and remembers independent density without changing layout or artwork",()=>{
+ const f=releaseFixture({cxGridColumns:"2",commanderGridColumns:"1",magicPreviewGridColumns:"invalid",magicPrintingGridColumns:"2",cxLayout:"grid"});
+ assert.deepEqual(f.root.dataset,{magicPreviewGridColumns:"3",magicPrintingGridColumns:"2"});
+ for(const [label,kind] of [["Preview","preview"],["Matched card","preview"],["Printing","printing"]]){
+  const html=f.scope.magicCardLayoutSwitch(false,label,kind);
+  assert.equal((html.match(/<button /g)||[]).length,2);
+  assert.match(html,/aria-haspopup="menu"/);
+  assert.ok(html.includes('aria-label="'+label+' grid view"'));
+  assert.ok(html.includes('data-directory-grid-density="magic-'+kind+'"'));
+ }
+ f.selects.preview.value="1";f.selects.preview.onchange();
+ assert.equal(f.root.dataset.magicPreviewGridColumns,"1");assert.equal(f.root.dataset.magicPrintingGridColumns,"2");
+ assert.equal(f.scope.h.prefs.cxGridColumns,"2");assert.equal(f.scope.h.prefs.commanderGridColumns,"1");assert.equal(f.scope.h.prefs.cxLayout,"grid");
+ assert.equal(f.tile.image,f.image);assert.equal(f.screen.scrollTop,30);assert.equal(f.buttons.preview.title,"One column");
+ f.selects.printing.value="3";f.selects.printing.onchange();
+ assert.equal(f.root.dataset.magicPrintingGridColumns,"3");assert.equal(f.root.dataset.magicPreviewGridColumns,"1");
+ assert.equal(f.writes(),2);
+ f.selects.preview.value="bad";f.selects.preview.onchange();assert.equal(f.writes(),2);
+ for(const kind of ["preview","printing"])for(const n of ["1","2"])assert.ok(css.includes('#cres[data-magic-'+kind+'-grid-columns="'+n+'"] .magic-'+kind+'-results.directory-grid'));
+});
+test("New Releases failed device write leaves layout, scroll and prior preference intact",()=>{
+ const f=releaseFixture({magicPreviewGridColumns:"2"},false);
+ f.selects.preview.value="1";f.selects.preview.onchange();
+ assert.equal(f.selects.preview.value,"2");assert.equal(f.root.dataset.magicPreviewGridColumns,"2");
+ assert.equal(f.scope.h.prefs.magicPreviewGridColumns,"2");assert.equal(f.screen.scrollTop,10);
+});
+test("New Releases density is a device preference, not account content",async()=>{
+ const {deviceState}=await import("../account-sync/device-state.mjs");
+ assert.deepEqual(deviceState({prefs:{magicPreviewGridColumns:"1",magicPrintingGridColumns:"2",cxGridColumns:"3",private:"no"}}).prefs,
+  {magicPreviewGridColumns:"1",magicPrintingGridColumns:"2",cxGridColumns:"3"});
+});

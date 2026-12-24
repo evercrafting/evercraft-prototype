@@ -18668,6 +18668,7 @@ function renderMagicSearch(results,category,detail,match){
   });
   results.setAttribute("aria-labelledby","magic-tab-"+selected);
   results.innerHTML=match?match.html:magicFeed(category,detail);
+  syncMagicCardDensity(results);
 }
 // Let native scrolling finish before replacing an already rendered feed.
  // A newly loaded feed, explicit user action or route change still renders normally.
@@ -18923,7 +18924,7 @@ function Qd(route){
         return '<a role="tab" id="magic-tab-'+key+'" aria-controls="cres" tabindex="'+(tab===key?"0":"-1")+
           '" data-magic-tab="'+key+'" href="#/new/'+key+'" class="'+(tab===key?"on":"")+'" aria-selected="'+(tab===key)+'">'+fo[key]+'</a>';
       }).join("")+
-    '</div></div><section class="feed cres" id="cres" role="tabpanel" aria-labelledby="magic-tab-'+tab+'" aria-live="polite">'+magicFeed(tab,detail)+'</section></div>'+
+    '</div></div><section class="feed cres" id="cres" role="tabpanel" aria-labelledby="magic-tab-'+tab+'" aria-live="polite" data-magic-preview-grid-columns="'+magicCardGridDensity("preview")+'" data-magic-printing-grid-columns="'+magicCardGridDensity("printing")+'">'+magicFeed(tab,detail)+'</section></div>'+
     "</main>";
 }
 const magicPrintingExactCards=new Map();
@@ -18986,17 +18987,16 @@ function magicPrintings(rows,showEmpty=false,hasMore=false){
   magicPrintingExactCards.clear();
   if(!rows.length&&!showEmpty)return "";
   const list=h.prefs.cxLayout==="list";
-  const toggle='<div class="directory-layout" role="group" aria-label="Printing card layout">'+
-    ["list","grid"].map(layout=>'<button type="button" class="ec-action ec-action--icon" data-a="magic-printing-layout" data-v="'+layout+
-      '" aria-pressed="'+(layout===(list?"list":"grid"))+'" aria-label="Printing '+layout+' view">'+directoryIcon(layout)+'</button>').join("")+'</div>';
+  const toggle=magicCardLayoutSwitch(list,"Printing","printing");
   return '<section class="magic-lower-feed magic-printings"><div class="magic-preview-heading">'+
     '<h2 class="vh2">New Printings</h2><div class="magic-feed-controls">'+(hasMore?magicFeedMore("printings","See all new printings"):"")+(showEmpty?printingFitButton():"")+toggle+'</div></div>'+
     (rows.length?'<ul class="directory-results magic-printing-results '+(list?"directory-list":"directory-grid")+'" data-release-group="printings">'+
       rows.map((row,index)=>directoryCard(row.card,list,[],index,row,false,{magicPrinting:true})).join("")+'</ul>':
       '<p class="empty">No matching new printings.</p>')+'</section>';
 }
-I["magic-printing-layout"]=function({v}){
+I["magic-printing-layout"]=function({v},button){
   if(M.base!=="new"||!["list","grid"].includes(v))return;
+  if(button?.getAttribute("aria-pressed")==="true"){if(v==="grid")openDirectoryDensity(button);return}
   h.prefs.cxLayout=v;
   persistDeviceLocalState();
   const screen=Bt.querySelector(".magic-screen");
@@ -19718,10 +19718,59 @@ function magicPreviewBalanced(cards){
     for(const group of groups)if(group.rows[offset])result.push(group.rows[offset]);
   return result;
 }
+// Keep New Releases preferences independent of Directory/Commander density.
+function magicCardDensityKey(kind){
+  return kind==="printing"?"magicPrintingGridColumns":"magicPreviewGridColumns";
+}
+function magicCardGridDensity(kind){
+  const value=h.prefs[magicCardDensityKey(kind)];
+  return value==="1"||value==="2"?value:"3";
+}
+function magicCardLayoutSwitch(list,label,kind){
+  const density=magicCardGridDensity(kind),action="magic-"+kind+"-layout";
+  const labels={"1":"One column","2":"Two columns","3":"Compact grid"};
+  return '<div class="directory-layout directory-density-layout" role="group" aria-label="'+o(kind==="printing"?"Printing card":label)+' layout">'+
+    '<button type="button" class="ec-action ec-action--icon" data-a="'+action+'" data-v="list" aria-pressed="'+list+'" aria-label="'+o(label)+' list view">'+directoryIcon("list")+'</button>'+
+    '<button type="button" class="ec-action ec-action--icon" data-a="'+action+'" data-v="grid" aria-pressed="'+!list+'" aria-label="'+o(label)+' grid view" aria-haspopup="menu" aria-expanded="false" aria-controls="ec-instant-picker-menu" title="'+labels[density]+'">'+directoryDensityIcon(density)+'</button>'+
+    '<select hidden tabindex="-1" aria-hidden="true" data-directory-grid-density="magic-'+kind+'">'+
+    Object.entries(labels).map(([value,label])=>'<option value="'+value+'"'+(value===density?' selected':'')+'>'+label+'</option>').join("")+'</select></div>';
+}
 function magicReleaseLayoutSwitch(list,label){
-  return '<div class="directory-layout" role="group" aria-label="'+o(label)+' layout">'+
-    ["list","grid"].map(layout=>'<button type="button" class="ec-action ec-action--icon" data-a="magic-preview-layout" data-v="'+layout+
-      '" aria-pressed="'+(layout===(list?"list":"grid"))+'" aria-label="'+o(label)+' '+layout+' view">'+directoryIcon(layout)+'</button>').join("")+'</div>';
+  return magicCardLayoutSwitch(list,label,"preview");
+}
+function syncMagicCardDensity(results){
+  const screen=results?.closest(".magic-screen");
+  if(!screen)return;
+  for(const kind of ["preview","printing"]){
+    const key=magicCardDensityKey(kind),attr=kind==="preview"?"magicPreviewGridColumns":"magicPrintingGridColumns";
+    results.dataset[attr]=magicCardGridDensity(kind);
+    const selects=results.querySelectorAll('[data-directory-grid-density="magic-'+kind+'"]');
+    for(const select of selects)select.onchange=()=>{
+      const next=select.value,previous=h.prefs[key];
+      if(!select.isConnected||!["1","2","3"].includes(next)||next===magicCardGridDensity(kind))return;
+      const bounds=screen.getBoundingClientRect();
+      let tile,top;
+      for(const card of results.querySelectorAll(".magic-"+kind+"-results.directory-grid > li > .directory-card")){
+        const box=card.getBoundingClientRect();
+        if(box.bottom>bounds.top&&box.top<bounds.bottom){tile=card;top=box.top;break}
+      }
+      h.prefs[key]=next;
+      if(!persistDeviceLocalState()){
+        if(previous===undefined)delete h.prefs[key];else h.prefs[key]=previous;
+        select.value=magicCardGridDensity(kind);A("Preference couldn’t be saved. Try again.",!1);return;
+      }
+      // Only resize the existing grid. Keep decoded art, banners, captions,
+      // card identities, pagination and the viewer's return targets mounted.
+      results.dataset[attr]=next;
+      for(const control of selects){
+        control.value=next;
+        const button=control.closest(".directory-density-layout").querySelector('[data-v="grid"]');
+        button.innerHTML=directoryDensityIcon(next);
+        button.title=control.selectedOptions[0].textContent;
+      }
+      if(tile?.isConnected)screen.scrollTop+=tile.getBoundingClientRect().top-top;
+    };
+  }
 }
 let magicPreviewSetTab="all";
 function magicPreviewSetShortName(title){
@@ -19886,8 +19935,9 @@ I["magic-preview-set"]=function({v}){
   });
   magicPreviewScrollToSet(v);
 };
-I["magic-preview-layout"]=function({v}){
+I["magic-preview-layout"]=function({v},button){
   if(M.base!=="new"||!["list","grid"].includes(v))return;
+  if(button?.getAttribute("aria-pressed")==="true"){if(v==="grid")openDirectoryDensity(button);return}
   h.prefs.magicPreviewLayout=v;
   persistDeviceLocalState();
   const screen=Bt.querySelector(".magic-screen");
@@ -20068,6 +20118,7 @@ function focusReleaseCard(id){
 }
 Me.new=function(){
    const results=Bt.querySelector(".magic-screen #cres");
+   syncMagicCardDensity(results);
    const screen=results?.closest(".magic-screen");
    if(results&&screen&&magicExpandedRoute(M.id)&&!results.dataset.progressiveBound){
      results.dataset.progressiveBound="true";
