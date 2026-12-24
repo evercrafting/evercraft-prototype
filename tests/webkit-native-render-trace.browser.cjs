@@ -15,10 +15,12 @@ const area = r => r ? r.width * r.height : 0;
 const selectors = ['html','body','#app',screenSelector,'#dock','#dock .cap','#dock .cap-in','.magic-preview-set-tabs','.magic-expansion-feature','.magic-expansion-card','.magic-preview-set-tab','.magic-preview-set-banner','.magic-reminder-panel','canvas','img'];
 async function connect(page) {
   const implementation = page._connection?.toImpl?.(page);
-  const session = implementation?._delegate?._session;
+  const delegate = implementation?.delegate || implementation?._delegate;
+  const session = delegate?._session;
+  log('EC_WEBKIT_NATIVE_TRACE_SESSION',{implementation:implementation?.constructor?.name||null,delegate:delegate?.constructor?.name||null,session:session?.constructor?.name||null});
   assert(session && typeof session.send === 'function', 'Pinned Playwright does not expose a live WebKit target session');
   await session.send('Timeline.enable');
-  await session.send('LayerTree.enable');
+  await session.send('LayerTree.enable').catch(error=>log('EC_WEBKIT_LAYER_ENABLE_UNAVAILABLE',{message:error.message}));
   await session.send('Timeline.setInstruments', {instruments:['Timeline']});
   return session;
 }
@@ -61,7 +63,7 @@ async function trace(page,pane,route,variant){
   session.on('Timeline.eventRecorded',onRecord);
   let before,after,raw,moved,started=false;
   try {
-    before=await layerSnapshot(session);
+    before=await layerSnapshot(session).catch(error=>{log('EC_WEBKIT_LAYER_SNAPSHOT_UNAVAILABLE',{route,variant,stage:'before',message:error.message});return []});
     await session.send('Timeline.start',{maxCallStackDepth:1});started=true;
     await page.evaluate(()=>{window.__ecTraceFrames=null;const ts=[],start=performance.now();function tick(t){ts.push(t);if(performance.now()-start>=700)window.__ecTraceFrames={timestamps:ts,hidden:document.hidden};else requestAnimationFrame(tick)}requestAnimationFrame(tick)});
     await page.mouse.wheel(0,Math.min(320,g.range));
@@ -69,7 +71,7 @@ async function trace(page,pane,route,variant){
     raw=await page.evaluate(()=>window.__ecTraceFrames);moved=await pane.evaluate(el=>el.scrollTop);
     await session.send('Timeline.stop');started=false;
     await page.waitForTimeout(100);
-    after=await layerSnapshot(session);
+    after=await layerSnapshot(session).catch(error=>{log('EC_WEBKIT_LAYER_SNAPSHOT_UNAVAILABLE',{route,variant,stage:'after',message:error.message});return []});
     assert(moved>5,'real wheel did not move the measured scrollport');
     const timing=summarizeTimeline(records);
     const baseline=new Map(before.map(l=>[l.id,l]));
@@ -99,7 +101,7 @@ async function settle(page){await page.evaluate(async()=>{const visible=[...docu
     const control=await context.newPage();await control.goto('about:blank');
     await control.setContent('<style>html,body{margin:0;height:100%;overflow:hidden;background:#101010}main{height:100%;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}div{height:249px;border-bottom:1px solid #272727}</style><main>'+('<div></div>'.repeat(24))+'</main>');
     await trace(control,control.locator('main'),'native-control','original');await control.close();
-    for(const route of ['#/home','#/new','#/deck/gisa']){
+    for(const route of ['#/home','#/new','#/decks','#/cards','#/deck/gisa','#/list/gisa']){
       const live=await context.newPage();await live.goto(host.base+route);const pane=live.locator(screenSelector);await pane.waitFor();await settle(live);
       await trace(live,pane,route,'live');
       // Keep the real structure, assets and styles, but remove executable code.
@@ -111,7 +113,7 @@ async function settle(page){await page.evaluate(async()=>{const visible=[...docu
         await frozen.goto(url);const fp=frozen.locator(screenSelector);await fp.waitFor();await settle(frozen);
         await trace(frozen,fp,route,'frozen');
         // Destructive diagnostic controls only: never proposed for production.
-        if(route!=='#/deck/gisa'){
+        if(route==='#/home'||route==='#/new'){
           const css=route==='#/home'?'#dock{visibility:hidden!important}':`${screenSelector} *{box-shadow:none!important}`;
           const style=await frozen.addStyleTag({content:css});
           try{await trace(frozen,fp,route,route==='#/home'?'diagnostic-hidden-dock':'diagnostic-no-shadows')}finally{await style.evaluate(el=>el.remove())}
