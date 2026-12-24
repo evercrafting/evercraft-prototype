@@ -104,7 +104,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     const animate=Element.prototype.animate;
     Element.prototype.animate=function(frames,timing){
       if(this.matches('#home-title,#greet,.deck-library-label,.deck-library-display-name,.directory-hero h1,.tools-hero h1,.magic-original-art h1,.magic-kicker,#explore-title'))
-        window.launchQACues.push({target:this.id||this.className,route:location.hash,frames,timing,stamp:performance.now()});
+        window.launchQACues.push({target:this.id||this.className,route:location.hash,surface:this.closest(".primary-five-banner")?.className||null,frames,timing,stamp:performance.now()});
       return animate.call(this,frames,timing);
     };
     window.launchQAFirst=null;
@@ -175,9 +175,12 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     const explore=page.getByRole('dialog',{name:'Explore',exact:true});
     await explore.waitFor();
     assert.equal(await page.evaluate(()=>window.launchQACues.filter(c=>c.target==='explore-title').length),1);
+    const beforeNew=await page.evaluate(()=>window.launchQACues.length);
     await explore.getByRole('link',{name:'New Releases',exact:true}).tap();
     await page.locator('.magic-original-art h1').waitFor();
-    await page.waitForFunction(()=>window.launchQACues.some(c=>c.route==='#/new'));
+    await page.waitForFunction(before=>window.launchQACues.slice(before).some(c=>c.route==='#/new'&&c.target==='cards-title'&&c.surface?.includes('magic-original-art')),beforeNew).catch(async error=>{
+      console.error('New Releases entry diagnostics',await page.evaluate(()=>({hash:location.hash,hidden:document.hidden,scroll:document.querySelector('main')?.scrollTop,heading:document.querySelector('.magic-original-art h1')?.outerHTML,cues:window.launchQACues.map(({target,route,surface})=>({target,route,surface}))})));throw error;
+    });
     await page.getByRole('link',{name:'Cards',exact:true}).tap();
     await page.locator('.directory-hero h1').waitFor();
     await page.waitForFunction(()=>window.launchQACues.some(c=>c.route==='#/cards'));

@@ -3,9 +3,9 @@ const {test}=require('node:test');
 const vm=require('node:vm');
 const app=require('node:fs').readFileSync('app.js','utf8');
 const source=app.slice(app.indexOf('let primaryEntrance=null;'),app.indexOf('function finishPrimaryMotionOnHide'));
-function fixture({covered=false,hidden=false,reduced=false}={}){
+function fixture({covered=false,overlay=false,hidden=false,reduced=false}={}){
  const h={isConnected:true},subtitle={},plans=[{element:h},{element:subtitle}],reveals=[];
- let observer,primed=0,cleaned=0,assetReads=0,timeout,sequence=0;const frames=new Map();
+ let observer,primed=0,cleaned=0,assetReads=0,sequence=0;const frames=new Map();
  const launch={};
  const banner={querySelector(selector){
   if(selector.includes('h1'))return h;
@@ -13,7 +13,7 @@ function fixture({covered=false,hidden=false,reduced=false}={}){
   assetReads++;throw Error('The entry clock must not inspect artwork or cover readiness');
  }};
  const document={hidden,fonts:{check(){throw Error('Font readiness must not control the cue')}},
-  documentElement:{},getElementById:()=>launch,querySelector:()=>null,addEventListener(){}};
+  documentElement:{},body:{},getElementById:()=>launch,querySelector:()=>overlay?{}:null,addEventListener(){}};
  const M={base:'home'};
  const context={document,M,AbortController,Promise,
   Bt:{querySelector:()=>banner},textMotionPreference:{matches:reduced},
@@ -22,10 +22,10 @@ function fixture({covered=false,hidden=false,reduced=false}={}){
   playTextReveal:plan=>reveals.push(plan),
   MutationObserver:class{constructor(fn){observer=fn}observe(){}disconnect(){}},
   getComputedStyle:()=>({display:covered?'grid':'none'}),
-  setTimeout:callback=>{timeout=callback;return 1},clearTimeout(){},requestAnimationFrame:fn=>{frames.set(++sequence,fn);return sequence},cancelAnimationFrame:id=>frames.delete(id)};
+  requestAnimationFrame:fn=>{frames.set(++sequence,fn);return sequence},cancelAnimationFrame:id=>frames.delete(id)};
  const f=vm.runInNewContext(source+';({revealPrimaryDestination,cancelPrimaryEntrance})',context);
  return {f,document,M,reveals,plans,get primed(){return primed},get cleaned(){return cleaned},get assetReads(){return assetReads},
-  uncover(){covered=false;observer?.()},expire(){timeout?.()},frame(){const batch=[...frames.values()];frames.clear();batch.forEach(fn=>fn());}};
+  uncover(){covered=false;overlay=false;observer?.()},frame(){const batch=[...frames.values()];frames.clear();batch.forEach(fn=>fn());}};
 }
 test('visible destination primes before first paint and starts the approved cue only after the shell opens',async()=>{
  const x=fixture(),pending=x.f.revealPrimaryDestination({base:'home'},0);
@@ -42,15 +42,19 @@ test('covering launch overlay cannot consume the cue; its first visible shell fr
  assert.deepEqual(x.reveals,x.plans);assert.equal(x.cleaned,1);
  x.uncover();x.frame();assert.equal(x.reveals.length,2);
 });
-test('interruption, visible compositor timeout, hidden launch, restored scroll and reduced motion cannot replay a stranded cue',async()=>{
+test('a covering route handoff and slow compositor cannot silently discard a fresh cue',async()=>{
+ const x=fixture({overlay:true}),pending=x.f.revealPrimaryDestination({base:'home'},0);
+ x.frame();x.frame();assert.equal(x.reveals.length,0);
+ x.uncover();await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(x.reveals.length,0);assert.equal(x.cleaned,0);
+ x.frame();x.frame();await pending;assert.deepEqual(x.reveals,x.plans);
+});
+test('interruption, hidden launch, restored scroll and reduced motion cannot replay a stranded cue',async()=>{
  for(const cancel of [x=>x.f.cancelPrimaryEntrance(),x=>{x.M.base='decks';x.uncover();x.frame();x.frame()}]){
   const x=fixture({covered:true}),pending=x.f.revealPrimaryDestination({base:'home'},0);
   cancel(x);await pending;x.uncover();x.frame();x.frame();
   assert.equal(x.reveals.length,0);assert.equal(x.cleaned,1);
  }
- const timeout=fixture(),pending=timeout.f.revealPrimaryDestination({base:'home'},0);
- timeout.expire();await pending;timeout.frame();timeout.frame();
- assert.equal(timeout.reveals.length,0);assert.equal(timeout.cleaned,1);
  for(const [options,scroll] of [[{hidden:true},0],[{reduced:true},0],[{},25]]){
   const x=fixture(options);await x.f.revealPrimaryDestination({base:'home'},scroll);assert.equal(x.reveals.length,0);
  }

@@ -5622,32 +5622,36 @@ function primaryLaunchCovered(){
 function primaryPaint(signal){
   if(signal.aborted||document.hidden)return Promise.resolve(false);
   return new Promise(resolve=>{
-    let frame=0,deadline=0,settled=false;
+    let frame=0,settled=false;
     const observer=new MutationObserver(check);
     const stop=result=>{
       if(settled)return;settled=true;
       observer.disconnect();
-      cancelAnimationFrame(frame);clearTimeout(deadline);
+      cancelAnimationFrame(frame);
       signal.removeEventListener("abort",cancel);
       resolve(result);
     };
     const cancel=()=>stop(false);
     function check(){
       if(signal.aborted||document.hidden){stop(false);return}
-      if(settled||frame||primaryLaunchCovered())return;
+      if(settled||frame||primaryLaunchCovered()||document.querySelector(primaryHeaderCovering))return;
       // Commit one complete visible shell frame before beginning the cue.
-      // A stalled compositor is the only timeout, never a slow asset.
-      deadline=setTimeout(cancel,500);
+      // A slow compositor must not consume the cue. Lifecycle cancellation
+      // (input, route change, hide or reduced motion) owns its lifetime.
       frame=requestAnimationFrame(()=>{
+        frame=0;
+        if(signal.aborted||document.hidden){stop(false);return}
+        if(primaryLaunchCovered()||document.querySelector(primaryHeaderCovering)){check();return}
         frame=requestAnimationFrame(()=>{
-          frame=0;clearTimeout(deadline);
+          frame=0;
           if(signal.aborted||document.hidden){stop(false);return}
-          if(primaryLaunchCovered()){check();return}
+          if(primaryLaunchCovered()||document.querySelector(primaryHeaderCovering)){check();return}
           stop(true);
         });
       });
     }
     observer.observe(document.documentElement,{attributes:true,attributeFilter:["class","data-evercraft-auth","data-evercraft-recovery"]});
+    observer.observe(document.body,{attributes:true,subtree:true,attributeFilter:["open"],childList:true});
     signal.addEventListener("abort",cancel,{once:true});
     check();
   });
@@ -20594,8 +20598,7 @@ function installedCollectionsPublicCatalog(){
           resolve({status});
         }
         const abort=()=>settle("canceled");
-        observer.observe(document.body,{childList:true});
-        signal.addEventListener("abort",abort,{once:true});
+            signal.addEventListener("abort",abort,{once:true});
         if(signal.aborted)abort();
       });
     },
@@ -23902,8 +23905,8 @@ function deferCardUnderlayRefresh(preserve){
   observer.observe(document.body,{childList:true});
   return true;
 }
-function mountClassicMarkup(markup,preserve){
-  const old=preserve&&Bt.querySelector("main.primary-five > .primary-five-banner");
+function mountClassicMarkup(markup){
+  const old=Bt.querySelector("main.primary-five > .primary-five-banner");
   if(!old){Bt.innerHTML=markup;return}
   const template=document.createElement("template");
   template.innerHTML=markup;
@@ -23915,10 +23918,15 @@ function mountClassicMarkup(markup,preserve){
   // decoded, exact artwork and caption/animation, not a new blank element.
   // An actual route, artwork or caption identity change still mounts afresh.
   if(next&&old.className===next.className&&image(old)?.getAttribute("src")===image(next)?.getAttribute("src")&&
-     caption(old)?.textContent===caption(next)?.textContent)next.replaceWith(old);
+     caption(old)?.textContent===caption(next)?.textContent){
+    // Refresh the unrelated reminder controls with the current route/data.
+    const oldManager=old.querySelector(".magic-reminder-manager"),nextManager=next.querySelector(".magic-reminder-manager");
+    if(oldManager&&nextManager)oldManager.replaceWith(nextManager);
+    next.replaceWith(old);
+  }
   Bt.replaceChildren(content);
 }
-function H(e){if(accountShellDocument){renderMountedAccountLibrary(e);return;}renderClassicScreen(e)}function renderClassicScreen(e){if(M.base==="import"||deferCardUnderlayRefresh(e))return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base);Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),mountClassicMarkup(gs[M.base](),e),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(hashEvent=false){if(accountShellDocument){renderMountedAccountLibrary();return;}warmSavedProfileMedia();var e=ju(),t=!1;syncDecklistViewerEntry(e);if(M.base==="import"&&e.base!=="import")cancelImportWork();if(M.base==="profileedit"&&e.base!=="profileedit")window.removeEventListener("beforeunload",guardProfileEditorUnload);const previousVisit=routeVisit;
+function H(e){if(accountShellDocument){renderMountedAccountLibrary(e);return;}renderClassicScreen(e)}function renderClassicScreen(e){if(M.base==="import"||deferCardUnderlayRefresh(e))return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base);Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),mountClassicMarkup(gs[M.base]()),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(hashEvent=false){if(accountShellDocument){renderMountedAccountLibrary();return;}warmSavedProfileMedia();var e=ju(),t=!1;syncDecklistViewerEntry(e);if(M.base==="import"&&e.base!=="import")cancelImportWork();if(M.base==="profileedit"&&e.base!=="profileedit")window.removeEventListener("beforeunload",guardProfileEditorUnload);const previousVisit=routeVisit;
 const visit=beginRouteVisit(e,hashEvent);
 if(e.base==="import"){mountImportRoute(e,previousVisit);return}
 if(importUnderlay){
