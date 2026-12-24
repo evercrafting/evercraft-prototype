@@ -156,7 +156,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
             panelShadow:getComputedStyle(v.querySelector("#vinfo")).boxShadow,
             side:[...v.querySelectorAll("#track .slot.side")].map(slot=>{
               const slide=slot.querySelector(".slide"),motion=slide.getAnimations().find(x=>x.effect.getKeyframes().some(k=>k.transform?.includes("translate3d")));
-              return {slotOpacity:getComputedStyle(slot).opacity,opacity:getComputedStyle(slide).opacity,
+              return {slotOpacity:getComputedStyle(slot).opacity,opacity:getComputedStyle(slide).opacity,visibility:getComputedStyle(slot).visibility,
                 moving:!!motion,frames:motion?.effect.getKeyframes().map(k=>k.transform)};
             })};
         });
@@ -168,7 +168,8 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         for(const side of paint.side){
           assert.equal(side.slotOpacity,"1","side preview never ghosts over the grid");
           assert.equal(side.opacity,"1","side card remains opaque");
-          assert(side.moving&&side.frames[0]!==side.frames.at(-1),"side preview slides instead of fading");
+          if(direction==="open"){assert.equal(side.visibility,"visible");assert(side.moving&&side.frames[0]!==side.frames.at(-1),"opening preview slides instead of fading");}
+          else{assert.equal(side.visibility,"hidden","all neighbors retire before the return paints");assert(!side.moving,"only selected artwork travels on committed close");}
         }
         const bounds=await flight.boundingBox();
         async function shot(color){

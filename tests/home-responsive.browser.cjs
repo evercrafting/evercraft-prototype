@@ -2,6 +2,7 @@ const assert=require("node:assert/strict");
 const path=require("node:path");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
+const {assertNativeTouchCallout,assertTouchRouteAdmission,assertSharedTapFeedback,assertSharedTapRestored}=require("./support/native-touch-callout.cjs");
 const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd());let browser;
@@ -79,12 +80,31 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
     assert(Math.abs(geometry.workspace-geometry.header-24)<=1&&Math.abs(geometry.workspaceLeft-geometry.headerLeft)<=1,JSON.stringify(geometry));
    }
   else assert(geometry.workspace>=geometry.header-1);
+  // Real Home UI and artwork, including the reported Recent Decks issue.
+  // The profile assertion also proves the protection is active on mobile.
+  if(width<1024){
+    await assertNativeTouchCallout(featured.locator(".dt-hit"),true,"featured deck route");
+    await assertNativeTouchCallout(art,true,"featured artwork");
+    await assertNativeTouchCallout(screen.locator("#recent-home-responsive-3"),true,"recent deck link");
+    await assertNativeTouchCallout(screen.locator("#recent-home-responsive-3 .recent-deck-art img").first(),true,"recent deck artwork");
+    await assertNativeTouchCallout(featured.locator(".dt-more"),true,"ordinary options button");
+    await assertNativeTouchCallout(page.locator(".evercraft-footer-panel a[href^='https://']").first(),false,"external legal link");
+    await assertTouchRouteAdmission(page);
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    await assertSharedTapFeedback(featured.locator(".dt-hit"),".dtile",{children:[".deck-tile-art",".dt-txt"]});
+    await assertSharedTapFeedback(screen.locator("#recent-home-responsive-3"),null,{children:[".recent-deck-art",".recent-deck-name"]});
+    await assertSharedTapFeedback(screen.getByRole("button",{name:"New Deck",exact:true}));
+    await assertSharedTapFeedback(featured.locator(".dt-more"),null,{excluded:true});
+    await page.emulateMedia({reducedMotion:"reduce"});
+    await assertSharedTapFeedback(screen.locator("#recent-home-responsive-3"),null,{excluded:true});
+  }
   if(process.env.EVERCRAFT_HOME_RESPONSIVE_SCREEN)await page.screenshot({path:process.env.EVERCRAFT_HOME_RESPONSIVE_SCREEN,scale:"css"});
   await page.getByRole("button",{name:"New Deck",exact:true}).click();
   await page.getByRole("button",{name:/Build from scratch/}).waitFor();
   await page.getByRole("button",{name:"Close New Deck"}).click();
   await page.getByRole("button",{name:"Import Deck",exact:true}).click();
   await page.waitForFunction(()=>location.hash.startsWith("#/import"));await page.getByLabel("Paste your decklist",{exact:true}).waitFor();
+  if(width<1024)await assertNativeTouchCallout(page.getByLabel("Paste your decklist",{exact:true}),false,"editable import text",{checkSelection:false});
   await page.goBack();await featured.waitFor();
   await featured.getByRole("button",{name:/More for/}).click();
   await page.getByRole("button",{name:/Unpin/}).waitFor();await page.keyboard.press("Escape");
@@ -93,19 +113,42 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
   assert.equal(await page.locator(".home-discover a[aria-label='Explore Commanders']").count(),1);
   assert.equal(await page.locator(".evercraft-footer-panel a").count()>0,true);
   const dock=page.locator("#capnav.tabs");assert.equal(await dock.locator("a,button").count(),5);
+  if(width<1024)await assertNativeTouchCallout(dock.locator('a[href="#/decks"]'),true,"dock destination");
   await dock.getByRole("button",{name:"Explore",exact:true}).click();await page.locator("#explore-layer").waitFor();
   assert.match(await page.locator("#explore-layer .explore-art").getAttribute("src"),/uncharted-seas/);
   await page.locator(".explore-exit").click();await page.locator("#explore-layer").waitFor({state:"detached"});
   // A real artwork tap must open that deck (not its duplicate-title neighbor).
   const recentTarget=screen.locator("#recent-home-responsive-3");
-  await recentTarget.locator(".recent-deck-art").click();
+  if(width<1024){
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    await recentTarget.locator(".recent-deck-art").tap();
+  }else await recentTarget.locator(".recent-deck-art").click();
   await page.waitForFunction(()=>location.hash==="#/deck/home-responsive-3");
   await page.locator("main.deck-overview").waitFor();
   await page.goBack();
   await screen.locator("#dt-home-responsive-3").waitFor();
   assert.equal(await screen.locator("#recent-home-responsive-3").count(),0);
+  if(width<1024)await assertSharedTapRestored(screen.locator("#dt-home-responsive-3"));
   await screen.getByRole("link",{name:"All decks",exact:true}).click();
   await page.locator("main.decks-screen").waitFor();
+  if(width<1024){
+    // Reopen the same recent deck: retain the original last-opened identity
+    // assertion while exercising the actual Library gallery and Back.
+    const libraryLink=page.locator("main.decks-screen #dt-home-responsive-3 a.dt-hit");
+    await assertNativeTouchCallout(libraryLink,true,"Library route");
+    await assertSharedTapFeedback(libraryLink,".dtile",{children:[".deck-tile-art",".dt-txt"]});
+    const search=page.locator("main.decks-screen input").first();
+    await assertNativeTouchCallout(search,false,"Library search input",{checkSelection:false});
+    const libraryHref=await libraryLink.getAttribute("href");
+    const libraryTile=libraryLink.locator("..");
+    const originalId=await libraryTile.getAttribute("id");
+    await libraryLink.tap();
+    await page.waitForURL(u=>u.hash===libraryHref);
+    await page.locator("main.deck-overview").waitFor();
+    await page.goBack();await page.locator("main.decks-screen").waitFor();
+    await assertSharedTapRestored(page.locator("#"+originalId));
+    await page.emulateMedia({reducedMotion:"reduce"});
+  }
   await page.goBack();
   await screen.locator("#dt-home-responsive-3").waitFor();
   assert.deepEqual(await page.evaluate(()=>Object.keys(JSON.parse(localStorage.ec5).decks).sort()),originalDecks);

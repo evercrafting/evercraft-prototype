@@ -3621,6 +3621,182 @@ function rememberFieldPointer(event){
 }
 document.addEventListener("pointerdown",rememberFieldPointer,{capture:true,passive:true});
 if(!window.PointerEvent)document.addEventListener("touchstart",rememberFieldPointer,{capture:true,passive:true});
+
+// Touch-only native browser callouts are not app actions. Keep actual links,
+// clicks, focus, scrolling and the component-owned hold handlers untouched.
+const touchCalloutSurface='a[href^="#/"],button,summary,[role="button"],[role="tab"],[role="menuitem"],[role="menuitemradio"],[role="menuitemcheckbox"],[role="link"]:not(a[href]),img';
+const touchCalloutNative='input,textarea,select,option,[contenteditable],a[href]:not([href^="#/"]),[data-ec-native-callout]';
+function suppressOrdinaryTouchCallout(event){
+  if(event.defaultPrevented||!event.cancelable||
+     !(event.pointerType==="touch"||event.sourceCapabilities?.firesTouchEvents===true))return;
+  const target=event.target;
+  if(!target?.closest||document.getElementById("app")?.parentElement!==document.body||
+     target.closest(touchCalloutNative)||!target.closest(touchCalloutSurface))return;
+  // Do not stop propagation: existing card, printing, inbox and Social
+  // handlers still own their intentional gestures and accessible actions.
+  event.preventDefault();
+}
+document.addEventListener("contextmenu",suppressOrdinaryTouchCallout);
+// iOS can lift a native hyperlink as a drag preview even when its contextual
+// menu has been suppressed. Use the same draggable=false + no-drag contract
+// as Explore, without changing hrefs, native taps, keyboard or route guards.
+const touchRouteDragLink='a[href^="#/"]:not([download],[target],[data-ec-native-callout])';
+const touchRouteMedia=matchMedia("(any-pointer: coarse)");
+const touchRouteDragOwners=new WeakMap();
+function touchRouteDragTarget(node){
+  const link=node?.closest?.(touchRouteDragLink);
+  return link&&!link.closest(touchCalloutNative)&&link.getAttribute("draggable")!=="true"&&
+    document.getElementById("app")?.parentElement===document.body?link:null;
+}
+function updateTouchRouteDrag(link){
+  if(!link?.matches?.("a"))return;
+  if(touchRouteMedia.matches&&touchRouteDragTarget(link)){
+    if(!touchRouteDragOwners.has(link))touchRouteDragOwners.set(link,link.getAttribute("draggable"));
+    if(link.getAttribute("draggable")!=="false")link.draggable=false;
+  }else if(touchRouteDragOwners.has(link)){
+    const original=touchRouteDragOwners.get(link);
+    touchRouteDragOwners.delete(link);
+    if(link.getAttribute("draggable")==="false"){
+      if(original===null)link.removeAttribute("draggable");else link.setAttribute("draggable",original);
+    }
+  }
+}
+function scanTouchRouteDrag(root){
+  if(root?.nodeType!==1)return;
+  if(root.matches("a"))updateTouchRouteDrag(root);
+  for(const link of root.querySelectorAll(touchRouteDragLink))updateTouchRouteDrag(link);
+}
+function suppressTouchRouteLift(event){
+  if(!touchRouteMedia.matches||event.defaultPrevented||!event.cancelable||
+     !touchRouteDragTarget(event.target))return;
+  // Native drag/select defaults only. Intentional in-app holds, scrolling,
+  // pointer capture and all existing activation handlers keep their events.
+  event.preventDefault();
+}
+let touchRouteDragObserver=null;
+function syncTouchRouteDragPolicy(){
+  if(touchRouteMedia.matches){
+    if(touchRouteDragObserver)return;
+    scanTouchRouteDrag(document.body);
+    touchRouteDragObserver=new MutationObserver(records=>{
+      for(const record of records){
+        if(record.type==="attributes")updateTouchRouteDrag(record.target);
+        else for(const node of record.addedNodes)scanTouchRouteDrag(node);
+      }
+    });
+    // Observe new route surfaces and changed destinations only; never scan
+    // the whole route repeatedly or observe styling/animation changes.
+    touchRouteDragObserver.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["href"]});
+  }else if(touchRouteDragObserver){
+    touchRouteDragObserver.disconnect();touchRouteDragObserver=null;
+    for(const link of document.querySelectorAll('a[draggable="false"]'))updateTouchRouteDrag(link);
+  }
+}
+syncTouchRouteDragPolicy();
+touchRouteMedia.addEventListener("change",syncTouchRouteDragPolicy);
+document.addEventListener("dragstart",suppressTouchRouteLift);
+document.addEventListener("selectstart",suppressTouchRouteLift);
+document.addEventListener("contextmenu",event=>{
+  // Older WebKit can report an untyped contextmenu after a touch.
+  // Keep an explicitly mouse/pen/keyboard-originated menu native.
+  if(!event.pointerType&&event.sourceCapabilities?.firesTouchEvents!==false&&
+     document.documentElement.getAttribute("data-ec-input-pointer")==="touch")suppressTouchRouteLift(event);
+});
+document.addEventListener("keydown",event=>{
+  if(event.key==="ContextMenu"||event.shiftKey&&event.key==="F10")
+    document.documentElement.removeAttribute("data-ec-input-pointer");
+},true);
+
+// Ordinary taps share Explore's brief .92/.86 press and 80/150ms response.
+// Individual scale is independent of the component's transform/position.
+// Animate the whole visual control, not artwork inside its stationary frame.
+// Leave shared-card origins,
+// tab/dock highlights, pickers, floating dismissals, swipes, inputs and
+// intentional card/notification/Social holds with their existing owners.
+const sharedTapControl='button,a[href^="#/"],[role="button"]';
+const sharedTapExcluded='#dock,#explore-layer,.notification-sheet,.viewer,.lb,.adder,.decklist-card-viewer,.ec-instant-picker,.ec-instant-picker-menu,.ec-floating-control,[data-ec-native-callout],[contenteditable],[inert]';
+const sharedTapUtility='button.btn,button.ec-action,button.ec-empty-action,button.create-deck-option,.settings-row,.tools-tile,.home-page .vh2>a.link,.home-page a.home-all-decks';
+let sharedTapPress=null,sharedTapTiming=null;
+const sharedTapReduced=matchMedia("(prefers-reduced-motion: reduce)");
+function sharedTapVisual(target){
+  const control=target?.closest?.(sharedTapControl);
+  if(!control||control.closest(sharedTapExcluded)||control.matches(':disabled,[aria-disabled="true"],[aria-pressed],[aria-expanded],[aria-haspopup],[role="tab"],[role="switch"],[data-card],[data-cxpick],[data-cdp],[data-pid],[data-print],[data-dmore],[data-a="closesheet"],[data-a="closedrawer"],[data-a="cancel"],[data-a="signout"],[data-account-setting]'))return null;
+  if(control.matches(".recent-deck"))return control;
+  if(control.matches(".dt-hit"))return control.closest(".dtile");
+  if(control.matches(".home-expansion-art-link,.home-expansion-title-link"))return control.closest(".home-coming-banner");
+  if(control.matches(sharedTapUtility))return control;
+  return null;
+}
+function sharedTapMotionTiming(){
+  if(!sharedTapTiming){
+    const style=getComputedStyle(document.documentElement);
+    const press=parseFloat(style.getPropertyValue("--ec-motion-press"))||80;
+    const feedback=parseFloat(style.getPropertyValue("--ec-motion-feedback"))||150;
+    sharedTapTiming={press,feedback,curve:style.getPropertyValue("--ec-motion-curve").trim()||"cubic-bezier(.2,.8,.2,1)"};
+  }
+  return sharedTapTiming;
+}
+function cancelSharedTapPress(){
+  const state=sharedTapPress;sharedTapPress=null;
+  if(state){state.scope.abort();state.animation.cancel();}
+}
+function beginSharedTapPress(event){
+  if(event.isPrimary===false){cancelSharedTapPress();return;}
+  if(event.pointerType!=="touch"||event.button!==0||sharedTapReduced.matches)return;
+  const face=sharedTapVisual(event.target);
+  if(!face?.animate){cancelSharedTapPress();return;}
+  const previous=sharedTapPress;
+  const timing=sharedTapMotionTiming(),duration=timing.press+timing.feedback;
+  try{
+    // A rapid repeat continues from the visible scale, rather than snapping.
+    const priorStyle=previous?.face===face?getComputedStyle(face):null;
+    const priorScale=priorStyle?.scale,priorOpacity=priorStyle?.opacity;
+    cancelSharedTapPress();
+    const resting=getComputedStyle(face);
+    const baseScale=resting.scale==="none"?"1":resting.scale;
+    const baseOpacity=Number(resting.opacity);
+    const scale=priorScale&&priorScale!=="none"?priorScale:baseScale;
+    const opacity=priorOpacity??String(baseOpacity);
+    const animation=face.animate([
+      {scale,opacity,offset:0,easing:timing.curve},
+      {scale:".92",opacity:String(baseOpacity*.86),offset:timing.press/duration,easing:timing.curve},
+      {scale:baseScale,opacity:String(baseOpacity),offset:1}
+    ],{duration,fill:"none"});
+    const scope=new AbortController();
+    const state=sharedTapPress={face,animation,scope,id:event.pointerId,x:event.clientX,y:event.clientY};
+    animation.id="evercraft-shared-tap-feedback";
+    // Track movement only during this physical contact. No idle pointer work,
+    // no scroll interception, no added delay to pointerup/click.
+    document.addEventListener("pointermove",moveSharedTapPress,{passive:true,signal:scope.signal});
+    document.addEventListener("pointercancel",cancelSharedTapPointer,{passive:true,signal:scope.signal});
+    document.addEventListener("pointerup",e=>{if(e.pointerId===state.id)scope.abort()},{passive:true,signal:scope.signal});
+    // Explicitly release the compositor effect, including on a detached
+    // or cached route node; do not leave a finished transform in WebKit.
+    const settled=()=>{
+      scope.abort();if(sharedTapPress===state)sharedTapPress=null;
+      if(animation.playState!=="idle")animation.cancel();
+    };
+    animation.finished.then(settled,settled);
+  }catch{ /* Feedback must never gate an ordinary tap. */ }
+}
+function moveSharedTapPress(event){
+  const state=sharedTapPress;
+  if(state?.id===event.pointerId&&Math.hypot(event.clientX-state.x,event.clientY-state.y)>12)cancelSharedTapPress();
+}
+function cancelSharedTapPointer(event){
+  if(sharedTapPress?.id===event.pointerId)cancelSharedTapPress();
+}
+document.addEventListener("pointerdown",beginSharedTapPress,{capture:true,passive:true});
+// Run before route/underlay restoration, even for native history returns,
+// BFCache restore, and route handlers that stop propagation.
+window.addEventListener("hashchange",cancelSharedTapPress,{capture:true});
+window.addEventListener("popstate",cancelSharedTapPress,{capture:true});
+window.addEventListener("pagehide",cancelSharedTapPress);
+window.addEventListener("pageshow",cancelSharedTapPress);
+window.addEventListener("blur",cancelSharedTapPress);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)cancelSharedTapPress()});
+sharedTapReduced.addEventListener("change",event=>{if(event.matches)cancelSharedTapPress()});
+
 document.addEventListener("keydown",event=>{
   if(event.key==="Tab")document.documentElement.removeAttribute("data-ec-input-pointer");
 },true);
@@ -5659,7 +5835,7 @@ function Mn(){
     if(latest===undefined||(h.decks[id].opened||0)>(h.decks[latest].opened||0))latest=id;
   }
   return latest;
-}function ca(e,t){t=t||{};var n=Rt(e),art=deckCommanderCoverPresentation(e),cover=art?.source,priority=t.lead?"high":t.priority||"",a=qs(e),r=ue(e),s=deckTileAssessmentStatus(e,r),valuation=deckCoverState(e),i=valuation.count,l=h.pins.indexOf(e.id)>-1,c=e.kind!=="showcase"&&!valuation.complete,u=e.kind==="showcase"?[e.cmdName||""]:Ae(e),d=e.kind==="showcase"?e.ci:Ft((e.cmd||[]).map(ee).filter(Boolean)),f=e.kind==="showcase"?"":"#/deck/"+e.id,g=c?'<span class="chip draft"><b class="n">'+i+"</b> / 100 \xB7 Draft</span>":deckTileAssessmentMarkup(e,r,s)+(valuation.complete?deckCoverPriceChip(e):'<span class="chip"><b class="n">'+i+"</b> cards</span>");return'<div class="dtile'+(t.lead?" live":"")+(t.resume?" home-resume-tile":"")+(t.library?" library-cover":"")+'" style="'+Ja({col:a})+(t.library?libraryDeckRasterStyle(a):"")+'" id="dt-'+o(e.id)+'">'+(f?'<a class="dt-hit" href="'+f+'" aria-label="Open '+o(e.name)+'"></a>':'<button class="dt-hit" data-a="other" aria-label="Open '+o(e.name)+'"></button>')+decorativeDeckImage(e,art,"tile",{priority:t.lead||priority==="high"})+'<div class="sh"></div>'+'<div class="dt-txt">'+deckCommanderLabel(u,d)+"<h2>"+o(e.name)+'</h2><div class="dt-meta">'+g+'</div></div>'+(u.length&&e.kind!=="showcase"?'<p class="dt-cr" data-commander-cover-caption>'+commanderCoverCaption(art,e)+'</p>':"")+'<div class="dt-flags">'+(t.lastOpened?'<span class="lo-tag">Last opened</span>':"")+(l?'<span class="pin-tag" aria-label="Pinned">'+m.pin+"</span>":"")+'</div><button class="dt-more ib" data-dmore="'+o(e.id)+'" aria-label="More for '+o(e.name)+'">'+m.more+"</button></div>"}
+}function ca(e,t){t=t||{};var n=Rt(e),art=deckCommanderCoverPresentation(e),cover=art?.source,priority=t.lead?"high":t.priority||"",a=qs(e),r=ue(e),s=deckTileAssessmentStatus(e,r),valuation=deckCoverState(e),i=valuation.count,l=h.pins.indexOf(e.id)>-1,c=e.kind!=="showcase"&&!valuation.complete,u=e.kind==="showcase"?[e.cmdName||""]:Ae(e),d=e.kind==="showcase"?e.ci:Ft((e.cmd||[]).map(ee).filter(Boolean)),f=e.kind==="showcase"?"":"#/deck/"+e.id,g=c?'<span class="chip draft"><b class="n">'+i+"</b> / 100 \xB7 Draft</span>":deckTileAssessmentMarkup(e,r,s)+(valuation.complete?deckCoverPriceChip(e):'<span class="chip"><b class="n">'+i+"</b> cards</span>");return'<div class="dtile'+(t.lead?" live":"")+(t.resume?" home-resume-tile":"")+(t.library?" library-cover":"")+'" style="'+Ja({col:a})+(t.library?libraryDeckRasterStyle(a):"")+'" id="dt-'+o(e.id)+'">'+(f?'<a class="dt-hit" draggable="false" href="'+f+'" aria-label="Open '+o(e.name)+'"></a>':'<button class="dt-hit" data-a="other" aria-label="Open '+o(e.name)+'"></button>')+decorativeDeckImage(e,art,"tile",{priority:t.lead||priority==="high"})+'<div class="sh"></div>'+'<div class="dt-txt">'+deckCommanderLabel(u,d)+"<h2>"+o(e.name)+'</h2><div class="dt-meta">'+g+'</div></div>'+(u.length&&e.kind!=="showcase"?'<p class="dt-cr" data-commander-cover-caption>'+commanderCoverCaption(art,e)+'</p>':"")+'<div class="dt-flags">'+(t.lastOpened?'<span class="lo-tag">Last opened</span>':"")+(l?'<span class="pin-tag" aria-label="Pinned">'+m.pin+"</span>":"")+'</div><button class="dt-more ib" data-dmore="'+o(e.id)+'" aria-label="More for '+o(e.name)+'">'+m.more+"</button></div>"}
 function deckTileAssessmentMarkup(deck,run=ue(deck),status=deckTileAssessmentStatus(deck,run)){
   if(status!=="current"||!run||!Number.isFinite(run.score))return "";
   const p=commanderLibraryOrdinal(deck,run),last=p===null?commanderHistoricalBracket(deck,run):null;
@@ -5974,7 +6150,7 @@ function renderRecentDeck(deck) {
   var showcase = deck.kind === "showcase";
   var commander = showcase ? [deck.cmdName||""] : Ae(deck);
   var colors = showcase ? deck.ci : Ft((deck.cmd || []).map(ee).filter(Boolean));
-  var tag = showcase ? 'button type="button" data-a="other"' : 'a href="#/deck/'+o(deck.id)+'"';
+  var tag = showcase ? 'button type="button" data-a="other"' : 'a draggable="false" href="#/deck/'+o(deck.id)+'"';
   var elapsed = deck.opened ? Math.max(0, (Date.now()-deck.opened)/60000) : null;
   var when = elapsed === null ? "" : elapsed < 1 ? "Just now" : elapsed < 60 ? Math.floor(elapsed)+" m ago" : elapsed < 1440 ? Math.floor(elapsed/60)+" h ago" : Math.floor(elapsed/1440)+" d ago";
   return '<'+tag+' class="row-deck recent-deck" id="recent-'+o(deck.id)+'">'+
@@ -14101,7 +14277,9 @@ function paintCardPull(panel,backdrop,frame){
 function readCardPull(panel,backdrop){
   const transform=getComputedStyle(panel).transform;
   const matrix=transform==="none"?null:new DOMMatrixReadOnly(transform);
-  return {y:matrix?.m42||0,scale:matrix?.m11||1,shade:Number(getComputedStyle(backdrop).opacity),opacity:1};
+  const controls=panel.closest(".lb")?.querySelectorAll(".lb-x,.lb-flip,.card-viewer-grip")||decklistViewerPullChrome(panel.closest(".viewer"));
+  const chrome=controls.length?Math.max(...[...controls].map(el=>Number(getComputedStyle(el).opacity))):undefined;
+  return {y:matrix?.m42||0,scale:matrix?.m11||1,shade:Number(getComputedStyle(backdrop).opacity),chrome,opacity:1};
 }
 function settleCardPull(panel,backdrop,from,to,dismiss,velocity,done,{sharedReveal=false,underlay=null,chrome=[],sides=[]}={}){
   const duration=dismiss?Math.max(135,Math.min(200,185-24*velocity)):sharedReveal?160:245;
@@ -15900,18 +16078,18 @@ function stopSharedMotion(view){
   view.sharedMotion=null;
   old.forEach(animation=>{animation.onfinish=null;animation.cancel();});
 }
-// A shared artwork flight is the only clock. Stage foreground and matte,
-// not two translucent screens on top of each other. On entry the backdrop
-// settles before detail is exposed; on return the readable detail retires
-// before the grid is uncovered. The opaque face moves from frame zero.
-// Scale the handoff by the captured presentation when a flight is reversed.
+// The opaque selected face owns the return. At committed dismissal all
+// departing foreground is absent from frame zero (not a short fade).
+// Only the stationary matte changes opacity. Entry retains its staged
+// reveal, using the captured matte for a rapid reversal.
 function cardFlightHandoff(opening,matte,content){
   const clamp=value=>Math.max(0,Math.min(1,value));
-  return opening?.46*(1-clamp(matte)):.30*clamp(content);
+  return opening?.50*(1-clamp(matte)):0;
 }
-function cardFlightOpacityFrames(from,to,layer,opening,handoff=opening?.46:.30){
-  const early=opening?layer!=="content":layer==="content";
-  const ease="cubic-bezier(.20,.68,.35,1)";
+function cardFlightOpacityFrames(from,to,layer,opening,handoff=opening?.50:0){
+  if(!opening&&layer==="content")return [{offset:0,opacity:0},{offset:1,opacity:0}];
+  const early=layer!=="content";
+  const ease=early?"cubic-bezier(.30,.12,.38,1)":"cubic-bezier(.20,.68,.35,1)";
   if(handoff<=0)return [{offset:0,opacity:from,easing:ease},{offset:1,opacity:to}];
   return early
     ?[{offset:0,opacity:from,easing:ease},{offset:handoff,opacity:to},{offset:1,opacity:to}]
@@ -15942,6 +16120,7 @@ function animateSharedCard(view,{from,to,shadeFrom,shadeTo,surfaceFrom,surfaceTo
   // flight, including a shorter interrupted return. Non-shared viewers keep
   // their established spring/opacity choreography.
   const opening=shadeTo===1;
+  view.d.classList.toggle("card-flight-return",!opening);
   const handoff=cardFlightHandoff(opening,shadeFrom,Math.max(0,...(controlFrom||[shadeFrom])));
   const returnOpacity=sharedReveal?cardFlightOpacityTiming(duration):returningSwipe?{duration,easing:"cubic-bezier(.35,0,.36,1)",fill:"both"}:timing;
   const shadeFrames=sharedReveal?cardFlightOpacityFrames(shadeFrom,shadeTo,"matte",opening,handoff):
@@ -15972,7 +16151,7 @@ function animateSharedCard(view,{from,to,shadeFrom,shadeTo,surfaceFrom,surfaceTo
 function completeSharedEntry(view){
   if(W!==view)return;
   stopSharedMotion(view);
-  view.d.classList.remove("is-shared-moving");
+  view.d.classList.remove("is-shared-moving","card-flight-return");
   view.phase="open";
   for(const control of view.d.querySelectorAll(".lb-x,.lb-flip,.card-viewer-grip"))control.style.opacity="";
   view.img.style.transform="";
@@ -16450,7 +16629,7 @@ function ro(e){if(e.s<=1){e.s=1,e.tx=0,e.ty=0;return}var t=(e.f.w*e.s-e.f.w)/2+4
   const paintEnlargedPull=frame=>{
     paintCardPull(stage,shade,frame);
     if(sharedReveal&&t.sourceContent&&!t.artworkReturned)t.sourceContent.style.opacity=String(1-frame.shade);
-    if(e.hasAttribute("data-shared-detail"))for(const control of pullControls)control.style.opacity=String(frame.chrome??frame.shade);
+    if(sharedReveal)for(const control of pullControls)control.style.opacity=String(frame.chrome??frame.shade);
   };
   const resetPull=()=>{
     stage.style.transform="";shade.style.opacity="";
@@ -16473,9 +16652,9 @@ function ro(e){if(e.s<=1){e.s=1,e.tx=0,e.ty=0;return}var t=(e.f.w*e.s-e.f.w)/2+4
     if(dismiss)markCardViewerSwipe();
     if(reduced.matches||!stage.animate){resetPull();e.classList.remove("is-card-pulling");if(dismiss)en(false,true);return;}
     if(!dismiss&&!from.y){resetPull();e.classList.remove("is-card-pulling");return;}
-    if(dismiss){closing=true;e.inert=true;}
+    if(dismiss){closing=true;e.inert=true;e.classList.add("card-flight-return");}
     pullMotion=settleCardPull(stage,shade,from,dismiss?{y:e.clientHeight*.84,scale:.91,shade:0}:{y:0,scale:1,shade:1},
-      dismiss,speed,()=>{pullMotion=null;resetPull();e.classList.remove("is-card-pulling");if(dismiss&&W===t)en(false,true);},{sharedReveal,underlay:sharedReveal?t.sourceContent:null,chrome:e.hasAttribute("data-shared-detail")?pullControls:[]});
+      dismiss,speed,()=>{pullMotion=null;resetPull();e.classList.remove("is-card-pulling");if(dismiss&&W===t)en(false,true);},{sharedReveal,underlay:sharedReveal?t.sourceContent:null,chrome:sharedReveal?pullControls:[]});
     resetPull();
   }
   function draw(){
@@ -16618,6 +16797,7 @@ function en(fromHistory=false,instant=false,returningSwipe=false){
   view.cancelPull?.();
   stopLightboxWork(view);
   view.phase="closing";
+  view.d.classList.add("card-flight-return");
   const sharedDecklist=view.d.hasAttribute("data-shared-decklist");
   if(sharedDecklist||view.d.hasAttribute("data-shared-detail")){view.d.dataset.zoom="1";view.s=1;view.tx=0;view.ty=0;}
   const stage=view.d.querySelector(".lb-stage");
@@ -19640,7 +19820,7 @@ function magicFeaturedRelease(next,options={}){
   const title=next.deck||next.title;
   const expansionTitle=isExpansion?(next.expansionRecord?next.title:next.set.name.replace(/ Commander$/,"")):"";
   const homeExpansionHref=options.home&&isExpansion&&reminderItem?magicReminderHref("expansion",reminderItem):"";
-  const banner=expansion?'<figure class="magic-expansion-hero">'+(homeExpansionHref?'<a href="'+o(homeExpansionHref)+'" class="home-expansion-art-link" tabindex="-1">':"")+'<img src="'+o(expansion.path)+'" alt="'+o(expansion.alt)+
+  const banner=expansion?'<figure class="magic-expansion-hero">'+(homeExpansionHref?'<a draggable="false" href="'+o(homeExpansionHref)+'" class="home-expansion-art-link" tabindex="-1">':"")+'<img src="'+o(expansion.path)+'" alt="'+o(expansion.alt)+
     '" width="'+(expansion.width||960)+'" height="'+(expansion.height||540)+'" loading="eager" decoding="async" fetchpriority="high"'+(options.home?homeComingBannerCropAttrs(next,expansion)+expansionArtworkAttributes(expansion).replace(/ style="[^"]*"/,""):expansionArtworkAttributes(expansion))+'>'+(homeExpansionHref?'</a>':"")+'<figcaption>'+
     (expansion.credit?o(expansion.credit)+' · ':"")+releaseSource(expansion.source,"Official set artwork")+'</figcaption></figure>':"";
   const cinematic=!!(isExpansion&&options.setLevel&&!options.home);
@@ -19663,13 +19843,13 @@ function magicFeaturedRelease(next,options={}){
     // expansion art as New Releases, laid out as a full-bleed banner.
     return '<article class="magic-feature has-expansion-art home-coming-banner'+(expansion?"":" magic-expansion-fallback")+'"'+(reminderItem?' data-release-id="'+o(reminderItem.id)+'" tabindex="-1"':"")+'>'+
       (banner||'<figure class="magic-expansion-hero"><figcaption>'+releaseSource(next.source,"Official announcement")+'</figcaption></figure>')+
-      '<div class="magic-feature-copy"><p class="magic-kicker">'+expansionKicker+'</p><h3>'+(homeExpansionHref?'<a class="home-expansion-title-link" href="'+o(homeExpansionHref)+'">'+o(expansionTitle)+'</a>':o(expansionTitle))+'</h3>'+
+      '<div class="magic-feature-copy"><p class="magic-kicker">'+expansionKicker+'</p><h3>'+(homeExpansionHref?'<a class="home-expansion-title-link" draggable="false" href="'+o(homeExpansionHref)+'">'+o(expansionTitle)+'</a>':o(expansionTitle))+'</h3>'+
       featureDate+'</div>'+releaseProductActions("",reminder)+'</article>';
   }
   return '<article class="magic-feature'+(expansion?" has-expansion-art":"")+(options.setLevel?" magic-expansion-feature":"")+'"'+(reminderItem?' data-release-id="'+o(reminderItem.id)+'" tabindex="-1"':"")+'>'+banner+
     (isExpansion&&(options.home||options.setLevel)?"":'<div class="magic-feature-art">'+releaseArt(next,options.home?1:0,!options.home&&!expansion)+'</div>')+
     '<div class="magic-feature-copy"><p class="magic-kicker">'+(isExpansion?expansionKicker:"Upcoming Commander release")+'</p>'+
-    (isExpansion?'<h3>'+(homeExpansionHref?'<a class="home-expansion-title-link" href="'+o(homeExpansionHref)+'">'+o(expansionTitle)+'</a>':o(expansionTitle))+'</h3>'+
+    (isExpansion?'<h3>'+(homeExpansionHref?'<a class="home-expansion-title-link" draggable="false" href="'+o(homeExpansionHref)+'">'+o(expansionTitle)+'</a>':o(expansionTitle))+'</h3>'+
       (options.setLevel?(setCode&&related.length?'<a class="magic-feature-product" href="#/new/precons?set='+encodeURIComponent(setCode)+'&amp;day='+encodeURIComponent(next.released)+'">'+o(related.length===1?"See Commander precon":"See all "+related.length+" Commander precons")+' '+m.next+'</a>':""):
       next.expansionRecord?"":'<a class="magic-feature-product" href="#/new/precons?release='+encodeURIComponent(next.id)+'">'+o(title)+' '+m.next+'</a>'):
       releaseLink(next,"precons",title))+
@@ -24636,7 +24816,7 @@ function mountClassicMarkup(markup){
     if(mounted&&entry?.source!==mounted.getAttribute("src"))stageLeadCover(route);
   }
 }
-function H(e){if(accountShellDocument){renderMountedAccountLibrary(e);return;}renderClassicScreen(e)}function renderClassicScreen(e){if(M.base==="import"||deferCardUnderlayRefresh(e))return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0;Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),mountClassicMarkup(gs[M.base]()),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(hashEvent=false){if(accountShellDocument){renderMountedAccountLibrary();return;}warmSavedProfileMedia();var e=ju(),t=!1;if(deferPrimaryRoutePaint(e,hashEvent))return;syncDecklistViewerEntry(e);if(M.base==="import"&&e.base!=="import")cancelImportWork();if(M.base==="profileedit"&&e.base!=="profileedit")window.removeEventListener("beforeunload",guardProfileEditorUnload);const previousVisit=routeVisit;
+function H(e){cancelSharedTapPress();if(accountShellDocument){renderMountedAccountLibrary(e);return;}renderClassicScreen(e)}function renderClassicScreen(e){if(M.base==="import"||deferCardUnderlayRefresh(e))return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0;Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),mountClassicMarkup(gs[M.base]()),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(hashEvent=false){if(accountShellDocument){renderMountedAccountLibrary();return;}warmSavedProfileMedia();var e=ju(),t=!1;if(deferPrimaryRoutePaint(e,hashEvent))return;syncDecklistViewerEntry(e);if(M.base==="import"&&e.base!=="import")cancelImportWork();if(M.base==="profileedit"&&e.base!=="profileedit")window.removeEventListener("beforeunload",guardProfileEditorUnload);const previousVisit=routeVisit;
 const visit=beginRouteVisit(e,hashEvent);
 if(e.base==="import"){mountImportRoute(e,previousVisit);return}
 if(importUnderlay){
@@ -26692,7 +26872,7 @@ document.addEventListener("visibilitychange",()=>{
    the real card and grid retain their geometry throughout the handoff. */
 (()=>{
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
-  const OPEN_MS=205,CLOSE_MS=175,REVEAL_MS=95,EASE="cubic-bezier(.22,.68,.28,1)";
+  const OPEN_MS=205,CLOSE_MS=175,EASE="cubic-bezier(.22,.68,.28,1)";
   let origin=null,state=null;
   const decklistViewer=()=>{
     const v=document.querySelector("body > .viewer");
@@ -26799,7 +26979,7 @@ document.addEventListener("visibilitychange",()=>{
     if(scrim)scrim.style.opacity="";
     for(const el of chrome(s.viewer))el.style.opacity="";
     for(const side of decklistPullSidePreviews(s.viewer)){side.el.style.transform="";side.el.style.transition="";}
-    s.viewer.classList.remove("decklist-shared-transition");
+    s.viewer.classList.remove("decklist-shared-transition","card-flight-return");
   }
   function restore(s=state){
     if(!s)return;
@@ -26810,13 +26990,13 @@ document.addEventListener("visibilitychange",()=>{
     const viewer=s.viewer,scrim=viewer.querySelector(".scrim"),controls=chrome(viewer);
     const duration=opening?OPEN_MS:CLOSE_MS;
     const timing={duration,easing:EASE,fill:"both"};
-    // The adjacent previews leave promptly, before the grid is clear. Their
-    // established geometry remains independent of the synchronized opacity.
-    const revealTiming={duration:REVEAL_MS,easing:EASE,fill:"both"};
+    // At commit only the selected decoded artwork travels; side previews
+    // and chrome are synchronously hidden. Entrance keeps the carousel motion.
     const contentTiming=cardFlightOpacityTiming(duration);
     const initialPanel=panelFrom??(opening?0:1);
     const handoff=cardFlightHandoff(opening,shadeFrom,Math.max(initialPanel,...(chromeFrom||[opening?0:1])));
     viewer.classList.add("decklist-shared-transition");
+    viewer.classList.toggle("card-flight-return",!opening);
     card.classList.add("decklist-shared-art-hidden","decklist-shared-rim-hidden");
     Object.assign(art.style,{left:frame.left+"px",top:frame.top+"px",width:frame.width+"px",height:frame.height+"px"});
     // Direct child of the fixed modal, NOT the carousel, translated panel or
@@ -26825,23 +27005,20 @@ document.addEventListener("visibilitychange",()=>{
     const move=art.animate([{transform:matrix(from,frame)},{transform:matrix(to,frame)}],timing);
     const shade=scrim?.animate(cardFlightOpacityFrames(shadeFrom,opening?1:0,"matte",opening,handoff),contentTiming);
     const fades=controls.map((el,i)=>el.animate(cardFlightOpacityFrames(chromeFrom?.[i]??(opening?0:1),opening?1:0,"content",opening,handoff),contentTiming));
-    const pullSides=decklistPullSidePreviews(viewer);
-    const sideMotion=neighbors(viewer).map((el,i)=>{
-      // An initial carousel CSS transition may still report an intermediate
-      // matrix on the first mount. Land on the actual stable side scale.
+    const sideMotion=opening?neighbors(viewer).map((el,i)=>{
+      // A returning flight hid every neighbor. Reenter from its offscreen
+      // pose rather than exposing a stationary side card at reversal.
       const rest=el.matches(".slide")?"scale(.9)":"none";
-      const side=pullSides.find(item=>item.el===el);
-      const exit=opening||!side?exitTransform(el,viewer):decklistPullSidePose(side,0);
-      return el.animate([{transform:neighborFrom?.[i]??(opening?exit:rest)},
-        {transform:opening?rest:exit}],opening?timing:revealTiming);
-    });
+      return el.animate([{transform:neighborFrom?.[i]??exitTransform(el,viewer)},
+        {transform:rest}],timing);
+    }):[];
     // The panel and scrim fade from the first frame, using the artwork
     // as their only completion clock. Keep detail geometry and material
     // unchanged at rest, even when the content is dragged down.
     const panel=viewer.querySelector("#vinfo");
-    if(panel)panel.style.opacity=String(initialPanel);
+    if(panel)panel.style.opacity=String(opening?initialPanel:0);
     if(scrim)scrim.style.opacity=String(shadeFrom);
-    for(const el of controls)el.style.opacity=String(chromeFrom?.[controls.indexOf(el)]??(opening?0:1));
+    for(const el of controls)el.style.opacity=String(opening?(chromeFrom?.[controls.indexOf(el)]??0):0);
     const panelMotion=panel?.animate(cardFlightOpacityFrames(initialPanel,opening?1:0,"content",opening,handoff),contentTiming);
     const motion={art,card,animations:[move,shade,panelMotion,...fades,...sideMotion].filter(Boolean),timer:0,handoffFrame:0,handingOff:false,opening,done};
     s.motion=motion;
@@ -26885,7 +27062,7 @@ document.addEventListener("visibilitychange",()=>{
         const shadeFrom=Number(getComputedStyle(v.querySelector(".scrim")).opacity);
         const panelFrom=Number(getComputedStyle(v.querySelector("#vinfo")).opacity);
         const chromeFrom=chrome(v).map(el=>Number(getComputedStyle(el).opacity));
-        const neighborFrom=neighbors(v).map(el=>getComputedStyle(el).transform);
+        const neighborFrom=neighbors(v).map(el=>exitTransform(el,v));
         stop(s);
         if(v.resumeCardPresentation()){
           s.closing=false;v.style.pointerEvents="";
@@ -27045,7 +27222,7 @@ document.addEventListener("visibilitychange",()=>{
     return {key,value:button.getAttribute(key),group:button.closest("[data-release-group]")?.dataset.releaseGroup||"",route:location.hash};
   }
   function findSource(s){
-    if(s.identity.route!==location.hash)return null;
+    if(!s.identity||s.identity.route!==location.hash)return null;
     if(s.source?.isConnected&&s.source.matches(TILE)&&s.source.getAttribute(s.identity.key)===s.identity.value)return s.source;
     // A refresh may replace the tile while its viewer is open. Return only to
     // the exact printing in the originating group, never another card with
@@ -27105,7 +27282,7 @@ document.addEventListener("visibilitychange",()=>{
     clearTimeout(motion.timer);cancelAnimationFrame(motion.handoffFrame);
     for(const a of motion.animations){a.onfinish=null;a.cancel();}
     motion.art?.remove();
-    s.sheet.classList.remove("discovery-shared-transition");
+    s.sheet.classList.remove("discovery-shared-transition","card-flight-return");
     s.sheet.querySelector("#cdimg")?.classList.remove("decklist-shared-art-hidden");
     s.sheet.style.opacity="";
     const bg=s.sheet.previousElementSibling;
@@ -27138,12 +27315,14 @@ document.addEventListener("visibilitychange",()=>{
     const sheet=s.sheet,bg=sheet.previousElementSibling,card=sheet.querySelector("#cdimg");
     const duration=opening?OPEN_MS:CLOSE_MS;
     const timing={duration,easing:EASE,fill:"both"};
-    // Fade the actual sheet material separately from its readable content.
-    // Never paint fading text/controls over a partially revealed grid.
+    // On entry stage sheet material and foreground. At committed return
+    // the *whole* existing sheet (including edge, shadow and backing) is
+    // absent from the first paint; the independent backdrop alone fades.
     const revealTiming=cardFlightOpacityTiming(duration);
     const front=foreground(sheet),initial=foregroundFrom||front.map(()=>opening?0:1);
     const handoff=cardFlightHandoff(opening,Math.min(shadeFrom,panelFrom),Math.max(0,...initial));
     sheet.classList.add("discovery-shared-transition");
+    sheet.classList.toggle("card-flight-return",!opening);
     if(art){
       card?.classList.add("decklist-shared-art-hidden");
       Object.assign(art.style,{left:frame.left+"px",top:frame.top+"px",width:frame.width+"px",height:frame.height+"px"});
@@ -27152,10 +27331,10 @@ document.addEventListener("visibilitychange",()=>{
       sheet.after(art);
     }
     if(bg){bg.style.animation="none";bg.style.transition="none";bg.getAnimations().forEach(a=>a.cancel());bg.classList.add("discovery-motion-scrim");bg.style.opacity=String(shadeFrom);}
-    sheet.style.opacity=String(panelFrom);
+    sheet.style.opacity=String(opening?panelFrom:0);
     const move=art?.animate([{transform:matrix(from,frame)},{transform:matrix(to,frame)}],timing);
     const shade=bg?.animate(cardFlightOpacityFrames(shadeFrom,opening?1:0,"matte",opening,handoff),revealTiming);
-    const panel=sheet.animate(cardFlightOpacityFrames(panelFrom,opening?1:0,"matte",opening,handoff),revealTiming);
+    const panel=sheet.animate(cardFlightOpacityFrames(panelFrom,opening?1:0,opening?"matte":"content",opening,handoff),revealTiming);
     const content=front.map((el,i)=>el.animate(cardFlightOpacityFrames(initial[i]??0,opening?1:0,"content",opening,handoff),revealTiming));
     const motion={art,animations:[move,shade,panel,...content].filter(Boolean),timer:0,handoffFrame:0,handingOff:false,opening,done};
     s.motion=motion;
@@ -27173,7 +27352,7 @@ document.addEventListener("visibilitychange",()=>{
     };
     // The artwork is the single geometry clock; no independent detail-layer
     // finish counters or late backdrop can hold the user hostage.
-    const clock=move||panel;
+    const clock=move||shade||panel;
     clock.onfinish=finish;
     const deadline=performance.now()+duration+160;
     const fallback=()=>{
@@ -27255,11 +27434,15 @@ document.addEventListener("visibilitychange",()=>{
   dismissSheet=function(sheet=document.querySelector(".sheet"),close=null){
     const current=sheet||sheetOf();
     if(current?.classList.contains("cdsheet")&&!current.dataset.dismissing){
-      const s=state&&state.sheet===current?state:null;
-      if(reduced.matches||!s||!current.animate){
+      let s=state&&state.sheet===current?state:null;
+      if(reduced.matches||!current.animate){
         restore(s);
         return baseDismiss.apply(this,arguments);
       }
+      // Direct lookups/scans and other detail sheets without a verified
+      // origin have no honest destination. Retire the sheet and fade only
+      // its existing backdrop instead of sliding the entire detail UI.
+      if(!s){if(state)restore(state);s=state={sheet:current,source:null,identity:null,motion:null,closing:false};}
       if(s.closing)return;
       const card=current.querySelector("#cdimg"),source=findSource(s);
       const target=source&&rectOf(source.querySelector("img")||source);
@@ -27284,7 +27467,7 @@ document.addEventListener("visibilitychange",()=>{
       releaseCoreModal(current,true);
       flight(s,{art,from,to:target,frame:from,opening:false,shadeFrom,panelFrom,foregroundFrom,done:()=>{
         restore(s);
-        (close||K)();
+        (close||sheetDismissHandlers.get(current)||K)();
       }});
       return;
     }
