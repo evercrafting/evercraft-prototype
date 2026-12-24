@@ -8,7 +8,7 @@ test('new release feed artwork is warmed when visible identities change, not jus
  let cards=['one'],releases={example:['art1']};
  const warm=[];
  const prepare=runInNewContext(app.slice(first,last)+'\n warmMagicThumbnails',{
-  G:{},M:{base:'new'},navigator:{connection:{}},Ma:()=>cards,oo:()=>[],feedThumbnail:v=>v,
+  G:{},M:{base:'new'},navigator:{connection:{}},Ma:()=>cards,oo:()=>{throw Error("speculative warming must not rank deck fit")},feedThumbnail:v=>v,
   releaseArtwork:releases,Zn:(urls,urgent)=>warm.push([Array.from(urls),urgent])
  });
  prepare();prepare();cards=['one','two'];prepare();releases.example=['art2'];prepare();

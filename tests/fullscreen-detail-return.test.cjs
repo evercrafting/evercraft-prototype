@@ -52,7 +52,8 @@ test("fullscreen return stages the selected detail before reveal and promotes de
   assert.match(app,/if\(view\.directoryDetailSource\)return restoreDirectoryFullscreenDetail\(view\)/);
   assert.match(app,/const target=syncSharedReturn\(view\);[\s\S]*?animateSharedCard\(view,/);
   assert.match(app,/scroll\.replaceChildren\(next\.content\);\s*return reuseCardDetail/);
-  assert.match(app,/destination\.replaceWith\(bitmap\);[\s\S]*?view\.d\.remove\(\);\s*hideSharedOrigin\(view,null\)/);
+  assert.match(app,/destination\.replaceWith\(bitmap\);[\s\S]*?view\.d\.hidden=true;[\s\S]*?hideSharedOrigin\(view,null\)/);
+  assert.match(app,/function finishSharedLightbox\(view,[\s\S]*?promoteSharedReturn\(view,restore\);\s*view\.d\.remove\(\)/);
   assert.match(app,/const retained=returned&&\(rows\.find\(card=>card\.id===returned\)/);
   assert.match(app,/if\(t\.directoryDetailSource\)\{[\s\S]*?restoreDirectoryFullscreenDetail\(t\);\s*\}\s*e\.classList\.add\("is-card-pulling"\)/);
   assert.match(css,/\.lb\[data-shared-detail\],\.lb\[data-shared-detail\]\.out\{background:transparent\}/);
