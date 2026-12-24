@@ -19,7 +19,7 @@ function harness({popup=false,reduce=false,notification=false,dragging=false,rou
   const sheet=actor('sheet',['sheet',...(popup?['deck-card-menu']:[]),...(dragging?['sheet-dragging']:[])],{transform:'matrix(1, 0, 0, 1, 0, 18)',opacity:'.9',borderRadius:'12px 12px 0px 0px',getPropertyValue:n=>({'--ec-popup-exit':'140ms','--ec-popup-curve':'ease-out','--ec-popup-scale':'.96'}[n])});
   sheet.previousElementSibling=backdrop;
   const contour=actor('contour',[],{transform:'matrix(1, 0, 0, 1, 0, -12)'});
-  if(roundExit){sheet.dataset.nonCardMotion="true";sheet.dataset.sheetMotion="notifications";sheet.querySelector=()=>contour}
+  if(roundExit){sheet.dataset.nonCardMotion="true";sheet.dataset.sheetMotion="notifications";sheet.querySelector=sel=>sel===".sheet-chrome"?{style:{paddingTop:"48px"}}:contour}
   const close=()=>{closeCount++;sheet.isConnected=false;};
   const dismiss=runInNewContext(source+'\ndismissSheet',{matchMedia:()=>preference,sheetDismissHandlers:new WeakMap(),K:close,xn(){blurCount++},
     getComputedStyle(el){return el.style},usesNotificationsSheetMotion:()=>notification,uiMotion:{sheetExit:{duration:210,easing:'ease-out',fill:'both'}},
@@ -53,7 +53,7 @@ test('system reduced motion closes immediately, including preference change mid-
 test('only opted-in full-height non-card exits animate the sampled corner contour',()=>{
   const h=harness({notification:true,roundExit:true,dragging:true});h.dismiss();
   assert.equal(h.contour.frames[0].transform,'matrix(1, 0, 0, 1, 0, -12)');
-  assert.equal(h.contour.frames[1].transform,'translate3d(0,0,0)');
+  assert.equal(h.contour.frames[1].transform,'translate3d(0,48px,0)');
   const legacy=harness({notification:true,dragging:true});legacy.dismiss();
   assert.equal(legacy.sheet.frames[0].borderRadius,undefined);assert.equal(legacy.sheet.frames[1].borderRadius,undefined);
 });
