@@ -62,6 +62,80 @@ function currentCommanderReport(run,deck=E){
     (run.commanderPlayProfileKey??null)===commanderPlayProfileKey(deck)?run.engine.commanderPolicy:null;
 }
 const commanderImpactCache=new WeakMap();
+// A verified report derived from an already manually analyzed list is display
+// evidence, not authority for legality, swaps or the running policy. Keep its
+// small receipt in the existing account-scoped device UI store (guest cache
+// is separate). No canonical deck, analysis history or cloud write is made.
+const commanderGuestReceiptKey="evercraft.guest.bracket-receipts.v1";
+let commanderGuestReceipts=null;
+const commanderReceiptAttempts=new WeakMap();
+function commanderProfileComparable(value){
+  if(value==null)return null;
+  try{
+    const canonical=v=>v&&typeof v==="object"&&!Array.isArray(v)?
+      Object.fromEntries(Object.keys(v).sort().map(key=>[key,canonical(v[key])])):v;
+    return JSON.stringify(canonical(typeof value==="string"?JSON.parse(value):value));
+  }catch{return undefined}
+}
+function commanderStoredProfileMatches(deck,key){
+  const actual=commanderProfileComparable(deck.commanderPlayProfile??null);
+  const saved=commanderProfileComparable(key??null);
+  return actual!==undefined&&saved!==undefined&&actual===saved;
+}
+function commanderSavedInputsMatch(deck,run){
+  if(!run?.inputsKey)return false;
+  if(run.inputsKey===analysisInputsKey(deck))return true;
+  // Score inputs are independent of whether the policy is booted. Only
+  // compare against the original saved profile for the exact complete list.
+  if(!commanderExactSavedList(deck,run)||!commanderStoredProfileMatches(deck,run.commanderDeclaredProfileKey??run.commanderPlayProfileKey))return false;
+  const profile=run.commanderPlayProfileKey??null;
+  return run.inputsKey===JSON.stringify(profile?[it(deck),Nl(deck),profile]:[it(deck),Nl(deck)]);
+}
+function commanderReceiptRows(){
+  if(typeof accountShellDocument!=="undefined"&&accountShellDocument){
+    const mounted=accountShellDocument;
+    return mounted.guard()&&mounted.device?mounted.device.bracketReceipts||[]:[];
+  }
+  if(commanderGuestReceipts===null){
+    try{const rows=JSON.parse(localStorage.getItem(commanderGuestReceiptKey)||"[]");commanderGuestReceipts=Array.isArray(rows)?rows:[]}
+    catch{commanderGuestReceipts=[]}
+  }
+  return commanderGuestReceipts;
+}
+function commanderReceiptMatches(deck,run,receipt){
+  return receipt?.deckId===deck.id&&receipt.at===run.at&&receipt.key===run.key&&receipt.score===run.score&&
+    commanderStoredProfileMatches(deck,receipt.playProfileKey);
+}
+function commanderValidBracketSnapshot(snapshot){
+  return !!snapshot&&Number.isInteger(snapshot.ordinal)&&snapshot.ordinal>=1&&snapshot.ordinal<=5&&
+    /^[a-f0-9]{64}$/.test(snapshot.artifactSha256??"")&&Number.isFinite(Date.parse(snapshot.lastVerifiedAt));
+}
+function commanderReportSnapshot(report,playProfileKey){
+  const row=report?.brackets?.find(item=>item.id===report.minimumNotRuledOut);
+  const snapshot=report?.status==="verified-current"&&report.unresolvedIdentityCount===0&&row?
+    {ordinal:row.ordinal,artifactSha256:report.policy?.artifactSha256,lastVerifiedAt:report.policy?.lastVerifiedAt,playProfileKey:playProfileKey??null}:null;
+  return commanderValidBracketSnapshot(snapshot)?snapshot:null;
+}
+function commanderRememberReceipt(deck,run,report){
+  if(!commanderExactSavedList(deck,run)||!Number.isFinite(run.at)||!Number.isFinite(run.score)||typeof deck.id!=="string")return;
+  const snapshot=commanderReportSnapshot(report,commanderPlayProfileKey(deck));
+  if(!snapshot||!commanderStoredProfileMatches(deck,snapshot.playProfileKey))return;
+  const rows=commanderReceiptRows();
+  const receipt={...snapshot,deckId:deck.id,at:run.at,key:run.key,score:run.score};
+  const attempt=JSON.stringify(receipt);
+  if(commanderReceiptAttempts.get(run)===attempt)return;
+  commanderReceiptAttempts.set(run,attempt);
+  if(rows.some(row=>commanderReceiptMatches(deck,run,row)&&row.artifactSha256===receipt.artifactSha256&&row.ordinal===receipt.ordinal&&row.lastVerifiedAt===receipt.lastVerifiedAt))return;
+  const next=[receipt,...rows.filter(row=>row&&row.deckId!==deck.id)].slice(0,40);
+  if(typeof accountShellDocument!=="undefined"&&accountShellDocument){
+    const mounted=accountShellDocument;
+    if(mounted.state!=="ready"||!mounted.guard()||!mounted.device)return;
+    try{mounted.device=mounted.actions.saveDeviceState({...mounted.device,bracketReceipts:next})}catch{}
+  }else{
+    commanderGuestReceipts=next;
+    try{localStorage.setItem(commanderGuestReceiptKey,JSON.stringify(next))}catch{}
+  }
+}
 function commanderSavedImpact(deck,run){
   const state=currentCommanderRuntime(),saved=run?.engine?.commanderPolicy;
   if(!state)return {status:"unavailable",current:null};
@@ -71,7 +145,7 @@ function commanderSavedImpact(deck,run){
   if(previous?.deck===deck&&previous.artifact===state.policy.artifactSha256&&previous.profile===commanderPlayProfileKey(deck))return previous.result;
   let result=commanderRuntimeModule.assessPagesPolicyImpact(state,deck,ee,saved);
   if(result.status==="legacy-unverified"&&saved===null&&run.bracket===null&&run.from==="engine"&&
-     run.inputsKey===analysisInputsKey(deck)&&commanderExactSavedList(deck,run)&&
+     commanderSavedInputsMatch(deck,run)&&commanderExactSavedList(deck,run)&&
      result.current?.status==="verified-current"&&result.current.policy?.artifactSha256===state.policy.artifactSha256&&
      result.current.unresolvedIdentityCount===0&&result.current.minimumNotRuledOut)
     result={status:"recovered",current:result.current};
@@ -81,7 +155,10 @@ function commanderSavedImpact(deck,run){
 }
 function commanderDisplayReport(deck,run){
   const result=commanderSavedImpact(deck,run);
-  return ["same-policy","unchanged","recovered"].includes(result.status)?result.current:null;
+  const report=["same-policy","unchanged","recovered"].includes(result.status)?result.current:null;
+  if(!report?.brackets?.some(row=>row.id===report.minimumNotRuledOut))return null;
+  if(["unchanged","recovered"].includes(result.status))commanderRememberReceipt(deck,run,report);
+  return report;
 }
 // Historical display only: no score, current legality, recommendations or
 // policy authority may read this snapshot. Never infer from a legacy number.
@@ -92,19 +169,29 @@ function commanderExactSavedList(deck,run){
 }
 function commanderSavedBracketSnapshot(deck,run){
   if(!commanderExactSavedList(deck,run))return null;
-  const report=run.engine?.commanderPolicy;
-  const row=report?.brackets?.find(item=>item.id===report.minimumNotRuledOut);
-  const snapshot=report?.status==="verified-current"&&report.unresolvedIdentityCount===0&&row?
-    {ordinal:row.ordinal,artifactSha256:report.policy?.artifactSha256,lastVerifiedAt:report.policy?.lastVerifiedAt,
-      playProfileKey:run.commanderPlayProfileKey??null}:run.lastVerifiedCommanderBracket;
-  if(!snapshot||!Number.isInteger(snapshot.ordinal)||snapshot.ordinal<1||snapshot.ordinal>5||
-     !/^[a-f0-9]{64}$/.test(snapshot.artifactSha256??"")||
-     !Number.isFinite(Date.parse(snapshot.lastVerifiedAt))||
-     snapshot.playProfileKey!==(deck.commanderPlayProfile?JSON.stringify(deck.commanderPlayProfile):null))return null;
-  return snapshot;
+  const candidates=[];
+  const add=snapshot=>{
+    if(commanderValidBracketSnapshot(snapshot)&&commanderStoredProfileMatches(deck,snapshot.playProfileKey))candidates.push(snapshot);
+  };
+  // A reanalysis during an outage may have retained a snapshot; a previous
+  // exact saved run is also valid historical evidence (never a legacy ordinal).
+  for(const prior of [run,...(deck.runs||[]).filter(row=>row!==run)]){
+    if(!commanderExactSavedList(deck,prior))continue;
+    add(commanderReportSnapshot(prior.engine?.commanderPolicy,prior.commanderPlayProfileKey));
+    add(prior.lastVerifiedCommanderBracket);
+  }
+  const cached=commanderImpactCache.get(run);
+  if(cached&&["unchanged","recovered"].includes(cached.result.status))
+    add(commanderReportSnapshot(cached.result.current,cached.profile));
+  for(const receipt of commanderReceiptRows()){
+    if(commanderReceiptMatches(deck,run,receipt))add(receipt);
+  }
+  return candidates.sort((a,b)=>Date.parse(b.lastVerifiedAt)-Date.parse(a.lastVerifiedAt))[0]??null;
 }
 function commanderHistoricalBracket(deck,run){
-  return currentCommanderRuntime()?null:commanderSavedBracketSnapshot(deck,run);
+  // A successfully bound newer publication can affect an existing assessment.
+  // Do not hide its last verified floor simply because the new policy is online.
+  return commanderDisplayReport(deck,run)?null:commanderSavedBracketSnapshot(deck,run);
 }
 function commanderRunLabel(run,historical=false,deck=E){
   const report=historical?run?.engine?.commanderPolicy:commanderDisplayReport(deck,run);
@@ -1142,12 +1229,13 @@ function lr(){
   if(!recommendationCardMap||!G||G.error)throw new Error("Recommendation data is unavailable. Try again.");
   r.commanderRecommendationTargetKey=commanderRecommendationTarget(e,t.commanderPolicy).key??null;
   r.commanderPlayProfileKey=commanderPlayProfileKey(e);
+  r.commanderDeclaredProfileKey=commanderProfileComparable(e.commanderPlayProfile??null);
   r.commanderRosterKey=currentCommanderRuntime()?commanderRuntimeModule.pagesCommanderPlayRosterKey(e,ee):null;
   // Account saves retain one current run; an outage must not delete the
   // previous verified badge. This separate snapshot stays historical.
-  if(t.commanderPolicy===null){
+  if(!commanderReportSnapshot(t.commanderPolicy,r.commanderPlayProfileKey)){
     const last=commanderSavedBracketSnapshot(e,ue(e));
-    if(last)r.lastVerifiedCommanderBracket={...last};
+    if(last)r.lastVerifiedCommanderBracket={ordinal:last.ordinal,artifactSha256:last.artifactSha256,lastVerifiedAt:last.lastVerifiedAt,playProfileKey:last.playProfileKey};
   }
   const fits={},checkedReveals=[];
   const cards=Ve(e.cards,e).map(row=>row.c);
@@ -1951,7 +2039,7 @@ function $e(e,t){t=t||E;var n=de(e,t);if(!n.ok)return{valid:!1,fix:n.fix,issues:
   var s=quickAnalysisCache.get(r);
   if(!s){s=ra(a,Ae(t),{validation:n,plan:t.plan||null,combos:En(e)});s.ckey=r;quickAnalysisCache.set(r,s);
     if(quickAnalysisCache.size>40)quickAnalysisCache.delete(quickAnalysisCache.keys().next().value);}
-  return quickCommanderAssessment(s,t,e,key=>t===E&&F[key]||ee(key))}function ue(e){return (e||E)?.runs?.findLast(run=>run?.manual===true)||null}function $l(e){return e=e||E,e&&e.runs&&e.runs.length>1?e.runs[e.runs.length-2]:null}function it(e){e=e||E;var t=Ve(e.cards,e);return wn(t,Ae(e))+"|"+(e.plan||"auto")+"|"+gt}function Ht(e){if(e=e||E,!e||e.kind==="showcase")return"none";var t=de(e.cards,e);if(!t.ok)return"invalid";var n=ue(e);return n?n.key===it(e)&&(!n.inputsKey||n.inputsKey===analysisInputsKey(e))&&n.engine?.scoreEvidence?.version===currentScoreModel?"current":"stale":"none"}function Oe(e){var t=new Date(e),n=t.toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"America/Chicago"}),a=t.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/Chicago"});return(n+", "+a+" CT").replace(/ /g,"\xA0")}var ot={running:!1,deckId:null},analysisReveal=null,analysisCompletion=null;const analysisReadinessFailures=new WeakMap();function Kl(openResults){
+  return quickCommanderAssessment(s,t,e,key=>t===E&&F[key]||ee(key))}function ue(e){return (e||E)?.runs?.findLast(run=>run?.manual===true)||null}function $l(e){return e=e||E,e&&e.runs&&e.runs.length>1?e.runs[e.runs.length-2]:null}function it(e){e=e||E;var t=Ve(e.cards,e);return wn(t,Ae(e))+"|"+(e.plan||"auto")+"|"+gt}function Ht(e){if(e=e||E,!e||e.kind==="showcase")return"none";var t=de(e.cards,e);if(!t.ok)return"invalid";var n=ue(e);return n?n.key===it(e)&&(!n.inputsKey||commanderSavedInputsMatch(e,n))&&n.engine?.scoreEvidence?.version===currentScoreModel?"current":"stale":"none"}function Oe(e){var t=new Date(e),n=t.toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"America/Chicago"}),a=t.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/Chicago"});return(n+", "+a+" CT").replace(/ /g,"\xA0")}var ot={running:!1,deckId:null},analysisReveal=null,analysisCompletion=null;const analysisReadinessFailures=new WeakMap();function Kl(openResults){
   if(ot.running)return false;
   const accountMount=accountShellDocument,accountEdit=accountMount?.editor;
   if(accountMount&&(!accountEdit||accountEdit.phase!=="editing"||!accountEditorActive(accountMount,accountEdit)||E?.id!==accountEdit.id))return false;
@@ -2469,8 +2557,8 @@ let sheetTitleSequence=0;
 const primaryHeaderRoutes=new Set(["home","decks","cards","new"]);
 const deckHeaderRoutes=new Set(["deck","list","analysis","upgrades","play"]);
 const primaryOverlaySurfaces=":is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog))";
-const primaryHeaderCovering="body > "+primaryOverlaySurfaces+",dialog[open]";
-const primaryHeaderPaintCovering="body > "+primaryOverlaySurfaces+":not(#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer),dialog[open]";
+const primaryHeaderCovering="body > "+primaryOverlaySurfaces+":not([hidden]),dialog[open]";
+const primaryHeaderPaintCovering="body > "+primaryOverlaySurfaces+":not([hidden],#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer),dialog[open]";
 // Deliberately local and ephemeral: the phone owner opts in on Home. Never
 // persist a mode, alter the installed cache, or collect account/deck contents.
 const foregroundProbeBuild="foreground-probe1";
@@ -4058,7 +4146,7 @@ function exploreRemove(panel,restore=true){
 function exploreRetreat(restore=true){
   const panel=explorePanel;
   if(!panel||panel.phase==="closing")return;
-  panel.phase="closing";panel.node.classList.remove("explore-open");
+  panel.phase="closing";panel.node.classList.remove("explore-open");panel.node.classList.add("explore-closing");
   panel.node.querySelector(".explore-exit").setAttribute("aria-label","Reopen Explore");
   exploreOpener()?.setAttribute("aria-expanded","false");
   if(matchMedia("(prefers-reduced-motion: reduce)").matches){exploreRemove(panel,restore);return;}
@@ -4066,8 +4154,15 @@ function exploreRetreat(restore=true){
   const milliseconds=parseFloat(duration)*(duration.endsWith("ms")?1:1000);
   clearTimeout(panel.timer);panel.timer=setTimeout(()=>exploreRemove(panel,restore),Number.isFinite(milliseconds)?milliseconds:260);
 }
-// Opening/reversing Explore does not animate its lettering independently.
-function exploreEnter(panel){panel.node.classList.add("explore-open")}
+// Only a fresh Explore mount plays the approved title cue. Reversal keeps
+// the same clock, decoded artwork and stationary header geometry.
+function exploreEnter(panel){
+  panel.node.classList.remove("explore-closing");panel.node.classList.add("explore-open");
+  if(!panel.titleEntered){
+    panel.titleEntered=true;
+    playTextReveal(illustratedTitlePlan(panel.node.querySelector("#explore-title")));
+  }
+}
 let pendingExplorePaint=null;
 function exploreReveal(track=true){
   if(!exploreCanOpen())return;
@@ -5025,7 +5120,8 @@ function refreshCommanderDecorationLayer(layer,deck,{retryFailed=false}={}){
   template.innerHTML=decorativeDeckImage(deck,art,surface,{priority:layer.dataset.commanderCoverPriority==="1"});
   const next=template.content.firstElementChild;
   const oldImage=layer.querySelector("img[data-deck-decoration]"),nextImage=next.querySelector("img[data-deck-decoration]");
-  if(oldImage&&nextImage&&!retryFailed&&!oldImage.hasAttribute("data-deck-art-failed")&&oldImage.getAttribute("src")===nextImage.getAttribute("src")&&oldImage.dataset.fullCardSource===nextImage.dataset.fullCardSource&&oldImage.hasAttribute("data-provider-artwork-fallback")===nextImage.hasAttribute("data-provider-artwork-fallback")){
+  if(oldImage&&nextImage&&!retryFailed&&!oldImage.hasAttribute("data-deck-art-failed")&&oldImage.getAttribute("src")===nextImage.getAttribute("src")&&oldImage.dataset.fullCardSource===nextImage.dataset.fullCardSource&&oldImage.getAttribute("data-commander-frame")===nextImage.getAttribute("data-commander-frame")){
+    oldImage.toggleAttribute("data-provider-artwork-fallback",nextImage.hasAttribute("data-provider-artwork-fallback"));
     layer.dataset.commanderCoverPresentation=marker;
     if(caption&&caption.innerHTML!==commanderCoverCaption(art,deck))caption.innerHTML=commanderCoverCaption(art,deck);
     return;
@@ -5436,10 +5532,10 @@ function deckTileAssessmentMarkup(deck,run=ue(deck),status=deckTileAssessmentSta
   const p=commanderLibraryOrdinal(deck,run),last=p===null?commanderHistoricalBracket(deck,run):null;
   const ordinal=p??last?.ordinal;
   // Keep the approved compact chip geometry identical for an exact saved
-  // and current assessment. Historical state is explicitly marked (dotted
-  // underline, accessible label and full tooltip), never a current receipt.
-  const label=ordinal==null?"":"Bracket "+ordinal+(p===null?" · Last verified":"");
-  return (ordinal==null?"":'<span class="chip" data-deck-bracket="'+(p===null?"last":"current")+'" aria-label="'+o(label)+'" title="'+o(label)+'">Bracket <b class="n">'+ordinal+'</b></span>')+
+  // and current assessment. Historical state is disclosed in the accessible
+  // label, tooltip and Analysis details, never as a current receipt.
+  const label=ordinal==null?"Bracket unavailable":"Bracket "+ordinal+(p===null?" · Last verified":"");
+  return '<span class="chip" data-deck-bracket="'+(ordinal==null?"unavailable":p===null?"last":"current")+'" aria-label="'+o(label)+'" title="'+o(label)+'">Bracket <b class="n">'+(ordinal??"—")+'</b></span>'+
     '<span class="chip" data-deck-score><b class="n">'+run.score.toFixed(1)+'</b> EverCraft Score</span>';
 }
 function refreshDeckTileAssessments(){
@@ -5520,12 +5616,22 @@ function retireHomeGreetingCache(){
   return visited;
 }
 function homeGreetingDisplayName(){
-  // A local profile can still belong to a previous account. Use only the
-  // authenticated profile snapshot, never device-local names or emails.
   const account=window.EvercraftAccount?.snapshot?.();
-  if(account?.state!=="signed-in"||typeof account.name!=="string")return "";
-  const name=account.name.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g," ").trim();
-  return name==="Player"?"":Array.from(name).slice(0,80).join("");
+  const clean=value=>{
+    if(typeof value!=="string")return "";
+    const name=value.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g," ").trim();
+    return !name||name==="Player"||name.includes("@")?"":Array.from(name).slice(0,80).join("");
+  };
+  const verified=account?.state==="signed-in"?clean(account.name):"";
+  if(verified)return verified;
+  // The active device library has its own user-edited profile, already shown
+  // in Library. Read it synchronously only in admitted local mode; never use
+  // it as an account identity or leak it into a mounted canonical library.
+  if(accountShellDocument)return "";
+  let explicitLocal=window.__EC5_INSTALLED_LOCAL_SHELL===true;
+  try{explicitLocal||=window.localStorage.getItem("evercraft:installed-pilot:v1:local-use")==="1"}catch{}
+  const accessible=window.EvercraftAccount?window.EvercraftAccount.localAccess?.():window.__EC5_LOCAL_DECK_MODE===true;
+  return explicitLocal&&accessible?clean(h.profile?.name):"";
 }
 function chooseHomeGreeting(){
   const visited=retireHomeGreetingCache();
@@ -5609,8 +5715,13 @@ function illustratedSubtitlePlan(element){
     {opacity:1,transform:"translate(0,0)"}
   ],timing:{...uiMotion.illustratedSubtitle,delay:0}};
 }
-function primaryCaptionPlans(caption){
-  return [illustratedSubtitlePlan(caption.querySelector("#greet"))].filter(plan=>plan.element?.animate);
+function illustratedTitlePlan(element){
+  return {element,frames:[{opacity:0,transform:"translateY(7px)"},{opacity:1,transform:"translateY(0)"}],
+    timing:{delay:90,duration:600,easing:"cubic-bezier(.2,.65,.28,1)",fill:"backwards"}};
+}
+function primaryCaptionPlans(caption,heading){
+  return [illustratedTitlePlan(heading),illustratedSubtitlePlan(caption.querySelector("[data-illustrated-subtitle]"))]
+    .filter(plan=>plan.element?.animate);
 }
 function primePrimaryCaption(plans,signal){
   // Prime the newly mounted text, not its parent or artwork. Otherwise first
@@ -5689,7 +5800,7 @@ function primaryPaint(signal){
 }
 const illustratedDestination=route=>route.base==="cards"&&route.id==="commanders"?"commanders":route.base;
 async function revealPrimaryDestination(entry,restoredScroll){
-  if(entry.base!=="home"||restoredScroll>1||textMotionPreference.matches)return;
+  if(restoredScroll>1||textMotionPreference.matches||document.hidden)return;
   const destination=illustratedDestination(entry);
   const banner=Bt.querySelector("main.primary-five > .primary-five-banner");
   const heading=banner?.querySelector("[data-illustrated-title],.primary-banner-caption h1");
@@ -5697,7 +5808,7 @@ async function revealPrimaryDestination(entry,restoredScroll){
   cancelPrimaryEntrance();
   const pending=new AbortController(),signal=pending.signal;
   primaryEntrance=pending;
-  const caption=banner.querySelector(".primary-banner-caption"),plans=primaryCaptionPlans(caption);
+  const caption=banner.querySelector(".primary-banner-caption"),plans=primaryCaptionPlans(caption,heading);
   const interrupt=()=>{if(primaryEntrance===pending)cancelPrimaryEntrance()};
   // Prime before the initial paint to prevent a fully visible flash, then
   // run the cue only after the visible app shell has painted. Assets and
@@ -5944,6 +6055,7 @@ function warmMountedLaunchArtwork(){
   if(M.base!=="home"&&M.base!=="decks")return;
   const decks=Object.values(h.decks).filter(homeOwnedDeck).sort((a,b)=>(b.opened||0)-(a.opened||0));
   rememberLaunchArt(decks.slice(0,navigator.connection?.saveData?1:6));
+  if(!navigator.connection?.saveData){stageLeadCover("home");stageLeadCover("decks");}
   // The app may be backgrounded before its ordinary idle timer fires.
   clearTimeout(launchArtWarmupTimer);
   sendLaunchArtToWorker();
@@ -5998,6 +6110,7 @@ document.addEventListener("pointerdown",event=>{
   const [,route,id]=(link?.getAttribute("href")||"").split("/");
   if(route==="cards"||route==="new")Xr();
   if(primaryBanners[route])prewarmPrimaryBanner(route);
+  if(route==="decks"){stageLeadCover("decks","high");stageLibraryMaterials("high");}
   const deck=h.decks[id];
   if(deck&&route==="deck"){
     const cover=deckCommanderCoverPresentation(deck)?.source;
@@ -6015,7 +6128,12 @@ const surfaceArt=new Map();
 const exploreArtPaths=["img/explore/dragon-awakening-320.webp","img/explore/iron-crown-320.webp","img/explore/ancient-codex-320.webp","img/explore/raven-courier-320.webp"];
 function stageSurfaceArt(key,source,{fallback=null,priority="low",cors=false,onDecoded=null}={}){
   const prior=surfaceArt.get(key);
-  if(prior?.source===source&&prior.cors===cors&&(prior.state!=="failed"||performance.now()-prior.failedAt<3000))return prior;
+  if(prior?.source===source&&prior.cors===cors&&
+     (prior.state!=="ready"||prior.image.naturalWidth&&[source,fallback].includes(prior.image.getAttribute("src")))&&
+     (prior.state!=="failed"||performance.now()-prior.failedAt<3000)){
+    if(priority==="high"&&prior.state==="pending")prior.image.fetchPriority="high";
+    return prior;
+  }
   const image=new Image(),entry={key,source,image,cors,state:"pending"};
   surfaceArt.set(key,entry);
   image.decoding="sync";image.fetchPriority=priority;if(cors)image.crossOrigin="anonymous";
@@ -6057,8 +6175,20 @@ function prewarmPrimaryBanner(route){return stagePrimaryBanner(route).ready}
 function stageLeadCover(route,priority="low"){
   if(route!=="home"&&route!=="decks")return null;
   const deck=route==="home"?Object.values(h.decks).filter(homeOwnedDeck).filter(d=>Number.isFinite(d.opened)&&d.opened>0).sort((a,b)=>b.opened-a.opened||a.id.localeCompare(b.id))[0]:deckLibraryRows().decks[0];
-  const source=deck&&deckCommanderCoverPresentation(deck)?.source;
-  return source?stageSurfaceArt("lead:"+route,source,{priority,cors:deckCoverFrameAttributes(deck,source,"tile").includes('crossorigin="anonymous"'),onDecoded:image=>{if(deckCanFrameCover(deck)){const key=window.ECCommanderFraming?.artKey(source);image.ecPreparedCommanderFrameKey=key;image.commanderFrame=prepareCommanderFrame(image,key)}}}):null;
+  const art=deck&&deckCommanderCoverPresentation(deck);
+  const full=deck&&!art&&(commanderArtworkFallbackReady||commanderArtworkRegistry)?exactCommanderFullCard(deck,"tile"):null;
+  const source=art?.source||full?.source;
+  return source?stageSurfaceArt("lead:"+route,source,{priority,cors:!!art&&deckCoverFrameAttributes(deck,source,"tile").includes('crossorigin="anonymous"'),onDecoded:image=>{if(art&&deckCanFrameCover(deck)){const key=window.ECCommanderFraming?.artKey(source);image.ecPreparedCommanderFrameKey=key;image.commanderFrame=prepareCommanderFrame(image,key)}}}):null;
+}
+let libraryMaterialSources;
+function stageLibraryMaterials(priority="low"){
+  if(!libraryMaterialSources){
+    const style=getComputedStyle(document.documentElement);
+    libraryMaterialSources=["--ec-library-header-fade","--ec-library-deck-fade"]
+      .map(name=>style.getPropertyValue(name).trim().match(/^url\(["']?(data:image\/png;base64,[A-Za-z0-9+/=]+)["']?\)$/)?.[1])
+      .filter(Boolean);
+  }
+  return libraryMaterialSources.map((source,i)=>stageSurfaceArt("library-material:"+i,source,{priority}));
 }
 function stageExploreArt(priority="low"){
   return [stagePrimaryBanner("explore",priority),...exploreArtPaths.map((src,i)=>stageSurfaceArt("explore-icon:"+i,src,{priority}))];
@@ -6072,7 +6202,16 @@ function queuePrimaryBannerWarmup(){
   // and two exact visible lead covers. Start concurrently after the first
   // mount, not serial idle callbacks that leave a tapped header unprepared.
   for(const route of Object.keys(primaryBanners))stagePrimaryBanner(route);
-  stageExploreArt();stageLeadCover("home");stageLeadCover("decks");
+  stageExploreArt();stageLeadCover("home");stageLeadCover("decks");stageLibraryMaterials();
+  // Generating the cached indexed palette for the visible Library covers is
+  // preparation, not input-handling work. Never prepare an entire large list
+  // in one task or delay Home's first paint.
+  const warmPalette=()=>{
+    if(document.hidden||M.base==="decks")return;
+    for(const deck of deckLibraryRows().decks.slice(0,3))libraryDeckRasterStyle(qs(deck));
+  };
+  if(window.requestIdleCallback)requestIdleCallback(warmPalette,{timeout:1000});
+  else setTimeout(warmPalette,180);
 }
 function adoptSurfaceArt(target,entry){
   if(!target||!entry)return false;
@@ -6108,9 +6247,12 @@ function deferPrimaryRoutePaint(entry,hashEvent,force=false){
   if(pendingExplorePaint?.hash!==hash)pendingExplorePaint=null;
   if(pendingPrimaryPaint?.hash!==hash||pendingPrimaryPaint?.route!==route)pendingPrimaryPaint=null;
   if(!primaryBanners[route]||(!force&&route===illustratedDestination(M)))return false;
-  if(pendingPrimaryPaint?.settled){pendingPrimaryPaint=null;return false}
+  // A catalog/rights receipt may change the exact lead source while the
+  // prior stage is pending. Re-evaluate current authoritative inputs before
+  // committing; the obsolete completed promise is not a paint permit.
+  if(pendingPrimaryPaint?.settled)pendingPrimaryPaint=null;
   if(pendingPrimaryPaint)return true;
-  const entries=[stagePrimaryBanner(route,"high"),stageLeadCover(route,"high"),(!M.base||force)?stageInitialFont():null].filter(Boolean);
+  const entries=[stagePrimaryBanner(route,"high"),stageLeadCover(route,"high"),...(route==="decks"?stageLibraryMaterials("high"):[]),(!M.base||force)?stageInitialFont():null].filter(Boolean);
   if(entries.every(item=>item.state!=="pending"))return false;
   const pending=pendingPrimaryPaint={hash,route,settled:false};
   Promise.all(entries.map(item=>item.ready)).then(()=>{
@@ -12491,7 +12633,7 @@ function yd(){
     '<div class="analysis-hero-body"><div class="analysis-score-stage">'+analysisDial(a.score,deck,ot.running)+'</div>'+
     '<div class="analysis-result"><p class="analysis-hero-plan"><small class="analysis-eyebrow">Deck strategy</small><strong>'+o((a.engine?commanderPlanPresentation(a,run).name:a.planLabel)||"Plan unclear")+'</strong></p><button type="button" class="analysis-bracket" data-a="analysisbracket">'+
     '<span class="analysis-bracket-number n">'+(bracketHint===null&&!lastBracket?'':'Bracket ')+'<span id="anbracket">'+(lastBracket?.ordinal??commanderRunNumber(run))+'</span></span>'+
-    '<span class="analysis-bracket-copy"><b>'+(bracketHint===null?'Commander bracket floor':'Minimum bracket')+'</b><small>'+(lastBracket?'Last verified · Policy unavailable':bracketHint===null?'Current policy unverified':bracketHint+(bracketHint===1?' Game Changer':' Game Changers'))+'</small></span>'+
+    '<span class="analysis-bracket-copy"><b>'+(bracketHint===null?'Commander bracket floor':'Minimum bracket')+'</b><small>'+(lastBracket?'Last verified · Current assessment unverified':bracketHint===null?'Current policy unverified':bracketHint+(bracketHint===1?' Game Changer':' Game Changers'))+'</small></span>'+
     '<span class="analysis-chevron" aria-hidden="true"></span></button>'+
     '</div></div><div class="analysis-upgrades"><a class="btn ec-action ec-action--primary" href="#/upgrades/'+deck.id+'">'+m.swap+'<span>Find Upgrades</span></a>'+
     '<button type="button" class="btn ec-action ec-action--secondary" id="analysis-rerun" data-a="analyze"'+(ot.running?' disabled':'')+'>'+m.bars+
@@ -15161,7 +15303,7 @@ function rememberViewerTiles(control){
     if(url)L.tileArt.set(tile.dataset.card,url);
   }
 }
-function zd(e){var t=e.closest("[data-s],[data-card],[data-lbs]");return t?t.getAttribute("data-lbs")||t.getAttribute("data-card")||t.getAttribute("data-s"):null}function ao(e,t){if(!e||e.tagName!=="IMG"||document.querySelector(".lb")||e.closest(".lb,.brand,.dthumb,.home,.si-col,.row-deck,.dtile,.lay-art,.covuse,.mana,.pk-list,#pkgrid,.cd-prints"))return!1;if(e.closest(".slot")){var n=e.closest(".slot");return!n.classList.contains("side")&&!(L.swiped&&performance.now()-L.swiped<400)}return e.closest("#cdimg,#pkprev,[data-lb]")?!0:!(!e.classList.contains("cardimg")||e.closest("[data-card],[data-cxpick],[data-addpick],[data-a],[data-pid],[data-print],a[href]"))}function Vr(e){var t=getComputedStyle(document.documentElement),n=parseFloat(t.getPropertyValue("--sat"))||0,a=parseFloat(t.getPropertyValue("--sab"))||0,r=window.innerWidth,s=window.innerHeight,i=r<700?10:24,l=Math.max(n+8+44+8,n+i),c=a+i+58,u=Math.max(1,r-2*i),d=Math.max(1,s-l-c);(!e||!isFinite(e))&&(e=63/88);var f,p;return u/d>e?(p=d,f=p*e):(f=u,p=f/e),{x:(r-f)/2,y:l+(d-p)/2,w:f,h:p}}function Hd(e,t){if(e.closest(".slot")&&L.list.length)return{list:L.list.map(card=>card.s),i:L.i,fromCD:false};var n=[],a={};function r(s){s&&!a[s]&&$(s)&&(a[s]=1,n.push(s))}if(e.closest(".disc .fr-th")&&Et.viewerResults)Et.viewerResults.forEach(r);else [document.querySelector("main.screen"),document.querySelector(".sheet")].forEach(function(s){s&&[].forEach.call(s.querySelectorAll("[data-cxpick],[data-slcard],[data-card],[data-lbs]"),function(i){r(i.getAttribute("data-cxpick")||i.getAttribute("data-slcard")||i.getAttribute("data-card")||i.getAttribute("data-lbs"))})});t&&n.indexOf(t)<0&&n.unshift(t);return{list:n,i:t?Math.max(0,n.indexOf(t)):0,fromCD:!!(e&&(e.closest("#cdimg")||document.querySelector(".cdsheet")))}}
+function zd(e){var t=e.closest("[data-s],[data-card],[data-lbs]");return t?t.getAttribute("data-lbs")||t.getAttribute("data-card")||t.getAttribute("data-s"):null}function ao(e,t){if(!e||e.tagName!=="IMG"||document.querySelector(".lb:not([hidden])")||e.closest(".lb,.brand,.dthumb,.home,.si-col,.row-deck,.dtile,.lay-art,.covuse,.mana,.pk-list,#pkgrid,.cd-prints"))return!1;if(e.closest(".slot")){var n=e.closest(".slot");return!n.classList.contains("side")&&!(L.swiped&&performance.now()-L.swiped<400)}return e.closest("#cdimg,#pkprev,[data-lb]")?!0:!(!e.classList.contains("cardimg")||e.closest("[data-card],[data-cxpick],[data-addpick],[data-a],[data-pid],[data-print],a[href]"))}function Vr(e){var t=getComputedStyle(document.documentElement),n=parseFloat(t.getPropertyValue("--sat"))||0,a=parseFloat(t.getPropertyValue("--sab"))||0,r=window.innerWidth,s=window.innerHeight,i=r<700?10:24,l=Math.max(n+8+44+8,n+i),c=a+i+58,u=Math.max(1,r-2*i),d=Math.max(1,s-l-c);(!e||!isFinite(e))&&(e=63/88);var f,p;return u/d>e?(p=d,f=p*e):(f=u,p=f/e),{x:(r-f)/2,y:l+(d-p)/2,w:f,h:p}}function Hd(e,t){if(e.closest(".slot")&&L.list.length)return{list:L.list.map(card=>card.s),i:L.i,fromCD:false};var n=[],a={};function r(s){s&&!a[s]&&$(s)&&(a[s]=1,n.push(s))}if(e.closest(".disc .fr-th")&&Et.viewerResults)Et.viewerResults.forEach(r);else [document.querySelector("main.screen"),document.querySelector(".sheet")].forEach(function(s){s&&[].forEach.call(s.querySelectorAll("[data-cxpick],[data-slcard],[data-card],[data-lbs]"),function(i){r(i.getAttribute("data-cxpick")||i.getAttribute("data-slcard")||i.getAttribute("data-card")||i.getAttribute("data-lbs"))})});t&&n.indexOf(t)<0&&n.unshift(t);return{list:n,i:t?Math.max(0,n.indexOf(t)):0,fromCD:!!(e&&(e.closest("#cdimg")||document.querySelector(".cdsheet")))}}
 function enlargedNeighborSources(view,card,printing){
   const tile=view.tileArt?.get(card.s);
   if(printing){
@@ -15725,7 +15867,11 @@ function promoteSharedReturn(view,restore=true){
   }
   view.d.hidden=true;
   view.d.style.display="none";
-  view.d.remove();
+  view.d.inert=true;
+  view.d.setAttribute("aria-hidden","true");
+  // The bitmap and regular controls are restored immediately. Keep the
+  // nonpainting node until the browser acknowledges its history traversal:
+  // a detached dialog is a settled close, not merely an animation handoff.
   hideSharedOrigin(view,null);
   if(view.sourceSurface){
     if(view.sourceContent)view.sourceContent.style.opacity=view.sourceOpacity;
@@ -15744,6 +15890,7 @@ function finishSharedLightbox(view,{restore=true}={}){
   view.cancelPull?.();
   stopLightboxWork(view);
   promoteSharedReturn(view,restore);
+  view.d.remove();
   if(W===view)W=null;
   if(!restore)return;
   if(view.sourceSurface?.isConnected&&view.c&&L.list[L.i]?.s===view.c.s&&et[M.base]&&location.hash.includes("/c/")){
@@ -17539,26 +17686,58 @@ function warmDirectoryThumbnails(view,urgent){
   });
 }
 function isToolsRoute(){return ["tools","scan","rules","ask","stack"].includes(M.base)}
+// Decorative feed warming is secondary to native scrolling and real input.
+// Every rendered card still starts its native image request and visibility
+// observer; explicit searches, tabs and fullscreen image loads stay urgent.
+let feedWarmRoute="",feedWarmQuietUntil=0,feedWarmTimer=0;
+const feedWarmQueue=new Map();
+function noteFeedWarmInteraction(){
+  feedWarmQuietUntil=performance.now()+220;
+}
+function drainFeedWarmWork(){
+  feedWarmTimer=0;
+  if(feedWarmRoute!==location.hash||document.hidden||isToolsRoute()||navigator.connection?.saveData){
+    feedWarmQueue.clear();return;
+  }
+  const remaining=feedWarmQuietUntil-performance.now();
+  if(remaining>0){feedWarmTimer=setTimeout(drainFeedWarmWork,Math.ceil(remaining)+10);return;}
+  const next=feedWarmQueue.entries().next();
+  if(next.done)return;
+  const [key,work]=next.value;
+  feedWarmQueue.delete(key);
+  // Yield between distinct catalogue computations instead of putting all
+  // warming and indexing on one frame. No perpetual idle or scroll frame.
+  try{work()}finally{
+    if(feedWarmQueue.size&&!feedWarmTimer)feedWarmTimer=setTimeout(drainFeedWarmWork,80);
+  }
+}
+function queueFeedWarmWork(key,work){
+  if(document.hidden||isToolsRoute()||navigator.connection?.saveData)return;
+  if(feedWarmRoute!==location.hash){
+    feedWarmRoute=location.hash;
+    feedWarmQueue.clear();
+    noteFeedWarmInteraction();
+  }
+  feedWarmQueue.set(key,work);
+  if(!feedWarmTimer)feedWarmTimer=setTimeout(drainFeedWarmWork,Math.max(0,Math.ceil(feedWarmQuietUntil-performance.now()))+10);
+}
+Bt.addEventListener("scroll",event=>{
+  if(event.target.matches?.("main.screen"))noteFeedWarmInteraction();
+},{capture:true,passive:true});
+Bt.addEventListener("pointerdown",noteFeedWarmInteraction,{capture:true,passive:true});
+Bt.addEventListener("keydown",noteFeedWarmInteraction,{capture:true});
 function warmCardFeedArt(){
   if(isToolsRoute()||navigator.connection?.saveData)return;
-  const active=h.prefs.cxView||"released";
   if(M.base==="cards"){
     // Commanders warms only the top visible leads in its own binder.
-    if(M.id!=="commanders")warmDirectoryThumbnails(active,true);
+    if(M.id!=="commanders")queueFeedWarmWork("directory-active",()=>warmDirectoryThumbnails(h.prefs.cxView||"released",true));
     return;
   }
-  // Preview rows can start without waiting for deck-fit sorting or the rest of the feed.
-  warmDirectoryThumbnails("upcoming",true);
-  const route=M.base,id=M.id;
-  const rest=()=>{
-    if(M.base!==route||M.id!==id||isToolsRoute()||document.hidden)return;
-    warmDirectoryThumbnails("released",false);
-    warmDirectoryThumbnails("printings",false);
-    if(M.base==="new")warmMagicThumbnails();
-    else Zn(Object.values(releaseArtwork).slice(0,6).map(art=>art[0]));
-  };
-  if(window.requestIdleCallback)window.requestIdleCallback(rest,{timeout:600});
-  else setTimeout(rest,120);
+  queueFeedWarmWork("upcoming",()=>warmDirectoryThumbnails("upcoming",true));
+  queueFeedWarmWork("released",()=>warmDirectoryThumbnails("released",false));
+  queueFeedWarmWork("printings",()=>warmDirectoryThumbnails("printings",false));
+  if(M.base==="new")queueFeedWarmWork("magic-thumbnails",warmMagicThumbnails);
+  else queueFeedWarmWork("release-artwork",()=>Zn(Object.values(releaseArtwork).slice(0,6).map(art=>art[0])));
 }
 document.addEventListener("pointerover",warmDirectoryIntent,{passive:true});
 document.addEventListener("pointerdown",warmDirectoryIntent,{passive:true});
@@ -17616,7 +17795,10 @@ document.addEventListener("error",event=>{
 var magicThumbnailsWarmKey;
 function warmMagicThumbnails(){
   if(!G||G.error||navigator.connection?.saveData)return;
-  const cards=Ma().slice(0,12).concat(oo().slice(0,8)).map(feedThumbnail).filter(Boolean);
+  // Do not run every analyzed deck/card fit just to warm images. The real
+  // fit view remains authoritative; its rendered tiles use the existing
+  // visible-card artwork observer. Only warm upcoming leads here.
+  const cards=Ma().slice(0,12).map(feedThumbnail).filter(Boolean);
   const releases=Object.values(releaseArtwork).map(art=>art[0]).filter(Boolean);
   const key=JSON.stringify([cards,releases]);
   if(key===magicThumbnailsWarmKey)return;
@@ -19686,10 +19868,10 @@ Me.new=function(){
      results.dataset.progressiveBound="true";
      bindProgressiveBrowse(results,screen,(tail,manual)=>advanceMagicFeed(results,tail,manual));
    }
-   warmMagicThumbnails();
+   queueFeedWarmWork("magic-thumbnails",warmMagicThumbnails);
    refreshMagicReminderList();
    if(!G||G.error)return;
-  getMagicSearchIndex();
+  queueFeedWarmWork("magic-search-index",getMagicSearchIndex);
   focusReleaseCard(M.q.release);
 };
 function mo(e){var t=new Date(e);return isNaN(t)?e:/T/.test(e)?Oe(t.getTime()).replace(/ /g,"\xA0"):Ot(e)}function ru(e){var t=(e.commanders||[]).slice(0,1),n=["Commander"];t.forEach(function(r){n.push("1 "+r)}),n.push("","Deck");var a=e.list.slice();return t.forEach(function(r){var s=a.findIndex(function(i){return i[1]===r});s>-1&&(a[s]=[a[s][0]-1,r],a[s][0]||a.splice(s,1))}),a.forEach(function(r){n.push(r[0]+" "+r[1])}),n.join(`
@@ -24147,7 +24329,7 @@ function mountClassicMarkup(markup){
     if(oldManager&&nextManager)oldManager.replaceWith(nextManager);
     if(!newLibrary)next.replaceWith(old);
   }else if(next)adoptSurfaceArt(image(next),current);
-  const leadSelector=route==="home"?".home-resume-tile img[data-deck-decoration]":route==="decks"?".library-cover img[data-deck-decoration]":null;
+  const leadSelector=route==="home"?".home-resume-tile img:is([data-deck-decoration],[data-commander-full-card]:not([hidden]))":route==="decks"?".library-cover img:is([data-deck-decoration],[data-commander-full-card]:not([hidden]))":null;
   if(leadSelector){
     const target=content.querySelector(leadSelector),entry=surfaceArt.get("lead:"+route);
     const current=Bt.querySelector(leadSelector),layer=current?.parentElement,nextLayer=target?.parentElement;
@@ -24156,15 +24338,21 @@ function mountClassicMarkup(markup){
        current.getAttribute("src")===target.getAttribute("src")&&current.naturalWidth&&
        ["data-commander-frame","data-commander-crop","data-commander-nudge"].every(attr=>current.getAttribute(attr)===target.getAttribute(attr))){
       nextLayer.replaceWith(layer);
-    }else if(target&&entry?.source===target.getAttribute("src")&&adoptSurfaceArt(target,entry)){
-      surfaceArt.delete(entry.key); // separately pre-decode for future mounts
+    }else if(target&&entry?.source===target.getAttribute("src")){
+      // Keep the decoded exact bitmap (and prepared Commander frame) across
+      // route visits. Deleting it here used to start a second decode just
+      // after mounting, and a fast return could wait for that duplicate.
+      adoptSurfaceArt(target,entry);
     }
   }
   if(!newLibrary||!reconcileMountedLibrary(content,oldLibrary,newLibrary,old,next,keepHeader)){
     if(newLibrary&&keepHeader)next.replaceWith(old);
     Bt.replaceChildren(content);
   }
-  if(leadSelector&&!navigator.connection?.saveData)stageLeadCover(route);
+  if(leadSelector&&!navigator.connection?.saveData){
+    const mounted=Bt.querySelector(leadSelector),entry=surfaceArt.get("lead:"+route);
+    if(mounted&&entry?.source!==mounted.getAttribute("src"))stageLeadCover(route);
+  }
 }
 function H(e){if(accountShellDocument){renderMountedAccountLibrary(e);return;}renderClassicScreen(e)}function renderClassicScreen(e){if(M.base==="import"||deferCardUnderlayRefresh(e))return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0;Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),mountClassicMarkup(gs[M.base]()),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(hashEvent=false){if(accountShellDocument){renderMountedAccountLibrary();return;}warmSavedProfileMedia();var e=ju(),t=!1;if(deferPrimaryRoutePaint(e,hashEvent))return;syncDecklistViewerEntry(e);if(M.base==="import"&&e.base!=="import")cancelImportWork();if(M.base==="profileedit"&&e.base!=="profileedit")window.removeEventListener("beforeunload",guardProfileEditorUnload);const previousVisit=routeVisit;
 const visit=beginRouteVisit(e,hashEvent);
@@ -24177,7 +24365,7 @@ if(importUnderlay){
     restoreRouteOffset(visit?.top??re());syncPrimaryHeaderFrost();Tn(true);return;
   }
 }
-const freshDocumentHome=(!M.base||M.base==="signin")&&e.base==="home";const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const illustratedReload=!M.base&&!Qo()&&performance.getEntriesByType?.("navigation")[0]?.type==="reload";if(primaryEntry)cancelPrimaryEntrance();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var previousReleaseQuery=M.q,releaseChanged=e.base==="new"&&(e.q.release!==previousReleaseQuery?.release||magicScrollKey(e.id,e.q)!==magicScrollKey(e.id,previousReleaseQuery));if((upgradeOverlayReturn&&(e.base!=="upgrades"||e.id!==upgradeOverlayReturn.deck.id))&&(upgradeOverlayReturn=null),M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};b.q=""}M.base&&(M.base!=="new"||!previousReleaseQuery?.release)&&(b.scroll[M.base==="new"?magicScrollKey(M.id,previousReleaseQuery):M.base+(M.id||"")]=visit?.outgoing??re()),M.base=e.base,M.id=e.id,K(false),ct();if(floatingNotice&&floatingNotice.spec.scope!==noticeScope())closeFloatingNotice({restore:false});var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null);
+const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const illustratedReload=!M.base&&!Qo()&&performance.getEntriesByType?.("navigation")[0]?.type==="reload";if(primaryEntry)cancelPrimaryEntrance();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var previousReleaseQuery=M.q,releaseChanged=e.base==="new"&&(e.q.release!==previousReleaseQuery?.release||magicScrollKey(e.id,e.q)!==magicScrollKey(e.id,previousReleaseQuery));if((upgradeOverlayReturn&&(e.base!=="upgrades"||e.id!==upgradeOverlayReturn.deck.id))&&(upgradeOverlayReturn=null),M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};b.q=""}M.base&&(M.base!=="new"||!previousReleaseQuery?.release)&&(b.scroll[M.base==="new"?magicScrollKey(M.id,previousReleaseQuery):M.base+(M.id||"")]=visit?.outgoing??re()),M.base=e.base,M.id=e.id,K(false),ct();if(floatingNotice&&floatingNotice.spec.scope!==noticeScope())closeFloatingNotice({restore:false});var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null);
   if(e.base==="play"&&E)syncPlaytestDeck();
   if(visit&&e.base==="new"&&!e.q.release)b.scroll[magicScrollKey(e.id,e.q)]=visit.top;
   if(visit&&e.base==="cards"){
@@ -24202,7 +24390,7 @@ const freshDocumentHome=(!M.base||M.base==="signin")&&e.base==="home";const prim
     else setTimeout(warm,180);
   }
   Aa();
-  var s=visit?.top??(e.base==="list"&&b.scroll["list"+e.id]||e.base==="new"&&!e.q.release&&b.scroll[magicScrollKey(e.id,e.q)]||e.base==="home"&&b.scroll.home||0);restoreRouteOffset(s);if(freshDocumentHome&&!illustratedReload&&!e.anchor&&!e.q.release)revealPrimaryDestination(e,s);if(e.anchor){var i=document.getElementById(e.anchor);i&&ve(i.getBoundingClientRect().top+re()-70)}e.base==="upgrades"&&Y.focus&&Pu(Y.focus)  }else if(visit){if(M.base==="new")H(false);restoreRouteOffset(visit.top);}settleViewerRoute();if(retiringViewer&&location.hash===retiringViewer.from)return;
+  var s=visit?.top??(e.base==="list"&&b.scroll["list"+e.id]||e.base==="new"&&!e.q.release&&b.scroll[magicScrollKey(e.id,e.q)]||e.base==="home"&&b.scroll.home||0);restoreRouteOffset(s);if(primaryEntry&&!illustratedReload&&!e.anchor&&!e.q.release)revealPrimaryDestination(e,s);if(e.anchor){var i=document.getElementById(e.anchor);i&&ve(i.getBoundingClientRect().top+re()-70)}e.base==="upgrades"&&Y.focus&&Pu(Y.focus)  }else if(visit){if(M.base==="new")H(false);restoreRouteOffset(visit.top);}settleViewerRoute();if(retiringViewer&&location.hash===retiringViewer.from)return;
   e.card&&($(e.card)||e.base==="upgrades"&&L.ctx?.synergy?.some(name=>synergyCard(name).s===e.card))&&et[e.base]?(document.querySelector(".viewer")||(b.scroll[M.base]=re()),Ji(M.base,e.card),e.q.print&&!document.querySelector(".sheet")&&setTimeout(function(){if(M.base===e.base&&b.id===e.id&&L.list[L.i]?.s===e.card)Qi(e.card,e.q.set&&e.q.cn?{set:e.q.set,cn:e.q.cn,finish:e.q.finish}:null)},60)):document.querySelector(".viewer")&&Rd()}window.addEventListener("hashchange",function(event){if((event.newURL&&event.newURL!==location.href)||skipsDismissRoute(event)||consumesSharedViewerPop(event))return;  if(M.base==="profileedit"&&ju().base!=="profileedit"&&profileEditorChanges()){
     const destination=location.hash||"#/home";
     routeArrival=null;
@@ -24995,7 +25183,7 @@ function persistDeviceLocalState(){
   if(!mounted)return P();
   if(mounted.state!=="ready"||!mounted.guard()||!mounted.device)return false;
   try{
-    mounted.device=mounted.actions.saveDeviceState({prefs:h.prefs,feed:h.feed,priceChecks:h.priceChecks});
+    mounted.device=mounted.actions.saveDeviceState({prefs:h.prefs,feed:h.feed,priceChecks:h.priceChecks,bracketReceipts:mounted.device.bracketReceipts});
     return true;
   }catch{return false;}
 }
@@ -25723,9 +25911,9 @@ function queueMountedAccountAutosave(){
 // Never interpret a stale/partial historical score as a current result.
 function selectMountedAccountAnalysis(deck,archive){
   if(!Array.isArray(archive)||!deck)return null;
-  const key=it(deck),inputsKey=analysisInputsKey(deck);
+  const key=it(deck);
   return archive.findLast(run=>run?.manual===true&&run.from==="engine"&&run.incomplete===false&&
-    run.key===key&&run.inputsKey===inputsKey&&Number.isFinite(run.at)&&Number.isFinite(run.score)&&
+    run.key===key&&commanderSavedInputsMatch(deck,run)&&Number.isFinite(run.at)&&Number.isFinite(run.score)&&
     run.score>=0&&run.score<=100&&run.engine?.score===run.score&&
     run.engine?.scoreEvidence?.version===currentScoreModel&&
     typeof run.engineCommit==="string"&&run.engineCommit===zt&&
@@ -25903,17 +26091,22 @@ function renderMountedAccountLibrary(keep=false,background=false){
     if(editingProfile&&mounted.primary==="profileedit"&&dn?.preview.isConnected){restrictMountedAccountControls();return;}
     if(primary.base==="collections"&&mounted.primary==="collections"&&Bt.querySelector("#collections-preview")&&collectionRouteController&&!collectionRouteController.signal.aborted){restrictMountedAccountControls();return;}
     if(deferPrimaryRoutePaint(primary,false,!Bt.querySelector("main.primary-five > .primary-five-banner"))){restrictMountedAccountControls();return;}
-    const firstHome=!mounted.primaryPresented&&primary.base==="home"&&performance.getEntriesByType?.("navigation")[0]?.type!=="reload";
+    const primaryEntry=!mounted.primaryPresented||illustratedDestination(primary)!==illustratedDestination(M);
+    const illustratedReload=!mounted.primaryPresented&&!Qo()&&performance.getEntriesByType?.("navigation")[0]?.type==="reload";
+    if(primaryEntry)cancelPrimaryEntrance();
     mounted.primaryPresented=true;
     mounted.primary=primary.base;M.base=primary.base;M.id=primary.id;M.q=primary.q||{};
     renderClassicScreen(keep);
-    if(firstHome)void revealPrimaryDestination(primary,0);
+    if(primaryEntry&&!illustratedReload&&!primary.anchor&&!primary.q?.release)void revealPrimaryDestination(primary,keep?re():0);
     restrictMountedAccountControls();return;
   }
   // Unsupported routes cannot fall through to guest state or mutation.
+  const libraryEntry=!mounted.primaryPresented||M.base!=="decks";
+  const libraryReload=!mounted.primaryPresented&&!Qo()&&performance.getEntriesByType?.("navigation")[0]?.type==="reload";
   if(mounted.state==="ready"){
     mountedAccountPath("#/decks");
     if(deferPrimaryRoutePaint({base:"decks"},false,!Bt.querySelector("main.decks-screen.primary-five > .primary-five-banner"))){restrictMountedAccountControls();return;}
+    if(libraryEntry)cancelPrimaryEntrance();
     mounted.primaryPresented=true;
   }
   mounted.primary=mounted.state==="ready"?"decks":null;
@@ -25921,6 +26114,7 @@ function renderMountedAccountLibrary(keep=false,background=false){
   document.body.classList.remove("tint");document.body.style.cssText="";
   if(mounted.state==="ready"){
     renderClassicScreen(keep);
+    if(libraryEntry&&!libraryReload)void revealPrimaryDestination({base:"decks"},keep?re():0);
     const main=Bt.querySelector("main");
     mountedAccountStatus(main,mounted.message||"Account library");
     const settingsLink=document.createElement("a");settingsLink.href="#/settings/account";

@@ -5,6 +5,7 @@ import {createAccountFeatureRuntime} from './feature-runtime.mjs';
 import {createVerifiedDeckReader} from './verified-reader.mjs';
 import {createAccountLibrary} from './account-library.mjs';
 import {createAccountOutbox} from './outbox.mjs';
+import {canonicalContentEqual} from './canonical-codec.mjs';
 import {createGuestAdoption} from './guest-adoption.mjs';
 import {createAccountPreferenceSync} from './preference-sync.mjs';
 import {createAccountProfileSync,createVerifiedProfileReader} from './profile-sync.mjs';
@@ -12,6 +13,9 @@ import {createAccountProfileSync,createVerifiedProfileReader} from './profile-sy
 const same=(a,b)=>!!a&&!!b&&a.subject===b.subject&&a.generation===b.generation;
 const unavailable=()=>Error('Verified account synchronization unavailable');
 const maxConcurrent=4;
+// Backend pages can order rows differently from the native deck's insertion
+// order. Compare every field of every row, ignoring only array row order.
+const orderedCopy=c=>({...c,cards:[...c.cards].sort((a,b)=>a.board.localeCompare(b.board)||a.name.localeCompare(b.name)),versions:[...c.versions].sort((a,b)=>a.id.localeCompare(b.id))});
 
 export function createAccountSyncLifecycle({enabled=false,account,client,storage,preferenceStorage=null,profileStorage=null,notify=()=>{},notifyPreference=()=>{},notifyProfile=()=>{},newId=()=>crypto.randomUUID()}){
   let disposed=false,active=null;
@@ -147,6 +151,18 @@ export function createAccountSyncLifecycle({enabled=false,account,client,storage
     // Only a dedicated explicit-consent controller may copy guest decks.
     // Launch/foreground/sign-in reconciliation has no guest-storage access.
     guestAdoption:({readGuestDeck,resolveCard,prepareDeck})=>createGuestAdoption({currentScope,readGuestDeck,resolveCard,prepareDeck,newId,
+      async verifyGuestCopies(reviewed){
+        const s=capture();
+        // One bounded reconciliation. A queue acknowledgement alone is not
+        // a server snapshot, and partial/conflicting libraries cannot switch.
+        const check=await wake({localChange:true});fence(s);
+        if(check.state!=='checked')return false;
+        for(const deck of reviewed){
+          const row=await library.getCached(deck.deckId);fence(s);
+          if(row.state!=='cached'||!row.content||!canonicalContentEqual(orderedCopy(row.content),orderedCopy(deck.payload)))return false;
+        }
+        return true;
+      },
       enqueueGuestCopy:async (...args)=>{
         const result=await queue.enqueueGuestCopy(...args);
         if(!result.existing)void wake({localChange:true});

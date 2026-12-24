@@ -147,6 +147,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
   await open();await settled();
   assert.equal(await lb.evaluate(el=>el.querySelector(".lb-img").getAnimations().length),0);
   await close.evaluate(el=>el.click());await lb.waitFor({state:"detached"});
+  assert.equal(await p.evaluate(()=>Boolean(history.state?.lb)),false,"fullscreen history must be acknowledged before detachment");
   // A normal Back after minimizing still dismisses the regular card. An
   // unrelated navigation must not be swallowed by the fullscreen receipt.
   await p.evaluate(()=>history.back());

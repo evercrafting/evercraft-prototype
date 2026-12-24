@@ -14,7 +14,7 @@ const targetId=async(subject,fingerprint)=>{
 };
 function available(){return Error('Guest deck copy requires a verified account and renewed confirmation');}
 
-export function createGuestAdoption({currentScope,readGuestDeck,resolveCard,prepareDeck:prepareCatalog,enqueueGuestCopy,newId=()=>crypto.randomUUID()}){
+export function createGuestAdoption({currentScope,readGuestDeck,resolveCard,prepareDeck:prepareCatalog,enqueueGuestCopy,verifyGuestCopies,newId=()=>crypto.randomUUID()}){
   let plan=null,epoch=0,committing=false;
   function capture(){
     const s=currentScope();
@@ -56,8 +56,8 @@ export function createGuestAdoption({currentScope,readGuestDeck,resolveCard,prep
     plan={scope,version,confirmationId,decks};
     return {confirmationId,decks:decks.map(({sourceId,payload})=>({sourceId,name:payload.name,cards:payload.cards.reduce((n,c)=>n+c.qty,0)}))};
   }
-  async function confirm({confirmationId,choice}={}){
-    if(committing||!plan||choice!=='copy-privately'||confirmationId!==plan.confirmationId)throw available();
+  async function confirm({confirmationId,choice,activate=false}={}){
+    if(activate&&typeof verifyGuestCopies!=='function'||committing||!plan||choice!=='copy-privately'||confirmationId!==plan.confirmationId)throw available();
     const selected=plan,{scope,version}=selected;fence(scope,version);
     committing=true;
     try{
@@ -84,8 +84,10 @@ export function createGuestAdoption({currentScope,readGuestDeck,resolveCard,prep
         }
       }
       fence(scope,version);
+      const verified=activate&&results.every(row=>['queued','already-queued','copied-awaiting-read','already-copied'].includes(row.state))&&await verifyGuestCopies(selected.decks);
+      fence(scope,version);
       if(results.every(x=>x.state!=='unavailable')){plan=null;++epoch;}
-      return {results};
+      return activate?{results,verified:verified===true}:{results};
     }finally{committing=false;}
   }
   function cancel(){plan=null;++epoch;}

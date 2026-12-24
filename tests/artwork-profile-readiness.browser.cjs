@@ -73,9 +73,9 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
    releaseArt();
    const title=page.locator('.directory-hero h1');await title.waitFor();
    const firstRoute=await title.evaluate(el=>{const img=el.closest('.primary-five-banner').querySelector('img'),style=getComputedStyle(el);return {ready:img.complete&&img.naturalWidth>0,opacity:style.opacity,transform:style.transform}});
-   assert.deepEqual(firstRoute,{ready:true,opacity:'1',transform:'none'},'first visible directory must have its actual art and static text');
-   assert.equal(await page.evaluate(()=>window.entryQA.filter(r=>r.route==='#/cards').length),0,'no independent page-caption animation');
-   console.log((wk?'WebKit':'Chromium')+': verified profile controls and held destination artwork commit atomically, with stationary text');
+   assert(firstRoute.ready,'first visible Directory must have its decoded artwork');
+   await page.waitForFunction(()=>window.entryQA.filter(r=>r.route==='#/cards'&&r.target.matches('.primary-banner-caption h1')).length===1);
+   console.log((wk?'WebKit':'Chromium')+': verified profile controls and held destination artwork commit atomically, with the approved title cue');
   }finally{releaseArt();await context.close()}
   // Real cold Home and retained-document reload, with only the exact policy
   // import held. The unavailable result exercises the ordinary reconciliation
@@ -83,7 +83,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
   const launch=await browser.newContext({...devices[wk?'iPhone 13':'Pixel 7'],viewport:{width:390,height:844},serviceWorkers:'block'});
   try{
    const deck={id:'launch-ready',name:'Launch readiness fixture',kind:'personal',cmd:['ghoulcaller-gisa'],cards:{'ghoulcaller-gisa':1,swamp:10},pr:{'ghoulcaller-gisa':{id:'bbd9aba4-6db6-417b-8515-5617f0acdc9b',set:'c14',lang:'en'}},newAt:{},notes:[],runs:[],visibility:'private',status:'draft',opened:1765000000000};
-   await useLocalLibrary(launch,'Launch fixture',{decks:{[deck.id]:deck}});
+   await useLocalLibrary(launch,'Launch fixture',{profile:{name:'Local launch owner'},decks:{[deck.id]:deck},pins:[deck.id]});
    await launch.route(u=>u.origin!==new URL(host.base).origin,r=>r.abort());
    let requests=0,authorityRequests=0,releaseAuthority;
    let authorityGate=new Promise(resolve=>releaseAuthority=resolve);
@@ -107,16 +107,23 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
       return animate.call(this,frames,timing);
     };
     window.launchQAFrames=[];
+    window.launchQAStatus=[];
+    function sampleLaunchStatus(){
+      const status=document.getElementById("evercraft-launch-check");
+      if(status&&getComputedStyle(status).display!=="none")window.launchQAStatus.push(status.querySelector("[role=status]").textContent);
+      if(!window.launchQAFirst)requestAnimationFrame(sampleLaunchStatus);
+    }
+    requestAnimationFrame(sampleLaunchStatus);
     let scheduled=false;const seen=new WeakSet();
     function capture(){
      if(scheduled)return;scheduled=true;
      requestAnimationFrame(()=>{
       scheduled=false;
       for(const header of document.querySelectorAll('main.primary-five > .primary-five-banner,#explore-layer .explore-header')){
-       if(seen.has(header))continue;seen.add(header);
+       if(seen.has(header)||header.closest('#explore-layer:not(.explore-open)'))continue;seen.add(header);
        const art=header.querySelector('img'),title=header.querySelector('[data-illustrated-title],h1,h2');
        const cs=getComputedStyle(title),hs=getComputedStyle(header);
-       window.launchQAFrames.push({surface:header.className,ready:art.complete&&art.naturalWidth>0,opacity:Number(cs.opacity),transform:cs.transform,headerTransform:hs.transform,headerOpacity:Number(hs.opacity)});
+       window.launchQAFrames.push({surface:header.className,route:location.hash,ready:art.complete&&art.naturalWidth>0,opacity:Number(cs.opacity),transform:cs.transform,headerTransform:hs.transform,headerOpacity:Number(hs.opacity)});
       }
      });
     }
@@ -128,7 +135,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
      const launch=document.getElementById('evercraft-launch-check');
      if(!tile||!title||document.hidden||launch&&getComputedStyle(launch).display!=='none'){requestAnimationFrame(sample);return}
      const art=tile.querySelector('img[data-deck-decoration]');
-     window.launchQAFirst={source:art?.getAttribute('src')||null,pending:title.hasAttribute('data-primary-entry-pending'),opacity:Number(getComputedStyle(title).opacity),artWidth:art?.naturalWidth||0,
+     window.launchQAFirst={name:document.querySelector('#home-greeting-name')?.textContent,source:art?.getAttribute('src')||null,pending:title.hasAttribute('data-primary-entry-pending'),opacity:Number(getComputedStyle(title).opacity),artWidth:art?.naturalWidth||0,
        stamp:performance.now(),cues:window.launchQACues.length,heroWidth:document.querySelector(".home-original-art img")?.naturalWidth||0,titleOpacity:Number(getComputedStyle(title).opacity),titleTransform:getComputedStyle(title).transform};
     };
     requestAnimationFrame(sample);
@@ -153,11 +160,14 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     await page.locator('.home-resume-tile').waitFor();
     await page.waitForFunction(()=>window.launchQAFirst!==null);
     const first=await page.evaluate(()=>window.launchQAFirst);
+    assert.equal(first.name,'Local launch owner','local profile name belongs to first Home frame');
     assert.match(first.source||'',/bbd9aba4-6db6-417b-8515-5617f0acdc9b/,'first mounted frame needs the approved exact artwork even while the large catalog is blocked');
     await page.waitForFunction(()=>window.launchQACues.filter(c=>c.target==='greet').length===1);
     const cue=await page.evaluate(()=>window.launchQACues.find(c=>c.target==='greet'));
     assert(first.heroWidth>0&&first.artWidth>0,'first Home frame has both decoded pictures');
-    assert.equal(first.titleOpacity,1);assert.equal(first.titleTransform,'none');
+    assert.deepEqual(await page.evaluate(()=>window.launchQAStatus),[],'normal opening must not flash a status or loading screen');
+    assert(first.titleOpacity>=0&&first.titleOpacity<=1);
+    assert.equal(first.pending,true,'first title pose must be primed, not flash at resting opacity');
     assert.equal(first.cues,0,'first visible app-shell frame must precede the text entrance');
     assert(cue.stamp>=first.stamp,'header animation starts after the app opens, not during pre-paint mount');
     assert.equal(cue.timing.duration,1500);assert.equal(cue.timing.delay,0);assert.equal(cue.frames[0].opacity,0);
@@ -182,30 +192,100 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     await page.evaluate(()=>{document.dispatchEvent(new Event('visibilitychange'));window.dispatchEvent(new Event('pageshow'));});
     assert.deepEqual(await page.evaluate(()=>({mounted:window.launchQANodes.every(node=>node?.isConnected),remounts:window.launchQAMutations})),{mounted:true,remounts:0},'policy refresh must preserve the painted Home shell and cue nodes');
     assert.equal(await page.evaluate(()=>window.launchQACues.filter(c=>c.target==='greet').length),1,'late receipts and resume cannot replay Home');
+    assert.equal(await page.evaluate(()=>window.launchQACues.filter(c=>c.target==='home-title').length),1,'one Home title cue on cold launch');
     await page.getByRole('link',{name:'Decks',exact:true}).tap();
     await page.locator('#deck-library-title').waitFor();
+    await page.waitForFunction(()=>window.launchQACues.filter(c=>c.target==='deck-library-label').length===1);
     await page.waitForFunction(()=>window.launchQAFrames.some(c=>c.surface.includes('library-original-art')));
+    // Repeated Decks tab switching must reuse the actual decoded lead bitmap,
+    // not discard it and initiate a second decode in the click-to-paint path.
+    // The exact image and header stay ready on every first visible frame.
+    await page.evaluate(()=>{
+      const library=document.querySelector('main.decks-screen');
+      window.libraryQAArt=library.querySelector('#dt-launch-ready img:is([data-deck-decoration],[data-commander-full-card]:not([hidden]))');
+      window.libraryQAHeader=library.querySelector('.primary-five-banner img');
+      window.libraryQABox=library.querySelector('.primary-five-banner').getBoundingClientRect().toJSON();
+    });
+    const lead=await page.evaluate(()=>({ready:window.libraryQAArt?.naturalWidth>0,source:window.libraryQAArt?.getAttribute("src"),tile:document.querySelector("#dlist>.library-cover")?.id,html:document.querySelector("#dt-launch-ready .deck-tile-art")?.outerHTML.slice(0,600)}));
+    assert(lead.ready&&lead.tile==='dt-launch-ready'&&lead.source?.includes('bbd9aba4-6db6-417b-8515-5617f0acdc9b'),'Library first exact cover must already be decoded '+JSON.stringify(lead));
+    for(let repeat=0;repeat<3;repeat++){
+      await page.getByRole('link',{name:'Home',exact:true}).tap();
+      await page.getByRole('heading',{name:'Home',exact:true}).waitFor();
+      await page.waitForFunction(n=>window.launchQACues.filter(c=>c.target==='home-title').length===n,repeat+2);
+      await page.getByRole('link',{name:'Decks',exact:true}).tap();
+      await page.locator('#deck-library-title').waitFor();
+      await page.waitForFunction(n=>window.launchQACues.filter(c=>c.target==='deck-library-label').length===n,repeat+2);
+      const result=await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>{
+        const library=document.querySelector('main.decks-screen');
+        const header=library.querySelector('.primary-five-banner');
+        const art=library.querySelector('#dt-launch-ready img:is([data-deck-decoration],[data-commander-full-card]:not([hidden]))');
+        const box=header.getBoundingClientRect(),prior=window.libraryQABox;
+        resolve({sameArt:art===window.libraryQAArt,sameHeader:header.querySelector('img')===window.libraryQAHeader,
+          ready:art?.naturalWidth>0,stable:['x','y','width','height'].every(k=>Math.abs(box[k]-prior[k])<1),
+          fade:getComputedStyle(header,'::after').backgroundImage.includes('data:image/png;base64,')});
+      })));
+      assert.deepEqual(result,{sameArt:true,sameHeader:true,ready:true,stable:true,fade:true},'no duplicate decode or Library header shift on warm revisit');
+    }
     await page.getByRole('link',{name:'Forge',exact:true}).tap();
     await page.locator('.tools-hero h1').waitFor();
+    await page.waitForFunction(()=>window.launchQACues.some(c=>c.route==='#/tools'&&c.timing.duration===600));
     await page.waitForFunction(()=>window.launchQAFrames.some(c=>c.surface.includes('tools-original-art')));
     await page.getByRole('button',{name:'Explore',exact:true}).tap();
     const explore=page.getByRole('dialog',{name:'Explore',exact:true});
     await explore.waitFor();
     await page.waitForFunction(()=>window.launchQAFrames.some(c=>c.surface==='explore-header'));
-    assert.equal(await page.evaluate(()=>window.launchQACues.filter(c=>c.target==='explore-title').length),0);
+    // The decoded art is stationary on entry, but the whole
+    // illustrated header must fade with the tiles on exit, not snap away
+    // after they finish. Sample the actual CSS transition at its midpoint.
+    for(let repeat=0;repeat<2;repeat++){
+      await page.waitForFunction(n=>window.launchQAFrames.filter(c=>c.surface==='explore-header').length>=n,repeat+1);
+      await page.waitForFunction(()=>{const title=document.querySelector('#explore-title');return title&&title.getAnimations().length===0});
+      const departure=await explore.evaluate(root=>{
+        const header=root.querySelector('.explore-header'),art=header.querySelector('img'),title=header.querySelector('h2');
+        const before=+getComputedStyle(header).opacity;
+        root.querySelector('.explore-exit').click();
+        getComputedStyle(header).opacity;
+        const fade=header.getAnimations().find(a=>a.transitionProperty==='opacity');
+        if(!fade)return {before,fade:false,opacity:+getComputedStyle(header).opacity};
+        const duration=fade.effect.getTiming().duration;
+        fade.pause();fade.currentTime=duration/2;
+        const midpoint=+getComputedStyle(header).opacity;
+        const stationary=getComputedStyle(header).transform==='none'&&getComputedStyle(title).transform==='none';
+        fade.play();
+        return {before,fade:true,midpoint,stationary,decoded:art.naturalWidth>0};
+      });
+      assert(departure.before===1&&departure.fade&&departure.midpoint>0&&departure.midpoint<1&&departure.stationary&&departure.decoded,'Explore art must fade during close without a separate text or geometry motion '+JSON.stringify(departure));
+      await explore.waitFor({state:'detached'});
+      await page.getByRole('button',{name:'Explore',exact:true}).tap();await explore.waitFor();
+      await page.waitForFunction(()=>document.querySelector('#explore-layer.explore-open'));
+    }
+
+    assert.equal(await page.evaluate(()=>window.launchQACues.filter(c=>c.target==='explore-title').length),3,'every new Explore mount gets exactly one title cue');
     await explore.getByRole('link',{name:'New Releases',exact:true}).tap();
     await page.locator('.magic-original-art h1').waitFor();
+    await page.waitForFunction(()=>window.launchQACues.some(c=>c.target==='cards-title'&&c.route==='#/new'));
     await page.waitForFunction(()=>window.launchQAFrames.some(c=>c.surface.includes('magic-original-art')));
     await page.getByRole('link',{name:'Cards',exact:true}).tap();
     await page.locator('.directory-hero h1').waitFor();
+    await page.waitForFunction(()=>window.launchQACues.some(c=>c.route==='#/cards'&&c.timing.duration===600));
     await page.waitForFunction(()=>window.launchQAFrames.some(c=>c.surface.includes('directory-hero')));
+    await page.getByRole('button',{name:'Explore',exact:true}).tap();await explore.waitFor();
+    await explore.getByRole('link',{name:'Commander Discovery',exact:true}).tap();
+    await page.waitForURL('**/#/cards/commanders');
+    await page.waitForFunction(()=>window.launchQACues.some(c=>c.route==='#/cards/commanders'&&c.timing.duration===600));
     await page.getByRole('link',{name:'Home',exact:true}).tap();
     await page.getByRole('heading',{name:'Home',exact:true}).waitFor();
+    await page.waitForFunction(()=>window.launchQACues.filter(c=>c.target==='home-title').length===5);
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     const frames=await page.evaluate(()=>window.launchQAFrames);
     assert(frames.length>=6,JSON.stringify(frames));
-    for(const frame of frames)assert(frame.ready&&frame.opacity===1&&frame.transform==='none'&&frame.headerOpacity===1&&frame.headerTransform==='none','first-frame art/text failure '+JSON.stringify(frame));
-    assert.deepEqual(await page.evaluate(()=>window.launchQACues.map(c=>c.target)),['greet'],'only initial welcome animates; tab switches and Explore never replay text');
+    for(const frame of frames)assert(frame.ready&&frame.headerOpacity===1&&frame.headerTransform==='none','first-frame decoded artwork/geometry failure '+JSON.stringify(frame));
+    const cues=await page.evaluate(()=>window.launchQACues);
+    for(const cue of cues.filter(c=>c.timing.duration===600))assert.equal(cue.frames[0].transform,'translateY(7px)');
+    assert.equal(cues.filter(c=>c.target==='home-title').length,5);
+    assert.equal(cues.filter(c=>c.target==='deck-library-label').length,4);
+    assert.equal(cues.filter(c=>c.target==='explore-title').length,4);
+    assert(cues.some(c=>c.route==='#/tools'&&c.timing.duration===600)&&cues.some(c=>c.route==='#/cards'&&c.timing.duration===600)&&cues.some(c=>c.route==='#/new'&&c.timing.duration===600),'all actual routes retain their title cue');
    }
    console.log((wk?'WebKit':'Chromium')+': cold entry and retained reload preserve the painted Home shell through delayed policy and immediate navigation');
   }finally{await launch.close()}

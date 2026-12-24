@@ -11,3 +11,4 @@ import './account-sync-shell-library.mjs';
 import './account-sync-shell-mount.mjs';
 import './account-sync-verified-reader.mjs';
 import './account-sync-verified-transport.mjs';
+import './account-sync-device-transfer.mjs';

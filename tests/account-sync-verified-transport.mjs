@@ -106,10 +106,11 @@ test('offline shell pins each static account-sync dependency and rejects unknown
   // cutover verifier, and require the one exact cache-busting alias used
   // by the emergency bootstrap. Never accept arbitrary extra aliases.
   const recoveryAlias='account-sync/release-admission.mjs?v=device-continuity1';
+  const retainedAlias='account-sync/release-admission.mjs?v=retained-device-sync1';
   const bootstrap=await readFile(new URL('installed-social/auth/bootstrap.mjs',root),'utf8');
-  assert.ok(bootstrap.includes('../../'+recoveryAlias+"'"));
-  assert.deepEqual(Array.from(assets.filter(n=>n.startsWith('account-sync/'))).sort(),[...modules,recoveryAlias].sort());
-  for(const pin of [...modules,recoveryAlias,...assets.filter(n=>n.startsWith('installed-social/pages-client.mjs?'))]){
+  assert.ok(bootstrap.includes('../../'+retainedAlias+"'"));
+  assert.deepEqual(Array.from(assets.filter(n=>n.startsWith('account-sync/'))).sort(),[...modules,recoveryAlias,retainedAlias].sort());
+  for(const pin of [...modules,recoveryAlias,retainedAlias,...assets.filter(n=>n.startsWith('installed-social/pages-client.mjs?'))]){
     const bytes=await readFile(new URL(pin.split('?')[0],root));
     assert.equal(integrity[pin],'sha256-'+createHash('sha256').update(bytes).digest('base64'));
   }

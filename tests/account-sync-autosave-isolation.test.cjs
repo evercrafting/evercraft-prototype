@@ -63,11 +63,11 @@ test("clean account metadata writes share the canonical CAS and never persist gu
  retire=true;assert.equal(await ctx.saveMountedAccountMetadata("deck",b=>b),false);
 });
 test("only complete matching analysis can become active in the scoped editor",async()=>{
- const code=app.slice(app.indexOf("function selectMountedAccountAnalysis("),app.indexOf("// Ordinary metadata actions use the same"));
+ const code=app.slice(app.indexOf("function commanderProfileComparable("),app.indexOf("function commanderReceiptRows("))+app.slice(app.indexOf("function commanderExactSavedList("),app.indexOf("function commanderSavedBracketSnapshot("))+app.slice(app.indexOf("function selectMountedAccountAnalysis("),app.indexOf("// Ordinary metadata actions use the same"));
  const deck={id:"deck",cards:{sol:1}},run={manual:true,from:"engine",incomplete:false,key:"deck-key",inputsKey:"input-key",at:5,score:70,engineCommit:"model-commit",list:{sol:1},evidence:{},recommendations:{},engine:{score:70,scoreEvidence:{version:"model"},upgrades:[],synergyCandidates:[],synergyFits:[]}};
  const editor={id:deck.id,phase:"editing"},mounted={editor,guard:()=>true};let dirty=false,calls=[];
  const ctx=vm.createContext({accountShellDocument:mounted,E:deck,ot:{running:true,deckId:deck.id},Dt:()=>dirty,
-  it:()=>"deck-key",analysisInputsKey:()=>"input-key",currentScoreModel:"model",zt:"model-commit",
+  it:()=>"deck-key",analysisInputsKey:()=>"input-key",Nl:()=>({}),currentScoreModel:"model",zt:"model-commit",
   deckSaveEqual:(a,b)=>JSON.stringify(a)===JSON.stringify(b),accountEditorActive:(m,e)=>m===mounted&&e===editor&&m.guard(),
   saveMountedAccountMetadata:async(id,update)=>{calls.push([id,update({id,notes:[1]})]);return true;}});
  vm.runInContext(code,ctx);
@@ -158,6 +158,9 @@ test("device-only UI state retains canonical data isolation and rejects stale or
  const value={prefs:{cxLayout:"list",target:5,budget:50},feed:{alerts:{release:true},tests:{private:true}},priceChecks:[],decks:{private:"forbidden"},profile:{secret:"forbidden"}};
  assert.deepEqual(store.save(value),{prefs:{cxLayout:"list"},feed:{alerts:{release:true}},priceChecks:[]});
  assert.equal(rows.get("ec5"),"guest untouched");
+ const receipt={deckId:"hero",at:7,key:"exact",score:73.1,ordinal:4,artifactSha256:"a".repeat(64),lastVerifiedAt:"2026-12-23T02:00:00Z",playProfileKey:null};
+ assert.deepEqual(store.save({...value,bracketReceipts:[receipt,{...receipt,ordinal:9}]}).bracketReceipts,[receipt]);
+ assert.deepEqual(createDeviceStateStore({storage,currentScope:()=>scope}).read().bracketReceipts,[receipt]);
  const stale=createDeviceStateStore({storage,currentScope:()=>scope});stale.read();
  store.save({prefs:{cxLayout:"grid"}});
  assert.throws(()=>stale.save(value),/changed/);
