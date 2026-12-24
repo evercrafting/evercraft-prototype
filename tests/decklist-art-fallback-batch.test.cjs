@@ -49,3 +49,11 @@ test("non-Decklist, Upgrades and hidden-document failure paths retain synchronou
   assert.deepEqual(h.replacements.map(x=>x.alt),["outside","upgrade","no exact id","hidden"]);
   assert.equal(h.frames.size,0);assert.equal(h.timers.size,0);
 });
+test("actual cross-engine artwork fallback regression is retained before strict timing in the existing mobile lane",()=>{
+  const lane=readFileSync("tests/installed-signout-brand.browser.cjs","utf8");
+  const suites=lane.match(/for\(const suite of \[([^\]]+)\]\)\{\s*const result=spawnSync/);
+  assert(suites,"existing mobile suite list");
+  const art=suites[1].indexOf("'decklist-art-fallback-batch.browser.cjs'");
+  const strict=suites[1].indexOf("'interaction-scroll-pacing.browser.cjs'");
+  assert(art>=0&&strict>art,"actual artwork parity must run before strict scroll acceptance");
+});

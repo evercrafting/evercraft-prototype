@@ -799,7 +799,38 @@ async function verifyPresenceStartup(ctx){
       el.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'touch',pointerId:127,isPrimary:true,clientX:x+dx,clientY:y}));
   });
   assert.equal(await row.getAttribute('data-note-revealed'),'');
+  await row.evaluate(el=>Promise.allSettled(el.getAnimations({subtree:true}).map(a=>a.finished)));
+  const aligned=await notificationsSheet.locator('.notify-row').evaluateAll(rows=>rows.map(el=>{
+    const row=el.getBoundingClientRect(),title=el.querySelector('b').getBoundingClientRect(),date=el.querySelector('time').getBoundingClientRect();
+    const offset=Number.parseFloat(el.style.getPropertyValue("--notify-offset"))||0;
+    return {right:row.right-date.right-offset,top:date.top-title.top};
+  }));
+  assert(aligned.every(g=>Math.abs(g.right)<2&&Math.abs(g.top-2)<3),JSON.stringify(aligned));
+  // The held row tracks beyond the old 85px cap, reverses continuously, and
+  // does not move the row slot or adjacent notification while held.
+  const motion=await ordinary.evaluate(el=>{
+    const row=el.parentElement,r=row.getBoundingClientRect(),x=r.left+r.width*.7,y=r.top+r.height*.5;
+    const event=(type,dx)=>el.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'touch',pointerId:128,isPrimary:true,clientX:x+dx,clientY:y}));
+    event('pointerdown',0);event('pointermove',-110);
+    const first=Number.parseFloat(row.style.getPropertyValue('--notify-offset'));
+    const primary=new DOMMatrixReadOnly(getComputedStyle(el).transform).m41;
+    const rail=row.querySelector('.notify-clear').getBoundingClientRect();
+    event('pointermove',44);
+    const reverse=Number.parseFloat(row.style.getPropertyValue('--notify-offset'));
+    const slot=row.getBoundingClientRect();
+    event('pointerup',44);
+    return {first,reverse,primary,railGap:rail.left-(r.right-first),slotDelta:slot.top-r.top};
+  });
+  assert(motion.first>150&&motion.reverse<60&&Math.abs(motion.primary+motion.first)<1&&motion.slotDelta===0&&Math.abs(motion.railGap)<1,JSON.stringify(motion));
+  // Reopen via the already-accessible contextual action, then clear.
+  await ordinary.focus();await page.keyboard.press('Shift+F10');
+  await clear.evaluate(button=>button.addEventListener('click',()=>{
+    const row=button.parentElement;
+    const collapse=row.getAnimations().map(a=>a.effect?.getKeyframes()).find(frames=>frames?.some(f=>f.height==='0px'));
+    window.__notifyCollapse=collapse?.map(f=>f.height);
+  },{once:true}));
   await clear.tap();
+  assert(await page.evaluate(()=>parseFloat(window.__notifyCollapse?.[0])>=44&&window.__notifyCollapse?.at(-1)==='0px'),'actual row slot must collapse, not snap away');
   await ordinary.waitFor({state:'hidden'});
   assert.equal(calls.filter(x=>x.action==='inbox.mark').length,0);
   assert.equal(await alert.isVisible(),true);
@@ -982,5 +1013,13 @@ async function verifyPresenceStartup(ctx){
     cwd:process.cwd(),stdio:'inherit',timeout:120000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine}
   });
   assert.ifError(density.error);assert.equal(density.status,0,'shared card browse density regression');
+  // Existing protected dual-engine runner also exercises the authorized utility
+  // sheet controller on real routes and the exact moving paint at phone widths.
+  for(const name of ['non-card-sheet-pull','non-card-sheet-routes','deck-sheet-notifications-parity']){
+    const result=spawnSync(process.execPath,['tests/'+name+'.browser.cjs'],{
+      cwd:process.cwd(),stdio:'inherit',timeout:180000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine}
+    });
+    assert.ifError(result.error);assert.equal(result.status,0,name+' utility sheet regression');
+  }
  }
 })().catch(error=>{console.error(error);process.exitCode=1;});

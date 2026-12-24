@@ -3,6 +3,40 @@
 // comments, actor name, or candidate-controlled file can authorize this path.
 export const SENSITIVE_ENV='sensitive-release';
 const PROTECTED_REGRESSION=/^tests\/(?:installed-(?:signout-brand|social-full-screen)\.browser\.cjs|interaction-scroll-pacing\.browser\.cjs|scroll-pacing-(?:metrics|fixture)\.test\.cjs|support\/scroll-pacing-(?:metrics|fixture)\.cjs|overlay-interruption\.browser\.cjs|shared-sheet-exit-lifecycle\.browser\.cjs|fullscreen-detail-roundtrip\.browser\.cjs|viewer-shared-transition\.browser\.cjs|deck-library-navigation\.browser\.cjs|artwork-profile-readiness\.browser\.cjs|static-browse-rim\.browser\.cjs|static-library-material\.browser\.cjs|library-responsive\.browser\.cjs|feed-input-budget\.test\.cjs|scroll-indicator-work\.browser\.cjs|motion-settle\.test\.cjs|fullscreen-detail-return\.test\.cjs|artwork-readiness\.test\.cjs|shell-app-pin-compatibility\.test\.cjs|release-generated-shell-merge\.test\.mjs)$/;
+// Existing reviewed motion, raster, touch-input and release/rollback contracts
+// added or extended by the subsequent independently verified releases.
+const LIVE_REGRESSION_CONTRACTS=new Set([
+  'tests/adaptive-greeting.browser.cjs',
+  'tests/adaptive-greeting.test.cjs',
+  'tests/card-background-reveal.browser.cjs',
+  'tests/card-browse-density.browser.cjs',
+  'tests/card-browse-density.test.cjs',
+  'tests/card-directory-grid-list-polish.browser.cjs',
+  'tests/card-scan-corners.test.cjs',
+  'tests/card-viewer-dismissal.browser.cjs',
+  'tests/deck-sheet-notifications-parity.browser.cjs',
+  'tests/decklist-shared-transition.test.cjs',
+  'tests/decklist-viewer-backdrop.browser.cjs',
+  'tests/discovery-card-open.browser.cjs',
+  'tests/explore-title-motion.browser.cjs',
+  'tests/floating-control-contract.test.cjs',
+  'tests/home-cinematic.browser.cjs',
+  'tests/home-expansion-link.browser.cjs',
+  'tests/home-responsive.browser.cjs',
+  'tests/native-touch-callout.test.cjs',
+  'tests/non-card-sheet-pull.browser.cjs',
+  'tests/non-card-sheet-pull.test.cjs',
+  'tests/non-card-sheet-routes.browser.cjs',
+  'tests/notification-inbox.browser.cjs',
+  'tests/notification-swipe-fresh-contact.test.cjs',
+  'tests/notifications-center.browser.cjs',
+  'tests/owner-revert.test.mjs',
+  'tests/primary-banner-captions.browser.cjs',
+  'tests/primary-entry-lifecycle.test.cjs',
+  'tests/support/native-touch-callout.cjs',
+  'tests/support/sheet-raster-controls.cjs',
+  'tests/sheet-raster-controls.test.cjs',
+]);
 const SENSITIVE=[/^\.github\//,/^CNAME$/,/^\.nojekyll$/,/^\.well-known\//];
 export async function changedPaths(api,repo,pr,expected){
   if(!Number.isSafeInteger(expected)||expected<0||expected>3000)throw Error('PR file list exceeds verification bound');
@@ -24,7 +58,7 @@ export function sensitivePaths(files){
   return [...new Set(files.flatMap(f=>[f.filename,f.previous_filename].filter(n=>
     typeof n==='string'&&(SENSITIVE.some(r=>r.test(n))||
       (/^tests\//.test(n)&&(['removed','renamed','changed'].includes(f.status)||!!f.previous_filename))||
-      (f.status!=='added'&&PROTECTED_REGRESSION.test(n))))))].sort();
+      (f.status!=='added'&&(PROTECTED_REGRESSION.test(n)||LIVE_REGRESSION_CONTRACTS.has(n)))))))].sort();
 }
 export function ownerApproved({reviews,owner,environment,attempt,jobResult}){
   if(attempt!=='1'||jobResult!=='success'||!Array.isArray(reviews)||owner?.type!=='User'||

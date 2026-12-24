@@ -5,7 +5,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd());
- const b=await (wk?webkit.launch():chromium.launch({args:["--no-sandbox"]}));
+ const b=await (wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
  try{
   for(const width of [320,390,430]){
    const ctx=await b.newContext({...devices[wk?"iPhone 13":"Pixel 7"],viewport:{width,height:844},serviceWorkers:"block"});
@@ -57,13 +57,19 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
     await pull(grip(confirmation),114);await confirmation.waitFor({state:"detached"});
     assert(await clear.isVisible(),"settings remain after cancel without clearing artwork");
     await p.goto(host.base+"#/decks");
-    await p.getByRole("button",{name:"New Deck",exact:true}).tap();
+    const newDeck=p.getByRole("button",{name:"New Deck",exact:true});
+    await newDeck.tap();
+    const newDeckMenu=p.getByRole("dialog",{name:"New Deck",exact:true});await ready(newDeckMenu);
+    await pull(grip(newDeckMenu),20,"cancel");await newDeckMenu.waitFor();
+    await p.waitForFunction(()=>!document.querySelector(".newdeck")?.classList.contains("sheet-dragging"));
+    await pull(grip(newDeckMenu),116);await newDeckMenu.waitFor({state:"detached"});
+    await newDeck.tap();await ready(newDeckMenu);
     await p.getByRole("button",{name:/^Build from scratch/}).tap();
     const scratch=p.locator(".scratch-builder");await scratch.waitFor();
-    assert.equal(await scratch.getAttribute("data-non-card-motion"),null,"protected deck creation stays on legacy controller");
+    assert.equal(await scratch.getAttribute("data-non-card-motion"),"true","only the scratch sheet grip uses utility pull; card gestures remain independent");
     await scratch.getByRole("button",{name:"Close",exact:true}).tap();await scratch.waitFor({state:"detached"});
     assert.deepEqual(errors,[]);
-    console.log(wk?"WebKit":"Chromium",width,"actual Notifications cancel/reopen/focus, profile draft and scroll, settings cancel, card-deck gesture isolation PASS");
+    console.log(wk?"WebKit":"Chromium",width,"actual Notifications cancel/reopen/focus, profile draft and scroll, settings cancel, deck creation grip and card gesture isolation PASS");
    }finally{await ctx.close()}
   }
  }finally{await b.close();await host.close()}

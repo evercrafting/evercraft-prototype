@@ -1,4 +1,5 @@
 const assert=require("node:assert/strict");
+const {validateSheetRasterControls}=require("./support/sheet-raster-controls.cjs");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 (async()=>{
@@ -15,19 +16,14 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       const url=new URL(r.request().url());
       if(url.hostname==="cards.scryfall.io"||url.hostname==="api.scryfall.com"&&url.searchParams.get("format")==="image")
         return r.fulfill({path:require("node:path").resolve(__dirname,"../img/soul-warden-lg.webp"),contentType:"image/webp",headers:{"access-control-allow-origin":"*"}});
-      // Only this observed optional printing metadata lookup receives a
-      // deterministic unavailable response. A synthetic route.abort() for
-      // this cross-origin JSON fetch can surface as a WebKit protocol CORS
-      // error even when its app rejection is handled. Preserve real failure
-      // semantics and every existing pageerror assertion.
-      if(url.origin==="https://api.scryfall.com"&&url.pathname==="/cards/sld/2930/en"&&!url.search&&["GET","OPTIONS"].includes(r.request().method())){
-        return r.fulfill({status:r.request().method()==="OPTIONS"?204:503,headers:{
-          "access-control-allow-origin":new URL(server.base).origin,
-          "access-control-allow-credentials":"true",
-          "access-control-allow-methods":"GET, OPTIONS",
-          "access-control-allow-headers":"cache-control, pragma",
-          "cache-control":"no-store","content-type":"application/json"
-        },body:r.request().method()==="OPTIONS"?"":"{}"});
+      // The background exact-printing/price lookup is deliberately offline
+      // in this fixture. Return a deterministic API miss rather than an
+      // aborted cross-origin request (WebKit can emit a timing-dependent
+      // uncaught CORS error during navigation). Keep the pageerror gate.
+      if(url.hostname==="api.scryfall.com"&&url.pathname.startsWith("/cards/")){
+        const headers={"access-control-allow-origin":"*","access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":"*"};
+        if(r.request().method()==="OPTIONS")return r.fulfill({status:204,headers});
+        return r.fulfill({status:404,headers,contentType:"application/json",body:JSON.stringify({object:"error",status:404,code:"not_found",details:"Offline fixture"})});
       }
       return r.abort();
     });
@@ -135,6 +131,87 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     // assertions: opening a card scrolls it into view and can legitimately
     // append a paginated batch. Never interleave that with strict membership
     // checks intended to measure a density-only change.
+    async function sheetOcclusion(){
+      const sheet=page.locator(".cdsheet");
+      const sheetNode=await sheet.elementHandle(),artNode=await page.locator(".discovery-shared-flight").elementHandle();
+      const getPose=()=>page.evaluate(({sheet,art})=>{
+        const bg=sheet.previousElementSibling;
+        if(document.querySelector(".cdsheet")!==sheet||document.querySelector(".discovery-shared-flight")!==art||
+           !sheet.isConnected||!art.isConnected||!bg)throw Error("raster pose lost its original sheet/artwork node");
+        const box=node=>{const r=node.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
+        const pose=node=>{const c=getComputedStyle(node);return {box:box(node),opacity:c.opacity,visibility:c.visibility,transform:c.transform}};
+        const c=getComputedStyle(sheet);
+        const covers=[...document.querySelectorAll("#app>.bar[data-shell-chrome=primary],#app>.primary-header-frost,#app>.ec-fg-paint-plane>.primary-header-frost")]
+          .filter(node=>getComputedStyle(node).display!=="none").map(box).filter(r=>r[2]>0&&r[3]>0);
+        const header=covers.length?{left:Math.floor(Math.min(...covers.map(r=>r[0]))),
+          top:Math.floor(Math.min(...covers.map(r=>r[1]))),
+          right:Math.ceil(Math.max(...covers.map(r=>r[0]+r[2]))),
+          bottom:Math.ceil(Math.max(...covers.map(r=>r[1]+r[3])))}:null;
+        return {sheet:pose(sheet),art:pose(art),scrim:pose(bg),header,
+          // The actual card rim extends past its rect. Keep a conservative
+          // guard around the known 22px blur, never admit drift inside it.
+          protectedTop:Math.floor(Math.min(sheet.getBoundingClientRect().top,art.getBoundingClientRect().top-32)),
+          sheetPaintContained:c.boxShadow==="none"&&["hidden","clip"].includes(c.overflowX)&&["hidden","clip"].includes(c.overflowY),
+          scroll:sheet.querySelector(".sheet-scroll")?.scrollTop,flightCount:document.querySelectorAll(".discovery-shared-flight").length};
+      },{sheet:sheetNode,art:artNode});
+      const nextPaint=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      await nextPaint();
+      const intended=await getPose();
+      assert.equal(+intended.sheet.opacity,0,"at the first sampled pose the sheet must already paint zero");
+      assert.equal(intended.sheet.visibility,"hidden");
+      assert.equal(intended.flightCount,1);
+      async function shot(){
+        assert.deepEqual(await getPose(),intended,"actual held sheet/art/matte pose changed before raster capture");
+        const image=await page.screenshot({scale:"css"});
+        assert.deepEqual(await getPose(),intended,"actual held sheet/art/matte pose changed during raster capture");
+        return image;
+      }
+      const cold=await shot();
+      await nextPaint();
+      const reference=await shot();
+      await nextPaint();
+      const repeat=await shot();
+      const prior=await sheet.evaluate(node=>[node.style.getPropertyValue("clip-path"),node.style.getPropertyPriority("clip-path")]);
+      let noSheet;
+      try{
+        await sheet.evaluate(node=>node.style.setProperty("clip-path","inset(100%)","important"));
+        await nextPaint();noSheet=await shot();
+      }finally{
+        await sheet.evaluate((node,[value,priority])=>value?node.style.setProperty("clip-path",value,priority):node.style.removeProperty("clip-path"),prior);
+      }
+      await nextPaint();
+      const restored=await shot();
+      const raster=await page.evaluate(async ([a,b,c,d,e])=>{
+        const pixels=async data=>{
+          const img=new Image();img.src="data:image/png;base64,"+data;await img.decode();
+          const canvas=document.createElement("canvas");canvas.width=img.width;canvas.height=img.height;
+          const ctx=canvas.getContext("2d");ctx.drawImage(img,0,0);
+          return {w:img.width,h:img.height,p:ctx.getImageData(0,0,img.width,img.height).data};
+        };
+        const cold=await pixels(a),before=await pixels(b),after=await pixels(c),repeat=await pixels(d),restored=await pixels(e);
+        const compare=(before,after)=>{
+          if(before.w!==after.w||before.h!==after.h)throw Error("different raster geometry");
+          let count=0,sum=0,changed=0,minX=before.w,minY=before.h,maxX=-1,maxY=-1;
+          let exactChanged=0,exMinX=before.w,exMinY=before.h,exMaxX=-1,exMaxY=-1;
+          for(let i=0;i<before.p.length;i+=4){
+            const d=Math.max(Math.abs(before.p[i]-after.p[i]),Math.abs(before.p[i+1]-after.p[i+1]),Math.abs(before.p[i+2]-after.p[i+2]));
+            const x=(i/4)%before.w,y=Math.floor(i/4/before.w);
+            count++;sum+=d;
+            if(d>3){changed++;minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);}
+            if(d>0||before.p[i+3]!==after.p[i+3]){exactChanged++;exMinX=Math.min(exMinX,x);exMinY=Math.min(exMinY,y);exMaxX=Math.max(exMaxX,x);exMaxY=Math.max(exMaxY,y);}
+          }
+          return {count,mean:sum/count,changed:changed/count,changedBounds:[minX,minY,maxX,maxY],exactChanged,exactBounds:[exMinX,exMinY,exMaxX,exMaxY]};
+        };
+        return {...compare(before,after),cold:compare(cold,before),unmodifiedRepeat:compare(before,repeat),restoredRepeat:compare(before,restored)};
+      },[cold,reference,noSheet,repeat,restored].map(image=>image.toString("base64")));
+      const calibration={cold:raster.cold,unmodifiedRepeat:raster.unmodifiedRepeat,restoredRepeat:raster.restoredRepeat,
+        header:intended.header,protectedTop:intended.protectedTop,sheetPaintContained:intended.sheetPaintContained};
+      const headerOnlyColdDrift=validateSheetRasterControls(calibration);
+      console.log("CARD_SHEET_RASTER_CONTROL",JSON.stringify({engine:name,headerOnlyColdDrift,...calibration}));
+      // Still compare the entire viewport of the actual held pose; keep the
+      // existing thresholds at both interactive offsets and committed times.
+      return {...raster,headerOnlyColdDrift};
+    }
     if(width===390)for(const [label,n] of [["Two columns",2],["Compact grid",3],["One column",1]]){
       await pick(label,n);
       const tile=grid.locator(".directory-card").first();
@@ -161,61 +238,105 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       assert(phase.samples.some(([shade,surface,chrome,details])=>shade<.95&&surface<.95&&chrome<.005&&details<.005));
       assert(phase.samples.some(([shade,surface,chrome,details])=>shade>.995&&surface>.995&&chrome>.05&&details>.05));
       await page.waitForFunction(()=>!document.querySelector(".discovery-shared-flight"));
-      const exit=await page.evaluate(hold=>{
+      if(n===3){
+        // A real event sequence on the existing grip: a short canceled pull
+        // must restore the same surface and controls, not accidentally commit.
+        await page.evaluate(()=>{
+          const grip=document.querySelector(".cdsheet .grab"),r=grip.getBoundingClientRect();
+          window.sendCardDensityPull=(type,dy)=>{
+            const touch={identifier:41,clientX:r.x+r.width/2,clientY:r.y+r.height/2+dy};
+            const event=new Event(type,{bubbles:true,cancelable:true});
+            Object.defineProperty(event,"touches",{value:type==="touchend"||type==="touchcancel"?[]:[touch]});
+            Object.defineProperty(event,"changedTouches",{value:[touch]});
+            grip.dispatchEvent(event);
+          };
+          window.qaPullRest=document.querySelector(".cdsheet").getBoundingClientRect().top;
+          window.qaPullCard=document.querySelector("#cdimg").getBoundingClientRect().top;
+          window.sendCardDensityPull("touchstart",0);window.sendCardDensityPull("touchmove",9);
+          window.qaHeldArtwork=document.querySelector(".discovery-shared-flight");
+        });
+        for(const offset of [9,38]){
+          if(offset!==9)await page.evaluate(offset=>window.sendCardDensityPull("touchmove",offset),offset);
+          await page.waitForFunction(offset=>{
+            const sheet=document.querySelector(".cdsheet"),art=document.querySelector(".discovery-shared-flight");
+            return art&&art.getBoundingClientRect().top>=window.qaPullCard+offset-2&&
+              +getComputedStyle(sheet).opacity===0&&getComputedStyle(sheet).visibility==="hidden"&&getComputedStyle(sheet).willChange==="opacity";
+          },offset);
+          const pullPose=await page.evaluate(()=>{
+            const sheet=document.querySelector(".cdsheet"),art=document.querySelector(".discovery-shared-flight");
+            return {same:art===window.qaHeldArtwork,delta:Math.abs(sheet.getBoundingClientRect().top-window.qaPullRest),
+              count:document.querySelectorAll(".discovery-shared-flight").length,opacity:+getComputedStyle(sheet).opacity};
+          });
+          assert(pullPose.same&&pullPose.delta<2&&pullPose.count===1&&pullPose.opacity===0,JSON.stringify(pullPose));
+          const raster=await sheetOcclusion();
+          assert(raster.count>1000&&raster.mean<.5&&raster.changed<.01,"interactive sheet must be absent: "+JSON.stringify({engine:name,offset,...raster}));
+          console.log("CARD_INTERACTIVE_SHEET_OCCLUSION",JSON.stringify({engine:name,offset,...raster}));
+        }
+        await page.evaluate(()=>window.sendCardDensityPull("touchcancel",38));
+        const restored=()=>page.waitForFunction(()=>{
+          const sheet=document.querySelector(".cdsheet");
+          return sheet&&!sheet.dataset.dismissing&&!sheet.classList.contains("discovery-artwork-pull")&&!document.querySelector(".discovery-shared-flight")&&+getComputedStyle(sheet).opacity>.99&&(getComputedStyle(sheet).transform==="none"||Math.abs(new DOMMatrixReadOnly(getComputedStyle(sheet).transform).m42)<.5)&&getComputedStyle(sheet).visibility==="visible"&&+getComputedStyle(sheet.previousElementSibling).opacity>.99;
+        });
+        await restored();
+        // A real Chromium touch sequence must keep delivering moves and
+        // cancellation to the mounted gesture target despite hidden paint.
+        // The synthetic event tests above also cover WebKit's same controller.
+        if(name==="chromium"){
+          const cdp=await context.newCDPSession(page);
+          const grip=await page.locator(".cdsheet .grab").boundingBox();
+          const x=Math.round(grip.x+grip.width/2),y=Math.round(grip.y+grip.height/2);
+          const send=(type,dy)=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchCancel"?[]:[{x,y:y+dy,id:1}]});
+          await send("touchStart",0);await send("touchMove",12);await send("touchMove",30);
+          await page.waitForFunction(()=>document.querySelector(".cdsheet")?.classList.contains("discovery-artwork-pull")&&document.querySelector(".discovery-shared-flight"));
+          const firstMove=await page.locator(".discovery-shared-flight").boundingBox();
+          await send("touchMove",48);
+          await page.waitForFunction(top=>document.querySelector(".discovery-shared-flight")?.getBoundingClientRect().top>top+10,firstMove.y);
+          await send("touchCancel",48);await restored();await cdp.detach();
+        }
+      }
+      const exit=await page.evaluate(({hold,pull})=>{
         const sheet=document.querySelector(".cdsheet"),bg=sheet.previousElementSibling;
-        sheet.querySelector(".cdx").click();
+        if(pull){window.sendCardDensityPull("touchstart",0);window.sendCardDensityPull("touchmove",76);window.sendCardDensityPull("touchend",76);}
+        else sheet.querySelector(".cdx").click();
         const flight=document.querySelector(".discovery-shared-flight");
         const motion=flight?.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.transform));
         if(!motion)return null;
         const nodes=[bg,sheet,...sheet.querySelectorAll(":scope > .sheet-chrome,:scope > .sheet-scroll")];
         const layers=nodes.map(node=>node.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.opacity!==undefined)));
         const duration=motion.effect.getTiming().duration;
-        const samples=[.12,.25,.42,.75,.95].map(progress=>{
+        const committed={hidden:getComputedStyle(sheet).visibility==="hidden",inert:sheet.inert,pointer:getComputedStyle(sheet).pointerEvents,art:Number(getComputedStyle(flight).opacity)};
+        const samples=[0,.08,.12,.25,.42,.55,.75,.95].map(progress=>{
           for(const a of [motion,...layers]){a.pause();a.currentTime=duration*progress;}
           return [...nodes.map(node=>Number(getComputedStyle(node).opacity)),Number(getComputedStyle(flight).opacity),document.querySelectorAll(".discovery-shared-flight").length];
         });
         if(hold){
-          for(const a of [motion,...layers])a.currentTime=duration*.55;
+          window.holdDensityCardFlight=progress=>{for(const a of [motion,...layers])a.currentTime=duration*progress;};
           window.finishDensityCardFlight=()=>{for(const a of [motion,...layers])a.finish();};
         }else for(const a of [motion,...layers])a.finish();
-        return {duration,durations:layers.map(a=>a.effect.getTiming().duration),samples};
-      },n===3);
+        return {duration,durations:layers.map(a=>a.effect.getTiming().duration),samples,committed};
+      },{hold:n!==1,pull:n===3});
       assert(exit,"decoded tile has one shared return at density "+n);
       assert.deepEqual(exit.durations,Array(4).fill(exit.duration));
+      assert.deepEqual(exit.committed,{hidden:true,inert:true,pointer:"none",art:1});
       for(const [shade,surface,chrome,details,face,count] of exit.samples)
-        assert(face===1&&count===1&&(Math.max(chrome,details)<.005||Math.min(shade,surface)>.995),JSON.stringify(exit));
-      assert(exit.samples.some(([shade,surface,chrome,details])=>shade<.95&&surface<.95&&chrome<.005&&details<.005));
-      assert(exit.samples.some(([shade,surface,chrome,details])=>shade>.995&&surface>.995&&chrome>.05&&details>.05));
-      if(n===3){
-        // Actual composed pixels at the owner's ghost-frame phase. Removing
-        // the entire outgoing foreground must not alter what the screen paints.
-        await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-        const visible=await page.screenshot({scale:"css"});
-        const front=page.locator(".cdsheet > .sheet-chrome,.cdsheet > .sheet-scroll");
-        await front.evaluateAll(nodes=>nodes.forEach(node=>node.style.visibility="hidden"));
-        await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-        const noForeground=await page.screenshot({scale:"css"});
-        await front.evaluateAll(nodes=>nodes.forEach(node=>node.style.visibility=""));
-        const raster=await page.evaluate(async ([a,b])=>{
-          const pixels=async data=>{
-            const img=new Image();img.src="data:image/png;base64,"+data;await img.decode();
-            const canvas=document.createElement("canvas");canvas.width=img.width;canvas.height=img.height;
-            const ctx=canvas.getContext("2d");ctx.drawImage(img,0,0);
-            return {w:img.width,h:img.height,p:ctx.getImageData(0,0,img.width,img.height).data};
-          };
-          const before=await pixels(a),after=await pixels(b);
-          const box=document.querySelector(".cdsheet .cd-meta").getBoundingClientRect();
-          const left=Math.max(0,Math.ceil(box.left)),right=Math.min(before.w,Math.floor(box.right));
-          const top=Math.max(0,Math.ceil(box.top)),bottom=Math.min(before.h,Math.floor(box.bottom));
-          let count=0,sum=0,changed=0;
-          for(let y=top;y<bottom;y++)for(let x=left;x<right;x++){
-            const i=(y*before.w+x)*4,d=Math.max(...[0,1,2].map(k=>Math.abs(before.p[i+k]-after.p[i+k])));
-            count++;sum+=d;if(d>3)changed++;
-          }
-          return {count,mean:sum/count,changed:changed/count};
-        },[visible.toString("base64"),noForeground.toString("base64")]);
-        assert(raster.count>1000&&raster.mean<.5&&raster.changed<.01,"actual outgoing detail pixels must be absent: "+JSON.stringify(raster));
-        console.log("CARD_FOREGROUND_OCCLUSION",JSON.stringify({engine:name,...raster}));
+        assert(face===1&&count===1&&Math.max(surface,chrome,details)<.005,JSON.stringify(exit));
+      if(n!==3){
+        assert(exit.samples[0][0]>.995,"tap return starts from captured full matte");
+        assert(exit.samples.some(([shade])=>shade>.05&&shade<.95),"stationary matte actually fades");
+      }
+      if(n!==1){
+        // Compare actual composed pixels immediately after committed tap/pull
+        // and halfway through flight. Independently clip the ENTIRE sheet
+        // to an empty paint region (including curved edge and pseudo-elements).
+        // Keep the original box and compositor/backdrop topology: display:none
+        // itself invalidates unrelated backdrop/scrollport rasters.
+        for(const progress of [.08,.55]){
+          await page.evaluate(progress=>window.holdDensityCardFlight(progress),progress);
+          await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+          const raster=await sheetOcclusion();
+          assert(raster.count>1000&&raster.mean<.5&&raster.changed<.01,"entire outgoing sheet must be absent: "+JSON.stringify({engine:name,density:n,progress,...raster}));
+          console.log("CARD_COMMITTED_SHEET_OCCLUSION",JSON.stringify({engine:name,progress,...raster}));
+        }
         await page.evaluate(()=>window.finishDensityCardFlight());
       }
       await page.locator(".cdsheet").waitFor({state:"detached"});
@@ -256,6 +377,20 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
      assert.ok((await releaseColumns()).every(n=>n===2));
      await page.reload();await releaseGrid.waitFor();
      assert.ok((await releaseColumns()).every(n=>n===2));
+     if(width===390){
+      const tile=releaseGrid.locator(".directory-card").first();
+      await tile.scrollIntoViewIfNeeded();
+      await tile.locator("img:not([hidden])").first().evaluate(img=>img.decode());
+      await tile.evaluate(button=>button.click());
+      await page.waitForFunction(()=>document.querySelector(".cdsheet")&&!document.querySelector(".discovery-shared-flight"));
+      const committed=await page.evaluate(()=>{
+        const sheet=document.querySelector(".cdsheet");sheet.querySelector(".cdx").click();
+        const flight=document.querySelector(".discovery-shared-flight");
+        return {hidden:getComputedStyle(sheet).visibility==="hidden",inert:sheet.inert,art:flight&&+getComputedStyle(flight).opacity};
+      });
+      assert.deepEqual(committed,{hidden:true,inert:true,art:1},kind+" shares artwork-only return");
+      await page.locator(".cdsheet").waitFor({state:"detached"});
+     }
      // Leave the preview preference distinct, and verify the unaffected tab.
      if(kind==="preview"){
       await releaseTrigger.tap();await page.getByRole("menuitemradio",{name:"One column"}).tap();

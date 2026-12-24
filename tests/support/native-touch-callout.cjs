@@ -61,10 +61,15 @@ async function assertTouchRouteAdmission(page){
 
 // Inspect the real delegated animation without waiting for navigation or
 // dispatching a fake click. The actual tap route is asserted independently.
-async function assertSharedTapFeedback(locator,faceSelector=null,{excluded=false}={}){
+async function assertSharedTapFeedback(locator,faceSelector=null,{excluded=false,children=[]}={}){
   await locator.waitFor({state:"attached"});
-  const result=await locator.evaluate(async(el,{faceSelector,excluded})=>{
-    const face=faceSelector?el.querySelector(faceSelector):el;
+  const result=await locator.evaluate(async(el,{faceSelector,excluded,children})=>{
+    const face=faceSelector?el.closest(faceSelector):el;
+    const descendants=children.map(selector=>face.querySelector(selector));
+    const style=()=>{const s=getComputedStyle(face);return [s.scale,s.opacity,s.transform]};
+    const rest=style();
+    const widths=()=>[face,...descendants].map(el=>el.getBoundingClientRect().width);
+    const baseline=widths();
     const send=(type,x)=>el.dispatchEvent(new PointerEvent(type,{
       bubbles:true,cancelable:true,composed:true,isPrimary:true,pointerType:"touch",pointerId:812,button:0,clientX:x,clientY:100
     }));
@@ -77,18 +82,33 @@ async function assertSharedTapFeedback(locator,faceSelector=null,{excluded=false
       other:face.getAnimations().map(a=>({id:a.id,state:a.playState}))};
     const frames=animation.effect.getKeyframes(),timing=animation.effect.getTiming(),hash=location.hash;
     animation.currentTime=80;
+    const pressed=widths(),complete=pressed.every((w,i)=>baseline[i]>0&&Math.abs(w/baseline[i]-.92)<.025);
+    const childOnly=descendants.some(el=>el.getAnimations().some(a=>a.id==="evercraft-shared-tap-feedback"));
     const moved=send("pointermove",120);
     const canceled=animation.playState==="idle"&&!current();
     // An immediate repeat starts a fresh effect and releases without blocking
     // click. Confirm a real pointer-cancel removes it before the route test.
     const repeat=send("pointerdown",100),next=current(),up=send("pointerup",100);
     if(next){await next.finished.catch(()=>{});}
-    const settled=!current();
-    return {accepted,frames:frames.map(f=>[parseFloat(f.scale),parseFloat(f.opacity)]),duration:timing.duration,moved,canceled,repeat,up,restarted:!!next,settled,hash,after:location.hash};
-  },{faceSelector,excluded});
+    const settled=!current()&&next?.playState==="idle";
+    const restored=style().every((value,i)=>value===rest[i])&&widths().every((w,i)=>Math.abs(w-baseline[i])<1);
+    // An interrupted physical contact must release its compositor effect.
+    send("pointerdown",100);const interrupted=current();if(interrupted)interrupted.currentTime=80;
+    send("pointercancel",100);
+    const interruptionRestored=!!interrupted&&!current()&&interrupted.playState==="idle"&&style().every((value,i)=>value===rest[i]);
+    return {accepted,complete,childOnly,restored,interruptionRestored,frames:frames.map(f=>[parseFloat(f.scale),parseFloat(f.opacity)]),duration:timing.duration,moved,canceled,repeat,up,restarted:!!next,settled,hash,after:location.hash};
+  },{faceSelector,excluded,children});
   if(excluded){assert.deepEqual(result,{accepted:true,absent:true});return;}
-  assert(result.accepted&&result.moved&&result.repeat&&result.up&&result.restarted&&result.canceled&&result.settled&&result.hash===result.after,JSON.stringify(result));
+  assert(result.accepted&&result.moved&&result.repeat&&result.up&&result.restarted&&result.canceled&&result.settled&&result.complete&&!result.childOnly&&result.restored&&result.interruptionRestored&&result.hash===result.after,JSON.stringify(result));
   assert.equal(result.duration,230);
   assert.deepEqual(result.frames,[[1,1],[.92,.86],[1,1]]);
 }
-module.exports={assertNativeTouchCallout,assertTouchRouteAdmission,assertSharedTapFeedback};
+async function assertSharedTapRestored(locator){
+  await locator.waitFor();
+  const result=await locator.evaluate(el=>{const s=getComputedStyle(el);return {
+    scale:s.scale,opacity:s.opacity,transform:s.transform,
+    owned:el.getAnimations({subtree:true}).some(a=>a.id==="evercraft-shared-tap-feedback")
+  }});
+  assert(!result.owned&&["none","1"].includes(result.scale)&&result.opacity==="1"&&result.transform==="none",JSON.stringify(result));
+}
+module.exports={assertNativeTouchCallout,assertTouchRouteAdmission,assertSharedTapFeedback,assertSharedTapRestored};

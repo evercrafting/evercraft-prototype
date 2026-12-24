@@ -1,6 +1,7 @@
 const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
+const {assertNativeTouchCallout}=require("./support/native-touch-callout.cjs");
 (async()=>{
  const web=process.env.EVERCRAFT_QA_ENGINE==="webkit";
  const server=await serveHomeScreen(()=>process.cwd());
@@ -89,12 +90,19 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
   const returning=await snapshotAt(15);
   assert(returning.width<=halfway.width+1&&returning.width>=source.width-2);
   assert.equal(returning.photo,halfway.photo);
-  assert(Math.abs(returning.controlStart-halfway.control)<.02,"interrupting entrance must retain actual close-button opacity, not reset it to the matte");
+  assert.equal(returning.controlStart,0,"even interrupted entrance retires close control immediately");
+  assert.equal(returning.control,0);
   await p.evaluate(()=>window.holdSharedTransition=false);
   await art.evaluate(el=>el.click());
   await settled();
   assert(await art.evaluate(el=>el===window.anchorCard));
   assert.equal(await art.evaluate(img=>img.currentSrc),halfway.photo);
+  // This actual full-card route is exercised by the required mobile release
+  // runner. Native image context defaults must remain available, and ordinary
+  // overlay controls must retain their native-callout suppression.
+  await assertNativeTouchCallout(art,false,"settled full card native image actions",{checkSelection:false});
+  await assertNativeTouchCallout(close,true,"full card close control");
+  assert.equal(await art.evaluate(img=>img.draggable),false,"preserve the existing swipe/drag owner");
   if(process.env.EVERCRAFT_SHARED_SCREEN)await p.screenshot({path:process.env.EVERCRAFT_SHARED_SCREEN+device.replace(/ /g,"-")+"-full.png"});
   await close.evaluate(el=>el.click());
   await lb.waitFor({state:"detached"});
@@ -111,7 +119,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     const nodes=[el.querySelector(".lb-bg"),document.querySelector(".viewer .v-content"),el.querySelector(".lb-x")];
     const layers=nodes.map(node=>node.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.opacity!==undefined)));
     const duration=art.effect.getTiming().duration;
-    const samples=[.12,.25,.42,.75,.95].map(progress=>{
+    const samples=[0,.08,.12,.25,.42,.75,.95].map(progress=>{
       for(const animation of [art,...layers]){animation.pause();animation.currentTime=duration*progress;}
       return nodes.map(node=>Number(getComputedStyle(node).opacity));
     });
@@ -122,7 +130,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
   });
   assert.deepEqual(layerClock.durations,Array(3).fill(layerClock.duration));
   for(const [matte,detail,control] of layerClock.samples)
-    assert(matte>=0&&matte<=1&&detail>=0&&detail<=1&&Math.abs(matte+detail-1)<.02&&(detail<.005||control<.005),JSON.stringify(layerClock));
+    assert(matte>=0&&matte<=1&&detail>=0&&detail<=1&&Math.abs(matte+detail-1)<.02&&control<.005,JSON.stringify(layerClock));
   assert(layerClock.samples.some(([matte,detail])=>matte>.995&&detail<.005));
   assert(layerClock.samples.some(([matte,detail])=>matte<.95&&detail>.05));
   await lb.waitFor({state:"detached"});
@@ -210,3 +218,4 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
   await c.close();
  }}finally{await browser.close();await server.close();}
 })().catch(error=>{console.error(error);process.exitCode=1});
+

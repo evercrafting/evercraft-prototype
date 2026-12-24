@@ -31,7 +31,7 @@ test("Decklist detail uses one unclipped, short artwork flight", () => {
   assert.match(css,/--ec-opened-card-rim:0 0 0 1px rgba\(255,255,255,\.22\)/);
   assert.match(css,/\.lb-img\{[^}]*box-shadow:var\(--ec-opened-card-rim\)/);
   assert.match(motion,/const neighbors=v=>.*\.slot\.side \.slide/);
-  assert.match(motion,/sideMotion=neighbors\(viewer\)\.map/);
+  assert.match(motion,/sideMotion=opening\?neighbors\(viewer\)\.map/);
   assert.match(motion,/neighborFrom=neighbors\(viewer\)\.map/);
   assert.match(motion,/releaseCoreModal\(viewer,false\)/,"exit admits the very next tap");
   assert.match(motion,/v.resumeCardPresentation\(\)/,"same-card re-tap reverses the live presentation");
@@ -58,9 +58,9 @@ test("Discovery flight measures the settled card and reverses its existing canva
   assert.match(motion,/cancelAnimationFrame\(motion.handoffFrame\)/);
   assert.match(motion,/sheet\.after\(art\)/,"artwork is independent of the panel opacity and dragged transform");
   assert.match(css,/\.sheet\.cdsheet\.discovery-shared-transition\{--shell-surface-filter:none;will-change:opacity/);
-  assert.match(motion,/const panel=sheet\.animate\(cardFlightOpacityFrames\(panelFrom,opening\?1:0,"matte",opening,handoff\),revealTiming\)/);
+  assert.match(motion,/const panel=sheet\.animate\(cardFlightOpacityFrames\(panelFrom,opening\?1:0,opening\?"matte":"content",opening,handoff\),revealTiming\)/);
   assert.match(motion,/releaseCoreModal\(current,true\)/,"closing releases the next tap");
-  assert.match(motion,/current.style.transform=transform/,"preserve the actual dragged sheet pose");
+  assert.match(motion,/current.style.transform=transform/,"freeze the sheet without moving its artwork");
   assert.match(motion,/OPEN_MS=205,CLOSE_MS=175/);
   assert.match(motion,/s.hiddenImage.classList.remove\("discovery-source-hidden"\)/);
   assert.match(motion,/matches.length!==1/,"exact printing only");
@@ -73,11 +73,18 @@ test("Discovery flight measures the settled card and reverses its existing canva
 test("Card detail reveals background during pull and throughout the return flight",()=>{
   const app=readFileSync("app.js","utf8"),css=readFileSync("styles.css","utf8");
   const pull=app.slice(app.indexOf("function ec(sheet,"),app.indexOf("function oa()"));
-  assert.match(pull,/sharedCardMotion=sheet\.classList\.contains\("discovery-shared-open"\)/);
-  assert.match(pull,/backdrop\.style\.opacity=String\(Math\.max\(0,1-offset\/cardRevealDistance\)\)/);
-  assert.match(pull,/cardRevealDistance=76/);
-  assert.match(pull,/opacity 160ms cubic-bezier/,"a canceled pull restores shade in sync with the panel");
-  assert.match(app,/OPEN_MS=205,CLOSE_MS=175,REVEAL_MS=95/);
+  const detail=app.slice(app.indexOf("/* The shared card detail uses one independent artwork plane"),app.indexOf("/* Unified segmented sub-navigation"));
+  assert.match(pull,/sharedCardMotion=sheet\.classList\.contains\("cdsheet"\)/);
+  assert.match(pull,/if\(sharedCardMotion\)\{discoveryCardPull\.paint\(sheet,offset\);return;\}\s*sheet\.style\.transform/,"the card-specific pull must return before generic sheet translation");
+  assert.match(pull,/discoveryCardPull\.cancel\(sheet\);return;/);
+  assert.match(detail,/bg\.style\.opacity=String\(pull\.shade\*Math\.max\(0,1-offset\/76\)\)/);
+  assert.match(detail,/pullCancel\?160:opening\?OPEN_MS:CLOSE_MS/,"cancellation uses the same artwork clock");
+  assert.match(css,/\.sheet\.cdsheet\.discovery-artwork-pull\{opacity:0!important;transition:none!important;visibility:hidden!important/);
+  assert.match(detail,/const art=from&&to\?pull\.art:null/,"cancel reuses the finger-tracked face");
+  assert.match(detail,/clearPull\(s\);stop\(s\);/,"cancel/commit/route cleanup retires the pull canvas");
+  assert.match(detail,/returningPull:\!\!pull,fadeArt/,"committed return starts at the finger-owned presentation");
+  assert.match(app,/OPEN_MS=205,CLOSE_MS=175/);
+  assert.doesNotMatch(app,/CLOSE_MS=175,REVEAL_MS=95/,"no separately timed side exit");
   assert.match(app,/const revealTiming=cardFlightOpacityTiming\(duration\)/);
   assert.match(css,/\.sheet-bg\.card-detail-motion-scrim\{will-change:opacity\}/);
   assert.doesNotMatch(css,/\.sheet-bg\.discovery-motion-scrim\{[^}]*backdrop-filter:none/,"never switch the scrim filter at the flight boundary");
@@ -114,7 +121,7 @@ test("Fullscreen promotion cannot be visually undone by the delayed history clea
   assert.match(app,/if\(sharedReveal&&t\.sourceContent&&!t\.artworkReturned\)t\.sourceContent\.style\.opacity="0"/);
   assert.match(css,/\.decklist-shared-rim-hidden\{box-shadow:none!important\}/);
   assert.match(app,/motion\.card\.classList\.remove\("decklist-shared-art-hidden","decklist-shared-rim-hidden"\)/);
-  assert.match(app,/\{transform:opening\?rest:exit\}\],opening\?timing:revealTiming\)/);
+  assert.match(app,/\{transform:rest\}\],timing\);\s*\}\):\[\]/,"side motion only on entrance; committed return hides all neighbors");
   assert.match(app,/decklistViewerPullChrome\(viewer\):\[\],sides:decklistPullSidePreviews\(viewer\)/);
 });
 
@@ -138,11 +145,11 @@ test("one flight clock prevents readable foreground over a partly revealed matte
       const to=opening?1:0,split=handoff(opening,shade,foreground);
       const matte=frames(shade,to,"matte",opening,split),content=frames(foreground,to,"content",opening,split);
       const under=frames(1-shade,1-to,"matte",opening,split);
-      assert.equal(matte[0].opacity,shade);assert.equal(content[0].opacity,foreground);
+      assert.equal(matte[0].opacity,shade);assert.equal(content[0].opacity,opening?foreground:0);
       assert.equal(matte.at(-1).opacity,to);assert.equal(content.at(-1).opacity,to);
       for(let i=0;i<=100;i++){
         const t=i/100,m=at(matte,t),c=at(content,t);
-        assert(c<=1e-9||m>=1-1e-9,"foreground and returning grid cannot overlap: "+JSON.stringify({opening,shade,foreground,t,m,c}));
+        assert(opening?(c<=1e-9||m>=1-1e-9):c===0,"foreground must be absent throughout committed return: "+JSON.stringify({opening,shade,foreground,t,m,c}));
         assert(Math.abs(m+at(under,t)-1)<1e-9,"nested detail and matte remain complementary");
       }
       for(const keys of [matte,content])for(let i=1;i<keys.length;i++)
@@ -156,4 +163,73 @@ test("one flight clock prevents readable foreground over a partly revealed matte
   assert.deepEqual(JSON.parse(JSON.stringify(pull(76))),{shade:0,chrome:0});
   assert.match(app,/const content=front\.map\(\(el,i\)=>el\.animate\(cardFlightOpacityFrames/,"actual child content is separate from the sheet material");
   assert.match(app,/foregroundFrom=readForeground\(current\)/,"actual interrupted foreground sampled");
+});
+
+test("committed return excludes the whole departing sheet, all chrome and side previews from paint and hit testing",()=>{
+  const app=readFileSync("app.js","utf8"),css=readFileSync("styles.css","utf8");
+  for(const target of ["sheet","viewer","view.d"]){
+    assert(app.includes(target+'.classList.toggle("card-flight-return",!opening)'),target+" retires before the first paint");
+  }
+  assert.match(css,/\.sheet\.cdsheet\.discovery-shared-transition\.card-flight-return,[\s\S]*?\.viewer\.decklist-shared-transition\.card-flight-return :is\(\.v-top,#vinfo,\.card-viewer-face-slot,\.slot\.side,\.v-arrow\),[\s\S]*?\.lb\.card-flight-return :is\(\.lb-x,\.lb-flip,\.card-viewer-grip,\.lb-status\)\{\s*visibility:hidden!important;pointer-events:none!important;/);
+  assert.match(app,/sheet\.style\.opacity=String\(opening\?panelFrom:0\)/);
+  assert.match(app,/const clock=move\|\|shade\|\|panel/);
+  assert.match(app,/if\(!s\)\{if\(state\)restore\(state\);s=state=\{sheet:current,source:null,identity:null/,"untracked detail must never invent a returning tile");
+  assert.match(app,/\(close\|\|sheetDismissHandlers\.get\(current\)\|\|K\)\(\);/,"preserve original no-origin sheet dismissal callback");
+  assert.match(app,/s\.sheet\.classList\.remove\("discovery-shared-transition","card-flight-return"\)/);
+  assert.match(app,/s\.viewer\.classList\.remove\("decklist-shared-transition","card-flight-return"\)/);
+  assert.match(app,/view\.d\.classList\.remove\("is-shared-moving","card-flight-return"\)/);
+});
+
+test("interactive card pull reuses a single decoded face and restores the same mounted sheet on cancellation",()=>{
+  const {runInNewContext}=require("node:vm");
+  const app=readFileSync("app.js","utf8");
+  const detail=app.slice(app.indexOf("/* The shared card detail uses one independent artwork plane"),app.indexOf("/* Unified segmented sub-navigation"));
+  const source=detail.slice(detail.indexOf("function restorePullFocus(s,pull)"),detail.indexOf("function syncClip(sheet"));
+  const rect={left:75,top:135,width:240,height:335,bottom:470,right:315};
+  const classes=new Set(),attrs=new Set(),bg={style:{opacity:"1"},getAnimations:()=>[]};
+  const card={classList:{contains:n=>attrs.has(n)},querySelector:()=>({tagName:"IMG"}),getBoundingClientRect:()=>rect};
+  const scroll={getBoundingClientRect:()=>({top:100,bottom:670})};
+  const art={style:{},removed:0,remove(){this.removed++}};
+  let snapshots=0,flights=[],attached=null,focusCalls=0;
+  const doc={activeElement:null};
+  const focus={isConnected:true,focus(options){assert.equal(options.preventScroll,true);doc.activeElement=this;focusCalls++}};
+  doc.activeElement=focus;
+  const sheet={isConnected:true,dataset:{},style:{},previousElementSibling:bg,contains:node=>node===focus,
+    querySelector:sel=>sel==="#cdimg"?card:sel===".sheet-scroll"?scroll:null,
+    classList:{add:n=>classes.add(n),remove:n=>classes.delete(n)},
+    after:el=>{attached=el}};
+  const sandbox={state:null,reduced:{matches:false},innerHeight:844,discoveryCardPull:null,document:doc,
+    rectOf:node=>node===card?rect:node===art?{...rect,top:rect.top+38}:null,
+    visible:r=>!!r,snapshot:()=>{snapshots++;return art},getComputedStyle:()=>({opacity:bg.style.opacity||"1"}),
+    stop:()=>{},restore:()=>{},cardPullFrame:()=>({scale:.99}),foreground:()=>[{},{}],
+    flight:(s,options)=>flights.push({s,options})};
+  runInNewContext(source,sandbox);
+  const pull=sandbox.discoveryCardPull;
+  pull.paint(sheet,9);pull.paint(sheet,38);
+  assert.equal(snapshots,1);
+  assert.equal(attached,art);
+  assert.equal(sheet.style.transform,"none");
+  assert(classes.has("discovery-artwork-pull"));
+  assert.equal(bg.style.opacity,"0.5");
+  assert.match(art.style.transform,/translate3d\([^,]+,38px,0\) scale/);
+  doc.activeElement=null;pull.cancel(sheet);
+  assert.equal(flights.length,1);
+  assert.equal(flights[0].options.art,art);
+  assert.equal(flights[0].options.to,rect);
+  assert.equal(flights[0].options.pullCancel,true);
+  assert.equal(flights[0].options.shadeFrom,.5);
+  flights[0].options.done();assert.equal(focusCalls,1);assert.equal(doc.activeElement,focus);
+  assert(!classes.has("discovery-artwork-pull"));
+  assert.equal(sandbox.state.pull,null);
+  // A card clipped out of the scrollport never invents a visible face.
+  attrs.add("cd-card-clipped-away");
+  pull.paint(sheet,38);
+  assert.equal(snapshots,1);
+  assert.equal(sandbox.state.pull.art,null);
+  pull.cancel(sheet);
+  assert.equal(flights.at(-1).options.art,null);
+  const curve=app.match(/const CARD_ARTWORK_PULL_RETURN_CURVE="([^"]+)"/)[1];
+  assert.equal(curve,"cubic-bezier(.30,.12,.38,1)");
+  assert.equal((app.match(/returningPull\?CARD_ARTWORK_PULL_RETURN_CURVE/g)||[]).length,2);
+  assert.match(app,/returningSwipe\?CARD_ARTWORK_PULL_RETURN_CURVE/,"nested full view uses the same swipe-return curve");
 });
