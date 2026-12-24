@@ -7,7 +7,11 @@ const web=process.env.EVERCRAFT_QA_ENGINE==="webkit";
  const server=await serveHomeScreen(()=>process.cwd());
  const browser=await (web?webkit.launch({executablePath:process.env.WEBKIT_BIN}):chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"],ignoreDefaultArgs:["--disable-dev-shm-usage"]}));
  try{
-  const ctx=await browser.newContext({...devices[web?"iPhone 13":"Pixel 7"],serviceWorkers:"block",reducedMotion:"reduce"});
+  // The first scenario verifies ordinary motion-enabled press feedback. Set
+  // its preference before the document/controller is created; WebKit media
+  // query change delivery after emulation is asynchronous. The later keyboard
+  // route still explicitly exercises reduced motion.
+  const ctx=await browser.newContext({...devices[web?"iPhone 13":"Pixel 7"],serviceWorkers:"block",reducedMotion:"no-preference"});
   await useLocalLibrary(ctx,"Expansion link QA");
   await ctx.route(u=>u.origin!==new URL(server.base).origin,r=>r.abort());
   const page=await ctx.newPage();page.setDefaultTimeout(13000);
@@ -31,9 +35,8 @@ const web=process.env.EVERCRAFT_QA_ENGINE==="webkit";
   await assertNativeTouchCallout(image,true,"coming-soon artwork");
   await assertNativeTouchCallout(title,true,"coming-soon title");
   // Exercise feedback on a presented artwork face, not a skipped/offscreen
-  // subtree. WebKit updates its motion media query on a rendering turn.
+  // subtree, with the initial motion-enabled preference still in effect.
   await image.scrollIntoViewIfNeeded();
-  await page.emulateMedia({reducedMotion:"no-preference"});
   await page.waitForFunction(()=>!matchMedia("(prefers-reduced-motion: reduce)").matches&&
     !document.querySelector(".home-expansion-art-link")?.closest("[inert]"));
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
