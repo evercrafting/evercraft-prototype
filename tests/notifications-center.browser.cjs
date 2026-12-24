@@ -121,20 +121,20 @@ async function verify(device,engine,options){
    const r=await reject.locator('button').first().boundingBox();
    assert(r&&r.width>=145);
    const x=Math.round(r.x+r.width*.72),y=Math.round(r.y+r.height/2);
-   for(const [type,dx] of [['touchStart',0],['touchMove',-8],['touchMove',-21],['touchMove',-42],['touchMove',-75]]){
+   for(const [type,dx] of [['touchStart',0],['touchMove',-8],['touchMove',-21],['touchMove',-42],['touchMove',-75],['touchMove',-170]]){
      await cdp.send('Input.dispatchTouchEvent',{type,touchPoints:[{x:x+dx,y,id:1}]});
    }
    await reject.evaluate(row=>new Promise((ok,fail)=>{
      let frames=0;
      function check(){
-       if(row.style.transform==='translateX(-75px)')return ok();
-       if(++frames>=15)return fail(Error('native swipe did not track the finger: '+row.style.transform));
+       if(row.style.getPropertyValue('--notify-offset')==='170px')return ok();
+       if(++frames>=15)return fail(Error('native swipe did not track the finger: '+row.style.getPropertyValue('--notify-offset')));
        requestAnimationFrame(check);
      }check();
    }));
    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  }else{
-   assert(await reject.evaluate(touch,[[170,80],[125,81],[75,81]]));
+   assert(await reject.evaluate(touch,[[270,80],[205,81],[100,81]]));
  }
  await reject.waitFor({state:'hidden'});
  assert.equal(mark().length,0);assert(!calls.some(p=>p.action==='messages.thread'));
@@ -157,6 +157,7 @@ async function verify(device,engine,options){
  await page.getByRole('button',{name:'Back to Evercraft'}).tap();
  await page.locator('#staging-friends').waitFor({state:'hidden'});
  await bell.tap();
+ await panel.getByRole('button',{name:'Notification options'}).tap();
  await panel.getByRole('button',{name:'Mark all as read'}).tap();
  await panel.getByRole('button',{name:'Unread',exact:true}).tap();
  await panel.getByText('No unread notifications.').waitFor();

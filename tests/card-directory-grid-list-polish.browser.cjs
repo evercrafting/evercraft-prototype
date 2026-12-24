@@ -178,7 +178,7 @@ async function listAudit(list,label,{expectFoil=false}={}){
     page.on("pageerror",error=>errors.push(error.message));
     page.setDefaultTimeout(45000);
     await page.clock.setFixedTime(new Date("2026-12-21T18:00:00Z"));
-    const layout=async name=>{const t=page.getByRole("button",{name,exact:true}).first();if(await t.count())await t.evaluate(el=>el.click());await page.waitForTimeout(500);};
+    const layout=async name=>{const t=page.getByRole("button",{name,exact:true}).first();if(await t.count()&&await t.getAttribute("aria-pressed")!=="true")await t.evaluate(el=>el.click());await page.waitForTimeout(500);};
     const shot=async name=>{if(shots)await page.screenshot({path:path.join(shots,engine+"-"+width+"-"+name+".png")});};
     await page.goto(server.base+"#/cards",{waitUntil:"domcontentloaded"});
     const results=page.locator('.directory-page [data-release-group="directory"]').first();
@@ -202,7 +202,7 @@ async function listAudit(list,label,{expectFoil=false}={}){
     await page.waitForTimeout(800);
     for(const [name,view] of [["Printing grid view","grid"],["Printing list view","list"]]){
       const t=page.getByRole("button",{name,exact:true});
-      if(await t.count())await t.evaluate(el=>el.click());
+      if(await t.count()&&await t.getAttribute("aria-pressed")!=="true")await t.evaluate(el=>el.click());
       await page.waitForTimeout(600);
       report["seeall:"+view]=view==="grid"?await gridAudit(seeAll,"See all printings grid"):await listAudit(seeAll,"See all printings list");
       await shot("seeall-"+view);

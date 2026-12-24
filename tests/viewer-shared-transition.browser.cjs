@@ -1,6 +1,7 @@
 const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
+const {assertNativeTouchCallout}=require("./support/native-touch-callout.cjs");
 (async()=>{
  const web=process.env.EVERCRAFT_QA_ENGINE==="webkit";
  const server=await serveHomeScreen(()=>process.cwd());
@@ -56,13 +57,15 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     await new Promise(requestAnimationFrame);
     const img=el.querySelector(".lb-img:not([aria-hidden])"),r=img.getBoundingClientRect();
     return {x:r.x,y:r.y,width:r.width,height:r.height,under:Number(getComputedStyle(document.querySelector(".viewer .v-content")).opacity),
-      shade:Number(getComputedStyle(el.querySelector(".lb-bg")).opacity),regularScrim:Number(getComputedStyle(document.querySelector(".viewer .scrim")).opacity),shown:el.querySelectorAll(".lb-img").length,photo:img.currentSrc};
+      shade:Number(getComputedStyle(el.querySelector(".lb-bg")).opacity),regularScrim:Number(getComputedStyle(document.querySelector(".viewer .scrim")).opacity),shown:el.querySelectorAll(".lb-img").length,photo:img.currentSrc,
+      control:Number(getComputedStyle(el.querySelector(".lb-x")).opacity),
+      controlStart:Number(el.querySelector(".lb-x").getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.opacity!==undefined))?.effect.getKeyframes()[0].opacity)};
    },ms);
   }
   await p.evaluate(()=>window.holdSharedTransition=true);
   await open();
   await lb.evaluate(el=>{window.anchorCard=el.querySelector(".lb-img");});
-  const halfway=await snapshotAt(80);
+  const halfway=await snapshotAt(55);
   assert(halfway.width>source.width+8,JSON.stringify({halfway,source}));
   assert(halfway.under>0&&halfway.under<1&&halfway.shade>0&&halfway.shade<1);
   assert.equal(halfway.shown,1);
@@ -73,16 +76,51 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
   const returning=await snapshotAt(15);
   assert(returning.width<=halfway.width+1&&returning.width>=source.width-2);
   assert.equal(returning.photo,halfway.photo);
+  assert.equal(returning.controlStart,0,"even interrupted entrance retires close control immediately");
+  assert.equal(returning.control,0);
   await p.evaluate(()=>window.holdSharedTransition=false);
   await art.evaluate(el=>el.click());
   await settled();
   assert(await art.evaluate(el=>el===window.anchorCard));
   assert.equal(await art.evaluate(img=>img.currentSrc),halfway.photo);
+  // This actual full-card route is exercised by the required mobile release
+  // runner. Native image context defaults must remain available, and ordinary
+  // overlay controls must retain their native-callout suppression.
+  await assertNativeTouchCallout(art,false,"settled full card native image actions",{checkSelection:false});
+  await assertNativeTouchCallout(close,true,"full card close control");
+  assert.equal(await art.evaluate(img=>img.draggable),false,"preserve the existing swipe/drag owner");
   if(process.env.EVERCRAFT_SHARED_SCREEN)await p.screenshot({path:process.env.EVERCRAFT_SHARED_SCREEN+device.replace(/ /g,"-")+"-full.png"});
   await close.evaluate(el=>el.click());
   await lb.waitFor({state:"detached"});
   assert.equal(await center.evaluate(el=>getComputedStyle(el).visibility),"visible");
   assert.equal(await viewer.evaluate(el=>getComputedStyle(el).opacity),"1");
+  // One held real fullscreen return with the opacity layers sampled on
+  // the artwork's clock. Preserve the preceding rapid reversal and ordinary
+  // unheld return checks unchanged.
+  await open();await settled();
+  await p.evaluate(()=>window.holdSharedTransition=true);
+  await close.evaluate(el=>el.click());
+  const layerClock=await lb.evaluate(el=>{
+    const art=el.querySelector(".lb-img").getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.transform));
+    const nodes=[el.querySelector(".lb-bg"),document.querySelector(".viewer .v-content"),el.querySelector(".lb-x")];
+    const layers=nodes.map(node=>node.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.opacity!==undefined)));
+    const duration=art.effect.getTiming().duration;
+    const samples=[0,.08,.12,.25,.42,.75,.95].map(progress=>{
+      for(const animation of [art,...layers]){animation.pause();animation.currentTime=duration*progress;}
+      return nodes.map(node=>Number(getComputedStyle(node).opacity));
+    });
+    const result={duration,durations:layers.map(a=>a.effect.getTiming().duration),samples};
+    window.holdSharedTransition=false;
+    for(const animation of [art,...layers])animation.finish();
+    return result;
+  });
+  assert.deepEqual(layerClock.durations,Array(3).fill(layerClock.duration));
+  for(const [matte,detail,control] of layerClock.samples)
+    assert(matte>=0&&matte<=1&&detail>=0&&detail<=1&&Math.abs(matte+detail-1)<.02&&control<.005,JSON.stringify(layerClock));
+  assert(layerClock.samples.some(([matte,detail])=>matte>.995&&detail<.005));
+  assert(layerClock.samples.some(([matte,detail])=>matte<.95&&detail>.05));
+  await lb.waitFor({state:"detached"});
+  assert.equal(await center.evaluate(el=>getComputedStyle(el).visibility),"visible");
   async function rapid(loops){
    for(let n=0;n<loops;n++){
     await open();
@@ -166,3 +204,4 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
   await c.close();
  }}finally{await browser.close();await server.close();}
 })().catch(error=>{console.error(error);process.exitCode=1});
+

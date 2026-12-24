@@ -25,8 +25,11 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
   ];
   const paint=()=>page.evaluate(()=>{
    const sheet=document.querySelector(".cdsheet"),bg=sheet.previousElementSibling;
+   const art=document.querySelector(".discovery-shared-flight"),card=sheet.querySelector("#cdimg");
    return {shade:+getComputedStyle(bg).opacity,blur:getComputedStyle(bg).backdropFilter||getComputedStyle(bg).webkitBackdropFilter,
-    panelTop:sheet.getBoundingClientRect().top,header:document.querySelector(".primary-header-frost")===window.headerBefore,
+    panelOpacity:+getComputedStyle(sheet).opacity,panelTop:sheet.getBoundingClientRect().top,
+    cardTop:card.getBoundingClientRect().top,artTop:art?.getBoundingClientRect().top,
+    artCount:document.querySelectorAll(".discovery-shared-flight").length,header:document.querySelector(".primary-header-frost")===window.headerBefore,
     dismissing:!!sheet.dataset.dismissing};
   });
   async function shot(){return PNG.sync.read(await page.screenshot({scale:"css"}));}
@@ -53,7 +56,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
   for(const surface of surfaces){
    await page.goto(server.base+surface.hash,{waitUntil:"domcontentloaded"});
    if(surface.tab)await page.locator(surface.tab).tap();
-   await page.locator(surface.layout).tap();
+   const control=page.locator(surface.layout);if(await control.getAttribute("aria-pressed")!=="true")await control.tap();
    const tile=page.locator(surface.tile).first();
    await page.waitForFunction(sel=>document.querySelector(sel+" img")?.naturalWidth,surface.tile);
    for(let attempt=0;;attempt++){
@@ -65,17 +68,39 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
    await tile.tap();
    await page.waitForFunction(()=>document.querySelector(".cdsheet")&&!document.querySelector(".discovery-shared-flight"));
    const rest=await paint();assert.equal(rest.shade,1);assert.match(rest.blur,/blur\(22px\)/);
-   await gesture("touchstart",0);await gesture("touchmove",38);
+   await gesture("touchstart",0);await gesture("touchmove",9);
+   const early=await paint();
+   assert(early.panelOpacity===0&&early.artCount===1&&Math.abs(early.panelTop-rest.panelTop)<2&&early.artTop>rest.cardTop+7,JSON.stringify(early));
+   await gesture("touchmove",38);
+   await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector(".cdsheet").previousElementSibling).opacity)<.6);
    const mid=await paint();
-   assert(mid.shade>.40&&mid.shade<.60&&mid.panelTop>rest.panelTop+30,JSON.stringify(mid));
+   assert(mid.shade>.40&&mid.shade<.60&&mid.panelOpacity===0&&mid.artCount===1&&Math.abs(mid.panelTop-rest.panelTop)<2&&mid.artTop>rest.cardTop+30,JSON.stringify(mid));
    assert.equal(mid.blur,rest.blur,"no blur switch during the pull");
+   // A compositor can retain a sheet backing despite computed opacity.
+   // Compare actual full-viewport pixels to forcibly hiding the same sheet.
+   const held=await shot();
+   await page.locator(".cdsheet").evaluate(el=>el.style.setProperty("clip-path","inset(100%)","important"));
+   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+   const hidden=await shot();
+   await page.locator(".cdsheet").evaluate(el=>el.style.removeProperty("clip-path"));
+   let changed=0,sum=0;
+   for(let i=0;i<held.data.length;i+=4){
+     const d=Math.max(...[0,1,2].map(c=>Math.abs(held.data[i+c]-hidden.data[i+c])));
+     sum+=d;if(d>3)changed++;
+   }
+   const count=held.data.length/4;
+   assert(count>1000&&sum/count<.5&&changed/count<.01,"interactive pull must contribute zero sheet pixels: "+surface.name);
    await gesture("touchcancel",38);
-   await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector(".cdsheet").previousElementSibling).opacity)>.99);
-   await page.waitForFunction(()=>getComputedStyle(document.querySelector(".cdsheet")).transform==="none");
-   assert.equal((await paint()).dismissing,false,"cancel returns to the open card");
+   await page.waitForFunction(()=>!document.querySelector(".discovery-shared-flight")&&Number(getComputedStyle(document.querySelector(".cdsheet")).opacity)>.99);
+   const canceled=await paint();
+   assert.equal(canceled.dismissing,false,"cancel returns to the open card");
+   assert.equal(canceled.shade,1);
+   assert(Math.abs(canceled.cardTop-rest.cardTop)<2&&Math.abs(canceled.panelTop-rest.panelTop)<2,JSON.stringify(canceled));
    await gesture("touchstart",0);await gesture("touchmove",76);
    const revealed=await paint();
    assert.equal(revealed.shade,0,"background is fully clear while finger is still held");
+   assert.equal(revealed.panelOpacity,0);assert.equal(revealed.artCount,1);
+   assert(Math.abs(revealed.panelTop-rest.panelTop)<2&&revealed.artTop>rest.cardTop+70,JSON.stringify(revealed));
    assert.equal(revealed.blur,rest.blur);assert.equal(revealed.header,true);
    const pulled=await shot(),difference=delta(before,pulled,header);
    assert(difference<8,"actual top-bar raster must be revealed, not just opacity: "+surface.name+" "+difference);
@@ -99,7 +124,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     if(move&&shade&&panel){shade.finish();panel.finish();move.finish();}
     return result;
    });
-   assert.deepEqual(close.times,[175,95,95]);assert.equal(close.shade,0);assert.equal(close.panel,0);assert(close.flight);
+   assert.deepEqual(close.times,[175,175,175]);assert(close.shade>=0&&close.shade<1);assert.equal(close.panel,0);assert(close.flight);
    assert.equal(close.blur,close.afterBlur);
    await page.locator(".cdsheet").waitFor({state:"detached"});
    assert.equal(await page.locator(".discovery-shared-flight,.discovery-source-hidden").count(),0);

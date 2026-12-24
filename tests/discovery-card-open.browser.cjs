@@ -30,7 +30,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       ]){
       await page.goto(server.base+surface.hash,{waitUntil:"domcontentloaded"});
       if(surface.tab)await page.locator(surface.tab).tap();
-      if(surface.layout)await page.locator(surface.layout).tap();
+      if(surface.layout){const control=page.locator(surface.layout);if(await control.getAttribute("aria-pressed")!=="true")await control.tap();}
       await page.waitForFunction(sel=>document.querySelector(sel+" img")?.naturalWidth,surface.tile);
       const tile=page.locator(surface.tile).first();
       for(let attempt=0;;attempt++){
@@ -211,7 +211,29 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       },surface.tile);
       assert(rapid.ready&&rapid.departing&&rapid.reopened&&rapid.sourceHidden,JSON.stringify(rapid));
       await page.waitForFunction(()=>!document.querySelector(".discovery-shared-flight"));
-      await page.getByRole("button",{name:"Close card detail"}).tap();
+      // The real mounted sheet, matte and artwork must use the same close
+      // clock regardless of route or density. Read actual WAAPI paint at the
+      // same time (not 75% of each independently sized animation).
+      const layerClock=await page.evaluate(()=>{
+        const sheet=document.querySelector(".cdsheet"),bg=sheet.previousElementSibling;
+        sheet.querySelector(".cdx").click();
+        const flight=document.querySelector(".discovery-shared-flight");
+        const art=flight?.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.transform));
+        if(!art)return null;
+        const nodes=[bg,sheet,...sheet.querySelectorAll(":scope > .sheet-chrome,:scope > .sheet-scroll")];
+        const layers=nodes.map(node=>node.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.opacity!==undefined)));
+        const duration=art.effect.getTiming().duration;
+        const samples=[0,.08,.12,.25,.42,.75,.95].map(progress=>{
+          for(const animation of [art,...layers]){animation.pause();animation.currentTime=duration*progress;}
+          return [...nodes.map(node=>Number(getComputedStyle(node).opacity)),Number(getComputedStyle(flight).opacity),document.querySelectorAll(".discovery-shared-flight").length];
+        });
+        for(const animation of [art,...layers])animation.finish();
+        return {duration,durations:layers.map(a=>a.effect.getTiming().duration),samples};
+      });
+      assert(layerClock,"decoded return must have one artwork flight");
+      assert.deepEqual(layerClock.durations,Array(4).fill(layerClock.duration));
+      for(const [shade,surface,chrome,details,art,count] of layerClock.samples)
+        assert(art===1&&count===1&&Math.max(surface,chrome,details)<.005,JSON.stringify(layerClock));
       await page.locator(".cdsheet").waitFor({state:"detached"});
       assert.equal(await page.locator(".discovery-shared-flight,.discovery-source-hidden,.discovery-artwork-bridge").count(),0);
       if(surface.name==="Directory New Printings list"){
@@ -227,8 +249,10 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
             Object.defineProperty(event,"changedTouches",{value:[point]});
             handle.dispatchEvent(event);
           };
+          const restPanel=sheet.getBoundingClientRect().top,rest=card.getBoundingClientRect();
           send("touchstart",0);send("touchmove",76);
-          const before=card.getBoundingClientRect(),beforePanel=sheet.getBoundingClientRect().top;
+          const held=document.querySelector(".discovery-shared-flight"),before=held?.getBoundingClientRect(),beforePanel=sheet.getBoundingClientRect().top;
+          const interactiveHidden=Number(getComputedStyle(sheet).opacity)===0;
           send("touchend",76);
           const art=document.querySelector(".discovery-shared-flight"),flight=art?.getBoundingClientRect();
           const afterPanel=sheet.getBoundingClientRect().top;
@@ -237,11 +261,13 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
           const end=clock?.effect.getKeyframes().at(-1);
           const m=end&&new DOMMatrixReadOnly(end.transform),frame=art?.style;
           const terminal=m&&{x:parseFloat(frame.left)+m.m41,y:parseFloat(frame.top)+m.m42,w:parseFloat(frame.width)*m.m11,h:parseFloat(frame.height)*m.m22};
-          return {dragged:sheet.dataset.dismissing==="true",panelDelta:Math.abs(afterPanel-beforePanel),
-            startDelta:flight&&Math.max(Math.abs(flight.x-before.x),Math.abs(flight.y-before.y),Math.abs(flight.width-before.width)),
+          return {dragged:sheet.dataset.dismissing==="true",hidden:getComputedStyle(sheet).visibility==="hidden",interactiveHidden,
+            sameArt:!!held&&held===art,panelDelta:Math.max(Math.abs(afterPanel-beforePanel),Math.abs(beforePanel-restPanel)),
+            travel:before&&before.y-rest.y,
+            startDelta:flight&&before&&Math.max(Math.abs(flight.x-before.x),Math.abs(flight.y-before.y),Math.abs(flight.width-before.width)),
             endDelta:terminal&&Math.max(Math.abs(terminal.x-target.x),Math.abs(terminal.y-target.y),Math.abs(terminal.w-target.width))};
         },surface.tile);
-        assert(pull.dragged&&pull.panelDelta<2&&pull.startDelta<16&&pull.endDelta<2,JSON.stringify(pull));
+        assert(pull.dragged&&pull.hidden&&pull.interactiveHidden&&pull.sameArt&&pull.travel>70&&pull.panelDelta<2&&pull.startDelta<16&&pull.endDelta<2,JSON.stringify(pull));
         await page.locator(".cdsheet").waitFor({state:"detached"});
       }
       await page.emulateMedia({reducedMotion:"reduce"});
