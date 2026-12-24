@@ -155,11 +155,6 @@ jobs:
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/linux-renderer-browser/node_modules/playwright"
           python3 ../diagnostics/tests/support/linux-egl-probe.py
           LIBGL_ALWAYS_SOFTWARE=1 python3 ../diagnostics/tests/support/linux-egl-probe.py
-          set +e
+          # GTK produced all 12/12 comparable samples in 51633727753.
+          # Repeat only WPE with a materially corrected window/input fixture.
           EC_QA_HEADED=0 node ../diagnostics/tests/linux-webkit-environment.browser.cjs
-          wpe=$?
-          EC_QA_HEADED=1 xvfb-run -a -s '-screen 0 1280x720x24' node ../diagnostics/tests/linux-webkit-environment.browser.cjs
-          gtk=$?
-          set -e
-          printf 'EC_LINUX_DIAGNOSTIC_EXIT wpe=%s gtk=%s strictAcceptance=false\n' "$wpe" "$gtk"
-          test "$wpe" -eq 0 && test "$gtk" -eq 0

@@ -50,13 +50,14 @@ function difference(a,b){
  return {elapsedMs:b.atMs-a.atMs,pressureUs:a.pressureUs!=null&&b.pressureUs!=null?b.pressureUs-a.pressureUs:null,hostStealTicks:a.cpu?.length>7&&b.cpu?.length>7?b.cpu[7]-a.cpu[7]:null,cpuQuota:b.cpuMax,cgroupUsageUs:delta('usage_usec'),cgroupThrottledUs:delta('throttled_usec'),cgroupThrottleCount:delta('nr_throttled'),processes};
 }
 const geometryEqual=(a,b)=>['range','left','top','width','height','scrollWidth'].every(k=>Number.isFinite(a[k])&&Number.isFinite(b[k])&&Math.abs(a[k]-b[k])<=1);
+function nativeInputVerdict(timing,moved){return {...timing,valid:timing.valid&&Number.isFinite(moved)&&moved>5,inputValid:Number.isFinite(moved)&&moved>5}}
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 function rasterDiff(a,b){
  if(a.width!==b.width||a.height!==b.height||a.data.length!==b.data.length)return {comparable:false,changed:null,maxDelta:null};
  let changed=0,maxDelta=0;for(let i=0;i<a.data.length;i+=4){let d=0;for(let c=0;c<4;c++)d=Math.max(d,Math.abs(a.data[i+c]-b.data[i+c]));if(d)changed++;maxDelta=Math.max(maxDelta,d)}
  return {comparable:true,changed,maxDelta};
 }
-module.exports={parseStat,mapDrivers,pressure,numericFields,geometryEqual,rasterDiff,difference};
+module.exports={parseStat,mapDrivers,pressure,numericFields,geometryEqual,rasterDiff,difference,nativeInputVerdict};
 
 async function run(){
  assert.equal(process.platform,'linux');
@@ -81,13 +82,17 @@ async function run(){
  async function idle(page){return summarize(await page.evaluate(()=>new Promise(resolve=>{const ts=[],start=performance.now();let hidden=document.hidden;function tick(t){ts.push(t);hidden||=document.hidden;if(performance.now()-start>=700)resolve({timestamps:ts,hidden});else requestAnimationFrame(tick)}requestAnimationFrame(tick)})))}
  async function sample(page,pane){
   await page.bringToFront();await settle(page,pane);const geometry=await geom(pane);assert(geometry.range>=320,'insufficient native scroll range');
-  await page.mouse.move(Math.round(geometry.left+geometry.width/2),Math.round(geometry.top+geometry.height/2));
+  const x=Math.round(geometry.left+geometry.width/2),y=Math.round(geometry.top+geometry.height/2);
+  await page.mouse.move(x,y);
+  const hit=await pane.evaluate((el,[x,y])=>{const n=document.elementFromPoint(x,y);return {visible:!document.hidden,focused:document.hasFocus(),withinScrollport:!!n&&el.contains(n),tag:n?.tagName||null,id:n?.id||null,classes:typeof n?.className==='string'?n.className.slice(0,140):null,scrollTop:el.scrollTop}},[x,y]);
   const a=hostSnapshot();
   await page.evaluate(()=>{window.__ecLinuxFrames=null;const ts=[],start=performance.now();let hidden=document.hidden;function tick(t){ts.push(t);hidden||=document.hidden;if(performance.now()-start>=700)window.__ecLinuxFrames={timestamps:ts,hidden};else requestAnimationFrame(tick)}requestAnimationFrame(tick)});
   await page.mouse.wheel(0,320);await page.waitForFunction(()=>Array.isArray(window.__ecLinuxFrames?.timestamps),{},{timeout:10000,polling:100});
   const raw=await page.evaluate(()=>window.__ecLinuxFrames);const b=hostSnapshot();
-  const moved=await pane.evaluate(el=>el.scrollTop);assert(moved>5,'native wheel did not scroll');
-  return {...summarize(raw),geometry,moved,host:difference(a,b)};
+  const moved=await pane.evaluate(el=>el.scrollTop);
+  // Keep invalid input observations, explicitly invalid; do not stop the
+  // other disjoint diagnostic workloads or claim a nonmoving run is green.
+  return {...nativeInputVerdict(summarize(raw),moved),geometry,moved,hit,host:difference(a,b)};
  }
  async function images(page){await page.evaluate(async()=>{const visible=[...document.images].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.height&&r.bottom>0&&r.top<innerHeight+400});await Promise.race([Promise.allSettled([document.fonts?.ready,...visible.map(i=>i.decode())]),new Promise(r=>setTimeout(r,900))])})}
  async function raster(page,pane,y){await pane.evaluate((el,y)=>el.scrollTop=y,y);await page.waitForTimeout(200);assert.equal(await pane.evaluate(el=>el.scrollTop),y,'raster scroll placement');return PNG.sync.read(await page.screenshot({animations:'disabled',caret:'hide'}))}
@@ -106,18 +111,21 @@ async function run(){
    const browser=await webkit.launch({headless:!headed,env});let ctx;
    try{
     ctx=await contextFor(browser);
+    // Match the already proven strict fixture's WPE window lifecycle:
+    // keep a live page present while the separate calibration page closes.
+    const live=await ctx.newPage();
     const control=await ctx.newPage();await control.goto('about:blank');await control.bringToFront();await control.waitForTimeout(250);
     const calm=await idle(control);await control.setContent(controlHtml);
     const moves=[await sample(control,control.locator('main')),await sample(control,control.locator('main'))];
+    assert(moves.every(r=>r.inputValid),'native calibration wheels must actually move');
     const calibration=calibrate(calm,moves);
     // JS WebGL label is only a secondary observation; not proof of native compositor choice.
     const webgl=await control.evaluate(()=>{const c=document.createElement('canvas'),g=c.getContext('webgl');if(!g)return null;const e=g.getExtension('WEBGL_debug_renderer_info');const out={renderer:g.getParameter(e?.UNMASKED_RENDERER_WEBGL||g.RENDERER),vendor:g.getParameter(e?.UNMASKED_VENDOR_WEBGL||g.VENDOR)};g.getExtension('WEBGL_lose_context')?.loseContext();return out});
     log('EC_LINUX_CONTROL',{trial:idx+1,arm,calibration,idle:calm,moves,webgl,processes:observeProcesses()});await control.close();
     const routeOrder=idx===1||idx===3?[...routes].reverse():routes;
     for(const route of routeOrder){
-     const live=await ctx.newPage();try{
-      await live.goto(host.base+route);await live.bringToFront();const p=live.locator(selector);await p.waitFor();await images(live);
-      const row=await sample(live,p);log('EC_LINUX_SAMPLE',{trial:idx+1,arm,route,kind:'live',...row,...evaluate(row,calibration)});
+      await live.goto(host.base+route);await live.bringToFront();const p=live.locator(selector);await p.waitFor();await live.waitForTimeout(150);await images(live);
+      const row=await sample(live,p);log('EC_LINUX_SAMPLE',{trial:idx+1,arm,route,kind:'live',...row,...evaluate(row,calibration),...(!row.inputValid?{verdict:'invalid-no-native-wheel'}:{})});
       if(!frozen.has(route)){
        await settle(live,p);const html=await live.evaluate(()=>{const root=document.documentElement.cloneNode(true);for(const e of root.querySelectorAll('script,iframe,object,embed,link[rel=modulepreload],link[rel=preload][as=script],meta[http-equiv=refresh]'))e.remove();for(const e of root.querySelectorAll('*'))for(const a of [...e.attributes])if(/^on/i.test(a.name))e.removeAttribute(a.name);return '<!doctype html>'+root.outerHTML});
        frozen.set(route,{html,digest:sha(html),geometry:await geom(p)});
@@ -130,16 +138,16 @@ async function run(){
        const still=await sample(page,pane);const start=await raster(page,pane,0),scrolled=await raster(page,pane,320);
        if(!references.has(route))references.set(route,{geometry:still.geometry,moved:still.moved,start,scrolled});
        const ref=references.get(route);const pixels={start:rasterDiff(ref.start,start),scrolled:rasterDiff(ref.scrolled,scrolled)};
-       const comparable=calibration.calibrated&&geometryEqual(fixture.geometry,still.geometry)&&geometryEqual(ref.geometry,still.geometry)&&Math.abs(ref.moved-still.moved)<=2&&pixels.start.changed===0&&pixels.scrolled.changed===0;
-       const report={trial:idx+1,arm,route,kind:'frozen',fixtureDigest:fixture.digest,comparable,pixels,...still,...evaluate(still,calibration)};results.push(report);log('EC_LINUX_SAMPLE',report);
-      }finally{await page.close();await ctx.unroute(url,handler)}
-     }finally{await live.close()}
+       const comparable=calibration.calibrated&&still.inputValid&&ref.moved>5&&geometryEqual(fixture.geometry,still.geometry)&&geometryEqual(ref.geometry,still.geometry)&&Math.abs(ref.moved-still.moved)<=2&&pixels.start.changed===0&&pixels.scrolled.changed===0;
+       const report={trial:idx+1,arm,route,kind:'frozen',fixtureDigest:fixture.digest,comparable,pixels,...still,...evaluate(still,calibration),...(!still.inputValid?{verdict:'invalid-no-native-wheel'}:{})};results.push(report);log('EC_LINUX_SAMPLE',report);
+      }finally{await page.close();await ctx.unroute(url,handler);await live.bringToFront()}
     }
    }finally{if(ctx)await ctx.close();await browser.close()}
   }
   assert.equal(results.length,12,'complete four-pass, three-route frozen experiment');
   for(const route of routes){const samples=results.filter(r=>r.route===route);log('EC_LINUX_PAIR',{route,comparable:samples.every(r=>r.comparable),samples:samples.map(r=>({arm:r.arm,trial:r.trial,p95:r.p95,max:r.max,moved:r.moved,verdict:r.verdict,pixels:r.pixels,comparable:r.comparable,pressureUs:r.host.pressureUs,cgroupThrottledUs:r.host.cgroupThrottledUs,hostStealTicks:r.host.hostStealTicks}))})}
   log('EC_LINUX_DONE',{frozenSamples:results.length,comparable:results.filter(r=>r.comparable).length,strictAcceptance:false});
+  assert(results.every(r=>r.comparable),'incomplete comparable frozen diagnostic; retain all invalid samples');
  }finally{await host.close()}
 }
 if(require.main===module)run().catch(error=>{console.error('EC_LINUX_DIAGNOSTIC_FAILED',error);process.exitCode=1});

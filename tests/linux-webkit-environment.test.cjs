@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {parseStat,mapDrivers,pressure,numericFields,geometryEqual,rasterDiff,difference}=require('./linux-webkit-environment.browser.cjs');
+const {parseStat,mapDrivers,pressure,numericFields,geometryEqual,rasterDiff,difference,nativeInputVerdict}=require('./linux-webkit-environment.browser.cjs');
 test('Linux process parsing selects actual driver mappings, without assuming unreadable maps equal software',()=>{
  assert.deepEqual(mapDrivers('1-2 r-xp 0 00:00 0 /lib/swrast_dri.so\n2-3 r-xp 0 00:00 0 /lib/libLLVM.so.19\n3-4 rw-p 0 00:00 0 /tmp/private-name\n4-5 r-xp 0 00:00 0 /lib/swrast_dri.so (deleted)\n'),['libLLVM.so.19','swrast_dri.so']);
  assert.deepEqual(mapDrivers(null),[]);
@@ -25,4 +25,10 @@ test('full RGBA parity rejects even one alpha difference and unmatched dimension
  assert.deepEqual(rasterDiff(a,{...b,width:1}),{comparable:false,changed:null,maxDelta:null});
  const g={range:800,left:0,top:0,width:390,height:650,scrollWidth:390};
  assert(geometryEqual(g,{...g,left:.5}));assert(!geometryEqual(g,{...g,range:802}));assert(!geometryEqual(g,{...g,top:null}));
+});
+test('stationary native wheel is invalid even with excellent raw timing',()=>{
+ const raw={valid:true,p95:17,max:17};
+ assert.deepEqual(nativeInputVerdict(raw,0),{...raw,valid:false,inputValid:false});
+ assert.deepEqual(nativeInputVerdict(raw,320),{...raw,inputValid:true});
+ assert.deepEqual(nativeInputVerdict({...raw,valid:false},320),{...raw,valid:false,inputValid:true});
 });
