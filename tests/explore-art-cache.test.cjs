@@ -104,21 +104,21 @@ test('New Releases renders the owner-approved smoother Cosmic Vortex artwork',()
  assert.match(app,/explore-art" src="img\/primary-3x2\/uncharted-seas-888\.webp"/);
 });
 
-test('approved Grimoire preview uses the guarded route and compact shell cache',()=>{
+test('Grimoire preview retains guarded route and prior artwork for rollback',()=>{
   const app=readFileSync(join(__dirname,'../app.js'),'utf8');
   assert.match(app,/const grimoireExploreDestination=\{href:"#\/collections",title:"Grimoire",icon:/);
   assert.match(app,/href:mountedCollectionsSurface\(\)\?grimoireExploreDestination.href:null/);
   assert(app.includes('role="link" aria-disabled="true" title="Coming soon"'));
   assert(app.includes('link.getAttribute("aria-disabled")==="true"'));
   const assets=runInNewContext(source+'\nArray.from(SHELL)',{self:{addEventListener(){}}});
-  assert.deepEqual(Array.from(assets.filter(x=>x.includes('/ancient-codex-'))),['img/explore/ancient-codex-320.webp']);
+  assert(!Array.from(assets).includes('img/explore/ancient-codex-320.webp'),'superseded icon not precached');
   const artwork=readFileSync(join(__dirname,'../img/explore/ancient-codex-320.webp'));
   assert.equal(createHash('sha256').update(artwork).digest('hex'),'fa49ce018635e913d81e690a70646f2d12519adbd64078682d1fde483b9fb1f1');
   assert(artwork.length<48*1024,'Compact artwork must not penalize launch');
 });
 
 
-test('original Explore art tiles are compact offline-safe and Inbox is an inert visual preview',()=>{
+test('original Explore artwork remains intact for rollback and Inbox is an inert visual preview',()=>{
  const app=readFileSync(join(__dirname,'../app.js'),'utf8');
  const assets=Array.from(runInNewContext(source+'\nArray.from(SHELL)',{self:{addEventListener(){}}}));
  const expected={
@@ -130,7 +130,7 @@ test('original Explore art tiles are compact offline-safe and Inbox is an inert 
  assert(app.includes('href:mountedCollectionsSurface()?grimoireExploreDestination.href:null},inboxExploreDestination]'));
  for(const [name,digest] of Object.entries(expected)){
   const path='img/explore/'+name+'-320.webp',bytes=readFileSync(join(__dirname,'../'+path));
-  assert.equal(assets.filter(v=>v===path).length,1);assert(app.includes('src="'+path+'"'));
+  assert(!assets.includes(path),'superseded icon not precached');assert(!app.includes('src="'+path+'"'));
   assert.equal(createHash('sha256').update(bytes).digest('hex'),digest);assert(bytes.length<48*1024);
  }
 });
@@ -141,7 +141,25 @@ test('Explore applies scoped native iOS callout and drag suppression without cha
  assert.match(css,/\.explore-choice\{[^}]*-webkit-touch-callout:none;[^}]*-webkit-user-drag:none;/);
  assert.match(css,/\.explore-choice :is\(\.explore-destination-icon,\.explore-destination-art,b\)\{[^}]*pointer-events:none;-webkit-touch-callout:none;/);
  assert.match(app,/<a class="explore-choice" draggable="false"/);
- for(const name of ['dragon-awakening','iron-crown','ancient-codex','raven-courier']){
-  assert.match(app,new RegExp('img/explore/'+name+'-320\\.webp"[^>]*draggable="false"'));
+ for(const name of ["champagne-new-releases-v1","champagne-commander-discovery-v1","champagne-grimoire-v1","champagne-inbox-v1"]){
+  assert.match(app,new RegExp('img/explore/'+name+'\\.svg"[^>]*draggable="false"'));
  }
+});
+
+test('the exact soft-champagne glyph set is cached and rendered as decorative artwork',()=>{
+ const app=readFileSync(join(__dirname,'../app.js'),'utf8');
+ const assets=Array.from(runInNewContext(source+'\nArray.from(SHELL)',{self:{addEventListener(){}}}));
+ const paths=["img/explore/champagne-new-releases-v1.svg","img/explore/champagne-commander-discovery-v1.svg","img/explore/champagne-grimoire-v1.svg","img/explore/champagne-inbox-v1.svg"];
+ const titles=['New Releases','Commander Discovery','Grimoire','Inbox'];
+ for(let i=0;i<paths.length;i++){
+  const path=paths[i],bytes=readFileSync(join(__dirname,'../'+path)),svg=bytes.toString('utf8');
+  assert.equal(assets.filter(v=>v===path).length,1);
+  assert(app.includes('title:"'+titles[i]+'",icon:\'<img class="explore-destination-art" src="'+path+'"'));
+  assert(app.includes('src="'+path+'" width="320" height="320" alt="" decoding="async" draggable="false"'));
+  assert.match(svg,/width="320" height="320" viewBox="0 0 80 80" fill="none" stroke="#EDE3D0" stroke-width="2.25"/);
+  assert.doesNotMatch(svg,/<(?:image|script|foreignObject|filter)\b|\bhref=/i);
+  assert(bytes.length<1024,'compact local vector');
+ }
+ assert(app.includes('const exploreArtPaths='+JSON.stringify(paths)));
+ assert.equal(new Set(paths.map(path=>readFileSync(join(__dirname,'../'+path),'utf8'))).size,4);
 });
