@@ -99,6 +99,24 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       assert.equal(closing.centerRim,"none","empty center card rim must not remain visible");
       assert.equal(closing.flights,1,"exactly one returning face");
       assert.match(closing.flyingRim,/rgba\(255,\s*255,\s*255,\s*0\.22\)/,"the rim remains on the returning card");
+      // Sample the *same elapsed time* on the painted closing layers. A
+      // separately finished 95ms scrim used to leave a still-moving face
+      // floating above the undimmed grid. Keep the previous midflight checks.
+      const layerClock=await page.evaluate(()=>{
+        const viewer=document.querySelector(".viewer"),flight=viewer.querySelector(".decklist-shared-flight");
+        const panel=viewer.querySelector("#vinfo"),scrim=viewer.querySelector(".scrim"),chrome=viewer.querySelector(".v-top");
+        const duration=flight.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.transform)).effect.getTiming().duration;
+        const layers=[scrim,panel,chrome].map(node=>node.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.opacity!==undefined)));
+        const samples=[.42,.75,.95].map(progress=>{
+          for(const animation of [...layers,...flight.getAnimations()]){animation.pause();animation.currentTime=duration*progress;}
+          return [scrim,panel,chrome].map(node=>Number(getComputedStyle(node).opacity));
+        });
+        return {duration,durations:layers.map(a=>a.effect.getTiming().duration),samples};
+      });
+      assert.deepEqual(layerClock.durations,[layerClock.duration,layerClock.duration,layerClock.duration]);
+      for(const [shade,panel,chrome] of layerClock.samples){
+        assert(shade>0&&shade<1&&panel>0&&panel<shade&&chrome>0&&chrome<shade,JSON.stringify(layerClock));
+      }
       await page.evaluate(()=>{
         for(const animation of document.querySelector(".viewer")?.getAnimations({subtree:true})||[])animation.finish();
       });

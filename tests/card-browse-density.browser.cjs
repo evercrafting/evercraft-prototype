@@ -117,6 +117,56 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     assert.match(await grid.locator(".directory-card-art img").first().evaluate(img=>getComputedStyle(img).borderRadius),/4\.6%/,"Commander uses the same proportional scan clip");
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.ec5).prefs.commanderGridColumns),"2");
     await page.goto(server.base+"#/cards");await grid.waitFor();assert.equal(await columns(),1);
+    // After the original density-only snapshot, pixel and persisted-route
+    // assertions: opening a card scrolls it into view and can legitimately
+    // append a paginated batch. Never interleave that with strict membership
+    // checks intended to measure a density-only change.
+    if(width===390)for(const [label,n] of [["Two columns",2],["Compact grid",3],["One column",1]]){
+      await pick(label,n);
+      const tile=grid.locator(".directory-card").first();
+      await tile.scrollIntoViewIfNeeded();
+      const phase=await tile.evaluate(button=>{
+       button.click();
+       const sheet=document.querySelector(".cdsheet"),bg=sheet?.previousElementSibling,flight=document.querySelector(".discovery-shared-flight");
+       const motion=flight?.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.transform));
+       if(!motion)return null;
+       const layers=[bg,sheet].map(node=>node.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.opacity!==undefined)));
+       const duration=motion.effect.getTiming().duration;
+       const samples=[.25,.42,.75].map(progress=>{
+        for(const a of [motion,...layers]){a.pause();a.currentTime=duration*progress;}
+        return [Number(getComputedStyle(bg).opacity),Number(getComputedStyle(sheet).opacity),Number(getComputedStyle(flight).opacity)];
+       });
+       for(const a of [motion,...layers])a.finish();
+       return {duration,durations:layers.map(a=>a.effect.getTiming().duration),samples};
+      });
+      assert(phase,"decoded tile has one shared entrance at density "+n);
+      assert.deepEqual(phase.durations,[phase.duration,phase.duration]);
+      for(const [shade,detail,face] of phase.samples)
+       assert(shade>detail&&detail>0&&shade<1&&face===1,JSON.stringify(phase));
+      await page.waitForFunction(()=>!document.querySelector(".discovery-shared-flight"));
+      const exit=await page.evaluate(()=>{
+        const sheet=document.querySelector(".cdsheet"),bg=sheet.previousElementSibling;
+        sheet.querySelector(".cdx").click();
+        const flight=document.querySelector(".discovery-shared-flight");
+        const motion=flight?.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.transform));
+        if(!motion)return null;
+        const layers=[bg,sheet].map(node=>node.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.opacity!==undefined)));
+        const duration=motion.effect.getTiming().duration;
+        const samples=[.42,.75,.95].map(progress=>{
+          for(const a of [motion,...layers]){a.pause();a.currentTime=duration*progress;}
+          return [Number(getComputedStyle(bg).opacity),Number(getComputedStyle(sheet).opacity),
+            Number(getComputedStyle(flight).opacity),document.querySelectorAll(".discovery-shared-flight").length];
+        });
+        for(const a of [motion,...layers])a.finish();
+        return {duration,durations:layers.map(a=>a.effect.getTiming().duration),samples};
+      });
+      assert(exit,"decoded tile has one shared return at density "+n);
+      assert.deepEqual(exit.durations,[exit.duration,exit.duration]);
+      for(const [shade,detail,face,count] of exit.samples)
+        assert(shade>detail&&detail>0&&shade<1&&face===1&&count===1,JSON.stringify(exit));
+      await page.locator(".cdsheet").waitFor({state:"detached"});
+      assert.equal(await columns(),n===3?compact:n);
+    }
     assert.deepEqual(errors,[]);
     console.log(name+" "+width+" PASS: single/two/compact grids, decoded image identity, card proportions/order, escape, list return, reload and independent Commander density");
    }finally{await context.close()}

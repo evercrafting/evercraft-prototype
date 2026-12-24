@@ -56,7 +56,9 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     await new Promise(requestAnimationFrame);
     const img=el.querySelector(".lb-img:not([aria-hidden])"),r=img.getBoundingClientRect();
     return {x:r.x,y:r.y,width:r.width,height:r.height,under:Number(getComputedStyle(document.querySelector(".viewer .v-content")).opacity),
-      shade:Number(getComputedStyle(el.querySelector(".lb-bg")).opacity),regularScrim:Number(getComputedStyle(document.querySelector(".viewer .scrim")).opacity),shown:el.querySelectorAll(".lb-img").length,photo:img.currentSrc};
+      shade:Number(getComputedStyle(el.querySelector(".lb-bg")).opacity),regularScrim:Number(getComputedStyle(document.querySelector(".viewer .scrim")).opacity),shown:el.querySelectorAll(".lb-img").length,photo:img.currentSrc,
+      control:Number(getComputedStyle(el.querySelector(".lb-x")).opacity),
+      controlStart:Number(el.querySelector(".lb-x").getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.opacity!==undefined))?.effect.getKeyframes()[0].opacity)};
    },ms);
   }
   await p.evaluate(()=>window.holdSharedTransition=true);
@@ -87,6 +89,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
   const returning=await snapshotAt(15);
   assert(returning.width<=halfway.width+1&&returning.width>=source.width-2);
   assert.equal(returning.photo,halfway.photo);
+  assert(Math.abs(returning.controlStart-halfway.control)<.02,"interrupting entrance must retain actual close-button opacity, not reset it to the matte");
   await p.evaluate(()=>window.holdSharedTransition=false);
   await art.evaluate(el=>el.click());
   await settled();
@@ -97,6 +100,31 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
   await lb.waitFor({state:"detached"});
   assert.equal(await center.evaluate(el=>getComputedStyle(el).visibility),"visible");
   assert.equal(await viewer.evaluate(el=>getComputedStyle(el).opacity),"1");
+  // One held real fullscreen return with the opacity layers sampled on
+  // the artwork's clock. Preserve the preceding rapid reversal and ordinary
+  // unheld return checks unchanged.
+  await open();await settled();
+  await p.evaluate(()=>window.holdSharedTransition=true);
+  await close.evaluate(el=>el.click());
+  const layerClock=await lb.evaluate(el=>{
+    const art=el.querySelector(".lb-img").getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.transform));
+    const nodes=[el.querySelector(".lb-bg"),document.querySelector(".viewer .v-content")];
+    const layers=nodes.map(node=>node.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.opacity!==undefined)));
+    const duration=art.effect.getTiming().duration;
+    const samples=[.42,.75,.95].map(progress=>{
+      for(const animation of [art,...layers]){animation.pause();animation.currentTime=duration*progress;}
+      return nodes.map(node=>Number(getComputedStyle(node).opacity));
+    });
+    const result={duration,durations:layers.map(a=>a.effect.getTiming().duration),samples};
+    window.holdSharedTransition=false;
+    for(const animation of [art,...layers])animation.finish();
+    return result;
+  });
+  assert.deepEqual(layerClock.durations,[layerClock.duration,layerClock.duration]);
+  for(const [matte,detail] of layerClock.samples)
+    assert(matte>0&&matte<1&&detail>0&&detail<1&&Math.abs(matte+detail-1)<.02,JSON.stringify(layerClock));
+  await lb.waitFor({state:"detached"});
+  assert.equal(await center.evaluate(el=>getComputedStyle(el).visibility),"visible");
   async function rapid(loops){
    for(let n=0;n<loops;n++){
     await open();
