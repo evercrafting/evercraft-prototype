@@ -3197,7 +3197,7 @@ function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,
 // One presented transform and one scrim owner through drag, interruption and return.
 function bindNonCardSheetPull(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,close=null}={}){
   const full=sheet.dataset.sheetMotion==="notifications";
-  // Move a fixed rounded paint plane within the existing rectangular sheet.
+  // Move only a small fixed-radius cap over the sheet’s static matte.
   // Reveal the top contour without repainting the radius or clipping content.
   const contour=full?document.createElement("div"):null;
   if(contour){

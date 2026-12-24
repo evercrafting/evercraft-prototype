@@ -38,8 +38,10 @@ const frameTimes=async page=>page.evaluate(()=>new Promise(resolve=>{
     await p.locator(".sheet").evaluate(e=>Promise.all(e.getAnimations().map(a=>a.finished.catch(()=>{}))));
     await p.evaluate(()=>{send("start",0);send("move",18)});
     assert.equal(await p.evaluate(()=>position()),18);
-    const paint=await p.locator(".sheet").evaluate(s=>{const cs=getComputedStyle(s);return {clip:cs.clipPath,radius:s.querySelector(".ec-noncard-sheet-contour")?24+new DOMMatrixReadOnly(getComputedStyle(s.querySelector(".ec-noncard-sheet-contour")).transform).m42:parseFloat(cs.borderTopLeftRadius),material:getComputedStyle(s.querySelector(".ec-noncard-sheet-contour")||s,s.querySelector(".ec-noncard-sheet-contour")?null:"::before").backgroundColor,scrim:getComputedStyle(s.previousElementSibling).backdropFilter}});
-    assert.equal(paint.scrim,"none");assert.match(paint.material,/rgba\(16, 18, 20, 0.94\)/);if(type==="full"){assert.equal(paint.clip,"none");assert(Math.abs(parseFloat(paint.radius)-24*18/110)<.1)}
+    const paint=await p.locator(".sheet").evaluate(s=>{const cs=getComputedStyle(s);return {clip:cs.clipPath,radius:s.querySelector(".ec-noncard-sheet-contour")?24+new DOMMatrixReadOnly(getComputedStyle(s.querySelector(".ec-noncard-sheet-contour")).transform).m42:parseFloat(cs.borderTopLeftRadius),material:getComputedStyle(s.querySelector(".ec-noncard-sheet-contour")||s,s.querySelector(".ec-noncard-sheet-contour")?null:"::before").backgroundColor,capHeight:s.querySelector(".ec-noncard-sheet-contour")?.getBoundingClientRect().height,bodyPaint:getComputedStyle(s,"::before").backgroundColor,bodyTop:getComputedStyle(s,"::before").top,scrim:getComputedStyle(s.previousElementSibling).backdropFilter}});
+    assert.equal(paint.scrim,"none");
+    if(type==="full"){assert.equal(paint.material,"rgb(16, 18, 20)");assert.equal(paint.bodyPaint,paint.material);assert.equal(paint.capHeight,48);assert.equal(paint.bodyTop,"24px");assert.equal(paint.clip,"none");assert(Math.abs(parseFloat(paint.radius)-24*18/110)<.1)}
+    else assert.match(paint.material,/rgba\(16, 18, 20, 0.94\)/);
     if(type==="full"){
       const radius=()=>p.locator(".sheet").evaluate(s=>24+new DOMMatrixReadOnly(getComputedStyle(s.querySelector(".ec-noncard-sheet-contour")).transform).m42);
       for(const [y,r] of [[55,12],[110,22.9],[140,24],[22,4.8],[18,24*18/110]]){
