@@ -3063,28 +3063,26 @@ function dismissSheet(sheet=document.querySelector(".sheet"),close=null){
   settleSheetExit(sheet,exit,timing,close,preference);
 }
 I.closesheet=()=>dismissSheet();
+// Card-detail pulls use the existing artwork-flight owner; ordinary sheets retain their own gesture.
+let discoveryCardPull={paint:()=>{},cancel:()=>{}};
 function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,close=null}={}){
   let gesture=null,frame=0,offset=0;
   const notificationsMotion=usesNotificationsSheetMotion(sheet);
-  const sharedCardMotion=sheet.classList.contains("discovery-shared-open");
-  // Card detail keeps the stationary page in view during a finger pull.
-  // A short pull must expose the header immediately, not wait for dismissal.
-  const cardRevealDistance=76;
+  const sharedCardMotion=sheet.classList.contains("cdsheet");
   const clipFullHeightSheet=sheet.dataset.sheetMotion==="notifications";
   const backdrop=sheet.previousElementSibling;
   const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
-  let topInset=0,cardPullMaterialTimer=0;
+  let topInset=0;
   function flush(){
     cancelAnimationFrame(frame);
     frame=0;
     if(reducedMotion.matches||sheet.dataset.dismissing||!sheet.isConnected)return;
+    if(sharedCardMotion){discoveryCardPull.paint(sheet,offset);return;}
     sheet.style.transform="translate3d(0,"+offset+"px,0)";
     if(notificationsMotion){
       const progress=Math.min(1,offset/110);
       if(clipFullHeightSheet)sheet.style.clipPath=`inset(${topInset*progress}px 0 0 round ${24*progress}px ${24*progress}px 0 0)`;
       backdrop.style.opacity=String(1-.62*progress);
-    }else if(sharedCardMotion){
-      backdrop.style.opacity=String(Math.max(0,1-offset/cardRevealDistance));
     }
   }
   function atTop(target){
@@ -3124,13 +3122,6 @@ function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,
       if(notificationsMotion){
         topInset=parseFloat(getComputedStyle(chrome).paddingTop)||0;
         backdrop.style.transition="none";
-      }else if(sharedCardMotion){
-        // Reversal/cancellation may leave a running opacity transition.
-        // The finger owns shade from this sample onward.
-        backdrop.getAnimations().forEach(animation=>animation.cancel());
-        backdrop.style.transition="none";
-        clearTimeout(cardPullMaterialTimer);
-        sheet.classList.add("discovery-pull-solid");
       }
       if(event.pointerId!=null)sheet.setPointerCapture(event.pointerId);
       sheet.classList.add("sheet-dragging");
@@ -3158,19 +3149,13 @@ function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,
     }
     sheet.classList.remove("sheet-dragging");
     flush();
+    if(sharedCardMotion){discoveryCardPull.cancel(sheet);return;}
     sheet.style.transition=reducedMotion.matches?"none":notificationsMotion?"transform 270ms cubic-bezier(.2,.75,.25,1), clip-path 270ms cubic-bezier(.2,.75,.25,1)":"transform .2s ease-out";
     sheet.style.transform="";
     if(notificationsMotion){
       if(clipFullHeightSheet)sheet.style.clipPath="inset(0px 0 0 round 0px 0px 0px 0px)";
       backdrop.style.transition=reducedMotion.matches?"none":"opacity 270ms ease-out";
       backdrop.style.opacity="";
-    }else if(sharedCardMotion){
-      backdrop.style.transition=reducedMotion.matches?"none":"opacity 160ms cubic-bezier(.22,.68,.28,1)";
-      backdrop.style.opacity="";
-      clearTimeout(cardPullMaterialTimer);
-      cardPullMaterialTimer=setTimeout(()=>{
-        if(!gesture?.dragging&&!sheet.dataset.dismissing)sheet.classList.remove("discovery-pull-solid");
-      },reducedMotion.matches?0:200);
     }
   }
 
@@ -16110,6 +16095,7 @@ function cardFlightOpacityFrames(from,to,layer,opening,handoff=opening?.50:0){
     :[{offset:0,opacity:from},{offset:handoff,opacity:from,easing:ease},{offset:1,opacity:to}];
 }
 function cardFlightOpacityTiming(duration){return {duration,easing:"linear",fill:"both"};}
+const CARD_ARTWORK_PULL_RETURN_CURVE="cubic-bezier(.30,.12,.38,1)";
 function cardFlightPullLayers(y){
   const p=Math.max(0,Math.min(1,y/76)),handoff=.30;
   return {shade:1-Math.max(0,(p-handoff)/(1-handoff)),chrome:1-Math.min(1,p/handoff)};
@@ -16122,7 +16108,7 @@ function animateSharedCard(view,{from,to,shadeFrom,shadeTo,surfaceFrom,surfaceTo
   // A captured swipe starts the return gently, independently of pull opacity.
   const sharedDecklist=view.d.hasAttribute("data-shared-decklist");
   const sharedReveal=sharedDecklist||view.d.hasAttribute("data-shared-detail");
-  const timing={duration,easing:sharedReveal?"cubic-bezier(.22,.68,.28,1)":returningSwipe?"cubic-bezier(.31,.04,.35,1)":"cubic-bezier(.24,.72,.26,1)",fill:"both"};
+  const timing={duration,easing:sharedReveal?(returningSwipe?CARD_ARTWORK_PULL_RETURN_CURVE:"cubic-bezier(.22,.68,.28,1)"):returningSwipe?"cubic-bezier(.31,.04,.35,1)":"cubic-bezier(.24,.72,.26,1)",fill:"both"};
   view.d.classList.add("is-shared-moving");
   const start=sharedCardMatrix(from,view.f),end=sharedCardMatrix(to,view.f);
   image.style.transformOrigin="0 0";
@@ -27000,10 +26986,10 @@ document.addEventListener("visibilitychange",()=>{
     stop(s);hide(s,null);
     if(state===s)state=null;
   }
-  function flight(s,{art,card,from,to,frame,opening,shadeFrom,chromeFrom,neighborFrom,panelFrom,done}){
+  function flight(s,{art,card,from,to,frame,opening,shadeFrom,chromeFrom,neighborFrom,panelFrom,done,returningPull=false}){
     const viewer=s.viewer,scrim=viewer.querySelector(".scrim"),controls=chrome(viewer);
     const duration=opening?OPEN_MS:CLOSE_MS;
-    const timing={duration,easing:EASE,fill:"both"};
+    const timing={duration,easing:returningPull?CARD_ARTWORK_PULL_RETURN_CURVE:EASE,fill:"both"};
     // At commit only the selected decoded artwork travels; side previews
     // and chrome are synchronously hidden. Entrance keeps the carousel motion.
     const contentTiming=cardFlightOpacityTiming(duration);
@@ -27174,6 +27160,8 @@ document.addEventListener("visibilitychange",()=>{
     const chromeFrom=chrome(viewer).map(el=>Number(getComputedStyle(el).opacity));
     const neighborFrom=neighbors(viewer).map(el=>getComputedStyle(el).transform);
     const panelFrom=Number(getComputedStyle(viewer.querySelector("#vinfo")).opacity);
+    const pose=getComputedStyle(viewer.querySelector(".v-content")).transform;
+    const returningPull=pose!=="none"&&new DOMMatrixReadOnly(pose).m42>1;
     // Close may arrive while the carousel is still sliding horizontally.
     // Freeze its actual presentation, not its logical settled position.
     const track=viewer.querySelector("#track");
@@ -27188,7 +27176,7 @@ document.addEventListener("visibilitychange",()=>{
     viewer.style.pointerEvents="none";
     releaseCoreModal(viewer,false);
     flight(s,{art,card,from,to:target,frame:from,
-      opening:false,shadeFrom,chromeFrom,neighborFrom,panelFrom,done:()=>baseClose(viewer)});
+      opening:false,shadeFrom,chromeFrom,neighborFrom,panelFrom,returningPull,done:()=>baseClose(viewer)});
   };
   reduced.addEventListener("change",()=>{
     const s=state;if(!reduced.matches||!s?.motion)return;
@@ -27304,7 +27292,7 @@ document.addEventListener("visibilitychange",()=>{
   }
   retargetDiscoveryDetail=(sheet,card)=>{
     const s=state;
-    if(!s||s.sheet!==sheet||s.closing)return;
+    if(!s||s.sheet!==sheet||s.closing||!s.identity)return;
     hideSource(s,false);
     const candidates=[...document.querySelectorAll(TILE)].filter(tile=>
       tile.closest("main")&&(tile.closest("[data-release-group]")?.dataset.releaseGroup||"")===s.identity.group);
@@ -27322,13 +27310,15 @@ document.addEventListener("visibilitychange",()=>{
   };
   function restore(s=state){
     if(!s)return;
-    stop(s);s.bridgeRelease?.();hideSource(s,false);
+    clearPull(s);stop(s);s.bridgeRelease?.();hideSource(s,false);
     if(state===s)state=null;
   }
-  function flight(s,{art,from,to,frame,opening,shadeFrom,panelFrom,foregroundFrom,done}){
+  function flight(s,{art,from,to,frame,opening,shadeFrom,panelFrom,foregroundFrom,done,pullCancel=false,returningPull=false,fadeArt=false}){
     const sheet=s.sheet,bg=sheet.previousElementSibling,card=sheet.querySelector("#cdimg");
-    const duration=opening?OPEN_MS:CLOSE_MS;
-    const timing={duration,easing:EASE,fill:"both"};
+    const duration=pullCancel?160:opening?OPEN_MS:CLOSE_MS;
+    // A finger-tracked card may reverse direction at release. Start that
+    // flight gently instead of a second abrupt ease-out from the open pose.
+    const timing={duration,easing:returningPull?CARD_ARTWORK_PULL_RETURN_CURVE:EASE,fill:"both"};
     // On entry stage sheet material and foreground. At committed return
     // the *whole* existing sheet (including edge, shadow and backing) is
     // absent from the first paint; the independent backdrop alone fades.
@@ -27339,18 +27329,18 @@ document.addEventListener("visibilitychange",()=>{
     sheet.classList.toggle("card-flight-return",!opening);
     if(art){
       card?.classList.add("decklist-shared-art-hidden");
-      Object.assign(art.style,{left:frame.left+"px",top:frame.top+"px",width:frame.width+"px",height:frame.height+"px"});
+      Object.assign(art.style,{left:frame.left+"px",top:frame.top+"px",width:frame.width+"px",height:frame.height+"px",transform:matrix(from,frame)});
       // A sibling owns viewport coordinates. The panel can fade/hold the
       // finger's dragged position without moving or clipping the card.
       sheet.after(art);
     }
     if(bg){bg.style.animation="none";bg.style.transition="none";bg.getAnimations().forEach(a=>a.cancel());bg.classList.add("discovery-motion-scrim");bg.style.opacity=String(shadeFrom);}
     sheet.style.opacity=String(opening?panelFrom:0);
-    const move=art?.animate([{transform:matrix(from,frame)},{transform:matrix(to,frame)}],timing);
+    const move=art?.animate([{transform:matrix(from,frame),...(fadeArt?{opacity:1}:{})},{transform:matrix(to,frame),...(fadeArt?{opacity:0}:{})}],timing);
     const shade=bg?.animate(cardFlightOpacityFrames(shadeFrom,opening?1:0,"matte",opening,handoff),revealTiming);
     const panel=sheet.animate(cardFlightOpacityFrames(panelFrom,opening?1:0,opening?"matte":"content",opening,handoff),revealTiming);
     const content=front.map((el,i)=>el.animate(cardFlightOpacityFrames(initial[i]??0,opening?1:0,"content",opening,handoff),revealTiming));
-    const motion={art,animations:[move,shade,panel,...content].filter(Boolean),timer:0,handoffFrame:0,handingOff:false,opening,done};
+    const motion={art,animations:[move,shade,panel,...content].filter(Boolean),timer:0,handoffFrame:0,handingOff:false,opening,done,pullCancel};
     s.motion=motion;
     const finish=()=>{
       if(state!==s||s.motion!==motion||!sheet.isConnected||motion.handingOff)return;
@@ -27380,6 +27370,80 @@ document.addEventListener("visibilitychange",()=>{
     };
     motion.timer=setTimeout(fallback,duration+45);
   }
+  // The actual sheet stays mounted and receives the ongoing touch, but
+  // contributes no pixels during a recognized pull. Reuse the same decoded
+  // face across drag, reversal and committed flight; never redraw per sample.
+  function restorePullFocus(s,pull){
+    const focus=pull?.focus;
+    if(focus?.isConnected&&!s.closing&&!s.sheet.contains(document.activeElement))
+      focus.focus({preventScroll:true});
+  }
+  function clearPull(s,restoreFocus=false){
+    const pull=s?.pull;
+    if(!pull)return;
+    s.pull=null;
+    pull.art?.remove();
+    s.sheet.classList.remove("discovery-artwork-pull");
+    const bg=s.sheet.previousElementSibling;
+    if(bg){bg.style.opacity="";bg.style.transition="";}
+    if(restoreFocus)restorePullFocus(s,pull);
+  }
+  function pullState(sheet){
+    if(state?.sheet===sheet)return state;
+    if(state)restore(state);
+    return state={sheet,source:null,identity:null,motion:null,closing:false};
+  }
+  discoveryCardPull={
+    paint(sheet,offset){
+      if(reduced.matches||!sheet.isConnected||sheet.dataset.dismissing)return;
+      const s=pullState(sheet);
+      if(s.closing)return;
+      const bg=sheet.previousElementSibling,card=sheet.querySelector("#cdimg");
+      let pull=s.pull;
+      if(!pull){
+        const previous=s.motion,base=rectOf(previous?.art||card);
+        const scroll=sheet.querySelector(".sheet-scroll"),clip=scroll?.getBoundingClientRect();
+        // A scrolled-away face must not be resurrected above its scrollport.
+        const unclipped=!!base&&(!clip||base.top>=clip.top-2&&base.bottom<=clip.bottom+2);
+        const art=visible(base)&&(previous?.art||unclipped&&!card?.classList.contains("cd-card-clipped-away"))
+          ?previous?.art||snapshot(card?.querySelector(".discovery-artwork-bridge")||card?.querySelector("img")):null;
+        const shade=Number(getComputedStyle(bg).opacity);
+        stop(s);
+        const focus=sheet.contains(document.activeElement)?document.activeElement:previous?.pullFocus;
+        s.pull=pull={art,base,shade,focus};
+        // Capture before disabling an entrance or cancellation animation.
+        sheet.style.animation="none";sheet.style.transform="none";
+        sheet.classList.add("discovery-artwork-pull");
+        bg.getAnimations().forEach(animation=>animation.cancel());
+        bg.style.animation="none";bg.style.transition="none";
+        if(art){
+          Object.assign(art.style,{left:base.left+"px",top:base.top+"px",width:base.width+"px",height:base.height+"px",transform:"none",opacity:"1"});
+          sheet.after(art);
+        }
+      }
+      // The viewport-sized matte is stationary, and only the card follows
+      // the finger. No sheet translation, shadow, grip or detail raster.
+      if(pull.art){
+        const scale=cardPullFrame(offset,innerHeight,true).scale;
+        const x=(pull.base.width*(1-scale))/2;
+        pull.art.style.transform="translate3d("+x+"px,"+offset+"px,0) scale("+scale+")";
+      }
+      bg.style.opacity=String(pull.shade*Math.max(0,1-offset/76));
+    },
+    cancel(sheet){
+      const s=state;
+      if(!s||s.sheet!==sheet||!s.pull||s.closing)return;
+      const bg=sheet.previousElementSibling,card=sheet.querySelector("#cdimg");
+      const pull=s.pull,from=rectOf(pull.art),to=rectOf(card);
+      const art=from&&to?pull.art:null;
+      const shadeFrom=Number(getComputedStyle(bg).opacity);
+      clearPull(s);
+      if(reduced.matches||!sheet.isConnected){restorePullFocus(s,pull);return;}
+      flight(s,{art,from,to,frame:to,opening:true,shadeFrom,panelFrom:0,
+        foregroundFrom:foreground(sheet).map(()=>0),pullCancel:true,done:()=>restorePullFocus(s,pull)});
+      if(s.motion)s.motion.pullFocus=pull.focus;
+    }
+  };
   function syncClip(sheet=sheetOf()){
     if(!sheet)return;
     const scroll=sheet.querySelector(".sheet-scroll"),card=sheet.querySelector("#cdimg");
@@ -27432,7 +27496,7 @@ document.addEventListener("visibilitychange",()=>{
       shadeFrom:tapped.reversal?.shade??0,panelFrom:tapped.reversal?.panel??0,foregroundFrom:tapped.reversal?.foreground,done:()=>{}});
     bindClip(sheet);
     sheet.addEventListener("pointerdown",event=>{
-      if(state===s&&s.motion&&!s.closing&&!event.target.closest(".cdx"))stop(s);
+      if(state===s&&s.motion&&!s.motion.pullCancel&&!s.closing&&!event.target.closest(".cdx"))stop(s);
     },true);
   }
   const baseUt=ut;
@@ -27460,26 +27524,27 @@ document.addEventListener("visibilitychange",()=>{
       if(s.closing)return;
       const card=current.querySelector("#cdimg"),source=findSource(s);
       const target=source&&rectOf(source.querySelector("img")||source);
-      const previous=s.motion,from=rectOf(previous?.art||card);
-      const bitmap=previous?.art||card?.querySelector(".discovery-artwork-bridge")||card?.querySelector("img");
-      const art=visible(target)&&visible(from)?snapshot(bitmap):null;
+      const previous=s.motion,pull=s.pull,from=rectOf(pull?.art||previous?.art||card);
+      const bitmap=pull?.art||previous?.art||card?.querySelector(".discovery-artwork-bridge")||card?.querySelector("img");
+      const fadeArt=!!pull?.art&&!visible(target);
+      const art=visible(from)&&(visible(target)||fadeArt)&&(!pull||pull.art)?pull?.art||snapshot(bitmap):null;
       const bg=current.previousElementSibling;
       const shadeFrom=Number(getComputedStyle(bg||current).opacity);
       const panelFrom=Number(getComputedStyle(current).opacity);
       const foregroundFrom=readForeground(current);
-      // Preserve a finger-dragged sheet in its actual position; do not
-      // restore the top before reverse motion (the visible one-frame snap).
+      // Capture the current finger-tracked face before retiring its owner.
+      // The stationary sheet is never used as the gesture's moving plane.
       const transform=getComputedStyle(current).transform;
       current.dataset.dismissing="true";current.inert=true;
       current.style.transition="none";current.style.transform=transform;
       s.closing=true;
-      stop(s);
+      clearPull(s);stop(s);
       if(art)hideSource(s,true);else hideSource(s,false);
       // A departing overlay is visually present but no longer owns input.
       // Restore the source focus and admit the next touch immediately.
       current.style.pointerEvents="none";if(bg)bg.style.pointerEvents="none";
       releaseCoreModal(current,true);
-      flight(s,{art,from,to:target,frame:from,opening:false,shadeFrom,panelFrom,foregroundFrom,done:()=>{
+      flight(s,{art,from,to:fadeArt?from:target,frame:from,opening:false,shadeFrom,panelFrom,foregroundFrom,returningPull:!!pull,fadeArt,done:()=>{
         restore(s);
         (close||sheetDismissHandlers.get(current)||K)();
       }});
@@ -27488,8 +27553,12 @@ document.addEventListener("visibilitychange",()=>{
     return baseDismiss.apply(this,arguments);
   };
   reduced.addEventListener("change",()=>{
-    const s=state;if(!reduced.matches||!s?.motion)return;
-    if(s.closing)s.motion.done?.();else stop(s);
+    const s=state;if(!reduced.matches||!s)return;
+    clearPull(s,true);
+    if(s.closing)s.motion?.done?.();else{
+      const motion=s.motion;stop(s);
+      if(motion?.pullCancel)restorePullFocus(s,{focus:motion.pullFocus});
+    }
   });
   const baseK=K;
   K=function(){

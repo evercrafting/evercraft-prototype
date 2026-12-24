@@ -249,8 +249,10 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
             Object.defineProperty(event,"changedTouches",{value:[point]});
             handle.dispatchEvent(event);
           };
+          const restPanel=sheet.getBoundingClientRect().top,rest=card.getBoundingClientRect();
           send("touchstart",0);send("touchmove",76);
-          const before=card.getBoundingClientRect(),beforePanel=sheet.getBoundingClientRect().top;
+          const held=document.querySelector(".discovery-shared-flight"),before=held?.getBoundingClientRect(),beforePanel=sheet.getBoundingClientRect().top;
+          const interactiveHidden=Number(getComputedStyle(sheet).opacity)===0;
           send("touchend",76);
           const art=document.querySelector(".discovery-shared-flight"),flight=art?.getBoundingClientRect();
           const afterPanel=sheet.getBoundingClientRect().top;
@@ -259,11 +261,13 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
           const end=clock?.effect.getKeyframes().at(-1);
           const m=end&&new DOMMatrixReadOnly(end.transform),frame=art?.style;
           const terminal=m&&{x:parseFloat(frame.left)+m.m41,y:parseFloat(frame.top)+m.m42,w:parseFloat(frame.width)*m.m11,h:parseFloat(frame.height)*m.m22};
-          return {dragged:sheet.dataset.dismissing==="true",hidden:getComputedStyle(sheet).visibility==="hidden",panelDelta:Math.abs(afterPanel-beforePanel),
-            startDelta:flight&&Math.max(Math.abs(flight.x-before.x),Math.abs(flight.y-before.y),Math.abs(flight.width-before.width)),
+          return {dragged:sheet.dataset.dismissing==="true",hidden:getComputedStyle(sheet).visibility==="hidden",interactiveHidden,
+            sameArt:!!held&&held===art,panelDelta:Math.max(Math.abs(afterPanel-beforePanel),Math.abs(beforePanel-restPanel)),
+            travel:before&&before.y-rest.y,
+            startDelta:flight&&before&&Math.max(Math.abs(flight.x-before.x),Math.abs(flight.y-before.y),Math.abs(flight.width-before.width)),
             endDelta:terminal&&Math.max(Math.abs(terminal.x-target.x),Math.abs(terminal.y-target.y),Math.abs(terminal.w-target.width))};
         },surface.tile);
-        assert(pull.dragged&&pull.hidden&&pull.panelDelta<2&&pull.startDelta<16&&pull.endDelta<2,JSON.stringify(pull));
+        assert(pull.dragged&&pull.hidden&&pull.interactiveHidden&&pull.sameArt&&pull.travel>70&&pull.panelDelta<2&&pull.startDelta<16&&pull.endDelta<2,JSON.stringify(pull));
         await page.locator(".cdsheet").waitFor({state:"detached"});
       }
       await page.emulateMedia({reducedMotion:"reduce"});

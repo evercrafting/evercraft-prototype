@@ -15,6 +15,15 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       const url=new URL(r.request().url());
       if(url.hostname==="cards.scryfall.io"||url.hostname==="api.scryfall.com"&&url.searchParams.get("format")==="image")
         return r.fulfill({path:require("node:path").resolve(__dirname,"../img/soul-warden-lg.webp"),contentType:"image/webp",headers:{"access-control-allow-origin":"*"}});
+      // The background exact-printing/price lookup is deliberately offline
+      // in this fixture. Return a deterministic API miss rather than an
+      // aborted cross-origin request (WebKit can emit a timing-dependent
+      // uncaught CORS error during navigation). Keep the pageerror gate.
+      if(url.hostname==="api.scryfall.com"&&url.pathname.startsWith("/cards/")){
+        const headers={"access-control-allow-origin":"*","access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":"*"};
+        if(r.request().method()==="OPTIONS")return r.fulfill({status:204,headers});
+        return r.fulfill({status:404,headers,contentType:"application/json",body:JSON.stringify({object:"error",status:404,code:"not_found",details:"Offline fixture"})});
+      }
       return r.abort();
     });
     const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
@@ -121,6 +130,37 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     // assertions: opening a card scrolls it into view and can legitimately
     // append a paginated batch. Never interleave that with strict membership
     // checks intended to measure a density-only change.
+    async function sheetOcclusion(){
+      const sheet=page.locator(".cdsheet");
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      const visible=await page.screenshot({scale:"css"});
+      const repeat=await page.screenshot({scale:"css"});
+      await sheet.evaluate(node=>node.style.setProperty("clip-path","inset(100%)","important"));
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      const noSheet=await page.screenshot({scale:"css"});
+      await sheet.evaluate(node=>node.style.removeProperty("clip-path"));
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      const restored=await page.screenshot({scale:"css"});
+      const raster=await page.evaluate(async ([a,b,c,d])=>{
+        const pixels=async data=>{
+          const img=new Image();img.src="data:image/png;base64,"+data;await img.decode();
+          const canvas=document.createElement("canvas");canvas.width=img.width;canvas.height=img.height;
+          const ctx=canvas.getContext("2d");ctx.drawImage(img,0,0);
+          return {w:img.width,h:img.height,p:ctx.getImageData(0,0,img.width,img.height).data};
+        };
+        const before=await pixels(a),after=await pixels(b),repeat=await pixels(c),restored=await pixels(d);
+        const compare=(before,after)=>{
+        let count=0,sum=0,changed=0,minX=before.w,minY=before.h,maxX=-1,maxY=-1;
+        for(let i=0;i<before.p.length;i+=4){
+          const d=Math.max(Math.abs(before.p[i]-after.p[i]),Math.abs(before.p[i+1]-after.p[i+1]),Math.abs(before.p[i+2]-after.p[i+2]));
+          count++;sum+=d;if(d>3){changed++;const x=(i/4)%before.w,y=Math.floor(i/4/before.w);minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);}
+        }
+        return {count,mean:sum/count,changed:changed/count,changedBounds:[minX,minY,maxX,maxY]};
+        };
+        return {...compare(before,after),unmodifiedRepeat:compare(before,repeat),restoredRepeat:compare(before,restored)};
+      },[visible.toString("base64"),noSheet.toString("base64"),repeat.toString("base64"),restored.toString("base64")]);
+      return raster;
+    }
     if(width===390)for(const [label,n] of [["Two columns",2],["Compact grid",3],["One column",1]]){
       await pick(label,n);
       const tile=grid.locator(".directory-card").first();
@@ -159,12 +199,49 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
             Object.defineProperty(event,"changedTouches",{value:[touch]});
             grip.dispatchEvent(event);
           };
-          window.sendCardDensityPull("touchstart",0);window.sendCardDensityPull("touchmove",18);window.sendCardDensityPull("touchcancel",18);
+          window.qaPullRest=document.querySelector(".cdsheet").getBoundingClientRect().top;
+          window.qaPullCard=document.querySelector("#cdimg").getBoundingClientRect().top;
+          window.sendCardDensityPull("touchstart",0);window.sendCardDensityPull("touchmove",9);
+          window.qaHeldArtwork=document.querySelector(".discovery-shared-flight");
         });
-        await page.waitForFunction(()=>{
+        for(const offset of [9,38]){
+          if(offset!==9)await page.evaluate(offset=>window.sendCardDensityPull("touchmove",offset),offset);
+          await page.waitForFunction(offset=>{
+            const sheet=document.querySelector(".cdsheet"),art=document.querySelector(".discovery-shared-flight");
+            return art&&art.getBoundingClientRect().top>=window.qaPullCard+offset-2&&
+              +getComputedStyle(sheet).opacity===0&&getComputedStyle(sheet).visibility==="hidden"&&getComputedStyle(sheet).willChange==="opacity";
+          },offset);
+          const pullPose=await page.evaluate(()=>{
+            const sheet=document.querySelector(".cdsheet"),art=document.querySelector(".discovery-shared-flight");
+            return {same:art===window.qaHeldArtwork,delta:Math.abs(sheet.getBoundingClientRect().top-window.qaPullRest),
+              count:document.querySelectorAll(".discovery-shared-flight").length,opacity:+getComputedStyle(sheet).opacity};
+          });
+          assert(pullPose.same&&pullPose.delta<2&&pullPose.count===1&&pullPose.opacity===0,JSON.stringify(pullPose));
+          const raster=await sheetOcclusion();
+          assert(raster.count>1000&&raster.mean<.5&&raster.changed<.01,"interactive sheet must be absent: "+JSON.stringify({engine:name,offset,...raster}));
+          console.log("CARD_INTERACTIVE_SHEET_OCCLUSION",JSON.stringify({engine:name,offset,...raster}));
+        }
+        await page.evaluate(()=>window.sendCardDensityPull("touchcancel",38));
+        const restored=()=>page.waitForFunction(()=>{
           const sheet=document.querySelector(".cdsheet");
-          return sheet&&!sheet.dataset.dismissing&&!sheet.classList.contains("discovery-pull-solid")&&(getComputedStyle(sheet).transform==="none"||Math.abs(new DOMMatrixReadOnly(getComputedStyle(sheet).transform).m42)<.5)&&getComputedStyle(sheet).visibility==="visible"&&+getComputedStyle(sheet.previousElementSibling).opacity>.99;
+          return sheet&&!sheet.dataset.dismissing&&!sheet.classList.contains("discovery-artwork-pull")&&!document.querySelector(".discovery-shared-flight")&&+getComputedStyle(sheet).opacity>.99&&(getComputedStyle(sheet).transform==="none"||Math.abs(new DOMMatrixReadOnly(getComputedStyle(sheet).transform).m42)<.5)&&getComputedStyle(sheet).visibility==="visible"&&+getComputedStyle(sheet.previousElementSibling).opacity>.99;
         });
+        await restored();
+        // A real Chromium touch sequence must keep delivering moves and
+        // cancellation to the mounted gesture target despite hidden paint.
+        // The synthetic event tests above also cover WebKit's same controller.
+        if(name==="chromium"){
+          const cdp=await context.newCDPSession(page);
+          const grip=await page.locator(".cdsheet .grab").boundingBox();
+          const x=Math.round(grip.x+grip.width/2),y=Math.round(grip.y+grip.height/2);
+          const send=(type,dy)=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchCancel"?[]:[{x,y:y+dy,id:1}]});
+          await send("touchStart",0);await send("touchMove",12);await send("touchMove",30);
+          await page.waitForFunction(()=>document.querySelector(".cdsheet")?.classList.contains("discovery-artwork-pull")&&document.querySelector(".discovery-shared-flight"));
+          const firstMove=await page.locator(".discovery-shared-flight").boundingBox();
+          await send("touchMove",48);
+          await page.waitForFunction(top=>document.querySelector(".discovery-shared-flight")?.getBoundingClientRect().top>top+10,firstMove.y);
+          await send("touchCancel",48);await restored();await cdp.detach();
+        }
       }
       const exit=await page.evaluate(({hold,pull})=>{
         const sheet=document.querySelector(".cdsheet"),bg=sheet.previousElementSibling;
@@ -202,30 +279,10 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         // to an empty paint region (including curved edge and pseudo-elements).
         // Keep the original box and compositor/backdrop topology: display:none
         // itself invalidates unrelated backdrop/scrollport rasters.
-        const sheet=page.locator(".cdsheet");
         for(const progress of [.08,.55]){
           await page.evaluate(progress=>window.holdDensityCardFlight(progress),progress);
           await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-          const visible=await page.screenshot({scale:"css"});
-          await sheet.evaluate(node=>node.style.setProperty("clip-path","inset(100%)","important"));
-          await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-          const noSheet=await page.screenshot({scale:"css"});
-          await sheet.evaluate(node=>node.style.removeProperty("clip-path"));
-          const raster=await page.evaluate(async ([a,b])=>{
-            const pixels=async data=>{
-              const img=new Image();img.src="data:image/png;base64,"+data;await img.decode();
-              const canvas=document.createElement("canvas");canvas.width=img.width;canvas.height=img.height;
-              const ctx=canvas.getContext("2d");ctx.drawImage(img,0,0);
-              return {w:img.width,h:img.height,p:ctx.getImageData(0,0,img.width,img.height).data};
-            };
-            const before=await pixels(a),after=await pixels(b);
-            let count=0,sum=0,changed=0,minX=before.w,minY=before.h,maxX=-1,maxY=-1;
-            for(let i=0;i<before.p.length;i+=4){
-              const d=Math.max(Math.abs(before.p[i]-after.p[i]),Math.abs(before.p[i+1]-after.p[i+1]),Math.abs(before.p[i+2]-after.p[i+2]));
-              count++;sum+=d;if(d>3){changed++;const x=(i/4)%before.w,y=Math.floor(i/4/before.w);minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);}
-            }
-            return {count,mean:sum/count,changed:changed/count,changedBounds:[minX,minY,maxX,maxY]};
-          },[visible.toString("base64"),noSheet.toString("base64")]);
+          const raster=await sheetOcclusion();
           assert(raster.count>1000&&raster.mean<.5&&raster.changed<.01,"entire outgoing sheet must be absent: "+JSON.stringify({engine:name,density:n,progress,...raster}));
           console.log("CARD_COMMITTED_SHEET_OCCLUSION",JSON.stringify({engine:name,progress,...raster}));
         }
