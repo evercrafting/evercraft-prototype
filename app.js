@@ -4392,13 +4392,13 @@ var ri="";function Tn(e){if(accountShellDocument&&(!accountShellDocument.editor|
 // catalog or signed-in data until a real destination is selected.
 const exploreRoots=new Set(["home","decks","new","tools","cards"]);
 const exploreDestinations=[
-  {href:"#/new",title:"New Releases",icon:'<img class="explore-destination-art" src="img/explore/dragon-awakening-320.webp" width="320" height="320" alt="" decoding="async" draggable="false">'},
-  {href:"#/cards/commanders",title:"Commander Discovery",icon:'<img class="explore-destination-art" src="img/explore/iron-crown-320.webp" width="320" height="320" alt="" decoding="async" draggable="false">'}
+  {href:"#/new",title:"New Releases",icon:'<img class="explore-destination-art" src="img/explore/champagne-new-releases-v1.svg" width="320" height="320" alt="" decoding="async" draggable="false">'},
+  {href:"#/cards/commanders",title:"Commander Discovery",icon:'<img class="explore-destination-art" src="img/explore/champagne-commander-discovery-v1.svg" width="320" height="320" alt="" decoding="async" draggable="false">'}
 ];
 // The approved Grimoire preview is visual only until the existing Collections admission is ready.
-const grimoireExploreDestination={href:"#/collections",title:"Grimoire",icon:'<img class="explore-destination-art" src="img/explore/ancient-codex-320.webp" width="320" height="320" alt="" decoding="async" draggable="false">'};
+const grimoireExploreDestination={href:"#/collections",title:"Grimoire",icon:'<img class="explore-destination-art" src="img/explore/champagne-grimoire-v1.svg" width="320" height="320" alt="" decoding="async" draggable="false">'};
 // Inbox is a visual-only preview; no Social route, data or permission is exposed.
-const inboxExploreDestination={href:null,title:"Inbox",icon:'<img class="explore-destination-art" src="img/explore/raven-courier-320.webp" width="320" height="320" alt="" decoding="async" draggable="false">'};
+const inboxExploreDestination={href:null,title:"Inbox",icon:'<img class="explore-destination-art" src="img/explore/champagne-inbox-v1.svg" width="320" height="320" alt="" decoding="async" draggable="false">'};
 const exploreModalKey="ecExplore";
 const exploreAnchorKey="ecExploreOrigin";
 let explorePanel,exploreBackPending=false,exploreQueued=null,exploreIntent=0,exploreReturnOrigin=null;
@@ -6452,7 +6452,7 @@ const primaryBannerSrcset=route=>[888,1290,1674].map(width=>primaryBannerPath(ro
 // exact decoded DOM image for the bounded visible surfaces, and mount it instead
 // of constructing a new asynchronous image on each route visit.
 const surfaceArt=new Map();
-const exploreArtPaths=["img/explore/dragon-awakening-320.webp","img/explore/iron-crown-320.webp","img/explore/ancient-codex-320.webp","img/explore/raven-courier-320.webp"];
+const exploreArtPaths=["img/explore/champagne-new-releases-v1.svg","img/explore/champagne-commander-discovery-v1.svg","img/explore/champagne-grimoire-v1.svg","img/explore/champagne-inbox-v1.svg"];
 function stageSurfaceArt(key,source,{fallback=null,priority="low",cors=false,onDecoded=null}={}){
   const prior=surfaceArt.get(key);
   if(prior?.source===source&&prior.cors===cors&&
