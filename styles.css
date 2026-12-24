@@ -3943,8 +3943,8 @@ body.explore-showing #dock .explore-toggle{visibility:hidden}
 .explore-header{
   position:relative;display:grid;align-items:end;isolation:isolate;overflow:hidden;border-radius:20px;
   width:min(100%,474px,max(156px,calc(76dvh - 104px)));aspect-ratio:3/2;
-  opacity:0;transform:translateY(8px);
-  transition:opacity var(--ec-motion-explore) var(--ec-motion-explore-ease),transform var(--ec-motion-explore) var(--ec-motion-explore-ease);
+  opacity:1;transform:none;
+  transition:none;
 }
 .explore-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:-2}
 .explore-header::before{

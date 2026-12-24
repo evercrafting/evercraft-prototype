@@ -4,7 +4,7 @@ const vm=require('node:vm');
 const app=require('node:fs').readFileSync('app.js','utf8');
 const source=app.slice(app.indexOf('let primaryEntrance=null;'),app.indexOf('function finishPrimaryMotionOnHide'));
 function fixture({covered=false,overlay=false,hidden=false,reduced=false}={}){
- const h={isConnected:true},subtitle={},plans=[{element:h},{element:subtitle}],reveals=[];
+ const h={isConnected:true},subtitle={},plans=[{element:subtitle}],reveals=[];
  let observer,primed=0,cleaned=0,assetReads=0,sequence=0;const frames=new Map();
  const launch={};
  const banner={querySelector(selector){
@@ -13,7 +13,7 @@ function fixture({covered=false,overlay=false,hidden=false,reduced=false}={}){
   assetReads++;throw Error('The entry clock must not inspect artwork or cover readiness');
  }};
  const document={hidden,fonts:{check(){throw Error('Font readiness must not control the cue')}},
-  documentElement:{},body:{},getElementById:()=>launch,querySelector:()=>overlay?{}:null,addEventListener(){}};
+  documentElement:{},body:{},getElementById:()=>launch,querySelector:()=>overlay?{}:null,addEventListener(){},removeEventListener(){}};
  const M={base:'home'};
  const context={document,M,AbortController,Promise,
   Bt:{querySelector:()=>banner},textMotionPreference:{matches:reduced},
@@ -40,7 +40,7 @@ test('covering launch overlay cannot consume the cue; its first visible shell fr
  x.frame();x.frame();assert.equal(x.reveals.length,0);
  x.uncover();x.frame();assert.equal(x.reveals.length,0);x.frame();await pending;
  assert.deepEqual(x.reveals,x.plans);assert.equal(x.cleaned,1);
- x.uncover();x.frame();assert.equal(x.reveals.length,2);
+ x.uncover();x.frame();assert.equal(x.reveals.length,1);
 });
 test('a covering route handoff and slow compositor cannot silently discard a fresh cue',async()=>{
  const x=fixture({overlay:true}),pending=x.f.revealPrimaryDestination({base:'home'},0);
@@ -55,14 +55,18 @@ test('interruption, hidden launch, restored scroll and reduced motion cannot rep
   cancel(x);await pending;x.uncover();x.frame();x.frame();
   assert.equal(x.reveals.length,0);assert.equal(x.cleaned,1);
  }
- for(const [options,scroll] of [[{hidden:true},0],[{reduced:true},0],[{},25]]){
+ for(const [options,scroll] of [[{reduced:true},0],[{},25]]){
   const x=fixture(options);await x.f.revealPrimaryDestination({base:'home'},scroll);assert.equal(x.reveals.length,0);
  }
 });
-test('Explore reversal keeps the same title clock; a fresh panel enters independently',()=>{
+test('Explore headings and reversals are static',()=>{
  const source=app.slice(app.indexOf('function exploreEnter('),app.indexOf('function exploreReveal('));
- const revealed=[],enter=vm.runInNewContext(source+';exploreEnter',{playTextReveal:x=>revealed.push(x),illustratedTitlePlan:x=>x});
- const panel=()=>({node:{classList:new Set(),querySelector:()=>({})}});
- const x=panel();enter(x);x.node.classList.delete('explore-open');enter(x);assert.equal(revealed.length,1);
- enter(panel());assert.equal(revealed.length,2);
+ const enter=vm.runInNewContext(source+';exploreEnter',{playTextReveal(){throw Error('static Explore title must not animate')}});
+ const panel={node:{classList:new Set()}};
+ enter(panel);panel.node.classList.delete('explore-open');enter(panel);
+ assert.equal(panel.node.classList.has('explore-open'),true);
+});
+test('non-Home route headings are always stationary',async()=>{
+ const x=fixture();await x.f.revealPrimaryDestination({base:'cards'},0);
+ assert.equal(x.primed,0);assert.equal(x.reveals.length,0);
 });

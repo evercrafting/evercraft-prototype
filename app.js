@@ -3276,7 +3276,7 @@ function oa(){
   // The new route restores its own scroll and dock; never replay the old position into it.
   requestAnimationFrame(()=>{if(stillOwnsScroll()){ve(position);Tn(!0)}});
   setTimeout(()=>{if(stillOwnsScroll())Tn(!0)},350);
-}function la(){return !!window.EvercraftAccount?.localAccess()||(!window.EvercraftAccount&&window.__EC5_LOCAL_DECK_MODE===true)}function markLocalShell(){if(la()&&!document.querySelector("#app .signin"))document.documentElement.classList.add("evercraft-shell-ready")}window.addEventListener("evercraft:account-changed",function(event){
+}function la(){return !!window.EvercraftAccount?.localAccess()||(!window.EvercraftAccount&&window.__EC5_LOCAL_DECK_MODE===true)}function markLocalShell(){if(la()&&Bt.firstElementChild&&!document.querySelector("#app .signin"))document.documentElement.classList.add("evercraft-shell-ready")}window.addEventListener("evercraft:account-changed",function(event){
   if(accountShellDocument){renderMountedAccountLibrary();return;}
   syncDeckLibraryIdentity(event.detail?.generation??window.EvercraftAccount?.snapshot?.()?.generation??0);
   syncNewDeckIdentity(event.detail?.generation??window.EvercraftAccount?.snapshot?.()?.generation??0);
@@ -4066,17 +4066,28 @@ function exploreRetreat(restore=true){
   const milliseconds=parseFloat(duration)*(duration.endsWith("ms")?1:1000);
   clearTimeout(panel.timer);panel.timer=setTimeout(()=>exploreRemove(panel,restore),Number.isFinite(milliseconds)?milliseconds:260);
 }
-// A reversal retains the existing title clock. Fresh mounts use the approved
-// cue once; rapid close/reopen must not snap a half-painted title back to zero.
-function exploreEnter(panel){
-  panel.node.classList.add("explore-open");
-  if(!panel.titleEntered){
-    panel.titleEntered=true;
-    playTextReveal(illustratedTitlePlan(panel.node.querySelector("#explore-title")));
-  }
-}
+// Opening/reversing Explore does not animate its lettering independently.
+function exploreEnter(panel){panel.node.classList.add("explore-open")}
+let pendingExplorePaint=null;
 function exploreReveal(track=true){
   if(!exploreCanOpen())return;
+  if(!explorePanel){
+    const hash=location.hash;
+    if(pendingExplorePaint?.hash!==hash)pendingExplorePaint=null;
+    if(pendingExplorePaint?.settled)pendingExplorePaint=null;
+    else{
+      if(pendingExplorePaint)return;
+      const entries=stageExploreArt("high");
+      if(entries.some(item=>item.state==="pending")){
+        const pending=pendingExplorePaint={hash,intent:exploreIntent,settled:false};
+        Promise.all(entries.map(item=>item.ready)).then(()=>{
+          if(pendingExplorePaint!==pending||location.hash!==hash||exploreIntent!==pending.intent)return;
+          pending.settled=true;exploreReveal(track);
+        });
+        return;
+      }
+    }
+  }
   exploreIntent++;
   if(exploreBackPending){exploreQueued="open";return;}
   if(track&&!exploreHistoryOwned()){
@@ -4107,7 +4118,10 @@ function exploreReveal(track=true){
       '<div class="explore-choice-origin"><a class="explore-choice" draggable="false"'+(href?' href="'+href+'"':' role="link" aria-disabled="true" title="Coming soon"')+'>'+
       '<span class="explore-destination-icon" aria-hidden="true">'+icon+'</span><b>'+title+'</b></a></div>').join("")+
     '</div></section><button type="button" class="explore-exit" aria-label="Close Explore">'+exploreGlyph()+'<span>Explore</span></button>';
-  const exit=node.querySelector(".explore-exit"),art=node.querySelector(".explore-art");
+  const exit=node.querySelector(".explore-exit");
+  adoptSurfaceArt(node.querySelector(".explore-art"),surfaceArt.get("banner:explore"));
+  [...node.querySelectorAll(".explore-destination-art")].forEach((target,i)=>adoptSurfaceArt(target,surfaceArt.get("explore-icon:"+i)));
+  const art=node.querySelector(".explore-art");
   art.addEventListener("error",()=>art.removeAttribute("srcset"),{once:true});
   mountShellOverlay(node);
   document.body.classList.add("explore-showing");opener.setAttribute("aria-expanded","true");
@@ -4982,6 +4996,12 @@ function refreshCommanderDecorationLayer(layer,deck,{retryFailed=false}={}){
   const template=document.createElement("template");
   template.innerHTML=decorativeDeckImage(deck,art,surface,{priority:layer.dataset.commanderCoverPriority==="1"});
   const next=template.content.firstElementChild;
+  const oldImage=layer.querySelector("img[data-deck-decoration]"),nextImage=next.querySelector("img[data-deck-decoration]");
+  if(oldImage&&nextImage&&!retryFailed&&!oldImage.hasAttribute("data-deck-art-failed")&&oldImage.getAttribute("src")===nextImage.getAttribute("src")&&oldImage.dataset.fullCardSource===nextImage.dataset.fullCardSource&&oldImage.hasAttribute("data-provider-artwork-fallback")===nextImage.hasAttribute("data-provider-artwork-fallback")){
+    layer.dataset.commanderCoverPresentation=marker;
+    if(caption&&caption.innerHTML!==commanderCoverCaption(art,deck))caption.innerHTML=commanderCoverCaption(art,deck);
+    return;
+  }
   layer.replaceWith(next);
   if(caption)caption.innerHTML=commanderCoverCaption(art,deck);
   bindCommanderCoverFraming(next);
@@ -5177,34 +5197,32 @@ function finishCommanderFrame(img,frame){
   const target=img.dataset.commanderSurface==="thumbnail"?img:img.parentElement;
   if(target){img.commanderFrameResizeTarget=target;commanderFrameResize?.observe(target);}
 }
+function prepareCommanderFrame(image,key){
+  const framing=window.ECCommanderFraming;
+  if(!framing||!key||!image.naturalWidth)return true;
+  let frame=framing.explicitFrame(key)||cachedCommanderFrames.get(key);
+  if(!frame){
+    try{
+      const sourceWidth=image.naturalWidth,sourceHeight=image.naturalHeight;
+      const scale=Math.min(1,192/Math.max(sourceWidth,sourceHeight));
+      const width=Math.max(1,Math.round(sourceWidth*scale)),height=Math.max(1,Math.round(sourceHeight*scale));
+      const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
+      const ctx=canvas.getContext("2d",{willReadFrequently:true});
+      if(ctx){
+        ctx.imageSmoothingQuality="high";ctx.drawImage(image,0,0,width,height);
+        frame=framing.sample(framing.raster(ctx.getImageData(0,0,width,height).data,width,height))||true;
+      }
+      if(frame)saveCommanderFrame(key,frame);
+    }catch(error){/* CORS-restricted/unavailable pixels retain the exact source fit. */}
+  }
+  return frame||true;
+}
 function runCommanderFrameJobs(){
   commanderFrameWork=false;
-  const framing=window.ECCommanderFraming,job=commanderFrameJobs.values().next().value;
-  if(!framing||!job)return;
+  const job=commanderFrameJobs.values().next().value;
+  if(!window.ECCommanderFraming||!job)return;
   commanderFrameJobs.delete(job);
-  if(job.isConnected&&job.naturalWidth){
-    const key=job.dataset.commanderFrame;
-    let frame=framing.explicitFrame(key)||cachedCommanderFrames.get(key);
-    if(!frame){
-      try{
-        const sourceWidth=job.naturalWidth,sourceHeight=job.naturalHeight;
-        // Bound CPU/readback independently of the selected rendition size.
-        // The displayed asset is never resized or replaced by this sample.
-        const scale=Math.min(1,192/Math.max(sourceWidth,sourceHeight));
-        const width=Math.max(1,Math.round(sourceWidth*scale)),height=Math.max(1,Math.round(sourceHeight*scale));
-        const canvas=document.createElement("canvas");
-        canvas.width=width;canvas.height=height;
-        const ctx=canvas.getContext("2d",{willReadFrequently:true});
-        if(ctx){
-          ctx.imageSmoothingQuality="high";
-          ctx.drawImage(job,0,0,width,height);
-          frame=framing.sample(framing.raster(ctx.getImageData(0,0,width,height).data,width,height))||true;
-        }
-        if(frame)saveCommanderFrame(key,frame);
-      }catch(error){/* CORS-restricted or unavailable pixels: fit the source without guessing. */}
-    }
-    finishCommanderFrame(job,frame||true);
-  }
+  if(job.isConnected&&job.naturalWidth)finishCommanderFrame(job,prepareCommanderFrame(job,job.dataset.commanderFrame));
   scheduleCommanderFrameJobs();
 }
 function scheduleCommanderFrameJobs(){
@@ -5283,7 +5301,7 @@ function bindCommanderCoverFraming(root){
         if(full?.hasAttribute("data-commander-full-card"))full.remove();
       }
       const key=img.dataset.commanderFrame;
-      const frame=window.ECCommanderFraming.explicitFrame(key)||cachedCommanderFrames.get(key);
+      const frame=window.ECCommanderFraming.explicitFrame(key)||cachedCommanderFrames.get(key)||(img.ecPreparedCommanderFrameKey===key?img.commanderFrame:null);
       if(frame){finishCommanderFrame(img,frame);return;}
       img.commanderFrame=true;
       paintCommanderFrame(img);
@@ -5565,10 +5583,6 @@ function playTextReveal({element,frames,timing}){
 function revealText(element,options){
   playTextReveal(textRevealPlan(element,options));
 }
-function illustratedTitlePlan(element){
-  return {element,frames:[{opacity:0,transform:"translateY(7px)"},{opacity:1,transform:"translateY(0)"}],
-    timing:{delay:90,duration:600,easing:"cubic-bezier(.2,.65,.28,1)",fill:"backwards"}};
-}
 function illustratedSubtitlePlan(element){
   // The approved Home welcome animation is the standard for an existing
   // illustrated subtitle, not for arbitrary copy in a hero.
@@ -5578,9 +5592,8 @@ function illustratedSubtitlePlan(element){
     {opacity:1,transform:"translate(0,0)"}
   ],timing:{...uiMotion.illustratedSubtitle,delay:0}};
 }
-function primaryCaptionPlans(caption,heading){
-  return [illustratedTitlePlan(heading),illustratedSubtitlePlan(caption.querySelector("[data-illustrated-subtitle]"))]
-    .filter(plan=>plan.element?.animate);
+function primaryCaptionPlans(caption){
+  return [illustratedSubtitlePlan(caption.querySelector("#greet"))].filter(plan=>plan.element?.animate);
 }
 function primePrimaryCaption(plans,signal){
   // Prime the newly mounted text, not its parent or artwork. Otherwise first
@@ -5620,21 +5633,21 @@ function primaryLaunchCovered(){
   return !!launch&&getComputedStyle(launch).display!=="none";
 }
 function primaryPaint(signal){
-  if(signal.aborted||document.hidden)return Promise.resolve(false);
+  if(signal.aborted)return Promise.resolve(false);
   return new Promise(resolve=>{
     let frame=0,settled=false;
     const observer=new MutationObserver(check);
     const stop=result=>{
       if(settled)return;settled=true;
-      observer.disconnect();
+      observer.disconnect();document.removeEventListener("visibilitychange",check);
       cancelAnimationFrame(frame);
       signal.removeEventListener("abort",cancel);
       resolve(result);
     };
     const cancel=()=>stop(false);
     function check(){
-      if(signal.aborted||document.hidden){stop(false);return}
-      if(settled||frame||primaryLaunchCovered()||document.querySelector(primaryHeaderCovering))return;
+      if(signal.aborted){stop(false);return}
+      if(document.hidden||settled||frame||primaryLaunchCovered()||document.querySelector(primaryHeaderCovering))return;
       // Commit one complete visible shell frame before beginning the cue.
       // A slow compositor must not consume the cue. Lifecycle cancellation
       // (input, route change, hide or reduced motion) owns its lifetime.
@@ -5653,12 +5666,13 @@ function primaryPaint(signal){
     observer.observe(document.documentElement,{attributes:true,attributeFilter:["class","data-evercraft-auth","data-evercraft-recovery"]});
     observer.observe(document.body,{attributes:true,subtree:true,attributeFilter:["open"],childList:true});
     signal.addEventListener("abort",cancel,{once:true});
+    document.addEventListener("visibilitychange",check);
     check();
   });
 }
 const illustratedDestination=route=>route.base==="cards"&&route.id==="commanders"?"commanders":route.base;
 async function revealPrimaryDestination(entry,restoredScroll){
-  if(restoredScroll>1||textMotionPreference.matches||document.hidden)return;
+  if(entry.base!=="home"||restoredScroll>1||textMotionPreference.matches)return;
   const destination=illustratedDestination(entry);
   const banner=Bt.querySelector("main.primary-five > .primary-five-banner");
   const heading=banner?.querySelector("[data-illustrated-title],.primary-banner-caption h1");
@@ -5666,7 +5680,7 @@ async function revealPrimaryDestination(entry,restoredScroll){
   cancelPrimaryEntrance();
   const pending=new AbortController(),signal=pending.signal;
   primaryEntrance=pending;
-  const caption=banner.querySelector(".primary-banner-caption"),plans=primaryCaptionPlans(caption,heading);
+  const caption=banner.querySelector(".primary-banner-caption"),plans=primaryCaptionPlans(caption);
   const interrupt=()=>{if(primaryEntrance===pending)cancelPrimaryEntrance()};
   // Prime before the initial paint to prevent a fully visible flash, then
   // run the cue only after the visible app shell has painted. Assets and
@@ -5977,66 +5991,121 @@ const primaryBanners=Object.freeze({home:"mountain-kingdom",new:"cosmic-vortex-p
 const primaryBannerSizes="(min-width:900px) 720px, (min-width:480px) 480px, 100vw";
 const primaryBannerPath=(route,width)=>"img/primary-3x2/"+primaryBanners[route]+"-"+width+".webp";
 const primaryBannerSrcset=route=>[888,1290,1674].map(width=>primaryBannerPath(route,width)+" "+width+"w").join(", ");
-// Warm the same responsive candidate the visible image will use, not a
-// guessed width. Keep work serial and off the initial route's critical path.
-const primaryBannerHints=new Map();
-function prewarmPrimaryBanner(route){
-  const key=route+":"+innerWidth+":"+(devicePixelRatio||1);
-  if(primaryBannerHints.has(key))return primaryBannerHints.get(key);
-  // Rotation/resize must not retain an unbounded history of viewport hints.
-  if(primaryBannerHints.size>=10)primaryBannerHints.delete(primaryBannerHints.keys().next().value);
-  const ready=new Promise(resolve=>{
-    const image=new Image();
-    image.fetchPriority="low";
-    const finish=ok=>{clearTimeout(deadline);image.onload=image.onerror=null;resolve(ok)};
-    const deadline=setTimeout(()=>{finish(false);image.removeAttribute("srcset");image.removeAttribute("src")},4000);
+// A fetched/precached image is not necessarily decoded in WebKit. Keep the
+// exact decoded DOM image for the bounded visible surfaces, and mount it instead
+// of constructing a new asynchronous image on each route visit.
+const surfaceArt=new Map();
+const exploreArtPaths=["img/explore/dragon-awakening-320.webp","img/explore/iron-crown-320.webp","img/explore/ancient-codex-320.webp","img/explore/raven-courier-320.webp"];
+function stageSurfaceArt(key,source,{fallback=null,priority="low",cors=false,onDecoded=null}={}){
+  const prior=surfaceArt.get(key);
+  if(prior?.source===source&&prior.cors===cors&&(prior.state!=="failed"||performance.now()-prior.failedAt<3000))return prior;
+  const image=new Image(),entry={key,source,image,cors,state:"pending"};
+  surfaceArt.set(key,entry);
+  image.decoding="sync";image.fetchPriority=priority;if(cors)image.crossOrigin="anonymous";
+  entry.ready=new Promise(resolve=>{
+    let done=false,fallbackTimer=0;
+    const finish=ok=>{
+      if(done)return;done=true;clearTimeout(deadline);clearTimeout(fallbackTimer);
+      image.onload=image.onerror=null;
+      if(ok&&onDecoded){try{onDecoded(image)}catch{}}
+      entry.state=ok?"ready":"failed";
+      if(!ok){entry.failedAt=performance.now();image.removeAttribute("src")}
+      resolve(ok);
+    };
+    const deadline=setTimeout(()=>finish(false),1100);
     image.onload=async()=>{
-      try{if(image.decode)await image.decode();}catch{}
+      try{await image.decode?.()}catch{finish(false);return}
       finish(image.naturalWidth>0);
     };
-    image.onerror=()=>finish(false);
-    image.sizes=primaryBannerSizes;
-    image.srcset=primaryBannerSrcset(route);
-    image.src=primaryBannerPath(route,888);
+    image.onerror=()=>{
+      if(fallback&&image.getAttribute("src")!==fallback){image.src=fallback;return}
+      if(image.hasAttribute("crossorigin")){image.removeAttribute("crossorigin");image.src=source;return}
+      finish(false);
+    };
+    image.src=source;
+    if(fallback&&source!==fallback)fallbackTimer=setTimeout(()=>{if(!done&&!image.naturalWidth&&image.getAttribute("src")!==fallback)image.src=fallback},520);
   });
-  primaryBannerHints.set(key,ready);
-  ready.then(ok=>{if(!ok&&primaryBannerHints.get(key)===ready)primaryBannerHints.delete(key);});
-  return ready;
+  return entry;
 }
-let primaryBannerIdleScheduled=false,primaryBannerWarmKey;
+function primaryRendition(route){
+  const cssWidth=route==="explore"?Math.min(innerWidth,474):innerWidth>=900?720:Math.min(innerWidth,480);
+  const pixels=cssWidth*(devicePixelRatio||1);
+  return [888,1290,1674].find(width=>width>=pixels)||1674;
+}
+function stagePrimaryBanner(route,priority="low"){
+  const art=route==="explore"?"commanders":route;
+  return stageSurfaceArt("banner:"+route,primaryBannerPath(art,primaryRendition(route)),{fallback:primaryBannerPath(art,888),priority});
+}
+function prewarmPrimaryBanner(route){return stagePrimaryBanner(route).ready}
+function stageLeadCover(route,priority="low"){
+  if(route!=="home"&&route!=="decks")return null;
+  const deck=route==="home"?Object.values(h.decks).filter(homeOwnedDeck).filter(d=>Number.isFinite(d.opened)&&d.opened>0).sort((a,b)=>b.opened-a.opened||a.id.localeCompare(b.id))[0]:deckLibraryRows().decks[0];
+  const source=deck&&deckCommanderCoverPresentation(deck)?.source;
+  return source?stageSurfaceArt("lead:"+route,source,{priority,cors:deckCoverFrameAttributes(deck,source,"tile").includes('crossorigin="anonymous"'),onDecoded:image=>{if(deckCanFrameCover(deck)){const key=window.ECCommanderFraming?.artKey(source);image.ecPreparedCommanderFrameKey=key;image.commanderFrame=prepareCommanderFrame(image,key)}}}):null;
+}
+function stageExploreArt(priority="low"){
+  return [stagePrimaryBanner("explore",priority),...exploreArtPaths.map((src,i)=>stageSurfaceArt("explore-icon:"+i,src,{priority}))];
+}
+let surfaceArtWarmKey;
 function queuePrimaryBannerWarmup(){
-  if(primaryBannerIdleScheduled||!primaryBanners[M.base]||navigator.connection?.saveData)return;
-  const active=Bt.querySelector(".primary-five-banner img");
+  if(!primaryBanners[illustratedDestination(M)]||navigator.connection?.saveData)return;
   const key=innerWidth+":"+(devicePixelRatio||1);
-  if(!active||primaryBannerWarmKey===key)return;
-  primaryBannerIdleScheduled=true;
-  const idle=fn=>window.requestIdleCallback?requestIdleCallback(fn,{timeout:1800}):setTimeout(fn,350);
-  const queue=Object.keys(primaryBanners).filter(route=>route!==M.base);
-  let failed=false;
-  const warmNext=()=>{
-    if(!queue.length){primaryBannerIdleScheduled=false;return;}
-    if(!navigator.onLine){window.addEventListener("online",()=>idle(warmNext),{once:true});return;}
-    if(document.visibilityState==="hidden"){
-      const resume=()=>{
-        if(document.visibilityState==="hidden")return;
-        document.removeEventListener("visibilitychange",resume);idle(warmNext);
-      };
-      document.addEventListener("visibilitychange",resume);return;
-    }
-    if(navigator.connection?.saveData){primaryBannerIdleScheduled=false;return;}
-    const next=queue.shift();
-    (next===M.base?Promise.resolve(true):prewarmPrimaryBanner(next)).then(ok=>{if(!ok)failed=true;}).finally(()=>{if(queue.length)idle(warmNext);else{primaryBannerIdleScheduled=false;if(!failed)primaryBannerWarmKey=key;}});
-  };
-  // A failed or stalled decode must not hold every later header hostage.
-  const settled=active.decode?active.decode().catch(()=>{}):Promise.resolve();
-  let deadline;
-  Promise.race([settled,new Promise(resolve=>deadline=setTimeout(resolve,1400))])
-    .finally(()=>{clearTimeout(deadline);idle(warmNext);});
+  if(surfaceArtWarmKey===key)return;surfaceArtWarmKey=key;
+  // Only the six known local pictures, the separate Explore picture/icons
+  // and two exact visible lead covers. Start concurrently after the first
+  // mount, not serial idle callbacks that leave a tapped header unprepared.
+  for(const route of Object.keys(primaryBanners))stagePrimaryBanner(route);
+  stageExploreArt();stageLeadCover("home");stageLeadCover("decks");
+}
+function adoptSurfaceArt(target,entry){
+  if(!target||!entry)return false;
+  if(entry.state==="failed"&&(entry.key.startsWith("banner:")||entry.key.startsWith("explore-icon:"))){
+    // A genuinely unavailable bundled asset gets a stable empty decorative
+    // surface for this visit, never a late black-to-art flash.
+    target.removeAttribute("srcset");target.removeAttribute("src");target.dataset.surfaceArtworkUnavailable="1";
+    return false;
+  }
+  if(entry.state!=="ready"||!entry.image.naturalWidth)return false;
+  const image=entry.image;
+  if(image===target)return true;
+  if(image.isConnected&&!Bt.contains(image))return; // Never steal a mounted overlay.
+  // Do not touch src/srcset/sizes after decoding; that would replace the
+  // selected resource and reintroduce the first-frame blank.
+  for(const attr of [...image.attributes])if(!["src","decoding","fetchpriority","crossorigin"].includes(attr.name))image.removeAttribute(attr.name);
+  for(const attr of target.attributes)if(!["src","srcset","sizes","decoding","loading","fetchpriority","crossorigin"].includes(attr.name))image.setAttribute(attr.name,attr.value);
+  image.decoding="sync";
+  target.replaceWith(image);return true;
+}
+let initialFontStage=null;
+function stageInitialFont(){
+  if(initialFontStage)return initialFontStage;
+  const entry=initialFontStage={state:"pending"};
+  const font=document.fonts;
+  let timer;
+  entry.ready=Promise.race([Promise.resolve(font?.load("680 32px Inter")).catch(()=>[]),new Promise(resolve=>timer=setTimeout(resolve,700))]).finally(()=>{clearTimeout(timer);entry.state="ready"});
+  return entry;
+}
+let pendingPrimaryPaint=null;
+function deferPrimaryRoutePaint(entry,hashEvent){
+  const route=illustratedDestination(entry),hash=location.hash;
+  if(pendingExplorePaint?.hash!==hash)pendingExplorePaint=null;
+  if(pendingPrimaryPaint?.hash!==hash||pendingPrimaryPaint?.route!==route)pendingPrimaryPaint=null;
+  if(!primaryBanners[route]||route===illustratedDestination(M))return false;
+  if(pendingPrimaryPaint?.settled){pendingPrimaryPaint=null;return false}
+  if(pendingPrimaryPaint)return true;
+  const entries=[stagePrimaryBanner(route,"high"),stageLeadCover(route,"high"),!M.base?stageInitialFont():null].filter(Boolean);
+  if(entries.every(item=>item.state!=="pending"))return false;
+  const pending=pendingPrimaryPaint={hash,route,settled:false};
+  Promise.all(entries.map(item=>item.ready)).then(()=>{
+    if(pendingPrimaryPaint!==pending||location.hash!==hash)return;
+    pending.settled=true;Gn(hashEvent);markLocalShell();refreshInboxBell();
+  });
+  return true;
 }
 function primaryArtwork(route,style,caption=""){
   const src=primaryBannerPath(route,888);
   return '<div class="primary-five-banner ec-cinematic-header '+style+'"'+(caption?"":' aria-hidden="true"')+'>'+
-    '<img class="primary-artwork-image discovery-banner-image" src="'+src+'" srcset="'+primaryBannerSrcset(route)+'" sizes="'+primaryBannerSizes+'" width="1674" height="1116" alt="" decoding="async" fetchpriority="high">'+caption+'</div>';
+    '<img class="primary-artwork-image discovery-banner-image" src="'+src+'" srcset="'+primaryBannerSrcset(route)+'" sizes="'+primaryBannerSizes+'" width="1674" height="1116" alt="" decoding="sync" fetchpriority="high">'+caption+'</div>';
 }
 // The responsive rendition may be unavailable on a first offline visit; the
 // compact exact-composition rendition is already in the installed shell.
@@ -19466,10 +19535,7 @@ function au(){
       (series?'<h3>'+o(series)+'</h3>':"")+
       '<div class="magic-product-grid">'+rows.map(item=>render(item,index++)).join("")+'</div></div>').join("")+'</section>').join("");
 }
-function animateSectionTitle(){
-  const title=Bt.querySelector(".bar:has(+ .tool-workspace) .bar-title");
-  revealText(title,{...uiMotion.contextTitle});
-}
+
 function focusReleaseCard(id){
   if(!id)return;
   const card=Array.from(document.querySelectorAll("[data-release-id]")).find(tile=>tile.dataset.releaseId===id);
@@ -23906,27 +23972,36 @@ function deferCardUnderlayRefresh(preserve){
   return true;
 }
 function mountClassicMarkup(markup){
-  const old=Bt.querySelector("main.primary-five > .primary-five-banner");
-  if(!old){Bt.innerHTML=markup;return}
-  const template=document.createElement("template");
-  template.innerHTML=markup;
+  const route=illustratedDestination(M),old=Bt.querySelector("main.primary-five > .primary-five-banner");
+  if(!old&&!primaryBanners[route]){Bt.innerHTML=markup;return}
+  const template=document.createElement("template");template.innerHTML=markup;
   const content=document.importNode(template.content,true);
   const next=content.querySelector("main.primary-five > .primary-five-banner");
   const image=node=>node?.querySelector("img.primary-artwork-image");
   const caption=node=>node?.querySelector(".primary-banner-caption");
-  // The same route can redraw its data during an active cue. Retain the
-  // decoded, exact artwork and caption/animation, not a new blank element.
-  // An actual route, artwork or caption identity change still mounts afresh.
-  if(next&&old.className===next.className&&image(old)?.getAttribute("src")===image(next)?.getAttribute("src")&&
-     caption(old)?.textContent===caption(next)?.textContent){
-    // Refresh the unrelated reminder controls with the current route/data.
+  const current=surfaceArt.get("banner:"+route);
+  if(next&&old&&old.className===next.className&&image(old)===current?.image&&caption(old)?.textContent===caption(next)?.textContent){
     const oldManager=old.querySelector(".magic-reminder-manager"),nextManager=next.querySelector(".magic-reminder-manager");
     if(oldManager&&nextManager)oldManager.replaceWith(nextManager);
     next.replaceWith(old);
+  }else if(next)adoptSurfaceArt(image(next),current);
+  const leadSelector=route==="home"?".home-resume-tile img[data-deck-decoration]":route==="decks"?".library-cover img[data-deck-decoration]":null;
+  if(leadSelector){
+    const target=content.querySelector(leadSelector),entry=surfaceArt.get("lead:"+route);
+    const current=Bt.querySelector(leadSelector),layer=current?.parentElement,nextLayer=target?.parentElement;
+    if(current&&target&&layer?.dataset.commanderCoverDeck===nextLayer?.dataset.commanderCoverDeck&&
+       layer.dataset.commanderCoverPresentation===nextLayer.dataset.commanderCoverPresentation&&
+       current.getAttribute("src")===target.getAttribute("src")&&current.naturalWidth&&
+       ["data-commander-frame","data-commander-crop","data-commander-nudge"].every(attr=>current.getAttribute(attr)===target.getAttribute(attr))){
+      nextLayer.replaceWith(layer);
+    }else if(target&&entry?.source===target.getAttribute("src")&&adoptSurfaceArt(target,entry)){
+      surfaceArt.delete(entry.key); // separately pre-decode for future mounts
+    }
   }
   Bt.replaceChildren(content);
+  if(leadSelector&&!navigator.connection?.saveData)stageLeadCover(route);
 }
-function H(e){if(accountShellDocument){renderMountedAccountLibrary(e);return;}renderClassicScreen(e)}function renderClassicScreen(e){if(M.base==="import"||deferCardUnderlayRefresh(e))return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base);Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),mountClassicMarkup(gs[M.base]()),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(hashEvent=false){if(accountShellDocument){renderMountedAccountLibrary();return;}warmSavedProfileMedia();var e=ju(),t=!1;syncDecklistViewerEntry(e);if(M.base==="import"&&e.base!=="import")cancelImportWork();if(M.base==="profileedit"&&e.base!=="profileedit")window.removeEventListener("beforeunload",guardProfileEditorUnload);const previousVisit=routeVisit;
+function H(e){if(accountShellDocument){renderMountedAccountLibrary(e);return;}renderClassicScreen(e)}function renderClassicScreen(e){if(M.base==="import"||deferCardUnderlayRefresh(e))return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0;Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),mountClassicMarkup(gs[M.base]()),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(hashEvent=false){if(accountShellDocument){renderMountedAccountLibrary();return;}warmSavedProfileMedia();var e=ju(),t=!1;if(deferPrimaryRoutePaint(e,hashEvent))return;syncDecklistViewerEntry(e);if(M.base==="import"&&e.base!=="import")cancelImportWork();if(M.base==="profileedit"&&e.base!=="profileedit")window.removeEventListener("beforeunload",guardProfileEditorUnload);const previousVisit=routeVisit;
 const visit=beginRouteVisit(e,hashEvent);
 if(e.base==="import"){mountImportRoute(e,previousVisit);return}
 if(importUnderlay){
@@ -23937,7 +24012,7 @@ if(importUnderlay){
     restoreRouteOffset(visit?.top??re());syncPrimaryHeaderFrost();Tn(true);return;
   }
 }
-const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const illustratedReload=!M.base&&!Qo()&&performance.getEntriesByType?.("navigation")[0]?.type==="reload";if(primaryEntry)cancelPrimaryEntrance();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var previousReleaseQuery=M.q,releaseChanged=e.base==="new"&&(e.q.release!==previousReleaseQuery?.release||magicScrollKey(e.id,e.q)!==magicScrollKey(e.id,previousReleaseQuery));if((upgradeOverlayReturn&&(e.base!=="upgrades"||e.id!==upgradeOverlayReturn.deck.id))&&(upgradeOverlayReturn=null),M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};b.q=""}M.base&&(M.base!=="new"||!previousReleaseQuery?.release)&&(b.scroll[M.base==="new"?magicScrollKey(M.id,previousReleaseQuery):M.base+(M.id||"")]=visit?.outgoing??re()),M.base=e.base,M.id=e.id,K(false),ct();if(floatingNotice&&floatingNotice.spec.scope!==noticeScope())closeFloatingNotice({restore:false});var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null);
+const freshDocumentHome=(!M.base||M.base==="signin")&&e.base==="home";const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const illustratedReload=!M.base&&!Qo()&&performance.getEntriesByType?.("navigation")[0]?.type==="reload";if(primaryEntry)cancelPrimaryEntrance();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var previousReleaseQuery=M.q,releaseChanged=e.base==="new"&&(e.q.release!==previousReleaseQuery?.release||magicScrollKey(e.id,e.q)!==magicScrollKey(e.id,previousReleaseQuery));if((upgradeOverlayReturn&&(e.base!=="upgrades"||e.id!==upgradeOverlayReturn.deck.id))&&(upgradeOverlayReturn=null),M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};b.q=""}M.base&&(M.base!=="new"||!previousReleaseQuery?.release)&&(b.scroll[M.base==="new"?magicScrollKey(M.id,previousReleaseQuery):M.base+(M.id||"")]=visit?.outgoing??re()),M.base=e.base,M.id=e.id,K(false),ct();if(floatingNotice&&floatingNotice.spec.scope!==noticeScope())closeFloatingNotice({restore:false});var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null);
   if(e.base==="play"&&E)syncPlaytestDeck();
   if(visit&&e.base==="new"&&!e.q.release)b.scroll[magicScrollKey(e.id,e.q)]=visit.top;
   if(visit&&e.base==="cards"){
@@ -23962,7 +24037,7 @@ const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const i
     else setTimeout(warm,180);
   }
   Aa();
-  var s=visit?.top??(e.base==="list"&&b.scroll["list"+e.id]||e.base==="new"&&!e.q.release&&b.scroll[magicScrollKey(e.id,e.q)]||e.base==="home"&&b.scroll.home||0);restoreRouteOffset(s);if(primaryEntry&&!illustratedReload&&!e.anchor&&!e.q.release)revealPrimaryDestination(e,s);if(e.anchor){var i=document.getElementById(e.anchor);i&&ve(i.getBoundingClientRect().top+re()-70)}e.base==="upgrades"&&Y.focus&&Pu(Y.focus)  }else if(visit){if(M.base==="new")H(false);restoreRouteOffset(visit.top);}settleViewerRoute();if(retiringViewer&&location.hash===retiringViewer.from)return;
+  var s=visit?.top??(e.base==="list"&&b.scroll["list"+e.id]||e.base==="new"&&!e.q.release&&b.scroll[magicScrollKey(e.id,e.q)]||e.base==="home"&&b.scroll.home||0);restoreRouteOffset(s);if(freshDocumentHome&&!illustratedReload&&!e.anchor&&!e.q.release)revealPrimaryDestination(e,s);if(e.anchor){var i=document.getElementById(e.anchor);i&&ve(i.getBoundingClientRect().top+re()-70)}e.base==="upgrades"&&Y.focus&&Pu(Y.focus)  }else if(visit){if(M.base==="new")H(false);restoreRouteOffset(visit.top);}settleViewerRoute();if(retiringViewer&&location.hash===retiringViewer.from)return;
   e.card&&($(e.card)||e.base==="upgrades"&&L.ctx?.synergy?.some(name=>synergyCard(name).s===e.card))&&et[e.base]?(document.querySelector(".viewer")||(b.scroll[M.base]=re()),Ji(M.base,e.card),e.q.print&&!document.querySelector(".sheet")&&setTimeout(function(){if(M.base===e.base&&b.id===e.id&&L.list[L.i]?.s===e.card)Qi(e.card,e.q.set&&e.q.cn?{set:e.q.set,cn:e.q.cn,finish:e.q.finish}:null)},60)):document.querySelector(".viewer")&&Rd()}window.addEventListener("hashchange",function(event){if((event.newURL&&event.newURL!==location.href)||skipsDismissRoute(event)||consumesSharedViewerPop(event))return;  if(M.base==="profileedit"&&ju().base!=="profileedit"&&profileEditorChanges()){
     const destination=location.hash||"#/home";
     routeArrival=null;
