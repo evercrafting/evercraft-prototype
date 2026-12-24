@@ -117,6 +117,53 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     assert.match(await grid.locator(".directory-card-art img").first().evaluate(img=>getComputedStyle(img).borderRadius),/4\.6%/,"Commander uses the same proportional scan clip");
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.ec5).prefs.commanderGridColumns),"2");
     await page.goto(server.base+"#/cards");await grid.waitFor();assert.equal(await columns(),1);
+    // Test both New Releases galleries with the same dual-engine mobile
+    // admission fixtures. Density must never rerender grouped artwork/captions.
+    await page.clock.setFixedTime(new Date("2026-12-13T17:00:00Z"));
+    for(const [kind,route,label,key] of [["preview","previews","Preview","magicPreviewGridColumns"],["printing","printings","Printing","magicPrintingGridColumns"]]){
+     await page.goto(server.base+"#/new/"+route);
+     const galleries=page.locator(".magic-"+kind+"-results.directory-grid"),releaseGrid=galleries.first();
+     const releaseTrigger=page.getByRole("button",{name:label+" grid view",exact:true});
+     await releaseGrid.locator(".directory-card").first().waitFor();
+     const releaseColumns=()=>galleries.evaluateAll(els=>els.map(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length));
+     assert.ok((await releaseColumns()).every(n=>n===compact));
+     // Scroll to the first card so its lazy scan has a chance to decode.
+     const scan=releaseGrid.locator(".directory-card-art img:not([hidden])").first();
+     await scan.scrollIntoViewIfNeeded();
+     await scan.evaluate(img=>img.decode());
+     const releaseImage=await scan.elementHandle(),src=await scan.evaluate(img=>img.currentSrc);
+     const before=await galleries.locator(".directory-card").evaluateAll(els=>els.map(el=>[el.dataset.cxpick,el.querySelector(".directory-card-name")?.textContent]));
+     const banner=kind==="preview"?await page.locator(".magic-preview-group").first().elementHandle():null;
+     for(const [choice,n] of [["One column",1],["Two columns",2],["Compact grid",3],["Two columns",2]]){
+      await releaseTrigger.tap();
+      await page.getByRole("menuitemradio",{name:choice}).tap();
+      await page.waitForFunction(([key,n])=>document.querySelector(".magic-screen #cres").dataset[key]===String(n),[key,n]);
+      assert.ok((await releaseColumns()).every(count=>count===(n===3?compact:n)));
+      assert.ok(await releaseImage.evaluate((img,src)=>img.isConnected&&img.complete&&img.naturalWidth>0&&img.currentSrc===src,src),"New Releases keeps the same decoded scan");
+      assert.deepEqual(await galleries.locator(".directory-card").evaluateAll(els=>els.map(el=>[el.dataset.cxpick,el.querySelector(".directory-card-name")?.textContent])),before);
+      assert.ok(await scan.evaluate(img=>Math.abs(img.offsetWidth/img.offsetHeight-146/204)<.035));
+      if(banner)assert.ok(await banner.evaluate(el=>el.isConnected));
+     }
+     assert.equal(await page.evaluate(key=>JSON.parse(localStorage.ec5).prefs[key],key),"2");
+     await page.getByRole("button",{name:label+" list view",exact:true}).tap();
+     await page.locator(".magic-"+kind+"-results.directory-list").first().waitFor();
+     await releaseTrigger.tap();await releaseGrid.waitFor();
+     assert.ok((await releaseColumns()).every(n=>n===2));
+     await page.reload();await releaseGrid.waitFor();
+     assert.ok((await releaseColumns()).every(n=>n===2));
+     // Leave the preview preference distinct, and verify the unaffected tab.
+     if(kind==="preview"){
+      await releaseTrigger.tap();await page.getByRole("menuitemradio",{name:"One column"}).tap();
+      await page.getByRole("tab",{name:"Commander Precons"}).tap();
+      await page.locator(".precon-release").first().waitFor();
+      assert.equal(await page.locator("[data-directory-grid-density]").count(),0);
+     }
+    }
+    assert.deepEqual(await page.evaluate(()=>{const p=JSON.parse(localStorage.ec5).prefs;return [p.cxGridColumns,p.commanderGridColumns,p.magicPreviewGridColumns,p.magicPrintingGridColumns]}),["1","2","1","2"]);
+    await page.goto(server.base+"#/new/previews");
+    await page.locator(".magic-preview-results.directory-grid").first().waitFor();
+    assert.equal(await page.locator(".magic-preview-results.directory-grid").first().evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length),1);
+    console.log(name+" "+width+" PASS: New Releases preview/printing densities, mounted scan and caption identity, persistence, independent preferences and unchanged product tab");
     assert.deepEqual(errors,[]);
     console.log(name+" "+width+" PASS: single/two/compact grids, decoded image identity, card proportions/order, escape, list return, reload and independent Commander density");
    }finally{await context.close()}
