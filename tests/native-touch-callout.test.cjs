@@ -62,7 +62,7 @@ test("ordinary press uses Explore values and temporary, passive gesture ownershi
   assert(!source.includes('querySelector(".recent-deck-art")')&&!source.includes('querySelector(".deck-tile-art")'));
   for(const event of ["hashchange","popstate","pagehide","pageshow","blur"])assert(source.includes('window.addEventListener("'+event+'",cancelSharedTapPress'));
   assert(source.includes('if(animation.playState!=="idle")animation.cancel()')&&source.includes('fill:"none"'));
-  assert(app.includes('function H(e){cancelSharedTapPress()')&&app.includes('function updateRouteInPlace(hash,arrival){\n  cancelSharedTapPress()'));
+  assert(app.includes('function H(e){cancelSharedTapPress()')&&source.includes('window.addEventListener("hashchange",cancelSharedTapPress,{capture:true})'));
   assert(!css.includes(".recent-deck:active .recent-deck-art{opacity:.86}"));
   assert(css.includes("@media (hover:hover) and (pointer:fine){.dtile:active{transform:scale(.99)}}"));
 });
