@@ -132,7 +132,9 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
   await screen.getByRole("link",{name:"All decks",exact:true}).click();
   await page.locator("main.decks-screen").waitFor();
   if(width<1024){
-    const libraryLink=page.locator('main.decks-screen a.dt-hit').first();
+    // Reopen the same recent deck: retain the original last-opened identity
+    // assertion while exercising the actual Library gallery and Back.
+    const libraryLink=page.locator("main.decks-screen #dt-home-responsive-3 a.dt-hit");
     await assertNativeTouchCallout(libraryLink,true,"Library route");
     await assertSharedTapFeedback(libraryLink,".dtile",{children:[".deck-tile-art",".dt-txt"]});
     const search=page.locator("main.decks-screen input").first();
