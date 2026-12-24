@@ -37,6 +37,12 @@ const LIVE_REGRESSION_CONTRACTS=new Set([
   'tests/support/sheet-raster-controls.cjs',
   'tests/sheet-raster-controls.test.cjs',
 ]);
+// Only the exact, non-executable PR description template can receive routine
+// edits without native review. All other GitHub configuration stays sensitive.
+const ROUTINE_METADATA='.github/pull_request_template.md';
+function routineMetadata(file,path){
+  return path===ROUTINE_METADATA&&file.filename===path&&file.status==='modified'&&!file.previous_filename;
+}
 const SENSITIVE=[/^\.github\//,/^CNAME$/,/^\.nojekyll$/,/^\.well-known\//];
 export async function changedPaths(api,repo,pr,expected){
   if(!Number.isSafeInteger(expected)||expected<0||expected>3000)throw Error('PR file list exceeds verification bound');
@@ -56,7 +62,7 @@ export function sensitivePaths(files){
   // contract, requires the same exact-run owner review as the release gate.
   // Deliberate retirement and rollback can still use that existing path.
   return [...new Set(files.flatMap(f=>[f.filename,f.previous_filename].filter(n=>
-    typeof n==='string'&&(SENSITIVE.some(r=>r.test(n))||
+    typeof n==='string'&&((SENSITIVE.some(r=>r.test(n))&&!routineMetadata(f,n))||
       (/^tests\//.test(n)&&(['removed','renamed','changed'].includes(f.status)||!!f.previous_filename))||
       (f.status!=='added'&&(PROTECTED_REGRESSION.test(n)||LIVE_REGRESSION_CONTRACTS.has(n)))))))].sort();
 }
