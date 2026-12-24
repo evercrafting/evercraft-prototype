@@ -80,3 +80,12 @@ test('only native exact-run owner approval can admit a sensitive change',()=>{
   {environment:{...environment,name:'github-pages'}},{owner:{type:'Organization',id:123}}])
   assert.equal(ownerApproved({...good,...patch}),false,JSON.stringify(patch));
 });
+
+test('routine application fixes, independent regression additions and PR description edits need no native review',()=>{
+ const routine=[{filename:'app.js',status:'modified'},{filename:'assets/new.svg',status:'added'},{filename:'tests/new-regression.test.cjs',status:'added'},{filename:'tests/ordinary.test.cjs',status:'modified'},{filename:'.github/pull_request_template.md',status:'modified'}];
+ assert.deepEqual(sensitivePaths(routine),[]);
+});
+test('routine metadata exception cannot cover deletion, renames, configuration or protected regression edits',()=>{
+ const template='.github/pull_request_template.md';
+ for(const change of [{filename:template,status:'removed'},{filename:template,status:'added'},{filename:template,status:'renamed',previous_filename:'.github/workflows/release-gate.yml'},{filename:'docs/template.md',status:'renamed',previous_filename:template},{filename:template},{filename:'.github/workflows/release-gate.yml',status:'modified'},{filename:'tests/home-responsive.browser.cjs',status:'modified'},{filename:'tests/old.test.cjs',status:'removed'}]) assert.ok(sensitivePaths([change]).length,JSON.stringify(change));
+});

@@ -82,15 +82,24 @@ test("all five exact-head standard checks and merged unit suites fan out from th
   assert.match(units,/run-suites\.mjs base head/);
 });
 test("native owner approval and serialized merge remain a full join; every failure still reaches the trusted gate",()=>{
-  const review=job("sensitive-review"),merge=job("release-gate");
-  assert.deepEqual(deps("sensitive-review"),["resolve","tests",...standards]);
-  assert.deepEqual(deps("release-gate"),["resolve","tests",...standards,"sensitive-review"]);
+  const readiness=job("review-readiness"),review=job("sensitive-review"),merge=job("release-gate");
+  assert.deepEqual(deps("review-readiness"),["resolve","tests",...standards]);
+  assert.deepEqual(deps("sensitive-review"),["resolve","tests",...standards,"review-readiness"]);
+  assert.deepEqual(deps("release-gate"),["resolve","tests",...standards,"review-readiness","sensitive-review"]);
+  assert.doesNotMatch(readiness,/\bwrite\b/);
+  assert.match(readiness,/run: node \.github\/release\/review-readiness\.mjs/);
+  assert.match(readiness,/ref: \$\{\{ needs\.resolve\.outputs\.main \}\}/);
+  assert.match(readiness,/needs\.resolve\.outputs\.sensitive == 'yes'/);
+  assert.match(review,/needs\.review-readiness\.result == 'success'/);
   assert.match(review,/environment: sensitive-release/);
   assert.match(review,/needs\.resolve\.outputs\.sensitive == 'yes'/);
   assert.match(review,/needs\.resolve\.outputs\.behind == '0'/);
   assert.match(review,/needs\.tests\.outputs\.conflict == 'no'/);
   assert.match(review,/github\.run_attempt == 1/);
-  for(const name of ["tests",...standards])assert.ok(review.includes("needs."+name+".result == 'success'"),name);
+  for(const name of ["tests",...standards]){
+    assert.ok(review.includes("needs."+name+".result == 'success'"),name);
+    assert.ok(readiness.includes("needs."+name+".result == 'success'"),name);
+  }
   assert.match(merge,/if: always\(\) && needs\.resolve\.result == 'success' && needs\.resolve\.outputs\.pr != ''/);
   for(const name of standards)assert.ok(merge.includes(name+"=${{ needs."+name+".result }}"),name);
   for(const [key,value] of Object.entries({PR:"needs.resolve.outputs.pr",TESTED_HEAD:"needs.resolve.outputs.head",TESTED_MAIN:"needs.resolve.outputs.main",CONFLICT:"needs.tests.outputs.conflict",TESTS_RESULT:"needs.tests.result",SENSITIVE_REVIEW_RESULT:"needs.sensitive-review.result"})){
