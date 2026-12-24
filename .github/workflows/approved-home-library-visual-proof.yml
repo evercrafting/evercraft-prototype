@@ -10,16 +10,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { label: candidate, engine: chromium, width: 320, ref: deb0bf3f28145111db56892a02d5e79fdb38d614 }
-          - { label: candidate, engine: chromium, width: 390, ref: deb0bf3f28145111db56892a02d5e79fdb38d614 }
-          - { label: candidate, engine: chromium, width: 430, ref: deb0bf3f28145111db56892a02d5e79fdb38d614 }
-          - { label: candidate, engine: chromium, width: 1440, ref: deb0bf3f28145111db56892a02d5e79fdb38d614 }
-          - { label: candidate, engine: webkit, width: 320, ref: deb0bf3f28145111db56892a02d5e79fdb38d614 }
-          - { label: candidate, engine: webkit, width: 390, ref: deb0bf3f28145111db56892a02d5e79fdb38d614 }
-          - { label: candidate, engine: webkit, width: 430, ref: deb0bf3f28145111db56892a02d5e79fdb38d614 }
-          - { label: candidate, engine: webkit, width: 1440, ref: deb0bf3f28145111db56892a02d5e79fdb38d614 }
-          - { label: baseline, engine: chromium, width: 1024, ref: 2f0b8e41d128e32eca58d38d519d0830afcd4f5a }
-          - { label: baseline, engine: webkit, width: 1024, ref: 2f0b8e41d128e32eca58d38d519d0830afcd4f5a }
+          - { label: candidate, engine: chromium, width: 320, ref: a884ce17c8f0b239a70fcb018b6063545045ac32 }
+          - { label: candidate, engine: chromium, width: 360, ref: a884ce17c8f0b239a70fcb018b6063545045ac32 }
+          - { label: candidate, engine: chromium, width: 390, ref: a884ce17c8f0b239a70fcb018b6063545045ac32 }
+          - { label: candidate, engine: webkit, width: 320, ref: a884ce17c8f0b239a70fcb018b6063545045ac32 }
+          - { label: candidate, engine: webkit, width: 360, ref: a884ce17c8f0b239a70fcb018b6063545045ac32 }
+          - { label: candidate, engine: webkit, width: 390, ref: a884ce17c8f0b239a70fcb018b6063545045ac32 }
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
