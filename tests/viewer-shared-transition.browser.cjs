@@ -1,6 +1,7 @@
 const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
+const {assertNativeTouchCallout}=require("./support/native-touch-callout.cjs");
 (async()=>{
  const web=process.env.EVERCRAFT_QA_ENGINE==="webkit";
  const server=await serveHomeScreen(()=>process.cwd());
@@ -82,6 +83,12 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
   await settled();
   assert(await art.evaluate(el=>el===window.anchorCard));
   assert.equal(await art.evaluate(img=>img.currentSrc),halfway.photo);
+  // This actual full-card route is exercised by the required mobile release
+  // runner. Native image context defaults must remain available, and ordinary
+  // overlay controls must retain their native-callout suppression.
+  await assertNativeTouchCallout(art,false,"settled full card native image actions",{checkSelection:false});
+  await assertNativeTouchCallout(close,true,"full card close control");
+  assert.equal(await art.evaluate(img=>img.draggable),false,"preserve the existing swipe/drag owner");
   if(process.env.EVERCRAFT_SHARED_SCREEN)await p.screenshot({path:process.env.EVERCRAFT_SHARED_SCREEN+device.replace(/ /g,"-")+"-full.png"});
   await close.evaluate(el=>el.click());
   await lb.waitFor({state:"detached"});
@@ -197,3 +204,4 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
   await c.close();
  }}finally{await browser.close();await server.close();}
 })().catch(error=>{console.error(error);process.exitCode=1});
+
