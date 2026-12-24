@@ -64,19 +64,18 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
    await page.evaluate(()=>{location.hash='#/home'});
    await page.getByRole('heading',{name:'Home',exact:true}).waitFor();
    await page.getByRole('link',{name:'Cards',exact:true}).tap();
-   const title=page.locator('.directory-hero h1');
-   await title.waitFor();
-   await page.waitForFunction(()=>document.querySelector('.directory-hero h1')&&!document.querySelector('.directory-hero [data-primary-entry-pending]')&&
-     Number(getComputedStyle(document.querySelector('.directory-hero h1')).opacity)===1,{},{timeout:2000});
+   // The current screen stays intact while the deliberately held destination
+   // bitmap is unavailable. The release is explicit, not a sleep for paint.
+   await page.waitForFunction(()=>location.hash==='#/cards');
    assert(delayed>0,'the route really requested held artwork');
-   const entries=()=>page.evaluate(()=>window.entryQA.filter(r=>r.route==='#/cards').length);
-   const before=await entries();
-   assert.equal(before,1,'the approved title cue must run even while its artwork request is held');
+   assert.equal(await page.locator('.directory-hero h1').count(),0,'never expose an unready new header');
+   assert.equal(await page.locator('.home-original-art img').evaluate(img=>img.complete&&img.naturalWidth>0),true);
    releaseArt();
-   await page.locator('.primary-five-banner img').evaluate(img=>img.decode());
-   await page.waitForTimeout(300);
-   assert.equal(await entries(),before,'no catch-up text animation after a delayed decode');
-   console.log((wk?'WebKit':'Chromium')+': verified profile controls ready on repeated entry; delayed banner never strands or replays text');
+   const title=page.locator('.directory-hero h1');await title.waitFor();
+   const firstRoute=await title.evaluate(el=>{const img=el.closest('.primary-five-banner').querySelector('img'),style=getComputedStyle(el);return {ready:img.complete&&img.naturalWidth>0,opacity:style.opacity,transform:style.transform}});
+   assert.deepEqual(firstRoute,{ready:true,opacity:'1',transform:'none'},'first visible directory must have its actual art and static text');
+   assert.equal(await page.evaluate(()=>window.entryQA.filter(r=>r.route==='#/cards').length),0,'no independent page-caption animation');
+   console.log((wk?'WebKit':'Chromium')+': verified profile controls and held destination artwork commit atomically, with stationary text');
   }finally{releaseArt();await context.close()}
   // Real cold Home and retained-document reload, with only the exact policy
   // import held. The unavailable result exercises the ordinary reconciliation
@@ -107,6 +106,22 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
         window.launchQACues.push({target:this.id||this.className,route:location.hash,surface:this.closest(".primary-five-banner")?.className||null,frames,timing,stamp:performance.now()});
       return animate.call(this,frames,timing);
     };
+    window.launchQAFrames=[];
+    let scheduled=false;const seen=new WeakSet();
+    function capture(){
+     if(scheduled)return;scheduled=true;
+     requestAnimationFrame(()=>{
+      scheduled=false;
+      for(const header of document.querySelectorAll('main.primary-five > .primary-five-banner,#explore-layer .explore-header')){
+       if(seen.has(header))continue;seen.add(header);
+       const art=header.querySelector('img'),title=header.querySelector('[data-illustrated-title],h1,h2');
+       const cs=getComputedStyle(title),hs=getComputedStyle(header);
+       window.launchQAFrames.push({surface:header.className,ready:art.complete&&art.naturalWidth>0,opacity:Number(cs.opacity),transform:cs.transform,headerTransform:hs.transform,headerOpacity:Number(hs.opacity)});
+      }
+     });
+    }
+    new MutationObserver(capture).observe(document,{childList:true,subtree:true});
+    capture();
     window.launchQAFirst=null;
     const sample=()=>{
      const tile=document.querySelector('.home-resume-tile'),title=document.querySelector('#home-title');
@@ -114,7 +129,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
      if(!tile||!title||document.hidden||launch&&getComputedStyle(launch).display!=='none'){requestAnimationFrame(sample);return}
      const art=tile.querySelector('img[data-deck-decoration]');
      window.launchQAFirst={source:art?.getAttribute('src')||null,pending:title.hasAttribute('data-primary-entry-pending'),opacity:Number(getComputedStyle(title).opacity),artWidth:art?.naturalWidth||0,
-       stamp:performance.now(),cues:window.launchQACues.length};
+       stamp:performance.now(),cues:window.launchQACues.length,heroWidth:document.querySelector(".home-original-art img")?.naturalWidth||0,titleOpacity:Number(getComputedStyle(title).opacity),titleTransform:getComputedStyle(title).transform};
     };
     requestAnimationFrame(sample);
    });
@@ -139,11 +154,13 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     await page.waitForFunction(()=>window.launchQAFirst!==null);
     const first=await page.evaluate(()=>window.launchQAFirst);
     assert.match(first.source||'',/bbd9aba4-6db6-417b-8515-5617f0acdc9b/,'first mounted frame needs the approved exact artwork even while the large catalog is blocked');
-    await page.waitForFunction(()=>window.launchQACues.filter(c=>c.target==='home-title').length===1&&window.launchQACues.filter(c=>c.target==='greet').length===1);
-    const cue=await page.evaluate(()=>window.launchQACues.find(c=>c.target==='home-title'));
+    await page.waitForFunction(()=>window.launchQACues.filter(c=>c.target==='greet').length===1);
+    const cue=await page.evaluate(()=>window.launchQACues.find(c=>c.target==='greet'));
+    assert(first.heroWidth>0&&first.artWidth>0,'first Home frame has both decoded pictures');
+    assert.equal(first.titleOpacity,1);assert.equal(first.titleTransform,'none');
     assert.equal(first.cues,0,'first visible app-shell frame must precede the text entrance');
     assert(cue.stamp>=first.stamp,'header animation starts after the app opens, not during pre-paint mount');
-    assert.equal(cue.timing.duration,600);assert.equal(cue.timing.delay,90);assert.equal(cue.frames[0].opacity,0);
+    assert.equal(cue.timing.duration,1500);assert.equal(cue.timing.delay,0);assert.equal(cue.frames[0].opacity,0);
     assert.equal(await page.locator('[data-primary-entry-pending]').count(),0,'no stranded launch pose');
     assert.equal(await page.evaluate(()=>window.launchQAPolicyReturned===true),false,'text cue must not depend on the policy');
     await page.waitForFunction(()=>document.querySelector('.home-resume-tile img[data-deck-decoration]')?.naturalWidth>0);
@@ -164,28 +181,31 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     await page.evaluate(()=>{document.dispatchEvent(new Event('visibilitychange'));window.dispatchEvent(new Event('pageshow'));});
     assert.deepEqual(await page.evaluate(()=>({mounted:window.launchQANodes.every(node=>node?.isConnected),remounts:window.launchQAMutations})),{mounted:true,remounts:0},'policy refresh must preserve the painted Home shell and cue nodes');
-    assert.equal(await page.evaluate(()=>window.launchQACues.filter(c=>c.target==='home-title').length),1,'late receipts and resume cannot replay Home');
+    assert.equal(await page.evaluate(()=>window.launchQACues.filter(c=>c.target==='greet').length),1,'late receipts and resume cannot replay Home');
     await page.getByRole('link',{name:'Decks',exact:true}).tap();
     await page.locator('#deck-library-title').waitFor();
-    await page.waitForFunction(()=>window.launchQACues.some(c=>c.target==='deck-library-label'));
+    await page.waitForFunction(()=>window.launchQAFrames.some(c=>c.surface.includes('library-original-art')));
     await page.getByRole('link',{name:'Forge',exact:true}).tap();
     await page.locator('.tools-hero h1').waitFor();
-    await page.waitForFunction(()=>window.launchQACues.some(c=>c.route==='#/tools'));
+    await page.waitForFunction(()=>window.launchQAFrames.some(c=>c.surface.includes('tools-original-art')));
     await page.getByRole('button',{name:'Explore',exact:true}).tap();
     const explore=page.getByRole('dialog',{name:'Explore',exact:true});
     await explore.waitFor();
-    assert.equal(await page.evaluate(()=>window.launchQACues.filter(c=>c.target==='explore-title').length),1);
-    const beforeNew=await page.evaluate(()=>window.launchQACues.length);
+    await page.waitForFunction(()=>window.launchQAFrames.some(c=>c.surface==='explore-header'));
+    assert.equal(await page.evaluate(()=>window.launchQACues.filter(c=>c.target==='explore-title').length),0);
     await explore.getByRole('link',{name:'New Releases',exact:true}).tap();
     await page.locator('.magic-original-art h1').waitFor();
-    await page.waitForFunction(before=>window.launchQACues.slice(before).some(c=>c.route==='#/new'&&c.target==='cards-title'&&c.surface?.includes('magic-original-art')),beforeNew).catch(async error=>{
-      console.error('New Releases entry diagnostics',await page.evaluate(()=>({hash:location.hash,hidden:document.hidden,scroll:document.querySelector('main')?.scrollTop,heading:document.querySelector('.magic-original-art h1')?.outerHTML,cues:window.launchQACues.map(({target,route,surface})=>({target,route,surface}))})));throw error;
-    });
+    await page.waitForFunction(()=>window.launchQAFrames.some(c=>c.surface.includes('magic-original-art')));
     await page.getByRole('link',{name:'Cards',exact:true}).tap();
     await page.locator('.directory-hero h1').waitFor();
-    await page.waitForFunction(()=>window.launchQACues.some(c=>c.route==='#/cards'));
+    await page.waitForFunction(()=>window.launchQAFrames.some(c=>c.surface.includes('directory-hero')));
     await page.getByRole('link',{name:'Home',exact:true}).tap();
     await page.getByRole('heading',{name:'Home',exact:true}).waitFor();
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    const frames=await page.evaluate(()=>window.launchQAFrames);
+    assert(frames.length>=6,JSON.stringify(frames));
+    for(const frame of frames)assert(frame.ready&&frame.opacity===1&&frame.transform==='none'&&frame.headerOpacity===1&&frame.headerTransform==='none','first-frame art/text failure '+JSON.stringify(frame));
+    assert.deepEqual(await page.evaluate(()=>window.launchQACues.map(c=>c.target)),['greet'],'only initial welcome animates; tab switches and Explore never replay text');
    }
    console.log((wk?'WebKit':'Chromium')+': cold entry and retained reload preserve the painted Home shell through delayed policy and immediate navigation');
   }finally{await launch.close()}

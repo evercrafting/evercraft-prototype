@@ -31,12 +31,8 @@ const isWK=process.env.EVERCRAFT_QA_ENGINE==="webkit";
    });
    assert(art.bounds[2]===width&&Math.abs(art.bounds[3]-Math.max(210,Math.min(360,width*.55)))<1.5&&art.bottom>=9&&art.bottom<=20&&art.left>=12&&art.left<22&&!art.hidden);
    assert.equal(art.fit,"cover");assert.equal(art.filter,"none");
-   const initial=await page.evaluate(()=>captionAnimation),count=motion==="reduce"?0:2;
-   assert.equal(initial.length,count);
-   if(count){
-     assert(initial.some(a=>a.match==="magic-kicker"&&a.opts.duration===340&&a.frames[0].transform==="translateY(5px)"));
-     assert(initial.some(a=>a.match==="cards-title"&&a.opts.duration===300&&a.frames[0].opacity===.9));
-   }
+   const initial=await page.evaluate(()=>captionAnimation),count=0;
+   assert.equal(initial.length,count,"Owner-approved stationary page labels from first paint");
    const reminder=page.locator(".magic-reminder-manager > summary");
    await reminder.tap();
    const toggle=page.getByRole("switch",{name:"Magic release reminders"});

@@ -15,7 +15,7 @@ const checks={
 };
 test('only the compact Explore variant is precached; all three reflect the approved export',()=>{
   const assets=runInNewContext(source+'\nArray.from(SHELL)',{self:{addEventListener(){}}});
-  assert.deepEqual(Array.from(assets.filter(x=>x.includes('/uncharted-seas-'))),['img/primary-3x2/uncharted-seas-888.webp']);
+  assert.deepEqual(Array.from(assets.filter(x=>x.includes('/uncharted-seas-'))),['img/primary-3x2/uncharted-seas-888.webp','img/primary-3x2/uncharted-seas-1290.webp']);
   for(const [width,digest] of Object.entries(checks)){
     const name=join(__dirname,'../img/primary-3x2/uncharted-seas-'+width+'.webp');
     assert.equal(createHash('sha256').update(readFileSync(name)).digest('hex'),digest);
@@ -83,7 +83,7 @@ test('historic Cosmic Vortex remains intact for earlier installed shells',()=>{
 
 test('New Releases renders the owner-approved smoother Cosmic Vortex artwork',()=>{
  const assets=runInNewContext(source+'\nArray.from(SHELL)',{self:{addEventListener(){}}});
- assert.deepEqual(Array.from(assets.filter(x=>x.includes('/cosmic-vortex-painted-'))),['img/primary-3x2/cosmic-vortex-painted-888.webp']);
+ assert.deepEqual(Array.from(assets.filter(x=>x.includes('/cosmic-vortex-painted-'))),['img/primary-3x2/cosmic-vortex-painted-888.webp','img/primary-3x2/cosmic-vortex-painted-1290.webp']);
  assert(!Array.from(assets).includes('img/primary-3x2/cosmic-vortex-888.webp'),'do not preload the previous vortex version');
  assert(!Array.from(assets).includes('img/primary-3x2/voyager-888.webp'),'do not preload historical Voyager');
  assert(!Array.from(assets).includes('img/primary-3x2/ancient-multiverse-gateway-888.webp'),'do not preload the superseded gateway');

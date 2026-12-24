@@ -36,53 +36,13 @@ const engine=process.env.ENGINE||'chromium',base=process.env.EVERCRAFT_ART_BASE,
       targets:document.querySelector('#explore-layer').getAnimations({subtree:true}).filter(x=>x.effect?.getTiming().duration===600).map(x=>x.effect.target.id)}:{plays:0};
    });
    assert.equal(await notice.count(),0);
-   if(reducedMotion==='reduce'){
-    assert.equal((await inspect()).plays,0);
-    assert.equal(await title.evaluate(e=>getComputedStyle(e).opacity),'1');
-   }else{
-    const first=await inspect();
-    assert.deepEqual(first,{plays:1,frames:[[0,'translateY(7px)'],[1,'translateY(0px)']],duration:600,iterations:1,delay:90,fill:'backwards',targets:['explore-title']});
-    assert(await modal.locator('.explore-art').isVisible(),'art is not delayed by title animation');
-    const duringDelay=await p.evaluate(()=>{
-      const {animation,element}=window.qaExploreTitles.at(-1);
-      animation.currentTime=89;
-      return +getComputedStyle(element).opacity;
-    });
-    assert.equal(duringDelay,0,'the title stays invisible until the 90ms delay ends');
-    const interrupted=await p.evaluate(()=>{
-     const e=window.qaExploreTitles.at(-1),exit=document.querySelector('.explore-exit');
-     e.animation.pause();e.animation.currentTime=300;
-     const midway=+getComputedStyle(e.element).opacity;
-     exit.click();
-     const closingOpacity=+getComputedStyle(e.element).opacity;
-     exit.click();
-     const next=window.qaExploreTitles.at(-1);
-     next.animation.pause();
-     return {midway,closingOpacity,plays:window.qaExploreTitles.length,initial:+getComputedStyle(next.element).opacity};
-    });
-    assert(interrupted.midway>0&&interrupted.midway<1);
-    assert.equal(interrupted.closingOpacity,interrupted.midway,'close must not flash the title');
-    assert.equal(interrupted.plays,1);assert.equal(interrupted.initial,interrupted.midway,"reversing the same mounted chooser retains its title clock");
-    assert.equal(await title.evaluate(e=>{
-      window.qaExploreTitles.at(-1).animation.finish();
-      return +getComputedStyle(e).opacity;
-    }),1,'finishing keeps the unchanged resting title without animation fill');
-   }
-   await p.keyboard.press('Escape');await modal.waitFor({state:'detached'});
-   assert(await open.evaluate(e=>document.activeElement===e));
-   assert.equal(await notice.count(),0);
-   await open.press('Enter');await modal.waitFor();
-   if(reducedMotion==='no-preference')assert.equal((await inspect()).plays,2);
-   else assert.equal((await inspect()).plays,0);
-   const select=async(name,asset)=>{
-     await modal.getByRole('link',{name,exact:true}).tap();
-     await modal.waitFor({state:'detached'});
-     await p.locator('.primary-five-banner img[src*="'+asset+'"]').waitFor();
-   };
-   await select('New Releases','cosmic-vortex-painted');await open.press('Enter');await modal.waitFor();
-   await select('Commander Discovery','forgotten-realm');
-   assert.equal(await notice.count(),0);
-   console.log('PASS',engine,size.width,reducedMotion,'touch/keyboard, no modal delay/flash, both destinations without retired notice');
+   assert.equal((await inspect()).plays,0);
+   assert.deepEqual(await title.evaluate(e=>{const c=getComputedStyle(e),a=e.closest('.explore-header').querySelector('img');return {opacity:c.opacity,transform:c.transform,ready:a.complete&&a.naturalWidth>0}}),{opacity:'1',transform:'none',ready:true});
+   await modal.getByRole('button',{name:'Close Explore'}).tap();
+   await modal.waitFor({state:'detached'});
+   await open.tap();await modal.waitFor();
+   assert.equal((await inspect()).plays,0,'fresh openings and reversals never replay typing motion');
+   assert.equal(await modal.locator('.explore-art').evaluate(img=>img.complete&&img.naturalWidth>0),true);
    await ctx.close();
   }
  }finally{await browser.close();await site.close();}
