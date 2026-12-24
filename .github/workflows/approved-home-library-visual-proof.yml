@@ -27,7 +27,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/username-browser" --no-audit --no-fund playwright@1.56.1
           google-chrome --version
           node --version
-      - name: Paired protected mobile fixture with retained failing raster evidence
+      - name: Paired fixture with explicit held-pose paint readiness
         env:
           EVERCRAFT_SOCIAL_DEVICE: Pixel 7
           EVERCRAFT_ACCOUNT_QA_ENGINE: chromium
@@ -66,7 +66,27 @@ jobs:
                   console.log("PAIRED_RASTER_DIAGNOSTIC",JSON.stringify(detail));
                 }
           """
-          p.write_text(source.replace(anchor,patch+anchor))
+          ready_anchor="      const intended=await getPose();"
+          assert source.count(ready_anchor)==1
+          ready_patch="""      const readiness=await page.evaluate(async ()=>{
+                  const animations=document.getAnimations();
+                  const pendingAtStart=animations.filter(a=>a.pending).length;
+                  const images=[...document.images].filter(i=>{
+                    const r=i.getBoundingClientRect(),c=getComputedStyle(i);
+                    return r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth&&c.visibility==="visible";
+                  });
+                  const incompleteAtStart=images.filter(i=>!i.complete||!i.naturalWidth).length;
+                  const fontsAtStart=document.fonts.status;
+                  await Promise.all([...animations.map(a=>a.ready),...images.map(i=>i.decode()),document.fonts.ready]);
+                  return {pendingAtStart,incompleteAtStart,fontsAtStart,pendingAfter:animations.filter(a=>a.pending).length,images:images.length,decoded:images.every(i=>i.complete&&i.naturalWidth>0),fontsAfter:document.fonts.status};
+                });
+                assert.equal(readiness.pendingAfter,0,"Web Animations hold is ready");
+                assert(readiness.decoded&&readiness.fontsAfter==="loaded","paint sources are decoded");
+                await nextPaint();
+                assert.deepEqual(await getPose(),intended,"independent readiness must preserve the exact held pose");
+                console.log("PAIRED_PAINT_READINESS",JSON.stringify(readiness));
+          """
+          p.write_text(source.replace(ready_anchor,ready_anchor+"\\n"+ready_patch).replace(anchor,patch+anchor))
           PY
             node --check tests/card-browse-density.browser.cjs
             set +e
