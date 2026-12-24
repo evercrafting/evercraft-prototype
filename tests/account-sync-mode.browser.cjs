@@ -1,6 +1,6 @@
 // Exact ordinary installed bootstrap, broker replies only synthetic.
 // Independent of legacy startup or Social fixture state; no live services.
-const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{createHash}=require('node:crypto');
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
 const origin='https://joinevercraft.com',broker='https://evercraft-owner-social.evercraft-app.workers.dev';
 const A='60000000-0000-4000-8000-000000000001',D='60000000-0000-4000-8000-000000000099';
@@ -13,18 +13,21 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
  try{
   const device=process.env.EVERCRAFT_SIGNIN_DEVICE||'Pixel 7';
   let mode='legacy',verified=false,modeReads=0,canonicalReads=0;
-  const setup=async(empty=false)=>{
+  const remote=new Map([[D,{deck:{id:D,name,updated_at:ts,created_at:ts,notes:null,prefs:{},organization:{},account_sync_details:{},visibility:'private',discover:false,friends:false},cards:[],versions:[],revision:'a'.repeat(64)}]]);
+  const receipts=new Map();
+  const setup=async(empty=false,transfer=false)=>{
   const context=await browser.newContext({...devices[device],serviceWorkers:'block',reducedMotion:'reduce'});
-  await context.addInitScript(({origin,device,empty})=>{
+  await context.addInitScript(({origin,device,empty,transfer})=>{
    if(location.origin!==origin||window.top!==window)return;
    if(device==='iPhone 13')Object.defineProperty(navigator,'standalone',{value:true});
    else{const old=matchMedia.bind(window);window.matchMedia=q=>q==='(display-mode: standalone)'?{matches:true}:old(q);}
    if(!localStorage.getItem('fixture-mode-seeded')){
     localStorage.setItem('fixture-mode-seeded','1');
-    if(!empty)localStorage.ec5=JSON.stringify({decks:{gandalf:{id:'gandalf',name:'Private device-only fixture',kind:'import',cmd:['gandalf-the-white'],cards:{'gandalf-the-white':1,plains:99},pr:{},cover:null,runs:[],plan:null,status:'complete',newAt:{},opened:1797897600000,created:1797897600000,edited:1797897600000,notes:[],tests:[],target:4}}});
+    if(transfer)localStorage.ec5=JSON.stringify({decks:{transfer:{id:'transfer',name:'Private transfer fixture',kind:'built',cmd:[],cards:{},pr:{},notes:[{text:'retained note'}],target:3,opened:1797897600000,created:1797897600000,edited:1797897600000}}});
+    else if(!empty)localStorage.ec5=JSON.stringify({decks:{gandalf:{id:'gandalf',name:'Private device-only fixture',kind:'import',cmd:['gandalf-the-white'],cards:{'gandalf-the-white':1,plains:99},pr:{},cover:null,runs:[],plan:null,status:'complete',newAt:{},opened:1797897600000,created:1797897600000,edited:1797897600000,notes:[],tests:[],target:4}}});
     localStorage.setItem('evercraft:installed-pilot:v1:session',JSON.stringify({access:'a'.repeat(43),device:'d'.repeat(43),expires:Date.now()+600000}));
    }
-  },{origin,device,empty});
+  },{origin,device,empty,transfer});
   await context.route('**/*',async route=>{
    const req=route.request(),u=new URL(req.url());
    if(u.origin===broker){
@@ -32,6 +35,16 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
     const json=(status,data)=>route.fulfill({status,headers,json:data});
     if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
     if(u.pathname==='/auth/providers')return json(200,{providers:['google','discord']});
+    if(u.pathname==='/account/decks/mutate'){
+     assert.equal(mode,'canonical');assert(verified);
+     const p=req.postDataJSON();assert.equal(p.subject,A);assert.equal(p.intent.kind,'save');
+     if(receipts.has(p.mutationId))return json(200,receipts.get(p.mutationId));
+     const old=remote.get(p.deckId),content=p.intent.snapshot;
+     assert.equal(p.baseRevision,old?.revision??null);
+     const revision=createHash('sha256').update(p.mutationId).digest('hex');
+     remote.set(p.deckId,{deck:{id:p.deckId,name:content.name,updated_at:ts,created_at:ts,notes:content.notes,prefs:content.prefs,organization:content.organization,account_sync_details:content.details,visibility:'private',discover:false,friends:false},cards:content.cards,versions:content.versions,revision});
+     const receipt={subject:A,deckId:p.deckId,mutationId:p.mutationId,status:'applied',revision};receipts.set(p.mutationId,receipt);return json(200,receipt);
+    }
     if(u.pathname!=='/account/social/action')return json(503,{});
     const params=req.postDataJSON(),action=params.action;
     if(action==='profile.read'){
@@ -43,9 +56,9 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
     }
     if(action.startsWith('accountDecks.')){
      assert.equal(mode,'canonical');assert(verified);canonicalReads++;
-     const data=action==='accountDecks.list'?{decks:[{id:D,name,updated_at:ts}],next:null}:
+     const data=action==='accountDecks.list'?{decks:[...remote.values()].map(s=>({id:s.deck.id,name:s.deck.name,updated_at:s.deck.updated_at})).sort((a,b)=>a.id.localeCompare(b.id)),next:null}:
       action==='accountDecks.deleted'?{tombstones:[],next:null}:
-      action==='accountDecks.read'?{deck:{id:D,name,updated_at:ts,created_at:ts,notes:null,prefs:{},organization:{},account_sync_details:{},visibility:'private',discover:false,friends:false},cards:[],versions:[],revision:'a'.repeat(64)}:
+      action==='accountDecks.read'?remote.get(params.deckId):
       action==='accountDecks.preferences'?{revision:'b'.repeat(64),preferences:{target:3,noInfinite:false,budget:20}}:
       action==='accountDecks.profile'?{revision:'c'.repeat(64),profile:{name:'Test player',handle:'fixture_handle',bio:'',theme:'violet',discoverable:true,acceptsRequests:true}}:null;
      assert(data,'unexpected account action '+action);
@@ -112,12 +125,58 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
   await page.getByRole('button',{name:'Close Explore'}).waitFor();
   await page.getByRole('button',{name:'Close Explore'}).click();
   assert.equal(canonicalReads,0);
+  // Existing device copy access is ordinary settings only, not a migration
+  // popup or background network operation. Compare bytes around the actual
+  // review/cancel interaction; preceding deck navigation legitimately updates recents.
+  await page.goto(origin+'/#/settings/account');
+  const review=page.getByRole('button',{name:'Review device decks',exact:true});
+  await review.waitFor();const beforeReview=await page.evaluate(()=>localStorage.ec5);
+  assert.equal(canonicalReads,0);
+  await review.click();
+  await page.getByRole('checkbox',{name:'Private device-only fixture',exact:true}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Review selected decks',exact:true}).isDisabled(),true);
+  assert.equal(canonicalReads,0);
+  await page.getByRole('button',{name:'Cancel',exact:true}).last().click();
+  assert.equal(await page.evaluate(()=>localStorage.ec5),beforeReview);
+  assert.equal(canonicalReads,0);
+  // Returning-device complete transfer, explicit ownership consent,
+  // cloud readback, canonical reopen, then actual edit and second device.
+  await context.close();context=await setup(false,true);verified=false;
+  page=await context.newPage();page.setDefaultTimeout(30000);
+  await page.goto(origin+'/#/settings/account',{waitUntil:'commit'});
+  await page.getByRole('button',{name:'Review device decks',exact:true}).waitFor();
+  await page.getByRole('button',{name:'Review device decks',exact:true}).click();
+  await page.getByRole('checkbox',{name:'Private transfer fixture',exact:true}).check();
+  await page.getByRole('button',{name:'Review selected decks',exact:true}).click();
+  await page.getByRole('checkbox',{name:/These decks belong to me/}).check();
+  const transferBytes=await page.evaluate(()=>localStorage.ec5);
+  const reload=page.waitForEvent('framenavigated',frame=>frame===page.mainFrame());
+  await page.getByRole('button',{name:'Copy all and enable sync',exact:true}).click();
+  await reload;
+  await page.goto(origin+'/#/decks');
+  await page.getByRole('heading',{name:'Private transfer fixture',exact:true}).waitFor();
+  await page.waitForFunction(()=>window.EvercraftAccount?.syncScope()&&window.EvercraftAccountLibraryAdmission?.()===false);
+  const copied=[...remote.values()].find(r=>r.deck.name==='Private transfer fixture');
+  assert(copied);assert.equal(copied.deck.account_sync_details.native.notes[0].text,'retained note');
+  assert.equal(receipts.size,1);
+  assert.equal(await page.evaluate(()=>localStorage.ec5),transferBytes);
+  await page.getByRole('button',{name:'More for Private transfer fixture',exact:true}).click();
+  await page.getByRole('button',{name:'Rename deck',exact:true}).click();
+  await page.getByLabel('Deck name').fill('Synchronized transfer fixture');
+  const acknowledgment=page.waitForResponse(response=>response.url()===broker+'/account/decks/mutate'&&response.request().postDataJSON()?.deckId===copied.deck.id&&response.ok());
+  await page.getByRole('button',{name:'Save',exact:true}).click();
+  await page.getByRole('heading',{name:'Synchronized transfer fixture',exact:true}).waitFor();
+  // Observe actual broker acknowledgement, not the optimistic local title.
+  await acknowledgment;
+  assert.equal(remote.get(copied.deck.id).deck.name,'Synchronized transfer fixture');
+  assert.equal(await page.evaluate(()=>localStorage.ec5),transferBytes);
   // A separate, truly empty device: never erase storage from a populated context.
   await context.close();context=await setup(true);verified=false;
   page=await context.newPage();page.setDefaultTimeout(30000);
   await page.goto(origin+'/#/decks',{waitUntil:'commit'});
   await page.getByRole('heading',{name,exact:true}).waitFor();
   assert(canonicalReads>0);
+  await page.getByRole('heading',{name:'Synchronized transfer fixture',exact:true}).waitFor();
   assert.equal(await page.evaluate(()=>window.EvercraftAccountLibraryAdmission()),false);
   console.log(engine+' '+device+' device continuity and empty-device canonical transition PASS.');
   await context.close();
