@@ -2,8 +2,11 @@ import hashlib
 import io
 import json
 import pathlib
+import shutil
+import subprocess
 import sys
 import unittest
+from unittest.mock import patch
 from email.message import Message
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -42,7 +45,36 @@ class Response(io.BytesIO):
         return self.url
 
 
+REQUIRE_DECODER = "--require-decoder" in sys.argv
+if REQUIRE_DECODER:
+    sys.argv.remove("--require-decoder")
+
+
 class Framing(unittest.TestCase):
+    def test_decoder_selection_supports_both_installed_versions(self):
+        with patch.object(frames.shutil, "which", side_effect=lambda name: "/usr/bin/magick" if name == "magick" else None):
+            self.assertEqual(frames.decoder_command(), "/usr/bin/magick")
+        with patch.object(frames.shutil, "which", side_effect=lambda name: "/usr/bin/convert" if name == "convert" else None):
+            self.assertEqual(frames.decoder_command(), "/usr/bin/convert")
+        with patch.object(frames.shutil, "which", return_value=None):
+            self.assertIsNone(frames.decoder_command())
+
+    def test_real_jpeg_and_webp_decoder_and_subject_sampler(self):
+        decoder = frames.decoder_command()
+        if not decoder or not shutil.which("node"):
+            if REQUIRE_DECODER:
+                self.fail("Publisher is missing ImageMagick or Node")
+            self.skipTest("Local fixture needs ImageMagick and Node")
+        for webp, format in ((False, "jpg"), (True, "webp")):
+            with self.subTest(format=format):
+                # Synthetic fixture, no external artwork or network needed.
+                image = subprocess.run([decoder, "-size", "320x240", "xc:#445566",
+                    "-fill", "#dfc9b1", "-draw", "circle 210,75 240,75", format+":-"],
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True, timeout=5).stdout
+                width, height, frame = frames.decode_sample(image, source(1, webp))
+                self.assertEqual((width, height), (320, 240))
+                self.assertTrue(frames.valid_frame(frame))
+
     def test_exact_source_and_digest_only(self):
         c = catalog()
         c["providerFallbacks"][frames.source_id(source(5))] = {"url": source(6)}
