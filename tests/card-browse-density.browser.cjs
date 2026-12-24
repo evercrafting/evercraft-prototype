@@ -14,7 +14,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       // Deterministic artwork transport without touching live catalog/accounts.
       const url=new URL(r.request().url());
       if(url.hostname==="cards.scryfall.io"||url.hostname==="api.scryfall.com"&&url.searchParams.get("format")==="image")
-        return r.fulfill({path:require("node:path").resolve(__dirname,"../img/sol-ring-lg.webp"),contentType:"image/webp",headers:{"access-control-allow-origin":"*"}});
+        return r.fulfill({path:require("node:path").resolve(__dirname,"../img/soul-warden-lg.webp"),contentType:"image/webp",headers:{"access-control-allow-origin":"*"}});
       return r.abort();
     });
     const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
@@ -44,6 +44,57 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
      if(n===1)assert.ok(art.width>width*.83,"large card fills phone width");
      if(n===2)assert.ok(art.width>width*.40,"two cards fill phone width");
     }
+    // Real bundled printing from the owner's recording: the scan has
+    // white outside-corner backing, not a white printed card border.
+    // Verify the actual wide mounted face, not only its computed radius.
+    if(width===390){
+     const sample=grid.locator('.directory-card-art img[src*="cards.scryfall.io"],.directory-card-art img[src*="api.scryfall.com"]').first();
+     await sample.evaluate(async img=>{await img.decode();img.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});await new Promise(requestAnimationFrame);});
+     const frame=sample.locator("xpath=..");
+     const rimBefore=await frame.evaluate(el=>{const c=getComputedStyle(el);return [c.borderRadius,c.borderImageSource,c.boxShadow]});
+     const rectBefore=await sample.boundingBox();
+     const srcBefore=await sample.evaluate(img=>img.currentSrc);
+     const corrected=await sample.screenshot({scale:"css",animations:"disabled"});
+     // Reproduce the old fixed outer clipping on the SAME decoded node only.
+     const previousRadius=await sample.evaluate(img=>{const r=img.style.borderRadius;img.style.borderRadius="0";return r});
+     let uncorrected;
+     try{uncorrected=await sample.screenshot({scale:"css",animations:"disabled"})}
+     finally{await sample.evaluate((img,r)=>img.style.borderRadius=r,previousRadius)}
+     const result=await page.evaluate(async ([oldPNG,newPNG])=>{
+      const pixels=async data=>{
+       const i=new Image();i.src="data:image/png;base64,"+data;await i.decode();
+       const c=document.createElement("canvas");c.width=i.width;c.height=i.height;
+       const ctx=c.getContext("2d");ctx.drawImage(i,0,0);return {width:i.width,height:i.height,data:ctx.getImageData(0,0,i.width,i.height).data};
+      };
+      const old=await pixels(oldPNG),now=await pixels(newPNG);
+      const {width:w,height:h}=old;
+      if(w!==now.width||h!==now.height)throw Error("clip changed image geometry");
+      const rgb=(p,x,y)=>Array.from(p.data.subarray((y*w+x)*4,(y*w+x)*4+3));
+      const bright=(p,x,y)=>Math.min(...rgb(p,x,y))>160;
+      const rx=w*.046,ry=h*.034,corners=[];
+      for(const right of [false,true])for(const bottom of [false,true]){
+       let before=0,after=0;
+       for(let x=0;x<rx;x++)for(let y=0;y<ry;y++){
+        // Stay outside the physical corner curve by a full pixel to avoid
+        // anti-aliasing at the boundary; the far exterior is dark matte.
+        if(Math.hypot((x+.5-rx)/rx,(y+.5-ry)/ry)<1.08)continue;
+        const px=right?w-1-x:x,py=bottom?h-1-y:y;
+        if(bright(old,px,py))before++;
+        if(bright(now,px,py))after++;
+       }
+       corners.push({before,after});
+      }
+      const points=[[Math.floor(w/2),2],[2,Math.floor(h/2)],[w-3,Math.floor(h/2)],[Math.floor(w/2),h-3],[Math.floor(w/2),Math.floor(h/2)]];
+      return {corners,interiorUnchanged:points.every(([x,y])=>rgb(old,x,y).every((v,i)=>Math.abs(v-rgb(now,x,y)[i])<=2))};
+     },[uncorrected.toString("base64"),corrected.toString("base64")]);
+     assert(result.corners.every(c=>c.before>0&&c.after===0),JSON.stringify(result));
+     assert(result.interiorUnchanged,"original card sides and face are not recolored or cropped");
+     assert.deepEqual(await frame.evaluate(el=>{const c=getComputedStyle(el);return [c.borderRadius,c.borderImageSource,c.boxShadow]}),rimBefore);
+     const rectAfter=await sample.boundingBox();
+     assert.equal(rectAfter.width,rectBefore.width);assert.equal(rectAfter.height,rectBefore.height);
+     assert.equal(await sample.evaluate(img=>img.currentSrc),srcBefore);
+     console.log(name+" corner raster PASS "+JSON.stringify(result));
+    }
     await grid.locator(".directory-card").first().tap();
     await page.locator(".cdsheet").waitFor();
     await page.locator(".cdsheet").getByRole("button",{name:"View full screen"}).tap();
@@ -63,6 +114,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     await page.waitForFunction(()=>document.querySelector("#cres").getAttribute("aria-busy")==="false");
     assert.equal(await columns(),compact,"Commander preference starts separately");
     await pick("Two columns",2);
+    assert.match(await grid.locator(".directory-card-art img").first().evaluate(img=>getComputedStyle(img).borderRadius),/4\.6%/,"Commander uses the same proportional scan clip");
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.ec5).prefs.commanderGridColumns),"2");
     await page.goto(server.base+"#/cards");await grid.waitFor();assert.equal(await columns(),1);
     assert.deepEqual(errors,[]);
