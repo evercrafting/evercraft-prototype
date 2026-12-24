@@ -19,6 +19,7 @@ const frameTimes=async page=>page.evaluate(()=>new Promise(resolve=>{
    const p=await context.newPage(),errors=[];p.on("pageerror",e=>errors.push(e.message));
    await p.setContent('<meta name="viewport" content="width=device-width, initial-scale=1"><main id="app"><h1>Underlying fixture</h1><p>Unchanged background</p></main>');
    await p.addStyleTag({content:css});
+   await p.evaluate(()=>document.documentElement.style.setProperty("--sat","48px"));
    await p.addScriptTag({content:controller+`
      window.dismissSheet=(s)=>{s.dataset.dismissing="true";window.lastRelease=s.style.transform;const b=s.previousElementSibling;s.remove();b.remove()};
      window.mount=(type)=>{const b=document.createElement("div");b.className="sheet-bg";b.dataset.shellOverlay="";
@@ -36,19 +37,26 @@ const frameTimes=async page=>page.evaluate(()=>new Promise(resolve=>{
    for(const type of ["full","compact"]){
     await p.evaluate(t=>window.mount(t),type);
     await p.locator(".sheet").evaluate(e=>Promise.all(e.getAnimations().map(a=>a.finished.catch(()=>{}))));
+    const readPaint=()=>p.locator(".sheet").evaluate(s=>{
+      const c=s.querySelector(".ec-noncard-sheet-contour"),base=getComputedStyle(s,"::before"),cs=getComputedStyle(s),active=c&&getComputedStyle(c).display!=="none",m=active?getComputedStyle(c):base;
+      const grip=s.querySelector(".ec-pull-row").getBoundingClientRect(),edge=active?Math.max(s.getBoundingClientRect().top,c.getBoundingClientRect().top):s.getBoundingClientRect().top;
+      return {clip:cs.clipPath,material:m.backgroundColor,sheen:m.backgroundImage,baseVisibility:base.visibility,capActive:!!active,capHeight:active?c.getBoundingClientRect().height:0,gripGap:grip.top-edge,top:active?new DOMMatrixReadOnly(m.transform).m42:0,scrim:getComputedStyle(s.previousElementSibling).backdropFilter};
+    });
+    const rest=await readPaint();
     await p.evaluate(()=>{send("start",0);send("move",18)});
     assert.equal(await p.evaluate(()=>position()),18);
-    const paint=await p.locator(".sheet").evaluate(s=>{const cs=getComputedStyle(s);return {clip:cs.clipPath,radius:s.querySelector(".ec-noncard-sheet-contour")?24+new DOMMatrixReadOnly(getComputedStyle(s.querySelector(".ec-noncard-sheet-contour")).transform).m42:parseFloat(cs.borderTopLeftRadius),material:getComputedStyle(s.querySelector(".ec-noncard-sheet-contour")||s,s.querySelector(".ec-noncard-sheet-contour")?null:"::before").backgroundColor,capHeight:s.querySelector(".ec-noncard-sheet-contour")?.getBoundingClientRect().height,bodyPaint:getComputedStyle(s,"::before").backgroundColor,bodyTop:getComputedStyle(s,"::before").top,scrim:getComputedStyle(s.previousElementSibling).backdropFilter}});
-    assert.equal(paint.scrim,"none");
-    if(type==="full"){assert.equal(paint.material,"rgb(16, 18, 20)");assert.equal(paint.bodyPaint,paint.material);assert.equal(paint.capHeight,48);assert.equal(paint.bodyTop,"24px");assert.equal(paint.clip,"none");assert(Math.abs(parseFloat(paint.radius)-24*18/110)<.1)}
-    else assert.match(paint.material,/rgba\(16, 18, 20, 0.94\)/);
+    const paint=await readPaint();
+    assert.equal(paint.scrim,"none");assert.equal(paint.material,rest.material);assert.equal(paint.sheen,rest.sheen);
     if(type==="full"){
-      const radius=()=>p.locator(".sheet").evaluate(s=>24+new DOMMatrixReadOnly(getComputedStyle(s.querySelector(".ec-noncard-sheet-contour")).transform).m42);
-      for(const [y,r] of [[55,12],[110,22.9],[140,24],[22,4.8],[18,24*18/110]]){
+      assert.equal(paint.material,"rgba(16, 18, 20, 0.75)");assert.equal(paint.baseVisibility,"hidden");assert(paint.capActive);assert(paint.capHeight>=844);assert.equal(paint.clip,"none");assert(Math.abs(paint.top-(-24+72*18/110))<.1);
+      for(const y of [55,110,140,22,18]){
         await p.evaluate(y=>new Promise(resolve=>{send("move",y);requestAnimationFrame(()=>requestAnimationFrame(resolve))}),y);
-        assert(Math.abs(await radius()-r)<.1,"radius tracks downward and reversed drag");
+        const value=await readPaint(),offset=await p.evaluate(()=>position()),expected=-24+72*Math.min(offset/110,1);
+        assert(Math.abs(value.top-expected)<.15,"fixed rounded edge tracks actual pull and reversal");
+        assert(Math.abs(value.gripGap-(rest.gripGap-Math.max(0,expected)))<.2,"only redundant safe-area paint is removed");
+        assert.equal(value.material,rest.material);assert.equal(value.sheen,rest.sheen);
       }
-    }
+    }else{assert.equal(paint.material,rest.material);assert(Math.abs(paint.gripGap-rest.gripGap)<.2)}
     const timing=frameTimes(p);
     await p.evaluate(()=>new Promise(resolve=>{
       let i=0;
@@ -60,7 +68,7 @@ const frameTimes=async page=>page.evaluate(()=>new Promise(resolve=>{
     const summarize=a=>{const s=[...a].sort((x,y)=>x-y);return {median:s[Math.floor(s.length/2)],p95:s[Math.ceil(s.length*.95)-1],max:Math.max(...s),over25:s.filter(x=>x>25).length}};
     console.log(JSON.stringify({engine:wk?"webkit":"chromium",width,type,control:summarize(blank),drag:summarize(times)}));
     await p.waitForFunction(()=>!document.querySelector(".sheet").classList.contains("sheet-dragging"));
-    if(type==="full")assert.equal(await p.locator(".sheet").evaluate(s=>(()=>{const t=getComputedStyle(s.querySelector(".ec-noncard-sheet-contour")).transform;return t==="none"?0:24+new DOMMatrixReadOnly(t).m42})()),0);
+    const returned=await readPaint();assert.equal(returned.material,rest.material);assert.equal(returned.sheen,rest.sheen);assert(Math.abs(returned.gripGap-rest.gripGap)<.2);assert(!returned.capActive);
     await p.evaluate(()=>{send("start",0);send("move",110)});
     await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
     // Force an exact visible in-flight return sample; regrab from presentation.

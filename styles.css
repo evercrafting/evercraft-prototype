@@ -8539,31 +8539,31 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 .sheet[data-non-card-motion="true"][data-sheet-motion="notifications"]:is(.sheet-dragging,[data-dismissing]){clip-path:none}
 .sheet-bg:has(+.sheet[data-non-card-motion="true"]:is(.sheet-dragging,[data-dismissing])){will-change:opacity;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 
-/* At rest the original glass is untouched. During a full-height pull the
-   body is one static opaque matte and only a 48px top cap moves within the
-   existing overflow. The opaque identical overlap has no alpha seam; this
-   avoids compositing a second viewport-sized plane in WebKit. */
+/* A full-height utility sheet has one moving paint plane, never an
+   opaque matte or two overlapping translucent surfaces. Its fixed round
+   edge starts 24px above the rectangular viewport. Translation consumes
+   the redundant safe-area wedge while the sharp foreground follows the
+   finger unchanged. The original rest tint and sheen remain authoritative. */
 .sheet[data-non-card-motion="true"][data-sheet-motion="notifications"]>.ec-noncard-sheet-contour{
-  display:none;position:absolute;inset:0 0 auto;height:48px;z-index:var(--shell-local-material);
+  display:none;position:absolute;inset:0 0 -24px;z-index:var(--shell-local-material);
   pointer-events:none;border-radius:24px 24px 0 0;transform:translate3d(0,-24px,0);
-  background:rgb(var(--ec-glass-rgb));
+  background:var(--ec-popup-fallback,var(--bg2));
+}
+@supports ((backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px))){
+  .sheet[data-non-card-motion="true"][data-sheet-motion="notifications"]>.ec-noncard-sheet-contour{
+    background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),var(--ec-glass-opacity,var(--ec-glass-tint)));
+  }
 }
 .sheet[data-non-card-motion="true"][data-sheet-motion="notifications"]:is(.sheet-dragging,[data-dismissing])::before{
-  inset:24px 0 0;border-radius:0;background:rgb(var(--ec-glass-rgb));
-  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  visibility:hidden
 }
 .sheet[data-non-card-motion="true"][data-sheet-motion="notifications"]:is(.sheet-dragging,[data-dismissing])>.ec-noncard-sheet-contour{
   display:block;will-change:transform
 }
-/* Compact utility sheets retain their original corners and a dense static
-   tint during movement; card/viewer paint is outside this rule. */
-.sheet[data-non-card-motion="true"].sheet-dragging:not([data-sheet-motion="notifications"])::before{
-  background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),.94);
-  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
-}
+/* Compact utility sheets use the same resting tint during drag/exit.
+   Shared active-sheet filter budgeting already suspends live blur. */
 @media(prefers-reduced-transparency:reduce){
-  .sheet[data-non-card-motion="true"]:is(.sheet-dragging,[data-dismissing])::before,
-  .sheet[data-non-card-motion="true"]:is(.sheet-dragging,[data-dismissing])>.ec-noncard-sheet-contour{
+  .sheet[data-non-card-motion="true"]>.ec-noncard-sheet-contour{
     background:var(--ec-popup-fallback,var(--bg2))!important
   }
 }

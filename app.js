@@ -3033,6 +3033,7 @@ function dismissSheet(sheet=document.querySelector(".sheet"),close=null){
     ?sheet.querySelector(".ec-noncard-sheet-contour"):null;
   const cornerPose=contour?getComputedStyle(contour).transform:null;
   const fromCorners=cornerPose&&cornerPose!=="none"?cornerPose:"translate3d(0,-24px,0)";
+  const topTrim=contour?Math.max(0,parseFloat(getComputedStyle(sheet.querySelector(".sheet-chrome")||sheet).paddingTop)||0):0;
   const menuOpacity=sheet.classList.contains("deck-card-menu")?getComputedStyle(sheet).opacity:null;
   sheet.dataset.dismissing="true";
   xn();
@@ -3057,7 +3058,7 @@ function dismissSheet(sheet=document.querySelector(".sheet"),close=null){
   const exit=sheet.animate([{transform:from},{transform:"translateY(100%)"}],timing);
   if(contour){
     contour.getAnimations().forEach(a=>a.cancel());
-    contour.animate([{transform:fromCorners},{transform:"translate3d(0,0,0)"}],timing);
+    contour.animate([{transform:fromCorners},{transform:"translate3d(0,"+topTrim+"px,0)"}],timing);
   }
   fadeSheetBackdrop(backdrop,timing);
   settleSheetExit(sheet,exit,timing,close,preference);
@@ -3182,8 +3183,8 @@ function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,
 // One presented transform and one scrim owner through drag, interruption and return.
 function bindNonCardSheetPull(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,close=null}={}){
   const full=sheet.dataset.sheetMotion==="notifications";
-  // Move only a small fixed-radius cap over the sheet’s static matte.
-  // Reveal the top contour without repainting the radius or clipping content.
+  // One background-only plane: move its fixed rounded edge down through
+  // redundant safe-area space without changing grip/content layout or alpha.
   const contour=full?document.createElement("div"):null;
   if(contour){
     contour.className="ec-noncard-sheet-contour";
@@ -3193,7 +3194,7 @@ function bindNonCardSheetPull(sheet,{chrome=sheet.querySelector(".sheet-chrome")
   const headerOnly=full||chromeOnly;
   const backdrop=sheet.previousElementSibling;
   const preference=matchMedia("(prefers-reduced-motion: reduce)");
-  let contact=null,frame=0,offset=0,shadeCorrection=0,cornerCorrection=0,returnTimer=0;
+  let contact=null,frame=0,offset=0,shadeCorrection=0,cornerCorrection=0,returnTimer=0,topInset=0;
   const curve="cubic-bezier(.18,.76,.24,1)";
   const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
   // The panel follows the finger directly for short pulls, then applies
@@ -3203,9 +3204,9 @@ function bindNonCardSheetPull(sheet,{chrome=sheet.querySelector(".sheet-chrome")
     return Math.sign(y)*(Math.abs(y)-.22*(d-36*(1-Math.exp(-d/36))));
   }
   function shade(y){return 1-.62*clamp(y/(full?240:180),0,1)}
-  // The top contour is part of the sheet, not an independently moving header.
-  // Expose its rounded top via one translated fixed-radius paint layer.
-  function corners(y){return 24*clamp(y/110,0,1)}
+  // The contour travels from hidden square corners to a rounded edge just
+  // above the grip. Only the unused safe-area paint is trimmed; no reflow.
+  function corners(y){return (24+topInset)*clamp(y/110,0,1)}
   function cancelFrame(){if(frame)cancelAnimationFrame(frame);frame=0}
   function clearReturn(){
     clearTimeout(returnTimer);returnTimer=0;
@@ -3230,7 +3231,7 @@ function bindNonCardSheetPull(sheet,{chrome=sheet.querySelector(".sheet-chrome")
     const y=Math.max(0,offset);
     sheet.style.transform="translate3d(0,"+y+"px,0)";
     if(full){
-      const r=clamp(corners(y)+cornerCorrection,0,24);
+      const r=clamp(corners(y)+cornerCorrection,0,24+topInset);
       contour.style.transform="translate3d(0,"+(r-24)+"px,0)";
     }
     backdrop.style.opacity=String(clamp(shade(y)+shadeCorrection,0,1));
@@ -3274,6 +3275,7 @@ function bindNonCardSheetPull(sheet,{chrome=sheet.querySelector(".sheet-chrome")
         const alpha=Number(getComputedStyle(backdrop).opacity);
         p.shadeCorrection=(Number.isFinite(alpha)?alpha:shade(p.origin))-shade(p.origin);
         if(full){
+          topInset=Math.max(0,parseFloat(getComputedStyle(chrome||sheet).paddingTop)||0);
           const t=getComputedStyle(contour).transform;
           const sampled=t==="none"?0:24+new DOMMatrixReadOnly(t).m42;
           p.cornerCorrection=(Number.isFinite(sampled)?sampled:corners(p.origin))-corners(p.origin);
