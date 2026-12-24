@@ -144,7 +144,26 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       for(const [shade,detail,face] of phase.samples)
        assert(shade>detail&&detail>0&&shade<1&&face===1,JSON.stringify(phase));
       await page.waitForFunction(()=>!document.querySelector(".discovery-shared-flight"));
-      await page.getByRole("button",{name:"Close card detail"}).tap();
+      const exit=await page.evaluate(()=>{
+        const sheet=document.querySelector(".cdsheet"),bg=sheet.previousElementSibling;
+        sheet.querySelector(".cdx").click();
+        const flight=document.querySelector(".discovery-shared-flight");
+        const motion=flight?.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.transform));
+        if(!motion)return null;
+        const layers=[bg,sheet].map(node=>node.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.opacity!==undefined)));
+        const duration=motion.effect.getTiming().duration;
+        const samples=[.42,.75,.95].map(progress=>{
+          for(const a of [motion,...layers]){a.pause();a.currentTime=duration*progress;}
+          return [Number(getComputedStyle(bg).opacity),Number(getComputedStyle(sheet).opacity),
+            Number(getComputedStyle(flight).opacity),document.querySelectorAll(".discovery-shared-flight").length];
+        });
+        for(const a of [motion,...layers])a.finish();
+        return {duration,durations:layers.map(a=>a.effect.getTiming().duration),samples};
+      });
+      assert(exit,"decoded tile has one shared return at density "+n);
+      assert.deepEqual(exit.durations,[exit.duration,exit.duration]);
+      for(const [shade,detail,face,count] of exit.samples)
+        assert(shade>detail&&detail>0&&shade<1&&face===1&&count===1,JSON.stringify(exit));
       await page.locator(".cdsheet").waitFor({state:"detached"});
       assert.equal(await columns(),n===3?compact:n);
     }
