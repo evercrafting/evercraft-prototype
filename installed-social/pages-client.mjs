@@ -116,7 +116,12 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
       const verifier=random(), state=random();
       const challenge=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)));
       browser.localStorage.setItem(pendingKey,JSON.stringify({state,verifier,expires:now()+10*60*1000}));
-      const authorize=new URL(authorizationPath,authorization);
+      // Branded browser navigation only; the broker API and legacy install origin stay intact.
+      // Release this client only after the exact branded broker route is live-verified.
+      const branded = app.href==='https://joinevercraft.com/' &&
+        api.origin==='https://evercraft-owner-social.evercraft-app.workers.dev' &&
+        authorization.origin===api.origin && authorizationPath==='/auth/pages-social';
+      const authorize=new URL(authorizationPath,branded?'https://auth.joinevercraft.com':authorization);
       authorize.search=new URLSearchParams({state,challenge,view,...provider!=='google'&&{provider}});
       browser.location.assign(authorize.href);
     },
