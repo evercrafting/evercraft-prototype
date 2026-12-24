@@ -885,7 +885,46 @@ function Zn(e,t){
     fallback.deckArtworkRetry={image:r,id:r.dataset.importPrinting,url:r.currentSrc||r.getAttribute("src")||"",last:0};
   }
   r.replaceWith(fallback);
-}else e.querySelector(".img-fallback")||e.insertAdjacentHTML("afterbegin",a)}}function wl(e){if(e){
+}else e.querySelector(".img-fallback")||e.insertAdjacentHTML("afterbegin",a)}}
+// Failed exact-printing Decklist tiles can resolve in separate image-error
+// tasks during the same scroll frame. Commit their existing fallbacks as one
+// batch, before paint, instead of interleaving DOM writes with layout readers.
+// The original image is retained for the ordinary exact-printing retry.
+const pendingDeckArtworkFallbacks=new Map();
+let deckArtworkFallbackFrame=0,deckArtworkFallbackDeadline=0;
+function flushDeckArtworkFallbacks(){
+  if(deckArtworkFallbackFrame)cancelAnimationFrame(deckArtworkFallbackFrame);
+  if(deckArtworkFallbackDeadline)clearTimeout(deckArtworkFallbackDeadline);
+  deckArtworkFallbackFrame=deckArtworkFallbackDeadline=0;
+  const batch=[...pendingDeckArtworkFallbacks];
+  pendingDeckArtworkFallbacks.clear();
+  for(const [image,{parent,printing,src,srcset}] of batch){
+    // A route redraw, a fresh printing selection or another successful image
+    // request must never be replaced by an older failure.
+    if(!image.isConnected||image.parentElement!==parent||
+      parent.querySelector("img.cardimg, img")!==image||
+      image.dataset.importPrinting!==printing||image.dataset.importArtRecovered!=="1"||
+      image.getAttribute("src")!==src||image.getAttribute("srcset")!==srcset||
+      image.naturalWidth>0)continue;
+    Qn(parent,image.alt);
+  }
+}
+function queueDeckArtworkFallback(image){
+  const parent=image.parentElement,printing=image.dataset.importPrinting;
+  // No batching of explicit viewer, Upgrades, empty-art or other UI actions.
+  if(document.hidden||!exactArtworkPrinting(printing)||image.dataset.upgradePrinting||
+    !parent?.matches("#listmain .gc > .open")){
+    Qn(parent,image.alt);return;
+  }
+  if(pendingDeckArtworkFallbacks.has(image))return;
+  pendingDeckArtworkFallbacks.set(image,{parent,printing,src:image.getAttribute("src"),srcset:image.getAttribute("srcset")});
+  if(deckArtworkFallbackFrame)return;
+  deckArtworkFallbackFrame=requestAnimationFrame(flushDeckArtworkFallbacks);
+  // A backgrounded/throttled tab must not retain a pending fallback indefinitely.
+  deckArtworkFallbackDeadline=setTimeout(flushDeckArtworkFallbacks,34);
+}
+function wl(e){if(e){
+  if(pendingDeckArtworkFallbacks.has(e))return;
   const printing=e.dataset.upgradePrinting||e.dataset.importPrinting;
   if(printing&&!e.dataset.importArtRecovered){
     if(e.dataset.importArtRecovering)return;
@@ -899,7 +938,7 @@ function Zn(e,t){
       delete e.dataset.importArtRecovering;
       e.removeAttribute("aria-busy");
       e.dataset.importArtRecovered="1";
-      if(!url){Qn(e.parentElement,e.alt);return}
+      if(!url){queueDeckArtworkFallback(e);return}
       e.removeAttribute("srcset");
       e.src=url;
     });

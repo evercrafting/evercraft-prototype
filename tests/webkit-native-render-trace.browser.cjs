@@ -15,7 +15,8 @@ const mode = headed ? 'virtual-display' : 'headless';
 const pairedJump=process.env.EC_NATIVE_TRACE_JUMP_AB==='1';
 const pairedHeader=process.env.EC_NATIVE_TRACE_HEADER_AB==='1';
 const coldRoutes=process.env.EC_NATIVE_TRACE_COLD_ROUTES==='1';
-assert(Number(pairedJump)+Number(pairedHeader)+Number(coldRoutes)<=1,'one independent paired trace mode');
+const failureAB=process.env.EC_NATIVE_TRACE_FAILURE_AB==='1';
+assert(Number(pairedJump)+Number(pairedHeader)+Number(coldRoutes)+Number(failureAB)<=1,'one independent paired trace mode');
 const paired=pairedHeader||pairedJump;
 const screenSelector = '#app > main.screen';
 const log = (name, value) => console.log(name, JSON.stringify({mode, ...value}));
@@ -104,14 +105,18 @@ async function settle(page){await page.evaluate(async()=>{const visible=[...docu
   const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
   const hook='rail.dispatchEvent(new CustomEvent("evercraft:decklist-jump-selection",{bubbles:true,detail:{previous,active,geometry}}));';
   let patched=original;
-  if(paired){
+  if(failureAB){
+    const source=original.toString(),marker='if(!url){queueDeckArtworkFallback(e);return}';
+    assert.equal(source.split(marker).length,2,'unique art failure diagnostic marker');
+    patched=Buffer.from(source.replace(marker,'if(!url){if(window.__ecTraceLegacyArt)Qn(e.parentElement,e.alt);else queueDeckArtworkFallback(e);return}'));
+  }else if(paired){
     const source=original.toString();
     const marker=pairedHeader?'else if(current===sections[0]&&document.querySelector("#jump [data-jump]:not([data-jump=\'Tokens\'])")?.dataset.jump===qn.active){':hook;
     assert.equal(source.split(marker).length,2,'unique diagnostic marker');
     patched=Buffer.from(source.replace(marker,pairedHeader?marker.replace('else if(','else if(!window.__ecTraceLegacyHeader&&'):'if(!window.__ecTraceLegacyJump)'+hook));
   }
   const host=await serveHomeScreen(()=>process.cwd(),{transform(name,bytes){
-    if(!paired)return bytes;
+    if(!paired&&!failureAB)return bytes;
     if(name==='/app.js')return patched;
     if(name==='/index.html'){
       const html=bytes.toString(),old=digest(original),next=digest(patched);
@@ -138,7 +143,59 @@ async function settle(page){await page.evaluate(async()=>{const visible=[...docu
     const control=await context.newPage();await control.goto('about:blank');
     await control.setContent('<style>html,body{margin:0;height:100%;overflow:hidden;background:#101010}main{height:100%;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}div{height:249px;border-bottom:1px solid #272727}</style><main>'+('<div></div>'.repeat(24))+'</main>');
     await trace(control,control.locator('main'),'native-control','original');await control.close();
-    for(const route of (paired?['#/list/gisa']:coldRoutes?['#/new','#/decks','#/list/gisa']:['#/home','#/new','#/decks','#/cards','#/deck/gisa','#/list/gisa'])){
+    if(failureAB){
+      // New documents for each sample: the previous trace identified actual
+      // asynchronous error-path replacements on the first scroll, not warm
+      // geometry reads. Keep all external-art failure behavior in the fixture.
+      for(const [variant,legacy] of [['cold-batch-a',false],['cold-immediate-a',true],['cold-immediate-b',true],['cold-batch-b',false]]){
+        const page=await context.newPage();
+        try{
+          await page.addInitScript(value=>{window.__ecTraceLegacyArt=value},legacy);
+          await page.goto(host.base+'#/list/gisa');const pane=page.locator(screenSelector);await pane.waitFor();await settle(page);
+          const placeholders=()=>page.locator('#listmain .gc > .open .img-fallback').count();
+          const before=await placeholders();await trace(page,pane,'#/list/gisa',variant);const after=await placeholders();
+          log('EC_WEBKIT_ART_FAILURE_AB',{variant,before,after,acceptance:false});
+        }finally{await page.close()}
+      }
+      // Diagnostic only: retain the same approved header frost material and
+      // visual state, but avoid creating its layout box only at the threshold.
+      // This is NOT an application CSS change or permission to ship this hint.
+      const materialCSS='#app:has(>.bar[data-shell-chrome=primary]:not(.scrolled))>.primary-header-frost{display:block;visibility:hidden}';
+      for(const [variant,stableBox] of [['material-original-a',false],['material-stable-box-a',true],['material-stable-box-b',true],['material-original-b',false]]){
+        const page=await context.newPage();
+        try{
+          await page.goto(host.base+'#/new');const pane=page.locator(screenSelector);await pane.waitFor();await settle(page);
+          if(stableBox)await page.addStyleTag({content:materialCSS});
+          const frost=page.locator('#app>.primary-header-frost');
+          const before=await frost.evaluate(el=>({display:getComputedStyle(el).display,visibility:getComputedStyle(el).visibility}));
+          await trace(page,pane,'#/new',variant);
+          const after=await frost.evaluate(el=>({display:getComputedStyle(el).display,visibility:getComputedStyle(el).visibility}));
+          log('EC_WEBKIT_MATERIAL_AB',{variant,before,after,acceptance:false});
+        }finally{await page.close()}
+      }
+      // Frozen exact-pixel comparisons of the two material states, separate
+      // from live timing. No hidden dock, no removed blur/shadows or artwork.
+      const originalPage=await context.newPage();await originalPage.goto(host.base+'#/new');
+      await originalPage.locator(screenSelector).waitFor();await settle(originalPage);
+      const markup=await originalPage.evaluate(()=>{const root=document.documentElement.cloneNode(true);for(const e of root.querySelectorAll('script,iframe,object,embed,link[rel=modulepreload],link[rel=preload][as=script]'))e.remove();for(const e of root.querySelectorAll('*'))for(const a of [...e.attributes])if(/^on/i.test(a.name))e.removeAttribute(a.name);return '<!doctype html>'+root.outerHTML});
+      await originalPage.close();
+      const frozenURL=new URL('__qa_native_material_parity',host.base).href,handler=r=>r.fulfill({contentType:'text/html; charset=utf-8',body:markup});
+      await context.route(frozenURL,handler);
+      const frozen=await context.newPage();
+      try{
+        await frozen.goto(frozenURL);const pane=frozen.locator(screenSelector);await pane.waitFor();await settle(frozen);await frozen.bringToFront();
+        for(const top of [0,320]){
+          await pane.evaluate((el,top)=>{el.scrollTop=top;document.querySelector('#app>.bar').classList.toggle('scrolled',top>4)},top);
+          await frozen.waitForTimeout(260);
+          const baseline=await frozen.screenshot({animations:'disabled'});
+          const style=await frozen.addStyleTag({content:materialCSS});
+          await frozen.waitForTimeout(260);
+          const candidate=await frozen.screenshot({animations:'disabled'});
+          log('EC_WEBKIT_MATERIAL_PIXEL_PARITY',{top,identical:baseline.equals(candidate),acceptance:false});
+          await style.evaluate(el=>el.remove());
+        }
+      }finally{await frozen.close();await context.unroute(frozenURL,handler)}
+    }else for(const route of (paired?['#/list/gisa']:coldRoutes?['#/new','#/decks','#/list/gisa']:['#/home','#/new','#/decks','#/cards','#/deck/gisa','#/list/gisa'])){
       const live=await context.newPage();await live.goto(host.base+route);const pane=live.locator(screenSelector);await pane.waitFor();await settle(live);
       await trace(live,pane,route,paired?(pairedHeader?'cold-preamble':'cold-premeasured'):coldRoutes?'cold-first-scroll':'live');
       if(coldRoutes){
