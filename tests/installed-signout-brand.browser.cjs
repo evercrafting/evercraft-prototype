@@ -333,16 +333,6 @@ async function exerciseInstantPicker(page,selector,option,expected){
  // Use the same isolated synthetic-account fixture and the runner's browser;
  // no workflow permission, real account or production network is involved.
  const {spawnSync}=require('node:child_process');
- // Explicit actual-art failure/reconnect and exact legacy parity, before the
- // separate account-mode gate so a failure there cannot hide this regression.
- const artEngine=process.env.EVERCRAFT_ACCOUNT_QA_ENGINE||
-   (process.env.EVERCRAFT_SIGNIN_DEVICE==='iPhone 13'?'webkit':'chromium');
- assert(['webkit','chromium'].includes(artEngine),'invalid artwork QA engine');
- const artBatch=spawnSync(process.execPath,[path.join(__dirname,'decklist-art-fallback-batch.browser.cjs')],{
-   cwd:root,stdio:'inherit',timeout:120000,env:{...process.env,EVERCRAFT_QA_ENGINE:artEngine}
- });
- assert.equal(artBatch.error,undefined,'Decklist art batching browser execution failed');
- assert.equal(artBatch.status,0,'Decklist exact artwork failure/reconnect regression failed');
  const account=spawnSync(process.execPath,[path.join(__dirname,'account-sync-classic-shell.browser.cjs')],{
    cwd:root,stdio:'inherit',timeout:240000,env:{...process.env,BROWSER:'chromium',
      CHROMIUM_PATH:process.env.EVERCRAFT_QA_CHROMIUM||process.env.CHROMIUM_PATH||''}

@@ -50,8 +50,13 @@ jobs:
           else
             export EVERCRAFT_ACCOUNT_QA_ENGINE=chromium
           fi
+          # Record the new isolated artwork regression before unrelated
+          # journeys can stop this job. No existing check is skipped.
+          art_status=0
+          EVERCRAFT_QA_ENGINE="$EVERCRAFT_ACCOUNT_QA_ENGINE" node tests/decklist-art-fallback-batch.browser.cjs || art_status=$?
           node tests/installed-social-full-screen.browser.cjs
           EVERCRAFT_SIGNIN_DEVICE="$EVERCRAFT_SOCIAL_DEVICE" node tests/installed-signout-brand.browser.cjs
+          test "$art_status" -eq 0
 
       - name: Verify real service-worker failed-update and recovery on loopback
         if: ${{ always() && matrix.device == 'Pixel 7' }}
@@ -100,10 +105,10 @@ jobs:
           headed=$?
           EC_QA_HEADED=0 node tests/interaction-scroll-pacing.browser.cjs
           headless=$?
-          EC_QA_HEADED=1 EC_NATIVE_TRACE_FAILURE_AB=1 node tests/webkit-native-render-trace.browser.cjs
-          trace=$?
-          EC_QA_HEADED=0 EC_NATIVE_TRACE_FAILURE_AB=1 node tests/webkit-native-render-trace.browser.cjs
-          traceheadless=$?
+          # Native paired source attribution is already recorded for this
+          # unchanged runtime. Obtain actual Apple WebKit fallback parity.
+          node tests/decklist-art-fallback-batch.browser.cjs
+          art_status=$?
           set -e
-          printf 'EC_APPLE_DIAGNOSTIC_EXIT headed=%s headless=%s trace=%s traceheadless=%s physical120=false\n' "$headed" "$headless" "$trace" "$traceheadless"
-          test "$headed" -eq 0 && test "$headless" -eq 0 && test "$trace" -eq 0 && test "$traceheadless" -eq 0
+          printf 'EC_APPLE_DIAGNOSTIC_EXIT headed=%s headless=%s art=%s physical120=false\n' "$headed" "$headless" "$art_status"
+          test "$headed" -eq 0 && test "$headless" -eq 0 && test "$art_status" -eq 0

@@ -15,6 +15,20 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       const url=new URL(r.request().url());
       if(url.hostname==="cards.scryfall.io"||url.hostname==="api.scryfall.com"&&url.searchParams.get("format")==="image")
         return r.fulfill({path:require("node:path").resolve(__dirname,"../img/soul-warden-lg.webp"),contentType:"image/webp",headers:{"access-control-allow-origin":"*"}});
+      // Only this observed optional printing metadata lookup receives a
+      // deterministic unavailable response. A synthetic route.abort() for
+      // this cross-origin JSON fetch can surface as a WebKit protocol CORS
+      // error even when its app rejection is handled. Preserve real failure
+      // semantics and every existing pageerror assertion.
+      if(url.origin==="https://api.scryfall.com"&&url.pathname==="/cards/sld/2930/en"&&!url.search&&["GET","OPTIONS"].includes(r.request().method())){
+        return r.fulfill({status:r.request().method()==="OPTIONS"?204:503,headers:{
+          "access-control-allow-origin":new URL(server.base).origin,
+          "access-control-allow-credentials":"true",
+          "access-control-allow-methods":"GET, OPTIONS",
+          "access-control-allow-headers":"cache-control, pragma",
+          "cache-control":"no-store","content-type":"application/json"
+        },body:r.request().method()==="OPTIONS"?"":"{}"});
+      }
       return r.abort();
     });
     const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
