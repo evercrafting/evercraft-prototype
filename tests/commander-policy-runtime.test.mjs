@@ -182,7 +182,7 @@ test('installed score text fusion retains saved Oracle identities and exact quan
 
 test('bracket presentation uses Bracket before the ordinal without changing policy or saved values',()=>{
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
- assert.ok(app.includes(`<span class="chip">Bracket <b class="n">'+p+'</b></span>`));
+ assert.ok(app.includes(`>Bracket <b class="n">'+ordinal+'</b></span>`));
  assert.ok(app.includes(`(bracketHint===null&&!lastBracket?'':'Bracket ')+'<span id="anbracket">'+(lastBracket?.ordinal??commanderRunNumber(run))`));
  assert.doesNotMatch(app, /<\/b> Bracket<\/span>/);
  const source=app.match(/function upgradeBracketLabel\(before,after\)\{[^]*?\n\}/)[0];

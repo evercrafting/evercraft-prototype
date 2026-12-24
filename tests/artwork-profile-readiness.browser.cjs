@@ -71,6 +71,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
    assert(delayed>0,'the route really requested held artwork');
    const entries=()=>page.evaluate(()=>window.entryQA.filter(r=>r.route==='#/cards').length);
    const before=await entries();
+   assert.equal(before,1,'the approved title cue must run even while its artwork request is held');
    releaseArt();
    await page.locator('.primary-five-banner img').evaluate(img=>img.decode());
    await page.waitForTimeout(300);
@@ -97,13 +98,23 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
    // WebKit may reuse the already loaded module bytes on reload. Hold its
    // actual async boot on each fresh document, not the HTTP request.
    await launch.addInitScript(()=>{
+    Object.defineProperty(navigator,'standalone',{configurable:true,value:true});
     window.launchQAPolicyGate=new Promise(resolve=>{window.launchQAReleasePolicy=resolve});
+    window.launchQACues=[];
+    const animate=Element.prototype.animate;
+    Element.prototype.animate=function(frames,timing){
+      if(this.matches('#home-title,#greet,.deck-library-label,.deck-library-display-name,.directory-hero h1,.tools-hero h1,.magic-original-art h1,.magic-kicker,#explore-title'))
+        window.launchQACues.push({target:this.id||this.className,route:location.hash,surface:this.closest(".primary-five-banner")?.className||null,frames,timing,stamp:performance.now()});
+      return animate.call(this,frames,timing);
+    };
     window.launchQAFirst=null;
     const sample=()=>{
      const tile=document.querySelector('.home-resume-tile'),title=document.querySelector('#home-title');
-     if(!tile||!title){requestAnimationFrame(sample);return}
+     const launch=document.getElementById('evercraft-launch-check');
+     if(!tile||!title||document.hidden||launch&&getComputedStyle(launch).display!=='none'){requestAnimationFrame(sample);return}
      const art=tile.querySelector('img[data-deck-decoration]');
-     window.launchQAFirst={source:art?.getAttribute('src')||null,pending:title.hasAttribute('data-primary-entry-pending'),opacity:Number(getComputedStyle(title).opacity),artWidth:art?.naturalWidth||0};
+     window.launchQAFirst={source:art?.getAttribute('src')||null,pending:title.hasAttribute('data-primary-entry-pending'),opacity:Number(getComputedStyle(title).opacity),artWidth:art?.naturalWidth||0,
+       stamp:performance.now(),cues:window.launchQACues.length};
     };
     requestAnimationFrame(sample);
    });
@@ -128,7 +139,13 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     await page.waitForFunction(()=>window.launchQAFirst!==null);
     const first=await page.evaluate(()=>window.launchQAFirst);
     assert.match(first.source||'',/bbd9aba4-6db6-417b-8515-5617f0acdc9b/,'first mounted frame needs the approved exact artwork even while the large catalog is blocked');
-    if(!first.artWidth)assert.equal(first.opacity,1,'a cold missing decode may not leave the heading hidden');
+    await page.waitForFunction(()=>window.launchQACues.filter(c=>c.target==='home-title').length===1&&window.launchQACues.filter(c=>c.target==='greet').length===1);
+    const cue=await page.evaluate(()=>window.launchQACues.find(c=>c.target==='home-title'));
+    assert.equal(first.cues,0,'first visible app-shell frame must precede the text entrance');
+    assert(cue.stamp>=first.stamp,'header animation starts after the app opens, not during pre-paint mount');
+    assert.equal(cue.timing.duration,600);assert.equal(cue.timing.delay,90);assert.equal(cue.frames[0].opacity,0);
+    assert.equal(await page.locator('[data-primary-entry-pending]').count(),0,'no stranded launch pose');
+    assert.equal(await page.evaluate(()=>window.launchQAPolicyReturned===true),false,'text cue must not depend on the policy');
     await page.waitForFunction(()=>document.querySelector('.home-resume-tile img[data-deck-decoration]')?.naturalWidth>0);
     await page.waitForFunction(()=>document.querySelector('.home-original-art img')?.naturalWidth>0);
     await page.evaluate(()=>{
@@ -147,8 +164,26 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     await page.evaluate(()=>{document.dispatchEvent(new Event('visibilitychange'));window.dispatchEvent(new Event('pageshow'));});
     assert.deepEqual(await page.evaluate(()=>({mounted:window.launchQANodes.every(node=>node?.isConnected),remounts:window.launchQAMutations})),{mounted:true,remounts:0},'policy refresh must preserve the painted Home shell and cue nodes');
+    assert.equal(await page.evaluate(()=>window.launchQACues.filter(c=>c.target==='home-title').length),1,'late receipts and resume cannot replay Home');
     await page.getByRole('link',{name:'Decks',exact:true}).tap();
     await page.locator('#deck-library-title').waitFor();
+    await page.waitForFunction(()=>window.launchQACues.some(c=>c.target==='deck-library-label'));
+    await page.getByRole('link',{name:'Forge',exact:true}).tap();
+    await page.locator('.tools-hero h1').waitFor();
+    await page.waitForFunction(()=>window.launchQACues.some(c=>c.route==='#/tools'));
+    await page.getByRole('button',{name:'Explore',exact:true}).tap();
+    const explore=page.getByRole('dialog',{name:'Explore',exact:true});
+    await explore.waitFor();
+    assert.equal(await page.evaluate(()=>window.launchQACues.filter(c=>c.target==='explore-title').length),1);
+    const beforeNew=await page.evaluate(()=>window.launchQACues.length);
+    await explore.getByRole('link',{name:'New Releases',exact:true}).tap();
+    await page.locator('.magic-original-art h1').waitFor();
+    await page.waitForFunction(before=>window.launchQACues.slice(before).some(c=>c.route==='#/new'&&c.target==='cards-title'&&c.surface?.includes('magic-original-art')),beforeNew).catch(async error=>{
+      console.error('New Releases entry diagnostics',await page.evaluate(()=>({hash:location.hash,hidden:document.hidden,scroll:document.querySelector('main')?.scrollTop,heading:document.querySelector('.magic-original-art h1')?.outerHTML,cues:window.launchQACues.map(({target,route,surface})=>({target,route,surface}))})));throw error;
+    });
+    await page.getByRole('link',{name:'Cards',exact:true}).tap();
+    await page.locator('.directory-hero h1').waitFor();
+    await page.waitForFunction(()=>window.launchQACues.some(c=>c.route==='#/cards'));
     await page.getByRole('link',{name:'Home',exact:true}).tap();
     await page.getByRole('heading',{name:'Home',exact:true}).waitFor();
    }

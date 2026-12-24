@@ -4066,12 +4066,14 @@ function exploreRetreat(restore=true){
   const milliseconds=parseFloat(duration)*(duration.endsWith("ms")?1:1000);
   clearTimeout(panel.timer);panel.timer=setTimeout(()=>exploreRemove(panel,restore),Number.isFinite(milliseconds)?milliseconds:260);
 }
-// Only the title replays when a closing chooser is reopened; its shell
-// and destinations keep the original transition and remain interactive.
+// A reversal retains the existing title clock. Fresh mounts use the approved
+// cue once; rapid close/reopen must not snap a half-painted title back to zero.
 function exploreEnter(panel){
-  const opening=!panel.node.classList.contains("explore-open");
   panel.node.classList.add("explore-open");
-  if(opening)playTextReveal(illustratedTitlePlan(panel.node.querySelector("#explore-title")));
+  if(!panel.titleEntered){
+    panel.titleEntered=true;
+    playTextReveal(illustratedTitlePlan(panel.node.querySelector("#explore-title")));
+  }
 }
 function exploreReveal(track=true){
   if(!exploreCanOpen())return;
@@ -5397,9 +5399,13 @@ function Mn(){
 function deckTileAssessmentMarkup(deck,run=ue(deck),status=deckTileAssessmentStatus(deck,run)){
   if(status!=="current"||!run||!Number.isFinite(run.score))return "";
   const p=commanderLibraryOrdinal(deck,run),last=p===null?commanderHistoricalBracket(deck,run):null;
-  return (p!==null?'<span class="chip">Bracket <b class="n">'+p+'</b></span>':
-    last?'<span class="chip">Bracket <b class="n">'+last.ordinal+'</b> · Last verified</span>':"")+
-    '<span class="chip"><b class="n">'+run.score.toFixed(1)+'</b> EverCraft Score</span>';
+  const ordinal=p??last?.ordinal;
+  // Keep the approved compact chip geometry identical for an exact saved
+  // and current assessment. Historical state is explicitly marked (dotted
+  // underline, accessible label and full tooltip), never a current receipt.
+  const label=ordinal==null?"":"Bracket "+ordinal+(p===null?" · Last verified":"");
+  return (ordinal==null?"":'<span class="chip" data-deck-bracket="'+(p===null?"last":"current")+'" aria-label="'+o(label)+'" title="'+o(label)+'">Bracket <b class="n">'+ordinal+'</b></span>')+
+    '<span class="chip" data-deck-score><b class="n">'+run.score.toFixed(1)+'</b> EverCraft Score</span>';
 }
 function refreshDeckTileAssessments(){
   if(M.base==="decks"&&wt.sort==="bracket")renderDeckLibraryResults({preserveWindow:true});
@@ -5410,11 +5416,18 @@ function refreshDeckTileAssessments(){
     // exact node, artwork, greeting, gesture target, focus and scrollport.
     const price=meta.querySelector("[data-deck-cover-value]")?.closest(".chip");
     if(!price)continue;
-    const markup=deckTileAssessmentMarkup(deck);
-    const before=[...meta.children].filter(node=>node!==price).map(node=>node.outerHTML).join("");
-    if(before===markup)continue;
-    for(const node of [...meta.children])if(node!==price)node.remove();
-    price.insertAdjacentHTML("beforebegin",markup);
+    const template=document.createElement("template");
+    template.innerHTML=deckTileAssessmentMarkup(deck);
+    // Same assessment, different policy readiness: mutate semantic state
+    // in place. Never replace/reflow identical labels, or touch the price.
+    for(const selector of ["[data-deck-bracket]","[data-deck-score]"]){
+      const old=meta.querySelector(selector),next=template.content.querySelector(selector);
+      if(!next){old?.remove();continue}
+      if(!old){meta.insertBefore(next,selector==="[data-deck-bracket]"?meta.querySelector("[data-deck-score]")||price:price);continue}
+      for(const attribute of next.attributes)
+        if(old.getAttribute(attribute.name)!==attribute.value)old.setAttribute(attribute.name,attribute.value);
+      if(old.textContent!==next.textContent)old.querySelector("b").textContent=next.querySelector("b").textContent;
+    }
   }
   if(M.base==="home"){
     const home=Bt.querySelector("main.home-page");
@@ -5600,110 +5613,73 @@ function cancelPrimaryEntrance(){
   primaryEntrance?.abort();
   primaryEntrance=null;
 }
-function settlePrimaryImage(image,signal){
-  if(!image)return Promise.resolve(true);
-  return new Promise(resolve=>{
-    let settling=false;
-    const finish=async()=>{
-      if(settling||!image.complete||signal.aborted)return;
-      settling=true;
-      if(image.naturalWidth&&image.decode){
-        try{await image.decode()}catch{}
-      }
-      // The existing srcset error handler may switch to the bundled rendition.
-      if(!image.complete){settling=false;return}
-      resolve(!!image.naturalWidth);
-    };
-    image.addEventListener("load",finish,{signal});
-    image.addEventListener("error",finish,{signal});
-    signal.addEventListener("abort",()=>resolve(false),{once:true});
-    finish();
-  });
+// Text belongs to the first visible app paint, not the native opening
+// transition or any unrelated picture/font/data request.
+function primaryLaunchCovered(){
+  const launch=document.getElementById("evercraft-launch-check");
+  return !!launch&&getComputedStyle(launch).display!=="none";
 }
 function primaryPaint(signal){
+  if(signal.aborted||document.hidden)return Promise.resolve(false);
   return new Promise(resolve=>{
-    if(signal.aborted){resolve(false);return}
-    let frame=0;
+    let frame=0,settled=false;
     const observer=new MutationObserver(check);
     const stop=result=>{
+      if(settled)return;settled=true;
       observer.disconnect();
-      document.removeEventListener("visibilitychange",check);
       cancelAnimationFrame(frame);
       signal.removeEventListener("abort",cancel);
       resolve(result);
     };
     const cancel=()=>stop(false);
     function check(){
-      if(signal.aborted||document.hidden||frame)return;
-      const launch=document.getElementById("evercraft-launch-check");
-      if(launch&&getComputedStyle(launch).display!=="none")return;
-      // Let the painted Home shell, safe-area geometry and dock settle before
-      // the entrance. This follows actual renders, not an assumed launch time.
+      if(signal.aborted||document.hidden){stop(false);return}
+      if(settled||frame||primaryLaunchCovered()||document.querySelector(primaryHeaderCovering))return;
+      // Commit one complete visible shell frame before beginning the cue.
+      // A slow compositor must not consume the cue. Lifecycle cancellation
+      // (input, route change, hide or reduced motion) owns its lifetime.
       frame=requestAnimationFrame(()=>{
+        frame=0;
+        if(signal.aborted||document.hidden){stop(false);return}
+        if(primaryLaunchCovered()||document.querySelector(primaryHeaderCovering)){check();return}
         frame=requestAnimationFrame(()=>{
           frame=0;
-          if(signal.aborted||document.hidden)return;
-          if(!launch||getComputedStyle(launch).display==="none")stop(true);
+          if(signal.aborted||document.hidden){stop(false);return}
+          if(primaryLaunchCovered()||document.querySelector(primaryHeaderCovering)){check();return}
+          stop(true);
         });
       });
     }
     observer.observe(document.documentElement,{attributes:true,attributeFilter:["class","data-evercraft-auth","data-evercraft-recovery"]});
-    document.addEventListener("visibilitychange",check);
+    observer.observe(document.body,{attributes:true,subtree:true,attributeFilter:["open"],childList:true});
     signal.addEventListener("abort",cancel,{once:true});
     check();
   });
 }
 const illustratedDestination=route=>route.base==="cards"&&route.id==="commanders"?"commanders":route.base;
 async function revealPrimaryDestination(entry,restoredScroll){
-  if(restoredScroll>1||textMotionPreference.matches)return;
-  const route=entry.base,destination=illustratedDestination(entry);
+  if(restoredScroll>1||textMotionPreference.matches||document.hidden)return;
+  const destination=illustratedDestination(entry);
   const banner=Bt.querySelector("main.primary-five > .primary-five-banner");
   const heading=banner?.querySelector("[data-illustrated-title],.primary-banner-caption h1");
   if(!heading)return;
   cancelPrimaryEntrance();
   const pending=new AbortController(),signal=pending.signal;
   primaryEntrance=pending;
-  // Input wins over decorative motion on a slow first load. Never play a
-  // catch-up animation after a tap, keyboard action or gesture has begun.
+  const caption=banner.querySelector(".primary-banner-caption"),plans=primaryCaptionPlans(caption,heading);
   const interrupt=()=>{if(primaryEntrance===pending)cancelPrimaryEntrance()};
-  // A stranded decode, font request or visibility wait must never hold a
-  // normal heading transparent. Release the prime without a late entrance.
-  const readinessDeadline=setTimeout(interrupt,200);
+  // Prime before the initial paint to prevent a fully visible flash, then
+  // run the cue only after the visible app shell has painted. Assets and
+  // receipts never gate the cue, and input always wins over decoration.
   for(const event of ["pointerdown","keydown","wheel","touchmove"])
     document.addEventListener(event,interrupt,{signal,capture:true,passive:true});
-  const caption=banner.querySelector(".primary-banner-caption");
-  const plans=primaryCaptionPlans(caption,heading);
-  const hero=banner.querySelector("img");
-  const cover=route==="home"?Bt.querySelector(".home-resume-tile .deck-tile-art img"):null;
-  // A prepared image must actually be mounted before the title can begin.
-  // No invisible waiting on cold or interrupted entries. If the required
-  // picture or font is not available at mount, leave both words readable
-  // and never replay the entrance on a subsequent asset response.
-  const missingCover=route==="home"&&Bt.querySelector(".home-resume-tile [data-commander-cover-deck]")&&!cover;
-  if(missingCover||!hero?.complete||!hero.naturalWidth||cover&&(!cover.complete||!cover.naturalWidth)||
-     document.fonts&&!document.fonts.check('680 32px Inter',caption.textContent||"EverCraft")){
-    clearTimeout(readinessDeadline);pending.abort();if(primaryEntrance===pending)primaryEntrance=null;return;
-  }
-  primePrimaryCaption(plans,signal);
-  // Only a locally served visible cover can participate. Remote covers use the
-  // existing reserved artwork region, even if the provider never responds.
-  const localCover=cover&&new URL(cover.src,location.href).origin===location.origin&&
-    cover.getBoundingClientRect().top<innerHeight?cover:null;
   try{
-    const inter=document.fonts?.load('680 32px Inter',caption.textContent||"EverCraft")?.catch(()=>[]);
-    const stopped=new Promise(resolve=>signal.addEventListener("abort",()=>resolve([false]),{once:true}));
-    const [decoded]=await Promise.race([stopped,Promise.all([
-      settlePrimaryImage(hero,signal),inter,settlePrimaryImage(localCover,signal)
-    ])]);
-    if(!decoded||signal.aborted||!await primaryPaint(signal)||signal.aborted)return;
-    if(illustratedDestination(M)!==destination||!heading.isConnected||document.hidden||document.querySelector(primaryHeaderCovering)||
-      textMotionPreference.matches||heading.getBoundingClientRect().bottom<=0||
-      heading.getBoundingClientRect().top>=innerHeight)return;
-    // Start and clear the prime in this same task so no full-opacity frame
-    // can appear between the held pose and the identical first keyframe.
+    primePrimaryCaption(plans,signal);
+    if(!await primaryPaint(signal)||signal.aborted)return;
+    if(illustratedDestination(M)!==destination||!heading.isConnected||document.hidden||
+       document.querySelector(primaryHeaderCovering)||textMotionPreference.matches)return;
     plans.forEach(playTextReveal);
   }finally{
-    clearTimeout(readinessDeadline);
     pending.abort();
     if(primaryEntrance===pending)primaryEntrance=null;
   }
@@ -20622,8 +20598,7 @@ function installedCollectionsPublicCatalog(){
           resolve({status});
         }
         const abort=()=>settle("canceled");
-        observer.observe(document.body,{childList:true});
-        signal.addEventListener("abort",abort,{once:true});
+            signal.addEventListener("abort",abort,{once:true});
         if(signal.aborted)abort();
       });
     },
@@ -23930,7 +23905,28 @@ function deferCardUnderlayRefresh(preserve){
   observer.observe(document.body,{childList:true});
   return true;
 }
-function H(e){if(accountShellDocument){renderMountedAccountLibrary(e);return;}renderClassicScreen(e)}function renderClassicScreen(e){if(M.base==="import"||deferCardUnderlayRefresh(e))return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base);Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),Bt.innerHTML=gs[M.base](),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(hashEvent=false){if(accountShellDocument){renderMountedAccountLibrary();return;}warmSavedProfileMedia();var e=ju(),t=!1;syncDecklistViewerEntry(e);if(M.base==="import"&&e.base!=="import")cancelImportWork();if(M.base==="profileedit"&&e.base!=="profileedit")window.removeEventListener("beforeunload",guardProfileEditorUnload);const previousVisit=routeVisit;
+function mountClassicMarkup(markup){
+  const old=Bt.querySelector("main.primary-five > .primary-five-banner");
+  if(!old){Bt.innerHTML=markup;return}
+  const template=document.createElement("template");
+  template.innerHTML=markup;
+  const content=document.importNode(template.content,true);
+  const next=content.querySelector("main.primary-five > .primary-five-banner");
+  const image=node=>node?.querySelector("img.primary-artwork-image");
+  const caption=node=>node?.querySelector(".primary-banner-caption");
+  // The same route can redraw its data during an active cue. Retain the
+  // decoded, exact artwork and caption/animation, not a new blank element.
+  // An actual route, artwork or caption identity change still mounts afresh.
+  if(next&&old.className===next.className&&image(old)?.getAttribute("src")===image(next)?.getAttribute("src")&&
+     caption(old)?.textContent===caption(next)?.textContent){
+    // Refresh the unrelated reminder controls with the current route/data.
+    const oldManager=old.querySelector(".magic-reminder-manager"),nextManager=next.querySelector(".magic-reminder-manager");
+    if(oldManager&&nextManager)oldManager.replaceWith(nextManager);
+    next.replaceWith(old);
+  }
+  Bt.replaceChildren(content);
+}
+function H(e){if(accountShellDocument){renderMountedAccountLibrary(e);return;}renderClassicScreen(e)}function renderClassicScreen(e){if(M.base==="import"||deferCardUnderlayRefresh(e))return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base);Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),mountClassicMarkup(gs[M.base]()),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(hashEvent=false){if(accountShellDocument){renderMountedAccountLibrary();return;}warmSavedProfileMedia();var e=ju(),t=!1;syncDecklistViewerEntry(e);if(M.base==="import"&&e.base!=="import")cancelImportWork();if(M.base==="profileedit"&&e.base!=="profileedit")window.removeEventListener("beforeunload",guardProfileEditorUnload);const previousVisit=routeVisit;
 const visit=beginRouteVisit(e,hashEvent);
 if(e.base==="import"){mountImportRoute(e,previousVisit);return}
 if(importUnderlay){
@@ -23941,7 +23937,7 @@ if(importUnderlay){
     restoreRouteOffset(visit?.top??re());syncPrimaryHeaderFrost();Tn(true);return;
   }
 }
-const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const illustratedReload=!M.base&&performance.getEntriesByType?.("navigation")[0]?.type==="reload";if(primaryEntry)cancelPrimaryEntrance();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var previousReleaseQuery=M.q,releaseChanged=e.base==="new"&&(e.q.release!==previousReleaseQuery?.release||magicScrollKey(e.id,e.q)!==magicScrollKey(e.id,previousReleaseQuery));if((upgradeOverlayReturn&&(e.base!=="upgrades"||e.id!==upgradeOverlayReturn.deck.id))&&(upgradeOverlayReturn=null),M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};b.q=""}M.base&&(M.base!=="new"||!previousReleaseQuery?.release)&&(b.scroll[M.base==="new"?magicScrollKey(M.id,previousReleaseQuery):M.base+(M.id||"")]=visit?.outgoing??re()),M.base=e.base,M.id=e.id,K(false),ct();if(floatingNotice&&floatingNotice.spec.scope!==noticeScope())closeFloatingNotice({restore:false});var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null);
+const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const illustratedReload=!M.base&&!Qo()&&performance.getEntriesByType?.("navigation")[0]?.type==="reload";if(primaryEntry)cancelPrimaryEntrance();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var previousReleaseQuery=M.q,releaseChanged=e.base==="new"&&(e.q.release!==previousReleaseQuery?.release||magicScrollKey(e.id,e.q)!==magicScrollKey(e.id,previousReleaseQuery));if((upgradeOverlayReturn&&(e.base!=="upgrades"||e.id!==upgradeOverlayReturn.deck.id))&&(upgradeOverlayReturn=null),M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};b.q=""}M.base&&(M.base!=="new"||!previousReleaseQuery?.release)&&(b.scroll[M.base==="new"?magicScrollKey(M.id,previousReleaseQuery):M.base+(M.id||"")]=visit?.outgoing??re()),M.base=e.base,M.id=e.id,K(false),ct();if(floatingNotice&&floatingNotice.spec.scope!==noticeScope())closeFloatingNotice({restore:false});var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null);
   if(e.base==="play"&&E)syncPlaytestDeck();
   if(visit&&e.base==="new"&&!e.q.release)b.scroll[magicScrollKey(e.id,e.q)]=visit.top;
   if(visit&&e.base==="cards"){

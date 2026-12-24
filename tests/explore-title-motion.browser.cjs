@@ -57,12 +57,12 @@ const engine=process.env.ENGINE||'chromium',base=process.env.EVERCRAFT_ART_BASE,
      const closingOpacity=+getComputedStyle(e.element).opacity;
      exit.click();
      const next=window.qaExploreTitles.at(-1);
-     next.animation.pause();next.animation.currentTime=0;
+     next.animation.pause();
      return {midway,closingOpacity,plays:window.qaExploreTitles.length,initial:+getComputedStyle(next.element).opacity};
     });
     assert(interrupted.midway>0&&interrupted.midway<1);
     assert.equal(interrupted.closingOpacity,interrupted.midway,'close must not flash the title');
-    assert.equal(interrupted.plays,2);assert.equal(interrupted.initial,0);
+    assert.equal(interrupted.plays,1);assert.equal(interrupted.initial,interrupted.midway,"reversing the same mounted chooser retains its title clock");
     assert.equal(await title.evaluate(e=>{
       window.qaExploreTitles.at(-1).animation.finish();
       return +getComputedStyle(e).opacity;
@@ -72,7 +72,7 @@ const engine=process.env.ENGINE||'chromium',base=process.env.EVERCRAFT_ART_BASE,
    assert(await open.evaluate(e=>document.activeElement===e));
    assert.equal(await notice.count(),0);
    await open.press('Enter');await modal.waitFor();
-   if(reducedMotion==='no-preference')assert.equal((await inspect()).plays,3);
+   if(reducedMotion==='no-preference')assert.equal((await inspect()).plays,2);
    else assert.equal((await inspect()).plays,0);
    const select=async(name,asset)=>{
      await modal.getByRole('link',{name,exact:true}).tap();

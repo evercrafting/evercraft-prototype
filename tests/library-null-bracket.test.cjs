@@ -82,7 +82,7 @@ test("Library tile omits the bracket pill for undefined or non-integer bracket v
 test("Library tile shows only a current verified bracket in label-first order", () => {
   for (const bracket of [1, 2, 3, 4, 5]) {
     const m = meta(tile(manual({ bracket }),{verifiedOrdinal:bracket}));
-    assert.match(m, new RegExp('<span class="chip">Bracket <b class="n">' + bracket + '</b></span><span class="chip"><b class="n">78\\.7</b> EverCraft Score</span>'));
+    assert.match(m, new RegExp('data-deck-bracket="current" aria-label="Bracket '+bracket+'" title="Bracket '+bracket+'">Bracket <b class="n">'+bracket+'</b></span><span class="chip" data-deck-score><b class="n">78\\.7</b> EverCraft Score</span>'));
   }
 });
 
@@ -114,7 +114,7 @@ test("#696 policy gating is preserved: manual analysis still saves bracket null 
 test("Home and Library explicitly label the historical verified ordinal, never as current",()=>{
   for(const options of [{library:true},{lead:true,resume:true}]){
     const html=tile(manual({bracket:null}),{options,history:{ordinal:4}});
-    assert.match(meta(html),/Bracket <b class="n">4<\/b> · Last verified/);
+    assert.match(meta(html),/data-deck-bracket="last" aria-label="Bracket 4 · Last verified" title="Bracket 4 · Last verified">Bracket <b class="n">4<\/b>/);
     assert.match(meta(html),/EverCraft Score/);
     assert.doesNotMatch(meta(tile(manual({bracket:null}),{status:"stale",options,history:{ordinal:4}})),/Bracket/);
   }
@@ -123,8 +123,15 @@ test("Home and Library explicitly label the historical verified ordinal, never a
 test("a delayed policy boot does not hide the exact saved score or last verified bracket, but changed inputs cannot inherit them",()=>{
  const opts={status:"stale",history:{ordinal:4},savedProfile:true,currentPolicy:false};
  const html=meta(tile(manual({bracket:4}),opts));
- assert.match(html,/Bracket <b class="n">4<\/b> · Last verified/);
+ assert.match(html,/data-deck-bracket="last" aria-label="Bracket 4 · Last verified" title="Bracket 4 · Last verified">Bracket <b class="n">4<\/b>/);
  assert.match(html,/78\.7<\/b> EverCraft Score/);
  assert.doesNotMatch(meta(tile(manual({bracket:4}),{...opts,matchingInputs:false})),/Bracket|EverCraft Score/);
  assert.doesNotMatch(meta(tile(manual({bracket:4}),{...opts,currentPolicy:true})),/Bracket|EverCraft Score/);
+});
+
+test("the exact same saved and current bracket/score use identical visible text and chip topology",()=>{
+ const previous=meta(tile(manual({bracket:4}),{status:"stale",history:{ordinal:4},savedProfile:true,currentPolicy:false}));
+ const current=meta(tile(manual({bracket:4}),{verifiedOrdinal:4}));
+ assert.equal(previous.replace(/<[^>]+>/g,""),current.replace(/<[^>]+>/g,""));
+ assert.equal(previous.replace(/data-deck-bracket="last" aria-label="Bracket 4 · Last verified" title="Bracket 4 · Last verified"/,'data-deck-bracket="current" aria-label="Bracket 4" title="Bracket 4"'),current);
 });
