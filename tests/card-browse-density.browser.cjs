@@ -1,4 +1,5 @@
 const assert=require("node:assert/strict");
+const {validateSheetRasterControls}=require("./support/sheet-raster-controls.cjs");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 (async()=>{
@@ -132,34 +133,84 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     // checks intended to measure a density-only change.
     async function sheetOcclusion(){
       const sheet=page.locator(".cdsheet");
-      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-      const visible=await page.screenshot({scale:"css"});
-      const repeat=await page.screenshot({scale:"css"});
-      await sheet.evaluate(node=>node.style.setProperty("clip-path","inset(100%)","important"));
-      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-      const noSheet=await page.screenshot({scale:"css"});
-      await sheet.evaluate(node=>node.style.removeProperty("clip-path"));
-      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-      const restored=await page.screenshot({scale:"css"});
-      const raster=await page.evaluate(async ([a,b,c,d])=>{
+      const sheetNode=await sheet.elementHandle(),artNode=await page.locator(".discovery-shared-flight").elementHandle();
+      const getPose=()=>page.evaluate(({sheet,art})=>{
+        const bg=sheet.previousElementSibling;
+        if(document.querySelector(".cdsheet")!==sheet||document.querySelector(".discovery-shared-flight")!==art||
+           !sheet.isConnected||!art.isConnected||!bg)throw Error("raster pose lost its original sheet/artwork node");
+        const box=node=>{const r=node.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
+        const pose=node=>{const c=getComputedStyle(node);return {box:box(node),opacity:c.opacity,visibility:c.visibility,transform:c.transform}};
+        const c=getComputedStyle(sheet);
+        const covers=[...document.querySelectorAll("#app>.bar[data-shell-chrome=primary],#app>.primary-header-frost,#app>.ec-fg-paint-plane>.primary-header-frost")]
+          .filter(node=>getComputedStyle(node).display!=="none").map(box).filter(r=>r[2]>0&&r[3]>0);
+        const header=covers.length?{left:Math.floor(Math.min(...covers.map(r=>r[0]))),
+          top:Math.floor(Math.min(...covers.map(r=>r[1]))),
+          right:Math.ceil(Math.max(...covers.map(r=>r[0]+r[2]))),
+          bottom:Math.ceil(Math.max(...covers.map(r=>r[1]+r[3])))}:null;
+        return {sheet:pose(sheet),art:pose(art),scrim:pose(bg),header,
+          // The actual card rim extends past its rect. Keep a conservative
+          // guard around the known 22px blur, never admit drift inside it.
+          protectedTop:Math.floor(Math.min(sheet.getBoundingClientRect().top,art.getBoundingClientRect().top-32)),
+          sheetPaintContained:c.boxShadow==="none"&&["hidden","clip"].includes(c.overflowX)&&["hidden","clip"].includes(c.overflowY),
+          scroll:sheet.querySelector(".sheet-scroll")?.scrollTop,flightCount:document.querySelectorAll(".discovery-shared-flight").length};
+      },{sheet:sheetNode,art:artNode});
+      const nextPaint=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      await nextPaint();
+      const intended=await getPose();
+      assert.equal(+intended.sheet.opacity,0,"at the first sampled pose the sheet must already paint zero");
+      assert.equal(intended.sheet.visibility,"hidden");
+      assert.equal(intended.flightCount,1);
+      async function shot(){
+        assert.deepEqual(await getPose(),intended,"actual held sheet/art/matte pose changed before raster capture");
+        const image=await page.screenshot({scale:"css"});
+        assert.deepEqual(await getPose(),intended,"actual held sheet/art/matte pose changed during raster capture");
+        return image;
+      }
+      const cold=await shot();
+      await nextPaint();
+      const reference=await shot();
+      await nextPaint();
+      const repeat=await shot();
+      const prior=await sheet.evaluate(node=>[node.style.getPropertyValue("clip-path"),node.style.getPropertyPriority("clip-path")]);
+      let noSheet;
+      try{
+        await sheet.evaluate(node=>node.style.setProperty("clip-path","inset(100%)","important"));
+        await nextPaint();noSheet=await shot();
+      }finally{
+        await sheet.evaluate((node,[value,priority])=>value?node.style.setProperty("clip-path",value,priority):node.style.removeProperty("clip-path"),prior);
+      }
+      await nextPaint();
+      const restored=await shot();
+      const raster=await page.evaluate(async ([a,b,c,d,e])=>{
         const pixels=async data=>{
           const img=new Image();img.src="data:image/png;base64,"+data;await img.decode();
           const canvas=document.createElement("canvas");canvas.width=img.width;canvas.height=img.height;
           const ctx=canvas.getContext("2d");ctx.drawImage(img,0,0);
           return {w:img.width,h:img.height,p:ctx.getImageData(0,0,img.width,img.height).data};
         };
-        const before=await pixels(a),after=await pixels(b),repeat=await pixels(c),restored=await pixels(d);
+        const cold=await pixels(a),before=await pixels(b),after=await pixels(c),repeat=await pixels(d),restored=await pixels(e);
         const compare=(before,after)=>{
-        let count=0,sum=0,changed=0,minX=before.w,minY=before.h,maxX=-1,maxY=-1;
-        for(let i=0;i<before.p.length;i+=4){
-          const d=Math.max(Math.abs(before.p[i]-after.p[i]),Math.abs(before.p[i+1]-after.p[i+1]),Math.abs(before.p[i+2]-after.p[i+2]));
-          count++;sum+=d;if(d>3){changed++;const x=(i/4)%before.w,y=Math.floor(i/4/before.w);minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);}
-        }
-        return {count,mean:sum/count,changed:changed/count,changedBounds:[minX,minY,maxX,maxY]};
+          if(before.w!==after.w||before.h!==after.h)throw Error("different raster geometry");
+          let count=0,sum=0,changed=0,minX=before.w,minY=before.h,maxX=-1,maxY=-1;
+          let exactChanged=0,exMinX=before.w,exMinY=before.h,exMaxX=-1,exMaxY=-1;
+          for(let i=0;i<before.p.length;i+=4){
+            const d=Math.max(Math.abs(before.p[i]-after.p[i]),Math.abs(before.p[i+1]-after.p[i+1]),Math.abs(before.p[i+2]-after.p[i+2]));
+            const x=(i/4)%before.w,y=Math.floor(i/4/before.w);
+            count++;sum+=d;
+            if(d>3){changed++;minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);}
+            if(d>0||before.p[i+3]!==after.p[i+3]){exactChanged++;exMinX=Math.min(exMinX,x);exMinY=Math.min(exMinY,y);exMaxX=Math.max(exMaxX,x);exMaxY=Math.max(exMaxY,y);}
+          }
+          return {count,mean:sum/count,changed:changed/count,changedBounds:[minX,minY,maxX,maxY],exactChanged,exactBounds:[exMinX,exMinY,exMaxX,exMaxY]};
         };
-        return {...compare(before,after),unmodifiedRepeat:compare(before,repeat),restoredRepeat:compare(before,restored)};
-      },[visible.toString("base64"),noSheet.toString("base64"),repeat.toString("base64"),restored.toString("base64")]);
-      return raster;
+        return {...compare(before,after),cold:compare(cold,before),unmodifiedRepeat:compare(before,repeat),restoredRepeat:compare(before,restored)};
+      },[cold,reference,noSheet,repeat,restored].map(image=>image.toString("base64")));
+      const calibration={cold:raster.cold,unmodifiedRepeat:raster.unmodifiedRepeat,restoredRepeat:raster.restoredRepeat,
+        header:intended.header,protectedTop:intended.protectedTop,sheetPaintContained:intended.sheetPaintContained};
+      const headerOnlyColdDrift=validateSheetRasterControls(calibration);
+      console.log("CARD_SHEET_RASTER_CONTROL",JSON.stringify({engine:name,headerOnlyColdDrift,...calibration}));
+      // Still compare the entire viewport of the actual held pose; keep the
+      // existing thresholds at both interactive offsets and committed times.
+      return {...raster,headerOnlyColdDrift};
     }
     if(width===390)for(const [label,n] of [["Two columns",2],["Compact grid",3],["One column",1]]){
       await pick(label,n);

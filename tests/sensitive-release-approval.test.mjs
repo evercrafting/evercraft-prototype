@@ -8,6 +8,58 @@ test('sensitive names and rename origins are covered without gating normal work'
  assert.deepEqual(sensitivePaths([{filename:'app.js'},{filename:'x',previous_filename:'.github/workflows/a.yml'},{filename:'CNAME'},{filename:'.well-known/x'}]),['.github/workflows/a.yml','.well-known/x','CNAME']);
  assert.deepEqual(sensitivePaths([{filename:'src/main.js'},{filename:'tests/app.test.mjs'}]),[]);
 });
+test('tests cannot silently disappear or weaken critical release contracts',()=>{
+ assert.deepEqual(sensitivePaths([
+  {filename:'tests/old.test.cjs',status:'removed'},
+  {filename:'archive/helper.cjs',previous_filename:'tests/support/helper.cjs',status:'renamed'},
+  {filename:'tests/interaction-scroll-pacing.browser.cjs',status:'modified'},
+  {filename:'tests/installed-signout-brand.browser.cjs',status:'modified'},
+  {filename:'tests/ordinary.test.cjs',status:'modified'},
+  {filename:'tests/new.test.cjs',status:'added'},
+ ]),['tests/installed-signout-brand.browser.cjs','tests/interaction-scroll-pacing.browser.cjs','tests/old.test.cjs','tests/support/helper.cjs']);
+});
+test('the new motion history and artwork scheduling contracts and exact shell pins are protected',()=>{
+ const critical=['tests/motion-settle.test.cjs','tests/feed-input-budget.test.cjs','tests/library-responsive.browser.cjs','tests/fullscreen-detail-return.test.cjs','tests/artwork-readiness.test.cjs','tests/shell-app-pin-compatibility.test.cjs','tests/release-generated-shell-merge.test.mjs'];
+ assert.deepEqual(sensitivePaths(critical.map(filename=>({filename,status:'modified'}))),critical.slice().sort());
+ assert.deepEqual(sensitivePaths(critical.map(filename=>({filename,status:'added'}))),[]);
+});
+test('current verified card, sheet, motion, native touch and rollback contracts cannot be changed silently',()=>{
+ const critical=[
+  'tests/adaptive-greeting.browser.cjs',
+  'tests/adaptive-greeting.test.cjs',
+  'tests/card-background-reveal.browser.cjs',
+  'tests/card-browse-density.browser.cjs',
+  'tests/card-browse-density.test.cjs',
+  'tests/card-directory-grid-list-polish.browser.cjs',
+  'tests/card-scan-corners.test.cjs',
+  'tests/card-viewer-dismissal.browser.cjs',
+  'tests/deck-sheet-notifications-parity.browser.cjs',
+  'tests/decklist-shared-transition.test.cjs',
+  'tests/decklist-viewer-backdrop.browser.cjs',
+  'tests/discovery-card-open.browser.cjs',
+  'tests/explore-title-motion.browser.cjs',
+  'tests/floating-control-contract.test.cjs',
+  'tests/home-cinematic.browser.cjs',
+  'tests/home-expansion-link.browser.cjs',
+  'tests/home-responsive.browser.cjs',
+  'tests/native-touch-callout.test.cjs',
+  'tests/non-card-sheet-pull.browser.cjs',
+  'tests/non-card-sheet-pull.test.cjs',
+  'tests/non-card-sheet-routes.browser.cjs',
+  'tests/notification-inbox.browser.cjs',
+  'tests/notification-swipe-fresh-contact.test.cjs',
+  'tests/notifications-center.browser.cjs',
+  'tests/owner-revert.test.mjs',
+  'tests/primary-banner-captions.browser.cjs',
+  'tests/primary-entry-lifecycle.test.cjs',
+  'tests/support/native-touch-callout.cjs',
+  'tests/support/sheet-raster-controls.cjs',
+  'tests/sheet-raster-controls.test.cjs',
+ ];
+ assert.deepEqual(sensitivePaths(critical.map(filename=>({filename,status:'modified'}))),critical.slice().sort());
+ assert.deepEqual(sensitivePaths(critical.map(filename=>({filename,status:'added'}))),[]);
+ assert.deepEqual(sensitivePaths([{filename:'tests/ordinary.test.cjs',status:'modified'},{filename:'app.js',status:'modified'}]),[]);
+});
 test('complete paginated file list required',async()=>{
  const batch=Array.from({length:100},(_,i)=>({filename:'file'+i}));
  assert.equal((await changedPaths(async p=>p.endsWith('page=1')?batch:[{filename:'last'}],'a/b',1,101)).length,101);
