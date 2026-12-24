@@ -53,8 +53,16 @@ test("ordinary press uses Explore values and temporary, passive gesture ownershi
   const start=app.indexOf("const sharedTapControl=");
   const end=app.indexOf('document.addEventListener("keydown",event=>{\n  if(event.key==="Tab")',start);
   const source=app.slice(start,end);
-  for(const token of [".recent-deck-art",".deck-tile-art",".home-expansion-art-link","button.btn","#dock","#explore-layer",".notification-sheet",".viewer",".ec-floating-control","[data-cxpick]","prefers-reduced-motion: reduce","--ec-motion-press","--ec-motion-feedback","--ec-motion-curve",'scale:".92",opacity:".86"',"duration:","AbortController","pointercancel","pointerup","signal:scope.signal","Math.hypot","cancelSharedTapPress"])
+  for(const token of [".recent-deck",".dtile",".home-expansion-art-link",".home-expansion-title-link",".home-coming-banner","button.btn","#dock","#explore-layer",".notification-sheet",".viewer",".ec-floating-control","[data-cxpick]","prefers-reduced-motion: reduce","--ec-motion-press","--ec-motion-feedback","--ec-motion-curve",'scale:".92",opacity:String(baseOpacity*.86)',"duration,fill:","AbortController","pointercancel","pointerup","signal:scope.signal","Math.hypot","cancelSharedTapPress"])
     assert(source.includes(token)||token==="duration:"&&source.includes("{duration}"),"missing "+token);
   assert(!/preventDefault\(|stop(?:Immediate)?Propagation\(|setTimeout\(|requestAnimationFrame\(|setPointerCapture/.test(source));
   assert(css.includes("transform:scale(.92);opacity:.86;"),"reuse approved Explore values");
+  assert(source.includes('if(control.matches(".recent-deck"))return control;'));
+  assert(source.includes('return control.closest(".dtile")')&&source.includes('return control.closest(".home-coming-banner")'));
+  assert(!source.includes('querySelector(".recent-deck-art")')&&!source.includes('querySelector(".deck-tile-art")'));
+  for(const event of ["hashchange","popstate","pagehide","pageshow","blur"])assert(source.includes('window.addEventListener("'+event+'",cancelSharedTapPress'));
+  assert(source.includes('if(animation.playState!=="idle")animation.cancel()')&&source.includes('fill:"none"'));
+  assert(app.includes('function H(e){cancelSharedTapPress()')&&app.includes('function updateRouteInPlace(hash,arrival){\n  cancelSharedTapPress()'));
+  assert(!css.includes(".recent-deck:active .recent-deck-art{opacity:.86}"));
+  assert(css.includes("@media (hover:hover) and (pointer:fine){.dtile:active{transform:scale(.99)}}"));
 });

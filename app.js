@@ -3709,7 +3709,8 @@ document.addEventListener("keydown",event=>{
 
 // Ordinary taps share Explore's brief .92/.86 press and 80/150ms response.
 // Individual scale is independent of the component's transform/position.
-// Use an inner artwork face where possible. Leave shared-card origins,
+// Animate the whole visual control, not artwork inside its stationary frame.
+// Leave shared-card origins,
 // tab/dock highlights, pickers, floating dismissals, swipes, inputs and
 // intentional card/notification/Social holds with their existing owners.
 const sharedTapControl='button,a[href^="#/"],[role="button"]';
@@ -3720,9 +3721,9 @@ const sharedTapReduced=matchMedia("(prefers-reduced-motion: reduce)");
 function sharedTapVisual(target){
   const control=target?.closest?.(sharedTapControl);
   if(!control||control.closest(sharedTapExcluded)||control.matches(':disabled,[aria-disabled="true"],[aria-pressed],[aria-expanded],[aria-haspopup],[role="tab"],[role="switch"],[data-card],[data-cxpick],[data-cdp],[data-pid],[data-print],[data-dmore],[data-a="closesheet"],[data-a="closedrawer"],[data-a="cancel"],[data-a="signout"],[data-account-setting]'))return null;
-  if(control.matches(".recent-deck"))return control.querySelector(".recent-deck-art");
-  if(control.matches(".dt-hit"))return control.closest(".dtile")?.querySelector(".deck-tile-art");
-  if(control.matches(".home-expansion-art-link"))return control.querySelector("img");
+  if(control.matches(".recent-deck"))return control;
+  if(control.matches(".dt-hit"))return control.closest(".dtile");
+  if(control.matches(".home-expansion-art-link,.home-expansion-title-link"))return control.closest(".home-coming-banner");
   if(control.matches(sharedTapUtility))return control;
   return null;
 }
@@ -3736,7 +3737,8 @@ function sharedTapMotionTiming(){
   return sharedTapTiming;
 }
 function cancelSharedTapPress(){
-  const state=sharedTapPress;sharedTapPress=null;state?.scope.abort();state?.animation.cancel();
+  const state=sharedTapPress;sharedTapPress=null;
+  if(state){state.scope.abort();state.animation.cancel();}
 }
 function beginSharedTapPress(event){
   if(event.isPrimary===false){cancelSharedTapPress();return;}
@@ -3748,14 +3750,18 @@ function beginSharedTapPress(event){
   try{
     // A rapid repeat continues from the visible scale, rather than snapping.
     const priorStyle=previous?.face===face?getComputedStyle(face):null;
-    const scale=priorStyle&&priorStyle.scale!=="none"?priorStyle.scale:"1";
-    const opacity=priorStyle?priorStyle.opacity:"1";
+    const priorScale=priorStyle?.scale,priorOpacity=priorStyle?.opacity;
     cancelSharedTapPress();
+    const resting=getComputedStyle(face);
+    const baseScale=resting.scale==="none"?"1":resting.scale;
+    const baseOpacity=Number(resting.opacity);
+    const scale=priorScale&&priorScale!=="none"?priorScale:baseScale;
+    const opacity=priorOpacity??String(baseOpacity);
     const animation=face.animate([
       {scale,opacity,offset:0,easing:timing.curve},
-      {scale:".92",opacity:".86",offset:timing.press/duration,easing:timing.curve},
-      {scale:"1",opacity:"1",offset:1}
-    ],{duration});
+      {scale:".92",opacity:String(baseOpacity*.86),offset:timing.press/duration,easing:timing.curve},
+      {scale:baseScale,opacity:String(baseOpacity),offset:1}
+    ],{duration,fill:"none"});
     const scope=new AbortController();
     const state=sharedTapPress={face,animation,scope,id:event.pointerId,x:event.clientX,y:event.clientY};
     animation.id="evercraft-shared-tap-feedback";
@@ -3764,7 +3770,12 @@ function beginSharedTapPress(event){
     document.addEventListener("pointermove",moveSharedTapPress,{passive:true,signal:scope.signal});
     document.addEventListener("pointercancel",cancelSharedTapPointer,{passive:true,signal:scope.signal});
     document.addEventListener("pointerup",e=>{if(e.pointerId===state.id)scope.abort()},{passive:true,signal:scope.signal});
-    const settled=()=>{scope.abort();if(sharedTapPress===state)sharedTapPress=null};
+    // Explicitly release the compositor effect, including on a detached
+    // or cached route node; do not leave a finished transform in WebKit.
+    const settled=()=>{
+      scope.abort();if(sharedTapPress===state)sharedTapPress=null;
+      if(animation.playState!=="idle")animation.cancel();
+    };
     animation.finished.then(settled,settled);
   }catch{ /* Feedback must never gate an ordinary tap. */ }
 }
@@ -3776,8 +3787,13 @@ function cancelSharedTapPointer(event){
   if(sharedTapPress?.id===event.pointerId)cancelSharedTapPress();
 }
 document.addEventListener("pointerdown",beginSharedTapPress,{capture:true,passive:true});
-window.addEventListener("hashchange",cancelSharedTapPress);
+// Run before route/underlay restoration, even for native history returns,
+// BFCache restore, and route handlers that stop propagation.
+window.addEventListener("hashchange",cancelSharedTapPress,{capture:true});
+window.addEventListener("popstate",cancelSharedTapPress,{capture:true});
 window.addEventListener("pagehide",cancelSharedTapPress);
+window.addEventListener("pageshow",cancelSharedTapPress);
+window.addEventListener("blur",cancelSharedTapPress);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)cancelSharedTapPress()});
 sharedTapReduced.addEventListener("change",event=>{if(event.matches)cancelSharedTapPress()});
 
@@ -24420,6 +24436,7 @@ function beginRouteVisit(route,hashEvent){
   return {top:entry.top,outgoing:top};
 }
 function updateRouteInPlace(hash,arrival){
+  cancelSharedTapPress();
   const oldURL=location.href;
   const previous=visitState()?.previous??null;
   routeArrival={...arrival,previous};
@@ -24770,7 +24787,7 @@ function mountClassicMarkup(markup){
     if(mounted&&entry?.source!==mounted.getAttribute("src"))stageLeadCover(route);
   }
 }
-function H(e){if(accountShellDocument){renderMountedAccountLibrary(e);return;}renderClassicScreen(e)}function renderClassicScreen(e){if(M.base==="import"||deferCardUnderlayRefresh(e))return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0;Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),mountClassicMarkup(gs[M.base]()),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(hashEvent=false){if(accountShellDocument){renderMountedAccountLibrary();return;}warmSavedProfileMedia();var e=ju(),t=!1;if(deferPrimaryRoutePaint(e,hashEvent))return;syncDecklistViewerEntry(e);if(M.base==="import"&&e.base!=="import")cancelImportWork();if(M.base==="profileedit"&&e.base!=="profileedit")window.removeEventListener("beforeunload",guardProfileEditorUnload);const previousVisit=routeVisit;
+function H(e){cancelSharedTapPress();if(accountShellDocument){renderMountedAccountLibrary(e);return;}renderClassicScreen(e)}function renderClassicScreen(e){if(M.base==="import"||deferCardUnderlayRefresh(e))return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0;Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),mountClassicMarkup(gs[M.base]()),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(hashEvent=false){if(accountShellDocument){renderMountedAccountLibrary();return;}warmSavedProfileMedia();var e=ju(),t=!1;if(deferPrimaryRoutePaint(e,hashEvent))return;syncDecklistViewerEntry(e);if(M.base==="import"&&e.base!=="import")cancelImportWork();if(M.base==="profileedit"&&e.base!=="profileedit")window.removeEventListener("beforeunload",guardProfileEditorUnload);const previousVisit=routeVisit;
 const visit=beginRouteVisit(e,hashEvent);
 if(e.base==="import"){mountImportRoute(e,previousVisit);return}
 if(importUnderlay){
