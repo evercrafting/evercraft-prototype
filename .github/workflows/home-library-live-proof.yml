@@ -1,0 +1,107 @@
+name: Home Library normal-origin live verification
+on:
+  push:
+    branches: ['qa/decks-shared-cinematic-live-968']
+permissions:
+  contents: read
+jobs:
+  public-bytes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c8c76c04eb1f563cad031a985238868dd90f82f4
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Wait for and verify exact ordinary production shell on both origins
+        run: |
+          node <<'JS'
+          const assert=require("node:assert/strict"),fs=require("node:fs"),crypto=require("node:crypto");
+          const hash=b=>crypto.createHash("sha256").update(b).digest("hex");
+          const html=fs.readFileSync("index.html","utf8");
+          const app=html.match(/app\.js\?v=[^"]+/)[0],css=html.match(/styles\.css\?v=[^"]+/)[0];
+          const assets=[["","index.html"],["sw.js","sw.js"],[app,"app.js"],[css,"styles.css"],["manifest.webmanifest","manifest.webmanifest"],["img/primary-3x2/mountain-kingdom-888.webp","img/primary-3x2/mountain-kingdom-888.webp"],["img/primary-3x2/golden-athenaeum-888.webp","img/primary-3x2/golden-athenaeum-888.webp"]];
+          const delay=ms=>new Promise(r=>setTimeout(r,ms));
+          async function origin(base){
+            for(let i=0;i<18;i++){
+              try{
+                const results=await Promise.all(assets.map(async ([url,path])=>{
+                  const res=await fetch(new URL(url,base),{signal:AbortSignal.timeout(15000)});
+                  const bytes=Buffer.from(await res.arrayBuffer());
+                  return {file:path,code:res.status,actual:hash(bytes),expected:hash(fs.readFileSync(path))};
+                }));
+                if(results.every(x=>x.code===200&&x.actual===x.expected)){
+                  for(const x of results)console.log(base,x.file,x.code,x.actual,"MATCH");
+                  return;
+                }
+                console.log(base,"waiting",results.filter(x=>x.code!==200||x.actual!==x.expected).map(x=>x.file).join(","));
+              }catch(e){console.log(base,e.message)}
+              await delay(10000);
+            }
+            throw Error(base+" did not serve the exact candidate shell and art");
+          }
+          Promise.all(["https://evercrafting.github.io/evercraft-prototype/","https://joinevercraft.com/"].map(origin)).then(()=>console.log("PASS normal roots and versioned shell, stylesheet, worker, manifest and art bytes")).catch(e=>{console.error(e);process.exitCode=1});
+          JS
+  public-browser:
+    needs: public-bytes
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: installed-legacy-webkit
+            origin: https://evercrafting.github.io/evercraft-prototype/
+            engine: webkit
+          - label: branded-webkit
+            origin: https://joinevercraft.com/
+            engine: webkit
+          - label: installed-legacy-chromium
+            origin: https://evercrafting.github.io/evercraft-prototype/
+            engine: chromium
+          - label: branded-chromium
+            origin: https://joinevercraft.com/
+            engine: chromium
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c8c76c04eb1f563cad031a985238868dd90f82f4
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          if [ "${{ matrix.engine }}" = "webkit" ]; then npx playwright install --with-deps webkit; fi
+      - name: Exercise ordinary hosted Decks and matching Home card using isolated local-only synthetic decks
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+          LIVE_ORIGIN: ${{ matrix.origin }}
+          EVERCRAFT_QA_WIDTH: '390'
+          EVERCRAFT_NAV_INSTALLED: '1'
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          for surface in ("library",):
+              path=Path("tests/"+surface+"-responsive.browser.cjs")
+              s=path.read_text()
+              old="const host=await serveHomeScreen(()=>process.cwd());let browser;"
+              assert old in s
+              s=s.replace(old,'const base=process.env.LIVE_ORIGIN; assert(["https://evercrafting.github.io/evercraft-prototype/","https://joinevercraft.com/"].includes(base)); const host={base,close:async()=>{}};let browser;')
+              old="const page=await context.newPage();page.setDefaultTimeout(18000);"
+              assert old in s
+              s=s.replace(old,'await context.route(url=>url.origin===new URL(host.base).origin,r=>["GET","HEAD"].includes(r.request().method())?r.continue():r.abort()); const page=await context.newPage();page.setDefaultTimeout(30000);')
+              Path("tests/live-"+surface+"-responsive.browser.cjs").write_text(s)
+          PY
+          mkdir -p "$RUNNER_TEMP/live"
+          if [ "$EVERCRAFT_QA_ENGINE" = "chromium" ]; then export EVERCRAFT_QA_CHROMIUM=$(command -v google-chrome); fi
+          EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN="$RUNNER_TEMP/live/library" node tests/live-library-responsive.browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.label }}
+          path: ${{ runner.temp }}/live
