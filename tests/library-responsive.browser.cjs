@@ -4,6 +4,29 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playw
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
 const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
+// The preceding fixture is deliberately unscored. Exercise the actual
+// rendered cover metadata geometry with the reported three-chip values, not
+// a price-only row. Policy provenance/persistence are separately unit-tested.
+async function installStatGeometryFixture(tile){
+ await tile.evaluate(el=>{
+  const meta=el.querySelector(".dt-meta");
+  meta.innerHTML='<span class="chip" data-deck-bracket="last" title="Bracket 4 · Last verified" aria-label="Bracket 4 · Last verified">Bracket <b class="n">4</b></span><span class="chip" data-deck-score><b class="n">75.8</b> EverCraft Score</span><span class="chip"><b class="n">$1,235.08</b></span>';
+ });
+}
+async function assertStatStrip(tile){
+ const result=await tile.evaluate(el=>{
+  const meta=el.querySelector(".dt-meta"),children=[...meta.children],boxes=children.map(node=>node.getBoundingClientRect());
+  const row=meta.getBoundingClientRect(),menu=el.querySelector(".dt-more").getBoundingClientRect();
+  const overlap=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
+  return {texts:children.map(node=>node.textContent),tops:boxes.map(b=>b.top),bottoms:boxes.map(b=>b.bottom),
+   mode:el.closest('[data-library-layout]')?.dataset.libraryLayout||'home',rowWidth:row.width,chipWidths:boxes.map(b=>b.width),fontSizes:children.map(node=>[getComputedStyle(node).fontSize,getComputedStyle(node.querySelector('b')).fontSize]),entire:boxes.every(b=>b.left>=row.left-1&&b.right<=row.right+1),overflow:meta.scrollWidth>meta.clientWidth+1,
+   menu:boxes.some(b=>overlap(b,menu)),line:getComputedStyle(children[0].querySelector("b")).textDecorationLine};
+ });
+ assert.deepEqual(result.texts,["Bracket 4","75.8 EverCraft Score","$1,235.08"]);
+ assert(Math.max(...result.tops)-Math.min(...result.tops)<=1&&Math.max(...result.bottoms)-Math.min(...result.bottoms)<=1,"All stats stay on the same line: "+JSON.stringify(result));
+ assert(result.entire&&!result.overflow&&!result.menu&&result.line==="none","No clipped/wrapped stats or dotted artifact: "+JSON.stringify(result));
+}
+
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd());let browser;
  try{browser=await(engine==="webkit"?webkit.launch():chromium.launch({args:["--no-sandbox"],executablePath:process.env.EVERCRAFT_QA_CHROMIUM}));}
@@ -98,6 +121,7 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
   const initialHistory=await page.evaluate(()=>history.length);
   const firstNode=await first.elementHandle(),artSrc=await first.locator(".deck-tile-art img:not([hidden])").first().getAttribute("src");
   const modes=["gallery","list"];
+  await installStatGeometryFixture(first);
   let galleryIdentity, galleryMetrics;
   for(const mode of modes){
    const button=page.getByRole("button",{name:mode==="gallery"?"Gallery view":"List view",exact:true});
@@ -106,6 +130,7 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
    assert.equal(await first.evaluate((el,node)=>el===node,firstNode),true,"Layout switch reuses original card DOM");
    assert.equal(await first.locator(".deck-tile-art img:not([hidden])").first().getAttribute("src"),artSrc);
    await page.evaluate(()=>new Promise(requestAnimationFrame));
+   await assertStatStrip(first);
    const geometry=await screen.evaluate(root=>{
     const box=e=>e.getBoundingClientRect(),tile=root.querySelector(".library-cover"),a=box(tile.querySelector(".deck-tile-art")),t=box(tile.querySelector(".dt-txt")),m=box(tile.querySelector(".dt-more")),r=box(root);
     const title=tile.querySelector("h2"),range=document.createRange();range.selectNodeContents(title);const text=range.getBoundingClientRect(),meta=box(tile.querySelector(".dt-meta"));
@@ -149,6 +174,7 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
   await page.locator('#dock a[href="#/home"]').click();
   const homeTile=page.locator(".home-resume-tile#dt-responsive-library-0");
   await homeTile.waitFor();
+  await installStatGeometryFixture(homeTile);await assertStatStrip(homeTile);
   const homeGeometry=await homeTile.evaluate(tile=>{
     const b=e=>e.getBoundingClientRect(),title=tile.querySelector("h2"),art=tile.querySelector(".deck-tile-art");
     return {ratio:getComputedStyle(tile,"::before").aspectRatio,radius:getComputedStyle(tile).borderTopLeftRadius,titleSize:getComputedStyle(title).fontSize,titleLineHeight:getComputedStyle(title).lineHeight,artWidth:b(art).width,artHeight:b(art).height,tileWidth:b(tile).width,tileHeight:b(tile).height,color:getComputedStyle(tile.querySelector(".dt-commander")).color,border:getComputedStyle(tile).borderTopColor};

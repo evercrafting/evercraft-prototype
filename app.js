@@ -62,6 +62,80 @@ function currentCommanderReport(run,deck=E){
     (run.commanderPlayProfileKey??null)===commanderPlayProfileKey(deck)?run.engine.commanderPolicy:null;
 }
 const commanderImpactCache=new WeakMap();
+// A verified report derived from an already manually analyzed list is display
+// evidence, not authority for legality, swaps or the running policy. Keep its
+// small receipt in the existing account-scoped device UI store (guest cache
+// is separate). No canonical deck, analysis history or cloud write is made.
+const commanderGuestReceiptKey="evercraft.guest.bracket-receipts.v1";
+let commanderGuestReceipts=null;
+const commanderReceiptAttempts=new WeakMap();
+function commanderProfileComparable(value){
+  if(value==null)return null;
+  try{
+    const canonical=v=>v&&typeof v==="object"&&!Array.isArray(v)?
+      Object.fromEntries(Object.keys(v).sort().map(key=>[key,canonical(v[key])])):v;
+    return JSON.stringify(canonical(typeof value==="string"?JSON.parse(value):value));
+  }catch{return undefined}
+}
+function commanderStoredProfileMatches(deck,key){
+  const actual=commanderProfileComparable(deck.commanderPlayProfile??null);
+  const saved=commanderProfileComparable(key??null);
+  return actual!==undefined&&saved!==undefined&&actual===saved;
+}
+function commanderSavedInputsMatch(deck,run){
+  if(!run?.inputsKey)return false;
+  if(run.inputsKey===analysisInputsKey(deck))return true;
+  // Score inputs are independent of whether the policy is booted. Only
+  // compare against the original saved profile for the exact complete list.
+  if(!commanderExactSavedList(deck,run)||!commanderStoredProfileMatches(deck,run.commanderDeclaredProfileKey??run.commanderPlayProfileKey))return false;
+  const profile=run.commanderPlayProfileKey??null;
+  return run.inputsKey===JSON.stringify(profile?[it(deck),Nl(deck),profile]:[it(deck),Nl(deck)]);
+}
+function commanderReceiptRows(){
+  if(typeof accountShellDocument!=="undefined"&&accountShellDocument){
+    const mounted=accountShellDocument;
+    return mounted.guard()&&mounted.device?mounted.device.bracketReceipts||[]:[];
+  }
+  if(commanderGuestReceipts===null){
+    try{const rows=JSON.parse(localStorage.getItem(commanderGuestReceiptKey)||"[]");commanderGuestReceipts=Array.isArray(rows)?rows:[]}
+    catch{commanderGuestReceipts=[]}
+  }
+  return commanderGuestReceipts;
+}
+function commanderReceiptMatches(deck,run,receipt){
+  return receipt?.deckId===deck.id&&receipt.at===run.at&&receipt.key===run.key&&receipt.score===run.score&&
+    commanderStoredProfileMatches(deck,receipt.playProfileKey);
+}
+function commanderValidBracketSnapshot(snapshot){
+  return !!snapshot&&Number.isInteger(snapshot.ordinal)&&snapshot.ordinal>=1&&snapshot.ordinal<=5&&
+    /^[a-f0-9]{64}$/.test(snapshot.artifactSha256??"")&&Number.isFinite(Date.parse(snapshot.lastVerifiedAt));
+}
+function commanderReportSnapshot(report,playProfileKey){
+  const row=report?.brackets?.find(item=>item.id===report.minimumNotRuledOut);
+  const snapshot=report?.status==="verified-current"&&report.unresolvedIdentityCount===0&&row?
+    {ordinal:row.ordinal,artifactSha256:report.policy?.artifactSha256,lastVerifiedAt:report.policy?.lastVerifiedAt,playProfileKey:playProfileKey??null}:null;
+  return commanderValidBracketSnapshot(snapshot)?snapshot:null;
+}
+function commanderRememberReceipt(deck,run,report){
+  if(!commanderExactSavedList(deck,run)||!Number.isFinite(run.at)||!Number.isFinite(run.score)||typeof deck.id!=="string")return;
+  const snapshot=commanderReportSnapshot(report,commanderPlayProfileKey(deck));
+  if(!snapshot||!commanderStoredProfileMatches(deck,snapshot.playProfileKey))return;
+  const rows=commanderReceiptRows();
+  const receipt={...snapshot,deckId:deck.id,at:run.at,key:run.key,score:run.score};
+  const attempt=JSON.stringify(receipt);
+  if(commanderReceiptAttempts.get(run)===attempt)return;
+  commanderReceiptAttempts.set(run,attempt);
+  if(rows.some(row=>commanderReceiptMatches(deck,run,row)&&row.artifactSha256===receipt.artifactSha256&&row.ordinal===receipt.ordinal&&row.lastVerifiedAt===receipt.lastVerifiedAt))return;
+  const next=[receipt,...rows.filter(row=>row&&row.deckId!==deck.id)].slice(0,40);
+  if(typeof accountShellDocument!=="undefined"&&accountShellDocument){
+    const mounted=accountShellDocument;
+    if(mounted.state!=="ready"||!mounted.guard()||!mounted.device)return;
+    try{mounted.device=mounted.actions.saveDeviceState({...mounted.device,bracketReceipts:next})}catch{}
+  }else{
+    commanderGuestReceipts=next;
+    try{localStorage.setItem(commanderGuestReceiptKey,JSON.stringify(next))}catch{}
+  }
+}
 function commanderSavedImpact(deck,run){
   const state=currentCommanderRuntime(),saved=run?.engine?.commanderPolicy;
   if(!state)return {status:"unavailable",current:null};
@@ -71,7 +145,7 @@ function commanderSavedImpact(deck,run){
   if(previous?.deck===deck&&previous.artifact===state.policy.artifactSha256&&previous.profile===commanderPlayProfileKey(deck))return previous.result;
   let result=commanderRuntimeModule.assessPagesPolicyImpact(state,deck,ee,saved);
   if(result.status==="legacy-unverified"&&saved===null&&run.bracket===null&&run.from==="engine"&&
-     run.inputsKey===analysisInputsKey(deck)&&commanderExactSavedList(deck,run)&&
+     commanderSavedInputsMatch(deck,run)&&commanderExactSavedList(deck,run)&&
      result.current?.status==="verified-current"&&result.current.policy?.artifactSha256===state.policy.artifactSha256&&
      result.current.unresolvedIdentityCount===0&&result.current.minimumNotRuledOut)
     result={status:"recovered",current:result.current};
@@ -81,7 +155,10 @@ function commanderSavedImpact(deck,run){
 }
 function commanderDisplayReport(deck,run){
   const result=commanderSavedImpact(deck,run);
-  return ["same-policy","unchanged","recovered"].includes(result.status)?result.current:null;
+  const report=["same-policy","unchanged","recovered"].includes(result.status)?result.current:null;
+  if(!report?.brackets?.some(row=>row.id===report.minimumNotRuledOut))return null;
+  if(["unchanged","recovered"].includes(result.status))commanderRememberReceipt(deck,run,report);
+  return report;
 }
 // Historical display only: no score, current legality, recommendations or
 // policy authority may read this snapshot. Never infer from a legacy number.
@@ -92,19 +169,29 @@ function commanderExactSavedList(deck,run){
 }
 function commanderSavedBracketSnapshot(deck,run){
   if(!commanderExactSavedList(deck,run))return null;
-  const report=run.engine?.commanderPolicy;
-  const row=report?.brackets?.find(item=>item.id===report.minimumNotRuledOut);
-  const snapshot=report?.status==="verified-current"&&report.unresolvedIdentityCount===0&&row?
-    {ordinal:row.ordinal,artifactSha256:report.policy?.artifactSha256,lastVerifiedAt:report.policy?.lastVerifiedAt,
-      playProfileKey:run.commanderPlayProfileKey??null}:run.lastVerifiedCommanderBracket;
-  if(!snapshot||!Number.isInteger(snapshot.ordinal)||snapshot.ordinal<1||snapshot.ordinal>5||
-     !/^[a-f0-9]{64}$/.test(snapshot.artifactSha256??"")||
-     !Number.isFinite(Date.parse(snapshot.lastVerifiedAt))||
-     snapshot.playProfileKey!==(deck.commanderPlayProfile?JSON.stringify(deck.commanderPlayProfile):null))return null;
-  return snapshot;
+  const candidates=[];
+  const add=snapshot=>{
+    if(commanderValidBracketSnapshot(snapshot)&&commanderStoredProfileMatches(deck,snapshot.playProfileKey))candidates.push(snapshot);
+  };
+  // A reanalysis during an outage may have retained a snapshot; a previous
+  // exact saved run is also valid historical evidence (never a legacy ordinal).
+  for(const prior of [run,...(deck.runs||[]).filter(row=>row!==run)]){
+    if(!commanderExactSavedList(deck,prior))continue;
+    add(commanderReportSnapshot(prior.engine?.commanderPolicy,prior.commanderPlayProfileKey));
+    add(prior.lastVerifiedCommanderBracket);
+  }
+  const cached=commanderImpactCache.get(run);
+  if(cached&&["unchanged","recovered"].includes(cached.result.status))
+    add(commanderReportSnapshot(cached.result.current,cached.profile));
+  for(const receipt of commanderReceiptRows()){
+    if(commanderReceiptMatches(deck,run,receipt))add(receipt);
+  }
+  return candidates.sort((a,b)=>Date.parse(b.lastVerifiedAt)-Date.parse(a.lastVerifiedAt))[0]??null;
 }
 function commanderHistoricalBracket(deck,run){
-  return currentCommanderRuntime()?null:commanderSavedBracketSnapshot(deck,run);
+  // A successfully bound newer publication can affect an existing assessment.
+  // Do not hide its last verified floor simply because the new policy is online.
+  return commanderDisplayReport(deck,run)?null:commanderSavedBracketSnapshot(deck,run);
 }
 function commanderRunLabel(run,historical=false,deck=E){
   const report=historical?run?.engine?.commanderPolicy:commanderDisplayReport(deck,run);
@@ -1142,12 +1229,13 @@ function lr(){
   if(!recommendationCardMap||!G||G.error)throw new Error("Recommendation data is unavailable. Try again.");
   r.commanderRecommendationTargetKey=commanderRecommendationTarget(e,t.commanderPolicy).key??null;
   r.commanderPlayProfileKey=commanderPlayProfileKey(e);
+  r.commanderDeclaredProfileKey=commanderProfileComparable(e.commanderPlayProfile??null);
   r.commanderRosterKey=currentCommanderRuntime()?commanderRuntimeModule.pagesCommanderPlayRosterKey(e,ee):null;
   // Account saves retain one current run; an outage must not delete the
   // previous verified badge. This separate snapshot stays historical.
-  if(t.commanderPolicy===null){
+  if(!commanderReportSnapshot(t.commanderPolicy,r.commanderPlayProfileKey)){
     const last=commanderSavedBracketSnapshot(e,ue(e));
-    if(last)r.lastVerifiedCommanderBracket={...last};
+    if(last)r.lastVerifiedCommanderBracket={ordinal:last.ordinal,artifactSha256:last.artifactSha256,lastVerifiedAt:last.lastVerifiedAt,playProfileKey:last.playProfileKey};
   }
   const fits={},checkedReveals=[];
   const cards=Ve(e.cards,e).map(row=>row.c);
@@ -1951,7 +2039,7 @@ function $e(e,t){t=t||E;var n=de(e,t);if(!n.ok)return{valid:!1,fix:n.fix,issues:
   var s=quickAnalysisCache.get(r);
   if(!s){s=ra(a,Ae(t),{validation:n,plan:t.plan||null,combos:En(e)});s.ckey=r;quickAnalysisCache.set(r,s);
     if(quickAnalysisCache.size>40)quickAnalysisCache.delete(quickAnalysisCache.keys().next().value);}
-  return quickCommanderAssessment(s,t,e,key=>t===E&&F[key]||ee(key))}function ue(e){return (e||E)?.runs?.findLast(run=>run?.manual===true)||null}function $l(e){return e=e||E,e&&e.runs&&e.runs.length>1?e.runs[e.runs.length-2]:null}function it(e){e=e||E;var t=Ve(e.cards,e);return wn(t,Ae(e))+"|"+(e.plan||"auto")+"|"+gt}function Ht(e){if(e=e||E,!e||e.kind==="showcase")return"none";var t=de(e.cards,e);if(!t.ok)return"invalid";var n=ue(e);return n?n.key===it(e)&&(!n.inputsKey||n.inputsKey===analysisInputsKey(e))&&n.engine?.scoreEvidence?.version===currentScoreModel?"current":"stale":"none"}function Oe(e){var t=new Date(e),n=t.toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"America/Chicago"}),a=t.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/Chicago"});return(n+", "+a+" CT").replace(/ /g,"\xA0")}var ot={running:!1,deckId:null},analysisReveal=null,analysisCompletion=null;const analysisReadinessFailures=new WeakMap();function Kl(openResults){
+  return quickCommanderAssessment(s,t,e,key=>t===E&&F[key]||ee(key))}function ue(e){return (e||E)?.runs?.findLast(run=>run?.manual===true)||null}function $l(e){return e=e||E,e&&e.runs&&e.runs.length>1?e.runs[e.runs.length-2]:null}function it(e){e=e||E;var t=Ve(e.cards,e);return wn(t,Ae(e))+"|"+(e.plan||"auto")+"|"+gt}function Ht(e){if(e=e||E,!e||e.kind==="showcase")return"none";var t=de(e.cards,e);if(!t.ok)return"invalid";var n=ue(e);return n?n.key===it(e)&&(!n.inputsKey||commanderSavedInputsMatch(e,n))&&n.engine?.scoreEvidence?.version===currentScoreModel?"current":"stale":"none"}function Oe(e){var t=new Date(e),n=t.toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"America/Chicago"}),a=t.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/Chicago"});return(n+", "+a+" CT").replace(/ /g,"\xA0")}var ot={running:!1,deckId:null},analysisReveal=null,analysisCompletion=null;const analysisReadinessFailures=new WeakMap();function Kl(openResults){
   if(ot.running)return false;
   const accountMount=accountShellDocument,accountEdit=accountMount?.editor;
   if(accountMount&&(!accountEdit||accountEdit.phase!=="editing"||!accountEditorActive(accountMount,accountEdit)||E?.id!==accountEdit.id))return false;
@@ -5436,10 +5524,10 @@ function deckTileAssessmentMarkup(deck,run=ue(deck),status=deckTileAssessmentSta
   const p=commanderLibraryOrdinal(deck,run),last=p===null?commanderHistoricalBracket(deck,run):null;
   const ordinal=p??last?.ordinal;
   // Keep the approved compact chip geometry identical for an exact saved
-  // and current assessment. Historical state is explicitly marked (dotted
-  // underline, accessible label and full tooltip), never a current receipt.
-  const label=ordinal==null?"":"Bracket "+ordinal+(p===null?" · Last verified":"");
-  return (ordinal==null?"":'<span class="chip" data-deck-bracket="'+(p===null?"last":"current")+'" aria-label="'+o(label)+'" title="'+o(label)+'">Bracket <b class="n">'+ordinal+'</b></span>')+
+  // and current assessment. Historical state is disclosed in the accessible
+  // label, tooltip and Analysis details, never as a current receipt.
+  const label=ordinal==null?"Bracket unavailable":"Bracket "+ordinal+(p===null?" · Last verified":"");
+  return '<span class="chip" data-deck-bracket="'+(ordinal==null?"unavailable":p===null?"last":"current")+'" aria-label="'+o(label)+'" title="'+o(label)+'">Bracket <b class="n">'+(ordinal??"—")+'</b></span>'+
     '<span class="chip" data-deck-score><b class="n">'+run.score.toFixed(1)+'</b> EverCraft Score</span>';
 }
 function refreshDeckTileAssessments(){
@@ -12491,7 +12579,7 @@ function yd(){
     '<div class="analysis-hero-body"><div class="analysis-score-stage">'+analysisDial(a.score,deck,ot.running)+'</div>'+
     '<div class="analysis-result"><p class="analysis-hero-plan"><small class="analysis-eyebrow">Deck strategy</small><strong>'+o((a.engine?commanderPlanPresentation(a,run).name:a.planLabel)||"Plan unclear")+'</strong></p><button type="button" class="analysis-bracket" data-a="analysisbracket">'+
     '<span class="analysis-bracket-number n">'+(bracketHint===null&&!lastBracket?'':'Bracket ')+'<span id="anbracket">'+(lastBracket?.ordinal??commanderRunNumber(run))+'</span></span>'+
-    '<span class="analysis-bracket-copy"><b>'+(bracketHint===null?'Commander bracket floor':'Minimum bracket')+'</b><small>'+(lastBracket?'Last verified · Policy unavailable':bracketHint===null?'Current policy unverified':bracketHint+(bracketHint===1?' Game Changer':' Game Changers'))+'</small></span>'+
+    '<span class="analysis-bracket-copy"><b>'+(bracketHint===null?'Commander bracket floor':'Minimum bracket')+'</b><small>'+(lastBracket?'Last verified · Current assessment unverified':bracketHint===null?'Current policy unverified':bracketHint+(bracketHint===1?' Game Changer':' Game Changers'))+'</small></span>'+
     '<span class="analysis-chevron" aria-hidden="true"></span></button>'+
     '</div></div><div class="analysis-upgrades"><a class="btn ec-action ec-action--primary" href="#/upgrades/'+deck.id+'">'+m.swap+'<span>Find Upgrades</span></a>'+
     '<button type="button" class="btn ec-action ec-action--secondary" id="analysis-rerun" data-a="analyze"'+(ot.running?' disabled':'')+'>'+m.bars+
@@ -25035,7 +25123,7 @@ function persistDeviceLocalState(){
   if(!mounted)return P();
   if(mounted.state!=="ready"||!mounted.guard()||!mounted.device)return false;
   try{
-    mounted.device=mounted.actions.saveDeviceState({prefs:h.prefs,feed:h.feed,priceChecks:h.priceChecks});
+    mounted.device=mounted.actions.saveDeviceState({prefs:h.prefs,feed:h.feed,priceChecks:h.priceChecks,bracketReceipts:mounted.device.bracketReceipts});
     return true;
   }catch{return false;}
 }
@@ -25763,9 +25851,9 @@ function queueMountedAccountAutosave(){
 // Never interpret a stale/partial historical score as a current result.
 function selectMountedAccountAnalysis(deck,archive){
   if(!Array.isArray(archive)||!deck)return null;
-  const key=it(deck),inputsKey=analysisInputsKey(deck);
+  const key=it(deck);
   return archive.findLast(run=>run?.manual===true&&run.from==="engine"&&run.incomplete===false&&
-    run.key===key&&run.inputsKey===inputsKey&&Number.isFinite(run.at)&&Number.isFinite(run.score)&&
+    run.key===key&&commanderSavedInputsMatch(deck,run)&&Number.isFinite(run.at)&&Number.isFinite(run.score)&&
     run.score>=0&&run.score<=100&&run.engine?.score===run.score&&
     run.engine?.scoreEvidence?.version===currentScoreModel&&
     typeof run.engineCommit==="string"&&run.engineCommit===zt&&
