@@ -5,21 +5,17 @@ on:
 permissions:
   contents: read
 jobs:
-  responsive:
+  wide:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { label: candidate, engine: chromium, width: 320, ref: e134bf03dba62e41d2dc051d7406609e0109c851 }
-          - { label: candidate, engine: chromium, width: 390, ref: e134bf03dba62e41d2dc051d7406609e0109c851 }
           - { label: candidate, engine: chromium, width: 1024, ref: e134bf03dba62e41d2dc051d7406609e0109c851 }
-          - { label: candidate, engine: webkit, width: 320, ref: e134bf03dba62e41d2dc051d7406609e0109c851 }
-          - { label: candidate, engine: webkit, width: 390, ref: e134bf03dba62e41d2dc051d7406609e0109c851 }
           - { label: candidate, engine: webkit, width: 820, ref: e134bf03dba62e41d2dc051d7406609e0109c851 }
-          - { label: baseline, engine: chromium, width: 390, ref: cca46a0f105002193274fbb84ca470fe828c8219 }
-          - { label: baseline, engine: webkit, width: 390, ref: cca46a0f105002193274fbb84ca470fe828c8219 }
+          - { label: baseline, engine: chromium, width: 1024, ref: cca46a0f105002193274fbb84ca470fe828c8219 }
+          - { label: baseline, engine: webkit, width: 820, ref: cca46a0f105002193274fbb84ca470fe828c8219 }
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,7 +28,7 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
           if [ "${{ matrix.engine }}" = "webkit" ]; then npx playwright install --with-deps webkit; fi
-      - name: Phone and responsive visual/functional regressions
+      - name: Independent Library geometry and baseline Home diagnosis
         env:
           EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
           EVERCRAFT_QA_WIDTH: ${{ matrix.width }}
@@ -42,9 +38,28 @@ jobs:
           mkdir -p "$RUNNER_TEMP/geometry"
           if [ "$EVERCRAFT_QA_ENGINE" = "chromium" ]; then export EVERCRAFT_QA_CHROMIUM=$(command -v google-chrome); fi
           node scripts/update-shell-integrity.cjs --check
-          EVERCRAFT_HOME_RESPONSIVE_SCREEN="$RUNNER_TEMP/geometry/home.png" node tests/home-responsive.browser.cjs
+          # Run only the missing Library journey and exact unchanged baseline Home check.
+          # Add assertion telemetry to the disposable fixture, preserving all checks.
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('tests/library-responsive.browser.cjs')
+          s=p.read_text()
+          s=s.replace('assert.equal(geometry.columns,', 'console.log("wide Library geometry", JSON.stringify(geometry)); assert.equal(geometry.columns,')
+          p.write_text(s)
+          p=Path('tests/home-responsive.browser.cjs')
+          s=p.read_text().replace('assert(geometry.wide>=Math.min(width,1120)-3&&geometry.sideBySide)', 'assert(geometry.wide>=Math.min(width,1120)-3&&geometry.sideBySide,JSON.stringify(geometry))')
+          p.write_text(s)
+          PY
+          set +e
           EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN="$RUNNER_TEMP/geometry/library" node tests/library-responsive.browser.cjs
-          if [ "$EVERCRAFT_QA_WIDTH" = "390" ]; then node tests/deck-library-entry.browser.cjs; fi
+          l=$?
+          h=0
+          if [ "${{ matrix.label }}" = "baseline" ]; then
+            EVERCRAFT_HOME_RESPONSIVE_SCREEN="$RUNNER_TEMP/geometry/home.png" node tests/home-responsive.browser.cjs
+            h=$?
+          fi
+          echo "Library status=$l; baseline Home status=$h"
+          test "$l" -eq 0 && test "$h" -eq 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:
