@@ -3621,6 +3621,22 @@ function rememberFieldPointer(event){
 }
 document.addEventListener("pointerdown",rememberFieldPointer,{capture:true,passive:true});
 if(!window.PointerEvent)document.addEventListener("touchstart",rememberFieldPointer,{capture:true,passive:true});
+
+// Touch-only native browser callouts are not app actions. Keep actual links,
+// clicks, focus, scrolling and the component-owned hold handlers untouched.
+const touchCalloutSurface='a[href^="#/"],button,summary,[role="button"],[role="tab"],[role="menuitem"],[role="menuitemradio"],[role="menuitemcheckbox"],[role="link"]:not(a[href]),img';
+const touchCalloutNative='input,textarea,select,option,[contenteditable],a[href]:not([href^="#/"]),[data-ec-native-callout]';
+function suppressOrdinaryTouchCallout(event){
+  if(event.defaultPrevented||!event.cancelable||
+     !(event.pointerType==="touch"||event.sourceCapabilities?.firesTouchEvents===true))return;
+  const target=event.target;
+  if(!target?.closest||document.getElementById("app")?.parentElement!==document.body||
+     target.closest(touchCalloutNative)||!target.closest(touchCalloutSurface))return;
+  // Do not stop propagation: existing card, printing, inbox and Social
+  // handlers still own their intentional gestures and accessible actions.
+  event.preventDefault();
+}
+document.addEventListener("contextmenu",suppressOrdinaryTouchCallout);
 document.addEventListener("keydown",event=>{
   if(event.key==="Tab")document.documentElement.removeAttribute("data-ec-input-pointer");
 },true);
