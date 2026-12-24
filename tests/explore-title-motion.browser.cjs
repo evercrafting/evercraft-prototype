@@ -36,12 +36,27 @@ const engine=process.env.ENGINE||'chromium',base=process.env.EVERCRAFT_ART_BASE,
       targets:document.querySelector('#explore-layer').getAnimations({subtree:true}).filter(x=>x.effect?.getTiming().duration===600).map(x=>x.effect.target.id)}:{plays:0};
    });
    assert.equal(await notice.count(),0);
-   assert.equal((await inspect()).plays,0);
-   assert.deepEqual(await title.evaluate(e=>{const c=getComputedStyle(e),a=e.closest('.explore-header').querySelector('img');return {opacity:c.opacity,transform:c.transform,ready:a.complete&&a.naturalWidth>0}}),{opacity:'1',transform:'none',ready:true});
+   const expected=reducedMotion==='reduce'?0:1;
+   assert.equal((await inspect()).plays,expected);
+   assert.equal(await title.evaluate(e=>{const a=e.closest('.explore-header').querySelector('img');return a.complete&&a.naturalWidth>0}),true);
+   if(expected){
+     const first=await inspect();
+     assert.equal(first.duration,600);assert.equal(first.delay,90);assert.equal(first.fill,'backwards');
+     const reversal=await p.evaluate(()=>{
+       const {animation,element}=window.qaExploreTitles.at(-1),exit=document.querySelector('.explore-exit');
+       animation.currentTime=300;
+       const before=+getComputedStyle(element).opacity;
+       exit.click();exit.click();
+       return {before,after:+getComputedStyle(element).opacity,plays:window.qaExploreTitles.length};
+     });
+     assert(reversal.before>0&&reversal.before<1);assert.equal(reversal.after,reversal.before);assert.equal(reversal.plays,1);
+     await p.waitForFunction(()=>document.querySelector('#explore-layer.explore-open'));
+     await p.evaluate(()=>window.qaExploreTitles.at(-1).animation.finish());
+   }
    await modal.getByRole('button',{name:'Close Explore'}).tap();
    await modal.waitFor({state:'detached'});
    await open.tap();await modal.waitFor();
-   assert.equal((await inspect()).plays,0,'fresh openings and reversals never replay typing motion');
+   assert.equal((await inspect()).plays,expected*2,'fresh openings animate, reversal never replays');
    assert.equal(await modal.locator('.explore-art').evaluate(img=>img.complete&&img.naturalWidth>0),true);
    await ctx.close();
   }
