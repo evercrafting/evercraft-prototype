@@ -62,6 +62,7 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright")
     await inbox.waitFor({state:"detached"});
     await bell.tap();
     assert.equal(await inbox.getByText("Merfolk Regiment",{exact:true}).count(),0);
+    await inbox.getByRole("button",{name:"Notification options"}).click();
     await inbox.getByRole("button",{name:"Mark all as read"}).click();
     assert.equal(await inbox.locator(".unread").count(),0);
     await page.clock.setFixedTime(new Date("2027-02-05T20:00:00Z"));

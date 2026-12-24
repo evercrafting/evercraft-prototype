@@ -779,6 +779,40 @@ async function verifyPresenceStartup(ctx){
   const ordinary=notificationsSheet.getByRole('button',{name:/Notification center is here/});
   const alert=notificationsSheet.getByRole('button',{name:/Fixture incoming request/});
   await alert.waitFor();
+  // Existing protected iPhone/Pixel journey, same synthetic account and broker.
+  assert.equal(await notificationsSheet.locator('.notify-hide').count(),0);
+  assert.equal(await notificationsSheet.getByRole('button',{name:'Mark all as read'}).count(),0);
+  const options=notificationsSheet.getByRole('button',{name:'Notification options'});
+  const closeNotifications=notificationsSheet.getByRole('button',{name:'Close notifications'});
+  const row=ordinary.locator('..');
+  const clear=row.getByRole('button',{name:'Clear notification from this view'});
+  await ordinary.focus();
+  await page.keyboard.press('Shift+F10');
+  assert.equal(await clear.evaluate(el=>document.activeElement===el),true);
+  assert.equal(await row.getAttribute('data-note-revealed'),'');
+  await page.keyboard.press('Escape');
+  assert.equal(await row.getAttribute('data-note-revealed'),null);
+  assert.equal(await notificationsSheet.isVisible(),true);
+  await ordinary.evaluate(el=>{
+    const r=el.getBoundingClientRect(),x=r.left+r.width*.7,y=r.top+r.height*.5;
+    for(const [type,dx] of [['pointerdown',0],['pointermove',-40],['pointerup',-40]])
+      el.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'touch',pointerId:127,isPrimary:true,clientX:x+dx,clientY:y}));
+  });
+  assert.equal(await row.getAttribute('data-note-revealed'),'');
+  await clear.tap();
+  await ordinary.waitFor({state:'hidden'});
+  assert.equal(calls.filter(x=>x.action==='inbox.mark').length,0);
+  assert.equal(await alert.isVisible(),true);
+  await options.tap();
+  await notificationsSheet.getByRole('button',{name:'Clear all from this view'}).tap();
+  await notificationsSheet.getByText('No notifications yet.').waitFor();
+  assert.equal(calls.filter(x=>x.action==='inbox.mark').length,0);
+  assert.equal(await stored(),deck);
+  await closeNotifications.tap();
+  await notificationsSheet.waitFor({state:'hidden'});
+  await bell.tap();
+  await alert.waitFor();
+  await ordinary.waitFor();
   await ordinary.click();
   await page.waitForFunction(()=>JSON.parse(localStorage.ec5).feed.inboxRead['news:inbox']===true);
   assert.equal(calls.filter(x=>x.action==='inbox.mark').length,0);
