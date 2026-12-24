@@ -112,6 +112,21 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
   await page.getByRole('button',{name:'Close Explore'}).waitFor();
   await page.getByRole('button',{name:'Close Explore'}).click();
   assert.equal(canonicalReads,0);
+  // The retained library must expose the existing copy control without
+  // opening the canonical store, hiding the local deck, or copying anything.
+  await page.goto(origin+'/#/settings/account');
+  const review=page.getByRole('button',{name:'Review device decks',exact:true});
+  await review.waitFor();
+  assert.equal(canonicalReads,0);
+  await review.click();
+  await page.getByRole('checkbox',{name:'Private device-only fixture',exact:true}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Review selected decks',exact:true}).isDisabled(),true);
+  assert.equal(canonicalReads,0);
+  await page.getByRole('button',{name:'Cancel',exact:true}).last().click();
+  await page.goto(origin+'/#/decks');
+  await page.getByRole('heading',{name:'Private device-only fixture',exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>localStorage.ec5),guest);
+  assert.equal(canonicalReads,0);
   // A separate, truly empty device: never erase storage from a populated context.
   await context.close();context=await setup(true);verified=false;
   page=await context.newPage();page.setDefaultTimeout(30000);

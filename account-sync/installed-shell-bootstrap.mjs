@@ -142,3 +142,57 @@ export async function connectInstalledAccountSync({enabled=false,collectionsEnab
     profilePanel?.close();preferencePanel?.close();backup?.close();mount?.close();binding?.close();throw e;
   }
 }
+
+/* Retained device view: expose the existing explicit copy port without sealing
+ * or replacing the ordinary app. Open the existing lifecycle only after the
+ * owner reviews a selected set of decks. No guest bytes enter the cloud until
+ * the existing separate ownership confirmation. */
+export function connectRetainedDeviceBackup({account,client,window,isCurrent,openLibrary=openInstalledShellLibrary}){
+  const ports=window.EvercraftAccountSyncPorts;
+  if(!ports||!isCurrent())throw Error('Account library unavailable');
+  const scope=account.syncScope();
+  let closed=false,binding=null,opening=null,epoch=0;
+  const current=()=>{
+    const latest=account.syncScope();
+    return !closed&&isCurrent()&&latest?.subject===scope?.subject&&latest?.generation===scope?.generation?latest:null;
+  };
+  if(!current())throw Error('Account changed');
+  const scopedAccount={syncScope:current};
+  function open(){
+    if(!current())throw Error('Account changed');
+    if(!opening){
+      opening=Promise.resolve().then(()=>openLibrary({enabled:true,account:scopedAccount,client,window,
+        document:window.document,indexedDB:window.indexedDB,...createNativeCatalog(ports)})).then(value=>{
+        if(!current()){value.close();throw Error('Account changed');}
+        binding=value;return value.lifecycle;
+      }).catch(error=>{opening=null;throw error;});
+    }
+    return opening;
+  }
+  const backup=createInstalledBackupPort({
+    lifecycle:{guestAdoption(options){
+      let adoption=null;
+      return {
+        async prepare(selected){
+          const ticket=++epoch;
+          const lifecycle=await open();
+          if(!current()||ticket!==epoch)throw Error('Review changed');
+          adoption??=lifecycle.guestAdoption(options);
+          return adoption.prepare(selected);
+        },
+        async confirm(input){
+          if(!current()||!adoption)throw Error('Review unavailable');
+          return adoption.confirm(input);
+        },
+        cancel(){++epoch;adoption?.cancel();}
+      };
+    }},
+    storage:{getItem:key=>{if(!current())throw Error('Account changed');return window.localStorage.getItem(key);}},
+    decodeLibrary:ports.decodeLibrary,readBundledCards:ports.readBundledCards,lookupExact:ports.lookupExact
+  });
+  backup.mount({window,account:scopedAccount});
+  return {close(){
+    if(closed)return;
+    closed=true;backup.close();binding?.close();
+  }};
+}
