@@ -8057,6 +8057,15 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
    becomes opaque during a pull and the committed return. */
 .sheet.cdsheet.discovery-pull-solid::before{background-color:rgb(var(--ec-glass-rgb))}
 .sheet.cdsheet.discovery-shared-transition > :is(.sheet-chrome,.sheet-scroll){will-change:opacity}
+/* Committed shared return: only the selected artwork plane and stationary
+   backdrop may paint. Keep the retired DOM mounted for exact geometry and
+   history, but do not paint or hit-test any of its panel/chrome/neighbors. */
+.sheet.cdsheet.discovery-shared-transition.card-flight-return,
+.viewer.decklist-shared-transition.card-flight-return :is(.v-top,#vinfo,.card-viewer-face-slot,.slot.side,.v-arrow),
+.lb.card-flight-return :is(.lb-x,.lb-flip,.card-viewer-grip,.lb-status){
+  visibility:hidden!important;pointer-events:none!important;
+}
+
 /* Keep the card scrim on one stable backdrop root from mount through
    pull, reverse and close. Toggling the blur off on the first exit frame
    makes WebKit repaint a sharp header strip before the opacity lands. */
@@ -8472,6 +8481,7 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 .lb[data-shared-decklist],.lb[data-shared-decklist].out{background:transparent}
 .lb[data-shared-detail],.lb[data-shared-detail].out{background:transparent}
 .lb[data-shared-detail]:is(.is-card-pulling,.is-shared-moving) :is(.lb-x,.lb-flip,.card-viewer-grip){transition:none}
+.lb[data-shared-decklist]:is(.is-card-pulling,.is-shared-moving) :is(.lb-x,.lb-flip,.card-viewer-grip){transition:none}
 
 /* Opt-in non-card pull: preserve the exact stationary material; while moving,
    use a progressively rounded top contour and tinted (not live-filtered) scrim.
