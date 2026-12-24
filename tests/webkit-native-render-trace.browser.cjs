@@ -96,7 +96,7 @@ async function settle(page){await page.evaluate(async()=>{const visible=[...docu
   // app bytes and an exact fixture script pin rather than a production flag.
   const original=fs.readFileSync('app.js');
   const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
-  const hook='decklistJumpSelectionCommitted?.(rail,previous,active,geometry);';
+  const hook='rail.dispatchEvent(new CustomEvent("evercraft:decklist-jump-selection",{bubbles:true,detail:{previous,active,geometry}}));';
   let patched=original;
   if(pairedJump){
     const source=original.toString();
@@ -120,7 +120,7 @@ async function settle(page){await page.evaluate(async()=>{const visible=[...docu
       const launcher=fs.readFileSync(webkit.executablePath(),'utf8');
       const processes=[];
       for(const pid of fs.readdirSync('/proc').filter(x=>/^\d+$/.test(x))){try{const exe=fs.readlinkSync('/proc/'+pid+'/exe');if(/minibrowser-(?:gtk|wpe)/.test(exe))processes.push(exe.split('/').slice(-4).join('/'))}catch{}}
-      log('EC_WEBKIT_HOST_BACKEND',{pinnedLauncherSelectsWPE:launcher.includes('minibrowser-wpe'),pinnedLauncherSelectsGTK:launcher.includes('minibrowser-gtk'),processes:[...new Set(processes)],dri:fs.existsSync('/dev/dri')?fs.readdirSync('/dev/dri'):[],logicalCPUs:os.cpus().length,platform:os.platform()});
+      log('EC_WEBKIT_HOST_BACKEND',{pinnedLauncherSelectsWPE:launcher.includes('minibrowser-wpe'),pinnedLauncherSelectsGTK:launcher.includes('minibrowser-gtk'),processes:[...new Set(processes)],dri:fs.existsSync('/dev/dri')?fs.readdirSync('/dev/dri'):[],drmDrivers:fs.existsSync('/sys/class/drm')?fs.readdirSync('/sys/class/drm').filter(n=>/^card\d+$|^renderD\d+$/.test(n)).map(n=>{try{return [n,fs.readlinkSync('/sys/class/drm/'+n+'/device/driver').split('/').pop()]}catch{return [n,null]}}):[],logicalCPUs:os.cpus().length,platform:os.platform()});
     }
     const context=await browser.newContext({...devices['Desktop Safari'],viewport:{width:390,height:650},serviceWorkers:'block',reducedMotion:'no-preference'});
     await useLocalLibrary(context,'Native renderer QA');
@@ -133,12 +133,14 @@ async function settle(page){await page.evaluate(async()=>{const visible=[...docu
     await trace(control,control.locator('main'),'native-control','original');await control.close();
     for(const route of (pairedJump?['#/list/gisa']:['#/home','#/new','#/decks','#/cards','#/deck/gisa','#/list/gisa'])){
       const live=await context.newPage();await live.goto(host.base+route);const pane=live.locator(screenSelector);await pane.waitFor();await settle(live);
-      await trace(live,pane,route,pairedJump?'live-premeasured':'live');
+      await trace(live,pane,route,pairedJump?'cold-premeasured':'live');
       if(pairedJump){
-        await live.evaluate(()=>window.__ecTraceLegacyJump=true);
-        await trace(live,pane,route,'live-legacy-observer');
-        await live.evaluate(()=>window.__ecTraceLegacyJump=false);
-        await trace(live,pane,route,'live-premeasured-restored');
+        // Cold startup is a separate sample. Warm ABBA avoids attributing the
+        // improvement from settling startup to the selection optimization.
+        for(const [variant,legacy] of [['warm-premeasured-a',false],['warm-legacy-a',true],['warm-legacy-b',true],['warm-premeasured-b',false]]){
+          await live.evaluate(value=>window.__ecTraceLegacyJump=value,legacy);
+          await trace(live,pane,route,variant);
+        }
       }
       // Keep the real structure, assets and styles, but remove executable code.
       const html=await live.evaluate(()=>{const root=document.documentElement.cloneNode(true);for(const e of root.querySelectorAll('script,iframe,object,embed,link[rel=modulepreload],link[rel=preload][as=script]'))e.remove();for(const e of root.querySelectorAll('*'))for(const a of [...e.attributes])if(/^on/i.test(a.name))e.removeAttribute(a.name);return '<!doctype html>'+root.outerHTML});

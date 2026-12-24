@@ -14,7 +14,7 @@ function instrument(name,bytes){
     assert.equal(source.split(a).length,2,"unique motion probe insertion: "+a.slice(0,60));
     source=source.replace(a,b);
   }
-  const selection="decklistJumpSelectionCommitted?.(rail,previous,active,geometry);";
+  const selection="rail.dispatchEvent(new CustomEvent(\"evercraft:decklist-jump-selection\",{bubbles:true,detail:{previous,active,geometry}}));";
   const selectionScope="function clearDecklistJump(){";
   replaceOnce(selectionScope,"if(window.__indicatorWorkQA)window.__indicatorWorkQA.select=Ni;\n"+selectionScope);
   replaceOnce(selection,"if(!window.__indicatorWorkQA?.legacyJump)"+selection);

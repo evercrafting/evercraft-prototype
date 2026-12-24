@@ -11433,7 +11433,6 @@ function Ri(e,instant){
   const shift=n.getBoundingClientRect().top-top;
   if(Math.abs(shift)>.5)Vn(shift);
 }var qn={jump:null,active:null};function rf(){var e=document.querySelector(".tools");return e?e.getBoundingClientRect().bottom:0}const decklistRailDestinations=new WeakMap();
-let decklistJumpSelectionCommitted=null;
 function revealDecklistCategory(rail,active){
   if(!active)return;
   // Scroll only this rail. Use the destination of an in-flight move when
@@ -11469,7 +11468,7 @@ function Ni(section){
   if(active){
     active.classList.add("on");
     active.setAttribute("aria-current","true");
-    decklistJumpSelectionCommitted?.(rail,previous,active,geometry);
+    rail.dispatchEvent(new CustomEvent("evercraft:decklist-jump-selection",{bubbles:true,detail:{previous,active,geometry}}));
   }
 }
 function clearDecklistJump(){
@@ -27472,12 +27471,18 @@ function motionSurfaceChanged(records,previous,current){
     if(line.style.width!==width)line.style.width=width;
     if(line.style.transform!==transform)line.style.transform=transform;
   }
-  decklistJumpSelectionCommitted=(rail,previous,active,geometry)=>{
+  // Both controllers are separately scoped. Use a synchronous local DOM
+  // event, not a global callback, to transfer already measured geometry.
+  document.addEventListener("evercraft:decklist-jump-selection",event=>{
+    const rail=event.target,{previous,active,geometry}=event.detail||{};
+    if(rail!==railNow()||!rail?.isConnected||active?.parentElement!==rail||
+      active.getAttribute("aria-current")!=="true"||!active.classList.contains("on")||
+      !geometry||!Number.isFinite(geometry.x)||!Number.isFinite(geometry.w)||geometry.w<=0)return;
     const line=rail.querySelector(":scope > .ec-jump-indicator");
-    if(!geometry||!line||line.dataset.ready!=="1"||rail!==railNow())return;
+    if(!line||line.dataset.ready!=="1")return;
     applyJumpGeometry(line,geometry.x,geometry.w);
     directSelections.set(rail,{previous,active});
-  };
+  });
   function sync(){
     const rail=railNow();
     if(!rail||!rail.getClientRects().length)return;
@@ -27514,7 +27519,8 @@ function motionSurfaceChanged(records,previous,current){
     // Only the exact selection attributes already handled above can skip the
     // observer read. New rails, changed children/ancestors, resize and font
     // readiness still take the normal fresh measurement path.
-    const selectionOnly=direct&&rail===observedRail&&direct.active.isConnected&&
+    const selectionOnly=direct&&rail===observedRail&&direct.active.parentElement===rail&&
+      direct.active.getAttribute("aria-current")==="true"&&direct.active.classList.contains("on")&&
       records.filter(record=>motionSurfaceChanged([record],rail,rail)).every(record=>
         record.type==="attributes"&&(record.attributeName==="class"||record.attributeName==="aria-current")&&
         (record.target===direct.previous||record.target===direct.active));
