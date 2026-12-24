@@ -7,6 +7,14 @@ on:
         type: string
         required: false
         default: ''
+  # One-shot draft diagnostic; normal PR and reusable lanes unchanged.
+  push:
+    branches: ['codex/quality-regression-20261223']
+    paths:
+      - '.github/workflows/installed-username-onboarding.yml'
+      - 'tests/linux-webkit-environment.browser.cjs'
+      - 'tests/linux-webkit-environment.test.cjs'
+      - 'tests/support/linux-egl-probe.py'
   pull_request:
     paths:
       - 'installed-social/**'
@@ -23,6 +31,7 @@ permissions:
   contents: read
 jobs:
   mobile:
+    if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     strategy:
@@ -116,13 +125,13 @@ jobs:
   # Temporary diagnostic on #971 only; remove before release review.
   # Same existing standard Linux runner, both ports, fixed verified Pages source.
   linux-webkit-environment-diagnostic:
-    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 971 && github.head_ref == 'codex/quality-regression-20261223' }}
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/codex/quality-regression-20261223' || github.event_name == 'pull_request' && github.event.pull_request.number == 971 && github.head_ref == 'codex/quality-regression-20261223' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           path: diagnostics
           persist-credentials: false
       - uses: actions/checkout@v4
