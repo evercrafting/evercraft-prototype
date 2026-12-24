@@ -19,7 +19,7 @@ async function assertStatStrip(tile){
   const row=meta.getBoundingClientRect(),menu=el.querySelector(".dt-more").getBoundingClientRect();
   const overlap=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
   return {texts:children.map(node=>node.textContent),tops:boxes.map(b=>b.top),bottoms:boxes.map(b=>b.bottom),
-   entire:boxes.every(b=>b.left>=row.left-1&&b.right<=row.right+1),overflow:meta.scrollWidth>meta.clientWidth+1,
+   mode:el.closest('[data-library-layout]')?.dataset.libraryLayout||'home',rowWidth:row.width,chipWidths:boxes.map(b=>b.width),fontSizes:children.map(node=>[getComputedStyle(node).fontSize,getComputedStyle(node.querySelector('b')).fontSize]),entire:boxes.every(b=>b.left>=row.left-1&&b.right<=row.right+1),overflow:meta.scrollWidth>meta.clientWidth+1,
    menu:boxes.some(b=>overlap(b,menu)),line:getComputedStyle(children[0].querySelector("b")).textDecorationLine};
  });
  assert.deepEqual(result.texts,["Bracket 4","75.8 EverCraft Score","$1,235.08"]);

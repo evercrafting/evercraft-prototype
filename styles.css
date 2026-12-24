@@ -8482,3 +8482,26 @@ main.magic-screen.primary-five .magic-lair-series>h3{
   font-size:clamp(9px,4.8cqi,11.5px)
 }
 .dtile:has(> .deck-tile-art > img[data-commander-full-card]:not([hidden])) .dt-meta{padding-inline-end:0}
+
+/* At the smallest supported phone width, fit the entire numeric row rather
+   than relying on WebKit's intrinsic flex/text autosizing. Wider cards retain
+   the approved type and spacing. Compact already reserves a separate art lane. */
+@media(max-width:360px){
+  .decks-screen[data-library-layout] #dlist>.library-cover .dt-meta,
+  .home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live .dt-meta{
+    inline-size:100%;padding:0;gap:3px;-webkit-text-size-adjust:100%;text-size-adjust:100%
+  }
+  .decks-screen[data-library-layout] #dlist>.library-cover .dt-meta>.chip,
+  .home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live .dt-meta>.chip{
+    padding-inline:3px;gap:2px;font-size:9.5px
+  }
+  .decks-screen[data-library-layout] #dlist>.library-cover .dt-meta>.chip b,
+  .home-page.primary-five .home-resume-section>.dtile.home-resume-tile.live .dt-meta>.chip b{
+    font-size:10.5px
+  }
+  .decks-screen[data-library-layout=list] #dlist>.library-cover .dt-meta{gap:2px}
+  .decks-screen[data-library-layout=list] #dlist>.library-cover .dt-meta>.chip{
+    font-size:8.5px;padding-inline:2px;gap:1.5px
+  }
+  .decks-screen[data-library-layout=list] #dlist>.library-cover .dt-meta>.chip b{font-size:9px}
+}
