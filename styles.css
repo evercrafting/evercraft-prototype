@@ -6629,6 +6629,11 @@ img[data-deck-art-failed]{visibility:hidden}
    assessment strip instead of shrinking the type or overlapping the menu.
    The independent art and centered copy remain in the same compact tile. */
 @media(max-width:360px){
+  /* The assessment spans the options lane here. Its separate lower menu
+     must not force a matching tall spacer above the status badges. */
+  .decks-screen[data-library-layout=list] #dlist>.library-cover:has(.dt-meta>[data-deck-score]){
+    grid-template-rows:auto auto auto minmax(0,1fr);padding-block:6px
+  }
   .decks-screen[data-library-layout=list] #dlist>.library-cover:has(.dt-meta>[data-deck-score])>.dt-txt{
     grid-area:2/2/3/4
   }

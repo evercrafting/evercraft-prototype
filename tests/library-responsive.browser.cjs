@@ -229,7 +229,7 @@ async function assertCompactCenter(tile){
      assert(geometry.artWidth>=67&&geometry.artWidth<=85&&Math.abs(geometry.artWidth-geometry.artHeight)<=1&&geometry.artPosition==="relative","Compact has a stable square art lane: "+JSON.stringify(geometry));
      assert(!geometry.flagsOverlap&&!geometry.creditMenuOverlap,"Artist/flags never overlap the 44px menu: "+JSON.stringify(geometry));
      assert.deepEqual([geometry.color,geometry.border,geometry.commanderText,geometry.metaText,geometry.creditText],galleryIdentity,"Both layouts retain exactly the same identity, metadata, credit and artwork");
-     if(width<650)assert(geometry.tileHeight<galleryMetrics.tileHeight,"Compact should be denser than Gallery on the same phone-size record");
+     if(width<650)assert(geometry.tileHeight<galleryMetrics.tileHeight,"Compact should be denser than Gallery on the same phone-size record: "+JSON.stringify({compact:geometry.tileHeight,gallery:galleryMetrics.tileHeight,width}));
    }
    if(mode==="gallery"){
      galleryIdentity=[geometry.color,geometry.border,geometry.commanderText,geometry.metaText,geometry.creditText];
