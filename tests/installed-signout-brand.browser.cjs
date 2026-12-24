@@ -351,6 +351,23 @@ async function exerciseInstantPicker(page,selector,option,expected){
  const engine=process.env.EVERCRAFT_ACCOUNT_QA_ENGINE||
    (process.env.EVERCRAFT_SIGNIN_DEVICE==='iPhone 13'?'webkit':'chromium');
  assert(['webkit','chromium'].includes(engine),'invalid protected overlay engine');
+ // Home layout acceptance uses the same already-installed mobile engines.
+ // These are isolated guest fixtures; no new workflow or service is needed.
+ // Run before the other independent journeys so their failures do not hide
+ // a Home regression. The existing overlay, motion and Library suites below
+ // keep their original invocations and acceptance thresholds.
+ const homeChecks=[
+   {suite:'home-responsive.browser.cjs',width:engine==='webkit'?'320':'390'},
+   {suite:'home-responsive.browser.cjs',width:engine==='webkit'?'390':'430'},
+   {suite:'home-responsive.browser.cjs',width:engine==='webkit'?'430':'768'}
+ ];
+ for(const {suite,width} of homeChecks){
+   const result=spawnSync(process.execPath,[path.join(__dirname,suite)],{
+     cwd:root,stdio:'inherit',timeout:120000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine,EVERCRAFT_QA_WIDTH:width}
+   });
+   assert.equal(result.error,undefined,suite+' Home execution failed at '+width);
+   assert.equal(result.status,0,suite+' Home regression failed on '+engine+' at '+width);
+ }
  await verifyPickerRaster(engine);
  for(const suite of ['overlay-interruption.browser.cjs','shared-sheet-exit-lifecycle.browser.cjs','viewer-shared-transition.browser.cjs','decklist-viewer-backdrop.browser.cjs','interaction-scroll-pacing.browser.cjs','scroll-indicator-work.browser.cjs','static-browse-rim.browser.cjs','static-library-material.browser.cjs','library-responsive.browser.cjs','artwork-profile-readiness.browser.cjs']){
    const result=spawnSync(process.execPath,[path.join(__dirname,suite)],{
