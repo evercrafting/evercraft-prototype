@@ -7,14 +7,6 @@ on:
         type: string
         required: false
         default: ''
-  # One-shot draft diagnostic; normal PR and reusable lanes unchanged.
-  push:
-    branches: ['codex/quality-regression-20261223']
-    paths:
-      - '.github/workflows/installed-username-onboarding.yml'
-      - 'tests/linux-webkit-environment.browser.cjs'
-      - 'tests/linux-webkit-environment.test.cjs'
-      - 'tests/support/linux-egl-probe.py'
   pull_request:
     paths:
       - 'installed-social/**'
@@ -31,7 +23,6 @@ permissions:
   contents: read
 jobs:
   mobile:
-    if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     strategy:
@@ -121,40 +112,3 @@ jobs:
           set -e
           printf 'EC_APPLE_DIAGNOSTIC_EXIT headed=%s headless=%s art=%s physical120=false\n' "$headed" "$headless" "$art_status"
           test "$headed" -eq 0 && test "$headless" -eq 0 && test "$art_status" -eq 0
-
-  # Temporary diagnostic on #971 only; remove before release review.
-  # Same existing standard Linux runner, both ports, fixed verified Pages source.
-  linux-webkit-environment-diagnostic:
-    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/codex/quality-regression-20261223' || github.event_name == 'pull_request' && github.event.pull_request.number == 971 && github.head_ref == 'codex/quality-regression-20261223' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          path: diagnostics
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: f6450998503097e86344c5b3324bca81cbc65f1c
-          path: verified-live
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Attribute Linux rendering on the exact verified Pages baseline (diagnostic only)
-        working-directory: verified-live
-        env:
-          EC_LIVE_BASELINE_SHA: f6450998503097e86344c5b3324bca81cbc65f1c
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$EC_LIVE_BASELINE_SHA"
-          node --test ../diagnostics/tests/linux-webkit-environment.test.cjs
-          npm install --prefix "$RUNNER_TEMP/linux-renderer-browser" --no-audit --no-fund playwright@1.56.1
-          "$RUNNER_TEMP/linux-renderer-browser/node_modules/.bin/playwright" install --with-deps webkit
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/linux-renderer-browser/node_modules/playwright"
-          python3 ../diagnostics/tests/support/linux-egl-probe.py
-          LIBGL_ALWAYS_SOFTWARE=1 python3 ../diagnostics/tests/support/linux-egl-probe.py
-          # GTK produced all 12/12 comparable samples in 51633727753.
-          # Repeat only WPE with a materially corrected window/input fixture.
-          EC_QA_HEADED=0 node ../diagnostics/tests/linux-webkit-environment.browser.cjs
