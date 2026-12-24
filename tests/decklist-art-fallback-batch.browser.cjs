@@ -2,7 +2,9 @@
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const {createHash}=require("node:crypto");
-const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
+const pw=process.env.EVERCRAFT_PLAYWRIGHT||"playwright";
+const {chromium,webkit,devices}=require(pw);
+const {PNG}=require("node:module").createRequire(require.resolve(pw))("playwright-core/lib/utilsBundle");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const engine=process.env.EVERCRAFT_QA_ENGINE==="webkit"?"webkit":"chromium";
 const spec=[
@@ -93,13 +95,26 @@ const digest=b=>createHash("sha256").update(b).digest("hex");
       }
       await page.waitForFunction(id=>document.querySelector('#g-qa-lord-of-the-accursed img')?.naturalWidth>0&&document.querySelector('#g-qa-lord-of-the-accursed img').currentSrc.includes(id),spec[3][2]);
       await page.evaluate(()=>document.fonts.ready);
+      // The failure state is identical only if captured at the same viewport
+      // position. Avoid locator auto-scroll choosing a different fractional
+      // position in the two independently loaded documents.
+      await page.evaluate(s=>{
+        const pane=document.getElementById("listmain"),tile=document.querySelector("#g-"+s+" .img-fallback");
+        const target=Math.round(pane.scrollTop+tile.getBoundingClientRect().top-200);
+        pane.scrollTo({top:target,behavior:"instant"});
+      },names[0]);
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
       const evidence=await page.evaluate(names=>names.map(s=>{
         const el=document.querySelector("#g-"+s+" .img-fallback"),r=el.getBoundingClientRect(),c=getComputedStyle(el);
         return {html:el.outerHTML,width:r.width,height:r.height,background:c.backgroundColor,radius:c.borderRadius,printing:el.deckArtworkRetry.id,parentLabel:el.parentElement.getAttribute("aria-label")};
       }),names);
       // Compare actual raster of an unchanged fixed placeholder between the
       // candidate and legacy synchronous path in the same engine/layout.
-      const raster=await page.locator("#g-"+names[0]+" .img-fallback").screenshot({animations:"disabled"});
+      const raster=await page.locator("#g-"+names[0]+" .img-fallback").screenshot({animations:"disabled",scale:"device"});
+      const placement=await page.evaluate(s=>{
+        const rect=document.querySelector("#g-"+s+" .img-fallback").getBoundingClientRect();
+        return {x:rect.x,y:rect.y,width:rect.width,height:rect.height,scrollTop:document.getElementById("listmain").scrollTop,dpr:devicePixelRatio};
+      },names[0]);
       assert.deepEqual(await page.evaluate(()=>{const d=JSON.parse(localStorage.ec5).decks["art-fixture"];return {cards:d.cards,pr:d.pr}}),{cards:deck.cards,pr:printings});
       restored=true;
       for(const [s,n,id] of spec.slice(0,3)){
@@ -110,11 +125,24 @@ const digest=b=>createHash("sha256").update(b).digest("hex");
         assert.equal(await tile.locator(".img-fallback").count(),0);
       }
       assert.deepEqual(await page.evaluate(()=>{const d=JSON.parse(localStorage.ec5).decks["art-fixture"];return {cards:d.cards,pr:d.pr}}),{cards:deck.cards,pr:printings});
-      outputs.push({evidence,raster});
+      outputs.push({evidence,raster,placement});
     }finally{await context.close()}
    }
    assert.deepEqual(outputs[0].evidence,outputs[1].evidence,"exact fallback DOM, dimensions, printing and accessible labels");
-   assert(outputs[0].raster.equals(outputs[1].raster),"fixed fallback raster must match legacy rendering");
+   assert.deepEqual(outputs[0].placement,outputs[1].placement,"matched exact viewport placement for raster comparison");
+   // PNG encoding/metadata is not visual content. Compare EVERY decoded
+   // physical pixel byte, with zero tolerance and useful failure evidence.
+   const a=PNG.sync.read(outputs[0].raster),b=PNG.sync.read(outputs[1].raster);
+   assert.deepEqual([a.width,a.height],[b.width,b.height],"same screenshot raster dimensions");
+   let changed=0,maxDelta=0,minX=a.width,minY=a.height,maxX=-1,maxY=-1;
+   for(let i=0;i<a.data.length;i+=4){
+     let delta=0;for(let c=0;c<4;c++)delta=Math.max(delta,Math.abs(a.data[i+c]-b.data[i+c]));
+     if(!delta)continue;
+     changed++;maxDelta=Math.max(maxDelta,delta);const x=(i/4)%a.width,y=Math.floor(i/4/a.width);
+     minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);
+   }
+   console.log("EC_DECKLIST_ART_RASTER",JSON.stringify({engine,layout,identicalPNG:outputs[0].raster.equals(outputs[1].raster),width:a.width,height:a.height,changedPixels:changed,maxDelta,bounds:changed?{minX,minY,maxX,maxY}:null,placement:outputs[0].placement}));
+   assert.equal(changed,0,"fixed fallback decoded pixels must match legacy rendering exactly");
    console.log("EC_DECKLIST_ART_BATCH_PASS",JSON.stringify({engine,layout,oldReplacements:3,newReplacements:3,scheduledFrames:1,rasterIdentical:true,exactReconnect:true,acceptanceTiming:false}));
   }
  }finally{await browser?.close();await live.close();await baseline.close()}
