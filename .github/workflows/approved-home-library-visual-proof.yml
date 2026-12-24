@@ -10,8 +10,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { label: baseline, engine: chromium, width: 1024, ref: c19bdeafd6c938e494c815f0d0c7a0f4595fb8dc }
-          - { label: candidate, engine: chromium, width: 1024, ref: 3a91a87ec523a1c8044438916e268b6d491c1f89 }
+          - { label: candidate, engine: chromium, width: 320, ref: f33b6a69382ec2e7412773fc22339cc3dd081bda }
+          - { label: candidate, engine: chromium, width: 390, ref: f33b6a69382ec2e7412773fc22339cc3dd081bda }
+          - { label: candidate, engine: webkit, width: 320, ref: f33b6a69382ec2e7412773fc22339cc3dd081bda }
+          - { label: candidate, engine: webkit, width: 390, ref: f33b6a69382ec2e7412773fc22339cc3dd081bda }
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -36,9 +38,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/geometry"
           if [ "$EVERCRAFT_QA_ENGINE" = "chromium" ]; then export EVERCRAFT_QA_CHROMIUM=$(command -v google-chrome); fi
           node scripts/update-shell-integrity.cjs --check
-          # Diagnose the existing shared card raster failure independently.
-          # Run the same unmodified suite on exact baseline and candidate.
-          node tests/card-browse-density.browser.cjs chromium 2>&1 | tee "$RUNNER_TEMP/geometry/card-raster.log"
+          export EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN="$RUNNER_TEMP/geometry/library"
+          node tests/library-responsive.browser.cjs 2>&1 | tee "$RUNNER_TEMP/geometry/library.log"
+          export EVERCRAFT_HOME_RESPONSIVE_SCREEN="$RUNNER_TEMP/geometry/home.png"
+          node tests/home-responsive.browser.cjs 2>&1 | tee "$RUNNER_TEMP/geometry/home.log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
