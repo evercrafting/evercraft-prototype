@@ -11610,10 +11610,18 @@ function ha(){
   // Large jumps, reversals, replacements, and the terminal Tokens case still
   // use the original exact selection scan. Never cache geometry across frames.
   const current=qn.active&&document.getElementById("sec-"+qn.active);
-  if(!decklistSectionBatch&&current?.parentElement===results&&current.getBoundingClientRect().top<=inset){
-    let next=current.nextElementSibling;
-    while(next&&!next.id.startsWith("sec-"))next=next.nextElementSibling;
-    if(!next||next.getBoundingClientRect().top>inset){Ni(qn.active);return}
+  if(!decklistSectionBatch&&current?.parentElement===results){
+    const currentTop=current.getBoundingClientRect().top;
+    if(currentTop<=inset){
+      let next=current.nextElementSibling;
+      while(next&&!next.id.startsWith("sec-"))next=next.nextElementSibling;
+      if(!next||next.getBoundingClientRect().top>inset){Ni(qn.active);return}
+    }else if(current===sections[0]&&document.querySelector("#jump [data-jump]:not([data-jump='Tokens'])")?.dataset.jump===qn.active){
+      // Before the first group enters, no later group can be above it in
+      // normal flow. Keep the same exact selection without reading every
+      // offscreen section. Batch motion/replacements still use the full scan.
+      Ni(qn.active);return;
+    }
   }
   for(let index=sections.length-1;index>=0;index--){
     const section=sections[index];

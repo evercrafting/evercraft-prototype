@@ -18,6 +18,10 @@ function instrument(name,bytes){
   const selectionScope="function clearDecklistJump(){";
   replaceOnce(selectionScope,"if(window.__indicatorWorkQA)window.__indicatorWorkQA.select=Ni;\n"+selectionScope);
   replaceOnce(selection,"if(!window.__indicatorWorkQA?.legacyJump)"+selection);
+  // Test-only switch: compare the exact old full scan on the same layout.
+  const headerFast='else if(current===sections[0]&&document.querySelector("#jump [data-jump]:not([data-jump=\'Tokens\'])")?.dataset.jump===qn.active){';
+  replaceOnce(headerFast,headerFast.replace("else if(","else if(!window.__indicatorWorkQA?.legacyHeaderScan&&"));
+  replaceOnce("var Nr=0;","if(window.__indicatorWorkQA)window.__indicatorWorkQA.scan=ha;\nvar Nr=0;");
   const hook="function motionSurfaceChanged(records,previous,current){";
   replaceOnce(hook,hook+"\n  if(window.__indicatorWorkQA?.legacy)return true;");
   for(const [label,start] of [["dock","/* Bottom dock: share the selected-highlight"],["jump","/* Decklist section tabs: slide the existing underline"]]){
@@ -130,6 +134,27 @@ function instrument(name,bytes){
   assert(selectionWork.old.reads>=1&&Math.max(selectionWork.fast.reads,selectionWork.restored.reads)<selectionWork.old.reads,
     "selection must avoid the redundant observer layout read: "+JSON.stringify(selectionWork));
   console.log("DECKLIST_SELECTION_READS",JSON.stringify(selectionWork));
+  const headerWork=await p.evaluate(async()=>{
+    const qa=window.__indicatorWorkQA,main=document.getElementById("listmain"),rail=document.getElementById("jump");
+    const groups=[...document.getElementById("decklist-results").children].filter(el=>el.id.startsWith("sec-"));
+    const first=rail.querySelector("[data-jump]:not([data-jump='Tokens'])");
+    if(!first||groups.length<3||groups[0].id!=="sec-"+first.dataset.jump)throw Error("preamble fixture requires ordered actual groups");
+    main.scrollTop=0;qa.select(first.dataset.jump);
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    if(!(groups[0].getBoundingClientRect().top>main.getBoundingClientRect().top+8))throw Error("first group must be below scroll edge");
+    let reads=0;
+    const original=groups.map(el=>[el,Object.getOwnPropertyDescriptor(el,"getBoundingClientRect"),el.getBoundingClientRect]);
+    for(const [el,,call] of original)Object.defineProperty(el,"getBoundingClientRect",{configurable:true,value:function(...args){reads++;return call.apply(this,args)}});
+    function sample(legacy){qa.legacyHeaderScan=legacy;reads=0;qa.scan();return {reads,selected:rail.querySelector("[aria-current='true']").dataset.jump,top:main.scrollTop}}
+    try{return {fast:sample(false),old:sample(true),restored:sample(false),target:first.dataset.jump,groupCount:groups.length}}
+    finally{qa.legacyHeaderScan=false;for(const [el,d] of original){if(d)Object.defineProperty(el,"getBoundingClientRect",d);else delete el.getBoundingClientRect}}
+  });
+  assert(headerWork.fast.reads===1&&headerWork.restored.reads===1&&headerWork.old.reads>=headerWork.groupCount,
+    "normal preamble scan must avoid offscreen group bounds: "+JSON.stringify(headerWork));
+  for(const result of [headerWork.fast,headerWork.old,headerWork.restored]){
+    assert.equal(result.top,0);assert.equal(result.selected,headerWork.target);
+  }
+  console.log("DECKLIST_PREAMBLE_READS",JSON.stringify(headerWork));
   const section=p.locator("#jump button[data-jump]:not([aria-current='true'])").first();
   const id=await section.getAttribute("data-jump");
   await section.evaluate(el=>el.click());

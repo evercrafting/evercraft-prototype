@@ -12,6 +12,9 @@ const { summarize } = require('./support/scroll-pacing-metrics.cjs');
 const headed = process.env.EC_QA_HEADED === '1';
 const mode = headed ? 'virtual-display' : 'headless';
 const pairedJump=process.env.EC_NATIVE_TRACE_JUMP_AB==='1';
+const pairedHeader=process.env.EC_NATIVE_TRACE_HEADER_AB==='1';
+assert(!(pairedJump&&pairedHeader),'one independent paired trace mode');
+const paired=pairedHeader||pairedJump;
 const screenSelector = '#app > main.screen';
 const log = (name, value) => console.log(name, JSON.stringify({mode, ...value}));
 const round = n => Math.round(n * 100) / 100;
@@ -98,13 +101,14 @@ async function settle(page){await page.evaluate(async()=>{const visible=[...docu
   const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
   const hook='rail.dispatchEvent(new CustomEvent("evercraft:decklist-jump-selection",{bubbles:true,detail:{previous,active,geometry}}));';
   let patched=original;
-  if(pairedJump){
+  if(paired){
     const source=original.toString();
-    assert.equal(source.split(hook).length,2,'unique selection diagnostic marker');
-    patched=Buffer.from(source.replace(hook,'if(!window.__ecTraceLegacyJump)'+hook));
+    const marker=pairedHeader?'else if(current===sections[0]&&document.querySelector("#jump [data-jump]:not([data-jump=\'Tokens\'])")?.dataset.jump===qn.active){':hook;
+    assert.equal(source.split(marker).length,2,'unique diagnostic marker');
+    patched=Buffer.from(source.replace(marker,pairedHeader?marker.replace('else if(','else if(!window.__ecTraceLegacyHeader&&'):'if(!window.__ecTraceLegacyJump)'+hook));
   }
   const host=await serveHomeScreen(()=>process.cwd(),{transform(name,bytes){
-    if(!pairedJump)return bytes;
+    if(!paired)return bytes;
     if(name==='/app.js')return patched;
     if(name==='/index.html'){
       const html=bytes.toString(),old=digest(original),next=digest(patched);
@@ -131,14 +135,14 @@ async function settle(page){await page.evaluate(async()=>{const visible=[...docu
     const control=await context.newPage();await control.goto('about:blank');
     await control.setContent('<style>html,body{margin:0;height:100%;overflow:hidden;background:#101010}main{height:100%;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}div{height:249px;border-bottom:1px solid #272727}</style><main>'+('<div></div>'.repeat(24))+'</main>');
     await trace(control,control.locator('main'),'native-control','original');await control.close();
-    for(const route of (pairedJump?['#/list/gisa']:['#/home','#/new','#/decks','#/cards','#/deck/gisa','#/list/gisa'])){
+    for(const route of (paired?['#/list/gisa']:['#/home','#/new','#/decks','#/cards','#/deck/gisa','#/list/gisa'])){
       const live=await context.newPage();await live.goto(host.base+route);const pane=live.locator(screenSelector);await pane.waitFor();await settle(live);
-      await trace(live,pane,route,pairedJump?'cold-premeasured':'live');
-      if(pairedJump){
-        // Cold startup is a separate sample. Warm ABBA avoids attributing the
-        // improvement from settling startup to the selection optimization.
+      await trace(live,pane,route,paired?(pairedHeader?'cold-preamble':'cold-premeasured'):'live');
+      if(paired){
+        // Cold startup is a separate sample. Warm ABBA avoids attributing runner
+        // settling to a controller optimization. The fixture changes only one path.
         for(const [variant,legacy] of [['warm-premeasured-a',false],['warm-legacy-a',true],['warm-legacy-b',true],['warm-premeasured-b',false]]){
-          await live.evaluate(value=>window.__ecTraceLegacyJump=value,legacy);
+          await live.evaluate(({header,value})=>{if(header)window.__ecTraceLegacyHeader=value;else window.__ecTraceLegacyJump=value},{header:pairedHeader,value:legacy});
           await trace(live,pane,route,variant);
         }
       }

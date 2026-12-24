@@ -100,6 +100,12 @@ test("decklist scan reads only adjacent live groups on stable scroll, preserving
   for(const target of [0,100,140,180,205,650,900,430,150,870,873,0,900]){
     top=target;scan();assert.equal(selected,wanted(target),"selection matches original scan at "+target);
   }
+  top=0;scan();
+  for(const offset of [1,16,40,70,90]){
+    reads=0;top=offset;scan();
+    assert.equal(selected,"Commander","first group stays selected above the card list");
+    assert(reads<=3,"preamble scroll reads only main, Tokens and the current first group");
+  }
   top=105;scan();reads=0;top=115;scan();
   assert.equal(selected,"Commander");
   assert(reads<=4,"stable section needs main, Tokens and at most two adjacent group bounds");

@@ -100,7 +100,7 @@ jobs:
           headed=$?
           EC_QA_HEADED=0 node tests/interaction-scroll-pacing.browser.cjs
           headless=$?
-          EC_QA_HEADED=1 node tests/webkit-native-render-trace.browser.cjs
+          EC_QA_HEADED=1 EC_NATIVE_TRACE_HEADER_AB=1 node tests/webkit-native-render-trace.browser.cjs
           trace=$?
           set -e
           printf 'EC_APPLE_DIAGNOSTIC_EXIT headed=%s headless=%s trace=%s physical120=false\n' "$headed" "$headless" "$trace"
