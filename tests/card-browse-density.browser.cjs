@@ -35,6 +35,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     const image=await first.elementHandle();
     const initial=await image.evaluate(img=>({src:img.currentSrc,w:img.getBoundingClientRect().width,h:img.getBoundingClientRect().height}));
     const order=await grid.locator(".directory-card").evaluateAll(rows=>rows.map(r=>r.dataset.directoryExact));
+    const testedMotion=new Set();
     for(const [label,n] of [["One column",1],["Two columns",2],["Compact grid",3],["One column",1]]){
      await pick(label,n);
      assert.ok(await image.evaluate((img,src)=>img.isConnected&&img.complete&&img.naturalWidth>0&&img.currentSrc===src,initial.src),"same decoded image node");
@@ -43,6 +44,35 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
      assert.ok(Math.abs(art.width/art.height-146/204)<.035,"card has full frame");
      if(n===1)assert.ok(art.width>width*.83,"large card fills phone width");
      if(n===2)assert.ok(art.width>width*.40,"two cards fill phone width");
+     // Exercise the actual shared entrance on all three owner-reported
+     // densities, retaining the reduced-motion / narrow viewport fixture.
+     if(width===390&&!testedMotion.has(n)){
+      testedMotion.add(n);
+      const tile=grid.locator(".directory-card").first();
+      await tile.scrollIntoViewIfNeeded();
+      const phase=await tile.evaluate(button=>{
+       button.click();
+       const sheet=document.querySelector(".cdsheet"),bg=sheet?.previousElementSibling,flight=document.querySelector(".discovery-shared-flight");
+       const motion=flight?.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.transform));
+       if(!motion)return null;
+       const layers=[bg,sheet].map(node=>node.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.opacity!==undefined)));
+       const duration=motion.effect.getTiming().duration;
+       const samples=[.25,.42,.75].map(progress=>{
+        for(const a of [motion,...layers]){a.pause();a.currentTime=duration*progress;}
+        return [Number(getComputedStyle(bg).opacity),Number(getComputedStyle(sheet).opacity),Number(getComputedStyle(flight).opacity)];
+       });
+       for(const a of [motion,...layers])a.finish();
+       return {duration,durations:layers.map(a=>a.effect.getTiming().duration),samples};
+      });
+      assert(phase,"decoded tile has one shared entrance at density "+n);
+      assert.deepEqual(phase.durations,[phase.duration,phase.duration]);
+      for(const [shade,detail,face] of phase.samples)
+       assert(shade>detail&&detail>0&&shade<1&&face===1,JSON.stringify(phase));
+      await page.waitForFunction(()=>!document.querySelector(".discovery-shared-flight"));
+      await page.getByRole("button",{name:"Close card detail"}).tap();
+      await page.locator(".cdsheet").waitFor({state:"detached"});
+      assert.equal(await columns(),n===3?compact:n);
+     }
     }
     // Real bundled printing from the owner's recording: the scan has
     // white outside-corner backing, not a white printed card border.

@@ -83,6 +83,31 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
   await lb.waitFor({state:"detached"});
   assert.equal(await center.evaluate(el=>getComputedStyle(el).visibility),"visible");
   assert.equal(await viewer.evaluate(el=>getComputedStyle(el).opacity),"1");
+  // One held real fullscreen return with the opacity layers sampled on
+  // the artwork's clock. Preserve the preceding rapid reversal and ordinary
+  // unheld return checks unchanged.
+  await open();await settled();
+  await p.evaluate(()=>window.holdSharedTransition=true);
+  await close.evaluate(el=>el.click());
+  const layerClock=await lb.evaluate(el=>{
+    const art=el.querySelector(".lb-img").getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.transform));
+    const nodes=[el.querySelector(".lb-bg"),document.querySelector(".viewer .v-content")];
+    const layers=nodes.map(node=>node.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.opacity!==undefined)));
+    const duration=art.effect.getTiming().duration;
+    const samples=[.42,.75,.95].map(progress=>{
+      for(const animation of [art,...layers]){animation.pause();animation.currentTime=duration*progress;}
+      return nodes.map(node=>Number(getComputedStyle(node).opacity));
+    });
+    const result={duration,durations:layers.map(a=>a.effect.getTiming().duration),samples};
+    window.holdSharedTransition=false;
+    for(const animation of [art,...layers])animation.finish();
+    return result;
+  });
+  assert.deepEqual(layerClock.durations,[layerClock.duration,layerClock.duration]);
+  for(const [matte,detail] of layerClock.samples)
+    assert(matte>0&&matte<1&&detail>0&&detail<1&&Math.abs(matte+detail-1)<.02,JSON.stringify(layerClock));
+  await lb.waitFor({state:"detached"});
+  assert.equal(await center.evaluate(el=>getComputedStyle(el).visibility),"visible");
   async function rapid(loops){
    for(let n=0;n<loops;n++){
     await open();
