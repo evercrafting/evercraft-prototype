@@ -71,14 +71,17 @@ async function geometryCase(browser,engine,base,width,mode){
   const page=await context.newPage(),errors=[];page.on("pageerror",err=>errors.push(err.message));
   try{
     await page.goto(base+"#/home",{waitUntil:"domcontentloaded"});
+    // Verify a cold admission waits for the finite first-frame artwork only;
+    // then release synthetic assets before checking the actual visible shell.
+    if(mode!=="stalled"){
+      for(const gate of Object.values(gates))gate.release();
+    }
     await waitHome(page);
     await page.getByRole("heading",{name:"Readiness fixture",exact:true}).waitFor();
-    // The previous barrier was the actual regression: it skipped the
-    // approved cue whenever a visible asset had not decoded yet. Hold all
-    // three resources and prove the entry is committed before their release.
-    await waitCount(page,2);
+    // The previous barrier was the actual regression: the title moved independently of the welcome. Require one welcome cue and no moving title.
+    await waitCount(page,1);
     const motion=await page.evaluate(()=>window.qaMotion);
-    assert.equal(motion.find(e=>e.id==="home-title").first.transform,"translateY(7px)");
+    assert.equal(await page.locator("#home-title").evaluate(e=>getComputedStyle(e).opacity),"1");
     const animated=motion.find(e=>e.id==="greet");
     assert.equal(animated.duration,1500);
     assert.equal(animated.easing,"cubic-bezier(.32,0,.32,1)");
@@ -92,14 +95,14 @@ async function geometryCase(browser,engine,base,width,mode){
     const first=await stableBoxes(page);
     assert(first[0][1]<30&&first[2][1]<200,"Auth/recovery status must not shove the mounted app down");
     assert.equal(await page.locator("#home-greeting-name").evaluate(e=>e.textContent),"","A local deck fixture is not a signed-in account");
-    assert.equal(await page.locator("img.primary-artwork-image").evaluate(e=>e.naturalWidth),0);
+    if(mode!=="missing"&&mode!=="stalled")assert(await page.locator("img.primary-artwork-image").evaluate(e=>e.naturalWidth>0));
     assert.equal(await page.locator("#evercraft-launch-check").evaluate(e=>getComputedStyle(e).position),"fixed");
     if(mode==="interrupted"){
       await page.getByRole("link",{name:"Cards",exact:true}).tap();
       await page.locator(".directory-hero h1").waitFor();
-      await page.waitForFunction(()=>window.qaMotion.some(e=>e.route==="#/cards"));
+      assert.equal(await page.evaluate(()=>window.qaMotion.filter(e=>e.route==="#/cards").length),0);
       for(const gate of Object.values(gates))gate.release();
-      assert.equal(await page.evaluate(()=>window.qaMotion.filter(e=>e.id==="home-title").length),1,
+      assert.equal(await page.evaluate(()=>window.qaMotion.filter(e=>e.id==="greet").length),1,
         "abandoned Home cannot replay once delayed artwork arrives");
       return;
     }
@@ -121,7 +124,7 @@ async function geometryCase(browser,engine,base,width,mode){
         }
         animation.play();return samples;
       });
-      assert.equal(samples.length,5,"greeting must be actively animating before held asset release");
+      assert.equal(samples.length,5,"greeting must be actively animating after first visible frame");
       assert.equal(samples[0].opacity,0);assert.deepEqual([samples[0].x,samples[0].y],[-8,-4]);
       assert(samples.every((f,i)=>!i||f.opacity>=samples[i-1].opacity));
       assert(samples.every(f=>f.scale[0]===1&&f.scale[1]===1&&JSON.stringify(f.art)===JSON.stringify(samples[0].art)));
@@ -129,16 +132,16 @@ async function geometryCase(browser,engine,base,width,mode){
     }
     if(mode==="stalled"){
       await page.waitForFunction(()=>[...document.querySelectorAll("#home-title,#greet")].every(e=>getComputedStyle(e).opacity==="1"));
-      assert.equal(await revealCount(page),2,"a stalled asset never cancels or restarts an approved cue");
+      assert.equal(await revealCount(page),1,"a stalled asset never cancels or restarts an approved cue");
     }
     for(const gate of Object.values(gates))gate.release();
-    if(mode==="missing"){
+    if(mode==="missing"||mode==="stalled"){
       await page.waitForFunction(()=>document.querySelector("img.primary-artwork-image").complete);
       assert.equal(await page.getByRole("link",{name:"Decks",exact:true}).isEnabled(),true);
     }else await page.locator("img.primary-artwork-image").evaluate(img=>img.decode());
     await page.locator(".home-resume-tile .bg").evaluate(img=>img.decode());
     if(mode==="hidden")await page.evaluate(()=>{window.qaLifecycleHidden=false;document.dispatchEvent(new Event("visibilitychange"))});
-    assert.equal(await revealCount(page),2,"asset completion and visible resume never replay the cue");
+    assert.equal(await revealCount(page),1,"asset completion and visible resume never replay the cue");
     assert.deepEqual(await stableBoxes(page),first,"hero, top bar, dock and deck tile are stationary through asset readiness");
     const shift=await page.evaluate(()=>window.qaShifts.reduce((total,value)=>total+value,0));
     assert(shift<.04,"Unexpected first-use layout shift "+shift);
@@ -170,7 +173,7 @@ async function installedCase(browser,engine){
     let page=await context.newPage();
     await page.goto(base+"#/home",{waitUntil:"domcontentloaded"});
     await waitHome(page);
-    await waitCount(page,2);
+    await waitCount(page,1);
     const url=new URL(cover,base).href;
     await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==="activated");
     const ready=await page.evaluate(async url=>{
@@ -196,7 +199,7 @@ async function installedCase(browser,engine){
     page=await context.newPage();
     await page.goto(base+"#/home",{waitUntil:"domcontentloaded"});
     await waitHome(page);
-    await waitCount(page,2);
+    await waitCount(page,1);
     const actual=await page.locator(".home-resume-tile .bg").evaluate(img=>img.currentSrc);
     assert.equal(actual,url);
     assert.equal(await page.evaluate(()=>window.qaMotion[0].authPaint),"none");
