@@ -251,6 +251,7 @@ test('outage recovery uses a fresh verified report for the same manually analyze
  assert.equal(historical(deck,during),null); // current report is available
  assert.equal(display(deck,during).minimumNotRuledOut,report.minimumNotRuledOut);
  assert.equal(number(during,deck),3);
+ assert.equal(number({...earlier,engine:{commanderPolicy:{...report,unresolvedIdentityCount:1}}},deck),3,'retain existing current partial assessment display; do not persist as verified historical receipt');
  assert.equal(during.bracket,null);
  assert.equal(during.score,75.8);
  assert.equal(display(deck,{...during,inputsKey:'changed'}),null);

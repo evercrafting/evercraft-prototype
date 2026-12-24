@@ -156,7 +156,7 @@ function commanderSavedImpact(deck,run){
 function commanderDisplayReport(deck,run){
   const result=commanderSavedImpact(deck,run);
   const report=["same-policy","unchanged","recovered"].includes(result.status)?result.current:null;
-  if(!commanderReportSnapshot(report,commanderPlayProfileKey(deck)))return null;
+  if(!report?.brackets?.some(row=>row.id===report.minimumNotRuledOut))return null;
   if(["unchanged","recovered"].includes(result.status))commanderRememberReceipt(deck,run,report);
   return report;
 }
