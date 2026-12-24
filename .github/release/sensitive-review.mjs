@@ -34,6 +34,8 @@ const LIVE_REGRESSION_CONTRACTS=new Set([
   'tests/primary-banner-captions.browser.cjs',
   'tests/primary-entry-lifecycle.test.cjs',
   'tests/support/native-touch-callout.cjs',
+  'tests/support/sheet-raster-controls.cjs',
+  'tests/sheet-raster-controls.test.cjs',
 ]);
 const SENSITIVE=[/^\.github\//,/^CNAME$/,/^\.nojekyll$/,/^\.well-known\//];
 export async function changedPaths(api,repo,pr,expected){

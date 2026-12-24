@@ -53,6 +53,8 @@ test('current verified card, sheet, motion, native touch and rollback contracts 
   'tests/primary-banner-captions.browser.cjs',
   'tests/primary-entry-lifecycle.test.cjs',
   'tests/support/native-touch-callout.cjs',
+  'tests/support/sheet-raster-controls.cjs',
+  'tests/sheet-raster-controls.test.cjs',
  ];
  assert.deepEqual(sensitivePaths(critical.map(filename=>({filename,status:'modified'}))),critical.slice().sort());
  assert.deepEqual(sensitivePaths(critical.map(filename=>({filename,status:'added'}))),[]);

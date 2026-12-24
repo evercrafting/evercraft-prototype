@@ -148,7 +148,7 @@ async function main() {
       await page.waitForFunction(() => {
         const panel = document.querySelector(".notification-sheet");
         return panel.dataset.nonCardMotion==="true" && getComputedStyle(panel.querySelector(".ec-noncard-sheet-contour")).borderTopLeftRadius==="24px" &&
-          Math.abs(new DOMMatrixReadOnly(getComputedStyle(panel.querySelector(".ec-noncard-sheet-contour")).transform).m42)<.1 &&
+          Math.abs(new DOMMatrixReadOnly(getComputedStyle(panel.querySelector(".ec-noncard-sheet-contour")).transform).m42-(parseFloat(getComputedStyle(panel.querySelector(".sheet-chrome")).paddingTop)||0))<.1 &&
           getComputedStyle(panel).clipPath==="none" && getComputedStyle(panel.previousElementSibling).backdropFilter==="none" &&
           Number(panel.previousElementSibling.style.opacity) < .5 &&
           getComputedStyle(panel.querySelector(".grab"), "::before").opacity === "1";

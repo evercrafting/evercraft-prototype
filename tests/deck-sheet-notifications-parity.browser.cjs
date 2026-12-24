@@ -15,6 +15,14 @@ const tracker=(surface,phase,dy=0)=>surface.locator(".ec-pull-row").evaluate(asy
  if(phase==="move"){
     await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
     const cs=getComputedStyle(s),matrix=new DOMMatrixReadOnly(cs.transform==="none"?undefined:cs.transform);
+    const contour=s.querySelector(".ec-noncard-sheet-contour"),base=getComputedStyle(s,"::before");
+    if(!matchMedia("(prefers-reduced-motion:reduce)").matches&&contour){
+      const paint=getComputedStyle(contour),expectedAlpha=cs.getPropertyValue("--ec-glass-opacity").trim();
+      if(paint.backgroundColor!==base.backgroundColor||paint.backgroundImage!==base.backgroundImage||base.visibility!=="hidden")throw Error("Moving material differs from resting tint/sheen: "+expectedAlpha);
+      const chrome=s.querySelector(".sheet-chrome"),safe=parseFloat(getComputedStyle(chrome).paddingTop)||0;
+      const top=new DOMMatrixReadOnly(paint.transform).m42,expected=-24+(24+safe)*Math.min(matrix.m42/110,1);
+      if(Math.abs(top-expected)>.2)throw Error("Incorrect moving top safe-area trim");
+    }
     return {y:Math.round(matrix.m42),clip:cs.clipPath,radius:s.querySelector(".ec-noncard-sheet-contour")?getComputedStyle(s.querySelector(".ec-noncard-sheet-contour")).borderTopLeftRadius:cs.borderTopLeftRadius,backdrop:Number(Number(getComputedStyle(bg).opacity).toFixed(2))};
  }
  if(phase==="end"&&!matchMedia("(prefers-reduced-motion:reduce)").matches){
@@ -27,7 +35,13 @@ const tracker=(surface,phase,dy=0)=>surface.locator(".ec-pull-row").evaluate(asy
 async function duration(surface,via){
  const result=await surface.evaluate(async(s,via)=>{
    const bg=s.previousElementSibling,close=s.querySelector("[data-a=closesheet]");
+   const before=getComputedStyle(s,"::before");const restingColor=before.backgroundColor,restingSheen=before.backgroundImage;
    if(via==="click")close.click();
+   if(s.isConnected&&s.dataset.dismissing&&s.dataset.nonCardMotion==="true"){
+     const c=s.querySelector(".ec-noncard-sheet-contour"),paint=c?getComputedStyle(c):getComputedStyle(s,"::before");
+     if(paint.backgroundColor!==restingColor||paint.backgroundImage!==restingSheen)throw Error("X exit changed resting material");
+     if(c&&getComputedStyle(s,"::before").visibility!=="hidden")throw Error("X exit has two material planes");
+   }
    const motion=node=>{const t=node.getAnimations()[0]?.effect?.getTiming();return t?{duration:t.duration,easing:t.easing,fill:t.fill}:null};
    return {pane:motion(s),scrim:motion(bg)};
  },via);
@@ -46,7 +60,7 @@ async function duration(surface,via){
     const p=await c.newPage(),errs=[];p.on("pageerror",e=>errs.push(e.message));p.setDefaultTimeout(26000);
     await p.goto(host.base+"#/decks");
     const library=p.locator("#app > main.screen");await library.waitFor();
-    if(installed)await p.evaluate(()=>{document.documentElement.style.setProperty("--sat","18px");document.documentElement.style.setProperty("--sab","22px")});
+    if(installed)await p.evaluate(safe=>{document.documentElement.style.setProperty("--sat",safe+"px");document.documentElement.style.setProperty("--sab","22px")},height>500?48:18);
     await library.evaluate(e=>{window.qaLibrary=e;e.scrollTop=56});
     const under=()=>p.evaluate(()=>window.qaLibrary===document.querySelector("#app > main.screen"));
     const notice=p.getByRole("dialog",{name:"Notifications",exact:true});
