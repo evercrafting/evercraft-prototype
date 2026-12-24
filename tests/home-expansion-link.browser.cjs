@@ -31,7 +31,20 @@ const web=process.env.EVERCRAFT_QA_ENGINE==="webkit";
   await assertNativeTouchCallout(image,true,"coming-soon artwork");
   await assertNativeTouchCallout(title,true,"coming-soon title");
   await assertNativeTouchCallout(feature.locator('figcaption a[target="_blank"]').first(),false,"external artist/source link");
-  await image.tap();await expectExpansion();
+  // The approved copy and reminder overlap the lower banner. Tap an
+  // objectively exposed image pixel rather than the title at its center.
+  // No force, synthetic click, or pointer-event bypass is permitted.
+  await image.scrollIntoViewIfNeeded();
+  const artPoint=await image.evaluate(el=>{
+    const box=el.getBoundingClientRect();
+    for(const fy of [.15,.25,.35,.45,.65,.8])for(const fx of [.5,.25,.75]){
+      const x=Math.round(box.left+box.width*fx),y=Math.round(box.top+box.height*fy);
+      if(document.elementFromPoint(x,y)===el)return {x,y};
+    }
+    return null;
+  });
+  assert(artPoint,"release art must expose a real touchscreen hit target");
+  await page.touchscreen.tap(artPoint.x,artPoint.y);await expectExpansion();
   await home();await title.focus();await page.keyboard.press("Enter");await expectExpansion();
   await home();
   const remind=feature.getByRole("checkbox");
