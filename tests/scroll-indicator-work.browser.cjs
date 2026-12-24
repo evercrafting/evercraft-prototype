@@ -28,8 +28,12 @@ function instrument(name,bytes){
  // the loopback fixture's index too; do not disable integrity checks.
  const original=readFileSync("app.js"),instrumented=Buffer.from(instrument("/app.js",original));
  const digest=bytes=>createHash("sha256").update(bytes).digest("hex");
- const expected="app.js?v=5.0.release-"+digest(original)+"-diagnostics1-sectionglide";
- const pinned="app.js?v=5.0.release-"+digest(instrumented)+"-diagnostics1-sectionglide";
+ const manifest=readFileSync("index.html","utf8");
+ const pins=manifest.match(/app\.js\?v=5\.0\.release-[a-f0-9]{64}-diagnostics1(?:-[a-z0-9.-]+)?/g)||[];
+ assert.equal(pins.length,1,"fixture must derive the single current app pin");
+ const expected=pins[0];
+ assert(expected.startsWith("app.js?v=5.0.release-"+digest(original)+"-diagnostics1"),"fixture requires exact original app bytes");
+ const pinned=expected.replace(digest(original),digest(instrumented));
  const host=await serveHomeScreen(()=>process.cwd(),{transform(name,bytes){
    if(name==="/app.js")return instrumented;
    if(name==="/index.html"){
