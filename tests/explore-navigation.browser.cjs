@@ -356,11 +356,11 @@ const stripWarmHints=(name,body)=>name!='/index.html'?body:Buffer.from(body.toSt
      assert.deepEqual(initiated,[],'No network call originates in the Explore lifecycle');
      // Route interception disables the browser HTTP cache, and the fixture
      // serves no-cache assets. The chooser may request its responsive
-     // hero and four compact original tiles; never shell JS/CSS or private content.
+     // hero and four compact vector tiles; never shell JS/CSS or private content.
      const sameOrigin=routes.filter(r=>r.origin===origin);
-     assert(sameOrigin.length<=5&&sameOrigin.every(r=>/^\/img\/primary-3x2\/uncharted-seas-(?:888|1290|1674)\.webp$/.test(r.path)||/^\/img\/explore\/(?:ancient-codex|dragon-awakening|iron-crown|raven-courier)-320\.webp$/.test(r.path)),
-       'Explore requests only its hero and compact original illustrations: '+JSON.stringify(sameOrigin));
-     for(const art of ['uncharted-seas','ancient-codex','dragon-awakening','iron-crown','raven-courier'])assert(sameOrigin.filter(r=>r.path.includes(art)).length<=1);
+     assert(sameOrigin.length<=5&&sameOrigin.every(r=>/^\/img\/primary-3x2\/uncharted-seas-(?:888|1290|1674)\.webp$/.test(r.path)||/^\/img\/explore\/(?:champagne-new-releases-v1|champagne-commander-discovery-v1|champagne-grimoire-v1|champagne-inbox-v1)\.svg$/.test(r.path)),
+       'Explore requests only its hero and compact original vector icons: '+JSON.stringify(sameOrigin));
+     for(const art of ["uncharted-seas","champagne-new-releases-v1","champagne-commander-discovery-v1","champagne-grimoire-v1","champagne-inbox-v1"])assert(sameOrigin.filter(r=>r.path.includes(art)).length<=1);
      if(routes.length)console.log(engine,'intercepted unrelated existing preload paths',routes.map(r=>r.path));
    }
    assert.deepEqual(errors,[]);

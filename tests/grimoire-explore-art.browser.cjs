@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
 const app=fs.readFileSync('app.js','utf8'),css=fs.readFileSync('styles.css','utf8');
-const art=Object.fromEntries(['ancient-codex','dragon-awakening','iron-crown','raven-courier'].map(name=>['/img/explore/'+name+'-320.webp',fs.readFileSync('img/explore/'+name+'-320.webp')]));
+const art=Object.fromEntries(["champagne-new-releases-v1","champagne-commander-discovery-v1","champagne-grimoire-v1","champagne-inbox-v1"].map(name=>['/img/explore/'+name+'.svg',fs.readFileSync('img/explore/'+name+'.svg')]));
 const entry=app.match(/const grimoireExploreDestination=\{href:"([^"]+)",title:"([^"]+)",icon:'([^']+)'\};/);
 assert(entry,'Use the exact approved guarded destination');
 const source=app.slice(app.indexOf('function exploreReveal(track=true){'),app.indexOf('function exploreDismiss(){',app.indexOf('function exploreReveal(track=true){')));
@@ -16,6 +16,7 @@ const m={spark:symbol,cards:symbol};
 ${dest}
 const exploreModalKey="ecExplore",exploreAnchorKey="ecExploreOrigin";
 let explorePanel,exploreBackPending=false,exploreQueued=null,exploreIntent=0,exploreReturnOrigin=null;
+let pendingExplorePaint=null;const surfaceArt=new Map();function stageExploreArt(){return [];}function adoptSurfaceArt(){}
 let admitted=false;window.qaSetAdmission=v=>{admitted=v};
 function mountedCollectionsSurface(){return admitted?{}:null;}
 function exploreCanOpen(){return true;}
@@ -42,7 +43,7 @@ document.querySelector('#open').addEventListener('click',()=>exploreReveal(false
   await page.route('https://evercraft.invalid/**',route=>{
    const name=new URL(route.request().url()).pathname;
    if(name==='/')return route.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+'</style><button id="open">Open</button><script>'+script+'</script>'});
-   if(art[name])return route.fulfill({contentType:'image/webp',body:art[name]});
+   if(art[name])return route.fulfill({contentType:'image/svg+xml',body:art[name]});
    return route.abort();
   });
   await page.goto('https://evercraft.invalid/#/home');
