@@ -15,6 +15,8 @@ function instrument(name,bytes){
     source=source.replace(a,b);
   }
   const selection="decklistJumpSelectionCommitted?.(rail,previous,active,geometry);";
+  const selectionScope="function clearDecklistJump(){";
+  replaceOnce(selectionScope,"if(window.__indicatorWorkQA)window.__indicatorWorkQA.select=Ni;\n"+selectionScope);
   replaceOnce(selection,"if(!window.__indicatorWorkQA?.legacyJump)"+selection);
   const hook="function motionSurfaceChanged(records,previous,current){";
   replaceOnce(hook,hook+"\n  if(window.__indicatorWorkQA?.legacy)return true;");
@@ -111,15 +113,15 @@ function instrument(name,bytes){
     const target=[...rail.querySelectorAll("button[data-jump]")].find(b=>b.dataset.jump!==initial).dataset.jump;
     async function paint(){await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));await new Promise(resolve=>setTimeout(resolve,80))}
     async function sample(legacy){
-      qa.legacyJump=false;Ni(initial);await paint();
+      qa.legacyJump=false;qa.select(initial);await paint();
       qa.legacyJump=legacy;
-      const before=qa.hits.jump;Ni(target);await paint();
+      const before=qa.hits.jump;qa.select(target);await paint();
       const active=rail.querySelector("[aria-current='true']"),line=rail.querySelector(".ec-jump-indicator");
       const a=active.getBoundingClientRect(),b=line.getBoundingClientRect();
       return {reads:qa.hits.jump-before,selected:active.dataset.jump,left:Math.abs(a.left-b.left),width:Math.abs(a.width-b.width)};
     }
     try{return {fast:await sample(false),old:await sample(true),restored:await sample(false),target}}
-    finally{qa.legacyJump=false;Ni(initial);await paint()}
+    finally{qa.legacyJump=false;qa.select(initial);await paint()}
   });
   for(const result of [selectionWork.fast,selectionWork.old,selectionWork.restored]){
     assert.equal(result.selected,selectionWork.target,"selection semantics must match");
