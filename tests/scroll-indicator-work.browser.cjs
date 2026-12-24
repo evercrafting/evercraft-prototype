@@ -14,6 +14,8 @@ function instrument(name,bytes){
     assert.equal(source.split(a).length,2,"unique motion probe insertion: "+a.slice(0,60));
     source=source.replace(a,b);
   }
+  const selection="decklistJumpSelectionCommitted?.(rail,previous,active,geometry);";
+  replaceOnce(selection,"if(!window.__indicatorWorkQA?.legacyJump)"+selection);
   const hook="function motionSurfaceChanged(records,previous,current){";
   replaceOnce(hook,hook+"\n  if(window.__indicatorWorkQA?.legacy)return true;");
   for(const [label,start] of [["dock","/* Bottom dock: share the selected-highlight"],["jump","/* Decklist section tabs: slide the existing underline"]]){
@@ -100,6 +102,32 @@ function instrument(name,bytes){
   await p.evaluate(()=>{location.hash="#/list/gisa"});
   await p.locator("#jump .ec-jump-indicator[data-ready='1']").waitFor({state:"attached"});
   await compare("decklist");
+  await settle();
+  // Identical selected label and underline, with the real controller's normal
+  // read path replayed only in this pinned, isolated guest fixture.
+  const selectionWork=await p.evaluate(async()=>{
+    const qa=window.__indicatorWorkQA,rail=document.getElementById("jump");
+    const initial=rail.querySelector("[aria-current='true']").dataset.jump;
+    const target=[...rail.querySelectorAll("button[data-jump]")].find(b=>b.dataset.jump!==initial).dataset.jump;
+    async function paint(){await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));await new Promise(resolve=>setTimeout(resolve,80))}
+    async function sample(legacy){
+      qa.legacyJump=false;Ni(initial);await paint();
+      qa.legacyJump=legacy;
+      const before=qa.hits.jump;Ni(target);await paint();
+      const active=rail.querySelector("[aria-current='true']"),line=rail.querySelector(".ec-jump-indicator");
+      const a=active.getBoundingClientRect(),b=line.getBoundingClientRect();
+      return {reads:qa.hits.jump-before,selected:active.dataset.jump,left:Math.abs(a.left-b.left),width:Math.abs(a.width-b.width)};
+    }
+    try{return {fast:await sample(false),old:await sample(true),restored:await sample(false),target}}
+    finally{qa.legacyJump=false;Ni(initial);await paint()}
+  });
+  for(const result of [selectionWork.fast,selectionWork.old,selectionWork.restored]){
+    assert.equal(result.selected,selectionWork.target,"selection semantics must match");
+    assert(result.left<2&&result.width<2,"underline alignment must remain exact: "+JSON.stringify(selectionWork));
+  }
+  assert(selectionWork.old.reads>=1&&Math.max(selectionWork.fast.reads,selectionWork.restored.reads)<selectionWork.old.reads,
+    "selection must avoid the redundant observer layout read: "+JSON.stringify(selectionWork));
+  console.log("DECKLIST_SELECTION_READS",JSON.stringify(selectionWork));
   const section=p.locator("#jump button[data-jump]:not([aria-current='true'])").first();
   const id=await section.getAttribute("data-jump");
   await section.evaluate(el=>el.click());

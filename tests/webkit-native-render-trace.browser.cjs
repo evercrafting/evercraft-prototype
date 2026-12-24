@@ -2,12 +2,16 @@
 // Diagnostic only. Uses the real WebKit inspector in the CI-pinned Playwright
 // build. Inspector overhead is NEVER part of acceptance measurements.
 const assert = require('node:assert/strict');
+const fs=require('node:fs');
+const {createHash}=require('node:crypto');
+const os=require('node:os');
 const { webkit, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || 'playwright');
 const { serveHomeScreen, useLocalLibrary } = require('./support/local-home-screen.cjs');
 const { recentPrintingFeed } = require('./support/scroll-pacing-fixture.cjs');
 const { summarize } = require('./support/scroll-pacing-metrics.cjs');
 const headed = process.env.EC_QA_HEADED === '1';
 const mode = headed ? 'virtual-display' : 'headless';
+const pairedJump=process.env.EC_NATIVE_TRACE_JUMP_AB==='1';
 const screenSelector = '#app > main.screen';
 const log = (name, value) => console.log(name, JSON.stringify({mode, ...value}));
 const round = n => Math.round(n * 100) / 100;
@@ -88,10 +92,36 @@ async function trace(page,pane,route,variant){
 }
 async function settle(page){await page.evaluate(async()=>{const visible=[...document.images].filter(i=>{const r=i.getBoundingClientRect();return r.width&&r.height&&r.bottom>0&&r.top<innerHeight+400});await Promise.race([Promise.allSettled([document.fonts?.ready,...visible.map(i=>i.decode())]),new Promise(r=>setTimeout(r,900))])})}
 (async()=>{
-  const host=await serveHomeScreen(()=>process.cwd());
+  // Test-only premeasured geometry vs the historical observer path, with real
+  // app bytes and an exact fixture script pin rather than a production flag.
+  const original=fs.readFileSync('app.js');
+  const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
+  const hook='decklistJumpSelectionCommitted?.(rail,previous,active,geometry);';
+  let patched=original;
+  if(pairedJump){
+    const source=original.toString();
+    assert.equal(source.split(hook).length,2,'unique selection diagnostic marker');
+    patched=Buffer.from(source.replace(hook,'if(!window.__ecTraceLegacyJump)'+hook));
+  }
+  const host=await serveHomeScreen(()=>process.cwd(),{transform(name,bytes){
+    if(!pairedJump)return bytes;
+    if(name==='/app.js')return patched;
+    if(name==='/index.html'){
+      const html=bytes.toString(),old=digest(original),next=digest(patched);
+      assert.equal(html.split(old).length,2,'fixture integrity pin must be exact');
+      return html.replace(old,next);
+    }
+    return bytes;
+  }});
   let browser;
   try {
     browser=await webkit.launch({headless:!headed});
+    if(process.platform==='linux'){
+      const launcher=fs.readFileSync(webkit.executablePath(),'utf8');
+      const processes=[];
+      for(const pid of fs.readdirSync('/proc').filter(x=>/^\d+$/.test(x))){try{const exe=fs.readlinkSync('/proc/'+pid+'/exe');if(/minibrowser-(?:gtk|wpe)/.test(exe))processes.push(exe.split('/').slice(-4).join('/'))}catch{}}
+      log('EC_WEBKIT_HOST_BACKEND',{pinnedLauncherSelectsWPE:launcher.includes('minibrowser-wpe'),pinnedLauncherSelectsGTK:launcher.includes('minibrowser-gtk'),processes:[...new Set(processes)],dri:fs.existsSync('/dev/dri')?fs.readdirSync('/dev/dri'):[],logicalCPUs:os.cpus().length,platform:os.platform()});
+    }
     const context=await browser.newContext({...devices['Desktop Safari'],viewport:{width:390,height:650},serviceWorkers:'block',reducedMotion:'no-preference'});
     await useLocalLibrary(context,'Native renderer QA');
     const origin=new URL(host.base).origin;
@@ -101,9 +131,15 @@ async function settle(page){await page.evaluate(async()=>{const visible=[...docu
     const control=await context.newPage();await control.goto('about:blank');
     await control.setContent('<style>html,body{margin:0;height:100%;overflow:hidden;background:#101010}main{height:100%;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}div{height:249px;border-bottom:1px solid #272727}</style><main>'+('<div></div>'.repeat(24))+'</main>');
     await trace(control,control.locator('main'),'native-control','original');await control.close();
-    for(const route of ['#/home','#/new','#/decks','#/cards','#/deck/gisa','#/list/gisa']){
+    for(const route of (pairedJump?['#/list/gisa']:['#/home','#/new','#/decks','#/cards','#/deck/gisa','#/list/gisa'])){
       const live=await context.newPage();await live.goto(host.base+route);const pane=live.locator(screenSelector);await pane.waitFor();await settle(live);
-      await trace(live,pane,route,'live');
+      await trace(live,pane,route,pairedJump?'live-premeasured':'live');
+      if(pairedJump){
+        await live.evaluate(()=>window.__ecTraceLegacyJump=true);
+        await trace(live,pane,route,'live-legacy-observer');
+        await live.evaluate(()=>window.__ecTraceLegacyJump=false);
+        await trace(live,pane,route,'live-premeasured-restored');
+      }
       // Keep the real structure, assets and styles, but remove executable code.
       const html=await live.evaluate(()=>{const root=document.documentElement.cloneNode(true);for(const e of root.querySelectorAll('script,iframe,object,embed,link[rel=modulepreload],link[rel=preload][as=script]'))e.remove();for(const e of root.querySelectorAll('*'))for(const a of [...e.attributes])if(/^on/i.test(a.name))e.removeAttribute(a.name);return '<!doctype html>'+root.outerHTML});
       const url=new URL('__qa_native_trace_'+encodeURIComponent(route),host.base).href;

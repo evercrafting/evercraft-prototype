@@ -340,7 +340,7 @@ async function exerciseInstantPicker(page,selector,option,expected){
  // instrumentation is deliberately isolated from the authoritative strict checks.
  if(engine==='webkit' && process.env.CI==='true' && process.env.GITHUB_HEAD_REF==='codex/quality-regression-20261223'){
    const profile=spawnSync(process.execPath,[path.join(__dirname,'webkit-native-render-trace.browser.cjs')],{
-     cwd:root,stdio:'inherit',timeout:105000,env:process.env
+     cwd:root,stdio:'inherit',timeout:105000,env:{...process.env,EC_NATIVE_TRACE_JUMP_AB:'1'}
    });
    if(profile.status!==0 || profile.error)console.error('EC_WEBKIT_NATIVE_TRACE_UNAVAILABLE',profile.status,profile.error?.message||'');
  }
@@ -361,8 +361,25 @@ async function exerciseInstantPicker(page,selector,option,expected){
  assert.equal(mode.error,undefined,'ordinary release-mode browser execution failed');
  assert.equal(mode.status,0,'ordinary verified mode transition regression failed');
  // Mandatory cross-engine overlay behavior remains an acceptance check.
+ // Home layout acceptance uses the same already-installed mobile engines.
+ // These are isolated guest fixtures; no new workflow or service is needed.
+ // Run before the other independent journeys so their failures do not hide
+ // a Home regression. The existing overlay, motion and Library suites below
+ // keep their original invocations and acceptance thresholds.
+ const homeChecks=[
+   {suite:'home-responsive.browser.cjs',width:engine==='webkit'?'320':'390'},
+   {suite:'home-responsive.browser.cjs',width:engine==='webkit'?'390':'430'},
+   {suite:'home-responsive.browser.cjs',width:engine==='webkit'?'430':'768'}
+ ];
+ for(const {suite,width} of homeChecks){
+   const result=spawnSync(process.execPath,[path.join(__dirname,suite)],{
+     cwd:root,stdio:'inherit',timeout:120000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine,EVERCRAFT_QA_WIDTH:width}
+   });
+   assert.equal(result.error,undefined,suite+' Home execution failed at '+width);
+   assert.equal(result.status,0,suite+' Home regression failed on '+engine+' at '+width);
+ }
  await verifyPickerRaster(engine);
- for(const suite of ['overlay-interruption.browser.cjs','shared-sheet-exit-lifecycle.browser.cjs','viewer-shared-transition.browser.cjs','dock-sliding-highlight.browser.cjs','new-releases-responsive.browser.cjs','new-releases-revealed-sets.browser.cjs','interaction-scroll-pacing.browser.cjs','scroll-indicator-work.browser.cjs','static-browse-rim.browser.cjs','static-library-material.browser.cjs','library-responsive.browser.cjs','artwork-profile-readiness.browser.cjs']){
+ for(const suite of ['overlay-interruption.browser.cjs','shared-sheet-exit-lifecycle.browser.cjs','viewer-shared-transition.browser.cjs','dock-sliding-highlight.browser.cjs','new-releases-responsive.browser.cjs','new-releases-revealed-sets.browser.cjs','scroll-indicator-work.browser.cjs','decklist-jump-rail.browser.cjs','interaction-scroll-pacing.browser.cjs','static-browse-rim.browser.cjs','static-library-material.browser.cjs','library-responsive.browser.cjs','artwork-profile-readiness.browser.cjs']){
    const result=spawnSync(process.execPath,[path.join(__dirname,suite)],{
      cwd:root,stdio:'inherit',timeout:120000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine,
        // All supported engines and calibrated display modes must meet the same

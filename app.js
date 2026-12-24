@@ -11433,6 +11433,7 @@ function Ri(e,instant){
   const shift=n.getBoundingClientRect().top-top;
   if(Math.abs(shift)>.5)Vn(shift);
 }var qn={jump:null,active:null};function rf(){var e=document.querySelector(".tools");return e?e.getBoundingClientRect().bottom:0}const decklistRailDestinations=new WeakMap();
+let decklistJumpSelectionCommitted=null;
 function revealDecklistCategory(rail,active){
   if(!active)return;
   // Scroll only this rail. Use the destination of an in-flight move when
@@ -11441,12 +11442,14 @@ function revealDecklistCategory(rail,active){
   const max=Math.max(0,rail.scrollWidth-width);
   const destination=Math.min(max,decklistRailDestinations.get(rail)??from);
   const left=active.offsetLeft,right=left+active.offsetWidth;
+  const geometry={x:left,w:right-left};
   const edge=7;
-  if(left>=destination+edge-1&&right<=destination+width-edge+1)return;
+  if(left>=destination+edge-1&&right<=destination+width-edge+1)return geometry;
   const next=Math.max(0,Math.min(max,left<destination+edge-1?left-edge:right-width+edge));
-  if(Math.abs(next-destination)<.5)return;
+  if(Math.abs(next-destination)<.5)return geometry;
   decklistRailDestinations.set(rail,next);
   rail.scrollTo({left:next,behavior:decklistScrollBehavior()});
+  return geometry;
 }
 function Ni(section){
   const rail=document.getElementById("jump");
@@ -11455,7 +11458,10 @@ function Ni(section){
   qn.active=section;
   const previous=rail.querySelector('[aria-current="true"]');
   const active=[...rail.querySelectorAll("button[data-jump]")].find(button=>button.dataset.jump===section);
-  revealDecklistCategory(rail,active);
+  // Read rail geometry before changing selection paint. The selected state
+  // changes color/underline, never button dimensions. Reuse these exact reads
+  // for the indicator rather than forcing style/layout again in an observer.
+  const geometry=revealDecklistCategory(rail,active);
   if(previous&&previous!==active){
     previous.classList.remove("on");
     previous.setAttribute("aria-current","false");
@@ -11463,6 +11469,7 @@ function Ni(section){
   if(active){
     active.classList.add("on");
     active.setAttribute("aria-current","true");
+    decklistJumpSelectionCommitted?.(rail,previous,active,geometry);
   }
 }
 function clearDecklistJump(){
@@ -27439,6 +27446,18 @@ function motionSurfaceChanged(records,previous,current){
 /* Decklist section tabs: slide the existing underline to the active section, adjusting its width. */
 (function(){
   const railNow=()=>document.getElementById("jump");
+  const directSelections=new WeakMap();
+  function applyJumpGeometry(line,x,w){
+    const width=w+"px",transform="translate3d("+x+"px, 0px, 0px)";
+    if(line.style.width!==width)line.style.width=width;
+    if(line.style.transform!==transform)line.style.transform=transform;
+  }
+  decklistJumpSelectionCommitted=(rail,previous,active,geometry)=>{
+    const line=rail.querySelector(":scope > .ec-jump-indicator");
+    if(!geometry||!line||line.dataset.ready!=="1"||rail!==railNow())return;
+    applyJumpGeometry(line,geometry.x,geometry.w);
+    directSelections.set(rail,{previous,active});
+  };
   function sync(){
     const rail=railNow();
     if(!rail||!rail.getClientRects().length)return;
@@ -27450,13 +27469,13 @@ function motionSurfaceChanged(records,previous,current){
     const x=btn.offsetLeft,w=btn.offsetWidth;
     if(fresh||line.dataset.ready!=="1"){
       line.dataset.still="1";
-      line.style.width=w+"px";line.style.transform="translate3d("+x+"px,0,0)";
+      applyJumpGeometry(line,x,w);
       line.dataset.ready="1";line.style.opacity="";
       void line.offsetWidth;
       requestAnimationFrame(()=>requestAnimationFrame(()=>{if(line.isConnected)line.removeAttribute("data-still");}));
       return;
     }
-    line.style.width=w+"px";line.style.transform="translate3d("+x+"px,0,0)";
+    applyJumpGeometry(line,x,w);
   }
   let queued=false;
   const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;sync();});};
@@ -27470,8 +27489,17 @@ function motionSurfaceChanged(records,previous,current){
   }
   new MutationObserver(records=>{
     const rail=railNow(),changed=motionSurfaceChanged(records,observedRail,rail);
+    const direct=rail&&directSelections.get(rail);
+    if(rail)directSelections.delete(rail);
+    // Only the exact selection attributes already handled above can skip the
+    // observer read. New rails, changed children/ancestors, resize and font
+    // readiness still take the normal fresh measurement path.
+    const selectionOnly=direct&&rail===observedRail&&direct.active.isConnected&&
+      records.filter(record=>motionSurfaceChanged([record],rail,rail)).every(record=>
+        record.type==="attributes"&&(record.attributeName==="class"||record.attributeName==="aria-current")&&
+        (record.target===direct.previous||record.target===direct.active));
     watch(rail);
-    if(changed)schedule();
+    if(changed&&!selectionOnly)schedule();
   }).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-current","hidden"]});
   addEventListener("resize",schedule,{passive:true});
   addEventListener("pageshow",schedule);
