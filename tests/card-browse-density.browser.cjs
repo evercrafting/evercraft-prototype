@@ -125,8 +125,9 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
      const galleries=page.locator(".magic-"+kind+"-results.directory-grid"),releaseGrid=galleries.first();
      const releaseTrigger=page.getByRole("button",{name:label+" grid view",exact:true});
      await releaseGrid.locator(".directory-card").first().waitFor();
+     const releaseCompact=3; // Existing New Releases compact spacing is three columns even at 320px.
      const releaseColumns=()=>galleries.evaluateAll(els=>els.map(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length));
-     assert.ok((await releaseColumns()).every(n=>n===compact));
+     assert.ok((await releaseColumns()).every(n=>n===releaseCompact));
      // Scroll to the first card so its lazy scan has a chance to decode.
      const scan=releaseGrid.locator(".directory-card-art img:not([hidden])").first();
      await scan.scrollIntoViewIfNeeded();
@@ -138,7 +139,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       await releaseTrigger.tap();
       await page.getByRole("menuitemradio",{name:choice}).tap();
       await page.waitForFunction(([key,n])=>document.querySelector(".magic-screen #cres").dataset[key]===String(n),[key,n]);
-      assert.ok((await releaseColumns()).every(count=>count===(n===3?compact:n)));
+      assert.ok((await releaseColumns()).every(count=>count===(n===3?releaseCompact:n)));
       assert.ok(await releaseImage.evaluate((img,src)=>img.isConnected&&img.complete&&img.naturalWidth>0&&img.currentSrc===src,src),"New Releases keeps the same decoded scan");
       assert.deepEqual(await galleries.locator(".directory-card").evaluateAll(els=>els.map(el=>[el.dataset.cxpick,el.querySelector(".directory-card-name")?.textContent])),before);
       assert.ok(await scan.evaluate(img=>Math.abs(img.offsetWidth/img.offsetHeight-146/204)<.035));
