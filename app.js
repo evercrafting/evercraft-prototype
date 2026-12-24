@@ -3068,7 +3068,7 @@ function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,
   const clipFullHeightSheet=sheet.dataset.sheetMotion==="notifications";
   const backdrop=sheet.previousElementSibling;
   const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
-  let topInset=0;
+  let topInset=0,cardPullMaterialTimer=0;
   function flush(){
     cancelAnimationFrame(frame);
     frame=0;
@@ -3124,6 +3124,8 @@ function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,
         // The finger owns shade from this sample onward.
         backdrop.getAnimations().forEach(animation=>animation.cancel());
         backdrop.style.transition="none";
+        clearTimeout(cardPullMaterialTimer);
+        sheet.classList.add("discovery-pull-solid");
       }
       if(event.pointerId!=null)sheet.setPointerCapture(event.pointerId);
       sheet.classList.add("sheet-dragging");
@@ -3160,6 +3162,10 @@ function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,
     }else if(sharedCardMotion){
       backdrop.style.transition=reducedMotion.matches?"none":"opacity 160ms cubic-bezier(.22,.68,.28,1)";
       backdrop.style.opacity="";
+      clearTimeout(cardPullMaterialTimer);
+      cardPullMaterialTimer=setTimeout(()=>{
+        if(!gesture?.dragging&&!sheet.dataset.dismissing)sheet.classList.remove("discovery-pull-solid");
+      },reducedMotion.matches?0:200);
     }
   }
 
@@ -14013,7 +14019,7 @@ function cardPullTransform(y,scale){return "translate3d(0,"+y+"px,0) scale("+sca
 function cardPullFrame(y,height,scaleArtwork=true,sharedReveal=false){
   y=Math.max(0,y);
   const progress=Math.min(1,y/Math.max(155,height*.43));
-  return {y,scale:scaleArtwork?1-.062*progress:1,shade:sharedReveal?Math.max(0,1-y/76):1-.86*progress,opacity:1};
+  return {y,scale:scaleArtwork?1-.062*progress:1,shade:1-.86*progress,opacity:1,...(sharedReveal?cardFlightPullLayers(y):{})};
 }
 function decklistViewerChrome(viewer){
   return viewer?[...viewer.querySelectorAll(".v-top,.card-viewer-face-slot")]:[];
@@ -14060,7 +14066,7 @@ function paintCardPull(panel,backdrop,frame){
   panel.style.transform=cardPullTransform(frame.y,frame.scale);
   backdrop.style.opacity=frame.shade;
   const viewer=panel.closest(".viewer");
-  paintDecklistViewerChrome(viewer,frame.shade,true);
+  paintDecklistViewerChrome(viewer,frame.chrome??frame.shade,true);
   for(const side of decklistPullSidePreviews(viewer)){
     side.el.style.transition="none";
     side.el.style.transform=decklistPullSidePose(side,frame.shade);
@@ -14084,9 +14090,10 @@ function settleCardPull(panel,backdrop,from,to,dismiss,velocity,done,{sharedReve
   });
   const options={duration,fill:"both"};
   const motion=panel.animate(keys.map(({offset,transform,opacity})=>({offset,transform,opacity})),options);
-  const background=backdrop.animate(keys.map(({offset,shade:opacity})=>({offset,opacity})),options);
-  const fades=chrome.map(el=>el.animate(keys.map(({offset,shade:opacity})=>({offset,opacity})),options));
-  if(underlay)fades.push(underlay.animate(keys.map(({offset,shade})=>({offset,opacity:1-shade})),options));
+  const handoff=cardFlightHandoff(!dismiss,from.shade,Math.max(0,...chrome.map(el=>Number(getComputedStyle(el).opacity))));
+  const background=backdrop.animate(sharedReveal?cardFlightOpacityFrames(from.shade,to.shade,"matte",!dismiss,handoff):keys.map(({offset,shade:opacity})=>({offset,opacity})),options);
+  const fades=chrome.map(el=>el.animate(sharedReveal?cardFlightOpacityFrames(Number(getComputedStyle(el).opacity),to.shade,"content",!dismiss,handoff):keys.map(({offset,shade:opacity})=>({offset,opacity})),options));
+  if(underlay)fades.push(underlay.animate(sharedReveal?cardFlightOpacityFrames(1-from.shade,1-to.shade,"matte",!dismiss,handoff):keys.map(({offset,shade})=>({offset,opacity:1-shade})),options));
   for(const side of sides)
     fades.push(side.el.animate(keys.map(({offset,shade})=>({offset,transform:decklistPullSidePose(side,shade)})),options));
   const cancelEffects=()=>{motion.cancel();background.cancel();for(const fade of fades)fade.cancel();};
@@ -15867,20 +15874,28 @@ function stopSharedMotion(view){
   view.sharedMotion=null;
   old.forEach(animation=>{animation.onfinish=null;animation.cancel();});
 }
-// A shared artwork flight is the only clock. Start revealing the page on
-// the first return frame, but never finish the matte/controls on a shorter
-// independent timeline. Lead with the matte on entry; retire the information
-// before the matte on exit so translucent text/glass never hovers over a
-// substantially clearer grid. Sample the caller's actual interrupted pose.
-function cardFlightOpacityFrames(from,to,layer,opening){
-  const stops=layer==="matte"
-    ?(opening?[[.42,.82],[.75,.97]]:[[.42,.46],[.75,.88]])
-    :(opening?[[.42,.48],[.75,.91]]:[[.42,.68],[.75,.96]]);
-  return [[0,0],...stops,[1,1]].map(([offset,progress])=>({
-    offset,opacity:from+(to-from)*progress
-  }));
+// A shared artwork flight is the only clock. Stage foreground and matte,
+// not two translucent screens on top of each other. On entry the backdrop
+// settles before detail is exposed; on return the readable detail retires
+// before the grid is uncovered. The opaque face moves from frame zero.
+// Scale the handoff by the captured presentation when a flight is reversed.
+function cardFlightHandoff(opening,matte,content){
+  const clamp=value=>Math.max(0,Math.min(1,value));
+  return opening?.46*(1-clamp(matte)):.30*clamp(content);
+}
+function cardFlightOpacityFrames(from,to,layer,opening,handoff=opening?.46:.30){
+  const early=opening?layer!=="content":layer==="content";
+  const ease="cubic-bezier(.20,.68,.35,1)";
+  if(handoff<=0)return [{offset:0,opacity:from,easing:ease},{offset:1,opacity:to}];
+  return early
+    ?[{offset:0,opacity:from,easing:ease},{offset:handoff,opacity:to},{offset:1,opacity:to}]
+    :[{offset:0,opacity:from},{offset:handoff,opacity:from,easing:ease},{offset:1,opacity:to}];
 }
 function cardFlightOpacityTiming(duration){return {duration,easing:"linear",fill:"both"};}
+function cardFlightPullLayers(y){
+  const p=Math.max(0,Math.min(1,y/76)),handoff=.30;
+  return {shade:1-Math.max(0,(p-handoff)/(1-handoff)),chrome:1-Math.min(1,p/handoff)};
+}
 function animateSharedCard(view,{from,to,shadeFrom,shadeTo,surfaceFrom,surfaceTo,controlFrom,duration,returningSwipe=false,done}){
   stopSharedMotion(view);
   const image=view.img,bg=view.d.querySelector(".lb-bg"),surface=view.sourceContent;
@@ -15901,15 +15916,16 @@ function animateSharedCard(view,{from,to,shadeFrom,shadeTo,surfaceFrom,surfaceTo
   // flight, including a shorter interrupted return. Non-shared viewers keep
   // their established spring/opacity choreography.
   const opening=shadeTo===1;
+  const handoff=cardFlightHandoff(opening,shadeFrom,Math.max(0,...(controlFrom||[shadeFrom])));
   const returnOpacity=sharedReveal?cardFlightOpacityTiming(duration):returningSwipe?{duration,easing:"cubic-bezier(.35,0,.36,1)",fill:"both"}:timing;
-  const shadeFrames=sharedReveal?cardFlightOpacityFrames(shadeFrom,shadeTo,"matte",opening):
+  const shadeFrames=sharedReveal?cardFlightOpacityFrames(shadeFrom,shadeTo,"matte",opening,handoff):
     returningSwipe?[{opacity:shadeFrom},{offset:.24,opacity:shadeFrom},{opacity:shadeTo}]:[{opacity:shadeFrom},{opacity:shadeTo}];
-  const surfaceFrames=sharedReveal?cardFlightOpacityFrames(surfaceFrom,surfaceTo,"matte",opening):
+  const surfaceFrames=sharedReveal?cardFlightOpacityFrames(surfaceFrom,surfaceTo,"matte",opening,handoff):
     returningSwipe?[{opacity:surfaceFrom},{offset:.37,opacity:surfaceFrom},{opacity:surfaceTo}]:[{opacity:surfaceFrom},{opacity:surfaceTo}];
   const backdrop=view.d.hasAttribute("data-steady-matte")?null:bg.animate(shadeFrames,returnOpacity);
   const underlay=surface?.animate(surfaceFrames,returnOpacity);
   const controls=[...view.d.querySelectorAll(".lb-x,.lb-flip,.card-viewer-grip")].map((el,i)=>
-    el.animate(sharedReveal?cardFlightOpacityFrames(controlFrom?.[i]??shadeFrom,shadeTo,"content",opening):[{opacity:shadeFrom},{opacity:shadeTo}],
+    el.animate(sharedReveal?cardFlightOpacityFrames(controlFrom?.[i]??shadeFrom,shadeTo,"content",opening,handoff):[{opacity:shadeFrom},{opacity:shadeTo}],
       sharedReveal?returnOpacity:timing));
   const motions=[art,backdrop,underlay,...controls].filter(Boolean);
   view.sharedMotion=motions;
@@ -16408,7 +16424,7 @@ function ro(e){if(e.s<=1){e.s=1,e.tx=0,e.ty=0;return}var t=(e.f.w*e.s-e.f.w)/2+4
   const paintEnlargedPull=frame=>{
     paintCardPull(stage,shade,frame);
     if(sharedReveal&&t.sourceContent&&!t.artworkReturned)t.sourceContent.style.opacity=String(1-frame.shade);
-    if(e.hasAttribute("data-shared-detail"))for(const control of pullControls)control.style.opacity=String(frame.shade);
+    if(e.hasAttribute("data-shared-detail"))for(const control of pullControls)control.style.opacity=String(frame.chrome??frame.shade);
   };
   const resetPull=()=>{
     stage.style.transform="";shade.style.opacity="";
@@ -26772,6 +26788,8 @@ document.addEventListener("visibilitychange",()=>{
     // established geometry remains independent of the synchronized opacity.
     const revealTiming={duration:REVEAL_MS,easing:EASE,fill:"both"};
     const contentTiming=cardFlightOpacityTiming(duration);
+    const initialPanel=panelFrom??(opening?0:1);
+    const handoff=cardFlightHandoff(opening,shadeFrom,Math.max(initialPanel,...(chromeFrom||[opening?0:1])));
     viewer.classList.add("decklist-shared-transition");
     card.classList.add("decklist-shared-art-hidden","decklist-shared-rim-hidden");
     Object.assign(art.style,{left:frame.left+"px",top:frame.top+"px",width:frame.width+"px",height:frame.height+"px"});
@@ -26779,8 +26797,8 @@ document.addEventListener("visibilitychange",()=>{
     // scrollport. Both ends use viewport coordinates even after a finger pull.
     viewer.append(art);
     const move=art.animate([{transform:matrix(from,frame)},{transform:matrix(to,frame)}],timing);
-    const shade=scrim?.animate(cardFlightOpacityFrames(shadeFrom,opening?1:0,"matte",opening),contentTiming);
-    const fades=controls.map((el,i)=>el.animate(cardFlightOpacityFrames(chromeFrom?.[i]??0,opening?1:0,"content",opening),contentTiming));
+    const shade=scrim?.animate(cardFlightOpacityFrames(shadeFrom,opening?1:0,"matte",opening,handoff),contentTiming);
+    const fades=controls.map((el,i)=>el.animate(cardFlightOpacityFrames(chromeFrom?.[i]??(opening?0:1),opening?1:0,"content",opening,handoff),contentTiming));
     const pullSides=decklistPullSidePreviews(viewer);
     const sideMotion=neighbors(viewer).map((el,i)=>{
       // An initial carousel CSS transition may still report an intermediate
@@ -26795,11 +26813,10 @@ document.addEventListener("visibilitychange",()=>{
     // as their only completion clock. Keep detail geometry and material
     // unchanged at rest, even when the content is dragged down.
     const panel=viewer.querySelector("#vinfo");
-    const initialPanel=panelFrom??(opening?0:1);
     if(panel)panel.style.opacity=String(initialPanel);
     if(scrim)scrim.style.opacity=String(shadeFrom);
     for(const el of controls)el.style.opacity=String(chromeFrom?.[controls.indexOf(el)]??(opening?0:1));
-    const panelMotion=panel?.animate(cardFlightOpacityFrames(initialPanel,opening?1:0,"content",opening),contentTiming);
+    const panelMotion=panel?.animate(cardFlightOpacityFrames(initialPanel,opening?1:0,"content",opening,handoff),contentTiming);
     const motion={art,card,animations:[move,shade,panelMotion,...fades,...sideMotion].filter(Boolean),timer:0,handoffFrame:0,handingOff:false,opening,done};
     s.motion=motion;
     const finish=()=>{
@@ -26818,6 +26835,7 @@ document.addEventListener("visibilitychange",()=>{
     const deadline=performance.now()+duration+160;
     const fallback=()=>{
       if(state!==s||s.motion!==motion||motion.handingOff)return;
+      if(clock.playState==="paused"){motion.timer=setTimeout(fallback,80);return;}
       if(clock.playState!=="finished"&&performance.now()<deadline){
         motion.timer=setTimeout(fallback,16);return;
       }
@@ -26961,8 +26979,8 @@ document.addEventListener("visibilitychange",()=>{
   });
 })();
 
-/* The shared card detail uses one independent artwork plane, one panel
-   opacity and one scrim opacity. The original card image stays in its
+/* The shared card detail uses one independent artwork plane, existing
+   sheet material and scrim, and separate foreground visibility. The original card image stays in its
    source row (with its label and hit target intact), not a feedback lock. */
 (()=>{
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
@@ -26971,6 +26989,8 @@ document.addEventListener("visibilitychange",()=>{
   const exactKeys=["data-directory-exact","data-magic-preview-exact","data-magic-printing-exact","data-home-exact","data-key","data-cxpick"];
   let origin=null,state=null;
   const sheetOf=()=>document.querySelector(".sheet.cdsheet");
+  const foreground=sheet=>[...sheet.querySelectorAll(":scope > .sheet-chrome,:scope > .sheet-scroll")];
+  const readForeground=sheet=>foreground(sheet).map(el=>Number(getComputedStyle(el).opacity));
   const rectOf=el=>{
     const r=el?.getBoundingClientRect();
     return r&&r.width>2&&r.height>2?r:null;
@@ -27088,14 +27108,15 @@ document.addEventListener("visibilitychange",()=>{
     stop(s);s.bridgeRelease?.();hideSource(s,false);
     if(state===s)state=null;
   }
-  function flight(s,{art,from,to,frame,opening,shadeFrom,panelFrom,done}){
+  function flight(s,{art,from,to,frame,opening,shadeFrom,panelFrom,foregroundFrom,done}){
     const sheet=s.sheet,bg=sheet.previousElementSibling,card=sheet.querySelector("#cdimg");
     const duration=opening?OPEN_MS:CLOSE_MS;
     const timing={duration,easing:EASE,fill:"both"};
-    // The matte leads the information on entry and outlasts it on return.
-    // Both still start immediately, settle with artwork, and reverse from
-    // the sampled presentation. No second material or decorative wait.
+    // Fade the actual sheet material separately from its readable content.
+    // Never paint fading text/controls over a partially revealed grid.
     const revealTiming=cardFlightOpacityTiming(duration);
+    const front=foreground(sheet),initial=foregroundFrom||front.map(()=>opening?0:1);
+    const handoff=cardFlightHandoff(opening,Math.min(shadeFrom,panelFrom),Math.max(0,...initial));
     sheet.classList.add("discovery-shared-transition");
     if(art){
       card?.classList.add("decklist-shared-art-hidden");
@@ -27107,9 +27128,10 @@ document.addEventListener("visibilitychange",()=>{
     if(bg){bg.style.animation="none";bg.style.transition="none";bg.getAnimations().forEach(a=>a.cancel());bg.classList.add("discovery-motion-scrim");bg.style.opacity=String(shadeFrom);}
     sheet.style.opacity=String(panelFrom);
     const move=art?.animate([{transform:matrix(from,frame)},{transform:matrix(to,frame)}],timing);
-    const shade=bg?.animate(cardFlightOpacityFrames(shadeFrom,opening?1:0,"matte",opening),revealTiming);
-    const panel=sheet.animate(cardFlightOpacityFrames(panelFrom,opening?1:0,"content",opening),revealTiming);
-    const motion={art,animations:[move,shade,panel].filter(Boolean),timer:0,handoffFrame:0,handingOff:false,opening,done};
+    const shade=bg?.animate(cardFlightOpacityFrames(shadeFrom,opening?1:0,"matte",opening,handoff),revealTiming);
+    const panel=sheet.animate(cardFlightOpacityFrames(panelFrom,opening?1:0,"matte",opening,handoff),revealTiming);
+    const content=front.map((el,i)=>el.animate(cardFlightOpacityFrames(initial[i]??0,opening?1:0,"content",opening,handoff),revealTiming));
+    const motion={art,animations:[move,shade,panel,...content].filter(Boolean),timer:0,handoffFrame:0,handingOff:false,opening,done};
     s.motion=motion;
     const finish=()=>{
       if(state!==s||s.motion!==motion||!sheet.isConnected||motion.handingOff)return;
@@ -27130,6 +27152,7 @@ document.addEventListener("visibilitychange",()=>{
     const deadline=performance.now()+duration+160;
     const fallback=()=>{
       if(state!==s||s.motion!==motion||motion.handingOff)return;
+      if(clock.playState==="paused"){motion.timer=setTimeout(fallback,80);return;}
       if(clock.playState!=="finished"&&performance.now()<deadline){
         motion.timer=setTimeout(fallback,16);return;
       }
@@ -27165,7 +27188,7 @@ document.addEventListener("visibilitychange",()=>{
       const art=snapshot(s.motion.art),from=rectOf(s.motion.art);
       if(art&&from){
         origin.reversal={art,from,shade:Number(getComputedStyle(s.sheet.previousElementSibling).opacity),
-          panel:Number(getComputedStyle(s.sheet).opacity)};
+          panel:Number(getComputedStyle(s.sheet).opacity),foreground:readForeground(s.sheet)};
       }
     }
   },true);
@@ -27187,7 +27210,7 @@ document.addEventListener("visibilitychange",()=>{
     const s=state={sheet,source,identity:tapped.identity,motion:null,closing:false};
     if(art){bridge(s,art,tapped.img);hideSource(s,true);}
     flight(s,{art,from,to,frame:to,opening:true,
-      shadeFrom:tapped.reversal?.shade??0,panelFrom:tapped.reversal?.panel??0,done:()=>{}});
+      shadeFrom:tapped.reversal?.shade??0,panelFrom:tapped.reversal?.panel??0,foregroundFrom:tapped.reversal?.foreground,done:()=>{}});
     bindClip(sheet);
     sheet.addEventListener("pointerdown",event=>{
       if(state===s&&s.motion&&!s.closing&&!event.target.closest(".cdx"))stop(s);
@@ -27220,6 +27243,7 @@ document.addEventListener("visibilitychange",()=>{
       const bg=current.previousElementSibling;
       const shadeFrom=Number(getComputedStyle(bg||current).opacity);
       const panelFrom=Number(getComputedStyle(current).opacity);
+      const foregroundFrom=readForeground(current);
       // Preserve a finger-dragged sheet in its actual position; do not
       // restore the top before reverse motion (the visible one-frame snap).
       const transform=getComputedStyle(current).transform;
@@ -27232,7 +27256,7 @@ document.addEventListener("visibilitychange",()=>{
       // Restore the source focus and admit the next touch immediately.
       current.style.pointerEvents="none";if(bg)bg.style.pointerEvents="none";
       releaseCoreModal(current,true);
-      flight(s,{art,from,to:target,frame:from,opening:false,shadeFrom,panelFrom,done:()=>{
+      flight(s,{art,from,to:target,frame:from,opening:false,shadeFrom,panelFrom,foregroundFrom,done:()=>{
         restore(s);
         (close||K)();
       }});

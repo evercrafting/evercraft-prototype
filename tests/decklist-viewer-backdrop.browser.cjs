@@ -89,13 +89,13 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
           closeVisible:!!el.querySelector(".v-close")
         };
       });
-      assert(closing.chrome<0.85&&closing.chrome>0.05,JSON.stringify(closing));
+      assert(closing.chrome<.005,"outgoing controls must be gone once the grid is clearing: "+JSON.stringify(closing));
       assert.equal(closing.count,1);
       assert.equal(closing.close,1);
       assert(closing.countVisible&&closing.closeVisible,"controls stay mounted while the viewer closes");
       assert.match(closing.blur,/blur\(22px\)/,"keep the backdrop material stable throughout the fade");
       assert.match(closing.panel,/rgba\(16,\s*18,\s*20,\s*0\.68\)/,"preserve approved glass material");
-      assert(closing.scrim<.85&&closing.scrim>0,"scrim starts clearing with the returning card");
+      assert(closing.scrim<.99&&closing.scrim>0,"scrim clears after the outgoing controls retire");
       assert.equal(closing.centerRim,"none","empty center card rim must not remain visible");
       assert.equal(closing.flights,1,"exactly one returning face");
       assert.match(closing.flyingRim,/rgba\(255,\s*255,\s*255,\s*0\.22\)/,"the rim remains on the returning card");
@@ -107,7 +107,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         const panel=viewer.querySelector("#vinfo"),scrim=viewer.querySelector(".scrim"),chrome=viewer.querySelector(".v-top");
         const duration=flight.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.transform)).effect.getTiming().duration;
         const layers=[scrim,panel,chrome].map(node=>node.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.opacity!==undefined)));
-        const samples=[.42,.75,.95].map(progress=>{
+        const samples=[.12,.25,.42,.75,.95].map(progress=>{
           for(const animation of [...layers,...flight.getAnimations()]){animation.pause();animation.currentTime=duration*progress;}
           return [scrim,panel,chrome].map(node=>Number(getComputedStyle(node).opacity));
         });
@@ -115,8 +115,10 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       });
       assert.deepEqual(layerClock.durations,[layerClock.duration,layerClock.duration,layerClock.duration]);
       for(const [shade,panel,chrome] of layerClock.samples){
-        assert(shade>0&&shade<1&&panel>0&&panel<shade&&chrome>0&&chrome<shade,JSON.stringify(layerClock));
+        assert(shade>=0&&shade<=1&&(Math.max(panel,chrome)<.005||shade>.995),JSON.stringify(layerClock));
       }
+      assert(layerClock.samples.some(([shade,panel,chrome])=>shade<.95&&panel<.005&&chrome<.005));
+      assert(layerClock.samples.some(([shade,panel,chrome])=>shade>.995&&panel>.05&&chrome>.05));
       await page.evaluate(()=>{
         for(const animation of document.querySelector(".viewer")?.getAnimations({subtree:true})||[])animation.finish();
       });
