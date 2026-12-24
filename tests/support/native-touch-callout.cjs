@@ -71,7 +71,10 @@ async function assertSharedTapFeedback(locator,faceSelector=null,{excluded=false
     const current=()=>face.getAnimations().find(a=>a.id==="evercraft-shared-tap-feedback");
     const accepted=send("pointerdown",100),animation=current();
     if(excluded){send("pointercancel",100);return {accepted,absent:!animation}}
-    if(!animation)return {accepted,missing:true};
+    if(!animation)return {accepted,missing:true,reduce:matchMedia("(prefers-reduced-motion: reduce)").matches,
+      control:el.outerHTML.slice(0,260),face:face.outerHTML.slice(0,220),hidden:document.hidden,inert:!!el.closest("[inert]"),
+      faceVisible:face.getClientRects().length>0,animationAPI:typeof face.animate,
+      other:face.getAnimations().map(a=>({id:a.id,state:a.playState}))};
     const frames=animation.effect.getKeyframes(),timing=animation.effect.getTiming(),hash=location.hash;
     animation.currentTime=80;
     const moved=send("pointermove",120);
