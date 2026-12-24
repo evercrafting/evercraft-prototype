@@ -3866,13 +3866,15 @@ function renderInboxLayout(sheet=document.querySelector(".notification-sheet")){
       else if(date>0&&Number.isFinite(date))time.dateTime=new Date(date).toISOString();
       else time.removeAttribute("datetime");
     }
-    if(!row.querySelector(".notify-hide")){
-      const hide=document.createElement("button");
-      hide.className="notify-hide ec-floating-control";hide.type="button";
-      hide.setAttribute("aria-label","Hide notification from this view");
-      hide.innerHTML=m.x;
-      hide.onclick=()=>hideInboxRow(row,sheet);
-      row.append(hide);
+    if(!row.querySelector(".notify-clear")){
+      const clear=document.createElement("button");
+      clear.className="notify-clear";clear.type="button";
+      clear.setAttribute("aria-label","Clear notification from this view");
+      clear.setAttribute("aria-description",row.querySelector("b")?.textContent||"Notification");
+      clear.textContent="Clear";
+      clear.onclick=()=>hideInboxRow(row,sheet);
+      clear.onfocus=()=>revealInboxRow(sheet,row);
+      row.append(clear);
     }
     groups[index].push(row);
   }
@@ -3888,42 +3890,74 @@ function renderInboxLayout(sheet=document.querySelector(".notification-sheet")){
   empty.textContent=state.filter==="unread"?"No unread notifications.":"No notifications yet.";
   for(const button of sheet.querySelectorAll("[data-inbox-filter]"))
     button.setAttribute("aria-pressed",String(button.dataset.inboxFilter===state.filter));
+  if(state.revealed&&!groups.some(group=>group.includes(state.revealed)))revealInboxRow(sheet,null);
   const mark=sheet.querySelector('[data-a="read-all-inbox"]');
   const unread=rows.some(row=>row.classList.contains("unread"));
-  if(!unread&&document.activeElement===mark)sheet.querySelector('[data-a="closesheet"]').focus({preventScroll:true});
+  const clearAll=sheet.querySelector("[data-inbox-clear-all]");
+  const trigger=sheet.querySelector("[data-inbox-options]");
+  if(!unread&&document.activeElement===mark)trigger.focus({preventScroll:true});
   mark.disabled=!unread;
+  clearAll.disabled=!rows.some(row=>!state.hidden.has(row.dataset.noteKey));
+  if(clearAll.disabled&&document.activeElement===clearAll)trigger.focus({preventScroll:true});
+}
+function revealInboxRow(sheet,row){
+  const state=inboxPanels.get(sheet);
+  if(!state)return;
+  if(state.revealed&&state.revealed!==row){
+    state.revealed.removeAttribute("data-note-revealed");
+    state.revealed.style.transform="";
+  }
+  state.revealed=row;
+  if(row){
+    row.setAttribute("data-note-revealed","");
+    row.style.transform="translateX(-85px)";
+  }
 }
 function hideInboxRow(row,sheet){
   const state=inboxPanels.get(sheet);
   if(!state||state.hidden.has(row.dataset.noteKey))return;
   state.hidden.add(row.dataset.noteKey);
   const active=row.contains(document.activeElement);
+  if(state.revealed===row)state.revealed=null;
   const finish=()=>{
     if(!sheet.isConnected)return;
     renderInboxLayout(sheet);
-    if(active)sheet.querySelector('[data-inbox-filter][aria-pressed="true"]')?.focus({preventScroll:true});
+    if(active&&(document.activeElement===document.body||row.contains(document.activeElement)))sheet.querySelector('[data-inbox-filter][aria-pressed="true"]')?.focus({preventScroll:true});
   };
   if(matchMedia("(prefers-reduced-motion: reduce)").matches||!row.animate)finish();
   else row.animate([{opacity:1,transform:row.style.transform||"none"},{opacity:0,transform:"translateX(-100px)"}],
     {duration:140,easing:"ease-out",fill:"both"}).finished.then(finish,finish);
 }
 function inboxRowsGesture(sheet){
-  let drag,suppressUntil=0;
+  let drag,suppressUntil=0,hold;
   const content=sheet.querySelector(".notify-content");
+  const cancelHold=()=>{clearTimeout(hold);hold=undefined;};
   content.addEventListener("pointerdown",event=>{
-    // Only the compatibility click from the completed swipe is stale.
-    // A new primary contact may immediately filter or open another row.
+    // Only the compatibility click from the completed gesture is stale.
     if(event.isPrimary)suppressUntil=0;
-    if(event.pointerType!=="touch"||!event.isPrimary)return;
+    cancelHold();
+    if(event.pointerType!=="touch"||!event.isPrimary){
+      if(drag){drag.row.style.transform="";drag.row.removeAttribute("data-note-revealed");revealInboxRow(sheet,null);}
+      drag=null;return;
+    }
     const row=event.target.closest(".notify-row");
-    if(row)drag={row,id:event.pointerId,x:event.clientX,y:event.clientY,active:false};
+    if(event.target.closest(".notify-clear"))return;
+    revealInboxRow(sheet,null);
+    if(!row)return;
+    const contact=drag={row,id:event.pointerId,x:event.clientX,y:event.clientY,active:false,held:false};
+    hold=setTimeout(()=>{
+      if(drag!==contact||!row.isConnected||!sheet.isConnected)return;
+      contact.held=true;revealInboxRow(sheet,row);
+    },480);
   });
   content.addEventListener("pointermove",event=>{
-    if(!drag||drag.id!==event.pointerId)return;
+    if(!drag||drag.id!==event.pointerId||drag.held)return;
     const x=event.clientX-drag.x,y=event.clientY-drag.y;
     if(!drag.active&&Math.max(Math.abs(x),Math.abs(y))>9){
+      cancelHold();
       if(x>=-9||Math.abs(x)<Math.abs(y)*1.4){drag=null;return;}
       drag.active=true;
+      drag.row.setAttribute("data-note-revealed","");
       try{content.setPointerCapture(event.pointerId);}catch{}
     }
     if(drag.active){
@@ -3939,15 +3973,78 @@ function inboxRowsGesture(sheet){
     if(!drag||drag.id!==event.pointerId)return;
     // Moving implicit touch capture off the row button emits a bubbling loss.
     if(event.type==="lostpointercapture"&&content.hasPointerCapture(event.pointerId))return;
+    cancelHold();
     const held=drag;drag=null;
-    if(held.active)suppressUntil=performance.now()+300;
-    if(event.type==="pointerup"&&held.active&&event.clientX-held.x< -59)hideInboxRow(held.row,sheet);
-    else held.row.style.transform="";
+    if(held.active||held.held)suppressUntil=performance.now()+300;
+    if(held.held){
+      if(event.type!=="pointerup")revealInboxRow(sheet,null);
+      return;
+    }
+    const distance=held.x-event.clientX;
+    if(event.type==="pointerup"&&held.active&&distance>59)hideInboxRow(held.row,sheet);
+    else if(event.type==="pointerup"&&held.active&&distance>30)revealInboxRow(sheet,held.row);
+    else {held.row.style.transform="";held.row.removeAttribute("data-note-revealed");}
   }
   for(const event of ["pointerup","pointercancel","lostpointercapture"])content.addEventListener(event,end);
   content.addEventListener("click",event=>{
     if(event.detail&&performance.now()<suppressUntil){event.preventDefault();event.stopImmediatePropagation();}
   },true);
+  content.addEventListener("contextmenu",event=>{
+    const row=event.target.closest(".notify-row");
+    if(!row)return;
+    event.preventDefault();cancelHold();
+    if(drag)drag.held=true;
+    revealInboxRow(sheet,row);
+  });
+  content.addEventListener("keydown",event=>{
+    const row=event.target.closest(".notify-row");
+    if(row&&(event.key==="ContextMenu"||event.shiftKey&&event.key==="F10")){
+      event.preventDefault();revealInboxRow(sheet,row);row.querySelector(".notify-clear")?.focus({preventScroll:true});
+    }
+  });
+}
+function setupInboxOptions(sheet){
+  const trigger=sheet.querySelector("[data-inbox-options]");
+  const menu=sheet.querySelector("#inbox-options");
+  const close=focus=>{
+    if(menu.hidden)return false;
+    menu.hidden=true;trigger.setAttribute("aria-expanded","false");
+    if(focus)trigger.focus({preventScroll:true});
+    return true;
+  };
+  trigger.onclick=()=>{
+    if(close(false))return;
+    revealInboxRow(sheet,null);
+    menu.hidden=false;trigger.setAttribute("aria-expanded","true");
+    menu.querySelector("button:not(:disabled)")?.focus({preventScroll:true});
+  };
+  menu.querySelector('[data-a="read-all-inbox"]').addEventListener("click",()=>close(true));
+  menu.querySelector("[data-inbox-clear-all]").onclick=()=>{
+    const state=inboxPanels.get(sheet);
+    if(!state)return;
+    for(const row of [...state.local.values(),...state.social])state.hidden.add(row.dataset.noteKey);
+    revealInboxRow(sheet,null);close(true);renderInboxLayout(sheet);
+  };
+  sheet.addEventListener("pointerdown",event=>{
+    if(!menu.contains(event.target)&&!trigger.contains(event.target))close(false);
+    const state=inboxPanels.get(sheet);
+    if(state?.revealed&&!state.revealed.contains(event.target))revealInboxRow(sheet,null);
+  });
+  sheet.addEventListener("focusin",event=>{
+    if(!menu.contains(event.target)&&!trigger.contains(event.target))close(false);
+    const state=inboxPanels.get(sheet);
+    if(state?.revealed&&!state.revealed.contains(event.target))revealInboxRow(sheet,null);
+  });
+  sheet.addEventListener("keydown",event=>{
+    if(event.key!=="Escape")return;
+    const state=inboxPanels.get(sheet);
+    if(close(true)){event.preventDefault();event.stopPropagation();}
+    else if(state?.revealed){
+      const primary=state.revealed.firstElementChild;
+      revealInboxRow(sheet,null);primary?.focus({preventScroll:true});
+      event.preventDefault();event.stopPropagation();
+    }
+  });
 }
 function setLocalInbox(sheet,items){
   const state=sheet&&inboxPanels.get(sheet);
@@ -3967,8 +4064,11 @@ function setLocalInbox(sheet,items){
 }
 function openInbox(){
   const sheet=le('<header class="pk-head notify-header"><h3 id="inbox-title">Notifications</h3><div class="notify-header-actions">'+
-    '<button type="button" class="ib" data-a="read-all-inbox" aria-label="Mark all as read" title="Mark all as read" disabled>'+m.check+
-    '</button><button class="ec-floating-control ib" data-a="closesheet" aria-label="Close notifications">'+m.x+'</button></div></header>'+
+    '<button type="button" class="ib" data-inbox-options aria-label="Notification options" aria-expanded="false" aria-controls="inbox-options">'+m.more+'</button>'+
+    '<div class="notify-options" id="inbox-options" role="group" aria-label="Notification actions" hidden>'+
+    '<button type="button" data-a="read-all-inbox" disabled>'+m.check+'Mark all as read</button>'+
+    '<button type="button" data-inbox-clear-all disabled>'+m.trash+'Clear all from this view</button></div>'+
+    '<button class="ec-floating-control ib" data-a="closesheet" aria-label="Close notifications">'+m.x+'</button></div></header>'+
     '<div class="notify-content"><div class="notify-actions" role="group" aria-label="Filter notifications">'+
     '<button type="button" data-inbox-filter="all" aria-pressed="true">All</button><button type="button" data-inbox-filter="unread" aria-pressed="false">Unread</button></div>'+
     (accountSocialBeta?'<div data-social-notifications><p role="status" class="mut" hidden></p></div>':"")+
@@ -3978,7 +4078,7 @@ function openInbox(){
   for(const control of sheet.querySelectorAll("[data-inbox-filter]"))control.onclick=()=>{
     inboxPanels.get(sheet).filter=control.dataset.inboxFilter;renderInboxLayout(sheet);
   };
-  inboxRowsGesture(sheet);
+  inboxRowsGesture(sheet);setupInboxOptions(sheet);
   sheet.setAttribute("aria-labelledby","inbox-title");
   sheet.querySelector('[data-a="closesheet"]').focus({preventScroll:true});
   setLocalInbox(sheet,inboxItems());
@@ -25807,11 +25907,11 @@ function accountEditorControls(node){
     if(mounted.settings==="about"&&node.closest(".settings-about")&&node.matches("[data-a='copy-diagnostics'],#settings-diagnostics"))return true;
     return false;
   }
-  if(mounted.settings==='notifications')return node.matches?.("a[href='#/settings'],[data-release-reminders-setting],[data-commander-policy-notices-setting],[data-a='open-inbox']")===true||!!node.closest?.(".notification-sheet")&&node.matches?.("button[data-a='closesheet'],button[data-a='read-all-inbox'],[data-a='read-inbox'],button[data-inbox-filter],button.notify-hide")===true;
+  if(mounted.settings==='notifications')return node.matches?.("a[href='#/settings'],[data-release-reminders-setting],[data-commander-policy-notices-setting],[data-a='open-inbox']")===true||!!node.closest?.(".notification-sheet")&&node.matches?.("button[data-a='closesheet'],button[data-a='read-all-inbox'],[data-a='read-inbox'],button[data-inbox-filter],button.notify-clear,button[data-inbox-options],button[data-inbox-clear-all]")===true;
   if(!editor){
     const href=node.getAttribute?.("href");
     if(mountedBrowseAllows(mounted,node))return true;
-    if(node.matches?.("#app [data-a='open-inbox'], #dock [data-a='open-inbox']")||node.closest?.(".notification-sheet")&&node.matches?.("button[data-a='closesheet'],button[data-a='read-all-inbox'],[data-a='read-inbox'],button[data-inbox-filter],button.notify-hide"))return true;
+    if(node.matches?.("#app [data-a='open-inbox'], #dock [data-a='open-inbox']")||node.closest?.(".notification-sheet")&&node.matches?.("button[data-a='closesheet'],button[data-a='read-all-inbox'],[data-a='read-inbox'],button[data-inbox-filter],button.notify-clear,button[data-inbox-options],button[data-inbox-clear-all]"))return true;
     // Preserve the real menu entry to independently authenticated Social;
     // all unrelated legacy mutations remain blocked.
     if(node.matches?.("#app [data-a='drawer'],.drawer [data-a='closedrawer']")&&
