@@ -28,6 +28,8 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
     const reload=p.getByRole("button",{name:"Reload EverCraft",exact:true});
     await p.goto(host.base+"#/home",{waitUntil:"domcontentloaded"});
     assert.equal(await reload.isVisible(),false,"while opening, no premature recovery action");
+    assert.equal(await p.locator("#evercraft-launch-check").isVisible(),false,"no normal-opening interstitial even when bootstrap cannot load");
+    assert.equal(await p.locator("#evercraft-launch-check [role=status]").textContent(),"","normal launch status is silent");
     await reload.waitFor();
     await p.getByText("EverCraft is taking longer to reopen.",{exact:true}).waitFor();
     assert(await p.locator("html").getAttribute("data-evercraft-recovery")!==null);
