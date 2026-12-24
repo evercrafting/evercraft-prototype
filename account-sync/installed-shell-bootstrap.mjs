@@ -1,7 +1,7 @@
 import {createNativeCatalog} from './native-catalog.mjs';
 import {openInstalledShellLibrary} from './shell-library.mjs';
 import {createAccountShellMount} from './shell-mount.mjs';
-import {createInstalledBackupPort} from './installed-backup.mjs';
+import {createInstalledBackupPort,recordVerifiedDeviceTransfer} from './installed-backup.mjs';
 import {mountAccountPreferences} from './preference-panel.mjs';
 import {mountAccountProfile} from './profile-panel.mjs';
 import {createDeviceStateStore} from './device-state.mjs';
@@ -151,7 +151,7 @@ export function connectRetainedDeviceBackup({account,client,window,isCurrent,ope
   const ports=window.EvercraftAccountSyncPorts;
   if(!ports||!isCurrent())throw Error('Account library unavailable');
   const scope=account.syncScope();
-  let closed=false,binding=null,opening=null,epoch=0;
+  let closed=false,binding=null,opening=null,epoch=0,reviewedRaw=null;
   const current=()=>{
     const latest=account.syncScope();
     return !closed&&isCurrent()&&latest?.subject===scope?.subject&&latest?.generation===scope?.generation?latest:null;
@@ -175,6 +175,7 @@ export function connectRetainedDeviceBackup({account,client,window,isCurrent,ope
       return {
         async prepare(selected){
           const ticket=++epoch;
+          reviewedRaw=window.localStorage.getItem('ec5');
           const lifecycle=await open();
           if(!current()||ticket!==epoch)throw Error('Review changed');
           adoption??=lifecycle.guestAdoption(options);
@@ -184,11 +185,22 @@ export function connectRetainedDeviceBackup({account,client,window,isCurrent,ope
           if(!current()||!adoption)throw Error('Review unavailable');
           return adoption.confirm(input);
         },
-        cancel(){++epoch;adoption?.cancel();}
+        cancel(){++epoch;reviewedRaw=null;adoption?.cancel();}
       };
     }},
     storage:{getItem:key=>{if(!current())throw Error('Account changed');return window.localStorage.getItem(key);}},
-    decodeLibrary:ports.decodeLibrary,readBundledCards:ports.readBundledCards,lookupExact:ports.lookupExact
+    decodeLibrary:ports.decodeLibrary,readBundledCards:ports.readBundledCards,lookupExact:ports.lookupExact,
+    async activate({selected,results}){
+      const raw=reviewedRaw,ticket=epoch;
+      const valid=()=>!!current()&&ticket===epoch&&window.localStorage.getItem('ec5')===raw;
+      if(!valid()||!binding||results.length!==selected.length)return false;
+      // Check the actual renderer projection, not merely a successful write.
+      const snapshot=await binding.shell.snapshot();
+      if(!valid()||!binding.shell.isCurrent(snapshot)||snapshot.entries.some(e=>e.state!=='deleted'&&(!e.projection||!e.editable))||
+         !results.every(r=>snapshot.entries.some(e=>e.deckId===r.deckId&&e.state==='cached'&&e.editable&&e.projection)))return false;
+      if(!await recordVerifiedDeviceTransfer({storage:window.localStorage,scope,raw,isCurrent:valid})||!valid())return false;
+      window.location.reload();return true;
+    }
   });
   backup.mount({window,account:scopedAccount});
   return {close(){

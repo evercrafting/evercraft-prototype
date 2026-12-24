@@ -5,7 +5,7 @@
 const same=(a,b)=>!!a&&!!b&&a.subject===b.subject&&a.generation===b.generation;
 const exact=(value,keys)=>!!value&&typeof value==='object'&&!Array.isArray(value)&&
   Object.keys(value).length===keys.length&&keys.every(k=>Object.hasOwn(value,k));
-export function createAccountReleaseAdmission({currentScope,readMode,activate,retain,now=Date.now,notify=()=>{},deviceLibraryState=()=> 'empty'}){
+export function createAccountReleaseAdmission({currentScope,readMode,activate,retain,isTransferred=async()=>false,now=Date.now,notify=()=>{},deviceLibraryState=()=> 'empty'}){
   let confirmed=null,flight=null,sealed=null,binding=null,deferred=null,retained=null;
   const closeRetained=()=>{const previous=retained;retained=null;previous?.binding?.close();};
   function retainedCurrent(scope){return !sealed&&deferred?.state==='present'&&same(deferred.scope,scope)&&live(scope)&&same(confirmed?.scope,scope)&&confirmed.mode==='canonical'&&now()-confirmed.at<60000;}
@@ -36,7 +36,7 @@ export function createAccountReleaseAdmission({currentScope,readMode,activate,re
     if(flight&&same(flight.scope,current))return flight.promise;
     const scope={...current},ticket={scope};
     flight=ticket;
-    const run=Promise.resolve().then(readMode).then(receipt=>{
+    const run=Promise.resolve().then(readMode).then(async receipt=>{
       if(flight!==ticket||!live(scope))return false;
       const row=receipt?.data;
       if(typeof receipt?.isCurrent!=='function'||!receipt.isCurrent()||!exact(row,['subject','data'])||
@@ -52,7 +52,9 @@ export function createAccountReleaseAdmission({currentScope,readMode,activate,re
       // private-copy settings port may open only after explicit review.
       let state='unknown';
       try{const observed=deviceLibraryState();if(['empty','present','unknown'].includes(observed))state=observed;}catch{}
-      if(state!=='empty'){
+      const transferred=state==='present'&&await isTransferred(scope);
+      if(flight!==ticket||!live(scope)||!receipt.isCurrent())return false;
+      if(state!=='empty'&&!transferred){
         deferred={scope,state};
         notify('Device library retained. Account deck sync is not active for this device library.');
         return checkRetained(scope);

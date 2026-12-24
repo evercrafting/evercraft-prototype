@@ -4,12 +4,12 @@ import {createAccountReleaseAdmission} from '../account-sync/release-admission.m
 
 const A={subject:'a',generation:1},B={subject:'b',generation:2};
 const receipt=(scope,mode,isCurrent=()=>true)=>({data:{subject:scope.subject,data:{mode}},isCurrent});
-const fixture=({mode='legacy',start=A,readMode,activate,deviceLibraryState,retain}={})=>{
+const fixture=({mode='legacy',start=A,readMode,activate,deviceLibraryState,retain,isTransferred}={})=>{
   let scope=start,now=1,reads=0,mounts=0,writes=0,notifications=[];
   const port=createAccountReleaseAdmission({currentScope:()=>scope,now:()=>now,
     readMode:()=>{++reads;return readMode?readMode():receipt(scope,mode);},
     activate:async (...args)=>{++mounts;return activate?activate(...args):{writeSocialProfile:async()=>{++writes;return true;}};},
-    notify:value=>notifications.push(value),deviceLibraryState,retain});
+    notify:value=>notifications.push(value),deviceLibraryState,retain,isTransferred});
   return {port,setScope:value=>scope=value,advance:value=>now+=value,counts:()=>({reads,mounts,writes}),notifications};
 };
 test('guest remains local; signed-in device writes need exact renewable legacy receipt',async()=>{
@@ -97,10 +97,11 @@ test('unknown storage and paused or legacy mode never expose the retained copy p
   }
 });
 test('late retained initialization is closed after an actor switch',async()=>{
-  let complete,close=0,guard;
+  let complete,close=0,guard,started;
+  const ready=new Promise(r=>started=r);
   const f=fixture({mode:'canonical',deviceLibraryState:()=> 'present',
-    retain:(_,current)=>{guard=current;return new Promise(r=>complete=r);}});
-  const pending=f.port.check();await Promise.resolve();await Promise.resolve();
+    retain:(_,current)=>{guard=current;started();return new Promise(r=>complete=r);}});
+  const pending=f.port.check();await ready;
   f.setScope(B);await f.port.check();
   assert.equal(guard(),false);complete({close(){++close;}});await pending;assert.equal(close,1);
   assert.equal(f.counts().mounts,0);
@@ -110,4 +111,18 @@ test('retained initialization failure is bounded and requires a meaningful chang
     retain:()=>{++opens;throw Error('asset unavailable');}});
   await f.port.check();await f.port.check();await f.port.check();
   assert.equal(opens,1);assert.equal(f.port.deviceWritable(),true);assert.equal(f.counts().mounts,0);
+});
+
+test('only an explicitly transferred exact device library can enter canonical editing on reopen',async()=>{
+  const f=fixture({mode:'canonical',deviceLibraryState:()=> 'present',isTransferred:async scope=>scope.subject===A.subject,
+    retain:()=>{assert.fail('verified transferred library should not remain deferred');}});
+  assert.ok(await f.port.check());
+  assert.equal(f.counts().mounts,1);assert.equal(f.port.deviceWritable(),false);
+});
+test('receipt verification in flight cannot admit a different account',async()=>{
+  let finish,started;
+  const ready=new Promise(r=>started=r);
+  const f=fixture({mode:'canonical',deviceLibraryState:()=> 'present',isTransferred:()=>{started();return new Promise(r=>finish=r);}});
+  const pending=f.port.check();await ready;f.setScope(B);finish(true);
+  assert.equal(await pending,false);assert.equal(f.counts().mounts,0);
 });

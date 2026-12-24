@@ -16,7 +16,7 @@ function fixture(){
     async read(s,d){return structuredClone(rows.get(s+d)??null);},async deckIds(s){return [...rows.values()].filter(x=>x.subject===s).map(x=>x.deckId);}};
   const currentScope=()=>scope,newId=()=>id(n++);
   const queue=createAccountOutbox({storage,currentSession:currentScope,newId,send:async()=>{throw Error('offline');}});
-  const controller=()=>createGuestAdoption({currentScope,newId,resolveCard,readGuestDeck:s=>sources.get(s),enqueueGuestCopy:queue.enqueueGuestCopy});
+  const controller=(verifyGuestCopies)=>createGuestAdoption({verifyGuestCopies,currentScope,newId,resolveCard,readGuestDeck:s=>sources.get(s),enqueueGuestCopy:queue.enqueueGuestCopy});
   return {storage,rows,sources,queue,controller,setScope:s=>scope=s,setFail:b=>fail=b};
 }
 const confirm=(controller,preview)=>controller.confirm({confirmationId:preview.confirmationId,choice:'copy-privately'});
@@ -68,4 +68,24 @@ test('quota failure remains unavailable; retry retains original and creates only
   const row=[...f.rows.values()][0];
   await f.storage.change(A,row.deckId,x=>({...x,conflict:{revision:'f'.repeat(64)}}));
   assert.equal((await confirm(sameCopy,preview)).results[0].state,'conflict');assert.equal(f.rows.size,1);
+});
+
+test('activation requires an independent full-content readback and cannot be implied by queue success',async()=>{
+  const f=fixture();let checked=0;
+  const c=f.controller(async reviewed=>{checked++;assert.equal(reviewed[0].payload.cards[0].qty,30);return false;});
+  const p=await c.prepare(['guest-local']);
+  const response=await c.confirm({confirmationId:p.confirmationId,choice:'copy-privately',activate:true});
+  assert.equal(response.results[0].state,'queued');assert.equal(response.verified,false);assert.equal(checked,1);
+  const c2=f.controller(async reviewed=>{assert.equal(reviewed[0].deckId,response.results[0].deckId);return true;});
+  const p2=await c2.prepare(['guest-local']);
+  assert.equal((await c2.confirm({confirmationId:p2.confirmationId,choice:'copy-privately',activate:true})).verified,true);
+  assert.equal(f.rows.size,1);
+});
+test('receipt cannot be activated without a readback port, and account change during readback fences activation',async()=>{
+  const f=fixture(),c=f.controller(),p=await c.prepare(['guest-local']);
+  await assert.rejects(c.confirm({confirmationId:p.confirmationId,choice:'copy-privately',activate:true}));
+  assert.equal(f.rows.size,0);
+  const c2=f.controller(async()=>{f.setScope({subject:B,generation:2});return true;});
+  const p2=await c2.prepare(['guest-local']);
+  await assert.rejects(c2.confirm({confirmationId:p2.confirmationId,choice:'copy-privately',activate:true}));
 });

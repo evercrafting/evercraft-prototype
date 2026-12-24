@@ -1,7 +1,7 @@
 import {createInstalledSettings,addAccountSettingsUI} from './settings.mjs?v=account-settings-session1-profile-polish1-semantic-states1-success-notice1-syncsettings1';
 import {createAppAccount,routes} from './app-account.mjs?v=phone-signin1-profile-polish1';
 import {pagesClient} from '../pages-client.mjs?v=social-session-recovery1-datamode1-shared-session1-reject2';
-import {createAccountReleaseAdmission} from '../../account-sync/release-admission.mjs?v=retained-device-copy1';
+import {createAccountReleaseAdmission} from '../../account-sync/release-admission.mjs?v=retained-device-sync1';
 import {bindFeedbackPresentation,bindInstalledFeedback} from '../feedback-form.mjs?v=installed-feedback3-support-polish1-verified-success1';
 bindFeedbackPresentation(document);
 const appURL=location.origin==='https://joinevercraft.com'?'https://joinevercraft.com/':'https://evercrafting.github.io/evercraft-prototype/';
@@ -53,6 +53,10 @@ if(location.origin===new URL(appURL).origin&&location.pathname===new URL(appURL)
   }
   const admission=createAccountReleaseAdmission({currentScope:()=>account.syncScope(),deviceLibraryState,
     readMode:()=>client.verifiedAccountDataMode(),notify:status,
+    async isTransferred(scope){
+      const {verifiedDeviceTransfer}=await import('../../account-sync/installed-backup.mjs');
+      return verifiedDeviceTransfer({storage:window.localStorage,scope});
+    },
     async retain(scope,isCurrent){
       const {connectRetainedDeviceBackup}=await import('../../account-sync/installed-shell-bootstrap.mjs');
       await awaitClassicPorts();

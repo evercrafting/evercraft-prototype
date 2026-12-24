@@ -11,7 +11,7 @@ const states=Object.freeze({
   conflict:'Conflict; review your account copy',
   unavailable:'Could not queue; device copy retained'
 });
-export function mountGuestConsent({window,account,adoption,source}){
+export function mountGuestConsent({window,account,adoption,source,activate}){
   const doc=window.document;
   let mounted=null,observer,disposed=false;
   function clear(){
@@ -66,6 +66,9 @@ export function mountGuestConsent({window,account,adoption,source}){
           const box=doc.createElement('input');box.type='checkbox';box.value=entry.id;box.setAttribute('aria-label',entry.name);
           label.append(copy,box);fields.append(label);boxes.push(box);
         }
+        if(activate){
+          const all=button('Select all');all.addEventListener('click',()=>{if(active(id)){boxes.forEach(b=>b.checked=true);review.disabled=false;}});fields.append(all);
+        }
         const review=button('Review selected decks',true);review.disabled=true;
         fields.addEventListener('change',()=>{review.disabled=!boxes.some(box=>box.checked);});
         body.replaceChildren(fields,review,cancelButton());
@@ -85,7 +88,8 @@ export function mountGuestConsent({window,account,adoption,source}){
             const wording=doc.createElement('span');wording.textContent='These decks belong to me. Copy them privately to this signed-in account.';
             const checked=doc.createElement('input');checked.type='checkbox';checked.setAttribute('aria-label',wording.textContent);
             consent.append(wording,checked);
-            const confirm=button('Copy privately',true);confirm.disabled=true;
+            const enable=!!activate&&source.completeSelection(selected);
+            const confirm=button(enable?'Copy all and enable sync':'Copy privately',true);confirm.disabled=true;
             checked.addEventListener('change',()=>{confirm.disabled=!checked.checked;});
             body.replaceChildren(results,consent,confirm,cancelButton());tell('Review the exact selection before copying.');
             confirm.addEventListener('click',async()=>{
@@ -96,15 +100,20 @@ export function mountGuestConsent({window,account,adoption,source}){
               const cancel=body.querySelector('button:last-child');if(cancel)cancel.disabled=true;
               tell('Saving private copies…');
               try{
-                const response=await adoption.confirm({confirmationId:plan.confirmationId,choice:'copy-privately'});
+                const response=await adoption.confirm({confirmationId:plan.confirmationId,choice:'copy-privately',...(enable?{activate:true}:{})});
                 if(!active(copying))return;
+                if(enable&&response.verified===true){
+                  tell('Cloud copies verified. Opening your synchronized account library…');
+                  if(await activate({selected,results:response.results})===true)return;
+                  if(!active(copying))return;
+                }
                 const list=doc.createElement('ul');
                 for(const deck of plan.decks){
                   const li=doc.createElement('li');const row=response.results.find(r=>r.sourceId===deck.sourceId);
                   li.textContent=deck.name+' — '+(states[row?.state]??'Could not confirm; device copy retained');list.append(li);
                 }
                 const done=button('Done');done.addEventListener('click',()=>{if(current())reset();});
-                body.replaceChildren(list,done);tell('Your original device decks have not changed.');
+                body.replaceChildren(list,done);tell(enable?'Automatic sync is not active yet. Original device decks are retained; review again when connected.':'Your original device decks have not changed.');
               }catch{if(active(copying)){reset();tell('Could not confirm the copies. Review again; device decks remain unchanged.');}}
             });
           }catch{if(active(reviewing)){reset();tell('Could not verify every selected deck. Review again; no device decks were changed.');}}
