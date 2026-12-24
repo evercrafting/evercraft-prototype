@@ -33,8 +33,11 @@ async function assertCompactCenter(tile){
  const g=await tile.evaluate(el=>{
   const rect=node=>node.getBoundingClientRect(),midY=r=>(r.top+r.bottom)/2,midX=r=>(r.left+r.right)/2;
   const art=rect(el.querySelector(".deck-tile-art")),menu=rect(el.querySelector(".dt-more")),t=el.querySelector(".dt-txt"),copy=rect(t),meta=el.querySelector(".dt-meta"),row=rect(meta);
-  const extras=[el.querySelector(".dt-cr"),el.querySelector(".dt-flags")].filter(node=>node&&getComputedStyle(node).display!=="none").map(rect);
+  const extras=[el.querySelector(".dt-cr")].filter(node=>node&&getComputedStyle(node).display!=="none").map(rect);
   const group=[copy,...extras],r=rect(el),chips=[...meta.children].filter(node=>node.matches(".chip")).map(rect);
+  const flags=el.querySelector(".dt-flags"),badges=[...flags.children],flagBox=rect(flags);
+  const intersects=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
+  const pin=flags.querySelector(".pin-tag");
   const compactNarrowAssessment=innerWidth<=360&&!!meta.querySelector("[data-deck-score]");
   const visible=chips.length>0&&meta.scrollWidth<=meta.clientWidth+1;
   return {compactNarrowAssessment,artCenter:Math.abs(midY(art)-midY(r)),menuCenter:Math.abs(midY(menu)-midY(art)),
@@ -42,11 +45,20 @@ async function assertCompactCenter(tile){
     textAlign:getComputedStyle(t).textAlign,commanderAlign:getComputedStyle(t.querySelector(".dt-commander")).justifyContent,
     creditAlign:el.querySelector(".dt-cr")?getComputedStyle(el.querySelector(".dt-cr")).textAlign:null,
     chipCenter:visible?Math.abs((chips[0].left+chips[chips.length-1].right)/2-midX(row)):null,
-    creditCenter:extras.length?Math.abs(midX(extras[0])-midX(copy)):null};
+    creditCenter:extras.length?Math.abs(midX(extras[0])-midX(copy)):null,
+    flags:{count:badges.length,hidden:getComputedStyle(flags).display==="none",top:flagBox.top-r.top,right:r.right-flagBox.right,
+      overlap:[art,copy,menu,...extras].some(b=>intersects(b,flagBox)),pinCenter:pin?Math.abs(midX(rect(pin))-midX(menu)):null,
+      badgesFit:badges.every(b=>rect(b).left>=flagBox.left-1&&rect(b).right<=flagBox.right+1),
+      statusOnly:getComputedStyle(flags).pointerEvents==="none"}};
  });
  assert.equal(g.textAlign,"center");assert.equal(g.commanderAlign,"center");
  if(g.creditAlign)assert.equal(g.creditAlign,"center");
  assert(g.artCenter<=1.5,"Artwork aligned within its compact tile: "+JSON.stringify(g));
+ if(g.flags.count){
+  assert(!g.flags.hidden&&g.flags.statusOnly&&g.flags.badgesFit&&!g.flags.overlap&&g.flags.top>=0&&g.flags.top<=13&&g.flags.right>=9&&g.flags.right<=14,
+    "Status badges fit the top-right corner without overlapping the art, copy, menu or credit: "+JSON.stringify(g));
+  if(g.flags.pinCenter!==null)assert(g.flags.pinCenter<=2,"Pin shares the options centerline: "+JSON.stringify(g));
+ }else assert(g.flags.hidden,"No empty status element on unflagged decks");
  if(g.chipCenter!==null)assert(g.chipCenter<=1.5,"Fitting chip group stays horizontally centered: "+JSON.stringify(g));
  if(!g.compactNarrowAssessment){
   assert(g.menuCenter<=1.5&&g.groupCenter<=1.5,"Menu and complete copy group centered on artwork: "+JSON.stringify(g));
@@ -107,7 +119,7 @@ async function assertCompactCenter(tile){
     const id="responsive-library-"+i;
     state.decks[id]={...template,id,kind:"custom",name:i===0?"An exceptionally long commander deck title with multiple words":"Responsive fixture "+String(i).padStart(2,"0"),opened:i===0?Date.now()+1000:i+1,created:i+1,runs:[]};
    }
-   state.pins=["responsive-library-0"];localStorage.ec5=JSON.stringify(state);
+   state.pins=["responsive-library-0","responsive-library-1"];localStorage.ec5=JSON.stringify(state);
   });
   await page.goto(host.base+"?responsive-fixture#/decks");
   const screen=page.locator("main.decks-screen"),first=page.locator("#dlist .library-cover").first(),search=page.getByRole("searchbox",{name:"Search decks"});
@@ -171,8 +183,22 @@ async function assertCompactCenter(tile){
    await page.evaluate(()=>new Promise(requestAnimationFrame));
    await assertStatStrip(first);
    if(mode==="list"){
+     assert.equal(await first.locator(".dt-flags>.lo-tag").innerText(),"Last opened");
+     assert.equal(await first.locator(".dt-flags>.pin-tag").getAttribute("aria-label"),"Pinned");
      await assertCompactCenter(first);
-     await assertCompactCenter(page.locator("#dlist .library-cover").nth(1));
+     const pinOnly=page.locator("#dt-responsive-library-1");
+     assert.equal(await pinOnly.locator(".dt-flags>.pin-tag").count(),1);
+     assert.equal(await pinOnly.locator(".dt-flags>.lo-tag").count(),0);
+     await assertCompactCenter(pinOnly);
+     const unflagged=page.locator("#dlist .library-cover").filter({has:page.locator(".dt-flags:empty")}).first();
+     await unflagged.waitFor();
+     assert.equal(await unflagged.locator(".dt-flags>*").count(),0);
+     await assertCompactCenter(unflagged);
+     // Exercise the same rendered status-only markup with Last opened alone.
+     const pin=await first.locator(".dt-flags>.pin-tag").elementHandle();
+     await pin.evaluate(el=>el.remove());
+     await assertCompactCenter(first);
+     await first.locator(".dt-flags").evaluate((el,node)=>el.append(node),pin);
    }
    const geometry=await screen.evaluate(root=>{
     const box=e=>e.getBoundingClientRect(),tile=root.querySelector(".library-cover"),a=box(tile.querySelector(".deck-tile-art")),t=box(tile.querySelector(".dt-txt")),m=box(tile.querySelector(".dt-more")),r=box(root);
@@ -203,7 +229,7 @@ async function assertCompactCenter(tile){
      assert(geometry.artWidth>=67&&geometry.artWidth<=85&&Math.abs(geometry.artWidth-geometry.artHeight)<=1&&geometry.artPosition==="relative","Compact has a stable square art lane: "+JSON.stringify(geometry));
      assert(!geometry.flagsOverlap&&!geometry.creditMenuOverlap,"Artist/flags never overlap the 44px menu: "+JSON.stringify(geometry));
      assert.deepEqual([geometry.color,geometry.border,geometry.commanderText,geometry.metaText,geometry.creditText],galleryIdentity,"Both layouts retain exactly the same identity, metadata, credit and artwork");
-     if(width<650)assert(geometry.tileHeight<galleryMetrics.tileHeight,"Compact should be denser than Gallery on the same phone-size record");
+     if(width<650)assert(geometry.tileHeight<galleryMetrics.tileHeight,"Compact should be denser than Gallery on the same phone-size record: "+JSON.stringify({compact:geometry.tileHeight,gallery:galleryMetrics.tileHeight,width}));
    }
    if(mode==="gallery"){
      galleryIdentity=[geometry.color,geometry.border,geometry.commanderText,geometry.metaText,geometry.creditText];
