@@ -11,7 +11,13 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
    const context=await browser.newContext({...devices[name==="webkit"?"iPhone 13":"Pixel 7"],viewport:{width,height:844},serviceWorkers:"block",reducedMotion:width===320?"reduce":"no-preference"});
    try{
     await useLocalLibrary(context,"Density QA",{prefs:{cxView:"upcoming"}});
-    await context.route(url=>url.origin!==new URL(server.base).origin,r=>{
+    const fixtureOrigin=new URL(server.base).origin,offlineTrace=[];
+    const isCardAPI=req=>{const u=new URL(req.url());return u.hostname==="api.scryfall.com"&&u.pathname.startsWith("/cards/")};
+    const rememberOffline=(event,req,detail)=>{if(isCardAPI(req)){offlineTrace.push({event,path:new URL(req.url()).pathname,method:req.method(),detail});if(offlineTrace.length>24)offlineTrace.shift()}};
+    context.on("request",req=>rememberOffline("request",req));
+    context.on("requestfailed",req=>rememberOffline("failed",req,req.failure()?.errorText));
+    context.on("response",resp=>rememberOffline("response",resp.request(),resp.status()));
+    await context.route(url=>url.origin!==fixtureOrigin,r=>{
       // Deterministic artwork transport without touching live catalog/accounts.
       const url=new URL(r.request().url());
       if(url.hostname==="cards.scryfall.io"||url.hostname==="api.scryfall.com"&&url.searchParams.get("format")==="image")
@@ -21,13 +27,19 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       // aborted cross-origin request (WebKit can emit a timing-dependent
       // uncaught CORS error during navigation). Keep the pageerror gate.
       if(url.hostname==="api.scryfall.com"&&url.pathname.startsWith("/cards/")){
-        const headers={"access-control-allow-origin":"*","access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":"*"};
+        // Explicit mock CORS contract for WebKit: avoid wildcard requested
+        // headers/non-cacheable lookup responses while retaining a real 404.
+        // Do not ignore any pageerror or bypass the production fetch path.
+        const req=r.request();
+        const requested=req.headers()["access-control-request-headers"]||"accept, content-type, cache-control, pragma";
+        const headers={"access-control-allow-origin":fixtureOrigin,"access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":requested,"vary":"Origin, Access-Control-Request-Headers","cache-control":"no-store"};
         if(r.request().method()==="OPTIONS")return r.fulfill({status:204,headers});
         return r.fulfill({status:404,headers,contentType:"application/json",body:JSON.stringify({object:"error",status:404,code:"not_found",details:"Offline fixture"})});
       }
       return r.abort();
     });
-    const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
+    const page=await context.newPage(),errors=[];
+    page.on("pageerror",e=>{errors.push(e.message);console.log("DENSITY_OFFLINE_PAGEERROR",JSON.stringify({error:e.message,route:page.url(),recent:offlineTrace}));});
     page.setDefaultTimeout(12000);
     await page.goto(server.base+"#/cards");
     const grid=page.locator("#cres .directory-results.directory-grid").first(),trigger=page.getByRole("button",{name:"Grid view",exact:true});
