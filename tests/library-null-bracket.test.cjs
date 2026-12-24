@@ -1,7 +1,7 @@
 // Regression: prototype #696 saves bracket: null (and engine gcCount: null) on a manual
 // Analyze while the Commander policy is not published. The Library/Home deck tile printed
 // run.bracket directly, so the tile read "null Bracket". The tile must never print a
-// non-integer bracket, must show only a current verified bracket with label-first copy, and
+// non-integer bracket, must keep a stable bracket slot with label-first copy, and
 // must not invent a bracket number. #696's policy gating (null bracket while unverified)
 // is intentionally left unchanged.
 const assert = require("node:assert/strict");
@@ -66,16 +66,16 @@ test("Library tile never renders 'null Bracket' when the saved manual bracket is
   const m = meta(html);
   assert.doesNotMatch(html, /null/i, "no literal null leaks into the tile markup");
   assert.doesNotMatch(html, /undefined|NaN/);
-  assert.doesNotMatch(m, /Bracket/, "no bracket pill is shown without a verified integer bracket");
+  assert.match(m, /data-deck-bracket="unavailable"[^>]*>Bracket <b class="n">—<\/b>/, "stable unavailable slot never invents an ordinal");
   assert.match(m, /<b class="n">78\.7<\/b> EverCraft Score/, "the saved score chip is preserved");
   assert.match(m, /\$724\.20/, "the price chip is preserved");
 });
 
-test("Library tile omits the bracket pill for undefined or non-integer bracket values", () => {
+test("Library tile reserves a truthful unavailable slot for undefined or non-integer bracket values", () => {
   for (const bracket of [undefined, "3", NaN, 2.5, {}]) {
     const html = tile(manual({ bracket }));
     assert.doesNotMatch(html, /null|undefined|NaN|object Object/i, "bracket " + String(bracket));
-    assert.doesNotMatch(meta(html), /Bracket/, "bracket " + String(bracket));
+    assert.match(meta(html), /data-deck-bracket="unavailable"[^>]*>Bracket <b class="n">—<\/b>/, "bracket " + String(bracket));
   }
 });
 
@@ -88,7 +88,7 @@ test("Library tile shows only a current verified bracket in label-first order", 
 
 test("unverified historical saved bracket stays out of current Home and Library tiles",()=>{
   for(const bracket of [1,2,3,4,5]){
-    assert.doesNotMatch(meta(tile(manual({bracket}))),/Bracket/);
+    assert.match(meta(tile(manual({bracket}))),/data-deck-bracket="unavailable"[^>]*>Bracket <b class="n">—<\/b>/);
     assert.doesNotMatch(meta(tile(manual({bracket}),{status:"stale",verifiedOrdinal:bracket})),/Bracket/);
     assert.match(meta(tile(manual({bracket:1}),{verifiedOrdinal:5})),/Bracket <b class="n">5<\/b>/);
   }
@@ -98,7 +98,7 @@ test("Home Last Opened tile uses the same null-safe bracket pill", () => {
   const html = tile(manual({ bracket: null }), { options: { lead: true, resume: true } });
   assert.match(html, /home-resume-tile/);
   assert.doesNotMatch(html, /null/i);
-  assert.doesNotMatch(meta(html), /Bracket/);
+  assert.match(meta(html), /data-deck-bracket="unavailable"[^>]*>Bracket <b class="n">—<\/b>/);
 });
 
 test("draft and unanalyzed tiles are unchanged", () => {

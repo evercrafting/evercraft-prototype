@@ -352,9 +352,9 @@ async function exerciseInstantPicker(page,selector,option,expected){
    (process.env.EVERCRAFT_SIGNIN_DEVICE==='iPhone 13'?'webkit':'chromium');
  assert(['webkit','chromium'].includes(engine),'invalid protected overlay engine');
  await verifyPickerRaster(engine);
- for(const suite of ['overlay-interruption.browser.cjs','shared-sheet-exit-lifecycle.browser.cjs','viewer-shared-transition.browser.cjs','interaction-scroll-pacing.browser.cjs','scroll-indicator-work.browser.cjs','static-browse-rim.browser.cjs','static-library-material.browser.cjs','artwork-profile-readiness.browser.cjs']){
+ for(const suite of ['overlay-interruption.browser.cjs','shared-sheet-exit-lifecycle.browser.cjs','viewer-shared-transition.browser.cjs','interaction-scroll-pacing.browser.cjs','scroll-indicator-work.browser.cjs','static-browse-rim.browser.cjs','static-library-material.browser.cjs','library-responsive.browser.cjs','artwork-profile-readiness.browser.cjs']){
    const result=spawnSync(process.execPath,[path.join(__dirname,suite)],{
-     cwd:root,stdio:'inherit',timeout:120000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine}
+     cwd:root,stdio:'inherit',timeout:120000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine,...(suite==='library-responsive.browser.cjs'?{EVERCRAFT_QA_WIDTH:engine==='webkit'?'320':'390'}:{})}
    });
    assert.equal(result.error,undefined,suite+' execution failed');
    assert.equal(result.status,0,suite+' regression failed on '+engine);
