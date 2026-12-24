@@ -35,3 +35,26 @@ test("touch callout paint is coarse-pointer scoped, covers internal routes and a
   assert(!/touch-action:|pointer-events:|animation:|transition:/.test(block),"do not change gesture, hit testing or motion");
   assert(!/stop(?:Immediate)?Propagation\(|addEventListener\("(?:click|pointer|touch)/.test(fragment),"leave every activation and component hold owner untouched");
 });
+
+test("native route drag admission matches Explore without removing real href or intercepting tap/scroll",()=>{
+  const start=app.indexOf("const touchRouteDragLink=");
+  const end=app.indexOf("// Ordinary taps share Explore",start);
+  const source=app.slice(start,end);
+  assert(source.includes("link.draggable=false")&&source.includes('attributeFilter:["href"]'));
+  assert(source.includes("record.addedNodes")&&source.includes('document.addEventListener("dragstart",suppressTouchRouteLift)'));
+  assert(source.includes('document.addEventListener("selectstart",suppressTouchRouteLift)'));
+  assert(source.includes('data-ec-input-pointer')&&source.includes('ContextMenu'));
+  assert(source.includes("touchCalloutNative")&&source.includes("[download],[target],[data-ec-native-callout]"));
+  assert(!/removeAttribute\("href"\)|\.href\s*=|stop(?:Immediate)?Propagation\(|setPointerCapture|addEventListener\("(?:click|touchmove)/.test(source));
+  assert(css.includes('body:has(> #app) :is(a[href^="#/"]:not([download],[target],[draggable="true"])'));
+  assert(app.includes('class="dt-hit" draggable="false" href=')&&app.includes('a draggable="false" href="#/deck/'));
+});
+test("ordinary press uses Explore values and temporary, passive gesture ownership",()=>{
+  const start=app.indexOf("const sharedTapControl=");
+  const end=app.indexOf('document.addEventListener("keydown",event=>{\n  if(event.key==="Tab")',start);
+  const source=app.slice(start,end);
+  for(const token of [".recent-deck-art",".deck-tile-art",".home-expansion-art-link","button.btn","#dock","#explore-layer",".notification-sheet",".viewer",".ec-floating-control","[data-cxpick]","prefers-reduced-motion: reduce","--ec-motion-press","--ec-motion-feedback","--ec-motion-curve",'scale:".92",opacity:".86"',"duration:","AbortController","pointercancel","pointerup","signal:scope.signal","Math.hypot","cancelSharedTapPress"])
+    assert(source.includes(token)||token==="duration:"&&source.includes("{duration}"),"missing "+token);
+  assert(!/preventDefault\(|stop(?:Immediate)?Propagation\(|setTimeout\(|requestAnimationFrame\(|setPointerCapture/.test(source));
+  assert(css.includes("transform:scale(.92);opacity:.86;"),"reuse approved Explore values");
+});

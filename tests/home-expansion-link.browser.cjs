@@ -1,7 +1,7 @@
 const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
-const {assertNativeTouchCallout}=require("./support/native-touch-callout.cjs");
+const {assertNativeTouchCallout,assertSharedTapFeedback}=require("./support/native-touch-callout.cjs");
 const web=process.env.EVERCRAFT_QA_ENGINE==="webkit";
 (async()=>{
  const server=await serveHomeScreen(()=>process.cwd());
@@ -30,6 +30,15 @@ const web=process.env.EVERCRAFT_QA_ENGINE==="webkit";
   assert(await feature.locator('figcaption a[target="_blank"]').count());
   await assertNativeTouchCallout(image,true,"coming-soon artwork");
   await assertNativeTouchCallout(title,true,"coming-soon title");
+  // Exercise feedback on a presented artwork face, not a skipped/offscreen
+  // subtree. WebKit updates its motion media query on a rendering turn.
+  await image.scrollIntoViewIfNeeded();
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await page.waitForFunction(()=>!matchMedia("(prefers-reduced-motion: reduce)").matches&&
+    !document.querySelector(".home-expansion-art-link")?.closest("[inert]"));
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  await assertSharedTapFeedback(feature.locator(".home-expansion-art-link"),"img");
+  await page.emulateMedia({reducedMotion:"reduce"});
   await assertNativeTouchCallout(feature.locator('figcaption a[target="_blank"]').first(),false,"external artist/source link");
   // The approved copy and reminder overlap the lower banner. Tap an
   // objectively exposed image pixel rather than the title at its center.
