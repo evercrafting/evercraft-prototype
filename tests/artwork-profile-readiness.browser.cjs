@@ -83,7 +83,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
   const launch=await browser.newContext({...devices[wk?'iPhone 13':'Pixel 7'],viewport:{width:390,height:844},serviceWorkers:'block'});
   try{
    const deck={id:'launch-ready',name:'Launch readiness fixture',kind:'personal',cmd:['ghoulcaller-gisa'],cards:{'ghoulcaller-gisa':1,swamp:10},pr:{'ghoulcaller-gisa':{id:'bbd9aba4-6db6-417b-8515-5617f0acdc9b',set:'c14',lang:'en'}},newAt:{},notes:[],runs:[],visibility:'private',status:'draft',opened:1765000000000};
-   await useLocalLibrary(launch,'Launch fixture',{decks:{[deck.id]:deck}});
+   await useLocalLibrary(launch,'Launch fixture',{decks:{[deck.id]:deck},pins:[deck.id]});
    await launch.route(u=>u.origin!==new URL(host.base).origin,r=>r.abort());
    let requests=0,authorityRequests=0,releaseAuthority;
    let authorityGate=new Promise(resolve=>releaseAuthority=resolve);
@@ -198,11 +198,12 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     // The exact image and header stay ready on every first visible frame.
     await page.evaluate(()=>{
       const library=document.querySelector('main.decks-screen');
-      window.libraryQAArt=library.querySelector('.library-cover img[data-deck-decoration]');
+      window.libraryQAArt=library.querySelector('#dt-launch-ready img:is([data-deck-decoration],[data-commander-full-card]:not([hidden]))');
       window.libraryQAHeader=library.querySelector('.primary-five-banner img');
       window.libraryQABox=library.querySelector('.primary-five-banner').getBoundingClientRect().toJSON();
     });
-    assert.equal(await page.evaluate(()=>window.libraryQAArt?.naturalWidth>0),true,'Library first cover is decoded');
+    const lead=await page.evaluate(()=>({ready:window.libraryQAArt?.naturalWidth>0,source:window.libraryQAArt?.getAttribute("src"),tile:document.querySelector("#dlist>.library-cover")?.id,html:document.querySelector("#dt-launch-ready .deck-tile-art")?.outerHTML.slice(0,600)}));
+    assert(lead.ready&&lead.tile==='dt-launch-ready'&&lead.source?.includes('bbd9aba4-6db6-417b-8515-5617f0acdc9b'),'Library first exact cover must already be decoded '+JSON.stringify(lead));
     for(let repeat=0;repeat<3;repeat++){
       await page.getByRole('link',{name:'Home',exact:true}).tap();
       await page.getByRole('heading',{name:'Home',exact:true}).waitFor();
@@ -211,7 +212,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
       const result=await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>{
         const library=document.querySelector('main.decks-screen');
         const header=library.querySelector('.primary-five-banner');
-        const art=library.querySelector('.library-cover img[data-deck-decoration]');
+        const art=library.querySelector('#dt-launch-ready img:is([data-deck-decoration],[data-commander-full-card]:not([hidden]))');
         const box=header.getBoundingClientRect(),prior=window.libraryQABox;
         resolve({sameArt:art===window.libraryQAArt,sameHeader:header.querySelector('img')===window.libraryQAHeader,
           ready:art?.naturalWidth>0,stable:['x','y','width','height'].every(k=>Math.abs(box[k]-prior[k])<1),

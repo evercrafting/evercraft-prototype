@@ -4997,7 +4997,8 @@ function refreshCommanderDecorationLayer(layer,deck,{retryFailed=false}={}){
   template.innerHTML=decorativeDeckImage(deck,art,surface,{priority:layer.dataset.commanderCoverPriority==="1"});
   const next=template.content.firstElementChild;
   const oldImage=layer.querySelector("img[data-deck-decoration]"),nextImage=next.querySelector("img[data-deck-decoration]");
-  if(oldImage&&nextImage&&!retryFailed&&!oldImage.hasAttribute("data-deck-art-failed")&&oldImage.getAttribute("src")===nextImage.getAttribute("src")&&oldImage.dataset.fullCardSource===nextImage.dataset.fullCardSource&&oldImage.hasAttribute("data-provider-artwork-fallback")===nextImage.hasAttribute("data-provider-artwork-fallback")){
+  if(oldImage&&nextImage&&!retryFailed&&!oldImage.hasAttribute("data-deck-art-failed")&&oldImage.getAttribute("src")===nextImage.getAttribute("src")&&oldImage.dataset.fullCardSource===nextImage.dataset.fullCardSource&&oldImage.getAttribute("data-commander-frame")===nextImage.getAttribute("data-commander-frame")){
+    oldImage.toggleAttribute("data-provider-artwork-fallback",nextImage.hasAttribute("data-provider-artwork-fallback"));
     layer.dataset.commanderCoverPresentation=marker;
     if(caption&&caption.innerHTML!==commanderCoverCaption(art,deck))caption.innerHTML=commanderCoverCaption(art,deck);
     return;
@@ -5927,6 +5928,7 @@ function warmMountedLaunchArtwork(){
   if(M.base!=="home"&&M.base!=="decks")return;
   const decks=Object.values(h.decks).filter(homeOwnedDeck).sort((a,b)=>(b.opened||0)-(a.opened||0));
   rememberLaunchArt(decks.slice(0,navigator.connection?.saveData?1:6));
+  if(!navigator.connection?.saveData){stageLeadCover("home");stageLeadCover("decks");}
   // The app may be backgrounded before its ordinary idle timer fires.
   clearTimeout(launchArtWarmupTimer);
   sendLaunchArtToWorker();
@@ -6046,8 +6048,10 @@ function prewarmPrimaryBanner(route){return stagePrimaryBanner(route).ready}
 function stageLeadCover(route,priority="low"){
   if(route!=="home"&&route!=="decks")return null;
   const deck=route==="home"?Object.values(h.decks).filter(homeOwnedDeck).filter(d=>Number.isFinite(d.opened)&&d.opened>0).sort((a,b)=>b.opened-a.opened||a.id.localeCompare(b.id))[0]:deckLibraryRows().decks[0];
-  const source=deck&&deckCommanderCoverPresentation(deck)?.source;
-  return source?stageSurfaceArt("lead:"+route,source,{priority,cors:deckCoverFrameAttributes(deck,source,"tile").includes('crossorigin="anonymous"'),onDecoded:image=>{if(deckCanFrameCover(deck)){const key=window.ECCommanderFraming?.artKey(source);image.ecPreparedCommanderFrameKey=key;image.commanderFrame=prepareCommanderFrame(image,key)}}}):null;
+  const art=deck&&deckCommanderCoverPresentation(deck);
+  const full=deck&&!art&&(commanderArtworkFallbackReady||commanderArtworkRegistry)?exactCommanderFullCard(deck,"tile"):null;
+  const source=art?.source||full?.source;
+  return source?stageSurfaceArt("lead:"+route,source,{priority,cors:!!art&&deckCoverFrameAttributes(deck,source,"tile").includes('crossorigin="anonymous"'),onDecoded:image=>{if(art&&deckCanFrameCover(deck)){const key=window.ECCommanderFraming?.artKey(source);image.ecPreparedCommanderFrameKey=key;image.commanderFrame=prepareCommanderFrame(image,key)}}}):null;
 }
 let libraryMaterialSources;
 function stageLibraryMaterials(priority="low"){
@@ -6116,9 +6120,12 @@ function deferPrimaryRoutePaint(entry,hashEvent,force=false){
   if(pendingExplorePaint?.hash!==hash)pendingExplorePaint=null;
   if(pendingPrimaryPaint?.hash!==hash||pendingPrimaryPaint?.route!==route)pendingPrimaryPaint=null;
   if(!primaryBanners[route]||(!force&&route===illustratedDestination(M)))return false;
-  if(pendingPrimaryPaint?.settled){pendingPrimaryPaint=null;return false}
+  // A catalog/rights receipt may change the exact lead source while the
+  // prior stage is pending. Re-evaluate current authoritative inputs before
+  // committing; the obsolete completed promise is not a paint permit.
+  if(pendingPrimaryPaint?.settled)pendingPrimaryPaint=null;
   if(pendingPrimaryPaint)return true;
-  const entries=[stagePrimaryBanner(route,"high"),stageLeadCover(route,"high"),...route==="decks"?stageLibraryMaterials("high"):[],(!M.base||force)?stageInitialFont():null].filter(Boolean);
+  const entries=[stagePrimaryBanner(route,"high"),stageLeadCover(route,"high"),...(route==="decks"?stageLibraryMaterials("high"):[]),(!M.base||force)?stageInitialFont():null].filter(Boolean);
   if(entries.every(item=>item.state!=="pending"))return false;
   const pending=pendingPrimaryPaint={hash,route,settled:false};
   Promise.all(entries.map(item=>item.ready)).then(()=>{
@@ -24155,7 +24162,7 @@ function mountClassicMarkup(markup){
     if(oldManager&&nextManager)oldManager.replaceWith(nextManager);
     if(!newLibrary)next.replaceWith(old);
   }else if(next)adoptSurfaceArt(image(next),current);
-  const leadSelector=route==="home"?".home-resume-tile img[data-deck-decoration]":route==="decks"?".library-cover img[data-deck-decoration]":null;
+  const leadSelector=route==="home"?".home-resume-tile img:is([data-deck-decoration],[data-commander-full-card]:not([hidden]))":route==="decks"?".library-cover img:is([data-deck-decoration],[data-commander-full-card]:not([hidden]))":null;
   if(leadSelector){
     const target=content.querySelector(leadSelector),entry=surfaceArt.get("lead:"+route);
     const current=Bt.querySelector(leadSelector),layer=current?.parentElement,nextLayer=target?.parentElement;
