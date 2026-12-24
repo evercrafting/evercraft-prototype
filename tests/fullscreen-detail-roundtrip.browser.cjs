@@ -16,13 +16,18 @@ const row=(n,oracle=n,collector=n)=>({
   finishes:["nonfoil","foil"],prices:{usd:"1.50",usd_foil:"2.50"},image_uris:{small:art(uid(n)),normal:art(uid(n)),large:art(uid(n))}
 });
 const rows=[1,2,3,4].map(n=>row(n)),alternate=row(9,1,99);
+const alternateNormal=art(alternate.id).replace("/large/","/normal/");
+alternate.image_uris.normal=alternateNormal;alternate.image_uris.small=alternateNormal;
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd());
  const browser=await(wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
+ let releaseLarge;
  try{
   const c=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],serviceWorkers:"block",reducedMotion:"no-preference"});
   await useLocalLibrary(c,"Card continuity QA");
-  await c.route(url=>url.origin!==new URL(host.base).origin,route=>{
+  let largeRequests=0;
+  const largeGate=new Promise(resolve=>{releaseLarge=resolve});
+  await c.route(url=>url.origin!==new URL(host.base).origin,async route=>{
     const url=new URL(route.request().url());
     if(url.hostname==="api.scryfall.com"&&url.pathname==="/cards/search"){
       const query=url.searchParams.get("q")||"",oracle=query.match(/oracleid:([a-f0-9-]+)/)?.[1];
@@ -30,7 +35,9 @@ const rows=[1,2,3,4].map(n=>row(n)),alternate=row(9,1,99);
       return route.fulfill({json:{object:"list",data,total_cards:data.length,has_more:false},headers:{"access-control-allow-origin":"*"}});
     }
     if(url.hostname==="cards.scryfall.io"||url.hostname==="api.scryfall.com"&&url.searchParams.get("format")==="image"){
-      return route.fulfill({path:path.resolve(__dirname,"../img/ghoulcaller-gisa-lg.webp"),contentType:"image/webp",headers:{"access-control-allow-origin":"*"}});
+      if(url.href===art(alternate.id)){largeRequests++;await largeGate;}
+      const bitmap=url.href===alternateNormal?"../img/ghoulcaller-gisa.webp":"../img/ghoulcaller-gisa-lg.webp";
+      return route.fulfill({path:path.resolve(__dirname,bitmap),contentType:"image/webp",headers:{"access-control-allow-origin":"*"}});
     }
     return route.abort();
   });
@@ -92,7 +99,30 @@ const rows=[1,2,3,4].map(n=>row(n)),alternate=row(9,1,99);
     assert.equal(await p.locator(".lb-shared-source-hidden").count(),0);
     assert(await p.locator("main.directory-page").evaluate((el,y)=>el===window.originalDirectory&&Math.abs(el.scrollTop-y)<=1,scroll));
   };
-  await open(alternate.id); await next(rows[1].id); await next(rows[2].id);
+  // Hold the exact preferred large image, not the visible normal image.
+  // A single real tap must mount a decoded fullscreen card on its first frame,
+  // before releasing the high-resolution request. No eventual/second-tap pass.
+  await detail.locator(".sheet-scroll").evaluate(el=>el.scrollTo({top:0,behavior:"instant"}));
+  await detail.getByRole("button",{name:"View full screen"}).evaluate(button=>{
+    window.firstFullscreenFrame=null;
+    button.addEventListener("click",()=>requestAnimationFrame(()=>{
+      const lb=document.querySelector(".lb"),image=lb?.querySelector(".lb-img");
+      window.firstFullscreenFrame={mounted:!!lb,decoded:!!image?.complete&&image.naturalWidth>0,source:image?.currentSrc,rect:image?.getBoundingClientRect().width};
+    }),{once:true});
+  });
+  await open(alternate.id);
+  await p.waitForFunction(()=>window.firstFullscreenFrame!==null);
+  assert(largeRequests>0,"large artwork is genuinely held");
+  const first=await p.evaluate(()=>window.firstFullscreenFrame);
+  assert(first.mounted&&first.decoded&&first.rect>0,JSON.stringify(first));
+  assert.equal(first.source,alternateNormal);
+  assert.equal(await dialog.locator(".lb-img").count(),1);
+  const settledBounds=await dialog.locator(".lb-img").boundingBox();
+  releaseLarge();
+  await p.waitForFunction(url=>document.querySelector(".lb .lb-img")?.currentSrc===url&&document.querySelector(".lb .lb-img")?.naturalWidth>0,art(alternate.id));
+  assert.equal(await dialog.locator(".lb-img").count(),1,"resolution promotion must keep a single authoritative card");
+  assert.deepEqual(await dialog.locator(".lb-img").boundingBox(),settledBounds,"no late resize or framing jump");
+  await next(rows[1].id); await next(rows[2].id);
   // Actual DOM touch pointer stream. While held, the underlying detail must be
   // the committed card, and the single matte already revealing it.
   const held=await dialog.evaluate(async lb=>{
@@ -127,5 +157,5 @@ const rows=[1,2,3,4].map(n=>row(n)),alternate=row(9,1,99);
   await detail.waitFor({state:"detached"});
   assert.equal(await tiles.count(),4);assert.deepEqual(errors,[]);
   console.log((wk?"WebKit":"Chromium")+": filtered Directory alternate foil → multi-card full view → held swipe, X, Back, reduced-motion Escape; exact selection, single matte, stable sheet/chrome, scroll PASS");
- }finally{await browser.close();await host.close();}
+ }finally{releaseLarge?.();await browser.close();await host.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
