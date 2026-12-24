@@ -121,6 +121,31 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     // assertions: opening a card scrolls it into view and can legitimately
     // append a paginated batch. Never interleave that with strict membership
     // checks intended to measure a density-only change.
+    async function sheetOcclusion(){
+      const sheet=page.locator(".cdsheet");
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      const visible=await page.screenshot({scale:"css"});
+      await sheet.evaluate(node=>node.style.setProperty("clip-path","inset(100%)","important"));
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      const noSheet=await page.screenshot({scale:"css"});
+      await sheet.evaluate(node=>node.style.removeProperty("clip-path"));
+      const raster=await page.evaluate(async ([a,b])=>{
+        const pixels=async data=>{
+          const img=new Image();img.src="data:image/png;base64,"+data;await img.decode();
+          const canvas=document.createElement("canvas");canvas.width=img.width;canvas.height=img.height;
+          const ctx=canvas.getContext("2d");ctx.drawImage(img,0,0);
+          return {w:img.width,h:img.height,p:ctx.getImageData(0,0,img.width,img.height).data};
+        };
+        const before=await pixels(a),after=await pixels(b);
+        let count=0,sum=0,changed=0,minX=before.w,minY=before.h,maxX=-1,maxY=-1;
+        for(let i=0;i<before.p.length;i+=4){
+          const d=Math.max(Math.abs(before.p[i]-after.p[i]),Math.abs(before.p[i+1]-after.p[i+1]),Math.abs(before.p[i+2]-after.p[i+2]));
+          count++;sum+=d;if(d>3){changed++;const x=(i/4)%before.w,y=Math.floor(i/4/before.w);minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);}
+        }
+        return {count,mean:sum/count,changed:changed/count,changedBounds:[minX,minY,maxX,maxY]};
+      },[visible.toString("base64"),noSheet.toString("base64")]);
+      return raster;
+    }
     if(width===390)for(const [label,n] of [["Two columns",2],["Compact grid",3],["One column",1]]){
       await pick(label,n);
       const tile=grid.locator(".directory-card").first();
@@ -159,11 +184,32 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
             Object.defineProperty(event,"changedTouches",{value:[touch]});
             grip.dispatchEvent(event);
           };
-          window.sendCardDensityPull("touchstart",0);window.sendCardDensityPull("touchmove",18);window.sendCardDensityPull("touchcancel",18);
+          window.qaPullRest=document.querySelector(".cdsheet").getBoundingClientRect().top;
+          window.qaPullCard=document.querySelector("#cdimg").getBoundingClientRect().top;
+          window.sendCardDensityPull("touchstart",0);window.sendCardDensityPull("touchmove",9);
+          window.qaHeldArtwork=document.querySelector(".discovery-shared-flight");
         });
+        for(const offset of [9,38]){
+          if(offset!==9)await page.evaluate(offset=>window.sendCardDensityPull("touchmove",offset),offset);
+          await page.waitForFunction(offset=>{
+            const sheet=document.querySelector(".cdsheet"),art=document.querySelector(".discovery-shared-flight");
+            return art&&art.getBoundingClientRect().top>=window.qaPullCard+offset-2&&
+              +getComputedStyle(sheet).opacity===0;
+          },offset);
+          const pullPose=await page.evaluate(()=>{
+            const sheet=document.querySelector(".cdsheet"),art=document.querySelector(".discovery-shared-flight");
+            return {same:art===window.qaHeldArtwork,delta:Math.abs(sheet.getBoundingClientRect().top-window.qaPullRest),
+              count:document.querySelectorAll(".discovery-shared-flight").length,opacity:+getComputedStyle(sheet).opacity};
+          });
+          assert(pullPose.same&&pullPose.delta<2&&pullPose.count===1&&pullPose.opacity===0,JSON.stringify(pullPose));
+          const raster=await sheetOcclusion();
+          assert(raster.count>1000&&raster.mean<.5&&raster.changed<.01,"interactive sheet must be absent: "+JSON.stringify({engine:name,offset,...raster}));
+          console.log("CARD_INTERACTIVE_SHEET_OCCLUSION",JSON.stringify({engine:name,offset,...raster}));
+        }
+        await page.evaluate(()=>window.sendCardDensityPull("touchcancel",38));
         await page.waitForFunction(()=>{
           const sheet=document.querySelector(".cdsheet");
-          return sheet&&!sheet.dataset.dismissing&&!sheet.classList.contains("discovery-pull-solid")&&(getComputedStyle(sheet).transform==="none"||Math.abs(new DOMMatrixReadOnly(getComputedStyle(sheet).transform).m42)<.5)&&getComputedStyle(sheet).visibility==="visible"&&+getComputedStyle(sheet.previousElementSibling).opacity>.99;
+          return sheet&&!sheet.dataset.dismissing&&!sheet.classList.contains("discovery-artwork-pull")&&!document.querySelector(".discovery-shared-flight")&&+getComputedStyle(sheet).opacity>.99&&(getComputedStyle(sheet).transform==="none"||Math.abs(new DOMMatrixReadOnly(getComputedStyle(sheet).transform).m42)<.5)&&getComputedStyle(sheet).visibility==="visible"&&+getComputedStyle(sheet.previousElementSibling).opacity>.99;
         });
       }
       const exit=await page.evaluate(({hold,pull})=>{
@@ -202,30 +248,10 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         // to an empty paint region (including curved edge and pseudo-elements).
         // Keep the original box and compositor/backdrop topology: display:none
         // itself invalidates unrelated backdrop/scrollport rasters.
-        const sheet=page.locator(".cdsheet");
         for(const progress of [.08,.55]){
           await page.evaluate(progress=>window.holdDensityCardFlight(progress),progress);
           await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-          const visible=await page.screenshot({scale:"css"});
-          await sheet.evaluate(node=>node.style.setProperty("clip-path","inset(100%)","important"));
-          await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-          const noSheet=await page.screenshot({scale:"css"});
-          await sheet.evaluate(node=>node.style.removeProperty("clip-path"));
-          const raster=await page.evaluate(async ([a,b])=>{
-            const pixels=async data=>{
-              const img=new Image();img.src="data:image/png;base64,"+data;await img.decode();
-              const canvas=document.createElement("canvas");canvas.width=img.width;canvas.height=img.height;
-              const ctx=canvas.getContext("2d");ctx.drawImage(img,0,0);
-              return {w:img.width,h:img.height,p:ctx.getImageData(0,0,img.width,img.height).data};
-            };
-            const before=await pixels(a),after=await pixels(b);
-            let count=0,sum=0,changed=0,minX=before.w,minY=before.h,maxX=-1,maxY=-1;
-            for(let i=0;i<before.p.length;i+=4){
-              const d=Math.max(Math.abs(before.p[i]-after.p[i]),Math.abs(before.p[i+1]-after.p[i+1]),Math.abs(before.p[i+2]-after.p[i+2]));
-              count++;sum+=d;if(d>3){changed++;const x=(i/4)%before.w,y=Math.floor(i/4/before.w);minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);}
-            }
-            return {count,mean:sum/count,changed:changed/count,changedBounds:[minX,minY,maxX,maxY]};
-          },[visible.toString("base64"),noSheet.toString("base64")]);
+          const raster=await sheetOcclusion();
           assert(raster.count>1000&&raster.mean<.5&&raster.changed<.01,"entire outgoing sheet must be absent: "+JSON.stringify({engine:name,density:n,progress,...raster}));
           console.log("CARD_COMMITTED_SHEET_OCCLUSION",JSON.stringify({engine:name,progress,...raster}));
         }

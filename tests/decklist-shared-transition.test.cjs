@@ -60,7 +60,7 @@ test("Discovery flight measures the settled card and reverses its existing canva
   assert.match(css,/\.sheet\.cdsheet\.discovery-shared-transition\{--shell-surface-filter:none;will-change:opacity/);
   assert.match(motion,/const panel=sheet\.animate\(cardFlightOpacityFrames\(panelFrom,opening\?1:0,opening\?"matte":"content",opening,handoff\),revealTiming\)/);
   assert.match(motion,/releaseCoreModal\(current,true\)/,"closing releases the next tap");
-  assert.match(motion,/current.style.transform=transform/,"preserve the actual dragged sheet pose");
+  assert.match(motion,/current.style.transform=transform/,"freeze the sheet without moving its artwork");
   assert.match(motion,/OPEN_MS=205,CLOSE_MS=175/);
   assert.match(motion,/s.hiddenImage.classList.remove\("discovery-source-hidden"\)/);
   assert.match(motion,/matches.length!==1/,"exact printing only");
@@ -73,10 +73,16 @@ test("Discovery flight measures the settled card and reverses its existing canva
 test("Card detail reveals background during pull and throughout the return flight",()=>{
   const app=readFileSync("app.js","utf8"),css=readFileSync("styles.css","utf8");
   const pull=app.slice(app.indexOf("function ec(sheet,"),app.indexOf("function oa()"));
-  assert.match(pull,/sharedCardMotion=sheet\.classList\.contains\("discovery-shared-open"\)/);
-  assert.match(pull,/backdrop\.style\.opacity=String\(Math\.max\(0,1-offset\/cardRevealDistance\)\)/);
-  assert.match(pull,/cardRevealDistance=76/);
-  assert.match(pull,/opacity 160ms cubic-bezier/,"a canceled pull restores shade in sync with the panel");
+  const detail=app.slice(app.indexOf("/* The shared card detail uses one independent artwork plane"),app.indexOf("/* Unified segmented sub-navigation"));
+  assert.match(pull,/sharedCardMotion=sheet\.classList\.contains\("cdsheet"\)/);
+  assert.match(pull,/if\(sharedCardMotion\)\{discoveryCardPull\.paint\(sheet,offset\);return;\}\s*sheet\.style\.transform/,"the card-specific pull must return before generic sheet translation");
+  assert.match(pull,/discoveryCardPull\.cancel\(sheet\);return;/);
+  assert.match(detail,/bg\.style\.opacity=String\(pull\.shade\*Math\.max\(0,1-offset\/76\)\)/);
+  assert.match(detail,/pullCancel\?160:opening\?OPEN_MS:CLOSE_MS/,"cancellation uses the same artwork clock");
+  assert.match(css,/\.sheet\.cdsheet\.discovery-artwork-pull\{opacity:0!important;transition:none!important/);
+  assert.match(detail,/const art=from&&to\?pull\.art:null/,"cancel reuses the finger-tracked face");
+  assert.match(detail,/clearPull\(s\);stop\(s\);/,"cancel/commit/route cleanup retires the pull canvas");
+  assert.match(detail,/returningPull:\!\!pull,fadeArt/,"committed return starts at the finger-owned presentation");
   assert.match(app,/OPEN_MS=205,CLOSE_MS=175/);
   assert.doesNotMatch(app,/CLOSE_MS=175,REVEAL_MS=95/,"no separately timed side exit");
   assert.match(app,/const revealTiming=cardFlightOpacityTiming\(duration\)/);
@@ -172,4 +178,54 @@ test("committed return excludes the whole departing sheet, all chrome and side p
   assert.match(app,/s\.sheet\.classList\.remove\("discovery-shared-transition","card-flight-return"\)/);
   assert.match(app,/s\.viewer\.classList\.remove\("decklist-shared-transition","card-flight-return"\)/);
   assert.match(app,/view\.d\.classList\.remove\("is-shared-moving","card-flight-return"\)/);
+});
+
+test("interactive card pull reuses a single decoded face and restores the same mounted sheet on cancellation",()=>{
+  const {runInNewContext}=require("node:vm");
+  const app=readFileSync("app.js","utf8");
+  const detail=app.slice(app.indexOf("/* The shared card detail uses one independent artwork plane"),app.indexOf("/* Unified segmented sub-navigation"));
+  const source=detail.slice(detail.indexOf("function clearPull(s)"),detail.indexOf("function syncClip(sheet"));
+  const rect={left:75,top:135,width:240,height:335,bottom:470,right:315};
+  const classes=new Set(),attrs=new Set(),bg={style:{opacity:"1"},getAnimations:()=>[]};
+  const card={classList:{contains:n=>attrs.has(n)},querySelector:()=>({tagName:"IMG"}),getBoundingClientRect:()=>rect};
+  const scroll={getBoundingClientRect:()=>({top:100,bottom:670})};
+  const art={style:{},removed:0,remove(){this.removed++}};
+  let snapshots=0,flights=[],attached=null;
+  const sheet={isConnected:true,dataset:{},style:{},previousElementSibling:bg,
+    querySelector:sel=>sel==="#cdimg"?card:sel===".sheet-scroll"?scroll:null,
+    classList:{add:n=>classes.add(n),remove:n=>classes.delete(n)},
+    after:el=>{attached=el}};
+  const sandbox={state:null,reduced:{matches:false},innerHeight:844,discoveryCardPull:null,
+    rectOf:node=>node===card?rect:node===art?{...rect,top:rect.top+38}:null,
+    visible:r=>!!r,snapshot:()=>{snapshots++;return art},getComputedStyle:()=>({opacity:bg.style.opacity||"1"}),
+    stop:()=>{},restore:()=>{},cardPullFrame:()=>({scale:.99}),foreground:()=>[{},{}],
+    flight:(s,options)=>flights.push({s,options})};
+  runInNewContext(source,sandbox);
+  const pull=sandbox.discoveryCardPull;
+  pull.paint(sheet,9);pull.paint(sheet,38);
+  assert.equal(snapshots,1);
+  assert.equal(attached,art);
+  assert.equal(sheet.style.transform,"none");
+  assert(classes.has("discovery-artwork-pull"));
+  assert.equal(bg.style.opacity,"0.5");
+  assert.match(art.style.transform,/translate3d\([^,]+,38px,0\) scale/);
+  pull.cancel(sheet);
+  assert.equal(flights.length,1);
+  assert.equal(flights[0].options.art,art);
+  assert.equal(flights[0].options.to,rect);
+  assert.equal(flights[0].options.pullCancel,true);
+  assert.equal(flights[0].options.shadeFrom,.5);
+  assert(!classes.has("discovery-artwork-pull"));
+  assert.equal(sandbox.state.pull,null);
+  // A card clipped out of the scrollport never invents a visible face.
+  attrs.add("cd-card-clipped-away");
+  pull.paint(sheet,38);
+  assert.equal(snapshots,1);
+  assert.equal(sandbox.state.pull.art,null);
+  pull.cancel(sheet);
+  assert.equal(flights.at(-1).options.art,null);
+  const curve=app.match(/const CARD_ARTWORK_PULL_RETURN_CURVE="([^"]+)"/)[1];
+  assert.equal(curve,"cubic-bezier(.30,.12,.38,1)");
+  assert.equal((app.match(/returningPull\?CARD_ARTWORK_PULL_RETURN_CURVE/g)||[]).length,2);
+  assert.match(app,/returningSwipe\?CARD_ARTWORK_PULL_RETURN_CURVE/,"nested full view uses the same swipe-return curve");
 });
