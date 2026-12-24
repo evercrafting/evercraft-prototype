@@ -943,5 +943,10 @@ async function verifyPresenceStartup(ctx){
     cwd:process.cwd(),stdio:'inherit',timeout:120000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine}
   });
   assert.ifError(probe.error);assert.equal(probe.status,0,'shared card fullscreen return regression');
+  // Same protected dual-engine entry point; no workflow/policy changes.
+  const density=spawnSync(process.execPath,['tests/card-browse-density.browser.cjs',engine],{
+    cwd:process.cwd(),stdio:'inherit',timeout:120000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine}
+  });
+  assert.ifError(density.error);assert.equal(density.status,0,'shared card browse density regression');
  }
 })().catch(error=>{console.error(error);process.exitCode=1;});
