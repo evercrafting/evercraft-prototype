@@ -8534,6 +8534,7 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 .ec-card-grid-frame > img,
 .tk-img > img,
 .sheet.picker .pk-grid .pim > img,
+.scan-print-choice img,
 img[data-commander-full-card]{
   border-radius:var(--cr);
 }

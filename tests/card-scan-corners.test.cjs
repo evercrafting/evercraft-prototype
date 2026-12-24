@@ -3,7 +3,7 @@ const css=fs.readFileSync("styles.css","utf8");
 const cornerRule=css.slice(css.indexOf("/* Complete card scans can have white JPEG/WebP pixels"));
 test("exact full-card images share the existing proportional clip beneath the independent rim",()=>{
  assert.match(css,/--cr:4\.6%\/3\.4%/);
- for(const selector of [".directory-card-art > img",".ec-card-grid-frame > img",".tk-img > img",".sheet.picker .pk-grid .pim > img","img[data-commander-full-card]"])
+ for(const selector of [".directory-card-art > img",".ec-card-grid-frame > img",".tk-img > img",".sheet.picker .pk-grid .pim > img",".scan-print-choice img","img[data-commander-full-card]"])
   assert.ok(cornerRule.includes(selector),selector);
  assert.match(cornerRule,/border-radius:var\(--cr\)/);
  for(const selector of ["#listmain[data-decklist-layout=grid] #decklist-results .gc>.open>img.cardimg",
@@ -19,4 +19,10 @@ test("existing grid rim, detail rim, and flight clipping remain separate",()=>{
  assert.match(css,/\.lb-img\{[\s\S]{0,80}box-shadow:var\(--ec-opened-card-rim\)/);
  assert.match(css,/\.cdsheet #cdimg img\{border-radius:var\(--cr\)\}/);
  assert.match(css,/\.discovery-shared-flight\{[^}]*border-radius:var\(--cr\);overflow:hidden/);
+});
+
+test("Collections sleeves use the shared inner radius rather than overriding it with the fixed sleeve radius",()=>{
+ const binder=fs.readFileSync("collections/binder-preview.css","utf8");
+ assert.match(binder,/#collections-preview \.ec-card-grid-frame img\{[^}]*border-radius:var\(--cr,4\.6% \/ 3\.4%\)/);
+ assert.match(binder,/#collections-preview \.ec-card-grid-frame\{[^}]*border-radius:var\(--ec-card-grid-radius,8px\)/);
 });
