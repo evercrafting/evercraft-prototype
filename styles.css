@@ -8408,3 +8408,6 @@ main.magic-screen.primary-five .magic-lair-series>h3{
       linear-gradient(90deg,rgba(var(--bg-rgb),.4),transparent 70%);
   }
 }
+
+/* Exact saved-vs-current bracket state is semantic, not a layout change. */
+.dt-meta .chip[data-deck-bracket="last"] b{text-decoration:underline dotted;text-underline-offset:2px}
