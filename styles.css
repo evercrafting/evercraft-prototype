@@ -1761,6 +1761,33 @@ html[data-notification-pointer] .notify-bell:focus-visible{outline:none}
 /* Tap controls can respond immediately while native scrolling stays available. */
 :where(body.chrome) :where(button, a[href]){touch-action:manipulation}
 
+/* Installed-shell touch affordances, not a global text/gesture reset.
+   WebKit needs the callout rule even when no contextmenu event is emitted.
+   Keep genuine external/document links, editable text and explicit native
+   affordances independent. Desktop mouse context menus remain native. */
+@media (any-pointer:coarse){
+  :where(body:has(> #app)) :where(
+    a[href^="#/"],button,summary,[role="button"],[role="tab"],
+    [role="menuitem"],[role="menuitemradio"],[role="menuitemcheckbox"],
+    [role="link"]:not(a[href]),img
+  ):not(:where(
+    input,textarea,select,option,[contenteditable],[contenteditable] *,
+    a[href]:not([href^="#/"]),a[href]:not([href^="#/"]) *,
+    [data-ec-native-callout],[data-ec-native-callout] *
+  )){
+    -webkit-touch-callout:none;
+    -webkit-user-select:none;user-select:none;
+  }
+  :where(body:has(> #app)) :where(img):not(:where(
+    [contenteditable] *,a[href]:not([href^="#/"]) *,
+    [data-ec-native-callout],[data-ec-native-callout] *
+  )){-webkit-user-drag:none}
+  :where(body:has(> #app)) :where([data-ec-native-callout]){
+    -webkit-touch-callout:default;
+    -webkit-user-select:auto;user-select:auto;
+  }
+}
+
 .upgrade-filter-note{margin:8px 2px 0}
 .synergy-candidates .fr-t .synergy-price{margin-top:3px;color:var(--soft);font-variant-numeric:tabular-nums}
 

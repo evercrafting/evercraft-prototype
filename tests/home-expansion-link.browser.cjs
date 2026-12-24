@@ -1,6 +1,7 @@
 const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
+const {assertNativeTouchCallout}=require("./support/native-touch-callout.cjs");
 const web=process.env.EVERCRAFT_QA_ENGINE==="webkit";
 (async()=>{
  const server=await serveHomeScreen(()=>process.cwd());
@@ -27,6 +28,9 @@ const web=process.env.EVERCRAFT_QA_ENGINE==="webkit";
   assert.equal(await image.locator("..").getAttribute("href"),href);
   assert.equal(await title.getAttribute("href"),href);
   assert(await feature.locator('figcaption a[target="_blank"]').count());
+  await assertNativeTouchCallout(image,true,"coming-soon artwork");
+  await assertNativeTouchCallout(title,true,"coming-soon title");
+  await assertNativeTouchCallout(feature.locator('figcaption a[target="_blank"]').first(),false,"external artist/source link");
   await image.tap();await expectExpansion();
   await home();await title.focus();await page.keyboard.press("Enter");await expectExpansion();
   await home();
