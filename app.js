@@ -2912,7 +2912,12 @@ function le(content,classes,{fromDeckOptions=false,fromCardActions=false,returnF
   }
   if(footer)sheet.appendChild(footer);
   if(swipe){
-    if(nonCardMotion){sheet.dataset.nonCardMotion="true";bindNonCardSheetPull(sheet,gesture||{});}
+    // Scope the premium pull to known utility surfaces. Card detail, printing,
+    // card quick actions, decklist controls and other card workspaces keep ec().
+    const utilityPull=sheet.matches(".newdeck,.import-route-sheet,.directory-filter-sheet,.fit-deck-sheet,.profile-menu,.settings-cache-sheet,.settings-deletion-sheet,.analysis-feedback-sheet,.score-proof-sheet")||
+      (["home","decks"].includes(M.base)&&(sheet.matches(".deck-options-sheet,.deck-export-sheet")||
+        !!sheet.querySelector("[data-share-id],[data-a=deldeckgo]")));
+    if(nonCardMotion||utilityPull){sheet.dataset.nonCardMotion="true";bindNonCardSheetPull(sheet,gesture||{});}
     else ec(sheet,gesture||{});
   }
   activateCoreModal(sheet,trigger);
@@ -3177,7 +3182,7 @@ function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,
 // One presented transform and one scrim owner through drag, interruption and return.
 function bindNonCardSheetPull(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,close=null}={}){
   const full=sheet.dataset.sheetMotion==="notifications";
-  // Move a fixed rounded paint plane within the existing rectangular sheet.
+  // Move only a small fixed-radius cap over the sheet’s static matte.
   // Reveal the top contour without repainting the radius or clipping content.
   const contour=full?document.createElement("div"):null;
   if(contour){
@@ -3189,9 +3194,15 @@ function bindNonCardSheetPull(sheet,{chrome=sheet.querySelector(".sheet-chrome")
   const backdrop=sheet.previousElementSibling;
   const preference=matchMedia("(prefers-reduced-motion: reduce)");
   let contact=null,frame=0,offset=0,shadeCorrection=0,cornerCorrection=0,returnTimer=0;
-  const curve="cubic-bezier(.2,.75,.25,1)";
+  const curve="cubic-bezier(.18,.76,.24,1)";
   const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
-  function shade(y){return 1-.62*clamp(y/110,0,1)}
+  // The panel follows the finger directly for short pulls, then applies
+  // gentle progressive resistance rather than feeling like an unweighted layer.
+  function travel(y){
+    const d=Math.max(0,Math.abs(y)-60);
+    return Math.sign(y)*(Math.abs(y)-.22*(d-36*(1-Math.exp(-d/36))));
+  }
+  function shade(y){return 1-.62*clamp(y/(full?240:180),0,1)}
   // The top contour is part of the sheet, not an independently moving header.
   // Expose its rounded top via one translated fixed-radius paint layer.
   function corners(y){return 24*clamp(y/110,0,1)}
@@ -3242,7 +3253,7 @@ function bindNonCardSheetPull(sheet,{chrome=sheet.querySelector(".sheet-chrome")
   function record(p,point){
     const t=performance.now();
     p.samples.push({y:point.clientY,t});
-    while(p.samples.length>2&&t-p.samples[1].t>95)p.samples.shift();
+    while(p.samples.length>1&&t-p.samples[0].t>95)p.samples.shift();
     // Bound work even when a hardware source produces more than 120 input events/s.
     if(p.samples.length>16)p.samples.shift();
   }
@@ -3283,7 +3294,7 @@ function bindNonCardSheetPull(sheet,{chrome=sheet.querySelector(".sheet-chrome")
     if(!event.cancelable){end(point,event,true);return}
     event.preventDefault();
     record(p,point);
-    offset=Math.max(0,p.origin+dy);
+    offset=Math.max(0,p.origin+travel(dy));
     // Fade the small residual scrim correction during continued movement, not on a timer.
     shadeCorrection=(p.shadeCorrection||0)*Math.max(0,1-Math.abs(dy)/32);
     cornerCorrection=(p.cornerCorrection||0)*Math.max(0,1-Math.abs(dy)/32);
@@ -3299,7 +3310,7 @@ function bindNonCardSheetPull(sheet,{chrome=sheet.querySelector(".sheet-chrome")
     const dy=point?point.clientY-p.y:0,dx=point?point.clientX-p.x:0;
     if(!cancelled&&point){
       record(p,point);
-      offset=Math.max(0,p.origin+dy);
+      offset=Math.max(0,p.origin+travel(dy));
       shadeCorrection=(p.shadeCorrection||0)*Math.max(0,1-Math.abs(dy)/32);
       cornerCorrection=(p.cornerCorrection||0)*Math.max(0,1-Math.abs(dy)/32);
     }
@@ -3316,16 +3327,16 @@ function bindNonCardSheetPull(sheet,{chrome=sheet.querySelector(".sheet-chrome")
     flush();
     // Keep the moving material in its existing single-filter state until
     // the return is actually finished; do not swap it mid-rebound.
-    sheet.style.transition=full?"transform 270ms "+curve:"transform .2s ease-out";
+    sheet.style.transition="transform 270ms "+curve;
     sheet.style.transform="";
     if(contour){
       contour.style.transition="transform 270ms "+curve;
       contour.style.transform="";
     }
-    backdrop.style.transition=full?"opacity 270ms ease-out":"opacity .2s ease-out";
+    backdrop.style.transition="opacity 270ms "+curve;
     backdrop.style.opacity="";
     preference.addEventListener?.("change",onReturnPreference);
-    returnTimer=setTimeout(finishReturn,full?300:230);
+    returnTimer=setTimeout(finishReturn,300);
   }
   // No polling: one immediate first paint, subsequent input coalesced to one
   // render callback, bounded settling, and no listeners added to window.

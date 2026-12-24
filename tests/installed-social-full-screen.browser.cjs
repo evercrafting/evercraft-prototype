@@ -1013,5 +1013,13 @@ async function verifyPresenceStartup(ctx){
     cwd:process.cwd(),stdio:'inherit',timeout:120000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine}
   });
   assert.ifError(density.error);assert.equal(density.status,0,'shared card browse density regression');
+  // Existing protected dual-engine runner also exercises the authorized utility
+  // sheet controller on real routes and the exact moving paint at phone widths.
+  for(const name of ['non-card-sheet-pull','non-card-sheet-routes','deck-sheet-notifications-parity']){
+    const result=spawnSync(process.execPath,['tests/'+name+'.browser.cjs'],{
+      cwd:process.cwd(),stdio:'inherit',timeout:180000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine}
+    });
+    assert.ifError(result.error);assert.equal(result.status,0,name+' utility sheet regression');
+  }
  }
 })().catch(error=>{console.error(error);process.exitCode=1;});

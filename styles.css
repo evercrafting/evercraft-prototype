@@ -8522,26 +8522,33 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 .sheet[data-non-card-motion="true"][data-sheet-motion="notifications"]:is(.sheet-dragging,[data-dismissing]){clip-path:none}
 .sheet-bg:has(+.sheet[data-non-card-motion="true"]:is(.sheet-dragging,[data-dismissing])){will-change:opacity;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 
-/* At rest the existing material is unchanged. During movement an inert
-   fixed-radius paint plane extends 24px beyond the sheet; translating it
-   inside the existing rectangular overflow reveals more of its rounded top.
-   No animated border-radius, mask, gradient, filter or foreground clip. */
+/* At rest the original glass is untouched. During a full-height pull the
+   body is one static opaque matte and only a 48px top cap moves within the
+   existing overflow. The opaque identical overlap has no alpha seam; this
+   avoids compositing a second viewport-sized plane in WebKit. */
 .sheet[data-non-card-motion="true"][data-sheet-motion="notifications"]>.ec-noncard-sheet-contour{
-  display:none;position:absolute;inset:0 0 -24px;z-index:var(--shell-local-material);
+  display:none;position:absolute;inset:0 0 auto;height:48px;z-index:var(--shell-local-material);
   pointer-events:none;border-radius:24px 24px 0 0;transform:translate3d(0,-24px,0);
-  background:var(--ec-popup-fallback,var(--bg2));
+  background:rgb(var(--ec-glass-rgb));
 }
-.sheet[data-non-card-motion="true"][data-sheet-motion="notifications"]:is(.sheet-dragging,[data-dismissing])::before{visibility:hidden}
+.sheet[data-non-card-motion="true"][data-sheet-motion="notifications"]:is(.sheet-dragging,[data-dismissing])::before{
+  inset:24px 0 0;border-radius:0;background:rgb(var(--ec-glass-rgb));
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
 .sheet[data-non-card-motion="true"][data-sheet-motion="notifications"]:is(.sheet-dragging,[data-dismissing])>.ec-noncard-sheet-contour{
   display:block;will-change:transform
 }
-@supports ((backdrop-filter:blur(14px)) or (-webkit-backdrop-filter:blur(14px))){
-  .sheet[data-non-card-motion="true"][data-sheet-motion="notifications"]>.ec-noncard-sheet-contour{
-    background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),var(--ec-glass-opacity,var(--ec-glass-tint)));
-  }
+/* Compact utility sheets retain their original corners and a dense static
+   tint during movement; card/viewer paint is outside this rule. */
+.sheet[data-non-card-motion="true"].sheet-dragging:not([data-sheet-motion="notifications"])::before{
+  background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),.94);
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
 }
 @media(prefers-reduced-transparency:reduce){
-  .sheet[data-non-card-motion="true"][data-sheet-motion="notifications"]>.ec-noncard-sheet-contour{background:var(--ec-popup-fallback,var(--bg2))!important}
+  .sheet[data-non-card-motion="true"]:is(.sheet-dragging,[data-dismissing])::before,
+  .sheet[data-non-card-motion="true"]:is(.sheet-dragging,[data-dismissing])>.ec-noncard-sheet-contour{
+    background:var(--ec-popup-fallback,var(--bg2))!important
+  }
 }
 
 
