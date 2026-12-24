@@ -5613,33 +5613,46 @@ function cancelPrimaryEntrance(){
   primaryEntrance?.abort();
   primaryEntrance=null;
 }
-// Only the actual launch-status overlay may defer a newly mounted cue.
- // Image decoding, fonts, deck metadata and policy responses never own text motion.
- function primaryLaunchCovered(){
-   const launch=document.getElementById("evercraft-launch-check");
-   return !!launch&&getComputedStyle(launch).display!=="none";
- }
- function primaryPaint(signal){
-   if(signal.aborted||document.hidden)return Promise.resolve(false);
-   if(!primaryLaunchCovered())return Promise.resolve(true);
-   return new Promise(resolve=>{
-     const observer=new MutationObserver(check);
-     const stop=result=>{
-       observer.disconnect();
-       signal.removeEventListener("abort",cancel);
-       resolve(result);
-     };
-     const cancel=()=>stop(false);
-     function check(){
-       if(signal.aborted||document.hidden)stop(false);
-       else if(!primaryLaunchCovered())stop(true);
-     }
-     observer.observe(document.documentElement,{attributes:true,attributeFilter:["class","data-evercraft-auth","data-evercraft-recovery"]});
-     signal.addEventListener("abort",cancel,{once:true});
-     check();
-   });
- }
- const illustratedDestination=route=>route.base==="cards"&&route.id==="commanders"?"commanders":route.base;
+// Text belongs to the first visible app paint, not the native opening
+// transition or any unrelated picture/font/data request.
+function primaryLaunchCovered(){
+  const launch=document.getElementById("evercraft-launch-check");
+  return !!launch&&getComputedStyle(launch).display!=="none";
+}
+function primaryPaint(signal){
+  if(signal.aborted||document.hidden)return Promise.resolve(false);
+  return new Promise(resolve=>{
+    let frame=0,deadline=0,settled=false;
+    const observer=new MutationObserver(check);
+    const stop=result=>{
+      if(settled)return;settled=true;
+      observer.disconnect();
+      cancelAnimationFrame(frame);clearTimeout(deadline);
+      signal.removeEventListener("abort",cancel);
+      resolve(result);
+    };
+    const cancel=()=>stop(false);
+    function check(){
+      if(signal.aborted||document.hidden){stop(false);return}
+      if(settled||frame||primaryLaunchCovered())return;
+      // Commit one complete visible shell frame before beginning the cue.
+      // A stalled compositor is the only timeout, never a slow asset.
+      deadline=setTimeout(cancel,500);
+      frame=requestAnimationFrame(()=>{
+        frame=requestAnimationFrame(()=>{
+          frame=0;clearTimeout(deadline);
+          if(signal.aborted||document.hidden){stop(false);return}
+          if(primaryLaunchCovered()){check();return}
+          stop(true);
+        });
+      });
+    }
+    observer.observe(document.documentElement,{attributes:true,attributeFilter:["class","data-evercraft-auth","data-evercraft-recovery"]});
+    signal.addEventListener("abort",cancel,{once:true});
+    check();
+  });
+}
+const illustratedDestination=route=>route.base==="cards"&&route.id==="commanders"?"commanders":route.base;
 async function revealPrimaryDestination(entry,restoredScroll){
   if(restoredScroll>1||textMotionPreference.matches||document.hidden)return;
   const destination=illustratedDestination(entry);
@@ -5651,22 +5664,18 @@ async function revealPrimaryDestination(entry,restoredScroll){
   primaryEntrance=pending;
   const caption=banner.querySelector(".primary-banner-caption"),plans=primaryCaptionPlans(caption,heading);
   const interrupt=()=>{if(primaryEntrance===pending)cancelPrimaryEntrance()};
-  // The cue must be committed in the same task as the new destination when
-  // visible. Only the real launch overlay can hold its first pose; never wait
-  // for unrelated assets, network, layout measurements or a later frame.
-  const readinessDeadline=setTimeout(interrupt,200);
+  // Prime before the initial paint to prevent a fully visible flash, then
+  // run the cue only after the visible app shell has painted. Assets and
+  // receipts never gate the cue, and input always wins over decoration.
   for(const event of ["pointerdown","keydown","wheel","touchmove"])
     document.addEventListener(event,interrupt,{signal,capture:true,passive:true});
   try{
-    if(primaryLaunchCovered()){
-      primePrimaryCaption(plans,signal);
-      if(!await primaryPaint(signal)||signal.aborted)return;
-    }
+    primePrimaryCaption(plans,signal);
+    if(!await primaryPaint(signal)||signal.aborted)return;
     if(illustratedDestination(M)!==destination||!heading.isConnected||document.hidden||
        document.querySelector(primaryHeaderCovering)||textMotionPreference.matches)return;
     plans.forEach(playTextReveal);
   }finally{
-    clearTimeout(readinessDeadline);
     pending.abort();
     if(primaryEntrance===pending)primaryEntrance=null;
   }

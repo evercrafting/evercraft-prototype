@@ -110,9 +110,11 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     window.launchQAFirst=null;
     const sample=()=>{
      const tile=document.querySelector('.home-resume-tile'),title=document.querySelector('#home-title');
-     if(!tile||!title){requestAnimationFrame(sample);return}
+     const launch=document.getElementById('evercraft-launch-check');
+     if(!tile||!title||document.hidden||launch&&getComputedStyle(launch).display!=='none'){requestAnimationFrame(sample);return}
      const art=tile.querySelector('img[data-deck-decoration]');
-     window.launchQAFirst={source:art?.getAttribute('src')||null,pending:title.hasAttribute('data-primary-entry-pending'),opacity:Number(getComputedStyle(title).opacity),artWidth:art?.naturalWidth||0};
+     window.launchQAFirst={source:art?.getAttribute('src')||null,pending:title.hasAttribute('data-primary-entry-pending'),opacity:Number(getComputedStyle(title).opacity),artWidth:art?.naturalWidth||0,
+       stamp:performance.now(),cues:window.launchQACues.length};
     };
     requestAnimationFrame(sample);
    });
@@ -139,6 +141,8 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     assert.match(first.source||'',/bbd9aba4-6db6-417b-8515-5617f0acdc9b/,'first mounted frame needs the approved exact artwork even while the large catalog is blocked');
     await page.waitForFunction(()=>window.launchQACues.filter(c=>c.target==='home-title').length===1&&window.launchQACues.filter(c=>c.target==='greet').length===1);
     const cue=await page.evaluate(()=>window.launchQACues.find(c=>c.target==='home-title'));
+    assert.equal(first.cues,0,'first visible app-shell frame must precede the text entrance');
+    assert(cue.stamp>=first.stamp,'header animation starts after the app opens, not during pre-paint mount');
     assert.equal(cue.timing.duration,600);assert.equal(cue.timing.delay,90);assert.equal(cue.frames[0].opacity,0);
     assert.equal(await page.locator('[data-primary-entry-pending]').count(),0,'no stranded launch pose');
     assert.equal(await page.evaluate(()=>window.launchQAPolicyReturned===true),false,'text cue must not depend on the policy');
