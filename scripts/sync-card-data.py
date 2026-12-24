@@ -544,7 +544,7 @@ def serialize_framed_catalog(manifest, original):
 def refresh_commander_artwork_frames(output):
     """Advance existing published exact-art geometry, never replace source records."""
     import http.client
-    from commander_artwork_frames import advance_frames
+    from commander_artwork_frames import advance_frames, decoder_command
     from build_commander_artwork import json_input, registry_policy
     path = output / "catalog" / ARTWORK_MANIFEST_NAME
     pending = path.with_suffix(".framing-pending")
@@ -552,7 +552,8 @@ def refresh_commander_artwork_frames(output):
     try:
         if not path.is_file() or path.is_symlink() or path.parent.is_symlink() or pending.exists() or pending.is_symlink():
             return
-        if not shutil.which("convert") or not shutil.which("node"):
+        if (os.environ.get("EVERCRAFT_FRAMING_DECODER_READY") == "0" or
+                not decoder_command() or not shutil.which("node")):
             print("::warning::Commander framing decoder unavailable; retaining last-good metadata", file=sys.stderr)
             return
         original = path.read_bytes()

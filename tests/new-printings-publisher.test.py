@@ -1066,6 +1066,9 @@ class Publisher(unittest.TestCase):
         self.assertIn("if: github.ref == 'refs/heads/main'", workflow)
         self.assertIn("add -A -- releases.json catalog.json catalog", workflow)
         self.assertIn("environment: evercraft-card-data-publisher", workflow)
+        self.assertIn("tests/commander-artwork-framing-publisher.test.py --require-decoder", workflow)
+        self.assertIn("EVERCRAFT_FRAMING_DECODER_READY=0", workflow)
+        self.assertNotIn("continue-on-error", workflow)
         env = {"GITHUB_ACTIONS":"true", "GITHUB_REPOSITORY":"evercrafting/evercraft-prototype",
                "GITHUB_REF":"refs/heads/main", "GITHUB_EVENT_NAME":"schedule",
                "EVENT":"schedule", "SCHEDULE":"51 12 * * *"}

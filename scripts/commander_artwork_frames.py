@@ -7,6 +7,7 @@ import hashlib
 import http.client
 import json
 import re
+import shutil
 import subprocess
 import time
 from pathlib import Path
@@ -88,16 +89,24 @@ def retained_frames(manifest, prior, revision, day):
     return {"schema": SCHEMA, "algorithm": revision, "cursor": cursor if source_id(cursor) else "", "rows": rows}
 
 
+def decoder_command():
+    """Support both ImageMagick 7 and the older ImageMagick 6 CLI."""
+    return shutil.which("magick") or shutil.which("convert")
+
+
 def decode_sample(data, url):
     """Decode one bounded JPEG/WebP, only emit dimensions + 40x40 RGBA.
 
-    ImageMagick is available on the existing Ubuntu publisher; no external model,
-    package install or service. Never pipe arbitrary paths or formats to it.
+    Use the existing publisher's verified ImageMagick CLI; no external model or
+    service. Never pipe arbitrary paths or formats to it.
     """
     jpeg = url.endswith(".jpg")
     if not (data.startswith(b"\xff\xd8\xff") if jpeg else data[:4] == b"RIFF" and data[8:12] == b"WEBP"):
         raise ValueError("Unexpected artwork encoding")
-    cmd = ["convert", "-limit", "thread", "1", "-limit", "memory", "64MiB", "-limit", "map", "64MiB",
+    decoder = decoder_command()
+    if not decoder:
+        raise FileNotFoundError("ImageMagick decoder unavailable")
+    cmd = [decoder, "-limit", "thread", "1", "-limit", "memory", "64MiB", "-limit", "map", "64MiB",
            "-limit", "disk", "0", "-limit", "width", "10000", "-limit", "height", "10000",
            "jpg:-" if jpeg else "webp:-", "-auto-orient", "-format", "%w %h\n", "-write", "info:-",
            "-filter", "Box", "-resize", "40x40!", "-alpha", "on", "-depth", "8", "rgba:-"]
