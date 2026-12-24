@@ -4146,7 +4146,7 @@ function exploreRemove(panel,restore=true){
 function exploreRetreat(restore=true){
   const panel=explorePanel;
   if(!panel||panel.phase==="closing")return;
-  panel.phase="closing";panel.node.classList.remove("explore-open");
+  panel.phase="closing";panel.node.classList.remove("explore-open");panel.node.classList.add("explore-closing");
   panel.node.querySelector(".explore-exit").setAttribute("aria-label","Reopen Explore");
   exploreOpener()?.setAttribute("aria-expanded","false");
   if(matchMedia("(prefers-reduced-motion: reduce)").matches){exploreRemove(panel,restore);return;}
@@ -4155,7 +4155,7 @@ function exploreRetreat(restore=true){
   clearTimeout(panel.timer);panel.timer=setTimeout(()=>exploreRemove(panel,restore),Number.isFinite(milliseconds)?milliseconds:260);
 }
 // Opening/reversing Explore does not animate its lettering independently.
-function exploreEnter(panel){panel.node.classList.add("explore-open")}
+function exploreEnter(panel){panel.node.classList.remove("explore-closing");panel.node.classList.add("explore-open")}
 let pendingExplorePaint=null;
 function exploreReveal(track=true){
   if(!exploreCanOpen())return;
@@ -5609,12 +5609,22 @@ function retireHomeGreetingCache(){
   return visited;
 }
 function homeGreetingDisplayName(){
-  // A local profile can still belong to a previous account. Use only the
-  // authenticated profile snapshot, never device-local names or emails.
   const account=window.EvercraftAccount?.snapshot?.();
-  if(account?.state!=="signed-in"||typeof account.name!=="string")return "";
-  const name=account.name.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g," ").trim();
-  return name==="Player"?"":Array.from(name).slice(0,80).join("");
+  const clean=value=>{
+    if(typeof value!=="string")return "";
+    const name=value.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g," ").trim();
+    return !name||name==="Player"||name.includes("@")?"":Array.from(name).slice(0,80).join("");
+  };
+  const verified=account?.state==="signed-in"?clean(account.name):"";
+  if(verified)return verified;
+  // The active device library has its own user-edited profile, already shown
+  // in Library. Read it synchronously only in admitted local mode; never use
+  // it as an account identity or leak it into a mounted canonical library.
+  if(accountShellDocument)return "";
+  let explicitLocal=window.__EC5_INSTALLED_LOCAL_SHELL===true;
+  try{explicitLocal||=window.localStorage.getItem("evercraft:installed-pilot:v1:local-use")==="1"}catch{}
+  const accessible=window.EvercraftAccount?window.EvercraftAccount.localAccess?.():window.__EC5_LOCAL_DECK_MODE===true;
+  return explicitLocal&&accessible?clean(h.profile?.name):"";
 }
 function chooseHomeGreeting(){
   const visited=retireHomeGreetingCache();

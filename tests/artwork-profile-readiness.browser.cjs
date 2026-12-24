@@ -83,7 +83,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
   const launch=await browser.newContext({...devices[wk?'iPhone 13':'Pixel 7'],viewport:{width:390,height:844},serviceWorkers:'block'});
   try{
    const deck={id:'launch-ready',name:'Launch readiness fixture',kind:'personal',cmd:['ghoulcaller-gisa'],cards:{'ghoulcaller-gisa':1,swamp:10},pr:{'ghoulcaller-gisa':{id:'bbd9aba4-6db6-417b-8515-5617f0acdc9b',set:'c14',lang:'en'}},newAt:{},notes:[],runs:[],visibility:'private',status:'draft',opened:1765000000000};
-   await useLocalLibrary(launch,'Launch fixture',{decks:{[deck.id]:deck},pins:[deck.id]});
+   await useLocalLibrary(launch,'Launch fixture',{profile:{name:'Local launch owner'},decks:{[deck.id]:deck},pins:[deck.id]});
    await launch.route(u=>u.origin!==new URL(host.base).origin,r=>r.abort());
    let requests=0,authorityRequests=0,releaseAuthority;
    let authorityGate=new Promise(resolve=>releaseAuthority=resolve);
@@ -135,7 +135,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
      const launch=document.getElementById('evercraft-launch-check');
      if(!tile||!title||document.hidden||launch&&getComputedStyle(launch).display!=='none'){requestAnimationFrame(sample);return}
      const art=tile.querySelector('img[data-deck-decoration]');
-     window.launchQAFirst={source:art?.getAttribute('src')||null,pending:title.hasAttribute('data-primary-entry-pending'),opacity:Number(getComputedStyle(title).opacity),artWidth:art?.naturalWidth||0,
+     window.launchQAFirst={name:document.querySelector('#home-greeting-name')?.textContent,source:art?.getAttribute('src')||null,pending:title.hasAttribute('data-primary-entry-pending'),opacity:Number(getComputedStyle(title).opacity),artWidth:art?.naturalWidth||0,
        stamp:performance.now(),cues:window.launchQACues.length,heroWidth:document.querySelector(".home-original-art img")?.naturalWidth||0,titleOpacity:Number(getComputedStyle(title).opacity),titleTransform:getComputedStyle(title).transform};
     };
     requestAnimationFrame(sample);
@@ -160,6 +160,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     await page.locator('.home-resume-tile').waitFor();
     await page.waitForFunction(()=>window.launchQAFirst!==null);
     const first=await page.evaluate(()=>window.launchQAFirst);
+    assert.equal(first.name,'Local launch owner','local profile name belongs to first Home frame');
     assert.match(first.source||'',/bbd9aba4-6db6-417b-8515-5617f0acdc9b/,'first mounted frame needs the approved exact artwork even while the large catalog is blocked');
     await page.waitForFunction(()=>window.launchQACues.filter(c=>c.target==='greet').length===1);
     const cue=await page.evaluate(()=>window.launchQACues.find(c=>c.target==='greet'));
@@ -227,6 +228,30 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     const explore=page.getByRole('dialog',{name:'Explore',exact:true});
     await explore.waitFor();
     await page.waitForFunction(()=>window.launchQAFrames.some(c=>c.surface==='explore-header'));
+    // The title and decoded art are stationary on entry, but the whole
+    // illustrated header must fade with the tiles on exit, not snap away
+    // after they finish. Sample the actual CSS transition at its midpoint.
+    for(let repeat=0;repeat<2;repeat++){
+      const departure=await explore.evaluate(root=>{
+        const header=root.querySelector('.explore-header'),art=header.querySelector('img'),title=header.querySelector('h2');
+        const before=+getComputedStyle(header).opacity;
+        root.querySelector('.explore-exit').click();
+        getComputedStyle(header).opacity;
+        const fade=header.getAnimations().find(a=>a.transitionProperty==='opacity');
+        if(!fade)return {before,fade:false,opacity:+getComputedStyle(header).opacity};
+        const duration=fade.effect.getTiming().duration;
+        fade.pause();fade.currentTime=duration/2;
+        const midpoint=+getComputedStyle(header).opacity;
+        const stationary=getComputedStyle(header).transform==='none'&&getComputedStyle(title).transform==='none';
+        fade.play();
+        return {before,fade:true,midpoint,stationary,decoded:art.naturalWidth>0};
+      });
+      assert(departure.before===1&&departure.fade&&departure.midpoint>0&&departure.midpoint<1&&departure.stationary&&departure.decoded,'Explore art must fade during close without a separate text or geometry motion '+JSON.stringify(departure));
+      await explore.waitFor({state:'detached'});
+      await page.getByRole('button',{name:'Explore',exact:true}).tap();await explore.waitFor();
+      await page.waitForFunction(()=>document.querySelector('#explore-layer.explore-open'));
+    }
+
     assert.equal(await page.evaluate(()=>window.launchQACues.filter(c=>c.target==='explore-title').length),0);
     await explore.getByRole('link',{name:'New Releases',exact:true}).tap();
     await page.locator('.magic-original-art h1').waitFor();
