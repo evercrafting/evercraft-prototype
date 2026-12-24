@@ -6086,14 +6086,14 @@ function stageInitialFont(){
   return entry;
 }
 let pendingPrimaryPaint=null;
-function deferPrimaryRoutePaint(entry,hashEvent){
+function deferPrimaryRoutePaint(entry,hashEvent,force=false){
   const route=illustratedDestination(entry),hash=location.hash;
   if(pendingExplorePaint?.hash!==hash)pendingExplorePaint=null;
   if(pendingPrimaryPaint?.hash!==hash||pendingPrimaryPaint?.route!==route)pendingPrimaryPaint=null;
-  if(!primaryBanners[route]||route===illustratedDestination(M))return false;
+  if(!primaryBanners[route]||(!force&&route===illustratedDestination(M)))return false;
   if(pendingPrimaryPaint?.settled){pendingPrimaryPaint=null;return false}
   if(pendingPrimaryPaint)return true;
-  const entries=[stagePrimaryBanner(route,"high"),stageLeadCover(route,"high"),!M.base?stageInitialFont():null].filter(Boolean);
+  const entries=[stagePrimaryBanner(route,"high"),stageLeadCover(route,"high"),(!M.base||force)?stageInitialFont():null].filter(Boolean);
   if(entries.every(item=>item.state!=="pending"))return false;
   const pending=pendingPrimaryPaint={hash,route,settled:false};
   Promise.all(entries.map(item=>item.ready)).then(()=>{
@@ -23971,6 +23971,31 @@ function deferCardUnderlayRefresh(preserve){
   observer.observe(document.body,{childList:true});
   return true;
 }
+// An asynchronous account publish must never remove the focused search
+// input between pointer/focus and input delivery (particularly WebKit).
+// Reconcile the existing Library in place; only the result/content branches
+// are replaced, and the mounted account fence is reapplied by its caller.
+function reconcileMountedLibrary(content,screen,nextScreen,oldHeader,nextHeader,keepHeader){
+  const selectors=[".deck-masthead-row",".sortsel",".library-view-row","#dlist","#deck-library-more"];
+  const pairs=selectors.map(selector=>[screen.querySelector(selector),nextScreen.querySelector(selector)]);
+  const mast=screen.querySelector(".deck-masthead"),field=screen.querySelector("#dq");
+  if(!mast||!field||!oldHeader||!nextHeader||pairs.some(pair=>pair.some(node=>!node)))return false;
+  if(!keepHeader)oldHeader.replaceWith(nextHeader);
+  for(const [previous,next] of pairs)previous.replaceWith(next);
+  // The account layer appends current settings/deletion controls and status
+  // after this mount. Never retain stale account-specific controls.
+  for(const child of [...mast.children])if(!child.matches(".deck-masthead-row,.libtools,.library-view-row"))child.remove();
+  for(const child of [...screen.children])if(!child.matches(".primary-five-banner,.deck-masthead,#dlist,#deck-library-more"))child.remove();
+  screen.dataset.libraryLayout=nextScreen.dataset.libraryLayout;
+  if(field.value!==wt.q)field.value=wt.q;
+  for(const child of [...Bt.childNodes])if(child!==screen)child.remove();
+  let passedScreen=false;
+  for(const child of [...content.childNodes]){
+    if(child===nextScreen){passedScreen=true;continue}
+    if(passedScreen)Bt.append(child);else Bt.insertBefore(child,screen);
+  }
+  return true;
+}
 function mountClassicMarkup(markup){
   const route=illustratedDestination(M),old=Bt.querySelector("main.primary-five > .primary-five-banner");
   if(!old&&!primaryBanners[route]){Bt.innerHTML=markup;return}
@@ -23980,10 +24005,13 @@ function mountClassicMarkup(markup){
   const image=node=>node?.querySelector("img.primary-artwork-image");
   const caption=node=>node?.querySelector(".primary-banner-caption");
   const current=surfaceArt.get("banner:"+route);
-  if(next&&old&&old.className===next.className&&image(old)===current?.image&&caption(old)?.textContent===caption(next)?.textContent){
+  const oldLibrary=route==="decks"&&accountShellDocument?.state==="ready"?Bt.querySelector("main.decks-screen.primary-five"):null;
+  const newLibrary=oldLibrary&&content.querySelector("main.decks-screen.primary-five");
+  const keepHeader=!!(next&&old&&old.className===next.className&&image(old)===current?.image&&caption(old)?.textContent===caption(next)?.textContent);
+  if(keepHeader){
     const oldManager=old.querySelector(".magic-reminder-manager"),nextManager=next.querySelector(".magic-reminder-manager");
     if(oldManager&&nextManager)oldManager.replaceWith(nextManager);
-    next.replaceWith(old);
+    if(!newLibrary)next.replaceWith(old);
   }else if(next)adoptSurfaceArt(image(next),current);
   const leadSelector=route==="home"?".home-resume-tile img[data-deck-decoration]":route==="decks"?".library-cover img[data-deck-decoration]":null;
   if(leadSelector){
@@ -23998,7 +24026,10 @@ function mountClassicMarkup(markup){
       surfaceArt.delete(entry.key); // separately pre-decode for future mounts
     }
   }
-  Bt.replaceChildren(content);
+  if(!newLibrary||!reconcileMountedLibrary(content,oldLibrary,newLibrary,old,next,keepHeader)){
+    if(newLibrary&&keepHeader)next.replaceWith(old);
+    Bt.replaceChildren(content);
+  }
   if(leadSelector&&!navigator.connection?.saveData)stageLeadCover(route);
 }
 function H(e){if(accountShellDocument){renderMountedAccountLibrary(e);return;}renderClassicScreen(e)}function renderClassicScreen(e){if(M.base==="import"||deferCardUnderlayRefresh(e))return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0;Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),mountClassicMarkup(gs[M.base]()),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(hashEvent=false){if(accountShellDocument){renderMountedAccountLibrary();return;}warmSavedProfileMedia();var e=ju(),t=!1;if(deferPrimaryRoutePaint(e,hashEvent))return;syncDecklistViewerEntry(e);if(M.base==="import"&&e.base!=="import")cancelImportWork();if(M.base==="profileedit"&&e.base!=="profileedit")window.removeEventListener("beforeunload",guardProfileEditorUnload);const previousVisit=routeVisit;
@@ -24744,7 +24775,7 @@ function bindProfileMedia(preview){
     };
   });
 }
-function _u(){const quick=document.getElementById("deck-quick-query");if(quick)bindDecklistQuickAdd(quick);var t=document.getElementById("dq");t&&t.addEventListener("input",function(){wt.q=t.value,renderDeckLibraryResults()});var n=document.getElementById("dsort");n&&n.addEventListener("change",function(){wt.sort=n.value,renderDeckLibraryResults()});bindInstantPicker(n);bindInstantPicker(document.getElementById("deck-search-mode"));var a=document.getElementById("cq");if(a){
+function _u(){const quick=document.getElementById("deck-quick-query");if(quick)bindDecklistQuickAdd(quick);var t=document.getElementById("dq");t&&(t.oninput=function(){wt.q=t.value,renderDeckLibraryResults()});var n=document.getElementById("dsort");n&&n.addEventListener("change",function(){wt.sort=n.value,renderDeckLibraryResults()});bindInstantPicker(n);bindInstantPicker(document.getElementById("deck-search-mode"));var a=document.getElementById("cq");if(a){
   var results=document.getElementById("cres");
   if(M.base==="new"){
     var route=M.id;
@@ -24894,6 +24925,7 @@ function mountedAccountSettingsRoute(hash=location.hash){
   return match?.[1]||null;
 }
 function clearMountedAccountState(){
+  pendingPrimaryPaint=null;pendingExplorePaint=null;surfaceArtWarmKey=null;surfaceArt.delete("lead:home");surfaceArt.delete("lead:decks");cancelPrimaryEntrance();
   collectionRouteController?.abort();collectionRouteController=null;
   if(dn){clearTimeout(dn.saveTimer);dn=null;}
   window.removeEventListener("beforeunload",guardProfileEditorUnload);
@@ -25736,13 +25768,21 @@ function renderMountedAccountLibrary(keep=false,background=false){
     if(editingProfile&&!mounted.profileReady){mountedAccountPath("#/profile");renderMountedAccountLibrary();mountedAccountStatus(Bt.querySelector("main"),"Checking your account profile. Try Edit Profile again once loaded.");return;}
     if(editingProfile&&mounted.primary==="profileedit"&&dn?.preview.isConnected){restrictMountedAccountControls();return;}
     if(primary.base==="collections"&&mounted.primary==="collections"&&Bt.querySelector("#collections-preview")&&collectionRouteController&&!collectionRouteController.signal.aborted){restrictMountedAccountControls();return;}
+    if(deferPrimaryRoutePaint(primary,false,!Bt.querySelector("main.primary-five > .primary-five-banner"))){restrictMountedAccountControls();return;}
+    const firstHome=!mounted.primaryPresented&&primary.base==="home"&&performance.getEntriesByType?.("navigation")[0]?.type!=="reload";
+    mounted.primaryPresented=true;
     mounted.primary=primary.base;M.base=primary.base;M.id=primary.id;M.q=primary.q||{};
     renderClassicScreen(keep);
+    if(firstHome)void revealPrimaryDestination(primary,0);
     restrictMountedAccountControls();return;
   }
   // Unsupported routes cannot fall through to guest state or mutation.
+  if(mounted.state==="ready"){
+    mountedAccountPath("#/decks");
+    if(deferPrimaryRoutePaint({base:"decks"},false,!Bt.querySelector("main.decks-screen.primary-five > .primary-five-banner"))){restrictMountedAccountControls();return;}
+    mounted.primaryPresented=true;
+  }
   mounted.primary=mounted.state==="ready"?"decks":null;
-  if(mounted.state==="ready")mountedAccountPath("#/decks");
   M.base="decks";M.id=null;M.q={};hideMountedAccountDock();
   document.body.classList.remove("tint");document.body.style.cssText="";
   if(mounted.state==="ready"){
