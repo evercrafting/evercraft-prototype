@@ -23898,7 +23898,8 @@ function mountClassicMarkup(markup,preserve){
   if(!old){Bt.innerHTML=markup;return}
   const template=document.createElement("template");
   template.innerHTML=markup;
-  const next=template.content.querySelector("main.primary-five > .primary-five-banner");
+  const content=document.importNode(template.content,true);
+  const next=content.querySelector("main.primary-five > .primary-five-banner");
   const image=node=>node?.querySelector("img.primary-artwork-image");
   const caption=node=>node?.querySelector(".primary-banner-caption");
   // The same route can redraw its data during an active cue. Retain the
@@ -23906,7 +23907,7 @@ function mountClassicMarkup(markup,preserve){
   // An actual route, artwork or caption identity change still mounts afresh.
   if(next&&old.className===next.className&&image(old)?.getAttribute("src")===image(next)?.getAttribute("src")&&
      caption(old)?.textContent===caption(next)?.textContent)next.replaceWith(old);
-  Bt.replaceChildren(template.content);
+  Bt.replaceChildren(content);
 }
 function H(e){if(accountShellDocument){renderMountedAccountLibrary(e);return;}renderClassicScreen(e)}function renderClassicScreen(e){if(M.base==="import"||deferCardUnderlayRefresh(e))return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0,titleEntry=["scan","ask","stack"].includes(M.base)&&!Bt.querySelector(".tool-workspace-"+M.base);Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),mountClassicMarkup(gs[M.base](),e),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),titleEntry&&animateSectionTitle(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(hashEvent=false){if(accountShellDocument){renderMountedAccountLibrary();return;}warmSavedProfileMedia();var e=ju(),t=!1;syncDecklistViewerEntry(e);if(M.base==="import"&&e.base!=="import")cancelImportWork();if(M.base==="profileedit"&&e.base!=="profileedit")window.removeEventListener("beforeunload",guardProfileEditorUnload);const previousVisit=routeVisit;
 const visit=beginRouteVisit(e,hashEvent);
