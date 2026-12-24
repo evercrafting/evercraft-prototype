@@ -352,11 +352,37 @@ async function exerciseInstantPicker(page,selector,option,expected){
    (process.env.EVERCRAFT_SIGNIN_DEVICE==='iPhone 13'?'webkit':'chromium');
  assert(['webkit','chromium'].includes(engine),'invalid protected overlay engine');
  await verifyPickerRaster(engine);
+ // Draft-only paired renderer diagnosis; the existing scroll acceptance below is unchanged.
+ if(engine==='webkit'&&process.platform==='linux'&&process.env.CI==='true'){
+   for(const headed of [false,true]){
+     const argv=[path.join(__dirname,'webkit-render-attribution.browser.cjs')];
+     const probe=spawnSync(headed?'xvfb-run':process.execPath,headed?['-a',process.execPath,...argv]:argv,{
+       cwd:root,stdio:'inherit',timeout:180000,env:{...process.env,EC_QA_HEADED:headed?'1':'0',EC_RENDER_ATTRIBUTION_PHASE:'chrome'}
+     });
+     assert.equal(probe.error,undefined,'paired WebKit attribution execution failed');
+     assert.equal(probe.status,0,'paired WebKit attribution failed');
+   }
+ }
  for(const suite of ['overlay-interruption.browser.cjs','shared-sheet-exit-lifecycle.browser.cjs','viewer-shared-transition.browser.cjs','interaction-scroll-pacing.browser.cjs','scroll-indicator-work.browser.cjs','static-browse-rim.browser.cjs','static-library-material.browser.cjs','library-responsive.browser.cjs','artwork-profile-readiness.browser.cjs']){
    const result=spawnSync(process.execPath,[path.join(__dirname,suite)],{
-     cwd:root,stdio:'inherit',timeout:120000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine,...(suite==='library-responsive.browser.cjs'?{EVERCRAFT_QA_WIDTH:engine==='webkit'?'320':'390'}:{})}
+     cwd:root,stdio:'inherit',timeout:120000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine,
+       // Chromium is already at native cadence across the seven core routes.
+       // Headless WebKit is a renderer diagnostic; calibrated virtual-display WebKit is strict below.
+       ...(suite==='interaction-scroll-pacing.browser.cjs'?{EC_MOTION_STRICT:engine==='chromium'?'1':'0'}:{}),
+       ...(suite==='library-responsive.browser.cjs'?{EVERCRAFT_QA_WIDTH:engine==='webkit'?'320':'390'}:{})}
    });
    assert.equal(result.error,undefined,suite+' execution failed');
    assert.equal(result.status,0,suite+' regression failed on '+engine);
+   if(suite==='interaction-scroll-pacing.browser.cjs'&&engine==='webkit'&&process.platform==='linux'&&process.env.CI==='true'){
+     // Headless and headed samples are reported independently, with identical
+     // timing thresholds. A virtual display is not physical 120 Hz evidence.
+     // The heavyweight paint attribution already ran in the headless sample.
+     const headed=spawnSync('xvfb-run',['-a',process.execPath,path.join(__dirname,suite)],{
+       cwd:root,stdio:'inherit',timeout:120000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine,
+         EC_QA_HEADED:'1',EC_MOTION_STRICT:'1',EC_MOTION_ATTRIBUTION:'0'}
+     });
+     assert.equal(headed.error,undefined,'headed WebKit calibration execution failed');
+     assert.equal(headed.status,0,'headed WebKit behavioral or calibrated timing regression failed');
+   }
  }
 })().catch(e=>{console.error(e);process.exitCode=1});

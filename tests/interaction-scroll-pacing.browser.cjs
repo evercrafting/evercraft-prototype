@@ -5,9 +5,9 @@ const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playw
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
 const width=Number(process.env.EC_MOTION_WIDTH||390);
-const med=values=>q(values,.5);
-function q(values,p){const s=[...values].sort((a,b)=>a-b);return s.length?s[Math.max(0,Math.ceil(s.length*p)-1)]:null}
-const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);return {frames:gaps.length,median:med(gaps),p95:q(gaps,.95),max:gaps.length?Math.max(...gaps):null,gaps50:gaps.filter(v=>v>50).length}};
+const displayMode=wk&&process.env.EC_QA_HEADED==="1"?"virtual-display":"headless";
+const {summarize,calibrate,evaluate}=require("./support/scroll-pacing-metrics.cjs");
+const {recentPrintingFeed}=require("./support/scroll-pacing-fixture.cjs");
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd());
  const browser=await (wk?webkit:chromium).launch(wk?{headless:process.env.EC_QA_HEADED!=="1"}:{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox","--disable-background-networking"]});
@@ -17,11 +17,15 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
     "/raw.githubusercontent.com/evercrafting/evercraft-prototype/product-data/products.json",
     "/"+new URL(host.base).host+"/feed5.json?v=zeta-sale-details1"
   ]);
+  function knownFeedKey(key){
+    if(exactFeeds.has(key))return true;
+    try{return key.startsWith("/")&&recentPrintingFeed(new URL("https:/"+key))}catch{return false}
+  }
   const fixtureEvidence=new WeakMap();
   const observedFeeds=new Set();
   function record(evidence,request){
     const u=new URL(request.url()),key="/"+u.host+u.pathname+u.search;
-    if(exactFeeds.has(key)){evidence.add(key);observedFeeds.add(key);}
+    if(knownFeedKey(key)){evidence.add(key);observedFeeds.add(key);}
   }
   async function fixture(profile){
   const context=await browser.newContext({...profile,viewport:{width,height:650},serviceWorkers:"block",reducedMotion:"no-preference"});
@@ -39,7 +43,7 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
     "https://raw.githubusercontent.com/evercrafting/evercraft-prototype/card-data/releases.json",
     "https://raw.githubusercontent.com/evercrafting/evercraft-prototype/product-data/products.json"
   ]);
-  await context.route(u=>publisherFeeds.has(u.href),r=>{record(evidence,r.request());return r.fulfill({
+  await context.route(u=>publisherFeeds.has(u.href)||recentPrintingFeed(u),r=>{record(evidence,r.request());return r.fulfill({
     status:r.request().method()==="OPTIONS"?204:503,
     headers:{"access-control-allow-origin":new URL(host.base).origin,"access-control-allow-credentials":"true","vary":"Origin","access-control-allow-methods":"GET, OPTIONS",
       "access-control-allow-headers":"cache-control, pragma","cache-control":"no-store","content-type":"application/json"},
@@ -79,7 +83,8 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
         const url=new URL(input?.url||input,location.href);
         if(url.hostname==="raw.githubusercontent.com"&&
           ["/evercrafting/evercraft-prototype/card-data/releases.json","/evercrafting/evercraft-prototype/product-data/products.json"].includes(url.pathname)||
-          url.origin===location.origin&&url.pathname==="/feed5.json")fetchAttempts.push(url.href);
+          url.origin===location.origin&&url.pathname==="/feed5.json"||
+          url.hostname==="api.scryfall.com"&&url.pathname==="/cards/search")fetchAttempts.push(url.href);
       }catch{}
       return nativeFetch.call(this,input,...rest);
     };
@@ -101,7 +106,7 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
       // Evaluate only after the fixture has settled, since native request and
       // pageerror event delivery order is not a browser contract. This still
       // requires exact per-context request evidence; unknown errors fail.
-      if(wk&&exactFeeds.has(key))pendingNotices.push({key,evidence,message:error.message});
+      if(wk&&knownFeedKey(key))pendingNotices.push({key,evidence,message:error.message});
       else errors.push(error.message);
     });
   }
@@ -117,20 +122,20 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
   async function startFrames(duration=600,page=p){
     await page.evaluate(ms=>{
       window.__scrollFrameSample=null;
-      const samples=[],first=performance.now();
-      function next(t){samples.push(t);if(performance.now()-first>=ms)window.__scrollFrameSample=samples;else requestAnimationFrame(next)}
+      const timestamps=[],first=performance.now();let hidden=document.hidden;
+      function next(t){hidden=hidden||document.hidden;timestamps.push(t);if(performance.now()-first>=ms)window.__scrollFrameSample={timestamps,hidden};else requestAnimationFrame(next)}
       requestAnimationFrame(next);
     },duration);
     return async()=>{
-      await page.waitForFunction(()=>Array.isArray(window.__scrollFrameSample),{},{timeout:10000,polling:100});
+      await page.waitForFunction(()=>Array.isArray(window.__scrollFrameSample?.timestamps),{},{timeout:10000,polling:100});
       return page.evaluate(()=>window.__scrollFrameSample);
     };
   }
   const blank=await context.newPage();
-  await blank.goto("about:blank");await blank.bringToFront();
+  await blank.goto("about:blank");await blank.bringToFront();await blank.waitForTimeout(260);
   const blankResult=await startFrames(600,blank);
-  const control=summarize(await blankResult());
-  if(wk){
+  const control=summarize(await blankResult()),nativeControls=[];
+  {
     // Calibrating only a motionless blank tab can misattribute headless
     // WebKit's native wheel/compositor timing to application JavaScript.
     // This minimal nested scrollport has the same narrow viewport and no
@@ -145,15 +150,18 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
       const timing=summarize(await probe());
       const moved=await blank.evaluate(()=>document.querySelector("main").scrollTop);
       assert(moved>5,"nested native wheel control must actually move");
-      console.log("SCROLL_NATIVE_CONTROL",JSON.stringify({run:i+1,engine:"webkit",moved,...timing}));
+      nativeControls.push({...timing,moved});
+      console.log("SCROLL_NATIVE_CONTROL",JSON.stringify({run:i+1,engine:wk?"webkit":"chromium",moved,...timing}));
     }
   }
   await blank.close();
   await p.goto(host.base+"#/home");
   await pane.waitFor();await p.bringToFront();
-  const targetPeriod=control.median;
-  const calibrated=control.frames>=20&&targetPeriod>=5&&targetPeriod<=20&&control.p95<=1.25*targetPeriod&&control.gaps50===0;
-  console.log("SCROLL_CONTROL",JSON.stringify({...control,calibrated,method:"browser rAF opportunities, not physical scanout"}));
+  const expectedHz=process.env.EC_MOTION_EXPECT_HZ===undefined?null:Number(process.env.EC_MOTION_EXPECT_HZ);
+  const calibration=calibrate(control,nativeControls,expectedHz),{calibrated}=calibration;
+  const timingResults=[];
+  let staticNewSnapshot=null;
+  console.log("SCROLL_CONTROL",JSON.stringify({...control,...calibration,displayMode,method:"browser rAF opportunities, not physical scanout"}));
   const routes=["#/home","#/decks","#/cards","#/new","#/tools","#/settings","#/deck/gisa","#/list/gisa"];
   let exercised=0;
   for(const route of routes){
@@ -167,16 +175,16 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
     await p.mouse.move(x,y);
     const probe=await startFrames(700);
     await p.mouse.wheel(0,Math.min(320,dim.height));
-    await p.waitForFunction(()=>document.querySelector("#app>main.screen").scrollTop>5,{},{timeout:5000});
-    const down=await top();const sample=summarize(await probe());
+    // Do not add a second per-frame automation poll while measuring native wheel.
+    const sample=summarize(await probe());
+    const down=await top();assert(down>5,"measured native scroll must actually move");
     await p.waitForTimeout(160);
     await p.mouse.wheel(0,-Math.min(450,dim.height+80));
     await p.waitForFunction(n=>document.querySelector("#app>main.screen").scrollTop<n-3,down,{timeout:5000});
     assert.equal(await p.evaluate(()=>window.__scrollQA.blocking()),0);
-    const flags=calibrated&&(sample.p95>1.25*targetPeriod||sample.gaps50>0||sample.frames<20);
-    console.log("SCROLL_SAMPLE",JSON.stringify({route,engine:wk?"webkit":"chromium",input:"native browser wheel",profile:wk?"narrow desktop WebKit":"Pixel 7",width,...sample,flags,calibrated}));
-    if(process.env.EC_MOTION_STRICT==="1")assert(calibrated&&!flags,"browser frame diagnostic missed its calibrated target");
-    if(wk&&flags&&["#/home","#/decks","#/cards","#/new","#/list/gisa"].includes(route)){
+    const result={route,engine:wk?"webkit":"chromium",displayMode,input:"native browser wheel",profile:wk?"narrow desktop WebKit":"Pixel 7",width,moved:down,...sample,...evaluate(sample,calibration)};
+    timingResults.push(result);console.log("SCROLL_SAMPLE",JSON.stringify(result));
+    if(wk&&process.env.EC_MOTION_ATTRIBUTION!=="0"&&result.rawOverBudget&&["#/home","#/decks","#/cards","#/new","#/list/gisa"].includes(route)){
       // Separately sample settled rendering and test-only paint isolation on
       // the same document. Never ship these material/visibility overrides:
       // they are attribution probes, not proposals to alter approved visuals.
@@ -202,17 +210,25 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
           assert(warmDim>=25,"paint diagnostic must retain scroll geometry");
           const probe=await startFrames(700);
           await p.mouse.wheel(0,Math.min(320,warmDim));
-          await p.waitForFunction(()=>document.querySelector("#app>main.screen").scrollTop>5,{},{timeout:5000});
-          const moved=await top();
           const timings=summarize(await probe());
+          const moved=await top();assert(moved>5,"paint diagnostic must actually scroll");
           console.log("SCROLL_ATTRIBUTION",JSON.stringify({route,variant,engine:"webkit",width,
             ...state,scrollRange:warmDim,moved,...timings,calibrated}));
         }finally{if(style)await style.evaluate(el=>el.remove())}
       }
+      if(route==="#/new"&&displayMode==="headless"){
+        const html=await p.evaluate(()=>{
+          const root=document.documentElement.cloneNode(true);
+          for(const el of root.querySelectorAll("script,iframe,object,embed,link[rel=modulepreload],link[rel=preload][as=script]"))el.remove();
+          for(const el of root.querySelectorAll("*"))for(const attr of [...el.attributes])if(/^on/i.test(attr.name))el.removeAttribute(attr.name);
+          return "<!doctype html>"+root.outerHTML;
+        });
+        staticNewSnapshot={html,range:await pane.evaluate(el=>el.scrollHeight-el.clientHeight)};
+      }
       // Distinguish app activity at rest from rendering/scroll scheduling
       // during real input. JS-driven movement is diagnostic, never a proposed
       // replacement for native scrolling or a measure of physical touch FPS.
-      if(["#/decks","#/cards","#/list/gisa"].includes(route)){
+      if(["#/decks","#/cards","#/new","#/list/gisa"].includes(route)){
         for(const variant of ["idle","programmatic"]){
           await pane.evaluate(el=>{el.scrollTop=0});
           await p.waitForTimeout(260);
@@ -234,13 +250,34 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
     }
     exercised++;
   }
-  assert(exercised>=2,"actual scrollable routes required");
+  // After acceptance samples: isolate the renderer without disturbing the
+  // measured routes with a focus/visibility change.
+  if(staticNewSnapshot){
+        const staticUrl=new URL("__qa_static_motion_fixture",host.base).href;
+        const handler=r=>r.fulfill({contentType:"text/html; charset=utf-8",body:staticNewSnapshot.html});
+        await context.route(staticUrl,handler);
+        const frozen=await context.newPage();
+        try{
+          await frozen.goto(staticUrl);await frozen.bringToFront();
+          const still=frozen.locator("#app > main.screen");await still.waitFor();
+          const dim=await still.evaluate(el=>{el.scrollTop=0;return {range:el.scrollHeight-el.clientHeight,rect:el.getBoundingClientRect().toJSON()}});
+          if(dim.range>=25){
+            await frozen.mouse.move(Math.round(dim.rect.left+dim.rect.width/2),Math.round(dim.rect.top+dim.rect.height*.5));
+            const probe=await startFrames(700,frozen);
+            await frozen.mouse.wheel(0,Math.min(320,dim.range));
+            const timing=summarize(await probe()),moved=await still.evaluate(el=>el.scrollTop);
+            console.log("SCROLL_STATIC_RENDER",JSON.stringify({route:"#/new",engine:"webkit",displayMode,range:dim.range,moved,...timing,comparable:Math.abs(dim.range-staticNewSnapshot.range)<=2&&moved>5,calibrated}));
+          }else console.log("SCROLL_STATIC_RENDER",JSON.stringify({route:"#/new",comparable:false,range:dim.range}));
+        }finally{await frozen.close();await context.unroute(staticUrl,handler);await p.bringToFront()}
+  }
+  assert.deepEqual(timingResults.map(row=>row.route).filter(route=>route!=="#/tools"),routes.filter(route=>route!=="#/tools"),"all seven core scroll routes must yield real movement samples");
   if(wk){
     // Let the real bundled/optional feed requests settle before disposing
     // the measurement context; teardown must not abort in-flight app fetches.
     await p.evaluate(async()=>{
       if(typeof Fn!=="undefined"&&Fn)await Fn;
       if(typeof releaseRefreshRequest!=="undefined"&&releaseRefreshRequest)await releaseRefreshRequest;
+      if(typeof homeReleaseRequest!=="undefined"&&homeReleaseRequest)await homeReleaseRequest;
     });
     await assertRuntime(p);
     await context.close();
@@ -302,5 +339,8 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
   assert.deepEqual(errors,[]);
   console.log("SCROLL_FIXTURE_NETWORK_NOTICES",JSON.stringify({observedFeeds:[...observedFeeds],networkNotices}));
   console.log("SCROLL_BEHAVIOR_PASS",JSON.stringify({engine:wk?"webkit":"chromium",exercised,width,edge}));
+  const missed=timingResults.filter(row=>row.verdict!=="within-budget");
+  console.log("SCROLL_TIMING_RESULT",JSON.stringify({engine:wk?"webkit":"chromium",displayMode,width,measuredHz:calibration.measuredHz,expectedHz,verdict:!calibrated?"uncalibrated":missed.length?"over-budget":"within-budget",strict:process.env.EC_MOTION_STRICT==="1",tested:timingResults.length,missed:missed.map(row=>({route:row.route,verdict:row.verdict,p95:row.p95,max:row.max}))}));
+  if(process.env.EC_MOTION_STRICT==="1")assert.deepEqual(missed,[],"browser frame diagnostic did not establish a calibrated pass");
  }finally{await browser.close();await host.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
