@@ -43,7 +43,7 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
    const state=JSON.parse(localStorage.ec5),template=state.decks.gisa;
    for(let i=0;i<36;i++){
     const id="responsive-library-"+i;
-    state.decks[id]={...template,id,kind:"custom",name:i===0?"An exceptionally long commander deck title with multiple words":"Responsive fixture "+String(i).padStart(2,"0"),opened:i+1,created:i+1,runs:[]};
+    state.decks[id]={...template,id,kind:"custom",name:i===0?"An exceptionally long commander deck title with multiple words":"Responsive fixture "+String(i).padStart(2,"0"),opened:i===0?Date.now()+1000:i+1,created:i+1,runs:[]};
    }
    state.pins=["responsive-library-0"];localStorage.ec5=JSON.stringify(state);
   });
@@ -98,6 +98,7 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
   const initialHistory=await page.evaluate(()=>history.length);
   const firstNode=await first.elementHandle(),artSrc=await first.locator(".deck-tile-art img:not([hidden])").first().getAttribute("src");
   const modes=["gallery","list"];
+  let galleryIdentity, galleryMetrics;
   for(const mode of modes){
    const button=page.getByRole("button",{name:mode==="gallery"?"Gallery view":"List view",exact:true});
    await button.click();
@@ -113,7 +114,7 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
       radius:getComputedStyle(tile).borderTopLeftRadius, titleSize:getComputedStyle(title).fontSize, weight:getComputedStyle(title).fontWeight, artWidth:a.width, tileWidth:box(tile).width, artPosition:getComputedStyle(tile.querySelector(".deck-tile-art")).position, color:getComputedStyle(tile.querySelector(".dt-commander")).color, screenWidth:r.width,titleClamped:getComputedStyle(tile.querySelector("h2")).webkitLineClamp!=="none"&&getComputedStyle(tile.querySelector("h2")).webkitLineClamp!=="",artTitleOverlap:overlap(a,t),menuTitleOverlap:overlap(m,box(tile.querySelector("h2"))),
       titleTextVisible:text.bottom<=box(title).bottom+1&&text.top>=box(title).top-1,titleMetaOverlap:overlap(text,meta),
       over:root.scrollWidth>root.clientWidth+1||tile.scrollWidth>tile.clientWidth+1,
-      menu:[m.width,m.height],banner:root.querySelector(".library-original-art img").currentSrc};
+      menu:[m.width,m.height],border:getComputedStyle(tile).borderTopColor,artHeight:a.height,tileHeight:box(tile).height,flagsOverlap:overlap(m,box(tile.querySelector(".dt-flags"))),creditMenuOverlap:overlap(m,box(tile.querySelector(".dt-cr"))),titleLineHeight:getComputedStyle(title).lineHeight,metaText:tile.querySelector(".dt-meta").textContent,commanderText:tile.querySelector(".dt-commander").textContent,creditText:tile.querySelector(".dt-cr").textContent,banner:root.querySelector(".library-original-art img").currentSrc};
    });
    assert.equal(geometry.columns,mode==="gallery"?width>=1000?3:width>=650?2:1:width>=1000?2:1);
    assert(!geometry.over&&!geometry.titleClamped&&(mode==="gallery"||!geometry.artTitleOverlap)&&!geometry.menuTitleOverlap&&geometry.titleTextVisible&&!geometry.titleMetaOverlap,JSON.stringify(geometry));
@@ -123,17 +124,44 @@ const width=Number(process.env.EVERCRAFT_QA_WIDTH||390);
      return {ratio:getComputedStyle(tile,"::before").aspectRatio,gap:parseFloat(style.rowGap),tileHeight:b(tile).height,tileWidth:b(tile).width,headingAlignment:heading?Math.abs(b(heading).left-b(tile).left):0,searchAlignment:Math.abs(b(search).left-b(tile).left),inset:parseFloat(style.paddingLeft),creditGap:b(tile.querySelector(".dt-cr")).top-b(tile.querySelector(".dt-meta")).bottom};
    });
    assert(density.headingAlignment<=1&&density.searchAlignment<=1,JSON.stringify(density));
-   if(width<650)assert(density.gap===12&&density.inset===16,JSON.stringify(density));
-   if(mode==="gallery"){assert.equal(density.ratio,"2.15 / 1");assert(density.creditGap>=-1,JSON.stringify(density));}
+   if(width<650)assert(density.gap===(mode==="gallery"?12:8)&&density.inset===16,JSON.stringify(density));
+   if(mode==="gallery"){assert.equal(density.ratio,"16 / 9");assert(density.creditGap>=-1,JSON.stringify(density));}
    assert.equal(geometry.radius,"20px","retain the original cover radius");
-   assert.equal(geometry.titleSize,"19px","retain the approved deck title typography");
+   if(mode==="gallery")assert(Math.abs(parseFloat(geometry.titleSize)-Math.max(20,Math.min(29,width*.055)))<.1,"Use the approved Home Last Opened title scale");
+   else assert.equal(geometry.titleSize,"16px","Compact titles use a readable smaller scale");
    assert.equal(geometry.weight,"600");
    if(mode==="gallery")assert(geometry.artWidth>=geometry.tileWidth-2&&geometry.artPosition==="absolute","Gallery uses the original full-bleed art viewport");
-   else assert(geometry.artWidth<geometry.tileWidth*.5&&geometry.artPosition==="relative","List reserves a separate art lane");
+   else {
+     assert(geometry.artWidth>=67&&geometry.artWidth<=85&&Math.abs(geometry.artWidth-geometry.artHeight)<=1&&geometry.artPosition==="relative","Compact has a stable square art lane: "+JSON.stringify(geometry));
+     assert(!geometry.flagsOverlap&&!geometry.creditMenuOverlap,"Artist/flags never overlap the 44px menu: "+JSON.stringify(geometry));
+     assert.deepEqual([geometry.color,geometry.border,geometry.commanderText,geometry.metaText,geometry.creditText],galleryIdentity,"Both layouts retain exactly the same identity, metadata, credit and artwork");
+     if(width<650)assert(geometry.tileHeight<galleryMetrics.tileHeight,"Compact should be denser than Gallery on the same phone-size record");
+   }
+   if(mode==="gallery"){
+     galleryIdentity=[geometry.color,geometry.border,geometry.commanderText,geometry.metaText,geometry.creditText];
+     galleryMetrics=geometry;
+   }
    assert.match(geometry.banner,/golden-athenaeum-(888|1290|1674)\.webp$/);
    if(width>=650)assert(geometry.screenWidth>=Math.min(width,1120)-3,"Use available tablet and desktop width");
    if(process.env.EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN)await page.screenshot({path:process.env.EVERCRAFT_LIBRARY_RESPONSIVE_SCREEN+"-"+mode+".png",scale:"css"});
   }
+  // Real Home route: compare the same pinned/last-opened record before searching.
+  await page.locator('#dock a[href="#/home"]').click();
+  const homeTile=page.locator(".home-resume-tile#dt-responsive-library-0");
+  await homeTile.waitFor();
+  const homeGeometry=await homeTile.evaluate(tile=>{
+    const b=e=>e.getBoundingClientRect(),title=tile.querySelector("h2"),art=tile.querySelector(".deck-tile-art");
+    return {ratio:getComputedStyle(tile,"::before").aspectRatio,radius:getComputedStyle(tile).borderTopLeftRadius,titleSize:getComputedStyle(title).fontSize,titleLineHeight:getComputedStyle(title).lineHeight,artWidth:b(art).width,artHeight:b(art).height,tileWidth:b(tile).width,tileHeight:b(tile).height,color:getComputedStyle(tile.querySelector(".dt-commander")).color,border:getComputedStyle(tile).borderTopColor};
+  });
+  assert.equal(homeGeometry.ratio,"16 / 9");assert.equal(homeGeometry.radius,galleryMetrics.radius);
+  assert.equal(homeGeometry.titleSize,galleryMetrics.titleSize);assert.equal(homeGeometry.titleLineHeight,galleryMetrics.titleLineHeight);
+  assert.equal(homeGeometry.color,galleryMetrics.color);assert.equal(homeGeometry.border,galleryMetrics.border);
+  if(width<650&&Math.abs(homeGeometry.tileWidth-galleryMetrics.tileWidth)<=2){
+    assert(Math.abs(homeGeometry.tileHeight-galleryMetrics.tileHeight)<=3,"The default Gallery matches the same Home Last Opened card height: "+JSON.stringify({homeGeometry,galleryMetrics}));
+    assert(Math.abs(homeGeometry.artHeight-galleryMetrics.artHeight)<=3,"The Gallery uses the same full-bleed art viewport");
+  }
+  await page.locator('#dock a[href="#/decks"]').click();await search.waitFor();
+  assert.equal(await screen.getAttribute("data-library-layout"),"list","The compact selection survives the Home visit");
   await search.fill("Responsive fixture");assert.equal(await page.locator("#dlist .library-cover").count(),24);
   assert.match(await page.locator("#library-results-count").innerText(),/24 of 35/);
   await page.locator("#dsort").selectOption("name");
