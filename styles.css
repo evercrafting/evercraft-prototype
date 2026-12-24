@@ -8540,6 +8540,22 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 @media(prefers-reduced-transparency:reduce){
   .sheet[data-non-card-motion="true"][data-sheet-motion="notifications"]>.ec-noncard-sheet-contour{background:var(--ec-popup-fallback,var(--bg2))!important}
 }
+/* A utility sheet keeps its own visual mass while the compositor moves it.
+   At rest the original glass is unchanged; during direct manipulation the
+   dense static tint prevents underlying text ghosting through the foreground.
+   Do not change card/viewer paint, radius, clipping, or filters. */
+.sheet[data-non-card-motion="true"].sheet-dragging:not([data-sheet-motion="notifications"])::before,
+.sheet[data-non-card-motion="true"][data-sheet-motion="notifications"].sheet-dragging>.ec-noncard-sheet-contour{
+  background:var(--ec-glass-sheen),rgba(var(--ec-glass-rgb),.94);
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+@media(prefers-reduced-transparency:reduce){
+  .sheet[data-non-card-motion="true"].sheet-dragging::before,
+  .sheet[data-non-card-motion="true"].sheet-dragging>.ec-noncard-sheet-contour{
+    background:var(--ec-popup-fallback,var(--bg2))!important
+  }
+}
+
 
 
 /* Decks gallery static material: one cached palette raster for the approved

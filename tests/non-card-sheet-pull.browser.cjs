@@ -11,7 +11,7 @@ const frameTimes=async page=>page.evaluate(()=>new Promise(resolve=>{
  const t=[];function f(ms){t.push(ms);if(t.length===41)resolve(t.slice(1).map((x,i)=>x-t[i]));else requestAnimationFrame(f)}requestAnimationFrame(f);
 }));
 (async()=>{
- const browser=await (wk?webkit.launch():chromium.launch({args:["--no-sandbox"]}));
+ const browser=await (wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
  try{
   for(const width of [320,390,430]){
    const context=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],viewport:{width,height:844},serviceWorkers:"block"});
@@ -38,11 +38,11 @@ const frameTimes=async page=>page.evaluate(()=>new Promise(resolve=>{
     await p.locator(".sheet").evaluate(e=>Promise.all(e.getAnimations().map(a=>a.finished.catch(()=>{}))));
     await p.evaluate(()=>{send("start",0);send("move",18)});
     assert.equal(await p.evaluate(()=>position()),18);
-    const paint=await p.locator(".sheet").evaluate(s=>{const cs=getComputedStyle(s);return {clip:cs.clipPath,radius:s.querySelector(".ec-noncard-sheet-contour")?24+new DOMMatrixReadOnly(getComputedStyle(s.querySelector(".ec-noncard-sheet-contour")).transform).m42:parseFloat(cs.borderTopLeftRadius),scrim:getComputedStyle(s.previousElementSibling).backdropFilter}});
-    assert.equal(paint.scrim,"none");if(type==="full"){assert.equal(paint.clip,"none");assert(Math.abs(parseFloat(paint.radius)-24*18/110)<.1)}
+    const paint=await p.locator(".sheet").evaluate(s=>{const cs=getComputedStyle(s);return {clip:cs.clipPath,radius:s.querySelector(".ec-noncard-sheet-contour")?24+new DOMMatrixReadOnly(getComputedStyle(s.querySelector(".ec-noncard-sheet-contour")).transform).m42:parseFloat(cs.borderTopLeftRadius),material:getComputedStyle(s.querySelector(".ec-noncard-sheet-contour")||s,s.querySelector(".ec-noncard-sheet-contour")?null:"::before").backgroundColor,scrim:getComputedStyle(s.previousElementSibling).backdropFilter}});
+    assert.equal(paint.scrim,"none");assert.match(paint.material,/rgba\(16, 18, 20, 0.94\)/);if(type==="full"){assert.equal(paint.clip,"none");assert(Math.abs(parseFloat(paint.radius)-24*18/110)<.1)}
     if(type==="full"){
       const radius=()=>p.locator(".sheet").evaluate(s=>24+new DOMMatrixReadOnly(getComputedStyle(s.querySelector(".ec-noncard-sheet-contour")).transform).m42);
-      for(const [y,r] of [[55,12],[110,24],[22,4.8],[18,24*18/110]]){
+      for(const [y,r] of [[55,12],[110,22.9],[140,24],[22,4.8],[18,24*18/110]]){
         await p.evaluate(y=>new Promise(resolve=>{send("move",y);requestAnimationFrame(()=>requestAnimationFrame(resolve))}),y);
         assert(Math.abs(await radius()-r)<.1,"radius tracks downward and reversed drag");
       }
