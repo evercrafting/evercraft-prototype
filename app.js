@@ -16300,7 +16300,7 @@ addEventListener("keydown",event=>{
 document.addEventListener("pointerdown",function(e){Xe={x:e.clientX,y:e.clientY,t:performance.now(),touch:e.pointerType==="touch"};var image=Wd(e.target);if(image&&ao(image,e))Zn([enlargedArtwork(image)],true)},!0);var xt=0,lightboxTapSource=null;function Wd(e){if(!e||!e.closest)return null;var t=e.closest("img")||e.closest(".fr-th")?.querySelector("img");if(!t){var n=e.closest(".slot .slide");n&&(t=n.querySelector("img.hi.on")||n.querySelector("img.lo"))}return t}document.addEventListener("pointerup",function(e){if(!(e.pointerType!=="touch"||!Xe||!Xe.touch||W)&&!(performance.now()-Xe.t>500||Math.hypot(e.clientX-Xe.x,e.clientY-Xe.y)>10)){var t=Wd(e.target);!t||!ao(t,e)||(Ea=e.timeStamp||0,xt=performance.now(),lightboxTapSource=t.closest(".slide,.pim,.cd-img")||t,Sa(t))}},!0),document.addEventListener("touchend",function(e){xt&&performance.now()-xt<400&&lightboxTapSource?.contains(e.target)&&e.cancelable&&(e.preventDefault(),xt=0,lightboxTapSource=null)},{capture:!0,passive:!1}),document.addEventListener("click",function(e){if(xt&&performance.now()-xt<700&&lightboxTapSource?.contains(e.target)){xt=0;lightboxTapSource=null;e.preventDefault();e.stopImmediatePropagation();return}xt=0;lightboxTapSource=null;var t=e.target&&e.target.closest?e.target:null;if(t){var n=Wd(t);n&&(e.detail&&Xe&&Math.hypot(e.clientX-Xe.x,e.clientY-Xe.y)>10||ao(n,e)&&(Ea=e.timeStamp||0,e.preventDefault(),e.stopImmediatePropagation(),Sa(n)))}},!0),I.enlarge=function(e){var t=document.querySelector(e.t||""),n=t&&(t.tagName==="IMG"?t:t.querySelector("img"));n&&Sa(n)},document.addEventListener("keydown",function(e){if(!(W||e.key!=="Enter"&&e.key!==" ")){var t=e.target;if(!(!t||!t.matches||!t.matches("[data-lb][tabindex]"))){var n=t.querySelector("img");n&&(e.preventDefault(),Sa(n))}}});var G=null,Se={},Fn=null;
 function applyReleaseFeed(e,background=false){
   magicSearchIndex=undefined;
-if(G=e,Se={},e.previews.forEach(function(a){const card=releasePreviewCard(a);Se[card.s]=card;te[card.s]||(te[card.s]=card)}),e.fitsG.forEach(function(a){var r=Se[nt(a.n)];r&&a.usd!=null&&r.usd==null&&(r.usd=a.usd)}),warmCardFeedArt(),syncSecretLairReminders(),M.base==="cards"){ts()}else if(M.base==="new")refreshMagicFeed();
+if(G=e,Se={},e.previews.forEach(function(a){const card=releasePreviewCard(a);Se[card.s]=card;te[card.s]||(te[card.s]=card)}),e.fitsG.forEach(function(a){var r=Se[nt(a.n)];r&&a.usd!=null&&r.usd==null&&(r.usd=a.usd)}),warmCardFeedArt(),syncSecretLairReminders(),M.base==="cards"){ts()}else if(M.base==="new"){if(background)queueBackgroundMagicFeedRefresh();else refreshMagicFeed();}
 else if(M.base==="home"){updateHomeCardFeed();refreshHomeReleases()}else if(!background&&M.base==="upgrades")H(!0);return e
 }
 function releasePreviewCard(a){var r=a.card,s=a.rel_state==="confirmed"&&releaseDay(a.released)<=todayReleaseDay(),i={s:r.s,n:r.n,tl:r.tl,mc:r.mc,mv:r.mv,ot:r.ot,ci:r.ci,kw:r.kw,gc:r.gc,uri:r.uri,oid:r.oid,sid:r.sid,set:(a.set.code||"").toUpperCase(),setName:a.set.name,cn:r.cn,legal:s?r.legal||"unverified":r.legal||"pending_release",faces:r.faces?.length?r.faces:[{n:r.n,tl:r.tl,mc:r.mc,ot:r.ot}],layout:r.layout||"normal",produced:[],usd:null,fin:["nonfoil"],remote:r.sid?{small:mn(r.sid,"small"),normal:mn(r.sid,"normal"),large:mn(r.sid,"large"),art:mn(r.sid,"art_crop")}:null,preview:!s,status:s?"released":"preview",statusLabel:s?"New release":"Preview",released:a.released,relState:a.rel_state,source:a.source?{url:a.source,label:"Official source"}:null,pv:a.pv,feedId:a.id,reprint:r.reprint};return i}
@@ -18290,7 +18290,38 @@ function renderMagicSearch(results,category,detail,match){
   results.setAttribute("aria-labelledby","magic-tab-"+selected);
   results.innerHTML=match?match.html:magicFeed(category,detail);
 }
+// Let native scrolling finish before replacing an already rendered feed.
+ // A newly loaded feed, explicit user action or route change still renders normally.
+let magicFeedScrollScreen=null,magicFeedScrollUntil=0,magicFeedRefreshTimer=0,magicFeedRefreshTarget=null;
+function noteMagicFeedScroll(screen){
+  magicFeedScrollScreen=screen;
+  magicFeedScrollUntil=performance.now()+180;
+}
+function cancelBackgroundMagicFeedRefresh(){
+  clearTimeout(magicFeedRefreshTimer);
+  magicFeedRefreshTimer=0;
+  magicFeedRefreshTarget=null;
+}
+function flushBackgroundMagicFeedRefresh(){
+  magicFeedRefreshTimer=0;
+  const target=magicFeedRefreshTarget;
+  if(!target)return;
+  if(M.base!=="new"||!target.results.isConnected||location.hash!==target.hash||
+    Bt.querySelector(".magic-screen #cres")!==target.results){cancelBackgroundMagicFeedRefresh();return}
+  const remaining=magicFeedScrollScreen===target.screen?magicFeedScrollUntil-performance.now():0;
+  if(remaining>0){magicFeedRefreshTimer=setTimeout(flushBackgroundMagicFeedRefresh,Math.ceil(remaining)+1);return}
+  refreshMagicFeed();
+}
+function queueBackgroundMagicFeedRefresh(){
+  const results=Bt.querySelector(".magic-screen #cres"),screen=results?.closest("main.magic-screen");
+  // Never delay first content, an explicit reload, or a quiet route.
+  if(!results||!screen||results.querySelector("[aria-busy=true]")||screen!==magicFeedScrollScreen||
+    performance.now()>=magicFeedScrollUntil){refreshMagicFeed();return}
+  magicFeedRefreshTarget={results,screen,hash:location.hash};
+  if(!magicFeedRefreshTimer)magicFeedRefreshTimer=setTimeout(flushBackgroundMagicFeedRefresh,Math.ceil(magicFeedScrollUntil-performance.now())+1);
+}
 function refreshMagicFeed(){
+  cancelBackgroundMagicFeedRefresh();
   var results=Bt.querySelector(".magic-screen #cres");
   if(!results)return;
   var route=M.id;
@@ -18475,7 +18506,7 @@ Bt.addEventListener("toggle",event=>{
   magicReminderOpening=event.target.open;
   scheduleMagicReminderLayout();
 },{capture:true});
-Bt.addEventListener("scroll",event=>{if(event.target.matches?.("main.magic-screen"))scheduleMagicReminderLayout()},{capture:true,passive:true});
+Bt.addEventListener("scroll",event=>{if(event.target.matches?.("main.magic-screen")){noteMagicFeedScroll(event.target);scheduleMagicReminderLayout()}},{capture:true,passive:true});
 compactMagicReminder.addEventListener("change",scheduleMagicReminderLayout);
 window.addEventListener("resize",scheduleMagicReminderLayout,{passive:true});
 window.visualViewport?.addEventListener("resize",scheduleMagicReminderLayout,{passive:true});
