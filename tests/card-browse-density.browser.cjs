@@ -198,17 +198,19 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       }
       if(n!==1){
         // Compare actual composed pixels immediately after committed tap/pull
-        // and halfway through flight. Removing the ENTIRE sheet from paint,
-        // not just text, must make no difference (including curved edge).
+        // and halfway through flight. Independently clip the ENTIRE sheet
+        // to an empty paint region (including curved edge and pseudo-elements).
+        // Keep the original box and compositor/backdrop topology: display:none
+        // itself invalidates unrelated backdrop/scrollport rasters.
         const sheet=page.locator(".cdsheet");
         for(const progress of [.08,.55]){
           await page.evaluate(progress=>window.holdDensityCardFlight(progress),progress);
           await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
           const visible=await page.screenshot({scale:"css"});
-          await sheet.evaluate(node=>node.style.display="none");
+          await sheet.evaluate(node=>node.style.setProperty("clip-path","inset(100%)","important"));
           await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
           const noSheet=await page.screenshot({scale:"css"});
-          await sheet.evaluate(node=>node.style.display="");
+          await sheet.evaluate(node=>node.style.removeProperty("clip-path"));
           const raster=await page.evaluate(async ([a,b])=>{
             const pixels=async data=>{
               const img=new Image();img.src="data:image/png;base64,"+data;await img.decode();
@@ -217,14 +219,14 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
               return {w:img.width,h:img.height,p:ctx.getImageData(0,0,img.width,img.height).data};
             };
             const before=await pixels(a),after=await pixels(b);
-            let count=0,sum=0,changed=0;
+            let count=0,sum=0,changed=0,minX=before.w,minY=before.h,maxX=-1,maxY=-1;
             for(let i=0;i<before.p.length;i+=4){
               const d=Math.max(Math.abs(before.p[i]-after.p[i]),Math.abs(before.p[i+1]-after.p[i+1]),Math.abs(before.p[i+2]-after.p[i+2]));
-              count++;sum+=d;if(d>3)changed++;
+              count++;sum+=d;if(d>3){changed++;const x=(i/4)%before.w,y=Math.floor(i/4/before.w);minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);}
             }
-            return {count,mean:sum/count,changed:changed/count};
+            return {count,mean:sum/count,changed:changed/count,changedBounds:[minX,minY,maxX,maxY]};
           },[visible.toString("base64"),noSheet.toString("base64")]);
-          assert(raster.count>1000&&raster.mean<.5&&raster.changed<.01,"entire outgoing sheet must be absent: "+JSON.stringify(raster));
+          assert(raster.count>1000&&raster.mean<.5&&raster.changed<.01,"entire outgoing sheet must be absent: "+JSON.stringify({engine:name,density:n,progress,...raster}));
           console.log("CARD_COMMITTED_SHEET_OCCLUSION",JSON.stringify({engine:name,progress,...raster}));
         }
         await page.evaluate(()=>window.finishDensityCardFlight());

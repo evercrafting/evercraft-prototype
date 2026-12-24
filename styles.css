@@ -8060,6 +8060,11 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 /* Committed shared return: only the selected artwork plane and stationary
    backdrop may paint. Keep the retired DOM mounted for exact geometry and
    history, but do not paint or hit-test any of its panel/chrome/neighbors. */
+/* Force compositing opacity at the committed boundary as well: visibility
+   alone does not retire a previously promoted backdrop/material layer. */
+.sheet.cdsheet.discovery-shared-transition.card-flight-return{
+  opacity:0!important;
+}
 .sheet.cdsheet.discovery-shared-transition.card-flight-return,
 .viewer.decklist-shared-transition.card-flight-return :is(.v-top,#vinfo,.card-viewer-face-slot,.slot.side,.v-arrow),
 .lb.card-flight-return :is(.lb-x,.lb-flip,.card-viewer-grip,.lb-status){
