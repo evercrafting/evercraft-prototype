@@ -15,6 +15,15 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       const url=new URL(r.request().url());
       if(url.hostname==="cards.scryfall.io"||url.hostname==="api.scryfall.com"&&url.searchParams.get("format")==="image")
         return r.fulfill({path:require("node:path").resolve(__dirname,"../img/soul-warden-lg.webp"),contentType:"image/webp",headers:{"access-control-allow-origin":"*"}});
+      // The background exact-printing/price lookup is deliberately offline
+      // in this fixture. Return a deterministic API miss rather than an
+      // aborted cross-origin request (WebKit can emit a timing-dependent
+      // uncaught CORS error during navigation). Keep the pageerror gate.
+      if(url.hostname==="api.scryfall.com"&&url.pathname.startsWith("/cards/")){
+        const headers={"access-control-allow-origin":"*","access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":"*"};
+        if(r.request().method()==="OPTIONS")return r.fulfill({status:204,headers});
+        return r.fulfill({status:404,headers,contentType:"application/json",body:JSON.stringify({object:"error",status:404,code:"not_found",details:"Offline fixture"})});
+      }
       return r.abort();
     });
     const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
