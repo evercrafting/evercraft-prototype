@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://joinevercraft.com/invite/social-v2.jpg">
 <meta name="evercraft-release-date" content="2026-12-20">
-<meta name="evercraft-shell-version" content="ec5.0.release-d203dc70fec6-dfdd3ada683e-4f5deea4f5cfbd51-integrated1">
+<meta name="evercraft-shell-version" content="ec5.0.release-d203dc70fec6-dfdd3ada683e-4f5deea4f5cfbd51-integrated1-pinparser1">
 <meta name="theme-color" content="#101010">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -447,7 +447,12 @@ ec5ClassicScripts.forEach(function (source) {
     script.integrity = "sha256-" + btoa(String.fromCharCode(...hash.match(/../g).map(byte => parseInt(byte, 16))));
   }
   if (source.startsWith("app.js?v=5.0.release-")) {
-    const hash = source.match(/release-([a-f0-9]{64})-diagnostics1-sectionglide/)[1];
+    // The trusted release reconciler can regenerate the suffix after merging.
+    // Accept the compact pin grammar, not one historical release label;
+    // the 64-character digest remains mandatory and is verified by SRI.
+    const pin = source.match(/^app\.js\?v=5\.0\.release-([a-f0-9]{64})-diagnostics1(?:-[a-z0-9.-]+)?$/);
+    if (!pin) throw new Error("Invalid EverCraft app integrity pin");
+    const hash = pin[1];
     script.integrity = "sha256-" + btoa(String.fromCharCode(...hash.match(/../g).map(byte => parseInt(byte, 16))));
     // A normal first launch can hit stale edge bytes under the release query.
     // The app is the final classic dependency. Retry the same-origin canonical
