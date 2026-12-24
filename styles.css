@@ -8075,10 +8075,10 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 /* The flight is positioned in viewport coordinates and must not be clipped by
    the sheet's rounded scroll frame. The actual sheet scrollport still clips. */
 .sheet.cdsheet.discovery-shared-transition{--shell-surface-filter:none;will-change:opacity}
-/* The original sheet owns the touch and modal lifecycle, never the
-   moving pixels. Opacity (not visibility) preserves the active touch target
-   until commit; the independent artwork sibling alone follows the finger. */
-.sheet.cdsheet.discovery-artwork-pull{opacity:0!important;transition:none!important;--shell-surface-filter:none}
+/* Retire both opacity and visibility: WebKit/Chromium may retain the
+   prior promoted material even at zero opacity. The already claimed touch
+   (or captured pointer) still belongs to this mounted sheet until release. */
+.sheet.cdsheet.discovery-artwork-pull{opacity:0!important;transition:none!important;visibility:hidden!important;--shell-surface-filter:none}
 .sheet.cdsheet.discovery-shared-transition > :is(.sheet-chrome,.sheet-scroll){will-change:opacity}
 /* Committed shared return: only the selected artwork plane and stationary
    backdrop may paint. Keep the retired DOM mounted for exact geometry and

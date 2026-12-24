@@ -79,7 +79,7 @@ test("Card detail reveals background during pull and throughout the return fligh
   assert.match(pull,/discoveryCardPull\.cancel\(sheet\);return;/);
   assert.match(detail,/bg\.style\.opacity=String\(pull\.shade\*Math\.max\(0,1-offset\/76\)\)/);
   assert.match(detail,/pullCancel\?160:opening\?OPEN_MS:CLOSE_MS/,"cancellation uses the same artwork clock");
-  assert.match(css,/\.sheet\.cdsheet\.discovery-artwork-pull\{opacity:0!important;transition:none!important/);
+  assert.match(css,/\.sheet\.cdsheet\.discovery-artwork-pull\{opacity:0!important;transition:none!important;visibility:hidden!important/);
   assert.match(detail,/const art=from&&to\?pull\.art:null/,"cancel reuses the finger-tracked face");
   assert.match(detail,/clearPull\(s\);stop\(s\);/,"cancel/commit/route cleanup retires the pull canvas");
   assert.match(detail,/returningPull:\!\!pull,fadeArt/,"committed return starts at the finger-owned presentation");
@@ -184,18 +184,21 @@ test("interactive card pull reuses a single decoded face and restores the same m
   const {runInNewContext}=require("node:vm");
   const app=readFileSync("app.js","utf8");
   const detail=app.slice(app.indexOf("/* The shared card detail uses one independent artwork plane"),app.indexOf("/* Unified segmented sub-navigation"));
-  const source=detail.slice(detail.indexOf("function clearPull(s)"),detail.indexOf("function syncClip(sheet"));
+  const source=detail.slice(detail.indexOf("function restorePullFocus(s,pull)"),detail.indexOf("function syncClip(sheet"));
   const rect={left:75,top:135,width:240,height:335,bottom:470,right:315};
   const classes=new Set(),attrs=new Set(),bg={style:{opacity:"1"},getAnimations:()=>[]};
   const card={classList:{contains:n=>attrs.has(n)},querySelector:()=>({tagName:"IMG"}),getBoundingClientRect:()=>rect};
   const scroll={getBoundingClientRect:()=>({top:100,bottom:670})};
   const art={style:{},removed:0,remove(){this.removed++}};
-  let snapshots=0,flights=[],attached=null;
-  const sheet={isConnected:true,dataset:{},style:{},previousElementSibling:bg,
+  let snapshots=0,flights=[],attached=null,focusCalls=0;
+  const doc={activeElement:null};
+  const focus={isConnected:true,focus(options){assert.equal(options.preventScroll,true);doc.activeElement=this;focusCalls++}};
+  doc.activeElement=focus;
+  const sheet={isConnected:true,dataset:{},style:{},previousElementSibling:bg,contains:node=>node===focus,
     querySelector:sel=>sel==="#cdimg"?card:sel===".sheet-scroll"?scroll:null,
     classList:{add:n=>classes.add(n),remove:n=>classes.delete(n)},
     after:el=>{attached=el}};
-  const sandbox={state:null,reduced:{matches:false},innerHeight:844,discoveryCardPull:null,
+  const sandbox={state:null,reduced:{matches:false},innerHeight:844,discoveryCardPull:null,document:doc,
     rectOf:node=>node===card?rect:node===art?{...rect,top:rect.top+38}:null,
     visible:r=>!!r,snapshot:()=>{snapshots++;return art},getComputedStyle:()=>({opacity:bg.style.opacity||"1"}),
     stop:()=>{},restore:()=>{},cardPullFrame:()=>({scale:.99}),foreground:()=>[{},{}],
@@ -209,12 +212,13 @@ test("interactive card pull reuses a single decoded face and restores the same m
   assert(classes.has("discovery-artwork-pull"));
   assert.equal(bg.style.opacity,"0.5");
   assert.match(art.style.transform,/translate3d\([^,]+,38px,0\) scale/);
-  pull.cancel(sheet);
+  doc.activeElement=null;pull.cancel(sheet);
   assert.equal(flights.length,1);
   assert.equal(flights[0].options.art,art);
   assert.equal(flights[0].options.to,rect);
   assert.equal(flights[0].options.pullCancel,true);
   assert.equal(flights[0].options.shadeFrom,.5);
+  flights[0].options.done();assert.equal(focusCalls,1);assert.equal(doc.activeElement,focus);
   assert(!classes.has("discovery-artwork-pull"));
   assert.equal(sandbox.state.pull,null);
   // A card clipped out of the scrollport never invents a visible face.

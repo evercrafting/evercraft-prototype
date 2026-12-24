@@ -27362,7 +27362,12 @@ document.addEventListener("visibilitychange",()=>{
   // The actual sheet stays mounted and receives the ongoing touch, but
   // contributes no pixels during a recognized pull. Reuse the same decoded
   // face across drag, reversal and committed flight; never redraw per sample.
-  function clearPull(s){
+  function restorePullFocus(s,pull){
+    const focus=pull?.focus;
+    if(focus?.isConnected&&!s.closing&&!s.sheet.contains(document.activeElement))
+      focus.focus({preventScroll:true});
+  }
+  function clearPull(s,restoreFocus=false){
     const pull=s?.pull;
     if(!pull)return;
     s.pull=null;
@@ -27370,6 +27375,7 @@ document.addEventListener("visibilitychange",()=>{
     s.sheet.classList.remove("discovery-artwork-pull");
     const bg=s.sheet.previousElementSibling;
     if(bg){bg.style.opacity="";bg.style.transition="";}
+    if(restoreFocus)restorePullFocus(s,pull);
   }
   function pullState(sheet){
     if(state?.sheet===sheet)return state;
@@ -27392,7 +27398,8 @@ document.addEventListener("visibilitychange",()=>{
           ?previous?.art||snapshot(card?.querySelector(".discovery-artwork-bridge")||card?.querySelector("img")):null;
         const shade=Number(getComputedStyle(bg).opacity);
         stop(s);
-        s.pull=pull={art,base,shade};
+        const focus=sheet.contains(document.activeElement)?document.activeElement:previous?.pullFocus;
+        s.pull=pull={art,base,shade,focus};
         // Capture before disabling an entrance or cancellation animation.
         sheet.style.animation="none";sheet.style.transform="none";
         sheet.classList.add("discovery-artwork-pull");
@@ -27420,9 +27427,10 @@ document.addEventListener("visibilitychange",()=>{
       const art=from&&to?pull.art:null;
       const shadeFrom=Number(getComputedStyle(bg).opacity);
       clearPull(s);
-      if(reduced.matches||!sheet.isConnected)return;
+      if(reduced.matches||!sheet.isConnected){restorePullFocus(s,pull);return;}
       flight(s,{art,from,to,frame:to,opening:true,shadeFrom,panelFrom:0,
-        foregroundFrom:foreground(sheet).map(()=>0),pullCancel:true,done:()=>{}});
+        foregroundFrom:foreground(sheet).map(()=>0),pullCancel:true,done:()=>restorePullFocus(s,pull)});
+      if(s.motion)s.motion.pullFocus=pull.focus;
     }
   };
   function syncClip(sheet=sheetOf()){
@@ -27535,8 +27543,11 @@ document.addEventListener("visibilitychange",()=>{
   };
   reduced.addEventListener("change",()=>{
     const s=state;if(!reduced.matches||!s)return;
-    clearPull(s);
-    if(s.closing)s.motion?.done?.();else stop(s);
+    clearPull(s,true);
+    if(s.closing)s.motion?.done?.();else{
+      const motion=s.motion;stop(s);
+      if(motion?.pullCancel)restorePullFocus(s,{focus:motion.pullFocus});
+    }
   });
   const baseK=K;
   K=function(){

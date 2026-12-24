@@ -194,7 +194,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
           await page.waitForFunction(offset=>{
             const sheet=document.querySelector(".cdsheet"),art=document.querySelector(".discovery-shared-flight");
             return art&&art.getBoundingClientRect().top>=window.qaPullCard+offset-2&&
-              +getComputedStyle(sheet).opacity===0;
+              +getComputedStyle(sheet).opacity===0&&getComputedStyle(sheet).visibility==="hidden";
           },offset);
           const pullPose=await page.evaluate(()=>{
             const sheet=document.querySelector(".cdsheet"),art=document.querySelector(".discovery-shared-flight");
@@ -207,10 +207,26 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
           console.log("CARD_INTERACTIVE_SHEET_OCCLUSION",JSON.stringify({engine:name,offset,...raster}));
         }
         await page.evaluate(()=>window.sendCardDensityPull("touchcancel",38));
-        await page.waitForFunction(()=>{
+        const restored=()=>page.waitForFunction(()=>{
           const sheet=document.querySelector(".cdsheet");
           return sheet&&!sheet.dataset.dismissing&&!sheet.classList.contains("discovery-artwork-pull")&&!document.querySelector(".discovery-shared-flight")&&+getComputedStyle(sheet).opacity>.99&&(getComputedStyle(sheet).transform==="none"||Math.abs(new DOMMatrixReadOnly(getComputedStyle(sheet).transform).m42)<.5)&&getComputedStyle(sheet).visibility==="visible"&&+getComputedStyle(sheet.previousElementSibling).opacity>.99;
         });
+        await restored();
+        // A real Chromium touch sequence must keep delivering moves and
+        // cancellation to the mounted gesture target despite hidden paint.
+        // The synthetic event tests above also cover WebKit's same controller.
+        if(name==="chromium"){
+          const cdp=await context.newCDPSession(page);
+          const grip=await page.locator(".cdsheet .grab").boundingBox();
+          const x=Math.round(grip.x+grip.width/2),y=Math.round(grip.y+grip.height/2);
+          const send=(type,dy)=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchCancel"?[]:[{x,y:y+dy,id:1}]});
+          await send("touchStart",0);await send("touchMove",12);await send("touchMove",30);
+          await page.waitForFunction(()=>document.querySelector(".cdsheet")?.classList.contains("discovery-artwork-pull")&&document.querySelector(".discovery-shared-flight"));
+          const firstMove=await page.locator(".discovery-shared-flight").boundingBox();
+          await send("touchMove",48);
+          await page.waitForFunction(top=>document.querySelector(".discovery-shared-flight")?.getBoundingClientRect().top>top+10,firstMove.y);
+          await send("touchCancel",48);await restored();await cdp.detach();
+        }
       }
       const exit=await page.evaluate(({hold,pull})=>{
         const sheet=document.querySelector(".cdsheet"),bg=sheet.previousElementSibling;
