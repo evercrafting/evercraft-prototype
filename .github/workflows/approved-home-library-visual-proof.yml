@@ -10,14 +10,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { label: candidate, engine: chromium, width: 320, ref: 0203f7f058af6d9cbf21905bbf846377b62cb070 }
-          - { label: candidate, engine: chromium, width: 390, ref: 0203f7f058af6d9cbf21905bbf846377b62cb070 }
-          - { label: candidate, engine: chromium, width: 1024, ref: 0203f7f058af6d9cbf21905bbf846377b62cb070 }
-          - { label: candidate, engine: webkit, width: 320, ref: 0203f7f058af6d9cbf21905bbf846377b62cb070 }
-          - { label: candidate, engine: webkit, width: 390, ref: 0203f7f058af6d9cbf21905bbf846377b62cb070 }
-          - { label: candidate, engine: webkit, width: 1024, ref: 0203f7f058af6d9cbf21905bbf846377b62cb070 }
-          - { label: baseline, engine: chromium, width: 390, ref: d6422c29a65b186b483b1619eed1740ba57efb98 }
-          - { label: baseline, engine: webkit, width: 390, ref: d6422c29a65b186b483b1619eed1740ba57efb98 }
+          - { label: candidate, engine: chromium, width: 320, ref: deb0bf3f28145111db56892a02d5e79fdb38d614 }
+          - { label: candidate, engine: chromium, width: 390, ref: deb0bf3f28145111db56892a02d5e79fdb38d614 }
+          - { label: candidate, engine: chromium, width: 430, ref: deb0bf3f28145111db56892a02d5e79fdb38d614 }
+          - { label: candidate, engine: chromium, width: 1440, ref: deb0bf3f28145111db56892a02d5e79fdb38d614 }
+          - { label: candidate, engine: webkit, width: 320, ref: deb0bf3f28145111db56892a02d5e79fdb38d614 }
+          - { label: candidate, engine: webkit, width: 390, ref: deb0bf3f28145111db56892a02d5e79fdb38d614 }
+          - { label: candidate, engine: webkit, width: 430, ref: deb0bf3f28145111db56892a02d5e79fdb38d614 }
+          - { label: candidate, engine: webkit, width: 1440, ref: deb0bf3f28145111db56892a02d5e79fdb38d614 }
+          - { label: baseline, engine: chromium, width: 1024, ref: 2f0b8e41d128e32eca58d38d519d0830afcd4f5a }
+          - { label: baseline, engine: webkit, width: 1024, ref: 2f0b8e41d128e32eca58d38d519d0830afcd4f5a }
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
