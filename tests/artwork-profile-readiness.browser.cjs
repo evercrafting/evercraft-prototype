@@ -73,9 +73,9 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
    releaseArt();
    const title=page.locator('.directory-hero h1');await title.waitFor();
    const firstRoute=await title.evaluate(el=>{const img=el.closest('.primary-five-banner').querySelector('img'),style=getComputedStyle(el);return {ready:img.complete&&img.naturalWidth>0,opacity:style.opacity,transform:style.transform}});
-   assert.deepEqual(firstRoute,{ready:true,opacity:'1',transform:'none'},'first visible directory must have its actual art and static text');
-   assert.equal(await page.evaluate(()=>window.entryQA.filter(r=>r.route==='#/cards').length),0,'no independent page-caption animation');
-   console.log((wk?'WebKit':'Chromium')+': verified profile controls and held destination artwork commit atomically, with stationary text');
+   assert(firstRoute.ready,'first visible Directory must have its decoded artwork');
+   await page.waitForFunction(()=>window.entryQA.filter(r=>r.route==='#/cards'&&r.target.matches('.primary-banner-caption h1')).length===1);
+   console.log((wk?'WebKit':'Chromium')+': verified profile controls and held destination artwork commit atomically, with the approved title cue');
   }finally{releaseArt();await context.close()}
   // Real cold Home and retained-document reload, with only the exact policy
   // import held. The unavailable result exercises the ordinary reconciliation
@@ -120,10 +120,10 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
      requestAnimationFrame(()=>{
       scheduled=false;
       for(const header of document.querySelectorAll('main.primary-five > .primary-five-banner,#explore-layer .explore-header')){
-       if(seen.has(header))continue;seen.add(header);
+       if(seen.has(header)||header.closest('#explore-layer:not(.explore-open)'))continue;seen.add(header);
        const art=header.querySelector('img'),title=header.querySelector('[data-illustrated-title],h1,h2');
        const cs=getComputedStyle(title),hs=getComputedStyle(header);
-       window.launchQAFrames.push({surface:header.className,ready:art.complete&&art.naturalWidth>0,opacity:Number(cs.opacity),transform:cs.transform,headerTransform:hs.transform,headerOpacity:Number(hs.opacity)});
+       window.launchQAFrames.push({surface:header.className,route:location.hash,ready:art.complete&&art.naturalWidth>0,opacity:Number(cs.opacity),transform:cs.transform,headerTransform:hs.transform,headerOpacity:Number(hs.opacity)});
       }
      });
     }
@@ -166,7 +166,8 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     const cue=await page.evaluate(()=>window.launchQACues.find(c=>c.target==='greet'));
     assert(first.heroWidth>0&&first.artWidth>0,'first Home frame has both decoded pictures');
     assert.deepEqual(await page.evaluate(()=>window.launchQAStatus),[],'normal opening must not flash a status or loading screen');
-    assert.equal(first.titleOpacity,1);assert.equal(first.titleTransform,'none');
+    assert(first.titleOpacity>=0&&first.titleOpacity<=1);
+    assert.equal(first.pending,true,'first title pose must be primed, not flash at resting opacity');
     assert.equal(first.cues,0,'first visible app-shell frame must precede the text entrance');
     assert(cue.stamp>=first.stamp,'header animation starts after the app opens, not during pre-paint mount');
     assert.equal(cue.timing.duration,1500);assert.equal(cue.timing.delay,0);assert.equal(cue.frames[0].opacity,0);
@@ -191,8 +192,10 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     await page.evaluate(()=>{document.dispatchEvent(new Event('visibilitychange'));window.dispatchEvent(new Event('pageshow'));});
     assert.deepEqual(await page.evaluate(()=>({mounted:window.launchQANodes.every(node=>node?.isConnected),remounts:window.launchQAMutations})),{mounted:true,remounts:0},'policy refresh must preserve the painted Home shell and cue nodes');
     assert.equal(await page.evaluate(()=>window.launchQACues.filter(c=>c.target==='greet').length),1,'late receipts and resume cannot replay Home');
+    assert.equal(await page.evaluate(()=>window.launchQACues.filter(c=>c.target==='home-title').length),1,'one Home title cue on cold launch');
     await page.getByRole('link',{name:'Decks',exact:true}).tap();
     await page.locator('#deck-library-title').waitFor();
+    await page.waitForFunction(()=>window.launchQACues.filter(c=>c.target==='deck-library-label').length===1);
     await page.waitForFunction(()=>window.launchQAFrames.some(c=>c.surface.includes('library-original-art')));
     // Repeated Decks tab switching must reuse the actual decoded lead bitmap,
     // not discard it and initiate a second decode in the click-to-paint path.
@@ -208,8 +211,10 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     for(let repeat=0;repeat<3;repeat++){
       await page.getByRole('link',{name:'Home',exact:true}).tap();
       await page.getByRole('heading',{name:'Home',exact:true}).waitFor();
+      await page.waitForFunction(n=>window.launchQACues.filter(c=>c.target==='home-title').length===n,repeat+2);
       await page.getByRole('link',{name:'Decks',exact:true}).tap();
       await page.locator('#deck-library-title').waitFor();
+      await page.waitForFunction(n=>window.launchQACues.filter(c=>c.target==='deck-library-label').length===n,repeat+2);
       const result=await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>{
         const library=document.querySelector('main.decks-screen');
         const header=library.querySelector('.primary-five-banner');
@@ -223,15 +228,18 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     }
     await page.getByRole('link',{name:'Forge',exact:true}).tap();
     await page.locator('.tools-hero h1').waitFor();
+    await page.waitForFunction(()=>window.launchQACues.some(c=>c.route==='#/tools'&&c.timing.duration===600));
     await page.waitForFunction(()=>window.launchQAFrames.some(c=>c.surface.includes('tools-original-art')));
     await page.getByRole('button',{name:'Explore',exact:true}).tap();
     const explore=page.getByRole('dialog',{name:'Explore',exact:true});
     await explore.waitFor();
     await page.waitForFunction(()=>window.launchQAFrames.some(c=>c.surface==='explore-header'));
-    // The title and decoded art are stationary on entry, but the whole
+    // The decoded art is stationary on entry, but the whole
     // illustrated header must fade with the tiles on exit, not snap away
     // after they finish. Sample the actual CSS transition at its midpoint.
     for(let repeat=0;repeat<2;repeat++){
+      await page.waitForFunction(n=>window.launchQAFrames.filter(c=>c.surface==='explore-header').length>=n,repeat+1);
+      await page.waitForFunction(()=>{const title=document.querySelector('#explore-title');return title&&title.getAnimations().length===0});
       const departure=await explore.evaluate(root=>{
         const header=root.querySelector('.explore-header'),art=header.querySelector('img'),title=header.querySelector('h2');
         const before=+getComputedStyle(header).opacity;
@@ -252,20 +260,32 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
       await page.waitForFunction(()=>document.querySelector('#explore-layer.explore-open'));
     }
 
-    assert.equal(await page.evaluate(()=>window.launchQACues.filter(c=>c.target==='explore-title').length),0);
+    assert.equal(await page.evaluate(()=>window.launchQACues.filter(c=>c.target==='explore-title').length),3,'every new Explore mount gets exactly one title cue');
     await explore.getByRole('link',{name:'New Releases',exact:true}).tap();
     await page.locator('.magic-original-art h1').waitFor();
+    await page.waitForFunction(()=>window.launchQACues.some(c=>c.target==='cards-title'&&c.route==='#/new'));
     await page.waitForFunction(()=>window.launchQAFrames.some(c=>c.surface.includes('magic-original-art')));
     await page.getByRole('link',{name:'Cards',exact:true}).tap();
     await page.locator('.directory-hero h1').waitFor();
+    await page.waitForFunction(()=>window.launchQACues.some(c=>c.route==='#/cards'&&c.timing.duration===600));
     await page.waitForFunction(()=>window.launchQAFrames.some(c=>c.surface.includes('directory-hero')));
+    await page.getByRole('button',{name:'Explore',exact:true}).tap();await explore.waitFor();
+    await explore.getByRole('link',{name:'Commander Discovery',exact:true}).tap();
+    await page.waitForURL('**/#/cards/commanders');
+    await page.waitForFunction(()=>window.launchQACues.some(c=>c.route==='#/cards/commanders'&&c.timing.duration===600));
     await page.getByRole('link',{name:'Home',exact:true}).tap();
     await page.getByRole('heading',{name:'Home',exact:true}).waitFor();
+    await page.waitForFunction(()=>window.launchQACues.filter(c=>c.target==='home-title').length===5);
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     const frames=await page.evaluate(()=>window.launchQAFrames);
     assert(frames.length>=6,JSON.stringify(frames));
-    for(const frame of frames)assert(frame.ready&&frame.opacity===1&&frame.transform==='none'&&frame.headerOpacity===1&&frame.headerTransform==='none','first-frame art/text failure '+JSON.stringify(frame));
-    assert.deepEqual(await page.evaluate(()=>window.launchQACues.map(c=>c.target)),['greet'],'only initial welcome animates; tab switches and Explore never replay text');
+    for(const frame of frames)assert(frame.ready&&frame.headerOpacity===1&&frame.headerTransform==='none','first-frame decoded artwork/geometry failure '+JSON.stringify(frame));
+    const cues=await page.evaluate(()=>window.launchQACues);
+    for(const cue of cues.filter(c=>c.timing.duration===600))assert.equal(cue.frames[0].transform,'translateY(7px)');
+    assert.equal(cues.filter(c=>c.target==='home-title').length,5);
+    assert.equal(cues.filter(c=>c.target==='deck-library-label').length,4);
+    assert.equal(cues.filter(c=>c.target==='explore-title').length,4);
+    assert(cues.some(c=>c.route==='#/tools'&&c.timing.duration===600)&&cues.some(c=>c.route==='#/cards'&&c.timing.duration===600)&&cues.some(c=>c.route==='#/new'&&c.timing.duration===600),'all actual routes retain their title cue');
    }
    console.log((wk?'WebKit':'Chromium')+': cold entry and retained reload preserve the painted Home shell through delayed policy and immediate navigation');
   }finally{await launch.close()}
