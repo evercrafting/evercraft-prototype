@@ -15781,7 +15781,7 @@ function cardFlightOpacityFrames(from,to,layer,opening){
   }));
 }
 function cardFlightOpacityTiming(duration){return {duration,easing:"linear",fill:"both"};}
-function animateSharedCard(view,{from,to,shadeFrom,shadeTo,surfaceFrom,surfaceTo,duration,returningSwipe=false,done}){
+function animateSharedCard(view,{from,to,shadeFrom,shadeTo,surfaceFrom,surfaceTo,controlFrom,duration,returningSwipe=false,done}){
   stopSharedMotion(view);
   const image=view.img,bg=view.d.querySelector(".lb-bg"),surface=view.sourceContent;
   // A fling already moved down under the finger. Starting the upward return at
@@ -15808,8 +15808,8 @@ function animateSharedCard(view,{from,to,shadeFrom,shadeTo,surfaceFrom,surfaceTo
     returningSwipe?[{opacity:surfaceFrom},{offset:.37,opacity:surfaceFrom},{opacity:surfaceTo}]:[{opacity:surfaceFrom},{opacity:surfaceTo}];
   const backdrop=view.d.hasAttribute("data-steady-matte")?null:bg.animate(shadeFrames,returnOpacity);
   const underlay=surface?.animate(surfaceFrames,returnOpacity);
-  const controls=[...view.d.querySelectorAll(".lb-x,.lb-flip,.card-viewer-grip")].map(el=>
-    el.animate(sharedReveal?cardFlightOpacityFrames(shadeFrom,shadeTo,"content",opening):[{opacity:shadeFrom},{opacity:shadeTo}],
+  const controls=[...view.d.querySelectorAll(".lb-x,.lb-flip,.card-viewer-grip")].map((el,i)=>
+    el.animate(sharedReveal?cardFlightOpacityFrames(controlFrom?.[i]??shadeFrom,shadeTo,"content",opening):[{opacity:shadeFrom},{opacity:shadeTo}],
       sharedReveal?returnOpacity:timing));
   const motions=[art,backdrop,underlay,...controls].filter(Boolean);
   view.sharedMotion=motions;
@@ -15845,10 +15845,11 @@ function startSharedEntry(view,from){
   const bg=view.d.querySelector(".lb-bg"),surface=view.sourceContent;
   const startShade=Number(getComputedStyle(bg).opacity);
   const startSurface=surface?Number(getComputedStyle(surface).opacity):1;
+  const controlFrom=view.phase==="closing"?[...view.d.querySelectorAll(".lb-x,.lb-flip,.card-viewer-grip")].map(el=>Number(getComputedStyle(el).opacity)):null;
   view.phase="entering";
   view.d.classList.add("in");
   if(!from||view.red||lightboxReducedMotion.matches||!view.img.animate){completeSharedEntry(view);return;}
-  animateSharedCard(view,{from,to:view.f,shadeFrom:startShade,shadeTo:1,surfaceFrom:startSurface,surfaceTo:0,
+  animateSharedCard(view,{from,to:view.f,shadeFrom:startShade,shadeTo:1,surfaceFrom:startSurface,surfaceTo:0,controlFrom,
     duration:view.d.matches("[data-shared-decklist],[data-shared-detail]")?205:235,done:()=>completeSharedEntry(view)});
 }
 function syncSharedReturn(view){
@@ -16467,6 +16468,9 @@ function en(fromHistory=false,instant=false,returningSwipe=false){
   const bg=view.d.querySelector(".lb-bg"),surface=view.sourceContent;
   const shadeFrom=Number(getComputedStyle(bg).opacity);
   const surfaceFrom=surface?Number(getComputedStyle(surface).opacity):1;
+  // The content curve deliberately differs from the matte. Capture actual
+  // close/flip/grip opacity before canceling an entrance or a finger pull.
+  const controlFrom=[...view.d.querySelectorAll(".lb-x,.lb-flip,.card-viewer-grip")].map(el=>Number(getComputedStyle(el).opacity));
   const target=syncSharedReturn(view);
   stopSharedMotion(view);
   view.cancelPull?.();
@@ -16484,7 +16488,7 @@ function en(fromHistory=false,instant=false,returningSwipe=false){
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.w-b.w,a.h-b.h);
   const whole=distance(view.f,target);
   const progress=whole?Math.min(1,distance(from,target)/whole):1;
-  animateSharedCard(view,{from,to:target,shadeFrom,shadeTo:0,surfaceFrom,surfaceTo:1,
+  animateSharedCard(view,{from,to:target,shadeFrom,shadeTo:0,surfaceFrom,surfaceTo:1,controlFrom,
     returningSwipe,
     duration:(sharedDecklist||view.d.hasAttribute("data-shared-detail"))?(returningSwipe?175:Math.max(110,175*progress)):returningSwipe?Math.min(255,220+Math.max(0,from.y-view.f.y)*.16):
       Math.max(110,225*progress),

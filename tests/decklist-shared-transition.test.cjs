@@ -101,6 +101,7 @@ test("Decklist and nested fullscreen share the short, finger-tracked reveals",()
   assert.match(app,/\(sharedDecklist\|\|view\.d\.hasAttribute\("data-shared-detail"\)\)\?\(returningSwipe\?175:Math\.max\(110,175\*progress\)\)/);
   assert.match(app,/const sharedReveal=sharedDecklist\|\|view\.d\.hasAttribute\("data-shared-detail"\)/);
   assert.match(app,/const returnOpacity=sharedReveal\?cardFlightOpacityTiming\(duration\)/);
+  assert.match(app,/cardFlightOpacityFrames\(controlFrom\?\.\[i\]\?\?shadeFrom,shadeTo,"content",opening\)/,"fullscreen reversal starts from actual chrome opacity");
   assert.match(app,/!t\.artworkReturned\)t\.sourceContent\.style\.opacity=String\(1-frame\.shade\)/);
   assert.match(css,/\.lb\[data-shared-decklist\],\.lb\[data-shared-decklist\]\.out\{background:transparent\}/);
   assert.match(css,/\.viewer\.decklist-card-viewer \.scrim\{will-change:opacity\}/);

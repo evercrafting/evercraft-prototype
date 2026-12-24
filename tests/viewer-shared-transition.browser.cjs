@@ -56,7 +56,9 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     await new Promise(requestAnimationFrame);
     const img=el.querySelector(".lb-img:not([aria-hidden])"),r=img.getBoundingClientRect();
     return {x:r.x,y:r.y,width:r.width,height:r.height,under:Number(getComputedStyle(document.querySelector(".viewer .v-content")).opacity),
-      shade:Number(getComputedStyle(el.querySelector(".lb-bg")).opacity),regularScrim:Number(getComputedStyle(document.querySelector(".viewer .scrim")).opacity),shown:el.querySelectorAll(".lb-img").length,photo:img.currentSrc};
+      shade:Number(getComputedStyle(el.querySelector(".lb-bg")).opacity),regularScrim:Number(getComputedStyle(document.querySelector(".viewer .scrim")).opacity),shown:el.querySelectorAll(".lb-img").length,photo:img.currentSrc,
+      control:Number(getComputedStyle(el.querySelector(".lb-x")).opacity),
+      controlStart:Number(el.querySelector(".lb-x").getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.opacity!==undefined))?.effect.getKeyframes()[0].opacity)};
    },ms);
   }
   await p.evaluate(()=>window.holdSharedTransition=true);
@@ -73,6 +75,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
   const returning=await snapshotAt(15);
   assert(returning.width<=halfway.width+1&&returning.width>=source.width-2);
   assert.equal(returning.photo,halfway.photo);
+  assert(Math.abs(returning.controlStart-halfway.control)<.02,"interrupting entrance must retain actual close-button opacity, not reset it to the matte");
   await p.evaluate(()=>window.holdSharedTransition=false);
   await art.evaluate(el=>el.click());
   await settled();
