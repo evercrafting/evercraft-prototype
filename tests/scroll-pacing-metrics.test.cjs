@@ -57,11 +57,7 @@ test("protected browser lane enforces calibrated Chromium and both WebKit modes 
 });
 
 
-test('New Releases compositor workaround is renderer-scoped and leaves approved shadows and the dock unchanged',()=>{
- const css=require('node:fs').readFileSync(require('node:path').join(__dirname,'..','styles.css'),'utf8');
- const at=css.lastIndexOf('/* #901 measured WebKit New Releases compositor candidate.');assert(at>=0);
- const rule=css.slice(at);assert.match(rule,/@supports \(-webkit-nbsp-mode: space\) and \(not \(-webkit-app-region: drag\)\)/);
- assert.match(rule,/body\.chrome #app>main\.screen\.magic-screen\{\s*transform:translateZ\(0\);\s*will-change:scroll-position;/);
- assert.match(rule,/\.magic-reminder-manager:not\(\[open\]\)>\.magic-reminder-panel\{\s*display:none;/);
- assert.doesNotMatch(rule,/#dock\s*\{|box-shadow:none|backdrop-filter:none|visibility:hidden|main\.screen\s*\{/);
+test('protected installed mobile lane retains real dock, responsive Releases and revealed-set gesture contracts',()=>{
+ const source=require('node:fs').readFileSync(require('node:path').join(__dirname,'installed-signout-brand.browser.cjs'),'utf8');
+ for(const suite of ['dock-sliding-highlight.browser.cjs','new-releases-responsive.browser.cjs','new-releases-revealed-sets.browser.cjs','interaction-scroll-pacing.browser.cjs','viewer-shared-transition.browser.cjs'])assert.ok(source.includes("'"+suite+"'"),suite+' must remain in the existing mandatory acceptance loop');
 });

@@ -8546,24 +8546,3 @@ img[data-commander-full-card]{
 .adder[data-ad-layout=grid] .ad-inspect>img{
   border-radius:max(var(--ec-card-grid-radius),4.6%) / max(var(--ec-card-grid-radius),3.4%);
 }
-
-
-/* #901 measured WebKit New Releases compositor candidate. The capability
-   guard does not modify either property; it admits only the tested engine
-   family. Chromium is already at native cadence and must retain its
-   unmodified paint path. Never apply these hints globally or to the dock. */
-@supports (-webkit-nbsp-mode: space) and (not (-webkit-app-region: drag)){
-  body.chrome #app>main.screen.magic-screen{
-    transform:translateZ(0);
-    will-change:scroll-position;
-  }
-  body.chrome #app>main.screen.magic-screen :is(.magic-expansion-feature,.magic-expansion-card,.magic-preview-set-tab,.magic-preview-set-banner,.magic-reminder-manager[open]>.magic-reminder-panel){
-    will-change:transform;
-  }
-  /* Closed native details had a nonzero shadow-bearing layout box in the
-     WebKit inventory. Explicitly retire only that already-hidden panel.
-     The open panel retains its original material, size and focus semantics. */
-  body.chrome #app>main.screen.magic-screen .magic-reminder-manager:not([open])>.magic-reminder-panel{
-    display:none;
-  }
-}

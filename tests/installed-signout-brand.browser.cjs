@@ -330,32 +330,12 @@ async function exerciseInstantPicker(page,selector,option,expected){
   }
  }finally{await browser.close()}
  const {spawnSync}=require('node:child_process');
- // Collect draft attribution before account acceptance, so an independent
- // account fixture failure cannot erase measurements. All acceptance stays mandatory.
- // Mandatory cross-engine overlay behavior, using the browser already installed
- // by the existing mobile job. No new workflow, schedule, account, or release gate.
+ // Mandatory calibrated and behavior acceptance stays on the existing lane.
  const engine=process.env.EVERCRAFT_ACCOUNT_QA_ENGINE||
    (process.env.EVERCRAFT_SIGNIN_DEVICE==='iPhone 13'?'webkit':'chromium');
  assert(['webkit','chromium'].includes(engine),'invalid protected overlay engine');
- // Draft-only paired renderer diagnosis; the existing scroll acceptance below is unchanged.
- if(engine==='webkit'&&process.platform==='linux'&&process.env.CI==='true'){
-   for(const headed of [false,true]){
-     const argv=[path.join(__dirname,'webkit-render-attribution.browser.cjs')];
-     const probe=spawnSync(headed?'xvfb-run':process.execPath,headed?['-a',process.execPath,...argv]:argv,{
-       cwd:root,stdio:'inherit',timeout:180000,env:{...process.env,EC_QA_HEADED:headed?'1':'0',EC_RENDER_ATTRIBUTION_PHASE:'runtime'}
-     });
-     assert.equal(probe.error,undefined,'paired WebKit attribution execution failed');
-     assert.equal(probe.status,0,'paired WebKit attribution failed');
-   }
- }
- // The same exact runtime CSS is compared with its disabled baseline on Chromium.
- if(engine==='chromium'&&process.platform==='linux'&&process.env.CI==='true'){
-   const probe=spawnSync(process.execPath,[path.join(__dirname,'webkit-render-attribution.browser.cjs')],{
-     cwd:root,stdio:'inherit',timeout:120000,env:{...process.env,EC_RENDER_ATTRIBUTION_PHASE:'runtime',EC_RENDER_ATTRIBUTION_ENGINE:'chromium'}
-   });
-   assert.equal(probe.error,undefined,'scoped Chromium visual/scroll replay execution failed');
-   assert.equal(probe.status,0,'scoped Chromium visual/scroll replay failed');
- }
+ // Rejected compositor experiments remain in the attribution script and PR history;
+ // do not run destructive/candidate-only profiling on the ordinary release gate.
  // Account compatibility is part of the existing installed mobile check.
  // Use the same isolated synthetic-account fixture and the runner's browser;
  // no workflow permission, real account or production network is involved.
