@@ -3,6 +3,7 @@ const {PNG}=require(process.env.EVERCRAFT_PNGJS||"pngjs");
 const fs=require("node:fs"),path=require("node:path");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
+const {assertNativeTouchCallout}=require("./support/native-touch-callout.cjs");
 (async()=>{
   const server=await serveHomeScreen(()=>process.cwd()),wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
   const browser=await(wk?webkit.launch({executablePath:process.env.EC_WEBKIT}):chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
@@ -69,6 +70,8 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       }
       const scroll=()=>page.locator("#listmain").evaluate(el=>el.scrollTop);
       const starting=await scroll();
+      await assertNativeTouchCallout(page.locator("#g-sol-ring > .open img.cardimg"),true,"in-app decklist card hold",{mouseNative:false});
+
       await page.locator("#listmain").evaluate(el=>window.originalList=el);
       // Exercise the real Decklist entry and an immediate interrupted X close.
       // Record the compositor geometry synchronously, rather than making the
@@ -345,6 +348,12 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       const lightbox=page.locator(".lb"),image=lightbox.locator(".lb-img").first();
       await image.waitFor();
       await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector(".lb-bg")).opacity)>.99);
+      // Full-size actual card images retain the native OS image menu; the
+      // regular decklist holds and overlay controls continue to own theirs.
+      await assertNativeTouchCallout(image,false,"enlarged exact card image",{checkSelection:false});
+      await assertNativeTouchCallout(lightbox.getByRole("button",{name:"Close enlarged card"}),true,"enlarged card close control");
+      assert.equal(await image.evaluate(el=>el.draggable),false,"existing swipe/drag ownership unchanged");
+
       await pull(image,{dy:65,stop:"touchCancel",lightbox:true,sample:async()=>{
         const opacity=await lightbox.locator(".lb-bg").evaluate(el=>+getComputedStyle(el).opacity);
         assert(opacity<.9,opacity);
@@ -381,4 +390,5 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     }
   }finally{await browser.close();await server.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
+
 
