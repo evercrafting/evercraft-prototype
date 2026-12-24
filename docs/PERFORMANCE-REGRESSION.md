@@ -43,3 +43,7 @@ rollback of a test-adding commit remains possible via existing sensitive
 release review; do not create a second recovery system.
 
 For a digital high-refresh session set `EC_MOTION_EXPECT_HZ=120` with the strict measurement mode; the independent idle and native-scroll controls must confirm a cadence within 10% of the requested 120 Hz. A 60 Hz VM or iPhone-shaped profile must be reported as uncalibrated for this requested mode. The shared viewer regression also samples the actual animation geometry and artwork identity at simulated 8.33 ms animation timestamps. Simulated motion sampling does not establish hardware scanout, or that the CI host presents frames at that rate.
+
+
+### Scoped compositor experiment (draft; not acceptance)
+The optimization matrix preserves the complete dock, glass, controls, approved gestures and decorations. It isolates the fixed dock container versus its material/foreground, tests confined layer hints without globally promoting views, and independently separates New Releases box and text shadows. Only exact frozen pixel parity plus comparable geometry and repeatable pacing improvement admits a candidate to paired live application replay. No disabled shadow, hidden dock, or synthetic runner is a production or physical 120 Hz pass. Existing acceptance and thresholds remain mandatory.

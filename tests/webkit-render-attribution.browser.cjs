@@ -9,8 +9,8 @@ const {summarize,calibrate,evaluate}=require('./support/scroll-pacing-metrics.cj
 const {recentPrintingFeed}=require('./support/scroll-pacing-fixture.cjs');
 const width=390,height=650,headed=process.env.EC_QA_HEADED==='1';
 const mode=headed?'virtual-display':'headless';
-const phase=process.env.EC_RENDER_ATTRIBUTION_PHASE==='chrome'?'chrome':'general';
-const routes=phase==='chrome'?['#/home','#/new']:['#/home','#/new','#/deck/gisa'];
+const phase=['general','chrome','optimize'].includes(process.env.EC_RENDER_ATTRIBUTION_PHASE)?process.env.EC_RENDER_ATTRIBUTION_PHASE:'general';
+const routes=phase!=='general'?['#/home','#/new']:['#/home','#/new','#/deck/gisa'];
 const selector='#app > main.screen';
 const variants=[
   ['shell-hidden','body>#dock,body>#dock *,#app>:not(main.screen),#app>:not(main.screen) *{visibility:hidden!important;pointer-events:none!important}'],
@@ -32,7 +32,41 @@ const chromeVariants=[
 ];
 const promoteScroll=`${selector}{transform:translateZ(0)!important;will-change:scroll-position!important}`;
 const promoteSticky='.magic-preview-set-tabs{transform:translateZ(0)!important;will-change:scroll-position!important}';
+
+/* A finite visual-preserving architecture A/B. No variant hides navigation,
+ * changes its material, changes animation timing, or ships in app CSS. */
+const dockSurface='#dock .cap>.cap-in';
+const dockAbsolute='body.chrome.has-dock>#dock{position:absolute!important}';
+const capLayer=dockSurface+'{transform:translateZ(0)!important}';
+const materialLayer=dockSurface+'::before{transform:translateZ(0)!important}';
+const capBound=dockSurface+'{contain:layout paint!important}';
+const dockCandidates=[
+ ['dock-absolute',dockAbsolute],
+ ['dock-cap-layer',capLayer],
+ ['dock-material-layer',materialLayer],
+ ['dock-cap-contained',capBound],
+ ['dock-cap-stacking',dockSurface+'{isolation:auto!important;z-index:0!important}'],
+ ['dock-absolute-cap',dockAbsolute+capLayer],
+ ['dock-absolute-contained',dockAbsolute+capBound],
+ ['dock-shadow-plane',dockSurface+'{box-shadow:none!important}'+dockSurface+'::after{content:"";position:absolute;inset:-1px;z-index:-2;border-radius:inherit;pointer-events:none;box-shadow:0 12px 32px rgba(var(--shadow-rgb),.55);transform:translateZ(0)}']
+];
+const shadowLayer='[data-ec-qa-shadow-layer]{will-change:transform!important}';
+const scrollCandidates=[
+ ['scroll-will-change',selector+'{will-change:scroll-position!important}'],
+ ['scroll-transform',selector+'{transform:translateZ(0)!important}'],
+ ['scrollport-promoted',promoteScroll],
+ ['scroll-isolated',selector+'{isolation:isolate!important}'],
+ ['box-shadow-only-off',selector+','+selector+' *,'+selector+' *::before,'+selector+' *::after{box-shadow:none!important}'],
+ ['text-shadow-only-off',selector+','+selector+' *,'+selector+' *::before,'+selector+' *::after{text-shadow:none!important}'],
+ ['shadow-layer-hints',shadowLayer],
+ ['scroll-plus-shadow-layers',promoteScroll+shadowLayer],
+ ['scroll-plus-dock-absolute',promoteScroll+dockAbsolute],
+ ['scroll-plus-dock-contained',promoteScroll+capBound]
+];
+const candidateNames=new Set([...dockCandidates,...scrollCandidates].map(x=>x[0]).filter(v=>!v.endsWith('-off')));
+
 function variantsFor(route){
+ if(phase==='optimize')return route==='#/new'?scrollCandidates:dockCandidates;
  if(phase==='general')return variants;
  return route==='#/new'?[...chromeVariants,
   ['sticky-hidden','.magic-preview-set-tabs,.magic-preview-set-tabs *{visibility:hidden!important;pointer-events:none!important}'],
@@ -41,7 +75,7 @@ function variantsFor(route){
   ['scrollport-plus-sticky',promoteScroll+promoteSticky]
  ]:chromeVariants;
 }
-const intendedVisualParity=new Set(['scrollport-promoted','bounded-paint','dock-promoted','header-promoted','scrollport-plus-dock','scrollport-plus-sticky']);
+const intendedVisualParity=new Set(['scrollport-promoted','bounded-paint','dock-promoted','header-promoted','scrollport-plus-dock','scrollport-plus-sticky',...candidateNames]);
 const log=(event,detail)=>console.log(event,JSON.stringify({mode,phase,width,...detail}));
 const geometry=async pane=>pane.evaluate(el=>{const r=el.getBoundingClientRect();return {range:el.scrollHeight-el.clientHeight,left:r.left,top:r.top,width:r.width,height:r.height,scrollWidth:el.scrollWidth}});
 const sameGeometry=(a,b)=>Object.keys(a).every(k=>Math.abs(a[k]-b[k])<=1);
@@ -91,13 +125,16 @@ async function pixelDiff(page,a,b){
 }
 async function inventory(page){
  return page.evaluate(()=>{
-  const main=document.querySelector('#app > main.screen');const out={elements:0,images:0,incompleteImages:0,sticky:0,fixed:0,filters:0,backdrop:0,shadows:0,transforms:0,willChange:0,animated:0,paintBounds:0,scrollports:0,classes:[]};
+  const main=document.querySelector('#app > main.screen');const out={elements:0,images:0,incompleteImages:0,sticky:0,fixed:0,filters:0,backdrop:0,shadows:0,transforms:0,willChange:0,animated:0,paintBounds:0,scrollports:0,classes:[],shadowTargets:[]};
   for(const el of document.querySelectorAll('body *')){
    const s=getComputedStyle(el),r=el.getBoundingClientRect();if(s.display==='none'||!r.width||!r.height)continue;out.elements++;
    if(el.tagName==='IMG'){out.images++;if(!el.complete||!el.naturalWidth)out.incompleteImages++}
    if(s.position==='sticky')out.sticky++;if(s.position==='fixed')out.fixed++;
    if(s.filter!=='none')out.filters++;if((s.backdropFilter||s.webkitBackdropFilter||'none')!=='none')out.backdrop++;
    if(s.boxShadow!=='none'||s.textShadow!=='none')out.shadows++;
+   if(main?.contains(el)&&s.boxShadow!=='none'&&s.position!=='sticky'&&s.position!=='fixed'&&s.transform==='none'){
+     el.setAttribute('data-ec-qa-shadow-layer','');out.shadowTargets.push({tag:el.tagName,classes:typeof el.className==='string'?el.className.slice(0,110):'',position:s.position,overflow:s.overflow,shadow:s.boxShadow,bounds:[Math.round(r.width),Math.round(r.height)]});
+   }
    if(s.transform!=='none')out.transforms++;if(s.willChange!=='auto')out.willChange++;if(s.animationName!=='none')out.animated++;
    if((/(auto|scroll)/.test(s.overflowX)&&el.scrollWidth>el.clientWidth+2)||(/(auto|scroll)/.test(s.overflowY)&&el.scrollHeight>el.clientHeight+2))out.scrollports++;
    // Probe containment only on already-clipped, existing positioned boxes;
@@ -161,14 +198,33 @@ async function inventory(page){
     // Pixel-level comparison is kept outside timing windows. It establishes only
     // frozen-layout parity; real gesture/visual contracts still govern promotion.
     const base0=await screenshotAt(frozen,pane,0),base320=await screenshotAt(frozen,pane,320);
+    const exactCandidates=[];
     for(const [variant,css] of tested.filter(v=>intendedVisualParity.has(v[0]))){
      const patch=await frozen.addStyleTag({content:css});
      try{
       const a=await screenshotAt(frozen,pane,0),b=await screenshotAt(frozen,pane,320);
-      log('RENDER_DEEP_VISUAL',{route,variant,matchedGeometry:sameGeometry(ref,await geometry(pane)),start:await pixelDiff(frozen,base0,a),scrolled:await pixelDiff(frozen,base320,b)});
+      const visual={route,variant,matchedGeometry:sameGeometry(ref,await geometry(pane)),start:await pixelDiff(frozen,base0,a),scrolled:await pixelDiff(frozen,base320,b)};
+      log('RENDER_DEEP_VISUAL',visual);
+      if(phase==='optimize'&&visual.matchedGeometry&&visual.start.max===0&&visual.scrolled.max===0)exactCandidates.push([variant,css]);
      }finally{await patch.evaluate(el=>el.remove())}
     }
     const restored=await screenshotAt(frozen,pane,0);log('RENDER_DEEP_VISUAL_CONTROL',{route,restored:await pixelDiff(frozen,base0,restored)});
+    if(phase==='optimize'){
+      // Replay at most two eligible candidates in the unmodified live application,
+      // with paired live controls. Eligibility requires full frozen pixel parity
+      // and a material improvement; a green frozen result is not acceptance.
+      const baseline=result.filter(x=>x.variant==='original'&&x.comparable).map(x=>x.p95).sort((a,b)=>a-b)[1];
+      const ranked=exactCandidates.map(([variant,css])=>({variant,css,rows:result.filter(x=>x.variant===variant&&x.comparable)})).filter(x=>x.rows.length===2&&x.rows.every(y=>y.p95<=baseline*.90)).sort((a,b)=>Math.max(...a.rows.map(x=>x.p95))-Math.max(...b.rows.map(x=>x.p95))).slice(0,2);
+      log('RENDER_OPT_CANDIDATES',{route,baseline,ranked:ranked.map(x=>({variant:x.variant,p95:x.rows.map(y=>y.p95),max:x.rows.map(y=>y.max)}))});
+      if(ranked.length){
+        await live.bringToFront();await inventory(live);
+        const sequence=[{variant:'original'},...ranked,...ranked.slice().reverse(),{variant:'original'}];
+        for(const item of sequence){
+          const patch=item.css?await live.addStyleTag({content:item.css}):null;
+          try{const raw=await sample(live,livePane);log('RENDER_OPT_LIVE',{route,variant:item.variant,comparable:sameGeometry(liveSample.geometry,raw.geometry),...raw,...evaluate(raw,calibration)});}finally{if(patch)await patch.evaluate(el=>el.remove());}
+        }
+      }
+    }
    }finally{await frozen.close();await context.unroute(url,handler);await live.bringToFront()}
   }
   await context.close();log('RENDER_DEEP_DONE',{routes,acceptance:false});

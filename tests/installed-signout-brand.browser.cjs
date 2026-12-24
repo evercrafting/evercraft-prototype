@@ -342,7 +342,7 @@ async function exerciseInstantPicker(page,selector,option,expected){
    for(const headed of [false,true]){
      const argv=[path.join(__dirname,'webkit-render-attribution.browser.cjs')];
      const probe=spawnSync(headed?'xvfb-run':process.execPath,headed?['-a',process.execPath,...argv]:argv,{
-       cwd:root,stdio:'inherit',timeout:180000,env:{...process.env,EC_QA_HEADED:headed?'1':'0',EC_RENDER_ATTRIBUTION_PHASE:'chrome'}
+       cwd:root,stdio:'inherit',timeout:180000,env:{...process.env,EC_QA_HEADED:headed?'1':'0',EC_RENDER_ATTRIBUTION_PHASE:'optimize'}
      });
      assert.equal(probe.error,undefined,'paired WebKit attribution execution failed');
      assert.equal(probe.status,0,'paired WebKit attribution failed');

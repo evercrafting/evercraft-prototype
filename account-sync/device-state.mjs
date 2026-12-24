@@ -4,7 +4,7 @@
 // contract; an account change or another tab's modification fails closed.
 const same=(a,b)=>!!a&&!!b&&a.subject===b.subject&&a.generation===b.generation;
 const valid=s=>!!s&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(s.subject)&&Number.isSafeInteger(s.generation);
-const prefsKeys=['cxCurrency','cxFilters','cxFitExcluded','cxFits','cxLayout','cxView','commanderBrowseFilters','commanderBrowseLayout','commanderDismissals','magicPreviewLayout','printingsFits','decklistGroup','decklistLayout','decklistSort'];
+const prefsKeys=['cxCurrency','cxFilters','cxFitExcluded','cxFits','cxLayout','cxGridColumns','cxView','commanderBrowseFilters','commanderBrowseLayout','commanderGridColumns','commanderDismissals','magicPreviewLayout','printingsFits','decklistGroup','decklistLayout','decklistSort'];
 const feedKeys=['alerts','inboxRead','inboxReleases','inboxCommanderPolicy','releaseRemindersPaused','commanderPolicyNoticesEnabled'];
 const object=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 function clean(v,depth=0){

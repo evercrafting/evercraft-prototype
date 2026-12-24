@@ -53,7 +53,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
   for(const surface of surfaces){
    await page.goto(server.base+surface.hash,{waitUntil:"domcontentloaded"});
    if(surface.tab)await page.locator(surface.tab).tap();
-   await page.locator(surface.layout).tap();
+   const control=page.locator(surface.layout);if(await control.getAttribute("aria-pressed")!=="true")await control.tap();
    const tile=page.locator(surface.tile).first();
    await page.waitForFunction(sel=>document.querySelector(sel+" img")?.naturalWidth,surface.tile);
    for(let attempt=0;;attempt++){
