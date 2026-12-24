@@ -107,6 +107,13 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
       return animate.call(this,frames,timing);
     };
     window.launchQAFrames=[];
+    window.launchQAStatus=[];
+    function sampleLaunchStatus(){
+      const status=document.getElementById("evercraft-launch-check");
+      if(status&&getComputedStyle(status).display!=="none")window.launchQAStatus.push(status.querySelector("[role=status]").textContent);
+      if(!window.launchQAFirst)requestAnimationFrame(sampleLaunchStatus);
+    }
+    requestAnimationFrame(sampleLaunchStatus);
     let scheduled=false;const seen=new WeakSet();
     function capture(){
      if(scheduled)return;scheduled=true;
@@ -157,6 +164,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     await page.waitForFunction(()=>window.launchQACues.filter(c=>c.target==='greet').length===1);
     const cue=await page.evaluate(()=>window.launchQACues.find(c=>c.target==='greet'));
     assert(first.heroWidth>0&&first.artWidth>0,'first Home frame has both decoded pictures');
+    assert.deepEqual(await page.evaluate(()=>window.launchQAStatus),[],'normal opening must not flash a status or loading screen');
     assert.equal(first.titleOpacity,1);assert.equal(first.titleTransform,'none');
     assert.equal(first.cues,0,'first visible app-shell frame must precede the text entrance');
     assert(cue.stamp>=first.stamp,'header animation starts after the app opens, not during pre-paint mount');
@@ -185,6 +193,32 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     await page.getByRole('link',{name:'Decks',exact:true}).tap();
     await page.locator('#deck-library-title').waitFor();
     await page.waitForFunction(()=>window.launchQAFrames.some(c=>c.surface.includes('library-original-art')));
+    // Repeated Decks tab switching must reuse the actual decoded lead bitmap,
+    // not discard it and initiate a second decode in the click-to-paint path.
+    // The exact image and header stay ready on every first visible frame.
+    await page.evaluate(()=>{
+      const library=document.querySelector('main.decks-screen');
+      window.libraryQAArt=library.querySelector('.library-cover img[data-deck-decoration]');
+      window.libraryQAHeader=library.querySelector('.primary-five-banner img');
+      window.libraryQABox=library.querySelector('.primary-five-banner').getBoundingClientRect().toJSON();
+    });
+    assert.equal(await page.evaluate(()=>window.libraryQAArt?.naturalWidth>0),true,'Library first cover is decoded');
+    for(let repeat=0;repeat<3;repeat++){
+      await page.getByRole('link',{name:'Home',exact:true}).tap();
+      await page.getByRole('heading',{name:'Home',exact:true}).waitFor();
+      await page.getByRole('link',{name:'Decks',exact:true}).tap();
+      await page.locator('#deck-library-title').waitFor();
+      const result=await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>{
+        const library=document.querySelector('main.decks-screen');
+        const header=library.querySelector('.primary-five-banner');
+        const art=library.querySelector('.library-cover img[data-deck-decoration]');
+        const box=header.getBoundingClientRect(),prior=window.libraryQABox;
+        resolve({sameArt:art===window.libraryQAArt,sameHeader:header.querySelector('img')===window.libraryQAHeader,
+          ready:art?.naturalWidth>0,stable:['x','y','width','height'].every(k=>Math.abs(box[k]-prior[k])<1),
+          fade:getComputedStyle(header,'::after').backgroundImage.includes('data:image/png;base64,')});
+      })));
+      assert.deepEqual(result,{sameArt:true,sameHeader:true,ready:true,stable:true,fade:true},'no duplicate decode or Library header shift on warm revisit');
+    }
     await page.getByRole('link',{name:'Forge',exact:true}).tap();
     await page.locator('.tools-hero h1').waitFor();
     await page.waitForFunction(()=>window.launchQAFrames.some(c=>c.surface.includes('tools-original-art')));

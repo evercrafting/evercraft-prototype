@@ -5981,6 +5981,7 @@ document.addEventListener("pointerdown",event=>{
   const [,route,id]=(link?.getAttribute("href")||"").split("/");
   if(route==="cards"||route==="new")Xr();
   if(primaryBanners[route])prewarmPrimaryBanner(route);
+  if(route==="decks"){stageLeadCover("decks","high");stageLibraryMaterials("high");}
   const deck=h.decks[id];
   if(deck&&route==="deck"){
     const cover=deckCommanderCoverPresentation(deck)?.source;
@@ -5998,7 +5999,12 @@ const surfaceArt=new Map();
 const exploreArtPaths=["img/explore/dragon-awakening-320.webp","img/explore/iron-crown-320.webp","img/explore/ancient-codex-320.webp","img/explore/raven-courier-320.webp"];
 function stageSurfaceArt(key,source,{fallback=null,priority="low",cors=false,onDecoded=null}={}){
   const prior=surfaceArt.get(key);
-  if(prior?.source===source&&prior.cors===cors&&(prior.state!=="failed"||performance.now()-prior.failedAt<3000))return prior;
+  if(prior?.source===source&&prior.cors===cors&&
+     (prior.state!=="ready"||prior.image.naturalWidth&&[source,fallback].includes(prior.image.getAttribute("src")))&&
+     (prior.state!=="failed"||performance.now()-prior.failedAt<3000)){
+    if(priority==="high"&&prior.state==="pending")prior.image.fetchPriority="high";
+    return prior;
+  }
   const image=new Image(),entry={key,source,image,cors,state:"pending"};
   surfaceArt.set(key,entry);
   image.decoding="sync";image.fetchPriority=priority;if(cors)image.crossOrigin="anonymous";
@@ -6043,6 +6049,16 @@ function stageLeadCover(route,priority="low"){
   const source=deck&&deckCommanderCoverPresentation(deck)?.source;
   return source?stageSurfaceArt("lead:"+route,source,{priority,cors:deckCoverFrameAttributes(deck,source,"tile").includes('crossorigin="anonymous"'),onDecoded:image=>{if(deckCanFrameCover(deck)){const key=window.ECCommanderFraming?.artKey(source);image.ecPreparedCommanderFrameKey=key;image.commanderFrame=prepareCommanderFrame(image,key)}}}):null;
 }
+let libraryMaterialSources;
+function stageLibraryMaterials(priority="low"){
+  if(!libraryMaterialSources){
+    const style=getComputedStyle(document.documentElement);
+    libraryMaterialSources=["--ec-library-header-fade","--ec-library-deck-fade"]
+      .map(name=>style.getPropertyValue(name).trim().match(/^url\(["']?(data:image\/png;base64,[A-Za-z0-9+/=]+)["']?\)$/)?.[1])
+      .filter(Boolean);
+  }
+  return libraryMaterialSources.map((source,i)=>stageSurfaceArt("library-material:"+i,source,{priority}));
+}
 function stageExploreArt(priority="low"){
   return [stagePrimaryBanner("explore",priority),...exploreArtPaths.map((src,i)=>stageSurfaceArt("explore-icon:"+i,src,{priority}))];
 }
@@ -6055,7 +6071,16 @@ function queuePrimaryBannerWarmup(){
   // and two exact visible lead covers. Start concurrently after the first
   // mount, not serial idle callbacks that leave a tapped header unprepared.
   for(const route of Object.keys(primaryBanners))stagePrimaryBanner(route);
-  stageExploreArt();stageLeadCover("home");stageLeadCover("decks");
+  stageExploreArt();stageLeadCover("home");stageLeadCover("decks");stageLibraryMaterials();
+  // Generating the cached indexed palette for the visible Library covers is
+  // preparation, not input-handling work. Never prepare an entire large list
+  // in one task or delay Home's first paint.
+  const warmPalette=()=>{
+    if(document.hidden||M.base==="decks")return;
+    for(const deck of deckLibraryRows().decks.slice(0,3))libraryDeckRasterStyle(qs(deck));
+  };
+  if(window.requestIdleCallback)requestIdleCallback(warmPalette,{timeout:1000});
+  else setTimeout(warmPalette,180);
 }
 function adoptSurfaceArt(target,entry){
   if(!target||!entry)return false;
@@ -6093,7 +6118,7 @@ function deferPrimaryRoutePaint(entry,hashEvent,force=false){
   if(!primaryBanners[route]||(!force&&route===illustratedDestination(M)))return false;
   if(pendingPrimaryPaint?.settled){pendingPrimaryPaint=null;return false}
   if(pendingPrimaryPaint)return true;
-  const entries=[stagePrimaryBanner(route,"high"),stageLeadCover(route,"high"),(!M.base||force)?stageInitialFont():null].filter(Boolean);
+  const entries=[stagePrimaryBanner(route,"high"),stageLeadCover(route,"high"),...route==="decks"?stageLibraryMaterials("high"):[],(!M.base||force)?stageInitialFont():null].filter(Boolean);
   if(entries.every(item=>item.state!=="pending"))return false;
   const pending=pendingPrimaryPaint={hash,route,settled:false};
   Promise.all(entries.map(item=>item.ready)).then(()=>{
@@ -24108,15 +24133,21 @@ function mountClassicMarkup(markup){
        current.getAttribute("src")===target.getAttribute("src")&&current.naturalWidth&&
        ["data-commander-frame","data-commander-crop","data-commander-nudge"].every(attr=>current.getAttribute(attr)===target.getAttribute(attr))){
       nextLayer.replaceWith(layer);
-    }else if(target&&entry?.source===target.getAttribute("src")&&adoptSurfaceArt(target,entry)){
-      surfaceArt.delete(entry.key); // separately pre-decode for future mounts
+    }else if(target&&entry?.source===target.getAttribute("src")){
+      // Keep the decoded exact bitmap (and prepared Commander frame) across
+      // route visits. Deleting it here used to start a second decode just
+      // after mounting, and a fast return could wait for that duplicate.
+      adoptSurfaceArt(target,entry);
     }
   }
   if(!newLibrary||!reconcileMountedLibrary(content,oldLibrary,newLibrary,old,next,keepHeader)){
     if(newLibrary&&keepHeader)next.replaceWith(old);
     Bt.replaceChildren(content);
   }
-  if(leadSelector&&!navigator.connection?.saveData)stageLeadCover(route);
+  if(leadSelector&&!navigator.connection?.saveData){
+    const mounted=Bt.querySelector(leadSelector),entry=surfaceArt.get("lead:"+route);
+    if(mounted&&entry?.source!==mounted.getAttribute("src"))stageLeadCover(route);
+  }
 }
 function H(e){if(accountShellDocument){renderMountedAccountLibrary(e);return;}renderClassicScreen(e)}function renderClassicScreen(e){if(M.base==="import"||deferCardUnderlayRefresh(e))return;const readinessDisclosures=readinessDisclosureSnapshot(Bt,M,e);if(M.base==="tools")document.title=forgeDocumentTitle;else if(document.title===forgeDocumentTitle)document.title=standardDocumentTitle;var t=e?re():0;Ya=0,M.base==="signin"&&document.documentElement.classList.remove("si-skip"),document.body.classList.toggle("tint",!!et[M.base]),document.body.classList.toggle("si",M.base==="signin"),document.body.style.cssText=et[M.base]?Ja(Ka()):"",document.body.classList.toggle("chrome",M.base!=="signin"&&!!la()),M.base==="signin"&&document.getElementById("si0")||(releaseScreenEffects(),mountClassicMarkup(gs[M.base]()),appendEverCraftFooter(Bt,M.base),restoreReadinessDisclosures(Bt,readinessDisclosures)),e&&ve(t),syncPrimaryHeaderFrost(),queuePrimaryBannerWarmup(),Xn(Bt),Fu(),_u(),Me[M.base]&&Me[M.base](),typeof Qa=="function"&&Qa(),Tn(!0),M.base==="list"&&(qn.active=null,clearDecklistJump(),ha())}function Gn(hashEvent=false){if(accountShellDocument){renderMountedAccountLibrary();return;}warmSavedProfileMedia();var e=ju(),t=!1;if(deferPrimaryRoutePaint(e,hashEvent))return;syncDecklistViewerEntry(e);if(M.base==="import"&&e.base!=="import")cancelImportWork();if(M.base==="profileedit"&&e.base!=="profileedit")window.removeEventListener("beforeunload",guardProfileEditorUnload);const previousVisit=routeVisit;
 const visit=beginRouteVisit(e,hashEvent);
