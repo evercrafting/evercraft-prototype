@@ -16610,14 +16610,17 @@ function Xr(){
   });
   return Fn;
 }function xa(){
-  return Object.values(Se).filter(card=>!card.reprint&&card.relState==="confirmed"&&
-    (releaseDay(card.released)>todayReleaseDay()||recentlyReleased(card.released,releaseWindows.cards)))
-    .map(card=>{
-      const preview=releaseDay(card.released)>todayReleaseDay();
-      if(card.preview===preview)return card;
-      return {...card,preview,status:preview?"preview":"released",
-        statusLabel:preview?"Preview":"New release",legal:preview?"pending_release":card.legal==="pending_release"?"legal":card.legal};
-    });
+  // Use one consistent local-day boundary for the whole feed snapshot, not
+  // hundreds of Date allocations and duplicate release-day parses per render.
+  const today=todayReleaseDay(),windowMs=releaseWindows.cards*releaseDayMs,rows=[];
+  for(const card of Object.values(Se)){
+    if(card.reprint||card.relState!=="confirmed")continue;
+    const age=today-releaseDay(card.released),preview=age<0;
+    if(!preview&&!(age>=0&&age<windowMs))continue;
+    rows.push(card.preview===preview?card:{...card,preview,status:preview?"preview":"released",
+      statusLabel:preview?"Preview":"New release",legal:preview?"pending_release":card.legal==="pending_release"?"legal":card.legal});
+  }
+  return rows;
 }function discoveryDecks(){
   return Object.values(h.decks).flatMap(deck=>{
     if(deck.kind==="showcase"||deck.kind==="test"||Ht(deck)!=="current")return [];
@@ -17582,6 +17585,9 @@ function queueFeedWarmWork(key,work){
 Bt.addEventListener("scroll",event=>{
   if(event.target.matches?.("main.screen"))noteFeedWarmInteraction();
 },{capture:true,passive:true});
+// Native wheel input can precede the first scroll event. Do not let an
+// already admitted background timer start during that gap.
+Bt.addEventListener("wheel",noteFeedWarmInteraction,{capture:true,passive:true});
 Bt.addEventListener("pointerdown",noteFeedWarmInteraction,{capture:true,passive:true});
 Bt.addEventListener("keydown",noteFeedWarmInteraction,{capture:true});
 function warmCardFeedArt(){
@@ -17593,7 +17599,9 @@ function warmCardFeedArt(){
   }
   queueFeedWarmWork("upcoming",()=>warmDirectoryThumbnails("upcoming",true));
   queueFeedWarmWork("released",()=>warmDirectoryThumbnails("released",false));
-  queueFeedWarmWork("printings",()=>warmDirectoryThumbnails("printings",false));
+  // The exact printing catalog performs deck ownership and variant matching.
+  // Only the active printings route or explicit directory intent needs that
+  // work; unrelated routes must not run it merely to prefetch eight images.
   if(M.base==="new")queueFeedWarmWork("magic-thumbnails",warmMagicThumbnails);
   else queueFeedWarmWork("release-artwork",()=>Zn(Object.values(releaseArtwork).slice(0,6).map(art=>art[0])));
 }
@@ -19158,6 +19166,9 @@ function refreshMagicReminderList(){
 function magicSavedReminders(){
   const saved=h.feed.alerts||{};
   if(!G||G.error)return '<p class="magic-empty">'+(G?.error?"Release reminders couldn’t load.":"Loading saved reminders…")+'</p>';
+  // Without a saved reminder, do not build the merged expansion catalog or
+  // scan every product/card just to render the established empty state.
+  if(!Object.values(saved).some(Boolean))return '<p class="magic-empty">No upcoming reminders saved. Open a card or tap a product’s reminder to add one.</p>';
   const entries=magicReminderSources().flatMap(([tab,items])=>
     items.filter(item=>saved[item.id]&&(tab==="sl"?secretLairCanRemind(item):Number.isFinite(releaseDay(item.released))&&!releaseDatePassed(item.released)))
     .map(item=>({tab,item,date:tab==="sl"?item.start:item.released,title:item.deck||item.title||item.card?.n||"Release"})));
