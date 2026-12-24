@@ -6619,6 +6619,7 @@ img[data-deck-art-failed]{visibility:hidden}
 .decks-screen[data-library-layout=list] #dlist>.library-cover>.dt-flags>:is(.lo-tag,.pin-tag){
   height:18px;padding-inline:6px;border-radius:6px;color:var(--muted);font-size:10px
 }
+.decks-screen[data-library-layout=list] #dlist>.library-cover>.dt-flags>.lo-tag{position:relative;inset-block-start:-4px}
 .decks-screen[data-library-layout=list] #dlist>.library-cover>.dt-flags>.pin-tag{width:24px;justify-content:center}
 .decks-screen[data-library-layout=list] #dlist>.library-cover>.dt-flags>.pin-tag svg{color:var(--muted)}
 .decks-screen[data-library-layout=list] #dlist>.library-cover>.dt-flags:empty{display:none}

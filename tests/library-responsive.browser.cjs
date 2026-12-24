@@ -37,7 +37,7 @@ async function assertCompactCenter(tile){
   const group=[copy,...extras],r=rect(el),chips=[...meta.children].filter(node=>node.matches(".chip")).map(rect);
   const flags=el.querySelector(".dt-flags"),badges=[...flags.children],flagBox=rect(flags);
   const intersects=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
-  const pin=flags.querySelector(".pin-tag");
+  const pin=flags.querySelector(".pin-tag"),last=flags.querySelector(".lo-tag");
   const compactNarrowAssessment=innerWidth<=360&&!!meta.querySelector("[data-deck-score]");
   const visible=chips.length>0&&meta.scrollWidth<=meta.clientWidth+1;
   return {compactNarrowAssessment,artCenter:Math.abs(midY(art)-midY(r)),menuCenter:Math.abs(midY(menu)-midY(art)),
@@ -48,7 +48,10 @@ async function assertCompactCenter(tile){
     creditCenter:extras.length?Math.abs(midX(extras[0])-midX(copy)):null,
     flags:{count:badges.length,hidden:getComputedStyle(flags).display==="none",top:flagBox.top-r.top,right:r.right-flagBox.right,
       overlap:[art,copy,menu,...extras].some(b=>intersects(b,flagBox)),pinCenter:pin?Math.abs(midX(rect(pin))-midX(menu)):null,
-      badgesFit:badges.every(b=>rect(b).left>=flagBox.left-1&&rect(b).right<=flagBox.right+1),
+      badgesFit:badges.every(b=>rect(b).left>=flagBox.left-1&&rect(b).right<=flagBox.right+1&&rect(b).top>=r.top+2),
+      badgeOverlap:badges.some(b=>[art,copy,menu,...extras].some(target=>intersects(rect(b),target))),
+      pinTop:pin?Math.abs(rect(pin).top-flagBox.top):null,
+      lastOffset:last?flagBox.top-rect(last).top:null,lastClearance:last?copy.top-rect(last).bottom:null,
       statusOnly:getComputedStyle(flags).pointerEvents==="none"}};
  });
  assert.equal(g.textAlign,"center");assert.equal(g.commanderAlign,"center");
@@ -57,7 +60,9 @@ async function assertCompactCenter(tile){
  if(g.flags.count){
   assert(!g.flags.hidden&&g.flags.statusOnly&&g.flags.badgesFit&&!g.flags.overlap&&g.flags.top>=0&&g.flags.top<=13&&g.flags.right>=9&&g.flags.right<=14,
     "Status badges fit the top-right corner without overlapping the art, copy, menu or credit: "+JSON.stringify(g));
-  if(g.flags.pinCenter!==null)assert(g.flags.pinCenter<=2,"Pin shares the options centerline: "+JSON.stringify(g));
+  assert(!g.flags.badgeOverlap,"Actual status badges do not touch the deck content or options: "+JSON.stringify(g));
+  if(g.flags.pinCenter!==null)assert(g.flags.pinCenter<=2&&g.flags.pinTop<=1,"Pin keeps its original upper-right centerline and vertical position: "+JSON.stringify(g));
+  if(g.flags.lastOffset!==null)assert(Math.abs(g.flags.lastOffset-4)<=.5&&g.flags.lastClearance>=3,"Last opened rises by 4px and clears the commander/mana row: "+JSON.stringify(g));
  }else assert(g.flags.hidden,"No empty status element on unflagged decks");
  if(g.chipCenter!==null)assert(g.chipCenter<=1.5,"Fitting chip group stays horizontally centered: "+JSON.stringify(g));
  if(!g.compactNarrowAssessment){
