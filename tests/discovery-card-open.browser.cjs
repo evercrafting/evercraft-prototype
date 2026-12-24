@@ -211,7 +211,29 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       },surface.tile);
       assert(rapid.ready&&rapid.departing&&rapid.reopened&&rapid.sourceHidden,JSON.stringify(rapid));
       await page.waitForFunction(()=>!document.querySelector(".discovery-shared-flight"));
-      await page.getByRole("button",{name:"Close card detail"}).tap();
+      // The real mounted sheet, matte and artwork must use the same close
+      // clock regardless of route or density. Read actual WAAPI paint at the
+      // same time (not 75% of each independently sized animation).
+      const layerClock=await page.evaluate(()=>{
+        const sheet=document.querySelector(".cdsheet"),bg=sheet.previousElementSibling;
+        sheet.querySelector(".cdx").click();
+        const flight=document.querySelector(".discovery-shared-flight");
+        const art=flight?.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.transform));
+        if(!art)return null;
+        const layers=[bg,sheet].map(node=>node.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.opacity!==undefined)));
+        const duration=art.effect.getTiming().duration;
+        const samples=[.42,.75,.95].map(progress=>{
+          for(const animation of [art,...layers]){animation.pause();animation.currentTime=duration*progress;}
+          return [Number(getComputedStyle(bg).opacity),Number(getComputedStyle(sheet).opacity),
+            Number(getComputedStyle(flight).opacity),document.querySelectorAll(".discovery-shared-flight").length];
+        });
+        for(const animation of [art,...layers])animation.finish();
+        return {duration,durations:layers.map(a=>a.effect.getTiming().duration),samples};
+      });
+      assert(layerClock,"decoded return must have one artwork flight");
+      assert.deepEqual(layerClock.durations,[layerClock.duration,layerClock.duration]);
+      for(const [shade,panel,art,count] of layerClock.samples)
+        assert(shade>0&&shade<1&&panel>0&&panel<shade&&art===1&&count===1,JSON.stringify(layerClock));
       await page.locator(".cdsheet").waitFor({state:"detached"});
       assert.equal(await page.locator(".discovery-shared-flight,.discovery-source-hidden,.discovery-artwork-bridge").count(),0);
       if(surface.name==="Directory New Printings list"){
