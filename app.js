@@ -4486,6 +4486,33 @@ function validateCommanderArtworkRegistry(raw){
 function commanderArtworkDate(text){
   return typeof text==="string"&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(text)?Date.parse(text):NaN;
 }
+// Advisory crop metadata is independently admitted only after the exact
+// artwork catalogue passes all of its existing provenance checks.
+function validateCommanderArtworkFrames(raw,assets,providerFallbacks,now){
+  const rows=new Map();
+  if(!commanderArtworkObject(raw)||raw.schema!==1||typeof raw.algorithm!=="string"||
+    !/^[a-f0-9]{64}$/.test(raw.algorithm)||!commanderArtworkObject(raw.rows)||
+    Object.keys(raw.rows).length>25000)return rows;
+  const sources=new Map();
+  for(const asset of assets.values())sources.set(asset.source,asset.sha256);
+  for(const asset of providerFallbacks.values())if(!sources.has(asset.source))sources.set(asset.source,null);
+  const number=(n,min,max)=>typeof n==="number"&&Number.isFinite(n)&&n>=min&&n<=max;
+  const box=b=>Array.isArray(b)&&b.length===4&&b.every(n=>number(n,0,1))&&b[0]<b[2]&&b[1]<b[3];
+  const today=Math.floor(now/86400000);
+  for(const [source,row] of Object.entries(raw.rows)){
+    if(!sources.has(source)||!Array.isArray(row)||row.length!==5)continue;
+    const [hash,width,height,day,frame]=row,expected=sources.get(source);
+    if(typeof hash!=="string"||!/^[a-f0-9]{64}$/.test(hash)||(expected!==null&&hash!==expected)||
+      ![width,height].every(n=>Number.isSafeInteger(n)&&n>=40&&n<=10000)||
+      !Number.isSafeInteger(day)||day<0||day>today+1||(expected===null&&today-day>150))continue;
+    if(frame!==true&&(!commanderArtworkObject(frame)||
+      !Object.keys(frame).every(k=>["x","y","w","h","z","subject","head"].includes(k))||
+      !number(frame.x,.025,.975)||!number(frame.y,.025,.975)||!number(frame.w,.15,1)||!number(frame.h,.15,1)||
+      !number(frame.z,1,1.18)||("subject" in frame&&!box(frame.subject))||("head" in frame&&!box(frame.head))))continue;
+    rows.set(source,{width,height,frame});
+  }
+  return rows;
+}
 function validateCommanderArtworkCatalog(raw,registry,{bundled=false,previous=null,now=Date.now()}={}){
   if(!commanderArtworkObject(raw)||raw.schema!==1||!commanderArtworkObject(raw.source)||
     !(raw.source.kind==="scryfall-default-cards"||bundled&&raw.source.kind==="verified-exact-print-audit")||
@@ -4575,7 +4602,8 @@ function validateCommanderArtworkCatalog(raw,registry,{bundled=false,previous=nu
     }
     if(providerFallbacks.size>coverage.unreviewed)return null;
   }else if(policy)return null;
-  return {assets,printings,unavailable,providerFallbacks,kind,date};
+  const frames=validateCommanderArtworkFrames(raw.framing,assets,providerFallbacks,now);
+  return {assets,printings,unavailable,providerFallbacks,frames,kind,date};
 }
 function setCommanderArtworkCatalog(verified){
   commanderArtworkCatalog=verified;
@@ -4699,7 +4727,7 @@ async function runCommanderArtworkValidationWorker(request,fallback,priorRegistr
       "const commanderArtworkAssetFields="+JSON.stringify(commanderArtworkAssetFields)+";",
       ...[commanderArtworkSetCode,commanderArtworkObject].map(fn=>"const "+fn.name+"="+fn.toString()+";"),
       ...[commanderArtworkAssetKey,commanderArtworkExactTreatmentKey,commanderArtworkRendition,
-        validateCommanderArtworkRegistry,commanderArtworkDate,validateCommanderArtworkCatalog,
+        validateCommanderArtworkRegistry,commanderArtworkDate,validateCommanderArtworkFrames,validateCommanderArtworkCatalog,
         validateCommanderArtworkBootstrapBytes,validateCommanderArtworkRefreshInput,streamCommanderArtworkWorkerResult].map(fn=>fn.toString()),
       'self.onmessage=async ({data})=>{try{let result;if(data.kind==="bootstrap")result=validateCommanderArtworkBootstrapBytes(data.registry,data.bundle);else if(data.bootstrap){const {registry,bundle}=validateCommanderArtworkBootstrapBytes(data.bootstrap.registry,data.bootstrap.bundle);if(!registry||!bundle)throw Error("Invalid prior bootstrap");result=validateCommanderArtworkRefreshInput(data.input,registry,bundle,data.decode)}else result=validateCommanderArtworkRefreshInput(data.input,data.registry,data.previous,data.decode);if(data.persist&&result.verified&&result.raw&&typeof sharedPrintingsRecord==="function"){try{if(await sharedPrintingsRecord(result.raw,commanderArtworkCache)){result.raw=null;result.persistence={saved:true};}}catch(error){}}streamCommanderArtworkWorkerResult(result)}catch(error){self.postMessage({invalid:true})}};'
     ].join("\n");
@@ -5124,16 +5152,15 @@ function deckCoverFrameAttributes(deck,source,surface="tile"){
     (framing.sourceWindow(key)||framing.rotation(key)?' data-commander-illustration-window="1"':"")+
     (readable?' crossorigin="anonymous"':"");
 }
-const commanderFrameCacheKey="evercraft.commander-framing.v7";
+const commanderFrameCacheKey="evercraft.commander-framing.v8";
 const cachedCommanderFrames=new Map();
 try{
   const stored=JSON.parse(localStorage.getItem(commanderFrameCacheKey)||"[]");
   if(Array.isArray(stored))for(const [key,frame] of stored.slice(-180)){
-    if(typeof key==="string"&&key.length<128&&(frame===true||window.ECCommanderFraming?.valid(frame)))cachedCommanderFrames.set(key,frame);
+    if(typeof key==="string"&&key.length<200&&(frame===true||window.ECCommanderFraming?.valid(frame)))cachedCommanderFrames.set(key,frame);
   }
 }catch(error){}
-let commanderFrameSaveTimer,commanderFrameObserver,commanderFrameResize,commanderFrameWork=false;
-const commanderFrameJobs=new Set();
+let commanderFrameSaveTimer,commanderFrameResize;
 const boundCommanderFrames=new Set();
 function saveCommanderFrame(key,frame){
   cachedCommanderFrames.delete(key);
@@ -5197,10 +5224,26 @@ function finishCommanderFrame(img,frame){
   const target=img.dataset.commanderSurface==="thumbnail"?img:img.parentElement;
   if(target){img.commanderFrameResizeTarget=target;commanderFrameResize?.observe(target);}
 }
+function commanderFrameImageSource(image){
+  const source=image.getAttribute("src")||"";
+  const original=image.dataset.deckDecorationSource;
+  return original&&/^\?ec_art_retry=[12]$/.test(source.slice(original.length))&&source.startsWith(original)?original:source;
+}
+function publishedCommanderFrame(image){
+  const entry=commanderArtworkCatalog?.frames?.get(commanderFrameImageSource(image));
+  // A changed encoding, different selected source, or changed dimensions can
+  // never inherit a published frame. No extra image fetch/hash on the client.
+  return entry&&entry.width===image.naturalWidth&&entry.height===image.naturalHeight?entry.frame:null;
+}
+function commanderFrameImageCacheKey(image,key){
+  const source=commanderFrameImageSource(image);
+  return window.ECCommanderFraming.artKey(source)===key?source+"#"+image.naturalWidth+"x"+image.naturalHeight:null;
+}
 function prepareCommanderFrame(image,key){
   const framing=window.ECCommanderFraming;
   if(!framing||!key||!image.naturalWidth)return true;
-  let frame=framing.explicitFrame(key)||cachedCommanderFrames.get(key);
+  const cacheKey=commanderFrameImageCacheKey(image,key);
+  let frame=framing.explicitFrame(key)||publishedCommanderFrame(image)||(cacheKey&&cachedCommanderFrames.get(cacheKey));
   if(!frame){
     try{
       const sourceWidth=image.naturalWidth,sourceHeight=image.naturalHeight;
@@ -5212,24 +5255,10 @@ function prepareCommanderFrame(image,key){
         ctx.imageSmoothingQuality="high";ctx.drawImage(image,0,0,width,height);
         frame=framing.sample(framing.raster(ctx.getImageData(0,0,width,height).data,width,height))||true;
       }
-      if(frame)saveCommanderFrame(key,frame);
+      if(frame&&cacheKey)saveCommanderFrame(cacheKey,frame);
     }catch(error){/* CORS-restricted/unavailable pixels retain the exact source fit. */}
   }
   return frame||true;
-}
-function runCommanderFrameJobs(){
-  commanderFrameWork=false;
-  const job=commanderFrameJobs.values().next().value;
-  if(!window.ECCommanderFraming||!job)return;
-  commanderFrameJobs.delete(job);
-  if(job.isConnected&&job.naturalWidth)finishCommanderFrame(job,prepareCommanderFrame(job,job.dataset.commanderFrame));
-  scheduleCommanderFrameJobs();
-}
-function scheduleCommanderFrameJobs(){
-  if(commanderFrameWork||!commanderFrameJobs.size)return;
-  commanderFrameWork=true;
-  if(window.requestIdleCallback)requestIdleCallback(runCommanderFrameJobs,{timeout:750});
-  else setTimeout(runCommanderFrameJobs,60);
 }
 function bindCommanderFullCardFallback(root){
   const overview=root.closest?.(".lay")||root.querySelector?.(".lay");
@@ -5265,15 +5294,6 @@ function bindCommanderCoverFraming(root){
   if(root.querySelector("[data-commander-cover-deck]"))ensureCommanderArtworkCatalog();
   bindCommanderFullCardFallback(root);
   if(!window.ECCommanderFraming)return;
-  if(!commanderFrameObserver&&globalThis.IntersectionObserver){
-    commanderFrameObserver=new IntersectionObserver(entries=>{
-      for(const {target,isIntersecting} of entries)if(isIntersecting){
-        commanderFrameObserver.unobserve(target);
-        commanderFrameJobs.add(target);
-      }
-      scheduleCommanderFrameJobs();
-    },{rootMargin:"180px 0px"});
-  }
   if(!commanderFrameResize&&globalThis.ResizeObserver){
     commanderFrameResize=new ResizeObserver(entries=>{
       for(const {target} of entries){
@@ -5283,9 +5303,7 @@ function bindCommanderCoverFraming(root){
     });
   }
   for(const img of boundCommanderFrames)if(!img.isConnected){
-    commanderFrameObserver?.unobserve(img);
     if(img.commanderFrameResizeTarget)commanderFrameResize?.unobserve(img.commanderFrameResizeTarget);
-    commanderFrameJobs.delete(img);
     boundCommanderFrames.delete(img);
   }
   for(const img of root.querySelectorAll("img[data-commander-frame]")){
@@ -5301,12 +5319,11 @@ function bindCommanderCoverFraming(root){
         if(full?.hasAttribute("data-commander-full-card"))full.remove();
       }
       const key=img.dataset.commanderFrame;
-      const frame=window.ECCommanderFraming.explicitFrame(key)||cachedCommanderFrames.get(key)||(img.ecPreparedCommanderFrameKey===key?img.commanderFrame:null);
-      if(frame){finishCommanderFrame(img,frame);return;}
-      img.commanderFrame=true;
-      paintCommanderFrame(img);
-      if(commanderFrameObserver)commanderFrameObserver.observe(img);
-      else{commanderFrameJobs.add(img);scheduleCommanderFrameJobs();}
+      // Stage the final crop once, before publishing it. A decoded first-frame
+      // node already owns its prepared crop; refresh metadata applies on the
+      // next mount, never by shifting the artwork currently on screen.
+      const frame=(img.ecPreparedCommanderFrameKey===key?img.commanderFrame:null)||prepareCommanderFrame(img,key);
+      finishCommanderFrame(img,frame);
     };
     const retryDisplay=()=>{
       if(img.hasAttribute("data-commander-rights-image")){
@@ -16275,7 +16292,7 @@ addEventListener("keydown",event=>{
 document.addEventListener("pointerdown",function(e){Xe={x:e.clientX,y:e.clientY,t:performance.now(),touch:e.pointerType==="touch"};var image=Wd(e.target);if(image&&ao(image,e))Zn([enlargedArtwork(image)],true)},!0);var xt=0,lightboxTapSource=null;function Wd(e){if(!e||!e.closest)return null;var t=e.closest("img")||e.closest(".fr-th")?.querySelector("img");if(!t){var n=e.closest(".slot .slide");n&&(t=n.querySelector("img.hi.on")||n.querySelector("img.lo"))}return t}document.addEventListener("pointerup",function(e){if(!(e.pointerType!=="touch"||!Xe||!Xe.touch||W)&&!(performance.now()-Xe.t>500||Math.hypot(e.clientX-Xe.x,e.clientY-Xe.y)>10)){var t=Wd(e.target);!t||!ao(t,e)||(Ea=e.timeStamp||0,xt=performance.now(),lightboxTapSource=t.closest(".slide,.pim,.cd-img")||t,Sa(t))}},!0),document.addEventListener("touchend",function(e){xt&&performance.now()-xt<400&&lightboxTapSource?.contains(e.target)&&e.cancelable&&(e.preventDefault(),xt=0,lightboxTapSource=null)},{capture:!0,passive:!1}),document.addEventListener("click",function(e){if(xt&&performance.now()-xt<700&&lightboxTapSource?.contains(e.target)){xt=0;lightboxTapSource=null;e.preventDefault();e.stopImmediatePropagation();return}xt=0;lightboxTapSource=null;var t=e.target&&e.target.closest?e.target:null;if(t){var n=Wd(t);n&&(e.detail&&Xe&&Math.hypot(e.clientX-Xe.x,e.clientY-Xe.y)>10||ao(n,e)&&(Ea=e.timeStamp||0,e.preventDefault(),e.stopImmediatePropagation(),Sa(n)))}},!0),I.enlarge=function(e){var t=document.querySelector(e.t||""),n=t&&(t.tagName==="IMG"?t:t.querySelector("img"));n&&Sa(n)},document.addEventListener("keydown",function(e){if(!(W||e.key!=="Enter"&&e.key!==" ")){var t=e.target;if(!(!t||!t.matches||!t.matches("[data-lb][tabindex]"))){var n=t.querySelector("img");n&&(e.preventDefault(),Sa(n))}}});var G=null,Se={},Fn=null;
 function applyReleaseFeed(e,background=false){
   magicSearchIndex=undefined;
-if(G=e,Se={},e.previews.forEach(function(a){const card=releasePreviewCard(a);Se[card.s]=card;te[card.s]||(te[card.s]=card)}),e.fitsG.forEach(function(a){var r=Se[nt(a.n)];r&&a.usd!=null&&r.usd==null&&(r.usd=a.usd)}),warmCardFeedArt(),syncSecretLairReminders(),M.base==="cards"){ts()}else if(M.base==="new")refreshMagicFeed();
+if(G=e,Se={},e.previews.forEach(function(a){const card=releasePreviewCard(a);Se[card.s]=card;te[card.s]||(te[card.s]=card)}),e.fitsG.forEach(function(a){var r=Se[nt(a.n)];r&&a.usd!=null&&r.usd==null&&(r.usd=a.usd)}),warmCardFeedArt(),syncSecretLairReminders(),M.base==="cards"){ts()}else if(M.base==="new"){if(background)queueBackgroundMagicFeedRefresh();else refreshMagicFeed();}
 else if(M.base==="home"){updateHomeCardFeed();refreshHomeReleases()}else if(!background&&M.base==="upgrades")H(!0);return e
 }
 function releasePreviewCard(a){var r=a.card,s=a.rel_state==="confirmed"&&releaseDay(a.released)<=todayReleaseDay(),i={s:r.s,n:r.n,tl:r.tl,mc:r.mc,mv:r.mv,ot:r.ot,ci:r.ci,kw:r.kw,gc:r.gc,uri:r.uri,oid:r.oid,sid:r.sid,set:(a.set.code||"").toUpperCase(),setName:a.set.name,cn:r.cn,legal:s?r.legal||"unverified":r.legal||"pending_release",faces:r.faces?.length?r.faces:[{n:r.n,tl:r.tl,mc:r.mc,ot:r.ot}],layout:r.layout||"normal",produced:[],usd:null,fin:["nonfoil"],remote:r.sid?{small:mn(r.sid,"small"),normal:mn(r.sid,"normal"),large:mn(r.sid,"large"),art:mn(r.sid,"art_crop")}:null,preview:!s,status:s?"released":"preview",statusLabel:s?"New release":"Preview",released:a.released,relState:a.rel_state,source:a.source?{url:a.source,label:"Official source"}:null,pv:a.pv,feedId:a.id,reprint:r.reprint};return i}
@@ -18265,7 +18282,38 @@ function renderMagicSearch(results,category,detail,match){
   results.setAttribute("aria-labelledby","magic-tab-"+selected);
   results.innerHTML=match?match.html:magicFeed(category,detail);
 }
+// Let native scrolling finish before replacing an already rendered feed.
+ // A newly loaded feed, explicit user action or route change still renders normally.
+let magicFeedScrollScreen=null,magicFeedScrollUntil=0,magicFeedRefreshTimer=0,magicFeedRefreshTarget=null;
+function noteMagicFeedScroll(screen){
+  magicFeedScrollScreen=screen;
+  magicFeedScrollUntil=performance.now()+180;
+}
+function cancelBackgroundMagicFeedRefresh(){
+  clearTimeout(magicFeedRefreshTimer);
+  magicFeedRefreshTimer=0;
+  magicFeedRefreshTarget=null;
+}
+function flushBackgroundMagicFeedRefresh(){
+  magicFeedRefreshTimer=0;
+  const target=magicFeedRefreshTarget;
+  if(!target)return;
+  if(M.base!=="new"||!target.results.isConnected||location.hash!==target.hash||
+    Bt.querySelector(".magic-screen #cres")!==target.results){cancelBackgroundMagicFeedRefresh();return}
+  const remaining=magicFeedScrollScreen===target.screen?magicFeedScrollUntil-performance.now():0;
+  if(remaining>0){magicFeedRefreshTimer=setTimeout(flushBackgroundMagicFeedRefresh,Math.ceil(remaining)+1);return}
+  refreshMagicFeed();
+}
+function queueBackgroundMagicFeedRefresh(){
+  const results=Bt.querySelector(".magic-screen #cres"),screen=results?.closest("main.magic-screen");
+  // Never delay first content, an explicit reload, or a quiet route.
+  if(!results||!screen||results.querySelector("[aria-busy=true]")||screen!==magicFeedScrollScreen||
+    performance.now()>=magicFeedScrollUntil){refreshMagicFeed();return}
+  magicFeedRefreshTarget={results,screen,hash:location.hash};
+  if(!magicFeedRefreshTimer)magicFeedRefreshTimer=setTimeout(flushBackgroundMagicFeedRefresh,Math.ceil(magicFeedScrollUntil-performance.now())+1);
+}
 function refreshMagicFeed(){
+  cancelBackgroundMagicFeedRefresh();
   var results=Bt.querySelector(".magic-screen #cres");
   if(!results)return;
   var route=M.id;
@@ -18450,7 +18498,7 @@ Bt.addEventListener("toggle",event=>{
   magicReminderOpening=event.target.open;
   scheduleMagicReminderLayout();
 },{capture:true});
-Bt.addEventListener("scroll",event=>{if(event.target.matches?.("main.magic-screen"))scheduleMagicReminderLayout()},{capture:true,passive:true});
+Bt.addEventListener("scroll",event=>{if(event.target.matches?.("main.magic-screen")){noteMagicFeedScroll(event.target);scheduleMagicReminderLayout()}},{capture:true,passive:true});
 compactMagicReminder.addEventListener("change",scheduleMagicReminderLayout);
 window.addEventListener("resize",scheduleMagicReminderLayout,{passive:true});
 window.visualViewport?.addEventListener("resize",scheduleMagicReminderLayout,{passive:true});

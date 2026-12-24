@@ -55,8 +55,12 @@ test("invalid package remains rejected by the worker",async()=>{
 test("remote refresh worker preserves validated monotonic bindings, raw persistence data, and cached validation",async()=>{
  const {api,stats}=runtime("worker"),prior=api.sync(rights,catalog);
  const remote=JSON.parse(catalog);remote.source.kind="scryfall-default-cards";
+ const asset=Object.values(remote.assets)[0],day=Math.floor(Date.now()/86400000);
+ remote.framing={schema:1,algorithm:"c".repeat(64),rows:{[asset.url]:[asset.sha256,626,457,day,{x:.7,y:.3,w:.45,h:.5,z:1}],"https://invalid.example/other.jpg":[asset.sha256,626,457,day,true]}};
  const good=await api.refresh(Buffer.from(JSON.stringify(remote)),prior.registry,prior.bundle,true);
  assert(good.verified);assert.equal(JSON.stringify(good.raw),JSON.stringify(remote));
+ assert.equal(good.verified.frames.size,1);
+ assert.equal(good.verified.frames.get(asset.url).frame.x,.7);
  for(const [key,asset] of good.verified.assets)assert.equal(asset,prior.registry.assets.get(key));
  const held=Object.keys(remote.printings)[0];delete remote.printings[held];
  const bad=await api.refresh(Buffer.from(JSON.stringify(remote)),prior.registry,prior.bundle,true);
