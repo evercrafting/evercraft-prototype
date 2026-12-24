@@ -7,7 +7,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
  const browser=await engine.launch(name==="webkit"?{}:{executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]});
  try{
   for(const width of [320,390]){
-   const context=await browser.newContext({...devices[name==="webkit"?"iPhone 13":"Pixel 7"],viewport:{width,height:844},serviceWorkers:"block",reducedMotion:"reduce"});
+   const context=await browser.newContext({...devices[name==="webkit"?"iPhone 13":"Pixel 7"],viewport:{width,height:844},serviceWorkers:"block",reducedMotion:width===320?"reduce":"no-preference"});
    try{
     await useLocalLibrary(context,"Density QA",{prefs:{cxView:"upcoming"}});
     await context.route(url=>url.origin!==new URL(server.base).origin,r=>{

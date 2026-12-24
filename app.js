@@ -6805,7 +6805,7 @@ function directoryDensityIcon(density){
   const icon=density==="3"?directoryIcon("grid"):
     '<svg class="ec-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" aria-hidden="true">'+
     (density==="1"?'<rect x="6" y="3" width="12" height="18" rx="2"/>':'<rect x="2" y="5" width="8" height="14" rx="1.5"/><rect x="14" y="5" width="8" height="14" rx="1.5"/>')+'</svg>';
-  return '<span class="directory-density-icon">'+icon+'<span class="directory-density-chevron" aria-hidden="true">'+m.down+'</span></span>';
+  return '<span class="directory-density-icon">'+icon+'<span class="directory-density-chevron" aria-hidden="true">'+m.down.replace(' class="ec-icon"','')+'</span></span>';
 }
 function directoryBrowseLayout(commander=false){
   const list=h.prefs[commander?"commanderBrowseLayout":"cxLayout"]==="list",density=directoryGridDensity(commander);
@@ -17910,7 +17910,7 @@ function directoryEmpty(title,detail,actions=""){
   return '<div class="directory-empty" role="status"><b>'+o(title)+'</b><p>'+o(detail)+'</p>'+(actions?'<div>'+actions+'</div>':"")+'</div>';
 }
 function directoryToolbar(view,allDecks,decks,count=null,status=""){
-  const list=h.prefs.cxLayout==="list",fits=view==="printings"?!!h.prefs.printingsFits:!!h.prefs.cxFits;
+  const fits=view==="printings"?!!h.prefs.printingsFits:!!h.prefs.cxFits;
   const hasCount=Number.isInteger(count)&&decks.length>0;
   const fitLabel="Fits my decks"+(hasCount?", "+count+" matching "+(count===1?"card":"cards"):"");
   return '<div class="directory-toolbar archive-browse-controls"><div class="seg directory-tabs directory-category-rail" role="tablist" aria-label="Discover">'+
