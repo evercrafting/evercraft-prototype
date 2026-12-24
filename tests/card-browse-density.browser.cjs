@@ -134,25 +134,31 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       const sheet=page.locator(".cdsheet");
       await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
       const visible=await page.screenshot({scale:"css"});
+      const repeat=await page.screenshot({scale:"css"});
       await sheet.evaluate(node=>node.style.setProperty("clip-path","inset(100%)","important"));
       await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
       const noSheet=await page.screenshot({scale:"css"});
       await sheet.evaluate(node=>node.style.removeProperty("clip-path"));
-      const raster=await page.evaluate(async ([a,b])=>{
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      const restored=await page.screenshot({scale:"css"});
+      const raster=await page.evaluate(async ([a,b,c,d])=>{
         const pixels=async data=>{
           const img=new Image();img.src="data:image/png;base64,"+data;await img.decode();
           const canvas=document.createElement("canvas");canvas.width=img.width;canvas.height=img.height;
           const ctx=canvas.getContext("2d");ctx.drawImage(img,0,0);
           return {w:img.width,h:img.height,p:ctx.getImageData(0,0,img.width,img.height).data};
         };
-        const before=await pixels(a),after=await pixels(b);
+        const before=await pixels(a),after=await pixels(b),repeat=await pixels(c),restored=await pixels(d);
+        const compare=(before,after)=>{
         let count=0,sum=0,changed=0,minX=before.w,minY=before.h,maxX=-1,maxY=-1;
         for(let i=0;i<before.p.length;i+=4){
           const d=Math.max(Math.abs(before.p[i]-after.p[i]),Math.abs(before.p[i+1]-after.p[i+1]),Math.abs(before.p[i+2]-after.p[i+2]));
           count++;sum+=d;if(d>3){changed++;const x=(i/4)%before.w,y=Math.floor(i/4/before.w);minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);}
         }
         return {count,mean:sum/count,changed:changed/count,changedBounds:[minX,minY,maxX,maxY]};
-      },[visible.toString("base64"),noSheet.toString("base64")]);
+        };
+        return {...compare(before,after),unmodifiedRepeat:compare(before,repeat),restoredRepeat:compare(before,restored)};
+      },[visible.toString("base64"),noSheet.toString("base64"),repeat.toString("base64"),restored.toString("base64")]);
       return raster;
     }
     if(width===390)for(const [label,n] of [["Two columns",2],["Compact grid",3],["One column",1]]){
@@ -203,7 +209,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
           await page.waitForFunction(offset=>{
             const sheet=document.querySelector(".cdsheet"),art=document.querySelector(".discovery-shared-flight");
             return art&&art.getBoundingClientRect().top>=window.qaPullCard+offset-2&&
-              +getComputedStyle(sheet).opacity===0&&getComputedStyle(sheet).visibility==="hidden";
+              +getComputedStyle(sheet).opacity===0&&getComputedStyle(sheet).visibility==="hidden"&&getComputedStyle(sheet).willChange==="opacity";
           },offset);
           const pullPose=await page.evaluate(()=>{
             const sheet=document.querySelector(".cdsheet"),art=document.querySelector(".discovery-shared-flight");

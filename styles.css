@@ -8078,7 +8078,10 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 /* Retire both opacity and visibility: WebKit/Chromium may retain the
    prior promoted material even at zero opacity. The already claimed touch
    (or captured pointer) still belongs to this mounted sheet until release. */
-.sheet.cdsheet.discovery-artwork-pull{opacity:0!important;transition:none!important;visibility:hidden!important;--shell-surface-filter:none}
+/* Match the committed return's opacity compositor root. The generic
+   sheet-dragging transform promotion is unnecessary for this stationary,
+   nonpainting sheet and can invalidate the underlying frosted header. */
+.sheet.cdsheet.discovery-artwork-pull{opacity:0!important;transition:none!important;visibility:hidden!important;will-change:opacity;--shell-surface-filter:none}
 .sheet.cdsheet.discovery-shared-transition > :is(.sheet-chrome,.sheet-scroll){will-change:opacity}
 /* Committed shared return: only the selected artwork plane and stationary
    backdrop may paint. Keep the retired DOM mounted for exact geometry and
