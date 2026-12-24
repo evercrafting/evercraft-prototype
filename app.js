@@ -4147,7 +4147,7 @@ function exploreRemove(panel,restore=true){
 function exploreRetreat(restore=true){
   const panel=explorePanel;
   if(!panel||panel.phase==="closing")return;
-  panel.phase="closing";panel.node.classList.remove("explore-open");
+  panel.phase="closing";panel.node.classList.remove("explore-open");panel.node.classList.add("explore-closing");
   panel.node.querySelector(".explore-exit").setAttribute("aria-label","Reopen Explore");
   exploreOpener()?.setAttribute("aria-expanded","false");
   if(matchMedia("(prefers-reduced-motion: reduce)").matches){exploreRemove(panel,restore);return;}
@@ -4155,8 +4155,15 @@ function exploreRetreat(restore=true){
   const milliseconds=parseFloat(duration)*(duration.endsWith("ms")?1:1000);
   clearTimeout(panel.timer);panel.timer=setTimeout(()=>exploreRemove(panel,restore),Number.isFinite(milliseconds)?milliseconds:260);
 }
-// Opening/reversing Explore does not animate its lettering independently.
-function exploreEnter(panel){panel.node.classList.add("explore-open")}
+// Only a fresh Explore mount plays the approved title cue. Reversal keeps
+// the same clock, decoded artwork and stationary header geometry.
+function exploreEnter(panel){
+  panel.node.classList.remove("explore-closing");panel.node.classList.add("explore-open");
+  if(!panel.titleEntered){
+    panel.titleEntered=true;
+    playTextReveal(illustratedTitlePlan(panel.node.querySelector("#explore-title")));
+  }
+}
 let pendingExplorePaint=null;
 function exploreReveal(track=true){
   if(!exploreCanOpen())return;
@@ -5610,12 +5617,22 @@ function retireHomeGreetingCache(){
   return visited;
 }
 function homeGreetingDisplayName(){
-  // A local profile can still belong to a previous account. Use only the
-  // authenticated profile snapshot, never device-local names or emails.
   const account=window.EvercraftAccount?.snapshot?.();
-  if(account?.state!=="signed-in"||typeof account.name!=="string")return "";
-  const name=account.name.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g," ").trim();
-  return name==="Player"?"":Array.from(name).slice(0,80).join("");
+  const clean=value=>{
+    if(typeof value!=="string")return "";
+    const name=value.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g," ").trim();
+    return !name||name==="Player"||name.includes("@")?"":Array.from(name).slice(0,80).join("");
+  };
+  const verified=account?.state==="signed-in"?clean(account.name):"";
+  if(verified)return verified;
+  // The active device library has its own user-edited profile, already shown
+  // in Library. Read it synchronously only in admitted local mode; never use
+  // it as an account identity or leak it into a mounted canonical library.
+  if(accountShellDocument)return "";
+  let explicitLocal=window.__EC5_INSTALLED_LOCAL_SHELL===true;
+  try{explicitLocal||=window.localStorage.getItem("evercraft:installed-pilot:v1:local-use")==="1"}catch{}
+  const accessible=window.EvercraftAccount?window.EvercraftAccount.localAccess?.():window.__EC5_LOCAL_DECK_MODE===true;
+  return explicitLocal&&accessible?clean(h.profile?.name):"";
 }
 function chooseHomeGreeting(){
   const visited=retireHomeGreetingCache();
@@ -5699,8 +5716,13 @@ function illustratedSubtitlePlan(element){
     {opacity:1,transform:"translate(0,0)"}
   ],timing:{...uiMotion.illustratedSubtitle,delay:0}};
 }
-function primaryCaptionPlans(caption){
-  return [illustratedSubtitlePlan(caption.querySelector("#greet"))].filter(plan=>plan.element?.animate);
+function illustratedTitlePlan(element){
+  return {element,frames:[{opacity:0,transform:"translateY(7px)"},{opacity:1,transform:"translateY(0)"}],
+    timing:{delay:90,duration:600,easing:"cubic-bezier(.2,.65,.28,1)",fill:"backwards"}};
+}
+function primaryCaptionPlans(caption,heading){
+  return [illustratedTitlePlan(heading),illustratedSubtitlePlan(caption.querySelector("[data-illustrated-subtitle]"))]
+    .filter(plan=>plan.element?.animate);
 }
 function primePrimaryCaption(plans,signal){
   // Prime the newly mounted text, not its parent or artwork. Otherwise first
@@ -5779,7 +5801,7 @@ function primaryPaint(signal){
 }
 const illustratedDestination=route=>route.base==="cards"&&route.id==="commanders"?"commanders":route.base;
 async function revealPrimaryDestination(entry,restoredScroll){
-  if(entry.base!=="home"||restoredScroll>1||textMotionPreference.matches)return;
+  if(restoredScroll>1||textMotionPreference.matches||document.hidden)return;
   const destination=illustratedDestination(entry);
   const banner=Bt.querySelector("main.primary-five > .primary-five-banner");
   const heading=banner?.querySelector("[data-illustrated-title],.primary-banner-caption h1");
@@ -5787,7 +5809,7 @@ async function revealPrimaryDestination(entry,restoredScroll){
   cancelPrimaryEntrance();
   const pending=new AbortController(),signal=pending.signal;
   primaryEntrance=pending;
-  const caption=banner.querySelector(".primary-banner-caption"),plans=primaryCaptionPlans(caption);
+  const caption=banner.querySelector(".primary-banner-caption"),plans=primaryCaptionPlans(caption,heading);
   const interrupt=()=>{if(primaryEntrance===pending)cancelPrimaryEntrance()};
   // Prime before the initial paint to prevent a fully visible flash, then
   // run the cue only after the visible app shell has painted. Assets and
@@ -24412,7 +24434,7 @@ if(importUnderlay){
     restoreRouteOffset(visit?.top??re());syncPrimaryHeaderFrost();Tn(true);return;
   }
 }
-const freshDocumentHome=(!M.base||M.base==="signin")&&e.base==="home";const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const illustratedReload=!M.base&&!Qo()&&performance.getEntriesByType?.("navigation")[0]?.type==="reload";if(primaryEntry)cancelPrimaryEntrance();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var previousReleaseQuery=M.q,releaseChanged=e.base==="new"&&(e.q.release!==previousReleaseQuery?.release||magicScrollKey(e.id,e.q)!==magicScrollKey(e.id,previousReleaseQuery));if((upgradeOverlayReturn&&(e.base!=="upgrades"||e.id!==upgradeOverlayReturn.deck.id))&&(upgradeOverlayReturn=null),M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};b.q=""}M.base&&(M.base!=="new"||!previousReleaseQuery?.release)&&(b.scroll[M.base==="new"?magicScrollKey(M.id,previousReleaseQuery):M.base+(M.id||"")]=visit?.outgoing??re()),M.base=e.base,M.id=e.id,K(false),ct();if(floatingNotice&&floatingNotice.spec.scope!==noticeScope())closeFloatingNotice({restore:false});var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null);
+const primaryEntry=illustratedDestination(e)!==illustratedDestination(M);const illustratedReload=!M.base&&!Qo()&&performance.getEntriesByType?.("navigation")[0]?.type==="reload";if(primaryEntry)cancelPrimaryEntrance();if(analysisReveal&&(e.base!=="analysis"||e.id!==analysisReveal.id))analysisReveal=null;if(et[e.base]&&e.id&&b.id!==e.id){vt(e.id);t=!0}var previousReleaseQuery=M.q,releaseChanged=e.base==="new"&&(e.q.release!==previousReleaseQuery?.release||magicScrollKey(e.id,e.q)!==magicScrollKey(e.id,previousReleaseQuery));if((upgradeOverlayReturn&&(e.base!=="upgrades"||e.id!==upgradeOverlayReturn.deck.id))&&(upgradeOverlayReturn=null),M.q=e.q,e.base!==M.base||e.id!==M.id||t||releaseChanged){if(e.base!==M.base||e.id!==M.id){if(j)Ba();deckSearchOpen={};b.q=""}M.base&&(M.base!=="new"||!previousReleaseQuery?.release)&&(b.scroll[M.base==="new"?magicScrollKey(M.id,previousReleaseQuery):M.base+(M.id||"")]=visit?.outgoing??re()),M.base=e.base,M.id=e.id,K(false),ct();if(floatingNotice&&floatingNotice.spec.scope!==noticeScope())closeFloatingNotice({restore:false});var r=document.querySelector(".viewer");r&&(Jt(),r.remove(),releaseCoreModal(r,false),L.tileArt=null,document.body.classList.remove("viewing"),document.documentElement.style.overflow=""),Ir(),et[e.base]&&h.decks[e.id]&&(h.decks[e.id].opened=X(),P()),e.base==="upgrades"&&(Y.batch=[],Y.focus=e.q.focus||null);
   if(e.base==="play"&&E)syncPlaytestDeck();
   if(visit&&e.base==="new"&&!e.q.release)b.scroll[magicScrollKey(e.id,e.q)]=visit.top;
   if(visit&&e.base==="cards"){
@@ -24437,7 +24459,7 @@ const freshDocumentHome=(!M.base||M.base==="signin")&&e.base==="home";const prim
     else setTimeout(warm,180);
   }
   Aa();
-  var s=visit?.top??(e.base==="list"&&b.scroll["list"+e.id]||e.base==="new"&&!e.q.release&&b.scroll[magicScrollKey(e.id,e.q)]||e.base==="home"&&b.scroll.home||0);restoreRouteOffset(s);if(freshDocumentHome&&!illustratedReload&&!e.anchor&&!e.q.release)revealPrimaryDestination(e,s);if(e.anchor){var i=document.getElementById(e.anchor);i&&ve(i.getBoundingClientRect().top+re()-70)}e.base==="upgrades"&&Y.focus&&Pu(Y.focus)  }else if(visit){if(M.base==="new")H(false);restoreRouteOffset(visit.top);}settleViewerRoute();if(retiringViewer&&location.hash===retiringViewer.from)return;
+  var s=visit?.top??(e.base==="list"&&b.scroll["list"+e.id]||e.base==="new"&&!e.q.release&&b.scroll[magicScrollKey(e.id,e.q)]||e.base==="home"&&b.scroll.home||0);restoreRouteOffset(s);if(primaryEntry&&!illustratedReload&&!e.anchor&&!e.q.release)revealPrimaryDestination(e,s);if(e.anchor){var i=document.getElementById(e.anchor);i&&ve(i.getBoundingClientRect().top+re()-70)}e.base==="upgrades"&&Y.focus&&Pu(Y.focus)  }else if(visit){if(M.base==="new")H(false);restoreRouteOffset(visit.top);}settleViewerRoute();if(retiringViewer&&location.hash===retiringViewer.from)return;
   e.card&&($(e.card)||e.base==="upgrades"&&L.ctx?.synergy?.some(name=>synergyCard(name).s===e.card))&&et[e.base]?(document.querySelector(".viewer")||(b.scroll[M.base]=re()),Ji(M.base,e.card),e.q.print&&!document.querySelector(".sheet")&&setTimeout(function(){if(M.base===e.base&&b.id===e.id&&L.list[L.i]?.s===e.card)Qi(e.card,e.q.set&&e.q.cn?{set:e.q.set,cn:e.q.cn,finish:e.q.finish}:null)},60)):document.querySelector(".viewer")&&Rd()}window.addEventListener("hashchange",function(event){if((event.newURL&&event.newURL!==location.href)||skipsDismissRoute(event)||consumesSharedViewerPop(event))return;  if(M.base==="profileedit"&&ju().base!=="profileedit"&&profileEditorChanges()){
     const destination=location.hash||"#/home";
     routeArrival=null;
@@ -26138,17 +26160,22 @@ function renderMountedAccountLibrary(keep=false,background=false){
     if(editingProfile&&mounted.primary==="profileedit"&&dn?.preview.isConnected){restrictMountedAccountControls();return;}
     if(primary.base==="collections"&&mounted.primary==="collections"&&Bt.querySelector("#collections-preview")&&collectionRouteController&&!collectionRouteController.signal.aborted){restrictMountedAccountControls();return;}
     if(deferPrimaryRoutePaint(primary,false,!Bt.querySelector("main.primary-five > .primary-five-banner"))){restrictMountedAccountControls();return;}
-    const firstHome=!mounted.primaryPresented&&primary.base==="home"&&performance.getEntriesByType?.("navigation")[0]?.type!=="reload";
+    const primaryEntry=!mounted.primaryPresented||illustratedDestination(primary)!==illustratedDestination(M);
+    const illustratedReload=!mounted.primaryPresented&&!Qo()&&performance.getEntriesByType?.("navigation")[0]?.type==="reload";
+    if(primaryEntry)cancelPrimaryEntrance();
     mounted.primaryPresented=true;
     mounted.primary=primary.base;M.base=primary.base;M.id=primary.id;M.q=primary.q||{};
     renderClassicScreen(keep);
-    if(firstHome)void revealPrimaryDestination(primary,0);
+    if(primaryEntry&&!illustratedReload&&!primary.anchor&&!primary.q?.release)void revealPrimaryDestination(primary,keep?re():0);
     restrictMountedAccountControls();return;
   }
   // Unsupported routes cannot fall through to guest state or mutation.
+  const libraryEntry=!mounted.primaryPresented||M.base!=="decks";
+  const libraryReload=!mounted.primaryPresented&&!Qo()&&performance.getEntriesByType?.("navigation")[0]?.type==="reload";
   if(mounted.state==="ready"){
     mountedAccountPath("#/decks");
     if(deferPrimaryRoutePaint({base:"decks"},false,!Bt.querySelector("main.decks-screen.primary-five > .primary-five-banner"))){restrictMountedAccountControls();return;}
+    if(libraryEntry)cancelPrimaryEntrance();
     mounted.primaryPresented=true;
   }
   mounted.primary=mounted.state==="ready"?"decks":null;
@@ -26156,6 +26183,7 @@ function renderMountedAccountLibrary(keep=false,background=false){
   document.body.classList.remove("tint");document.body.style.cssText="";
   if(mounted.state==="ready"){
     renderClassicScreen(keep);
+    if(libraryEntry&&!libraryReload)void revealPrimaryDestination({base:"decks"},keep?re():0);
     const main=Bt.querySelector("main");
     mountedAccountStatus(main,mounted.message||"Account library");
     const settingsLink=document.createElement("a");settingsLink.href="#/settings/account";

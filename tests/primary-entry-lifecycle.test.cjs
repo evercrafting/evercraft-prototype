@@ -59,14 +59,31 @@ test('interruption, hidden launch, restored scroll and reduced motion cannot rep
   const x=fixture(options);await x.f.revealPrimaryDestination({base:'home'},scroll);assert.equal(x.reveals.length,0);
  }
 });
-test('Explore headings and reversals are static',()=>{
- const source=app.slice(app.indexOf('function exploreEnter('),app.indexOf('function exploreReveal('));
- const enter=vm.runInNewContext(source+';exploreEnter',{playTextReveal(){throw Error('static Explore title must not animate')}});
- const panel={node:{classList:new Set()}};
- enter(panel);panel.node.classList.delete('explore-open');enter(panel);
- assert.equal(panel.node.classList.has('explore-open'),true);
+test('Explore fresh mounts play once; reversal clears only exit state and retains the title clock',()=>{
+ const source=app.slice(app.indexOf('function exploreEnter('),app.indexOf('let pendingExplorePaint='));
+ const cues=[],title={};
+ const enter=vm.runInNewContext(source+';exploreEnter',{illustratedTitlePlan:element=>({element}),playTextReveal:plan=>cues.push(plan)});
+ const classes=new Set(),panel={node:{querySelector:()=>title,classList:{add:c=>classes.add(c),remove:c=>classes.delete(c)}}};
+ enter(panel);
+ classes.delete('explore-open');classes.add('explore-closing');
+ enter(panel);
+ assert(classes.has('explore-open')&&!classes.has('explore-closing'));
+ assert.equal(cues.length,1);assert.equal(cues[0].element,title);
 });
-test('non-Home route headings are always stationary',async()=>{
- const x=fixture();await x.f.revealPrimaryDestination({base:'cards'},0);
- assert.equal(x.primed,0);assert.equal(x.reveals.length,0);
+test('each actual illustrated destination primes and plays the shared cue exactly once',async()=>{
+ for(const route of [{base:'home'},{base:'decks'},{base:'tools'},{base:'cards'},{base:'cards',id:'commanders'},{base:'new'}]){
+  const x=fixture();Object.assign(x.M,route);const pending=x.f.revealPrimaryDestination(route,0);
+  assert.equal(x.primed,1);x.frame();x.frame();await pending;
+  assert.deepEqual(x.reveals,x.plans);assert.equal(x.cleaned,1);assert.equal(x.assetReads,0);
+ }
+});
+test('approved title choreography cannot be silently removed, delayed by artwork, or changed to a stationary label',()=>{
+ const source=app.slice(app.indexOf('function illustratedTitlePlan('),app.indexOf('function primaryCaptionPlans('));
+ const plan=vm.runInNewContext(source+';illustratedTitlePlan({})');
+ assert.equal(plan.timing.duration,600);assert.equal(plan.timing.delay,90);
+ assert.equal(plan.timing.easing,'cubic-bezier(.2,.65,.28,1)');
+ assert.equal(plan.timing.fill,'backwards');
+ assert.equal(plan.frames[0].opacity,0);assert.equal(plan.frames[0].transform,'translateY(7px)');
+ assert.equal(plan.frames[1].opacity,1);assert.equal(plan.frames[1].transform,'translateY(0)');
+ assert.match(app,/if\(primaryEntry&&!illustratedReload&&!e\.anchor&&!e\.q\.release\)revealPrimaryDestination\(e,s\)/);
 });
