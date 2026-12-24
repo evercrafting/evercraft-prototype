@@ -66,3 +66,42 @@ jobs:
             # /sys is inherited from the runner mount namespace; inspect the\n            # network namespace through netlink rather than inherited sysfs.\n            ip -o link show\n            test "$(ip -o link show | cut -d: -f2 | xargs)" = lo
             exec runuser -u "$1" -- env EVERCRAFT_PLAYWRIGHT="$2" EVERCRAFT_QA_CHROMIUM="$3" "$4" tests/recovery-service-worker.browser.cjs
           ' -- "$(id -un)" "$EVERCRAFT_PLAYWRIGHT" "$EVERCRAFT_QA_CHROMIUM" "$(command -v node)"
+
+  # Temporary exact-branch diagnostic; remove this job before review/merge.
+  # No changes to required Linux lanes, protected release, credentials or schedules.
+  apple-webkit-diagnostic:
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 971 && github.head_ref == 'codex/quality-regression-20261223' }}
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Measure Apple host capability and native WebKit (diagnostic only)
+        run: |
+          set -euo pipefail
+          echo "EC_APPLE_EXACT_HEAD $(git rev-parse HEAD)"
+          sw_vers
+          uname -m
+          xcrun swiftc -framework Metal -framework CoreGraphics tests/support/apple-webkit-metal-probe.swift -o "$RUNNER_TEMP/ec-metal-probe"
+          "$RUNNER_TEMP/ec-metal-probe"
+          npm install --prefix "$RUNNER_TEMP/apple-browser" --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/apple-browser/node_modules/.bin/playwright" install webkit
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/apple-browser/node_modules/playwright"
+          export EVERCRAFT_QA_ENGINE=webkit EC_MOTION_STRICT=1 EC_MOTION_ATTRIBUTION=0 EC_MOTION_WIDTH=390
+          # Keep exact frame thresholds and actual native wheel/control. Continue
+          # to the other port and native trace even when one strict run is red.
+          set +e
+          EC_QA_HEADED=1 node tests/interaction-scroll-pacing.browser.cjs
+          headed=$?
+          EC_QA_HEADED=0 node tests/interaction-scroll-pacing.browser.cjs
+          headless=$?
+          EC_QA_HEADED=1 node tests/webkit-native-render-trace.browser.cjs
+          trace=$?
+          set -e
+          printf 'EC_APPLE_DIAGNOSTIC_EXIT headed=%s headless=%s trace=%s physical120=false\n' "$headed" "$headless" "$trace"
+          test "$headed" -eq 0 && test "$headless" -eq 0 && test "$trace" -eq 0
