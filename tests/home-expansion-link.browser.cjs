@@ -1,7 +1,7 @@
 const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
-const {assertNativeTouchCallout,assertSharedTapFeedback}=require("./support/native-touch-callout.cjs");
+const {assertNativeTouchCallout,assertSharedTapFeedback,assertSharedTapRestored}=require("./support/native-touch-callout.cjs");
 const web=process.env.EVERCRAFT_QA_ENGINE==="webkit";
 (async()=>{
  const server=await serveHomeScreen(()=>process.cwd());
@@ -37,8 +37,8 @@ const web=process.env.EVERCRAFT_QA_ENGINE==="webkit";
   await page.waitForFunction(()=>!matchMedia("(prefers-reduced-motion: reduce)").matches&&
     !document.querySelector(".home-expansion-art-link")?.closest("[inert]"));
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-  await assertSharedTapFeedback(feature.locator(".home-expansion-art-link"),"img");
-  await page.emulateMedia({reducedMotion:"reduce"});
+  await assertSharedTapFeedback(feature.locator(".home-expansion-art-link"),".home-coming-banner",{children:[".magic-expansion-hero",".magic-feature-copy"]});
+  await assertSharedTapFeedback(title,".home-coming-banner",{children:[".magic-expansion-hero",".magic-feature-copy"]});
   await assertNativeTouchCallout(feature.locator('figcaption a[target="_blank"]').first(),false,"external artist/source link");
   // The approved copy and reminder overlap the lower banner. Tap an
   // objectively exposed image pixel rather than the title at its center.
@@ -54,7 +54,10 @@ const web=process.env.EVERCRAFT_QA_ENGINE==="webkit";
   });
   assert(artPoint,"release art must expose a real touchscreen hit target");
   await page.touchscreen.tap(artPoint.x,artPoint.y);await expectExpansion();
-  await home();await title.focus();await page.keyboard.press("Enter");await expectExpansion();
+  await page.goBack();await feature.waitFor();
+  await assertSharedTapRestored(feature);
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await title.focus();await page.keyboard.press("Enter");await expectExpansion();
   await home();
   const remind=feature.getByRole("checkbox");
   await remind.check();assert(await remind.isChecked());
