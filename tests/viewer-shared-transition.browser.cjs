@@ -78,7 +78,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     if(i)assert(frame.width>=digital120[i-1].width-.75,"no reverse geometry during entry");
   }
   console.log("SIMULATED_120HZ_VIEWER",JSON.stringify({device,intervalMs:1000/120,samples:digital120.length,scanoutVerified:false}));
-  const halfway=await snapshotAt(80);
+  const halfway=await snapshotAt(55);
   assert(halfway.width>source.width+8,JSON.stringify({halfway,source}));
   assert(halfway.under>0&&halfway.under<1&&halfway.shade>0&&halfway.shade<1);
   assert.equal(halfway.shown,1);
@@ -108,10 +108,10 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
   await close.evaluate(el=>el.click());
   const layerClock=await lb.evaluate(el=>{
     const art=el.querySelector(".lb-img").getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.transform));
-    const nodes=[el.querySelector(".lb-bg"),document.querySelector(".viewer .v-content")];
+    const nodes=[el.querySelector(".lb-bg"),document.querySelector(".viewer .v-content"),el.querySelector(".lb-x")];
     const layers=nodes.map(node=>node.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.opacity!==undefined)));
     const duration=art.effect.getTiming().duration;
-    const samples=[.42,.75,.95].map(progress=>{
+    const samples=[.12,.25,.42,.75,.95].map(progress=>{
       for(const animation of [art,...layers]){animation.pause();animation.currentTime=duration*progress;}
       return nodes.map(node=>Number(getComputedStyle(node).opacity));
     });
@@ -120,9 +120,11 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     for(const animation of [art,...layers])animation.finish();
     return result;
   });
-  assert.deepEqual(layerClock.durations,[layerClock.duration,layerClock.duration]);
-  for(const [matte,detail] of layerClock.samples)
-    assert(matte>0&&matte<1&&detail>0&&detail<1&&Math.abs(matte+detail-1)<.02,JSON.stringify(layerClock));
+  assert.deepEqual(layerClock.durations,Array(3).fill(layerClock.duration));
+  for(const [matte,detail,control] of layerClock.samples)
+    assert(matte>=0&&matte<=1&&detail>=0&&detail<=1&&Math.abs(matte+detail-1)<.02&&(detail<.005||control<.005),JSON.stringify(layerClock));
+  assert(layerClock.samples.some(([matte,detail])=>matte>.995&&detail<.005));
+  assert(layerClock.samples.some(([matte,detail])=>matte<.95&&detail>.05));
   await lb.waitFor({state:"detached"});
   assert.equal(await center.evaluate(el=>getComputedStyle(el).visibility),"visible");
   async function rapid(loops){

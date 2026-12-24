@@ -20,7 +20,7 @@ test("Decklist detail uses one unclipped, short artwork flight", () => {
   assert.match(css,/\.viewer\.decklist-card-viewer \.scrim\{background:rgba\(0,0,0,\.80\)\}/);
   assert.match(css,/\.viewer\.decklist-card-viewer \.scrim\{[^}]*backdrop-filter:blur\(22px\) saturate\(\.7\)!important/);
   assert.match(app,/className="viewer"\+\(listReturn\?" decklist-card-viewer":""\)/);
-  assert.match(app,/paintDecklistViewerChrome\(viewer,frame\.shade,true\)/);
+  assert.match(app,/paintDecklistViewerChrome\(viewer,frame\.chrome\?\?frame\.shade,true\)/);
   assert.match(app,/fadeDecklistViewerChrome\(viewer,0,\(\)=>baseClose\(viewer\)\)/);
   assert.match(motion,/bridge\(card,art\);[\s\S]*flight\(/,"opaque destination is mounted before flight");
   assert.match(motion,/void viewer\.offsetWidth;\s*const landed=rectOf\(card\)\|\|to;/,"open measures the settled viewer card before flight");
@@ -58,14 +58,14 @@ test("Discovery flight measures the settled card and reverses its existing canva
   assert.match(motion,/cancelAnimationFrame\(motion.handoffFrame\)/);
   assert.match(motion,/sheet\.after\(art\)/,"artwork is independent of the panel opacity and dragged transform");
   assert.match(css,/\.sheet\.cdsheet\.discovery-shared-transition\{--shell-surface-filter:none;will-change:opacity/);
-  assert.match(motion,/const panel=sheet\.animate\(cardFlightOpacityFrames\(panelFrom,opening\?1:0,"content",opening\),revealTiming\)/);
+  assert.match(motion,/const panel=sheet\.animate\(cardFlightOpacityFrames\(panelFrom,opening\?1:0,"matte",opening,handoff\),revealTiming\)/);
   assert.match(motion,/releaseCoreModal\(current,true\)/,"closing releases the next tap");
   assert.match(motion,/current.style.transform=transform/,"preserve the actual dragged sheet pose");
   assert.match(motion,/OPEN_MS=205,CLOSE_MS=175/);
   assert.match(motion,/s.hiddenImage.classList.remove\("discovery-source-hidden"\)/);
   assert.match(motion,/matches.length!==1/,"exact printing only");
   assert.match(motion,/clock.onfinish=finish/,"single geometry clock");
-  assert.match(app,/const shade=scrim\?\.animate\(cardFlightOpacityFrames\(shadeFrom,opening\?1:0,"matte",opening\),contentTiming\)/,"scrim shares the artwork clock and starts revealing immediately");
+  assert.match(app,/const shade=scrim\?\.animate\(cardFlightOpacityFrames\(shadeFrom,opening\?1:0,"matte",opening,handoff\),contentTiming\)/,"scrim shares the artwork clock; readable foreground retires before reveal");
   assert.match(css,/\.viewer \.slot\{border-radius:var\(--cr\)\}/,"no stationary selected-slot rim");
   assert.match(app,/L.slide.onfinish=null;L.slide.cancel\(\);L.slide=null;\s*track.style.transition="none";track.style.transform=presented/);
 });
@@ -97,11 +97,11 @@ test("A full background screen refresh cannot replace the shared card underlay m
 
 test("Decklist and nested fullscreen share the short, finger-tracked reveals",()=>{
   const app=readFileSync("app.js","utf8"),css=readFileSync("styles.css","utf8");
-  assert.match(app,/shade:sharedReveal\?Math\.max\(0,1-y\/76\)/);
+  assert.match(app,/\.\.\.\(sharedReveal\?cardFlightPullLayers\(y\):\{\}\)/);
   assert.match(app,/\(sharedDecklist\|\|view\.d\.hasAttribute\("data-shared-detail"\)\)\?\(returningSwipe\?175:Math\.max\(110,175\*progress\)\)/);
   assert.match(app,/const sharedReveal=sharedDecklist\|\|view\.d\.hasAttribute\("data-shared-detail"\)/);
   assert.match(app,/const returnOpacity=sharedReveal\?cardFlightOpacityTiming\(duration\)/);
-  assert.match(app,/cardFlightOpacityFrames\(controlFrom\?\.\[i\]\?\?shadeFrom,shadeTo,"content",opening\)/,"fullscreen reversal starts from actual chrome opacity");
+  assert.match(app,/cardFlightOpacityFrames\(controlFrom\?\.\[i\]\?\?shadeFrom,shadeTo,"content",opening,handoff\)/,"fullscreen reversal starts from actual chrome opacity");
   assert.match(app,/!t\.artworkReturned\)t\.sourceContent\.style\.opacity=String\(1-frame\.shade\)/);
   assert.match(css,/\.lb\[data-shared-decklist\],\.lb\[data-shared-decklist\]\.out\{background:transparent\}/);
   assert.match(css,/\.viewer\.decklist-card-viewer \.scrim\{will-change:opacity\}/);
@@ -118,35 +118,42 @@ test("Fullscreen promotion cannot be visually undone by the delayed history clea
   assert.match(app,/decklistViewerPullChrome\(viewer\):\[\],sides:decklistPullSidePreviews\(viewer\)/);
 });
 
-test("shared card flight opacity starts from the presented pose and settles only with artwork",()=>{
+test("one flight clock prevents readable foreground over a partly revealed matte",()=>{
   const {runInNewContext}=require("node:vm");
   const app=readFileSync("app.js","utf8");
-  const source=app.slice(app.indexOf("function cardFlightOpacityFrames("),app.indexOf("function animateSharedCard("));
-  assert(source.startsWith("function cardFlightOpacityFrames("),"all shared viewers must use a common layer curve");
-  const {frames,timing}=runInNewContext(source+";({frames:cardFlightOpacityFrames,timing:cardFlightOpacityTiming})");
+  const source=app.slice(app.indexOf("function cardFlightHandoff("),app.indexOf("function animateSharedCard("));
+  const {frames,timing,handoff,pull}=runInNewContext(source+";({frames:cardFlightOpacityFrames,timing:cardFlightOpacityTiming,handoff:cardFlightHandoff,pull:cardFlightPullLayers})");
+  // Linear interpolation is sufficient for the disjoint support invariant:
+  // WAAPI easing only changes the speed within the same bounded segment.
+  const at=(keys,t)=>{
+    const end=keys.findIndex(k=>k.offset>=t);
+    if(end<=0)return keys[Math.max(0,end)].opacity;
+    const a=keys[end-1],b=keys[end];
+    return a.opacity+(b.opacity-a.opacity)*(t-a.offset)/(b.offset-a.offset);
+  };
   for(const duration of [110,175,205]){
     const options=timing(duration);
-    assert.equal(options.duration,duration);
-    assert.equal(options.fill,"both");
-    for(const opening of [true,false]){
-      const from=opening?0:1,to=opening?1:0;
-      const matte=frames(from,to,"matte",opening),content=frames(from,to,"content",opening);
-      assert.equal(matte[0].opacity,from);assert.equal(content[0].opacity,from);
+    assert.equal(options.duration,duration);assert.equal(options.fill,"both");
+    for(const opening of [true,false])for(const [shade,foreground] of [[0,0],[.25,0],[.8,0],[1,0],[1,.3],[1,1]]){
+      const to=opening?1:0,split=handoff(opening,shade,foreground);
+      const matte=frames(shade,to,"matte",opening,split),content=frames(foreground,to,"content",opening,split);
+      const under=frames(1-shade,1-to,"matte",opening,split);
+      assert.equal(matte[0].opacity,shade);assert.equal(content[0].opacity,foreground);
       assert.equal(matte.at(-1).opacity,to);assert.equal(content.at(-1).opacity,to);
-      assert.equal(matte.at(-1).offset,1);assert.equal(content.at(-1).offset,1);
-      for(let i=1;i<matte.length-1;i++){
-        assert(matte[i].opacity>0&&matte[i].opacity<1&&content[i].opacity>0&&content[i].opacity<1);
-        assert(matte[i].opacity>content[i].opacity,"detail material must be protected by the stronger matte");
-        assert( Math.abs(matte[i].opacity+frames(1-from,1-to,"matte",opening)[i].opacity-1)<1e-9,"fullscreen detail and matte are complementary");
+      for(let i=0;i<=100;i++){
+        const t=i/100,m=at(matte,t),c=at(content,t);
+        assert(c<=1e-9||m>=1-1e-9,"foreground and returning grid cannot overlap: "+JSON.stringify({opening,shade,foreground,t,m,c}));
+        assert(Math.abs(m+at(under,t)-1)<1e-9,"nested detail and matte remain complementary");
       }
-      for(const presented of [.01,.27,.63,.99]){
-        for(const layer of ["matte","content"]){
-          const reversed=frames(presented,to,layer,opening);
-          assert.equal(reversed[0].opacity,presented,"interruption must never jump to a nominal start");
-          assert.equal(reversed.at(-1).opacity,to);
-          for(let i=1;i<reversed.length;i++)assert((reversed[i].opacity-reversed[i-1].opacity)*(to-presented)>=-1e-9,"no opacity reversal or bounce");
-        }
-      }
+      for(const keys of [matte,content])for(let i=1;i<keys.length;i++)
+        assert((keys[i].opacity-keys[i-1].opacity)*(keys.at(-1).opacity-keys[0].opacity)>=-1e-9,"captured pose is monotone");
     }
   }
+  for(let y=0;y<=100;y++){
+    const {shade,chrome}=pull(y);
+    assert(chrome<=1e-9||shade>=1-1e-9,"drag keeps one foreground visible");
+  }
+  assert.deepEqual(JSON.parse(JSON.stringify(pull(76))),{shade:0,chrome:0});
+  assert.match(app,/const content=front\.map\(\(el,i\)=>el\.animate\(cardFlightOpacityFrames/,"actual child content is separate from the sheet material");
+  assert.match(app,/foregroundFrom=readForeground\(current\)/,"actual interrupted foreground sampled");
 });

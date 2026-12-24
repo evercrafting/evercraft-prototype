@@ -48,3 +48,13 @@ The Library toolbar preserves 16px native search text and 44px search/sort targe
 
 ### Owner-approved rapid-reopen exception
 Only Library `#dsort` and Decklist `#deck-search-mode` use an EverCraft-owned compact choice popup for immediate reopening after dismissal. Their original selects remain the value/change-event and visual face source, with a stable keyboard-accessible trigger and selected radio-menu options. Existing native form controls elsewhere remain native. Use the shared compact popup timing and palette; closing releases hit-testing and focus before the exit animates. The original mounted-account selector admission remains authoritative. Virtual installed mobile checks exercise repeated actual taps, selection and Escape; physical device verification is separate.
+
+
+## Installed touch callout contract
+
+Ordinary in-app route links, buttons, tabs, menus, disclosures and artwork use native tap semantics without the mobile browser's URL/image preview, reading-list or image-saving callout. The shared rules are restricted to the installed app shell and a coarse pointer; the single delegated `contextmenu` listener cancels only a touch-originated browser default on those surfaces, never propagation or click/touch/pointer events. The WebKit callout CSS also handles the cases where iOS does not emit a DOM contextmenu event. New controls inherit the policy through their semantic elements, not per-screen handlers.
+
+- Keep real anchor destinations, tap feedback, scroll/swipe/pinch handling, keyboard focus, assistive activation, and existing component-owned long presses (printing enlargement, decklist actions, notification and Social context actions).
+- Leave text entry, editable/selected text, ordinary prose and genuine external/legal/source links native. Use `data-ec-native-callout` only for an intentional, separately reviewed native affordance.
+- Keep desktop mouse right-click behavior native unless a component already owns that interaction. Do not add global touchstart/touchend cancellation, timers, click suppression, blanket user-select rules, or route changes for this policy.
+- Existing mobile Home coverage verifies real navigation/artwork, controls, editable and external-link exemptions, touch context-event cancellation and mouse/keyboard parity. The expansion-link journey covers the actual reported release-art link; headless WebKit can verify CSS/DOM policy but cannot prove the physical iOS system menu. Actual installed-handset confirmation remains separate.

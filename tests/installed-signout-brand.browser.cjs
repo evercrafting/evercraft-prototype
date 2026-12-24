@@ -329,24 +329,10 @@ async function exerciseInstantPicker(page,selector,option,expected){
    await context.close();
   }
  }finally{await browser.close()}
- const {spawnSync}=require('node:child_process');
- // Mandatory calibrated and behavior acceptance stays on the existing lane.
- const engine=process.env.EVERCRAFT_ACCOUNT_QA_ENGINE||
-   (process.env.EVERCRAFT_SIGNIN_DEVICE==='iPhone 13'?'webkit':'chromium');
- assert(['webkit','chromium'].includes(engine),'invalid protected overlay engine');
- // Rejected compositor experiments remain in the attribution script and PR history;
- // do not run destructive/candidate-only profiling on the ordinary release gate.
- // One diagnostic pass on this investigation branch only. Native inspector
- // instrumentation is deliberately isolated from the authoritative strict checks.
- if(engine==='webkit' && process.env.CI==='true' && process.env.GITHUB_HEAD_REF==='codex/quality-regression-20261223'){
-   const profile=spawnSync(process.execPath,[path.join(__dirname,'webkit-render-attribution.browser.cjs')],{
-     cwd:root,stdio:'inherit',timeout:160000,env:{...process.env,EC_RENDER_ATTRIBUTION_PHASE:'idle-indicators',EC_RENDER_ATTRIBUTION_ENGINE:'webkit'}
-   });
-   if(profile.status!==0 || profile.error)console.error('EC_WEBKIT_IDLE_INDICATOR_PROBE_UNAVAILABLE',profile.status,profile.error?.message||'');
- }
  // Account compatibility is part of the existing installed mobile check.
  // Use the same isolated synthetic-account fixture and the runner's browser;
  // no workflow permission, real account or production network is involved.
+ const {spawnSync}=require('node:child_process');
  const account=spawnSync(process.execPath,[path.join(__dirname,'account-sync-classic-shell.browser.cjs')],{
    cwd:root,stdio:'inherit',timeout:240000,env:{...process.env,BROWSER:'chromium',
      CHROMIUM_PATH:process.env.EVERCRAFT_QA_CHROMIUM||process.env.CHROMIUM_PATH||''}
@@ -360,7 +346,11 @@ async function exerciseInstantPicker(page,selector,option,expected){
  });
  assert.equal(mode.error,undefined,'ordinary release-mode browser execution failed');
  assert.equal(mode.status,0,'ordinary verified mode transition regression failed');
- // Mandatory cross-engine overlay behavior remains an acceptance check.
+ // Mandatory cross-engine overlay behavior, using the browser already installed
+ // by the existing mobile job. No new workflow, schedule, account, or release gate.
+ const engine=process.env.EVERCRAFT_ACCOUNT_QA_ENGINE||
+   (process.env.EVERCRAFT_SIGNIN_DEVICE==='iPhone 13'?'webkit':'chromium');
+ assert(['webkit','chromium'].includes(engine),'invalid protected overlay engine');
  // Home layout acceptance uses the same already-installed mobile engines.
  // These are isolated guest fixtures; no new workflow or service is needed.
  // Run before the other independent journeys so their failures do not hide
@@ -379,20 +369,16 @@ async function exerciseInstantPicker(page,selector,option,expected){
    assert.equal(result.status,0,suite+' Home regression failed on '+engine+' at '+width);
  }
  await verifyPickerRaster(engine);
- for(const suite of ['overlay-interruption.browser.cjs','shared-sheet-exit-lifecycle.browser.cjs','viewer-shared-transition.browser.cjs','decklist-viewer-backdrop.browser.cjs','dock-sliding-highlight.browser.cjs','new-releases-responsive.browser.cjs','new-releases-revealed-sets.browser.cjs','scroll-indicator-work.browser.cjs','decklist-jump-rail.browser.cjs','interaction-scroll-pacing.browser.cjs','static-browse-rim.browser.cjs','static-library-material.browser.cjs','library-responsive.browser.cjs','artwork-profile-readiness.browser.cjs']){
+ for(const suite of ['home-expansion-link.browser.cjs','overlay-interruption.browser.cjs','shared-sheet-exit-lifecycle.browser.cjs','viewer-shared-transition.browser.cjs','decklist-viewer-backdrop.browser.cjs','dock-sliding-highlight.browser.cjs','new-releases-responsive.browser.cjs','new-releases-revealed-sets.browser.cjs','scroll-indicator-work.browser.cjs','decklist-jump-rail.browser.cjs','interaction-scroll-pacing.browser.cjs','static-browse-rim.browser.cjs','static-library-material.browser.cjs','library-responsive.browser.cjs','artwork-profile-readiness.browser.cjs']){
    const result=spawnSync(process.execPath,[path.join(__dirname,suite)],{
      cwd:root,stdio:'inherit',timeout:120000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine,
-       // All supported engines and calibrated display modes must meet the same
-       // frame budget. Run both WebKit modes before checking their statuses.
        ...(suite==='interaction-scroll-pacing.browser.cjs'?{EC_MOTION_STRICT:'1'}:{}),
        ...(suite==='library-responsive.browser.cjs'?{EVERCRAFT_QA_WIDTH:engine==='webkit'?'320':'390'}:{})}
    });
    assert.equal(result.error,undefined,suite+' execution failed');
    let headed;
    if(suite==='interaction-scroll-pacing.browser.cjs'&&engine==='webkit'&&process.platform==='linux'&&process.env.CI==='true'){
-     // Headless and headed samples are reported independently, with identical
-     // timing thresholds. A virtual display is not physical 120 Hz evidence.
-     // The heavyweight paint attribution already ran in the headless sample.
+     // Same strict acceptance, no substitution or speculative profiling.
      headed=spawnSync('xvfb-run',['-a',process.execPath,path.join(__dirname,suite)],{
        cwd:root,stdio:'inherit',timeout:120000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine,
          EC_QA_HEADED:'1',EC_MOTION_STRICT:'1',EC_MOTION_ATTRIBUTION:'0'}
