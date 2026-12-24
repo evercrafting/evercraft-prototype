@@ -26,6 +26,15 @@ test("only a cancelable touch-originated default on a mounted app tap surface is
   for(const options of [{pointerType:"mouse"},{pointerType:"pen"},{pointerType:""},{defaultPrevented:true},{cancelable:false},{surface:false},{native:true},{mounted:false}])
     assert.equal(run(options),0,JSON.stringify(options));
 });
+test("native image actions are restored on card scans only, excluding app-owned holds and decorative covers",()=>{
+  const selector=app.match(/const nativeCardCalloutImage='([^']+)'/)[1];
+  for(const token of ["img.lb-img","img.cardimg","img[data-lb]","img[data-directory-art]","img[data-exact-feed-art]",'#decklist-results .gc','#cdimg','#pkgrid','#cdstrip','#pkprev','.dtile','.row-deck','.lay-art','.covuse','.deck-artwork-backdrop','#explore-layer','a[href^="#/"]'])assert(selector.includes(token),token);
+  assert(app.includes("+nativeCardCalloutImage;"));
+  assert(css.includes(selector+"{\n    -webkit-touch-callout:default;"));
+  assert.equal(css.split(selector).length-1,4,"every touch reset excludes exactly the same actual-card selector");
+  assert(css.includes("#decklist-results .gc,#decklist-results .gc *"));
+  assert(app.includes("if(event.target.closest?.(printingPreviewTargets))event.preventDefault()"));
+});
 test("touch callout paint is coarse-pointer scoped, covers internal routes and art, and leaves native text/external escape hatches",()=>{
   const start=css.indexOf("/* Installed-shell touch affordances");
   assert(start>=0);

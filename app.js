@@ -3625,7 +3625,10 @@ if(!window.PointerEvent)document.addEventListener("touchstart",rememberFieldPoin
 // Touch-only native browser callouts are not app actions. Keep actual links,
 // clicks, focus, scrolling and the component-owned hold handlers untouched.
 const touchCalloutSurface='a[href^="#/"],button,summary,[role="button"],[role="tab"],[role="menuitem"],[role="menuitemradio"],[role="menuitemcheckbox"],[role="link"]:not(a[href]),img';
-const touchCalloutNative='input,textarea,select,option,[contenteditable],a[href]:not([href^="#/"]),[data-ec-native-callout]';
+// The OS image menu (Save/Copy/Share, when offered) belongs to actual
+// card scans, not decorative artwork or controls with an in-app hold.
+const nativeCardCalloutImage=':is(img.lb-img,img.cardimg,img[data-lb],img[data-directory-art],img[data-exact-feed-art]):not(:is(a[href^="#/"] *,#decklist-results .gc *,#pkgrid *,#cdstrip *,#pkprev *, .cdsheet #cdimg *, .row-deck *, .dtile *, .lay-art *, .covuse *, .dthumb *, .deck-artwork-backdrop *, #explore-layer *))';
+const touchCalloutNative='input,textarea,select,option,[contenteditable],a[href]:not([href^="#/"]),[data-ec-native-callout],'+nativeCardCalloutImage;
 function suppressOrdinaryTouchCallout(event){
   if(event.defaultPrevented||!event.cancelable||
      !(event.pointerType==="touch"||event.sourceCapabilities?.firesTouchEvents===true))return;

@@ -1787,24 +1787,32 @@ html[data-notification-pointer] .notify-bell:focus-visible{outline:none}
   ):not(:where(
     input,textarea,select,option,[contenteditable],[contenteditable] *,
     a[href]:not([href^="#/"]),a[href]:not([href^="#/"]) *,
-    [data-ec-native-callout],[data-ec-native-callout] *
+    [data-ec-native-callout],[data-ec-native-callout] *,
+    :is(img.lb-img,img.cardimg,img[data-lb],img[data-directory-art],img[data-exact-feed-art]):not(:is(a[href^="#/"] *,#decklist-results .gc *,#pkgrid *,#cdstrip *,#pkprev *, .cdsheet #cdimg *, .row-deck *, .dtile *, .lay-art *, .covuse *, .dthumb *, .deck-artwork-backdrop *, #explore-layer *))
   )){
     -webkit-touch-callout:none;
     -webkit-user-select:none;user-select:none;
   }
   :where(body:has(> #app)) :where(img):not(:where(
     [contenteditable] *,a[href]:not([href^="#/"]) *,
-    [data-ec-native-callout],[data-ec-native-callout] *
+    [data-ec-native-callout],[data-ec-native-callout] *,
+    :is(img.lb-img,img.cardimg,img[data-lb],img[data-directory-art],img[data-exact-feed-art]):not(:is(a[href^="#/"] *,#decklist-results .gc *,#pkgrid *,#cdstrip *,#pkprev *, .cdsheet #cdimg *, .row-deck *, .dtile *, .lay-art *, .covuse *, .dthumb *, .deck-artwork-backdrop *, #explore-layer *))
   )){-webkit-user-drag:none}
   /* Safari separately lifts native hyperlink drag previews. Cover the
      route anchor and its decorative descendants, not genuine source links. */
   body:has(> #app) :is(a[href^="#/"]:not([download],[target],[draggable="true"]),a[href^="#/"]:not([download],[target],[draggable="true"]) *):not(:where(
     input,textarea,select,option,[contenteditable],[contenteditable] *,
-    [data-ec-native-callout],[data-ec-native-callout] *,a[href]:not([href^="#/"]),a[href]:not([href^="#/"]) *
+    [data-ec-native-callout],[data-ec-native-callout] *,
+    :is(img.lb-img,img.cardimg,img[data-lb],img[data-directory-art],img[data-exact-feed-art]):not(:is(a[href^="#/"] *,#decklist-results .gc *,#pkgrid *,#cdstrip *,#pkprev *, .cdsheet #cdimg *, .row-deck *, .dtile *, .lay-art *, .covuse *, .dthumb *, .deck-artwork-backdrop *, #explore-layer *)),a[href]:not([href^="#/"]),a[href]:not([href^="#/"]) *
   )){
     -webkit-user-drag:none;
     -webkit-touch-callout:none;
     -webkit-user-select:none;user-select:none;
+  }
+  /* Restore the native image menu on real cards; the existing viewer
+     pointer/drag rules continue to own movement and zoom. */
+  :where(body:has(> #app)) :is(img.lb-img,img.cardimg,img[data-lb],img[data-directory-art],img[data-exact-feed-art]):not(:is(a[href^="#/"] *,#decklist-results .gc *,#pkgrid *,#cdstrip *,#pkprev *, .cdsheet #cdimg *, .row-deck *, .dtile *, .lay-art *, .covuse *, .dthumb *, .deck-artwork-backdrop *, #explore-layer *)){
+    -webkit-touch-callout:default;
   }
   :where(body:has(> #app)) :where([data-ec-native-callout]){
     -webkit-touch-callout:default;
