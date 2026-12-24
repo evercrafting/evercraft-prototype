@@ -3,14 +3,15 @@
  * These are not acceptance samples, production changes, or physical scanout. */
 const assert=require('node:assert/strict');
 const os=require('node:os');
-const {webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
+const {webkit,chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
 const {serveHomeScreen,useLocalLibrary}=require('./support/local-home-screen.cjs');
 const {summarize,calibrate,evaluate}=require('./support/scroll-pacing-metrics.cjs');
 const {recentPrintingFeed}=require('./support/scroll-pacing-fixture.cjs');
 const width=390,height=650,headed=process.env.EC_QA_HEADED==='1';
 const mode=headed?'virtual-display':'headless';
-const phase=['general','chrome','optimize'].includes(process.env.EC_RENDER_ATTRIBUTION_PHASE)?process.env.EC_RENDER_ATTRIBUTION_PHASE:'general';
-const routes=phase!=='general'?['#/home','#/new']:['#/home','#/new','#/deck/gisa'];
+const phase=['general','chrome','optimize','verify','runtime'].includes(process.env.EC_RENDER_ATTRIBUTION_PHASE)?process.env.EC_RENDER_ATTRIBUTION_PHASE:'general';
+const engine=process.env.EC_RENDER_ATTRIBUTION_ENGINE==='chromium'?'chromium':'webkit';
+const routes=phase==='runtime'?['#/new']:phase!=='general'?['#/home','#/new']:['#/home','#/new','#/deck/gisa'];
 const selector='#app > main.screen';
 const variants=[
   ['shell-hidden','body>#dock,body>#dock *,#app>:not(main.screen),#app>:not(main.screen) *{visibility:hidden!important;pointer-events:none!important}'],
@@ -65,7 +66,22 @@ const scrollCandidates=[
 ];
 const candidateNames=new Set([...dockCandidates,...scrollCandidates].map(x=>x[0]).filter(v=>!v.endsWith('-off')));
 
+
+/* Distinct second approach for Home: isolate the scroll-owner's parent
+ * rather than modify or hide the bottom dock. Frozen parity plus live replay
+ * are required before any of these test-only variants can become runtime CSS. */
+const rootCandidates=[
+ ['app-overflow-clip','body.chrome #app{overflow:clip!important}'],
+ ['body-overflow-clip','body.chrome{overflow:clip!important}'],
+ ['root-clip-both','body.chrome,body.chrome #app{overflow:clip!important}'],
+ ['app-layout-contained','body.chrome #app{contain:layout!important}'],
+ ['app-paint-contained','body.chrome #app{contain:paint!important}'],
+ ['app-root-layer','body.chrome #app{transform:translateZ(0)!important}'],
+ ['app-root-layer-plus-dock-absolute','body.chrome #app{transform:translateZ(0)!important}'+dockAbsolute]
+];
+const runtimeDisabled='body.chrome #app>main.screen.magic-screen{transform:none!important;will-change:auto!important}body.chrome #app>main.screen.magic-screen :is(.magic-reminder-panel,.magic-expansion-feature,.magic-expansion-card,.magic-preview-set-tab,.magic-preview-set-banner){will-change:auto!important}';
 function variantsFor(route){
+ if(phase==='runtime'||phase==='verify')return route==='#/new'?[['runtime-disabled',runtimeDisabled]]:rootCandidates;
  if(phase==='optimize')return route==='#/new'?scrollCandidates:dockCandidates;
  if(phase==='general')return variants;
  return route==='#/new'?[...chromeVariants,
@@ -75,8 +91,8 @@ function variantsFor(route){
   ['scrollport-plus-sticky',promoteScroll+promoteSticky]
  ]:chromeVariants;
 }
-const intendedVisualParity=new Set(['scrollport-promoted','bounded-paint','dock-promoted','header-promoted','scrollport-plus-dock','scrollport-plus-sticky',...candidateNames]);
-const log=(event,detail)=>console.log(event,JSON.stringify({mode,phase,width,...detail}));
+const intendedVisualParity=new Set(['scrollport-promoted','bounded-paint','dock-promoted','header-promoted','scrollport-plus-dock','scrollport-plus-sticky',...candidateNames,...rootCandidates.map(x=>x[0]),'runtime-disabled']);
+const log=(event,detail)=>console.log(event,JSON.stringify({engine,mode,phase,width,...detail}));
 const geometry=async pane=>pane.evaluate(el=>{const r=el.getBoundingClientRect();return {range:el.scrollHeight-el.clientHeight,left:r.left,top:r.top,width:r.width,height:r.height,scrollWidth:el.scrollWidth}});
 const sameGeometry=(a,b)=>Object.keys(a).every(k=>Math.abs(a[k]-b[k])<=1);
 const settle=async(page,pane)=>{await pane.evaluate(el=>{el.scrollTop=0});await page.waitForTimeout(260)};
@@ -146,9 +162,9 @@ async function inventory(page){
  });
 }
 (async()=>{
- const host=await serveHomeScreen(()=>process.cwd()),browser=await webkit.launch({headless:!headed});
+ const host=await serveHomeScreen(()=>process.cwd()),browser=await(engine==='chromium'?chromium.launch({headless:!headed,executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']}):webkit.launch({headless:!headed}));
  try{
-  const context=await browser.newContext({...devices['Desktop Safari'],viewport:{width,height},serviceWorkers:'block',reducedMotion:'no-preference'});
+  const context=await browser.newContext({...devices[engine==='chromium'?'Pixel 7':'Desktop Safari'],viewport:{width,height},serviceWorkers:'block',reducedMotion:'no-preference'});
   await useLocalLibrary(context,'Renderer attribution QA');
   // Same deterministic offline feed fixture as the authoritative motion test.
   const publishers=new Set(['https://raw.githubusercontent.com/evercrafting/evercraft-prototype/card-data/releases.json','https://raw.githubusercontent.com/evercrafting/evercraft-prototype/product-data/products.json']);
@@ -169,6 +185,10 @@ async function inventory(page){
   const live=await context.newPage();
   for(const route of routes){
    await live.goto(host.base+route);await live.bringToFront();const livePane=live.locator(selector);await livePane.waitFor();await settleVisibleAssets(live);
+   if((phase==='verify'||phase==='runtime')&&route==='#/new'){
+    const applied=await livePane.evaluate(el=>({transform:getComputedStyle(el).transform,willChange:getComputedStyle(el).willChange,targets:[...el.querySelectorAll('.magic-expansion-feature,.magic-preview-set-tab,.magic-preview-set-banner')].map(n=>getComputedStyle(n).willChange)}));
+    assert(applied.transform!=='none'&&applied.willChange.includes('scroll-position')&&applied.targets.length&&applied.targets.every(t=>t.includes('transform')),'actual scoped runtime rules must be active on the real route');log('RENDER_RUNTIME_APPLIED',{route,...applied});
+   }
    const liveSample=await sample(live,livePane);log('RENDER_DEEP_LIVE',{route,...liveSample,...evaluate(liveSample,calibration)});
    const html=await live.evaluate(()=>{
     const root=document.documentElement.cloneNode(true);
@@ -205,11 +225,20 @@ async function inventory(page){
       const a=await screenshotAt(frozen,pane,0),b=await screenshotAt(frozen,pane,320);
       const visual={route,variant,matchedGeometry:sameGeometry(ref,await geometry(pane)),start:await pixelDiff(frozen,base0,a),scrolled:await pixelDiff(frozen,base320,b)};
       log('RENDER_DEEP_VISUAL',visual);
-      if(phase==='optimize'&&visual.matchedGeometry&&visual.start.max===0&&visual.scrolled.max===0)exactCandidates.push([variant,css]);
+      if((phase==='optimize'||phase==='verify'||phase==='runtime')&&visual.matchedGeometry&&visual.start.max===0&&visual.scrolled.max===0)exactCandidates.push([variant,css]);
      }finally{await patch.evaluate(el=>el.remove())}
     }
     const restored=await screenshotAt(frozen,pane,0);log('RENDER_DEEP_VISUAL_CONTROL',{route,restored:await pixelDiff(frozen,base0,restored)});
-    if(phase==='optimize'){
+    if((phase==='verify'||phase==='runtime')&&route==='#/new'){
+      // Test the real candidate, not an attribute-only frozen experiment.
+      await live.bringToFront();
+      for(const variant of ['runtime-disabled','original','original','runtime-disabled']){
+        const patch=variant==='runtime-disabled'?await live.addStyleTag({content:runtimeDisabled}):null;
+        try{const raw=await sample(live,livePane);log('RENDER_RUNTIME_LIVE',{route,variant,comparable:sameGeometry(liveSample.geometry,raw.geometry),...raw,...evaluate(raw,calibration)});}finally{if(patch)await patch.evaluate(el=>el.remove());}
+      }
+      assert(exactCandidates.some(v=>v[0]==='runtime-disabled'),'runtime frozen pixel/geometry parity required');
+    }
+    if(phase==='optimize'||phase==='verify'&&route==='#/home'){
       // Replay at most two eligible candidates in the unmodified live application,
       // with paired live controls. Eligibility requires full frozen pixel parity
       // and a material improvement; a green frozen result is not acceptance.

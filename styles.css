@@ -8523,3 +8523,16 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 .directory-density-chevron svg{width:9px;height:9px}
 .directory-density-menu{--ec-picker-width:190px}
 .directory-density-menu .ec-instant-picker-option{min-height:44px}
+
+
+/* #901 New Releases: bound the compositor hint to this scroll owner and
+   its existing shadow-bearing surfaces. Keep every shadow, sticky rail,
+   artwork, interaction and shared dock material unchanged. Do not copy
+   these hints to Home, Library, card viewers or other scrollports. */
+body.chrome #app>main.screen.magic-screen{
+  transform:translateZ(0);
+  will-change:scroll-position;
+}
+body.chrome #app>main.screen.magic-screen :is(.magic-reminder-panel,.magic-expansion-feature,.magic-expansion-card,.magic-preview-set-tab,.magic-preview-set-banner){
+  will-change:transform;
+}

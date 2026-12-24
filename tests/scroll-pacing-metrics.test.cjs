@@ -48,9 +48,10 @@ test("a requested 120 Hz browser session cannot pass at simulated 60 or 90 Hz",(
 });
 
 
-test("protected browser lane enforces Chromium and virtual-display WebKit without mislabeling headless WebKit",()=>{
+test("protected browser lane enforces calibrated Chromium and both WebKit modes without suppressing either measurement",()=>{
   const source=require('node:fs').readFileSync(require('node:path').join(__dirname,'installed-signout-brand.browser.cjs'),'utf8');
-  assert.match(source,/EC_MOTION_STRICT:engine==='chromium'\?'1':'0'/);
+  assert.match(source,/suite==='interaction-scroll-pacing\.browser\.cjs'\?\{EC_MOTION_STRICT:'1'\}/);
   assert.match(source,/EC_QA_HEADED:'1',EC_MOTION_STRICT:'1',EC_MOTION_ATTRIBUTION:'0'/);
-  assert.match(source,/assert\.equal\(headed\.status,0,/);
+  assert.match(source,/if\(headed\)assert\.equal\(headed\.status,0,/);
+  assert.ok(source.indexOf("headed=spawnSync('xvfb-run'")<source.indexOf("assert.equal(result.status,0,suite+' regression failed on '+engine)"),"always obtain both WebKit timing results before enforcing their statuses");
 });
