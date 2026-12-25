@@ -4641,7 +4641,7 @@ body:has(>.drawer[data-shell-overlay])>#dock{visibility:hidden}
   --ec-card-chrome-width:min(100vw,var(--appw,720px));
 }
 .viewer .v-content .v-top {
-  width:var(--ec-card-chrome-width);align-self:center;
+  width:var(--ec-card-chrome-width);align-self:center;flex:none;
   height:calc(var(--sat) + 74px);
   padding:calc(var(--sat) + var(--ec-pull-row-height)) var(--ec-card-chrome-right) 0 max(8px,env(safe-area-inset-left));
 }
@@ -4654,7 +4654,7 @@ body:has(>.drawer[data-shell-overlay])>#dock{visibility:hidden}
 /* Only card details, never ordinary utility/printing/filter sheets. */
 .sheet.picker.cdsheet:not(.sheet-keyboard){
   top:var(--sat);height:calc(100dvh - var(--sat));max-height:calc(100dvh - var(--sat));
-  padding-block-start:0;border-block-start-width:0;
+  padding-block-start:0;
 }
 .sheet.cdsheet > .sheet-chrome.ec-sheet-chrome{padding-block-end:0}
 .sheet.cdsheet > .sheet-chrome > .card-viewer-grip{position:relative;left:auto;transform:none}

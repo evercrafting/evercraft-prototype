@@ -63,7 +63,7 @@ test("detail chrome ownership is retired before entry and restored only after fu
   assert.match(css,/\.viewer\.card-chrome-covered :is\(\.v-close,\.card-viewer-grip\),\s*\.cdsheet\.card-chrome-covered :is\(\.cdx,\.card-viewer-grip\)\{\s*visibility:hidden!important;pointer-events:none!important/);
 });
 test("all card viewers consume the shared safe-area chrome anchor, not the generic utility sheet position",()=>{
-  assert.match(app.slice(app.indexOf("function le("),app.indexOf("function le(")+9000),/sheet\.classList\.contains\("cdsheet"\)\?cardViewerGrip\(\):sheetGripMarkup\(\)/);
+  assert.match(app.slice(app.indexOf("function le("),app.indexOf("function le(")+9000),/sheet\.classList\.contains\("cdsheet"\)\?cardViewerGrip\(false\):sheetGripMarkup\(\)/);
   assert.match(css,/--ec-card-chrome-close-top:calc\(var\(--sat\) \+ var\(--ec-pull-row-height\) \+ 4px\)/);
   assert.match(css,/\.viewer \.v-content \.v-top\s*\{[\s\S]*?height:calc\(var\(--sat\) \+ 74px\)/);
   assert.match(css,/\.lb :is\(\.lb-x,\.lb-flip\)\{top:var\(--ec-card-chrome-close-top\)\}/);

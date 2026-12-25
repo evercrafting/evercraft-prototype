@@ -71,7 +71,8 @@ viewer (including Deck Edit), and fullscreen use the same safe-area-relative
 X and centered grip anchors. Detail sheets reserve their card-specific viewport
 frame; do not clamp that frame back to the old variable-height utility sheet.
 The grip glyph retains the same position whether the learned-swipe hint is
-present or not. Never attach the X or grip to the zooming artwork or add a
+present or not. Keep the existing detail sheet hint-free; the existing viewer
+and fullscreen hint remain available until learned. Never attach the X or grip to the zooming artwork or add a
 second entrance transform/fade. On detail-to-fullscreen entry, the source pair
 stops painting and hit testing synchronously and the fullscreen pair is visible
 at its resting geometry from the first artwork frame. On committed dismissal

@@ -2883,7 +2883,7 @@ function le(content,classes,{fromDeckOptions=false,fromCardActions=false,returnF
   sheet.setAttribute("aria-modal","true");
   // The full-screen scratch builder is deliberately not swipe-to-dismiss.
   const swipe=!!gesture||!sheet.matches(".scratch-builder");
-  sheet.innerHTML='<div class="sheet-chrome'+(swipe?" ec-sheet-chrome":"")+'">'+(swipe?(sheet.classList.contains("cdsheet")?cardViewerGrip():sheetGripMarkup()):"")+'</div><div class="sheet-scroll" tabindex="0">'+content+"</div>";
+  sheet.innerHTML='<div class="sheet-chrome'+(swipe?" ec-sheet-chrome":"")+'">'+(swipe?(sheet.classList.contains("cdsheet")?cardViewerGrip(false):sheetGripMarkup()):"")+'</div><div class="sheet-scroll" tabindex="0">'+content+"</div>";
   if(handoff){
     // The backdrop and page lock stay put as the outgoing panel is replaced.
     sheet.dataset.deckHandoff="";
@@ -3145,7 +3145,6 @@ function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,
     if(!cancelled&&dy>=Math.abs(dx)*1.2&&(dy>=56||dy>=32&&speed>.45)){
       if(!notificationsMotion)offset=Math.max(0,pull.origin+dy);
       flush();
-      if(sharedCardMotion)markCardViewerSwipe();
       dismissSheet(sheet,close);
       return;
     }
@@ -14282,8 +14281,8 @@ function Nn(step,dragOffset){
 const cardViewerLearnKey="evercraft.card-viewer.swipe-learned";
 let cardViewerLearned=false;
 try{cardViewerLearned=localStorage.getItem(cardViewerLearnKey)==="1"}catch(error){}
-function cardViewerGrip(){
-  return sheetGripMarkup("card-viewer-grip",cardViewerLearned?"":'<span class="card-viewer-hint">Swipe down to close</span>');
+function cardViewerGrip(showHint=true){
+  return sheetGripMarkup("card-viewer-grip",cardViewerLearned||!showHint?"":'<span class="card-viewer-hint">Swipe down to close</span>');
 }
 function markCardViewerSwipe(){
   if(cardViewerLearned)return;
