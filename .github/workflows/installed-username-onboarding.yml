@@ -7,6 +7,11 @@ on:
         type: string
         required: false
         default: ''
+      responsive-layout:
+        description: Run the protected Home and Library browser geometry suites on this exact candidate
+        type: boolean
+        required: false
+        default: false
   pull_request:
     paths:
       - 'installed-social/**'
@@ -19,6 +24,7 @@ on:
       - 'sw.js'
       - 'tests/installed-social-full-screen.browser.cjs'
       - '.github/workflows/installed-username-onboarding.yml'
+      - 'tests/fixtures/responsive-layout-targets.json'
 permissions:
   contents: read
 jobs:
@@ -52,6 +58,25 @@ jobs:
           fi
           node tests/installed-social-full-screen.browser.cjs
           EVERCRAFT_SIGNIN_DEVICE="$EVERCRAFT_SOCIAL_DEVICE" node tests/installed-signout-brand.browser.cjs
+
+      - name: Verify protected Home and Library layout contracts on narrow and regular mobile widths
+        if: ${{ inputs.responsive-layout == true }}
+        env:
+          EVERCRAFT_SOCIAL_DEVICE: ${{ matrix.device }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/username-browser/node_modules/playwright"
+          export EVERCRAFT_QA_CHROMIUM="$(command -v google-chrome)"
+          export EVERCRAFT_NAV_INSTALLED=1
+          if [[ "$EVERCRAFT_SOCIAL_DEVICE" == 'iPhone 13' ]]; then
+            export EVERCRAFT_QA_ENGINE=webkit
+          else
+            export EVERCRAFT_QA_ENGINE=chromium
+          fi
+          for width in 320 390; do
+            EVERCRAFT_QA_WIDTH="$width" node tests/home-responsive.browser.cjs
+            EVERCRAFT_QA_WIDTH="$width" node tests/library-responsive.browser.cjs
+          done
 
       - name: Verify real service-worker failed-update and recovery on loopback
         if: ${{ always() && matrix.device == 'Pixel 7' }}
