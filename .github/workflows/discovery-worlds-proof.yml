@@ -16,15 +16,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 82be1a327a365e2d9205e6c4fca5537887f6b20c
+          ref: 330bbd3367f8aa2d8b561db646907840e820f4c6
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Confirm exact revision and approved scan bytes
         run: |
-          test "$(git rev-parse HEAD)" = "82be1a327a365e2d9205e6c4fca5537887f6b20c"
-          test "$(git rev-parse HEAD^{tree})" = "56c8f1741d4e2211888a10a1cd32a5d18ec02636"
+          test "$(git rev-parse HEAD)" = "330bbd3367f8aa2d8b561db646907840e820f4c6"
+          test "$(git rev-parse HEAD^{tree})" = "913050f12c9005e31af7c14c352a7571d5693a47"
           node scripts/update-shell-integrity.cjs --check
           node --test tests/commander-discovery-editorial-layout.test.cjs tests/discovery-worlds.test.cjs tests/card-scan-corners.test.cjs
       - name: Install pinned browser

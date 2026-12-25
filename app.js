@@ -18539,10 +18539,10 @@ const discoveryStrategies=[
   {name:"Tokens",detail:"Build an army",query:'o:creat o:token',role:"Tokens",scene:0},
   {name:"Sacrifice",detail:"Fuel your engines",query:'o:sacrifice',role:"Sacrifice",scene:1},
   {name:"Artifacts",detail:"Craft engines",query:'(t:artifact or o:artifact)',role:"Artifacts",scene:2},
-  {name:"Graveyard",detail:"Return the lost",query:'o:"your graveyard"',role:"Graveyard",scene:3},
+  {name:"Graveyard",detail:"Recur cards",query:'o:"your graveyard"',role:"Graveyard",scene:3},
   {name:"Spells",detail:"Cast and copy",query:'(o:"instant" or o:"sorcery")',role:"Spells",scene:4},
   {name:"Combat",detail:"Win by attacking",query:'(o:attacks or o:"combat damage")',role:"Combat",scene:5},
-  {name:"Card draw",detail:"Draw more cards",query:'o:draw o:card',role:"Card draw",scene:6},
+  {name:"Card draw",detail:"Draw more",query:'o:draw o:card',role:"Card draw",scene:6},
   {name:"Ramp",detail:"Accelerate mana",query:'(o:"add {" or o:"land card")',scene:7},
   {name:"Interaction",detail:"Answer threats",query:'(o:"destroy target" or o:"exile target" or o:"counter target")',scene:8},
   {name:"Protection",detail:"Protect your plan",query:'(o:hexproof or o:indestructible or o:protection)',scene:9}

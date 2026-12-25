@@ -8847,7 +8847,9 @@ main.magic-screen.primary-five .magic-lair-series>h3{
   .directory-archive[data-archive-mode="commanders"] .commander-world{gap:22px}
   .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-color-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-spotlight-content{gap:10px;padding:10px}
-  .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path>span{padding-inline-start:9px}
+  .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path>span{padding:7px 3px 18px 9px;gap:3px}
+  .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path b{font-size:12px;line-height:1.15}
+  .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path>svg{left:9px}
 }
 @media(min-width:650px){
   .directory-archive[data-archive-mode="commanders"] .archive-masthead{gap:16px}
