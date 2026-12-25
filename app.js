@@ -2883,7 +2883,7 @@ function le(content,classes,{fromDeckOptions=false,fromCardActions=false,returnF
   sheet.setAttribute("aria-modal","true");
   // The full-screen scratch builder is deliberately not swipe-to-dismiss.
   const swipe=!!gesture||!sheet.matches(".scratch-builder");
-  sheet.innerHTML='<div class="sheet-chrome'+(swipe?" ec-sheet-chrome":"")+'">'+(swipe?sheetGripMarkup():"")+'</div><div class="sheet-scroll" tabindex="0">'+content+"</div>";
+  sheet.innerHTML='<div class="sheet-chrome'+(swipe?" ec-sheet-chrome":"")+'">'+(swipe?(sheet.classList.contains("cdsheet")?cardViewerGrip():sheetGripMarkup()):"")+'</div><div class="sheet-scroll" tabindex="0">'+content+"</div>";
   if(handoff){
     // The backdrop and page lock stay put as the outgoing panel is replaced.
     sheet.dataset.deckHandoff="";
@@ -3145,6 +3145,7 @@ function ec(sheet,{chrome=sheet.querySelector(".sheet-chrome"),chromeOnly=false,
     if(!cancelled&&dy>=Math.abs(dx)*1.2&&(dy>=56||dy>=32&&speed>.45)){
       if(!notificationsMotion)offset=Math.max(0,pull.origin+dy);
       flush();
+      if(sharedCardMotion)markCardViewerSwipe();
       dismissSheet(sheet,close);
       return;
     }
@@ -14287,6 +14288,9 @@ function cardViewerGrip(){
 function markCardViewerSwipe(){
   if(cardViewerLearned)return;
   cardViewerLearned=true;
+  // The hint is shared across the mounted detail and full-card view. Retire
+  // it from both at once so minimizing cannot resurrect the learned hint.
+  document.querySelectorAll(".card-viewer-grip .card-viewer-hint").forEach(hint=>hint.remove());
   try{localStorage.setItem(cardViewerLearnKey,"1")}catch(error){}
 }
 function cardPullSample(pull,y){
@@ -16217,9 +16221,18 @@ function animateSharedCard(view,{from,to,shadeFrom,shadeTo,surfaceFrom,surfaceTo
     returningSwipe?[{opacity:surfaceFrom},{offset:.37,opacity:surfaceFrom},{opacity:surfaceTo}]:[{opacity:surfaceFrom},{opacity:surfaceTo}];
   const backdrop=view.d.hasAttribute("data-steady-matte")?null:bg.animate(shadeFrames,returnOpacity);
   const underlay=surface?.animate(surfaceFrames,returnOpacity);
-  const controls=[...view.d.querySelectorAll(".lb-x,.lb-flip,.card-viewer-grip")].map((el,i)=>
-    el.animate(sharedReveal?cardFlightOpacityFrames(controlFrom?.[i]??shadeFrom,shadeTo,"content",opening,handoff):[{opacity:shadeFrom},{opacity:shadeTo}],
-      sharedReveal?returnOpacity:timing));
+  const controls=[...view.d.querySelectorAll(".lb-x,.lb-flip,.card-viewer-grip")].flatMap((el,i)=>{
+    // The X and grip are stationary top chrome, not part of the card flight.
+    // At entry the fullscreen pair already owns the exact viewport position.
+    // A second (delayed) opacity animation creates the visible blink between
+    // the underlying pair and this one. Keep flip/material/art clocks intact.
+    if(opening&&el.matches(".lb-x,.card-viewer-grip")){
+      el.style.opacity="1";
+      return [];
+    }
+    return [el.animate(sharedReveal?cardFlightOpacityFrames(controlFrom?.[i]??shadeFrom,shadeTo,"content",opening,handoff):[{opacity:shadeFrom},{opacity:shadeTo}],
+      sharedReveal?returnOpacity:timing)];
+  });
   const motions=[art,backdrop,underlay,...controls].filter(Boolean);
   view.sharedMotion=motions;
   const finish=()=>{
@@ -16357,6 +16370,9 @@ function promoteSharedReturn(view,restore=true){
   view.d.style.display="none";
   view.d.inert=true;
   view.d.setAttribute("aria-hidden","true");
+  // Only after fullscreen is no longer painting may detail chrome own its
+  // stationary pixels again. Never uncover a second pair during the flight.
+  view.coveredChrome?.classList.remove("card-chrome-covered");
   // The bitmap and regular controls are restored immediately. Keep the
   // nonpainting node until the browser acknowledges its history traversal:
   // a detached dialog is a settled close, not merely an animation handoff.
@@ -16572,6 +16588,11 @@ function openDecodedCard(e,r,image,selection){
   if(sourceSurface?.classList.contains("decklist-card-viewer"))k.dataset.sharedDecklist="";
   mountShellOverlay(k);var reverse=reverseFaceArtwork(l,p,true),x=Vr(s);updateFaceControl(k.querySelector(".lb-flip"),reverse,i);C.style.cssText="left:"+x.x+"px;top:"+x.y+"px;width:"+x.w+"px;height:"+x.h+"px",W={d:k,img:C,src:f,srcImg:e,y:v,sheetY:g,f:x,s:1,tx:0,ty:0,t0:y,red:w,c:l,back:i,ar:s,opened:0,lo:r};var T=Hd(e,a);W.list=T.list,W.i=T.i,W.fromCD=T.fromCD;
   const view=W;
+  // All card detail callers (including a printing opened from the sheet)
+  // give up the top chrome synchronously. Their markup, focus and gesture
+  // owners remain mounted; only painting and hit testing are suppressed.
+  view.coveredChrome=e.closest(".viewer,.cdsheet");
+  view.coveredChrome?.classList.add("card-chrome-covered");
   view.directoryDetail=selection.directoryDetail===true;
   const directorySheet=view.directoryDetail&&e.closest(".cdsheet");
   if(directorySheet){
@@ -27603,9 +27624,9 @@ document.addEventListener("visibilitychange",()=>{
     sheet.classList.add("discovery-shared-open");
     sheet.style.animation="none";sheet.style.transform="none";
     if(reduced.matches||!sheet.animate){bindClip(sheet);return;}
-    // Keep the original bottom-anchored viewport stable while prices/fit
-    // results and printing data hydrate beneath the artwork.
-    sheet.style.height="min(92dvh,"+sheet.getBoundingClientRect().height+"px)";
+    // Card details reserve the shared safe-area frame in CSS. Do not pin
+    // their old 92dvh bottom-sheet height during entry: it would fight the
+    // fixed top chrome and leave a gap when the viewport changes.
     const to=rectOf(card),from=tapped.reversal?.from||tapped.from;
     const art=visible(from)&&to?(tapped.reversal?.art||snapshot(ready(tapped.img)?tapped.img:card?.querySelector("img"))):null;
     const s=state={sheet,source,identity:tapped.identity,motion:null,closing:false};

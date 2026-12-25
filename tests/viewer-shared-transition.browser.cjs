@@ -2,6 +2,7 @@ const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const {assertNativeTouchCallout}=require("./support/native-touch-callout.cjs");
+const {assertCardChromeHandoff}=require("./support/card-chrome-handoff.cjs");
 (async()=>{
  const web=process.env.EVERCRAFT_QA_ENGINE==="webkit";
  const server=await serveHomeScreen(()=>process.cwd());
@@ -201,6 +202,7 @@ const {assertNativeTouchCallout}=require("./support/native-touch-callout.cjs");
   assert(max[1]<=2,JSON.stringify(max));
   assert.deepEqual(errors,[]);
   console.log(device,"PASS: shared art and matte frames, interrupted reverse, rapid open/back/close, no duplicate dialogs, exact card/scroll, reduced motion");
+  await assertCardChromeHandoff(p,server.base);
   await c.close();
  }}finally{await browser.close();await server.close();}
 })().catch(error=>{console.error(error);process.exitCode=1});

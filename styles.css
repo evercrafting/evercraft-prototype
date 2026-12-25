@@ -4631,15 +4631,46 @@ body:has(>.drawer[data-shell-overlay])>#dock{visibility:hidden}
 .discovery-deck-selector:not(.sheet-keyboard){
   max-height:min(92dvh,calc(100dvh - var(--sat,0px)));
 }
+/* Card-detail and fullscreen top chrome share one viewport-safe anchor.
+   Keep the existing grip size, rounded close target and card body/scroll
+   owners. The card sheet reaches the safe edge rather than placing its
+   controls a second time below a variable-height rounded sheet. */
+:root {
+  --ec-card-chrome-right:calc(10px + env(safe-area-inset-right,0px));
+  --ec-card-chrome-close-top:calc(var(--sat) + var(--ec-pull-row-height) + 4px);
+  --ec-card-chrome-width:min(100vw,var(--appw,720px));
+}
 .viewer .v-content .v-top {
-  height:calc(var(--sat) + 72px);
-  padding:calc(var(--sat) + var(--ec-pull-row-height)) max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));
+  width:var(--ec-card-chrome-width);align-self:center;
+  height:calc(var(--sat) + 74px);
+  padding:calc(var(--sat) + var(--ec-pull-row-height)) var(--ec-card-chrome-right) 0 max(8px,env(safe-area-inset-left));
 }
 .viewer .v-top .v-close{order:3}
 .viewer .card-viewer-grip,.lb>.card-viewer-grip {
   top:var(--sat);z-index:4;
 }
-.lb :is(.lb-x,.lb-flip){top:calc(var(--sat) + var(--ec-pull-row-height) + 4px)}
+.lb :is(.lb-x,.lb-flip){top:var(--ec-card-chrome-close-top)}
+.lb .lb-x{right:calc((100vw - var(--ec-card-chrome-width))/2 + var(--ec-card-chrome-right))}
+/* Only card details, never ordinary utility/printing/filter sheets. */
+.sheet.picker.cdsheet:not(.sheet-keyboard){
+  top:var(--sat);height:calc(100dvh - var(--sat));max-height:calc(100dvh - var(--sat));
+  padding-block-start:0;border-block-start-width:0;
+}
+.sheet.cdsheet > .sheet-chrome.ec-sheet-chrome{padding-block-end:0}
+.sheet.cdsheet > .sheet-chrome > .card-viewer-grip{position:relative;left:auto;transform:none}
+.sheet.cdsheet > .sheet-chrome > .ec-sheet-close-row{
+  min-height:52px;padding-block-start:4px;align-items:flex-start;
+  margin-inline-end:calc(var(--ec-card-chrome-right) - 16px);
+}
+.card-viewer-grip::before{
+  position:absolute;top:calc((var(--ec-pull-row-height) - var(--ec-pull-grip-height))/2);left:50%;transform:translateX(-50%);
+}
+.card-viewer-grip .card-viewer-hint{position:absolute;top:16px;left:50%;transform:translateX(-50%);white-space:nowrap}
+.viewer.card-chrome-covered :is(.v-close,.card-viewer-grip),
+.cdsheet.card-chrome-covered :is(.cdx,.card-viewer-grip){
+  visibility:hidden!important;pointer-events:none!important;
+}
+
 .btn.ec-action--primary{
   border:1px solid #474747;background:var(--ec-graphite-action);color:var(--text);font-weight:680;
 }
