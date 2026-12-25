@@ -7998,6 +7998,15 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 #listmain .decklist-selection-bar [data-a=decklist-batch-confirm]{color:#ffb4b4}
 #listmain .decklist-selection-bar [data-a=decklist-batch-confirm]:disabled{color:var(--muted);opacity:.6}
 
+/* Cold side cards must never paint an empty rim or appear on load. Only the
+   decoded snapshot admitted at the selection boundary is visible on a side;
+   the real image keeps loading for instant promotion to the active slot. */
+.viewer .slot.side .slide:not([data-viewer-side-ready]){visibility:hidden}
+.viewer .slot.side .slide > .hi{visibility:hidden}
+.viewer .slot .slide > .viewer-side-preview{
+  position:absolute;inset:0;display:block;width:100%;height:100%;
+  border-radius:var(--cr);pointer-events:none;object-fit:cover;
+}
 /* Opened Decklist cards sit on a deep dark blur. Neighboring carousel cards
    stay visible but dimmer so a swipe still reads. The same dark blur starts
    with the tap and stays in sync with the shared artwork flight. */
