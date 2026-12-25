@@ -1,0 +1,38 @@
+name: Viewer side preview focused browser proof
+on:
+  push:
+    branches: [qa/viewer-side-preview-readiness-20261224]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 59a0df1aa2ce4df7407b14e5c802310bafa9b8b4
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact candidate and shell pins
+        run: |
+          test "$(git rev-parse HEAD)" = "59a0df1aa2ce4df7407b14e5c802310bafa9b8b4"
+          node scripts/update-shell-integrity.cjs --check
+          node --test tests/viewer-side-preview-readiness.test.cjs tests/decklist-shared-transition.test.cjs
+      - name: Verify delayed side artwork on the real Decklist
+        env:
+          EVERCRAFT_QA_ENGINE: ${{ matrix.engine }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/side-preview-browser" --no-audit --no-fund playwright@1.56.1
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/side-preview-browser/node_modules/playwright"
+          export EVERCRAFT_QA_CHROMIUM="$(command -v google-chrome)"
+          if [[ "$EVERCRAFT_QA_ENGINE" == 'webkit' ]]; then
+            "$RUNNER_TEMP/side-preview-browser/node_modules/.bin/playwright" install --with-deps webkit
+          fi
+          node tests/viewer-side-preview-readiness.browser.cjs
