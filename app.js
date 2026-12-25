@@ -14033,6 +14033,67 @@ async function flipViewerFace(){
     }
   }
 }
+// The side rail is a presentation snapshot, not an asynchronous image loader.
+// A card can join it only at a deliberate selection boundary. Warm artwork
+// still enters with the existing carousel motion; cold artwork stays out of
+// the paint tree until the next navigation, without delaying the active card.
+function clearViewerSidePreview(slot){
+  slot.sidePreview?.remove();
+  slot.sidePreview=null;
+  delete slot.el.querySelector(".slide").dataset.viewerSideReady;
+}
+function prepareViewerSidePreview(slot,card,key,sources){
+  const slide=slot.el.querySelector(".slide");
+  if(slot.sidePreviewKey!==key){
+    clearViewerSidePreview(slot);
+    slot.sidePreviewKey=key;
+  }
+  if(!slot.k){
+    // Keep the exact snapshot under a promoted card until its real image
+    // paints; never remove the only decoded artwork during a horizontal swipe.
+    delete slide.dataset.viewerSideReady;
+    return;
+  }
+  if(slot.el.style.visibility==="hidden"){
+    clearViewerSidePreview(slot);
+    return;
+  }
+  if(slot.sidePreviewEpoch===L.sidePreviewEpoch)return;
+  slot.sidePreviewEpoch=L.sidePreviewEpoch;
+  if(slot.sidePreview){
+    slide.dataset.viewerSideReady="1";
+    return;
+  }
+  const ready=image=>image?.complete&&image.naturalWidth>0&&image.naturalHeight>0;
+  const urls=[...new Set(sources.filter(Boolean))];
+  let artwork=slot.key===key&&urls.includes(slot.hi.dataset.viewerArt)&&ready(slot.hi)?slot.hi:
+    urls.map(url=>readyArtwork.get(url)).find(ready);
+  if(!artwork&&M.base==="list"){
+    // The currently mounted grid can already own a decoded responsive or
+    // recovered exact printing even when the preload cache is cold.
+    const grid=document.getElementById("g-"+card.s)?.querySelector(":scope > .open > img.cardimg");
+    const normal=deckTileSource(card,Te(card,false),ge(card)).url;
+    const matches=[...urls,normal,Is(normal)].filter(Boolean).some(url=>{
+      try{return new URL(url,location.href).href===grid?.currentSrc;}catch{return false;}
+    });
+    if(matches&&ready(grid))artwork=grid;
+  }
+  if(!artwork)return;
+  const bitmap=document.createElement("canvas");
+  const scale=Math.min(1,560/Math.max(artwork.naturalWidth,artwork.naturalHeight));
+  bitmap.width=Math.max(1,Math.round(artwork.naturalWidth*scale));
+  bitmap.height=Math.max(1,Math.round(artwork.naturalHeight*scale));
+  try{
+    const context=bitmap.getContext("2d");
+    if(!context)return;
+    context.drawImage(artwork,0,0,bitmap.width,bitmap.height);
+  }catch{return;}
+  bitmap.className="viewer-side-preview";
+  bitmap.setAttribute("aria-hidden","true");
+  slide.insertBefore(bitmap,slot.hi);
+  slot.sidePreview=bitmap;
+  slide.dataset.viewerSideReady="1";
+}
 function Od(e,t){if(L.back&&t===0){const back=reverseFaceArtwork(e,ge(e),true);if(back)return back}return M.base==="upgrades"?upgradeImage(e):Te(e,!0)}function Ki(){
   for(let offset=-3;offset<=3;offset++){
     if(L.list.length<2&&offset)continue;
@@ -14055,6 +14116,8 @@ function Od(e,t){if(L.back&&t===0){const back=reverseFaceArtwork(e,ge(e),true);i
   }
   if(!a){
     e.decklistArtworkBridge?.release();
+    clearViewerSidePreview(e);
+    e.sidePreviewKey=null;
     e.centered=false;
     e.artworkRequest=null;
     e.key=null;
@@ -14075,6 +14138,9 @@ function Od(e,t){if(L.back&&t===0){const back=reverseFaceArtwork(e,ge(e),true);i
   const tile=!selectedBack&&L.tileArt?.get(a.s);
   const sources=upgrade&&!selectedBack?synergyArtSources(a):
     [...new Set([r,fallback,Is(fallback)].filter(Boolean))];
+  // Before starting any async load, fix the visible side artwork for this
+  // selection. Neither its completion callback nor a resize can admit a side.
+  prepareViewerSidePreview(e,a,s,sources);
   const promoted=e.k===0&&!e.centered;
   e.centered=e.k===0;
   if(e.key===s&&!t&&(!promoted||e.hi.classList.contains("on"))&&
@@ -14160,6 +14226,9 @@ function Od(e,t){if(L.back&&t===0){const back=reverseFaceArtwork(e,ge(e),true);i
   if(sources[0]!==ready||!ready)load(0);
 }function ba(e){var t=Vi(),n=12,a=document.getElementById("track");
   if(a){
+    if(L.sidePreviewList!==L.list||L.sidePreviewIndex!==L.i){
+      L.sidePreviewList=L.list;L.sidePreviewIndex=L.i;L.sidePreviewEpoch={};
+    }
     document.querySelector("#car .v-arrow.l").disabled=!$i(-1);
     document.querySelector("#car .v-arrow.r").disabled=!$i(1);
   }
@@ -14835,7 +14904,7 @@ function Rd({keepPosition=false}={}){
   for(const animation of viewer.getAnimations({subtree:true}))animation.cancel();
   xn();
   releaseCoreModal(viewer,!keepPosition&&!decklistReturn);
-  L.slots=[];L.tileArt=null;
+  L.slots=[];L.tileArt=null;L.sidePreviewList=null;L.sidePreviewEpoch=null;
   document.body.classList.remove("viewing");
   document.documentElement.style.overflow="";
   // The nested printing sheet must not schedule a second scroll restoration
@@ -26926,7 +26995,7 @@ document.addEventListener("visibilitychange",()=>{
   const visibleImage=card=>{
     const hi=card?.querySelector(".hi.on");
     if(ready(hi)&&getComputedStyle(hi).visibility==="visible"&&Number(getComputedStyle(hi).opacity)>.99)return hi;
-    return card?.querySelector(".decklist-artwork-bridge")||[hi,card?.querySelector(".lo")].find(ready);
+    return card?.querySelector(".decklist-artwork-bridge,.viewer-side-preview")||[hi,card?.querySelector(".lo")].find(ready);
   };
   function snapshot(image){
     if(!image)return null;
