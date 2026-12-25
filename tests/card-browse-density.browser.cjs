@@ -240,14 +240,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
       },[cold,reference,noSheet,repeat,restored].map(image=>image.toString("base64")));
       const calibration={cold:raster.cold,unmodifiedRepeat:raster.unmodifiedRepeat,restoredRepeat:raster.restoredRepeat,
         header:intended.header,protectedTop:intended.protectedTop,sheetPaintContained:intended.sheetPaintContained};
-      let headerOnlyColdDrift;
-      try{headerOnlyColdDrift=validateSheetRasterControls(calibration);}
-      catch(error){
-        // Keep the exact same fail-closed raster contract. Persist the actual
-        // bounds of a rejected control to diagnose it without blind reruns.
-        console.error("CARD_SHEET_RASTER_REJECTED",JSON.stringify({engine:name,...calibration}));
-        throw error;
-      }
+      const headerOnlyColdDrift=validateSheetRasterControls(calibration);
       console.log("CARD_SHEET_RASTER_CONTROL",JSON.stringify({engine:name,headerOnlyColdDrift,...calibration}));
       // Still compare the entire viewport of the actual held pose; keep the
       // existing thresholds at both interactive offsets and committed times.

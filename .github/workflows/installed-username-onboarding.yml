@@ -29,12 +29,14 @@ on:
       - 'tests/responsive-layout-targets.test.cjs'
       - 'tests/home-responsive.browser.cjs'
       - 'tests/library-responsive.browser.cjs'
+      - 'tests/mobile-regressions/**'
+      - '.github/release/run-mobile-regressions.mjs'
 permissions:
   contents: read
 jobs:
   mobile:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 18
     strategy:
       fail-fast: false
       matrix:

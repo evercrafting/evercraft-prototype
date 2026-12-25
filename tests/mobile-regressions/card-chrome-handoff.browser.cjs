@@ -1,7 +1,8 @@
 const assert=require("node:assert/strict");
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
+const {serveHomeScreen,useLocalLibrary}=require("../support/local-home-screen.cjs");
 
-// Run on the existing protected mobile viewer journey; no additional runner,
-// permissions or browser setup. Sample the real held artwork flight, not an
+// Run through the mandatory append-only mobile lane on both existing engines. Sample the real held artwork flight, not an
 // animation timing guess or a screenshot taken only after settlement.
 async function assertCardChromeHandoff(page,base){
   await page.emulateMedia({reducedMotion:"no-preference"});
@@ -126,4 +127,28 @@ async function assertCardChromeHandoff(page,base){
     await page.unroute(offlineCardAPI,offlineCardResponse);
   }
 }
-module.exports={assertCardChromeHandoff};
+
+
+(async()=>{
+  const engine=process.env.EVERCRAFT_QA_ENGINE;
+  assert(["webkit","chromium"].includes(engine),"Mandatory mobile engine required");
+  const server=await serveHomeScreen(()=>process.cwd());
+  let browser;
+  try{
+    browser=await(engine==="webkit"?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
+    for(const device of engine==="webkit"?["iPhone 13"]:["iPhone 13","Pixel 7"]){
+      const context=await browser.newContext({...devices[device],serviceWorkers:"block"});
+      try{
+        await useLocalLibrary(context,"Viewer QA");
+        await context.route(url=>url.origin!==new URL(server.base).origin,route=>{
+          const url=new URL(route.request().url());
+          return url.hostname==="cards.scryfall.io"?route.fulfill({path:"img/sol-ring.webp",contentType:"image/webp"}):route.abort();
+        });
+        const page=await context.newPage();
+        page.setDefaultTimeout(22000);
+        await assertCardChromeHandoff(page,server.base);
+        console.log(device+": all repeated chrome handoffs passed");
+      }finally{await context.close()}
+    }
+  }finally{await browser?.close();await server.close()}
+})().catch(error=>{console.error(error);process.exitCode=1});
