@@ -1,0 +1,55 @@
+# Proof only. Do not merge or deploy this branch.
+name: Commander Discovery editorial exact candidate proof
+on:
+  push:
+    branches: [qa/commander-discovery-editorial-20261224]
+permissions:
+  contents: read
+jobs:
+  editorial:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d33f65a56a15bd9fea195fd6ab779e2ee404cd6a
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact candidate identity and shell
+        run: |
+          test "$(git rev-parse HEAD)" = "d33f65a56a15bd9fea195fd6ab779e2ee404cd6a"
+          test "$(git rev-parse HEAD^{tree})" = "bf0daaef5cce1bc3ec79f3f165fc503d48f648f5"
+          node scripts/update-shell-integrity.cjs --check
+          node --check app.js
+          node --test tests/discovery-worlds.test.cjs tests/commander-discovery.test.cjs tests/commander-discovery-editorial-layout.test.cjs tests/directory-discovery-search.test.cjs tests/shell-assets.test.cjs tests/sw-security.cjs
+      - name: Install pinned browser
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ec2-browser" --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/ec2-browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Render and exercise Explore, separate Cards and Commander Discovery
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/ec2-browser/node_modules/playwright"
+          mkdir -p "$RUNNER_TEMP/ec2-shots"
+          EVERCRAFT_DISCOVERY_SHOTS="$RUNNER_TEMP/ec2-shots" node tests/discovery-experience.browser.cjs
+          node tests/directory-discovery-controls.browser.cjs "$ENGINE"
+          EVERCRAFT_QA_ENGINE="$ENGINE" EVERCRAFT_COMMANDER_SHOTS="$RUNNER_TEMP/ec2-shots" node tests/commander-discovery.browser.cjs
+          node tests/explore-navigation.browser.cjs "$ENGINE"
+          test -z "$(git status --porcelain)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: editorial-${{ matrix.engine }}
+          path: ${{ runner.temp }}/ec2-shots
+          if-no-files-found: ignore
+          retention-days: 3
