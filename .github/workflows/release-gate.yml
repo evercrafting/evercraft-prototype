@@ -32,6 +32,7 @@ jobs:
       main: ${{ steps.pr.outputs.main }}
       behind: ${{ steps.pr.outputs.behind }}
       sensitive: ${{ steps.pr.outputs.sensitive }}
+      responsive-layout: ${{ steps.pr.outputs.responsive-layout }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -143,6 +144,7 @@ jobs:
     uses: ./.github/workflows/installed-username-onboarding.yml
     with:
       ref: ${{ needs.resolve.outputs.head }}
+      responsive-layout: ${{ needs.resolve.outputs.responsive-layout == 'yes' }}
   review-readiness:
     # Move the existing exact-head and prior-live checks before the sole
     # native approval prompt. Final writer repeats them after approval.
