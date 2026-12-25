@@ -72,3 +72,18 @@ test('fdinfo requires known client and actual monotonically increasing render en
  assert.equal(browserContrast([noGpu],[{...noGpu,renderActivity:{readable:false,rows:[]}}],[dev],'forced-software').qualified,false);
  assert.equal(browserContrast([noGpu],[],[dev],'forced-software').qualified,false);
 });
+
+test('software thread comparison is bounded ABBA, preserves every other environment key, and cannot qualify GPU',()=>{
+ const {experimentArms,experimentEnv,isSoftwareWorker}=require('./linux-webkit-environment.browser.cjs');
+ const base={KEEP:'yes',LP_NUM_THREADS:'9',LIBGL_ALWAYS_SOFTWARE:'0'};
+ assert.deepEqual(experimentArms(false),['default','forced-software','forced-software','default']);
+ assert.deepEqual(experimentArms(true),['software-default','software-two-workers','software-two-workers','software-default']);
+ assert.deepEqual(experimentEnv(base,'software-default',true,false),{KEEP:'yes',LIBGL_ALWAYS_SOFTWARE:'1'});
+ assert.deepEqual(experimentEnv(base,'software-two-workers',true,false),{KEEP:'yes',LP_NUM_THREADS:'2',LIBGL_ALWAYS_SOFTWARE:'1'});
+ assert.deepEqual(experimentEnv(base,'default',false,false),base);
+ assert.deepEqual(experimentEnv(base,'forced-software',false,false),{...base,LIBGL_ALWAYS_SOFTWARE:'1'});
+ assert.throws(()=>experimentEnv(base,'software-default',true,true),/cannot certify GPU/);
+ assert.throws(()=>experimentEnv(base,'bogus',true,false),/unknown software arm/);
+ assert(isSoftwareWorker('llvmpipe-12\n'));assert(!isSoftwareWorker('WPEWebProcess'));assert(!isSoftwareWorker(null));
+ assert.equal(base.LP_NUM_THREADS,'9');
+});

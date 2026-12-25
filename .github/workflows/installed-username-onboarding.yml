@@ -7,6 +7,10 @@ on:
         type: string
         required: false
         default: ''
+  # One-shot diagnosis on the held draft only; remove before release review.
+  push:
+    branches: ['codex/quality-regression-20261223']
+    paths: ['tests/linux-webkit-environment.browser.cjs']
   pull_request:
     paths:
       - 'installed-social/**'
@@ -23,6 +27,7 @@ permissions:
   contents: read
 jobs:
   mobile:
+    if: github.event_name != 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     strategy:
@@ -66,3 +71,59 @@ jobs:
             # /sys is inherited from the runner mount namespace; inspect the\n            # network namespace through netlink rather than inherited sysfs.\n            ip -o link show\n            test "$(ip -o link show | cut -d: -f2 | xargs)" = lo
             exec runuser -u "$1" -- env EVERCRAFT_PLAYWRIGHT="$2" EVERCRAFT_QA_CHROMIUM="$3" "$4" tests/recovery-service-worker.browser.cjs
           ' -- "$(id -un)" "$EVERCRAFT_PLAYWRIGHT" "$EVERCRAFT_QA_CHROMIUM" "$(command -v node)"
+
+  software-worker-diagnostic:
+    # Draft-only diagnosis, not an acceptance gate or publishing job.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/quality-regression-20261223'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        port: ['WPE','GTK']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: diagnostics
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 93f9dedb7166a66a1b39c66deff0463aaff4929b
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Compare worker allocation on identical verified live content
+        env:
+          EC_LIVE_BASELINE_SHA: 93f9dedb7166a66a1b39c66deff0463aaff4929b
+          PORT: ${{ matrix.port }}
+          EC_QA_SOFTWARE_THREADS: '1'
+          EVERCRAFT_QA_ENGINE: webkit
+        run: |
+          npm install --prefix "$RUNNER_TEMP/username-browser" --no-audit --no-fund playwright@1.56.1
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/username-browser/node_modules/playwright"
+          "$RUNNER_TEMP/username-browser/node_modules/.bin/playwright" install --with-deps webkit
+          cd baseline
+          test "$(git rev-parse HEAD)" = "$EC_LIVE_BASELINE_SHA"
+          export EC_QA_HEADED=0
+          if [[ "$PORT" == GTK ]]; then export EC_QA_HEADED=1; fi
+          run_port() {
+            if [[ "$PORT" == GTK ]]; then xvfb-run -a "$@"; else "$@"; fi
+          }
+          # Native comparison + independent unchanged strict suite, keep both
+          # raw results even on failure. Never publish or change the gate.
+          set +e
+          run_port node ../diagnostics/tests/linux-webkit-environment.browser.cjs
+          diagnostic=$?
+          export EC_MOTION_STRICT=1 EC_MOTION_ATTRIBUTION=0 LIBGL_ALWAYS_SOFTWARE=1
+          unset EC_QA_SOFTWARE_THREADS LP_NUM_THREADS
+          echo EC_SOFTWARE_STRICT_BEGIN default
+          run_port node ../diagnostics/tests/interaction-scroll-pacing.browser.cjs
+          default_status=$?
+          export LP_NUM_THREADS=2
+          echo EC_SOFTWARE_STRICT_BEGIN two-workers
+          run_port node ../diagnostics/tests/interaction-scroll-pacing.browser.cjs
+          capped_status=$?
+          echo "EC_SOFTWARE_STRICT_STATUS diagnostic=$diagnostic default=$default_status two-workers=$capped_status"
+          test "$diagnostic" = 0 && test "$default_status" = 0 && test "$capped_status" = 0

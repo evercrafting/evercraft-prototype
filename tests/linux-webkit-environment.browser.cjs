@@ -11,6 +11,16 @@ const crypto=require('node:crypto');
 const {execFileSync}=require('node:child_process');
 const gpu=require('./support/linux-gpu-qualification.cjs');
 const requireGpu=process.env.EC_QA_REQUIRE_GPU==='1';
+const compareSoftwareWorkers=process.env.EC_QA_SOFTWARE_THREADS==='1';
+function experimentArms(softwareWorkers){return softwareWorkers?['software-default','software-two-workers','software-two-workers','software-default']:['default','forced-software','forced-software','default']}
+function experimentEnv(base,arm,softwareWorkers,gpuRequired){
+ const env={...base};
+ assert(!(softwareWorkers&&gpuRequired),'software worker experiment cannot certify GPU');
+ if(softwareWorkers){assert(['software-default','software-two-workers'].includes(arm),'unknown software arm');delete env.LP_NUM_THREADS;env.LIBGL_ALWAYS_SOFTWARE='1';if(arm==='software-two-workers')env.LP_NUM_THREADS='2';}
+ else {if(gpuRequired)delete env.LIBGL_ALWAYS_SOFTWARE;if(arm==='forced-software')env.LIBGL_ALWAYS_SOFTWARE='1';}
+ return env;
+}
+const isSoftwareWorker=name=>/^llvmpipe-\d+$/.test((name||'').trim());
 const read=p=>{try{return fs.readFileSync(p,'utf8')}catch{return null}};
 const entries=p=>{try{return fs.readdirSync(p)}catch{return []}};
 const link=p=>{try{return fs.readlinkSync(p)}catch{return null}};
@@ -33,8 +43,10 @@ function observeProcesses(){
   const exe=link(root+'/exe'),maps=read(root+'/maps'),fdDir=root+'/fd';
   let fds=null;try{fds=fs.readdirSync(fdDir).map(fd=>link(fdDir+'/'+fd)).filter(x=>x&&/^\/dev\/dri\/(?:card|renderD)\d+$/.test(x))}catch{}
   const stat=parseStat(read(root+'/stat'));
+  const workerNames=compareSoftwareWorkers?entries(root+'/task').map(id=>read(root+'/task/'+id+'/comm')):[];
+  const softwareWorkers=compareSoftwareWorkers?(workerNames.length&&workerNames.every(n=>n!==null)?workerNames.filter(isSoftwareWorker).length:null):null;
   const sched=read(root+'/schedstat')?.trim().split(/\s+/).map(Number);
-  rows.push({...(requireGpu?{owned:gpu.isDescendant(id),renderActivity:gpu.isDescendant(id)?gpu.processRenderActivity(id):null}:{}),id:Number(id),comm,backend:exe?.includes('minibrowser-wpe')?'WPE':exe?.includes('minibrowser-gtk')?'GTK':null,mapsReadable:maps!==null,driverMaps:mapDrivers(maps),drmFds:fds===null?null:[...new Set(fds)].sort(),stat,schedWaitNs:sched?.length>=3&&Number.isFinite(sched[1])?sched[1]:null});
+  rows.push({...(requireGpu?{owned:gpu.isDescendant(id),renderActivity:gpu.isDescendant(id)?gpu.processRenderActivity(id):null}:{}),...(compareSoftwareWorkers?{owned:gpu.isDescendant(id),softwareWorkers}:{}),id:Number(id),comm,backend:exe?.includes('minibrowser-wpe')?'WPE':exe?.includes('minibrowser-gtk')?'GTK':null,mapsReadable:maps!==null,driverMaps:mapDrivers(maps),drmFds:fds===null?null:[...new Set(fds)].sort(),stat,schedWaitNs:sched?.length>=3&&Number.isFinite(sched[1])?sched[1]:null});
  }
  return rows;
 }
@@ -47,7 +59,7 @@ function hostSnapshot(){
 }
 function difference(a,b){
  const before=new Map(a.processes.map(p=>[p.id,p]));
- const processes=b.processes.map(p=>{const old=before.get(p.id);return {comm:p.comm,backend:p.backend,driverMaps:p.driverMaps,mapsReadable:p.mapsReadable,drmFds:p.drmFds,threads:p.stat?.threads??null,cpuTicks:old?.stat&&p.stat?p.stat.userTicks+p.stat.systemTicks-old.stat.userTicks-old.stat.systemTicks:null,schedWaitNs:old?.schedWaitNs!=null&&p.schedWaitNs!=null?p.schedWaitNs-old.schedWaitNs:null};});
+ const processes=b.processes.map(p=>{const old=before.get(p.id);return {...(compareSoftwareWorkers?{owned:p.owned,softwareWorkers:p.softwareWorkers}:{}),comm:p.comm,backend:p.backend,driverMaps:p.driverMaps,mapsReadable:p.mapsReadable,drmFds:p.drmFds,threads:p.stat?.threads??null,cpuTicks:old?.stat&&p.stat?p.stat.userTicks+p.stat.systemTicks-old.stat.userTicks-old.stat.systemTicks:null,schedWaitNs:old?.schedWaitNs!=null&&p.schedWaitNs!=null?p.schedWaitNs-old.schedWaitNs:null};});
  const delta=(k)=>a.cgroup?.[k]!=null&&b.cgroup?.[k]!=null?b.cgroup[k]-a.cgroup[k]:null;
  return {elapsedMs:b.atMs-a.atMs,pressureUs:a.pressureUs!=null&&b.pressureUs!=null?b.pressureUs-a.pressureUs:null,hostStealTicks:a.cpu?.length>7&&b.cpu?.length>7?b.cpu[7]-a.cpu[7]:null,cpuQuota:b.cpuMax,cgroupUsageUs:delta('usage_usec'),cgroupThrottledUs:delta('throttled_usec'),cgroupThrottleCount:delta('nr_throttled'),processes};
 }
@@ -59,7 +71,7 @@ function rasterDiff(a,b){
  let changed=0,maxDelta=0;for(let i=0;i<a.data.length;i+=4){let d=0;for(let c=0;c<4;c++)d=Math.max(d,Math.abs(a.data[i+c]-b.data[i+c]));if(d)changed++;maxDelta=Math.max(maxDelta,d)}
  return {comparable:true,changed,maxDelta};
 }
-module.exports={parseStat,mapDrivers,pressure,numericFields,geometryEqual,rasterDiff,difference,nativeInputVerdict};
+module.exports={parseStat,mapDrivers,pressure,numericFields,geometryEqual,rasterDiff,difference,nativeInputVerdict,experimentArms,experimentEnv,isSoftwareWorker};
 
 function gpuPreflight(){
  assert.equal(process.platform,'linux');
@@ -70,6 +82,7 @@ function gpuPreflight(){
 }
 async function run(){
  assert.equal(process.platform,'linux');
+ assert(!(compareSoftwareWorkers&&requireGpu),'software thread experiment is not GPU certification');
  const gpuReceipt=requireGpu?gpuPreflight():null;
  const pw=process.env.EVERCRAFT_PLAYWRIGHT||'playwright';
  const {webkit,devices}=require(pw);
@@ -81,7 +94,7 @@ async function run(){
  assert(/^[0-9a-f]{40}$/.test(expected||''),'exact verified baseline required');
  assert.equal(execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),expected,'wrong app source baseline');
  const mode=process.env.EC_QA_HEADED==='1'?'GTK-virtual-display':'WPE-headless',headed=process.env.EC_QA_HEADED==='1';
- const log=(name,data)=>console.log(name,JSON.stringify({mode,baseline:expected,diagnosticOnly:true,...data}));
+ const log=(name,data)=>console.log(name,JSON.stringify({mode,baseline:expected,diagnosticOnly:true,...(compareSoftwareWorkers?{experiment:'software-worker-abba'}:{}),...data}));
  const host=await serveHomeScreen(()=>process.cwd());
  const origin=new URL(host.base).origin, width=390,height=650, selector='#app > main.screen';
  const routes=['#/home','#/decks','#/new'];
@@ -117,9 +130,9 @@ async function run(){
  }
  log('EC_LINUX_HOST',{cpuCount:os.cpus().length,availableParallelism:os.availableParallelism(),release:os.release(),arch:os.arch(),drm:entries('/dev/dri'),drivers:entries('/sys/class/drm').filter(n=>/^(card|renderD)\d+$/.test(n)).map(n=>({node:n,driver:link('/sys/class/drm/'+n+'/device/driver')?.split('/').pop()||null})),initial:hostSnapshot(),launcher:read(webkit.executablePath())?.includes('minibrowser-wpe')||false,defaultSoftwareEnv:process.env.LIBGL_ALWAYS_SOFTWARE||null});
  try{
-  for(const [idx,arm] of ['default','forced-software','forced-software','default'].entries()){
+  for(const [idx,arm] of experimentArms(compareSoftwareWorkers).entries()){
    activeArm=arm;
-   const env={...process.env};if(requireGpu)delete env.LIBGL_ALWAYS_SOFTWARE;if(arm==='forced-software')env.LIBGL_ALWAYS_SOFTWARE='1';
+   const env=experimentEnv(process.env,arm,compareSoftwareWorkers,requireGpu);
    const browser=await webkit.launch({headless:!headed,env});let ctx;
    try{
     ctx=await contextFor(browser);
@@ -157,7 +170,7 @@ async function run(){
    }finally{if(ctx)await ctx.close();await browser.close()}
   }
   assert.equal(results.length,12,'complete four-pass, three-route frozen experiment');
-  for(const route of routes){const samples=results.filter(r=>r.route===route);log('EC_LINUX_PAIR',{route,comparable:samples.every(r=>r.comparable),samples:samples.map(r=>({arm:r.arm,trial:r.trial,p95:r.p95,max:r.max,moved:r.moved,verdict:r.verdict,pixels:r.pixels,comparable:r.comparable,pressureUs:r.host.pressureUs,cgroupThrottledUs:r.host.cgroupThrottledUs,hostStealTicks:r.host.hostStealTicks}))})}
+  for(const route of routes){const samples=results.filter(r=>r.route===route);log('EC_LINUX_PAIR',{route,comparable:samples.every(r=>r.comparable),samples:samples.map(r=>({arm:r.arm,trial:r.trial,p95:r.p95,max:r.max,moved:r.moved,verdict:r.verdict,pixels:r.pixels,comparable:r.comparable,pressureUs:r.host.pressureUs,cgroupThrottledUs:r.host.cgroupThrottledUs,hostStealTicks:r.host.hostStealTicks,...(compareSoftwareWorkers?{ownedSoftwareWorkers:r.host.processes.filter(p=>p.owned).map(p=>({comm:p.comm,workers:p.softwareWorkers,driverMaps:p.driverMaps,cpuTicks:p.cpuTicks,schedWaitNs:p.schedWaitNs}))}:{})}))})}
   const gpuContrastQualified=!!gpuReceipt&&results.every(r=>r.gpuEvidence?.qualified);
   log('EC_LINUX_DONE',{frozenSamples:results.length,comparable:results.filter(r=>r.comparable).length,gpuContrastQualified,strictAcceptance:false});
   if(requireGpu)assert(gpuContrastQualified,'GPU contrast unqualified: missing native WebKit render-engine activity/forced-software evidence; do not certify');
