@@ -109,3 +109,16 @@ test("native owner approval and serialized merge remain a full join; every failu
   assert.match(merge,/cancel-in-progress: false/);
   assert.match(merge,/run: node trusted\/\.github\/release\/gate\.mjs/);
 });
+
+test("visual target changes activate both protected browser suites through the mandatory exact-head mobile check",()=>{
+ const mobile=readFileSync(".github/workflows/installed-username-onboarding.yml","utf8");
+ const resolver=readFileSync(".github/release/resolve.mjs","utf8");
+ assert.match(resolver,/requiresResponsiveLayout\(files\)\?'yes':'no'/);
+ assert.ok(job("resolve").includes("responsive-layout: ${{ steps.pr.outputs.responsive-layout }}"));
+ assert.ok(job("std-mobile").includes("responsive-layout: ${{ needs.resolve.outputs.responsive-layout == 'yes' }}"));
+ assert.ok(mobile.includes("if: ${{ inputs.responsive-layout == true }}"));
+ assert.match(mobile,/for width in 320 390; do[\s\S]*node tests\/home-responsive\.browser\.cjs[\s\S]*node tests\/library-responsive\.browser\.cjs/);
+ assert.match(mobile,/export EVERCRAFT_QA_ENGINE=webkit[\s\S]*export EVERCRAFT_QA_ENGINE=chromium/);
+ assert.ok(job("release-gate").includes("std-mobile=${{ needs.std-mobile.result }}"));
+ assert.ok(job("review-readiness").includes("needs.std-mobile.result == 'success'"));
+});
