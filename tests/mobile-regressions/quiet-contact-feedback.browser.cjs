@@ -28,9 +28,9 @@ const fixture=`<main id="app"><section class="home-page">
    try{
     const page=await context.newPage();
     await page.route("**/*",route=>route.abort());
-    await page.setContent("<html><body>"+fixture+"</body></html>");
+    await page.setContent('<html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>'+fixture+"</body></html>");
     await page.addStyleTag({content:css});
-    await page.addStyleTag({content:"#app{position:static;display:block} #app section{display:grid;gap:8px;position:static} #app button,#recent,#deck{position:relative;display:block;width:180px;min-height:44px} .viewer{position:static!important} .dt-hit{position:static!important;display:block}"});
+    await page.addStyleTag({content:"#app{position:relative;display:block;width:100%;max-width:none;margin:0;overflow:visible} #app section{display:grid;gap:8px;position:relative} #app button,#recent,#deck{position:relative;display:block;width:180px;min-height:44px} .viewer{position:static!important} .dt-hit{position:static!important;display:block}"});
     await page.addScriptTag({content:'document.addEventListener("pointerdown",e=>document.documentElement.dataset.ecInputPointer=e.pointerType,{capture:true,passive:true});\n'+app.slice(start,end)});
     const result=await page.evaluate(async()=>{
      const motion=id=>document.querySelector(id).getAnimations().find(a=>a.id==="evercraft-shared-tap-feedback");
@@ -69,6 +69,7 @@ const fixture=`<main id="app"><section class="home-page">
     }
     assert(result.excluded&&result.lost&&result.multi&&result.back,JSON.stringify(result));
     await page.evaluate(()=>{window.contactClicks=0;document.querySelector("#ordinary").addEventListener("click",()=>{window.contactClicks++;});});
+    assert.equal(await page.evaluate(()=>{const el=document.querySelector("#ordinary"),r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));}),true,"real touch target is unobstructed in the mobile viewport");
     await page.locator("#ordinary").tap();
     assert.equal(await page.evaluate(()=>window.contactClicks),1,"real touch activation is not gated by press motion");
     await page.emulateMedia({reducedMotion:"reduce"});
