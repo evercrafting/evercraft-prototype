@@ -369,12 +369,24 @@ async function exerciseInstantPicker(page,selector,option,expected){
    assert.equal(result.status,0,suite+' Home regression failed on '+engine+' at '+width);
  }
  await verifyPickerRaster(engine);
- for(const suite of ['home-expansion-link.browser.cjs','overlay-interruption.browser.cjs','shared-sheet-exit-lifecycle.browser.cjs','viewer-shared-transition.browser.cjs','decklist-viewer-backdrop.browser.cjs','interaction-scroll-pacing.browser.cjs','scroll-indicator-work.browser.cjs','static-browse-rim.browser.cjs','static-library-material.browser.cjs','library-responsive.browser.cjs','artwork-profile-readiness.browser.cjs']){
+ for(const suite of ['home-expansion-link.browser.cjs','overlay-interruption.browser.cjs','shared-sheet-exit-lifecycle.browser.cjs','viewer-shared-transition.browser.cjs','decklist-viewer-backdrop.browser.cjs','dock-sliding-highlight.browser.cjs','new-releases-responsive.browser.cjs','new-releases-revealed-sets.browser.cjs','scroll-indicator-work.browser.cjs','decklist-jump-rail.browser.cjs','decklist-art-fallback-batch.browser.cjs','interaction-scroll-pacing.browser.cjs','static-browse-rim.browser.cjs','static-library-material.browser.cjs','library-responsive.browser.cjs','artwork-profile-readiness.browser.cjs']){
    const result=spawnSync(process.execPath,[path.join(__dirname,suite)],{
-     cwd:root,stdio:'inherit',timeout:120000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine,...(suite==='library-responsive.browser.cjs'?{EVERCRAFT_QA_WIDTH:engine==='webkit'?'320':'390'}:{})}
+     cwd:root,stdio:'inherit',timeout:120000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine,
+       ...(suite==='interaction-scroll-pacing.browser.cjs'?{EC_MOTION_STRICT:'1'}:{}),
+       ...(suite==='library-responsive.browser.cjs'?{EVERCRAFT_QA_WIDTH:engine==='webkit'?'320':'390'}:{})}
    });
    assert.equal(result.error,undefined,suite+' execution failed');
+   let headed;
+   if(suite==='interaction-scroll-pacing.browser.cjs'&&engine==='webkit'&&process.platform==='linux'&&process.env.CI==='true'){
+     // Same strict acceptance, no substitution or speculative profiling.
+     headed=spawnSync('xvfb-run',['-a',process.execPath,path.join(__dirname,suite)],{
+       cwd:root,stdio:'inherit',timeout:120000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine,
+         EC_QA_HEADED:'1',EC_MOTION_STRICT:'1',EC_MOTION_ATTRIBUTION:'0'}
+     });
+     assert.equal(headed.error,undefined,'headed WebKit calibration execution failed');
+   }
    assert.equal(result.status,0,suite+' regression failed on '+engine);
+   if(headed)assert.equal(headed.status,0,'headed WebKit behavioral or calibrated timing regression failed');
  }
  // Append-only browser cases extend the already-required mobile journey.
  // The existing suites above keep their exact invocation and assertions.
