@@ -7408,7 +7408,7 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 }
 .directory-archive .discovery-path::before{
   content:"";display:block;flex:none;width:100%;aspect-ratio:5/3;
-  background-color:#292929;background-image:url(img/discovery-strategy-atlas.webp);
+  background-color:#292929;background-image:url(img/discovery-strategy-atlas.webp?v=real-cards-8b23c5367030);
   background-size:200% 500%;background-position:var(--strategy-x) var(--strategy-y);
   background-repeat:no-repeat;transition:filter .18s ease
 }
@@ -8703,29 +8703,6 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 .directory-density-menu{--ec-picker-width:190px}
 .directory-density-menu .ec-instant-picker-option{min-height:44px}
 
-/* Complete card scans can have white JPEG/WebP pixels outside the physical
-   rounded corners (e.g. Soul Warden MM3). Clip only the raster at the same
-   proportional radius as the detail/flight/fullscreen card. The surrounding
-   fixed-radius grid frame owns the approved single rim and cached shadow;
-   never add a second stroke, change the card ratio, or reload the artwork.
-   A fixed-radius thumbnail retains its existing minimum corner rounding. */
-.directory-card-art > img,
-.ec-card-grid-frame > img,
-.tk-img > img,
-.sheet.picker .pk-grid .pim > img,
-.scan-print-choice img,
-img[data-commander-full-card]{
-  border-radius:var(--cr);
-}
-#listmain[data-decklist-layout=grid] #decklist-results .gc>.open>img.cardimg,
-#listmain[data-decklist-layout=grid] #decklist-results .tk-img>img,
-.home-page .home-commander-grid img,
-.home-page .home-fit-card img,
-:is(.analysis-screen,.deck-overview,.composition-gallery) .analysis-card-gallery.directory-grid img,
-.adder[data-ad-layout=grid] .ad-inspect>img{
-  border-radius:max(var(--ec-card-grid-radius),4.6%) / max(var(--ec-card-grid-radius),3.4%);
-}
-
 /* Commander Discovery editorial redesign. Deliberately scoped to this route:
    the common cinematic header, browse grid, segmented track, viewer and dock
    keep their approved geometry and motion. No extra scroll or overlay owner. */
@@ -8820,28 +8797,40 @@ img[data-commander-full-card]{
   gap:10px;grid-auto-rows:1fr;
 }
 .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path{
-  display:grid;grid-template-columns:minmax(0,1fr);align-content:end;
+  display:grid;grid-template-columns:minmax(0,1fr);align-content:center;
   min-height:0;aspect-ratio:5/3;gap:0;border-radius:12px;
-  background:#262626;isolation:isolate;
+  background:#222;isolation:isolate;
 }
 .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path::before{
   position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;z-index:-2;
 }
 .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path::after{
   content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
-  background:linear-gradient(0deg,rgba(8,8,8,.98),rgba(8,8,8,.8) 42%,rgba(8,8,8,.15) 85%);
+  background:linear-gradient(90deg,rgba(8,8,8,.25),rgba(8,8,8,0) 55%);
 }
 .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path>span{
-  min-width:0;gap:3px;padding:10px 25px 10px 11px;
+  min-width:0;width:58%;gap:4px;padding:9px 4px 20px 11px;
 }
 .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path b{
-  font-size:clamp(15px,3.9vw,20px);font-weight:650;line-height:1.15;color:#faf6ef;
+  font-size:clamp(13px,3.7vw,20px);font-weight:650;line-height:1.15;color:#faf6ef;
 }
 .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path small{
-  color:#e0dfdc;font-size:12px;line-height:1.25;
+  color:#e0dfdc;font-size:11px;line-height:1.25;
 }
 .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path>svg{
-  width:14px;height:14px;bottom:12px;right:9px;color:#f1dfbd;
+  width:13px;height:13px;bottom:8px;left:11px;right:auto;color:#f1dfbd;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .commander-strategy-credits{
+  margin-top:8px;color:var(--muted);font-size:12px;line-height:1.5;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .commander-strategy-credits summary{
+  display:list-item;min-height:44px;padding-block:12px;cursor:pointer;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .commander-strategy-credits ul{
+  display:grid;gap:4px;margin:0 0 8px;padding-left:18px;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .commander-strategy-credits a{
+  color:var(--text);
 }
 .directory-archive[data-archive-mode="commanders"] .commander-world .commander-landing-status,
 .directory-archive[data-archive-mode="commanders"] .commander-world>.commander-rules{margin:0}
@@ -8875,4 +8864,27 @@ img[data-commander-full-card]{
   .directory-archive[data-archive-mode="commanders"] .commander-world .commander-browse-paths>.discovery-destination{min-height:70px}
   .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path-grid{gap:12px}
   .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-color-grid button{min-height:72px;font-size:13px}
+}
+
+/* Complete card scans can have white JPEG/WebP pixels outside the physical
+   rounded corners (e.g. Soul Warden MM3). Clip only the raster at the same
+   proportional radius as the detail/flight/fullscreen card. The surrounding
+   fixed-radius grid frame owns the approved single rim and cached shadow;
+   never add a second stroke, change the card ratio, or reload the artwork.
+   A fixed-radius thumbnail retains its existing minimum corner rounding. */
+.directory-card-art > img,
+.ec-card-grid-frame > img,
+.tk-img > img,
+.sheet.picker .pk-grid .pim > img,
+.scan-print-choice img,
+img[data-commander-full-card]{
+  border-radius:var(--cr);
+}
+#listmain[data-decklist-layout=grid] #decklist-results .gc>.open>img.cardimg,
+#listmain[data-decklist-layout=grid] #decklist-results .tk-img>img,
+.home-page .home-commander-grid img,
+.home-page .home-fit-card img,
+:is(.analysis-screen,.deck-overview,.composition-gallery) .analysis-card-gallery.directory-grid img,
+.adder[data-ad-layout=grid] .ad-inspect>img{
+  border-radius:max(var(--ec-card-grid-radius),4.6%) / max(var(--ec-card-grid-radius),3.4%);
 }

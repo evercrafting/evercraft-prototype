@@ -1,14 +1,14 @@
-# Isolated browser proof; never merge or deploy this branch.
-name: Commander editorial direct route and baseline proof
+# Read-only exact candidate visual proof. Never merge or deploy this QA branch.
+name: Commander Discovery genuine scan visual proof
 on:
   push:
     branches: [qa/commander-discovery-editorial-20261224]
 permissions:
   contents: read
 jobs:
-  direct:
+  visual:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 6
     strategy:
       fail-fast: false
       matrix:
@@ -16,128 +16,81 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: d33f65a56a15bd9fea195fd6ab779e2ee404cd6a
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: b972a2f2b1224f4ab1765e5821e6ebf017f5ccf4
-          path: baseline-exact
+          ref: 82be1a327a365e2d9205e6c4fca5537887f6b20c
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify both exact revisions and install pinned browser
+      - name: Confirm exact revision and approved scan bytes
+        run: |
+          test "$(git rev-parse HEAD)" = "82be1a327a365e2d9205e6c4fca5537887f6b20c"
+          test "$(git rev-parse HEAD^{tree})" = "56c8f1741d4e2211888a10a1cd32a5d18ec02636"
+          node scripts/update-shell-integrity.cjs --check
+          node --test tests/commander-discovery-editorial-layout.test.cjs tests/discovery-worlds.test.cjs tests/card-scan-corners.test.cjs
+      - name: Install pinned browser
         env:
           ENGINE: ${{ matrix.engine }}
         run: |
-          test "$(git rev-parse HEAD)" = "d33f65a56a15bd9fea195fd6ab779e2ee404cd6a"
-          test "$(git rev-parse HEAD^{tree})" = "bf0daaef5cce1bc3ec79f3f165fc503d48f648f5"
-          test "$(git -C baseline-exact rev-parse HEAD)" = "b972a2f2b1224f4ab1765e5821e6ebf017f5ccf4"
           npm install --prefix "$RUNNER_TEMP/ec2-browser" --no-audit --no-fund playwright@1.56.1
           "$RUNNER_TEMP/ec2-browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-      - name: Exact prior production Home viewer comparison
+      - name: Real card artwork, responsive scan presentation, attribution and strategy access
         env:
           ENGINE: ${{ matrix.engine }}
         run: |
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/ec2-browser/node_modules/playwright"
-          cd baseline-exact
-          set +e
-          EVERCRAFT_QA_ENGINE="$ENGINE" EVERCRAFT_QA_WIDTH=320 node tests/commander-discovery.browser.cjs > "$RUNNER_TEMP/home-baseline.log" 2>&1
-          result=$?
-          cat "$RUNNER_TEMP/home-baseline.log"
-          set -e
-          if [ "$result" -eq 0 ]; then echo "Baseline passes; investigate candidate Home difference"; exit 1; fi
-          grep -F 'name: /Build a deck with/' "$RUNNER_TEMP/home-baseline.log" || grep -F 'Build a deck with' "$RUNNER_TEMP/home-baseline.log"
-          grep -F 'commander-discovery.browser.cjs:57' "$RUNNER_TEMP/home-baseline.log"
-          echo 'Exact baseline reproduces same Home detail timeout'
-      - name: Direct Commander landing and exact shared actions
-        if: always()
-        env:
-          ENGINE: ${{ matrix.engine }}
-        run: |
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/ec2-browser/node_modules/playwright"
+          mkdir -p "$RUNNER_TEMP/real-card-shots"
           node <<'JS'
-          const assert=require("node:assert/strict");
-          const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT);
           const {serveHomeScreen,useLocalLibrary}=require("./tests/support/local-home-screen.cjs");
+          const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT);
+          const assert=require("node:assert/strict"),path=require("node:path");
           (async()=>{
-            const host=await serveHomeScreen(()=>process.cwd());
+            const host=await serveHomeScreen(()=>process.cwd()),origin=new URL(host.base).origin;
             const engine=process.env.ENGINE==="webkit"?webkit:chromium;
             const browser=await engine.launch(engine===webkit?{}:{args:["--no-sandbox"]});
-            try {
-              for(const width of [320,390]) {
-                const ctx=await browser.newContext({...devices[engine===webkit?"iPhone 13":"Pixel 7"],viewport:{width,height:844},serviceWorkers:"block",reducedMotion:"reduce"});
-                await useLocalLibrary(ctx,"Editorial route QA",{prefs:{cxView:"discover"}});
-                const origin=new URL(host.base).origin;
-                await ctx.route(url=>url.origin!==origin,r=>{
-                  const u=new URL(r.request().url());
-                  if(u.hostname==="api.scryfall.com"&&u.pathname==="/cards/search")return r.fulfill({json:{data:[],has_more:false}});
-                  if(u.hostname==="api.scryfall.com"&&u.pathname==="/cards/autocomplete")return r.fulfill({json:{data:[]}});
-                  return r.abort();
-                });
-                const page=await ctx.newPage(), errors=[];
-                page.on("pageerror",e=>errors.push(e.message));
-                page.setDefaultTimeout(12000);
-                await page.clock.setFixedTime(new Date("2026-12-20T18:00:00Z"));
+            try{
+              for(const width of [320,390,430,1280]){
+                const ctx=await browser.newContext({...width<650?devices[engine===webkit?"iPhone 13":"Pixel 7"]:{},viewport:{width,height:844},deviceScaleFactor:1,serviceWorkers:"block",reducedMotion:"reduce"});
+                await useLocalLibrary(ctx,"Real Card QA",{prefs:{cxView:"discover"}});
+                await ctx.route(url=>url.origin!==origin,r=>{const u=new URL(r.request().url());if(u.hostname==="api.scryfall.com"&&(u.pathname==="/cards/search"||u.pathname==="/cards/autocomplete"))return r.fulfill({json:{data:[],has_more:false}});return r.abort()});
+                const page=await ctx.newPage(),errors=[];
+                page.on("pageerror",e=>errors.push(e.message));page.setDefaultTimeout(12000);
                 await page.goto(host.base+"#/cards/commanders");
-                const landing=page.locator(".commander-world");
-                const spotlight=landing.locator(".discovery-spotlight");
-                await spotlight.waitFor();
-                const name=await spotlight.locator("h3").innerText();
-                const key=await spotlight.locator(".discovery-spotlight-art").getAttribute("data-key");
-                const saveBefore=await page.evaluate(()=>Object.keys(JSON.parse(localStorage.ec5).decks||{}).sort());
-                await spotlight.locator(".discovery-spotlight-art").tap();
-                const sheet=page.locator(".cdsheet");
-                await sheet.waitFor();
-                assert.match(await sheet.innerText(),new RegExp(name.replace(/[.*+?^$()|[\]\\]/g,"\\$&"),"i"));
-                await sheet.getByRole("button",{name:"Close card detail",exact:true}).tap();
-                await sheet.waitFor({state:"detached"});
-                console.log(engine.name(),width,"spotlight detail exact",name,key);
-                const build=spotlight.locator("[data-a=commander-build]");
-                await build.waitFor();
-                await build.tap();
-                const scratch=page.locator(".scratch-builder");
-                await scratch.waitFor();
-                await page.getByRole("heading",{name:"Build from scratch"}).waitFor();
-                assert.deepEqual(await page.evaluate(()=>Object.keys(JSON.parse(localStorage.ec5).decks||{}).sort()),saveBefore);
-                console.log(engine.name(),width,"direct build opens without saving a deck");
-                // Return through route to isolate browse actions from the shared builder overlay.
-                await page.reload();
-                await landing.getByRole("button",{name:"Browse all commanders"}).tap();
-                await page.locator(".commander-tabs [data-commander-tab=all][aria-pressed=true]").waitFor();
-                await page.locator(".commander-cards [data-key]").first().waitFor();
-                const search=page.getByRole("searchbox",{name:"Find a commander"});
-                await search.fill("Kaalia of the Vast");
-                const tile=page.locator('.commander-cards [data-key="e71c8c39-3fbb-4a42-9cf6-b3224f5a56fc"]');
-                await tile.waitFor();
-                await page.getByRole("button",{name:"List view",exact:true}).tap();
-                await page.locator(".commander-cards.directory-list").waitFor();
-                await tile.tap();
-                await sheet.waitFor();
-                assert.match(await sheet.innerText(),/Kaalia of the Vast/i);
-                await sheet.getByRole("button",{name:"Close card detail",exact:true}).tap();
-                await sheet.waitFor({state:"detached"});
-                await page.locator(".commander-tabs [data-commander-tab=discover]").tap();
-                await landing.waitFor();
-                assert.deepEqual(errors,[]);
+                const grid=page.locator(".discovery-path-grid"),tiles=grid.locator(".discovery-path");
+                await grid.waitFor();
+                assert.equal(await tiles.count(),7);
+                const art=await tiles.first().evaluate(async el=>{
+                  const url=getComputedStyle(el,"::before").backgroundImage.match(/url\(["']?(.*?)["']?\)/)[1];
+                  const im=new Image();im.src=url;await im.decode();
+                  return {url,width:im.naturalWidth,height:im.naturalHeight};
+                });
+                assert.match(art.url,/real-cards-8b23c5367030/);assert.deepEqual([art.width,art.height],[1020,1530]);
+                const geometry=await tiles.evaluateAll(es=>es.map(el=>{
+                  const rect=el.getBoundingClientRect(),label=el.querySelector("span"),box=label.getBoundingClientRect(),b=label.querySelector("b"),sm=label.querySelector("small"),arrow=el.querySelector("svg");
+                  return {width:rect.width,height:rect.height,labelWidth:box.width,inside:box.right<=rect.left+rect.width*.59+1&&box.bottom<=rect.bottom+1&&box.top>=rect.top-1,arrowClear:sm.getBoundingClientRect().bottom<=arrow.getBoundingClientRect().top+1,title:b.scrollWidth<=b.clientWidth+1,detail:sm.scrollWidth<=sm.clientWidth+1};
+                }));
+                assert(geometry.every(g=>g.inside&&g.arrowClear&&g.title&&g.detail&&Math.abs(g.width/g.height-5/3)<.03),JSON.stringify({width,geometry}));
                 assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
-                console.log(engine.name(),width,"browse, exact search, list and detail, back, overflow and page errors PASS");
+                await grid.scrollIntoViewIfNeeded();
+                await page.screenshot({path:path.join(process.env.RUNNER_TEMP,"real-card-shots","strategies-"+width+".png")});
+                const credit=page.locator(".commander-strategy-credits");
+                await credit.locator("summary").click();assert.equal(await credit.locator("li").count(),7);
+                assert.match(await credit.innerText(),/Ghoulcaller Gisa · Illustrated by Karla Ortiz/);
+                assert.match(await credit.innerText(),/Kaalia of the Vast · Illustrated by Justyna Dura/);
+                await credit.locator("summary").click();
+                const request=page.waitForRequest(r=>{const q=new URL(r.url()).searchParams.get("q")||"";return q.includes("is:commander")&&q.includes("o:token")});
+                await tiles.first().click();await request;
+                await page.locator(".commander-tabs [data-commander-tab=all][aria-pressed=true]").waitFor();
+                assert.deepEqual(errors,[]);
+                console.log(engine.name(),width,"real-card sprite decoded; proportional tile, text/arrow separation, artist credits, drilldown, no overflow or page errors PASS");
                 await ctx.close();
               }
             }finally{await browser.close();await host.close();}
           })().catch(e=>{console.error(e);process.exitCode=1});
           JS
-      - name: Existing standalone Directory controls
+      - uses: actions/upload-artifact@v4
         if: always()
-        env:
-          ENGINE: ${{ matrix.engine }}
-        run: |
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/ec2-browser/node_modules/playwright"
-          node tests/directory-discovery-controls.browser.cjs "$ENGINE"
-      - name: Existing Explore navigation and history
-        if: always()
-        env:
-          ENGINE: ${{ matrix.engine }}
-        run: |
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/ec2-browser/node_modules/playwright"
-          node tests/explore-navigation.browser.cjs "$ENGINE"
+        with:
+          name: real-card-strategies-${{ matrix.engine }}
+          path: ${{ runner.temp }}/real-card-shots
+          if-no-files-found: ignore
+          retention-days: 3
