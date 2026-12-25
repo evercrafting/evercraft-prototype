@@ -23,6 +23,8 @@ const LIVE_REGRESSION_CONTRACTS=new Set([
   'tests/home-cinematic.browser.cjs',
   'tests/home-expansion-link.browser.cjs',
   'tests/home-responsive.browser.cjs',
+  'tests/support/responsive-layout-targets.cjs',
+  'tests/responsive-layout-targets.test.cjs',
   'tests/native-touch-callout.test.cjs',
   'tests/non-card-sheet-pull.browser.cjs',
   'tests/non-card-sheet-pull.test.cjs',
@@ -56,6 +58,17 @@ export async function changedPaths(api,repo,pr,expected){
   if(files.length!==expected||new Set(files.map(f=>f.filename)).size!==expected)throw Error('Incomplete or unstable PR file list');
   return files;
 }
+const RESPONSIVE_LAYOUT_PATHS=new Set([
+  'tests/fixtures/responsive-layout-targets.json',
+  'tests/support/responsive-layout-targets.cjs',
+  'tests/responsive-layout-targets.test.cjs',
+  'tests/home-responsive.browser.cjs',
+  'tests/library-responsive.browser.cjs',
+]);
+// The trusted gate, not a PR label or worker, decides when the geometry checks are mandatory.
+export function requiresResponsiveLayout(files){
+  return files.some(f=>RESPONSIVE_LAYOUT_PATHS.has(f.filename)||RESPONSIVE_LAYOUT_PATHS.has(f.previous_filename));
+}
 export function sensitivePaths(files){
   // Preserve the normal release lane for additions and ordinary test fixes.
   // Removing/renaming any test or fixture, or modifying a critical gate
@@ -64,7 +77,8 @@ export function sensitivePaths(files){
   return [...new Set(files.flatMap(f=>[f.filename,f.previous_filename].filter(n=>
     typeof n==='string'&&((SENSITIVE.some(r=>r.test(n))&&!routineMetadata(f,n))||
       (/^tests\//.test(n)&&(['removed','renamed','changed'].includes(f.status)||!!f.previous_filename))||
-      (f.status!=='added'&&(PROTECTED_REGRESSION.test(n)||LIVE_REGRESSION_CONTRACTS.has(n)))))))].sort();
+      (f.status!=='added'&&(PROTECTED_REGRESSION.test(n)||LIVE_REGRESSION_CONTRACTS.has(n)))||
+      (n==='tests/fixtures/responsive-layout-targets.json'&&(f.status!=='modified'||!!f.previous_filename))))))].sort();
 }
 export function ownerApproved({reviews,owner,environment,attempt,jobResult}){
   if(attempt!=='1'||jobResult!=='success'||!Array.isArray(reviews)||owner?.type!=='User'||
