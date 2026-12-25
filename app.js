@@ -18547,12 +18547,30 @@ const discoveryStrategies=[
   {name:"Interaction",detail:"Answer threats",query:'(o:"destroy target" or o:"exile target" or o:"counter target")',scene:8},
   {name:"Protection",detail:"Protect your plan",query:'(o:hexproof or o:indestructible or o:protection)',scene:9}
 ];
+// Each sprite scene contains a proportional full scan of a real, existing
+// Magic printing. No generated card art, name-based substitutes, or new art rights.
+const discoveryStrategyCardArt=[
+  {card:"Adeline, Resplendent Cathar",artist:"Bryan Sola",print:"tdc/108",file:"adeline-resplendent-cathar.webp"},
+  {card:"Ghoulcaller Gisa",artist:"Karla Ortiz",print:"cmm/161",file:"ghoulcaller-gisa.webp"},
+  {card:"Illustrious Wanderglyph",artist:"Erikas Perl",print:"lcc/9",file:"illustrious-wanderglyph.webp"},
+  {card:"Emeria, the Sky Ruin",artist:"Jaime Jones",print:"soc/368",file:"emeria-the-sky-ruin.webp"},
+  {card:"Galadriel's Dismissal",artist:"Alexander Mokhov",print:"ltc/500",file:"galadriel-s-dismissal.webp"},
+  {card:"Kaalia of the Vast",artist:"Justyna Dura",print:"mh3/290",file:"kaalia-of-the-vast.webp"},
+  {card:"Esper Sentinel",artist:"Eric Deschamps",print:"mh2/12",file:"esper-sentinel.webp"},
+  {card:"Sol Ring",artist:"Titus Lunter",print:"frc/21",file:"sol-ring.webp"},
+  {card:"Swords to Plowshares",artist:"Jesper Ejsing",print:"frc/37",file:"swords-to-plowshares.webp"},
+  {card:"Teferi's Protection",artist:"Chase Stone",print:"2x2/32",file:"teferi-s-protection.webp"}
+];
 function discoveryStrategyPaths(commanders=false){
   const strategies=discoveryStrategies.filter(item=>!commanders||item.role);
+  const credits=commanders?'<details class="commander-strategy-credits"><summary>Card artwork credits</summary><ul>'+strategies.map(({scene})=>{
+    const art=discoveryStrategyCardArt[scene];
+    return '<li><a href="https://scryfall.com/card/'+o(art.print)+'" target="_blank" rel="noopener noreferrer">'+o(art.card)+'</a> · Illustrated by '+o(art.artist)+'</li>';
+  }).join("")+'</ul><a class="link" href="./privacy.html#artwork-credits">Legal &amp; Credits</a></details>':"";
   return '<section class="directory-section discovery-paths" aria-labelledby="discovery-path-title"><h2 id="discovery-path-title" class="directory-heading">Explore by strategy</h2>'+
     '<div class="discovery-path-grid">'+strategies.map(({name,detail,query,role,scene})=>
-      '<button type="button" class="discovery-path" style="--strategy-x:'+(scene%2*100)+'%;--strategy-y:'+(Math.floor(scene/2)*25)+'%" '+(commanders?'data-commander-strategy="'+o(role)+'"':'data-a="cxstrategy" data-v="'+o(query)+'"')+
-      '><span><b>'+o(name)+'</b><small>'+o(detail)+'</small></span>'+m.next+'</button>').join("")+'</div></section>';
+      '<button type="button" class="discovery-path" title="'+o(discoveryStrategyCardArt[scene].card+' · Illustrated by '+discoveryStrategyCardArt[scene].artist)+'" style="--strategy-x:'+(scene%2*100)+'%;--strategy-y:'+(Math.floor(scene/2)*25)+'%" '+(commanders?'data-commander-strategy="'+o(role)+'"':'data-a="cxstrategy" data-v="'+o(query)+'"')+
+      '><span><b>'+o(name)+'</b><small>'+o(detail)+'</small></span>'+m.next+'</button>').join("")+'</div>'+credits+'</section>';
 }
 function discoveryColorPaths(){
   return '<section class="directory-section discovery-colors"><h2 class="directory-heading">Explore by color identity</h2><div class="discovery-color-grid">'+
