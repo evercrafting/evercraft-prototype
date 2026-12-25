@@ -8725,3 +8725,154 @@ img[data-commander-full-card]{
 .adder[data-ad-layout=grid] .ad-inspect>img{
   border-radius:max(var(--ec-card-grid-radius),4.6%) / max(var(--ec-card-grid-radius),3.4%);
 }
+
+/* Commander Discovery editorial redesign. Deliberately scoped to this route:
+   the common cinematic header, browse grid, segmented track, viewer and dock
+   keep their approved geometry and motion. No extra scroll or overlay owner. */
+.directory-archive[data-archive-mode="commanders"] .archive-masthead{
+  gap:6px;
+}
+.directory-archive[data-archive-mode="commanders"] .discovery-route-nav{
+  justify-content:flex-end;
+}
+.directory-archive[data-archive-mode="commanders"] .discovery-route-nav>a{
+  width:auto;min-height:44px;padding:7px 4px 7px 10px;gap:7px;
+  background:transparent;color:var(--muted);font-size:13px;font-weight:600;
+  justify-content:flex-end;
+}
+.directory-archive[data-archive-mode="commanders"] .discovery-route-nav>a>svg{
+  width:15px;height:15px;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:24px;min-width:0;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world>.directory-section,
+.directory-archive[data-archive-mode="commanders"] .commander-feature-grid>.directory-section{
+  width:100%;min-width:0;margin:0;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .directory-heading{
+  margin:0 0 12px;line-height:1.2;font-size:clamp(20px,4.8vw,26px);letter-spacing:-.025em;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .directory-heading-row{
+  align-items:center;min-height:44px;gap:8px;margin:0 0 8px;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .directory-heading-row>.directory-heading{margin:0}
+.directory-archive[data-archive-mode="commanders"] .commander-world>.discovery-primary-action{
+  min-height:50px;margin:0;padding-inline:17px;
+  background:var(--ec-tonal-control-selected,#323232);color:#f1dfbd;
+  border-radius:14px;font-size:15px;letter-spacing:-.015em;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-feature-grid{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-spotlight-content{
+  grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr);gap:14px;
+  min-height:0;padding:12px;border-radius:16px;background:#202020;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-spotlight-art{
+  max-width:176px;border-radius:8px;align-self:center;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-spotlight-copy{
+  gap:8px;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-spotlight-copy h3{
+  font-size:clamp(19px,5.1vw,27px);line-height:1.13;letter-spacing:-.035em;
+  color:var(--text);
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-spotlight-copy p{
+  color:var(--muted);font-size:13px;line-height:1.45;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-spotlight-actions{
+  flex-direction:column;align-items:stretch;gap:1px;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-spotlight-actions .link{
+  min-height:44px;display:flex;align-items:center;justify-content:center;gap:4px;
+  font-weight:600;font-size:13px;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .commander-browse-paths{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin:0;align-content:start;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .commander-browse-paths>.discovery-destination{
+  min-height:60px;padding:11px 14px;gap:12px;
+  border-radius:12px;background:var(--ec-tonal-control,#252525);
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .commander-browse-paths b{
+  font-size:14px;line-height:1.25;color:var(--text);letter-spacing:-.01em;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .commander-browse-paths small{
+  font-size:12px;line-height:1.2;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-color-grid{
+  grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-color-grid button{
+  min-height:64px;padding:7px 2px;gap:6px;min-width:0;font-size:11px;
+  border-radius:12px;background:var(--ec-tonal-control,#252525);
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-color-grid svg{
+  width:25px;height:25px;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-colors .credit{
+  margin:8px 0 0;line-height:1.4;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path-grid{
+  gap:10px;grid-auto-rows:1fr;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path{
+  display:grid;grid-template-columns:minmax(0,1fr);align-content:end;
+  min-height:0;aspect-ratio:5/3;gap:0;border-radius:12px;
+  background:#262626;isolation:isolate;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path::before{
+  position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;z-index:-2;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path::after{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(0deg,rgba(8,8,8,.98),rgba(8,8,8,.8) 42%,rgba(8,8,8,.15) 85%);
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path>span{
+  min-width:0;gap:3px;padding:10px 25px 10px 11px;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path b{
+  font-size:clamp(15px,3.9vw,20px);font-weight:650;line-height:1.15;color:#faf6ef;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path small{
+  color:#e0dfdc;font-size:12px;line-height:1.25;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path>svg{
+  width:14px;height:14px;bottom:12px;right:9px;color:#f1dfbd;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .commander-landing-status,
+.directory-archive[data-archive-mode="commanders"] .commander-world>.commander-rules{margin:0}
+.directory-archive[data-archive-mode="commanders"] .commander-results{
+  margin-top:13px;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-results .commander-general{
+  line-height:1.5;margin-bottom:14px;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world :is(.discovery-destination,.discovery-primary-action,.discovery-color-grid button):focus-visible{
+  outline:2px solid var(--chrome-accent);outline-offset:-2px;
+}
+@media(max-width:359px){
+  .directory-archive[data-archive-mode="commanders"] .commander-world{gap:22px}
+  .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-color-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-spotlight-content{gap:10px;padding:10px}
+  .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path>span{padding-inline-start:9px}
+}
+@media(min-width:650px){
+  .directory-archive[data-archive-mode="commanders"] .archive-masthead{gap:16px}
+  .directory-archive[data-archive-mode="commanders"] .commander-world{gap:30px}
+  .directory-archive[data-archive-mode="commanders"] .commander-feature-grid{
+    grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:end;gap:16px;
+  }
+  .directory-archive[data-archive-mode="commanders"] .commander-feature-grid.commander-feature-empty{grid-template-columns:minmax(0,1fr)}
+  .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-spotlight-content{
+    grid-template-columns:minmax(0,156px) minmax(0,1fr);gap:18px;padding:16px;
+  }
+  .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-spotlight-art{max-width:156px}
+  .directory-archive[data-archive-mode="commanders"] .commander-world .commander-browse-paths{gap:8px;align-content:stretch}
+  .directory-archive[data-archive-mode="commanders"] .commander-world .commander-browse-paths>.discovery-destination{min-height:70px}
+  .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path-grid{gap:12px}
+  .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-color-grid button{min-height:72px;font-size:13px}
+}
