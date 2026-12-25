@@ -21,13 +21,13 @@ const fixture=`<main id="app"><section class="home-page">
 <div class="viewer"><button id="viewer" class="btn">Viewer</button></div>
 </section></main>`;
 (async()=>{
- const runtime=engine==="webkit"?webkit:chromium;
- const browser=await runtime.launch({headless:true,...(engine==="chromium"&&process.env.EC_CHROMIUM_EXECUTABLE?{executablePath:process.env.EC_CHROMIUM_EXECUTABLE,args:["--no-sandbox"]}:{})});
+ const browser=await(engine==="webkit"?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
  try{
   for(const width of [320,390,430]){
-   const context=await browser.newContext({...devices[engine==="webkit"?"iPhone 13":"Pixel 7"],viewport:{width,height:844},reducedMotion:"no-preference"});
+   const context=await browser.newContext({...devices[engine==="webkit"?"iPhone 13":"Pixel 7"],viewport:{width,height:844},reducedMotion:"no-preference",serviceWorkers:"block"});
    try{
     const page=await context.newPage();
+    await page.route("**/*",route=>route.abort());
     await page.setContent("<html><body>"+fixture+"</body></html>");
     await page.addStyleTag({content:css});
     await page.addStyleTag({content:"#app{position:static;display:block} #app section{display:grid;gap:8px;position:static} #app button,#recent,#deck{position:relative;display:block;width:180px;min-height:44px} .viewer{position:static!important} .dt-hit{position:static!important;display:block}"});
