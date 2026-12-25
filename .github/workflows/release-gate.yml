@@ -32,6 +32,7 @@ jobs:
       main: ${{ steps.pr.outputs.main }}
       behind: ${{ steps.pr.outputs.behind }}
       sensitive: ${{ steps.pr.outputs.sensitive }}
+      responsive-layout: ${{ steps.pr.outputs.responsive-layout }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -143,10 +144,41 @@ jobs:
     uses: ./.github/workflows/installed-username-onboarding.yml
     with:
       ref: ${{ needs.resolve.outputs.head }}
-  sensitive-review:
-    name: Owner review PR ${{ needs.resolve.outputs.pr }} head ${{ needs.resolve.outputs.head }} base ${{ needs.resolve.outputs.main }}
+      responsive-layout: ${{ needs.resolve.outputs.responsive-layout == 'yes' }}
+  review-readiness:
+    # Move the existing exact-head and prior-live checks before the sole
+    # native approval prompt. Final writer repeats them after approval.
     needs: [resolve, tests, std-rules, std-calibration, std-contributions, std-role, std-mobile]
     if: needs.resolve.outputs.sensitive == 'yes' && needs.resolve.outputs.behind == '0' && needs.tests.outputs.conflict == 'no' && needs.tests.result == 'success' && needs.std-rules.result == 'success' && needs.std-calibration.result == 'success' && needs.std-contributions.result == 'success' && needs.std-role.result == 'success' && needs.std-mobile.result == 'success' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+      statuses: read
+      actions: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.main }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify existing standalone checks, exact candidate and prior live release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ needs.resolve.outputs.pr }}
+          TESTED_HEAD: ${{ needs.resolve.outputs.head }}
+          TESTED_MAIN: ${{ needs.resolve.outputs.main }}
+          RUN_ID: ${{ github.run_id }}
+        run: node .github/release/review-readiness.mjs
+  sensitive-review:
+    name: Owner review PR ${{ needs.resolve.outputs.pr }} head ${{ needs.resolve.outputs.head }} base ${{ needs.resolve.outputs.main }}
+    needs: [resolve, tests, std-rules, std-calibration, std-contributions, std-role, std-mobile, review-readiness]
+    if: needs.resolve.outputs.sensitive == 'yes' && needs.resolve.outputs.behind == '0' && needs.tests.outputs.conflict == 'no' && needs.tests.result == 'success' && needs.std-rules.result == 'success' && needs.std-calibration.result == 'success' && needs.std-contributions.result == 'success' && needs.std-role.result == 'success' && needs.std-mobile.result == 'success' && github.run_attempt == 1 && needs.review-readiness.result == 'success'
     environment: sensitive-release
     runs-on: ubuntu-latest
     timeout-minutes: 1
@@ -155,7 +187,7 @@ jobs:
       - name: Owner review receipt (no credentials or PR code)
         run: echo "Native environment approval step completed; final trusted gate verifies review history."
   release-gate:
-    needs: [resolve, tests, std-rules, std-calibration, std-contributions, std-role, std-mobile, sensitive-review]
+    needs: [resolve, tests, std-rules, std-calibration, std-contributions, std-role, std-mobile, review-readiness, sensitive-review]
     if: always() && needs.resolve.result == 'success' && needs.resolve.outputs.pr != ''
     runs-on: ubuntu-latest
     timeout-minutes: 45

@@ -75,6 +75,13 @@ jobs:
         run: |
           node --test tests/rules-intake.test.mjs
           node scripts/live-monitor/rules-intake.mjs
+      - name: Check card and official product source compatibility
+        if: always() && inputs.rehearsal != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 tests/catalog-intake.test.py
+          python3 scripts/live-monitor/catalog-intake.py
       - name: Upload screenshots and reports
         if: always()
         uses: actions/upload-artifact@v4

@@ -82,15 +82,24 @@ test("all five exact-head standard checks and merged unit suites fan out from th
   assert.match(units,/run-suites\.mjs base head/);
 });
 test("native owner approval and serialized merge remain a full join; every failure still reaches the trusted gate",()=>{
-  const review=job("sensitive-review"),merge=job("release-gate");
-  assert.deepEqual(deps("sensitive-review"),["resolve","tests",...standards]);
-  assert.deepEqual(deps("release-gate"),["resolve","tests",...standards,"sensitive-review"]);
+  const readiness=job("review-readiness"),review=job("sensitive-review"),merge=job("release-gate");
+  assert.deepEqual(deps("review-readiness"),["resolve","tests",...standards]);
+  assert.deepEqual(deps("sensitive-review"),["resolve","tests",...standards,"review-readiness"]);
+  assert.deepEqual(deps("release-gate"),["resolve","tests",...standards,"review-readiness","sensitive-review"]);
+  assert.doesNotMatch(readiness,/\bwrite\b/);
+  assert.match(readiness,/run: node \.github\/release\/review-readiness\.mjs/);
+  assert.match(readiness,/ref: \$\{\{ needs\.resolve\.outputs\.main \}\}/);
+  assert.match(readiness,/needs\.resolve\.outputs\.sensitive == 'yes'/);
+  assert.match(review,/needs\.review-readiness\.result == 'success'/);
   assert.match(review,/environment: sensitive-release/);
   assert.match(review,/needs\.resolve\.outputs\.sensitive == 'yes'/);
   assert.match(review,/needs\.resolve\.outputs\.behind == '0'/);
   assert.match(review,/needs\.tests\.outputs\.conflict == 'no'/);
   assert.match(review,/github\.run_attempt == 1/);
-  for(const name of ["tests",...standards])assert.ok(review.includes("needs."+name+".result == 'success'"),name);
+  for(const name of ["tests",...standards]){
+    assert.ok(review.includes("needs."+name+".result == 'success'"),name);
+    assert.ok(readiness.includes("needs."+name+".result == 'success'"),name);
+  }
   assert.match(merge,/if: always\(\) && needs\.resolve\.result == 'success' && needs\.resolve\.outputs\.pr != ''/);
   for(const name of standards)assert.ok(merge.includes(name+"=${{ needs."+name+".result }}"),name);
   for(const [key,value] of Object.entries({PR:"needs.resolve.outputs.pr",TESTED_HEAD:"needs.resolve.outputs.head",TESTED_MAIN:"needs.resolve.outputs.main",CONFLICT:"needs.tests.outputs.conflict",TESTS_RESULT:"needs.tests.result",SENSITIVE_REVIEW_RESULT:"needs.sensitive-review.result"})){
@@ -99,4 +108,18 @@ test("native owner approval and serialized merge remain a full join; every failu
   assert.match(merge,/group: release-merge/);
   assert.match(merge,/cancel-in-progress: false/);
   assert.match(merge,/run: node trusted\/\.github\/release\/gate\.mjs/);
+});
+
+test("visual target changes activate both protected browser suites through the mandatory exact-head mobile check",()=>{
+ const mobile=readFileSync(".github/workflows/installed-username-onboarding.yml","utf8");
+ const resolver=readFileSync(".github/release/resolve.mjs","utf8");
+ assert.match(resolver,/requiresResponsiveLayout\(files\)\?'yes':'no'/);
+ assert.ok(job("resolve").includes("responsive-layout: ${{ steps.pr.outputs.responsive-layout }}"));
+ assert.ok(job("std-mobile").includes("responsive-layout: ${{ needs.resolve.outputs.responsive-layout == 'yes' }}"));
+ assert.ok(mobile.includes("if: ${{ inputs.responsive-layout == true || steps.layout-scope.outputs.required == 'yes' }}"));
+ assert.match(mobile,/git diff --name-only HEAD\^1 HEAD -- tests\/fixtures\/responsive-layout-targets\.json/);
+ assert.match(mobile,/for width in 320 390; do[\s\S]*node tests\/home-responsive\.browser\.cjs[\s\S]*node tests\/library-responsive\.browser\.cjs/);
+ assert.match(mobile,/export EVERCRAFT_QA_ENGINE=webkit[\s\S]*export EVERCRAFT_QA_ENGINE=chromium/);
+ assert.ok(job("release-gate").includes("std-mobile=${{ needs.std-mobile.result }}"));
+ assert.ok(job("review-readiness").includes("needs.std-mobile.result == 'success'"));
 });

@@ -1,6 +1,7 @@
 // Trusted helpers: classify every changed path and require a genuine, run-bound
 // GitHub deployment approval for sensitive repository changes. No PR labels,
 // comments, actor name, or candidate-controlled file can authorize this path.
+import {isMobileRegressionPath,touchesMobileRegression} from './run-mobile-regressions.mjs';
 export const SENSITIVE_ENV='sensitive-release';
 const PROTECTED_REGRESSION=/^tests\/(?:installed-(?:signout-brand|social-full-screen)\.browser\.cjs|interaction-scroll-pacing\.browser\.cjs|scroll-pacing-(?:metrics|fixture)\.test\.cjs|support\/scroll-pacing-(?:metrics|fixture)\.cjs|overlay-interruption\.browser\.cjs|shared-sheet-exit-lifecycle\.browser\.cjs|fullscreen-detail-roundtrip\.browser\.cjs|viewer-shared-transition\.browser\.cjs|deck-library-navigation\.browser\.cjs|artwork-profile-readiness\.browser\.cjs|static-browse-rim\.browser\.cjs|static-library-material\.browser\.cjs|library-responsive\.browser\.cjs|feed-input-budget\.test\.cjs|scroll-indicator-work\.browser\.cjs|motion-settle\.test\.cjs|fullscreen-detail-return\.test\.cjs|artwork-readiness\.test\.cjs|shell-app-pin-compatibility\.test\.cjs|release-generated-shell-merge\.test\.mjs)$/;
 // Existing reviewed motion, raster, touch-input and release/rollback contracts
@@ -23,6 +24,8 @@ const LIVE_REGRESSION_CONTRACTS=new Set([
   'tests/home-cinematic.browser.cjs',
   'tests/home-expansion-link.browser.cjs',
   'tests/home-responsive.browser.cjs',
+  'tests/support/responsive-layout-targets.cjs',
+  'tests/responsive-layout-targets.test.cjs',
   'tests/native-touch-callout.test.cjs',
   'tests/non-card-sheet-pull.browser.cjs',
   'tests/non-card-sheet-pull.test.cjs',
@@ -34,9 +37,19 @@ const LIVE_REGRESSION_CONTRACTS=new Set([
   'tests/primary-banner-captions.browser.cjs',
   'tests/primary-entry-lifecycle.test.cjs',
   'tests/support/native-touch-callout.cjs',
+  'tests/support/local-home-screen.cjs',
+  'tests/mobile-regression-lane.test.mjs',
+  'tests/sensitive-release-approval.test.mjs',
+  'tests/card-chrome-handoff.test.cjs',
   'tests/support/sheet-raster-controls.cjs',
   'tests/sheet-raster-controls.test.cjs',
 ]);
+// Only the exact, non-executable PR description template can receive routine
+// edits without native review. All other GitHub configuration stays sensitive.
+const ROUTINE_METADATA='.github/pull_request_template.md';
+function routineMetadata(file,path){
+  return path===ROUTINE_METADATA&&file.filename===path&&file.status==='modified'&&!file.previous_filename;
+}
 const SENSITIVE=[/^\.github\//,/^CNAME$/,/^\.nojekyll$/,/^\.well-known\//];
 export async function changedPaths(api,repo,pr,expected){
   if(!Number.isSafeInteger(expected)||expected<0||expected>3000)throw Error('PR file list exceeds verification bound');
@@ -50,15 +63,28 @@ export async function changedPaths(api,repo,pr,expected){
   if(files.length!==expected||new Set(files.map(f=>f.filename)).size!==expected)throw Error('Incomplete or unstable PR file list');
   return files;
 }
+const RESPONSIVE_LAYOUT_PATHS=new Set([
+  'tests/fixtures/responsive-layout-targets.json',
+  'tests/support/responsive-layout-targets.cjs',
+  'tests/responsive-layout-targets.test.cjs',
+  'tests/home-responsive.browser.cjs',
+  'tests/library-responsive.browser.cjs',
+]);
+// The trusted gate, not a PR label or worker, decides when the geometry checks are mandatory.
+export function requiresResponsiveLayout(files){
+  return files.some(f=>RESPONSIVE_LAYOUT_PATHS.has(f.filename)||RESPONSIVE_LAYOUT_PATHS.has(f.previous_filename));
+}
 export function sensitivePaths(files){
   // Preserve the normal release lane for additions and ordinary test fixes.
   // Removing/renaming any test or fixture, or modifying a critical gate
   // contract, requires the same exact-run owner review as the release gate.
   // Deliberate retirement and rollback can still use that existing path.
   return [...new Set(files.flatMap(f=>[f.filename,f.previous_filename].filter(n=>
-    typeof n==='string'&&(SENSITIVE.some(r=>r.test(n))||
+    typeof n==='string'&&((SENSITIVE.some(r=>r.test(n))&&!routineMetadata(f,n))||
       (/^tests\//.test(n)&&(['removed','renamed','changed'].includes(f.status)||!!f.previous_filename))||
-      (f.status!=='added'&&(PROTECTED_REGRESSION.test(n)||LIVE_REGRESSION_CONTRACTS.has(n)))))))].sort();
+      (touchesMobileRegression(n)&&!(isMobileRegressionPath(n)&&f.filename===n&&f.status==='added'&&!f.previous_filename))||
+      (f.status!=='added'&&(PROTECTED_REGRESSION.test(n)||LIVE_REGRESSION_CONTRACTS.has(n)))||
+      (n==='tests/fixtures/responsive-layout-targets.json'&&(f.status!=='modified'||!!f.previous_filename))))))].sort();
 }
 export function ownerApproved({reviews,owner,environment,attempt,jobResult}){
   if(attempt!=='1'||jobResult!=='success'||!Array.isArray(reviews)||owner?.type!=='User'||

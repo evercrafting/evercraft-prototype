@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {changedPaths,sensitivePaths,ownerApproved,SENSITIVE_ENV} from '../.github/release/sensitive-review.mjs';
+import {changedPaths,sensitivePaths,requiresResponsiveLayout,ownerApproved,SENSITIVE_ENV} from '../.github/release/sensitive-review.mjs';
 const owner={type:'User',id:123},environment={name:SENSITIVE_ENV,id:456,protection_rules:[{type:'required_reviewers',reviewers:[{type:'User',reviewer:{id:123}}]}]};
 const approval={state:'approved',user:owner,environments:[{id:456,name:SENSITIVE_ENV}]};
 const good={owner,environment,reviews:[approval],attempt:'1',jobResult:'success'};
@@ -79,4 +79,27 @@ test('only native exact-run owner approval can admit a sensitive change',()=>{
   {environment:{...environment,protection_rules:[{type:'required_reviewers',reviewers:[{type:'User',reviewer:{id:124}}]}]}},
   {environment:{...environment,name:'github-pages'}},{owner:{type:'Organization',id:123}}])
   assert.equal(ownerApproved({...good,...patch}),false,JSON.stringify(patch));
+});
+
+test('routine application fixes, independent regression additions and PR description edits need no native review',()=>{
+ const routine=[{filename:'app.js',status:'modified'},{filename:'assets/new.svg',status:'added'},{filename:'tests/new-regression.test.cjs',status:'added'},{filename:'tests/ordinary.test.cjs',status:'modified'},{filename:'.github/pull_request_template.md',status:'modified'}];
+ assert.deepEqual(sensitivePaths(routine),[]);
+});
+test('routine metadata exception cannot cover deletion, renames, configuration or protected regression edits',()=>{
+ const template='.github/pull_request_template.md';
+ for(const change of [{filename:template,status:'removed'},{filename:template,status:'added'},{filename:template,status:'renamed',previous_filename:'.github/workflows/release-gate.yml'},{filename:'docs/template.md',status:'renamed',previous_filename:template},{filename:template},{filename:'.github/workflows/release-gate.yml',status:'modified'},{filename:'tests/home-responsive.browser.cjs',status:'modified'},{filename:'tests/old.test.cjs',status:'removed'}]) assert.ok(sensitivePaths([change]).length,JSON.stringify(change));
+});
+
+test('bounded visual target edits are ordinary but protected executable contracts remain sensitive',()=>{
+ const target='tests/fixtures/responsive-layout-targets.json';
+ const routine=[{filename:'styles.css',status:'modified'},{filename:target,status:'modified'}];
+ assert.deepEqual(sensitivePaths(routine),[]);
+ assert.equal(requiresResponsiveLayout(routine),true);
+ assert.equal(requiresResponsiveLayout([{filename:'app.js',status:'modified'}]),false);
+ for(const filename of ['tests/support/responsive-layout-targets.cjs','tests/responsive-layout-targets.test.cjs','tests/home-responsive.browser.cjs','tests/library-responsive.browser.cjs']){
+  assert.deepEqual(sensitivePaths([{filename,status:'modified'}]),[filename]);
+  assert.equal(requiresResponsiveLayout([{filename,status:'modified'}]),true);
+ }
+ for(const status of ['removed','renamed','added','changed',undefined])assert.ok(sensitivePaths([{filename:target,status}]).includes(target));
+ assert.equal(requiresResponsiveLayout([{filename:'archive.json',previous_filename:target,status:'renamed'}]),true);
 });

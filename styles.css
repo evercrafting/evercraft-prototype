@@ -3795,7 +3795,7 @@ input[type=search]::-webkit-search-decoration{display:none}
 }
 .home-page .home-recent>.vh2{grid-column:1/-1}
 .home-page .row-deck.recent-deck{
-  display:flex;flex-direction:column;align-items:stretch;
+  position:relative;display:flex;flex-direction:column;align-items:stretch;
   min-width:0;width:100%;min-height:44px;height:auto;gap:7px;margin:0;padding:0;
   border:0;border-radius:11px;background:transparent;text-align:start;
 }
@@ -3825,9 +3825,11 @@ input[type=search]::-webkit-search-decoration{display:none}
   white-space:normal;overflow:visible;overflow-wrap:anywhere;font-size:inherit;line-height:inherit;
 }
 .home-page .recent-deck-name>.when{
-  align-self:auto;flex:none;margin:0;padding:0;font-size:11px;line-height:1.3;
+  position:absolute;inset:6px 6px auto auto;z-index:1;pointer-events:none;
+  margin:0;padding:3px 6px;border-radius:6px;background:rgba(var(--bg-rgb),.82);
+  color:var(--text);font-size:10.5px;font-weight:500;line-height:1.3;
+  font-variant-numeric:tabular-nums;max-width:calc(100% - 12px);overflow:hidden;text-overflow:ellipsis
 }
-.home-page .recent-deck-name>.when::before{content:"·";margin-inline-end:4px}
 .home-page .recent-deck-name>[data-commander-cover-caption]{
   order:1;flex-basis:100%;min-width:0;margin:0;
 }
@@ -4629,15 +4631,46 @@ body:has(>.drawer[data-shell-overlay])>#dock{visibility:hidden}
 .discovery-deck-selector:not(.sheet-keyboard){
   max-height:min(92dvh,calc(100dvh - var(--sat,0px)));
 }
+/* Card-detail and fullscreen top chrome share one viewport-safe anchor.
+   Keep the existing grip size, rounded close target and card body/scroll
+   owners. The card sheet reaches the safe edge rather than placing its
+   controls a second time below a variable-height rounded sheet. */
+:root {
+  --ec-card-chrome-right:calc(10px + env(safe-area-inset-right,0px));
+  --ec-card-chrome-close-top:calc(var(--sat) + var(--ec-pull-row-height) + 4px);
+  --ec-card-chrome-width:min(100vw,var(--appw,720px));
+}
 .viewer .v-content .v-top {
-  height:calc(var(--sat) + 72px);
-  padding:calc(var(--sat) + var(--ec-pull-row-height)) max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));
+  width:var(--ec-card-chrome-width);align-self:center;flex:none;
+  height:calc(var(--sat) + 74px);
+  padding:calc(var(--sat) + var(--ec-pull-row-height)) var(--ec-card-chrome-right) 0 max(8px,env(safe-area-inset-left));
 }
 .viewer .v-top .v-close{order:3}
 .viewer .card-viewer-grip,.lb>.card-viewer-grip {
   top:var(--sat);z-index:4;
 }
-.lb :is(.lb-x,.lb-flip){top:calc(var(--sat) + var(--ec-pull-row-height) + 4px)}
+.lb :is(.lb-x,.lb-flip){top:var(--ec-card-chrome-close-top)}
+.lb .lb-x{right:calc((100vw - var(--ec-card-chrome-width))/2 + var(--ec-card-chrome-right))}
+/* Only card details, never ordinary utility/printing/filter sheets. */
+.sheet.picker.cdsheet:not(.sheet-keyboard){
+  top:var(--sat);height:calc(100dvh - var(--sat));max-height:calc(100dvh - var(--sat));
+  padding-block-start:0;
+}
+.sheet.cdsheet > .sheet-chrome.ec-sheet-chrome{padding-block-end:0}
+.sheet.cdsheet > .sheet-chrome > .card-viewer-grip{position:relative;left:auto;transform:none}
+.sheet.cdsheet > .sheet-chrome > .ec-sheet-close-row{
+  min-height:52px;padding-block-start:4px;align-items:flex-start;
+  margin-inline-end:calc(var(--ec-card-chrome-right) - 16px);
+}
+.card-viewer-grip::before{
+  position:absolute;top:calc((var(--ec-pull-row-height) - var(--ec-pull-grip-height))/2);left:50%;transform:translateX(-50%);
+}
+.card-viewer-grip .card-viewer-hint{position:absolute;top:16px;left:50%;transform:translateX(-50%);white-space:nowrap}
+.viewer.card-chrome-covered :is(.v-close,.card-viewer-grip),
+.cdsheet.card-chrome-covered :is(.cdx,.card-viewer-grip){
+  visibility:hidden!important;pointer-events:none!important;
+}
+
 .btn.ec-action--primary{
   border:1px solid #474747;background:var(--ec-graphite-action);color:var(--text);font-weight:680;
 }
@@ -6574,45 +6607,76 @@ img[data-deck-art-failed]{visibility:hidden}
   position:relative;grid-area:3/2/4/3;inset:auto;justify-self:end;align-self:center;
   min-width:44px;min-height:44px;width:44px;height:44px
 }
-/* Compact: retain the same ca() content, commander colors and identity border.
-   The 44px menu sits in a footer lane rather than forcing a whole extra row.
-   Long text and all metadata remain readable; exact card scans stay contained. */
+/* Compact: center the copy stack, artwork and independent 44px options
+   target. Status badges occupy the upper-right row, with equal flexible
+   space below the copy so the visual center cannot drift. */
 .decks-screen[data-library-layout=list] #dlist>.library-cover{
   grid-template-columns:clamp(68px,21vw,84px) minmax(0,1fr) 44px;
-  grid-template-rows:auto auto auto;column-gap:8px;row-gap:2px;
-  padding:10px;align-items:center
+  grid-template-rows:1fr auto minmax(16.85px,auto) 1fr;column-gap:4px;row-gap:0;
+  padding:10px 2px 10px 10px;align-items:center;align-content:center
 }
 .decks-screen[data-library-layout=list] #dlist>.library-cover>.deck-tile-art{
-  grid-area:1/1/4/2;aspect-ratio:1;align-self:center;
+  grid-area:1/1/5/2;aspect-ratio:1;align-self:center;
   min-inline-size:0;max-inline-size:100%;
 }
 .decks-screen[data-library-layout=list] #dlist>.library-cover>.deck-tile-art:has(>img[data-commander-full-card]:not([hidden])){
   aspect-ratio:488/680;max-width:100%;max-height:none
 }
 .decks-screen[data-library-layout=list] #dlist>.library-cover>.dt-txt{
-  grid-area:1/2/2/4;align-self:center;
+  grid-area:2/2/3/3;align-self:center;padding:0;text-align:center
 }
 .decks-screen[data-library-layout=list] #dlist>.library-cover .dt-txt h2{
   font-size:16px;line-height:1.22;margin-top:2px
 }
 .decks-screen[data-library-layout=list] #dlist>.library-cover .dt-commander{
-  font-size:11px;line-height:1.3
+  font-size:11px;line-height:1.3;justify-content:center
 }
 .decks-screen[data-library-layout=list] #dlist>.library-cover .dt-meta{
   margin-top:4px;gap:3px
 }
+/* Auto margins center a fitting strip but collapse when it overflows, keeping
+   the leading stat reachable in the existing horizontal scroll fallback. */
+.decks-screen[data-library-layout=list] #dlist>.library-cover .dt-meta>.chip:first-child{margin-inline-start:auto}
+.decks-screen[data-library-layout=list] #dlist>.library-cover .dt-meta>.chip:last-child{margin-inline-end:auto}
 .decks-screen[data-library-layout=list] #dlist>.library-cover .dt-meta .chip{
   height:22px;padding-inline:6px;font-size:11px
 }
 .decks-screen[data-library-layout=list] #dlist>.library-cover>.dt-cr{
-  grid-area:2/2/3/3;align-self:center;padding:0;color:var(--muted)
+  grid-area:3/2/5/3;align-self:end;margin:2px 0 1px;padding:0;color:var(--muted);
+  text-align:center;white-space:normal
 }
 .decks-screen[data-library-layout=list] #dlist>.library-cover>.dt-flags{
-  grid-area:3/2/4/3;align-self:center;padding:0;gap:4px
+  grid-area:1/2/2/4;align-self:start;justify-self:end;margin:0 10px 0 0;padding:0;gap:4px;
+  justify-content:flex-end;flex-wrap:nowrap
 }
+.decks-screen[data-library-layout=list] #dlist>.library-cover>.dt-flags>:is(.lo-tag,.pin-tag){
+  height:18px;padding-inline:6px;border-radius:6px;color:var(--muted);font-size:10px
+}
+.decks-screen[data-library-layout=list] #dlist>.library-cover>.dt-flags>.lo-tag{position:relative;inset-block-start:-4px}
+.decks-screen[data-library-layout=list] #dlist>.library-cover>.dt-flags>.pin-tag{width:24px;justify-content:center}
+.decks-screen[data-library-layout=list] #dlist>.library-cover>.dt-flags>.pin-tag svg{color:var(--muted)}
 .decks-screen[data-library-layout=list] #dlist>.library-cover>.dt-flags:empty{display:none}
 .decks-screen[data-library-layout=list] #dlist>.library-cover>.dt-more{
-  grid-area:2/3/4/4;align-self:center;justify-self:end
+  grid-area:1/3/5/4;align-self:center;justify-self:end
+}
+/* At very narrow phone widths keep the earlier full-width, one-line
+   assessment strip instead of shrinking the type or overlapping the menu.
+   The independent art and centered copy remain in the same compact tile. */
+@media(max-width:360px){
+  /* The assessment spans the options lane here. Its separate lower menu
+     must not force a matching tall spacer above the status badges. */
+  .decks-screen[data-library-layout=list] #dlist>.library-cover:has(.dt-meta>[data-deck-score]){
+    grid-template-rows:auto auto minmax(16.85px,auto) minmax(0,1fr);padding-block:6px
+  }
+  .decks-screen[data-library-layout=list] #dlist>.library-cover:has(.dt-meta>[data-deck-score])>.dt-txt{
+    grid-area:2/2/3/4
+  }
+  .decks-screen[data-library-layout=list] #dlist>.library-cover:has(.dt-meta>[data-deck-score])>.dt-more{
+    grid-area:3/3/5/4
+  }
+  .decks-screen[data-library-layout=list] #dlist>.library-cover:has(.dt-meta>[data-deck-score])>.dt-cr{
+    margin-bottom:5px
+  }
 }
 @media(max-width:649px){
   .decks-screen[data-library-layout=list] #dlist{row-gap:8px}
@@ -7375,7 +7439,7 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 }
 .directory-archive .discovery-path::before{
   content:"";display:block;flex:none;width:100%;aspect-ratio:5/3;
-  background-color:#292929;background-image:url(img/discovery-strategy-atlas.webp);
+  background-color:#292929;background-image:url(img/discovery-strategy-atlas.webp?v=real-cards-8b23c5367030);
   background-size:200% 500%;background-position:var(--strategy-x) var(--strategy-y);
   background-repeat:no-repeat;transition:filter .18s ease
 }
@@ -7965,6 +8029,15 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 #listmain .decklist-selection-bar [data-a=decklist-batch-confirm]{color:#ffb4b4}
 #listmain .decklist-selection-bar [data-a=decklist-batch-confirm]:disabled{color:var(--muted);opacity:.6}
 
+/* Cold side cards must never paint an empty rim or appear on load. Only the
+   decoded snapshot admitted at the selection boundary is visible on a side;
+   the real image keeps loading for instant promotion to the active slot. */
+.viewer .slot.side .slide:not([data-viewer-side-ready]){visibility:hidden}
+.viewer .slot.side .slide > .hi{visibility:hidden}
+.viewer .slot .slide > .viewer-side-preview{
+  position:absolute;inset:0;display:block;width:100%;height:100%;
+  border-radius:var(--cr);pointer-events:none;object-fit:cover;
+}
 /* Opened Decklist cards sit on a deep dark blur. Neighboring carousel cards
    stay visible but dimmer so a swipe still reads. The same dark blur starts
    with the tap and stays in sync with the shared artwork flight. */
@@ -8660,6 +8733,171 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 .directory-density-chevron svg{width:9px;height:9px}
 .directory-density-menu{--ec-picker-width:190px}
 .directory-density-menu .ec-instant-picker-option{min-height:44px}
+
+/* Commander Discovery editorial redesign. Deliberately scoped to this route:
+   the common cinematic header, browse grid, segmented track, viewer and dock
+   keep their approved geometry and motion. No extra scroll or overlay owner. */
+.directory-archive[data-archive-mode="commanders"] .archive-masthead{
+  gap:6px;
+}
+.directory-archive[data-archive-mode="commanders"] .discovery-route-nav{
+  justify-content:flex-end;
+}
+.directory-archive[data-archive-mode="commanders"] .discovery-route-nav>a{
+  width:auto;min-height:44px;padding:7px 4px 7px 10px;gap:7px;
+  background:transparent;color:var(--muted);font-size:13px;font-weight:600;
+  justify-content:flex-end;
+}
+.directory-archive[data-archive-mode="commanders"] .discovery-route-nav>a>svg{
+  width:15px;height:15px;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:24px;min-width:0;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world>.directory-section,
+.directory-archive[data-archive-mode="commanders"] .commander-feature-grid>.directory-section{
+  width:100%;min-width:0;margin:0;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .directory-heading{
+  margin:0 0 12px;line-height:1.2;font-size:clamp(20px,4.8vw,26px);letter-spacing:-.025em;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .directory-heading-row{
+  align-items:center;min-height:44px;gap:8px;margin:0 0 8px;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .directory-heading-row>.directory-heading{margin:0}
+.directory-archive[data-archive-mode="commanders"] .commander-world>.discovery-primary-action{
+  min-height:50px;margin:0;padding-inline:17px;
+  background:var(--ec-tonal-control-selected,#323232);color:#f1dfbd;
+  border-radius:14px;font-size:15px;letter-spacing:-.015em;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-feature-grid{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-spotlight-content{
+  grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr);gap:14px;
+  min-height:0;padding:12px;border-radius:16px;background:#202020;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-spotlight-art{
+  max-width:176px;border-radius:8px;align-self:center;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-spotlight-copy{
+  gap:8px;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-spotlight-copy h3{
+  font-size:clamp(19px,5.1vw,27px);line-height:1.13;letter-spacing:-.035em;
+  color:var(--text);
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-spotlight-copy p{
+  color:var(--muted);font-size:13px;line-height:1.45;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-spotlight-actions{
+  flex-direction:column;align-items:stretch;gap:1px;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-spotlight-actions .link{
+  min-height:44px;display:flex;align-items:center;justify-content:center;gap:4px;
+  font-weight:600;font-size:13px;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .commander-browse-paths{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin:0;align-content:start;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .commander-browse-paths>.discovery-destination{
+  min-height:60px;padding:11px 14px;gap:12px;
+  border-radius:12px;background:var(--ec-tonal-control,#252525);
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .commander-browse-paths b{
+  font-size:14px;line-height:1.25;color:var(--text);letter-spacing:-.01em;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .commander-browse-paths small{
+  font-size:12px;line-height:1.2;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-color-grid{
+  grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-color-grid button{
+  min-height:64px;padding:7px 2px;gap:6px;min-width:0;font-size:11px;
+  border-radius:12px;background:var(--ec-tonal-control,#252525);
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-color-grid svg{
+  width:25px;height:25px;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-colors .credit{
+  margin:8px 0 0;line-height:1.4;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path-grid{
+  gap:10px;grid-auto-rows:1fr;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path{
+  display:grid;grid-template-columns:minmax(0,1fr);align-content:center;
+  min-height:0;aspect-ratio:5/3;gap:0;border-radius:12px;
+  background:#222;isolation:isolate;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path::before{
+  position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;z-index:-2;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path::after{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(90deg,rgba(8,8,8,.25),rgba(8,8,8,0) 55%);
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path>span{
+  min-width:0;width:58%;gap:4px;padding:9px 4px 20px 11px;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path b{
+  font-size:clamp(13px,3.7vw,20px);font-weight:650;line-height:1.15;color:#faf6ef;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path small{
+  color:#e0dfdc;font-size:11px;line-height:1.25;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path>svg{
+  width:13px;height:13px;bottom:8px;left:11px;right:auto;color:#f1dfbd;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .commander-strategy-credits{
+  margin-top:8px;color:var(--muted);font-size:12px;line-height:1.5;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .commander-strategy-credits summary{
+  display:list-item;min-height:44px;padding-block:12px;cursor:pointer;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .commander-strategy-credits ul{
+  display:grid;gap:4px;margin:0 0 8px;padding-left:18px;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .commander-strategy-credits a{
+  color:var(--text);
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .commander-landing-status,
+.directory-archive[data-archive-mode="commanders"] .commander-world>.commander-rules{margin:0}
+.directory-archive[data-archive-mode="commanders"] .commander-results{
+  margin-top:13px;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-results .commander-general{
+  line-height:1.5;margin-bottom:14px;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world :is(.discovery-destination,.discovery-primary-action,.discovery-color-grid button):focus-visible{
+  outline:2px solid var(--chrome-accent);outline-offset:-2px;
+}
+@media(max-width:359px){
+  .directory-archive[data-archive-mode="commanders"] .commander-world{gap:22px}
+  .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-color-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-spotlight-content{gap:10px;padding:10px}
+  .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path>span{padding:7px 3px 18px 9px;gap:3px}
+  .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path b{font-size:12px;line-height:1.15}
+  .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path>svg{left:9px}
+}
+@media(min-width:650px){
+  .directory-archive[data-archive-mode="commanders"] .archive-masthead{gap:16px}
+  .directory-archive[data-archive-mode="commanders"] .commander-world{gap:30px}
+  .directory-archive[data-archive-mode="commanders"] .commander-feature-grid{
+    grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:end;gap:16px;
+  }
+  .directory-archive[data-archive-mode="commanders"] .commander-feature-grid.commander-feature-empty{grid-template-columns:minmax(0,1fr)}
+  .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-spotlight-content{
+    grid-template-columns:minmax(0,156px) minmax(0,1fr);gap:18px;padding:16px;
+  }
+  .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-spotlight-art{max-width:156px}
+  .directory-archive[data-archive-mode="commanders"] .commander-world .commander-browse-paths{gap:8px;align-content:stretch}
+  .directory-archive[data-archive-mode="commanders"] .commander-world .commander-browse-paths>.discovery-destination{min-height:70px}
+  .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path-grid{gap:12px}
+  .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-color-grid button{min-height:72px;font-size:13px}
+}
 
 /* Complete card scans can have white JPEG/WebP pixels outside the physical
    rounded corners (e.g. Soul Warden MM3). Clip only the raster at the same

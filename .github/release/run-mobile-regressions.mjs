@@ -1,0 +1,51 @@
+import {createHash} from 'node:crypto';
+import {existsSync,lstatSync,readdirSync,readFileSync} from 'node:fs';
+import {resolve,join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {spawnSync} from 'node:child_process';
+
+// One flat standalone browser case per immutable file; no registration list,
+// mutable test-selection fixture, or directory/package shadowing.
+export const MOBILE_REGRESSION_DIR='tests/mobile-regressions';
+export const MOBILE_REGRESSION_NAME=/^[a-z0-9]+(?:-[a-z0-9]+)*\.browser\.cjs$/;
+const validName=name=>name.length<=112&&name.endsWith('.browser.cjs')&&MOBILE_REGRESSION_NAME.test(name);
+export const isMobileRegressionPath=path=>typeof path==='string'&&
+  path.startsWith(MOBILE_REGRESSION_DIR+'/')&&validName(path.slice(MOBILE_REGRESSION_DIR.length+1));
+export const touchesMobileRegression=path=>typeof path==='string'&&
+  (path===MOBILE_REGRESSION_DIR||path.startsWith(MOBILE_REGRESSION_DIR+'/'));
+function inventory(root){
+  const directory=join(root,MOBILE_REGRESSION_DIR);
+  if(!existsSync(directory))return [];
+  if(!lstatSync(directory).isDirectory())throw Error('Mobile regression registry must be a real directory');
+  return readdirSync(directory).sort().map(name=>{
+    const file=join(directory,name);
+    if(!validName(name)||!lstatSync(file).isFile())
+      throw Error('Invalid mobile regression registry entry: '+name);
+    return {name,hash:createHash('sha256').update(readFileSync(file)).digest('hex')};
+  });
+}
+export function runMobileRegressions(root,{engine,spawn=spawnSync,log=console.log}={}){
+  if(!['webkit','chromium'].includes(engine))throw Error('Invalid mandatory mobile regression engine');
+  const cases=inventory(root);
+  if(!cases.length)throw Error('Missing permanent mobile regression cases');
+  const verifyInventory=()=>{
+    if(JSON.stringify(inventory(root))!==JSON.stringify(cases))
+      throw Error('Mobile regression registry changed during execution');
+  };
+  log('Mandatory '+engine+' append-only browser cases: '+cases.length);
+  for(const {name} of cases){
+    verifyInventory();
+    const result=spawn(process.execPath,[join(root,MOBILE_REGRESSION_DIR,name)],{
+      cwd:root,stdio:'inherit',timeout:120000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine}
+    });
+    if(result.error||result.status!==0)throw Error(name+' regression failed on '+engine+
+      ': '+(result.error?.message||result.signal||result.status));
+    verifyInventory();
+    log('PASS '+engine+' '+name);
+  }
+  return cases.length;
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
+  try{runMobileRegressions(process.cwd(),{engine:process.env.EVERCRAFT_QA_ENGINE})}
+  catch(error){console.error(error);process.exitCode=1}
+}

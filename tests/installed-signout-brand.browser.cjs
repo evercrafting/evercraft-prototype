@@ -388,4 +388,12 @@ async function exerciseInstantPicker(page,selector,option,expected){
    assert.equal(result.status,0,suite+' regression failed on '+engine);
    if(headed)assert.equal(headed.status,0,'headed WebKit behavioral or calibrated timing regression failed');
  }
+ // Append-only browser cases extend the already-required mobile journey.
+ // The existing suites above keep their exact invocation and assertions.
+ // New files need no edit to this protected executable or to a manifest.
+ const additions=spawnSync(process.execPath,[path.join(root,'.github/release/run-mobile-regressions.mjs')],{
+   cwd:root,stdio:'inherit',timeout:360000,env:{...process.env,EVERCRAFT_QA_ENGINE:engine}
+ });
+ assert.equal(additions.error,undefined,'append-only mobile regression execution failed');
+ assert.equal(additions.status,0,'append-only mobile regression failed on '+engine);
 })().catch(e=>{console.error(e);process.exitCode=1});

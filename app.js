@@ -2922,7 +2922,7 @@ function le(content,classes,{fromDeckOptions=false,fromCardActions=false,returnF
   sheet.setAttribute("aria-modal","true");
   // The full-screen scratch builder is deliberately not swipe-to-dismiss.
   const swipe=!!gesture||!sheet.matches(".scratch-builder");
-  sheet.innerHTML='<div class="sheet-chrome'+(swipe?" ec-sheet-chrome":"")+'">'+(swipe?sheetGripMarkup():"")+'</div><div class="sheet-scroll" tabindex="0">'+content+"</div>";
+  sheet.innerHTML='<div class="sheet-chrome'+(swipe?" ec-sheet-chrome":"")+'">'+(swipe?(sheet.classList.contains("cdsheet")?cardViewerGrip(false):sheetGripMarkup()):"")+'</div><div class="sheet-scroll" tabindex="0">'+content+"</div>";
   if(handoff){
     // The backdrop and page lock stay put as the outgoing panel is replaced.
     sheet.dataset.deckHandoff="";
@@ -4431,13 +4431,13 @@ var ri="";function Tn(e){if(accountShellDocument&&(!accountShellDocument.editor|
 // catalog or signed-in data until a real destination is selected.
 const exploreRoots=new Set(["home","decks","new","tools","cards"]);
 const exploreDestinations=[
-  {href:"#/new",title:"New Releases",icon:'<img class="explore-destination-art" src="img/explore/dragon-awakening-320.webp" width="320" height="320" alt="" decoding="async" draggable="false">'},
-  {href:"#/cards/commanders",title:"Commander Discovery",icon:'<img class="explore-destination-art" src="img/explore/iron-crown-320.webp" width="320" height="320" alt="" decoding="async" draggable="false">'}
+  {href:"#/new",title:"New Releases",icon:'<img class="explore-destination-art" src="img/explore/champagne-new-releases-v1.svg" width="320" height="320" alt="" decoding="async" draggable="false">'},
+  {href:"#/cards/commanders",title:"Commander Discovery",icon:'<img class="explore-destination-art" src="img/explore/champagne-commander-discovery-v1.svg" width="320" height="320" alt="" decoding="async" draggable="false">'}
 ];
 // The approved Grimoire preview is visual only until the existing Collections admission is ready.
-const grimoireExploreDestination={href:"#/collections",title:"Grimoire",icon:'<img class="explore-destination-art" src="img/explore/ancient-codex-320.webp" width="320" height="320" alt="" decoding="async" draggable="false">'};
+const grimoireExploreDestination={href:"#/collections",title:"Grimoire",icon:'<img class="explore-destination-art" src="img/explore/champagne-grimoire-v1.svg" width="320" height="320" alt="" decoding="async" draggable="false">'};
 // Inbox is a visual-only preview; no Social route, data or permission is exposed.
-const inboxExploreDestination={href:null,title:"Inbox",icon:'<img class="explore-destination-art" src="img/explore/raven-courier-320.webp" width="320" height="320" alt="" decoding="async" draggable="false">'};
+const inboxExploreDestination={href:null,title:"Inbox",icon:'<img class="explore-destination-art" src="img/explore/champagne-inbox-v1.svg" width="320" height="320" alt="" decoding="async" draggable="false">'};
 const exploreModalKey="ecExplore";
 const exploreAnchorKey="ecExploreOrigin";
 let explorePanel,exploreBackPending=false,exploreQueued=null,exploreIntent=0,exploreReturnOrigin=null;
@@ -5632,6 +5632,23 @@ function positionCommanderLayer(img,box,rotated,target,measured){
       left:(box.x*vw+(w-h)/2)+"px",top:(box.y*vh+(h-w)/2)+"px",transform:"rotate(-90deg)"});
   }else Object.assign(img.style,{width:pct(box.w),height:pct(box.h),left:pct(box.x),top:pct(box.y)});
 }
+// An incomplete contrast/silhouette result is not a verified head location.
+// On automatic deck covers, retain the top of the exact illustration whenever
+// we can do so without losing a detected head. Keep reviewed, manual and
+// source-window compositions and all unrelated card thumbnail framing intact.
+function layoutAutomaticCommanderCover(framing,key,frame,imageWidth,imageHeight,width,height,options){
+  const box=framing.layout(frame,imageWidth,imageHeight,width,height,options);
+  if(!box||box.h<=1+1e-8||options.crop||options.nudge||options.window||
+      !["tile","overview","decklist","thumbnail-box"].includes(options.surface)||
+      framing.explicitFrame(key))return box;
+  const head=framing.valid(frame)&&frame.head;
+  // A genuine lower subject may not fit at the top; retain its solved frame.
+  if(head&&head[3]*box.h>1+1e-8)return box;
+  const upperLoss=head?Math.min(.025,head[1]):0;
+  const y=Math.max(box.y,upperLoss?-upperLoss*box.h:0);
+  if(y===box.y)return box;
+  return {...box,y,py:Math.max(0,Math.min(1,y/(1-box.h)))};
+}
 function paintCommanderFrame(img){
   if(!img.isConnected||!img.naturalWidth||!img.commanderFrame)return;
   const surface=img.dataset.commanderSurface,thumbnail=surface==="thumbnail";
@@ -5648,7 +5665,7 @@ function paintCommanderFrame(img){
   // can otherwise leave a one-pixel gap in an exact-aspect viewport.
   const measured=img.dataset.commanderCinematic&&target.matches(".deck-tile-art,.lay-art,.decklist-commander-art")
     ?target.getBoundingClientRect():null;
-  const framed=framing.layout(img.commanderFrame===true?null:img.commanderFrame,
+  const framed=layoutAutomaticCommanderCover(framing,img.dataset.commanderFrame,img.commanderFrame===true?null:img.commanderFrame,
     ...commanderArtSize(img),measured?.width||target.clientWidth,measured?.height||target.clientHeight,
     {thumbnail,surface,nudge,crop,window:windowBox});
   const box=framing.imageBox(framed,windowBox);
@@ -6474,7 +6491,7 @@ const primaryBannerSrcset=route=>[888,1290,1674].map(width=>primaryBannerPath(ro
 // exact decoded DOM image for the bounded visible surfaces, and mount it instead
 // of constructing a new asynchronous image on each route visit.
 const surfaceArt=new Map();
-const exploreArtPaths=["img/explore/dragon-awakening-320.webp","img/explore/iron-crown-320.webp","img/explore/ancient-codex-320.webp","img/explore/raven-courier-320.webp"];
+const exploreArtPaths=["img/explore/champagne-new-releases-v1.svg","img/explore/champagne-commander-discovery-v1.svg","img/explore/champagne-grimoire-v1.svg","img/explore/champagne-inbox-v1.svg"];
 function stageSurfaceArt(key,source,{fallback=null,priority="low",cors=false,onDecoded=null}={}){
   const prior=surfaceArt.get(key);
   if(prior?.source===source&&prior.cors===cors&&
@@ -14069,6 +14086,67 @@ async function flipViewerFace(){
     }
   }
 }
+// The side rail is a presentation snapshot, not an asynchronous image loader.
+// A card can join it only at a deliberate selection boundary. Warm artwork
+// still enters with the existing carousel motion; cold artwork stays out of
+// the paint tree until the next navigation, without delaying the active card.
+function clearViewerSidePreview(slot){
+  slot.sidePreview?.remove();
+  slot.sidePreview=null;
+  delete slot.el.querySelector(".slide").dataset.viewerSideReady;
+}
+function prepareViewerSidePreview(slot,card,key,sources){
+  const slide=slot.el.querySelector(".slide");
+  if(slot.sidePreviewKey!==key){
+    clearViewerSidePreview(slot);
+    slot.sidePreviewKey=key;
+  }
+  if(!slot.k){
+    // Keep the exact snapshot under a promoted card until its real image
+    // paints; never remove the only decoded artwork during a horizontal swipe.
+    delete slide.dataset.viewerSideReady;
+    return;
+  }
+  if(slot.el.style.visibility==="hidden"){
+    clearViewerSidePreview(slot);
+    return;
+  }
+  if(slot.sidePreviewEpoch===L.sidePreviewEpoch)return;
+  slot.sidePreviewEpoch=L.sidePreviewEpoch;
+  if(slot.sidePreview){
+    slide.dataset.viewerSideReady="1";
+    return;
+  }
+  const ready=image=>image?.complete&&image.naturalWidth>0&&image.naturalHeight>0;
+  const urls=[...new Set(sources.filter(Boolean))];
+  let artwork=slot.key===key&&urls.includes(slot.hi.dataset.viewerArt)&&ready(slot.hi)?slot.hi:
+    urls.map(url=>readyArtwork.get(url)).find(ready);
+  if(!artwork&&M.base==="list"){
+    // The currently mounted grid can already own a decoded responsive or
+    // recovered exact printing even when the preload cache is cold.
+    const grid=document.getElementById("g-"+card.s)?.querySelector(":scope > .open > img.cardimg");
+    const normal=deckTileSource(card,Te(card,false),ge(card)).url;
+    const matches=[...urls,normal,Is(normal)].filter(Boolean).some(url=>{
+      try{return new URL(url,location.href).href===grid?.currentSrc;}catch{return false;}
+    });
+    if(matches&&ready(grid))artwork=grid;
+  }
+  if(!artwork)return;
+  const bitmap=document.createElement("canvas");
+  const scale=Math.min(1,560/Math.max(artwork.naturalWidth,artwork.naturalHeight));
+  bitmap.width=Math.max(1,Math.round(artwork.naturalWidth*scale));
+  bitmap.height=Math.max(1,Math.round(artwork.naturalHeight*scale));
+  try{
+    const context=bitmap.getContext("2d");
+    if(!context)return;
+    context.drawImage(artwork,0,0,bitmap.width,bitmap.height);
+  }catch{return;}
+  bitmap.className="viewer-side-preview";
+  bitmap.setAttribute("aria-hidden","true");
+  slide.insertBefore(bitmap,slot.hi);
+  slot.sidePreview=bitmap;
+  slide.dataset.viewerSideReady="1";
+}
 function Od(e,t){if(L.back&&t===0){const back=reverseFaceArtwork(e,ge(e),true);if(back)return back}return M.base==="upgrades"?upgradeImage(e):Te(e,!0)}function Ki(){
   for(let offset=-3;offset<=3;offset++){
     if(L.list.length<2&&offset)continue;
@@ -14091,6 +14169,8 @@ function Od(e,t){if(L.back&&t===0){const back=reverseFaceArtwork(e,ge(e),true);i
   }
   if(!a){
     e.decklistArtworkBridge?.release();
+    clearViewerSidePreview(e);
+    e.sidePreviewKey=null;
     e.centered=false;
     e.artworkRequest=null;
     e.key=null;
@@ -14111,6 +14191,9 @@ function Od(e,t){if(L.back&&t===0){const back=reverseFaceArtwork(e,ge(e),true);i
   const tile=!selectedBack&&L.tileArt?.get(a.s);
   const sources=upgrade&&!selectedBack?synergyArtSources(a):
     [...new Set([r,fallback,Is(fallback)].filter(Boolean))];
+  // Before starting any async load, fix the visible side artwork for this
+  // selection. Neither its completion callback nor a resize can admit a side.
+  prepareViewerSidePreview(e,a,s,sources);
   const promoted=e.k===0&&!e.centered;
   e.centered=e.k===0;
   if(e.key===s&&!t&&(!promoted||e.hi.classList.contains("on"))&&
@@ -14196,6 +14279,9 @@ function Od(e,t){if(L.back&&t===0){const back=reverseFaceArtwork(e,ge(e),true);i
   if(sources[0]!==ready||!ready)load(0);
 }function ba(e){var t=Vi(),n=12,a=document.getElementById("track");
   if(a){
+    if(L.sidePreviewList!==L.list||L.sidePreviewIndex!==L.i){
+      L.sidePreviewList=L.list;L.sidePreviewIndex=L.i;L.sidePreviewEpoch={};
+    }
     document.querySelector("#car .v-arrow.l").disabled=!$i(-1);
     document.querySelector("#car .v-arrow.r").disabled=!$i(1);
   }
@@ -14248,12 +14334,15 @@ function Nn(step,dragOffset){
 const cardViewerLearnKey="evercraft.card-viewer.swipe-learned";
 let cardViewerLearned=false;
 try{cardViewerLearned=localStorage.getItem(cardViewerLearnKey)==="1"}catch(error){}
-function cardViewerGrip(){
-  return sheetGripMarkup("card-viewer-grip",cardViewerLearned?"":'<span class="card-viewer-hint">Swipe down to close</span>');
+function cardViewerGrip(showHint=true){
+  return sheetGripMarkup("card-viewer-grip",cardViewerLearned||!showHint?"":'<span class="card-viewer-hint">Swipe down to close</span>');
 }
 function markCardViewerSwipe(){
   if(cardViewerLearned)return;
   cardViewerLearned=true;
+  // The hint is shared across the mounted detail and full-card view. Retire
+  // it from both at once so minimizing cannot resurrect the learned hint.
+  document.querySelectorAll(".card-viewer-grip .card-viewer-hint").forEach(hint=>hint.remove());
   try{localStorage.setItem(cardViewerLearnKey,"1")}catch(error){}
 }
 function cardPullSample(pull,y){
@@ -14871,7 +14960,7 @@ function Rd({keepPosition=false}={}){
   for(const animation of viewer.getAnimations({subtree:true}))animation.cancel();
   xn();
   releaseCoreModal(viewer,!keepPosition&&!decklistReturn);
-  L.slots=[];L.tileArt=null;
+  L.slots=[];L.tileArt=null;L.sidePreviewList=null;L.sidePreviewEpoch=null;
   document.body.classList.remove("viewing");
   document.documentElement.style.overflow="";
   // The nested printing sheet must not schedule a second scroll restoration
@@ -16184,9 +16273,18 @@ function animateSharedCard(view,{from,to,shadeFrom,shadeTo,surfaceFrom,surfaceTo
     returningSwipe?[{opacity:surfaceFrom},{offset:.37,opacity:surfaceFrom},{opacity:surfaceTo}]:[{opacity:surfaceFrom},{opacity:surfaceTo}];
   const backdrop=view.d.hasAttribute("data-steady-matte")?null:bg.animate(shadeFrames,returnOpacity);
   const underlay=surface?.animate(surfaceFrames,returnOpacity);
-  const controls=[...view.d.querySelectorAll(".lb-x,.lb-flip,.card-viewer-grip")].map((el,i)=>
-    el.animate(sharedReveal?cardFlightOpacityFrames(controlFrom?.[i]??shadeFrom,shadeTo,"content",opening,handoff):[{opacity:shadeFrom},{opacity:shadeTo}],
-      sharedReveal?returnOpacity:timing));
+  const controls=[...view.d.querySelectorAll(".lb-x,.lb-flip,.card-viewer-grip")].flatMap((el,i)=>{
+    // The X and grip are stationary top chrome, not part of the card flight.
+    // At entry the fullscreen pair already owns the exact viewport position.
+    // A second (delayed) opacity animation creates the visible blink between
+    // the underlying pair and this one. Keep flip/material/art clocks intact.
+    if(opening&&el.matches(".lb-x,.card-viewer-grip")){
+      el.style.opacity="1";
+      return [];
+    }
+    return [el.animate(sharedReveal?cardFlightOpacityFrames(controlFrom?.[i]??shadeFrom,shadeTo,"content",opening,handoff):[{opacity:shadeFrom},{opacity:shadeTo}],
+      sharedReveal?returnOpacity:timing)];
+  });
   const motions=[art,backdrop,underlay,...controls].filter(Boolean);
   view.sharedMotion=motions;
   const finish=()=>{
@@ -16324,6 +16422,9 @@ function promoteSharedReturn(view,restore=true){
   view.d.style.display="none";
   view.d.inert=true;
   view.d.setAttribute("aria-hidden","true");
+  // Only after fullscreen is no longer painting may detail chrome own its
+  // stationary pixels again. Never uncover a second pair during the flight.
+  view.coveredChrome?.classList.remove("card-chrome-covered");
   // The bitmap and regular controls are restored immediately. Keep the
   // nonpainting node until the browser acknowledges its history traversal:
   // a detached dialog is a settled close, not merely an animation handoff.
@@ -16539,6 +16640,11 @@ function openDecodedCard(e,r,image,selection){
   if(sourceSurface?.classList.contains("decklist-card-viewer"))k.dataset.sharedDecklist="";
   mountShellOverlay(k);var reverse=reverseFaceArtwork(l,p,true),x=Vr(s);updateFaceControl(k.querySelector(".lb-flip"),reverse,i);C.style.cssText="left:"+x.x+"px;top:"+x.y+"px;width:"+x.w+"px;height:"+x.h+"px",W={d:k,img:C,src:f,srcImg:e,y:v,sheetY:g,f:x,s:1,tx:0,ty:0,t0:y,red:w,c:l,back:i,ar:s,opened:0,lo:r};var T=Hd(e,a);W.list=T.list,W.i=T.i,W.fromCD=T.fromCD;
   const view=W;
+  // All card detail callers (including a printing opened from the sheet)
+  // give up the top chrome synchronously. Their markup, focus and gesture
+  // owners remain mounted; only painting and hit testing are suppressed.
+  view.coveredChrome=e.closest(".viewer,.cdsheet");
+  view.coveredChrome?.classList.add("card-chrome-covered");
   view.directoryDetail=selection.directoryDetail===true;
   const directorySheet=view.directoryDetail&&e.closest(".cdsheet");
   if(directorySheet){
@@ -17978,6 +18084,8 @@ function bindCommanderBrowse(input,results){
     const previous=results.contains(document.activeElement)?document.activeElement:null;
     const focusSelector=previous?.dataset.commanderTab?'[data-commander-tab="'+previous.dataset.commanderTab+'"]':
       previous?.dataset.commanderLayout?'[data-commander-layout="'+previous.dataset.commanderLayout+'"]':
+      previous?.dataset.commanderStrategy?'[data-commander-strategy="'+CSS.escape(previous.dataset.commanderStrategy)+'"]':
+      previous?.dataset.commanderColor?'[data-commander-color="'+CSS.escape(previous.dataset.commanderColor)+'"]':
       previous?.dataset.key?'[data-key="'+CSS.escape(previous.dataset.key)+'"]':null;
     const query=input.value.trim().toLowerCase(),filters=cleanDirectoryFilters(discoveryFilterPrefs());
     const candidates=pool.filter(card=>(!query||String(card.n).toLowerCase().includes(query))&&commanderMatchesFilters(card,filters));
@@ -18007,18 +18115,7 @@ function bindCommanderBrowse(input,results){
     if(isDiscovery){
       const neutral={used:new Set(),mainboard:new Set(),themes:new Set(),tribes:new Set(),colors:new Set()};
       const curated=commanderDiscoveryRows(pool,neutral),recent=curated.recent,lead=curated.buildAround;
-      const shelf=(items,title,note,action,primary=false)=>items.length?'<section class="directory-section"><div class="directory-heading-row'+(primary?' archive-result-heading':'')+'"><h2 class="directory-heading">'+title+'</h2>'+
-        (primary?archiveLayout():action?'<button type="button" class="link" data-commander-tab="'+action+'">See all '+m.next+'</button>':"")+'</div>'+
-        (note?'<p class="commander-general">'+note+'</p>':"")+cardList(items)+'</section>':"";
-      directoryReplaceResults(results,'<div class="discovery-hub commander-world">'+
-        '<button class="discovery-primary-action" data-commander-tab="all"><span>Browse all commanders</span>'+m.next+'</button>'+
-        discoveryStrategyPaths(true)+discoveryColorPaths()+commanderEditorialSpotlight(lead[0],false)+
-        shelf(lead.slice(1),"Build-around commanders","",null,true)+
-        shelf(recent,"New Commanders","","new")+
-        '<div class="discovery-destinations"><button class="discovery-destination" data-commander-tab="for-you"><span><b>Build-around commanders</b><small>Explore multiple deckbuilding strengths</small></span>'+m.next+'</button>'+
-        '<button class="discovery-destination" data-commander-tab="hidden-gems"><span><b>Focused mechanics</b><small>Find specific build-around engines</small></span>'+m.next+'</button>'+
-        '<button class="discovery-destination" data-commander-tab="new"><span><b>New Commanders</b><small>Discover newly released commanders</small></span>'+m.next+'</button></div>'+
-        (missing?'<p class="credit" role="status">Catalog unavailable. Showing available cards.</p>':"")+'<p class="commander-rules">'+commanderRules+'</p></div>');
+      directoryReplaceResults(results,commanderLandingMarkup({lead,recent,layout:archiveLayout(),cardList,missing}));
       if(focusSelector)results.querySelector(focusSelector)?.focus({preventScroll:true});
       return;
     }
@@ -18086,10 +18183,12 @@ function bindCommanderBrowse(input,results){
     const color=event.target.closest("[data-commander-color]");
     if(color&&Object.hasOwn(directoryLabels,color.dataset.commanderColor)){
       commanderBrowse.tab="all";commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";commanderBrowse.scroll=0;screen.scrollTop=0;
-      setDiscoveryFilterPrefs({colors:color.dataset.commanderColor});persistDeviceLocalState();directorySyncFilterButton();update();return;
+      setDiscoveryFilterPrefs({colors:color.dataset.commanderColor});persistDeviceLocalState();directorySyncFilterButton();update();
+      results.querySelector('[data-commander-tab="all"]')?.focus({preventScroll:true});return;
     }
     if(strategy){const role=strategy.dataset.commanderStrategy;if(!commanderFilters.role.includes(role))return;
-      commanderBrowse.tab="all";commanderBrowse.role=role;commanderBrowse.scroll=0;screen.scrollTop=0;directorySyncFilterButton();update();return}
+      commanderBrowse.tab="all";commanderBrowse.role=role;commanderBrowse.scroll=0;screen.scrollTop=0;directorySyncFilterButton();update();
+      results.querySelector('[data-commander-tab="all"]')?.focus({preventScroll:true});return}
     if(tab){const key=tab.dataset.commanderTab;if(!Object.hasOwn(tabs,key))return;
       commanderBrowse.tab=key;commanderBrowse.scroll=0;screen.scrollTop=0;if(key==="discover"){commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";input.value="";commanderBrowse.query="";setDiscoveryFilterPrefs({});persistDeviceLocalState();}
       directorySyncFilterButton();update();results.querySelector('[data-commander-tab="'+key+'"]')?.focus({preventScroll:true})}
@@ -18513,20 +18612,38 @@ const discoveryStrategies=[
   {name:"Tokens",detail:"Build an army",query:'o:creat o:token',role:"Tokens",scene:0},
   {name:"Sacrifice",detail:"Fuel your engines",query:'o:sacrifice',role:"Sacrifice",scene:1},
   {name:"Artifacts",detail:"Craft engines",query:'(t:artifact or o:artifact)',role:"Artifacts",scene:2},
-  {name:"Graveyard",detail:"Return the lost",query:'o:"your graveyard"',role:"Graveyard",scene:3},
+  {name:"Graveyard",detail:"Recur cards",query:'o:"your graveyard"',role:"Graveyard",scene:3},
   {name:"Spells",detail:"Cast and copy",query:'(o:"instant" or o:"sorcery")',role:"Spells",scene:4},
   {name:"Combat",detail:"Win by attacking",query:'(o:attacks or o:"combat damage")',role:"Combat",scene:5},
-  {name:"Card draw",detail:"Draw more cards",query:'o:draw o:card',role:"Card draw",scene:6},
+  {name:"Card draw",detail:"Draw more",query:'o:draw o:card',role:"Card draw",scene:6},
   {name:"Ramp",detail:"Accelerate mana",query:'(o:"add {" or o:"land card")',scene:7},
   {name:"Interaction",detail:"Answer threats",query:'(o:"destroy target" or o:"exile target" or o:"counter target")',scene:8},
   {name:"Protection",detail:"Protect your plan",query:'(o:hexproof or o:indestructible or o:protection)',scene:9}
 ];
+// Each sprite scene contains a proportional full scan of a real, existing
+// Magic printing. No generated card art, name-based substitutes, or new art rights.
+const discoveryStrategyCardArt=[
+  {card:"Adeline, Resplendent Cathar",artist:"Bryan Sola",print:"tdc/108",file:"adeline-resplendent-cathar.webp"},
+  {card:"Ghoulcaller Gisa",artist:"Karla Ortiz",print:"cmm/161",file:"ghoulcaller-gisa.webp"},
+  {card:"Illustrious Wanderglyph",artist:"Erikas Perl",print:"lcc/9",file:"illustrious-wanderglyph.webp"},
+  {card:"Emeria, the Sky Ruin",artist:"Jaime Jones",print:"soc/368",file:"emeria-the-sky-ruin.webp"},
+  {card:"Galadriel's Dismissal",artist:"Alexander Mokhov",print:"ltc/500",file:"galadriel-s-dismissal.webp"},
+  {card:"Kaalia of the Vast",artist:"Justyna Dura",print:"mh3/290",file:"kaalia-of-the-vast.webp"},
+  {card:"Esper Sentinel",artist:"Eric Deschamps",print:"mh2/12",file:"esper-sentinel.webp"},
+  {card:"Sol Ring",artist:"Titus Lunter",print:"frc/21",file:"sol-ring.webp"},
+  {card:"Swords to Plowshares",artist:"Jesper Ejsing",print:"frc/37",file:"swords-to-plowshares.webp"},
+  {card:"Teferi's Protection",artist:"Chase Stone",print:"2x2/32",file:"teferi-s-protection.webp"}
+];
 function discoveryStrategyPaths(commanders=false){
   const strategies=discoveryStrategies.filter(item=>!commanders||item.role);
+  const credits=commanders?'<details class="commander-strategy-credits"><summary>Card artwork credits</summary><ul>'+strategies.map(({scene})=>{
+    const art=discoveryStrategyCardArt[scene];
+    return '<li><a href="https://scryfall.com/card/'+o(art.print)+'" target="_blank" rel="noopener noreferrer">'+o(art.card)+'</a> · Illustrated by '+o(art.artist)+'</li>';
+  }).join("")+'</ul><a class="link" href="./privacy.html#artwork-credits">Legal &amp; Credits</a></details>':"";
   return '<section class="directory-section discovery-paths" aria-labelledby="discovery-path-title"><h2 id="discovery-path-title" class="directory-heading">Explore by strategy</h2>'+
     '<div class="discovery-path-grid">'+strategies.map(({name,detail,query,role,scene})=>
-      '<button type="button" class="discovery-path" style="--strategy-x:'+(scene%2*100)+'%;--strategy-y:'+(Math.floor(scene/2)*25)+'%" '+(commanders?'data-commander-strategy="'+o(role)+'"':'data-a="cxstrategy" data-v="'+o(query)+'"')+
-      '><span><b>'+o(name)+'</b><small>'+o(detail)+'</small></span>'+m.next+'</button>').join("")+'</div></section>';
+      '<button type="button" class="discovery-path" title="'+o(discoveryStrategyCardArt[scene].card+' · Illustrated by '+discoveryStrategyCardArt[scene].artist)+'" style="--strategy-x:'+(scene%2*100)+'%;--strategy-y:'+(Math.floor(scene/2)*25)+'%" '+(commanders?'data-commander-strategy="'+o(role)+'"':'data-a="cxstrategy" data-v="'+o(query)+'"')+
+      '><span><b>'+o(name)+'</b><small>'+o(detail)+'</small></span>'+m.next+'</button>').join("")+'</div>'+credits+'</section>';
 }
 function discoveryColorPaths(){
   return '<section class="directory-section discovery-colors"><h2 class="directory-heading">Explore by color identity</h2><div class="discovery-color-grid">'+
@@ -18540,6 +18657,25 @@ function commanderEditorialSpotlight(row,personal){
     '<div class="discovery-spotlight-content"><button class="discovery-spotlight-art" type="button" aria-label="Explore '+o(card.n)+'" data-a="commander-discover-detail" data-key="'+o(key)+'">'+commanderBrowseArtwork(card)+'</button>'+
     '<div class="discovery-spotlight-copy"><h3>'+o(card.n)+'</h3><p>'+o(note)+'</p><div class="discovery-spotlight-actions">'+commanderBuildButton(card,key)+
     '<button type="button" class="link" data-a="commander-discover-detail" data-key="'+o(key)+'">Card details '+m.next+'</button></div></div></div></section>';
+}
+// Commander Discovery is an editorial entrance to the verified catalog. Keep the
+// existing browse actions, full card scans, and shared layout/viewer contracts.
+function commanderLandingMarkup({lead,recent,layout,cardList,missing}){
+  const shelf=(items,title,action,primary=false)=>items.length?'<section class="directory-section commander-landing-shelf"><div class="directory-heading-row'+(primary?' archive-result-heading':'')+'"><h2 class="directory-heading">'+title+'</h2>'+
+    (primary?layout:action?'<button type="button" class="link" data-commander-tab="'+action+'">See all '+m.next+'</button>':"")+'</div>'+cardList(items)+'</section>':"";
+  const paths='<div class="discovery-destinations commander-browse-paths" role="group" aria-label="Browse commander categories">'+
+    '<button type="button" class="discovery-destination" data-commander-tab="for-you"><span><b>Build-around commanders</b><small>Multiple deckbuilding strengths</small></span>'+m.next+'</button>'+
+    '<button type="button" class="discovery-destination" data-commander-tab="hidden-gems"><span><b>Focused mechanics</b><small>Specific build-around engines</small></span>'+m.next+'</button>'+
+    '<button type="button" class="discovery-destination" data-commander-tab="new"><span><b>New Commanders</b><small>Recently released commanders</small></span>'+m.next+'</button></div>';
+  return '<div class="discovery-hub commander-world">'+
+    '<button type="button" class="discovery-primary-action" data-commander-tab="all"><span>Browse all commanders</span>'+m.next+'</button>'+
+    '<div class="commander-feature-grid'+(lead.length?'':' commander-feature-empty')+'">'+commanderEditorialSpotlight(lead[0],false)+paths+'</div>'+
+    discoveryColorPaths()+
+    shelf(lead.slice(1),"Build-around commanders",null,true)+
+    shelf(recent,"New Commanders","new")+
+    discoveryStrategyPaths(true)+
+    (missing?'<p class="credit commander-landing-status" role="status">Catalog unavailable. Showing available cards.</p>':"")+
+    '<p class="commander-rules">'+commanderRules+'</p></div>';
 }
 I.cxallcatalog=function(){
   const input=document.getElementById("cq");
@@ -26962,7 +27098,7 @@ document.addEventListener("visibilitychange",()=>{
   const visibleImage=card=>{
     const hi=card?.querySelector(".hi.on");
     if(ready(hi)&&getComputedStyle(hi).visibility==="visible"&&Number(getComputedStyle(hi).opacity)>.99)return hi;
-    return card?.querySelector(".decklist-artwork-bridge")||[hi,card?.querySelector(".lo")].find(ready);
+    return card?.querySelector(".decklist-artwork-bridge,.viewer-side-preview")||[hi,card?.querySelector(".lo")].find(ready);
   };
   function snapshot(image){
     if(!image)return null;
@@ -27540,9 +27676,9 @@ document.addEventListener("visibilitychange",()=>{
     sheet.classList.add("discovery-shared-open");
     sheet.style.animation="none";sheet.style.transform="none";
     if(reduced.matches||!sheet.animate){bindClip(sheet);return;}
-    // Keep the original bottom-anchored viewport stable while prices/fit
-    // results and printing data hydrate beneath the artwork.
-    sheet.style.height="min(92dvh,"+sheet.getBoundingClientRect().height+"px)";
+    // Card details reserve the shared safe-area frame in CSS. Do not pin
+    // their old 92dvh bottom-sheet height during entry: it would fight the
+    // fixed top chrome and leave a gap when the viewport changes.
     const to=rectOf(card),from=tapped.reversal?.from||tapped.from;
     const art=visible(from)&&to?(tapped.reversal?.art||snapshot(ready(tapped.img)?tapped.img:card?.querySelector("img"))):null;
     const s=state={sheet,source,identity:tapped.identity,motion:null,closing:false};

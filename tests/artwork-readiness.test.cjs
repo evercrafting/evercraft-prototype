@@ -49,7 +49,9 @@ test('all bundled header and Explore icon assets use exact shell instead of old 
   handlers.get('fetch')({clientId,request:new Request(scope+path),respondWith:r=>body=r,waitUntil:p=>pending.push(p)});
   await Promise.all(pending);return await body;
  }
- const names=['img/primary-3x2/mountain-kingdom-888.webp','img/primary-3x2/golden-athenaeum-1674.webp','img/explore/iron-crown-320.webp'];
+ const names=['img/primary-3x2/mountain-kingdom-888.webp','img/primary-3x2/golden-athenaeum-1674.webp',
+  'img/explore/champagne-new-releases-v1.svg','img/explore/champagne-commander-discovery-v1.svg',
+  'img/explore/champagne-grimoire-v1.svg','img/explore/champagne-inbox-v1.svg'];
  for(const path of names){
   if(!stores.has(previous))stores.set(previous,new Map());
   stores.get(previous).set(scope+path,new Response('old shell artwork'));
