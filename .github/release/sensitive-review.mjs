@@ -1,6 +1,7 @@
 // Trusted helpers: classify every changed path and require a genuine, run-bound
 // GitHub deployment approval for sensitive repository changes. No PR labels,
 // comments, actor name, or candidate-controlled file can authorize this path.
+import {isMobileRegressionPath,touchesMobileRegression} from './run-mobile-regressions.mjs';
 export const SENSITIVE_ENV='sensitive-release';
 const PROTECTED_REGRESSION=/^tests\/(?:installed-(?:signout-brand|social-full-screen)\.browser\.cjs|interaction-scroll-pacing\.browser\.cjs|scroll-pacing-(?:metrics|fixture)\.test\.cjs|support\/scroll-pacing-(?:metrics|fixture)\.cjs|overlay-interruption\.browser\.cjs|shared-sheet-exit-lifecycle\.browser\.cjs|fullscreen-detail-roundtrip\.browser\.cjs|viewer-shared-transition\.browser\.cjs|deck-library-navigation\.browser\.cjs|artwork-profile-readiness\.browser\.cjs|static-browse-rim\.browser\.cjs|static-library-material\.browser\.cjs|library-responsive\.browser\.cjs|feed-input-budget\.test\.cjs|scroll-indicator-work\.browser\.cjs|motion-settle\.test\.cjs|fullscreen-detail-return\.test\.cjs|artwork-readiness\.test\.cjs|shell-app-pin-compatibility\.test\.cjs|release-generated-shell-merge\.test\.mjs)$/;
 // Existing reviewed motion, raster, touch-input and release/rollback contracts
@@ -36,6 +37,10 @@ const LIVE_REGRESSION_CONTRACTS=new Set([
   'tests/primary-banner-captions.browser.cjs',
   'tests/primary-entry-lifecycle.test.cjs',
   'tests/support/native-touch-callout.cjs',
+  'tests/support/local-home-screen.cjs',
+  'tests/mobile-regression-lane.test.mjs',
+  'tests/sensitive-release-approval.test.mjs',
+  'tests/card-chrome-handoff.test.cjs',
   'tests/support/sheet-raster-controls.cjs',
   'tests/sheet-raster-controls.test.cjs',
 ]);
@@ -77,6 +82,7 @@ export function sensitivePaths(files){
   return [...new Set(files.flatMap(f=>[f.filename,f.previous_filename].filter(n=>
     typeof n==='string'&&((SENSITIVE.some(r=>r.test(n))&&!routineMetadata(f,n))||
       (/^tests\//.test(n)&&(['removed','renamed','changed'].includes(f.status)||!!f.previous_filename))||
+      (touchesMobileRegression(n)&&!(isMobileRegressionPath(n)&&f.filename===n&&f.status==='added'&&!f.previous_filename))||
       (f.status!=='added'&&(PROTECTED_REGRESSION.test(n)||LIVE_REGRESSION_CONTRACTS.has(n)))||
       (n==='tests/fixtures/responsive-layout-targets.json'&&(f.status!=='modified'||!!f.previous_filename))))))].sort();
 }
