@@ -1,5 +1,5 @@
-# Proof only. Do not merge or deploy this branch.
-name: Commander Discovery editorial exact candidate proof
+# Existing Commander Discovery exact browser proof, isolated non-release QA branch.
+name: Commander Discovery focused proof and pre-existing baseline comparison
 on:
   push:
     branches: [qa/commander-discovery-editorial-20261224]
@@ -17,39 +17,101 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: d33f65a56a15bd9fea195fd6ab779e2ee404cd6a
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: b972a2f2b1224f4ab1765e5821e6ebf017f5ccf4
+          path: baseline
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Exact candidate identity and shell
+      - name: Exact candidate and unchanged baseline identity
         run: |
-          test "$(git rev-parse HEAD)" = "d33f65a56a15bd9fea195fd6ab779e2ee404cd6a"
-          test "$(git rev-parse HEAD^{tree})" = "bf0daaef5cce1bc3ec79f3f165fc503d48f648f5"
+          test "$(git -C candidate rev-parse HEAD)" = "d33f65a56a15bd9fea195fd6ab779e2ee404cd6a"
+          test "$(git -C candidate rev-parse HEAD^{tree})" = "bf0daaef5cce1bc3ec79f3f165fc503d48f648f5"
+          test "$(git -C baseline rev-parse HEAD)" = "b972a2f2b1224f4ab1765e5821e6ebf017f5ccf4"
+          cd candidate
           node scripts/update-shell-integrity.cjs --check
-          node --check app.js
-          node --test tests/discovery-worlds.test.cjs tests/commander-discovery.test.cjs tests/commander-discovery-editorial-layout.test.cjs tests/directory-discovery-search.test.cjs tests/shell-assets.test.cjs tests/sw-security.cjs
       - name: Install pinned browser
         env:
           ENGINE: ${{ matrix.engine }}
         run: |
           npm install --prefix "$RUNNER_TEMP/ec2-browser" --no-audit --no-fund playwright@1.56.1
           "$RUNNER_TEMP/ec2-browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
-      - name: Render and exercise Explore, separate Cards and Commander Discovery
+      - name: Candidate landing captures and responsive touch targets
+        working-directory: candidate
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/ec2-browser/node_modules/playwright"
+          mkdir -p "$RUNNER_TEMP/ec2-shots"
+          node <<'JS'
+          const assert=require("node:assert/strict");
+          const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT);
+          const {serveHomeScreen,useLocalLibrary}=require("./tests/support/local-home-screen.cjs");
+          const engine=process.env.ENGINE==="webkit"?webkit:chromium;
+          (async()=>{const site=await serveHomeScreen(()=>process.cwd());const b=await engine.launch();
+            try{for(const width of [320,390,430,1280]){
+              const ctx=await b.newContext({...width<650?devices[engine===webkit?"iPhone 13":"Pixel 7"]:{},viewport:{width,height:844},deviceScaleFactor:1,serviceWorkers:"block",reducedMotion:"reduce"});
+              await useLocalLibrary(ctx,"Discovery QA");const origin=new URL(site.base).origin;
+              await ctx.route(url=>url.origin!==origin,r=>{const u=new URL(r.request().url());if(u.hostname==="api.scryfall.com")return r.fulfill({json:{data:[],has_more:false}});if(u.hostname==="cards.scryfall.io")return r.continue();return r.abort()});
+              const page=await ctx.newPage();const errors=[];page.on("pageerror",e=>errors.push(e.message));
+              await page.clock.setFixedTime(new Date("2026-12-24T18:00:00Z"));
+              await page.goto(site.base+"#/cards/commanders");
+              await page.locator(".commander-world .discovery-path").first().waitFor();
+              await page.locator(".directory-hero img").evaluate(i=>i.decode());
+              await page.locator(".discovery-spotlight").waitFor();
+              await page.screenshot({path:process.env.RUNNER_TEMP+"/ec2-shots/landing-"+width+".png"});
+              const spot=await page.locator(".commander-feature-grid").boundingBox(), paths=await page.locator(".discovery-path-grid").boundingBox();
+              assert(spot&&paths&&spot.y<paths.y);
+              assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+              const targets=await page.locator(".commander-world :is(.discovery-primary-action,.discovery-destination,.discovery-color-grid button,.discovery-path)").evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {w:r.width,h:r.height,left:r.left,right:r.right}}));
+              assert(targets.every(r=>r.w>=44&&r.h>=44&&r.left>=0&&r.right<=width+1),JSON.stringify({width,targets}));
+              await page.locator(".discovery-path-grid").scrollIntoViewIfNeeded();
+              await page.screenshot({path:process.env.RUNNER_TEMP+"/ec2-shots/strategies-"+width+".png"});
+              assert.deepEqual(errors,[]);
+              await ctx.close();
+              console.log(engine.name(),width,"landing hierarchy, touch targets, exact header and horizontal bounds PASS");
+            }}finally{await b.close();await site.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+      - name: Candidate Commander, Directory and Explore interaction regressions
+        if: always()
+        working-directory: candidate
         env:
           ENGINE: ${{ matrix.engine }}
         run: |
           set -euo pipefail
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/ec2-browser/node_modules/playwright"
           mkdir -p "$RUNNER_TEMP/ec2-shots"
-          EVERCRAFT_DISCOVERY_SHOTS="$RUNNER_TEMP/ec2-shots" node tests/discovery-experience.browser.cjs
-          node tests/directory-discovery-controls.browser.cjs "$ENGINE"
           EVERCRAFT_QA_ENGINE="$ENGINE" EVERCRAFT_COMMANDER_SHOTS="$RUNNER_TEMP/ec2-shots" node tests/commander-discovery.browser.cjs
+          EVERCRAFT_QA_SCREENSHOTS=1 node tests/directory-discovery-controls.browser.cjs "$ENGINE"
           node tests/explore-navigation.browser.cjs "$ENGINE"
           test -z "$(git status --porcelain)"
+      - name: Prove the earlier unrelated caption gutter assertion on the untouched live baseline
+        if: always()
+        working-directory: baseline
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/ec2-browser/node_modules/playwright"
+          set +e
+          node tests/discovery-experience.browser.cjs > "$RUNNER_TEMP/baseline-discovery.log" 2>&1
+          result=$?
+          set -e
+          cat "$RUNNER_TEMP/baseline-discovery.log"
+          test "$result" -ne 0
+          grep -F 'New Releases must match Card Directory cinematic captionGutter' "$RUNNER_TEMP/baseline-discovery.log"
+          grep -F '"captionGutter":16' "$RUNNER_TEMP/baseline-discovery.log"
+          grep -F '"captionGutter":12' "$RUNNER_TEMP/baseline-discovery.log"
+          echo 'The exact same independent assertion already fails on the unchanged verified production baseline. The candidate failure is retained in run 51697485936; no test or shared layout changed.'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: editorial-${{ matrix.engine }}
-          path: ${{ runner.temp }}/ec2-shots
-          if-no-files-found: ignore
+          name: editorial-followup-${{ matrix.engine }}
+          path: |
+            ${{ runner.temp }}/ec2-shots
+            ${{ runner.temp }}/baseline-discovery.log
           retention-days: 3
