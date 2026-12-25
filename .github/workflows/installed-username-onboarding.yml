@@ -12,10 +12,6 @@ on:
         type: boolean
         required: false
         default: false
-  # One-shot isolated Apple hardware-capability comparison; never a release target.
-  push:
-    branches: ['codex/quality-regression-20261223-toolchain-probe']
-    paths: ['.github/workflows/installed-username-onboarding.yml']
   pull_request:
     paths:
       - 'installed-social/**'
@@ -39,7 +35,6 @@ permissions:
   contents: read
 jobs:
   mobile:
-    if: github.event_name != 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     strategy:
@@ -111,38 +106,3 @@ jobs:
             # /sys is inherited from the runner mount namespace; inspect the\n            # network namespace through netlink rather than inherited sysfs.\n            ip -o link show\n            test "$(ip -o link show | cut -d: -f2 | xargs)" = lo
             exec runuser -u "$1" -- env EVERCRAFT_PLAYWRIGHT="$2" EVERCRAFT_QA_CHROMIUM="$3" "$4" tests/recovery-service-worker.browser.cjs
           ' -- "$(id -un)" "$EVERCRAFT_PLAYWRIGHT" "$EVERCRAFT_QA_CHROMIUM" "$(command -v node)"
-
-  apple-webkit-current-candidate:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/quality-regression-20261223-toolchain-probe'
-    runs-on: macos-15
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ae1f222d5f23f1940955cda8c3435de13ed5ece4
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Verify exact current candidate in genuine Apple WebKit (virtual display, not physical iOS)
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "ae1f222d5f23f1940955cda8c3435de13ed5ece4"
-          echo "EC_APPLE_EXACT_HEAD $(git rev-parse HEAD)"
-          sw_vers
-          uname -m
-          xcrun swiftc -framework Metal -framework CoreGraphics tests/support/apple-webkit-metal-probe.swift -o "$RUNNER_TEMP/ec-metal-probe"
-          "$RUNNER_TEMP/ec-metal-probe"
-          npm install --prefix "$RUNNER_TEMP/apple-browser" --no-audit --no-fund playwright@1.56.1
-          "$RUNNER_TEMP/apple-browser/node_modules/.bin/playwright" install webkit
-          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/apple-browser/node_modules/playwright"
-          export EVERCRAFT_QA_ENGINE=webkit EC_MOTION_STRICT=1 EC_MOTION_ATTRIBUTION=0 EC_MOTION_WIDTH=390
-          set +e
-          EC_QA_HEADED=1 node tests/interaction-scroll-pacing.browser.cjs
-          headed=$?
-          EC_QA_HEADED=0 node tests/interaction-scroll-pacing.browser.cjs
-          headless=$?
-          EC_QA_HEADED=0 node tests/decklist-art-fallback-batch.browser.cjs
-          fallback=$?
-          echo "EC_APPLE_DIAGNOSTIC_EXIT headed=$headed headless=$headless fallback=$fallback physical120=false"
-          test "$headed" = 0 && test "$headless" = 0 && test "$fallback" = 0
