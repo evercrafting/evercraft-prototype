@@ -15,14 +15,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 59a0df1aa2ce4df7407b14e5c802310bafa9b8b4
+          ref: 0951d7f47c186b64d6532957d21aa5aebc4415e3
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Verify exact candidate and shell pins
         run: |
-          test "$(git rev-parse HEAD)" = "59a0df1aa2ce4df7407b14e5c802310bafa9b8b4"
+          test "$(git rev-parse HEAD)" = "0951d7f47c186b64d6532957d21aa5aebc4415e3"
           node scripts/update-shell-integrity.cjs --check
           node --test tests/viewer-side-preview-readiness.test.cjs tests/decklist-shared-transition.test.cjs
       - name: Verify delayed side artwork on the real Decklist

@@ -11,11 +11,12 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
   async function contextFor(cold=null){
    const context=await browser.newContext({...devices[device],serviceWorkers:"block"});
    await useLocalLibrary(context,"Side preview QA");
-   let release,held=0;
+   let release,markHeld,held=0;
    const delayed=new Promise(resolve=>{release=resolve});
+   const heldReady=new Promise(resolve=>{markHeld=resolve});
    await context.route("**/*",async route=>{
     const request=route.request(),url=new URL(request.url());
-    if(cold?.has(url.href)&&request.resourceType()==="image"){held++;await delayed;}
+    if(cold?.has(url.href)&&request.resourceType()==="image"){held++;markHeld();await delayed;}
     if(url.origin!==origin){
      return url.hostname==="cards.scryfall.io"
        ?route.fulfill({path:"img/sol-ring.webp",contentType:"image/webp"}):route.abort();
@@ -23,34 +24,52 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     return route.continue();
    });
    const page=await context.newPage();page.setDefaultTimeout(25000);
-   return {context,page,release,held:()=>held};
+   return {context,page,release,held:()=>held,heldReady};
+  }
+  async function readyTile(page,slug){
+   const button=page.locator("#g-"+slug+" > .open");
+   await button.scrollIntoViewIfNeeded();
+   await page.waitForFunction(slug=>{
+    const img=document.getElementById("g-"+slug)?.querySelector(".open img");
+    return img?.complete&&img.naturalWidth;
+   },slug);
+   return button;
   }
   async function enter(page){
    await page.goto(server.base+"#/list/gisa",{waitUntil:"domcontentloaded"});
    await page.locator("#g-sol-ring > .open").waitFor();
-   await page.waitForFunction(()=>typeof Bd==="function"&&Bd("list").some(c=>c.s==="sol-ring"));
-   return page.evaluate(()=>{
-    const list=Bd("list"),i=list.findIndex(c=>c.s==="sol-ring");
-    const next=list[(i+1)%list.length],prev=list[(i+list.length-1)%list.length];
-    const urls=[Te(next,true),Te(next,false),Is(Te(next,false)),deckTileSource(next,Te(next,false),ge(next)).url];
-    return {next:next.s,prev:prev.s,urls:[...new Set(urls.filter(Boolean).map(u=>new URL(u,location.href).href))]};
-   });
   }
-  // Resolve the actual neighboring printings from the current Decklist, not a
-  // fixture assumption about card ordering or a guessed Scryfall identity.
+  // Resolve the actual neighboring printings from the mounted viewer and grid,
+  // without reaching into the private app closure or guessing card ordering.
   const first=await contextFor();
   let selection;
-  try{selection=await enter(first.page)}finally{first.release();await first.context.close()}
+  try{
+   await enter(first.page);
+   await (await readyTile(first.page,"sol-ring")).click();
+   await first.page.locator(".viewer").waitFor();
+   await first.page.waitForFunction(()=>{
+    const slots=document.querySelectorAll(".viewer #track .slot");
+    return slots.length===5&&[slots[1],slots[3]].every(el=>{
+      const img=el.querySelector(".hi");return el.dataset.s&&img.complete&&img.naturalWidth&&img.classList.contains("on")
+    });
+   });
+   selection=await first.page.evaluate(()=>{
+    const slots=document.querySelectorAll(".viewer #track .slot"),prev=slots[1].dataset.s,next=slots[3].dataset.s;
+    const grid=document.getElementById("g-"+next)?.querySelector(".open img"),face=slots[3].querySelector(".hi");
+    const urls=[grid?.getAttribute("src"),grid?.currentSrc,face.getAttribute("src"),
+      ...(grid?.getAttribute("srcset")||"").split(",").map(item=>item.trim().split(/\s+/)[0])].filter(Boolean);
+    // Both the large and normal URLs are exact variants of the same card.
+    // Include responsive local thumbs and same-printing Scryfall variants.
+    const variants=urls.flatMap(url=>[url,url.replace(/\/(?:large|normal|small)\//,"/normal/"),url.replace(/\/(?:large|normal|small)\//,"/large/"),
+      url.replace(/(-lg)?\.webp$/,".webp"),url.replace(/(-lg)?\.webp$/,"-lg.webp"),url.replace("/img/t/","/img/")]);
+    return {prev,next,urls:[...new Set(variants.map(u=>new URL(u,location.href).href))]};
+   });
+  }finally{first.release();await first.context.close()}
   const cold=await contextFor(new Set(selection.urls)),page=cold.page;
   try{
-   assert.deepEqual(await enter(page),selection);
-   await page.evaluate(async slug=>{
-    const card=Bd("list").find(c=>c.s===slug);
-    await bn(Te(card,false),true);
-   },selection.prev);
-   const button=page.locator("#g-sol-ring > .open");
-   await button.scrollIntoViewIfNeeded();
-   await page.waitForFunction(()=>{const img=document.querySelector("#g-sol-ring > .open img");return img?.complete&&img.naturalWidth});
+   await enter(page);
+   await readyTile(page,selection.prev);
+   const button=await readyTile(page,"sol-ring");
    await button.click();
    await page.locator(".viewer").waitFor();
    const sides=()=>page.evaluate(()=>[...document.querySelectorAll(".viewer .slot")].map(el=>{
@@ -64,6 +83,9 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
    const next=before.find(x=>x.slug===selection.next&&x.side);
    assert(prev?.present&&prev.admitted&&prev.visible&&!prev.realImageVisible,"warm preview must enter as one decoded opaque snapshot");
    assert(next&&!next.present&&!next.admitted&&!next.visible&&!next.realImageVisible,"cold preview must not paint a rim or incomplete face");
+   let timer;
+   try{await Promise.race([cold.heldReady,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("No cold artwork request intercepted")),10000)})]);}
+   finally{clearTimeout(timer);}
    assert(cold.held()>0,"cold fixture really intercepted artwork");
    cold.release();
    await page.waitForFunction(slug=>[...document.querySelectorAll(".viewer .slot.side")].some(el=>{
