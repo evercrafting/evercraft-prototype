@@ -12,10 +12,6 @@ on:
         type: boolean
         required: false
         default: false
-  # One-shot isolated toolchain comparison; this branch is never a release target.
-  push:
-    branches: ['codex/quality-regression-20261223-toolchain-probe']
-    paths: ['.github/workflows/installed-username-onboarding.yml']
   pull_request:
     paths:
       - 'installed-social/**'
@@ -39,7 +35,6 @@ permissions:
   contents: read
 jobs:
   mobile:
-    if: github.event_name != 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     strategy:
@@ -111,75 +106,3 @@ jobs:
             # /sys is inherited from the runner mount namespace; inspect the\n            # network namespace through netlink rather than inherited sysfs.\n            ip -o link show\n            test "$(ip -o link show | cut -d: -f2 | xargs)" = lo
             exec runuser -u "$1" -- env EVERCRAFT_PLAYWRIGHT="$2" EVERCRAFT_QA_CHROMIUM="$3" "$4" tests/recovery-service-worker.browser.cjs
           ' -- "$(id -un)" "$EVERCRAFT_PLAYWRIGHT" "$EVERCRAFT_QA_CHROMIUM" "$(command -v node)"
-
-  webkit-toolchain-comparison:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/quality-regression-20261223-toolchain-probe'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    strategy:
-      fail-fast: false
-      matrix:
-        port: ['WPE','GTK']
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ae1f222d5f23f1940955cda8c3435de13ed5ece4
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Compare unchanged strict browser journey using pinned old and new WebKit
-        env:
-          PORT: ${{ matrix.port }}
-          EVERCRAFT_QA_ENGINE: webkit
-          EC_MOTION_STRICT: '1'
-          EC_MOTION_ATTRIBUTION: '0'
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "ae1f222d5f23f1940955cda8c3435de13ed5ece4"
-          unset LIBGL_ALWAYS_SOFTWARE LP_NUM_THREADS
-          for version in 1.56.1 1.66.1; do
-            export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/webkit-browsers-$version"
-            npm install --prefix "$RUNNER_TEMP/webkit-$version" --no-audit --no-fund "playwright@$version"
-            "$RUNNER_TEMP/webkit-$version/node_modules/.bin/playwright" install --with-deps webkit
-          done
-          export EC_QA_HEADED=0
-          if [[ "$PORT" == GTK ]]; then export EC_QA_HEADED=1; fi
-          run_port() {
-            if [[ "$PORT" == GTK ]]; then xvfb-run -a "$@"; else "$@"; fi
-          }
-          set +e
-          failed=0
-          for version in 1.56.1 1.66.1 1.66.1 1.56.1; do
-            export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/webkit-browsers-$version"
-            export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/webkit-$version/node_modules/playwright"
-            echo "EC_TOOLCHAIN_BEGIN $version $PORT"
-            # Outside timing samples: prove actual MiniBrowser backend instead
-            # of trusting the headless flag or the WebGL marketing label.
-            run_port node - <<'NODE'
-          const fs=require('node:fs');
-          const {webkit}=require(process.env.EVERCRAFT_PLAYWRIGHT);
-          (async()=>{
-           const browser=await webkit.launch({headless:process.env.EC_QA_HEADED!=='1'});
-           try{
-            const page=await browser.newPage();await page.setContent('<div>Renderer preflight</div>');
-            const exes=[];
-            for(const pid of fs.readdirSync('/proc').filter(n=>/^\d+$/.test(n))){
-             try{const e=fs.readlinkSync('/proc/'+pid+'/exe');if(e.startsWith(process.env.PLAYWRIGHT_BROWSERS_PATH+'/')&&/MiniBrowser/i.test(e))exes.push(e)}catch{}
-            }
-            const expected=process.env.PORT==='GTK'?'minibrowser-gtk':'minibrowser-wpe';
-            const portVerified=exes.some(e=>e.toLowerCase().includes(expected));
-            console.log('EC_TOOLCHAIN_PORT',JSON.stringify({version:browser.version(),port:process.env.PORT,exes,portVerified}));
-            if(!portVerified)process.exitCode=3;
-           }finally{await browser.close()}
-          })().catch(e=>{console.error(e);process.exitCode=1})
-          NODE
-            port_status=$?
-            run_port node tests/interaction-scroll-pacing.browser.cjs
-            timing_status=$?
-            echo "EC_TOOLCHAIN_STATUS $version $PORT port_status=$port_status timing_status=$timing_status"
-            if [[ "$port_status" != 0 || "$timing_status" != 0 ]]; then failed=1; fi
-          done
-          # All raw results are retained; this exploratory job never certifies
-          # release acceptance or replaces the pinned mandatory original gate.
-          exit "$failed"
