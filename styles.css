@@ -8703,29 +8703,6 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 .directory-density-menu{--ec-picker-width:190px}
 .directory-density-menu .ec-instant-picker-option{min-height:44px}
 
-/* Complete card scans can have white JPEG/WebP pixels outside the physical
-   rounded corners (e.g. Soul Warden MM3). Clip only the raster at the same
-   proportional radius as the detail/flight/fullscreen card. The surrounding
-   fixed-radius grid frame owns the approved single rim and cached shadow;
-   never add a second stroke, change the card ratio, or reload the artwork.
-   A fixed-radius thumbnail retains its existing minimum corner rounding. */
-.directory-card-art > img,
-.ec-card-grid-frame > img,
-.tk-img > img,
-.sheet.picker .pk-grid .pim > img,
-.scan-print-choice img,
-img[data-commander-full-card]{
-  border-radius:var(--cr);
-}
-#listmain[data-decklist-layout=grid] #decklist-results .gc>.open>img.cardimg,
-#listmain[data-decklist-layout=grid] #decklist-results .tk-img>img,
-.home-page .home-commander-grid img,
-.home-page .home-fit-card img,
-:is(.analysis-screen,.deck-overview,.composition-gallery) .analysis-card-gallery.directory-grid img,
-.adder[data-ad-layout=grid] .ad-inspect>img{
-  border-radius:max(var(--ec-card-grid-radius),4.6%) / max(var(--ec-card-grid-radius),3.4%);
-}
-
 /* Commander Discovery editorial redesign. Deliberately scoped to this route:
    the common cinematic header, browse grid, segmented track, viewer and dock
    keep their approved geometry and motion. No extra scroll or overlay owner. */
@@ -8875,4 +8852,27 @@ img[data-commander-full-card]{
   .directory-archive[data-archive-mode="commanders"] .commander-world .commander-browse-paths>.discovery-destination{min-height:70px}
   .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path-grid{gap:12px}
   .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-color-grid button{min-height:72px;font-size:13px}
+}
+
+/* Complete card scans can have white JPEG/WebP pixels outside the physical
+   rounded corners (e.g. Soul Warden MM3). Clip only the raster at the same
+   proportional radius as the detail/flight/fullscreen card. The surrounding
+   fixed-radius grid frame owns the approved single rim and cached shadow;
+   never add a second stroke, change the card ratio, or reload the artwork.
+   A fixed-radius thumbnail retains its existing minimum corner rounding. */
+.directory-card-art > img,
+.ec-card-grid-frame > img,
+.tk-img > img,
+.sheet.picker .pk-grid .pim > img,
+.scan-print-choice img,
+img[data-commander-full-card]{
+  border-radius:var(--cr);
+}
+#listmain[data-decklist-layout=grid] #decklist-results .gc>.open>img.cardimg,
+#listmain[data-decklist-layout=grid] #decklist-results .tk-img>img,
+.home-page .home-commander-grid img,
+.home-page .home-fit-card img,
+:is(.analysis-screen,.deck-overview,.composition-gallery) .analysis-card-gallery.directory-grid img,
+.adder[data-ad-layout=grid] .ad-inspect>img{
+  border-radius:max(var(--ec-card-grid-radius),4.6%) / max(var(--ec-card-grid-radius),3.4%);
 }

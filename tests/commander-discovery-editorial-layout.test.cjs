@@ -46,7 +46,9 @@ test("New editorial paint cannot target Card Directory or another route",()=>{
   const at=style.indexOf(marker);
   assert(at>=0);
   // All declarations in this last scoped slice are prefixed, including media queries.
-  const css=style.slice(at).replace(/\/\*[\s\S]*?\*\//g,"");
+  const end=style.indexOf("/* Complete card scans can have white JPEG/WebP pixels",at);
+  assert(end>at,"the protected exact-scan corner declaration stays the final block");
+  const css=style.slice(at,end).replace(/\/\*[\s\S]*?\*\//g,"");
   const selectors=[...css.matchAll(/([^{}]+)\{/g)].map(m=>m[1].trim()).filter(x=>!x.startsWith("@media"));
   assert(selectors.length>20);
   for(const selector of selectors)assert(selector.startsWith('.directory-archive[data-archive-mode="commanders"] '),selector);
