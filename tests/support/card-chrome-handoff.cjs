@@ -13,6 +13,21 @@ async function assertCardChromeHandoff(page,base){
   ];
   const errors=[];
   const onError=error=>errors.push(error.message);
+  // This journey uses the packaged catalog, not the external price service.
+  // Mirror the existing density journey's deterministic offline API miss and
+  // explicit CORS preflight so WebKit does not raise a spurious error when a
+  // background price request from one route overlaps the next navigation.
+  // Keep the unfiltered pageerror assertion and all real card/artwork gestures.
+  const fixtureOrigin=new URL(base).origin;
+  const offlineCardAPI=url=>url.hostname==="api.scryfall.com"&&url.pathname.startsWith("/cards/")&&url.searchParams.get("format")!=="image";
+  const offlineCardResponse=route=>{
+    const req=route.request();
+    const requested=req.headers()["access-control-request-headers"]||"accept, content-type, cache-control, pragma";
+    const headers={"access-control-allow-origin":fixtureOrigin,"access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":requested,"vary":"Origin, Access-Control-Request-Headers","cache-control":"no-store"};
+    if(req.method()==="OPTIONS")return route.fulfill({status:204,headers});
+    return route.fulfill({status:404,headers,contentType:"application/json",body:JSON.stringify({object:"error",status:404,code:"not_found",details:"Offline fixture"})});
+  };
+  await page.route(offlineCardAPI,offlineCardResponse);
   page.on("pageerror",onError);
   const sameRect=(a,b,label)=>{
     for(const edge of ["x","y","width","height"])assert(Math.abs(a[edge]-b[edge])<=1.1,label+" "+edge+": "+JSON.stringify({a,b}));
@@ -106,6 +121,9 @@ async function assertCardChromeHandoff(page,base){
       console.log(route.name+": stable close/grip geometry, full opacity, single visible owner and functional return across repeated held real opens");
     }
     assert.deepEqual(errors,[]);
-  }finally{page.off("pageerror",onError);}
+  }finally{
+    page.off("pageerror",onError);
+    await page.unroute(offlineCardAPI,offlineCardResponse);
+  }
 }
 module.exports={assertCardChromeHandoff};
