@@ -8735,6 +8735,16 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 .directory-density-menu{--ec-picker-width:190px}
 .directory-density-menu .ec-instant-picker-option{min-height:44px}
 
+/* Card-entry surfaces acknowledge contact without shrinking shared artwork or
+   delaying viewer ownership; keep all layout, scroll and gesture geometry. */
+:is(.directory-card,.directory-rec-card,.ad-inspect,.home-fit-card,.discovery-spotlight-art):active:not(:disabled){opacity:var(--ec-tap-opacity)}
+/* Independently owned viewer, dock and sheet buttons retain their original
+   modest native feedback; the delegate never animates these controls. */
+:where(:root[data-ec-input-pointer="touch"]) :where(#dock,.notification-sheet,.viewer,.lb,.adder,.decklist-card-viewer,.ec-instant-picker,.ec-instant-picker-menu,#staging-friends) .btn:active:not(:disabled,.ec-floating-control){transform:scale(.98)}
+@media(prefers-reduced-motion:reduce){
+  :is(.btn,.tile):active:not(:disabled),#listmain .deck-quick-thumb:active{transform:none}
+}
+
 /* Commander Discovery editorial redesign. Deliberately scoped to this route:
    the common cinematic header, browse grid, segmented track, viewer and dock
    keep their approved geometry and motion. No extra scroll or overlay owner. */
@@ -8898,16 +8908,6 @@ main.magic-screen.primary-five .magic-lair-series>h3{
   .directory-archive[data-archive-mode="commanders"] .commander-world .commander-browse-paths>.discovery-destination{min-height:70px}
   .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-path-grid{gap:12px}
   .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-color-grid button{min-height:72px;font-size:13px}
-}
-
-/* Card-entry surfaces acknowledge contact without shrinking shared artwork or
-   delaying viewer ownership; keep all layout, scroll and gesture geometry. */
-:is(.directory-card,.directory-rec-card,.ad-inspect,.home-fit-card,.discovery-spotlight-art):active:not(:disabled){opacity:var(--ec-tap-opacity)}
-/* Independently owned viewer, dock and sheet buttons retain their original
-   modest native feedback; the delegate never animates these controls. */
-:where(:root[data-ec-input-pointer="touch"]) :where(#dock,.notification-sheet,.viewer,.lb,.adder,.decklist-card-viewer,.ec-instant-picker,.ec-instant-picker-menu,#staging-friends) .btn:active:not(:disabled,.ec-floating-control){transform:scale(.98)}
-@media(prefers-reduced-motion:reduce){
-  :is(.btn,.tile):active:not(:disabled),#listmain .deck-quick-thumb:active{transform:none}
 }
 
 /* Complete card scans can have white JPEG/WebP pixels outside the physical
