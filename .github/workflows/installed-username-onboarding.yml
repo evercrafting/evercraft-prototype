@@ -7,6 +7,11 @@ on:
         type: string
         required: false
         default: ''
+      responsive-layout:
+        description: Run the protected Home and Library browser geometry suites on this exact candidate
+        type: boolean
+        required: false
+        default: false
   pull_request:
     paths:
       - 'installed-social/**'
@@ -19,6 +24,11 @@ on:
       - 'sw.js'
       - 'tests/installed-social-full-screen.browser.cjs'
       - '.github/workflows/installed-username-onboarding.yml'
+      - 'tests/fixtures/responsive-layout-targets.json'
+      - 'tests/support/responsive-layout-targets.cjs'
+      - 'tests/responsive-layout-targets.test.cjs'
+      - 'tests/home-responsive.browser.cjs'
+      - 'tests/library-responsive.browser.cjs'
 permissions:
   contents: read
 jobs:
@@ -33,10 +43,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Detect layout-contract changes for the standalone PR check
+        if: ${{ github.event_name == 'pull_request' }}
+        id: layout-scope
+        run: |
+          set -euo pipefail
+          # PR checkout is the merge result. The first parent is its base.
+          changed=$(git diff --name-only HEAD^1 HEAD -- tests/fixtures/responsive-layout-targets.json tests/support/responsive-layout-targets.cjs tests/responsive-layout-targets.test.cjs tests/home-responsive.browser.cjs tests/library-responsive.browser.cjs)
+          if [[ -n "$changed" ]]; then echo 'required=yes' >> "$GITHUB_OUTPUT"; else echo 'required=no' >> "$GITHUB_OUTPUT"; fi
       - name: Verify username onboarding and installed Social
         env:
           EVERCRAFT_SOCIAL_DEVICE: ${{ matrix.device }}
@@ -52,6 +71,25 @@ jobs:
           fi
           node tests/installed-social-full-screen.browser.cjs
           EVERCRAFT_SIGNIN_DEVICE="$EVERCRAFT_SOCIAL_DEVICE" node tests/installed-signout-brand.browser.cjs
+
+      - name: Verify protected Home and Library layout contracts on narrow and regular mobile widths
+        if: ${{ inputs.responsive-layout == true || steps.layout-scope.outputs.required == 'yes' }}
+        env:
+          EVERCRAFT_SOCIAL_DEVICE: ${{ matrix.device }}
+        run: |
+          set -euo pipefail
+          export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/username-browser/node_modules/playwright"
+          export EVERCRAFT_QA_CHROMIUM="$(command -v google-chrome)"
+          export EVERCRAFT_NAV_INSTALLED=1
+          if [[ "$EVERCRAFT_SOCIAL_DEVICE" == 'iPhone 13' ]]; then
+            export EVERCRAFT_QA_ENGINE=webkit
+          else
+            export EVERCRAFT_QA_ENGINE=chromium
+          fi
+          for width in 320 390; do
+            EVERCRAFT_QA_WIDTH="$width" node tests/home-responsive.browser.cjs
+            EVERCRAFT_QA_WIDTH="$width" node tests/library-responsive.browser.cjs
+          done
 
       - name: Verify real service-worker failed-update and recovery on loopback
         if: ${{ always() && matrix.device == 'Pixel 7' }}

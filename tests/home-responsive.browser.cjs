@@ -1,5 +1,6 @@
 const assert=require("node:assert/strict");
 const path=require("node:path");
+const layoutTargets=require("./support/responsive-layout-targets.cjs").loadTargets();
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const {assertNativeTouchCallout,assertTouchRouteAdmission,assertSharedTapFeedback,assertSharedTapRestored}=require("./support/native-touch-callout.cjs");
@@ -62,26 +63,26 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
     return {inset:b(tile).left-b(section).left,ratio:getComputedStyle(tile,"::before").aspectRatio,actionGap:b(actions).top-b(tile).bottom,actionInset:b(actions).left-b(section).left,sectionGap:b(recent).top-b(actions).bottom,
       cards,headingDelta:Math.abs(b(heading).left-cards[0].x),headingGap:cards[0].y-b(heading).bottom,creditGap:b(tile.querySelector(".dt-cr")).top-b(tile.querySelector(".dt-meta")).bottom};
   });
-  assert(Math.abs(density.inset-16)<=1&&Math.abs(density.actionInset-16)<=1&&Math.abs(density.actionGap-12)<=1,JSON.stringify(density));
+  assert(Math.abs(density.inset-layoutTargets.homeWorkspaceInset)<=1&&Math.abs(density.actionInset-layoutTargets.homeWorkspaceInset)<=1&&Math.abs(density.actionGap-layoutTargets.homeActionGap)<=1,JSON.stringify(density));
   assert.equal(density.ratio,"16 / 9");assert(density.creditGap>=-1,JSON.stringify(density));
-  assert(density.headingDelta<=1&&Math.abs(density.headingGap-14)<=1,JSON.stringify(density));
+  assert(density.headingDelta<=1&&Math.abs(density.headingGap-layoutTargets.homeRecentHeadingGap)<=1,JSON.stringify(density));
   const cards=density.cards;
   assert.deepEqual(cards.map(card=>card.id),[3,2,1,0].map(i=>"recent-home-responsive-"+i));
   assert.deepEqual(cards.map(card=>card.href),[3,2,1,0].map(i=>"#/deck/home-responsive-"+i));
   assert(cards.every(card=>card.height>=44&&card.fullyVisible&&!card.overflow&&card.credit&&card.when&&Math.abs(card.artWidth-card.width)<=1&&
     Math.abs(card.artWidth/card.artHeight-626/457)<.025&&card.nameTop>=card.artBottom+6&&(!card.fullCardFit||card.fullCardFit==="contain")),JSON.stringify(cards));
-  assert(cards.every(card=>card.timeBadge&&Math.abs(card.timeBadge.top-6)<=1&&Math.abs(card.timeBadge.right-6)<=1&&card.timeBadge.bottom>=0&&card.timeBadge.left>=0&&card.timeBadge.noDot&&card.timeBadge.pointer==="none"&&card.timeBadge.position==="absolute"&&card.timeBadge.text),
+  assert(cards.every(card=>card.timeBadge&&Math.abs(card.timeBadge.top-layoutTargets.homeRecentTimeTop)<=1&&Math.abs(card.timeBadge.right-layoutTargets.homeRecentTimeRight)<=1&&card.timeBadge.bottom>=0&&card.timeBadge.left>=0&&card.timeBadge.noDot&&card.timeBadge.pointer==="none"&&card.timeBadge.position==="absolute"&&card.timeBadge.text),
     "Recent timestamps are readable at the top right of the artwork without a separator or a separate touch target: "+JSON.stringify(cards));
   assert(Math.abs(cards[0].width-cards[1].width)<=1&&Math.abs(cards[0].y-cards[1].y)<=1&&Math.abs(cards[2].y-cards[3].y)<=1&&
-    Math.abs(cards[1].x-cards[0].right-8)<=1&&Math.abs(cards[2].x-cards[0].x)<=1&&Math.abs(cards[3].x-cards[1].x)<=1&&
-    Math.abs(cards[2].y-Math.max(cards[0].bottom,cards[1].bottom)-14)<=1,JSON.stringify(cards));
-  if(width<650)assert(Math.abs(density.sectionGap-24)<=1,JSON.stringify(density));
+    Math.abs(cards[1].x-cards[0].right-layoutTargets.homeRecentColumnGap)<=1&&Math.abs(cards[2].x-cards[0].x)<=1&&Math.abs(cards[3].x-cards[1].x)<=1&&
+    Math.abs(cards[2].y-Math.max(cards[0].bottom,cards[1].bottom)-layoutTargets.homeRecentRowGap)<=1,JSON.stringify(cards));
+  if(width<650)assert(Math.abs(density.sectionGap-layoutTargets.homeSectionGap)<=1,JSON.stringify(density));
   assert.equal(geometry.radius,"20px");assert(geometry.titleSize>=20&&geometry.headingOrder,"restore the original title size and resume-first hierarchy");
   // The approved shared cinematic header (0be97b1d9bd7) spans both
    // desktop grid tracks. The workspace begins below it, never beside it.
    if(width>=650){
     assert(geometry.wide>=Math.min(width,1120)-3&&geometry.headerWidth>=geometry.wide-3,JSON.stringify(geometry));
-    assert(Math.abs(geometry.workspace-geometry.header-24)<=1&&Math.abs(geometry.workspaceLeft-geometry.headerLeft)<=1,JSON.stringify(geometry));
+    assert(Math.abs(geometry.workspace-geometry.header-layoutTargets.homeDesktopWorkspaceGap)<=1&&Math.abs(geometry.workspaceLeft-geometry.headerLeft)<=1,JSON.stringify(geometry));
    }
   else assert(geometry.workspace>=geometry.header-1);
   // Real Home UI and artwork, including the reported Recent Decks issue.

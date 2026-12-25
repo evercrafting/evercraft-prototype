@@ -1,5 +1,6 @@
 const assert=require("node:assert/strict");
 const path=require("node:path");
+const layoutTargets=require("./support/responsive-layout-targets.cjs").loadTargets();
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
@@ -59,14 +60,14 @@ async function assertCompactCenter(tile){
  });
  assert.equal(g.textAlign,"center");assert.equal(g.commanderAlign,"center");
  if(g.creditAlign)assert.equal(g.creditAlign,"center");
- if(g.creditBottom!==null)assert(Math.abs(g.creditBottom-12)<=1&&g.creditGap>=1&&!g.creditMenuOverlap,"Credit is centered horizontally and stays 12px above the bottom without touching the stats or menu: "+JSON.stringify(g));
+ if(g.creditBottom!==null)assert(Math.abs(g.creditBottom-layoutTargets.compactCreditBottom)<=1&&g.creditGap>=1&&!g.creditMenuOverlap,"Credit is centered horizontally and stays at its configured bottom inset without touching the stats or menu: "+JSON.stringify(g));
  assert(g.artCenter<=1.5,"Artwork aligned within its compact tile: "+JSON.stringify(g));
  if(g.flags.count){
   assert(!g.flags.hidden&&g.flags.statusOnly&&g.flags.badgesFit&&!g.flags.overlap&&g.flags.top>=0&&g.flags.top<=13&&g.flags.right>=9&&g.flags.right<=14,
     "Status badges fit the top-right corner without overlapping the art, copy, menu or credit: "+JSON.stringify(g));
   assert(!g.flags.badgeOverlap,"Actual status badges do not touch the deck content or options: "+JSON.stringify(g));
   if(g.flags.pinCenter!==null)assert(g.flags.pinCenter<=2&&g.flags.pinTop<=1,"Pin keeps its original upper-right centerline and vertical position: "+JSON.stringify(g));
-  if(g.flags.lastOffset!==null)assert(Math.abs(g.flags.lastOffset-4)<=.5&&g.flags.lastClearance>=3,"Last opened rises by 4px and clears the commander/mana row: "+JSON.stringify(g));
+  if(g.flags.lastOffset!==null)assert(Math.abs(g.flags.lastOffset-layoutTargets.compactLastOpenedLift)<=.5&&g.flags.lastClearance>=3,"Last opened rises by its configured offset and clears the commander/mana row: "+JSON.stringify(g));
  }else assert(g.flags.hidden,"No empty status element on unflagged decks");
  if(g.chipCenter!==null)assert(g.chipCenter<=1.5,"Fitting chip group stays horizontally centered: "+JSON.stringify(g));
  if(!g.compactNarrowAssessment){
@@ -227,7 +228,7 @@ async function assertCompactCenter(tile){
      return {ratio:getComputedStyle(tile,"::before").aspectRatio,gap:parseFloat(style.rowGap),tileHeight:b(tile).height,tileWidth:b(tile).width,headingAlignment:heading?Math.abs(b(heading).left-b(tile).left):0,searchAlignment:Math.abs(b(search).left-b(tile).left),inset:parseFloat(style.paddingLeft),creditGap:b(tile.querySelector(".dt-cr")).top-b(tile.querySelector(".dt-meta")).bottom};
    });
    assert(density.headingAlignment<=1&&density.searchAlignment<=1,JSON.stringify(density));
-   if(width<650)assert(density.gap===(mode==="gallery"?12:8)&&density.inset===16,JSON.stringify(density));
+   if(width<650)assert(density.gap===(mode==="gallery"?layoutTargets.libraryGalleryGap:layoutTargets.libraryCompactGap)&&density.inset===layoutTargets.libraryInset,JSON.stringify(density));
    if(mode==="gallery"){assert.equal(density.ratio,"16 / 9");assert(density.creditGap>=-1,JSON.stringify(density));}
    assert.equal(geometry.radius,"20px","retain the original cover radius");
    if(mode==="gallery")assert(Math.abs(parseFloat(geometry.titleSize)-Math.max(20,Math.min(29,width*.055)))<.1,"Use the approved Home Last Opened title scale");
