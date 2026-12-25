@@ -116,7 +116,8 @@ test("visual target changes activate both protected browser suites through the m
  assert.match(resolver,/requiresResponsiveLayout\(files\)\?'yes':'no'/);
  assert.ok(job("resolve").includes("responsive-layout: ${{ steps.pr.outputs.responsive-layout }}"));
  assert.ok(job("std-mobile").includes("responsive-layout: ${{ needs.resolve.outputs.responsive-layout == 'yes' }}"));
- assert.ok(mobile.includes("if: ${{ inputs.responsive-layout == true }}"));
+ assert.ok(mobile.includes("if: ${{ inputs.responsive-layout == true || steps.layout-scope.outputs.required == 'yes' }}"));
+ assert.match(mobile,/git diff --name-only HEAD\^1 HEAD -- tests\/fixtures\/responsive-layout-targets\.json/);
  assert.match(mobile,/for width in 320 390; do[\s\S]*node tests\/home-responsive\.browser\.cjs[\s\S]*node tests\/library-responsive\.browser\.cjs/);
  assert.match(mobile,/export EVERCRAFT_QA_ENGINE=webkit[\s\S]*export EVERCRAFT_QA_ENGINE=chromium/);
  assert.ok(job("release-gate").includes("std-mobile=${{ needs.std-mobile.result }}"));
