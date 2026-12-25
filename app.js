@@ -3708,20 +3708,20 @@ document.addEventListener("keydown",event=>{
     document.documentElement.removeAttribute("data-ec-input-pointer");
 },true);
 
-// Ordinary taps share Explore's brief .92/.86 press and 80/150ms response.
+// Ordinary taps share Explore's quiet press tokens (80/150ms response).
 // Individual scale is independent of the component's transform/position.
 // Animate the whole visual control, not artwork inside its stationary frame.
 // Leave shared-card origins,
 // tab/dock highlights, pickers, floating dismissals, swipes, inputs and
 // intentional card/notification/Social holds with their existing owners.
 const sharedTapControl='button,a[href^="#/"],[role="button"]';
-const sharedTapExcluded='#dock,#explore-layer,.notification-sheet,.viewer,.lb,.adder,.decklist-card-viewer,.ec-instant-picker,.ec-instant-picker-menu,.ec-floating-control,[data-ec-native-callout],[contenteditable],[inert]';
-const sharedTapUtility='button.btn,button.ec-action,button.ec-empty-action,button.create-deck-option,.settings-row,.tools-tile,.home-page .vh2>a.link,.home-page a.home-all-decks';
+const sharedTapExcluded='#dock,#explore-layer,.notification-sheet,.viewer,.lb,.adder,.decklist-card-viewer,.ec-instant-picker,.ec-instant-picker-menu,.ec-floating-control,#staging-friends,.gc,.directory-card,.directory-rec-card,.card-art-inspect,.deck-quick-thumb,.deck-quick-row,.pt-c,[data-ec-motion-owned],[data-ec-native-callout],[contenteditable],[inert],[aria-disabled="true"]';
+const sharedTapUtility='button.btn,a.btn,button.ec-action,button.ec-empty-action,button.create-deck-option,button.link,a.link,button.printbtn,a.printbtn,.settings-row,.tools-tile,.home-page .vh2>a.link,.home-page a.home-all-decks,.deck-create,.discovery-destination,.discovery-primary-action,.magic-feature-product';
 let sharedTapPress=null,sharedTapTiming=null;
 const sharedTapReduced=matchMedia("(prefers-reduced-motion: reduce)");
 function sharedTapVisual(target){
   const control=target?.closest?.(sharedTapControl);
-  if(!control||control.closest(sharedTapExcluded)||control.matches(':disabled,[aria-disabled="true"],[aria-pressed],[aria-expanded],[aria-haspopup],[role="tab"],[role="switch"],[data-card],[data-cxpick],[data-cdp],[data-pid],[data-print],[data-dmore],[data-a="closesheet"],[data-a="closedrawer"],[data-a="cancel"],[data-a="signout"],[data-account-setting]'))return null;
+  if(!control||control.closest(sharedTapExcluded)||control.matches(':disabled,[aria-disabled="true"],[aria-pressed],[aria-expanded],[aria-haspopup],[role="tab"],[role="switch"],[data-card],[data-cxpick],[data-cdp],[data-pid],[data-print],[data-dmore],[data-a="closesheet"],[data-a="closedrawer"],[data-a="cancel"],[data-a="signout"],[data-account-setting],[data-ec-motion-owned],[data-card-open],[data-directory-exact],[data-ec-native-callout],[aria-selected],[draggable="true"]'))return null;
   if(control.matches(".recent-deck"))return control;
   if(control.matches(".dt-hit"))return control.closest(".dtile");
   if(control.matches(".home-expansion-art-link,.home-expansion-title-link"))return control.closest(".home-coming-banner");
@@ -3733,7 +3733,7 @@ function sharedTapMotionTiming(){
     const style=getComputedStyle(document.documentElement);
     const press=parseFloat(style.getPropertyValue("--ec-motion-press"))||80;
     const feedback=parseFloat(style.getPropertyValue("--ec-motion-feedback"))||150;
-    sharedTapTiming={press,feedback,curve:style.getPropertyValue("--ec-motion-curve").trim()||"cubic-bezier(.2,.8,.2,1)"};
+    sharedTapTiming={press,feedback,scale:style.getPropertyValue("--ec-tap-scale").trim()||".97",opacity:Number(style.getPropertyValue("--ec-tap-opacity"))||.96,curve:style.getPropertyValue("--ec-motion-curve").trim()||"cubic-bezier(.2,.8,.2,1)"};
   }
   return sharedTapTiming;
 }
@@ -3760,7 +3760,7 @@ function beginSharedTapPress(event){
     const opacity=priorOpacity??String(baseOpacity);
     const animation=face.animate([
       {scale,opacity,offset:0,easing:timing.curve},
-      {scale:".92",opacity:String(baseOpacity*.86),offset:timing.press/duration,easing:timing.curve},
+      {scale:timing.scale,opacity:String(baseOpacity*timing.opacity),offset:timing.press/duration,easing:timing.curve},
       {scale:baseScale,opacity:String(baseOpacity),offset:1}
     ],{duration,fill:"none"});
     const scope=new AbortController();
@@ -3768,9 +3768,10 @@ function beginSharedTapPress(event){
     animation.id="evercraft-shared-tap-feedback";
     // Track movement only during this physical contact. No idle pointer work,
     // no scroll interception, no added delay to pointerup/click.
-    document.addEventListener("pointermove",moveSharedTapPress,{passive:true,signal:scope.signal});
-    document.addEventListener("pointercancel",cancelSharedTapPointer,{passive:true,signal:scope.signal});
-    document.addEventListener("pointerup",e=>{if(e.pointerId===state.id)scope.abort()},{passive:true,signal:scope.signal});
+    document.addEventListener("pointermove",moveSharedTapPress,{capture:true,passive:true,signal:scope.signal});
+    document.addEventListener("pointercancel",cancelSharedTapPointer,{capture:true,passive:true,signal:scope.signal});
+    document.addEventListener("lostpointercapture",cancelSharedTapPointer,{capture:true,passive:true,signal:scope.signal});
+    document.addEventListener("pointerup",e=>{if(e.pointerId===state.id)scope.abort()},{capture:true,passive:true,signal:scope.signal});
     // Explicitly release the compositor effect, including on a detached
     // or cached route node; do not leave a finished transform in WebKit.
     const settled=()=>{
