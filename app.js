@@ -18011,6 +18011,8 @@ function bindCommanderBrowse(input,results){
     const previous=results.contains(document.activeElement)?document.activeElement:null;
     const focusSelector=previous?.dataset.commanderTab?'[data-commander-tab="'+previous.dataset.commanderTab+'"]':
       previous?.dataset.commanderLayout?'[data-commander-layout="'+previous.dataset.commanderLayout+'"]':
+      previous?.dataset.commanderStrategy?'[data-commander-strategy="'+CSS.escape(previous.dataset.commanderStrategy)+'"]':
+      previous?.dataset.commanderColor?'[data-commander-color="'+CSS.escape(previous.dataset.commanderColor)+'"]':
       previous?.dataset.key?'[data-key="'+CSS.escape(previous.dataset.key)+'"]':null;
     const query=input.value.trim().toLowerCase(),filters=cleanDirectoryFilters(discoveryFilterPrefs());
     const candidates=pool.filter(card=>(!query||String(card.n).toLowerCase().includes(query))&&commanderMatchesFilters(card,filters));
@@ -18040,18 +18042,7 @@ function bindCommanderBrowse(input,results){
     if(isDiscovery){
       const neutral={used:new Set(),mainboard:new Set(),themes:new Set(),tribes:new Set(),colors:new Set()};
       const curated=commanderDiscoveryRows(pool,neutral),recent=curated.recent,lead=curated.buildAround;
-      const shelf=(items,title,note,action,primary=false)=>items.length?'<section class="directory-section"><div class="directory-heading-row'+(primary?' archive-result-heading':'')+'"><h2 class="directory-heading">'+title+'</h2>'+
-        (primary?archiveLayout():action?'<button type="button" class="link" data-commander-tab="'+action+'">See all '+m.next+'</button>':"")+'</div>'+
-        (note?'<p class="commander-general">'+note+'</p>':"")+cardList(items)+'</section>':"";
-      directoryReplaceResults(results,'<div class="discovery-hub commander-world">'+
-        '<button class="discovery-primary-action" data-commander-tab="all"><span>Browse all commanders</span>'+m.next+'</button>'+
-        discoveryStrategyPaths(true)+discoveryColorPaths()+commanderEditorialSpotlight(lead[0],false)+
-        shelf(lead.slice(1),"Build-around commanders","",null,true)+
-        shelf(recent,"New Commanders","","new")+
-        '<div class="discovery-destinations"><button class="discovery-destination" data-commander-tab="for-you"><span><b>Build-around commanders</b><small>Explore multiple deckbuilding strengths</small></span>'+m.next+'</button>'+
-        '<button class="discovery-destination" data-commander-tab="hidden-gems"><span><b>Focused mechanics</b><small>Find specific build-around engines</small></span>'+m.next+'</button>'+
-        '<button class="discovery-destination" data-commander-tab="new"><span><b>New Commanders</b><small>Discover newly released commanders</small></span>'+m.next+'</button></div>'+
-        (missing?'<p class="credit" role="status">Catalog unavailable. Showing available cards.</p>':"")+'<p class="commander-rules">'+commanderRules+'</p></div>');
+      directoryReplaceResults(results,commanderLandingMarkup({lead,recent,layout:archiveLayout(),cardList,missing}));
       if(focusSelector)results.querySelector(focusSelector)?.focus({preventScroll:true});
       return;
     }
@@ -18119,10 +18110,12 @@ function bindCommanderBrowse(input,results){
     const color=event.target.closest("[data-commander-color]");
     if(color&&Object.hasOwn(directoryLabels,color.dataset.commanderColor)){
       commanderBrowse.tab="all";commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";commanderBrowse.scroll=0;screen.scrollTop=0;
-      setDiscoveryFilterPrefs({colors:color.dataset.commanderColor});persistDeviceLocalState();directorySyncFilterButton();update();return;
+      setDiscoveryFilterPrefs({colors:color.dataset.commanderColor});persistDeviceLocalState();directorySyncFilterButton();update();
+      results.querySelector('[data-commander-tab="all"]')?.focus({preventScroll:true});return;
     }
     if(strategy){const role=strategy.dataset.commanderStrategy;if(!commanderFilters.role.includes(role))return;
-      commanderBrowse.tab="all";commanderBrowse.role=role;commanderBrowse.scroll=0;screen.scrollTop=0;directorySyncFilterButton();update();return}
+      commanderBrowse.tab="all";commanderBrowse.role=role;commanderBrowse.scroll=0;screen.scrollTop=0;directorySyncFilterButton();update();
+      results.querySelector('[data-commander-tab="all"]')?.focus({preventScroll:true});return}
     if(tab){const key=tab.dataset.commanderTab;if(!Object.hasOwn(tabs,key))return;
       commanderBrowse.tab=key;commanderBrowse.scroll=0;screen.scrollTop=0;if(key==="discover"){commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";input.value="";commanderBrowse.query="";setDiscoveryFilterPrefs({});persistDeviceLocalState();}
       directorySyncFilterButton();update();results.querySelector('[data-commander-tab="'+key+'"]')?.focus({preventScroll:true})}
@@ -18546,20 +18539,38 @@ const discoveryStrategies=[
   {name:"Tokens",detail:"Build an army",query:'o:creat o:token',role:"Tokens",scene:0},
   {name:"Sacrifice",detail:"Fuel your engines",query:'o:sacrifice',role:"Sacrifice",scene:1},
   {name:"Artifacts",detail:"Craft engines",query:'(t:artifact or o:artifact)',role:"Artifacts",scene:2},
-  {name:"Graveyard",detail:"Return the lost",query:'o:"your graveyard"',role:"Graveyard",scene:3},
+  {name:"Graveyard",detail:"Recur cards",query:'o:"your graveyard"',role:"Graveyard",scene:3},
   {name:"Spells",detail:"Cast and copy",query:'(o:"instant" or o:"sorcery")',role:"Spells",scene:4},
   {name:"Combat",detail:"Win by attacking",query:'(o:attacks or o:"combat damage")',role:"Combat",scene:5},
-  {name:"Card draw",detail:"Draw more cards",query:'o:draw o:card',role:"Card draw",scene:6},
+  {name:"Card draw",detail:"Draw more",query:'o:draw o:card',role:"Card draw",scene:6},
   {name:"Ramp",detail:"Accelerate mana",query:'(o:"add {" or o:"land card")',scene:7},
   {name:"Interaction",detail:"Answer threats",query:'(o:"destroy target" or o:"exile target" or o:"counter target")',scene:8},
   {name:"Protection",detail:"Protect your plan",query:'(o:hexproof or o:indestructible or o:protection)',scene:9}
 ];
+// Each sprite scene contains a proportional full scan of a real, existing
+// Magic printing. No generated card art, name-based substitutes, or new art rights.
+const discoveryStrategyCardArt=[
+  {card:"Adeline, Resplendent Cathar",artist:"Bryan Sola",print:"tdc/108",file:"adeline-resplendent-cathar.webp"},
+  {card:"Ghoulcaller Gisa",artist:"Karla Ortiz",print:"cmm/161",file:"ghoulcaller-gisa.webp"},
+  {card:"Illustrious Wanderglyph",artist:"Erikas Perl",print:"lcc/9",file:"illustrious-wanderglyph.webp"},
+  {card:"Emeria, the Sky Ruin",artist:"Jaime Jones",print:"soc/368",file:"emeria-the-sky-ruin.webp"},
+  {card:"Galadriel's Dismissal",artist:"Alexander Mokhov",print:"ltc/500",file:"galadriel-s-dismissal.webp"},
+  {card:"Kaalia of the Vast",artist:"Justyna Dura",print:"mh3/290",file:"kaalia-of-the-vast.webp"},
+  {card:"Esper Sentinel",artist:"Eric Deschamps",print:"mh2/12",file:"esper-sentinel.webp"},
+  {card:"Sol Ring",artist:"Titus Lunter",print:"frc/21",file:"sol-ring.webp"},
+  {card:"Swords to Plowshares",artist:"Jesper Ejsing",print:"frc/37",file:"swords-to-plowshares.webp"},
+  {card:"Teferi's Protection",artist:"Chase Stone",print:"2x2/32",file:"teferi-s-protection.webp"}
+];
 function discoveryStrategyPaths(commanders=false){
   const strategies=discoveryStrategies.filter(item=>!commanders||item.role);
+  const credits=commanders?'<details class="commander-strategy-credits"><summary>Card artwork credits</summary><ul>'+strategies.map(({scene})=>{
+    const art=discoveryStrategyCardArt[scene];
+    return '<li><a href="https://scryfall.com/card/'+o(art.print)+'" target="_blank" rel="noopener noreferrer">'+o(art.card)+'</a> · Illustrated by '+o(art.artist)+'</li>';
+  }).join("")+'</ul><a class="link" href="./privacy.html#artwork-credits">Legal &amp; Credits</a></details>':"";
   return '<section class="directory-section discovery-paths" aria-labelledby="discovery-path-title"><h2 id="discovery-path-title" class="directory-heading">Explore by strategy</h2>'+
     '<div class="discovery-path-grid">'+strategies.map(({name,detail,query,role,scene})=>
-      '<button type="button" class="discovery-path" style="--strategy-x:'+(scene%2*100)+'%;--strategy-y:'+(Math.floor(scene/2)*25)+'%" '+(commanders?'data-commander-strategy="'+o(role)+'"':'data-a="cxstrategy" data-v="'+o(query)+'"')+
-      '><span><b>'+o(name)+'</b><small>'+o(detail)+'</small></span>'+m.next+'</button>').join("")+'</div></section>';
+      '<button type="button" class="discovery-path" title="'+o(discoveryStrategyCardArt[scene].card+' · Illustrated by '+discoveryStrategyCardArt[scene].artist)+'" style="--strategy-x:'+(scene%2*100)+'%;--strategy-y:'+(Math.floor(scene/2)*25)+'%" '+(commanders?'data-commander-strategy="'+o(role)+'"':'data-a="cxstrategy" data-v="'+o(query)+'"')+
+      '><span><b>'+o(name)+'</b><small>'+o(detail)+'</small></span>'+m.next+'</button>').join("")+'</div>'+credits+'</section>';
 }
 function discoveryColorPaths(){
   return '<section class="directory-section discovery-colors"><h2 class="directory-heading">Explore by color identity</h2><div class="discovery-color-grid">'+
@@ -18573,6 +18584,25 @@ function commanderEditorialSpotlight(row,personal){
     '<div class="discovery-spotlight-content"><button class="discovery-spotlight-art" type="button" aria-label="Explore '+o(card.n)+'" data-a="commander-discover-detail" data-key="'+o(key)+'">'+commanderBrowseArtwork(card)+'</button>'+
     '<div class="discovery-spotlight-copy"><h3>'+o(card.n)+'</h3><p>'+o(note)+'</p><div class="discovery-spotlight-actions">'+commanderBuildButton(card,key)+
     '<button type="button" class="link" data-a="commander-discover-detail" data-key="'+o(key)+'">Card details '+m.next+'</button></div></div></div></section>';
+}
+// Commander Discovery is an editorial entrance to the verified catalog. Keep the
+// existing browse actions, full card scans, and shared layout/viewer contracts.
+function commanderLandingMarkup({lead,recent,layout,cardList,missing}){
+  const shelf=(items,title,action,primary=false)=>items.length?'<section class="directory-section commander-landing-shelf"><div class="directory-heading-row'+(primary?' archive-result-heading':'')+'"><h2 class="directory-heading">'+title+'</h2>'+
+    (primary?layout:action?'<button type="button" class="link" data-commander-tab="'+action+'">See all '+m.next+'</button>':"")+'</div>'+cardList(items)+'</section>':"";
+  const paths='<div class="discovery-destinations commander-browse-paths" role="group" aria-label="Browse commander categories">'+
+    '<button type="button" class="discovery-destination" data-commander-tab="for-you"><span><b>Build-around commanders</b><small>Multiple deckbuilding strengths</small></span>'+m.next+'</button>'+
+    '<button type="button" class="discovery-destination" data-commander-tab="hidden-gems"><span><b>Focused mechanics</b><small>Specific build-around engines</small></span>'+m.next+'</button>'+
+    '<button type="button" class="discovery-destination" data-commander-tab="new"><span><b>New Commanders</b><small>Recently released commanders</small></span>'+m.next+'</button></div>';
+  return '<div class="discovery-hub commander-world">'+
+    '<button type="button" class="discovery-primary-action" data-commander-tab="all"><span>Browse all commanders</span>'+m.next+'</button>'+
+    '<div class="commander-feature-grid'+(lead.length?'':' commander-feature-empty')+'">'+commanderEditorialSpotlight(lead[0],false)+paths+'</div>'+
+    discoveryColorPaths()+
+    shelf(lead.slice(1),"Build-around commanders",null,true)+
+    shelf(recent,"New Commanders","new")+
+    discoveryStrategyPaths(true)+
+    (missing?'<p class="credit commander-landing-status" role="status">Catalog unavailable. Showing available cards.</p>':"")+
+    '<p class="commander-rules">'+commanderRules+'</p></div>';
 }
 I.cxallcatalog=function(){
   const input=document.getElementById("cq");
