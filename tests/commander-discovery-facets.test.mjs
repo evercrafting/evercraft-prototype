@@ -50,3 +50,52 @@ test("unavailable release feed cannot advertise previews or supply legal-query r
   assert.equal(x.browse().releases.status,"unavailable");
   assert.equal(x.select({group:"creatureType",key:"Time Lord",preview:true}).query,null);
 });
+
+test("mechanic categories include explicit support as well as printed keywords without double counting or trusting a mismatched index",()=>{
+  const evidence={id:"mechanic-grant",mechanic:"Flying",face:"A",index:0,clause:"Creatures you control have flying."};
+  const rows=[row(1,"Printed",{mechanics:["Flying"]}),row(2,"Support",{mechanics:[],mechanicEvidence:[evidence]}),
+    row(3,"Both",{mechanics:["Flying"],mechanicEvidence:[evidence]}),row(4,"Wrong",{mechanics:[],mechanicEvidence:[{...evidence,mechanic:"Trample"}]}),
+    row(5,"Preview",{eligibility:"preview",mechanics:[],mechanicEvidence:[evidence]}),row(6,"Missing clause",{mechanics:[],mechanicEvidence:[{...evidence,clause:""}]})];
+  const data={...snapshot(rows,{mechanic:{Flying:[id(1),id(3),id(4)]},mechanicSupport:{Flying:[id(2),id(2),id(3),id(4),id(5),id(6)],Trample:[id(4)]}}),mechanicEvidenceVersion:1};
+  const x=createFacetExplorer(data),view=x.browse({group:"mechanic"});
+  assert.equal(view.groups.find(x=>x.key==="mechanic").label,"Mechanics & support");
+  assert.deepEqual(view.entries,[{key:"Flying",label:"Flying",commanderCount:3,previewCount:1},{key:"Trample",label:"Trample",commanderCount:1,previewCount:0}]);
+  assert.deepEqual(x.select({group:"mechanic",key:"Flying"}).oracleIds,[id(3),id(1),id(2)]);
+  assert.deepEqual(x.select({group:"mechanic",key:"Flying",preview:true}).oracleIds,[id(5)]);
+  assert.equal(createFacetExplorer({...data,mechanicEvidenceVersion:99}).browse({group:"mechanic"}).entries[0].commanderCount,2);
+  data.sources.catalog.status="revoked";
+  assert.equal(createFacetExplorer(data).browse({group:"mechanic"}).total,0);
+});
+
+test("real public model exposes support-only and printed mechanic matches in the same named group",async()=>{
+  const {buildCommanderIntelligence}=await import("../commander-intelligence/v1.mjs");
+  const cards=[
+    {oracle_id:id(1),name:"Printed",type_line:"Legendary Creature — Human",legal_commander:"legal",color_identity:["W"],oracle_text:"Flying",keywords:["Flying"]},
+    {oracle_id:id(2),name:"Support",type_line:"Legendary Creature — Human",legal_commander:"legal",color_identity:["W"],oracle_text:"Creatures you control have flying.",keywords:[]}
+  ];
+  const model=buildCommanderIntelligence({catalogCards:cards,catalogRevision:source.revision,releaseAsOf:"2026-12-25",now:Date.parse("2026-12-25T12:00:00Z"),
+    classify:{eligibility:()=>"solo",tags:()=>[],tribes:()=>[],potential:()=>null,pair:()=>({ok:false})}});
+  assert.deepEqual(model.index.mechanic.Flying,[id(1)]);
+  assert.deepEqual(model.index.mechanicSupport.Flying,[id(2)]);
+  const x=createFacetExplorer(model);
+  assert.deepEqual(x.select({group:"mechanic",key:"Flying"}).oracleIds,[id(1),id(2)]);
+});
+test("existing shared release signature tracks independent evidence updates, route forwards that optional evidence",async()=>{
+  const {readFileSync}=await import("node:fs");
+  const vm=await import("node:vm");
+  const app=readFileSync("app.js","utf8");
+  for(const name of ["feed","next"]){
+    const match=app.match(new RegExp("JSON\\.stringify\\(\\["+name+"\\.previews,"+name+"\\.prints,"+name+"\\.firstPaperReleases\\?\\?null\\]\\)"));
+    assert.ok(match,"Missing first-paper change signature for "+name);
+    const feed={previews:[],prints:[],firstPaperReleases:{asOf:"2026-12-25T00:00:00Z",rows:[]}};
+    const context=vm.createContext({[name]:feed});
+    const before=vm.runInContext(match[0],context);
+    feed.firstPaperReleases.asOf="2026-12-26T00:00:00Z";
+    assert.notEqual(vm.runInContext(match[0],context),before);
+    delete feed.firstPaperReleases;
+    assert.notEqual(vm.runInContext(match[0],context),before);
+  }
+  const loader=app.slice(app.indexOf("async function loadCommanderFacetExplorer("),app.indexOf("function openCommanderFacetExplorer("));
+  assert.match(loader,/firstPaperReleases:sharedReleaseFeed\?\.firstPaperReleases\?\?null/);
+  assert.match(app,/\["mechanic","Mechanics & support"\]/);
+});
