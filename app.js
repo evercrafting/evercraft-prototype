@@ -10156,7 +10156,7 @@ function Qc(e){var t={W:"white",U:"blue",B:"black",R:"red",G:"green"};return e.l
     '</span><span class="chip gcchip">'+m.spark+'<b class="n">'+gameChangers+'</b> Game Changers</span>'+
     overviewMarketMarkup(deck)+infiniteComboBadge(deck)+'</div>'+overviewMarketNote(deck)+overviewActions(deck)+
     (current&&Number.isFinite(run.score)?overviewRatings(deck,run):"")+Vt()+overviewQuickView(deck,lands,mana,count,run,current)+
-    '</div></section><div class="overview-details">'+cd()+id()+'</div></main>';
+    '</div></section></main>';
 }
 function overviewRatings(deck,run){
   const report=commanderDisplayReport(deck,run);
