@@ -8548,6 +8548,9 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 }
 .ec-instant-picker-library{border-radius:var(--ec-control-radius)}
 .ec-instant-picker-deck{border-radius:8px}
+.directory-search-heading>.ec-instant-picker-directory{margin-inline-start:auto;border-radius:9px}
+.ec-instant-picker-directory .directory-inline-sort{margin:0;pointer-events:none}
+.ec-instant-picker-directory .directory-sort-select{min-height:44px}
 .ec-instant-picker-trigger:focus-visible{outline:2px solid var(--ec-input-focus);outline-offset:-2px}
 .ec-instant-picker:active :is(.sortsel,#deck-search-mode){
   background-color:var(--ec-tonal-control-active);transition-duration:0ms
