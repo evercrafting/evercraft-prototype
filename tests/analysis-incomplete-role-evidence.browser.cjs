@@ -76,12 +76,16 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
       if(!empty)await draw.locator(".analysis-card-gallery button").first().waitFor();
       assert.equal(await draw.locator(".analysis-card-gallery button").count(),empty?0:1);
       await page.goto(server.base+"#/deck/gisa");
-      const overview=page.locator(".overview-role-metric").filter({hasText:"Card flow"});
+      await page.getByRole("button",{name:"View cards",exact:true}).tap();
+      const roleSheet=page.getByRole("dialog",{name:"Card roles"});
+      const overview=roleSheet.locator(".overview-role-evidence").filter({hasText:"Card flow"});
       await overview.locator(":scope > summary").tap();
       await overview.getByText(/Saved card evidence is incomplete/).waitFor();
       if(!empty)await overview.locator(".analysis-card-gallery button").first().waitFor();
       assert.equal(await overview.locator(".analysis-card-gallery button").count(),empty?0:1);
       assert.deepEqual(await saved(),before);
+      await roleSheet.getByRole("button",{name:"Close",exact:true}).tap();
+      await roleSheet.waitFor({state:"detached"});
       await page.goto(server.base+"#/analysis/gisa");
     }
     assert.deepEqual(errors,[]);

@@ -21,7 +21,11 @@ const engine = process.env.EVERCRAFT_QA_ENGINE || "chromium";
         await useLocalLibrary(context, "Overview layout QA");
         await context.route("**/*", route => {
           const origin = new URL(server.base).origin;
-          if (new URL(route.request().url()).origin === origin) return route.continue();
+          const url=new URL(route.request().url());
+          if (url.origin === origin) return route.continue();
+          if(url.hostname==="cards.scryfall.io")return route.fulfill({
+            path:process.cwd()+"/img/ghoulcaller-gisa-"+(url.pathname.includes("art_crop")?"art":"lg")+".webp",contentType:"image/webp"
+          });
           const headers = { "access-control-allow-origin": origin, "access-control-allow-methods": "GET,POST,OPTIONS",
             "access-control-allow-headers": route.request().headers()["access-control-request-headers"] || "accept, content-type, cache-control, pragma" };
           return route.fulfill({ status: route.request().method() === "OPTIONS" ? 204 : 404, headers,
@@ -42,7 +46,8 @@ const engine = process.env.EVERCRAFT_QA_ENGINE || "chromium";
           el.closest(".lay-in").querySelector(".overview-actions").getBoundingClientRect().top), true,
           "all important facts precede the primary actions");
         const heights = await facts.locator(".chip").evaluateAll(elements => elements.map(el => el.getBoundingClientRect().height));
-        assert(heights.every(height => Math.abs(height - heights[0]) <= 1));
+        assert(heights.slice(0,3).every(height => Math.abs(height - heights[0]) <= 1));
+        assert(heights[3]>=44,"combo disclosure retains an independent touch target");
         await combo.tap();
         const sheet = page.getByRole("dialog", { name: "Infinite combos" });
         await sheet.getByText(/Coverage is limited to reviewed/).waitFor();
@@ -53,6 +58,7 @@ const engine = process.env.EVERCRAFT_QA_ENGINE || "chromium";
         await page.locator("#analysis-completion").getByText("Analysis ready").waitFor({timeout:45000});
         await page.goto(server.base + "#/deck/gisa", { waitUntil: "domcontentloaded" });
         await overview.locator("#ovrating").waitFor();
+        await page.waitForFunction(()=>{const img=document.querySelector(".lay-art img[data-deck-decoration]");return img?.naturalWidth>0;});
         const saved = await page.evaluate(() => JSON.parse(localStorage.ec5).decks.gisa.runs.filter(run => run.manual).at(-1));
         assert.equal(await overview.locator("#ovrating").textContent(), saved.score.toFixed(1));
         assert.equal(await overview.locator(".score-wordmark img").getAttribute("src"), "brand/evercraft-wordmark-ivory.svg");
@@ -61,24 +67,41 @@ const engine = process.env.EVERCRAFT_QA_ENGINE || "chromium";
           const box = selector => el.querySelector(selector).getBoundingClientRect();
           const score = box(".overview-ratings .sc"), bracket = box(".overview-ratings .br");
           const curve = box(".overview-curve-card"), roles = box(".overview-role-disclosure"), snapshot = box(".overview-snapshot");
-          return { contained: el.scrollWidth <= el.clientWidth + 1,
+          return { contained: el.scrollWidth <= el.clientWidth + 1, overflow:[...el.querySelectorAll("*")].filter(x => x.getBoundingClientRect().right > el.getBoundingClientRect().right + 1).map(x=>[x.tagName,x.className?.baseVal||x.className,x.getBoundingClientRect().right,x.getBoundingClientRect().width,x.parentElement?.className,x.outerHTML.slice(0,160)]).slice(0,20),
             peers: Math.abs(score.top-bracket.top)<=1 && Math.abs(score.width-bracket.width)<=1 && score.right<=bracket.left,
             lower: snapshot.bottom<=curve.top && snapshot.bottom<=roles.top,
             sideBySide: Math.abs(curve.top-roles.top)<=1 && curve.right<=roles.left,
             stacked: curve.bottom<=roles.top,
-            roleRows: [...el.querySelectorAll(".overview-role-metric > summary")].map(row=>({
+            hero: (()=>{const art=box(".lay-art"),identity=box(".overview-identity"),card=box(".lay-card"),header=document.querySelector("header.bar").getBoundingClientRect();return {
+              headerOverArt: Math.abs(art.top-header.top)<=2, right: card.left>=identity.right-1,
+              aligned: card.top<identity.bottom && card.bottom>identity.top,
+              titleAboveFacts: identity.bottom<=box(".overview-facts").top,
+              cardBeforeFacts: card.bottom<=box(".overview-facts").top
+            }})(),
+            roleRows: [...el.querySelectorAll(".overview-role-metric")].map(row=>({
               height:row.getBoundingClientRect().height, count:Number(row.querySelector("b").textContent),
               bar:parseFloat(row.querySelector(".overview-role-track > span").style.getPropertyValue("--role-width"))
             })) };
         });
-        assert(layout.contained && layout.peers && layout.lower, JSON.stringify(layout));
+        assert(layout.contained && layout.peers && layout.lower && Object.values(layout.hero).every(Boolean), JSON.stringify(layout));
         assert(width === 390 ? layout.sideBySide : layout.stacked, JSON.stringify(layout));
         assert.equal(layout.roleRows.length, 6);
         const expected = ["ramp","draw","removal","wipe","protection","stax"].map(key => saved.engine.roleCounts[key]);
         assert.deepEqual(layout.roleRows.map(row=>row.count), expected);
-        assert(layout.roleRows.every(row=>row.height>=44 && row.bar>=0 && row.bar<=100));
-        await overview.locator(".overview-role-metric").filter({ hasText: "Card flow" }).locator("summary").tap();
-        await overview.locator(".overview-role-metric[open] .analysis-artwork-group").waitFor();
+        assert(layout.roleRows.every(row=>row.height>=16 && row.bar>=0 && row.bar<=100));
+        assert.equal(await overview.locator(".overview-analytics details,.overview-curve-toggle").count(),0,"both dashboard panels must remain visible");
+        await overview.locator("#overview-mana-curve ol").waitFor();
+        const cardButton=overview.getByRole("button",{name:"View cards",exact:true});
+        assert((await cardButton.boundingBox()).height>=44);
+        await cardButton.tap();
+        const roleSheet=page.getByRole("dialog",{name:"Card roles"});
+        const draw=roleSheet.locator(".overview-role-evidence").filter({hasText:"Card flow"});
+        await draw.locator("summary").tap();
+        await draw.locator(".analysis-artwork-group").waitFor();
+        await roleSheet.getByRole("button",{name:"Close",exact:true}).tap();
+        await roleSheet.waitFor({state:"detached"});
+        assert.equal(await cardButton.evaluate(el=>el===document.activeElement),true);
+        assert.equal(await overview.locator(".overview-role-metric:visible").count(),6);
         assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.ec5).decks.gisa.runs.filter(run => run.manual).at(-1)), saved,
           "viewing role evidence must not mutate the saved analysis");
         assert.equal(await overview.getByText("Deck Insights", {exact:true}).count(), 0);
