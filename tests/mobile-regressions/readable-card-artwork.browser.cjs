@@ -4,9 +4,34 @@
 const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const {createHash}=require('node:crypto');
+const {deflateSync}=require('node:zlib');
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
 const {serveHomeScreen,useLocalLibrary}=require('../support/local-home-screen.cjs');
 const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs');
+// Use real raster pixels, as served by Scryfall. WebKit may report an SVG's
+// layout-dependent intrinsic width rather than the intended raster resolution.
+function rasterCard(width,transparent=false){
+ const height=Math.round(width*1.39),r=Math.round(width*.056);
+ const data=Buffer.alloc((width*4+1)*height);
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  const dx=Math.max(0,r-(x+.5),x+.5-(width-r));
+  const dy=Math.max(0,r-(y+.5),y+.5-(height-r));
+  const inside=dx*dx+dy*dy<=r*r;
+  const offset=y*(width*4+1)+1+x*4;
+  data[offset]=inside?0x34:255;data[offset+1]=inside?0x4d:255;
+  data[offset+2]=inside?0x35:255;data[offset+3]=inside||!transparent?255:0;
+ }
+ function chunk(name,body){
+  const type=Buffer.from(name),payload=Buffer.concat([type,body]);
+  let crc=0xffffffff;
+  for(const byte of payload){crc^=byte;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}
+  const head=Buffer.alloc(4),tail=Buffer.alloc(4);
+  head.writeUInt32BE(body.length);tail.writeUInt32BE((crc^0xffffffff)>>>0);
+  return Buffer.concat([head,payload,tail]);
+ }
+ const header=Buffer.alloc(13);header.writeUInt32BE(width,0);header.writeUInt32BE(height,4);header[8]=8;header[9]=6;
+ return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',header),chunk('IDAT',deflateSync(data)),chunk('IEND',Buffer.alloc(0))]);
+}
 (async()=>{
  const id='12345678-1234-1234-1234-123456789abc';
  let releaseLarge,releasePNG;
@@ -55,7 +80,7 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
       if(tier==='large')await allowLarge;
       if(tier==='png')await allowPNG;
       const width=tier==='small'?146:tier==='normal'?488:tier==='png'?745:672;
-      return route.fulfill({contentType:'image/svg+xml',body:`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${Math.round(width*1.39)}"><rect width="100%" height="100%" fill="#fff"/><rect width="100%" height="100%" rx="${Math.round(width*.056)}" ry="${Math.round(width*.056)}" fill="#344d35"/></svg>`});
+      return route.fulfill({contentType:'image/png',body:rasterCard(width,tier==='png')});
     }
     return route.fulfill({status:404,contentType:'application/json',body:'{}',headers:{'access-control-allow-origin':'*'}});
   });
@@ -83,8 +108,8 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
   assert.equal(await image.evaluate(el=>el.hidden),true,'large art remains hidden until decoded');
   releaseLarge();
   await page.waitForFunction(({name,large})=>[...document.querySelectorAll('.synergy-results [data-synergy-name]')].find(row=>row.dataset.synergyName===name)?.querySelector('img')?.getAttribute('src')===large,{name,large:source.large},{timeout:25000});
-  await page.waitForFunction(({name,large})=>{const el=[...document.querySelectorAll('.synergy-results [data-synergy-name]')].find(row=>row.dataset.synergyName===name)?.querySelector('img.synergy-row-art');return el?.currentSrc===large&&el.complete&&el.naturalWidth===672&&!el.hidden},{name,large:source.large},{timeout:25000});
-   assert.equal(await image.evaluate(el=>el.naturalWidth),672);
+  await page.waitForFunction(({name,large})=>{const el=[...document.querySelectorAll('.synergy-results [data-synergy-name]')].find(row=>row.dataset.synergyName===name)?.querySelector('img.synergy-row-art');return el?.currentSrc===large&&el.complete&&el.naturalWidth===672&&!el.hidden},{name,large:source.large},{timeout:25000}).catch(async error=>{console.error('Exact-art decode state',await image.evaluate(el=>({src:el.getAttribute('src'),currentSrc:el.currentSrc,complete:el.complete,width:el.naturalWidth,height:el.naturalHeight,hidden:el.hidden})),{requested});throw error});
+  assert.equal(await image.evaluate(el=>el.naturalWidth),672);
   assert.equal(await image.evaluate(el=>el.hidden),false);
   const cornerShot=await image.screenshot({scale:"css",animations:"disabled"});
   const pixels=await page.evaluate(async base64=>{
