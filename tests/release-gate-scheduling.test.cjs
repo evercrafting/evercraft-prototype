@@ -89,7 +89,9 @@ test("native owner approval and serialized merge remain a full join; every failu
   assert.doesNotMatch(readiness,/\bwrite\b/);
   assert.match(readiness,/run: node \.github\/release\/review-readiness\.mjs/);
   assert.match(readiness,/ref: \$\{\{ needs\.resolve\.outputs\.main \}\}/);
-  assert.match(readiness,/needs\.resolve\.outputs\.sensitive == 'yes'/);
+  assert.match(readiness,/needs\.resolve\.outputs\.pr != ''/);
+  assert.match(readiness,/needs\.resolve\.outputs\.behind == '0'/);
+  assert.doesNotMatch(readiness,/needs\.resolve\.outputs\.sensitive == 'yes'/);
   assert.match(review,/needs\.review-readiness\.result == 'success'/);
   assert.match(review,/environment: sensitive-release/);
   assert.match(review,/needs\.resolve\.outputs\.sensitive == 'yes'/);
@@ -123,3 +125,4 @@ test("visual target changes activate both protected browser suites through the m
  assert.ok(job("release-gate").includes("std-mobile=${{ needs.std-mobile.result }}"));
  assert.ok(job("review-readiness").includes("needs.std-mobile.result == 'success'"));
 });
+

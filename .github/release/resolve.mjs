@@ -24,6 +24,12 @@ if(automaticHead&&p.head.sha!==automaticHead){
   console.log('Outdated automatic signal; the new head has its own trigger and sweep');
   out('pr','');process.exit(0);
 }
+// Ordinary draft updates are not release requests. Explicit diagnostics
+// and the existing worker-App draft policy remain available.
+if(automaticHead&&p.draft===true&&!(p.user?.id===368116457&&p.user?.type==='Bot')){
+  console.log('Draft has not been marked ready; no automatic release candidate');
+  out('pr','');process.exit(0);
+}
 const main=(await api('repos/'+repo+'/git/ref/heads/main')).object.sha;
 if(automaticHead){
   // If receipt acquisition is unavailable or inconclusive, run the regular
