@@ -14454,6 +14454,7 @@ function Od(e,t){if(L.back&&t===0){const back=reverseFaceArtwork(e,ge(e),true);i
     if(L.list.length<2&&offset)continue;
     const card=$i(offset);
     if(!card)continue;
+    if(offset===0&&typeof touchRouteMedia!=="undefined"&&touchRouteMedia.matches&&!navigator.connection?.saveData)Zn([exactNativePreviewPNG(Od(card,offset))],false);
     if(Math.abs(offset)<=1)Zn([reverseFaceArtwork(card,ge(card),true)],offset===0);
     if(["upgrades","synergy"].includes(M.base)){
       if(Math.abs(offset)<=2)Zn(synergyThumbnailSources(card),offset===0);
@@ -16827,19 +16828,18 @@ function settleEnlargedNativePreview(view){
   view.nativePreviewRequest=null;
   view.resolutionRequest=null;
   next.className="lb-img";next.alt=old.alt;next.draggable=false;
-  next.removeAttribute("aria-hidden");next.removeAttribute("data-ec-raw-card-lift");
+  next.removeAttribute("aria-hidden");
   next.style.cssText=old.style.cssText;
   old.replaceWith(next);view.img=next;view.lo=request.source;
   if(!view.back)view.front=request.source;
   setViewerAtmosphere(view.d.querySelector(".lb-bg"),request.source,next);
 }
 function prepareEnlargedNativePreview(view,{retry=false}={}){
-  if(!touchRouteMedia.matches||W!==view||view.finished)return;
+  if(typeof touchRouteMedia==="undefined"||!touchRouteMedia.matches||W!==view||view.finished)return;
   const source=exactNativePreviewPNG(view.lo);
-  if(!source||source===view.lo){view.img.removeAttribute("data-ec-raw-card-lift");return}
-  // iOS can show raw white JPEG corners before its native callout even
-  // though the DOM image is correctly clipped. Never admit that raw lift.
-  view.img.setAttribute("data-ec-raw-card-lift","");
+  if(!source||source===view.lo)return;
+  // Prepare the exact transparent source without taking existing native
+  // image actions away on a cold or offline connection.
   if(view.nativePreviewRequest?.source===source&&!retry)return;
   const request={source,card:view.c,index:view.i,back:view.back};
   view.nativePreviewRequest=request;
@@ -16853,13 +16853,6 @@ function prepareEnlargedNativePreview(view,{retry=false}={}){
     request.image=image;settleEnlargedNativePreview(view);
   }).catch(()=>{}); // A missing PNG cannot trigger a retry loop.
 }
-window.addEventListener("online",()=>{if(W)prepareEnlargedNativePreview(W,{retry:true})});
-document.addEventListener("contextmenu",event=>{
-  // Preserve native text/external actions and safe image callouts; this one
-  // raw fullscreen raster may not bypass its clipped DOM presentation.
-  if(touchRouteMedia.matches&&event.target?.closest?.(".lb-img[data-ec-raw-card-lift]")&&
-     event.pointerType!=="mouse"&&event.pointerType!=="pen")event.preventDefault();
-});
 function settleEnlargedResolution(view){
   const request=view.resolutionRequest,old=view.img,next=request?.bitmap;
   if(!next||W!==view||view.finished||view.phase!=="open"||view.dragging||view.slide||view.faceTurn||
@@ -16899,7 +16892,7 @@ function warmCurrentDetailResolution(){
   const shown=image.getAttribute("src");
   // Only the selected detail, never the entire printings strip or browse grid.
   // The normal image gets its own ready cache entry before the next tap.
-  Zn([shown,preferred],false);
+  Zn([shown,preferred,touchRouteMedia.matches?exactNativePreviewPNG(preferred):""],false);
 }
 function Sa(e,showBack=false,stabilizing=false){
   if(W){
@@ -16933,6 +16926,9 @@ function Sa(e,showBack=false,stabilizing=false){
     }
     if(showBack)Gd();
   }
+  const nativeSource=typeof exactNativePreviewPNG==="function"&&typeof touchRouteMedia!=="undefined"&&touchRouteMedia.matches?exactNativePreviewPNG(url):"";
+  const nativeReady=nativeSource&&readyArtwork.get(nativeSource);
+  if(nativeReady?.naturalWidth>=Math.max(745,e.naturalWidth||0)&&nativeReady.naturalHeight>=Math.max(1000,e.naturalHeight||0)){open(nativeReady,nativeSource);return}
   const cached=readyArtwork.get(url);
   if(cached?.naturalWidth){open(cached);return}
   // Never await a remote large/PNG request before honoring a tap when the
@@ -17064,6 +17060,8 @@ function openDecodedCard(e,r,image,selection){
   activateCoreModal(k,f,close);
   startSharedEntry(view,origin);
 }
+
+window.addEventListener("online",()=>{if(W)prepareEnlargedNativePreview(W,{retry:true})});
 
 // Printing holds keep the native callout suppressed and share the same
 // contact-release guard when they present enlarged exact artwork.
@@ -18719,12 +18717,14 @@ function feedAlternateThumbnail(card){
 }
 function warmDirectoryThumbnails(view,urgent){
   if(!G||G.error||navigator.connection?.saveData)return;
-  const grid=M.base==="cards"&&h.prefs.cxLayout!=="list";
-  const rendition=url=>grid?fullCardArtworkSource(url,"large"):url;
   if(view==="printings"){
-    Zn([...new Set(Qr().slice(0,8).map(row=>rendition(newPrintingRemoteThumbnail(row))))],urgent);
+    // The existing printings rail warms normal images; readable grid tiles
+    // independently request large artwork via their viewport observer.
+    Zn([...new Set(Qr().slice(0,8).map(row=>newPrintingRemoteThumbnail(row)))],urgent);
     return;
   }
+  const grid=M.base==="cards"&&h.prefs.cxLayout!=="list";
+  const rendition=url=>grid?fullCardArtworkSource(url,"large"):url;
   const cards=view==="upcoming"?Ma():lo().slice(0,8);
   cards.slice(0,6).forEach((card,index)=>{
     const thumbnail=rendition(feedThumbnail(card));

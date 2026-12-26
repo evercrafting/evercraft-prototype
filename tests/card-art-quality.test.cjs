@@ -59,7 +59,7 @@ test("native lifted artwork only uses same exact full card and face PNG",()=>{
   assert.equal(ctx.exactNativePreviewPNG("https://example.com/large/front/1/2/"+id+".jpg"),"");
   assert.equal(ctx.exactNativePreviewPNG("img/test-card.webp"),"");
 });
-test("native raw corner lift waits for the exact decoded PNG and never promotes a stale or undersized asset",async()=>{
+test("native actions remain available while exact PNG decodes; no stale or undersized promotion",async()=>{
   const attrs=new Map(),classList={contains:()=>false};
   const old={alt:"Exact card",naturalWidth:672,naturalHeight:936,style:{cssText:"left:1px;top:2px;width:390px"},
     setAttribute:(k,v)=>attrs.set(k,v),removeAttribute:k=>attrs.delete(k),replaceWith(next){old.replacement=next}};
@@ -71,7 +71,7 @@ test("native raw corner lift waits for the exact decoded PNG and never promotes 
     window:{addEventListener(){}},document:{addEventListener(){}}});
   vm.runInContext(part("function settleEnlargedNativePreview(","function settleEnlargedResolution("),sandbox);
   sandbox.prepareEnlargedNativePreview(view);
-  assert(attrs.has("data-ec-raw-card-lift"));
+  assert(!attrs.has("data-ec-raw-card-lift"),"pending native artwork must not disable existing card actions");
   resolve(makeImage(146,204));await new Promise(setImmediate);
   assert.equal(view.img,old);
   sandbox.prepareEnlargedNativePreview(view,{retry:true});

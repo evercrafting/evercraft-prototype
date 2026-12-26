@@ -81,12 +81,11 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
   await center.tap();
   const full=page.locator(".lb .lb-img:not([aria-hidden])");
   await full.waitFor({timeout:20000});
-  await page.waitForFunction(()=>document.querySelector(".lb .lb-img")?.hasAttribute("data-ec-raw-card-lift"));
+  await page.waitForFunction(()=>document.querySelector(".lb .lb-img")?.naturalWidth>0);
   await page.waitForFunction(()=>!document.querySelector(".lb")?.classList.contains("is-shared-moving"));
   const rect=await full.boundingBox();
   const prevented=()=>full.evaluate(img=>!img.dispatchEvent(new PointerEvent("contextmenu",{pointerType:"touch",bubbles:true,cancelable:true})));
-  assert.equal(await prevented(),true,"a raw JPEG must not lift into the OS preview");
-  if(wk)assert.equal(await full.evaluate(img=>getComputedStyle(img).getPropertyValue("-webkit-touch-callout")),"none");
+  assert.equal(await prevented(),false,"native image actions remain available even before the exact PNG arrives");
   releasePNG();
   await page.waitForFunction(id=>{const image=document.querySelector(".lb .lb-img");return image?.currentSrc.includes("/png/")&&image.currentSrc.includes(id)&&image.naturalWidth===745},id,{timeout:25000});
   assert.equal(await full.getAttribute("data-ec-raw-card-lift"),null);
