@@ -1,7 +1,6 @@
 name: Release gate sweep
 # Backstop trigger for the release gate: every 5 minutes, whenever main moves, and after each gate merge.
-# Dispatches the gate (trusted, from main) for each open non-draft same-repository PR to main whose head has
-# no gate result yet, and for opted-in PRs (Dot's worker App, auto-merge on, rollback) that fell behind main.
+# Admit one eligible release at a time; event-driven wakeups and existing backstop.
 on:
   schedule:
     - cron: '*/5 * * * *'
@@ -9,11 +8,12 @@ on:
     branches: [main]
   workflow_dispatch:
   workflow_run:
-    workflows: [Release production verification]
+    workflows: [Release gate trigger, Release gate, Release production verification]
     types: [completed]
 permissions: {}
 concurrency:
   group: release-gate-sweep
+  cancel-in-progress: false
 jobs:
   sweep:
     runs-on: ubuntu-latest

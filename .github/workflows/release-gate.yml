@@ -3,12 +3,9 @@ run-name: Gate PR ${{ inputs.pr || github.event.workflow_run.pull_requests[0].nu
 # Shared automated merge gate for every worker (Dot's worker App, Codex workers, Magi). No worker approves another.
 # Trusted logic comes from main. Candidate code runs only in read-only unit/standard jobs.
 # All required checks bind to one resolved head/base; approval and release still wait for every result.
-# Triggers: completion of "Release gate trigger" (pull_request signal), manual/sweep dispatch.
+# Trigger: existing release sweep dispatch (signals, completion, live verification); explicit incident diagnostics only.
 # (pull_request_target was removed: every run of it ended in startup_failure with no job, 9 of 9.)
 on:
-  workflow_run:
-    workflows: [Release gate trigger]
-    types: [completed]
   workflow_dispatch:
     inputs:
       pr:
@@ -97,7 +94,8 @@ jobs:
             echo "PR conflicts with current main"
           fi
       - name: Unit suites on the merge result, no regressions against current main
-        if: steps.merge.outputs.conflict == 'no'
+        # A behind-main run only reconciles a work branch; no release can use its result.
+        if: steps.merge.outputs.conflict == 'no' && needs.resolve.outputs.behind == '0'
         run: |
           set -o pipefail
           node trusted/.github/release/run-suites.mjs base head | tee "$RUNNER_TEMP/suites.txt"
