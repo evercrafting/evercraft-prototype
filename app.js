@@ -24932,7 +24932,6 @@ function beginRouteVisit(route,hashEvent){
   return {top:entry.top,outgoing:top};
 }
 function updateRouteInPlace(hash,arrival){
-  cancelSharedTapPress();
   const oldURL=location.href;
   const previous=visitState()?.previous??null;
   routeArrival={...arrival,previous};
