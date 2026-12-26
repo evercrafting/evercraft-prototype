@@ -112,7 +112,7 @@ export function mountDmMediaPicker(form,{signal,onChange=()=>{},allow=false}={})
     if(!preview.hidden)preview.append(remove);
     onChange(state.current);
   };
-  add.addEventListener('click',()=>input.click(),{signal});
+  add.addEventListener('click',()=>{if(!document.defaultView.EvercraftAttachmentSource?.(add,input))input.click();},{signal});
   input.addEventListener('change',async()=>{
     const file=input.files?.[0];input.value='';
     if(!file)return;

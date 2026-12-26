@@ -1562,7 +1562,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         node('strong','Chat background',panel);
         node('p','Only you can see this photo, on this device.',panel);
         const wallpaperInput=node('input',null,panel,{type:'file',accept:'image/jpeg,image/png,image/webp,image/gif',hidden:''});
-        const pick=button('Choose photo',panel,()=>wallpaperInput.click());
+        const pick=button('Choose photo',panel,()=>{if(!window.EvercraftAttachmentSource?.(pick,wallpaperInput))wallpaperInput.click();});
         const status=node('p','',panel,{role:'status'});
         const remove=button('Remove background',panel,()=>void update(()=>skin.clear()));
         remove.disabled=!hasWall;
