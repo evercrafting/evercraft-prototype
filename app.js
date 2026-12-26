@@ -13654,6 +13654,9 @@ function synergyPageMatches(state){
     [row.name,row.card.type_line,row.reason,...row.evidence.map(e=>e.partner+" "+e.topic)].some(value=>String(value||"").toLocaleLowerCase().includes(query))));
 }
 function synergyPageResults(state){
+  if(state.checked&&!currentCommanderRuntime()){
+    state.checked=0;state.results=[];state.bySlug.clear();state.key=null;state.status="unavailable";
+  }
   const rows=synergyPageMatches(state),shown=rows.slice(0,state.shown),list=state.layout==="list";
   const status=state.status==="loading"?"Checking the card catalog…":state.status==="error"?"Couldn’t check the latest catalog. Refresh to try again.":
     state.status==="stale"?"Live catalog refresh unavailable · showing locally available catalog matches":
@@ -13724,6 +13727,7 @@ function activateDeckSynergy(){
             return supportsUpgradeRecursion(card,cards)&&(!avoidCombo||!(comboIds.has(card.oid)||comboNames.has(card.s))||!upgradeComboIssues(deck,deck.cards,{...deck.cards,[card.s]:1},card).length);
           }});
         if(!active()||!ranked)return;
+        if(currentCommanderRuntime()!==key[1]){state.status="unavailable";state.checked=0;state.results=[];state.bySlug.clear();state.key=null;return}
         state.key=key;state.results=ranked.results;state.checked=ranked.checked;
         state.bySlug=new Map(state.results.map(row=>[nt(row.name),row]));
         state.revision=recommendationCatalogRevision;state.status=ready&&recommendationCatalogRevision?"ready":"stale";
@@ -13742,6 +13746,13 @@ function activateDeckSynergy(){
     if(button.dataset.a==="synergy-layout"){state.layout=state.layout==="grid"?"list":"grid";button.innerHTML=state.layout==="grid"?m.list:m.grid;button.setAttribute("aria-label","Switch to "+(state.layout==="grid"?"list":"grid")+" view");refreshSynergyResults(state)}
   },{signal});
   window.addEventListener("online",()=>{if(!document.querySelector(".viewer"))refresh()},{signal});
+  window.addEventListener("offline",()=>{if(!document.querySelector(".viewer"))refreshSynergyResults(state)},{signal});
+  let lastResume=Date.now();
+  document.addEventListener("visibilitychange",()=>{
+    if(!document.hidden&&active()&&!document.querySelector(".viewer")&&Date.now()-lastResume>=900000){
+      lastResume=Date.now();refresh();
+    }
+  },{signal});
   disposeSynergyPage=()=>controller.abort();
   refresh();
 }
@@ -13752,7 +13763,7 @@ I["synergy-account-card"]=function(data,button){
   if(M.base!=="synergy"||!row||!accountShellDocument?.guard())return;
   const card=synergyOracleCard(row.card),art=upgradeImage(card);
   const evidence=row.evidence.map(match=>'<li><b>'+o(match.partner)+'</b><p>'+o(match.source)+' → '+o(match.payoff)+'</p></li>').join("");
-  le('<header class="synergy-sheet-title"><h2>'+o(card.n)+'</h2><button type="button" class="ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></header>'+
+  le('<header class="synergy-sheet-title"><h2>'+o(card.n)+'</h2><button type="button" class="ib ec-floating-control" data-a="closesheet" aria-label="Close">'+m.x+'</button></header>'+
     (art?'<img class="synergy-sheet-art" src="'+o(art)+'" alt="'+o(card.n)+'">':"")+
     '<p>'+o(card.ot)+'</p><h3>Why it fits</h3><p>'+o(row.reason)+'</p><ul>'+evidence+'</ul><p>Potential interaction; verify play conditions.</p>',"synergy-account-sheet",{returnFocus:button});
 };
