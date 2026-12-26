@@ -2,6 +2,8 @@
 // deliberately delayed exact large source. The tiny image must never paint
 // on a readable tile, including after a density change.
 const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const {createHash}=require('node:crypto');
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
 const {serveHomeScreen,useLocalLibrary}=require('../support/local-home-screen.cjs');
 const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs');
@@ -9,19 +11,29 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
  const id='12345678-1234-1234-1234-123456789abc';
  let releaseLarge,releasePNG;
  const allowLarge=new Promise(resolve=>releaseLarge=resolve),allowPNG=new Promise(resolve=>releasePNG=resolve);
- const host=await serveHomeScreen(()=>process.cwd(),{transform:(name,bytes)=>{
-   if(name==='/index.html')return bytes.toString().replace(/<link\b(?=[^>]*\brel=["'](?:preconnect|dns-prefetch)["'])(?=[^>]*\bhref=["']https?:\/\/)[^>]*>/gi,'');
-   if(name==='/app.js'){
-     const marker='function synergyPageState(deck){';
-     const source=bytes.toString();
-     assert.equal(source.split(marker).length,2);
-     return source.replace(marker,`window.cardQualityQA={prime:async(name,id)=>{
+ // The production shell pins app.js with SRI. Instrument the loopback fixture
+ // once and pin those exact bytes too; never disable the integrity check.
+ const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
+ const source=readFileSync('app.js','utf8');
+ const marker='function synergyPageState(deck){';
+ assert.equal(source.split(marker).length,2);
+ const instrumented=source.replace(marker,`window.cardQualityQA={prime:async(name,id)=>{
        const old=synergyCard(name);
        const small=We(id,"small"),large=We(id,"large"),normal=We(id,"normal");
        resolvedSynergyCards.set(nt(name),{...old,sid:id,remote:{small,normal,large}});
        await bn(small,true);return {small,large,normal};
      }};`+marker);
+ const originalDigest=hash(source),fixtureDigest=hash(instrumented);
+ assert.notEqual(fixtureDigest,originalDigest);
+ const host=await serveHomeScreen(()=>process.cwd(),{transform:(name,bytes)=>{
+   if(name==='/index.html'){
+     const html=bytes.toString();
+     const originalPin='app.js?v=5.0.release-'+originalDigest+'-diagnostics1';
+     assert.equal(html.split(originalPin).length,2,'exact production pin exists');
+     return html.replace(originalPin,'app.js?v=5.0.release-'+fixtureDigest+'-diagnostics1')
+       .replace(/<link\b(?=[^>]*\brel=["'](?:preconnect|dns-prefetch)["'])(?=[^>]*\bhref=["']https?:\/\/)[^>]*>/gi,'');
    }
+   if(name==='/app.js')return instrumented;
    return bytes;
  }});
  const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
