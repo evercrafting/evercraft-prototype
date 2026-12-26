@@ -5,6 +5,7 @@ import {spawnSync} from 'node:child_process';
 import {gateReceipt,stalePendingProgress} from '../.github/release/gate-receipt.mjs';
 import {waitForOtherHeadChecks} from '../.github/release/head-checks.mjs';
 import {sweep} from '../.github/release/sweep.mjs';
+import {reviewReadiness} from '../.github/release/review-readiness.mjs';
 
 const repo='evercrafting/evercraft-prototype', old='a'.repeat(40), main='b'.repeat(40), head='c'.repeat(40);
 const pending=(reason='checking policy, tests and other checks')=>({context:'evercraft/release-gate',state:'pending',creator:{login:'github-actions[bot]'},target_url:'https://github.com/'+repo+'/actions/runs/1234',description:gateReceipt(old,reason)});
@@ -56,4 +57,22 @@ test('mobile shards preserve both engine checks and every original mandatory ent
   assert.match(yaml,/inputs\.responsive-layout == true \|\| steps\.layout-scope\.outputs\.required == 'yes'/);
   assert.match(yaml,/always\(\) && matrix\.device == 'Pixel 7'/);
   assert.ok(yaml.includes('test "$(ip -o link show | cut -d: -f2 | xargs)" = lo'));
+});
+
+test('ordinary drafts never request native owner review and moved candidates stop the read-only wait',async()=>{
+  let draft=true,current=head;
+  const api=async path=>path.endsWith('/pulls/12')?{state:'open',draft,user:{id:123,type:'User'},base:{ref:'main'},head:{sha:current,repo:{full_name:repo}}}:{object:{sha:main}};
+  const scope={api,repo,pr:12,head,base:main,runId:'123',verify:async()=>{throw Error('not ready')}};
+  const rejected=await reviewReadiness({...scope,wait:async()=>{throw Error('draft must not wait')}});assert.equal(rejected.ok,false);
+  draft=false;
+  const moved=await reviewReadiness({...scope,wait:async({isCurrent})=>{assert.equal(await isCurrent(),true);current=old;assert.equal(await isCurrent(),false);return {ok:false,stale:true}}});assert.equal(moved.stale,true);
+});
+test('read-only readiness polls before serialized release for routine and sensitive candidates; owner gate remains sensitive only',()=>{
+  const yaml=readFileSync('.github/workflows/release-gate.yml','utf8');
+  const readiness=yaml.split('  review-readiness:\n')[1].split('  sensitive-review:\n')[0];
+  const sensitive=yaml.split('  sensitive-review:\n')[1].split('  release-gate:\n')[0];
+  const writer=yaml.split('  release-gate:\n')[1];
+  assert.ok(readiness.includes("needs.resolve.outputs.pr != ''"));assert.ok(!readiness.includes("needs.resolve.outputs.sensitive == 'yes'"));
+  assert.ok(sensitive.includes("needs.resolve.outputs.sensitive == 'yes'"));assert.ok(sensitive.includes("needs.review-readiness.result == 'success'"));
+  assert.ok(writer.includes('review-readiness, sensitive-review]'));assert.ok(writer.includes('group: release-merge'));
 });
