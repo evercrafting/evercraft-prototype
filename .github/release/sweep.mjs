@@ -1,6 +1,6 @@
 // Trusted code checked out from main. An advisory dispatcher, never a merge,
 // review, status writer, deployment or permission-changing operation.
-import {sweepAction,receiptBase} from './gate-receipt.mjs';
+import {sweepAction,receiptBase,stalePendingProgress} from './gate-receipt.mjs';
 import {verifiedLiveBaseline,WAIT_LIVE} from './live-baseline.mjs';
 import {pathToFileURL} from 'node:url';
 const SHA=/^[0-9a-f]{40}$/;
@@ -51,12 +51,13 @@ export async function sweep({api,repo,log=console.log}){
     const opted=!!p.auto_merge||p.user?.id===WORKER||p.head.ref.startsWith('release/rollback-');
     // Avoid even a compare API request for a known current-base decision.
     let behind=false;
-    if(status&&opted&&status.state!=='pending'&&receiptBase(status.description)!==main){
+    const orphanedProgress=opted&&stalePendingProgress({status,repo,main});
+    if(status&&opted&&(status.state!=='pending'||orphanedProgress)&&receiptBase(status.description)!==main){
       const cmp=await api('repos/'+repo+'/compare/'+main+'...'+sha);
       if(!Number.isSafeInteger(cmp?.behind_by)||cmp.behind_by<0)throw Error('Invalid comparison result');
       behind=cmp.behind_by>0;
     }
-    let reason=sweepAction({status,opted,behind,main});
+    let reason=orphanedProgress&&behind?'orphaned-progress-changed-base':sweepAction({status,opted,behind,main});
     if(!reason&&opted&&status?.state==='pending'&&status.description?.startsWith(WAIT_LIVE)){
       baselineReady??=await verifiedLiveBaseline({api,repo,main});
       if(baselineReady)reason='previous-live-verified';
