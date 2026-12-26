@@ -60,10 +60,16 @@ const exact=card(1,"Identity Fixture Exact",["W","B"]),extra=card(2,"Identity Fi
     assert(requests.some(q=>q.includes("id>=wb")),JSON.stringify(requests));
     await page.locator('.commander-tabs [data-commander-tab="discover"]').tap();
     await chooser.waitFor();
+    await page.waitForFunction(()=>document.querySelector("#cres")?.getAttribute("aria-busy")==="false");
     // Returning to the discovery landing clears narrowing, without changing Card Directory.
     await page.goto(server.base+"#/cards",{waitUntil:"domcontentloaded"});
     await page.getByRole("heading",{name:"Card Directory",exact:true}).waitFor();
     assert.equal(await page.locator("[data-commander-identity]").count(),0);
+    // Fresh DOM reusing a settled cached page must not remain busy or lose its
+    // readiness marker when the catalog has already finished.
+    await page.goto(server.base+"#/cards/commanders",{waitUntil:"domcontentloaded"});
+    await chooser.waitFor();
+    await page.waitForFunction(()=>document.querySelector("#cres")?.getAttribute("aria-busy")==="false");
     assert.deepEqual(errors,[]);
     await page.goto("about:blank");
     console.log(engine,width,"Commander identity options, exact/inclusive query + guard, native controls and independent directory PASS");

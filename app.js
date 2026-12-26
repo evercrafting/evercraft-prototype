@@ -18217,6 +18217,9 @@ function bindCommanderBrowse(input,results){
   const saved=commanderBrowse.pageState;
   if(saved?.signature===signature()&&Date.now()-saved.at<5*60*1000){
     ({limit,page,cache,more,capped}=saved);
+    // Restoring settled results after a release-feed redraw or route return
+    // must expose the same completed loading state as a fresh catalog fetch.
+    busy=false;results.setAttribute("aria-busy","false");
     const localCards=local();
     render(commanderBrowse.tab==="for-you"&&!input.value.trim()?[...localCards,...cache]:[...cache,...localCards]);
   }else update();
