@@ -8924,7 +8924,9 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 .deck-overview .overview-ratings .overview-fire-ring b { font-size:clamp(23px,6.4vw,29px); }
 .deck-overview .overview-ratings .glass.br .row { justify-content:center;gap:5px;isolation:isolate; }
 .deck-overview .overview-bracket-laurels {
-  position:absolute;inset:5% 0 0;width:100%;height:90%;color:#343536;opacity:.48;z-index:-1;pointer-events:none;
+  /* Keep the paired ornament on the emblem, never behind the bracket label. */
+  position:absolute;inset:4% -3px auto;width:calc(100% + 6px);height:96%;
+  color:#76654c;opacity:.65;z-index:-1;pointer-events:none;
 }
 .deck-overview .overview-ratings .glass.br .bn {
   position:relative;isolation:isolate;display:grid;place-items:center;flex:none;
@@ -8963,13 +8965,6 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 }
 .deck-overview .overview-panel-heading h2 { margin:0;font-size:17px;font-weight:650;white-space:nowrap; }
 .deck-overview .overview-panel-heading small { font-size:13px;white-space:nowrap;color:var(--soft); }
-.deck-overview .overview-view-roles {
-  min-height:44px;margin-block:-10px;display:inline-flex;align-items:center;gap:2px;
-  border:0;background:transparent;color:var(--soft);font:inherit;font-size:13px;white-space:nowrap;
-  padding:0 1px;cursor:pointer;
-}
-.deck-overview .overview-view-roles svg { width:13px;height:13px; }
-.deck-overview .overview-view-roles:focus-visible { outline:2px solid var(--chrome-accent);outline-offset:1px;border-radius:5px; }
 .deck-overview .overview-curve-content { background:none;border:0;padding:10px 0 2px;margin:0; }
 .deck-overview .overview-curve-content ol { gap:5px;position:relative; }
 .deck-overview .overview-curve-content ol::after { content:"";position:absolute;inset:auto 0 17px;border-bottom:1px solid var(--overview-edge);pointer-events:none; }
@@ -8994,16 +8989,6 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 .deck-overview .overview-role-metric > b { text-align:end;font-variant-numeric:tabular-nums;font-size:14px; }
 .deck-overview .overview-role-track { height:6px;background:#303235;border-radius:999px;overflow:hidden; }
 .deck-overview .overview-role-track > span { display:block;height:100%;width:var(--role-width);background:linear-gradient(180deg,#d6dbe1,#8996a3);border-radius:inherit; }
-.overview-role-sheet .overview-role-evidence > summary {
-  display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:7px 0;
-  border-bottom:1px solid var(--ec-tonal-divider);font-weight:600;cursor:pointer;
-}
-.overview-role-sheet .overview-role-evidence > summary:focus-visible { outline:2px solid var(--chrome-accent); }
-.overview-role-sheet .analysis-card-gallery { margin:0;padding:0;list-style:none; }
-.overview-role-sheet .analysis-card-gallery button { width:100%;text-align:start;border:0;background:transparent;color:var(--text);font:inherit; }
-.overview-role-sheet .analysis-card-gallery.directory-grid button { display:grid;gap:4px;align-content:start; }
-.overview-role-sheet .analysis-card-gallery.directory-list button { display:grid;grid-template-columns:54px 1fr auto;align-items:center;gap:8px;min-height:44px; }
-.overview-role-sheet .analysis-card-gallery img { width:100%;height:auto;aspect-ratio:488/680;object-fit:contain; }
 @media (min-width: 375px) {
   .deck-overview .overview-ratings .glass.br .why > span {white-space:nowrap;}
 }

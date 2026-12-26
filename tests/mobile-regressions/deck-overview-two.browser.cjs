@@ -65,7 +65,12 @@ const engine = process.env.EVERCRAFT_QA_ENGINE || "chromium";
         assert.equal(await overview.locator("#ovrating").textContent(), saved.score.toFixed(1));
         assert.deepEqual(await overview.locator(".overview-rating-title").allTextContents(), ["EverCraft Score","Commander Bracket"]);
         assert.equal(await overview.locator(".overview-shield path").count(),2);
-        assert.equal(await overview.locator(".overview-bracket-laurels").count(),1);
+        assert.equal(await overview.locator("#ovbracket > .overview-bracket-laurels").count(),1);
+        assert(await overview.locator(".overview-bracket-laurels").evaluate(el=>{
+          const r=el.getBoundingClientRect(), shield=el.parentElement.getBoundingClientRect();
+          const label=el.closest(".row").querySelector(".brs").getBoundingClientRect();
+          return r.right<=label.left+1 && Math.abs((r.left+r.right)-(shield.left+shield.right))<=2;
+        }),"paired laurels frame the emblem without sitting behind the bracket label");
         assert(await overview.locator("#ovbracket").evaluate(el=>{const r=el.getBoundingClientRect();return r.width/r.height>=.85 && r.width>=43}),"broad shield stays legible");
         assert(await overview.locator(".overview-ratings .sc").evaluate(el=>getComputedStyle(el).backgroundImage.includes("radial-gradient")),"fire panel has atmospheric background");
         assert.equal(await overview.locator("#ovbracket").count(), 1);
@@ -99,16 +104,20 @@ const engine = process.env.EVERCRAFT_QA_ENGINE || "chromium";
         assert(layout.roleRows.every(row=>row.height>=28 && row.bar>=0 && row.bar<=100));
         assert.equal(await overview.locator(".overview-analytics details,.overview-curve-toggle").count(),0,"both dashboard panels must remain visible");
         await overview.locator("#overview-mana-curve ol").waitFor();
-        const cardButton=overview.getByRole("button",{name:"View cards",exact:true});
-        assert((await cardButton.boundingBox()).height>=44);
-        await cardButton.tap();
-        const roleSheet=page.getByRole("dialog",{name:"Card roles"});
-        const draw=roleSheet.locator(".overview-role-evidence").filter({hasText:"Card flow"});
-        await draw.locator("summary").tap();
+        assert.equal(await overview.locator(".overview-role-disclosure button,.overview-role-disclosure a,.overview-role-disclosure summary").count(),0,
+          "Overview is a static, readable dashboard without a redundant role sheet");
+        await overview.getByRole("link",{name:"View analysis",exact:true}).tap();
+        const allRoles=page.locator("#analysis-roles");
+        await allRoles.locator(":scope > summary").tap();
+        const resources=allRoles.locator(".analysis-role-group").filter({hasText:"Resources"});
+        await resources.locator(":scope > summary").tap();
+        const draw=resources.locator("details.analysis-role").filter({hasText:/Card draw/i});
+        await draw.locator(":scope > summary").tap();
         await draw.locator(".analysis-artwork-group").waitFor();
-        await roleSheet.getByRole("button",{name:"Close",exact:true}).tap();
-        await roleSheet.waitFor({state:"detached"});
-        assert.equal(await cardButton.evaluate(el=>el===document.activeElement),true);
+        assert.equal(await draw.locator(".analysis-card-gallery button[data-card]").count(),saved.engine.roleCardNames.draw.length,
+          "actual card evidence remains available in Analysis");
+        await page.goto(server.base + "#/deck/gisa", {waitUntil:"domcontentloaded"});
+        await overview.locator("#ovrating").waitFor();
         assert.equal(await overview.locator(".overview-role-metric:visible").count(),6);
         assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.ec5).decks.gisa.runs.filter(run => run.manual).at(-1)), saved,
           "viewing role evidence must not mutate the saved analysis");
