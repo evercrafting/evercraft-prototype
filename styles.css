@@ -9276,3 +9276,16 @@ img[data-commander-full-card]{
 .adder[data-ad-layout=grid] .ad-inspect>img{
   border-radius:max(var(--ec-card-grid-radius),4.6%) / max(var(--ec-card-grid-radius),3.4%);
 }
+
+/* Synergy: the same directory density options, with a deck-specific hierarchy. */
+.synergy-heading h1{font-size:clamp(28px,7vw,34px);line-height:1.12;letter-spacing:-.04em}
+.synergy-heading p{color:var(--ec-cinematic-champagne);font-size:16px;font-weight:650;margin:6px 0 0;overflow-wrap:anywhere}
+.synergy-heading span{display:block;color:var(--muted);font-size:13px;line-height:1.45;margin-top:5px}
+.synergy-result-count{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:1px 0 12px}
+.synergy-result-count strong{color:var(--text);font-size:22px;font-weight:650;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+.synergy-result-count span{font-size:13px;color:var(--muted);font-weight:500}
+.synergy-catalog-status[hidden]{display:none}
+#app .synergy-screen[data-directory-grid-columns="1"] .synergy-results.directory-grid{grid-template-columns:minmax(0,1fr);max-inline-size:488px;margin-inline:auto}
+#app .synergy-screen[data-directory-grid-columns="2"] .synergy-results.directory-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-inline-size:985px;margin-inline:auto}
+
+.synergy-theme-summary{margin:-5px 0 14px;color:var(--ec-cinematic-champagne);font-size:13px;line-height:1.5;overflow-wrap:anywhere}

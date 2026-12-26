@@ -1,0 +1,38 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const rankDeckSynergies=async options=>(await import('../synergy-intelligence.mjs')).rankDeckSynergies(options);
+const card=(name,type_line,oracle_text,cmc=3,color_identity=['W'])=>({name,oracle_id:name,type_line,oracle_text,cmc,color_identity,legal_commander:'legal'});
+const commander=card('Token General','Legendary Creature — Human','Whenever you create one or more tokens, draw a card.');
+const maker=card('Token Maker','Creature — Human','When Token Maker enters, create two 1/1 white Soldier creature tokens.');
+const draw=card('Draw Artifact','Artifact','{T}: Draw a card.');
+const tokenDoubler=card('Token Doubler','Enchantment','If one or more tokens would be created under your control, twice that many of those tokens are created instead.');
+const counterPayoff=card('Counter Payoff','Creature — Human','Whenever one or more +1/+1 counters are put on a creature you control, draw a card.');
+const counterSource=card('Counter Source','Creature — Human','When Counter Source enters, put two +1/+1 counters on target creature you control.');
+const genericLand=card('Generic Land','Land','{T}: Add {W}.',0);
+const landCommander=card('Land General','Legendary Creature — Human','Landfall — Whenever a land enters the battlefield under your control, create a 1/1 white Soldier creature token.');
+const landEngine=card('Land Engine','Artifact','You may play an additional land on each of your turns.');
+const rank=(roster,catalog)=>rankDeckSynergies({catalog,roster:roster.map((card,i)=>({card,commander:i===0})),colors:['W'],eligible:c=>c.legal_commander==='legal',yieldTask:()=>Promise.resolve()});
+test('token strategy favors supported payoff over unrelated counter payoff',async()=>{
+ const r=await rank([commander,maker,draw],[counterPayoff,tokenDoubler,genericLand]);
+ assert.equal(r.results[0].name,tokenDoubler.name);
+ assert(!r.results.find(x=>x.name===counterPayoff.name)?.evidence.some(x=>x.key==='counter'));
+});
+test('counter triggers are not false counter sources; genuine sources remain supported',async()=>{
+ const counterCommander=card('Counter General','Legendary Creature — Human','Whenever one or more +1/+1 counters are put on a creature you control, draw a card.');
+ let r=await rank([counterCommander,draw],[counterPayoff,counterSource]);
+ assert.equal(r.results[0].name,counterSource.name);
+ assert(!r.results.find(x=>x.name===counterPayoff.name)?.evidence.some(x=>x.key==='counter'));
+ r=await rank([counterCommander,counterSource],[counterPayoff]);
+ assert(r.results[0]?.evidence.some(x=>x.key==='counter'));
+});
+test('supported land strategies can still recommend a real land engine',async()=>{
+ const r=await rank([landCommander,maker],[landEngine,genericLand]);
+ assert.equal(r.results[0].name,landEngine.name);
+ assert(r.results[0].commanderFit);
+});
+test('identity, color, legality and cancellation remain strict',async()=>{
+ const r=await rank([commander,maker],[maker,{...tokenDoubler,color_identity:['B']},{...tokenDoubler,name:'Banned',legal_commander:'banned'},tokenDoubler]);
+ assert.deepEqual(r.results.map(x=>x.name),[tokenDoubler.name]);
+ const stop=new AbortController();stop.abort();
+ assert.equal(await rankDeckSynergies({catalog:[tokenDoubler],roster:[{card:commander,commander:true}],colors:['W'],signal:stop.signal}),null);
+});
