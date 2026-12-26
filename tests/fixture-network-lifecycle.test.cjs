@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 const {test}=require('node:test');
 const {EventEmitter}=require('node:events');
-const {fixtureNetworkLifecycle}=require('./support/fixture-network-lifecycle.cjs');
+const {fixtureNetworkLifecycle,navigateFixtureRoute}=require('./support/fixture-network-lifecycle.cjs');
 
 function fixture(){
   const context=new EventEmitter();let time=0,step=()=>{};
@@ -31,4 +31,16 @@ test('interception stays active until its own promise resolves; rejection propag
   assert.equal(f.time(),150);assert.equal(f.tracker.snapshot().handlers,0);
   await assert.rejects(f.tracker.wrap(()=>{throw Error('fixture route failed')})({request:()=>f.request}),/fixture route failed/);
   assert.equal(f.tracker.snapshot().handlers,0);
+});
+
+test('already loaded Home is not reloaded; every different route still navigates exactly once',async()=>{
+  let current='about:blank';const calls=[];
+  const page={url:()=>current,goto:async url=>{calls.push(url);current=url}};
+  const root='http://127.0.0.1:1234/';
+  await navigateFixtureRoute(page,root+'#/home');
+  await navigateFixtureRoute(page,root+'#/home');
+  await navigateFixtureRoute(page,root+'#/decks');
+  assert.deepEqual(calls,[root+'#/home',root+'#/decks']);
+  await assert.rejects(navigateFixtureRoute({url:()=>current,goto:async()=>{}},root+'#/cards'),/exact route/);
+  await assert.rejects(navigateFixtureRoute({url:()=>current,goto:async()=>{throw Error('navigation failed')}},root+'#/cards'),/navigation failed/);
 });

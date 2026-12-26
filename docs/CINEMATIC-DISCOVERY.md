@@ -9,8 +9,8 @@ safe-area or scrolling owner. Preserve the existing responsive image files,
 branding, image credit/rights treatment, exact deck covers and caption motion.
 Use the shared `primaryArtwork` component and `ec-cinematic-header` class for an
 artwork-bearing primary destination, not a card viewer or individual deck cover.
-Cinematic secondary captions above the main title use the shared Soft Champagne
-token `--ec-cinematic-champagne` (#E4DBCB) on the existing
+Cinematic secondary captions above the main title use the shared EverCraft Champagne
+token `--ec-cinematic-champagne` (#D8C3A0) on the existing
 `data-illustrated-subtitle` role. On personalized Home, the salutation is muted
 silver (#B7B7B7) and the player name is champagne; a standalone greeting stays
 champagne. Preserve the existing ivory title, font, sizing, placement, contrast
