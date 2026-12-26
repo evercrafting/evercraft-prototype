@@ -9000,6 +9000,24 @@ main.magic-screen.primary-five .magic-lair-series>h3{
   .deck-overview .overview-curve-content li { --curve-height:96px; }
   .deck-overview .overview-role-metric { min-height:24px;font-size:13px; }
 }
+/* Commander category browser: shared native utility sheet, compact rows and existing tonal controls. */
+.commander-facet-sheet .commander-facet-content{padding:4px 16px 16px;display:grid;gap:12px}
+.commander-facet-sheet .commander-facet-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+.commander-facet-sheet .commander-facet-groups button{min-width:0;min-height:44px;font-size:12px;padding:5px}
+.commander-facet-sheet .commander-facet-groups button[aria-pressed="true"]{color:var(--text);background:var(--ec-tonal-control,#303030);border-radius:9px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.commander-facet-sheet .commander-facet-groups button[aria-pressed="false"]{color:var(--muted,#a5a7ad)}
+.commander-facet-sheet .commander-facet-groups button:focus-visible{outline:2px solid var(--chrome-accent);outline-offset:2px}
+.commander-facet-sheet #commander-facet-search{min-width:0;width:100%;min-height:44px;padding:10px 12px;border-radius:12px;box-sizing:border-box}
+.commander-facet-sheet .commander-facet-rows{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.commander-facet-sheet .commander-facet-row{display:flex;align-items:center;gap:6px;min-width:0}
+.commander-facet-sheet .commander-facet-choice{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:9px;flex:1;min-width:0;min-height:50px;text-align:left;padding:10px 12px;border-radius:11px;background:var(--ec-tonal-control,#252525);color:var(--text);border:0}
+.commander-facet-sheet .commander-facet-choice b{font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+.commander-facet-sheet .commander-facet-choice small,.commander-facet-sheet .commander-facet-pagination span{font-size:12px;color:var(--muted,#aaa)}
+.commander-facet-sheet .commander-facet-choice svg{width:14px;height:14px}
+.commander-facet-sheet .commander-facet-preview{min-height:44px;max-width:84px;font-size:11px}
+.commander-facet-sheet .commander-facet-pagination{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:12px}
+.commander-facet-sheet .commander-facet-pagination button{min-height:44px}
+.commander-facet-sheet .commander-facet-choice:focus-visible,.commander-facet-sheet .commander-facet-preview:focus-visible{outline:2px solid var(--chrome-accent);outline-offset:2px}
 /* Commander Discovery editorial redesign. Deliberately scoped to this route:
    the common cinematic header, browse grid, segmented track, viewer and dock
    keep their approved geometry and motion. No extra scroll or overlay owner. */
@@ -9087,6 +9105,26 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-color-grid svg{
   width:25px;height:25px;
 }
+.directory-archive[data-archive-mode="commanders"] .commander-world .commander-identity-picker{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:10px;padding:9px 0 0;font-size:13px;color:var(--text);
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .commander-identity-picker select{
+  min-width:0;width:100%;min-height:44px;padding:0 10px;background:var(--surface,#222321);color:var(--text);border:1px solid transparent;border-radius:10px;font:inherit;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .commander-identity-picker select:focus-visible{
+  outline:2px solid var(--chrome-accent);outline-offset:2px;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .commander-facet-entry{
+  width:100%;min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-radius:12px;background:var(--ec-tonal-control,#252525);text-align:left;
+}
+.directory-archive[data-archive-mode="commanders"] .commander-world .commander-facet-entry b{font-size:14px;color:var(--text)}
+.directory-archive[data-archive-mode="commanders"] .commander-world .commander-facet-entry small{font-size:12px}
+.directory-archive[data-archive-mode="commanders"] .commander-results .commander-facet-return,
+.directory-archive[data-archive-mode="commanders"] .commander-results .commander-facet-pagination{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;font-size:12px;color:var(--muted,#aaa);
+}
+.directory-archive[data-archive-mode="commanders"] .commander-results .commander-facet-return button,
+.directory-archive[data-archive-mode="commanders"] .commander-results .commander-facet-pagination button{min-height:44px}
 .directory-archive[data-archive-mode="commanders"] .commander-world .discovery-colors .credit{
   margin:8px 0 0;line-height:1.4;
 }
