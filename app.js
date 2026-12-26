@@ -18257,7 +18257,7 @@ function openCommanderFacetExplorer(trigger,onSelect){
   const owner=new MutationObserver(()=>{if(sheet&&!sheet.isConnected)dispose()});
   sheet=le('<div class="pk-head"><h3>Explore categories</h3><button type="button" class="ec-floating-control ib" aria-label="Close categories" data-a="closesheet">'+m.x+'</button></div>'+
     '<div class="commander-facet-content"><div class="seg commander-facet-groups" role="group" aria-label="Category type">'+
-    [["creatureType","Creature types"],["mechanic","Mechanics & support"],["strategy","Strategies"]].map(([key,label])=>
+    [["creatureType","Creature types"],["mechanic","Mechanics"],["strategy","Strategies"]].map(([key,label])=>
       '<button type="button" data-facet-group="'+key+'" aria-pressed="'+(group===key)+'">'+label+'</button>').join("")+'</div>'+
     '<label class="vh" for="commander-facet-search">Search categories</label><input type="search" id="commander-facet-search" class="ptext" placeholder="Search categories" autocomplete="off" maxlength="120">'+
     '<div class="commander-facet-list" aria-live="polite" aria-busy="true">'+catalogStatus("Loading categories…",true)+'</div></div>',
@@ -18273,6 +18273,7 @@ function openCommanderFacetExplorer(trigger,onSelect){
     const entries=shown.map((entry,index)=>'<li class="commander-facet-row"><button type="button" class="commander-facet-choice" data-facet-row="'+index+'"'+(entry.commanderCount?"":" disabled")+'><b>'+o(entry.label)+'</b><small>'+entry.commanderCount.toLocaleString()+" "+(entry.commanderCount===1?"commander":"commanders")+'</small>'+m.next+'</button>'+
       (entry.previewCount?'<button type="button" class="link commander-facet-preview" data-facet-row="'+index+'" data-facet-preview="true" aria-label="'+o(entry.label+" upcoming: "+entry.previewCount)+'">'+entry.previewCount+' upcoming</button>':"")+'</li>').join("");
     list.innerHTML=(status?'<p class="credit" role="status">'+o(status)+'</p>':"")+
+      (view.group==="mechanic"?'<p class="credit">Printed mechanics and verified mechanic support.</p>':"")+
       (entries?'<ul class="commander-facet-rows">'+entries+'</ul>':view.status!=="unavailable"?'<p class="credit">No matching categories.</p>':"")+
       (view.pages>1?'<div class="commander-facet-pagination"><button type="button" class="btn sm" data-facet-page="-1"'+(page===1?" disabled":"")+'>Previous</button><span>Page '+page+' of '+view.pages+'</span><button type="button" class="btn sm" data-facet-page="1"'+(page===view.pages?" disabled":"")+'>Next</button></div>':"");
   };
