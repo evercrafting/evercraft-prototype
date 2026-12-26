@@ -55,3 +55,14 @@ test("public new shelf uses confirmed first releases, not a recent reprint or pr
   assert.deepEqual(Array.from(rows.recent,x=>x.card.oid),["new"]);
   assert.match(source,/commanderDiscoveryRows\(\[\.\.\.cache,\.\.\.firstReleases\],neutral,firstReleases\)/);
 });
+test("offline reference is explicitly error-only, exact packaged art, never device library",()=>{
+  ctx.N={cards:{"kaalia-of-the-vast":{n:"Kaalia of the Vast",sid:"verified",oid:"reference"}}};
+  ctx.commanderBundledArtwork=card=>card.sid==="verified"?"img/kaalia-of-the-vast.webp":"";
+  vm.runInContext(extract("function commanderOfflineReference(","function commanderBundledArtwork("),ctx);
+  const neutral={used:new Set(),mainboard:new Set(),themes:new Set(),tribes:new Set(),colors:new Set()};
+  assert.equal(ctx.commanderOfflineReference(neutral).card.oid,"reference");
+  ctx.N.cards["kaalia-of-the-vast"].sid="wrong";
+  assert.equal(ctx.commanderOfflineReference(neutral),null);
+  assert.match(source,/const offlineReference=missing&&!lead.length\?commanderOfflineReference\(neutral\):null/);
+  assert.match(source,/Offline card reference/);
+});

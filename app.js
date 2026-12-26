@@ -17943,6 +17943,12 @@ function commanderBrowseLinks(){
   return '<nav class="discovery-route-nav" aria-label="Discovery mode">'+
     '<a href="#/cards" aria-label="Cards">'+m.next+'<span>Card Directory</span></a></nav>';
 }
+function commanderOfflineReference(context){
+  // This exact printing is the shipped artwork reference, not a saved deck, rank or recommendation.
+  const bundled=N.cards["kaalia-of-the-vast"];
+  if(!bundled||!commanderBundledArtwork(bundled))return null;
+  return commanderBrowseRows([bundled],{context,sort:"all",excludeUsed:false}).find(row=>["solo","optional-pair"].includes(row.eligibility))||null;
+}
 function commanderBundledArtwork(card){
   // Verified full-card scan of MH3 #290. Never substitute by name or Oracle ID.
   return card.sid==="e71c8c39-3fbb-4a42-9cf6-b3224f5a56fc"?"img/kaalia-of-the-vast.webp":"";
@@ -18090,7 +18096,9 @@ function bindCommanderBrowse(input,results){
       // Saved decks, starter cards and the private device cache are not editorial inputs.
       const firstReleases=G&&!G.error?xa().filter(card=>card.status==="released"):[];
       const curated=commanderDiscoveryRows([...cache,...firstReleases],neutral,firstReleases),recent=curated.recent,lead=curated.buildAround;
-      directoryReplaceResults(results,commanderLandingMarkup({lead,recent,layout:archiveLayout(),cardList,missing}));
+      // In the offline error state only, retain a verified packaged card reference so the shared viewer remains usable.
+      const offlineReference=missing&&!lead.length?commanderOfflineReference(neutral):null;
+      directoryReplaceResults(results,commanderLandingMarkup({lead,recent,layout:archiveLayout(),cardList,missing,offlineReference}));
       if(focusSelector)results.querySelector(focusSelector)?.focus({preventScroll:true});
       return;
     }
@@ -18644,17 +18652,17 @@ function discoveryColorPaths(){
     '</div><label class="commander-identity-picker"><span>All color identities</span><select data-commander-identity aria-label="Choose an exact color identity"><option value="">Choose colors</option>'+
     commanderColorIdentities().map(colors=>'<option value="'+colors+'">'+o(colors.split("").map(color=>directoryLabels[color]).join(" + "))+'</option>').join("")+'</select></label></section>';
 }
-function commanderEditorialSpotlight(row,personal){
+function commanderEditorialSpotlight(row,personal,offline=false){
   if(!row)return "";
-  const card=row.card,key=commanderDetailKey(card), note=row.discoveryReason||directoryCommanderNote(row)||commanderLabel(row);
-  return '<section class="directory-section discovery-spotlight" aria-labelledby="commander-spotlight-title"><h2 id="commander-spotlight-title" class="directory-heading">'+(personal?"Inspired by your decks":"A commander to discover")+'</h2>'+
+  const card=row.card,key=commanderDetailKey(card), note=offline?"Packaged card reference. Live discovery is unavailable.":row.discoveryReason||directoryCommanderNote(row)||commanderLabel(row);
+  return '<section class="directory-section discovery-spotlight" aria-labelledby="commander-spotlight-title"><h2 id="commander-spotlight-title" class="directory-heading">'+(offline?"Offline card reference":personal?"Inspired by your decks":"A commander to discover")+'</h2>'+
     '<div class="discovery-spotlight-content"><button class="discovery-spotlight-art" type="button" aria-label="Explore '+o(card.n)+'" data-a="commander-discover-detail" data-key="'+o(key)+'">'+commanderBrowseArtwork(card)+'</button>'+
     '<div class="discovery-spotlight-copy"><h3>'+o(card.n)+'</h3><p>'+o(note)+'</p><div class="discovery-spotlight-actions">'+commanderBuildButton(card,key)+
     '<button type="button" class="link" data-a="commander-discover-detail" data-key="'+o(key)+'">Card details '+m.next+'</button></div></div></div></section>';
 }
 // Commander Discovery is an editorial entrance to the verified catalog. Keep the
 // existing browse actions, full card scans, and shared layout/viewer contracts.
-function commanderLandingMarkup({lead,recent,layout,cardList,missing}){
+function commanderLandingMarkup({lead,recent,layout,cardList,missing,offlineReference=null}){
   const shelf=(items,title,action,primary=false)=>items.length?'<section class="directory-section commander-landing-shelf"><div class="directory-heading-row'+(primary?' archive-result-heading':'')+'"><h2 class="directory-heading">'+title+'</h2>'+
     (primary?layout:action?'<button type="button" class="link" data-commander-tab="'+action+'">See all '+m.next+'</button>':"")+'</div>'+cardList(items)+'</section>':"";
   const paths='<div class="discovery-destinations commander-browse-paths" role="group" aria-label="Browse commander categories">'+
@@ -18663,7 +18671,7 @@ function commanderLandingMarkup({lead,recent,layout,cardList,missing}){
     '<button type="button" class="discovery-destination" data-commander-tab="new"><span><b>New Commanders</b><small>Recently released commanders</small></span>'+m.next+'</button></div>';
   return '<div class="discovery-hub commander-world">'+
     '<button type="button" class="discovery-primary-action" data-commander-tab="all"><span>Browse all commanders</span>'+m.next+'</button>'+
-    '<div class="commander-feature-grid'+(lead.length?'':' commander-feature-empty')+'">'+commanderEditorialSpotlight(lead[0],false)+paths+'</div>'+
+    '<div class="commander-feature-grid'+(lead.length||offlineReference?'':' commander-feature-empty')+'">'+commanderEditorialSpotlight(lead[0]||offlineReference,false,!lead.length&&!!offlineReference)+paths+'</div>'+
     discoveryColorPaths()+
     shelf(lead.slice(1),"Build-around commanders",null,true)+
     shelf(recent,"New Commanders","new")+
