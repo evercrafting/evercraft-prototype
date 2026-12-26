@@ -3777,8 +3777,13 @@ function beginSharedTapPress(event){
     document.addEventListener("lostpointercapture",cancelSharedTapPointer,{capture:true,passive:true,signal:scope.signal});
     document.addEventListener("pointerup",e=>{
       if(e.pointerId!==state.id)return;
-      if(state.routeLink&&sharedTapPress===state)cancelSharedTapPress();
-      else scope.abort();
+      scope.abort();
+      if(state.routeLink&&sharedTapPress===state){
+        // End at the unpressed keyframe immediately. Finish (rather than
+        // cancel) the release promise; the existing settled callback removes
+        // the no-fill effect, while click capture remains a synchronous fence.
+        state.animation.finish();
+      }
     },{capture:true,passive:true,signal:scope.signal});
     // Explicitly release the compositor effect, including on a detached
     // or cached route node; do not leave a finished transform in WebKit.

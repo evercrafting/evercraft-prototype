@@ -38,7 +38,7 @@ const fixture=`<main id="app"><section class="home-page">
        const motion=()=>face.getAnimations().find(a=>a.id==="evercraft-shared-tap-feedback");
        const send=type=>link.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,composed:true,isPrimary:true,pointerType:"touch",pointerId:19,button:0,clientX:50,clientY:50}));
        const base=face.getBoundingClientRect().width,alpha=Number(getComputedStyle(face).opacity);
-       const resting=()=>!motion()&&Math.abs(face.getBoundingClientRect().width-base)<.2&&Math.abs(Number(getComputedStyle(face).opacity)-alpha)<.001;
+       const resting=()=>!["running","paused","pending"].includes(motion()?.playState)&&Math.abs(face.getBoundingClientRect().width-base)<.2&&Math.abs(Number(getComputedStyle(face).opacity)-alpha)<.001;
        const from=location.href;
        send("pointerdown");const effect=motion();if(!effect)throw Error(target+" lost contact feedback");
        effect.pause();effect.currentTime=80;
@@ -46,14 +46,15 @@ const fixture=`<main id="app"><section class="home-page">
        let atActivation=false,clicks=0;
        link.addEventListener("click",()=>{atActivation=resting();clicks++;},{once:true});
        if(release==="pointerup")send("pointerup");
+       const releaseFinished=release!=="pointerup"||effect.playState==="finished";
        const beforeClick=resting();
        link.click();
        const reached=location.hash===link.hash;
        await new Promise((resolve,reject)=>{const stop=()=>{clearTimeout(deadline);window.removeEventListener("popstate",onBack);};const onBack=()=>{if(location.href===from){stop();resolve();}};const deadline=setTimeout(()=>{stop();reject(Error("Back did not restore "+from));},2500);window.addEventListener("popstate",onBack);history.back();});
-       return {compressed,beforeClick,atActivation,clicks,reached,backResting:resting(),idle:effect.playState==="idle"};
+       return {compressed,beforeClick,releaseFinished,atActivation,clicks,reached,backResting:resting()&&!motion(),idle:effect.playState==="idle"};
       },{target,visual,release});
       assert(Math.abs(result.compressed-.97)<.012,JSON.stringify(result));
-      if(release==="pointerup")assert(result.beforeClick,target+" still compressed at pointer release");
+      if(release==="pointerup")assert(result.beforeClick&&result.releaseFinished,target+" still compressed or unfinished at pointer release");
       assert(result.atActivation,target+" still compressed before navigation handler ("+release+")");
       assert(result.clicks===1&&result.reached&&result.backResting&&result.idle,JSON.stringify(result));
      }
