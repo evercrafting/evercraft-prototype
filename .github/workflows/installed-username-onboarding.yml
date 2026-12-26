@@ -12,29 +12,11 @@ on:
         type: boolean
         required: false
         default: false
+  # Routine application PRs execute this suite once via the trusted release gate.
+  # Changes to this workflow itself retain independent candidate-YAML validation.
   pull_request:
     paths:
-      - 'installed-social/**'
-      - 'account-social-callback.html'
-      - 'tests/installed-signout-brand.browser.cjs'
-      - 'tests/account-sync-mode.browser.cjs'
-      - 'tests/recovery-service-worker.browser.cjs'
-      - 'account-sync/**'
-      - 'app.js'
-      - 'sw.js'
-      - 'tests/installed-social-full-screen.browser.cjs'
       - '.github/workflows/installed-username-onboarding.yml'
-      - 'tests/fixtures/responsive-layout-targets.json'
-      - 'tests/fixtures/cinematic-visual-targets.json'
-      - 'tests/support/cinematic-visual-targets.cjs'
-      - 'tests/cinematic-visual-targets.test.cjs'
-      - 'tests/artwork-profile-readiness.browser.cjs'
-      - 'tests/support/responsive-layout-targets.cjs'
-      - 'tests/responsive-layout-targets.test.cjs'
-      - 'tests/home-responsive.browser.cjs'
-      - 'tests/library-responsive.browser.cjs'
-      - 'tests/mobile-regressions/**'
-      - '.github/release/run-mobile-regressions.mjs'
 permissions:
   contents: read
 jobs:

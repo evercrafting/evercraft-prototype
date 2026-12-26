@@ -1,4 +1,3 @@
-const {homeNameStaggerMs}=require("./support/cinematic-visual-targets.cjs").loadTargets();
 /* Existing protected mobile check: synthetic self receipt and delayed art only. */
 const assert=require('node:assert/strict');
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
@@ -173,7 +172,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     assert(cue.stamp>=first.stamp,'header animation starts after the app opens, not during pre-paint mount');
     assert.equal(cue.timing.duration,1500);assert.equal(cue.timing.delay,0);assert.equal(cue.frames[0].opacity,0);
     assert.deepEqual(nameCue.frames,cue.frames,'name uses the exact existing greeting movement');
-    assert.deepEqual(nameCue.timing,{...cue.timing,delay:homeNameStaggerMs},'only the name start offset changes');
+    assert.deepEqual(nameCue.timing,{...cue.timing,delay:100},'only the name start offset changes');
     assert.equal(await page.locator('[data-primary-entry-pending]').count(),0,'no stranded launch pose');
     assert.equal(await page.evaluate(()=>window.launchQAPolicyReturned===true),false,'text cue must not depend on the policy');
     await page.waitForFunction(()=>document.querySelector('.home-resume-tile img[data-deck-decoration]')?.naturalWidth>0);

@@ -2,6 +2,7 @@
 // review, status writer, deployment or permission-changing operation.
 import {sweepAction,receiptBase,stalePendingProgress} from './gate-receipt.mjs';
 import {verifiedLiveBaseline,WAIT_LIVE} from './live-baseline.mjs';
+import {ownerRevertIntent} from './owner-revert.mjs';
 import {pathToFileURL} from 'node:url';
 const SHA=/^[0-9a-f]{40}$/;
 const WORKER=368116457;
@@ -23,7 +24,12 @@ async function paged(api,path,field){
   }
   throw Error('Sweep list exceeds verification bound');
 }
-export async function sweep({api,repo,log=console.log}){
+// A current native review gets a bounded promotion window. After it, another
+// candidate can make progress; stale waiting reviews are cancelled only when
+// exact scope and the absence of running jobs are independently proven.
+const REVIEW_WINDOW_MS=15*60*1000;
+export async function sweep({api,repo,log=console.log,now=Date.now,verify=verifiedLiveBaseline}){
+
   if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo||''))throw Error('Invalid repository');
   const ref=await api('repos/'+repo+'/git/ref/heads/main');
   const main=ref?.object?.sha;
@@ -35,10 +41,42 @@ export async function sweep({api,repo,log=console.log}){
       paged(api,'repos/'+repo+'/actions/workflows/release-gate.yml/runs?status='+status,'workflow_runs'))),
     paged(api,'repos/'+repo+'/pulls?state=open&base=main')
   ]);
-  const active=new Set(activeLists.flat().filter(r=>r.status!=='completed').map(r=>r.display_title));
+  const runs=activeLists.flat().filter(r=>r.status!=='completed');
+  const active=new Set(runs.map(r=>r.display_title));
+  // Do not start several expensive exact-base runs that can invalidate each
+  // other. A completed gate wakes this dispatcher immediately; the scheduled
+  // backstop is only recovery. Never interrupt running or queued checks.
+  const byId=new Map(runs.map(r=>[r.id??r.display_title,r]));
+  for(const run of byId.values()){
+    if(run.status!=='waiting'){
+      log('Release lane occupied by '+run.display_title+'; no new candidate admitted');
+      return;
+    }
+    if(!Number.isSafeInteger(run.id)||run.id<=0){log('Waiting gate identity unclear; leave it intact');return;}
+    const jobs=await paged(api,'repos/'+repo+'/actions/runs/'+run.id+'/jobs','jobs');
+    const waiting=jobs.filter(j=>j.status==='waiting');
+    const scope=waiting.length===1&&/^Owner review PR ([1-9][0-9]*) head ([a-f0-9]{40}) base ([a-f0-9]{40})$/.exec(waiting[0].name||'');
+    if(!scope||jobs.some(j=>j!==waiting[0]&&j.status!=='completed')){
+      log('Waiting gate has nonterminal or unverified jobs; leave it intact');return;
+    }
+    const p=prs.find(p=>p.number===Number(scope[1]));
+    if(!p||p.head?.sha!==scope[2]||scope[3]!==main){
+      // No valid review, running test, or writer is being cancelled.
+      const latest=await api('repos/'+repo+'/actions/runs/'+run.id);
+      if(latest?.status!=='waiting'){log('Review is no longer waiting; leave it intact');return;}
+      await api('repos/'+repo+'/actions/runs/'+run.id+'/cancel',{method:'POST'});
+      log('Cancelled superseded native review '+run.id+'; next sweep will admit the current candidate');
+      return;
+    }
+    const since=Date.parse(waiting[0].started_at||run.updated_at||run.created_at||'');
+    if(!Number.isFinite(since)||now()-since<REVIEW_WINDOW_MS){
+      log('Native review #'+p.number+' has its bounded current-base promotion window');return;
+    }
+    log('Native review #'+p.number+' awaits owner beyond its promotion window; unrelated eligible work may continue');
+  }
   const dispatched=new Set();
   let baselineReady;
-  for(const p of prs){
+  for(const p of [...prs].sort((a,b)=>a.number-b.number)){
     if(!inScope(p,repo))continue;
     const n=p.number,sha=p.head.sha;
     if(!SHA.test(sha||''))throw Error('Invalid PR head revision');
@@ -48,7 +86,7 @@ export async function sweep({api,repo,log=console.log}){
     const statuses=(await api('repos/'+repo+'/commits/'+sha+'/status'))?.statuses;
     if(!Array.isArray(statuses))throw Error('Invalid gate status response');
     const status=statuses.find(s=>s.context===CONTEXT)||null;
-    const opted=!!p.auto_merge||p.user?.id===WORKER||p.head.ref.startsWith('release/rollback-');
+    const opted=!!p.auto_merge||p.user?.id===WORKER||p.head.ref.startsWith('release/rollback-')||ownerRevertIntent(p,repo);
     // Avoid even a compare API request for a known current-base decision.
     let behind=false;
     const orphanedProgress=opted&&stalePendingProgress({status,repo,main});
@@ -58,11 +96,19 @@ export async function sweep({api,repo,log=console.log}){
       behind=cmp.behind_by>0;
     }
     let reason=orphanedProgress&&behind?'orphaned-progress-changed-base':sweepAction({status,opted,behind,main});
+    if(!reason&&opted&&status?.state==='pending'&&status.creator?.login==='github-actions[bot]'&&
+       /^https:\/\/github\.com\//.test(status.target_url||'')&&status.target_url.startsWith('https://github.com/'+repo+'/actions/runs/')&&
+       (/^tested OK merged with main, but the branch is [0-9]+ behind main: enable auto-merge/.test(status.description)||
+        (!p.draft&&/^draft: mark ready for review to release/.test(status.description))))reason='explicit-opt-in-changed';
     if(!reason&&opted&&status?.state==='pending'&&status.description?.startsWith(WAIT_LIVE)){
-      baselineReady??=await verifiedLiveBaseline({api,repo,main});
+      baselineReady??=await verify({api,repo,main});
       if(baselineReady)reason='previous-live-verified';
     }
     if(!reason){log('#'+n+' at '+sha+' gate state '+(status?.state||'none')+'; no new eligible evidence');continue;}
+    if(!ownerRevertIntent(p,repo)){
+      baselineReady??=await verify({api,repo,main});
+      if(!baselineReady){log('Previous main '+main+' is not live-verified; no speculative checks started');continue;}
+    }
     // No secrets, untrusted PR code, or dynamic commands; candidate
     // eligibility is checked again by the actual protected gate.
     await api('repos/'+repo+'/actions/workflows/release-gate.yml/dispatches',{
@@ -70,6 +116,7 @@ export async function sweep({api,repo,log=console.log}){
     });
     dispatched.add(n);
     log('Dispatched gate for #'+n+' at '+sha+' ('+reason+')');
+    return;
   }
 }
 async function main(){
@@ -82,7 +129,7 @@ async function main(){
       'Content-Type':'application/json'
     }});
     if(!r.ok)throw Error('GitHub sweep request failed: '+r.status+' '+path);
-    return r.status===204?null:r.json();
+    const body=await r.text();return body?JSON.parse(body):null;
   };
   await sweep({api,repo});
 }
