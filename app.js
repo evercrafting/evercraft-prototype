@@ -3439,21 +3439,22 @@ function playNativePickerPress(event){
     motion.finished.then(()=>cleanup(motion),()=>cleanup(motion));
   }catch{ /* Native select remains fully functional if motion is unavailable. */ }
 }
-// The two owner-approved quick menus keep their original select as the value,
+// EverCraft's compact choice menus keep their original select as the value,
  // styling and change-event source; only presentation and hit testing are app owned.
 const instantPickerOwners=new WeakMap();
 let instantPickerSession=null;
 function bindInstantPicker(select){
   if(!select||select.hasAttribute("data-ec-instant-picker"))return;
   const library=select.id==="dsort"&&select.closest(".deck-masthead .sortsel");
-  if(!library&&!(select.id==="deck-search-mode"&&select.closest("#listmain .decklist-unified-search")))return;
-  const face=library||select,wrap=document.createElement("div"),button=document.createElement("button");
-  wrap.className="ec-instant-picker"+(library?" ec-instant-picker-library":" ec-instant-picker-deck");
+  const directory=select.id==="directory-result-sort"&&select.closest(".directory-search-heading .directory-inline-sort");
+  if(!library&&!directory&&!(select.id==="deck-search-mode"&&select.closest("#listmain .decklist-unified-search")))return;
+  const face=library||directory||select,wrap=document.createElement("div"),button=document.createElement("button");
+  wrap.className="ec-instant-picker"+(library?" ec-instant-picker-library":directory?" ec-instant-picker-directory":" ec-instant-picker-deck");
   button.type="button";button.className="ec-instant-picker-trigger";
   button.id=select.id+"-trigger";button.setAttribute("aria-haspopup","menu");
   button.setAttribute("aria-expanded","false");
   button.setAttribute("aria-controls","ec-instant-picker-menu");
-  const sync=()=>{button.setAttribute("aria-label",(library?"Sort decks":"Search mode")+": "+select.selectedOptions[0]?.textContent);};
+  const sync=()=>{button.setAttribute("aria-label",(library?"Sort decks":directory?"Sort results":"Search mode")+": "+select.selectedOptions[0]?.textContent);};
   sync();button.disabled=select.disabled;instantPickerOwners.set(button,select);
   face.before(wrap);wrap.append(face,button);
   select.dataset.ecInstantPicker="";select.tabIndex=-1;select.setAttribute("aria-hidden","true");
@@ -3466,7 +3467,7 @@ function bindInstantPicker(select){
 }
 function instantPickerFace(target){
   const owner=instantPickerOwners.get(target?.closest?.(".ec-instant-picker-trigger"));
-  return owner&&(owner.closest(".deck-masthead .sortsel")||owner);
+  return owner&&(owner.closest(".deck-masthead .sortsel,.directory-search-heading .directory-inline-sort")||owner);
 }
 function placeInstantPicker(state){
   const {button,panel,rows,select}=state,rect=button.getBoundingClientRect(),viewport=window.visualViewport;
@@ -7588,7 +7589,7 @@ function directorySearchResults(cards,query,filters,error,limit=24,more=false,na
   const toolbar=directoryToolbar("search",all,decks,error||!checked?null:best.filter(entry=>entry.matches.length).length);
   const activeSort=directorySortConfig(filters);
   const heading=Et.discoverySelection?.label===query?query:natural?.matched?natural.label:Object.keys(filters).length&&!query?activeSort.label:"Search results";
-  const sortControl='<label class="directory-inline-sort"><span class="vh">Sort results</span><select class="directory-sort-select" data-directory-sort aria-label="Sort results">'+
+  const sortControl='<label class="directory-inline-sort"><span class="vh">Sort results</span><select id="directory-result-sort" class="directory-sort-select" data-directory-sort aria-label="Sort results">'+
     directorySortOptions.map(option=>'<option value="'+o(option.id)+'"'+(option.id===activeSort.id?' selected':'')+'>'+o(option.label)+'</option>').join("")+'</select></label>';
   return toolbar+directoryActiveChipsMarkup(filters)+'<section class="directory-section" id="directory-panel" aria-label="Search results"><div class="directory-heading-row directory-search-heading"><h2 class="directory-heading">'+o(heading)+'</h2>'+sortControl+'</div>'+
     (error?directoryEmpty("Scryfall didn’t answer","Try again when your connection is ready.",'<button class="btn sm" data-a="cxretry">Retry search</button>'):
@@ -18865,6 +18866,12 @@ function directoryReplaceResults(root,markup,append=false){
   const focusedPrinting=active?.matches("summary")?active.closest(whySelector)?.dataset.recPrinting:null;
   root.innerHTML=markup;
   syncDirectoryGridDensity(root);
+  // Only search-result markup owns this picker. Recommendations and printings
+  // keep their existing render and focus paths without extra selector queries.
+  if(markup.includes('data-directory-sort')){
+    bindInstantPicker(root.querySelector("#directory-result-sort"));
+    if(active?.id==="directory-result-sort-trigger")root.querySelector("#directory-result-sort-trigger")?.focus({preventScroll:true});
+  }
   let replacementSummary=null;
   for(const why of root.querySelectorAll(whySelector)){
     const printing=why.dataset.recPrinting;
@@ -26704,7 +26711,7 @@ function mountedBrowseAllows(mounted,node){
   if(href&&node.closest?.("#app main,.cdsheet")&&/^(?:https:\/\/|\.\/privacy\.html|privacy\.html)/.test(href)&&node.matches("a"))return true;
   if(node.closest?.("#app main")){
     if(["cards","new","home"].includes(route)&&node.matches?.("button[data-cxpick],button[data-a='commander-discover-detail'],button[data-a='directory-detail-enlarge']"))return true;
-    if(route==="cards"&&node.closest(".directory-page")&&node.matches?.("#cq,label,summary,button[data-a='cxfilter'],button[data-a='cxv'],button[data-a='cxfits'],button[data-a='cxfitmanage'],button[data-a='cxlayout'],select[data-directory-grid-density],button[data-a='cxallcatalog'],button[data-a='cxstrategy'],button[data-a='cxallprint'],button[data-a='cxsearchfocus'],button[data-a='cxretry'],button[data-a='cxclear'],button[data-a='cxclearfilters'],button[data-a='cxshowall'],button[data-commander-tab],button[data-commander-layout],button[data-commander-strategy],button[data-commander-color],button.browse-continue[data-a='cxmore'],button.browse-continue[data-a='cxsearchmore'],button.browse-continue[data-a='commander-read-more'],button.browse-continue[data-a='magic-feed-page']"))return true;
+    if(route==="cards"&&node.closest(".directory-page")&&node.matches?.("#cq,label,summary,button[data-a='cxfilter'],button[data-a='cxv'],button[data-a='cxfits'],button[data-a='cxfitmanage'],button[data-a='cxlayout'],select[data-directory-grid-density],select#directory-result-sort[data-directory-sort],button[data-a='cxallcatalog'],button[data-a='cxstrategy'],button[data-a='cxallprint'],button[data-a='cxsearchfocus'],button[data-a='cxretry'],button[data-a='cxclear'],button[data-a='cxclearfilters'],button[data-a='cxshowall'],button[data-commander-tab],button[data-commander-layout],button[data-commander-strategy],button[data-commander-color],button.browse-continue[data-a='cxmore'],button.browse-continue[data-a='cxsearchmore'],button.browse-continue[data-a='commander-read-more'],button.browse-continue[data-a='magic-feed-page']"))return true;
     if(route==="new"&&node.closest(".magic-screen")&&node.matches?.("#cq,label,summary,button[data-a='magic-clear-search'],button[data-a='magic-printing-layout'],button[data-a='magic-preview-layout'],button[data-a='magic-preview-set'],button[data-a='magic-reminder-remove'],button[data-a='printing-fits'],button.browse-continue[data-a='cxmore'],button.browse-continue[data-a='cxsearchmore'],button.browse-continue[data-a='commander-read-more'],button.browse-continue[data-a='magic-feed-page'],input[data-alert],input[data-release-reminders-setting],button[data-a='phone-notification-test']"))return true;
     if(route==="ask"&&node.closest(".forge-interactions")&&node.matches?.("#rqq,#rup,label,summary,button[data-a='rask'],button[data-a='rdel'],button[data-a='rrul'],button[data-a='scan'][data-m='attach']"))return true;
     if(route==="scan"&&node.closest(".tool-workspace-scan")&&node.matches?.("#rq,#rup,label,button[data-a='scan'][data-m='detail'],button[data-a='rpick'],button[data-a='reopen-price-check']"))return true;
