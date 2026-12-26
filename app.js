@@ -17297,7 +17297,7 @@ async function restoreSharedPrintings(){
     }
     if(!sharedReleaseFeed&&validSharedReleaseFeed(feed)&&feed.printingCoverageDays===releaseWindows.printings&&
        recentlyReleased(feed.asOf,releaseWindows.printings)){
-      sharedReleaseFeed=feed;sharedReleaseSignature=JSON.stringify([feed.previews,feed.prints]);
+      sharedReleaseFeed=feed;sharedReleaseSignature=JSON.stringify([feed.previews,feed.prints,feed.firstPaperReleases??null]);
       sharedReleaseStale=true;
       applyReleaseFeed(mergedReleaseFeed(),true);
     }
@@ -17410,7 +17410,7 @@ async function readSharedReleases(checkBundled,onlyBundled=false){
       if(sharedReleaseStale)changed=true;
       sharedReleaseStale=false;sharedReleaseRetryAttempt=0;
       clearTimeout(sharedReleaseRetry);sharedReleaseRetry=null;
-      const signature=JSON.stringify([next.previews,next.prints]);
+      const signature=JSON.stringify([next.previews,next.prints,next.firstPaperReleases??null]);
       sharedReleaseFeed=next;
       if(signature!==sharedReleaseSignature){
         sharedReleaseSignature=signature;
@@ -18218,7 +18218,7 @@ const commanderFilters={role:["Archetype",...Object.keys(commanderThemes)],age:[
 // Route-demand category explorer. It shares the validated catalog loader and
 // public release feed; opening Discovery alone does not download/project them.
 let commanderFacetMemory=null;
-const commanderFacetRevision=()=>[recommendationCatalogRevision,sharedReleaseFeed,G,currentCommanderRuntime()?.policy.lastVerifiedAt||null];
+const commanderFacetRevision=()=>[recommendationCatalogRevision,sharedReleaseFeed,G,sharedReleaseStale,currentCommanderRuntime()?.policy.lastVerifiedAt||null];
 const sameCommanderFacetRevision=(a,b)=>a?.length===b.length&&a.every((item,index)=>item===b[index]);
 async function loadCommanderFacetExplorer(signal){
   const initialKey=commanderFacetRevision();
@@ -18237,6 +18237,7 @@ async function loadCommanderFacetExplorer(signal){
     catalogRevision:recommendationCatalogRevision||null,
     releaseCards:G&&!G.error?xa():[],
     releaseAsOf:sharedReleaseFeed?.asOf||null,
+    firstPaperReleases:sharedReleaseFeed?.firstPaperReleases??null,
     rulesVerifiedAt:currentCommanderRuntime()?.policy.lastVerifiedAt||null,
     classify:{eligibility:commanderEligibility,tags:commanderTags,tribes:commanderTribeTerms,potential:commanderPotential,pair:nr}
   },{signal});
@@ -18256,7 +18257,7 @@ function openCommanderFacetExplorer(trigger,onSelect){
   const owner=new MutationObserver(()=>{if(sheet&&!sheet.isConnected)dispose()});
   sheet=le('<div class="pk-head"><h3>Explore categories</h3><button type="button" class="ec-floating-control ib" aria-label="Close categories" data-a="closesheet">'+m.x+'</button></div>'+
     '<div class="commander-facet-content"><div class="seg commander-facet-groups" role="group" aria-label="Category type">'+
-    [["creatureType","Creature types"],["mechanic","Mechanics"],["strategy","Strategies"]].map(([key,label])=>
+    [["creatureType","Creature types"],["mechanic","Mechanics & support"],["strategy","Strategies"]].map(([key,label])=>
       '<button type="button" data-facet-group="'+key+'" aria-pressed="'+(group===key)+'">'+label+'</button>').join("")+'</div>'+
     '<label class="vh" for="commander-facet-search">Search categories</label><input type="search" id="commander-facet-search" class="ptext" placeholder="Search categories" autocomplete="off" maxlength="120">'+
     '<div class="commander-facet-list" aria-live="polite" aria-busy="true">'+catalogStatus("Loading categories…",true)+'</div></div>',
