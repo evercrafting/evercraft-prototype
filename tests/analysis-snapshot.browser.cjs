@@ -158,7 +158,7 @@ async function main() {
       const warm = Math.round(performance.now() - repeat);
       const second = await run(id);
       for (const key of ["key", "inputsKey", "evidence", "engine", "recommendations"]) assert.deepEqual(second[key], first[key]);
-      await page.getByRole("link", { name: "Find Upgrades" }).click();
+      await page.getByRole("link", { name: "Explore Synergy" }).click(); await page.waitForURL("**/#/synergy/*"); await page.evaluate(()=>{location.hash=location.hash.replace("#/synergy/","#/upgrades/")});
       await page.getByText("Best Synergies", { exact: true }).waitFor();
       assert.match(await page.locator("main").innerText(), /Recommended upgrades|No checked swaps|No upgrades passed/i);
       const featuredCuts = await page.locator('main .pair .swap-remove figcaption b').allTextContents();

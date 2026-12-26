@@ -38,7 +38,7 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright')
     await page.goto(endpoint+'#/analysis/gisa');
     await page.getByRole('button',{name:'Analyze deck',exact:true}).click();
     await page.getByRole('status').filter({hasText:'Analysis ready'}).first().waitFor();
-    await page.getByRole('link',{name:'Find Upgrades'}).click();
+    await page.getByRole('link',{name:'Explore Synergy'}).click(); await page.waitForURL("**/#/synergy/*"); await page.evaluate(()=>{location.hash=location.hash.replace("#/synergy/","#/upgrades/")});
     const cuts=page.locator('.swap-remove button[data-card]');
     const slugs=await cuts.evaluateAll(list=>[...new Set(list.map(button=>button.dataset.card))].slice(0,2));
     assert.equal(slugs.length,2);

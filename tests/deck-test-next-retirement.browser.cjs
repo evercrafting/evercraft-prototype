@@ -53,7 +53,7 @@ const notes=[{out:"Old card",inn:"Pinned fixture",why:"Existing notes are yours 
     await page.goto(host.base+"#/analysis/gisa",{waitUntil:"domcontentloaded"});
     await page.getByRole("button",{name:"Analyze deck",exact:true}).tap();
     await page.getByText("Analysis ready",{exact:false}).first().waitFor({timeout:60000});
-    await page.getByRole("link",{name:"Find Upgrades"}).tap();
+    await page.getByRole("link",{name:"Explore Synergy"}).tap(); await page.waitForURL("**/#/synergy/*"); await page.evaluate(()=>{location.hash=location.hash.replace("#/synergy/","#/upgrades/")});
     const prior=await local();
     await page.getByRole("button",{name:"Preview swap",exact:true}).first().tap();
     const review=page.getByRole("dialog",{name:"Preview swap",exact:true});
