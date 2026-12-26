@@ -10155,7 +10155,7 @@ function Qc(e){var t={W:"white",U:"blue",B:"black",R:"red",G:"green"};return e.l
     '<div class="chips overview-facts" aria-label="Saved deck statistics"><span class="chip overview-legality">'+
       '<b class="n" id="ov-total">'+count+'</b> / 100 '+(status!=="invalid"?'<span class="pos">'+m.check+"Legal</span>":'<span class="neg">not yet</span>')+
     '</span><span class="chip gcchip">'+m.spark+'<b class="n">'+gameChangers+'</b> Game Changers</span>'+
-    overviewMarketMarkup(deck)+infiniteComboBadge(deck)+'</div>'+overviewMarketNote(deck)+overviewActions(deck)+
+    overviewMarketMarkup(deck)+infiniteComboBadge(deck)+'</div>'+overviewActions(deck)+
     (current&&Number.isFinite(run.score)?overviewRatings(deck,run):"")+Vt()+overviewQuickView(deck,lands,mana,count,run,current)+
     '</div></section></main>';
 }
@@ -15505,23 +15505,14 @@ function updateRenderedCoverMarkets(){
 }
 function overviewMarketMarkup(deck){
   const summary=deckMarketSummary(deck);
-  return '<span class="chip overview-market">'+m.layers+'<b class="n" id="deck-overview-price" title="USD deck value">'+o(deckMarketAmount(summary))+"</b></span>";
-}
-function overviewMarketNote(deck){
-  const notes=deckMarketNotes(deckMarketSummary(deck)).join(" · ");
-  return '<p class="credit" id="deck-overview-price-note"'+(notes?"":" hidden")+'>'+o(notes)+'</p>';
+  return '<span class="chip overview-market">'+m.layers+'<b class="n" id="deck-overview-price" title="USD deck value" aria-label="'+o(deckMarketAccessibleLabel(summary))+'">'+o(deckMarketAmount(summary))+"</b></span>";
 }
 function updateOverviewMarket(){
   const element=document.getElementById("deck-overview-price");
   if(!element||!E)return;
-  const summary=deckMarketSummary(E),amount=deckMarketAmount(summary);
+  const summary=deckMarketSummary(E),amount=deckMarketAmount(summary),label=deckMarketAccessibleLabel(summary);
   if(element.textContent!==amount)element.textContent=amount;
-  const note=document.getElementById("deck-overview-price-note");
-  if(note){
-    const label=deckMarketNotes(summary).join(" · ");
-    if(note.textContent!==label)note.textContent=label;
-    note.hidden=!label;
-  }
+  if(element.getAttribute("aria-label")!==label)element.setAttribute("aria-label",label);
 }
 function isPaperPrintingFor(row,oracle){
   return !!oracle&&row?.oracle_id===oracle&&typeof row.id==="string"&&!!row.id&&

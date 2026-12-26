@@ -63,6 +63,13 @@ const engine = process.env.EVERCRAFT_QA_ENGINE || "chromium";
         await page.waitForFunction(()=>{const img=document.querySelector(".lay-art img[data-deck-decoration]");return img?.naturalWidth>0;});
         const saved = await page.evaluate(() => JSON.parse(localStorage.ec5).decks.gisa.runs.filter(run => run.manual).at(-1));
         assert.equal(await overview.locator("#ovrating").textContent(), saved.score.toFixed(1));
+        assert.equal(await overview.locator("#deck-overview-price-note").count(),0);
+        assert(await overview.locator(".overview-identity .by").evaluate(el=>{
+          const r=el.getBoundingClientRect(),title=el.parentElement.querySelector(".decklist-title").getBoundingClientRect();
+          return r.top-title.bottom>=4 && r.top-title.bottom<=9 && r.left>=title.left-1 && r.bottom<=el.closest(".lay-in").querySelector(".overview-facts").getBoundingClientRect().top;
+        }),"archetype has measured separation below the title, inside the identity block");
+        assert(await overview.locator(".overview-curve-bar").first().evaluate(el=>getComputedStyle(el).backgroundImage.includes("rgb(98, 173, 145)")),"mana curve uses EverCraft Jade");
+        assert.equal(await overview.locator(".overview-role-track > span").first().evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(98, 173, 145)","role data uses matching jade");
         assert.deepEqual(await overview.locator(".overview-rating-title").allTextContents(), ["EverCraft Score","Commander Bracket"]);
         assert.equal(await overview.locator(".overview-shield path").count(),2);
         assert.equal(await overview.locator("#ovbracket > .overview-bracket-laurels").count(),1);
