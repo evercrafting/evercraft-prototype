@@ -146,10 +146,11 @@ jobs:
       ref: ${{ needs.resolve.outputs.head }}
       responsive-layout: ${{ needs.resolve.outputs.responsive-layout == 'yes' }}
   review-readiness:
-    # Move the existing exact-head and prior-live checks before the sole
-    # native approval prompt. Final writer repeats them after approval.
+    # Observe standalone checks outside the shared writer for all exact candidates.
+    # Sensitive candidates additionally require readiness before native review.
+    # Final writer still rechecks protection, including prior live verification.
     needs: [resolve, tests, std-rules, std-calibration, std-contributions, std-role, std-mobile]
-    if: needs.resolve.outputs.sensitive == 'yes' && needs.resolve.outputs.behind == '0' && needs.tests.outputs.conflict == 'no' && needs.tests.result == 'success' && needs.std-rules.result == 'success' && needs.std-calibration.result == 'success' && needs.std-contributions.result == 'success' && needs.std-role.result == 'success' && needs.std-mobile.result == 'success' && github.run_attempt == 1
+    if: needs.resolve.outputs.pr != '' && needs.resolve.outputs.behind == '0' && needs.tests.outputs.conflict == 'no' && needs.tests.result == 'success' && needs.std-rules.result == 'success' && needs.std-calibration.result == 'success' && needs.std-contributions.result == 'success' && needs.std-role.result == 'success' && needs.std-mobile.result == 'success' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 35
     permissions:

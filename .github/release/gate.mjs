@@ -41,6 +41,8 @@ const redispatch=()=>api('repos/'+repo+'/actions/workflows/release-gate.yml/disp
 async function main(){
   if(!Number.isSafeInteger(pr)||pr<=0)throw Error('bad PR');
   let p=await api('repos/'+repo+'/pulls/'+pr);
+  // A superseded run must never leave a receipt on the new, untested head.
+  if(process.env.TESTED_HEAD!==p.head.sha){console.log('Head moved after tests; leaving new head untouched');return;}
   head=p.head.sha;
   const worker=p.user?.id===WORKER_BOT&&p.user?.type==='Bot';
   const emergency=ownerRevertIntent(p,repo);
@@ -52,7 +54,6 @@ async function main(){
   if(p.head.repo?.full_name!==repo)return hold('head must be a branch of this repository');
   if(pr===504||p.head.ref.startsWith('qa/'))return hold('QA class (#504, qa/*) is never released');
   if(p.draft&&!worker)return hold('draft: mark ready for review to release','pending');
-  if(process.env.TESTED_HEAD!==head)return hold('head moved after tests; re-run on the new head','pending');
   await status('pending','checking policy, tests and other checks');
   const files=await changedPaths(api,repo,pr,p.changed_files);
   const sens=sensitivePaths(files);
@@ -61,6 +62,12 @@ async function main(){
     const m=text.match(p.draft?DRAFT_HOLD:ALWAYS_HOLD);
     if(m)return hold((p.draft?'worker draft is marked "':'not release work: marked "')+m[0]+'"; the gate never readies or merges it'+(p.draft?' (mark it ready for review to release real work)':''),'pending');
     if(!files.length||files.every(f=>MARKER_FILE.test(f.filename)))return hold('not release work: the diff is only rehearsal or marker files','pending');
+  }
+  // Do not hold the global writer while waiting on checks for a stale base.
+  const entryMain=(await api('repos/'+repo+'/git/ref/heads/main')).object.sha;
+  if(entryMain!==process.env.TESTED_MAIN){
+    if(emergency)return hold('Owner Revert is stale; main moved. No automatic retry.');
+    await status('pending','main moved; re-evaluating');await redispatch();return;
   }
   if(emergency&&!await exactOwnerRevert({api,repo,p,main:process.env.TESTED_MAIN,sensitive:sens.length>0}))return hold('Owner Revert is not the exact latest verified Pages predecessor; stop, do not rebase or retry');
   if(process.env.CONFLICT==='yes'){
@@ -91,7 +98,17 @@ async function main(){
     await redispatch();return;
   }
   if(process.env.TESTS_RESULT!=='success')return hold('unit suites failed or regressed on the merge with main (see run)');
-  const otherChecks=await waitForOtherHeadChecks({api,repo,head,runId:process.env.RUN_ID});
+  const otherChecks=await waitForOtherHeadChecks({api,repo,head,runId:process.env.RUN_ID,
+    isCurrent:async()=>{
+      const [fresh,ref]=await Promise.all([api('repos/'+repo+'/pulls/'+pr),api('repos/'+repo+'/git/ref/heads/main')]);
+      return fresh.state==='open'&&fresh.base.ref==='main'&&fresh.head.sha===head&&ref.object.sha===process.env.TESTED_MAIN;
+    }});
+  if(otherChecks.stale){
+    const fresh=await api('repos/'+repo+'/pulls/'+pr);
+    if(fresh.state!=='open'||fresh.base.ref!=='main'||fresh.head.sha!==head){console.log('Candidate superseded while waiting; new head untouched');return;}
+    if(emergency)return hold('Owner Revert is stale; main moved. No automatic retry.');
+    await status('pending','main moved; re-evaluating');await redispatch();return;
+  }
   if(!otherChecks.ok)return hold(otherChecks.reason);
   const mainNow=(await api('repos/'+repo+'/git/ref/heads/main')).object.sha;
   const cmp=await api('repos/'+repo+'/compare/'+mainNow+'...'+head);
