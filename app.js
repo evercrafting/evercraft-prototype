@@ -3830,7 +3830,7 @@ document.addEventListener("keydown",event=>{
     document.documentElement.removeAttribute("data-notification-pointer");
   }
 },true);
-function ai(){return'<button class="ib" data-a="drawer" aria-label="Open menu" aria-haspopup="dialog">'+m.menu+"</button>"}Bt.addEventListener("change",event=>{
+function ai(icon=m.menu){return'<button class="ib" data-a="drawer" aria-label="Open menu" aria-haspopup="dialog">'+icon+"</button>"}Bt.addEventListener("change",event=>{
   const input=event.target,id=input.dataset?.alert;
   if(input.matches('[data-commander-policy-notices-setting]')){
     const previous=h.feed.commanderPolicyNoticesEnabled;
@@ -4379,7 +4379,7 @@ function ensureMountedAccountSaveBar(dock){
   bar.innerHTML='<div class="ub-in"><div class="unsaved"><b id="ubn"></b><span id="ubc"></span></div><button class="btn ec-action ec-action--secondary" id="ubundo" data-a="undo" type="button">Undo</button><button class="btn ec-action ec-action--primary" data-a="save" type="button" aria-describedby="ubc">Save</button></div>';
   bar.querySelector("[data-a=save]").setAttribute("id","ubsave");dock.prepend(bar);
 }
-function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+"</a>"}function ae(e){var t=e.back?'<a class="ib ec-floating-control" data-ec-context-back href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b'+(["ask","stack","scan","upgrades","settings","profileedit"].includes(M.base)?' role="heading" aria-level="1"':'')+'>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+ai():inboxBell()+nc();const mode=primaryHeaderRoutes.has(M.base)?"primary":deckHeaderRoutes.has(M.base)?"deck":"context";return'<header class="bar'+(e.over?" over":"")+'" data-shell-chrome="'+mode+'">'+'<div class="bar-row">'+t+n+a+"</div>"+"</header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["explore","Explore",""],["tools","Forge",m.forge],["cards","Cards",m.cards]],sc=[["deck","Overview",m.over],["list","Decklist",m.grid],["analysis","Analysis",m.bars],["upgrades","Upgrades",m.chart]],ic="EverCraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener noreferrer">Scryfall</a>. EverCraft isn\u2019t produced by or endorsed by Scryfall.',gr=null;function lc(){if(gr){ensureMountedAccountSaveBar(gr);return gr;}var e=document.createElement("div");return e.id="dock",e.innerHTML='<nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),ensureMountedAccountSaveBar(e),e}// Keep the single highlight mounted while rebuilding navigation destinations.
+function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+"</a>"}function ae(e){var t=e.back?'<a class="ib ec-floating-control" data-ec-context-back href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b'+(["ask","stack","scan","upgrades","settings","profileedit"].includes(M.base)?' role="heading" aria-level="1"':'')+'>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+ai(e.menuIcon):inboxBell()+nc();const mode=primaryHeaderRoutes.has(M.base)?"primary":deckHeaderRoutes.has(M.base)?"deck":"context";return'<header class="bar'+(e.over?" over":"")+'" data-shell-chrome="'+mode+'">'+'<div class="bar-row">'+t+n+a+"</div>"+"</header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["explore","Explore",""],["tools","Forge",m.forge],["cards","Cards",m.cards]],sc=[["deck","Overview",m.over],["list","Decklist",m.grid],["analysis","Analysis",m.bars],["upgrades","Upgrades",m.chart]],ic="EverCraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener noreferrer">Scryfall</a>. EverCraft isn\u2019t produced by or endorsed by Scryfall.',gr=null;function lc(){if(gr){ensureMountedAccountSaveBar(gr);return gr;}var e=document.createElement("div");return e.id="dock",e.innerHTML='<nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),ensureMountedAccountSaveBar(e),e}// Keep the single highlight mounted while rebuilding navigation destinations.
 function replaceDockItems(rail,html){
   for(const child of [...rail.children])if(!child.classList.contains("ec-dock-indicator"))child.remove();
   rail.insertAdjacentHTML("beforeend",html);
@@ -10147,10 +10147,11 @@ function Qc(e){var t={W:"white",U:"blue",B:"black",R:"red",G:"green"};return e.l
     lands=kn(Ve(b.base)),mana=ar(Ve(b.base)),commanders=deckDraftCommanderIds().map(slug=>F[slug]||ee(slug)).filter(Boolean),
     identity=Ft(commanders),count=Ai(b.base),plan=report?commanderPlanPresentation(report,run).name:null,current=run&&status==="current";
   const gameChangers=current&&run.engine?analyzedGameChangers(deck).length:Ve(b.base,deck).filter(row=>isDeckGameChanger(row.c,deck)).length;
-  return ae({back:"#/decks",backLabel:"Decks",title:""})+
+  return ae({back:"#/decks",backLabel:"Decks",title:"",over:true,menuIcon:m.more})+
     '<main class="screen deck-overview"><section class="lay" style="'+Ja(Ka())+'">'+decorativeDeckImage(deck,art,"overview",{priority:true})+
-    '<div class="lay-glow" aria-hidden="true"></div><div class="lay-in"><div class="lay-head">'+overviewCommanderEntry(commanders,art,deck)+'</div>'+
+    '<div class="lay-glow" aria-hidden="true"></div><div class="lay-in"><div class="overview-hero-identity">'+
     '<div class="overview-identity"><p class="eyebrow dc">Commander · '+Qc(identity)+" "+ed(identity)+"</p>"+decklistRenameTitle(deck)+(plan?'<p class="by">'+o(plan)+'</p>':"")+'</div>'+
+    '<div class="lay-head">'+overviewCommanderEntry(commanders,art,deck)+'</div></div>'+
     '<div class="chips overview-facts" aria-label="Saved deck statistics"><span class="chip overview-legality">'+
       '<b class="n" id="ov-total">'+count+'</b> / 100 '+(status!=="invalid"?'<span class="pos">'+m.check+"Legal</span>":'<span class="neg">not yet</span>')+
     '</span><span class="chip gcchip">'+m.spark+'<b class="n">'+gameChangers+'</b> Game Changers</span>'+
@@ -10225,33 +10226,50 @@ function overviewActions(deck){
     '<a class="btn ec-action ec-action--primary" href="#/list/'+o(deck.id)+'">'+m.grid+'Edit deck</a>'+
     '<a class="btn" href="#/play/'+o(deck.id)+'">'+m.dice+'Playtest</a></div>';
 }
+const overviewRoleEntries=[["Ramp","ramp",m.gauge],["Card flow","draw",m.layers],["Targeted answers","removal",m.scan],
+  ["Board wipes","wipe",m.trash],["Protection","protection",m.over],["Disruption","stax",m.lock]];
 function overviewRoleMarkup(run,deck){
   const view=analysisEvidenceView(run,deck);
-  const entries=[["Ramp","ramp",m.gauge],["Card flow","draw",m.layers],["Targeted answers","removal",m.scan],
-    ["Board wipes","wipe",m.trash],["Protection","protection",m.over],["Disruption","stax",m.lock]];
-  const max=Math.max(1,...entries.map(([,key])=>Number.isFinite(view.counts[key])?view.counts[key]:0));
-  return '<details class="overview-role-disclosure" open><summary>Card roles</summary><div class="overview-role-grid">'+entries.map(([label,key,icon])=>{
+  const max=Math.max(1,...overviewRoleEntries.map(([,key])=>Number.isFinite(view.counts[key])?view.counts[key]:0));
+  return '<section class="overview-role-disclosure" aria-labelledby="overview-role-title"><div class="overview-panel-heading">'+
+    '<h2 id="overview-role-title">Card roles</h2><button type="button" class="overview-view-roles" data-a="overview-role-cards" aria-haspopup="dialog">View cards '+m.next+'</button></div>'+
+    '<ul class="overview-role-grid">'+overviewRoleEntries.map(([label,key,icon])=>{
+      const count=view.counts[key];
+      if(!Number.isFinite(count))return "";
+      return '<li class="overview-role-metric"><span class="overview-role-icon">'+icon+'</span>'+
+        '<span class="overview-role-name">'+o(label)+'</span><span class="overview-role-track" aria-hidden="true"><span style="--role-width:'+count/max*100+'%"></span></span><b class="n">'+count+'</b></li>';
+    }).join("")+'</ul></section>';
+}
+I["overview-role-cards"]=(_data,button)=>{
+  const deck=E,run=ue();
+  if(!deck||Ht()!=="current"||!run?.engine)return;
+  const view=analysisEvidenceView(run,deck);
+  const content=overviewRoleEntries.map(([label,key])=>{
     const count=view.counts[key];
     if(!Number.isFinite(count))return "";
-    const rows=view.savedEngineRoles[key];
-    const unavailable=view.unmatchedEngineRoles.has(key);
-    return '<details class="overview-role-metric"><summary><span class="overview-role-icon">'+icon+'</span>'+
-      '<span class="overview-role-name">'+o(label)+'</span><span class="overview-role-track" aria-hidden="true"><span style="--role-width:'+count/max*100+'%"></span></span><b class="n">'+count+'</b></summary>'+
+    const rows=view.savedEngineRoles[key],unavailable=view.unmatchedEngineRoles.has(key);
+    return '<details class="overview-role-evidence"><summary>'+o(label)+' <b class="n">'+count+'</b></summary>'+
       (unavailable?'<p class="credit">'+o(analysisUnmatchedRoleEvidence)+'</p>':"")+
       (rows?.length?analysisEvidenceCards(rows,"overview-role-"+key):unavailable?"":'<p class="credit">'+
       (count&&!rows?"Card-level evidence was not saved with this run. Analyze again to refresh.":"No cards identified in this role.")+'</p>')+'</details>';
-  }).join("")+'</div><p class="credit">Roles can overlap. Card flow can include effects that put lands into hand.</p></details>';
-}
+  }).join("");
+  const sheet=le('<div class="pk-head"><div><h3 id="overview-role-cards-title">Card roles</h3><small>Saved analysis</small></div>'+
+    '<button type="button" class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
+    '<p class="credit">Roles can overlap. Card flow can include effects that put lands into hand.</p>'+content,
+    "picker overview-role-sheet",{returnFocus:button});
+  sheet.setAttribute("aria-labelledby","overview-role-cards-title");
+  sheet.querySelector('[data-a="closesheet"]').focus({preventScroll:true});
+};
 function overviewQuickView(deck,lands,mana,count,run,current){
   return '<div class="overview-lower"><section class="overview-snapshot" aria-labelledby="overview-snapshot-title"><h2 id="overview-snapshot-title">Deck at a glance</h2>'+
     '<dl class="overview-key-stats"><div><dt>Effective lands</dt><dd class="n">'+D+'<path d="m2.5 19 7-11 4.1 6.4 2.9-4.4 5 9z"/></svg>'+lands.eff+'</dd>'+
     (lands.mdfc?'<small>'+o(landCompositionText(lands))+'</small>':"")+'</div>'+
     '<div><dt>Avg. mana value</dt><dd class="n">'+m.layers+(Number.isFinite(mana.avg)?mana.avg.toFixed(2):"—")+'</dd></div>'+
     '<div><dt>Total cards</dt><dd class="n">'+m.decks+count+' <small>/ 100</small></dd></div></dl></section>'+
-    '<div class="overview-analytics'+(current&&run.engine?' has-roles':'')+'"><section class="overview-curve-card" aria-label="Mana curve">'+overviewManaCurve(deck)+'</section>'+
+    '<div class="overview-analytics'+(current&&run.engine?' has-roles':'')+'"><section class="overview-curve-card" aria-label="Mana curve">'+overviewManaCurve(deck,mana.avg)+'</section>'+
     (current&&run.engine?overviewRoleMarkup(run,deck):"")+'</div></div>';
 }
-function overviewManaCurve(deck){
+function overviewManaCurve(deck,average){
   const counts=Array(8).fill(0);
   let unknown=0;
   for(const [slug,quantity] of Object.entries(deck.cards)){
@@ -10265,16 +10283,12 @@ function overviewManaCurve(deck){
     return '<li style="--curve-fraction:'+(max?count/max:0)+'"><b>'+count+'</b><span class="overview-curve-bar" aria-hidden="true" style="--bar-height:'+
       (max?count/max*100:0)+'%"></span><span>'+label+'</span></li>';
   }).join("");
-  return '<button type="button" class="overview-curve-toggle" data-a="overview-mana-curve" aria-expanded="'+!!max+'" aria-controls="overview-mana-curve">Mana curve '+m.next+'</button>'+
-    '<div class="overview-curve-panel" id="overview-mana-curve"'+(!max?' inert':"")+'><div><div class="overview-curve-content">'+
-    (max?'<ol aria-label="Card count by mana value">'+bars+'</ol><p>Mana value of nonland cards in the deck. Spell-front MDFCs are included.</p>':'<p>Add nonland cards to see your mana curve.</p>')+
-    (unknown?'<p>'+unknown+' '+(unknown===1?'card is':'cards are')+' awaiting card data.</p>':'')+'</div></div></div>';
+  return '<div class="overview-panel-heading"><h2>Mana curve</h2><small>Avg. '+(Number.isFinite(average)?average.toFixed(2):"—")+'</small></div>'+
+    '<div class="overview-curve-content" id="overview-mana-curve">'+
+    (max?'<ol aria-label="Card count by mana value">'+bars+'</ol>':'<p>Add nonland cards to see your mana curve.</p>')+
+    '<p class="vh">Mana value of nonland cards in the deck. Spell-front MDFCs are included.</p>'+
+    (unknown?'<p>'+unknown+' '+(unknown===1?'card is':'cards are')+' awaiting card data.</p>':'')+'</div>';
 }
-I["overview-mana-curve"]=function(data,button){
-  const expanded=button.getAttribute("aria-expanded")==="true";
-  button.setAttribute("aria-expanded",String(!expanded));
-  document.getElementById(button.getAttribute("aria-controls")).inert=expanded;
-};
 function Ai(e){var t=0;for(var n in e)t+=e[n];return t}const commanderArchetypeNames={
   "flash-tokens":"Flash Tokens","cheat-attack":"Cheat Into Play","landfall":"Landfall",
   "spellslinger":"Spellslinger","enchantress":"Enchantress","artifacts":"Artifacts",
@@ -12039,7 +12053,7 @@ function analysisEvidenceCards(rows,context){
 }
 document.addEventListener("toggle",event=>{
   const details=event.target;
-  if(!details.open||!details.closest?.(".analysis-screen,.deck-overview"))return;
+  if(!details.open||!details.closest?.(".analysis-screen,.deck-overview,.overview-role-sheet"))return;
   for(const template of details.querySelectorAll("template.analysis-lazy-evidence")){
     if(template.closest("details")!==details)continue;
     const content=template.content.firstElementChild;
@@ -18097,8 +18111,12 @@ function bindCommanderBrowse(input,results){
       const firstReleases=G&&!G.error?xa().filter(card=>card.status==="released"):[];
       const curated=commanderDiscoveryRows([...cache,...firstReleases],neutral,firstReleases),recent=curated.recent,lead=curated.buildAround;
       // In the offline error state only, retain a verified packaged card reference so the shared viewer remains usable.
-      const offlineReference=missing&&!lead.length?commanderOfflineReference(neutral):null;
-      directoryReplaceResults(results,commanderLandingMarkup({lead,recent,layout:archiveLayout(),cardList,missing,offlineReference}));
+      // An unfiltered legal-commander search cannot legitimately be empty. The shared
+      // adapter normalizes a provider 404 into an empty page; distinguish that
+      // settled miss from the initial loading render without changing other routes.
+      const unavailable=missing||(!busy&&!cache.length);
+      const offlineReference=unavailable&&!lead.length?commanderOfflineReference(neutral):null;
+      directoryReplaceResults(results,commanderLandingMarkup({lead,recent,layout:archiveLayout(),cardList,missing:unavailable,offlineReference}));
       if(focusSelector)results.querySelector(focusSelector)?.focus({preventScroll:true});
       return;
     }

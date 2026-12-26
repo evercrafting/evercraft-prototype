@@ -63,6 +63,7 @@ test("offline reference is explicitly error-only, exact packaged art, never devi
   assert.equal(ctx.commanderOfflineReference(neutral).card.oid,"reference");
   ctx.N.cards["kaalia-of-the-vast"].sid="wrong";
   assert.equal(ctx.commanderOfflineReference(neutral),null);
-  assert.match(source,/const offlineReference=missing&&!lead.length\?commanderOfflineReference\(neutral\):null/);
+  assert.match(source,/const offlineReference=unavailable&&!lead.length\?commanderOfflineReference\(neutral\):null/);
+  assert.match(source,/const unavailable=missing\|\|\(!busy&&!cache.length\)/);
   assert.match(source,/Offline card reference/);
 });

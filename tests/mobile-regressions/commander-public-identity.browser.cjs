@@ -53,7 +53,8 @@ const exact=card(1,"Identity Fixture Exact",["W","B"]),extra=card(2,"Identity Fi
     await page.getByRole("button",{name:/^Advanced filters/}).tap();
     const form=page.locator(".directory-filter-form");
     assert.equal(await form.getByRole("radio",{name:"Exact",exact:true}).isChecked(),true);
-    await form.getByText("Includes",{exact:true}).tap();
+    await form.getByRole("radio",{name:"Includes",exact:true}).tap();
+    assert.equal(await form.getByRole("radio",{name:"Includes",exact:true}).isChecked(),true);
     await form.getByRole("button",{name:"Apply filters",exact:true}).tap();
     await results.getByText(extra.name,{exact:true}).waitFor();
     assert(requests.some(q=>q.includes("id>=wb")),JSON.stringify(requests));
