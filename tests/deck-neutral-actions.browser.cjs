@@ -80,7 +80,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit", baseline=process.env.EC_DEC
         const importBtn=action(confirmed,"Import as new deck");
         await measure(importBtn,"preconImport","primary");
         await measure(action(confirmed,"Analyze"),"preconAnalyze","secondary");
-        await measure(action(confirmed,"Find upgrades"),"preconUpgrades","secondary");
+        await measure(action(confirmed,"Find synergies"),"preconUpgrades","secondary");
         const savedDecks=(await read()).decks;
         await importBtn.tap();
         const input=page.locator(".import-route-sheet #ptext");

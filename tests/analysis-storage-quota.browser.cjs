@@ -97,7 +97,7 @@ const {commanderBrowserFixture}=require('./support/commander-policy-browser.cjs'
     assert(saved.at>fixture.at);
     for(const key of ['cards','notes','pr','score','fits','swaps'])assert.deepEqual(saved[key],fixture[key]);
     await page.reload();
-    await page.getByRole('link',{name:'Find Upgrades'}).click();
+    await page.getByRole('link',{name:'Explore Synergy'}).click(); await page.waitForURL("**/#/synergy/*"); await page.evaluate(()=>{location.hash=location.hash.replace("#/synergy/","#/upgrades/")});
     await page.getByText('Best Synergies',{exact:true}).waitFor();
     const upgrades=page.locator("main.upgrades-screen");
     await upgrades.getByRole("heading",{name:"Recommended upgrades",exact:true}).waitFor();

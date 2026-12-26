@@ -75,7 +75,7 @@ async function finishSample(page){
    assert.equal((await activeRect(page)).label,"Overview");
    const dockStart=await pillX(page), overview=await activeRect(page);
    assert.ok(Math.abs(dockStart.x-overview.x)<1&&Math.abs(dockStart.w-overview.w)<1,"deck entry rests on Overview");
-   for(const [route,label] of [["list","Decklist"],["analysis","Analysis"],["upgrades","Upgrades"],["deck","Overview"]]){
+   for(const [route,label] of [["list","Decklist"],["analysis","Analysis"],["synergy","Synergy"],["deck","Overview"]]){
     const from=await pillX(page);await startSample(page,"#/"+route+"/dockqa");
     await deckRail.locator('a[href="#/'+route+'/dockqa"]').click();
     const moves=await finishSample(page);

@@ -853,8 +853,8 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     // within the same scoped editor; unsupported writers stay isolated.
     await page.evaluate(D=>location.hash='#/analysis/'+D,D);
     await page.waitForFunction(D=>location.hash==='#/analysis/'+D&&document.querySelector('[data-account-library-message]'),D);
-    await page.locator('#capin').getByRole('link',{name:'Upgrades',exact:true}).click();
-    await page.waitForFunction(D=>location.hash==='#/upgrades/'+D,D);
+    await page.locator('#capin').getByRole('link',{name:'Synergy',exact:true}).click();
+    await page.waitForFunction(D=>location.hash==='#/synergy/'+D,D);
     await page.locator('#capin').getByRole('link',{name:'Overview',exact:true}).click();
     await page.locator('main.deck-overview').waitFor();
     await page.locator('#capin').getByRole('link',{name:'Decklist',exact:true}).click();
