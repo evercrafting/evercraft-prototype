@@ -1,6 +1,6 @@
 // EverCraft's independent mechanical fit model. Public Oracle facts only.
 // No popularity, price, historical rankings, LLM calls or external deck data.
-export const SYNERGY_MODEL = 1;
+export const SYNERGY_MODEL = 2;
 const cache = new WeakMap();
 const event = {
   token: "token production", creatureToken: "creature tokens", treasure: "Treasure tokens",
@@ -117,6 +117,8 @@ function classify(card) {
     // keep the entire matched ability so costs and conditions are visible.
     for (const line of rule.split(/\n+/).filter(Boolean)) {
       const conditional = /\b(?:if|unless|may|only|once|first|during|while|as long as|for each|pay|target|another)\b/i.test(line);
+      const trigger = /^(?:when(?:ever)?|at the beginning of|if)\b/i.test(line);
+      const action = trigger && line.includes(",") ? line.slice(line.indexOf(",")+1).trim() : trigger ? "" : line;
       const scopeRisk = /\b(?:opponent controls|opponents control|under (?:an |your )?opponent.s control|opponent.s graveyard|your opponents? (?:casts?|creates?|gains?|draws?))\b/i.test(line);
       if (!scopeRisk) for (const [key,pattern,weight] of payoffRules) {
         if (!pattern.test(line)) continue;
@@ -126,7 +128,7 @@ function classify(card) {
         if (/\bnontoken\b/i.test(line.split(",")[0]) && /Entry$/.test(key)) continue;
         need(key,line,weight,conditional);
       }
-      if (ownCreate(line) && /\bcreate\b[^.\n]{0,150}\btokens?\b/i.test(line)) {
+      if (ownCreate(action) && /\bcreate\b[^.\n]{0,150}\btokens?\b/i.test(action)) {
         emit("token",line,4,conditional);
         if (/\bcreature tokens?\b/i.test(line)) {emit("creatureToken",line,5,conditional);emit("sacrifice",line,4,conditional);emit("creatureEntry",line,3,conditional);
           if (/\bZombie creature tokens?\b/i.test(line)) emit("tribal:zombie",line,4,conditional);}
@@ -148,7 +150,8 @@ function classify(card) {
       }
       if (/\bwhenever (?:this creature|this permanent) attacks(?: an opponent)?[, ]/i.test(line)||
         normalizeName(line).startsWith("whenever "+normalizeName(cardName(card))+" attacks")) emit("attackTrigger",line,4,conditional);
-      if (/\b(?:put|enters with)[^.\n]{0,70}\+1\/\+1 counters?\b/i.test(line)&&!scopeRisk) emit("counter",line,4,conditional);
+      if (/\b(?:put|enters with)[^.\n]{0,70}\+1\/\+1 counters?\b/i.test(action)&&!scopeRisk&&
+          !/\b(?:remove|move|without|opponent)\b[^.\n]{0,65}\+1\/\+1 counters?/i.test(action)) emit("counter",line,4,conditional);
       if (/\b(?:you gain|gain) (?:[0-9X]+|one|two|three|that much|life equal to) (?:life\b|to\b)|\blifelink\b/i.test(line)&&!scopeRisk) emit("life",line,4,conditional);
       if (/\b(?:each opponent|target opponent|an opponent) loses? (?:[0-9X]+|one|two|three|that much|life equal to) (?:life\b|to\b)/i.test(line)) emit("drain",line,4,conditional);
       if (/\b(?:you discard|discard (?:a|an|one|two|three|X|[0-9]+) cards?)\b/i.test(line)&&!scopeRisk&&!/target player discards|opponent discards/i.test(line)) emit("discard",line,4,conditional);
@@ -197,20 +200,44 @@ function combine(candidate,index) {
     const key=item.partner+"\0"+item.key;
     if(!distinct.has(key))distinct.set(key,item);
   }
-  const unique=[...distinct.values()], best=unique[0];
-  if(!best || (!best.explicit&&!best.commander&&new Set(unique.map(m=>m.partner)).size<2))return null;
+  const unique=[...distinct.values()];
+  if(!unique.length)return null;
+  const specialized=new Set(["counter","creatureToken","artifactToken","treasure","tokenDeath","nontokenDeath","equipment","aura","instSorcery","spellGraveyard","life","drain","discard","mill","exileCast","blink","artifactCreatureETB","legendaryArtifactETB","angelDemonDragon","attackTrigger"]);
+  const isSpecific=key=>specialized.has(key)||key.startsWith("tribal:");
+  const generic=new Set(["creatureEntry","creatureCast","creatureAttack","sacrifice","creatureRecursion","landEntry","noncreatureSpell","artifactCast","artifactEntry","enchantmentCast","enchantmentEntry","legendaryEntry"]);
+  const countSources=key=>(index.gives.get(key)||[]).filter(row=>row.fact.weight>=2).length;
+  const unsupported=facts.uses.filter(fact=>isSpecific(fact.key)&&!countSources(fact.key)&&!(index.gives.get(fact.key)||[]).some(row=>row.commander)).length;
+  // Reweight each evidenced relationship by specificity, real support in the
+  // roster and conditionality. A generic creature typing or ubiquitous land
+  // entry must never crowd out a supported engine or direct trigger doubler.
+  for(const match of unique){
+    const support=(match.direction==="benefits"?index.gives:index.uses).get(match.key)||[];
+    const active=support.filter(row=>row.fact.weight>=2).length;
+    match.weight*= (match.explicit?1:generic.has(match.key)?.56:.82) *
+      (match.conditional?.88:1) *
+      (isSpecific(match.key)&&active?1+Math.min(.3,Math.log2(active+1)*.10):1);
+  }
+  unique.sort((a,b)=>b.weight-a.weight||a.partner.localeCompare(b.partner)||a.key.localeCompare(b.key));
+  const best=unique[0];
+  if(!best.explicit&&!best.commander&&new Set(unique.map(m=>m.partner)).size<2)return null;
   const strongestByPartner=new Map(), strongestByTopic=new Map();
   for(const match of unique){
     if(!strongestByPartner.has(match.partner))strongestByPartner.set(match.partner,match.weight);
     if(!strongestByTopic.has(match.key))strongestByTopic.set(match.key,match.weight);
   }
-  // Diminishing returns: 40 generic creatures cannot overwhelm a precise
-  // commander interaction. Never use EDHREC or a generic power/price prior.
-  const score=best.weight + [...strongestByPartner.values()].slice(1,8).reduce((sum,w,i)=>sum+w/(3+i),0)
-    + [...strongestByTopic.values()].slice(1,4).reduce((sum,w)=>sum+w*.25,0);
-  const evidence=unique.slice(0,3).map(item=>({...item,topic:topic(item.key)}));
+  const mana=Number(candidate.cmc??candidate.mv);
+  const cost=Number.isFinite(mana)?Math.max(0,mana-3):0;
+  const land=/\bLand\b/.test(typeLine(castableFaces(candidate)[0]));
+  const strongLand=unique.some(m=>m.explicit&&m.key==="landEntry");
+  const score=(best.weight + [...strongestByPartner.values()].slice(1,7).reduce((sum,w,i)=>sum+w/(4+i),0)
+    + [...strongestByTopic.values()].slice(1,4).reduce((sum,w)=>sum+w*.18,0)) *
+    (land&&!strongLand?.55:1) * (unsupported?Math.max(.5,1-.16*unsupported):1) *
+    (best.key==="angelDemonDragon"?1:1/(1+cost*.045));
+  const top=unique.slice(0,3), direct=unique.find(item=>item.commander);
+  if(direct&&!top.some(item=>item.commander))top[top.length-1]=direct;
+  const evidence=top.map(item=>({...item,topic:topic(item.key)}));
   const first=evidence[0];
-  return {score, evidence, commanderFit:evidence.some(item=>item.commander), partners:strongestByPartner.size,
+  return {score, evidence, commanderFit:unique.some(item=>item.commander), partners:strongestByPartner.size,
     reason:first.direction==="provides" ? "Provides "+first.topic+" for "+first.partner+"." :
       "Benefits from "+first.topic+" supplied by "+first.partner+".",
     conditional:evidence.some(item=>item.conditional)||!first.explicit};
