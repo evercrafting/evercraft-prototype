@@ -2,7 +2,7 @@
 // snapshot. No fetches, timers, deck access, popularity heuristics or art guesses.
 export const FACET_GROUPS=Object.freeze([
   Object.freeze({key:"creatureType",label:"Creature types",field:"creatureTypes"}),
-  Object.freeze({key:"mechanic",label:"Mechanics",field:"mechanics"}),
+  Object.freeze({key:"mechanic",label:"Mechanics & support",field:"mechanics",support:"mechanicSupport"}),
   Object.freeze({key:"strategy",label:"Strategies",field:"strategies"})
 ]);
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -38,21 +38,31 @@ function readRows(snapshot){
   return rows;
 }
 function groupEntries(snapshot,group,rows,previewsAvailable){
-  const index=snapshot.index[group.key];
-  if(!index||typeof index!=="object"||Array.isArray(index))return [];
-  const entries=[];
-  for(const [label,ids] of Object.entries(index)){
-    if(typeof label!=="string"||!label.trim()||label.length>120||!Array.isArray(ids))continue;
-    // Confirm each index membership against its exact row; duplicate/malformed
-    // identifiers and preview rows never inflate currently released counts.
-    const released=[],upcoming=[],seen=new Set();
-    for(const raw of ids){
-      if(typeof raw!=="string"||!uuid.test(raw))continue;
-      const id=raw.toLowerCase(),row=rows.get(id);
-      if(!row||seen.has(id)||!Array.isArray(row[group.field])||!row[group.field].includes(label)||row.eligibility==="preview"&&!previewsAvailable)continue;
-      seen.add(id);(row.eligibility==="preview"?upcoming:released).push({id,name:row.name});
+  // Printed keywords and independently verified mechanic support are included
+  // under the explicitly labelled union. Check each membership against its
+  // corresponding row evidence; neither lane can certify the other.
+  const lanes=[{index:snapshot.index[group.key],matches:(row,label)=>Array.isArray(row[group.field])&&row[group.field].includes(label)}];
+  if(group.support)lanes.push({index:snapshot.index[group.support],matches:(row,label)=>snapshot.mechanicEvidenceVersion===1&&
+    Array.isArray(row.mechanicEvidence)&&row.mechanicEvidence.some(e=>e?.mechanic===label&&typeof e.id==="string"&&e.id.trim()&&
+      typeof e.clause==="string"&&e.clause.trim()&&Number.isSafeInteger(e.index)&&e.index>=0&&(e.face===null||typeof e.face==="string"))});
+  const byLabel=new Map();
+  for(const lane of lanes){
+    if(!lane.index||typeof lane.index!=="object"||Array.isArray(lane.index))continue;
+    for(const [label,ids] of Object.entries(lane.index)){
+      if(typeof label!=="string"||!label.trim()||label.length>120||!Array.isArray(ids))continue;
+      for(const raw of ids){
+        if(typeof raw!=="string"||!uuid.test(raw))continue;
+        const id=raw.toLowerCase(),row=rows.get(id);
+        if(!row||!lane.matches(row,label)||row.eligibility==="preview"&&!previewsAvailable)continue;
+        if(!byLabel.has(label))byLabel.set(label,new Map());
+        byLabel.get(label).set(id,row);
+      }
     }
-    if(!released.length&&!upcoming.length)continue;
+  }
+  const entries=[];
+  for(const [label,members] of byLabel){
+    const released=[],upcoming=[];
+    for(const [id,row] of members)(row.eligibility==="preview"?upcoming:released).push({id,name:row.name});
     released.sort((a,b)=>sortName(a.name,b.name)||sortName(a.id,b.id));
     upcoming.sort((a,b)=>sortName(a.name,b.name)||sortName(a.id,b.id));
     entries.push({key:label,label,released,upcoming});
