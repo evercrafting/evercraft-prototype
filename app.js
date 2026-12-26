@@ -641,6 +641,7 @@ function be(card,options){
   const deckTile=(options.deckTile||options.evidencePrinting)?deckTileSource(card,url,deckTilePrinting(card,E)):null;
   const deckPrinting=deckTile?.id;
   if(deckTile)url=deckTile.url;
+  if(!options.thumb||options.lg||options.upgrade||(innerWidth<=600?innerWidth*.33:240)*(devicePixelRatio||1)>146)url=fullCardArtworkSource(url,options.lg||options.upgrade?"large":"normal");
   const upgradePrinting=options.upgrade?upgradeArtworkPrinting(card,url):null;
   if(upgradePrinting)url=recoveredPrintingArt.get(artworkRecoveryKey(url,upgradePrinting,"large"))||url;
   var responsive=!options.upgrade&&options.thumb&&!options.lg&&responsiveCardTile(card,url);
@@ -725,6 +726,22 @@ function vl(e,t,n,a,r,s){return'<div class="prc"><span class="prc-r">'+$a(e,t,r)
 const recoveredPrintingArt=new Map(),printingArtRecovery=new Map();
 // Select by actual physical pixel demand. Small sources are only suitable
 // for compact controls, never as the default for a larger card surface.
+function fullCardArtworkSource(url,quality="normal"){
+  if(!url)return "";
+  // A thumbnail rendition is never final artwork for a readable card. Only
+  // normalize recognized exact sources; do not guess a printing or face.
+  if(/^https:\/\/cards\.scryfall\.io\/(small|normal|large)\//.test(url))
+    return url.replace(/(cards\.scryfall\.io\/)(small|normal|large)\//,(_,prefix,tier)=>prefix+(tier==="small"?quality:quality==="large"?"large":tier)+"/");
+  if(/^https:\/\/api\.scryfall\.com\/cards\//.test(url)&&/[?&]format=image(?:&|$)/.test(url))
+    return /[?&]version=(?:small|normal)(?:&|$)/.test(url)?
+      url.replace(/([?&]version=)(small|normal)(?=&|$)/,(_,prefix,tier)=>prefix+(tier==="small"?quality:quality==="large"?"large":tier)):
+      url;
+  if(/^(?:\.\/)?img\/t\/[^/]+\.webp(?:[?#].*)?$/.test(url))return url.replace("img/t/","img/");
+  return url;
+}
+function isReadableCardArtwork(url){
+  return !!url&&!/^data:image|\/small\/|(?:^|\/)img\/t\/|[?&]version=small(?:&|$)/i.test(url);
+}
 function displayedCardSource(images,width,smallWidth=146){
   if(!images)return "";
   const pixels=width*(window.devicePixelRatio||1);
@@ -13327,8 +13344,12 @@ function loadSynergyPrintingDetails(card){
 }
 function synergyArtSources(card,deck){
   const printing=deck&&deck!==E?deck.pr?.[card.s]:ge(card);
-  if(printing)return [...new Set([printing.large,We(printing.id,"large"),printing.normal,
-    We(printing.id,"normal"),We(printing.id,"small")].filter(Boolean))];
+  if(printing){
+    const id=exactArtworkPrinting(printing.id)?printing.id:null;
+    const same=url=>isReadableCardArtwork(url)&&(!id||!url.startsWith("https://cards.scryfall.io/")||url.includes("/front/")&&url.includes("/"+id+"."));
+    return [...new Set([fullCardArtworkSource(printing.large,"large"),id&&We(id,"large"),
+      fullCardArtworkSource(printing.normal),id&&We(id,"normal")].filter(same))];
+  }
   const bundled=bundledUpgradeArtwork(card,deck);
   const primary=upgradeImage(card,deck);
   if(!primary)return [];
@@ -13340,10 +13361,11 @@ function synergyArtSources(card,deck){
   const id=upgradeArtworkPrinting(card,primary);
   const same=url=>!id||!url?.startsWith("https://cards.scryfall.io/")||
     (url.includes("/front/")&&url.includes("/"+id+"."));
-  const cachedVariants=id&&cached?.large.includes("/"+id+".")?[cached.normal,cached.small]:[];
-  return [...new Set([primary,normal,id&&We(id,"normal"),known?.remote?.small,
-    ...cachedVariants,id&&We(id,"small"),bundled?.thumb?"data:image/webp;base64,"+bundled.thumb:null]
-    .filter(url=>url&&same(url)))];
+  const cachedVariants=id&&cached?.large.includes("/"+id+".")?[cached.large,cached.normal]:[];
+  const high=fullCardArtworkSource(primary,"large");
+  return [...new Set([high,id&&We(id,"large"),bundled?.large,fullCardArtworkSource(normal),
+    id&&We(id,"normal"),...cachedVariants.map(url=>fullCardArtworkSource(url))]
+    .filter(url=>isReadableCardArtwork(url)&&same(url)))];
 }
 function synergyThumbnailSources(card,deck){
   const printing=deck&&deck!==E?deck.pr?.[card.s]:ge(card);
@@ -13447,7 +13469,7 @@ function prepareSynergyCards(names,onReady,signal){
 }
 async function loadSynergyArt(card,deck,priority,grid=false){
   const sources=grid?synergyArtSources(card,deck):synergyThumbnailSources(card,deck);
-  for(const url of sources)try{await bn(url,priority);return url}catch(error){}
+  for(const url of sources)try{await bn(url,priority);if(!grid||isReadableCardArtwork(url))return url}catch(error){}
   return null;
 }
 const synergyWarmupKeys=new WeakMap();
@@ -13608,10 +13630,12 @@ function bindSynergyArt(section=document.querySelector(".up-synergy-preview"),sc
     for(const button of buttons)if(Date.now()>=(jobs.get(button)||0)&&!button.querySelector(".synergy-row-art:not([hidden])"))queue.add(button);
     if(loading||!queue.size)return;
     const visible=screen?.getBoundingClientRect();
+    const ahead=navigator.connection?.saveData?100:Math.max(400,(visible?.height||innerHeight)*1.25);
     const todo=[];
-    for(const row of queue){
+    const distance=row=>{const rect=row.getBoundingClientRect();return visible?Math.max(0,visible.top-rect.bottom,rect.top-visible.bottom):0};
+    for(const row of [...queue].sort((a,b)=>distance(a)-distance(b))){
       queue.delete(row);
-      if(!row.isConnected||visible&&(row.getBoundingClientRect().bottom<visible.top-230||row.getBoundingClientRect().top>visible.bottom+230))continue;
+      if(!row.isConnected||distance(row)>ahead)continue;
       todo.push(row);
       if(todo.length>=(navigator.connection?.saveData?3:6))break;
     }
@@ -13633,7 +13657,7 @@ function bindSynergyArt(section=document.querySelector(".up-synergy-preview"),sc
   const observer=typeof IntersectionObserver==="function"?new IntersectionObserver(entries=>{
     const near=entries.filter(entry=>entry.isIntersecting).map(entry=>entry.target);
     if(near.length)prepare(near,true);
-  },{root:screen||null,rootMargin:navigator.connection?.saveData?"100px 0px":"230px 0px"}):null;
+  },{root:screen||null,rootMargin:navigator.connection?.saveData?"100px 0px":Math.ceil((screen?.clientHeight||innerHeight)*1.25)+"px 0px"}):null;
   function sync(){
     const added=[...section.querySelectorAll("[data-synergy-name]")].filter(row=>!byName.has(row.dataset.synergyName));
     added.forEach(row=>{byName.set(row.dataset.synergyName,row);observer?.observe(row)});
@@ -16058,7 +16082,7 @@ function Fd(){var e=$(O.s),t=O.sel;if(t){if(O.adder){applyAdderPrinting();return
 },{rootMargin:"150% 0px"}):null;
 function warmVisibleCardArt(root){
   if(!cardArtObserver||navigator.connection?.saveData)return;
-  root.querySelectorAll("img.cardimg, img[data-lb], [data-lb] img, .fr-th img, #cdimg img, #pkprev img").forEach(function(image){
+  root.querySelectorAll("img.cardimg, img[data-lb], [data-lb] img, .fr-th img, #cdimg img, #pkprev img, .directory-grid img[data-exact-feed-art]").forEach(function(image){
     if(image.dataset.warmArtwork)return;
     image.dataset.warmArtwork="1";
     cardArtObserver.observe(image);
@@ -16093,9 +16117,9 @@ function enlargedNeighborSources(view,card,printing){
       (url.includes("/front/")&&url.includes("/"+id+".")));
     return [...new Set([printing.large,id&&We(id,"large"),printing.normal,id&&We(id,"normal")].filter(exact))];
   }
-  if(view.upgrades)return [...new Set([...synergyArtSources(card,view.deck),tile].filter(Boolean))];
+  if(view.upgrades)return [...new Set([...synergyArtSources(card,view.deck),fullCardArtworkSource(tile)].filter(isReadableCardArtwork))];
   const normal=Te(card,false,view.deck);
-  return [...new Set([no(Te(card,true,view.deck)),normal,Is(normal),tile].filter(Boolean))];
+  return [...new Set([no(Te(card,true,view.deck)),normal,tile].map(url=>fullCardArtworkSource(url)).filter(isReadableCardArtwork))];
 }
 function enlargedNeighbor(view,index){
   const release=view.releaseCards?.[index];
@@ -17974,11 +17998,11 @@ function bundledPreviewThumbnail(card){
 function visibleCardArt(card,quality="normal"){
   const images=revealImage(card)||{};
   const other=quality==="normal"?"large":"normal";
-  if(images[quality])return images[quality];
+  if(images[quality])return fullCardArtworkSource(images[quality],quality);
   if(exactArtworkPrinting(card.sid))return We(card.sid,quality);
   if(card.set&&card.cn&&card.preview)return printingApi(card.set,card.cn,card.lang)+"?format=image&version="+quality;
-  return images[other]||card.remote?.[quality]||card.remote?.[other]||
-    images.small||card.remote?.small||bundledPreviewThumbnail(card)||"";
+  return fullCardArtworkSource(images[other]||card.remote?.[quality]||card.remote?.[other]||
+    images.small||card.remote?.small||bundledPreviewThumbnail(card),quality);
 }
 function feedThumbnail(card){
   return visibleCardArt(card);
@@ -18630,18 +18654,20 @@ function homeComingSoon(){
 function feedAlternateThumbnail(card){
   const images=revealImage(card);
   const source=feedThumbnail(card);
-  return [visibleCardArt(card,"large"),images?.small,bundledPreviewThumbnail(card)]
-    .find(url=>url&&url!==source)||"";
+  return [visibleCardArt(card,"large"),fullCardArtworkSource(images?.small),bundledPreviewThumbnail(card)]
+    .find(url=>isReadableCardArtwork(url)&&url!==source)||"";
 }
 function warmDirectoryThumbnails(view,urgent){
   if(!G||G.error||navigator.connection?.saveData)return;
+  const grid=M.base==="cards"&&h.prefs.cxLayout!=="list";
+  const rendition=url=>grid?fullCardArtworkSource(url,"large"):url;
   if(view==="printings"){
-    Zn([...new Set(Qr().slice(0,8).map(row=>newPrintingRemoteThumbnail(row)))],urgent);
+    Zn([...new Set(Qr().slice(0,8).map(row=>rendition(newPrintingRemoteThumbnail(row))))],urgent);
     return;
   }
   const cards=view==="upcoming"?Ma():lo().slice(0,8);
   cards.slice(0,6).forEach((card,index)=>{
-    const thumbnail=feedThumbnail(card);
+    const thumbnail=rendition(feedThumbnail(card));
     if(thumbnail)bn(thumbnail,urgent&&index<6).catch(()=>{
       const alternate=feedAlternateThumbnail(card);
       if(alternate&&alternate!==thumbnail)Zn([alternate],urgent&&index<6);
@@ -18916,8 +18942,12 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
   const commanderRow=options.commander,synergy=options.synergy;
   const magicPreview=options.magicPreview===true,magicPrinting=options.magicPrinting===true,magicMatch=options.magicMatch===true,magicLinked=options.magicLinked===true;
   const exact=printing?directoryPrintingCard(printing):card;
-  const url=commanderRow?directoryCommanderArtwork(exact):printing?newPrintingRemoteThumbnail(printing):feedThumbnail(exact)||searchCardThumbnail(exact);
-  const fallback=commanderRow?feedThumbnail(exact):printing?directoryPrintingArtwork(printing):feedAlternateThumbnail(exact);
+  const source=commanderRow?directoryCommanderArtwork(exact):printing?newPrintingRemoteThumbnail(printing):feedThumbnail(exact)||searchCardThumbnail(exact);
+  const alternate=commanderRow?feedThumbnail(exact):printing?directoryPrintingArtwork(printing):feedAlternateThumbnail(exact);
+  // The same card can occupy one, two or three columns without a remount.
+  // Use exact large art from the start, so expanding density cannot expose a thumbnail.
+  const url=list?source:fullCardArtworkSource(source,"large");
+  const fallback=list?alternate:[source,alternate].map(value=>fullCardArtworkSource(value)).find(value=>isReadableCardArtwork(value)&&value!==url);
   const key=commanderRow?commanderDetailKey(exact):exact.sid||exact.set+"/"+exact.cn+":"+exact.s;
   if(synergy){/* This deck viewer uses the existing analyzed gallery instead. */}
   else if(commanderRow){/* commanderDetailKey records the exact printing */}
@@ -18927,7 +18957,9 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
   const large=printing?directoryPrintingArtwork(printing):releaseViewerArt(exact);
   const eager=index<6&&!navigator.connection?.saveData;
   const placeholder='<span class="magic-preview-art-placeholder" aria-hidden="true"'+(url?' hidden':"")+'>'+m.image+'<span>Art unavailable</span></span>';
-  const cachedSynergyArt=options.synergyDiscovery?(list?synergyThumbnailSources(exact):synergyArtSources(exact)).find(source=>Ps(source)||source.startsWith("data:image/")):null;
+  const synergySources=options.synergyDiscovery?(list?synergyThumbnailSources(exact):synergyArtSources(exact)):[];
+  const cachedSynergyArt=list?synergySources.find(source=>Ps(source)||source.startsWith("data:image/")):
+    synergySources[0]&&Ps(synergySources[0])?synergySources[0]:null;
   const image=synergy?'<img class="synergy-row-art" alt="" width="488" height="680" decoding="async"'+(cachedSynergyArt?' src="'+o(cachedSynergyArt)+'"':' hidden')+'>'+
     '<span class="magic-preview-art-placeholder" aria-hidden="true"'+(cachedSynergyArt?' hidden':'')+'>'+m.image+'<span>Art unavailable</span></span>':
     url?'<img data-exact-feed-art src="'+o(url)+'"'+(magicPreview?' data-magic-preview-thumb':"")+(fallback&&fallback!==url?' data-feed-fallback="'+o(fallback)+'"':"")+

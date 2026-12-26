@@ -1,0 +1,79 @@
+// Exercise the real Synergy grid with a previously decoded compact image and a
+// deliberately delayed exact large source. The tiny image must never paint
+// on a readable tile, including after a density change.
+const assert=require('node:assert/strict');
+const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
+const {serveHomeScreen,useLocalLibrary}=require('../support/local-home-screen.cjs');
+const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs');
+(async()=>{
+ const id='12345678-1234-1234-1234-123456789abc';
+ let releaseLarge;
+ const allowLarge=new Promise(resolve=>releaseLarge=resolve);
+ const host=await serveHomeScreen(()=>process.cwd(),{transform:(name,bytes)=>{
+   if(name==='/index.html')return bytes.toString().replace(/<link\b(?=[^>]*\brel=["'](?:preconnect|dns-prefetch)["'])(?=[^>]*\bhref=["']https?:\/\/)[^>]*>/gi,'');
+   if(name==='/app.js'){
+     const marker='function synergyPageState(deck){';
+     const source=bytes.toString();
+     assert.equal(source.split(marker).length,2);
+     return source.replace(marker,`window.cardQualityQA={prime:async(name,id)=>{
+       const old=synergyCard(name);
+       const small=We(id,"small"),large=We(id,"large"),normal=We(id,"normal");
+       resolvedSynergyCards.set(nt(name),{...old,sid:id,remote:{small,normal,large}});
+       await bn(small,true);return {small,large,normal};
+     }};`+marker);
+   }
+   return bytes;
+ }});
+ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
+ const browser=await (wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox']}));
+ try{
+  const context=await browser.newContext({...devices[wk?'iPhone 13':'Pixel 7'],viewport:{width:390,height:844},serviceWorkers:'block',reducedMotion:'reduce'});
+  await useLocalLibrary(context,'Readable card artwork QA');
+  const fixture=await commanderBrowserFixture();
+  const requested=[];
+  await context.route('**/*',async route=>{
+    const url=new URL(route.request().url()),payload=fixture.routes.get(url.href);
+    if(payload)return route.fulfill({body:payload,contentType:url.pathname.endsWith('/index.html')?'text/html':'application/json',headers:{'access-control-allow-origin':'*'}});
+    if(url.origin===new URL(host.base).origin)return route.continue();
+    if(url.hostname==='cards.scryfall.io'&&url.pathname.includes(id)){
+      const tier=url.pathname.split('/')[1];requested.push(tier);
+      if(tier==='large')await allowLarge;
+      const width=tier==='small'?146:tier==='normal'?488:672;
+      return route.fulfill({contentType:'image/svg+xml',body:`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${Math.round(width*1.39)}"><rect width="100%" height="100%" fill="#344d35"/></svg>`});
+    }
+    return route.fulfill({status:404,contentType:'application/json',body:'{}',headers:{'access-control-allow-origin':'*'}});
+  });
+  const page=await context.newPage(),errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.goto(host.base+'#/analysis/gisa',{waitUntil:'domcontentloaded'});
+  await page.getByRole('button',{name:'Analyze deck',exact:true}).tap();
+  await page.getByText('Analysis ready',{exact:false}).first().waitFor({timeout:60000});
+  await page.getByRole('link',{name:'Explore Synergy'}).tap();
+  const tiles=page.locator('.synergy-results [data-synergy-name]');
+  await tiles.first().waitFor({timeout:60000});
+  const name=await tiles.first().getAttribute('data-synergy-name');
+  const source=await page.evaluate(async({name,id})=>window.cardQualityQA.prime(name,id),{name,id});
+  assert(requested.includes('small'),'compact artwork is actually decoded and cached');
+  // Remount the result rows with the new exact row metadata, then go to grid.
+  const query=page.locator('#deck-synergy-query');
+  await query.fill(name);
+  await page.getByRole('button',{name:'Switch to list view'}).tap();
+  await page.getByRole('button',{name:'Switch to grid view'}).tap();
+  const row=page.locator('.synergy-results [data-synergy-name]').first();
+  const image=row.locator('img.synergy-row-art');
+  await image.waitFor({state:'attached'});
+  assert.notEqual(await image.getAttribute('src'),source.small,'cached tiny image cannot become the final grid artwork');
+  assert.equal(await image.evaluate(el=>el.hidden),true,'large art remains hidden until decoded');
+  releaseLarge();
+  await page.waitForFunction(({name,large})=>[...document.querySelectorAll('.synergy-results [data-synergy-name]')].find(row=>row.dataset.synergyName===name)?.querySelector('img')?.getAttribute('src')===large,{name,large:source.large},{timeout:25000});
+  assert.equal(await image.evaluate(el=>el.naturalWidth),672);
+  assert.equal(await image.evaluate(el=>el.hidden),false);
+  const handle=await image.elementHandle();
+  await page.getByRole('button',{name:'Switch to grid view'}).tap();
+  await page.getByRole('menuitemradio',{name:'One column'}).click();
+  assert.equal(await handle.evaluate(el=>el.isConnected&&el.naturalWidth===672),true,'density change retains the sharp decoded card');
+  assert.deepEqual(errors,[]);
+  await context.close();
+ }finally{releaseLarge();await browser.close();await host.close()}
+ console.log('Readable card artwork cache, slow exact source, and density regression passed');
+})().catch(error=>{console.error(error);process.exit(1)});
