@@ -8932,3 +8932,303 @@ img[data-commander-full-card]{
 .adder[data-ad-layout=grid] .ad-inspect>img{
   border-radius:max(var(--ec-card-grid-radius),4.6%) / max(var(--ec-card-grid-radius),3.4%);
 }
+
+/* Owner-approved Deck Overview 2.0. Only Overview owns these layout and paint
+   rules; the shared dock, card frame, viewer, artwork and motion remain intact. */
+.deck-overview {
+  --overview-panel: linear-gradient(162deg, #212121, #181818 75%);
+  --overview-edge: #333333;
+  --overview-titanium: #aeb7c2;
+  --overview-champagne: #d8c3a0;
+}
+.deck-overview .lay:not(:has(.lay-art[data-overview-full-card])) {
+  padding-top: max(calc(var(--sat) + 62px), clamp(66px, 18vw, 120px));
+}
+.deck-overview .lay:not(:has(.lay-art[data-overview-full-card])) .lay-head {
+  display: flex;
+  align-items: flex-end;
+  flex-direction: column;
+  gap: 5px;
+}
+.deck-overview .lay:not(:has(.lay-art[data-overview-full-card])) .overview-commander-cards {
+  justify-content: flex-end;
+  gap: 8px;
+}
+.deck-overview .lay:not(:has(.lay-art[data-overview-full-card])) .lay-card {
+  width: clamp(76px, 21vw, 110px);
+  transform: none;
+}
+.deck-overview .lay:not(:has(.lay-art[data-overview-full-card])) .overview-art-credit {
+  flex: none;
+  margin: 0;
+  max-width: 100%;
+  min-width: 0;
+}
+.deck-overview .lay:not(:has(.lay-art[data-overview-full-card])) .overview-identity {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.deck-overview .lay:not(:has(.lay-art[data-overview-full-card])) .overview-identity .eyebrow {
+  margin: 2px 0 0;
+  color: var(--overview-champagne);
+  font-size: 11px;
+  letter-spacing: .105em;
+}
+.deck-overview .lay:not(:has(.lay-art[data-overview-full-card])) .overview-identity .by {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.deck-overview .overview-identity .decklist-title {
+  font-size: clamp(25px, 7.2vw, 38px);
+  letter-spacing: -.035em;
+  line-height: 1.14;
+}
+.deck-overview .overview-facts {
+  gap: 10px 4px;
+  margin-top: 12px;
+}
+.deck-overview .overview-facts > .chip:not(button),
+.deck-overview .overview-facts > .infinite-combo-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  height: 30px;
+  padding: 0 6px;
+  gap: 4px;
+  border: 1px solid var(--overview-edge);
+  border-radius: 999px;
+  background: #191919;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.deck-overview .overview-facts .chip b { font-size: inherit; font-variant-numeric: tabular-nums; }
+.deck-overview .overview-facts .chip > svg { flex: none; width: 14px; height: 14px; color: var(--overview-champagne); }
+.deck-overview .overview-facts .overview-market > svg { color: var(--overview-titanium); }
+.deck-overview .overview-facts .infinite-combo-chip { justify-content: flex-start; flex: 0 1 auto; }
+.deck-overview .overview-facts .infinite-combo-chip::after { height: 44px; }
+.deck-overview .overview-facts .combo-none { color: var(--muted); font-weight: 500; }
+.deck-overview .overview-facts .combo-found { color: var(--gc, #e9ba72); }
+.deck-overview .overview-actions { margin-top: 14px; gap: 8px; }
+.deck-overview .overview-actions .btn { min-height: 48px; border-radius: 12px; }
+.deck-overview .overview-actions .btn.ec-action--primary {
+  background: #e1e2e4;
+  color: #141414;
+  border-color: #e1e2e4;
+}
+.deck-overview .overview-actions .btn.ec-action--primary:active { background: #bfc2c6; }
+.deck-overview .duo.overview-ratings { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.deck-overview .overview-ratings .glass {
+  min-width: 0;
+  padding: 10px 8px;
+  border-radius: 14px;
+  background: var(--overview-panel);
+  border-color: var(--overview-edge);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  text-align: center;
+}
+.deck-overview .overview-ratings .glass .k {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 18px;
+  color: var(--text);
+  font-size: clamp(10px, 2.8vw, 13px);
+  font-weight: 600;
+  letter-spacing: .04em;
+}
+.deck-overview .overview-ratings .glass.sc .row { justify-content: center; }
+.deck-overview .overview-ratings .glass .row { min-height: 77px; margin-top: 5px; }
+.deck-overview .overview-ratings .overview-fire-ring { width: 68px; height: 68px; }
+.deck-overview .overview-ratings .overview-fire-ring b { font-size: 22px; }
+.deck-overview .overview-ratings .glass.br .row { justify-content: center; gap: 7px; }
+.deck-overview .overview-ratings .glass.br .bn {
+  position: relative;
+  isolation: isolate;
+  width: 44px;
+  height: 52px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 24px;
+  font-weight: 650;
+}
+.deck-overview .overview-ratings .glass.br .bn::before,
+.deck-overview .overview-ratings .glass.br .bn::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  clip-path: polygon(50% 0, 95% 17%, 95% 61%, 82% 80%, 50% 100%, 18% 80%, 5% 61%, 5% 17%);
+  background: var(--overview-champagne);
+}
+.deck-overview .overview-ratings .glass.br .bn::after { inset: 2px; background: #232323; }
+.deck-overview .overview-ratings .glass.br .brs { text-align: start; justify-items: start; gap: 6px; }
+.deck-overview .overview-bracket-label { font-size: 12px; line-height: 1.25; overflow-wrap: anywhere; }
+.deck-overview .overview-ratings .glass.br .why {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+.deck-overview .overview-ratings .glass.br .why svg { width: 12px; height: 12px; flex: none; }
+.deck-overview .anbox:has(.overview-reanalyze) {
+  grid-template-columns: minmax(0,1fr) 44px;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+.deck-overview .anbox:has(.overview-reanalyze) .astl { margin: 0; min-width: 0; font-size: 12px; }
+.deck-overview .anbox:has(.overview-reanalyze) > .credit { grid-column: 1/-1; }
+.deck-overview .overview-reanalyze {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--ec-control-radius);
+  background: transparent;
+  color: var(--muted);
+}
+.deck-overview .overview-reanalyze > svg { width: 20px; height: 20px; }
+.deck-overview .overview-reanalyze:focus-visible { outline: 2px solid var(--chrome-accent); outline-offset: -2px; }
+.deck-overview .overview-lower,
+.deck-overview .overview-snapshot { margin-top: 8px; }
+.deck-overview .overview-snapshot,
+.deck-overview .overview-curve-card,
+.deck-overview .overview-role-disclosure {
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--overview-edge);
+  border-radius: 14px;
+  background: var(--overview-panel);
+}
+.deck-overview .overview-snapshot h2 { margin-bottom: 8px; font-size: 16px; font-weight: 650; }
+.deck-overview .overview-snapshot .overview-key-stats { gap: 0; }
+.deck-overview .overview-key-stats > div { min-width: 0; padding: 4px 5px; border-radius: 0; }
+.deck-overview .overview-key-stats > div + div { border-left: 1px solid var(--overview-edge); }
+.deck-overview .overview-key-stats dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: clamp(17px, 5vw, 24px);
+  font-variant-numeric: tabular-nums;
+}
+.deck-overview .overview-key-stats dd svg { flex: none; width: 16px; height: 16px; color: var(--overview-titanium); }
+.deck-overview .overview-key-stats dd small { white-space: nowrap; }
+.deck-overview .overview-key-stats dt { font-size: 11px; }
+.deck-overview .overview-analytics {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+.deck-overview .overview-curve-toggle { margin: 0; min-height: 44px; padding: 0; font-size: 15px; }
+.deck-overview .overview-curve-content { background: none; border: 0; padding: 2px 0 4px; margin: 0; }
+.deck-overview .overview-curve-content ol { gap: 3px; }
+.deck-overview .overview-curve-content li {
+  --curve-height: 86px;
+  position: relative;
+  grid-template-rows: calc(var(--curve-height) + 18px) 14px;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.deck-overview .overview-curve-content li b {
+  position: absolute;
+  inset: auto 0 calc(21px + var(--curve-height) * var(--curve-fraction));
+  text-align: center;
+  line-height: 14px;
+}
+.deck-overview .overview-curve-bar {
+  width: 78%;
+  height: calc(var(--curve-height) * var(--curve-fraction));
+  background: linear-gradient(180deg,#d6dbe1,var(--overview-titanium) 45%,#78828e);
+}
+.deck-overview .overview-curve-content p { line-height: 1.35; }
+.deck-overview .overview-role-disclosure { margin: 0; }
+.deck-overview .overview-role-disclosure > summary { min-height: 44px; margin: 0; border: 0; font-size: 15px; }
+.deck-overview .overview-role-disclosure > summary::after {
+  content: "";
+  width: 7px; height: 7px;
+  margin-inline-start: auto;
+  margin-inline-end: 5px;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: rotate(45deg);
+}
+.deck-overview .overview-role-disclosure[open] > summary::after { transform: rotate(225deg); }
+.deck-overview .overview-role-metric > summary {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) minmax(24px, 30%) 24px;
+  align-items: center;
+  gap: 6px;
+  padding-block: 3px;
+  min-height: 44px;
+  font-size: 12px;
+}
+.deck-overview .overview-role-icon { display: grid; place-items: center; color: var(--overview-champagne); }
+.deck-overview .overview-role-icon svg { width: 15px; height: 15px; }
+.deck-overview .overview-role-name { min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
+.deck-overview .overview-role-metric > summary b { text-align: end; font-variant-numeric: tabular-nums; }
+.deck-overview .overview-role-track { height: 5px; background: #353535; border-radius: 999px; overflow: hidden; }
+.deck-overview .overview-role-track > span { display: block; height: 100%; width: var(--role-width); background: var(--overview-titanium); border-radius: inherit; }
+.deck-overview .overview-role-disclosure > .credit { margin: 7px 0 0; font-size: 11px; }
+@media (min-width: 390px) {
+  .deck-overview .overview-analytics.has-roles { grid-template-columns: minmax(0, 1fr) minmax(0, 1.07fr); }
+  .deck-overview .overview-analytics.has-roles:has(.overview-curve-toggle[aria-expanded=true]):has(.overview-role-disclosure[open]):not(:has(.overview-role-metric[open])) {
+    align-items: stretch;
+  }
+  .deck-overview .overview-analytics.has-roles .overview-curve-content li { --curve-height: 112px; }
+  .deck-overview .overview-analytics.has-roles .overview-curve-card { padding-inline: 10px; }
+  .deck-overview .overview-analytics.has-roles .overview-role-disclosure { padding-inline: 9px; }
+  .deck-overview .overview-analytics.has-roles .overview-role-metric > summary {
+    grid-template-columns: 15px minmax(0, 1fr) 22px;
+    grid-template-rows: auto 5px;
+    gap: 3px 5px;
+    align-content: center;
+  }
+  .deck-overview .overview-analytics.has-roles .overview-role-track { grid-column: 2/4; grid-row: 2; }
+  .deck-overview .overview-analytics.has-roles .overview-role-metric > summary b { grid-column: 3; grid-row: 1; }
+  .deck-overview .overview-analytics.has-roles .analysis-card-gallery.directory-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 640px) {
+  .deck-overview .overview-analytics.has-roles .overview-role-metric > summary {
+    grid-template-columns: 16px minmax(0,1fr) minmax(24px,30%) 24px;
+    grid-template-rows: auto;
+    gap: 6px;
+  }
+  .deck-overview .overview-analytics.has-roles .overview-role-track { grid-column: 3; grid-row: 1; }
+  .deck-overview .overview-analytics.has-roles .overview-role-metric > summary b { grid-column: 4; grid-row: 1; }
+  .deck-overview .overview-analytics.has-roles .analysis-card-gallery.directory-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+/* A missing illustration should never make the inline title editor too narrow.
+   Keep the reserved portrait/credit, but give long/edited names their own row
+   on the small phone layouts (including the exact-printing fallback). */
+@media (max-width: 430px) {
+  .deck-overview .lay:has(.lay-art[data-overview-full-card]) .lay-in {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .deck-overview .lay:has(.lay-art[data-overview-full-card]) .lay-head {
+    grid-area: auto;
+    grid-column: 1/-1;
+    justify-content: end;
+    justify-items: end;
+  }
+  .deck-overview .lay:has(.lay-art[data-overview-full-card]) .overview-identity {
+    grid-area: auto;
+    grid-column: 1/-1;
+  }
+  .deck-overview .lay:has(.lay-art[data-overview-full-card]) .overview-art-credit {
+    max-width: 100%;
+    text-align: end;
+  }
+}
