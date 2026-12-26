@@ -1,6 +1,6 @@
 // Public, read-only projection over the existing EverCraft card catalog and rules
 // classifiers. No I/O, private deck data, storage, analytics writes, or new ranking engine.
-import {createCommanderEvidenceClassifier,STRATEGY_EVIDENCE_VERSION} from "./strategy-evidence.mjs";
+import {createCommanderEvidenceClassifier,STRATEGY_EVIDENCE_VERSION,MECHANIC_EVIDENCE_VERSION} from "./strategy-evidence.mjs";
 export const SCHEMA = 1;
 const DAY = 86400000;
 const COLORS = "WUBRG";
@@ -134,7 +134,7 @@ function project(card, classify, source, recency, deriveEvidence, releaseSource=
     mechanics:cleanTerms(card.kw),
     strategies:cleanTerms([...cleanTerms(classify.tags(card)),...evidence.strategy.map(item=>item.label)]),
     tribalAffinity:cleanTerms([...cleanTerms(classify.tribes(card)),...evidence.typeSupport.map(item=>item.type)]),
-    strategyEvidence:evidence.strategy,tribalEvidence:evidence.typeSupport,
+    strategyEvidence:evidence.strategy,tribalEvidence:evidence.typeSupport,mechanicEvidence:evidence.mechanicSupport,
     buildAround:potential?.high===true,focused:potential?.hidden===true,
     evidence:Array.isArray(potential?.evidence)?potential.evidence.map(({axis,label,clause})=>({axis,label,clause})):[],
     firstReleaseDate:recency,firstReleaseSource:releaseSource,firstReleasePrintingId:firstPrintingId,source,
@@ -190,11 +190,12 @@ function* buildSteps({
   catalog.coverage=["unavailable","revoked"].includes(catalog.status)?"unavailable":catalogCards.length>=20000&&!invalid.size&&!malformed?"complete":"partial";
   // Build the type-support vocabulary from the same validated public catalog,
   // not a static list or the personal deck pool. Yield between records.
-  const observedTypes=new Set();
-  const takeTypes=card=>{for(const line of cardTypeLines(card))for(const type of creatureTypes(line))observedTypes.add(type);};
+  const observedTypes=new Set(),observedMechanics=new Set();
+  const takeTypes=card=>{for(const line of cardTypeLines(card))for(const type of creatureTypes(line))observedTypes.add(type);
+    for(const mechanic of cleanTerms(card.kw))observedMechanics.add(mechanic);};
   for(const card of records.values()){yield;takeTypes(card);}
   for(const lane of [released,previews])for(const [oid,evidence] of lane){yield;if(!invalid.has(oid)&&!evidence.conflict)takeTypes(evidence.card);}
-  const deriveEvidence=createCommanderEvidenceClassifier(observedTypes);
+  const deriveEvidence=createCommanderEvidenceClassifier(observedTypes,observedMechanics);
   const rows=[], byId=new Map();
   for (const [oid,card] of records) {
     yield;
@@ -224,12 +225,12 @@ function* buildSteps({
   rows.sort((a,b)=>a.name.localeCompare(b.name,"en")||a.oracleId.localeCompare(b.oracleId,"en"));
   const index={
     colorIdentity:Object.fromEntries(COLOR_IDENTITIES.map(key=>[key,[]])),
-    creatureType:Object.create(null),mechanic:Object.create(null),strategy:Object.create(null),tribalSupport:Object.create(null)
+    creatureType:Object.create(null),mechanic:Object.create(null),strategy:Object.create(null),tribalSupport:Object.create(null),mechanicSupport:Object.create(null)
   };
   for(const row of rows){
     yield;
     index.colorIdentity[row.colorIdentity].push(row.oracleId);
-    for(const [field,keys] of [["creatureType",row.creatureTypes],["mechanic",row.mechanics],["strategy",row.strategies],["tribalSupport",row.tribalEvidence.map(item=>item.type)]])
+    for(const [field,keys] of [["creatureType",row.creatureTypes],["mechanic",row.mechanics],["strategy",row.strategies],["tribalSupport",row.tribalEvidence.map(item=>item.type)],["mechanicSupport",row.mechanicEvidence.map(item=>item.mechanic)]])
       for(const key of keys)(index[field][key]??=[]).push(row.oracleId);
   }
   // Use the very same pair validator for exact validation and discovery.
@@ -303,7 +304,7 @@ function* buildSteps({
       candidates};
   }
   const external=Object.fromEntries(Object.entries(EXTERNAL).map(([key,[status,reason]])=>[key,{status,reason,asOf:null,data:null}]));
-  return {schema:SCHEMA,strategyEvidenceVersion:STRATEGY_EVIDENCE_VERSION,sources:{catalog:{...catalog,revision:stopCards?null:catalogRevision},releases:{...releases,knownReleasedWindowDays:30},firstPaperReleases:firstPaper.receipt,rules},
+  return {schema:SCHEMA,strategyEvidenceVersion:STRATEGY_EVIDENCE_VERSION,mechanicEvidenceVersion:MECHANIC_EVIDENCE_VERSION,sources:{catalog:{...catalog,revision:stopCards?null:catalogRevision},releases:{...releases,knownReleasedWindowDays:30},firstPaperReleases:firstPaper.receipt,rules},
     external,rows,index,
     recent:rows.filter(r=>r.eligibility!=="preview"&&r.firstReleaseDate&&now-Date.parse(r.firstReleaseDate)<=90*DAY)
       .sort((a,b)=>b.firstReleaseDate.localeCompare(a.firstReleaseDate)).map(r=>r.oracleId),
