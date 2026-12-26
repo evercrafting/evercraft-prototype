@@ -20,6 +20,7 @@ test("closed native disclosure remains closed and never leaks to other deck or r
 });
 test("real screen redraw invokes capture and restore and preserves native details",()=>{
  assert.match(source,/const readinessDisclosures=readinessDisclosureSnapshot\(Bt,M,e\)/);
- assert.match(source,/Bt\.innerHTML=gs\[M\.base\]\(\),appendEverCraftFooter\(Bt,M\.base\),restoreReadinessDisclosures\(Bt,readinessDisclosures\)/);
+ assert.match(source,/mountClassicMarkup\(gs\[M\.base\]\(\)\),appendEverCraftFooter\(Bt,M\.base\),restoreReadinessDisclosures\(Bt,readinessDisclosures\)/);
+ assert.match(source,/if\(!old&&!primaryBanners\[route\]\)\{Bt\.innerHTML=markup;return\}/,"non-cinematic readiness screens still mount ordinary markup");
  assert.match(source,/data-readiness-disclosure="history"><summary>Previous analysis preserved/);
 });

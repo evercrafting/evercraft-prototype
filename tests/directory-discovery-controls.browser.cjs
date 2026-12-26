@@ -26,6 +26,28 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         await page.goto(server.base+"#/new/previews",{waitUntil:"commit"});
         const selected=await read(".magic-tabs [aria-selected=true]");
         await page.locator('.magic-screen [data-release-group="previews"]').first().waitFor();
+        // Approved Option 1 unified sub-navigation: a recessed #151515 track with a 1px
+        // rgba(255,255,255,.08) border and one raised #2a2a2a sliding pill behind the
+        // active tab (which replaces the retired open rail with an underline).
+        const segTrack=async selector=>{
+          const {background,sheen,border,shadow}=await read(selector);
+          assert.deepEqual([background,sheen,border,shadow],["rgb(21, 21, 21)","none","1px","none"],selector+" is the recessed segmented track");
+          const pill=await page.locator(selector).evaluate(rail=>{
+            const p=rail.querySelector(":scope > .ec-seg-indicator");
+            return p?{bg:getComputedStyle(p).backgroundColor,shadow:getComputedStyle(p).boxShadow,hidden:p.getAttribute("aria-hidden")}:null;
+          });
+          assert.ok(pill,"sliding pill exists on "+selector);
+          assert.equal(pill.bg,"rgb(42, 42, 42)",selector+" pill is raised matte charcoal");
+          assert.match(pill.shadow,/inset/,selector+" pill keeps its top-edge highlight");
+          assert.equal(pill.hidden,"true",selector+" pill is decorative");
+          await page.waitForTimeout(450);
+          const settled=await page.locator(selector).evaluate(rail=>{
+            const pr=rail.querySelector(":scope > .ec-seg-indicator").getBoundingClientRect();
+            const ar=rail.querySelector(':scope > :is(a,button):is(.on,[aria-selected="true"],[aria-pressed="true"])').getBoundingClientRect();
+            return [pr.left-ar.left,pr.width-ar.width,pr.top-ar.top,pr.height-ar.height];
+          });
+          for(const d of settled)assert.ok(Math.abs(d)<=1,selector+" pill sits on the active tab "+JSON.stringify(settled));
+        };
         const noPaint=async selector=>{
           const {background,sheen,border,shadow}=await read(selector);
           assert.deepEqual([background,sheen,border,shadow],["rgba(0, 0, 0, 0)","none","0px","none"],selector+" is open");
@@ -34,20 +56,21 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         await page.locator('a[href="#/cards"]').first().tap();
         await page.locator(".directory-tabs").waitFor({state:"visible"});
         assert.equal(await page.locator('.discovery-route-nav, .directory-discovery-modes, a[href="#/cards/commanders"]').count(),0,"Card Directory omits Commander Discovery");
-        for(const selector of [".directory-tabs",
-          ".directory-tabs [aria-selected=false]"]){
+        await segTrack(".directory-tabs");
+        for(const selector of [".directory-tabs [aria-selected=false]"]){
           await noPaint(selector);
         }
         for(const selector of [".directory-tabs [aria-selected=true]"]){
           const actual=await read(selector);
-          assert.equal(actual.background,"rgba(0, 0, 0, 0)",selector);assert.notEqual(actual.shadow,"none","selected state has an underline");
+          assert.equal(actual.background,"rgba(0, 0, 0, 0)",selector);assert.equal(actual.shadow,"none",selector+" draws no underline; the sliding pill marks it");
           assert(actual.height>=44,selector);
         }
         const railSurface=selector=>page.locator(selector).evaluate(el=>{
-          const css=getComputedStyle(el),button=getComputedStyle(el.querySelector("button"));
+          const css=getComputedStyle(el),button=getComputedStyle(el.querySelector(":scope > button"));
           const picked=getComputedStyle(el.querySelector('[aria-selected="true"],[aria-pressed="true"]'));
           return [css.borderTopColor,css.borderTopWidth,css.borderRadius,css.padding,css.gap,
-            button.fontFamily,button.fontSize,button.fontWeight,button.lineHeight,button.padding,button.borderRadius,
+            button.fontFamily,button.fontSize,button.lineHeight,button.padding,button.borderRadius,
+            [...el.querySelectorAll(":scope > button")].map(b=>Math.round(b.getBoundingClientRect().width*100)/100).join(","),
             picked.backgroundColor,picked.boxShadow,el.getBoundingClientRect().height];
         });
         const cardRail=await railSurface(".directory-tabs");
@@ -92,9 +115,9 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         await page.locator("[data-commander-tab=all]").click();
         await page.locator(".commander-tabs").waitFor({state:"visible"});
         assert.equal(await page.locator(".discovery-route-nav a").count(),1,"separate destination navigation");
-        await noPaint(".commander-tabs");
+        await segTrack(".commander-tabs");
         await noPaint(".commander-tabs [aria-pressed=false]");
-        assert.equal((await read(".commander-tabs [aria-pressed=true]")).background,"rgba(0, 0, 0, 0)");assert.notEqual((await read(".commander-tabs [aria-pressed=true]")).shadow,"none");
+        assert.equal((await read(".commander-tabs [aria-pressed=true]")).background,"rgba(0, 0, 0, 0)");assert.equal((await read(".commander-tabs [aria-pressed=true]")).shadow,"none","commander selection is marked by the sliding pill, not an underline");
         const commanderRail=await railSurface(".commander-tabs");assert.equal(commanderRail[3],cardRail[3],"shared rail padding");assert.equal(commanderRail[4],cardRail[4],"shared rail gap");
         const commanderBanner=await banner.boundingBox();
         const commanderHero=await artwork.elementHandle();

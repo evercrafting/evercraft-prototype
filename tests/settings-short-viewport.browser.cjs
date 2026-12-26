@@ -22,7 +22,7 @@ const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript
       });
       const p=await c.newPage();p.setDefaultTimeout(8500);const errors=[];p.on('pageerror',e=>errors.push(e.message));
       await p.goto(dest.href+'#/home',{waitUntil:'domcontentloaded'});
-      const notice=p.getByRole('region',{name:'EverCraft address'});await notice.waitFor({state:'visible'});
+      const notice=p.locator('#ec-move-notice');await p.waitForTimeout(3200);assert.equal(await notice.count(),0);
       await p.getByRole('button',{name:'Open menu'}).click();
       const menu=p.getByRole('dialog',{name:'Menu'});await menu.getByRole('link',{name:'Settings',exact:true}).click();
       const about=p.getByRole('link',{name:/^About EverCraft/});await about.waitFor();
@@ -31,12 +31,12 @@ const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript
       const bottom=await about.evaluate(async el=>{
        const scroll=el.closest('main');scroll.scrollTop=scroll.scrollHeight;
        await new Promise(a=>requestAnimationFrame(()=>requestAnimationFrame(a)));
-       const n=document.querySelector('#ec-move-notice'),s=el.getBoundingClientRect(),q=n.getBoundingClientRect();
+       const s=el.getBoundingClientRect();
        const hit=document.elementFromPoint(s.x+s.width/2,s.y+s.height/2);
-       return {link:[s.top,s.bottom],notice:[q.top,q.bottom],inside:el.contains(hit),at:hit?.closest('#ec-move-notice')?.id,scrolled:scroll.scrollTop,available:scroll.scrollHeight-scroll.clientHeight,noticeVisible:getComputedStyle(n).visibility};
+       return {link:[s.top,s.bottom],inside:el.contains(hit),at:hit?.closest('#ec-move-notice')?.id,scrolled:scroll.scrollTop,available:scroll.scrollHeight-scroll.clientHeight};
       });
       console.log(label,dim.join('x'),'about',JSON.stringify(bottom));
-      assert.equal(bottom.noticeVisible,'visible','Settings index must retain the undismissed address notice');
+      assert.equal(await notice.count(),0);
       assert(bottom.inside,JSON.stringify(bottom));await about.click();await p.waitForURL(/settings\/about/);
       await p.goto(dest.href+'#/settings',{waitUntil:'domcontentloaded'});
       await p.getByRole('link',{name:/^Deck analysis & recommendations/}).click();
@@ -48,7 +48,7 @@ const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript
       console.log(label,dim.join('x'),'budget',JSON.stringify({box,hit}));
       assert(box.width>=44&&box.height>=44);
       const isShort=dim[1]<=500&&dim[0]>dim[1];
-      assert.equal(await notice.isVisible(),!isShort,'address notice on a Settings subpage should yield only in short landscape');
+      assert.equal(await notice.count(),0);
       const targetHits=await budget.getByRole('radio').evaluateAll(items=>items.map(el=>{
        const r=el.getBoundingClientRect();return [r.width,r.height,el===document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)];
       }));
@@ -56,10 +56,10 @@ const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript
       assert(targetHits.every(([w,h,clickable])=>w>=44&&h>=44&&clickable),JSON.stringify(targetHits));
       assert(hit);await radio.click();assert(await radio.isChecked());
       if(isShort){
-       await p.setViewportSize({width:390,height:664});await notice.waitFor({state:'visible'});
+       await p.setViewportSize({width:390,height:664});assert.equal(await notice.count(),0);
        assert(await radio.isChecked(),'rotating retains the selected preference');
       }
-      await p.goto(dest.href+'#/home',{waitUntil:'domcontentloaded'});await notice.waitFor({state:'visible'});
+      await p.goto(dest.href+'#/home',{waitUntil:'domcontentloaded'});assert.equal(await notice.count(),0);
       assert.equal(await p.evaluate(k=>localStorage.getItem(k),dismissKey),before);assert.deepEqual(errors,[]);
      }finally{await c.close();}
     }

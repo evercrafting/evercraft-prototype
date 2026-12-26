@@ -51,9 +51,10 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
    assert(await dialog.isVisible(),"a scroll starting on a sort row must not dismiss Decklist options");
    assert.equal(await dialog.getAttribute("data-dismissing"),null,"a scroll starting on a sort row must not dismiss Decklist options");
    assert.equal(await sort.getAttribute("aria-pressed"),"false");
-   await sort.tap();await dialog.waitFor({state:"detached"});
+   await sort.tap();
    assert.equal(await p.evaluate(()=>JSON.parse(localStorage.ec5).prefs.decklistSort),"mana");
-   await open();await dialog.waitFor();
+   await dialog.waitFor();
+   assert.equal(await dialog.getAttribute("data-dismissing"),null,"choosing a sort keeps Decklist options open");
    assert.equal(await sort.getAttribute("aria-pressed"),"true");
    const grip=dialog.locator(".ec-pull-row");
    if(!reduce){

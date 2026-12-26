@@ -22,17 +22,19 @@ test("only the displayed thumbnail warms on viewport approach, never distinct en
     enlargedArtwork:()=>{throw Error("full image without Viewer intent")}
   });
   const img={isConnected:true,loading:"lazy",currentSrc:"selected-normal.jpg",dataset:{},
-    closest:()=>null,getAttribute:()=>"displayed-small.jpg"};
+    closest:()=>null,getAttribute:key=>key==="src"?"displayed-small.jpg":null};
   const beforeDecode={...img,currentSrc:"",dataset:{}};
+  const decoded={...img,complete:true,naturalWidth:244,dataset:{}};
+  const responsive={...beforeDecode,dataset:{},getAttribute:key=>key==="srcset"?"small 300w,large 600w":"fallback.jpg"};
   const outside={...img,dataset:{}},gone={...img,isConnected:false,dataset:{}};
-  const root={querySelectorAll:()=>[img,beforeDecode,outside,gone]};
+  const root={querySelectorAll:()=>[img,beforeDecode,decoded,responsive,outside,gone]};
   warm(root);warm(root);
-  assert.deepEqual(observed,[img,beforeDecode,outside,gone],"bind once");
+  assert.deepEqual(observed,[img,beforeDecode,decoded,responsive,outside,gone],"bind once");
   assert.equal(rootMargin,"150% 0px","nearby thumbnails retain the existing approach window");
   onIntersection([{isIntersecting:true,target:img},{isIntersecting:true,target:beforeDecode},
-    {isIntersecting:false,target:outside},{isIntersecting:true,target:gone}]);
+    {isIntersecting:true,target:decoded},{isIntersecting:true,target:responsive},{isIntersecting:false,target:outside},{isIntersecting:true,target:gone}]);
   assert.deepEqual(queued,[{urls:["selected-normal.jpg"],priority:true},{urls:["displayed-small.jpg"],priority:true}]);
-  assert.deepEqual(unobserved,[img,beforeDecode,gone]);
+  assert.deepEqual(unobserved,[img,beforeDecode,decoded,responsive,gone]);
   assert.equal(img.loading,"eager");
   assert.equal(outside.loading,"lazy");
   navigator.connection.saveData=true;

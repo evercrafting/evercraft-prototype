@@ -43,3 +43,83 @@ test("sweep skips only matching PR or exact fallback head before dispatch",async
   await sweep({api,repo,log:()=>{}});
   assert.equal(dispatched,1);
 });
+
+function job(name){
+  const start=gate.indexOf("\n  "+name+":\n");
+  assert.notEqual(start,-1,"missing job "+name);
+  const body=gate.slice(start+1);
+  const next=body.slice(1).search(/^  [a-z][a-z-]*:\s*$/m);
+  return next<0?body:body.slice(0,next+1);
+}
+function deps(name){
+  const line=job(name).match(/^    needs: (.+)$/m);
+  return line?line[1].replace(/^\[|\]$/g,"").split(/,\s*/):[];
+}
+const standards=["std-rules","std-calibration","std-contributions","std-role","std-mobile"];
+test("all five exact-head standard checks and merged unit suites fan out from the same read-only resolution",()=>{
+  const resolve=job("resolve");
+  assert.deepEqual(deps("resolve"),[]);
+  assert.match(resolve,/run: node trusted\/\.github\/release\/resolve\.mjs/);
+  assert.match(resolve,/ref: main/);
+  assert.doesNotMatch(resolve,/\bwrite\b/);
+  for(const name of ["tests",...standards]){
+    const body=job(name);
+    assert.deepEqual(deps(name),["resolve"],name);
+    assert.match(body,/needs\.resolve\.outputs\.pr != ''/);
+    assert.doesNotMatch(body,/\bwrite\b/,name);
+    if(name!=="tests"){
+      assert.match(body,/needs\.resolve\.outputs\.behind == '0'/);
+      assert.match(body,/ref: \$\{\{ needs\.resolve\.outputs\.head \}\}/);
+      assert.match(body,/uses: \.\/\.github\/workflows\//);
+    }
+  }
+  const units=job("tests");
+  assert.match(units,/ref: \$\{\{ needs\.resolve\.outputs\.main \}\}\s+path: trusted/);
+  assert.match(units,/ref: \$\{\{ needs\.resolve\.outputs\.main \}\}\s+path: base/);
+  assert.match(units,/ref: \$\{\{ needs\.resolve\.outputs\.head \}\}\s+path: head/);
+  assert.match(units,/MAIN: \$\{\{ needs\.resolve\.outputs\.main \}\}/);
+  assert.match(units,/if: steps\.merge\.outputs\.conflict == 'no'/);
+  assert.match(units,/run-suites\.mjs base head/);
+});
+test("native owner approval and serialized merge remain a full join; every failure still reaches the trusted gate",()=>{
+  const readiness=job("review-readiness"),review=job("sensitive-review"),merge=job("release-gate");
+  assert.deepEqual(deps("review-readiness"),["resolve","tests",...standards]);
+  assert.deepEqual(deps("sensitive-review"),["resolve","tests",...standards,"review-readiness"]);
+  assert.deepEqual(deps("release-gate"),["resolve","tests",...standards,"review-readiness","sensitive-review"]);
+  assert.doesNotMatch(readiness,/\bwrite\b/);
+  assert.match(readiness,/run: node \.github\/release\/review-readiness\.mjs/);
+  assert.match(readiness,/ref: \$\{\{ needs\.resolve\.outputs\.main \}\}/);
+  assert.match(readiness,/needs\.resolve\.outputs\.sensitive == 'yes'/);
+  assert.match(review,/needs\.review-readiness\.result == 'success'/);
+  assert.match(review,/environment: sensitive-release/);
+  assert.match(review,/needs\.resolve\.outputs\.sensitive == 'yes'/);
+  assert.match(review,/needs\.resolve\.outputs\.behind == '0'/);
+  assert.match(review,/needs\.tests\.outputs\.conflict == 'no'/);
+  assert.match(review,/github\.run_attempt == 1/);
+  for(const name of ["tests",...standards]){
+    assert.ok(review.includes("needs."+name+".result == 'success'"),name);
+    assert.ok(readiness.includes("needs."+name+".result == 'success'"),name);
+  }
+  assert.match(merge,/if: always\(\) && needs\.resolve\.result == 'success' && needs\.resolve\.outputs\.pr != ''/);
+  for(const name of standards)assert.ok(merge.includes(name+"=${{ needs."+name+".result }}"),name);
+  for(const [key,value] of Object.entries({PR:"needs.resolve.outputs.pr",TESTED_HEAD:"needs.resolve.outputs.head",TESTED_MAIN:"needs.resolve.outputs.main",CONFLICT:"needs.tests.outputs.conflict",TESTS_RESULT:"needs.tests.result",SENSITIVE_REVIEW_RESULT:"needs.sensitive-review.result"})){
+    assert.ok(merge.includes(key+": ${{ "+value+" }}"),key);
+  }
+  assert.match(merge,/group: release-merge/);
+  assert.match(merge,/cancel-in-progress: false/);
+  assert.match(merge,/run: node trusted\/\.github\/release\/gate\.mjs/);
+});
+
+test("visual target changes activate both protected browser suites through the mandatory exact-head mobile check",()=>{
+ const mobile=readFileSync(".github/workflows/installed-username-onboarding.yml","utf8");
+ const resolver=readFileSync(".github/release/resolve.mjs","utf8");
+ assert.match(resolver,/requiresResponsiveLayout\(files\)\?'yes':'no'/);
+ assert.ok(job("resolve").includes("responsive-layout: ${{ steps.pr.outputs.responsive-layout }}"));
+ assert.ok(job("std-mobile").includes("responsive-layout: ${{ needs.resolve.outputs.responsive-layout == 'yes' }}"));
+ assert.ok(mobile.includes("if: ${{ inputs.responsive-layout == true || steps.layout-scope.outputs.required == 'yes' }}"));
+ assert.match(mobile,/git diff --name-only HEAD\^1 HEAD -- tests\/fixtures\/responsive-layout-targets\.json/);
+ assert.match(mobile,/for width in 320 390; do[\s\S]*node tests\/home-responsive\.browser\.cjs[\s\S]*node tests\/library-responsive\.browser\.cjs/);
+ assert.match(mobile,/export EVERCRAFT_QA_ENGINE=webkit[\s\S]*export EVERCRAFT_QA_ENGINE=chromium/);
+ assert.ok(job("release-gate").includes("std-mobile=${{ needs.std-mobile.result }}"));
+ assert.ok(job("review-readiness").includes("needs.std-mobile.result == 'success'"));
+});

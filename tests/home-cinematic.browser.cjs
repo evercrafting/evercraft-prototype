@@ -94,10 +94,15 @@ async function run(base,engine,width,decks){
       assert.match(await featured.locator(".dt-cr").textContent(),/Art by Karla Ortiz/);
       const rows=page.locator(".home-recent .recent-deck");
       assert.deepEqual(await rows.evaluateAll(xs=>xs.map(x=>x.id)),["recent-recent","recent-older"]);
-      // Unapproved/unavailable clean art intentionally uses a smaller intact
-      // exact full-card fallback. Retain the existing larger clean-art region.
-      const recentArt=await rows.first().locator(".recent-deck-art").evaluate(x=>({width:x.getBoundingClientRect().width,full:!!x.querySelector("img[data-commander-full-card]:not([hidden])")}));
-      assert.ok(recentArt.width>=(recentArt.full?48:82),JSON.stringify(recentArt));
+      // Illustration and intact full-card fallbacks reserve the very same
+      // landscape box. Distinct deck links remain tappable despite duplicate names.
+      const covers=await rows.evaluateAll(xs=>xs.map(x=>{
+        const art=x.querySelector(".recent-deck-art"),box=art.getBoundingClientRect(),fallback=art.querySelector("img[data-commander-full-card]:not([hidden])");
+        return {left:box.left,top:box.top,width:box.width,height:box.height,fit:fallback?getComputedStyle(fallback).objectFit:null,href:x.getAttribute("href"),nameTop:x.querySelector(".recent-deck-name").getBoundingClientRect().top};
+      }));
+      assert.ok(covers.every(x=>x.width>=100&&Math.abs(x.width/x.height-626/457)<.025&&x.nameTop>=x.top+x.height+6&&(!x.fit||x.fit==="contain")),JSON.stringify(covers));
+      assert.ok(Math.abs(covers[0].top-covers[1].top)<=1&&Math.abs(covers[0].width-covers[1].width)<=1,JSON.stringify(covers));
+      assert.deepEqual(covers.map(x=>x.href),["#/deck/recent","#/deck/older"]);
       assert.equal(await rows.first().locator(".when").getAttribute("datetime"),new Date(decks.recent.opened).toISOString());
       assert.match(await page.getByRole("link",{name:"All decks"}).getAttribute("href"),/#\/decks/);
       assert.equal(await discovery.getByRole("button",{name:/Build a deck with Ghoulcaller Gisa/}).count(),0);
@@ -128,7 +133,8 @@ async function run(base,engine,width,decks){
     const hero=coming.locator(".magic-feature");
     assert.match(await hero.innerText(),/Nauctis: The Sunken Realm/);
     assert.equal(await hero.locator("time").first().getAttribute("datetime"),"2027-02-05");
-    assert.match(await hero.locator("figcaption").innerText(),/MAKORON/);
+    assert.equal(await hero.evaluate(el=>el.classList.contains("home-coming-banner")),true);
+    assert.match(await hero.locator("figcaption").textContent(),/MAKORON/);
     const reminder=hero.getByRole("checkbox",{name:/Remind me at release/});
     await reminder.tap();
     assert.equal(await reminder.isChecked(),true);

@@ -7,7 +7,8 @@ const out=resolve(process.argv[2]||'');
 if(!process.argv[2]||(realpathSync(dirname(out))+sep).startsWith(root))throw Error('Choose a new directory outside this repository');
 mkdirSync(out);
 const site='https://joinevercraft.com/';
-const app='https://evercrafting.github.io/evercraft-prototype/';
+// Public acquisition must never launch the legacy install origin.
+const app=site;
 
 const read=file=>readFileSync(resolve(root,file),'utf8');
 function write(file,data){

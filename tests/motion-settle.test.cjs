@@ -1,0 +1,32 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const {runInNewContext}=require('node:vm');
+const app=readFileSync('app.js','utf8');
+const take=(a,b)=>app.slice(app.indexOf(a),app.indexOf(b,app.indexOf(a)));
+test('fullscreen restores controls and decoded artwork before history settles, but detaches only at acknowledgment',()=>{
+ const node={hidden:false,style:{},inert:false,connected:true,setAttribute(){},remove(){this.connected=false}};
+ const view={d:node,historyKey:'fullscreen',previousHistory:{viewer:true},y:0};
+ let back=0,released=0,timeout;
+ const history={state:{lb:'fullscreen'},back(){back++},replaceState(s){this.state=s}};
+ const context={W:view,history,document:{querySelector:()=>null},re:()=>0,ve:()=>{},stopSharedMotion(){},stopLightboxWork(){},hideSharedOrigin(){},releaseCoreModal(){released++},clearTimeout(){},setTimeout(fn){timeout=fn;return 1}};
+ const f=runInNewContext(take('function promoteSharedReturn(','// The pixels already visible')+'\n({leaveSharedHistory,finishSharedLightbox})',context);
+ f.leaveSharedHistory(view,false);
+ assert.equal(back,1);assert.equal(node.hidden,true);assert.equal(node.inert,true);assert.equal(node.connected,true);
+ assert.equal(released,1);assert.equal(view.finished,undefined);
+ history.state={viewer:true};
+ f.finishSharedLightbox(view);
+ assert.equal(node.connected,false);assert.equal(released,1);assert.equal(context.W,null);
+ timeout();assert.equal(released,1);
+});
+test('optional feed warmups coalesce, yield after input and between jobs, and drop stale routes',()=>{
+ let now=0,seq=0;const timers=new Map(),log=[],listeners={};
+ const location={hash:'#/new'},document={hidden:false},navigator={connection:{}},M={base:'new'};
+ const context={performance:{now:()=>now},location,document,navigator,M,Bt:{addEventListener(n,fn){listeners[n]=fn}},setTimeout(fn,delay){timers.set(++seq,{fn,at:now+delay});return seq}};
+ const api=runInNewContext(take('function isToolsRoute()','function warmCardFeedArt()')+'\n({queueFeedWarmWork,noteFeedWarmInteraction})',context);
+ const advance=t=>{while(timers.size){const [id,v]=[...timers].sort((a,b)=>a[1].at-b[1].at)[0];if(v.at>t)break;now=v.at;timers.delete(id);v.fn()}now=t};
+ api.queueFeedWarmWork('a',()=>log.push('old'));api.queueFeedWarmWork('a',()=>log.push('a'));api.queueFeedWarmWork('b',()=>log.push('b'));
+ advance(210);listeners.scroll({target:{matches:()=>true}});advance(430);assert.deepEqual(log,[]);
+ advance(440);assert.deepEqual(log,['a']);advance(519);assert.deepEqual(log,['a']);advance(520);assert.deepEqual(log,['a','b']);
+ api.queueFeedWarmWork('stale',()=>log.push('stale'));location.hash='#/cards';advance(600);assert.deepEqual(log,['a','b']);assert.equal(timers.size,0);
+});

@@ -1,22 +1,42 @@
 // One authenticated backend receipt decides which persistence implementation
 // can write. A canonical document is sealed permanently, including failures,
-// sign-outs and actor switches. No URL flag, cached receipt or local override.
+// sign-outs and actor switches. Emergency continuity preserves an existing
+// device-only library before any canonical mount; it never admits legacy cloud writes.
 const same=(a,b)=>!!a&&!!b&&a.subject===b.subject&&a.generation===b.generation;
 const exact=(value,keys)=>!!value&&typeof value==='object'&&!Array.isArray(value)&&
   Object.keys(value).length===keys.length&&keys.every(k=>Object.hasOwn(value,k));
-export function createAccountReleaseAdmission({currentScope,readMode,activate,now=Date.now,notify=()=>{}}){
-  let confirmed=null,flight=null,sealed=null,binding=null;
+export function createAccountReleaseAdmission({currentScope,readMode,activate,retain,isTransferred=async()=>false,now=Date.now,notify=()=>{},deviceLibraryState=()=> 'empty'}){
+  let confirmed=null,flight=null,sealed=null,binding=null,deferred=null,retained=null;
+  const closeRetained=()=>{const previous=retained;retained=null;previous?.binding?.close();};
+  function retainedCurrent(scope){return !sealed&&deferred?.state==='present'&&same(deferred.scope,scope)&&live(scope)&&same(confirmed?.scope,scope)&&confirmed.mode==='canonical'&&now()-confirmed.at<60000;}
+  async function checkRetained(scope){
+    if(!retainedCurrent(scope)){closeRetained();return false;}
+    if(!retain||retained)return false;
+    const ticket={binding:null};retained=ticket;
+    const current=()=>retained===ticket&&retainedCurrent(scope);
+    try{
+      const connected=await retain(scope,current);
+      if(!current()){connected?.close();return false;}
+      ticket.binding=connected;
+    }catch{if(current())notify('Device library retained. Private copy is unavailable; reopen EverCraft to try again.');}
+    return false;
+  }
   const live=scope=>same(scope,currentScope());
   function legacy(){return !sealed&&same(confirmed?.scope,currentScope())&&confirmed.mode==='legacy'&&now()-confirmed.at<60000;}
-  function deviceWritable(){return !sealed&&(!currentScope()||legacy());}
+  function deviceWritable(){
+    if(deferred)return !sealed&&deferred.state==='present'&&same(deferred.scope,currentScope())&&
+      same(confirmed?.scope,currentScope())&&['canonical','paused','legacy'].includes(confirmed.mode)&&now()-confirmed.at<60000;
+    return !sealed&&(!currentScope()||legacy());
+  }
   function check(){
     const current=currentScope();
     if(sealed)return binding??Promise.resolve(false);
+    if(deferred&&!same(deferred.scope,current)){confirmed=null;closeRetained();return Promise.resolve(false);}
     if(!current){confirmed=null;return Promise.resolve(false);}
     if(flight&&same(flight.scope,current))return flight.promise;
     const scope={...current},ticket={scope};
     flight=ticket;
-    const run=Promise.resolve().then(readMode).then(receipt=>{
+    const run=Promise.resolve().then(readMode).then(async receipt=>{
       if(flight!==ticket||!live(scope))return false;
       const row=receipt?.data;
       if(typeof receipt?.isCurrent!=='function'||!receipt.isCurrent()||!exact(row,['subject','data'])||
@@ -24,7 +44,21 @@ export function createAccountReleaseAdmission({currentScope,readMode,activate,no
         throw Error('Account storage mode unavailable');
       const mode=row.data.mode;
       confirmed={scope,mode,at:now()};
+      if(deferred)return checkRetained(scope);
       if(mode==='legacy')return false;
+      // A populated (or unreadable) original device library must not be
+      // silently replaced by an account projection. This source remains
+      // device-only: no shell mount or implicit adoption. The existing
+      // private-copy settings port may open only after explicit review.
+      let state='unknown';
+      try{const observed=deviceLibraryState();if(['empty','present','unknown'].includes(observed))state=observed;}catch{}
+      const transferred=state==='present'&&await isTransferred(scope);
+      if(flight!==ticket||!live(scope)||!receipt.isCurrent())return false;
+      if(state!=='empty'&&!transferred){
+        deferred={scope,state};
+        notify('Device library retained. Account deck sync is not active for this device library.');
+        return checkRetained(scope);
+      }
       sealed=scope;
       // Seal before an async module load or IndexedDB open can race a
       // guest save or an onboarding/profile write.
@@ -41,7 +75,7 @@ export function createAccountReleaseAdmission({currentScope,readMode,activate,no
       return binding;
     }).catch(()=>{
       if(flight===ticket&&live(scope)){
-        confirmed=null;
+        confirmed=null;closeRetained();
         notify('Account storage could not be verified. Saved data is unchanged; retry when connected.');
       }
       return false;
@@ -56,5 +90,5 @@ export function createAccountReleaseAdmission({currentScope,readMode,activate,no
     if(!active||!same(scope,sealed)||!live(scope)||typeof active.writeSocialProfile!=='function')return false;
     return active.writeSocialProfile(request);
   }
-  return Object.freeze({check,deviceWritable,profileWriter:()=>deviceWritable()?undefined:writeProfile});
+  return Object.freeze({check,deviceWritable,profileWriter:()=>!deferred&&deviceWritable()?undefined:writeProfile});
 }

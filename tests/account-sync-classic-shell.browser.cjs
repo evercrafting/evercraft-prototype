@@ -232,7 +232,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     assert.equal(await page.evaluate(()=>fixtureStorageGet.call(localStorage,'ec5')),guest);
     // Actual Explore and sidebar routes plus exact registered native inventory controls.
     await page.getByRole('button',{name:'Explore',exact:true}).click();
-    await page.locator('#explore-layer').getByRole('link',{name:'Collections',exact:true}).click();
+    await page.locator('#explore-layer').getByRole('link',{name:'Grimoire',exact:true}).click();
     const collection=page.locator('#collections-preview');
     await collection.getByRole('heading',{name:'Digital Binders',exact:true}).waitFor();
     await collection.getByRole('button',{name:'Private proof binder',exact:true}).waitFor();
@@ -294,6 +294,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     // canonical recommendation preference or write into guest storage.
     await page.evaluate(()=>{location.hash='#/cards';});
     await page.getByRole('heading',{name:'Card Directory',exact:true}).waitFor();
+    assert.equal(await page.locator('.directory-hero img.primary-artwork-image').evaluate(img=>img.complete&&img.naturalWidth>0),true,'the signed-in route commits its decoded art too');
     await page.getByRole('button',{name:'Advanced filters'}).click();
     const dirFilters=page.locator('.directory-filter-sheet');
     await dirFilters.locator('.directory-extra-filters summary').click();
@@ -821,6 +822,15 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
       document.querySelector('#dlist a.dt-hit')?.getAttribute('aria-label')==='Open Private account cloud fixture');
     assert.deepEqual(await page.locator('#dlist a.dt-hit').evaluateAll(rows=>rows.map(row=>row.getAttribute('aria-label'))),
       ['Open Private account cloud fixture']);
+    // An account publish can occur between two physical taps/keystrokes.
+    // Keep the actual search control, focus and previous match alive through
+    // the publish, rather than relying on a detached WebKit input.
+    const stableSearch=await page.evaluate(async()=>{
+      const field=document.querySelector('#dq');field.focus();
+      await fixture.mount.refresh();
+      return {connected:field.isConnected,same:field===document.querySelector('#dq'),focused:document.activeElement===field,value:field.value};
+    });
+    assert.deepEqual(stableSearch,{connected:true,same:true,focused:true,value:'Private account cloud fixture'});
     await page.locator('#dq').fill('No matching fixture 8c131');
     await page.waitForFunction(()=>document.querySelector('#dq')?.value==='No matching fixture 8c131'&&
       document.querySelector('#library-results-count')?.textContent==='0 decks'&&

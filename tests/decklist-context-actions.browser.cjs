@@ -113,6 +113,7 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
   await page.keyboard.press("Escape");
   await page.locator(".viewer").waitFor({state:"hidden"});
   await organize.tap();await options.getByRole("button",{name:"List",exact:true}).tap();
+  await options.getByRole("button",{name:"Close",exact:true}).click();
   await options.waitFor({state:"detached"});
   await main.locator('xpath=self::*[@data-decklist-layout="list"]').waitFor();
   assert.equal(await main.locator("#decklist-results .grid").first().evaluate(x=>getComputedStyle(x).gridTemplateColumns.split(" ").length),1);
@@ -138,10 +139,10 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
   assert((await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa.protect))?.includes("sol-ring"));
   await organize.tap();
   await options.getByRole("group",{name:"Sort by"}).getByRole("button",{name:"Recently added",exact:true}).tap();
-  await organize.tap();
   await options.getByRole("group",{name:"Sort by"}).getByRole("button",{name:"Recently added",exact:true,pressed:true}).waitFor();
   await options.getByRole("group",{name:"Group by"}).getByRole("button",{name:"Mana value",exact:true}).tap();
   await main.locator('[id="sec-mv-2"]').waitFor();
+  await options.getByRole("button",{name:"Close",exact:true}).click();await options.waitFor({state:"detached"});
   await organize.tap();await page.getByRole("button",{name:"Ungrouped",exact:true}).tap();
   const mainDeck=main.locator("#sec-all");
   await mainDeck.waitFor();

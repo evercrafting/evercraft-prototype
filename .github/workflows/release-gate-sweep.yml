@@ -8,6 +8,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_run:
+    workflows: [Release production verification]
+    types: [completed]
 permissions: {}
 concurrency:
   group: release-gate-sweep
@@ -20,6 +23,7 @@ jobs:
       contents: read
       pull-requests: read
       statuses: read
+      pages: read
     steps:
       - uses: actions/checkout@v4
         with:

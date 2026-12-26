@@ -1,6 +1,7 @@
 // Trusted code checked out from main. An advisory dispatcher, never a merge,
 // review, status writer, deployment or permission-changing operation.
 import {sweepAction,receiptBase} from './gate-receipt.mjs';
+import {verifiedLiveBaseline,WAIT_LIVE} from './live-baseline.mjs';
 import {pathToFileURL} from 'node:url';
 const SHA=/^[0-9a-f]{40}$/;
 const WORKER=368116457;
@@ -36,6 +37,7 @@ export async function sweep({api,repo,log=console.log}){
   ]);
   const active=new Set(activeLists.flat().filter(r=>r.status!=='completed').map(r=>r.display_title));
   const dispatched=new Set();
+  let baselineReady;
   for(const p of prs){
     if(!inScope(p,repo))continue;
     const n=p.number,sha=p.head.sha;
@@ -54,7 +56,11 @@ export async function sweep({api,repo,log=console.log}){
       if(!Number.isSafeInteger(cmp?.behind_by)||cmp.behind_by<0)throw Error('Invalid comparison result');
       behind=cmp.behind_by>0;
     }
-    const reason=sweepAction({status,opted,behind,main});
+    let reason=sweepAction({status,opted,behind,main});
+    if(!reason&&opted&&status?.state==='pending'&&status.description?.startsWith(WAIT_LIVE)){
+      baselineReady??=await verifiedLiveBaseline({api,repo,main});
+      if(baselineReady)reason='previous-live-verified';
+    }
     if(!reason){log('#'+n+' at '+sha+' gate state '+(status?.state||'none')+'; no new eligible evidence');continue;}
     // No secrets, untrusted PR code, or dynamic commands; candidate
     // eligibility is checked again by the actual protected gate.

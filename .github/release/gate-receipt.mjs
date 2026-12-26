@@ -19,3 +19,18 @@ export function sweepAction({status,opted,behind,main}){
   if(receiptBase(status.description)===main)return null;
   return behind?'changed-base':null;
 }
+
+// Automatic workflow-run signals (including description edits) must not
+// replay an exact, already-failed candidate. Explicit workflow_dispatch
+// remains available after a diagnosed incident or materially changed evidence.
+// Restrict this optimization to trusted test-failure receipts: metadata/hold,
+// approval, prior-live, branch and provider decisions remain reevaluable.
+export function unchangedAutomaticFailure({status,repo,main}){
+  if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo||'')||!SHA.test(main||''))return false;
+  if(status?.context!=='evercraft/release-gate'||status.state!=='failure'||
+     status.creator?.login!=='github-actions[bot]'||receiptBase(status.description)!==main)return false;
+  const runPrefix='https://github.com/'+repo+'/actions/runs/';
+  if(typeof status.target_url!=='string'||!status.target_url.startsWith(runPrefix)||
+     !/^[1-9][0-9]*$/.test(status.target_url.slice(runPrefix.length)))return false;
+  return /^(?:unit suites failed or regressed on the merge with main|standard checks did not pass on this exact head:|check failed:)/.test(status.description);
+}

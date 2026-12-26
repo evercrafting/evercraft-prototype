@@ -51,21 +51,14 @@ const widths=[
    const banner=page.locator('.primary-five-banner img');
    await artwork(banner,'cosmic-vortex-painted');
    const open=page.getByRole('button',{name:'Explore',exact:true}), dialog=page.getByRole('dialog',{name:'Explore',exact:true});
-   if(!base)await page.evaluate(()=>{
-     const node=document.createElement('aside');node.id='ec-move-notice';node.textContent='Existing address notice';
-     Object.assign(node.style,{position:'fixed',bottom:'92px',left:'12px',right:'12px',height:'124px',zIndex:'2147483000'});
-     document.body.append(node);
-   });
-   const notice=page.locator('#ec-move-notice');
-   const expectNotice=!base||root.hostname==='joinevercraft.com';
-   if(expectNotice)await notice.waitFor({state:'visible'});
+   const notice=page.locator('#ec-move-notice');assert.equal(await notice.count(),0);
    await open.click();
    await artwork(dialog.locator('.explore-art'),'uncharted-seas',100);
-   if(expectNotice)assert(!(await notice.isVisible()),'only the active chooser must hide the notice');
+   assert.equal(await notice.count(),0);
    await page.keyboard.press('Escape');
    await dialog.waitFor({state:'detached'});
    assert(await open.evaluate(el=>document.activeElement===el));
-   if(expectNotice)await notice.waitFor({state:'visible'});
+   assert.equal(await notice.count(),0);
    await page.goto(site.base+'#/home');
    await page.locator('#home-title').waitFor();
    await artwork(banner,'mountain-kingdom');
@@ -75,7 +68,11 @@ const widths=[
    const title=dialog.getByRole('heading',{name:'Explore',exact:true});
    assert.match(await title.evaluate(t=>getComputedStyle(t).fontFamily),/Inter/i);
    const choices=dialog.getByRole('link');
-   assert.equal(await choices.count(),2);
+   assert.equal(await choices.count(),4);
+   for(const name of ['New Releases','Commander Discovery','Grimoire','Inbox'])await dialog.getByRole('link',{name,exact:true}).locator('img').evaluate(async img=>{await img.decode();if(img.naturalWidth!==320||img.naturalHeight!==320)throw Error('Square artwork did not decode');});
+   const inbox=dialog.getByRole('link',{name:'Inbox',exact:true});assert.equal(await inbox.getAttribute('href'),null);assert.equal(await inbox.getAttribute('aria-disabled'),'true');
+   const preview=dialog.getByRole('link',{name:'Grimoire',exact:true});assert.equal(await preview.getAttribute('href'),null);assert.equal(await preview.getAttribute('aria-disabled'),'true');
+   await preview.locator('img').evaluate(async img=>{await img.decode();if(img.naturalWidth!==320)throw Error("Grimoire artwork did not decode");});
    const exit=dialog.getByRole('button',{name:'Close Explore'});
    const exitRect=await exit.boundingBox();
    for(const choice of await choices.all()){

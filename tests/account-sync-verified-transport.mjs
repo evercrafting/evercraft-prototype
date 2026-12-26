@@ -102,8 +102,15 @@ test('offline shell pins each static account-sync dependency and rejects unknown
   const root=new URL('../',import.meta.url),source=await readFile(new URL('sw.js',root),'utf8');
   const {assets,integrity}=runInNewContext(source+'\n({assets:Array.from(SHELL),integrity:SHELL_INTEGRITY})',{self:{addEventListener(){}}});
   const modules=(await readdir(new URL('account-sync/',root))).filter(n=>n.endsWith('.mjs')).map(n=>'account-sync/'+n).sort();
-  assert.deepEqual(Array.from(assets.filter(n=>n.startsWith('account-sync/'))).sort(),modules);
-  for(const pin of [...modules,...assets.filter(n=>n.startsWith('installed-social/pages-client.mjs?'))]){
+  // Retain the unversioned admission pin for the existing protected
+  // cutover verifier, and require the one exact cache-busting alias used
+  // by the emergency bootstrap. Never accept arbitrary extra aliases.
+  const recoveryAlias='account-sync/release-admission.mjs?v=device-continuity1';
+  const retainedAlias='account-sync/release-admission.mjs?v=retained-device-sync1';
+  const bootstrap=await readFile(new URL('installed-social/auth/bootstrap.mjs',root),'utf8');
+  assert.ok(bootstrap.includes('../../'+retainedAlias+"'"));
+  assert.deepEqual(Array.from(assets.filter(n=>n.startsWith('account-sync/'))).sort(),[...modules,recoveryAlias,retainedAlias].sort());
+  for(const pin of [...modules,recoveryAlias,retainedAlias,...assets.filter(n=>n.startsWith('installed-social/pages-client.mjs?'))]){
     const bytes=await readFile(new URL(pin.split('?')[0],root));
     assert.equal(integrity[pin],'sha256-'+createHash('sha256').update(bytes).digest('base64'));
   }

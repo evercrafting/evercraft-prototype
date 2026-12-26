@@ -1,24 +1,24 @@
 /* The installed fixture consumes the current shared EverCraft tokens. The
    literal fallbacks mirror those tokens solely for the standalone loopback. */
 #collections-preview{
-  color:var(--text,#f3efe7);background:var(--bg,#101214);
+  color:var(--text,#f3efe7);background:var(--bg,#101010);
   max-inline-size:calc(var(--ec-card-grid-width,690px) + 2 * var(--ec-card-grid-gutter,12px));
   margin:auto;padding:1rem var(--ec-card-grid-gutter,12px);box-sizing:border-box;
   font:1rem/1.4 var(--font,system-ui);color-scheme:dark;
 }
 #collections-preview h1{margin-block:.3rem}
 #collections-preview nav,#collections-preview form,#collections-preview section[aria-label="Browse collection"]{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin-block:1rem}
-#collections-preview :is(button,input,select,textarea){min-block-size:var(--ec-control-touch,44px);max-inline-size:100%;box-sizing:border-box;color:inherit;background:var(--ec-tonal-control,#292a2c);border:1px solid transparent;border-radius:var(--ec-control-radius,12px);padding:.4rem .55rem;font:inherit}
+#collections-preview :is(button,input,select,textarea){min-block-size:var(--ec-control-touch,44px);max-inline-size:100%;box-sizing:border-box;color:inherit;background:var(--ec-tonal-control,#1f1f1f);border:1px solid transparent;border-radius:var(--ec-control-radius,12px);padding:.4rem .55rem;font:inherit}
 /* WebKit's default painted select remained light even with a dark CSS
    background. Keep the native control and picker semantics, but paint the
    closed field ourselves to preserve contrast in both browser engines. */
 #collections-preview select,.collection-deck-ownership-controls select{
-  -webkit-appearance:none;appearance:none;color-scheme:dark;background-color:var(--ec-tonal-control,#292a2c);
+  -webkit-appearance:none;appearance:none;color-scheme:dark;background-color:var(--ec-tonal-control,#1f1f1f);
   background-image:linear-gradient(45deg,transparent 50%,var(--muted,#a3abb3) 50%),linear-gradient(135deg,var(--muted,#a3abb3) 50%,transparent 50%);
   background-position:calc(100% - 12px) center,calc(100% - 8px) center;
   background-size:4px 5px,4px 5px;background-repeat:no-repeat;padding-inline-end:1.4rem;text-overflow:ellipsis;
 }
-#collections-preview button[aria-pressed=true]{background:var(--ec-tonal-control-active,#38393b)}
+#collections-preview button[aria-pressed=true]{background:var(--ec-tonal-control-active,#2c2c2c)}
 #collections-preview button:focus-visible,#collections-preview input:focus-visible,#collections-preview select:focus-visible,#collections-preview textarea:focus-visible{outline:2px solid var(--chrome-accent,#e8e2d7);outline-offset:2px}
 #collections-preview button:disabled{opacity:.55}
 #collections-preview ul{list-style:none;margin:0;padding:0;display:grid;gap:.5rem}
@@ -37,14 +37,14 @@
 }
 #collections-preview .ec-card-grid-frame{
   position:relative;min-inline-size:0;aspect-ratio:var(--ec-card-grid-ratio,146 / 204);
-  border-radius:var(--ec-card-grid-radius,8px);overflow:hidden;background:var(--ec-card-browse-surface,#1c1e21);
+  border-radius:var(--ec-card-grid-radius,8px);overflow:hidden;background:var(--ec-card-browse-surface,#1e1e1e);
   display:grid;place-items:center;
 }
 #collections-preview .ec-card-grid-frame img{
-  position:absolute;inset:0;inline-size:100%;block-size:100%;object-fit:contain;border-radius:inherit;
+  position:absolute;inset:0;inline-size:100%;block-size:100%;object-fit:contain;border-radius:var(--cr,4.6% / 3.4%);
 }
 #collections-preview .ec-card-grid-frame>span{font-size:.7rem;min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere;text-align:center}
-#collections-preview li{padding:.4rem;background:var(--ec-card-browse-surface,#1c1e21);border-radius:.5rem;overflow-wrap:anywhere;display:grid;gap:.25rem;align-content:start}
+#collections-preview li{padding:.4rem;background:var(--ec-card-browse-surface,#1e1e1e);border-radius:.5rem;overflow-wrap:anywhere;display:grid;gap:.25rem;align-content:start}
 #collections-preview li p{margin:0;color:var(--muted,#a3abb3);font-size:.85rem}
 #collections-preview li img{width:100%;height:auto;aspect-ratio:63/88;object-fit:contain;border-radius:5%}
 #collections-preview .binder-preview-list li{grid-template-columns:3rem 1fr;align-items:center}
@@ -60,16 +60,16 @@
 #collections-preview .binder-copy-annotations textarea{resize:vertical}
 
 #collections-preview section[aria-label="Binder management"]{margin-block:.75rem}
-#collections-preview section[aria-label="Delete binder review"]{border:1px solid transparent;background:var(--ec-tonal-popover,#27282a);padding:.75rem;border-radius:.5rem;overflow-wrap:anywhere}
+#collections-preview section[aria-label="Delete binder review"]{border:1px solid transparent;background:var(--ec-tonal-popover,#282828);padding:.75rem;border-radius:.5rem;overflow-wrap:anywhere}
 #collections-preview section[aria-label="Delete binder review"] h3{margin-block:0 .4rem}
 #collections-preview section[aria-label="Delete binder review"] button{margin:.25rem .25rem 0 0}
 
 #collections-preview .collection-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin-block:.75rem}
-#collections-preview .collection-stats div{min-inline-size:0;background:var(--ec-card-browse-surface,#1c1e21);padding:.5rem;border-radius:.5rem}
+#collections-preview .collection-stats div{min-inline-size:0;background:var(--ec-card-browse-surface,#1e1e1e);padding:.5rem;border-radius:.5rem}
 #collections-preview .collection-stats dt{font-size:.8rem;color:var(--muted,#a3abb3);overflow-wrap:anywhere}
 #collections-preview .collection-stats dd{margin:0;font-weight:600;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 
-#collections-preview section[aria-label="Copy group review"]{border:1px solid transparent;background:var(--ec-tonal-popover,#27282a);padding:.75rem;border-radius:.5rem;overflow-wrap:anywhere;margin-block:.75rem}
+#collections-preview section[aria-label="Copy group review"]{border:1px solid transparent;background:var(--ec-tonal-popover,#282828);padding:.75rem;border-radius:.5rem;overflow-wrap:anywhere;margin-block:.75rem}
 #collections-preview section[aria-label="Copy group review"] h3{margin-block:0 .4rem}
 #collections-preview section[aria-label="Copy group review"] p{margin-block:.35rem}
 #collections-preview .binder-move-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-block-start:.75rem}
@@ -84,7 +84,7 @@
 #collections-preview .collection-portability summary{min-block-size:44px;display:list-item;cursor:pointer;box-sizing:border-box;padding-block:.6rem}
 #collections-preview .collection-portability summary:focus-visible{outline:2px solid var(--chrome-accent,#e8e2d7);outline-offset:2px}
 #collections-preview .collection-portability input[type=file]{min-inline-size:0;inline-size:100%}
-#collections-preview .collection-portability section[aria-label="Collection file review"]{border:1px solid transparent;background:var(--ec-tonal-popover,#27282a);border-radius:.5rem;margin-block:.75rem;padding:.75rem;overflow-wrap:anywhere}
+#collections-preview .collection-portability section[aria-label="Collection file review"]{border:1px solid transparent;background:var(--ec-tonal-popover,#282828);border-radius:.5rem;margin-block:.75rem;padding:.75rem;overflow-wrap:anywhere}
 #collections-preview .collection-portability h3{margin-block:0 .4rem}
 #collections-preview .collection-portability li p{overflow-wrap:anywhere}
 
@@ -120,7 +120,7 @@
 #collections-preview .collection-catalog-results li button{display:flex;align-items:center;gap:.5rem;text-align:start;min-height:44px}
 #collections-preview .collection-catalog-results li button img{inline-size:44px;block-size:62px;object-fit:contain;flex:none}
 
-#collections-preview button.ec-card-grid-frame[data-binder-card-open]{inline-size:100%;min-block-size:44px;padding:0;border:0;border-radius:var(--ec-card-grid-radius,8px);background:var(--ec-card-browse-surface,#1c1e21);cursor:pointer;touch-action:inherit}
+#collections-preview button.ec-card-grid-frame[data-binder-card-open]{inline-size:100%;min-block-size:44px;padding:0;border:0;border-radius:var(--ec-card-grid-radius,8px);background:var(--ec-card-browse-surface,#1e1e1e);cursor:pointer;touch-action:inherit}
 #collections-preview button.binder-list-card-open{grid-row:span 3;min-inline-size:0;inline-size:100%;padding:0;border:0;aspect-ratio:146/204;overflow:hidden;display:grid;place-items:center;cursor:pointer}
 #collections-preview button.binder-list-card-open img{grid-row:auto;inline-size:100%;block-size:100%;object-fit:contain}
 #collections-preview [data-binder-card-open][aria-busy=true]{cursor:progress}
@@ -144,12 +144,12 @@
   /* Standalone and installed shells must both include padding in the full-row basis. */
   box-sizing:border-box;flex:1 1 100%;min-inline-size:0;max-inline-size:100%;min-block-size:44px;display:flex;align-items:center;gap:.5rem;
   padding-inline:.7rem;border:1px solid transparent;border-radius:var(--ec-search-radius,14px);
-  background:var(--ec-tonal-control,#292a2c);
+  background:var(--ec-tonal-control,#1f1f1f);
 }
 #collections-preview .collection-browse-search>svg{inline-size:18px;block-size:18px;flex:none;color:var(--muted,#a3abb3)}
 #collections-preview input[type=search]{
   appearance:none;-webkit-appearance:none;
-  min-inline-size:0;border-color:transparent;background:var(--ec-tonal-control,#292a2c);
+  min-inline-size:0;border-color:transparent;background:var(--ec-tonal-control,#1f1f1f);
   border-radius:var(--ec-search-radius,14px);font-size:var(--ec-search-text-size,16px);
 }
 #collections-preview input[type=search]:focus-visible{outline-color:var(--ec-input-focus,#8ec2e6)}
@@ -163,12 +163,12 @@
 #collections-preview .collection-view-modes{
   display:inline-flex;align-items:center;min-block-size:44px;padding:2px;gap:0;
   border:1px solid transparent;border-radius:var(--ec-control-radius,12px);
-  background:var(--ec-tonal-control,#292a2c);
+  background:var(--ec-tonal-control,#1f1f1f);
 }
 #collections-preview .collection-view-modes button{
   min-block-size:44px;min-inline-size:56px;padding-inline:.65rem;border:0;border-radius:9px;background:transparent;
 }
-#collections-preview .collection-view-modes button[aria-pressed=true]{background:var(--ec-tonal-control-active,#38393b)}
+#collections-preview .collection-view-modes button[aria-pressed=true]{background:var(--ec-tonal-control-active,#2c2c2c)}
 #collections-preview .collection-sort-field{flex:0 1 auto;min-inline-size:0}
 #collections-preview section[aria-label="Browse collection"] > :is(button,.collection-filters,.collection-sort-field){font-size:.85rem}
 #collections-preview section[aria-label="Browse collection"] > button{padding-inline:.45rem}
@@ -182,8 +182,8 @@
      its gutters. This retains the nine equal sleeves at the same frame size. */
   margin-inline:calc(-1 * var(--ec-card-grid-gutter,12px));
   padding:clamp(4px,1vw,8px) var(--ec-card-grid-gutter,12px);
-  background:linear-gradient(125deg,var(--ec-tonal-popover,#27282a),var(--ec-card-browse-surface,#1c1e21) 48%,var(--bg,#101214));
-  box-shadow:inset 0 0 0 2px var(--bg,#101214),0 3px 9px #0005;
+  background:linear-gradient(125deg,var(--ec-tonal-popover,#282828),var(--ec-card-browse-surface,#1e1e1e) 48%,var(--bg,#101010));
+  box-shadow:inset 0 0 0 2px var(--bg,#101010),0 3px 9px #0005;
   scroll-margin-block:4rem 5.5rem;
 }
 #collections-preview nav[aria-label="Binder pages"]{justify-content:space-between;margin-block:.5rem}
@@ -193,22 +193,22 @@
 #collections-preview .digital-binder-page .binder-empty-frame{
   min-inline-size:0;aspect-ratio:var(--ec-card-grid-ratio,146 / 204);
   border-radius:var(--ec-card-grid-radius,8px);box-sizing:border-box;
-  border:1px solid transparent;background:linear-gradient(145deg,var(--ec-tonal-control,#292a2c),var(--bg,#101214));
+  border:1px solid transparent;background:linear-gradient(145deg,var(--ec-tonal-control,#1f1f1f),var(--bg,#101010));
   box-shadow:inset 0 2px 0 rgba(255,255,255,.045),inset 0 -2px 4px #0005;
 }
 #collections-preview .digital-binder-page li>strong{font-size:.85rem;line-height:1.25}
 #collections-preview .digital-binder-page li>p{font-size:.76rem;line-height:1.3}
 #collections-preview .digital-binder-page .binder-private-note{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-#collections-preview .digital-binder-page button.binder-copy-action{font-size:.8rem;background:var(--ec-tonal-control,#292a2c);border-color:transparent;min-block-size:var(--ec-control-touch,44px)}
+#collections-preview .digital-binder-page button.binder-copy-action{font-size:.8rem;background:var(--ec-tonal-control,#1f1f1f);border-color:transparent;min-block-size:var(--ec-control-touch,44px)}
 
 /* Private deck editor ownership panel, not a replacement decklist. */
-.collection-deck-ownership{color:inherit;margin:.5rem 0;padding:.65rem .8rem;border:1px solid transparent;border-radius:var(--ec-control-radius,12px);background:var(--ec-tonal-popover,#27282a);min-inline-size:0}
+.collection-deck-ownership{color:inherit;margin:.5rem 0;padding:.65rem .8rem;border:1px solid transparent;border-radius:var(--ec-control-radius,12px);background:var(--ec-tonal-popover,#282828);min-inline-size:0}
 .collection-deck-ownership summary{min-block-size:44px;display:list-item;cursor:pointer;padding:.6rem 0;box-sizing:border-box;font-weight:600}
 .collection-deck-ownership-body{display:grid;gap:.55rem}
 .collection-deck-ownership-body p{margin:0;overflow-wrap:anywhere}
 .collection-deck-ownership-controls{display:flex;flex-wrap:wrap;gap:.5rem;align-items:end}
 .collection-deck-ownership-controls .collection-deck-ownership-field{display:grid;gap:.2rem;min-inline-size:0;max-inline-size:100%;font-size:.8rem;color:var(--muted,#a3abb3)}
-.collection-deck-ownership-controls :is(button,select){min-block-size:var(--ec-control-touch,44px);max-inline-size:100%;color:inherit;background:var(--ec-tonal-control,#292a2c);border:1px solid transparent;border-radius:var(--ec-control-radius,12px);padding:.35rem .5rem;font:inherit}
+.collection-deck-ownership-controls :is(button,select){min-block-size:var(--ec-control-touch,44px);max-inline-size:100%;color:inherit;background:var(--ec-tonal-control,#1f1f1f);border:1px solid transparent;border-radius:var(--ec-control-radius,12px);padding:.35rem .5rem;font:inherit}
 .collection-deck-ownership-controls select{
   background-image:linear-gradient(45deg,transparent 50%,var(--muted,#a3abb3) 50%),linear-gradient(135deg,var(--muted,#a3abb3) 50%,transparent 50%);
   background-position:calc(100% - 12px) center,calc(100% - 8px) center;

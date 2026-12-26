@@ -27,7 +27,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit", baseline=process.env.EC_DEC
           evidence[key]=facts;
           if(!baseline&&variant){
             assert(facts.shared&&facts.width>=44&&facts.height>=44,JSON.stringify(facts));
-            assert.equal(facts.bg,"rgb(36, 41, 46)");
+            assert.equal(facts.bg,"rgb(31, 31, 31)");
             assert.equal(facts.fg,"rgb(243, 239, 231)");
           }
         }

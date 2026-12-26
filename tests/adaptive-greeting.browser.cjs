@@ -74,6 +74,9 @@ const longName="מסע <b>forest</b> "+ "𐐀".repeat(60);
    async function account(state,name){
     await page.evaluate(account=>{
      window.qaAccount=account;
+     // The real sign-out clears explicit device-use admission. Keep the
+     // fixture route mounted to assert that the signed-in name disappears.
+     if(account.state==="signed-out")localStorage.removeItem("evercraft:installed-pilot:v1:local-use");
      window.dispatchEvent(new CustomEvent("evercraft:account-changed",{detail:account}));
     },{state,name});
    }

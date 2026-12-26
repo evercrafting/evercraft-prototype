@@ -110,7 +110,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit", widths=(process.env.EVERCRA
      assert.equal(await scope.locator(".evercraft-footer-panel,.evercraft-footer,.evercraft-page-notices").count(),0,label);
      assert.doesNotMatch(await scope.innerText(),/unofficial Fan Content permitted under/);
    };
-   await main.getByText("Illustrated by MAKORON",{exact:false}).first().waitFor();
+   await main.getByRole("link",{name:/Nauctis: The Sunken Realm/}).waitFor();
    const dock=page.locator("#capnav");
    await dock.getByRole("link",{name:"Decks",exact:true}).click();
    await page.waitForURL("**/#/decks");await empty("Decks");

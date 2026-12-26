@@ -25,6 +25,11 @@ export function createGuestDeviceSource({storage,decodeLibrary=x=>x}){
     return Object.entries(decks).filter(([id,deck])=>eligible(id,deck))
       .map(([id,deck])=>({id,name:deck.name,kind:deck.kind??null}));
   }
+  function completeSelection(ids){
+    const {decks}=read(),entries=Object.entries(decks);
+    return Array.isArray(ids)&&ids.length>0&&ids.length===entries.length&&new Set(ids).size===ids.length&&
+      entries.every(([id,deck])=>eligible(id,deck)&&ids.includes(id));
+  }
   function readGuestDeck(id){
     if(!validId(id))throw error();
     const {decks,pins,cardDB}=read();
@@ -36,5 +41,5 @@ export function createGuestDeviceSource({storage,decodeLibrary=x=>x}){
       .map(key=>[key,structuredClone(cardDB[key])]));
     return {deck:structuredClone(deck),pinned:pins.includes(id),cardDB:catalog};
   }
-  return {list,readGuestDeck};
+  return {list,readGuestDeck,completeSelection};
 }

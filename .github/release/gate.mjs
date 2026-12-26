@@ -8,6 +8,9 @@
 //    sweep (next queued PR) are triggered, because merges by GITHUB_TOKEN start no push workflows.
 import {changedPaths,sensitivePaths,ownerApproved,SENSITIVE_ENV} from './sensitive-review.mjs';
 import {gateReceipt} from './gate-receipt.mjs';
+import {verifiedLiveBaseline,WAIT_LIVE} from './live-baseline.mjs';
+import {waitForOtherHeadChecks} from './head-checks.mjs';
+import {ownerRevertIntent,exactOwnerRevert} from './owner-revert.mjs';
 import {fileURLToPath} from 'node:url';
 import {reconcileGeneratedShell,pushReconciledHead} from './generated-shell-merge.mjs';
 const repo=process.env.GITHUB_REPOSITORY,token=process.env.GH_TOKEN,pr=Number(process.env.PR);
@@ -40,7 +43,8 @@ async function main(){
   let p=await api('repos/'+repo+'/pulls/'+pr);
   head=p.head.sha;
   const worker=p.user?.id===WORKER_BOT&&p.user?.type==='Bot';
-  const rollback=/^release\/rollback-[0-9a-f]{12}$/.test(p.head.ref)&&/^Roll back [0-9a-f]{12}$/.test(p.title);
+  const emergency=ownerRevertIntent(p,repo);
+  const rollback=emergency||/^release\/rollback-[0-9a-f]{12}$/.test(p.head.ref)&&/^Roll back [0-9a-f]{12}$/.test(p.title);
   const optedIn=worker||rollback||!!p.auto_merge;
   console.log('PR #'+pr+' head '+head+' by '+p.user.login+(worker?' (Dot worker App)':'')+' '+p.head.ref+' -> '+p.base.ref);
   if(p.state!=='open')return hold('PR is not open','error');
@@ -58,6 +62,7 @@ async function main(){
     if(m)return hold((p.draft?'worker draft is marked "':'not release work: marked "')+m[0]+'"; the gate never readies or merges it'+(p.draft?' (mark it ready for review to release real work)':''),'pending');
     if(!files.length||files.every(f=>MARKER_FILE.test(f.filename)))return hold('not release work: the diff is only rehearsal or marker files','pending');
   }
+  if(emergency&&!await exactOwnerRevert({api,repo,p,main:process.env.TESTED_MAIN,sensitive:sens.length>0}))return hold('Owner Revert is not the exact latest verified Pages predecessor; stop, do not rebase or retry');
   if(process.env.CONFLICT==='yes'){
     // Already-authorized branch integration, never a merge approval. Resolve
     // generated shell metadata only; substantive source conflicts still stop.
@@ -86,21 +91,11 @@ async function main(){
     await redispatch();return;
   }
   if(process.env.TESTS_RESULT!=='success')return hold('unit suites failed or regressed on the merge with main (see run)');
-  const deadline=Date.now()+30*60000;
-  for(;;){
-    const runs=(await api('repos/'+repo+'/commits/'+head+'/check-runs?per_page=100')).check_runs
-      .filter(c=>!String(c.details_url||'').includes('/runs/'+process.env.RUN_ID+'/'));
-    const open=runs.filter(c=>c.status!=='completed');
-    const unapproved=runs.filter(c=>c.conclusion==='action_required');
-    if(unapproved.length)console.log('PR runs awaiting approval (not counted; the gate runs the standard checks itself): '+unapproved.map(c=>c.name).join(', '));
-    const failed=runs.filter(c=>c.status==='completed'&&!['success','skipped','neutral','action_required'].includes(c.conclusion));
-    if(failed.length)return hold('check failed: '+failed.map(c=>c.name).join(', '));
-    if(!open.length){console.log('other checks on head: '+runs.length+' complete, none failed');break;}
-    if(Date.now()>deadline)return hold('other checks still running after 30 min: '+open.map(c=>c.name).join(', '));
-    await sleep(20000);
-  }
+  const otherChecks=await waitForOtherHeadChecks({api,repo,head,runId:process.env.RUN_ID});
+  if(!otherChecks.ok)return hold(otherChecks.reason);
   const mainNow=(await api('repos/'+repo+'/git/ref/heads/main')).object.sha;
   const cmp=await api('repos/'+repo+'/compare/'+mainNow+'...'+head);
+  if(emergency&&(cmp.behind_by>0||mainNow!==process.env.TESTED_MAIN))return hold('Owner Revert is stale; main moved. No automatic retry.');
   if(cmp.behind_by>0){
     if(!optedIn)return hold('tested OK merged with main, but the branch is '+cmp.behind_by+' behind main: enable auto-merge to release','pending');
     if(mainNow!==process.env.TESTED_MAIN){await status('pending','main moved; re-evaluating');await redispatch();return;}
@@ -119,6 +114,9 @@ async function main(){
   // main alignment. A failed or skipped protected job cannot authorize it.
   // Re-runs are intentionally refused: dispatch a fresh run for a fresh decision.
   if(sens.length){
+    // If readiness declined because production is still verifying, preserve
+    // the existing WAIT_LIVE retry mechanism rather than demand another review.
+    if(!await verifiedLiveBaseline({api,repo,main:mainNow}))return hold(WAIT_LIVE+'previous production revision unverified','pending');
     if(process.env.SENSITIVE_REVIEW_RESULT!=='success'||process.env.RUN_ATTEMPT!=='1')return hold('native owner review required: '+sens[0]);
     const [repository,environment,reviews]=await Promise.all([
       api('repos/'+repo),
@@ -131,6 +129,11 @@ async function main(){
   p=await api('repos/'+repo+'/pulls/'+pr);
   if(p.head.sha!==head||p.state!=='open'||p.base.ref!=='main'||p.draft&&!worker)return hold('PR changed during evaluation','pending');
   if(sens.length&&(await api('repos/'+repo+'/git/ref/heads/main')).object.sha!==mainNow){await status('pending','main changed after owner review; fresh evaluation required');await redispatch();return;}
+  // Do not accept a second ordinary deployment until the exact preceding Pages build is actually verified.
+  // Only the owner's exact inverse of the latest verified Pages predecessor can recover a broken live baseline.
+  // The ordinary checks, sensitive review and protected merge still apply. No multi-service restore is implied.
+  if(emergency){if(!await exactOwnerRevert({api,repo,p,main:mainNow,sensitive:sens.length>0}))return hold('Owner Revert no longer has exact verified predecessor proof');}
+  else if(!await verifiedLiveBaseline({api,repo,main:mainNow}))return hold(WAIT_LIVE+'previous production revision unverified','pending');
   if(worker&&p.draft){
     await api('graphql',{method:'POST',body:JSON.stringify({query:'mutation($id:ID!){markPullRequestReadyForReview(input:{pullRequestId:$id}){pullRequest{isDraft}}}',variables:{id:p.node_id}})});
     console.log('marked the worker draft ready for review');

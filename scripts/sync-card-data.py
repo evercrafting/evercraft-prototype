@@ -1,5 +1,7 @@
 """Publish the card feed and versioned recommendation data from Scryfall."""
 import argparse
+import gzip
+import shutil
 import datetime as dt
 import json
 import os
@@ -182,6 +184,11 @@ def preview_row(card, today):
     released = date(card["released_at"])
     faces = card.get("card_faces") or []
     front = faces[0] if faces else card
+    # Preserve only actual printed P/T evidence, including MDFC fronts.
+    # Ordinary backwards-compatible preview fields; no new provider request.
+    def printed_stats(value):
+        power, toughness = value.get("power"), value.get("toughness")
+        return {"pt": f"{power}/{toughness}"} if power is not None and toughness is not None else {}
     return {
         "id": "preview:" + oracle,
         "status": "revealed",
@@ -192,8 +199,10 @@ def preview_row(card, today):
         "card": {
             "n": name, "layout": card["layout"],
             "faces": [{"n": face["name"], "tl": face.get("type_line", ""),
-                       "mc": face.get("mana_cost", ""), "ot": face.get("oracle_text", "")}
+                       "mc": face.get("mana_cost", ""), "ot": face.get("oracle_text", ""),
+                       **printed_stats(face)}
                       for face in faces],
+            **printed_stats(front),
             "oid": oracle, "sid": card["id"], "tl": card["type_line"],
             "mc": front.get("mana_cost", ""), "mv": card.get("cmc", 0),
             "ot": card.get("oracle_text") or "\n".join(face.get("oracle_text", "") for face in faces),
@@ -508,6 +517,81 @@ def load_artwork_metadata():
     return json.loads(raw)
 
 
+def scheduled_commander_framing(env):
+    # Same protected publisher, no new lane or schedule. Push to main starts
+    # the initial backfill; ordinary scheduled refreshes advance it.
+    return (env.get("GITHUB_ACTIONS") == "true"
+            and env.get("GITHUB_REPOSITORY") == "evercrafting/evercraft-prototype"
+            and env.get("GITHUB_REF") == "refs/heads/main"
+            and env.get("GITHUB_EVENT_NAME") == env.get("EVENT")
+            and (env.get("EVENT") == "push" or
+                 env.get("EVENT") == "schedule" and env.get("SCHEDULE") in {"7,37 * * * *", "51 12 * * *"}))
+
+
+def request_framing_image(url):
+    from commander_artwork_frames import source_id
+    if not source_id(url):
+        raise ValueError("Unexpected artwork framing URL")
+    opener = urllib.request.build_opener(NoArtworkRedirect)
+    headers = {"User-Agent": HEADERS["User-Agent"], "Accept": "image/webp,image/jpeg"}
+    return opener.open(urllib.request.Request(url, headers=headers), timeout=4)
+
+
+def serialize_framed_catalog(manifest, original):
+    # Metadata is advisory. Never prevent the independently verified artwork
+    # catalogue from publishing because its optional frame envelope is too big.
+    from build_commander_artwork import MAX_MANIFEST_BYTES
+    raw = (json.dumps(manifest, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
+    if len(raw) > MAX_MANIFEST_BYTES or len(gzip.compress(raw, compresslevel=6)) > 6 * 1024 * 1024:
+        print("::warning::Commander framing exceeds the public transport envelope; retaining source catalogue", file=sys.stderr)
+        return original
+    return raw
+
+
+def refresh_commander_artwork_frames(output):
+    """Advance existing published exact-art geometry, never replace source records."""
+    import http.client
+    from commander_artwork_frames import advance_frames, decoder_command
+    from build_commander_artwork import json_input, registry_policy
+    path = output / "catalog" / ARTWORK_MANIFEST_NAME
+    pending = path.with_suffix(".framing-pending")
+    owned = False
+    try:
+        if not path.is_file() or path.is_symlink() or path.parent.is_symlink() or pending.exists() or pending.is_symlink():
+            return
+        if (os.environ.get("EVERCRAFT_FRAMING_DECODER_READY") == "0" or
+                not decoder_command() or not shutil.which("node")):
+            print("::warning::Commander framing decoder unavailable; retaining last-good metadata", file=sys.stderr)
+            return
+        original = path.read_bytes()
+        manifest = json.loads(original)
+        # The prior generated branch is protected; the current rights registry
+        # must still exactly agree on all reviewed source descriptors and policy.
+        registry = json_input(ROOT / "data" / "commander-artwork-rights.json")
+        _, assets, _, _ = registry_policy(registry)
+        policy = registry.get("providerFallbackPolicy")
+        if (manifest.get("schema") != 1 or manifest.get("source", {}).get("kind") != "scryfall-default-cards"
+                or manifest.get("assets") != assets or (policy and manifest.get("providerFallbackPolicy") !=
+                    {k: policy[k] for k in ("version", "includeLicensed")})):
+            print("Commander framing awaits current verified source catalogue")
+            return
+        framing, stats = advance_frames(manifest, request_framing_image)
+        if framing != manifest.get("framing"):
+            manifest["framing"] = framing
+            payload = serialize_framed_catalog(manifest, original)
+            if payload != original:
+                with pending.open("xb") as target:
+                    owned = True
+                    target.write(payload)
+                pending.replace(path)
+        print("Commander framing coverage: " + json.dumps(stats, separators=(",", ":")))
+    except (ValueError, OSError, http.client.HTTPException, RecursionError) as exc:
+        print("::warning::Commander framing retained-last-good: " + type(exc).__name__, file=sys.stderr)
+    finally:
+        if owned:
+            pending.unlink(missing_ok=True)
+
+
 def refresh_commander_artwork(output, today, *, now=None):
     """One daily stream; artwork failures must not block card publication."""
     import http.client
@@ -541,6 +625,13 @@ def refresh_commander_artwork(output, today, *, now=None):
                     and int(length) <= MAX_COMPRESSED_BYTES, "Invalid artwork download metadata")
             payload = compile_manifest(iter_jsonl(response, content_length=int(length)),
                                        registry, updated, today, prior=prior, diagnostics=diagnostics)
+        # The daily source transaction may add/remove printings. Preserve only
+        # frame rows still tied to an exact admitted source and current engine.
+        if prior_present and prior[-1].get("framing"):
+            from commander_artwork_frames import engine_revision, retained_frames
+            next_catalog = json.loads(payload)
+            next_catalog["framing"] = retained_frames(next_catalog, prior[-1], engine_revision(), int(time.time() // 86400))
+            payload = serialize_framed_catalog(next_catalog, payload)
         with temporary.open("xb") as pending:
             owns_temporary = True
             pending.write(payload)
@@ -606,6 +697,8 @@ def main():
         refresh_catalog(args.output)
         if not args.fixture and not args.date and scheduled_commander_artwork(os.environ):
             refresh_commander_artwork(args.output, today)
+    if not args.fixture and not args.date and scheduled_commander_framing(os.environ):
+        refresh_commander_artwork_frames(args.output)
     write_json(args.output / "releases.json", feed)
     print(f"Prepared {len(feed['previews'])} card releases and {len(feed['prints'])} new printings")
 

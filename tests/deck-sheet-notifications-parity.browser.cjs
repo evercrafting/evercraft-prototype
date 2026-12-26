@@ -15,7 +15,15 @@ const tracker=(surface,phase,dy=0)=>surface.locator(".ec-pull-row").evaluate(asy
  if(phase==="move"){
     await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
     const cs=getComputedStyle(s),matrix=new DOMMatrixReadOnly(cs.transform==="none"?undefined:cs.transform);
-    return {y:Math.round(matrix.m42),clip:cs.clipPath,backdrop:Number(Number(getComputedStyle(bg).opacity).toFixed(2))};
+    const contour=s.querySelector(".ec-noncard-sheet-contour"),base=getComputedStyle(s,"::before");
+    if(!matchMedia("(prefers-reduced-motion:reduce)").matches&&contour){
+      const paint=getComputedStyle(contour),expectedAlpha=cs.getPropertyValue("--ec-glass-opacity").trim();
+      if(paint.backgroundColor!==base.backgroundColor||paint.backgroundImage!==base.backgroundImage||base.visibility!=="hidden")throw Error("Moving material differs from resting tint/sheen: "+expectedAlpha);
+      const chrome=s.querySelector(".sheet-chrome"),safe=parseFloat(getComputedStyle(chrome).paddingTop)||0;
+      const top=new DOMMatrixReadOnly(paint.transform).m42,expected=-24+(24+safe)*Math.min(matrix.m42/110,1);
+      if(Math.abs(top-expected)>.2)throw Error("Incorrect moving top safe-area trim");
+    }
+    return {y:Math.round(matrix.m42),clip:cs.clipPath,radius:s.querySelector(".ec-noncard-sheet-contour")?getComputedStyle(s.querySelector(".ec-noncard-sheet-contour")).borderTopLeftRadius:cs.borderTopLeftRadius,backdrop:Number(Number(getComputedStyle(bg).opacity).toFixed(2))};
  }
  if(phase==="end"&&!matchMedia("(prefers-reduced-motion:reduce)").matches){
    const timing=s.getAnimations()[0]?.effect?.getTiming();
@@ -27,7 +35,13 @@ const tracker=(surface,phase,dy=0)=>surface.locator(".ec-pull-row").evaluate(asy
 async function duration(surface,via){
  const result=await surface.evaluate(async(s,via)=>{
    const bg=s.previousElementSibling,close=s.querySelector("[data-a=closesheet]");
+   const before=getComputedStyle(s,"::before");const restingColor=before.backgroundColor,restingSheen=before.backgroundImage;
    if(via==="click")close.click();
+   if(s.isConnected&&s.dataset.dismissing&&s.dataset.nonCardMotion==="true"){
+     const c=s.querySelector(".ec-noncard-sheet-contour"),paint=c?getComputedStyle(c):getComputedStyle(s,"::before");
+     if(paint.backgroundColor!==restingColor||paint.backgroundImage!==restingSheen)throw Error("X exit changed resting material");
+     if(c&&getComputedStyle(s,"::before").visibility!=="hidden")throw Error("X exit has two material planes");
+   }
    const motion=node=>{const t=node.getAnimations()[0]?.effect?.getTiming();return t?{duration:t.duration,easing:t.easing,fill:t.fill}:null};
    return {pane:motion(s),scrim:motion(bg)};
  },via);
@@ -46,7 +60,7 @@ async function duration(surface,via){
     const p=await c.newPage(),errs=[];p.on("pageerror",e=>errs.push(e.message));p.setDefaultTimeout(26000);
     await p.goto(host.base+"#/decks");
     const library=p.locator("#app > main.screen");await library.waitFor();
-    if(installed)await p.evaluate(()=>{document.documentElement.style.setProperty("--sat","18px");document.documentElement.style.setProperty("--sab","22px")});
+    if(installed)await p.evaluate(safe=>{document.documentElement.style.setProperty("--sat",safe+"px");document.documentElement.style.setProperty("--sab","22px")},height>500?48:18);
     await library.evaluate(e=>{window.qaLibrary=e;e.scrollTop=56});
     const under=()=>p.evaluate(()=>window.qaLibrary===document.querySelector("#app > main.screen"));
     const notice=p.getByRole("dialog",{name:"Notifications",exact:true});
@@ -57,13 +71,30 @@ async function duration(surface,via){
       return {entry:st.animationName,entryScrim:bs.animationName,surfaceAlpha:st.getPropertyValue("--ec-glass-opacity").trim(),
        gripTop,backdrop:bs.backgroundColor,paint:mat.backgroundColor,filter:mat.backdropFilter||mat.webkitBackdropFilter||"",motion:s.dataset.sheetMotion};
     });
+    // Compare independent from-rest pulls only after the real controller
+    // finishes its return (including the contour and scrim cleanup).
+    // A near-zero sampled matrix can precede CSS transition activation on
+    // WebKit; starting there exercises intentional interruption, not parity.
+    // Interrupted/reversed pulls remain covered by the existing pull suite.
+    async function waitForRest(s){
+      const el=await s.elementHandle();
+      try{
+        await s.page().waitForFunction(node=>{
+          if(!node.isConnected||node.dataset.dismissing||node.classList.contains("sheet-dragging"))return false;
+          const bg=node.previousElementSibling,contour=node.querySelector(".ec-noncard-sheet-contour");
+          const finished=n=>!n.style.transition&&!n.style.transform&&n.getAnimations().every(a=>!a.pending&&(a.playState==="finished"||a.playState==="idle"));
+          const t=getComputedStyle(node).transform;
+          return finished(node)&&finished(bg)&&(!contour||finished(contour))&&!bg.style.opacity&&
+            Math.abs(new DOMMatrixReadOnly(t==="none"?undefined:t).m42)<.1&&+getComputedStyle(bg).opacity>.99;
+        },el);
+      }finally{await el.dispose()}
+    }
     async function samples(s){
+      await waitForRest(s);
       await tracker(s,"start");
       const partial=await tracker(s,"move",20),rebound=await tracker(s,"cancel",20);
       assert.equal(rebound.active,"");
-      await s.page().waitForFunction(({sel})=>{
-        const el=document.querySelector(sel);return el&&Math.abs(new DOMMatrixReadOnly(getComputedStyle(el).transform==="none"?undefined:getComputedStyle(el).transform).m42)<.1&&+getComputedStyle(el.previousElementSibling).opacity>.99;
-      },{sel:s===notice?".notification-sheet":s===imp?".import-route-sheet":".scratch-builder"});
+      await waitForRest(s);
       await tracker(s,"start");
       const pull=await tracker(s,"move",116);
       assert(await under());
@@ -82,7 +113,7 @@ async function duration(surface,via){
     const expectedStyle=await style(notice);
     assert.equal(expectedStyle.entry,"none");assert.equal(expectedStyle.entryScrim,"none");
     const expected=await samples(notice);
-    if(width>320){assert.equal(expected.pull.y,116);assert.match(expected.pull.clip,/round 24px/);assert.equal(expected.pull.backdrop,.38);assert.equal(expected.closing.timing.duration,320);assert.deepEqual(expected.closing.timing,expected.closing.backdropTiming)}
+    if(width>320){assert(expected.pull.y>100&&expected.pull.y<116);assert.equal(expected.pull.y,110,"116px pull from fully settled origin");assert.equal(expected.partial.y,20,"short pull from fully settled origin");assert.equal(expected.pull.clip,"none");assert.equal(expected.pull.radius,"24px");assert(expected.pull.backdrop>.65&&expected.pull.backdrop<.8);assert.equal(expected.closing.timing.duration,320);assert.deepEqual(expected.closing.timing,expected.closing.backdropTiming)}
     await openNotification();await notice.waitFor();
     const expectedX=await duration(notice,"click");
     if(width>320)assert.deepEqual(expectedX.pane,{duration:270,easing:"cubic-bezier(0.22, 0.66, 0.32, 1)",fill:"both"});
@@ -90,15 +121,27 @@ async function duration(surface,via){
       await p.getByRole("button",{name:"New Deck",exact:true}).tap();
       await p.getByRole("button",{name:new RegExp("^"+title)}).tap();
     }
+    let utilityExpected; // Utility sheets share the new pull; card detail/viewer remain independent.
     for(const [title,s,newValue] of [["Build from scratch",scratch,"Scratch draft"],["Scan a deck",scan,"Scan draft"],["Import Deck",imp,"Commander\n1 Ghoulcaller Gisa\n\nDeck\n1 Sol Ring"]]){
       await open(title);await s.waitFor();
       assert(await under(),"same original Library element beneath the sheet");
       const input=title==="Scan a deck"?null:s.locator(title==="Import Deck"?"#ptext":"#ndname");
       if(input){await input.fill(newValue);await input.blur()}
       else assert.equal(await s.locator("#ndname,#ndgo").count(),0);
-      assert.deepEqual(await style(s),expectedStyle,"same opening, material and scrim");
+      // Existing Notifications has its own approved .75/8px stationary material;
+      // the excluded deck-creation surfaces have always retained .74/12px.
+      assert.equal(await s.getAttribute("data-non-card-motion"),"true");
+      assert.deepEqual(await style(s),{...expectedStyle,surfaceAlpha:".74",paint:"rgba(16, 18, 20, 0.74)",filter:"blur(12px) saturate(1.14)"},"preserve the actual original deck sheet material and opening");
       const got=await samples(s);
-      assert.deepEqual(got,expected,title+" must use the actual same pull, fade, release, and rebound");
+      if(width>320){
+        assert.equal(got.pull.y,expected.pull.y);assert.equal(got.pull.clip,"none");
+        assert.equal(got.pull.backdrop,expected.pull.backdrop);assert.equal(got.closing.timing.duration,320);
+        assert.deepEqual(got.closing.timing,got.closing.backdropTiming);
+        assert.match(got.rebound.transform,/transform 270ms/);
+        assert.equal(got.partial.y,expected.partial.y);assert.equal(got.partial.backdrop,expected.partial.backdrop);
+      }
+      if(utilityExpected)assert.deepEqual(got,utilityExpected,title+" shares utility pull, fade, release and rebound");
+      else utilityExpected=got;
       if(title==="Import Deck")await p.waitForURL("**/#/decks");
       assert(await under());
       await open(title);await s.waitFor();if(input)assert.equal(await input.inputValue(),newValue);

@@ -4,7 +4,7 @@
 // contract; an account change or another tab's modification fails closed.
 const same=(a,b)=>!!a&&!!b&&a.subject===b.subject&&a.generation===b.generation;
 const valid=s=>!!s&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(s.subject)&&Number.isSafeInteger(s.generation);
-const prefsKeys=['cxCurrency','cxFilters','cxFitExcluded','cxFits','cxLayout','cxView','commanderBrowseFilters','commanderBrowseLayout','commanderDismissals','magicPreviewLayout','printingsFits','decklistGroup','decklistLayout','decklistSort'];
+const prefsKeys=['cxCurrency','cxFilters','cxFitExcluded','cxFits','cxLayout','cxGridColumns','cxView','commanderBrowseFilters','commanderBrowseLayout','commanderGridColumns','commanderDismissals','magicPreviewLayout','magicPreviewGridColumns','magicPrintingGridColumns','printingsFits','decklistGroup','decklistLayout','decklistSort'];
 const feedKeys=['alerts','inboxRead','inboxReleases','inboxCommanderPolicy','releaseRemindersPaused','commanderPolicyNoticesEnabled'];
 const object=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 function clean(v,depth=0){
@@ -21,10 +21,22 @@ function clean(v,depth=0){
 function selected(v,keys){
   return Object.fromEntries(keys.filter(k=>Object.hasOwn(v??{},k)&&v[k]!==undefined).map(k=>[k,clean(v[k])]));
 }
-export function deviceState({prefs={},feed={},priceChecks=[]}={}){
+// Display-only, bounded receipts. The account scope and CAS of this
+// existing device store fence reads/writes; never use these for policy authority.
+function bracketReceipts(rows){
+  if(!Array.isArray(rows))return [];
+  return rows.slice(0,40).filter(v=>object(v)&&typeof v.deckId==="string"&&v.deckId.length>0&&v.deckId.length<=128&&
+    typeof v.at==="number"&&Number.isFinite(v.at)&&typeof v.key==="string"&&v.key.length<=256&&
+    Number.isFinite(v.score)&&v.score>=0&&v.score<=100&&Number.isInteger(v.ordinal)&&v.ordinal>=1&&v.ordinal<=5&&
+    /^[a-f0-9]{64}$/.test(v.artifactSha256??"")&&typeof v.lastVerifiedAt==="string"&&Number.isFinite(Date.parse(v.lastVerifiedAt))&&
+    (v.playProfileKey===null||typeof v.playProfileKey==="string"&&v.playProfileKey.length<=16000))
+    .map(({deckId,at,key,score,ordinal,artifactSha256,lastVerifiedAt,playProfileKey})=>({deckId,at,key,score,ordinal,artifactSha256,lastVerifiedAt,playProfileKey}));
+}
+export function deviceState({prefs={},feed={},priceChecks=[],bracketReceipts:receipts}={}){
   const prices=Array.isArray(priceChecks)?priceChecks.slice(0,12).filter(v=>typeof v?.slug==='string'&&typeof v.name==='string'&&typeof v.set==='string'&&v.cn!=null&&
     /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v.id)&&['nonfoil','foil','etched'].includes(v.finish)).map(v=>selected(v,['slug','name','id','set','cn','finish'])):[];
-  return {prefs:selected(prefs,prefsKeys),feed:{alerts:{},...selected(feed,feedKeys)},priceChecks:prices};
+  const brackets=bracketReceipts(receipts);
+  return {prefs:selected(prefs,prefsKeys),feed:{alerts:{},...selected(feed,feedKeys)},priceChecks:prices,...(brackets.length?{bracketReceipts:brackets}:{})};
 }
 export function createDeviceStateStore({storage,currentScope}){
   let scope,raw;

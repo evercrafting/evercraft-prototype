@@ -53,7 +53,7 @@ const id=require('../feed5.json').previews.find(row=>row.card.n==='Goramou the C
     for(let i=0;i<3;i++){
       await held();await artwork.tap();
       await moving.waitFor();
-      assert.deepEqual(await checkMatte(),['1','rgb(16, 18, 20)'],'live details must not paint through the opening card');
+      assert.deepEqual(await checkMatte(),['1','rgb(16, 16, 16)'],'live details must not paint through the opening card');
       await advance();await moving.waitFor({state:'detached'});
       const original=await page.locator('.lb-img').first().evaluate(e=>e.currentSrc);
       assert(original&&await page.locator('.lb-img').first().evaluate(e=>e.complete&&e.naturalWidth>0));
@@ -72,7 +72,7 @@ const id=require('../feed5.json').previews.find(row=>row.card.n==='Goramou the C
       }
       await held();await page.getByRole('button',{name:'Close enlarged card'}).tap();
       await moving.waitFor();
-      assert.deepEqual(await checkMatte(),['1','rgb(16, 18, 20)'],'live details must not paint through the closing card');
+      assert.deepEqual(await checkMatte(),['1','rgb(16, 16, 16)'],'live details must not paint through the closing card');
       await advance();await page.locator('.lb').waitFor({state:'detached'});await artwork.waitFor();
     }
     await detail.getByRole('button',{name:'Close card detail'}).tap();

@@ -61,11 +61,11 @@ const noExternalHints = (name, bytes) => name === "/index.html"
     }
     const credit=art.locator(".overview-art-credit");await credit.waitFor();
     const geo=await credit.evaluate(c=>{
-     const a=c.closest(".lay-head").getBoundingClientRect(),b=c.getBoundingClientRect(),s=getComputedStyle(c),label=c.closest(".lay-in").querySelector(".eyebrow").getBoundingClientRect();
-     return {right:a.right-b.right,bottom:a.bottom-b.bottom,clear:label.top-b.bottom,bg:s.backgroundColor,filter:s.backdropFilter,size:s.fontSize,text:c.textContent};
+     const a=c.closest(".overview-hero-identity").getBoundingClientRect(),b=c.getBoundingClientRect(),s=getComputedStyle(c),identity=c.closest(".overview-hero-identity").querySelector(".overview-identity").getBoundingClientRect(),card=c.closest(".lay-head").querySelector(".lay-card").getBoundingClientRect();
+     return {right:a.right-b.right,bottom:a.bottom-b.bottom,clear:b.top-Math.max(identity.bottom,card.bottom),bg:s.backgroundColor,filter:s.backdropFilter,size:s.fontSize,text:c.textContent};
     });
     assert(Math.abs(geo.right)<1&&geo.bottom>=0&&geo.bottom<6&&geo.clear>=0,JSON.stringify(geo));
-    assert.equal(geo.bg,"rgba(0, 0, 0, 0)");assert.equal(geo.filter,"none");assert.equal(geo.size,"12px");assert.match(geo.text,/^Art by .+/);
+    assert.equal(geo.bg,"rgba(0, 0, 0, 0)");assert.equal(geo.filter,"none");assert.equal(geo.size,"10px");assert.match(geo.text,/^Art by .+/);
     if(originalArtist)assert.equal(geo.text,originalArtist,"preserve real cover artist");
     assert.equal(await page.getByRole("link",{name:"Edit deck",exact:true}).count(),1);
     assert.equal(await page.getByRole("link",{name:"Playtest",exact:true}).count(),1);

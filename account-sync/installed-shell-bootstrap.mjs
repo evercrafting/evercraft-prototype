@@ -1,7 +1,7 @@
 import {createNativeCatalog} from './native-catalog.mjs';
 import {openInstalledShellLibrary} from './shell-library.mjs';
 import {createAccountShellMount} from './shell-mount.mjs';
-import {createInstalledBackupPort} from './installed-backup.mjs';
+import {createInstalledBackupPort,recordVerifiedDeviceTransfer} from './installed-backup.mjs';
 import {mountAccountPreferences} from './preference-panel.mjs';
 import {mountAccountProfile} from './profile-panel.mjs';
 import {createDeviceStateStore} from './device-state.mjs';
@@ -141,4 +141,70 @@ export async function connectInstalledAccountSync({enabled=false,collectionsEnab
     for(const [target,type,handler] of listeners)target.removeEventListener(type,handler,true);
     profilePanel?.close();preferencePanel?.close();backup?.close();mount?.close();binding?.close();throw e;
   }
+}
+
+/* Retained device view: expose the existing explicit copy port without sealing
+ * or replacing the ordinary app. Open the existing lifecycle only after the
+ * owner reviews a selected set of decks. No guest bytes enter the cloud until
+ * the existing separate ownership confirmation. */
+export function connectRetainedDeviceBackup({account,client,window,isCurrent,openLibrary=openInstalledShellLibrary}){
+  const ports=window.EvercraftAccountSyncPorts;
+  if(!ports||!isCurrent())throw Error('Account library unavailable');
+  const scope=account.syncScope();
+  let closed=false,binding=null,opening=null,epoch=0,reviewedRaw=null;
+  const current=()=>{
+    const latest=account.syncScope();
+    return !closed&&isCurrent()&&latest?.subject===scope?.subject&&latest?.generation===scope?.generation?latest:null;
+  };
+  if(!current())throw Error('Account changed');
+  const scopedAccount={syncScope:current};
+  function open(){
+    if(!current())throw Error('Account changed');
+    if(!opening){
+      opening=Promise.resolve().then(()=>openLibrary({enabled:true,account:scopedAccount,client,window,
+        document:window.document,indexedDB:window.indexedDB,...createNativeCatalog(ports)})).then(value=>{
+        if(!current()){value.close();throw Error('Account changed');}
+        binding=value;return value.lifecycle;
+      }).catch(error=>{opening=null;throw error;});
+    }
+    return opening;
+  }
+  const backup=createInstalledBackupPort({
+    lifecycle:{guestAdoption(options){
+      let adoption=null;
+      return {
+        async prepare(selected){
+          const ticket=++epoch;
+          reviewedRaw=window.localStorage.getItem('ec5');
+          const lifecycle=await open();
+          if(!current()||ticket!==epoch)throw Error('Review changed');
+          adoption??=lifecycle.guestAdoption(options);
+          return adoption.prepare(selected);
+        },
+        async confirm(input){
+          if(!current()||!adoption)throw Error('Review unavailable');
+          return adoption.confirm(input);
+        },
+        cancel(){++epoch;reviewedRaw=null;adoption?.cancel();}
+      };
+    }},
+    storage:{getItem:key=>{if(!current())throw Error('Account changed');return window.localStorage.getItem(key);}},
+    decodeLibrary:ports.decodeLibrary,readBundledCards:ports.readBundledCards,lookupExact:ports.lookupExact,
+    async activate({selected,results}){
+      const raw=reviewedRaw,ticket=epoch;
+      const valid=()=>!!current()&&ticket===epoch&&window.localStorage.getItem('ec5')===raw;
+      if(!valid()||!binding||results.length!==selected.length)return false;
+      // Check the actual renderer projection, not merely a successful write.
+      const snapshot=await binding.shell.snapshot();
+      if(!valid()||!binding.shell.isCurrent(snapshot)||snapshot.entries.some(e=>e.state!=='deleted'&&(!e.projection||!e.editable))||
+         !results.every(r=>snapshot.entries.some(e=>e.deckId===r.deckId&&e.state==='cached'&&e.editable&&e.projection)))return false;
+      if(!await recordVerifiedDeviceTransfer({storage:window.localStorage,scope,raw,isCurrent:valid})||!valid())return false;
+      window.location.reload();return true;
+    }
+  });
+  backup.mount({window,account:scopedAccount});
+  return {close(){
+    if(closed)return;
+    closed=true;backup.close();binding?.close();
+  }};
 }

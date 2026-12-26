@@ -1,7 +1,8 @@
 name: Release gate
 run-name: Gate PR ${{ inputs.pr || github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.head_sha }}
 # Shared automated merge gate for every worker (Dot's worker App, Codex workers, Magi). No worker approves another.
-# Trusted logic always comes from main. PR code runs only in the read-only "tests" job, on the merge with current main.
+# Trusted logic comes from main. Candidate code runs only in read-only unit/standard jobs.
+# All required checks bind to one resolved head/base; approval and release still wait for every result.
 # Triggers: completion of "Release gate trigger" (pull_request signal), manual/sweep dispatch.
 # (pull_request_target was removed: every run of it ended in startup_failure with no job, 9 of 9.)
 on:
@@ -19,9 +20,9 @@ concurrency:
   # A sweep must never interrupt tests or a protected merge. Resolve current inputs on start.
   cancel-in-progress: false
 jobs:
-  tests:
+  resolve:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 5
     permissions:
       contents: read
       pull-requests: read
@@ -29,9 +30,9 @@ jobs:
       pr: ${{ steps.pr.outputs.pr }}
       head: ${{ steps.pr.outputs.head }}
       main: ${{ steps.pr.outputs.main }}
-      conflict: ${{ steps.merge.outputs.conflict }}
       behind: ${{ steps.pr.outputs.behind }}
       sensitive: ${{ steps.pr.outputs.sensitive }}
+      responsive-layout: ${{ steps.pr.outputs.responsive-layout }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,24 +50,43 @@ jobs:
           WR_SHA: ${{ github.event.workflow_run.head_sha }}
           WR_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
         run: node trusted/.github/release/resolve.mjs
-      - if: steps.pr.outputs.pr != ''
-        uses: actions/checkout@v4
+  # Resolve a single immutable candidate first. All required read-only checks
+  # can then execute independently; release and sensitive review still join
+  # every result. A stale/moving candidate is revalidated by gate.mjs.
+  tests:
+    needs: resolve
+    if: needs.resolve.outputs.pr != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      conflict: ${{ steps.merge.outputs.conflict }}
+    steps:
+      - uses: actions/checkout@v4
         with:
-          ref: ${{ steps.pr.outputs.main }}
+          ref: ${{ needs.resolve.outputs.main }}
+          path: trusted
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.main }}
           path: base
           persist-credentials: false
-      - if: steps.pr.outputs.pr != ''
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          ref: ${{ steps.pr.outputs.head }}
+          ref: ${{ needs.resolve.outputs.head }}
           path: head
           fetch-depth: 0
           persist-credentials: false
       - name: Merge the PR with current main (behind-main branches are tested as they will land)
-        if: steps.pr.outputs.pr != ''
         id: merge
         env:
-          MAIN: ${{ steps.pr.outputs.main }}
+          MAIN: ${{ needs.resolve.outputs.main }}
         working-directory: head
         run: |
           if git -c user.name=release-gate -c user.email=release-gate@users.noreply.github.com merge --no-ff --no-edit "$MAIN"; then
@@ -77,7 +97,7 @@ jobs:
             echo "PR conflicts with current main"
           fi
       - name: Unit suites on the merge result, no regressions against current main
-        if: steps.pr.outputs.pr != '' && steps.merge.outputs.conflict == 'no'
+        if: steps.merge.outputs.conflict == 'no'
         run: |
           set -o pipefail
           node trusted/.github/release/run-suites.mjs base head | tee "$RUNNER_TEMP/suites.txt"
@@ -85,49 +105,80 @@ jobs:
   # Standard checks, run by the gate itself on the exact PR head: the same workflows as the PR checks, loaded
   # from main, read-only. Required for every release; missing or unapproved PR runs never count as passing.
   std-rules:
-    needs: tests
-    if: needs.tests.outputs.pr != '' && needs.tests.outputs.conflict == 'no' && needs.tests.outputs.behind == '0'
+    needs: resolve
+    if: needs.resolve.outputs.pr != '' && needs.resolve.outputs.behind == '0'
     permissions:
       contents: read
     uses: ./.github/workflows/rules-interaction-tests.yml
     with:
-      ref: ${{ needs.tests.outputs.head }}
+      ref: ${{ needs.resolve.outputs.head }}
   std-calibration:
-    needs: tests
-    if: needs.tests.outputs.pr != '' && needs.tests.outputs.conflict == 'no' && needs.tests.outputs.behind == '0'
+    needs: resolve
+    if: needs.resolve.outputs.pr != '' && needs.resolve.outputs.behind == '0'
     permissions:
       contents: read
     uses: ./.github/workflows/score-calibration.yml
     with:
-      ref: ${{ needs.tests.outputs.head }}
+      ref: ${{ needs.resolve.outputs.head }}
   std-contributions:
-    needs: tests
-    if: needs.tests.outputs.pr != '' && needs.tests.outputs.conflict == 'no' && needs.tests.outputs.behind == '0'
+    needs: resolve
+    if: needs.resolve.outputs.pr != '' && needs.resolve.outputs.behind == '0'
     permissions:
       contents: read
     uses: ./.github/workflows/score-contribution-check.yml
     with:
-      ref: ${{ needs.tests.outputs.head }}
+      ref: ${{ needs.resolve.outputs.head }}
   std-role:
-    needs: tests
-    if: needs.tests.outputs.pr != '' && needs.tests.outputs.conflict == 'no' && needs.tests.outputs.behind == '0'
+    needs: resolve
+    if: needs.resolve.outputs.pr != '' && needs.resolve.outputs.behind == '0'
     permissions:
       contents: read
     uses: ./.github/workflows/score-role-evidence.yml
     with:
-      ref: ${{ needs.tests.outputs.head }}
+      ref: ${{ needs.resolve.outputs.head }}
   std-mobile:
-    needs: tests
-    if: needs.tests.outputs.pr != '' && needs.tests.outputs.conflict == 'no' && needs.tests.outputs.behind == '0'
+    needs: resolve
+    if: needs.resolve.outputs.pr != '' && needs.resolve.outputs.behind == '0'
     permissions:
       contents: read
     uses: ./.github/workflows/installed-username-onboarding.yml
     with:
-      ref: ${{ needs.tests.outputs.head }}
+      ref: ${{ needs.resolve.outputs.head }}
+      responsive-layout: ${{ needs.resolve.outputs.responsive-layout == 'yes' }}
+  review-readiness:
+    # Move the existing exact-head and prior-live checks before the sole
+    # native approval prompt. Final writer repeats them after approval.
+    needs: [resolve, tests, std-rules, std-calibration, std-contributions, std-role, std-mobile]
+    if: needs.resolve.outputs.sensitive == 'yes' && needs.resolve.outputs.behind == '0' && needs.tests.outputs.conflict == 'no' && needs.tests.result == 'success' && needs.std-rules.result == 'success' && needs.std-calibration.result == 'success' && needs.std-contributions.result == 'success' && needs.std-role.result == 'success' && needs.std-mobile.result == 'success' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+      statuses: read
+      actions: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.main }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify existing standalone checks, exact candidate and prior live release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ needs.resolve.outputs.pr }}
+          TESTED_HEAD: ${{ needs.resolve.outputs.head }}
+          TESTED_MAIN: ${{ needs.resolve.outputs.main }}
+          RUN_ID: ${{ github.run_id }}
+        run: node .github/release/review-readiness.mjs
   sensitive-review:
-    name: Owner review PR ${{ needs.tests.outputs.pr }} head ${{ needs.tests.outputs.head }} base ${{ needs.tests.outputs.main }}
-    needs: [tests, std-rules, std-calibration, std-contributions, std-role, std-mobile]
-    if: needs.tests.outputs.sensitive == 'yes' && needs.tests.outputs.behind == '0' && needs.tests.outputs.conflict == 'no' && needs.tests.result == 'success' && needs.std-rules.result == 'success' && needs.std-calibration.result == 'success' && needs.std-contributions.result == 'success' && needs.std-role.result == 'success' && needs.std-mobile.result == 'success' && github.run_attempt == 1
+    name: Owner review PR ${{ needs.resolve.outputs.pr }} head ${{ needs.resolve.outputs.head }} base ${{ needs.resolve.outputs.main }}
+    needs: [resolve, tests, std-rules, std-calibration, std-contributions, std-role, std-mobile, review-readiness]
+    if: needs.resolve.outputs.sensitive == 'yes' && needs.resolve.outputs.behind == '0' && needs.tests.outputs.conflict == 'no' && needs.tests.result == 'success' && needs.std-rules.result == 'success' && needs.std-calibration.result == 'success' && needs.std-contributions.result == 'success' && needs.std-role.result == 'success' && needs.std-mobile.result == 'success' && github.run_attempt == 1 && needs.review-readiness.result == 'success'
     environment: sensitive-release
     runs-on: ubuntu-latest
     timeout-minutes: 1
@@ -136,8 +187,8 @@ jobs:
       - name: Owner review receipt (no credentials or PR code)
         run: echo "Native environment approval step completed; final trusted gate verifies review history."
   release-gate:
-    needs: [tests, std-rules, std-calibration, std-contributions, std-role, std-mobile, sensitive-review]
-    if: always() && needs.tests.outputs.pr != ''
+    needs: [resolve, tests, std-rules, std-calibration, std-contributions, std-role, std-mobile, review-readiness, sensitive-review]
+    if: always() && needs.resolve.result == 'success' && needs.resolve.outputs.pr != ''
     runs-on: ubuntu-latest
     timeout-minutes: 45
     concurrency:
@@ -163,10 +214,10 @@ jobs:
       - name: Policy, checks, update behind-main branches, automated approval on the exact head, serialized release
         env:
           GH_TOKEN: ${{ github.token }}
-          PR: ${{ needs.tests.outputs.pr }}
+          PR: ${{ needs.resolve.outputs.pr }}
           TESTS_RESULT: ${{ needs.tests.result }}
-          TESTED_HEAD: ${{ needs.tests.outputs.head }}
-          TESTED_MAIN: ${{ needs.tests.outputs.main }}
+          TESTED_HEAD: ${{ needs.resolve.outputs.head }}
+          TESTED_MAIN: ${{ needs.resolve.outputs.main }}
           CONFLICT: ${{ needs.tests.outputs.conflict }}
           STD_RESULTS: std-rules=${{ needs.std-rules.result }} std-calibration=${{ needs.std-calibration.result }} std-contributions=${{ needs.std-contributions.result }} std-role=${{ needs.std-role.result }} std-mobile=${{ needs.std-mobile.result }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

@@ -21,16 +21,17 @@ const shots=process.env.EVERCRAFT_POLISH_SHOTS||"";
 async function gridAudit(list,label){
   const data=await list.evaluate(ul=>{
     const tiles=[...ul.querySelectorAll(":scope>li>.directory-card")];
-    return {cls:ul.className,columns:getComputedStyle(ul).gridTemplateColumns.split(" ").length,tiles:tiles.map(t=>{
+    return {editorial:!!ul.closest(".directory-archive"),cls:ul.className,columns:getComputedStyle(ul).gridTemplateColumns.split(" ").length,tiles:tiles.map(t=>{
       const r=s=>{const n=t.querySelector(s);if(!n)return null;const b=n.getBoundingClientRect();return{x:b.x,y:b.y,w:b.width,h:b.height,bottom:b.bottom}};
       return {name:t.querySelector(".directory-card-name b")?.textContent||"",
         sparkles:t.querySelectorAll(".ec-card-print-sparkle,.directory-card-indicators [data-card-grid-finish]").length,
         printIds:t.querySelectorAll(".directory-print-id,.directory-card-edition").length,
-        text:t.innerText,art:r(".directory-card-art"),title:r(".directory-card-name"),price:r(".directory-price")};
+        text:t.innerText,art:r(".directory-card-art"),title:r(".directory-card-name"),price:r(".directory-price"),cardBottom:t.getBoundingClientRect().bottom};
     })};
   });
   assert.match(data.cls,/directory-grid/,label+" is grid view");
   const columns=data.columns;
+  const editorial=data.editorial;
   assert.ok(columns>=2,label+" grid has columns");
   assert.ok(data.tiles.length>=columns,label+" rendered a full row, got "+data.tiles.length);
   const sparkles=data.tiles.reduce((n,t)=>n+t.sparkles,0),printIds=data.tiles.reduce((n,t)=>n+t.printIds,0);
@@ -49,13 +50,21 @@ async function gridAudit(list,label){
   for(let i=0;i<data.tiles.length;i++){
     const t=data.tiles[i],next=data.tiles[i+1],below=data.tiles[i+columns];
     if(next&&Math.abs(next.art.y-t.art.y)<1)gaps.col.push(next.art.x-(t.art.x+t.art.w));
-    if(below)gaps.row.push(below.art.y-t.price.bottom);
+    if(below&&!data.editorial)gaps.row.push(below.art.y-t.price.bottom);
+    // Editorial Stack: prices follow their own name, so row rhythm is measured from
+    // the lowest tile bottom in the row (tiles stretch to the row height).
+    if(below&&data.editorial){const rowEnd=Math.max(...data.tiles.slice(i-i%columns,i-i%columns+columns).map(x=>x.cardBottom));gaps.row.push(below.art.y-rowEnd);}
   }
   for(const k of ["col","row"])if(gaps[k].length>1)
     assert.ok(Math.max(...gaps[k])-Math.min(...gaps[k])<1,label+" "+k+" gaps are not uniform: "+gaps[k].map(g=>g.toFixed(2)));
   // Approved Option 1: every grid art frame carries the 1px hairline rim + drop shadow.
-  const shadows=await list.locator(":scope>li>.directory-card>.directory-card-art").evaluateAll(nodes=>nodes.map(n=>getComputedStyle(n).boxShadow));
-  for(const sh of shadows)assert.ok(/rgba\(255, 255, 255, 0\.22\) 0px 0px 0px 1px/.test(sh)&&/rgba\(0, 0, 0, 0\.9\) 0px 10px 22px/.test(sh),label+" grid art frame has the hairline rim and drop shadow: "+sh);
+  const shadows=await list.locator(":scope>li>.directory-card>.directory-card-art").evaluateAll(nodes=>nodes.map(n=>{
+    const cs=getComputedStyle(n);return {shadow:cs.boxShadow,cached:cs.borderImageSource.startsWith('url("data:image/png;base64,'),slice:cs.borderImageSlice,width:cs.borderImageWidth,outset:cs.borderImageOutset};
+  }));
+  for(const sh of shadows){
+    if(sh.cached){assert.deepEqual(sh,{shadow:"none",cached:true,slice:"136",width:"68px",outset:"52px"},label+" cached approved frame geometry");}
+    else assert.ok(/rgba\(255, 255, 255, 0\.22\) 0px 0px 0px 1px/.test(sh.shadow)&&/rgba\(0, 0, 0, 0\.9\) 0px 10px 22px/.test(sh.shadow),label+" fallback frame has the original hairline and drop shadow: "+sh.shadow);
+  }
   // All art frames across the whole grid share one width and one height.
   const allW=data.tiles.map(t=>t.art.w),allH=data.tiles.map(t=>t.art.h);
   assert.ok(Math.max(...allW)-Math.min(...allW)<1,label+" art widths differ across the grid");
@@ -68,10 +77,20 @@ async function gridAudit(list,label){
     // Every art frame in a row: identical width, height, top Y and bottom Y.
     for(const [key,get] of [["width",t=>t.art.w],["height",t=>t.art.h],["top",t=>t.art.y],["bottom",t=>t.art.bottom]])
       assert.ok(spread(get)<1,label+" row "+rows+" art frame "+key+" differs: "+row.map(t=>t.name+"="+get(t).toFixed(2)));
+    if(editorial){
+      // Approved Tight Editorial Stack: each price sits 3px under its own name, so
+      // 1-line names no longer reserve a 2-line block. Title tops stay level (below).
+      for(const t of row){
+        const gap=t.price.y-t.title.bottom;
+        assert.ok(Math.abs(gap-3)<1,label+" row "+rows+" price is not tucked 3px under the name: "+t.name+" gap "+gap.toFixed(2));
+        assert.ok(Math.abs(t.title.y-t.art.bottom-7)<1,label+" row "+rows+" name is not 7px below the art: "+t.name);
+      }
+    }else{
     assert.ok(spread(t=>t.title.h)<1,label+" row "+rows+" title blocks differ in height: "+row.map(t=>t.title.h.toFixed(2)));
     assert.ok(spread(t=>t.price.bottom)<1,label+" row "+rows+" price bottoms misaligned: "+row.map(t=>t.name+"@"+t.price.bottom.toFixed(2)));
     // Prices stay aligned across the row even when titles wrap to different line counts.
     assert.ok(spread(t=>t.price.y)<1,label+" row "+rows+" price tops misaligned: "+row.map(t=>t.name+"@"+t.price.y.toFixed(2)));
+    }
     rowGeometry.push({row:rows,lines:row.map(t=>Math.round(t.title.h)),artTop:row.map(t=>+t.art.y.toFixed(2)),artBottom:row.map(t=>+t.art.bottom.toFixed(2))});
     assert.ok(spread(t=>t.art.h)<1,label+" row "+rows+" art frames differ in height: "+row.map(t=>t.art.h.toFixed(2)));
     assert.ok(spread(t=>t.title.y)<1,label+" row "+rows+" title tops misaligned: "+row.map(t=>t.name+"@"+t.title.y.toFixed(2)));
@@ -102,10 +121,17 @@ async function listAudit(list,label,{expectFoil=false}={}){
   const listShadows=await list.locator(":scope>li>.directory-card>.directory-card-art").evaluateAll(nodes=>nodes.map(n=>getComputedStyle(n).boxShadow));
   for(const sh of listShadows)assert.ok(!/rgba\(255, 255, 255, 0\.22\)/.test(sh),label+" list thumbnails keep their existing styling: "+sh);
   assert.ok(data.rows.length>0,label+" rendered rows");
-  let foil=0,nonfoil=0;
+  let foil=0,nonfoil=0,datedPreviews=0;
   for(const r of data.rows){
     assert.ok(r.smalls.length>=1&&/#\s*\S+/.test(r.smalls[0]),label+" list row keeps set · collector number: "+r.name+" "+JSON.stringify(r.smalls));
     assert.ok(r.price,label+" list row keeps its price: "+r.name);
+    const dateLine=r.smalls.find(s=>/^Releases /.test(s));
+    if(dateLine){
+      datedPreviews++;
+      assert.doesNotMatch(r.smalls[0],/\(releases /i,label+" legality must not repeat the release date: "+r.name);
+      const date=dateLine.split(" · ")[0].slice("Releases ".length);
+      assert.equal(r.smalls.join(" ").split(date).length-1,1,label+" shows exactly one release date: "+r.name);
+    }
     const finishLine=r.smalls.find(s=>/(^|· )(Foil|Non-foil|Etched)( ·|$)/.test(s))||"";
     if(/\bNon-foil\b/.test(finishLine)){nonfoil++;assert.equal(r.sparkles,0,label+" Non-foil row has no sparkle: "+r.name);}
     else if(/(^|· )(Foil|Etched)( ·|$)/.test(finishLine)){
@@ -116,7 +142,8 @@ async function listAudit(list,label,{expectFoil=false}={}){
     } else assert.equal(r.sparkles,0,label+" row without foil finish has no sparkle: "+r.name);
   }
   if(expectFoil){assert.ok(foil>=1,label+" includes a foil row");assert.ok(nonfoil>=1,label+" includes a non-foil row");}
-  return {rows:data.rows.length,foil,nonfoil};
+  if(label==="Upcoming Cards list")assert.ok(datedPreviews>0,"Upcoming Cards fixture must exercise the dated preview list");
+  return {rows:data.rows.length,foil,nonfoil,datedPreviews};
 }
 
 (async()=>{
@@ -151,7 +178,7 @@ async function listAudit(list,label,{expectFoil=false}={}){
     page.on("pageerror",error=>errors.push(error.message));
     page.setDefaultTimeout(45000);
     await page.clock.setFixedTime(new Date("2026-12-21T18:00:00Z"));
-    const layout=async name=>{const t=page.getByRole("button",{name,exact:true}).first();if(await t.count())await t.evaluate(el=>el.click());await page.waitForTimeout(500);};
+    const layout=async name=>{const t=page.getByRole("button",{name,exact:true}).first();if(await t.count()&&await t.getAttribute("aria-pressed")!=="true")await t.evaluate(el=>el.click());await page.waitForTimeout(500);};
     const shot=async name=>{if(shots)await page.screenshot({path:path.join(shots,engine+"-"+width+"-"+name+".png")});};
     await page.goto(server.base+"#/cards",{waitUntil:"domcontentloaded"});
     const results=page.locator('.directory-page [data-release-group="directory"]').first();
@@ -175,7 +202,7 @@ async function listAudit(list,label,{expectFoil=false}={}){
     await page.waitForTimeout(800);
     for(const [name,view] of [["Printing grid view","grid"],["Printing list view","list"]]){
       const t=page.getByRole("button",{name,exact:true});
-      if(await t.count())await t.evaluate(el=>el.click());
+      if(await t.count()&&await t.getAttribute("aria-pressed")!=="true")await t.evaluate(el=>el.click());
       await page.waitForTimeout(600);
       report["seeall:"+view]=view==="grid"?await gridAudit(seeAll,"See all printings grid"):await listAudit(seeAll,"See all printings list");
       await shot("seeall-"+view);

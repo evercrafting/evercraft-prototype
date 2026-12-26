@@ -1,0 +1,229 @@
+// Public, read-only projection over the existing EverCraft card catalog and rules
+// classifiers. No I/O, private deck data, storage, analytics writes, or new ranking engine.
+import {createCommanderEvidenceClassifier,STRATEGY_EVIDENCE_VERSION} from "./strategy-evidence.mjs";
+export const SCHEMA = 1;
+const DAY = 86400000;
+const COLORS = "WUBRG";
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const DAY_TEXT = /^\d{4}-\d{2}-\d{2}$/;
+const ELIGIBILITY = new Set(["solo", "optional-pair", "pair", "preview"]);
+const PUBLIC_SOURCES = Object.freeze({
+  catalog: "https://scryfall.com/docs/api/bulk-data",
+  releases: "https://scryfall.com/docs/api",
+  rules: "https://magic.wizards.com/en/rules"
+});
+const EXTERNAL = Object.freeze({
+  commanderPopularity: ["authorization-required", "No approved commander-specific public dataset"],
+  commanderTrending: ["authorization-required", "Requires comparable authorized dated commander-specific samples"],
+  overallCardPopularity: ["authorization-required", "Scryfall carries edhrec_rank; downstream display/analytics scope is not confirmed"],
+  competitiveMeta: ["authorization-required", "No approved tournament ingestion/derived public analytics agreement"],
+  communityPopularity: ["unavailable", "No admitted opt-in public aggregate dataset"],
+  expandedComboCoverage: ["authorization-required", "New Commander Spellbook data use requires written clarification"]
+});
+export const COLOR_IDENTITIES = Object.freeze(Array.from({length: 32}, (_, mask) =>
+  [...COLORS].filter((_, i) => mask & (1 << i)).join("") || "C"));
+export function colorIdentity(colors) {
+  if (!Array.isArray(colors) || colors.some(c => typeof c!=="string" || c.length!==1 || !COLORS.includes(c)) ||
+      new Set(colors).size !== colors.length) return null;
+  return [...COLORS].filter(c => colors.includes(c)).join("") || "C";
+}
+const id = value => typeof value === "string" && UUID.test(value) ? value.toLowerCase() : null;
+function validDate(value) {
+  if (typeof value !== "string" || !DAY_TEXT.test(value)) return null;
+  const ms = Date.parse(value + "T00:00:00Z");
+  return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === value ? value : null;
+}
+function revisionDate(revision) {
+  if (typeof revision !== "string" || !/^\d{14}$/.test(revision)) return null;
+  const [, y, m, d, h, min, s] = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(revision);
+  const value = `${y}-${m}-${d}T${h}:${min}:${s}Z`;
+  const ms = Date.parse(value);
+  return Number.isFinite(ms) && new Date(ms).toISOString().slice(0,19) === value.slice(0,19) ? value : null;
+}
+function freshness(verifiedAt, now, maxAge, source) {
+  const ms = Date.parse(verifiedAt ?? "");
+  if (!Number.isFinite(ms) || ms > now + 5 * 60000) return {status:"unavailable",asOf:null,source};
+  return {status:now-ms>maxAge?"stale":"current",asOf:verifiedAt,source};
+}
+const cleanTerms = values => Array.isArray(values)
+  ? [...new Set(values.filter(v=>typeof v==="string"&&v.trim()).map(v=>v.trim()))].sort() : [];
+// Oracle type line, not a tribal affinity prediction. Face types stay distinct.
+function creatureTypes(typeLine) {
+  const results=[];
+  for (const face of String(typeLine || "").split("//")) {
+    const [types,subtypes] = face.split("—",2);
+    if (!/\bCreature\b/.test(types) && !/\bKindred\b/.test(types)) continue;
+    if (!subtypes) continue;
+    // Time Lord is a single Magic creature subtype; hyphenated names remain intact.
+    results.push(...(subtypes.trim().match(/Time Lord|[^\s]+/g) || []));
+  }
+  return cleanTerms(results);
+}
+function normalizeOracle(row) {
+  const oid=id(row?.oracle_id);
+  if (!oid || typeof row.name!=="string" || !row.name.trim() ||
+      typeof row.type_line!=="string" || colorIdentity(row.color_identity)===null ||
+      row.legal_commander!=="legal") return null;
+  const faces=Array.isArray(row.faces)?row.faces.map(face=>({
+    n:face.name,tl:face.type_line,ot:face.oracle_text,mc:face.mana_cost,
+    pt:face.power!=null&&face.toughness!=null?`${face.power}/${face.toughness}`:""
+  })):[];
+  return {n:row.name,s:oid,oid,tl:row.type_line,ot:row.oracle_text||"",ci:row.color_identity,
+    kw:cleanTerms(row.keywords),mv:row.cmc,mc:row.mana_cost,legal:"legal",faces,
+    pt:row.power!=null&&row.toughness!=null?`${row.power}/${row.toughness}`:faces[0]?.pt||"",
+    layout:row.layout,preview:false,usd:Number.isFinite(row.price)&&row.price>=0?row.price:null};
+}
+const cardTypeLines=card=>[card?.tl,...(Array.isArray(card?.faces)?card.faces:[]).map(f=>f?.tl)].filter(Boolean);
+function project(card, classify, source, recency, deriveEvidence) {
+  const oracleId=id(card?.oid), color=colorIdentity(card?.ci);
+  if (!oracleId || !color || typeof card.n!=="string" || !card.n.trim()) return null;
+  const eligibility=classify.eligibility(card);
+  if (!ELIGIBILITY.has(eligibility)) return null;
+  const potential=classify.potential(card);
+  const typeLines=cardTypeLines(card);
+  const evidence=deriveEvidence(card);
+  return {oracleId,name:card.n,colorIdentity:color,eligibility,
+    creatureTypes:cleanTerms(typeLines.flatMap(creatureTypes)),
+    mechanics:cleanTerms(card.kw),
+    strategies:cleanTerms([...cleanTerms(classify.tags(card)),...evidence.strategy.map(item=>item.label)]),
+    tribalAffinity:cleanTerms([...cleanTerms(classify.tribes(card)),...evidence.typeSupport.map(item=>item.type)]),
+    strategyEvidence:evidence.strategy,tribalEvidence:evidence.typeSupport,
+    buildAround:potential?.high===true,focused:potential?.hidden===true,
+    evidence:Array.isArray(potential?.evidence)?potential.evidence.map(({axis,label,clause})=>({axis,label,clause})):[],
+    firstReleaseDate:recency,source,
+    referencePriceUSD:Number.isFinite(card.usd)&&card.usd>=0?card.usd:null,
+    commanderPopularity:null,commanderTrending:null,overallCardPopularity:null,competitiveMeta:null};
+}
+// Inputs must be public records from the existing validated loader + release feed,
+// never commanderLocalPool(), account decks, h.cardDB, or a personalized recommendation result.
+// classify is the existing engine (commanderEligibility, commanderTags,
+// commanderTribeTerms, commanderPotential, and nr), not a replacement classifier.
+function* buildSteps({
+  catalogCards=[],catalogRevision=null,releaseCards=[],releaseAsOf=null,
+  rulesVerifiedAt=null,now=Date.now(),today=new Date(now).toISOString().slice(0,10),
+  revokedSources=[],classify
+}={}) {
+  if (!Number.isFinite(now) || !validDate(today) || !classify ||
+      ["eligibility","tags","tribes","potential","pair"].some(k=>typeof classify[k]!=="function"))
+    throw new TypeError("Existing Commander engine callbacks and clock required");
+  if (!Array.isArray(catalogCards) || !Array.isArray(releaseCards) || !Array.isArray(revokedSources) ||
+      revokedSources.some(source=>!["scryfall","wizards"].includes(source))) throw new TypeError("Public snapshots and trusted source restrictions required");
+  const catalog=freshness(revisionDate(catalogRevision),now,2*DAY,PUBLIC_SOURCES.catalog);
+  const releaseDay=validDate(releaseAsOf);
+  const releases=freshness(releaseDay&&releaseDay+"T00:00:00Z",now,2*DAY,PUBLIC_SOURCES.releases);
+  const rules=freshness(rulesVerifiedAt,now,DAY,PUBLIC_SOURCES.rules);
+  // A disclosed revocation takes precedence over a retained snapshot. This is a
+  // deny-only input, not a way to grant/enable an external provider.
+  const stopCards=revokedSources.includes("scryfall")||revokedSources.includes("wizards");
+  if(stopCards){for(const info of [catalog,releases])Object.assign(info,{status:"revoked",asOf:null});}
+  if(revokedSources.includes("wizards"))Object.assign(rules,{status:"revoked",asOf:null});
+  const records=new Map(), invalid=new Set(), released=new Map(), previews=new Map();
+  let malformed=0;
+  // A recent reprint cannot become a "new commander". Conflicting identity/date
+  // data is not recency evidence. Never infer an original release from an Oracle
+  // bulk record's selected printing date.
+  if (!stopCards && releases.status!=="unavailable") for (const card of releaseCards) {
+    yield;
+    const oid=id(card?.oid), date=validDate(card?.released);
+    if (!oid || !date || card.relState!=="confirmed" || card.reprint!==false) continue;
+    const dest=card.preview===true?previews:released;
+    const old=dest.get(oid);
+    if (old && old.date!==date) dest.set(oid,{conflict:true});
+    else if (!old) dest.set(oid,{date,card});
+  }
+  if (!stopCards && catalog.status!=="unavailable") for (const row of catalogCards) {
+    yield;
+    const card=normalizeOracle(row);
+    if (!card) { malformed++; continue; }
+    if (records.has(card.oid)) { invalid.add(card.oid); continue; }
+    records.set(card.oid,card);
+  }
+  for(const oid of invalid)records.delete(oid);
+  catalog.coverage=["unavailable","revoked"].includes(catalog.status)?"unavailable":catalogCards.length>=20000&&!invalid.size&&!malformed?"complete":"partial";
+  // Build the type-support vocabulary from the same validated public catalog,
+  // not a static list or the personal deck pool. Yield between records.
+  const observedTypes=new Set();
+  const takeTypes=card=>{for(const line of cardTypeLines(card))for(const type of creatureTypes(line))observedTypes.add(type);};
+  for(const card of records.values()){yield;takeTypes(card);}
+  for(const lane of [released,previews])for(const [oid,evidence] of lane){yield;if(!invalid.has(oid)&&!evidence.conflict)takeTypes(evidence.card);}
+  const deriveEvidence=createCommanderEvidenceClassifier(observedTypes);
+  const rows=[], byId=new Map();
+  for (const [oid,card] of records) {
+    yield;
+    // A contradictory preview for an existing public Oracle identity does not
+    // replace the released catalog record.
+    const recent=released.get(oid);
+    const date=recent&&!recent.conflict&&recent.date<=today?recent.date:null;
+    const projected=project(card,classify,"catalog",date,deriveEvidence);
+    if (!projected || projected.eligibility==="preview") continue;
+    rows.push(projected);byId.set(oid,{card,row:projected});
+  }
+  for (const [oid,evidence] of released) {
+    yield;
+    if (records.has(oid) || invalid.has(oid) || evidence.conflict || evidence.date>today) continue;
+    const projected=project(evidence.card,classify,"release-feed",evidence.date,deriveEvidence);
+    if (!projected || projected.eligibility==="preview") continue;
+    rows.push(projected);byId.set(oid,{card:evidence.card,row:projected});
+  }
+  for (const [oid,evidence] of previews) {
+    yield;
+    if (records.has(oid) || invalid.has(oid) || evidence.conflict || evidence.date<=today) continue;
+    const projected=project(evidence.card,classify,"release-feed",evidence.date,deriveEvidence);
+    if (!projected || projected.eligibility!=="preview") continue;
+    rows.push(projected);byId.set(oid,{card:evidence.card,row:projected});
+  }
+  // Deterministic and repeatable. No rank disguised as alphabetical order.
+  rows.sort((a,b)=>a.name.localeCompare(b.name,"en")||a.oracleId.localeCompare(b.oracleId,"en"));
+  const index={
+    colorIdentity:Object.fromEntries(COLOR_IDENTITIES.map(key=>[key,[]])),
+    creatureType:Object.create(null),mechanic:Object.create(null),strategy:Object.create(null),tribalSupport:Object.create(null)
+  };
+  for(const row of rows){
+    yield;
+    index.colorIdentity[row.colorIdentity].push(row.oracleId);
+    for(const [field,keys] of [["creatureType",row.creatureTypes],["mechanic",row.mechanics],["strategy",row.strategies],["tribalSupport",row.tribalEvidence.map(item=>item.type)]])
+      for(const key of keys)(index[field][key]??=[]).push(row.oracleId);
+  }
+  const external=Object.fromEntries(Object.entries(EXTERNAL).map(([key,[status,reason]])=>[key,{status,reason,asOf:null,data:null}]));
+  return {schema:SCHEMA,strategyEvidenceVersion:STRATEGY_EVIDENCE_VERSION,sources:{catalog:{...catalog,revision:stopCards?null:catalogRevision},releases:{...releases,knownReleasedWindowDays:30},rules},
+    external,rows,index,
+    recent:rows.filter(r=>r.eligibility!=="preview"&&r.firstReleaseDate&&now-Date.parse(r.firstReleaseDate)<=90*DAY)
+      .sort((a,b)=>b.firstReleaseDate.localeCompare(a.firstReleaseDate)).map(r=>r.oracleId),
+    upcoming:rows.filter(r=>r.eligibility==="preview").sort((a,b)=>a.firstReleaseDate.localeCompare(b.firstReleaseDate)).map(r=>r.oracleId),
+    // On-demand only; no quadratic eager pair matrix or new network work.
+    // A stale/unavailable official-policy receipt cannot authorize new pairings.
+    pairing(a,b){
+      const first=byId.get(id(a)),second=byId.get(id(b));
+      if(rules.status!=="current"||catalog.status!=="current"||catalog.coverage!=="complete")return {status:"unavailable",valid:null};
+      if(!first||!second||first===second||[first,second].some(x=>x.row.eligibility==="preview"))
+        return {status:"current",valid:false};
+      if ([first,second].some(x=>x.row.source==="release-feed") && releases.status!=="current") return {status:"unavailable",valid:null};
+      const result=classify.pair(first.card,second.card);
+      return {status:"current",valid:result?.ok===true,rule:result?.ok===true?result.rule??null:null,
+        colorIdentity:result?.ok===true?colorIdentity([...new Set([...first.card.ci,...second.card.ci])]):null};
+    }
+  };
+}
+
+// Synchronous entry is for tests/isolated workers, never the rendering thread.
+export function buildCommanderIntelligence(inputs) {
+  const steps=buildSteps(inputs);
+  let result;do { result=steps.next(); } while (!result.done);
+  return result.value;
+}
+// Same implementation, cooperatively sliced on the foreground route. No idle
+// polling, no permanent timer, no duplicate network work. Cancel on navigation
+// or a changed catalog/policy generation.
+export async function buildCommanderIntelligenceAsync(inputs,{signal,yieldControl=()=>new Promise(resolve=>setTimeout(resolve,0)),sliceMs=5}={}) {
+  if (!Number.isFinite(sliceMs) || sliceMs<=0 || sliceMs>8 || typeof yieldControl!=="function") throw new TypeError("Invalid bounded work slice");
+  const steps=buildSteps(inputs);
+  let result,start=performance.now();
+  try {
+    while (true) {
+      if (signal?.aborted) throw signal.reason ?? new Error("Commander projection canceled");
+      result=steps.next();
+      if(result.done)return result.value;
+      if(performance.now()-start>=sliceMs){await yieldControl();start=performance.now();}
+    }
+  } finally { steps.return(); }
+}

@@ -74,7 +74,7 @@ const exact={id:printing.id,set:printing.set,cn:printing.collector_number,lang:p
       if(process.env.EC_TRIAL_STYLE_BASELINE!=="1"){
         for(const m of [before,after]){
           assert(m.shared&&m.h>=44&&m.w>=44&&m.left>=0&&m.right<=m.max,JSON.stringify(m));
-          assert.equal(m.bg,"rgb(36, 41, 46)");assert.equal(m.fg,"rgb(243, 239, 231)");
+          assert.equal(m.bg,"rgb(31, 31, 31)");assert.equal(m.fg,"rgb(243, 239, 231)");
         }
       }
       console.log("Start trial",JSON.stringify({before,after}));

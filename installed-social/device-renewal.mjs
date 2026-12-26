@@ -1,5 +1,8 @@
 // The private signing key stays on this install. Only the public key crosses
 // the broker boundary during the existing one-time code redemption.
+// All installed account capabilities share one renewal flight per browser.
+// Keep actual device grants and token checks in the existing client fences.
+export const installedSessionRenewals = new WeakMap();
 const namespace = 'evercraft-private-social-renewal-v1';
 const encode = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes)))
   .replaceAll('+','-').replaceAll('/','_').replaceAll('=','');

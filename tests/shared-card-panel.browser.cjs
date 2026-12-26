@@ -41,17 +41,21 @@ const fixture={id:"gandalf",name:"Card panel QA",kind:"sample",cmd:["gandalf-the
    assert.equal(await thumb.getAttribute("src"),print.image_uris.normal);
    await thumb.evaluate(img=>img.decode());
    const top=()=>panel.evaluate(el=>el.getBoundingClientRect().top+el.closest(".v-body").scrollTop);
+   // The shared-element flight deliberately pauses backdrop sampling. Wait for
+   // the existing lifecycle to finish before asserting the settled material.
+   await page.waitForFunction(()=>!document.querySelector(".viewer.decklist-shared-transition,.decklist-shared-flight"));
    const start=await top();
    const surface=await panel.evaluate(el=>{
      const css=getComputedStyle(el);
      const material=getComputedStyle(el,"::before");
      return {background:material.backgroundImage,blur:material.backdropFilter||material.webkitBackdropFilter||"none",
-       foregroundBlur:css.backdropFilter||css.webkitBackdropFilter||"none",animation:css.animationName};
+       paint:material.backgroundColor,foregroundBlur:css.backdropFilter||css.webkitBackdropFilter||"none",animation:css.animationName};
    });
    assert.match(surface.background,/linear-gradient/);
-   assert.match(surface.blur,/^(none|blur\([0-9.]+px\) saturate\([0-9.]+\))$/);
+   assert.match(surface.blur,/^blur\([0-9.]+px\) saturate\([0-9.]+\)$/);
+   assert.match(surface.paint,/^rgba\(16,\s*18,\s*20,\s*0\.68\)$/,"shared viewer must remain translucent even without the optional screenshot flag");
    assert.equal(surface.foregroundBlur,"none");
-   assert.equal(await viewer.locator(".scrim").evaluate(el=>getComputedStyle(el).backdropFilter||"none"),"none");
+   assert.match(await viewer.locator(".scrim").evaluate(el=>getComputedStyle(el).backdropFilter||getComputedStyle(el).webkitBackdropFilter||"none"),/blur\(/,"settled Decklist viewer scrim uses the approved dark blur");
    assert.equal(surface.animation,"none");
    const mini=await thumb.boundingBox();
    assert(mini.width>=34&&mini.height>=48,JSON.stringify(mini));
@@ -60,9 +64,10 @@ const fixture={id:"gandalf",name:"Card panel QA",kind:"sample",cmd:["gandalf-the
    assert.deepEqual(legality,{color:"rgb(217, 234, 223)",check:"rgb(131, 183, 156)"});
    const compact=await panel.locator(".card-panel-market").evaluate(el=>getComputedStyle(el).paddingBlockStart);
    assert.equal(compact,"5px");
-   const remove=panel.getByRole("button",{name:/Remove from deck/});
-   assert((await remove.boundingBox()).height>=44);
-   assert.equal(await remove.evaluate(el=>getComputedStyle(el).backgroundColor),"rgba(0, 0, 0, 0)");
+   // The approved compact viewer moved destructive actions into the card menu.
+   const more=panel.getByRole("button",{name:"Card actions for Phyrexian Altar"});
+   assert((await more.boundingBox()).height>=44,"card actions remain a generous touch target");
+   assert.equal(await panel.getByRole("button",{name:/Remove from deck/}).count(),0,"destructive action stays out of the main card facts");
    const box=await panel.boundingBox();
    assert(box.x>=10&&box.x+box.width<321);
    await panel.evaluate(el=>window.viewerPanel=el);
@@ -106,17 +111,28 @@ const fixture={id:"gandalf",name:"Card panel QA",kind:"sample",cmd:["gandalf-the
    assert(fit,"finish price remains inside its tap target at 320px");
    const sheetSurface=await picker.evaluate(el=>{
      const css=getComputedStyle(el,"::before");
-     return [css.backgroundImage,css.backdropFilter||css.webkitBackdropFilter||"none"];
+     return [css.backgroundImage,css.backdropFilter||css.webkitBackdropFilter||"none",css.backgroundColor];
    });
    assert.match(sheetSurface[0],/linear-gradient/);
-   assert.match(sheetSurface[1],/^(none|blur\([0-9.]+px\) saturate\([0-9.]+\))$/);
-   assert((await picker.getByRole("button",{name:"Close",exact:true}).boundingBox()).height>=44);
+   assert.match(sheetSurface[1],/^blur\([0-9.]+px\) saturate\([0-9.]+\)$/);
+   assert.match(sheetSurface[2],/^rgba\([^)]*,\s*0\.78\)$/,"exact printing uses the denser shared glass rather than an opaque sheet");
+   // The sheet can still be midway through its existing scaled entry in fast Chromium.
+   await picker.evaluate(el=>Promise.all(el.getAnimations().filter(a=>a.playState==="running").map(a=>a.finished.catch(()=>{}))));
+   const pickerClose=picker.getByRole("button",{name:"Close",exact:true});
+   const closeSize=await pickerClose.boundingBox();
+   assert(closeSize.height>=44&&closeSize.width>=44,JSON.stringify(closeSize));
    if(process.env.EVERCRAFT_PICKER_SCREENSHOT&&!wk)await picker.screenshot({path:process.env.EVERCRAFT_PICKER_SCREENSHOT});
    await page.locator(".sheet").getByRole("button",{name:"Close",exact:true}).tap();
-   await panel.getByRole("button",{name:/Remove from deck/}).tap();
+   await more.tap();
+   const actions=page.locator(".deck-card-actions");
+   await actions.waitFor();
+   const remove=actions.getByRole("button",{name:"Remove from deck",exact:true});
+   assert((await remove.boundingBox()).height>=44);
+   await remove.tap();
    await viewer.waitFor({state:"detached"});
-   await page.locator("#ubundo").tap();
-   assert.equal(await page.locator("#g-phyrexian-altar").isVisible(),true);
+   await page.locator("#g-phyrexian-altar").waitFor({state:"detached"});
+   await page.locator(".ec-notice").getByRole("button",{name:"Undo",exact:true}).tap();
+   await page.locator("#g-phyrexian-altar").waitFor({state:"visible"});
    assert.deepEqual(errors,[]);
    console.log(device,"PASS: exact thumbnail, foil quote and purchase link, stable swipe panel, printings, removal and Undo");
    await context.close();

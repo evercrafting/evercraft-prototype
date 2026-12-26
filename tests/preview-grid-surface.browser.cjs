@@ -30,8 +30,8 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
       return {
         grid:[gridRect.x,gridRect.width,gridRect.height], heading:rect(el.querySelector(".magic-preview-group-heading")),
         tiles:[...ul.querySelectorAll(".directory-card-art")].map(rect),
-        previousGap:el.getBoundingClientRect().top-el.previousElementSibling.getBoundingClientRect().bottom,
-        nextGap:el.nextElementSibling.getBoundingClientRect().top-el.getBoundingClientRect().bottom
+        previousGap:el.previousElementSibling?el.getBoundingClientRect().top-el.previousElementSibling.getBoundingClientRect().bottom:0,
+        nextGap:el.nextElementSibling?el.nextElementSibling.getBoundingClientRect().top-el.getBoundingClientRect().bottom:0
       };
     });
     const after=await measure();

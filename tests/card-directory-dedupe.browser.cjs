@@ -76,7 +76,7 @@ function duplicates(names){
       if(tab==="printings")await showAll();
       for(const layout of ["Grid view","List view"]){
         const toggle=page.getByRole("button",{name:layout,exact:true}).first();
-        if(await toggle.count())await toggle.evaluate(el=>el.click());
+        if(await toggle.count()&&await toggle.getAttribute("aria-pressed")!=="true")await toggle.evaluate(el=>el.click());
         await page.waitForTimeout(300);
         const list=await names(results);
         report[tab+":"+layout]={count:list.length,duplicates:duplicates(list)};
