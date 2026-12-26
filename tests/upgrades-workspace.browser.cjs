@@ -41,7 +41,7 @@ const shot=process.env.EVERCRAFT_UPGRADES_SHOTS,offlineArt=process.env.EVERCRAFT
   await page.goto(host.base+"#/analysis/"+deckId);
   await page.getByRole("button",{name:"Analyze deck",exact:true}).click();
   await page.getByText("Analysis ready",{exact:false}).first().waitFor({timeout:50000});
-  await page.getByRole("link",{name:"Find Upgrades"}).click();
+  await page.getByRole("link",{name:"Explore Synergy"}).click(); await page.waitForURL("**/#/synergy/*"); await page.evaluate(()=>{location.hash=location.hash.replace("#/synergy/","#/upgrades/")});
   const up=page.locator(".upgrades-screen"),cards=up.locator(".up-swap"), selected=up.locator("#upgrade-batch");
   const preview=page.getByRole("dialog",{name:"Preview swap",exact:true});
   const saved=()=>page.evaluate(id=>JSON.parse(localStorage.ec5).decks[id],deckId);

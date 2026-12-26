@@ -9005,6 +9005,25 @@ main.magic-screen.primary-five .magic-lair-series>h3{
   .deck-overview .overview-identity .decklist-title,.deck-overview .lay:has(.lay-art[data-overview-full-card]) .overview-identity .decklist-title {font-size:19px;}
 
 }
+/* Deck-specific synergy discovery: shared card tiles, no swap mutations. */
+.synergy-discovery{display:grid;gap:14px;padding-bottom:20px}
+.synergy-heading{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.synergy-heading h1{font-size:24px;margin:0;letter-spacing:-.035em}
+.synergy-heading p{color:var(--soft);font-size:13px;margin:5px 0 0}
+.synergy-heading .ib{flex:none}
+.synergy-search input,.synergy-controls select{width:100%;min-width:0;border:1px solid var(--line,#ffffff20);background:var(--panel,#171717);color:inherit;border-radius:12px;padding:11px 12px;font:inherit;font-size:14px}
+.synergy-controls{display:grid;grid-template-columns:minmax(0,1fr) 46px;gap:8px}
+.synergy-controls .btn{display:grid;place-items:center;padding:8px;min-height:42px}
+.synergy-controls svg{width:22px;height:22px}
+.synergy-catalog-status,.synergy-result-count{font-size:12px;color:var(--soft);margin:0 0 10px}
+.synergy-results{list-style:none;padding:0;margin:0 0 14px}
+.synergy-results .directory-card-art{overflow:hidden}
+.synergy-results .directory-card-art img[hidden]{display:none}
+.synergy-results .up-browse-summary{white-space:normal;overflow-wrap:anywhere}
+.synergy-account-sheet .synergy-sheet-title{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.synergy-account-sheet .synergy-sheet-art{display:block;margin:10px auto;max-width:min(70%,260px);border-radius:var(--cr)}
+.synergy-account-sheet li p{overflow-wrap:anywhere}
+
 /* Commander category browser: shared native utility sheet, compact rows and existing tonal controls. */
 .commander-facet-sheet .commander-facet-content{padding:4px 16px 16px;display:grid;gap:12px}
 .commander-facet-sheet .commander-facet-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}

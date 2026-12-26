@@ -141,7 +141,7 @@ async function run(server,engine,width){
   await page.goto(server.base+"#/analysis/gisa",{waitUntil:"domcontentloaded"});
   await page.getByRole("button",{name:"Analyze deck",exact:true}).tap();
   await page.getByText("Analysis ready",{exact:false}).first().waitFor({timeout:50000});
-  await page.getByRole("link",{name:"Find Upgrades"}).tap();
+  await page.getByRole("link",{name:"Explore Synergy"}).tap(); await page.waitForURL("**/#/synergy/*"); await page.evaluate(()=>{location.hash=location.hash.replace("#/synergy/","#/upgrades/")});
   const focus=page.getByRole("button",{name:"Preview swap",exact:true}).first();
   await focus.evaluate(el=>el.scrollIntoView({block:"center"}));
   await focus.tap();
