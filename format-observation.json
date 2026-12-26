@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "checkedAt": "2026-12-26T14:59:34+00:00",
+  "checkedAt": "2026-12-26T19:02:05+00:00",
   "sources": {
     "announcements": {
       "url": "https://magic.wizards.com/en/news/announcements",
@@ -15,22 +15,22 @@
         "https://magic.wizards.com/en/news/announcements/secret-lair-announces-doomsdrop",
         "https://magic.wizards.com/en/news/announcements/the-2026-magic-the-gathering-holiday-promo-card"
       ],
-      "lastVerifiedAt": "2026-12-26T14:59:34+00:00"
+      "lastVerifiedAt": "2026-12-26T19:02:05+00:00"
     },
     "commander": {
       "url": "https://magic.wizards.com/en/formats/commander",
       "sha256": "b8e3858177051f7eb3bca8a34d9a1e57416da1b0ca8168061ce7feda9857cae0",
-      "lastVerifiedAt": "2026-12-26T14:59:34+00:00"
+      "lastVerifiedAt": "2026-12-26T19:02:05+00:00"
     },
     "bannedRestricted": {
       "url": "https://magic.wizards.com/en/banned-restricted-list",
       "sha256": "b101891ab5e8f6b0b31f0de54f2a2cc9cbec93b2adf2910392efa5ff5861708b",
-      "lastVerifiedAt": "2026-12-26T14:59:34+00:00"
+      "lastVerifiedAt": "2026-12-26T19:02:05+00:00"
     },
     "rulesIndex": {
       "url": "https://magic.wizards.com/en/rules",
       "sha256": "ad86322de937dd9bb8682a8189ad8809b862efc2d50856daefa3dca61fa3d4c5",
-      "lastVerifiedAt": "2026-12-26T14:59:34+00:00"
+      "lastVerifiedAt": "2026-12-26T19:02:05+00:00"
     }
   },
   "changedSources": [],
