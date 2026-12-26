@@ -267,6 +267,159 @@ UUID = re.compile(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}")
 MAX_EXACT_RECOVERY = 75  # Scryfall Cards Collection API limit
 
 
+FIRST_RELEASE_DAYS = 90
+MAX_FIRST_RELEASE_ROWS = 5000
+MAX_FIRST_RELEASE_ORACLES = 100000
+MAX_CACHED_RELEASE_BYTES = 1024 * 1024
+
+
+def exact_date(value):
+    parsed = date(value)
+    return parsed if parsed and isinstance(value, str) and parsed.isoformat() == value else None
+
+
+def evidence_timestamp(value):
+    try:
+        stamp = dt.datetime.fromisoformat(value)
+        return stamp.astimezone(dt.timezone.utc) if stamp.tzinfo else None
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def evidence_id(value):
+    return isinstance(value, str) and bool(UUID.fullmatch(value))
+
+
+class FirstPaperReleaseEvidence:
+    """Observe the already verified full default-cards stream. No second fetch.
+
+    Candidate identity = at least one explicitly non-reprint paper printing in
+    the last 90 days. Look across *all* paper printings for the earliest date,
+    including older reprints and any historical legality. Exact non-reprint ID
+    is required to call that earliest printing a confirmed first release.
+    """
+    def __init__(self, today):
+        self.today = today
+        self.floor = today - dt.timedelta(days=FIRST_RELEASE_DAYS - 1)
+        self.earliest = {}
+        self.candidates = set()
+        self.invalid = set()
+        self.gaps = 0
+        self.rows_seen = 0
+        self.disabled = False
+
+    def observe(self, records):
+        for card in records:
+            self.rows_seen += 1
+            if not self.disabled:
+                self.add(card)
+            yield card
+
+    def add(self, card):
+        if not isinstance(card, dict):
+            self.gaps += 1
+            return
+        games, layout, oracle = (card.get(k) for k in ("games", "layout", "oracle_id"))
+        if isinstance(layout, str) and layout in EXCLUDED_LAYOUTS:
+            return
+        if not isinstance(games, list) or not all(isinstance(game, str) for game in games):
+            self.gaps += 1
+            if evidence_id(oracle):
+                self.invalid.add(oracle)
+            return
+        if "paper" not in games:
+            return
+        if not evidence_id(oracle):
+            self.gaps += 1
+            return
+        released = exact_date(card.get("released_at"))
+        printing = card.get("id")
+        is_original = card.get("reprint") is False
+        if released and self.floor <= released <= self.today and is_original:
+            self.candidates.add(oracle)
+            if len(self.candidates) > MAX_FIRST_RELEASE_ROWS:
+                self.disabled = True
+                return
+        if not released or not isinstance(layout, str) or not evidence_id(printing):
+            self.gaps += 1
+            self.invalid.add(oracle)
+            return
+        if len(self.earliest) >= MAX_FIRST_RELEASE_ORACLES and oracle not in self.earliest:
+            self.disabled = True
+            return
+        if type(card.get("reprint")) is not bool:
+            self.gaps += 1
+        # Unrevealed/future dates do not qualify as released; tracking dates
+        # older than the 90-day window is necessary to disprove recent reprints.
+        original_id = printing if is_original else None
+        old = self.earliest.get(oracle)
+        if old is None or released < old[0]:
+            self.earliest[oracle] = (released, original_id)
+        elif released == old[0] and original_id is not None:
+            self.earliest[oracle] = (released, min(original_id, old[1]) if old[1] else original_id)
+
+    def finish(self, updated, source_rows):
+        # Only caller's independently validated complete bulk stream may seal
+        # this evidence. An aborted parser, duplicate printing, wrong source
+        # origin or truncated download cannot produce a fresh receipt.
+        if (self.disabled or source_rows != self.rows_seen or not self.earliest
+                or len(self.candidates) > MAX_FIRST_RELEASE_ROWS
+                or evidence_timestamp(updated.isoformat()) is None):
+            return None
+        rows = []
+        for oracle in sorted(self.candidates):
+            earliest, printing = self.earliest.get(oracle, (None, None))
+            if oracle in self.invalid or earliest is None or earliest > self.today:
+                earliest, printing = None, None
+            rows.append({"oracleId": oracle,
+                         "earliestPaperDate": earliest.isoformat() if earliest else None,
+                         "firstNonReprintPrintingId": printing})
+        return {"schema": 1, "source": "scryfall-default-cards", "asOf": updated.isoformat(),
+                "windowStart": self.floor.isoformat(), "windowEnd": self.today.isoformat(),
+                "coverage": "partial" if self.gaps else "complete", "rows": rows}
+
+
+def valid_first_release_evidence(value, today):
+    keys = {"schema", "source", "asOf", "windowStart", "windowEnd", "coverage", "rows"}
+    if (not isinstance(value, dict) or set(value) != keys or type(value["schema"]) is not int
+            or value["schema"] != 1 or value["source"] != "scryfall-default-cards"
+            or value["coverage"] not in ("complete", "partial")
+            or evidence_timestamp(value["asOf"]) is None or not isinstance(value["rows"], list)
+            or len(value["rows"]) > MAX_FIRST_RELEASE_ROWS):
+        return False
+    start, end = exact_date(value["windowStart"]), exact_date(value["windowEnd"])
+    if not start or not end or (end - start).days != FIRST_RELEASE_DAYS - 1 or end > today:
+        return False
+    stamp = evidence_timestamp(value["asOf"])
+    if abs((stamp.date() - end).days) > 3:
+        return False
+    seen = set()
+    for row in value["rows"]:
+        if (not isinstance(row, dict) or set(row) != {"oracleId", "earliestPaperDate", "firstNonReprintPrintingId"}
+                or not evidence_id(row["oracleId"]) or row["oracleId"] in seen):
+            return False
+        seen.add(row["oracleId"])
+        earliest = exact_date(row["earliestPaperDate"])
+        printing = row["firstNonReprintPrintingId"]
+        if ((row["earliestPaperDate"] is not None and (earliest is None or earliest > end))
+                or (printing is not None and (earliest is None or not evidence_id(printing)))):
+            return False
+    return True
+
+
+def attach_first_release_evidence(feed, previous, fresh, today):
+    # Preserve the existing public release/feed/cache envelope. Optional
+    # evidence has its own unchanged timestamp during a daily-source outage.
+    old = previous.get("firstPaperReleases") if isinstance(previous, dict) else None
+    candidates = [v for v in (fresh, old) if valid_first_release_evidence(v, today)]
+    candidates.sort(key=lambda v: evidence_timestamp(v["asOf"]), reverse=True)
+    for evidence in candidates:
+        proposed = {**feed, "firstPaperReleases": evidence}
+        if len(json.dumps(proposed, ensure_ascii=False, separators=(",", ":")).encode("utf-8")) + 1 <= MAX_CACHED_RELEASE_BYTES:
+            return proposed
+    return feed
+
+
 def expected_printings(today, *, by_release=False):
     data = json.loads(CHECKLIST.read_text(encoding="utf-8"))
     if data.get("schema") != 1:
@@ -592,7 +745,7 @@ def refresh_commander_artwork_frames(output):
             pending.unlink(missing_ok=True)
 
 
-def refresh_commander_artwork(output, today, *, now=None):
+def refresh_commander_artwork(output, today, *, now=None, release_evidence=None):
     """One daily stream; artwork failures must not block card publication."""
     import http.client
     import zlib
@@ -623,8 +776,11 @@ def refresh_commander_artwork(output, today, *, now=None):
                     and response.headers.get("Content-Encoding", "identity") == "identity"
                     and re.fullmatch(r"[1-9][0-9]{0,8}", length)
                     and int(length) <= MAX_COMPRESSED_BYTES, "Invalid artwork download metadata")
-            payload = compile_manifest(iter_jsonl(response, content_length=int(length)),
-                                       registry, updated, today, prior=prior, diagnostics=diagnostics)
+            records = iter_jsonl(response, content_length=int(length))
+            first_releases = FirstPaperReleaseEvidence(today) if release_evidence is not None else None
+            if first_releases is not None:
+                records = first_releases.observe(records)
+            payload = compile_manifest(records, registry, updated, today, prior=prior, diagnostics=diagnostics)
         # The daily source transaction may add/remove printings. Preserve only
         # frame rows still tied to an exact admitted source and current engine.
         if prior_present and prior[-1].get("framing"):
@@ -640,6 +796,11 @@ def refresh_commander_artwork(output, today, *, now=None):
         counts = json.loads(payload)["coverage"]
         print("Commander artwork verified: " + json.dumps(counts, separators=(",", ":")))
         print("Commander artwork source evidence: " + json.dumps(diagnostics, separators=(",", ":")))
+        if first_releases is not None:
+            recency = first_releases.finish(updated, diagnostics.get("sourceRows"))
+            if recency is not None:
+                release_evidence["value"] = recency
+                print("First paper release evidence: " + str(len(recency["rows"])) + " candidates")
         return "verified"
     except (ValueError, OSError, http.client.HTTPException, zlib.error, RecursionError) as exc:
         # Parser error strings are fixed, application-authored diagnostics.
@@ -688,17 +849,20 @@ def main():
     if not args.fixture and not feed["previews"] and not feed["prints"]:
         raise ValueError("Empty feed. The published copy was not replaced.")
     previous = args.output / "releases.json"
+    retained = {}
     if previous.is_file() and not args.fixture:
         retained = json.loads(previous.read_text(encoding="utf-8"))
         validate_retained_printings(feed, retained, today)
         reconcile_retained_previews(feed, retained, today)
     args.output.mkdir(parents=True, exist_ok=True)
+    release_evidence = {}
     if args.daily:
         refresh_catalog(args.output)
         if not args.fixture and not args.date and scheduled_commander_artwork(os.environ):
-            refresh_commander_artwork(args.output, today)
+            refresh_commander_artwork(args.output, today, release_evidence=release_evidence)
     if not args.fixture and not args.date and scheduled_commander_framing(os.environ):
         refresh_commander_artwork_frames(args.output)
+    feed = attach_first_release_evidence(feed, retained, release_evidence.get("value"), today)
     write_json(args.output / "releases.json", feed)
     print(f"Prepared {len(feed['previews'])} card releases and {len(feed['prints'])} new printings")
 

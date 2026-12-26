@@ -103,10 +103,70 @@ function typeRules(types){
   ];
   return definitions.map(([id,pattern])=>({id,pattern:new RegExp(pattern,"giu"),alias}));
 }
-export function createCommanderEvidenceClassifier(observedCreatureTypes=[]){
-  const tribal=typeRules(observedCreatureTypes);
+// A keyword on the commander and a commander that rewards that keyword
+// are different facts. Use the actual observed public keyword vocabulary,
+// with reviewed, controller-aware contexts and explicit verb aliases.
+// No mechanic inference from incidental mentions or reminder text.
+export const MECHANIC_EVIDENCE_VERSION=1;
+const mechanicVerbs=Object.freeze({
+  cycle:"cycling", proliferate:"proliferate", investigate:"investigate",
+  connive:"connive", venture:"venture into the dungeon", cascade:"cascade",
+  discover:"discover", explore:"explore", scry:"scry", surveil:"surveil"
+});
+function mechanicRules(keywords){
+  const vocabulary=new Map();
+  for(const name of keywords){
+    if(typeof name!=="string"||!/^\p{L}[\p{L} '\-]{0,49}$/u.test(name))continue;
+    const key=name.toLowerCase();
+    if(vocabulary.has(key)&&vocabulary.get(key)!==name)vocabulary.set(key,null);
+    else if(!vocabulary.has(key))vocabulary.set(key,name);
+  }
+  if(!vocabulary.size||vocabulary.size>2000)return ()=>[];
+  // Capture bounded words, resolve against exact known terms, not a huge
+  // regex compiled from the catalog. The trigger must reward the controller.
+  const word="[\\p{L}][\\p{L}'-]*";
+  const term="("+word+"(?: "+word+"){0,4}?)";
+  const start="(?:^|[.;:]\\s*)";
+  const reward="(?:you (?:may )?(?:draw|gain|create|add)|draw|create|add|put (?:a|one|two|three|X|that many|[0-9]+) \\+1/\\+1 counters?)";
+  const buff="(?:(?:get|gets) \\+(?:[0-9]+|X)/[+](?:[0-9]+|X)|(?:have|gain) (?:flying|trample|haste|vigilance|lifelink|deathtouch|first strike|double strike|menace|ward|hexproof|indestructible))";
+  const reduction="(?:\\{(?:[0-9]+|X|[WUBRGC])\\}\\s*)+ less\\b";
+  const definitions=[
+    ["mechanic-cost",start+term+" abilities you activate cost "+reduction],
+    ["mechanic-cost",start+"spells with "+term+" you cast cost "+reduction],
+    ["mechanic-cost",start+"spells you cast with "+term+" cost "+reduction],
+    ["mechanic-buff",start+"(?:other )?creatures you control with "+term+" "+buff+"\\b"],
+    ["mechanic-buff",start+"(?:other )?creatures with "+term+" you control "+buff+"\\b"],
+    ["mechanic-trigger","\\bwhenever you activate (?:an? |one or more )?"+term+" (?:ability|abilities)[^.\\n]{0,35},\\s*"+reward+"\\b"],
+    ["mechanic-trigger","\\bwhenever you cast (?:a|an) spell for its "+term+" cost[^.\\n]{0,35},\\s*"+reward+"\\b"],
+    ["mechanic-trigger","\\bwhenever you cast (?:a|an) spell with "+term+",\\s*"+reward+"\\b"],
+    ["mechanic-trigger","\\bwhenever (?:a|another|one or more) creatures? you control with "+term+" (?:attacks?|dies|die|enters?|deal(?:s)? combat damage)\\b[^.\\n]{0,55},\\s*"+reward+"\\b"],
+    ["mechanic-trigger","\\bwhenever (?:a|another|one or more) creatures? with "+term+" you control (?:attacks?|dies|die|enters?|deal(?:s)? combat damage)\\b[^.\\n]{0,55},\\s*"+reward+"\\b"],
+    ["mechanic-trigger","\\bwhenever you ("+Object.keys(mechanicVerbs).join("|")+")\\b[^.\\n]{0,55},\\s*"+reward+"\\b",true]
+  ].map(([id,pattern,verb=false])=>({id,pattern:new RegExp(pattern,"giu"),verb}));
+  // A defined, explicitly granted ability is useful to discover separately
+  // from a buff/discount. Require the whole clause, not a partial keyword in a
+  // cost, restriction, conditional, list or ability word.
+  const grant=new RegExp("^(?:Other )?creatures you control (?:have|gain) "+term+"[.]?$","iu");
+  return data=>{
+    const lower=data.clause.toLowerCase();
+    if(!/(?:you control|you activate|you cast|whenever you)/.test(lower))return [];
+    const out=[];
+    for(const {id,pattern,verb} of definitions){
+      pattern.lastIndex=0;
+      for(const m of data.clause.matchAll(pattern)){
+        const candidate=m[1]?.toLowerCase(), mechanic=vocabulary.get(verb?mechanicVerbs[candidate]:candidate);
+        if(mechanic)out.push({id,mechanic,...data});
+      }
+    }
+    const g=grant.exec(data.clause),mechanic=g&&vocabulary.get(g[1].toLowerCase());
+    if(mechanic)out.push({id:"mechanic-grant",mechanic,...data});
+    return out;
+  };
+}
+export function createCommanderEvidenceClassifier(observedCreatureTypes=[],observedMechanics=[]){
+  const tribal=typeRules(observedCreatureTypes),mechanics=mechanicRules(observedMechanics);
   return card=>{
-    const strategy=new Map(),typeSupport=new Map();
+    const strategy=new Map(),typeSupport=new Map(),mechanicSupport=new Map();
     for(const data of abilities(card)){
       // Explicit prohibitions or prevention clauses cannot turn a negative
       // mention into a positive signal. Casting-restriction rule is intentional.
@@ -115,6 +175,9 @@ export function createCommanderEvidenceClassifier(observedCreatureTypes=[]){
       for(const {id,label,pattern} of RULES){
         if(strategy.has(id)||negative&&id!=="cast-limits"||!HINTS[id].some(hint=>lower.includes(hint)))continue;
         if(pattern.test(data.clause))strategy.set(id,{id,label,...data});
+      }
+      if(!negative)for(const item of mechanics(data)){
+        if(!mechanicSupport.has(item.mechanic))mechanicSupport.set(item.mechanic,item);
       }
       if(negative||!/(?:you control|under your control|spells you cast|whenever you cast)/.test(lower))continue;
       for(const {id,pattern,alias} of tribal){
@@ -126,6 +189,7 @@ export function createCommanderEvidenceClassifier(observedCreatureTypes=[]){
       }
     }
     return {strategy:[...strategy.values()].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0),
-      typeSupport:[...typeSupport.values()].sort((a,b)=>a.type<b.type?-1:a.type>b.type?1:0)};
+      typeSupport:[...typeSupport.values()].sort((a,b)=>a.type<b.type?-1:a.type>b.type?1:0),
+      mechanicSupport:[...mechanicSupport.values()].sort((a,b)=>a.mechanic<b.mechanic?-1:a.mechanic>b.mechanic?1:0)};
   };
 }
