@@ -78,6 +78,9 @@ const raw=r=>({id:r.oracle_id,oracle_id:r.oracle_id,name:r.name,type_line:r.type
     assert.notEqual(await dialog.getByRole("button",{name:"Mechanics",exact:true}).evaluate(e=>getComputedStyle(e).backgroundColor),await dialog.getByRole("button",{name:"Creature types",exact:true}).evaluate(e=>getComputedStyle(e).backgroundColor));
     await search.fill("First strike");
     await dialog.getByRole("button",{name:/^First strike .*commanders?/i}).waitFor();
+    await dialog.getByRole("button",{name:"Strategies",exact:true}).tap();
+    await search.fill("Landfall");
+    await dialog.getByRole("button",{name:/^Landfall .*commanders?/i}).waitFor();
     assert.equal(manifestRequests,1,"reopening the sheet uses the same verified snapshot without repeating catalog network work");
     await dialog.getByRole("button",{name:"Close categories",exact:true}).tap();
     await dialog.waitFor({state:"detached"});
