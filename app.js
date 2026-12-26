@@ -7260,7 +7260,7 @@ function cleanDirectoryFilters(value={}){
   const clean={};
   const colors=normalizeDirectoryColors(value?.colors);
   if(colors)clean.colors=colors;
-  if(clean.colors&&clean.colors!=="C"&&value?.colorMode==="within")clean.colorMode="within";
+  if(clean.colors&&clean.colors!=="C"&&["within","commander-exact"].includes(value?.colorMode))clean.colorMode=value.colorMode;
   const effects=normalizeDirectoryEffects(value?.effects??value?.effect);
   if(effects)clean.effects=effects;
   for(const key of ["type","mv","rarity","price"]){
@@ -7280,7 +7280,7 @@ function directoryFilterTerms(filters,{commander=false,natural=null}={}){
   const colors=clean.colors||natural?.colors||"";
   const effectIds=normalizeDirectoryEffects([...(clean.effects?clean.effects.split(","):[]),...(natural?.effects||[])]);
   const colorTerm=!colors?"":colors==="C"?(commander?"id:c":"id=c"):
-    commander&&!clean.colorMode?"id>="+colors.toLowerCase():
+    commander&&clean.colorMode!=="commander-exact"?"id>="+colors.toLowerCase():
     clean.colorMode==="within"?"id<="+colors.toLowerCase():"id="+colors.toLowerCase();
   const effectTerms=effectIds?effectIds.split(",").map(id=>directoryEffectById[id]?.query).filter(Boolean):[];
   const hasFilterOrNatural=!!(colors||effectIds||clean.type||clean.mv||clean.rarity||clean.price||clean.set||clean.sort||natural?.matched);
@@ -7382,7 +7382,7 @@ function directoryColorFilters(selected,colorMode="exact",commander=false){
       '" aria-label="'+o(directoryLabels[color])+'"'+(picked.includes(color)?' checked':'')+'><span>'+
       '<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#mana-pip-'+color+'"></use></svg></span></label>').join("")+
     '</div>'+
-    (commander?"":'<div class="directory-color-mode" role="radiogroup" aria-label="Color match mode">'+
+    (commander?'<div class="directory-color-mode" role="radiogroup" aria-label="Commander color match mode">'+[{id:"includes",label:"Includes"},{id:"commander-exact",label:"Exact"}].map(mode=>'<label class="directory-mode-choice"><input type="radio" name="colorMode" value="'+mode.id+'"'+((colorMode==="commander-exact"?mode.id==="commander-exact":mode.id==="includes")?' checked':'')+'><span>'+mode.label+'</span></label>').join("")+'</div>':'<div class="directory-color-mode" role="radiogroup" aria-label="Color match mode">'+
       directoryColorModes.map(mode=>'<label class="directory-mode-choice"><input type="radio" name="colorMode" value="'+o(mode.id)+'"'+(colorMode===mode.id?' checked':'')+'><span>'+o(mode.label)+'</span></label>').join("")+
     '</div>')+
     '<small class="directory-color-note">'+(commander?"Includes the selected color. Colorless matches colorless only.":
@@ -7448,6 +7448,7 @@ I.cxfilter=function(){
   };
   const refresh=()=>{
     const values=readFormValues();
+    if(colorNote&&commander){colorNote.textContent=values.colorMode==="commander-exact"?"Matches exactly the selected color identity.":"Includes all selected colors. Colorless matches colorless only."}
     if(colorNote&&!commander){
       colorNote.textContent=values.colorMode==="within"?
         "Matches cards playable within the selected colors (including mono-color & colorless).":
@@ -7478,7 +7479,7 @@ I.cxfilter=function(){
   const clear=(key,val="")=>{
     if(key==="colors"){
       for(const input of form.querySelectorAll('input[name="colorPip"]'))input.checked=false;
-      const exact=form.querySelector('input[name="colorMode"][value="exact"]');
+      const exact=form.querySelector('input[name="colorMode"][value="'+(commander?"includes":"exact")+'"]');
       if(exact)exact.checked=true;
       return form.querySelector('input[name="colorPip"]');
     }
@@ -17888,7 +17889,7 @@ function commanderForYouBrowse(rows,context){
   for(const row of lead)commanderIdentityKeys(row.card).forEach(key=>keys.add(key));
   return [...lead,...rows.filter(row=>!commanderIdentityKeys(row.card).some(key=>keys.has(key)))];
 }
-function commanderDiscoveryRows(pool,context){
+function commanderDiscoveryRows(pool,context,firstReleases=[]){
   const rows=commanderBrowseRows(pool,{context,sort:"all"}).filter(row=>["solo","optional-pair"].includes(row.eligibility));
   const affinity=row=>{
     const tags=row.roles.filter(role=>context.themes.has(role));
@@ -17902,7 +17903,7 @@ function commanderDiscoveryRows(pool,context){
     .map(({row,reason})=>({...row,discoveryReason:"Matches your "+reason.toLowerCase()+" strategy"}));
   const buildAround=commanderBrowseRows(pool,{context,sort:"for-you"}).slice(0,3);
   const used=new Set((personal.length?personal:buildAround).flatMap(row=>commanderIdentityKeys(row.card)));
-  const recent=rows.filter(row=>recentlyReleased(row.card.released,90)&&!commanderIdentityKeys(row.card).some(key=>used.has(key)))
+  const recent=commanderBrowseRows(firstReleases,{context,sort:"all",excludeUsed:false}).filter(row=>["solo","optional-pair"].includes(row.eligibility)&&recentlyReleased(row.card.released,90)&&!commanderIdentityKeys(row.card).some(key=>used.has(key)))
     .sort((a,b)=>(releaseDay(b.card.released)||0)-(releaseDay(a.card.released)||0)||a.card.n.localeCompare(b.card.n)).slice(0,3);
   return {personal,buildAround,recent};
 }
@@ -18007,7 +18008,9 @@ I["commander-build"]=function(data){
 function commanderMatchesFilters(card,filters){
   const type=String(card.tl||"").split("—")[0].toLowerCase();
   const mv=directoryManaValue(Object.hasOwn(card,"directoryManaValue")?card.directoryManaValue:card.mv);
-  return (!filters.colors||(Array.isArray(card.ci)&&(filters.colors==="C"?!card.ci.length:card.ci.includes(filters.colors))))&&
+  const colorMatch=!filters.colors||(Array.isArray(card.ci)&&(filters.colors==="C"?!card.ci.length:
+    [...filters.colors].every(color=>card.ci.includes(color))&&(filters.colorMode!=="commander-exact"||card.ci.length===filters.colors.length)));
+  return colorMatch&&
     (!filters.type||type.includes(filters.type))&&(!filters.mv||mv!==null&&(filters.mv==="6+"?mv>=6:mv===Number(filters.mv)))&&
     (!filters.rarity||card.rarity===filters.rarity)&&(!filters.set||card.set?.toLowerCase()===filters.set)&&
     (!filters.price||Number.isFinite(card.usd)&&card.usd<=Number(filters.price));
@@ -18062,7 +18065,10 @@ function bindCommanderBrowse(input,results){
     const isDiscovery=commanderBrowse.tab==="discover"&&!query&&!commanderBrowse.role&&!commanderBrowse.age&&!commanderBrowse.eligibility&&!Object.keys(filters).length;
     if(isDiscovery){
       const neutral={used:new Set(),mainboard:new Set(),themes:new Set(),tribes:new Set(),colors:new Set()};
-      const curated=commanderDiscoveryRows(pool,neutral),recent=curated.recent,lead=curated.buildAround;
+      // The public landing uses only the fetched public catalogue and confirmed first releases.
+      // Saved decks, starter cards and the private device cache are not editorial inputs.
+      const firstReleases=G&&!G.error?xa().filter(card=>card.status==="released"):[];
+      const curated=commanderDiscoveryRows([...cache,...firstReleases],neutral,firstReleases),recent=curated.recent,lead=curated.buildAround;
       directoryReplaceResults(results,commanderLandingMarkup({lead,recent,layout:archiveLayout(),cardList,missing}));
       if(focusSelector)results.querySelector(focusSelector)?.focus({preventScroll:true});
       return;
@@ -18073,7 +18079,7 @@ function bindCommanderBrowse(input,results){
       directoryEmpty("No commanders match","Try another name or clear a filter.");
     const stateText=missing?"Catalog unavailable. Showing matches already on this device.":"";
     directoryReplaceResults(results,archiveCategories()+'<section class="directory-section commander-results"><div class="directory-heading-row archive-result-heading"><h2 class="directory-heading">'+
-      o(query?"Commander search":commanderBrowse.role?commanderBrowse.role+" commanders":filters.colors?directoryLabels[filters.colors]+" commanders":{discover:"Commander results",new:"New Commanders",all:"All Commanders","for-you":"Build-around commanders","hidden-gems":"Focused mechanics"}[commanderBrowse.tab])+'</h2>'+archiveLayout()+'</div>'+
+      o(query?"Commander search":commanderBrowse.role?commanderBrowse.role+" commanders":filters.colors?directoryColorComboLabel(filters.colors)+" commanders":{discover:"Commander results",new:"New Commanders",all:"All Commanders","for-you":"Build-around commanders","hidden-gems":"Focused mechanics"}[commanderBrowse.tab])+'</h2>'+archiveLayout()+'</div>'+
       (stateText?'<p class="credit" role="status">'+stateText+'</p>':"")+
       (!query&&["for-you","hidden-gems"].includes(commanderBrowse.tab)?'<p class="commander-general">'+
         (commanderBrowse.tab==="for-you"?"Card-text evidence for commanders with multiple deckbuilding strengths. Not a power rating.":"Card-text evidence for specific mechanics or creature themes. Not a measure of popularity.")+'</p>':"")+
@@ -18086,8 +18092,11 @@ function bindCommanderBrowse(input,results){
     if(rail)rail.scrollLeft=railScroll;
     if(focusSelector)results.querySelector(focusSelector)?.focus({preventScroll:true});
   };
-  const local=()=>[...(commanderBrowse.tab==="for-you"&&!input.value.trim()?commanderStarterPool():commanderLocalPool()),
-    ...(!G||G.error?[]:xa())];
+  const local=()=>{
+    const publicReleaseRows=!G||G.error?[]:xa();
+    if((commanderBrowse.tab==="new"&&!input.value.trim())||commanderBrowse.age==="Last 90 days"||commanderBrowse.age==="Upcoming")return publicReleaseRows;
+    return [...(commanderBrowse.tab==="for-you"&&!input.value.trim()?commanderStarterPool():commanderLocalPool()),...publicReleaseRows];
+  };
   function update(delay=0,{append=false}={}){
     if(!results.isConnected)return;
     const mine=++revision;
@@ -18147,6 +18156,15 @@ function bindCommanderBrowse(input,results){
       h.prefs.commanderBrowseLayout=mode;persistDeviceLocalState();if(lastPool)render(lastPool,lastMissing);else update();
       results.querySelector('[data-commander-layout="'+mode+'"]')?.focus({preventScroll:true});
     }
+  });
+  results.addEventListener("change",event=>{
+    const field=event.target.closest("[data-commander-identity]");
+    if(!field)return;
+    const colors=field.value;
+    if(!commanderColorIdentities().includes(colors))return;
+    commanderBrowse.tab="all";commanderBrowse.role="";commanderBrowse.age="";commanderBrowse.eligibility="";commanderBrowse.scroll=0;screen.scrollTop=0;
+    setDiscoveryFilterPrefs({colors,colorMode:"commander-exact"});persistDeviceLocalState();directorySyncFilterButton();update();
+    results.querySelector('[data-commander-tab="all"]')?.focus({preventScroll:true});
   });
   directorySyncFilterButton();
   const saved=commanderBrowse.pageState;
@@ -18593,10 +18611,17 @@ function discoveryStrategyPaths(commanders=false){
       '<button type="button" class="discovery-path" title="'+o(discoveryStrategyCardArt[scene].card+' · Illustrated by '+discoveryStrategyCardArt[scene].artist)+'" style="--strategy-x:'+(scene%2*100)+'%;--strategy-y:'+(Math.floor(scene/2)*25)+'%" '+(commanders?'data-commander-strategy="'+o(role)+'"':'data-a="cxstrategy" data-v="'+o(query)+'"')+
       '><span><b>'+o(name)+'</b><small>'+o(detail)+'</small></span>'+m.next+'</button>').join("")+'</div>'+credits+'</section>';
 }
+function commanderColorIdentities(){
+  const colors=["W","U","B","R","G"];
+  const identities=["C"];
+  for(let mask=1;mask<32;mask++)identities.push(colors.filter((_,i)=>mask&(1<<i)).join(""));
+  return identities.sort((a,b)=>(a==="C"?0:a.length)-(b==="C"?0:b.length));
+}
 function discoveryColorPaths(){
   return '<section class="directory-section discovery-colors"><h2 class="directory-heading">Explore by color identity</h2><div class="discovery-color-grid">'+
     Object.entries(directoryLabels).map(([color,label])=>'<button type="button" data-commander-color="'+color+'" aria-label="Explore '+o(label)+' color identity"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#mana-pip-'+color+'"></use></svg><span>'+o(label)+'</span></button>').join("")+
-    '</div><p class="credit">Includes the selected color; colorless matches colorless only.</p></section>';
+    '</div><label class="commander-identity-picker"><span>All color identities</span><select data-commander-identity aria-label="Choose an exact color identity"><option value="">Choose colors</option>'+
+    commanderColorIdentities().map(colors=>'<option value="'+colors+'">'+o(directoryColorComboLabel(colors))+'</option>').join("")+'</select></label></section>';
 }
 function commanderEditorialSpotlight(row,personal){
   if(!row)return "";
