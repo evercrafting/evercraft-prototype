@@ -10155,18 +10155,18 @@ function Qc(e){var t={W:"white",U:"blue",B:"black",R:"red",G:"green"};return e.l
     '<div class="chips overview-facts" aria-label="Saved deck statistics"><span class="chip overview-legality">'+
       '<b class="n" id="ov-total">'+count+'</b> / 100 '+(status!=="invalid"?'<span class="pos">'+m.check+"Legal</span>":'<span class="neg">not yet</span>')+
     '</span><span class="chip gcchip">'+m.spark+'<b class="n">'+gameChangers+'</b> Game Changers</span>'+
-    overviewMarketMarkup(deck)+infiniteComboBadge(deck)+'</div>'+overviewMarketNote(deck)+overviewActions(deck)+
+    overviewMarketMarkup(deck)+infiniteComboBadge(deck)+'</div>'+overviewActions(deck)+
     (current&&Number.isFinite(run.score)?overviewRatings(deck,run):"")+Vt()+overviewQuickView(deck,lands,mana,count,run,current)+
     '</div></section></main>';
 }
 // The overview's emblem is a broad, rounded heraldic shield. Its ornament
 // is decorative; the saved bracket remains the only source of its number.
 function overviewBracketEmblem(ordinal){
-  return '<span class="bn n" id="ovbracket"><svg class="overview-shield" viewBox="0 0 64 66" aria-hidden="true" focusable="false"><path d="M32 4 58 14v16c0 14-11 26-26 33C17 56 6 44 6 30V14Z" fill="#131414" stroke="#e8bb79" stroke-width="3" stroke-linejoin="round"/><path d="M32 7 55 16v14c0 13-10 23-23 30" fill="none" stroke="#f8dfad" stroke-width=".65" opacity=".65"/></svg><span>'+ordinal+'</span></span>';
+  return '<span class="bn n" id="ovbracket">'+overviewBracketLaurels()+'<svg class="overview-shield" viewBox="0 0 64 66" aria-hidden="true" focusable="false"><path d="M32 4 58 14v16c0 14-11 26-26 33C17 56 6 44 6 30V14Z" fill="#131414" stroke="#e8bb79" stroke-width="3" stroke-linejoin="round"/><path d="M32 7 55 16v14c0 13-10 23-23 30" fill="none" stroke="#f8dfad" stroke-width=".65" opacity=".65"/></svg><span>'+ordinal+'</span></span>';
 }
 function overviewBracketLaurels(){
   const branch='<path d="M32 69C15 62 7 47 9 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M10 29C2 19 7 10 15 6c1 10-1 16-5 23Zm-1 13C0 38-2 29 1 23c8 4 12 10 8 19Zm4 10C4 52-2 44 0 37c8 1 13 7 13 15Zm8 11C11 64 4 59 3 52c9-1 15 4 18 11Zm12 7C23 76 15 72 12 66c8-4 16-2 21 4ZM10 38c-1-10 6-15 12-17-1 9-5 15-12 17Zm4 12c-1-9 5-15 11-18 2 9-3 15-11 18Zm8 12c-3-8 1-16 7-20 4 8 0 16-7 20Z"/>';
-  return '<svg class="overview-bracket-laurels" viewBox="0 0 180 80" preserveAspectRatio="none" aria-hidden="true" focusable="false"><g fill="currentColor" transform="translate(4 3)">'+branch+'</g><g fill="currentColor" transform="translate(176 3) scale(-1 1)">'+branch+'</g></svg>';
+  return '<svg class="overview-bracket-laurels" viewBox="0 0 100 70" preserveAspectRatio="none" aria-hidden="true" focusable="false"><g fill="currentColor" transform="translate(1 7) scale(.78)">'+branch+'</g><g fill="currentColor" transform="translate(99 7) scale(-.78 .78)">'+branch+'</g></svg>';
 }
 function overviewRatings(deck,run){
   const report=commanderDisplayReport(deck,run);
@@ -10177,7 +10177,7 @@ function overviewRatings(deck,run){
   return '<div class="duo overview-ratings"><a class="glass sc" href="#/analysis/'+o(deck.id)+'" aria-label="View analysis">'+
     '<div class="k overview-rating-title">EverCraft Score</div><div class="row">'+overviewScoreDial(run.score)+'</div></a>'+
     '<a class="glass br" href="#/analysis/'+o(deck.id)+'?section=bracket"><div class="k overview-rating-title">Commander Bracket</div><div class="row">'+
-    overviewBracketLaurels()+overviewBracketEmblem(ordinal)+'<span class="brs"><strong class="overview-bracket-label">'+o(label)+'</strong>'+
+    overviewBracketEmblem(ordinal)+'<span class="brs"><strong class="overview-bracket-label">'+o(label)+'</strong>'+
     '<span class="why"><span>Why this bracket?</span>'+m.next+'</span></span></div></a></div>';
 }
 function overviewCommanderEntry(commanders,cover,deck){
@@ -10247,7 +10247,7 @@ function overviewRoleMarkup(run,deck){
   const view=analysisEvidenceView(run,deck);
   const max=Math.max(1,...overviewRoleEntries.map(([,key])=>Number.isFinite(view.counts[key])?view.counts[key]:0));
   return '<section class="overview-role-disclosure" aria-labelledby="overview-role-title"><div class="overview-panel-heading">'+
-    '<h2 id="overview-role-title">Card roles</h2><button type="button" class="overview-view-roles" data-a="overview-role-cards" aria-haspopup="dialog">View cards '+m.next+'</button></div>'+
+    '<h2 id="overview-role-title">Card roles</h2></div>'+
     '<ul class="overview-role-grid">'+overviewRoleEntries.map(([label,key,icon])=>{
       const count=view.counts[key];
       if(!Number.isFinite(count))return "";
@@ -10255,26 +10255,6 @@ function overviewRoleMarkup(run,deck){
         '<span class="overview-role-name">'+o(label)+'</span><span class="overview-role-track" aria-hidden="true"><span style="--role-width:'+count/max*100+'%"></span></span><b class="n">'+count+'</b></li>';
     }).join("")+'</ul></section>';
 }
-I["overview-role-cards"]=(_data,button)=>{
-  const deck=E,run=ue();
-  if(!deck||Ht()!=="current"||!run?.engine)return;
-  const view=analysisEvidenceView(run,deck);
-  const content=overviewRoleEntries.map(([label,key])=>{
-    const count=view.counts[key];
-    if(!Number.isFinite(count))return "";
-    const rows=view.savedEngineRoles[key],unavailable=view.unmatchedEngineRoles.has(key);
-    return '<details class="overview-role-evidence"><summary>'+o(label)+' <b class="n">'+count+'</b></summary>'+
-      (unavailable?'<p class="credit">'+o(analysisUnmatchedRoleEvidence)+'</p>':"")+
-      (rows?.length?analysisEvidenceCards(rows,"overview-role-"+key):unavailable?"":'<p class="credit">'+
-      (count&&!rows?"Card-level evidence was not saved with this run. Analyze again to refresh.":"No cards identified in this role.")+'</p>')+'</details>';
-  }).join("");
-  const sheet=le('<div class="pk-head"><div><h3 id="overview-role-cards-title">Card roles</h3><small>Saved analysis</small></div>'+
-    '<button type="button" class="ec-floating-control ib" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
-    '<p class="credit">Roles can overlap. Card flow can include effects that put lands into hand.</p>'+content,
-    "picker overview-role-sheet",{returnFocus:button});
-  sheet.setAttribute("aria-labelledby","overview-role-cards-title");
-  sheet.querySelector('[data-a="closesheet"]').focus({preventScroll:true});
-};
 function overviewQuickView(deck,lands,mana,count,run,current){
   return '<div class="overview-lower"><section class="overview-snapshot" aria-labelledby="overview-snapshot-title"><h2 id="overview-snapshot-title">Deck at a glance</h2>'+
     '<dl class="overview-key-stats"><div><dt>Effective lands</dt><dd class="n">'+D+'<path d="m2.5 19 7-11 4.1 6.4 2.9-4.4 5 9z"/></svg>'+lands.eff+'</dd>'+
@@ -12068,7 +12048,7 @@ function analysisEvidenceCards(rows,context){
 }
 document.addEventListener("toggle",event=>{
   const details=event.target;
-  if(!details.open||!details.closest?.(".analysis-screen,.deck-overview,.overview-role-sheet"))return;
+  if(!details.open||!details.closest?.(".analysis-screen,.deck-overview"))return;
   for(const template of details.querySelectorAll("template.analysis-lazy-evidence")){
     if(template.closest("details")!==details)continue;
     const content=template.content.firstElementChild;
@@ -15724,23 +15704,14 @@ function updateRenderedCoverMarkets(){
 }
 function overviewMarketMarkup(deck){
   const summary=deckMarketSummary(deck);
-  return '<span class="chip overview-market">'+m.layers+'<b class="n" id="deck-overview-price" title="USD deck value">'+o(deckMarketAmount(summary))+"</b></span>";
-}
-function overviewMarketNote(deck){
-  const notes=deckMarketNotes(deckMarketSummary(deck)).join(" · ");
-  return '<p class="credit" id="deck-overview-price-note"'+(notes?"":" hidden")+'>'+o(notes)+'</p>';
+  return '<span class="chip overview-market">'+m.layers+'<b class="n" id="deck-overview-price" title="USD deck value" aria-label="'+o(deckMarketAccessibleLabel(summary))+'">'+o(deckMarketAmount(summary))+"</b></span>";
 }
 function updateOverviewMarket(){
   const element=document.getElementById("deck-overview-price");
   if(!element||!E)return;
-  const summary=deckMarketSummary(E),amount=deckMarketAmount(summary);
+  const summary=deckMarketSummary(E),amount=deckMarketAmount(summary),label=deckMarketAccessibleLabel(summary);
   if(element.textContent!==amount)element.textContent=amount;
-  const note=document.getElementById("deck-overview-price-note");
-  if(note){
-    const label=deckMarketNotes(summary).join(" · ");
-    if(note.textContent!==label)note.textContent=label;
-    note.hidden=!label;
-  }
+  if(element.getAttribute("aria-label")!==label)element.setAttribute("aria-label",label);
 }
 function isPaperPrintingFor(row,oracle){
   return !!oracle&&row?.oracle_id===oracle&&typeof row.id==="string"&&!!row.id&&

@@ -5,6 +5,7 @@
   --ec-type-page:min(clamp(1.875rem,8.2vw,2rem),max(34px,12vw));
   --ec-type-page-weight:680;--ec-type-page-tracking:-.026em;
   --ec-type-secondary:clamp(.75rem,3.25vw,.8125rem);--ec-type-secondary-weight:600;
+  --ec-cinematic-champagne:#e4dbcb;--ec-cinematic-greeting-silver:#b7b7b7;
   --ec-type-possessive:min(clamp(.9375rem,4.1vw,1rem),max(17px,7vw));
   --ec-type-section:clamp(1.3125rem,5.6vw,1.4375rem);--ec-type-section-weight:650;
   --ec-type-tool-title:clamp(1rem,4.3vw,1.0625rem);--ec-type-tool-copy:clamp(.8125rem,3.6vw,.875rem);
@@ -7145,6 +7146,14 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
   position:absolute;inset:auto 0 0;z-index:2;padding:16px var(--primary-art-gutter) 18px;
   text-shadow:0 2px 16px var(--bg)
 }
+/* Shared cinematic caption palette: only the supporting illustrated text.
+   Keep the approved main title ink, motion, typography and artwork intact. */
+:is(.primary-five>.primary-five-banner,.ec-cinematic-header)>.primary-banner-caption [data-illustrated-subtitle]{
+  color:var(--ec-cinematic-champagne)
+}
+.primary-five .primary-banner-caption #greet:has(#home-greeting-name:not(:empty)) #home-greeting-time{
+  color:var(--ec-cinematic-greeting-silver)
+}
 .magic-screen.primary-five>.magic-original-art>.primary-banner-caption{padding-inline-end:70px}
 .magic-screen.primary-five>.magic-original-art:has(>.magic-reminder-manager[open]){overflow:visible}
 @media(min-width:650px){
@@ -8754,6 +8763,10 @@ main.magic-screen.primary-five .magic-lair-series>h3{
   --overview-edge: #303134;
   --overview-titanium: #aeb7c2;
   --overview-champagne: #d8c3a0;
+  /* EverCraft Jade: data visualization only, not status or Commander identity. */
+  --overview-jade: #62ad91;
+  --overview-jade-light: #8accb0;
+  --overview-jade-deep: #397f68;
 }
 #app>.bar.over:has(+main.deck-overview):not(.scrolled) {
   background: transparent !important;
@@ -8797,7 +8810,7 @@ main.magic-screen.primary-five .magic-lair-series>h3{
   display: grid;
   gap: 2px;
   min-width: 0;
-  padding-block-end: 4px;
+  padding-block-end: 0;
   grid-area: 1/1/2/2;
 }
 .deck-overview .overview-identity .eyebrow {
@@ -8810,7 +8823,7 @@ main.magic-screen.primary-five .magic-lair-series>h3{
   align-items: center;
   gap: 3px;
 }
-.deck-overview .overview-identity .by { margin: 0; color: var(--soft); font-size: 13px; line-height: 1.25; }
+.deck-overview .overview-identity .by { margin: 4px 0 0; color: var(--soft); font-size: 13px; line-height: 1.25; }
 .deck-overview .overview-identity .decklist-title,
 .deck-overview .lay:has(.lay-art[data-overview-full-card]) .overview-identity .decklist-title {
   font-size: clamp(20px,6.2vw,36px);
@@ -8877,7 +8890,6 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 }
 .deck-overview .overview-facts .combo-none { color: var(--muted); font-weight: 500; }
 .deck-overview .overview-facts .combo-found { color: var(--gc,#e9ba72); }
-.deck-overview #deck-overview-price-note { margin: 3px 0 0; font-size: 10px; line-height: 1.25; }
 .deck-overview .overview-actions { margin-top: 11px; gap: 8px; }
 .deck-overview .overview-actions .btn {
   min-height: 48px;border-radius: 12px;font-size: 16px;font-weight: 650;background: var(--overview-panel);
@@ -8924,7 +8936,9 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 .deck-overview .overview-ratings .overview-fire-ring b { font-size:clamp(23px,6.4vw,29px); }
 .deck-overview .overview-ratings .glass.br .row { justify-content:center;gap:5px;isolation:isolate; }
 .deck-overview .overview-bracket-laurels {
-  position:absolute;inset:5% 0 0;width:100%;height:90%;color:#343536;opacity:.48;z-index:-1;pointer-events:none;
+  /* Keep the paired ornament on the emblem, never behind the bracket label. */
+  position:absolute;inset:4% -3px auto;width:calc(100% + 6px);height:96%;
+  color:#76654c;opacity:.65;z-index:-1;pointer-events:none;
 }
 .deck-overview .overview-ratings .glass.br .bn {
   position:relative;isolation:isolate;display:grid;place-items:center;flex:none;
@@ -8963,13 +8977,6 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 }
 .deck-overview .overview-panel-heading h2 { margin:0;font-size:17px;font-weight:650;white-space:nowrap; }
 .deck-overview .overview-panel-heading small { font-size:13px;white-space:nowrap;color:var(--soft); }
-.deck-overview .overview-view-roles {
-  min-height:44px;margin-block:-10px;display:inline-flex;align-items:center;gap:2px;
-  border:0;background:transparent;color:var(--soft);font:inherit;font-size:13px;white-space:nowrap;
-  padding:0 1px;cursor:pointer;
-}
-.deck-overview .overview-view-roles svg { width:13px;height:13px; }
-.deck-overview .overview-view-roles:focus-visible { outline:2px solid var(--chrome-accent);outline-offset:1px;border-radius:5px; }
 .deck-overview .overview-curve-content { background:none;border:0;padding:10px 0 2px;margin:0; }
 .deck-overview .overview-curve-content ol { gap:5px;position:relative; }
 .deck-overview .overview-curve-content ol::after { content:"";position:absolute;inset:auto 0 17px;border-bottom:1px solid var(--overview-edge);pointer-events:none; }
@@ -8981,7 +8988,7 @@ main.magic-screen.primary-five .magic-lair-series>h3{
   position:absolute;inset:auto 0 calc(21px + var(--curve-height) * var(--curve-fraction));
   text-align:center;line-height:15px;font-size:13px;
 }
-.deck-overview .overview-curve-bar { width:clamp(12px,72%,38px);height:calc(var(--curve-height) * var(--curve-fraction));background:linear-gradient(180deg,#e1e6ea,var(--overview-titanium) 42%,#677583); }
+.deck-overview .overview-curve-bar { width:clamp(12px,72%,38px);height:calc(var(--curve-height) * var(--curve-fraction));background:linear-gradient(180deg,var(--overview-jade-light),var(--overview-jade) 42%,var(--overview-jade-deep)); }
 .deck-overview .overview-curve-content p { line-height:1.35; }
 .deck-overview .overview-role-grid { display:grid;gap:2px;margin:0;padding:0;list-style:none; }
 .deck-overview .overview-role-metric {
@@ -8992,18 +8999,8 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 .deck-overview .overview-role-icon svg { width:18px;height:18px; }
 .deck-overview .overview-role-name { min-width:0;line-height:1.15;overflow-wrap:anywhere; }
 .deck-overview .overview-role-metric > b { text-align:end;font-variant-numeric:tabular-nums;font-size:14px; }
-.deck-overview .overview-role-track { height:6px;background:#303235;border-radius:999px;overflow:hidden; }
-.deck-overview .overview-role-track > span { display:block;height:100%;width:var(--role-width);background:linear-gradient(180deg,#d6dbe1,#8996a3);border-radius:inherit; }
-.overview-role-sheet .overview-role-evidence > summary {
-  display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:7px 0;
-  border-bottom:1px solid var(--ec-tonal-divider);font-weight:600;cursor:pointer;
-}
-.overview-role-sheet .overview-role-evidence > summary:focus-visible { outline:2px solid var(--chrome-accent); }
-.overview-role-sheet .analysis-card-gallery { margin:0;padding:0;list-style:none; }
-.overview-role-sheet .analysis-card-gallery button { width:100%;text-align:start;border:0;background:transparent;color:var(--text);font:inherit; }
-.overview-role-sheet .analysis-card-gallery.directory-grid button { display:grid;gap:4px;align-content:start; }
-.overview-role-sheet .analysis-card-gallery.directory-list button { display:grid;grid-template-columns:54px 1fr auto;align-items:center;gap:8px;min-height:44px; }
-.overview-role-sheet .analysis-card-gallery img { width:100%;height:auto;aspect-ratio:488/680;object-fit:contain; }
+.deck-overview .overview-role-track { height:6px;background:#2b3531;border-radius:999px;overflow:hidden; }
+.deck-overview .overview-role-track > span { display:block;height:100%;width:var(--role-width);background:var(--overview-jade);border-radius:inherit; }
 @media (min-width: 375px) {
   .deck-overview .overview-ratings .glass.br .why > span {white-space:nowrap;}
 }
