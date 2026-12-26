@@ -76,14 +76,15 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
   await query.fill(name);
   await page.getByRole('button',{name:'Switch to list view'}).tap();
   await page.getByRole('button',{name:'Switch to grid view'}).tap();
-  const row=page.locator('.synergy-results [data-synergy-name]').first();
+  const row=page.locator('.synergy-results [data-synergy-name='+JSON.stringify(name)+']');
   const image=row.locator('img.synergy-row-art');
   await image.waitFor({state:'attached'});
   assert.notEqual(await image.getAttribute('src'),source.small,'cached tiny image cannot become the final grid artwork');
   assert.equal(await image.evaluate(el=>el.hidden),true,'large art remains hidden until decoded');
   releaseLarge();
   await page.waitForFunction(({name,large})=>[...document.querySelectorAll('.synergy-results [data-synergy-name]')].find(row=>row.dataset.synergyName===name)?.querySelector('img')?.getAttribute('src')===large,{name,large:source.large},{timeout:25000});
-  assert.equal(await image.evaluate(el=>el.naturalWidth),672);
+  await page.waitForFunction(({name,large})=>{const el=[...document.querySelectorAll('.synergy-results [data-synergy-name]')].find(row=>row.dataset.synergyName===name)?.querySelector('img.synergy-row-art');return el?.currentSrc===large&&el.complete&&el.naturalWidth===672&&!el.hidden},{name,large:source.large},{timeout:25000});
+   assert.equal(await image.evaluate(el=>el.naturalWidth),672);
   assert.equal(await image.evaluate(el=>el.hidden),false);
   const cornerShot=await image.screenshot({scale:"css",animations:"disabled"});
   const pixels=await page.evaluate(async base64=>{
@@ -108,7 +109,7 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
   // Open the actual shared fullscreen viewer. Native OS callout itself
   // requires hardware; verify its raw-source admission and decoded handoff.
   await row.tap();
-  const center=page.locator(".viewer .slot:not(.side) .slide");
+  const center=page.locator(".viewer #track .slot:not(.side) .slide[data-art-name="+JSON.stringify(name)+"]");
   await center.waitFor({timeout:20000});
   await center.tap();
   const full=page.locator(".lb .lb-img:not([aria-hidden])");
