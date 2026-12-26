@@ -18866,9 +18866,12 @@ function directoryReplaceResults(root,markup,append=false){
   const focusedPrinting=active?.matches("summary")?active.closest(whySelector)?.dataset.recPrinting:null;
   root.innerHTML=markup;
   syncDirectoryGridDensity(root);
-  bindInstantPicker(root.querySelector("#directory-result-sort"));
-  // A sort may replace its own results. Restore only the matching live trigger.
-  if(active?.id==="directory-result-sort-trigger")root.querySelector("#directory-result-sort-trigger")?.focus({preventScroll:true});
+  // Only search-result markup owns this picker. Recommendations and printings
+  // keep their existing render and focus paths without extra selector queries.
+  if(markup.includes('data-directory-sort')){
+    bindInstantPicker(root.querySelector("#directory-result-sort"));
+    if(active?.id==="directory-result-sort-trigger")root.querySelector("#directory-result-sort-trigger")?.focus({preventScroll:true});
+  }
   let replacementSummary=null;
   for(const why of root.querySelectorAll(whySelector)){
     const printing=why.dataset.recPrinting;
