@@ -34,3 +34,17 @@ export function unchangedAutomaticFailure({status,repo,main}){
      !/^[1-9][0-9]*$/.test(status.target_url.slice(runPrefix.length)))return false;
   return /^(?:unit suites failed or regressed on the merge with main|standard checks did not pass on this exact head:|check failed:)/.test(status.description);
 }
+
+// The final writer may be cancelled after recording progress, or its redispatch
+// may be lost. A stale, trusted progress receipt must not permanently strand
+// an opted-in PR. Metadata/approval holds are deliberately ineligible.
+export function stalePendingProgress({status,repo,main}){
+  if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo||'')||!SHA.test(main||''))return false;
+  const previous=receiptBase(status?.description);
+  if(!previous||previous===main||status?.context!=='evercraft/release-gate'||status.state!=='pending'||
+     status.creator?.login!=='github-actions[bot]')return false;
+  const prefix='https://github.com/'+repo+'/actions/runs/';
+  if(typeof status.target_url!=='string'||!status.target_url.startsWith(prefix)||
+     !/^[1-9][0-9]*$/.test(status.target_url.slice(prefix.length)))return false;
+  return /^(?:checking policy, tests and other checks|main moved; re-evaluating|candidate moved; re-evaluating|main changed after owner review; fresh evaluation required|tested OK merged with main; updating the branch with main|reconciled generated shell; new exact-head checks required) \[base:[a-f0-9]{40}\]$/.test(status.description);
+}

@@ -10,13 +10,13 @@ export async function reviewReadiness({api,repo,pr,head,base,runId,wait=waitForO
      !/^\d+$/.test(String(runId||'')))throw Error('Invalid native review scope');
   const matches=async()=>{
     const [p,ref]=await Promise.all([api('repos/'+repo+'/pulls/'+pr),api('repos/'+repo+'/git/ref/heads/main')]);
-    return p?.state==='open'&&p.base?.ref==='main'&&p.head?.repo?.full_name===repo&&p.head?.sha===head&&ref?.object?.sha===base;
+    return p?.state==='open'&&(p.draft!==true||p.user?.id===368116457&&p.user?.type==='Bot')&&p.base?.ref==='main'&&p.head?.repo?.full_name===repo&&p.head?.sha===head&&ref?.object?.sha===base;
   };
-  if(!await matches())return {ok:false,reason:'head or main moved before native review'};
-  const checks=await wait({api,repo,head,runId});
+  if(!await matches())return {ok:false,reason:'head, base or release readiness changed before review'};
+  const checks=await wait({api,repo,head,runId,isCurrent:matches});
   if(!checks.ok)return checks;
   if(!await verify({api,repo,main:base}))return {ok:false,reason:'previous live revision not yet verified'};
-  if(!await matches())return {ok:false,reason:'head or main moved before native review'};
+  if(!await matches())return {ok:false,reason:'head, base or release readiness changed before review'};
   return {ok:true};
 }
 async function main(){

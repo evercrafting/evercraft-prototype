@@ -3,10 +3,11 @@
 // status alone. Ignore action_required only as the existing gate does: its
 // own independent standard jobs must still pass.
 export async function waitForOtherHeadChecks({api,repo,head,runId,log=console.log,
-  now=Date.now,sleep=ms=>new Promise(r=>setTimeout(r,ms)),maxWaitMs=30*60000}){
+  isCurrent=async()=>true,now=Date.now,sleep=ms=>new Promise(r=>setTimeout(r,ms)),maxWaitMs=30*60000}){
   if(!/^[a-f0-9]{40}$/.test(head||'')||!/^\d+$/.test(String(runId||'')))throw Error('Invalid exact check scope');
   const deadline=now()+maxWaitMs;
   for(;;){
+    if(!await isCurrent())return {ok:false,stale:true,reason:'candidate superseded while awaiting checks'};
     const all=[];
     for(let page=1;page<=20;page++){
       const result=await api('repos/'+repo+'/commits/'+head+'/check-runs?per_page=100&page='+page);
@@ -15,6 +16,7 @@ export async function waitForOtherHeadChecks({api,repo,head,runId,log=console.lo
       if(result.check_runs.length<100)break;
       if(page===20)throw Error('Exact-head check list exceeds safe bound');
     }
+    if(!await isCurrent())return {ok:false,stale:true,reason:'candidate superseded while awaiting checks'};
     const runs=all.filter(c=>!String(c.details_url||'').includes('/runs/'+runId+'/'));
     const open=runs.filter(c=>c.status!=='completed');
     const unapproved=runs.filter(c=>c.conclusion==='action_required');
