@@ -36,16 +36,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Verify installed Social and card/viewer journeys
+      - name: Prepare pinned browser dependencies
         env:
           EVERCRAFT_SOCIAL_DEVICE: ${{ matrix.device }}
         run: |
           set -euo pipefail
           npm install --prefix "$RUNNER_TEMP/username-browser" --no-audit --no-fund playwright@1.56.1
+          if [[ "$EVERCRAFT_SOCIAL_DEVICE" == 'iPhone 13' ]]; then
+            node .github/release/prepare-webkit.mjs "$RUNNER_TEMP/username-browser/node_modules/.bin/playwright"
+          fi
+      - name: Verify installed Social and card/viewer journeys
+        env:
+          EVERCRAFT_SOCIAL_DEVICE: ${{ matrix.device }}
+        run: |
+          set -euo pipefail
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/username-browser/node_modules/playwright"
           export EVERCRAFT_QA_CHROMIUM="$(command -v google-chrome)"
           if [[ "$EVERCRAFT_SOCIAL_DEVICE" == 'iPhone 13' ]]; then
-            "$RUNNER_TEMP/username-browser/node_modules/.bin/playwright" install --with-deps webkit
             export EVERCRAFT_ACCOUNT_QA_ENGINE=webkit
           else
             export EVERCRAFT_ACCOUNT_QA_ENGINE=chromium
@@ -76,16 +83,23 @@ jobs:
           # PR checkout is the merge result. The first parent is its base.
           changed=$(git diff --name-only HEAD^1 HEAD -- tests/fixtures/responsive-layout-targets.json tests/support/responsive-layout-targets.cjs tests/responsive-layout-targets.test.cjs tests/home-responsive.browser.cjs tests/library-responsive.browser.cjs)
           if [[ -n "$changed" ]]; then echo 'required=yes' >> "$GITHUB_OUTPUT"; else echo 'required=no' >> "$GITHUB_OUTPUT"; fi
-      - name: Verify sign-out, account, motion and additive browser journeys
+      - name: Prepare pinned browser dependencies
         env:
           EVERCRAFT_SOCIAL_DEVICE: ${{ matrix.device }}
         run: |
           set -euo pipefail
           npm install --prefix "$RUNNER_TEMP/username-browser" --no-audit --no-fund playwright@1.56.1
+          if [[ "$EVERCRAFT_SOCIAL_DEVICE" == 'iPhone 13' ]]; then
+            node .github/release/prepare-webkit.mjs "$RUNNER_TEMP/username-browser/node_modules/.bin/playwright"
+          fi
+      - name: Verify sign-out, account, motion and additive browser journeys
+        env:
+          EVERCRAFT_SOCIAL_DEVICE: ${{ matrix.device }}
+        run: |
+          set -euo pipefail
           export EVERCRAFT_PLAYWRIGHT="$RUNNER_TEMP/username-browser/node_modules/playwright"
           export EVERCRAFT_QA_CHROMIUM="$(command -v google-chrome)"
           if [[ "$EVERCRAFT_SOCIAL_DEVICE" == 'iPhone 13' ]]; then
-            "$RUNNER_TEMP/username-browser/node_modules/.bin/playwright" install --with-deps webkit
             export EVERCRAFT_ACCOUNT_QA_ENGINE=webkit
           else
             export EVERCRAFT_ACCOUNT_QA_ENGINE=chromium
@@ -148,3 +162,4 @@ jobs:
         run: |
           test "$SOCIAL_RESULT" = success
           test "$SIGNOUT_RESULT" = success
+
