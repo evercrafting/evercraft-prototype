@@ -9,6 +9,15 @@ safe-area or scrolling owner. Preserve the existing responsive image files,
 branding, image credit/rights treatment, exact deck covers and caption motion.
 Use the shared `primaryArtwork` component and `ec-cinematic-header` class for an
 artwork-bearing primary destination, not a card viewer or individual deck cover.
+Cinematic secondary captions above the main title use the shared Soft Champagne
+token `--ec-cinematic-champagne` (#E4DBCB) on the existing
+`data-illustrated-subtitle` role. On personalized Home, the salutation is muted
+silver (#B7B7B7) and the player name is champagne; a standalone greeting stays
+champagne. Preserve the existing ivory title, font, sizing, placement, contrast
+gradient and independent entry motion. Future artwork-bearing destinations
+reuse this semantic role when genuine secondary copy exists; never add filler
+copy or recolor card metadata, ordinary section headings, icons or controls.
+
 A native Social dialog or a Collections/Binder detail header is not an excuse
 to add a duplicate app header or change sign-in, overlays or persistence.
 

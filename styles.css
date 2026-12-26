@@ -5,6 +5,7 @@
   --ec-type-page:min(clamp(1.875rem,8.2vw,2rem),max(34px,12vw));
   --ec-type-page-weight:680;--ec-type-page-tracking:-.026em;
   --ec-type-secondary:clamp(.75rem,3.25vw,.8125rem);--ec-type-secondary-weight:600;
+  --ec-cinematic-champagne:#e4dbcb;--ec-cinematic-greeting-silver:#b7b7b7;
   --ec-type-possessive:min(clamp(.9375rem,4.1vw,1rem),max(17px,7vw));
   --ec-type-section:clamp(1.3125rem,5.6vw,1.4375rem);--ec-type-section-weight:650;
   --ec-type-tool-title:clamp(1rem,4.3vw,1.0625rem);--ec-type-tool-copy:clamp(.8125rem,3.6vw,.875rem);
@@ -7144,6 +7145,14 @@ body.chrome #listmain .list-chrome:not(:has(img[data-commander-full-card]:not([h
 :is(.primary-five>.primary-five-banner,.ec-cinematic-header)>.primary-banner-caption{
   position:absolute;inset:auto 0 0;z-index:2;padding:16px var(--primary-art-gutter) 18px;
   text-shadow:0 2px 16px var(--bg)
+}
+/* Shared cinematic caption palette: only the supporting illustrated text.
+   Keep the approved main title ink, motion, typography and artwork intact. */
+:is(.primary-five>.primary-five-banner,.ec-cinematic-header)>.primary-banner-caption [data-illustrated-subtitle]{
+  color:var(--ec-cinematic-champagne)
+}
+.primary-five .primary-banner-caption #greet:has(#home-greeting-name:not(:empty)) #home-greeting-time{
+  color:var(--ec-cinematic-greeting-silver)
 }
 .magic-screen.primary-five>.magic-original-art>.primary-banner-caption{padding-inline-end:70px}
 .magic-screen.primary-five>.magic-original-art:has(>.magic-reminder-manager[open]){overflow:visible}
