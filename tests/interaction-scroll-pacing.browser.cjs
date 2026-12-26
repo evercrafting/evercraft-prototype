@@ -3,6 +3,7 @@
 const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
+const {fixtureNetworkLifecycle}=require("./support/fixture-network-lifecycle.cjs");
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
 const width=Number(process.env.EC_MOTION_WIDTH||390);
 const med=values=>q(values,.5);
@@ -18,6 +19,7 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
     "/"+new URL(host.base).host+"/feed5.json?v=zeta-sale-details1"
   ]);
   const fixtureEvidence=new WeakMap();
+  const fixtureNetworks=new WeakMap(),fixturePhases=new WeakMap();
   const observedFeeds=new Set();
   function record(evidence,request){
     const u=new URL(request.url()),key="/"+u.host+u.pathname+u.search;
@@ -26,11 +28,13 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
   async function fixture(profile){
   const context=await browser.newContext({...profile,viewport:{width,height:650},serviceWorkers:"block",reducedMotion:"no-preference"});
   const evidence=new Set();fixtureEvidence.set(context,evidence);
+  const network=fixtureNetworkLifecycle(context);fixtureNetworks.set(context,network);
+  fixturePhases.set(context,"active");
   // WebKit may report a protocol CORS notice before its page-level request
   // event. Record the actual request at context and interception boundaries.
   context.on("request",request=>record(evidence,request));
   await useLocalLibrary(context,"Interaction scroll fixture");
-  await context.route(u=>u.origin!==new URL(host.base).origin,r=>r.abort());
+  await context.route(u=>u.origin!==new URL(host.base).origin,network.wrap(r=>r.abort()));
   // The release service is intentionally unavailable in this guest fixture.
   // A deterministic HTTP response exercises the real fallback and avoids
   // WebKit reporting a synthetic route.abort() as a page exception. No
@@ -39,12 +43,12 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
     "https://raw.githubusercontent.com/evercrafting/evercraft-prototype/card-data/releases.json",
     "https://raw.githubusercontent.com/evercrafting/evercraft-prototype/product-data/products.json"
   ]);
-  await context.route(u=>publisherFeeds.has(u.href),r=>{record(evidence,r.request());return r.fulfill({
+  await context.route(u=>publisherFeeds.has(u.href),network.wrap(r=>{record(evidence,r.request());return r.fulfill({
     status:r.request().method()==="OPTIONS"?204:503,
     headers:{"access-control-allow-origin":new URL(host.base).origin,"access-control-allow-credentials":"true","vary":"Origin","access-control-allow-methods":"GET, OPTIONS",
       "access-control-allow-headers":"cache-control, pragma","cache-control":"no-store","content-type":"application/json"},
     body:r.request().method()==="OPTIONS"?"":"{}"
-  });});
+  });}));
   await context.addInitScript(()=>{
     // Inspect only installed document touchmove listeners, without changing
     // dispatch, scrolling, input cancellation, or the runtime render clock.
@@ -93,7 +97,7 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
   let context=await fixture(devices[wk?"Desktop Safari":"Pixel 7"]);
   let p=await context.newPage(),errors=[],networkNotices=[],pendingNotices=[];
   function observe(page){
-    const evidence=fixtureEvidence.get(page.context());
+    const owner=page.context(),evidence=fixtureEvidence.get(owner);
     page.on("request",request=>record(evidence,request));
     page.on("pageerror",error=>{
       const suffix=" due to access control checks.";
@@ -102,7 +106,10 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
       // pageerror event delivery order is not a browser contract. This still
       // requires exact per-context request evidence; unknown errors fail.
       if(wk&&exactFeeds.has(key))pendingNotices.push({key,evidence,message:error.message});
-      else errors.push(error.message);
+      else {
+        errors.push(error.message);
+        console.log("SCROLL_FIXTURE_PAGEERROR",JSON.stringify({error:error.message,phase:fixturePhases.get(owner),route:page.url(),network:fixtureNetworks.get(owner).snapshot()}));
+      }
     });
   }
   async function assertRuntime(page){
@@ -110,6 +117,25 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
     const evidence=fixtureEvidence.get(page.context());
     for(const url of result.attempts)record(evidence,{url:()=>url});
     assert.deepEqual(result.errors,[],"no native ErrorEvent or unhandled rejection in the active app");
+  }
+  async function closeMeasuredWebKitContext(owner,page){
+    // A document can have active artwork, price and other fixture requests
+    // after the feed promises complete. Drain protocol traffic AND intercepted
+    // handlers after (never during) measurement; a stuck request fails closed.
+    fixturePhases.set(owner,"draining");
+    await page.evaluate(async()=>{
+      if(typeof Fn!=="undefined"&&Fn)await Fn;
+      if(typeof releaseRefreshRequest!=="undefined"&&releaseRefreshRequest)await releaseRefreshRequest;
+    });
+    const network=fixtureNetworks.get(owner);
+    await network.waitForQuiet();
+    await assertRuntime(page);
+    // Keep pageerror observations attached THROUGH disposal. Do not exclude
+    // a Context is stopped message, teardown error or any genuine app error.
+    fixturePhases.set(owner,"closing");
+    await owner.close();
+    fixturePhases.set(owner,"closed");
+    console.log("SCROLL_FIXTURE_CONTEXT_CLOSED",JSON.stringify(network.snapshot()));
   }
   observe(p);
   let pane=p.locator("#app > main.screen");
@@ -236,14 +262,7 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
   }
   assert(exercised>=2,"actual scrollable routes required");
   if(wk){
-    // Let the real bundled/optional feed requests settle before disposing
-    // the measurement context; teardown must not abort in-flight app fetches.
-    await p.evaluate(async()=>{
-      if(typeof Fn!=="undefined"&&Fn)await Fn;
-      if(typeof releaseRefreshRequest!=="undefined"&&releaseRefreshRequest)await releaseRefreshRequest;
-    });
-    await assertRuntime(p);
-    await context.close();
+    await closeMeasuredWebKitContext(context,p);
     context=await fixture(devices["iPhone 13"]);
     p=await context.newPage();observe(p);pane=p.locator("#app > main.screen");
   }
@@ -294,7 +313,8 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
     assert.equal(await p.evaluate(()=>window.__scrollQA.blocking()),0);
     await cdp.detach();
   }
-  await assertRuntime(p);
+  if(wk)await closeMeasuredWebKitContext(context,p);
+  else await assertRuntime(p);
   for(const {key,evidence,message} of pendingNotices){
     if(evidence.has(key))networkNotices.push(message);
     else errors.push(message);
