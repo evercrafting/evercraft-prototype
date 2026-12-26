@@ -18218,7 +18218,7 @@ const commanderFilters={role:["Archetype",...Object.keys(commanderThemes)],age:[
 // Route-demand category explorer. It shares the validated catalog loader and
 // public release feed; opening Discovery alone does not download/project them.
 let commanderFacetMemory=null;
-const commanderFacetRevision=()=>[recommendationCatalogRevision,sharedReleaseFeed,G,sharedReleaseStale,currentCommanderRuntime()?.policy.lastVerifiedAt||null];
+const commanderFacetRevision=()=>[recommendationCatalogRevision,globalThis.EvercraftRecommendationCatalog,sharedReleaseFeed,G,sharedReleaseStale,currentCommanderRuntime()];
 const sameCommanderFacetRevision=(a,b)=>a?.length===b.length&&a.every((item,index)=>item===b[index]);
 async function loadCommanderFacetExplorer(signal){
   const initialKey=commanderFacetRevision();
@@ -18239,10 +18239,10 @@ async function loadCommanderFacetExplorer(signal){
     releaseAsOf:sharedReleaseFeed?.asOf||null,
     firstPaperReleases:sharedReleaseFeed?.firstPaperReleases??null,
     rulesVerifiedAt:currentCommanderRuntime()?.policy.lastVerifiedAt||null,
-    classify:{eligibility:commanderEligibility,tags:commanderTags,tribes:commanderTribeTerms,potential:commanderPotential,pair:nr}
+    classify:{eligibility:commanderEligibility,tags:commanderTags,tribes:commanderTribeTerms,potential:commanderPotential,pair:nr,legal:commanderLegalFor}
   },{signal});
   if(signal.aborted)throw signal.reason;
-  const explorer=createFacetExplorer(data);
+  const explorer=createFacetExplorer(data,{isCurrent:()=>sameCommanderFacetRevision(projectionKey,commanderFacetRevision())});
       if(!sameCommanderFacetRevision(projectionKey,commanderFacetRevision()))continue;
     if(explorer.browse().status!=="unavailable")commanderFacetMemory={key:projectionKey,at:Date.now(),explorer};
     return explorer;
@@ -19133,35 +19133,24 @@ function Aa(){
   };
   if(window.requestIdleCallback)window.requestIdleCallback(load,{timeout:400});
   else setTimeout(load,120);
-}var homeReleaseDay=86400000;
+}// Home shares the catalog publisher's confirmed 30-day release lane.
+// Preserve the legacy public cache only as an outage fallback; do not issue
+// an independent Scryfall search on every installed client.
 var homeReleaseKey="ec5-home-releases-v1";
-var homeReleaseCache=null,homeReleaseRequest=null,homeReleaseAttempt=0,homeReleaseRenderDay;
+var homeReleaseCache=null,homeReleaseRenderDay;
 function getHomeReleaseCache(){
+  if(sharedReleaseFeed&&!sharedReleaseStale)return {checkedAt:0,cards:[]};
   if(homeReleaseCache)return homeReleaseCache;
   try{homeReleaseCache=JSON.parse(localStorage.getItem(homeReleaseKey))}catch(error){}
   if(!Array.isArray(homeReleaseCache?.cards))homeReleaseCache={checkedAt:0,cards:[]};
   return homeReleaseCache;
 }
 function refreshHomeReleases(){
-  if(M.base!=="home"||document.hidden||!la()||!G||G.error||homeReleaseRequest)return;
-  var cache=getHomeReleaseCache();
-  var now=Date.now();
-  if(now-cache.checkedAt<6*3600000||now-homeReleaseAttempt<15*60000)return;
-  if(!Object.values(h.decks).some(deck=>deck.kind!=="showcase"&&deck.kind!=="test"))return;
-  homeReleaseAttempt=now;
-  var first=new Date(now-30*homeReleaseDay).toISOString().slice(0,10);
-  var last=new Date(now).toISOString().slice(0,10);
-  var params=new URLSearchParams({q:"game:paper f:commander is:firstprint date>="+first+" date<="+last,order:"released",dir:"desc",unique:"cards"});
-  homeReleaseRequest=Ee("https://api.scryfall.com/cards/search?"+params).then(function(result){
-    var cards=(result.data||[]).filter(card=>card.name&&card.oracle_id&&card.legalities?.commander==="legal"&&!card.reprint).map(function(card){
-      return {...Wt(card),status:"released",preview:false};
-    });
-    homeReleaseCache={checkedAt:now,cards:cards};
-    try{localStorage.setItem(homeReleaseKey,JSON.stringify(homeReleaseCache))}catch(error){}
-    if(M.base==="home")updateHomeCardFeed();
-  }).catch(function(){
-    // Preserve the last usable snapshot and leave future checks throttled.
-  }).finally(function(){homeReleaseRequest=null});
+  if(M.base!=="home"||document.hidden||!la()||!G||G.error)return;
+  // The existing release request, 30-minute schedule, cache/restore and
+  // retry/backoff remain authoritative. Calling this on a Home transition
+  // joins or reuses that lane instead of a parallel provider request.
+  return refreshSharedReleases(false);
 }
 document.addEventListener("visibilitychange",function(){
   if(!document.hidden&&M.base==="home"&&G){updateHomeCardFeed();refreshHomeReleases()}
