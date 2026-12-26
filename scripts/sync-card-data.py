@@ -184,6 +184,11 @@ def preview_row(card, today):
     released = date(card["released_at"])
     faces = card.get("card_faces") or []
     front = faces[0] if faces else card
+    # Preserve only actual printed P/T evidence, including MDFC fronts.
+    # Ordinary backwards-compatible preview fields; no new provider request.
+    def printed_stats(value):
+        power, toughness = value.get("power"), value.get("toughness")
+        return {"pt": f"{power}/{toughness}"} if power is not None and toughness is not None else {}
     return {
         "id": "preview:" + oracle,
         "status": "revealed",
@@ -194,8 +199,10 @@ def preview_row(card, today):
         "card": {
             "n": name, "layout": card["layout"],
             "faces": [{"n": face["name"], "tl": face.get("type_line", ""),
-                       "mc": face.get("mana_cost", ""), "ot": face.get("oracle_text", "")}
+                       "mc": face.get("mana_cost", ""), "ot": face.get("oracle_text", ""),
+                       **printed_stats(face)}
                       for face in faces],
+            **printed_stats(front),
             "oid": oracle, "sid": card["id"], "tl": card["type_line"],
             "mc": front.get("mana_cost", ""), "mv": card.get("cmc", 0),
             "ot": card.get("oracle_text") or "\n".join(face.get("oracle_text", "") for face in faces),
