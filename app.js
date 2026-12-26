@@ -7280,7 +7280,7 @@ function directoryFilterTerms(filters,{commander=false,natural=null}={}){
   const colors=clean.colors||natural?.colors||"";
   const effectIds=normalizeDirectoryEffects([...(clean.effects?clean.effects.split(","):[]),...(natural?.effects||[])]);
   const colorTerm=!colors?"":colors==="C"?(commander?"id:c":"id=c"):
-    commander&&clean.colorMode!=="commander-exact"?"id>="+colors.toLowerCase():
+    commander&&!clean.colorMode?"id>="+colors.toLowerCase():
     clean.colorMode==="within"?"id<="+colors.toLowerCase():"id="+colors.toLowerCase();
   const effectTerms=effectIds?effectIds.split(",").map(id=>directoryEffectById[id]?.query).filter(Boolean):[];
   const hasFilterOrNatural=!!(colors||effectIds||clean.type||clean.mv||clean.rarity||clean.price||clean.set||clean.sort||natural?.matched);
@@ -10142,8 +10142,33 @@ async function runDeckExportAction(button,share){
     if(error?.name!=="AbortError")setDeckExportFeedback(sheet,"Sharing couldn’t open. You can still copy the decklist.");
   }finally{deckExportBusy.delete(sheet);}
 }
-function Qc(e){var t={W:"white",U:"blue",B:"black",R:"red",G:"green"};return e.length?e.length===1?"Mono-"+t[e[0]]:e.map(function(n){return t[n]}).join("-"):"Colorless"}function ed(e){return un(e.length?e.map(function(t){return"{"+t+"}"}).join(""):"{C}")}function Li(){var e=de(E.cards);return e.ok?$e(E.cards):null}function jr(e,t,compact,tag="div"){return'<'+tag+' class="lands" id="'+t+'"><b class="n">'+e.eff+"</b> effective lands"+(e.mdfc?"<small>"+o(landCompositionText(e))+"</small>":"")+(e.transform.length?'<small class="mut">Not counted: '+o(e.transform.map(function(n){return n.split(" // ")[0]}).join(", "))+" (transform into lands, so they count as spells)</small>":"")+(e.tapped?'<small class="mut">'+e.tapped+" enter tapped"+(e.cond?", "+e.cond+" only sometimes":"")+"</small>":"")+"</"+tag+">"}function Vt(){var e=Ht(),t=de(E.cards),n=ue(),a=Dt(),r=ot.running?'<a class="btn glassbtn" href="#/analysis/'+b.id+'" id="ovan"><span class="dot"></span>Analyzing\u2026</a>':e==="invalid"?'<button class="btn glassbtn" id="ovan" disabled aria-describedby="anfix">'+m.bars+"Analyze deck</button>":e==="none"?'<button class="btn glassbtn" data-a="analyze" id="ovan">'+m.bars+"Analyze deck</button>":e==="stale"?'<button class="btn glassbtn stale" data-a="analyze" id="ovan">'+m.warn+(n?.engine?.scoreEvidence?.version!==currentScoreModel?"Reanalyze with updated model":"Deck changed \xB7 Reanalyze")+"</button>":'<button class="btn glassbtn" data-a="analyze" data-go="1" id="ovan">'+m.bars+"Analyze deck</button>",s=e==="invalid"?'<p class="fixmsg" id="anfix" role="status">'+o(t.fix)+(t.issues[0].detail?"<small>"+o(t.issues[0].detail)+"</small>":"")+(n?"<small>Previous analysis from "+Oe(n.at)+" is kept.</small>":"")+"</p>":'<p class="astl '+e+(ot.running?" run":"")+'" id="astl">'+(ot.running?"Analyzing \xB7 previous results stay available":e==="none"?"Exactly 100 and Commander-legal \xB7 ready to analyze":e==="stale"?n?.engine?.scoreEvidence?.version!==currentScoreModel?"Score model updated · earlier analysis kept":gameChangerCatalogChanged(n)?"Game Changers list updated · Reanalyze":"Saved edits since "+Oe(n.at):"Analysis current \xB7 "+Oe(n.at))+"</p>";if(M.base==="deck"&&e==="current"&&!ot.running)r=Number.isFinite(n?.score)?"":'<a class="btn glassbtn" id="ovan" href="#/analysis/'+o(E.id)+'">'+m.chart+'View analysis</a>';return'<div id="anbox" class="anbox">'+r+s+(a?'<p class="credit">Analysis reads the saved list. Save your '+a+" pending change"+(a>1?"s":"")+" first.</p>":"")+"</div>"}function td(){var e=E,t=F[Kn],n=Ka(),art=deckCommanderCoverPresentation(e),cover=art?.source,a=ue(),r=Ht(),s=r==="current"?ia():null,i=kn(Ve(b.base)),l=ar(Ve(b.base)),c=deckDraftCommanderIds().map(function(y){return F[y]||ee(y)}).filter(Boolean),u=Ft(c),d=Ai(b.base),f=s?commanderPlanPresentation(s,a).name:null,p=a&&r==="current";return ae({back:"#/decks",backLabel:"Decks",title:""})+'<main class="screen deck-overview"><section class="lay" style="'+Ja(n)+'">'+decorativeDeckImage(e,art,"overview",{priority:true})+'<div class="lay-glow" aria-hidden="true"></div><div class="lay-in"><div class="lay-head">'+overviewCommanderEntry(c,art,e)+'</div><div class="overview-identity"><p class="eyebrow dc">Commander \xB7 '+Qc(u)+" "+ed(u)+"</p>"+decklistRenameTitle(e)+(f?'<p class="by">'+o(f)+'</p>':"")+'</div><div class="chips overview-facts" aria-label="Saved deck statistics"><span class="chip"><b class="n" id="ov-total">'+d+"</b> / 100 "+(r!=="invalid"?'<span class="pos">'+m.check+"legal</span>":'<span class="neg">not yet</span>')+'</span><span class="chip gcchip"><b class="n">'+(p&&a.engine?analyzedGameChangers(e).length:Ve(b.base,e).filter(row=>isDeckGameChanger(row.c,e)).length)+'</b> Game Changers</span>'+infiniteComboBadge(e)+overviewMarketMarkup(e)+"</div>"+overviewMarketNote(e)+overviewActions(e)+(p&&Number.isFinite(a?.score)?'<div class="duo overview-ratings"><a class="glass sc" href="#/analysis/'+e.id+'" aria-label="View analysis"><div class="k score-wordmark">'+scoreWordmark()+'</div><div class="row">'+overviewScoreDial(a.score)+'</div></a>'+(p?'<a class="glass br" href="#/analysis/'+e.id+'?section=bracket"><div class="k">Commander Bracket</div><div class="row"><span class="bn n" id="ovbracket">'+(p?(commanderHistoricalBracket(e,ue(e))?.ordinal??commanderRunNumber(ue(e),e)):"\u2014")+'</span><span class="brs"><span class="why">'+(p&&commanderHistoricalBracket(e,ue(e))?'Last verified':'Why this bracket?')+'</span></span></div></a>':"")+'</div>':"")+Vt()+overviewQuickView(e,i,l,d,a,p)+"</div></section>"+
-    '<div class="overview-details">'+overviewImprovement(e,a,p)+cd()+id()+"</div>"+"</main>";
+function Qc(e){var t={W:"white",U:"blue",B:"black",R:"red",G:"green"};return e.length?e.length===1?"Mono-"+t[e[0]]:e.map(function(n){return t[n]}).join("-"):"Colorless"}function ed(e){return un(e.length?e.map(function(t){return"{"+t+"}"}).join(""):"{C}")}function Li(){var e=de(E.cards);return e.ok?$e(E.cards):null}function jr(e,t,compact,tag="div"){return'<'+tag+' class="lands" id="'+t+'"><b class="n">'+e.eff+"</b> effective lands"+(e.mdfc?"<small>"+o(landCompositionText(e))+"</small>":"")+(e.transform.length?'<small class="mut">Not counted: '+o(e.transform.map(function(n){return n.split(" // ")[0]}).join(", "))+" (transform into lands, so they count as spells)</small>":"")+(e.tapped?'<small class="mut">'+e.tapped+" enter tapped"+(e.cond?", "+e.cond+" only sometimes":"")+"</small>":"")+"</"+tag+">"}function Vt(){var e=Ht(),t=de(E.cards),n=ue(),a=Dt(),r=ot.running?'<a class="btn glassbtn" href="#/analysis/'+b.id+'" id="ovan"><span class="dot"></span>Analyzing\u2026</a>':e==="invalid"?'<button class="btn glassbtn" id="ovan" disabled aria-describedby="anfix">'+m.bars+"Analyze deck</button>":e==="none"?'<button class="btn glassbtn" data-a="analyze" id="ovan">'+m.bars+"Analyze deck</button>":e==="stale"?'<button class="btn glassbtn stale" data-a="analyze" id="ovan">'+m.warn+(n?.engine?.scoreEvidence?.version!==currentScoreModel?"Reanalyze with updated model":"Deck changed \xB7 Reanalyze")+"</button>":'<button class="btn glassbtn" data-a="analyze" data-go="1" id="ovan">'+m.bars+"Analyze deck</button>",s=e==="invalid"?'<p class="fixmsg" id="anfix" role="status">'+o(t.fix)+(t.issues[0].detail?"<small>"+o(t.issues[0].detail)+"</small>":"")+(n?"<small>Previous analysis from "+Oe(n.at)+" is kept.</small>":"")+"</p>":'<p class="astl '+e+(ot.running?" run":"")+'" id="astl">'+(ot.running?"Analyzing \xB7 previous results stay available":e==="none"?"Exactly 100 and Commander-legal \xB7 ready to analyze":e==="stale"?n?.engine?.scoreEvidence?.version!==currentScoreModel?"Score model updated · earlier analysis kept":gameChangerCatalogChanged(n)?"Game Changers list updated · Reanalyze":"Saved edits since "+Oe(n.at):"Analysis current \xB7 "+Oe(n.at))+"</p>";if(M.base==="deck"&&e==="current"&&!ot.running)r=Number.isFinite(n?.score)?"":'<a class="btn glassbtn" id="ovan" href="#/analysis/'+o(E.id)+'">'+m.chart+'View analysis</a>';return'<div id="anbox" class="anbox">'+r+s+(M.base==="deck"&&e==="current"&&!ot.running?'<button type="button" class="overview-reanalyze" data-a="analyze" aria-label="Reanalyze deck">'+m.refresh+'</button>':"")+(a?'<p class="credit">Analysis reads the saved list. Save your '+a+" pending change"+(a>1?"s":"")+" first.</p>":"")+"</div>"}function td(){
+  const deck=E,art=deckCommanderCoverPresentation(deck),run=ue(),status=Ht(),report=status==="current"?ia():null,
+    lands=kn(Ve(b.base)),mana=ar(Ve(b.base)),commanders=deckDraftCommanderIds().map(slug=>F[slug]||ee(slug)).filter(Boolean),
+    identity=Ft(commanders),count=Ai(b.base),plan=report?commanderPlanPresentation(report,run).name:null,current=run&&status==="current";
+  const gameChangers=current&&run.engine?analyzedGameChangers(deck).length:Ve(b.base,deck).filter(row=>isDeckGameChanger(row.c,deck)).length;
+  return ae({back:"#/decks",backLabel:"Decks",title:""})+
+    '<main class="screen deck-overview"><section class="lay" style="'+Ja(Ka())+'">'+decorativeDeckImage(deck,art,"overview",{priority:true})+
+    '<div class="lay-glow" aria-hidden="true"></div><div class="lay-in"><div class="lay-head">'+overviewCommanderEntry(commanders,art,deck)+'</div>'+
+    '<div class="overview-identity"><p class="eyebrow dc">Commander · '+Qc(identity)+" "+ed(identity)+"</p>"+decklistRenameTitle(deck)+(plan?'<p class="by">'+o(plan)+'</p>':"")+'</div>'+
+    '<div class="chips overview-facts" aria-label="Saved deck statistics"><span class="chip overview-legality">'+
+      '<b class="n" id="ov-total">'+count+'</b> / 100 '+(status!=="invalid"?'<span class="pos">'+m.check+"Legal</span>":'<span class="neg">not yet</span>')+
+    '</span><span class="chip gcchip">'+m.spark+'<b class="n">'+gameChangers+'</b> Game Changers</span>'+
+    overviewMarketMarkup(deck)+infiniteComboBadge(deck)+'</div>'+overviewMarketNote(deck)+overviewActions(deck)+
+    (current&&Number.isFinite(run.score)?overviewRatings(deck,run):"")+Vt()+overviewQuickView(deck,lands,mana,count,run,current)+
+    '</div></section><div class="overview-details">'+cd()+id()+'</div></main>';
+}
+function overviewRatings(deck,run){
+  const report=commanderDisplayReport(deck,run);
+  const row=report?.brackets?.find(item=>item.id===report.minimumNotRuledOut);
+  const historical=report?null:commanderHistoricalBracket(deck,run);
+  const ordinal=historical?.ordinal??row?.ordinal??"—";
+  const label=historical?"Last verified":row?row.label+" minimum":"Unverified";
+  return '<div class="duo overview-ratings"><a class="glass sc" href="#/analysis/'+o(deck.id)+'" aria-label="View analysis">'+
+    '<div class="k score-wordmark">'+scoreWordmark()+'</div><div class="row">'+overviewScoreDial(run.score)+'</div></a>'+
+    '<a class="glass br" href="#/analysis/'+o(deck.id)+'?section=bracket"><div class="k">Commander Bracket</div><div class="row">'+
+    '<span class="bn n" id="ovbracket">'+ordinal+'</span><span class="brs"><strong class="overview-bracket-label">'+o(label)+'</strong>'+
+    '<span class="why"><span>Why this bracket?</span>'+m.next+'</span></span></div></a></div>';
 }
 function overviewCommanderEntry(commanders,cover,deck){
   return '<div class="overview-commander-cards" aria-label="Command zone">'+commanders.map((card,index)=>{
@@ -10158,10 +10183,11 @@ function overviewCommanderEntry(commanders,cover,deck){
 function deckInfiniteCombos(deck){
   return EvercraftComboCheck.matchComboVariants(comboDeckEntries(deck,deck.cards));
 }
+function overviewInfinityIcon(){return D+'<path d="M12 12c-2.2-3.2-3.5-4.6-6-4.6a4.6 4.6 0 0 0 0 9.2c2.5 0 3.8-1.4 6-4.6s3.5-4.6 6-4.6a4.6 4.6 0 0 1 0 9.2c-2.5 0-3.8-1.4-6-4.6Z"/></svg>'}
 function infiniteComboBadge(deck){
   const found=deckInfiniteCombos(deck).length>0;
   return '<button type="button" class="chip infinite-combo-chip" data-a="infinite-combos" aria-haspopup="dialog">'+
-    '<span>Infinite combos</span><b class="'+(found?'combo-found':'combo-none')+'">'+(found?'Found':'No reviewed matches')+'</b>'+
+    overviewInfinityIcon()+'<span>Infinite combos</span><b class="'+(found?'combo-found':'combo-none')+'">'+(found?'Found':'No reviewed matches')+'</b>'+
     '<span class="combo-chevron" aria-hidden="true">›</span></button>';
 }
 function comboCardTile(part,entries,deck){
@@ -10201,34 +10227,29 @@ function overviewActions(deck){
 }
 function overviewRoleMarkup(run,deck){
   const view=analysisEvidenceView(run,deck);
-  const entries=[["Ramp","ramp"],["Card flow","draw"],["Targeted answers","removal"],["Board wipes","wipe"],["Protection","protection"],["Disruption","stax"]];
-  return '<details class="overview-role-disclosure" open><summary>Card roles</summary><div class="overview-role-grid">'+entries.map(([label,key])=>{
+  const entries=[["Ramp","ramp",m.gauge],["Card flow","draw",m.layers],["Targeted answers","removal",m.scan],
+    ["Board wipes","wipe",m.trash],["Protection","protection",m.over],["Disruption","stax",m.lock]];
+  const max=Math.max(1,...entries.map(([,key])=>Number.isFinite(view.counts[key])?view.counts[key]:0));
+  return '<details class="overview-role-disclosure" open><summary>Card roles</summary><div class="overview-role-grid">'+entries.map(([label,key,icon])=>{
     const count=view.counts[key];
     if(!Number.isFinite(count))return "";
     const rows=view.savedEngineRoles[key];
     const unavailable=view.unmatchedEngineRoles.has(key);
-    return '<details class="overview-role-metric"><summary><b class="n">'+count+'</b> '+o(label)+'</summary>'+
+    return '<details class="overview-role-metric"><summary><span class="overview-role-icon">'+icon+'</span>'+
+      '<span class="overview-role-name">'+o(label)+'</span><span class="overview-role-track" aria-hidden="true"><span style="--role-width:'+count/max*100+'%"></span></span><b class="n">'+count+'</b></summary>'+
       (unavailable?'<p class="credit">'+o(analysisUnmatchedRoleEvidence)+'</p>':"")+
       (rows?.length?analysisEvidenceCards(rows,"overview-role-"+key):unavailable?"":'<p class="credit">'+
-      (count&& !rows?"Card-level evidence was not saved with this run. Analyze again to refresh.":"No cards identified in this role.")+'</p>')+'</details>';
+      (count&&!rows?"Card-level evidence was not saved with this run. Analyze again to refresh.":"No cards identified in this role.")+'</p>')+'</details>';
   }).join("")+'</div><p class="credit">Roles can overlap. Card flow can include effects that put lands into hand.</p></details>';
 }
 function overviewQuickView(deck,lands,mana,count,run,current){
   return '<div class="overview-lower"><section class="overview-snapshot" aria-labelledby="overview-snapshot-title"><h2 id="overview-snapshot-title">Deck at a glance</h2>'+
-    '<dl class="overview-key-stats"><div><dt>Effective lands</dt><dd class="n">'+lands.eff+'</dd>'+
+    '<dl class="overview-key-stats"><div><dt>Effective lands</dt><dd class="n">'+D+'<path d="m2.5 19 7-11 4.1 6.4 2.9-4.4 5 9z"/></svg>'+lands.eff+'</dd>'+
     (lands.mdfc?'<small>'+o(landCompositionText(lands))+'</small>':"")+'</div>'+
-    '<div><dt>Avg. mana value</dt><dd class="n">'+(Number.isFinite(mana.avg)?mana.avg.toFixed(2):"—")+'</dd></div>'+
-    '<div><dt>Cards</dt><dd class="n">'+count+' <small>/ 100</small></dd></div></dl>'+
-    overviewManaCurve(deck)+(current&&run.engine?overviewRoleMarkup(run,deck):"")+'</section></div>';
-}
-function overviewImprovement(deck,run,current){
-  if(!current||run.incomplete||!run.engine?.upgrades?.length)return "";
-  const parts=run.engine.scoreEvidence?.parts;
-  if(!Array.isArray(parts))return "";
-  const opportunity=parts.filter(part=>Number.isFinite(part.points)&&part.max>0&&part.points<part.max).sort((a,b)=>a.points/a.max-b.points/b.max)[0];
-  if(!opportunity)return "";
-  return '<section class="sec flow overview-opportunity"><h2 class="h3">Deck Insights</h2><p class="prose"><b>'+o(opportunity.title)+'</b> is the largest gap in this analysis.</p><details><summary>See why</summary><p class="prose">'+o(opportunity.detail)+'</p></details>'+
-    '<a class="btn" href="#/upgrades/'+o(deck.id)+'">'+m.swap+'Explore upgrades</a></section>';
+    '<div><dt>Avg. mana value</dt><dd class="n">'+m.layers+(Number.isFinite(mana.avg)?mana.avg.toFixed(2):"—")+'</dd></div>'+
+    '<div><dt>Total cards</dt><dd class="n">'+m.decks+count+' <small>/ 100</small></dd></div></dl></section>'+
+    '<div class="overview-analytics'+(current&&run.engine?' has-roles':'')+'"><section class="overview-curve-card" aria-label="Mana curve">'+overviewManaCurve(deck)+'</section>'+
+    (current&&run.engine?overviewRoleMarkup(run,deck):"")+'</div></div>';
 }
 function overviewManaCurve(deck){
   const counts=Array(8).fill(0);
@@ -10241,7 +10262,7 @@ function overviewManaCurve(deck){
   const max=Math.max(...counts);
   const bars=counts.map((count,value)=>{
     const label=value===7?"7+":String(value);
-    return '<li><b>'+count+'</b><span class="overview-curve-bar" aria-hidden="true" style="--bar-height:'+
+    return '<li style="--curve-fraction:'+(max?count/max:0)+'"><b>'+count+'</b><span class="overview-curve-bar" aria-hidden="true" style="--bar-height:'+
       (max?count/max*100:0)+'%"></span><span>'+label+'</span></li>';
   }).join("");
   return '<button type="button" class="overview-curve-toggle" data-a="overview-mana-curve" aria-expanded="'+!!max+'" aria-controls="overview-mana-curve">Mana curve '+m.next+'</button>'+
@@ -15475,7 +15496,7 @@ function updateRenderedCoverMarkets(){
 }
 function overviewMarketMarkup(deck){
   const summary=deckMarketSummary(deck);
-  return '<span class="chip"><b class="n" id="deck-overview-price" title="USD deck value">'+o(deckMarketAmount(summary))+"</b></span>";
+  return '<span class="chip overview-market">'+m.layers+'<b class="n" id="deck-overview-price" title="USD deck value">'+o(deckMarketAmount(summary))+"</b></span>";
 }
 function overviewMarketNote(deck){
   const notes=deckMarketNotes(deckMarketSummary(deck)).join(" · ");
@@ -17889,7 +17910,7 @@ function commanderForYouBrowse(rows,context){
   for(const row of lead)commanderIdentityKeys(row.card).forEach(key=>keys.add(key));
   return [...lead,...rows.filter(row=>!commanderIdentityKeys(row.card).some(key=>keys.has(key)))];
 }
-function commanderDiscoveryRows(pool,context,firstReleases=[]){
+function commanderDiscoveryRows(pool,context,firstReleases=null){
   const rows=commanderBrowseRows(pool,{context,sort:"all"}).filter(row=>["solo","optional-pair"].includes(row.eligibility));
   const affinity=row=>{
     const tags=row.roles.filter(role=>context.themes.has(role));
@@ -17903,7 +17924,7 @@ function commanderDiscoveryRows(pool,context,firstReleases=[]){
     .map(({row,reason})=>({...row,discoveryReason:"Matches your "+reason.toLowerCase()+" strategy"}));
   const buildAround=commanderBrowseRows(pool,{context,sort:"for-you"}).slice(0,3);
   const used=new Set((personal.length?personal:buildAround).flatMap(row=>commanderIdentityKeys(row.card)));
-  const recent=commanderBrowseRows(firstReleases,{context,sort:"all",excludeUsed:false}).filter(row=>["solo","optional-pair"].includes(row.eligibility)&&recentlyReleased(row.card.released,90)&&!commanderIdentityKeys(row.card).some(key=>used.has(key)))
+  const recent=(firstReleases===null?rows:commanderBrowseRows(firstReleases,{context,sort:"all",excludeUsed:false}).filter(row=>["solo","optional-pair"].includes(row.eligibility))).filter(row=>recentlyReleased(row.card.released,90)&&!commanderIdentityKeys(row.card).some(key=>used.has(key)))
     .sort((a,b)=>(releaseDay(b.card.released)||0)-(releaseDay(a.card.released)||0)||a.card.n.localeCompare(b.card.n)).slice(0,3);
   return {personal,buildAround,recent};
 }
@@ -18621,7 +18642,7 @@ function discoveryColorPaths(){
   return '<section class="directory-section discovery-colors"><h2 class="directory-heading">Explore by color identity</h2><div class="discovery-color-grid">'+
     Object.entries(directoryLabels).map(([color,label])=>'<button type="button" data-commander-color="'+color+'" aria-label="Explore '+o(label)+' color identity"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#mana-pip-'+color+'"></use></svg><span>'+o(label)+'</span></button>').join("")+
     '</div><label class="commander-identity-picker"><span>All color identities</span><select data-commander-identity aria-label="Choose an exact color identity"><option value="">Choose colors</option>'+
-    commanderColorIdentities().map(colors=>'<option value="'+colors+'">'+o(directoryColorComboLabel(colors))+'</option>').join("")+'</select></label></section>';
+    commanderColorIdentities().map(colors=>'<option value="'+colors+'">'+o(colors.split("").map(color=>directoryLabels[color]).join(" + "))+'</option>').join("")+'</select></label></section>';
 }
 function commanderEditorialSpotlight(row,personal){
   if(!row)return "";
