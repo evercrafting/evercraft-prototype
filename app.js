@@ -6068,16 +6068,15 @@ function illustratedTitlePlan(element){
 function primaryCaptionPlans(caption,heading){
   const subtitle=caption.querySelector("[data-illustrated-subtitle]");
   const greetingName=subtitle?.querySelector("#home-greeting-name");
-  // Personalized Home alone uses two independent paints. Animating their
-  // common parent would multiply opacity and movement on the delayed name.
+  // Keep the original single caption movement. The name rides that same
+  // motion, but stays hidden for a perceptible beat before a soft fade.
+  // Never translate the clipped text rows independently.
+  const plans=[illustratedTitlePlan(heading),illustratedSubtitlePlan(subtitle)];
   if(greetingName?.textContent){
-    const greeting=illustratedSubtitlePlan(subtitle.querySelector("#home-greeting-time"));
-    const name=illustratedSubtitlePlan(greetingName);
-    name.timing.delay=100;
-    return [illustratedTitlePlan(heading),greeting,name].filter(plan=>plan.element?.animate);
+    plans.push({element:greetingName,frames:[{opacity:0},{opacity:1}],
+      timing:{delay:700,duration:800,easing:uiMotion.text.easing,fill:"backwards"}});
   }
-  return [illustratedTitlePlan(heading),illustratedSubtitlePlan(subtitle)]
-    .filter(plan=>plan.element?.animate);
+  return plans.filter(plan=>plan.element?.animate);
 }
 function primePrimaryCaption(plans,signal){
   // Prime the newly mounted text, not its parent or artwork. Otherwise first

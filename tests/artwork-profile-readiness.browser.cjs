@@ -102,9 +102,13 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     window.launchQACues=[];
     const animate=Element.prototype.animate;
     Element.prototype.animate=function(frames,timing){
-      if(this.matches('#home-title,#home-greeting-time,#home-greeting-name,.deck-library-label,.deck-library-display-name,.directory-hero h1,.tools-hero h1,.magic-original-art h1,.magic-kicker,#explore-title'))
+      if(this.matches('#home-title,#greet,#home-greeting-time,#home-greeting-name,.deck-library-label,.deck-library-display-name,.directory-hero h1,.tools-hero h1,.magic-original-art h1,.magic-kicker,#explore-title'))
         window.launchQACues.push({target:this.id||this.className,route:location.hash,surface:this.closest(".primary-five-banner")?.className||null,frames,timing,stamp:performance.now()});
-      return animate.call(this,frames,timing);
+      const animation=animate.call(this,frames,timing);
+      if(this.matches('#greet,#home-greeting-name')){
+        (window.launchQAHomeAnimations||={})[this.id]=animation;
+      }
+      return animation;
     };
     window.launchQAFrames=[];
     window.launchQAStatus=[];
@@ -162,8 +166,8 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     const first=await page.evaluate(()=>window.launchQAFirst);
     assert.equal(first.name,'Local launch owner','local profile name belongs to first Home frame');
     assert.match(first.source||'',/bbd9aba4-6db6-417b-8515-5617f0acdc9b/,'first mounted frame needs the approved exact artwork even while the large catalog is blocked');
-    await page.waitForFunction(()=>['home-greeting-time','home-greeting-name'].every(id=>window.launchQACues.filter(c=>c.target===id).length===1));
-    const [cue,nameCue]=await page.evaluate(()=>['home-greeting-time','home-greeting-name'].map(id=>window.launchQACues.find(c=>c.target===id)));
+    await page.waitForFunction(()=>['greet','home-greeting-name'].every(id=>window.launchQACues.filter(c=>c.target===id).length===1));
+    const [cue,nameCue]=await page.evaluate(()=>['greet','home-greeting-name'].map(id=>window.launchQACues.find(c=>c.target===id)));
     assert(first.heroWidth>0&&first.artWidth>0,'first Home frame has both decoded pictures');
     assert.deepEqual(await page.evaluate(()=>window.launchQAStatus),[],'normal opening must not flash a status or loading screen');
     assert(first.titleOpacity>=0&&first.titleOpacity<=1);
@@ -171,8 +175,36 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     assert.equal(first.cues,0,'first visible app-shell frame must precede the text entrance');
     assert(cue.stamp>=first.stamp,'header animation starts after the app opens, not during pre-paint mount');
     assert.equal(cue.timing.duration,1500);assert.equal(cue.timing.delay,0);assert.equal(cue.frames[0].opacity,0);
-    assert.deepEqual(nameCue.frames,cue.frames,'name uses the exact existing greeting movement');
-    assert.deepEqual(nameCue.timing,{...cue.timing,delay:100},'only the name start offset changes');
+    assert.deepEqual(cue.frames,[{opacity:0,transform:'translate(-8px,-4px)'},{opacity:.55,transform:'translate(-1px,-3px)',offset:.57},{opacity:1,transform:'translate(0,0)'}],'preserve the original single greeting movement');
+    assert.deepEqual(nameCue.frames,[{opacity:0},{opacity:1}],'name must fade without independent translation');
+    assert.deepEqual(nameCue.timing,{delay:700,duration:800,easing:'cubic-bezier(.25,.55,.3,1)',fill:'backwards'},'a perceptible greeting-first interval and a soft name reveal');
+    assert.equal(await page.evaluate(()=>window.launchQACues.filter(c=>c.target==='home-greeting-time').length),0,'never animate a clipped greeting row separately');
+    // Sample actual browser-computed poses on the entry clock (not just the
+    // requested keyframes); then restore the original animation time.
+    if(i===0){
+      const poses=await page.evaluate(()=>{
+        const {greet,name}= {greet:document.querySelector('#greet'),name:document.querySelector('#home-greeting-name')};
+        const greeting=document.querySelector('#home-greeting-time');
+        const animations=[window.launchQAHomeAnimations.greet,window.launchQAHomeAnimations['home-greeting-name']];
+        const times=animations.map(a=>a.currentTime);
+        animations.forEach(a=>a.pause());
+        const poses=[0,350,650,900,1200,1500].map(t=>{
+          animations.forEach(a=>a.currentTime=t);
+          const g=getComputedStyle(greet),n=getComputedStyle(name),r=getComputedStyle(greeting);
+          const gb=greeting.getBoundingClientRect(),nb=name.getBoundingClientRect();
+          return {greeting:Number(g.opacity)*Number(r.opacity),name:Number(g.opacity)*Number(n.opacity),nameTransform:n.transform,greetingTransform:r.transform,rowGap:nb.top-gb.top};
+        });
+        animations.forEach((a,j)=>{a.currentTime=times[j]??0;a.play()});
+        return poses;
+      });
+      assert.equal(poses[0].greeting,0);assert.equal(poses[0].name,0);
+      assert(poses[1].greeting>0&&poses[2].greeting>poses[1].greeting,'greeting is already arriving while name is invisible');
+      assert.equal(poses[1].name,0);assert.equal(poses[2].name,0);
+      assert(poses[3].name>0&&poses[3].name<poses[3].greeting,'name starts only after the greeting');
+      assert(poses[4].name>poses[3].name,'name reveal progresses smoothly');
+      assert.equal(poses[5].name,1);assert.equal(poses[5].greeting,1);
+      for(const pose of poses){assert.equal(pose.nameTransform,'none');assert.equal(pose.greetingTransform,'none');assert(Math.abs(pose.rowGap-poses[0].rowGap)<.1,'rows share one fixed translation');}
+    }
     assert.equal(await page.locator('[data-primary-entry-pending]').count(),0,'no stranded launch pose');
     assert.equal(await page.evaluate(()=>window.launchQAPolicyReturned===true),false,'text cue must not depend on the policy');
     await page.waitForFunction(()=>document.querySelector('.home-resume-tile img[data-deck-decoration]')?.naturalWidth>0);
@@ -193,7 +225,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     await page.evaluate(()=>{document.dispatchEvent(new Event('visibilitychange'));window.dispatchEvent(new Event('pageshow'));});
     assert.deepEqual(await page.evaluate(()=>({mounted:window.launchQANodes.every(node=>node?.isConnected),remounts:window.launchQAMutations})),{mounted:true,remounts:0},'policy refresh must preserve the painted Home shell and cue nodes');
-    assert.equal(await page.evaluate(()=>window.launchQACues.filter(c=>c.target==='home-greeting-time').length),1,'late receipts and resume cannot replay Home');
+    assert.equal(await page.evaluate(()=>window.launchQACues.filter(c=>c.target==='greet').length),1,'late receipts and resume cannot replay Home');
     assert.equal(await page.evaluate(()=>window.launchQACues.filter(c=>c.target==='home-greeting-name').length),1,'late receipts and resume cannot replay the player name');
     assert.equal(await page.evaluate(()=>window.launchQACues.filter(c=>c.target==='home-title').length),1,'one Home title cue on cold launch');
     await page.getByRole('link',{name:'Decks',exact:true}).tap();
