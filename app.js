@@ -17153,7 +17153,7 @@ const bundledReleaseUrl="feed5.json?v=zeta-sale-details1";
 const releaseRefreshInterval=30*60*1000;
 const bundledReleaseRetryDelays=[700,2600,8000];
 let bundledReleaseRetry,bundledReleaseRetryAttempt=0;
-let lastReleaseCheck=0,lastBundledReleaseCheck=0,bundledReleaseFeed,sharedReleaseFeed,sharedReleaseSignature,printingArt={};
+let lastReleaseCheck=0,lastBundledReleaseCheck=0,bundledReleaseFeed,sharedReleaseFeed,sharedReleaseSignature;
 function fetchCurrentJson(url,signal){
   return fetch(url,{cache:"no-cache",signal}).then(response=>{
     if(!response.ok)throw new Error("JSON request failed: "+response.status);
@@ -17441,11 +17441,9 @@ async function readSharedReleases(checkBundled,onlyBundled=false){
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)Aa()});
 setInterval(refreshSharedReleases,releaseRefreshInterval);
 function Xr(){
-  if(!Fn)Fn=Promise.all([
-    fetchCurrentJson(bundledReleaseUrl,globalThis.AbortSignal?.timeout?.(6500)).catch(()=>null),
-    fetch("printing-art.json?v=1",{signal:globalThis.AbortSignal?.timeout?.(4000)}).then(response=>response.ok?response.json():{}).catch(()=>({}))
-  ]).then(([feed,art])=>{
-    printingArt=art&&typeof art==="object"?art:{};
+  // Exact printing/preview artwork comes from the retained release/card catalog.
+  // Do not block initialization on the retired, unread printing-art map.
+  if(!Fn)Fn=fetchCurrentJson(bundledReleaseUrl,globalThis.AbortSignal?.timeout?.(6500)).catch(()=>null).then(feed=>{
     bundledReleaseFeed=validBundledReleases(feed)&&!feed.error?feed:{error:1,previews:[],precons:[],sl:[],prints:[],fitsG:[],printsG:[]};
     if(!bundledReleaseFeed.error)lastBundledReleaseCheck=Date.now();
     try{saveOfficialProducts(JSON.parse(localStorage.getItem(officialProductKey)))}catch{}
