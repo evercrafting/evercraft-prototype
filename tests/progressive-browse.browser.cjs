@@ -13,7 +13,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     await page.goto(base.base+"#/analysis/gisa");
     await page.getByRole("button",{name:"Analyze deck",exact:true}).click();
     await page.getByText("Analysis ready",{exact:false}).first().waitFor({timeout:55000});
-    await page.getByRole("link",{name:"Find Upgrades"}).click();
+    await page.getByRole("link",{name:"Explore Synergy"}).click(); await page.waitForURL("**/#/synergy/*"); await page.evaluate(()=>{location.hash=location.hash.replace("#/synergy/","#/upgrades/")});
     await page.getByRole("button",{name:/Browse all synergies/}).click();
     const sheet=page.getByRole("dialog",{name:"Browse all synergies"}),scroll=sheet.locator(".sheet-scroll");
     await sheet.waitFor();

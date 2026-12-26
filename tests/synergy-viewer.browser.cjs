@@ -50,7 +50,7 @@ const sphereMetadata=new Promise(resolve=>{releaseSphere=resolve});
  await page.goto(base+'#/analysis/gisa')
  const analysis=page.getByRole('button',{name:'Analyze deck'}); await analysis.waitFor(); const initial=Date.now()-t0; const t1=Date.now(); await analysis.click()
  await page.locator('#anrating').waitFor({timeout:35000})
- const scoreVisible=Date.now()-t1; await page.getByRole('status').filter({hasText:'Analysis ready'}).first().waitFor({timeout:30000}); const analysisDone=Date.now()-t1; const beforeUpgrades=warmed.length; assert(beforeUpgrades>0,"art should start while Analysis is open"); await page.getByRole('link',{name:'Find Upgrades'}).click(); console.log({initial,scoreVisible,analysisDone,beforeUpgrades})
+ const scoreVisible=Date.now()-t1; await page.getByRole('status').filter({hasText:'Analysis ready'}).first().waitFor({timeout:30000}); const analysisDone=Date.now()-t1; const beforeUpgrades=warmed.length; assert(beforeUpgrades>0,"art should start while Analysis is open"); await page.getByRole('link',{name:'Explore Synergy'}).click(); await page.waitForURL("**/#/synergy/*"); await page.evaluate(()=>{location.hash=location.hash.replace("#/synergy/","#/upgrades/")}); console.log({initial,scoreVisible,analysisDone,beforeUpgrades})
  async function checkSwapFirstFrame(){
   const cut=await page.locator(".swap-remove figcaption b").first().innerText();
   await page.evaluate(({sphere,cut})=>{
