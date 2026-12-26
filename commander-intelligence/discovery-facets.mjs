@@ -70,7 +70,7 @@ function groupEntries(snapshot,group,rows,previewsAvailable){
   return entries.sort((a,b)=>sortName(a.label,b.label));
 }
 // One compact explorer; alphabetical category order, never implied popularity.
-export function createFacetExplorer(snapshot){
+export function createFacetExplorer(snapshot,{isCurrent,clock=Date.now}={}){
   const state=snapshotState(snapshot),available=state.status!=="unavailable";
   const releases=releaseState(snapshot);
   const rows=available?readRows(snapshot):new Map();
@@ -96,5 +96,10 @@ export function createFacetExplorer(snapshot){
       // Confirmed previews come from the release feed, not a query restricted to legal commanders.
       query:preview!==true&&oracleIds.length?"("+oracleIds.map(id=>"oracleid:"+id).join(" or ")+")":null};
   }
-  return Object.freeze({browse,select});
+  // Delegate to the same public intelligence model; do not add a second proof engine.
+  function ownComboCandidates(oracleId){
+    if(typeof snapshot?.ownComboCandidates!=="function")return {status:"unavailable",reason:"combo-contract-unavailable",candidates:null};
+    return snapshot.ownComboCandidates(oracleId,{isCurrent,clock});
+  }
+  return Object.freeze({browse,select,ownComboCandidates});
 }
