@@ -10,7 +10,8 @@ const ELIGIBILITY = new Set(["solo", "optional-pair", "pair", "preview"]);
 const PUBLIC_SOURCES = Object.freeze({
   catalog: "https://scryfall.com/docs/api/bulk-data",
   releases: "https://scryfall.com/docs/api",
-  rules: "https://magic.wizards.com/en/rules"
+  rules: "https://magic.wizards.com/en/rules",
+  firstPaperReleases: "https://scryfall.com/docs/api/bulk-data"
 });
 const EXTERNAL = Object.freeze({
   commanderPopularity: ["authorization-required", "No approved commander-specific public dataset"],
@@ -45,6 +46,44 @@ function freshness(verifiedAt, now, maxAge, source) {
   if (!Number.isFinite(ms) || ms > now + 5 * 60000) return {status:"unavailable",asOf:null,source};
   return {status:now-ms>maxAge?"stale":"current",asOf:verifiedAt,source};
 }
+// Strict optional 90-day evidence from the already validated default-cards
+// daily stream. Unknown or corrupt evidence never invalidates the live release
+// lane. Revocation overrides any retained data; freshness is independent.
+function* firstPaperEvidence(input, now, today, revoked) {
+  const source=PUBLIC_SOURCES.firstPaperReleases;
+  const unavailable=(status="unavailable")=>({receipt:{status,asOf:null,source,coverage:"unavailable",windowStart:null,windowEnd:null},records:new Map()});
+  if(revoked)return unavailable("revoked");
+  const exact=(obj,keys)=>obj&&typeof obj==="object"&&!Array.isArray(obj)&&Object.keys(obj).length===keys.length&&keys.every(k=>Object.hasOwn(obj,k));
+  if(!exact(input,["schema","source","asOf","windowStart","windowEnd","coverage","rows"])||input.schema!==1||
+     input.source!=="scryfall-default-cards"||!["complete","partial"].includes(input.coverage)||
+     !Array.isArray(input.rows)||input.rows.length>5000||!validDate(input.windowStart)||!validDate(input.windowEnd)||
+     input.windowEnd>today||Date.parse(input.windowEnd)-Date.parse(input.windowStart)!==89*DAY||
+     typeof input.asOf!=="string"||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|\+00:00)$/.test(input.asOf)) return unavailable();
+  const receipt=freshness(input.asOf,now,2*DAY,source);
+  if(receipt.status==="unavailable"||!validDate(input.asOf.slice(0,10))||new Date(input.asOf).toISOString().slice(0,19)!==input.asOf.slice(0,19)||Math.abs(Date.parse(input.asOf)-Date.parse(input.windowEnd))>4*DAY)return unavailable();
+  const records=new Map();
+  for(const row of input.rows){
+    yield;
+    if(!exact(row,["oracleId","earliestPaperDate","firstNonReprintPrintingId"]))return unavailable();
+    const oracle=id(row.oracleId),date=validDate(row.earliestPaperDate),printing=id(row.firstNonReprintPrintingId);
+    if(!oracle||row.oracleId!==oracle||records.has(oracle)||
+       (row.earliestPaperDate!==null&&(!date||date>input.windowEnd))||
+       (row.firstNonReprintPrintingId!==null&&(!printing||row.firstNonReprintPrintingId!==printing||!date)))return unavailable();
+    records.set(oracle,{date,printing});
+  }
+  return {receipt:{...receipt,coverage:input.coverage,windowStart:input.windowStart,windowEnd:input.windowEnd},records};
+}
+function firstReleaseFor(oracle, feed, daily, today) {
+  const fromFeed=feed&&!feed.conflict&&feed.date<=today?feed.date:null;
+  const proof=daily.get(oracle);
+  if(!proof)return {date:fromFeed,source:fromFeed?"release-feed":null,printingId:null};
+  // A full-history candidate with unknown earliest or no explicit non-reprint
+  // evidence must not be promoted by a conflicting recent feed. If the live
+  // feed claims an even earlier date than the older complete snapshot, do not
+  // manufacture an authoritative answer from the disagreement.
+  if(!proof.date||!proof.printing||(fromFeed&&fromFeed<proof.date)||feed?.conflict)return {date:null,source:null,printingId:null};
+  return {date:proof.date,source:"scryfall-default-cards",printingId:proof.printing};
+}
 const cleanTerms = values => Array.isArray(values)
   ? [...new Set(values.filter(v=>typeof v==="string"&&v.trim()).map(v=>v.trim()))].sort() : [];
 // Oracle type line, not a tribal affinity prediction. Face types stay distinct.
@@ -74,7 +113,7 @@ function normalizeOracle(row) {
     layout:row.layout,preview:false,usd:Number.isFinite(row.price)&&row.price>=0?row.price:null};
 }
 const cardTypeLines=card=>[card?.tl,...(Array.isArray(card?.faces)?card.faces:[]).map(f=>f?.tl)].filter(Boolean);
-function project(card, classify, source, recency, deriveEvidence) {
+function project(card, classify, source, recency, deriveEvidence, releaseSource=null, firstPrintingId=null) {
   const oracleId=id(card?.oid), color=colorIdentity(card?.ci);
   if (!oracleId || !color || typeof card.n!=="string" || !card.n.trim()) return null;
   const eligibility=classify.eligibility(card);
@@ -90,7 +129,7 @@ function project(card, classify, source, recency, deriveEvidence) {
     strategyEvidence:evidence.strategy,tribalEvidence:evidence.typeSupport,
     buildAround:potential?.high===true,focused:potential?.hidden===true,
     evidence:Array.isArray(potential?.evidence)?potential.evidence.map(({axis,label,clause})=>({axis,label,clause})):[],
-    firstReleaseDate:recency,source,
+    firstReleaseDate:recency,firstReleaseSource:releaseSource,firstReleasePrintingId:firstPrintingId,source,
     referencePriceUSD:Number.isFinite(card.usd)&&card.usd>=0?card.usd:null,
     commanderPopularity:null,commanderTrending:null,overallCardPopularity:null,competitiveMeta:null};
 }
@@ -99,7 +138,7 @@ function project(card, classify, source, recency, deriveEvidence) {
 // classify is the existing engine (commanderEligibility, commanderTags,
 // commanderTribeTerms, commanderPotential, and nr), not a replacement classifier.
 function* buildSteps({
-  catalogCards=[],catalogRevision=null,releaseCards=[],releaseAsOf=null,
+  catalogCards=[],catalogRevision=null,releaseCards=[],releaseAsOf=null,firstPaperReleases=null,
   rulesVerifiedAt=null,now=Date.now(),today=new Date(now).toISOString().slice(0,10),
   revokedSources=[],classify
 }={}) {
@@ -117,6 +156,7 @@ function* buildSteps({
   const stopCards=revokedSources.includes("scryfall")||revokedSources.includes("wizards");
   if(stopCards){for(const info of [catalog,releases])Object.assign(info,{status:"revoked",asOf:null});}
   if(revokedSources.includes("wizards"))Object.assign(rules,{status:"revoked",asOf:null});
+  const firstPaper=yield* firstPaperEvidence(firstPaperReleases,now,today,stopCards);
   const records=new Map(), invalid=new Set(), released=new Map(), previews=new Map();
   let malformed=0;
   // A recent reprint cannot become a "new commander". Conflicting identity/date
@@ -152,23 +192,23 @@ function* buildSteps({
     yield;
     // A contradictory preview for an existing public Oracle identity does not
     // replace the released catalog record.
-    const recent=released.get(oid);
-    const date=recent&&!recent.conflict&&recent.date<=today?recent.date:null;
-    const projected=project(card,classify,"catalog",date,deriveEvidence);
+    const first=firstReleaseFor(oid,released.get(oid),firstPaper.records,today);
+    const projected=project(card,classify,"catalog",first.date,deriveEvidence,first.source,first.printingId);
     if (!projected || projected.eligibility==="preview") continue;
     rows.push(projected);byId.set(oid,{card,row:projected});
   }
   for (const [oid,evidence] of released) {
     yield;
     if (records.has(oid) || invalid.has(oid) || evidence.conflict || evidence.date>today) continue;
-    const projected=project(evidence.card,classify,"release-feed",evidence.date,deriveEvidence);
+    const first=firstReleaseFor(oid,evidence,firstPaper.records,today);
+    const projected=project(evidence.card,classify,"release-feed",first.date,deriveEvidence,first.source,first.printingId);
     if (!projected || projected.eligibility==="preview") continue;
     rows.push(projected);byId.set(oid,{card:evidence.card,row:projected});
   }
   for (const [oid,evidence] of previews) {
     yield;
-    if (records.has(oid) || invalid.has(oid) || evidence.conflict || evidence.date<=today) continue;
-    const projected=project(evidence.card,classify,"release-feed",evidence.date,deriveEvidence);
+    if (records.has(oid) || invalid.has(oid) || evidence.conflict || evidence.date<=today || firstPaper.records.has(oid)) continue;
+    const projected=project(evidence.card,classify,"release-feed",evidence.date,deriveEvidence,"release-feed",null);
     if (!projected || projected.eligibility!=="preview") continue;
     rows.push(projected);byId.set(oid,{card:evidence.card,row:projected});
   }
@@ -185,7 +225,7 @@ function* buildSteps({
       for(const key of keys)(index[field][key]??=[]).push(row.oracleId);
   }
   const external=Object.fromEntries(Object.entries(EXTERNAL).map(([key,[status,reason]])=>[key,{status,reason,asOf:null,data:null}]));
-  return {schema:SCHEMA,strategyEvidenceVersion:STRATEGY_EVIDENCE_VERSION,sources:{catalog:{...catalog,revision:stopCards?null:catalogRevision},releases:{...releases,knownReleasedWindowDays:30},rules},
+  return {schema:SCHEMA,strategyEvidenceVersion:STRATEGY_EVIDENCE_VERSION,sources:{catalog:{...catalog,revision:stopCards?null:catalogRevision},releases:{...releases,knownReleasedWindowDays:30},firstPaperReleases:firstPaper.receipt,rules},
     external,rows,index,
     recent:rows.filter(r=>r.eligibility!=="preview"&&r.firstReleaseDate&&now-Date.parse(r.firstReleaseDate)<=90*DAY)
       .sort((a,b)=>b.firstReleaseDate.localeCompare(a.firstReleaseDate)).map(r=>r.oracleId),
