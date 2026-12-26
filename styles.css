@@ -5,7 +5,7 @@
   --ec-type-page:min(clamp(1.875rem,8.2vw,2rem),max(34px,12vw));
   --ec-type-page-weight:680;--ec-type-page-tracking:-.026em;
   --ec-type-secondary:clamp(.75rem,3.25vw,.8125rem);--ec-type-secondary-weight:600;
-  --ec-cinematic-champagne:#e4dbcb;--ec-cinematic-greeting-silver:#b7b7b7;
+  --ec-cinematic-champagne:#d8c3a0;--ec-cinematic-greeting-silver:#b7b7b7;
   --ec-type-possessive:min(clamp(.9375rem,4.1vw,1rem),max(17px,7vw));
   --ec-type-section:clamp(1.3125rem,5.6vw,1.4375rem);--ec-type-section-weight:650;
   --ec-type-tool-title:clamp(1rem,4.3vw,1.0625rem);--ec-type-tool-copy:clamp(.8125rem,3.6vw,.875rem);

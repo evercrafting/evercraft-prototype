@@ -11,11 +11,11 @@ on:
   schedule:
     - cron: "17 14 * * *"
   workflow_dispatch:
+  # Routine application PRs execute this suite once via the trusted release gate.
+  # Changes to this workflow itself retain independent candidate-YAML validation.
   pull_request:
     paths:
-      - .github/workflows/score-calibration.yml
-      - evercraft-engine.js
-      - tests/score-calibration.test.cjs
+      - '.github/workflows/score-calibration.yml'
   push:
     branches: [main]
     paths:

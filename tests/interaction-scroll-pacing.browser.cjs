@@ -3,7 +3,7 @@
 const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
-const {fixtureNetworkLifecycle}=require("./support/fixture-network-lifecycle.cjs");
+const {fixtureNetworkLifecycle,navigateFixtureRoute}=require("./support/fixture-network-lifecycle.cjs");
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
 const width=Number(process.env.EC_MOTION_WIDTH||390);
 const med=values=>q(values,.5);
@@ -175,7 +175,7 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
     }
   }
   await blank.close();
-  await p.goto(host.base+"#/home");
+  await navigateFixtureRoute(p,host.base+"#/home");
   await pane.waitFor();await p.bringToFront();
   const targetPeriod=control.median;
   const calibrated=control.frames>=20&&targetPeriod>=5&&targetPeriod<=20&&control.p95<=1.25*targetPeriod&&control.gaps50===0;
@@ -183,7 +183,7 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
   const routes=["#/home","#/decks","#/cards","#/new","#/tools","#/settings","#/deck/gisa","#/list/gisa"];
   let exercised=0;
   for(const route of routes){
-    await p.goto(host.base+route);await pane.waitFor();
+    await navigateFixtureRoute(p,host.base+route);await pane.waitFor();
     await p.waitForTimeout(150);
     await pane.evaluate(el=>{el.scrollTop=0});
     const dim=await pane.evaluate(el=>({height:el.scrollHeight-el.clientHeight,rect:el.getBoundingClientRect().toJSON()}));
@@ -299,7 +299,7 @@ const summarize=frames=>{const gaps=frames.slice(1).map((v,i)=>v-frames[i]);retu
       }
       await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
     }
-    await p.goto(host.base+"#/home");await p.locator("#home-title").waitFor();
+    await navigateFixtureRoute(p,host.base+"#/home");await p.locator("#home-title").waitFor();
     await pane.evaluate(el=>{el.scrollTop=0});
     const rect=await pane.boundingBox();
     await drag(width/2,rect.y+rect.height*.75,0,-Math.min(200,rect.height*.4));

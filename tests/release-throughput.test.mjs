@@ -28,7 +28,7 @@ test('sweep recovers abandoned progress only when opted in, behind and no active
       if(path.endsWith('/dispatches')){assert.equal(opt.method,'POST');writes++;return null;}
       throw Error('unexpected '+path);
     };
-    await sweep({api,repo,log:()=>{}});assert.equal(writes,scenario.expected,JSON.stringify(scenario));
+    await sweep({api,repo,log:()=>{},verify:async()=>true});assert.equal(writes,scenario.expected,JSON.stringify(scenario));
   }
 });
 test('stale head stops before reading checks; stale base stops bounded waiting',async()=>{
