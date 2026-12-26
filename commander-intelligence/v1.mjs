@@ -107,16 +107,24 @@ function normalizeOracle(row) {
     n:face.name,tl:face.type_line,ot:face.oracle_text,mc:face.mana_cost,
     pt:face.power!=null&&face.toughness!=null?`${face.power}/${face.toughness}`:""
   })):[];
-  return {n:row.name,s:oid,oid,tl:row.type_line,ot:row.oracle_text||"",ci:row.color_identity,
+  return {n:row.name,s:oid,oid,tl:row.type_line,ot:typeof faces[0]?.ot==="string"?faces[0].ot:row.oracle_text||"",ci:row.color_identity,
     kw:cleanTerms(row.keywords),mv:row.cmc,mc:row.mana_cost,legal:"legal",faces,
     pt:row.power!=null&&row.toughness!=null?`${row.power}/${row.toughness}`:faces[0]?.pt||"",
     layout:row.layout,preview:false,usd:Number.isFinite(row.price)&&row.price>=0?row.price:null};
 }
 const cardTypeLines=card=>[card?.tl,...(Array.isArray(card?.faces)?card.faces:[]).map(f=>f?.tl)].filter(Boolean);
+// The existing partner parser reads top-level name and rules. For a DFC the
+// command zone uses the front, not a combined display name or reverse Oracle
+// text. Keep the public Oracle row/printing identity unchanged.
+const commandFace=card=>{
+  const front=Array.isArray(card?.faces)?card.faces[0]:null;
+  return front?{...card,n:typeof front.n==="string"&&front.n?front.n:card.n,
+    ot:typeof front.ot==="string"?front.ot:card.ot}:card;
+};
 function project(card, classify, source, recency, deriveEvidence, releaseSource=null, firstPrintingId=null) {
   const oracleId=id(card?.oid), color=colorIdentity(card?.ci);
   if (!oracleId || !color || typeof card.n!=="string" || !card.n.trim()) return null;
-  const eligibility=classify.eligibility(card);
+  const eligibility=classify.eligibility(commandFace(card));
   if (!ELIGIBILITY.has(eligibility)) return null;
   const potential=classify.potential(card);
   const typeLines=cardTypeLines(card);
@@ -224,6 +232,76 @@ function* buildSteps({
     for(const [field,keys] of [["creatureType",row.creatureTypes],["mechanic",row.mechanics],["strategy",row.strategies],["tribalSupport",row.tribalEvidence.map(item=>item.type)]])
       for(const key of keys)(index[field][key]??=[]).push(row.oracleId);
   }
+  // Use the very same pair validator for exact validation and discovery.
+  // The readiness check is shared; release-feed-only candidates require their
+  // own current verified lane. No quadratic pair table or provider query.
+  const pairReady=()=>rules.status==="current"&&catalog.status==="current"&&catalog.coverage==="complete";
+  const combinedColor=(first,second)=>colorIdentity([...new Set([...first.card.ci,...second.card.ci])]);
+  function checkPair(first,second,releaseCurrent=releases.status==="current") {
+    if(!pairReady())return {status:"unavailable",valid:null};
+    if(!first||!second||first===second||[first,second].some(x=>x.row.eligibility==="preview"))return {status:"current",valid:false};
+    if([first,second].some(x=>x.row.source==="release-feed")&&!releaseCurrent)return {status:"unavailable",valid:null};
+    const result=classify.pair(commandFace(first.card),commandFace(second.card));
+    return {status:"current",valid:result?.ok===true,rule:result?.ok===true?result.rule??null:null,
+      label:result?.ok===true?result.label??null:null,colorIdentity:result?.ok===true?combinedColor(first,second):null};
+  }
+  // Query one selected commander against the verified rows, including solo
+  // commanders who legally pair with another card (e.g. Doctor's companion).
+  // Current-generation guard is a trusted service/route callback, never a
+  // preference or an override of provider/rules authorization. Abort on nav.
+  async function partnerCandidates(oracleId,{combinedColorIdentity=null,isCurrent,clock=Date.now,signal,
+      yieldControl=()=>new Promise(resolve=>setTimeout(resolve,0)),sliceMs=5}={}) {
+    const empty=(reason)=>({status:"unavailable",reason,oracleId:id(oracleId),coverage:"unavailable",candidates:null});
+    const abort=()=>{if(signal?.aborted)throw signal.reason??new Error("Commander partner lookup canceled");};
+    if(combinedColorIdentity!==null&&!COLOR_IDENTITIES.includes(combinedColorIdentity))throw new TypeError("Exact combined color identity required");
+    if(!Number.isFinite(sliceMs)||sliceMs<=0||sliceMs>8||typeof yieldControl!=="function"||typeof clock!=="function")throw new TypeError("Invalid bounded partner lookup");
+    const current=()=>{
+      abort();
+      if(typeof isCurrent!=="function"||!pairReady())return false;
+      let currentTime;
+      try {if(isCurrent()!==true)return false;currentTime=clock();}catch{return false;}
+      return Number.isFinite(currentTime)&&currentTime>=now-5*60000&&
+        freshness(catalog.asOf,currentTime,2*DAY,PUBLIC_SOURCES.catalog).status==="current"&&
+        freshness(rules.asOf,currentTime,DAY,PUBLIC_SOURCES.rules).status==="current";
+    };
+    const releaseCurrent=()=>{
+      let t;
+      try{t=clock();}catch{return false;}
+      return Number.isFinite(t)&&releases.status==="current"&&freshness(releases.asOf,t,2*DAY,PUBLIC_SOURCES.releases).status==="current";
+    };
+    if(!current())return empty("source-or-policy-not-current");
+    const selected=byId.get(id(oracleId));
+    if(!selected||selected.row.eligibility==="preview")return empty("selected-commander-not-eligible");
+    const feedReady=releaseCurrent();
+    if(selected.row.source==="release-feed"&&!feedReady)return empty("selected-release-not-current");
+    const candidates=[];
+    let complete=feedReady, start=performance.now();
+    for(const row of rows) {
+      abort();
+      if(performance.now()-start>=sliceMs){
+        await yieldControl();
+        if(!current()||feedReady!==releaseCurrent())return empty("source-or-policy-changed");
+        start=performance.now();
+      }
+      const other=byId.get(row.oracleId);
+      if(other===selected||row.eligibility==="preview")continue;
+      if(row.source==="release-feed"&&!feedReady)continue;
+      if(combinedColorIdentity!==null&&combinedColor(selected,other)!==combinedColorIdentity)continue;
+      let result;
+      try{result=checkPair(selected,other,feedReady);}catch{return empty("pair-validator-unavailable");}
+      if(result.status!=="current") {complete=false;continue;}
+      if(!result.valid)continue;
+      // Every offered pair includes the actual rule evidence from the existing
+      // validator. Withhold any incomplete proof rather than invent a label.
+      if(typeof result.rule!=="string"||!result.rule.trim()||result.colorIdentity===null){complete=false;continue;}
+      candidates.push({oracleId:row.oracleId,name:row.name,rule:result.rule,
+        label:typeof result.label==="string"?result.label:null,combinedColorIdentity:result.colorIdentity});
+    }
+    if(!current()||feedReady!==releaseCurrent())return empty("source-or-policy-changed");
+    return {status:complete?"current":"partial",reason:complete?null:"release-lane-or-pair-evidence-incomplete",
+      oracleId:selected.row.oracleId,coverage:complete?"verified-catalog-and-release-feed":"verified-catalog-or-partial-evidence",
+      candidates};
+  }
   const external=Object.fromEntries(Object.entries(EXTERNAL).map(([key,[status,reason]])=>[key,{status,reason,asOf:null,data:null}]));
   return {schema:SCHEMA,strategyEvidenceVersion:STRATEGY_EVIDENCE_VERSION,sources:{catalog:{...catalog,revision:stopCards?null:catalogRevision},releases:{...releases,knownReleasedWindowDays:30},firstPaperReleases:firstPaper.receipt,rules},
     external,rows,index,
@@ -233,15 +311,12 @@ function* buildSteps({
     // On-demand only; no quadratic eager pair matrix or new network work.
     // A stale/unavailable official-policy receipt cannot authorize new pairings.
     pairing(a,b){
-      const first=byId.get(id(a)),second=byId.get(id(b));
-      if(rules.status!=="current"||catalog.status!=="current"||catalog.coverage!=="complete")return {status:"unavailable",valid:null};
-      if(!first||!second||first===second||[first,second].some(x=>x.row.eligibility==="preview"))
-        return {status:"current",valid:false};
-      if ([first,second].some(x=>x.row.source==="release-feed") && releases.status!=="current") return {status:"unavailable",valid:null};
-      const result=classify.pair(first.card,second.card);
-      return {status:"current",valid:result?.ok===true,rule:result?.ok===true?result.rule??null:null,
-        colorIdentity:result?.ok===true?colorIdentity([...new Set([...first.card.ci,...second.card.ci])]):null};
-    }
+      // Preserve the existing synchronous return shape. Consumers must discard
+      // the model when its exact source/policy generation changes.
+      const {label,...result}=checkPair(byId.get(id(a)),byId.get(id(b)));
+      return result;
+    },
+    partnerCandidates
   };
 }
 
