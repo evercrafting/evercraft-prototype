@@ -3520,6 +3520,16 @@ input[type=search]::-webkit-search-decoration{display:none}
 :root:not([data-ec-input-pointer]) :is(input[type=search]:not(.search input),.directory-filter-form input,.decklist-title-text[contenteditable]):focus-visible{
   outline:2px solid var(--ec-input-focus);outline-offset:2px;
 }
+/* Inline deck names stay visually borderless throughout a pointer-led edit.
+   Restoring focus after Done, save, or cancel can transfer :focus-visible
+   from the editable title to the read-only title (especially in WebKit).
+   Cover both states and the adjacent pencil/check, without discarding focus
+   or suppressing the indicator when a physical keyboard navigates by Tab. */
+@media not all and (forced-colors:active){
+  :root[data-ec-input-pointer] .decklist-title :is(.decklist-title-text,.decklist-rename-icon):focus{
+    outline:none;box-shadow:none;
+  }
+}
 /* Retain the two native pickers (including platform menu motion), but use
    the existing pointer/keyboard modality for their trigger paint. A tap
    should not wait for double-tap recognition or leave a decorative ring. */
