@@ -97,5 +97,6 @@ test("existing shared release signature tracks independent evidence updates, rou
   }
   const loader=app.slice(app.indexOf("async function loadCommanderFacetExplorer("),app.indexOf("function openCommanderFacetExplorer("));
   assert.match(loader,/firstPaperReleases:sharedReleaseFeed\?\.firstPaperReleases\?\?null/);
-  assert.match(app,/\["mechanic","Mechanics & support"\]/);
+  assert.match(app,/\["mechanic","Mechanics"\]/);
+  assert.match(app,/view\.group==="mechanic"[^\n]+Printed mechanics and verified mechanic support/);
 });
