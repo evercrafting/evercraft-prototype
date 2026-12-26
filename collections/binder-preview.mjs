@@ -159,8 +159,14 @@ export function collectionBrowseRows(cards,describe,{all=false,binder=null,query
   }
   const identity=card=>JSON.stringify([card.printing,card.finish,card.binder,card.group??null]);
   const name=(card,meta)=>typeof meta?.name==="string"&&meta.name?meta.name:card.printing;
-  return rows.sort(([a,m],[b,n])=>(order==="quantity"?b.quantity-a.quantity:0)||
+  // Keep the inexpensive small-result and quantity-first paths unchanged.
+  // For a large name-first projection, calculate the exact copy-group tie
+  // key once per row rather than serializing it repeatedly while sorting.
+  if(order==="quantity"||rows.length<512)return rows.sort(([a,m],[b,n])=>(order==="quantity"?b.quantity-a.quantity:0)||
     name(a,m).localeCompare(name(b,n))||identity(a).localeCompare(identity(b)));
+  const keyed=rows.map(row=>({row,name:name(...row),identity:identity(row[0])}));
+  keyed.sort((a,b)=>a.name.localeCompare(b.name)||a.identity.localeCompare(b.identity));
+  return keyed.map(({row})=>row);
 }
 
 // Keep every verified paper choice returned by the shared resolver. Collapse
