@@ -10158,6 +10158,15 @@ function Qc(e){var t={W:"white",U:"blue",B:"black",R:"red",G:"green"};return e.l
     (current&&Number.isFinite(run.score)?overviewRatings(deck,run):"")+Vt()+overviewQuickView(deck,lands,mana,count,run,current)+
     '</div></section><div class="overview-details">'+cd()+id()+'</div></main>';
 }
+// The overview's emblem is a broad, rounded heraldic shield. Its ornament
+// is decorative; the saved bracket remains the only source of its number.
+function overviewBracketEmblem(ordinal){
+  return '<span class="bn n" id="ovbracket"><svg class="overview-shield" viewBox="0 0 64 66" aria-hidden="true" focusable="false"><path d="M32 4 58 14v16c0 14-11 26-26 33C17 56 6 44 6 30V14Z" fill="#131414" stroke="#e8bb79" stroke-width="3" stroke-linejoin="round"/><path d="M32 7 55 16v14c0 13-10 23-23 30" fill="none" stroke="#f8dfad" stroke-width=".65" opacity=".65"/></svg><span>'+ordinal+'</span></span>';
+}
+function overviewBracketLaurels(){
+  const branch='<path d="M32 69C15 62 7 47 9 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M10 29C2 19 7 10 15 6c1 10-1 16-5 23Zm-1 13C0 38-2 29 1 23c8 4 12 10 8 19Zm4 10C4 52-2 44 0 37c8 1 13 7 13 15Zm8 11C11 64 4 59 3 52c9-1 15 4 18 11Zm12 7C23 76 15 72 12 66c8-4 16-2 21 4ZM10 38c-1-10 6-15 12-17-1 9-5 15-12 17Zm4 12c-1-9 5-15 11-18 2 9-3 15-11 18Zm8 12c-3-8 1-16 7-20 4 8 0 16-7 20Z"/>';
+  return '<svg class="overview-bracket-laurels" viewBox="0 0 180 80" preserveAspectRatio="none" aria-hidden="true" focusable="false"><g fill="currentColor" transform="translate(4 3)">'+branch+'</g><g fill="currentColor" transform="translate(176 3) scale(-1 1)">'+branch+'</g></svg>';
+}
 function overviewRatings(deck,run){
   const report=commanderDisplayReport(deck,run);
   const row=report?.brackets?.find(item=>item.id===report.minimumNotRuledOut);
@@ -10165,9 +10174,9 @@ function overviewRatings(deck,run){
   const ordinal=historical?.ordinal??row?.ordinal??"—";
   const label=historical?"Last verified":row?row.label+" minimum":"Unverified";
   return '<div class="duo overview-ratings"><a class="glass sc" href="#/analysis/'+o(deck.id)+'" aria-label="View analysis">'+
-    '<div class="k score-wordmark">'+scoreWordmark()+'</div><div class="row">'+overviewScoreDial(run.score)+'</div></a>'+
-    '<a class="glass br" href="#/analysis/'+o(deck.id)+'?section=bracket"><div class="k">Commander Bracket</div><div class="row">'+
-    '<span class="bn n" id="ovbracket">'+ordinal+'</span><span class="brs"><strong class="overview-bracket-label">'+o(label)+'</strong>'+
+    '<div class="k overview-rating-title">EverCraft Score</div><div class="row">'+overviewScoreDial(run.score)+'</div></a>'+
+    '<a class="glass br" href="#/analysis/'+o(deck.id)+'?section=bracket"><div class="k overview-rating-title">Commander Bracket</div><div class="row">'+
+    overviewBracketLaurels()+overviewBracketEmblem(ordinal)+'<span class="brs"><strong class="overview-bracket-label">'+o(label)+'</strong>'+
     '<span class="why"><span>Why this bracket?</span>'+m.next+'</span></span></div></a></div>';
 }
 function overviewCommanderEntry(commanders,cover,deck){
@@ -10186,9 +10195,9 @@ function deckInfiniteCombos(deck){
 function overviewInfinityIcon(){return D+'<path d="M12 12c-2.2-3.2-3.5-4.6-6-4.6a4.6 4.6 0 0 0 0 9.2c2.5 0 3.8-1.4 6-4.6s3.5-4.6 6-4.6a4.6 4.6 0 0 1 0 9.2c-2.5 0-3.8-1.4-6-4.6Z"/></svg>'}
 function infiniteComboBadge(deck){
   const found=deckInfiniteCombos(deck).length>0;
-  return '<button type="button" class="chip infinite-combo-chip" data-a="infinite-combos" aria-haspopup="dialog">'+
-    overviewInfinityIcon()+'<span>Infinite combos</span><b class="'+(found?'combo-found':'combo-none')+'">'+(found?'Found':'No reviewed matches')+'</b>'+
-    '<span class="combo-chevron" aria-hidden="true">›</span></button>';
+  const status=found?"Found":"No reviewed matches";
+  return '<button type="button" class="chip infinite-combo-chip" data-a="infinite-combos" aria-haspopup="dialog" aria-label="Infinite combos '+status+'" title="'+status+' · Reviewed combos only">'+
+    overviewInfinityIcon()+'<span>Infinite combos</span><b class="'+(found?'combo-found':'combo-none')+'">'+(found?'Found':'0')+'</b></button>';
 }
 function comboCardTile(part,entries,deck){
   const card=entries.find(entry=>EvercraftComboCheck.matchesComboPart(entry,part))?.card;
@@ -10225,8 +10234,14 @@ function overviewActions(deck){
     '<a class="btn ec-action ec-action--primary" href="#/list/'+o(deck.id)+'">'+m.grid+'Edit deck</a>'+
     '<a class="btn" href="#/play/'+o(deck.id)+'">'+m.dice+'Playtest</a></div>';
 }
-const overviewRoleEntries=[["Ramp","ramp",m.gauge],["Card flow","draw",m.layers],["Targeted answers","removal",m.scan],
-  ["Board wipes","wipe",m.trash],["Protection","protection",m.over],["Disruption","stax",m.lock]];
+const overviewRoleEntries=[
+  ["Ramp","ramp",D+'<path d="m13 2-9 12h7l-1 8 10-12h-7l1-8Z"/></svg>'],
+  ["Card flow","draw",m.layers],
+  ["Targeted answers","removal",D+'<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg>'],
+  ["Board wipes","wipe",D+'<path d="M3 5c0 2 18 2 18 0S3 3 3 5Zm2 4c2 3 12 3 14 0M7 13c2 2 8 2 10 0m-8 4 3 4 3-4"/></svg>'],
+  ["Protection","protection",m.over],
+  ["Disruption","stax",D+'<path d="m3 3 6 2 11 11-4 4L5 9 3 3Zm18 0-6 2-3 3m-4 4-4 4 4 4 3-3M14 22l8-8M2 14l8 8"/></svg>']
+];
 function overviewRoleMarkup(run,deck){
   const view=analysisEvidenceView(run,deck);
   const max=Math.max(1,...overviewRoleEntries.map(([,key])=>Number.isFinite(view.counts[key])?view.counts[key]:0));
