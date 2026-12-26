@@ -1,5 +1,6 @@
 // Public, read-only projection over the existing EverCraft card catalog and rules
 // classifiers. No I/O, private deck data, storage, analytics writes, or new ranking engine.
+import {createCommanderEvidenceClassifier,STRATEGY_EVIDENCE_VERSION} from "./strategy-evidence.mjs";
 export const SCHEMA = 1;
 const DAY = 86400000;
 const COLORS = "WUBRG";
@@ -72,18 +73,21 @@ function normalizeOracle(row) {
     pt:row.power!=null&&row.toughness!=null?`${row.power}/${row.toughness}`:faces[0]?.pt||"",
     layout:row.layout,preview:false,usd:Number.isFinite(row.price)&&row.price>=0?row.price:null};
 }
-function project(card, classify, source, recency) {
+const cardTypeLines=card=>[card?.tl,...(Array.isArray(card?.faces)?card.faces:[]).map(f=>f?.tl)].filter(Boolean);
+function project(card, classify, source, recency, deriveEvidence) {
   const oracleId=id(card?.oid), color=colorIdentity(card?.ci);
   if (!oracleId || !color || typeof card.n!=="string" || !card.n.trim()) return null;
   const eligibility=classify.eligibility(card);
   if (!ELIGIBILITY.has(eligibility)) return null;
   const potential=classify.potential(card);
-  const typeLines=[card.tl,...(card.faces||[]).map(f=>f?.tl)].filter(Boolean);
+  const typeLines=cardTypeLines(card);
+  const evidence=deriveEvidence(card);
   return {oracleId,name:card.n,colorIdentity:color,eligibility,
     creatureTypes:cleanTerms(typeLines.flatMap(creatureTypes)),
     mechanics:cleanTerms(card.kw),
-    strategies:cleanTerms(classify.tags(card)),
-    tribalAffinity:cleanTerms(classify.tribes(card)),
+    strategies:cleanTerms([...cleanTerms(classify.tags(card)),...evidence.strategy.map(item=>item.label)]),
+    tribalAffinity:cleanTerms([...cleanTerms(classify.tribes(card)),...evidence.typeSupport.map(item=>item.type)]),
+    strategyEvidence:evidence.strategy,tribalEvidence:evidence.typeSupport,
     buildAround:potential?.high===true,focused:potential?.hidden===true,
     evidence:Array.isArray(potential?.evidence)?potential.evidence.map(({axis,label,clause})=>({axis,label,clause})):[],
     firstReleaseDate:recency,source,
@@ -136,6 +140,13 @@ function* buildSteps({
   }
   for(const oid of invalid)records.delete(oid);
   catalog.coverage=["unavailable","revoked"].includes(catalog.status)?"unavailable":catalogCards.length>=20000&&!invalid.size&&!malformed?"complete":"partial";
+  // Build the type-support vocabulary from the same validated public catalog,
+  // not a static list or the personal deck pool. Yield between records.
+  const observedTypes=new Set();
+  const takeTypes=card=>{for(const line of cardTypeLines(card))for(const type of creatureTypes(line))observedTypes.add(type);};
+  for(const card of records.values()){yield;takeTypes(card);}
+  for(const lane of [released,previews])for(const [oid,evidence] of lane){yield;if(!invalid.has(oid)&&!evidence.conflict)takeTypes(evidence.card);}
+  const deriveEvidence=createCommanderEvidenceClassifier(observedTypes);
   const rows=[], byId=new Map();
   for (const [oid,card] of records) {
     yield;
@@ -143,21 +154,21 @@ function* buildSteps({
     // replace the released catalog record.
     const recent=released.get(oid);
     const date=recent&&!recent.conflict&&recent.date<=today?recent.date:null;
-    const projected=project(card,classify,"catalog",date);
+    const projected=project(card,classify,"catalog",date,deriveEvidence);
     if (!projected || projected.eligibility==="preview") continue;
     rows.push(projected);byId.set(oid,{card,row:projected});
   }
   for (const [oid,evidence] of released) {
     yield;
     if (records.has(oid) || invalid.has(oid) || evidence.conflict || evidence.date>today) continue;
-    const projected=project(evidence.card,classify,"release-feed",evidence.date);
+    const projected=project(evidence.card,classify,"release-feed",evidence.date,deriveEvidence);
     if (!projected || projected.eligibility==="preview") continue;
     rows.push(projected);byId.set(oid,{card:evidence.card,row:projected});
   }
   for (const [oid,evidence] of previews) {
     yield;
     if (records.has(oid) || invalid.has(oid) || evidence.conflict || evidence.date<=today) continue;
-    const projected=project(evidence.card,classify,"release-feed",evidence.date);
+    const projected=project(evidence.card,classify,"release-feed",evidence.date,deriveEvidence);
     if (!projected || projected.eligibility!=="preview") continue;
     rows.push(projected);byId.set(oid,{card:evidence.card,row:projected});
   }
@@ -165,16 +176,16 @@ function* buildSteps({
   rows.sort((a,b)=>a.name.localeCompare(b.name,"en")||a.oracleId.localeCompare(b.oracleId,"en"));
   const index={
     colorIdentity:Object.fromEntries(COLOR_IDENTITIES.map(key=>[key,[]])),
-    creatureType:Object.create(null),mechanic:Object.create(null),strategy:Object.create(null)
+    creatureType:Object.create(null),mechanic:Object.create(null),strategy:Object.create(null),tribalSupport:Object.create(null)
   };
   for(const row of rows){
     yield;
     index.colorIdentity[row.colorIdentity].push(row.oracleId);
-    for(const [field,keys] of [["creatureType",row.creatureTypes],["mechanic",row.mechanics],["strategy",row.strategies]])
+    for(const [field,keys] of [["creatureType",row.creatureTypes],["mechanic",row.mechanics],["strategy",row.strategies],["tribalSupport",row.tribalEvidence.map(item=>item.type)]])
       for(const key of keys)(index[field][key]??=[]).push(row.oracleId);
   }
   const external=Object.fromEntries(Object.entries(EXTERNAL).map(([key,[status,reason]])=>[key,{status,reason,asOf:null,data:null}]));
-  return {schema:SCHEMA,sources:{catalog:{...catalog,revision:stopCards?null:catalogRevision},releases:{...releases,knownReleasedWindowDays:30},rules},
+  return {schema:SCHEMA,strategyEvidenceVersion:STRATEGY_EVIDENCE_VERSION,sources:{catalog:{...catalog,revision:stopCards?null:catalogRevision},releases:{...releases,knownReleasedWindowDays:30},rules},
     external,rows,index,
     recent:rows.filter(r=>r.eligibility!=="preview"&&r.firstReleaseDate&&now-Date.parse(r.firstReleaseDate)<=90*DAY)
       .sort((a,b)=>b.firstReleaseDate.localeCompare(a.firstReleaseDate)).map(r=>r.oracleId),
