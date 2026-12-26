@@ -4379,7 +4379,7 @@ function ensureMountedAccountSaveBar(dock){
   bar.innerHTML='<div class="ub-in"><div class="unsaved"><b id="ubn"></b><span id="ubc"></span></div><button class="btn ec-action ec-action--secondary" id="ubundo" data-a="undo" type="button">Undo</button><button class="btn ec-action ec-action--primary" data-a="save" type="button" aria-describedby="ubc">Save</button></div>';
   bar.querySelector("[data-a=save]").setAttribute("id","ubsave");dock.prepend(bar);
 }
-function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+"</a>"}function ae(e){var t=e.back?'<a class="ib ec-floating-control" data-ec-context-back href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b'+(["ask","stack","scan","upgrades","synergy","settings","profileedit"].includes(M.base)?' role="heading" aria-level="1"':'')+'>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+ai(e.menuIcon):inboxBell()+nc();const mode=primaryHeaderRoutes.has(M.base)?"primary":deckHeaderRoutes.has(M.base)?"deck":"context";return'<header class="bar'+(e.over?" over":"")+'" data-shell-chrome="'+mode+'">'+'<div class="bar-row">'+t+n+a+"</div>"+"</header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["explore","Explore",""],["tools","Forge",m.forge],["cards","Cards",m.cards]],sc=[["deck","Overview",m.over],["list","Decklist",m.grid],["analysis","Analysis",m.bars],["synergy","Synergy",m.swap]],ic="EverCraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener noreferrer">Scryfall</a>. EverCraft isn\u2019t produced by or endorsed by Scryfall.',gr=null;function lc(){if(gr){ensureMountedAccountSaveBar(gr);return gr;}var e=document.createElement("div");return e.id="dock",e.innerHTML='<nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),ensureMountedAccountSaveBar(e),e}// Keep the single highlight mounted while rebuilding navigation destinations.
+function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+"</a>"}function ae(e){var t=e.back?'<a class="ib ec-floating-control" data-ec-context-back href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b'+(["ask","stack","scan","upgrades","synergy","settings","profileedit"].includes(M.base)?' role="heading" aria-level="1"':'')+'>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+(e.hideMenu?"":ai(e.menuIcon)):inboxBell()+nc();const mode=primaryHeaderRoutes.has(M.base)?"primary":deckHeaderRoutes.has(M.base)?"deck":"context";return'<header class="bar'+(e.over?" over":"")+'" data-shell-chrome="'+mode+'">'+'<div class="bar-row">'+t+n+a+"</div>"+"</header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["explore","Explore",""],["tools","Forge",m.forge],["cards","Cards",m.cards]],sc=[["deck","Overview",m.over],["list","Decklist",m.grid],["analysis","Analysis",m.bars],["synergy","Synergy",m.swap]],ic="EverCraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener noreferrer">Scryfall</a>. EverCraft isn\u2019t produced by or endorsed by Scryfall.',gr=null;function lc(){if(gr){ensureMountedAccountSaveBar(gr);return gr;}var e=document.createElement("div");return e.id="dock",e.innerHTML='<nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),ensureMountedAccountSaveBar(e),e}// Keep the single highlight mounted while rebuilding navigation destinations.
 function replaceDockItems(rail,html){
   for(const child of [...rail.children])if(!child.classList.contains("ec-dock-indicator"))child.remove();
   rail.insertAdjacentHTML("beforeend",html);
@@ -10157,7 +10157,7 @@ function Qc(e){var t={W:"white",U:"blue",B:"black",R:"red",G:"green"};return e.l
     lands=kn(Ve(b.base)),mana=ar(Ve(b.base)),commanders=deckDraftCommanderIds().map(slug=>F[slug]||ee(slug)).filter(Boolean),
     identity=Ft(commanders),count=Ai(b.base),plan=report?commanderPlanPresentation(report,run).name:null,current=run&&status==="current";
   const gameChangers=current&&run.engine?analyzedGameChangers(deck).length:Ve(b.base,deck).filter(row=>isDeckGameChanger(row.c,deck)).length;
-  return ae({back:"#/decks",backLabel:"Decks",title:"",over:true,menuIcon:m.more})+
+  return ae({back:"#/decks",backLabel:"Decks",title:"",over:true,hideMenu:true})+
     '<main class="screen deck-overview"><section class="lay" style="'+Ja(Ka())+'">'+decorativeDeckImage(deck,art,"overview",{priority:true})+
     '<div class="lay-glow" aria-hidden="true"></div><div class="lay-in"><div class="overview-hero-identity">'+
     '<div class="overview-identity"><p class="eyebrow dc">Commander · '+Qc(identity)+" "+ed(identity)+"</p>"+decklistRenameTitle(deck)+(plan?'<p class="by">'+o(plan)+'</p>':"")+'</div>'+
@@ -10196,7 +10196,7 @@ function overviewCommanderEntry(commanders,cover,deck){
     const preview=exactDeckCardPreview(card,printing);
     return '<button type="button" class="lay-card'+(index?' second':'')+'" data-card="'+o(card.s)+'" aria-label="Open '+o(card.n)+(changer?', Game Changer':'')+'">'+
       (preview?be(card,{source:preview.source,pri:!index,deckTile:true}):'<span class="commander-art-placeholder">'+o(card.n)+'</span>')+
-      cardGridIndicators(changer,printing?.finish||card.fin?.[0],{layout:"overview-card-indicators"})+'</button>';
+      cardGridIndicators(changer,null,{layout:"overview-card-indicators"})+'</button>';
   }).join("")+'</div>'+
     (deck.cmd?.[0]?'<span id="herocredit" class="overview-art-credit" data-commander-cover-caption>'+commanderCoverCaption(cover,deck)+'</span>':"");
 }
@@ -10267,10 +10267,10 @@ function overviewRoleMarkup(run,deck){
 }
 function overviewQuickView(deck,lands,mana,count,run,current){
   return '<div class="overview-lower"><section class="overview-snapshot" aria-labelledby="overview-snapshot-title"><h2 id="overview-snapshot-title">Deck at a glance</h2>'+
-    '<dl class="overview-key-stats"><div><dt>Effective lands</dt><dd class="n">'+D+'<path d="m2.5 19 7-11 4.1 6.4 2.9-4.4 5 9z"/></svg>'+lands.eff+'</dd>'+
+    '<dl class="overview-key-stats"><div><dt>Effective lands</dt><dd class="n">'+lands.eff+'</dd>'+
     (lands.mdfc?'<small>'+o(landCompositionText(lands))+'</small>':"")+'</div>'+
-    '<div><dt>Avg. mana value</dt><dd class="n">'+m.layers+(Number.isFinite(mana.avg)?mana.avg.toFixed(2):"—")+'</dd></div>'+
-    '<div><dt>Total cards</dt><dd class="n">'+m.decks+count+' <small>/ 100</small></dd></div></dl></section>'+
+    '<div><dt>Avg. mana value</dt><dd class="n">'+(Number.isFinite(mana.avg)?mana.avg.toFixed(2):"—")+'</dd></div>'+
+    '<div><dt>Total cards</dt><dd class="n">'+count+' <small>/ 100</small></dd></div></dl></section>'+
     '<div class="overview-analytics'+(current&&run.engine?' has-roles':'')+'"><section class="overview-curve-card" aria-label="Mana curve">'+overviewManaCurve(deck,mana.avg)+'</section>'+
     (current&&run.engine?overviewRoleMarkup(run,deck):"")+'</div></div>';
 }

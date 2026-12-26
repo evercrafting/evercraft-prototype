@@ -42,7 +42,8 @@ const noExternalHints = (name, bytes) => name === "/index.html"
     assert.equal(await page.locator('header.bar [data-a="cover"], header.bar [aria-label="Commander artwork"]').count(), 0,
       "the manual background picture button is removed; deck art follows the commander printing");
     assert.deepEqual(await page.locator("header.bar .bar-row .ib").evaluateAll(nodes => nodes.map(node => node.getAttribute("aria-label"))),
-      ["Decks", "Open menu"]);
+      ["Decks"]);
+    assert.equal(await layout.locator(".overview-key-stats dd svg,.lay-card .ec-card-print-sparkle").count(),0);
     const title = layout.locator(".decklist-title-text");
     const rename = async name => {
       await title.tap();
