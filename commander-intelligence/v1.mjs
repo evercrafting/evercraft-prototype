@@ -112,6 +112,92 @@ function normalizeOracle(row) {
     pt:row.power!=null&&row.toughness!=null?`${row.power}/${row.toughness}`:faces[0]?.pt||"",
     layout:row.layout,preview:false,usd:Number.isFinite(row.price)&&row.price>=0?row.price:null};
 }
+// Independent, intentionally narrow mana-loop proofs. These are derived from
+// admitted Oracle text + mana arithmetic, not an imported combo database.
+// Exact full-text guards make a future rules-text change withhold the proof
+// until the family is reviewed again. The existing deck combo checker is not
+// replaced: these are public commander build-around candidates, not deck matches.
+const OWN_COMBO_SCOPE="reviewed-self-untap-and-aura-mana-loops-v1";
+const MAX_OWN_MANA_PIECES=64;
+const ownComboRules=Object.freeze({
+  "8d11aa49-d4cd-48b1-aa0f-8548fa733416":{kind:"bonus",lines:[
+    "Whenever you tap a nonland permanent for mana, add one mana of any type that permanent produced.",
+    "{5}{G}{U}: Look at the top five cards of your library. You may put a non-Human creature card from among them onto the battlefield. Put the rest on the bottom of your library in a random order."
+  ],ability:0},
+  "7b515c56-7b1e-42a8-82b0-1b30201fb162":{kind:"discount",lines:[
+    "Companion — Each permanent card in your starting deck has an activated ability. (If this card is your chosen companion, you may put it into your hand from outside the game for {3} as a sorcery.)",
+    "Abilities you activate that aren't mana abilities cost {2} less to activate. This effect can't reduce the mana in that cost to less than one mana.",
+    "{1}, {T}: Target creature can't block this turn."
+  ],ability:1},
+  "a9946ea0-bf0e-4c9c-a3c6-21337a5029ab":{kind:"aura",lines:[
+    "Deathtouch","{T}: Add two mana of any one color.",
+    "Whenever you cast a spell with {X} in its mana cost, create a 0/0 green Hydra creature token, then put X +1/+1 counters on it."
+  ],ability:1,gain:"U",produced:"{U}{U}",creatureGate:null},
+  "caeb39ee-f0bb-4305-9e8b-b30ba0a74c78":{kind:"aura",lines:[
+    "Arixmethes enters tapped with five slumber counters on it.",
+    "As long as Arixmethes has a slumber counter on it, it's a land. (It's not a creature.)",
+    "Whenever you cast a spell, you may remove a slumber counter from Arixmethes.",
+    "{T}: Add {G}{U}."
+  ],ability:3,gain:"G",produced:"{G}{U}",creatureGate:"Arixmethes has no slumber counters and is a creature."}
+});
+const ownAuraRules=Object.freeze({
+  "03d32ace-dd99-48c6-bcae-9b915d041aef":[
+    "Enchant creature","{U}: Tap enchanted creature.","{U}: Untap enchanted creature."],
+  "ada2f380-bca7-4d64-9587-bab11c776ba8":[
+    "Enchant creature","{U}: Untap enchanted creature.","{U}: Enchanted creature gains flying until end of turn.",
+    "{U}: Enchanted creature gains shroud until end of turn. (It can't be the target of spells or abilities.)",
+    "{1}: Enchanted creature gets +1/-1 or -1/+1 until end of turn."]
+});
+const oracleLines=card=>String(card?.ot||"").replace(/’/g,"'").trim().split(/\r?\n/);
+const sameLines=(a,b)=>a.length===b.length&&a.every((line,i)=>line===b[i]);
+const ordinaryFace=card=>card?.layout==="normal"&&card.faces.length===0;
+function ownManaPiece(card){
+  if(!ordinaryFace(card))return null;
+  if(card.tl==="Artifact"&&colorIdentity(card.ci)==="C"){
+    const lines=oracleLines(card),noUntap="This artifact doesn't untap during your untap step.";
+    const actions=lines.filter(line=>line!==noUntap&&line!==card.n+" doesn't untap during your untap step.");
+    if(actions.length!==2||lines.length>3)return null;
+    const tap=/^\{T\}: Add ((?:\{C\}){2,8})\.$/.exec(actions[0]);
+    const untap=/^\{([1-9])\}: Untap (.+)\.$/.exec(actions[1]);
+    if(!tap||!untap||!["this artifact",card.n].includes(untap[2]))return null;
+    return {kind:"rock",card,produced:tap[1].length/3,cost:Number(untap[1]),tap:actions[0],untap:actions[1]};
+  }
+  const aura=ownAuraRules[card.oid];
+  if(aura&&card.tl==="Enchantment — Aura"&&colorIdentity(card.ci)==="U"&&sameLines(oracleLines(card),aura))
+    return {kind:"aura",card,untap:"{U}: Untap enchanted creature."};
+  return null;
+}
+function createOwnManaLoop(commander,rule,piece){
+  const card=piece.card;
+  const setup=["Control both permanents on the battlefield."],steps=[],oracleEvidence=[
+    {oracleId:commander.oid,clause:rule.lines[rule.ability]},
+    {oracleId:card.oid,clause:piece.untap}
+  ];
+  let netSymbol,netAmount;
+  if(rule.kind==="aura"){
+    if(piece.kind!=="aura"||!commander.ci.includes("U"))return null;
+    setup.push(card.n+" is attached to "+commander.n+".",commander.n+" is untapped and can activate its tap ability (controlled continuously since your turn began, or has haste).");
+    if(rule.creatureGate)setup.push(rule.creatureGate);
+    netSymbol=rule.gain;netAmount=1;
+    steps.push("Tap "+commander.n+" for "+rule.produced+".","Spend {U} to activate "+card.n+"'s untap ability and let it resolve.","Repeat with the extra {"+netSymbol+"} left in your mana pool.");
+  }else{
+    if(piece.kind!=="rock")return null;
+    const produced=piece.produced+(rule.kind==="bonus"?1:0),cost=rule.kind==="discount"?Math.max(1,piece.cost-2):piece.cost;
+    netSymbol="C";netAmount=produced-cost;
+    if(netAmount<=0)return null;
+    setup.push(card.n+" is untapped and noncreature, and its abilities can be activated.");
+    oracleEvidence.push({oracleId:card.oid,clause:piece.tap});
+    steps.push("Tap "+card.n+" for "+produced+" colorless mana"+(rule.kind==="bonus"?" including the extra mana from "+commander.n:"")+".");
+    steps.push("Spend {"+cost+"} to activate "+card.n+"'s untap ability"+(rule.kind==="discount"?", after "+commander.n+"'s cost reduction":"")+", then let it resolve.");
+    steps.push("Repeat with "+netAmount+" additional colorless mana each time.");
+  }
+  setup.push("No other effect prevents the activation, untap, mana production or payment.");
+  const part=(c,command)=>({name:c.n,oracleId:c.oid,quantity:1,commander:command,zones:["B"],face:null,states:{}});
+  return {id:"evercraft-mana-loop-v1:"+[commander.oid,card.oid].sort().join("+"),method:OWN_COMBO_SCOPE,
+    cards:[commander.n,card.n],parts:[part(commander,true),part(card,false)],prerequisites:setup,
+    detail:"Arbitrarily large "+(netSymbol==="C"?"colorless":netSymbol==="U"?"blue":"green")+" mana",
+    netMana:{symbol:netSymbol,amount:netAmount},steps,oracleEvidence,source:PUBLIC_SOURCES.rules};
+}
 const cardTypeLines=card=>[card?.tl,...(Array.isArray(card?.faces)?card.faces:[]).map(f=>f?.tl)].filter(Boolean);
 // The existing partner parser reads top-level name and rules. For a DFC the
 // command zone uses the front, not a combined display name or reverse Oracle
@@ -190,10 +276,12 @@ function* buildSteps({
   catalog.coverage=["unavailable","revoked"].includes(catalog.status)?"unavailable":catalogCards.length>=20000&&!invalid.size&&!malformed?"complete":"partial";
   // Build the type-support vocabulary from the same validated public catalog,
   // not a static list or the personal deck pool. Yield between records.
-  const observedTypes=new Set(),observedMechanics=new Set();
+  const observedTypes=new Set(),observedMechanics=new Set(),ownManaPieces=[];
+  let ownManaOverflow=false;
   const takeTypes=card=>{for(const line of cardTypeLines(card))for(const type of creatureTypes(line))observedTypes.add(type);
     for(const mechanic of cleanTerms(card.kw))observedMechanics.add(mechanic);};
-  for(const card of records.values()){yield;takeTypes(card);}
+  for(const card of records.values()){yield;takeTypes(card);const piece=ownManaPiece(card);
+    if(piece){if(ownManaPieces.length<MAX_OWN_MANA_PIECES)ownManaPieces.push(piece);else ownManaOverflow=true;}}
   for(const lane of [released,previews])for(const [oid,evidence] of lane){yield;if(!invalid.has(oid)&&!evidence.conflict)takeTypes(evidence.card);}
   const deriveEvidence=createCommanderEvidenceClassifier(observedTypes,observedMechanics);
   const rows=[], byId=new Map();
@@ -303,6 +391,52 @@ function* buildSteps({
       oracleId:selected.row.oracleId,coverage:complete?"verified-catalog-and-release-feed":"verified-catalog-or-partial-evidence",
       candidates};
   }
+  function ownComboCandidates(oracleId,{isCurrent,clock=Date.now}={}){
+    const selectedId=id(oracleId),receipt={method:OWN_COMBO_SCOPE,catalogAsOf:catalog.asOf,rulesAsOf:rules.asOf,
+      catalogRevision:stopCards?null:catalogRevision,coverage:"one-reviewed-mana-loop-family; not comprehensive",
+      sources:[PUBLIC_SOURCES.catalog,PUBLIC_SOURCES.rules]};
+    const unavailable=(reason,status="unavailable")=>({...receipt,status,reason,oracleId:selectedId,candidates:null});
+    if(stopCards)return unavailable("source-revoked","revoked");
+    if(typeof isCurrent!=="function"||typeof clock!=="function"||typeof classify.legal!=="function")return unavailable("trusted-source-and-legality-check-required");
+    const sourceStatus=()=>{
+      try{
+        const t=clock();
+        if(isCurrent()!==true||!Number.isFinite(t)||t<now-5*60000)return "unavailable";
+        const statuses=[catalog.status,rules.status,
+          freshness(catalog.asOf,t,2*DAY,PUBLIC_SOURCES.catalog).status,
+          freshness(rules.asOf,t,DAY,PUBLIC_SOURCES.rules).status];
+        return statuses.includes("unavailable")?"unavailable":statuses.includes("stale")?"stale":"current";
+      }catch{return "unavailable";}
+    };
+    // Keep the raw prior authorized catalog for ordinary browsing, but do not
+    // present a new conditional legality proof from stale rules or a stale catalog.
+    const state=sourceStatus();
+    if(state!=="current")return unavailable("source-or-policy-not-current",state);
+    const found=byId.get(selectedId),rule=ownComboRules[selectedId];
+    if(!found||found.row.source!=="catalog"||!["solo","optional-pair"].includes(found.row.eligibility))return unavailable("selected-commander-not-eligible");
+    const card=found.card;
+    if(!rule)return unavailable("outside-reviewed-proof-family");
+    if(ownManaOverflow)return unavailable("proof-piece-bound-exceeded");
+    if(!ordinaryFace(card)||!sameLines(oracleLines(card),rule.lines))return unavailable("reviewed-oracle-text-changed");
+    try{
+      if(classify.legal(card,"commander")!=="legal")return unavailable("selected-commander-legality-not-verified");
+      const candidates=[];
+      let partial=catalog.coverage!=="complete";
+      for(const piece of ownManaPieces){
+        if(piece.card.oid===selectedId||!piece.card.ci.every(color=>card.ci.includes(color)))continue;
+        const variant=createOwnManaLoop(card,rule,piece);
+        if(!variant)continue;
+        const legality=classify.legal(piece.card,"deck");
+        if(legality==="banned")continue;
+        if(legality!=="legal"){partial=true;continue;}
+        candidates.push(variant);
+      }
+      const latest=sourceStatus();
+      if(latest!=="current")return unavailable("source-or-policy-changed",latest);
+      candidates.sort((a,b)=>a.cards[1].localeCompare(b.cards[1],"en")||a.id.localeCompare(b.id,"en"));
+      return {...receipt,status:partial?"partial":"current",reason:partial?"catalog-or-card-legality-incomplete":null,oracleId:selectedId,candidates};
+    }catch{return unavailable("legality-validator-unavailable");}
+  }
   const external=Object.fromEntries(Object.entries(EXTERNAL).map(([key,[status,reason]])=>[key,{status,reason,asOf:null,data:null}]));
   return {schema:SCHEMA,strategyEvidenceVersion:STRATEGY_EVIDENCE_VERSION,mechanicEvidenceVersion:MECHANIC_EVIDENCE_VERSION,sources:{catalog:{...catalog,revision:stopCards?null:catalogRevision},releases:{...releases,knownReleasedWindowDays:30},firstPaperReleases:firstPaper.receipt,rules},
     external,rows,index,
@@ -317,7 +451,7 @@ function* buildSteps({
       const {label,...result}=checkPair(byId.get(id(a)),byId.get(id(b)));
       return result;
     },
-    partnerCandidates
+    partnerCandidates,ownComboCandidates
   };
 }
 

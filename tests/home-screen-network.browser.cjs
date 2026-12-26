@@ -57,7 +57,7 @@ async function run(browser, profile) {
     await page.locator('a[href="#/cards"]').first().tap();
     await page.getByRole("tab", { name: "Recently Released" }).waitFor();
     assert.equal(requests.feed, 1);
-    assert.equal(requests.art, 1);
+    assert.equal(requests.art, baseline ? 1 : 0, "Current catalog must not fetch the retired artwork map");
     await page.locator('a[href="#/tools"]').first().tap();
     await page.locator(".tools-hub").waitFor();
     const beforePoll = requests.feed + requests.releases + requests.products;
