@@ -13771,22 +13771,38 @@ function refreshSynergyResults(state,{append=false,manual=false}={}){
 // Keep one bounded request per analyzed run. Changing deck/account/analysis
 // fences the result; moving between the same deck's tabs does not cancel it.
 function prepareDeckSynergy(deck,{refreshCatalog=false}={}){
-  if(!deck||E!==deck||Ht(deck)!=="current"||hasReadinessDraft(deck)||!ue(deck))return Promise.resolve();
+  if(!deck||E?.id!==deck.id||Ht(deck)!=="current"||hasReadinessDraft(deck)||!ue(deck))return Promise.resolve();
   const run=ue(deck),state=synergyPageState(deck),account=accountShellDocument;
-  if(state.request)return state.request;
+  const sameRun=()=>E?.id===deck.id&&["analysis","deck","synergy"].includes(M.base)&&ue(E)===run&&!hasReadinessDraft(E)&&accountShellDocument===account;
+  const valid=()=>sameRun()&&Ht(E)==="current";
+  const render=()=>{if(sameRun()&&M.base==="synergy"&&!document.querySelector(".viewer"))refreshSynergyResults(state)};
+  // A pre-render request can outlive the original deck object. Exact run,
+  // account and deck identity are the authority rather than object identity.
+  // If an older request became invalid, join it and allow one fresh mount.
+  if(state.request){
+    if(state.requestValid?.())return state.request;
+    return state.request.then(()=>valid()&&state.status==="loading"?prepareDeckSynergy(E,{refreshCatalog}):undefined);
+  }
   const controller=new AbortController(),signal=controller.signal;
-  const valid=()=>E===deck&&["analysis","deck","synergy"].includes(M.base)&&ue(deck)===run&&Ht(deck)==="current"&&!hasReadinessDraft(deck)&&accountShellDocument===account;
-  const render=()=>{if(valid()&&M.base==="synergy"&&!document.querySelector(".viewer"))refreshSynergyResults(state)};
-  const catalog=globalThis.EvercraftRecommendationCatalog,policy=currentCommanderRuntime();
-  if(!refreshCatalog&&state.checked&&state.key?.[0]===catalog&&state.key?.[1]===policy&&state.key?.[2]===h.prefs.noInfinite)return Promise.resolve();
+  state.requestValid=valid;
+  const cachedCatalog=globalThis.EvercraftRecommendationCatalog,policy=currentCommanderRuntime();
+  if(!refreshCatalog&&state.checked&&state.key?.[0]===cachedCatalog&&state.key?.[1]===policy&&state.key?.[2]===h.prefs.noInfinite)return Promise.resolve();
   if(!state.checked){state.status="loading";render()}
   state.request=(async()=>{
     try{
-      const [,ready,model]=await Promise.all([refreshCommanderRuntime(),loadRecommendationCatalog({refresh:refreshCatalog||!catalog}),synergyModuleRequest||(synergyModuleRequest=import("./synergy-intelligence.mjs?v=2").catch(error=>{synergyModuleRequest=null;throw error}))]);
-      if(!valid())return;
-      const catalog=globalThis.EvercraftRecommendationCatalog;
       const unavailable=()=>{state.status="unavailable";state.checked=0;state.results=[];state.bySlug.clear();state.key=null};
-      if(!currentCommanderRuntime()||!Array.isArray(catalog)||!catalog.length){unavailable();return}
+      // Policy absence must settle independently of catalog/art network work.
+      // Never display cached recommendations as legal without a current receipt.
+      const dependencies=Promise.allSettled([loadRecommendationCatalog({refresh:refreshCatalog||!cachedCatalog}),synergyModuleRequest||(synergyModuleRequest=import("./synergy-intelligence.mjs?v=2").catch(error=>{synergyModuleRequest=null;throw error}))]);
+      await refreshCommanderRuntime();
+      if(!sameRun())return;
+      if(!currentCommanderRuntime()){unavailable();return}
+      const [catalogResult,modelResult]=await dependencies;
+      if(!valid())return;
+      if(modelResult.status==="rejected")throw modelResult.reason;
+      const ready=catalogResult.status==="fulfilled"?catalogResult.value:false,model=modelResult.value;
+      const catalog=globalThis.EvercraftRecommendationCatalog;
+      if(!Array.isArray(catalog)||!catalog.length){unavailable();return}
       const ids=Object.keys(deck.cards).filter(id=>deck.cards[id]>0);
       const roster=ids.map(id=>({card:ee(id),commander:deck.cmd.includes(id)})).filter(row=>row.card);
       const cards=roster.map(row=>row.card),colors=Ft(deck.cmd.map(ee).filter(Boolean));
@@ -13826,7 +13842,7 @@ function prepareDeckSynergy(deck,{refreshCatalog=false}={}){
         },signal).catch(()=>{});
       }
     }catch(error){if(valid())state.status=state.checked?"stale":"error"}
-    finally{state.request=null;render()}
+    finally{state.request=null;state.requestValid=null;render()}
   })();
   return state.request;
 }

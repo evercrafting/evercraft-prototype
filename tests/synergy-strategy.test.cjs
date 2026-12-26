@@ -55,3 +55,43 @@ test('real Adeline token roster promotes token engines above incidental utility 
  assert(r.results.findIndex(row=>row.name==="Caretaker's Talent")<r.results.findIndex(row=>row.name==="Trading Post")&&!top.includes("Lazotep Quarry"),'incidental utility cards displaced token engine matches');
  assert(r.results.slice(0,100).every(row=>row.card.color_identity.every(c=>c==='W')&&row.evidence.length&&row.card.legal_commander==='legal'));
 });
+test('unverified rules settle visibly even if catalog is still loading, with exact-run rebinding',async()=>{
+ const {readFileSync}=require('node:fs'),{join}=require('node:path'),{runInNewContext}=require('node:vm');
+ const app=readFileSync(join(__dirname,'..','app.js'),'utf8');
+ const code=app.slice(app.indexOf('function prepareDeckSynergy('),app.indexOf('function activateDeckSynergy('));
+ const run={},deck={id:'gisa'},state={status:'loading',checked:0,results:[],bySlug:new Map()};
+ let renders=0;
+ const sandbox={AbortController,Promise,E:deck,M:{base:'analysis'},accountShellDocument:null,
+  Ht:()=>'current',hasReadinessDraft:()=>false,ue:()=>run,synergyPageState:()=>state,
+  currentCommanderRuntime:()=>null,refreshCommanderRuntime:async()=>null,
+  loadRecommendationCatalog:()=>new Promise(()=>{}),synergyModuleRequest:Promise.resolve({}),
+  document:{querySelector:()=>null},refreshSynergyResults:()=>renders++,h:{prefs:{}},};
+ runInNewContext(code+'\nthis.prepare=prepareDeckSynergy;',sandbox);
+ const work=sandbox.prepare(deck);
+ sandbox.E={...deck};sandbox.M.base='synergy';
+ let timer;
+ try{await Promise.race([work,new Promise((_,reject)=>timer=setTimeout(()=>reject(Error('unverified policy was blocked by catalog')),250))]);}finally{clearTimeout(timer)}
+ assert.equal(state.status,'unavailable');assert.equal(state.checked,0);assert.equal(state.request,null);assert(renders>0);
+});
+test('verified cached catalog ranks once and reuses exact results across deck tabs',async()=>{
+ const {readFileSync}=require('node:fs'),{join}=require('node:path'),{runInNewContext}=require('node:vm');
+ const app=readFileSync(join(__dirname,'..','app.js'),'utf8');
+ const code=app.slice(app.indexOf('function prepareDeckSynergy('),app.indexOf('function activateDeckSynergy('));
+ const run={},deck={id:'gisa',cards:{cmd:1},cmd:['cmd']},state={status:'loading',checked:0,results:[],bySlug:new Map()},policy={};
+ const row={name:'Exact Match',card:{name:'Exact Match'},evidence:[]};
+ let rankings=0;
+ const model={rankDeckSynergies:async()=>{rankings++;return {checked:31609,results:[row]}}};
+ const sandbox={AbortController,Promise,E:deck,M:{base:'analysis'},accountShellDocument:null,
+  Ht:()=>'current',hasReadinessDraft:()=>false,ue:()=>run,synergyPageState:()=>state,
+  currentCommanderRuntime:()=>policy,refreshCommanderRuntime:async()=>policy,
+  EvercraftRecommendationCatalog:[row.card],loadRecommendationCatalog:async()=>true,
+  recommendationCatalogRevision:'20261226',synergyModuleRequest:Promise.resolve(model),
+  ee:()=>({n:'Commander'}),Ft:()=>['W'],nt:name=>name.toLowerCase(),
+  document:{querySelector:()=>null},refreshSynergyResults:()=>{},h:{prefs:{noInfinite:false}},navigator:{connection:{saveData:true}}};
+ runInNewContext(code+'\nthis.prepare=prepareDeckSynergy;',sandbox);
+ await sandbox.prepare(deck);
+ assert.equal(state.status,'ready');assert.equal(state.results[0],row);assert.equal(state.checked,31609);
+ sandbox.E={...deck};sandbox.M.base='synergy';
+ await sandbox.prepare(sandbox.E);
+ assert.equal(rankings,1);assert.equal(state.bySlug.get('exact match'),row);
+});
