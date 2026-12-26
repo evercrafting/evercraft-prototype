@@ -2,7 +2,8 @@ const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("../support/local-home-screen.cjs");
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
-const champagne="rgb(228, 219, 203)",silver="rgb(183, 183, 183)";
+const {champagneRgb:champagne}=require("../support/cinematic-visual-targets.cjs").loadTargets();
+const silver="rgb(183, 183, 183)";
 (async()=>{
  const site=await serveHomeScreen(()=>process.cwd());
  const browser=await(wk?webkit.launch():chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox"]}));
