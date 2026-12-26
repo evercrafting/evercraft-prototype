@@ -46,8 +46,10 @@ const engine = process.env.EVERCRAFT_QA_ENGINE || "chromium";
           el.closest(".lay-in").querySelector(".overview-actions").getBoundingClientRect().top), true,
           "all important facts precede the primary actions");
         const heights = await facts.locator(".chip").evaluateAll(elements => elements.map(el => el.getBoundingClientRect().height));
-        assert(heights.slice(0,3).every(height => Math.abs(height - heights[0]) <= 1));
-        assert(heights[3]>=44,"combo disclosure retains an independent touch target");
+        assert(heights.every(height => Math.abs(height - heights[0]) <= 1),"all four facts have the same compact chip height");
+        assert(heights[3]<=32,"infinite combos is not a separate large row");
+        assert(await combo.evaluate(el => el.getBoundingClientRect().width < el.parentElement.getBoundingClientRect().width * .75 &&
+          parseFloat(getComputedStyle(el,"::after").height)>=44),"combo disclosure retains a 44px finger target without enlarging the visual pill");
         await combo.tap();
         const sheet = page.getByRole("dialog", { name: "Infinite combos" });
         await sheet.getByText(/Coverage is limited to reviewed/).waitFor();
@@ -61,7 +63,11 @@ const engine = process.env.EVERCRAFT_QA_ENGINE || "chromium";
         await page.waitForFunction(()=>{const img=document.querySelector(".lay-art img[data-deck-decoration]");return img?.naturalWidth>0;});
         const saved = await page.evaluate(() => JSON.parse(localStorage.ec5).decks.gisa.runs.filter(run => run.manual).at(-1));
         assert.equal(await overview.locator("#ovrating").textContent(), saved.score.toFixed(1));
-        assert.equal(await overview.locator(".score-wordmark img").getAttribute("src"), "brand/evercraft-wordmark-ivory.svg");
+        assert.deepEqual(await overview.locator(".overview-rating-title").allTextContents(), ["EverCraft Score","Commander Bracket"]);
+        assert.equal(await overview.locator(".overview-shield path").count(),2);
+        assert.equal(await overview.locator(".overview-bracket-laurels").count(),1);
+        assert(await overview.locator("#ovbracket").evaluate(el=>{const r=el.getBoundingClientRect();return r.width/r.height>=.85 && r.width>=43}),"broad shield stays legible");
+        assert(await overview.locator(".overview-ratings .sc").evaluate(el=>getComputedStyle(el).backgroundImage.includes("radial-gradient")),"fire panel has atmospheric background");
         assert.equal(await overview.locator("#ovbracket").count(), 1);
         const layout = await overview.evaluate(el => {
           const box = selector => el.querySelector(selector).getBoundingClientRect();
@@ -70,8 +76,10 @@ const engine = process.env.EVERCRAFT_QA_ENGINE || "chromium";
           return { contained: el.scrollWidth <= el.clientWidth + 1, overflow:[...el.querySelectorAll("*")].filter(x => x.getBoundingClientRect().right > el.getBoundingClientRect().right + 1).map(x=>[x.tagName,x.className?.baseVal||x.className,x.getBoundingClientRect().right,x.getBoundingClientRect().width,x.parentElement?.className,x.outerHTML.slice(0,160)]).slice(0,20),
             peers: Math.abs(score.top-bracket.top)<=1 && Math.abs(score.width-bracket.width)<=1 && score.right<=bracket.left,
             lower: snapshot.bottom<=curve.top && snapshot.bottom<=roles.top,
-            sideBySide: Math.abs(curve.top-roles.top)<=1 && curve.right<=roles.left,
-            stacked: curve.bottom<=roles.top,
+            stacked: curve.bottom<=roles.top && Math.abs(curve.width-roles.width)<=1 && Math.abs(curve.left-roles.left)<=1,
+            readable: parseFloat(getComputedStyle(el.querySelector(".overview-role-name")).fontSize)>=13 &&
+              parseFloat(getComputedStyle(el.querySelector(".overview-curve-content li b")).fontSize)>=13 &&
+              box(".overview-curve-content ol").height>=135,
             hero: (()=>{const art=box(".lay-art"),identity=box(".overview-identity"),card=box(".lay-card"),header=document.querySelector("header.bar").getBoundingClientRect();return {
               headerOverArt: Math.abs(art.top-header.top)<=2, right: card.left>=identity.right-1,
               aligned: card.top<identity.bottom && card.bottom>identity.top,
@@ -84,11 +92,11 @@ const engine = process.env.EVERCRAFT_QA_ENGINE || "chromium";
             })) };
         });
         assert(layout.contained && layout.peers && layout.lower && Object.values(layout.hero).every(Boolean), JSON.stringify(layout));
-        assert(width === 390 ? layout.sideBySide : layout.stacked, JSON.stringify(layout));
+        assert(layout.stacked && layout.readable, JSON.stringify(layout));
         assert.equal(layout.roleRows.length, 6);
         const expected = ["ramp","draw","removal","wipe","protection","stax"].map(key => saved.engine.roleCounts[key]);
         assert.deepEqual(layout.roleRows.map(row=>row.count), expected);
-        assert(layout.roleRows.every(row=>row.height>=16 && row.bar>=0 && row.bar<=100));
+        assert(layout.roleRows.every(row=>row.height>=28 && row.bar>=0 && row.bar<=100));
         assert.equal(await overview.locator(".overview-analytics details,.overview-curve-toggle").count(),0,"both dashboard panels must remain visible");
         await overview.locator("#overview-mana-curve ol").waitFor();
         const cardButton=overview.getByRole("button",{name:"View cards",exact:true});
