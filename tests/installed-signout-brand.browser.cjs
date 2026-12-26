@@ -2,6 +2,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||'playwright');
+const {pickerSelectionTarget}=require('./support/picker-selection-target.cjs');
 const byAddress={legacy:'https://evercrafting.github.io/evercraft-prototype/',branded:'https://joinevercraft.com/'};
 const pageURL=byAddress[process.env.EVERCRAFT_SIGNIN_ADDRESS||'legacy'];
 assert(pageURL,'Use legacy or branded test address');
@@ -164,7 +165,16 @@ async function exerciseInstantPicker(page,selector,option,expected){
   }
   assert.deepEqual(await trigger.boundingBox(),box,selector+' stable hit geometry');
   await page.touchscreen.tap(x,y);
-  await page.getByRole('menuitemradio',{name:option,exact:true}).tap();
+  const optionRow=page.getByRole('menuitemradio',{name:option,exact:true});
+  const optionHandle=await optionRow.elementHandle();
+  try{
+    // An option tap must address the actual distinct row, not the original
+    // trigger's intentionally reserved repeat-tap dismissal area. Keep the
+    // eight immediate open/close cycles above unchanged; only this real
+    // selection action waits for its own non-overlapping, hittable geometry.
+    await page.waitForFunction(pickerSelectionTarget,{row:optionHandle,anchor:box},{timeout:5000});
+  }finally{await optionHandle.dispose();}
+  await optionRow.tap();
   assert.equal(await select.inputValue(),expected,selector+' original select changes');
   // The new selected row must also align to the same trigger and remain immediately dismissible.
   const newBox=await trigger.boundingBox(),newX=newBox.x+newBox.width/2,newY=newBox.y+newBox.height/2;
