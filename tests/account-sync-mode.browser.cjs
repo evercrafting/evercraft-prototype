@@ -160,7 +160,16 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
   assert(copied);assert.equal(copied.deck.account_sync_details.native.notes[0].text,'retained note');
   assert.equal(receipts.size,1);
   assert.equal(await page.evaluate(()=>localStorage.ec5),transferBytes);
-  await page.getByRole('button',{name:'More for Private transfer fixture',exact:true}).click();
+  // deviceWritable() is a deny-only fence, not a canonical mount receipt:
+  // it is false while the original local tile may still be painted during
+  // activation. The local tile and copied canonical tile have the same name.
+  // Wait for the exact server-owned deck control (and its enabled state)
+  // rather than accidentally clicking the original device-only fixture.
+  const canonicalMore=page.getByRole('button',{name:'More for Private transfer fixture',exact:true})
+    .and(page.locator('button[data-dmore="'+copied.deck.id+'"]'));
+  await canonicalMore.waitFor();
+  assert.equal(await page.locator('button[data-dmore="transfer"]').count(),0,'retained local fixture must not be mounted as an account deck');
+  await canonicalMore.click();
   await page.getByRole('button',{name:'Rename deck',exact:true}).click();
   await page.getByLabel('Deck name').fill('Synchronized transfer fixture');
   const acknowledgment=page.waitForResponse(response=>response.url()===broker+'/account/decks/mutate'&&response.request().postDataJSON()?.deckId===copied.deck.id&&response.ok());
