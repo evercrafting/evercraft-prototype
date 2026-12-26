@@ -33,7 +33,7 @@ const champagne="rgb(228, 219, 203)",silver="rgb(183, 183, 183)";
     assert.equal(await color(".magic-original-art .magic-kicker"),champagne);
     await page.evaluate(()=>{location.hash="#/cards/commanders"});
     await checkTitle(".directory-hero #cards-title");
-    assert.equal(await page.locator(".directory-hero [data-illustrated-subtitle]").count(),0,"no invented subtitle");
+    assert((await page.locator(".directory-hero [data-illustrated-subtitle]").evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).color))).every(ink=>ink===champagne),"any future cinematic Discovery subtitle must use the shared champagne role");
     console.log(wk?"webkit":"chromium",width,"cinematic secondary caption palette and isolated main titles PASS");
    }finally{await context.close()}
   }
