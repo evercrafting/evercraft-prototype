@@ -9298,3 +9298,27 @@ img[data-commander-full-card]{
 .adder[data-ad-layout=grid] .ad-inspect>img{
   border-radius:max(var(--ec-card-grid-radius),4.6%) / max(var(--ec-card-grid-radius),3.4%);
 }
+
+/* Shared inner scan clip: allow for the thin pale anti-aliased backing
+   found on some exact scans. The frame, layout and printed straight sides
+   remain unchanged. Apply this to future full-card raster surfaces too. */
+:root{--ec-card-scan-radius-x:6%;--ec-card-scan-radius-y:4.4%}
+.directory-card-art > img,
+.ec-card-grid-frame > img,
+.tk-img > img,
+.sheet.picker .pk-grid .pim > img,
+.scan-print-choice img,
+img[data-commander-full-card],
+.cdsheet #cdimg img,
+.viewer .slot .slide > img,
+.lb .lb-img{
+  border-radius:var(--ec-card-scan-radius-x) / var(--ec-card-scan-radius-y);
+}
+#listmain[data-decklist-layout=grid] #decklist-results .gc>.open>img.cardimg,
+#listmain[data-decklist-layout=grid] #decklist-results .tk-img>img,
+.home-page .home-commander-grid img,
+.home-page .home-fit-card img,
+:is(.analysis-screen,.deck-overview,.composition-gallery) .analysis-card-gallery.directory-grid img,
+.adder[data-ad-layout=grid] .ad-inspect>img{
+  border-radius:max(var(--ec-card-grid-radius),var(--ec-card-scan-radius-x)) / max(var(--ec-card-grid-radius),var(--ec-card-scan-radius-y));
+}

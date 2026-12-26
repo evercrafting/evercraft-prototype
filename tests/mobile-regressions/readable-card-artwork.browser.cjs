@@ -25,14 +25,16 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
      }};`+marker);
  const originalDigest=hash(source),fixtureDigest=hash(instrumented);
  assert.notEqual(fixtureDigest,originalDigest);
+ const originalPin='app.js?v=5.0.release-'+originalDigest+'-diagnostics1';
+ const fixturePin='app.js?v=5.0.release-'+fixtureDigest+'-diagnostics1';
+ function pinInstrumentedHTML(bytes){
+   const html=bytes.toString();
+   assert.equal(html.split(originalPin).length,2,'exact production pin exists');
+   return html.replace(originalPin,fixturePin);
+ }
  const host=await serveHomeScreen(()=>process.cwd(),{transform:(name,bytes)=>{
-   if(name==='/index.html'){
-     const html=bytes.toString();
-     const originalPin='app.js?v=5.0.release-'+originalDigest+'-diagnostics1';
-     assert.equal(html.split(originalPin).length,2,'exact production pin exists');
-     return html.replace(originalPin,'app.js?v=5.0.release-'+fixtureDigest+'-diagnostics1')
-       .replace(/<link\b(?=[^>]*\brel=["'](?:preconnect|dns-prefetch)["'])(?=[^>]*\bhref=["']https?:\/\/)[^>]*>/gi,'');
-   }
+   if(name==='/index.html')return pinInstrumentedHTML(bytes)
+     .replace(/<link\b(?=[^>]*\brel=["'](?:preconnect|dns-prefetch)["'])(?=[^>]*\bhref=["']https?:\/\/)[^>]*>/gi,'');
    if(name==='/app.js')return instrumented;
    return bytes;
  }});
@@ -45,14 +47,15 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
   const requested=[];
   await context.route('**/*',async route=>{
     const url=new URL(route.request().url()),payload=fixture.routes.get(url.href);
-    if(payload)return route.fulfill({body:payload,contentType:url.pathname.endsWith('/index.html')?'text/html':'application/json',headers:{'access-control-allow-origin':'*'}});
+    // The synthetic published Pages receipt must name the same instrumented bytes as the loopback shell.
+    if(payload)return route.fulfill({body:url.pathname.endsWith('/index.html')?pinInstrumentedHTML(payload):payload,contentType:url.pathname.endsWith('/index.html')?'text/html':'application/json',headers:{'access-control-allow-origin':'*'}});
     if(url.origin===new URL(host.base).origin)return route.continue();
     if(url.hostname==='cards.scryfall.io'&&url.pathname.includes(id)){
       const tier=url.pathname.split('/')[1];requested.push(tier);
       if(tier==='large')await allowLarge;
       if(tier==='png')await allowPNG;
       const width=tier==='small'?146:tier==='normal'?488:tier==='png'?745:672;
-      return route.fulfill({contentType:'image/svg+xml',body:`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${Math.round(width*1.39)}"><rect width="100%" height="100%" fill="#344d35"/></svg>`});
+      return route.fulfill({contentType:'image/svg+xml',body:`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${Math.round(width*1.39)}"><rect width="100%" height="100%" fill="#fff"/><rect width="100%" height="100%" rx="${Math.round(width*.056)}" ry="${Math.round(width*.056)}" fill="#344d35"/></svg>`});
     }
     return route.fulfill({status:404,contentType:'application/json',body:'{}',headers:{'access-control-allow-origin':'*'}});
   });
@@ -63,6 +66,7 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
   await page.getByText('Analysis ready',{exact:false}).first().waitFor({timeout:60000});
   await page.getByRole('link',{name:'Explore Synergy'}).tap();
   const tiles=page.locator('.synergy-results [data-synergy-name]');
+  await page.getByRole("heading",{name:"Best Synergies",exact:true}).waitFor();
   await tiles.first().waitFor({timeout:60000});
   const name=await tiles.first().getAttribute('data-synergy-name');
   const source=await page.evaluate(async({name,id})=>window.cardQualityQA.prime(name,id),{name,id});
@@ -81,6 +85,22 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
   await page.waitForFunction(({name,large})=>[...document.querySelectorAll('.synergy-results [data-synergy-name]')].find(row=>row.dataset.synergyName===name)?.querySelector('img')?.getAttribute('src')===large,{name,large:source.large},{timeout:25000});
   assert.equal(await image.evaluate(el=>el.naturalWidth),672);
   assert.equal(await image.evaluate(el=>el.hidden),false);
+  const cornerShot=await image.screenshot({scale:"css",animations:"disabled"});
+  const pixels=await page.evaluate(async base64=>{
+    const shot=new Image();shot.src="data:image/png;base64,"+base64;await shot.decode();
+    const canvas=document.createElement("canvas");canvas.width=shot.width;canvas.height=shot.height;
+    const c=canvas.getContext("2d");c.drawImage(shot,0,0);const w=shot.width,h=shot.height,data=c.getImageData(0,0,w,h).data;
+    const bright=(x,y)=>Math.min(...data.subarray((y*w+x)*4,(y*w+x)*4+3))>200;
+    const rx=w*.056,ry=h*.0405;const counts=[];
+    for(const right of [false,true])for(const bottom of [false,true]){
+      let count=0;for(let x=0;x<rx;x++)for(let y=0;y<ry;y++){
+        if(Math.hypot((x+.5-rx)/rx,(y+.5-ry)/ry)<1.10)continue;
+        if(bright(right?w-1-x:x,bottom?h-1-y:y))count++;
+      }counts.push(count);
+    }
+    return counts;
+  },cornerShot.toString("base64"));
+  assert.deepEqual(pixels,[0,0,0,0],"shared browse scan clip removes all four white backing wedges");
   const handle=await image.elementHandle();
   await page.getByRole('button',{name:'Switch to grid view'}).tap();
   await page.getByRole('menuitemradio',{name:'One column'}).click();
