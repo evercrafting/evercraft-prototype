@@ -43,10 +43,12 @@ async function main() {
     };
 
     await page.goto(base + "#/deck/gisa");
-    const cover = page.getByRole("button", { name: /^(Commander artwork|Choose deck artwork)$/ });
+    // The manual background picture button was removed; the header menu is the remaining dialog trigger.
+    assert.equal(await page.locator('header.bar [data-a="cover"]').count(), 0, "no manual background picture button");
+    const cover = page.locator("header.bar").getByRole("button", { name: "Open menu" });
     await cover.focus();
     await page.keyboard.press("Enter");
-    const sheet = page.locator(".sheet");
+    const sheet = page.locator(".drawer");
     await sheet.waitFor();
     observation.coverNamed = !!(await sheet.getAttribute("aria-labelledby"));
     observation.coverFocused = await activeInside(sheet);
@@ -101,7 +103,7 @@ async function main() {
         document.activeElement === document.querySelector(".magic-tabs [role=tab]:last-child"));
       assert.equal(await page.getByRole("tabpanel").count(), 1);
       await page.goto(base + "#/tools/stack");
-      const stackTitle = page.getByRole("heading", { name: "Build the Stack", level: 1 });
+      const stackTitle = page.getByRole("heading", { name: "Rules & Interactions", level: 1 });
       await stackTitle.waitFor();
       assert.equal(await stackTitle.count(), 1);
       await page.goto(base + "#/scan");

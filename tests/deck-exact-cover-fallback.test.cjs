@@ -34,3 +34,31 @@ test("interactive Command Zone and Decklist use the full-card path; reviewed ill
  assert.match(overview,/be\(card,/);
  assert.doesNotMatch(overview,/commanderIllustrationTile/);
 });
+test("saved exact printing keeps its canonical Scryfall source for the Viewer attribution link",()=>{
+ const begin=app.indexOf("function Wr("),finish=app.indexOf("function refreshDeckPrinting",begin);
+ assert(begin>=0&&finish>begin,"extract exact printing serializer");
+ const savePrinting=runInNewContext(app.slice(begin,finish)+"; Wr",{
+  ya:row=>row.image_uris,Hr:()=>4.31
+ });
+ const uri="https://scryfall.com/card/cmm/685/meren-of-clan-nel-toth";
+ const saved=savePrinting({
+  id,set:"cmm",collector_number:"685",set_name:"Commander Masters",lang:"en",artist:"Vance Kelly",
+  scryfall_uri:uri+"?utm_source=api",image_uris:{normal:src(id),large:src(id,"large")}
+ },"foil");
+ assert.equal(saved.id,id);
+ assert.equal(saved.finish,"foil");
+ assert.equal(saved.uri,uri);
+});
+test("pre-migration exact printings derive their own Scryfall page instead of borrowing the base card",()=>{
+ const begin=app.indexOf("function selectedPrintingPageSource("),finish=app.indexOf("function viewerPanelArtwork",begin);
+ assert(begin>=0&&finish>begin,"extract exact printing source resolver");
+ const resolve=runInNewContext(app.slice(begin,finish)+"; selectedPrintingPageSource",{
+  exactArtworkPrinting:value=>/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value||""),encodeURIComponent
+ });
+ const oldDefault="https://scryfall.com/card/tdc/297/meren-of-clan-nel-toth";
+ assert.equal(resolve({id,set:"CMM",cn:"685",lang:"en"},oldDefault),"https://scryfall.com/card/cmm/685");
+ assert.equal(resolve({id,set:"CMM",cn:"685",lang:"ja"},oldDefault),"https://scryfall.com/card/cmm/685/ja");
+ assert.equal(resolve({id:"not-exact",set:"CMM",cn:"685"},oldDefault),oldDefault);
+ assert.equal(resolve({id,set:"CMM",cn:"685",uri:"https://scryfall.com/card/cmm/685/meren-of-clan-nel-toth"},oldDefault),
+  "https://scryfall.com/card/cmm/685/meren-of-clan-nel-toth");
+});

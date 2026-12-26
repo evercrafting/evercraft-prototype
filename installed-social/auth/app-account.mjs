@@ -5,11 +5,20 @@ export const routes=Object.freeze({
 const guestKey='evercraft:installed-pilot:v1:local-use';
 const validId=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 export function createAppAccount({client,storage,localByDefault=false,notify=()=>{},navigate=()=>{}}){
-  let generation=0,viewer=null,epoch=0,checking,starting,local=false;
+  let generation=0,viewer=null,epoch=0,checking,starting,local=false,profileFence=null,profileSettings=null;
   let state={state:'checking',generation};
   try{local=storage.getItem(guestKey)==='1';}catch{}
-  function set(next,id=null){
-    if(viewer!==id){viewer=id;++generation;}
+  function set(next,id=null,proof=null,self=null){
+    const binding=next.state==='signed-in'&&typeof proof==='function'&&proof()?proof:null;
+    // A new grant for the same subject is a new generation too. Ordinary
+    // refresh of the same renewable grant must not invalidate queued work.
+    if(viewer!==id||id!==null&&binding&&!profileFence?.()){++generation;}
+    viewer=id;profileFence=binding;
+    // Reuse the actual verified self read for the editor. No private settings
+    // are persisted, and unknown values must never be guessed.
+    profileSettings=next.state==='signed-in'&&self&&typeof self.discoverable==='boolean'&&typeof self.accepts_requests==='boolean'
+      ?Object.freeze({relationship:'self',id:self.id,handle:self.handle,discoverable:self.discoverable,accepts_requests:self.accepts_requests})
+      :null;
     next={...next,generation};
     if(state.state===next.state&&state.name===next.name&&state.handle===next.handle&&state.discoverable===next.discoverable&&state.needsUsername===next.needsUsername&&state.issue===next.issue&&state.reason===next.reason&&state.generation===next.generation)return;
     state=next;
@@ -20,14 +29,18 @@ export function createAppAccount({client,storage,localByDefault=false,notify=()=
     const rev=epoch;
     const p=(async()=>{
       try{
-        const profiles=await client.action('profile.read');
+        // The existing account client may provide an opaque fence bound to
+        // the exact successful profile read. Older clients remain valid for
+        // ordinary profile/sign-in UI but cannot authorize cloud storage.
+        const checked=typeof client.verifiedProfile==='function'?await client.verifiedProfile():null;
+        const profiles=checked?checked.data:await client.action('profile.read');
         const self=Array.isArray(profiles)?profiles.find(x=>x?.relationship==='self'&&validId.test(x.id||'')):null;
         if(rev!==epoch)return state;
         if(!self){set({state:'unavailable',issue:'Account could not be verified.'});return state;}
         const name=typeof self.display_name==='string'?self.display_name.trim().slice(0,80):'';
         set({state:'signed-in',name:name&&!name.includes('@')?name:'Player',handle:self.handle,
           discoverable:typeof self.discoverable==='boolean'?self.discoverable:undefined,
-          needsUsername:self.handle===null||self.handle===''},self.id);
+          needsUsername:self.handle===null||self.handle===''},self.id,checked&&profiles.filter(x=>x?.relationship==='self').length===1?checked.isCurrent:null,self);
       }catch(error){
         if(rev!==epoch)return state;
         // A transient refresh failure should not close an already rendered session.
@@ -56,6 +69,9 @@ export function createAppAccount({client,storage,localByDefault=false,notify=()=
   }
   return {
     snapshot:()=>state,
+    profileSettings:()=>state.state==='signed-in'?profileSettings:null,
+    syncScope:()=>state.state==='signed-in'&&viewer&&profileFence?.()
+      ?{subject:viewer.toLowerCase(),generation}:null,
     localAccess:()=>localByDefault||local||state.state==='signed-in',
     getStatus:({force=false}={})=>force||state.state==='checking'?verify():Promise.resolve(state),
     signIn,

@@ -15,7 +15,6 @@ const types={".html":"text/html",".js":"application/javascript",".mjs":"applicat
   ".webmanifest":"application/manifest+json",".webp":"image/webp",".woff2":"font/woff2"};
 const roots=path.resolve(process.cwd()),exact=process.env.EC_MOVE_NOTICE_EXACT;
 const exactAssets=new Set(["index.html","app.js","styles.css","sw.js"]);
-const reproducing=process.env.EC_MOVE_NOTICE_REPRO==="1";
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
 const dismissKey="evercraft:move:v1:notice-dismissed";
 const transferKey="evercraft:move:v1:imported";
@@ -27,7 +26,6 @@ const transferKey="evercraft:move:v1:imported";
   browser=await (wk?webkit.launch({proxy:deny.proxy,executablePath:process.env.EC_WEBKIT}):
     chromium.launch({proxy:deny.proxy,executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:["--no-sandbox","--disable-background-networking"]}));
   for(const [brand,width,height] of [["branded",390,844],["legacy",390,844],["branded",320,680]]){
-   if(reproducing&&(brand!=="branded"||width!==390))continue;
    const origin=new URL(brand==="legacy"?"https://evercrafting.github.io/evercraft-prototype/":"https://joinevercraft.com/");
    const ctx=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],viewport:{width,height},serviceWorkers:"block",reducedMotion:"reduce"});
    try{
@@ -51,7 +49,6 @@ const transferKey="evercraft:move:v1:imported";
        return r.fulfill({body:name==="index.html"?stripNetworkHints(bytes.toString()):bytes,contentType:types[path.extname(file)]||"application/octet-stream"});
       }catch{return r.fulfill({status:404,body:""});}
      }
-     if(brand==="legacy"&&u.href==="https://joinevercraft.com/manifest.webmanifest")return r.fulfill({headers:{"Access-Control-Allow-Origin":"*"},json:{name:"EverCraft"}});
      if(u.hostname==="api.scryfall.com"&&u.pathname==="/cards/collection"){
       const headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET,POST,OPTIONS","Access-Control-Allow-Headers":"content-type"};
       if(r.request().method()==="OPTIONS")return r.fulfill({status:204,headers});
@@ -71,7 +68,7 @@ const transferKey="evercraft:move:v1:imported";
     await page.addStyleTag({content:":root { --sab: 30px; }"});
     const before=await snapshot();
     assert.deepEqual(before,{dismissal:null,imported:null,cards:deck.cards});
-    await notice.waitFor({state:"attached"});
+    await page.waitForTimeout(3200);assert.equal(await notice.count(),0);
     await token.waitFor({state:"visible"});
     const hit=()=>token.evaluate(async el=>{
       const list=document.getElementById("listmain");
@@ -79,10 +76,10 @@ const transferKey="evercraft:move:v1:imported";
       // Let the existing draft-bar observer settle before sampling the final viewport.
       await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
       list.scrollTop=list.scrollHeight;
-      const box=el.getBoundingClientRect(),n=document.getElementById("ec-move-notice"),nb=n.getBoundingClientRect();
+      const box=el.getBoundingClientRect();
       const points=[.25,.5,.75].flatMap(x=>[.25,.5,.75].map(y=>document.elementFromPoint(box.x+box.width*x,box.y+box.height*y)));
-      return {notice:getComputedStyle(n).visibility,points:points.map(at=>at?.closest("#ec-move-notice")?.id||
-        (el.contains(at)?"token":at?.id||at?.className||null)),overlap:Math.max(box.top,nb.top)<Math.min(box.bottom,nb.bottom),
+      return {notice:!!document.getElementById("ec-move-notice"),points:points.map(at=>at?.closest("#ec-move-notice")?.id||
+        (el.contains(at)?"token":at?.id||at?.className||null)),
         atEnd:Math.abs(list.scrollHeight-list.clientHeight-list.scrollTop)<2};
     });
     const clean=await hit();
@@ -93,14 +90,8 @@ const transferKey="evercraft:move:v1:imported";
     await viewer.waitFor({state:"detached"});
     await page.locator("#ubsave").waitFor();
     const draft=await hit();
-    if(reproducing){
-      assert.equal(draft.notice,"visible",JSON.stringify({clean,draft}));
-      assert(draft.points.includes("ec-move-notice")||clean.points.includes("ec-move-notice"),JSON.stringify({clean,draft}));
-      console.log("REPRO",exact||"baseline",brand,width,JSON.stringify({clean,draft}));
-      continue;
-    }
     for(const result of [clean,draft]){
-      assert.equal(result.notice,"hidden",JSON.stringify(result));
+      assert.equal(result.notice,false,JSON.stringify(result));
       assert(result.atEnd,JSON.stringify(result));
       assert.equal(result.points[4],"token","the token center must receive the hit: "+JSON.stringify(result));
       assert(!result.points.includes("ec-move-notice"),JSON.stringify(result));
@@ -109,27 +100,20 @@ const transferKey="evercraft:move:v1:imported";
     await page.locator("#ubundo").tap();
     await page.locator("#ubsave").waitFor({state:"hidden"});
     await page.evaluate(()=>location.hash="#/home");
-    await notice.waitFor({state:"visible"});
-    const entry=notice.getByRole("link",{name:brand==="legacy"?"Move my decks":"Bring my decks"});
-    assert.equal(await entry.getAttribute("href"),"move/");
-    assert(await entry.evaluate(el=>{
-      const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
-    }),"migration action remains usable on Home without dismissing or moving anything");
+    await page.locator("#home-title").waitFor();
+    assert.equal(await notice.count(),0);
     assert.deepEqual(await snapshot(),before);
     await page.evaluate(()=>location.hash="#/cards");
     await page.getByRole("heading",{name:"Card Directory",exact:true}).waitFor();
-    assert.equal(await notice.evaluate(n=>getComputedStyle(n).visibility),"hidden","old address notice must not intercept Card Directory result controls");
+    assert.equal(await notice.count(),0);
     await page.getByRole("tab",{name:"Upcoming Cards",exact:true}).tap();
     assert.equal(await page.getByRole("tab",{name:"Upcoming Cards",exact:true}).getAttribute("aria-selected"),"true");
     await page.evaluate(()=>location.hash="#/home");
-    await notice.waitFor({state:"visible"});
-    assert.equal(await entry.getAttribute("href"),"move/");
+    await page.locator("#home-title").waitFor();
+    assert.equal(await notice.count(),0);
     assert.deepEqual(await snapshot(),before);
-
     await page.evaluate(edit=>location.hash=edit,edit);
-    await page.locator("#listmain").waitFor();
-    await notice.waitFor({state:"hidden"});
-    assert.equal(await notice.count(),1,"notice is temporarily suppressed, not removed");
+    await page.locator("#listmain").waitFor();assert.equal(await notice.count(),0);
     console.log("PASS",wk?"WebKit":"Chromium",brand,width,JSON.stringify({clean,draft}));
    }finally{await ctx.close();}
   }

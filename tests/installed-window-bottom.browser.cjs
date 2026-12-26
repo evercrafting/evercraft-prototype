@@ -63,7 +63,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
       let mask;
       try{
         if(negative)
-          mask=await p.addStyleTag({content:'body::after{content:"";position:fixed;inset:auto 0 0;height:8px;background:#101214;pointer-events:none;z-index:2000}'});
+          mask=await p.addStyleTag({content:'body::after{content:"";position:fixed;inset:auto 0 0;height:8px;background:#101010;pointer-events:none;z-index:2000}'});
         const first=await paint();
         await p.evaluate(()=>{document.querySelector("#app > main.screen").scrollTop+=16;});
         const next=await paint();

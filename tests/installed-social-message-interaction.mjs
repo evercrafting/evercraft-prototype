@@ -56,3 +56,22 @@ test('message transport preserves the real send acknowledgement and does not bro
   await assert.rejects(request.api('/api/home-screen/social?view=thread',{...payload,recipient:'unknown'}),{status:400});
   assert.deepEqual(calls,[['messages.send',{peer,body:'just this',id}]]);
 });
+
+
+test('block transport is explicit, strictly validated and self-scoped',async()=>{
+  const {installedSocialTransport,targetCoverage}=await import('../installed-social/installed-ui/installed-transport.mjs');
+  const peer='00000000-0000-4000-8000-000000000002';
+  const calls=[];
+  const blocked=[{peer,display_name:'Private Player',handle:'private_player'}];
+  const client={login(){},async action(name,payload){
+    calls.push([name,payload]);
+    if(name==='friends.blocks')return blocked;
+    if(name==='friends.block')return null;
+    throw Error('unexpected action');
+  }};
+  const request=installedSocialTransport({client,coverage:targetCoverage});
+  assert.deepEqual(await request.api('/api/home-screen/social?view=blocks'),{data:blocked});
+  assert.deepEqual(await request.api('/api/home-screen/social',{operation:'block',peer,blocked:true}),{});
+  await assert.rejects(request.api('/api/home-screen/social',{operation:'block',peer,blocked:true,restoreFriendship:true}),{status:400});
+  assert.deepEqual(calls,[['friends.blocks',{}],['friends.block',{peer,blocked:true}]]);
+});

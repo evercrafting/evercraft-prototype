@@ -27,8 +27,9 @@ const cases=[
     const page=await ctx.newPage();page.setDefaultTimeout(15000);
     const errors=[];page.on("pageerror",e=>errors.push(e.message));
     await page.goto(host.base+"#/tools");
-    for(const [label,ask] of [["Ask a Rules Question",true],["Build the Stack",false]]){
-     await page.getByRole("link",{name:label}).click();
+    for(const [label,ask] of [["Rules & Interactions",true],["Record the stack manually",false]]){
+     if(!ask)await page.getByRole("link",{name:"Rules & Interactions",exact:true}).click();
+     await page.getByRole("link",{name:label,exact:true}).click();
      const rules=page.locator("#rule-interactions");
      await rules.waitFor();
      if(ask)await rules.getByText("Check a game situation",{exact:true}).click();
@@ -46,9 +47,9 @@ const cases=[
       });
       console.log(wk?"WebKit":"Chromium",width,ask?"Rules":"Stack",id,JSON.stringify(paint));
       assert.equal(paint.className,"btn ec-action ec-action--primary");
-      assert.equal(paint.bg,"rgb(36, 41, 46)");
+      assert.equal(paint.bg,"rgb(31, 31, 31)");
       assert.equal(paint.color,"rgb(243, 239, 231)");
-      assert.equal(paint.border,"rgb(66, 72, 80)");
+      assert.equal(paint.border,"rgb(71, 71, 71)");
       assert(paint.width>=44&&paint.height>=44&&paint.hit);
       for(const [field,method,value] of fields)await page.locator("#ri-"+field)[method](value);
       await ec.click();
@@ -62,6 +63,7 @@ const cases=[
       await rules.getByText(prompt,{exact:true}).click();
      }
      assert.deepEqual(await stack(),original,"rules checks must not mutate the recorded stack");
+     if(!ask)await page.getByRole("link",{name:"Rules & Interactions",exact:true}).click();
      await page.getByRole("link",{name:"Forge",exact:true}).click();
     }
     assert.deepEqual(errors,[]);

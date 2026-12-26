@@ -84,7 +84,7 @@ async function run(engine,device){
     const grid=page.locator(".directory-grid");
     await grid.locator(".directory-card").first().waitFor();
     assert.equal((await grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns)).split(" ").length,3);
-    assert.ok(await page.locator(".directory-hero img").evaluate(async el=>{await el.decode();return el.currentSrc.includes("/img/primary-3x2/forgotten-realm-")&&Math.abs(el.width/el.height-1.5)<.01}));
+    assert.ok(await page.locator(".directory-hero img").evaluate(async el=>{await el.decode();return el.currentSrc.includes("/img/primary-3x2/forgotten-realm-")&&Math.abs(el.height-Math.max(210,Math.min(360,innerWidth*.55)))<1.5}));
     assert.equal(await grid.locator(".directory-card-art img").first().evaluate(el=>getComputedStyle(el).objectFit),"contain");
     assert.ok(await grid.locator(".directory-card-art").first().evaluate(el=>Math.abs(el.offsetWidth/el.offsetHeight-146/204)<.025),"full card frame must not collapse into a strip");
     await assertScrollFlow(page,"grid");

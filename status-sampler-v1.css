@@ -9,7 +9,7 @@
   height:12px;
   z-index:var(--shell-layer-overlay-status-sampler,1100);
   pointer-events:none;
-  background-color:var(--bg,#101214);
+  background-color:var(--bg,#101010);
   -webkit-background-clip:text;
   background-clip:text;
 }

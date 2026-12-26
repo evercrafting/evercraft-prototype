@@ -13,15 +13,22 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
     await useLocalLibrary(ctx,"New Deck draft fixture");
     await ctx.addInitScript(standalone=>{
      if(standalone)Object.defineProperty(navigator,"standalone",{configurable:true,value:true});
-     navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException("Fixture camera permission denied","NotAllowedError")};
+     // Override the entire property: WebKit's MediaDevices methods may be read-only.
+     Object.defineProperty(navigator,"mediaDevices",{configurable:true,value:{enumerateDevices:async()=>[{kind:"videoinput",deviceId:"main",label:"Back camera"}],getUserMedia:async()=>{throw new DOMException("Fixture camera permission denied","NotAllowedError")}}});
     },installed);
     await ctx.route(url=>url.origin!==new URL(host.base).origin,r=>r.abort());
     const p=await ctx.newPage(),errors=[];p.on("pageerror",e=>errors.push(e.message));p.setDefaultTimeout(26000);
     await p.goto(host.base+"#/decks");
     if(installed)await p.evaluate(()=>{document.documentElement.style.setProperty("--sat","15px");document.documentElement.style.setProperty("--sab","21px");});
     const shot=async mode=>{if(shotRoot)await p.screenshot({path:require("node:path").join(shotRoot,(wk?"webkit":"chromium")+"-"+width+"-"+mode+".png")})};
-    const num=()=>p.evaluate(()=>Object.keys(JSON.parse(localStorage.ec5).decks||{}).length);
-    const starting=await num();
+    // Built-in samples are initialized in memory and first persisted when a real deck is saved.
+    // Count and compare user-created IDs, while verifying that any built-in entries retain their expected kind.
+    const userIds=()=>p.evaluate(()=>{
+      const decks=JSON.parse(localStorage.ec5).decks||{},seed={gandalf:"sample",mdfc:"test",kaalia:"sample",gisa:"sample"};
+      for(const [id,kind] of Object.entries(seed))if(decks[id]&&decks[id].kind!==kind)throw Error("Unexpected kind for seeded "+id);
+      return Object.keys(decks).filter(id=>!Object.hasOwn(seed,id)).sort();
+    });
+    const initialIds=await userIds(),num=async()=>(await userIds()).length,starting=initialIds.length;
     const menu=()=>p.getByRole("button",{name:"New Deck",exact:true});
     const choose=async (name)=>{await menu().tap();await p.getByRole("button",{name:new RegExp("^"+name)}).tap()};
     const pull=async (node,{dx=0,dy=105}={})=>node.evaluate((el,{dx,dy})=>{
@@ -50,20 +57,23 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
     const close=scratch.getByRole("button",{name:"Close",exact:true});
     const x=await close.evaluate(el=>{const r=el.getBoundingClientRect();const title=el.parentElement.querySelector("h3").getBoundingClientRect();return {hit:el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),h:r.height,w:r.width,r:r.right,edge:el.closest(".sheet").getBoundingClientRect().right,sameRow:r.y<title.bottom&&r.bottom>title.y,opaque:getComputedStyle(el.closest(".sheet")).getPropertyValue("--ec-glass-opacity").trim()}});
     assert(x.hit&&x.h>=44&&x.w>=44&&x.sameRow&&x.edge-x.r<=40&&Number(x.opaque)===.82,JSON.stringify(x));await close.tap();await scratch.waitFor({state:"detached"});
-    const scan=p.getByRole("dialog",{name:"Scan a deck"}),scanName=scan.locator("#ndname");
-    await choose("Scan a deck");assert.equal(await scanName.inputValue(),"");
-    await scanName.fill("Local unfinished scan deck");
-    await scan.getByRole("button",{name:"Scan commander",exact:true}).tap();
+    const scan=p.getByRole("dialog",{name:"Scan a deck"}),scanCamera=scan.getByRole("button",{name:"Scan commander",exact:true});
+    await choose("Scan a deck");
+    assert.equal(await scan.locator("#ndname,#ndgo").count(),0);
+    const geometry=await scanCamera.evaluate(el=>{
+      const r=el.getBoundingClientRect(),search=el.parentElement.querySelector(".search").getBoundingClientRect();
+      return {width:r.width,height:r.height,aligned:Math.abs(r.y-search.y)<1,searchHeight:search.height,gap:r.left-search.right,inside:r.right<=innerWidth};
+    });
+    assert(geometry.width===44&&geometry.height===44&&geometry.aligned&&geometry.searchHeight===44&&geometry.gap>=4&&geometry.inside,JSON.stringify(geometry));
+    await shot("scan");
+    await scanCamera.tap();
     const camera=p.getByRole("dialog",{name:"Scan a card"});
     await camera.getByText("Camera access was blocked.",{exact:true}).waitFor();
     await pull(camera.locator(".ec-pull-row"));
     await camera.waitFor({state:"detached"});
-    assert.equal(await scanName.inputValue(),"Local unfinished scan deck");
-    await scan.getByRole("button",{name:/^Kaalia of the Vast/}).tap();
+    assert.equal(await num(),starting,"denied camera cannot create a deck");
     await scan.getByRole("button",{name:"Close",exact:true}).tap();await scan.waitFor({state:"detached"});
-    await choose("Scan a deck");assert.equal(await scanName.inputValue(),"Local unfinished scan deck");
-    await scan.locator("#ndsel .ndc b").getByText("Kaalia of the Vast").waitFor();
-    await shot("scan");
+    await choose("Scan a deck");assert.equal(await scan.locator("#ndname,#ndgo").count(),0);
     await scan.getByRole("button",{name:"Close",exact:true}).tap();await scan.waitFor({state:"detached"});
     await choose("Import Deck");
     const im=p.locator(".sheet.import-route-sheet"),input=im.locator("#ptext");
@@ -91,8 +101,27 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
     assert.equal(await input.inputValue(),"");
     assert.equal(await priorSurface.evaluate(e=>e.isConnected),false);
     assert.equal(await num(),starting);
+    // The identity change deliberately remounts the open Import sheet; close it before a separate creation journey.
+    await im.getByRole("button",{name:"Close Import Deck",exact:true}).tap();await im.waitFor({state:"detached"});
+    // A normal manual commander choice is the confirmation, not a setup-only
+    // selection. Permission denial must preserve the single created draft.
+    await choose("Scan a deck");
+    await scan.getByRole("button",{name:/^Kaalia of the Vast/}).tap();
+    await p.waitForURL(/#\/list\/d/);
+    await camera.getByText("Camera access was blocked.",{exact:true}).waitFor();
+    await camera.getByText("1 / 100 cards saved",{exact:true}).waitFor();
+    assert.equal(await num(),starting+1);
+    const newId=await p.evaluate(()=>location.hash.split("/")[2]);
+    assert.deepEqual(await userIds(),[...initialIds,newId].sort(),"only the confirmed draft was created");
+    const deck=await p.evaluate(()=>JSON.parse(localStorage.ec5).decks[location.hash.split("/")[2]]);
+    assert.equal(deck.name,"Kaalia of the Vast Deck");
+    assert.deepEqual(deck.cmd,["kaalia-of-the-vast"]);
+    await camera.getByRole("button",{name:"Review deck",exact:true}).tap();
+    await camera.waitFor({state:"detached"});
+    assert.equal(await num(),starting+1);
+    assert.deepEqual(await userIds(),[...initialIds,newId].sort(),"review returns to the same draft");
     assert.deepEqual(errors,[]);
-    console.log(wk?"webkit":"chromium",width,height,installed?"installed model":"browser","exact independent drafts, gestures/close, account change and no saved deck mutation PASS");
+    console.log(wk?"webkit":"chromium",width,height,installed?"installed model":"browser","independent scratch/import drafts, gestures, account change, compact scan selection and exactly one automatic draft PASS");
    }finally{await ctx.close();}
   }
  }finally{await browser.close();await host.close();}

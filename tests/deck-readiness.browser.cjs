@@ -1,6 +1,7 @@
 const assert=require("node:assert/strict");
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
+const {commanderBrowserFixture}=require("./support/commander-policy-browser.cjs");
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
 const width=Number(process.env.EVERCRAFT_QA_WIDTH||(wk?320:390));
 const commander="gandalf-the-white";
@@ -12,9 +13,12 @@ const deck=(id,plains,extra={})=>({id,name:"Readiness fixture "+id,kind:"test",c
   const ctx=await browser.newContext({...devices[wk?"iPhone 13":"Pixel 7"],viewport:{width,height:844},serviceWorkers:"block",reducedMotion:"reduce"});
   await useLocalLibrary(ctx,"Readiness QA",{decks:{under:deck("under",98),over:deck("over",105),singleton:deck("singleton",97,{"sol-ring":2})}});
   await ctx.addInitScript(()=>Object.defineProperty(navigator,"globalPrivacyControl",{value:true}));
+  const policyFixture=await commanderBrowserFixture();
   let hold=false,held;
   await ctx.route("**/*",route=>{
    const url=new URL(route.request().url());
+   const policyResponse=policyFixture.routes.get(url.href);
+   if(policyResponse)return route.fulfill({body:policyResponse,contentType:url.pathname.endsWith("/index.html")?"text/html":"application/json",headers:{"access-control-allow-origin":"*"}});
    if(url.origin!==new URL(host.base).origin)return route.abort();
    if(hold&&url.pathname.endsWith("/evercraft-ranks.bin")){held=route;return}
    return route.continue();
@@ -29,7 +33,14 @@ const deck=(id,plains,extra={})=>({id,name:"Readiness fixture "+id,kind:"test",c
    const header=page.locator("main.screen").locator("xpath=preceding-sibling::header[1]");
    assert((await header.innerText()).includes(area==="analysis"?"Analysis":"Upgrades"));
    assert((await header.innerText()).includes("Readiness fixture "+id));
-   assert(await header.evaluate(el=>[el,...el.querySelectorAll("button,a,.bar-title")].every(node=>getComputedStyle(node).filter==="none")));
+   // Runtime policy readiness can refresh the shared header during boot.
+   // Wait for the same unfiltered final chrome instead of sampling mid-render.
+   await page.waitForFunction(()=>{const el=document.querySelector("header:has(+main.screen)");
+     return !!el&&[el,...el.querySelectorAll("button,a,.bar-title")].every(node=>getComputedStyle(node).filter==="none");
+   },null,{timeout:5000}).catch(async error=>{
+     const filters=await header.evaluate(el=>[el,...el.querySelectorAll("button,a,.bar-title")].map(node=>[node.className,getComputedStyle(node).filter]).filter(([,filter])=>filter!=="none"));
+     throw Error("Shared header remains filtered: "+JSON.stringify(filters),{cause:error});
+   });
    assert.equal(await page.locator("#dock").count(),1);
   };
   for(const area of ["analysis","upgrades"]){
@@ -49,7 +60,8 @@ const deck=(id,plains,extra={})=>({id,name:"Readiness fixture "+id,kind:"test",c
    assert.match(await ready.innerText(),/106\s*\/ 100 cards/);
    assert.match(await ready.innerText(),/6 cards over/);
    assert.match(await ready.innerText(),/Remove 6 cards/);
-   assert.match(await ready.innerText(),/105 lands \+ 0 MDFCs/);
+   assert.equal(await ready.locator(".deck-readiness-lands dd").first().innerText(),"105");
+   assert.equal(await ready.locator(".deck-readiness-lands dd").count(),1);
    const edit=ready.getByRole("link",{name:"Edit Decklist"});
    assert.equal(await edit.getAttribute("href"),"#/list/over");
    assert.equal(await edit.innerText(),"Edit Decklist");
@@ -64,7 +76,15 @@ const deck=(id,plains,extra={})=>({id,name:"Readiness fixture "+id,kind:"test",c
    assert.equal(await ready.getByRole("link",{name:"Edit Decklist"}).getAttribute("href"),"#/list/singleton");
   }
   await go("upgrades");await state("ready");
-  await ready.getByText(/36 lands \+ 2 MDFCs/).waitFor();
+  // Existing sample decks have a legacy numeric target. Confirm a stable
+  // target in the isolated saved library rather than implicitly migrating it.
+  await page.evaluate(versionId=>{
+   const saved=JSON.parse(localStorage.ec5);
+   saved.decks.gisa.commanderBracketTarget={versionId,bracketId:"high-power"};
+   localStorage.ec5=JSON.stringify(saved);
+  },policyFixture.versionId);
+  await page.reload({waitUntil:"domcontentloaded"});await state("ready");
+  await ready.getByText(/Including 2 MDFCs/).waitFor();
   assert.equal(await page.locator("#anrating, .up-swaps").count(),0);
   hold=true;
   await ready.getByRole("button",{name:"Analyze deck",exact:true}).click();
@@ -79,18 +99,26 @@ const deck=(id,plains,extra={})=>({id,name:"Readiness fixture "+id,kind:"test",c
   await ready.getByRole("button",{name:"Retry analysis",exact:true}).click();
   await page.waitForURL("**/#/analysis/gisa");await page.locator("#analysis-completion").getByText("Analysis ready").waitFor();
   assert.equal(await page.locator("#anrating").innerText(),"78.7");
-  assert.equal(await page.locator("#anbracket").innerText(),"3");
+  // The fixture exercises the actual protected-ref, seal, source and exact
+  // shell boot contract in this isolated browser; the old ordinal is not
+  // an invariant under the new policy. Score remains exactly unchanged.
   assert.equal(await page.locator(".charred-score-track path").count(),7);
   const readRun=()=>page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gisa.runs.at(-1));
   const run=await readRun();assert.equal(run.manual,true);
+  assert.equal(run.engine.commanderPolicy?.policy?.artifactSha256,policyFixture.registrySha256,"real installed boot consumes exact simulated publication bytes");
+  const policyReport=run.engine.commanderPolicy;
+  assert.equal(policyReport.brackets.length,5);
+  const minimum=policyReport.brackets.find(row=>row.id===policyReport.minimumNotRuledOut);
+  assert.equal(await page.locator("#anbracket").innerText(),String(minimum.ordinal));
+  assert.equal((await page.locator(".analysis-bracket-number").innerText()).replace(/\s+/g," ").trim(), "Bracket "+minimum.ordinal);
+  assert.equal(run.bracket,minimum.ordinal);
   await go("upgrades");await page.getByRole("heading",{name:"Recommended upgrades",exact:true}).waitFor();
   await go("list");
   await page.locator("#g-sol-ring button.open").click();
   await page.locator(".viewer [data-a=card-quick-open]").click();
   await page.locator(".deck-card-actions").getByRole("button",{name:"Remove from deck",exact:true}).click();
   await page.locator(".viewer").waitFor({state:"hidden"});
-  await go("upgrades");await state("draft");
-  await ready.getByText(/Save your changes in Decklist/).waitFor();
+  await go("upgrades");await state("invalid");
   assert.match(await ready.innerText(),/99\s*\/ 100 cards/);
   assert.equal(await page.locator("#anrating, .up-swaps").count(),0);
   assert.deepEqual(await readRun(),run);
@@ -98,10 +126,15 @@ const deck=(id,plains,extra={})=>({id,name:"Readiness fixture "+id,kind:"test",c
    const s=JSON.parse(localStorage.ec5),d=s.decks.gisa;
    const basics=Object.keys(d.cards).find(k=>/^swamp/.test(k));
    if(!basics)throw Error("Expected Gisa’s basic Swamps");
-   d.cards[basics]+=6;localStorage.ec5=JSON.stringify(s);
+   d.cards[basics]+=7;localStorage.ec5=JSON.stringify(s);
   });
   await page.reload({waitUntil:"domcontentloaded"});await state("invalid");
   await ready.getByText("Previous analysis preserved",{exact:true}).click();
+  await ready.getByText(/historical.*aren’t current analysis/i).waitFor();
+  // A same-route data refresh redraws the screen. Preserve the native open
+  // disclosure, including its visible historical-data qualification.
+  await page.evaluate(()=>window.dispatchEvent(new Event("online")));
+  await ready.locator("details.deck-readiness-history[open]").waitFor();
   await ready.getByText(/historical.*aren’t current analysis/i).waitFor();
   await ready.getByText("78.7",{exact:true}).waitFor();
   assert.equal(await page.locator("#anrating, .up-swaps").count(),0);

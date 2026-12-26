@@ -27,7 +27,10 @@ const engine=process.env.EVERCRAFT_QA_ENGINE==="webkit"?webkit:chromium;
   await page.locator('#pkgrid [data-pid="'+printing.id+'"]').tap();
   await page.locator('#pkprev [data-fin="foil"]').tap();
   await page.getByRole("button",{name:"Use this printing",exact:true}).tap();
+  const source=viewer.locator(".card-panel-attribution a");
+  assert.equal(await source.getAttribute("href"),printing.scryfall_uri.split("?")[0]);
   await viewer.getByRole("button",{name:"Close and return"}).tap();
+  await viewer.waitFor({state:"hidden"});
   // Scale typography for the saved pill alone so all editing controls remain unchanged.
   await page.addStyleTag({content:".toast.ec-notice.success-toast{font-size:1.25rem}"});
   await page.locator("#ubsave").tap();
@@ -43,6 +46,7 @@ const engine=process.env.EVERCRAFT_QA_ENGINE==="webkit"?webkit:chromium;
   await page.getByRole("status").filter({hasText:"Saved"}).first().waitFor({state:"attached"});
   const saved=await page.evaluate(()=>JSON.parse(localStorage.ec5).decks.gandalf.pr["sol-ring"]);
   assert.equal(saved.id,printing.id);assert.equal(saved.finish,"foil");
+  assert.equal(saved.uri,printing.scryfall_uri.split("?")[0]);
   assert.deepEqual(errors,[]);
   console.log(engine.name()+" "+profile+" 320px: one-line Saved after real printing save, exact foil persisted");
  }finally{await browser.close();await server.close();}

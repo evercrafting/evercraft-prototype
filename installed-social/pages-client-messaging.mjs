@@ -1,7 +1,6 @@
-import {deviceRenewal,indexedDeviceKeys} from './device-renewal.mjs';
+import {deviceRenewal,indexedDeviceKeys,installedSessionRenewals as renewals} from './device-renewal.mjs?v=shared-session1';
 
-const renewals=new WeakMap();
-const recoverableReads=new Set(['profile.read','friends.read','messages.list','messages.thread','inbox.read']);
+const recoverableReads=new Set(['profile.read','friends.read','friends.ownCode','friends.blocks','friends.find','settings.read','messages.list','messages.thread','inbox.read']);
 const groupActions=new Set(['group.create','group.list','group.members','group.invite','group.pending','group.accept','group.send','group.read','group.leave','group.transfer','group.mark','group.block','group.report']);
 const groupReads=new Set(['group.list','group.members','group.pending','group.read']);
 const scopes=new Set(['home','profile','friends','messages','inbox']);
@@ -80,11 +79,15 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
       const send=session=>post('action',{...params,action,...session.device&&{device:session.device}},session.access,signal);
       let response=await send(active);
       signal?.throwIfAborted();
-      if(response.status===401&&active.device&&(group?groupReads:recoverableReads).has(action)&&sameSession(active)){
+      if(response.status===401&&active.device&&sameSession(active)){
         try{
           active=await refreshSession(active,active.access);
           signal?.throwIfAborted();
-          response=await send(active);
+          // A request can be rejected while another client is rotating
+          // the same grant. Resolve renewal before clearing shared identity.
+          // Retrying reads is safe; never automatically replay mutations.
+          if((group?groupReads:recoverableReads).has(action))response=await send(active);
+          else throw Object.assign(Error('Session renewed; retry the action'),{status:503});
         }catch(error){
           if(error.status!==401||!current(active))throw error;
           // A rejected renewal falls through to the shared session expiry handling.

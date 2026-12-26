@@ -66,21 +66,19 @@ async function main() {
     await grouped.waitFor();
     assert.equal(await grouped.count(),1);
     await grouped.locator(".directory-card").tap();
-    await page.getByRole("button",{name:"Choose deck for printing"}).tap();
-    const chooser=page.locator(".sheet").filter({hasText:"Choose a deck"});
-    const target=chooser.getByRole("link",{name:"QA Second Printing Deck"});
-    const destination=new URL(await target.getAttribute("href"),base);
-    assert.match(destination.hash,/^#\/list\/qa-second-printing-deck\/c\/arcane-signet\?/);
-    assert.match(destination.hash,/set=trc&cn=485/i);
-    await chooser.getByRole("button",{name:"Close",exact:true}).tap();
+    // "Choose deck for printing" is removed from Card Viewer everywhere.
+    await page.locator(".directory-card-detail #cdstrip [data-cdp]").first().waitFor();
+    assert.equal(await page.locator(".directory-card-detail").getByText("Choose deck for printing").count(),0,"Choose deck for printing must not render in Card Viewer");
+    await page.getByRole("button",{name:"Close card detail"}).tap();
+    await page.locator(".directory-card-detail").waitFor({state:"detached"});
     const sameArt=page.locator(".printing-row").filter({hasText:"TRC #213"});
     assert.equal(await sameArt.count(),1);
     assert.equal(await page.locator(".printing-row").filter({hasText:"TRC #418"}).count(),0);
     await sameArt.locator(".directory-card").tap();
-    await page.getByRole("button",{name:"Choose deck for printing"}).tap();
-    const alternate=page.locator(".sheet").getByRole("link",{name:"QA Second Printing Deck"});
-    assert.match(await alternate.getAttribute("href"),/set=trc&cn=418/i);
-    await chooser.getByRole("button",{name:"Close",exact:true}).tap();
+    await page.locator(".directory-card-detail #cdstrip [data-cdp]").first().waitFor();
+    assert.equal(await page.locator(".directory-card-detail").getByText("Choose deck for printing").count(),0,"Choose deck for printing must not render in Card Viewer");
+    await page.getByRole("button",{name:"Close card detail"}).tap();
+    await page.locator(".directory-card-detail").waitFor({state:"detached"});
     for(const [visible,duplicate] of [["TRC #229","TRC #424"],["TRC #354","TRC #498"],["TRK #400","TRK #495"]]){
       assert.equal(await page.locator(".printing-row").filter({hasText:visible}).count(),1,visible);
       assert.equal(await page.locator(".printing-row").filter({hasText:duplicate}).count(),0,duplicate);
@@ -173,7 +171,7 @@ async function main() {
     await single.waitFor();
     assert.equal(await single.count(),1);
     await single.locator(".directory-card").tap();
-    assert.match(await page.getByRole("link",{name:"View printing in deck"}).getAttribute("href"),/^#\/list\/gandalf\//);
+    assert.equal(await page.locator(".directory-card-detail").getByText(/View printing in deck|Choose deck for printing/).count(),0,"no printing deck action renders in Card Viewer");
     await page.getByRole("button",{name:"Close card detail"}).tap();
     assert.equal(await page.getByText(/SLZ #94/).count(),0,"repeat sale must not re-date the September printing");
     await open("#/new/printings","2027-02-01");

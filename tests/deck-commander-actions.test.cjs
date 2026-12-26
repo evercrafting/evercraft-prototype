@@ -5,11 +5,12 @@ const extract=(start,end)=>{
   const a=app.indexOf(start),b=app.indexOf(end,a);assert(a>=0&&b>a);return app.slice(a,b);
 };
 const source=[
+  extract("function commanderLegalFor(","function currentCommanderPlayProfile("),
   extract("function Nt(e)","function Fs(e)"),
   extract("function rebaseDeckListDraft(","function xs(options)"),
   extract("const deckCommanderChoices=new WeakMap()","function applyAdderPrinting("),
 ].join("\n");
-const ctx=vm.createContext({assert, isDeepStrictEqual});
+const ctx=vm.createContext({assert, isDeepStrictEqual,currentCommanderRuntime:()=>null});
 vm.runInContext(source+`
 const ids={
   white:{s:"white",n:"Original",oid:"one",tl:"Legendary Creature — Human",ci:["W"]},
@@ -48,7 +49,8 @@ const deckSaveEqual=isDeepStrictEqual;
 const discoverySelection=({c,p,fin})=>p?.id==="exact"&&p.finishes.includes(fin)&&p.oracle_id===c.oid?{card:{...c,sid:p.id},print:{id:p.id,finish:fin,cn:p.collector_number}}:null;
 const Ms=(card,de)=>de.cmd.includes(card.s)?"Commander":"Other";
 const decklistCardOrder=(a,b)=>a.n.localeCompare(b.n);
-const Pr=()=>{},ua=()=>{},Xt=()=>{};
+let autoSaves=0;
+const Pr=()=>{},ua=()=>{},Xt=()=>{},autoSaveDeck=()=>{autoSaves++;return true;};
 const deckSaveRecord=o=>o&&typeof o==="object";
 const deckSaveError=(n,m)=>Object.assign(new Error(m),{name:n});
 const deckSaveKeys=(...o)=>new Set(o.flatMap(Object.keys));
@@ -56,14 +58,14 @@ const deckSaveValue=(o,k)=>o?.[k];
 const choose=(card,action,...rest)=>deckCommanderAction(card,...rest)?.choices.find(c=>c.id===action);
 const original=JSON.stringify(h.decks), stage=choose(ids.black,"sole");
 assert(stage);assert.deepEqual(stage.offColor,["Original","Plains"]);
-assert.equal(applyDeckCommanderAction(stage,ids.black).ok,true);
+assert.equal(applyDeckCommanderAction(stage,ids.black).ok,true);assert.equal(autoSaves,1);
 assert.deepEqual(b.cmd,["black"]);assert.equal(F.black.sec,"Commander");assert.equal(F.white.sec,"Other");
 assert.deepEqual(b.qty,E.cards);assert.deepEqual(b.pr,{});assert.equal(JSON.stringify(h.decks),original);
 assert.deepEqual(rebaseDeckListDraft(b,E).cmd,["black"]);
 assert.throws(()=>rebaseDeckListDraft(b,{...E,cmd:["partner"]}),{name:"DeckEditConflict"});
 assert.throws(()=>rebaseDeckListDraft(b,{...E,cards:{white:1,land:5}}),{name:"DeckEditConflict"});
 undoDeckCommanderChange(b.hist.pop());assert.deepEqual(b.cmd,["white"]);assert.equal(F.white.sec,"Commander");
-assert.equal(applyDeckCommanderAction(stage,ids.black).ok,false);
+assert.equal(applyDeckCommanderAction(stage,ids.black).ok,false);assert.equal(autoSaves,1);
 assert.equal(deckCommanderAction(ids.white),null);
 for(const [current,incoming] of [
  [ids.partner,ids.partner2],[ids.named,ids.named2],[ids.friend,ids.friend2],
@@ -76,7 +78,7 @@ b.cmd=["partner","friend"];assert(choose(ids.partner2,"replace-1"));
 assert.equal(deckCommanderAction(ids.partner2,null,null,"partner"),null);
 const targeted=deckCommanderAction(ids.partner2,null,null,"friend").choices;
 assert.deepEqual(targeted.map(row=>row.id),["replace-1"]);
-assert.equal(applyDeckCommanderAction(targeted[0],ids.partner2).ok,true);
+assert.equal(applyDeckCommanderAction(targeted[0],ids.partner2).ok,true);assert.equal(autoSaves,2);
 assert.deepEqual(b.cmd,["partner","partner2"]);
 undoDeckCommanderChange(b.hist.pop());
 assert.deepEqual(b.cmd,["partner","friend"]);
@@ -88,7 +90,7 @@ const newcomer={s:"found",n:"Found Legendary",oid:"fresh",tl:"Legendary Creature
 const raw={id:"exact",oracle_id:"fresh",finishes:["foil"],collector_number:"89"};
 assert.equal(deckCommanderAction(newcomer,raw,"nonfoil"),null);
 const opt=choose(newcomer,"sole",raw,"foil");
-assert(opt);assert.equal(applyDeckCommanderAction(opt,newcomer,raw,"foil").ok,true);
+assert(opt);assert.equal(applyDeckCommanderAction(opt,newcomer,raw,"foil").ok,true);assert.equal(autoSaves,3);
 assert.deepEqual(b.cmd,["found"]);assert.equal(b.qty.found,1);assert.deepEqual(b.pr.found,{id:"exact",finish:"foil",cn:"89"});
 assert.equal(JSON.stringify(h.decks),original);
 undoDeckCommanderChange(b.hist.pop());assert.deepEqual(b.cmd,["white"]);assert.equal(b.qty.found,undefined);assert.equal(b.pr.found,undefined);
@@ -96,10 +98,10 @@ F.unknown={s:"unknown",n:"Unknown paper identity",tl:"Instant",legal:"legal"};
 b.qty.unknown=1;
 const uncertain=choose(newcomer,"sole",raw,"foil");
 assert.deepEqual(uncertain.unverified,["Unknown paper identity"]);
-assert.match(applyDeckCommanderAction(uncertain,newcomer,raw,"foil").reason,/Verify/);
+assert.match(applyDeckCommanderAction(uncertain,newcomer,raw,"foil").reason,/Verify/);assert.equal(autoSaves,3);
 assert.equal(b.qty.unknown,1);assert.equal(b.qty.found,undefined);assert.deepEqual(b.cmd,["white"]);
 delete b.qty.unknown;
 const stale=choose(newcomer,"sole",raw,"foil");b.qty.land++;
-assert.equal(applyDeckCommanderAction(stale,newcomer,raw,"foil").ok,false);assert.equal(JSON.stringify(h.decks),original);
+assert.equal(applyDeckCommanderAction(stale,newcomer,raw,"foil").ok,false);assert.equal(autoSaves,3);assert.equal(JSON.stringify(h.decks),original);
 `,ctx);
 console.log("Commander drafts: solo, supported pairs, replacements, exact foil, non-destructive warnings, scoped save/rebase, stale rejection and Undo PASS");

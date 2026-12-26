@@ -68,6 +68,20 @@ jobs:
           MONITOR_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           MONITOR_ARTIFACT_NOTE: artifact live-monitor-${{ github.run_id }}
         run: node scripts/live-monitor/route.mjs
+      - name: Route rules intelligence review intake
+        if: always() && inputs.rehearsal != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --test tests/rules-intake.test.mjs
+          node scripts/live-monitor/rules-intake.mjs
+      - name: Check card and official product source compatibility
+        if: always() && inputs.rehearsal != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 tests/catalog-intake.test.py
+          python3 scripts/live-monitor/catalog-intake.py
       - name: Upload screenshots and reports
         if: always()
         uses: actions/upload-artifact@v4

@@ -2,12 +2,12 @@ const assert=require("node:assert/strict"),test=require("node:test"),fs=require(
 const js=fs.readFileSync("app.js","utf8");
 const block=js.slice(js.indexOf("const commanderSamples="),js.indexOf("function commanderLocalPool"));
 const local={};
-const env={Fs:c=>c.pairing||null,releaseDay:v=>Date.parse(v),todayReleaseDay:()=>Date.parse("2026-12-13"),
+const env={currentCommanderRuntime:()=>null,Fs:c=>c.pairing||null,releaseDay:v=>Date.parse(v),todayReleaseDay:()=>Date.parse("2026-12-13"),
   N:{cards:local},h:{decks:{}},ee:key=>local[key],Ft:cards=>[...new Set(cards.flatMap(card=>card.ci))],
   nr:()=>({ok:false}),Ht:deck=>deck.status,ue:deck=>deck.run};
 vm.createContext(env);
 const before=(start,end)=>js.slice(js.indexOf(start),js.indexOf(end,js.indexOf(start)));
-vm.runInContext(before("function we(e)", "function er(e)")+before("function yt(e)", "function ea(e)")+block,env);
+vm.runInContext(before("function commanderLegalFor", "function currentCommanderPlayProfile")+before("function we(e)", "function er(e)")+before("function yt(e)", "function ea(e)")+block,env);
 const basic={n:"Commander Example",s:"commander-example",oid:"oracle-example",legal:"legal",tl:"Legendary Creature — Human",mv:3,ot:"Whenever this creature attacks, draw a card. Ward {2}."};
 const context={used:new Set(),mainboard:new Set(),themes:new Set(["Combat"])};
 test("affirmative format legality is required but does not itself grant commander eligibility",()=>{
@@ -151,4 +151,23 @@ test("sacrificed power and self-attack deployment get one specific Oracle signal
     {...kaalia,ot:kaalia.ot.replace("your hand","your graveyard")},
     {...kaalia,ot:kaalia.ot.replace("you may put","that opponent may put")}
   ])assert.equal(evidence(noSignal).length,0,noSignal.ot);
+});
+
+test("Discovery leads use verified themes before color, and do not claim player popularity",()=>{
+  env.recentlyReleased=(date,days)=>Date.parse(date)>=Date.parse("2026-12-13")-days*86400000;
+  const make=(id,ot,extras={})=>({...basic,n:id,s:id,oid:id,ot,ci:["B"],released:"2024-01-01",...extras});
+  const sameColorOnly=make("Same color only","Ward {2}.");
+  const matches=make("Token engine","Whenever this creature attacks, create a 1/1 creature token. Ward {2}.");
+  const banned=make("Banned","Whenever this creature attacks, create a 1/1 creature token. Ward {2}.",{legal:"banned"});
+  const owned=make("Owned","Whenever this creature attacks, create a 1/1 creature token. Ward {2}.");
+  const newCard=make("New option","Whenever this creature attacks, draw a card. Ward {2}.",{released:"2026-12-01",ci:["W"]});
+  const ctx={used:new Set(["oracle:owned"]),mainboard:new Set(),dismissed:new Set(),themes:new Set(["Tokens"]),colors:new Set(["B"]),tribes:new Set()};
+  const curated=env.commanderDiscoveryRows([sameColorOnly,matches,banned,owned,newCard,{...matches,s:"reprint",n:"Alternate printing"}],ctx);
+  assert.deepEqual(Array.from(curated.personal,row=>row.card.n),["Token engine"]);
+  assert.equal(curated.personal[0].discoveryReason,"Matches your tokens strategy");
+  assert.deepEqual(Array.from(curated.recent,row=>row.card.n),["New option"]);
+  assert(!curated.personal.some(row=>/popular|competitive|bracket/i.test(row.discoveryReason)));
+  const noProfile=env.commanderDiscoveryRows([sameColorOnly,matches],{...ctx,themes:new Set(),colors:new Set()});
+  assert.equal(noProfile.personal.length,0);
+  assert.deepEqual(Array.from(noProfile.buildAround,row=>row.card.n),["Token engine"]);
 });

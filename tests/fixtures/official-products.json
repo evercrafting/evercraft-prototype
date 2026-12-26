@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "expansions": [
+    {
+      "id": "expansion:kamigawa-titanbreach",
+      "title": "Kamigawa: Titanbreach",
+      "source": "https://magic.wizards.com/en/products/kamigawa-titanbreach",
+      "series": "kamigawa-titanbreach",
+      "released": "2027-06-04",
+      "set": {
+        "code": "kamigawa-titanbreach",
+        "name": "Kamigawa: Titanbreach"
+      },
+      "expansionArtwork": {
+        "kind": "expansion",
+        "path": "https://images.ctfassets.net/s5n2t79q9icq/fTqLUyFRnkDPlHz1yXCCU/c63690945faac12c75a41de32f791fe4/PDGHNMUTL_1600x1080.jpg?q=70",
+        "source": "https://magic.wizards.com/en/products/kamigawa-titanbreach",
+        "width": 1600,
+        "height": 1080,
+        "alt": "Official set artwork for Kamigawa: Titanbreach"
+      }
+    },
+    {
+      "id": "expansion:mdd",
+      "title": "Marvel: Darkhold Destiny",
+      "source": "https://magic.wizards.com/en/products/marvel/marvel-darkhold-destiny",
+      "series": "marvel-darkhold-destiny",
+      "released": "2027-04-09",
+      "set": {
+        "code": "mdd",
+        "name": "Marvel: Darkhold Destiny"
+      },
+      "expansionArtwork": {
+        "kind": "expansion",
+        "path": "https://images.ctfassets.net/s5n2t79q9icq/3gM19Qip3XhdjidNcWziSQ/7f2a6366c2feb783bae0a7b2a53c464e/hvueoaernjqlb338.webp?fl=progressive",
+        "source": "https://magic.wizards.com/en/products/marvel/marvel-darkhold-destiny",
+        "width": 1920,
+        "height": 1050,
+        "alt": "Official set artwork for Marvel: Darkhold Destiny"
+      }
+    },
+    {
+      "id": "expansion:nau",
+      "title": "Nauctis: The Sunken Realm",
+      "source": "https://magic.wizards.com/en/products/nauctis-the-sunken-realm",
+      "series": "nauctis-the-sunken-realm",
+      "released": "2027-02-05",
+      "set": {
+        "code": "nau",
+        "name": "Nauctis: The Sunken Realm"
+      },
+      "expansionArtwork": {
+        "kind": "expansion",
+        "source": "https://magic.wizards.com/en/news/feature/collecting-nauctis-the-sunken-realm",
+        "path": "https://images.ctfassets.net/s5n2t79q9icq/7lujIKXzBmD3KN7xmKR5EJ/ebd5b945abf64d2529661f3c5a143743/NAU_Salinae__the_Ocean_Mother_1920x1080.webp",
+        "width": 1920,
+        "height": 1080,
+        "alt": "Nauctis: The Sunken Realm official expansion artwork"
+      }
+    },
+    {
+      "id": "expansion:zhalfir",
+      "title": "Zhalfir",
+      "source": "https://magic.wizards.com/en/products/zhalfir",
+      "series": "zhalfir",
+      "released": "2027-10-01",
+      "set": {
+        "code": "zhalfir",
+        "name": "Zhalfir"
+      },
+      "expansionArtwork": {
+        "kind": "expansion",
+        "path": "https://images.ctfassets.net/s5n2t79q9icq/1ojxwixOBOLFytXbbrE0qm/64a266f1b1d3119edb7b912b7ad6f484/YRTSDJFCE_1600x1080.jpg?q=70",
+        "source": "https://magic.wizards.com/en/products/zhalfir",
+        "width": 1600,
+        "height": 1080,
+        "alt": "Official set artwork for Zhalfir"
+      }
+    }
+  ],
+  "precons": [],
+  "sl": []
+}

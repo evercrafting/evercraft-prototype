@@ -65,6 +65,8 @@ async function main() {
       await input.fill(list);
       await check.tap();
       await page.getByText("Card lookup interrupted", { exact: true }).waitFor();
+      const retry = page.getByRole("button", { name: "Retry lookup" });
+      assert.deepEqual(await retry.evaluate(el=>{const c=getComputedStyle(el);return [c.backgroundColor,c.borderTopColor,el.getBoundingClientRect().height]}),["rgb(31, 31, 31)","rgba(0, 0, 0, 0)",44]);
       assert.equal(await input.inputValue(), list);
 
       offline = false;
@@ -108,6 +110,12 @@ async function main() {
       await page.getByText("Arcane Signet · Requested finish unavailable", { exact: true }).waitFor();
       const confirm = page.locator('button[data-a="psave"]');
       await confirm.scrollIntoViewIfNeeded();
+      const panel=page.locator(".import-review");
+      assert.deepEqual(await panel.evaluate(el=>{const c=getComputedStyle(el);return [c.backgroundColor,c.borderTopColor]}),["rgb(28, 30, 33)","rgba(0, 0, 0, 0)"]);
+      const summaries=await panel.locator("details>summary").evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().height));
+      assert(summaries.length>=2&&summaries.every(h=>h>=44),JSON.stringify(summaries));
+      const edit=panel.getByRole("button",{name:"Edit list",exact:true});
+      assert.deepEqual(await edit.evaluate(el=>{const c=getComputedStyle(el);return [c.backgroundColor,c.borderTopColor,el.getBoundingClientRect().height]}),["rgb(31, 31, 31)","rgba(0, 0, 0, 0)",44]);
       assert.equal(await input.inputValue(), warnedList);
       assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.ec5).decks), beforeReview, "review must not write");
       const appearance = await confirm.evaluate(el => {

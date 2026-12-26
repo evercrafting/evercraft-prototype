@@ -122,3 +122,10 @@ test('header-only screen mounts the same source and updates without a profile po
   f.change({state:'invisible',effective:'invisible'});assert.equal(mark.dataset.state,'invisible');
   f.controller.abort();assert.equal(f.link.querySelector('.ec-header-presence'),null);
 });
+
+test('unresolved owner glyph and its chooser have no visible fallback paint',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const css=readFileSync(new URL('../styles.css',import.meta.url),'utf8');
+  assert(/\.ec-presence-symbol:not\(\[data-state\]\),\s*\.ec-own-presence:not\(\[data-state\]\)\s*\{\s*visibility:hidden\s*;?\s*\}/.test(css),
+    'a missing checked state must hide both the gray glyph and its interactive wrapper');
+});

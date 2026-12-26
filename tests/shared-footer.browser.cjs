@@ -84,8 +84,8 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit", widths=(process.env.EVERCRA
     assert.ok(measure.left>=15&&measure.width<=704);
     {
       const ps=await groups(notices.locator("p"));
-      assert.ok(ps[0].font==="14px"&&ps[0].line.startsWith("19.04")&&ps[0].color==="rgb(173, 173, 173)");
-      assert.ok(Math.abs(ps[1].top-ps[0].bottom-14)<.5);
+      assert.ok(ps[0].font==="11.5px"&&ps[0].line.startsWith("16.67")&&ps[0].color==="rgb(173, 173, 173)");
+      assert.ok(Math.abs(ps[1].top-ps[0].bottom-10)<.5);
     }
    };
    await go("home");
@@ -102,7 +102,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit", widths=(process.env.EVERCRA
    }
    const zoom=await page.addStyleTag({content:"html {font-size: 200%}"});
    const enlarged=await groups(notices.locator("p.evercraft-footer-notice"));
-   assert.ok(enlarged.every(g=>g.font==="28px"&&g.line.startsWith("38.08")));
+   assert.ok(enlarged.every(g=>g.font==="23px"&&g.line.startsWith("33.35")));
    assert.equal(await notices.evaluate(el=>el.scrollWidth),await notices.evaluate(el=>el.clientWidth));
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
    await zoom.evaluate(el=>el.remove());
@@ -110,7 +110,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit", widths=(process.env.EVERCRA
      assert.equal(await scope.locator(".evercraft-footer-panel,.evercraft-footer,.evercraft-page-notices").count(),0,label);
      assert.doesNotMatch(await scope.innerText(),/unofficial Fan Content permitted under/);
    };
-   await main.getByText("Illustrated by MAKORON",{exact:false}).first().waitFor();
+   await main.getByRole("link",{name:/Nauctis: The Sunken Realm/}).waitFor();
    const dock=page.locator("#capnav");
    await dock.getByRole("link",{name:"Decks",exact:true}).click();
    await page.waitForURL("**/#/decks");await empty("Decks");

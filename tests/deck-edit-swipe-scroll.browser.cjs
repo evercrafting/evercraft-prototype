@@ -120,7 +120,7 @@ const nativeReplay=process.env.EC_DECK_EDIT_REAL_HISTORY_ONLY!=="1";
      list.scrollTop+=node.getBoundingClientRect().top-list.getBoundingClientRect().top-190;
    });
    const focusBefore=await arm(()=>priest.evaluate(node=>{
-     if(document.activeElement?.id!=="q")throw Error("Search focus prerequisite");
+     if(document.activeElement!==document.querySelector("#deck-quick-query"))throw Error("Search focus prerequisite");
      node.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,detail:1}));
    }),priest);
    await swipe(picture,0,155);await stable(focusBefore,"Suture Priest touch with stale search focus, then art swipe",priest);

@@ -73,3 +73,11 @@ private-repo Actions minutes. Dot is pointed here from the Release Desk (evercra
 GitHub Actions in a public repository on standard GitHub-hosted runners (free), one run per day of a few minutes,
 Playwright browsers cached between runs, Playwright open source, R2 free tier, Workers free tier. No new costs
 and no private-repo minutes.
+
+## Rules & Format Intelligence intake
+
+The same daily public monitor reads one exact protected `rules-data` commit (no separate schedule, service, secret, or AI). It checks official observation freshness, unreviewed format announcements, policy source fingerprint differences, the sealed registry digest and Comprehensive Rules compatibility. Unknown, stale or unreadable evidence is not treated as a new active policy. The existing hourly rules publisher remains responsible for source observation and approved publication.
+
+The rule-specific step maintains at most one dedicated review issue, using a stable marker and a deterministic evidence signature. An unchanged finding creates no duplicate or repeated comment. New findings update or reopen that issue; recovery is recorded without auto-closing work. The issue is routed to the Rules & Format Intelligence engineering lane, not Dot. No account information, deck data, new workflow permissions or additional schedules are used. The monitor does not make a semantic policy decision, write the generated ref, modify the registry or certify a live client. Changed policies still need the existing validated candidate and protected cross-surface compatibility path. The latest verified data is retained by the existing publisher.
+
+The rule-intake regressions run before the intake step; an issue API failure fails that step rather than pretending an alert was sent. The ordinary daily workflow is unchanged in schedule; the rehearsal never runs rule intake.

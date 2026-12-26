@@ -1,16 +1,19 @@
 name: Release gate sweep
 # Backstop trigger for the release gate: every 5 minutes, whenever main moves, and after each gate merge.
-# Dispatches the gate (trusted, from main) for each open non-draft same-repository PR to main whose head has
-# no gate result yet, and for opted-in PRs (Dot's worker App, auto-merge on, rollback) that fell behind main.
+# Admit one eligible release at a time; event-driven wakeups and existing backstop.
 on:
   schedule:
     - cron: '*/5 * * * *'
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_run:
+    workflows: [Release gate trigger, Release gate, Release production verification]
+    types: [completed]
 permissions: {}
 concurrency:
   group: release-gate-sweep
+  cancel-in-progress: false
 jobs:
   sweep:
     runs-on: ubuntu-latest
@@ -20,25 +23,16 @@ jobs:
       contents: read
       pull-requests: read
       statuses: read
+      pages: read
     steps:
-      - name: Dispatch the gate where a head has no result or an opted-in branch is behind main
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Dispatch only candidates with new eligible evidence
         env:
           GH_TOKEN: ${{ github.token }}
-          R: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          main=$(gh api "repos/$R/git/ref/heads/main" --jq .object.sha)
-          gh api "repos/$R/pulls?state=open&base=main&per_page=100" \
-            --jq '.[] | select(.head.repo.full_name == env.R and .number != 504 and (.head.ref | startswith("qa/") | not)) | select(.draft == false or .user.id == 368116457) | "\(.number) \(.head.sha) \((.auto_merge != null) or (.user.id == 368116457) or (.head.ref | startswith("release/rollback-")))"' |
-          while read -r n sha opted; do
-            st=$(gh api "repos/$R/commits/$sha/status" --jq '[.statuses[] | select(.context == "evercraft/release-gate")][0].state // "none"')
-            if [ "$st" = none ]; then
-              echo "dispatching gate for #$n at $sha (no result)"
-              gh workflow run release-gate.yml -R "$R" --ref main -f pr="$n"
-            elif [ "$opted" = true ] && [ "$st" != pending ] && [ "$(gh api "repos/$R/compare/$main...$sha" --jq .behind_by)" != 0 ]; then
-              echo "dispatching gate for #$n at $sha (opted in, behind main, prior result $st)"
-              gh workflow run release-gate.yml -R "$R" --ref main -f pr="$n"
-            else
-              echo "#$n at $sha gate state $st"
-            fi
-          done
+        run: node .github/release/sweep.mjs

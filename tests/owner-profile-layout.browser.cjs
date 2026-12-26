@@ -46,6 +46,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
         assert(avatar.y<picture.y+picture.height&&avatar.y+avatar.height>picture.y+picture.height,"avatar overlaps banner");
         const edit=main.getByRole("link",{name:"Edit Profile"});
         const action=await edit.boundingBox();
+        assert.deepEqual(await edit.evaluate(e=>{const s=getComputedStyle(e);return [s.backgroundColor,s.borderTopColor,s.borderTopLeftRadius]}),["rgb(31, 31, 31)","rgba(0, 0, 0, 0)","12px"]);
         assert(action.height>=44&&action.width<width/2&&action.x>avatar.x+avatar.width,"compact edit beside avatar");
         const badge=main.locator(".owner-profile-private");
         assert.equal(await badge.isVisible(),false,"local/guest profile does not claim server privacy");

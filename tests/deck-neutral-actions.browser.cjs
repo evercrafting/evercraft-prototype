@@ -27,7 +27,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit", baseline=process.env.EC_DEC
           evidence[key]=facts;
           if(!baseline&&variant){
             assert(facts.shared&&facts.width>=44&&facts.height>=44,JSON.stringify(facts));
-            assert.equal(facts.bg,"rgb(36, 41, 46)");
+            assert.equal(facts.bg,"rgb(31, 31, 31)");
             assert.equal(facts.fg,"rgb(243, 239, 231)");
           }
         }
@@ -80,7 +80,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit", baseline=process.env.EC_DEC
         const importBtn=action(confirmed,"Import as new deck");
         await measure(importBtn,"preconImport","primary");
         await measure(action(confirmed,"Analyze"),"preconAnalyze","secondary");
-        await measure(action(confirmed,"Find upgrades"),"preconUpgrades","secondary");
+        await measure(action(confirmed,"Find synergies"),"preconUpgrades","secondary");
         const savedDecks=(await read()).decks;
         await importBtn.tap();
         const input=page.locator(".import-route-sheet #ptext");

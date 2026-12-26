@@ -7,13 +7,11 @@ on:
         type: string
         required: false
         default: ''
+  # Routine application PRs execute this suite once via the trusted release gate.
+  # Changes to this workflow itself retain independent candidate-YAML validation.
   pull_request:
     paths:
       - '.github/workflows/score-contribution-check.yml'
-      - 'tests/analysis-contributions*'
-      - 'tests/deck-readiness.browser.cjs'
-      - 'supabase/functions/analysis-contributions/**'
-      - 'app.js'
 permissions:
   contents: read
 jobs:

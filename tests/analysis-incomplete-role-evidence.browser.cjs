@@ -76,11 +76,10 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium";
       if(!empty)await draw.locator(".analysis-card-gallery button").first().waitFor();
       assert.equal(await draw.locator(".analysis-card-gallery button").count(),empty?0:1);
       await page.goto(server.base+"#/deck/gisa");
-      const overview=page.locator(".overview-role-metric").filter({hasText:"Card flow"});
-      await overview.locator(":scope > summary").tap();
-      await overview.getByText(/Saved card evidence is incomplete/).waitFor();
-      if(!empty)await overview.locator(".analysis-card-gallery button").first().waitFor();
-      assert.equal(await overview.locator(".analysis-card-gallery button").count(),empty?0:1);
+      const overview=page.locator(".overview-role-disclosure");
+      await overview.waitFor();
+      assert.equal(await overview.locator("button,a,summary").count(),0,"Overview does not duplicate the evidence breakdown");
+      assert.equal(Number(await overview.locator(".overview-role-metric").filter({hasText:"Card flow"}).locator("b").innerText()),full.draw);
       assert.deepEqual(await saved(),before);
       await page.goto(server.base+"#/analysis/gisa");
     }

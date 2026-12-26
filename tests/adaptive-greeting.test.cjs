@@ -8,8 +8,9 @@ const source=app.slice(app.indexOf("const homeGreetingGroups="),app.indexOf("fun
 const adopted=app.slice(app.indexOf("function commanderAdoptedDeck("),app.indexOf("function commanderDeckContext("));
 const key="evercraft:home-greeting:v2",old="evercraft:home-greeting:v1";
 const allowed=["Good morning","Good afternoon","Good evening","Welcome back","Good to see you","Great to see you","Welcome to EverCraft"];
-function fixture({local=new Map(),session=new Map(),hour=10,roll=0,name="",stateName=name?"signed-in":"signed-out",existing=false,editedStarter=false,disabled=false}={}){
- const state={hour,roll,name,stateName};
+function fixture({local=new Map(),session=new Map(),hour=10,roll=0,name="",stateName=name?"signed-in":"signed-out",existing=false,editedStarter=false,disabled=false,localName="",localMode=false,canonical=false}={}){
+ const state={hour,roll,name,stateName,localMode};
+ if(localMode)local.set("evercraft:installed-pilot:v1:local-use","1");
  const storage=map=>({
    getItem(k){if(disabled)throw Error("denied");return map.get(k)||null},
    setItem(k,v){if(disabled)throw Error("denied");map.set(k,v)},
@@ -17,9 +18,9 @@ function fixture({local=new Map(),session=new Map(),hour=10,roll=0,name="",state
  });
  const math=Object.create(Math);math.random=()=>state.roll;
  const ctx=vm.createContext({Math:math,Date:class{getHours(){return state.hour}},
-  window:{localStorage:storage(local),sessionStorage:storage(session),EvercraftAccount:{snapshot:()=>({state:state.stateName,name:state.name})}},
+  window:{localStorage:storage(local),sessionStorage:storage(session),EvercraftAccount:{snapshot:()=>({state:state.stateName,name:state.name}),localAccess:()=>state.localMode}},
   N:{sample:{plains:2}},deckSaveRecord:value=>!!value&&typeof value==="object"&&!Array.isArray(value),
-  h:{decks:editedStarter?{gandalf:{id:"gandalf",kind:"sample",cards:{plains:3}}}:existing?{d:{kind:"personal"}}:{sample:{kind:"sample"}}}});
+  accountShellDocument:canonical?{}:null,h:{profile:{name:localName},decks:editedStarter?{gandalf:{id:"gandalf",kind:"sample",cards:{plains:3}}}:existing?{d:{kind:"personal"}}:{sample:{kind:"sample"}}}});
  const get=vm.runInContext(adopted+source+";({homeGreetingForSession,homeGreetingBand,homeGreetingGroups})",ctx);
  return {state,read:()=>JSON.parse(JSON.stringify(get.homeGreetingForSession())),band:get.homeGreetingBand,groups:get.homeGreetingGroups};
 }
@@ -93,4 +94,20 @@ test("denied or invalid browser storage does not break the Home caption",()=>{
 });
 test("saved starter card edits use the returning guest greeting",()=>{
  assert.equal(fixture({hour:10,editedStarter:true}).read().text,"Good morning");
+});
+
+test("admitted device profile is available on first launch, but account identity wins and no inaccessible profile leaks",()=>{
+ const f=fixture({localMode:true,localName:"Local owner",stateName:"checking",existing:true});
+ assert.deepEqual(f.read(),{text:"Good morning,",name:"Local owner"});
+ f.state.stateName="unavailable";
+ assert.equal(f.read().name,"Local owner");
+ f.state.stateName="signed-in"; f.state.name="Verified owner";
+ assert.equal(f.read().name,"Verified owner");
+ f.state.name="Player";
+ assert.equal(f.read().name,"Local owner");
+ f.state.stateName="signed-out";f.state.localMode=false;
+ assert.equal(f.read().name,"");
+ assert.equal(fixture({localName:"Stale profile",existing:true}).read().name,"");
+ assert.equal(fixture({localMode:true,localName:"Stale profile",canonical:true,existing:true}).read().name,"");
+ assert.equal(fixture({localMode:true,localName:"private@example.com",existing:true}).read().name,"");
 });

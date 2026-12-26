@@ -1,7 +1,7 @@
-import {deviceRenewal,indexedDeviceKeys} from './device-renewal.mjs';
+import {deviceRenewal,indexedDeviceKeys,installedSessionRenewals as renewals} from './device-renewal.mjs?v=shared-session1';
+import {createVerifiedDeckTransport} from '../account-sync/verified-transport.mjs';
 
-const renewals=new WeakMap();
-const recoverableReads=new Set(['profile.read','friends.read','messages.list','messages.thread','inbox.read']);
+const recoverableReads=new Set(['profile.read','friends.read','friends.ownCode','friends.blocks','friends.find','settings.read','messages.list','messages.thread','inbox.read','accountDecks.list','accountDecks.read','accountDecks.deleted','accountDecks.history','accountDecks.profile','accountDecks.mode']);
 const scopes=new Set(['home','profile','friends','messages','inbox']);
 const random=()=>b64(crypto.getRandomValues(new Uint8Array(32)));
 const b64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
@@ -71,6 +71,37 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
     const latest=read(sessionKey);
     return latest&&(active.device?active.device===latest.device:active.access===latest.access);
   }
+  async function actionRequest(action,params={}){
+      let active=await verifiedSession();
+      const send=session=>post('action',{...params,action,...session.device&&{device:session.device}},session.access);
+      let response=await send(active);
+      if(response.status===401&&active.device&&sameSession(active)){
+        try{
+          active=await refreshSession(active,active.access);
+          // A request can be rejected while another client is rotating
+          // the same grant. Resolve renewal before clearing shared identity.
+          // Retrying reads is safe; never automatically replay mutations.
+          if(recoverableReads.has(action))response=await send(active);
+          else throw Object.assign(Error('Session renewed; retry the action'),{status:503});
+        }catch(error){
+          if(error.status!==401||!current(active))throw error;
+          // A rejected renewal falls through to the shared session expiry handling.
+        }
+      }
+      if(!response.ok){
+        if(response.status===401&&current(active)){
+          removeSession('expired');
+          if(active.keyId)await renewal.forget(active.keyId).catch(()=>{});
+        }
+        throw Object.assign(Error('Social unavailable'),{status:response.status});
+      }
+      const {data}=await response.json();
+      // Ignore a response belonging to a signed-out or switched account.
+      if(!sameSession(active))
+        throw Object.assign(Error('Account changed'),{status:401});
+      return {data,active};
+  }
+
   return {
     async supportedProviders(){
       const response=await transport(new URL('/auth/providers',api),{
@@ -118,30 +149,29 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
       return safe.href;
     },
     async action(action,params={}){
-      let active=await verifiedSession();
-      const send=session=>post('action',{...params,action,...session.device&&{device:session.device}},session.access);
-      let response=await send(active);
-      if(response.status===401&&active.device&&recoverableReads.has(action)&&sameSession(active)){
-        try{
-          active=await refreshSession(active,active.access);
-          response=await send(active);
-        }catch(error){
-          if(error.status!==401||!current(active))throw error;
-          // A rejected renewal falls through to the shared session expiry handling.
-        }
-      }
-      if(!response.ok){
-        if(response.status===401&&current(active)){
-          removeSession('expired');
-          if(active.keyId)await renewal.forget(active.keyId).catch(()=>{});
-        }
-        throw Object.assign(Error('Social unavailable'),{status:response.status});
-      }
-      const {data}=await response.json();
-      // Ignore a response belonging to a signed-out or switched account.
-      if(!sameSession(active))
-        throw Object.assign(Error('Account changed'),{status:401});
-      return data;
+      return (await actionRequest(action,params)).data;
+    },
+    async verifiedProfile(){
+      const {data,active}=await actionRequest('profile.read');
+      // Retain only an opaque, synchronous session fence. No token, device
+      // grant, email or renewal key is returned to the application.
+      return {data,isCurrent:()=>token.test(active.device||'')&&!!sameSession(active)};
+    },
+    async verifiedAccountDataMode(){
+      const {data,active}=await actionRequest('accountDecks.mode');
+      return {data,isCurrent:()=>token.test(active.device||'')&&!!sameSession(active)};
+    },
+    async verifiedAccountProfile(){
+      const {data,active}=await actionRequest('accountDecks.profile');
+      // Same renewable-session proof as verifiedProfile; no identity fields,
+      // credentials or a caller-supplied owner enter the canonical request.
+      return {data,isCurrent:()=>token.test(active.device||'')&&!!sameSession(active)};
+    },
+    accountDeckSender({enabled=false,currentScope}={}){
+      // Only the narrow deck transport sees the existing private session
+      // functions. Ordinary actions, feedback and authentication stay intact.
+      return createVerifiedDeckTransport({enabled,brokerURL:api.origin+'/',appOrigin:app.origin,
+        verifiedSession,sameSession,currentScope,transport});
     },
     async submitFeedback(form){
       let active;

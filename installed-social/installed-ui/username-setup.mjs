@@ -18,7 +18,7 @@ export function usernameHandle(value){
   return /^[a-z0-9_]{3,24}$/.test(handle)?handle:null;
 }
 
-export function installUsernameSetup({api,snapshot,refresh}){
+export function installUsernameSetup({api,snapshot,refresh,accountWriter=()=>window.EvercraftAccountSyncProfileWrite}){
   const dialog=document.createElement('dialog');
   dialog.className='username-setup';
   dialog.setAttribute('aria-labelledby','username-title');
@@ -38,6 +38,12 @@ export function installUsernameSetup({api,snapshot,refresh}){
   const preview=dialog.querySelector('.username-preview'), status=dialog.querySelector('.username-error');
   const submit=form.querySelector('[type=submit]');
   let generation, active;
+  // Never let a private shell redraw delete the verified username setup
+  // dialog, nor admit forged matching markup into its input event fence.
+  Object.defineProperty(window,'EvercraftInstalledUsernameSurface',{value:Object.freeze({root:dialog,
+    isCurrent:()=>dialog.open&&snapshot()?.state==='signed-in'&&snapshot()?.needsUsername===true&&snapshot()?.generation===generation,
+    withdraw(){active?.abort();if(dialog.open)dialog.close();generation=undefined;form.reset();status.textContent='';}
+  }),writable:false,configurable:false});
   const showPreview=()=>{
     const handle=usernameHandle(username.value);
     preview.textContent=handle?'Your handle is @'+handle:'Use 3–24 letters, numbers, or underscores. Spaces become underscores.';
@@ -80,7 +86,12 @@ export function installUsernameSetup({api,snapshot,refresh}){
       if(!current())return;
       if(data?.relationship!=='self')throw Error('Profile unavailable');
       if(!data.handle){
-        await api('/api/home-screen/social',{operation:'profile',name:data.display_name||'Player',handle,bio:data.bio||'',theme:data.theme||'violet',
+        const writer=accountWriter();
+        if(writer!==undefined){
+          const previous={name:(data.display_name||'Player').trim(),handle:null,bio:(data.bio||'').trim(),theme:data.theme||'violet',
+            discoverable:Boolean(data.discoverable),acceptsRequests:Boolean(data.accepts_requests)};
+          if(typeof writer!=='function'||await writer({subject:data.id,previous,desired:{...previous,handle,discoverable:isPublic},live:current,onboarding:true})!==true)throw Error('Profile unavailable');
+        }else await api('/api/home-screen/social',{operation:'profile',name:data.display_name||'Player',handle,bio:data.bio||'',theme:data.theme||'violet',
           discoverable:isPublic,requests:Boolean(data.accepts_requests)},request.signal);
         if(!current())return;
       }

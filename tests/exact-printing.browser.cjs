@@ -67,11 +67,18 @@ async function main() {
       const action=printing.locator(".frow");
       await action.click();
       const cardDetail=page.locator(".directory-card-detail");
-      const grouped=cardDetail.getByRole("button",{name:"Choose deck for printing"});
-      if(await grouped.count()){
-        await grouped.click();
-        await page.locator(".sheet").filter({hasText:"Choose a deck"}).getByRole("link").first().click();
-      }else await cardDetail.getByRole("link",{name:"View printing in deck"}).click();
+      // "Choose deck for printing" is removed from Card Viewer; a printing in several decks shows no deck chooser.
+      await cardDetail.locator("#cdstrip [data-cdp]").first().waitFor();
+      assert.equal(await cardDetail.getByRole("button",{name:"Choose deck for printing"}).count(),0,"Choose deck for printing must not render in Card Viewer");
+      assert.equal(await cardDetail.getByRole("link",{name:"View printing in deck"}).count(),0,"View printing in deck must not render in Card Viewer");
+      assert.equal(await cardDetail.locator(".directory-printing-target").count(),0,"no printing deck action renders in Card Viewer");
+      assert.match(await cardDetail.locator("#cdset").innerText(),/SLZ #94/,"Card Viewer opens the exact SLZ #94 printing");
+      // Open the deck that holds this printing and use its Change printing picker instead.
+      await cardDetail.getByRole("button",{name:"Close card detail"}).click();
+      await cardDetail.waitFor({state:"detached"});
+      await page.goto(base + "#/list/gandalf");
+      await page.getByRole("button", { name: /^Arcane Signet.*open card detail/ }).click();
+      await page.getByRole("button", { name: /Change printing/i }).click();
       const picker = page.locator("#pkprev");
       await picker.getByText(/SLZ #94/).waitFor();
       assert.match(await picker.innerText(), /Non-foil/i);

@@ -182,8 +182,17 @@ async function verify(device,engine,options){
    assert.equal(hit.w,44);assert.equal(hit.h,44);assert.equal(hit.background,'rgba(0, 0, 0, 0)');assert.equal(hit.border,'0px');
    assert(hit.x>0&&hit.y>0&&hit.hit,'invisible touch area is interactive');
  }
+ // Admit the real client but delay its authoritative own-state read.
+ // A status glyph without a state must never paint the Invisible/Offline ring.
+ let releaseStartup;
+ holdRead=new Promise(resolve=>{releaseStartup=resolve;});
  await page.goto(home+'#/home',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>window.EvercraftAccount?.snapshot?.()?.state==='signed-in');
+ await headerMark.waitFor({state:'attached'});
+ await page.waitForFunction(()=>document.querySelector('.ec-header-presence')&&!document.querySelector('.ec-header-presence').dataset.state);
+ assert.equal(await headerMark.evaluate(el=>getComputedStyle(el).visibility),'hidden');
+ assert.equal(await header.getAttribute('aria-description'),null);
+ releaseStartup();
  await checkHeader('online');
  const initialSockets=presence.filter(x=>x==='ws').length;
  await header.tap();

@@ -41,7 +41,7 @@ const deckId=process.env.EVERCRAFT_ANALYZER_DECK||"gisa";
   assert.equal(Number(await page.locator("#anbracket").innerText()),run.bracket);
   assert.equal(await page.locator(".charred-score-track path").count(),7);
   assert.equal(await page.locator(".analysis-fire").count(),0);
-  await page.getByRole("link",{name:"Find Upgrades"}).waitFor();
+  await page.getByRole("link",{name:"Explore Synergy"}).waitFor();
   const invitation=page.getByRole("button",{name:"Dismiss feedback prompt"});
   if(await invitation.count())await invitation.click();
   if(process.env.EVERCRAFT_ANALYZER_SHOTS){

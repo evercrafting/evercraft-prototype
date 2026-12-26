@@ -37,7 +37,7 @@ const cards=require("./fixtures/viewer-printings.json");
           console.log(wk?"webkit":"chromium",width,key,JSON.stringify(m));
           if(process.env.EC_GUIDE_STYLE_BASELINE!=="1"){
             assert((secondary?m.secondary:m.shared)&&m.h>=44&&m.h<=96&&m.w>=44&&m.left>=0&&m.right<=Math.min(m.W,m.stackRight+.015),JSON.stringify(m));
-            assert.equal(m.bg,"rgb(36, 41, 46)");assert.equal(m.fg,"rgb(243, 239, 231)");if(!secondary)assert.equal(m.border,"rgb(66, 72, 80)");
+            assert.equal(m.bg,"rgb(31, 31, 31)");assert.equal(m.fg,"rgb(243, 239, 231)");if(!secondary)assert.equal(m.border,"rgb(71, 71, 71)");
           }
           checked.add(key);
         }
@@ -47,7 +47,7 @@ const cards=require("./fixtures/viewer-printings.json");
       await p.goto(base+"#/tools");
       const readDecks=()=>p.evaluate(()=>JSON.parse(localStorage.ec5).decks.fixture);
       const saved=await readDecks();
-      await p.getByRole("link",{name:"Ask a Rules Question"}).click();
+      await p.getByRole("link",{name:"Rules & Interactions"}).click();
       await p.locator("#rqq").fill("CR 603.4");
       await (await visual("ask",btn("Ask"))).click();
       const cited=p.locator("#rans").getByRole("link",{name:"Wizards Comprehensive Rules",exact:false}).first();

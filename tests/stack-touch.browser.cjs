@@ -24,7 +24,8 @@ const {chromium,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright")
   page.setDefaultTimeout(6500);
   const errors=[]; page.on("pageerror",e=>errors.push(e.message));
   await page.goto(base+"#/tools");
-  await page.getByRole("link",{name:/Build the Stack/}).tap();
+  await page.getByRole("link",{name:"Rules & Interactions",exact:true}).tap();
+  await page.getByRole("link",{name:"Record the stack manually",exact:true}).tap();
   await page.getByRole("button",{name:"Add by name"}).tap();
   assert.equal(await page.locator("#rq").evaluate(el=>el===document.activeElement),true);
   for(const [query,name] of [["Sol Ring","Sol Ring"],["Arcane Signet","Arcane Signet"]]){

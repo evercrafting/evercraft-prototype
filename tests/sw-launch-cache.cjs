@@ -8,7 +8,8 @@ const source = readFileSync(join(__dirname, "../sw.js"), "utf8");
 const scope = "https://fixture.invalid/evercraft/";
 const version = source.match(/var V='([^']+)'/)[1];
 const networkHtml = '<meta name="evercraft-shell-version" content="'+version+'"><body>fresh shell</body>';
-const cachedHtml = "<body>saved shell</body>";
+// The saved launch shell must carry this worker's release marker (#753 exactLaunchShell).
+const cachedHtml = '<meta name="evercraft-shell-version" content="'+version+'"><body>saved shell</body>';
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
 function navigation({ cached = true } = {}) {

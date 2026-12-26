@@ -1,0 +1,26 @@
+const assert=require("node:assert/strict");
+const {readFileSync}=require("node:fs");
+const {test}=require("node:test");
+test("Decklist accordion owns one reversible compositor batch and preserves scan geometry",()=>{
+ const app=readFileSync("app.js","utf8"),css=readFileSync("styles.css","utf8");
+ const source=app.slice(app.indexOf("const decklistSectionMotion=new WeakMap"),app.indexOf("var qn={jump:null,active:null}"));
+ assert.match(app,/class="decklist-section-viewport"/);
+ assert.match(source,/decklistSectionReduce\.matches/);
+ assert.match(source,/p\.animation\.effect\.getComputedTiming\(\)\.progress/);
+ assert.match(source,/p\.viewport\.animate\(\[\{transform:shift\(-start\)\},\{transform:shift\(-end\)\}\]/);
+ assert.match(source,/face\.animate\(\[\{transform:shift\(start\)\},\{transform:shift\(end\)\}\]/);
+ assert.match(source,/item\.animate\(\[\{translate:/);
+ assert.match(source,/for\(const effect of batch\.effects\)\{effect\.onfinish=null;effect\.cancel\(\);\}/);
+ assert.match(source,/if\(decklistSectionBatch!==batch\)return/);
+ assert.doesNotMatch(source,/opacity:|scale\(|grid\.animate|requestAnimationFrame|viewport\.style\.height/);
+ assert.match(source,/Math\.min\(210,210\*Math\.max/);
+ assert.match(source,/removeEventListener\("change",batch\.reduce\)/);
+ assert.match(source,/b\.closed\[e\]=closed/);
+ assert.match(app,/if\(b\.closed\[section\]\)Ri\(section,true\);/);
+ assert.match(app,/decklistSectionGlides\(requests\);/);
+ assert.match(css,/\.decklist-section-viewport\.is-gliding\{overflow:clip;overflow-anchor:none\}/);
+ assert.match(css,/\.decklist-browse\.is-section-batch\{overflow-anchor:none\}/);
+ assert.match(css,/\.dsec-h svg\{transition:none\}/);
+ assert.match(css,/\.dsec-h\[aria-expanded="false"\] svg\{transform:rotate\(-90deg\)\}/);
+ assert.match(css,/@media \(prefers-reduced-motion:reduce\)\{\*\{animation:none!important;transition:none!important\}\}/);
+});

@@ -42,7 +42,14 @@ function artifact(root){const worker=fs.readFileSync(path.join(root,"sw.js"),"ut
     return !!await cache.match(t.app);
    },target,{timeout:30000});
   }
-  const update=()=>page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update().catch(()=>{})});
+  // Chromium can briefly drop the registration handle while settling a
+  // rejected install even though the current worker still controls the page.
+  // Re-establish the same production registration precondition before asking
+  // for an update; the corrupt candidate still has to fail closed below.
+  const update=()=>page.evaluate(async()=>{
+   const r=await navigator.serviceWorker.getRegistration()||await navigator.serviceWorker.register("sw.js",{updateViaCache:"none"});
+   await r.update().catch(()=>{});
+  });
   async function nextLaunch(target){
    await update();
    await page.waitForFunction(async t=>{const r=await navigator.serviceWorker.getRegistration();return !!r?.waiting||document.querySelector('meta[name="evercraft-shell-version"]')?.content===t.version},target,{timeout:30000});

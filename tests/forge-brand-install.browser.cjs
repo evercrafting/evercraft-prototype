@@ -101,7 +101,7 @@ async function shell(page,dir){
       const {src,ratio,...appearance}=snap;
       baselineAppearance??=appearance;
       assert.deepEqual(appearance,baselineAppearance);
-      assert.equal(await page.locator(".tools-tile").count(),3);
+      assert.equal(await page.locator(".tools-tile").count(),await page.locator(".tools-tile-interactions").count()?2:3);
       if(candidateExpected)assert.equal(await tab.locator("path").getAttribute("d"),"M3 17H23V12H59V23H51L43 31V42L51 49V53H19V49L27 42V32C17 30 7 23 3 17Z");
       await dock.getByRole("link",{name:"Home",exact:true}).focus();
       await dock.getByRole("link",{name:"Home",exact:true}).press("Enter");
