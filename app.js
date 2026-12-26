@@ -1026,7 +1026,7 @@ function upgradeSwapPage(result,settings,page){
 const recommendationWarmupRuns=new WeakSet();
 function warmDeckRecommendations(deck,urgent=false){
   if(!deck||Ht(deck)!=="current")return;
-  if(E===deck&&!navigator.connection?.saveData&&["analysis","deck","list","synergy","upgrades"].includes(M.base))void prepareDeckSynergy(deck);
+  if(E===deck&&!navigator.connection?.saveData&&["analysis","deck","synergy"].includes(M.base))void prepareDeckSynergy(deck);
   if(navigator.connection?.saveData)return;
   const run=ue(deck);
   if(!run.recommendations&&run.engine?.recommendationCatalogCount&&!recommendationCardMap){
@@ -13775,7 +13775,7 @@ function prepareDeckSynergy(deck,{refreshCatalog=false}={}){
   const run=ue(deck),state=synergyPageState(deck),account=accountShellDocument;
   if(state.request)return state.request;
   const controller=new AbortController(),signal=controller.signal;
-  const valid=()=>E===deck&&ue(deck)===run&&Ht(deck)==="current"&&!hasReadinessDraft(deck)&&accountShellDocument===account;
+  const valid=()=>E===deck&&["analysis","deck","synergy"].includes(M.base)&&ue(deck)===run&&Ht(deck)==="current"&&!hasReadinessDraft(deck)&&accountShellDocument===account;
   const render=()=>{if(valid()&&M.base==="synergy"&&!document.querySelector(".viewer"))refreshSynergyResults(state)};
   const catalog=globalThis.EvercraftRecommendationCatalog,policy=currentCommanderRuntime();
   if(!refreshCatalog&&state.checked&&state.key?.[0]===catalog&&state.key?.[1]===policy&&state.key?.[2]===h.prefs.noInfinite)return Promise.resolve();

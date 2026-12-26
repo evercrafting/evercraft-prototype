@@ -36,3 +36,22 @@ test('identity, color, legality and cancellation remain strict',async()=>{
  const stop=new AbortController();stop.abort();
  assert.equal(await rankDeckSynergies({catalog:[tokenDoubler],roster:[{card:commander,commander:true}],colors:['W'],signal:stop.signal}),null);
 });
+test('a counter-trigger clause cannot supply the very counter it requires',async()=>{
+ const falseSource=card('Trigger-only Commander','Legendary Creature — Human','Whenever you put one or more +1/+1 counters on a creature, draw a card.');
+ const r=await rank([falseSource,draw],[counterPayoff]);
+ assert(!r.results.some(row=>row.evidence.some(e=>e.key==='counter')),'unsupported counter trigger was treated as a counter producer');
+});
+test('real Adeline token roster promotes token engines above incidental utility lands',async()=>{
+ const {readFileSync}=require('node:fs'),{gunzipSync}=require('node:zlib'),{join}=require('node:path');
+ const catalog=Array.from({length:6},(_,i)=>JSON.parse(gunzipSync(readFileSync(join(__dirname,'..','upgrade-catalog-'+i+'.bin'))))).flat();
+ const byName=new Map(catalog.map(c=>[c.name,c]));
+ const names=['Adeline, Resplendent Cathar','Hero of Bladehold','Myrel, Shield of Argive','Welcoming Vampire','Mentor of the Meek','Skullclamp','Anointed Procession','Intangible Virtue'];
+ const roster=names.map((name,i)=>({card:byName.get(name),commander:i===0}));
+ assert(roster.every(row=>row.card));
+ const r=await rankDeckSynergies({catalog,roster,colors:['W'],eligible:c=>c.legal_commander==='legal',yieldTask:()=>Promise.resolve()});
+ assert(r.checked>30000);assert(r.results.length>=100);
+ const top=r.results.slice(0,10).map(row=>row.name);
+ assert(top.includes("Caretaker's Talent"));
+ assert(r.results.findIndex(row=>row.name==="Caretaker's Talent")<r.results.findIndex(row=>row.name==="Trading Post")&&!top.includes("Lazotep Quarry"),'incidental utility cards displaced token engine matches');
+ assert(r.results.slice(0,100).every(row=>row.card.color_identity.every(c=>c==='W')&&row.evidence.length&&row.card.legal_commander==='legal'));
+});
