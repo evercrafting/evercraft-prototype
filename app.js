@@ -18103,7 +18103,7 @@ function openCommanderFacetExplorer(trigger,onSelect){
       '<button type="button" data-facet-group="'+key+'" aria-pressed="'+(group===key)+'">'+label+'</button>').join("")+'</div>'+
     '<label class="vh" for="commander-facet-search">Search categories</label><input type="search" id="commander-facet-search" class="ptext" placeholder="Search categories" autocomplete="off" maxlength="120">'+
     '<div class="commander-facet-list" aria-live="polite" aria-busy="true">'+catalogStatus("Loading categories…",true)+'</div></div>',
-    "picker commander-facet-sheet",{returnFocus:trigger,onDismiss:()=>{dispose();K()},nonCardMotion:true});
+    "picker commander-facet-sheet",{returnFocus:trigger,onDismiss:()=>{dispose();K()}});
   owner.observe(sheet.parentNode,{childList:true});
   const list=sheet.querySelector(".commander-facet-list"),field=sheet.querySelector("#commander-facet-search");
   const render=()=>{
