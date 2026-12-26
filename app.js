@@ -3466,6 +3466,30 @@ function playNativePickerPress(event){
  // styling and change-event source; only presentation and hit testing are app owned.
 const instantPickerOwners=new WeakMap();
 let instantPickerSession=null;
+// Explicitly admitted app choice fields. The actual select remains the sole
+// form, label, validation and account-route control; no generic select hijack.
+const glassChoiceFields=[
+  ".directory-filter-form select",".commander-identity-picker select",
+  ".up-browse-controls select","select[data-commander-intent]","select[data-play-pattern]",
+  "select[data-commander-target]","#feedback-category","#rule-interactions select",
+  "select[data-guide-field]","select[data-guide-target]","#stkap","#guide-seats",
+  "select[data-stkgroup]","#pt-trial-cut","select[data-pref]","#simview",
+  "#staging-friends select","select[data-account-profile-input=theme]",
+  "#collections-preview .collection-entry-field select",".collection-deck-ownership-field select"
+].join(",");
+let glassChoiceSequence=0;
+function glassChoiceField(event){
+  const field=event.target?.closest?.(glassChoiceFields);
+  return field instanceof HTMLSelectElement&&!field.multiple&&field.size<=1&&!field.disabled&&!field.hidden&&
+    !field.hasAttribute("data-ec-instant-picker")&&!field.closest("[inert]")&&
+    (!field.closest("dialog[open]")||HTMLElement.prototype.showPopover)?field:null;
+}
+function openGlassChoice(field){
+  if(!field.id)field.id="ec-glass-choice-"+(++glassChoiceSequence);
+  field.setAttribute("aria-haspopup","menu");
+  field.setAttribute("aria-controls","ec-instant-picker-menu");
+  toggleInstantPicker(field,field);
+}
 function bindInstantPicker(select){
   if(!select||select.hasAttribute("data-ec-instant-picker"))return;
   const library=select.id==="dsort"&&select.closest(".deck-masthead .sortsel");
@@ -3500,13 +3524,13 @@ function placeInstantPicker(state){
   // Keep the glass over its selected control, near the original toolbar edge.
   // The real select and its stable hit face never move or resize.
   const shell=document.getElementById("app")?.getBoundingClientRect();
-  const right=Math.min(x+w-8,Math.max(x+width+8,(shell?.right||x+w)-24));
+  const right=Math.min(x+w-8,Math.max(x+width+8,state.direct?rect.right:(shell?.right||x+w)-24));
   const left=right-width;
   panel.style.width=width+"px";
   panel.style.maxHeight=Math.max(1,h-16)+"px";
   const picked=(rows.find(({row,option})=>!row.disabled&&option.value===select.value)||rows.find(({row})=>!row.disabled))?.row;
   const height=panel.offsetHeight,selectedCenter=picked?picked.offsetTop+picked.offsetHeight/2:height/2;
-  const directoryDensity=select.matches("[data-directory-grid-density]");
+  const directoryDensity=select.matches("[data-directory-grid-density]")||state.direct;
   const preferredTop=directoryDensity?(rect.bottom+height+16<=y+h?rect.bottom+8:rect.top-height-8):rect.top+rect.height/2-selectedCenter;
   const top=Math.max(y+8,Math.min(preferredTop,y+h-height-8));
   panel.style.left=left+"px";
@@ -3558,36 +3582,50 @@ function closeInstantPicker(state,restore=true){
   if(restore&&state.button.isConnected&&!state.button.disabled)state.button.focus({preventScroll:true});
   animateInstantPicker(state,false);
 }
-function openInstantPicker(select,button){
+function openInstantPicker(select,button,actions=null){
   if(select.disabled||button.disabled||!button.isConnected)return;
+  const direct=select===button||!!actions,modal=button.closest("dialog[open]");
+  if(modal&&!HTMLElement.prototype.showPopover)return;
   let state=instantPickerSession;
   if(state&&state.button!==button){retireInstantPicker(state);state=null;}
   if(state?.open)return;
+  if(state&&!actions&&direct&&([...select.options].some((option,i)=>state.rows[i]?.option!==option)||select.options.length!==state.rows.length)){retireInstantPicker(state);state=null;}
   if(!state){
     const panel=document.createElement("div"),shield=document.createElement("button"),life=new AbortController();
     panel.id="ec-instant-picker-menu";panel.className="ec-instant-picker-menu"+(select.matches("[data-directory-grid-density]")?" directory-density-menu":"");
-    panel.setAttribute("role","menu");panel.setAttribute("aria-labelledby",button.id);
+    panel.setAttribute("role","menu");
+    if(button.id)panel.setAttribute("aria-labelledby",button.id);
+    else panel.setAttribute("aria-label",button.getAttribute("aria-label")||button.textContent||"Choose an option");
+    if(direct)panel.classList.add("ec-instant-picker-direct");
+    if(actions)panel.classList.add("ec-instant-picker-actions");
     shield.type="button";shield.className="ec-instant-picker-shield";
     shield.tabIndex=-1;shield.setAttribute("aria-hidden","true");
     instantPickerOwners.set(shield,select);
-    const rows=[...select.options].map(option=>{
+    const rows=(actions||[...select.options]).map(option=>{
       const row=document.createElement("button"),mark=document.createElement("span"),label=document.createElement("span");
-      row.type="button";row.className="ec-instant-picker-option";row.setAttribute("role","menuitemradio");row.tabIndex=-1;
+      row.type="button";row.className="ec-instant-picker-option";row.setAttribute("role",actions?"menuitem":"menuitemradio");row.tabIndex=-1;
       row.disabled=option.disabled;mark.className="ec-instant-picker-check";mark.setAttribute("aria-hidden","true");mark.textContent="✓";
       label.textContent=option.textContent;row.append(label,mark);panel.append(row);instantPickerOwners.set(row,select);
       row.addEventListener("click",()=>{
         if(!state.open||select.disabled||option.disabled||!select.isConnected)return;
         const changed=select.value!==option.value;
         closeInstantPicker(state);
-        if(changed){select.value=option.value;select.dispatchEvent(new Event("change",{bubbles:true}));}
+        if(actions){option.action();return;}
+        if(changed){if(direct){select.value=option.value;select.dispatchEvent(new Event("input",{bubbles:true}));}else select.value=option.value;select.dispatchEvent(new Event("change",{bubbles:true}));}
       });
       return {row,option};
     });
-    const observer=new MutationObserver(()=>{if(!button.isConnected||!select.isConnected||button.disabled||select.disabled)retireInstantPicker(state);});
-    state={select,button,panel,shield,rows,life,observer,open:false,animation:null};
+    const observer=new MutationObserver(()=>{if(!button.isConnected||!select.isConnected||button.disabled||select.disabled||modal&&!modal.open)retireInstantPicker(state);});
+    state={select,button,panel,shield,rows,life,observer,open:false,animation:null,direct,actions};
     instantPickerSession=state;
-    mountShellOverlay(shield,panel);
-    observer.observe(document.getElementById("app"),{childList:true,subtree:true,attributes:true,attributeFilter:["disabled"]});
+    if(modal){
+      shield.setAttribute("popover","manual");panel.setAttribute("popover","manual");
+      modal.append(shield,panel);shield.showPopover();panel.showPopover();
+    }else{
+      mountShellOverlay(shield,panel);
+      if(direct&&button.closest(".sheet")){shield.classList.add("ec-instant-picker-sheet");panel.classList.add("ec-instant-picker-sheet");}
+    }
+    observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["disabled","open"]});
     const signal=life.signal;
     shield.addEventListener("click",()=>closeInstantPicker(state),{signal});
     // The expanding panel can cover the original trigger. A second physical
@@ -3595,7 +3633,7 @@ function openInstantPicker(select,button){
     // a different row while the glass is still changing size.
     panel.addEventListener("click",event=>{
       const hit=state.anchorRect;
-      if(!state.open||!event.detail||!hit||event.clientX<hit.left||event.clientX>hit.right||
+      if(!state.open||state.direct&&!state.animation||!event.detail||!hit||event.clientX<hit.left||event.clientX>hit.right||
          event.clientY<hit.top||event.clientY>hit.bottom)return;
       event.preventDefault();event.stopImmediatePropagation();closeInstantPicker(state);
     },{capture:true,signal});
@@ -3609,12 +3647,16 @@ function openInstantPicker(select,button){
       if(event.key==="ArrowUp")next=rows[(i+rows.length-1)%rows.length];
       if(event.key==="Home")next=rows[0];
       if(event.key==="End")next=rows.at(-1);
-      if(next){event.preventDefault();event.stopPropagation();next.focus({preventScroll:true});}
+      if(next){event.preventDefault();event.stopPropagation();next.focus({preventScroll:true});if(state.direct){if(next.offsetTop<panel.scrollTop)panel.scrollTop=next.offsetTop;else if(next.offsetTop+next.offsetHeight>panel.scrollTop+panel.clientHeight)panel.scrollTop=next.offsetTop+next.offsetHeight-panel.clientHeight;}}
     },{signal});
     button.addEventListener("keydown",event=>{
       if(state.open&&event.key==="Escape"){event.preventDefault();event.stopPropagation();closeInstantPicker(state);}
     },{signal});
     window.addEventListener("hashchange",()=>retireInstantPicker(state),{signal});
+    if(direct)document.addEventListener("scroll",event=>{
+      if(state.open&&event.target!==panel&&!panel.contains(event.target))retireInstantPicker(state);
+    },{signal,capture:true,passive:true});
+    modal?.addEventListener("close",()=>retireInstantPicker(state),{signal});
     window.addEventListener("resize",()=>{if(state.open)placeInstantPicker(state)},{signal,passive:true});
     window.visualViewport?.addEventListener("resize",()=>{if(state.open)placeInstantPicker(state)},{signal,passive:true});
     matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change",event=>{
@@ -3626,10 +3668,12 @@ function openInstantPicker(select,button){
   state.open=true;state.shield.hidden=false;state.panel.inert=false;
   state.panel.removeAttribute("aria-hidden");state.panel.classList.add("is-open");
   button.setAttribute("aria-expanded","true");
-  for(const {row,option} of state.rows){row.disabled=option.disabled;row.setAttribute("aria-checked",String(option.value===select.value));}
+  for(const {row,option} of state.rows){row.disabled=!!option.disabled;if(!actions)row.setAttribute("aria-checked",String(option.value===select.value));}
   placeInstantPicker(state);
   animateInstantPicker(state,true);
-  (state.rows.find(({row,option})=>!row.disabled&&option.value===select.value)||state.rows.find(({row})=>!row.disabled))?.row.focus({preventScroll:true});
+  const selected=(state.rows.find(({row,option})=>!row.disabled&&option.value===select.value)||state.rows.find(({row})=>!row.disabled))?.row;
+  if(direct&&selected&&selected.offsetTop+selected.offsetHeight>state.panel.clientHeight)state.panel.scrollTop=selected.offsetTop;
+  selected?.focus({preventScroll:true});
 }
 function toggleInstantPicker(select,button){
   const state=instantPickerSession;
@@ -3639,6 +3683,39 @@ function toggleInstantPicker(select,button){
 
 // Text fields normally match :focus-visible after a tap. Preserve native focus
 // and caret behavior; only the shared visual ring uses navigation modality.
+// Cancel only the platform option popup on explicitly admitted fields. Leave
+// the DOM select in place, including native labels and programmatic changes.
+document.addEventListener("mousedown",event=>{
+  if(event.button===0&&glassChoiceField(event))event.preventDefault();
+},{capture:true});
+document.addEventListener("click",event=>{
+  const field=glassChoiceField(event);
+  if(!field||event.defaultPrevented)return;
+  event.preventDefault();openGlassChoice(field);
+});
+document.addEventListener("keydown",event=>{
+  const field=glassChoiceField(event);
+  if(!field||event.defaultPrevented||![" ","Enter","ArrowDown","ArrowUp","Home","End"].includes(event.key))return;
+  event.preventDefault();openGlassChoice(field);
+});
+// Social attachment buttons use this same panel before a genuine OS picker.
+window.EvercraftAttachmentSource=(button,input)=>{
+  if(!button?.isConnected||!input?.isConnected||input.type!=="file"||input.disabled||button.disabled)return false;
+  if(button.closest("dialog[open]")&&!HTMLElement.prototype.showPopover)return false;
+  const activate=capture=>{
+    if(!input.isConnected||input.disabled)return;
+    if(capture)input.setAttribute("capture","environment");else input.removeAttribute("capture");
+    input.click();
+  };
+  button.setAttribute("aria-haspopup","menu");button.setAttribute("aria-controls","ec-instant-picker-menu");
+  if(instantPickerSession?.button===button&&instantPickerSession.open)closeInstantPicker(instantPickerSession);
+  else openInstantPicker(button,button,[
+    {textContent:"Choose photo or file",action:()=>activate(false)},
+    {textContent:"Take photo",action:()=>activate(true)}
+  ]);
+  return true;
+};
+
 function rememberFieldPointer(event){
   const root=document.documentElement,kind=event.pointerType||(event.type==="touchstart"?"touch":"mouse");
   if(root.getAttribute("data-ec-input-pointer")!==kind)root.setAttribute("data-ec-input-pointer",kind);
