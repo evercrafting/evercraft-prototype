@@ -3715,6 +3715,10 @@ document.addEventListener("keydown",event=>{
 // tab/dock highlights, pickers, floating dismissals, swipes, inputs and
 // intentional card/notification/Social holds with their existing owners.
 const sharedTapControl='button,a[href^="#/"],[role="button"]';
+// A native history swipe can show the outgoing entry's saved pixels before
+// popstate/hashchange runs. Retire navigation press effects before activation,
+// not only after the route has changed. Local actions keep their eased rebound.
+const sharedTapRouteLink='a[href^="#/"]:not([download],[target],[data-ec-native-callout])';
 const sharedTapExcluded='#dock,#explore-layer,.notification-sheet,.viewer,.lb,.adder,.decklist-card-viewer,.ec-instant-picker,.ec-instant-picker-menu,.ec-floating-control,#staging-friends,.gc,.directory-card,.directory-rec-card,.card-art-inspect,.deck-quick-thumb,.deck-quick-row,.pt-c,[data-ec-motion-owned],[data-ec-native-callout],[contenteditable],[inert],[aria-disabled="true"]';
 const sharedTapUtility='button.btn,a.btn,button.ec-action,button.ec-empty-action,button.create-deck-option,button.link,a.link,button.printbtn,a.printbtn,.settings-row,.tools-tile,.home-page .vh2>a.link,.home-page a.home-all-decks,.deck-create,.discovery-destination,.discovery-primary-action,.magic-feature-product';
 let sharedTapPress=null,sharedTapTiming=null;
@@ -3764,14 +3768,23 @@ function beginSharedTapPress(event){
       {scale:baseScale,opacity:String(baseOpacity),offset:1}
     ],{duration,fill:"none"});
     const scope=new AbortController();
-    const state=sharedTapPress={face,animation,scope,id:event.pointerId,x:event.clientX,y:event.clientY};
+    const state=sharedTapPress={face,animation,scope,id:event.pointerId,x:event.clientX,y:event.clientY,routeLink:!!event.target?.closest?.(sharedTapRouteLink)};
     animation.id="evercraft-shared-tap-feedback";
     // Track movement only during this physical contact. No idle pointer work,
     // no scroll interception, no added delay to pointerup/click.
     document.addEventListener("pointermove",moveSharedTapPress,{capture:true,passive:true,signal:scope.signal});
     document.addEventListener("pointercancel",cancelSharedTapPointer,{capture:true,passive:true,signal:scope.signal});
     document.addEventListener("lostpointercapture",cancelSharedTapPointer,{capture:true,passive:true,signal:scope.signal});
-    document.addEventListener("pointerup",e=>{if(e.pointerId===state.id)scope.abort()},{capture:true,passive:true,signal:scope.signal});
+    document.addEventListener("pointerup",e=>{
+      if(e.pointerId!==state.id)return;
+      scope.abort();
+      if(state.routeLink&&sharedTapPress===state){
+        // End at the unpressed keyframe immediately. Finish (rather than
+        // cancel) the release promise; the existing settled callback removes
+        // the no-fill effect, while click capture remains a synchronous fence.
+        state.animation.finish();
+      }
+    },{capture:true,passive:true,signal:scope.signal});
     // Explicitly release the compositor effect, including on a detached
     // or cached route node; do not leave a finished transform in WebKit.
     const settled=()=>{
@@ -3789,6 +3802,11 @@ function cancelSharedTapPointer(event){
   if(sharedTapPress?.id===event.pointerId)cancelSharedTapPress();
 }
 document.addEventListener("pointerdown",beginSharedTapPress,{capture:true,passive:true});
+// Also cover keyboard/programmatic clicks and engines that omit pointerup
+// during a captured or interrupted contact. No preventDefault or action delay.
+document.addEventListener("click",event=>{
+  if(sharedTapPress&&event.target?.closest?.(sharedTapRouteLink))cancelSharedTapPress();
+},{capture:true,passive:true});
 // Run before route/underlay restoration, even for native history returns,
 // BFCache restore, and route handlers that stop propagation.
 window.addEventListener("hashchange",cancelSharedTapPress,{capture:true});
@@ -24960,6 +24978,7 @@ function dismissRouteOverlay(){
   return false;
 }
 function internalRouteBack(){
+  cancelSharedTapPress();
   if(routeBackPending||routeNativeDismiss)return true;
   if(dismissRouteOverlay())return true;
   const parent=routeVisits.get(routeVisit?.parent);
