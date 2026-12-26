@@ -53,3 +53,33 @@ test("grid cached-art admission is only the preferred readable source and shared
   }
   assert.match(block,/const url=list\?source:fullCardArtworkSource\(source,"large"\)/);
 });
+test("native lifted artwork only uses same exact full card and face PNG",()=>{
+  assert.equal(ctx.exactNativePreviewPNG(We(id,"large","back")+"?123"),"https://cards.scryfall.io/png/back/1/2/"+id+".png?123");
+  assert.equal(ctx.exactNativePreviewPNG("https://cards.scryfall.io/art_crop/front/1/2/"+id+".jpg"),"");
+  assert.equal(ctx.exactNativePreviewPNG("https://example.com/large/front/1/2/"+id+".jpg"),"");
+  assert.equal(ctx.exactNativePreviewPNG("img/test-card.webp"),"");
+});
+test("native raw corner lift waits for the exact decoded PNG and never promotes a stale or undersized asset",async()=>{
+  const attrs=new Map(),classList={contains:()=>false};
+  const old={alt:"Exact card",naturalWidth:672,naturalHeight:936,style:{cssText:"left:1px;top:2px;width:390px"},
+    setAttribute:(k,v)=>attrs.set(k,v),removeAttribute:k=>attrs.delete(k),replaceWith(next){old.replacement=next}};
+  const view={img:old,c:card,i:0,back:false,lo:We(id,"large"),phase:"open",s:1,d:{classList,querySelector:()=>({})}};
+  let resolve,painted;
+  const makeImage=(w,h)=>({naturalWidth:w,naturalHeight:h,style:{},removeAttribute(){}});
+  const sandbox=vm.createContext({W:view,touchRouteMedia:{matches:true},exactNativePreviewPNG:ctx.exactNativePreviewPNG,
+    bn:()=>new Promise(r=>resolve=r),setViewerAtmosphere:(_,url)=>painted=url,
+    window:{addEventListener(){}},document:{addEventListener(){}}});
+  vm.runInContext(part("function settleEnlargedNativePreview(","function settleEnlargedResolution("),sandbox);
+  sandbox.prepareEnlargedNativePreview(view);
+  assert(attrs.has("data-ec-raw-card-lift"));
+  resolve(makeImage(146,204));await new Promise(setImmediate);
+  assert.equal(view.img,old);
+  sandbox.prepareEnlargedNativePreview(view,{retry:true});
+  const ready=makeImage(745,1040);view.dragging=true;resolve(ready);await new Promise(setImmediate);
+  assert.equal(view.img,old,"a hold or drag must not replace the image under the finger");
+  view.dragging=false;view.i=1;sandbox.settleEnlargedNativePreview(view);
+  assert.equal(view.img,old,"a result for a different card cannot be installed");
+  view.i=0;sandbox.settleEnlargedNativePreview(view);
+  assert.equal(view.img,ready);assert.equal(ready.style.cssText,old.style.cssText);
+  assert.equal(view.lo,ctx.exactNativePreviewPNG(We(id,"large")));assert.equal(painted,view.lo);
+});

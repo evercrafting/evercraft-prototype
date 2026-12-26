@@ -739,6 +739,12 @@ function fullCardArtworkSource(url,quality="normal"){
   if(/^(?:\.\/)?img\/t\/[^/]+\.webp(?:[?#].*)?$/.test(url))return url.replace("img/t/","img/");
   return url;
 }
+function exactNativePreviewPNG(url){
+  if(typeof url!=="string")return "";
+  const match=url.match(/^https:\/\/cards\.scryfall\.io\/(small|normal|large|png)\/(front|back)\/([a-f0-9])\/([a-f0-9])\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})\.(?:jpg|png)([?#].*)?$/i);
+  if(!match)return "";
+  return "https://cards.scryfall.io/png/"+match[2]+"/"+match[3]+"/"+match[4]+"/"+match[5]+".png"+(match[6]||"");
+}
 function isReadableCardArtwork(url){
   return !!url&&!/^data:image|\/small\/|(?:^|\/)img\/t\/|[?&]version=small(?:&|$)/i.test(url);
 }
@@ -16315,6 +16321,7 @@ function showEnlargedNeighbor(view,index,next,direction,animate=true){
   view.c=next.card;
   view.printing=next.printing;
   view.lo=view.front=next.url;
+  view.nativePreviewRequest=null;
   setViewerAtmosphere(view.d.querySelector(".lb-bg"),next.url,image);
   view.preferredFront=next.preferred;
   view.f=frame;
@@ -16322,6 +16329,7 @@ function showEnlargedNeighbor(view,index,next,direction,animate=true){
   view.tx=0;
   view.ty=0;
   view.back=false;
+  prepareEnlargedNativePreview(view);
   view.d.dataset.zoom="1";
   view.d.setAttribute("aria-label","Enlarged card: "+next.card.n);
   var flip=view.d.querySelector(".lb-flip");
@@ -16354,7 +16362,7 @@ function showEnlargedNeighbor(view,index,next,direction,animate=true){
     slide.finished.then(()=>{
       if(W!==view||view.slide!==slide)return;
       view.slide=null;
-      drainEnlargedSteps(view);
+      drainEnlargedSteps(view);settleEnlargedNativePreview(view);
     },()=>{});
   }
   warmEnlargedNeighbors(view);
@@ -16601,6 +16609,7 @@ function completeSharedEntry(view){
   if(view.sourceContent)view.sourceContent.style.opacity="0";
   if(view.flipOnEnter){view.flipOnEnter=false;Gd();}
   settleEnlargedResolution(view);
+  settleEnlargedNativePreview(view);
   drainEnlargedSteps(view);
 }
 function startSharedEntry(view,from){
@@ -16634,7 +16643,7 @@ function syncSharedReturn(view){
   return visibleCardRect(view.srcImg);
 }
 function stopLightboxWork(view){
-  view.resolutionRequest=null;view.intent=null;view.requestedIndex=null;view.afterDrag=null;view.queuedSteps=[];view.retryStep=null;
+  view.resolutionRequest=null;view.nativePreviewRequest=null;view.intent=null;view.requestedIndex=null;view.afterDrag=null;view.queuedSteps=[];view.retryStep=null;
   view.faceTurn=null;stopCardTurn(view.img);
   view.artSettle?.cancel();view.artSettle=null;
   view.slide?.cancel();view.slide=null;
@@ -16806,6 +16815,51 @@ function visibleEnlargedSource(image,selection,preferred){
   if(selection.printing||selection.printingPreview||selection.carousel)return null;
   return sameEnlargedSource(source,raw)?raw:source;
 }
+function settleEnlargedNativePreview(view){
+  const request=view.nativePreviewRequest;
+  if(!request?.image||W!==view||view.finished||view.phase!=="open"||view.dragging||view.slide||view.faceTurn||
+     view.artSettle||view.requestedIndex!=null||view.s!==1||view.d.classList.contains("is-card-pulling")||
+     view.back!==request.back||view.i!==request.index||view.c!==request.card||
+     exactNativePreviewPNG(view.lo)!==request.source)return;
+  const old=view.img,next=request.image;
+  if(next.isConnected||next.naturalWidth<745||next.naturalHeight<1000||
+     next.naturalWidth<old.naturalWidth||next.naturalHeight<old.naturalHeight)return;
+  view.nativePreviewRequest=null;
+  view.resolutionRequest=null;
+  next.className="lb-img";next.alt=old.alt;next.draggable=false;
+  next.removeAttribute("aria-hidden");next.removeAttribute("data-ec-raw-card-lift");
+  next.style.cssText=old.style.cssText;
+  old.replaceWith(next);view.img=next;view.lo=request.source;
+  if(!view.back)view.front=request.source;
+  setViewerAtmosphere(view.d.querySelector(".lb-bg"),request.source,next);
+}
+function prepareEnlargedNativePreview(view,{retry=false}={}){
+  if(!touchRouteMedia.matches||W!==view||view.finished)return;
+  const source=exactNativePreviewPNG(view.lo);
+  if(!source||source===view.lo){view.img.removeAttribute("data-ec-raw-card-lift");return}
+  // iOS can show raw white JPEG corners before its native callout even
+  // though the DOM image is correctly clipped. Never admit that raw lift.
+  view.img.setAttribute("data-ec-raw-card-lift","");
+  if(view.nativePreviewRequest?.source===source&&!retry)return;
+  const request={source,card:view.c,index:view.i,back:view.back};
+  view.nativePreviewRequest=request;
+  bn(source,false).then(async image=>{
+    if(W!==view||view.nativePreviewRequest!==request)return;
+    if(image.isConnected){
+      image=image.cloneNode(false);
+      try{await image.decode?.()}catch{return}
+    }
+    if(W!==view||view.nativePreviewRequest!==request)return;
+    request.image=image;settleEnlargedNativePreview(view);
+  }).catch(()=>{}); // A missing PNG cannot trigger a retry loop.
+}
+window.addEventListener("online",()=>{if(W)prepareEnlargedNativePreview(W,{retry:true})});
+document.addEventListener("contextmenu",event=>{
+  // Preserve native text/external actions and safe image callouts; this one
+  // raw fullscreen raster may not bypass its clipped DOM presentation.
+  if(touchRouteMedia.matches&&event.target?.closest?.(".lb-img[data-ec-raw-card-lift]")&&
+     event.pointerType!=="mouse"&&event.pointerType!=="pen")event.preventDefault();
+});
 function settleEnlargedResolution(view){
   const request=view.resolutionRequest,old=view.img,next=request?.bitmap;
   if(!next||W!==view||view.finished||view.phase!=="open"||view.dragging||view.slide||view.faceTurn||
@@ -16819,6 +16873,8 @@ function settleEnlargedResolution(view){
   next.removeAttribute("aria-hidden");next.style.cssText=old.style.cssText;
   old.replaceWith(next);view.img=next;view.lo=request.source;
   if(!view.back)view.front=request.source;
+  prepareEnlargedNativePreview(view);
+  settleEnlargedNativePreview(view);
 }
 function queueEnlargedResolution(view,source){
   if(!source||sameEnlargedSource(source,view.lo))return;
@@ -17001,6 +17057,7 @@ function openDecodedCard(e,r,image,selection){
     if(tt)window.__lbs={open:view.opened,vis:view.vis,hi:null};
     requestAnimationFrame(()=>{if(W===view&&!view.finished)warmEnlargedNeighbors(view)});
   });
+  prepareEnlargedNativePreview(view);
   Ud(k);
   try{history.pushState({...view.previousHistory,lb:view.historyKey},"");}catch(error){}
   const close=k.querySelector(".lb-x");
@@ -17160,7 +17217,7 @@ if(s.axis==="x"){t.tx=s.tx+w-(s.handoffX||0);t.ty=0}else{const down=Math.max(0,k
 draw()}}});function u(d){if(!n[d.pointerId])return;flush();var f=n[d.pointerId],pan=r;t.dragging=Object.keys(n).length>1;
     if(!t.dragging){
       if(t.afterDrag){queueMicrotask(t.afterDrag);t.afterDrag=null}
-      queueMicrotask(()=>drainEnlargedSteps(t));
+      queueMicrotask(()=>{drainEnlargedSteps(t);settleEnlargedNativePreview(t)});
     }
     if(d.type!=="pointerup"){if(s?.axis==="y")finishPull(false);clearEnlargedDragPreview(t);delete n[d.pointerId];a=null;r=null;s=null;if(t.s===1){t.tx=0;t.ty=0}Ze(t,true);return}
     if(f&&pan&&t.s>1&&Object.keys(n).length===1){
@@ -17204,6 +17261,8 @@ async function Gd(){
       updateFaceControl(button,reverse,back);
       view.lo=url;
       view.img.src=url;
+      view.nativePreviewRequest=null;
+      prepareEnlargedNativePreview(view);
       const decoded=readyArtwork.get(url);
       setViewerAtmosphere(view.d.querySelector(".lb-bg"),url,decoded);
       if(decoded?.naturalWidth&&decoded.naturalHeight){
@@ -17223,6 +17282,7 @@ async function Gd(){
     if(view.faceTurn===turn){
       view.faceTurn=null;
       button?.removeAttribute("aria-busy");
+      settleEnlargedNativePreview(view);
     }
   }
 }

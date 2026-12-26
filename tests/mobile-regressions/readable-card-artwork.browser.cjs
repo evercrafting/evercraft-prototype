@@ -7,8 +7,8 @@ const {serveHomeScreen,useLocalLibrary}=require('../support/local-home-screen.cj
 const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs');
 (async()=>{
  const id='12345678-1234-1234-1234-123456789abc';
- let releaseLarge;
- const allowLarge=new Promise(resolve=>releaseLarge=resolve);
+ let releaseLarge,releasePNG;
+ const allowLarge=new Promise(resolve=>releaseLarge=resolve),allowPNG=new Promise(resolve=>releasePNG=resolve);
  const host=await serveHomeScreen(()=>process.cwd(),{transform:(name,bytes)=>{
    if(name==='/index.html')return bytes.toString().replace(/<link\b(?=[^>]*\brel=["'](?:preconnect|dns-prefetch)["'])(?=[^>]*\bhref=["']https?:\/\/)[^>]*>/gi,'');
    if(name==='/app.js'){
@@ -38,7 +38,8 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
     if(url.hostname==='cards.scryfall.io'&&url.pathname.includes(id)){
       const tier=url.pathname.split('/')[1];requested.push(tier);
       if(tier==='large')await allowLarge;
-      const width=tier==='small'?146:tier==='normal'?488:672;
+      if(tier==='png')await allowPNG;
+      const width=tier==='small'?146:tier==='normal'?488:tier==='png'?745:672;
       return route.fulfill({contentType:'image/svg+xml',body:`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${Math.round(width*1.39)}"><rect width="100%" height="100%" fill="#344d35"/></svg>`});
     }
     return route.fulfill({status:404,contentType:'application/json',body:'{}',headers:{'access-control-allow-origin':'*'}});
@@ -72,8 +73,28 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
   await page.getByRole('button',{name:'Switch to grid view'}).tap();
   await page.getByRole('menuitemradio',{name:'One column'}).click();
   assert.equal(await handle.evaluate(el=>el.isConnected&&el.naturalWidth===672),true,'density change retains the sharp decoded card');
+  // Open the actual shared fullscreen viewer. Native OS callout itself
+  // requires hardware; verify its raw-source admission and decoded handoff.
+  await row.tap();
+  const center=page.locator(".viewer .slot:not(.side) .slide");
+  await center.waitFor({timeout:20000});
+  await center.tap();
+  const full=page.locator(".lb .lb-img:not([aria-hidden])");
+  await full.waitFor({timeout:20000});
+  await page.waitForFunction(()=>document.querySelector(".lb .lb-img")?.hasAttribute("data-ec-raw-card-lift"));
+  await page.waitForFunction(()=>!document.querySelector(".lb")?.classList.contains("is-shared-moving"));
+  const rect=await full.boundingBox();
+  const prevented=()=>full.evaluate(img=>!img.dispatchEvent(new PointerEvent("contextmenu",{pointerType:"touch",bubbles:true,cancelable:true})));
+  assert.equal(await prevented(),true,"a raw JPEG must not lift into the OS preview");
+  if(wk)assert.equal(await full.evaluate(img=>getComputedStyle(img).getPropertyValue("-webkit-touch-callout")),"none");
+  releasePNG();
+  await page.waitForFunction(id=>{const image=document.querySelector(".lb .lb-img");return image?.currentSrc.includes("/png/")&&image.currentSrc.includes(id)&&image.naturalWidth===745},id,{timeout:25000});
+  assert.equal(await full.getAttribute("data-ec-raw-card-lift"),null);
+  assert.deepEqual(await full.boundingBox(),rect,"exact PNG handoff preserves settled viewer geometry");
+  assert.equal(await prevented(),false,"the safe card retains native image actions");
+  await page.getByRole("button",{name:"Close enlarged card"}).tap();
   assert.deepEqual(errors,[]);
   await context.close();
- }finally{releaseLarge();await browser.close();await host.close()}
+ }finally{releaseLarge();releasePNG();await browser.close();await host.close()}
  console.log('Readable card artwork cache, slow exact source, and density regression passed');
 })().catch(error=>{console.error(error);process.exit(1)});

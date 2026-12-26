@@ -9082,6 +9082,21 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 
 .synergy-theme-summary{margin:-5px 0 14px;color:var(--ec-cinematic-champagne);font-size:13px;line-height:1.5;overflow-wrap:anywhere}
 
+/* Native WebKit context previews can lift the unrounded JPEG rather than
+   its clipped DOM pixels. Keep the original card and gesture geometry while
+   the exact transparent PNG is prepared; no native raw-rectangle flash. */
+@media (any-pointer:coarse){
+  :where(body:has(> #app)) .lb-img[data-ec-raw-card-lift]{
+    -webkit-touch-callout:none;
+    -webkit-user-select:none;user-select:none;
+    -webkit-tap-highlight-color:transparent;
+  }
+  :root[data-ec-input-pointer] :is(.directory-card,.card-art-inspect,.lb-img,.cardimg,.slot .slide,.discovery-spotlight-art):focus{
+    outline:none;
+    -webkit-tap-highlight-color:transparent;
+  }
+}
+
 /* Commander Discovery editorial redesign. Deliberately scoped to this route:
    the common cinematic header, browse grid, segmented track, viewer and dock
    keep their approved geometry and motion. No extra scroll or overlay owner. */
