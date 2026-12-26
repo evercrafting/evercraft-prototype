@@ -6048,7 +6048,17 @@ function illustratedTitlePlan(element){
     timing:{delay:90,duration:600,easing:"cubic-bezier(.2,.65,.28,1)",fill:"backwards"}};
 }
 function primaryCaptionPlans(caption,heading){
-  return [illustratedTitlePlan(heading),illustratedSubtitlePlan(caption.querySelector("[data-illustrated-subtitle]"))]
+  const subtitle=caption.querySelector("[data-illustrated-subtitle]");
+  const greetingName=subtitle?.querySelector("#home-greeting-name");
+  // Personalized Home alone uses two independent paints. Animating their
+  // common parent would multiply opacity and movement on the delayed name.
+  if(greetingName?.textContent){
+    const greeting=illustratedSubtitlePlan(subtitle.querySelector("#home-greeting-time"));
+    const name=illustratedSubtitlePlan(greetingName);
+    name.timing.delay=100;
+    return [illustratedTitlePlan(heading),greeting,name].filter(plan=>plan.element?.animate);
+  }
+  return [illustratedTitlePlan(heading),illustratedSubtitlePlan(subtitle)]
     .filter(plan=>plan.element?.animate);
 }
 function primePrimaryCaption(plans,signal){

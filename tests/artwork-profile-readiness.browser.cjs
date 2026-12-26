@@ -102,7 +102,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     window.launchQACues=[];
     const animate=Element.prototype.animate;
     Element.prototype.animate=function(frames,timing){
-      if(this.matches('#home-title,#greet,.deck-library-label,.deck-library-display-name,.directory-hero h1,.tools-hero h1,.magic-original-art h1,.magic-kicker,#explore-title'))
+      if(this.matches('#home-title,#home-greeting-time,#home-greeting-name,.deck-library-label,.deck-library-display-name,.directory-hero h1,.tools-hero h1,.magic-original-art h1,.magic-kicker,#explore-title'))
         window.launchQACues.push({target:this.id||this.className,route:location.hash,surface:this.closest(".primary-five-banner")?.className||null,frames,timing,stamp:performance.now()});
       return animate.call(this,frames,timing);
     };
@@ -162,8 +162,8 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     const first=await page.evaluate(()=>window.launchQAFirst);
     assert.equal(first.name,'Local launch owner','local profile name belongs to first Home frame');
     assert.match(first.source||'',/bbd9aba4-6db6-417b-8515-5617f0acdc9b/,'first mounted frame needs the approved exact artwork even while the large catalog is blocked');
-    await page.waitForFunction(()=>window.launchQACues.filter(c=>c.target==='greet').length===1);
-    const cue=await page.evaluate(()=>window.launchQACues.find(c=>c.target==='greet'));
+    await page.waitForFunction(()=>['home-greeting-time','home-greeting-name'].every(id=>window.launchQACues.filter(c=>c.target===id).length===1));
+    const [cue,nameCue]=await page.evaluate(()=>['home-greeting-time','home-greeting-name'].map(id=>window.launchQACues.find(c=>c.target===id)));
     assert(first.heroWidth>0&&first.artWidth>0,'first Home frame has both decoded pictures');
     assert.deepEqual(await page.evaluate(()=>window.launchQAStatus),[],'normal opening must not flash a status or loading screen');
     assert(first.titleOpacity>=0&&first.titleOpacity<=1);
@@ -171,6 +171,8 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     assert.equal(first.cues,0,'first visible app-shell frame must precede the text entrance');
     assert(cue.stamp>=first.stamp,'header animation starts after the app opens, not during pre-paint mount');
     assert.equal(cue.timing.duration,1500);assert.equal(cue.timing.delay,0);assert.equal(cue.frames[0].opacity,0);
+    assert.deepEqual(nameCue.frames,cue.frames,'name uses the exact existing greeting movement');
+    assert.deepEqual(nameCue.timing,{...cue.timing,delay:100},'only the name start offset changes');
     assert.equal(await page.locator('[data-primary-entry-pending]').count(),0,'no stranded launch pose');
     assert.equal(await page.evaluate(()=>window.launchQAPolicyReturned===true),false,'text cue must not depend on the policy');
     await page.waitForFunction(()=>document.querySelector('.home-resume-tile img[data-deck-decoration]')?.naturalWidth>0);
@@ -191,7 +193,8 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     await page.evaluate(()=>{document.dispatchEvent(new Event('visibilitychange'));window.dispatchEvent(new Event('pageshow'));});
     assert.deepEqual(await page.evaluate(()=>({mounted:window.launchQANodes.every(node=>node?.isConnected),remounts:window.launchQAMutations})),{mounted:true,remounts:0},'policy refresh must preserve the painted Home shell and cue nodes');
-    assert.equal(await page.evaluate(()=>window.launchQACues.filter(c=>c.target==='greet').length),1,'late receipts and resume cannot replay Home');
+    assert.equal(await page.evaluate(()=>window.launchQACues.filter(c=>c.target==='home-greeting-time').length),1,'late receipts and resume cannot replay Home');
+    assert.equal(await page.evaluate(()=>window.launchQACues.filter(c=>c.target==='home-greeting-name').length),1,'late receipts and resume cannot replay the player name');
     assert.equal(await page.evaluate(()=>window.launchQACues.filter(c=>c.target==='home-title').length),1,'one Home title cue on cold launch');
     await page.getByRole('link',{name:'Decks',exact:true}).tap();
     await page.locator('#deck-library-title').waitFor();
