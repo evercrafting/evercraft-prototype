@@ -6048,7 +6048,17 @@ function illustratedTitlePlan(element){
     timing:{delay:90,duration:600,easing:"cubic-bezier(.2,.65,.28,1)",fill:"backwards"}};
 }
 function primaryCaptionPlans(caption,heading){
-  return [illustratedTitlePlan(heading),illustratedSubtitlePlan(caption.querySelector("[data-illustrated-subtitle]"))]
+  const subtitle=caption.querySelector("[data-illustrated-subtitle]");
+  const greetingName=subtitle?.querySelector("#home-greeting-name");
+  // Personalized Home alone uses two independent paints. Animating their
+  // common parent would multiply opacity and movement on the delayed name.
+  if(greetingName?.textContent){
+    const greeting=illustratedSubtitlePlan(subtitle.querySelector("#home-greeting-time"));
+    const name=illustratedSubtitlePlan(greetingName);
+    name.timing.delay=100;
+    return [illustratedTitlePlan(heading),greeting,name].filter(plan=>plan.element?.animate);
+  }
+  return [illustratedTitlePlan(heading),illustratedSubtitlePlan(subtitle)]
     .filter(plan=>plan.element?.animate);
 }
 function primePrimaryCaption(plans,signal){
@@ -17124,7 +17134,7 @@ const bundledReleaseUrl="feed5.json?v=zeta-sale-details1";
 const releaseRefreshInterval=30*60*1000;
 const bundledReleaseRetryDelays=[700,2600,8000];
 let bundledReleaseRetry,bundledReleaseRetryAttempt=0;
-let lastReleaseCheck=0,lastBundledReleaseCheck=0,bundledReleaseFeed,sharedReleaseFeed,sharedReleaseSignature,printingArt={};
+let lastReleaseCheck=0,lastBundledReleaseCheck=0,bundledReleaseFeed,sharedReleaseFeed,sharedReleaseSignature;
 function fetchCurrentJson(url,signal){
   return fetch(url,{cache:"no-cache",signal}).then(response=>{
     if(!response.ok)throw new Error("JSON request failed: "+response.status);
@@ -17268,7 +17278,7 @@ async function restoreSharedPrintings(){
     }
     if(!sharedReleaseFeed&&validSharedReleaseFeed(feed)&&feed.printingCoverageDays===releaseWindows.printings&&
        recentlyReleased(feed.asOf,releaseWindows.printings)){
-      sharedReleaseFeed=feed;sharedReleaseSignature=JSON.stringify([feed.previews,feed.prints]);
+      sharedReleaseFeed=feed;sharedReleaseSignature=JSON.stringify([feed.previews,feed.prints,feed.firstPaperReleases??null]);
       sharedReleaseStale=true;
       applyReleaseFeed(mergedReleaseFeed(),true);
     }
@@ -17381,7 +17391,7 @@ async function readSharedReleases(checkBundled,onlyBundled=false){
       if(sharedReleaseStale)changed=true;
       sharedReleaseStale=false;sharedReleaseRetryAttempt=0;
       clearTimeout(sharedReleaseRetry);sharedReleaseRetry=null;
-      const signature=JSON.stringify([next.previews,next.prints]);
+      const signature=JSON.stringify([next.previews,next.prints,next.firstPaperReleases??null]);
       sharedReleaseFeed=next;
       if(signature!==sharedReleaseSignature){
         sharedReleaseSignature=signature;
@@ -17412,11 +17422,9 @@ async function readSharedReleases(checkBundled,onlyBundled=false){
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)Aa()});
 setInterval(refreshSharedReleases,releaseRefreshInterval);
 function Xr(){
-  if(!Fn)Fn=Promise.all([
-    fetchCurrentJson(bundledReleaseUrl,globalThis.AbortSignal?.timeout?.(6500)).catch(()=>null),
-    fetch("printing-art.json?v=1",{signal:globalThis.AbortSignal?.timeout?.(4000)}).then(response=>response.ok?response.json():{}).catch(()=>({}))
-  ]).then(([feed,art])=>{
-    printingArt=art&&typeof art==="object"?art:{};
+  // Exact printing/preview artwork comes from the retained release/card catalog.
+  // Do not block initialization on the retired, unread printing-art map.
+  if(!Fn)Fn=fetchCurrentJson(bundledReleaseUrl,globalThis.AbortSignal?.timeout?.(6500)).catch(()=>null).then(feed=>{
     bundledReleaseFeed=validBundledReleases(feed)&&!feed.error?feed:{error:1,previews:[],precons:[],sl:[],prints:[],fitsG:[],printsG:[]};
     if(!bundledReleaseFeed.error)lastBundledReleaseCheck=Date.now();
     try{saveOfficialProducts(JSON.parse(localStorage.getItem(officialProductKey)))}catch{}
@@ -18189,7 +18197,7 @@ const commanderFilters={role:["Archetype",...Object.keys(commanderThemes)],age:[
 // Route-demand category explorer. It shares the validated catalog loader and
 // public release feed; opening Discovery alone does not download/project them.
 let commanderFacetMemory=null;
-const commanderFacetRevision=()=>[recommendationCatalogRevision,sharedReleaseFeed,G,currentCommanderRuntime()?.policy.lastVerifiedAt||null];
+const commanderFacetRevision=()=>[recommendationCatalogRevision,globalThis.EvercraftRecommendationCatalog,sharedReleaseFeed,G,sharedReleaseStale,currentCommanderRuntime()];
 const sameCommanderFacetRevision=(a,b)=>a?.length===b.length&&a.every((item,index)=>item===b[index]);
 async function loadCommanderFacetExplorer(signal){
   const initialKey=commanderFacetRevision();
@@ -18208,11 +18216,12 @@ async function loadCommanderFacetExplorer(signal){
     catalogRevision:recommendationCatalogRevision||null,
     releaseCards:G&&!G.error?xa():[],
     releaseAsOf:sharedReleaseFeed?.asOf||null,
+    firstPaperReleases:sharedReleaseFeed?.firstPaperReleases??null,
     rulesVerifiedAt:currentCommanderRuntime()?.policy.lastVerifiedAt||null,
-    classify:{eligibility:commanderEligibility,tags:commanderTags,tribes:commanderTribeTerms,potential:commanderPotential,pair:nr}
+    classify:{eligibility:commanderEligibility,tags:commanderTags,tribes:commanderTribeTerms,potential:commanderPotential,pair:nr,legal:commanderLegalFor}
   },{signal});
   if(signal.aborted)throw signal.reason;
-  const explorer=createFacetExplorer(data);
+  const explorer=createFacetExplorer(data,{isCurrent:()=>sameCommanderFacetRevision(projectionKey,commanderFacetRevision())});
       if(!sameCommanderFacetRevision(projectionKey,commanderFacetRevision()))continue;
     if(explorer.browse().status!=="unavailable")commanderFacetMemory={key:projectionKey,at:Date.now(),explorer};
     return explorer;
@@ -18243,6 +18252,7 @@ function openCommanderFacetExplorer(trigger,onSelect){
     const entries=shown.map((entry,index)=>'<li class="commander-facet-row"><button type="button" class="commander-facet-choice" data-facet-row="'+index+'"'+(entry.commanderCount?"":" disabled")+'><b>'+o(entry.label)+'</b><small>'+entry.commanderCount.toLocaleString()+" "+(entry.commanderCount===1?"commander":"commanders")+'</small>'+m.next+'</button>'+
       (entry.previewCount?'<button type="button" class="link commander-facet-preview" data-facet-row="'+index+'" data-facet-preview="true" aria-label="'+o(entry.label+" upcoming: "+entry.previewCount)+'">'+entry.previewCount+' upcoming</button>':"")+'</li>').join("");
     list.innerHTML=(status?'<p class="credit" role="status">'+o(status)+'</p>':"")+
+      (view.group==="mechanic"?'<p class="credit">Printed mechanics and verified mechanic support.</p>':"")+
       (entries?'<ul class="commander-facet-rows">'+entries+'</ul>':view.status!=="unavailable"?'<p class="credit">No matching categories.</p>':"")+
       (view.pages>1?'<div class="commander-facet-pagination"><button type="button" class="btn sm" data-facet-page="-1"'+(page===1?" disabled":"")+'>Previous</button><span>Page '+page+' of '+view.pages+'</span><button type="button" class="btn sm" data-facet-page="1"'+(page===view.pages?" disabled":"")+'>Next</button></div>':"");
   };
@@ -19102,35 +19112,24 @@ function Aa(){
   };
   if(window.requestIdleCallback)window.requestIdleCallback(load,{timeout:400});
   else setTimeout(load,120);
-}var homeReleaseDay=86400000;
+}// Home shares the catalog publisher's confirmed 30-day release lane.
+// Preserve the legacy public cache only as an outage fallback; do not issue
+// an independent Scryfall search on every installed client.
 var homeReleaseKey="ec5-home-releases-v1";
-var homeReleaseCache=null,homeReleaseRequest=null,homeReleaseAttempt=0,homeReleaseRenderDay;
+var homeReleaseCache=null,homeReleaseRenderDay;
 function getHomeReleaseCache(){
+  if(sharedReleaseFeed&&!sharedReleaseStale)return {checkedAt:0,cards:[]};
   if(homeReleaseCache)return homeReleaseCache;
   try{homeReleaseCache=JSON.parse(localStorage.getItem(homeReleaseKey))}catch(error){}
   if(!Array.isArray(homeReleaseCache?.cards))homeReleaseCache={checkedAt:0,cards:[]};
   return homeReleaseCache;
 }
 function refreshHomeReleases(){
-  if(M.base!=="home"||document.hidden||!la()||!G||G.error||homeReleaseRequest)return;
-  var cache=getHomeReleaseCache();
-  var now=Date.now();
-  if(now-cache.checkedAt<6*3600000||now-homeReleaseAttempt<15*60000)return;
-  if(!Object.values(h.decks).some(deck=>deck.kind!=="showcase"&&deck.kind!=="test"))return;
-  homeReleaseAttempt=now;
-  var first=new Date(now-30*homeReleaseDay).toISOString().slice(0,10);
-  var last=new Date(now).toISOString().slice(0,10);
-  var params=new URLSearchParams({q:"game:paper f:commander is:firstprint date>="+first+" date<="+last,order:"released",dir:"desc",unique:"cards"});
-  homeReleaseRequest=Ee("https://api.scryfall.com/cards/search?"+params).then(function(result){
-    var cards=(result.data||[]).filter(card=>card.name&&card.oracle_id&&card.legalities?.commander==="legal"&&!card.reprint).map(function(card){
-      return {...Wt(card),status:"released",preview:false};
-    });
-    homeReleaseCache={checkedAt:now,cards:cards};
-    try{localStorage.setItem(homeReleaseKey,JSON.stringify(homeReleaseCache))}catch(error){}
-    if(M.base==="home")updateHomeCardFeed();
-  }).catch(function(){
-    // Preserve the last usable snapshot and leave future checks throttled.
-  }).finally(function(){homeReleaseRequest=null});
+  if(M.base!=="home"||document.hidden||!la()||!G||G.error)return;
+  // The existing release request, 30-minute schedule, cache/restore and
+  // retry/backoff remain authoritative. Calling this on a Home transition
+  // joins or reuses that lane instead of a parallel provider request.
+  return refreshSharedReleases(false);
 }
 document.addEventListener("visibilitychange",function(){
   if(!document.hidden&&M.base==="home"&&G){updateHomeCardFeed();refreshHomeReleases()}
