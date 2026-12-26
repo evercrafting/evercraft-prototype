@@ -14,10 +14,10 @@ test("gate groups dispatch and trigger by PR and never interrupts a running gate
   assert.match(workflow,/run: node \.github\/release\/sweep\.mjs/);
   assert.match(workflow,/group: release-gate-sweep/);
 });
-test("sweep skips only matching PR or exact fallback head before dispatch",async()=>{
+test("sweep defers every new candidate while an exact-base gate is active",async()=>{
   const {sweep}=await import("../.github/release/sweep.mjs");
   const sha="c".repeat(40),main="a".repeat(40),repo="example/repo";
-  for(const [active,skip] of [[["Gate PR 12"],true],[["Gate PR 120"],false],[["Gate PR 1","Gate PR 12"],true],[["Gate PR "+sha],true],[["Gate PR "+"d".repeat(40)],false],[[],false]]){
+  for(const [active,skip] of [[["Gate PR 12"],true],[["Gate PR 120"],true],[["Gate PR 1","Gate PR 12"],true],[["Gate PR "+sha],true],[["Gate PR "+"d".repeat(40)],true],[[],false]]){
     let posts=0;
     const api=async(path,opt={})=>{
       if(path.endsWith("/git/ref/heads/main"))return {object:{sha:main}};
@@ -27,7 +27,7 @@ test("sweep skips only matching PR or exact fallback head before dispatch",async
       if(path.endsWith("/dispatches")){assert.equal(opt.method,"POST");assert.equal(JSON.parse(opt.body).inputs.pr,"12");posts++;return null;}
       throw Error("Unexpected API request "+path);
     };
-    await sweep({api,repo,log:()=>{}});
+    await sweep({api,repo,log:()=>{},verify:async()=>true});
     assert.equal(posts,skip?0:1,active.join(","));
   }
   // Completed runs do not suppress new eligible work.
@@ -40,7 +40,7 @@ test("sweep skips only matching PR or exact fallback head before dispatch",async
     if(path.endsWith("/dispatches")){dispatched++;return null;}
     throw Error("Unexpected API request "+path);
   };
-  await sweep({api,repo,log:()=>{}});
+  await sweep({api,repo,log:()=>{},verify:async()=>true});
   assert.equal(dispatched,1);
 });
 
@@ -78,7 +78,7 @@ test("all five exact-head standard checks and merged unit suites fan out from th
   assert.match(units,/ref: \$\{\{ needs\.resolve\.outputs\.main \}\}\s+path: base/);
   assert.match(units,/ref: \$\{\{ needs\.resolve\.outputs\.head \}\}\s+path: head/);
   assert.match(units,/MAIN: \$\{\{ needs\.resolve\.outputs\.main \}\}/);
-  assert.match(units,/if: steps\.merge\.outputs\.conflict == 'no'/);
+  assert.match(units,/if: steps\.merge\.outputs\.conflict == 'no' && needs\.resolve\.outputs\.behind == '0'/);
   assert.match(units,/run-suites\.mjs base head/);
 });
 test("native owner approval and serialized merge remain a full join; every failure still reaches the trusted gate",()=>{
@@ -126,3 +126,14 @@ test("visual target changes activate both protected browser suites through the m
  assert.ok(job("review-readiness").includes("needs.std-mobile.result == 'success'"));
 });
 
+test("routine candidates use the single mandatory gate; changed workflow files keep their own PR validation",()=>{
+  for(const name of ["rules-interaction-tests","score-calibration","score-contribution-check","score-role-evidence","installed-username-onboarding"]){
+    const body=readFileSync(".github/workflows/"+name+".yml","utf8");
+    const trigger=body.match(/^  pull_request:\n((?:    .*\n|      .*\n)+)/m);
+    assert.ok(trigger,name);
+    assert.equal(trigger[1].trim(),"paths:\n      - '.github/workflows/"+name+".yml'");
+    assert.match(body,/^  workflow_call:/m);
+  }
+  assert.doesNotMatch(gate,/^  workflow_run:/m);
+  assert.match(workflow,/workflows: \[Release gate trigger, Release gate, Release production verification\]/);
+});

@@ -7,8 +7,11 @@ on:
         type: string
         required: false
         default: ''
+  # Routine application PRs execute this suite once via the trusted release gate.
+  # Changes to this workflow itself retain independent candidate-YAML validation.
   pull_request:
-    paths: ['app.js', 'index.html', 'sw.js', 'score-role-stage-config.json', 'tests/score-role-install.browser.cjs', 'tests/analysis-storage-quota.browser.cjs', 'score-lab/**', 'tests/score-role-evidence.test.mjs', '.github/workflows/score-role-evidence.yml', 'supabase/functions/score-role-stage/**', 'tests/score-role-staging.test.mjs']
+    paths:
+      - '.github/workflows/score-role-evidence.yml'
 permissions:
   contents: read
 jobs:

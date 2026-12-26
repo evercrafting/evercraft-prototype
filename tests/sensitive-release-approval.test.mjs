@@ -103,3 +103,13 @@ test('bounded visual target edits are ordinary but protected executable contract
  for(const status of ['removed','renamed','added','changed',undefined])assert.ok(sensitivePaths([{filename:target,status}]).includes(target));
  assert.equal(requiresResponsiveLayout([{filename:'archive.json',previous_filename:target,status:'renamed'}]),true);
 });
+
+test('cinematic data-only target changes are ordinary; every executable contract remains protected',()=>{
+ const target='tests/fixtures/cinematic-visual-targets.json';
+ assert.deepEqual(sensitivePaths([{filename:'styles.css',status:'modified'},{filename:'app.js',status:'modified'},{filename:target,status:'modified'}]),[]);
+ for(const filename of ['tests/support/cinematic-visual-targets.cjs','tests/cinematic-visual-targets.test.cjs','tests/mobile-regressions/cinematic-caption-palette.browser.cjs','tests/artwork-profile-readiness.browser.cjs'])
+  assert.deepEqual(sensitivePaths([{filename,status:'modified'}]),[filename]);
+ for(const status of ['removed','renamed','added','changed',undefined])assert.ok(sensitivePaths([{filename:target,status}]).includes(target));
+ assert.ok(sensitivePaths([{filename:'tests/fixtures/other.json',previous_filename:target,status:'renamed'}]).includes(target));
+ assert.ok(sensitivePaths([{filename:target,previous_filename:'tests/fixtures/other.json',status:'renamed'}]).includes(target));
+});
