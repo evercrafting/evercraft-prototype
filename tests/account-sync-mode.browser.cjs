@@ -12,7 +12,7 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
  const browser=engine==='webkit'?await webkit.launch():await chromium.launch({executablePath:process.env.EVERCRAFT_QA_CHROMIUM,args:['--no-sandbox','--disable-background-networking']});
  try{
   const device=process.env.EVERCRAFT_SIGNIN_DEVICE||'Pixel 7';
-  let mode='legacy',verified=false,modeReads=0,canonicalReads=0;
+  let mode='legacy',verified=false,modeReads=0,canonicalReads=0,inventoryReads=0;
   const remote=new Map([[D,{deck:{id:D,name,updated_at:ts,created_at:ts,notes:null,prefs:{},organization:{},account_sync_details:{},visibility:'private',discover:false,friends:false},cards:[],versions:[],revision:'a'.repeat(64)}]]);
   const receipts=new Map();
   const setup=async(empty=false,transfer=false)=>{
@@ -56,7 +56,9 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
     }
     if(action.startsWith('accountDecks.')){
      assert.equal(mode,'canonical');assert(verified);canonicalReads++;
-     const data=action==='accountDecks.list'?{decks:[...remote.values()].map(s=>({id:s.deck.id,name:s.deck.name,updated_at:s.deck.updated_at})).sort((a,b)=>a.id.localeCompare(b.id)),next:null}:
+     if(action==='accountDecks.inventoryPage')inventoryReads++;
+     const data=action==='accountDecks.inventoryPage'?{status:'ok',version:1,binders:[{id:'ordinary-collection',name:'Ordinary private binder'}],cards:[],next:null}:
+      action==='accountDecks.list'?{decks:[...remote.values()].map(s=>({id:s.deck.id,name:s.deck.name,updated_at:s.deck.updated_at})).sort((a,b)=>a.id.localeCompare(b.id)),next:null}:
       action==='accountDecks.deleted'?{tombstones:[],next:null}:
       action==='accountDecks.read'?remote.get(params.deckId):
       action==='accountDecks.preferences'?{revision:'b'.repeat(64),preferences:{target:3,noInfinite:false,budget:20}}:
@@ -82,6 +84,15 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
   await page.getByRole('heading',{name:'Private device-only fixture',exact:true}).waitFor();
   assert(modeReads>0);assert.equal(canonicalReads,0);
   const guest=await page.evaluate(()=>localStorage.ec5);
+  // Legacy admission must not expose an inventory route or perform inventory reads.
+  await page.locator('nav.tabs button',{hasText:'Explore'}).first().click();
+  const lockedGrimoire=page.locator('#explore-layer').getByRole('link',{name:'Grimoire',exact:true});
+  await lockedGrimoire.waitFor();
+  assert.equal(await lockedGrimoire.getAttribute('href'),null);
+  assert.equal(await lockedGrimoire.getAttribute('aria-disabled'),'true');
+  assert.equal(inventoryReads,0);
+  await page.getByRole('button',{name:'Close Explore'}).click();
+  assert.equal(await page.evaluate(()=>localStorage.ec5),guest);
   const beforeCutoverModeReads=modeReads;
   mode='canonical';
   await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
@@ -178,7 +189,25 @@ const mime={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html'
   assert(canonicalReads>0);
   await page.getByRole('heading',{name:'Synchronized transfer fixture',exact:true}).waitFor();
   assert.equal(await page.evaluate(()=>window.EvercraftAccountLibraryAdmission()),false);
-  console.log(engine+' '+device+' device continuity and empty-device canonical transition PASS.');
+  // Real ordinary canonical admission now exposes one private inventory route from both entry points.
+  const emptyDeviceBytes=await page.evaluate(()=>localStorage.ec5);
+  await page.locator('nav.tabs button',{hasText:'Explore'}).first().click();
+  const grimoire=page.locator('#explore-layer').getByRole('link',{name:'Grimoire',exact:true});
+  await grimoire.waitFor();
+  assert.equal(await grimoire.getAttribute('href'),'#/collections');
+  await grimoire.click();
+  const collection=page.locator('#collections-preview');
+  await collection.getByRole('heading',{name:'Digital Binders',exact:true}).waitFor();
+  await collection.getByRole('button',{name:'Ordinary private binder',exact:true}).waitFor();
+  assert(inventoryReads>0);
+  await page.evaluate(()=>location.hash='#/decks');
+  await collection.waitFor({state:'detached'});
+  await page.getByRole('heading',{name:'Synchronized transfer fixture',exact:true}).waitFor();
+  await page.getByRole('button',{name:'Open menu',exact:true}).click();
+  await page.locator('.drawer').getByRole('link',{name:'Collections',exact:true}).click();
+  await collection.getByRole('button',{name:'Ordinary private binder',exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>localStorage.ec5),emptyDeviceBytes);
+  console.log(engine+' '+device+' device continuity, empty-device transition and private Grimoire routes PASS.');
   await context.close();
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
