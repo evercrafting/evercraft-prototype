@@ -84,7 +84,9 @@ assert(['chromium','webkit'].includes(engine),'choose the actual mobile engine')
    // Ordinary vertical panning should remain native and not change scale.
    // EverCraft's fixed shell owns a nested native route scrollport, not
    // document.scrollingElement. Require actual overflow and actual input
-   // movement on that scroll owner, not a programmatically scrolled fixture.
+   // movement on Chromium. Mobile WebKit exposes only touchscreen taps,
+   // not native swipe or wheel injection; verify its pan policy, uncanceled
+   // touchmove and real scrollport movement without claiming a native swipe.
    const pane=page.locator('#app > main.screen.home-page');
    await pane.waitFor();
    await page.waitForFunction(()=>{
@@ -107,8 +109,18 @@ assert(['chromium','webkit'].includes(engine),'choose the actual mobile engine')
     }
     await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
    }else{
-    await page.mouse.move(x,Math.round(rect.top+rect.height*.5));
-    await page.mouse.wheel(0,Math.min(240,geometry.range-geometry.top));
+    const policy=await pane.evaluate(el=>{
+     const action=getComputedStyle(el).touchAction;
+     // No touch contacts are fabricated on this WebKit port. This checks
+     // cancellation of the event default, not native swipe recognition.
+     const ev=new Event('touchmove',{bubbles:true,cancelable:true});
+     const allowed=el.dispatchEvent(ev)&&!ev.defaultPrevented;
+     el.scrollBy({top:Math.min(240,el.scrollHeight-el.clientHeight-el.scrollTop),behavior:'instant'});
+     return {action,allowed};
+    });
+    assert(policy.action.includes('pan-y')&&!policy.action.includes('pinch-zoom'),policy.action);
+    assert(policy.allowed,'ordinary WebKit touchmove remains uncanceled');
+    console.log('webkit: vertical pan policy, uncanceled touchmove and scrollport movement (native swipe not exposed by Playwright)');
    }
    await page.waitForFunction(top=>document.querySelector('#app > main.screen.home-page').scrollTop>top+10,geometry.top);
    assert.equal((await snapshot()).scale,1);
@@ -140,7 +152,7 @@ assert(['chromium','webkit'].includes(engine),'choose the actual mobile engine')
    console.log(engine+': actual Deck Edit Quick Add text focus and scale PASS');
    await page.goto(host.base+'#/home',{waitUntil:'domcontentloaded'});
    await check('Home after navigation',title);
-   console.log(engine+': locked shell, menu, Decks, Card Directory, Deck Edit options and Quick Add; native scroll, tap, text focus and navigation preserved');
+   console.log(engine+': locked shell, menu, Decks, Card Directory, Deck Edit options and Quick Add; scrollport, tap, text focus and navigation preserved');
   }finally{await context.close();}
  }finally{await browser?.close();await host.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
