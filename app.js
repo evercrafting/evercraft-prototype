@@ -26070,16 +26070,31 @@ function deferCardUnderlayRefresh(preserve){
   observer.observe(document.body,{childList:true});
   return true;
 }
-// An asynchronous account publish must never remove the focused search
-// input between pointer/focus and input delivery (particularly WebKit).
-// Reconcile the existing Library in place; only the result/content branches
-// are replaced, and the mounted account fence is reapplied by its caller.
+// An asynchronous account publish must never detach the focused search
+// input or stable New Deck/layout controls between pointer down and click.
+// Reconcile the existing Library in place; update the header's derived
+// count/selection without replacing its controls. The mounted account
+// fence is reapplied by the caller; no control authorization is retained
+// across an account withdrawal or changed route.
 function reconcileMountedLibrary(content,screen,nextScreen,oldHeader,nextHeader,keepHeader){
-  const selectors=[".deck-masthead-row",".sortsel",".library-view-row","#dlist","#deck-library-more"];
+  const selectors=[".sortsel",".library-view-row","#dlist","#deck-library-more"];
   const pairs=selectors.map(selector=>[screen.querySelector(selector),nextScreen.querySelector(selector)]);
   const mast=screen.querySelector(".deck-masthead"),field=screen.querySelector("#dq");
-  if(!mast||!field||!oldHeader||!nextHeader||pairs.some(pair=>pair.some(node=>!node)))return false;
+  const row=screen.querySelector(".deck-masthead-row"),nextRow=nextScreen.querySelector(".deck-masthead-row");
+  const count=row?.querySelector(".deck-library-count .cnt"),nextCount=nextRow?.querySelector(".deck-library-count .cnt");
+  const create=row?.querySelector("button[data-a=newdeck]"),nextCreate=nextRow?.querySelector("button[data-a=newdeck]");
+  const layouts=["list","gallery"].map(value=>{
+    const selector='button[data-a="deck-library-layout"][data-v="'+value+'"]';
+    return [row?.querySelector(selector),nextRow?.querySelector(selector)];
+  });
+  if(!mast||!field||!oldHeader||!nextHeader||!count||!nextCount||!create||!nextCreate||
+    [...pairs,...layouts].some(pair=>pair.some(node=>!node)))return false;
   if(!keepHeader)oldHeader.replaceWith(nextHeader);
+  if(count.textContent!==nextCount.textContent)count.textContent=nextCount.textContent;
+  for(const [previous,next] of layouts){
+    const pressed=next.getAttribute("aria-pressed");
+    if(previous.getAttribute("aria-pressed")!==pressed)previous.setAttribute("aria-pressed",pressed);
+  }
   for(const [previous,next] of pairs)previous.replaceWith(next);
   // The account layer appends current settings/deletion controls and status
   // after this mount. Never retain stale account-specific controls.
