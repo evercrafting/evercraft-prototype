@@ -38,12 +38,59 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
    root.append(a);run.warmVisibleCardArt(root);const rebound=active.has(a);
    io.send([[a,true],[a,true]]);const once=a.loading==="eager"&&!active.has(a)&&active.has(b);
    root.replaceChildren();await settle();
-   return {max,retired,stale,moved,removed,rebound,once,remaining:active.size,margin:io.margin,warm};
+   // Actual MutationObserver delivery with a large offscreen catalogue.
+   // Count only own connectivity reads, never infer timing from this fixture.
+   const connected=Object.getOwnPropertyDescriptor(Node.prototype,"isConnected").get;
+   let reads=0;
+   const catalogue=Array.from({length:512},()=>{
+    const image=document.createElement("img");image.className="cardimg";image.loading="lazy";
+    Object.defineProperty(image,"isConnected",{get(){reads++;return connected.call(this)}});
+    return image;
+   });
+   root.append(...catalogue);run.warmVisibleCardArt(root);await settle();
+   reads=0;
+   const text=document.createTextNode("label"),label=document.createElement("span");root.append(text,label);
+   text.remove();label.remove();await settle();const unrelatedReads=reads;
+   reads=0;catalogue[0].remove();await settle();const singleReads=reads;
+   const singleRetired=!active.has(catalogue[0])&&catalogue[0].dataset.warmArtwork===undefined;
+   const wrapper=document.createElement("div");
+   root.append(wrapper);wrapper.append(catalogue[1],catalogue[2],catalogue[3]);await settle();
+   reads=0;
+   wrapper.remove();
+   catalogue[2].remove(); // transient record within the detached subtree
+   root.append(catalogue[3]); // same-delivery reparenting stays observed
+   await settle();
+   const nestedReads=reads,nestedRetired=!active.has(catalogue[1])&&!active.has(catalogue[2]),
+     nestedMoved=active.has(catalogue[3]),pendingAfterSmallRemoval=active.size;
+   io.send(catalogue.slice(0,3).map(n=>[n,true]));
+   // An append rebinds a small new subtree while hundreds of offscreen targets
+   // remain pending. Native takeRecords must not read the whole catalogue.
+   const appended=document.createElement("div");appended.append(tile());root.append(appended);
+   reads=0;run.warmVisibleCardArt(appended);const appendReads=reads;
+   const replace=document.createElement("div");replace.append(tile());root.append(replace);
+   catalogue[4].remove(); // same task: no mutation callback has run yet
+   reads=0;run.warmVisibleCardArt(replace);const rebindReads=reads;
+   const rebindRetired=!active.has(catalogue[4])&&catalogue[4].dataset.warmArtwork===undefined,
+     rebindObserved=active.has(replace.firstElementChild);
+   await settle();const afterDrainReads=reads;
+   root.replaceChildren();await settle();
+   return {max,retired,stale,moved,removed,rebound,once,remaining:active.size,margin:io.margin,warm,
+     unrelatedReads,singleReads,singleRetired,nestedReads,nestedRetired,nestedMoved,pendingAfterSmallRemoval,
+     appendReads,rebindReads,rebindRetired,rebindObserved,afterDrainReads};
   },app.slice(start,end));
   assert.equal(result.max,24);assert.equal(result.retired,600);assert.equal(result.stale,0);
   for(const key of ["moved","removed","rebound","once"])assert.equal(result[key],true,key);
   assert.equal(result.remaining,0);assert.equal(result.margin,"150% 0px");
   assert.equal(result.warm.length,1);assert.equal(result.warm[0].urgent,true);
+  assert.equal(result.unrelatedReads,0,"unrelated DOM removals cannot rescan the image catalogue");
+  assert.equal(result.singleReads,1,"one retirement reads only the detached image");
+  assert.equal(result.singleRetired,true);assert.equal(result.nestedRetired,true);assert.equal(result.nestedMoved,true);
+  assert.ok(result.nestedReads<=4,"nested/transient removals must be scoped, not a catalogue scan");
+  assert.equal(result.pendingAfterSmallRemoval,509);
+  assert.equal(result.appendReads,0,"small append must not rescan the existing catalogue");
+  assert.equal(result.rebindReads,1,"same-task rebind retires only the removed tile");
+  assert.equal(result.rebindRetired,true);assert.equal(result.rebindObserved,true);
+  assert.equal(result.afterDrainReads,result.rebindReads,"drained native records must not run twice");
   console.log("CARD_ART_OBSERVER_LIFECYCLE",JSON.stringify({engine:wk?"webkit":"chromium",...result}));
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

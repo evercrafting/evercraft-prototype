@@ -918,7 +918,46 @@ function Zn(e,t){
     fallback.deckArtworkRetry={image:r,id:r.dataset.importPrinting,url:r.currentSrc||r.getAttribute("src")||"",last:0};
   }
   r.replaceWith(fallback);
-}else e.querySelector(".img-fallback")||e.insertAdjacentHTML("afterbegin",a)}}function wl(e){if(e){
+}else e.querySelector(".img-fallback")||e.insertAdjacentHTML("afterbegin",a)}}
+// Failed exact-printing Decklist tiles can resolve in separate image-error
+// tasks during the same scroll frame. Commit their existing fallbacks as one
+// batch, before paint, instead of interleaving DOM writes with layout readers.
+// The original image is retained for the ordinary exact-printing retry.
+const pendingDeckArtworkFallbacks=new Map();
+let deckArtworkFallbackFrame=0,deckArtworkFallbackDeadline=0;
+function flushDeckArtworkFallbacks(){
+  if(deckArtworkFallbackFrame)cancelAnimationFrame(deckArtworkFallbackFrame);
+  if(deckArtworkFallbackDeadline)clearTimeout(deckArtworkFallbackDeadline);
+  deckArtworkFallbackFrame=deckArtworkFallbackDeadline=0;
+  const batch=[...pendingDeckArtworkFallbacks];
+  pendingDeckArtworkFallbacks.clear();
+  for(const [image,{parent,printing,src,srcset}] of batch){
+    // A route redraw, a fresh printing selection or another successful image
+    // request must never be replaced by an older failure.
+    if(!image.isConnected||image.parentElement!==parent||
+      parent.querySelector("img.cardimg, img")!==image||
+      image.dataset.importPrinting!==printing||image.dataset.importArtRecovered!=="1"||
+      image.getAttribute("src")!==src||image.getAttribute("srcset")!==srcset||
+      image.naturalWidth>0)continue;
+    Qn(parent,image.alt);
+  }
+}
+function queueDeckArtworkFallback(image){
+  const parent=image.parentElement,printing=image.dataset.importPrinting;
+  // No batching of explicit viewer, Upgrades, empty-art or other UI actions.
+  if(document.hidden||!exactArtworkPrinting(printing)||image.dataset.upgradePrinting||
+    !parent?.matches("#listmain .gc > .open")){
+    Qn(parent,image.alt);return;
+  }
+  if(pendingDeckArtworkFallbacks.has(image))return;
+  pendingDeckArtworkFallbacks.set(image,{parent,printing,src:image.getAttribute("src"),srcset:image.getAttribute("srcset")});
+  if(deckArtworkFallbackFrame)return;
+  deckArtworkFallbackFrame=requestAnimationFrame(flushDeckArtworkFallbacks);
+  // A backgrounded/throttled tab must not retain a pending fallback indefinitely.
+  deckArtworkFallbackDeadline=setTimeout(flushDeckArtworkFallbacks,34);
+}
+function wl(e){if(e){
+  if(pendingDeckArtworkFallbacks.has(e))return;
   const printing=e.dataset.upgradePrinting||e.dataset.importPrinting;
   if(printing&&!e.dataset.importArtRecovered){
     if(e.dataset.importArtRecovering)return;
@@ -932,7 +971,7 @@ function Zn(e,t){
       delete e.dataset.importArtRecovering;
       e.removeAttribute("aria-busy");
       e.dataset.importArtRecovered="1";
-      if(!url){Qn(e.parentElement,e.alt);return}
+      if(!url){queueDeckArtworkFallback(e);return}
       e.removeAttribute("srcset");
       e.src=url;
     });
@@ -11879,12 +11918,14 @@ function revealDecklistCategory(rail,active){
   const max=Math.max(0,rail.scrollWidth-width);
   const destination=Math.min(max,decklistRailDestinations.get(rail)??from);
   const left=active.offsetLeft,right=left+active.offsetWidth;
+  const geometry={x:left,w:right-left};
   const edge=7;
-  if(left>=destination+edge-1&&right<=destination+width-edge+1)return;
+  if(left>=destination+edge-1&&right<=destination+width-edge+1)return geometry;
   const next=Math.max(0,Math.min(max,left<destination+edge-1?left-edge:right-width+edge));
-  if(Math.abs(next-destination)<.5)return;
+  if(Math.abs(next-destination)<.5)return geometry;
   decklistRailDestinations.set(rail,next);
   rail.scrollTo({left:next,behavior:decklistScrollBehavior()});
+  return geometry;
 }
 function Ni(section){
   const rail=document.getElementById("jump");
@@ -11893,7 +11934,10 @@ function Ni(section){
   qn.active=section;
   const previous=rail.querySelector('[aria-current="true"]');
   const active=[...rail.querySelectorAll("button[data-jump]")].find(button=>button.dataset.jump===section);
-  revealDecklistCategory(rail,active);
+  // Read rail geometry before changing selection paint. The selected state
+  // changes color/underline, never button dimensions. Reuse these exact reads
+  // for the indicator rather than forcing style/layout again in an observer.
+  const geometry=revealDecklistCategory(rail,active);
   if(previous&&previous!==active){
     previous.classList.remove("on");
     previous.setAttribute("aria-current","false");
@@ -11901,6 +11945,7 @@ function Ni(section){
   if(active){
     active.classList.add("on");
     active.setAttribute("aria-current","true");
+    rail.dispatchEvent(new CustomEvent("evercraft:decklist-jump-selection",{bubbles:true,detail:{previous,active,geometry}}));
   }
 }
 function clearDecklistJump(){
@@ -12020,10 +12065,18 @@ function ha(){
   // Large jumps, reversals, replacements, and the terminal Tokens case still
   // use the original exact selection scan. Never cache geometry across frames.
   const current=qn.active&&document.getElementById("sec-"+qn.active);
-  if(!decklistSectionBatch&&current?.parentElement===results&&current.getBoundingClientRect().top<=inset){
-    let next=current.nextElementSibling;
-    while(next&&!next.id.startsWith("sec-"))next=next.nextElementSibling;
-    if(!next||next.getBoundingClientRect().top>inset){Ni(qn.active);return}
+  if(!decklistSectionBatch&&current?.parentElement===results){
+    const currentTop=current.getBoundingClientRect().top;
+    if(currentTop<=inset){
+      let next=current.nextElementSibling;
+      while(next&&!next.id.startsWith("sec-"))next=next.nextElementSibling;
+      if(!next||next.getBoundingClientRect().top>inset){Ni(qn.active);return}
+    }else if(current===sections[0]&&document.querySelector("#jump [data-jump]:not([data-jump='Tokens'])")?.dataset.jump===qn.active){
+      // Before the first group enters, no later group can be above it in
+      // normal flow. Keep the same exact selection without reading every
+      // offscreen section. Batch motion/replacements still use the full scan.
+      Ni(qn.active);return;
+    }
   }
   for(let index=sections.length-1;index>=0;index--){
     const section=sections[index];
@@ -16409,16 +16462,29 @@ function pruneDetachedCardArt(){
   for(const image of pendingCardArtTargets)
     if(!image.isConnected)retireCardArtTarget(image,true);
 }
+function retireRemovedCardArt(records){
+  // A mutation may remove one label, image or whole route. Inspect only
+  // removed subtrees, not every offscreen image in the mounted catalogue.
+  for(const record of records)for(const node of record.removedNodes){
+    if(!pendingCardArtTargets.size)return;
+    if(node.nodeType!==1||node.isConnected)continue;
+    if(pendingCardArtTargets.has(node))retireCardArtTarget(node,true);
+    // A moved image is connected at delivery and must retain ownership.
+    // Native subtree records also retain removals inside a detached subtree
+    // until this delivery, so descendants moved out of it are covered too.
+    for(const image of node.querySelectorAll("img")){
+      if(pendingCardArtTargets.has(image)&&!image.isConnected)retireCardArtTarget(image,true);
+    }
+  }
+}
 function observeCardArt(image){
   if(!cardArtObserver||!image.isConnected||pendingCardArtTargets.has(image))return;
   pendingCardArtTargets.add(image);
   cardArtObserver.observe(image);
   if(!cardArtDetachObserver&&typeof MutationObserver==="function"){
-    cardArtDetachObserver=new MutationObserver(records=>{
-      // No geometry reads or scroll listeners. Only a removal can retire a
-      // target; a node moved within the same mutation batch stays registered.
-      if(records.some(record=>record.removedNodes.length))pruneDetachedCardArt();
-    });
+    // No geometry reads or scroll listeners; native child-list removals
+    // supply the exact retirement candidates in one delivery.
+    cardArtDetachObserver=new MutationObserver(retireRemovedCardArt);
     cardArtDetachObserver.observe(document,{childList:true,subtree:true});
   }
 }
@@ -16438,8 +16504,13 @@ var cardArtObserver=typeof IntersectionObserver==="function"?new IntersectionObs
 },{rootMargin:"150% 0px"}):null;
 function warmVisibleCardArt(root){
   if(!cardArtObserver||navigator.connection?.saveData)return;
-  // Also prune synchronously on a rebind, including the legacy no-MO case.
-  pruneDetachedCardArt();
+  // A same-task rebind must retire the just-removed tiles before observing
+  // their replacements. Drain the native records rather than rescanning the
+  // entire mounted catalogue on every incremental append. Older observers
+  // without queue access retain the original synchronous safety check.
+  if(typeof cardArtDetachObserver?.takeRecords==="function")
+    retireRemovedCardArt(cardArtDetachObserver.takeRecords());
+  else if(pendingCardArtTargets.size)pruneDetachedCardArt();
   root.querySelectorAll("img.cardimg, img[data-lb], [data-lb] img, .fr-th img, #cdimg img, #pkprev img, .directory-grid img[data-exact-feed-art]").forEach(function(image){
     if(image.dataset.warmArtwork||!image.isConnected)return;
     image.dataset.warmArtwork="1";
@@ -29243,6 +29314,24 @@ function motionSurfaceChanged(records,previous,current){
 /* Decklist section tabs: slide the existing underline to the active section, adjusting its width. */
 (function(){
   const railNow=()=>document.getElementById("jump");
+  const directSelections=new WeakMap();
+  function applyJumpGeometry(line,x,w){
+    const width=w+"px",transform="translate3d("+x+"px, 0px, 0px)";
+    if(line.style.width!==width)line.style.width=width;
+    if(line.style.transform!==transform)line.style.transform=transform;
+  }
+  // Both controllers are separately scoped. Use a synchronous local DOM
+  // event, not a global callback, to transfer already measured geometry.
+  document.addEventListener("evercraft:decklist-jump-selection",event=>{
+    const rail=event.target,{previous,active,geometry}=event.detail||{};
+    if(rail!==railNow()||!rail?.isConnected||active?.parentElement!==rail||
+      active.getAttribute("aria-current")!=="true"||!active.classList.contains("on")||
+      !geometry||!Number.isFinite(geometry.x)||!Number.isFinite(geometry.w)||geometry.w<=0)return;
+    const line=rail.querySelector(":scope > .ec-jump-indicator");
+    if(!line||line.dataset.ready!=="1")return;
+    applyJumpGeometry(line,geometry.x,geometry.w);
+    directSelections.set(rail,{previous,active});
+  });
   function sync(){
     const rail=railNow();
     if(!rail||!rail.getClientRects().length)return;
@@ -29254,13 +29343,13 @@ function motionSurfaceChanged(records,previous,current){
     const x=btn.offsetLeft,w=btn.offsetWidth;
     if(fresh||line.dataset.ready!=="1"){
       line.dataset.still="1";
-      line.style.width=w+"px";line.style.transform="translate3d("+x+"px,0,0)";
+      applyJumpGeometry(line,x,w);
       line.dataset.ready="1";line.style.opacity="";
       void line.offsetWidth;
       requestAnimationFrame(()=>requestAnimationFrame(()=>{if(line.isConnected)line.removeAttribute("data-still");}));
       return;
     }
-    line.style.width=w+"px";line.style.transform="translate3d("+x+"px,0,0)";
+    applyJumpGeometry(line,x,w);
   }
   let queued=false;
   const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;sync();});};
@@ -29274,8 +29363,18 @@ function motionSurfaceChanged(records,previous,current){
   }
   new MutationObserver(records=>{
     const rail=railNow(),changed=motionSurfaceChanged(records,observedRail,rail);
+    const direct=rail&&directSelections.get(rail);
+    if(rail)directSelections.delete(rail);
+    // Only the exact selection attributes already handled above can skip the
+    // observer read. New rails, changed children/ancestors, resize and font
+    // readiness still take the normal fresh measurement path.
+    const selectionOnly=direct&&rail===observedRail&&direct.active.parentElement===rail&&
+      direct.active.getAttribute("aria-current")==="true"&&direct.active.classList.contains("on")&&
+      records.filter(record=>motionSurfaceChanged([record],rail,rail)).every(record=>
+        record.type==="attributes"&&(record.attributeName==="class"||record.attributeName==="aria-current")&&
+        (record.target===direct.previous||record.target===direct.active));
     watch(rail);
-    if(changed)schedule();
+    if(changed&&!selectionOnly)schedule();
   }).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-current","hidden"]});
   addEventListener("resize",schedule,{passive:true});
   addEventListener("pageshow",schedule);

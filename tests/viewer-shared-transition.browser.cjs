@@ -65,6 +65,20 @@ const {assertNativeTouchCallout}=require("./support/native-touch-callout.cjs");
   await p.evaluate(()=>window.holdSharedTransition=true);
   await open();
   await lb.evaluate(el=>{window.anchorCard=el.querySelector(".lb-img");});
+  // Sample the real, held WAAPI transition at digital 120 Hz timestamps.
+  // This verifies geometry, bitmap identity and matte continuity at 8.33 ms
+  // steps, independently of the CI display's real refresh cadence.
+  const digital120=[];
+  for(let i=1;i<=10;i++)digital120.push(await snapshotAt(i*1000/120));
+  for(let i=0;i<digital120.length;i++){
+    const frame=digital120[i];
+    assert(Number.isFinite(frame.width)&&frame.width>0&&frame.shown===1,"one valid visible bitmap on every simulated 120 Hz frame");
+    assert(frame.under>=0&&frame.under<=1&&frame.shade>=0&&frame.shade<=1);
+    assert.equal(frame.regularScrim,1);
+    assert.equal(frame.photo,digital120[0].photo);
+    if(i)assert(frame.width>=digital120[i-1].width-.75,"no reverse geometry during entry");
+  }
+  console.log("SIMULATED_120HZ_VIEWER",JSON.stringify({device,intervalMs:1000/120,samples:digital120.length,scanoutVerified:false}));
   const halfway=await snapshotAt(55);
   assert(halfway.width>source.width+8,JSON.stringify({halfway,source}));
   assert(halfway.under>0&&halfway.under<1&&halfway.shade>0&&halfway.shade<1);
