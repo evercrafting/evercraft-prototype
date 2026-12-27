@@ -13,7 +13,9 @@ const rows=[
  make("Path Fixture Maker",1,"Whenever you attack, create a 1/1 white creature token."),
  make("Path Fixture Multiplier",2,"If one or more tokens would be created under your control, twice that many of those tokens are created instead."),
  make("Path Fixture Payoff",3,"At the beginning of each end step, if you created a token this turn, draw a card."),
- make("Path Fixture Ineligible",4,"Create a token.","banned")
+ make("Path Fixture Ineligible",4,"Create a token.","banned"),
+ make("Path Fixture Engine Two",5,"Whenever you attack, create two white Soldier creature tokens."),
+ make("Path Fixture Engine Three",6,"When this creature enters, create a white creature token.")
 ];
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd(),{transform:(name,bytes)=>name==="/index.html"?bytes.toString().replace(/<link\b(?=[^>]*\brel=["'](?:preconnect|dns-prefetch)["'])(?=[^>]*\bhref=["']https?:\/\/)[^>]*>/gi,""):bytes});
@@ -60,7 +62,10 @@ const rows=[
    await panel.getByRole("heading",{name:"Multiply your tokens",exact:true}).waitFor();
    await panel.getByRole("heading",{name:"Get rewarded for tokens",exact:true}).waitFor();
    assert.equal(await panel.getByText("Path Fixture Ineligible",{exact:true}).count(),0);
-   assert.equal(await panel.locator('.journey-art img[src*="/art_crop/"]').count(),3);
+   await panel.getByRole("heading",{name:"Other token engines",exact:true}).waitFor();
+   assert.equal(await panel.locator('.journey-art img[src*="/art_crop/"]').count(),5);
+   const firstScreen=await page.evaluate(()=>{const banner=document.querySelector('.directory-hero'),feature=document.querySelector('.journey-art-hero'),dock=document.querySelector('#dock');return {banner:banner.getBoundingClientRect().height,art:feature.getBoundingClientRect().toJSON(),dock:dock?.getBoundingClientRect().top||innerHeight,width:innerWidth}});
+   assert(firstScreen.banner<=70&&firstScreen.art.top>=0&&firstScreen.art.bottom<=firstScreen.dock,JSON.stringify(firstScreen));
    assert(await panel.locator('.journey-art-hero').first().evaluate(el=>{const b=el.getBoundingClientRect();return b.width>b.height&&b.width<=innerWidth&&getComputedStyle(el).overflow==="hidden"}));
    await visual("paths");
    await panel.getByRole("button",{name:"Save Path Fixture Maker to shortlist"}).tap();
