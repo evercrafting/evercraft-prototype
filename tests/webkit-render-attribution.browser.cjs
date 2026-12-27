@@ -92,13 +92,16 @@ const idleCandidates=[['dock-idle-2d',idle2D(idleDock)],['all-idle-2d',idle2D(id
 // vary in height, so never use guessed intrinsic heights or skip text/menus.
 const viewportTileSelector=[
  '.decks-screen #dlist>.library-cover',
- '.directory-results.directory-grid>.fitem-row>.directory-card',
- '#listmain[data-decklist-layout=grid] #decklist-results .gc>.open'
+ '.directory-results>.fitem-row>.directory-card',
+ '#listmain #decklist-results .gc>.open',
+ '.magic-screen :is(.magic-expansion-feature,.magic-expansion-card,.magic-preview-set-banner,.release-card)'
 ].join(',');
 const viewportArtSelector=[
  '.decks-screen[data-library-layout=gallery] #dlist>.library-cover:not(:has(>.deck-tile-art>img[data-commander-full-card]:not([hidden])))>.deck-tile-art',
  '.directory-results.directory-grid>.fitem-row>.directory-card>.directory-card-art',
- '#listmain[data-decklist-layout=grid] #decklist-results .gc>.open'
+ '#listmain[data-decklist-layout=grid] #decklist-results .gc>.open',
+ '.magic-screen .magic-expansion-cinematic .magic-expansion-hero',
+ '.magic-screen :is(.magic-feature,.release-card)>.release-art'
 ].join(',');
 const viewportCandidates=[
  ['tile-layout-style',viewportTileSelector+'{contain:layout style!important}'],
@@ -302,7 +305,10 @@ async function inventory(page){
     await frozen.goto(url);await frozen.bringToFront();const pane=frozen.locator(selector);await pane.waitFor();await settleVisibleAssets(frozen);
     const inv=await inventory(frozen),ref=await geometry(pane);
     const boxes=phase==='viewport-isolation'?await viewportBoxes(frozen):null;
-    if(boxes)log('RENDER_VIEWPORT_TARGETS',{route,boxes:boxes.length,contentVisibility:await frozen.evaluate(()=>CSS.supports('content-visibility','auto'))});
+    if(boxes)log('RENDER_VIEWPORT_TARGETS',{route,boxes:boxes.length,...await frozen.evaluate(({tiles,art})=>({
+     tiles:document.querySelectorAll(tiles).length,art:document.querySelectorAll(art).length,
+     contentVisibility:CSS.supports('content-visibility','auto')
+    }),{tiles:viewportTileSelector,art:viewportArtSelector})});
     const comparable=sameGeometry(ref,liveSample.geometry);log('RENDER_DEEP_INVENTORY',{route,comparable,live:liveSample.geometry,frozen:ref,...inv});
     // Every run uses original scroll geometry, real wheel movement and the same
     // foreground host. Reversed second pass and three original samples reveal drift.
