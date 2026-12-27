@@ -1815,6 +1815,7 @@ html[data-notification-pointer] .notify-bell:focus-visible{outline:none}
      pointer/drag rules continue to own movement and zoom. */
   :where(body:has(> #app)) :is(img.lb-img,img.cardimg,img[data-lb],img[data-directory-art],img[data-exact-feed-art]):not(:is(a[href^="#/"] *,#decklist-results .gc *,#pkgrid *,#cdstrip *,#pkprev *, .cdsheet #cdimg *, .row-deck *, .dtile *, .lay-art *, .covuse *, .dthumb *, .deck-artwork-backdrop *, #explore-layer *)){
     -webkit-touch-callout:default;
+    -webkit-tap-highlight-color:transparent;
   }
   :where(body:has(> #app)) :where([data-ec-native-callout]){
     -webkit-touch-callout:default;
