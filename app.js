@@ -2595,6 +2595,12 @@ const deckHeaderRoutes=new Set(["deck","list","analysis","upgrades","synergy","p
 const primaryOverlaySurfaces=":is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog))";
 const primaryHeaderCovering="body > "+primaryOverlaySurfaces+":not([hidden]),dialog[open]";
 const primaryHeaderPaintCovering="body > "+primaryOverlaySurfaces+":not([hidden],#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer),dialog[open]";
+// Preserve the existing primary-route paint matching exactly. Only the mounted
+// Synergy deck workspace owns the additional compact-popup exceptions.
+const synergyHeaderPaintCovering="body > "+primaryOverlaySurfaces+":not([hidden],#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer,.synergy-card-viewer,.synergy-picker-surface),dialog[open]";
+function mountedSynergyHeader(){
+  return M.base==="synergy"&&!!Bt.querySelector(":scope > .bar[data-shell-material=shared]:not(.over) + main.synergy-screen");
+}
 // Deliberately local and ephemeral: the phone owner opts in on Home. Never
 // persist a mode, alter the installed cache, or collect account/deck contents.
 const foregroundProbeBuild="foreground-probe1";
@@ -2812,7 +2818,8 @@ function retirePrimaryHeaderFrost(){
 }
 function syncPrimaryHeaderFrost(){
   const allowed=document.body.classList.contains("chrome")&&
-    !!Bt.querySelector(":scope > .bar[data-shell-chrome=primary]:not(.over) + main.screen")&&!document.querySelector(primaryHeaderPaintCovering);
+    (!!Bt.querySelector(":scope > .bar[data-shell-chrome=primary]:not(.over) + main.screen")&&!document.querySelector(primaryHeaderPaintCovering)||
+     mountedSynergyHeader()&&!document.querySelector(synergyHeaderPaintCovering));
   if(!allowed){retirePrimaryHeaderFrost();foregroundProbeAfterShell();return;}
   if(primaryHeaderBackdrop?.isConnected){foregroundProbeAfterShell();return;}
   primaryHeaderBackdrop=document.createElement("div");
@@ -2828,7 +2835,9 @@ function mountShellOverlay(...surfaces){
   // Explore fades over the whole page, including the nav. Retiring its
   // paint before the scrim becomes visible makes that strip flash solid.
   // Other surface mounts keep the standard header-paint suppression.
-  if(surfaces.some(surface=>!surface.matches("#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer")))retirePrimaryHeaderFrost();
+  const synergy=mountedSynergyHeader();
+  if(surfaces.some(surface=>!surface.matches("#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer")&&
+    !(synergy&&surface.matches(".synergy-card-viewer,.synergy-picker-surface"))))retirePrimaryHeaderFrost();
   for(const surface of surfaces)surface.setAttribute("data-shell-overlay","");
   document.body.append(...surfaces);
 }
@@ -2950,7 +2959,7 @@ function le(content,classes,{fromDeckOptions=false,fromCardActions=false,returnF
   if(swipe){
     // Scope the premium pull to known utility surfaces. Card detail, printing,
     // card quick actions, decklist controls and other card workspaces keep ec().
-    const utilityPull=sheet.matches(".newdeck,.import-route-sheet,.directory-filter-sheet,.fit-deck-sheet,.profile-menu,.settings-cache-sheet,.settings-deletion-sheet,.analysis-feedback-sheet,.score-proof-sheet")||
+    const utilityPull=sheet.matches(".newdeck,.import-route-sheet,.directory-filter-sheet,.fit-deck-sheet,.profile-menu,.settings-cache-sheet,.settings-deletion-sheet,.analysis-feedback-sheet,.score-proof-sheet,.analysis-deck-combo-sheet")||
       (["home","decks"].includes(M.base)&&(sheet.matches(".deck-options-sheet,.deck-export-sheet")||
         !!sheet.querySelector("[data-share-id],[data-a=deldeckgo]")));
     if(nonCardMotion||utilityPull){sheet.dataset.nonCardMotion="true";bindNonCardSheetPull(sheet,gesture||{});}
@@ -3480,7 +3489,7 @@ let instantPickerSession=null;
 // form, label, validation and account-route control; no generic select hijack.
 const glassChoiceFields=[
   ".directory-filter-form select",".commander-identity-picker select",
-  ".up-browse-controls select","select[data-commander-intent]","select[data-play-pattern]",
+  ".up-browse-controls select","#synergy-role-filter","select[data-commander-intent]","select[data-play-pattern]",
   "select[data-commander-target]","#feedback-category","#rule-interactions select",
   "select[data-guide-field]","select[data-guide-target]","#stkap","#guide-seats",
   "select[data-stkgroup]","#pt-trial-cut","select[data-pref]","#simview",
@@ -3545,9 +3554,18 @@ function placeInstantPicker(state){
   const top=Math.max(y+8,Math.min(preferredTop,y+h-height-8));
   panel.style.left=left+"px";
   panel.style.top=top+"px";
-  panel.style.transformOrigin="0 0";
-  state.anchorTransform="translate("+(rect.left-left)+"px, "+(rect.top-top)+"px) scale("+
-    Math.max(.01,rect.width/Math.max(1,panel.offsetWidth))+", "+Math.max(.01,rect.height/Math.max(1,height))+")";
+  if(state.compact){
+    // The Synergy controls never change size. Keep the menu at its final
+    // bounds, with the established compact-popup scale and a short anchored
+    // movement rather than stretching a live backdrop from the button.
+    const below=top>=rect.bottom;
+    panel.style.transformOrigin=below?"top right":"bottom right";
+    state.anchorTransform="translateY("+(below?-6:6)+"px) "+compactPopupTiming(panel).scale;
+  }else{
+    panel.style.transformOrigin="0 0";
+    state.anchorTransform="translate("+(rect.left-left)+"px, "+(rect.top-top)+"px) scale("+
+      Math.max(.01,rect.width/Math.max(1,panel.offsetWidth))+", "+Math.max(.01,rect.height/Math.max(1,height))+")";
+  }
   state.anchorRadius=style.getPropertyValue("--ec-picker-radius").trim()||"28px";
   state.anchorRect={left:rect.left,right:rect.right,top:rect.top,bottom:rect.bottom};
 }
@@ -3567,14 +3585,21 @@ function animateInstantPicker(state,open){
   const anchor=state.anchorTransform,expanded="translate(0px, 0px) scale(1, 1)",radius=state.anchorRadius;
   // Expand the glass from the pressed pill, then collapse into it on exit.
   // Reverse from actual visible geometry, tint opacity and corner radius.
-  const from=old?{opacity:style.opacity,transform:style.transform,borderRadius:style.borderRadius}:
-    {opacity:open?0:1,transform:open?anchor:expanded,borderRadius:open?"50%":radius};
+  const from=old?{opacity:style.opacity,transform:style.transform}:
+    {opacity:open?0:1,transform:open?anchor:expanded};
+  const to={opacity:open?1:0,transform:open?expanded:anchor};
+  // Only the Synergy menu uses the compact motion here. Its corner radius
+  // and glass stay fixed throughout the animation, including reversal.
+  if(!state.compact){
+    from.borderRadius=old?style.borderRadius:open?"50%":radius;
+    to.borderRadius=open?radius:"50%";
+  }
   old?.cancel();state.animation=null;
   if(preference.matches||!panel.animate||!timing.duration){
     if(!open)retireInstantPicker(state);
     return;
   }
-  const animation=panel.animate([from,{opacity:open?1:0,transform:open?expanded:anchor,borderRadius:open?radius:"50%"}],timing);
+  const animation=panel.animate([from,to],timing);
   state.animation=animation;
   animation.finished.then(()=>{
     if(instantPickerSession!==state||state.animation!==animation)return;
@@ -3626,7 +3651,10 @@ function openInstantPicker(select,button,actions=null){
       return {row,option};
     });
     const observer=new MutationObserver(()=>{if(!button.isConnected||!select.isConnected||button.disabled||select.disabled||modal&&!modal.open)retireInstantPicker(state);});
-    state={select,button,panel,shield,rows,life,observer,open:false,animation:null,direct,actions};
+    state={select,button,panel,shield,rows,life,observer,open:false,animation:null,direct,actions,compact:select.id==="synergy-role-filter"||select.dataset.directoryGridDensity==="synergy"};
+    // A compact Synergy popover has no full-screen painted scrim. Keep its
+    // existing header material mounted during repeated menu entry and exit.
+    if(state.compact){panel.classList.add("synergy-picker-surface");shield.classList.add("synergy-picker-surface")}
     instantPickerSession=state;
     if(modal){
       shield.setAttribute("popover","manual");panel.setAttribute("popover","manual");
@@ -4511,7 +4539,7 @@ function ensureMountedAccountSaveBar(dock){
   bar.innerHTML='<div class="ub-in"><div class="unsaved"><b id="ubn"></b><span id="ubc"></span></div><button class="btn ec-action ec-action--secondary" id="ubundo" data-a="undo" type="button">Undo</button><button class="btn ec-action ec-action--primary" data-a="save" type="button" aria-describedby="ubc">Save</button></div>';
   bar.querySelector("[data-a=save]").setAttribute("id","ubsave");dock.prepend(bar);
 }
-function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+"</a>"}function ae(e){var t=e.back?'<a class="ib ec-floating-control" data-ec-context-back href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b'+(["ask","stack","scan","upgrades","synergy","settings","profileedit"].includes(M.base)?' role="heading" aria-level="1"':'')+'>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+(e.hideMenu?"":ai(e.menuIcon)):inboxBell()+nc();const mode=primaryHeaderRoutes.has(M.base)?"primary":deckHeaderRoutes.has(M.base)?"deck":"context";return'<header class="bar'+(e.over?" over":"")+'" data-shell-chrome="'+mode+'">'+'<div class="bar-row">'+t+n+a+"</div>"+"</header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["explore","Explore",""],["tools","Forge",m.forge],["cards","Cards",m.cards]],sc=[["deck","Overview",m.over],["list","Decklist",m.grid],["analysis","Analysis",m.bars],["synergy","Synergy",m.swap]],ic="EverCraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener noreferrer">Scryfall</a>. EverCraft isn\u2019t produced by or endorsed by Scryfall.',gr=null;function lc(){if(gr){ensureMountedAccountSaveBar(gr);return gr;}var e=document.createElement("div");return e.id="dock",e.innerHTML='<nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),ensureMountedAccountSaveBar(e),e}// Keep the single highlight mounted while rebuilding navigation destinations.
+function nc(){return'<a class="avbtn" href="#/profile" aria-label="Profile: '+o(lt())+'">'+Gt("nav-avatar")+"</a>"}function ae(e){var t=e.back?'<a class="ib ec-floating-control" data-ec-context-back href="'+e.back+'" aria-label="'+o(e.backLabel||"Back")+'">'+m.back+"</a>":ai()+tc(),n=e.title?'<div class="bar-title">'+('<b'+(["ask","stack","scan","upgrades","synergy","settings","profileedit"].includes(M.base)?' role="heading" aria-level="1"':'')+'>'+o(e.title)+'</b>')+(e.sub?'<small id="barsub">'+e.sub+"</small>":"")+"</div>":'<span style="flex:1"></span>',a=e.back?(e.right||"")+(e.hideMenu?"":ai(e.menuIcon)):inboxBell()+nc();const mode=primaryHeaderRoutes.has(M.base)?"primary":deckHeaderRoutes.has(M.base)?"deck":"context";return'<header class="bar'+(e.over?" over":"")+'" data-shell-chrome="'+mode+'"'+(M.base==="synergy"?' data-shell-material="shared"':"")+'>'+'<div class="bar-row">'+t+n+a+"</div>"+"</header>"}var ac=[["home","Home",m.home],["decks","Decks",m.decks],["explore","Explore",""],["tools","Forge",m.forge],["cards","Cards",m.cards]],sc=[["deck","Overview",m.over],["list","Decklist",m.grid],["analysis","Analysis",m.bars],["synergy","Synergy",m.swap]],ic="EverCraft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. \xA9Wizards of the Coast LLC.",oc='Card data and images courtesy of <a class="link" href="https://scryfall.com" target="_blank" rel="noopener noreferrer">Scryfall</a>. EverCraft isn\u2019t produced by or endorsed by Scryfall.',gr=null;function lc(){if(gr){ensureMountedAccountSaveBar(gr);return gr;}var e=document.createElement("div");return e.id="dock",e.innerHTML='<nav class="cap" id="capnav" aria-label="Navigation"><div class="cap-in" id="capin"></div></nav>',document.body.appendChild(e),gr=e,window.ResizeObserver&&new ResizeObserver(function(){document.documentElement.style.setProperty("--dockh",e.offsetHeight+"px")}).observe(e),ensureMountedAccountSaveBar(e),e}// Keep the single highlight mounted while rebuilding navigation destinations.
 function replaceDockItems(rail,html){
   for(const child of [...rail.children])if(!child.classList.contains("ec-dock-indicator"))child.remove();
   rail.insertAdjacentHTML("beforeend",html);
@@ -12140,7 +12168,8 @@ function hd(e){var t=typeof Cn=="function"?Cn(e):null;return'<figure class="comb
     (active?'<details class="analysis-disclosure analysis-combo-flag-details"><summary><span>Potential combo details</span><span class="analysis-count">'+flags.length+' flagged</span></summary>'+active+'</details>':"")+
     '<details class="analysis-disclosure analysis-combo-details"><summary><span>Reviewed combo setups</span><span class="analysis-count">'+matches.length+' matched</span></summary>'+
     reviewed+'<p class="credit">Partial coverage: '+EvercraftComboCheck.snapshot.variants.length+
-    ' Commander Spellbook variants. Check the required zones and board conditions before attempting a setup.</p></details></div></section>';
+    ' Commander Spellbook variants. Check the required zones and board conditions before attempting a setup.</p></details>'+
+    '<button type="button" class="btn ec-action ec-action--secondary analysis-deck-combos" data-a="analysis-deck-combos" aria-haspopup="dialog">'+m.swap+'<span>Review deck combos &amp; engines</span>'+m.next+'</button></div></section>';
 }
 
 const analysisRoleGroups=[
@@ -13800,17 +13829,32 @@ function synergyOracleCard(raw){
 }
 function synergyPageState(deck){
   const run=ue(deck);let state=deckSynergyStates.get(run);
-  if(!state){state={query:"",layout:"grid",density:directoryGridDensity(false),scope:"all",shown:synergyPageSize,comboQuery:"",comboShown:comboPageSize,bySlug:new Map(),results:[],status:"loading",checked:0};deckSynergyStates.set(run,state)}
+  if(!state){state={query:"",layout:"grid",density:directoryGridDensity(false),role:"",shown:synergyPageSize,bySlug:new Map(),results:[],status:"loading",checked:0};deckSynergyStates.set(run,state)}
   return state;
 }
 function synergyPageMatches(state,rows=state.results){
   const query=state.query.toLocaleLowerCase().trim();
-  return rows.filter(row=>!query||[row.name,row.card.type_line||row.card.tl,row.reason,...row.evidence.map(e=>e.partner+" "+e.topic)]
-    .some(value=>String(value||"").toLocaleLowerCase().includes(query)));
+  return rows.filter(row=>(!state.role||(row.roles||[row.role]).includes(state.role))&&(!query||[row.name,row.card.type_line||row.card.tl,row.reason,row.role,...(row.roles||[]),...row.evidence.map(e=>e.partner+" "+e.topic)]
+    .some(value=>String(value||"").toLocaleLowerCase().includes(query))));
+}
+function synergyRoles(rows){
+  const counts=new Map();
+  for(const row of rows)for(const role of new Set(row.roles||[row.role]))if(role)counts.set(role,(counts.get(role)||0)+1);
+  return [...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+}
+function synergyRoleOptions(state,rows=synergyPageRows(state)){
+  const roles=synergyRoles(rows);
+  if(state.role&&!roles.some(([role])=>role===state.role))roles.unshift([state.role,0]);
+  return '<option value="">Best matches</option>'+roles.map(([role,count])=>'<option value="'+o(role)+'"'+(state.role===role?' selected':'')+'>'+o(role)+' · '+count+'</option>').join("");
+}
+function syncSynergyRoleFilter(state,screen){
+  const field=screen?.querySelector("#synergy-role-filter");
+  if(!field)return;
+  const options=synergyRoleOptions(state);
+  if(field.synergyOptions!==options){field.innerHTML=options;field.synergyOptions=options}
+  field.value=state.role||"";
 }
 function synergyPageKind(state){
-  if(state.scope==="combos")return "combos";
-  if(state.scope==="owned")return "owned";
   if(state.checked)return "verified";
   if(state.mechanical?.checked&&state.mechanical.key[1]===h.prefs.noInfinite)return "potential";
   return "fallback";
@@ -13820,8 +13864,7 @@ function synergyPageRows(state,kind=synergyPageKind(state)){
 }
 function synergyPageKey(state){
   const kind=synergyPageKind(state);
-  if(kind==="combos")return [kind,state.comboRows,state.comboQuery,state.comboShown];
-  return [kind,synergyPageRows(state,kind),state.query,state.scope,state.layout,state.shown];
+  return [kind,synergyPageRows(state,kind),state.query,state.role,state.layout,state.shown];
 }
 function synergyPageTiles(state,rows,start,end,kind=synergyPageKind(state)){
   return rows.slice(start,end).map((row,index)=>{
@@ -13830,9 +13873,9 @@ function synergyPageTiles(state,rows,start,end,kind=synergyPageKind(state)){
       ' data-synergy-owned="'+o(row.card.s)+'" aria-label="Open '+o(row.name)+'">'+
       '<span class="directory-card-art">'+be(row.card,{saved:true,evidencePrinting:true,decorative:true,eager:start+index<6})+'</span>'+
       (state.layout==="list"?'<span class="fr-t"><b>'+o(row.name)+'</b><small class="up-browse-summary">'+o(row.reason)+'</small></span>':
-        '<span class="directory-card-name"><b>'+o(row.name)+'</b></span>')+'</button></li>';
+        '<span class="directory-card-name"><b>'+o(row.name)+'</b></span>'+(row.role?'<small class="synergy-card-role">'+o(row.role)+'</small>':"") )+'</button></li>';
     const card=synergyOracleCard(row.card);
-    return directoryCard(card,state.layout==="list",[],start+index,null,false,{synergy:{name:row.name,oracle:row.reason},synergyDiscovery:true,synergyProvisional:kind==="potential"});
+    return directoryCard(card,state.layout==="list",[],start+index,null,false,{synergy:{name:row.name,oracle:row.reason,role:row.role},synergyDiscovery:true,synergyProvisional:kind==="potential"});
   }).join("");
 }
 function synergyPageTail(state,rows){return state.shown<rows.length?progressiveBrowseMarkup("synergy-more","Show more synergies"):""}
@@ -13847,16 +13890,8 @@ function synergyPageStatus(state){
   if(kind==="owned")return "";
   if(kind==="potential")return "Mechanical matches · Commander legality check pending";
   return state.status==="loading"?"Checking the card catalog…":state.status==="error"?"Catalog refresh pending · showing your deck interactions":
-    state.status==="stale"?"Using the locally available card catalog":
+    state.status==="stale"?"Using the last available catalog":
     state.status==="unavailable"?"Catalog or legality check pending · showing your deck interactions":"";
-}
-function synergyThemeSummary(rows){
-  const topics=new Map();
-  for(const row of rows.slice(0,24)){
-    const evidence=row.evidence.find(item=>item.explicit);
-    if(evidence)topics.set(evidence.topic,(topics.get(evidence.topic)||0)+1);
-  }
-  return [...topics].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,3).map(([topic])=>topic).join(" · ");
 }
 // Saved-deck interactions are independent of the external catalog and policy.
 // Keep all real matching cards available in their own browse result set.
@@ -13865,12 +13900,12 @@ function warmOwnedSynergyFallback(deck,run,state){
   const sameRun=()=>E?.id===deck.id&&ue(E)===run&&!hasReadinessDraft(E);
   const account=accountShellDocument;
   const roster=Ve(run.list,deck).map(({c})=>({card:c,commander:deck.cmd.includes(c.s)}));
-  state.ownedRequest=(synergyModuleRequest||(synergyModuleRequest=import("./synergy-intelligence.mjs?v=5").catch(error=>{synergyModuleRequest=null;throw error})))
+  state.ownedRequest=(synergyModuleRequest||(synergyModuleRequest=import("./synergy-intelligence.mjs?v=6").catch(error=>{synergyModuleRequest=null;throw error})))
     .then(model=>{
       if(!sameRun()||accountShellDocument!==account)return;
       state.comboModel=model;
       state.ownedFits=model.rankOwnedDeckSynergies(roster);
-      if((state.scope==="combos"||state.scope==="owned"||!state.checked)&&M.base==="synergy"&&!document.querySelector(".viewer"))refreshSynergyResults(state);
+      if(!state.checked&&M.base==="synergy"&&!document.querySelector(".viewer"))refreshSynergyResults(state);
     }).catch(()=>{}).finally(()=>{state.ownedRequest=null});
 }
 // Show reviewed complete recipes independently of network availability. Legal
@@ -13908,28 +13943,67 @@ function synergyComboTiles(rows,start,end){
       '<details class="combo-steps"><summary>How it works</summary><ol>'+row.steps.map(step=>'<li>'+o(step)+'</li>').join("")+'</ol></details></li>';
   }).join("");
 }
-function synergyComboTail(state,rows){return state.comboShown<rows.length?progressiveBrowseMarkup("synergy-more","Show more combos"):""}
+function synergyComboTail(state,rows){return state.comboShown<rows.length?progressiveBrowseMarkup("analysis-combo-more","Show more combos"):""}
 function synergyComboResults(state){
   const rows=synergyComboMatches(state),complete=rows.filter(row=>!row.missing).length;
   if(!state.comboRows)return '<p class="synergy-catalog-status" role="status">Checking reviewed combos…</p>';
   const status=state.comboKey?.[1]?"":"Commander legality check pending · owned setups only";
   return '<p class="synergy-catalog-status" role="status"'+(status?"":" hidden")+'>'+o(status)+'</p>'+
-    '<div class="synergy-result-count"><strong>'+complete.toLocaleString()+'</strong><span>'+(state.comboQuery?"Matching deck combos":"Combos in your deck")+(rows.length>complete?" · "+(rows.length-complete)+" one card away":"")+'</span></div>'+
+    '<div class="synergy-result-count"><strong>'+complete.toLocaleString()+'</strong><span>'+(state.comboQuery?"Matching reviewed setups":"Reviewed setups in your deck")+(rows.length>complete?" · "+(rows.length-complete)+" one card away":"")+'</span></div>'+
     (rows.length?'<ul class="synergy-combo-results">'+synergyComboTiles(rows,0,state.comboShown)+'</ul>':'<p class="up-empty">'+(state.comboQuery?"No combos match your search.":"No reviewed combos match this deck yet.")+'</p>')+
     synergyComboTail(state,rows)+'<p class="synergy-combo-coverage">Reviewed setups only. Requirements must be met during play.</p>';
 }
+I["analysis-deck-combos"]=function(_data,button){
+  const deck=E,run=ue(deck),account=accountShellDocument;
+  if(M.base!=="analysis"||!run||Ht(deck)!=="current"||hasReadinessDraft(deck)||account&&!account.guard())return;
+  const state=synergyPageState(deck),view={comboShown:comboPageSize,comboQuery:""};
+  let disposeBrowse;
+  const sheet=le('<div class="pk-head"><h3>Deck combos &amp; engines</h3><button type="button" class="ib ec-floating-control" data-a="closesheet" aria-label="Close">'+m.x+'</button></div>'+
+    '<div class="directory-search"><label class="search big">'+m.search+'<input id="analysis-combo-query" type="search" aria-label="Search deck combos" placeholder="Find a combo or card" autocomplete="off"></label></div><div class="analysis-combo-browser" role="region" aria-label="Reviewed deck combos"><p role="status">Checking reviewed combos…</p></div>',
+    "picker analysis-deck-combo-sheet",{returnFocus:button,onDismiss:()=>{disposeBrowse?.();K()}});
+  const host=sheet.querySelector(".analysis-combo-browser"),scroll=sheet.querySelector(".sheet-scroll"),search=sheet.querySelector("#analysis-combo-query");
+  const active=()=>sheet.isConnected&&!sheet.hasAttribute("data-dismissing")&&M.base==="analysis"&&E?.id===deck.id&&ue(E)===run&&accountShellDocument===account&&!hasReadinessDraft(E);
+  function render(){
+    if(!active())return;
+    syncDeckComboRows(E,state);
+    view.comboRows=state.comboRows;view.comboKey=state.comboKey;
+    const key=[view.comboRows,view.comboQuery,view.comboShown];
+    if(host.comboViewKey?.every((value,i)=>value===key[i]))return;
+    host.innerHTML=synergyComboResults(view);host.comboViewKey=key;Qa(host);
+    if(account)restrictMountedAccountControls();
+  }
+  search.addEventListener("input",()=>{if(!active())return;view.comboQuery=search.value;view.comboShown=comboPageSize;scroll.scrollTop=0;render()});
+  disposeBrowse=bindProgressiveBrowse(host,scroll,(_tail,manual)=>{
+    if(!active())return;
+    const rows=synergyComboMatches(view),list=host.querySelector(".synergy-combo-results"),previous=list?.children.length||0;
+    if(!list||previous>=rows.length)return;
+    view.comboShown=previous+comboPageSize;
+    list.insertAdjacentHTML("beforeend",synergyComboTiles(rows,previous,view.comboShown));
+    const tail=host.querySelector("[data-browse-tail]");tail?.insertAdjacentHTML("afterend",synergyComboTail(view,rows));tail?.remove();
+    host.comboViewKey=[view.comboRows,view.comboQuery,view.comboShown];Qa(list);
+    if(account)restrictMountedAccountControls();
+    if(manual)list.children[previous]?.querySelector("button,summary")?.focus({preventScroll:true});
+  },()=>window.removeEventListener("online",recover));
+  function recover(){if(active())void prepareDeckSynergy(deck,{refreshCatalog:true}).then(()=>{if(active()&&state.comboModel)render()})}
+  window.addEventListener("online",recover);
+  // Resolve owned reviewed setups regardless of the external catalog/rules check.
+  (synergyModuleRequest||(synergyModuleRequest=import("./synergy-intelligence.mjs?v=6").catch(error=>{synergyModuleRequest=null;throw error})))
+    .then(model=>{if(!active())return;state.comboModel=model;render()})
+    .catch(()=>{if(active())host.textContent="Reviewed combos are temporarily unavailable."});
+  if(state.comboModel)render();
+  void prepareDeckSynergy(deck).then(()=>{if(active()&&state.comboModel)render()});
+  if(account)restrictMountedAccountControls();
+};
 function synergyPageResults(state){
-  if(state.scope==="combos"){syncDeckComboRows(E,state);return synergyComboResults(state)}
   validateSynergyPagePolicy(state);
   const kind=synergyPageKind(state),rows=synergyPageMatches(state,synergyPageRows(state,kind)),shown=rows.slice(0,state.shown),status=synergyPageStatus(state);
-  const owned=kind==="owned"||kind==="fallback",themes=owned?"":synergyThemeSummary(rows);
+  const owned=kind==="fallback";
   const hasResults=owned?Array.isArray(state.ownedFits):true;
-  const label=state.query?"Search matches":owned?"Interactions in your deck":kind==="potential"?"Potential deck matches":"Deck strategy matches";
+  const label=(state.query||state.role)?"Matching cards":owned?"Interactions in your deck":kind==="potential"?"Potential deck matches":"Cards matched to your deck";
   const listClass=owned?"synergy-owned-results":kind==="potential"?"synergy-provisional-results":"synergy-results";
   return '<p class="synergy-catalog-status" role="status"'+(status?"":" hidden")+'>'+o(status)+'</p>'+
     (owned?'<div class="synergy-owned-fallback">':"")+
     (hasResults?'<div class="synergy-result-count"><strong>'+rows.length.toLocaleString()+'</strong><span>'+label+'</span></div>':"")+
-    (themes&&!state.query?'<p class="synergy-theme-summary">'+o(themes)+'</p>':"")+
     (shown.length?'<ul class="directory-results directory-'+state.layout+' '+listClass+'" data-synergy-layout="'+state.layout+'">'+synergyPageTiles(state,rows,0,state.shown,kind)+'</ul>':
       hasResults?'<p class="up-empty">No detected synergies match these filters.</p>':"")+
     synergyPageTail(state,rows)+(owned?'</div>':"");
@@ -13946,10 +14020,9 @@ function renderSynergyPage(){
   if(Ht(deck)!=="current"||hasReadinessDraft(deck)||!ue(deck))return header+deckReadinessMarkup(deck,"synergy");
   const state=synergyPageState(deck);
   return header+'<main class="screen synergy-screen" data-directory-grid-columns="'+state.density+'"><section class="sec synergy-discovery">'+
-    '<header class="synergy-heading"><div><h1>Best Synergies</h1><p>'+o(deck.cmd.map(ee).filter(Boolean).map(card=>card.n).join(" · ")) + '</p><span>Your commander and deck strategy, ranked together.</span></div></header>'+
-    '<div class="directory-search synergy-search"><label class="search big">'+m.search+'<input type="search" id="deck-synergy-query" placeholder="'+(state.scope==="combos"?"Find a combo or card":"Find a card or interaction")+'" aria-label="'+(state.scope==="combos"?"Search deck combos":"Search deck synergies")+'" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="'+o(state.scope==="combos"?state.comboQuery:state.query)+'"></label></div>'+
-    '<div class="synergy-controls"><div class="directory-layout synergy-scope" role="group" aria-label="Synergy focus">'+
-      [["all","Discover"],["combos","Combos"]].map(([mode,label])=>'<button type="button" data-a="synergy-scope" data-mode="'+mode+'" aria-pressed="'+(state.scope===mode)+'">'+label+'</button>').join("")+'</div>'+
+    '<header class="synergy-heading"><h1>Best Synergies</h1></header>'+
+    '<div class="directory-search synergy-search"><label class="search big">'+m.search+'<input type="search" id="deck-synergy-query" placeholder="Find a card or interaction" aria-label="Search deck synergies" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="'+o(state.query)+'"></label></div>'+
+    '<div class="synergy-controls"><label class="synergy-role-choice"><span class="vh">Filter synergies by effect</span><select id="synergy-role-filter" aria-label="Filter synergies by effect">'+synergyRoleOptions(state)+'</select></label>'+
     synergyLayoutMarkup(state)+'</div>'+
     '<div id="deck-synergy-results">'+synergyPageResults(state)+'</div>'+
     '</section></main>';
@@ -13957,27 +14030,9 @@ function renderSynergyPage(){
 function refreshSynergyResults(state,{append=false,manual=false}={}){
   const host=document.getElementById("deck-synergy-results");
   if(M.base!=="synergy"||currentDeckSynergyState()!==state||!host)return;
-  if(state.scope==="combos"){
-    syncDeckComboRows(E,state);
-    const rows=synergyComboMatches(state),key=synergyPageKey(state),same=host.synergyKey?.length===key.length&&host.synergyKey.every((value,i)=>value===key[i]);
-    if(append&&same){
-      const list=host.querySelector(".synergy-combo-results"),previous=list?.children.length||0;
-      if(list&&previous<rows.length){
-        state.comboShown=previous+comboPageSize;host.synergyKey=synergyPageKey(state);
-        list.insertAdjacentHTML("beforeend",synergyComboTiles(rows,previous,state.comboShown));
-        const tail=host.querySelector("[data-browse-tail]");
-        tail?.insertAdjacentHTML("afterend",synergyComboTail(state,rows));tail?.remove();
-        Qa(list);if(accountShellDocument)restrictMountedAccountControls();
-        if(manual)list.children[previous]?.querySelector("button,summary")?.focus({preventScroll:true});
-      }
-      return;
-    }
-    if(same)return;
-    disconnectSynergyArt?.();host.innerHTML=synergyComboResults(state);host.synergyKey=key;
-    Qa(host);if(accountShellDocument)restrictMountedAccountControls();return;
-  }
   validateSynergyPagePolicy(state);
   const kind=synergyPageKind(state),rows=synergyPageMatches(state,synergyPageRows(state,kind));
+  syncSynergyRoleFilter(state,host.closest(".screen"));
   const key=synergyPageKey(state);
   if(append&&host.synergyKey?.every((value,index)=>value===key[index])){
     const list=host.querySelector(".directory-results"),previous=list?.children.length||0;
@@ -14073,7 +14128,7 @@ function prepareDeckSynergy(deck,{refreshCatalog=false}={}){
       // The catalog (including the existing bundled fallback) and rules
       // transport progress independently; a hung/unavailable policy cannot
       // prevent calculation of useful read-only mechanical matches.
-      const dependencies=Promise.allSettled([loadRecommendationCatalog({refresh:refreshCatalog||!cachedCatalog}),synergyModuleRequest||(synergyModuleRequest=import("./synergy-intelligence.mjs?v=5").catch(error=>{synergyModuleRequest=null;throw error}))]);
+      const dependencies=Promise.allSettled([loadRecommendationCatalog({refresh:refreshCatalog||!cachedCatalog}),synergyModuleRequest||(synergyModuleRequest=import("./synergy-intelligence.mjs?v=6").catch(error=>{synergyModuleRequest=null;throw error}))]);
       const work=dependencies.then(mechanics).catch(()=>null);
       await refreshCommanderRuntime();
       if(!sameRun())return;
@@ -14125,12 +14180,17 @@ function activateDeckSynergy(){
   const search=screen.querySelector("#deck-synergy-query"),host=screen.querySelector("#deck-synergy-results");
   host.synergyKey=synergyPageKey(state);
   disconnectSynergyArt=bindSynergyArt(host,screen);
-  if(host.querySelector(".synergy-owned-fallback,.synergy-combo-results"))Qa(host);
+  if(host.querySelector(".synergy-owned-fallback"))Qa(host);
+  syncSynergyRoleFilter(state,screen);
   const continueBrowse=bindProgressiveBrowse(host,screen,(_tail,manual)=>{
     if(active())refreshSynergyResults(state,{append:true,manual});
   });
-  const reset=()=>{if(state.scope==="combos")state.comboShown=comboPageSize;else state.shown=synergyPageSize;screen.scrollTop=0;refreshSynergyResults(state)};
-  search.addEventListener("input",()=>{if(state.scope==="combos")state.comboQuery=search.value;else state.query=search.value;reset()},{signal});
+  const reset=()=>{state.shown=synergyPageSize;screen.scrollTop=0;refreshSynergyResults(state)};
+  search.addEventListener("input",()=>{state.query=search.value;reset()},{signal});
+  screen.querySelector("#synergy-role-filter").addEventListener("change",event=>{
+    if(!active())return;
+    state.role=event.target.value;reset();
+  },{signal});
   const density=screen.querySelector('[data-directory-grid-density="synergy"]');
   density.addEventListener("change",()=>{
     if(!active()||!["1","2","3"].includes(density.value))return;
@@ -14152,17 +14212,6 @@ function activateDeckSynergy(){
       }
     }
     const button=event.target.closest("[data-a]");if(!button)return;
-    if(button.dataset.a==="synergy-scope"&&state.scope!==button.dataset.mode){
-      state.scope=button.dataset.mode;
-      const combos=state.scope==="combos";
-      search.value=combos?state.comboQuery:state.query;
-      search.placeholder=combos?"Find a combo or card":"Find a card or interaction";
-      search.setAttribute("aria-label",combos?"Search deck combos":"Search deck synergies");
-      screen.querySelector(".synergy-controls .directory-density-layout").hidden=combos;
-      if(combos)warmOwnedSynergyFallback(deck,run,state);
-      for(const option of screen.querySelectorAll('[data-a="synergy-scope"]'))option.setAttribute("aria-pressed",String(option.dataset.mode===state.scope));
-      reset();return;
-    }
     if(button.dataset.a==="synergy-layout"&&state.layout===button.dataset.mode&&state.layout==="grid"){openDirectoryDensity(button);return}
     if(button.dataset.a==="synergy-layout"&&state.layout!==button.dataset.mode){
       const top=screen.getBoundingClientRect().top;
@@ -14189,14 +14238,23 @@ function activateDeckSynergy(){
   disposeSynergyPage=()=>{controller.abort();continueBrowse()};
   refresh();
 }
+function synergyEvidenceMarkup(row,name){
+  const list=row.evidence.filter(match=>match.explicit);
+  return (list.length?'<ul class="synergy-evidence-list">'+list.map(match=>{
+    const provider=match.direction==="provides"?name:match.partner,payoff=match.direction==="provides"?match.partner:name;
+    return '<li><b>'+o(match.partner)+'</b>'+(match.commander?'<small>Commander</small>':"")+
+      '<p><strong>'+o(provider)+'</strong> · '+o(match.source)+'</p><p><strong>'+o(payoff)+'</strong> · '+o(match.payoff)+'</p></li>';
+  }).join("")+'</ul>':"")+'<p class="synergy-evidence-note">Potential interactions; costs, timing and board conditions still apply.</p>';
+}
 // Account mode deliberately opens a read-only card sheet rather than
 // allowing the guest viewer's deck-write controls into the signed-in editor.
 I["synergy-account-card"]=function(data,button){
   const state=currentDeckSynergyState();
-  if(M.base!=="synergy"||!state||Ht(E)!=="current"||hasReadinessDraft(E)||accountShellDocument&&!accountShellDocument.guard())return;
+  const comboSource=data.source==="combo"&&M.base==="analysis"&&button.closest(".analysis-deck-combo-sheet");
+  if((M.base!=="synergy"&&!comboSource)||!state||Ht(E)!=="current"||hasReadinessDraft(E)||accountShellDocument&&!accountShellDocument.guard())return;
   validateSynergyPagePolicy(state);
   const source=data.source,kind=synergyPageKind(state);
-  if(source==="combo"&&kind==="combos"&&accountShellDocument){
+  if(comboSource&&accountShellDocument){
     syncDeckComboRows(E,state);
     const part=state.comboRows?.flatMap(row=>row.parts).find(part=>part.present&&part.card.s===data.s);
     if(!part)return;
@@ -14210,10 +14268,10 @@ I["synergy-account-card"]=function(data,button){
     !source&&kind==="verified"&&accountShellDocument?state.bySlug.get(data.s):null;
   if(!row)return;
   const card=source==="owned"?row.card:synergyOracleCard(row.card),art=upgradeImage(card);
-  const evidence=row.evidence.map(match=>'<li><b>'+o(match.partner)+'</b><p>'+o(match.source)+' → '+o(match.payoff)+'</p></li>').join("");
+
   le('<header class="synergy-sheet-title"><h2>'+o(card.n)+'</h2><button type="button" class="ib ec-floating-control" data-a="closesheet" aria-label="Close">'+m.x+'</button></header>'+
     (art?'<img class="synergy-sheet-art" src="'+o(art)+'" alt="'+o(card.n)+'">':"")+
-    '<p>'+o(card.ot)+'</p><h3>Why it fits</h3><p>'+o(row.reason)+'</p><ul>'+evidence+'</ul><p>'+(source==="potential"?"Commander legality has not been verified; this is a read-only mechanical match.":"Potential interaction; verify play conditions.")+'</p>',"synergy-account-sheet",{returnFocus:button});
+    '<p>'+o(card.ot)+'</p><h3>Why it fits</h3><p>'+o(row.reason)+'</p>'+synergyEvidenceMarkup(row,card.n)+'<p>'+(source==="potential"?"Commander legality has not been verified; this is a read-only mechanical match.":"Potential interaction; verify play conditions.")+'</p>',"synergy-account-sheet",{returnFocus:button});
 };
 
 function Td(){
@@ -14735,7 +14793,7 @@ function Od(e,t){if(L.back&&t===0){const back=reverseFaceArtwork(e,ge(e),true);i
     if(Math.abs(offset)<=2)Pn(Od(card,offset));
     if(Math.abs(offset)<=1&&(b.qty[card.s]||b.base[card.s])>0)Pn(viewerPanelArtwork(card,ge(card)));
   }
-}function Ji(e,t){const listReturn=e==="list"?captureDecklistViewerReturn(t):null,trigger=listReturn?listReturn.trigger:document.activeElement;if(floatingNotice&&!floatingNotice.spec.persistent)closeFloatingNotice({restore:false});if(L.list=Bd(e),L.i=L.list.findIndex(function(s){return s.s===t}),L.i<0){var a=$(t);if(!a)return;L.list=[a],L.i=0}L.back=!1,L.pend=0,Jt();var r=document.querySelector(".viewer");r||(r=document.createElement("div"),r.className="viewer"+(listReturn?" decklist-card-viewer":""),r.setAttribute("role","dialog"),r.setAttribute("aria-modal","true"),r.setAttribute("aria-label","Card viewer"),r.innerHTML='<div class="scrim" data-a="close"></div><div class="v-content"><div class="v-top">'+cardViewerGrip()+'<button class="ec-floating-control ib v-close" data-a="close" aria-label="Close and return">'+m.x+'</button><span class="vh" id="viewer-announcement" role="status"></span><span class="v-count n" id="vcount"></span><span style="width:44px" aria-hidden="true"></span></div><div class="v-body"><div class="car" id="car"><button class="ec-floating-control v-arrow l" data-a="prev" aria-label="Previous card">'+m.back+'</button><div class="track" id="track"></div><button class="ec-floating-control v-arrow r" data-a="next" aria-label="Next card">'+m.next+'</button></div><div class="card-viewer-face-slot">'+faceControl('v-face','flip')+'</div><div id="vinfo"></div></div></div>',mountShellOverlay(r),listReturn&&decklistViewerReturns.set(r,listReturn),activateCoreModal(r,trigger,r.querySelector(".v-top button")),document.documentElement.style.overflow="hidden",document.body.classList.add("viewing"),qd(),jd(document.getElementById("car"))),ba(!0),Xt(),Ki(),ka(L.list[L.i]),syncFloatingNotice()}function qd(){var e=document.getElementById("track");L.slots=[],e.innerHTML="";for(var t=-2;t<=2;t++){var n=document.createElement("div");n.className="slot",n.innerHTML='<div class="slide"><img class="cardimg lo" alt="" width="488" height="680" decoding="async"><img class="cardimg hi" alt="" width="672" height="936" decoding="async"></div>',e.appendChild(n),L.slots.push({el:n,k:t,lo:n.querySelector(".lo"),hi:n.querySelector(".hi"),key:null})}}function Dd(e,t){var n=L.list.length,a=$i(e.k);
+}function Ji(e,t){const listReturn=e==="list"?captureDecklistViewerReturn(t):null,trigger=listReturn?listReturn.trigger:document.activeElement;if(floatingNotice&&!floatingNotice.spec.persistent)closeFloatingNotice({restore:false});if(L.list=Bd(e),L.i=L.list.findIndex(function(s){return s.s===t}),L.i<0){var a=$(t);if(!a)return;L.list=[a],L.i=0}L.back=!1,L.pend=0,Jt();var r=document.querySelector(".viewer");r||(r=document.createElement("div"),r.className="viewer"+(listReturn?" decklist-card-viewer":""),e==="synergy"&&!listReturn&&r.classList.add("synergy-card-viewer"),r.setAttribute("role","dialog"),r.setAttribute("aria-modal","true"),r.setAttribute("aria-label","Card viewer"),r.innerHTML='<div class="scrim" data-a="close"></div><div class="v-content"><div class="v-top">'+cardViewerGrip()+'<button class="ec-floating-control ib v-close" data-a="close" aria-label="Close and return">'+m.x+'</button><span class="vh" id="viewer-announcement" role="status"></span><span class="v-count n" id="vcount"></span><span style="width:44px" aria-hidden="true"></span></div><div class="v-body"><div class="car" id="car"><button class="ec-floating-control v-arrow l" data-a="prev" aria-label="Previous card">'+m.back+'</button><div class="track" id="track"></div><button class="ec-floating-control v-arrow r" data-a="next" aria-label="Next card">'+m.next+'</button></div><div class="card-viewer-face-slot">'+faceControl('v-face','flip')+'</div><div id="vinfo"></div></div></div>',mountShellOverlay(r),listReturn&&decklistViewerReturns.set(r,listReturn),activateCoreModal(r,trigger,r.querySelector(".v-top button")),document.documentElement.style.overflow="hidden",document.body.classList.add("viewing"),qd(),jd(document.getElementById("car"))),ba(!0),Xt(),Ki(),ka(L.list[L.i]),syncFloatingNotice()}function qd(){var e=document.getElementById("track");L.slots=[],e.innerHTML="";for(var t=-2;t<=2;t++){var n=document.createElement("div");n.className="slot",n.innerHTML='<div class="slide"><img class="cardimg lo" alt="" width="488" height="680" decoding="async"><img class="cardimg hi" alt="" width="672" height="936" decoding="async"></div>',e.appendChild(n),L.slots.push({el:n,k:t,lo:n.querySelector(".lo"),hi:n.querySelector(".hi"),key:null})}}function Dd(e,t){var n=L.list.length,a=$i(e.k);
   if(a&&L.ctx?.synergy){
     const index=viewerIndex(e.k);
     a=L.list[index]=synergyCard(L.ctx.synergy[index]);
@@ -15360,12 +15418,12 @@ function Xt(){
     '</span><span><b>Change printing</b><small id="vprint">'+o(basePrintingName)+finishHtml+'</small></span>'+m.next+'</button>':"");
   const intelligence=currentInDeckIntelligence(E,card);
   const discovery=M.base==="synergy"&&currentDeckSynergyState()?.bySlug.get(card.s);
-  const candidate=discovery?discovery.reason+" "+discovery.evidence.map(match=>match.partner+": "+match.topic).join("; ")+". Potential interaction; check conditions.":!inDeck&&M.base==="upgrades"&&L.ctx?.synergy&&Ht(E)==="current"&&!Dt()?
+  const candidate=discovery?discovery.reason:!inDeck&&M.base==="upgrades"&&L.ctx?.synergy&&Ht(E)==="current"&&!Dt()?
     ue()?.evidence?.candidates?.[card.n]:null;
   // Current manual analysis owns the roles. The viewer is a compact aid,
   // not a second copy of the saved analysis/synergy explanation.
   setViewerDetailPart(parts,"role",intelligence?viewerDeckRolePills(intelligence):
-    candidate?'<div class="why"><h3>Why It Fits</h3><p>'+o(candidate)+'</p></div>':"");
+    candidate?'<div class="why"><h3>Why It Fits</h3><p>'+o(candidate)+'</p>'+(discovery?synergyEvidenceMarkup(discovery,card.n):"")+'</div>':"");
   const issues=Sn(card);
   setViewerDetailPart(parts,"warning",issues.length?'<p class="warn">'+o(issues.join(". "))+".</p>":"");
   setViewerDetailPart(parts,"actions",!["list","deck"].includes(M.base)&&!readOnly&&inDeck&&!commander&&count>0?'<button class="printbtn rm" data-a="remove" data-s="'+card.s+'">'+m.trash+
@@ -19696,10 +19754,11 @@ function directoryCard(card,list,matches=[],index=0,printing=null,recommended=fa
   const listFinish=!exact.preview&&finish||"";
   const listFinishSparkle=listFinish&&/^(foil|etched)$/.test(exact.fin?.[0]||"")?viewerFinishSparkle(exact.fin[0]):"";
   const listSubtitle=[date?"Releases "+date:"",released?"Released "+released:"",listFinishSparkle?'<span class="card-panel-finish directory-list-finish">'+listFinishSparkle+o(listFinish)+'</span>':listFinish?o(listFinish):"",language?o(language):""].filter(Boolean).join(" · ");
-  const caption=list?'<span class="fr-t">'+title+'<small>'+o(edition)+(edition?' · ':"")+o(options.synergyProvisional?"Rules check pending":directoryLegalityText(exact,date))+'</small>'+(listSubtitle?'<small>'+listSubtitle+'</small>':"")+(synergy?'<small class="up-browse-summary">'+o(synergy.oracle)+'</small>':"")+fit+
+  const caption=list?'<span class="fr-t">'+title+'<small>'+o(edition)+(edition?' · ':"")+o(options.synergyProvisional?"Rules check pending":directoryLegalityText(exact,date))+'</small>'+(listSubtitle?'<small>'+listSubtitle+'</small>':"")+(synergy?'<small class="synergy-card-role">'+o(synergy.role||"Strategy match")+'</small><small class="up-browse-summary">'+o(synergy.oracle)+'</small>':"")+fit+
   '</span>':'<span class="directory-card-name">'+title+'</span>'+
     // Grouped New Releases preview/matched feeds keep their edition captions;
     // Card Directory grid tiles show only art, name and price.
+    (synergy?.role?'<small class="synergy-card-role">'+o(synergy.role)+'</small>':"")+
     ((magicPreview||magicMatch)?(options.alignCaptions&&printDetails?'<span class="directory-card-edition">'+printDetails+'</span>':printDetails):"")+fit;
   const price=magicPreview?"":'<span class="directory-price">'+(exact.preview||synergy?.preview?'<small class="directory-preview">Preview</small>':
     synergy?synergyBrowsePrice(exact):livePriceMarkup(exact,null,exact.fin?.[0],{directory:true}))+'</span>';
@@ -26077,16 +26136,31 @@ function deferCardUnderlayRefresh(preserve){
   observer.observe(document.body,{childList:true});
   return true;
 }
-// An asynchronous account publish must never remove the focused search
-// input between pointer/focus and input delivery (particularly WebKit).
-// Reconcile the existing Library in place; only the result/content branches
-// are replaced, and the mounted account fence is reapplied by its caller.
+// An asynchronous account publish must never detach the focused search
+// input or stable New Deck/layout controls between pointer down and click.
+// Reconcile the existing Library in place; update the header's derived
+// count/selection without replacing its controls. The mounted account
+// fence is reapplied by the caller; no control authorization is retained
+// across an account withdrawal or changed route.
 function reconcileMountedLibrary(content,screen,nextScreen,oldHeader,nextHeader,keepHeader){
-  const selectors=[".deck-masthead-row",".sortsel",".library-view-row","#dlist","#deck-library-more"];
+  const selectors=[".sortsel",".library-view-row","#dlist","#deck-library-more"];
   const pairs=selectors.map(selector=>[screen.querySelector(selector),nextScreen.querySelector(selector)]);
   const mast=screen.querySelector(".deck-masthead"),field=screen.querySelector("#dq");
-  if(!mast||!field||!oldHeader||!nextHeader||pairs.some(pair=>pair.some(node=>!node)))return false;
+  const row=screen.querySelector(".deck-masthead-row"),nextRow=nextScreen.querySelector(".deck-masthead-row");
+  const count=row?.querySelector(".deck-library-count .cnt"),nextCount=nextRow?.querySelector(".deck-library-count .cnt");
+  const create=row?.querySelector("button[data-a=newdeck]"),nextCreate=nextRow?.querySelector("button[data-a=newdeck]");
+  const layouts=["list","gallery"].map(value=>{
+    const selector='button[data-a="deck-library-layout"][data-v="'+value+'"]';
+    return [row?.querySelector(selector),nextRow?.querySelector(selector)];
+  });
+  if(!mast||!field||!oldHeader||!nextHeader||!count||!nextCount||!create||!nextCreate||
+    [...pairs,...layouts].some(pair=>pair.some(node=>!node)))return false;
   if(!keepHeader)oldHeader.replaceWith(nextHeader);
+  if(count.textContent!==nextCount.textContent)count.textContent=nextCount.textContent;
+  for(const [previous,next] of layouts){
+    const pressed=next.getAttribute("aria-pressed");
+    if(previous.getAttribute("aria-pressed")!==pressed)previous.setAttribute("aria-pressed",pressed);
+  }
   for(const [previous,next] of pairs)previous.replaceWith(next);
   // The account layer appends current settings/deletion controls and status
   // after this mount. Never retain stale account-specific controls.
@@ -27564,7 +27638,7 @@ function accountEditorControls(node){
   if(href==="#/decks"||deckRoute?.id===editor.id)return true;
   if(!Dt()&&["deck","list","analysis","upgrades","synergy"].includes(editor.route)&&node.matches?.("[data-a='analyze']"))return true;
   if(editor.route==="synergy"&&!Dt()&&!ot.running){
-    if(node.closest?.("main.synergy-screen")&&node.matches?.("#deck-synergy-query,[data-a=synergy-scope],summary,[data-a=synergy-layout],[data-a=synergy-more],[data-a=synergy-account-card]"))return true;
+    if(node.closest?.("main.synergy-screen")&&node.matches?.("#deck-synergy-query,#synergy-role-filter,summary,[data-a=synergy-layout],[data-a=synergy-more],[data-a=synergy-account-card]"))return true;
     if(node.closest?.(".synergy-account-sheet")&&node.matches?.("[data-a=closesheet]"))return true;
   }
   // Metadata writes require a clean draft and the exact active edit handle.
@@ -27572,7 +27646,9 @@ function accountEditorControls(node){
     node.matches?.(".decklist-title-text,.decklist-rename-icon"))return true;
   if(["analysis","upgrades"].includes(editor.route)&&!Dt()&&!ot.running){
     if(editor.route==="analysis"&&Ht(E)==="current"){
-      if(node.closest?.("main.analysis-screen")&&node.matches?.("[data-a='plan'],[data-a='planok']"))return true;
+      if(node.closest?.("main.analysis-screen")&&node.matches?.("[data-a='plan'],[data-a='planok'],[data-a='analysis-deck-combos']"))return true;
+      if(node.closest?.(".analysis-deck-combo-sheet")&&node.matches?.("#analysis-combo-query,summary,[data-a='closesheet'],[data-a='analysis-combo-more'],[data-a='synergy-account-card'][data-source='combo']"))return true;
+      if(node.closest?.(".synergy-account-sheet")&&node.matches?.("[data-a='closesheet']"))return true;
       if(node.closest?.(".sheet")&&node.matches?.("[data-a='setplan']")&&Object.hasOwn(ce,node.dataset.v))return true;
     }
     if(editor.route==="upgrades"&&Ht(E)==="current"&&commanderRecommendationReport(E,ue(E))){

@@ -558,6 +558,16 @@ body:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg
   #app:has(>.bar[data-shell-chrome=primary])>.primary-header-frost{display:none;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 body:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)):not(#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer),dialog[open]).chrome
   #app>.bar[data-shell-chrome=primary].scrolled{background:var(--bg)!important}
+/* Synergy shares the material node, but not the primary-route paint
+   selectors. Keep the established Card Directory compositor rules unchanged. */
+#app:has(>.bar[data-shell-material=shared].scrolled+main.synergy-screen)>.primary-header-frost{display:block}
+@supports ((backdrop-filter:blur(16px)) or (-webkit-backdrop-filter:blur(16px))){
+  body.chrome #app:has(>.primary-header-frost)>.bar[data-shell-material=shared].scrolled:has(+main.synergy-screen){background:transparent!important}
+}
+body:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)):not(#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer,.synergy-card-viewer,.synergy-picker-surface),dialog[open])
+  #app:has(>.bar[data-shell-material=shared]+main.synergy-screen)>.primary-header-frost{display:none;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)):not(#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer,.synergy-card-viewer,.synergy-picker-surface),dialog[open]).chrome
+  #app>.bar[data-shell-material=shared].scrolled:has(+main.synergy-screen){background:var(--bg)!important}
 .bar .bar-row{position:relative;z-index:var(--shell-local-foreground)}
 .bar .brand .w{width:88px;height:auto;aspect-ratio:1203 / 231}
 .bar .avbtn .nav-avatar{width:36px;height:36px;overflow:hidden}
@@ -4797,6 +4807,12 @@ html[data-ec-fg-mode="B"] #app>.primary-header-frost{
 }
 body:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)):not(#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer),dialog[open])
   #app>.ec-fg-paint-plane{display:none}
+/* The opt-in comparison plane observes the same scoped Synergy ownership. */
+body:not(:has(> :is([data-shell-overlay]:not(dialog),.adder-viewport,.sheet,.sheet-bg,.drawer,.viewer,.lb,.scanv,[aria-modal=true]:not(dialog)):not(#explore-layer,.cdsheet,.card-detail-motion-scrim,.decklist-card-viewer,.synergy-card-viewer,.synergy-picker-surface),dialog[open]))
+  #app:has(>.bar[data-shell-material=shared].scrolled+main.synergy-screen)>.ec-fg-paint-plane{display:block}
+@supports ((backdrop-filter:blur(16px)) or (-webkit-backdrop-filter:blur(16px))){
+  body.chrome #app:has(>.ec-fg-paint-plane)>.bar[data-shell-material=shared].scrolled:has(+main.synergy-screen){background:transparent!important}
+}
 html[data-ec-fg-mode="D"] [data-ec-fg-transform]{transform:none!important}
 html[data-ec-fg-mode="D"] [data-ec-fg-will-change]{will-change:auto!important}
 html[data-ec-fg-mode="D"] [data-ec-fg-backface]{backface-visibility:visible!important;-webkit-backface-visibility:visible!important}
@@ -9156,9 +9172,25 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 .synergy-heading .ib{flex:none}
 .synergy-search{min-width:0}
 .synergy-controls{display:flex;align-items:stretch;gap:8px;min-width:0}
-.synergy-controls .synergy-scope{flex:1;min-width:0;margin:0}
-.synergy-scope button{flex:1;min-width:0;font-size:clamp(11px,3.5vw,13px);font-weight:600;white-space:nowrap;padding-inline:4px}
-.synergy-controls .directory-layout:not(.synergy-scope){flex:none;margin:0}
+.synergy-screen{--ec-synergy-accent:var(--ec-brand-blue,#3e6ae1)}
+.synergy-role-choice{flex:1;min-width:0;display:flex;align-items:stretch}
+.synergy-role-choice select{width:100%;min-width:0;min-height:44px;font:inherit;font-size:13px;font-weight:600;color:var(--text);background-color:var(--ec-tonal-control,#252525);border:1px solid var(--ec-glass-edge,#ffffff16);border-radius:13px;padding:10px 27px 10px 12px;text-overflow:ellipsis}
+.synergy-role-choice select:focus-visible{outline:2px solid var(--ec-synergy-accent);outline-offset:2px}
+.synergy-controls .directory-layout{flex:none;margin:0}
+:root:root .synergy-screen .directory-layout>.ec-seg-indicator{background:var(--ec-synergy-accent)}
+.synergy-card-role{display:block;min-width:0;max-width:100%;font-size:11px;line-height:1.35;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.synergy-screen .directory-grid .directory-card-name{font-size:13px;line-height:1.3;font-weight:600;color:var(--text);min-height:2.6em}
+.synergy-screen .directory-grid .directory-price{font-variant-numeric:tabular-nums}
+.synergy-screen .directory-list .synergy-card-role{color:var(--text)}
+.analysis-deck-combos{display:flex;align-items:center;gap:8px;min-height:44px;width:100%;text-align:left}
+.analysis-deck-combos span{flex:1;min-width:0}
+.analysis-deck-combo-sheet .directory-search,.analysis-combo-browser{padding-inline:16px}
+.analysis-combo-browser{padding-bottom:16px}
+.synergy-evidence-list{list-style:none;padding:0;margin:12px 0;display:grid;gap:12px}
+.synergy-evidence-list li{border-top:1px solid var(--ec-glass-edge,#ffffff16);padding-top:10px}
+.synergy-evidence-list li small{margin-left:8px;color:var(--muted);font-size:11px}
+.synergy-evidence-list p{margin:6px 0;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.synergy-evidence-note{font-size:12px;color:var(--muted);line-height:1.4}
 .synergy-controls svg{width:22px;height:22px}
 .synergy-screen :is(.synergy-controls button,.synergy-heading button,.directory-card,summary):focus-visible{outline:2px solid var(--ec-input-focus);outline-offset:2px}
 @media not all and (forced-colors:active){
@@ -9208,7 +9240,7 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 .commander-facet-sheet .commander-facet-choice:focus-visible,.commander-facet-sheet .commander-facet-preview:focus-visible{outline:2px solid var(--chrome-accent);outline-offset:2px}
 /* Synergy: the same directory density options, with a deck-specific hierarchy. */
 .synergy-heading h1{font-size:clamp(28px,7vw,34px);line-height:1.12;letter-spacing:-.04em}
-.synergy-heading p{color:var(--ec-cinematic-champagne);font-size:16px;font-weight:650;margin:6px 0 0;overflow-wrap:anywhere}
+.synergy-heading p{color:var(--muted);font-size:14px;font-weight:550;margin:6px 0 0;overflow-wrap:anywhere}
 .synergy-heading span{display:block;color:var(--muted);font-size:13px;line-height:1.45;margin-top:5px}
 .synergy-result-count{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:1px 0 12px}
 .synergy-result-count strong{color:var(--text);font-size:22px;font-weight:650;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
@@ -9217,7 +9249,6 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 #app .synergy-screen[data-directory-grid-columns="1"] :is(.synergy-results,.synergy-owned-results,.synergy-provisional-results).directory-grid{grid-template-columns:minmax(0,1fr);max-inline-size:488px;margin-inline:auto}
 #app .synergy-screen[data-directory-grid-columns="2"] :is(.synergy-results,.synergy-owned-results,.synergy-provisional-results).directory-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-inline-size:985px;margin-inline:auto}
 
-.synergy-theme-summary{margin:-5px 0 14px;color:var(--ec-cinematic-champagne);font-size:13px;line-height:1.5;overflow-wrap:anywhere}
 
 /* Keep actual card press feedback free of unwanted transient highlights.
    Native image actions remain available while a sharper asset decodes. */
