@@ -110,9 +110,10 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
   const entryMarker = 'evercraftSocialEntry';
   const friendPanelMarker = 'evercraftFriendPanel';
   const messagePanelMarker = 'evercraftMessagePanel';
+  const profilePanelMarker = 'evercraftSocialProfilePanel';
   const messageDrafts = new Map(), readingPositions=new Map();
   let linkedMessageTrail=false, messageNextView=null;
-  let friendReturn = null;
+  let friendReturn = null, profileTrail = null;
   const panelFor = detail => detail?.fromAlert || detail?.panel==='requests' ? 'requests' :
     detail?.panel==='request-settings' ? 'request-settings' :
     detail?.panel==='blocked' ? 'blocked' :
@@ -210,7 +211,11 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       conversationScroll = 0;
       conversationAnchor = null;
       conversationFilter = '';conversationUnreadOnly=false;
-      friendReturn = null;
+      friendReturn = null; profileTrail = null;
+      if(history.state?.[profilePanelMarker]){
+        const nextState={...history.state};delete nextState[profilePanelMarker];delete nextState[messagePanelMarker];
+        history.replaceState(nextState,'',location.href);
+      }
       messageNextView = null;
       messageDrafts.clear();readingPositions.clear();
       restoreConversationFocus = false;
@@ -365,15 +370,16 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     const ops = { none: ['send'], incoming: ['accept', 'decline'], outgoing: ['cancel'], friend: ['remove'] }[person.relationship] || [];
     const labels = { send: 'Send request', accept: 'Accept', decline: 'Decline', cancel: 'Cancel request', remove: 'Remove friend' };
     if (person.relationship === 'friend') {
-      const message = button('Message', parent, () => void open('messages', person.id));
+      const message = button('Message', parent, () => options.onMessage ? options.onMessage() : void open('messages', person.id));
       message.dataset.socialAction='message';
       if(options.labelPeer) message.setAttribute('aria-label','Message '+person.display_name);
     }
     for (const action of options.compactRequest && person.relationship === 'incoming' ? ['decline','accept'] : ops) {
-      if (action === 'remove' && !options.allowRemove) continue;
+      if ((action === 'remove' && !options.allowRemove)||(action==='send'&&options.disableSend)) continue;
       const compact = options.compactRequest && ['accept','decline','cancel'].includes(action);
+      const actionHost=action==='remove' && options.dangerHost ? options.dangerHost : parent;
       const progress = node('span', '', options.statusHost || parent, { class:'social-action-state', role:'status' });
-      const control = button(compact ? '' : labels[action], parent, async () => {
+      const control = button(compact ? '' : labels[action], actionHost, async () => {
         if (writeBusy || control.disabled) return;
         if (action === 'remove' && !window.confirm('Remove this friend?')) return;
         const started = request;
@@ -435,8 +441,8 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       }
     }
     if(options.allowBlock && person.relationship!=='self'){
-      const progress=node('span','',parent,{class:'social-action-state',role:'status'});
-      const control=button('Block',parent,async()=>{
+      const progress=node('span','',options.statusHost||parent,{class:'social-action-state',role:'status'});
+      const control=button('Block',options.dangerHost||parent,async()=>{
         if(writeBusy||control.disabled)return;
         const label=person.display_name||'this player';
         if(!window.confirm('Block '+label+'? This removes the friendship and hides profiles and messages in both directions.'))return;
@@ -447,7 +453,8 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
           if(request!==started||started?.signal.aborted)return;
           window.dispatchEvent(new Event('evercraft:social-action-saved'));
           progress.textContent='Blocked.';
-          await open('friends');
+          if(options.onBlock)options.onBlock();
+          else await open('friends');
         }catch(error){
           if(request!==started||started?.signal.aborted)return;
           control.disabled=false;control.removeAttribute('aria-busy');control.textContent='Block';
@@ -458,27 +465,78 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       control.setAttribute('aria-label','Block '+person.display_name);
     }
   }
+  function currentProfileTrail(){
+    return profileTrail?.generation===accountSnapshot()?.generation ? profileTrail : null;
+  }
+  function openPeerProfile(person,filter){
+    const panel=panelFor(currentDetail);
+    profileTrail={peer:person.id,panel,requestTab:currentDetail?.requestTab==='outgoing'?'outgoing':'incoming',
+      filter:filter?.value||'',y:scrollbox.scrollTop,generation:accountSnapshot()?.generation};
+    history.pushState({...history.state,[profilePanelMarker]:true},'',hash('profile'));
+    void open('profile',person.id);
+  }
+  function returnToProfileList(){
+    const trail=currentProfileTrail();
+    if(!trail){void open('friends');return;}
+    const detail={...(trail.panel==='requests'?{panel:'requests',requestTab:trail.requestTab}:{}),
+      restoreProfile:trail};
+    void open('friends',detail);
+  }
   async function showProfile(peer) {
+    const viewing=request;
     const profile = peer && !coverage.peerProfile
       ? ((await query('friends')).find(person => person.id === peer) || null)
       : await query('profile', peer ? { peer } : {});
-    if (!profile) { intro('profile', 'empty', 'No profile details are available here.'); return; }
-    const card = node('section', null, content, { class: 'social-card social-profile' });
-    if (peer && profile.relationship === 'friend') {
-      friendAvatar(card, profile.id, profile.display_name, 'social-avatar');
-      showStatus(card,profile.id);
+    viewing.signal.throwIfAborted();
+    if (!profile || (peer && profile.id!==peer)) { intro('profile', 'empty', 'No profile details are available here.'); return; }
+    const card = node('section', null, content, { class: 'social-card social-profile social-player-profile','aria-labelledby':'social-profile-name' });
+    function paint(person,confirmation=''){
+      if(viewing.signal.aborted||request!==viewing)return;
+      const hadFocus=card.contains(document.activeElement);
+      card.replaceChildren();
+      const identity=node('div',null,card,{class:'social-profile-identity'});
+      const avatar=node('div',null,identity,{class:'social-profile-avatar'});
+      if(peer&&person.relationship==='friend'){
+        friendAvatar(avatar,person.id,person.display_name,'social-avatar');
+        showStatus(avatar,person.id);
+      }else node('span',initials(person.display_name),avatar,{class:'social-avatar','aria-hidden':'true'});
+      const name=node('h3',person.display_name,identity,{id:'social-profile-name',tabindex:'-1'});
+      if(person.handle)node('p','@'+person.handle,identity,{class:'social-profile-handle'});
+      const label={friend:'Friends',incoming:'Sent you a request',outgoing:'Request pending',self:'Your profile'}[person.relationship];
+      if(label)node('p',label,identity,{class:'social-profile-relationship'});
+      if(typeof person.bio==='string'&&person.bio.trim()&&(person.relationship==='friend'||person.relationship==='self'||person.discoverable===true))
+        node('p',person.bio,card,{class:'social-bio'});
+      const actions=node('div',null,card,{class:'social-profile-actions'});
+      const feedback=node('div',null,card,{class:'social-profile-feedback'});
+      if(confirmation)node('p',confirmation,feedback,{class:'social-player-confirmation',role:'status'});
+      if(person.relationship==='self'){
+        button('Edit Profile',actions,()=>{closeSocial();location.hash='#/profile/edit';}).dataset.socialAction='edit-profile';
+      }else{
+        // Relationship controls and account-safety controls have intentionally different groups.
+        const safety=node('details',null,card,{class:'social-profile-safety'});
+        node('summary',person.relationship==='friend'?'Manage friendship':'Privacy & safety',safety);
+        const safetyActions=node('div',null,safety,{class:'social-profile-safety-actions'});
+        renderActions(person,actions,{
+          allowRemove:true,allowBlock:coverage.blockPrivacy,dangerHost:safetyActions,statusHost:feedback,
+          ...(person.relationship==='none'&&person.accepts_requests===false&&{disableSend:true}),
+          onRelationshipChanged(next,message){paint(next,message);},
+          onMessage(){
+            if(currentProfileTrail()&&history.state?.[profilePanelMarker]){
+              markMessagePanel('thread');
+            }
+            void open('messages',person.id);
+          },
+          onBlock(){
+            if(currentProfileTrail()&&history.state?.[profilePanelMarker])history.back();
+            else void open('friends');
+          }
+        });
+        if(person.relationship==='none'&&person.accepts_requests===false)
+          node('p','This player isn’t accepting friend requests.',feedback,{class:'social-copy'});
+      }
+      if(hadFocus)(actions.querySelector('button:not(:disabled)')||name).focus({preventScroll:true});
     }
-    else node('span', initials(profile.display_name), card, { class: 'social-avatar', 'aria-hidden': 'true' });
-    const identity = node('div', null, card, { class: 'social-identity' });
-    node('p', profile.relationship === 'self' ? 'Your Social profile' : 'Social profile', identity, { class: 'social-kicker' });
-    node('h3', profile.display_name, identity);
-    if (profile.handle) node('p', '@' + profile.handle, identity, { class: 'social-copy' });
-    if (profile.bio) node('p', profile.bio, card, { class: 'social-bio' });
-    if (profile.relationship !== 'self') { renderActions(profile, card, { allowRemove: true, allowBlock: coverage.blockPrivacy }); return; }
-    button('Edit Profile',card,()=>{
-      closeSocial();
-      location.hash='#/profile/edit';
-    }).dataset.socialAction='edit-profile';
+    paint(profile);
   }
   function openFriendPanel(panel, filter) {
     friendReturn = {panel, y:scrollbox.scrollTop, filter:filter?.value || '', generation:accountSnapshot()?.generation};
@@ -916,6 +974,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     const groups = panel==='requests'
       ? [['incoming', 'Incoming requests', 'No incoming requests.'], ['outgoing', 'Sent requests', 'No pending sent requests.']]
       : [['friend', 'Your friends', 'No friends yet.']];
+    const profileRestore=detail?.restoreProfile?.generation===accountSnapshot()?.generation?detail.restoreProfile:null;
     const restored = !panel && friendReturn?.generation===accountSnapshot()?.generation ? friendReturn : null;
     if(!panel)friendReturn=null;
     const incoming=buckets.incoming.length;
@@ -937,6 +996,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         requestPanels.get(state).tab.focus({preventScroll:true});
       }
     }
+    let restoredProfileRow, restoredProfileFallback;
     for (const [state, heading, empty] of groups) {
       const members=buckets[state];
       const group = node('section', null, content, { class: 'social-card social-friend-group' });
@@ -962,11 +1022,12 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         group.setAttribute('aria-labelledby',tabId);
         requestPanels.set(state,{tab,panel:group});
       }
-      const groupTitle = node('h3', heading, group, state==='incoming' ? {tabindex:'-1'} : {});
+      const groupTitle = node('h3', heading, group, {tabindex:'-1'});
+      if(!requestTabs||state===activeRequest)restoredProfileFallback=requestTabs?requestPanels.get(state).tab:groupTitle;
       let focus = groupTitle;
       node('span', String(members.length), groupTitle, { class: 'social-count', 'aria-label': members.length + ' entries' });
       const filter = state==='friend' && members.length ? search(group, 'Search friends') : null;
-      if(filter){friendFilter=filter;filter.value=restored?.filter||'';}
+      if(filter){friendFilter=filter;filter.value=profileRestore?.filter??restored?.filter??'';}
       const entries = node('div', null, group);
       const renderFriends = () => {
         entries.replaceChildren();
@@ -976,7 +1037,8 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
           else node('span', initials(person.display_name), row, { class: 'social-avatar social-avatar-small', 'aria-hidden': 'true' });
           const compactRequest=state==='incoming' || state==='outgoing';
           if(compactRequest)row.classList.add('social-request-row');
-          const profile = button(compactRequest ? '' : person.display_name, row, () => void open('profile', person.id));
+          const profile = button(compactRequest ? '' : person.display_name, row, () => openPeerProfile(person,filter));
+          if(profileRestore?.peer===person.id)restoredProfileRow=profile;
           profile.classList.add('social-person');
           if(state==='friend'&&/^[a-z0-9_]{3,24}$/.test(person.handle||'')){
             profile.setAttribute('aria-label',person.display_name);
@@ -1007,7 +1069,14 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         if(!viewing.signal.aborted&&!requestSettingsButton.hidden)requestSettingsButton.focus({preventScroll:true});
       });
     }
-    if(restored){
+    if(profileRestore){
+      requestAnimationFrame(()=>{
+        if(viewing.signal.aborted||!dialog.open)return;
+        scrollbox.scrollTop=profileRestore.y;
+        const target=restoredProfileRow?.isConnected&&!restoredProfileRow.closest('[hidden]')?restoredProfileRow:restoredProfileFallback;
+        target?.focus({preventScroll:true});
+      });
+    }else if(restored){
       const target=restored.panel==='add' ? addButton : restored.panel==='blocked' ? blockedButton : requestsButton;
       requestAnimationFrame(()=>{
         if(viewing.signal.aborted || !dialog.open || !target?.isConnected)return;
@@ -2210,7 +2279,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     title.textContent = friendPanel==='request-settings' ? 'Friend Request Settings'
       : friendPanel==='add' ? 'Add a friend' : friendPanel==='requests' ? 'Friend Requests'
       : messagePanel==='picker' ? 'New message' : messagePanel==='groups' ? 'Group chats' : messagePanel==='thread' ? 'Conversation' : view==='profile' ? 'Profile' : 'Social';
-    exitButton.setAttribute('aria-label',friendPanel==='request-settings' ? 'Back to Friend Requests' : friendPanel ? 'Back to Friends' : messagePanel ? 'Back to Messages' : 'Back to Evercraft');
+    exitButton.setAttribute('aria-label',friendPanel==='request-settings' ? 'Back to Friend Requests' : friendPanel ? 'Back to Friends' : view==='profile'&&currentProfileTrail() ? (profileTrail.panel==='requests'?'Back to Friend Requests':'Back to Friends') : messagePanel&&history.state?.[profilePanelMarker]&&currentProfileTrail() ? 'Back to Profile' : messagePanel ? 'Back to Messages' : 'Back to Evercraft');
     const returning=dialog.dataset.messagePanel==='thread'&&view==='messages'&&!messagePanel;
     dialog.dataset.view = view;
     dialog.dataset.friendPanel = friendPanel || '';
@@ -2332,7 +2401,10 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     }).catch(()=>{});
   }
   function exitCurrent(){
-    if(currentView==='friends' && panelFor(currentDetail)){
+    if(currentView==='profile'&&currentProfileTrail()){
+      if(history.state?.[profilePanelMarker])history.back();
+      else returnToProfileList();
+    }else if(currentView==='friends' && panelFor(currentDetail)){
       forgetInvite();
       if(history.state?.[friendPanelMarker])history.back();
       else void open('friends',null);
@@ -2398,7 +2470,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     surfaceGeneration=null;request?.abort();
     content.replaceChildren();
     conversationFilter=''; conversationScroll=0; conversationAnchor=null; restoreConversationFocus=false;
-    friendReturn=null;
+    friendReturn=null; profileTrail=null;
     forgetInvite();
     const back = priorHash || '#/home';
     const reopenDrawer=returnToDrawer;
@@ -2413,7 +2485,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       else history.back();
     } else {
       if(!preserveRouteOnClose && location.hash.startsWith('#/account-')){
-        const rest={...history.state};delete rest[entryMarker];delete rest[friendPanelMarker];delete rest[messagePanelMarker];history.replaceState(rest,'',safeRoute(back));
+        const rest={...history.state};delete rest[entryMarker];delete rest[friendPanelMarker];delete rest[messagePanelMarker];delete rest[profilePanelMarker];history.replaceState(rest,'',safeRoute(back));
       }
       restoreFocus(reopenDrawer&&location.hash===back);
     }
@@ -2432,6 +2504,17 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       const openBell=()=>document.querySelector('.notify-bell')?.click();
       if(document.querySelector('.notify-bell')) openBell();
       else window.addEventListener('load',openBell,{once:true});
+    } else if(view==='profile'&&history.state?.[profilePanelMarker]){
+      if(dialog.open&&currentProfileTrail()){
+        if(currentView!=='profile')void open('profile',profileTrail.peer);
+      }else{
+        // History from another account or a reloaded document cannot reopen a peer.
+        const next={...history.state};delete next[profilePanelMarker];delete next[messagePanelMarker];
+        history.replaceState(next,'',hash('friends'));
+        void open('friends');
+      }
+    } else if(view==='friends'&&dialog.open&&currentView==='profile'&&currentProfileTrail()){
+      returnToProfileList();
     } else if (view==='profile'&&!dialog.open) {
       // Older self-account deep links and the app OAuth return still work,
       // but the destination is the original in-app Profile, not Social.

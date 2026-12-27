@@ -22,9 +22,12 @@ const blue='rgb(62, 106, 225)';
     const rowan={id:id(2),display_name:'Rowan the wandering spellsmith',handle:'rowan_player',relationship:'none',accepts_requests:true,discoverable:true,bio:'Commander on Friday evenings.'};
     const incoming={id:id(3),display_name:'Mira',handle:'mira_player',relationship:'incoming',accepts_requests:true,discoverable:true};
     const closed={id:id(4),display_name:'Private player',handle:'closed_player',relationship:'none',accepts_requests:false,discoverable:false,bio:'Private fixture text'};
-    const players=[rowan,incoming,closed],writes=[],lookups=[];
-    let holdSend=true,releaseSend,loseNext=false;
+    const roster=Array.from({length:24},(_,i)=>({id:id(20+i),display_name:'Fixture mage '+(i+1),handle:'mage_'+(i+1),relationship:'friend',accepts_requests:true,discoverable:false,bio:'Private friend biography.'}));
+    const requestPeer={id:id(60),display_name:'Awaiting player',handle:'awaiting_player',relationship:'outgoing',accepts_requests:true,discoverable:false,bio:'Do not disclose this bio.'};
+    const players=[rowan,incoming,closed,...roster,requestPeer],writes=[],lookups=[];
+    let holdSend=true,releaseSend,receiveSend,loseNext=false;
     const delayed=new Promise(resolve=>{releaseSend=resolve;});
+    const received=new Promise(resolve=>{receiveSend=resolve;});
     await ctx.addInitScript(()=>{
      localStorage.setItem('evercraft:installed-pilot:v1:session',JSON.stringify({access:'a'.repeat(43),expires:Date.now()+3600000}));
      localStorage.setItem('ec5',JSON.stringify({session:{name:'Fixture owner'},profile:{name:'Fixture owner'},decks:{fixture:{id:'fixture',name:'Disposable saved deck',kind:'sample',cmd:['gandalf-the-white'],cards:{plains:10},pr:{},runs:[],status:'complete',newAt:{},created:1,edited:1,opened:1,visibility:'private',audiences:{friends:false,pods:[],discover:false}}}}));
@@ -58,15 +61,15 @@ const blue='rgb(62, 106, 225)';
         const p=players.find(p=>p.id===packet.peer);
         assert(p,'must use exact verified peer');
         if(packet.verb==='send'){
-         if(holdSend){holdSend=false;await delayed;}
+         if(holdSend){holdSend=false;receiveSend();await delayed;}
          p.relationship='outgoing';
          if(loseNext){loseNext=false;return route.fulfill({status:503,headers,json:{}});}
-        }else if(packet.verb==='cancel'||packet.verb==='decline')p.relationship='none';
+        }else if(packet.verb==='cancel'||packet.verb==='decline'||packet.verb==='remove')p.relationship='none';
         else if(packet.verb==='accept')p.relationship='friend';
         else assert.fail('unexpected relationship verb');
         data=null;break;
        }
-       case 'inbox.read':case 'messages.list':case 'group.list':case 'group.pending':data=[];break;
+       case 'inbox.read':case 'messages.list':case 'messages.thread':case 'group.list':case 'group.pending':data=[];break;
        default:return route.fulfill({status:400,headers,json:{}});
       }
       try{return await route.fulfill({status:200,headers,json:{data}});}catch{return;}
@@ -93,6 +96,7 @@ const blue='rgb(62, 106, 225)';
     await send.evaluate(el=>{el.click();el.click()});
     await action('Sending…').waitFor();
     assert.equal(await result.getByText('Request pending').count(),0);
+    await received;
     assert.equal(writes.length,1);
     releaseSend();
     await result.getByText('Request pending',{exact:true}).waitFor();
@@ -128,7 +132,51 @@ const blue='rgb(62, 106, 225)';
     assert.equal(writes.length,count,'lookup alone never writes');
     await lookup.fill('');
     assert.equal(await result.count(),0);
-    console.log(engine+' '+width+'px '+motion+': exact player lookup, private result, confirmed send/cancel/accept, lost-ack recovery, stale lookup and fit PASS');
+    await screen.getByRole('button',{name:'Back to Friends',exact:true}).tap();
+    const filter=screen.getByRole('searchbox',{name:'Search friends'});
+    await filter.fill('Fixture mage');
+    const target=screen.getByRole('button',{name:'Fixture mage 19',exact:true});
+    await target.scrollIntoViewIfNeeded();
+    const listY=await screen.locator('.social-scrollbox').evaluate(el=>el.scrollTop);
+    assert(listY>0,'must test nonzero scroll position');
+    await target.tap();
+    const profile=screen.locator('.social-player-profile');
+    await profile.getByRole('heading',{name:'Fixture mage 19',exact:true}).waitFor();
+    assert.equal(await profile.getByText('Private friend biography.').count(),1);
+    const message=profile.getByRole('button',{name:'Message',exact:true});
+    assert.equal(await message.evaluate(el=>getComputedStyle(el).backgroundColor),blue);
+    const safety=profile.locator('.social-profile-safety');
+    assert.equal(await safety.getAttribute('open'),null);
+    await safety.locator('summary').tap();
+    assert.equal(await safety.getByRole('button',{name:'Remove friend'}).count(),1);
+    assert.equal(await profile.locator('.social-profile-actions').getByRole('button',{name:'Remove friend'}).count(),0);
+    const fit=await profile.evaluate(el=>({overflow:el.scrollWidth>el.clientWidth+1,buttons:[...el.querySelectorAll('button')].map(b=>b.getBoundingClientRect().toJSON())}));
+    assert(!fit.overflow&&fit.buttons.every(b=>b.width>=44&&b.height>=44&&b.right<=width+1));
+    await safety.locator('summary').tap();
+    await message.tap();
+    await screen.getByRole('button',{name:'Back to Profile',exact:true}).waitFor();
+    await screen.getByRole('button',{name:'Back to Profile',exact:true}).tap();
+    await profile.getByRole('heading',{name:'Fixture mage 19',exact:true}).waitFor();
+    await screen.getByRole('button',{name:'Back to Friends',exact:true}).tap();
+    await target.waitFor();
+    assert.equal(await filter.inputValue(),'Fixture mage');
+    await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Fixture mage 19');
+    const returnedY=await screen.locator('.social-scrollbox').evaluate(el=>el.scrollTop);
+    assert(Math.abs(returnedY-listY)<=2,'profile return preserves exact scroll: '+returnedY+' != '+listY);
+    await filter.fill('');
+    await screen.getByRole('button',{name:/Requests/}).first().tap();
+    await screen.getByRole('tab',{name:'Sent',exact:true}).tap();
+    await screen.getByRole('button',{name:/Awaiting player/}).first().tap();
+    await profile.getByRole('heading',{name:'Awaiting player'}).waitFor();
+    assert.equal(await profile.getByText(requestPeer.bio).count(),0);
+    await profile.getByRole('button',{name:'Cancel request',exact:true}).tap();
+    await profile.getByRole('button',{name:'Send request',exact:true}).waitFor();
+    assert.equal(await profile.getByText('Friend request canceled.').count(),1);
+    await screen.getByRole('button',{name:'Back to Friend Requests',exact:true}).tap();
+    await screen.getByRole('tab',{name:'Sent',exact:true}).waitFor();
+    assert.equal(await screen.getByRole('tab',{name:'Sent',exact:true}).getAttribute('aria-selected'),'true');
+    assert.equal(await screen.getByRole('button',{name:/Awaiting player/}).count(),0);
+    console.log(engine+' '+width+'px '+motion+': lookup, profile identity and privacy, confirmed actions, lost-ack recovery, navigation, restored scroll and fit PASS');
    }finally{await ctx.close();}
   }
  }finally{await browser.close();}

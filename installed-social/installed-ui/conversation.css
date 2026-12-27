@@ -403,3 +403,54 @@ body:has(> #staging-friends.evercraft-social-screen[open]:not([data-social-exit-
 #staging-friends .social-shell .social-player-feedback{display:grid;gap:4px;min-width:0}
 #staging-friends .social-shell .social-player-feedback p{margin:0;overflow-wrap:anywhere}
 #staging-friends .social-shell .social-player-confirmation{font-size:.8rem;line-height:1.3;color:var(--muted)}
+
+/* Player profile: the actual identity, one relationship action group, and
+   deliberately separated account-safety controls. No invented profile data. */
+#staging-friends .social-shell .social-player-profile{
+  grid-template-columns:minmax(0,1fr);align-items:stretch;gap:16px;padding:16px 12px;
+}
+#staging-friends .social-profile-identity{
+  display:grid;justify-items:center;text-align:center;gap:5px;min-width:0;padding:8px 8px 4px;
+}
+#staging-friends .social-profile-avatar{margin-bottom:6px}
+#staging-friends .social-shell .social-player-profile .social-avatar{
+  width:84px;height:84px;border-radius:50%;font-size:1.65rem;font-weight:650;
+  color:var(--social-accent-text);background:var(--ec-tonal-control);
+}
+#staging-friends .social-profile-identity h3{
+  color:var(--text);font-size:1.45rem;line-height:1.18;letter-spacing:-.025em;overflow-wrap:anywhere;max-width:100%;
+}
+#staging-friends .social-profile-handle{
+  font-size:.875rem;color:var(--muted);overflow-wrap:anywhere;max-width:100%;
+}
+#staging-friends .social-profile-relationship{
+  font-size:.8125rem;font-weight:600;color:var(--social-accent-text);line-height:1.35;margin-top:3px;
+}
+#staging-friends .social-player-profile .social-bio{
+  padding:12px 14px;border-radius:var(--ec-control-radius-wide);background:var(--ec-tonal-control);
+  text-align:start;line-height:1.5;
+}
+#staging-friends .social-profile-actions,#staging-friends .social-profile-safety-actions{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:8px;min-width:0;
+}
+#staging-friends .social-shell .social-player-profile :is(.social-profile-actions,.social-profile-safety) .btn{
+  min-height:44px;min-width:0;max-width:100%;font-size:.875rem;white-space:normal;line-height:1.25;
+}
+#staging-friends .social-profile-actions:empty,#staging-friends .social-profile-safety:not(:has(.social-profile-safety-actions>button)),#staging-friends .social-profile-feedback:not(:has(:not(:empty))){display:none}
+#staging-friends .social-profile-feedback{display:grid;gap:5px;min-width:0;overflow-wrap:anywhere}
+#staging-friends .social-profile-feedback .social-action-state:empty{display:none}
+#staging-friends .social-profile-safety{border-top:1px solid var(--ec-tonal-control);padding-top:4px}
+#staging-friends .social-profile-safety summary{
+  cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;
+  gap:8px;font-size:.875rem;font-weight:550;color:var(--muted);border-radius:var(--ec-control-radius);
+}
+#staging-friends .social-profile-safety summary::-webkit-details-marker{display:none}
+#staging-friends .social-profile-safety summary::after{
+  content:'';width:8px;height:8px;margin-right:4px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);
+}
+#staging-friends .social-profile-safety[open] summary::after{transform:rotate(45deg)}
+#staging-friends .social-profile-safety summary:focus-visible{outline:2px solid var(--social-accent);outline-offset:2px}
+#staging-friends .social-profile-safety-actions{padding-top:4px}
+#staging-friends .social-shell .social-player-profile .social-profile-safety .btn{
+  background:var(--ec-tonal-control);color:var(--neg);
+}
