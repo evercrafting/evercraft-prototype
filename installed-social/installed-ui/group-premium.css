@@ -47,10 +47,10 @@
 #staging-friends .social-shell .social-group-pane.group-premium .group-create-form fieldset label:has(:checked) {
   background:var(--ec-tonal-control-active,#38393b);color:#f3f1eb;
 }
-#staging-friends .social-shell .social-group-pane.group-premium .group-create-form fieldset input {accent-color:#e9d4a9}
+#staging-friends .social-shell .social-group-pane.group-premium .group-create-form fieldset input {accent-color:var(--social-accent)}
 #staging-friends .social-shell .social-group-pane.group-premium .group-create-form > button[type=submit] {
   width:100%;min-height:44px;border:0;border-radius:var(--ec-control-radius,14px);
-  color:#171719;background:#f2f2f4;font-weight:650;
+  color:var(--social-accent-ink);background:var(--social-accent);font-weight:650;
 }
 #staging-friends .social-shell .social-group-pane.group-premium .group-inbox .group-rows button {
   border:1px solid transparent;border-radius:var(--ec-control-radius,14px);
@@ -60,7 +60,7 @@
   background:var(--ec-tonal-control-active,#38393b);color:#e9d4a9;
 }
 #staging-friends .social-shell .social-group-pane.group-premium .group-inbox .group-rows strong {
-  background:#35302a;color:#e9d4a9;
+  background:var(--social-accent);color:var(--social-accent-ink);
 }
 #staging-friends .social-shell .social-group-pane.group-premium .group-inbox :is(.group-rows button,.group-create > summary):active {
   background:var(--ec-tonal-control-active,#38393b);
