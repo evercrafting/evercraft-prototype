@@ -28956,13 +28956,31 @@ document.addEventListener("visibilitychange",()=>{
   const syncAll=()=>document.querySelectorAll(RAIL).forEach(sync);
   let queued=false;
   const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;syncAll();});};
-  const ro=typeof ResizeObserver==="function"?new ResizeObserver(()=>syncAll()):null;
-  const watched=new WeakSet();
+  // Own observations only for mounted rails and their direct controls. Resize
+  // delivery must not resample unrelated rails or retired route elements.
+  const watched=new Map();
+  const ro=typeof ResizeObserver==="function"?new ResizeObserver(entries=>{
+    const changed=new Set();
+    for(const {target} of entries){
+      const rail=watched.get(target);
+      if(rail?.isConnected&&rail.matches(RAIL)&&(target===rail||target.parentElement===rail))changed.add(rail);
+    }
+    changed.forEach(sync);
+  }):null;
   function watch(){
     if(!ro)return;
+    const live=new Map();
     document.querySelectorAll(RAIL).forEach(rail=>{
-      for(const node of [rail,...items(rail)])if(!watched.has(node)){watched.add(node);ro.observe(node);}
+      for(const node of [rail,...items(rail)])live.set(node,rail);
     });
+    for(const node of watched.keys()){
+      if(!live.has(node)){ro.unobserve(node);watched.delete(node);}
+    }
+    for(const [node,rail] of live){
+      const existing=watched.has(node);
+      watched.set(node,rail);
+      if(!existing)ro.observe(node);
+    }
   }
   // The app mutates thousands of unrelated rows, counters, images and sheet
   // classes. Only a rail, its items, or an ancestor/inserted subtree that
@@ -28973,13 +28991,13 @@ document.addEventListener("visibilitychange",()=>{
     if(target.nodeType!==1)return false;
     if(record.type==="attributes"){
       if(target.matches(".ec-seg-indicator"))return false;
-      return target.matches(RAIL)||!!target.closest(RAIL)||!!target.querySelector(RAIL);
+      return watched.has(target)||target.matches(RAIL)||!!target.closest(RAIL)||!!target.querySelector(RAIL);
     }
     const changed=[...record.addedNodes,...record.removedNodes];
-    if(target.matches(RAIL)||target.closest(RAIL)){
+    if(watched.has(target)||target.matches(RAIL)||target.closest(RAIL)){
       return changed.some(node=>node.nodeType!==1||!node.matches(".ec-seg-indicator"));
     }
-    return changed.some(node=>node.nodeType===1&&(node.matches(RAIL)||node.querySelector(RAIL)));
+    return changed.some(node=>node.nodeType===1&&(watched.has(node)||node.matches(RAIL)||node.querySelector(RAIL)));
   }
   new MutationObserver(records=>{if(records.some(railMutation)){watch();schedule();}}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-selected","aria-pressed"]});
   addEventListener("resize",syncAll,{passive:true});
