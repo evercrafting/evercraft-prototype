@@ -8680,7 +8680,11 @@ main.magic-screen.primary-five .magic-lair-series>h3{
 .directory-search-heading>.ec-instant-picker-directory{margin-inline-start:auto;border-radius:9px}
 .ec-instant-picker-directory .directory-inline-sort{margin:0;pointer-events:none}
 .ec-instant-picker-directory .directory-sort-select{min-height:44px}
-.ec-instant-picker-trigger:focus-visible{outline:2px solid var(--ec-input-focus);outline-offset:-2px}
+/* WebKit does not always propagate :focus-visible on programmatic return
+   from a menu item. The shared pointer modality owns the visible ring, so
+   keyboard return is immediate without reviving the touch outline. */
+.ec-instant-picker-trigger:focus-visible,
+:root:not([data-ec-input-pointer]) .ec-instant-picker-trigger:focus{outline:2px solid var(--ec-input-focus);outline-offset:-2px}
 .ec-instant-picker:active :is(.sortsel,#deck-search-mode){
   background-color:var(--ec-tonal-control-active);transition-duration:0ms
 }

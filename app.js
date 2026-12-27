@@ -3594,11 +3594,16 @@ function placeInstantPicker(state){
   // jump between the trigger and a second computed position.
   const anchored=state.direct||state.compact;
   const belowSpace=Math.max(0,bottomEdge-rect.bottom-8),aboveSpace=Math.max(0,rect.top-topEdge-8);
-  panel.style.maxHeight=Math.max(1,anchored?Math.max(belowSpace,aboveSpace):bottomEdge-topEdge)+"px";
+  // offsetHeight is an integer even when the hit face sits on a fractional
+  // CSS pixel. Floor the cap and choose the larger side on a constrained
+  // menu; a fractional rounding overflow must never flip it to the smaller
+  // side and clamp it over the trigger.
+  panel.style.maxHeight=Math.max(1,Math.floor(anchored?Math.max(belowSpace,aboveSpace):bottomEdge-topEdge))+"px";
   const picked=(rows.find(({row,option})=>!row.disabled&&option.value===select.value)||rows.find(({row})=>!row.disabled))?.row;
   const height=panel.offsetHeight,selectedCenter=picked?picked.offsetTop+picked.offsetHeight/2:height/2;
   const directoryDensity=select.matches("[data-directory-grid-density]")||anchored;
-  const preferredTop=directoryDensity?(rect.bottom+height+8<=bottomEdge?rect.bottom+8:rect.top-height-8):rect.top+rect.height/2-selectedCenter;
+  const below=height<=belowSpace||belowSpace>=aboveSpace;
+  const preferredTop=directoryDensity?(below?rect.bottom+8:rect.top-height-8):rect.top+rect.height/2-selectedCenter;
   const top=Math.max(topEdge,Math.min(preferredTop,bottomEdge-height));
   panel.style.left=left+"px";
   panel.style.top=top+"px";
