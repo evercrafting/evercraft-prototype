@@ -73,6 +73,7 @@ const rows=[
    await panel.getByRole("button",{name:"Compare shortlist"}).tap();
    await panel.getByRole("heading",{name:"Your shortlist"}).waitFor();
    await panel.getByRole("heading",{name:"What changes between them"}).waitFor();
+   assert.equal(await page.locator(".archive-masthead").isVisible(),false,"search must not appear under the shortlist");
    assert.equal(await panel.getByRole("button",{name:/Build a deck with/}).count(),2);
    await visual("shortlist");
    await page.reload({waitUntil:"domcontentloaded"});

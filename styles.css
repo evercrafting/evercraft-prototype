@@ -9168,7 +9168,7 @@ main.magic-screen.primary-five .magic-lair-series>h3{
    second full-size billboard. The standard nav title takes over on scroll. */
 .directory-archive[data-archive-mode="commanders"]>.directory-hero{block-size:56px}
 .directory-archive[data-archive-mode="commanders"]>.directory-hero::after{background:linear-gradient(90deg,rgba(var(--bg-rgb),.97),rgba(var(--bg-rgb),.76) 72%,rgba(var(--bg-rgb),.76))}
-.directory-archive[data-archive-mode="commanders"]>.directory-hero>.primary-banner-caption{display:flex;align-items:center;inset:0;padding:0 16px}
+.directory-archive[data-archive-mode="commanders"]>.directory-hero>.primary-banner-caption{display:flex;align-items:center;align-self:stretch;inset:0;padding:0 16px}
 .directory-archive[data-archive-mode="commanders"]>.directory-hero #cards-title{font-size:16px;line-height:1.2;letter-spacing:-.01em;font-weight:650;margin:0}
 body.chrome #app>.bar:not(.over)+main.directory-archive[data-archive-mode="commanders"]{padding-top:var(--glass-bar-top);scroll-padding-top:var(--glass-bar-height)}
 body.chrome #app>.bar:not(.over):not(.scrolled):has(+main.directory-archive[data-archive-mode="commanders"]){background:transparent!important;border-bottom-color:transparent}
@@ -9187,6 +9187,9 @@ body.chrome #app>.bar:not(.over)+main.directory-archive[data-archive-mode="comma
 .directory-archive[data-archive-mode="commanders"] .journey-role-rail{padding-bottom:9px}
 .directory-archive[data-archive-mode="commanders"] .journey-role-section{gap:9px;padding-top:0}
 .directory-archive[data-archive-mode="commanders"] .journey-shortlist>h2:first-of-type{font-size:clamp(27px,7.2vw,34px);letter-spacing:-.035em}
+.directory-archive[data-archive-mode="commanders"].commander-journey-root:not(:has(.journey-archive)) .archive-masthead{display:none}
+.directory-archive[data-archive-mode="commanders"] .journey-mini-grid>.journey-comparison{grid-template-rows:auto 1fr auto;align-content:stretch}
+
 
 @media(min-width:760px){.directory-archive[data-archive-mode="commanders"] .commander-journey{max-width:850px;margin-inline:auto}.directory-archive[data-archive-mode="commanders"] .journey-art-hero{aspect-ratio:2}.directory-archive[data-archive-mode="commanders"] .journey-mini-grid .journey-art{aspect-ratio:1.65}}
 
