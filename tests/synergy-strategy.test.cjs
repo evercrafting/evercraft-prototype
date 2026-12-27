@@ -78,12 +78,12 @@ test('verified cached catalog ranks once and reuses exact results across deck ta
  const app=readFileSync(join(__dirname,'..','app.js'),'utf8');
  const code=app.slice(app.indexOf('function prepareDeckSynergy('),app.indexOf('function activateDeckSynergy('));
  const run={},deck={id:'gisa',cards:{cmd:1},cmd:['cmd']},state={status:'loading',checked:0,results:[],bySlug:new Map()},policy={};
- const row={name:'Exact Match',card:{name:'Exact Match'},evidence:[]};
+ const row={name:'Exact Match',card:{name:'Exact Match',oracle_id:'match',legal_commander:'legal'},evidence:[]};
  let rankings=0;
  const model={rankDeckSynergies:async()=>{rankings++;return {checked:31609,results:[row]}}};
  const sandbox={AbortController,Promise,E:deck,M:{base:'analysis'},accountShellDocument:null,
   Ht:()=>'current',hasReadinessDraft:()=>false,ue:()=>run,synergyPageState:()=>state,
-  currentCommanderRuntime:()=>policy,refreshCommanderRuntime:async()=>policy,
+  currentCommanderRuntime:()=>policy,refreshCommanderRuntime:async()=>policy,commanderLegalFor:card=>card.legal,
   EvercraftRecommendationCatalog:[row.card],loadRecommendationCatalog:async()=>true,
   recommendationCatalogRevision:'20261226',synergyModuleRequest:Promise.resolve(model),
   ee:()=>({n:'Commander'}),Ft:()=>['W'],nt:name=>name.toLowerCase(),

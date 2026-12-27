@@ -24,8 +24,8 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
   const screen=page.locator('main.synergy-screen'),bar=page.locator('#app > .bar'),glass=page.locator('#app > .primary-header-frost');
   const tiles=page.locator('.synergy-results [data-synergy-name]');
   await tiles.first().waitFor({timeout:60000});
-  assert.equal((await page.getByRole('button',{name:'Whole deck',exact:true}).innerText()).trim(),'Deck');
-  assert.equal((await page.getByRole('button',{name:'Commander',exact:true}).innerText()).trim(),'Commander');
+  assert.equal(await page.locator('#synergy-role-filter').inputValue(),'');
+  assert.equal(await page.getByRole('button',{name:'Combos',exact:true}).count(),0);
   assert.equal(await bar.getAttribute('data-shell-chrome'),'deck','retain compact deck safe-area geometry');
   assert.equal(await glass.count(),1,'reuse the single shared navigation paint plane');
   await glass.evaluate(el=>{window.synergyHeaderMaterial=el});
@@ -55,5 +55,5 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
   }
   await context.close();
  }finally{await browser.close();await host.close()}
- console.log('Synergy: Deck label, shared compact nav material, repeated card open/close and scroll restoration PASS');
+ console.log('Synergy: single discovery feed, shared compact nav material, repeated card open/close and scroll restoration PASS');
 })().catch(error=>{console.error(error);process.exit(1)});
