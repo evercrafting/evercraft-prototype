@@ -3542,6 +3542,9 @@ function placeInstantPicker(state){
   const {button,panel,rows,select}=state,rect=button.getBoundingClientRect(),viewport=window.visualViewport;
   const x=viewport?.offsetLeft||0,y=viewport?.offsetTop||0,w=viewport?.width||innerWidth,h=viewport?.height||innerHeight;
   const style=getComputedStyle(panel),preferred=parseFloat(style.getPropertyValue("--ec-picker-width"))||248;
+  const rootStyle=getComputedStyle(document.documentElement);
+  const safeTop=parseFloat(rootStyle.getPropertyValue("--sat"))||0,safeBottom=parseFloat(rootStyle.getPropertyValue("--sab"))||0;
+  const topEdge=y+safeTop+8,bottomEdge=Math.max(topEdge+1,y+h-safeBottom-8);
   const width=Math.min(Math.max(preferred,rect.width),Math.max(1,w-16));
   // Keep the glass over its selected control, near the original toolbar edge.
   // The real select and its stable hit face never move or resize.
@@ -3553,13 +3556,13 @@ function placeInstantPicker(state){
   // the larger available side; they must not cover the status/safe-area or
   // jump between the trigger and a second computed position.
   const anchored=state.direct||state.compact;
-  const belowSpace=Math.max(0,y+h-8-rect.bottom-8),aboveSpace=Math.max(0,rect.top-y-16);
-  panel.style.maxHeight=Math.max(1,anchored?Math.max(belowSpace,aboveSpace):h-16)+"px";
+  const belowSpace=Math.max(0,bottomEdge-rect.bottom-8),aboveSpace=Math.max(0,rect.top-topEdge-8);
+  panel.style.maxHeight=Math.max(1,anchored?Math.max(belowSpace,aboveSpace):bottomEdge-topEdge)+"px";
   const picked=(rows.find(({row,option})=>!row.disabled&&option.value===select.value)||rows.find(({row})=>!row.disabled))?.row;
   const height=panel.offsetHeight,selectedCenter=picked?picked.offsetTop+picked.offsetHeight/2:height/2;
   const directoryDensity=select.matches("[data-directory-grid-density]")||anchored;
-  const preferredTop=directoryDensity?(rect.bottom+height+16<=y+h?rect.bottom+8:rect.top-height-8):rect.top+rect.height/2-selectedCenter;
-  const top=Math.max(y+8,Math.min(preferredTop,y+h-height-8));
+  const preferredTop=directoryDensity?(rect.bottom+height+8<=bottomEdge?rect.bottom+8:rect.top-height-8):rect.top+rect.height/2-selectedCenter;
+  const top=Math.max(topEdge,Math.min(preferredTop,bottomEdge-height));
   panel.style.left=left+"px";
   panel.style.top=top+"px";
   if(state.compact){
@@ -28647,8 +28650,9 @@ document.addEventListener("visibilitychange",()=>{
 (()=>{
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
   const OPEN_MS=205,CLOSE_MS=175,EASE="cubic-bezier(.22,.68,.28,1)";
-  const TILE="[data-cxpick],[data-a='commander-discover-detail'],[data-a='synergy-account-card']";
-  const exactKeys=["data-directory-exact","data-magic-preview-exact","data-magic-printing-exact","data-home-exact","data-key","data-cxpick","data-synergy-name","data-synergy-owned","data-combo-card"];
+  const TILE="[data-cxpick],[data-a='commander-discover-detail']";
+  const exactKeys=["data-directory-exact","data-magic-preview-exact","data-magic-printing-exact","data-home-exact","data-key","data-cxpick"];
+  const entryTiles=TILE+",[data-a='synergy-account-card']",entryKeys=[...exactKeys,"data-synergy-name","data-synergy-owned","data-combo-card"];
   let origin=null,state=null;
   const sheetOf=()=>document.querySelector(".sheet.cdsheet");
   const foreground=sheet=>[...sheet.querySelectorAll(":scope > .sheet-chrome,:scope > .sheet-scroll")];
@@ -28677,18 +28681,18 @@ document.addEventListener("visibilitychange",()=>{
     return bitmap;
   }
   function identify(button){
-    const key=exactKeys.find(attr=>button.hasAttribute(attr));
+    const key=entryKeys.find(attr=>button.hasAttribute(attr));
     return {key,value:button.getAttribute(key),group:button.closest("[data-release-group]")?.dataset.releaseGroup||"",route:location.hash};
   }
   function findSource(s){
     if(!s.identity||s.identity.route!==location.hash)return null;
-    if(s.source?.isConnected&&s.source.matches(TILE)&&s.source.getAttribute(s.identity.key)===s.identity.value)return s.source;
+    if(s.source?.isConnected&&s.source.matches(entryTiles)&&s.source.getAttribute(s.identity.key)===s.identity.value)return s.source;
     // A refresh may replace the tile while its viewer is open. Return only to
     // the exact printing in the originating group, never another card with
     // the same oracle/name slug.
     const {key,value,group}=s.identity;
     const matches=[...document.querySelectorAll("["+key+"="+CSS.escape(value)+"]")].filter(tile=>
-      tile.matches(TILE)&&(tile.closest("[data-release-group]")?.dataset.releaseGroup||"")===group);
+      tile.matches(entryTiles)&&(tile.closest("[data-release-group]")?.dataset.releaseGroup||"")===group);
     if(matches.length!==1)return null;
     s.source=matches[0];
     return s.source;
@@ -28917,7 +28921,7 @@ document.addEventListener("visibilitychange",()=>{
     syncClip(sheet);
   }
   document.addEventListener("click",event=>{
-    const button=event.target.closest?.(TILE);
+    const button=event.target.closest?.(entryTiles);
     if(!button){origin=null;return;}
     const img=button.querySelector("img"),identity=identify(button);
     origin={button,img,identity,from:rectOf(img||button),at:performance.now()};
