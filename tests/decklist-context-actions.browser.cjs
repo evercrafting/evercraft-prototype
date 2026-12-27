@@ -26,10 +26,10 @@ const engine=process.env.EVERCRAFT_QA_ENGINE||"chromium",width=Number(process.en
   const main=page.locator("#listmain"), card=main.locator("#decklist-results .gc>.open").first();
   await card.waitFor();
   assert.equal(await main.locator("#decklist-results .pchg,#decklist-results .pl3").count(),0);
-  const priceNotes=main.locator(".decklist-price-notes span");
-  await priceNotes.nth(1).waitFor();
-  const priceBounds=await priceNotes.evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()));
-  assert(priceBounds.every((box,index)=>!index||box.top>=priceBounds[index-1].bottom-0.5),"Distinct price notes cannot overlap");
+  const price=main.locator("#decklist-stats div").filter({has:main.getByText("Est. deck value",{exact:true})});
+  await price.getByText("Est. deck value",{exact:true}).waitFor();
+  assert.equal(await price.locator("dd").count(),1,"price summary has one estimate, never coverage notes");
+  assert.equal(await main.locator(".decklist-price-notes").count(),0);
   await main.locator("#deck-search-mode").selectOption("find");
   const toolbar=main.locator(".trow"),find=main.getByRole("searchbox",{name:"Find in Deck"});
   const organize=main.getByRole("button",{name:"Decklist options",exact:true});
