@@ -26,8 +26,26 @@ const engine = process.env.EVERCRAFT_QA_ENGINE || "chromium";
         assert.equal(await page.locator("header.bar [data-a=drawer]").count(),0);
         assert.equal(await card.locator(".ec-card-print-sparkle").count(),0);
         const stats=overview.locator(".overview-key-stats");
-        assert.deepEqual(await stats.locator("dt").allTextContents(),["Effective lands","Avg. mana value","Total cards"]);
+        assert.deepEqual(await stats.locator("dt").allTextContents(),["Effective lands","Avg. mana value"]);
         assert.equal(await stats.locator("dd svg").count(),0);
+        assert.equal(await overview.locator("#ov-total").count(),1,"card count remains in the hero legality badge");
+        const layout=await overview.evaluate(el=>{
+          const stats=el.querySelector(".overview-key-stats");
+          const [lands,mana]=stats.children;
+          const rect=node=>node.getBoundingClientRect();
+          const a=rect(lands),b=rect(mana);
+          const centered=node=>Math.abs((rect(node).left+rect(node).right)-(rect(node.parentElement).left+rect(node.parentElement).right))<=2;
+          const footer=el.querySelector("#anbox");
+          return {equal:Math.abs(a.width-b.width)<=1 && Math.abs(a.top-b.top)<=1 && a.right<=b.left+1,
+            centered:[...stats.querySelectorAll("dd,dt")].every(centered),
+            aligned:Math.abs(rect(lands.querySelector("dd")).top-rect(mana.querySelector("dd")).top)<=1,
+            footer:footer===footer.parentElement.lastElementChild && rect(footer).top>=rect(el.querySelector(".overview-analytics")).bottom,
+            readable:[...stats.querySelectorAll("dd")].every(node=>parseFloat(getComputedStyle(node).fontSize)>=24)};
+        });
+        assert(Object.values(layout).every(Boolean),JSON.stringify(layout));
+        await overview.locator("#anbox").scrollIntoViewIfNeeded();
+        assert(await overview.locator("#anbox").evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight),"analysis footer remains reachable");
+
         const numbers=await stats.locator("dd").allTextContents();
         assert(numbers.every(x=>/\d/.test(x)),numbers.join(", "));
         assert.equal(await overview.locator("#herocredit").count(),1);
