@@ -798,7 +798,7 @@ async function exactLaunchShell(response) {
   if(!response?.ok)return null;
   try{
     const body=await response.clone().text();
-    return body.includes('<meta name="evercraft-shell-version" content="ec5.0.release-9af29546ce81-group-media-551629230b47">')?response:null;
+    return body.includes('<meta name="evercraft-shell-version" content="'+V+'">')?response:null;
   }catch{return null}
 }
 async function pinnedLaunch(response) {
