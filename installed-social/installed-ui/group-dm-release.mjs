@@ -9,3 +9,5 @@ export {
 
 // Independent private voice capability. Do not enable before paired provider acceptance.
 export const installedVoiceReleased=false;
+// Paired authenticated group-media acceptance must pass before activation.
+export const installedGroupMediaReleased=false;

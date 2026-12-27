@@ -8,7 +8,7 @@ const random=()=>b64(crypto.getRandomValues(new Uint8Array(32)));
 const b64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
 const token=/^[A-Za-z0-9_-]{43}$/;
 const pendingKey='evercraft:installed-pilot:v1:pending', sessionKey='evercraft:installed-pilot:v1:session';
-export function pagesClient({browser, appURL, brokerURL, authorizationURL=brokerURL, authorizationPath='/account/social/authorize', transport=fetch, now=Date.now, enrollRenewal=false, enableGroupDm=false, enableDmMedia=false, enableVoice=false, enableSharedWallpaper=false, enablePeerAvatar=false, enablePresence=false, keys=indexedDeviceKeys(browser)}){
+export function pagesClient({browser, appURL, brokerURL, authorizationURL=brokerURL, authorizationPath='/account/social/authorize', transport=fetch, now=Date.now, enrollRenewal=false, enableGroupDm=false, enableGroupMedia=false, enableDmMedia=false, enableVoice=false, enableSharedWallpaper=false, enablePeerAvatar=false, enablePresence=false, keys=indexedDeviceKeys(browser)}){
   const app=new URL(appURL), api=new URL(brokerURL), authorization=new URL(authorizationURL), callback=new URL('account-social-callback.html',app);
   const here=new URL(browser.location.href);
   const serviceOriginOK=url=>url.protocol==='https:'&&url.origin!==app.origin&&url.href===url.origin+'/';
@@ -141,6 +141,13 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
     if(!valid)throw Object.assign(Error('Invalid voice request'),{status:400});
     return privateRequest(path,{method,body,signal,extraHeaders:Object.fromEntries(input)});
   }
+  // The candidate is independently released only after the genuine group
+  // backend passes. Reuse the existing session-bound private stream.
+  async function groupMediaRequest(path,{method,body,signal}={}){
+    const {isGroupMediaRequest}=await import('./installed-ui/group-media-transport.mjs');
+    if(!isGroupMediaRequest(path,{method,body}))throw Object.assign(Error('Invalid group attachment request'),{status:400});
+    return privateRequest(path,{method,body,signal});
+  }
   // Realtime wake-up long-poll: a bare baseline read, or a read holding for a change after a numeric cursor.
   async function eventsRequest({cursor=null,signal}={}){
     if(cursor!==null&&!/^(0|[1-9][0-9]{0,17})$/.test(String(cursor)))throw Object.assign(Error('Invalid events request'),{status:400});
@@ -219,6 +226,7 @@ export function pagesClient({browser, appURL, brokerURL, authorizationURL=broker
   return {
     ...(enableDmMedia===true&&{mediaRequest}),
     ...(enableVoice===true&&{voiceRequest}),
+    ...(enableGroupDm===true&&enableGroupMedia===true&&{groupMediaRequest}),
     ...(enableGroupDm===true&&{eventsRequest}),
     ...(enableSharedWallpaper===true&&{wallpaperRequest}),
     ...(enablePeerAvatar===true&&{avatarRequest,avatarShareRequest}),
