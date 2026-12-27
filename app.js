@@ -739,10 +739,20 @@ function fullCardArtworkSource(url,quality="normal"){
   if(/^(?:\.\/)?img\/t\/[^/]+\.webp(?:[?#].*)?$/.test(url))return url.replace("img/t/","img/");
   return url;
 }
-function exactNativePreviewPNG(url){
+function exactNativePreviewPNG(url,card,printing,back=false){
   if(typeof url!=="string")return "";
   const match=url.match(/^https:\/\/cards\.scryfall\.io\/(small|normal|large|png)\/(front|back)\/([a-f0-9])\/([a-f0-9])\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})\.(?:jpg|png)([?#].*)?$/i);
-  if(!match)return "";
+  if(!match){
+    // Bundled complete scans can also be lifted by the OS without their CSS
+    // corner clip. Resolve only proven front-face bundled identities.
+    if(back||!card)return "";
+    const id=printing?.id||card.sid;
+    if(!exactArtworkPrinting(id))return "";
+    const local=url.replace(/^\.\//,"").split(/[?#]/)[0];
+    if(local!=="img/upcoming/"+id+".webp"&&
+       !(id===card.sid&&local==="img/"+card.s+".webp"))return "";
+    return "https://cards.scryfall.io/png/front/"+id[0]+"/"+id[1]+"/"+id+".png";
+  }
   return "https://cards.scryfall.io/png/"+match[2]+"/"+match[3]+"/"+match[4]+"/"+match[5]+".png"+(match[6]||"");
 }
 function isReadableCardArtwork(url){
@@ -14532,7 +14542,7 @@ function Od(e,t){if(L.back&&t===0){const back=reverseFaceArtwork(e,ge(e),true);i
     if(L.list.length<2&&offset)continue;
     const card=$i(offset);
     if(!card)continue;
-    if(offset===0&&typeof touchRouteMedia!=="undefined"&&touchRouteMedia.matches&&!navigator.connection?.saveData)Zn([exactNativePreviewPNG(Od(card,offset))],false);
+    if(offset===0&&typeof touchRouteMedia!=="undefined"&&touchRouteMedia.matches&&!navigator.connection?.saveData)Zn([exactNativePreviewPNG(Od(card,offset),card,ge(card),L.back)],false);
     if(Math.abs(offset)<=1)Zn([reverseFaceArtwork(card,ge(card),true)],offset===0);
     if(["upgrades","synergy"].includes(M.base)){
       if(Math.abs(offset)<=2)Zn(synergyThumbnailSources(card),offset===0);
@@ -16396,7 +16406,7 @@ function showEnlargedNeighbor(view,index,next,direction,animate=true){
   if(image.naturalWidth&&image.naturalHeight)view.ar=image.naturalWidth/image.naturalHeight;
   view.neighbors.delete(index);
   view.i=index;
-  view.img=image;
+  view.img=image;view.nativeLiftImage=null;
   view.c=next.card;
   view.printing=next.printing;
   view.lo=view.front=next.url;
@@ -16899,7 +16909,7 @@ function settleEnlargedNativePreview(view){
   if(!request?.image||W!==view||view.finished||view.phase!=="open"||view.dragging||view.slide||view.faceTurn||
      view.artSettle||view.requestedIndex!=null||view.s!==1||view.d.classList.contains("is-card-pulling")||
      view.back!==request.back||view.i!==request.index||view.c!==request.card||
-     exactNativePreviewPNG(view.lo)!==request.source)return;
+     view.nativeLiftImage===view.img||exactNativePreviewPNG(view.lo,view.c,view.printing,view.back)!==request.source)return;
   const old=view.img,next=request.image;
   if(next.isConnected||next.naturalWidth<745||next.naturalHeight<1000||
      next.naturalWidth<old.naturalWidth||next.naturalHeight<old.naturalHeight)return;
@@ -16914,7 +16924,7 @@ function settleEnlargedNativePreview(view){
 }
 function prepareEnlargedNativePreview(view,{retry=false}={}){
   if(typeof touchRouteMedia==="undefined"||!touchRouteMedia.matches||W!==view||view.finished)return;
-  const source=exactNativePreviewPNG(view.lo);
+  const source=exactNativePreviewPNG(view.lo,view.c,view.printing,view.back);
   if(!source||source===view.lo)return;
   // Prepare the exact transparent source without taking existing native
   // image actions away on a cold or offline connection.
@@ -16934,7 +16944,7 @@ function prepareEnlargedNativePreview(view,{retry=false}={}){
 function settleEnlargedResolution(view){
   const request=view.resolutionRequest,old=view.img,next=request?.bitmap;
   if(!next||W!==view||view.finished||view.phase!=="open"||view.dragging||view.slide||view.faceTurn||
-     view.artSettle||view.requestedIndex!=null||view.s!==1||view.img!==request.image||view.c!==request.card||
+     view.artSettle||view.requestedIndex!=null||view.s!==1||view.nativeLiftImage===view.img||view.img!==request.image||view.c!==request.card||
      view.i!==request.index||view.back!==request.back||next.isConnected)return;
   view.resolutionRequest=null;
   if(!next.naturalWidth||next.naturalWidth<old.naturalWidth||next.naturalHeight<old.naturalHeight)return;
@@ -16970,7 +16980,7 @@ function warmCurrentDetailResolution(){
   const shown=image.getAttribute("src");
   // Only the selected detail, never the entire printings strip or browse grid.
   // The normal image gets its own ready cache entry before the next tap.
-  Zn([shown,preferred,touchRouteMedia.matches?exactNativePreviewPNG(preferred):""],false);
+  Zn([shown,preferred,touchRouteMedia.matches?exactNativePreviewPNG(preferred,selection?.card,selection?.printing,selection?.back):""],false);
 }
 function Sa(e,showBack=false,stabilizing=false){
   if(W){
@@ -17004,7 +17014,7 @@ function Sa(e,showBack=false,stabilizing=false){
     }
     if(showBack)Gd();
   }
-  const nativeSource=typeof exactNativePreviewPNG==="function"&&typeof touchRouteMedia!=="undefined"&&touchRouteMedia.matches?exactNativePreviewPNG(url):"";
+  const nativeSource=typeof exactNativePreviewPNG==="function"&&typeof touchRouteMedia!=="undefined"&&touchRouteMedia.matches?exactNativePreviewPNG(url,selection.card,selection.printing,selection.back):"";
   const nativeReady=nativeSource&&readyArtwork.get(nativeSource);
   if(nativeReady?.naturalWidth>=Math.max(745,e.naturalWidth||0)&&nativeReady.naturalHeight>=Math.max(1000,e.naturalHeight||0)){open(nativeReady,nativeSource);return}
   const cached=readyArtwork.get(url);
@@ -17257,7 +17267,13 @@ function ro(e){if(e.s<=1){e.s=1,e.tx=0,e.ty=0;return}var t=(e.f.w*e.s-e.f.w)/2+4
     if(s?.axis==="y"&&(t.s===1||s.zoomedGrip)&&!reduced.matches)
       paintEnlargedPull(cardPullFrame((s.pullOrigin||0)+(s.zoomedGrip?s.down:t.ty),s.height,true,sharedReveal));
   }}
-e.addEventListener("pointerdown",function(d){if(!closing&&t.phase!=="closing"&&t.phase!=="leaving"&&!d.target.closest(".lb-x,.lb-flip")){t.resolutionRequest=null;if(t.artSettle&&t.s===1){
+// Native image lift may cancel the pointer before the OS menu appears.
+  // Freeze the actual image (not just its URL) until a fresh completed touch
+  // or a different card/face takes over. Never prevent the OS card actions.
+  e.addEventListener("contextmenu",event=>{
+    if(event.target===t.img&&(event.isTrusted||t.dragging)){t.nativeLiftImage=t.img;t.resolutionRequest=null;}
+  });
+  e.addEventListener("pointerdown",function(d){if(!closing&&t.phase!=="closing"&&t.phase!=="leaving"&&!d.target.closest(".lb-x,.lb-flip")){t.resolutionRequest=null;if(t.artSettle&&t.s===1){
   const visible=getComputedStyle(t.img).transform;
   const matrix=visible==="none"?null:new DOMMatrixReadOnly(visible);
   t.tx=matrix?.m41||0;t.ty=0;Ze(t,false);
@@ -17292,6 +17308,13 @@ if((t.slide||t.requestedIndex!=null)&&!(s.axis==="y"&&t.directoryDetailSource)){
 if(s.axis==="x"){t.tx=s.tx+w-(s.handoffX||0);t.ty=0}else{const down=Math.max(0,k-(s.handoffY||0));if(s.zoomedGrip)s.down=down;else{t.tx=0;t.ty=down;}cardPullSample(s,d.clientY)}
 draw()}}});function u(d){if(!n[d.pointerId])return;flush();var f=n[d.pointerId],pan=r;t.dragging=Object.keys(n).length>1;
     if(!t.dragging){
+      if(d.type!=="pointerup"&&s&&!s.axis&&!l&&d.pointerType==="touch"&&performance.now()-s.t>=300){
+        t.nativeLiftImage=t.img;t.resolutionRequest=null;
+      }else if(d.type==="pointerup"&&t.nativeLiftImage===t.img&&s&&
+        (s.axis||performance.now()-s.t<300)){
+        t.nativeLiftImage=null;
+      }
+
       if(t.afterDrag){queueMicrotask(t.afterDrag);t.afterDrag=null}
       queueMicrotask(()=>{drainEnlargedSteps(t);settleEnlargedNativePreview(t)});
     }
@@ -17333,7 +17356,7 @@ async function Gd(){
     const url=await decodedFaceArtwork(back?reverse:view.front,
       back?reverseFaceArtwork(card,printing,false):null);
     await animateCardTurn(view.img,current,()=>{
-      view.back=back;
+      view.back=back;view.nativeLiftImage=null;
       updateFaceControl(button,reverse,back);
       view.lo=url;
       view.img.src=url;
