@@ -23,6 +23,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+      actions: read # Only to verify queued-run identity and timestamps
     outputs:
       pr: ${{ steps.pr.outputs.pr }}
       head: ${{ steps.pr.outputs.head }}
