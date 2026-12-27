@@ -42,7 +42,7 @@ if(unchangedAutomaticFailure({status:previous,repo,main})){
   const run=!automaticHead&&/^[1-9][0-9]*$/.test(runId)?
     await api('repos/'+repo+'/actions/runs/'+runId).catch(()=>null):null;
   if(automaticHead||queuedBeforeFailure({status:previous,repo,main,runId,run})){
-    console.log('Unchanged failed candidate: automatic signal or dispatch queued before failure; no expensive checks restarted. A deliberate post-failure incident dispatch remains available.');
+    console.log(automaticHead?'Unchanged automatic failed candidate; no expensive checks restarted. A deliberate post-failure incident dispatch remains available.':'Unchanged failed candidate: dispatch queued before failure; no expensive checks restarted. A deliberate post-failure incident dispatch remains available.');
     out('pr','');process.exit(0);
   }
 }

@@ -31,9 +31,9 @@ test('existing base failure still distinguished from a new regression; removed s
   assert.match(r.stdout,/removed\s+removed/);assert.match(r.stdout,/baseline failed/);
   assert.match(r.stdout,/VALIDATION TIMING head_suites=2 base_suites=1/);
 });
-test('trusted base checkout is reused only for exact candidate; failed result survives summary',()=>{
+test('trusted runner and base are checked out separately only for exact candidate; failed result survives summary',()=>{
   const y=readFileSync(workflow,'utf8'),job=y.split('\n  tests:')[1].split('\n  std-rules:')[0];
   assert.match(job,/if: needs\.resolve\.outputs\.behind == '0'\s+with:\s+ref: \$\{\{ needs\.resolve\.outputs\.main \}\}\s+path: base/);
-  assert.doesNotMatch(job,/path: trusted/);assert.match(job,/if node base\/\.github\/release\/run-suites\.mjs base head \| tee/);
+  assert.match(job,/if: needs\.resolve\.outputs\.behind == '0'\s+with:\s+ref: \$\{\{ needs\.resolve\.outputs\.main \}\}\s+path: trusted/);assert.match(job,/if node trusted\/\.github\/release\/run-suites\.mjs base head \| tee/);
   assert.match(job,/result=\$\?[\s\S]+GITHUB_STEP_SUMMARY[\s\S]+exit "\$result"/);
 });

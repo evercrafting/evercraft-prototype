@@ -65,8 +65,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      # One immutable base checkout supplies the trusted runner and baseline
-      # suites. Behind-main reconciliation never executes either suite.
+      # Retain independently checked out trusted runner and baseline trees.
+      # Behind-main reconciliation never executes either suite.
+      - uses: actions/checkout@v4
+        if: needs.resolve.outputs.behind == '0'
+        with:
+          ref: ${{ needs.resolve.outputs.main }}
+          path: trusted
+          persist-credentials: false
       - uses: actions/checkout@v4
         if: needs.resolve.outputs.behind == '0'
         with:
@@ -98,7 +104,7 @@ jobs:
         run: |
           set -o pipefail
           # Preserve failure exit status while publishing diagnostic evidence on both outcomes.
-          if node base/.github/release/run-suites.mjs base head | tee "$RUNNER_TEMP/suites.txt"; then
+          if node trusted/.github/release/run-suites.mjs base head | tee "$RUNNER_TEMP/suites.txt"; then
             result=0
           else
             result=$?
