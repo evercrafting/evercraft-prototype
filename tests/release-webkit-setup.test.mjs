@@ -81,5 +81,7 @@ test('all three isolated mobile runners use the same bounded helper before manda
     assert.ok(start>=0);
   }
   const registry=yaml.split('  additive-browser-regressions:\n')[1].split('  mobile:\n')[0];
-  assert.match(registry,/prepare-webkit\.mjs[\s\S]*?timeout --signal=TERM --kill-after=5s 360s node \.github\/release\/run-mobile-regressions\.mjs/);
+  assert.match(registry,/export EVERCRAFT_QA_ENGINE=webkit[\s\S]*?registry_budget=720s[\s\S]*?else[\s\S]*?export EVERCRAFT_QA_ENGINE=chromium[\s\S]*?registry_budget=360s/);
+  assert.equal((registry.match(/registry_budget=/g)||[]).length,2);
+  assert.match(registry,/prepare-webkit\.mjs[\s\S]*?timeout --signal=TERM --kill-after=5s "\$registry_budget" node \.github\/release\/run-mobile-regressions\.mjs/);
 });
