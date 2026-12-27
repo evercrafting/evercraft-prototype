@@ -59,3 +59,26 @@ The native deck selector, floating notices, and the local Add Cards header contr
 Use `ec-floating-control` for independent dismiss X, contextual Back, floating deck return, and viewer previous/next buttons. Keep the existing semantic button or anchor and route callback. Put only the existing rounded icon inside; the component owns the 44 px target, 18 px glyph, smoked circle, press scale, reduced-motion fallback and keyboard focus. It does not own positioning or gesture state. Social's existing versioned close controls share these styles through scoped compatibility selectors. Inline navigation, tab rows, filtering, and remove actions are unaffected.
 
 The global drawer's shared background-only material uses the established dense `.94` smoke tint to maintain legible foreground on WebKit even if blur compositing differs. Profile entry paint uses the ordinary shared tonal utility role. Do not change its single native scrollport, stationary official wordmark, fixed stacking, presence or dock behavior when altering chrome. Confirm actual drawer scroll, navigation and both engines with the Settings/menu route regression.
+
+## Permanent popup identity
+
+The owner approved the native selection menu's quality as inspiration. EverCraft's own small action menus now use the original shared graphite-glass palette (`--ec-popup-*`), one neutral diffuse highlight, rounded compact corners, and a brief, interruption-safe scale/opacity transition (180 ms open / 140 ms close). A small popup must not use a card-relative bottom anchor when the existing menu is anchored to the dock. Native selects stay native; do not reproduce their proprietary UI or replace semantics. Existing larger sheets, search popovers and Social dialogs reuse the palette with their own established mount, scrolling, focus, geometry and swipe behavior; dense sheets retain opaque fallbacks. Use only a paint-only blur, with reduced-motion/transparency support; no live filter on the text, stacked shadows, white flashes, card movement or animated blur. The card viewer artwork, full-screen workspaces, native menu controls, dock and immersive chat view are independent and keep their approved treatments. Preserve action order, destructive semantics, keyboard focus and gesture endpoints. New app-owned popups must use the shared palette/motion instead of local menu styling.
+
+## Permanent card-viewer top chrome contract
+
+Card detail (Home/Discovery/Directory/New Releases and lookup flows), the deck
+viewer (including Deck Edit), and fullscreen use the same safe-area-relative
+X and centered grip anchors. Detail sheets reserve their card-specific viewport
+frame; do not clamp that frame back to the old variable-height utility sheet.
+The grip glyph retains the same position whether the learned-swipe hint is
+present or not. Keep the existing detail sheet hint-free; the existing viewer
+and fullscreen hint remain available until learned. Never attach the X or grip to the zooming artwork or add a
+second entrance transform/fade. On detail-to-fullscreen entry, the source pair
+stops painting and hit testing synchronously and the fullscreen pair is visible
+at its resting geometry from the first artwork frame. On committed dismissal
+only the artwork travels, outgoing chrome is absent, and the source pair
+resumes ownership after the full viewer stops painting. Preserve the existing
+drag/cancel, exact printing, artwork readiness, keyboard focus, and scroll
+restoration. Utility sheets and unrelated navigation keep their own geometry.
+The additive card-chrome unit regression and held real-frame mobile viewer
+journey enforce this contract (including repeated opens and return).

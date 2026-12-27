@@ -66,7 +66,7 @@ async function main() {
       await check.tap();
       await page.getByText("Card lookup interrupted", { exact: true }).waitFor();
       const retry = page.getByRole("button", { name: "Retry lookup" });
-      assert.deepEqual(await retry.evaluate(el=>{const c=getComputedStyle(el);return [c.backgroundColor,c.borderTopColor,el.getBoundingClientRect().height]}),["rgb(41, 42, 44)","rgba(0, 0, 0, 0)",44]);
+      assert.deepEqual(await retry.evaluate(el=>{const c=getComputedStyle(el);return [c.backgroundColor,c.borderTopColor,el.getBoundingClientRect().height]}),["rgb(31, 31, 31)","rgba(0, 0, 0, 0)",44]);
       assert.equal(await input.inputValue(), list);
 
       offline = false;
@@ -115,7 +115,7 @@ async function main() {
       const summaries=await panel.locator("details>summary").evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().height));
       assert(summaries.length>=2&&summaries.every(h=>h>=44),JSON.stringify(summaries));
       const edit=panel.getByRole("button",{name:"Edit list",exact:true});
-      assert.deepEqual(await edit.evaluate(el=>{const c=getComputedStyle(el);return [c.backgroundColor,c.borderTopColor,el.getBoundingClientRect().height]}),["rgb(41, 42, 44)","rgba(0, 0, 0, 0)",44]);
+      assert.deepEqual(await edit.evaluate(el=>{const c=getComputedStyle(el);return [c.backgroundColor,c.borderTopColor,el.getBoundingClientRect().height]}),["rgb(31, 31, 31)","rgba(0, 0, 0, 0)",44]);
       assert.equal(await input.inputValue(), warnedList);
       assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.ec5).decks), beforeReview, "review must not write");
       const appearance = await confirm.evaluate(el => {

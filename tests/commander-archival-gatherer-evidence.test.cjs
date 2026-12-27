@@ -8,13 +8,13 @@ const expected={
   rows:98,
   bindings:183,
   coverage:{
-    approvedExact:2963,
+    approvedExact:2965,
     approvedIdentical:4373,
     eligiblePrintings:12158,
     held:3850,
     missing:60,
     uniqueIllustrations:6087,
-    unreviewed:912
+    unreviewed:910
   },
   sets:{"10e":7,bok:23,chk:35,inv:13,sok:20},
   digest:"ea5106836a5e97ba064b2c7c5350886a3c220694fbbfda88394a833bfac1adf1"

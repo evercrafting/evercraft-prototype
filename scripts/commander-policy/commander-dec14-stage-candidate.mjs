@@ -37,7 +37,7 @@ export function stageReviewedCommanderCandidate({directory,baselineFile,rulesFil
 }
 if(process.argv[1]&&new URL(import.meta.url).pathname===process.argv[1]){
  const [directory,baselineFile,rulesFile,statusFile,observationFile,predecessor,producerRevision,producerRunId]=process.argv.slice(2);
- need(process.env.GITHUB_EVENT_NAME==='schedule','Candidate preparation is reserved to the scheduled publisher');
+ need(['schedule','workflow_dispatch','push'].includes(process.env.GITHUB_EVENT_NAME)&&process.env.GITHUB_REF==='refs/heads/main','Protected main publisher only');
  const staged=stageReviewedCommanderCandidate({directory,baselineFile,rulesFile,statusFile,observationFile,predecessor,producerRevision,producerRunId,now:new Date().toISOString()});
  writeFileSync(join(directory,'registry.json'),staged.registry);
  writeFileSync(join(directory,'candidate-receipt.json'),staged.receipt);

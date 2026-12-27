@@ -701,7 +701,7 @@ class Compiler(unittest.TestCase):
         self.assertEqual(manifest["unavailable"], {art_identifier(i):"missing" for i in (2,3,4)})
         self.assertEqual(diagnostics, {"sourceRows":4,"unusableEvidence":{
             "front":1, "language":1, "oracle":1, "set":1}, "exactFullCardFrontEvidence":0,
-            "missingFullCardFrontEvidence":4, "heldByReason":{}})
+            "missingFullCardFrontEvidence":4, "heldByReason":{}, "exactProviderFallbacks":0})
 
     def test_provider_crossover_tags_hold_even_a_matching_illustration(self):
         diagnostics = {}
@@ -1066,12 +1066,20 @@ class Publisher(unittest.TestCase):
         self.assertIn("if: github.ref == 'refs/heads/main'", workflow)
         self.assertIn("add -A -- releases.json catalog.json catalog", workflow)
         self.assertIn("environment: evercraft-card-data-publisher", workflow)
+        self.assertIn("tests/commander-artwork-framing-publisher.test.py --require-decoder", workflow)
+        self.assertIn("EVERCRAFT_FRAMING_DECODER_READY=0", workflow)
+        self.assertNotIn("continue-on-error", workflow)
         env = {"GITHUB_ACTIONS":"true", "GITHUB_REPOSITORY":"evercrafting/evercraft-prototype",
                "GITHUB_REF":"refs/heads/main", "GITHUB_EVENT_NAME":"schedule",
                "EVENT":"schedule", "SCHEDULE":"51 12 * * *"}
         self.assertTrue(sync.scheduled_commander_artwork(env))
+        self.assertTrue(sync.scheduled_commander_framing(env))
+        self.assertTrue(sync.scheduled_commander_framing({**env, "SCHEDULE":"7,37 * * * *"}))
+        self.assertTrue(sync.scheduled_commander_framing({**env, "GITHUB_EVENT_NAME":"push", "EVENT":"push", "SCHEDULE":""}))
+        self.assertFalse(sync.scheduled_commander_framing({**env, "GITHUB_EVENT_NAME":"workflow_dispatch", "EVENT":"workflow_dispatch"}))
         for field in env:
             self.assertFalse(sync.scheduled_commander_artwork({**env, field:"different"}))
+            self.assertFalse(sync.scheduled_commander_framing({**env, field:"different"}))
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp)
             current = art_card(1, reprint=True, finishes=["nonfoil"], scryfall_uri="https://scryfall.com/card/test",

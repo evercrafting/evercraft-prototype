@@ -4,11 +4,11 @@ import {mountPeerPresence, mountOwnPresence} from './presence-controls.mjs?v=pre
 import {alertSettings} from './chat-local.mjs';
 import {chatKey,chatTools,plainBody,waitForRetry} from './hub-tools.mjs';
 import { mountDmWallpaper } from './dm-wallpaper-messaging.mjs';
-import { installUsernameSetup, usernameHandle } from './username-setup.mjs?v=username-lowercase1';
-import { observeAccountProfile, commitVerifiedSocialProfile } from './profile-account-avatar.mjs?v=profile-polish1-save-draft1-photo-editor2-privacy-rows1';
+import { installUsernameSetup, usernameHandle } from './username-setup.mjs?v=username-lowercase1-synconboarding1';
+import { observeAccountProfile, commitVerifiedSocialProfile } from './profile-account-avatar.mjs?v=profile-polish1-save-draft1-photo-editor2-privacy-rows1-syncwriter1-synconboarding1';
 import { friendInviteLink, formatFriendCode, parseFriendInvite, scanFriendCamera } from './friend-invite.mjs';
 import { conversationPreview, privateThreadMemory, timeLabel } from './message-interaction-messaging.mjs';
-import { pagesClient } from '../pages-client-avatar.mjs?v=presence-checked1';
+import { pagesClient } from '../pages-client-avatar.mjs?v=presence-checked1-shared-session1-reject2';
 import { installedSocialTransport, targetCoverage } from './installed-transport.mjs';
 import { mountSharedWallpaper } from './dm-shared-wallpaper.mjs';
 import { mountDmMediaPicker } from './dm-media-picker.mjs';
@@ -89,6 +89,20 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
   requestSettingsButton.hidden=true;
   sectionIcon(requestSettingsButton,'settings');
   let request, currentView, currentDetail, priorHash, originFocus, writeBusy = false;
+  let surfaceGeneration=null;
+  // Private library mounting must not remove this permanent, independent
+  // authenticated dialog. Expose only a root and a verified-session fence,
+  // never the broker, session credential, request function or user data.
+  Object.defineProperty(window,'EvercraftInstalledSocialSurface',{value:Object.freeze({
+    root:dialog,
+    isCurrent:()=>dialog.open&&Number.isSafeInteger(surfaceGeneration)&&
+      accountSnapshot()?.state==='signed-in'&&accountSnapshot()?.generation===surfaceGeneration,
+    withdraw(){
+      surfaceGeneration=null;request?.abort();content.replaceChildren();
+      currentView=null;currentDetail=null;originFocus=null;returnToDrawer=false;
+      if(dialog.open){preserveRouteOnClose=true;dialog.close();}
+    }
+  })});
   let preserveRouteOnClose = false, returnToDrawer = false, exitMotion;
   let lastEntry = null;
   const entryMarker = 'evercraftSocialEntry';
@@ -758,7 +772,9 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     node('small','Turn off to stop new requests. Existing friends stay connected.',copy);
     const toggle=node('input',null,label,{type:'checkbox',role:'switch','aria-label':'Allow friend requests'});
     toggle.disabled=true;
-    const feedback=node('p','Loading setting…',group,{role:'status',class:'social-copy'});
+    const prepared=window.EvercraftAccount?.profileSettings?.();
+    const ready=prepared?.relationship==='self'&&typeof prepared.accepts_requests==='boolean';
+    const feedback=node('p',ready?'':'Loading setting…',group,{role:'status',class:'social-copy'});
     const readSelf=async()=>{
       const profile=await query('profile');
       if(!live()||profile?.relationship!=='self'||typeof profile.accepts_requests!=='boolean')throw Error('Social settings unavailable');
@@ -766,7 +782,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     };
     let confirmed;
     try {
-      confirmed=(await readSelf()).accepts_requests;
+      confirmed=(ready?prepared:await readSelf()).accepts_requests;
       toggle.checked=confirmed;toggle.disabled=false;feedback.textContent='';
     } catch(error) {
       if(!live())return;
@@ -788,6 +804,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         await commitVerifiedSocialProfile({api,data,settings,live,signal:started.signal});
         if(!live())return;
         confirmed=next;toggle.checked=confirmed;
+        void window.EvercraftAccount?.getStatus?.({force:true});
         feedback.textContent='Saved.';
       } catch {
         if(!live())return;
@@ -1545,7 +1562,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
         node('strong','Chat background',panel);
         node('p','Only you can see this photo, on this device.',panel);
         const wallpaperInput=node('input',null,panel,{type:'file',accept:'image/jpeg,image/png,image/webp,image/gif',hidden:''});
-        const pick=button('Choose photo',panel,()=>wallpaperInput.click());
+        const pick=button('Choose photo',panel,()=>{if(!window.EvercraftAttachmentSource?.(pick,wallpaperInput))wallpaperInput.click();});
         const status=node('p','',panel,{role:'status'});
         const remove=button('Remove background',panel,()=>void update(()=>skin.clear()));
         remove.disabled=!hasWall;
@@ -2126,6 +2143,8 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     request?.abort();
     const started = new AbortController();
     request = started;
+    const initialAccount=accountSnapshot();
+    surfaceGeneration=initialAccount?.state==='signed-in'?initialAccount.generation:null;
     if(view==='friends' && detail===undefined && pendingInvite())detail=pendingInvite();
     currentView = view;
     currentDetail = detail;
@@ -2205,6 +2224,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
       if(session?.state==='signed-out')throw Object.assign(Error('No verified account session'),{status:401});
       if(session?.state!=='signed-in')
         throw Object.assign(Error('Account check unavailable'),{status:503,accountCheck:true});
+      surfaceGeneration=session.generation;
       if(starting){warmOverview();warmFriendInvite();}
       await ({ profile: showProfile, friends: showFriends, messages: showMessages }[view])(detail);
       if (!started.signal.aborted) {
@@ -2337,7 +2357,7 @@ import { installedGroupDmReleased, installedDmMediaReleased, installedPeerAvatar
     exitMotion?.cancel();
     exitMotion=null;
     delete dialog.dataset.socialExitMotion;
-    request?.abort();
+    surfaceGeneration=null;request?.abort();
     content.replaceChildren();
     conversationFilter=''; conversationScroll=0; conversationAnchor=null; restoreConversationFocus=false;
     friendReturn=null;

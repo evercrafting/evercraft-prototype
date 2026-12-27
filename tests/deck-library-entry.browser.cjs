@@ -76,7 +76,7 @@ const baseline=process.env.EVERCRAFT_LIBRARY_BASELINE==="1";
   if(baseline)return;
   assert(enabledBefore&&focused,"Always-visible search focuses on the first tap");
   assert.deepEqual(before.box,after.box);
-  assert.deepEqual([after.fill,after.edge,after.radius,after.outline],["rgba(16, 18, 20, 0.76)","rgba(255, 255, 255, 0.13)","14px","none"]);
+  assert.deepEqual([after.fill,after.edge,after.radius,after.outline],["rgb(31, 31, 31)","rgba(0, 0, 0, 0)","14px","none"]);
   assert(edits.slice(1,6).every(x=>x.same),"Stable result sets retain the exact cover nodes");
   assert.equal(await input.evaluate(el=>el===document.activeElement),true);
   assert.equal(await cover.getAttribute("src"),initialArt);

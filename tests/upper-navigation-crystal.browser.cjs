@@ -60,6 +60,24 @@ function whiteCore(png,box){
      await page.goto(server.base+'#/'+route,{waitUntil:'domcontentloaded'});
      await page.locator('#app>main.screen').waitFor();
    }
+   // Real installed-route owners, not just the isolated material fixture.
+   await visit('home');
+   const dock=page.locator('#dock .cap-in').first();
+   const paint=async el=>el.evaluate(e=>{
+     const p=getComputedStyle(e,'::before'),fg=getComputedStyle(e);
+     return {color:p.backgroundColor,blur:p.backdropFilter||p.webkitBackdropFilter,foreground:fg.backdropFilter||fg.webkitBackdropFilter};
+   });
+   await dock.waitFor();
+   const dockPaint=await paint(dock);
+   assert.equal(dockPaint.color,'rgba(16, 18, 20, 0.78)',"real bottom bar uses the historical smoked-glass color");
+   assert.match(dockPaint.blur,/blur\(/);assert.equal(dockPaint.foreground,'none');
+   await page.getByRole('button',{name:'Open menu',exact:true}).press('Enter');
+   const drawer=page.locator('body > .drawer[data-shell-overlay].on');
+   await drawer.waitFor();
+   const drawerPaint=await paint(drawer);
+   assert.equal(drawerPaint.color,'rgba(16, 18, 20, 0.78)',"real sidebar uses the historical smoked-glass color");
+   assert.match(drawerPaint.blur,/blur\(/);assert.equal(drawerPaint.foreground,'none');
+   await drawer.getByRole('button',{name:'Close menu',exact:true}).press('Enter');await drawer.waitFor({state:'detached'});
    for(const route of [...scrolling,'tools']){
      await visit(route);
      await page.locator('.primary-five-banner img').evaluate(i=>i.decode());
@@ -69,7 +87,7 @@ function whiteCore(png,box){
      assert.equal(first.route,route==='tools'?'context':'primary');
      assert.equal(first.navLayer,'20');assert.equal(first.dockLayer,'45');
      if(route!=='tools')assert.equal(first.glassLayer,'19');
-     assert.equal(first.filter,'none');assert.equal(first.tint,'rgb(16, 18, 20)');
+     assert.equal(first.filter,'none');assert.equal(first.tint,'rgb(16, 16, 16)');
      assert.equal(first.transform,'none');assert.equal(first.opacity,'1');
      assert.equal(first.count,route==='tools'?0:1);
      if(route==='tools'){
@@ -135,7 +153,7 @@ function whiteCore(png,box){
      // only its property. Compare the same frame with the filter temporarily off.
      await page.evaluate(()=>{
        const s=document.createElement('div');s.id='qa-crystal-patch';
-       s.style.cssText='position:fixed;top:0;left:0;right:0;height:105px;background:repeating-linear-gradient(90deg,#101214 0px 3px,#e4eef6 3px 6px);pointer-events:none;';
+       s.style.cssText='position:fixed;top:0;left:0;right:0;height:105px;background:repeating-linear-gradient(90deg,#101010 0px 3px,#e4eef6 3px 6px);pointer-events:none;';
        document.querySelector('#app>main').append(s);
      });
      const sampled=PNG.sync.read(await page.screenshot({scale:'css'}));
@@ -148,7 +166,7 @@ function whiteCore(png,box){
        // WPE's virtual compositor can advertise the CSS property without
        // rasterizing it. Independently reproduce that before accepting tint.
        const probe=await context.newPage();
-       await probe.setContent('<body style="margin:0;background:repeating-linear-gradient(90deg,#101214 0px 3px,#e4eef6 3px 6px)"><div style="position:fixed;inset:0 0 auto;height:100px;backdrop-filter:blur(16px);background:#101214b8"></div>');
+       await probe.setContent('<body style="margin:0;background:repeating-linear-gradient(90deg,#101010 0px 3px,#e4eef6 3px 6px)"><div style="position:fixed;inset:0 0 auto;height:100px;backdrop-filter:blur(16px);background:#101010b8"></div>');
        const ref=PNG.sync.read(await probe.screenshot({scale:'css'}));
        const independent=contrast(ref,18,220,14,35);
        assert(independent>=20&&pixFiltered<=pixControl+2,JSON.stringify({pixFiltered,pixControl,independent}));
@@ -169,7 +187,7 @@ function whiteCore(png,box){
        const style=getComputedStyle(e),bg=getComputedStyle(e,'::before'),g=getComputedStyle(e.querySelector('.grab'),'::before');
        return {opacity:style.opacity,glass:style.backdropFilter,decoration:bg.backdropFilter,grip:g.opacity,hit:bg.pointerEvents,layer:style.zIndex,scrim:getComputedStyle(e.previousElementSibling).zIndex};
      });
-     assert.deepEqual(material,{opacity:'1',glass:'none',decoration:'blur(14px) saturate(1.08)',grip:'1',hit:'none',layer:'71',scrim:'70'});
+     assert.deepEqual(material,{opacity:'1',glass:'none',decoration:'blur(8px) saturate(1.14)',grip:'1',hit:'none',layer:'71',scrim:'70'});
      const bgBlank=PNG.sync.read(await page.screenshot({scale:'css'}));
      await page.evaluate(()=>{
        const s=document.createElement('div');s.id='qa-notification-underlay';
@@ -182,7 +200,20 @@ function whiteCore(png,box){
        const at=(y*bgBlank.width+x)*4;
        peakLeak=Math.max(peakLeak,Math.abs(bgBlank.data[at+1]-bgPattern.data[at+1]));
      }
-     assert(peakLeak<=8,'Notifications hide underlying content; max channel leak '+peakLeak);
+     // The owner explicitly restored translucent glass. A high-frequency
+     // probe must be attenuated, not erased by two nearly opaque layers.
+     assert(peakLeak<=35,'Notification glass limits underlying detail; max channel leak '+peakLeak);
+     // A broad color change must remain perceptible even after diffusion.
+     await page.locator('#qa-notification-underlay').evaluate(e=>e.style.background='#d07828');
+     const warm=PNG.sync.read(await page.screenshot({scale:'css'}));
+     await page.locator('#qa-notification-underlay').evaluate(e=>e.style.background='#2878d0');
+     const cool=PNG.sync.read(await page.screenshot({scale:'css'}));
+     let materialDelta=0;
+     for(let y=360;y<640;y+=8)for(let x=15;x<375;x+=8){
+       const at=(y*warm.width+x)*4;
+       materialDelta=Math.max(materialDelta,Math.abs(warm.data[at]-cool.data[at]),Math.abs(warm.data[at+2]-cool.data[at+2]));
+     }
+     assert(materialDelta>=8&&materialDelta<=30,'Notification paint must visibly sample underlying color without losing foreground contrast: '+materialDelta);
      if(prefix)await fs.writeFile(prefix+'/390-notifications.png',PNG.sync.write(bgBlank));
      await page.locator('#qa-notification-underlay').evaluate(e=>e.remove());
      await notify.evaluate(e=>e.classList.add('sheet-dragging'));

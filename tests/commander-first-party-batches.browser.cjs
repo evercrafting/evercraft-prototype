@@ -13,7 +13,7 @@ const sample=(process.env.EC_FIRST_PARTY_PRINTINGS||"blb/205,fdn/121,mkm/210,woe
  assert((batch.publisherEvidenceUrls||[batch.publisherEvidenceUrl]).includes(row.publisherEvidenceUrl));
  return row;
 });
-const hero={printing:"fca/1",commanderSlug:"adeline-resplendent-cathar",sourcePrintId:"0b9579d8-bc8f-4d74-bfc1-dcdd42568f79"};
+const hero={printing:"fca/1",commanderSlug:"adeline-resplendent-cathar",sourcePrintId:"0b9579d8-bc8f-4d74-bfc1-dcdd42568f79",artist:"Yoshitaka Amano",sourceUrl:"https://cards.scryfall.io/art_crop/front/0/b/0b9579d8-bc8f-4d74-bfc1-dcdd42568f79.jpg"};
 const exact=(id,size="normal")=>"https://cards.scryfall.io/"+size+"/front/"+id[0]+"/"+id[1]+"/"+id+".jpg";
 const published="https://raw.githubusercontent.com/evercrafting/evercraft-prototype/card-data/catalog/commander-artwork.json";
 const makeDeck=(r,i)=>{
@@ -54,6 +54,7 @@ const digest=b=>createHash("sha256").update(b).digest("hex");
     if(u===published)return r.abort(); // This smoke test verifies the bundled artwork independently.
     const a=approvedByURL.get(u);
     if(a){artRequests.add(u);return r.fulfill({path:path.join(assetsDir,"img",a.sourcePrintId+".img"),contentType:a.contentType});}
+    if(u===hero.sourceUrl)return r.fulfill({contentType:"image/svg+xml",body:'<svg xmlns="http://www.w3.org/2000/svg" width="626" height="457"><rect width="626" height="457" fill="#282e35"/></svg>'});
     if(u.startsWith("https://cards.scryfall.io/")){
       const id=cases.find(c=>u===exact(c.sourcePrintId)||u===exact(c.sourcePrintId,"large")||u===exact(c.sourcePrintId,"small"))?.sourcePrintId;
       if(id)return r.fulfill({path:path.join(assetsDir,"full",id+".jpg"),contentType:"image/jpeg"});
@@ -93,28 +94,30 @@ const digest=b=>createHash("sha256").update(b).digest("hex");
     await verifyCredit(tile,row);
   }
   const held=p.locator("#dt-artbatch-fca-1");
-  await held.locator("img[data-commander-full-card]").waitFor({state:"attached"});
-  assert.equal(await held.locator("img[data-commander-full-card]").getAttribute("src"),exact(hero.sourcePrintId));
-  assert.equal(await held.locator("[data-commander-rights]").count(),0);
+  await verifyArt(held.locator("img[data-deck-decoration]"),hero);
+  assert.match(await held.locator("[data-commander-rights]").getAttribute("data-full-attribution"),/Yoshitaka Amano.*respective rights holders/);
   await goto("deck/"+firstDeck);
   await verifyArt(p.locator(".lay-art img"),sample[0]);
   await verifyCredit(p.locator(".lay-head"),sample[0]);
-  await p.getByRole("button",{name:"Commander artwork",exact:true}).tap();
-  const attribution=p.locator(".commander-artwork-attribution");
-  await attribution.getByText("Full attribution",{exact:true}).tap();
-  assert.equal(await attribution.locator("p").first().innerText(),
-    "Art by "+sample[0].artist+" · © Wizards of the Coast LLC");
-  assert.equal(await attribution.getByRole("link",{name:"Exact printing source",exact:true}).getAttribute("href"),
-    "https://scryfall.com/card/"+sample[0].printing);
-  assert.equal(await attribution.getByRole("link",{name:"Legal & Credits",exact:true}).getAttribute("href"),
-    "./privacy.html#artwork-credits");
-  await p.locator(".cover-art-sheet").getByRole("button",{name:"Close",exact:true}).tap();
+  assert.equal(await p.locator('header.bar [data-a="cover"]').count(),0,"no manual background picture button");
+  assert.equal(await p.locator("#herocredit [data-commander-rights]").getAttribute("data-full-attribution"),
+    "Art by "+sample[0].artist+" · © Wizards of the Coast LLC · Rights");
   await goto("list/"+firstDeck);
   await verifyArt(p.locator(".decklist-commander-art img[data-commander-rights-image]"),sample[0]);
   assert.equal(await p.locator("#decklist-cover-rights").isVisible(),false);
   await p.getByRole("button",{name:"Decklist options",exact:true}).tap();
   await p.getByText("Artwork & credits",{exact:true}).tap();
-  await verifyCredit(p.locator(".decklist-credit-panel"),sample[0]);
+  // The expanded panel has one visible, complete artist credit, not a second short caption.
+  const panel=p.locator(".decklist-credit-panel");
+  assert.equal(await panel.locator("[data-commander-rights]").count(),0);
+  assert.equal(await panel.locator(".commander-artwork-attribution-full").count(),1);
+  const creditColors=await panel.evaluate(node=>{
+    const credit=node.querySelector(".commander-artwork-attribution-full"),summary=node.querySelector("summary");
+    return {credit:getComputedStyle(credit).color,heading:getComputedStyle(summary).color,
+      links:[...node.querySelectorAll("a")].map(link=>getComputedStyle(link).color)};
+  });
+  assert.equal(creditColors.credit,creditColors.heading,"The complete credit is secondary text");
+  assert.ok(creditColors.links.every(color=>color!==creditColors.credit),"Source and legal links retain primary contrast");
   assert.equal(await p.locator(".decklist-credit-panel .commander-artwork-attribution-full").innerText(),
     "Art by "+sample[0].artist+" · © Wizards of the Coast LLC");
   assert.equal(await p.locator(".decklist-credit-panel").getByRole("link",{name:"Exact printing source",exact:true}).getAttribute("href"),
@@ -138,6 +141,6 @@ const digest=b=>createHash("sha256").update(b).digest("hex");
   assert.equal(artRequests.size,sample.length);
   assert.deepEqual(await p.evaluate(id=>JSON.parse(localStorage.ec5).decks[id].pr,firstDeck),decks[firstDeck].pr);
   if(process.env.EC_FIRST_PARTY_SCREENSHOT)await p.screenshot({path:process.env.EC_FIRST_PARTY_SCREENSHOT});
-  console.log((wk?"WebKit":"Chromium")+" "+width+": "+sample.length+" exact first-party renditions decoded; credits, Home, Library, Overview, Decklist, untouched foil/full-card and crossover fallback passed.");
+  console.log((wk?"WebKit":"Chromium")+" "+width+": "+sample.length+" exact first-party renditions decoded; credits, Home, Library, Overview, Decklist, untouched foil/full-card and exact crossover art passed.");
  }finally{await browser.close();await shell.close();}
 })().catch(error=>{console.error(error);process.exitCode=1});

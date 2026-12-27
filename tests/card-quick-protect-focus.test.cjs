@@ -8,7 +8,7 @@ const handler=code.slice(code.indexOf('I["deck-card-protect"]='),code.indexOf('I
 function fixture({protectedCard=false,write=true,route="list",commander=false,draftCommander=false}={}){
   const I={},E={id:"test",cmd:commander?["sol-ring"]:["gandalf-the-white"],protect:protectedCard?["sol-ring","dispatch"]:["dispatch"]};
   const calls=[];
-  runInNewContext(ids+handler,{I,E,M:{base:route},F:{"sol-ring":{n:"Sol Ring"}},b:{id:"test",qty:{"sol-ring":1},cmd:draftCommander?["sol-ring"]:null},
+  runInNewContext(ids+handler,{accountShellDocument:null,I,E,M:{base:route},F:{"sol-ring":{n:"Sol Ring"}},b:{id:"test",qty:{"sol-ring":1},cmd:draftCommander?["sol-ring"]:null},
     decklistProtected:()=>protectedCard,P:()=>{calls.push("write");return write},K:(...options)=>calls.push(["close",...options]),
     confirmSuccess:message=>calls.push(["success",message]),A:message=>calls.push(["notice",message])});
   I["deck-card-protect"]({s:"sol-ring"});

@@ -8,22 +8,11 @@ on:
         type: string
         required: false
         default: ''
+  # Routine application PRs execute this suite once via the trusted release gate.
+  # Changes to this workflow itself retain independent candidate-YAML validation.
   pull_request:
     paths:
-      - .github/workflows/rules-interaction-tests.yml
-      - app.js
-      - index.html
-      - sw.js
-      - tests/shell-assets.test.cjs
-      - tests/sw-security.cjs
-      - rules-interactions.js
-      - rules5.json
-      - tests/rules-interactions.test.cjs
-      - .github/workflows/rules-sync.yml
-      - scripts/observe-format-sources.py
-      - tests/format-source-observation.test.py
-      - tests/rules-sync-publication.test.py
-      - docs/format-observation-baseline.json
+      - '.github/workflows/rules-interaction-tests.yml'
   push:
     branches: [main]
     paths:

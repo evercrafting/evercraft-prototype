@@ -47,9 +47,9 @@ const cases=[
       });
       console.log(wk?"WebKit":"Chromium",width,ask?"Rules":"Stack",id,JSON.stringify(paint));
       assert.equal(paint.className,"btn ec-action ec-action--primary");
-      assert.equal(paint.bg,"rgb(36, 41, 46)");
+      assert.equal(paint.bg,"rgb(31, 31, 31)");
       assert.equal(paint.color,"rgb(243, 239, 231)");
-      assert.equal(paint.border,"rgb(66, 72, 80)");
+      assert.equal(paint.border,"rgb(71, 71, 71)");
       assert(paint.width>=44&&paint.height>=44&&paint.hit);
       for(const [field,method,value] of fields)await page.locator("#ri-"+field)[method](value);
       await ec.click();

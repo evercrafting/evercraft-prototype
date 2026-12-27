@@ -13,7 +13,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     await page.goto(base.base+"#/analysis/gisa");
     await page.getByRole("button",{name:"Analyze deck",exact:true}).click();
     await page.getByText("Analysis ready",{exact:false}).first().waitFor({timeout:55000});
-    await page.getByRole("link",{name:"Find Upgrades"}).click();
+    await page.getByRole("link",{name:"Explore Synergy"}).click(); await page.waitForURL("**/#/synergy/*"); await page.evaluate(()=>{location.hash=location.hash.replace("#/synergy/","#/upgrades/")});
     await page.getByRole("button",{name:/Browse all synergies/}).click();
     const sheet=page.getByRole("dialog",{name:"Browse all synergies"}),scroll=sheet.locator(".sheet-scroll");
     await sheet.waitFor();
@@ -68,7 +68,8 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
     await directoryContext.route(url=>url.origin!==new URL(base.base).origin,r=>r.abort());
     const sol=require("./fixtures/viewer-printings.json").find(row=>row.name==="Sol Ring");
     const bundled=require("../feed5.json");
-    const prints=Array.from({length:41},(_,index)=>[sol.name,sol.oracle_id,"qa",String(index+1),"2026-12-10",
+    // Distinct cards: Card Directory shows each card once.
+    const prints=Array.from({length:41},(_,index)=>["QA Card "+String(index+1).padStart(2,"0"),"c3333333-3333-4333-8333-"+String(index+1).padStart(12,"0"),"qa",String(index+1),"2026-12-10",
       ["nonfoil"],[],null,"a1111111-1111-4111-8111-"+String(index+1).padStart(12,"0")]);
     await directoryContext.route(url=>url.origin===new URL(base.base).origin&&url.pathname.endsWith("/feed5.json"),r=>r.fulfill({json:{...bundled,prints}}));
     const directoryPage=await directoryContext.newPage();

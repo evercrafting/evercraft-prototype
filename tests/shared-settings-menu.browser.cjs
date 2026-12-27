@@ -2,7 +2,7 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("n
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit",width=+process.env.EVERCRAFT_QA_WIDTH||390;
-const preview=process.env.EC_SETTINGS_PREVIEW_CSS,tonal="rgb(41, 42, 44)",active="rgb(56, 57, 59)",clear="rgba(0, 0, 0, 0)";
+const preview=process.env.EC_SETTINGS_PREVIEW_CSS,tonal="rgb(31, 31, 31)",active="rgb(44, 44, 44)",clear="rgba(0, 0, 0, 0)";
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd()),browser=await(wk?webkit.launch():chromium.launch({args:["--no-sandbox"]}));
  try{
@@ -35,7 +35,7 @@ const preview=process.env.EC_SETTINGS_PREVIEW_CSS,tonal="rgb(41, 42, 44)",active
    const mat=()=>drawer.evaluate(el=>{const s=getComputedStyle(el,"::before");return {bg:s.backgroundColor,filter:s.backdropFilter||s.webkitBackdropFilter,opacity:getComputedStyle(el).getPropertyValue("--ec-glass-opacity").trim(),foreground:getComputedStyle(el).color}});
    const beforeMat=await mat();
    await compare("global-menu",[drawer,profile,scroll,drawer.locator(".dr-nav a,.dr-nav button")],async()=>{
-    const afterMat=await mat();assert.equal(afterMat.opacity,".94");assert.equal(afterMat.bg,"rgba(16, 18, 20, 0.94)");assert.equal((await inspect(profile)).bg,tonal);assert.equal((await inspect(profile)).border,clear);assert.equal((await inspect(profile)).radius,"12px");
+    const afterMat=await mat();assert.equal(afterMat.opacity,".78");assert.equal(afterMat.bg,"rgba(43, 44, 47, 0.78)");assert.equal((await inspect(profile)).bg,tonal);assert.equal((await inspect(profile)).border,clear);assert.equal((await inspect(profile)).radius,"12px");
     assert.equal(await drawer.locator(".dr-top .w").count(),1,"official branding retained");
     await scroll.evaluate(el=>{el.scrollTop=el.scrollHeight});const settings=drawer.getByRole("link",{name:"Settings",exact:true});await settings.waitFor();await shot("global-menu-lower-after");
     console.log("drawer shared material",JSON.stringify({beforeMat,afterMat}));await settings.click();await drawer.waitFor({state:"detached"});assert.equal(new URL(page.url()).hash,"#/settings");

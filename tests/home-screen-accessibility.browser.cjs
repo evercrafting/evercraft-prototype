@@ -43,10 +43,14 @@ async function main() {
     };
 
     await page.goto(base + "#/deck/gisa");
-    const cover = page.getByRole("button", { name: /^(Commander artwork|Choose deck artwork)$/ });
+    // Overview has no picture button or menu; the shared menu remains accessible from Decks.
+    await page.locator(".deck-overview").waitFor();
+    assert.equal(await page.locator('header.bar [data-a="cover"],header.bar [data-a="drawer"]').count(), 0);
+    await page.goto(base + "#/decks");
+    const cover = page.locator("header.bar").getByRole("button", { name: "Open menu" });
     await cover.focus();
     await page.keyboard.press("Enter");
-    const sheet = page.locator(".sheet");
+    const sheet = page.locator(".drawer");
     await sheet.waitFor();
     observation.coverNamed = !!(await sheet.getAttribute("aria-labelledby"));
     observation.coverFocused = await activeInside(sheet);

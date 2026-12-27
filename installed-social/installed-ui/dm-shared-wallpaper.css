@@ -1,13 +1,13 @@
 /* These styles apply only to mounted messaging enhancements. */
 #staging-friends[data-thread=true] .social-scrollbox[style*="--dm-shared-wallpaper"] {
-  background-image:linear-gradient(#10172385,#101723a8),var(--dm-shared-wallpaper);
+  background-image:linear-gradient(#16161685,#161616a8),var(--dm-shared-wallpaper);
   background-size:cover;
   background-position:center;
   background-repeat:no-repeat;
 }
 /* The same shared photo behind a group chat's message log (group DM bundle only). */
 #staging-friends .social-group-log[style*="--dm-shared-wallpaper"] {
-  background-image:linear-gradient(#10172385,#101723a8),var(--dm-shared-wallpaper);
+  background-image:linear-gradient(#16161685,#161616a8),var(--dm-shared-wallpaper);
   background-size:cover;
   background-position:center;
   background-repeat:no-repeat;
@@ -31,13 +31,13 @@
 
 /* Private message media. The frame is sized from the width and height sent with the message, so the thumbnail,
    the full image and an animated GIF all land in the same box and the thread never jumps. */
-#staging-friends .social-dm-media{position:relative;display:block;width:min(18rem,64vw);max-width:100%;max-height:20rem;min-height:4rem;overflow:hidden;border-radius:.7rem;background:#1b2130;margin:0 0 .3rem}
+#staging-friends .social-dm-media{position:relative;display:block;width:min(18rem,64vw);max-width:100%;max-height:20rem;min-height:4rem;overflow:hidden;border-radius:.7rem;background:#212121;margin:0 0 .3rem}
 #staging-friends .social-dm-media[data-unsized=true]{aspect-ratio:4 / 3}
 #staging-friends .social-dm-media .social-dm-image{width:100%;height:100%;max-height:none;object-fit:contain}
 #staging-friends .social-dm-media[data-state=preview] .social-dm-image{filter:blur(2px);transition:filter .18s ease-out}
 #staging-friends .social-dm-media[data-state=uploading] .social-dm-image{opacity:.82}
 #staging-friends .social-dm-media[data-state=loading]{animation:dm-media-pulse 1.2s ease-in-out infinite}
-#staging-friends .social-dm-media-label{position:absolute;inset:auto .45rem .45rem auto;padding:.1rem .4rem;border-radius:.3rem;background:#10172399;color:#f5f6fa;font-size:.7rem;letter-spacing:.04em}
+#staging-friends .social-dm-media-label{position:absolute;inset:auto .45rem .45rem auto;padding:.1rem .4rem;border-radius:.3rem;background:#16161699;color:#f5f6fa;font-size:.7rem;letter-spacing:.04em}
 #staging-friends .social-dm-media[data-state=gone],#staging-friends .social-dm-media[data-state=failed]{display:grid;place-items:center;min-height:5rem;padding:.6rem;text-align:center;color:#dfe2ed;font-size:.85rem}
 @keyframes dm-media-pulse{50%{opacity:.7}}
 @media (prefers-reduced-motion:reduce){#staging-friends .social-dm-media{animation:none!important}#staging-friends .social-dm-media[data-state=preview] .social-dm-image{transition:none}}
@@ -54,5 +54,5 @@
 #staging-friends .social-dm-attachment>[role=status]{margin:.15rem .55rem 0;font-size:.8rem;color:#b7c0cd}
 #staging-friends .social-dm-attachment>[role=status]:empty{display:none}
 #staging-friends .social-dm-draft:not([hidden]){display:flex;align-items:center;gap:.65rem;padding:.3rem .3rem 0}
-#staging-friends .social-dm-draft img{width:3.5rem;height:3.5rem;object-fit:cover;border-radius:.6rem;background:#11161c}
-#staging-friends .social-dm-draft button{min-height:44px;padding:0 .9rem;border:1px solid #455261;border-radius:999px;background:transparent;color:#dfe5ee;font-size:.85rem;cursor:pointer}
+#staging-friends .social-dm-draft img{width:3.5rem;height:3.5rem;object-fit:cover;border-radius:.6rem;background:#151515}
+#staging-friends .social-dm-draft button{min-height:44px;padding:0 .9rem;border:1px solid #505050;border-radius:999px;background:transparent;color:#dfe5ee;font-size:.85rem;cursor:pointer}

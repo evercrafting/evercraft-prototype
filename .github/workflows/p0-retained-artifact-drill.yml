@@ -1,0 +1,53 @@
+name: P0 retained Pages HTTP recovery drill (isolated)
+on:
+  pull_request:
+    paths:
+      - 'tests/recovery-retained-artifact.browser.cjs'
+      - '.github/workflows/p0-retained-artifact-drill.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  isolated:
+    # Same-repo trusted work branch only. Never expose credentials to fork PRs.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Retrieve pinned retained checkpoint (read-only)
+        uses: actions/download-artifact@v4
+        with:
+          name: p0-pages-mitigation-checkpoint
+          run-id: 51005434076
+          repository: evercrafting/evercraft-prototype
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/ec-retained
+      - name: Verify retained original archive and unpack exact published bytes
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/ec-retained"
+          echo '79b95841748d8d1fd95fd6314226a6fd37f018cba551d548ab21c6add5c2b8d6  pages-original.zip' | sha256sum -c -
+          mkdir exact
+          python - <<'PY'
+          import zipfile,tarfile
+          with zipfile.ZipFile('pages-original.zip') as z:
+              assert z.namelist()==['artifact.tar']
+              with z.open('artifact.tar') as src, tarfile.open(fileobj=src,mode='r|*') as t:
+                  t.extractall('exact',filter='data')
+          PY
+      - name: Prepare disposable browser
+        run: npm install --prefix "$RUNNER_TEMP/ec-browser" --no-audit --no-fund playwright@1.56.1
+      - name: Run isolated actual HTTP fault and retained artifact restoration
+        run: |
+          set -euo pipefail
+          sudo unshare --net -- bash -ceu '
+            ip link set lo up
+            test "$(ip -o link show | cut -d: -f2 | xargs)" = lo
+            exec runuser -u "$1" -- env -i PATH=/usr/bin:/bin HOME="$2" EVERCRAFT_PLAYWRIGHT="$3" EVERCRAFT_QA_CHROMIUM="$4" "$5" tests/recovery-retained-artifact.browser.cjs "$6"
+          ' -- "$(id -un)" "$HOME" "$RUNNER_TEMP/ec-browser/node_modules/playwright" "$(command -v google-chrome)" "$(command -v node)" "$RUNNER_TEMP/ec-retained/exact"

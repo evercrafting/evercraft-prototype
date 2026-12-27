@@ -32,6 +32,19 @@ jobs:
         id: checkout
       - name: Check exact-printing publisher safeguards
         run: python3 tests/new-printings-publisher.test.py
+      - name: Prepare and verify the bounded artwork decoder
+        # The existing public-card publisher must still succeed independently.
+        run: |
+          set -euo pipefail
+          if (command -v magick >/dev/null || command -v convert >/dev/null ||
+              (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends imagemagick)) &&
+              command -v node &&
+              python3 tests/commander-artwork-framing-publisher.test.py --require-decoder; then
+            echo "EVERCRAFT_FRAMING_DECODER_READY=1" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Artwork decoder preparation failed; retaining last-good framing and publishing card data independently"
+            echo "EVERCRAFT_FRAMING_DECODER_READY=0" >> "$GITHUB_ENV"
+          fi
       - name: Configure dedicated card-data publisher SSH identity
         env:
           PUBLISHER_SSH_KEY: ${{ secrets.PUBLISHER_SSH_KEY }}

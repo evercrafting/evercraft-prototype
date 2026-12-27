@@ -75,12 +75,12 @@ async function verify(device,engine,options){
 
  await page.goto(home+'#/home',{waitUntil:'domcontentloaded'});
  const bell=page.getByRole('button',{name:/^Notifications/}).first(),panel=page.getByRole('dialog',{name:'Notifications'});
- try{await bell.tap({force:true});}catch(e){console.error(await page.evaluate(()=>({url:location.href,content:document.body.innerText.slice(0,1400)})),calls);throw e;}
+ try{await bell.tap();}catch(e){console.error(await page.evaluate(()=>({url:location.href,content:document.body.innerText.slice(0,1400)})),calls);throw e;}
  const dm=panel.locator('.notify-row').filter({hasText:'Rowan Gale'});
  await dm.getByText('7 unread messages').waitFor();
  assert.equal(await dm.count(),1);
  const skin=await panel.locator('.notify-actions').evaluate(el=>({track:getComputedStyle(el).backgroundColor,buttons:[...el.querySelectorAll('button')].map(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return {w:r.width,h:r.height,bg:s.backgroundColor,border:s.borderTopWidth,selected:e.getAttribute('aria-pressed')==='true'}})}));
- assert.equal(skin.track,'rgb(41, 42, 44)');assert(skin.buttons.every(b=>b.w>=64&&b.h>=44&&b.border==='0px'&&b.bg===(b.selected?'rgb(56, 57, 59)':'rgba(0, 0, 0, 0)')),JSON.stringify(skin));
+ assert.equal(skin.track,'rgb(31, 31, 31)');assert(skin.buttons.every(b=>b.w>=64&&b.h>=44&&b.border==='0px'&&b.bg===(b.selected?'rgb(44, 44, 44)':'rgba(0, 0, 0, 0)')),JSON.stringify(skin));
  assert.equal(await dm.evaluate(e=>getComputedStyle(e).borderBottomColor),'rgba(0, 0, 0, 0)');
  assert.equal(await dm.locator('time').getAttribute('datetime'),alerts[0].visible_at);
  assert.equal(await dm.evaluate(e=>e.closest('[data-note-group]').dataset.noteGroup),'today');
@@ -96,8 +96,10 @@ async function verify(device,engine,options){
  assert(!avatars.some(([actor])=>actor===pending.id||actor===denied),'never request media for pending or unavailable senders');
  const box=await dm.locator('.notify-row-icon').boundingBox();
  assert.equal(box.width,46);assert.equal(box.height,46);
- const layers=await panel.evaluate(el=>({glass:getComputedStyle(el,'::before').backdropFilter,wrapper:getComputedStyle(el).backdropFilter,opacity:getComputedStyle(el).opacity,hit:getComputedStyle(el,'::before').pointerEvents,fg:getComputedStyle(el.querySelector('.notify-row-copy')).filter,grip:getComputedStyle(el.querySelector('.grab')).filter,scroll:el.scrollWidth,width:el.clientWidth}));
- assert.match(layers.glass,/blur\(14px\)/);
+ const layers=await panel.evaluate(el=>({glass:getComputedStyle(el,'::before').backdropFilter,paint:getComputedStyle(el,'::before').backgroundColor,scrim:getComputedStyle(el.previousElementSibling).backgroundColor,wrapper:getComputedStyle(el).backdropFilter,opacity:getComputedStyle(el).opacity,hit:getComputedStyle(el,'::before').pointerEvents,fg:getComputedStyle(el.querySelector('.notify-row-copy')).filter,grip:getComputedStyle(el.querySelector('.grab')).filter,scroll:el.scrollWidth,width:el.clientWidth}));
+ assert.match(layers.glass,/blur\(8px\)/);
+ assert.match(layers.paint,/^rgba\(16,\s*18,\s*20,\s*0\.75\)$/,"notification material must remain translucent");
+ assert.match(layers.scrim,/^rgba\([^)]*,\s*0\.6\)$/,"notification scrim must not black out the real underlying page");
  assert.equal(layers.wrapper,'none');assert.equal(layers.opacity,'1');assert.equal(layers.hit,'none');
  assert.equal(layers.fg,'none');assert.equal(layers.grip,'none');assert.equal(layers.scroll,layers.width);
  if(process.env.EVERCRAFT_NOTIFY_SHOTS)await page.screenshot({path:path.join(process.env.EVERCRAFT_NOTIFY_SHOTS,'notify-'+device.replace(/ /g,'-')+'.png')});
@@ -119,20 +121,20 @@ async function verify(device,engine,options){
    const r=await reject.locator('button').first().boundingBox();
    assert(r&&r.width>=145);
    const x=Math.round(r.x+r.width*.72),y=Math.round(r.y+r.height/2);
-   for(const [type,dx] of [['touchStart',0],['touchMove',-8],['touchMove',-21],['touchMove',-42],['touchMove',-75]]){
+   for(const [type,dx] of [['touchStart',0],['touchMove',-8],['touchMove',-21],['touchMove',-42],['touchMove',-75],['touchMove',-170]]){
      await cdp.send('Input.dispatchTouchEvent',{type,touchPoints:[{x:x+dx,y,id:1}]});
    }
    await reject.evaluate(row=>new Promise((ok,fail)=>{
      let frames=0;
      function check(){
-       if(row.style.transform==='translateX(-75px)')return ok();
-       if(++frames>=15)return fail(Error('native swipe did not track the finger: '+row.style.transform));
+       if(row.style.getPropertyValue('--notify-offset')==='170px')return ok();
+       if(++frames>=15)return fail(Error('native swipe did not track the finger: '+row.style.getPropertyValue('--notify-offset')));
        requestAnimationFrame(check);
      }check();
    }));
    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  }else{
-   assert(await reject.evaluate(touch,[[170,80],[125,81],[75,81]]));
+   assert(await reject.evaluate(touch,[[270,80],[205,81],[100,81]]));
  }
  await reject.waitFor({state:'hidden'});
  assert.equal(mark().length,0);assert(!calls.some(p=>p.action==='messages.thread'));
@@ -144,7 +146,7 @@ async function verify(device,engine,options){
  await page.waitForFunction(()=>document.querySelector('[data-inbox-filter="unread"]')?.getAttribute('aria-pressed')==='true',null,{timeout:650});
  await panel.getByRole('button',{name:'Close notifications'}).tap();
  await panel.waitFor({state:'hidden'});
- await bell.tap({force:true});
+ await bell.tap();
  await reject.waitFor(); // Hiding was local to the view, not a read or delete.
  await dm.getByText('7 unread messages').waitFor();
  await dm.getByRole('button',{name:/Rowan Gale/}).tap();
@@ -155,6 +157,7 @@ async function verify(device,engine,options){
  await page.getByRole('button',{name:'Back to Evercraft'}).tap();
  await page.locator('#staging-friends').waitFor({state:'hidden'});
  await bell.tap();
+ await panel.getByRole('button',{name:'Notification options'}).tap();
  await panel.getByRole('button',{name:'Mark all as read'}).tap();
  await panel.getByRole('button',{name:'Unread',exact:true}).tap();
  await panel.getByText('No unread notifications.').waitFor();

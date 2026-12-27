@@ -9,7 +9,10 @@ const editions=[
   {id:"a1111111-1111-4111-8111-111111111111",set:"qa",collector_number:"25",prices:{}},
   {id:"b2222222-2222-4222-8222-222222222222",set:"qb",collector_number:"59",prices:{usd_foil:"337.50"}},
   {id:"c3333333-3333-4333-8333-333333333333",set:"qc",collector_number:"8",prices:{eur_foil:"24.95"}},
-].map(row=>({...card,lang:"en",games:["paper"],finishes:["foil"],released_at:"2026-12-10",...row}));
+].map((row,index)=>({...card,lang:"en",games:["paper"],finishes:["foil"],released_at:"2026-12-10",...row,
+  // Card Directory shows each card once, so each price-label case is its own card.
+  name:["Sol Ring","Arcane Signet","Austere Command"][index],
+  oracle_id:[card.oracle_id,"0bc7f093-bef0-4f1a-852c-4b75ebf54838","09cc8709-fe10-472a-b05c-e89f3523018d"][index]}));
 const comparable={...card,lang:"en",games:["paper"],finishes:["foil"],prices:{usd_foil:"15.36"},released_at:"2026-10-01"};
 const feed={...bundled,prints:editions.map(row=>[row.name,row.oracle_id,row.set,row.collector_number,row.released_at,row.finishes,[],row.scryfall_uri,row.id])};
 
@@ -62,18 +65,18 @@ const feed={...bundled,prints:editions.map(row=>[row.name,row.oracle_id,row.set,
         await page.goto(server.base+"#/cards",{waitUntil:"domcontentloaded"});
         await page.getByRole("heading",{name:"Card Directory",exact:true}).waitFor();
         assert.equal(await page.getByRole("tab",{name:"New Printings",exact:true}).getAttribute("aria-selected"),"true");
-        const qa=page.locator(".directory-card").filter({hasText:"QA #25"});
+        const qa=page.locator(".directory-card").filter({hasText:"Sol Ring"});
         const price=qa.locator(".directory-price");
         await price.getByText(/Checking/).waitFor();
         releaseComparable();
         const legacy=process.env.EVERCRAFT_EXPECT_VERBOSE_PRICE==="1";
         const label=legacy?"$15.36 · Estimate · other printing, same finish":"$15.36 est.";
         await price.getByText(label,{exact:true}).waitFor().catch(async error=>{console.log(await price.innerText(),errors);throw error;});
-        await page.locator(".directory-card").filter({hasText:"QB #59"}).locator(".directory-price").getByText("$337.50",{exact:true}).waitFor();
-        await page.locator(".directory-card").filter({hasText:"QC #8"}).locator(".directory-price").getByText(legacy?"€24.95 · Cardmarket":allowFx?"≈$27.00":"No USD price",{exact:true}).waitFor();
+        await page.locator(".directory-card").filter({hasText:"Arcane Signet"}).locator(".directory-price").getByText("$337.50",{exact:true}).waitFor();
+        await page.locator(".directory-card").filter({hasText:"Austere Command"}).locator(".directory-price").getByText(legacy?"€24.95 · Cardmarket":allowFx?"≈$27.00":"No USD price",{exact:true}).waitFor();
         if(!legacy){
           assert.equal(fxRequests,1);
-          const qc=page.locator(".directory-card").filter({hasText:"QC #8"});
+          const qc=page.locator(".directory-card").filter({hasText:"Austere Command"});
           await qc.evaluate(el=>el.scrollIntoView({block:"center"}));
           const point=await qc.evaluate(el=>{
             const b=el.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2;

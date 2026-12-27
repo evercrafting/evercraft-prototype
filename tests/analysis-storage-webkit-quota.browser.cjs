@@ -145,7 +145,7 @@ const { webkit, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || 'playwri
     // Reload and verify Upgrades screen + Analysis History render cleanly from recovered state.
     await page.reload();
     await page.getByText('Analysis History', { exact: true }).waitFor();
-    await page.getByRole('link', { name: 'Find Upgrades' }).click();
+    await page.getByRole('link', { name: 'Explore Synergy' }).click(); await page.waitForURL("**/#/synergy/*"); await page.evaluate(()=>{location.hash=location.hash.replace("#/synergy/","#/upgrades/")});
     await page.getByText('Best Synergies', { exact: true }).waitFor();
 
     // 2. Verify ASCII-safe Base64 (recommendationArchiveLz2) + Latin-1 JSON fallback when UTF-16 would exceed WebKit quota.
@@ -195,7 +195,7 @@ const { webkit, devices } = require(process.env.EVERCRAFT_PLAYWRIGHT || 'playwri
 
     // Reload once more to verify recommendationArchiveLz2 decodes losslessly.
     await page.reload();
-    await page.getByRole('link', { name: 'Find Upgrades' }).click();
+    await page.getByRole('link', { name: 'Explore Synergy' }).click(); await page.waitForURL("**/#/synergy/*"); await page.evaluate(()=>{location.hash=location.hash.replace("#/synergy/","#/upgrades/")});
     await page.getByText('Best Synergies', { exact: true }).waitFor();
 
     // 3. Verify non-quota LibraryConflictError does NOT display the storage-full message.

@@ -312,6 +312,8 @@ EXACT_ADDITIONAL_PRODUCT_PRINTS = {
     '39059423-c4f6-4371-b530-48cdc36e513f': ('sld/490', 'Mikaeus, the Unhallowed', '5d27c63e-d1ef-48af-b51d-01ebc6daeac9', '764e8ba8-418a-4990-b8cb-a639652d50b4', 'Livia Prima', 'https://cdn-prod.scalefast.com/public/assets/user/10751401/sample/4468a5a380dac3bcbc2e8f086d369fbd.png', 'c643087805e29e53add233828c773a1e19837e97985d9ff3ebf7e57ae0a552bd', '4e78528c58a64d651c651f90c46fe1659c4bda0a15834f5dae6712ab74d03c2d', 'https://secretlair.wizards.com/us/en/product/762460/artist-series-livia-prima', '6c15087a7df827226d13b8a3814a6669f5096b9824aff9ed4cbba343eaa2f961', 'official-store-card-image', 1209909, 744, 1039, 'image/png'),
     'ba320b49-5f1a-4487-8d75-504c534cf522': ('sld/491', 'Glissa Sunseeker', 'bf4b9330-72df-426f-820c-77e37f7e9130', '7e144a66-274a-4ece-be08-570d3edc2603', 'Livia Prima', 'https://cdn-prod.scalefast.com/public/assets/user/10751401/sample/d090ca230a3052cdb01f3c436bb341f4.png', 'd75bd30c68f9fcbc89151e174a5f87c2d0d867e53e6673d13f27d7fd5959e273', '4f1416c608b4741fdcafbcd86b11f34d167381bbb707b105a54f2006826dc8a1', 'https://secretlair.wizards.com/us/en/product/762460/artist-series-livia-prima', '6c15087a7df827226d13b8a3814a6669f5096b9824aff9ed4cbba343eaa2f961', 'official-store-card-image', 1313958, 744, 1039, 'image/png'),
     '0f860fcf-eda1-4a83-9be7-80b7c34fff94': ('sld/492', 'Olivia, Mobilized for War', '1f8d387e-e4bb-4e76-a173-f46f7b107b95', '94f7ce9a-8d49-4ef2-9af5-5528df179691', 'Livia Prima', 'https://cdn-prod.scalefast.com/public/assets/user/10751401/sample/dcd8d20505cbd9c25dcef3b2017e3a6e.png', 'fd8cddbcfd966cb91dfb22560da7a4204293381f58e2895dd551eea6218f8568', 'b04321cc8117cd5fac9db3c10ead71adcd7802975964222bff0883c17e8aa4bc', 'https://secretlair.wizards.com/us/en/product/762460/artist-series-livia-prima', '6c15087a7df827226d13b8a3814a6669f5096b9824aff9ed4cbba343eaa2f961', 'official-store-card-image', 1313519, 744, 1039, 'image/png'),
+    'd8b718d8-fca3-4b3e-9448-6067c8656a9a': ('cc2/1', 'Liliana, Heretical Healer', 'b96a8ad2-3d86-459b-a34f-19c9dc07c3c4', 'f64241a6-66b1-472f-be34-b0ecaa93d9d9', 'Bastien L. Deharme', 'https://media.wizards.com/2021/cc2/nfw7wbfy.png', '9b12e788bf0e9a78e81259df8988aaa20aeaf520f88d39072fc11478b47d9dad', '1feddf40b42dff4e62f2c87be5ea5bfb86c34609d8e1c26d9217d89a3be23884', 'https://magic.wizards.com/en/news/announcements/commander-collection-black-packaging-and-contents-2021-08-24', '8639520fdd364bbd3dfeece4c648524974c708bbd08d890f812782a1efd6408b', 'official-gallery-card-image', 208296, 265, 370, 'image/png'),
+    '779e3944-4342-4151-9963-87e8d41fd2ff': ('cc2/2', 'Ghoulcaller Gisa', '0dd894cb-1968-471c-af08-ea7ec5ce8428', 'e6051299-666b-4e5b-b58c-125235afa370', 'Aaron J. Riley', 'https://media.wizards.com/2021/cc2/jwuefu7we.png', 'ae4d36aea82be3f5baa0d14c8a6d6146d90973fe869d453f8d5f3341e3a1df99', 'af1c487d85065f023618c78ffa6bfb21b0e652116ac7af954e7b0ecbc4b17fc0', 'https://magic.wizards.com/en/news/announcements/commander-collection-black-packaging-and-contents-2021-08-24', '8639520fdd364bbd3dfeece4c648524974c708bbd08d890f812782a1efd6408b', 'official-gallery-card-image', 217618, 265, 370, 'image/png'),
 }
 
 
@@ -429,6 +431,27 @@ def registry_policy(registry):
                     r"/en/(?:products/[a-z0-9-]+/card-image-gallery|news/card-image-gallery/[a-z0-9-]+)",
                     urllib.parse.urlsplit(url).path) for url in urls),
                 "Invalid documented first-party artwork batch")
+    provider_policy = registry.get("providerFallbackPolicy")
+    if provider_policy is not None:
+        require(isinstance(provider_policy, dict)
+                and set(provider_policy) == {"version", "includeLicensed", "originalExact", "licensedExact"}
+                and provider_policy["version"] == "exact-provider-v2"
+                and type(provider_policy["includeLicensed"]) is bool
+                and isinstance(provider_policy["originalExact"], dict)
+                and len(provider_policy["originalExact"]) <= 100
+                and isinstance(provider_policy["licensedExact"], list)
+                and len(provider_policy["licensedExact"]) <= 100
+                and all(uid(i) for i in provider_policy["licensedExact"])
+                and (provider_policy["includeLicensed"] or not provider_policy["licensedExact"]),
+                "Invalid exact provider fallback policy")
+        for printing, record in provider_policy["originalExact"].items():
+            require(uid(printing) and isinstance(record, dict)
+                    and uid(record.get("oracleId")) and uid(record.get("illustrationId"))
+                    and scryfall_rendition(record.get("url"), printing)
+                    and label(record.get("artist")) and label(record.get("observation"))
+                    and provenance(record.get("publisherEvidenceUrl"), "magic.wizards.com")
+                    and SHA256.fullmatch(record.get("sha256", "")),
+                    "Invalid original exact provider evidence")
     exact_articles = registry.get("exactOriginalProductArticles", {})
     require(isinstance(exact_articles, dict) and (not exact_articles or exact_articles == EXACT_ORIGINAL_PRODUCT_ARTICLES),
             "Invalid exact original product article evidence")
@@ -725,6 +748,53 @@ def artwork_hold_reason(card, printing, set_code, held_ids, held_sets):
     return None
 
 
+def provider_fallback_descriptor(card, first, registry, excluded, hold=None):
+    """Exact provider-hosted decoration, never a reviewed asset or a rights grant."""
+    printing, code = card.get("id"), card.get("set")
+    policy = registry.get("providerFallbackPolicy", {})
+    modern = policy.get("version") == "exact-provider-v2"
+    include_licensed = modern and policy.get("includeLicensed") is True
+    exact = policy.get("originalExact", {}).get(printing) if modern else None
+    licensed_hold_allowed = include_licensed and (hold == "provider-crossover-marker"
+        or hold == "explicit-print" and printing in policy.get("licensedExact", []))
+    batch = registry.get("firstPartyBatches", {}).get(code)
+    documented = isinstance(batch, dict) and batch.get("basis") == "wizards-fan-content-policy" and provenance(batch.get("publisherEvidenceUrl"), "magic.wizards.com")
+    if (not uid(printing) or printing in excluded
+            or not (documented or exact or modern)
+            or (hold and not (exact or licensed_hold_allowed))
+            or card.get("lang") != "en"
+            or card.get("image_status") not in (("highres_scan", "lowres") if modern else ("highres_scan",))
+            or (not modern and card.get("promo") is not False)
+            or "firstplacefoil" in card.get("promo_types", [])):
+        return None
+    images = first.get("image_uris")
+    oracle, illustration, artist = card.get("oracle_id"), first.get("illustration_id"), first.get("artist")
+    name = first.get("name") or card.get("name")
+    if (not uid(oracle) or not uid(illustration) or not label(artist)
+            or not isinstance(name, str) or not provider_front_evidence(images, printing)
+            or not provider_full_front(card, first, printing)):
+        return None
+    commander_slug = slug(name)
+    if not re.fullmatch(r"[a-z0-9-]{1,160}", commander_slug):
+        return None
+    source = (images.get("art_crop") or images.get("art")).split("?", 1)[0]
+    row = {"oracleId": oracle, "illustrationId": illustration, "slug": commander_slug,
+           "set": code, "artist": artist, "url": source}
+    if exact:
+        # Named original product, positively reviewed unchanged provider rendition.
+        require(exact.get("printing") == f"{code}/{card.get('collector_number')}"
+                and all(exact.get(k) == row[k] for k in ("oracleId", "illustrationId", "slug", "artist", "url"))
+                and provenance(exact.get("publisherEvidenceUrl"), "magic.wizards.com")
+                and label(exact.get("observation")) and SHA256.fullmatch(exact.get("sha256", "")),
+                "Exact original provider fallback identity changed")
+        # Never override a newly detected provider crossover or set-level hold.
+        if (hold and hold != "explicit-print") or code in registry.get("heldSetCodes", []) or PROVIDER_CROSSOVER_MARKERS.intersection(card.get("promo_types", [])):
+            return None
+    if modern:
+        row["licensed"] = bool(hold and not exact)
+    return row
+
+
 def compile_manifest(records, registry, updated, day, *, prior=(), minimum_rows=MIN_BULK_ROWS,
                      minimum_eligible=MIN_BULK_ELIGIBLE, diagnostics=None):
     by_print, assets, held_ids, held_sets = registry_policy(registry)
@@ -732,6 +802,9 @@ def compile_manifest(records, registry, updated, day, *, prior=(), minimum_rows=
     rejected_bindings = visual_rejected_bindings(registry, assets, by_print, held_ids)
     seen, illustrations, checked, corrected = set(), set(), set(), set()
     approved, unavailable, counts, gaps = {}, {}, Counter(), Counter()
+    provider_fallbacks = {}
+    fallback_exclusions = ({row["sourcePrintId"] for row in registry.get("visualRejectedAssets", [])}
+                           | set(rejected_bindings))
     full_fronts = 0
     exceptions = Counter()
     for card in records:
@@ -757,6 +830,9 @@ def compile_manifest(records, registry, updated, day, *, prior=(), minimum_rows=
             unavailable[printing] = "held"
             exceptions[hold] += 1
             counts["held"] += 1
+            fallback = provider_fallback_descriptor(card, first, registry, fallback_exclusions, hold)
+            if fallback:
+                provider_fallbacks[printing] = fallback
             continue
         image_uris = first.get("image_uris")
         problems = []
@@ -818,11 +894,15 @@ def compile_manifest(records, registry, updated, day, *, prior=(), minimum_rows=
             counts["approvedExact" if review else "approvedIdentical"] += 1
         else:
             counts["unreviewed"] += 1
+            fallback = provider_fallback_descriptor(card, first, registry, fallback_exclusions)
+            if fallback:
+                provider_fallbacks[printing] = fallback
     if diagnostics is not None:
         diagnostics.update(sourceRows=len(seen), unusableEvidence=dict(sorted(gaps.items())),
                            exactFullCardFrontEvidence=full_fronts,
                            missingFullCardFrontEvidence=counts["eligiblePrintings"] - full_fronts,
-                           heldByReason=dict(sorted(exceptions.items())))
+                           heldByReason=dict(sorted(exceptions.items())),
+                           exactProviderFallbacks=len(provider_fallbacks))
     require(len(seen) >= minimum_rows and counts["eligiblePrintings"] >= minimum_eligible
             and set(by_print) == checked and set(rejected_bindings) == corrected and bool(approved),
             "Artwork provider roster incomplete; retain last-good")
@@ -833,6 +913,11 @@ def compile_manifest(records, registry, updated, day, *, prior=(), minimum_rows=
     prior_bindings(prior, assets, approved, coverage, updated, rejected, rejected_bindings)
     payload = {"schema": 1, "source": {"kind": DEFAULT_KIND, "updatedAt": updated.isoformat()},
                "assets": assets, "printings": approved, "coverage": coverage, "unavailable": unavailable}
+    if provider_fallbacks:
+        payload["providerFallbacks"] = provider_fallbacks
+    if registry.get("providerFallbackPolicy"):
+        policy = registry["providerFallbackPolicy"]
+        payload["providerFallbackPolicy"] = {k: policy[k] for k in ("version", "includeLicensed")}
     data = (json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
     require(len(data) <= MAX_MANIFEST_BYTES, "Oversized artwork manifest output")
     return data

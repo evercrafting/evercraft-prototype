@@ -23,12 +23,12 @@ try{
   const scope=p.locator(selector).first();await scope.waitFor();if(target)await p.locator(target).first().scrollIntoViewIfNeeded();
   await p.evaluate(()=>document.fonts.ready);await p.mouse.move(1,1);
   const evidence=await scope.evaluate(el=>Array.from(el.querySelectorAll('button,a[href],input,textarea,select,summary,[role=button],.menu-div,.pt-stats,.pt-console,.pt-zone,.pt-extra')).filter(e=>{const closed=e.closest("details:not([open])");if(closed&&e!==closed&&!closed.querySelector(":scope > summary")?.contains(e))return false;let r=e.getBoundingClientRect();return r.width>0&&r.height>0}).map(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return {tag:e.tagName,id:e.id,cls:typeof e.className==="string"?e.className:"",label:e.getAttribute("aria-label")||e.textContent.trim().replace(/\s+/g," ").slice(0,70),w:Math.round(r.width*10)/10,h:Math.round(r.height*10)/10,bg:s.backgroundColor,border:s.borderTopColor,bottom:s.borderBottomColor,outline:s.outlineStyle,radius:s.borderRadius,color:s.color,font:s.fontSize,overflow:e.scrollWidth>e.clientWidth+2}}));
-  const tonal="rgb(41, 42, 44)",clear="rgba(0, 0, 0, 0)";
+  const tonal="rgb(31, 31, 31)",clear="rgba(0, 0, 0, 0)";
   if(surface==="playtest"){
    const panels=evidence.filter(e=>e.cls.split(" ").some(c=>["pt-console","pt-zone","pt-extra"].includes(c)));
    assert(panels.length>=3);assert(panels.every(e=>e.bg==="rgb(28, 30, 33)"&&e.border===clear));
    for(const e of evidence.filter(e=>e.cls==="btn pt-restart"||e.cls==="chip"||e.id==="ptnote")){assert.equal(e.bg,tonal);assert.equal(e.border,clear);assert.equal(e.radius,"12px");assert(e.h>=44)}
-   for(const e of evidence.filter(e=>e.cls.includes("ec-action--primary")))assert.equal(e.bg,"rgb(36, 41, 46)");
+   for(const e of evidence.filter(e=>e.cls.includes("ec-action--primary")))assert.equal(e.bg,"rgb(31, 31, 31)");
    const stats=evidence.find(e=>e.cls==="pt-stats");assert.equal(stats.border,clear);assert.equal(stats.bottom,clear);
    const cards=await scope.locator(".pt-c").evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return {w:r.width,h:r.height}}));
    assert(cards.every(e=>Math.abs(e.w/e.h-488/680)<.02),"approved card proportions");

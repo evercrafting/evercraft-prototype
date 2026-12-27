@@ -19,7 +19,7 @@ const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs
    await page.getByRole("button",{name:"Analyze deck",exact:true}).click();
    const panel=page.locator("#analysis-plan"), grid=panel.locator(".analysis-metrics").first();
    await grid.waitFor();
-   assert.deepEqual(await page.locator(".analysis-bracket").evaluate(e=>{const s=getComputedStyle(e);return [s.backgroundColor,s.borderTopColor,s.borderTopLeftRadius]}),["rgb(41, 42, 44)","rgba(0, 0, 0, 0)","12px"]);
+   assert.deepEqual(await page.locator(".analysis-bracket").evaluate(e=>{const s=getComputedStyle(e);return [s.backgroundColor,s.borderTopColor,s.borderTopLeftRadius]}),["rgb(31, 31, 31)","rgba(0, 0, 0, 0)","12px"]);
    assert.equal(await grid.locator(".analysis-metric").count(),6);
    assert.match(await grid.innerText(),/Targeted interaction/);assert.match(await grid.innerText(),/Disruption & Stax/);
    assert.match(await panel.locator("#anlands").innerText(),/\d+ effective lands/i);

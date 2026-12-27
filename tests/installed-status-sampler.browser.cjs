@@ -191,7 +191,7 @@ async function capture(host,browser,{profile="iPhone 13",inset=47,installed,webk
       if(active){
         assert.equal(v.sampler,12,k+" solid sampler is over 10 px");
         assert.equal(v.samplerWidth,v.viewport,k+" full viewport width");
-        assert.equal(v.samplerColor,"rgb(16, 18, 20)",k+" opaque sampled background");
+        assert.equal(v.samplerColor,"rgb(16, 16, 16)",k+" opaque sampled background");
         assert.equal(v.samplerFilter,"none",k+" no backing blur");
         assert(v.clip.includes("text"),k+" no CSS pixels from sampler");
         assert(v.eligible,k+" unfiltered direct sampler top hit, found "+String(v.firstHit));

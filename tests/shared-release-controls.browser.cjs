@@ -2,7 +2,8 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("n
 const {chromium,webkit,devices}=require(process.env.EVERCRAFT_PLAYWRIGHT||"playwright");
 const {serveHomeScreen,useLocalLibrary}=require("./support/local-home-screen.cjs");
 const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit",width=+process.env.EVERCRAFT_QA_WIDTH||390;
-const tonal="rgb(41, 42, 44)",active="rgb(56, 57, 59)",clear="rgba(0, 0, 0, 0)",focus=["solid","2px","rgb(142, 194, 230)"];
+const white="rgb(243, 239, 231)",green="rgb(76, 201, 154)";
+const tonal="rgb(31, 31, 31)",active="rgb(44, 44, 44)",clear="rgba(0, 0, 0, 0)",focus=["solid","2px","rgb(142, 194, 230)"];
 (async()=>{
  const host=await serveHomeScreen(()=>process.cwd()),browser=await(wk?webkit.launch():chromium.launch({args:["--no-sandbox"]}));
  try{
@@ -55,25 +56,34 @@ const tonal="rgb(41, 42, 44)",active="rgb(56, 57, 59)",clear="rgba(0, 0, 0, 0)",
   const afterProduct={art:await identity(art),face:await measure(face),actions:await measure(actions),details:await measure(details),card:await measure(precon)};
   assert.deepEqual(afterProduct.art,beforeProduct.art,"approved exact product image/size retained");
   sameSize(beforeProduct.card,afterProduct.card,"product dimensions");sameSize(beforeProduct.face,afterProduct.face,"reminder geometry");
-  assert.equal(afterProduct.face.bg,tonal);assert.equal(afterProduct.face.border,clear);assert(afterProduct.face.h>=44);
+  // An unchecked reminder is neutral; only the checked state may be green.
+  assert.equal(afterProduct.face.bg,tonal);assert.equal(afterProduct.face.border,clear);assert.equal(afterProduct.face.color,white);assert((await reminder.boundingBox()).height>=44);
   assert.equal(afterProduct.actions.border,clear);
   await keyFocus(reminder,face);await reminder.check();
   assert(await reminder.isChecked());assert.match(await face.innerText(),/Reminder set/);
   const id=await reminder.getAttribute("data-alert");assert.equal(await p.evaluate(id=>!!JSON.parse(localStorage.ec5).feed.alerts[id],id),true);
-  const checked=await measure(face);assert.notEqual(checked.bg,tonal,"semantic saved state retained");assert.notEqual(checked.color,afterProduct.face.color,"semantic saved ink retained");
+  const checked=await measure(face);assert.notEqual(checked.bg,tonal,"semantic saved state retained");assert.equal(checked.color,green,"semantic saved ink retained");
   sameSize(afterProduct.face,checked,"reminder selected dimensions");await details.click();assert(await details.evaluate(n=>n.parentNode.open));await details.click();assert(!(await details.evaluate(n=>n.parentNode.open)));
   const manager=p.locator(".magic-reminder-manager>summary"),panel=p.locator(".magic-reminder-panel");
   await manager.scrollIntoViewIfNeeded();await manager.click();await panel.waitFor();
   const row=panel.locator("li").filter({hasText:"Blood in the Water"});await row.waitFor();assert.equal((await measure(row)).bottom,clear);
   await shot("release-reminder-panel");await manager.click();
-  await reminder.uncheck();assert(!(await reminder.isChecked()));assert.equal(await p.evaluate(id=>!!JSON.parse(localStorage.ec5).feed.alerts[id],id),false);
+  await reminder.uncheck();assert(!(await reminder.isChecked()));await p.mouse.move(1,1);assert.match(await face.innerText(),/Remind me/);assert.equal((await measure(face)).color,white);assert.equal((await measure(face)).bg,tonal);assert.equal(await p.evaluate(id=>!!JSON.parse(localStorage.ec5).feed.alerts[id],id),false);
   console.log("New Release product",JSON.stringify({beforeProduct,afterProduct,checked}));
   if(preconPatch)await preconPatch.evaluate(n=>n.remove());
   await p.goto(host.base+"#/home");const home=p.locator(".home-coming.magic-screen .magic-feature"),homeFace=home.locator(".release-product-actions .magic-bell-face"),homeInput=home.locator(".release-product-actions input[data-alert]"),homeArt=home.locator("img").first();await homeFace.waitFor();await homeFace.scrollIntoViewIfNeeded();await homeArt.evaluate(n=>n.decode());await p.mouse.move(1,1);
   const homeBefore={card:await measure(home),face:await measure(homeFace),art:await identity(homeArt)};await shot("home-reminder-before");await patch();await shot("home-reminder-after");const homeAfter={card:await measure(home),face:await measure(homeFace),art:await identity(homeArt)};
-  sameSize(homeBefore.card,homeAfter.card,"Home existing feature geometry");sameSize(homeBefore.face,homeAfter.face,"Home reminder geometry");assert.deepEqual(homeBefore.art,homeAfter.art,"Home exact artwork retained");assert.equal(homeAfter.face.bg,tonal);assert.equal(homeAfter.face.border,clear);assert(homeAfter.face.h>=44&&!homeAfter.face.overflow);
-  await homeInput.check();assert(await homeInput.isChecked());assert.notEqual((await measure(homeFace)).bg,tonal,"Home semantic checked state");await homeInput.uncheck();assert(!(await homeInput.isChecked()));
+  sameSize(homeBefore.card,homeAfter.card,"Home existing feature geometry");sameSize(homeBefore.face,homeAfter.face,"Home reminder geometry");assert.deepEqual(homeBefore.art,homeAfter.art,"Home exact artwork retained");assert.equal(homeAfter.face.bg,tonal);assert.equal(homeAfter.face.border,clear);assert(homeAfter.face.h>=44&&!homeAfter.face.overflow);assert.equal(homeAfter.face.color,white);
+  await homeInput.check();assert(await homeInput.isChecked());assert.notEqual((await measure(homeFace)).bg,tonal,"Home semantic checked state");assert.equal((await measure(homeFace)).color,green);await homeInput.uncheck();assert(!(await homeInput.isChecked()));assert.equal((await measure(homeFace)).color,white);
   console.log("Home release reminder",JSON.stringify({homeBefore,homeAfter}));
+  for(const [route,selector] of [["#/new/previews",".magic-expansion-cinematic"],["#/new/sl",".lair-release"]]){
+    await p.goto(host.base+route);
+    const input=p.locator(selector+" input[data-alert]").first(),face=input.locator("xpath=following-sibling::span[1]");
+    await input.waitFor();await input.scrollIntoViewIfNeeded();await p.mouse.move(1,1);
+    assert.equal((await measure(face)).color,white,route+" inactive");
+    await input.check();assert.equal((await measure(face)).color,green,route+" saved");
+    await input.uncheck();assert.equal((await measure(face)).color,white,route+" removed");
+  }
   assert.deepEqual(errors,[]);console.log((wk?"WebKit":"Chromium")+" PASS "+width);
  }finally{await ctx.close()}
  }finally{await browser.close();await host.close()}

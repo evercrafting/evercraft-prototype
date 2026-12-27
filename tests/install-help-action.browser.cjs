@@ -54,7 +54,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit",baseline=process.env.EC_INST
     assert(style.left>=0&&style.right<=style.viewport&&style.hit);
     if(!baseline){
       assert(style.shared&&style.height>=44);
-      assert.equal(style.bg,"rgb(36, 41, 46)");assert.equal(style.fg,"rgb(243, 239, 231)");assert.equal(style.edge,"rgb(66, 72, 80)");
+      assert.equal(style.bg,"rgb(31, 31, 31)");assert.equal(style.fg,"rgb(243, 239, 231)");assert.equal(style.edge,"rgb(71, 71, 71)");
     }
     await tap(start);
     assert.equal(await p.evaluate(()=>window.testInstallInvocations),1);

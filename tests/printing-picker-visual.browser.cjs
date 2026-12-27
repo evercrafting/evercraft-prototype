@@ -49,11 +49,11 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
     assert.equal(await preview.getByRole('radio',{name:/^Foil/}).getAttribute('aria-checked'),'true');
     for(const control of await picker.locator('#pkprev .fin>button, .pk-filter>button,#pkprev .tcgi,.pk-foot>button[data-a=closesheet]').all()){
       const state=await control.evaluate(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return {w:r.width,h:r.height,bg:s.backgroundColor,border:s.borderTopColor,radius:s.borderTopLeftRadius,selected:e.matches('[aria-pressed=true],[aria-checked=true]')}});
-      assert(state.w>=44&&state.h>=44,JSON.stringify(state));assert.equal(state.bg,state.selected?'rgb(56, 57, 59)':'rgb(41, 42, 44)');assert.equal(state.border,'rgba(0, 0, 0, 0)');assert.equal(state.radius,'12px');
+      assert(state.w>=44&&state.h>=44,JSON.stringify(state));assert.equal(state.bg,state.selected?'rgb(44, 44, 44)':'rgb(31, 31, 31)');assert.equal(state.border,'rgba(0, 0, 0, 0)');assert.equal(state.radius,'12px');
     }
     const selectedStyle=await preview.getByRole('radio',{name:/^Foil/}).evaluate(e=>{const s=getComputedStyle(e);return [s.borderTopColor,s.backgroundColor]});
     assert.equal(selectedStyle[0],'rgba(0, 0, 0, 0)');
-    assert.notEqual(selectedStyle[1],'rgb(35, 42, 49)');
+    assert.notEqual(selectedStyle[1],'rgb(31, 31, 31)');
     if(process.env.EC_PICKER_SHOTS)await p.screenshot({path:path.join(process.env.EC_PICKER_SHOTS,(wk?'webkit':'chromium')+'-'+width+'.png')});
     await preview.getByRole('radio',{name:/^Non-foil/}).tap();
     assert(await current.isHidden()&&await use.isEnabled());assert.equal(await use.innerText(),'Use this printing');

@@ -138,6 +138,92 @@ class AdmissionLoader(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"changed during compatibility verification"):
             self.exercise(alter=successor_routes,serve=raced)
 
+    def test_hosted_evidence_owner_channel_integration(self):
+        current="9"*40; built="2026-12-20T03:02:00.000Z"
+        version={"commit":current,"builtAt":built,"commanderCompatibility":{
+            "registrySha256":digest(REGISTRY),"comprehensiveSha256":digest(CR),"candidateReceiptSha256":digest(RECEIPT)}}
+        proof={"revision":current,"releaseRecordSha256":"a"*64,"compatibilityRunId":"301",
+               "releaseRunId":"301","outcome":"verified","compatiblePolicySha256":digest(REGISTRY),
+               "comprehensiveArtifactSha256":digest(CR),"verifiedAt":"2026-12-20T03:05:00.000Z"}
+        envelope={"schemaVersion":1,"kind":"hosted-compatibility-evidence","candidateReceiptSha256":digest(RECEIPT),
+                  "hostedBuiltAt":built,"receipt":proof}
+        issue={"id":7168108417,"number":808,"locked":True,"state":"closed",
+               "user":{"id":363277990},"comments":1}
+        comment={"user":{"id":363277990,"login":"evercrafting"},"author_association":"OWNER",
+                 "created_at":"2026-12-20T03:06:00Z","updated_at":"2026-12-20T03:06:00Z",
+                 "html_url":"https://github.com/evercrafting/evercraft-prototype/issues/808#issuecomment-123",
+                 "body":admission.EVIDENCE_PREFIX+json.dumps(envelope)}
+        comment_path="issues/808/comments?per_page=100&page=1"
+        def configure(record,api):
+            api["issues/808"]=pack(issue);api[comment_path]=pack([comment])
+        def serve(url,limit):
+            return pack(version) if url.endswith("/api/version") else web(url,limit)
+        self.assertEqual(self.exercise(alter=configure,serve=serve)["hosted"],proof)
+        for mode in ("unlocked","edited","imposter","bad-input","bad-clock","wrong-build","partial"):
+            def invalidate(record,api):
+                configure(record,api);i=json.loads(api["issues/808"]);c=json.loads(api[comment_path]);e=json.loads(c[0]["body"][len(admission.EVIDENCE_PREFIX):])
+                if mode=="unlocked":i["locked"]=False
+                elif mode=="edited":c[0]["updated_at"]="2026-12-20T03:07:00Z"
+                elif mode=="imposter":c[0]["user"]["id"]=123
+                elif mode=="bad-input":e["candidateReceiptSha256"]="0"*64
+                elif mode=="bad-clock":e["receipt"]["verifiedAt"]="2026-12-20T03:07:00Z"
+                elif mode=="wrong-build":e["hostedBuiltAt"]="2026-12-20T03:01:00Z"
+                elif mode=="partial":i["comments"]=2
+                c[0]["body"]=admission.EVIDENCE_PREFIX+json.dumps(e)
+                api["issues/808"]=pack(i);api[comment_path]=pack(c)
+            with self.subTest(mode=mode),self.assertRaises(ValueError):self.exercise(alter=invalidate,serve=serve)
+        calls=0
+        def race(url,limit):
+            nonlocal calls
+            if url.endswith("/api/version"):
+                calls+=1
+                return pack(version if calls==1 else {**version,"commit":"8"*40})
+            return web(url,limit)
+        with self.assertRaisesRegex(ValueError,"changed during evidence verification"):
+            self.exercise(alter=configure,serve=race)
+
+    def test_monitor_only_held_merge_reuses_verified_parent(self):
+        current="1"*40; head="2"*40
+        def configure(record,api):
+            successor_routes(record,api)
+            prior=json.loads(api["pulls/2"])
+            latest={**prior,"number":3,"merge_commit_sha":current,
+                "head":{"sha":head,"repo":{"full_name":REPO}},"changed_files":2}
+            def status(context,run_id,state):
+                return pack({"statuses":[{"context":context,"state":state,
+                    "target_url":f"https://github.com/{REPO}/actions/runs/{run_id}"}]})
+            run=json.loads(api["actions/runs/200"])
+            production=json.loads(api["actions/runs/201"])
+            jobs=["tests","std-calibration / calibration","std-mobile / mobile (iPhone 13)",
+                "std-rules / test","std-contributions / score-contributions",
+                "std-mobile / mobile (Pixel 7)","std-role / role-sampling","release-gate"]
+            api.update({"git/ref/heads/main":pack({"ref":"refs/heads/main","object":{"sha":current}}),
+                "commits/"+current+"/pulls":pack([latest]),"pulls/3":pack(latest),
+                "commits/"+head+"/status":status("evercraft/release-gate",300,"failure"),
+                "commits/"+current+"/status":status("evercraft/production-verify",301,"success"),
+                "actions/runs/300":pack({**run,"id":300,"conclusion":"failure"}),
+                "actions/runs/301":pack({**production,"id":301,"head_sha":current}),
+                "actions/runs/300/jobs?filter=latest&per_page=100":pack({"total_count":len(jobs),"jobs":[
+                    {"name":name,"status":"completed","run_id":300,
+                    "conclusion":"failure" if name=="release-gate" else "success"} for name in jobs]}),
+                "commits/"+current:pack({"sha":current,"parents":[{"sha":LATEST},{"sha":head}],
+                    "files":[{"filename":"HANDOFF.md","status":"modified"},
+                        {"filename":".github/workflows/live-monitor.yml","status":"modified"}]})})
+        def serve(url,limit):
+            if current in url and url.endswith("/index.html"):return NEXT_SHELL
+            return successor_web(url,limit)
+        result=self.exercise(alter=configure,serve=serve)
+        self.assertEqual(result["pages"]["revision"],LATEST)
+        for path,transform in [
+            ("commits/"+current,lambda v:v["files"][0].update(filename="app.js")),
+            ("commits/"+current,lambda v:v["files"].append({"filename":"unexpected","status":"added"})),
+            ("actions/runs/300/jobs?filter=latest&per_page=100",lambda v:v["jobs"][0].update(conclusion="failure")),
+            ("actions/runs/301",lambda v:v.update(conclusion="failure"))]:
+            def invalid(record,api):
+                configure(record,api);value=json.loads(api[path]);transform(value);api[path]=pack(value)
+            with self.subTest(path=path),self.assertRaises(ValueError):
+                self.exercise(alter=invalid,serve=serve)
+
     def test_renewal_uses_prior_immutable_seal_and_existing_receipts(self):
         prior={"proof":{"producerRunId":"123","consumers":consumers()},"status":{"commander":{"artifactSha256":digest(REGISTRY)},"comprehensive":{"artifactSha256":digest(CR)}}}
         raw=pack(prior)

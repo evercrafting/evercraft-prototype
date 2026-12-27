@@ -51,10 +51,24 @@ test("approved actions, provider branding, QR, focus, and ivory text are allowed
 
 test("the existing Pages Join link uses the app action palette",()=>{
  const html=require("node:fs").readFileSync(path.join(root,"join","index.html"),"utf8");
- assert.match(html,/<a class="join" href="\.\.\/#\/signin">/);
+ assert.match(html,/<a class="join" href="https:\/\/joinevercraft\.com\/#\/signin">/);
  const base=html.match(/\.join\s*\{([^}]+)\}/)?.[1]||"";
  assert.match(base,/min-height\s*:\s*50px/);
- assert.match(base,/background\s*:\s*#24292e\s*;/i);
+ assert.match(base,/background\s*:\s*#1f1f1f\s*;/i);
  assert.match(base,/\bcolor\s*:\s*#f3efe7\s*;/i);
  assert.match(html,/\.join:focus-visible\s*\{[^}]*outline\s*:\s*2px solid #8ec2e6/i);
+});
+
+
+test("the retired address migration invitation has no runtime controls or paint",()=>{
+ const fm=require("node:fs"),source=fm.readFileSync(path.join(root,"move","notice.js"),"utf8"),style=fm.readFileSync(path.join(root,"styles.css"),"utf8");
+ assert.doesNotMatch(source,/createElement|localStorage|setTimeout|fetch\(/);
+ assert.doesNotMatch(style,/#ec-move-notice|scan-origin-actions/);
+});
+
+test("narrow Library toolbar reserves native search decoration space without replacing the shared controls",()=>{
+ const css=require("node:fs").readFileSync(path.join(root,"styles.css"),"utf8");
+ // The approved density pass uses the actual nested instant-picker sort face,
+ // an 8px search inset and a 6px gap, preserving native search space at 320px.
+ assert.match(css,/@media\(max-width:340px\)\{\s*\.decks-screen \.deck-masthead \.libtools\{gap:6px\}\s*\.decks-screen \.deck-masthead \.libtools \.sortsel\{padding-inline:6px\}\s*\.decks-screen \.deck-masthead \.libtools>\.library-search\{padding-inline:8px\}\s*\}/);
 });
