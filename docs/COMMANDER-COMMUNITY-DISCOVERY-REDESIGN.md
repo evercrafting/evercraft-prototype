@@ -50,3 +50,57 @@ Local proof: targeted Node suites 66/66 including new identity/search/community
 reader tests and existing rules, strategy, shortlist, shell pins. Exact shell
 integrity regenerated; browser fixture syntax checked but no browser result.
 No production or schema mutations.
+
+## Parent-controlled community experience checkpoint
+
+Reconciled exact current Pages main `b22f1dcf96cab0fcaed25386b1676defd08da3db`
+(#1053 Synergy). The merge retains its app, styles, exact Synergy import and
+existing test changes; only the overlapping generated shell pins were
+regenerated against the combined assets.
+
+The new `community-route.mjs` composes the existing #787 admitted client and
+explicit guest/member context. One parent-owned filter selection (including
+case-normalized identity, exact/contains, canonical strategy ID and assessed
+bracket) drives all community queries. Literal ability/name searches are
+resolved through the verified public catalog's exact Oracle IDs; incomplete
+or unavailable resolution is explicit. It neither queries private inventories
+nor creates popularity from an observed page. Pagination retains continuation
+through locally filtered empty pages, prevents repeated cursors and revision
+mixing, and limits retained rows. Exact canonical commander pairs are grouped;
+a focused build view uses the existing server commander filter plus same-
+configuration guard. Detail and comparisons reread the actual complete
+public list and exact selected publication revision. Comparison expresses
+actual shared and differing mainboard quantities, not a power or legality
+estimate. Account and admission changes clear the resolved content and abort
+late reads; no requests occur without explicit verified guest/member scope and
+generation.
+
+`community-view.mjs` is an **unmounted**, responsive shelf composition for the
+existing Commander route, not an alternate feed, consent UI or authentication
+path. It exposes `update(parentSelection)`, `invalidate()` and `dispose()`;
+uses the existing Journey two-card/large-art controls; and takes the existing
+exact-print artwork/name, reviewed strategy-label and publication detail/
+discussion callbacks. The selected context opens real builds with the same
+commander configuration, supports two-build comparisons, and avoids duplicate
+search/color/bracket controls. The same host must invalidate it on capability
+withdrawal; the existing account event invalidates it immediately. It must
+replace the placeholder across the actual discovery, search and filter result
+views after admitted host composition, preserving route focus and scroll
+state. Do not add a fabricated admission or a URL/storage/window flag to make
+a preview appear available.
+
+The #787 public response does not include a proven complete-list valuation;
+budget status remains explicitly unavailable. Obtain exact finish-aware
+pricing through the existing verified analysis/catalog contract before adding
+a budget filter. Never derive budget from hero artwork or a partial list.
+
+Tests: additive route unit tests exercise parent filter and search authority,
+same-configuration grouping/100-card comparison, exact revision readback,
+account/service revocation, stale requests, cyclic continuation and unknown
+budget. An independent mobile fixture mounts the actual shelf at 320, 390 and
+430 CSS px with synthetic guest transport on loopback; it tests selection,
+comparison, empty/revoked states, touch target size and absence of duplicate
+controls. Browser test is syntax-checked but cannot execute locally without
+the existing Chromium/WebKit binaries. The actual broker and normal signed-in
+journey remain unverified. No private or production writes. The release hold
+above remains in force.
