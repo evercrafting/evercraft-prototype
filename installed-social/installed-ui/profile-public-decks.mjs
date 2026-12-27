@@ -10,6 +10,7 @@ const sameId=(a,b)=>id(a)&&id(b)&&a.toLowerCase()===b.toLowerCase();
 const title=value=>typeof value==='string'&&value.length<=160&&value.trim().length>0&&!/[\u0000-\u001f\u007f]/u.test(value);
 const record=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 const previewLimit=3;
+const activeMounts=new WeakMap();
 const state=(status,items=[],hasMore=false)=>Object.freeze({status,items:Object.freeze(items),hasMore});
 
 // The existing client checks schema and scope. Independently reject an entire
@@ -82,8 +83,13 @@ export function createProfileDeckPreviewReader({enabled=false,client,creatorId,s
 // Never expose a private or stale cached deck on a peer profile.
 export function mountProfilePublicDecks({host,enabled=false,client,creatorId,signal,isCurrent,
   openPublication,openCreator,renderArtwork,cardName}={}){
-  if(!host?.ownerDocument||typeof openPublication!=='function'||typeof openCreator!=='function')return null;
+  if(!host?.ownerDocument)return null;
+  // A dedicated host may be reused before the previous route's abort event.
+  // Dispose the prior owner now, and fence all late renders by mount identity.
+  activeMounts.get(host)?.dispose();
   host.classList.add('ec-profile-public-decks-host');
+  host.replaceChildren();host.hidden=true;
+  if(typeof openPublication!=='function'||typeof openCreator!=='function')return null;
   const doc=host.ownerDocument;
   const el=(tag,className,text)=>{
     const item=doc.createElement(tag);
@@ -95,11 +101,14 @@ export function mountProfilePublicDecks({host,enabled=false,client,creatorId,sig
     const item=el('button',className,text);item.type='button';item.addEventListener('click',click);return item;
   };
   let reader,artworkLifetime;
+  const slot={dispose:()=>reader?.dispose()};
+  activeMounts.set(host,slot);
   function render(view){
+    if(activeMounts.get(host)!==slot)return;
     artworkLifetime?.abort();artworkLifetime=null;
     host.replaceChildren();
     host.hidden=view.status==='hidden';
-    if(host.hidden)return;
+    if(host.hidden){activeMounts.delete(host);return;}
     const section=el('section','ec-profile-public-decks');
     section.setAttribute('aria-label','Public decks');
     const header=el('header','ec-profile-public-decks-head');
@@ -111,9 +120,11 @@ export function mountProfilePublicDecks({host,enabled=false,client,creatorId,sig
     host.append(section);
     if(view.status==='ready'){
       artworkLifetime=new AbortController();
+      const artworkSignal=artworkLifetime.signal;
       const list=el('ul','ec-profile-public-decks-list');
       section.append(list);
       for(const item of view.items){
+        if(artworkSignal.aborted||activeMounts.get(host)!==slot)break;
         const row=el('li'),entry=button('btn ec-profile-public-deck','',()=>{
           const publicationId=reader.publicDeck(item.id);
           if(publicationId)openPublication(publicationId);
@@ -136,7 +147,7 @@ export function mountProfilePublicDecks({host,enabled=false,client,creatorId,sig
         row.append(entry);list.append(row);
         // Attach first for the shared renderer's viewport/geometry checks.
         // Detached late results cannot paint another creator's profile.
-        if(art)try{Promise.resolve(renderArtwork(art,item.commanders,{signal:artworkLifetime.signal})).catch(()=>{});}catch{}
+        if(art&&!artworkSignal.aborted)try{Promise.resolve(renderArtwork(art,item.commanders,{signal:artworkSignal})).catch(()=>{});}catch{}
       }
     }else{
       const message=el('p','ec-profile-public-decks-status',view.status==='loading'?'Checking public decks…':
@@ -146,7 +157,7 @@ export function mountProfilePublicDecks({host,enabled=false,client,creatorId,sig
     }
   }
   reader=createProfileDeckPreviewReader({enabled,client,creatorId,signal,isCurrent,onState:render});
-  if(!reader){host.replaceChildren();host.hidden=true;return null;}
+  if(!reader){if(activeMounts.get(host)===slot)activeMounts.delete(host);return null;}
   void reader.refresh();
   return Object.freeze({refresh:reader.refresh,dispose:reader.dispose});
 }
