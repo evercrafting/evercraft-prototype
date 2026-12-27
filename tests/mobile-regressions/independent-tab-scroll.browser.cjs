@@ -57,6 +57,10 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
         const historyLength=await page.evaluate(()=>history.length);
         const home=await scroll(240);
         await dock("decks",".decks-screen");
+        if(signedIn){
+          await page.locator("#dq").fill("Scroll QA");
+          assert.equal(await page.locator("#dq").inputValue(),"Scroll QA");
+        }
         const library=await scroll(130);
         if(signedIn){
           await page.evaluate(()=>window.scrollFixturePublish());
@@ -64,6 +68,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
         }
         await dock("home",".home-page");await expectTop(home);
         await dock("decks",".decks-screen");await expectTop(library);
+        if(signedIn)assert.equal(await page.locator("#dq").inputValue(),"Scroll QA");
         await dock("decks",".decks-screen");await expectTop(0);
         const newer=await scroll(190);
         await dock("home",".home-page");await expectTop(home);
