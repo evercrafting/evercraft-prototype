@@ -14288,12 +14288,15 @@ function synergyEvidenceMarkup(row,name){
 const synergyDetailCards=new WeakMap();
 let beginSynergyDetailMotion=()=>{};
 function openSynergyReadOnlyDetail(card,button,body){
-  const art=upgradeImage(card)||displayedCardArt(button);
+  const art=upgradeImage(card)||displayedCardArt(button),id=upgradeArtworkPrinting(card,art);
+  // Keep the selected printing with this exact read-only detail, including
+  // when a deck contains an alternate-art double-faced card.
+  const printing=ge(card)||(id&&id!==card.sid?releaseViewerEntry(card,art,id,card.s).printing:null);
   const sheet=le('<div class="cd"><button type="button" class="ib ec-floating-control cdx" data-a="closesheet" aria-label="Close">'+m.x+'</button>'+
-    '<div class="cd-head"><div class="cd-img" id="cdimg">'+(art?'<img class="cardimg" data-lb data-release-sid="'+o(card.sid||"")+'" src="'+o(art)+'" alt="'+o(card.n)+'" width="488" height="680"><button type="button" class="card-art-inspect" data-a="synergy-detail-enlarge" aria-label="View full screen"></button>':'<p class="credit">Artwork unavailable</p>')+
+    '<div class="cd-head"><div class="cd-img" id="cdimg">'+(art?'<img class="cardimg" data-lb data-release-sid="'+o(id||card.sid||"")+'" src="'+o(art)+'" alt="'+o(card.n)+'" width="488" height="680"><button type="button" class="card-art-inspect" data-a="synergy-detail-enlarge" aria-label="View full screen"></button>':'<p class="credit">Artwork unavailable</p>')+
     '</div><div class="cd-meta card-detail-panel"><h3 class="card-panel-name">'+o(card.n)+'</h3>'+detailTypeLineMarkup(card)+'</div></div><p>'+o(card.ot)+'</p>'+body+'</div>',
     "picker cdsheet directory-card-detail synergy-account-sheet discovery-shared-open discovery-shared-transition",{returnFocus:button});
-  synergyDetailCards.set(sheet,{card,back:false});
+  synergyDetailCards.set(sheet,{card,printing,front:art,back:false});
   beginSynergyDetailMotion(sheet,button);
   if(accountShellDocument)restrictMountedAccountControls();
 }
@@ -16781,10 +16784,9 @@ function enlargedSelection(image){
   const readOnlySheet=image.closest(".synergy-account-sheet");
   const synergy=readOnlySheet&&synergyDetailCards.get(readOnlySheet);
   if(synergy){
-    const {card,back}=synergy;
-    const front=upgradeImage(card);
-    const sources=[...new Set([back?reverseFaceArtwork(card,null,true):front,image.currentSrc||image.src].filter(Boolean))];
-    return {card,printing:null,printingPreview:sources,back,front,synergyDetail:true};
+    const {card,printing,front,back}=synergy;
+    const sources=[...new Set([back?reverseFaceArtwork(card,printing,true):front,image.currentSrc||image.src].filter(Boolean))];
+    return {card,printing,printingPreview:sources,back,front,synergyDetail:true};
   }
   const row=image.closest(printingPreviewRows);
   if(row){
