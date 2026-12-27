@@ -205,7 +205,7 @@ export function createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck
 // Actual installed account/broker/IndexedDB composition. Caller must pass
 // explicit protected integration enablement. No live shell is enabled here;
 // the default does not open an account database or register event listeners.
-export async function openInstalledShellLibrary({enabled=false,account,client,window,document,
+export async function openInstalledShellLibrary({enabled=false,profileEnabled=true,account,client,window,document,
   indexedDB,resolveRow,resolveCard,prepareDeck,notify=()=>{},notifyPreference=()=>{},notifyProfile=()=>{},newId=()=>crypto.randomUUID()}){
   if(enabled!==true)return null;
   const storage=await openAccountOutbox(indexedDB);
@@ -214,7 +214,7 @@ export async function openInstalledShellLibrary({enabled=false,account,client,wi
     // Failure to open this independent store makes settings unavailable,
     // not the existing deck library or any guest/local settings.
     try{preferenceStorage=await openAccountPreferenceStore(indexedDB);}catch{}
-    try{profileStorage=await openAccountProfileStore(indexedDB);}catch{}
+    if(profileEnabled)try{profileStorage=await openAccountProfileStore(indexedDB);}catch{}
     lifecycle=createAccountSyncLifecycle({enabled:true,account,client,storage,preferenceStorage,profileStorage,notify,notifyPreference,notifyProfile,newId});
     const shell=createShellLibrary({lifecycle,resolveRow,resolveCard,prepareDeck,newId});
     const unbind=bindAccountSyncLifecycle({window,document,lifecycle});

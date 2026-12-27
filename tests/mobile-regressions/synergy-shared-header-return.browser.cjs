@@ -32,6 +32,34 @@ const {commanderBrowserFixture}=require('../support/commander-policy-browser.cjs
   await page.emulateMedia({reducedMotion:'no-preference'});
   await screen.evaluate(el=>{el.scrollTop=0});
   const header=await bar.boundingBox();
+  const grid=page.getByRole('button',{name:'Switch to grid view'});
+  const controls=page.locator('.synergy-controls'),menu=page.locator('.ec-instant-picker-menu');
+  const tile=await tiles.first().elementHandle(),toolbarBefore=await controls.boundingBox(),gridBefore=await grid.boundingBox();
+  const probe=await grid.evaluate(button=>{
+    button.click();
+    const panel=document.querySelector('.ec-instant-picker-menu');
+    const animation=panel?.getAnimations().find(a=>a.effect?.getKeyframes);
+    return {open:button.getAttribute('aria-expanded'),origin:panel?.style.transformOrigin,frames:animation?.effect.getKeyframes()};
+  });
+  assert.equal(probe.open,'true','the picker accepts input immediately');
+  assert.match(probe.origin,/right/,'animate from the nearby corner without stretching the menu');
+  assert(probe.frames?.length>=2,'normal motion retains a real entrance');
+  assert(probe.frames.every(f=>!('borderRadius' in f)&&!('width' in f)&&!('height' in f)),'the live glass radius and bounds never animate');
+  await page.keyboard.press('Escape');
+  await menu.waitFor({state:'detached'});
+  for(let repeat=0;repeat<3;repeat++){
+    await grid.tap();
+    await menu.waitFor({state:'visible'});
+    assert.equal(await grid.getAttribute('aria-expanded'),'true');
+    // Tap outside while the menu is still opening or settled.
+    await page.touchscreen.tap(10,100);
+    await menu.waitFor({state:'detached'});
+    assert.equal(await grid.getAttribute('aria-expanded'),'false');
+    assert(await tile.evaluate(el=>el.isConnected),'opening and closing the picker cannot remount artwork');
+    for(const [before,after] of [[toolbarBefore,await controls.boundingBox()],[gridBefore,await grid.boundingBox()]]){
+      for(const key of ['x','y','width','height'])assert(Math.abs(before[key]-after[key])<=1,'stable picker control '+key);
+    }
+  }
   for(const [position,dismiss] of [[0,'button'],[3,'back']]){
    const tile=tiles.nth(position);
    await tile.scrollIntoViewIfNeeded();

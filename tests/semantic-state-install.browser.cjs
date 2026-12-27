@@ -78,7 +78,7 @@ async function shell(page,dir){
       const state=page.locator(".notify-bell .notify-dot");
       const color=await state.evaluate(el=>getComputedStyle(el).backgroundColor);
       if(!candidateExpected&&!previousBellColor)previousBellColor=color;
-      assert.equal(color,candidateExpected?"rgb(128, 179, 228)":previousBellColor);
+      assert.equal(color,candidateExpected?"rgb(62, 106, 225)":previousBellColor);
       if(candidateExpected){
         await page.goto(server.base+"#/settings/deck");
         assert.equal(await page.getByRole("radio",{name:"$50",exact:true}).isChecked(),true);

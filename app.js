@@ -3545,9 +3545,18 @@ function placeInstantPicker(state){
   const top=Math.max(y+8,Math.min(preferredTop,y+h-height-8));
   panel.style.left=left+"px";
   panel.style.top=top+"px";
-  panel.style.transformOrigin="0 0";
-  state.anchorTransform="translate("+(rect.left-left)+"px, "+(rect.top-top)+"px) scale("+
-    Math.max(.01,rect.width/Math.max(1,panel.offsetWidth))+", "+Math.max(.01,rect.height/Math.max(1,height))+")";
+  if(state.compact){
+    // The Synergy controls never change size. Keep the menu at its final
+    // bounds, with the established compact-popup scale and a short anchored
+    // movement rather than stretching a live backdrop from the button.
+    const below=top>=rect.bottom;
+    panel.style.transformOrigin=below?"top right":"bottom right";
+    state.anchorTransform="translateY("+(below?-6:6)+"px) "+compactPopupTiming(panel).scale;
+  }else{
+    panel.style.transformOrigin="0 0";
+    state.anchorTransform="translate("+(rect.left-left)+"px, "+(rect.top-top)+"px) scale("+
+      Math.max(.01,rect.width/Math.max(1,panel.offsetWidth))+", "+Math.max(.01,rect.height/Math.max(1,height))+")";
+  }
   state.anchorRadius=style.getPropertyValue("--ec-picker-radius").trim()||"28px";
   state.anchorRect={left:rect.left,right:rect.right,top:rect.top,bottom:rect.bottom};
 }
@@ -3567,14 +3576,21 @@ function animateInstantPicker(state,open){
   const anchor=state.anchorTransform,expanded="translate(0px, 0px) scale(1, 1)",radius=state.anchorRadius;
   // Expand the glass from the pressed pill, then collapse into it on exit.
   // Reverse from actual visible geometry, tint opacity and corner radius.
-  const from=old?{opacity:style.opacity,transform:style.transform,borderRadius:style.borderRadius}:
-    {opacity:open?0:1,transform:open?anchor:expanded,borderRadius:open?"50%":radius};
+  const from=old?{opacity:style.opacity,transform:style.transform}:
+    {opacity:open?0:1,transform:open?anchor:expanded};
+  const to={opacity:open?1:0,transform:open?expanded:anchor};
+  // Only the Synergy menu uses the compact motion here. Its corner radius
+  // and glass stay fixed throughout the animation, including reversal.
+  if(!state.compact){
+    from.borderRadius=old?style.borderRadius:open?"50%":radius;
+    to.borderRadius=open?radius:"50%";
+  }
   old?.cancel();state.animation=null;
   if(preference.matches||!panel.animate||!timing.duration){
     if(!open)retireInstantPicker(state);
     return;
   }
-  const animation=panel.animate([from,{opacity:open?1:0,transform:open?expanded:anchor,borderRadius:open?radius:"50%"}],timing);
+  const animation=panel.animate([from,to],timing);
   state.animation=animation;
   animation.finished.then(()=>{
     if(instantPickerSession!==state||state.animation!==animation)return;
@@ -3626,7 +3642,7 @@ function openInstantPicker(select,button,actions=null){
       return {row,option};
     });
     const observer=new MutationObserver(()=>{if(!button.isConnected||!select.isConnected||button.disabled||select.disabled||modal&&!modal.open)retireInstantPicker(state);});
-    state={select,button,panel,shield,rows,life,observer,open:false,animation:null,direct,actions};
+    state={select,button,panel,shield,rows,life,observer,open:false,animation:null,direct,actions,compact:select.id==="synergy-role-filter"||select.dataset.directoryGridDensity==="synergy"};
     instantPickerSession=state;
     if(modal){
       shield.setAttribute("popover","manual");panel.setAttribute("popover","manual");
@@ -9777,6 +9793,10 @@ function syncProfileSaveControl(){
   const dirty=profileEditorChanges();
   if(dirty&&!dn?.saving&&dn?.savedUntil)clearProfileSaveSuccess(dn);
   const saving=Boolean(dn?.saving);
+  // The shared WAAPI tap effect outlives pointerup for local actions.
+  // Retire this control's effect synchronously before painting pending.
+  if(saving&&sharedTapPress?.face===button)cancelSharedTapPress();
+  editor?.toggleAttribute("data-profile-saving",saving);
   const bar=button.closest(".ec-context-save-bar");
   const open=saving||dirty;
   bar.toggleAttribute("data-open",open);
@@ -29087,7 +29107,10 @@ function motionSurfaceChanged(records,previous,current){
       if(!pill.isConnected){cancelMotion();return false;}
       const now=performance.now(),progress=Math.min(1,Math.max(0,(now-start)/250));
       if(progress>=1||reduce()){settle(pill,g);return false;}
-      if(now-lastPaint<10)return true;
+      // RAF already follows the display cadence. Never impose a 10ms floor:
+      // at 120Hz an 8.33ms frame would otherwise alternate with a stale pose.
+      // The watchdog below is only for absent RAFs, not a frame-rate cap.
+      if(now<=lastPaint)return true;
       lastPaint=now;
       const t=ease(progress);
       current={...g,x:from.x+(g.x-from.x)*t,y:from.y+(g.y-from.y)*t,w:from.w+(g.w-from.w)*t,h:from.h+(g.h-from.h)*t};
