@@ -1,0 +1,46 @@
+/* Voice has no layout or motion cost until the protected capability is admitted. */
+#staging-friends .ec-voice-recorder[hidden]{display:none!important}
+#staging-friends[data-thread=true] .chat-dock .social-composer:has(>.ec-voice-recorder[data-stage=idle]:not([hidden])){
+  grid-template-columns:minmax(0,1fr) auto auto 44px;
+  min-width:0;max-width:100%;box-sizing:border-box
+}
+#staging-friends[data-thread=true] .chat-dock .social-composer:has(>.social-dm-attachment):has(>.ec-voice-recorder[data-stage=idle]:not([hidden])){
+  grid-template-columns:auto minmax(0,1fr) auto auto 44px
+}
+#staging-friends[data-thread=true] .chat-dock .social-composer:has(>.ec-voice-recorder:not([hidden])) > textarea{
+  /* WebKit replaced form controls can overflow their minmax track by native padding. */
+  width:100%;max-width:100%;min-width:0;box-sizing:border-box
+}
+#staging-friends[data-thread=true] .chat-dock .social-composer:has(>.ec-voice-recorder:not([hidden])) > button{
+  box-sizing:border-box
+}
+#staging-friends .ec-voice-recorder[data-stage=idle]{
+  width:44px;box-sizing:border-box;padding:0!important;background:transparent!important;align-self:end
+}
+#staging-friends .ec-voice-recorder:not([data-stage=idle]){grid-column:1/-1;order:-1}
+#staging-friends .ec-voice-recorder [aria-label="Record voice message"]{
+  background:transparent!important;color:var(--chat-accent,#355dc3)!important
+}
+#staging-friends .ec-voice-recorder :is([aria-label="Send voice message"],[aria-label="Retry send"]){
+  background:var(--chat-accent,#355dc3)!important;color:white!important
+}
+#staging-friends .ec-voice-clip{
+  display:flex;align-items:center;gap:.4rem;width:min(58vw,15rem);max-width:100%;min-width:0;
+  color:inherit;font-size:.78rem;font-variant-numeric:tabular-nums
+}
+#staging-friends .social-group-log li>.ec-voice-clip{
+  grid-column:1/-1;background:#262628;padding:.25rem .5rem;border-radius:1rem;box-sizing:border-box
+}
+#staging-friends .social-group-log li[data-mine=true]>.ec-voice-clip{background:var(--chat-accent,#355dc3);justify-self:end}
+#staging-friends .ec-voice-load{
+  display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;
+  border:0;border-radius:50%;background:#ffffff20;color:inherit
+}
+#staging-friends .ec-voice-caption{flex:1;min-width:0}
+#staging-friends .ec-voice-duration{margin-inline-start:auto}
+#staging-friends .ec-voice-recorder button:focus-visible,
+#staging-friends .ec-voice-clip button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+@media (prefers-reduced-motion:no-preference){
+  #staging-friends :is(.ec-voice-recorder,.ec-voice-clip) button{transition:transform .12s ease-out}
+  #staging-friends :is(.ec-voice-recorder,.ec-voice-clip) button:active:not(:disabled){transform:scale(.94)}
+}
