@@ -86,6 +86,7 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==='webkit';
         assert(await save.isDisabled());assert(await requests.isDisabled());
         assert.equal(await save.getAttribute('aria-busy'),'true');
         assert.equal(await save.textContent(),'Saving…');
+        assert.equal(await save.evaluate(el=>el.getAnimations().some(a=>a.id==='evercraft-shared-tap-feedback')),false);
         assert.deepEqual(await box(save),ready.button);
         assert.deepEqual(await box(bar),ready.bar);
         assert.deepEqual(await paint(requests),ready.field);

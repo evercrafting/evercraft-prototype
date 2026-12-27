@@ -1,0 +1,90 @@
+/* Current group inbox and setup. Old cached group variants retain their own
+   stylesheet; the active hub uses this prepainted, scoped presentation. */
+#staging-friends .social-shell .social-group-pane.group-premium {
+  color:var(--fg,#f3f1eb);
+}
+#staging-friends .social-shell .social-group-pane.group-premium:not(.chat-open) .group-inbox {
+  display:grid;gap:10px;min-width:0;
+}
+#staging-friends .social-shell .social-group-pane.group-premium .group-inbox-search,
+#staging-friends .social-shell .social-group-pane.group-premium .group-create-form input:not([type=checkbox]) {
+  min-height:44px;width:100%;box-sizing:border-box;
+  background:var(--ec-field-background,var(--ec-tonal-control));
+  border:var(--ec-field-stroke,1px solid transparent);
+  border-radius:var(--ec-field-radius,14px);
+  color:inherit;font:inherit;font-size:16px;padding:0 14px;
+}
+#staging-friends .social-shell .social-group-pane.group-premium input.group-inbox-search,
+#staging-friends .social-shell .social-group-pane.group-premium .group-create-form input[type=search] {
+  background:var(--ec-search-background,var(--ec-tonal-control));
+  border:var(--ec-search-stroke,1px solid transparent);
+  border-radius:var(--ec-search-radius,14px);
+}
+#staging-friends .social-shell .social-group-pane.group-premium :is(input,button,summary):focus-visible {
+  outline:2px solid var(--ec-input-focus,#8ec2e6);outline-offset:-2px;
+}
+#staging-friends .social-shell .social-group-pane.group-premium .group-create > summary {
+  background:transparent;color:inherit;min-height:60px;
+  border:1px solid transparent;border-radius:var(--ec-control-radius,14px);
+  list-style:none;
+}
+#staging-friends .social-shell .social-group-pane.group-premium .group-create > summary::-webkit-details-marker {display:none}
+#staging-friends .social-shell .social-group-pane.group-premium .group-create > summary span:first-child {
+  color:#e9d4a9;background:#35302a;
+}
+#staging-friends .social-shell .social-group-pane.group-premium .group-create-form {
+  display:grid;gap:12px;padding:12px;border:0;box-shadow:none;
+  background:var(--ec-card-browse-surface,#1c1e21);border-radius:16px;
+}
+#staging-friends .social-shell .social-group-pane.group-premium .group-create-form > label {gap:6px;font-size:14px;color:#c9c9c5}
+#staging-friends .social-shell .social-group-pane.group-premium .group-create-form fieldset {
+  padding:4px;max-height:min(230px,34dvh);margin:0;border:0;border-radius:12px;background:transparent;
+}
+#staging-friends .social-shell .social-group-pane.group-premium .group-create-form legend {padding:0 8px;color:#bcbcc2;font-size:13px}
+#staging-friends .social-shell .social-group-pane.group-premium .group-create-form fieldset label {
+  padding:0 8px;border-radius:12px;min-width:0;
+}
+#staging-friends .social-shell .social-group-pane.group-premium .group-create-form fieldset label:has(:checked) {
+  background:var(--ec-tonal-control-active,#38393b);color:#f3f1eb;
+}
+#staging-friends .social-shell .social-group-pane.group-premium .group-create-form fieldset input {accent-color:#e9d4a9}
+#staging-friends .social-shell .social-group-pane.group-premium .group-create-form > button[type=submit] {
+  width:100%;min-height:44px;border:0;border-radius:var(--ec-control-radius,14px);
+  color:#171719;background:#f2f2f4;font-weight:650;
+}
+#staging-friends .social-shell .social-group-pane.group-premium .group-inbox .group-rows button {
+  border:1px solid transparent;border-radius:var(--ec-control-radius,14px);
+  padding:7px 6px;min-height:60px;
+}
+#staging-friends .social-shell .social-group-pane.group-premium .group-inbox .group-rows button span:first-child {
+  background:var(--ec-tonal-control-active,#38393b);color:#e9d4a9;
+}
+#staging-friends .social-shell .social-group-pane.group-premium .group-inbox .group-rows strong {
+  background:#35302a;color:#e9d4a9;
+}
+#staging-friends .social-shell .social-group-pane.group-premium .group-inbox :is(.group-rows button,.group-create > summary):active {
+  background:var(--ec-tonal-control-active,#38393b);
+}
+#staging-friends .social-shell .social-group-pane.group-premium .group-inbox .group-empty {
+  padding:18px 8px;color:var(--muted,#bcbcc2);text-align:center;
+}
+#staging-friends .social-shell .social-group-pane.group-premium [hidden] {display:none!important}
+@media (prefers-reduced-motion:no-preference) {
+  #staging-friends .social-shell .social-group-pane.group-premium .group-inbox :is(.group-create > summary,.group-rows button,.group-create-form > button) {
+    transition:transform 140ms cubic-bezier(.2,.8,.2,1),background-color 140ms ease-out;
+  }
+  #staging-friends .social-shell .social-group-pane.group-premium .group-inbox :is(.group-create > summary,.group-rows button,.group-create-form > button):active:not(:disabled) {
+    transform:scale(.98);
+  }
+}
+
+/* A transport-state change is not a new message. Preserve the initial
+   entrance and fade only the existing bubble's pending treatment. */
+@media (prefers-reduced-motion:no-preference) {
+  #staging-friends .social-shell .social-group-pane.group-premium .social-group-log li[data-pending]:not([data-arrival]) {
+    animation:none;
+  }
+  #staging-friends .social-shell .social-group-pane.group-premium .social-group-log li[data-mine=true] > p {
+    transition:opacity 120ms ease-out,scale 140ms ease-out;
+  }
+}
