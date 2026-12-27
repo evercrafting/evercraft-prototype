@@ -31,8 +31,8 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
         return {open,exit,firstFrame,closed:snapshot(),focus:document.activeElement===trigger};
       });
       console.log("Social native menu component",wk,reducedMotion,JSON.stringify(states));
-      assert.equal(states.open.radius,"22px");
-      assert.match(states.open.material,/^(?:rgb\(43, 44, 47\)|rgba\(43, 44, 47, 0\.83\))$/);
+      assert.equal(states.open.radius,"28px");
+      assert.match(states.open.material,/^(?:rgb\(43, 44, 47\)|rgba\(43, 44, 47, 0\.28\))$/);
       assert.equal(states.open.foreground,"none");assert.equal(states.open.textFilter,"none");assert.equal(states.open.pointer,"none");
       for(const sample of [states.exit,states.firstFrame]){
         if(sample.display!=="none"){
