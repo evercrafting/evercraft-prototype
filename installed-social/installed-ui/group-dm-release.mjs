@@ -7,5 +7,7 @@ export {
   messagingBundleReleased as installedSharedWallpaperReleased,
 };
 
+// Independent private voice capability. Do not enable before paired provider acceptance.
+export const installedVoiceReleased=true;
 // Paired authenticated group-media acceptance must pass before activation.
 export const installedGroupMediaReleased=true;
