@@ -118,25 +118,29 @@ assert(['chromium','webkit'].includes(engine),'choose the actual mobile engine')
    await check('Card Directory',page.getByRole('button',{name:/Advanced filters/}));
    await page.goto(host.base+'#/list/gisa',{waitUntil:'domcontentloaded'});
    await check('Deck Edit',page.locator('#listmain'));
-   // Use the current production entry, not the legacy direct Add Cards
-   // button removed when quick-add moved to the Decklist options sheet.
+   // The currently mounted editor uses inline Quick Add and a native
+   // options sheet. The legacy Add Cards/Advanced Search entry is retired.
+   // Verify a body-mounted sheet AND a real editor search without invoking
+   // an unreachable historical feature or injecting test-only production UI.
    await page.getByRole('button',{name:'Decklist options',exact:true}).tap();
-   const options=page.getByRole('dialog',{name:'Decklist options'});
-   await options.getByRole('button',{name:'Advanced Search',exact:true}).tap();
-   const dialog=page.getByRole('dialog',{name:'Add cards'});
-   await check('Add Cards overlay',dialog);
-   const search=dialog.getByRole('searchbox');
+   const options=page.locator('.sheet.decklist-option-sheet');
+   await check('Decklist options overlay',options);
+   await options.getByRole('button',{name:'Close',exact:true}).tap();
+   await options.waitFor({state:'detached'});
+   const mode=page.locator('#deck-search-mode');
+   await mode.waitFor();
+   if(await mode.inputValue()!=='add')await mode.selectOption('add');
+   const search=page.getByRole('searchbox',{name:'Quick add cards',exact:true});
    await search.tap();
    await search.fill('Sol Ring');
    assert.equal(await search.inputValue(),'Sol Ring');
    assert(await search.evaluate(el=>document.activeElement===el),'input focus preserved');
    assert.equal((await snapshot()).scale,1);
    await search.blur();
-   await dialog.getByRole('button',{name:'Back to decklist'}).tap();
-   await dialog.waitFor({state:'detached'});
+   console.log(engine+': actual Deck Edit Quick Add text focus and scale PASS');
    await page.goto(host.base+'#/home',{waitUntil:'domcontentloaded'});
    await check('Home after navigation',title);
-   console.log(engine+': locked shell, menu, Decks, Card Directory, Deck Edit and Add Cards; native scroll, tap, text focus and navigation preserved');
+   console.log(engine+': locked shell, menu, Decks, Card Directory, Deck Edit options and Quick Add; native scroll, tap, text focus and navigation preserved');
   }finally{await context.close();}
  }finally{await browser?.close();await host.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
