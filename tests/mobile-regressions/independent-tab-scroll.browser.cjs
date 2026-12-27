@@ -37,8 +37,14 @@ const wk=process.env.EVERCRAFT_QA_ENGINE==="webkit";
           // Existing account renderer port, isolated synthetic library only;
           // no credentials, external requests, or production writes.
           await page.evaluate(()=>{
-            const original=JSON.parse(localStorage.ec5);
-            const fixture={...original,profile:{name:"Private fixture"},session:undefined};
+            const fixture={decks:{},pins:[],cardDB:{},prefs:{target:4,noInfinite:true,budget:null},
+              profile:{name:"Private fixture"},feed:{alerts:{},tests:{}},shares:{},social:{}};
+            for(let i=0;i<8;i++){
+              const id="scroll-qa-"+i;
+              fixture.decks[id]={id,kind:"personal",name:"Scroll QA deck "+i,cmd:["ghoulcaller-gisa"],
+                cards:{"ghoulcaller-gisa":1,swamp:20},pr:{},status:"draft",runs:[],notes:[],tests:[],newAt:{},
+                visibility:"private",opened:i+1,created:i+1,edited:i+1};
+            }
             const view=window.EvercraftAccountSyncPorts.createView(()=>true,{
               readDeviceState:()=>null,refresh:async()=>true
             });
